@@ -1,4 +1,4 @@
-import { Matrix, Mesh, MeshBuilder, ShaderMaterial, type Scene } from '@babylonjs/core';
+import { Matrix, Mesh, MeshBuilder, ShaderMaterial, Vector3, type Scene } from '@babylonjs/core';
 import { DisposableManager } from '../shared/disposable';
 
 export type EnvironmentManagerProps = {
@@ -31,11 +31,12 @@ export class GroundManager {
 			},
 			{
 				attributes: ['position', 'normal', 'world0', 'world1', 'world2', 'world3'],
-				uniforms: ['worldViewProjection', 'time']
+				uniforms: ['worldViewProjection', 'time', 'view', 'vFogInfos', 'vFogColor']
 			}
 		);
-		this.base.material = this.shader;
 		this.shader.backFaceCulling = true;
+		this.shader.fogEnabled = true;
+		this.base.material = this.shader;
 		const matrices: number[] = [];
 		for (let x = -this.size; x < this.size; x++) {
 			for (let z = -this.size; z < this.size; z++) {
@@ -52,6 +53,11 @@ export class GroundManager {
 	update = (dt: number) => {
 		this.time += dt;
 		this.shader.setFloat('time', this.time);
+		this.shader.setVector3(
+			'vFogInfos',
+			new Vector3(this.scene.fogMode, this.scene.fogDensity, 0.0)
+		);
+		this.shader.setColor3('vFogColor', this.scene.fogColor);
 	};
 
 	dispose = () => this.disposable.dispose();
