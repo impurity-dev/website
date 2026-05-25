@@ -2,7 +2,7 @@
 	import type { Events } from '../events/bus';
 	import { EventBus } from '../events/bus';
 	import { EntryController } from './controllers/entry';
-	import { Engine, Scene, WebGPUEngine } from '@babylonjs/core';
+	import { EngineFactory, Scene } from '@babylonjs/core';
 	import { ViewportManager } from './manager';
 	import { ShaderManager } from './shaders/manager';
 	type Props = {
@@ -12,20 +12,14 @@
 	let canvas = $state<HTMLCanvasElement>(null!);
 	let manager = $state<ViewportManager | undefined>(undefined);
 
-	const createEngine = async () => {
-		if (navigator.gpu && (await navigator.gpu.requestAdapter())) {
-			const engine = new WebGPUEngine(canvas, { antialias: true, adaptToDeviceRatio: true });
-			await engine.initAsync();
-			return engine;
-		}
-		return new Engine(canvas, true, { preserveDrawingBuffer: false });
-	};
-
 	$effect(() => {
 		if (!canvas) return;
 		let disposed = false;
 
-		createEngine().then((engine) => {
+		EngineFactory.CreateAsync(canvas, {
+			adaptToDeviceRatio: true,
+			antialias: true
+		}).then((engine) => {
 			if (disposed) {
 				engine.dispose();
 				return;

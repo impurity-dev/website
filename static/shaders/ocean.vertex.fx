@@ -1,5 +1,6 @@
 precision highp float;
 
+
 attribute vec3 position;
 attribute vec3 normal;
 attribute vec4 world0;
@@ -16,6 +17,7 @@ varying vec3 vWorldPos;
 varying float vWave;
 varying vec3 vLocalPos;
 varying float fFogDistance;
+
 
 float wave(vec2 p) {
     // ---------------------------------
