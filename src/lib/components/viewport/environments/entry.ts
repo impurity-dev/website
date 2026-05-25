@@ -9,8 +9,8 @@ import {
 } from '@babylonjs/core';
 import type { CameraController } from '../cameras/controller';
 import { GroundManager } from './ground';
-import { CoreManager } from './core';
 import { SkyMaterial } from '@babylonjs/materials/sky';
+import { LightningManager } from './lightning';
 
 export type EnvironmentManagerProps = {
 	scene: Scene;
@@ -21,7 +21,7 @@ export class EnvironmentManager {
 	private readonly scene: Scene;
 	private readonly cameraController: CameraController;
 	private readonly groundManager: GroundManager;
-	private readonly coreManager: CoreManager;
+	private readonly lightningManager: LightningManager;
 
 	constructor(props: EnvironmentManagerProps) {
 		const { scene, camera } = props;
@@ -32,7 +32,7 @@ export class EnvironmentManager {
 		this.scene.fogColor = new Color3(0.01, 0.02, 0.05);
 		this.cameraController = camera;
 		this.groundManager = new GroundManager({ scene, size: 100, spacing: 1.2 });
-		// this.coreManager = new CoreManager({ scene, id: 'core', position: new Vector3(10, 10, 0) });
+		this.lightningManager = new LightningManager({ scene });
 		this.createSky(scene);
 	}
 
@@ -42,7 +42,7 @@ export class EnvironmentManager {
 
 	update(dt: number) {
 		this.groundManager.update(dt);
-		// this.coreManager.update(dt);
+		this.lightningManager.update(dt);
 	}
 
 	private createLights = () => {
@@ -59,11 +59,9 @@ export class EnvironmentManager {
 		const skyMaterial = new SkyMaterial('skyMaterial', scene);
 		skyMaterial.backFaceCulling = false;
 
-		// IMPORTANT: this is the main control now
 		skyMaterial.useSunPosition = true;
 		skyMaterial.sunPosition = new Vector3(0, 100, 0);
 
-		// tuning that still exists
 		skyMaterial.turbidity = 8;
 		skyMaterial.luminance = 1;
 

@@ -30,7 +30,7 @@ export class GroundManager {
 				fragment: 'ocean'
 			},
 			{
-				attributes: ['position', 'normal', 'world0', 'world1', 'world2', 'world3'],
+				attributes: ['position', 'normal'],
 				uniforms: [
 					'worldViewProjection',
 					'time',

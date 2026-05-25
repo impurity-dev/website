@@ -1,13 +1,14 @@
 import { Effect } from '@babylonjs/core';
 
-export type Shader = 'grid' | 'ocean';
-export type ShaderEntry = { loaded: boolean };
+const SHADERS = ['grid', 'ocean', 'lightning'] as const;
+const CHUNKS = ['math', 'fbm', 'noise'] as const;
 export class ShaderManager {
-	private readonly shaders: Shader[] = ['grid', 'ocean'];
+	load = async () => {
+		await Promise.all(CHUNKS.map(this.loadChunks));
+		await Promise.all(SHADERS.map(this.loadShader));
+	};
 
-	load = async () => await Promise.all(this.shaders.map(this.loadShader));
-
-	private loadShader = async (name: Shader) => {
+	private loadShader = async (name: (typeof SHADERS)[number]) => {
 		const [vertex, fragment] = await Promise.all([
 			fetch(`/shaders/${name}.vertex.fx`).then((r) => r.text()),
 			fetch(`/shaders/${name}.fragment.fx`).then((r) => r.text())
@@ -15,5 +16,10 @@ export class ShaderManager {
 
 		Effect.ShadersStore[`${name}VertexShader`] = vertex;
 		Effect.ShadersStore[`${name}FragmentShader`] = fragment;
+	};
+
+	private loadChunks = async (name: (typeof CHUNKS)[number]) => {
+		const chunk = await fetch(`/shaders/chunks/${name}.glsl`).then((r) => r.text());
+		Effect.IncludesShadersStore[name] = chunk;
 	};
 }
