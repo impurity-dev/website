@@ -28,7 +28,7 @@ export class RenderingManager {
 		scene.clearColor = new Color4(0.01, 0.01, 0.015, 1);
 
 		scene.fogMode = Scene.FOGMODE_EXP2;
-		scene.fogDensity = 0.015;
+		scene.fogDensity = 0.02;
 		scene.fogColor = new Color3(0.02, 0.02, 0.03);
 
 		// -----------------------------
@@ -46,13 +46,11 @@ export class RenderingManager {
 		// Image processing / tone mapping
 		this.pipeline.imageProcessingEnabled = true;
 
-		const ipc = scene.imageProcessingConfiguration;
+		scene.imageProcessingConfiguration.toneMappingEnabled = true;
+		scene.imageProcessingConfiguration.toneMappingType = 2; // ACES in Babylon enum-safe numeric fallback
 
-		ipc.toneMappingEnabled = true;
-		ipc.toneMappingType = 2; // ACES in Babylon enum-safe numeric fallback
-
-		ipc.exposure = 1.1;
-		ipc.contrast = 1.2;
+		scene.imageProcessingConfiguration.exposure = 1.1;
+		scene.imageProcessingConfiguration.contrast = 1.2;
 
 		// -----------------------------
 		// LIGHTING (cinematic balance)
