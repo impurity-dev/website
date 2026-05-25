@@ -31,7 +31,7 @@ export class EnvironmentManager {
 		this.oceanManager = new OceanManager({
 			scene,
 			voxelManager: this.voxelManager,
-			size: 150,
+			size: 100,
 			spacing: 1.2
 		});
 		this.lightningManager = new LightningManager({ scene });
