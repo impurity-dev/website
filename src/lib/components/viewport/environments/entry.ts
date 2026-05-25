@@ -1,16 +1,10 @@
-import {
-	Color3,
-	Color4,
-	DirectionalLight,
-	HemisphericLight,
-	MeshBuilder,
-	Scene,
-	Vector3
-} from '@babylonjs/core';
+import { Scene } from '@babylonjs/core';
 import type { CameraController } from '../cameras/controller';
-import { GroundManager } from './ground';
-import { SkyMaterial } from '@babylonjs/materials/sky';
+import { OceanManager } from './ocean';
 import { LightningManager } from './lightning';
+import { VoxelManager } from '../voxels/manager';
+import { DisposableManager } from '../shared/disposable';
+import { RenderingManager } from './rendering';
 
 export type EnvironmentManagerProps = {
 	scene: Scene;
@@ -20,54 +14,38 @@ export type EnvironmentManagerProps = {
 export class EnvironmentManager {
 	private readonly scene: Scene;
 	private readonly cameraController: CameraController;
-	private readonly groundManager: GroundManager;
+	private readonly disposable: DisposableManager;
+	private readonly voxelManager: VoxelManager;
+	private readonly oceanManager: OceanManager;
 	private readonly lightningManager: LightningManager;
+	private readonly renderingManager: RenderingManager;
 
 	constructor(props: EnvironmentManagerProps) {
 		const { scene, camera } = props;
 		this.scene = scene;
-		this.scene.clearColor = new Color4(0, 0, 0, 0);
-		this.scene.fogMode = Scene.FOGMODE_EXP2;
-		this.scene.fogDensity = 0.02;
-		this.scene.fogColor = new Color3(0.01, 0.02, 0.05);
 		this.cameraController = camera;
-		this.groundManager = new GroundManager({ scene, size: 100, spacing: 1.2 });
-		this.lightningManager = new LightningManager({ scene });
-		this.createSky(scene);
-	}
+		this.disposable = new DisposableManager();
 
-	async init(): Promise<void> {
-		this.createLights();
+		this.renderingManager = new RenderingManager({ scene, camera: camera.camera });
+		this.voxelManager = new VoxelManager({ scene });
+		this.oceanManager = new OceanManager({
+			scene,
+			voxelManager: this.voxelManager,
+			size: 150,
+			spacing: 1.2
+		});
+		this.lightningManager = new LightningManager({ scene });
+
+		this.disposable.add(this.renderingManager);
+		this.disposable.add(this.voxelManager);
+		this.disposable.add(this.oceanManager);
+		this.disposable.add(this.lightningManager);
 	}
 
 	update(dt: number) {
-		this.groundManager.update(dt);
+		this.oceanManager.update(dt);
 		this.lightningManager.update(dt);
 	}
 
-	private createLights = () => {
-		const hemi = new HemisphericLight('hemi', new Vector3(0, 1, 0), this.scene);
-		hemi.intensity = 0.6;
-		hemi.groundColor = new Color3(0.05, 0.2, 0.05);
-		const dir = new DirectionalLight('dir', new Vector3(-0.3, -1, 0.2), this.scene);
-		dir.intensity = 0.8;
-	};
-
-	private createSky(scene: Scene) {
-		const skybox = MeshBuilder.CreateBox('skyBox', { size: 1000 }, scene);
-
-		const skyMaterial = new SkyMaterial('skyMaterial', scene);
-		skyMaterial.backFaceCulling = false;
-
-		skyMaterial.useSunPosition = true;
-		skyMaterial.sunPosition = new Vector3(0, 100, 0);
-
-		skyMaterial.turbidity = 8;
-		skyMaterial.luminance = 1;
-
-		skybox.material = skyMaterial;
-		skybox.infiniteDistance = true;
-
-		return skyMaterial;
-	}
+	dispose = () => this.disposable.dispose();
 }

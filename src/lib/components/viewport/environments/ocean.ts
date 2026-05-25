@@ -1,27 +1,29 @@
-import { Matrix, Mesh, MeshBuilder, ShaderMaterial, Vector3, type Scene } from '@babylonjs/core';
+import { Matrix, Mesh, ShaderMaterial, Vector3, type Scene } from '@babylonjs/core';
 import { DisposableManager } from '../shared/disposable';
+import type { VoxelManager } from '../voxels/manager';
 
-export type EnvironmentManagerProps = {
+export type OceanManagerProps = {
 	scene: Scene;
 	size: number;
 	spacing: number;
+	voxelManager: VoxelManager;
 };
 
-export class GroundManager {
+export class OceanManager {
 	private readonly scene: Scene;
 	private readonly disposable: DisposableManager;
-	private readonly base: Mesh;
+	private readonly voxel: Mesh;
 	private readonly spacing: number;
 	private readonly size: number;
 	private readonly shader: ShaderMaterial;
 	private time: number = 0;
 
-	constructor({ scene, size, spacing }: EnvironmentManagerProps) {
+	constructor({ scene, size, spacing, voxelManager }: OceanManagerProps) {
 		this.scene = scene;
 		this.spacing = spacing;
 		this.size = size;
 		this.disposable = new DisposableManager();
-		this.base = MeshBuilder.CreateBox('voxel', { size: 1 }, this.scene);
+		this.voxel = voxelManager.getVoxel('ocean');
 		this.shader = new ShaderMaterial(
 			'ocean',
 			scene,
@@ -49,7 +51,7 @@ export class GroundManager {
 
 		this.shader.backFaceCulling = true;
 		this.shader.fogEnabled = true;
-		this.base.material = this.shader;
+		this.voxel.material = this.shader;
 		const matrices: number[] = [];
 		for (let x = -this.size; x < this.size; x++) {
 			for (let z = -this.size; z < this.size; z++) {
@@ -58,8 +60,8 @@ export class GroundManager {
 			}
 		}
 		const buffer = new Float32Array(matrices);
-		this.base.thinInstanceSetBuffer('matrix', buffer, 16, false);
-		this.disposable.add(this.base);
+		this.voxel.thinInstanceSetBuffer('matrix', buffer, 16, false);
+		this.disposable.add(this.voxel);
 		this.disposable.add(this.shader);
 	}
 
