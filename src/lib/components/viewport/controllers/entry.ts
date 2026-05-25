@@ -12,7 +12,6 @@ export class EntryController extends Controller {
 		this.camera = new CameraController(scene);
 		this.camera.attach(canvas);
 		this.environment = new EnvironmentManager({ scene, camera: this.camera });
-		await this.environment.init();
 	};
 
 	onUpdate = (delta: number) => {
