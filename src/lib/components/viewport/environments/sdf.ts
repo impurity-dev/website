@@ -579,8 +579,8 @@ export const voxelize = (sdfFn: SDFFn, bounds: Bounds, opts: VoxelizeOptions = {
 };
 
 /**
- * Pack an array of voxels into flat Float32Arrays ready for BabylonJS
- * ThinInstance buffers.
+ * Pack an array of voxels into flat Float32Arrays ready for Babylon Lite
+ * thin-instance buffers.
  *
  * Produces two buffers:
  * - `matrices`  — 16 floats per voxel, translation matrix for ThinInstance
@@ -591,9 +591,7 @@ export const voxelize = (sdfFn: SDFFn, bounds: Bounds, opts: VoxelizeOptions = {
  *
  * @example
  * const { matrices, metadata, count } = packVoxels(voxels);
- * mesh.thinInstanceSetBuffer('matrix',       matrices, 16, false);
- * mesh.thinInstanceSetBuffer('instanceData', metadata,  4, false);
- * mesh.thinInstanceCount = count;
+ * setThinInstances(mesh, matrices, count);
  */
 export const packVoxels = (
 	voxels: Voxel[]

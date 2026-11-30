@@ -8,11 +8,15 @@ export class EntryController extends Controller {
 	private environment: EnvironmentManager | undefined;
 
 	onEnter = async () => {
-		const { scene, canvas } = this;
+		const { scene, canvas, shaders } = this;
 		this.camera = new CameraController(scene);
 		this.camera.attach(canvas);
-		this.environment = new EnvironmentManager({ scene, camera: this.camera });
+		this.environment = new EnvironmentManager({ scene, shaders });
+		this.disposable.add(this.camera);
+		this.disposable.add(this.environment);
 	};
+
+	onRegistered = () => this.environment?.onRegistered();
 
 	onUpdate = (delta: number) => {
 		this.camera?.update(delta);
@@ -23,5 +27,9 @@ export class EntryController extends Controller {
 		logger.info(args);
 	};
 
-	onExit = async () => this.disposable.dispose();
+	onExit = async () => {
+		this.disposable.dispose();
+		this.camera = undefined;
+		this.environment = undefined;
+	};
 }

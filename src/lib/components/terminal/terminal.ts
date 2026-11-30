@@ -34,7 +34,7 @@ export class TerminalManager {
 
 	exec = async (input: string) => {
 		const [name, ...args] = input.trim().split(/\s+/);
-		const command = this.commands[name as keyof typeof this.commands];
+		const command = Object.hasOwn(this.commands, name) ? this.commands[name] : undefined;
 		if (!command) {
 			this.terminal.error(`${name}: command not found`);
 			return;

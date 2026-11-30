@@ -1,22 +1,43 @@
-import { UniversalCamera, Vector3, Scene } from '@babylonjs/core';
+import {
+	attachFreeControl,
+	createFreeCamera,
+	type FreeCamera,
+	type SceneContext,
+	type Vec3
+} from '@babylonjs/lite';
+
+/** Babylon.js UniversalCamera defaults, kept so the scene framing is unchanged. */
+export const CAMERA_NEAR = 1;
+export const CAMERA_FAR = 10_000;
 
 export class CameraController {
-	public readonly camera: UniversalCamera;
-	private target = new Vector3(10, 10, 0);
+	public readonly camera: FreeCamera;
+	private readonly scene: SceneContext;
+	private detach: (() => void) | undefined;
 
-	constructor(scene: Scene) {
-		this.camera = new UniversalCamera('camera', new Vector3(0, 10, 0), scene);
-		this.camera.setTarget(this.target);
+	constructor(scene: SceneContext) {
+		this.scene = scene;
+		this.camera = createFreeCamera({ x: 0, y: 10, z: 0 }, { x: 10, y: 10, z: 0 });
 		this.camera.speed = 0;
+		this.camera.nearPlane = CAMERA_NEAR;
+		this.camera.farPlane = CAMERA_FAR;
+		scene.camera = this.camera;
 	}
 
-	attach = (canvas: HTMLCanvasElement) => this.camera.attachControl(canvas, true);
+	attach = (canvas: HTMLCanvasElement) => {
+		this.detach?.();
+		this.detach = attachFreeControl(this.camera, canvas, this.scene);
+	};
 
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	update(dt: number) {}
 
-	setTarget(pos: Vector3) {
-		this.target = pos;
-		this.camera.setTarget(pos);
+	setTarget(pos: Vec3) {
+		this.camera.target.copyFrom(pos);
 	}
+
+	dispose = () => {
+		this.detach?.();
+		this.detach = undefined;
+	};
 }

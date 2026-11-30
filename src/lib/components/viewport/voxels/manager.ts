@@ -1,20 +1,20 @@
-import { MeshBuilder, type Mesh, type Scene } from '@babylonjs/core';
-import { DisposableManager } from '../shared/disposable';
+import { createBox, type EngineContext, type Mesh } from '@babylonjs/lite';
 
+/**
+ * Factory for unit-cube voxel meshes. Lite meshes are plain data that callers add to
+ * (and remove from) the scene themselves, so each consumer owns the voxel it receives.
+ */
 export class VoxelManager {
-	private readonly voxel: Mesh;
-	private readonly disposable: DisposableManager;
+	private readonly engine: EngineContext;
 
-	constructor({ scene }: { scene: Scene }) {
-		this.voxel = MeshBuilder.CreateBox('voxel', { size: 1 }, scene);
-		this.voxel.isPickable = false;
-		this.voxel.doNotSyncBoundingInfo = true;
-		this.voxel.alwaysSelectAsActiveMesh = true;
-		this.disposable = new DisposableManager();
-		this.disposable.add(this.voxel);
+	constructor({ engine }: { engine: EngineContext }) {
+		this.engine = engine;
 	}
 
-	getVoxel = (id: string) => this.voxel.clone(id);
-
-	dispose = () => this.disposable.dispose();
+	getVoxel = (id: string): Mesh => {
+		const voxel = createBox(this.engine, { size: 1 });
+		voxel.name = id;
+		voxel.pickable = false;
+		return voxel;
+	};
 }

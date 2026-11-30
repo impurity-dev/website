@@ -1,42 +1,62 @@
-# sv
+# website
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+SvelteKit site with a 3D viewport rendered by [Babylon Lite](https://doc.babylonjs.com/lite/)
+(`@babylonjs/lite`).
 
-## Creating a project
+## Requirements
 
-If you're seeing this, you've probably already done this step. Congrats!
-
-```sh
-# create a new project
-npx sv create my-app
-```
-
-To recreate this project with the same configuration:
-
-```sh
-# recreate this project
-bun x sv@0.15.1 create --template minimal --types ts --add prettier eslint vitest="usages:unit,component" playwright tailwindcss="plugins:typography,forms" sveltekit-adapter="adapter:auto" mdsvex --install bun website
-```
+- Node.js and [pnpm](https://pnpm.io/) (the version is pinned in `package.json` → `packageManager`;
+  run `corepack enable` to have it picked up automatically).
+- A browser with **WebGPU** support. Babylon Lite is WebGPU-only and has no WebGL fallback.
 
 ## Developing
 
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
 ```sh
-npm run dev
+pnpm install
+
+pnpm dev
 
 # or start the server and open the app in a new browser tab
-npm run dev -- --open
+pnpm dev --open
 ```
+
+## Testing and checks
+
+```sh
+pnpm test        # run unit tests once
+pnpm test:unit   # run unit tests in watch mode
+pnpm check       # svelte-check / TypeScript
+pnpm lint        # prettier + eslint
+pnpm format      # prettier --write
+```
+
+Unit tests run in Node, which has no WebGPU device, so tests that touch the viewport replace
+`@babylonjs/lite` with the test double in `src/lib/test/lite-mock.ts`:
+
+```ts
+vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+```
+
+## Shaders
+
+Babylon Lite's `createShaderMaterial` accepts **WGSL only**. Shader sources live in
+`src/lib/components/viewport/shaders/wgsl/` as `<name>.vertex.wgsl` / `<name>.fragment.wgsl`, and are
+bundled at build time. Shared code goes in `wgsl/chunks/` and is pulled in with a
+`#include<chunk-name>` line, which is inlined once per shader by `ShaderManager`.
+
+Lite prepends a prelude to each stage that provides `scene.*` (view/projection, fog), `shaderSystem.*`
+(declared system uniforms such as `world`, `viewProjection`, `cameraPosition`), `shaderUniforms.*`
+(custom uniforms) and the `VertexInput` struct (including `world0..world3` for thin instances). Entry
+points must be named `mainVertex` and `mainFragment`.
 
 ## Building
 
 To create a production version of your app:
 
 ```sh
-npm run build
+pnpm build
 ```
 
-You can preview the production build with `npm run preview`.
+You can preview the production build with `pnpm preview`.
 
 > To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
