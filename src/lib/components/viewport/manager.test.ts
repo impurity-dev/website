@@ -1,0 +1,127 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+	disposeEngine,
+	disposeScene,
+	onBeforeRender,
+	registerScene,
+	resizeEngine,
+	startEngine,
+	stopEngine,
+	type EngineContext
+} from '@babylonjs/lite';
+import { createFakeScene } from '$lib/test/lite-mock';
+import { EventBus, type Events } from '../events/bus';
+import type { EntryController } from './controllers/entry';
+import { ViewportManager } from './manager';
+
+vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+vi.mock('$lib/components/core/logging');
+
+const createController = (log: string[] = []) =>
+	({
+		onEnter: vi.fn(async () => {
+			log.push('onEnter');
+		}),
+		onRegistered: vi.fn(() => {
+			log.push('onRegistered');
+		}),
+		onUpdate: vi.fn(),
+		onExit: vi.fn(async () => {
+			log.push('onExit');
+		}),
+		goTo: vi.fn()
+	}) as unknown as EntryController & Record<string, ReturnType<typeof vi.fn>>;
+
+describe('ViewportManager', () => {
+	let log: string[];
+	let scene: ReturnType<typeof createFakeScene>;
+	let engine: EngineContext;
+	let bus: EventBus<Events>;
+	let controller: ReturnType<typeof createController>;
+	let manager: ViewportManager;
+
+	beforeEach(() => {
+		log = [];
+		scene = createFakeScene();
+		engine = scene.surface.engine;
+		bus = new EventBus<Events>();
+		controller = createController(log);
+		manager = new ViewportManager({ scene, engine, bus, controller });
+		vi.mocked(registerScene).mockImplementation(async () => {
+			log.push('registerScene');
+		});
+		vi.mocked(startEngine).mockImplementation(async () => {
+			log.push('startEngine');
+		});
+	});
+
+	it('builds the scene, registers it, then starts the engine', async () => {
+		await manager.run();
+
+		expect(log).toEqual(['onEnter', 'registerScene', 'onRegistered', 'startEngine']);
+		expect(registerScene).toHaveBeenCalledWith(scene);
+		expect(startEngine).toHaveBeenCalledWith(engine);
+	});
+
+	it('drives controller updates in seconds from the render loop', async () => {
+		await manager.run();
+		const [registeredScene, tick] = vi.mocked(onBeforeRender).mock.calls[0];
+
+		tick(16);
+
+		expect(registeredScene).toBe(scene);
+		expect(controller.onUpdate).toHaveBeenCalledWith(0.016);
+	});
+
+	it('forwards goto events to the controller until disposed', async () => {
+		bus.emit('goto', { from: 'home', to: 'projects' });
+		await manager.dispose();
+		bus.emit('goto', { from: 'projects', to: 'home' });
+
+		expect(controller.goTo).toHaveBeenCalledOnce();
+		expect(controller.goTo).toHaveBeenCalledWith({ from: 'home', to: 'projects' });
+	});
+
+	it('resizes the engine', () => {
+		manager.resize();
+		expect(resizeEngine).toHaveBeenCalledWith(engine);
+	});
+
+	it('stops the loop, exits the controller and releases GPU resources on dispose', async () => {
+		vi.mocked(stopEngine).mockImplementation(() => void log.push('stopEngine'));
+		vi.mocked(disposeScene).mockImplementation(() => void log.push('disposeScene'));
+		vi.mocked(disposeEngine).mockImplementation(() => void log.push('disposeEngine'));
+
+		await manager.dispose();
+
+		expect(log).toEqual(['stopEngine', 'onExit', 'disposeScene', 'disposeEngine']);
+	});
+
+	it('only disposes once', async () => {
+		await manager.dispose();
+		await manager.dispose();
+
+		expect(disposeEngine).toHaveBeenCalledOnce();
+	});
+
+	it('does not start the engine when disposed while registering', async () => {
+		vi.mocked(registerScene).mockImplementation(async () => {
+			await manager.dispose();
+		});
+
+		await manager.run();
+
+		expect(startEngine).not.toHaveBeenCalled();
+		expect(controller.onRegistered).not.toHaveBeenCalled();
+	});
+
+	it('ignores render-loop ticks after dispose', async () => {
+		await manager.run();
+		const [, tick] = vi.mocked(onBeforeRender).mock.calls[0];
+		await manager.dispose();
+
+		tick(16);
+
+		expect(controller.onUpdate).not.toHaveBeenCalled();
+	});
+});
