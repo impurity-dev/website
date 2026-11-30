@@ -1,25 +1,55 @@
-import { Effect } from '@babylonjs/core';
+import { chunkName, resolveIncludes } from './compose';
 
-const SHADERS = ['grid', 'ocean', 'lightning'] as const;
-const CHUNKS = ['math', 'fbm', 'noise'] as const;
+export const SHADERS = ['grid', 'ocean', 'lightning', 'sky'] as const;
+export type ShaderName = (typeof SHADERS)[number];
+
+export type ShaderSources = {
+	vertexSource: string;
+	fragmentSource: string;
+};
+
+/** Raw WGSL keyed by path, e.g. `./wgsl/ocean.vertex.wgsl`. */
+export type ShaderFiles = Readonly<Record<string, string>>;
+
+// Bundled at build time; Lite's createShaderMaterial is synchronous and takes WGSL strings.
+const STAGE_FILES = import.meta.glob<string>('./wgsl/*.wgsl', {
+	query: '?raw',
+	import: 'default',
+	eager: true
+});
+const CHUNK_FILES = import.meta.glob<string>('./wgsl/chunks/*.wgsl', {
+	query: '?raw',
+	import: 'default',
+	eager: true
+});
+
 export class ShaderManager {
-	load = async () => {
-		await Promise.all(CHUNKS.map(this.loadChunks));
-		await Promise.all(SHADERS.map(this.loadShader));
+	private readonly stages: ShaderFiles;
+	private readonly chunks: Record<string, string>;
+	private readonly cache = new Map<ShaderName, ShaderSources>();
+
+	constructor(stages: ShaderFiles = STAGE_FILES, chunks: ShaderFiles = CHUNK_FILES) {
+		this.stages = stages;
+		this.chunks = Object.fromEntries(
+			Object.entries(chunks).map(([path, source]) => [chunkName(path), source])
+		);
+	}
+
+	/** Composed WGSL for a shader, with all `#include<>` chunks inlined. */
+	get = (name: ShaderName): ShaderSources => {
+		const cached = this.cache.get(name);
+		if (cached) return cached;
+		const sources = {
+			vertexSource: resolveIncludes(this.stage(name, 'vertex'), this.chunks),
+			fragmentSource: resolveIncludes(this.stage(name, 'fragment'), this.chunks)
+		};
+		this.cache.set(name, sources);
+		return sources;
 	};
 
-	private loadShader = async (name: (typeof SHADERS)[number]) => {
-		const [vertex, fragment] = await Promise.all([
-			fetch(`/shaders/${name}.vertex.fx`).then((r) => r.text()),
-			fetch(`/shaders/${name}.fragment.fx`).then((r) => r.text())
-		]);
-
-		Effect.ShadersStore[`${name}VertexShader`] = vertex;
-		Effect.ShadersStore[`${name}FragmentShader`] = fragment;
-	};
-
-	private loadChunks = async (name: (typeof CHUNKS)[number]) => {
-		const chunk = await fetch(`/shaders/chunks/${name}.glsl`).then((r) => r.text());
-		Effect.IncludesShadersStore[name] = chunk;
+	private stage = (name: ShaderName, stage: 'vertex' | 'fragment') => {
+		const source = this.stages[`./wgsl/${name}.${stage}.wgsl`];
+		if (source === undefined) throw new Error(`Missing ${stage} shader for "${name}"`);
+		return source;
 	};
 }

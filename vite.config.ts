@@ -11,11 +11,11 @@ export default defineConfig({
 	server: {
 		port: 5173
 	},
-	optimizeDeps: {
-		exclude: ['@babylonjs/gui-editor']
-	},
 	test: {
 		expect: { requireAssertions: true },
+		clearMocks: true,
+		unstubGlobals: true,
+		unstubEnvs: true,
 		projects: [
 			{
 				extends: './vite.config.ts',

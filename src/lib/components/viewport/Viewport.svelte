@@ -2,9 +2,10 @@
 	import type { Events } from '../events/bus';
 	import { EventBus } from '../events/bus';
 	import { EntryController } from './controllers/entry';
-	import { EngineFactory, Scene } from '@babylonjs/core';
+	import { createEngine, createSceneContext, disposeEngine } from '@babylonjs/lite';
 	import { ViewportManager } from './manager';
 	import { ShaderManager } from './shaders/manager';
+	import { logger } from '../core/logging';
 	type Props = {
 		bus: EventBus<Events>;
 	};
@@ -16,20 +17,20 @@
 		if (!canvas) return;
 		let disposed = false;
 
-		EngineFactory.CreateAsync(canvas, {
-			adaptToDeviceRatio: true,
-			antialias: true
-		}).then((engine) => {
-			if (disposed) {
-				engine.dispose();
-				return;
-			}
-			const scene = new Scene(engine);
-			const shaders = new ShaderManager();
-			const controller = new EntryController({ canvas, scene });
-			manager = new ViewportManager({ canvas, engine, bus, scene, controller, shaders });
-			manager.run();
-		});
+		createEngine(canvas, { msaaSamples: 4 })
+			.then((engine) => {
+				if (disposed) {
+					disposeEngine(engine);
+					return;
+				}
+				// The rendering manager owns the frame graph, so skip Lite's default render task.
+				const scene = createSceneContext(engine, { defaultRenderTask: false });
+				const shaders = new ShaderManager();
+				const controller = new EntryController({ canvas, scene, shaders });
+				manager = new ViewportManager({ engine, bus, scene, controller });
+				return manager.run();
+			})
+			.catch((err) => logger.error('viewport failed to start', err));
 
 		const resize = () => manager?.resize();
 		window.addEventListener('resize', resize);

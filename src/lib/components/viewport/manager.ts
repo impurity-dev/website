@@ -1,62 +1,65 @@
-import { AbstractEngine, Scene } from '@babylonjs/core';
-import { EntryController } from './controllers/entry.ts';
-import type { EventBus, Events } from '../events/bus.ts';
-import { DisposableManager } from './shared/disposable.js';
-import { Inspector } from './shared/inspector.js';
-import type { ShaderManager } from './shaders/manager.ts';
+import {
+	disposeEngine,
+	disposeScene,
+	onBeforeRender,
+	registerScene,
+	resizeEngine,
+	startEngine,
+	stopEngine,
+	type EngineContext,
+	type SceneContext
+} from '@babylonjs/lite';
+import type { EntryController } from './controllers/entry';
+import type { EventBus, Events } from '../events/bus';
+import { DisposableManager } from './shared/disposable';
 
 export type ViewportManagerProps = {
-	canvas: HTMLCanvasElement;
-	scene: Scene;
-	engine: AbstractEngine;
+	scene: SceneContext;
+	engine: EngineContext;
 	bus: EventBus<Events>;
 	controller: EntryController;
-	shaders: ShaderManager;
 };
 
 export class ViewportManager {
-	private readonly canvas: HTMLCanvasElement;
-	private readonly engine: AbstractEngine;
-	private readonly scene: Scene;
+	private readonly engine: EngineContext;
+	private readonly scene: SceneContext;
 	private readonly controller: EntryController;
 	private readonly bus: EventBus<Events>;
 	private readonly disposable: DisposableManager;
-	private readonly inspector: Inspector;
-	private readonly shaders: ShaderManager;
+	private disposed = false;
 
 	constructor(props: ViewportManagerProps) {
-		const { canvas, engine, scene, bus, controller, shaders } = props;
-		this.canvas = canvas;
+		const { engine, scene, bus, controller } = props;
 		this.engine = engine;
 		this.bus = bus;
 		this.disposable = new DisposableManager();
 		this.scene = scene;
 		this.controller = controller;
-		this.shaders = shaders;
-		this.inspector = new Inspector({ scene });
-		this.inspector.attach();
 		const unsub = this.bus.on('goto', (args) => this.controller.goTo(args));
 		this.disposable.addSubscriber(unsub);
 	}
 
-	resize = () => this.engine.resize();
+	resize = () => resizeEngine(this.engine);
 
 	run = async () => {
-		await this.shaders.load();
 		await this.controller.onEnter();
-		this.engine.runRenderLoop(() => {
-			if (!this.controller) return;
-			const dt = this.engine.getDeltaTime() / 1_000;
-			this.controller.onUpdate(dt);
-			this.scene.render();
+		onBeforeRender(this.scene, (deltaMs) => {
+			if (this.disposed) return;
+			this.controller.onUpdate(deltaMs / 1_000);
 		});
+		await registerScene(this.scene);
+		if (this.disposed) return;
+		this.controller.onRegistered();
+		await startEngine(this.engine);
 	};
 
 	dispose = async () => {
-		this.inspector.dispose();
+		if (this.disposed) return;
+		this.disposed = true;
+		stopEngine(this.engine);
 		this.disposable.dispose();
-		this.controller.onExit();
-		this.scene.dispose();
-		this.engine.dispose();
+		await this.controller.onExit();
+		disposeScene(this.scene);
+		disposeEngine(this.engine);
 	};
 }
