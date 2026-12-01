@@ -1,0 +1,44 @@
+[
+	{
+		"name": "Distributed Systems"
+	},
+	{
+		"name": "Event-Driven Architecture"
+	},
+	{
+		"name": "Microservices & Micro-Frontends"
+	},
+	{
+		"name": "Cloud Architecture (AWS, OCI, Azure, GCP)"
+	},
+	{
+		"name": "Observability & Reliability Engineering"
+	},
+	{
+		"name": "AI Infrastructure & Agentic Systems"
+	},
+	{
+		"name": "Platform Engineering"
+	},
+	{
+		"name": "Internal Developer Platforms"
+	},
+	{
+		"name": "Developer Productivity"
+	},
+	{
+		"name": "CI/CD & DevSecOps"
+	},
+	{
+		"name": "Infrastructure as Code"
+	},
+	{
+		"name": "Enterprise Modernization"
+	},
+	{
+		"name": "Secure SDLC"
+	},
+	{
+		"name": "AI-Driven Automation"
+	}
+]

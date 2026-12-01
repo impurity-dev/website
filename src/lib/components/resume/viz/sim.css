@@ -1,0 +1,338 @@
+/* The look shared by the simulation panels. Everything is scoped to .sim-panel. */
+.sim-panel {
+	margin: 0;
+	border: 1px solid var(--line, #1d2b22);
+	background: rgb(6 10 8 / 0.82);
+	font-size: 0.75rem;
+	color: #7d9787;
+}
+.sim-panel .bar,
+.sim-panel .scenarios,
+.sim-panel .controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem 0.6rem;
+	padding: 0.45rem 0.75rem;
+	border-bottom: 1px solid var(--line, #1d2b22);
+}
+.sim-panel .title {
+	color: #4af2a1;
+	font-weight: 700;
+}
+.sim-panel .headline {
+	color: #ffb454;
+	font-weight: 700;
+}
+.sim-panel .headline.ok {
+	color: #4af2a1;
+}
+.sim-panel .headline.bad {
+	color: #ff5f6d;
+}
+.sim-panel .transport {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem;
+	margin-left: auto;
+}
+.sim-panel .clock {
+	min-width: 4.5rem;
+	text-align: right;
+}
+.sim-panel button {
+	padding: 0.15rem 0.55rem;
+	border: 1px solid var(--line, #1d2b22);
+	background: transparent;
+	color: #c8d6cc;
+	font: inherit;
+	cursor: pointer;
+}
+.sim-panel button:hover:not(:disabled) {
+	border-color: #4af2a1;
+}
+.sim-panel button:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+.sim-panel button[aria-pressed='true'] {
+	border-color: #ffb454;
+	background: rgb(255 180 84 / 0.14);
+	color: #ffb454;
+}
+.sim-panel .danger,
+.sim-panel .repair {
+	border-color: #ff5f6d;
+	color: #ff5f6d;
+}
+.sim-panel .repair {
+	margin-left: auto;
+	border-color: #4af2a1;
+	color: #4af2a1;
+}
+.sim-panel .note {
+	margin: 0;
+	min-height: 3.2em;
+	padding: 0.45rem 0.75rem;
+	border-bottom: 1px solid var(--line, #1d2b22);
+	color: #e6efe9;
+}
+.sim-panel .note::before {
+	content: '> ';
+	color: #4af2a1;
+}
+.sim-panel .stage {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 17rem;
+}
+.sim-panel canvas {
+	display: block;
+	width: 100%;
+	height: 33rem;
+	cursor: pointer;
+	touch-action: pan-y;
+}
+.sim-panel .inspector {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 0.6rem 0.75rem;
+	border-left: 1px solid var(--line, #1d2b22);
+}
+.sim-panel .chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.2rem;
+}
+.sim-panel .chips button {
+	padding: 0 0.3rem;
+	font-size: 0.68rem;
+}
+.sim-panel h4 {
+	margin: 0;
+	color: #5ccfe6;
+	font-size: 0.78rem;
+}
+.sim-panel h4 span {
+	float: right;
+	color: #7d9787;
+	font-weight: 400;
+}
+.sim-panel dl {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 0.1rem 0.6rem;
+	margin: 0;
+}
+.sim-panel dd {
+	margin: 0;
+	color: #e6efe9;
+	text-align: right;
+}
+.sim-panel .faults {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.3rem;
+	margin-top: auto;
+}
+.sim-panel .hint {
+	margin: 0;
+}
+.sim-panel .instances {
+	max-height: 8rem;
+	margin: 0;
+	overflow-y: auto;
+}
+.sim-panel .instances li {
+	display: flex;
+	justify-content: space-between;
+	gap: 0.4rem;
+	color: #c8d6cc;
+}
+.sim-panel .instances i {
+	color: #7d9787;
+	font-style: normal;
+}
+.sim-panel .instances button {
+	padding: 0 0.35rem;
+	font-size: 0.65rem;
+}
+.sim-panel .apps {
+	overflow-x: auto;
+	border-top: 1px solid var(--line, #1d2b22);
+	padding: 0.35rem 0.75rem;
+}
+.sim-panel table {
+	width: 100%;
+	border-collapse: collapse;
+	text-align: left;
+}
+.sim-panel thead th {
+	font-weight: 400;
+	color: #7d9787;
+}
+.sim-panel th,
+.sim-panel td {
+	padding: 0.15rem 0.6rem 0.15rem 0;
+	white-space: nowrap;
+}
+.sim-panel tbody th {
+	color: var(--app);
+}
+.sim-panel td {
+	color: #e6efe9;
+}
+.sim-panel td.bad {
+	color: #ff5f6d;
+}
+.sim-panel .ops {
+	display: flex;
+	gap: 0.3rem;
+}
+.sim-panel .controls {
+	border-top: 1px solid var(--line, #1d2b22);
+}
+.sim-panel label {
+	display: flex;
+	flex: 1 1 14rem;
+	align-items: center;
+	gap: 0.5rem;
+	white-space: nowrap;
+}
+.sim-panel label b {
+	min-width: 2.8rem;
+	color: #e6efe9;
+}
+.sim-panel input[type='range'] {
+	flex: 1;
+	min-width: 5rem;
+	accent-color: #4af2a1;
+}
+.sim-panel .readout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.sim-panel .readout section {
+	padding: 0.6rem 0.75rem;
+}
+.sim-panel .safety {
+	border-left: 1px solid var(--line, #1d2b22);
+}
+.sim-panel .numbers {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.15rem 1rem;
+}
+.sim-panel .numbers b {
+	color: #e6efe9;
+}
+.sim-panel b.bad,
+.sim-panel li.bad,
+.sim-panel li.bad b {
+	color: #ff5f6d;
+}
+.sim-panel .charts {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.6rem;
+	margin-top: 0.5rem;
+}
+.sim-panel svg {
+	display: block;
+	width: 100%;
+	height: 3rem;
+	border-bottom: 1px solid var(--line, #1d2b22);
+	fill: none;
+	stroke-width: 1.2;
+}
+.sim-panel path {
+	vector-effect: non-scaling-stroke;
+}
+.sim-panel ul,
+.sim-panel ol {
+	margin: 0.35rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+.sim-panel .safety li b {
+	display: inline-block;
+	min-width: 3.6rem;
+	color: #4af2a1;
+}
+.sim-panel .events {
+	grid-column: 1 / -1;
+	border-top: 1px solid var(--line, #1d2b22);
+}
+.sim-panel .events ol {
+	height: 9.5rem;
+	overflow-y: auto;
+}
+.sim-panel .events li {
+	padding-left: 0.5rem;
+	border-left: 2px solid var(--kind);
+	color: #c8d6cc;
+	line-height: 1.5;
+}
+.sim-panel .events li + li {
+	margin-top: 2px;
+}
+.sim-panel time {
+	display: inline-block;
+	min-width: 4rem;
+	color: #7d9787;
+}
+.sim-panel .how {
+	padding: 0.5rem 0.75rem;
+	border-top: 1px solid var(--line, #1d2b22);
+}
+.sim-panel summary {
+	cursor: pointer;
+	color: #4af2a1;
+}
+.sim-panel .how li {
+	margin-top: 0.3rem;
+}
+.sim-panel .how b {
+	color: #e6efe9;
+}
+@media (max-width: 900px) {
+	.sim-panel .stage,
+	.sim-panel .readout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.sim-panel .inspector,
+	.sim-panel .safety {
+		border-left: 0;
+		border-top: 1px solid var(--line, #1d2b22);
+	}
+	.sim-panel canvas {
+		height: 24rem;
+	}
+	.sim-panel .transport {
+		margin-left: 0;
+	}
+	.sim-panel .repair {
+		margin-left: 0;
+	}
+}
+.sim-panel .legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.15rem 0.9rem;
+	padding: 0.3rem 0.75rem;
+	border-top: 1px solid var(--line, #1d2b22);
+}
+.sim-panel .legend i {
+	display: inline-block;
+	width: 1.1rem;
+	height: 3px;
+	margin-right: 0.35rem;
+	border-radius: 2px;
+	background: var(--swatch);
+	vertical-align: middle;
+}
+.sim-panel .legend .aside {
+	margin-left: auto;
+	font-style: italic;
+}

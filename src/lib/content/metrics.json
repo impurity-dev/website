@@ -1,0 +1,6 @@
+[
+	{ "value": "99.99%+", "label": "availability on a mission-critical platform", "org": "Oracle" },
+	{ "value": "30-50%", "label": "lower API latency", "org": "Oracle" },
+	{ "value": "25%+", "label": "cut from mean time to recovery", "org": "Oracle" },
+	{ "value": "$50K", "label": "saved a year by re-architecting a website", "org": "Liberty Mutual" }
+]

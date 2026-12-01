@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import { hudStatus } from './status';
+import type { WatcherSnapshot } from './watcher';
+
+const snapshot = (patch: Partial<WatcherSnapshot> = {}): WatcherSnapshot => ({
+	phase: 'dormant',
+	kind: undefined,
+	appearance: 0,
+	integrity: 100,
+	encounter: undefined,
+	traced: false,
+	ghost: false,
+	...patch
+});
+const encounter = { phrase: 'go dark', limit: 5, remaining: 5, lead: 0 };
+
+describe('hudStatus', () => {
+	it.each([
+		[{}, 'secure'],
+		[{ phase: 'withdrawing' }, 'secure'],
+		[{ phase: 'stirring' }, 'noticed'],
+		[{ phase: 'searching' }, 'scanning'],
+		[{ phase: 'locked' }, 'exposed'],
+		[{ phase: 'locked', encounter }, 'exposed'],
+		[{ phase: 'locked', traced: true }, 'traced'],
+		[{ phase: 'searching', ghost: true }, 'ghost']
+	] as const)('reads %j as %s', (patch, state) => {
+		expect(hudStatus(snapshot(patch)).state).toBe(state);
+	});
+
+	it('warns when one more failure would trace you', () => {
+		expect(hudStatus(snapshot({ integrity: 34 }))).toMatchObject({
+			critical: true,
+			label: 'WEAK SIGNAL',
+			risk: '1 MISS LEFT'
+		});
+		// what is happening now still comes first
+		expect(hudStatus(snapshot({ integrity: 34, phase: 'searching' })).label).toBe('BEING WATCHED');
+		expect(hudStatus(snapshot({ integrity: 66 })).critical).toBe(false);
+		expect(hudStatus(snapshot({ integrity: 20, ghost: true })).critical).toBe(false);
+	});
+});

@@ -1,0 +1,63 @@
+[
+	{
+		"company": "Oracle",
+		"role": "Senior Platform Engineer",
+		"period": "2024 - NOW",
+		"summary": "Oracle Cloud Infrastructure's Ticketing System: a globally distributed, mission-critical platform handling millions of requests a day.",
+		"highlights": [
+			"Working on an AI ontology platform to support agents",
+			"99.99%+ availability and 30-50% lower API latency",
+			"Cut mean time to recovery by 25%+"
+		],
+		"more": [
+			"Built an Operational Knowledge Graph for AI-driven operations",
+			"Java and Go microservices on Kubernetes and OCI-native infrastructure",
+			"Event-driven architecture on Kafka for messaging and workflow orchestration",
+			"Execution harness frameworks for controlled, observable, replayable workflows"
+		]
+	},
+	{
+		"company": "Liberty Mutual",
+		"role": "Principal & Staff Engineer",
+		"period": "2021 - 2024",
+		"highlights": [
+			"Principal Engineer 3.5 years after joining",
+			"Led modernization engagement across 10 agile teams",
+			"Defined the target architecture to replace a monolith"
+		],
+		"more": [
+			"Designed high-performance, multi-region enterprise APIs",
+			"Led platform-wide observability strategy to speed up incident diagnosis",
+			"Built AWS privileged access and production support security controls",
+			"Mentored an enterprise platform API DevOps team",
+			"Balanced reliability and scale against cloud cost (FinOps)"
+		]
+	},
+	{
+		"company": "Liberty Mutual",
+		"role": "Tech Associate to Senior Engineer",
+		"period": "2018 - 2021",
+		"highlights": [
+			"Saved about $50K a year by re-architecting a website",
+			"Ran a component library used by 20+ micro-frontends",
+			"Tech lead for a team building injured-worker claims tools"
+		],
+		"more": [
+			"Reusable AWS CDK constructs and Node.js libraries that cut compliance risk",
+			"Helped launch the CSO Web Portal, with projected adoption of 30,000+ users",
+			"Moved legacy monoliths toward microservices and micro-frontends",
+			"Built OAuth2 authentication and authorization flows with PingFederate",
+			"Hosted Architecture Office Hours and spread Test-Driven Development after Pivotal Labs"
+		]
+	},
+	{
+		"company": "UNH InterOperability Lab",
+		"role": "Software Developer to Senior",
+		"period": "2015 - 2018",
+		"highlights": [
+			"Built an automated test engine for G.Fast and DSL",
+			"Wrote the G.Fast ID-337 certification test suite"
+		],
+		"more": ["Mentored new hires and introduced unit testing"]
+	}
+]

@@ -1,0 +1,32 @@
+[
+	{
+		"name": "Agent Ontology",
+		"org": "Oracle",
+		"description": "An AI platform providing an ontology to support agents.",
+		"tech": ["AI Platform", "Ontology", "Agents"]
+	},
+	{
+		"name": "Ops Knowledge Graph",
+		"org": "Oracle",
+		"description": "Maps service dependencies and system state for AI-driven operations.",
+		"tech": ["AI Ops", "Observability"]
+	},
+	{
+		"name": "Execution Harness",
+		"org": "Oracle",
+		"description": "Makes distributed workflows controlled, observable and replayable.",
+		"tech": ["Distributed Systems"]
+	},
+	{
+		"name": "CDK Platform Libs",
+		"org": "Liberty Mutual",
+		"description": "Reusable constructs that hid cloud complexity and cut compliance risk.",
+		"tech": ["AWS CDK", "Node.js"]
+	},
+	{
+		"name": "Site Re-architecture",
+		"org": "Liberty Mutual",
+		"description": "Rebuilt Liberty Materials Handling's site, saving about $50K a year.",
+		"tech": ["Gatsby", "React", "AWS"]
+	}
+]

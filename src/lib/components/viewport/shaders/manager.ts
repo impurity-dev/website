@@ -1,6 +1,22 @@
 import { chunkName, resolveIncludes } from './compose';
 
-export const SHADERS = ['grid', 'ocean', 'lightning', 'sky'] as const;
+export const SHADERS = [
+	'grid',
+	'ocean',
+	'sky',
+	'monolith',
+	'spray',
+	'clouds',
+	'bolt',
+	'rain',
+	'voxel',
+	'portal',
+	'city',
+	'watcher',
+	'beam',
+	'traffic',
+	'drone'
+] as const;
 export type ShaderName = (typeof SHADERS)[number];
 
 export type ShaderSources = {

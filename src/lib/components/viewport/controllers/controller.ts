@@ -1,4 +1,5 @@
 import type { SceneContext } from '@babylonjs/lite';
+import type { EventBus, Events } from '../../events/bus';
 import type { ShaderManager } from '../shaders/manager';
 import { DisposableManager } from '../shared/disposable';
 
@@ -6,18 +7,21 @@ export type ControllerProps = {
 	scene: SceneContext;
 	canvas: HTMLCanvasElement;
 	shaders: ShaderManager;
+	bus: EventBus<Events>;
 };
 
 export abstract class Controller {
 	protected readonly scene: SceneContext;
 	protected readonly canvas: HTMLCanvasElement;
 	protected readonly shaders: ShaderManager;
+	protected readonly bus: EventBus<Events>;
 	protected readonly disposable: DisposableManager;
 	constructor(props: ControllerProps) {
-		const { scene, canvas, shaders } = props;
+		const { scene, canvas, shaders, bus } = props;
 		this.scene = scene;
 		this.canvas = canvas;
 		this.shaders = shaders;
+		this.bus = bus;
 		this.disposable = new DisposableManager();
 	}
 	/** Build scene content. Runs before `registerScene`. */

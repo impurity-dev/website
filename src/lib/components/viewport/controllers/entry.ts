@@ -1,35 +1,474 @@
+import { getLocation, HUB_ID, type Rgb } from '$lib/world/locations';
+import { realmOf } from '$lib/world/fs';
 import { logger } from '../../core/logging';
-import { Controller } from './controller';
+import type { WatcherSnapshot } from '../../watcher/watcher';
+import { Controller, type ControllerProps } from './controller';
 import { CameraController } from '../cameras/controller';
-import { EnvironmentManager } from '../environments/entry';
+import { watchPointer } from './pointer';
+import type { ScreenPoint } from '../watcher/framing';
+import type { Aim } from '../../terminal/aim';
+import { RenderingManager } from '../environments/rendering';
+import { createAboutRealm } from '../realms/about';
+import { createContactRealm } from '../realms/contact';
+import { createExperienceRealm } from '../realms/archive';
+import { HubRealm } from '../realms/hub';
+import { createProjectsRealm } from '../realms/projects';
+import { applyTheme, patrolAround, pushPose, type Marker, type Realm } from '../realms/realm';
+import { createSafehouseRealm } from '../realms/safehouse';
+import { add3, len3, lerp3, sub3 } from '../realms/shapes';
+import { DUCK, STATIONS } from '../transitions/approach';
+import type { Pose } from '../cameras/director';
+import { createSkillsRealm } from '../realms/skills';
+import {
+	advanceElapsed,
+	BASE_FOV,
+	INTERCEPT,
+	sampleTransition,
+	TRANSITION_DURATION,
+	type TransitionPlan
+} from '../transitions/transition';
+import { WatcherEye } from '../watcher/eye';
+import { Beam } from '../effects/beam';
+import type { Spot } from '../effects/spotlights';
+import { DroneFlock } from '../drones/flock';
+import { services } from '../../watcher/services';
+import { worldToScreen, type View } from '../watcher/framing';
+import { INTRO, introSnapshot, sampleIntro, type IntroFrame } from '../transitions/intro';
 
+/** Paints the full-screen voxel wipe: `cover` 0 = clear, 1 = covered, in `color`. */
+export type CoverListener = (cover: number, color: Rgb) => void;
+
+/** Seconds after landing for pointer-parallax to fade back in. */
+const PARALLAX_EASE_IN = 0.8;
+
+/** A label placed on screen: percentages from the left and top. */
+export type PlacedMarker = Omit<Marker, 'at'> & {
+	x: number;
+	y: number;
+	/** In shot. A narrow screen lists the others too. */
+	shown: boolean;
+};
+
+export type MarkerListener = (markers: PlacedMarker[]) => void;
+
+/** What the UI lays over the world during the arrival; undefined once it is over. */
+export type IntroListener = (overlay: Pick<IntroFrame, 'veil' | 'caption'> | undefined) => void;
+
+const EYE_LIGHT: Rgb = [1, 0.07, 0.06];
+const scaleRgb = ([r, g, b]: Rgb, k: number): Rgb => [r * k, g * k, b * k];
+
+/** Seconds for the camera to close most of the way to its next stand. */
+const GLIDE_LAG = 0.75;
+
+/** How surely resting the pointer on a door reaches for it. */
+const HOVER_STRENGTH = 0.75;
+
+/** Longest step the arrival takes in one frame, so a hitch never skips a shot. */
+const MAX_INTRO_STEP = 0.1;
+
+type Arrival = { elapsed: number; reduced: boolean; onEnd: () => void };
+
+type Jump = { plan: TransitionPlan; from: Realm; to: Realm; elapsed: number; swapped: boolean };
+
+/**
+ * Owns every realm and the camera. One realm is visible at a time; `goTo` jumps between
+ * them: lunge out, voxel wipe, swap, burst in.
+ */
 export class EntryController extends Controller {
+	private readonly onCover: CoverListener;
+	private readonly watch: () => WatcherSnapshot | undefined;
+	private eye: WatcherEye | undefined;
+	/** The eye's search beam, and the drones that hunt with it. */
+	private eyeBeam: Beam | undefined;
+	private drones: DroneFlock | undefined;
+	private readonly onIntro: IntroListener;
+	private readonly onMarkers: MarkerListener;
+	/** What was last sent, so the page is only told when something has moved. */
+	private placed = '';
+	private hub: HubRealm | undefined;
+	private arrival: Arrival | undefined;
 	private camera: CameraController | undefined;
-	private environment: EnvironmentManager | undefined;
+	private rendering: RenderingManager | undefined;
+	private readonly realms = new Map<string, Realm>();
+	private current: Realm | undefined;
+	private jump: Jump | undefined;
+	private queued: string | undefined;
+	private rigTime = 0;
+	/** The destination being typed in the terminal. */
+	private typed: Aim | undefined;
+	/** Where on the way in the visitor is standing, in the hub; none = the hub's own view. */
+	private station: number | undefined;
+	/** Gliding from one stand to the next (or home), rather than following a rig. */
+	private glide: Pose | undefined;
+	/** Where the mouse rests over the world. */
+	private pointer: ScreenPoint | undefined;
+
+	constructor(
+		props: ControllerProps & {
+			onCover?: CoverListener;
+			onIntro?: IntroListener;
+			onMarkers?: MarkerListener;
+			/** What the Watcher is doing right now. */
+			watch?: () => WatcherSnapshot | undefined;
+		}
+	) {
+		super(props);
+		this.onCover = props.onCover ?? (() => {});
+		this.watch = props.watch ?? (() => undefined);
+		this.onIntro = props.onIntro ?? (() => {});
+		this.onMarkers = props.onMarkers ?? (() => {});
+	}
+
+	get location() {
+		return this.current?.id;
+	}
 
 	onEnter = async () => {
 		const { scene, canvas, shaders } = this;
-		this.camera = new CameraController(scene);
+		this.rendering = new RenderingManager({ scene, shaders });
+		this.disposable.add(this.rendering);
+
+		const hub = new HubRealm({ scene, shaders });
+		for (const realm of [
+			hub,
+			createAboutRealm(scene, shaders),
+			createExperienceRealm(scene, shaders),
+			createProjectsRealm(scene, shaders),
+			createSkillsRealm(scene, shaders),
+			createContactRealm(scene, shaders),
+			createSafehouseRealm(scene, shaders)
+		]) {
+			this.realms.set(realm.id, realm);
+			this.disposable.add(realm);
+			realm.setActive(realm === hub);
+		}
+		this.hub = hub;
+		this.current = hub;
+		applyTheme(scene, hub.theme);
+
+		this.eye = new WatcherEye({ scene, shaders });
+		this.disposable.add(this.eye);
+		this.eyeBeam = new Beam({ scene, shaders, name: 'eye-beam', tint: EYE_LIGHT });
+		this.disposable.add(this.eyeBeam);
+		this.drones = new DroneFlock({ scene, shaders });
+		this.disposable.add(this.drones);
+
+		this.camera = new CameraController(scene, hub.rig(0));
+		this.camera.ceiling = hub.ceiling ?? Infinity;
 		this.camera.attach(canvas);
-		this.environment = new EnvironmentManager({ scene, shaders });
 		this.disposable.add(this.camera);
-		this.disposable.add(this.environment);
+		this.disposable.addSubscriber(
+			watchPointer(canvas, {
+				hover: (at) => (this.pointer = at),
+				tap: this.tap,
+				armed: () => !this.arrival && !this.jump
+			})
+		);
 	};
 
-	onRegistered = () => this.environment?.onRegistered();
+	/** Stand the visitor on the approach, or (with nothing) let them go on into the hub. */
+	setStation = (station: number | undefined) => {
+		if (station === this.station) return;
+		this.glide = this.glide ?? (this.current === this.hub ? this.camera?.pose() : undefined);
+		this.station = station;
+		this.rigTime = 0;
+		this.camera?.resetOrbit();
+	};
+
+	/** Ease toward the stand (ducking while it looks) or back to the realm's rig. */
+	private approach = (delta: number, ducked: boolean): boolean => {
+		const stand = this.station === undefined ? undefined : STATIONS[this.station];
+		if (this.current !== this.hub || (!stand && !this.glide)) return false;
+		const wanted = stand
+			? { ...stand, position: add3(stand.position, [0, ducked && this.station ? -DUCK : 0, 0]) }
+			: this.current!.rig(this.rigTime);
+		const from = this.glide ?? wanted;
+		const a = 1 - Math.exp(-delta / GLIDE_LAG);
+		this.glide = {
+			position: lerp3(from.position, wanted.position, a),
+			target: lerp3(from.target, wanted.target, a)
+		};
+		this.camera!.setPose(this.glide, 0);
+		// home again: hand back to the rig and the viewer's own control
+		if (!stand && len3(sub3(this.glide.position, wanted.position)) < 0.6) {
+			this.glide = undefined;
+			this.rigTime = 0;
+		}
+		return true;
+	};
+
+	/** The shell is looking at a directory (and maybe reading a file in it). */
+	lookAt = ({ dir, file }: { dir: string; file: string | undefined }) => {
+		this.realms.get(realmOf(dir))?.focus?.(dir, file);
+	};
+
+	/** The shell picked these out. */
+	ping = ({ paths }: { paths: string[] }) => {
+		for (const realm of this.realms.values()) realm.ping?.(paths);
+	};
+
+	/** Put the current realm's labels where their things are on screen. */
+	private label = () => {
+		// nothing to click while travelling, watching the arrival, or still on the way in
+		const quiet = this.jump || this.arrival || this.station !== undefined;
+		const markers =
+			(quiet && this.current === this.hub) || this.jump || this.arrival
+				? []
+				: (this.current?.markers?.() ?? []);
+		const { clientWidth, clientHeight } = this.canvas;
+		const view = {
+			pose: this.camera!.pose(),
+			fov: this.current?.fov ?? BASE_FOV,
+			aspect: clientWidth / clientHeight || 16 / 9
+		};
+		const placed = markers.map(({ at, ...marker }): PlacedMarker => {
+			const { at: screen, depth } = worldToScreen(view, at);
+			const shown = depth >= 1 && Math.abs(screen[0]) <= 1.05 && Math.abs(screen[1]) <= 1.05;
+			const percent = (v: number) => (shown ? Math.round((v + 1) * 500) / 10 : 0);
+			return { ...marker, shown, x: percent(screen[0]), y: percent(-screen[1]) };
+		});
+		const key = JSON.stringify(placed);
+		if (key === this.placed) return;
+		this.placed = key;
+		this.onMarkers(placed);
+	};
+
+	/** The crew member talking right now, for places they stand in. */
+	speak = (who: string | undefined) => {
+		for (const realm of this.realms.values()) realm.speak?.(who);
+	};
+
+	/** The terminal is reaching for a destination, or has stopped. */
+	aim = ({ to, strength }: { to: string | undefined; strength: number }) => {
+		this.typed = to ? { to, strength } : undefined;
+	};
+
+	private tap = (at: ScreenPoint) => {
+		const to = this.breachAt(at);
+		if (to) this.bus.emit('pick', { to });
+	};
+
+	/** The gate under a point on screen, when the hub is there to be clicked. */
+	private breachAt = (at: ScreenPoint) => {
+		if (!this.camera || this.arrival || this.jump || this.current !== this.hub) return undefined;
+		if (this.station !== undefined) return undefined;
+		const { clientWidth, clientHeight } = this.canvas;
+		return this.hub!.pick(
+			{
+				pose: this.camera.pose(),
+				fov: this.current!.fov ?? BASE_FOV,
+				aspect: clientWidth / clientHeight || 16 / 9
+			},
+			at
+		);
+	};
+
+	/** Open whichever door the pointer or the terminal is reaching for. */
+	private reach = () => {
+		if (this.jump || this.current !== this.hub) {
+			this.point('grab');
+			return;
+		}
+		const hovered =
+			this.pointer && !this.camera!.dragging ? this.breachAt(this.pointer) : undefined;
+		this.hub!.aim(hovered ? { to: hovered, strength: HOVER_STRENGTH } : this.typed);
+		this.point(this.camera!.dragging ? 'grabbing' : hovered ? 'pointer' : 'grab');
+	};
+
+	private point = (cursor: string) => {
+		// the camera also sets this, so compare with what is showing
+		if (!this.canvas.style || this.canvas.style.cursor === cursor) return;
+		this.canvas.style.cursor = cursor;
+	};
+
+	onRegistered = () => this.rendering?.onRegistered();
 
 	onUpdate = (delta: number) => {
-		this.camera?.update(delta);
-		this.environment?.update(delta);
+		if (!this.camera || !this.current) return;
+		this.camera.update(delta);
+		services.tick(delta);
+		if (this.arrival) {
+			this.advanceArrival(delta);
+			return;
+		}
+		const snapshot = this.watch();
+		// time drags while it has you in its sight
+		const held = !!snapshot?.encounter && !!this.jump && !this.jump.swapped;
+		if (this.jump) this.advanceJump(delta, !!snapshot?.encounter);
+		else if (this.approach(delta, snapshot?.phase === 'locked')) this.rigTime += delta;
+		else {
+			this.rigTime += delta;
+			// Ease the viewer's control (orbit + parallax) back in after landing so the view doesn't pop.
+			this.camera.setPose(
+				this.current.rig(this.rigTime),
+				Math.min(1, this.rigTime / PARALLAX_EASE_IN)
+			);
+		}
+		this.current.fit?.(this.aspect);
+		if (!this.jump) this.camera.setFov(this.current.fov ?? BASE_FOV);
+		this.reach();
+		this.current.update(held ? delta * INTERCEPT.worldRate : delta);
+		if (snapshot) this.current.watch?.(snapshot, delta);
+		this.hunt(delta, snapshot, this.view(this.camera.fov));
+		this.label();
 	};
 
-	goTo = (args: { from: string; to: string }) => {
-		logger.info(args);
+	/** The eye and the drones look for you, and light up whatever they look at. */
+	private hunt = (delta: number, snapshot: WatcherSnapshot | undefined, view: View) => {
+		const realm = this.current!;
+		if (realm.safe) {
+			this.eye?.update(delta, { snapshot: undefined, view });
+			this.eyeBeam?.set(undefined, delta);
+			this.drones?.hide();
+			return;
+		}
+		const beam = this.eye?.update(delta, { snapshot, view, host: realm.hostEye });
+		this.eyeBeam?.set(beam, delta);
+		const spots: Spot[] = beam
+			? [{ at: beam.tip, radius: beam.radius * 1.7, colour: scaleRgb(EYE_LIGHT, beam.power * 1.6) }]
+			: [{ at: [0, 0, 0], radius: 0, colour: [0, 0, 0] }];
+		const patrol = realm.patrol ?? patrolAround(realm.rig(0));
+		spots.push(...(this.drones?.update(delta, { patrol, snapshot, view }) ?? []));
+		realm.light?.(spots);
+	};
+
+	/** Play the arrival from the top, wherever the camera is now. */
+	playIntro = ({ reduced = false, onEnd = () => {} } = {}) => {
+		if (!this.hub || !this.camera || !this.current) return;
+		this.jump = undefined;
+		this.queued = undefined;
+		this.onCover(0, [0, 0, 0]);
+		if (this.current !== this.hub) {
+			this.show(this.hub);
+			this.bus.emit('arrived', { to: this.hub.id });
+		}
+		this.camera.setFov(BASE_FOV);
+		this.arrival = { elapsed: 0, reduced, onEnd };
+		this.advanceArrival(0);
+	};
+
+	skipIntro = () => {
+		if (this.arrival) this.endArrival();
+	};
+
+	private advanceArrival = (delta: number) => {
+		const arrival = this.arrival!;
+		const before = arrival.elapsed;
+		arrival.elapsed += Math.min(MAX_INTRO_STEP, delta);
+		const frame = sampleIntro(arrival.elapsed, arrival.reduced);
+
+		if (!arrival.reduced && INTRO.strikes.some((at) => before < at && arrival.elapsed >= at)) {
+			this.hub!.strike();
+		}
+		this.camera!.setPose(frame.pose, 0);
+		this.hub!.cinematic(frame.stage);
+		this.hub!.update(delta);
+		this.hunt(delta, introSnapshot(frame.watching), this.view(BASE_FOV));
+		if (frame.done) this.endArrival();
+		else this.onIntro({ veil: frame.veil, caption: frame.caption });
+	};
+
+	private endArrival = () => {
+		const { onEnd } = this.arrival!;
+		this.arrival = undefined;
+		this.hub!.cinematic();
+		this.rigTime = 0;
+		this.camera!.resetOrbit();
+		this.camera!.setPose(this.hub!.rig(0), 0);
+		this.onIntro(undefined);
+		onEnd();
+	};
+
+	private get aspect() {
+		const { clientWidth, clientHeight } = this.canvas;
+		return clientWidth / clientHeight || 16 / 9;
+	}
+
+	private view = (fov: number) => ({
+		pose: this.camera!.pose(),
+		fov,
+		aspect: Math.max(0.5, (this.canvas.clientWidth || 16) / (this.canvas.clientHeight || 9))
+	});
+
+	private show = (realm: Realm) => {
+		this.current?.setActive(false);
+		realm.setActive(true);
+		this.current = realm;
+		this.camera!.ceiling = realm.ceiling ?? Infinity;
+		this.drones?.relocate();
+		applyTheme(this.scene, realm.theme);
+	};
+
+	/** Jump to a location. A request during a jump is queued and runs when it lands. */
+	goTo = ({ to }: { from: string; to: string }) => {
+		const destination = this.realms.get(to);
+		if (!destination || !this.camera || !this.current) {
+			logger.warn(`goTo: unknown location "${to}"`);
+			return;
+		}
+		this.skipIntro();
+		if (this.jump) {
+			this.queued = to;
+			return;
+		}
+		if (destination === this.current) return;
+
+		const from = this.current;
+		const pose = this.camera.pose();
+		// coming into the hub part way along the approach, you surface where you stand
+		const stand =
+			destination === this.hub && this.station !== undefined ? STATIONS[this.station] : undefined;
+		this.glide = undefined;
+		const plan: TransitionPlan = {
+			from: pose,
+			out: from.exit(to, pose),
+			entry: stand ? pushPose(stand, -20) : destination.entry(from.id),
+			rest: stand ?? destination.rig(0),
+			color: getLocation(to)?.accent ?? destination.theme.accent
+		};
+		this.jump = { plan, from, to: destination, elapsed: 0, swapped: false };
+		this.bus.emit('travel', { to, duration: TRANSITION_DURATION });
 	};
 
 	onExit = async () => {
+		this.onCover(0, [0, 0, 0]);
 		this.disposable.dispose();
+		this.realms.clear();
 		this.camera = undefined;
-		this.environment = undefined;
+		this.current = undefined;
+		this.eye = undefined;
+		this.eyeBeam = undefined;
+		this.drones = undefined;
+		this.hub = undefined;
+		this.arrival = undefined;
+		this.jump = undefined;
+	};
+
+	private advanceJump = (delta: number, intercepted: boolean) => {
+		const jump = this.jump!;
+		jump.elapsed = advanceElapsed(jump.elapsed, delta, intercepted && !jump.swapped);
+		const frame = sampleTransition(jump.plan, jump.elapsed);
+
+		if (frame.swapped && !jump.swapped) {
+			jump.swapped = true;
+			this.show(jump.to);
+		}
+
+		this.camera!.setPose(frame.pose, 0);
+		this.camera!.setFov(frame.fov);
+		this.onCover(frame.cover, jump.plan.color);
+
+		if (frame.done) {
+			this.jump = undefined;
+			this.rigTime = 0;
+			this.camera!.resetOrbit();
+			this.camera!.setFov(BASE_FOV);
+			this.onCover(0, jump.plan.color);
+			this.bus.emit('arrived', { to: jump.to.id });
+			const next = this.queued;
+			this.queued = undefined;
+			if (next && next !== this.current?.id)
+				this.goTo({ from: this.current?.id ?? HUB_ID, to: next });
+		}
 	};
 }

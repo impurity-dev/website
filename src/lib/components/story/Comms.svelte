@@ -1,0 +1,307 @@
+<script lang="ts">
+	import { get } from 'svelte/store';
+	import { scanRequest } from '../identity/verify';
+	import Portrait from '../identity/Portrait.svelte';
+	import { SPEAKERS } from './script';
+	import { story, SWEEP, SWEEP_PERIOD } from './story';
+
+	type Props = {
+		/** Type a command for the visitor (the button, for taps and the hurried). */
+		onrun: (command: string) => void;
+	};
+	let { onrun }: Props = $props();
+
+	/** Longest step the opening takes, so a stalled tab doesn't jump through it. */
+	const MAX_STEP = 0.1;
+	/** Characters a second as a message comes in. */
+	const TYPE_SPEED = 75;
+
+	/** Where in the eye's sweep we are, for the meter. */
+	let sweep = $state(0);
+	let typed = $state(0);
+
+	const message = $derived($story.message);
+	const serial = $derived($story.serial);
+	const speaker = $derived(message && SPEAKERS[message.who]);
+	const active = $derived($story.beat !== undefined);
+
+	$effect(() => {
+		let last: number | undefined;
+		let frame = requestAnimationFrame(function loop(now) {
+			const dt = last === undefined ? 0 : Math.min(MAX_STEP, (now - last) / 1000);
+			last = now;
+			if (!get(scanRequest)) {
+				story.tick(dt);
+				sweep = story.sweepClock;
+			}
+			frame = requestAnimationFrame(loop);
+		});
+		return () => cancelAnimationFrame(frame);
+	});
+
+	// each new message types itself in
+	$effect(() => {
+		void serial;
+		const length = story.snapshot().message?.text.length ?? 0;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			typed = length;
+			return;
+		}
+		typed = 0;
+		const timer = setInterval(() => {
+			typed = Math.min(length, typed + 2);
+			if (typed >= length) clearInterval(timer);
+		}, 2000 / TYPE_SPEED);
+		return () => clearInterval(timer);
+	});
+
+	const SIGHT = {
+		clear: 'CLEAR: move now',
+		turning: 'IT IS TURNING: wait',
+		sweeping: 'ON YOU: stay down'
+	} as const;
+	const share = (seconds: number) => `${(seconds / SWEEP_PERIOD) * 100}%`;
+</script>
+
+{#if message && speaker}
+	<aside class="comms {message.who}" class:tip={!active} aria-label="crew channel">
+		<div class="head">
+			<span class="live" aria-hidden="true"></span>
+			<b>{speaker.name}</b>
+			<span class="role">{speaker.role}</span>
+			{#if active}
+				<button type="button" class="plain" onclick={() => onrun('skip')}>skip tutorial ▸▸</button>
+			{:else}
+				<button type="button" class="plain" onclick={story.dismissTip}>dismiss ✕</button>
+			{/if}
+		</div>
+		<div class="body">
+			{#if message.who !== 'system'}
+				<div class="face" aria-hidden="true">
+					<Portrait pupil={2.4} />
+					<svg viewBox="0 0 200 240" class="hood">
+						<path
+							d="M100 6C46 6 28 52 30 108C31 138 24 156 10 176L58 168C48 140 46 120 48 96C52 56 72 40 100 40C128 40 148 56 152 96C154 120 152 140 142 168L190 176C176 156 169 138 170 108C172 52 154 6 100 6Z"
+						/>
+					</svg>
+				</div>
+			{/if}
+			<p aria-hidden="true">{message.text.slice(0, typed)}<i class="caret">▌</i></p>
+			<p class="spoken" role="status">{speaker.name}: {message.text}</p>
+		</div>
+		{#if $story.sight && $story.beat === 'approach'}
+			<div class="sweep {$story.sight}">
+				<div class="bar" aria-hidden="true">
+					<span class="safe" style:width={share(SWEEP.clear)}></span>
+					<span class="warn" style:width={share(SWEEP.turning)}></span>
+					<span class="danger" style:width={share(SWEEP.sweeping)}></span>
+					<i style:left={share(sweep)}></i>
+				</div>
+				<strong role="status">{SIGHT[$story.sight]}</strong>
+			</div>
+		{/if}
+		{#if $story.command}
+			<button type="button" class="run" onclick={() => onrun($story.command!)}>
+				&gt; {$story.command}
+				<span>or type it</span>
+			</button>
+		{/if}
+	</aside>
+{/if}
+
+<style>
+	.comms {
+		--tone: #ffb454;
+		position: absolute;
+		top: 3.6rem;
+		left: 0.75rem;
+		z-index: 12;
+		width: min(27rem, calc(100% - 1.5rem));
+		border: 1px solid var(--tone);
+		border-left-width: 3px;
+		background: rgb(5 7 9 / 0.9);
+		color: #e8ece9;
+		font-family: var(--font-mono);
+		font-size: 0.82rem;
+		line-height: 1.6;
+		animation: patch 0.35s steps(4);
+	}
+	.orin {
+		--tone: #5ccfe6;
+	}
+	.system {
+		--tone: #ff2a3c;
+	}
+	@keyframes patch {
+		from {
+			opacity: 0;
+			transform: translateX(-12px) skewX(8deg);
+		}
+	}
+	.head {
+		display: flex;
+		align-items: center;
+		gap: 0.55rem;
+		padding: 0.35rem 0.7rem;
+		border-bottom: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+		color: var(--tone);
+		font-size: 0.72rem;
+		letter-spacing: 0.12em;
+	}
+	.live {
+		width: 6px;
+		height: 6px;
+		background: var(--tone);
+		animation: blink 1.1s steps(1) infinite;
+	}
+	@keyframes blink {
+		50% {
+			opacity: 0.15;
+		}
+	}
+	.role {
+		color: #7d8a85;
+		letter-spacing: 0.05em;
+	}
+	button {
+		font: inherit;
+		cursor: pointer;
+	}
+	.plain {
+		margin-left: auto;
+		border: 0;
+		background: none;
+		color: #9aa7a2;
+		letter-spacing: 0.04em;
+	}
+	.plain:hover {
+		color: #fff;
+	}
+	.body {
+		display: flex;
+		gap: 0.7rem;
+		padding: 0.65rem 0.7rem;
+	}
+	.body p {
+		margin: 0;
+		min-height: 4.8em;
+	}
+	.face {
+		position: relative;
+		flex: none;
+		width: 3.6rem;
+		height: 4.3rem;
+		color: var(--tone);
+		background: color-mix(in srgb, var(--tone) 9%, transparent);
+	}
+	.face > :global(svg) {
+		position: absolute;
+		inset: 0;
+	}
+	.hood {
+		width: 100%;
+		height: 100%;
+		fill: #05070a;
+		stroke: var(--tone);
+		stroke-width: 3;
+	}
+	.caret {
+		color: var(--tone);
+		font-style: normal;
+	}
+	.spoken {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	.sweep {
+		padding: 0 0.7rem 0.55rem;
+	}
+	.bar {
+		position: relative;
+		display: flex;
+		height: 10px;
+	}
+	.bar span {
+		opacity: 0.35;
+	}
+	.safe {
+		background: #4af2a1;
+	}
+	.warn {
+		background: #ffb454;
+	}
+	.danger {
+		background: #ff2a3c;
+	}
+	.clear .safe,
+	.turning .warn,
+	.sweeping .danger {
+		opacity: 1;
+	}
+	.bar i {
+		position: absolute;
+		top: -3px;
+		bottom: -3px;
+		width: 3px;
+		margin-left: -1px;
+		background: #fff;
+	}
+	.sweep strong {
+		display: block;
+		margin-top: 0.35rem;
+		letter-spacing: 0.1em;
+	}
+	.clear strong {
+		color: #4af2a1;
+	}
+	.turning strong {
+		color: #ffb454;
+	}
+	.sweeping strong {
+		color: #ff2a3c;
+	}
+	.run {
+		display: flex;
+		justify-content: space-between;
+		width: 100%;
+		padding: 0.5rem 0.7rem;
+		border: 0;
+		border-top: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+		background: color-mix(in srgb, var(--tone) 14%, transparent);
+		color: var(--tone);
+		font-weight: 700;
+		text-align: left;
+	}
+	.run:hover,
+	.run:focus-visible {
+		background: var(--tone);
+		color: #05070a;
+	}
+	.run span {
+		opacity: 0.65;
+		font-weight: 400;
+		font-size: 0.72rem;
+	}
+	/* narrow screens: the HUD has the top edge */
+	@media (max-width: 760px) {
+		.comms {
+			top: 7.2rem;
+			font-size: 0.74rem;
+		}
+		.face {
+			display: none;
+		}
+		.body p {
+			min-height: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.comms,
+		.live {
+			animation: none;
+		}
+	}
+</style>

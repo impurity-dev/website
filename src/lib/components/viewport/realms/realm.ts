@@ -1,0 +1,110 @@
+import type { Vec3Tuple } from '../shared/math';
+import type { SceneContext } from '@babylonjs/lite';
+import type { Rgb } from '$lib/world/locations';
+import type { WatcherSnapshot } from '../../watcher/watcher';
+import type { Patrol } from '../drones/flight';
+import type { Spot } from '../effects/spotlights';
+import type { Pose } from '../cameras/director';
+import type { HostEye } from '../watcher/eye';
+import { add3, norm3, scale3, sub3 } from './shapes';
+
+export type RealmTheme = {
+	accent: Rgb;
+	fogColor: Rgb;
+	fogDensity: number;
+	clearColor: Rgb;
+};
+
+/** A label for something in the world that stands for a path in the system. */
+export type Marker = {
+	path: string;
+	/** Where the label belongs. */
+	at: Vec3Tuple;
+	/** A `tag` only names something; the others can be clicked. */
+	kind: 'dir' | 'file' | 'tag';
+	label: string;
+	note?: string;
+	hidden: boolean;
+	state: 'idle' | 'pinged' | 'focused';
+	/** Only for the list a narrow screen shows: wider ones can see the thing named. */
+	listOnly?: boolean;
+};
+
+/** A self-contained world the camera can travel to. Only one is active at a time. */
+export interface Realm {
+	readonly id: string;
+	readonly theme: RealmTheme;
+	/** Where the camera rests, `t` seconds after arriving. */
+	rig(t: number): Pose;
+	/** Where the camera bursts in from when arriving (from realm `from`). */
+	entry(from: string): Pose;
+	/** Where the camera lunges toward when leaving for realm `to`. */
+	exit(to: string, current: Pose): Pose;
+	/** Show/hide everything in the realm (GPU resources stay alive). */
+	setActive(active: boolean): void;
+	update(dt: number): void;
+	dispose(): void;
+	/** Highest the camera may be orbited to (the underside of a ceiling). */
+	readonly ceiling?: number;
+	/** Set where the realm has an eye of its own for the Watcher to use. */
+	readonly hostEye?: HostEye;
+	/** A wider (or narrower) lens than usual, in radians up and down. */
+	readonly fov?: number;
+	/** Name whoever is talking. */
+	speak?(who: string | undefined): void;
+	/** Told the shape of the screen, for places that frame things differently on a phone. */
+	fit?(aspect: number): void;
+	/** Turn to a directory here, opening a file in it if one is being read. */
+	focus?(dir: string, file?: string): void;
+	/** Light up whatever stands for these paths. */
+	ping?(paths: readonly string[]): void;
+	/** What can be labelled from where the viewer is. */
+	markers?(): Marker[];
+	/** Out of the Watcher's reach: no eye, no drones. */
+	readonly safe?: boolean;
+	/** Where the drones work here. */
+	readonly patrol?: Patrol;
+	/** Searchlights falling on the realm this frame. */
+	light?(spots: readonly Spot[]): void;
+	/** React to what the Watcher is doing. */
+	watch?(snapshot: WatcherSnapshot, dt: number): void;
+}
+
+/** Push a pose `distance` along its own view direction (negative = backwards). */
+export const pushPose = (pose: Pose, distance: number): Pose => {
+	const forward = norm3(sub3(pose.target, pose.position));
+	const offset = scale3(forward, distance);
+	return { position: add3(pose.position, offset), target: add3(pose.target, offset) };
+};
+
+/** The drones' air for a realm that only knows its resting view: around what it looks at. */
+export const patrolAround = ({ position, target }: Pose): Patrol => {
+	const reach = Math.hypot(...sub3(position, target));
+	return {
+		centre: target,
+		radius: reach * 0.5,
+		height: reach * 0.18,
+		floor: target[1] - reach * 0.22
+	};
+};
+
+/** Default arrival: burst in from far behind the resting view. */
+export const defaultEntry = (rest: Pose): Pose => pushPose(rest, -38);
+
+/** Default departure: lunge forward through the view. */
+export const defaultExit = (current: Pose): Pose => pushPose(current, 34);
+
+/**
+ * Re-skin the scene's atmosphere for a realm. Mutates the existing clear colour and
+ * fog objects in place: the render task and the fog UBO writer hold references to them.
+ */
+export const applyTheme = (scene: SceneContext, theme: RealmTheme) => {
+	const [r, g, b] = theme.clearColor;
+	Object.assign(scene.clearColor, { r, g, b, a: 1 });
+	if (scene.fog) {
+		scene.fog.density = theme.fogDensity;
+		scene.fog.color[0] = theme.fogColor[0];
+		scene.fog.color[1] = theme.fogColor[1];
+		scene.fog.color[2] = theme.fogColor[2];
+	}
+};

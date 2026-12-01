@@ -19,5 +19,8 @@
 	"emmet.includeLanguages": {
 		"svelte": "html"
 	},
-	"editor.lineNumbers": "relative"
+	"editor.lineNumbers": "relative",
+	"[svelte]": {
+		"editor.defaultFormatter": "svelte.svelte-vscode"
+	}
 }

@@ -1,0 +1,37 @@
+[
+	{
+		"title": "Availability at global scale",
+		"detail": "99.99%+ availability on Oracle Cloud Infrastructure's Ticketing System, a globally distributed, mission-critical platform handling millions of requests a day.",
+		"org": "Oracle"
+	},
+	{
+		"title": "Latency and recovery",
+		"detail": "Delivered 30-50% lower API latency and cut mean time to recovery by 25%+.",
+		"org": "Oracle"
+	},
+	{
+		"title": "Event-driven backbone",
+		"detail": "Java and Go microservices on Kubernetes and OCI-native infrastructure, with Kafka for messaging and workflow orchestration.",
+		"org": "Oracle"
+	},
+	{
+		"title": "Replayable distributed workflows",
+		"detail": "Execution harness frameworks that make distributed workflows controlled, observable and replayable.",
+		"org": "Oracle"
+	},
+	{
+		"title": "Systems that can be reasoned about",
+		"detail": "An Operational Knowledge Graph mapping service dependencies and system state for AI-driven operations.",
+		"org": "Oracle"
+	},
+	{
+		"title": "Taking apart the monolith",
+		"detail": "Defined the target architecture to replace a monolith, led a modernization engagement across 10 agile teams, and moved legacy systems toward microservices and micro-frontends.",
+		"org": "Liberty Mutual"
+	},
+	{
+		"title": "Multi-region APIs",
+		"detail": "Designed high-performance, multi-region enterprise APIs and led the platform-wide observability strategy to speed up incident diagnosis.",
+		"org": "Liberty Mutual"
+	}
+]

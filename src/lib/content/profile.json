@@ -1,0 +1,11 @@
+{
+	"name": "Tyler Kokoszka",
+	"headline": "Senior Platform Engineer",
+	"focus": "Distributed Applications Expert",
+	"summary": "Distributed applications expert who builds and runs mission-critical platforms: millions of requests a day on Oracle Cloud Infrastructure, with event-driven services on Kafka and Kubernetes. Currently working on an AI platform that provides an ontology to support agents. Previously Principal and Staff-level engineering at Liberty Mutual.",
+	"bio": [
+		"Distributed applications expert.",
+		"AI platform work: ontology to support agents.",
+		"Mission-critical platforms: millions of requests a day."
+	]
+}

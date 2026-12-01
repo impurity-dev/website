@@ -37,6 +37,9 @@ export class ViewportManager {
 		this.controller = controller;
 		const unsub = this.bus.on('goto', (args) => this.controller.goTo(args));
 		this.disposable.addSubscriber(unsub);
+		this.disposable.addSubscriber(this.bus.on('aim', (aim) => this.controller.aim(aim)));
+		this.disposable.addSubscriber(this.bus.on('view', (view) => this.controller.lookAt(view)));
+		this.disposable.addSubscriber(this.bus.on('ping', (ping) => this.controller.ping(ping)));
 	}
 
 	resize = () => resizeEngine(this.engine);

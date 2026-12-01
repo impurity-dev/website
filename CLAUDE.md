@@ -25,38 +25,127 @@ Vitest config lives in `vite.config.ts` with two projects: `server` (Node env, `
 
 SvelteKit (Svelte 5 runes, Tailwind v4 with a custom `hacker-*` theme in `src/routes/layout.css`) single-page app styled as a retro terminal, with a 3D WebGPU viewport.
 
-### App flow
-`src/routes/+page.svelte` switches on `appState.status` (`BOOT` → `LOGIN` → `READY`), a svelte store in `src/routes/state.ts` persisted to `sessionStorage`; transitions are in `src/routes/actions.ts`. In `READY`, `Interactive.svelte` renders the `Viewport` (dynamically imported, client-only) above the `Terminal`.
+### Two ways in
 
-The terminal and viewport communicate only through a typed `EventBus<Events>` (`src/lib/components/events/bus.ts`) created in `+page.svelte`. E.g. the terminal `cd` command emits `goto`, which `ViewportManager` forwards to `EntryController.goTo`. Terminal commands are defined in `Terminal.svelte` and dispatched by `TerminalManager` (`terminal/terminal.ts`).
+`/` asks which version to see on every fresh load (`chooser/Chooser.svelte`, shown until the unsaved `entered` store is set by `enterTerminal`). Choosing the terminal always starts from the boot sequence; only coming back from `/resume` within the same visit carries on. Don't let saved state decide the first screen: the server can't see it, so the chooser would flash and vanish.
+
+`/resume` is the plain résumé (`resume/ResumePage.svelte`, prerendered, shareable, printable; check the printout after layout changes). It must work in any browser and without JavaScript, so it never imports the Babylon code; It is styled as a hacker's dossier (monospace, square 1px borders, each block headed by the shell command that would print it; no gradients, glass or pill chips). Lead with distributed systems: the owner is a distributed applications expert. It renders the same `RESUME` as the terminal version, plus `metrics.json`; `distributed.json` claims must stay traceable to the jobs.
+
+**The résumé has the same terminal** (`ResumeTerminal.svelte`): `resume-commands.ts` reuses the file system commands, where `cd`/`cat` scroll to elements marked `data-path` (`navigate.ts`), and adds the cluster commands. Mark any new résumé block with the path it stands for.
+
+**The lab** (`resume/lab.ts`) holds two live sims on the résumé, the event pipeline (shown first) and the platform orchestrator; only the one in front is on the page. The terminal's sim commands drive it, and arguments that only the other understands bring that one forward. `lab-facts.ts` feeds the terminal's top bar. Both share `resume/viz/`: `runner.ts` (real-time pacing), `scenario.ts`, `chart.ts`, `sim.css`, and `wires.ts`, which defines each connection's curve once, for drawing the line and placing the traffic on it, so messages can't leave their lines.
+
+**The pipeline sim** (`resume/pipeline/`, drawn by `Pipeline.svelte`) is two regions, each with producers and outboxes, a replicated partitioned log (in-sync replicas, high watermark), a consumer group (at least once, retries, dead letters), a graph replica (last-writer-wins on hybrid logical clocks, alerts applied once by id) and a mirror across regions. `system.ts` runs it, `safety.ts` checks its promises live, `pipeline.test.ts` covers rules, scenarios and random faults. The partition-leadership and consumer-group coordinators are assumed reliable. Consumers have limited capacity: the default 5 events/s per service is healthy, while sustained rates of about 7 and up miss the SLO, and from 8 the backlog keeps growing. Those alerts are real, so don't hide them.
+
+**When planting bugs to prove the tests can fail, do it in a copy of the source** (outside the repo), never the working tree: an interrupted run once left a planted bug behind. Run the copy with `node node_modules/vitest/vitest.mjs`; running pnpm there against a linked `node_modules` appears to make pnpm reinstall the real one.
+
+**The cluster sim** (`resume/sim/`) is a container orchestrator modelled on Kubernetes. **Never name that product, its tools or `etcd` in the sim's UI or output** (a test checks). All pure and seeded: `raft.ts` (the state store: pre-vote, check-quorum, current-term commit), `state.ts` (the replicated state machine; commands carry preconditions and lease fences), `controllers.ts` (level-triggered scheduler, node lifecycle, rollout, drain, autoscaler), `agent.ts` (per-machine runtime), `cluster.ts` (network, control-plane hosts with stale-capable caches, ingress, faults), `safety.ts` (invariants checked live), `scenarios.ts`, `session.ts` (shared by `Cluster.svelte` and the terminal). Correctness is the point, the owner's expertise is on show: `raft.test.ts` has a test per Raft rule and `sim.test.ts` random-fault runs. A passing suite proves little unless it can fail, so after changing rules, plant the bug (drop the fence, forget the vote, allow a stale agent sync) and confirm a test goes red.
+
+**Terminal** (`terminal/TerminalView.svelte`) is the shared look and handling: log, prompt, history, completion, faint inline suggestions with a hint line (`hints.ts`), and top-bar `meta` facts (most important first; narrow screens keep only the first). Each user of it supplies commands, hints and facts.
+
+### App flow
+
+`src/routes/+page.svelte` switches on `appState.status` (`CHOOSE` → `BOOT` → `SCAN` → `READY`; `SCAN` runs the identity check that assigns the visitor's alias — there is no username/password), a svelte store in `src/routes/state.ts` persisted to `sessionStorage`; transitions are in `src/routes/actions.ts`. In `READY`, `Interactive.svelte` renders the `Viewport` full-screen (dynamically imported, client-only) with the `Terminal` docked over its bottom edge.
+
+The site is a voxel cyberpunk-dystopia rendering of the owner's resume. The **terminal is the primary UI and must always stay accessible**: it is collapsible (header click, `` ` ``, `Esc`) but only the output log folds away — the prompt line is never hidden. It starts collapsed. Colour themes live in `terminal/themes.ts` (`theme` command).
+
+Anything that needs to "verify identity" calls `verifyIdentity(alias?)` (`components/identity/verify.ts`), which shows the shared camera-flash scan (`IdentityScan.svelte`, mounted once in `+page.svelte`). The capture is simulated; never access a real camera.
+
+### The Watcher (hide-from-the-eye game)
+
+`components/watcher/` holds the rules as pure TypeScript (`watcher.ts`, tuning in `rules.ts`): idle sightings (harmless), timed typing challenges that intercept some `cd` trips, and "signal integrity". At zero the visitor is traced: `verifyIdentity()` assigns a new alias and they return to the hub. The singleton in `store.ts` is ticked by `WatcherOverlay.svelte` (paused during scans and the arrival); `Hud.svelte` (top right) shows alias, signal and a portrait whose look follows `hudStatus` (`status.ts`), sharing `identity/Portrait.svelte` with the scan (geometry in `portrait.ts`, left half mirrored); the terminal calls `travel()` **before** emitting `goto`, shows `Challenge.svelte`, and routes input to `answer()` while an encounter is open. The viewport only reads `watcher.snapshot()`. This is a resume site: **the game must never lock content** — failed trips still arrive, `ghost` switches challenges and damage off (also typed mid-challenge), and touch devices are never challenged.
+
+In the viewport, `viewport/watcher/` draws the eye (`eye.ts`, shader `watcher`; `mood.ts` and `framing.ts` are pure). It hangs camera-relative in any realm; the hub instead drives the cathedral's own eye (`Realm.hostEye` / `watch`) and only adds the beam. An open encounter slows the jump just before the wipe (`advanceElapsed`).
+
+### The opening
+
+After the identity scan comes the tutorial (`components/story/`): seen by the eye out on the water, saved by a crew (VESPER, ORIN), briefed in their safehouse (`realms/safehouse.ts`, a `safe` realm with no eye or drones; `HIDEOUT` is not a `cd` destination), then led cover to cover to the hub, moving only while the eye looks away. Words are in `script.ts`; `story.ts` is the pure state machine (also the one-time tips afterwards); `direct.ts` plays it into the world (travel via `goto`, the eye's acting via `watcher.script`, frights via `watcher.scare`); `Comms.svelte` is the crew channel, whose button sends a `say` event that the terminal runs as typed input. Camera stands on the approach are `STATIONS` (`transitions/approach.ts`, which also builds the cover; `EntryController.setStation` glides between them, and the city keeps that water clear, `APPROACH_GAP`). **It must never lock content**: `skip` ends it anywhere, harmless commands always work, waiting beats time out, it cannot trace you, and the crew covers for you after a few catches. The Watcher's clock is paused while it runs.
+
+### Scale
+
+The tower is deliberately colossal: its top is lost in the cloud (`CLOUDS.baseY`) and the districts are specks at its foot, so the visitor feels small. Keep views low and looking up, keep the city well under it, and give far gate names extra size (`labelScale`).
+
+### Arrival cinematic
+
+`transitions/intro.ts` (`sampleIntro`, pure) scripts the camera, veil, captions, cathedral eye and portal ignition; `EntryController.playIntro`/`skipIntro` run it. It plays when the visitor types `intro` (the opening above is what brings them in now), any key or tap skips it, and `+page.svelte` preloads the viewport during `SCAN`. The terminal stays mounted but slid away; if the viewport fails or stalls, the intro is abandoned so the terminal is never locked out.
+
+Content lives in `src/lib/world/`:
+
+- `resume.ts` — types, checks and assembles the resume every realm renders. **The words live in `src/lib/content/*.json`** (one file per section; guide in its README): change content there, not in rendering code. Field limits and the voxel-font character set are enforced by `content/schema.ts`; a new field goes there, in the `Resume` types, and in whatever renders it. Don't invent resume details — the source is `resume.pdf` (git-ignored, personal details redacted) or the owner — and never add a phone number, address or email. This is a resume site: keep only what would impress a recruiter.
+- `locations.ts` — destination registry (id, title, tagline, accent colour), `cd` path resolution, and `locationDetails` (the resume lines the terminal prints on arrival).
+
+The terminal and viewport communicate only through a typed `EventBus<Events>` (`src/lib/components/events/bus.ts`) created in `+page.svelte`:
+
+- `goto` (terminal → viewport): `cd` in `terminal/commands.ts` emits it; `ViewportManager` forwards it to `EntryController.goTo`.
+- `aim` (terminal → viewport): the destination being typed (`terminal/aim.ts`); the hub stirs that door, lights its fissures and turns the eye to it. A mouse resting on a door does the same (`pickBreach`).
+- `pick` (viewport → terminal): a door or its name was clicked or tapped (`controllers/pointer.ts` tells taps from camera drags). The terminal runs it as `cd`, so history and the Watcher behave as if typed; never emit `goto` for a click.
+- `travel` / `arrived` (viewport → UI): `Viewport.svelte` shows the letterbox, ROUTING readout and arrival title card; `Terminal.svelte` prints `arrivalLines` on arrival.
+
+Shell commands are built by `createCommands` (`terminal/commands.ts`, takes a `navigate` callback rather than the bus) and dispatched by `TerminalManager` (`terminal/terminal.ts`).
+
+### The shell is a file system
+
+`world/fs.ts` builds the whole resume as directories and files (one directory per destination), with path, glob, walk and tab-completion helpers. `cat`, `ls` and the rest (`terminal/shell-fs.ts`) read it; never put resume words in a command. Commands act on the world through `SystemHost`: `show` and `ping` become the `view` and `ping` bus events, and `ps`/`kill` use `watcher/fleet.ts`, so killing a process drops a real drone (and `provoke`s the Watcher). `cd` emits `goto` only when the place changes; `state.cwd` is the place, `state.dir` the directory. **Exploring must never be required**: arrival text says what is there, `cat */highlights.log` reads it all, labels are clickable, and the résumé page exists. Hidden files hold only game notes from the crew (a test enforces it), never claims about the owner. A new command also needs a `man` entry if it does something non-obvious, and a place in the opening's `HARMLESS` or `BLOCKED` list.
+
+### Sound (`src/lib/audio/`)
+
+All music and effects are synthesised with WebAudio (`synth.ts`), original to this project: no recordings, samples or licences. Keep it that way, or record each added file's source and licence. `score.ts` (generative chords and stray sounds) and `mood.ts` (tension and heartbeat from the Watcher) are pure; `engine.ts` schedules, and `director.ts` maps Watcher, bus and scan events to sounds. It starts only after a user gesture, runs only in the terminal version (never on `/resume` or the chooser), suspends in hidden tabs and has a button plus the `audio` command. After changing levels, render it in an `OfflineAudioContext` and measure: unit tests cannot hear. The older `static/*.mp3` files are unused and their licence is not recorded.
+
+### Light and drones
+
+Voxels are for the world, not for effects. `effects/beam.ts` is a smooth additive cone (the eye's search beam and drone searchlights); `effects/spotlights.ts` + the `spotlights` chunk light the sea, cathedral, city and realm voxels where beams land (`Realm.light`). `drones/flock.ts` flies smooth-meshed drones in every realm (`Realm.patrol`; pure paths in `flight.ts`) that close in as the Watcher hunts. `watcher/fleet.ts` holds which are down, shared state intended for the shell's `ps`/`kill`.
 
 ### Viewport (Babylon Lite)
-Rendering uses **`@babylonjs/lite`** — a WebGPU-only, tree-shakable, functional API (factory functions + plain data, explicit `addToScene`/`removeFromScene`, `registerScene` then `startEngine`). It is **not** `@babylonjs/core`; don't use core class APIs (`new Scene`, `MeshBuilder`, `Vector3`, `Effect.ShadersStore`, inspector, etc.). Matrices are plain `Float32Array`s in Babylon layout; helpers are in `viewport/shared/math.ts`.
+
+Rendering uses **`@babylonjs/lite`** — a WebGPU-only, tree-shakable, functional API (factory functions + plain data, explicit `addToScene`/`removeFromScene`, `registerScene` then `startEngine`). It is **not** `@babylonjs/core`; don't use core class APIs (`new Scene`, `MeshBuilder`, `Vector3`, `Effect.ShadersStore`, inspector, etc.). Matrices are plain `Float32Array`s in Babylon layout (translation in [12..14]); helpers are in `viewport/shared/math.ts`. Coordinates are left-handed (`facingBasis` in `realms/font.ts` gives a readable text basis for a facing direction).
 
 Lifecycle (`viewport/Viewport.svelte` → `manager.ts`):
+
 1. `createEngine` → `createSceneContext(engine, { defaultRenderTask: false })`.
 2. `ViewportManager.run()`: `controller.onEnter()` builds content → `onBeforeRender` drives `controller.onUpdate(seconds)` → `registerScene` → `controller.onRegistered()` → `startEngine`.
 3. `dispose()`: `stopEngine` → `controller.onExit()` → `disposeScene` → `disposeEngine`.
 
-Content must be added before `registerScene`. `EntryController` (`controllers/entry.ts`) owns a `CameraController` (free camera) and an `EnvironmentManager`, which composes:
-- `RenderingManager` — owns the **frame graph** (because the default render task is disabled): MSAA HDR scene render task → bloom post-process → image-processing (ACES) task to the swapchain; also fog (`setFog`), clear color, lights, and the sky shader. Bloom uniforms are pushed in `onRegistered`.
-- `OceanManager` — one thin-instanced voxel box with the ocean shader.
-- `LightningManager` — raymarched cloud volume (alpha-blended).
+**All content is built up front, before `registerScene`** (pipelines must exist at registration), and toggled afterwards.
 
-Each manager tracks cleanup with `DisposableManager` (`shared/disposable.ts`). `environments/core.ts` (`CoreManager`) and `environments/sdf.ts` are currently unused utilities; `state/state-machine.ts` is also not wired in yet.
+#### Realms
+
+`EntryController` (`controllers/entry.ts`) owns the global `RenderingManager` (frame graph: MSAA HDR scene task → bloom → ACES image processing; fog; sky), the camera, and one `Realm` per location (`realms/realm.ts`). Every realm sits at the world origin; **only the active one is visible** — `setActive(false)` sets thin-instance counts to 0 (`setThinInstanceCount`), so hidden realms cost nothing and keep their GPU resources. `applyTheme` re-skins fog/clear colour by mutating the existing objects in place (the render task and fog UBO writer hold references).
+
+`goTo` runs a jump (`transitions/transition.ts`, pure `sampleTransition`, ~1.1s): lunge toward `from.exit(to)` with FOV warp → full-screen voxel wipe in the destination colour (`transitions/wipe.ts`, a 2D canvas painted via the `onCover` callback) → swap realms + theme behind the wall → burst in from `to.entry(from)` and settle on `to.rig(0)`. Requests mid-jump are queued.
+
+- `HubRealm` (`realms/hub.ts`) is the **Panopticon Cluster**: a watchtower whose head carries the Watcher's eye, ringed by five districts (one per destination, each with its own skyline), all on their own rock in the black sea. Geometry is `environments/citadel.ts` (`CITADEL`: districts in destination order from the viewer's left, their gates, footings, rock, tower and eye; `citadelSdf` and friends are pure), drawn with the `monolith` shader. Each district has a gate cut into it with a `PortalVortex` (`realms/portal.ts`, dim until `wake`d or `charge`d) and a `VoxelField` of its frame, lit windows in its colour and name (`gateVoxels`). The wiring (`environments/links.ts`: a ring plus a spoke per district) is drawn as voxel cables with smooth light packets on them (`traffic.ts`; the curve is mirrored in the `traffic` shader), and a reached-for district's spoke runs hot. The rest is environment managers: `OceanManager`, `SprayManager`, `CloudManager`, `RainManager`, `LightningManager` (+ `StormController`) and `CityManager` (growths continually assembled and torn down, computed in `city.vertex.wgsl`). `update` runs lightning first and passes its `StormState` on via `applyStorm`. `HUB_VIEW` must show every district's name, the whole tower and a clear line to the eye: check a real capture after changing any of them.
+- `ArchiveRealm` (`realms/archive.ts`, `/experience`) is the model for what a realm should be: a place that _is_ its directory. A flooded hall with a vault per job and an object per file (`placeOf`), no voxel text. It implements `focus(dir, file)` (walk the camera there), `ping(paths)` (light things up; hidden files appear only once turned up) and `markers()` (what can be labelled). The words are Svelte: `WorldLabels.svelte` (labels over the objects, a plain list on narrow screens; clicking one types the command) and `Record.svelte` (the open file). Check real captures after moving objects or the camera: labels must stay clear of the crew channel, the HUD and the terminal.
+- The remaining realms (`about`, `projects`, `skills`, `contact`) are still `FieldRealm`s: a single `VoxelField` built by a pure `generate<X>Voxels(resumeSection, random)` plus a `rig(t)` camera function and a `*_THEME`.
+
+The tower and districts, city, sea and eye share one material, the `living-stone` chunk.
+
+**Sea and stone are one world.** Keep it that way: no flat slab, and the sea shares the structures' 1-unit grid (`OCEAN_SPACING`). Everything grows from stepped rock (`shelfHeight` in `citadel.ts`: terraces, roots, a stair below each gate). The footings are circles (`CITADEL.footprint`) passed to shaders as `shore0..5` (`footprintUniforms`); `shoreDistance` and `rootStrength` exist in both TS and the `monolith` chunk and must stay in step. Stone acts on water through `ocean-wave` (shoaling, surf that washes the lower steps but never the thresholds, the heartbeat leaving the rock as a ring), glowing roots running on underwater, and `door-light` (each gate's colour and the eye spilled on water and stairs, fed by `HubRealm.doorLight`). Water acts on stone through the `tide` chunk (soaked stone and foam at the live waterline), which the structures and city both use.
+
+Lite quirk: a thin-instanced mesh first synced while its count is 0 has its colour buffer marked uploaded without any data. `VoxelField.setActive(true)` therefore re-sends colours; do the same for any new mesh that uses instance colours and starts hidden.
+
+`VoxelField` (`realms/voxel-field.ts`) renders `Voxel` specs (position, size, colour, emission, `Motion`, params, `rigid`) with the `voxel` shader. Motion mode and params are packed into the instance matrix's spare fourth row (`world0.w`/`world1.w`/`world2.w`); colour+emission go in the thin-instance colour stream. **Everything is meant to look alive**: non-rigid voxels breathe and wander independently while the shape holds; text and panels (`textBlock`/`panel` in `realms/shapes.ts`) are `rigid` so they stay legible. Text uses the 5×7 voxel font in `realms/font.ts`.
+
+#### Camera
+
+`CameraController` (`cameras/controller.ts`) is scripted: realms/transitions supply a base `Pose`; the viewer can drag to orbit around the base pose's target and scroll to zoom (`orbitPose` in `cameras/director.ts`), plus a pointer-parallax lean. Viewer control is suppressed during jumps (`setPose(pose, 0)`), reset on arrival, and eased back in.
+
+Generators take an injectable `random` and are tested deterministically with `seededRandom` (`$lib/test/random.ts`).
 
 ### Shaders
+
 Lite's `createShaderMaterial` accepts **WGSL only**. Sources are in `viewport/shaders/wgsl/<name>.{vertex,fragment}.wgsl`, bundled via `import.meta.glob(..., { query: '?raw' })` in `shaders/manager.ts` and added to the `SHADERS` list. Shared code lives in `wgsl/chunks/` and is pulled in with a whole-line `#include<chunk>` (include-once; resolved by `shaders/compose.ts`). WGSL has no overloading, so chunk function names must be unique (e.g. `hash3`/`noise3`).
 
 Lite prepends a prelude to each stage — user WGSL must not redeclare these:
+
 - `scene.*` (scene UBO: `viewProjection`, `view`, `vEyePosition`, `vFogInfos` = (mode, start, end, density), `vFogColor`)
 - `shaderSystem.*` — system uniforms listed by name in the material's `uniforms` (`world`, `view`, `viewProjection`, `worldViewProjection`, `cameraPosition`, …)
 - `shaderUniforms.*` — custom uniforms declared as `{ name, type, defaultValue }`
 - `struct VertexInput` — declared `attributes` plus `world0..world3` for thin-instanced meshes
 
-Entry points must be `mainVertex(input: VertexInput)` and `mainFragment(input: VertexOutput)`; each stage declares the same `VertexOutput` (shared via a `*-varyings` chunk). Avoid single-letter module-scope identifiers (the prelude's scene struct is named `a`). Every `shaderUniforms.X` / `shaderSystem.X` read in WGSL must be declared on the material — tests enforce this.
+Entry points must be `mainVertex(input: VertexInput)` and `mainFragment(input: VertexOutput)`; each stage declares the same `VertexOutput` (shared via a `*-varyings` chunk). Avoid single-letter module-scope identifiers (the prelude's scene struct is named `a`). Every `shaderUniforms.X` / `shaderSystem.X` read in WGSL must be declared on the material — tests enforce this via `undeclaredUniforms` in `$lib/test/shader-uniforms.ts`. Chunks that read custom uniforms impose them on every material that includes them: `storm` needs `STORM_UNIFORMS`, `monolith`/`ocean-wave` need `footprintUniforms()` (the cathedral plinth). WGSL locals must avoid single-letter `a` (Lite's prelude names its scene struct `a`) and built-in type names like `array`.
 
 ### Testing Lite code
+
 Node has no WebGPU, so viewport tests mock Lite with the shared double:
 
 ```ts

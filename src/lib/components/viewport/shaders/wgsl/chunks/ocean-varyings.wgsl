@@ -5,4 +5,6 @@ struct VertexOutput {
     @location(2) vWave: f32,
     @location(3) vLocalPos: vec3<f32>,
     @location(4) fFogDistance: f32,
+    // Whitewater where the sea slams into the monolith.
+    @location(5) vFoam: f32,
 };
