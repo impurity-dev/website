@@ -1,15 +1,36 @@
 <script lang="ts">
 	import type { EventBus, Events } from '../events/bus';
-	import { TerminalManager, type Command, type Line, type Terminal } from './terminal';
+	import { TerminalManager, type Line, type Terminal } from './terminal';
+	import { sound } from '$lib/audio/engine';
+	import { complete, realmOf } from '$lib/world/fs';
+	import { fleet } from '../watcher/fleet';
+	import { SERVICES, services } from '../watcher/services';
+	import { story } from '../story/story';
+	import { SPEAKERS } from '../story/script';
+	import { aimFor } from './aim';
+	import { arrivalLines, createCommands, type NavigationState } from './commands';
+	import { loadTheme, saveTheme } from './themes';
+	import { verifyIdentity } from '../identity/verify';
+	import TerminalView from './TerminalView.svelte';
+	import { hintFor } from './hints';
+	import { THEMES } from './themes';
+	import Challenge from '../watcher/Challenge.svelte';
+	import { RULES } from '../watcher/rules';
+	import { watcher } from '../watcher/store';
+	import type { WatcherEvent } from '../watcher/watcher';
+	import { getLocation, HUB_ID, toHex } from '$lib/world/locations';
 	type Props = {
 		username: string;
 		appName: string;
 		bus: EventBus<Events>;
+		/** A burned alias has been replaced. */
+		onidentity?: (alias: string) => void;
+		onintro?: () => void;
+		onresume?: () => void;
 	};
-	let { username, appName, bus }: Props = $props();
+	let { username, appName, bus, onidentity, onintro, onresume }: Props = $props();
 	let lines = $state<Line[]>([]);
 	let input = $state('');
-	let currentDir = $state('home');
 
 	let id = 0;
 	const terminal: Terminal = {
@@ -18,89 +39,300 @@
 		input: (text: string) => (lines = [...lines, { id: id++, text, type: 'input' }]),
 		clear: () => (lines = [])
 	};
-	const commands: Record<string, Command> = {
-		help: {
-			desc: 'list cmds',
-			parse: () => ({ ok: true, args: [] }),
-			run: () => Object.entries(commands).forEach(([k, v]) => terminal.print(`${k} - ${v.desc}`))
-		},
-		clear: {
-			desc: 'clear',
-			parse: () => ({ ok: true, args: [] }),
-			run: () => terminal.clear()
-		},
-		echo: {
-			desc: 'echo text',
-			parse: () => ({ ok: true, args: [] }),
-			run: (a) => terminal.print(a.join(' '))
-		},
-		pwd: {
-			desc: 'print working directory',
-			parse: () => ({ ok: true, args: [] }),
-			run: () => terminal.print(currentDir)
-		},
-		cd: {
-			desc: 'navigate',
-			parse: ([d]) => (d ? { ok: true, args: [d] } : { ok: false, error: `invalid destination` }),
-			run: ([next]) => {
-				terminal.print(`go ${next}`);
-				bus.emit('goto', { from: currentDir, to: next });
-				currentDir = next;
-			}
-		}
+	const navigation: NavigationState = { cwd: HUB_ID, dir: '/' };
+	/** Where the prompt says you are. */
+	let dir = $state('/');
+	/** Lines typed this visit, for `history` and the arrow keys. */
+	const typed: string[] = [];
+	/** The command just run put something on show in the world. */
+	let showing = false;
+	let theme = $state(loadTheme(typeof window === 'undefined' ? undefined : window.localStorage));
+	const navigate = (move: { from: string; to: string }) => {
+		// asked first, so the jump already knows if it is being intercepted
+		watcher.travel();
+		bus.emit('goto', move);
 	};
+	const commands = createCommands(terminal, navigate, navigation, {
+		get alias() {
+			return username;
+		},
+		verify: () => verifyIdentity(username).then(() => requestAnimationFrame(scrollToBottom)),
+		theme: () => theme,
+		setTheme: (next) => {
+			theme = next;
+			saveTheme(next.id, window.localStorage);
+		},
+		vitals: () => ({ ...watcher.snapshot(), maxIntegrity: RULES.maxIntegrity }),
+		setGhost: watcher.setGhost,
+		intro: () => onintro?.(),
+		show: (path, file) => {
+			// something to look at in the world: the log gets out of the way of it
+			showing = file !== undefined || realmOf(path) !== HUB_ID;
+			bus.emit('view', { dir: path, file });
+		},
+		ping: (paths) => bus.emit('ping', { paths }),
+		drones: fleet.status,
+		killDrone: (i) => {
+			const killed = fleet.kill(i);
+			if (killed) sound.play('arrive');
+			return killed;
+		},
+		services: services.status,
+		killService: (i) => {
+			const killed = services.kill(i);
+			if (killed) {
+				sound.play('arrive');
+				story.notify('rerouted');
+			}
+			return killed;
+		},
+		watching: () => {
+			const { phase, ghost, traced } = watcher.snapshot();
+			if (traced) return 'it has you';
+			return ghost ? `${phase} (cannot see you)` : phase;
+		},
+		provoke: () => {
+			if (!watcher.snapshot().ghost) watcher.provoke();
+		},
+		open: (href) => void window.open(href, '_blank', 'noopener,noreferrer'),
+		history: () => typed,
+		resume: () => onresume?.(),
+		sound: () => sound.config,
+		setSound: (changes) => {
+			sound.start();
+			sound.configure(changes);
+		}
+	});
+	arrivalLines(HUB_ID).forEach((line) => terminal.print(line));
+	terminal.print("type 'help' for commands.");
+
+	// Narrate the journey: print the destination's summary once the camera lands.
+	$effect(() =>
+		bus.on('arrived', ({ to }) => {
+			watcher.arrive();
+			// during the opening the crew does the talking
+			if (!story.active) arrivalLines(to).forEach((line) => terminal.print(line));
+			scrollToBottom();
+		})
+	);
+
+	/** How long the TRACED screen holds before the identity scan takes over. */
+	const BURN_DELAY = 2600;
+	let burnTimer: ReturnType<typeof setTimeout> | undefined;
+
+	/** Traced: the old alias is burned, a new one is scanned in, and you wake at the hub. */
+	const burn = () => {
+		terminal.error('TRACED. your alias is burned.');
+		burnTimer = setTimeout(async () => {
+			const alias = await verifyIdentity();
+			onidentity?.(alias);
+			watcher.restore();
+			terminal.print(`new identity: ${alias}`);
+			terminal.print("lost the trail. if you would rather not be hunted, type 'ghost'.");
+			if (navigation.cwd !== HUB_ID) {
+				const from = navigation.cwd;
+				navigation.cwd = cwd = HUB_ID;
+				navigation.dir = dir = '/';
+				bus.emit('goto', { from, to: HUB_ID });
+			}
+			scrollToBottom();
+			requestAnimationFrame(focusInput);
+		}, BURN_DELAY);
+	};
+
+	const narrate: Partial<Record<WatcherEvent, () => void>> = {
+		stirring: () => terminal.error('warning: something is stirring.'),
+		intercept: () => {
+			input = '';
+			requestAnimationFrame(focusInput);
+		},
+		evaded: () => terminal.print(`slipped past it. signal +${RULES.reward}`),
+		seen: () => terminal.error(`it saw you. signal -${RULES.damage}`),
+		traced: burn
+	};
+	$effect(() => {
+		const off = watcher.on((event) => {
+			narrate[event]?.();
+			scrollToBottom();
+		});
+		return () => {
+			off();
+			clearTimeout(burnTimer);
+		};
+	});
 
 	const terminalManager = new TerminalManager({ terminal, commands });
 
-	let container: HTMLDivElement;
-	let inputEl: HTMLInputElement;
+	let view: ReturnType<typeof TerminalView>;
+	const scrollToBottom = () => view?.scrollToBottom();
+	let cwd = $state(HUB_ID);
 	const command = () => {
 		if (!input.trim()) return;
-		terminalManager.exec(input);
+		if (watcher.snapshot().encounter) {
+			terminal.input(input);
+			const answer = watcher.answer(input);
+			if (answer === 'rejected') terminal.error('rejected: type it exactly');
+			if (answer === 'ghosted') terminal.print("ghost mode on. type 'ghost' again to leave it.");
+			input = '';
+			scrollToBottom();
+			return;
+		}
+		if (watcher.snapshot().traced) {
+			terminal.input(input);
+			terminal.error('connection locked');
+			input = '';
+			return;
+		}
+		typed.push(input);
+		run(input);
 		input = '';
-		requestAnimationFrame(() => (container.scrollTop = container.scrollHeight));
 	};
 
-	const focusInput = () => inputEl?.focus();
+	const run = (line: string) => {
+		terminal.input(line);
+		const before = lines.length;
+		const reply = story.command(line, watcher.snapshot().ghost);
+		reply.lines?.forEach((text) => terminal.print(text));
+		if (reply.error) terminal.error(reply.error);
+		showing = false;
+		if (!reply.handled) terminalManager.exec(line);
+		if (lines.slice(before).some((l) => l.type === 'stderr')) sound.play('error');
+		// Open the log so output can be read; travelling stays collapsed to show the flight.
+		// during the opening the log opens only when a command has something to show
+		// something shown in the world is looked at there, so the log folds out of its way
+		const failed = lines.slice(before).some((l) => l.type === 'stderr');
+		if (navigation.cwd === cwd) collapsed = reply.handled || (showing && !failed);
+		cwd = navigation.cwd;
+		dir = navigation.dir;
+		scrollToBottom();
+	};
+
+	// What the crew says is kept in the log too.
+	let said = -1;
+	$effect(() =>
+		story.subscribe(({ message, serial }) => {
+			if (!message || serial === said) return;
+			said = serial;
+			// outside this effect, or printing would make it depend on the log it writes
+			queueMicrotask(() => {
+				terminal.print(`[${SPEAKERS[message.who].name}] ${message.text}`);
+				scrollToBottom();
+			});
+		})
+	);
+
+	$effect(() =>
+		bus.on('say', ({ command }) => {
+			if (watcher.snapshot().encounter || watcher.snapshot().traced) return;
+			input = '';
+			run(command);
+			if (window.matchMedia('(pointer: fine)').matches) requestAnimationFrame(focusInput);
+		})
+	);
+
+	// Reaching for a destination stirs its door out in the world before you go.
+	const reaching = $derived(
+		$watcher.encounter || $watcher.traced || $story.beat ? undefined : aimFor(input, cwd)
+	);
+	const aimTo = $derived(reaching?.to);
+	const aimStrength = $derived(reaching?.strength ?? 0);
+	$effect(() => bus.emit('aim', { to: aimTo, strength: aimStrength }));
+
+	// Clicking a door out there is the same as typing the way to it.
+	$effect(() =>
+		bus.on('pick', ({ to }) => {
+			if (watcher.snapshot().encounter || watcher.snapshot().traced || story.active) return;
+			input = '';
+			run(`cd ${to}`);
+			// a touch screen would throw up its keyboard
+			if (window.matchMedia('(pointer: fine)').matches) requestAnimationFrame(focusInput);
+		})
+	);
+
+	const focusInput = () => view?.focus();
+
+	/** Collapsed hides the output log; the prompt line always stays so you can type. */
+	let collapsed = $state(true);
+
+	const accent = $derived(theme.accent ?? toHex(getLocation(cwd)?.accent ?? [0.2, 1, 0.4]));
+
+	const WATCHING = {
+		dormant: ['asleep', 'good'],
+		stirring: ['stirring', 'warn'],
+		searching: ['searching', 'warn'],
+		locked: ['ON YOU', 'bad'],
+		withdrawing: ['turning away', 'good']
+	} as const;
+
+	/** How long this visit has run, for the top bar. */
+	let uptime = $state(0);
+	$effect(() => {
+		const timer = setInterval(() => uptime++, 1000);
+		return () => clearInterval(timer);
+	});
+	const clock = $derived(
+		`${String(Math.floor(uptime / 60)).padStart(2, '0')}:${String(uptime % 60).padStart(2, '0')}`
+	);
+
+	/** What matters about where you are, most important first. */
+	const meta = $derived.by(() => {
+		const { phase, integrity, ghost } = $watcher;
+		const [seen, tone] = WATCHING[phase];
+		return [
+			ghost
+				? ({ label: 'watcher', value: 'cannot see you', tone: 'good' } as const)
+				: { label: 'watcher', value: seen, tone },
+			ghost
+				? ({ label: 'signal', value: 'ghost' } as const)
+				: ({
+						label: 'signal',
+						value: `${Math.round(integrity)}%`,
+						tone: integrity <= RULES.damage ? 'bad' : 'good'
+					} as const),
+			{ label: 'in', value: (getLocation(cwd)?.title ?? cwd).toLowerCase() },
+			{ label: 'up', value: clock }
+		];
+	});
+
+	/** Words some commands expect that are not paths. */
+	const WORDS = {
+		theme: () => THEMES.map((t) => t.id),
+		audio: () => ['on', 'off'],
+		volume: () => ['up', 'down'],
+		settings: () => ['theme', 'themes', 'volume', 'sound', 'reset'],
+		man: () => Object.keys(commands),
+		kill: () => [
+			...fleet.status().map((_, i) => `drone.${i}`),
+			...services.status().map((_, i) => `svc.${SERVICES[i]}`)
+		]
+	};
 </script>
 
-<!-- svelte-ignore a11y_click_events_have_key_events -->
-<!-- svelte-ignore a11y_no_static_element_interactions -->
-<div
-	class="flex h-64 flex-col overflow-hidden border-t border-green-500/20 bg-black font-mono text-sm text-green-300"
-	onclick={focusInput}
+<TerminalView
+	bind:this={view}
+	bind:input
+	bind:collapsed
+	{lines}
+	who="{username}@{appName}"
+	{dir}
+	{theme}
+	{accent}
+	history={typed}
+	complete={(line) => complete(line, navigation.dir, Object.keys(commands))}
+	onenter={command}
+	onoptions={(options) => terminal.print(options.join('  '))}
+	{meta}
+	hint={(line) =>
+		hintFor(line, {
+			commands,
+			complete: (partial) => complete(partial, navigation.dir, Object.keys(commands)),
+			words: WORDS,
+			idle: $watcher.encounter ? '' : "try 'help', 'ls' or 'ps'"
+		})}
+	uneasy={$watcher.phase === 'stirring' || $watcher.phase === 'searching'}
+	autofocus
 >
-	<!-- OUTPUT (ONLY SCROLL AREA) -->
-	<div bind:this={container} class="min-h-0 flex-1 space-y-1 overflow-y-auto p-3">
-		{#each lines as line (line.id)}
-			<div class={line.type === 'stderr' ? 'text-red-400' : ''}>
-				{line.type === 'input' ? '$ ' : ''}{line.text}
-			</div>
-		{/each}
-	</div>
-
-	<!-- INPUT LINE (terminal-style prompt, not a field) -->
-	<div class="flex items-center border-t border-green-500/20 px-3 py-2">
-		<span class="mr-2 whitespace-nowrap text-green-400">
-			{username}@{appName}:~$
-		</span>
-
-		<!-- input area -->
-		<div class="relative flex-1 font-mono leading-tight">
-			<!-- text + cursor in same flow (IMPORTANT FIX) -->
-			<div class="whitespace-pre text-green-200">
-				{input}<span class="text-green-400">█</span>
-			</div>
-
-			<!-- hidden real input -->
-			<input
-				bind:this={inputEl}
-				bind:value={input}
-				onkeydown={(e) => e.key === 'Enter' && command()}
-				class="absolute inset-0 opacity-0"
-				autocomplete="off"
-				spellcheck={false}
-			/>
-		</div>
-	</div>
-</div>
+	{#if $watcher.encounter}
+		<Challenge encounter={$watcher.encounter} typed={input} />
+	{/if}
+</TerminalView>

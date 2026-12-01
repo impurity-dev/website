@@ -1,52 +1,158 @@
 import { describe, expect, it, vi } from 'vitest';
-import { attachFreeControl, createFreeCamera } from '@babylonjs/lite';
+import { createFreeCamera } from '@babylonjs/lite';
 import { createFakeScene } from '$lib/test/lite-mock';
-import { CAMERA_FAR, CAMERA_NEAR, CameraController } from './controller';
+import {
+	CAMERA_FAR,
+	CAMERA_NEAR,
+	CameraController,
+	MAX_ZOOM,
+	MIN_ZOOM,
+	PARALLAX
+} from './controller';
+import type { Pose } from './director';
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
 
-const canvas = {} as HTMLCanvasElement;
+const START: Pose = { position: [0, 10, -40], target: [0, 10, 0] };
+
+type Listener = (e: unknown) => void;
+
+/** A canvas stand-in that records listeners and reports a 200×100 box. */
+const fakeCanvas = () => {
+	const listeners = new Map<string, Listener>();
+	return Object.assign(
+		{
+			style: {} as Record<string, string>,
+			addEventListener: vi.fn((type: string, fn: Listener) => listeners.set(type, fn)),
+			removeEventListener: vi.fn((type: string) => listeners.delete(type)),
+			setPointerCapture: vi.fn(),
+			releasePointerCapture: vi.fn(),
+			getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 100 })
+		},
+		{ listeners }
+	) as unknown as HTMLCanvasElement & { listeners: Map<string, Listener> };
+};
+
+const expectPoseClose = (actual: Pose, expected: Pose) => {
+	for (let i = 0; i < 3; i++) {
+		expect(actual.position[i]).toBeCloseTo(expected.position[i]);
+		expect(actual.target[i]).toBeCloseTo(expected.target[i]);
+	}
+};
+
+const setup = () => {
+	const canvas = fakeCanvas();
+	const controller = new CameraController(createFakeScene(), START);
+	controller.attach(canvas);
+	const fire = (type: string, event: object = {}) => canvas.listeners.get(type)!(event);
+	return { canvas, controller, fire };
+};
 
 describe('CameraController', () => {
-	it('creates a stationary free camera looking along +X and makes it the scene camera', () => {
+	it('creates a stationary camera at the initial pose as the scene camera', () => {
 		const scene = createFakeScene();
-		const { camera } = new CameraController(scene);
+		const { camera } = new CameraController(scene, START);
 
-		expect(createFreeCamera).toHaveBeenCalledWith({ x: 0, y: 10, z: 0 }, { x: 10, y: 10, z: 0 });
+		expect(createFreeCamera).toHaveBeenCalledWith({ x: 0, y: 10, z: -40 }, { x: 0, y: 10, z: 0 });
 		expect(camera.speed).toBe(0);
 		expect(camera.nearPlane).toBe(CAMERA_NEAR);
 		expect(camera.farPlane).toBe(CAMERA_FAR);
 		expect(scene.camera).toBe(camera);
 	});
 
-	it('attaches free controls to the canvas', () => {
-		const scene = createFakeScene();
-		const controller = new CameraController(scene);
-
-		controller.attach(canvas);
-
-		expect(attachFreeControl).toHaveBeenCalledWith(controller.camera, canvas, scene);
+	it('reports and sets its pose', () => {
+		const controller = new CameraController(createFakeScene(), START);
+		const next: Pose = { position: [1, 2, 3], target: [4, 5, 6] };
+		controller.setPose(next);
+		expectPoseClose(controller.pose(), next);
 	});
 
-	it('detaches the previous controls when re-attaching and on dispose', () => {
-		const controller = new CameraController(createFakeScene());
-		controller.attach(canvas);
-		const firstDetach = vi.mocked(attachFreeControl).mock.results[0].value;
-		controller.attach(canvas);
-		const secondDetach = vi.mocked(attachFreeControl).mock.results[1].value;
-
-		controller.dispose();
-		controller.dispose();
-
-		expect(firstDetach).toHaveBeenCalledOnce();
-		expect(secondDetach).toHaveBeenCalledOnce();
+	it('sets the field of view', () => {
+		const controller = new CameraController(createFakeScene(), START);
+		controller.setFov(1.3);
+		expect(controller.camera.fov).toBe(1.3);
 	});
 
-	it('retargets the camera', () => {
-		const controller = new CameraController(createFakeScene());
+	it('leans toward the pointer once it has caught up', () => {
+		const { controller, fire } = setup();
+		fire('pointermove', { clientX: 200, clientY: 50, pointerId: 1 });
+		controller.update(10);
+		controller.setPose(START);
+		// Looking down +Z, "right" is +X.
+		expect(controller.pose().target[0]).toBeCloseTo(PARALLAX);
+	});
 
-		controller.setTarget({ x: 1, y: 2, z: 3 });
+	it('drag-orbits around the target, keeping its distance', () => {
+		const { controller, fire, canvas } = setup();
+		fire('pointerdown', { button: 0, clientX: 100, clientY: 50, pointerId: 7 });
+		expect(controller.dragging).toBe(true);
+		expect(canvas.style.cursor).toBe('grabbing');
+		fire('pointermove', { clientX: 40, clientY: 50, pointerId: 7 });
+		fire('pointerup', { pointerId: 7 });
+		controller.update(10);
+		controller.setPose(START);
 
-		expect(controller.camera.target).toMatchObject({ x: 1, y: 2, z: 3 });
+		const { position, target } = controller.pose();
+		expect(position[0]).not.toBeCloseTo(0);
+		expect(Math.hypot(position[0] - target[0], position[2] - target[2])).toBeCloseTo(40, 0);
+		expect(controller.dragging).toBe(false);
+	});
+
+	it('ignores drags from other buttons and pointers', () => {
+		const { controller, fire } = setup();
+		fire('pointerdown', { button: 2, clientX: 0, clientY: 0, pointerId: 1 });
+		expect(controller.dragging).toBe(false);
+	});
+
+	it('zooms with the wheel within limits', () => {
+		const { controller, fire } = setup();
+		for (let i = 0; i < 50; i++) fire('wheel', { deltaY: 400, preventDefault: vi.fn() });
+		controller.update(10);
+		controller.setPose(START, 0);
+		controller.setPose(START);
+		const far = Math.abs(controller.pose().position[2]);
+		expect(far).toBeCloseTo(40 * MAX_ZOOM, 0);
+
+		for (let i = 0; i < 100; i++) fire('wheel', { deltaY: -400, preventDefault: vi.fn() });
+		controller.update(10);
+		controller.setPose(START);
+		expect(Math.abs(controller.pose().position[2])).toBeCloseTo(40 * MIN_ZOOM, 0);
+	});
+
+	it('control 0 ignores orbit and lean (used during jumps)', () => {
+		const { controller, fire } = setup();
+		fire('pointerdown', { button: 0, clientX: 100, clientY: 50, pointerId: 1 });
+		fire('pointermove', { clientX: 0, clientY: 0, pointerId: 1 });
+		controller.update(10);
+		controller.setPose(START, 0);
+		expectPoseClose(controller.pose(), START);
+	});
+
+	it('resetOrbit snaps back to the base pose', () => {
+		const { controller, fire } = setup();
+		fire('pointerdown', { button: 0, clientX: 100, clientY: 50, pointerId: 1 });
+		fire('pointermove', { clientX: 0, clientY: 50, pointerId: 1 });
+		fire('pointerup', { pointerId: 1 });
+		controller.update(10);
+		controller.resetOrbit();
+		fire('pointerleave');
+		controller.update(10);
+		controller.setPose(START);
+		expectPoseClose(controller.pose(), START);
+	});
+
+	it('removes every listener on dispose', () => {
+		const { controller, canvas } = setup();
+		controller.dispose();
+		for (const type of [
+			'pointerdown',
+			'pointermove',
+			'pointerup',
+			'pointercancel',
+			'pointerleave',
+			'wheel'
+		]) {
+			expect(canvas.removeEventListener).toHaveBeenCalledWith(type, expect.any(Function));
+		}
 	});
 });

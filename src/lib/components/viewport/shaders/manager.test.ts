@@ -5,6 +5,13 @@ import { SHADERS, ShaderManager } from './manager';
 const declarations = (source: string) =>
 	[...source.matchAll(/^\s*(?:fn|struct|const)\s+(\w+)/gm)].map((m) => m[1]);
 
+/**
+ * A subset of WGSL's reserved words that read like ordinary variable names. Node can't
+ * compile WGSL, and one bad module invalidates the whole frame (black screen).
+ */
+const RESERVED =
+	/\b(?:let|var(?:<\w+>)?|const|fn|struct)\s+(?:active|attribute|common|filter|from|handle|layout|match|meta|mod|module|move|new|partition|patch|precision|ref|resource|self|set|shared|smooth|target|type|use|varying)\b/;
+
 describe('ShaderManager (bundled WGSL)', () => {
 	const manager = new ShaderManager();
 
@@ -25,6 +32,20 @@ describe('ShaderManager (bundled WGSL)', () => {
 			const names = declarations(stage === 'vertex' ? vertexSource : fragmentSource);
 			expect(names.length).toBeGreaterThan(0);
 			expect(new Set(names).size).toBe(names.length);
+		});
+
+		it('only reads varyings that VertexOutput declares', () => {
+			const struct = vertexSource.match(/struct VertexOutput \{([^}]*)\}/)![1];
+			const fields = new Set([...struct.matchAll(/(\w+)\s*:/g)].map((m) => m[1]));
+			const main = fragmentSource.slice(fragmentSource.indexOf('fn mainFragment'));
+			const read = [...main.matchAll(/\binput\.(\w+)/g)].map((m) => m[1]);
+			expect(read.filter((name) => !fields.has(name))).toEqual([]);
+		});
+
+		it('declares no reserved words as identifiers', () => {
+			for (const source of [vertexSource, fragmentSource]) {
+				expect(source).not.toMatch(RESERVED);
+			}
 		});
 
 		it('does not declare anything Lite generates in its prelude', () => {

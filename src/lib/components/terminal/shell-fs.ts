@@ -1,0 +1,388 @@
+/**
+ * The commands that explore the system. Each one reads the file system and, where it makes
+ * sense, makes the world answer: what you list lights up, what you read opens, and a
+ * process you kill is a drone falling out of the sky.
+ */
+import {
+	childPath,
+	FS,
+	glob,
+	isHidden,
+	lookup,
+	parentPath,
+	realmOf,
+	resolvePath,
+	walk,
+	type FsDir,
+	type FsNode
+} from '$lib/world/fs';
+import { getLocation, HUB_ID, LOCATIONS, locationPath } from '$lib/world/locations';
+import { DOWN_SECONDS } from '../watcher/fleet';
+import { RESTART_SECONDS, SERVICES } from '../watcher/services';
+import type { Command, Terminal } from './terminal';
+import type { NavigationState } from './commands';
+
+/** What the shell can see of, and do to, the running system and the world around it. */
+export type SystemHost = {
+	/** Take the view to a directory in the current place, opening a file if one is read. */
+	show: (dir: string, file?: string) => void;
+	/** Make whatever stands for these paths light up. */
+	ping: (paths: string[]) => void;
+	/** Seconds each drone has left on the ground (0 = flying). */
+	drones: () => readonly number[];
+	/** Take drone `i` down; false if it already is. */
+	killDrone: (i: number) => boolean;
+	/** Seconds each service has left down (0 = serving), in destination order. */
+	services: () => readonly number[];
+	killService: (i: number) => boolean;
+	/** What the Watcher is doing, in a word. */
+	watching: () => string;
+	/** Something loud happened: the Watcher may come to look. */
+	provoke: () => void;
+	open: (href: string) => void;
+	history: () => readonly string[];
+};
+
+export const WATCHER_PID = 1;
+export const DRONE_PID = 101;
+export const SERVICE_PID = 201;
+/** Most lines `grep` prints. */
+const GREP_LIMIT = 24;
+
+const ok = (args: string[]) => ({ ok: true as const, args });
+const fail = (error: string) => ({ ok: false as const, error });
+
+/** Split `-a` style flags from the rest. */
+const flags = (args: string[]) => ({
+	flags: args.filter((a) => a.startsWith('-')).join(''),
+	rest: args.filter((a) => !a.startsWith('-'))
+});
+
+export const createFsCommands = (
+	terminal: Terminal,
+	navigate: (move: { from: string; to: string }) => void,
+	state: NavigationState,
+	host: SystemHost,
+	root: FsDir = FS
+): Record<string, Command> => {
+	const at = (input: string) => resolvePath(state.dir, input);
+	const find = (path: string) => lookup(path, root);
+	/** The paths an argument names: itself, or whatever its stars match. */
+	const expand = (input: string) => (input.includes('*') ? glob(at(input), root) : [at(input)]);
+
+	/** `name/` for directories, with anything worth knowing beside it. */
+	const entry = (node: FsNode, path: string) => {
+		const name = node.kind === 'dir' ? `${node.name}/` : node.name;
+		if (node.kind !== 'dir' || !node.note) return name;
+		const here = path === `/${state.cwd}` ? ' <' : '';
+		return `${name.padEnd(24)} ${node.note}${here}`;
+	};
+
+	/** Where `cd` would go, accepting a destination's bare name from anywhere. */
+	const destination = (input: string | undefined) => {
+		const path = at(input ?? '/');
+		if (find(path) || !input || input.includes('/')) return path;
+		const name = input.toLowerCase();
+		return LOCATIONS.some((l) => l.id === name) ? `/${name}` : path;
+	};
+
+	const MAN: Record<string, string[]> = {
+		ls: [
+			'ls [-a] [path]',
+			'List what is there. -a includes hidden files.',
+			'In the world: what you list lights up.'
+		],
+		cd: [
+			'cd <path>',
+			"Move. '..' goes up, '~' or '/' goes back to the cluster.",
+			'In the world: you travel there.'
+		],
+		cat: [
+			'cat <file> ...',
+			'Read files. Stars work: cat */highlights.log',
+			'In the world: the record opens.'
+		],
+		tree: ['tree [-a] [path]', 'Draw everything underneath.'],
+		find: [
+			'find <name>',
+			'Search names, hidden ones too, everywhere.',
+			'In the world: matches nearby light up.'
+		],
+		grep: [
+			'grep <text> [path]',
+			'Search inside every file under a path.',
+			'In the world: matches nearby light up.'
+		],
+		ps: ['ps', 'List what is running, including what is hunting you.'],
+		kill: [
+			'kill <pid | name>',
+			'Stop a process. Drones and services restart after a while.',
+			'In the world: a drone falls, or a service goes dark and traffic reroutes.',
+			'A gate still opens while its service is down. The Watcher notices.'
+		],
+		open: ['open <file.url>', 'Follow a link out of the system.']
+	};
+
+	return {
+		pwd: {
+			desc: 'print where you are',
+			parse: ok,
+			run: () => terminal.print(state.dir)
+		},
+		ls: {
+			desc: 'list: ls [-a] [path]',
+			parse: (args) => {
+				const { rest } = flags(args);
+				if (rest.length > 1) return fail('ls: one path at a time');
+				if (rest[0] && !find(at(rest[0]))) return fail(`ls: ${rest[0]}: no such file or directory`);
+				return ok(args);
+			},
+			run: (args) => {
+				const { flags: f, rest } = flags(args);
+				const path = rest[0] ? at(rest[0]) : state.dir;
+				const node = find(path)!;
+				if (node.kind === 'file') {
+					terminal.print(node.name);
+					return;
+				}
+				const shown = node.children.filter((c) => f.includes('a') || !isHidden(c.name));
+				for (const child of shown) terminal.print(entry(child, childPath(path, child.name)));
+				if (!shown.length) terminal.print('(empty)');
+				host.ping(shown.map((c) => childPath(path, c.name)));
+			}
+		},
+		cd: {
+			desc: 'travel: cd <path> | cd ..',
+			parse: (args) => {
+				if (args.length > 1) return fail('cd: too many arguments');
+				const node = find(destination(args[0]));
+				if (!node) return fail(`cd: no such destination: ${args[0]} (try 'ls')`);
+				if (node.kind === 'file') return fail(`cd: ${args[0]}: not a directory (try 'cat')`);
+				return ok(args);
+			},
+			run: ([arg]) => {
+				const path = destination(arg);
+				if (path === state.dir) {
+					terminal.print(`already at ${path}`);
+					return;
+				}
+				const from = state.cwd;
+				const to = realmOf(path);
+				state.dir = path;
+				if (to !== from) {
+					state.cwd = to;
+					terminal.print(`routing ${locationPath(from)} -> ${locationPath(to)} ...`);
+					navigate({ from, to });
+				}
+				host.show(path);
+				// inside a place, say what is here so there is always a next step
+				const folder = find(path) as FsDir;
+				if (path.split('/').length > 2) {
+					const names = folder.children.filter((c) => !isHidden(c.name)).map((c) => c.name);
+					terminal.print(`${path}: ${names.join('  ')}`);
+				}
+			}
+		},
+		cat: {
+			desc: 'read: cat <file>',
+			parse: (args) => {
+				if (!args.length) return fail('usage: cat <file> ...');
+				for (const arg of args) {
+					const matches = expand(arg);
+					if (!matches.length || !find(matches[0])) return fail(`cat: ${arg}: no such file`);
+					if (matches.some((m) => find(m)!.kind === 'dir'))
+						return fail(`cat: ${arg}: is a directory (try 'ls')`);
+				}
+				return ok(args);
+			},
+			run: (args) => {
+				const paths = args.flatMap(expand);
+				for (const path of paths) {
+					if (paths.length > 1) terminal.print(`==> ${path} <==`);
+					const node = find(path)!;
+					if (node.kind === 'file') node.lines.forEach((line) => terminal.print(line));
+				}
+				const here = paths.filter((p) => realmOf(p) === state.cwd);
+				// one record opens; several just light up
+				if (here.length === 1 && paths.length === 1) host.show(parentPath(here[0]), here[0]);
+				else if (here.length) host.ping(here);
+			}
+		},
+		tree: {
+			desc: 'draw what is below: tree [path]',
+			parse: (args) => {
+				const { rest } = flags(args);
+				if (rest.length > 1) return fail('tree: one path at a time');
+				return !rest[0] || find(at(rest[0]))?.kind === 'dir'
+					? ok(args)
+					: fail(`tree: ${rest[0]}: not a directory`);
+			},
+			run: (args) => {
+				const { flags: f, rest } = flags(args);
+				const path = rest[0] ? at(rest[0]) : state.dir;
+				terminal.print(path);
+				const draw = (folder: FsDir, indent: string) => {
+					const shown = folder.children.filter((c) => f.includes('a') || !isHidden(c.name));
+					shown.forEach((child, i) => {
+						const last = i === shown.length - 1;
+						terminal.print(
+							`${indent}${last ? '└─ ' : '├─ '}${child.name}${child.kind === 'dir' ? '/' : ''}`
+						);
+						if (child.kind === 'dir') draw(child, `${indent}${last ? '   ' : '│  '}`);
+					});
+				};
+				draw(find(path) as FsDir, '');
+			}
+		},
+		find: {
+			desc: 'search names: find <name>',
+			parse: (args) => (args.length === 1 ? ok(args) : fail('usage: find <name>')),
+			run: ([wanted]) => {
+				const needle = wanted.toLowerCase().replace(/\*/g, '');
+				const matches = walk('/', true, root).filter(({ node }) =>
+					node.name.toLowerCase().includes(needle)
+				);
+				matches.forEach(({ path, node }) =>
+					terminal.print(node.kind === 'dir' ? `${path}/` : path)
+				);
+				if (!matches.length) terminal.print('nothing by that name');
+				host.ping(matches.map((m) => m.path));
+			}
+		},
+		grep: {
+			desc: 'search inside: grep <text> [path]',
+			parse: (args) => {
+				const { rest } = flags(args);
+				if (!rest.length) return fail('usage: grep <text> [path]');
+				const where = rest.length > 1 ? rest.at(-1)! : undefined;
+				return !where || find(at(where)) ? ok(args) : fail(`grep: ${where}: no such directory`);
+			},
+			run: (args) => {
+				const { rest } = flags(args);
+				const where = rest.length > 1 ? at(rest.at(-1)!) : state.dir;
+				const needle = (rest.length > 1 ? rest.slice(0, -1) : rest)
+					.join(' ')
+					.replace(/^["']|["']$/g, '')
+					.toLowerCase();
+				const node = find(where)!;
+				const files = node.kind === 'file' ? [{ path: where, node }] : walk(where, false, root);
+				const hits = files.flatMap(({ path, node: f }) =>
+					f.kind === 'file'
+						? f.lines
+								.filter((l) => l.toLowerCase().includes(needle))
+								.map((line) => ({ path, line }))
+						: []
+				);
+				hits.slice(0, GREP_LIMIT).forEach(({ path, line }) => terminal.print(`${path}: ${line}`));
+				if (hits.length > GREP_LIMIT) terminal.print(`... and ${hits.length - GREP_LIMIT} more`);
+				if (!hits.length) terminal.print(`no matches under ${where}`);
+				host.ping([...new Set(hits.map((h) => h.path))]);
+			}
+		},
+		ps: {
+			desc: 'what is running',
+			parse: ok,
+			run: () => {
+				const row = (pid: number, name: string, status: string) =>
+					terminal.print(`${String(pid).padEnd(6)}${name.padEnd(16)}${status}`);
+				terminal.print('PID   PROCESS         STATE');
+				row(WATCHER_PID, 'watcher', host.watching());
+				host
+					.drones()
+					.forEach((down, i) =>
+						row(
+							DRONE_PID + i,
+							`drone.${i}`,
+							down > 0 ? `down, restarts in ${Math.ceil(down)}s` : 'flying'
+						)
+					);
+				host
+					.services()
+					.forEach((down, i) =>
+						row(
+							SERVICE_PID + i,
+							`svc.${SERVICES[i]}`,
+							down > 0 ? `down, restarts in ${Math.ceil(down)}s` : 'serving'
+						)
+					);
+				const place = getLocation(state.cwd);
+				if (state.cwd !== HUB_ID && place) terminal.print(`(you are inside ${place.title})`);
+			}
+		},
+		kill: {
+			desc: 'stop a process: kill <pid|name>',
+			parse: (args) => {
+				const { rest } = flags(args);
+				return rest.length === 1 ? ok(args) : fail('usage: kill <pid | name>   (see ps)');
+			},
+			run: (args) => {
+				const target = flags(args).rest[0].toLowerCase();
+				if (target === 'watcher' || target === String(WATCHER_PID)) {
+					terminal.error('kill: watcher: operation not permitted. it felt you try.');
+					host.provoke();
+					return;
+				}
+				const service = SERVICES.findIndex(
+					(id, k) => target === `svc.${id}` || target === id || target === String(SERVICE_PID + k)
+				);
+				if (service >= 0) {
+					const name = `svc.${SERVICES[service]}`;
+					if (!host.killService(service)) {
+						terminal.error(`kill: ${name}: already down`);
+						return;
+					}
+					terminal.print(
+						`${name} terminated. the cluster routes round it; restarts in ${RESTART_SECONDS}s.`
+					);
+					if (state.cwd === HUB_ID)
+						terminal.print('(its gate still opens: nothing here is locked)');
+					host.provoke();
+					return;
+				}
+				const drones = host.drones();
+				const i = drones.findIndex(
+					(_, k) => target === `drone.${k}` || target === String(DRONE_PID + k)
+				);
+				if (i < 0) {
+					terminal.error(`kill: ${target}: no such process (see ps)`);
+					return;
+				}
+				if (!host.killDrone(i)) {
+					terminal.error(`kill: drone.${i}: already down`);
+					return;
+				}
+				terminal.print(`drone.${i} terminated. the system restarts it in ${DOWN_SECONDS}s.`);
+				host.provoke();
+			}
+		},
+		man: {
+			desc: 'how a command works: man <command>',
+			parse: (args) => {
+				if (args.length !== 1) return fail('usage: man <command>');
+				return Object.hasOwn(MAN, args[0]) ? ok(args) : fail(`man: no entry for ${args[0]}`);
+			},
+			run: ([name]) => MAN[name].forEach((line) => terminal.print(line))
+		},
+		open: {
+			desc: 'follow a link: open <file>',
+			parse: (args) => {
+				if (args.length !== 1) return fail('usage: open <file>');
+				const node = find(at(args[0]));
+				if (!node) return fail(`open: ${args[0]}: no such file`);
+				return node.kind === 'file' && node.href ? ok(args) : fail(`open: ${args[0]}: not a link`);
+			},
+			run: ([arg]) => {
+				const node = find(at(arg));
+				if (node?.kind !== 'file' || !node.href) return;
+				terminal.print(`opening ${node.href} ...`);
+				host.open(node.href);
+			}
+		},
+		history: {
+			desc: 'what you have typed',
+			parse: ok,
+			run: () =>
+				host.history().forEach((line, i) => terminal.print(`${String(i + 1).padStart(4)}  ${line}`))
+		}
+	};
+};

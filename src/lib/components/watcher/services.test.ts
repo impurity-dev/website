@@ -1,0 +1,19 @@
+import { describe, expect, it } from 'vitest';
+import { DESTINATIONS } from '$lib/world/locations';
+import { Outages } from './outages';
+import { SERVICES } from './services';
+
+describe('services', () => {
+	it('has one behind every gate', () => {
+		expect(SERVICES).toEqual(DESTINATIONS.map((d) => d.id));
+	});
+
+	it('marks what is down, one bit each, until it restarts', () => {
+		const outages = new Outages(5, 10);
+		outages.kill(0);
+		outages.kill(3);
+		expect(outages.mask).toBe(0b01001);
+		outages.tick(11);
+		expect(outages.mask).toBe(0);
+	});
+});

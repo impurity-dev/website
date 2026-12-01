@@ -1,69 +1,58 @@
 #include<ocean-varyings>
+#include<hash>
+#include<voxel>
+#include<living-stone>
+#include<ocean-wave>
+#include<tide>
+#include<door-light>
+#include<storm>
+#include<spotlights>
 #include<fog>
-
-fn hash2(p: vec2<f32>) -> f32 {
-    return fract(sin(dot(p, vec2<f32>(127.1, 311.7))) * 43758.5453);
-}
-
-fn edgeMask(lp: vec3<f32>, width: f32) -> f32 {
-    let e = 0.5 - width;
-    // smoothstep instead of step — feathers the edge over ~0.02 units
-    let ex = smoothstep(e - 0.02, e + 0.02, abs(lp.x));
-    let ey = smoothstep(e - 0.02, e + 0.02, abs(lp.y));
-    let ez = smoothstep(e - 0.02, e + 0.02, abs(lp.z));
-    return clamp(ex + ey + ez - 1.0, 0.0, 1.0);
-}
 
 @fragment
 fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let time = shaderUniforms.time;
     let n = normalize(input.vNormal);
-    let edge = edgeMask(input.vLocalPos, 0.06);
+    let edge = edgeMask(input.vLocalPos, 0.045);
 
     // ---- wave + instance identity ----
-    let waveT = clamp((input.vWave + 1.0) * 0.5, 0.0, 1.0);
-    let id = hash2(floor(input.vWorldPos.xz * 0.5));
-    let pulse = sin(time * 2.0 + id * 6.28318) * 0.5 + 0.5;
-
-    // ---- base metal (face-aware) ----
+    let waveT = clamp((input.vWave + 5.0) * 0.1, 0.0, 1.0);
+    let id = hash2(floor(input.vWorldPos.xz + vec2<f32>(0.5)));
     let topness = max(0.0, n.y);
-    var metalBase = mix(
-        vec3<f32>(0.08, 0.10, 0.12),
-        vec3<f32>(0.14, 0.17, 0.20),
-        topness
-    );
-    let tint = mix(vec3<f32>(0.05, 0.10, 0.18), vec3<f32>(0.10, 0.06, 0.14), id);
-    metalBase += tint * 0.08;
+    let shore = shoreDistance(input.vWorldPos.xz);
+    // toward the walls the water takes on the stone's own look, so there is no seam
+    let shallows = 1.0 - smoothstep(4.0, 20.0, shore);
 
-    // ---- diffuse + specular ----
-    let sunDir = normalize(vec3<f32>(0.5, 1.0, 0.3));
-    let diff = max(dot(n, sunDir), 0.0) * 0.5 + 0.15;
-    let viewDir = normalize(vec3<f32>(0.3, 1.0, 0.6));
-    let halfVec = normalize(sunDir + viewDir);
-    let spec = pow(max(dot(n, halfVec), 0.0), 120.0);
-    let rimSpec = pow(max(dot(n, halfVec), 0.0), 12.0) * 0.08;
-    let specColor = vec3<f32>(0.7, 0.85, 1.0) * (spec * 0.9 + rimSpec) * topness;
+    // ---- the same living stone as everything else, a shade darker out at sea ----
+    var col = livingStone(input.vLocalPos, n, id, time, 0.004 + shallows * 0.01, 0.06 + shallows * 0.16) * (0.75 + 0.25 * shallows);
+    let viewDir = normalize(shaderSystem.cameraPosition - input.vWorldPos);
+    col = wetSheen(col, input.vWorldPos, n, viewDir, time, 1.0);
+    // crests catch a little more of the red light, so the swell reads as water
+    col += vec3<f32>(0.05, 0.006, 0.012) * smoothstep(0.5, 1.0, waveT) * topness * (0.5 + edge * 2.0);
 
-    // ---- water sheen on top ----
-    let sheen = pow(max(dot(n, vec3<f32>(0.0, 1.0, 0.0)), 0.0), 6.0) * 0.12;
-    let waterTint = vec3<f32>(0.10, 0.35, 0.60) * sheen * (0.5 + waveT * 0.5);
+    // ---- the cathedral's roots run on under the water, carrying its heartbeat out ----
+    let beat = shorePulse(shore, time);
+    let root = rootStrength(input.vWorldPos.xz) * exp(-max(shore - 6.0, 0.0) / 22.0);
+    col += CRIMSON * root * (0.05 + beat * 0.9) * (0.25 + edge * 1.6);
+    let vein = step(0.93, id);
+    col += CRIMSON * beat * (vein * (0.05 + edge * 0.5) + edge * 0.1);
 
-    var glowColor = mix(shaderUniforms.glowDeep, shaderUniforms.glowMid, waveT);
-    glowColor = mix(glowColor, shaderUniforms.glowCrest, smoothstep(0.65, 1.0, waveT));
-    let glowIntensity = (0.6 + pulse * 0.4) * (0.4 + waveT * 0.8);
-    let edgeGlow = glowColor * edge * glowIntensity * 2.5;
+    // ---- surf breaking on the steps ----
+    let foam = smoothstep(0.12, 0.7, input.vFoam);
+    let broken = hash2(floor(input.vWorldPos.xz * 1.3) + vec2<f32>(floor(time * 2.5)));
+    col = mix(col, FOAM * (0.6 + 0.4 * topness), foam * 0.7 * step(0.3, broken));
+    col += CRIMSON * edge * foam * 0.5;
 
-    // ---- compose ----
-    var col = metalBase * diff;
-    col += edgeGlow;
-    col += specColor;
-    col += waterTint;
+    // ---- the doors' light lies broken on the moving surface ----
+    let shimmer = 0.45 + 0.55 * sin(input.vWorldPos.x * 1.9 + time * 2.4 + input.vWave * 2.0 + id * 2.0);
+    col += doorSpill(input.vWorldPos) * (topness * shimmer * 0.7 + edge * 0.55);
 
-    col = col / (col + 0.6);
-    col = pow(col, vec3<f32>(0.9));
+    // ---- caught in a searchlight ----
+    col += searchLight(input.vWorldPos) * (0.1 + max(n.y, 0.0) * 0.22 + edgeMask(input.vLocalPos, 0.06) * 0.7);
 
-    // ---- EXP2 fog ----
+    // ---- lightning flash ----
+    col += FLASH_COLOR * flashLight(input.vWorldPos) * (0.12 + 0.35 * topness + edge * 0.35);
+
     col = applyFog(col, input.fFogDistance);
-
-    return vec4<f32>(col, 1.0);
+    return vec4<f32>(max(col, vec3<f32>(0.0)), 1.0);
 }

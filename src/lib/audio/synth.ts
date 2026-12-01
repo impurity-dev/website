@@ -1,0 +1,432 @@
+/**
+ * Every sound on the site, made from oscillators and noise at run time. No recordings or
+ * samples are used, so there is nothing to license or download.
+ */
+import { CHORDS, pitch, type ScoreEvent } from './score';
+import type { SoundMood } from './mood';
+
+export type Effect =
+	| 'key'
+	| 'enter'
+	| 'error'
+	| 'travel'
+	| 'arrive'
+	| 'reach'
+	| 'stirring'
+	| 'intercept'
+	| 'evaded'
+	| 'seen'
+	| 'traced'
+	| 'scan'
+	| 'shutter'
+	| 'comm';
+
+/** Seconds a changed level takes to settle. */
+const GLIDE = 0.6;
+
+export const createSynth = (
+	context: BaseAudioContext,
+	destination: AudioNode,
+	random: () => number = Math.random
+) => {
+	const { sampleRate } = context;
+	const gain = (value: number, to: AudioNode) => {
+		const node = context.createGain();
+		node.gain.value = value;
+		node.connect(to);
+		return node;
+	};
+	const filter = (type: BiquadFilterType, frequency: number, q: number, to: AudioNode) => {
+		const node = context.createBiquadFilter();
+		node.type = type;
+		node.frequency.value = frequency;
+		node.Q.value = q;
+		node.connect(to);
+		return node;
+	};
+	const panner = (pan: number, to: AudioNode) => {
+		const node = context.createStereoPanner();
+		node.pan.value = pan;
+		node.connect(to);
+		return node;
+	};
+
+	// everything passes through a limiter, so stacked sounds never clip
+	const limiter = context.createDynamicsCompressor();
+	limiter.threshold.value = -6;
+	limiter.knee.value = 8;
+	limiter.ratio.value = 12;
+	limiter.attack.value = 0.004;
+	limiter.release.value = 0.25;
+	limiter.connect(destination);
+	const master = gain(0.9, limiter);
+	const music = gain(0.2, master);
+	const ambience = gain(0.24, master);
+	const effects = gain(0.85, master);
+
+	// the sounds that should be picked out against the bed
+	const details = gain(0.75, master);
+
+	/** A huge hall's worth of echo: decaying noise as an impulse response. */
+	const reverb = context.createConvolver();
+	const tail = context.createBuffer(2, Math.floor(sampleRate * 4.5), sampleRate);
+	for (let channel = 0; channel < 2; channel++) {
+		const data = tail.getChannelData(channel);
+		for (let i = 0; i < data.length; i++) data[i] = (random() * 2 - 1) * (1 - i / data.length) ** 3;
+	}
+	reverb.buffer = tail;
+	reverb.connect(gain(0.32, master));
+
+	const noiseBuffer = context.createBuffer(1, sampleRate * 3, sampleRate);
+	const white = noiseBuffer.getChannelData(0);
+	for (let i = 0; i < white.length; i++) white[i] = random() * 2 - 1;
+
+	const running: AudioScheduledSourceNode[] = [];
+	const loopNoise = (to: AudioNode) => {
+		const source = context.createBufferSource();
+		source.buffer = noiseBuffer;
+		source.loop = true;
+		source.connect(to);
+		source.start(0, random() * 2);
+		running.push(source);
+	};
+	const oscillator = (type: OscillatorType, frequency: number, to: AudioNode, detune = 0) => {
+		const node = context.createOscillator();
+		node.type = type;
+		node.frequency.value = frequency;
+		node.detune.value = detune;
+		node.connect(to);
+		node.start();
+		running.push(node);
+		return node;
+	};
+	/** A slow wobble added onto a parameter. */
+	const wobble = (rate: number, depth: number, onto: AudioParam) => {
+		const amount = context.createGain();
+		amount.gain.value = depth;
+		amount.connect(onto);
+		oscillator('sine', rate, amount);
+	};
+
+	// ── the bed: rain, wind, mains hum ──
+	const rain = gain(0.16, ambience);
+	loopNoise(filter('highpass', 1400, 0.4, filter('lowpass', 6500, 0.3, rain)));
+	const windLevel = gain(0.1, ambience);
+	const windBand = filter('bandpass', 320, 2.5, windLevel);
+	loopNoise(windBand);
+	wobble(0.063, 190, windBand.frequency);
+	wobble(0.11, 0.05, windLevel.gain);
+	const hum = gain(0.05, ambience);
+	oscillator('sine', 55, hum);
+	oscillator('triangle', 110.4, gain(0.25, hum));
+
+	// ── the drone under the score: four detuned voices that glide between chords ──
+	const padTone = filter('lowpass', 420, 3, gain(0.2, music));
+	padTone.connect(reverb);
+	wobble(0.047, 180, padTone.frequency);
+	const voices = CHORDS[0].map((note) => {
+		const level = gain(0.22, padTone);
+		return [-7, 6].map((cents) => oscillator('sawtooth', pitch(note), level, cents));
+	});
+	const sub = oscillator('sine', pitch(26), gain(0.22, music));
+	wobble(0.09, 0.7, sub.frequency);
+
+	// ── tension: a thin high cluster, and motors ──
+	const strings = gain(0, music);
+	strings.connect(reverb);
+	const stringTone = filter('bandpass', 1900, 1.4, strings);
+	[86, 87, 92].forEach((note, i) => {
+		const voice = oscillator('sawtooth', pitch(note), gain(0.05, stringTone), i * 5);
+		wobble(5.1 + i * 0.7, 9, voice.detune);
+	});
+	const motors = gain(0, ambience);
+	const motorTone = filter('lowpass', 700, 6, motors);
+	const rotors = [93, 94.7].map((hz) => oscillator('sawtooth', hz, gain(0.18, motorTone)));
+	wobble(23, 0.07, motors.gain);
+	wobble(0.31, 240, motorTone.frequency);
+
+	// ── one-off sounds ──
+	/** A tone with a quick rise and an exponential fall, optionally sliding in pitch. */
+	const tone = (o: {
+		at: number;
+		type?: OscillatorType;
+		from: number;
+		to?: number;
+		length: number;
+		level: number;
+		attack?: number;
+		into?: AudioNode;
+		wet?: number;
+	}) => {
+		const { at, type = 'sine', from, to, length, level, attack = 0.005, into = effects } = o;
+		const envelope = context.createGain();
+		envelope.gain.setValueAtTime(0.0001, at);
+		envelope.gain.exponentialRampToValueAtTime(level, at + attack);
+		envelope.gain.exponentialRampToValueAtTime(0.0001, at + length);
+		envelope.connect(into);
+		if (o.wet) envelope.connect(gain(o.wet, reverb));
+		const source = context.createOscillator();
+		source.type = type;
+		source.frequency.setValueAtTime(from, at);
+		if (to) source.frequency.exponentialRampToValueAtTime(to, at + length);
+		source.connect(envelope);
+		source.start(at);
+		source.stop(at + length + 0.05);
+	};
+	/** A shaped burst of noise through a filter that may sweep. */
+	const burst = (o: {
+		at: number;
+		band: BiquadFilterType;
+		from: number;
+		to?: number;
+		q?: number;
+		length: number;
+		level: number;
+		attack?: number;
+		into?: AudioNode;
+		wet?: number;
+	}) => {
+		const { at, band, from, to, q = 1, length, level, attack = 0.005, into = effects } = o;
+		const envelope = context.createGain();
+		envelope.gain.setValueAtTime(0.0001, at);
+		envelope.gain.exponentialRampToValueAtTime(level, at + attack);
+		envelope.gain.exponentialRampToValueAtTime(0.0001, at + length);
+		envelope.connect(into);
+		if (o.wet) envelope.connect(gain(o.wet, reverb));
+		const shape = filter(band, from, q, envelope);
+		shape.frequency.setValueAtTime(from, at);
+		if (to) shape.frequency.exponentialRampToValueAtTime(to, at + length);
+		const source = context.createBufferSource();
+		source.buffer = noiseBuffer;
+		source.loop = true;
+		source.connect(shape);
+		source.start(at, random() * 2);
+		source.stop(at + length + 0.05);
+	};
+
+	const stray = (event: ScoreEvent, at: number) => {
+		if (event.kind === 'bell') {
+			const side = panner(event.pan, details);
+			const f = pitch(event.note);
+			// inharmonic partials make it metal rather than music box
+			[1, 2.76, 5.4].forEach((ratio, i) =>
+				tone({
+					at,
+					from: f * ratio,
+					length: 3.2 - i,
+					level: 0.17 / (i * 2 + 1),
+					into: side,
+					wet: 0.9
+				})
+			);
+		} else if (event.kind === 'swell') {
+			for (const cents of [1, 1.012]) {
+				tone({
+					at,
+					type: 'sawtooth',
+					from: pitch(event.note) * cents,
+					to: pitch(event.note) * cents * 0.97,
+					length: 5.5,
+					attack: 3.4,
+					level: 0.08,
+					into: details,
+					wet: 0.8
+				});
+			}
+		} else if (event.kind === 'clank') {
+			const side = panner(event.pan, details);
+			const f = 140 + random() * 260;
+			[1, 1.47, 2.09, 2.91].forEach((ratio) =>
+				tone({
+					at,
+					type: 'square',
+					from: f * ratio,
+					length: 0.35,
+					level: 0.05,
+					into: side,
+					wet: 1.4
+				})
+			);
+		} else if (event.kind === 'whisper') {
+			// breath through two moving vowel bands: almost words
+			const side = panner(event.pan, details);
+			for (let i = 0; i < 5; i++) {
+				const start = at + i * (0.13 + random() * 0.09);
+				for (const centre of [700 + random() * 500, 2100 + random() * 900]) {
+					burst({
+						at: start,
+						band: 'bandpass',
+						from: centre,
+						to: centre * (0.8 + random() * 0.4),
+						q: 14,
+						length: 0.22,
+						attack: 0.07,
+						level: 0.85,
+						into: side,
+						wet: 0.9
+					});
+				}
+			}
+		} else {
+			burst({
+				at,
+				band: 'lowpass',
+				from: 320,
+				to: 50,
+				length: 3.8,
+				attack: 0.25,
+				level: 0.5,
+				into: details,
+				wet: 0.6
+			});
+		}
+	};
+
+	const play = (effect: Effect, at = context.currentTime) => {
+		switch (effect) {
+			case 'key':
+				burst({
+					at,
+					band: 'bandpass',
+					from: 2600 + random() * 1800,
+					q: 6,
+					length: 0.035,
+					level: 0.5
+				});
+				break;
+			case 'enter':
+				tone({ at, type: 'square', from: 320, to: 180, length: 0.09, level: 0.18 });
+				burst({ at, band: 'highpass', from: 3000, length: 0.05, level: 0.09 });
+				break;
+			case 'error':
+				tone({ at, type: 'sawtooth', from: 130, to: 92, length: 0.28, level: 0.14 });
+				tone({ at, type: 'sawtooth', from: 138, to: 97, length: 0.28, level: 0.14 });
+				break;
+			case 'travel':
+				burst({
+					at,
+					band: 'bandpass',
+					from: 180,
+					to: 4200,
+					q: 3,
+					length: 1.1,
+					attack: 0.6,
+					level: 0.45,
+					wet: 0.5
+				});
+				tone({ at, from: 70, to: 36, length: 1.2, level: 0.4, attack: 0.3 });
+				break;
+			case 'arrive':
+				tone({ at, from: 110, to: 34, length: 1.4, level: 0.5, wet: 0.5 });
+				burst({ at, band: 'lowpass', from: 900, to: 80, length: 0.9, level: 0.25, wet: 0.7 });
+				break;
+			case 'reach':
+				tone({ at, from: 220, to: 440, length: 0.45, level: 0.18, attack: 0.18, wet: 0.8 });
+				break;
+			case 'stirring':
+				tone({
+					at,
+					type: 'sawtooth',
+					from: 52,
+					to: 49,
+					length: 2.8,
+					attack: 1.4,
+					level: 0.55,
+					wet: 0.9
+				});
+				stray({ kind: 'whisper', pan: random() * 1.2 - 0.6 }, at + 0.4);
+				break;
+			case 'intercept':
+				for (const detune of [1, 1.059]) {
+					tone({
+						at,
+						type: 'sawtooth',
+						from: 240 * detune,
+						to: 940 * detune,
+						length: 1.1,
+						attack: 0.5,
+						level: 0.12,
+						wet: 0.6
+					});
+				}
+				tone({ at, from: 90, to: 30, length: 0.9, level: 0.6 });
+				break;
+			case 'evaded':
+				[69, 76, 81].forEach((n, i) =>
+					tone({ at: at + i * 0.09, from: pitch(n), length: 0.6, level: 0.12, wet: 0.8 })
+				);
+				break;
+			case 'seen':
+				tone({ at, type: 'square', from: 180, to: 40, length: 0.8, level: 0.35, wet: 0.5 });
+				burst({ at, band: 'bandpass', from: 3200, to: 400, q: 2, length: 0.55, level: 0.5 });
+				break;
+			case 'traced':
+				// the flat line, over something enormous
+				tone({ at, from: 988, length: 3.2, attack: 0.02, level: 0.11 });
+				tone({ at, type: 'sawtooth', from: 46, to: 28, length: 3.4, level: 0.6, wet: 0.8 });
+				burst({ at, band: 'lowpass', from: 2000, to: 60, length: 2.2, level: 0.4, wet: 0.8 });
+				break;
+			case 'scan':
+				tone({
+					at,
+					type: 'triangle',
+					from: 500,
+					to: 1500,
+					length: 1.4,
+					attack: 0.2,
+					level: 0.2,
+					wet: 0.4
+				});
+				break;
+			case 'comm':
+				// a radio keying up
+				burst({ at, band: 'bandpass', from: 1800, q: 1.5, length: 0.12, level: 0.2 });
+				[880, 1320].forEach((hz, i) =>
+					tone({ at: at + 0.1 + i * 0.07, type: 'square', from: hz, length: 0.07, level: 0.07 })
+				);
+				break;
+			case 'shutter':
+				burst({ at, band: 'highpass', from: 2400, length: 0.09, level: 0.6 });
+				burst({ at: at + 0.11, band: 'highpass', from: 1800, length: 0.07, level: 0.4, wet: 0.4 });
+				break;
+		}
+	};
+
+	/** One beat: a heavy thud and its echo. */
+	const heartbeat = (at: number, level: number) => {
+		tone({ at, from: 68, to: 38, length: 0.2, level });
+		tone({ at: at + 0.2, from: 58, to: 34, length: 0.18, level: level * 0.7 });
+	};
+
+	const setChord = (index: number, at = context.currentTime) => {
+		CHORDS[index].forEach((note, i) =>
+			voices[i].forEach((voice) => voice.frequency.setTargetAtTime(pitch(note), at, 1.6))
+		);
+	};
+
+	const setMood = ({ tension, closeness }: SoundMood, at = context.currentTime) => {
+		strings.gain.setTargetAtTime(Math.max(0, tension - 0.15) * 0.5, at, GLIDE);
+		motors.gain.setTargetAtTime(0.05 + closeness * 0.3, at, GLIDE);
+		padTone.frequency.setTargetAtTime(420 + tension * 900, at, GLIDE);
+		rotors.forEach((rotor, i) =>
+			rotor.frequency.setTargetAtTime(93 + i * 1.7 + closeness * 55, at, GLIDE)
+		);
+	};
+
+	return {
+		play,
+		stray,
+		heartbeat,
+		setChord,
+		setMood,
+		/** 0 silences everything. */
+		setVolume: (volume: number) =>
+			master.gain.setTargetAtTime(volume * 0.9, context.currentTime, 0.08),
+		dispose: () => {
+			for (const source of running) source.stop();
+			limiter.disconnect();
+		}
+	};
+};
+
+export type Synth = ReturnType<typeof createSynth>;

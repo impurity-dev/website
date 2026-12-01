@@ -27,14 +27,15 @@ import type { ShaderManager } from '../shaders/manager';
 /** Babylon's `Scene.FOGMODE_EXP2`. */
 export const FOGMODE_EXP2 = 2;
 
-export const CLEAR_COLOR = { r: 0.01, g: 0.01, b: 0.015, a: 1 } as const;
+export const CLEAR_COLOR = { r: 0.02, g: 0.01, b: 0.014, a: 1 } as const;
 
 export const FOG: FogConfig = {
 	mode: FOGMODE_EXP2,
-	density: 0.02,
+	density: 0.017,
 	start: 0,
 	end: 0,
-	color: [0.02, 0.02, 0.03]
+	// wine-dark smog
+	color: [0.035, 0.012, 0.02]
 };
 
 export const BLOOM = {

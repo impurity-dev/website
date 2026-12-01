@@ -1,0 +1,304 @@
+<script lang="ts">
+	import { fade } from 'svelte/transition';
+	import Portrait from './Portrait.svelte';
+	import { completeScan, type ScanRequest } from './verify';
+
+	let { request }: { request: ScanRequest } = $props();
+
+	type Phase = 'acquire' | 'analyze' | 'alias' | 'granted';
+	let phase = $state<Phase>('acquire');
+	let status = $state('LOCATING SUBJECT');
+	let countdown = $state<number | undefined>(undefined);
+	let flashing = $state(false);
+	let readouts = $state<string[]>([]);
+	let decoded = $state('');
+
+	const GLYPHS = '!<>-_\\/[]{}=+*^?#01';
+	const hex = (length: number) =>
+		Array.from({ length }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+	const scramble = (text: string, solved: number) =>
+		[...text]
+			.map((c, i) => (i < solved ? c : GLYPHS[Math.floor(Math.random() * GLYPHS.length)]))
+			.join('');
+
+	let overlay: HTMLDivElement;
+
+	$effect(() => {
+		const { alias, known } = request;
+		let cancelled = false;
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping, never rendered
+		const timers = new Set<number>();
+		// Never settles once cancelled, which parks the sequence for garbage collection.
+		const sleep = (ms: number) =>
+			new Promise<void>((resolve) => {
+				const id = window.setTimeout(() => {
+					timers.delete(id);
+					if (!cancelled) resolve();
+				}, ms);
+				timers.add(id);
+			});
+
+		// Take focus so keystrokes can't reach whatever is underneath.
+		const previous = document.activeElement as HTMLElement | null;
+		overlay.focus();
+
+		const run = async () => {
+			await sleep(1100);
+			status = 'HOLD STILL';
+			for (const n of [3, 2, 1]) {
+				countdown = n;
+				await sleep(650);
+			}
+			countdown = undefined;
+
+			// The "photo": one hard flash, then the frozen capture.
+			flashing = true;
+			phase = 'analyze';
+			status = 'IMAGE CAPTURED';
+			await sleep(1300);
+			flashing = false;
+
+			status = known ? 'RE-VERIFYING SUBJECT' : 'SCANNING IDENTITY';
+			for (const line of [
+				`retinal lattice ........ ${hex(8)}`,
+				`facial geometry ........ ${hex(8)}`,
+				`neural signature ....... ${hex(8)}`,
+				known ? 'registry ............... MATCH' : 'registry ............... NO RECORD',
+				known ? 'integrity .............. CONFIRMED' : 'forging new identity ...'
+			]) {
+				readouts = [...readouts, line];
+				await sleep(520);
+			}
+
+			phase = 'alias';
+			status = known ? 'SUBJECT RECOGNIZED' : 'ASSIGNING ALIAS';
+			for (let solved = 0; solved <= alias.length; solved += 0.5) {
+				decoded = scramble(alias, solved);
+				await sleep(55);
+			}
+			decoded = alias;
+			await sleep(700);
+
+			phase = 'granted';
+			status = 'ACCESS GRANTED';
+			await sleep(1500);
+			previous?.focus?.();
+			completeScan();
+		};
+		run();
+
+		return () => {
+			cancelled = true;
+			for (const id of timers) clearTimeout(id);
+		};
+	});
+
+	// Swallow keys so global shortcuts (like ` for the terminal) stay inert mid-scan.
+	const swallow = (e: KeyboardEvent) => {
+		e.stopPropagation();
+		e.preventDefault();
+	};
+</script>
+
+<svelte:window onkeydowncapture={swallow} />
+
+<div
+	bind:this={overlay}
+	class="scan"
+	class:granted={phase === 'granted'}
+	role="dialog"
+	aria-modal="true"
+	aria-label="identity verification"
+	tabindex="-1"
+	out:fade={{ duration: 400 }}
+>
+	<div class="frame">
+		<i class="corner tl"></i><i class="corner tr"></i>
+		<i class="corner bl"></i><i class="corner br"></i>
+
+		<div class="figure">
+			<Portrait resolved={phase !== 'acquire'} nodes />
+		</div>
+
+		{#if phase !== 'granted'}
+			<div class="sweep"></div>
+		{/if}
+		{#if countdown}
+			<div class="countdown">{countdown}</div>
+		{/if}
+	</div>
+
+	<div class="status" aria-live="polite">{status}</div>
+
+	<div class="readouts">
+		{#each readouts as line (line)}
+			<div>{line}</div>
+		{/each}
+	</div>
+
+	<div class="alias">
+		{#if decoded}
+			<span class="label">ALIAS</span>
+			<span class="name">{decoded}</span>
+		{/if}
+	</div>
+
+	{#if flashing}
+		<div class="flash"></div>
+	{/if}
+</div>
+
+<style>
+	.scan {
+		--tone: #ff2a3c;
+		position: fixed;
+		inset: 0;
+		z-index: 100;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 1rem;
+		background: radial-gradient(circle at 50% 40%, #16040a 0%, #020103 70%);
+		color: var(--tone);
+		font-family: var(--font-mono);
+		outline: none;
+	}
+	.scan.granted {
+		--tone: #39ff88;
+	}
+
+	.frame {
+		position: relative;
+		width: min(60vw, 260px);
+		aspect-ratio: 5 / 6;
+		overflow: hidden;
+	}
+	.corner {
+		position: absolute;
+		width: 28px;
+		height: 28px;
+		border: 2px solid var(--tone);
+	}
+	.tl {
+		top: 0;
+		left: 0;
+		border-right: 0;
+		border-bottom: 0;
+	}
+	.tr {
+		top: 0;
+		right: 0;
+		border-left: 0;
+		border-bottom: 0;
+	}
+	.bl {
+		bottom: 0;
+		left: 0;
+		border-right: 0;
+		border-top: 0;
+	}
+	.br {
+		bottom: 0;
+		right: 0;
+		border-left: 0;
+		border-top: 0;
+	}
+
+	.figure {
+		position: absolute;
+		inset: 6% 7% 3%;
+	}
+
+	.sweep {
+		position: absolute;
+		left: 0;
+		right: 0;
+		height: 2px;
+		background: var(--tone);
+		box-shadow: 0 0 18px 4px var(--tone);
+		animation: sweep 1.6s ease-in-out infinite alternate;
+	}
+	@keyframes sweep {
+		from {
+			top: 2%;
+		}
+		to {
+			top: 97%;
+		}
+	}
+
+	.countdown {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		font-size: 5rem;
+		text-shadow: 0 0 24px var(--tone);
+	}
+
+	.status {
+		letter-spacing: 0.45em;
+		text-shadow: 0 0 12px var(--tone);
+	}
+	/* fixed heights stop the layout jumping as text arrives */
+	.readouts {
+		min-height: 7.5rem;
+		font-size: 0.75rem;
+		white-space: pre;
+		color: #c9b7bd;
+	}
+	.alias {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		min-height: 3.5rem;
+	}
+	.label {
+		font-size: 0.7rem;
+		letter-spacing: 0.5em;
+		opacity: 0.7;
+	}
+	.name {
+		font-size: clamp(1.4rem, 5vw, 2.2rem);
+		white-space: pre;
+		text-shadow: 0 0 16px var(--tone);
+	}
+
+	.flash {
+		position: fixed;
+		inset: 0;
+		background: #fff;
+		pointer-events: none;
+		animation: flash 1.3s ease-out forwards;
+	}
+	@keyframes flash {
+		0%,
+		18% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.sweep {
+			display: none;
+		}
+		.flash {
+			animation-name: soft-flash;
+		}
+	}
+	@keyframes soft-flash {
+		0% {
+			opacity: 0;
+		}
+		30% {
+			opacity: 0.3;
+		}
+		100% {
+			opacity: 0;
+		}
+	}
+</style>

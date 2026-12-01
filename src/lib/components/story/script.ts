@@ -1,0 +1,146 @@
+/** The people who pull you out, and the voice of the system itself. */
+export type Speaker = 'vesper' | 'orin' | 'system';
+
+export const SPEAKERS: Record<Speaker, { name: string; role: string }> = {
+	vesper: { name: 'VESPER', role: 'runs the crew' },
+	orin: { name: 'ORIN', role: 'watches the watcher' },
+	system: { name: 'SYSTEM', role: 'alert' }
+};
+
+export type BeatId =
+	'seen' | 'rescue' | 'safe' | 'purpose' | 'look' | 'check' | 'rules' | 'approach' | 'arrived';
+
+export type Place = 'hub' | 'safehouse';
+
+export type Beat = {
+	id: BeatId;
+	who: Speaker;
+	text: string;
+	place: Place;
+	/** Where on the water you are standing (see `STATIONS`); none = the hub's own view. */
+	station?: number;
+	/** What to type to go on. */
+	command?: string;
+	/** Goes on by itself after this many seconds, so nobody is ever stuck. */
+	after?: number;
+};
+
+/** The opening, in order. */
+export const BEATS: readonly Beat[] = [
+	{
+		id: 'seen',
+		who: 'system',
+		text: 'UPLINK EXPOSED. Something is looking straight at you.',
+		place: 'hub',
+		station: 0,
+		after: 5
+	},
+	{
+		id: 'rescue',
+		who: 'vesper',
+		text: "Don't move. I've got a back door open under you. Type follow.",
+		place: 'hub',
+		station: 0,
+		command: 'follow',
+		after: 18
+	},
+	{
+		id: 'safe',
+		who: 'vesper',
+		text: "You're below the waterline. It can't see in here. I'm VESPER. That eye is the Watcher, and it keeps a copy of everyone it sees.",
+		place: 'safehouse',
+		command: 'next'
+	},
+	{
+		id: 'purpose',
+		who: 'orin',
+		text: "ORIN. The five lights out there are Tyler's systems: who he is, where he's run, what he's built. That's what you came for. Each has a gate.",
+		place: 'safehouse',
+		command: 'next'
+	},
+	{
+		id: 'look',
+		who: 'vesper',
+		text: 'This shell is how you touch the world. See what is out there: type ls.',
+		place: 'safehouse',
+		command: 'ls'
+	},
+	{
+		id: 'check',
+		who: 'orin',
+		text: "Those are your places. Now check yourself: type status. If your signal hits zero, you're traced.",
+		place: 'safehouse',
+		command: 'status'
+	},
+	{
+		id: 'rules',
+		who: 'vesper',
+		text: "If it catches you travelling, type the phrase it throws at you. Don't want the hunt? Type ghost any time. Ready? Type leave.",
+		place: 'safehouse',
+		command: 'leave'
+	},
+	{
+		id: 'approach',
+		who: 'vesper',
+		text: 'We go over the water, cover to cover. Move only while the eye is looking away. Type move.',
+		place: 'hub',
+		station: 1,
+		command: 'move'
+	},
+	{
+		id: 'arrived',
+		who: 'vesper',
+		text: "You made it. Those are the gates. Type cd about, or just click one. We'll be on the channel.",
+		place: 'hub',
+		command: 'next',
+		after: 14
+	}
+];
+
+/** Cover to be crossed on the approach: stations 1 to `LAST_COVER`. */
+export const LAST_COVER = 3;
+
+/** What is said on reaching each further piece of cover. */
+export const COVER_LINES: Record<number, string> = {
+	2: 'Good. Same again. Watch the meter: when it turns, you stay put.',
+	3: 'One more. The gates are right there. Wait for it to look away.'
+};
+
+export const CAUGHT_LINES: readonly string[] = [
+	'It caught the movement. Hold still. Wait for CLEAR, then move.',
+	'Again? Breathe. Only go when the meter reads CLEAR.',
+	"All right. I'll jam it. Next time you type move, you go."
+];
+
+export type TipId =
+	'realm' | 'home' | 'stirring' | 'intercept' | 'evaded' | 'seen' | 'traced' | 'rerouted';
+
+/** Said once each, the first time it matters, after the opening is over. */
+export const TIPS: Record<TipId, { who: Speaker; text: string }> = {
+	realm: {
+		who: 'orin',
+		text: "You're inside. ls to look around, cd into what you find, cat to read it. Tab completes. cd .. gets you out."
+	},
+	home: {
+		who: 'orin',
+		text: "Back on the water. Try ps. It's a live system: kill a service and watch the traffic."
+	},
+	rerouted: {
+		who: 'orin',
+		text: "See that? It went round the hole. Its gate still opens, and it'll be back shortly."
+	},
+	stirring: {
+		who: 'vesper',
+		text: "It's waking. Nothing to do yet. Just know it's looking."
+	},
+	intercept: {
+		who: 'vesper',
+		text: 'There! Type the phrase exactly. You have more time than you think.'
+	},
+	evaded: { who: 'orin', text: 'Clean. Slipping it buys you signal back.' },
+	seen: { who: 'orin', text: 'It clipped you. Lie low and your signal heals.' },
+	traced: {
+		who: 'vesper',
+		text: "It burned your name. We'll make you another. Type ghost if you've had enough of the hunt."
+	}
+};

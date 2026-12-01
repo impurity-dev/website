@@ -1,0 +1,18 @@
+/**
+ * Which of the Watcher's drones are in the air. Shared by the shell (`ps`, `kill`) and the
+ * world that flies them, so a process killed at the prompt is a machine falling outside.
+ */
+import { Outages } from './outages';
+
+export const DRONE_COUNT = 4;
+
+/** Seconds a killed drone stays down before the system restarts it. */
+export const DOWN_SECONDS = 25;
+
+export class Fleet extends Outages {
+	constructor() {
+		super(DRONE_COUNT, DOWN_SECONDS);
+	}
+}
+
+export const fleet = new Fleet();

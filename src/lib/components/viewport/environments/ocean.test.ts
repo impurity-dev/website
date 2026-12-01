@@ -8,10 +8,12 @@ import {
 	type Mesh
 } from '@babylonjs/lite';
 import { createFakeScene } from '$lib/test/lite-mock';
-import { declaredUniforms, referencedFields } from '$lib/test/shader-uniforms';
+import { undeclaredUniforms } from '$lib/test/shader-uniforms';
+import { createStormState } from './storm';
+import { footprintUniforms } from './citadel';
 import { ShaderManager } from '../shaders/manager';
 import { VoxelManager } from '../voxels/manager';
-import { buildOceanGrid, OCEAN_GLOW, OceanManager } from './ocean';
+import { APRON_SCALE, buildOcean, buildOceanGrid, OceanManager } from './ocean';
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
 
@@ -44,6 +46,25 @@ describe('buildOceanGrid', () => {
 	});
 });
 
+describe('buildOcean', () => {
+	const { matrices, count } = buildOcean(8, 1);
+	const cells = Array.from({ length: count }, (_, i) => {
+		const m = matrices.subarray(i * 16, i * 16 + 16);
+		return { x: m[12], z: m[14], width: m[0], top: m[13] + m[5] / 2 };
+	});
+
+	it('reaches APRON_SCALE times further than the inner grid', () => {
+		const edge = Math.max(...cells.map((c) => c.x + c.width / 2));
+		expect(edge).toBeCloseTo(8 * APRON_SCALE - 0.5);
+	});
+
+	it('covers the whole area exactly once, with level tops', () => {
+		const area = cells.reduce((sum, c) => sum + c.width * c.width, 0);
+		expect(area).toBe((2 * 8 * APRON_SCALE) ** 2);
+		expect(cells.every((c) => c.top === 0.5)).toBe(true);
+	});
+});
+
 describe('OceanManager', () => {
 	const setup = () => {
 		const scene = createFakeScene();
@@ -52,7 +73,7 @@ describe('OceanManager', () => {
 			scene,
 			shaders,
 			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
-			size: 3,
+			size: 4,
 			spacing: 1.2
 		});
 		const voxel = vi.mocked(addToScene).mock.calls[0][1] as Mesh;
@@ -66,42 +87,35 @@ describe('OceanManager', () => {
 		expect(voxel.name).toBe('ocean');
 		expect(voxel.material).toBe(vi.mocked(createShaderMaterial).mock.results[0].value);
 		expect(options).toMatchObject({ name: 'ocean', attributes: ['position', 'normal'] });
-		expect(setThinInstances).toHaveBeenCalledWith(voxel, expect.any(Float32Array), 36);
+		expect(setThinInstances).toHaveBeenCalledWith(
+			voxel,
+			expect.any(Float32Array),
+			buildOcean(4, 1.2).count
+		);
 		expect(addToScene).toHaveBeenCalledWith(scene, voxel);
 	});
 
 	it('declares every uniform the WGSL reads', () => {
 		const { shaders, options } = setup();
-		const { vertexSource, fragmentSource } = shaders.get('ocean');
-		const declared = declaredUniforms(options.uniforms);
-
-		for (const source of [vertexSource, fragmentSource]) {
-			for (const name of referencedFields(source, 'shaderUniforms'))
-				expect(declared).toContain(name);
-			for (const name of referencedFields(source, 'shaderSystem')) expect(declared).toContain(name);
-		}
+		expect(undeclaredUniforms(shaders.get('ocean'), options.uniforms)).toEqual([]);
 	});
 
-	it('seeds glow colours as uniform defaults', () => {
+	it('knows where the cathedral stands', () => {
 		const { options } = setup();
-		expect(options.uniforms).toEqual(
-			expect.arrayContaining(
-				Object.entries(OCEAN_GLOW).map(([name, value]) =>
-					expect.objectContaining({ name, type: 'vec3<f32>', defaultValue: value })
-				)
-			)
-		);
+		for (const uniform of footprintUniforms()) expect(options.uniforms).toContainEqual(uniform);
 	});
 
-	it('accumulates time into the shader on update', () => {
+	it('accumulates time and forwards the storm flash on update', () => {
 		const { ocean } = setup();
 		const material = vi.mocked(createShaderMaterial).mock.results[0].value;
+		const storm = { ...createStormState(), flash: 0.8 };
 
-		ocean.update(0.5);
-		ocean.update(0.25);
+		ocean.update(0.5, storm);
+		ocean.update(0.25, storm);
 
-		expect(setShaderFloat).toHaveBeenNthCalledWith(1, material, 'time', 0.5);
-		expect(setShaderFloat).toHaveBeenNthCalledWith(2, material, 'time', 0.75);
+		expect(setShaderFloat).toHaveBeenCalledWith(material, 'time', 0.5);
+		expect(setShaderFloat).toHaveBeenCalledWith(material, 'time', 0.75);
+		expect(setShaderFloat).toHaveBeenCalledWith(material, 'flash', 0.8);
 	});
 
 	it('removes the voxel from the scene on dispose', () => {

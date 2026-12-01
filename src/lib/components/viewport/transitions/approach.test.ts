@@ -1,0 +1,49 @@
+import { describe, expect, it, vi } from 'vitest';
+import { seededRandom } from '$lib/test/random';
+import { LAST_COVER } from '../../story/script';
+import { citadelSdf } from '../environments/citadel';
+import { hubRig } from '../realms/hub';
+import { coverVoxels, DUCK, STATIONS, WRECKS } from './approach';
+
+vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+
+const toHub = (p: number[]) => Math.hypot(p[0], p[2]);
+
+describe('the approach', () => {
+	it('has a station for the exposed start and each piece of cover', () => {
+		expect(STATIONS).toHaveLength(LAST_COVER + 1);
+	});
+
+	it('brings you closer with every move, ending short of the hub view', () => {
+		const reach = STATIONS.map((s) => toHub(s.position));
+		reach.slice(1).forEach((d, i) => expect(d).toBeLessThan(reach[i]));
+		expect(reach.at(-1)!).toBeGreaterThan(toHub(hubRig(0).position));
+	});
+
+	it('stays above the water and clear of every structure, even ducked', () => {
+		for (const { position } of STATIONS) {
+			expect(position[1] - DUCK).toBeGreaterThan(6);
+			expect(citadelSdf(...position)).toBeGreaterThan(8);
+		}
+	});
+
+	it('puts cover close ahead, in view but below the middle of it', () => {
+		for (let i = 1; i < STATIONS.length; i++) {
+			const { position: eye, target } = STATIONS[i];
+			const flat = (p: number[]) => Math.hypot(p[0] - eye[0], p[2] - eye[2]);
+			const tilt = Math.atan2(target[1] - eye[1], flat(target));
+			const rises = coverVoxels(i, seededRandom(i)).map(({ p }) => {
+				expect(flat(p)).toBeLessThan(21);
+				return Math.atan2(p[1] - eye[1], flat(p)) - tilt;
+			});
+			// it reaches up into the frame (whose bottom edge is 0.4 rad down), not over it
+			expect(Math.max(...rises)).toBeGreaterThan(-0.3);
+			expect(Math.max(...rises)).toBeLessThan(0);
+		}
+	});
+
+	it('hides you behind a different wreck each time', () => {
+		const shapes = [1, 2, 3].map((i) => coverVoxels(i, seededRandom(1)).length);
+		expect(new Set(shapes).size).toBe(WRECKS.length);
+	});
+});

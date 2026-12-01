@@ -1,0 +1,106 @@
+[
+	{
+		"category": "Distributed Systems & Backend",
+		"label": "Distributed",
+		"items": [
+			"Distributed Systems Design",
+			"Microservices",
+			"Micro-Frontends",
+			"Event-Driven Architecture",
+			"Streaming Systems",
+			"Kafka",
+			"RabbitMQ",
+			"REST/gRPC APIs",
+			"High-Throughput Backend Systems"
+		]
+	},
+	{
+		"category": "Cloud & Infrastructure",
+		"label": "Cloud & Infra",
+		"items": [
+			"AWS",
+			"OCI",
+			"GCP",
+			"Azure",
+			"Kubernetes",
+			"Docker",
+			"Terraform",
+			"AWS CDK",
+			"Infrastructure as Code (IaC)",
+			"Cloud-Native Architecture",
+			"Multi-Cloud",
+			"FinOps"
+		]
+	},
+	{
+		"category": "Reliability & Observability",
+		"label": "Reliability",
+		"items": [
+			"SRE Principles",
+			"SLO/SLI Design",
+			"Incident Response Systems",
+			"Distributed Tracing",
+			"Logging & Metrics",
+			"Datadog",
+			"Observability",
+			"Performance & Reliability Engineering"
+		]
+	},
+	{
+		"category": "AI & Intelligent Systems",
+		"label": "AI Systems",
+		"items": [
+			"Generative AI Systems",
+			"LLM Integration",
+			"Retrieval-Augmented Generation (RAG)",
+			"AI Agents",
+			"Workflow Automation",
+			"Knowledge Graphs for System Reasoning",
+			"AI-driven Operational Systems",
+			"Prompt Engineering"
+		]
+	},
+	{
+		"category": "Platform Engineering & Developer Productivity",
+		"label": "Platform & DevEx",
+		"items": [
+			"Internal Developer Platforms (IDP)",
+			"CI/CD Systems",
+			"DevEx Engineering",
+			"Build & Release Automation",
+			"GitOps",
+			"Policy-as-Code",
+			"Progressive Delivery (Canary / Blue-Green)",
+			"Test Automation Infrastructure",
+			"Shift-Left Engineering",
+			"TDD"
+		]
+	},
+	{
+		"category": "Security & Enterprise Systems",
+		"label": "Security",
+		"items": [
+			"Secure SDLC",
+			"Threat Modeling",
+			"IAM",
+			"Zero Trust Architecture",
+			"Policy Enforcement Systems",
+			"Security Automation"
+		]
+	},
+	{
+		"category": "Programming Languages",
+		"label": "Languages",
+		"items": ["Python", "Go", "Rust", "TypeScript", "Java", "Kotlin", "C++", "C#", "JavaScript"]
+	},
+	{
+		"category": "Frameworks",
+		"label": "Frameworks",
+		"items": ["Spring", "React", "Angular", "Node.js"]
+	},
+	{
+		"category": "Tools",
+		"label": "Tools",
+		"items": ["Git", "GitHub", "Jira", "Datadog", "Apigee", "Bamboo", "Developer Tooling Platforms"]
+	}
+]

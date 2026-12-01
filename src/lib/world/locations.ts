@@ -1,0 +1,165 @@
+import { RESUME, type Resume } from './resume';
+
+/**
+ * The places you can travel to. `hub` is the cluster on the black sea; every other
+ * location is a realm of its own, reached through a portal and themed by one colour.
+ * Shared by the terminal (`ls`, `cd`, arrival text) and the viewport (realms, portals).
+ */
+
+export type Rgb = [number, number, number];
+
+export type Location = {
+	id: string;
+	title: string;
+	/** One-line flavour shown under the title. */
+	tagline: string;
+	/** The realm's central colour (linear RGB, 0..1). */
+	accent: Rgb;
+};
+
+export const HUB_ID = 'hub';
+
+export const LOCATIONS: readonly Location[] = [
+	{
+		id: HUB_ID,
+		title: 'THE PANOPTICON',
+		tagline: 'everything routes through here',
+		accent: [1, 0.05, 0.08]
+	},
+	{
+		id: 'about',
+		title: 'THE CORTEX',
+		tagline: 'who is inside the machine',
+		accent: [0.62, 0.25, 1]
+	},
+	{
+		id: 'experience',
+		title: 'THE ARCHIVE',
+		tagline: 'every place this signal has run',
+		accent: [1, 0.62, 0.12]
+	},
+	{
+		id: 'projects',
+		title: 'THE FOUNDRY',
+		tagline: 'things that were built',
+		accent: [0.1, 0.9, 1]
+	},
+	{
+		id: 'skills',
+		title: 'THE HELIX',
+		tagline: 'what the code is made of',
+		accent: [0.22, 1, 0.35]
+	},
+	{ id: 'contact', title: 'THE SIGNAL', tagline: 'open a channel', accent: [0.75, 0.9, 1] }
+];
+
+/** Destinations reachable from the hub (every location but the hub itself). */
+export const DESTINATIONS = LOCATIONS.filter((l) => l.id !== HUB_ID);
+
+/** The crew's hideout: part of the opening only, so it is nowhere you can `cd` to. */
+export const HIDEOUT: Location = {
+	id: 'safehouse',
+	title: 'THE UNDERTOW',
+	tagline: 'it cannot see you here',
+	accent: [0.2, 0.85, 0.75]
+};
+
+export const getLocation = (id: string): Location | undefined =>
+	id === HIDEOUT.id ? HIDEOUT : LOCATIONS.find((location) => location.id === id);
+
+/**
+ * Resolve a `cd` argument against the current location.
+ * Accepts `name`, `/name`, `./name`, `~/name`, and `~` / `/` / `..` (back to the hub).
+ */
+export const resolveLocation = (
+	input: string | undefined,
+	current: string
+): Location | undefined => {
+	const raw = (input ?? '').trim();
+	if (raw === '' || raw === '~' || raw === '/' || raw === '..' || raw === '~/') {
+		return getLocation(HUB_ID);
+	}
+	if (raw === '.' || raw === './') return getLocation(current);
+	const id = raw
+		.replace(/^(~\/|\.\/|\/)/, '')
+		.replace(/\/$/, '')
+		.toLowerCase();
+	return LOCATIONS.find((location) => location.id === id);
+};
+
+/** `/name` path for display; the hub is `/`. */
+export const locationPath = (id: string) => (id === HUB_ID ? '/' : `/${id}`);
+
+/** `[r, g, b]` in 0..1 → `#rrggbb`. */
+export const toHex = ([r, g, b]: Rgb) =>
+	`#${[r, g, b]
+		.map((v) =>
+			Math.round(Math.min(1, Math.max(0, v)) * 255)
+				.toString(16)
+				.padStart(2, '0')
+		)
+		.join('')}`;
+
+/** A titled list, left out entirely when it has nothing in it. */
+const titled = (title: string, lines: string[]) => (lines.length ? [`${title}:`, ...lines] : []);
+const joined = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(', ');
+
+/** What the terminal prints on arriving somewhere: the resume content for that realm. */
+export const locationDetails = (id: string, resume: Resume = RESUME): string[] => {
+	switch (id) {
+		case HUB_ID:
+			return [
+				"five services, one watcher. click or tap a gate, or type 'cd <name>' ('ls' lists them).",
+				"curious? 'ps' shows what is running. kill a service and watch the traffic reroute."
+			];
+		case 'about':
+			return [
+				resume.profile.name,
+				`${resume.profile.headline} // ${resume.profile.focus}`,
+				resume.profile.summary,
+				...titled(
+					'DISTRIBUTED SYSTEMS',
+					resume.distributed.map((d) => `  - ${d.title}: ${d.detail}`)
+				),
+				...titled(
+					'EDUCATION',
+					resume.education.map((e) => `  ${joined(e.degree, e.focus, e.school)}  (${e.period})`)
+				),
+				...titled(
+					'CERTIFICATIONS',
+					resume.certifications.map((c) => `  ${joined(c.name, c.issuer, c.year)}`)
+				),
+				...titled(
+					'PUBLICATIONS',
+					resume.publications.map((p) => `  ${joined(p.title, p.venue, p.year, p.note)}`)
+				),
+				...titled(
+					'AWARDS',
+					resume.awards.map((a) => `  ${joined(a.title, a.detail)}`)
+				)
+			];
+		case 'experience':
+			return resume.experience.flatMap((job) => [
+				`${job.role} @ ${job.company}  (${job.period})`,
+				...(job.summary ? [`  ${job.summary}`] : []),
+				...[...job.highlights, ...(job.more ?? [])].map((h) => `  - ${h}`)
+			]);
+		case 'projects':
+			return resume.projects.flatMap((p) => [
+				`${p.name}${p.org ? ` (${p.org})` : ''}: ${p.description}`,
+				...(p.tech.length ? [`  [${p.tech.join(', ')}]`] : [])
+			]);
+		case 'skills':
+			return [
+				...titled(
+					'CORE EXPERTISE',
+					resume.expertise.length ? [`  ${resume.expertise.map((e) => e.name).join(' | ')}`] : []
+				),
+				...resume.skills.map((g) => `${g.category}: ${g.items.join(', ')}`)
+			];
+		case 'contact':
+			return resume.contact.map((c) => `${c.label.padEnd(10)} ${c.href ?? c.value}`);
+		default:
+			return [];
+	}
+};

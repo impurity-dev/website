@@ -53,6 +53,15 @@ export const createBox = vi.fn((engine: unknown, options?: unknown) => ({
 	pickable: true,
 	renderOrder: undefined as number | undefined
 }));
+export const createCylinder = vi.fn((engine: unknown, options?: unknown) =>
+	createBox(engine, options)
+);
+export const createSphere = vi.fn((engine: unknown, options?: unknown) =>
+	createBox(engine, options)
+);
+export const createTorus = vi.fn((engine: unknown, options?: unknown) =>
+	createBox(engine, options)
+);
 export const createShaderMaterial = vi.fn((options: Record<string, unknown>) => ({ ...options }));
 export const createStandardMaterial = vi.fn(() => ({
 	diffuseColor: [1, 1, 1],
@@ -63,6 +72,8 @@ export const setShaderFloat = vi.fn();
 export const setShaderVector3 = vi.fn();
 export const setShaderUniform = vi.fn();
 export const setThinInstances = vi.fn();
+export const setThinInstanceColors = vi.fn();
+export const setThinInstanceCount = vi.fn();
 
 // ---- scene membership ----
 export const addToScene = vi.fn();
