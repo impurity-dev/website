@@ -90,7 +90,7 @@ export const BEATS: readonly Beat[] = [
 	{
 		id: 'arrived',
 		who: 'vesper',
-		text: "You made it. Those are the gates. Type cd about, or just click one. We'll be on the channel.",
+		text: 'You made it. Those are the gates. Click one to hunt for its door, or type cd about to walk straight in.',
 		place: 'hub',
 		command: 'next',
 		after: 14

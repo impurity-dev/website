@@ -17,6 +17,8 @@ import { applyTheme, patrolAround, pushPose, type Marker, type Realm } from '../
 import { createSafehouseRealm } from '../realms/safehouse';
 import { add3, len3, lerp3, sub3 } from '../realms/shapes';
 import { DUCK, STATIONS } from '../transitions/approach';
+import { DISTRICTS, streetId } from '../../hunt/districts';
+import { StreetRealm } from '../realms/street';
 import type { Pose } from '../cameras/director';
 import { createSkillsRealm } from '../realms/skills';
 import {
@@ -86,6 +88,7 @@ export class EntryController extends Controller {
 	/** What was last sent, so the page is only told when something has moved. */
 	private placed = '';
 	private hub: HubRealm | undefined;
+	private readonly streets = new Map<string, StreetRealm>();
 	private arrival: Arrival | undefined;
 	private camera: CameraController | undefined;
 	private rendering: RenderingManager | undefined;
@@ -136,7 +139,17 @@ export class EntryController extends Controller {
 			createProjectsRealm(scene, shaders),
 			createSkillsRealm(scene, shaders),
 			createContactRealm(scene, shaders),
-			createSafehouseRealm(scene, shaders)
+			createSafehouseRealm(scene, shaders),
+			...DISTRICTS.map((district) => {
+				const street = new StreetRealm(
+					scene,
+					shaders,
+					district,
+					getLocation(district.realm)!.accent
+				);
+				this.streets.set(street.id, street);
+				return street;
+			})
 		]) {
 			this.realms.set(realm.id, realm);
 			this.disposable.add(realm);
@@ -164,6 +177,13 @@ export class EntryController extends Controller {
 				armed: () => !this.arrival && !this.jump
 			})
 		);
+	};
+
+	/** Where in a district's streets the search has got to. */
+	setStreet = (realm: string, step: number) => {
+		const street = this.streets.get(streetId(realm));
+		// from outside you arrive standing there; from within you walk
+		street?.stand(step, street !== this.current);
 	};
 
 	/** Stand the visitor on the approach, or (with nothing) let them go on into the hub. */
@@ -434,6 +454,7 @@ export class EntryController extends Controller {
 		this.onCover(0, [0, 0, 0]);
 		this.disposable.dispose();
 		this.realms.clear();
+		this.streets.clear();
 		this.camera = undefined;
 		this.current = undefined;
 		this.eye = undefined;

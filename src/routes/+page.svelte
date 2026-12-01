@@ -3,6 +3,13 @@
 	import { resolve } from '$app/paths';
 	import { directSound } from '$lib/audio/director';
 	import { sound } from '$lib/audio/engine';
+	import Blackout from '$lib/components/blackout/Blackout.svelte';
+	import { blackout } from '$lib/components/blackout/game';
+	import { collection } from '$lib/components/hunt/collection';
+	import Collection from '$lib/components/hunt/Collection.svelte';
+	import { directHunt } from '$lib/components/hunt/direct';
+	import { hunt } from '$lib/components/hunt/hunt';
+	import HuntPanel from '$lib/components/hunt/HuntPanel.svelte';
 	import Boot from '$lib/components/boot/Boot.svelte';
 	import { EventBus, type Events } from '$lib/components/events/bus';
 	import Interactive from '$lib/components/interactive/Interactive.svelte';
@@ -42,6 +49,9 @@
 		sound.start();
 		if (enterTerminal()) {
 			story.reset();
+			hunt.abandon();
+			blackout.close();
+			collection.reset();
 			watcher.restore();
 		}
 	};
@@ -67,6 +77,20 @@
 	$effect(() => {
 		if (inside) return directStory(story, watcher, bus);
 	});
+	$effect(() => {
+		if (inside) return directHunt(hunt, watcher, bus);
+	});
+	/** Where the visitor has landed; elsewhere while on the way. */
+	let location = $state('hub');
+	$effect(() => {
+		const offTravel = bus.on('travel', () => (location = ''));
+		const offArrived = bus.on('arrived', ({ to }) => (location = to));
+		return () => {
+			offTravel();
+			offArrived();
+		};
+	});
+	const run = (command: string) => bus.emit('say', { command });
 	$effect(() => {
 		if (inside && worldReady && $appState.status === 'READY') story.begin();
 	});
@@ -102,12 +126,25 @@
 				onready={() => (worldReady = true)}
 				station={$story.station}
 				speaker={$story.message?.who}
+				search={$hunt.realm ? { realm: $hunt.realm, step: $hunt.step } : undefined}
 			/>
 			{#if $appState.status === 'READY' && !arriving}
-				<WatcherOverlay paused={!!$story.beat} />
-				<!-- after the overlay, so it stays readable while you are being watched -->
-				<Hud alias={$appState.username!} />
-				<Comms onrun={(command) => bus.emit('say', { command })} />
+				{@const fighting = $blackout.phase !== 'closed'}
+				<WatcherOverlay paused={!!$story.beat || !!$hunt.realm || fighting} />
+				{#if fighting}
+					<Blackout />
+				{:else}
+					<!-- after the overlay, so it stays readable while you are being watched -->
+					<Hud alias={$appState.username!} />
+					{#if $hunt.realm}
+						<HuntPanel onrun={run} />
+					{:else}
+						<Comms onrun={run} />
+						{#if $story.finished}
+							<Collection {location} onrun={run} />
+						{/if}
+					{/if}
+				{/if}
 			{/if}
 			{#if $appState.status === 'SCAN'}
 				<div class="absolute inset-0 bg-black"></div>
@@ -134,7 +171,7 @@
 
 <!-- a way out to the plain version, and the sound switch, from anywhere in this one -->
 {#if inside && ($appState.status === 'BOOT' || ($appState.status === 'READY' && !arriving))}
-	<div class="corner-controls">
+	<div class="corner-controls" class:busy={$blackout.phase !== 'closed' || !!$hunt.realm}>
 		<a href={resolve('/resume')}>View plain résumé ↗</a>
 		<button
 			type="button"
@@ -184,6 +221,9 @@
 		.corner-controls {
 			top: auto;
 			bottom: 5.25rem;
+		}
+		.corner-controls.busy {
+			display: none;
 		}
 	}
 </style>

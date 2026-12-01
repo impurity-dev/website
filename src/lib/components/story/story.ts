@@ -70,10 +70,22 @@ const HARMLESS = [
 	'grep',
 	'ps',
 	'man',
-	'history'
+	'history',
+	'inventory'
 ];
 /** Commands that would pull you out of the scene. */
-const BLOCKED = ['cd', 'intro', 'verify', 'kill', 'open'];
+const BLOCKED = [
+	'cd',
+	'intro',
+	'verify',
+	'kill',
+	'open',
+	'hunt',
+	'walk',
+	'listen',
+	'take',
+	'blackout'
+];
 
 const IDLE: StorySnapshot = {
 	beat: undefined,
