@@ -115,11 +115,11 @@
 					<Hud {events} alias={$experience.alias!} />
 				{/if}
 				{#if scene.panel === 'blackout'}
-					<Blackout onleave={leaveScene} />
+					<Blackout onleave={leaveScene} {commands} />
 				{:else if scene.panel === 'search'}
 					<HuntPanel onrun={run} {frames} />
 				{:else if scene.panel === 'comms'}
-					<Comms onrun={run} {frames} />
+					<Comms onrun={run} {frames} {commands} />
 				{/if}
 				{#if scene.collection && $story.finished}
 					<Collection {location} onrun={run} />

@@ -1,4 +1,4 @@
-import { Machine } from '$lib/core/machine';
+import { Machine, type StateDef } from '$lib/core/machine';
 import { CHALLENGES, normalise, RULES, shouldIntercept, timeLimit } from './rules';
 
 export type WatcherPhase = 'dormant' | 'stirring' | 'searching' | 'locked' | 'withdrawing';
@@ -34,6 +34,32 @@ export type WatcherEvent =
 
 export type Answer = 'evaded' | 'rejected' | 'ghosted';
 
+/** What the Watcher understands. */
+export type WatchInput =
+	| { type: 'tick'; dt: number }
+	/** A scene has it act a part. */
+	| { type: 'script'; phase: ScriptedPhase }
+	| { type: 'provoke' }
+	/** Send it away. A challenge or a trace cannot be dismissed. */
+	| { type: 'dismiss' }
+	/** A trip has been caught: lock on. */
+	| { type: 'intercept' }
+	/** Begin the timed challenge, now that it has locked on. */
+	| { type: 'challenge' }
+	| { type: 'answer'; text: string }
+	/** Ghost mode came on in the middle of a challenge. */
+	| { type: 'escape' }
+	/** Done with this one: draw back. */
+	| { type: 'withdraw' }
+	| { type: 'restore' };
+
+/** Whether it can see you. */
+type Presence = 'visible' | 'ghost';
+type GhostInput = { type: 'ghost'; on: boolean };
+
+/** A challenge, once it has locked on: nothing to type, the eye opening, the clock, or traced. */
+export type Trial = 'free' | 'lead' | 'timed' | 'traced';
+
 type Saved = { integrity: number; ghost: boolean; since: number };
 
 export type WatcherProps = {
@@ -49,8 +75,19 @@ export const WATCHER_KEY = 'watcher';
  * The thing that is looking for you: when it appears, the timed challenges on `cd`, and
  * the visitor's signal integrity. Pure game state, advanced by `tick`; it knows nothing
  * about rendering. `subscribe` follows the Svelte store contract.
+ *
+ * Three machines make it up. Left alone it goes round (`phases`: dormant, stirring,
+ * searching, withdrawing); an interception locks on, and while it is locked a challenge
+ * runs inside it (`trial`: the eye opening, the clock, or traced). Whether it can see you
+ * at all is a third, beside them (`presence`).
  */
 export class Watcher {
+	/** Its round, which a scene may also have it act, and which can always be sent away. */
+	readonly phases: Machine<WatcherPhase, WatchInput>;
+	/** The challenge, a child of `locked`: it lives only while it is locked on. */
+	readonly trial: Machine<Trial, WatchInput>;
+	/** Challenges and damage are switched off in `ghost`. */
+	readonly presence: Machine<Presence, GhostInput>;
 	private readonly random: () => number;
 	private readonly storage: WatcherProps['storage'];
 	private readonly canChallenge: () => boolean;
@@ -66,21 +103,6 @@ export class Watcher {
 		traced: false,
 		ghost: false
 	};
-	/**
-	 * Left alone it goes round: dormant, stirring, searching, withdrawing. An interception
-	 * locks on, as a script can from anywhere, and it can always be sent away.
-	 */
-	readonly phases = new Machine<WatcherPhase>({
-		id: 'watcher',
-		initial: 'dormant',
-		states: {
-			dormant: { to: ['stirring', 'searching', 'locked'] },
-			stirring: { to: ['searching', 'locked', 'dormant'] },
-			searching: { to: ['withdrawing', 'locked', 'dormant'] },
-			locked: { to: ['withdrawing', 'searching', 'dormant'] },
-			withdrawing: { to: ['dormant', 'searching', 'locked'] }
-		}
-	});
 	private since = 0;
 	private phaseTime = 0;
 	private quiet = 0;
@@ -89,13 +111,138 @@ export class Watcher {
 	/** Time left before healing resumes. */
 	private shaken = 0;
 	private lastPhrase = '';
+	/** What is to be typed, once locked on. */
+	private challenge: { phrase: string; limit: number } | undefined;
+	/** What the last answer was. */
+	private verdict: Answer | undefined;
+	/** Changes made on the way into the next phase, shown together with it. */
+	private pending: Partial<WatcherSnapshot> = {};
+	/** Things to announce once the machine has got where it is going. */
+	private later: WatcherEvent[] = [];
 
 	constructor({ random = Math.random, storage, canChallenge = () => true }: WatcherProps = {}) {
 		this.random = random;
 		this.storage = storage;
 		this.canChallenge = canChallenge;
-		this.phases.start();
 		this.load();
+
+		const arrived = (phase: WatcherPhase) => () => this.arrived(phase);
+		const dismissed = (): WatcherPhase | void => {
+			this.phaseTime = 0;
+			this.quiet = this.between(RULES.quiet);
+			this.pending = { ...this.pending, kind: undefined };
+			return 'dormant';
+		};
+		const common = {
+			script: ({ phase }: { phase: ScriptedPhase }) => this.scripted(phase),
+			intercept: () => this.intercepted()
+		};
+		const leaving = { ...common, dismiss: dismissed };
+		const lasting =
+			(phase: 'stirring' | 'searching', next: WatcherPhase, say?: WatcherEvent) =>
+			({ dt }: { dt: number }): WatcherPhase | void => {
+				this.phaseTime += dt;
+				if (this.phaseTime < RULES.phases[phase]) return;
+				this.phaseTime = 0;
+				if (say) this.later.push(say);
+				return next;
+			};
+
+		this.phases = new Machine<WatcherPhase, WatchInput>({
+			id: 'watcher',
+			initial: 'dormant',
+			states: {
+				dormant: {
+					to: ['stirring', 'searching', 'locked'],
+					enter: (from) => from && this.arrived('dormant'),
+					on: {
+						...common,
+						// already quiet: a dismissal only starts the quiet again
+						dismiss: () => {
+							dismissed();
+							this.commit();
+						},
+						provoke: () => this.stirred(),
+						tick: ({ dt }) => {
+							this.heal(dt);
+							if (this.travelling > 0 || this.grace > 0) return;
+							this.quiet -= dt;
+							if (this.quiet <= 0) return this.stirred();
+						}
+					}
+				},
+				stirring: {
+					to: ['searching', 'locked', 'dormant'],
+					enter: arrived('stirring'),
+					on: { ...leaving, tick: lasting('stirring', 'searching', 'searching') }
+				},
+				searching: {
+					to: ['withdrawing', 'locked', 'dormant'],
+					enter: arrived('searching'),
+					on: { ...leaving, tick: lasting('searching', 'withdrawing') }
+				},
+				locked: {
+					to: ['withdrawing', 'searching', 'dormant'],
+					enter: arrived('locked'),
+					child: (this.trial = this.makeTrial()),
+					on: {
+						...leaving,
+						script: ({ phase }) => {
+							// a part being acted ends any challenge
+							if (this.trial.is('lead', 'timed')) this.trial.go('free');
+							return this.scripted(phase);
+						},
+						intercept: () => this.intercepted(),
+						// a challenge that has locked on and runs its own clock never gets here
+						tick: ({ dt }) => {
+							this.phaseTime += dt;
+							if (this.phaseTime < RULES.phases.locked) return;
+							this.phaseTime = 0;
+							return 'withdrawing';
+						},
+						withdraw: () => {
+							this.phaseTime = 0;
+							return 'withdrawing';
+						}
+					}
+				},
+				withdrawing: {
+					to: ['dormant', 'searching', 'locked'],
+					enter: arrived('withdrawing'),
+					on: {
+						...leaving,
+						tick: ({ dt }) => {
+							this.phaseTime += dt;
+							if (this.phaseTime < RULES.phases.withdrawing) return;
+							this.later.push('gone');
+							return dismissed();
+						}
+					}
+				}
+			}
+		});
+
+		this.presence = new Machine<Presence, GhostInput>({
+			id: 'presence',
+			initial: this.state.ghost ? 'ghost' : 'visible',
+			states: {
+				visible: {
+					to: ['ghost'],
+					on: { ghost: ({ on }) => (on ? 'ghost' : undefined) }
+				},
+				ghost: {
+					to: ['visible'],
+					on: { ghost: ({ on }) => (on ? undefined : 'visible') }
+				}
+			}
+		});
+		this.presence.onChange(({ to }) => {
+			this.set({ ghost: to === 'ghost' });
+			this.save();
+		});
+
+		this.phases.start();
+		this.presence.start();
 		this.quiet = this.between(RULES.firstQuiet);
 	}
 
@@ -108,12 +255,7 @@ export class Watcher {
 	script = (phase: ScriptedPhase) => {
 		if (this.state.traced) return;
 		this.phaseTime = 0;
-		this.set({
-			phase,
-			kind: phase === 'dormant' ? undefined : 'idle',
-			encounter: undefined,
-			appearance: this.state.appearance + (this.state.phase === 'dormant' ? 1 : 0)
-		});
+		this.phases.send({ type: 'script', phase });
 	};
 
 	/** A scripted fright: costs signal, but never takes it below `floor`. */
@@ -127,12 +269,7 @@ export class Watcher {
 	};
 
 	/** Something loud happened in the system: if it was not looking, it starts to. */
-	provoke = () => {
-		if (this.state.phase !== 'dormant' || this.state.traced) return;
-		this.phaseTime = 0;
-		this.set({ phase: 'stirring', kind: 'idle', appearance: this.state.appearance + 1 });
-		this.emit('stirring');
-	};
+	provoke = () => void this.phases.send({ type: 'provoke' });
 
 	subscribe = (run: (snapshot: WatcherSnapshot) => void) => {
 		this.subscribers.add(run);
@@ -153,17 +290,7 @@ export class Watcher {
 		this.grace = Math.max(0, this.grace - dt);
 		this.travelling = Math.max(0, this.travelling - dt);
 		this.shaken = Math.max(0, this.shaken - dt);
-		if (this.state.traced) return;
-		const encounter = this.state.encounter;
-		if (encounter) {
-			const lead = Math.max(0, encounter.lead - dt);
-			const remaining = encounter.remaining - Math.max(0, dt - encounter.lead);
-			if (remaining <= 0) this.fail();
-			else this.set({ encounter: { ...encounter, lead, remaining } });
-			return;
-		}
-		this.heal(dt);
-		this.advancePhase(dt);
+		this.phases.send({ type: 'tick', dt });
 	};
 
 	/** A trip is starting. Returns true if the Watcher intercepts it. */
@@ -181,14 +308,9 @@ export class Watcher {
 		}
 		this.since = 0;
 		const phrase = this.pickPhrase();
-		const limit = timeLimit(phrase);
+		this.challenge = { phrase, limit: timeLimit(phrase) };
 		this.phaseTime = 0;
-		this.set({
-			phase: 'locked',
-			kind: 'intercept',
-			appearance: this.state.appearance + 1,
-			encounter: { phrase, limit, remaining: limit, lead: RULES.lead }
-		});
+		this.phases.send({ type: 'intercept' });
 		this.save();
 		this.emit('intercept');
 		return true;
@@ -201,29 +323,14 @@ export class Watcher {
 
 	/** Input typed during an encounter. A wrong answer only costs time. */
 	answer = (text: string): Answer | undefined => {
-		const encounter = this.state.encounter;
-		if (!encounter) return undefined;
-		const typed = normalise(text);
-		if (typed === 'ghost') {
-			this.setGhost(true);
-			return 'ghosted';
-		}
-		if (typed !== normalise(encounter.phrase)) return 'rejected';
-		this.phaseTime = 0;
-		this.set({
-			encounter: undefined,
-			phase: 'withdrawing',
-			integrity: Math.min(RULES.maxIntegrity, this.state.integrity + RULES.reward)
-		});
-		this.save();
-		this.emit('evaded');
-		return 'evaded';
+		this.verdict = undefined;
+		this.phases.send({ type: 'answer', text });
+		return this.verdict;
 	};
 
 	setGhost = (ghost: boolean) => {
-		const escaping = ghost && this.state.encounter;
-		if (escaping) this.phaseTime = 0;
-		this.set({ ghost, ...(escaping ? { encounter: undefined, phase: 'withdrawing' } : {}) });
+		this.presence.send({ type: 'ghost', on: ghost });
+		if (ghost) this.phases.send({ type: 'escape' });
 		this.save();
 	};
 
@@ -232,60 +339,157 @@ export class Watcher {
 		this.grace = RULES.grace;
 		this.travelling = 0;
 		this.set({ traced: false, integrity: RULES.maxIntegrity });
+		this.phases.send({ type: 'restore' });
 		this.dismiss();
 		this.save();
 	};
 
 	/** Send it away, e.g. while a cinematic or identity scan has the screen. */
-	dismiss = () => {
-		if (this.state.traced || this.state.encounter) return;
-		this.phaseTime = 0;
-		this.quiet = this.between(RULES.quiet);
-		this.set({ phase: 'dormant', kind: undefined });
+	dismiss = () => void this.phases.send({ type: 'dismiss' });
+
+	/** The challenge: a child of `locked`. */
+	private makeTrial = () => {
+		const clock = ({ dt }: { dt: number }): Trial | void => {
+			const encounter = this.state.encounter!;
+			const lead = Math.max(0, encounter.lead - dt);
+			const remaining = encounter.remaining - Math.max(0, dt - encounter.lead);
+			if (remaining <= 0) return this.failed();
+			this.set({ encounter: { ...encounter, lead, remaining } });
+			if (lead === 0 && encounter.lead > 0) return 'timed';
+		};
+		const running = (): StateDef<Trial, WatchInput> => ({
+			to: ['free', 'lead', 'timed', 'traced'],
+			// the clock stopping, or the encounter being given up, leaves nothing to type
+			exit: (to) => {
+				if (to === 'free' || to === 'traced' || to === undefined)
+					this.set({ encounter: undefined });
+			},
+			on: {
+				tick: clock,
+				challenge: () => this.challenged(),
+				answer: ({ text }) => this.answering(text),
+				escape: () => {
+					this.phases.send({ type: 'withdraw' });
+				},
+				// it will not be sent away while it is looking at you
+				dismiss: () => {}
+			}
+		});
+		return new Machine<Trial, WatchInput>({
+			id: 'trial',
+			initial: 'free',
+			states: {
+				free: {
+					to: ['lead', 'timed'],
+					enter: () => this.flush(),
+					on: { challenge: () => this.challenged() }
+				},
+				lead: running(),
+				timed: running(),
+				traced: {
+					to: ['free'],
+					enter: () => this.flush(),
+					// nothing moves, and nothing can be said, until the alias is replaced
+					on: {
+						tick: () => {},
+						dismiss: () => {},
+						script: () => {},
+						answer: () => {},
+						escape: () => {},
+						restore: () => 'free'
+					}
+				}
+			}
+		});
 	};
 
-	private fail = () => {
+	/** It stirs: out in the open, if only to look. */
+	private stirred = (): WatcherPhase => {
+		this.phaseTime = 0;
+		this.pending = {
+			...this.pending,
+			kind: 'idle',
+			appearance: this.state.appearance + 1
+		};
+		this.later.push('stirring');
+		return 'stirring';
+	};
+
+	/** A scene has it act `phase`. */
+	private scripted = (phase: ScriptedPhase): WatcherPhase | void => {
+		this.pending = {
+			...this.pending,
+			kind: phase === 'dormant' ? undefined : 'idle',
+			encounter: undefined,
+			appearance: this.state.appearance + (this.state.phase === 'dormant' ? 1 : 0)
+		};
+		if (phase !== this.phases.state) return phase;
+		this.commit();
+	};
+
+	/** A trip has been caught: lock on. */
+	private intercepted = (): WatcherPhase | void => {
+		this.pending = { ...this.pending, kind: 'intercept', appearance: this.state.appearance + 1 };
+		// once locked on, and the challenge is in place to receive it
+		this.phases.send({ type: 'challenge' });
+		if (this.phases.is('locked')) {
+			if (this.trial.is('lead', 'timed')) this.trial.go('free');
+			this.commit();
+			return;
+		}
+		return 'locked';
+	};
+
+	/** The challenge begins: the eye opens first, and the clock starts after. */
+	private challenged = (): Trial | void => {
+		if (!this.challenge) return;
+		const { phrase, limit } = this.challenge;
+		this.challenge = undefined;
+		this.set({ encounter: { phrase, limit, remaining: limit, lead: RULES.lead } });
+		return RULES.lead > 0 ? 'lead' : 'timed';
+	};
+
+	/** Time ran out on the challenge. */
+	private failed = (): Trial => {
 		this.shaken = RULES.regenDelay;
 		const integrity = Math.max(0, this.state.integrity - RULES.damage);
 		this.phaseTime = 0;
-		this.set({ encounter: undefined, phase: 'locked', integrity, traced: integrity === 0 });
+		const traced = integrity === 0;
+		this.set({ encounter: undefined, integrity, traced });
 		this.save();
-		this.emit('seen');
-		if (integrity === 0) this.emit('traced');
+		this.later.push('seen');
+		if (traced) this.later.push('traced');
+		return traced ? 'traced' : 'free';
+	};
+
+	/** Something typed during a challenge. */
+	private answering = (text: string): void => {
+		const encounter = this.state.encounter;
+		if (!encounter) return;
+		const typed = normalise(text);
+		if (typed === 'ghost') {
+			this.verdict = 'ghosted';
+			this.setGhost(true);
+			return;
+		}
+		if (typed !== normalise(encounter.phrase)) {
+			this.verdict = 'rejected';
+			return;
+		}
+		this.verdict = 'evaded';
+		this.phaseTime = 0;
+		this.set({ integrity: Math.min(RULES.maxIntegrity, this.state.integrity + RULES.reward) });
+		this.save();
+		this.later.push('evaded');
+		this.phases.send({ type: 'withdraw' });
 	};
 
 	private heal = (dt: number) => {
 		const { integrity } = this.state;
-		if (integrity >= RULES.maxIntegrity || this.shaken > 0 || this.state.phase !== 'dormant')
-			return;
+		if (integrity >= RULES.maxIntegrity || this.shaken > 0) return;
 		const next = Math.min(RULES.maxIntegrity, integrity + dt * RULES.regenPerSecond);
 		this.set({ integrity: next });
 		if (Math.floor(next) !== Math.floor(integrity)) this.save();
-	};
-
-	private advancePhase = (dt: number) => {
-		const { phase } = this.state;
-		if (phase === 'dormant') {
-			if (this.travelling > 0 || this.grace > 0) return;
-			this.quiet -= dt;
-			if (this.quiet > 0) return;
-			this.phaseTime = 0;
-			this.set({ phase: 'stirring', kind: 'idle', appearance: this.state.appearance + 1 });
-			this.emit('stirring');
-			return;
-		}
-		this.phaseTime += dt;
-		if (this.phaseTime < RULES.phases[phase]) return;
-		this.phaseTime = 0;
-		if (phase === 'stirring') {
-			this.set({ phase: 'searching' });
-			this.emit('searching');
-		} else if (phase === 'searching' || phase === 'locked') {
-			this.set({ phase: 'withdrawing' });
-		} else {
-			this.dismiss();
-			this.emit('gone');
-		}
 	};
 
 	private pickPhrase = () => {
@@ -296,9 +500,28 @@ export class Watcher {
 
 	private between = ([low, high]: readonly [number, number]) => low + this.random() * (high - low);
 
+	/** Show the changes made, where no new phase is there to carry them. */
+	private commit = () => {
+		const changes = this.pending;
+		this.pending = {};
+		this.set(changes);
+	};
+
+	/** In the next phase: its changes, shown together, then what it has to announce. */
+	private arrived = (phase: WatcherPhase) => {
+		const changes = this.pending;
+		this.pending = {};
+		this.set({ ...changes, phase });
+		this.flush();
+	};
+
+	private flush = () => {
+		const events = this.later;
+		this.later = [];
+		events.forEach(this.emit);
+	};
+
 	private set = (patch: Partial<WatcherSnapshot>) => {
-		// every change of what it is doing goes through the machine, which may refuse it
-		if (patch.phase && patch.phase !== this.phases.state) this.phases.go(patch.phase);
 		this.state = { ...this.state, ...patch };
 		this.subscribers.forEach((run) => run(this.state));
 	};

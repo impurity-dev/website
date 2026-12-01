@@ -51,7 +51,10 @@ describe('searching for a door', () => {
 
 	it('catches a move made while watched, and forgives after a few', () => {
 		const { search, events } = searching();
-		const watched = () => search.tick(SWEEP.clear + SWEEP.turning + 1);
+		const watched = () => {
+			// frame by frame, as the clock gives it
+			for (let t = 0; t < SWEEP.clear + SWEEP.turning + 1; t += 0.1) search.tick(0.1);
+		};
 		for (let i = 0; i < MERCY; i++) {
 			watched();
 			expect(search.walk('right').error).toContain('saw');
@@ -63,7 +66,7 @@ describe('searching for a door', () => {
 
 	it('never catches a ghost, and listening is always safe', () => {
 		const { search } = searching();
-		search.tick(SWEEP.clear + SWEEP.turning + 1);
+		for (let t = 0; t < SWEEP.clear + SWEEP.turning + 1; t += 0.1) search.tick(0.1);
 		expect(search.listen().lines?.[0]).toContain('right');
 		expect(search.walk('right', true).error).toBeUndefined();
 	});

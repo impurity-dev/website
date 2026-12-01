@@ -58,7 +58,7 @@
 		// going somewhere else ends any search or fight
 		dispatcher.dispatch('scene.depart', {});
 		// asked first, so the jump already knows if it is being intercepted
-		watcher.travel();
+		dispatcher.dispatch('watcher.travel', {});
 		dispatcher.dispatch('world.travel', move);
 	};
 	const commands = createCommands(terminal, navigate, navigation, {
@@ -72,7 +72,7 @@
 			saveTheme(next.id, window.localStorage);
 		},
 		vitals: () => ({ ...watcher.snapshot(), maxIntegrity: RULES.maxIntegrity }),
-		setGhost: watcher.setGhost,
+		setGhost: (on) => void dispatcher.dispatch('watcher.ghost', { on }),
 		intro: () => void dispatcher.dispatch('scene.cinematic', {}),
 		show: (path, file) => {
 			// something to look at in the world: the log gets out of the way of it
@@ -104,7 +104,7 @@
 			return ghost ? `${phase} (cannot see you)` : phase;
 		},
 		provoke: () => {
-			if (!watcher.snapshot().ghost) watcher.provoke();
+			if (!watcher.snapshot().ghost) dispatcher.dispatch('watcher.provoke', {});
 		},
 		open: (href) => void window.open(href, '_blank', 'noopener,noreferrer'),
 		history: () => typed,
@@ -137,7 +137,7 @@
 	// Narrate the journey: print the destination's summary once the camera lands.
 	$effect(() =>
 		events.on('world.arrived', ({ to }) => {
-			watcher.arrive();
+			dispatcher.dispatch('watcher.arrive', {});
 			// during the opening the crew does the talking
 			if (!story.active) {
 				arrivalLines(to).forEach((line) => terminal.print(line));
@@ -159,7 +159,7 @@
 		burnTimer = setTimeout(async () => {
 			const alias = await verifyIdentity();
 			onidentity?.(alias);
-			watcher.restore();
+			dispatcher.dispatch('watcher.restore', {});
 			terminal.print(`new identity: ${alias}`);
 			terminal.print("lost the trail. if you would rather not be hunted, type 'ghost'.");
 			if (navigation.cwd !== HUB_ID) {
@@ -203,7 +203,7 @@
 		if (!input.trim()) return;
 		if (watcher.snapshot().encounter) {
 			terminal.input(input);
-			const answer = watcher.answer(input);
+			const answer = dispatcher.ask('watcher.answer', { text: input })?.verdict;
 			if (answer === 'rejected') terminal.error('rejected: type it exactly');
 			if (answer === 'ghosted') terminal.print("ghost mode on. type 'ghost' again to leave it.");
 			input = '';
@@ -224,7 +224,9 @@
 	const run = (line: string) => {
 		terminal.input(line);
 		const before = lines.length;
-		const reply = story.command(line, watcher.snapshot().ghost);
+		const reply = dispatcher.ask('opening.input', { line, unseen: watcher.snapshot().ghost }) ?? {
+			handled: false
+		};
 		reply.lines?.forEach((text) => terminal.print(text));
 		if (reply.error) terminal.error(reply.error);
 		showing = false;

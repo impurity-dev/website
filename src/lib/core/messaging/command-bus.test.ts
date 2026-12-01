@@ -45,3 +45,33 @@ describe('CommandBus', () => {
 		expect(second).toHaveBeenCalled();
 	});
 });
+
+describe('CommandBus answers', () => {
+	type Asks = { add: { a: number; b: number }; quiet: Record<string, never> };
+	type Answers = { add: number };
+
+	it('hands back what the handler answered', () => {
+		const bus = new CommandBus<Asks, Answers>();
+		bus.handle('add', ({ a, b }) => a + b);
+
+		expect(bus.ask('add', { a: 2, b: 3 })).toBe(5);
+		expect(bus.dispatch('add', { a: 1, b: 1 })).toBe(true);
+	});
+
+	it('has no answer when nobody handles it or it is refused', () => {
+		const bus = new CommandBus<Asks, Answers>();
+		expect(bus.ask('add', { a: 1, b: 1 })).toBeUndefined();
+
+		bus.handle('add', () => false);
+
+		expect(bus.ask('add', { a: 1, b: 1 })).toBeUndefined();
+	});
+
+	it('counts an answer of zero as an answer', () => {
+		const bus = new CommandBus<Asks, Answers>();
+		bus.handle('add', () => 0);
+
+		expect(bus.ask('add', { a: 0, b: 0 })).toBe(0);
+		expect(bus.dispatch('add', { a: 0, b: 0 })).toBe(true);
+	});
+});

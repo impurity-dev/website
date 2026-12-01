@@ -2,7 +2,7 @@ import { get } from 'svelte/store';
 import { describe, expect, it } from 'vitest';
 import { seededRandom } from '$lib/test/random';
 import { generateAlias } from './alias';
-import { completeScan, scanRequest, verifyIdentity } from './verify';
+import { completeScan, scanRequest, scans, verifyIdentity } from './verify';
 
 describe('generateAlias', () => {
 	it('builds a handle with no spaces', () => {
@@ -41,5 +41,27 @@ describe('verifyIdentity', () => {
 	it('ignores completion when nothing is pending', () => {
 		completeScan();
 		expect(get(scanRequest)).toBeNull();
+	});
+});
+
+describe('the scan as a machine', () => {
+	it('is idle until one is asked for, running until it is complete', () => {
+		expect(scans.state).toBe('idle');
+		verifyIdentity('hollow_moth.3f');
+		expect(scans.state).toBe('running');
+
+		completeScan();
+
+		expect(scans.state).toBe('idle');
+	});
+
+	it('does not start another while one runs, or finish when none does', () => {
+		completeScan();
+		expect(scans.state).toBe('idle');
+		const first = verifyIdentity('a_b.00');
+
+		expect(verifyIdentity('c_d.11')).toBe(first);
+		expect(get(scanRequest)).toEqual({ alias: 'a_b.00', known: true });
+		completeScan();
 	});
 });

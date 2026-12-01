@@ -43,21 +43,25 @@ export type Snapshot = {
 	log: readonly Entry[];
 };
 
+/** What the fight understands. `blackout` is how the director asks for it too. */
+export type FightInput =
+	/** Walk up to the fight, carrying what was collected: from anywhere, back to the door. */
+	| { type: 'blackout'; held: readonly RewardId[] }
+	/** Move on from the door, a briefing, a lost wave or a cleared one. */
+	| { type: 'proceed' }
+	| { type: 'choose'; id: string }
+	| { type: 'ask' }
+	| { type: 'tick'; dt: number }
+	/** Step away (a search starts, or the shell travels). */
+	| { type: 'leave' }
+	| { type: 'depart' };
+
 export class Blackout {
-	/** It can be left, or walked up to afresh, from anywhere. */
-	readonly phases = new Machine<Phase>({
-		id: 'fight',
-		initial: 'closed',
-		states: {
-			closed: { to: ['door'] },
-			door: { to: ['briefing', 'door', 'closed'] },
-			briefing: { to: ['fight', 'door', 'closed'] },
-			fight: { to: ['lost', 'cleared', 'door', 'closed'] },
-			lost: { to: ['briefing', 'door', 'closed'] },
-			cleared: { to: ['briefing', 'review', 'door', 'closed'] },
-			review: { to: ['door', 'closed'] }
-		}
-	});
+	/**
+	 * The fight's own machine, which a scene starts and stops. It can be left, or walked up
+	 * to afresh, from anywhere.
+	 */
+	readonly phases: Machine<Phase, FightInput>;
 	private index = 0;
 	private darkness = 0;
 	private news = '';
@@ -67,11 +71,64 @@ export class Blackout {
 	private held: readonly RewardId[] = [];
 	private log: Entry[] = [];
 	private state: unknown;
+	private accepted = false;
 	private readonly subscribers = new Set<(snapshot: Snapshot) => void>();
 	private current: Snapshot;
 
 	constructor(private readonly waves: readonly AnyWave[] = WAVES) {
 		this.state = waves[0].init();
+		const away = { leave: () => 'closed' as const, depart: () => 'closed' as const };
+		const again = {
+			blackout: ({ held }: { held: readonly RewardId[] }) => this.walkUp(held)
+		};
+		const fresh = () => this.fresh();
+		this.phases = new Machine<Phase, FightInput>({
+			id: 'fight',
+			initial: 'closed',
+			states: {
+				closed: { to: ['door'], on: again },
+				door: {
+					to: ['briefing', 'door', 'closed'],
+					enter: fresh,
+					on: { ...again, ...away, proceed: () => 'briefing' }
+				},
+				briefing: {
+					to: ['fight', 'door', 'closed'],
+					enter: fresh,
+					on: { ...again, ...away, proceed: () => 'fight' }
+				},
+				fight: {
+					to: ['lost', 'cleared', 'door', 'closed'],
+					on: {
+						...again,
+						...away,
+						choose: ({ id }) => this.choosing(id),
+						ask: () => this.asking(),
+						tick: ({ dt }) => this.passing(dt)
+					}
+				},
+				lost: {
+					to: ['briefing', 'door', 'closed'],
+					on: { ...again, ...away, proceed: () => 'briefing' }
+				},
+				cleared: {
+					to: ['briefing', 'review', 'door', 'closed'],
+					on: {
+						...again,
+						...away,
+						proceed: () => {
+							if (this.index === this.waves.length - 1) return 'review';
+							this.index++;
+							this.losses = 0;
+							return 'briefing';
+						}
+					}
+				},
+				review: { to: ['door', 'closed'], on: { ...again, ...away } }
+			}
+		});
+		// whatever the phase changes to, those watching are told, once it has
+		this.phases.onChange(() => this.publish());
 		this.phases.start();
 		this.current = this.build();
 	}
@@ -103,42 +160,38 @@ export class Blackout {
 	}
 
 	/** Walk up to the fight, carrying whatever was collected. */
-	enter = (held: readonly RewardId[]) => {
+	enter = (held: readonly RewardId[]) => void this.phases.send({ type: 'blackout', held });
+
+	close = () => {
+		if (this.open) this.phases.send({ type: 'leave' });
+		else this.publish();
+	};
+
+	/** Move on from the door, a briefing, a lost wave or a cleared one. */
+	proceed = () => void this.phases.send({ type: 'proceed' });
+
+	choose = (id: string) => {
+		this.accepted = false;
+		this.phases.send({ type: 'choose', id });
+		return this.accepted;
+	};
+
+	ask = () => void this.phases.send({ type: 'ask' });
+
+	tick = (dt: number) => void this.phases.send({ type: 'tick', dt });
+
+	private walkUp = (held: readonly RewardId[]): Phase => {
 		this.held = [...held];
 		this.index = 0;
 		this.log = [];
 		this.losses = 0;
-		this.reset('door');
+		return 'door';
 	};
 
-	close = () => {
-		if (this.open) this.phases.go('closed');
-		this.publish();
-	};
-
-	/** Move on from the door, a briefing, a lost wave or a cleared one. */
-	proceed = () => {
-		if (this.phase === 'door') this.reset('briefing');
-		else if (this.phase === 'briefing') {
-			this.phases.go('fight');
-			this.publish();
-		} else if (this.phase === 'lost') this.reset('briefing');
-		else if (this.phase === 'cleared') {
-			if (this.index === this.waves.length - 1) {
-				this.phases.go('review');
-				this.publish();
-			} else {
-				this.index++;
-				this.losses = 0;
-				this.reset('briefing');
-			}
-		}
-	};
-
-	choose = (id: string) => {
-		if (this.phase !== 'fight') return false;
+	private choosing = (id: string): Phase | void => {
 		const action = this.spec.actions.find((a) => a.id === id);
-		if (!action || (action.when && !action.when(this.state))) return false;
+		if (!action || (action.when && !action.when(this.state))) return;
+		this.accepted = true;
 		const { say, harm = 0 } = action.run(this.state);
 		this.news = say;
 		this.mistake = harm > 0;
@@ -151,18 +204,16 @@ export class Blackout {
 			mistake: harm > 0
 		});
 		this.spread(harm);
-		this.settle();
-		return true;
+		return this.settled();
 	};
 
-	ask = () => {
-		if (this.phase !== 'fight' || !this.current.canAsk) return;
+	private asking = () => {
+		if (!this.current.canAsk) return;
 		this.asked = true;
 		this.publish();
 	};
 
-	tick = (dt: number) => {
-		if (this.phase !== 'fight') return;
+	private passing = (dt: number): Phase | void => {
 		const step = Math.min(MAX_STEP, Math.max(0, dt));
 		const event = this.spec.tick(this.state, step);
 		if (event) {
@@ -170,7 +221,7 @@ export class Blackout {
 			this.mistake = false;
 		}
 		this.spread(this.spec.harm(this.state) * step);
-		this.settle();
+		return this.settled();
 	};
 
 	private spread = (harm: number) => {
@@ -178,24 +229,23 @@ export class Blackout {
 		this.darkness = Math.min(100, this.darkness + harm * pace);
 	};
 
-	private settle = () => {
+	/** Where the fight goes next, if it has been lost or won; else those watching see it. */
+	private settled = (): Phase | undefined => {
 		if (this.darkness >= 100) {
 			this.losses++;
-			this.phases.go('lost');
-		} else if (this.spec.solved(this.state)) {
-			this.phases.go('cleared');
+			return 'lost';
 		}
+		if (this.spec.solved(this.state)) return 'cleared';
 		this.publish();
 	};
 
-	private reset = (phase: Phase) => {
-		this.phases.go(phase);
+	/** A wave begins afresh, at the door or a briefing. */
+	private fresh = () => {
 		this.state = this.spec.init();
 		this.darkness = 0;
 		this.news = '';
 		this.mistake = false;
 		this.asked = false;
-		this.publish();
 	};
 
 	private build = (): Snapshot => {

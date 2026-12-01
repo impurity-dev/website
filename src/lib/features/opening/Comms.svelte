@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Readable } from 'svelte/store';
+	import type { Sends } from '$lib/core/messaging/channels';
+	import type { OpeningCommands } from './messages';
 	import { Portrait } from '$lib/features/identity/ui';
 	import { SPEAKERS } from './script';
 	import { story } from './story';
@@ -10,8 +12,10 @@
 		onrun: (command: string) => void;
 		/** Changes every tick of the game's clock, for the meter. */
 		frames: Readable<number>;
+		/** For putting a tip away. */
+		commands: Sends<OpeningCommands>;
 	};
-	let { onrun, frames }: Props = $props();
+	let { onrun, frames, commands }: Props = $props();
 
 	/** Characters a second as a message comes in. */
 	const TYPE_SPEED = 75;
@@ -61,7 +65,11 @@
 			{#if active}
 				<button type="button" class="plain" onclick={() => onrun('skip')}>skip tutorial ▸▸</button>
 			{:else}
-				<button type="button" class="plain" onclick={story.dismissTip}>dismiss ✕</button>
+				<button
+					type="button"
+					class="plain"
+					onclick={() => commands.dispatch('opening.dismissTip', {})}>dismiss ✕</button
+				>
 			{/if}
 		</div>
 		<div class="body">

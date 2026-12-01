@@ -9,7 +9,7 @@ import { Story } from '$lib/features/opening/story';
 import { SWEEP } from '$lib/features/stealth/sweep';
 import { Watcher } from '$lib/features/watcher/watcher';
 import { createExperience, MAX_STEP } from './director';
-import { SCENES, type Scene } from './scenes';
+import type { Scene } from './scenes';
 
 vi.mock('$lib/core/logging');
 
@@ -219,6 +219,44 @@ describe('the scenes', () => {
 		expect(t.hunt.stages.state).toBe('fork1');
 	});
 
+	it('ignores news that a search or fight is over while one is on', () => {
+		const t = build();
+		t.play();
+
+		t.ask('scene.search', { realm: 'about' });
+		t.experience.app.send({ type: 'searchOver' });
+		expect(t.scene()).toBe('search');
+
+		t.ask('scene.blackout', { held: [] });
+		t.experience.app.send({ type: 'fightOver' });
+		expect(t.scene()).toBe('blackout');
+	});
+
+	it('stops a search that is still on when the scene moves on, and says so', () => {
+		const t = build();
+		t.play();
+		const news = vi.fn();
+		t.hunt.on(news);
+		t.ask('scene.search', { realm: 'about' });
+
+		t.ask('scene.cinematic', NOTHING);
+
+		expect(t.hunt.active).toBe(false);
+		expect(t.hunt.snapshot().realm).toBeUndefined();
+		expect(news).toHaveBeenCalledWith({ type: 'abandoned' });
+	});
+
+	it('shows the fight closed to everything watching it when the scene moves on', () => {
+		const t = build();
+		t.play();
+		t.ask('scene.blackout', { held: [] });
+		expect(t.blackout.snapshot().phase).toBe('door');
+
+		t.ask('scene.search', { realm: 'about' });
+
+		expect(t.blackout.snapshot().phase).toBe('closed');
+	});
+
 	it('refuse a search of nowhere', () => {
 		const t = build();
 		t.play();
@@ -291,7 +329,12 @@ describe('the scenes', () => {
 
 		t.ask('scene.search', { realm: 'about' });
 
-		expect(t.experience.app.path()).toEqual(['app:world', 'scenes:search', 'search:fork1']);
+		expect(t.experience.app.path()).toEqual([
+			'app:world',
+			'scenes:search',
+			'search:fork1',
+			'sweep:clear'
+		]);
 	});
 
 	it('each have a way back to free play', () => {
@@ -341,53 +384,56 @@ describe('the scenes', () => {
 });
 
 describe('the clock', () => {
+	/** Which parts get time when one tick is given, by watching where it is passed. */
 	const watch = (t: ReturnType<typeof build>) => {
+		/** A part is given time when its machine is sent it, or offered it by its scene. */
+		const given = (machine: { send: unknown; offer: unknown }) => [
+			vi.spyOn(machine as { send: (e: never) => boolean }, 'send'),
+			vi.spyOn(machine as { offer: (e: never) => boolean }, 'offer')
+		];
 		const spies = {
-			story: vi.spyOn(t.story, 'tick'),
-			watcher: vi.spyOn(t.watcher, 'tick'),
-			search: vi.spyOn(t.hunt, 'tick'),
-			fight: vi.spyOn(t.blackout, 'tick')
+			story: given(t.story.steps),
+			watcher: [vi.spyOn(t.watcher, 'tick')],
+			search: given(t.hunt.stages),
+			fight: given(t.blackout.phases)
 		};
+		const isTick = (list: { mock: { calls: unknown[][] } }[]) =>
+			list.some((spy) =>
+				spy.mock.calls.some(([event]) => (event as { type?: string } | undefined)?.type === 'tick')
+			);
 		return () => {
-			Object.values(spies).forEach((spy) => spy.mockClear());
+			Object.values(spies).forEach((list) => list.forEach((spy) => spy.mockClear()));
 			t.experience.tick(0.05);
 			return Object.entries(spies)
-				.filter(([, spy]) => spy.mock.calls.length)
-				.map(([name]) => name);
+				.filter(([name, list]) =>
+					name === 'watcher' ? list[0].mock.calls.length > 0 : isTick(list)
+				)
+				.map(([name]) => name)
+				.sort();
 		};
 	};
-	const sorted = (list: readonly string[]) => [...list].sort();
 
-	it('reaches only what each scene says it does', () => {
+	// each scene gives time to its own machine, as its child, and to nothing else
+	it('reaches only what each scene runs', () => {
 		const t = build();
 		const ticked = watch(t);
-		const check = (scene: Scene) => {
+		const check = (scene: Scene, runs: string[]) => {
 			expect(t.scene()).toBe(scene);
-			expect(sorted(ticked()), scene).toEqual(sorted(SCENES[scene].clocks));
+			expect(ticked(), scene).toEqual(runs.sort());
 		};
 
 		t.enter();
-		check('waiting');
+		check('waiting', ['story', 'watcher']);
 		t.ready();
-		check('opening');
+		check('opening', ['story']);
 		t.story.skip();
-		check('explore');
+		check('explore', ['story', 'watcher']);
 		t.ask('scene.search', { realm: 'about' });
-		check('search');
+		check('search', ['search']);
 		t.ask('scene.blackout', { held: [] });
-		check('blackout');
+		check('blackout', ['fight']);
 		t.ask('scene.cinematic', NOTHING);
-		check('cinematic');
-	});
-
-	// said outright: the test above would agree with a wrong table
-	it('lets the Watcher hunt only in free play, and runs each game only in its scene', () => {
-		const running = (clock: string) =>
-			(Object.keys(SCENES) as Scene[]).filter((s) => SCENES[s].clocks.includes(clock as never));
-
-		expect(running('watcher')).toEqual(['waiting', 'explore']);
-		expect(running('search')).toEqual(['search']);
-		expect(running('fight')).toEqual(['blackout']);
+		check('cinematic', []);
 	});
 
 	it('stops altogether outside the world, and while a scan has the screen', () => {

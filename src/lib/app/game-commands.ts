@@ -2,7 +2,7 @@
 import type { Command, Terminal } from '$lib/features/terminal';
 import type { Blackout } from '$lib/features/blackout';
 import type { CommandBus } from '$lib/core/messaging/command-bus';
-import type { Commands } from './messages';
+import type { Commands, Replies } from './messages';
 import { evidenceFor, REWARDS, rewardFor } from '$lib/features/rewards';
 import { HUB_ID } from '$lib/content/locations';
 import type { createCollection } from '$lib/features/rewards';
@@ -13,8 +13,8 @@ export type GameHost = {
 	hunt: Hunt;
 	collection: ReturnType<typeof createCollection>;
 	blackout: Blackout;
-	/** For asking the director to start and stop scenes. */
-	commands: CommandBus<Commands>;
+	/** For asking the director to start and stop scenes, and the features to act. */
+	commands: CommandBus<Commands, Replies>;
 	/** The location the shell is in. */
 	location: () => string;
 	/** Bring the shell back to the hub without travelling: the search takes over from there. */
@@ -70,20 +70,24 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 				args.length === 1 ? ok(args) : { ok: false, error: 'usage: walk <left|ahead|right>' },
 			run: ([side]) => {
 				const step = hunt.snapshot().step;
-				say(hunt.walk(side, host.ghost()));
+				say(
+					commands.ask('search.walk', { side, unseen: host.ghost() }) ?? {
+						error: 'walk: not now'
+					}
+				);
 				if (hunt.active && hunt.snapshot().step !== step) here();
 			}
 		},
 		listen: {
 			desc: 'while searching, hear which way the signal comes from',
 			parse: upTo('listen', 0, 'listen'),
-			run: () => say(hunt.listen())
+			run: () => say(commands.ask('search.listen', {}) ?? { error: 'listen: not now' })
 		},
 		take: {
 			desc: 'take what this district holds for the last fight',
 			parse: upTo('take', 0, 'take'),
 			run: () => {
-				const reward = collection.take(host.location());
+				const reward = commands.ask('rewards.take', { realm: host.location() })?.reward;
 				if (!reward) {
 					const known = rewardFor(host.location());
 					terminal.error(

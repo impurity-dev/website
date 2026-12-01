@@ -7,5 +7,6 @@ export { RULES } from './rules';
 export { RESTART_SECONDS, SERVICES, services } from './services';
 export { watcher } from './store';
 export { Watcher, type WatcherEvent, type WatcherSnapshot } from './watcher';
-export type { WatcherEvents } from './messages';
-export type { ScriptedPhase } from './watcher';
+export type { WatcherCommands, WatcherEvents, WatcherReplies } from './messages';
+export { serveWatcher } from './serve';
+export type { Answer, ScriptedPhase } from './watcher';

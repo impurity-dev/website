@@ -4,29 +4,30 @@
  *   app: chooser → boot → scan → world
  *                                  └ scenes: waiting · opening · explore · search ·
  *                                            blackout · cinematic
- *                                      opening ─ the story's machine
- *                                      search ── the search's machine
+ *                                      opening ─ the story's machine (a state per beat)
+ *                                                  └ cover ─ the eye's round
+ *                                      search ── the search's machine (a state per fork)
+ *                                                  └ the eye's round
  *                                      blackout ─ the fight's machine
  *
- * Only this starts and stops scenes, so two can never run at once. Others ask with
- * commands and hear what happened as events. Time reaches everything through `tick`, and
- * each scene's `SCENES` entry says whom it reaches.
+ * Each scene's own machine is its child: entering the scene starts it, leaving stops it,
+ * and the events the scene receives (`tick`, `search`, `leave`...) reach it first. Only
+ * this starts and stops scenes, so two can never run at once; when a child comes to its
+ * end by itself it says so and the director follows. Others ask with commands and hear
+ * what happened as events.
  */
-import { Machine, type Part, type StateDef } from '$lib/core/machine';
-import type { Blackout } from '$lib/features/blackout';
-import type { RewardId } from '$lib/features/rewards';
+import { Machine, type StateDef } from '$lib/core/machine';
+import { MAX_STEP } from '$lib/core/time';
 import { EventBus } from '$lib/core/messaging/bus';
 import { CommandBus } from '$lib/core/messaging/command-bus';
-import type { Commands, Events, Messaging } from './messages';
-import type { createCollection } from '$lib/features/rewards';
-import { directHunt } from '$lib/features/search';
-import { districtFor } from '$lib/features/search';
-import type { Hunt } from '$lib/features/search';
-import { directStory } from '$lib/features/opening';
-import type { Story } from '$lib/features/opening';
-import type { Watcher } from '$lib/features/watcher';
+import { serveFight, type Blackout } from '$lib/features/blackout';
+import { serveRewards, type createCollection, type RewardId } from '$lib/features/rewards';
+import { directHunt, districtFor, serveSearch, type Hunt } from '$lib/features/search';
+import { directStory, serveOpening, type Story } from '$lib/features/opening';
+import { serveWatcher, type Watcher } from '$lib/features/watcher';
+import type { Commands, Events, Messaging, Replies } from './messages';
 import { publish } from './publish';
-import { SCENES, type Clock, type Scene } from './scenes';
+import type { Scene } from './scenes';
 
 export type AppStatus = 'chooser' | 'boot' | 'scan' | 'world';
 
@@ -60,38 +61,35 @@ export type ExperienceParts = {
 	hunt: Hunt;
 	blackout: Blackout;
 	watcher: Watcher;
-	collection: Pick<ReturnType<typeof createCollection>, 'reset'>;
+	collection: ReturnType<typeof createCollection>;
 	/** An identity scan has the screen: all clocks stop. */
 	scanning?: () => boolean;
 };
 
-/** Longest step most clocks take, so a stalled tab cannot fail anyone at once. */
-export const MAX_STEP = 0.1;
+export { MAX_STEP };
 
 export const createExperience = (parts: ExperienceParts) => {
 	const { story, hunt, blackout, watcher, collection, scanning = () => false } = parts;
 	const messages: Messaging = {
 		events: new EventBus<Events>(),
-		commands: new CommandBus<Commands>()
+		commands: new CommandBus<Commands, Replies>()
 	};
 	const { events, commands } = messages;
 
 	let alias: string | undefined;
-	let worldUp = false;
 	/** What the next search or fight starts with. */
 	let wantedRealm = '';
 	let carried: readonly RewardId[] = [];
 
-	const CLOCKS: Record<Clock, (dt: number) => void> = {
-		story: (dt) => story.tick(Math.min(MAX_STEP, dt)),
-		watcher: (dt) => watcher.tick(Math.min(MAX_STEP, dt)),
-		search: (dt) => hunt.tick(Math.min(MAX_STEP, dt)),
-		// the fight caps its own step
-		fight: (dt) => blackout.tick(dt)
-	};
-	const tickScene = (scene: Scene) => (event: { dt: number }) => {
-		for (const clock of SCENES[scene].clocks) CLOCKS[clock](event.dt);
-	};
+	/** Whether the 3D world has come up (or given up): it loads behind the identity scan. */
+	const world = new Machine<'down' | 'up', { type: 'up' | 'down' }>({
+		id: 'world-link',
+		initial: 'down',
+		states: {
+			down: { to: ['up'], on: { up: () => 'up' } },
+			up: { to: ['down'], on: { down: () => 'down' } }
+		}
+	});
 
 	const search = ({ realm }: { realm: string }): Scene => {
 		wantedRealm = realm;
@@ -102,18 +100,10 @@ export const createExperience = (parts: ExperienceParts) => {
 		return 'blackout';
 	};
 	const cinematic = (): Scene => 'cinematic';
-
-	// each part says where it is, so the whole stack of machines can be read at once
-	const opening: Part<ExperienceEvent> = { start: () => story.begin(), path: story.steps.path };
-	const searching: Part<ExperienceEvent> = {
-		start: () => void hunt.start(wantedRealm),
-		stop: () => hunt.abandon(),
-		path: hunt.stages.path
-	};
-	const fighting: Part<ExperienceEvent> = {
-		start: () => blackout.enter(carried),
-		stop: () => blackout.close(),
-		path: blackout.phases.path
+	/** Free play: nothing runs but the crew's tips and the Watcher. */
+	const passing = ({ dt }: { dt: number }) => {
+		story.tick(dt);
+		watcher.tick(Math.min(MAX_STEP, dt));
 	};
 
 	/** Where free play can be left for. */
@@ -124,10 +114,10 @@ export const createExperience = (parts: ExperienceParts) => {
 			to: ['opening', 'explore', ...PLAY],
 			// the world may have come up while the identity scan still had the screen
 			enter: () => {
-				if (worldUp) scenes.send({ type: 'ready' });
+				if (world.is('up')) scenes.send({ type: 'ready' });
 			},
 			on: {
-				tick: tickScene('waiting'),
+				tick: passing,
 				ready: () => (story.started && !story.active ? 'explore' : 'opening'),
 				search,
 				blackout: fight,
@@ -136,17 +126,14 @@ export const createExperience = (parts: ExperienceParts) => {
 		},
 		opening: {
 			to: ['explore'],
-			child: opening,
+			child: story.steps,
 			// nothing else is allowed to start: `skip` is the way out
-			on: {
-				tick: tickScene('opening'),
-				storyOver: () => (story.active ? undefined : 'explore')
-			}
+			on: { storyOver: () => (story.active ? undefined : 'explore') }
 		},
 		explore: {
 			to: ['opening', ...PLAY],
 			on: {
-				tick: tickScene('explore'),
+				tick: passing,
 				ready: () => (story.started ? undefined : 'opening'),
 				search,
 				blackout: fight,
@@ -155,37 +142,28 @@ export const createExperience = (parts: ExperienceParts) => {
 			}
 		},
 		search: {
-			to: ['explore', ...PLAY],
-			child: searching,
+			to: ['explore', 'blackout', 'cinematic'],
+			child: hunt.stages,
+			// the search's own machine takes the first search, and any later one, from here
+			enter: () => void scenes.send({ type: 'search', realm: wantedRealm }),
 			on: {
-				tick: tickScene('search'),
-				search,
 				// walking away to the fight takes you back to the hub first
 				blackout: (event) => {
 					hunt.leave();
 					return fight(event);
 				},
 				cinematic,
-				leave: () => {
-					hunt.leave();
-					return 'explore';
-				},
-				depart: () => 'explore',
 				// asked of the search itself: a new one may have begun since this was sent
 				searchOver: () => (hunt.active ? undefined : 'explore')
 			}
 		},
 		blackout: {
 			to: ['explore', 'search', 'cinematic'],
-			child: fighting,
+			child: blackout.phases,
+			enter: () => void scenes.send({ type: 'blackout', held: carried }),
 			on: {
-				tick: tickScene('blackout'),
-				// asking again walks back up to the door
-				blackout: ({ held }) => blackout.enter(held),
 				search,
 				cinematic,
-				leave: () => 'explore',
-				depart: () => 'explore',
 				fightOver: () => (blackout.open ? undefined : 'explore')
 			}
 		},
@@ -217,7 +195,7 @@ export const createExperience = (parts: ExperienceParts) => {
 				// a new visit, from the very top
 				enter: () => {
 					alias = undefined;
-					worldUp = false;
+					world.send({ type: 'down' });
 					story.reset();
 					hunt.abandon();
 					blackout.close();
@@ -281,8 +259,14 @@ export const createExperience = (parts: ExperienceParts) => {
 	};
 
 	publish(events, { watcher, story, hunt });
-	directStory(story, watcher, messages);
-	directHunt(hunt, watcher, messages);
+	// what the features say to each other goes over the buses
+	serveWatcher(commands, watcher);
+	serveOpening(commands, story);
+	serveSearch(commands, hunt);
+	serveFight(commands, blackout);
+	serveRewards(commands, collection);
+	directStory(story, messages);
+	directHunt(hunt, messages);
 
 	// a scene's machine coming to its end sends the director back to free play
 	story.on((event) => {
@@ -305,16 +289,18 @@ export const createExperience = (parts: ExperienceParts) => {
 	commands.handle('scene.cinematic', () => send({ type: 'cinematic' }));
 	commands.handle('scene.endCinematic', () => send({ type: 'cinematicEnd' }));
 	events.on('world.ready', () => {
-		worldUp = true;
+		world.send({ type: 'up' });
 		send({ type: 'ready' });
 	});
 
 	app.start();
+	world.start();
 
 	return {
 		messages,
 		app,
 		scenes,
+		world,
 		snapshot: () => current,
 		/** Svelte store contract. */
 		subscribe: (run: (snapshot: ExperienceSnapshot) => void) => {
