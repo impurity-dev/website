@@ -6,7 +6,44 @@
  * cannot depose a healthy leader with an inflated term, and **check-quorum**, so a leader
  * cut off from the majority steps down instead of carrying on as though it still led.
  */
-import type { Context, Entry, Message, NodeId } from './types';
+export type NodeId = string;
+
+/** A log entry: which command, and any payload it carries to the replicas. */
+export type Entry = {
+	term: number;
+	/** Which command this is; none for a new leader's no-op. */
+	id: string | undefined;
+	data?: unknown;
+};
+
+export type RaftMessage =
+	| { type: 'vote?'; term: number; lastIndex: number; lastTerm: number; pre: boolean }
+	| { type: 'vote'; term: number; granted: boolean; pre: boolean }
+	| {
+			type: 'append';
+			term: number;
+			prevIndex: number;
+			prevTerm: number;
+			entries: Entry[];
+			commit: number;
+	  }
+	| { type: 'appended'; term: number; ok: boolean; match: number };
+
+const RAFT_TYPES = new Set(['vote?', 'vote', 'append', 'appended']);
+/** Whether a message is Raft's, for an actor that hears other things as well. */
+export const isRaft = (message: { type: string }): message is RaftMessage =>
+	RAFT_TYPES.has(message.type);
+
+/** What a node can do: say something, and tell what happened. */
+export type RaftContext = {
+	now: number;
+	random: () => number;
+	send: (from: NodeId, to: NodeId, message: RaftMessage) => void;
+	log: (kind: 'election', text: string) => void;
+};
+
+type Context = RaftContext;
+type Message = RaftMessage;
 
 export type Role = 'follower' | 'pre-candidate' | 'candidate' | 'leader';
 
@@ -97,11 +134,11 @@ export class RaftNode {
 	 * Take a write, if leading. Idempotent: a key already in the log is not appended again,
 	 * so a client may retry as often as it likes.
 	 */
-	propose = (ctx: Context, id: string): number | undefined => {
+	propose = (ctx: Context, id: string, data?: unknown): number | undefined => {
 		if (this.role !== 'leader') return undefined;
 		const existing = this.log.findIndex((e) => e.id === id);
 		if (existing >= 0) return existing + 1;
-		this.log.push({ term: this.term, id });
+		this.log.push({ term: this.term, id, data });
 		this.replicate(ctx);
 		return this.lastIndex;
 	};
@@ -290,6 +327,9 @@ export class RaftNode {
 			this.hooks.committed(this, index, entry);
 		}
 	};
+
+	/** Leading, and in touch with a majority just now: safe to answer reads as the leader. */
+	leading = (now: number) => this.role === 'leader' && this.hasQuorum(now);
 
 	private hasQuorum = (now: number) =>
 		1 + this.peers.filter((p) => now - (this.lastAck.get(p) ?? now) < RAFT.election[0]).length >=

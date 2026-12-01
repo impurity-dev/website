@@ -17,7 +17,7 @@ import {
 	schedule,
 	type LoopContext
 } from './controllers';
-import { RaftNode } from './raft';
+import { isRaft, RaftNode, seeded } from '$lib/features/system';
 import { Safety } from './safety';
 import { stillShown } from '$lib/features/simulations/viz';
 import {
@@ -98,13 +98,7 @@ export type Counters = {
 
 export type Sample = { at: number; ok: number; failed: number; ready: number; pending: number };
 
-/** Deterministic and quick (mulberry32). */
-export const seeded = (seed: number) => () => {
-	seed = (seed + 0x6d2b79f5) | 0;
-	let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-	t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-	return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
+export { seeded };
 
 const WINDOW = 10_000;
 const SAMPLE_EVERY = 500;
@@ -447,7 +441,7 @@ export class Cluster {
 					this.send(to, from, { type: 'changes', upto: raft.commitIndex });
 				else if (raft.role === 'leader')
 					this.send(to, from, { type: 'changes', upto: message.since });
-			} else raft.receive(this.context, from, message);
+			} else if (isRaft(message)) raft.receive(this.context, from, message);
 			return;
 		}
 		const host = this.hosts.get(to);

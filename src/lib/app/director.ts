@@ -21,6 +21,7 @@ import { MAX_STEP } from '$lib/core/time';
 import { EventBus } from '$lib/core/messaging/bus';
 import { CommandBus } from '$lib/core/messaging/command-bus';
 import { serveFight, type Blackout } from '$lib/features/blackout';
+import { mapView, serveMap } from '$lib/features/topology';
 import { serveRewards, type createCollection, type RewardId } from '$lib/features/rewards';
 import { directHunt, districtFor, serveSearch, type Hunt } from '$lib/features/search';
 import { directStory, serveOpening, type Story } from '$lib/features/opening';
@@ -200,6 +201,7 @@ export const createExperience = (parts: ExperienceParts) => {
 					hunt.abandon();
 					blackout.close();
 					collection.reset();
+					mapView.close();
 					watcher.restore();
 				},
 				on: { booted: () => 'scan', reset: () => 'chooser' }
@@ -265,6 +267,7 @@ export const createExperience = (parts: ExperienceParts) => {
 	serveSearch(commands, hunt);
 	serveFight(commands, blackout);
 	serveRewards(commands, collection);
+	serveMap(commands, mapView);
 	directStory(story, messages);
 	directHunt(hunt, messages);
 

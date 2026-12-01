@@ -4,11 +4,15 @@
  * same events in any order, delivered any number of times:
  *
  * - statuses and dependencies are last-writer-wins registers ordered by hybrid logical
- *   clock, with the writer's name as the final tie-break;
+ *   clock, with the writer's name as the final tie-break. **Of two concurrent writes, one is
+ *   lost.** That is a decision about this data, not a default: a status or a dependency is a
+ *   reading, so the newest reading rightly replaces the older. Data that must keep both
+ *   concurrent writes (a set, a counter, a document) uses the merges in `features/system/merge.ts`;
  * - alert counts are not naturally idempotent, so each event is applied once by its id.
  *
  * Both protections can be switched off, to show what they are for.
  */
+import { Clock, compareStamps } from '$lib/features/system';
 import type { Health, OpsEvent, Stamp } from './model';
 
 export const ENTITIES = [
@@ -45,32 +49,7 @@ export const MOVING_EDGES: readonly (readonly [string, string])[] = [
 	['payments-api', 'queue']
 ];
 
-export const compareStamps = (a: Stamp, b: Stamp) =>
-	a.wall - b.wall || a.logical - b.logical || a.node.localeCompare(b.node);
-
-/**
- * A hybrid logical clock: close to the wall clock, never going backwards, and always
- * ahead of anything it has seen.
- */
-export class Clock {
-	private wall = 0;
-	private logical = 0;
-
-	constructor(private readonly node: string) {}
-
-	tick = (physical: number): Stamp => {
-		if (physical > this.wall) [this.wall, this.logical] = [physical, 0];
-		else this.logical++;
-		return { wall: this.wall, logical: this.logical, node: this.node };
-	};
-
-	observe = (seen: Stamp) => {
-		if (seen.wall > this.wall || (seen.wall === this.wall && seen.logical > this.logical)) {
-			this.wall = seen.wall;
-			this.logical = seen.logical;
-		}
-	};
-}
+export { Clock, compareStamps };
 
 type Register<T> = { value: T; stamp: Stamp };
 

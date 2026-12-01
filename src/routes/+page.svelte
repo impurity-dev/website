@@ -11,6 +11,8 @@
 	import Interactive from '$lib/app/screens/Interactive.svelte';
 	import { IdentityScan } from '$lib/features/identity/ui';
 	import { scanRequest, verifyIdentity } from '$lib/features/identity';
+	import { CityMap } from '$lib/features/topology/ui';
+	import { mapView } from '$lib/features/topology';
 	import Terminal from '$lib/app/Terminal.svelte';
 	import { Comms } from '$lib/features/opening/ui';
 	import { story } from '$lib/features/opening';
@@ -71,6 +73,7 @@
 			offArrived();
 		};
 	});
+	const mapShown = mapView.shown;
 	const run = (command: string) => commands.dispatch('shell.run', { command });
 	const leaveScene = () => commands.dispatch('scene.leave', {});
 
@@ -92,10 +95,8 @@
 
 {#if !inside}
 	<Chooser profile={RESUME.profile} onhack={hackIn} />
-{:else if $experience.app === 'boot'}
-	<Boot {appName} ondone={experience.booted} />
 {:else if mounted}
-	<!-- the world loads behind the identity scan, ready for the arrival -->
+	<!-- the world loads behind the boot and the identity scan, ready for the arrival -->
 	<Interactive terminalHidden={arriving}>
 		{#snippet viewport()}
 			<Viewport
@@ -125,6 +126,9 @@
 					<Collection {location} onrun={run} />
 				{/if}
 			{/if}
+			{#if $mapShown}
+				<CityMap place={location} onclose={() => commands.dispatch('map.close', {})} onrun={run} />
+			{/if}
 			{#if $experience.app === 'scan'}
 				<div class="absolute inset-0 bg-black"></div>
 			{/if}
@@ -141,10 +145,15 @@
 			{/if}
 		{/snippet}
 	</Interactive>
-{:else if $experience.app === 'scan'}
+{:else if $experience.app === 'scan' || $experience.app === 'boot'}
 	<div class="h-screen bg-black"></div>
 {:else}
 	<div>loading...</div>
+{/if}
+
+<!-- one boot screen, over whatever is loading beneath it (mounting it twice would restart it) -->
+{#if $experience.app === 'boot'}
+	<div class="boot-cover"><Boot {appName} ondone={experience.booted} /></div>
 {/if}
 
 <!-- a way out to the plain version, and the sound switch, from anywhere in this one -->
@@ -170,6 +179,14 @@
 {/if}
 
 <style>
+	/* the boot sits over the world while it builds underneath */
+	.boot-cover {
+		position: fixed;
+		inset: 0;
+		z-index: 29;
+		overflow: auto;
+		background: #000;
+	}
 	.corner-controls {
 		position: fixed;
 		top: 0.75rem;

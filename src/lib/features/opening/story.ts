@@ -78,7 +78,8 @@ const HARMLESS = [
 	'ps',
 	'man',
 	'history',
-	'inventory'
+	'inventory',
+	'map'
 ];
 /** Commands that would pull you out of the scene. */
 const BLOCKED = [
