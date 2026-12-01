@@ -4,11 +4,11 @@
  * what can be made out from where you are (`markers`). Each place supplies only its
  * scenery, its objects and where to stand.
  */
+import type { Patrol } from '$lib/engine/scene/realm';
 import type { SceneContext } from '@babylonjs/lite';
 import { isHidden, lookup, parentPath, type FsDir } from '$lib/content/fs';
 import type { Rgb } from '$lib/content/locations';
 import type { Pose } from '$lib/engine/cameras/director';
-import type { Patrol } from '$lib/features/watcher/flight';
 import { Beam } from '$lib/engine/effects/beam';
 import type { Spot } from '$lib/engine/effects/spotlights';
 import type { Vec3Tuple } from '$lib/engine/shared/math';

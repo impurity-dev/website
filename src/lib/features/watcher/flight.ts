@@ -1,29 +1,11 @@
-import type { WatcherSnapshot } from './watcher';
+import type { Patrol } from '$lib/engine/scene/realm';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { add3, lerp3 } from '$lib/engine/voxels/shapes';
-
-/** The air a realm's drones work in. */
-export type Patrol = {
-	centre: Vec3Tuple;
-	/** How far out they range. */
-	radius: number;
-	/** How high above the centre they fly. */
-	height: number;
-	/** World height their searchlights fall on. */
-	floor: number;
-};
 
 export type DroneState = {
 	position: Vec3Tuple;
 	/** Where its searchlight is pointed. */
 	target: Vec3Tuple;
-};
-
-/** How hard they are hunting, 0 (patrol) to 1 (closing on you). */
-export const huntLevel = (snapshot: WatcherSnapshot | undefined) => {
-	if (!snapshot || snapshot.ghost) return 0;
-	if (snapshot.encounter || snapshot.traced || snapshot.phase === 'locked') return 1;
-	return { dormant: 0, stirring: 0.2, searching: 0.5, withdrawing: 0.2 }[snapshot.phase];
 };
 
 /** How far from the viewer they hold when they have found someone. */

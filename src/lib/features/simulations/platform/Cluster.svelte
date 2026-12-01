@@ -1,6 +1,6 @@
 <script lang="ts">
 	import '../viz/sim.css';
-	import { sparkline } from '../viz/chart';
+	import { sparkline } from '$lib/features/simulations/viz';
 	import { HISTORY, MACHINES, NODES } from './cluster';
 	import { APP_COLOURS, COLOURS, draw } from './draw';
 	import { nodeAt } from './layout';

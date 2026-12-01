@@ -26,10 +26,10 @@ import {
 	placeEye,
 	screenToWorld,
 	searchPoint,
-	type EyePlacement,
 	type ScreenPoint,
 	type View
 } from '$lib/engine/scene/framing';
+import type { HostEye } from '$lib/engine/scene/realm';
 import { AT_REST, easeMood, eyeMood, type EyeMood } from './eye-mood';
 
 export enum EyePart {
@@ -109,9 +109,6 @@ export const packEye = (voxels: readonly EyeVoxel[]) => {
 	});
 	return { matrices, count: voxels.length };
 };
-
-/** A fixed eye already in the world (the tower's): only its beam is drawn. */
-export type HostEye = { placement: EyePlacement; screen: ScreenPoint };
 
 export type EyeFrame = {
 	snapshot: WatcherSnapshot | undefined;

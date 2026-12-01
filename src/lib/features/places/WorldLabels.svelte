@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { PlacedMarker } from '$lib/app/world/entry';
+	import type { PlacedMarker } from '$lib/engine/scene/realm';
 
 	type Props = {
 		markers: PlacedMarker[];

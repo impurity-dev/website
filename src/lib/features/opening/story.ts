@@ -1,25 +1,9 @@
 import { Machine, type StateDef } from '$lib/core/machine';
+import { sightAt, SWEEP_PERIOD, REACTION_GRACE, MERCY } from '$lib/features/stealth';
+import type { Sight } from '$lib/features/stealth';
 import { BEATS, CAUGHT_LINES, COVER_LINES, LAST_COVER, TIPS } from './script';
 import type { Beat, BeatId, Place, Speaker, TipId } from './script';
 
-/** What the eye is doing on the approach. */
-export type Sight = 'clear' | 'turning' | 'sweeping';
-
-/** Seconds of each part of the eye's sweep on the approach. */
-export const SWEEP = { clear: 4.5, turning: 1.4, sweeping: 2.8 } as const;
-export const SWEEP_PERIOD = SWEEP.clear + SWEEP.turning + SWEEP.sweeping;
-
-export const sightAt = (clock: number): Sight => {
-	const at = clock % SWEEP_PERIOD;
-	if (at < SWEEP.clear) return 'clear';
-	return at < SWEEP.clear + SWEEP.turning ? 'turning' : 'sweeping';
-};
-
-/** Seconds into the turn that a move still counts as made while it was looking away. */
-export const REACTION_GRACE = 0.6;
-
-/** After this many catches the crew covers for you: nobody gets stuck on the water. */
-export const MERCY = CAUGHT_LINES.length;
 /** Seconds a tip stays up. */
 const TIP_SECONDS = 12;
 

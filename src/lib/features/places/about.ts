@@ -13,7 +13,7 @@ import { ball, box, ring, strut } from './blocks';
 import { PlaceRealm, type PlaceLayout, type Prop } from './place-realm';
 import type { RealmTheme } from '$lib/engine/scene/realm';
 import { arcSlots } from './slots';
-import { figureVoxels } from '$lib/features/opening/safehouse';
+import { figureVoxels } from '$lib/engine/voxels/figure';
 import { bezier, motes, Motion, polylinePoints, type Random } from '$lib/engine/voxels/shapes';
 import type { Voxel } from '$lib/engine/voxels/voxel-field';
 

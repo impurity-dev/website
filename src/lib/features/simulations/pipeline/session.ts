@@ -1,5 +1,5 @@
 /** One running pipeline, shared by the panel and the terminal. */
-import { Runner } from '../viz/runner';
+import { Runner } from '$lib/features/simulations/viz';
 import { SCENARIOS, ScenarioRun } from './scenarios';
 import { NODES, Pipeline } from './system';
 

@@ -1,5 +1,5 @@
 /** The shape of one wave of the last fight. All pure: time only passes through `tick`. */
-import type { RewardId } from '$lib/features/rewards/rewards';
+import type { RewardId } from '$lib/features/rewards';
 
 export type Tone = 'good' | 'warn' | 'bad';
 export type Gauge = { label: string; value: string; tone: Tone };

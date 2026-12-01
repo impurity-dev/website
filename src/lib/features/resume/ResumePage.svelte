@@ -4,14 +4,20 @@
 	import { resolve } from '$app/paths';
 	import type { Resume } from '$lib/content/resume';
 	import { goto } from '$app/navigation';
-	import { enterTerminal } from '$lib/app/enter';
 	import { jobSlugs, slug } from '$lib/content/fs';
-	import Cluster from '$lib/features/simulations/platform/Cluster.svelte';
-	import Pipeline from '$lib/features/simulations/pipeline/Pipeline.svelte';
+	import { Cluster } from '$lib/features/simulations/platform/ui';
+	import { Pipeline } from '$lib/features/simulations/pipeline/ui';
 	import ResumeTerminal from './ResumeTerminal.svelte';
 	import { Lab, LABS } from './lab';
 
-	let { resume }: { resume: Resume } = $props();
+	let {
+		resume,
+		onenter
+	}: {
+		resume: Resume;
+		/** Choose the live system, handed over by the route: the page does not know the game. */
+		onenter: () => Promise<void>;
+	} = $props();
 
 	const profile = $derived(resume.profile);
 	/** `tyler`, for the shell prompt. */
@@ -45,7 +51,7 @@
 		// leave new-tab clicks to the browser
 		if (event.button || event.metaKey || event.ctrlKey || event.shiftKey) return;
 		event.preventDefault();
-		enterTerminal().then(() => goto(resolve('/')));
+		onenter().then(() => goto(resolve('/')));
 	};
 </script>
 
@@ -310,7 +316,7 @@
 
 <!-- eslint-enable svelte/no-navigation-without-resolve -->
 
-<ResumeTerminal {lab} />
+<ResumeTerminal {lab} {onenter} />
 
 <style>
 	:global(html) {

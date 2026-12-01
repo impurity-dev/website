@@ -411,5 +411,49 @@ export const MUTATIONS = [
 		find: "if (!this.mode.is('cinematic')) this.mode.go('cinematic');",
 		replace: '',
 		tests: ['src/lib/app/world']
+	},
+	{
+		name: 'a lower layer reaches up',
+		file: 'src/lib/core/logging.ts',
+		find: 'const isDev = import.meta.env.DEV;',
+		replace: "import '$lib/app/messages';\nconst isDev = import.meta.env.DEV;",
+		tests: ['src/lib/architecture.test.ts']
+	},
+	{
+		name: 'two features depend on each other',
+		file: 'src/lib/features/watcher/hunt-level.ts',
+		find: "import type { WatcherSnapshot } from './watcher';",
+		replace:
+			"import type { WatcherSnapshot } from './watcher';\nimport type { Sight } from '$lib/features/stealth';",
+		tests: ['src/lib/architecture.test.ts']
+	},
+	{
+		name: 'an outsider reaches into a feature',
+		file: 'src/lib/app/publish.ts',
+		find: "from '$lib/features/watcher';",
+		replace: "from '$lib/features/watcher/watcher';",
+		tests: ['src/lib/architecture.test.ts']
+	},
+	{
+		name: 'a feature’s rules bring in a screen',
+		file: 'src/lib/features/watcher/index.ts',
+		find: "export { huntLevel } from './hunt-level';",
+		replace:
+			"export { huntLevel } from './hunt-level';\nexport { default as Hud } from './Hud.svelte';",
+		tests: ['src/lib/architecture.test.ts']
+	},
+	{
+		name: 'a feature’s rules bring in 3D',
+		file: 'src/lib/features/watcher/index.ts',
+		find: "export { huntLevel } from './hunt-level';",
+		replace: "export { huntLevel } from './hunt-level';\nexport { WatcherEye } from './eye';",
+		tests: ['src/lib/architecture.test.ts']
+	},
+	{
+		name: 'the plain résumé loads the game',
+		file: 'src/lib/features/resume/ResumeTerminal.svelte',
+		find: "import { onMount, untrack } from 'svelte';",
+		replace: "import { onMount, untrack } from 'svelte';\n\timport { experience } from '$lib/app';",
+		tests: ['src/lib/architecture.test.ts']
 	}
 ];

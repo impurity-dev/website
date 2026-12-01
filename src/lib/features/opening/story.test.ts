@@ -6,8 +6,9 @@ import { CommandBus } from '$lib/core/messaging/command-bus';
 import type { Commands, Events, Messaging } from '$lib/app/messages';
 import { Watcher } from '$lib/features/watcher/watcher';
 import { directStory } from './direct';
-import { BEATS, LAST_COVER, TIPS } from './script';
-import { MERCY, sightAt, Story, SWEEP, SWEEP_PERIOD } from './story';
+import { BEATS, LAST_COVER, TIPS, CAUGHT_LINES } from './script';
+import { Story } from './story';
+import { MERCY, sightAt, SWEEP, SWEEP_PERIOD } from '$lib/features/stealth/sweep';
 
 const wait = (story: Story, seconds: number) => {
 	for (let t = 0; t < seconds; t += 0.1) story.tick(0.1);
@@ -24,6 +25,10 @@ const upTo = (story: Story, id: string) => {
 };
 
 describe('the opening', () => {
+	it('has something to say each time you are caught, until the crew covers for you', () => {
+		expect(CAUGHT_LINES).toHaveLength(MERCY);
+	});
+
 	it('starts with you seen, then someone saving you', () => {
 		const story = new Story();
 		story.begin();

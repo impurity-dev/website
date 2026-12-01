@@ -1,16 +1,17 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { Messaging } from '../messages';
-	import { EntryController, type PlacedMarker } from './entry';
-	import Record from '$lib/features/places/Record.svelte';
-	import WorldLabels from '$lib/features/places/WorldLabels.svelte';
+	import { EntryController } from './entry';
+	import type { PlacedMarker } from '$lib/engine/scene/realm';
+	import { Record } from '$lib/features/places/ui';
+	import { WorldLabels } from '$lib/features/places/ui';
 	import { createEngine, createSceneContext, disposeEngine } from '@babylonjs/lite';
 	import { ViewportManager } from './manager';
 	import { ShaderManager } from '$lib/engine/shaders/manager';
 	import { logger } from '$lib/core/logging';
 	import { getLocation, locationPath, toHex } from '$lib/content/locations';
 	import { VoxelWipe } from '$lib/engine/scene/wipe';
-	import { watcher } from '$lib/features/watcher/store';
+	import { watcher } from '$lib/features/watcher';
 	type Props = {
 		messages: Messaging;
 		/** Play the arrival cinematic. */

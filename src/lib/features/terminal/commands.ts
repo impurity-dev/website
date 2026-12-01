@@ -3,7 +3,6 @@ import { isHidden, jobSlugs, lookup } from '$lib/content/fs';
 import { RESUME } from '$lib/content/resume';
 import type { Command, Terminal } from './terminal';
 import { createFsCommands, type SystemHost } from './shell-fs';
-import { DEFAULT_VOLUME } from '$lib/features/audio/engine';
 import { DEFAULT_THEME, findTheme, THEMES, type TerminalTheme } from './themes';
 
 export type NavigationState = {
@@ -27,6 +26,8 @@ export type ShellHost = SystemHost & {
 	intro: () => void;
 	sound: () => { muted: boolean; volume: number };
 	setSound: (changes: { muted?: boolean; volume?: number }) => void;
+	/** What `settings reset` puts the volume back to. */
+	defaultVolume: number;
 	/** Leave for the plain résumé page. */
 	resume: () => void;
 };
@@ -194,7 +195,7 @@ export const createCommands = (
 			run: ([key, ...rest]) => {
 				if (key === 'reset') {
 					host.setTheme(DEFAULT_THEME);
-					host.setSound({ muted: false, volume: DEFAULT_VOLUME });
+					host.setSound({ muted: false, volume: host.defaultVolume });
 					terminal.print('settings restored: matrix theme, sound on');
 				} else if (key === 'themes') {
 					commands.theme.run([]);

@@ -1,5 +1,5 @@
 /** Draws one moment of the pipeline onto a canvas. */
-import { along, comet, curve, progress, strokeWire, wireKey } from '../viz/wires';
+import { along, comet, curve, progress, strokeWire, wireKey } from '$lib/features/simulations/viz';
 import { LAYOUT, WIRES } from './layout';
 import { REGIONS, SLOTS, TOPICS, PARTITIONS, type Packet } from './model';
 import { NODES, regionOf, type Pipeline } from './system';

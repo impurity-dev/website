@@ -1,33 +1,28 @@
+import type { PlacedMarker } from '$lib/engine/scene/realm';
 import { getLocation, HUB_ID, type Rgb } from '$lib/content/locations';
 import { realmOf } from '$lib/content/fs';
 import { logger } from '$lib/core/logging';
 import { Machine } from '$lib/core/machine';
-import type { WatcherSnapshot } from '$lib/features/watcher/watcher';
+import type { WatcherSnapshot } from '$lib/features/watcher';
 import { Controller, type ControllerProps } from './controller';
 import { CameraController } from '$lib/engine/cameras/controller';
 import { watchPointer } from '$lib/engine/scene/pointer';
 import type { ScreenPoint } from '$lib/engine/scene/framing';
-import type { Aim } from '$lib/features/terminal/aim';
+import type { Aim } from '$lib/features/terminal';
 import { RenderingManager } from '$lib/engine/scene/rendering';
-import { createAboutRealm } from '$lib/features/places/about';
-import { createContactRealm } from '$lib/features/places/contact';
-import { createExperienceRealm } from '$lib/features/places/archive';
-import { HubRealm } from '$lib/features/city/hub';
-import { createProjectsRealm } from '$lib/features/places/projects';
-import {
-	applyTheme,
-	patrolAround,
-	pushPose,
-	type Marker,
-	type Realm
-} from '$lib/engine/scene/realm';
-import { createSafehouseRealm } from '$lib/features/opening/safehouse';
+import { createAboutRealm } from '$lib/features/places/world';
+import { createContactRealm } from '$lib/features/places/world';
+import { createExperienceRealm } from '$lib/features/places/world';
+import { HubRealm } from '$lib/features/city/world';
+import { createProjectsRealm } from '$lib/features/places/world';
+import { applyTheme, patrolAround, pushPose, type Realm } from '$lib/engine/scene/realm';
+import { createSafehouseRealm } from '$lib/features/opening/world';
 import { add3, len3, lerp3, sub3 } from '$lib/engine/voxels/shapes';
-import { DUCK, STATIONS } from '$lib/features/opening/approach';
-import { DISTRICTS, streetId } from '$lib/features/search/districts';
-import { StreetRealm } from '$lib/features/search/street';
+import { DUCK, STATIONS } from '$lib/features/opening/world';
+import { DISTRICTS, streetId } from '$lib/features/search';
+import { StreetRealm } from '$lib/features/search/world';
 import type { Pose } from '$lib/engine/cameras/director';
-import { createSkillsRealm } from '$lib/features/places/skills';
+import { createSkillsRealm } from '$lib/features/places/world';
 import {
 	advanceElapsed,
 	BASE_FOV,
@@ -36,27 +31,19 @@ import {
 	TRANSITION_DURATION,
 	type TransitionPlan
 } from '$lib/engine/scene/transition';
-import { WatcherEye } from '$lib/features/watcher/eye';
+import { WatcherEye } from '$lib/features/watcher/world';
 import { Beam } from '$lib/engine/effects/beam';
 import type { Spot } from '$lib/engine/effects/spotlights';
-import { DroneFlock } from '$lib/features/watcher/flock';
-import { services } from '$lib/features/watcher/services';
+import { DroneFlock } from '$lib/features/watcher/world';
+import { services } from '$lib/features/watcher';
 import { worldToScreen, type View } from '$lib/engine/scene/framing';
-import { INTRO, introSnapshot, sampleIntro, type IntroFrame } from '$lib/features/city/intro';
+import { INTRO, introSnapshot, sampleIntro, type IntroFrame } from '$lib/features/city/world';
 
 /** Paints the full-screen voxel wipe: `cover` 0 = clear, 1 = covered, in `color`. */
 export type CoverListener = (cover: number, color: Rgb) => void;
 
 /** Seconds after landing for pointer-parallax to fade back in. */
 const PARALLAX_EASE_IN = 0.8;
-
-/** A label placed on screen: percentages from the left and top. */
-export type PlacedMarker = Omit<Marker, 'at'> & {
-	x: number;
-	y: number;
-	/** In shot. A narrow screen lists the others too. */
-	shown: boolean;
-};
 
 export type MarkerListener = (markers: PlacedMarker[]) => void;
 

@@ -17,8 +17,6 @@ import {
 	type FsNode
 } from '$lib/content/fs';
 import { getLocation, HUB_ID, LOCATIONS, locationPath } from '$lib/content/locations';
-import { DOWN_SECONDS } from '$lib/features/watcher/fleet';
-import { RESTART_SECONDS, SERVICES } from '$lib/features/watcher/services';
 import type { Command, Terminal } from './terminal';
 import type { NavigationState } from './commands';
 
@@ -35,6 +33,10 @@ export type SystemHost = {
 	/** Seconds each service has left down (0 = serving), in destination order. */
 	services: () => readonly number[];
 	killService: (i: number) => boolean;
+	/** What the services are called, in the same order. */
+	serviceNames: readonly string[];
+	/** Seconds until a stopped drone or service is back. */
+	restartSeconds: { drone: number; service: number };
 	/** What the Watcher is doing, in a word. */
 	watching: () => string;
 	/** Something loud happened: the Watcher may come to look. */
@@ -301,7 +303,7 @@ export const createFsCommands = (
 					.forEach((down, i) =>
 						row(
 							SERVICE_PID + i,
-							`svc.${SERVICES[i]}`,
+							`svc.${host.serviceNames[i]}`,
 							down > 0 ? `down, restarts in ${Math.ceil(down)}s` : 'serving'
 						)
 					);
@@ -322,17 +324,17 @@ export const createFsCommands = (
 					host.provoke();
 					return;
 				}
-				const service = SERVICES.findIndex(
+				const service = host.serviceNames.findIndex(
 					(id, k) => target === `svc.${id}` || target === id || target === String(SERVICE_PID + k)
 				);
 				if (service >= 0) {
-					const name = `svc.${SERVICES[service]}`;
+					const name = `svc.${host.serviceNames[service]}`;
 					if (!host.killService(service)) {
 						terminal.error(`kill: ${name}: already down`);
 						return;
 					}
 					terminal.print(
-						`${name} terminated. the cluster routes round it; restarts in ${RESTART_SECONDS}s.`
+						`${name} terminated. the cluster routes round it; restarts in ${host.restartSeconds.service}s.`
 					);
 					if (state.cwd === HUB_ID)
 						terminal.print('(its gate still opens: nothing here is locked)');
@@ -351,7 +353,9 @@ export const createFsCommands = (
 					terminal.error(`kill: drone.${i}: already down`);
 					return;
 				}
-				terminal.print(`drone.${i} terminated. the system restarts it in ${DOWN_SECONDS}s.`);
+				terminal.print(
+					`drone.${i} terminated. the system restarts it in ${host.restartSeconds.drone}s.`
+				);
 				host.provoke();
 			}
 		},

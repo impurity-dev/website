@@ -1,5 +1,5 @@
-import type { WatcherSnapshot } from '$lib/features/watcher/watcher';
-import { huntLevel } from '$lib/features/watcher/flight';
+import type { WatcherSnapshot } from '$lib/features/watcher';
+import { huntLevel } from '$lib/features/watcher';
 
 /** How the soundtrack should feel right now. */
 export type SoundMood = {

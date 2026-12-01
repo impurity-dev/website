@@ -1,7 +1,7 @@
 /** The vital signs of the simulation in front, most important first. */
 import type { Lab } from './lab';
-import { REGIONS } from '$lib/features/simulations/pipeline/model';
-import { TUNING } from '$lib/features/simulations/pipeline/system';
+import { REGIONS } from '$lib/features/simulations/pipeline';
+import { TUNING } from '$lib/features/simulations/pipeline';
 
 export type Fact = { label: string; value: string; tone?: 'good' | 'warn' | 'bad' };
 

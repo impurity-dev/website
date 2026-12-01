@@ -3,10 +3,10 @@
  * interactive world, where `cd` and `cat` move the page, plus the controls of the live
  * simulations.
  */
-import { createFsCommands } from '$lib/features/terminal/shell-fs';
-import type { NavigationState } from '$lib/features/terminal/commands';
-import type { Command, Terminal } from '$lib/features/terminal/terminal';
-import { findTheme, THEMES, type TerminalTheme } from '$lib/features/terminal/themes';
+import { createFsCommands } from '$lib/features/terminal';
+import type { NavigationState } from '$lib/features/terminal';
+import type { Command, Terminal } from '$lib/features/terminal';
+import { findTheme, THEMES, type TerminalTheme } from '$lib/features/terminal';
 import { createLabCommands, type Lab } from './lab';
 
 export type ResumeHost = {
@@ -46,6 +46,8 @@ export const createResumeCommands = (
 		killDrone: () => false,
 		services: () => [],
 		killService: () => false,
+		serviceNames: [],
+		restartSeconds: { drone: 0, service: 0 },
 		watching: () => '',
 		provoke: () => {}
 	});

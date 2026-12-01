@@ -1,6 +1,6 @@
 /** Where everything sits in the picture, as fractions of its width and height. */
 import { CONTROLS, MACHINES, STORES } from './cluster';
-import { wireSet } from '../viz/wires';
+import { wireSet } from '$lib/features/simulations/viz';
 import type { NodeId } from './types';
 
 /** Centre, and half width and height, of a node's box. */

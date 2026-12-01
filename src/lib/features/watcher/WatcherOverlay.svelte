@@ -1,9 +1,9 @@
 <script lang="ts">
-	import type { EventBus } from '$lib/core/messaging/bus';
-	import type { Events } from '$lib/app/messages';
+	import type { Listens } from '$lib/core/messaging/channels';
+	import type { WatcherEvents } from './messages';
 	import { watcher } from './store';
 
-	let { events }: { events: EventBus<Events> } = $props();
+	let { events }: { events: Listens<WatcherEvents> } = $props();
 
 	/** Counts failures, to replay the "seen" wash. */
 	let seen = $state(0);

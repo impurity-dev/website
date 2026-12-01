@@ -1,11 +1,9 @@
 import type { Vec3Tuple } from '../shared/math';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '$lib/content/locations';
-import type { WatcherSnapshot } from '$lib/features/watcher/watcher';
-import type { Patrol } from '$lib/features/watcher/flight';
 import type { Spot } from '../effects/spotlights';
 import type { Pose } from '../cameras/director';
-import type { HostEye } from '$lib/features/watcher/eye';
+import type { EyePlacement, ScreenPoint } from './framing';
 import { add3, norm3, scale3, sub3 } from '../voxels/shapes';
 
 export type RealmTheme = {
@@ -30,8 +28,33 @@ export type Marker = {
 	listOnly?: boolean;
 };
 
-/** A self-contained world the camera can travel to. Only one is active at a time. */
-export interface Realm {
+/** The air a realm's drones work in. */
+export type Patrol = {
+	centre: Vec3Tuple;
+	/** How far out they range. */
+	radius: number;
+	/** How high above the centre they fly. */
+	height: number;
+	/** World height their searchlights fall on. */
+	floor: number;
+};
+
+/** A fixed eye already in the world (the tower's): only its beam is drawn. */
+export type HostEye = { placement: EyePlacement; screen: ScreenPoint };
+
+/** A label placed on screen: percentages from the left and top. */
+export type PlacedMarker = Omit<Marker, 'at'> & {
+	x: number;
+	y: number;
+	/** In shot. A narrow screen lists the others too. */
+	shown: boolean;
+};
+
+/**
+ * A self-contained world the camera can travel to. Only one is active at a time. `Seen` is
+ * whatever is watching it; the engine only passes it along.
+ */
+export interface Realm<Seen = unknown> {
 	readonly id: string;
 	readonly theme: RealmTheme;
 	/** Where the camera rests, `t` seconds after arriving. */
@@ -67,7 +90,7 @@ export interface Realm {
 	/** Searchlights falling on the realm this frame. */
 	light?(spots: readonly Spot[]): void;
 	/** React to what the Watcher is doing. */
-	watch?(snapshot: WatcherSnapshot, dt: number): void;
+	watch?(snapshot: Seen, dt: number): void;
 }
 
 /** Push a pose `distance` along its own view direction (negative = backwards). */

@@ -1,17 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { seededRandom } from '$lib/test/random';
 import { createFakeScene } from '$lib/test/lite-mock';
+import { armVoxels, figureVoxels } from '$lib/engine/voxels/figure';
 import { ShaderManager } from '$lib/engine/shaders/manager';
 import { worldToScreen } from '$lib/engine/scene/framing';
-import {
-	armVoxels,
-	CREW,
-	figureVoxels,
-	generateSafehouseVoxels,
-	ROOM,
-	SafehouseRealm,
-	safehouseRig
-} from './safehouse';
+import { CREW, generateSafehouseVoxels, ROOM, SafehouseRealm, safehouseRig } from './safehouse';
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
 

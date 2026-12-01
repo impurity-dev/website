@@ -2,18 +2,21 @@
 	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { enterTerminal } from '$lib/app/enter';
-	import TerminalView from '$lib/features/terminal/TerminalView.svelte';
-	import { TerminalManager, type Line, type Terminal } from '$lib/features/terminal/terminal';
-	import { loadTheme, saveTheme, THEMES } from '$lib/features/terminal/themes';
-	import { hintFor } from '$lib/features/terminal/hints';
+	import { TerminalView } from '$lib/features/terminal/ui';
+	import { TerminalManager, type Line, type Terminal } from '$lib/features/terminal';
+	import { loadTheme, saveTheme, THEMES } from '$lib/features/terminal';
+	import { hintFor } from '$lib/features/terminal';
 	import { complete } from '$lib/content/fs';
 	import { labWords, type Lab } from './lab';
 	import { labFacts } from './lab-facts';
 	import { createResumeCommands, WELCOME } from './resume-commands';
 	import { show, highlight } from './navigate';
 
-	const props: { lab: Lab } = $props();
+	const props: {
+		lab: Lab;
+		/** Choose the live system, so that its page does not ask again. */
+		onenter: () => Promise<void>;
+	} = $props();
 	// the page makes one lab and never swaps it
 	const lab = untrack(() => props.lab);
 
@@ -54,7 +57,7 @@
 		print: () => window.print(),
 		hack: () => {
 			// chosen first, so the other page never flashes the choice again
-			enterTerminal().then(() => goto(resolve('/')));
+			props.onenter().then(() => goto(resolve('/')));
 		}
 	});
 	const shell = new TerminalManager({ terminal, commands });

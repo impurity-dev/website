@@ -1,6 +1,6 @@
 /** Draws one moment of the cluster onto a canvas. */
 import { NODES, type Cluster } from './cluster';
-import { along, comet, curve, progress, strokeWire, wireKey } from '../viz/wires';
+import { along, comet, curve, progress, strokeWire, wireKey } from '$lib/features/simulations/viz';
 import { LAYOUT, WIRES } from './layout';
 import { NODE_CPU, cpuUsed } from './state';
 import type { NodeId, Packet } from './types';

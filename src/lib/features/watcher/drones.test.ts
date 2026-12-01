@@ -6,7 +6,9 @@ import { introSnapshot } from '$lib/features/city/intro';
 import { ShaderManager } from '$lib/engine/shaders/manager';
 import { DOWN_SECONDS, DRONE_COUNT, Fleet } from './fleet';
 import { DroneFlock } from './flock';
-import { droneState, huntLevel, type Patrol } from './flight';
+import { droneState } from './flight';
+import type { Patrol } from '$lib/engine/scene/realm';
+import { huntLevel } from './hunt-level';
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
 

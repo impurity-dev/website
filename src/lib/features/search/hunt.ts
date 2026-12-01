@@ -7,13 +7,7 @@
  * after a few times, `leave` ends it, and `cd` always goes straight there.
  */
 import { Machine } from '$lib/core/machine';
-import {
-	MERCY,
-	REACTION_GRACE,
-	SWEEP_PERIOD,
-	sightAt,
-	type Sight
-} from '$lib/features/opening/story';
+import { MERCY, REACTION_GRACE, SWEEP_PERIOD, sightAt, type Sight } from '$lib/features/stealth';
 import { districtFor, LANDMARK_NAMES, type District, type Fork, type Side } from './districts';
 
 export type HuntSnapshot = {

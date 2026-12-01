@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RESUME } from '$lib/content/resume';
 import { DOWN_SECONDS } from '$lib/features/watcher/fleet';
+import { RESTART_SECONDS, SERVICES } from '$lib/features/watcher/services';
 import { createFsCommands, type SystemHost } from './shell-fs';
 import { TerminalManager, type Terminal } from './terminal';
 
@@ -25,6 +26,8 @@ const setup = (dir = '/') => {
 			down[i] = 20;
 			return true;
 		}),
+		serviceNames: SERVICES,
+		restartSeconds: { drone: DOWN_SECONDS, service: RESTART_SECONDS },
 		watching: () => 'searching',
 		provoke: vi.fn(),
 		open: vi.fn(),

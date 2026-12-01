@@ -2,15 +2,15 @@
 	import { untrack } from 'svelte';
 	import { cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion, Tween } from 'svelte/motion';
-	import type { EventBus } from '$lib/core/messaging/bus';
-	import type { Events } from '$lib/app/messages';
-	import Portrait from '$lib/features/identity/Portrait.svelte';
+	import type { Listens } from '$lib/core/messaging/channels';
+	import type { WatcherEvents } from './messages';
+	import { Portrait } from '$lib/features/identity/ui';
 	import { decode } from './decode';
 	import { RULES } from './rules';
 	import { hudStatus, type HudState } from './status';
 	import { watcher } from './store';
 
-	let { alias, events }: { alias: string; events: EventBus<Events> } = $props();
+	let { alias, events }: { alias: string; events: Listens<WatcherEvents> } = $props();
 
 	const CELLS = 20;
 	/** Alarm widens your eyes. */

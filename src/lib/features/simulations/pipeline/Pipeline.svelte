@@ -1,6 +1,6 @@
 <script lang="ts">
 	import '../viz/sim.css';
-	import { sparkline } from '../viz/chart';
+	import { sparkline } from '$lib/features/simulations/viz';
 	import { COLOURS, draw, TRAFFIC } from './draw';
 	import { ENTITIES } from './graph';
 	import GraphView from './GraphView.svelte';
