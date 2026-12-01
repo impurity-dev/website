@@ -65,6 +65,7 @@
 			time: (pipeline.now / 1000).toFixed(0),
 			headline: symptoms.length ? symptoms.join(' · ') : 'healthy: all objectives met',
 			healthy: !symptoms.length,
+			saturated: pipeline.saturated,
 			down: !!pipeline.offline || metrics.sli < 0.8,
 			note: scenario?.note,
 			playing: scenario && !scenario.done ? scenario.scenario.id : undefined,
@@ -166,7 +167,7 @@
 
 	const dials = $derived([
 		{
-			label: 'events/s per service',
+			label: 'events/s (normal 5)',
 			shown: `${view.rate}`,
 			value: view.rate,
 			max: 25,
@@ -308,6 +309,16 @@
 		{view.note ??
 			'Operational events from services in two regions flow through a replicated log into two copies of a dependency graph. Pick a failure, or click any node to break it yourself.'}
 	</p>
+
+	{#if view.saturated}
+		<p class="note overload" role="status">
+			Consumers cannot keep up: events are arriving faster than they can be applied, and the backlog
+			is not clearing.
+			{view.rate > 5
+				? `Each service is sending ${view.rate} events a second against a normal 5: turn it down to let them catch up.`
+				: 'Look for whatever is slowing or stopping them.'}
+		</p>
+	{/if}
 
 	<div class="stage">
 		<!-- the same actions are on the terminal below: kill, restart, partition, slow -->
@@ -670,6 +681,10 @@
 </figure>
 
 <style>
+	.sim-panel .note.overload {
+		color: #ffb454;
+	}
+
 	.pipeline canvas {
 		height: 38rem;
 	}

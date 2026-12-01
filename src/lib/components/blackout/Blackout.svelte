@@ -7,16 +7,7 @@
 	import { evidenceFor, REWARDS } from './rewards';
 	import { WAVES } from './waves';
 
-	$effect(() => {
-		let last: number | undefined;
-		let frame = requestAnimationFrame(function loop(now) {
-			// a hidden tab stops the frames, and with them the clock
-			if (last !== undefined) blackout.tick((now - last) / 1000);
-			last = now;
-			frame = requestAnimationFrame(loop);
-		});
-		return () => cancelAnimationFrame(frame);
-	});
+	let { onleave }: { /** Walk away from the fight. */ onleave: () => void } = $props();
 
 	// what happens is heard as well as read
 	let phase = '';
@@ -66,7 +57,7 @@
 		{#if $blackout.phase !== 'door' && $blackout.phase !== 'review'}
 			<span>wave {$blackout.wave + 1} of {WAVES.length}: <b>{wave.title}</b></span>
 		{/if}
-		<button type="button" class="leave" onclick={blackout.close}>leave ✕</button>
+		<button type="button" class="leave" onclick={onleave}>leave ✕</button>
 	</header>
 
 	<div class="stage">

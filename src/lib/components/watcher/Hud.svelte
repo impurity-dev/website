@@ -2,13 +2,15 @@
 	import { untrack } from 'svelte';
 	import { cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion, Tween } from 'svelte/motion';
+	import type { EventBus } from '../events/bus';
+	import type { Events } from '../events/messages';
 	import Portrait from '../identity/Portrait.svelte';
 	import { decode } from './decode';
 	import { RULES } from './rules';
 	import { hudStatus, type HudState } from './status';
 	import { watcher } from './store';
 
-	let { alias }: { alias: string } = $props();
+	let { alias, events }: { alias: string; events: EventBus<Events> } = $props();
 
 	const CELLS = 20;
 	/** Alarm widens your eyes. */
@@ -67,9 +69,9 @@
 	let pulse = $state<{ kind: 'hit' | 'gain'; id: number } | undefined>(undefined);
 	let pulses = 0;
 	$effect(() =>
-		watcher.on((event) => {
-			if (event === 'seen') pulse = { kind: 'hit', id: ++pulses };
-			if (event === 'evaded') pulse = { kind: 'gain', id: ++pulses };
+		events.on('watcher.acted', ({ what }) => {
+			if (what === 'seen') pulse = { kind: 'hit', id: ++pulses };
+			if (what === 'evaded') pulse = { kind: 'gain', id: ++pulses };
 		})
 	);
 </script>

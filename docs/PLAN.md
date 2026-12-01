@@ -103,7 +103,7 @@ failure but means nothing is removed.
 Three zones cut across the east region, so losing a zone damages every ward but destroys
 none. Each stateful quorum has one member in each zone.
 
-### Where the résumé lives (proposed)
+### Where the résumé lives
 
 | Section    | Building                              | Why there                                       | Reward and what it does in the fight                                                               |
 | ---------- | ------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -149,12 +149,74 @@ Blackout and the résumé lab. One clock, one network, one set of node identitie
 Each ends playable, with tests, planted-bug checks (in a copy), browser captures and the
 item list. **Gate** means the owner approves before the next phase starts.
 
-### Phase 0: solid ground
+### Phase 0: solid ground (carried out 2026-12-01)
+
+| Item                  | Status                                                                 |
+| --------------------- | ---------------------------------------------------------------------- |
+| Commit the first pass | Done: branch `city-redesign`                                           |
+| B1 wording            | Done. The mechanism (a merge that keeps both changes) is still phase 2 |
+| C1 stale `CLAUDE.md`  | Done                                                                   |
+| C2 adapter            | Done: static adapter 3.0.11                                            |
+| C3 overload explained | Done: detected from the backlog                                        |
+| C4 lab in a browser   | Done. Found and fixed: both graphs had no size on phones               |
+| C5 planted-bug runner | Done: `pnpm test:mutations`, including the Blackout and search         |
 
 - Commit the current first pass (owner's go-ahead).
 - B1 wording, C1, C2, C3 (say on the page when consumers are saturated), C4.
 - C5: move the planted-bug runner into `scripts/`, working only on a copy.
 - **Done when:** all checks pass and the lab is captured in a browser.
+
+### Phase 0.5: machines and messages (owner's requirement, added 2026-12-01)
+
+Every later phase builds on this, so it comes before the city.
+
+**One base state machine** (`src/lib/machine/`): synchronous, with a declared list of
+allowed moves per state, enter and exit hooks, event handlers, and an optional child in
+any state. Events go to the innermost machine first. Entering a state starts its child
+and leaving stops it. Work raised during a move runs after the move has finished.
+
+**A machine of machines** (`src/lib/experience/`):
+
+```
+app: chooser → boot → scan → world
+                              └ scenes: waiting · opening · explore · search · blackout · cinematic
+                                          opening ─ story machine (one state per beat)
+                                          search ── hunt machine (one state per fork)
+                                          blackout ─ fight machine
+beside them: the watcher's machine (ticks only in live scenes); the camera's machine in the viewport
+```
+
+- Only the director starts and stops scenes, so two can never run at once.
+- What is on screen and which clocks run are data on the scene, not flags in the UI.
+- One clock drives the game, through the machines.
+
+**Messages:** a **command** is an instruction with exactly one handler that may refuse it
+(`scene.search`, `world.travel`, `shell.run`). An **event** is a fact in the past or
+present tense that any number may hear (`world.arrived`, `scene.changed`). Parts of the
+experience talk through these; the pure rule objects stay unaware of the buses.
+
+The two simulations keep their own internals until phase 2.
+
+- **Done when:** the old unused state machine is gone; scenes, story, search, fight,
+  watcher and camera run on the base machine; tests show that no two scenes run at once
+  and that every scene has a way back to exploring; planted bugs are caught; and a full
+  visit is played in a browser.
+
+**Carried out 2026-12-01.**
+
+| Item                                           | Status                                                                                                       |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Base machine; old one removed                  | Done                                                                                                         |
+| Director: app, scenes and their child machines | Done                                                                                                         |
+| Story, search, fight, watcher, camera on it    | Done                                                                                                         |
+| One game clock                                 | Done for story, search, fight and watcher. Drone and service restart timers are still ticked by the renderer |
+| Command and event buses                        | Done between parts of the experience. Moves within a scene are still direct calls                            |
+| Tests and planted bugs                         | Done: includes 4,000 random moves with never two scenes at once; 55 of 55 bugs caught                        |
+| Full visit in a browser                        | Done at 1600x900 and 390x780, desktop Chromium                                                               |
+
+Not on the base machine: the timed animations of the boot and identity scan, and the two
+simulations (phase 2). The old saved app state, which never affected what was shown, was
+removed with its tests.
 
 ### Phase 1: blueprint you can walk on paper (gate)
 
@@ -241,10 +303,9 @@ This is the largest change so far: several long working sessions. The riskiest p
 - **Too clever for a recruiter.** Gates in phases 3 and 6 test with real people. `cd` and
   `/resume` remain the quick way.
 
-## 6. Decisions needed before phase 1
+## 6. Decisions (owner approved all, 2026-12-01)
 
-1. **Section placement** in the table above: approve or change.
-2. **Route:** guided first visit, free afterwards (recommended), or free from the start.
-3. **West region:** seen across the water and entered only during the Blackout
-   (recommended: half the content to build), or explorable throughout.
-4. **Résumé lab:** move onto the shared engine in phase 7 (recommended), or keep as is.
+1. **Section placement:** as in the table above.
+2. **Route:** guided first visit, free afterwards.
+3. **West region:** seen across the water and entered only during the Blackout.
+4. **Résumé lab:** moves onto the shared engine in phase 7.

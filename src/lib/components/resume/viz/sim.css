@@ -110,6 +110,8 @@
 	font-size: 0.68rem;
 }
 .sim-panel h4 {
+	/* keeps its floated aside inside: spilling out, it squeezes the grid that follows */
+	display: flow-root;
 	margin: 0;
 	color: #5ccfe6;
 	font-size: 0.78rem;

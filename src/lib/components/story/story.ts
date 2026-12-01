@@ -1,3 +1,4 @@
+import { Machine, type StateDef } from '$lib/machine/machine';
 import { BEATS, CAUGHT_LINES, COVER_LINES, LAST_COVER, TIPS } from './script';
 import type { Beat, BeatId, Place, Speaker, TipId } from './script';
 
@@ -48,6 +49,9 @@ export type Reply = {
 };
 
 export type StoryEvent = 'caught' | 'moved' | 'finished';
+
+/** Where the opening has got to: not begun, at one of its beats, or over. */
+export type Step = 'idle' | BeatId | 'finished';
 
 /** Commands that are safe to use at any point of the opening. */
 const HARMLESS = [
@@ -107,6 +111,8 @@ const IDLE: StorySnapshot = {
  * nothing here can trace the visitor.
  */
 export class Story {
+	/** One state per beat. They only run forward; `skip` and `reset` leave from anywhere. */
+	readonly steps: Machine<Step>;
 	private state: StorySnapshot = IDLE;
 	private readonly subscribers = new Set<(snapshot: StorySnapshot) => void>();
 	private readonly listeners = new Set<(event: StoryEvent) => void>();
@@ -115,6 +121,22 @@ export class Story {
 	private catches = 0;
 	private tipLeft = 0;
 	private readonly told = new Set<TipId>();
+
+	constructor() {
+		const states = {
+			idle: { to: [BEATS[0].id] },
+			finished: { to: ['idle'], enter: (from?: Step) => this.finished(from) }
+		} as unknown as Record<Step, StateDef<Step, never>>;
+		BEATS.forEach((beat, i) => {
+			const next = BEATS[i + 1]?.id;
+			states[beat.id] = {
+				to: next ? [next, 'finished', 'idle'] : ['finished', 'idle'],
+				enter: () => this.arrive(beat)
+			};
+		});
+		this.steps = new Machine<Step>({ id: 'story', initial: 'idle', states });
+		this.steps.start();
+	}
 
 	snapshot = () => this.state;
 
@@ -125,11 +147,11 @@ export class Story {
 
 	/** The opening is playing. */
 	get active() {
-		return this.state.beat !== undefined;
+		return !this.steps.is('idle', 'finished');
 	}
 
 	get started() {
-		return this.active || this.state.finished;
+		return !this.steps.is('idle');
 	}
 
 	subscribe = (run: (snapshot: StorySnapshot) => void) => {
@@ -148,7 +170,7 @@ export class Story {
 	};
 
 	begin = () => {
-		if (!this.started) this.enter('seen');
+		if (!this.started) this.steps.go(BEATS[0].id);
 	};
 
 	/** Forget everything, for a fresh visit. */
@@ -156,12 +178,13 @@ export class Story {
 		this.told.clear();
 		this.catches = 0;
 		this.tipLeft = 0;
+		if (this.started) this.steps.go('idle');
 		this.set({ ...IDLE, serial: this.state.serial });
 	};
 
 	/** Straight to the hub. */
 	skip = () => {
-		if (this.active) this.finish();
+		if (this.active) this.steps.go('finished');
 	};
 
 	tick = (dt: number) => {
@@ -224,11 +247,11 @@ export class Story {
 	};
 
 	private get beat(): Beat | undefined {
-		return BEATS.find((b) => b.id === this.state.beat);
+		return BEATS.find((b) => b.id === this.steps.state);
 	}
 
-	private enter = (id: BeatId) => {
-		const beat = BEATS.find((b) => b.id === id)!;
+	private arrive = (beat: Beat) => {
+		const { id } = beat;
 		this.elapsed = 0;
 		this.sweep = 0;
 		this.set({
@@ -244,9 +267,8 @@ export class Story {
 	};
 
 	private advance = () => {
-		const next = BEATS[BEATS.findIndex((b) => b.id === this.state.beat) + 1];
-		if (next) this.enter(next.id);
-		else this.finish();
+		const next = BEATS[BEATS.findIndex((b) => b.id === this.steps.state) + 1];
+		this.steps.go(next ? next.id : 'finished');
 	};
 
 	private move = (unseen: boolean): Reply => {
@@ -283,8 +305,8 @@ export class Story {
 		return { handled: true, lines: ['you slip forward.'] };
 	};
 
-	private finish = () => {
-		const goodbye = this.state.beat === 'arrived';
+	private finished = (from: Step | undefined) => {
+		const goodbye = from === 'arrived';
 		this.tipLeft = 0;
 		this.set({
 			beat: undefined,

@@ -2,7 +2,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { enterTerminal } from '../../../routes/actions';
+	import { enterTerminal } from '$lib/experience/enter';
 	import TerminalView from '../terminal/TerminalView.svelte';
 	import { TerminalManager, type Line, type Terminal } from '../terminal/terminal';
 	import { loadTheme, saveTheme, THEMES } from '../terminal/themes';
@@ -53,8 +53,8 @@
 		reveal,
 		print: () => window.print(),
 		hack: () => {
-			enterTerminal();
-			goto(resolve('/'));
+			// chosen first, so the other page never flashes the choice again
+			enterTerminal().then(() => goto(resolve('/')));
 		}
 	});
 	const shell = new TerminalManager({ terminal, commands });

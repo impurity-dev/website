@@ -10,7 +10,9 @@ import {
 	type EngineContext
 } from '@babylonjs/lite';
 import { createFakeScene } from '$lib/test/lite-mock';
-import { EventBus, type Events } from '../events/bus';
+import { EventBus } from '../events/bus';
+import { CommandBus } from '../events/command-bus';
+import type { Commands, Events, Messaging } from '../events/messages';
 import type { EntryController } from './controllers/entry';
 import { ViewportManager } from './manager';
 
@@ -36,7 +38,7 @@ describe('ViewportManager', () => {
 	let log: string[];
 	let scene: ReturnType<typeof createFakeScene>;
 	let engine: EngineContext;
-	let bus: EventBus<Events>;
+	let messages: Messaging;
 	let controller: ReturnType<typeof createController>;
 	let manager: ViewportManager;
 
@@ -44,9 +46,9 @@ describe('ViewportManager', () => {
 		log = [];
 		scene = createFakeScene();
 		engine = scene.surface.engine;
-		bus = new EventBus<Events>();
+		messages = { events: new EventBus<Events>(), commands: new CommandBus<Commands>() };
 		controller = createController(log);
-		manager = new ViewportManager({ scene, engine, bus, controller });
+		manager = new ViewportManager({ scene, engine, messages, controller });
 		vi.mocked(registerScene).mockImplementation(async () => {
 			log.push('registerScene');
 		});
@@ -73,10 +75,12 @@ describe('ViewportManager', () => {
 		expect(controller.onUpdate).toHaveBeenCalledWith(0.016);
 	});
 
-	it('forwards goto events to the controller until disposed', async () => {
-		bus.emit('goto', { from: 'home', to: 'projects' });
+	it('carries out travel commands until disposed', async () => {
+		const travel = (from: string, to: string) =>
+			messages.commands.dispatch('world.travel', { from, to });
+		travel('home', 'projects');
 		await manager.dispose();
-		bus.emit('goto', { from: 'projects', to: 'home' });
+		expect(travel('projects', 'home')).toBe(false);
 
 		expect(controller.goTo).toHaveBeenCalledOnce();
 		expect(controller.goTo).toHaveBeenCalledWith({ from: 'home', to: 'projects' });

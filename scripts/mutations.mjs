@@ -1,0 +1,415 @@
+/**
+ * Bugs planted to prove the tests can fail: each must turn at least one test red. `find`
+ * has to occur exactly once in `file`, so a change to the code it names shows up here.
+ */
+export const MUTATIONS = [
+	{
+		name: 'forgets its vote after a crash',
+		file: 'src/lib/components/resume/sim/raft.ts',
+		find: 'Object.assign(this, disk);',
+		replace: 'Object.assign(this, disk);\n\t\tthis.votedFor = undefined;',
+		tests: ['src/lib/components/resume/sim']
+	},
+	{
+		name: 'quorum of two in five',
+		file: 'src/lib/components/resume/sim/raft.ts',
+		find: 'return Math.floor((this.peers.length + 1) / 2) + 1;',
+		replace: 'return 2;',
+		tests: ['src/lib/components/resume/sim']
+	},
+	{
+		name: 'votes for a stale log',
+		file: 'src/lib/components/resume/sim/raft.ts',
+		find: 'granted = m.term === this.term && free && upToDate;',
+		replace: 'granted = m.term === this.term && free;',
+		tests: ['src/lib/components/resume/sim']
+	},
+	{
+		name: 'commits old terms by counting (figure 8)',
+		file: 'src/lib/components/resume/sim/raft.ts',
+		find: 'if (this.termAt(n) !== this.term) break;',
+		replace: '',
+		tests: ['src/lib/components/resume/sim']
+	},
+	{
+		name: 'no pre-vote',
+		file: 'src/lib/components/resume/sim/raft.ts',
+		find: 'if (ctx.now >= this.electionDue) this.campaign(ctx, true);',
+		replace: 'if (ctx.now >= this.electionDue) this.campaign(ctx, false);',
+		tests: ['src/lib/components/resume/sim']
+	},
+	{
+		name: 'no check-quorum',
+		file: 'src/lib/components/resume/sim/raft.ts',
+		find: 'if (!this.hasQuorum(ctx.now)) {',
+		replace: 'if (false) {',
+		tests: ['src/lib/components/resume/sim']
+	},
+	{
+		name: 'no idempotent propose',
+		file: 'src/lib/components/resume/sim/raft.ts',
+		find: 'if (existing >= 0) return existing + 1;',
+		replace: '',
+		tests: ['src/lib/components/resume/sim']
+	},
+	{
+		name: 'no lease fencing',
+		file: 'src/lib/components/resume/sim/state.ts',
+		find: "if ('fence' in command && command.fence && !holds(state, command.fence)) return 'fenced';",
+		replace: '',
+		tests: [
+			'src/lib/components/resume/sim/sim.test.ts',
+			'src/lib/components/resume/sim/raft.test.ts'
+		]
+	},
+	{
+		name: 'no capacity check',
+		file: 'src/lib/components/resume/sim/state.ts',
+		find: "if (cpuUsed(state, command.node) + state.apps.get(instance.app)!.cpu > NODE_CPU)\n\t\t\t\treturn 'refused';",
+		replace: '',
+		tests: [
+			'src/lib/components/resume/sim/sim.test.ts',
+			'src/lib/components/resume/sim/raft.test.ts'
+		]
+	},
+	{
+		name: 'no disruption budget',
+		file: 'src/lib/components/resume/sim/state.ts',
+		find: "if (command.planned && instance.ready && readyOf(state, app.name) - 1 < floorOf(app))\n\t\t\t\treturn 'refused';",
+		replace: '',
+		tests: [
+			'src/lib/components/resume/sim/sim.test.ts',
+			'src/lib/components/resume/sim/raft.test.ts'
+		]
+	},
+	{
+		name: 'agent obeys stale orders',
+		file: 'src/lib/components/resume/sim/agent.ts',
+		find: 'if (revision < this.revision) return;',
+		replace: '',
+		tests: [
+			'src/lib/components/resume/sim/sim.test.ts',
+			'src/lib/components/resume/sim/raft.test.ts'
+		]
+	},
+	{
+		name: 'evicts during a mass outage',
+		file: 'src/lib/components/resume/sim/controllers.ts',
+		find: 'if (silent.length > machines.length / 2) {',
+		replace: 'if (false) {',
+		tests: [
+			'src/lib/components/resume/sim/sim.test.ts',
+			'src/lib/components/resume/sim/raft.test.ts'
+		]
+	},
+	{
+		name: 'lease taken while held',
+		file: 'src/lib/components/resume/sim/state.ts',
+		find: "if (!mine && lease.holder && command.at - lease.renewed < LEASE_TTL) return 'refused';",
+		replace: '',
+		tests: [
+			'src/lib/components/resume/sim/sim.test.ts',
+			'src/lib/components/resume/sim/raft.test.ts'
+		]
+	},
+	{
+		name: 'forgets vote after crash',
+		file: 'src/lib/components/resume/sim/raft.ts',
+		find: 'Object.assign(this, disk);',
+		replace: 'Object.assign(this, disk);\n\t\tthis.votedFor = undefined;',
+		tests: [
+			'src/lib/components/resume/sim/sim.test.ts',
+			'src/lib/components/resume/sim/raft.test.ts'
+		]
+	},
+	{
+		name: 'unclean leader election',
+		file: 'src/lib/components/resume/pipeline/system.ts',
+		find: 'const next = [...partition.inSync].find((b) => this.isUp(b));',
+		replace: 'const next = [...partition.inSync, ...brokersOf(region)].find((b) => this.isUp(b));',
+		tests: ['src/lib/components/resume/pipeline/pipeline.test.ts']
+	},
+	{
+		name: 'ack before replication',
+		file: 'src/lib/components/resume/pipeline/system.ts',
+		find: 'const mark = Math.min(...held);',
+		replace: 'const mark = replica.log.length;',
+		tests: ['src/lib/components/resume/pipeline/pipeline.test.ts']
+	},
+	{
+		name: 'one copy is enough',
+		file: 'src/lib/components/resume/pipeline/system.ts',
+		find: 'minInSync: 2,',
+		replace: 'minInSync: 1,',
+		tests: ['src/lib/components/resume/pipeline/pipeline.test.ts']
+	},
+	{
+		name: 'no broker dedupe',
+		file: 'src/lib/components/resume/pipeline/system.ts',
+		find: 'if (this.safeguards.idempotency && replica.ids.has(event.id)) {',
+		replace: 'if (false) {',
+		tests: ['src/lib/components/resume/pipeline/pipeline.test.ts']
+	},
+	{
+		name: 'no sink dedupe',
+		file: 'src/lib/components/resume/pipeline/graph.ts',
+		find: "if (safeguards.idempotency && this.seen.has(event.id)) return 'duplicate';",
+		replace: '',
+		tests: ['src/lib/components/resume/pipeline/pipeline.test.ts']
+	},
+	{
+		name: 'no last-writer-wins',
+		file: 'src/lib/components/resume/pipeline/graph.ts',
+		find: "if (older && ordering) return 'stale';",
+		replace: '',
+		tests: ['src/lib/components/resume/pipeline/pipeline.test.ts']
+	},
+	{
+		name: 'commit offset before apply',
+		file: 'src/lib/components/resume/pipeline/system.ts',
+		find: 'if (!held.buffer.length && message.offset === held.offset) held.buffer = [...message.events];',
+		replace:
+			'if (!held.buffer.length && message.offset === held.offset) {\n\t\t\t\theld.buffer = [...message.events];\n\t\t\t\tthis.groups[regionOf(id)].offsets.set(message.slot, held.offset + held.buffer.length);\n\t\t\t}',
+		tests: ['src/lib/components/resume/pipeline/pipeline.test.ts']
+	},
+	{
+		name: 'no follower log check',
+		file: 'src/lib/components/resume/pipeline/system.ts',
+		find: '(offset > 0 && replica.log[offset - 1].epoch !== lastEpoch)',
+		replace: 'false',
+		tests: ['src/lib/components/resume/pipeline/pipeline.test.ts']
+	},
+	{
+		name: 'no truncation of divergent logs',
+		file: 'src/lib/components/resume/pipeline/system.ts',
+		find: 'this.truncate(replica, message.truncate);\n',
+		replace: '',
+		tests: ['src/lib/components/resume/pipeline/pipeline.test.ts']
+	},
+	{
+		name: 'mirror advances before ack',
+		file: 'src/lib/components/resume/pipeline/system.ts',
+		find: 'mirror.flight[p] = { events: message.events, sent: -Infinity };',
+		replace:
+			'mirror.flight[p] = { events: message.events, sent: -Infinity };\n\t\t\tmirror.offsets[p] += message.events.length;',
+		tests: ['src/lib/components/resume/pipeline/pipeline.test.ts']
+	},
+	{
+		name: 'producer drops on timeout',
+		file: 'src/lib/components/resume/pipeline/system.ts',
+		find: 'box.sent = box.sent || Math.min(TUNING.batch, box.queue.length);',
+		replace:
+			'if (box.sent) box.queue.splice(0, box.sent);\n\t\t\t\tbox.sent = Math.min(TUNING.batch, box.queue.length);\n\t\t\t\tif (!box.sent) return;',
+		tests: ['src/lib/components/resume/pipeline/pipeline.test.ts']
+	},
+	{
+		name: 'clock ignores logical order',
+		file: 'src/lib/components/resume/pipeline/graph.ts',
+		find: 'a.wall - b.wall || a.logical - b.logical || a.node.localeCompare(b.node)',
+		replace: 'a.wall - b.wall',
+		tests: ['src/lib/components/resume/pipeline/pipeline.test.ts']
+	},
+	{
+		name: 'saturation never reported',
+		file: 'src/lib/components/resume/pipeline/system.ts',
+		find: 'recent.every((s) => s.lag > TUNING.backlog)',
+		replace: 'false',
+		tests: ['src/lib/components/resume/pipeline/']
+	},
+	{
+		name: 'one bad sample reads as saturated',
+		file: 'src/lib/components/resume/pipeline/system.ts',
+		find: 'recent.every((s) => s.lag > TUNING.backlog)',
+		replace: 'recent.some((s) => s.lag > TUNING.backlog)',
+		tests: ['src/lib/components/resume/pipeline/']
+	},
+	{
+		name: 'rollback holds despite retries',
+		file: 'src/lib/components/blackout/waves.ts',
+		find: 'if (s.breaker && !s.storm) {',
+		replace: 'if (true) {',
+		tests: ['src/lib/components/blackout/']
+	},
+	{
+		name: 'idle consumers do work',
+		file: 'src/lib/components/blackout/waves.ts',
+		find: 'Math.min(s.consumers, FLOOD.partitions) * FLOOD.each',
+		replace: 's.consumers * FLOOD.each',
+		tests: ['src/lib/components/blackout/']
+	},
+	{
+		name: 'refusing calls counts as a win',
+		file: 'src/lib/components/blackout/waves.ts',
+		find: 'solved: (s) => s.backlog === 0 && !s.refusing && capacity(s) > arriving(s),',
+		replace: 'solved: (s) => s.backlog === 0,',
+		tests: ['src/lib/components/blackout/']
+	},
+	{
+		name: 'merging needs no rule',
+		file: 'src/lib/components/blackout/waves.ts',
+		find: 'if (s.ordered) {\n',
+		replace: 'if (true) {\n',
+		tests: ['src/lib/components/blackout/']
+	},
+	{
+		name: 'replay works before the fix',
+		file: 'src/lib/components/blackout/waves.ts',
+		find: 'if (!s.fixed)\n',
+		replace: 'if (false)\n',
+		tests: ['src/lib/components/blackout/']
+	},
+	{
+		name: 'deleted messages are forgotten',
+		file: 'src/lib/components/blackout/waves.ts',
+		find: 'solved: (s) => s.fixed && !s.held && !s.stuck && !s.lost,',
+		replace: 'solved: (s) => s.fixed && !s.held && !s.stuck,',
+		tests: ['src/lib/components/blackout/']
+	},
+	{
+		name: 'the cost of newest-wins goes unsaid',
+		file: 'src/lib/components/blackout/waves.ts',
+		find: 'only the newest change survives and the other is silently dropped.',
+		replace: 'all is well.',
+		tests: ['src/lib/components/blackout/']
+	},
+	{
+		name: 'no mercy after two losses',
+		file: 'src/lib/components/blackout/game.ts',
+		find: 'const mercy = this.losses >= MERCY_LOSSES;',
+		replace: 'const mercy = false;',
+		tests: ['src/lib/components/blackout/']
+	},
+	{
+		name: 'one long frame loses the city',
+		file: 'src/lib/components/blackout/game.ts',
+		find: 'const step = Math.min(MAX_STEP, Math.max(0, dt));',
+		replace: 'const step = dt;',
+		tests: ['src/lib/components/blackout/']
+	},
+	{
+		name: 'hints without the Line',
+		file: 'src/lib/components/blackout/game.ts',
+		find: "canAsk: this.held.includes('line') && !mercy,",
+		replace: 'canAsk: !mercy,',
+		tests: ['src/lib/components/blackout/']
+	},
+	{
+		name: 'moving while watched is free',
+		file: 'src/lib/components/hunt/hunt.ts',
+		find: 'if (seen && !unseen && this.catches < MERCY) {',
+		replace: 'if (false) {',
+		tests: ['src/lib/components/hunt/']
+	},
+	{
+		name: 'nobody is ever forgiven',
+		file: 'src/lib/components/hunt/hunt.ts',
+		find: 'if (seen && !unseen && this.catches < MERCY) {',
+		replace: 'if (seen && !unseen) {',
+		tests: ['src/lib/components/hunt/']
+	},
+	{
+		name: 'ghosts are caught',
+		file: 'src/lib/components/hunt/hunt.ts',
+		find: 'if (seen && !unseen && this.catches < MERCY) {',
+		replace: 'if (seen && this.catches < MERCY) {',
+		tests: ['src/lib/components/hunt/']
+	},
+	{
+		name: 'any way is the right way',
+		file: 'src/lib/components/hunt/hunt.ts',
+		find: 'if (way.side !== fork.right) {',
+		replace: 'if (false) {',
+		tests: ['src/lib/components/hunt/']
+	},
+	{
+		name: 'a reward is taken twice',
+		file: 'src/lib/components/hunt/collection.ts',
+		find: 'if (!reward || get(held).includes(reward.id)) return undefined;',
+		replace: 'if (!reward) return undefined;',
+		tests: ['src/lib/components/hunt/']
+	},
+	{
+		name: 'a machine allows any move',
+		file: 'src/lib/machine/machine.ts',
+		find: 'if (!this.states[from].to.includes(to)) {',
+		replace: 'if (false) {',
+		tests: ['src/lib/machine']
+	},
+	{
+		name: 'a child outlives its state',
+		file: 'src/lib/machine/machine.ts',
+		find: 'def.child?.stop?.();\n',
+		replace: '',
+		tests: ['src/lib/machine', 'src/lib/experience']
+	},
+	{
+		name: 'a parent takes events before its child',
+		file: 'src/lib/machine/machine.ts',
+		find: 'if (this.states[this.current].child?.send?.(event)) return true;',
+		replace: '',
+		tests: ['src/lib/machine']
+	},
+	{
+		name: 'a move starts in the middle of another',
+		file: 'src/lib/machine/machine.ts',
+		find: 'if (this.busy) {\n\t\t\tthis.queue.push(work);\n\t\t\treturn;\n\t\t}\n',
+		replace: '',
+		tests: ['src/lib/machine', 'src/lib/experience']
+	},
+	{
+		name: 'a command takes a second handler',
+		file: 'src/lib/components/events/command-bus.ts',
+		find: 'throw new Error(`${command.toString()} already has a handler`);',
+		replace: '',
+		tests: ['src/lib/components/events']
+	},
+	{
+		name: 'a search can start during the opening',
+		file: 'src/lib/experience/director.ts',
+		find: "to: ['explore'],\n\t\t\tchild: opening,\n\t\t\t// nothing else is allowed to start: `skip` is the way out\n\t\t\ton: {\n",
+		replace: "to: ['explore', 'search'],\n\t\t\tchild: opening,\n\t\t\ton: {\n\t\t\t\tsearch,\n",
+		tests: ['src/lib/experience']
+	},
+	{
+		name: 'a stale end-of-search closes the new search',
+		file: 'src/lib/experience/director.ts',
+		find: "searchOver: () => (hunt.active ? undefined : 'explore')",
+		replace: "searchOver: () => 'explore'",
+		tests: ['src/lib/experience']
+	},
+	{
+		name: 'leaving the fight scene leaves the fight running',
+		file: 'src/lib/experience/director.ts',
+		find: 'stop: () => blackout.close(),\n',
+		replace: '',
+		tests: ['src/lib/experience']
+	},
+	{
+		name: 'forgets the world came up during the scan',
+		file: 'src/lib/experience/director.ts',
+		find: 'worldUp = true;\n',
+		replace: '',
+		tests: ['src/lib/experience']
+	},
+	{
+		name: 'the game runs on during an identity scan',
+		file: 'src/lib/experience/director.ts',
+		find: 'if (scanning()) return;\n',
+		replace: '',
+		tests: ['src/lib/experience']
+	},
+	{
+		name: 'the Watcher hunts during a search',
+		file: 'src/lib/experience/scenes.ts',
+		find: "clocks: ['search'],",
+		replace: "clocks: ['search', 'watcher'],",
+		tests: ['src/lib/experience']
+	},
+	{
+		name: 'the arrival leaves a flight running',
+		file: 'src/lib/components/viewport/controllers/entry.ts',
+		find: "if (!this.mode.is('cinematic')) this.mode.go('cinematic');",
+		replace: '',
+		tests: ['src/lib/components/viewport/controllers']
+	}
+];

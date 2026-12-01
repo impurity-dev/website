@@ -139,6 +139,22 @@ describe('a healthy pipeline', () => {
 		}
 	}, 60_000);
 
+	it('says its consumers are saturated only when they really are behind', () => {
+		const pipeline = settled(3);
+		pipeline.rate = 6;
+		for (let i = 0; i < 600; i++) {
+			seconds(pipeline, 1);
+			expect(pipeline.saturated, `rate 6, ${i}s`).toBe(false);
+		}
+		pipeline.rate = 8;
+		seconds(pipeline, 40);
+		expect(pipeline.saturated).toBe(true);
+		expect(pipeline.symptoms()).toContain('consumers saturated');
+		pipeline.rate = 5;
+		seconds(pipeline, 120);
+		expect(pipeline.saturated).toBe(false);
+	});
+
 	it('does raise the alarm when sent more than its consumers can take', () => {
 		const pipeline = settled(3);
 		pipeline.rate = 12;

@@ -6,6 +6,7 @@
  * It never locks anything: a wrong way costs only the walk back, being seen is forgiven
  * after a few times, `leave` ends it, and `cd` always goes straight there.
  */
+import { Machine } from '$lib/machine/machine';
 import { MERCY, REACTION_GRACE, SWEEP_PERIOD, sightAt, type Sight } from '../story/story';
 import { districtFor, LANDMARK_NAMES, type District, type Fork, type Side } from './districts';
 
@@ -26,6 +27,10 @@ export type HuntEvent =
 
 export type HuntReply = { lines?: string[]; error?: string };
 
+/** Not searching, or standing at one of a district's three forks. */
+export type Stage = 'away' | 'fork1' | 'fork2' | 'fork3';
+const FORKS = ['fork1', 'fork2', 'fork3'] as const;
+
 const IDLE: HuntSnapshot = {
 	realm: undefined,
 	step: 0,
@@ -35,11 +40,26 @@ const IDLE: HuntSnapshot = {
 };
 
 export class Hunt {
+	/** Forks are passed one at a time; starting over or giving up works from any of them. */
+	readonly stages = new Machine<Stage>({
+		id: 'search',
+		initial: 'away',
+		states: {
+			away: { to: ['fork1'] },
+			fork1: { to: ['fork2', 'fork1', 'away'] },
+			fork2: { to: ['fork3', 'fork1', 'away'] },
+			fork3: { to: ['fork1', 'away'] }
+		}
+	});
 	private state: HuntSnapshot = IDLE;
 	private clock = 0;
 	private catches = 0;
 	private readonly subscribers = new Set<(snapshot: HuntSnapshot) => void>();
 	private readonly listeners = new Set<(event: HuntEvent) => void>();
+
+	constructor() {
+		this.stages.start();
+	}
 
 	snapshot = () => this.state;
 
@@ -48,7 +68,7 @@ export class Hunt {
 	}
 
 	get active() {
-		return this.state.realm !== undefined;
+		return !this.stages.is('away');
 	}
 
 	get district(): District | undefined {
@@ -79,6 +99,7 @@ export class Hunt {
 		if (!district) return false;
 		this.clock = 0;
 		this.catches = 0;
+		this.stages.go('fork1');
 		this.set({ ...IDLE, realm, news: district.forks[0].clue });
 		return true;
 	};
@@ -126,12 +147,14 @@ export class Hunt {
 			return { lines: [`dead end past ${name}. you double back.`] };
 		}
 		const realm = this.state.realm!;
-		if (this.state.step === 2) {
+		if (this.stages.is('fork3')) {
+			this.stages.go('away');
 			this.set(IDLE);
 			this.emit({ type: 'found', realm });
 			return { lines: ['the wall opens. this is the door.'] };
 		}
 		const step = this.state.step + 1;
+		this.stages.go(FORKS[step]);
 		this.set({ step, sight: 'clear', heard: undefined, news: this.district!.forks[step].clue });
 		return { lines: [`you slip past ${name}.`] };
 	};
@@ -144,6 +167,7 @@ export class Hunt {
 
 	private end = (type: 'left' | 'abandoned') => {
 		if (!this.active) return;
+		this.stages.go('away');
 		this.set(IDLE);
 		this.emit({ type });
 	};

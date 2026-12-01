@@ -7,6 +7,7 @@
  * over, only that wave; after two losses the crew says what to try. Missing rewards make
  * it harder to read, never impossible, and `close` leaves at any moment.
  */
+import { Machine } from '$lib/machine/machine';
 import { REWARDS, type RewardId } from './rewards';
 import type { AnyWave, Gauge, Node } from './wave';
 import { WAVES } from './waves';
@@ -43,7 +44,20 @@ export type Snapshot = {
 };
 
 export class Blackout {
-	private phase: Phase = 'closed';
+	/** It can be left, or walked up to afresh, from anywhere. */
+	readonly phases = new Machine<Phase>({
+		id: 'fight',
+		initial: 'closed',
+		states: {
+			closed: { to: ['door'] },
+			door: { to: ['briefing', 'door', 'closed'] },
+			briefing: { to: ['fight', 'door', 'closed'] },
+			fight: { to: ['lost', 'cleared', 'door', 'closed'] },
+			lost: { to: ['briefing', 'door', 'closed'] },
+			cleared: { to: ['briefing', 'review', 'door', 'closed'] },
+			review: { to: ['door', 'closed'] }
+		}
+	});
 	private index = 0;
 	private darkness = 0;
 	private news = '';
@@ -58,6 +72,7 @@ export class Blackout {
 
 	constructor(private readonly waves: readonly AnyWave[] = WAVES) {
 		this.state = waves[0].init();
+		this.phases.start();
 		this.current = this.build();
 	}
 
@@ -70,6 +85,10 @@ export class Blackout {
 			this.subscribers.delete(run);
 		};
 	};
+
+	private get phase() {
+		return this.phases.state;
+	}
 
 	get open() {
 		return this.phase !== 'closed';
@@ -93,7 +112,7 @@ export class Blackout {
 	};
 
 	close = () => {
-		this.phase = 'closed';
+		if (this.open) this.phases.go('closed');
 		this.publish();
 	};
 
@@ -101,12 +120,12 @@ export class Blackout {
 	proceed = () => {
 		if (this.phase === 'door') this.reset('briefing');
 		else if (this.phase === 'briefing') {
-			this.phase = 'fight';
+			this.phases.go('fight');
 			this.publish();
 		} else if (this.phase === 'lost') this.reset('briefing');
 		else if (this.phase === 'cleared') {
 			if (this.index === this.waves.length - 1) {
-				this.phase = 'review';
+				this.phases.go('review');
 				this.publish();
 			} else {
 				this.index++;
@@ -162,15 +181,15 @@ export class Blackout {
 	private settle = () => {
 		if (this.darkness >= 100) {
 			this.losses++;
-			this.phase = 'lost';
+			this.phases.go('lost');
 		} else if (this.spec.solved(this.state)) {
-			this.phase = 'cleared';
+			this.phases.go('cleared');
 		}
 		this.publish();
 	};
 
 	private reset = (phase: Phase) => {
-		this.phase = phase;
+		this.phases.go(phase);
 		this.state = this.spec.init();
 		this.darkness = 0;
 		this.news = '';
