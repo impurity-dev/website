@@ -1,0 +1,11 @@
+/** What `watcher` shows the rest of the app: rules and data. No screens, no 3D. */
+export { eyeMood } from './eye-mood';
+export { DOWN_SECONDS, fleet } from './fleet';
+export { huntLevel } from './hunt-level';
+export { Outages } from './outages';
+export { RULES } from './rules';
+export { RESTART_SECONDS, SERVICES, services } from './services';
+export { watcher } from './store';
+export { Watcher, type WatcherEvent, type WatcherSnapshot } from './watcher';
+export type { WatcherEvents } from './messages';
+export type { ScriptedPhase } from './watcher';

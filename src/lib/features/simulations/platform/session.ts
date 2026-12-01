@@ -1,5 +1,5 @@
 /** One running cluster, shared by the panel and the terminal. */
-import { Runner } from '../viz/runner';
+import { Runner } from '$lib/features/simulations/viz';
 import { Cluster, NODES, STORES } from './cluster';
 import { SCENARIOS, ScenarioRun } from './scenarios';
 import type { NodeId } from './types';

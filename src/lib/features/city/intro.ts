@@ -1,4 +1,4 @@
-import type { WatcherSnapshot } from '$lib/features/watcher/watcher';
+import type { WatcherSnapshot } from '$lib/features/watcher';
 import { clamp01, type Pose } from '$lib/engine/cameras/director';
 import { hubRig } from './hub';
 import { lerp3 } from '$lib/engine/voxels/shapes';

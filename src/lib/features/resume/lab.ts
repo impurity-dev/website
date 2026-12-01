@@ -2,11 +2,11 @@
  * The two live simulations on the résumé page, and which one is in front. The shell's
  * commands drive that one; naming something that only the other has brings it forward.
  */
-import type { Command, Terminal } from '$lib/features/terminal/terminal';
-import { createPipelineCommands, pipelineWords } from '$lib/features/simulations/pipeline/commands';
-import { PipelineSession } from '$lib/features/simulations/pipeline/session';
-import { createSimCommands, simWords } from '$lib/features/simulations/platform/commands';
-import { SimSession } from '$lib/features/simulations/platform/session';
+import type { Command, Terminal } from '$lib/features/terminal';
+import { createPipelineCommands, pipelineWords } from '$lib/features/simulations/pipeline';
+import { PipelineSession } from '$lib/features/simulations/pipeline';
+import { createSimCommands, simWords } from '$lib/features/simulations/platform';
+import { SimSession } from '$lib/features/simulations/platform';
 
 export const LABS = [
 	{

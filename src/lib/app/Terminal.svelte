@@ -1,34 +1,30 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { Messaging } from './messages';
-	import { TerminalManager, type Line, type Terminal } from '$lib/features/terminal/terminal';
-	import { sound } from '$lib/features/audio/engine';
+	import { TerminalManager, type Line, type Terminal } from '$lib/features/terminal';
+	import { DEFAULT_VOLUME, sound } from '$lib/features/audio';
 	import { complete, realmOf } from '$lib/content/fs';
-	import { fleet } from '$lib/features/watcher/fleet';
-	import { SERVICES, services } from '$lib/features/watcher/services';
-	import { story } from '$lib/features/opening/story';
-	import { blackout } from '$lib/features/blackout/game';
-	import { rewardFor } from '$lib/features/rewards/rewards';
-	import { collection } from '$lib/features/rewards/collection';
+	import { fleet } from '$lib/features/watcher';
+	import { DOWN_SECONDS, RESTART_SECONDS, SERVICES, services } from '$lib/features/watcher';
+	import { story } from '$lib/features/opening';
+	import { blackout } from '$lib/features/blackout';
+	import { rewardFor } from '$lib/features/rewards';
+	import { collection } from '$lib/features/rewards';
 	import { createGameCommands } from './game-commands';
-	import { DISTRICTS } from '$lib/features/search/districts';
-	import { hunt } from '$lib/features/search/hunt';
-	import { SPEAKERS } from '$lib/features/opening/script';
-	import { aimFor } from '$lib/features/terminal/aim';
-	import {
-		arrivalLines,
-		createCommands,
-		type NavigationState
-	} from '$lib/features/terminal/commands';
-	import { loadTheme, saveTheme } from '$lib/features/terminal/themes';
-	import { verifyIdentity } from '$lib/features/identity/verify';
-	import TerminalView from '$lib/features/terminal/TerminalView.svelte';
-	import { hintFor } from '$lib/features/terminal/hints';
-	import { THEMES } from '$lib/features/terminal/themes';
-	import Challenge from '$lib/features/watcher/Challenge.svelte';
-	import { RULES } from '$lib/features/watcher/rules';
-	import { watcher } from '$lib/features/watcher/store';
-	import type { WatcherEvent } from '$lib/features/watcher/watcher';
+	import { DISTRICTS } from '$lib/features/search';
+	import { hunt } from '$lib/features/search';
+	import { SPEAKERS } from '$lib/features/opening';
+	import { aimFor } from '$lib/features/terminal';
+	import { arrivalLines, createCommands, type NavigationState } from '$lib/features/terminal';
+	import { loadTheme, saveTheme } from '$lib/features/terminal';
+	import { verifyIdentity } from '$lib/features/identity';
+	import { TerminalView } from '$lib/features/terminal/ui';
+	import { hintFor } from '$lib/features/terminal';
+	import { THEMES } from '$lib/features/terminal';
+	import { Challenge } from '$lib/features/watcher/ui';
+	import { RULES } from '$lib/features/watcher';
+	import { watcher } from '$lib/features/watcher';
+	import type { WatcherEvent } from '$lib/features/watcher';
 	import { getLocation, HUB_ID, toHex } from '$lib/content/locations';
 	type Props = {
 		username: string;
@@ -85,6 +81,9 @@
 		},
 		ping: (paths) => events.emit('shell.pinged', { paths }),
 		drones: fleet.status,
+		serviceNames: SERVICES,
+		restartSeconds: { drone: DOWN_SECONDS, service: RESTART_SECONDS },
+		defaultVolume: DEFAULT_VOLUME,
 		killDrone: (i) => {
 			const killed = fleet.kill(i);
 			if (killed) sound.play('arrive');

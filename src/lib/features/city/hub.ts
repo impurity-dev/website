@@ -1,3 +1,4 @@
+import type { Patrol, HostEye } from '$lib/engine/scene/realm';
 import type { SceneContext } from '@babylonjs/lite';
 import {
 	DESTINATIONS,
@@ -6,32 +7,30 @@ import {
 	type Location,
 	type Rgb
 } from '$lib/content/locations';
-import type { WatcherSnapshot } from '$lib/features/watcher/watcher';
+import type { WatcherSnapshot } from '$lib/features/watcher';
 import type { Pose } from '$lib/engine/cameras/director';
 import { CITADEL, CitadelManager, districtSdf } from './citadel';
 import { along, clusterLinks } from './links';
 import { TrafficManager } from './traffic';
 import { CityManager } from './city';
 import { CloudManager } from './clouds';
-import type { Patrol } from '$lib/features/watcher/flight';
 import type { Spot } from '$lib/engine/effects/spotlights';
 import type { DoorLight } from './door-light';
 import { LightningManager } from './lightning';
 import { OceanManager } from './ocean';
 import { RainManager } from './rain';
 import { SprayManager } from './spray';
-import type { Aim } from '$lib/features/terminal/aim';
+import type { Aim } from '$lib/features/terminal';
 import { screenToWorld, type ScreenPoint, type View } from '$lib/engine/scene/framing';
-import { huntLevel } from '$lib/features/watcher/flight';
-import type { Outages } from '$lib/features/watcher/outages';
-import { services as cluster } from '$lib/features/watcher/services';
-import { allCover } from '$lib/features/opening/approach';
+import { huntLevel } from '$lib/features/watcher';
+import type { Outages } from '$lib/features/watcher';
+import { services as cluster } from '$lib/features/watcher';
+import { allCover } from '$lib/features/opening/world';
 import { DisposableManager } from '$lib/engine/shared/disposable';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import type { ShaderManager } from '$lib/engine/shaders/manager';
 import { VoxelManager } from '$lib/engine/voxels/manager';
-import type { HostEye } from '$lib/features/watcher/eye';
-import { eyeMood } from '$lib/features/watcher/eye-mood';
+import { eyeMood } from '$lib/features/watcher';
 import { facingBasis } from '$lib/engine/voxels/font';
 import { archApex, archOutline, insideArch, PortalVortex, type ArchShape } from './portal';
 import { defaultExit, type Marker, type Realm, type RealmTheme } from '$lib/engine/scene/realm';

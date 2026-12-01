@@ -1,19 +1,21 @@
 <script lang="ts">
-	import { experience } from '$lib/app';
-	import Portrait from '$lib/features/identity/Portrait.svelte';
+	import type { Readable } from 'svelte/store';
+	import { Portrait } from '$lib/features/identity/ui';
 	import { SPEAKERS } from './script';
-	import { story, SWEEP, SWEEP_PERIOD } from './story';
+	import { story } from './story';
+	import { SWEEP, SWEEP_PERIOD } from '$lib/features/stealth';
 
 	type Props = {
 		/** Type a command for the visitor (the button, for taps and the hurried). */
 		onrun: (command: string) => void;
+		/** Changes every tick of the game's clock, for the meter. */
+		frames: Readable<number>;
 	};
-	let { onrun }: Props = $props();
+	let { onrun, frames }: Props = $props();
 
 	/** Characters a second as a message comes in. */
 	const TYPE_SPEED = 75;
 
-	const { frames } = experience;
 	/** Where in the eye's sweep we are, for the meter. */
 	const sweep = $derived.by(() => {
 		void $frames;

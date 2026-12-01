@@ -1,16 +1,17 @@
 <script lang="ts">
-	import { experience } from '$lib/app';
-	import { SWEEP, SWEEP_PERIOD } from '$lib/features/opening/story';
+	import type { Readable } from 'svelte/store';
+	import { SWEEP, SWEEP_PERIOD } from '$lib/features/stealth';
 	import { LANDMARK_NAMES } from './districts';
 	import { hunt } from './hunt';
 
 	type Props = {
 		/** Type a command for the visitor, as the crew channel does. */
 		onrun: (command: string) => void;
+		/** Changes every tick of the game's clock, for the meter. */
+		frames: Readable<number>;
 	};
-	let { onrun }: Props = $props();
+	let { onrun, frames }: Props = $props();
 
-	const { frames } = experience;
 	const sweep = $derived.by(() => {
 		void $frames;
 		return hunt.sweepClock;

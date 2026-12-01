@@ -4,6 +4,7 @@ import { RESUME } from '$lib/content/resume';
 import { arrivalLines, createCommands, type NavigationState } from './commands';
 import { TerminalManager, type Terminal } from './terminal';
 import { DEFAULT_THEME, THEMES } from './themes';
+import { SERVICES } from '$lib/features/watcher/services';
 
 const setup = (cwd = HUB_ID) => {
 	const terminal: Terminal = { print: vi.fn(), error: vi.fn(), input: vi.fn(), clear: vi.fn() };
@@ -32,6 +33,9 @@ const setup = (cwd = HUB_ID) => {
 		}),
 		services: () => [0, 0, 0, 0, 0],
 		killService: vi.fn(() => true),
+		serviceNames: SERVICES,
+		restartSeconds: { drone: 25, service: 20 },
+		defaultVolume: 0.7,
 		watching: () => 'dormant',
 		provoke: vi.fn(),
 		open: vi.fn(),

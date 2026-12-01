@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DESTINATIONS } from '$lib/content/locations';
-import { MERCY, SWEEP } from '$lib/features/opening/story';
+import { MERCY, SWEEP } from '$lib/features/stealth/sweep';
 import { REWARDS } from '$lib/features/rewards/rewards';
 import { createCollection } from '$lib/features/rewards/collection';
 import { DISTRICTS, LANDMARK_NAMES } from './districts';

@@ -1,13 +1,13 @@
 /** The shell's words for the search, what it collects, and the last fight. */
-import type { Command, Terminal } from '$lib/features/terminal/terminal';
-import type { Blackout } from '$lib/features/blackout/game';
+import type { Command, Terminal } from '$lib/features/terminal';
+import type { Blackout } from '$lib/features/blackout';
 import type { CommandBus } from '$lib/core/messaging/command-bus';
 import type { Commands } from './messages';
-import { evidenceFor, REWARDS, rewardFor } from '$lib/features/rewards/rewards';
+import { evidenceFor, REWARDS, rewardFor } from '$lib/features/rewards';
 import { HUB_ID } from '$lib/content/locations';
-import type { createCollection } from '$lib/features/rewards/collection';
-import { DISTRICTS, LANDMARK_NAMES } from '$lib/features/search/districts';
-import type { Hunt, HuntReply } from '$lib/features/search/hunt';
+import type { createCollection } from '$lib/features/rewards';
+import { DISTRICTS, LANDMARK_NAMES } from '$lib/features/search';
+import type { Hunt, HuntReply } from '$lib/features/search';
 
 export type GameHost = {
 	hunt: Hunt;

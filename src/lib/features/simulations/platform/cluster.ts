@@ -19,7 +19,7 @@ import {
 } from './controllers';
 import { RaftNode } from './raft';
 import { Safety } from './safety';
-import { stillShown } from '../viz/wires';
+import { stillShown } from '$lib/features/simulations/viz';
 import {
 	apply,
 	floorOf,

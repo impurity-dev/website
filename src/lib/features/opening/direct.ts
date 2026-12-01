@@ -1,14 +1,12 @@
-import type { Messaging } from '$lib/app/messages';
-import type { ScriptedPhase, Watcher } from '$lib/features/watcher/watcher';
+import { EYE_ACTS } from '$lib/features/stealth';
+import type { Listens, Sends } from '$lib/core/messaging/channels';
+import type { WorldCommands, WorldEvents } from '$lib/engine/messages';
+import type { WatcherEvents } from '$lib/features/watcher';
+import type { StoryEvents } from './messages';
+import type { Watcher } from '$lib/features/watcher';
 import { HUB_ID } from '$lib/content/locations';
-import type { Sight, Story } from './story';
-
-/** What the eye does in the world for each thing the opening says it is doing. */
-const PHASES: Record<Sight, ScriptedPhase> = {
-	clear: 'dormant',
-	turning: 'searching',
-	sweeping: 'locked'
-};
+import type { Story } from './story';
+import type { Sight } from '$lib/features/stealth';
 
 /** Signal lost to a mistimed move, and the least the opening will ever leave you. */
 const SCARE = { damage: 12, floor: 40 } as const;
@@ -17,7 +15,12 @@ const SCARE = { damage: 12, floor: 40 } as const;
  * Plays the opening into the world: takes you between places, makes the eye and drones act
  * their part, and passes later events to the crew for their tips. Returns the unsubscribe.
  */
-export const directStory = (story: Story, watcher: Watcher, { events, commands }: Messaging) => {
+type Channels = {
+	events: Listens<WorldEvents & WatcherEvents & StoryEvents>;
+	commands: Sends<WorldCommands>;
+};
+
+export const directStory = (story: Story, watcher: Watcher, { events, commands }: Channels) => {
 	let place = story.snapshot().place;
 	let sight: Sight | undefined;
 	let visited = false;
@@ -30,7 +33,7 @@ export const directStory = (story: Story, watcher: Watcher, { events, commands }
 			}
 			if (snapshot.beat && snapshot.sight !== sight) {
 				sight = snapshot.sight;
-				watcher.script(sight ? PHASES[sight] : 'dormant');
+				watcher.script(sight ? EYE_ACTS[sight] : 'dormant');
 			}
 		}),
 		events.on('story.advanced', ({ what: event }) => {

@@ -1,12 +1,12 @@
 import { get } from 'svelte/store';
 import type { EventBus } from '$lib/core/messaging/bus';
 import type { Events } from './messages';
-import { scanRequest } from '$lib/features/identity/verify';
-import type { Watcher, WatcherEvent } from '$lib/features/watcher/watcher';
-import { story } from '$lib/features/opening/story';
-import type { SoundEngine } from '$lib/features/audio/engine';
-import { soundMood } from '$lib/features/audio/mood';
-import type { Effect } from '$lib/features/audio/synth';
+import { scanRequest } from '$lib/features/identity';
+import type { Watcher, WatcherEvent } from '$lib/features/watcher';
+import { story } from '$lib/features/opening';
+import type { SoundEngine } from '$lib/features/audio';
+import { soundMood } from '$lib/features/audio';
+import type { Effect } from '$lib/features/audio';
 
 const WATCHER_SOUNDS: Partial<Record<WatcherEvent, Effect>> = {
 	stirring: 'stirring',

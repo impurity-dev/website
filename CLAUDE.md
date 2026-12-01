@@ -26,6 +26,18 @@ Vitest config lives in `vite.config.ts` with two projects: `server` (Node env, `
 
 Work on the city redesign follows `docs/PLAN.md`: don't drop, swap or postpone an item in it without asking the owner first.
 
+### Layout of `src/lib` (by feature; `architecture.test.ts` enforces it)
+
+`routes → app → features → engine → content → core`: a layer uses itself and what is to its right.
+
+- `core/` — the state machine, both buses and their narrow channel types, logging.
+- `content/` — the résumé's words (JSON), their checks, locations, the virtual file system, the font's glyphs.
+- `engine/` — shared 3D: cameras, shaders, voxels, effects, what a realm is. Knows no feature.
+- `features/` — `identity`, `terminal` (the shared shell), `watcher` (rules, HUD, eye, drones), `stealth` (the eye's round, shared), `opening`, `search`, `rewards`, `blackout`, `city` (today's hub), `places` (the five sections), `resume`, `simulations/{platform,pipeline,viz}`, `audio`. Rules, screens, 3D, messages and tests of a feature live together.
+- `app/` — what joins features: the director, scenes, clock, the whole message catalogue, sound direction, the game's terminal (`Terminal.svelte`, `game-commands.ts`), the world (`app/world/`) and startup screens.
+
+Rules: features never import `app` (pass things in: panels get `frames`, the résumé gets `onenter` from its route) and never depend on each other in a circle. From outside a feature import only its entry points: `$lib/features/x` (rules and data; no screens, no 3D), `x/ui` (screens; no 3D) or `x/world` (anything needing Babylon), and list a name there only when someone outside needs it. Inside a feature, import files directly. Each part declares its own messages (`engine/messages.ts`, a feature's `messages.ts`) and takes `Listens`/`Sends` of only what it uses; `app/messages.ts` combines them.
+
 SvelteKit (Svelte 5 runes, Tailwind v4 with a custom `hacker-*` theme in `src/routes/layout.css`) single-page app styled as a retro terminal, with a 3D WebGPU viewport.
 
 ### Two ways in
@@ -76,7 +88,7 @@ New shell words for either (`app/game-commands.ts`) also go in the opening's `BL
 
 ### The opening
 
-After the identity scan comes the tutorial (`features/opening/`): seen by the eye out on the water, saved by a crew (VESPER, ORIN), briefed in their safehouse (`safehouse.ts`, a `safe` realm with no eye or drones; `HIDEOUT` is not a `cd` destination), then led cover to cover to the hub, moving only while the eye looks away. Words are in `script.ts`; `story.ts` is the pure state machine (also the one-time tips afterwards); `direct.ts` plays it into the world (travel via `world.travel`, the eye's acting via `watcher.script`, frights via `watcher.scare`); `Comms.svelte` is the crew channel, whose button sends a `shell.run` command that the terminal runs as typed input. Camera stands on the approach are `STATIONS` (`approach.ts`, which also builds the cover; `EntryController.setStation` glides between them, and the city keeps that water clear, `APPROACH_GAP`). **It must never lock content**: `skip` ends it anywhere, harmless commands always work, waiting beats time out, it cannot trace you, and the crew covers for you after a few catches. The Watcher's clock is paused while it runs.
+After the identity scan comes the tutorial (`features/opening/`): seen by the eye out on the water, saved by a crew (VESPER, ORIN), briefed in their safehouse (`safehouse.ts`, a `safe` realm with no eye or drones; `HIDEOUT` is not a `cd` destination), then led cover to cover to the hub, moving only while the eye looks away. Words are in `script.ts`; `story.ts` is the pure state machine (also the one-time tips afterwards; the eye's round is `features/stealth/sweep.ts`); `direct.ts` plays it into the world (travel via `world.travel`, the eye's acting via `watcher.script`, frights via `watcher.scare`); `Comms.svelte` is the crew channel, whose button sends a `shell.run` command that the terminal runs as typed input. Camera stands on the approach are `STATIONS` (`approach.ts`, which also builds the cover; `EntryController.setStation` glides between them, and the city keeps that water clear, `APPROACH_GAP`). **It must never lock content**: `skip` ends it anywhere, harmless commands always work, waiting beats time out, it cannot trace you, and the crew covers for you after a few catches. The Watcher's clock is paused while it runs.
 
 ### Scale
 
@@ -91,7 +103,7 @@ Content lives in `src/lib/content/`:
 - `resume.ts` — types, checks and assembles the resume every realm renders. **The words live in the JSON files there** (one file per section; guide in its README): change content there, not in rendering code. Field limits and the voxel-font character set are enforced by `content/schema.ts`; a new field goes there, in the `Resume` types, and in whatever renders it. Don't invent resume details — the source is `resume.pdf` (git-ignored, personal details redacted) or the owner — and never add a phone number, address or email. This is a resume site: keep only what would impress a recruiter.
 - `locations.ts` — destination registry (id, title, tagline, accent colour), `cd` path resolution, and `locationDetails` (the resume lines the terminal prints on arrival).
 
-Messages are typed in `app/messages.ts`. A **command** (`CommandBus`) is an instruction with exactly one handler that may refuse it, named `area.verb`; an **event** (`EventBus`) is a fact any number may hear, named `area.happened`. A second handler for a command throws, so release handlers on cleanup. The terminal and viewport talk only through these; the pure rule objects know nothing of them (`app/publish.ts` puts what they announce on the bus). Moves within a scene (`walk`, `blackout.choose`, `story.command`, `watcher.answer`) are direct calls on the rule object, whose reply the caller needs.
+Messages are declared by the part that owns them and combined in `app/messages.ts`. A **command** (`CommandBus`) is an instruction with exactly one handler that may refuse it, named `area.verb`; an **event** (`EventBus`) is a fact any number may hear, named `area.happened`. A second handler for a command throws, so release handlers on cleanup. The terminal and viewport talk only through these; the pure rule objects know nothing of them (`app/publish.ts` puts what they announce on the bus). Moves within a scene (`walk`, `blackout.choose`, `story.command`, `watcher.answer`) are direct calls on the rule object, whose reply the caller needs.
 
 - Commands: `shell.run` (handled by the terminal), `world.travel` (viewport; sent by `cd`), `scene.*` (director).
 - `shell.aimed`: the destination being typed (`features/terminal/aim.ts`); the hub stirs that door, lights its fissures and turns the eye to it. A mouse resting on a door does the same (`pickBreach`).

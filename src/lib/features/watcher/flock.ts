@@ -21,7 +21,9 @@ import type { ShaderManager } from '$lib/engine/shaders/manager';
 import { add3, len3, lerp3, norm3, scale3, sub3 } from '$lib/engine/voxels/shapes';
 import { screenToWorld, searchPoint, type View } from '$lib/engine/scene/framing';
 import { DOWN_SECONDS, DRONE_COUNT, fleet as sharedFleet, type Fleet } from './fleet';
-import { droneState, huntLevel, type Patrol } from './flight';
+import { droneState } from './flight';
+import type { Patrol } from '$lib/engine/scene/realm';
+import { huntLevel } from './hunt-level';
 
 const PATROL_TINT: Rgb = [0.55, 0.72, 1];
 const HUNT_TINT: Rgb = [1, 0.12, 0.1];

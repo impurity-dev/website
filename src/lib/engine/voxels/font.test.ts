@@ -5,12 +5,12 @@ import {
 	GLYPH_HEIGHT,
 	GLYPH_WIDTH,
 	glyphPixels,
-	hasGlyph,
 	layoutText,
 	textHeight,
 	textWidth,
 	wrapText
 } from './font';
+import { hasGlyph } from '$lib/content/glyphs';
 
 describe('glyphs', () => {
 	it('covers letters, digits and common punctuation, case-insensitively', () => {

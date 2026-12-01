@@ -1,5 +1,5 @@
 /** Operating the simulated pipeline from the shell. */
-import type { Command, Terminal } from '$lib/features/terminal/terminal';
+import type { Command, Terminal } from '$lib/features/terminal';
 import { ENTITIES } from './graph';
 import { REGIONS, SLOTS, type Region } from './model';
 import { INVARIANTS, type Invariant } from './safety';

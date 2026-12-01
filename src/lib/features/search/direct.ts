@@ -2,23 +2,26 @@
  * Plays the search into the world: into the district's streets, the eye acting its part,
  * through the door when it is found. Returns the unsubscribe.
  */
-import type { Messaging } from '$lib/app/messages';
-import type { Sight } from '$lib/features/opening/story';
-import type { ScriptedPhase, Watcher } from '$lib/features/watcher/watcher';
+import { EYE_ACTS } from '$lib/features/stealth';
+import type { Listens, Sends } from '$lib/core/messaging/channels';
+import type { WorldCommands } from '$lib/engine/messages';
+import type { ShellCommands } from '$lib/features/terminal';
+import type { SearchEvents } from './messages';
+import type { Sight } from '$lib/features/stealth';
+import type { Watcher } from '$lib/features/watcher';
 import { HUB_ID } from '$lib/content/locations';
 import { streetId } from './districts';
 import type { Hunt } from './hunt';
 
-const PHASES: Record<Sight, ScriptedPhase> = {
-	clear: 'dormant',
-	turning: 'searching',
-	sweeping: 'locked'
-};
-
 /** Signal lost to a mistimed move, and the least a search will ever leave you. */
 const SCARE = { damage: 8, floor: 40 } as const;
 
-export const directHunt = (hunt: Hunt, watcher: Watcher, { events, commands }: Messaging) => {
+type Channels = {
+	events: Listens<SearchEvents>;
+	commands: Sends<WorldCommands & ShellCommands>;
+};
+
+export const directHunt = (hunt: Hunt, watcher: Watcher, { events, commands }: Channels) => {
 	let realm: string | undefined;
 	let sight: Sight | undefined;
 	const off = [
@@ -30,7 +33,7 @@ export const directHunt = (hunt: Hunt, watcher: Watcher, { events, commands }: M
 			}
 			if (realm && snapshot.sight !== sight) {
 				sight = snapshot.sight;
-				watcher.script(PHASES[sight]);
+				watcher.script(EYE_ACTS[sight]);
 			}
 		}),
 		events.on('search.reported', (event) => {

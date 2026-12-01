@@ -13,18 +13,18 @@
  * each scene's `SCENES` entry says whom it reaches.
  */
 import { Machine, type Part, type StateDef } from '$lib/core/machine';
-import type { Blackout } from '$lib/features/blackout/game';
-import type { RewardId } from '$lib/features/rewards/rewards';
+import type { Blackout } from '$lib/features/blackout';
+import type { RewardId } from '$lib/features/rewards';
 import { EventBus } from '$lib/core/messaging/bus';
 import { CommandBus } from '$lib/core/messaging/command-bus';
 import type { Commands, Events, Messaging } from './messages';
-import type { createCollection } from '$lib/features/rewards/collection';
-import { directHunt } from '$lib/features/search/direct';
-import { districtFor } from '$lib/features/search/districts';
-import type { Hunt } from '$lib/features/search/hunt';
-import { directStory } from '$lib/features/opening/direct';
-import type { Story } from '$lib/features/opening/story';
-import type { Watcher } from '$lib/features/watcher/watcher';
+import type { createCollection } from '$lib/features/rewards';
+import { directHunt } from '$lib/features/search';
+import { districtFor } from '$lib/features/search';
+import type { Hunt } from '$lib/features/search';
+import { directStory } from '$lib/features/opening';
+import type { Story } from '$lib/features/opening';
+import type { Watcher } from '$lib/features/watcher';
 import { publish } from './publish';
 import { SCENES, type Clock, type Scene } from './scenes';
 

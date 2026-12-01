@@ -2,28 +2,28 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { directSound } from '$lib/app/sound';
-	import { sound } from '$lib/features/audio/engine';
-	import Blackout from '$lib/features/blackout/Blackout.svelte';
-	import Collection from '$lib/features/rewards/Collection.svelte';
-	import { hunt } from '$lib/features/search/hunt';
-	import HuntPanel from '$lib/features/search/HuntPanel.svelte';
+	import { sound } from '$lib/features/audio';
+	import { Blackout } from '$lib/features/blackout/ui';
+	import { Collection } from '$lib/features/rewards/ui';
+	import { hunt } from '$lib/features/search';
+	import { HuntPanel } from '$lib/features/search/ui';
 	import Boot from '$lib/app/screens/Boot.svelte';
 	import Interactive from '$lib/app/screens/Interactive.svelte';
-	import IdentityScan from '$lib/features/identity/IdentityScan.svelte';
-	import { scanRequest, verifyIdentity } from '$lib/features/identity/verify';
+	import { IdentityScan } from '$lib/features/identity/ui';
+	import { scanRequest, verifyIdentity } from '$lib/features/identity';
 	import Terminal from '$lib/app/Terminal.svelte';
-	import Comms from '$lib/features/opening/Comms.svelte';
-	import { story } from '$lib/features/opening/story';
-	import Hud from '$lib/features/watcher/Hud.svelte';
-	import WatcherOverlay from '$lib/features/watcher/WatcherOverlay.svelte';
-	import { watcher } from '$lib/features/watcher/store';
+	import { Comms } from '$lib/features/opening/ui';
+	import { story } from '$lib/features/opening';
+	import { Hud } from '$lib/features/watcher/ui';
+	import { WatcherOverlay } from '$lib/features/watcher/ui';
+	import { watcher } from '$lib/features/watcher';
 	import Chooser from '$lib/app/screens/Chooser.svelte';
 	import { RESUME } from '$lib/content/resume';
 	import { experience } from '$lib/app';
 	import { startClock } from '$lib/app/clock';
 	import { SCENES } from '$lib/app/scenes';
 	const appName = 'kernel://nexus/tk v9.77.105';
-	const { messages } = experience;
+	const { messages, frames } = experience;
 	const { events, commands } = messages;
 	const openResume = () => goto(resolve('/resume'));
 
@@ -117,9 +117,9 @@
 				{#if scene.panel === 'blackout'}
 					<Blackout onleave={leaveScene} />
 				{:else if scene.panel === 'search'}
-					<HuntPanel onrun={run} />
+					<HuntPanel onrun={run} {frames} />
 				{:else if scene.panel === 'comms'}
-					<Comms onrun={run} />
+					<Comms onrun={run} {frames} />
 				{/if}
 				{#if scene.collection && $story.finished}
 					<Collection {location} onrun={run} />

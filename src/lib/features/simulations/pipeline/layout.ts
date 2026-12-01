@@ -1,5 +1,5 @@
 /** Where everything sits in the picture, as fractions of its width and height. */
-import { wireSet } from '../viz/wires';
+import { wireSet } from '$lib/features/simulations/viz';
 import { other, REGIONS, type Region } from './model';
 import { brokersOf, consumersOf, graphOf, mirrorOf, producersOf } from './system';
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { linkParts } from '$lib/features/terminal/links';
+	import { linkParts } from '$lib/features/terminal';
 	import { lookup } from '$lib/content/fs';
 
 	type Props = {

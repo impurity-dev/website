@@ -16,7 +16,7 @@ import projects from './projects.json';
 import publications from './publications.json';
 import skills from './skills.json';
 import { checkEntry, type Section } from './schema';
-import { hasGlyph } from '$lib/engine/voxels/font';
+import { hasGlyph } from './glyphs';
 
 export type Profile = {
 	name: string;

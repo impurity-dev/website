@@ -218,6 +218,17 @@ Not on the base machine: the timed animations of the boot and identity scan, and
 simulations (phase 2). The old saved app state, which never affected what was shown, was
 removed with its tests.
 
+### Phase 0.6: packages by feature (owner's requirement, added 2026-12-01)
+
+Layers `routes → app → features → engine → content → core`; each feature keeps its rules,
+screens, 3D, messages and tests together and shows three entry points (rules, screens,
+3D). Done before finishing the state machines, so that code is not moved twice.
+
+- **Done when:** the move is its own commit; no wrong-way imports, no cycles between
+  features, no reaching past an entry point, each checked by a test that planted
+  violations turn red; and the usual checks, planted bugs and a browser visit pass, with
+  `/resume` loading no 3D code.
+
 ### Phase 1: blueprint you can walk on paper (gate)
 
 - City topology as data: regions, zones, wards, machines, services, links, buildings.

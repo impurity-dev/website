@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { sound } from '$lib/features/audio/engine';
+	import { sound } from '$lib/features/audio';
 	import { RESUME } from '$lib/content/resume';
 	import { blackout } from './game';
 	import City from './City.svelte';
 	import Services from './Services.svelte';
-	import { evidenceFor, REWARDS } from '$lib/features/rewards/rewards';
+	import { evidenceFor, REWARDS } from '$lib/features/rewards';
 	import { WAVES } from './waves';
 
 	let { onleave }: { /** Walk away from the fight. */ onleave: () => void } = $props();

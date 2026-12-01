@@ -8,7 +8,7 @@
  * it harder to read, never impossible, and `close` leaves at any moment.
  */
 import { Machine } from '$lib/core/machine';
-import { REWARDS, type RewardId } from '$lib/features/rewards/rewards';
+import { REWARDS, type RewardId } from '$lib/features/rewards';
 import type { AnyWave, Gauge, Node } from './wave';
 import { WAVES } from './waves';
 
