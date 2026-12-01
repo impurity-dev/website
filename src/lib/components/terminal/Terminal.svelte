@@ -6,6 +6,12 @@
 	import { fleet } from '../watcher/fleet';
 	import { SERVICES, services } from '../watcher/services';
 	import { story } from '../story/story';
+	import { blackout } from '../blackout/game';
+	import { rewardFor } from '../blackout/rewards';
+	import { collection } from '../hunt/collection';
+	import { createGameCommands } from '../hunt/commands';
+	import { DISTRICTS } from '../hunt/districts';
+	import { hunt } from '../hunt/hunt';
 	import { SPEAKERS } from '../story/script';
 	import { aimFor } from './aim';
 	import { arrivalLines, createCommands, type NavigationState } from './commands';
@@ -48,6 +54,9 @@
 	let showing = false;
 	let theme = $state(loadTheme(typeof window === 'undefined' ? undefined : window.localStorage));
 	const navigate = (move: { from: string; to: string }) => {
+		// going somewhere else ends any search or fight
+		hunt.abandon();
+		blackout.close();
 		// asked first, so the jump already knows if it is being intercepted
 		watcher.travel();
 		bus.emit('goto', move);
@@ -103,6 +112,20 @@
 			sound.configure(changes);
 		}
 	});
+	Object.assign(
+		commands,
+		createGameCommands(terminal, {
+			hunt,
+			collection,
+			blackout,
+			location: () => navigation.cwd,
+			toHub: () => {
+				navigation.cwd = HUB_ID;
+				navigation.dir = '/';
+			},
+			ghost: () => watcher.snapshot().ghost
+		})
+	);
 	arrivalLines(HUB_ID).forEach((line) => terminal.print(line));
 	terminal.print("type 'help' for commands.");
 
@@ -111,7 +134,12 @@
 		bus.on('arrived', ({ to }) => {
 			watcher.arrive();
 			// during the opening the crew does the talking
-			if (!story.active) arrivalLines(to).forEach((line) => terminal.print(line));
+			if (!story.active) {
+				arrivalLines(to).forEach((line) => terminal.print(line));
+				const reward = rewardFor(to);
+				if (reward && !collection.has(reward.id))
+					terminal.print(`  something here will matter later. when you have looked: take`);
+			}
 			scrollToBottom();
 		})
 	);
@@ -196,12 +224,21 @@
 		if (reply.error) terminal.error(reply.error);
 		showing = false;
 		if (!reply.handled) terminalManager.exec(line);
+		const [name] = line.trim().split(/\s+/);
+		// 'cd' to where the shell already is still means: stop searching and go there
+		if (name === 'cd' && (hunt.active || blackout.open)) {
+			hunt.leave();
+			blackout.close();
+		}
+		// the search and the fight are watched in the world, not in the log
+		if ((name === 'hunt' && hunt.active) || (name === 'walk' && hunt.active)) showing = true;
+		if (name === 'blackout' && blackout.open) showing = true;
 		if (lines.slice(before).some((l) => l.type === 'stderr')) sound.play('error');
 		// Open the log so output can be read; travelling stays collapsed to show the flight.
 		// during the opening the log opens only when a command has something to show
 		// something shown in the world is looked at there, so the log folds out of its way
 		const failed = lines.slice(before).some((l) => l.type === 'stderr');
-		if (navigation.cwd === cwd) collapsed = reply.handled || (showing && !failed);
+		if (navigation.cwd === cwd || showing) collapsed = reply.handled || (showing && !failed);
 		cwd = navigation.cwd;
 		dir = navigation.dir;
 		scrollToBottom();
@@ -243,7 +280,9 @@
 		bus.on('pick', ({ to }) => {
 			if (watcher.snapshot().encounter || watcher.snapshot().traced || story.active) return;
 			input = '';
-			run(`cd ${to}`);
+			// the first visit to a district is a search for its door
+			const reward = rewardFor(to);
+			run(reward && !collection.has(reward.id) ? `hunt ${to}` : `cd ${to}`);
 			// a touch screen would throw up its keyboard
 			if (window.matchMedia('(pointer: fine)').matches) requestAnimationFrame(focusInput);
 		})
@@ -296,6 +335,9 @@
 
 	/** Words some commands expect that are not paths. */
 	const WORDS = {
+		hunt: () => DISTRICTS.map((d) => d.realm),
+		walk: () => hunt.fork?.ways.map((w) => w.side) ?? [],
+		blackout: () => ['exit'],
 		theme: () => THEMES.map((t) => t.id),
 		audio: () => ['on', 'off'],
 		volume: () => ['up', 'down'],

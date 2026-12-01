@@ -23,8 +23,10 @@
 		station?: number;
 		/** Who on the crew channel is talking. */
 		speaker?: string;
+		/** The district being searched, and how far in. */
+		search?: { realm: string; step: number };
 	};
-	let { bus, intro = false, onintroend, onready, station, speaker }: Props = $props();
+	let { bus, intro = false, onintroend, onready, station, speaker, search }: Props = $props();
 	let canvas = $state<HTMLCanvasElement>(null!);
 	let manager = $state<ViewportManager | undefined>(undefined);
 
@@ -41,6 +43,12 @@
 	$effect(() => {
 		const who = speaker;
 		if (status === 'ready') untrack(() => controller?.speak(who));
+	});
+	$effect(() => {
+		const realm = search?.realm;
+		const step = search?.step;
+		if (status === 'ready' && realm !== undefined && step !== undefined)
+			untrack(() => controller?.setStreet(realm, step));
 	});
 	$effect(() => {
 		const stand = station;

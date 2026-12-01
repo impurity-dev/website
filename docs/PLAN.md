@@ -1,0 +1,250 @@
+# Unified plan: the city is the system
+
+One city that is also one distributed system. Walking it follows a request through the
+system; what happens to the system happens to the city; the last fight is an outage in the
+streets you walked. Ideas come from _Designing Data-Intensive Applications_ (DDIA) and
+from container orchestrators (never named on screen).
+
+## Rules for carrying this out
+
+1. An item is **done** only when its "done when" is shown: a test, and for anything
+   visible, a real browser capture.
+2. Nothing is dropped, replaced or postponed without the owner agreeing. A change of
+   approach is asked about first, not reported afterwards.
+3. Every report lists the phase's items as done, not done or changed.
+4. Content is never locked: `cd`, `skip`, `ghost`, `blackout` and `/resume` always work.
+5. Claims about the owner come only from `src/lib/content/`.
+
+## 1. What is outstanding today
+
+### Promised for the redesign, missing or only partly built
+
+| #   | Item                                                    | Today                                                                | Phase   |
+| --- | ------------------------------------------------------- | -------------------------------------------------------------------- | ------- |
+| A1  | The hub is a city you travel through                    | The old tower hub, with five separate street scenes behind its gates | 3       |
+| A2  | Doors are buildings you search for                      | Two forks and three landmarks in a side scene                        | 3       |
+| A3  | A reward at the **end** of each section                 | `take` works the moment you arrive                                   | 5       |
+| A4  | Rewards help in the fight                               | They only change what is shown; no wave rule reads them              | 6       |
+| A5  | The crew introduces the rewards and the fight           | No dialogue mentions either                                          | 5       |
+| A6  | The opening leads into the new journey                  | One line changed                                                     | 5       |
+| A7  | The signal pulses from the right direction              | Text and a highlighted button                                        | 3       |
+| A8  | Epic, scary boss: city darkening, the Eye feeding on it | A flat drawing behind panels                                         | 6       |
+| A9  | The boss runs on a real engine                          | A separate small model, a third simulation                           | 2, 6    |
+| A10 | Test with a non-engineer before building on it          | Skipped                                                              | 3, 6, 9 |
+
+### Correctness
+
+| #   | Item                                                                                                                                                                                      | Phase                      |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| B1  | The Split wave calls newest-write-wins a "safe merge rule". It converges, but silently discards concurrent writes. The wave and its lesson must say so and teach a merge that keeps them. | 0 (wording), 2 (mechanism) |
+| B2  | The résumé pipeline uses the same rule for statuses and dependencies. State the trade-off there; decide per kind of data whether losing a concurrent write is acceptable.                 | 2                          |
+| B3  | The pipeline assumes its leadership and group coordinators never fail. In the city they run on the consensus store.                                                                       | 2                          |
+
+### Left over from earlier work
+
+| #   | Item                                                                                                                                                                                                                                  | Phase              |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| C1  | `CLAUDE.md` still says four realms are old-style; the code builds all of them as explorable places                                                                                                                                    | 0                  |
+| C2  | The static adapter (4.x) expects a newer SvelteKit than is installed                                                                                                                                                                  | 0                  |
+| C3  | Pipeline lab is overloaded from about 7 events/s; the slider reaches 25 and nothing explains it                                                                                                                                       | 0                  |
+| C4  | Lab not re-checked in a browser after its last changes                                                                                                                                                                                | 0                  |
+| C5  | Planted-bug scripts live only in temporary storage; none exist for the Blackout or search                                                                                                                                             | 0, then each phase |
+| C6  | Phones: side landmarks partly off screen; other views need a full pass                                                                                                                                                                | 8                  |
+| C7  | Sound has been measured, never listened to; the new scenes have no sound of their own                                                                                                                                                 | 8                  |
+| C8  | Speed only measured on an RTX 4080; motion judged from still frames                                                                                                                                                                   | 8, 9               |
+| C9  | Reduced motion only partly checked                                                                                                                                                                                                    | 8                  |
+| C10 | Career facts unconfirmed: new summary and "Distributed Applications Expert", project evidence, the derived projects, combined Liberty Mutual roles, "Principal Engineer 3.5 years after joining", Rust and Python with no job example | 9 (owner)          |
+| C11 | Permission to describe current Oracle work publicly                                                                                                                                                                                   | 9 (owner)          |
+| C12 | No host chosen; nothing published                                                                                                                                                                                                     | 9 (owner)          |
+
+Older hub requests (one shared heartbeat, the eye's gaze affecting everything, calmer
+rain, a clearer tower and districts) are absorbed into phases 3 and 4, where the old hub
+is replaced.
+
+## 2. The city blueprint
+
+### What each thing in the city means
+
+| In the city                         | In the system                     | DDIA idea                  |
+| ----------------------------------- | --------------------------------- | -------------------------- |
+| Landmass                            | Region                            | multi-region replication   |
+| Walled ward on its own rock         | Availability zone                 | correlated failure         |
+| Building                            | Machine                           | partial failure            |
+| Lit module assembling on a building | Service instance being scheduled  | self-healing               |
+| Street of one colour                | A service and its replicas        | stateless scaling          |
+| Light travelling a street           | Request                           | latency, timeouts, retries |
+| Canal with barges                   | Partitioned log with messages     | streams                    |
+| Beacon on one of three towers       | Shard leader and its followers    | replication, failover      |
+| Bridge                              | Network link; it can be cut       | unreliable networks        |
+| Roof lamp                           | Machine agent's heartbeat         | failure detection          |
+| The central tower                   | Control plane and consensus store | consensus, leases, fencing |
+
+Every moving thing must come from system state. Decoration that looks like traffic or
+failure but means nothing is removed.
+
+### Layout: the route is a request's journey
+
+```
+                 WEST REGION (replica, seen across the water)
+                              ║ bridge: cross-region replication
+ harbour ─► EDGE ─► SERVICE ROW ─► CACHE MARKET ─► LEDGER QUARTER
+            ingress  gateway, APIs   hot keys       shards: leader + 2 followers,
+            limits   instances                      one per zone
+                         │                              │ outbox
+                         │                              ▼
+                         │                      THE CANALS (log, consumers, dead letters)
+                         │                              ▼
+                         │                      DERIVED YARDS (graph, search, batch)
+                         ▼
+              THE TOWER: control plane (consensus store, scheduler, controllers).
+              The Watcher has seized it. It is visible from everywhere.
+```
+
+Three zones cut across the east region, so losing a zone damages every ward but destroys
+none. Each stateful quorum has one member in each zone.
+
+### Where the résumé lives (proposed)
+
+| Section    | Building                              | Why there                                       | Reward and what it does in the fight                                                               |
+| ---------- | ------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| about      | The Registry, at the Edge             | where identity is resolved                      | **Objective:** set what is shed first; shed the wrong thing without it                             |
+| skills     | The Platform Works, Service Row       | capabilities run as services                    | **Kit:** safe forms of actions (gradual rollback, backoff with jitter); without it only blunt ones |
+| experience | The Ledger Archive, Ledger Quarter    | an append-only record in order                  | **Lens:** metrics and traces on the city; without it, symptoms only                                |
+| projects   | The Derived Yards                     | the knowledge graph and replay are derived data | **Map and Replay:** dependency lines, blast radius, replay from the log                            |
+| contact    | The Relay, at the inter-region bridge | the line out                                    | **Line:** call for help at any time                                                                |
+
+### Travelling it
+
+- Cover to cover between places that are really connected. You can only walk along a
+  street, canal or bridge, so the route teaches the architecture.
+- The first visit is guided along a request's path; afterwards any order.
+- A `map` view shows the same city as an architecture diagram, with your position and the
+  live health of each part. It is also the phone's way of staying oriented.
+- Each ward has one thing to find out by watching the system (follow a request to its
+  database, find which tower leads), which leads to the section's building.
+- Shell words act on what you see: `ps`, `kill`, `cat`, `ls` as now, plus `trace` (follow
+  one request through the streets), `top` and `logs`.
+- `cd <section>` still goes straight there.
+
+## 3. The engine
+
+One pure, seeded, deterministic system model in `src/lib/system/`, used by the city, the
+Blackout and the résumé lab. One clock, one network, one set of node identities.
+
+- **Reused:** consensus, scheduler, controllers and machine agents from `resume/sim/`;
+  the replicated log, consumers, mirrors, graph, dead letters and replay from
+  `resume/pipeline/`.
+- **New:** topology of regions, zones and machines; request path with timeouts, retries,
+  backoff, circuit breakers and rate limits; cache with hot keys and stampedes;
+  partitioned database with single-leader replication per shard, replication lag, failover
+  with fencing, and rebalancing; outbox between database and log; load shedding by
+  priority; merges that keep concurrent writes where they matter.
+- **Live checks:** no acknowledged write lost under the stated durability setting, one
+  leader per term, stale leaders fenced, partition and consumer limits respected, regions
+  converge, no concurrent write dropped where the data forbids it.
+- Where the model simplifies, the code and a `man` page say how.
+
+## 4. Phases
+
+Each ends playable, with tests, planted-bug checks (in a copy), browser captures and the
+item list. **Gate** means the owner approves before the next phase starts.
+
+### Phase 0: solid ground
+
+- Commit the current first pass (owner's go-ahead).
+- B1 wording, C1, C2, C3 (say on the page when consumers are saturated), C4.
+- C5: move the planted-bug runner into `scripts/`, working only on a copy.
+- **Done when:** all checks pass and the lab is captured in a browser.
+
+### Phase 1: blueprint you can walk on paper (gate)
+
+- City topology as data: regions, zones, wards, machines, services, links, buildings.
+- The `map` view drawn from that data.
+- Tests: every quorum spans three zones; every street matches a real dependency; every
+  section's building is reachable; losing any one zone leaves each quorum a majority.
+- **Done when:** the owner has looked at the map and approved layout and section placement.
+
+### Phase 2: one engine
+
+- Join the two existing simulations, then add the new parts in this order: request path,
+  database, cache, outbox, shedding, merges (B1, B2, B3).
+- **Done when:** random-fault runs keep every check, each check has a planted bug that
+  turns a test red, and a 40-minute healthy run raises no alert.
+
+### Phase 3: the city, first slice (gate)
+
+- Replaces the tower hub, the street scenes and the old search routes.
+- Whole city greyboxed; Edge, Service Row and Ledger Quarter finished.
+- Camera stops, cover to cover along links, directional signal pulse, drones and the eye.
+- Everything shown is driven by the engine; killing something changes the city.
+- Desktop and phone framing for every stop from the start; only nearby wards are drawn.
+- **Done when:** 60 fps on the test GPU, captures of every stop at both sizes, and one
+  non-engineer has walked it unaided. The owner judges whether it reads as a city and a
+  system.
+
+### Phase 4: the whole living city
+
+- Cache Market, Canals, Derived Yards, the Tower and the west region.
+- Scheduling, failover, lag, hot keys, backlog and partitions all visible; one heartbeat
+  and the eye's gaze tied to system state; rain and noise turned down so signals read.
+- `trace`, `top`, `logs`, `map`.
+- **Done when:** each row of the meaning table has a capture of it happening.
+
+### Phase 5: the journey
+
+- Section buildings as doors into the existing interiors.
+- A reward at the end of a section: earned after finishing something inside it, with a
+  one-press skip so the résumé is never gated.
+- Crew dialogue for each ward, reward and the fight; the opening ends in the city.
+- **Done when:** one full run from "Hack in" to the Tower, captured, with `skip` and `cd`
+  working at every step.
+
+### Phase 6: the Blackout, in the city (gate)
+
+- The four waves become fault scripts on the engine, played on the real city in 3D: wards
+  go dark, canals back up, the bridge breaks, the eye grows as the system fails.
+- Actions are applied to places. Each reward changes what you can **do** as in the table;
+  every wave stays winnable with none.
+- Climb into the Tower for the last wave and a distinct ending: the control plane is taken
+  back and the city lights up ward by ward. Then the incident review and contact.
+- Skipping jokes kept. Own music and effects.
+- The old blackout model and flat city drawing are deleted.
+- **Done when:** every wave is won in a browser both fully equipped and with nothing, each
+  tempting mistake is shown to behave as stated, and a non-engineer can say afterwards why
+  their mistakes failed.
+
+### Phase 7: the résumé lab on the same engine
+
+- Both lab panels become views of the one engine; the two old simulations are removed.
+- `/resume` still never loads 3D code, works without JavaScript and prints correctly.
+- **Done when:** the old lab's tests pass or have equivalents, with captures and printout.
+
+### Phase 8: every screen and sense
+
+- C6 to C9: phones at 390x780 and 375x667, a weaker GPU (and a stated message without
+  WebGPU), reduced motion, keyboard-only play, listening to the audio, load time.
+- **Done when:** a checklist of every scene on every setting is filled in with captures.
+
+### Phase 9: truth and release
+
+- Two non-engineers and one engineer play it; fix what they trip on.
+- Owner confirms C10 and C11, chooses a host (C12). Publishing happens only on request.
+
+## 5. Size and risk
+
+This is the largest change so far: several long working sessions. The riskiest parts:
+
+- **Joining the simulations (phase 2).** They have separate clocks and networks. If
+  joining costs more than rebuilding on a shared core, that is raised before choosing.
+- **One big 3D city (phases 3, 4).** Voxel count and legibility. Zones of the city are
+  drawn only when near; the slice in phase 3 tests this early.
+- **Too clever for a recruiter.** Gates in phases 3 and 6 test with real people. `cd` and
+  `/resume` remain the quick way.
+
+## 6. Decisions needed before phase 1
+
+1. **Section placement** in the table above: approve or change.
+2. **Route:** guided first visit, free afterwards (recommended), or free from the start.
+3. **West region:** seen across the water and entered only during the Blackout
+   (recommended: half the content to build), or explorable throughout.
+4. **Résumé lab:** move onto the shared engine in phase 7 (recommended), or keep as is.
