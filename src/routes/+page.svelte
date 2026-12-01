@@ -1,27 +1,27 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { directSound } from '$lib/audio/director';
-	import { sound } from '$lib/audio/engine';
-	import Blackout from '$lib/components/blackout/Blackout.svelte';
-	import Collection from '$lib/components/hunt/Collection.svelte';
-	import { hunt } from '$lib/components/hunt/hunt';
-	import HuntPanel from '$lib/components/hunt/HuntPanel.svelte';
-	import Boot from '$lib/components/boot/Boot.svelte';
-	import Interactive from '$lib/components/interactive/Interactive.svelte';
-	import IdentityScan from '$lib/components/identity/IdentityScan.svelte';
-	import { scanRequest, verifyIdentity } from '$lib/components/identity/verify';
-	import Terminal from '$lib/components/terminal/Terminal.svelte';
-	import Comms from '$lib/components/story/Comms.svelte';
-	import { story } from '$lib/components/story/story';
-	import Hud from '$lib/components/watcher/Hud.svelte';
-	import WatcherOverlay from '$lib/components/watcher/WatcherOverlay.svelte';
-	import { watcher } from '$lib/components/watcher/store';
-	import Chooser from '$lib/components/chooser/Chooser.svelte';
-	import { RESUME } from '$lib/world/resume';
-	import { experience } from '$lib/experience';
-	import { startClock } from '$lib/experience/clock';
-	import { SCENES } from '$lib/experience/scenes';
+	import { directSound } from '$lib/app/sound';
+	import { sound } from '$lib/features/audio/engine';
+	import Blackout from '$lib/features/blackout/Blackout.svelte';
+	import Collection from '$lib/features/rewards/Collection.svelte';
+	import { hunt } from '$lib/features/search/hunt';
+	import HuntPanel from '$lib/features/search/HuntPanel.svelte';
+	import Boot from '$lib/app/screens/Boot.svelte';
+	import Interactive from '$lib/app/screens/Interactive.svelte';
+	import IdentityScan from '$lib/features/identity/IdentityScan.svelte';
+	import { scanRequest, verifyIdentity } from '$lib/features/identity/verify';
+	import Terminal from '$lib/app/Terminal.svelte';
+	import Comms from '$lib/features/opening/Comms.svelte';
+	import { story } from '$lib/features/opening/story';
+	import Hud from '$lib/features/watcher/Hud.svelte';
+	import WatcherOverlay from '$lib/features/watcher/WatcherOverlay.svelte';
+	import { watcher } from '$lib/features/watcher/store';
+	import Chooser from '$lib/app/screens/Chooser.svelte';
+	import { RESUME } from '$lib/content/resume';
+	import { experience } from '$lib/app';
+	import { startClock } from '$lib/app/clock';
+	import { SCENES } from '$lib/app/scenes';
 	const appName = 'kernel://nexus/tk v9.77.105';
 	const { messages } = experience;
 	const { events, commands } = messages;
@@ -81,7 +81,7 @@
 		// the 3D code is only fetched once someone has asked for it
 		if (!inside) return;
 		(async () => {
-			const mod = await import('$lib/components/viewport/Viewport.svelte');
+			const mod = await import('$lib/app/world/Viewport.svelte');
 			Viewport = mod.default;
 			mounted = true;
 		})();

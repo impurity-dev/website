@@ -1,0 +1,83 @@
+/**
+ * The plain résumé's shell: the same file system and the same exploring commands as the
+ * interactive world, where `cd` and `cat` move the page, plus the controls of the live
+ * simulations.
+ */
+import { createFsCommands } from '$lib/features/terminal/shell-fs';
+import type { NavigationState } from '$lib/features/terminal/commands';
+import type { Command, Terminal } from '$lib/features/terminal/terminal';
+import { findTheme, THEMES, type TerminalTheme } from '$lib/features/terminal/themes';
+import { createLabCommands, type Lab } from './lab';
+
+export type ResumeHost = {
+	show: (dir: string, file?: string) => void;
+	ping: (paths: string[]) => void;
+	history: () => readonly string[];
+	theme: () => TerminalTheme;
+	setTheme: (theme: TerminalTheme) => void;
+	reveal: () => void;
+	print: () => void;
+	hack: () => void;
+};
+
+export const WELCOME = [
+	'this page is a file system: ls, cd experience, cat */highlights.log, grep kafka /',
+	"two live systems to break: scenario region-partition, kill broker-e1, status, trace. 'help' for all."
+];
+
+const ok = (args: string[]) => ({ ok: true as const, args });
+
+/** Exploring commands that mean the same on a page as in the world. */
+const SHARED = ['pwd', 'ls', 'cd', 'cat', 'tree', 'find', 'grep', 'open', 'history'] as const;
+
+export const createResumeCommands = (
+	terminal: Terminal,
+	state: NavigationState,
+	lab: Lab,
+	host: ResumeHost
+): Record<string, Command> => {
+	const files = createFsCommands(terminal, () => {}, state, {
+		show: host.show,
+		ping: host.ping,
+		history: host.history,
+		open: (href) => void window.open(href, '_blank', 'noopener,noreferrer'),
+		// the world's processes; here `ps` and `kill` act on the simulations instead
+		drones: () => [],
+		killDrone: () => false,
+		services: () => [],
+		killService: () => false,
+		watching: () => '',
+		provoke: () => {}
+	});
+	const simple = (desc: string, run: () => void): Command => ({ desc, parse: ok, run });
+
+	const commands: Record<string, Command> = {
+		help: simple('list commands', () => {
+			for (const [name, { desc }] of Object.entries(commands))
+				terminal.print(`${name.padEnd(11)} ${desc}`);
+		}),
+		...Object.fromEntries(SHARED.map((name) => [name, files[name]])),
+		...createLabCommands(terminal, lab, host.reveal),
+		theme: {
+			desc: 'change colours: theme [name]',
+			parse: (args) =>
+				args.length > 1 || (args[0] && !findTheme(args[0]))
+					? { ok: false, error: "theme: unknown theme (try 'theme')" }
+					: ok(args),
+			run: ([arg]) => {
+				const next = findTheme(arg);
+				if (next) {
+					host.setTheme(next);
+					terminal.print(`theme set to ${next.name}`);
+				} else {
+					for (const { id, name } of THEMES) terminal.print(`${id.padEnd(21)} ${name}`);
+				}
+			}
+		},
+		whoami: simple('who you are here', () => terminal.print('guest')),
+		clear: simple('clear the screen', () => terminal.clear()),
+		print: simple('print this résumé, or save it as a PDF', host.print),
+		hack: simple('open the interactive version', host.hack)
+	};
+	return commands;
+};

@@ -1,4 +1,4 @@
-import type { ShaderSources } from '$lib/components/viewport/shaders/manager';
+import type { ShaderSources } from '$lib/engine/shaders/manager';
 
 /** Names a WGSL source reads from `<block>.<name>`, e.g. `shaderUniforms.time`. */
 export const referencedFields = (source: string, block: 'shaderUniforms' | 'shaderSystem') =>

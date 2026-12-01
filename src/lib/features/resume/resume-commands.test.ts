@@ -1,0 +1,123 @@
+import { describe, expect, it, vi } from 'vitest';
+import { walk } from '$lib/content/fs';
+import { TerminalManager, type Terminal } from '$lib/features/terminal/terminal';
+import { DEFAULT_THEME } from '$lib/features/terminal/themes';
+import { elementFor } from './navigate';
+import { createResumeCommands } from './resume-commands';
+import { Lab, labWords } from './lab';
+import { PipelineSession } from '$lib/features/simulations/pipeline/session';
+import { SimSession } from '$lib/features/simulations/platform/session';
+
+const setup = () => {
+	const terminal: Terminal = { print: vi.fn(), error: vi.fn(), input: vi.fn(), clear: vi.fn() };
+	const host = {
+		show: vi.fn(),
+		ping: vi.fn(),
+		history: () => [],
+		theme: () => DEFAULT_THEME,
+		setTheme: vi.fn(),
+		reveal: vi.fn(),
+		print: vi.fn(),
+		hack: vi.fn()
+	};
+	const state = { cwd: 'hub', dir: '/' };
+	const lab = new Lab(new PipelineSession(7), new SimSession(7));
+	const commands = createResumeCommands(terminal, state, lab, host);
+	const shell = new TerminalManager({ terminal, commands });
+	const run = async (line: string) => {
+		vi.mocked(terminal.print).mockClear();
+		await shell.exec(line);
+		return vi
+			.mocked(terminal.print)
+			.mock.calls.map(([l]) => l)
+			.join('\n');
+	};
+	return { run, host, state, lab, terminal, commands };
+};
+
+describe('the résumé shell', () => {
+	it('moves the page as you move about', async () => {
+		const { run, host, state } = setup();
+		await run('cd experience');
+		expect(host.show).toHaveBeenLastCalledWith('/experience');
+		await run('cd oracle');
+		expect(state.dir).toBe('/experience/oracle');
+		await run('cat role.txt');
+		expect(host.show).toHaveBeenLastCalledWith('/experience/oracle', '/experience/oracle/role.txt');
+	});
+
+	it('reads and searches the same files as the world', async () => {
+		const { run } = setup();
+		expect(await run('cat experience/*/highlights.log')).toContain('99.99%+');
+		expect(await run('grep kafka /')).toContain('/experience/oracle');
+	});
+
+	it('drives the pipeline first, and the platform when named or addressed', async () => {
+		const { run, lab } = setup();
+		expect(lab.active).toBe('pipeline');
+		expect(await run('get nodes')).toContain('broker-e1');
+		await run('kill broker-e1');
+		expect(lab.pipeline.pipeline.isUp('broker-e1')).toBe(false);
+		// only the platform has a node-2, so that is the one meant
+		await run('kill node-2');
+		expect(lab.active).toBe('platform');
+		expect(lab.platform.cluster.isUp('node-2')).toBe(false);
+		expect(await run('get nodes')).toContain('store-1');
+		await run('trace');
+		expect(lab.active).toBe('pipeline');
+		await run('lab platform');
+		expect(lab.active).toBe('platform');
+	});
+
+	it('plays either system’s scenarios, and shares the words that mean the same', async () => {
+		const { run, lab, terminal } = setup();
+		await run('scenario bad-rollout');
+		expect(lab.active).toBe('platform');
+		await run('scenario region-partition');
+		expect(lab.active).toBe('pipeline');
+		expect(lab.pipeline.pipeline.partitioned).toBe(true);
+		await run('heal');
+		expect(lab.pipeline.pipeline.partitioned).toBe(false);
+		expect(await run('status')).toContain('SLO');
+		await run('lab platform');
+		expect(await run('status')).toContain('state store');
+		await run('kill mars');
+		expect(terminal.error).toHaveBeenCalled();
+		expect(lab.active).toBe('platform');
+	});
+
+	it('hints with the words of whichever system the command belongs to', () => {
+		const { lab, commands } = setup();
+		const words = labWords(lab);
+		expect(words.kill()).toContain('broker-w2');
+		expect(words.drain()).toContain('node-3');
+		lab.show('platform');
+		expect(words.kill()).toContain('store-2');
+		expect(words.safeguard()).toContain('ordering');
+		expect(commands.kill.desc).toContain('break it');
+	});
+
+	it('prints, hacks in, and lists all it can do', async () => {
+		const { run, host, commands } = setup();
+		await run('print');
+		await run('hack');
+		expect(host.print).toHaveBeenCalled();
+		expect(host.hack).toHaveBeenCalled();
+		const help = await run('help');
+		for (const name of Object.keys(commands)) expect(help).toContain(name);
+		expect(Object.keys(commands)).not.toContain('ghost');
+	});
+});
+
+describe('finding a path on the page', () => {
+	const page = new Set(['/', '/experience', '/experience/oracle', '/skills']);
+	const find = (path: string) => (page.has(path) ? ({ path } as unknown as Element) : null);
+	const found = (path: string) => (elementFor(path, find) as unknown as { path: string }).path;
+
+	it('takes the element for the path, or the nearest above it', () => {
+		expect(found('/experience/oracle/role.txt')).toBe('/experience/oracle');
+		expect(found('/skills/languages.txt')).toBe('/skills');
+		expect(found('/contact/linkedin.url')).toBe('/');
+		for (const { path } of walk('/', true)) expect(found(path)).toBeDefined();
+	});
+});

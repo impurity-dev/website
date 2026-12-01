@@ -1,6 +1,6 @@
 <script lang="ts">
-	import ResumePage from '$lib/components/resume/ResumePage.svelte';
-	import { RESUME } from '$lib/world/resume';
+	import ResumePage from '$lib/features/resume/ResumePage.svelte';
+	import { RESUME } from '$lib/content/resume';
 
 	const { profile } = RESUME;
 </script>
