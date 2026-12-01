@@ -54,7 +54,11 @@ export const TUNING = {
 	sessionTimeout: 1500,
 	/** The service level objective: visible in its own region within this. */
 	slo: 1500,
-	sloTarget: 0.99
+	sloTarget: 0.99,
+	/** Consumers are saturated when the backlog stays above this many records ... */
+	backlog: 50,
+	/** ... for this many samples running. A healthy pipeline's backlog keeps returning to it. */
+	backlogSamples: 10
 } as const;
 
 export type Kind = 'producer' | 'broker' | 'consumer' | 'mirror' | 'graph';
@@ -1137,10 +1141,17 @@ export class Pipeline {
 		};
 	}
 
+	/** Records have been arriving faster than they can be applied for a while. */
+	get saturated() {
+		const recent = this.history.slice(-TUNING.backlogSamples);
+		return recent.length === TUNING.backlogSamples && recent.every((s) => s.lag > TUNING.backlog);
+	}
+
 	/** What is wrong right now, as an operator would put it. */
 	symptoms = () => {
 		const out: string[] = [];
 		if (this.offline) out.push('partitions offline');
+		if (this.saturated) out.push('consumers saturated');
 		if (this.underReplicated) out.push('under-replicated');
 		if (this.sli < 0.97) out.push('latency SLO breached');
 		if (REGIONS.some((r) => this.mirrorLag(r) > 14)) out.push('regions falling behind');

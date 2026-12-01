@@ -1,5 +1,6 @@
 import { get } from 'svelte/store';
-import type { EventBus, Events } from '../components/events/bus';
+import type { EventBus } from '../components/events/bus';
+import type { Events } from '../components/events/messages';
 import { scanRequest } from '../components/identity/verify';
 import type { Watcher, WatcherEvent } from '../components/watcher/watcher';
 import { story } from '../components/story/story';
@@ -23,7 +24,7 @@ const FLASH_AFTER = 3050;
  * Plays the world: listens to the Watcher, the terminal, travel and identity scans.
  * Returns the unsubscribe.
  */
-export const directSound = (sound: SoundEngine, watcher: Watcher, bus: EventBus<Events>) => {
+export const directSound = (sound: SoundEngine, watcher: Watcher, events: EventBus<Events>) => {
 	// any gesture may be the first one the browser will accept
 	const wake = () => sound.start();
 	const typed = (event: KeyboardEvent) => {
@@ -45,13 +46,13 @@ export const directSound = (sound: SoundEngine, watcher: Watcher, bus: EventBus<
 			said = serial;
 		}),
 		watcher.subscribe((snapshot) => sound.setMood(soundMood(snapshot))),
-		watcher.on((event) => {
-			const effect = WATCHER_SOUNDS[event];
+		events.on('watcher.acted', ({ what }) => {
+			const effect = WATCHER_SOUNDS[what];
 			if (effect) sound.play(effect);
 		}),
-		bus.on('travel', () => sound.play('travel')),
-		bus.on('arrived', () => sound.play('arrive')),
-		bus.on('aim', ({ to }) => {
+		events.on('world.travelling', () => sound.play('travel')),
+		events.on('world.arrived', () => sound.play('arrive')),
+		events.on('shell.aimed', ({ to }) => {
 			if (to && to !== reaching) sound.play('reach');
 			reaching = to;
 		}),

@@ -365,12 +365,15 @@ const split = defineWave<Split>({
 		},
 		{
 			id: 'order',
-			label: 'Set a safe merge rule',
-			detail: 'The newest write wins by a logical clock, and repeats are ignored.',
+			label: 'Set a merge rule: newest wins',
+			detail:
+				'By a logical clock, ignoring repeats. Where both sides changed a record, one change is dropped.',
 			when: (s) => !s.ordered,
 			run: (s) => {
 				s.ordered = true;
-				return { say: 'Merging now gives the same answer on both sides, in any order.' };
+				return {
+					say: 'Both sides will now reach the same answer, in any order. The price: where both changed one record, only the newest change survives and the other is silently dropped.'
+				};
 			}
 		},
 		{
@@ -428,7 +431,11 @@ const split = defineWave<Split>({
 			value: `${Math.round(s.differ)}`,
 			tone: s.corrupt ? 'bad' : s.differ ? 'warn' : 'good'
 		},
-		{ label: 'merge rule', value: s.ordered ? 'safe' : 'none', tone: s.ordered ? 'good' : 'warn' },
+		{
+			label: 'merge rule',
+			value: s.ordered ? 'newest wins' : 'none',
+			tone: s.ordered ? 'good' : 'warn'
+		},
 		{ label: 'proven equal', value: s.verified ? 'yes' : 'no', tone: s.verified ? 'good' : 'warn' }
 	],
 	nodes: (s) => {
@@ -459,7 +466,7 @@ const split = defineWave<Split>({
 		return s.corrupt ? 'rebuild' : 'verify';
 	},
 	lesson:
-		'Stay available on both sides, decide how conflicts resolve before merging, and then prove the regions agree.',
+		'Stay available on both sides, settle how conflicts resolve before merging, then check the regions agree. Agreeing is not the same as keeping everything: newest-wins drops one of two simultaneous changes, so data that cannot lose one needs a merge that keeps both.',
 	relates: 'kit'
 });
 

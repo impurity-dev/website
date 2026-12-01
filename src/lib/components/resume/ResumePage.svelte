@@ -3,7 +3,8 @@
 	import '@fontsource/jetbrains-mono/700.css';
 	import { resolve } from '$app/paths';
 	import type { Resume } from '$lib/world/resume';
-	import { enterTerminal } from '../../../routes/actions';
+	import { goto } from '$app/navigation';
+	import { enterTerminal } from '$lib/experience/enter';
 	import { jobSlugs, slug } from '$lib/world/fs';
 	import Cluster from './Cluster.svelte';
 	import Pipeline from './Pipeline.svelte';
@@ -38,6 +39,14 @@
 		].filter((s) => s.shown)
 	);
 	const joined = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ');
+
+	/** Straight into the live system, without being asked again which version. */
+	const hackIn = (event: MouseEvent) => {
+		// leave new-tab clicks to the browser
+		if (event.button || event.metaKey || event.ctrlKey || event.shiftKey) return;
+		event.preventDefault();
+		enterTerminal().then(() => goto(resolve('/')));
+	};
 </script>
 
 <!-- eslint-disable svelte/no-navigation-without-resolve -- section anchors and external https links -->
@@ -293,7 +302,7 @@
 			</p>
 			<p class="other">
 				# want to see it for yourself?
-				<a href={resolve('/')} onclick={enterTerminal}>ssh into the live system →</a>
+				<a href={resolve('/')} onclick={hackIn}>ssh into the live system →</a>
 			</p>
 		</footer>
 	</main>

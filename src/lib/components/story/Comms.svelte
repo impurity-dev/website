@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { get } from 'svelte/store';
-	import { scanRequest } from '../identity/verify';
+	import { experience } from '$lib/experience';
 	import Portrait from '../identity/Portrait.svelte';
 	import { SPEAKERS } from './script';
 	import { story, SWEEP, SWEEP_PERIOD } from './story';
@@ -11,33 +10,21 @@
 	};
 	let { onrun }: Props = $props();
 
-	/** Longest step the opening takes, so a stalled tab doesn't jump through it. */
-	const MAX_STEP = 0.1;
 	/** Characters a second as a message comes in. */
 	const TYPE_SPEED = 75;
 
+	const { frames } = experience;
 	/** Where in the eye's sweep we are, for the meter. */
-	let sweep = $state(0);
+	const sweep = $derived.by(() => {
+		void $frames;
+		return story.sweepClock;
+	});
 	let typed = $state(0);
 
 	const message = $derived($story.message);
 	const serial = $derived($story.serial);
 	const speaker = $derived(message && SPEAKERS[message.who]);
 	const active = $derived($story.beat !== undefined);
-
-	$effect(() => {
-		let last: number | undefined;
-		let frame = requestAnimationFrame(function loop(now) {
-			const dt = last === undefined ? 0 : Math.min(MAX_STEP, (now - last) / 1000);
-			last = now;
-			if (!get(scanRequest)) {
-				story.tick(dt);
-				sweep = story.sweepClock;
-			}
-			frame = requestAnimationFrame(loop);
-		});
-		return () => cancelAnimationFrame(frame);
-	});
 
 	// each new message types itself in
 	$effect(() => {

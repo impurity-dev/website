@@ -1,6 +1,7 @@
 import { getLocation, HUB_ID, type Rgb } from '$lib/world/locations';
 import { realmOf } from '$lib/world/fs';
 import { logger } from '../../core/logging';
+import { Machine } from '$lib/machine/machine';
 import type { WatcherSnapshot } from '../../watcher/watcher';
 import { Controller, type ControllerProps } from './controller';
 import { CameraController } from '../cameras/controller';
@@ -70,6 +71,9 @@ const MAX_INTRO_STEP = 0.1;
 
 type Arrival = { elapsed: number; reduced: boolean; onEnd: () => void };
 
+/** What has charge of the camera: the realm's own stand, a flight, or the arrival. */
+export type CameraMode = 'resting' | 'jumping' | 'cinematic';
+
 type Jump = { plan: TransitionPlan; from: Realm; to: Realm; elapsed: number; swapped: boolean };
 
 /**
@@ -89,12 +93,23 @@ export class EntryController extends Controller {
 	private placed = '';
 	private hub: HubRealm | undefined;
 	private readonly streets = new Map<string, StreetRealm>();
+	/** Each exists only while the camera's machine is in its state. */
 	private arrival: Arrival | undefined;
 	private camera: CameraController | undefined;
 	private rendering: RenderingManager | undefined;
 	private readonly realms = new Map<string, Realm>();
 	private current: Realm | undefined;
 	private jump: Jump | undefined;
+	/** The arrival can cut a flight short; a flight has to wait for the arrival to end. */
+	readonly mode = new Machine<CameraMode>({
+		id: 'camera',
+		initial: 'resting',
+		states: {
+			resting: { to: ['jumping', 'cinematic'] },
+			jumping: { to: ['resting', 'cinematic'], exit: () => (this.jump = undefined) },
+			cinematic: { to: ['resting'], exit: () => (this.arrival = undefined) }
+		}
+	});
 	private queued: string | undefined;
 	private rigTime = 0;
 	/** The destination being typed in the terminal. */
@@ -117,6 +132,7 @@ export class EntryController extends Controller {
 	) {
 		super(props);
 		this.onCover = props.onCover ?? (() => {});
+		this.mode.start();
 		this.watch = props.watch ?? (() => undefined);
 		this.onIntro = props.onIntro ?? (() => {});
 		this.onMarkers = props.onMarkers ?? (() => {});
@@ -265,7 +281,7 @@ export class EntryController extends Controller {
 
 	private tap = (at: ScreenPoint) => {
 		const to = this.breachAt(at);
-		if (to) this.bus.emit('pick', { to });
+		if (to) this.events.emit('world.picked', { to });
 	};
 
 	/** The gate under a point on screen, when the hub is there to be clicked. */
@@ -355,14 +371,14 @@ export class EntryController extends Controller {
 	/** Play the arrival from the top, wherever the camera is now. */
 	playIntro = ({ reduced = false, onEnd = () => {} } = {}) => {
 		if (!this.hub || !this.camera || !this.current) return;
-		this.jump = undefined;
 		this.queued = undefined;
 		this.onCover(0, [0, 0, 0]);
 		if (this.current !== this.hub) {
 			this.show(this.hub);
-			this.bus.emit('arrived', { to: this.hub.id });
+			this.events.emit('world.arrived', { to: this.hub.id });
 		}
 		this.camera.setFov(BASE_FOV);
+		if (!this.mode.is('cinematic')) this.mode.go('cinematic');
 		this.arrival = { elapsed: 0, reduced, onEnd };
 		this.advanceArrival(0);
 	};
@@ -390,7 +406,7 @@ export class EntryController extends Controller {
 
 	private endArrival = () => {
 		const { onEnd } = this.arrival!;
-		this.arrival = undefined;
+		this.mode.go('resting');
 		this.hub!.cinematic();
 		this.rigTime = 0;
 		this.camera!.resetOrbit();
@@ -446,8 +462,9 @@ export class EntryController extends Controller {
 			rest: stand ?? destination.rig(0),
 			color: getLocation(to)?.accent ?? destination.theme.accent
 		};
+		this.mode.go('jumping');
 		this.jump = { plan, from, to: destination, elapsed: 0, swapped: false };
-		this.bus.emit('travel', { to, duration: TRANSITION_DURATION });
+		this.events.emit('world.travelling', { to, duration: TRANSITION_DURATION });
 	};
 
 	onExit = async () => {
@@ -461,8 +478,7 @@ export class EntryController extends Controller {
 		this.eyeBeam = undefined;
 		this.drones = undefined;
 		this.hub = undefined;
-		this.arrival = undefined;
-		this.jump = undefined;
+		if (!this.mode.is('resting')) this.mode.go('resting');
 	};
 
 	private advanceJump = (delta: number, intercepted: boolean) => {
@@ -480,12 +496,12 @@ export class EntryController extends Controller {
 		this.onCover(frame.cover, jump.plan.color);
 
 		if (frame.done) {
-			this.jump = undefined;
+			this.mode.go('resting');
 			this.rigTime = 0;
 			this.camera!.resetOrbit();
 			this.camera!.setFov(BASE_FOV);
 			this.onCover(0, jump.plan.color);
-			this.bus.emit('arrived', { to: jump.to.id });
+			this.events.emit('world.arrived', { to: jump.to.id });
 			const next = this.queued;
 			this.queued = undefined;
 			if (next && next !== this.current?.id)

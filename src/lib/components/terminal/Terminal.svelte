@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { EventBus, Events } from '../events/bus';
+	import { untrack } from 'svelte';
+	import type { Messaging } from '../events/messages';
 	import { TerminalManager, type Line, type Terminal } from './terminal';
 	import { sound } from '$lib/audio/engine';
 	import { complete, realmOf } from '$lib/world/fs';
@@ -28,13 +29,13 @@
 	type Props = {
 		username: string;
 		appName: string;
-		bus: EventBus<Events>;
+		messages: Messaging;
 		/** A burned alias has been replaced. */
 		onidentity?: (alias: string) => void;
-		onintro?: () => void;
 		onresume?: () => void;
 	};
-	let { username, appName, bus, onidentity, onintro, onresume }: Props = $props();
+	let { username, appName, messages, onidentity, onresume }: Props = $props();
+	const { events, commands: dispatcher } = $derived(messages);
 	let lines = $state<Line[]>([]);
 	let input = $state('');
 
@@ -55,11 +56,10 @@
 	let theme = $state(loadTheme(typeof window === 'undefined' ? undefined : window.localStorage));
 	const navigate = (move: { from: string; to: string }) => {
 		// going somewhere else ends any search or fight
-		hunt.abandon();
-		blackout.close();
+		dispatcher.dispatch('scene.depart', {});
 		// asked first, so the jump already knows if it is being intercepted
 		watcher.travel();
-		bus.emit('goto', move);
+		dispatcher.dispatch('world.travel', move);
 	};
 	const commands = createCommands(terminal, navigate, navigation, {
 		get alias() {
@@ -73,13 +73,13 @@
 		},
 		vitals: () => ({ ...watcher.snapshot(), maxIntegrity: RULES.maxIntegrity }),
 		setGhost: watcher.setGhost,
-		intro: () => onintro?.(),
+		intro: () => void dispatcher.dispatch('scene.cinematic', {}),
 		show: (path, file) => {
 			// something to look at in the world: the log gets out of the way of it
 			showing = file !== undefined || realmOf(path) !== HUB_ID;
-			bus.emit('view', { dir: path, file });
+			events.emit('shell.viewed', { dir: path, file });
 		},
-		ping: (paths) => bus.emit('ping', { paths }),
+		ping: (paths) => events.emit('shell.pinged', { paths }),
 		drones: fleet.status,
 		killDrone: (i) => {
 			const killed = fleet.kill(i);
@@ -91,7 +91,7 @@
 			const killed = services.kill(i);
 			if (killed) {
 				sound.play('arrive');
-				story.notify('rerouted');
+				events.emit('service.killed', { index: i });
 			}
 			return killed;
 		},
@@ -118,6 +118,8 @@
 			hunt,
 			collection,
 			blackout,
+			// the messaging never changes for the life of the terminal
+			commands: untrack(() => messages.commands),
 			location: () => navigation.cwd,
 			toHub: () => {
 				navigation.cwd = HUB_ID;
@@ -131,7 +133,7 @@
 
 	// Narrate the journey: print the destination's summary once the camera lands.
 	$effect(() =>
-		bus.on('arrived', ({ to }) => {
+		events.on('world.arrived', ({ to }) => {
 			watcher.arrive();
 			// during the opening the crew does the talking
 			if (!story.active) {
@@ -161,7 +163,7 @@
 				const from = navigation.cwd;
 				navigation.cwd = cwd = HUB_ID;
 				navigation.dir = dir = '/';
-				bus.emit('goto', { from, to: HUB_ID });
+				dispatcher.dispatch('world.travel', { from, to: HUB_ID });
 			}
 			scrollToBottom();
 			requestAnimationFrame(focusInput);
@@ -179,8 +181,8 @@
 		traced: burn
 	};
 	$effect(() => {
-		const off = watcher.on((event) => {
-			narrate[event]?.();
+		const off = events.on('watcher.acted', ({ what }) => {
+			narrate[what]?.();
 			scrollToBottom();
 		});
 		return () => {
@@ -227,8 +229,7 @@
 		const [name] = line.trim().split(/\s+/);
 		// 'cd' to where the shell already is still means: stop searching and go there
 		if (name === 'cd' && (hunt.active || blackout.open)) {
-			hunt.leave();
-			blackout.close();
+			dispatcher.dispatch('scene.leave', {});
 		}
 		// the search and the fight are watched in the world, not in the log
 		if ((name === 'hunt' && hunt.active) || (name === 'walk' && hunt.active)) showing = true;
@@ -259,8 +260,8 @@
 	);
 
 	$effect(() =>
-		bus.on('say', ({ command }) => {
-			if (watcher.snapshot().encounter || watcher.snapshot().traced) return;
+		dispatcher.handle('shell.run', ({ command }) => {
+			if (watcher.snapshot().encounter || watcher.snapshot().traced) return false;
 			input = '';
 			run(command);
 			if (window.matchMedia('(pointer: fine)').matches) requestAnimationFrame(focusInput);
@@ -273,11 +274,11 @@
 	);
 	const aimTo = $derived(reaching?.to);
 	const aimStrength = $derived(reaching?.strength ?? 0);
-	$effect(() => bus.emit('aim', { to: aimTo, strength: aimStrength }));
+	$effect(() => events.emit('shell.aimed', { to: aimTo, strength: aimStrength }));
 
 	// Clicking a door out there is the same as typing the way to it.
 	$effect(() =>
-		bus.on('pick', ({ to }) => {
+		events.on('world.picked', ({ to }) => {
 			if (watcher.snapshot().encounter || watcher.snapshot().traced || story.active) return;
 			input = '';
 			// the first visit to a district is a search for its door

@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createExperience } from '$lib/experience/director';
 import { Blackout } from '../blackout/game';
+import { Story } from '../story/story';
+import { Watcher } from '../watcher/watcher';
 import { TerminalManager, type Terminal } from '../terminal/terminal';
 import { createCollection } from './collection';
 import { createGameCommands } from './commands';
@@ -7,10 +10,23 @@ import { Hunt } from './hunt';
 
 const setup = (location = 'hub') => {
 	const terminal: Terminal = { print: vi.fn(), error: vi.fn(), input: vi.fn(), clear: vi.fn() };
-	const host = {
+	const parts = {
+		story: new Story(),
+		watcher: new Watcher(),
 		hunt: new Hunt(),
 		collection: createCollection(),
-		blackout: new Blackout(),
+		blackout: new Blackout()
+	};
+	// into the world, with the opening behind us: where the shell is used
+	const experience = createExperience(parts);
+	experience.choose();
+	experience.booted();
+	experience.grant('neo');
+	experience.messages.events.emit('world.ready', {});
+	parts.story.skip();
+	const host = {
+		...parts,
+		commands: experience.messages.commands,
 		location: () => location,
 		toHub: vi.fn(),
 		ghost: () => false

@@ -1,28 +1,17 @@
 <script lang="ts">
-	import { get } from 'svelte/store';
-	import { scanRequest } from '../identity/verify';
+	import type { EventBus } from '../events/bus';
+	import type { Events } from '../events/messages';
 	import { watcher } from './store';
 
-	/** True while something else has the screen: the Watcher waits. */
-	let { paused = false }: { paused?: boolean } = $props();
-
-	/** Longest step the game clock takes, so a stalled tab can't fail you at once. */
-	const MAX_STEP = 0.1;
-
-	$effect(() => {
-		let last: number | undefined;
-		let frame = requestAnimationFrame(function loop(now) {
-			const dt = last === undefined ? 0 : Math.min(MAX_STEP, (now - last) / 1000);
-			last = now;
-			if (!paused && !get(scanRequest)) watcher.tick(dt);
-			frame = requestAnimationFrame(loop);
-		});
-		return () => cancelAnimationFrame(frame);
-	});
+	let { events }: { events: EventBus<Events> } = $props();
 
 	/** Counts failures, to replay the "seen" wash. */
 	let seen = $state(0);
-	$effect(() => watcher.on((event) => (event === 'seen' || event === 'scare') && seen++));
+	$effect(() =>
+		events.on('watcher.acted', ({ what }) => {
+			if (what === 'seen' || what === 'scare') seen++;
+		})
+	);
 
 	const level = $derived(
 		$watcher.traced || $watcher.encounter || $watcher.phase === 'locked'

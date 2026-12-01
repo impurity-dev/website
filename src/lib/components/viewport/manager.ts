@@ -10,13 +10,13 @@ import {
 	type SceneContext
 } from '@babylonjs/lite';
 import type { EntryController } from './controllers/entry';
-import type { EventBus, Events } from '../events/bus';
+import type { Messaging } from '../events/messages';
 import { DisposableManager } from './shared/disposable';
 
 export type ViewportManagerProps = {
 	scene: SceneContext;
 	engine: EngineContext;
-	bus: EventBus<Events>;
+	messages: Messaging;
 	controller: EntryController;
 };
 
@@ -24,22 +24,24 @@ export class ViewportManager {
 	private readonly engine: EngineContext;
 	private readonly scene: SceneContext;
 	private readonly controller: EntryController;
-	private readonly bus: EventBus<Events>;
 	private readonly disposable: DisposableManager;
 	private disposed = false;
 
 	constructor(props: ViewportManagerProps) {
-		const { engine, scene, bus, controller } = props;
+		const { engine, scene, messages, controller } = props;
 		this.engine = engine;
-		this.bus = bus;
 		this.disposable = new DisposableManager();
 		this.scene = scene;
 		this.controller = controller;
-		const unsub = this.bus.on('goto', (args) => this.controller.goTo(args));
-		this.disposable.addSubscriber(unsub);
-		this.disposable.addSubscriber(this.bus.on('aim', (aim) => this.controller.aim(aim)));
-		this.disposable.addSubscriber(this.bus.on('view', (view) => this.controller.lookAt(view)));
-		this.disposable.addSubscriber(this.bus.on('ping', (ping) => this.controller.ping(ping)));
+		const { events, commands } = messages;
+		for (const release of [
+			commands.handle('world.travel', (move) => this.controller.goTo(move)),
+			events.on('shell.aimed', (aim) => this.controller.aim(aim)),
+			events.on('shell.viewed', (view) => this.controller.lookAt(view)),
+			events.on('shell.pinged', (ping) => this.controller.ping(ping))
+		]) {
+			this.disposable.addSubscriber(release);
+		}
 	}
 
 	resize = () => resizeEngine(this.engine);

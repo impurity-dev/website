@@ -1,12 +1,13 @@
 <script lang="ts">
-	import { startScan } from '../../../routes/actions';
 	import { BOOT_SCRIPT, type BootLine } from './script';
 
 	type Props = {
 		appName: string;
+		/** The sequence has run, or been skipped. */
+		ondone: () => void;
 	};
 
-	let { appName }: Props = $props();
+	let { appName, ondone }: Props = $props();
 
 	let history = $state<BootLine[]>([]);
 	let current = $state<BootLine>(BOOT_SCRIPT[0]);
@@ -43,7 +44,7 @@
 				typed = '';
 			}
 			await sleep(600);
-			startScan();
+			ondone();
 		};
 		run();
 
@@ -73,7 +74,7 @@
 		<div class="meter" aria-hidden="true"><div></div></div>
 	</div>
 
-	<button type="button" class="skip-boot" onclick={startScan}>skip boot ▸▸</button>
+	<button type="button" class="skip-boot" onclick={ondone}>skip boot ▸▸</button>
 
 	<div class="vignette" aria-hidden="true"></div>
 	<div class="scanlines" aria-hidden="true"></div>

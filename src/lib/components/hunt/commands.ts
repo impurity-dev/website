@@ -1,6 +1,8 @@
 /** The shell's words for the search, what it collects, and the last fight. */
 import type { Command, Terminal } from '../terminal/terminal';
 import type { Blackout } from '../blackout/game';
+import type { CommandBus } from '../events/command-bus';
+import type { Commands } from '../events/messages';
 import { evidenceFor, REWARDS, rewardFor } from '../blackout/rewards';
 import { HUB_ID } from '$lib/world/locations';
 import type { createCollection } from './collection';
@@ -11,6 +13,8 @@ export type GameHost = {
 	hunt: Hunt;
 	collection: ReturnType<typeof createCollection>;
 	blackout: Blackout;
+	/** For asking the director to start and stop scenes. */
+	commands: CommandBus<Commands>;
 	/** The location the shell is in. */
 	location: () => string;
 	/** Bring the shell back to the hub without travelling: the search takes over from there. */
@@ -23,7 +27,7 @@ const upTo = (name: string, max: number, usage: string) => (args: string[]) =>
 	args.length > max ? { ok: false as const, error: `usage: ${usage}` } : ok(args);
 
 export const createGameCommands = (terminal: Terminal, host: GameHost): Record<string, Command> => {
-	const { hunt, collection, blackout } = host;
+	const { hunt, collection, blackout, commands } = host;
 	const say = ({ lines, error }: HuntReply) => {
 		lines?.forEach((line) => terminal.print(line));
 		if (error) terminal.error(error);
@@ -51,9 +55,11 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 					terminal.print("hunt <district> to search. 'cd <district>' goes straight there.");
 					return;
 				}
-				blackout.close();
 				host.toHub();
-				hunt.start(realm);
+				if (!commands.dispatch('scene.search', { realm })) {
+					terminal.error('hunt: not now');
+					return;
+				}
 				here();
 				terminal.print("move while it looks away. 'listen' finds the signal.");
 			}
@@ -110,14 +116,14 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 					: ok(args),
 			run: ([arg]) => {
 				if (arg) {
-					blackout.close();
+					if (blackout.open) commands.dispatch('scene.leave', {});
 					terminal.print('you step back from the fight.');
 					return;
 				}
-				if (hunt.active) {
-					hunt.leave();
+				if (!commands.dispatch('scene.blackout', { held: collection.held() })) {
+					terminal.error('blackout: not now');
+					return;
 				}
-				blackout.enter(collection.held());
 				const missing = blackout.missing.length;
 				terminal.print(
 					missing

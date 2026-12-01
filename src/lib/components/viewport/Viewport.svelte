@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import type { Events } from '../events/bus';
-	import { EventBus } from '../events/bus';
+	import type { Messaging } from '../events/messages';
 	import { EntryController, type PlacedMarker } from './controllers/entry';
 	import Record from './Record.svelte';
 	import WorldLabels from './WorldLabels.svelte';
@@ -13,12 +12,10 @@
 	import { VoxelWipe } from './transitions/wipe';
 	import { watcher } from '../watcher/store';
 	type Props = {
-		bus: EventBus<Events>;
+		messages: Messaging;
 		/** Play the arrival cinematic. */
 		intro?: boolean;
 		onintroend?: () => void;
-		/** The world is up, or has given up: either way nothing more is coming. */
-		onready?: () => void;
 		/** Where on the approach the visitor stands; none = wherever the realm puts them. */
 		station?: number;
 		/** Who on the crew channel is talking. */
@@ -26,7 +23,8 @@
 		/** The district being searched, and how far in. */
 		search?: { realm: string; step: number };
 	};
-	let { bus, intro = false, onintroend, onready, station, speaker, search }: Props = $props();
+	let { messages, intro = false, onintroend, station, speaker, search }: Props = $props();
+	const { events, commands } = $derived(messages);
 	let canvas = $state<HTMLCanvasElement>(null!);
 	let manager = $state<ViewportManager | undefined>(undefined);
 
@@ -38,7 +36,8 @@
 	let staging = $state<{ veil: number; caption: string } | undefined>(undefined);
 
 	$effect(() => {
-		if (status !== 'loading') untrack(() => onready?.());
+		// up, or given up: either way nothing more is coming
+		if (status !== 'loading') untrack(() => events.emit('world.ready', {}));
 	});
 	$effect(() => {
 		const who = speaker;
@@ -89,12 +88,12 @@
 	/** The colour of the place being looked at. */
 	let tone = $state('#ff2a3c');
 	$effect(() => {
-		const offView = bus.on('view', ({ file }) => (reading = file));
-		const offLanded = bus.on(
-			'arrived',
+		const offView = events.on('shell.viewed', ({ file }) => (reading = file));
+		const offLanded = events.on(
+			'world.arrived',
 			({ to }) => (tone = toHex(getLocation(to)?.accent ?? [1, 0.1, 0.1]))
 		);
-		const offTravel = bus.on('travel', () => (reading = undefined));
+		const offTravel = events.on('world.travelling', () => (reading = undefined));
 		return () => {
 			offView();
 			offTravel();
@@ -114,7 +113,7 @@
 	let cardTimer: ReturnType<typeof setTimeout> | undefined;
 
 	$effect(() => {
-		const offTravel = bus.on('travel', ({ to }) => {
+		const offTravel = events.on('world.travelling', ({ to }) => {
 			const location = getLocation(to);
 			card = undefined;
 			routing = {
@@ -123,7 +122,7 @@
 				color: toHex(location?.accent ?? [1, 0.1, 0.1])
 			};
 		});
-		const offArrived = bus.on('arrived', ({ to }) => {
+		const offArrived = events.on('world.arrived', ({ to }) => {
 			routing = undefined;
 			const location = getLocation(to);
 			if (!location) return;
@@ -161,13 +160,13 @@
 					canvas,
 					scene,
 					shaders,
-					bus,
+					events: messages.events,
 					onCover: (cover, color) => wipe?.draw(cover, color),
 					onIntro: (overlay) => (staging = overlay),
 					onMarkers: (placed) => (markers = placed),
 					watch: watcher.snapshot
 				});
-				manager = new ViewportManager({ engine, bus, scene, controller });
+				manager = new ViewportManager({ engine, messages, scene, controller });
 				return manager.run().then(() => {
 					if (!disposed) status = 'ready';
 				});
@@ -197,7 +196,11 @@
 
 	{#if !intro}
 		<!-- on top of the world, under the wipe between places -->
-		<WorldLabels {markers} {tone} onrun={(command) => bus.emit('say', { command })} />
+		<WorldLabels
+			{markers}
+			{tone}
+			onrun={(command) => commands.dispatch('shell.run', { command })}
+		/>
 		{#if reading}
 			<Record path={reading} {tone} onclose={() => (reading = undefined)} />
 		{/if}

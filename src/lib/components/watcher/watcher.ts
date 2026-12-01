@@ -1,6 +1,10 @@
+import { Machine } from '$lib/machine/machine';
 import { CHALLENGES, normalise, RULES, shouldIntercept, timeLimit } from './rules';
 
 export type WatcherPhase = 'dormant' | 'stirring' | 'searching' | 'locked' | 'withdrawing';
+
+/** What a scripted scene may have it be seen doing. */
+export type ScriptedPhase = Extract<WatcherPhase, 'dormant' | 'searching' | 'locked'>;
 
 export type Encounter = {
 	/** What must be typed. */
@@ -62,6 +66,21 @@ export class Watcher {
 		traced: false,
 		ghost: false
 	};
+	/**
+	 * Left alone it goes round: dormant, stirring, searching, withdrawing. An interception
+	 * locks on, as a script can from anywhere, and it can always be sent away.
+	 */
+	readonly phases = new Machine<WatcherPhase>({
+		id: 'watcher',
+		initial: 'dormant',
+		states: {
+			dormant: { to: ['stirring', 'searching', 'locked'] },
+			stirring: { to: ['searching', 'locked', 'dormant'] },
+			searching: { to: ['withdrawing', 'locked', 'dormant'] },
+			locked: { to: ['withdrawing', 'searching', 'dormant'] },
+			withdrawing: { to: ['dormant', 'searching', 'locked'] }
+		}
+	});
 	private since = 0;
 	private phaseTime = 0;
 	private quiet = 0;
@@ -75,6 +94,7 @@ export class Watcher {
 		this.random = random;
 		this.storage = storage;
 		this.canChallenge = canChallenge;
+		this.phases.start();
 		this.load();
 		this.quiet = this.between(RULES.firstQuiet);
 	}
@@ -85,7 +105,7 @@ export class Watcher {
 	 * Act a part for a scripted scene: set what it is seen doing, with no game consequences.
 	 * The game clock should be paused while a scene is running.
 	 */
-	script = (phase: WatcherPhase) => {
+	script = (phase: ScriptedPhase) => {
 		if (this.state.traced) return;
 		this.phaseTime = 0;
 		this.set({
@@ -277,6 +297,8 @@ export class Watcher {
 	private between = ([low, high]: readonly [number, number]) => low + this.random() * (high - low);
 
 	private set = (patch: Partial<WatcherSnapshot>) => {
+		// every change of what it is doing goes through the machine, which may refuse it
+		if (patch.phase && patch.phase !== this.phases.state) this.phases.go(patch.phase);
 		this.state = { ...this.state, ...patch };
 		this.subscribers.forEach((run) => run(this.state));
 	};

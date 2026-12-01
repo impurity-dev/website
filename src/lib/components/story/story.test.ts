@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { HUB_ID } from '$lib/world/locations';
-import { EventBus, type Events } from '../events/bus';
+import { publish } from '$lib/experience/publish';
+import { EventBus } from '../events/bus';
+import { CommandBus } from '../events/command-bus';
+import type { Commands, Events, Messaging } from '../events/messages';
 import { Watcher } from '../watcher/watcher';
 import { directStory } from './direct';
 import { BEATS, LAST_COVER, TIPS } from './script';
@@ -168,9 +171,11 @@ describe('directStory', () => {
 		const story = new Story();
 		const watcher = new Watcher({ random: () => 0.5 });
 		const bus = new EventBus<Events>();
+		const messages: Messaging = { events: bus, commands: new CommandBus<Commands>() };
 		const goto = vi.fn();
-		bus.on('goto', goto);
-		directStory(story, watcher, bus);
+		messages.commands.handle('world.travel', goto);
+		publish(bus, { watcher, story });
+		directStory(story, watcher, messages);
 		return { story, watcher, bus, goto };
 	};
 
@@ -201,9 +206,9 @@ describe('directStory', () => {
 		const { story, bus } = setup();
 		story.begin();
 		story.skip();
-		bus.emit('arrived', { to: 'skills' });
+		bus.emit('world.arrived', { to: 'skills' });
 		expect(story.snapshot().message).toEqual(TIPS.realm);
-		bus.emit('arrived', { to: HUB_ID });
+		bus.emit('world.arrived', { to: HUB_ID });
 		expect(story.snapshot().message).toEqual(TIPS.home);
 	});
 });

@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeScene } from '$lib/test/lite-mock';
 import { HUB_ID } from '$lib/world/locations';
-import { EventBus, type Events } from '../../events/bus';
+import { EventBus } from '../../events/bus';
+import type { Events } from '../../events/messages';
 import type { Pose } from '../cameras/director';
 import { ShaderManager } from '../shaders/manager';
 import type { WatcherSnapshot } from '../../watcher/watcher';
@@ -108,7 +109,7 @@ describe('EntryController (world)', () => {
 			scene,
 			canvas,
 			shaders: new ShaderManager(),
-			bus,
+			events: bus,
 			onCover,
 			onIntro,
 			watch: () => snapshot
@@ -154,7 +155,7 @@ describe('EntryController (world)', () => {
 
 	it('asks the terminal to travel when a door is clicked', () => {
 		const pick = vi.fn();
-		bus.on('pick', pick);
+		bus.on('world.picked', pick);
 		click();
 		expect(pick).not.toHaveBeenCalled();
 		realm('hub').pick.mockReturnValue('about');
@@ -164,7 +165,7 @@ describe('EntryController (world)', () => {
 
 	it('takes no clicks during a jump, away from the hub or during the arrival', () => {
 		const pick = vi.fn();
-		bus.on('pick', pick);
+		bus.on('world.picked', pick);
 		realm('hub').pick.mockReturnValue('about');
 		controller.goTo({ from: HUB_ID, to: 'skills' });
 		click();
@@ -197,8 +198,8 @@ describe('EntryController (world)', () => {
 	it('jumps: announces, covers the screen, swaps realms behind the wall, then lands', () => {
 		const travel = vi.fn();
 		const arrived = vi.fn();
-		bus.on('travel', travel);
-		bus.on('arrived', arrived);
+		bus.on('world.travelling', travel);
+		bus.on('world.arrived', arrived);
 
 		controller.goTo({ from: HUB_ID, to: 'skills' });
 		expect(travel).toHaveBeenCalledWith({ to: 'skills', duration: TRANSITION_DURATION });
@@ -228,7 +229,7 @@ describe('EntryController (world)', () => {
 
 	it('queues a destination requested mid-jump and runs it after landing', () => {
 		const arrived = vi.fn();
-		bus.on('arrived', arrived);
+		bus.on('world.arrived', arrived);
 		controller.goTo({ from: HUB_ID, to: 'skills' });
 		run(0.2);
 		controller.goTo({ from: 'skills', to: 'contact' });
@@ -241,7 +242,7 @@ describe('EntryController (world)', () => {
 
 	it('ignores unknown destinations and jumps to where you already are', () => {
 		const travel = vi.fn();
-		bus.on('travel', travel);
+		bus.on('world.travelling', travel);
 		controller.goTo({ from: HUB_ID, to: 'nowhere' });
 		controller.goTo({ from: HUB_ID, to: HUB_ID });
 		expect(travel).not.toHaveBeenCalled();
@@ -289,6 +290,33 @@ describe('EntryController (world)', () => {
 		run(TRANSITION_DURATION + 0.1);
 		controller.playIntro();
 		expect(controller.location).toBe(HUB_ID);
+	});
+
+	it('keeps one thing in charge of the camera at a time', () => {
+		const modes: string[] = [];
+		controller.mode.onChange(({ to }) => modes.push(to));
+
+		controller.goTo({ from: HUB_ID, to: 'skills' });
+		run(TRANSITION_DURATION + 0.1);
+		controller.goTo({ from: 'skills', to: HUB_ID });
+		// the arrival cuts the flight home short
+		controller.playIntro();
+		controller.playIntro();
+		controller.skipIntro();
+
+		expect(modes).toEqual(['jumping', 'resting', 'jumping', 'cinematic', 'resting']);
+	});
+
+	it('does not finish a flight that the arrival cut short', () => {
+		const arrived = vi.fn();
+		bus.on('world.arrived', arrived);
+		controller.goTo({ from: HUB_ID, to: 'skills' });
+
+		controller.playIntro();
+		run(INTRO.duration + TRANSITION_DURATION);
+
+		expect(controller.location).toBe(HUB_ID);
+		expect(arrived).not.toHaveBeenCalled();
 	});
 
 	it('disposes every realm on exit and clears the wipe', async () => {

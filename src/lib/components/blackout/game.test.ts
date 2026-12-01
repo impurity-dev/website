@@ -124,6 +124,15 @@ describe('the lessons the waves teach', () => {
 		expect(game.snapshot().phase).toBe('cleared');
 	});
 
+	it('never calls newest-wins safe: it says that a change is dropped', () => {
+		const game = fighting(2);
+		play(game, 'order');
+		expect(game.snapshot().news).toContain('dropped');
+		expect(game.spec.lesson).toContain('drops one of two simultaneous changes');
+		const words = [game.spec.lesson, ...game.spec.actions.map((a) => `${a.label} ${a.detail}`)];
+		expect(words.join(' ')).not.toMatch(/safe merge|lose nothing/i);
+	});
+
 	it('replaying before the fix parks the messages again, and deleted ones must come back', () => {
 		const game = fighting(3);
 		play(game, 'aside', 'replay');
