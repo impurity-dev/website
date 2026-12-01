@@ -2,4 +2,5 @@
 export { directHunt } from './direct';
 export { DISTRICTS, LANDMARK_NAMES, districtFor, streetId } from './districts';
 export { Hunt, type HuntReply, hunt } from './hunt';
-export type { SearchEvents } from './messages';
+export type { SearchCommands, SearchEvents, SearchReplies } from './messages';
+export { serveSearch } from './serve';

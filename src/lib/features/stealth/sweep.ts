@@ -2,6 +2,8 @@
  * Moving unseen: the eye turns on a fixed round, and you go while it looks away. The
  * opening and the district search both play by this.
  */
+import { Machine, type StateDef } from '$lib/core/machine';
+import { MAX_STEP } from '$lib/core/time';
 import type { ScriptedPhase } from '$lib/features/watcher';
 
 /** What the eye is doing as you try to move. */
@@ -29,3 +31,86 @@ export const EYE_ACTS: Record<Sight, ScriptedPhase> = {
 	turning: 'searching',
 	sweeping: 'locked'
 };
+
+export type SweepEvent = { type: 'tick'; dt: number } | { type: 'reset' };
+
+const NEXT: Record<Sight, Sight> = { clear: 'turning', turning: 'sweeping', sweeping: 'clear' };
+/** Seconds into the round at which each part begins. */
+const STARTS: Record<Sight, number> = {
+	clear: 0,
+	turning: SWEEP.clear,
+	sweeping: SWEEP.clear + SWEEP.turning
+};
+
+/**
+ * The eye's round as a machine: clear, then turning, then looking, over and over. A child
+ * of whatever is being sneaked through (a stretch of the approach, a fork in a district),
+ * so leaving that place and coming back starts the round afresh.
+ */
+export class Sweep {
+	readonly sights: Machine<Sight, SweepEvent>;
+	/** Seconds into the current part of the round. */
+	private elapsed = 0;
+	/** What it was doing just before, for the forgiveness of a move made as it turned. */
+	private before: Sight | undefined;
+
+	constructor() {
+		const on = (sight: Sight): StateDef<Sight, SweepEvent> => ({
+			to: [NEXT[sight], 'clear'],
+			enter: (from) => {
+				this.before = from;
+			},
+			on: {
+				tick: ({ dt }) => {
+					this.elapsed += Math.min(MAX_STEP, dt);
+					if (this.elapsed < SWEEP[sight]) return;
+					this.elapsed -= SWEEP[sight];
+					// a long step may carry on into the part after
+					this.sights.send({ type: 'tick', dt: 0 });
+					return NEXT[sight];
+				},
+				reset: () => {
+					this.elapsed = 0;
+					return sight === 'clear' ? undefined : 'clear';
+				}
+			}
+		});
+		this.sights = new Machine<Sight, SweepEvent>({
+			id: 'sweep',
+			initial: 'clear',
+			states: { clear: on('clear'), turning: on('turning'), sweeping: on('sweeping') }
+		});
+	}
+
+	/** What the eye is doing now. */
+	get sight() {
+		return this.sights.state;
+	}
+
+	/** Seconds into the whole round, for the meter. */
+	get clock() {
+		return STARTS[this.sights.state] + this.elapsed;
+	}
+
+	/**
+	 * A move now would be seen. Grace only forgives being late: it reading clear is always
+	 * safe, and a turn that has only just begun does not count yet.
+	 */
+	get seen() {
+		const sight = this.sights.state;
+		return sight !== 'clear' && (this.before !== 'clear' || this.elapsed >= REACTION_GRACE);
+	}
+
+	/** Back to the start of the round. */
+	reset = () => void this.sights.send({ type: 'reset' });
+
+	/** Machine child contract: the round begins when its place does. */
+	start = () => {
+		this.elapsed = 0;
+		this.before = undefined;
+		this.sights.start();
+	};
+	stop = () => this.sights.stop();
+	offer = (event: SweepEvent) => this.sights.offer(event);
+	path = () => this.sights.path();
+}

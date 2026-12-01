@@ -1,9 +1,8 @@
 import { EYE_ACTS } from '$lib/features/stealth';
 import type { Listens, Sends } from '$lib/core/messaging/channels';
 import type { WorldCommands, WorldEvents } from '$lib/engine/messages';
-import type { WatcherEvents } from '$lib/features/watcher';
+import type { WatcherCommands, WatcherEvents } from '$lib/features/watcher';
 import type { StoryEvents } from './messages';
-import type { Watcher } from '$lib/features/watcher';
 import { HUB_ID } from '$lib/content/locations';
 import type { Story } from './story';
 import type { Sight } from '$lib/features/stealth';
@@ -17,10 +16,10 @@ const SCARE = { damage: 12, floor: 40 } as const;
  */
 type Channels = {
 	events: Listens<WorldEvents & WatcherEvents & StoryEvents>;
-	commands: Sends<WorldCommands>;
+	commands: Sends<WorldCommands & WatcherCommands>;
 };
 
-export const directStory = (story: Story, watcher: Watcher, { events, commands }: Channels) => {
+export const directStory = (story: Story, { events, commands }: Channels) => {
 	let place = story.snapshot().place;
 	let sight: Sight | undefined;
 	let visited = false;
@@ -33,15 +32,15 @@ export const directStory = (story: Story, watcher: Watcher, { events, commands }
 			}
 			if (snapshot.beat && snapshot.sight !== sight) {
 				sight = snapshot.sight;
-				watcher.script(sight ? EYE_ACTS[sight] : 'dormant');
+				commands.dispatch('watcher.script', { phase: sight ? EYE_ACTS[sight] : 'dormant' });
 			}
 		}),
 		events.on('story.advanced', ({ what: event }) => {
-			if (event === 'caught') watcher.scare(SCARE.damage, SCARE.floor);
+			if (event === 'caught') commands.dispatch('watcher.scare', SCARE);
 			// a clean start, with a quiet spell to look around in
 			if (event === 'finished') {
 				sight = undefined;
-				watcher.restore();
+				commands.dispatch('watcher.restore', {});
 			}
 		}),
 		events.on('watcher.acted', ({ what: event }) => {

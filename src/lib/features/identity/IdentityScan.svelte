@@ -1,12 +1,15 @@
 <script lang="ts">
 	import { fade } from 'svelte/transition';
 	import Portrait from './Portrait.svelte';
+	import { createScanPhases, type ScanPhase } from './phases';
 	import { completeScan, type ScanRequest } from './verify';
 
 	let { request }: { request: ScanRequest } = $props();
 
-	type Phase = 'acquire' | 'analyze' | 'alias' | 'granted';
-	let phase = $state<Phase>('acquire');
+	const phases = createScanPhases();
+	phases.start();
+	let phase = $state<ScanPhase>('acquire');
+	phases.onChange(({ to }) => (phase = to));
 	let status = $state('LOCATING SUBJECT');
 	let countdown = $state<number | undefined>(undefined);
 	let flashing = $state(false);
@@ -53,7 +56,7 @@
 
 			// The "photo": one hard flash, then the frozen capture.
 			flashing = true;
-			phase = 'analyze';
+			phases.send({ type: 'next' });
 			status = 'IMAGE CAPTURED';
 			await sleep(1300);
 			flashing = false;
@@ -70,7 +73,7 @@
 				await sleep(520);
 			}
 
-			phase = 'alias';
+			phases.send({ type: 'next' });
 			status = known ? 'SUBJECT RECOGNIZED' : 'ASSIGNING ALIAS';
 			for (let solved = 0; solved <= alias.length; solved += 0.5) {
 				decoded = scramble(alias, solved);
@@ -79,7 +82,7 @@
 			decoded = alias;
 			await sleep(700);
 
-			phase = 'granted';
+			phases.send({ type: 'next' });
 			status = 'ACCESS GRANTED';
 			await sleep(1500);
 			previous?.focus?.();

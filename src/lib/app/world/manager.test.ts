@@ -12,7 +12,7 @@ import {
 import { createFakeScene } from '$lib/test/lite-mock';
 import { EventBus } from '$lib/core/messaging/bus';
 import { CommandBus } from '$lib/core/messaging/command-bus';
-import type { Commands, Events, Messaging } from '../messages';
+import type { Commands, Events, Messaging, Replies } from '../messages';
 import type { EntryController } from './entry';
 import { ViewportManager } from './manager';
 
@@ -46,7 +46,7 @@ describe('ViewportManager', () => {
 		log = [];
 		scene = createFakeScene();
 		engine = scene.surface.engine;
-		messages = { events: new EventBus<Events>(), commands: new CommandBus<Commands>() };
+		messages = { events: new EventBus<Events>(), commands: new CommandBus<Commands, Replies>() };
 		controller = createController(log);
 		manager = new ViewportManager({ scene, engine, messages, controller });
 		vi.mocked(registerScene).mockImplementation(async () => {

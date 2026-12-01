@@ -7,6 +7,7 @@
 	import { WorldLabels } from '$lib/features/places/ui';
 	import { createEngine, createSceneContext, disposeEngine } from '@babylonjs/lite';
 	import { ViewportManager } from './manager';
+	import { createLifecycle, type Lifecycle } from './lifecycle';
 	import { ShaderManager } from '$lib/engine/shaders/manager';
 	import { logger } from '$lib/core/logging';
 	import { getLocation, locationPath, toHex } from '$lib/content/locations';
@@ -32,13 +33,13 @@
 	/** Longest the arrival waits for the world before giving up on it. */
 	const LOAD_PATIENCE = 20_000;
 	let controller: EntryController | undefined;
-	let status = $state<'loading' | 'ready' | 'failed'>('loading');
+	let status = $state<Lifecycle>('loading');
 	/** The veil and caption of the arrival in progress. */
 	let staging = $state<{ veil: number; caption: string } | undefined>(undefined);
 
 	$effect(() => {
 		// up, or given up: either way nothing more is coming
-		if (status !== 'loading') untrack(() => events.emit('world.ready', {}));
+		if (status === 'ready' || status === 'failed') untrack(() => events.emit('world.ready', {}));
 	});
 	$effect(() => {
 		const who = speaker;
@@ -145,11 +146,13 @@
 
 	$effect(() => {
 		if (!canvas) return;
-		let disposed = false;
+		const life = createLifecycle();
+		life.start();
+		life.onChange(({ to }) => (status = to));
 
 		createEngine(canvas, { msaaSamples: 4 })
 			.then((engine) => {
-				if (disposed) {
+				if (life.is('disposed')) {
 					disposeEngine(engine);
 					return;
 				}
@@ -169,11 +172,11 @@
 				});
 				manager = new ViewportManager({ engine, messages, scene, controller });
 				return manager.run().then(() => {
-					if (!disposed) status = 'ready';
+					life.send({ type: 'loaded' });
 				});
 			})
 			.catch((err) => {
-				status = 'failed';
+				life.send({ type: 'failed' });
 				logger.error('viewport failed to start', err);
 			});
 
@@ -181,7 +184,7 @@
 		window.addEventListener('resize', resize);
 
 		return () => {
-			disposed = true;
+			life.send({ type: 'dispose' });
 			window.removeEventListener('resize', resize);
 			manager?.dispose();
 		};

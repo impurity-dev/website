@@ -1,5 +1,18 @@
-import type { HuntEvent } from './hunt';
+import type { None } from '$lib/core/messaging/channels';
+import type { HuntEvent, HuntReply } from './hunt';
 
 export type SearchEvents = {
 	'search.reported': HuntEvent;
+};
+
+export type SearchCommands = {
+	/** Take a way while searching. `unseen`: the visitor is in ghost mode. */
+	'search.walk': { side: string; unseen: boolean };
+	/** Hear which way the signal comes from. */
+	'search.listen': None;
+};
+
+export type SearchReplies = {
+	'search.walk': HuntReply;
+	'search.listen': HuntReply;
 };

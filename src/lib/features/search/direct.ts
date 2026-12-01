@@ -6,9 +6,9 @@ import { EYE_ACTS } from '$lib/features/stealth';
 import type { Listens, Sends } from '$lib/core/messaging/channels';
 import type { WorldCommands } from '$lib/engine/messages';
 import type { ShellCommands } from '$lib/features/terminal';
+import type { WatcherCommands } from '$lib/features/watcher';
 import type { SearchEvents } from './messages';
 import type { Sight } from '$lib/features/stealth';
-import type { Watcher } from '$lib/features/watcher';
 import { HUB_ID } from '$lib/content/locations';
 import { streetId } from './districts';
 import type { Hunt } from './hunt';
@@ -18,10 +18,10 @@ const SCARE = { damage: 8, floor: 40 } as const;
 
 type Channels = {
 	events: Listens<SearchEvents>;
-	commands: Sends<WorldCommands & ShellCommands>;
+	commands: Sends<WorldCommands & ShellCommands & WatcherCommands>;
 };
 
-export const directHunt = (hunt: Hunt, watcher: Watcher, { events, commands }: Channels) => {
+export const directHunt = (hunt: Hunt, { events, commands }: Channels) => {
 	let realm: string | undefined;
 	let sight: Sight | undefined;
 	const off = [
@@ -33,13 +33,16 @@ export const directHunt = (hunt: Hunt, watcher: Watcher, { events, commands }: C
 			}
 			if (realm && snapshot.sight !== sight) {
 				sight = snapshot.sight;
-				watcher.script(EYE_ACTS[sight]);
+				commands.dispatch('watcher.script', { phase: EYE_ACTS[sight] });
 			}
 		}),
 		events.on('search.reported', (event) => {
-			if (event.type === 'caught') return watcher.scare(SCARE.damage, SCARE.floor);
+			if (event.type === 'caught') {
+				commands.dispatch('watcher.scare', SCARE);
+				return;
+			}
 			// the eye goes back to its own business
-			watcher.dismiss();
+			commands.dispatch('watcher.dismiss', {});
 			if (event.type === 'left') commands.dispatch('world.travel', { from: HUB_ID, to: HUB_ID });
 			// through the door as though typed, once this move has finished being handled
 			if (event.type === 'found')

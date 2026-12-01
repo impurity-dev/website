@@ -8,6 +8,7 @@ import { ShaderManager } from '$lib/engine/shaders/manager';
 import type { WatcherSnapshot } from '$lib/features/watcher/watcher';
 import { INTRO, introSnapshot } from '$lib/features/city/intro';
 import { SWAP_AT, TRANSITION_DURATION } from '$lib/engine/scene/transition';
+import { CameraController } from '$lib/engine/cameras/controller';
 import { EntryController, type CoverListener, type IntroListener } from './entry';
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
@@ -323,6 +324,74 @@ describe('EntryController (world)', () => {
 
 		expect(controller.location).toBe(HUB_ID);
 		expect(arrived).not.toHaveBeenCalled();
+	});
+
+	describe('on the approach', () => {
+		it('stands where it is asked, instead of following the hub’s own view', () => {
+			controller.setStation(0);
+			expect(controller.mode.path()).toEqual(['camera:resting', 'stance:standing']);
+			const poses = vi.mocked(CameraController).mock.instances[0].setPose as ReturnType<
+				typeof vi.fn
+			>;
+			poses.mockClear();
+
+			run(0.5);
+
+			// gliding takes hold of the camera outright; the hub's view would ease it in
+			expect(poses.mock.calls.length).toBeGreaterThan(0);
+			expect(poses.mock.calls.every(([, hold]) => hold === 0)).toBe(true);
+		});
+
+		it('comes home to the hub’s own view once let go, and not before', () => {
+			controller.setStation(1);
+			run(0.2);
+
+			controller.setStation(undefined);
+			expect(controller.stance.state).toBe('returning');
+			realm('hub').rig.mockClear();
+			run(0.2);
+			expect(controller.stance.state).toBe('returning');
+
+			run(8);
+			expect(controller.stance.state).toBe('home');
+			const poses = vi.mocked(CameraController).mock.instances[0].setPose as ReturnType<
+				typeof vi.fn
+			>;
+			poses.mockClear();
+			run(2);
+			expect(poses.mock.calls.at(-1)?.[1]).toBe(1);
+		});
+
+		it('takes no clicks on the gates while standing', () => {
+			const pick = vi.fn();
+			bus.on('world.picked', pick);
+			realm('hub').pick.mockReturnValue('about');
+			controller.setStation(0);
+
+			click();
+
+			expect(pick).not.toHaveBeenCalled();
+		});
+
+		it('is not there during a flight, and is where it should be after', () => {
+			controller.setStation(2);
+			controller.goTo({ from: HUB_ID, to: 'skills' });
+			expect(controller.mode.path()).toEqual(['camera:jumping']);
+
+			run(TRANSITION_DURATION + 0.1);
+
+			expect(controller.mode.path()).toEqual(['camera:resting', 'stance:standing']);
+		});
+
+		it('is asked once while away and stands there on getting back', () => {
+			controller.goTo({ from: HUB_ID, to: 'skills' });
+			controller.setStation(1);
+			expect(controller.mode.path()).toEqual(['camera:jumping']);
+
+			run(TRANSITION_DURATION + 0.1);
+
+			expect(controller.stance.state).toBe('standing');
+		});
 	});
 
 	it('disposes every realm on exit and clears the wipe', async () => {

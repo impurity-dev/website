@@ -3,7 +3,14 @@ import { HUB_ID } from '$lib/content/locations';
 import { publish } from '$lib/app/publish';
 import { EventBus } from '$lib/core/messaging/bus';
 import { CommandBus } from '$lib/core/messaging/command-bus';
-import type { Commands, Events, Messaging } from '$lib/app/messages';
+import type { WorldCommands, WorldEvents } from '$lib/engine/messages';
+import {
+	serveWatcher,
+	type WatcherCommands,
+	type WatcherEvents,
+	type WatcherReplies
+} from '$lib/features/watcher';
+import type { StoryEvents } from './messages';
 import { Watcher } from '$lib/features/watcher/watcher';
 import { directStory } from './direct';
 import { BEATS, LAST_COVER, TIPS, CAUGHT_LINES } from './script';
@@ -175,12 +182,14 @@ describe('directStory', () => {
 	const setup = () => {
 		const story = new Story();
 		const watcher = new Watcher({ random: () => 0.5 });
-		const bus = new EventBus<Events>();
-		const messages: Messaging = { events: bus, commands: new CommandBus<Commands>() };
+		const bus = new EventBus<WorldEvents & WatcherEvents & StoryEvents>();
+		const commands = new CommandBus<WorldCommands & WatcherCommands, WatcherReplies>();
 		const goto = vi.fn();
-		messages.commands.handle('world.travel', goto);
+		commands.handle('world.travel', goto);
+		// the Watcher answers to what the opening asks of it, over the same channels
+		serveWatcher(commands, watcher);
 		publish(bus, { watcher, story });
-		directStory(story, watcher, messages);
+		directStory(story, { events: bus, commands });
 		return { story, watcher, bus, goto };
 	};
 

@@ -10,11 +10,12 @@
 import type { EventBus } from '$lib/core/messaging/bus';
 import type { CommandBus } from '$lib/core/messaging/command-bus';
 import type { WorldCommands, WorldEvents } from '$lib/engine/messages';
-import type { StoryEvents } from '$lib/features/opening';
-import type { RewardId } from '$lib/features/rewards';
-import type { SearchEvents } from '$lib/features/search';
+import type { OpeningCommands, OpeningReplies, StoryEvents } from '$lib/features/opening';
+import type { RewardCommands, RewardId, RewardReplies } from '$lib/features/rewards';
+import type { SearchCommands, SearchEvents, SearchReplies } from '$lib/features/search';
 import type { ShellCommands, ShellEvents } from '$lib/features/terminal';
-import type { WatcherEvents } from '$lib/features/watcher';
+import type { WatcherCommands, WatcherEvents, WatcherReplies } from '$lib/features/watcher';
+import type { FightCommands, FightReplies } from '$lib/features/blackout';
 
 /** Handled by the director, which alone starts and stops scenes. */
 export type SceneCommands = {
@@ -35,7 +36,21 @@ export type SceneEvents = {
 	'scene.changed': { from: string; to: string };
 };
 
-export type Commands = ShellCommands & WorldCommands & SceneCommands;
+export type Commands = ShellCommands &
+	WorldCommands &
+	SceneCommands &
+	WatcherCommands &
+	OpeningCommands &
+	SearchCommands &
+	FightCommands &
+	RewardCommands;
+
+/** What the commands that have an answer answer with. */
+export type Replies = WatcherReplies &
+	OpeningReplies &
+	SearchReplies &
+	FightReplies &
+	RewardReplies;
 
 export type Events = ShellEvents &
 	WorldEvents &
@@ -47,5 +62,5 @@ export type Events = ShellEvents &
 /** The two channels, passed around together. */
 export type Messaging = {
 	events: EventBus<Events>;
-	commands: CommandBus<Commands>;
+	commands: CommandBus<Commands, Replies>;
 };

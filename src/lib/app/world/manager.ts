@@ -11,6 +11,7 @@ import {
 } from '@babylonjs/lite';
 import type { EntryController } from './entry';
 import type { Messaging } from '../messages';
+import { createLifecycle } from './lifecycle';
 import { DisposableManager } from '$lib/engine/shared/disposable';
 
 export type ViewportManagerProps = {
@@ -25,9 +26,11 @@ export class ViewportManager {
 	private readonly scene: SceneContext;
 	private readonly controller: EntryController;
 	private readonly disposable: DisposableManager;
-	private disposed = false;
+	/** Loading until it is running; disposed is for good. */
+	private readonly life = createLifecycle();
 
 	constructor(props: ViewportManagerProps) {
+		this.life.start();
 		const { engine, scene, messages, controller } = props;
 		this.engine = engine;
 		this.disposable = new DisposableManager();
@@ -49,18 +52,19 @@ export class ViewportManager {
 	run = async () => {
 		await this.controller.onEnter();
 		onBeforeRender(this.scene, (deltaMs) => {
-			if (this.disposed) return;
+			if (this.life.is('disposed')) return;
 			this.controller.onUpdate(deltaMs / 1_000);
 		});
 		await registerScene(this.scene);
-		if (this.disposed) return;
+		if (this.life.is('disposed')) return;
 		this.controller.onRegistered();
 		await startEngine(this.engine);
+		this.life.send({ type: 'loaded' });
 	};
 
 	dispose = async () => {
-		if (this.disposed) return;
-		this.disposed = true;
+		if (this.life.is('disposed')) return;
+		this.life.send({ type: 'dispose' });
 		stopEngine(this.engine);
 		this.disposable.dispose();
 		await this.controller.onExit();

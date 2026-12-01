@@ -1,7 +1,31 @@
-import type { WatcherEvent } from './watcher';
+import type { None } from '$lib/core/messaging/channels';
+import type { Answer, ScriptedPhase, WatcherEvent } from './watcher';
 
 export type WatcherEvents = {
 	'watcher.acted': { what: WatcherEvent };
 	/** One of the cluster's services was killed from the prompt. */
 	'service.killed': { index: number };
+};
+
+export type WatcherCommands = {
+	/** A trip is starting: does it intercept it? */
+	'watcher.travel': None;
+	'watcher.arrive': None;
+	/** Something typed during a challenge. */
+	'watcher.answer': { text: string };
+	'watcher.ghost': { on: boolean };
+	'watcher.provoke': None;
+	/** Send it away. */
+	'watcher.dismiss': None;
+	/** Have it act a part for a scene. */
+	'watcher.script': { phase: ScriptedPhase };
+	/** Cost the visitor some signal, but never below `floor`. */
+	'watcher.scare': { damage: number; floor: number };
+	/** After a trace: full signal and a safe spell. */
+	'watcher.restore': None;
+};
+
+export type WatcherReplies = {
+	'watcher.travel': { intercepted: boolean };
+	'watcher.answer': { verdict: Answer | undefined };
 };

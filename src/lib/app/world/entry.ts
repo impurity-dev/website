@@ -67,6 +67,15 @@ type Arrival = { elapsed: number; reduced: boolean; onEnd: () => void };
 /** What has charge of the camera: the realm's own stand, a flight, or the arrival. */
 export type CameraMode = 'resting' | 'jumping' | 'cinematic';
 
+/** While resting: following the realm's own view, standing on the approach, or coming home. */
+export type Stance = 'home' | 'standing' | 'returning';
+
+type CameraInput =
+	/** Stand on station `station` of the approach, or (with none) go on into the hub. */
+	| { type: 'stand'; station: number | undefined }
+	/** One frame of gliding. */
+	| { type: 'glide'; delta: number; ducked: boolean };
+
 type Jump = { plan: TransitionPlan; from: Realm; to: Realm; elapsed: number; swapped: boolean };
 
 /**
@@ -94,11 +103,87 @@ export class EntryController extends Controller {
 	private current: Realm | undefined;
 	private jump: Jump | undefined;
 	/** The arrival can cut a flight short; a flight has to wait for the arrival to end. */
-	readonly mode = new Machine<CameraMode>({
+	/**
+	 * Where the camera is on the approach. Inside `resting`, so only while the camera follows
+	 * a realm's view: a flight or the arrival ends it, and it picks up again after.
+	 */
+	readonly stance = new Machine<Stance, CameraInput>({
+		id: 'stance',
+		initial: 'home',
+		states: {
+			home: {
+				to: ['standing'],
+				// home again: hand back to the rig and the viewer's own control
+				enter: (from) => {
+					if (!from) return;
+					this.glide = undefined;
+					this.rigTime = 0;
+				},
+				on: {
+					stand: ({ station }) => {
+						this.station = station;
+						return station === undefined ? undefined : 'standing';
+					}
+				}
+			},
+			standing: {
+				to: ['returning'],
+				exit: (to) => {
+					if (to === undefined) this.glide = undefined;
+				},
+				enter: () => {
+					this.glide ??= this.current === this.hub ? this.camera?.pose() : undefined;
+				},
+				// ducking while it looks
+				on: {
+					stand: ({ station }) => {
+						this.station = station;
+						return station === undefined ? 'returning' : undefined;
+					},
+					glide: ({ delta, ducked }) => {
+						if (this.current !== this.hub) return;
+						const stand = STATIONS[this.station!];
+						this.follow(
+							{
+								...stand,
+								position: add3(stand.position, [0, ducked && this.station ? -DUCK : 0, 0])
+							},
+							delta
+						);
+					}
+				}
+			},
+			returning: {
+				to: ['standing', 'home'],
+				exit: (to) => {
+					if (to === undefined) this.glide = undefined;
+				},
+				on: {
+					stand: ({ station }) => {
+						this.station = station;
+						return station === undefined ? undefined : 'standing';
+					},
+					glide: ({ delta }) => {
+						if (this.current !== this.hub) return;
+						if (!this.glide) return 'home';
+						const wanted = this.current!.rig(this.rigTime);
+						this.follow(wanted, delta);
+						if (len3(sub3(this.glide!.position, wanted.position)) < 0.6) return 'home';
+					}
+				}
+			}
+		}
+	});
+	readonly mode = new Machine<CameraMode, CameraInput>({
 		id: 'camera',
 		initial: 'resting',
 		states: {
-			resting: { to: ['jumping', 'cinematic'] },
+			resting: {
+				to: ['jumping', 'cinematic'],
+				child: this.stance,
+				// back from a flight or the arrival: stand where the visitor is meant to
+				enter: () => void this.mode.send({ type: 'stand', station: this.requested })
+			},
 			jumping: { to: ['resting', 'cinematic'], exit: () => (this.jump = undefined) },
 			cinematic: { to: ['resting'], exit: () => (this.arrival = undefined) }
 		}
@@ -109,6 +194,10 @@ export class EntryController extends Controller {
 	private typed: Aim | undefined;
 	/** Where on the way in the visitor is standing, in the hub; none = the hub's own view. */
 	private station: number | undefined;
+	/** Where they have been asked to stand, which holds through a flight. */
+	private requested: number | undefined;
+	/** A frame of gliding took the camera, so the realm's own view must not. */
+	private guided = false;
 	/** Gliding from one stand to the next (or home), rather than following a rig. */
 	private glide: Pose | undefined;
 	/** Where the mouse rests over the world. */
@@ -197,33 +286,23 @@ export class EntryController extends Controller {
 
 	/** Stand the visitor on the approach, or (with nothing) let them go on into the hub. */
 	setStation = (station: number | undefined) => {
-		if (station === this.station) return;
-		this.glide = this.glide ?? (this.current === this.hub ? this.camera?.pose() : undefined);
-		this.station = station;
+		if (station === this.requested) return;
+		this.requested = station;
+		this.mode.send({ type: 'stand', station });
 		this.rigTime = 0;
 		this.camera?.resetOrbit();
 	};
 
-	/** Ease toward the stand (ducking while it looks) or back to the realm's rig. */
-	private approach = (delta: number, ducked: boolean): boolean => {
-		const stand = this.station === undefined ? undefined : STATIONS[this.station];
-		if (this.current !== this.hub || (!stand && !this.glide)) return false;
-		const wanted = stand
-			? { ...stand, position: add3(stand.position, [0, ducked && this.station ? -DUCK : 0, 0]) }
-			: this.current!.rig(this.rigTime);
+	/** Ease toward where the stance wants the camera. */
+	private follow = (wanted: Pose, delta: number) => {
+		this.guided = true;
 		const from = this.glide ?? wanted;
-		const a = 1 - Math.exp(-delta / GLIDE_LAG);
+		const k = 1 - Math.exp(-delta / GLIDE_LAG);
 		this.glide = {
-			position: lerp3(from.position, wanted.position, a),
-			target: lerp3(from.target, wanted.target, a)
+			position: lerp3(from.position, wanted.position, k),
+			target: lerp3(from.target, wanted.target, k)
 		};
 		this.camera!.setPose(this.glide, 0);
-		// home again: hand back to the rig and the viewer's own control
-		if (!stand && len3(sub3(this.glide.position, wanted.position)) < 0.6) {
-			this.glide = undefined;
-			this.rigTime = 0;
-		}
-		return true;
 	};
 
 	/** The shell is looking at a directory (and maybe reading a file in it). */
@@ -239,7 +318,7 @@ export class EntryController extends Controller {
 	/** Put the current realm's labels where their things are on screen. */
 	private label = () => {
 		// nothing to click while travelling, watching the arrival, or still on the way in
-		const quiet = this.jump || this.arrival || this.station !== undefined;
+		const quiet = this.jump || this.arrival || this.stance.is('standing');
 		const markers =
 			(quiet && this.current === this.hub) || this.jump || this.arrival
 				? []
@@ -280,7 +359,7 @@ export class EntryController extends Controller {
 	/** The gate under a point on screen, when the hub is there to be clicked. */
 	private breachAt = (at: ScreenPoint) => {
 		if (!this.camera || this.arrival || this.jump || this.current !== this.hub) return undefined;
-		if (this.station !== undefined) return undefined;
+		if (this.stance.is('standing')) return undefined;
 		const { clientWidth, clientHeight } = this.canvas;
 		return this.hub!.pick(
 			{
@@ -312,6 +391,13 @@ export class EntryController extends Controller {
 
 	onRegistered = () => this.rendering?.onRegistered();
 
+	/** Let the stance glide the camera this frame, if it has somewhere to take it. */
+	private guide = (delta: number, ducked: boolean) => {
+		this.guided = false;
+		this.mode.send({ type: 'glide', delta, ducked });
+		return this.guided;
+	};
+
 	onUpdate = (delta: number) => {
 		if (!this.camera || !this.current) return;
 		this.camera.update(delta);
@@ -324,7 +410,7 @@ export class EntryController extends Controller {
 		// time drags while it has you in its sight
 		const held = !!snapshot?.encounter && !!this.jump && !this.jump.swapped;
 		if (this.jump) this.advanceJump(delta, !!snapshot?.encounter);
-		else if (this.approach(delta, snapshot?.phase === 'locked')) this.rigTime += delta;
+		else if (this.guide(delta, snapshot?.phase === 'locked')) this.rigTime += delta;
 		else {
 			this.rigTime += delta;
 			// Ease the viewer's control (orbit + parallax) back in after landing so the view doesn't pop.
@@ -446,8 +532,7 @@ export class EntryController extends Controller {
 		const pose = this.camera.pose();
 		// coming into the hub part way along the approach, you surface where you stand
 		const stand =
-			destination === this.hub && this.station !== undefined ? STATIONS[this.station] : undefined;
-		this.glide = undefined;
+			destination === this.hub && this.stance.is('standing') ? STATIONS[this.station!] : undefined;
 		const plan: TransitionPlan = {
 			from: pose,
 			out: from.exit(to, pose),
@@ -455,6 +540,7 @@ export class EntryController extends Controller {
 			rest: stand ?? destination.rig(0),
 			color: getLocation(to)?.accent ?? destination.theme.accent
 		};
+		// a flight ends the stance, and with it the gliding
 		this.mode.go('jumping');
 		this.jump = { plan, from, to: destination, elapsed: 0, swapped: false };
 		this.events.emit('world.travelling', { to, duration: TRANSITION_DURATION });

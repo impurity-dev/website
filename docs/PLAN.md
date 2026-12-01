@@ -202,21 +202,25 @@ The two simulations keep their own internals until phase 2.
   and that every scene has a way back to exploring; planted bugs are caught; and a full
   visit is played in a browser.
 
-**Carried out 2026-12-01.**
+**First pass 2026-12-01** gave the base machine, the director and the buses, with the other
+machines used mainly as guards. **Second pass, same day**, after the owner asked for the
+rules to live in the states and for real nesting:
 
-| Item                                           | Status                                                                                                       |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Base machine; old one removed                  | Done                                                                                                         |
-| Director: app, scenes and their child machines | Done                                                                                                         |
-| Story, search, fight, watcher, camera on it    | Done                                                                                                         |
-| One game clock                                 | Done for story, search, fight and watcher. Drone and service restart timers are still ticked by the renderer |
-| Command and event buses                        | Done between parts of the experience. Moves within a scene are still direct calls                            |
-| Tests and planted bugs                         | Done: includes 4,000 random moves with never two scenes at once; 55 of 55 bugs caught                        |
-| Full visit in a browser                        | Done at 1600x900 and 390x780, desktop Chromium                                                               |
+| Item                                                                   | Status                                                                    |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Rules in the states: opening, search, fight, Watcher, camera           | Done                                                                      |
+| Opening, search and fight as true children of their scenes             | Done: scenes start, stop and pass time to them                            |
+| One shared eye-sweep machine                                           | Done: nested in the approach's cover and in each fork                     |
+| Watcher: challenge a child of `locked`; ghost a machine beside         | Done                                                                      |
+| Camera approach stance; 3D world lifecycle; world-up; scan and overlay | Done                                                                      |
+| Commands with replies for actions within a scene                       | Done: `watcher.*`, `opening.input`, `search.*`, `fight.*`, `rewards.take` |
+| Tests, planted bugs                                                    | Done: 1007 tests; 79 of 79 planted bugs caught                            |
+| Browser visit                                                          | See the report that came with it                                          |
 
-Not on the base machine: the timed animations of the boot and identity scan, and the two
-simulations (phase 2). The old saved app state, which never affected what was shown, was
-removed with its tests.
+Not on the base machine, deliberately: the boot script's timing; the four waves inside the
+fight (an index, each wave's own model is data); the drone and service outage timers; the
+two simulations (phase 2). The director still calls its own parts directly for the clock
+and for resetting a visit.
 
 ### Phase 0.6: packages by feature (owner's requirement, added 2026-12-01)
 

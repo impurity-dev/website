@@ -14,14 +14,22 @@
 
 export type MachineEvent = { type: string };
 
-/** What a state can hold inside it. A `Machine` is one; so is any adapter shaped like it. */
-export type Part<E extends MachineEvent> = {
-	start?: () => void;
-	stop?: () => void;
-	/** True if the event was dealt with, so the parent must not handle it too. */
-	send?: (event: E) => boolean;
+/**
+ * What a state can hold inside it. A `Machine` is one; so is anything shaped like it. A
+ * child ignores events it has no word for, so it is offered any event its parent
+ * receives.
+ */
+export type Part = {
+	start?(): void;
+	stop?(): void;
+	/**
+	 * Offered an event the parent has received. True if dealt with, so the parent must not
+	 * handle it too. A child in the middle of a move of its own (it may be what is reporting
+	 * to the parent) refuses, and the parent handles the event itself.
+	 */
+	offer?(event: never): boolean;
 	/** Where this part is, outermost first. */
-	path?: () => string[];
+	path?(): string[];
 };
 
 export type Handlers<S extends string, E extends MachineEvent> = {
@@ -37,7 +45,7 @@ export type StateDef<S extends string, E extends MachineEvent> = {
 	exit?: (to: S | undefined) => void;
 	/** Return a state to move there; return nothing to stay. */
 	on?: Handlers<S, E>;
-	child?: Part<E>;
+	child?: Part;
 };
 
 export type Change<S extends string> = { machine: string; from: S; to: S };
@@ -50,7 +58,7 @@ export type MachineSpec<S extends string, E extends MachineEvent> = {
 
 export class InvalidTransition extends Error {}
 
-export class Machine<S extends string, E extends MachineEvent = never> implements Part<E> {
+export class Machine<S extends string, E extends MachineEvent = never> implements Part {
 	readonly id: string;
 	private readonly initial: S;
 	private readonly states: Record<S, StateDef<S, E>>;
@@ -111,13 +119,18 @@ export class Machine<S extends string, E extends MachineEvent = never> implement
 			this.arrive(undefined);
 		});
 
-	/** Leave the current state (stopping its child) and rest at the initial one. */
+	/**
+	 * Leave the current state (stopping its child) and rest at the initial one. That counts
+	 * as a change, so whoever watches hears of it.
+	 */
 	stop = () =>
 		this.run(() => {
 			if (!this.started) return;
+			const from = this.current;
 			this.leave(undefined);
 			this.started = false;
 			this.current = this.initial;
+			this.listeners.forEach((listener) => listener({ machine: this.id, from, to: this.initial }));
 		});
 
 	/** Move now, or once the work in hand is done. Throws if the move is not allowed. */
@@ -137,9 +150,18 @@ export class Machine<S extends string, E extends MachineEvent = never> implement
 		return handled;
 	};
 
+	/** Offered by a parent: dealt with now, or not at all if a move is under way. */
+	offer = (event: E): boolean => {
+		if (!this.started || this.busy) return false;
+		let handled = false;
+		this.run(() => (handled = this.deliver(event)));
+		return handled;
+	};
+
 	private deliver = (event: E): boolean => {
 		if (!this.started) return false;
-		if (this.states[this.current].child?.send?.(event)) return true;
+		const child = this.states[this.current].child;
+		if ((child?.offer as ((event: E) => boolean) | undefined)?.call(child, event)) return true;
 		const handlers = this.states[this.current].on as
 			Record<string, ((event: E) => S | void) | undefined> | undefined;
 		const handler =

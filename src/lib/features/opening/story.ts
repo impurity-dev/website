@@ -1,5 +1,6 @@
 import { Machine, type StateDef } from '$lib/core/machine';
-import { sightAt, SWEEP_PERIOD, REACTION_GRACE, MERCY } from '$lib/features/stealth';
+import { MAX_STEP } from '$lib/core/time';
+import { MERCY, Sweep } from '$lib/features/stealth';
 import type { Sight } from '$lib/features/stealth';
 import { BEATS, CAUGHT_LINES, COVER_LINES, LAST_COVER, TIPS } from './script';
 import type { Beat, BeatId, Place, Speaker, TipId } from './script';
@@ -34,8 +35,26 @@ export type Reply = {
 
 export type StoryEvent = 'caught' | 'moved' | 'finished';
 
-/** Where the opening has got to: not begun, at one of its beats, or over. */
-export type Step = 'idle' | BeatId | 'finished';
+/** Where the opening has got to: at one of its beats, or over. */
+export type Step = BeatId | 'over';
+
+/** What the opening understands. `tick` is the eye's too, passed on to its round. */
+export type StoryInput =
+	| { type: 'tick'; dt: number }
+	/** A line typed at the shell. `unseen`: the visitor is in ghost mode. */
+	| { type: 'input'; line: string; unseen: boolean }
+	/** Straight to the hub. */
+	| { type: 'skip' }
+	/** On to the next beat. */
+	| { type: 'next' }
+	/** A try at the next stretch of cover. */
+	| { type: 'move'; unseen: boolean };
+
+/** The crew's one-time tips, once the opening is over. */
+type TipInput = { type: 'tick'; dt: number } | { type: 'notify'; id: TipId } | { type: 'dismiss' };
+
+/** The cover crossed on the approach, one stretch at a time. */
+type Stretch = `cover${number}`;
 
 /** Commands that are safe to use at any point of the opening. */
 const HARMLESS = [
@@ -88,54 +107,117 @@ const IDLE: StorySnapshot = {
 
 /**
  * The opening: seen, saved, briefed in the safehouse, then led cover to cover to the hub;
- * afterwards, the crew's tips. Pure state advanced by `command` and `tick`; it knows
- * nothing about rendering. `subscribe` follows the Svelte store contract.
+ * afterwards, the crew's tips. A machine with a state for each beat, which is the child of
+ * the opening's scene. On the approach it has a child of its own, the stretches of cover,
+ * and within each the eye's round. It knows nothing about rendering. `subscribe` follows
+ * the Svelte store contract.
  *
  * It never locks anything: `skip` ends it from anywhere, beats that wait can run out, and
  * nothing here can trace the visitor.
  */
 export class Story {
-	/** One state per beat. They only run forward; `skip` and `reset` leave from anywhere. */
-	readonly steps: Machine<Step>;
+	/** A state for each beat, only running forward, then `over`. */
+	readonly steps: Machine<Step, StoryInput>;
+	/** Crossing the cover of the approach. */
+	private readonly cover: Machine<Stretch, StoryInput>;
+	private readonly sweep = new Sweep();
+	/** What the crew says once it is over, one tip at a time. */
+	private readonly tips: Machine<'quiet' | 'showing', TipInput>;
 	private state: StorySnapshot = IDLE;
 	private readonly subscribers = new Set<(snapshot: StorySnapshot) => void>();
 	private readonly listeners = new Set<(event: StoryEvent) => void>();
 	private elapsed = 0;
-	private sweep = 0;
 	private catches = 0;
 	private tipLeft = 0;
+	private reply: Reply | undefined;
 	private readonly told = new Set<TipId>();
 
 	constructor() {
+		const stretches = {} as Record<Stretch, StateDef<Stretch, StoryInput>>;
+		for (let n = 1; n <= LAST_COVER; n++) {
+			stretches[`cover${n}`] = {
+				to: n < LAST_COVER ? [`cover${n + 1}`] : [],
+				child: this.sweep,
+				// each stretch begins with a few words from VESPER, and a fresh round of the eye
+				enter: (from) => {
+					if (!from) return;
+					this.set({
+						station: n,
+						message: { who: 'vesper', text: COVER_LINES[n] },
+						serial: this.state.serial + 1,
+						sight: 'clear'
+					});
+				},
+				on: { move: ({ unseen }) => this.cross(n, unseen) }
+			};
+		}
+		this.cover = new Machine<Stretch, StoryInput>({
+			id: 'cover',
+			initial: 'cover1',
+			states: stretches
+		});
+
 		const states = {
-			idle: { to: [BEATS[0].id] },
-			finished: { to: ['idle'], enter: (from?: Step) => this.finished(from) }
-		} as unknown as Record<Step, StateDef<Step, never>>;
+			over: { to: [], enter: (from?: Step) => this.finished(from) }
+		} as unknown as Record<Step, StateDef<Step, StoryInput>>;
 		BEATS.forEach((beat, i) => {
-			const next = BEATS[i + 1]?.id;
+			const next = (BEATS[i + 1]?.id ?? 'over') as Step;
 			states[beat.id] = {
-				to: next ? [next, 'finished', 'idle'] : ['finished', 'idle'],
-				enter: () => this.arrive(beat)
+				to: next === 'over' ? ['over'] : [next, 'over'],
+				enter: () => this.arrive(beat),
+				child: beat.id === 'approach' ? this.cover : undefined,
+				on: {
+					tick: ({ dt }) => {
+						this.elapsed += Math.min(MAX_STEP, dt);
+						if (beat.after && this.elapsed >= beat.after) return next;
+					},
+					next: () => next,
+					skip: () => this.skipping(),
+					input: ({ line, unseen }) => this.hear(beat, next, line, unseen)
+				}
 			};
 		});
-		this.steps = new Machine<Step>({ id: 'story', initial: 'idle', states });
-		this.steps.start();
+		this.steps = new Machine<Step, StoryInput>({ id: 'story', initial: BEATS[0].id, states });
+
+		this.tips = new Machine<'quiet' | 'showing', TipInput>({
+			id: 'crew',
+			initial: 'quiet',
+			states: {
+				quiet: { to: ['showing'], on: { notify: ({ id }) => this.mention(id) } },
+				showing: {
+					to: ['quiet', 'showing'],
+					on: {
+						notify: ({ id }) => this.mention(id),
+						tick: ({ dt }) => {
+							if ((this.tipLeft -= Math.min(MAX_STEP, dt)) <= 0) return this.hush();
+						},
+						dismiss: () => this.hush()
+					}
+				}
+			}
+		});
+
+		// the eye's round shows on the meter, while the approach is on
+		this.sweep.sights.onChange(({ to }) => {
+			if (this.steps.is('approach')) this.set({ sight: to });
+		});
+		this.tips.start();
 	}
 
 	snapshot = () => this.state;
 
-	/** Seconds into the eye's current sweep, for the meter. */
+	/** Seconds into the eye's current round, for the meter. */
 	get sweepClock() {
-		return this.sweep % SWEEP_PERIOD;
+		return this.sweep.clock;
 	}
 
 	/** The opening is playing. */
 	get active() {
-		return !this.steps.is('idle', 'finished');
+		return this.steps.running && !this.steps.is('over');
 	}
 
 	get started() {
-		return !this.steps.is('idle');
+		return this.active || this.state.finished;
 	}
 
 	subscribe = (run: (snapshot: StorySnapshot) => void) => {
@@ -153,8 +235,9 @@ export class Story {
 		};
 	};
 
+	/** Begin, if it has not been. (Its scene starts it too, which comes to the same.) */
 	begin = () => {
-		if (!this.started) this.steps.go(BEATS[0].id);
+		if (!this.started) this.steps.start();
 	};
 
 	/** Forget everything, for a fresh visit. */
@@ -162,82 +245,36 @@ export class Story {
 		this.told.clear();
 		this.catches = 0;
 		this.tipLeft = 0;
-		if (this.started) this.steps.go('idle');
+		this.steps.stop();
+		if (this.tips.is('showing')) this.tips.go('quiet');
 		this.set({ ...IDLE, serial: this.state.serial });
 	};
 
 	/** Straight to the hub. */
-	skip = () => {
-		if (this.active) this.steps.go('finished');
-	};
+	skip = () => void this.steps.send({ type: 'skip' });
 
+	/** Time passes: for the beat being played, or else for the crew's tips. */
 	tick = (dt: number) => {
-		if (!this.active) {
-			if (this.tipLeft > 0 && (this.tipLeft -= dt) <= 0) this.set({ message: undefined });
-			return;
-		}
-		const beat = this.beat!;
-		this.elapsed += dt;
-		if (beat.id === 'approach') {
-			this.sweep += dt;
-			const sight = sightAt(this.sweep);
-			if (sight !== this.state.sight) this.set({ sight });
-		}
-		if (beat.after && this.elapsed >= beat.after) this.advance();
+		if (!this.steps.send({ type: 'tick', dt })) this.tips.send({ type: 'tick', dt });
 	};
 
 	/** A line typed at the shell. `unseen`: the visitor is in ghost mode. */
 	command = (line: string, unseen = false): Reply => {
-		if (!this.active) return { handled: false };
-		const [name = '', ...rest] = line.trim().toLowerCase().split(/\s+/);
-		const beat = this.beat!;
-		if (name === 'skip') {
-			this.skip();
-			return { handled: true, lines: ['skipping ahead. you are at the hub.'] };
-		}
-		if (name === beat.command && !rest.length) {
-			if (beat.id === 'approach') return this.move(unseen);
-			this.advance();
-			// real commands still run; the story's own words are all it needs
-			return { handled: !HARMLESS.includes(name) };
-		}
-		if (beat.id === 'approach' && (name === 'wait' || name === 'hide')) {
-			return { handled: true, lines: ['you keep your head down.'] };
-		}
-		if (HARMLESS.includes(name)) return { handled: false };
-		if (BLOCKED.includes(name)) {
-			return { handled: true, error: "not yet. ('skip' goes straight to the hub)" };
-		}
-		return {
-			handled: true,
-			error: beat.command
-				? `waiting for '${beat.command}' ('skip' ends the tutorial)`
-				: "hold on ... ('skip' ends the tutorial)"
-		};
+		this.reply = undefined;
+		this.steps.send({ type: 'input', line, unseen });
+		return this.reply ?? { handled: false };
 	};
 
 	/** Something happened that the crew may have a word about. */
-	notify = (id: TipId) => {
-		if (!this.state.finished || this.told.has(id)) return;
-		this.told.add(id);
-		this.tipLeft = TIP_SECONDS;
-		this.set({ message: TIPS[id], serial: this.state.serial + 1 });
-	};
+	notify = (id: TipId) => void this.tips.send({ type: 'notify', id });
 
 	dismissTip = () => {
-		if (this.active) return;
-		this.tipLeft = 0;
-		this.set({ message: undefined });
+		if (!this.active) this.tips.send({ type: 'dismiss' });
 	};
-
-	private get beat(): Beat | undefined {
-		return BEATS.find((b) => b.id === this.steps.state);
-	}
 
 	private arrive = (beat: Beat) => {
 		const { id } = beat;
 		this.elapsed = 0;
-		this.sweep = 0;
 		this.set({
 			beat: id,
 			finished: false,
@@ -250,48 +287,84 @@ export class Story {
 		});
 	};
 
-	private advance = () => {
-		const next = BEATS[BEATS.findIndex((b) => b.id === this.steps.state) + 1];
-		this.steps.go(next ? next.id : 'finished');
+	private skipping = (): Step => {
+		this.reply = { handled: true, lines: ['skipping ahead. you are at the hub.'] };
+		return 'over';
 	};
 
-	private move = (unseen: boolean): Reply => {
-		// grace only forgives being late: the meter reading clear is always safe
-		const seenIt =
-			sightAt(this.sweep) !== 'clear' &&
-			sightAt(Math.max(0, this.sweep - REACTION_GRACE)) !== 'clear';
-		if (seenIt && !unseen && this.catches < MERCY) {
+	/** What a line typed during a beat does. */
+	private hear = (beat: Beat, next: Step, line: string, unseen: boolean): Step | void => {
+		const [name = '', ...rest] = line.trim().toLowerCase().split(/\s+/);
+		if (name === 'skip') return this.skipping();
+		if (name === beat.command && !rest.length) {
+			// the approach has its own way of going on, the next stretch of cover
+			if (beat.id === 'approach') return void this.cover.send({ type: 'move', unseen });
+			// real commands still run; the story's own words are all it needs
+			this.reply = { handled: !HARMLESS.includes(name) };
+			return next;
+		}
+		if (beat.id === 'approach' && (name === 'wait' || name === 'hide')) {
+			this.reply = { handled: true, lines: ['you keep your head down.'] };
+			return;
+		}
+		if (HARMLESS.includes(name)) {
+			this.reply = { handled: false };
+			return;
+		}
+		if (BLOCKED.includes(name)) {
+			this.reply = { handled: true, error: "not yet. ('skip' goes straight to the hub)" };
+			return;
+		}
+		this.reply = {
+			handled: true,
+			error: beat.command
+				? `waiting for '${beat.command}' ('skip' ends the tutorial)`
+				: "hold on ... ('skip' ends the tutorial)"
+		};
+	};
+
+	/** A try at leaving stretch `n` of the cover. */
+	private cross = (n: number, unseen: boolean): Stretch | void => {
+		if (this.sweep.seen && !unseen && this.catches < MERCY) {
 			const text = CAUGHT_LINES[this.catches];
 			this.catches++;
-			// start the sweep over, so the next opening is a full one
-			this.sweep = 0;
+			// start the round over, so the next opening is a full one
+			this.sweep.reset();
 			this.set({
 				message: { who: 'vesper', text },
 				serial: this.state.serial + 1,
 				sight: 'clear'
 			});
 			this.emit('caught');
-			return { handled: true, error: 'it saw you move.' };
+			this.reply = { handled: true, error: 'it saw you move.' };
+			return;
 		}
-		const station = this.state.station!;
 		this.emit('moved');
-		if (station >= LAST_COVER) {
-			this.advance();
-		} else {
-			this.sweep = 0;
-			this.set({
-				station: station + 1,
-				message: { who: 'vesper', text: COVER_LINES[station + 1] },
-				serial: this.state.serial + 1,
-				sight: 'clear'
-			});
-		}
-		return { handled: true, lines: ['you slip forward.'] };
+		this.reply = { handled: true, lines: ['you slip forward.'] };
+		if (n < LAST_COVER) return `cover${n + 1}`;
+		// out of cover: the opening goes on, once this move is done
+		this.steps.send({ type: 'next' });
+	};
+
+	/** The crew has something to say about `id`, if it has not said it. */
+	private mention = (id: TipId): 'showing' | void => {
+		if (!this.state.finished || this.told.has(id)) return;
+		this.told.add(id);
+		this.tipLeft = TIP_SECONDS;
+		this.set({ message: TIPS[id], serial: this.state.serial + 1 });
+		return 'showing';
+	};
+
+	private hush = (): 'quiet' => {
+		this.tipLeft = 0;
+		this.set({ message: undefined });
+		return 'quiet';
 	};
 
 	private finished = (from: Step | undefined) => {
 		const goodbye = from === 'arrived';
 		this.tipLeft = 0;
+		if (this.tips.is('showing')) this.tips.go('quiet');
 		this.set({
 			beat: undefined,
 			finished: true,

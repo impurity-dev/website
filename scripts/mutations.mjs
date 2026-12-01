@@ -296,22 +296,22 @@ export const MUTATIONS = [
 	{
 		name: 'moving while watched is free',
 		file: 'src/lib/features/search/hunt.ts',
-		find: 'if (seen && !unseen && this.catches < MERCY) {',
+		find: 'if (this.sweep.seen && !unseen && this.catches < MERCY) {',
 		replace: 'if (false) {',
 		tests: ['src/lib/features/search']
 	},
 	{
 		name: 'nobody is ever forgiven',
 		file: 'src/lib/features/search/hunt.ts',
-		find: 'if (seen && !unseen && this.catches < MERCY) {',
-		replace: 'if (seen && !unseen) {',
+		find: 'if (this.sweep.seen && !unseen && this.catches < MERCY) {',
+		replace: 'if (this.sweep.seen && !unseen) {',
 		tests: ['src/lib/features/search']
 	},
 	{
 		name: 'ghosts are caught',
 		file: 'src/lib/features/search/hunt.ts',
-		find: 'if (seen && !unseen && this.catches < MERCY) {',
-		replace: 'if (seen && this.catches < MERCY) {',
+		find: 'if (this.sweep.seen && !unseen && this.catches < MERCY) {',
+		replace: 'if (this.sweep.seen && this.catches < MERCY) {',
 		tests: ['src/lib/features/search']
 	},
 	{
@@ -345,7 +345,7 @@ export const MUTATIONS = [
 	{
 		name: 'a parent takes events before its child',
 		file: 'src/lib/core/machine.ts',
-		find: 'if (this.states[this.current].child?.send?.(event)) return true;',
+		find: 'if ((child?.offer as ((event: E) => boolean) | undefined)?.call(child, event)) return true;',
 		replace: '',
 		tests: ['src/lib/core']
 	},
@@ -366,8 +366,9 @@ export const MUTATIONS = [
 	{
 		name: 'a search can start during the opening',
 		file: 'src/lib/app/director.ts',
-		find: "to: ['explore'],\n\t\t\tchild: opening,\n\t\t\t// nothing else is allowed to start: `skip` is the way out\n\t\t\ton: {\n",
-		replace: "to: ['explore', 'search'],\n\t\t\tchild: opening,\n\t\t\ton: {\n\t\t\t\tsearch,\n",
+		find: "to: ['explore'],\n\t\t\tchild: story.steps,\n\t\t\t// nothing else is allowed to start: `skip` is the way out\n\t\t\ton: { storyOver:",
+		replace:
+			"to: ['explore', 'search'],\n\t\t\tchild: story.steps,\n\t\t\ton: { search, storyOver:",
 		tests: ['src/lib/app']
 	},
 	{
@@ -380,14 +381,14 @@ export const MUTATIONS = [
 	{
 		name: 'leaving the fight scene leaves the fight running',
 		file: 'src/lib/app/director.ts',
-		find: 'stop: () => blackout.close(),\n',
+		find: 'child: blackout.phases,\n',
 		replace: '',
 		tests: ['src/lib/app']
 	},
 	{
 		name: 'forgets the world came up during the scan',
 		file: 'src/lib/app/director.ts',
-		find: 'worldUp = true;\n',
+		find: "if (world.is('up')) scenes.send({ type: 'ready' });",
 		replace: '',
 		tests: ['src/lib/app']
 	},
@@ -399,10 +400,10 @@ export const MUTATIONS = [
 		tests: ['src/lib/app']
 	},
 	{
-		name: 'the Watcher hunts during a search',
-		file: 'src/lib/app/scenes.ts',
-		find: "clocks: ['search'],",
-		replace: "clocks: ['search', 'watcher'],",
+		name: 'the search is not a child of its scene',
+		file: 'src/lib/app/director.ts',
+		find: 'child: hunt.stages,\n',
+		replace: '',
 		tests: ['src/lib/app']
 	},
 	{
@@ -455,5 +456,131 @@ export const MUTATIONS = [
 		find: "import { onMount, untrack } from 'svelte';",
 		replace: "import { onMount, untrack } from 'svelte';\n\timport { experience } from '$lib/app';",
 		tests: ['src/lib/architecture.test.ts']
+	},
+	{
+		name: 'the eye never turns',
+		file: 'src/lib/features/stealth/sweep.ts',
+		find: 'if (this.elapsed < SWEEP[sight]) return;',
+		replace: 'return;',
+		tests: ['src/lib/features/stealth']
+	},
+	{
+		name: 'a turn is never forgiven',
+		file: 'src/lib/features/stealth/sweep.ts',
+		find: "return sight !== 'clear' && (this.before !== 'clear' || this.elapsed >= REACTION_GRACE);",
+		replace: "return sight !== 'clear';",
+		tests: ['src/lib/features/stealth']
+	},
+	{
+		name: 'resetting forgets the time already spent',
+		file: 'src/lib/features/stealth/sweep.ts',
+		find: "\t\t\t\t\tthis.elapsed = 0;\n\t\t\t\t\treturn sight === 'clear'",
+		replace: "\t\t\t\t\treturn sight === 'clear'",
+		tests: ['src/lib/features/stealth']
+	},
+	{
+		name: 'a move on the approach is never caught',
+		file: 'src/lib/features/opening/story.ts',
+		find: 'if (this.sweep.seen && !unseen && this.catches < MERCY) {',
+		replace: 'if (false) {',
+		tests: ['src/lib/features/opening']
+	},
+	{
+		name: 'skipping does nothing',
+		file: 'src/lib/features/opening/story.ts',
+		find: 'skip: () => this.skipping(),',
+		replace: 'skip: () => {},',
+		tests: ['src/lib/features/opening']
+	},
+	{
+		name: 'the crew\u2019s tips never expire',
+		file: 'src/lib/features/opening/story.ts',
+		find: 'if ((this.tipLeft -= Math.min(MAX_STEP, dt)) <= 0) return this.hush();',
+		replace: '',
+		tests: ['src/lib/features/opening']
+	},
+	{
+		name: 'a wrong way is the right way',
+		file: 'src/lib/features/search/hunt.ts',
+		find: 'if (way.side !== fork.right) {',
+		replace: 'if (false) {',
+		tests: ['src/lib/features/search']
+	},
+	{
+		name: 'a search stopped from outside carries on',
+		file: 'src/lib/features/search/hunt.ts',
+		find: 'if (to !== undefined) return;',
+		replace: 'return;',
+		tests: ['src/lib/features/search', 'src/lib/app']
+	},
+	{
+		name: 'the briefing can be skipped',
+		file: 'src/lib/features/blackout/game.ts',
+		find: "proceed: () => 'fight'",
+		replace: "proceed: () => 'review'",
+		tests: ['src/lib/features/blackout']
+	},
+	{
+		name: 'a challenge never times out',
+		file: 'src/lib/features/watcher/watcher.ts',
+		find: 'if (remaining <= 0) return this.failed();',
+		replace: '',
+		tests: ['src/lib/features/watcher']
+	},
+	{
+		name: 'a ghost is still challenged',
+		file: 'src/lib/features/watcher/watcher.ts',
+		find: "if (ghost) this.phases.send({ type: 'escape' });",
+		replace: '',
+		tests: ['src/lib/features/watcher']
+	},
+	{
+		name: 'a trace can be dismissed',
+		file: 'src/lib/features/watcher/watcher.ts',
+		find: '\t\t\t\t\t\ttick: () => {},\n\t\t\t\t\t\tdismiss: () => {},',
+		replace: '\t\t\t\t\t\ttick: () => {},',
+		tests: ['src/lib/features/watcher']
+	},
+	{
+		name: 'a busy child still takes its parent\u2019s events',
+		file: 'src/lib/core/machine.ts',
+		find: 'if (!this.started || this.busy) return false;',
+		replace: 'if (!this.started) return false;',
+		tests: ['src/lib/core']
+	},
+	{
+		name: 'stopping a machine goes unannounced',
+		file: 'src/lib/core/machine.ts',
+		find: '\t\t\tthis.listeners.forEach((listener) => listener({ machine: this.id, from, to: this.initial }));\n',
+		replace: '',
+		tests: ['src/lib/core', 'src/lib/features/blackout', 'src/lib/app']
+	},
+	{
+		name: 'the stance never comes home',
+		file: 'src/lib/app/world/entry.ts',
+		find: "if (len3(sub3(this.glide!.position, wanted.position)) < 0.6) return 'home';",
+		replace: '',
+		tests: ['src/lib/app/world']
+	},
+	{
+		name: 'the gates can be clicked while standing',
+		file: 'src/lib/app/world/entry.ts',
+		find: "if (this.stance.is('standing')) return undefined;",
+		replace: '',
+		tests: ['src/lib/app/world']
+	},
+	{
+		name: 'a disposed world can come back',
+		file: 'src/lib/app/world/lifecycle.ts',
+		find: 'disposed: { to: [] }',
+		replace: "disposed: { to: ['loading'] }",
+		tests: ['src/lib/app/world']
+	},
+	{
+		name: 'a second scan starts over the first',
+		file: 'src/lib/features/identity/verify.ts',
+		find: '\t\t\t\trequest: () => {},',
+		replace: "\t\t\t\trequest: () => 'idle',",
+		tests: ['src/lib/features/identity']
 	}
 ];

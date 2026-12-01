@@ -223,4 +223,50 @@ describe('a machine of machines', () => {
 
 		expect(inner.state).toBe('one');
 	});
+
+	it('is dealt an event by its parent only when it can take it', () => {
+		const late = vi.fn();
+		const inner = new Machine<'one' | 'two', Event>({
+			id: 'inner',
+			initial: 'one',
+			states: {
+				one: { to: ['two'], on: { next: () => 'two' } },
+				// a second `next` that reached it later, were it kept for it, would be heard here
+				two: { to: [], on: { next: () => void late() } }
+			}
+		});
+		const outerNext = vi.fn();
+		const outer = new Machine<'closed' | 'open', Event>({
+			id: 'outer',
+			initial: 'closed',
+			states: {
+				closed: { to: ['open'] },
+				open: { to: ['closed'], child: inner, on: { next: () => void outerNext() } }
+			}
+		});
+		outer.start();
+		outer.go('open');
+		// the child is in the middle of a move of its own when the parent is told something
+		inner.onChange(() => {
+			outer.send({ type: 'next' });
+		});
+
+		inner.send({ type: 'next' });
+
+		expect(inner.state).toBe('two');
+		expect(outerNext).toHaveBeenCalledOnce();
+		expect(late).not.toHaveBeenCalled();
+	});
+
+	it('announces being stopped as a change, so whoever watches hears of it', () => {
+		const { outer, inner } = setup();
+		outer.go('open');
+		outer.send({ type: 'next' });
+		const heard: string[] = [];
+		inner.onChange(({ from, to }) => heard.push(`${from}>${to}`));
+
+		outer.go('closed');
+
+		expect(heard).toEqual(['two>one']);
+	});
 });

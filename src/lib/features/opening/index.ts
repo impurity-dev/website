@@ -2,4 +2,6 @@
 export { directStory } from './direct';
 export { SPEAKERS } from './script';
 export { Story, story } from './story';
-export type { StoryEvents } from './messages';
+export type { OpeningCommands, OpeningReplies, StoryEvents } from './messages';
+export { serveOpening } from './serve';
+export type { Reply } from './story';

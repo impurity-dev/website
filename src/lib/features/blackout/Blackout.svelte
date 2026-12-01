@@ -2,12 +2,23 @@
 	import { sound } from '$lib/features/audio';
 	import { RESUME } from '$lib/content/resume';
 	import { blackout } from './game';
+	import type { Sends } from '$lib/core/messaging/channels';
+	import type { FightCommands, FightReplies } from './messages';
 	import City from './City.svelte';
 	import Services from './Services.svelte';
 	import { evidenceFor, REWARDS } from '$lib/features/rewards';
 	import { WAVES } from './waves';
 
-	let { onleave }: { /** Walk away from the fight. */ onleave: () => void } = $props();
+	let {
+		onleave,
+		commands
+	}: {
+		/** Walk away from the fight. */
+		onleave: () => void;
+		/** For making the moves. */
+		commands: Sends<FightCommands, FightReplies>;
+	} = $props();
+	const proceed = () => commands.dispatch('fight.proceed', {});
 
 	// what happens is heard as well as read
 	let phase = '';
@@ -84,7 +95,7 @@
 				{:else}
 					<p class="good">You brought everything. Someone did their homework.</p>
 				{/if}
-				<button type="button" class="go" onclick={blackout.proceed}>take the incident ▸</button>
+				<button type="button" class="go" onclick={proceed}>take the incident ▸</button>
 			</div>
 		{:else if $blackout.phase === 'briefing'}
 			<div class="panel">
@@ -95,7 +106,7 @@
 					There is no countdown, but the city goes on darkening while you think. Lose it and only
 					this wave starts again.
 				</p>
-				<button type="button" class="go" onclick={blackout.proceed}>start ▸</button>
+				<button type="button" class="go" onclick={proceed}>start ▸</button>
 			</div>
 		{:else if $blackout.phase === 'lost'}
 			<div class="panel">
@@ -105,7 +116,7 @@
 						? 'The crew is on the channel now: the next move will be marked, and the dark will spread more slowly.'
 						: 'Wind it back and try a different move.'}
 				</p>
-				<button type="button" class="go" onclick={blackout.proceed}>retry this wave ▸</button>
+				<button type="button" class="go" onclick={proceed}>retry this wave ▸</button>
 			</div>
 		{:else if $blackout.phase === 'cleared'}
 			<div class="panel">
@@ -118,7 +129,7 @@
 						<li>{line}</li>
 					{/each}
 				</ul>
-				<button type="button" class="go" onclick={blackout.proceed}>
+				<button type="button" class="go" onclick={proceed}>
 					{$blackout.wave === WAVES.length - 1 ? 'see the incident review' : 'next wave'} ▸
 				</button>
 			</div>
@@ -197,7 +208,7 @@
 						<button
 							type="button"
 							class:hinted={choice.hinted}
-							onclick={() => blackout.choose(choice.id)}
+							onclick={() => commands.dispatch('fight.choose', { id: choice.id })}
 						>
 							<b>{choice.label}</b>
 							{#if choice.detail}<span>{choice.detail}</span>{/if}
@@ -206,7 +217,7 @@
 					{/each}
 				</div>
 				{#if $blackout.canAsk}
-					<button type="button" class="help" onclick={blackout.ask}
+					<button type="button" class="help" onclick={() => commands.dispatch('fight.ask', {})}
 						>use the Line: ask for help</button
 					>
 				{:else if !has('line') && $blackout.losses < 2}

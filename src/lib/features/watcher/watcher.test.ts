@@ -181,4 +181,96 @@ describe('Watcher persistence', () => {
 		const broken = new Watcher({ storage: memory({ [WATCHER_KEY]: 'nonsense' }) });
 		expect(broken.snapshot()).toMatchObject({ integrity: 100, ghost: false });
 	});
+
+	describe('as machines', () => {
+		/** Trips until one is caught, each landing before the next. */
+		const lockedOn = () => {
+			const watcher = new Watcher({ random: () => 0.01 });
+			for (let i = 0; i < 8; i++) {
+				if (watcher.travel()) return watcher;
+				watcher.arrive();
+			}
+			throw new Error('never caught');
+		};
+
+		it('runs its challenge inside being locked on, and only then', () => {
+			const watcher = lockedOn();
+			expect(watcher.phases.path()).toEqual(['watcher:locked', 'trial:lead']);
+
+			watcher.tick(RULES.lead + 0.1);
+			expect(watcher.phases.path()).toEqual(['watcher:locked', 'trial:timed']);
+
+			watcher.answer(watcher.snapshot().encounter!.phrase);
+			expect(watcher.phases.path()).toEqual(['watcher:withdrawing']);
+			expect(watcher.snapshot().encounter).toBeUndefined();
+		});
+
+		it('cannot be sent away, acted upon or provoked while it has you', () => {
+			const watcher = lockedOn();
+
+			watcher.dismiss();
+			watcher.provoke();
+			expect(watcher.phases.state).toBe('locked');
+			expect(watcher.snapshot().encounter).toBeDefined();
+		});
+
+		it('ends a challenge when a scene takes over, whichever part it acts', () => {
+			const watcher = lockedOn();
+
+			watcher.script('locked');
+
+			expect(watcher.snapshot()).toMatchObject({ phase: 'locked', encounter: undefined });
+			expect(watcher.phases.path()).toEqual(['watcher:locked', 'trial:free']);
+		});
+
+		it('shows a scene’s part in the same update as its phase', () => {
+			const watcher = new Watcher({ random: () => 0.5 });
+			const seen: string[] = [];
+			watcher.subscribe(({ phase, kind, appearance }) =>
+				seen.push(`${phase}/${kind}/${appearance}`)
+			);
+			seen.length = 0;
+
+			watcher.script('searching');
+			watcher.script('searching');
+
+			expect(seen).toEqual(['searching/idle/1', 'searching/idle/1']);
+		});
+
+		it('holds a trace until the alias is replaced, whatever is done meanwhile', () => {
+			const watcher = lockedOn();
+			for (let n = 0; n < 3; n++) {
+				watcher.tick(RULES.lead + 0.1);
+				watcher.tick(timeLimit(watcher.snapshot().encounter?.phrase ?? 'go dark') + 1);
+				if (watcher.snapshot().traced) break;
+				// seen, so not traced yet: another interception comes
+				watcher.script('dormant');
+				for (let i = 0; i < 8 && !watcher.travel(); i++) watcher.arrive();
+			}
+			expect(watcher.snapshot().traced).toBe(true);
+			expect(watcher.phases.path()).toEqual(['watcher:locked', 'trial:traced']);
+
+			watcher.dismiss();
+			watcher.script('dormant');
+			watcher.tick(60);
+			expect(watcher.answer('anything')).toBeUndefined();
+			expect(watcher.phases.path()).toEqual(['watcher:locked', 'trial:traced']);
+
+			watcher.restore();
+			expect(watcher.snapshot()).toMatchObject({ traced: false, phase: 'dormant' });
+			expect(watcher.phases.path()).toEqual(['watcher:dormant']);
+		});
+
+		it('keeps ghost mode as a machine of its own, beside the round', () => {
+			const watcher = new Watcher({ random: () => 0.5 });
+			watcher.setGhost(true);
+			expect(watcher.presence.state).toBe('ghost');
+			expect(watcher.snapshot().ghost).toBe(true);
+
+			watcher.provoke();
+			expect(watcher.phases.state).toBe('stirring');
+			watcher.setGhost(false);
+			expect(watcher.presence.state).toBe('visible');
+		});
+	});
 });
