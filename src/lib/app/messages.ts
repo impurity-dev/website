@@ -16,6 +16,7 @@ import type { SearchCommands, SearchEvents, SearchReplies } from '$lib/features/
 import type { ShellCommands, ShellEvents } from '$lib/features/terminal';
 import type { WatcherCommands, WatcherEvents, WatcherReplies } from '$lib/features/watcher';
 import type { FightCommands, FightReplies } from '$lib/features/blackout';
+import type { MapCommands } from '$lib/features/topology';
 
 /** Handled by the director, which alone starts and stops scenes. */
 export type SceneCommands = {
@@ -43,6 +44,7 @@ export type Commands = ShellCommands &
 	OpeningCommands &
 	SearchCommands &
 	FightCommands &
+	MapCommands &
 	RewardCommands;
 
 /** What the commands that have an answer answer with. */

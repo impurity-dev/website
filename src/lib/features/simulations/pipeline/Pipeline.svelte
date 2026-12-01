@@ -662,7 +662,10 @@
 				<b>Two active regions</b>: both take writes through a partition. Graph facts are
 				<b>last-writer-wins registers</b> ordered by <b>hybrid logical clocks</b>, so replicas
 				converge whatever order events arrive in. The price: of two concurrent writes, one is
-				discarded.
+				discarded. That is acceptable only because of what is stored: a status or a dependency is a
+				reading, and the newest reading replaces the older. Alert counts are not, so they are
+				applied once by id. Data where no write may be lost (a cart, a balance, a document) needs a
+				merge that keeps both; the city's engine has them.
 			</li>
 			<li>
 				<b>Event sourcing</b>: the graphs are views of the log, and can be rebuilt from it after

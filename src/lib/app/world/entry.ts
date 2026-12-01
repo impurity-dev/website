@@ -2,6 +2,7 @@ import type { PlacedMarker } from '$lib/engine/scene/realm';
 import { getLocation, HUB_ID, type Rgb } from '$lib/content/locations';
 import { realmOf } from '$lib/content/fs';
 import { logger } from '$lib/core/logging';
+import { breathe } from '$lib/core/time';
 import { Machine } from '$lib/core/machine';
 import type { WatcherSnapshot } from '$lib/features/watcher';
 import { Controller, type ControllerProps } from './controller';
@@ -229,16 +230,18 @@ export class EntryController extends Controller {
 		this.rendering = new RenderingManager({ scene, shaders });
 		this.disposable.add(this.rendering);
 
+		// Each realm is built in one go, so let the page paint between them: the identity scan
+		// is animating over this and must not freeze.
 		const hub = new HubRealm({ scene, shaders });
-		for (const realm of [
-			hub,
-			createAboutRealm(scene, shaders),
-			createExperienceRealm(scene, shaders),
-			createProjectsRealm(scene, shaders),
-			createSkillsRealm(scene, shaders),
-			createContactRealm(scene, shaders),
-			createSafehouseRealm(scene, shaders),
-			...DISTRICTS.map((district) => {
+		const builds: (() => Realm)[] = [
+			() => hub,
+			() => createAboutRealm(scene, shaders),
+			() => createExperienceRealm(scene, shaders),
+			() => createProjectsRealm(scene, shaders),
+			() => createSkillsRealm(scene, shaders),
+			() => createContactRealm(scene, shaders),
+			() => createSafehouseRealm(scene, shaders),
+			...DISTRICTS.map((district) => () => {
 				const street = new StreetRealm(
 					scene,
 					shaders,
@@ -248,10 +251,13 @@ export class EntryController extends Controller {
 				this.streets.set(street.id, street);
 				return street;
 			})
-		]) {
+		];
+		for (const build of builds) {
+			const realm = build();
 			this.realms.set(realm.id, realm);
 			this.disposable.add(realm);
 			realm.setActive(realm === hub);
+			await breathe();
 		}
 		this.hub = hub;
 		this.current = hub;

@@ -5,52 +5,52 @@
 export const MUTATIONS = [
 	{
 		name: 'forgets its vote after a crash',
-		file: 'src/lib/features/simulations/platform/raft.ts',
+		file: 'src/lib/features/system/raft.ts',
 		find: 'Object.assign(this, disk);',
 		replace: 'Object.assign(this, disk);\n\t\tthis.votedFor = undefined;',
-		tests: ['src/lib/features/simulations/platform']
+		tests: ['src/lib/features/system/raft', 'src/lib/features/simulations/platform']
 	},
 	{
 		name: 'quorum of two in five',
-		file: 'src/lib/features/simulations/platform/raft.ts',
+		file: 'src/lib/features/system/raft.ts',
 		find: 'return Math.floor((this.peers.length + 1) / 2) + 1;',
 		replace: 'return 2;',
-		tests: ['src/lib/features/simulations/platform']
+		tests: ['src/lib/features/system/raft', 'src/lib/features/simulations/platform']
 	},
 	{
 		name: 'votes for a stale log',
-		file: 'src/lib/features/simulations/platform/raft.ts',
+		file: 'src/lib/features/system/raft.ts',
 		find: 'granted = m.term === this.term && free && upToDate;',
 		replace: 'granted = m.term === this.term && free;',
-		tests: ['src/lib/features/simulations/platform']
+		tests: ['src/lib/features/system/raft', 'src/lib/features/simulations/platform']
 	},
 	{
 		name: 'commits old terms by counting (figure 8)',
-		file: 'src/lib/features/simulations/platform/raft.ts',
+		file: 'src/lib/features/system/raft.ts',
 		find: 'if (this.termAt(n) !== this.term) break;',
 		replace: '',
-		tests: ['src/lib/features/simulations/platform']
+		tests: ['src/lib/features/system/raft', 'src/lib/features/simulations/platform']
 	},
 	{
 		name: 'no pre-vote',
-		file: 'src/lib/features/simulations/platform/raft.ts',
+		file: 'src/lib/features/system/raft.ts',
 		find: 'if (ctx.now >= this.electionDue) this.campaign(ctx, true);',
 		replace: 'if (ctx.now >= this.electionDue) this.campaign(ctx, false);',
-		tests: ['src/lib/features/simulations/platform']
+		tests: ['src/lib/features/system/raft', 'src/lib/features/simulations/platform']
 	},
 	{
 		name: 'no check-quorum',
-		file: 'src/lib/features/simulations/platform/raft.ts',
+		file: 'src/lib/features/system/raft.ts',
 		find: 'if (!this.hasQuorum(ctx.now)) {',
 		replace: 'if (false) {',
-		tests: ['src/lib/features/simulations/platform']
+		tests: ['src/lib/features/system/raft', 'src/lib/features/simulations/platform']
 	},
 	{
 		name: 'no idempotent propose',
-		file: 'src/lib/features/simulations/platform/raft.ts',
+		file: 'src/lib/features/system/raft.ts',
 		find: 'if (existing >= 0) return existing + 1;',
 		replace: '',
-		tests: ['src/lib/features/simulations/platform']
+		tests: ['src/lib/features/system/raft', 'src/lib/features/simulations/platform']
 	},
 	{
 		name: 'no lease fencing',
@@ -59,7 +59,7 @@ export const MUTATIONS = [
 		replace: '',
 		tests: [
 			'src/lib/features/simulations/platform/sim.test.ts',
-			'src/lib/features/simulations/platform/raft.test.ts'
+			'src/lib/features/system/raft.test.ts'
 		]
 	},
 	{
@@ -69,7 +69,7 @@ export const MUTATIONS = [
 		replace: '',
 		tests: [
 			'src/lib/features/simulations/platform/sim.test.ts',
-			'src/lib/features/simulations/platform/raft.test.ts'
+			'src/lib/features/system/raft.test.ts'
 		]
 	},
 	{
@@ -79,7 +79,7 @@ export const MUTATIONS = [
 		replace: '',
 		tests: [
 			'src/lib/features/simulations/platform/sim.test.ts',
-			'src/lib/features/simulations/platform/raft.test.ts'
+			'src/lib/features/system/raft.test.ts'
 		]
 	},
 	{
@@ -89,7 +89,7 @@ export const MUTATIONS = [
 		replace: '',
 		tests: [
 			'src/lib/features/simulations/platform/sim.test.ts',
-			'src/lib/features/simulations/platform/raft.test.ts'
+			'src/lib/features/system/raft.test.ts'
 		]
 	},
 	{
@@ -99,7 +99,7 @@ export const MUTATIONS = [
 		replace: 'if (false) {',
 		tests: [
 			'src/lib/features/simulations/platform/sim.test.ts',
-			'src/lib/features/simulations/platform/raft.test.ts'
+			'src/lib/features/system/raft.test.ts'
 		]
 	},
 	{
@@ -109,17 +109,17 @@ export const MUTATIONS = [
 		replace: '',
 		tests: [
 			'src/lib/features/simulations/platform/sim.test.ts',
-			'src/lib/features/simulations/platform/raft.test.ts'
+			'src/lib/features/system/raft.test.ts'
 		]
 	},
 	{
 		name: 'forgets vote after crash',
-		file: 'src/lib/features/simulations/platform/raft.ts',
+		file: 'src/lib/features/system/raft.ts',
 		find: 'Object.assign(this, disk);',
 		replace: 'Object.assign(this, disk);\n\t\tthis.votedFor = undefined;',
 		tests: [
 			'src/lib/features/simulations/platform/sim.test.ts',
-			'src/lib/features/simulations/platform/raft.test.ts'
+			'src/lib/features/system/raft.test.ts'
 		]
 	},
 	{
@@ -204,7 +204,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'clock ignores logical order',
-		file: 'src/lib/features/simulations/pipeline/graph.ts',
+		file: 'src/lib/features/system/clock.ts',
 		find: 'a.wall - b.wall || a.logical - b.logical || a.node.localeCompare(b.node)',
 		replace: 'a.wall - b.wall',
 		tests: ['src/lib/features/simulations/pipeline/pipeline.test.ts']
@@ -582,5 +582,274 @@ export const MUTATIONS = [
 		find: '\t\t\t\trequest: () => {},',
 		replace: "\t\t\t\trequest: () => 'idle',",
 		tests: ['src/lib/features/identity']
+	},
+	{
+		name: 'a ledger shard keeps two members in one zone',
+		file: 'src/lib/features/topology/topology.ts',
+		find: 'for (const zone of EAST_ZONES) {\n\t\t\t\tconst id',
+		replace:
+			"for (const zone of service.shards ? (['a', 'a', 'c'] as const) : EAST_ZONES) {\n\t\t\t\tconst id",
+		tests: ['src/lib/features/topology']
+	},
+	{
+		name: 'a street carries no dependency',
+		file: 'src/lib/features/topology/topology.ts',
+		find: "{ from: 'cache', to: 'ledger', kind: 'street' },",
+		replace:
+			"{ from: 'cache', to: 'ledger', kind: 'street' },\n\t{ from: 'ingress', to: 'ledger', kind: 'street' },",
+		tests: ['src/lib/features/topology']
+	},
+	{
+		name: 'the west region can be walked into without the Blackout',
+		file: 'src/lib/features/topology/topology.ts',
+		find: "{ between: ['bridgehead', 'west-bank'], blackoutOnly: true }",
+		replace: "{ between: ['bridgehead', 'west-bank'] }",
+		tests: ['src/lib/features/topology']
+	},
+	{
+		name: 'a section’s building is cut off from the harbour',
+		file: 'src/lib/features/topology/topology.ts',
+		find: "{ between: ['canals', 'derived-yards'] },",
+		replace: '',
+		tests: ['src/lib/features/topology']
+	},
+	{
+		name: 'the map opens twice',
+		file: 'src/lib/features/topology/view.ts',
+		find: "open: { to: ['closed'], on: { close: () => 'closed' } }",
+		replace: "open: { to: ['closed', 'open'], on: { close: () => 'closed', open: () => 'open' } }",
+		tests: ['src/lib/features/topology']
+	},
+	{
+		name: 'a set forgets an add that raced a remove',
+		file: 'src/lib/features/system/merge.ts',
+		find: 'tags.some((t) => !set.removed.includes(t))',
+		replace: 'tags.every((t) => !set.removed.includes(t))',
+		tests: ['src/lib/features/system/merge']
+	},
+	{
+		name: 'counters add copies instead of taking the larger',
+		file: 'src/lib/features/system/merge.ts',
+		find: 'out[n] = Math.max(a[n] ?? 0, b[n] ?? 0);',
+		replace: 'out[n] = (a[n] ?? 0) + (b[n] ?? 0);',
+		tests: ['src/lib/features/system/merge']
+	},
+	{
+		name: 'documents keep versions that were replaced',
+		file: 'src/lib/features/system/merge.ts',
+		find: 'if (all.some((o) => o !== s && descends(o.vv, s.vv) && !sameVv(o.vv, s.vv))) continue;',
+		replace: '',
+		tests: ['src/lib/features/system/merge']
+	},
+	{
+		name: 'a zone cut still lets messages through',
+		file: 'src/lib/features/system/network.ts',
+		find: 'if (pa.zone !== pb.zone && (this.isolated.has(pa.zone) || this.isolated.has(pb.zone)))\n\t\t\treturn false;',
+		replace: '',
+		tests: ['src/lib/features/system/world']
+	},
+	{
+		name: 'a message to a dead machine is delivered',
+		file: 'src/lib/features/system/network.ts',
+		find: 'return due.filter((p) => !p.lost && this.isUp(p.to) && this.reachable(p.from, p.to));',
+		replace: 'return due.filter((p) => !p.lost);',
+		tests: ['src/lib/features/system/world']
+	},
+	{
+		name: 'a crash keeps what was in memory',
+		file: 'src/lib/features/system/world.ts',
+		find: 'this.actors.get(id)?.restart?.(this.contextOf(id));',
+		replace: '',
+		tests: ['src/lib/features/system/world']
+	},
+	{
+		name: 'a write is acknowledged before it is committed',
+		file: 'src/lib/features/system/services/ledger.ts',
+		find: 'this.group.propose(ctx, id, {\n\t\t\tkey: op.key,',
+		replace:
+			"ctx.send(from, { type: 'res', id, ok: true });\n\t\tthis.group.propose(ctx, id, {\n\t\t\tkey: op.key,",
+		tests: ['src/lib/features/system/city.test', 'src/lib/features/system/services.test']
+	},
+	{
+		name: 'a follower answers a read that must be from the leader',
+		file: 'src/lib/features/system/services/ledger.ts',
+		find: 'if (strong && !this.group.leadingNow(ctx.now)) {',
+		replace: 'if (false) {',
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'a repeated write is not recognised',
+		file: 'src/lib/features/system/services/ledger.ts',
+		find: 'if (this.group.has(id)) {',
+		replace: 'if (false) {',
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'a write leaves no message in the outbox',
+		file: 'src/lib/features/system/services/ledger.ts',
+		find: 'this.outbox.push({ id, key, write, datum, at, poison });',
+		replace: '',
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'the log keeps a repeated event again',
+		file: 'src/lib/features/system/services/log.ts',
+		find: 'if (this.group.has(event.id)) {',
+		replace: 'if (false) {',
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'a lease is given to a second holder while held',
+		file: 'src/lib/features/system/services/control.ts',
+		find: 'if (held && held.expires > ask.at && held.holder !== ask.who) granted = false;',
+		replace: 'if (false) granted = false;',
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'a lease passed on keeps its epoch',
+		file: 'src/lib/features/system/services/control.ts',
+		find: '(held?.epoch ?? 0) + 1',
+		replace: '(held?.epoch ?? 1)',
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'a store takes work from a holder that has been replaced',
+		file: 'src/lib/features/system/services/derived.ts',
+		find: 'if (epoch < fence) return reply(this.next.get(partition) ?? 0, true);',
+		replace: '',
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'a store takes a record that leaves a gap',
+		file: 'src/lib/features/system/services/derived.ts',
+		find: 'if (record.offset !== next) break;',
+		replace: '',
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'a store applies a malformed record',
+		file: 'src/lib/features/system/services/derived.ts',
+		find: 'if (event.poison) return;',
+		replace: '',
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'bulk work is shed last',
+		file: 'src/lib/features/system/services/gateway.ts',
+		find: 'shedAt: { bulk: 0.6, normal: 0.85, critical: 1 }',
+		replace: 'shedAt: { bulk: 1, normal: 0.85, critical: 0.6 }',
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'a retry uses a new id',
+		file: 'src/lib/features/system/services/gateway.ts',
+		find: 'ctx.send(job.to, job.req);',
+		replace: 'ctx.send(job.to, { ...job.req, id: `${job.req.id}+` });',
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'retries all arrive together',
+		file: 'src/lib/features/system/services/gateway.ts',
+		find: 'const wait = ctx.random() * Math.min(',
+		replace: 'const wait = 1 * Math.min(',
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'a failing instance is never given up on',
+		file: 'src/lib/features/system/services/gateway.ts',
+		find: 'breakAfter: 5,',
+		replace: 'breakAfter: 5000,',
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'a hot key is read once for each reader',
+		file: 'src/lib/features/system/services/cache.ts',
+		find: 'if (flight) {',
+		replace: 'if (false) {',
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'every entry expires together',
+		file: 'src/lib/features/system/services/cache.ts',
+		find: '(1 - CACHE.jitter / 2 + ctx.random() * CACHE.jitter)',
+		replace: '1',
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'an old answer is never served',
+		file: 'src/lib/features/system/services/cache.ts',
+		find: 'if (old) {',
+		replace: 'if (false) {',
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'a written key stays in the caches',
+		file: 'src/lib/features/system/services/cache.ts',
+		find: 'this.entries.delete(message.key);',
+		replace: '',
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'the edge takes everything',
+		file: 'src/lib/features/system/services/ingress.ts',
+		find: 'if (this.tokens[priority] < 1) {',
+		replace: 'if (this.tokens[priority] < -1e9) {',
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'the edge retries under a new id',
+		file: 'src/lib/features/system/services/ingress.ts',
+		find: "ctx.send(to, {\n\t\t\ttype: 'req',\n\t\t\tid,",
+		replace: "ctx.send(to, {\n\t\t\ttype: 'req',\n\t\t\tid: `${id}+`,",
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'the caches are not told a write happened',
+		file: 'src/lib/features/system/services/platform.ts',
+		find: "for (const cache of idsOf('cache'))",
+		replace: 'for (const cache of [] as string[])',
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'a write is retried under a new id',
+		file: 'src/lib/features/system/services/platform.ts',
+		find: "const id = req.op.kind === 'write' ? req.id : `${this.self}/${this.n++}`;",
+		replace: 'const id = `${this.self}/${this.n++}`;',
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'a malformed record is never set aside',
+		file: 'src/lib/features/system/services/pump.ts',
+		find: 'attempts: 3,',
+		replace: 'attempts: 3000,',
+		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'a new leader need not hold what was committed',
+		file: 'src/lib/features/system/safety.ts',
+		find: 'missing < 0,',
+		replace: 'true,',
+		tests: ['src/lib/features/system/safety']
+	},
+	{
+		name: 'two leaders in one term go unnoticed',
+		file: 'src/lib/features/system/safety.ts',
+		find: '!other || other === node.id,',
+		replace: 'true,',
+		tests: ['src/lib/features/system/safety']
+	},
+	{
+		name: 'an alert for failing requests never fires',
+		file: 'src/lib/features/system/alerts.ts',
+		find: 'if (now.errorRate > SLO.errors)',
+		replace: 'if (false)',
+		tests: ['src/lib/features/system/alerts']
+	},
+	{
+		name: 'the audit never finds a lost acknowledgement',
+		file: 'src/lib/features/system/audit.ts',
+		find: '.filter((w) => !city.env.safety.has(`ledger-${shardOf(w.key)}`, w.id))',
+		replace: '.filter(() => false)',
+		tests: ['src/lib/features/system/audit']
 	}
 ];

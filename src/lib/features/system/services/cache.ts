@@ -1,0 +1,143 @@
+/**
+ * The cache: each machine keeps recent answers from the ledger in memory. What it is careful
+ * about:
+ *
+ * - **A stampede.** When a hot key expires, a thousand readers must not all go to the ledger:
+ *   the first asks, the rest wait on its answer (one flight per key).
+ * - **Everything expiring at once.** Each entry's lifetime is jittered.
+ * - **The ledger being unreachable.** An expired entry is better than an error for a read:
+ *   it is served, marked as stale, while the ledger is tried again.
+ * - **Dying with its memory.** Nothing here is the only copy.
+ */
+import type { Env } from '../env';
+import { ledgerMembers } from '../directory';
+import type { Vv } from '../merge';
+import type { Message } from '../messages';
+import { shardOf } from '../partition';
+import type { Actor, Context } from '../world';
+import { Calls } from './calls';
+
+export const CACHE = { ttl: 5000, jitter: 0.4, ask: 350, tries: 4 } as const;
+
+type Entry = { value: string; vv: Vv | undefined; expires: number };
+type Flight = {
+	key: string;
+	tries: number;
+	waiters: { from: string; id: string }[];
+};
+
+export class Cache implements Actor<Message> {
+	readonly entries = new Map<string, Entry>();
+	private readonly flights = new Map<string, Flight>();
+	private readonly asked = new Calls<string>();
+	private readonly hints = new Map<number, string>();
+	private n = 0;
+
+	constructor(
+		readonly self: string,
+		private readonly env: Env
+	) {}
+
+	restart = () => {
+		this.entries.clear();
+		this.flights.clear();
+		this.asked.clear();
+		this.hints.clear();
+	};
+
+	tick = (ctx: Context<Message>) => {
+		for (const [call, key] of this.asked.expired(ctx.now)) {
+			const flight = this.flights.get(key);
+			if (!flight || !call.startsWith(`${this.self}/`)) continue;
+			// no answer: the leader may have moved, or be gone
+			this.hints.delete(shardOf(key));
+			this.again(ctx, flight);
+		}
+	};
+
+	receive = (ctx: Context<Message>, from: string, message: Message) => {
+		if (message.type === 'invalidate') {
+			this.entries.delete(message.key);
+			return;
+		}
+		if (message.type === 'req' && message.op.kind === 'read') {
+			const { key } = message.op;
+			const held = this.entries.get(key);
+			if (held && held.expires > ctx.now) {
+				this.env.metrics.cacheHits++;
+				ctx.send(from, { type: 'res', id: message.id, ok: true, value: held.value, vv: held.vv });
+				return;
+			}
+			this.env.metrics.cacheMisses++;
+			const waiter = { from, id: message.id };
+			const flight = this.flights.get(key);
+			if (flight) {
+				this.env.metrics.coalesced++;
+				flight.waiters.push(waiter);
+				return;
+			}
+			const started: Flight = { key, tries: 0, waiters: [waiter] };
+			this.flights.set(key, started);
+			this.ask(ctx, started);
+			return;
+		}
+		if (message.type === 'res') this.answered(ctx, message);
+	};
+
+	private ask = (ctx: Context<Message>, flight: Flight) => {
+		const members = ledgerMembers(shardOf(flight.key));
+		const to = this.hints.get(shardOf(flight.key)) ?? members[flight.tries % members.length];
+		const id = `${this.self}/${this.n++}`;
+		this.asked.add(id, flight.key, ctx.now + CACHE.ask);
+		ctx.send(to, {
+			type: 'req',
+			id,
+			op: { kind: 'read', key: flight.key },
+			priority: 'normal',
+			deadline: ctx.now + 1000,
+			client: this.self
+		});
+	};
+
+	private again = (ctx: Context<Message>, flight: Flight) => {
+		flight.tries++;
+		if (flight.tries >= CACHE.tries) return this.give(ctx, flight);
+		this.ask(ctx, flight);
+	};
+
+	private answered = (ctx: Context<Message>, m: Extract<Message, { type: 'res' }>) => {
+		const key = this.asked.take(m.id);
+		const flight = key ? this.flights.get(key) : undefined;
+		if (!key || !flight) return;
+		if (!m.ok) {
+			if (m.leader) this.hints.set(shardOf(key), m.leader);
+			else this.hints.delete(shardOf(key));
+			this.again(ctx, flight);
+			return;
+		}
+		const life = CACHE.ttl * (1 - CACHE.jitter / 2 + ctx.random() * CACHE.jitter);
+		this.entries.set(key, { value: m.value ?? '', vv: m.vv, expires: ctx.now + life });
+		this.flights.delete(key);
+		for (const w of flight.waiters)
+			ctx.send(w.from, { type: 'res', id: w.id, ok: true, value: m.value ?? '', vv: m.vv });
+	};
+
+	/** The ledger could not be reached: an old answer if there is one, else the truth. */
+	private give = (ctx: Context<Message>, flight: Flight) => {
+		this.flights.delete(flight.key);
+		const old = this.entries.get(flight.key);
+		for (const w of flight.waiters) {
+			if (old) {
+				this.env.metrics.staleServed++;
+				ctx.send(w.from, {
+					type: 'res',
+					id: w.id,
+					ok: true,
+					value: old.value,
+					vv: old.vv,
+					stale: true
+				});
+			} else ctx.send(w.from, { type: 'res', id: w.id, ok: false, error: 'unavailable' });
+		}
+	};
+}

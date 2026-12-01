@@ -4,34 +4,20 @@
  * instances, and an ingress balancing traffic over the ready ones. Pure and deterministic
  * for a given seed; all times are simulated milliseconds.
  */
+import type { RaftMessage } from '$lib/features/system';
 import type { Command, InstanceReport } from './state';
 
 export type Tier = 'ingress' | 'store' | 'control' | 'node';
 
 export type NodeId = string;
 
-export type Entry = {
-	term: number;
-	/** Which command this is; none for a new leader's no-op. */
-	id: string | undefined;
-};
+export type { Entry } from '$lib/features/system';
 
 /** What a node agent is told to run. */
 export type Assigned = { name: string; app: string; version: string };
 
 export type Message =
-	// Raft
-	| { type: 'vote?'; term: number; lastIndex: number; lastTerm: number; pre: boolean }
-	| { type: 'vote'; term: number; granted: boolean; pre: boolean }
-	| {
-			type: 'append';
-			term: number;
-			prevIndex: number;
-			prevTerm: number;
-			entries: Entry[];
-			commit: number;
-	  }
-	| { type: 'appended'; term: number; ok: boolean; match: number }
+	| RaftMessage
 	// the control plane and the store
 	| { type: 'propose'; id: string; command: Command }
 	| { type: 'watch'; since: number }

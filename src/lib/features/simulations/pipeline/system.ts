@@ -27,6 +27,7 @@ import {
 	type Trace
 } from './model';
 import { Safety } from './safety';
+import { seeded } from '$lib/features/system';
 import { stillShown } from '$lib/features/simulations/viz';
 
 export const STEP = 20;
@@ -177,13 +178,7 @@ export type Sample = {
 	diverged: number;
 };
 
-/** Deterministic and quick (mulberry32). */
-export const seeded = (seed: number) => () => {
-	seed = (seed + 0x6d2b79f5) | 0;
-	let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-	t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-	return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
+export { seeded };
 
 export const partitionOf = (entity: string) => {
 	let hash = 2166136261;

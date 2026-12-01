@@ -1,0 +1,112 @@
+/**
+ * What is built from the log, and could be built again: the graph, the search index, the
+ * nightly batch, and the mirror in the other region. Each applies a partition's records in
+ * order, once each, and never trusts a handler that has lost its lease: it remembers the
+ * highest epoch it has seen for the partition and refuses lower ones. It keeps its place
+ * only in memory: lose it, and the next record it is offered tells the sender where to start
+ * again.
+ */
+import type { Env } from '../env';
+import { merge, read, type Datum } from '../merge';
+import type { LogRecord, Message } from '../messages';
+import type { Actor, Context } from '../world';
+import type { Pump } from './pump';
+
+export class Derived implements Actor<Message> {
+	readonly facts = new Map<string, Datum>();
+	/** The offset each partition goes on from. */
+	readonly next = new Map<number, number>();
+	private readonly fence = new Map<number, number>();
+	/** How many times each fact has taken effect here. */
+	readonly effects = new Map<string, number>();
+
+	constructor(
+		readonly self: string,
+		private readonly env: Env
+	) {}
+
+	restart = () => {
+		this.facts.clear();
+		this.next.clear();
+		this.fence.clear();
+		this.effects.clear();
+	};
+
+	/** What a key reads as here. */
+	show = (key: string) => {
+		const held = this.facts.get(key);
+		return held ? read(held) : undefined;
+	};
+
+	receive = (ctx: Context<Message>, from: string, message: Message) => {
+		if (message.type !== 'apply' && message.type !== 'ship') return;
+		const { partition, records, epoch } = message;
+		const reply = (next: number, fenced?: boolean) =>
+			ctx.send(
+				from,
+				message.type === 'apply'
+					? { type: 'applied', partition, next, fenced }
+					: { type: 'shipped', partition, next }
+			);
+		const fence = this.fence.get(partition) ?? 0;
+		// work from a holder whose lease has passed on is refused
+		if (epoch < fence) return reply(this.next.get(partition) ?? 0, true);
+		this.fence.set(partition, epoch);
+		let next = this.next.get(partition) ?? 0;
+		for (const record of records) {
+			// only the next record in the log's order, never one that leaves a gap
+			if (record.offset !== next) break;
+			this.take(record);
+			this.env.safety.check(
+				'in-order',
+				record.offset === next,
+				() =>
+					`${this.self} applied offset ${record.offset} of partition ${partition} when it needed ${next}`
+			);
+			this.env.safety.check(
+				'stale-fenced',
+				epoch >= (this.fence.get(partition) ?? 0),
+				() => `${this.self} applied a record from epoch ${epoch} of partition ${partition}`
+			);
+			next++;
+		}
+		this.next.set(partition, next);
+		reply(next);
+	};
+
+	private take = ({ event }: LogRecord) => {
+		// a malformed fact is passed over, not applied
+		if (event.poison) return;
+		const n = (this.effects.get(event.id) ?? 0) + 1;
+		this.effects.set(event.id, n);
+		this.env.safety.check(
+			'applied-once',
+			n === 1,
+			() => `${this.self} applied ${event.id} ${n} times`
+		);
+		const held = this.facts.get(event.key);
+		// merged, not replayed: the same answer in any order, however often it arrives
+		this.facts.set(event.key, held ? merge(held, event.datum) : event.datum);
+	};
+}
+
+/**
+ * The nightly batch reads the log for itself rather than being handed it: a derived store
+ * with its own pump, whose only target is the machine itself.
+ */
+export class Batch implements Actor<Message> {
+	constructor(
+		readonly derived: Derived,
+		private readonly pump: Pump
+	) {}
+
+	restart = (ctx: Context<Message>) => {
+		this.derived.restart();
+		this.pump.restart(ctx);
+	};
+	tick = (ctx: Context<Message>) => this.pump.tick(ctx);
+	receive = (ctx: Context<Message>, from: string, message: Message) => {
+		this.pump.receive(ctx, from, message);
+		this.derived.receive(ctx, from, message);
+	};
+}

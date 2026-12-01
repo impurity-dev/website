@@ -96,7 +96,7 @@ export const SCENARIOS: readonly Scenario[] = [
 			},
 			{
 				at: 14_000,
-				note: 'The link returns. The mirrors catch up from their offsets, and last-writer-wins by hybrid clock settles every conflict.',
+				note: 'The link returns. The mirrors catch up from their offsets, and last-writer-wins by hybrid clock settles every conflict: all copies agree, and for each pair of concurrent writes the older one is gone.',
 				run: (p) => void p.partition(false)
 			}
 		]

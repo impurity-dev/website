@@ -112,6 +112,18 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 				}
 			}
 		},
+		map: {
+			desc: 'the city as a system: streets, zones and where you are: map [exit]',
+			parse: (args) =>
+				args.length > 1 || (args[0] && args[0] !== 'exit')
+					? { ok: false, error: 'usage: map [exit]' }
+					: ok(args),
+			run: ([arg]) => {
+				if (arg) commands.dispatch('map.close', {});
+				else if (!commands.dispatch('map.open', {})) terminal.print('the map is already open.');
+				else terminal.print("the map is open. 'map exit' closes it.");
+			}
+		},
 		blackout: {
 			desc: 'the last fight: blackout [exit]',
 			parse: (args) =>

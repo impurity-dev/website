@@ -12,8 +12,8 @@ export type Operation =
 	| { kind: 'alert' }
 	| { kind: 'depends'; on: string; present: boolean };
 
-/** A hybrid logical clock reading: orders events that wall clocks alone could not. */
-export type Stamp = { wall: number; logical: number; node: string };
+export type { Stamp } from '$lib/features/system';
+import type { Stamp } from '$lib/features/system';
 
 export type OpsEvent = {
 	/** `producer#sequence`: the idempotency key everywhere. */

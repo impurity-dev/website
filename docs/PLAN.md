@@ -235,6 +235,8 @@ screens, 3D, messages and tests together and shows three entry points (rules, sc
 
 ### Phase 1: blueprint you can walk on paper (gate)
 
+_Built 2026-12-01 in `src/lib/features/topology/`; awaiting the owner's approval of layout and section placement._
+
 - City topology as data: regions, zones, wards, machines, services, links, buildings.
 - The `map` view drawn from that data.
 - Tests: every quorum spans three zones; every street matches a real dependency; every
@@ -243,10 +245,33 @@ screens, 3D, messages and tests together and shows three entry points (rules, sc
 
 ### Phase 2: one engine
 
+_Route chosen 2026-12-01 with the owner: a shared core, with the existing logic moved over. Built in `src/lib/features/system/`; status below._
+
 - Join the two existing simulations, then add the new parts in this order: request path,
   database, cache, outbox, shedding, merges (B1, B2, B3).
 - **Done when:** random-fault runs keep every check, each check has a planted bug that
   turns a test red, and a 40-minute healthy run raises no alert.
+
+| Item                                                            | Status                                                                                                                                |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| One clock, one network, one set of machine identities           | Done (`world.ts`, `network.ts`, machines from `topology`)                                                                             |
+| Consensus moved over                                            | Done (`raft.ts`, with its tests; the platform lab imports it)                                                                         |
+| Seeded random, hybrid clock moved over                          | Done (both labs import them)                                                                                                          |
+| Request path: timeouts, retries, backoff, breakers, rate limits | Done                                                                                                                                  |
+| Database: single leader per shard, lag, failover, fencing       | Done (a Raft group per shard)                                                                                                         |
+| Cache: hot keys, stampedes                                      | Done                                                                                                                                  |
+| Outbox between database and log                                 | Done                                                                                                                                  |
+| Load shedding by priority                                       | Done                                                                                                                                  |
+| Merges that keep concurrent writes (B1)                         | Done (`merge.ts`); the Blackout wave's mechanism is wired in phase 6                                                                  |
+| B2: say what the lab's last-writer-wins costs, per kind of data | Done (stated in the lab's page and code); the lab itself moves in phase 7                                                             |
+| B3: coordinators on the consensus store                         | Done in the engine (leases with epochs); the lab still assumes reliable coordinators until phase 7                                    |
+| Replicated log, consumers, mirror, graph, dead letters, replay  | **Changed:** rebuilt on the engine, not moved: the log is one consensus group with logical partitions, not the lab's in-sync replicas |
+| Scheduler, controllers and node agents as services of the city  | **Not done**                                                                                                                          |
+| Shard rebalancing                                               | **Not done**                                                                                                                          |
+| Every check has a planted bug that turns a test red             | Done (41 for the engine)                                                                                                              |
+| Random-fault runs keep every check                              | Done (12 seeds of 110 simulated seconds, kills, zone losses and cuts, slow machines, bridge cuts)                                     |
+| A 40-minute healthy run raises no alert                         | Done (`quiet.test.ts`)                                                                                                                |
+| A `man` page for what the model simplifies                      | **Not done** (no shell words reach the engine until phase 3); the code says it in its headers                                         |
 
 ### Phase 3: the city, first slice (gate)
 

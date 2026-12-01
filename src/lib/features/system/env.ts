@@ -1,0 +1,84 @@
+/** What every machine of the city shares for keeping score: not state they act on. */
+import type { Write } from './merge';
+import type { Priority } from './messages';
+import { Safety } from './safety';
+
+/** One request, from the client's side. */
+export type Outcome = {
+	id: string;
+	priority: Priority;
+	kind: 'read' | 'write';
+	ok: boolean;
+	error?: string;
+	stale: boolean;
+	ms: number;
+	at: number;
+};
+
+export class Metrics {
+	/** Finished requests in the last window, newest last. */
+	recent: Outcome[] = [];
+	served = 0;
+	failed = 0;
+	shed: Record<Priority, number> = { critical: 0, normal: 0, bulk: 0 };
+	limited = 0;
+	stale = 0;
+	retries = 0;
+	/** Writes made again for a repeat of the same request, which changed nothing. */
+	dedupedWrites = 0;
+	breakerOpened = 0;
+	duplicatesAtLog = 0;
+	deadLettered = 0;
+	cacheHits = 0;
+	cacheMisses = 0;
+	/** Reads that joined one already on its way to the ledger. */
+	coalesced = 0;
+	staleServed = 0;
+
+	static readonly WINDOW = 10_000;
+
+	record = (o: Outcome) => {
+		if (o.ok) this.served++;
+		else this.failed++;
+		if (o.stale) this.stale++;
+		this.recent.push(o);
+	};
+
+	trim = (now: number) => {
+		const from = now - Metrics.WINDOW;
+		const keep = this.recent.findIndex((o) => o.at >= from);
+		this.recent = keep < 0 ? [] : this.recent.slice(keep);
+	};
+
+	quantile = (q: number, priority?: Priority) => {
+		const ms = this.recent
+			.filter((o) => o.ok && (!priority || o.priority === priority))
+			.map((o) => o.ms)
+			.sort((a, b) => a - b);
+		return ms.length ? ms[Math.min(ms.length - 1, Math.floor(q * ms.length))] : 0;
+	};
+
+	/** Of requests finished in the window, the share that failed. */
+	errorRate = (priority?: Priority) => {
+		const all = this.recent.filter((o) => !priority || o.priority === priority);
+		return all.length ? all.filter((o) => !o.ok).length / all.length : 0;
+	};
+}
+
+/** Every write acknowledged to a client, to check later that none has gone missing. */
+export class Audit {
+	readonly acked: { id: string; key: string; write: Write }[] = [];
+	private readonly ids = new Set<string>();
+
+	record = (id: string, key: string, write: Write) => {
+		if (this.ids.has(id)) return;
+		this.ids.add(id);
+		this.acked.push({ id, key, write });
+	};
+}
+
+export class Env {
+	readonly safety = new Safety();
+	readonly metrics = new Metrics();
+	readonly audit = new Audit();
+}
