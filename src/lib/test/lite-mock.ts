@@ -2,7 +2,7 @@
  * Test double for `@babylonjs/lite`, which needs a WebGPU device that Node does not have.
  *
  * Usage in a test file:
- *   vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+ *   vi.mock('@babylonjs/lite', () => import('./lite-mock'));
  *
  * Factories return plain objects shaped like the Lite data they stand in for, so the
  * code under test can mutate them and assertions can inspect what was configured.

@@ -1,0 +1,135 @@
+import { applySpots, spotUniforms, type Spot } from '$lib/engine/effects/spotlights';
+import {
+	addToScene,
+	createShaderMaterial,
+	removeFromScene,
+	setShaderFloat,
+	setThinInstanceCount,
+	setThinInstances,
+	type Mesh,
+	type SceneContext,
+	type ShaderMaterial
+} from '@babylonjs/lite';
+import { DisposableManager } from '$lib/engine/shared/disposable';
+import { composeToArray, translationToArray } from '$lib/engine/shared/math';
+import type { ShaderManager } from '$lib/engine/shaders/manager';
+import type { VoxelManager } from '$lib/engine/voxels/manager';
+import { footprintUniforms } from './citadel';
+import { applyDoorLight, doorLightUniforms, type DoorLight } from './door-light';
+import { applyStorm, STORM_UNIFORMS, type StormState } from './storm';
+
+export type OceanManagerProps = {
+	scene: SceneContext;
+	size: number;
+	spacing: number;
+	voxelManager: VoxelManager;
+	shaders: ShaderManager;
+};
+
+/**
+ * Translation matrices for a `(2 * size)²` grid of voxels on the XZ plane,
+ * covering `[-size, size)` cells on each axis, `spacing` units apart.
+ */
+export const buildOceanGrid = (size: number, spacing: number) => {
+	const side = Math.max(0, 2 * size);
+	const count = side * side;
+	const matrices = new Float32Array(count * 16);
+	let i = 0;
+	for (let x = -size; x < size; x++) {
+		for (let z = -size; z < size; z++) {
+			translationToArray(x * spacing, 0, z * spacing, matrices, i++ * 16);
+		}
+	}
+	return { matrices, count };
+};
+
+/** How much wider the apron's voxels are than the inner sea's. */
+export const APRON_SCALE = 2;
+/** Apron voxels are this tall (tops level with the rest) so wave steps show no gaps. */
+const APRON_DEPTH = 7;
+
+/**
+ * The inner grid plus a ring of wider voxels out to `APRON_SCALE` times its reach, so
+ * the sea runs on until the fog has swallowed it. `size` must divide by `APRON_SCALE`.
+ */
+export const buildOcean = (size: number, spacing: number) => {
+	const inner = buildOceanGrid(size, spacing);
+	const apron: number[] = [];
+	const wide = spacing * APRON_SCALE;
+	const hole = size / APRON_SCALE;
+	// Offset so apron voxels tile edge to edge with the inner grid.
+	const centre = (cell: number) => cell * wide + (wide - spacing) / 2;
+	for (let x = -size; x < size; x++) {
+		for (let z = -size; z < size; z++) {
+			if (x >= -hole && x < hole && z >= -hole && z < hole) continue;
+			apron.push(centre(x), centre(z));
+		}
+	}
+
+	const count = inner.count + apron.length / 2;
+	const matrices = new Float32Array(count * 16);
+	matrices.set(inner.matrices);
+	for (let i = 0; i < apron.length / 2; i++) {
+		composeToArray(
+			[APRON_SCALE, APRON_DEPTH, APRON_SCALE],
+			[0, 0, 0, 1],
+			[apron[i * 2], -(APRON_DEPTH - 1) / 2, apron[i * 2 + 1]],
+			matrices,
+			(inner.count + i) * 16
+		);
+	}
+	return { matrices, count };
+};
+
+export class OceanManager {
+	private readonly disposable: DisposableManager;
+	private readonly voxel: Mesh;
+	private readonly shader: ShaderMaterial;
+	private readonly total: number;
+	private time: number = 0;
+
+	constructor({ scene, size, spacing, voxelManager, shaders }: OceanManagerProps) {
+		this.disposable = new DisposableManager();
+		this.voxel = voxelManager.getVoxel('ocean');
+		this.shader = createShaderMaterial({
+			name: 'ocean',
+			...shaders.get('ocean'),
+			attributes: ['position', 'normal'],
+			uniforms: [
+				'view',
+				'viewProjection',
+				'cameraPosition',
+				{ name: 'time', type: 'f32' },
+				...footprintUniforms(),
+				...spotUniforms(),
+				...doorLightUniforms(),
+				...STORM_UNIFORMS
+			],
+			backFaceCulling: true
+		});
+		this.voxel.material = this.shader;
+
+		const { matrices, count } = buildOcean(size, spacing);
+		this.total = count;
+		setThinInstances(this.voxel, matrices, count);
+
+		addToScene(scene, this.voxel);
+		this.disposable.addSubscriber(() => removeFromScene(scene, this.voxel));
+	}
+
+	/** What the doors and the eye are casting onto the water. */
+	setLight = (light: DoorLight) => applyDoorLight(this.shader, light);
+
+	update = (dt: number, storm: StormState) => {
+		this.time += dt;
+		setShaderFloat(this.shader, 'time', this.time);
+		applyStorm(this.shader, storm);
+	};
+
+	setActive = (active: boolean) => setThinInstanceCount(this.voxel, active ? this.total : 0);
+
+	/** Searchlights falling on it this frame. */
+	setSpots = (spots: readonly Spot[]) => applySpots(this.shader, spots);
+
+	dispose = () => this.disposable.dispose();
+}

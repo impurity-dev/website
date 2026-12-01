@@ -1,0 +1,214 @@
+import { describe, expect, it, vi } from 'vitest';
+import { HUB_ID } from '$lib/content/locations';
+import { publish } from '$lib/app/publish';
+import { EventBus } from '$lib/core/messaging/bus';
+import { CommandBus } from '$lib/core/messaging/command-bus';
+import type { Commands, Events, Messaging } from '$lib/app/messages';
+import { Watcher } from '$lib/features/watcher/watcher';
+import { directStory } from './direct';
+import { BEATS, LAST_COVER, TIPS } from './script';
+import { MERCY, sightAt, Story, SWEEP, SWEEP_PERIOD } from './story';
+
+const wait = (story: Story, seconds: number) => {
+	for (let t = 0; t < seconds; t += 0.1) story.tick(0.1);
+};
+
+/** Play to the beat named, typing what each asks for. */
+const upTo = (story: Story, id: string) => {
+	story.begin();
+	for (let i = 0; story.snapshot().beat !== id && i < 40; i++) {
+		const { command } = story.snapshot();
+		if (command) story.command(command);
+		else wait(story, 6);
+	}
+};
+
+describe('the opening', () => {
+	it('starts with you seen, then someone saving you', () => {
+		const story = new Story();
+		story.begin();
+		expect(story.snapshot()).toMatchObject({ beat: 'seen', station: 0, sight: 'sweeping' });
+		wait(story, 5.2);
+		expect(story.snapshot()).toMatchObject({ beat: 'rescue', command: 'follow' });
+		expect(story.snapshot().message?.who).toBe('vesper');
+		story.command('follow');
+		expect(story.snapshot()).toMatchObject({ beat: 'safe', place: 'safehouse' });
+	});
+
+	it('never leaves you stuck on the water if you type nothing', () => {
+		const story = new Story();
+		story.begin();
+		wait(story, 24);
+		expect(story.snapshot().place).toBe('safehouse');
+	});
+
+	it('walks the whole way from the safehouse, over the cover, to the hub', () => {
+		const story = new Story();
+		const places: string[] = [];
+		story.subscribe((s) => places.push(`${s.place}:${s.station ?? '-'}`));
+		upTo(story, 'approach');
+		for (let i = 0; i < LAST_COVER; i++) story.command('move');
+		expect(story.snapshot()).toMatchObject({ beat: 'arrived', place: 'hub', station: undefined });
+		story.command('next');
+		expect(story.snapshot()).toMatchObject({ beat: undefined, finished: true });
+		expect([...new Set(places)]).toEqual([
+			'hub:-',
+			'hub:0',
+			'safehouse:-',
+			'hub:1',
+			'hub:2',
+			'hub:3'
+		]);
+	});
+
+	it('lets real commands run when it asks for them', () => {
+		const story = new Story();
+		upTo(story, 'look');
+		expect(story.command('ls')).toEqual({ handled: false });
+		expect(story.snapshot().beat).toBe('check');
+		expect(story.command('theme nord')).toEqual({ handled: false });
+		expect(story.command('cd skills')).toMatchObject({ handled: true, error: expect.any(String) });
+		expect(story.command('dance').error).toContain("waiting for 'status'");
+	});
+
+	it.each(BEATS.map((b) => b.id))('can be skipped at %s', (id) => {
+		const story = new Story();
+		upTo(story, id);
+		expect(story.snapshot().beat).toBe(id);
+		story.command('skip');
+		expect(story.snapshot()).toMatchObject({ finished: true, place: 'hub', station: undefined });
+		expect(story.active).toBe(false);
+	});
+
+	it('begins once, until reset', () => {
+		const story = new Story();
+		story.begin();
+		story.skip();
+		story.begin();
+		expect(story.active).toBe(false);
+		story.reset();
+		story.begin();
+		expect(story.snapshot().beat).toBe('seen');
+	});
+});
+
+describe('the approach', () => {
+	it('sweeps: clear, then turning, then on you, and round again', () => {
+		expect(sightAt(0)).toBe('clear');
+		expect(sightAt(SWEEP.clear + 0.1)).toBe('turning');
+		expect(sightAt(SWEEP_PERIOD - 0.1)).toBe('sweeping');
+		expect(sightAt(SWEEP_PERIOD + 0.1)).toBe('clear');
+	});
+
+	it('catches a move while it is looking, and keeps you where you were', () => {
+		const story = new Story();
+		const events = vi.fn();
+		story.on(events);
+		upTo(story, 'approach');
+		wait(story, SWEEP.clear + SWEEP.turning + 0.3);
+		expect(story.command('move').error).toBe('it saw you move.');
+		expect(story.snapshot()).toMatchObject({ station: 1, sight: 'clear' });
+		expect(events).toHaveBeenCalledWith('caught');
+	});
+
+	it.each([1, 2, 3])('is safe the instant it reads clear again, after %i sweeps', (rounds) => {
+		const story = new Story();
+		upTo(story, 'approach');
+		wait(story, SWEEP_PERIOD * rounds + 0.2);
+		expect(story.snapshot().sight).toBe('clear');
+		story.command('move');
+		expect(story.snapshot().station).toBe(2);
+	});
+
+	it('forgives a move made just as it starts to turn', () => {
+		const story = new Story();
+		upTo(story, 'approach');
+		wait(story, SWEEP.clear + 0.3);
+		expect(story.snapshot().sight).toBe('turning');
+		story.command('move');
+		expect(story.snapshot().station).toBe(2);
+	});
+
+	it('shows mercy after enough catches', () => {
+		const story = new Story();
+		upTo(story, 'approach');
+		for (let i = 0; i < MERCY; i++) {
+			wait(story, SWEEP.clear + SWEEP.turning);
+			story.command('move');
+		}
+		wait(story, SWEEP.clear + SWEEP.turning);
+		story.command('move');
+		expect(story.snapshot().station).toBe(2);
+	});
+
+	it('cannot catch a ghost', () => {
+		const story = new Story();
+		upTo(story, 'approach');
+		wait(story, SWEEP.clear + SWEEP.turning + 0.3);
+		story.command('move', true);
+		expect(story.snapshot().station).toBe(2);
+	});
+});
+
+describe('tips', () => {
+	it('says each once, only after the opening, and then goes quiet', () => {
+		const story = new Story();
+		story.begin();
+		story.notify('stirring');
+		expect(story.snapshot().message?.who).toBe('system');
+		story.skip();
+		story.notify('stirring');
+		expect(story.snapshot().message).toEqual(TIPS.stirring);
+		wait(story, 13);
+		expect(story.snapshot().message).toBeUndefined();
+		story.notify('stirring');
+		expect(story.snapshot().message).toBeUndefined();
+	});
+});
+
+describe('directStory', () => {
+	const setup = () => {
+		const story = new Story();
+		const watcher = new Watcher({ random: () => 0.5 });
+		const bus = new EventBus<Events>();
+		const messages: Messaging = { events: bus, commands: new CommandBus<Commands>() };
+		const goto = vi.fn();
+		messages.commands.handle('world.travel', goto);
+		publish(bus, { watcher, story });
+		directStory(story, watcher, messages);
+		return { story, watcher, bus, goto };
+	};
+
+	it('travels between places and has the eye act its part', () => {
+		const { story, watcher, goto } = setup();
+		story.begin();
+		expect(watcher.snapshot().phase).toBe('locked');
+		story.command('follow');
+		wait(story, 6);
+		story.command('follow');
+		expect(goto).toHaveBeenCalledWith({ from: 'hub', to: 'safehouse' });
+		expect(watcher.snapshot().phase).toBe('dormant');
+	});
+
+	it('can never trace you, and hands over a full signal', () => {
+		const { story, watcher } = setup();
+		upTo(story, 'approach');
+		for (let i = 0; i < 30; i++) {
+			wait(story, SWEEP.clear + 0.5);
+			if (story.snapshot().beat === 'approach') story.command('move');
+		}
+		expect(watcher.snapshot().traced).toBe(false);
+		story.skip();
+		expect(watcher.snapshot()).toMatchObject({ integrity: 100, phase: 'dormant' });
+	});
+
+	it('brings tips when you first go inside, and when you come back', () => {
+		const { story, bus } = setup();
+		story.begin();
+		story.skip();
+		bus.emit('world.arrived', { to: 'skills' });
+		expect(story.snapshot().message).toEqual(TIPS.realm);
+		bus.emit('world.arrived', { to: HUB_ID });
+		expect(story.snapshot().message).toEqual(TIPS.home);
+	});
+});
