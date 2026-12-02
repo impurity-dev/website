@@ -2,15 +2,15 @@
  * The hub's machine: one state machine across the whole of the city's journey.
  *
  *   hub:     arriving → chapter → at-door
- *   chapter: here → investigating → solved → emerging → crossing → there
+ *   chapter: here → investigating → solved → emerging → crossing → there → (the next chapter: here)
  *            (investigating holds the puzzle's own machine: its steps)
  *
  * A chapter is a crossing from one place to the next with a puzzle in the way; fixing the puzzle
  * makes the way rise out of the water, and the visitor may then walk it. Nothing here draws:
- * `rising` (city/terrain.ts) says how far the way has come, and the city draws it.
+ * `rising` (city/terrain.ts) says how far each way has come, and the city draws it.
  */
-import { Machine } from '$lib/core/machine';
-import { landmark, route, lengthOfLeg, rising, TERRAIN, tilesFor } from '$lib/features/city';
+import { Machine, type StateDef } from '$lib/core/machine';
+import { hops, landmark, lengthOfWay, rising, sinkAll, TERRAIN } from '$lib/features/city';
 import { CHAPTERS, type Chapter } from './chapters';
 import { createPuzzle, type Puzzle } from './puzzle';
 import { HubWorld, owns, type Reply } from './world';
@@ -20,15 +20,25 @@ type ChapterEvent =
 	| { type: 'begin' }
 	| { type: 'ran' }
 	| { type: 'skip' }
-	| { type: 'tick'; dt: number }
+	| { type: 'tick' }
 	| { type: 'depart' }
-	| { type: 'arrived' };
+	| { type: 'arrived' }
+	| { type: 'next' };
 
 type HubState = 'arriving' | 'chapter' | 'at-door';
 type HubEvent = { type: 'begin' } | { type: 'arrive'; node: string } | { type: 'depart' };
 
 /** The commands of the machine's own shell. */
-export const WORDS = ['mount', 'umount', 'lsblk', 'df'] as const;
+export const WORDS = [
+	'mount',
+	'umount',
+	'lsblk',
+	'df',
+	'systemctl',
+	'journalctl',
+	'ss',
+	'curl'
+] as const;
 
 export type Told = { lines: string[]; error?: string; said?: string[] };
 
@@ -36,7 +46,8 @@ export const createHub = ({ ghost = () => false }: { ghost?: () => boolean } = {
 	const world = new HubWorld();
 	let index = 0;
 	let puzzle: Puzzle | undefined;
-	let wave = 0;
+	/** The ways that have been opened, and how far each one's wave has come. */
+	const waves = new Map<string, number>();
 	let said: string[] = [];
 	const spoken = new Set<(lines: string[]) => void>();
 	/** While a command is being answered its lines go in the reply, not out to the listeners. */
@@ -56,9 +67,9 @@ export const createHub = ({ ghost = () => false }: { ghost?: () => boolean } = {
 	};
 
 	const current = (): Chapter | undefined => CHAPTERS[index];
-	const waySeconds = (c: Chapter) => {
-		const legs = route(c.from, c.to) ?? [];
-		return legs.reduce((n, l) => n + lengthOfLeg(l), 0);
+	const opened = (c: Chapter) => waves.has(c.way);
+	const open = (c: Chapter) => {
+		if (!waves.has(c.way)) waves.set(c.way, 0);
 	};
 
 	const chapter = new Machine<ChapterState, ChapterEvent>({
@@ -67,11 +78,6 @@ export const createHub = ({ ghost = () => false }: { ghost?: () => boolean } = {
 		states: {
 			here: {
 				to: ['investigating'],
-				enter: () => {
-					rising.revealed = 0;
-					rising.whole = true;
-					wave = 0;
-				},
 				on: { begin: () => 'investigating', ran: () => 'investigating' }
 			},
 			investigating: {
@@ -101,29 +107,36 @@ export const createHub = ({ ghost = () => false }: { ghost?: () => boolean } = {
 				}
 			},
 			solved: {
-				to: ['emerging', 'crossing'],
+				to: ['emerging', 'crossing', 'there'],
 				enter: () => {
-					speak(current()?.solved ?? []);
+					const c = current();
+					if (!c) return;
+					open(c);
+					speak(c.solved);
 				},
-				on: { tick: () => 'emerging', depart: () => 'crossing' }
+				on: { tick: () => 'emerging', depart: () => 'crossing', arrived: () => 'there' }
 			},
 			emerging: {
 				to: ['crossing', 'there'],
-				on: { depart: () => 'crossing' }
+				on: { depart: () => 'crossing', arrived: () => 'there' }
 			},
 			crossing: { to: ['there'], on: { arrived: () => 'there' } },
-			there: { to: [], on: {} }
+			// arrived: the next crossing, if there is one, begins where this ended
+			there: {
+				to: ['here'],
+				on: {
+					next: () => (CHAPTERS[index] ? 'here' : undefined)
+				}
+			}
 		}
 	});
 
-	const states: Record<HubState, import('$lib/core/machine').StateDef<HubState, HubEvent>> = {
+	const states: Record<HubState, StateDef<HubState, HubEvent>> = {
 		arriving: { to: ['chapter'], on: { begin: () => 'chapter' } },
 		chapter: {
 			to: ['at-door'],
 			child: chapter,
-			on: {
-				arrive: (e) => (landmark(e.node).kind === 'door' ? 'at-door' : undefined)
-			}
+			on: { arrive: (e) => (landmark(e.node).kind === 'door' ? 'at-door' : undefined) }
 		},
 		'at-door': {
 			to: ['chapter'],
@@ -132,13 +145,28 @@ export const createHub = ({ ghost = () => false }: { ghost?: () => boolean } = {
 	};
 	const machine = new Machine<HubState, HubEvent>({ id: 'hub', initial: 'arriving', states });
 
-	const reveal = (dt: number) => {
-		const c = current();
-		if (!c || !chapter.is('solved', 'emerging', 'crossing', 'there')) return;
-		const length = waySeconds(c);
-		wave = Math.min(length + TERRAIN.ahead, wave + TERRAIN.wave * dt);
-		rising.revealed = wave;
-		rising.whole = chapter.is('solved', 'emerging');
+	/** Which chapters a way from one landmark to another has to cross, in order. */
+	const crossings = (from: string, to: string): Chapter[] => {
+		const path = hops(from, to) ?? [];
+		const out: Chapter[] = [];
+		for (let i = 1; i < path.length; i++) {
+			const c = CHAPTERS.find(
+				(x) =>
+					(x.from === path[i - 1] && x.to === path[i]) ||
+					(x.to === path[i - 1] && x.from === path[i])
+			);
+			if (c) out.push(c);
+		}
+		return out;
+	};
+
+	/** Leave a chapter solved at once (ghost, skip): its way will rise. */
+	const forceOpen = (c: Chapter) => {
+		open(c);
+		if (c === current() && chapter.is('here', 'investigating')) {
+			chapter.send({ type: 'begin' });
+			chapter.send({ type: 'skip' });
+		}
 	};
 
 	const api = {
@@ -160,9 +188,8 @@ export const createHub = ({ ghost = () => false }: { ghost?: () => boolean } = {
 			world.reset();
 			index = 0;
 			puzzle = undefined;
-			rising.revealed = 0;
-			rising.whole = true;
-			wave = 0;
+			waves.clear();
+			sinkAll();
 			said = [];
 			machine.start();
 			machine.send({ type: 'begin' });
@@ -177,45 +204,61 @@ export const createHub = ({ ghost = () => false }: { ghost?: () => boolean } = {
 			spoken.add(f);
 			return () => void spoken.delete(f);
 		},
-		/** Time passes. */
+		/** Time passes: every way that has been opened rises in a wave from its start. */
 		tick: (dt: number) => {
-			chapter.send({ type: 'tick', dt });
-			reveal(dt);
+			chapter.send({ type: 'tick' });
+			for (const [id, wave] of waves) {
+				const length = lengthOfWay(id);
+				const next = Math.min(length + TERRAIN.ahead, wave + TERRAIN.wave * dt);
+				waves.set(id, next);
+				rising[id].revealed = next;
+			}
 		},
-		/** Whether the way ahead is open: undefined, or why not. */
-		gate: (to: string): string | undefined => {
-			const c = current();
-			const here = c && landmark(c.from);
-			if (!c || !chapter.is('here', 'investigating')) return undefined;
-			if (to === c.from || !here) return undefined;
+		/** Whether the way from one landmark to another is open: undefined, or why not. */
+		gate: (from: string | undefined, to: string): string | undefined => {
+			if (!from) return undefined;
+			const shut = crossings(from, to).filter((c) => !opened(c));
+			if (!shut.length) return undefined;
 			if (ghost()) {
-				api.skip();
+				shut.forEach(forceOpen);
 				return undefined;
 			}
-			return `go: the way to ${landmark(c.to).names[0]} is under the water. ${puzzle?.say() ?? ''} (type 'hint' for help, 'skip puzzle' to skip it)`.trim();
+			const first = shut[0];
+			const name = landmark(first.to).names[0];
+			if (first !== current())
+				return `go: the way on to ${name} is shut. first, go as far as ${landmark(first.from).names[0]}.`;
+			return `go: the way to ${name} is under the water. ${puzzle?.say() ?? ''} (type 'hint' for help, 'skip puzzle' to skip it)`.trim();
 		},
-		/** The visitor has come to the hub: the crew says what is in the way. */
+		/** The visitor has welcomed to the hub: the crew says what is in the way. */
 		welcome: () => void chapter.send({ type: 'begin' }),
 		skip: (): string[] =>
 			quietly(() => {
-				if (!chapter.is('here', 'investigating')) return ['there is nothing to skip here.'];
-				chapter.send({ type: 'begin' });
-				chapter.send({ type: 'skip' });
+				const c = current();
+				if (!c || !chapter.is('here', 'investigating')) return ['there is nothing to skip here.'];
+				forceOpen(c);
 				return ['you wave a hand and the machine fixes itself. (skipped)', ...api.drain()];
 			}),
 		hint: (): string[] => {
-			if (!puzzle || puzzle.solved) return ['no hint: nothing is wrong here now.'];
+			if (!puzzle || puzzle.solved || !chapter.is('investigating'))
+				return ['no hint: nothing is wrong here now.'];
 			return [puzzle.hint()];
 		},
-		/** The visitor started along the way. */
-		departed: () => {
+		/** The visitor set off from a landmark: the ways from it stop showing all of themselves. */
+		departed: (from: string | undefined) => {
 			chapter.send({ type: 'depart' });
-			rising.whole = false;
+			for (const c of CHAPTERS) if (c.from === from || c.to === from) rising[c.way].whole = false;
 		},
 		/** The visitor has come to a landmark. */
 		arrived: (node: string) => {
 			const c = current();
-			if (c && node === c.to) chapter.send({ type: 'arrived' });
+			if (c && node === c.to) {
+				chapter.send({ type: 'arrived' });
+				if (CHAPTERS[index + 1]) {
+					index++;
+					chapter.send({ type: 'next' });
+					chapter.send({ type: 'begin' });
+				}
+			}
 			machine.send({ type: 'arrive', node });
 		},
 		left: () => void machine.send({ type: 'depart' }),
@@ -229,16 +272,15 @@ export const createHub = ({ ghost = () => false }: { ghost?: () => boolean } = {
 				else if (name === 'umount') reply = world.umount(args);
 				else if (name === 'lsblk') reply = world.lsblk();
 				else if (name === 'df') reply = world.df();
+				else if (name === 'systemctl') reply = world.systemctl(args);
+				else if (name === 'journalctl') reply = world.journalctl(args);
+				else if (name === 'ss') reply = world.ss();
+				else if (name === 'curl') reply = world.curl(args);
 				else reply = { lines: [], error: `${name}: command not found` };
 				chapter.send({ type: 'ran' });
 				return { ...reply, said: api.drain() };
 			}),
-		owns,
-		/** How many tiles the way has, for tests. */
-		tiles: () => {
-			const c = current();
-			return c ? tilesFor(route(c.from, c.to) ?? []) : [];
-		}
+		owns
 	};
 	return api;
 };

@@ -6,7 +6,7 @@
  * Pure: the city draws what this says.
  */
 import { CELL, Kind, type Cell } from '$lib/engine/voxels/lattice';
-import { route, type Leg } from './nav';
+import { lengthOfLeg, route, WAYS, type Leg } from './nav';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 
 export type Tile = { cell: Cell; /** How far along the way, in units. */ d: number };
@@ -121,13 +121,28 @@ export const distanceAlong = (tiles: readonly Tile[], at: Vec3Tuple): number => 
 };
 
 /**
- * What the rest of the experience tells the city about the way that rises: how far the wave has
+ * What the rest of the experience tells the city about each way that rises: how far its wave has
  * come and whether the whole of it shows. The hub's machine writes it; the city only reads.
  */
-export const rising: { revealed: number; whole: boolean } = {
-	revealed: 0,
-	whole: true
+export type WayState = { revealed: number; whole: boolean };
+export const rising: Record<string, WayState> = Object.fromEntries(
+	WAYS.map((w) => [w.id, { revealed: 0, whole: true }])
+);
+
+/** Put every way back under the water. */
+export const sinkAll = () => {
+	for (const way of Object.values(rising)) {
+		way.revealed = 0;
+		way.whole = true;
+	}
 };
 
-/** The first way to rise: the causeway from the harbour to Edge. */
-export const causewayTiles = (): Tile[] => tilesFor(route('plaza:harbour', 'plaza:edge') ?? []);
+/** The tiles of each shut way, by its id. */
+export const wayTiles = (): Record<string, Tile[]> =>
+	Object.fromEntries(WAYS.map((w) => [w.id, tilesFor(route(w.from, w.to) ?? [])]));
+
+/** How long a way is, end to end. */
+export const lengthOfWay = (id: string) => {
+	const w = WAYS.find((x) => x.id === id);
+	return (route(w!.from, w!.to) ?? []).reduce((n, l) => n + lengthOfLeg(l), 0);
+};

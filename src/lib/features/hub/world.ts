@@ -28,11 +28,76 @@ const STATIC_FILES: Record<string, string[]> = {
 		'/dev/causeway   /mnt/causeway   ext4    noauto,ro   0      0'
 	],
 	'/etc/hostname': ['harbour'],
+	'/etc/lift.unit': [
+		'[Unit]',
+		'Description=the lift on Edge: carries you up the spire',
+		'Requires=power.service',
+		'',
+		'[Service]',
+		'ExecStart=/usr/bin/lift --up'
+	],
+	'/etc/power.unit': [
+		'[Unit]',
+		'Description=the power for Edge: the lift, the lamps and the winch',
+		'',
+		'[Service]',
+		'ExecStart=/usr/bin/power'
+	],
+	'/etc/gateway.conf': [
+		'# the market gateway, on Service Row',
+		'listen = 127.0.0.1',
+		'# the gangway to the Cache Market opens when something answers on its port'
+	],
+	'/var/log/lift.log': [
+		'lift: start requested',
+		'lift: Requires=power.service, which is not running',
+		'lift: not starting without it'
+	],
+	'/var/log/gateway.log': [
+		'cache-market: the gangway is waiting for the gateway',
+		'cache-market: trying localhost:8080 ... connection refused',
+		'gateway: up, listening, but not on 8080',
+		'(ss -tlnp shows what is listening, and where)'
+	],
 	'/var/log/causeway.log': [
 		'harbour causeway: waiting for tiles',
 		'harbour causeway: the tile index is not there: /mnt/causeway/tiles.idx',
 		'harbour causeway: /mnt/causeway is empty. is the volume mounted?'
 	]
+};
+
+/** The port the market gateway really listens on. */
+export const GATEWAY_PORT = 9443;
+
+type UnitDef = {
+	about: string;
+	requires: string[];
+	journal: (active: ReadonlySet<string>) => string[];
+};
+
+const UNITS: Record<string, UnitDef> = {
+	power: {
+		about: 'the power for Edge',
+		requires: [],
+		journal: () => ['power: not started', 'power: nothing asked for it yet']
+	},
+	lift: {
+		about: 'the lift on Edge',
+		requires: ['power'],
+		journal: (active) =>
+			active.has('lift')
+				? ['lift: running. the car is at the foot of the spire.']
+				: [
+						'lift: start requested',
+						'lift: Requires=power.service, which is not running',
+						'lift: not starting without it'
+					]
+	},
+	gateway: {
+		about: 'the market gateway on Service Row',
+		requires: [],
+		journal: () => [`gateway: listening on 127.0.0.1:${GATEWAY_PORT}`]
+	}
 };
 
 export type Reply = { lines: string[]; error?: string };
@@ -57,6 +122,10 @@ export class HubWorld {
 	/** Paths the visitor has read or listed, and commands they have run. */
 	readonly seen = new Set<string>();
 	readonly ran = new Set<string>();
+	/** Units that are running. The gateway always is. */
+	readonly active = new Set<string>();
+	/** Ports that answered a `curl`. */
+	readonly answered = new Set<number>();
 
 	constructor() {
 		this.reset();
@@ -67,6 +136,9 @@ export class HubWorld {
 		this.mounts.set('/', '/dev/sda1');
 		this.seen.clear();
 		this.ran.clear();
+		this.active.clear();
+		this.active.add('gateway');
+		this.answered.clear();
 	};
 
 	mounted = (device: string, at?: string) =>
@@ -76,10 +148,10 @@ export class HubWorld {
 	private children = (dir: string): string[] | undefined => {
 		const path = norm(dir);
 		if (path === '/') return ['dev', 'etc', 'mnt', 'var'];
-		if (path === '/etc') return ['fstab', 'hostname'];
+		if (path === '/etc') return ['fstab', 'hostname', 'lift.unit', 'power.unit', 'gateway.conf'];
 		if (path === '/dev') return DEVICES.map((d) => d.path.slice(5));
 		if (path === '/var') return ['log'];
-		if (path === '/var/log') return ['causeway.log'];
+		if (path === '/var/log') return ['causeway.log', 'lift.log', 'gateway.log'];
 		if (path === '/mnt') return MOUNT_POINTS.map((p) => p.slice(5));
 		if (MOUNT_POINTS.includes(path)) {
 			const device = this.mounts.get(path);
@@ -170,6 +242,84 @@ export class HubWorld {
 		this.mounts.set(point, device);
 		this.seen.add(`mounted:${device}:${point}`);
 		return { lines: [`${device} mounted on ${point}`] };
+	};
+
+	/** Unit name without a suffix: `lift.service` is `lift`. */
+	private unit = (name: string | undefined) => name?.replace(/\.service$/, '');
+
+	systemctl = (args: string[]): Reply => {
+		this.ran.add('systemctl');
+		const [verb, raw] = args;
+		const name = this.unit(raw);
+		if (!verb || !['status', 'start', 'stop', 'restart'].includes(verb) || args.length !== 2)
+			return { lines: [], error: 'usage: systemctl status|start|stop|restart <unit>' };
+		if (!name || !UNITS[name])
+			return { lines: [], error: `Unit ${raw}.service could not be found.` };
+		const unit = UNITS[name];
+		const up = this.active.has(name);
+		if (verb === 'status') {
+			this.seen.add(`status:${name}`);
+			const needs = unit.requires.filter((r) => !this.active.has(r));
+			return {
+				lines: [
+					`● ${name}.service - ${unit.about}`,
+					`   Active: ${up ? 'active (running)' : needs.length ? 'failed (dependency)' : 'inactive (dead)'}`,
+					...(unit.requires.length ? [`   Requires: ${unit.requires.join(', ')}.service`] : []),
+					...(needs.length
+						? [`   The unit is waiting for ${needs.join(', ')}.service, which is not running.`]
+						: [])
+				]
+			};
+		}
+		if (verb === 'stop') {
+			this.active.delete(name);
+			return { lines: [`stopped ${name}.service`] };
+		}
+		const missing = unit.requires.filter((r) => !this.active.has(r));
+		if (missing.length)
+			return {
+				lines: [],
+				error: `Failed to start ${name}.service: Dependency failed: ${missing.join(', ')}.service is not running.`
+			};
+		this.active.add(name);
+		return { lines: [`started ${name}.service`] };
+	};
+
+	journalctl = (args: string[]): Reply => {
+		this.ran.add('journalctl');
+		const unit = this.unit(args[0] === '-u' ? args[1] : undefined);
+		if (args.length !== 2 || !unit || !UNITS[unit])
+			return { lines: [], error: 'usage: journalctl -u <unit>' };
+		this.seen.add(`journal:${unit}`);
+		return { lines: UNITS[unit].journal(this.active) };
+	};
+
+	/** What is listening, and on which port. */
+	ss = (): Reply => {
+		this.ran.add('ss');
+		return {
+			lines: [
+				'State    Local Address:Port    Process',
+				'LISTEN   0.0.0.0:22            sshd',
+				...(this.active.has('gateway') ? [`LISTEN   127.0.0.1:${GATEWAY_PORT}       gateway`] : [])
+			]
+		};
+	};
+
+	curl = (args: string[]): Reply => {
+		this.ran.add('curl');
+		if (args.length !== 1) return { lines: [], error: 'usage: curl <host:port>' };
+		const m = /^(?:https?:\/\/)?(localhost|127\.0\.0\.1)(?::(\d+))?(\/.*)?$/.exec(args[0]);
+		if (!m) return { lines: [], error: `curl: (6) Could not resolve host: ${args[0]}` };
+		const port = m[2] ? Number(m[2]) : 80;
+		if (port === GATEWAY_PORT && this.active.has('gateway')) {
+			this.answered.add(port);
+			return { lines: ['gateway: open. the gangway is lowering.'] };
+		}
+		return {
+			lines: [],
+			error: `curl: (7) Failed to connect to localhost port ${port}: Connection refused`
+		};
 	};
 
 	umount = (args: string[]): Reply => {

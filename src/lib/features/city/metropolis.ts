@@ -65,9 +65,10 @@ import { SprayManager } from './spray';
 import { createStormState } from './storm';
 import { walker, type Walker } from './walker';
 import { avatar, type Avatar } from './avatar';
+import type { Cell } from '$lib/engine/voxels/lattice';
 import { handCells, HAND_CELL } from '$lib/engine/voxels/hands';
-import { landmark, navCells } from './nav';
-import { causewayTiles, distanceAlong, rising, risenCells, stepRise, type Tile } from './terrain';
+import { landmark, navCells, wayBetween } from './nav';
+import { distanceAlong, rising, risenCells, stepRise, wayTiles, type Tile } from './terrain';
 import { held } from './hands-state';
 
 export const CITY_THEME: RealmTheme = {
@@ -191,8 +192,12 @@ export class CityRealm implements Realm {
 	private readonly paths: LatticeSkin;
 	/** The way that rises out of the water, and how far up each of its tiles is. */
 	private readonly causeway: LatticeSkin;
-	private readonly tiles: Tile[] = causewayTiles();
-	private readonly rise: Float32Array = new Float32Array(this.tiles.length);
+	private readonly ways: Record<string, { tiles: Tile[]; rise: Float32Array }> = Object.fromEntries(
+		Object.entries(wayTiles()).map(([id, tiles]) => [
+			id,
+			{ tiles, rise: new Float32Array(tiles.length) }
+		])
+	);
 	/** Where the camera ended up this frame: the hands ride on it. */
 	private seen: Pose | undefined;
 	/** The ward the visitor is nearest to. */
@@ -354,11 +359,11 @@ export class CityRealm implements Realm {
 			scene,
 			shaders,
 			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
-			cells: this.tiles.map((t) => t.cell),
+			cells: Object.values(this.ways).flatMap((w) => w.tiles.map((t) => t.cell)),
 			accent: [1, 0.04, 0.07],
 			name: 'city-causeway',
 			sway: 0,
-			room: this.tiles.length
+			room: Object.values(this.ways).reduce((n, w) => n + w.tiles.length, 0)
 		});
 		this.paths = new LatticeSkin({
 			scene,
@@ -635,14 +640,25 @@ export class CityRealm implements Realm {
 		eye: this.eye.lid
 	});
 
-	/** The way that rises: tiles near the visitor stand, the rest lie under the water. */
+	/** The ways that rise: tiles near the visitor stand, the rest lie under the water. */
 	private stepWay = (dt: number) => {
-		// the hands reach out as the way begins to rise
-		if (rising.revealed > 0 && this.lastRevealed === 0) this.reachFor = 1.6;
-		this.lastRevealed = rising.revealed;
-		const player = distanceAlong(this.tiles, this.body.at);
-		stepRise(this.rise, this.tiles, { ...rising, player }, dt);
-		this.causeway.setCells(risenCells(this.tiles, this.rise));
+		const cells: Cell[] = [];
+		let revealed = 0;
+		for (const [id, way] of Object.entries(this.ways)) {
+			const state = rising[id];
+			revealed = Math.max(revealed, state.revealed);
+			// the visitor is only on a way if they are near one of its tiles
+			const along = distanceAlong(way.tiles, this.body.at);
+			const near = way.tiles.some(
+				(t) => Math.hypot(t.cell.at[0] - this.body.at[0], t.cell.at[2] - this.body.at[2]) < 70
+			);
+			stepRise(way.rise, way.tiles, { ...state, player: near ? along : -1e9 }, dt);
+			cells.push(...risenCells(way.tiles, way.rise));
+		}
+		// the hands reach out as a way begins to rise
+		if (revealed > 0 && this.lastRevealed === 0) this.reachFor = 1.6;
+		this.lastRevealed = revealed;
+		this.causeway.setCells(cells);
 	};
 
 	/** Told where the camera ended up, so that the hands go where the eyes are looking. */
@@ -866,10 +882,8 @@ export class CityRealm implements Realm {
 }
 
 /** The ward whose centre is nearest a point. */
-/** The street the causeway stands in place of. */
-const isCauseway = (street: Street) =>
-	(street.from === 'harbour' && street.to === 'edge') ||
-	(street.from === 'edge' && street.to === 'harbour');
+/** A street that is one of the shut ways: it rises out of the water instead of being drawn. */
+const isCauseway = (street: Street) => !!wayBetween(`plaza:${street.from}`, `plaza:${street.to}`);
 
 export const nearestWard = (at: readonly number[]): WardId =>
 	PLACES.reduce((best, p) =>

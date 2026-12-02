@@ -1206,7 +1206,7 @@ export const MUTATIONS = [
 	{
 		name: 'the lightning cracks outside the wormhole',
 		file: 'src/lib/features/audio/warp.ts',
-		find: 'const at = m.formed + random() * (m.cut - m.formed - 0.25);',
+		find: 'const at = m.formed + random() * (before - m.formed - 0.2);',
 		replace: 'const at = random() * m.total;',
 		tests: ['src/lib/features/audio/warp']
 	},
@@ -1357,6 +1357,41 @@ export const MUTATIONS = [
 		find: 'const stride = Math.sin(pose.phase + (side > 0 ? 0 : Math.PI)) * pose.pace;',
 		replace: 'const stride = 0;',
 		tests: ['src/lib/engine/voxels/hands']
+	},
+	{
+		name: 'the journey is never told the visitor has arrived',
+		file: 'src/lib/features/city/serve.ts',
+		find: 'journey?.arrived(node);',
+		replace: '',
+		tests: ['src/lib/features/city/metropolis']
+	},
+	{
+		name: 'the next chapter never begins',
+		file: 'src/lib/features/hub/hub.ts',
+		find: "next: () => (CHAPTERS[index] ? 'here' : undefined)",
+		replace: 'next: () => undefined',
+		tests: ['src/lib/features/hub/hub']
+	},
+	{
+		name: 'a way past a shut chapter is not noticed',
+		file: 'src/lib/features/hub/hub.ts',
+		find: 'const shut = crossings(from, to).filter((c) => !opened(c));',
+		replace: 'const shut = crossings(from, to).filter(() => false);',
+		tests: ['src/lib/features/hub/hub']
+	},
+	{
+		name: 'any port answers a knock',
+		file: 'src/lib/features/hub/world.ts',
+		find: "if (port === GATEWAY_PORT && this.active.has('gateway')) {",
+		replace: "if (this.active.has('gateway')) {",
+		tests: ['src/lib/features/hub/hub']
+	},
+	{
+		name: 'a unit starts without what it requires',
+		file: 'src/lib/features/hub/world.ts',
+		find: 'if (missing.length)',
+		replace: 'if (false)',
+		tests: ['src/lib/features/hub/hub']
 	},
 	{
 		name: 'wards are packed on top of each other',

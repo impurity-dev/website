@@ -31,8 +31,8 @@ export const serveCity = (
 	body: Avatar = theAvatar,
 	/** What the journey says about where the visitor may go (the hub's chapters pass it in). */
 	journey?: {
-		gate: (to: string) => string | undefined;
-		departed: () => void;
+		gate: (from: string | undefined, to: string) => string | undefined;
+		departed: (from: string | undefined) => void;
 		arrived: (node: string) => void;
 	}
 ) => {
@@ -40,12 +40,13 @@ export const serveCity = (
 	const walkTo = (name: string, run: boolean) => {
 		const goal = findLandmark(name);
 		if (!goal || (goal.kind === 'plaza' && !WALKABLE.includes(goal.ward))) return undefined;
-		const refused = journey?.gate(goal.id);
+		const refused = journey?.gate(body.node, goal.id);
 		if (refused) return { moved: false, said: refused, refused: true as const };
+		const from = body.node;
 		const told = body.go(goal.id, run);
 		if (!told.ok) return { moved: false, said: `go: ${told.error}` };
 		events.emit('city.viewed', { ward: goal.ward, looking: false });
-		journey?.departed();
+		journey?.departed(from);
 		return {
 			moved: true,
 			said: `you set off for ${goal.names[0]} (about ${Math.max(1, Math.round(told.seconds))} s).`
@@ -55,6 +56,7 @@ export const serveCity = (
 		// the visitor's footfalls and arrivals: the ward it stands in is the ward it is in
 		body.onStep(() => events.emit('city.step', {})),
 		body.onArrive((node) => {
+			journey?.arrived(node);
 			const there = landmark(node);
 			if (there.kind === 'plaza' && there.ward !== walker.at) walker.go(there.ward);
 		}),
@@ -65,7 +67,7 @@ export const serveCity = (
 			const to = wardNamed(name);
 			if (!to) return { moved: false, said: `go: no ward called '${name}'` };
 			// the way may be shut (a chapter's puzzle is in it): the carried way is shut too
-			const refused = journey?.gate(`plaza:${to.id}`);
+			const refused = journey?.gate(body.node, `plaza:${to.id}`);
 			if (refused) return { moved: false, said: refused };
 			const from = walker.at;
 			if (to.id === from) return { moved: false, said: `you are already in ${named(from)}` };

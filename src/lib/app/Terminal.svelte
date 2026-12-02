@@ -151,6 +151,11 @@
 	arrivalLines(HUB_ID).forEach((line) => terminal.print(line));
 	terminal.print("type 'help' for commands.");
 
+	// the crew speaks up when the way changes under you, unasked
+	$effect(() =>
+		events.on('hub.said', ({ lines }) => lines.forEach((line) => terminal.print(line)))
+	);
+
 	// Narrate the journey: print the destination's summary once the camera lands.
 	$effect(() =>
 		events.on('world.arrived', ({ to }) => {

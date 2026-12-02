@@ -233,10 +233,32 @@ describe('moving about the city by command', () => {
 			for (let t = 0; t < 40; t += 0.05) body.step(0.05);
 		}
 		expect(walker.at).toBe('service-row');
-		expect(commands.ask('city.go', { ward: 'cache-market' })).toMatchObject({ moved: true });
-		expect(body.node).toBe('plaza:cache-market');
+		expect(commands.ask('city.go', { ward: 'tower' })).toMatchObject({ moved: true });
+		expect(body.node).toBe('plaza:tower');
 		// and a ward that is not next to where it stands is still refused
 		expect(commands.ask('city.go', { ward: 'canals' })).toMatchObject({ moved: false });
+	});
+
+	it('tells the journey where the visitor sets off from and where it arrives, and asks it first', () => {
+		const commands = new CommandBus<CityCommands, CityReplies>();
+		const events = new EventBus<CityEvents>();
+		const told: string[] = [];
+		const body = createAvatar();
+		serveCity(commands, events, createWalker(), {} as never, body, {
+			gate: (from, to) =>
+				to === 'plaza:edge' && told.length === 0 ? `shut from ${from}` : undefined,
+			departed: (from) => void told.push(`off ${from}`),
+			arrived: (node) => void told.push(`on ${node}`)
+		});
+		expect(commands.ask('city.go', { ward: 'edge' })).toMatchObject({
+			moved: false,
+			said: 'shut from plaza:harbour'
+		});
+		expect(body.state).toBe('idle');
+		told.push('open');
+		expect(commands.ask('city.go', { ward: 'edge' })).toMatchObject({ moved: true });
+		for (let t = 0; t < 30; t += 0.05) body.step(0.05);
+		expect(told).toEqual(['open', 'off plaza:harbour', 'on plaza:edge']);
 	});
 
 	it('stops, runs and goes in at a door', () => {

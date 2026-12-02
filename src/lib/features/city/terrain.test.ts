@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blocked } from './nav';
 import {
-	causewayTiles,
+	wayTiles,
 	distanceAlong,
 	risenCells,
 	standing,
@@ -10,13 +10,28 @@ import {
 	type Ground
 } from './terrain';
 
-const tiles = causewayTiles();
+const tiles = wayTiles().causeway;
 const total = tiles.at(-1)!.d;
 const rested = (g: Ground, seconds = 3) => {
 	const rise = new Float32Array(tiles.length);
 	for (let t = 0; t < seconds; t += 1 / 30) stepRise(rise, tiles, g, 1 / 30);
 	return rise;
 };
+
+describe('every shut way', () => {
+	it('has tiles that keep clear of the city, from end to end', () => {
+		const all = wayTiles();
+		expect(Object.keys(all)).toEqual(['causeway', 'lift', 'gateway']);
+		for (const [id, list] of Object.entries(all)) {
+			expect(list.length, id).toBeGreaterThan(100);
+			// nothing of the city stands where the visitor walks: the tile's top, a cell above, is free
+			const hit = list.filter((t) =>
+				blocked([t.cell.at[0], t.cell.at[1] + 2.2, t.cell.at[2]], 0.9)
+			);
+			expect(hit.length, id).toBe(0);
+		}
+	});
+});
 
 describe('the ground that comes out of the water', () => {
 	it('lies in a line three tiles wide from the harbour to Edge, on the lattice', () => {
