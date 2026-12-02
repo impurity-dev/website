@@ -12,6 +12,7 @@
 	import { IdentityScan } from '$lib/features/identity/ui';
 	import { scanRequest, verifyIdentity } from '$lib/features/identity';
 	import { CityMap } from '$lib/features/topology/ui';
+	import { live } from '$lib/features/system';
 	import { mapView } from '$lib/features/topology';
 	import Terminal from '$lib/app/Terminal.svelte';
 	import { Comms } from '$lib/features/opening/ui';
@@ -127,7 +128,12 @@
 				{/if}
 			{/if}
 			{#if $mapShown}
-				<CityMap place={location} onclose={() => commands.dispatch('map.close', {})} onrun={run} />
+				<CityMap
+					place={location}
+					onclose={() => commands.dispatch('map.close', {})}
+					onrun={run}
+					health={() => live.health()}
+				/>
 			{/if}
 			{#if $experience.app === 'scan'}
 				<div class="absolute inset-0 bg-black"></div>

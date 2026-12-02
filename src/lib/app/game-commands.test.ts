@@ -69,6 +69,17 @@ describe('the game from the shell', () => {
 		expect(terminal.error).toHaveBeenCalledWith('usage: cordon <machine>');
 	});
 
+	it('shows the machines, the log, and follows a request as it goes', async () => {
+		vi.useFakeTimers();
+		const { shell, printed } = setup();
+		shell.exec('top');
+		expect(printed().join('\n')).toMatch(/machines/);
+		shell.exec('logs');
+		shell.exec('trace');
+		expect(printed().at(-1)).toMatch(/following request/);
+		vi.useRealTimers();
+	});
+
 	it('opens the last fight at any time, with whatever is held, and leaves it', () => {
 		const { shell, host } = setup();
 		shell.exec('blackout');

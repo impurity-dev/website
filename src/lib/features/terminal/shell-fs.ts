@@ -162,6 +162,20 @@ export const createFsCommands = (
 			'Leave this terminal for the plain résumé page. It asks first: y or yes goes, anything else stays.',
 			'On that page the same terminal has `hack`, which asks the same before coming back here.'
 		],
+		top: [
+			'top',
+			'Every machine, busiest first: its state (ok, slow, cordoned, unheard, DOWN), the messages a second it',
+			'is taking, whether it leads its group, and the job it is making. The pods show the same in the city.'
+		],
+		logs: [
+			'logs [machine]',
+			"The city's own log: faults, recoveries, elections and failovers. With a machine, only what names it."
+		],
+		trace: [
+			'trace',
+			'Follow one request from the edge through the services to the data and back, hop by hop, with the',
+			'time of each. It is a real request, made for the purpose, and takes the path any other would.'
+		],
 		slots: ['slots', 'Which shard holds each slot of keys, and any move in progress.'],
 		jobs: [
 			'jobs',

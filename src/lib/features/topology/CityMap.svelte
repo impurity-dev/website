@@ -5,14 +5,25 @@
 	let {
 		place,
 		onclose,
-		onrun
+		onrun,
+		health
 	}: {
 		/** Where the visitor is: a location id. */
 		place: string;
 		onclose: () => void;
 		/** Run a shell line, as if typed. */
 		onrun: (line: string) => void;
+		/** How each machine is right now, if the city is running: asked again twice a second. */
+		health?: () => Record<string, { state: string; leader: boolean }>;
 	} = $props();
+
+	let status = $state<Record<string, { state: string; leader: boolean }>>({});
+	$effect(() => {
+		if (!health) return;
+		status = health();
+		const timer = setInterval(() => (status = health()), 500);
+		return () => clearInterval(timer);
+	});
 
 	const ZONES: Record<Zone, { colour: string; label: string }> = {
 		a: { colour: '#4cc9f0', label: 'zone a' },
@@ -69,8 +80,9 @@
 						<text class="row" x={box.x + 8} y={row.y + 6}>{row.label}</text>
 						{#each row.dots as dot (dot.machine.id)}
 							<circle
-								class="dot"
+								class="dot {status[dot.machine.id]?.state ?? 'ok'}"
 								class:section={dot.machine.section}
+								class:leader={status[dot.machine.id]?.leader}
 								cx={dot.x}
 								cy={dot.y}
 								r={dot.machine.section ? 6 : 4}
@@ -109,7 +121,8 @@
 	<p class="note">
 		Each dot is a machine, one column per zone. Streets are where requests travel ({Object.values(
 			KINDS
-		).join(' · ')}). This is the plan of the city; the machines do not show their health yet.
+		).join(' · ')}). A dot that is hollow is a machine that is down, an amber one is slow, a dashed
+		one is cordoned, a faint one has not been heard from, and a ringed one leads its group.
 	</p>
 </div>
 
@@ -205,6 +218,33 @@
 	.row {
 		fill: #b9aeb4;
 		font-size: 9.5px;
+	}
+	.dot.down {
+		fill: transparent;
+		stroke: #ff3b4f;
+		stroke-width: 1.5;
+	}
+	.dot.slow {
+		stroke: #ffb020;
+		stroke-width: 2;
+		animation: unease 0.9s ease-in-out infinite;
+	}
+	.dot.cordoned {
+		stroke: #e9e2e6;
+		stroke-width: 1.2;
+		stroke-dasharray: 2 2;
+	}
+	.dot.unheard {
+		opacity: 0.35;
+	}
+	.dot.leader {
+		stroke: #fff4c2;
+		stroke-width: 2;
+	}
+	@keyframes unease {
+		50% {
+			opacity: 0.4;
+		}
 	}
 	.dot.section {
 		stroke: #fff;

@@ -3,8 +3,10 @@ import { Kind } from '$lib/engine/voxels/lattice';
 import { BUILDINGS as SECTION_BUILDINGS } from '$lib/features/topology';
 import { BUILDINGS } from './plan';
 import {
+	BUSY,
 	CROWNED,
 	crownCells,
+	moduleCells,
 	podCells,
 	podCentre,
 	PODS,
@@ -107,19 +109,73 @@ describe('the zone a pod shows', () => {
 });
 
 describe('what a pod is told', () => {
-	const fine = { up: true, slow: false, cordoned: false, unheard: false, lit: true };
+	const fine = {
+		up: true,
+		slow: false,
+		cordoned: false,
+		unheard: false,
+		lit: true,
+		leads: false,
+		sinceBeat: 5,
+		job: 0,
+		load: 0
+	};
+	const told = (changes: Partial<typeof fine>) => podWanted({ ...fine, ...changes });
 
 	it('shines when its machine runs, and nearly goes out when it does not', () => {
-		expect(podWanted(fine)).toEqual([1, 0, 0, 0]);
-		expect(podWanted({ ...fine, up: false })[0]).toBeLessThan(0.1);
-		expect(podWanted({ ...fine, lit: false })[0]).toBeLessThan(0.1);
+		expect(told({})).toEqual([1, 0, 0, 0, 0, 0, 0, 0]);
+		expect(told({ up: false })[0]).toBeLessThan(0.1);
+		expect(told({ lit: false })[0]).toBeLessThan(0.1);
 	});
 
 	it('shows a slow machine, a cordoned one and one the fleet has lost sight of, each its own way', () => {
-		expect(podWanted({ ...fine, slow: true })).toEqual([1, 1, 0, 0]);
-		expect(podWanted({ ...fine, cordoned: true })).toEqual([1, 0, 1, 0]);
-		expect(podWanted({ ...fine, unheard: true })).toEqual([1, 0, 0, 1]);
-		// a dead machine is not also slow or lost: it is dead
-		expect(podWanted({ ...fine, up: false, slow: true, unheard: true })).toEqual([0.04, 0, 0, 0]);
+		expect(told({ slow: true }).slice(0, 4)).toEqual([1, 1, 0, 0]);
+		expect(told({ cordoned: true }).slice(0, 4)).toEqual([1, 0, 1, 0]);
+		expect(told({ unheard: true }).slice(0, 4)).toEqual([1, 0, 0, 1]);
+		// a dead machine is nothing else: it is dead
+		expect(told({ up: false, slow: true, unheard: true, leads: true, job: 0.5, load: 20 })).toEqual(
+			[0.04, 0, 0, 0, 0, 0, 0, 0]
+		);
+	});
+
+	it('flashes with each heartbeat and fades until the next, and a silent machine does not flash', () => {
+		const beat = (sinceBeat: number) => told({ sinceBeat })[5];
+		expect(beat(0)).toBe(1);
+		expect(beat(0.3)).toBeLessThan(beat(0.1));
+		expect(beat(0.95)).toBe(0);
+		expect(beat(30)).toBe(0);
+	});
+
+	it('wears a crown when it leads, shows how far its job has got, and how busy it is', () => {
+		expect(told({ leads: true })[4]).toBe(1);
+		expect(told({ job: 0.4 })[6]).toBe(0.4);
+		expect(told({ load: BUSY / 2 })[7]).toBeCloseTo(0.5);
+		expect(told({ load: BUSY * 5 })[7]).toBe(1);
+	});
+});
+
+describe('the job rings', () => {
+	it('are only for the workers, a ring round each, that the shader fills as the work goes', () => {
+		for (const b of BUILDINGS) {
+			const ring = moduleCells(b);
+			if (!['consumers', 'batch'].includes(b.service)) {
+				expect(ring, b.machine).toEqual([]);
+				continue;
+			}
+			expect(ring.length, b.machine).toBeGreaterThan(20);
+			expect(new Set(ring.map((c) => c.kind)), b.machine).toEqual(new Set([Kind.Module]));
+			// along is how far round the ring: 0 to nearly 1, so a half-done job fills half
+			expect(Math.min(...ring.map((c) => c.along))).toBe(0);
+			expect(Math.max(...ring.map((c) => c.along))).toBeGreaterThan(0.9);
+		}
+	});
+});
+
+describe('the zone a pod shows', () => {
+	it('is told apart by the shader from its code: a, b, c, west, in that order of brightness bands', () => {
+		// mirrors `zoneColour` in pods.fragment.wgsl
+		const decode = (code: number) =>
+			code < 0.17 ? 'a' : code < 0.5 ? 'b' : code < 0.83 ? 'c' : 'w';
+		for (const zone of ['a', 'b', 'c', 'w'] as const) expect(decode(ZONE_CODE[zone])).toBe(zone);
 	});
 });

@@ -28,6 +28,8 @@ type Open = {
 	deadline: number;
 	tries: number;
 	client: string;
+	/** The name the request is followed under, if it is being followed. */
+	trace?: string;
 	/** Told to the client when it is over. */
 	done: (result: Result) => void;
 };
@@ -84,7 +86,8 @@ export class Ingress implements Actor<Message> {
 		client: string,
 		op: Op,
 		priority: Priority,
-		done: (result: Result) => void
+		done: (result: Result) => void,
+		trace?: string
 	) => {
 		if (this.tokens[priority] < 1) {
 			this.env.metrics.limited++;
@@ -106,6 +109,7 @@ export class Ingress implements Actor<Message> {
 			op,
 			priority,
 			client,
+			trace,
 			started: ctx.now,
 			deadline: ctx.now + EDGE.deadline,
 			tries: 0,
@@ -126,7 +130,8 @@ export class Ingress implements Actor<Message> {
 			op: o.op,
 			priority: o.priority,
 			deadline: o.deadline,
-			client: o.client
+			client: o.client,
+			trace: o.trace
 		});
 	};
 

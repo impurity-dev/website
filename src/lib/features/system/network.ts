@@ -83,8 +83,12 @@ export class Network<M> {
 		return (base + this.random() * LATENCY.jitter) * this.stretch + slow * LATENCY.slowPenalty;
 	};
 
+	/** Told of every message sent, for those who only watch. */
+	observe: ((now: number, from: MachineId, to: MachineId, message: M) => void) | undefined;
+
 	send = (now: number, from: MachineId, to: MachineId, message: M) => {
 		if (!this.isUp(from)) return;
+		this.observe?.(now, from, to, message);
 		this.packets.push({
 			from,
 			to,

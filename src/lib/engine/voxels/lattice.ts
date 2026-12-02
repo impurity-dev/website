@@ -45,7 +45,11 @@ export const Kind = {
 	Canal: 9,
 	Span: 10,
 	/** The crown of a machine that leads its group: drawn only while it does. */
-	Crown: 11
+	Crown: 11,
+	/** A job being made on a machine: a ring round its pod, drawn only while it runs. */
+	Module: 12,
+	/** A slot of keys, coloured by the shard that holds it. */
+	Slot: 13
 } as const;
 
 /** The lattice slot nearest `v`. */

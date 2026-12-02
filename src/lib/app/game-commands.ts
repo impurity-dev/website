@@ -187,6 +187,44 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 					terminal.print(l)
 				)
 		},
+		top: {
+			desc: 'what each machine is doing, busiest first',
+			parse: upTo('top', 0, 'top'),
+			run: () =>
+				(commands.ask('city.report', { what: 'top' })?.lines ?? []).forEach((l) =>
+					terminal.print(l)
+				)
+		},
+		logs: {
+			desc: "the city's own log: logs [machine]",
+			parse: (args) =>
+				args.length <= 1 ? ok(args) : { ok: false, error: 'usage: logs [machine]' },
+			run: ([machine]) =>
+				(commands.ask('city.report', { what: 'logs', machine })?.lines ?? []).forEach((l) =>
+					terminal.print(l)
+				)
+		},
+		trace: {
+			desc: 'follow one request from the edge through the city and back',
+			parse: upTo('trace', 0, 'trace'),
+			run: () => {
+				const first = commands.ask('city.trace', {});
+				if (!first?.id) return first?.lines.forEach((l) => terminal.error(l));
+				terminal.print(`following request ${first.id} ...`);
+				let shown = 0;
+				let polls = 0;
+				const poll = () => {
+					const now = commands.ask('city.trace', { id: first.id });
+					if (!now) return;
+					now.lines.slice(shown).forEach((l) => terminal.print(l));
+					shown = now.lines.length;
+					if (now.done) terminal.print(`done: ${shown} hops.`);
+					else if (++polls < 40) setTimeout(poll, 250);
+					else terminal.print('the request has not come back yet.');
+				};
+				setTimeout(poll, 250);
+			}
+		},
 		jobs: {
 			desc: 'the jobs the scheduler has placed, and where',
 			parse: upTo('jobs', 0, 'jobs'),

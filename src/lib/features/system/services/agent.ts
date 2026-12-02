@@ -9,10 +9,12 @@ import type { Message } from '../messages';
 import type { Actor, Context } from '../world';
 import { ORCH } from './orchestrator';
 
-type Running = { epoch: number; doneAt: number };
+type Running = { epoch: number; doneAt: number; startedAt: number };
 
 export class Agent implements Actor<Message> {
 	cordoned = false;
+	/** When this machine last told the control plane it was alive. */
+	lastBeat = -Infinity;
 	readonly running = new Map<string, Running>();
 	private beatAt = 0;
 	private readonly control = idsOf('control');
@@ -23,11 +25,13 @@ export class Agent implements Actor<Message> {
 		this.cordoned = false;
 		this.running.clear();
 		this.beatAt = 0;
+		this.lastBeat = -Infinity;
 	};
 
 	tick = (ctx: Context<Message>) => {
 		if (ctx.now - this.beatAt >= ORCH.beat) {
 			this.beatAt = ctx.now;
+			this.lastBeat = ctx.now;
 			for (const to of this.control) ctx.send(to, { type: 'beat', node: this.self });
 		}
 		for (const [name, job] of this.running) {
@@ -53,6 +57,11 @@ export class Agent implements Actor<Message> {
 		for (const [name, job] of this.running)
 			if (wanted.get(name) !== job.epoch) this.running.delete(name);
 		for (const [name, epoch] of wanted)
-			if (!this.running.has(name)) this.running.set(name, { epoch, doneAt: ctx.now + ORCH.jobRun });
+			if (!this.running.has(name))
+				this.running.set(name, {
+					epoch,
+					doneAt: ctx.now + ORCH.jobRun,
+					startedAt: ctx.now
+				});
 	};
 }

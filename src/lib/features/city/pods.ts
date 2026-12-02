@@ -10,6 +10,7 @@
  */
 import { CELL, Cells, Kind, type Cell } from '$lib/engine/voxels/lattice';
 import { BUILDINGS as SECTION_BUILDINGS, type Zone } from '$lib/features/topology';
+import { WORKERS } from '$lib/features/system';
 import { BUILDINGS, type Building } from './plan';
 
 /** The machines that are pods: every one but the five that are doors. */
@@ -94,8 +95,32 @@ export const allPodCells = (): Cell[] => [
 	...BUILDINGS.flatMap(crownCells)
 ];
 
-/** What a machine's pod is told, from what the city knows of it: power, slow, cordoned, out of sight. */
-export const podWanted = (m: {
+/**
+ * A job being made on a machine: a ring round its pod, drawn by the shader up to how far the
+ * work has got. Only workers are given jobs.
+ */
+export const moduleCells = (b: Building): Cell[] => {
+	if (!WORKERS.includes(b.service as never) || !PODS.includes(b)) return [];
+	const index = slotOfMachine(b.machine);
+	const [cx, cy, cz] = podCentre(b);
+	const cells = new Cells();
+	const steps = 36;
+	for (let i = 0; i < steps; i++) {
+		const a = (i / steps) * Math.PI * 2;
+		cells.add(
+			cx + Math.cos(a) * 9.5,
+			cy - 1,
+			cz + Math.sin(a) * 9.5,
+			i / steps,
+			seedOfPod(index),
+			Kind.Module
+		);
+	}
+	return cells.out;
+};
+
+/** What a machine's pod is told, from what the city knows of it. */
+export type PodFacts = {
 	up: boolean;
 	slow: boolean;
 	cordoned: boolean;
@@ -103,9 +128,29 @@ export const podWanted = (m: {
 	unheard: boolean;
 	/** Lit by now (the arrival lights the city ward by ward). */
 	lit: boolean;
-}): [number, number, number, number] => [
+	leads: boolean;
+	/** Seconds since it last told the control plane it was alive. */
+	sinceBeat: number;
+	/** How far along the job it is making (0 for none). */
+	job: number;
+	/** Messages a second it is taking, lately. */
+	load: number;
+};
+
+/** Messages a second at which a machine counts as at its busiest. */
+export const BUSY = 14;
+
+/**
+ * The eight numbers a pod is told: power, slow, cordoned, out of sight; then whether it leads,
+ * how fresh its heartbeat is (1 as it beats, fading), the job's progress, and how busy it is.
+ */
+export const podWanted = (m: PodFacts): number[] => [
 	m.up && m.lit ? 1 : 0.04,
 	m.up && m.slow ? 1 : 0,
 	m.cordoned ? 1 : 0,
-	m.up && m.unheard ? 1 : 0
+	m.up && m.unheard ? 1 : 0,
+	m.up && m.leads ? 1 : 0,
+	m.up ? Math.max(0, 1 - m.sinceBeat / 0.9) ** 2 : 0,
+	m.up ? m.job : 0,
+	m.up ? Math.min(1, m.load / BUSY) : 0
 ];

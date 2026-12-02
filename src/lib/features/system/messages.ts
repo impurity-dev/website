@@ -47,6 +47,8 @@ export type Message =
 			client: string;
 			/** `any` accepts a copy that may be behind; the default is the leader's. */
 			consistency?: 'strong' | 'any';
+			/** The name this request is followed under, if someone is following it. */
+			trace?: string;
 	  }
 	| {
 			type: 'res';

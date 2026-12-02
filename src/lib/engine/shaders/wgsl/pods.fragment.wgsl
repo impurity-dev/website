@@ -22,7 +22,11 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let edge = edgeMask(input.vLocalPos, 0.05);
     let slot = u32(floor(input.vSeed * 64.0));
     let state = podState[slot * 2u];
-    let leads = podState[slot * 2u + 1u].x;
+    let extra = podState[slot * 2u + 1u];
+    let leads = extra.x;
+    let beat = extra.y;
+    let job = extra.z;
+    let busy = extra.w;
     let power = state.x;
     let slow = state.y;
     let cordon = state.z;
@@ -36,6 +40,14 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         crown = applyFog(crown, input.fFogDistance);
         return vec4<f32>(crown, 1.0);
     }
+    // a job being made: a ring round the machine, filling as the work does
+    if (input.vKind > 11.5) {
+        if (job <= 0.0) { discard; }
+        if (input.vAlong > job) { discard; }
+        var ring = vec3<f32>(0.85, 0.95, 1.0) * (1.4 + 0.8 * sin(time * 5.0 + input.vSeed * 20.0));
+        ring = applyFog(ring, input.fFogDistance);
+        return vec4<f32>(ring, 1.0);
+    }
     let core = input.vKind > 6.5;
 
     let sunDir = normalize(vec3<f32>(-0.3, 1.0, -0.2));
@@ -45,8 +57,9 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     // a running machine glows in its zone's colour, its heart steadily; a slow one in amber, and uneasily
     let pulse = 0.5 + 0.5 * sin(time * mix(1.6, 5.5, slow) + input.vSeed * 40.0);
     let tint = mix(zone, vec3<f32>(1.0, 0.62, 0.1), slow);
-    let heart = select(0.0, 3.2 + 1.6 * pulse, core);
-    col += tint * (edge * (1.1 + 0.9 * pulse * slow) + 0.12 + heart) * power;
+    // the heart beats with the machine's own heartbeat to the control plane: a flash, then a slow fade
+    let heart = select(0.0, 2.0 + 1.0 * pulse + 3.5 * beat, core);
+    col += tint * (edge * (1.1 + 0.9 * pulse * slow + 1.6 * busy) + 0.12 + heart) * power;
     // out of the fleet's sight (no heartbeat): the glow thins, as if it were a long way off
     col *= 1.0 - 0.6 * lost;
     // cordoned: shuttered, bars of dark across it

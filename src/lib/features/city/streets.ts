@@ -82,3 +82,20 @@ export const streetCells = (street: Street): Cell[] => {
 	}
 	return cells.out;
 };
+
+/** Messages a second at which a street counts as at its busiest. */
+export const BUSIEST = 12;
+
+/**
+ * How bright a way is: dark when it has lost an end or is cut, and otherwise dim when nothing
+ * is using it and full when the traffic is at its heaviest.
+ */
+export const wayPower = (m: { alive: boolean; cut: boolean; rate: number }) =>
+	!m.alive || m.cut ? 0.04 : 0.3 + 0.7 * Math.min(1, m.rate / BUSIEST);
+
+/** How hot the pulses on a way run: with the traffic, and flaring when it is being refused. */
+export const pulseHeat = (m: { rate: number; failures: number; lag: number }) =>
+	Math.min(
+		1,
+		(m.rate / BUSIEST) * 0.7 + Math.min(0.6, m.failures * 0.25) + Math.min(0.5, m.lag / 600)
+	);

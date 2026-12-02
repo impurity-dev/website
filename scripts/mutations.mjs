@@ -1120,6 +1120,55 @@ export const MUTATIONS = [
 		tests: ['src/lib/app/world/entry']
 	},
 	{
+		name: 'a street shows no traffic however busy',
+		file: 'src/lib/features/city/streets.ts',
+		find: ': 0.3 + 0.7 * Math.min(1, m.rate / BUSIEST);',
+		replace: ': 0.3;',
+		tests: ['src/lib/features/city/streets']
+	},
+	{
+		name: 'a refusal does not heat a street',
+		file: 'src/lib/features/city/streets.ts',
+		find: 'Math.min(0.6, m.failures * 0.25)',
+		replace: '0',
+		tests: ['src/lib/features/city/streets']
+	},
+	{
+		name: 'the heartbeat never fades',
+		file: 'src/lib/features/city/pods.ts',
+		find: 'm.up ? Math.max(0, 1 - m.sinceBeat / 0.9) ** 2 : 0,',
+		replace: 'm.up ? 1 : 0,',
+		tests: ['src/lib/features/city/pods']
+	},
+	{
+		name: 'a moving slot stays where it was',
+		file: 'src/lib/features/city/slots.ts',
+		find: 'targets[move.slot] = at as Vec3Tuple;',
+		replace: '',
+		tests: ['src/lib/features/city/slots']
+	},
+	{
+		name: 'traffic is counted in the wrong wards',
+		file: 'src/lib/features/system/telemetry.ts',
+		find: 'const [a, b] = [machineOf(from).ward, machineOf(to).ward];',
+		replace: 'const [a, b] = [machineOf(from).ward, machineOf(from).ward];',
+		tests: ['src/lib/features/system/telemetry']
+	},
+	{
+		name: 'a traced request is lost at the cache',
+		file: 'src/lib/features/system/services/cache.ts',
+		find: 'trace: flight.trace',
+		replace: 'trace: undefined',
+		tests: ['src/lib/features/system/telemetry']
+	},
+	{
+		name: 'the map calls a dead machine well',
+		file: 'src/lib/features/system/live.ts',
+		find: 'state: !this.isUp(m.id)',
+		replace: 'state: false',
+		tests: ['src/lib/features/city/metropolis']
+	},
+	{
 		name: 'wards are packed on top of each other',
 		file: 'src/lib/features/city/plan.ts',
 		find: 'export const PITCH = { x: 200, z: 176 } as const;',
