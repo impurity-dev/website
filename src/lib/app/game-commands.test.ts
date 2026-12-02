@@ -80,6 +80,22 @@ describe('the game from the shell', () => {
 		vi.useRealTimers();
 	});
 
+	it('walks the visitor by typing: go, stop, run, and enter only at a door', () => {
+		const { shell, printed, terminal } = setup();
+		shell.exec('go edge');
+		expect(printed().at(-1)).toMatch(/set off for edge/);
+		shell.exec('stop');
+		expect(printed().at(-1)).toMatch(/you stop/);
+		shell.exec('run');
+		expect(printed().at(-1)).toBe('you break into a run.');
+		shell.exec('enter');
+		expect(terminal.error).toHaveBeenCalledWith('enter: there is no door here.');
+		shell.exec('run nowhere');
+		expect(terminal.error).toHaveBeenCalledWith("run: no place called 'nowhere'");
+		shell.exec('run one two');
+		expect(terminal.error).toHaveBeenCalledWith('usage: run [place]');
+	});
+
 	it('opens the last fight at any time, with whatever is held, and leaves it', () => {
 		const { shell, host } = setup();
 		shell.exec('blackout');

@@ -49,7 +49,10 @@ export const Kind = {
 	/** A job being made on a machine: a ring round its pod, drawn only while it runs. */
 	Module: 12,
 	/** A slot of keys, coloured by the shard that holds it. */
-	Slot: 13
+	Slot: 13,
+	/** The visitor: a hooded figure, and the lit visor in its hood. */
+	Avatar: 14,
+	AvatarVisor: 15
 } as const;
 
 /** The lattice slot nearest `v`. */

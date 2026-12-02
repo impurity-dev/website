@@ -177,7 +177,14 @@ const seedOf = (ward: WardId, n: number) => {
 };
 
 /** One ward's cells. */
+const wardMemo = new Map<WardId, Cell[]>();
 export const wardCells = (ward: WardId): Cell[] => {
+	let cells = wardMemo.get(ward);
+	if (!cells) wardMemo.set(ward, (cells = buildWardCells(ward)));
+	return cells;
+};
+
+const buildWardCells = (ward: WardId): Cell[] => {
 	const look = LOOKS[ward];
 	if (!look) return [];
 	const [cx, , cz] = placeOf(ward).centre;

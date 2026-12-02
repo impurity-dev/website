@@ -33,22 +33,44 @@ const seedOfStreet = (street: Street) => {
 	return h / 1000;
 };
 
+/**
+ * Where the deck of a street is, `d` along it from its first ward: the middle of the deck and
+ * which way is across it. The cells are made from this, and so is the way an avatar walks it.
+ */
+export const deckPoint = (street: Street, d: number) => {
+	const total = lengthOf(street.path);
+	const seed = seedOfStreet(street);
+	const [x, , z] = along(street.path, d);
+	const next = along(street.path, Math.min(total, d + CELL));
+	const angle = Math.atan2(next[2] - z, next[0] - x);
+	const [nx, nz] = [-Math.sin(angle), Math.cos(angle)];
+	const t = d / total;
+	// grown, not drawn: a slow sideways meander and a gentle rise and fall
+	const meander = Math.sin(t * Math.PI * 4 + seed * 6.28) * CELL * 2.2 * Math.sin(t * Math.PI);
+	const rise = Math.sin(t * Math.PI * 3 + seed * 3) * CELL * 1.6;
+	return {
+		at: [x + nx * meander, SKYWAY[street.kind] + rise, z + nz * meander] as [
+			number,
+			number,
+			number
+		],
+		across: [nx, nz] as [number, number],
+		t
+	};
+};
+
 export const streetCells = (street: Street): Cell[] => {
 	const total = lengthOf(street.path);
 	const [kind, seed] = [kindOf(street), seedOfStreet(street)];
-	const height = SKYWAY[street.kind];
 	const cells = new Cells();
 	for (let d = 0; d <= total; d += CELL * 0.8) {
 		const [x, , z] = along(street.path, d);
 		if (PLACES.some((w) => Math.hypot(x - w.centre[0], z - w.centre[2]) < CLEAR)) continue;
-		const next = along(street.path, Math.min(total, d + CELL));
-		const angle = Math.atan2(next[2] - z, next[0] - x);
-		const [nx, nz] = [-Math.sin(angle), Math.cos(angle)];
-		const t = d / total;
-		// grown, not drawn: a slow sideways meander and a gentle rise and fall
-		const meander = Math.sin(t * Math.PI * 4 + seed * 6.28) * CELL * 2.2 * Math.sin(t * Math.PI);
-		const rise = Math.sin(t * Math.PI * 3 + seed * 3) * CELL * 1.6;
-		const [cx, cy, cz] = [x + nx * meander, height + rise, z + nz * meander];
+		const {
+			at: [cx, cy, cz],
+			across: [nx, nz],
+			t
+		} = deckPoint(street, d);
 		const half = street.kind === 'walk' ? 1 : street.kind === 'bridge' ? 3 : 2;
 		if (kind === Kind.Canal) {
 			// a pipe: a ring of cells round its axis

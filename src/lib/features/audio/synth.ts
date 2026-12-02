@@ -20,7 +20,8 @@ export type Effect =
 	| 'traced'
 	| 'scan'
 	| 'shutter'
-	| 'comm';
+	| 'comm'
+	| 'step';
 
 /** Seconds a changed level takes to settle. */
 const GLIDE = 0.6;
@@ -364,6 +365,18 @@ export const createSynth = (
 			case 'arrive':
 				tone({ at, from: 110, to: 34, length: 1.4, level: 0.5, wet: 0.5 });
 				burst({ at, band: 'lowpass', from: 900, to: 80, length: 0.9, level: 0.25, wet: 0.7 });
+				break;
+			case 'step':
+				// a foot on a deck: a dull tick and a little weight
+				burst({
+					at,
+					band: 'bandpass',
+					from: 650 + random() * 350,
+					q: 4,
+					length: 0.05,
+					level: 0.11
+				});
+				tone({ at, from: 100, to: 58, length: 0.07, level: 0.07 });
 				break;
 			case 'reach':
 				tone({ at, from: 220, to: 440, length: 0.45, level: 0.18, attack: 0.18, wet: 0.8 });

@@ -44,7 +44,6 @@ import {
 	PLACES,
 	placeOf,
 	STREETS,
-	stopOf,
 	type Street
 } from './plan';
 import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
@@ -65,6 +64,10 @@ import {
 import { SprayManager } from './spray';
 import { createStormState } from './storm';
 import { walker, type Walker } from './walker';
+import { avatar, type Avatar } from './avatar';
+import { avatarCells } from '$lib/engine/voxels/avatar';
+import { clearOfCells, followGoal } from './follow-cam';
+import { blocked, landmark, navCells } from './nav';
 
 export const CITY_THEME: RealmTheme = {
 	accent: [0.2, 0.8, 1],
@@ -78,12 +81,13 @@ const CANAL: Rgb = [0.1, 0.55, 1];
 const BRIDGE: Rgb = [0.78, 0.5, 1];
 const ROAD: Rgb = [1, 0.7, 0.3];
 
-/** How fast the camera closes on the next stop (seconds). */
-const FLIGHT = 1.4;
 const LOOK = { fov: 1.0, portraitFov: 1.4 };
 /** How near on screen a click must be to a bay (as a share of the screen's height). */
 const PICK_RADIUS = 0.2;
 const LID_LAG = 0.5;
+/** How closely the camera follows the visitor going, and how slowly it settles when it stops (seconds). */
+const FOLLOW = 0.28;
+const SETTLE = 0.8;
 /** How fast a pod's light changes with its machine's state (seconds). */
 const POD_EASE = 0.35;
 /** How fast a lot of keys crosses between the shards (seconds). */
@@ -177,6 +181,13 @@ export class CityRealm implements Realm {
 	private readonly portals: LatticeSkin;
 	/** The machines as pods, and what each is doing (a vec4 each; eased, so a change is a fade). */
 	private readonly pods: LatticeSkin;
+	/** The visitor, and the marks of where it can go. */
+	private readonly body: Avatar;
+	private readonly figure: LatticeSkin;
+	private readonly paths: LatticeSkin;
+	/** The ward the visitor is nearest to. */
+	private nearWard: WardId = 'harbour';
+	private camTime = 0;
 	private readonly podStates = new Float32Array(POD_SLOTS * 8);
 	/** The slots of keys as lots, on the shard that holds each. */
 	private readonly lots: LatticeSkin;
@@ -214,6 +225,7 @@ export class CityRealm implements Realm {
 		random?: Random;
 		engine?: Live;
 		legs?: Walker;
+		body?: Avatar;
 	}) => new CityRealm(props, await generateCitadelVoxels());
 
 	private constructor(
@@ -222,18 +234,21 @@ export class CityRealm implements Realm {
 			shaders,
 			random = Math.random,
 			engine = live,
-			legs = walker
+			legs = walker,
+			body = avatar
 		}: {
 			scene: SceneContext;
 			shaders: ShaderManager;
 			random?: Random;
 			engine?: Live;
 			legs?: Walker;
+			body?: Avatar;
 		},
 		stone: { matrices: Float32Array; count: number }
 	) {
 		this.engine = engine;
 		this.legs = legs;
+		this.body = body;
 		const look = { accent: CITY_THEME.accent, origin: [0, 60, 0] as [number, number, number] };
 		const field = (name: string, voxels: Voxel[], fogScale = 0.5, breath = 0) =>
 			new VoxelField({
@@ -311,6 +326,26 @@ export class CityRealm implements Realm {
 			name: 'city-lots',
 			sway: 2
 		});
+		this.figure = new LatticeSkin({
+			scene,
+			shaders,
+			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			cells: avatarCells({ at: body.at, heading: body.heading, phase: 0, pace: 0 }),
+			accent: [1, 0.04, 0.07],
+			name: 'city-avatar',
+			sway: 0,
+			room: 160
+		});
+		this.figure.setTints([[0.35, 0.9, 1, 0]]);
+		this.paths = new LatticeSkin({
+			scene,
+			shaders,
+			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			cells: navCells(),
+			accent: [1, 0.04, 0.07],
+			name: 'city-paths',
+			sway: 0
+		});
 		this.cover = new LatticeSkin({
 			scene,
 			shaders,
@@ -351,6 +386,8 @@ export class CityRealm implements Realm {
 			this.colossi,
 			this.portals,
 			this.pods,
+			this.figure,
+			this.paths,
 			this.lots,
 			this.cover,
 			...this.roads.map((r) => r.skin),
@@ -367,7 +404,7 @@ export class CityRealm implements Realm {
 
 	/** The ward the camera is at. */
 	get here(): WardId {
-		return this.looking ?? this.legs.at;
+		return this.looking ?? this.nearWard;
 	}
 
 	/** Make the street a search's signal runs along throb brightly, or (with nothing) stop. */
@@ -380,9 +417,30 @@ export class CityRealm implements Realm {
 		this.looking = target;
 	};
 
+	/** Where the camera wants to be: behind the visitor, kept out of the cells. */
 	private wanted = (): Pose => {
-		const stop = stopOf(this.here);
-		return this.narrow ? stop.narrow : stop.wide;
+		const { body } = this;
+		const idle = body.state === 'idle';
+		const node = body.node ? landmark(body.node) : undefined;
+		const look = this.looking
+			? ([placeOf(this.looking).centre[0], 40, placeOf(this.looking).centre[2]] as [
+					number,
+					number,
+					number
+				])
+			: node?.look;
+		const goal = followGoal(
+			{
+				at: body.at,
+				heading: body.heading,
+				state: body.state,
+				look: idle ? look : undefined,
+				cam: idle && !this.looking ? node?.cam : undefined
+			},
+			this.narrow,
+			this.camTime
+		);
+		return clearOfCells(goal, body.at, (p) => blocked(p, 2.6));
 	};
 
 	rig = (t: number): Pose => ({
@@ -412,11 +470,15 @@ export class CityRealm implements Realm {
 	chaos = (amount: number, focus: Vec3Tuple, push = 0) => {
 		for (const skin of [
 			this.cover,
+			this.figure,
+			this.paths,
 			this.lattice,
 			this.wild,
 			this.colossi,
 			this.portals,
 			this.pods,
+			this.figure,
+			this.paths,
 			this.lots,
 			...this.roads.map((r) => r.skin)
 		])
@@ -510,6 +572,8 @@ export class CityRealm implements Realm {
 		this.colossi.setActive(active);
 		this.portals.setActive(active);
 		this.pods.setActive(active);
+		this.figure.setActive(active);
+		this.paths.setActive(active);
 		this.lots.setActive(active);
 		this.cover.setActive(active && wardsNear(this.here).has('harbour'));
 		this.roads.forEach((r) => r.skin.setActive(active));
@@ -547,8 +611,21 @@ export class CityRealm implements Realm {
 	update = (dt: number) => {
 		if (!this.active) return;
 		this.engine.step(dt);
-		// the camera flies to its stop
-		const k = 1 - Math.exp(-dt / FLIGHT);
+		// the visitor goes where it was told, and the camera follows
+		this.camTime += dt;
+		this.body.step(dt);
+		this.nearWard = nearestWard(this.body.at);
+		this.figure.setCells(
+			avatarCells({
+				at: this.body.at,
+				heading: this.body.heading,
+				phase: this.body.phase,
+				pace: this.body.pace,
+				riding: this.body.state === 'riding',
+				time: this.camTime
+			})
+		);
+		const k = 1 - Math.exp(-dt / (this.body.state === 'idle' ? SETTLE : FOLLOW));
 		const wanted = this.wanted();
 		this.pose = {
 			position: lerp3(this.pose.position, wanted.position, k),
@@ -575,6 +652,8 @@ export class CityRealm implements Realm {
 		this.colossi.update(dt);
 		this.portals.update(dt);
 		this.pods.update(dt);
+		this.figure.update(dt);
+		this.paths.update(dt);
 		this.lots.update(dt);
 		this.showLots(dt);
 		this.cover.update(dt);
@@ -713,3 +792,12 @@ export class CityRealm implements Realm {
 
 	dispose = () => this.disposable.dispose();
 }
+
+/** The ward whose centre is nearest a point. */
+export const nearestWard = (at: readonly number[]): WardId =>
+	PLACES.reduce((best, p) =>
+		Math.hypot(p.centre[0] - at[0], p.centre[2] - at[2]) <
+		Math.hypot(best.centre[0] - at[0], best.centre[2] - at[2])
+			? p
+			: best
+	).id;

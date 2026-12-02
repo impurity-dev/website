@@ -23,6 +23,7 @@ import {
 import { allPodCells } from './pods';
 import { portalCells } from './portals';
 import { createWalker } from './walker';
+import { createAvatar } from './avatar';
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
 
@@ -206,15 +207,58 @@ describe('moving about the city by command', () => {
 		const engine = new Live(1);
 		const seen: CityEvents['city.viewed'][] = [];
 		events.on('city.viewed', (e) => seen.push(e));
-		serveCity(commands, events, walker, engine);
-		return { commands, walker, engine, seen };
+		const body = createAvatar();
+		serveCity(commands, events, walker, engine, body);
+		return { commands, walker, engine, seen, body };
 	};
 
-	it('walks to a neighbouring ward and says which way it went', () => {
-		const { commands, seen } = setup();
-		expect(commands.ask('city.go', { ward: 'edge' })).toMatchObject({ moved: true });
+	it('sets the visitor off on foot to a place, and says how long it will take', () => {
+		const { commands, seen, body, walker } = setup();
+		const reply = commands.ask('city.go', { ward: 'edge' })!;
+		expect(reply).toMatchObject({ moved: true });
+		expect(reply.said).toMatch(/set off for edge \(about \d+ s\)/);
 		expect(seen.at(-1)).toEqual({ ward: 'edge', looking: false });
-		expect(commands.ask('city.go', { ward: 'cache-market' })).toMatchObject({ moved: false });
+		expect(body.state).toBe('walking');
+		// on its arrival the ward it stands in is the ward it is in
+		for (let t = 0; t < 30; t += 0.05) body.step(0.05);
+		expect(body.node).toBe('plaza:edge');
+		expect(walker.at).toBe('edge');
+		expect(commands.ask('city.go', { ward: 'edge' })).toMatchObject({ moved: false });
+	});
+
+	it('carries the visitor, when there is no way on foot yet, to a ward it can go to', () => {
+		const { commands, body, walker } = setup();
+		for (const to of ['edge', 'service-row']) {
+			commands.ask('city.go', { ward: to });
+			for (let t = 0; t < 40; t += 0.05) body.step(0.05);
+		}
+		expect(walker.at).toBe('service-row');
+		expect(commands.ask('city.go', { ward: 'cache-market' })).toMatchObject({ moved: true });
+		expect(body.node).toBe('plaza:cache-market');
+		// and a ward that is not next to where it stands is still refused
+		expect(commands.ask('city.go', { ward: 'canals' })).toMatchObject({ moved: false });
+	});
+
+	it('stops, runs and goes in at a door', () => {
+		const { commands, body } = setup();
+		expect(commands.ask('city.stop', {})!.said).toMatch(/not going anywhere/);
+		// a plaza is not a door
+		expect(commands.ask('city.enter', {})).toMatchObject({ ok: false });
+		commands.ask('city.go', { ward: 'edge' });
+		for (let t = 0; t < 3; t += 0.05) body.step(0.05);
+		expect(commands.ask('city.stop', {})!.said).toMatch(/you stop/);
+		expect(body.state).toBe('idle');
+		expect(commands.ask('city.pace', { run: true })).toMatchObject({ ok: true });
+		expect(body.running).toBe(true);
+		expect(commands.ask('city.pace', { run: false })!.said).toBe('you walk.');
+		expect(commands.ask('city.pace', { run: true, to: 'nowhere' })).toMatchObject({ ok: false });
+		// into a door, only at one
+		expect(commands.ask('city.enter', {})).toMatchObject({ ok: false });
+		body.place('plaza:edge');
+		expect(commands.ask('city.pace', { run: true, to: 'about' })).toMatchObject({ ok: true });
+		for (let t = 0; t < 30; t += 0.05) body.step(0.05);
+		expect(body.node).toBe('door:about');
+		expect(commands.ask('city.enter', {})).toMatchObject({ ok: true, section: 'about' });
 	});
 
 	it('tells you where you can go, and refuses the west region outside the Blackout', () => {

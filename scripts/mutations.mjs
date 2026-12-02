@@ -1253,6 +1253,63 @@ export const MUTATIONS = [
 		tests: ['src/lib/features/audio/warp']
 	},
 	{
+		name: 'the ways ignore the pods and doors',
+		file: 'src/lib/features/city/nav.ts',
+		find: '[...allPodCells(), ...portalCells()].forEach(put);',
+		replace: '',
+		tests: ['src/lib/features/city/nav']
+	},
+	{
+		name: 'the visitor arrives before it has got there',
+		file: 'src/lib/features/city/avatar.ts',
+		find: 'if (where.done || travelled >= total) arrive();',
+		replace: 'if (where.done || travelled >= total * 0.5) arrive();',
+		tests: ['src/lib/features/city/avatar']
+	},
+	{
+		name: 'a ride can be stopped half way',
+		file: 'src/lib/features/city/avatar.ts',
+		find: "if (!machine.is('walking') || !target) return false;",
+		replace: 'if (!target) return false;',
+		tests: ['src/lib/features/city/avatar']
+	},
+	{
+		name: 'the visitor walks backwards',
+		file: 'src/lib/features/city/nav.ts',
+		find: 'heading: Math.atan2(b[0] - a[0], b[2] - a[2]),',
+		replace: 'heading: Math.atan2(a[0] - b[0], a[2] - b[2]),',
+		tests: ['src/lib/features/city/avatar']
+	},
+	{
+		name: 'the camera stands in front of the visitor',
+		file: 'src/lib/features/city/follow-cam.ts',
+		find: 'position: [a.at[0] - fx * back * ride, a.at[1] + up * ride, a.at[2] - fz * back * ride],',
+		replace:
+			'position: [a.at[0] + fx * back * ride, a.at[1] + up * ride, a.at[2] + fz * back * ride],',
+		tests: ['src/lib/features/city/follow-cam']
+	},
+	{
+		name: 'the ward does not follow the visitor in',
+		file: 'src/lib/features/city/serve.ts',
+		find: "if (there.kind === 'plaza' && there.ward !== walker.at) walker.go(there.ward);",
+		replace: '',
+		tests: ['src/lib/features/city/metropolis']
+	},
+	{
+		name: 'the legs do not swing as it walks',
+		file: 'src/lib/engine/voxels/avatar.ts',
+		find: 'const swing = Math.sin(phase) * pace;',
+		replace: 'const swing = 0;',
+		tests: ['src/lib/engine/voxels/avatar']
+	},
+	{
+		name: 'enter goes in at any place',
+		file: 'src/lib/features/city/serve.ts',
+		find: "return there?.kind === 'door'",
+		replace: 'return there',
+		tests: ['src/lib/features/city/metropolis']
+	},
+	{
 		name: 'wards are packed on top of each other',
 		file: 'src/lib/features/city/plan.ts',
 		find: 'export const PITCH = { x: 200, z: 176 } as const;',

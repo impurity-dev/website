@@ -4,6 +4,8 @@ import { findWard, WARDS, type WardId } from '$lib/features/topology';
 import type { CityCommands, CityEvents, CityReplies } from './messages';
 import { neighbours, STREETS } from './plan';
 import type { Walker } from './walker';
+import { avatar as theAvatar, type Avatar } from './avatar';
+import { findLandmark, landmark, WALKABLE } from './nav';
 
 const wardNamed = findWard;
 
@@ -25,10 +27,32 @@ export const serveCity = (
 	bus: Handles<CityCommands, CityReplies>,
 	events: Announces<CityEvents>,
 	walker: Walker,
-	engine: Live
+	engine: Live,
+	body: Avatar = theAvatar
 ) => {
+	/** Set off for a landmark on foot, if there is a way; says why not if there is not. */
+	const walkTo = (name: string, run: boolean) => {
+		const goal = findLandmark(name);
+		if (!goal || (goal.kind === 'plaza' && !WALKABLE.includes(goal.ward))) return undefined;
+		const told = body.go(goal.id, run);
+		if (!told.ok) return { moved: false, said: `go: ${told.error}` };
+		events.emit('city.viewed', { ward: goal.ward, looking: false });
+		return {
+			moved: true,
+			said: `you set off for ${goal.names[0]} (about ${Math.max(1, Math.round(told.seconds))} s).`
+		};
+	};
 	const off = [
+		// the visitor's footfalls and arrivals: the ward it stands in is the ward it is in
+		body.onStep(() => events.emit('city.step', {})),
+		body.onArrive((node) => {
+			const there = landmark(node);
+			if (there.kind === 'plaza' && there.ward !== walker.at) walker.go(there.ward);
+		}),
 		bus.handle('city.go', ({ ward: name }) => {
+			// on foot where there is a way
+			const walking = walkTo(name, body.running);
+			if (walking?.moved) return walking;
 			const to = wardNamed(name);
 			if (!to) return { moved: false, said: `go: no ward called '${name}'` };
 			const from = walker.at;
@@ -44,7 +68,35 @@ export const serveCity = (
 				};
 			}
 			events.emit('city.viewed', { ward: to.id, looking: false });
+			// no way on foot yet: carried there
+			body.place(`plaza:${to.id}`);
 			return { moved: true, said: `you walk ${how(from, to.id)} to ${to.name}.` };
+		}),
+		bus.handle('city.stop', () => ({
+			said: body.stop()
+				? 'you stop. type go to go on, or somewhere else.'
+				: body.state === 'riding'
+					? 'you are on a ride: it goes on to its end.'
+					: 'you are not going anywhere.'
+		})),
+		bus.handle('city.pace', ({ run, to }) => {
+			body.setRunning(run);
+			if (to) {
+				const walking = walkTo(to, run);
+				return walking
+					? { ok: walking.moved, said: walking.said }
+					: { ok: false, said: `run: no place called '${to}'` };
+			}
+			return {
+				ok: true,
+				said: run ? 'you break into a run.' : 'you walk.'
+			};
+		}),
+		bus.handle('city.enter', () => {
+			const there = body.node ? landmark(body.node) : undefined;
+			return there?.kind === 'door'
+				? { ok: true, said: `you go in at ${there.names[0]}.`, section: there.section }
+				: { ok: false, said: 'enter: there is no door here.' };
 		}),
 		bus.handle('city.look', ({ ward: name }) => {
 			const to = wardNamed(name);

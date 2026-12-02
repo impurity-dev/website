@@ -67,6 +67,7 @@ export const directSound = (sound: SoundEngine, watcher: Watcher, events: EventB
 			}
 			warping = undefined;
 		}),
+		events.on('city.step', () => sound.play('step')),
 		events.on('shell.aimed', ({ to }) => {
 			if (to && to !== reaching) sound.play('reach');
 			reaching = to;
