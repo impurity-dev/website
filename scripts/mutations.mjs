@@ -1042,6 +1042,20 @@ export const MUTATIONS = [
 		tests: ['src/lib/features/terminal/terminal', 'src/lib/features/terminal/commands']
 	},
 	{
+		name: 'cd ~/resume leaves without asking',
+		file: 'src/lib/features/terminal/commands.ts',
+		find: 'leave: { resume: leaveForResume }',
+		replace: 'leave: { resume: host.resume }',
+		tests: ['src/lib/features/terminal/commands']
+	},
+	{
+		name: 'cd ~/hack is allowed in the game',
+		file: 'src/lib/features/terminal/shell-fs.ts',
+		find: 'return host.leave?.[way]\n',
+		replace: 'return true\n',
+		tests: ['src/lib/features/terminal/commands']
+	},
+	{
 		name: 'wards are packed on top of each other',
 		file: 'src/lib/features/city/plan.ts',
 		find: 'export const PITCH = { x: 200, z: 176 } as const;',

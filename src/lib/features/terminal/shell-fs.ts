@@ -43,7 +43,18 @@ export type SystemHost = {
 	provoke: () => void;
 	open: (href: string) => void;
 	history: () => readonly string[];
+	/**
+	 * Ways out of this terminal into the other version, by `cd ~/resume` (the plain page) and
+	 * `cd ~/hack` (the interactive one). Each asks first. A way that is missing is the version
+	 * you are already in.
+	 */
+	leave?: Partial<Record<Exit, () => void>>;
 };
+
+/** The two versions, as places `cd` can go from home. */
+export type Exit = 'resume' | 'hack';
+const EXIT_PATH = /^~\/(resume|hack)\/?$/;
+const exitOf = (arg: string | undefined) => EXIT_PATH.exec(arg ?? '')?.[1] as Exit | undefined;
 
 export const WATCHER_PID = 1;
 export const DRONE_PID = 101;
@@ -97,6 +108,8 @@ export const createFsCommands = (
 		cd: [
 			'cd <path>',
 			"Move. '..' goes up, '~' or '/' goes back to the cluster.",
+			'cd ~/resume leaves for the plain résumé page; on that page, cd ~/hack comes back here.',
+			'Each asks first (y/N).',
 			'In the world: you travel there.'
 		],
 		cat: [
@@ -190,12 +203,23 @@ export const createFsCommands = (
 			desc: 'travel: cd <path> | cd ..',
 			parse: (args) => {
 				if (args.length > 1) return fail('cd: too many arguments');
+				const way = exitOf(args[0]);
+				if (way)
+					return host.leave?.[way]
+						? ok(args)
+						: fail(
+								way === 'hack'
+									? 'cd: ~/hack: you are already in the interactive version'
+									: 'cd: ~/resume: you are already on the plain résumé'
+							);
 				const node = find(destination(args[0]));
 				if (!node) return fail(`cd: no such destination: ${args[0]} (try 'ls')`);
 				if (node.kind === 'file') return fail(`cd: ${args[0]}: not a directory (try 'cat')`);
 				return ok(args);
 			},
 			run: ([arg]) => {
+				const way = exitOf(arg);
+				if (way) return host.leave![way]!();
 				const path = destination(arg);
 				if (path === state.dir) {
 					terminal.print(`already at ${path}`);

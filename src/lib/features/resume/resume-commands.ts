@@ -38,6 +38,9 @@ export const createResumeCommands = (
 	lab: Lab,
 	host: ResumeHost
 ): Record<string, Command> => {
+	/** The way back to the interactive version: `hack`, and `cd ~/hack`. It asks first. */
+	const leaveForGame = () =>
+		host.confirm('leave this page for the interactive terminal version?', host.hack);
 	const files = createFsCommands(terminal, () => {}, state, {
 		show: host.show,
 		ping: host.ping,
@@ -51,7 +54,8 @@ export const createResumeCommands = (
 		serviceNames: [],
 		restartSeconds: { drone: 0, service: 0 },
 		watching: () => '',
-		provoke: () => {}
+		provoke: () => {},
+		leave: { hack: leaveForGame }
 	});
 	const simple = (desc: string, run: () => void): Command => ({ desc, parse: ok, run });
 
@@ -81,9 +85,7 @@ export const createResumeCommands = (
 		whoami: simple('who you are here', () => terminal.print('guest')),
 		clear: simple('clear the screen', () => terminal.clear()),
 		print: simple('print this résumé, or save it as a PDF', host.print),
-		hack: simple('open the interactive version (asks first)', () =>
-			host.confirm('leave this page for the interactive terminal version?', host.hack)
-		)
+		hack: simple('open the interactive version (asks first): also cd ~/hack', leaveForGame)
 	};
 	return commands;
 };

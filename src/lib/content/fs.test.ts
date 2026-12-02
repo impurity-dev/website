@@ -122,3 +122,14 @@ describe('tab completion', () => {
 		expect(complete('cd zzz', '/', commands)).toEqual({ line: 'cd zzz', options: [] });
 	});
 });
+
+describe('completing the ways out', () => {
+	it('finishes ~/resume or ~/hack after cd, only where that way out exists', () => {
+		expect(complete('cd ~/re', '/', ['cd'], undefined, ['resume']).line).toBe('cd ~/resume');
+		expect(complete('cd ~/h', '/', ['cd'], undefined, ['hack']).line).toBe('cd ~/hack');
+		expect(complete('cd ~/', '/', ['cd'], undefined, ['hack']).line).toBe('cd ~/hack');
+		// not the other version's way, and not for any other command
+		expect(complete('cd ~/hack', '/', ['cd'], undefined, ['resume']).line).toBe('cd ~/hack');
+		expect(complete('ls ~/re', '/', ['cd', 'ls'], undefined, ['resume']).line).toBe('ls ~/re');
+	});
+});

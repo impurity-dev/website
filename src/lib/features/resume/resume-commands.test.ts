@@ -100,6 +100,18 @@ describe('the résumé shell', () => {
 		expect(commands.kill.desc).toContain('break it');
 	});
 
+	it('cd ~/hack is the same way back, asks the same, and cd ~/resume is refused on this page', async () => {
+		const { run, host, terminal } = setup();
+		expect(await run('cd ~/hack')).toContain('[y/N]');
+		expect(host.hack).not.toHaveBeenCalled();
+		await run('y');
+		expect(host.hack).toHaveBeenCalledOnce();
+		await run('cd ~/resume');
+		expect(terminal.error).toHaveBeenCalledWith(
+			'cd: ~/resume: you are already on the plain résumé'
+		);
+	});
+
 	it('does not hack in on a no, or when the next thing typed is a command', async () => {
 		const { run, host } = setup();
 		await run('hack');

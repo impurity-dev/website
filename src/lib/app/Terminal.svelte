@@ -374,14 +374,15 @@
 	{theme}
 	{accent}
 	history={typed}
-	complete={(line) => complete(line, navigation.dir, Object.keys(commands))}
+	complete={(line) => complete(line, navigation.dir, Object.keys(commands), undefined, ['resume'])}
 	onenter={command}
 	onoptions={(options) => terminal.print(options.join('  '))}
 	{meta}
 	hint={(line) =>
 		hintFor(line, {
 			commands,
-			complete: (partial) => complete(partial, navigation.dir, Object.keys(commands)),
+			complete: (partial) =>
+				complete(partial, navigation.dir, Object.keys(commands), undefined, ['resume']),
 			words: WORDS,
 			idle: $watcher.encounter ? '' : "try 'help', 'ls' or 'ps'"
 		})}
