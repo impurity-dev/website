@@ -165,6 +165,29 @@ describe('shell commands', () => {
 		expect(host.resume).not.toHaveBeenCalled();
 	});
 
+	it('cd ~/resume asks the same question as resume, and is the way out to the plain page', async () => {
+		const { shell, host, printed, state } = setup();
+		await shell.exec('cd ~/resume');
+		expect(host.resume).not.toHaveBeenCalled();
+		expect(printed().at(-1)).toMatch(/plain résumé page\? \[y\/N\]/);
+		await shell.exec('n');
+		expect(host.resume).not.toHaveBeenCalled();
+		await shell.exec('cd ~/resume/');
+		await shell.exec('y');
+		expect(host.resume).toHaveBeenCalledOnce();
+		// it is a way out, not a place: where you were is where you are
+		expect(state.dir).toBe('/');
+	});
+
+	it('cd ~/hack is refused here, you are already in the interactive version', async () => {
+		const { shell, terminal, host } = setup();
+		await shell.exec('cd ~/hack');
+		expect(terminal.error).toHaveBeenCalledWith(
+			'cd: ~/hack: you are already in the interactive version'
+		);
+		expect(host.resume).not.toHaveBeenCalled();
+	});
+
 	it('ls lists every destination from the root and marks the one you are in', async () => {
 		const { shell, printed } = setup('skills');
 		await shell.exec('ls /');

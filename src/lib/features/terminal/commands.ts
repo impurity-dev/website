@@ -52,6 +52,12 @@ export const createCommands = (
 	state: NavigationState,
 	host: ShellHost
 ): Record<string, Command> => {
+	/** The way out to the plain résumé: `resume`, and `cd ~/resume`. It asks first. */
+	const leaveForResume = () =>
+		host.confirm('leave this terminal for the plain résumé page?', () => {
+			terminal.print('opening the plain resume ...');
+			host.resume();
+		});
 	const commands: Record<string, Command> = {
 		help: {
 			desc: 'list commands',
@@ -222,15 +228,11 @@ export const createCommands = (
 			}
 		},
 		resume: {
-			desc: 'leave for the plain resume page (asks first)',
+			desc: 'leave for the plain resume page (asks first): also cd ~/resume',
 			parse: ok,
-			run: () =>
-				host.confirm('leave this terminal for the plain résumé page?', () => {
-					terminal.print('opening the plain resume ...');
-					host.resume();
-				})
+			run: leaveForResume
 		},
-		...createFsCommands(terminal, navigate, state, host)
+		...createFsCommands(terminal, navigate, state, { ...host, leave: { resume: leaveForResume } })
 	};
 	return commands;
 };

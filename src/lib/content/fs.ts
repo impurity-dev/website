@@ -236,10 +236,16 @@ export const complete = (
 	line: string,
 	cwd: string,
 	commands: readonly string[],
-	root: FsDir = FS
+	root: FsDir = FS,
+	/** Ways out under `~/` (the other version of the site), completed after `cd`. */
+	exits: readonly string[] = []
 ): { line: string; options: string[] } => {
 	const at = line.lastIndexOf(' ') + 1;
 	const word = line.slice(at);
+	if (at > 0 && line.startsWith('cd ') && /^~\/?[a-z]*$/.test(word)) {
+		const way = exits.filter((e) => `~/${e}`.startsWith(word.length > 1 ? word : '~/'));
+		if (way.length === 1) return { line: `${line.slice(0, at)}~/${way[0]}`, options: [] };
+	}
 	const slash = word.lastIndexOf('/') + 1;
 	const prefix = at === 0 ? word : word.slice(slash);
 	let matches: { name: string; end: string }[];

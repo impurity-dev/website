@@ -113,14 +113,16 @@
 			{theme}
 			accent={theme.accent ?? '#4af2a1'}
 			history={typed}
-			complete={(line) => complete(line, shellState.dir, Object.keys(commands))}
+			complete={(line) =>
+				complete(line, shellState.dir, Object.keys(commands), undefined, ['hack'])}
 			onenter={enter}
 			onoptions={(options) => terminal.print(options.join('  '))}
 			{meta}
 			hint={(line) =>
 				hintFor(line, {
 					commands,
-					complete: (partial) => complete(partial, shellState.dir, Object.keys(commands)),
+					complete: (partial) =>
+						complete(partial, shellState.dir, Object.keys(commands), undefined, ['hack']),
 					words,
 					idle: "try 'ls' or 'status'"
 				})}
