@@ -1002,8 +1002,8 @@ export const MUTATIONS = [
 	{
 		name: 'the world never comes undone going through a door',
 		file: 'src/lib/engine/scene/transition.ts',
-		find: ': smoothstep(0, timing.out * 0.95, elapsed)',
-		replace: ': 0',
+		find: ': smoothstep(0.05, formed, elapsed);',
+		replace: ': 0;',
 		tests: ['src/lib/engine/scene/transition']
 	},
 	{
@@ -1016,7 +1016,7 @@ export const MUTATIONS = [
 	{
 		name: 'the old world is left undone behind the camera',
 		file: 'src/lib/app/world/entry.ts',
-		find: 'jump.from.chaos?.(0, plan.out.position);',
+		find: 'jump.from.chaos?.(0, plan.out.position, 0);',
 		replace: '',
 		tests: ['src/lib/app/world/entry']
 	},
@@ -1167,6 +1167,34 @@ export const MUTATIONS = [
 		find: 'state: !this.isUp(m.id)',
 		replace: 'state: false',
 		tests: ['src/lib/features/city/metropolis']
+	},
+	{
+		name: 'the world is drawn in coming out instead of thrown away',
+		file: 'src/lib/engine/scene/transition.ts',
+		find: 'push: swapped ? 0 : out ? 1 : 0,',
+		replace: 'push: 0,',
+		tests: ['src/lib/engine/scene/transition']
+	},
+	{
+		name: 'the light never fills the view',
+		file: 'src/lib/engine/scene/transition.ts',
+		find: 'const approach = smoothstep(swap, cut, elapsed) ** 2',
+		replace: 'const approach = 0 * smoothstep(swap, cut, elapsed) ** 2',
+		tests: ['src/lib/engine/scene/transition']
+	},
+	{
+		name: 'the tunnel has no lightning',
+		file: 'src/lib/engine/voxels/wormhole.ts',
+		find: 'for (let b = 0; b < 12; b++) {',
+		replace: 'for (let b = 0; b < 0; b++) {',
+		tests: ['src/lib/engine/voxels/wormhole']
+	},
+	{
+		name: 'the tunnel is lit from the wrong side',
+		file: 'src/lib/engine/scene/wormhole.ts',
+		find: 'const right = norm3(cross3([0, 1, 0], forward));',
+		replace: 'const right = norm3(cross3([0, 0, 1], forward));',
+		tests: ['src/lib/engine/voxels/wormhole']
 	},
 	{
 		name: 'wards are packed on top of each other',

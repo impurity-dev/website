@@ -7,7 +7,7 @@ struct Undone {
     scale: f32,
 };
 
-fn undoneOf(p: vec3<f32>, focus: vec3<f32>, amount: f32, time: f32, phase: f32) -> Undone {
+fn undoneOf(p: vec3<f32>, focus: vec3<f32>, amount: f32, push: f32, time: f32, phase: f32) -> Undone {
     var out: Undone;
     out.pos = p;
     out.scale = 1.0;
@@ -24,7 +24,8 @@ fn undoneOf(p: vec3<f32>, focus: vec3<f32>, amount: f32, time: f32, phase: f32) 
     let turn = local * (2.6 + 5.0 / (1.0 + dist * 0.02)) + sin(rel.y * 0.015 + time * 0.6) * 0.4 * local;
     let c = cos(turn);
     let s = sin(turn);
-    let pull = 1.0 - 0.8 * local * local;
+    // drawn in to the focus, or (push) thrown away from it: the world breaking apart away from us
+    let pull = mix(1.0 - 0.8 * local * local, 1.0 + 3.2 * local * local, push);
     let swirled = vec2<f32>(rel.x * c - rel.z * s, rel.x * s + rel.z * c) * pull;
     // flung up and down as it goes, the way a wave lifts and drops what it carries
     let lift = local * (30.0 + 60.0 * sin(dist * 0.03 + phase * 6.2831));

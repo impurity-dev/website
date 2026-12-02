@@ -136,6 +136,7 @@ export class VoxelField {
 				{ name: 'heat', type: 'f32', defaultValue: 0 },
 				{ name: 'power', type: 'f32', defaultValue: 1 },
 				{ name: 'chaos', type: 'f32', defaultValue: 0 },
+				{ name: 'chaosPush', type: 'f32', defaultValue: 0 },
 				{ name: 'chaosFocus', type: 'vec3<f32>', defaultValue: [0, 0, 0] },
 				...spotUniforms()
 			]
@@ -179,10 +180,11 @@ export class VoxelField {
 	};
 
 	/** How far the field is undone (0 whole, 1 gone), carried round `focus`. */
-	setChaos = (amount: number, focus: readonly [number, number, number]) => {
+	setChaos = (amount: number, focus: readonly [number, number, number], push = 0) => {
 		if (amount === this.chaos && amount === 0) return;
 		this.chaos = amount;
 		setShaderFloat(this.material, 'chaos', amount);
+		setShaderFloat(this.material, 'chaosPush', push);
 		setShaderUniform(this.material, 'chaosFocus', [...focus]);
 	};
 

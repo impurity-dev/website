@@ -6,6 +6,7 @@ import {
 	durationOf,
 	PORTAL_TIMING,
 	TIMING,
+	TRIP,
 	IN_START,
 	sampleTransition,
 	SWAP_AT,
@@ -80,44 +81,88 @@ describe('sampleTransition', () => {
 	});
 });
 
-describe('a jump through a door', () => {
-	const door: TransitionPlan = { ...plan, portal: true };
-	const swap = PORTAL_TIMING.out;
+describe('a trip through a door, a warp gate', () => {
+	const door: TransitionPlan = { ...plan, portal: true, direction: 'in' };
+	const leaving: TransitionPlan = { ...plan, portal: true, direction: 'out' };
 	const total = durationOf(PORTAL_TIMING);
 
 	it('takes its time (a cinematic, not a blink), and the ordinary jump does not change', () => {
-		expect(total).toBeGreaterThan(2.4);
-		expect(total).toBeLessThan(3.6);
+		expect(total).toBeGreaterThan(3.6);
+		expect(total).toBeLessThan(5);
+		expect(total).toBe(TRIP.total);
 		expect(durationOf(TIMING)).toBe(TRANSITION_DURATION);
-		expect(sampleTransition(plan, 0.3).chaos).toBe(0);
-		expect(sampleTransition(plan, TRANSITION_DURATION - 0.01).chaos).toBe(0);
+		const ordinary = sampleTransition(plan, 0.3);
+		expect(ordinary.chaos).toBe(0);
+		expect(ordinary.tunnel).toBeUndefined();
 	});
 
-	it('comes undone as the camera nears the door: whole at the start, gone at the swap, whole at the end', () => {
+	it('keeps the moments in order: gather, swap, light, cut, settle', () => {
+		expect(TRIP.gathered).toBeLessThan(TRIP.formed);
+		expect(TRIP.formed).toBeLessThan(TRIP.swap);
+		expect(TRIP.swap).toBeLessThan(TRIP.cut);
+		expect(TRIP.cut).toBeLessThan(TRIP.settled);
+		expect(TRIP.settled).toBeLessThanOrEqual(TRIP.total);
+	});
+
+	it('breaks the world apart as the camera reaches the door: whole at the start, gone at the swap, made again by the end', () => {
 		expect(sampleTransition(door, 0).chaos).toBe(0);
 		let last = -1;
-		for (let t = 0; t <= swap; t += 0.02) {
+		for (let t = 0; t <= TRIP.swap; t += 0.02) {
 			const { chaos } = sampleTransition(door, t);
 			expect(chaos).toBeGreaterThanOrEqual(last);
 			last = chaos;
 		}
-		expect(sampleTransition(door, swap - 0.001).chaos).toBeGreaterThan(0.9);
-		expect(sampleTransition(door, swap + 0.001).chaos).toBeGreaterThan(0.9);
-		last = 2;
-		for (let t = swap; t <= total; t += 0.02) {
+		expect(sampleTransition(door, TRIP.gathered).chaos).toBeGreaterThan(0.3);
+		expect(sampleTransition(door, TRIP.gathered).chaos).toBeLessThan(0.8);
+		expect(sampleTransition(door, TRIP.formed).chaos).toBeGreaterThan(0.95);
+		expect(sampleTransition(door, TRIP.swap + 0.001).chaos).toBeGreaterThan(0.95);
+		// the new place stays unmade until the light has filled the view, then is made again
+		expect(sampleTransition(door, TRIP.cut).chaos).toBeGreaterThan(0.95);
+		let after = 2;
+		for (let t = TRIP.cut; t <= total; t += 0.02) {
 			const { chaos } = sampleTransition(door, t);
-			expect(chaos).toBeLessThanOrEqual(last);
-			last = chaos;
+			expect(chaos).toBeLessThanOrEqual(after);
+			after = chaos;
 		}
 		expect(sampleTransition(door, total).chaos).toBe(0);
 		expect(sampleTransition(door, total).done).toBe(true);
 	});
 
-	it('only flashes the wall over the swap, so the unmaking itself is what is seen', () => {
-		let most = 0;
-		for (let t = 0; t <= total; t += 0.02) most = Math.max(most, sampleTransition(door, t).cover);
-		expect(most).toBeLessThan(0.5);
-		expect(sampleTransition(door, swap - 0.001).cover).toBeGreaterThan(0.3);
+	it('draws the world in going in, and throws it away from the camera coming out', () => {
+		expect(sampleTransition(door, 0.5).push).toBe(0);
+		expect(sampleTransition(leaving, 0.5).push).toBe(1);
+		// arriving, the new place is made the same way either way
+		expect(sampleTransition(leaving, TRIP.cut + 0.2).push).toBe(0);
+	});
+
+	it('forms a tunnel round the camera, runs it faster toward the light, and takes it away after', () => {
+		const at = (t: number) => sampleTransition(door, t).tunnel!;
+		expect(at(0).amount).toBe(0);
+		expect(at(TRIP.formed).amount).toBeCloseTo(1, 1);
+		expect(at(TRIP.swap).amount).toBeGreaterThan(0.99);
+		expect(at(TRIP.cut + 0.7).amount).toBeLessThan(0.02);
+		expect(at(total).amount).toBe(0);
+		expect(at(TRIP.cut - 0.1).speed).toBeGreaterThan(at(TRIP.formed).speed);
+		// the light comes on after the swap, fills the view at the cut, and recedes
+		expect(at(TRIP.swap - 0.1).approach).toBe(0);
+		expect(at(TRIP.cut - 0.01).approach).toBeGreaterThan(0.95);
+		expect(at(TRIP.cut + 0.6).approach).toBe(0);
+		// a flash as the light fills the view
+		expect(at(TRIP.cut).flare).toBe(1);
+		expect(at(0.2).flare).toBe(0);
+		// coming out we tumble
+		expect(sampleTransition(leaving, 2).tunnel!.roll).toBeGreaterThan(at(2).roll * 2);
+	});
+
+	it('holds the camera at the door while the tunnel does the travelling, then cuts to the new place under the light', () => {
+		expect(sampleTransition(door, TRIP.gathered).pose).toEqual(plan.out);
+		expect(sampleTransition(door, (TRIP.gathered + TRIP.cut) / 2).pose).toEqual(plan.out);
+		expect(sampleTransition(door, TRIP.cut - 0.001).pose).toEqual(plan.out);
+		expect(sampleTransition(door, TRIP.cut + 0.001).pose.position[0]).toBeCloseTo(
+			plan.entry.position[0],
+			0
+		);
+		expect(sampleTransition(door, total).pose).toEqual(plan.rest);
 		expect(sampleTransition(door, total).cover).toBe(0);
 	});
 
