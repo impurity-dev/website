@@ -47,6 +47,52 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 		if (hunt.active && hunt.snapshot().step !== step) here();
 	};
 
+	/** The machine the city runs on: its commands, a hint, and a way past what is in the way. */
+	const hubWords = (): Record<string, Command> => {
+		const exec = (name: string, args: string[]) => {
+			const reply = commands.ask('hub.exec', { name, args });
+			if (!reply) return terminal.error(`${name}: not now`);
+			reply.lines.forEach((line) => terminal.print(line));
+			if (reply.error) terminal.error(reply.error);
+			reply.said.forEach((line) => terminal.print(line));
+		};
+		const word = (name: string, desc: string, usage: string, max: number): Command => ({
+			desc,
+			parse: upTo(name, max, usage),
+			run: (args) => exec(name, args)
+		});
+		return {
+			mount: word(
+				'mount',
+				'attach a disk: mount [<device>] <directory>',
+				'mount [<device>] <dir>',
+				2
+			),
+			umount: word('umount', 'detach a disk: umount <directory>', 'umount <directory>', 1),
+			lsblk: word('lsblk', 'list the disks and where they are mounted', 'lsblk', 0),
+			df: word('df', 'show what is mounted and how big', 'df', 0),
+			hint: {
+				desc: 'a little more help with what is in the way',
+				parse: upTo('hint', 0, 'hint'),
+				run: () =>
+					(commands.ask('hub.hint', {})?.lines ?? ['hint: not now']).forEach((l) =>
+						terminal.print(l)
+					)
+			},
+			skip: {
+				desc: 'have the machine fix what is in the way: skip puzzle',
+				parse: (args) =>
+					args.length === 1 && args[0] === 'puzzle'
+						? ok(args)
+						: { ok: false as const, error: 'usage: skip puzzle' },
+				run: () =>
+					(commands.ask('hub.skip', {})?.lines ?? ['skip: not now']).forEach((l) =>
+						terminal.print(l)
+					)
+			}
+		};
+	};
+
 	const serviced = (machine: string, on: boolean) => {
 		const reply = commands.ask('city.cordon', { machine, on });
 		if (!reply) terminal.error('cordon: not now');
@@ -153,6 +199,7 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 				else terminal.error(reply.said);
 			}
 		},
+		...hubWords(),
 		stop: {
 			desc: 'stop where you are (a ride goes on to its end)',
 			parse: upTo('stop', 0, 'stop'),

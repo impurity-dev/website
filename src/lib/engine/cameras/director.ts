@@ -55,3 +55,27 @@ export const orbitPose = ({ position, target }: Pose, { yaw, pitch, zoom }: Orbi
 		target
 	};
 };
+
+/** The most the viewer may look up or down from level, in radians. */
+export const LOOK_LIMIT = 1.25;
+
+/**
+ * First person: the camera stays where it is and the viewer turns their head. Yaw turns the view
+ * about the vertical, pitch tips it up or down (limited, so the head cannot turn over); the
+ * distance to the target is kept.
+ */
+export const lookPose = ({ position, target }: Pose, { yaw, pitch }: Orbit): Pose => {
+	const [dx, dy, dz] = [target[0] - position[0], target[1] - position[1], target[2] - position[2]];
+	const flat = Math.hypot(dx, dz);
+	const distance = Math.hypot(flat, dy) || 1;
+	const heading = Math.atan2(dz, dx) + yaw;
+	const elevation = Math.min(LOOK_LIMIT, Math.max(-LOOK_LIMIT, Math.atan2(dy, flat) + pitch));
+	return {
+		position,
+		target: [
+			position[0] + Math.cos(heading) * Math.cos(elevation) * distance,
+			position[1] + Math.sin(elevation) * distance,
+			position[2] + Math.sin(heading) * Math.cos(elevation) * distance
+		]
+	};
+};

@@ -3,6 +3,7 @@ import {
 	MAX_ELEVATION,
 	MIN_ELEVATION,
 	NO_ORBIT,
+	lookPose,
 	orbitPose,
 	type Orbit,
 	type Pose
@@ -32,6 +33,8 @@ export class CameraController {
 	public readonly camera: FreeCamera;
 	/** Height the viewer's orbit may not rise above in the current realm. */
 	ceiling = Infinity;
+	/** The camera is the viewer's head: dragging turns it where it stands, and there is no dolly. */
+	firstPerson = false;
 	private canvas: HTMLCanvasElement | undefined;
 	private pointer: [number, number] = [0, 0];
 	private lean: [number, number] = [0, 0];
@@ -79,7 +82,12 @@ export class CameraController {
 			pitch: this.orbit.pitch * control,
 			zoom: 1 + (this.orbit.zoom - 1) * control
 		};
-		const { position, target } = control > 0 ? orbitPose(base, weighted) : base;
+		const { position, target } =
+			control > 0
+				? this.firstPerson
+					? lookPose(base, weighted)
+					: orbitPose(base, weighted)
+				: base;
 
 		// Lean sideways (perpendicular to the view on XZ) and up/down.
 		const dx = target[0] - position[0];

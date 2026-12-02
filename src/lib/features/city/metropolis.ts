@@ -65,9 +65,10 @@ import { SprayManager } from './spray';
 import { createStormState } from './storm';
 import { walker, type Walker } from './walker';
 import { avatar, type Avatar } from './avatar';
-import { avatarCells } from '$lib/engine/voxels/avatar';
-import { clearOfCells, followGoal } from './follow-cam';
-import { blocked, landmark, navCells } from './nav';
+import { handCells, HAND_CELL } from '$lib/engine/voxels/hands';
+import { landmark, navCells } from './nav';
+import { causewayTiles, distanceAlong, rising, risenCells, stepRise, type Tile } from './terrain';
+import { held } from './hands-state';
 
 export const CITY_THEME: RealmTheme = {
 	accent: [0.2, 0.8, 1],
@@ -81,7 +82,9 @@ const CANAL: Rgb = [0.1, 0.55, 1];
 const BRIDGE: Rgb = [0.78, 0.5, 1];
 const ROAD: Rgb = [1, 0.7, 0.3];
 
-const LOOK = { fov: 1.0, portraitFov: 1.4 };
+const LOOK = { fov: 1.1, portraitFov: 1.45 };
+/** How high the visitor's eyes are over their feet: the world is huge on purpose. */
+const EYE = 6.4;
 /** How near on screen a click must be to a bay (as a share of the screen's height). */
 const PICK_RADIUS = 0.2;
 const LID_LAG = 0.5;
@@ -183,11 +186,21 @@ export class CityRealm implements Realm {
 	private readonly pods: LatticeSkin;
 	/** The visitor, and the marks of where it can go. */
 	private readonly body: Avatar;
-	private readonly figure: LatticeSkin;
+	/** The visitor's own hands, in the camera's frame. */
+	private readonly hands: LatticeSkin;
 	private readonly paths: LatticeSkin;
+	/** The way that rises out of the water, and how far up each of its tiles is. */
+	private readonly causeway: LatticeSkin;
+	private readonly tiles: Tile[] = causewayTiles();
+	private readonly rise: Float32Array = new Float32Array(this.tiles.length);
+	/** Where the camera ended up this frame: the hands ride on it. */
+	private seen: Pose | undefined;
 	/** The ward the visitor is nearest to. */
 	private nearWard: WardId = 'harbour';
 	private camTime = 0;
+	/** Seconds the hands still reach out for (a way has just risen). */
+	private reachFor = 0;
+	private lastRevealed = 0;
 	private readonly podStates = new Float32Array(POD_SLOTS * 8);
 	/** The slots of keys as lots, on the shard that holds each. */
 	private readonly lots: LatticeSkin;
@@ -326,17 +339,27 @@ export class CityRealm implements Realm {
 			name: 'city-lots',
 			sway: 2
 		});
-		this.figure = new LatticeSkin({
+		this.hands = new LatticeSkin({
 			scene,
 			shaders,
 			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
-			cells: avatarCells({ at: body.at, heading: body.heading, phase: 0, pace: 0 }),
+			cells: [],
 			accent: [1, 0.04, 0.07],
-			name: 'city-avatar',
+			name: 'city-hands',
 			sway: 0,
-			room: 160
+			room: 1000
 		});
-		this.figure.setTints([[0.35, 0.9, 1, 0]]);
+		this.hands.setTints([[0.35, 0.9, 1, 0]]);
+		this.causeway = new LatticeSkin({
+			scene,
+			shaders,
+			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			cells: this.tiles.map((t) => t.cell),
+			accent: [1, 0.04, 0.07],
+			name: 'city-causeway',
+			sway: 0,
+			room: this.tiles.length
+		});
 		this.paths = new LatticeSkin({
 			scene,
 			shaders,
@@ -355,7 +378,9 @@ export class CityRealm implements Realm {
 			name: 'city-cover',
 			sway: 3
 		});
-		for (const street of STREETS)
+		// the way from the harbour to Edge is the causeway, which rises out of the water: it is not drawn here
+		const shown = STREETS.filter((street) => !isCauseway(street));
+		for (const street of shown)
 			this.roads.push({
 				street,
 				skin: new LatticeSkin({
@@ -368,7 +393,7 @@ export class CityRealm implements Realm {
 					sway: 3
 				})
 			});
-		for (const street of STREETS) {
+		for (const street of shown) {
 			if (!street.carries.length && street.kind === 'walk') continue;
 			this.streets.push({
 				street,
@@ -386,7 +411,8 @@ export class CityRealm implements Realm {
 			this.colossi,
 			this.portals,
 			this.pods,
-			this.figure,
+			this.hands,
+			this.causeway,
 			this.paths,
 			this.lots,
 			this.cover,
@@ -417,40 +443,41 @@ export class CityRealm implements Realm {
 		this.looking = target;
 	};
 
-	/** Where the camera wants to be: behind the visitor, kept out of the cells. */
+	/**
+	 * Where the camera wants to be: the visitor's own eyes. Walking, they look ahead; standing at a
+	 * landmark, at what it is for; and a ward asked for with `look` is turned to.
+	 */
 	private wanted = (): Pose => {
 		const { body } = this;
-		const idle = body.state === 'idle';
+		const bob =
+			body.state === 'walking' ? Math.sin(body.phase * 2) * 0.28 * Math.min(1, body.pace) : 0;
+		const eye: Vec3Tuple = [body.at[0], body.at[1] + EYE + bob, body.at[2]];
 		const node = body.node ? landmark(body.node) : undefined;
-		const look = this.looking
-			? ([placeOf(this.looking).centre[0], 40, placeOf(this.looking).centre[2]] as [
-					number,
-					number,
-					number
-				])
-			: node?.look;
-		const goal = followGoal(
-			{
-				at: body.at,
-				heading: body.heading,
-				state: body.state,
-				look: idle ? look : undefined,
-				cam: idle && !this.looking ? node?.cam : undefined
-			},
-			this.narrow,
-			this.camTime
-		);
-		return clearOfCells(goal, body.at, (p) => blocked(p, 2.6));
+		// what the terminal covers is not seen: the view is tipped down so that the scene sits above it
+		const drop = (to: Vec3Tuple): Vec3Tuple => {
+			const flat = Math.hypot(to[0] - eye[0], to[2] - eye[2]) || 1;
+			return [to[0], to[1] - Math.tan((held.cover * (this.fov ?? LOOK.fov)) / 2) * flat, to[2]];
+		};
+		if (this.looking) {
+			const [x, , z] = placeOf(this.looking).centre;
+			return { position: eye, target: drop([x, 40, z]) };
+		}
+		if (body.state === 'idle' && node) return { position: eye, target: drop(node.look) };
+		// on the move: ahead, and a little up, since the city is above you
+		const [fx, fz] = [Math.sin(body.heading), Math.cos(body.heading)];
+		return {
+			position: eye,
+			target: drop([eye[0] + fx * 60, eye[1] + 3, eye[2] + fz * 60])
+		};
 	};
 
-	rig = (t: number): Pose => ({
-		position: [
-			this.pose.position[0] + Math.sin(t * 0.13) * 2.4,
-			this.pose.position[1] + Math.sin(t * 0.17) * 0.8,
-			this.pose.position[2] + Math.sin(t * 0.09) * 2.4
-		],
-		target: this.pose.target
-	});
+	/** The eyes are the camera: there is no drift to add to them. */
+	rig = (t: number): Pose => {
+		void t;
+		return this.pose;
+	};
+
+	readonly firstPerson = true;
 
 	entry = (from: string): Pose => {
 		void from;
@@ -470,14 +497,13 @@ export class CityRealm implements Realm {
 	chaos = (amount: number, focus: Vec3Tuple, push = 0) => {
 		for (const skin of [
 			this.cover,
-			this.figure,
-			this.paths,
 			this.lattice,
 			this.wild,
 			this.colossi,
 			this.portals,
 			this.pods,
-			this.figure,
+			this.hands,
+			this.causeway,
 			this.paths,
 			this.lots,
 			...this.roads.map((r) => r.skin)
@@ -572,7 +598,8 @@ export class CityRealm implements Realm {
 		this.colossi.setActive(active);
 		this.portals.setActive(active);
 		this.pods.setActive(active);
-		this.figure.setActive(active);
+		this.hands.setActive(active);
+		this.causeway.setActive(active);
 		this.paths.setActive(active);
 		this.lots.setActive(active);
 		this.cover.setActive(active && wardsNear(this.here).has('harbour'));
@@ -608,6 +635,57 @@ export class CityRealm implements Realm {
 		eye: this.eye.lid
 	});
 
+	/** The way that rises: tiles near the visitor stand, the rest lie under the water. */
+	private stepWay = (dt: number) => {
+		// the hands reach out as the way begins to rise
+		if (rising.revealed > 0 && this.lastRevealed === 0) this.reachFor = 1.6;
+		this.lastRevealed = rising.revealed;
+		const player = distanceAlong(this.tiles, this.body.at);
+		stepRise(this.rise, this.tiles, { ...rising, player }, dt);
+		this.causeway.setCells(risenCells(this.tiles, this.rise));
+	};
+
+	/** Told where the camera ended up, so that the hands go where the eyes are looking. */
+	eyes = (pose: Pose) => {
+		this.seen = pose;
+	};
+
+	private drawHands = (dt: number) => {
+		const pose = this.seen;
+		if (!pose) return;
+		const f = [0, 1, 2].map((i) => pose.target[i] - pose.position[i]);
+		const len = Math.hypot(f[0], f[1], f[2]) || 1;
+		const forward: Vec3Tuple = [f[0] / len, f[1] / len, f[2] / len];
+		// right = up x forward in this left-handed frame, then the true up from it
+		const flat = Math.hypot(forward[0], forward[2]) || 1;
+		const right: Vec3Tuple = [forward[2] / flat, 0, -forward[0] / flat];
+		const up: Vec3Tuple = [
+			forward[1] * right[2] - forward[2] * right[1],
+			forward[2] * right[0] - forward[0] * right[2],
+			forward[0] * right[1] - forward[1] * right[0]
+		];
+		this.reachFor = Math.max(0, this.reachFor - dt);
+		held.typing = Math.max(0, held.typing - dt);
+		this.hands.setCells(
+			handCells({
+				eye: pose.position,
+				forward,
+				right,
+				up,
+				time: this.camTime,
+				phase: this.body.phase,
+				pace: this.body.pace,
+				typing: Math.min(1, held.typing / 0.25),
+				tapTime: this.camTime,
+				reach: Math.min(1, this.reachFor),
+				// rest where the terminal leaves room: low when it is folded away, near the middle when it is open
+				lower:
+					Math.min(0.08, -1 + 2 * (held.cover + 0.1) + 0.18) * Math.tan((this.fov ?? LOOK.fov) / 2)
+			}),
+			HAND_CELL
+		);
+	};
+
 	update = (dt: number) => {
 		if (!this.active) return;
 		this.engine.step(dt);
@@ -615,22 +693,15 @@ export class CityRealm implements Realm {
 		this.camTime += dt;
 		this.body.step(dt);
 		this.nearWard = nearestWard(this.body.at);
-		this.figure.setCells(
-			avatarCells({
-				at: this.body.at,
-				heading: this.body.heading,
-				phase: this.body.phase,
-				pace: this.body.pace,
-				riding: this.body.state === 'riding',
-				time: this.camTime
-			})
-		);
-		const k = 1 - Math.exp(-dt / (this.body.state === 'idle' ? SETTLE : FOLLOW));
+		// the eyes go with the feet; the way's target (what they look at) eases
 		const wanted = this.wanted();
+		const k = 1 - Math.exp(-dt / (this.body.state === 'idle' ? SETTLE : FOLLOW));
 		this.pose = {
-			position: lerp3(this.pose.position, wanted.position, k),
+			position: wanted.position,
 			target: lerp3(this.pose.target, wanted.target, k)
 		};
+		this.stepWay(dt);
+		this.drawHands(dt);
 		// the section being reached for lights up
 		const a = 1 - Math.exp(-dt / REACH_LAG);
 		for (const section of Object.keys(SECTION_BUILDINGS)) {
@@ -652,7 +723,8 @@ export class CityRealm implements Realm {
 		this.colossi.update(dt);
 		this.portals.update(dt);
 		this.pods.update(dt);
-		this.figure.update(dt);
+		this.hands.update(dt);
+		this.causeway.update(dt);
 		this.paths.update(dt);
 		this.lots.update(dt);
 		this.showLots(dt);
@@ -794,6 +866,11 @@ export class CityRealm implements Realm {
 }
 
 /** The ward whose centre is nearest a point. */
+/** The street the causeway stands in place of. */
+const isCauseway = (street: Street) =>
+	(street.from === 'harbour' && street.to === 'edge') ||
+	(street.from === 'edge' && street.to === 'harbour');
+
 export const nearestWard = (at: readonly number[]): WardId =>
 	PLACES.reduce((best, p) =>
 		Math.hypot(p.centre[0] - at[0], p.centre[2] - at[2]) <

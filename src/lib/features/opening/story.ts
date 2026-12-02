@@ -86,6 +86,9 @@ const HARMLESS = [
 	'top',
 	'logs',
 	'trace',
+	'hint',
+	'lsblk',
+	'df',
 	// the answers to a question the shell has asked (leaving for the plain résumé)
 	'y',
 	'yes',
@@ -112,7 +115,10 @@ const BLOCKED = [
 	'rebalance',
 	'stop',
 	'run',
-	'enter'
+	'enter',
+	'mount',
+	'umount',
+	'skip'
 ];
 
 const IDLE: StorySnapshot = {

@@ -28,15 +28,24 @@ export const serveCity = (
 	events: Announces<CityEvents>,
 	walker: Walker,
 	engine: Live,
-	body: Avatar = theAvatar
+	body: Avatar = theAvatar,
+	/** What the journey says about where the visitor may go (the hub's chapters pass it in). */
+	journey?: {
+		gate: (to: string) => string | undefined;
+		departed: () => void;
+		arrived: (node: string) => void;
+	}
 ) => {
 	/** Set off for a landmark on foot, if there is a way; says why not if there is not. */
 	const walkTo = (name: string, run: boolean) => {
 		const goal = findLandmark(name);
 		if (!goal || (goal.kind === 'plaza' && !WALKABLE.includes(goal.ward))) return undefined;
+		const refused = journey?.gate(goal.id);
+		if (refused) return { moved: false, said: refused, refused: true as const };
 		const told = body.go(goal.id, run);
 		if (!told.ok) return { moved: false, said: `go: ${told.error}` };
 		events.emit('city.viewed', { ward: goal.ward, looking: false });
+		journey?.departed();
 		return {
 			moved: true,
 			said: `you set off for ${goal.names[0]} (about ${Math.max(1, Math.round(told.seconds))} s).`
@@ -52,9 +61,12 @@ export const serveCity = (
 		bus.handle('city.go', ({ ward: name }) => {
 			// on foot where there is a way
 			const walking = walkTo(name, body.running);
-			if (walking?.moved) return walking;
+			if (walking?.moved || walking?.refused) return walking;
 			const to = wardNamed(name);
 			if (!to) return { moved: false, said: `go: no ward called '${name}'` };
+			// the way may be shut (a chapter's puzzle is in it): the carried way is shut too
+			const refused = journey?.gate(`plaza:${to.id}`);
+			if (refused) return { moved: false, said: refused };
 			const from = walker.at;
 			if (to.id === from) return { moved: false, said: `you are already in ${named(from)}` };
 			if (!walker.go(to.id)) {

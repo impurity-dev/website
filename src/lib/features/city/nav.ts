@@ -39,8 +39,6 @@ export type Landmark = {
 	at: Vec3Tuple;
 	/** What the camera looks at while the avatar is waiting here. */
 	look: Vec3Tuple;
-	/** Where the camera stands, from the avatar, to see the place with it in it. */
-	cam: Vec3Tuple;
 	kind: 'plaza' | 'door';
 	/** For a door: its section. */
 	section?: string;
@@ -72,10 +70,8 @@ const plaza = (ward: WardId): Landmark => {
 		names: [ward, slug(w.name)],
 		ward,
 		at: plazaOf(ward),
-		// the ward's doors and pods, and its spire, to the east of where you stand
-		look: [x - 30, 36, z - 4],
-		// out over the water, to the north-west, where the doors and pods face
-		cam: [-60, 12, -44],
+		// along the road, to the east, where the doors and pods are and the next ward lies
+		look: [x + 70, GROUND + 22, z - 4],
 		kind: 'plaza'
 	};
 };
@@ -95,7 +91,6 @@ const door = (section: string): Landmark => {
 		ward: bay.ward,
 		at: thresholdOf(section),
 		look: doorMouth(section),
-		cam: [-46, 10, -24],
 		kind: 'door',
 		section
 	};

@@ -220,15 +220,16 @@ export const tendril = (shape: TendrilShape): Cell[] => {
  * Thin-instance matrices for cells: uniform scale and translation, with `along`, `seed` and
  * `kind` riding in the spare fourth row (indices 3, 7, 11), as the `lattice` shader reads.
  */
-export const packCells = (cells: readonly Cell[]) => {
+/** `size` is the side of a cell as drawn: the city's own unless something fine (hands) says so. */
+export const packCells = (cells: readonly Cell[], size = CELL * CELL_FILL) => {
 	const matrices = new Float32Array(cells.length * 16);
 	cells.forEach((cell, i) => {
 		const o = i * 16;
-		matrices[o] = CELL * CELL_FILL;
+		matrices[o] = size;
 		matrices[o + 3] = cell.along;
-		matrices[o + 5] = CELL * CELL_FILL;
+		matrices[o + 5] = size;
 		matrices[o + 7] = cell.seed;
-		matrices[o + 10] = CELL * CELL_FILL;
+		matrices[o + 10] = size;
 		matrices[o + 11] = cell.kind;
 		matrices[o + 12] = cell.at[0];
 		matrices[o + 13] = cell.at[1];

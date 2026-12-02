@@ -79,6 +79,10 @@ export interface Realm<Seen = unknown> {
 	readonly ceiling?: number;
 	/** Set where the realm has an eye of its own for the Watcher to use. */
 	readonly hostEye?: HostEye;
+	/** The camera is the visitor's head: dragging turns it in place, and nothing is dollied. */
+	readonly firstPerson?: boolean;
+	/** Told where the camera ended up this frame (after the viewer's turn), for what rides on it. */
+	eyes?(pose: Pose): void;
 	/** A wider (or narrower) lens than usual, in radians up and down. */
 	readonly fov?: number;
 	/** Name whoever is talking. */

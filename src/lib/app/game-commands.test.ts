@@ -82,6 +82,11 @@ describe('the game from the shell', () => {
 
 	it('walks the visitor by typing: go, stop, run, and enter only at a door', () => {
 		const { shell, printed, terminal } = setup();
+		// the causeway is under the water until its puzzle is solved
+		shell.exec('go edge');
+		expect(vi.mocked(terminal.error).mock.calls.at(-1)![0]).toMatch(/under the water/);
+		shell.exec('skip puzzle');
+		expect(printed().join('\n')).toMatch(/skipped/);
 		shell.exec('go edge');
 		expect(printed().at(-1)).toMatch(/set off for edge/);
 		shell.exec('stop');
@@ -94,6 +99,22 @@ describe('the game from the shell', () => {
 		expect(terminal.error).toHaveBeenCalledWith("run: no place called 'nowhere'");
 		shell.exec('run one two');
 		expect(terminal.error).toHaveBeenCalledWith('usage: run [place]');
+	});
+
+	it('solves the causeway by working the machine: log, disks, mount', () => {
+		const { shell, printed, terminal } = setup();
+		shell.exec('lsblk');
+		expect(printed().join('\n')).toMatch(/causeway\s+2G/);
+		shell.exec('hint');
+		expect(printed().at(-1)).toMatch(/lsblk/);
+		shell.exec('mount /dev/nowhere /mnt/causeway');
+		expect(vi.mocked(terminal.error).mock.calls.at(-1)![0]).toMatch(/does not exist/);
+		shell.exec('mount /mnt/causeway');
+		expect(printed().join('\n')).toMatch(/tiles are coming up/);
+		shell.exec('go edge');
+		expect(printed().at(-1)).toMatch(/set off for edge/);
+		shell.exec('skip');
+		expect(vi.mocked(terminal.error).mock.calls.at(-1)![0]).toBe('usage: skip puzzle');
 	});
 
 	it('opens the last fight at any time, with whatever is held, and leaves it', () => {

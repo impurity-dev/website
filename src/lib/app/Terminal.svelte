@@ -13,6 +13,8 @@
 	import { rewardFor } from '$lib/features/rewards';
 	import { collection } from '$lib/features/rewards';
 	import { createGameCommands } from './game-commands';
+	import { hubOwns } from '$lib/features/hub';
+	import { held } from '$lib/features/city';
 	import { DISTRICTS } from '$lib/features/search';
 	import { hunt } from '$lib/features/search';
 	import { SPEAKERS } from '$lib/features/opening';
@@ -117,6 +119,10 @@
 			if (!watcher.snapshot().ghost) dispatcher.dispatch('watcher.provoke', {});
 		},
 		open: (href) => void window.open(href, '_blank', 'noopener,noreferrer'),
+		hub: {
+			owns: hubOwns,
+			exec: (name, path) => untrack(() => messages.commands).ask('hub.exec', { name, args: [path] })
+		},
 		history: () => typed,
 		resume: () => onresume?.(),
 		confirm: (question, yes) => confirm.ask(terminal, question, yes),
@@ -370,6 +376,16 @@
 				? []
 				: [{ label: 'fps', value: String(fps), tone: toneOf(fps) } as const])
 		];
+	});
+
+	// how much of the view the terminal covers, so that the city is framed above it
+	$effect(() => {
+		held.cover = collapsed ? 0.08 : Math.min(0.6, 372 / Math.max(1, window.innerHeight));
+	});
+	// the hands in the city tap along with the keys
+	$effect(() => {
+		void input;
+		held.tap();
 	});
 
 	/** Words some commands expect that are not paths. */

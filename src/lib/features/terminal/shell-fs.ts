@@ -49,6 +49,17 @@ export type SystemHost = {
 	 * you are already in.
 	 */
 	leave?: Partial<Record<Exit, () => void>>;
+	/**
+	 * The machine the city runs on has paths of its own (`/etc`, `/mnt`, `/dev`, `/var`), apart
+	 * from the résumé's: `ls` and `cat` ask it about those.
+	 */
+	hub?: {
+		owns: (path: string) => boolean;
+		exec: (
+			name: 'ls' | 'cat',
+			path: string
+		) => { lines: string[]; error?: string; said: string[] } | undefined;
+	};
 };
 
 /** The two versions, as places `cd` can go from home. */
@@ -100,6 +111,27 @@ export const createFsCommands = (
 	};
 
 	const MAN: Record<string, string[]> = {
+		mount: [
+			'mount [<device>] <directory>',
+			'Attach a disk to a directory, so that its files appear there. With one argument,',
+			'/etc/fstab says which disk belongs to that directory. With none, lists what is mounted.',
+			'lsblk shows the disks and where each is mounted; umount detaches one again.'
+		],
+		umount: [
+			'umount <directory>',
+			'Detach what is mounted on a directory. The disk is not harmed.'
+		],
+		lsblk: [
+			'lsblk',
+			'List the disks (block devices) and the directory each is mounted on, if any.'
+		],
+		df: ['df', 'Show what is mounted, and how big each filesystem is.'],
+		hint: [
+			'hint',
+			'When something is in the way, the crew says what is wrong. hint says a little more each time you ask,',
+			'until it says what to type. skip puzzle has the machine fix it for you.'
+		],
+		skip: ['skip puzzle', 'Have the machine fix what is in the way. The way opens at once.'],
 		ls: [
 			'ls [-a] [path]',
 			'List what is there. -a includes hidden files.',
@@ -185,6 +217,15 @@ export const createFsCommands = (
 		]
 	};
 
+	/** Ask the machine the city runs on about one of its own paths. */
+	const machine = (name: 'ls' | 'cat', path: string) => {
+		const reply = host.hub?.exec(name, path);
+		if (!reply) return terminal.error(`${name}: not now`);
+		reply.lines.forEach((line) => terminal.print(line));
+		if (reply.error) terminal.error(reply.error);
+		reply.said.forEach((line) => terminal.print(line));
+	};
+
 	return {
 		pwd: {
 			desc: 'print where you are',
@@ -196,11 +237,13 @@ export const createFsCommands = (
 			parse: (args) => {
 				const { rest } = flags(args);
 				if (rest.length > 1) return fail('ls: one path at a time');
+				if (rest[0] && host.hub?.owns(rest[0])) return ok(args);
 				if (rest[0] && !find(at(rest[0]))) return fail(`ls: ${rest[0]}: no such file or directory`);
 				return ok(args);
 			},
 			run: (args) => {
 				const { flags: f, rest } = flags(args);
+				if (rest[0] && host.hub?.owns(rest[0])) return machine('ls', rest[0]);
 				const path = rest[0] ? at(rest[0]) : state.dir;
 				const node = find(path)!;
 				if (node.kind === 'file') {
@@ -260,6 +303,7 @@ export const createFsCommands = (
 			desc: 'read: cat <file>',
 			parse: (args) => {
 				if (!args.length) return fail('usage: cat <file> ...');
+				if (args.every((arg) => host.hub?.owns(arg))) return ok(args);
 				for (const arg of args) {
 					const matches = expand(arg);
 					if (!matches.length || !find(matches[0])) return fail(`cat: ${arg}: no such file`);
@@ -269,6 +313,7 @@ export const createFsCommands = (
 				return ok(args);
 			},
 			run: (args) => {
+				if (args.every((arg) => host.hub?.owns(arg))) return args.forEach((a) => machine('cat', a));
 				const paths = args.flatMap(expand);
 				for (const path of paths) {
 					if (paths.length > 1) terminal.print(`==> ${path} <==`);
