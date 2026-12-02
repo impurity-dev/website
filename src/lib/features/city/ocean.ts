@@ -4,6 +4,7 @@ import {
 	createShaderMaterial,
 	removeFromScene,
 	setShaderFloat,
+	setShaderUniform,
 	setThinInstanceCount,
 	setThinInstances,
 	type Mesh,
@@ -107,6 +108,9 @@ export class OceanManager {
 				'viewProjection',
 				'cameraPosition',
 				{ name: 'time', type: 'f32' },
+				{ name: 'chaos', type: 'f32', defaultValue: 0 },
+				{ name: 'chaosPush', type: 'f32', defaultValue: 0 },
+				{ name: 'chaosFocus', type: 'vec3<f32>', defaultValue: [0, 0, 0] },
 				...footprintUniforms(),
 				...spotUniforms(),
 				...doorLightUniforms(),
@@ -125,6 +129,13 @@ export class OceanManager {
 	}
 
 	/** What the doors and the eye are casting onto the water. */
+	/** How far the sea (or rock) is flown apart (0 whole, 1 gone), round `focus`. */
+	setChaos = (amount: number, focus: readonly number[], push = 0) => {
+		setShaderFloat(this.shader, 'chaos', amount);
+		setShaderFloat(this.shader, 'chaosPush', push);
+		setShaderUniform(this.shader, 'chaosFocus', [...focus]);
+	};
+
 	setLight = (light: DoorLight) => applyDoorLight(this.shader, light);
 
 	update = (dt: number, storm: StormState) => {

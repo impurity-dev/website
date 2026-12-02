@@ -422,6 +422,8 @@ export class CityRealm implements Realm {
 		])
 			skin.setChaos(amount, focus, push);
 		this.fields.forEach((f) => f.setChaos(amount, focus, push));
+		this.ocean.setChaos(amount, focus, push);
+		this.citadel.setChaos(amount, focus, push);
 	};
 
 	fit = (aspect: number) => {

@@ -1,6 +1,7 @@
 #include<ocean-varyings>
 #include<ocean-wave>
 #include<voxel>
+#include<chaos>
 
 @vertex
 fn mainVertex(input: VertexInput) -> VertexOutput {
@@ -13,7 +14,10 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
 
     // Water deep inside the walls can never be seen.
     let shore = shoreDistance(center.xz);
-    let scale = smoothstep(-5.0, -4.0, shore);
+    // the sea flies apart with the rest of the world, block by block
+    let undone = undoneOf(center.xyz, shaderUniforms.chaosFocus, shaderUniforms.chaos, shaderUniforms.chaosPush, time, 0.5);
+    center = vec4<f32>(undone.pos, center.w);
+    let scale = smoothstep(-5.0, -4.0, shore) * undone.scale;
     let finalPos = center + finalWorld * vec4<f32>(input.position * scale, 0.0);
 
     var out: VertexOutput;

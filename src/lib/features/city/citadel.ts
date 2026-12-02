@@ -176,6 +176,9 @@ export class CitadelManager {
 				'viewProjection',
 				'cameraPosition',
 				{ name: 'time', type: 'f32' },
+				{ name: 'chaos', type: 'f32', defaultValue: 0 },
+				{ name: 'chaosPush', type: 'f32', defaultValue: 0 },
+				{ name: 'chaosFocus', type: 'vec3<f32>', defaultValue: [0, 0, 0] },
 				{ name: 'rose', type: 'vec4<f32>', defaultValue: [eye.x, eye.y, eye.z, eye.radius] },
 				{ name: 'eyeLid', type: 'f32', defaultValue: 1 },
 				{ name: 'eyeStare', type: 'f32', defaultValue: 0 },
@@ -213,6 +216,13 @@ export class CitadelManager {
 	setAim = (at: [number, number], focus: number) => {
 		setShaderUniform(this.material, 'eyeAim', at);
 		setShaderFloat(this.material, 'eyeFocus', focus);
+	};
+
+	/** How far the sea (or rock) is flown apart (0 whole, 1 gone), round `focus`. */
+	setChaos = (amount: number, focus: readonly number[], push = 0) => {
+		setShaderFloat(this.material, 'chaos', amount);
+		setShaderFloat(this.material, 'chaosPush', push);
+		setShaderUniform(this.material, 'chaosFocus', [...focus]);
 	};
 
 	/** What the lit places are casting onto the water and the rock. */
