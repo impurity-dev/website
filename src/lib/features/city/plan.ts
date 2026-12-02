@@ -36,8 +36,8 @@ const ORIGIN_ROW = 1;
 
 /** Each megalith stands on a square of this half-width; its machines are bays in its west face. */
 export const MEGALITH = { half: 28, shore: 38 } as const;
-/** The tower is too broad at its foot for a flat face: its bays are on a plinth this far out. */
-export const TOWER_FACE = 52;
+/** The tower's bays stand this far in front of its centre (a little further than the other wards'). */
+export const TOWER_FACE = 34;
 /** How far in front of its centre a ward's bays stand. */
 export const faceOf = (ward: WardId) => (ward === 'tower' ? TOWER_FACE : MEGALITH.half);
 /** How high each ward's megalith rises. The tower is colossal; the rest merely vast. */
@@ -198,8 +198,9 @@ const stopFor = (ward: WardPlace): Stop => {
 		// looked up at from the water: the height is the point
 		return {
 			ward: ward.id,
-			wide: { position: [x - 190, 20, z - 150], target: [x, 150, z + 6] },
-			narrow: { position: [x - 250, 24, z - 200], target: [x, 160, z + 6] }
+			// from the north-west, over open water, so the whole of it is above you
+			wide: { position: [x - 200, 16, z + 120], target: [x - 20, 190, z] },
+			narrow: { position: [x - 260, 20, z + 170], target: [x - 20, 200, z] }
 		};
 	}
 	if (ward.id === 'harbour') {
@@ -214,7 +215,7 @@ const stopFor = (ward: WardPlace): Stop => {
 		return {
 			ward: ward.id,
 			wide: { position: [x - 300, 24, z - 150], target: [x, 40, z] },
-			narrow: { position: [x - 380, 30, z - 190], target: [x, 50, z] }
+			narrow: { position: [x - 380, 30, z - 230], target: [x, 50, z] }
 		};
 	}
 	return {

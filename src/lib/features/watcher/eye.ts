@@ -173,10 +173,14 @@ export class WatcherEye {
 		this.time += dt;
 		const wanted = eyeMood(snapshot);
 		this.current = easeMood(this.current, wanted, dt);
-		const mood = this.current;
+		// a drawn host eye hangs in the world all the time, half open at rest
+		const drawn = host?.drawn === true;
+		const mood = drawn
+			? { ...this.current, assemble: 1, lid: Math.max(this.current.lid, 0.45) }
+			: this.current;
 
-		// a host's eye is always there, with nothing of ours to draw
-		const visible = (host ? mood.beam : mood.assemble) > 0.02;
+		// another host's eye is already in the world, with nothing of ours to draw
+		const visible = drawn || (host ? mood.beam : mood.assemble) > 0.02;
 		if (visible !== this.visible) {
 			this.visible = visible;
 			setThinInstanceCount(this.mesh, visible ? this.total : 0);
@@ -213,7 +217,7 @@ export class WatcherEye {
 		setShaderFloat(material, 'pupil', 1.35 - 0.8 * mood.stare);
 		setShaderFloat(material, 'assemble', mood.assemble);
 		setShaderFloat(material, 'lid', mood.lid);
-		setShaderFloat(material, 'body', host ? 0 : 1);
+		setShaderFloat(material, 'body', host && !drawn ? 0 : 1);
 
 		if (mood.beam <= 0.02) return undefined;
 		const apex = add3(placement.centre, scale3(placement.normal, placement.size * 0.3));

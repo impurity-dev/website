@@ -31,7 +31,7 @@ import { live, type Live } from '$lib/features/system';
 import type { Aim } from '$lib/features/terminal';
 import { BUILDINGS as SECTION_BUILDINGS, type WardId, type Zone } from '$lib/features/topology';
 import { eyeMood, huntLevel, type WatcherSnapshot } from '$lib/features/watcher';
-import { CitadelManager, generateCitadelVoxels, towerEye } from './citadel';
+import { CitadelManager, generateCitadelVoxels } from './citadel';
 import { CloudManager } from './clouds';
 import type { DoorLight } from './door-light';
 import { OceanManager } from './ocean';
@@ -49,7 +49,7 @@ import {
 	type Street
 } from './plan';
 import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
-import { colossiCells, COLOSSI, latticeCells, nearCells, wildCells } from './spires';
+import { colossiCells, COLOSSI, latticeCells, nearCells, towerEye, wildCells } from './spires';
 import { SprayManager } from './spray';
 import { createStormState } from './storm';
 import { walker, type Walker } from './walker';
@@ -207,7 +207,7 @@ export class CityRealm implements Realm {
 	readonly id = HUB_ID;
 	readonly theme = CITY_THEME;
 	readonly ceiling = 260;
-	/** The tower's own eye is the Watcher's. */
+	/** The tower's eye is the Watcher's, drawn in front of the tower. */
 	readonly hostEye: HostEye = (() => {
 		const eye = towerEye();
 		return {
@@ -218,7 +218,8 @@ export class CityRealm implements Realm {
 				up: [0, 1, 0],
 				normal: [-1, 0, 0]
 			},
-			screen: [0, 0.3]
+			screen: [0, 0.3],
+			drawn: true
 		};
 	})();
 	fov: number | undefined = LOOK.fov;
@@ -495,7 +496,6 @@ export class CityRealm implements Realm {
 			lid: this.eye.lid + (Math.max(idle ? 1 : 0.3, wanted.lid) - this.eye.lid) * a,
 			stare: this.eye.stare + (wanted.stare - this.eye.stare) * a
 		};
-		this.citadel.setEye(this.eye.lid, this.eye.stare);
 	};
 
 	/** Hold the city in a staged state for the arrival: wards lighting one by one. */
@@ -503,7 +503,6 @@ export class CityRealm implements Realm {
 		this.staged = stage?.portals;
 		if (stage) {
 			this.eye = { lid: stage.lid, stare: stage.stare };
-			this.citadel.setEye(stage.lid, stage.stare);
 		}
 	};
 

@@ -4,8 +4,8 @@
  * ward along each street. A ward listed here has no megalith; its machines' bays hang on
  * the main spire. Each ward has its own silhouette, so you can tell where you are.
  *
- * The tower is not here yet: its eye is built into its megalith and needs a design of its
- * own.
+ * The tower is here too; the Watcher's eye hangs in front of it as a drawn object of its
+ * own (`towerEye`), not built into the stone.
  */
 import {
 	CELL,
@@ -53,6 +53,27 @@ const LOOKS: Partial<Record<WardId, Look>> = {
 			{ dx: 14, dz: 44, height: 240, radius: 12, lean: [16, 22], ribs: 4 }
 		],
 		floats: [{ dx: 30, dy: 170, dz: 0, radius: 15 }],
+		branches: 2
+	},
+	tower: {
+		// the control plane: the one structure that is plainly the biggest, lost in the cloud
+		main: {
+			height: 420,
+			radius: 36,
+			lean: [10, -6],
+			bend: 4,
+			ribs: 8,
+			bulges: { count: 5, amount: 0.1 },
+			core: CELL * 4
+		},
+		slim: [
+			{ dx: 6, dz: -46, height: 320, radius: 14, lean: [-14, -18], ribs: 4 },
+			{ dx: 10, dz: 46, height: 300, radius: 14, lean: [12, 16], ribs: 4 }
+		],
+		floats: [
+			{ dx: 20, dy: 250, dz: 30, radius: 16 },
+			{ dx: 14, dy: 330, dz: -34, radius: 12 }
+		],
 		branches: 2
 	},
 	'service-row': {
@@ -137,6 +158,12 @@ const LOOKS: Partial<Record<WardId, Look>> = {
 		floats: [{ dx: 30, dy: 150, dz: 20, radius: 13 }],
 		branches: 1
 	}
+};
+
+/** Where the Watcher's eye hangs on the tower: in front of its west face, looking out over the road. */
+export const towerEye = () => {
+	const [tx, , tz] = placeOf('tower').centre;
+	return { x: tx - 40, y: 210, z: tz, radius: 22 };
 };
 
 /** Wards drawn in the new look. */

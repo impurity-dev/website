@@ -39,8 +39,11 @@ export type Patrol = {
 	floor: number;
 };
 
-/** A fixed eye already in the world (the tower's): only its beam is drawn. */
-export type HostEye = { placement: EyePlacement; screen: ScreenPoint };
+/**
+ * A fixed eye in the world (the tower's). Where the realm has already drawn it, only its beam
+ * is cast; with `drawn` the Watcher draws the eye itself, there, all the time.
+ */
+export type HostEye = { placement: EyePlacement; screen: ScreenPoint; drawn?: boolean };
 
 /** A label placed on screen: percentages from the left and top. */
 export type PlacedMarker = Omit<Marker, 'at'> & {
