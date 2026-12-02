@@ -1000,6 +1000,27 @@ export const MUTATIONS = [
 		tests: ['src/lib/features/city/portals']
 	},
 	{
+		name: 'the world never comes undone going through a door',
+		file: 'src/lib/engine/scene/transition.ts',
+		find: ': smoothstep(0, timing.out * 0.95, elapsed)',
+		replace: ': 0',
+		tests: ['src/lib/engine/scene/transition']
+	},
+	{
+		name: 'a door is an ordinary jump',
+		file: 'src/lib/app/world/entry.ts',
+		find: 'portal: !stand && !!from.chaos && !!destination.chaos',
+		replace: 'portal: false',
+		tests: ['src/lib/app/world/entry']
+	},
+	{
+		name: 'the old world is left undone behind the camera',
+		file: 'src/lib/app/world/entry.ts',
+		find: 'jump.from.chaos?.(0, plan.out.position);',
+		replace: '',
+		tests: ['src/lib/app/world/entry']
+	},
+	{
 		name: 'wards are packed on top of each other',
 		file: 'src/lib/features/city/plan.ts',
 		find: 'export const PITCH = { x: 200, z: 176 } as const;',

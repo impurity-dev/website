@@ -7,7 +7,12 @@ import type { Pose } from '$lib/engine/cameras/director';
 import { ShaderManager } from '$lib/engine/shaders/manager';
 import type { WatcherSnapshot } from '$lib/features/watcher/watcher';
 import { INTRO, introSnapshot } from '$lib/features/city/intro';
-import { SWAP_AT, TRANSITION_DURATION } from '$lib/engine/scene/transition';
+import {
+	durationOf,
+	PORTAL_TIMING,
+	SWAP_AT,
+	TRANSITION_DURATION
+} from '$lib/engine/scene/transition';
 import { CameraController } from '$lib/engine/cameras/controller';
 import { EntryController, type CoverListener, type IntroListener } from './entry';
 
@@ -179,6 +184,26 @@ describe('EntryController (world)', () => {
 		controller.skipIntro();
 		pointer('pointerup');
 		expect(pick).not.toHaveBeenCalled();
+	});
+
+	it('walks through a door between realms that can come undone: it unmakes the old, remakes the new', () => {
+		const [hub, about] = [realm('hub'), realm('about')];
+		Object.assign(hub, { chaos: vi.fn() });
+		Object.assign(about, { chaos: vi.fn() });
+		const arrived = vi.fn();
+		bus.on('world.arrived', arrived);
+		controller.goTo({ from: HUB_ID, to: 'about' });
+		run(TRANSITION_DURATION + 0.1);
+		// an ordinary jump would be over by now; a door takes its time
+		expect(arrived).not.toHaveBeenCalled();
+		run(durationOf(PORTAL_TIMING));
+		expect(arrived).toHaveBeenCalledOnce();
+		const amounts = (fn: ReturnType<typeof vi.fn>) => fn.mock.calls.map(([a]) => a as number);
+		expect(Math.max(...amounts(hub.chaos))).toBeGreaterThan(0.9);
+		expect(Math.max(...amounts(about.chaos))).toBeGreaterThan(0.9);
+		// both are left whole
+		expect(amounts(hub.chaos).at(-1)).toBe(0);
+		expect(amounts(about.chaos).at(-1)).toBe(0);
 	});
 
 	it('starts in the hub with every other realm hidden', () => {

@@ -27,7 +27,9 @@ import {
 	BASE_FOV,
 	INTERCEPT,
 	sampleTransition,
-	TRANSITION_DURATION,
+	durationOf,
+	PORTAL_TIMING,
+	TIMING,
 	type TransitionPlan
 } from '$lib/engine/scene/transition';
 import { WatcherEye } from '$lib/features/watcher/world';
@@ -531,12 +533,17 @@ export class EntryController extends Controller {
 			out: from.exit(to, pose),
 			entry: stand ? pushPose(stand, -20) : destination.entry(from.id),
 			rest: stand ?? destination.rig(0),
-			color: getLocation(to)?.accent ?? destination.theme.accent
+			color: getLocation(to)?.accent ?? destination.theme.accent,
+			// between realms that can come undone, a door is walked through
+			portal: !stand && !!from.chaos && !!destination.chaos
 		};
 		// a flight ends the stance, and with it the gliding
 		this.mode.go('jumping');
 		this.jump = { plan, from, to: destination, elapsed: 0, swapped: false };
-		this.events.emit('world.travelling', { to, duration: TRANSITION_DURATION });
+		this.events.emit('world.travelling', {
+			to,
+			duration: durationOf(plan.portal ? PORTAL_TIMING : TIMING)
+		});
 	};
 
 	onExit = async () => {
@@ -554,12 +561,24 @@ export class EntryController extends Controller {
 
 	private advanceJump = (delta: number, intercepted: boolean) => {
 		const jump = this.jump!;
-		jump.elapsed = advanceElapsed(jump.elapsed, delta, intercepted && !jump.swapped);
-		const frame = sampleTransition(jump.plan, jump.elapsed);
+		const { plan } = jump;
+		jump.elapsed = advanceElapsed(
+			jump.elapsed,
+			delta,
+			intercepted && !jump.swapped,
+			plan.portal ? PORTAL_TIMING : TIMING
+		);
+		const frame = sampleTransition(plan, jump.elapsed);
 
 		if (frame.swapped && !jump.swapped) {
 			jump.swapped = true;
+			// the old world is left whole behind the camera, ready for the way back
+			jump.from.chaos?.(0, plan.out.position);
 			this.show(jump.to);
+		}
+		if (plan.portal) {
+			if (jump.swapped) jump.to.chaos?.(frame.chaos, plan.entry.position);
+			else jump.from.chaos?.(frame.chaos, plan.out.position);
 		}
 
 		this.camera!.setPose(frame.pose, 0);

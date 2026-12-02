@@ -1,6 +1,7 @@
 #include<field-varyings>
 #include<hash>
 #include<voxel>
+#include<chaos>
 
 const TAU: f32 = 6.2831853;
 
@@ -92,6 +93,9 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     ) * breath * 3.0;
     glow *= 1.0 + crest * 0.8;
 
+    let undone = undoneOf(centre, shaderUniforms.chaosFocus, shaderUniforms.chaos, time, id);
+    centre = undone.pos;
+    scale *= undone.scale;
     let worldPos = vec4<f32>(centre + (m * vec4<f32>(input.position * scale, 0.0)).xyz, 1.0);
 
     var out: VertexOutput;

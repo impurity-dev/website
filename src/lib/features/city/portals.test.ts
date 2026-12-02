@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Kind } from '$lib/engine/voxels/lattice';
 import { BUILDINGS as SECTION_BUILDINGS } from '$lib/features/topology';
 import { buildingOf, stopOf } from './plan';
-import { DOORS, doorCells, portalCells, seedOfDoor, STANDOFF } from './portals';
+import { DOORS, doorCells, doorMouth, portalCells, seedOfDoor, STANDOFF } from './portals';
 
 describe('the five doors', () => {
 	it('are one for each section, in front of the building it lives in', () => {
@@ -64,6 +64,17 @@ describe('the five doors', () => {
 					Math.abs(c.at[0] - (bay.at[0] - STANDOFF)) < 3
 			);
 			expect(middle, section).toEqual([]);
+		}
+	});
+
+	it('have a mouth at the middle of the frame, to be gone through', () => {
+		for (const section of DOORS.filter((d) => d !== 'contact')) {
+			const [mx, my, mz] = doorMouth(section);
+			const frame = doorCells(section).filter((c) => c.kind === Kind.Portal);
+			const mean = (i: number) => frame.reduce((n, c) => n + c.at[i], 0) / frame.length;
+			expect(Math.abs(mean(1) - my), section).toBeLessThan(4);
+			expect(Math.abs(mean(2) - mz), section).toBeLessThan(4);
+			expect(Math.abs(mean(0) - mx), section).toBeLessThan(4);
 		}
 	});
 

@@ -5,6 +5,7 @@ import {
 	createShaderMaterial,
 	removeFromScene,
 	setShaderFloat,
+	setShaderUniform,
 	setThinInstanceColors,
 	setThinInstanceCount,
 	setThinInstances,
@@ -101,6 +102,7 @@ export class VoxelField {
 	private time = 0;
 	private heat = 0;
 	private power = 1;
+	private chaos = 0;
 
 	constructor({
 		scene,
@@ -133,6 +135,8 @@ export class VoxelField {
 				{ name: 'fogScale', type: 'f32', defaultValue: look.fogScale },
 				{ name: 'heat', type: 'f32', defaultValue: 0 },
 				{ name: 'power', type: 'f32', defaultValue: 1 },
+				{ name: 'chaos', type: 'f32', defaultValue: 0 },
+				{ name: 'chaosFocus', type: 'vec3<f32>', defaultValue: [0, 0, 0] },
 				...spotUniforms()
 			]
 		});
@@ -172,6 +176,14 @@ export class VoxelField {
 		if (power === this.power) return;
 		this.power = power;
 		setShaderFloat(this.material, 'power', power);
+	};
+
+	/** How far the field is undone (0 whole, 1 gone), carried round `focus`. */
+	setChaos = (amount: number, focus: readonly [number, number, number]) => {
+		if (amount === this.chaos && amount === 0) return;
+		this.chaos = amount;
+		setShaderFloat(this.material, 'chaos', amount);
+		setShaderUniform(this.material, 'chaosFocus', [...focus]);
 	};
 
 	update = (dt: number) => {

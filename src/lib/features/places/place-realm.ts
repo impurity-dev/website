@@ -263,6 +263,12 @@ export class PlaceRealm implements Realm {
 		for (const thing of this.things.values()) thing.setSpots(spots);
 	};
 
+	/** Come undone round `focus` (a door has been walked through), or be made again. */
+	chaos = (amount: number, focus: Vec3Tuple) => {
+		this.scenery.setChaos(amount, focus);
+		for (const thing of this.things.values()) thing.setChaos(amount, focus);
+	};
+
 	update = (dt: number) => {
 		const ease = 1 - Math.exp(-dt / CAMERA_LAG);
 		const goal = this.goal;

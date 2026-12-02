@@ -133,10 +133,15 @@ const SHAPES: Record<string, (b: Builder, centre: Vec3Tuple) => void> = {
 	}
 };
 
+/** The middle of a section's door: the point to go through. */
+export const doorMouth = (section: string): Vec3Tuple => {
+	const bay = buildingOf(SECTION_BUILDINGS[section].machine);
+	return [bay.at[0] - STANDOFF, bay.at[1], bay.at[2]];
+};
+
 /** One section's door: where it hangs, and the cells that make it. */
 export const doorCells = (section: string): Cell[] => {
-	const bay = buildingOf(SECTION_BUILDINGS[section].machine);
-	const centre: Vec3Tuple = [bay.at[0] - STANDOFF, bay.at[1], bay.at[2]];
+	const centre = doorMouth(section);
 	const cells = new Cells();
 	SHAPES[section](builder(cells, centre, seedOfDoor(section)), centre);
 	return cells.out;
