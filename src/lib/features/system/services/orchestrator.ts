@@ -160,7 +160,7 @@ export class Orchestrator {
 			out.push({ id: `jn:${name}`, data: { t: 'job-new', name } });
 		for (const job of this.jobs.values()) {
 			if (job.done) continue;
-			const holder = job.node && this.nodes.get(job.node);
+			const holder = job.node ? this.nodes.get(job.node) : undefined;
 			if (holder?.ready && !holder.cordoned) continue;
 			const to = this.pick(job, silent);
 			const epoch = job.epoch + 1;
