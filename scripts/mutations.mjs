@@ -979,6 +979,27 @@ export const MUTATIONS = [
 		tests: ['src/lib/features/city/metropolis']
 	},
 	{
+		name: 'two doors take the same colour',
+		file: 'src/lib/features/city/portals.ts',
+		find: 'export const seedOfDoor = (section: string) => (DOORS.indexOf(section) + 0.5) / DOORS.length;',
+		replace: 'export const seedOfDoor = (section: string) => 0.1;',
+		tests: ['src/lib/features/city/portals']
+	},
+	{
+		name: 'a door has no mouth',
+		file: 'src/lib/features/city/portals.ts',
+		find: 'if (d > r || (i + j) % 2 !== 0) continue;',
+		replace: 'continue;',
+		tests: ['src/lib/features/city/portals']
+	},
+	{
+		name: 'a door hangs inside its building',
+		file: 'src/lib/features/city/portals.ts',
+		find: 'export const STANDOFF = 16;',
+		replace: 'export const STANDOFF = -6;',
+		tests: ['src/lib/features/city/portals']
+	},
+	{
 		name: 'wards are packed on top of each other',
 		file: 'src/lib/features/city/plan.ts',
 		find: 'export const PITCH = { x: 200, z: 176 } as const;',

@@ -49,6 +49,7 @@ import {
 	type Street
 } from './plan';
 import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
+import { DOORS, portalCells } from './portals';
 import { colossiCells, COLOSSI, latticeCells, nearCells, towerEye, wildCells } from './spires';
 import { SprayManager } from './spray';
 import { createStormState } from './storm';
@@ -232,6 +233,8 @@ export class CityRealm implements Realm {
 	private readonly lattice: LatticeSkin;
 	private readonly wild: LatticeSkin;
 	private readonly colossi: LatticeSkin;
+	/** The five doors. */
+	private readonly portals: LatticeSkin;
 	private readonly cover: VoxelField;
 	private readonly skyways: VoxelField;
 	private readonly lamps: Lamp[] = [];
@@ -331,13 +334,24 @@ export class CityRealm implements Realm {
 			sway: 40,
 			ceiling: COLOSSI.ceiling
 		});
+		this.portals = new LatticeSkin({
+			scene,
+			shaders,
+			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			cells: portalCells(),
+			accent: [1, 0.04, 0.07],
+			name: 'city-portals',
+			sway: 4
+		});
 		this.cover = field('cover', allCover(random), 0.4, 0.04);
 		this.skyways = field(
 			'skyways',
 			STREETS.flatMap((s) => skywayVoxels(s)),
 			0.35
 		);
-		for (const building of BUILDINGS)
+		// a section's building is a door, drawn by `portals`, not a bay
+		const doorMachines = Object.values(SECTION_BUILDINGS).map((b) => b.machine);
+		for (const building of BUILDINGS.filter((b) => !doorMachines.includes(b.machine)))
 			this.lamps.push({ field: field(building.machine, buildingVoxels(building), 0.3), building });
 		for (const building of BUILDINGS.filter((b) =>
 			['ledger', 'log', 'control'].includes(b.service)
@@ -385,6 +399,7 @@ export class CityRealm implements Realm {
 			this.lattice,
 			this.wild,
 			this.colossi,
+			this.portals,
 			...this.fields
 		])
 			this.disposable.add(part);
@@ -517,6 +532,7 @@ export class CityRealm implements Realm {
 		this.lattice.setActive(active);
 		this.wild.setActive(active);
 		this.colossi.setActive(active);
+		this.portals.setActive(active);
 		this.near = '';
 		this.fields.forEach((f) => f.setActive(active && !this.far.has(f)));
 		this.staged = undefined;
@@ -578,6 +594,14 @@ export class CityRealm implements Realm {
 		this.lattice.update(dt);
 		this.wild.update(dt);
 		this.colossi.update(dt);
+		this.portals.update(dt);
+		this.portals.setTints(
+			DOORS.map((section) => {
+				const [r, g, b] = getLocation(section)?.accent ?? [1, 1, 1];
+				const up = this.engine.isUp(SECTION_BUILDINGS[section].machine);
+				return [r, g, b, up ? (this.reach.get(section) ?? 0) : -0.8];
+			})
+		);
 		this.cull();
 		this.fields.forEach((f) => !this.far.has(f) && f.update(dt));
 		for (const { field, building } of this.lamps) {

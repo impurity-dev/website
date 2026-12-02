@@ -27,7 +27,8 @@ export type Cell = {
 	kind: number;
 };
 
-export const Kind = { Body: 0, Rib: 1, Tendril: 2, Float: 3 } as const;
+/** `Portal` is the frame of a door; `Film` is the rippling sheet that fills its mouth. */
+export const Kind = { Body: 0, Rib: 1, Tendril: 2, Float: 3, Portal: 4, Film: 5 } as const;
 
 /** The lattice slot nearest `v`. */
 export const snap = (v: number) => Math.round(v / CELL) * CELL + 0;
@@ -35,7 +36,7 @@ export const snap = (v: number) => Math.round(v / CELL) * CELL + 0;
 const key = (x: number, y: number, z: number) => `${x},${y},${z}`;
 
 /** Collects cells, one to a lattice slot (the first to claim a slot keeps it). */
-class Cells {
+export class Cells {
 	private readonly seen = new Set<string>();
 	readonly out: Cell[] = [];
 	add(x: number, y: number, z: number, along: number, seed: number, kind: number) {

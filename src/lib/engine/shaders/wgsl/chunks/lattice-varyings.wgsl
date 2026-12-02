@@ -7,4 +7,5 @@ struct VertexOutput {
     // how far along its structure the cell is, 0 root .. 1 far end
     @location(4) vAlong: f32,
     @location(5) vKind: f32,
+    @location(6) vSeed: f32,
 };
