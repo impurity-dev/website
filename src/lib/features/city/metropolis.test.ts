@@ -13,7 +13,7 @@ import {
 	wardsNear,
 	ZONE_COLOUR
 } from './metropolis';
-import { BUILDINGS, STREETS, lengthOf, placeOf, stopOf } from './plan';
+import { BUILDINGS, PLACES, STREETS, lengthOf, placeOf, stopOf } from './plan';
 import { serveCity } from './serve';
 import {
 	LATTICE_WARDS,
@@ -23,7 +23,8 @@ import {
 	wildCells,
 	WILD,
 	colossiCells,
-	nearCells
+	nearCells,
+	towerEye
 } from './spires';
 import { createWalker } from './walker';
 
@@ -37,9 +38,28 @@ describe('the wards in the living lattice', () => {
 		expect(cells.length).toBeLessThan(900_000);
 		expect(cells.some((c) => c.kind === 2)).toBe(true);
 		expect(LATTICE_WARDS).toContain('edge');
-		// the tower keeps its eye in its megalith for now
-		expect(LATTICE_WARDS).not.toContain('tower');
+		expect([...LATTICE_WARDS].sort()).toEqual(PLACES.map((p) => p.id).sort());
 		expect(cells.filter((c) => c.at.some((v) => v % 1.5 !== 0))).toEqual([]);
+	});
+});
+
+describe('the tower', () => {
+	it('is the tallest thing in the city, lost in the cloud, and the eye hangs in front of it', () => {
+		const top = (ward: (typeof PLACES)[number]['id']) =>
+			Math.max(...wardCells(ward).map((c) => c.at[1]));
+		expect(top('tower')).toBeGreaterThan(top('edge'));
+		expect(top('tower')).toBeGreaterThan(top('ledger-quarter'));
+		const eye = towerEye();
+		const [tx, , tz] = placeOf('tower').centre;
+		// west of its spire, on the side the camera looks from, and high enough to be seen
+		expect(eye.x).toBeLessThan(tx);
+		expect(eye.z).toBe(tz);
+		expect(eye.y).toBeGreaterThan(100);
+		// nothing of the tower's stone stands where the eye is
+		const inEye = wardCells('tower').filter(
+			(c) => Math.hypot(c.at[0] - eye.x, c.at[1] - eye.y, c.at[2] - eye.z) < eye.radius
+		);
+		expect(inEye.filter((c) => c.kind !== 2)).toEqual([]);
 	});
 });
 
@@ -74,7 +94,8 @@ describe('the country round the city', () => {
 
 describe('the lattice and the camera', () => {
 	it('keeps every cell clear of the path the camera glides along on its way east', () => {
-		for (const ward of LATTICE_WARDS) {
+		// (the tower is looked up at from its own side street: the camera never goes east from it)
+		for (const ward of LATTICE_WARDS.filter((w) => w !== 'tower')) {
 			const [x, , z] = placeOf(ward).centre;
 			const stop = stopOf(ward).wide.position;
 			const lane = stop[2] - z;
@@ -90,6 +111,24 @@ describe('the lattice and the camera', () => {
 				ward
 			).toEqual([]);
 		}
+	});
+});
+
+describe('where the camera stands', () => {
+	it('is clear of every cell in the city, at each stop and both sizes', () => {
+		const cells = [...latticeCells(), ...wildCells(), ...nearCells(), ...colossiCells()];
+		const near: string[] = [];
+		for (const ward of PLACES) {
+			for (const pose of [stopOf(ward.id).wide, stopOf(ward.id).narrow]) {
+				const [px, py, pz] = pose.position;
+				for (const c of cells)
+					if (Math.hypot(c.at[0] - px, c.at[1] - py, c.at[2] - pz) < 16) {
+						near.push(`${ward.id} (${px}, ${py}, ${pz})`);
+						break;
+					}
+			}
+		}
+		expect(near).toEqual([]);
 	});
 });
 

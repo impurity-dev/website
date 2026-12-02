@@ -958,6 +958,27 @@ export const MUTATIONS = [
 		tests: ['src/lib/features/system/orchestrator']
 	},
 	{
+		name: 'the tower is not in the lattice',
+		file: 'src/lib/features/city/spires.ts',
+		find: '	tower: {\n		// the control plane',
+		replace: '	towerx: {\n		// the control plane',
+		tests: ['src/lib/features/city/metropolis']
+	},
+	{
+		name: 'the tower’s eye is not drawn',
+		file: 'src/lib/features/watcher/eye.ts',
+		find: 'const drawn = host?.drawn === true;',
+		replace: 'const drawn = false;',
+		tests: ['src/lib/features/watcher/eye']
+	},
+	{
+		name: 'the camera stands inside the city’s cells',
+		file: 'src/lib/features/city/plan.ts',
+		find: 'wide: { position: [x - 200, 16, z + 120], target: [x - 20, 190, z] },',
+		replace: 'wide: { position: [x - 10, 16, z], target: [x - 20, 190, z] },',
+		tests: ['src/lib/features/city/metropolis']
+	},
+	{
 		name: 'wards are packed on top of each other',
 		file: 'src/lib/features/city/plan.ts',
 		find: 'export const PITCH = { x: 200, z: 176 } as const;',
