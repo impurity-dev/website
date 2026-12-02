@@ -18,6 +18,7 @@ import type { WatcherCommands, WatcherEvents, WatcherReplies } from '$lib/featur
 import type { FightCommands, FightReplies } from '$lib/features/blackout';
 import type { MapCommands } from '$lib/features/topology';
 import type { CityCommands, CityEvents, CityReplies } from '$lib/features/city';
+import type { HubCommands, HubEvents, HubReplies } from '$lib/features/hub';
 
 /** Handled by the director, which alone starts and stops scenes. */
 export type SceneCommands = {
@@ -47,6 +48,7 @@ export type Commands = ShellCommands &
 	FightCommands &
 	MapCommands &
 	CityCommands &
+	HubCommands &
 	RewardCommands;
 
 /** What the commands that have an answer answer with. */
@@ -55,6 +57,7 @@ export type Replies = WatcherReplies &
 	SearchReplies &
 	FightReplies &
 	CityReplies &
+	HubReplies &
 	RewardReplies;
 
 export type Events = ShellEvents &
@@ -63,6 +66,7 @@ export type Events = ShellEvents &
 	WatcherEvents &
 	StoryEvents &
 	CityEvents &
+	HubEvents &
 	SearchEvents;
 
 /** The two channels, passed around together. */

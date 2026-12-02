@@ -282,6 +282,7 @@ export class EntryController extends Controller {
 
 		this.camera = new CameraController(scene, hub.rig(0));
 		this.camera.ceiling = hub.ceiling ?? Infinity;
+		this.camera.firstPerson = hub.firstPerson ?? false;
 		this.camera.attach(canvas);
 		this.disposable.add(this.camera);
 		this.disposable.addSubscriber(
@@ -436,6 +437,7 @@ export class EntryController extends Controller {
 			);
 		}
 		this.current.fit?.(this.aspect);
+		this.current.eyes?.(this.camera.pose());
 		if (!this.jump) this.camera.setFov(this.current.fov ?? BASE_FOV);
 		this.reach();
 		this.current.update(held ? delta * INTERCEPT.worldRate : delta);
@@ -534,6 +536,7 @@ export class EntryController extends Controller {
 		realm.setActive(true);
 		this.current = realm;
 		this.camera!.ceiling = realm.ceiling ?? Infinity;
+		this.camera!.firstPerson = realm.firstPerson ?? false;
 		this.drones?.relocate();
 		applyTheme(this.scene, realm.theme);
 	};

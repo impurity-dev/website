@@ -24,6 +24,7 @@ import { serveFight, type Blackout } from '$lib/features/blackout';
 import { mapView, serveMap, type WardId } from '$lib/features/topology';
 import { avatar, serveCity, walker } from '$lib/features/city';
 import { live } from '$lib/features/system';
+import { createHub, serveHub } from '$lib/features/hub';
 import { serveRewards, type createCollection, type RewardId } from '$lib/features/rewards';
 import { directHunt, districtFor, serveSearch, type Hunt } from '$lib/features/search';
 import { directStory, serveOpening, type Story } from '$lib/features/opening';
@@ -78,6 +79,9 @@ export const createExperience = (parts: ExperienceParts) => {
 		commands: new CommandBus<Commands, Replies>()
 	};
 	const { events, commands } = messages;
+	/** The city's journey: one machine for where the visitor is and what is in the way. */
+	const hub = createHub({ ghost: () => watcher.snapshot().ghost });
+	hub.start();
 
 	let alias: string | undefined;
 	/** What the next search or fight starts with. */
@@ -107,6 +111,7 @@ export const createExperience = (parts: ExperienceParts) => {
 	const cinematic = (): Scene => 'cinematic';
 	/** Free play: nothing runs but the crew's tips and the Watcher. */
 	const passing = ({ dt }: { dt: number }) => {
+		hub.tick(dt);
 		story.tick(dt);
 		watcher.tick(Math.min(MAX_STEP, dt));
 	};
@@ -137,6 +142,8 @@ export const createExperience = (parts: ExperienceParts) => {
 		},
 		explore: {
 			to: ['opening', ...PLAY],
+			// the crew says what is in the way, once a visit
+			enter: () => hub.welcome(),
 			on: {
 				tick: passing,
 				ready: () => (story.started ? undefined : 'opening'),
@@ -212,6 +219,7 @@ export const createExperience = (parts: ExperienceParts) => {
 					mapView.close();
 					walker.reset();
 					avatar.reset();
+					hub.reset();
 					watcher.restore();
 				},
 				on: { booted: () => 'scan', reset: () => 'chooser' }
@@ -278,7 +286,8 @@ export const createExperience = (parts: ExperienceParts) => {
 	serveFight(commands, blackout);
 	serveRewards(commands, collection);
 	serveMap(commands, mapView);
-	serveCity(commands, events, walker, live);
+	serveCity(commands, events, walker, live, avatar, hub);
+	serveHub(commands, events, hub);
 	directStory(story, messages);
 	directHunt(hunt, messages);
 

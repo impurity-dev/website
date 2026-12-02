@@ -484,6 +484,8 @@ Survives: `nav.ts` (routes, clearance, `pointAt`), the cells for the ways, pods,
 5. Re-plan phases 5 and 6 on this; the rewards and the Blackout as chapters of the same machine.
 6. Close: mutations, docs, a non-engineer's walk.
 
+**Status, slice A (built 2026-12-02; judged from stills only):** `features/hub` (machine, puzzle, chapter 1 data, the machine's world), first person with `lookPose` and `Realm.view`, voxel hands (idle breath, run pump, typing tap, reach when a way rises), the causeway out of the water (`city/terrain.ts`), `mount umount lsblk df hint skip puzzle` and `ls`/`cat` of `/etc /mnt /dev /var`, `go` gated until solved, `ghost`/`skip puzzle` solve it, crew lines on arrival and on solving. The third-person figure and follow camera are deleted. **Not done / changed:** `walker.ts` and `STOPS` are still there (the walker is kept in step by arrival; the hunt and old camera stops are not yet removed, they wait for slice C); `walk` was not added as a word (`go` and `run` stay, `walk` is the hunt's); the states `entering` and `finale` are not built; only chapter 1 has a puzzle, and the quarter beyond Edge works as before; a solved chapter stays solved within a visit only; hands sit near the middle of the view when the terminal log is open (the log covers the lower part of the screen) and low when it is folded away, so they are partly under a translucent log; no spray or sound for the rising ground yet (footsteps only); captured at 1600x900 and 390x780 with 60 fps at 1600x900; the feel (pace, eye height, hands) is for the owner to judge.
+
 #### 8. Assumptions to confirm, and risks
 
 - Movement words: `walk`, `run`, `stop`, `go <exit>` (names of what is in view, like `causeway`, `lift`, `door`); no free movement keys.

@@ -7,3 +7,6 @@ export { PLACES, STOPS, BUILDINGS, STREETS, FIRST_VISIT, neighbours } from './pl
 export { avatar, createAvatar } from './avatar';
 export type { Avatar } from './avatar';
 export { landmarkNames } from './nav';
+export { landmark, route, lengthOfLeg } from './nav';
+export { rising, TERRAIN, tilesFor } from './terrain';
+export { held } from './hands-state';

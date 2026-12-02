@@ -129,8 +129,8 @@ export class LatticeSkin {
 	 * Put other cells in the skin, up to as many as it was made with room for: for a few things
 	 * that move about, moved by the page rather than the shader.
 	 */
-	setCells = (cells: readonly Cell[]) => {
-		const { matrices, count } = packCells(cells);
+	setCells = (cells: readonly Cell[], size?: number) => {
+		const { matrices, count } = packCells(cells, size);
 		this.shown = Math.min(count, this.room);
 		setThinInstances(this.mesh, matrices, this.shown);
 		if (this.visible) setThinInstanceCount(this.mesh, this.shown);

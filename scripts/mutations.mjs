@@ -1281,14 +1281,6 @@ export const MUTATIONS = [
 		tests: ['src/lib/features/city/avatar']
 	},
 	{
-		name: 'the camera stands in front of the visitor',
-		file: 'src/lib/features/city/follow-cam.ts',
-		find: 'position: [a.at[0] - fx * back * ride, a.at[1] + up * ride, a.at[2] - fz * back * ride],',
-		replace:
-			'position: [a.at[0] + fx * back * ride, a.at[1] + up * ride, a.at[2] + fz * back * ride],',
-		tests: ['src/lib/features/city/follow-cam']
-	},
-	{
 		name: 'the ward does not follow the visitor in',
 		file: 'src/lib/features/city/serve.ts',
 		find: "if (there.kind === 'plaza' && there.ward !== walker.at) walker.go(there.ward);",
@@ -1296,18 +1288,75 @@ export const MUTATIONS = [
 		tests: ['src/lib/features/city/metropolis']
 	},
 	{
-		name: 'the legs do not swing as it walks',
-		file: 'src/lib/engine/voxels/avatar.ts',
-		find: 'const swing = Math.sin(phase) * pace;',
-		replace: 'const swing = 0;',
-		tests: ['src/lib/engine/voxels/avatar']
-	},
-	{
 		name: 'enter goes in at any place',
 		file: 'src/lib/features/city/serve.ts',
 		find: "return there?.kind === 'door'",
 		replace: 'return there',
 		tests: ['src/lib/features/city/metropolis']
+	},
+	{
+		name: 'the last step is not the goal of a puzzle',
+		file: 'src/lib/features/hub/puzzle.ts',
+		find: "spec.steps.at(-1)!.done(world)\n			? 'solved'",
+		replace: "false\n			? 'solved'",
+		tests: ['src/lib/features/hub/hub']
+	},
+	{
+		name: 'the way is open before the puzzle is solved',
+		file: 'src/lib/features/hub/hub.ts',
+		find: "if (!c || !chapter.is('here', 'investigating')) return undefined;",
+		replace: 'return undefined;',
+		tests: ['src/lib/features/hub/hub']
+	},
+	{
+		name: 'a disk mounted in the wrong place solves the causeway',
+		file: 'src/lib/features/hub/chapters.ts',
+		find: "w.mounted('/dev/causeway', '/mnt/causeway')",
+		replace: "w.mounted('/dev/causeway')",
+		tests: ['src/lib/features/hub/hub']
+	},
+	{
+		name: 'skip works when there is nothing to skip',
+		file: 'src/lib/features/hub/hub.ts',
+		find: "if (!chapter.is('here', 'investigating')) return ['there is nothing to skip here.'];",
+		replace: '',
+		tests: ['src/lib/features/hub/hub']
+	},
+	{
+		name: 'every tile of the way stands at once',
+		file: 'src/lib/features/city/terrain.ts',
+		find: '(g.whole || (tile.d >= g.player - TERRAIN.behind && tile.d <= g.player + TERRAIN.ahead))',
+		replace: 'true',
+		tests: ['src/lib/features/city/terrain']
+	},
+	{
+		name: 'a tile rises the instant it is called',
+		file: 'src/lib/features/city/terrain.ts',
+		find: 'const k = dt / TERRAIN.rise;',
+		replace: 'const k = 1;',
+		tests: ['src/lib/features/city/terrain']
+	},
+	{
+		name: 'the head turns the camera round its target in first person',
+		file: 'src/lib/engine/cameras/director.ts',
+		find: '		position,\n		target: [\n			position[0] + Math.cos(heading)',
+		replace:
+			'		position: [position[0] + 1, position[1], position[2]],\n		target: [\n			position[0] + Math.cos(heading)',
+		tests: ['src/lib/engine/cameras/director']
+	},
+	{
+		name: 'the hands do not follow where the view turns',
+		file: 'src/lib/engine/voxels/hands.ts',
+		find: 'sub(pose.right, base[0] + lx)',
+		replace: 'sub([1, 0, 0], base[0] + lx)',
+		tests: ['src/lib/engine/voxels/hands']
+	},
+	{
+		name: 'the hands do not pump as it runs',
+		file: 'src/lib/engine/voxels/hands.ts',
+		find: 'const stride = Math.sin(pose.phase + (side > 0 ? 0 : Math.PI)) * pose.pace;',
+		replace: 'const stride = 0;',
+		tests: ['src/lib/engine/voxels/hands']
 	},
 	{
 		name: 'wards are packed on top of each other',
