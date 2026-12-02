@@ -1,0 +1,41 @@
+import { describe, expect, it, vi } from 'vitest';
+import * as lite from '@babylonjs/lite';
+import { ShaderManager } from '$lib/engine/shaders/manager';
+import { createFakeScene } from '$lib/test/lite-mock';
+import { Kind } from './lattice';
+import { LatticeSkin } from './lattice-skin';
+import { VoxelManager } from './manager';
+
+vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+
+const skin = (states?: number) =>
+	new LatticeSkin({
+		scene: createFakeScene() as never,
+		shaders: new ShaderManager() as never,
+		voxelManager: new VoxelManager({ engine: {} as never }) as never,
+		cells: [{ at: [0, 0, 0], along: 0, seed: 0.1, kind: Kind.Pod }],
+		accent: [1, 0, 0],
+		shader: states ? 'pods' : 'lattice',
+		states
+	});
+
+describe('a lattice skin that keeps state for each of its things', () => {
+	it('holds a table of states only when it is given a count, and sends what it is told', () => {
+		vi.mocked(lite.createStorageBuffer).mockClear();
+		vi.mocked(lite.updateStorageBuffer).mockClear();
+		skin().setStates(new Float32Array(4));
+		expect(lite.createStorageBuffer).not.toHaveBeenCalled();
+		expect(lite.updateStorageBuffer).not.toHaveBeenCalled();
+		const pods = skin(8);
+		expect(lite.createStorageBuffer).toHaveBeenCalledOnce();
+		pods.setStates(new Float32Array(32).fill(1));
+		expect(lite.updateStorageBuffer).toHaveBeenCalledOnce();
+	});
+
+	it('declares the table for the shader that reads it', () => {
+		vi.mocked(lite.createShaderMaterial).mockClear();
+		skin(8);
+		const options = vi.mocked(lite.createShaderMaterial).mock.calls[0][0];
+		expect(options.storageBuffers?.map((b) => b.name)).toEqual(['podState']);
+	});
+});

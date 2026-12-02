@@ -71,6 +71,9 @@ export const createStandardMaterial = vi.fn(() => ({
 export const setShaderFloat = vi.fn();
 export const setShaderVector3 = vi.fn();
 export const setShaderUniform = vi.fn();
+export const createStorageBuffer = vi.fn(() => ({}));
+export const setShaderStorageBuffer = vi.fn();
+export const updateStorageBuffer = vi.fn();
 export const setThinInstances = vi.fn();
 export const setThinInstanceColors = vi.fn();
 export const setThinInstanceCount = vi.fn();

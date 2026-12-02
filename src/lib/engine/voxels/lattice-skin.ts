@@ -1,12 +1,17 @@
 import {
 	addToScene,
 	createShaderMaterial,
+	createStorageBuffer,
 	removeFromScene,
 	setShaderFloat,
+	setShaderStorageBuffer,
 	setShaderUniform,
 	setThinInstanceCount,
 	setThinInstances,
+	updateStorageBuffer,
+	type EngineContext,
 	type Mesh,
+	type StorageBuffer,
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
@@ -31,6 +36,8 @@ export class LatticeSkin {
 	private readonly material: ShaderMaterial;
 	private readonly total: number;
 	private time = 0;
+	private engine: EngineContext | undefined;
+	private stateBuffer: StorageBuffer | undefined;
 
 	constructor({
 		scene,
@@ -41,7 +48,9 @@ export class LatticeSkin {
 		name = 'lattice',
 		sway = 14,
 		lost = 1,
-		ceiling = 290
+		ceiling = 290,
+		shader = 'lattice',
+		states = 0
 	}: {
 		scene: SceneContext;
 		shaders: ShaderManager;
@@ -55,12 +64,17 @@ export class LatticeSkin {
 		lost?: number;
 		/** The height at which a structure is wholly given to the fog. */
 		ceiling?: number;
+		/** Which shader dresses the cells. */
+		shader?: 'lattice' | 'pods';
+		/** How many things with a state of their own (a vec4 each, read by the shader as `podState`). */
+		states?: number;
 	}) {
 		this.mesh = voxelManager.getVoxel(name);
 		this.material = createShaderMaterial({
 			name,
-			...shaders.get('lattice'),
+			...shaders.get(shader),
 			attributes: ['position', 'normal'],
+			storageBuffers: states ? [{ name: 'podState', type: 'array<vec4<f32>>' }] : [],
 			uniforms: [
 				'view',
 				'viewProjection',
@@ -81,6 +95,15 @@ export class LatticeSkin {
 			backFaceCulling: true
 		});
 		this.mesh.material = this.material;
+		if (states) {
+			this.engine = scene.surface.engine;
+			this.stateBuffer = createStorageBuffer(
+				this.engine,
+				new Float32Array(states * 4),
+				`${name}-state`
+			);
+			setShaderStorageBuffer(this.material, 'podState', this.stateBuffer);
+		}
 		const { matrices, count } = packCells(cells);
 		this.total = count;
 		setThinInstances(this.mesh, matrices, count);
@@ -91,6 +114,11 @@ export class LatticeSkin {
 	get count() {
 		return this.total;
 	}
+
+	/** What each thing is doing, a vec4 each (see `pods.fragment.wgsl`). */
+	setStates = (states: Float32Array) => {
+		if (this.engine && this.stateBuffer) updateStorageBuffer(this.engine, this.stateBuffer, states);
+	};
 
 	/** Colour and focus (0..1) of each portal, by the portal's number. */
 	setTints = (tints: readonly [number, number, number, number][]) =>

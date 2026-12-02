@@ -30,7 +30,7 @@ import { VoxelField, type Voxel } from '$lib/engine/voxels/voxel-field';
 import { allCover } from '$lib/features/opening/world';
 import { live, type Live } from '$lib/features/system';
 import type { Aim } from '$lib/features/terminal';
-import { BUILDINGS as SECTION_BUILDINGS, type WardId, type Zone } from '$lib/features/topology';
+import { BUILDINGS as SECTION_BUILDINGS, type WardId } from '$lib/features/topology';
 import { eyeMood, huntLevel, type WatcherSnapshot } from '$lib/features/watcher';
 import { CitadelManager, generateCitadelVoxels } from './citadel';
 import { CloudManager } from './clouds';
@@ -46,11 +46,11 @@ import {
 	PLACES,
 	STREETS,
 	stopOf,
-	type Building,
 	type Street
 } from './plan';
 import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
 import { DOORS, doorMouth, portalCells } from './portals';
+import { allPodCells, POD_SLOTS, podWanted, PODS } from './pods';
 import { colossiCells, COLOSSI, latticeCells, nearCells, towerEye, wildCells } from './spires';
 import { SprayManager } from './spray';
 import { createStormState } from './storm';
@@ -62,14 +62,6 @@ export const CITY_THEME: RealmTheme = {
 	fogColor: [0.034, 0.01, 0.017],
 	fogDensity: 0.0036,
 	clearColor: [0.008, 0.012, 0.02]
-};
-
-/** The colour of each failure domain, so a zone can be followed through every ward. */
-export const ZONE_COLOUR: Record<Zone, Rgb> = {
-	a: [0.1, 0.62, 1],
-	b: [1, 0.62, 0.12],
-	c: [0.3, 1, 0.4],
-	w: [0.78, 0.5, 1]
 };
 
 const IRON: Rgb = [0.022, 0.024, 0.034];
@@ -84,6 +76,8 @@ const LOOK = { fov: 1.0, portraitFov: 1.4 };
 /** How near on screen a click must be to a bay (as a share of the screen's height). */
 const PICK_RADIUS = 0.2;
 const LID_LAG = 0.5;
+/** How fast a pod's light changes with its machine's state (seconds). */
+const POD_EASE = 0.35;
 const REACH_LAG = 0.18;
 
 /** The sea: its voxels are this far apart, over this many cells each way from the centre. */
@@ -111,24 +105,6 @@ const insideAMegalith = (x: number, z: number, margin = 0) =>
 			Math.abs(x - w.centre[0]) < MEGALITH.half + margin &&
 			Math.abs(z - w.centre[2]) < MEGALITH.half + margin
 	);
-
-/** One machine's bay: a lit panel set into the face of its megalith. */
-export const buildingVoxels = (b: Building): Voxel[] => {
-	const [x, y, z] = b.at;
-	const glow = ZONE_COLOUR[b.zone];
-	return voxelsOf((put) => {
-		// a dark frame standing proud of the stone, and the lit windows set in it
-		put(x, y, z, { s: [0.9, b.size, b.size], c: [0.01, 0.012, 0.018] });
-		put(x - 0.2, y + b.size / 2, z, { s: [1.2, 0.6, b.size + 1.2] });
-		put(x - 0.2, y - b.size / 2, z, { s: [1.2, 0.6, b.size + 1.2] });
-		for (const side of [-1, 1])
-			put(x - 0.2, y, z + (side * (b.size + 0.6)) / 2, { s: [1.2, b.size, 0.6] });
-		for (let row = 0; row < 4; row++)
-			for (let col = 0; col < 4; col++) {
-				put(x - 0.7, y - 4.5 + row * 3, z - 4.5 + col * 3, { s: [0.4, 2, 2], c: glow, e: 1.6 });
-			}
-	});
-};
 
 /** The skyway between two wards: a deck on piles, rails, and light along its edge. */
 export const skywayVoxels = (street: Street): Voxel[] => {
@@ -203,8 +179,6 @@ export const wardsNear = (from: WardId, hops = NEAR_STREETS): Set<WardId> => {
 	return seen;
 };
 
-type Lamp = { field: VoxelField; building: Building };
-
 export class CityRealm implements Realm {
 	readonly id = HUB_ID;
 	readonly theme = CITY_THEME;
@@ -236,9 +210,11 @@ export class CityRealm implements Realm {
 	private readonly colossi: LatticeSkin;
 	/** The five doors. */
 	private readonly portals: LatticeSkin;
+	/** The machines as pods, and what each is doing (a vec4 each; eased, so a change is a fade). */
+	private readonly pods: LatticeSkin;
+	private readonly podStates = new Float32Array(POD_SLOTS * 4);
 	private readonly cover: VoxelField;
 	private readonly skyways: VoxelField;
-	private readonly lamps: Lamp[] = [];
 	private readonly beacons = new Map<string, VoxelField>();
 	private readonly streets: { street: Street; field: VoxelField }[] = [];
 	private readonly fields: VoxelField[];
@@ -344,16 +320,23 @@ export class CityRealm implements Realm {
 			name: 'city-portals',
 			sway: 4
 		});
+		this.pods = new LatticeSkin({
+			scene,
+			shaders,
+			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			cells: allPodCells(),
+			accent: [1, 0.04, 0.07],
+			name: 'city-pods',
+			shader: 'pods',
+			states: POD_SLOTS
+		});
+		this.podStates.fill(0);
 		this.cover = field('cover', allCover(random), 0.4, 0.04);
 		this.skyways = field(
 			'skyways',
 			STREETS.flatMap((s) => skywayVoxels(s)),
 			0.35
 		);
-		// a section's building is a door, drawn by `portals`, not a bay
-		const doorMachines = Object.values(SECTION_BUILDINGS).map((b) => b.machine);
-		for (const building of BUILDINGS.filter((b) => !doorMachines.includes(b.machine)))
-			this.lamps.push({ field: field(building.machine, buildingVoxels(building), 0.3), building });
 		for (const building of BUILDINGS.filter((b) =>
 			['ledger', 'log', 'control'].includes(b.service)
 		)) {
@@ -388,7 +371,6 @@ export class CityRealm implements Realm {
 		this.fields = [
 			this.cover,
 			this.skyways,
-			...this.lamps.map((l) => l.field),
 			...this.beacons.values(),
 			...this.streets.map((s) => s.field)
 		];
@@ -401,6 +383,7 @@ export class CityRealm implements Realm {
 			this.wild,
 			this.colossi,
 			this.portals,
+			this.pods,
 			...this.fields
 		])
 			this.disposable.add(part);
@@ -457,7 +440,7 @@ export class CityRealm implements Realm {
 	};
 
 	chaos = (amount: number, focus: Vec3Tuple) => {
-		for (const skin of [this.lattice, this.wild, this.colossi, this.portals])
+		for (const skin of [this.lattice, this.wild, this.colossi, this.portals, this.pods])
 			skin.setChaos(amount, focus);
 		this.fields.forEach((f) => f.setChaos(amount, focus));
 	};
@@ -546,6 +529,7 @@ export class CityRealm implements Realm {
 		this.wild.setActive(active);
 		this.colossi.setActive(active);
 		this.portals.setActive(active);
+		this.pods.setActive(active);
 		this.near = '';
 		this.fields.forEach((f) => f.setActive(active && !this.far.has(f)));
 		this.staged = undefined;
@@ -608,6 +592,7 @@ export class CityRealm implements Realm {
 		this.wild.update(dt);
 		this.colossi.update(dt);
 		this.portals.update(dt);
+		this.pods.update(dt);
 		this.portals.setTints(
 			DOORS.map((section) => {
 				const [r, g, b] = getLocation(section)?.accent ?? [1, 1, 1];
@@ -617,16 +602,7 @@ export class CityRealm implements Realm {
 		);
 		this.cull();
 		this.fields.forEach((f) => !this.far.has(f) && f.update(dt));
-		for (const { field, building } of this.lamps) {
-			const up = this.engine.isUp(building.machine);
-			const lit = this.lit(building.ward);
-			const section = Object.entries(SECTION_BUILDINGS).find(
-				([, b]) => b.machine === building.machine
-			)?.[0];
-			const reached = section ? (this.reach.get(section) ?? 0) : 0;
-			field.setPower(up && lit ? 1 : 0.04);
-			field.setHeat(Math.max(reached, up && this.engine.isSlow(building.machine) ? 0.8 : 0));
-		}
+		this.showPods(dt);
 		for (const [machine, field] of this.beacons)
 			field.setPower(this.engine.isLeader(machine) ? 1 : 0);
 		const load = Math.min(1, this.engine.load / 40);
@@ -646,7 +622,7 @@ export class CityRealm implements Realm {
 		}
 	};
 
-	/** Draw only what is near the camera's ward: its lamps, beacons and pulses. */
+	/** Draw only what is near the camera's ward: its beacons and pulses. */
 	private cull = () => {
 		const near = wardsNear(this.here);
 		const key = [...near].sort().join();
@@ -659,9 +635,29 @@ export class CityRealm implements Realm {
 			else this.far.add(field);
 			field.setActive(drawn);
 		};
-		for (const { field, building } of this.lamps) wanted(field, building.ward);
 		for (const [machine, field] of this.beacons) wanted(field, buildingOf(machine).ward);
 		for (const { street, field } of this.streets) wanted(field, street.from, street.to);
+	};
+
+	/** What each pod shows: whether its machine runs, is slow, cordoned, or out of the fleet's sight. */
+	private showPods = (dt: number) => {
+		const ease = 1 - Math.exp(-dt / POD_EASE);
+		const nodes = this.engine.city.controlView()?.orchestrator.nodes;
+		PODS.forEach((building, i) => {
+			const { machine, ward } = building;
+			const wanted = podWanted({
+				up: this.engine.isUp(machine),
+				slow: this.engine.isSlow(machine),
+				cordoned: this.engine.city.isCordoned(machine),
+				unheard: !!nodes && nodes.get(machine)?.ready === false,
+				lit: this.lit(ward)
+			});
+			for (let k = 0; k < 4; k++) {
+				const at = i * 4 + k;
+				this.podStates[at] += (wanted[k] - this.podStates[at]) * ease;
+			}
+		});
+		this.pods.setStates(this.podStates);
 	};
 
 	/** A street is alive while some machine at each end is running. */
