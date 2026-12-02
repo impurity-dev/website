@@ -2,3 +2,4 @@
 export { DEFAULT_VOLUME, SoundEngine, sound } from './engine';
 export { soundMood } from './mood';
 export { type Effect } from './synth';
+export { warpCues, type Cue, type Direction, type Moments } from './warp';

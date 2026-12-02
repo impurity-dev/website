@@ -563,7 +563,8 @@ export class EntryController extends Controller {
 		this.jump = { plan, from, to: destination, elapsed: 0, swapped: false };
 		this.events.emit('world.travelling', {
 			to,
-			duration: durationOf(plan.portal ? PORTAL_TIMING : TIMING)
+			duration: durationOf(plan.portal ? PORTAL_TIMING : TIMING),
+			portal: plan.portal ? plan.direction : undefined
 		});
 	};
 

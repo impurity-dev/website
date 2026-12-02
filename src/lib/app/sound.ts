@@ -7,6 +7,7 @@ import { story } from '$lib/features/opening';
 import type { SoundEngine } from '$lib/features/audio';
 import { soundMood } from '$lib/features/audio';
 import type { Effect } from '$lib/features/audio';
+import { TRIP } from '$lib/engine/scene/transition';
 
 const WATCHER_SOUNDS: Partial<Record<WatcherEvent, Effect>> = {
 	stirring: 'stirring',
@@ -38,6 +39,7 @@ export const directSound = (sound: SoundEngine, watcher: Watcher, events: EventB
 
 	let flash: ReturnType<typeof setTimeout> | undefined;
 	let reaching: string | undefined;
+	let warping: { trip: ReturnType<SoundEngine['warp']>; at: number } | undefined;
 	let said = story.snapshot().serial;
 	const off = [
 		story.subscribe(({ message, serial }) => {
@@ -50,8 +52,21 @@ export const directSound = (sound: SoundEngine, watcher: Watcher, events: EventB
 			const effect = WATCHER_SOUNDS[what];
 			if (effect) sound.play(effect);
 		}),
-		events.on('world.travelling', () => sound.play('travel')),
-		events.on('world.arrived', () => sound.play('arrive')),
+		events.on('world.travelling', ({ portal }) => {
+			// a trip through a door has a score of its own; any other jump has the old whoosh
+			if (!portal) return sound.play('travel');
+			warping = { trip: sound.warp(portal, TRIP), at: performance.now() };
+		}),
+		events.on('world.arrived', () => {
+			if (!warping) return sound.play('arrive');
+			// cut short (a tap or Escape): the rest of the trip is faded, and the arrival is heard
+			const early = performance.now() - warping.at < (TRIP.total - 0.4) * 1000;
+			if (early) {
+				warping.trip?.stop();
+				sound.play('arrive');
+			}
+			warping = undefined;
+		}),
 		events.on('shell.aimed', ({ to }) => {
 			if (to && to !== reaching) sound.play('reach');
 			reaching = to;
