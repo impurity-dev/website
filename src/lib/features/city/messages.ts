@@ -13,7 +13,9 @@ export type CityCommands = {
 	/** Move a slot of keys to another shard, or spread them evenly (no slot). */
 	'city.rebalance': { slot?: number; to?: number };
 	/** What the control plane has decided: where each slot is, or what jobs are placed. */
-	'city.report': { what: 'slots' | 'jobs' };
+	'city.report': { what: 'slots' | 'jobs' | 'top' | 'logs'; machine?: string };
+	/** Follow one request through the city, or read how far the one being followed has got. */
+	'city.trace': { id?: string };
 };
 
 export type CityReplies = {
@@ -23,6 +25,7 @@ export type CityReplies = {
 	'city.cordon': { ok: boolean; said: string };
 	'city.rebalance': { ok: boolean; said: string };
 	'city.report': { lines: string[] };
+	'city.trace': { id?: string; lines: string[]; done: boolean };
 };
 
 export type CityEvents = {

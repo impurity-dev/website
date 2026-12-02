@@ -83,6 +83,9 @@ const HARMLESS = [
 	'look',
 	'slots',
 	'jobs',
+	'top',
+	'logs',
+	'trace',
 	// the answers to a question the shell has asked (leaving for the plain résumé)
 	'y',
 	'yes',

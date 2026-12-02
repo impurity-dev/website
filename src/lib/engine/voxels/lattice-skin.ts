@@ -35,6 +35,9 @@ export class LatticeSkin {
 	private readonly mesh: Mesh;
 	private readonly material: ShaderMaterial;
 	private readonly total: number;
+	private shown = 0;
+	private room = 0;
+	private visible = true;
 	private time = 0;
 	private engine: EngineContext | undefined;
 	private stateBuffer: StorageBuffer | undefined;
@@ -50,7 +53,8 @@ export class LatticeSkin {
 		lost = 1,
 		ceiling = 290,
 		shader = 'lattice',
-		states = 0
+		states = 0,
+		room = 0
 	}: {
 		scene: SceneContext;
 		shaders: ShaderManager;
@@ -68,6 +72,8 @@ export class LatticeSkin {
 		shader?: 'lattice' | 'pods';
 		/** How many things with a state of their own (a vec4 each, read by the shader as `podState`). */
 		states?: number;
+		/** The most cells `setCells` may put in, for a skin whose cells change. */
+		room?: number;
 	}) {
 		this.mesh = voxelManager.getVoxel(name);
 		this.material = createShaderMaterial({
@@ -107,6 +113,8 @@ export class LatticeSkin {
 		}
 		const { matrices, count } = packCells(cells);
 		this.total = count;
+		this.shown = count;
+		this.room = Math.max(count, room);
 		setThinInstances(this.mesh, matrices, count);
 		addToScene(scene, this.mesh);
 		this.disposable.addSubscriber(() => removeFromScene(scene, this.mesh));
@@ -115,6 +123,17 @@ export class LatticeSkin {
 	get count() {
 		return this.total;
 	}
+
+	/**
+	 * Put other cells in the skin, up to as many as it was made with room for: for a few things
+	 * that move about, moved by the page rather than the shader.
+	 */
+	setCells = (cells: readonly Cell[]) => {
+		const { matrices, count } = packCells(cells);
+		this.shown = Math.min(count, this.room);
+		setThinInstances(this.mesh, matrices, this.shown);
+		if (this.visible) setThinInstanceCount(this.mesh, this.shown);
+	};
 
 	/** What each thing is doing, a vec4 each (see `pods.fragment.wgsl`). */
 	setStates = (states: Float32Array) => {
@@ -136,7 +155,10 @@ export class LatticeSkin {
 
 	setAccent = (accent: Rgb) => setShaderUniform(this.material, 'accent', [...accent, 1]);
 
-	setActive = (active: boolean) => setThinInstanceCount(this.mesh, active ? this.total : 0);
+	setActive = (active: boolean) => {
+		this.visible = active;
+		setThinInstanceCount(this.mesh, active ? this.shown : 0);
+	};
 
 	update = (dt: number) => {
 		this.time += dt;

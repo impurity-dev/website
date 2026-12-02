@@ -4,6 +4,7 @@
 	import { TerminalManager, type Line, type Terminal } from '$lib/features/terminal';
 	import { DEFAULT_VOLUME, sound } from '$lib/features/audio';
 	import { complete, realmOf } from '$lib/content/fs';
+	import { MACHINES } from '$lib/features/topology';
 	import { fleet } from '$lib/features/watcher';
 	import { DOWN_SECONDS, RESTART_SECONDS, SERVICES, services } from '$lib/features/watcher';
 	import { story } from '$lib/features/opening';
@@ -374,6 +375,7 @@
 	const WORDS = {
 		hunt: () => DISTRICTS.map((d) => d.realm),
 		walk: () => hunt.ways,
+		logs: () => MACHINES.map((m) => m.id),
 		blackout: () => ['exit'],
 		theme: () => THEMES.map((t) => t.id),
 		audio: () => ['on', 'off'],

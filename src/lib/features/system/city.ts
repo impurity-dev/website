@@ -10,7 +10,9 @@ import { alertsFrom, type Alert, type Sample } from './alerts';
 import { Env } from './env';
 import type { Message } from './messages';
 import { Workload, type Request } from './workload';
+import { ORCH } from './services/orchestrator';
 import { Agent } from './services/agent';
+import { Telemetry } from './telemetry';
 import { Cache } from './services/cache';
 import { Control, type Said } from './services/control';
 import { Gateway } from './services/gateway';
@@ -32,6 +34,8 @@ export class City {
 	readonly world: World<Message>;
 	readonly env = new Env();
 	readonly workload: Workload;
+	/** What the machines' talk shows: traffic between wards, load, and the path of a followed request. */
+	readonly telemetry = new Telemetry();
 	private n = 0;
 	readonly history: Sample[] = [];
 	alerts: Alert[] = [];
@@ -141,6 +145,7 @@ export class City {
 			const actor = world.actor<Starts & never>(m.id) as unknown as Partial<Starts> | undefined;
 			actor?.boot?.(world.contextOf(m.id));
 		}
+		world.network.observe = this.telemetry.note;
 		world.after = this.step;
 	}
 
@@ -232,7 +237,7 @@ export class City {
 	};
 
 	/** One request, in at a named edge machine. */
-	accept = (to: string, request: Request, done?: (ok: boolean) => void) => {
+	accept = (to: string, request: Request, done?: (ok: boolean) => void, trace?: string) => {
 		const ingress = this.world.actor<Ingress>(to)!;
 		ingress.accept(
 			this.world.contextOf(to),
@@ -243,7 +248,8 @@ export class City {
 			(result) => {
 				this.workload.heard(request, result);
 				done?.(result.ok);
-			}
+			},
+			trace
 		);
 	};
 
@@ -282,6 +288,46 @@ export class City {
 		this.ask(undefined, (c, ctx) => c.beginMove(ctx, slot, to));
 	/** Spread the slots evenly across the shards. */
 	evenOut = (): Said => this.ask(undefined, (c, ctx) => c.evenOut(ctx));
+
+	/** Follow one request through the city: read a key at the edge, and watch where it goes. */
+	trace = (
+		key = 'count:hot',
+		edge = idsOf('ingress').find((id) => this.world.isUp(id))
+	): string | undefined => {
+		if (!edge) return undefined;
+		const id = `trace/${this.traces++}`;
+		this.telemetry.begin(id, this.now);
+		this.accept(
+			edge,
+			{
+				id,
+				client: 'trace',
+				op: { kind: 'read', key },
+				priority: 'critical'
+			},
+			(ok) => this.telemetry.finish(id, this.now, ok),
+			id
+		);
+		return id;
+	};
+	private traces = 0;
+
+	/** The job a machine is running, and how far along it is (0..1). */
+	jobOn = (machine: string): { name: string; epoch: number; progress: number } | undefined => {
+		const agent = this.world.agent<Agent>(machine);
+		const [first] = agent?.running ?? [];
+		if (!first || !this.world.isUp(machine)) return undefined;
+		const [name, job] = first;
+		return {
+			name,
+			epoch: job.epoch,
+			progress: Math.min(1, (this.now - job.startedAt) / ORCH.jobRun)
+		};
+	};
+
+	/** Seconds since a machine last told the control plane it was alive. */
+	sinceBeat = (machine: string) =>
+		(this.now - (this.world.agent<Agent>(machine)?.lastBeat ?? -Infinity)) / 1000;
 
 	/** Whether a machine has been told to stand aside. */
 	isCordoned = (id: string) => this.world.agent<Agent>(id)?.cordoned === true;

@@ -38,7 +38,7 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     }
 
     // a way between wards: its own colour, a light carried along it, dimmed with the skin's power
-    if (input.vKind > 7.5) {
+    if (input.vKind > 7.5 && input.vKind < 10.5) {
         let canal = input.vKind > 8.5 && input.vKind < 9.5;
         let span = input.vKind > 9.5;
         var way = vec3<f32>(1.0, 0.7, 0.3);
@@ -46,6 +46,16 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         if (span) { way = vec3<f32>(0.78, 0.5, 1.0); }
         let carried = pow(0.5 + 0.5 * sin(input.vAlong * 70.0 - time * 1.1), 6.0);
         col = way * (0.05 + edge * 0.5 + 0.45 * carried) * shaderUniforms.power;
+    }
+
+    // a slot of keys, in the colour of the shard that holds it, white while it is being moved
+    if (input.vKind > 12.5) {
+        var shard = vec3<f32>(0.1, 0.62, 1.0);
+        if (input.vAlong > 0.25) { shard = vec3<f32>(1.0, 0.62, 0.12); }
+        if (input.vAlong > 0.75) { shard = vec3<f32>(0.3, 1.0, 0.4); }
+        let moving = input.vSeed > 0.5;
+        let flare = 0.6 + 0.4 * sin(time * 7.0);
+        col = shard * (0.25 + edge * 0.9) + select(vec3<f32>(0.0), vec3<f32>(1.0, 0.95, 0.8) * flare * (0.4 + edge), moving);
     }
 
     col = applyFog(col, input.fFogDistance);

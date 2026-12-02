@@ -274,6 +274,49 @@ describe('moving about the city by command', () => {
 		expect(engine.city.isCordoned('platform-a')).toBe(true);
 	});
 
+	it('says what every machine is doing, what the log holds, and follows a request hop by hop', () => {
+		const { commands, engine } = setup();
+		for (let i = 0; i < 600; i++) engine.step(0.1);
+		const top = commands.ask('city.report', { what: 'top' })!.lines;
+		expect(top[0]).toMatch(/^(\d+) machines, \1 up/);
+		const total = Number(/^(\d+)/.exec(top[0])![1]);
+		expect(total).toBeGreaterThan(40);
+		expect(top.length).toBe(18);
+		commands.ask('city.fail', { target: 'cache-b' });
+		for (let i = 0; i < 80; i++) engine.step(0.1);
+		expect(commands.ask('city.report', { what: 'top' })!.lines.join('\n')).toMatch(
+			new RegExp(`${total - 1} up`)
+		);
+		const logs = commands.ask('city.report', { what: 'logs', machine: 'cache-b' })!.lines;
+		expect(logs.join('\n')).toMatch(/cache-b died/);
+		expect(commands.ask('city.report', { what: 'logs', machine: 'nowhere-z' })!.lines[0]).toMatch(
+			/nothing logged about/
+		);
+		const started = commands.ask('city.trace', {})!;
+		expect(started.id).toBeDefined();
+		for (let i = 0; i < 50; i++) engine.step(0.1);
+		const traced = commands.ask('city.trace', { id: started.id })!;
+		expect(traced.done).toBe(true);
+		expect(traced.lines.length).toBeGreaterThan(5);
+		expect(traced.lines[0]).toMatch(/ingress-\w asks gateway-\w/);
+		expect(commands.ask('city.trace', { id: 'nope' })!.lines[0]).toMatch(/no such request/);
+	});
+
+	it('reports each machine’s health for the map, leaders included', () => {
+		const { commands, engine } = setup();
+		for (let i = 0; i < 400; i++) engine.step(0.1);
+		const well = engine.health();
+		expect(Object.values(well).every((h) => h.state === 'ok')).toBe(true);
+		expect(Object.values(well).filter((h) => h.leader).length).toBeGreaterThanOrEqual(5);
+		commands.ask('city.fail', { target: 'cache-b' });
+		commands.ask('city.cordon', { machine: 'platform-a', on: true });
+		for (let i = 0; i < 120; i++) engine.step(0.1);
+		const hurt = engine.health();
+		expect(hurt['cache-b'].state).toBe('down');
+		expect(hurt['platform-a'].state).toBe('cordoned');
+		expect(hurt['cache-a'].state).toBe('ok');
+	});
+
 	it('runs the live city only as far as the frames ask, and never in one great leap', () => {
 		const { engine } = setup();
 		expect(engine.started).toBe(false);

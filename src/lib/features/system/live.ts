@@ -14,6 +14,9 @@ const SPEED = 1;
 /** However long a frame took, never run more than this much at once. */
 const MAX_FRAME = 0.1;
 
+/** How a machine is, in a word. */
+export type Health = 'ok' | 'slow' | 'down' | 'cordoned' | 'unheard';
+
 export type Fault = { ok: true; said: string } | { ok: false; error: string };
 
 export class Live {
@@ -86,7 +89,9 @@ export class Live {
 		slot === undefined || to === undefined ? this.city.evenOut() : this.city.moveSlot(slot, to);
 
 	/** What the control plane has decided, as lines to read. */
-	report = (what: 'slots' | 'jobs'): string[] => {
+	report = (what: 'slots' | 'jobs' | 'top' | 'logs', machine?: string): string[] => {
+		if (what === 'top') return this.top();
+		if (what === 'logs') return this.logs(machine);
 		const control = this.city.controlView();
 		if (!control) return ['the control plane is not up'];
 		if (what === 'slots') {
@@ -108,6 +113,85 @@ export class Live {
 			(j) =>
 				`${j.name.padEnd(12)} ${j.done ? 'done' : 'running'} on ${j.node ?? '(not placed)'} epoch ${j.epoch}`
 		);
+	};
+
+	/** How every machine is, for a map: its state, and whether it leads its group. */
+	health = (): Record<string, { state: Health; leader: boolean }> => {
+		const nodes = this.city.controlView()?.orchestrator.nodes;
+		return Object.fromEntries(
+			MACHINES.map((m) => [
+				m.id,
+				{
+					state: !this.isUp(m.id)
+						? 'down'
+						: this.city.isCordoned(m.id)
+							? 'cordoned'
+							: nodes?.get(m.id)?.ready === false
+								? 'unheard'
+								: this.isSlow(m.id)
+									? 'slow'
+									: 'ok',
+					leader: this.isLeader(m.id)
+				} as const
+			])
+		);
+	};
+
+	/** What each machine is doing, busiest first: a line each, like `top`. */
+	top = (): string[] => {
+		const { city } = this;
+		const nodes = city.controlView()?.orchestrator.nodes;
+		const rows = MACHINES.map((m) => {
+			const up = this.isUp(m.id);
+			const state = !up
+				? 'DOWN'
+				: city.isCordoned(m.id)
+					? 'cordoned'
+					: nodes?.get(m.id)?.ready === false
+						? 'unheard'
+						: this.isSlow(m.id)
+							? 'slow'
+							: 'ok';
+			const role = this.isLeader(m.id) ? 'leader' : '';
+			const job = city.jobOn(m.id);
+			const load = city.telemetry.load(m.id, city.now);
+			return {
+				load,
+				line: `${m.id.padEnd(13)} ${m.service.padEnd(10)} ${state.padEnd(9)} ${load.toFixed(1).padStart(5)}/s  ${role.padEnd(7)} ${job ? `${job.name} ${Math.round(job.progress * 100)}%` : ''}`.trimEnd()
+			};
+		});
+		const head = `${MACHINES.length} machines, ${rows.filter((r) => !r.line.includes(' DOWN ')).length} up; ${this.load.toFixed(0)} requests/s arriving; control leader ${city.controlLeader()?.self ?? 'none'}`;
+		return [
+			head,
+			'machine       service    state      load  role    job',
+			...rows
+				.sort((a, b) => b.load - a.load)
+				.slice(0, 16)
+				.map((r) => r.line)
+		];
+	};
+
+	/** The city's own log, newest last: all of it, or only what names a machine. */
+	logs = (machine?: string): string[] => {
+		const events = this.city.world.events.filter((e) => !machine || e.text.includes(machine));
+		if (!events.length) return [machine ? `nothing logged about ${machine}` : 'nothing logged yet'];
+		return events
+			.slice(-14)
+			.map((e) => `${(e.at / 1000).toFixed(1).padStart(7)}s ${e.kind.padEnd(9)} ${e.text}`);
+	};
+
+	/** Follow a request: start one (no id) or read how far a started one has got. */
+	trace = (id?: string): { id?: string; lines: string[]; done: boolean } => {
+		const { city } = this;
+		const started = id ?? city.trace();
+		if (!started) return { lines: ['trace: the edge is down'], done: true };
+		const trace = city.telemetry.traces.get(started);
+		if (!trace) return { id: started, lines: ['trace: no such request'], done: true };
+		const lines = trace.hops.map(
+			(h) =>
+				`${((h.at - trace.started) / 1000).toFixed(3).padStart(7)}s ${h.what === 'req' ? '->' : '<-'} ${h.from} ${h.what === 'req' ? 'asks' : h.ok === false ? `is refused (${h.error ?? 'no'}) by` : 'answers'} ${h.to}`
+		);
+		return { id: started, lines, done: !!trace.done };
 	};
 
 	repair = () => {

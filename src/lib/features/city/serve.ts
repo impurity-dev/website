@@ -58,7 +58,8 @@ export const serveCity = (
 		}),
 		bus.handle('city.cordon', ({ machine, on }) => engine.cordon(machine, on)),
 		bus.handle('city.rebalance', ({ slot, to }) => engine.rebalance(slot, to)),
-		bus.handle('city.report', ({ what }) => ({ lines: engine.report(what) })),
+		bus.handle('city.report', ({ what, machine }) => ({ lines: engine.report(what, machine) })),
+		bus.handle('city.trace', ({ id }) => engine.trace(id)),
 		bus.handle('city.repair', () => {
 			engine.repair();
 			return true;

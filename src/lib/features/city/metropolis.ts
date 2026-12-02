@@ -42,14 +42,17 @@ import {
 	MEGALITH,
 	neighbours,
 	PLACES,
+	placeOf,
 	STREETS,
 	stopOf,
 	type Street
 } from './plan';
 import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
 import { DOORS, doorMouth, portalCells } from './portals';
-import { SKYWAY, streetCells } from './streets';
+import { pulseHeat, SKYWAY, streetCells, wayPower } from './streets';
 import { allPodCells, POD_SLOTS, podWanted } from './pods';
+import { homeOf, SLOTS } from '$lib/features/system';
+import { allLotCells, lotTargets } from './slots';
 import {
 	cloudCells,
 	colossiCells,
@@ -83,6 +86,10 @@ const PICK_RADIUS = 0.2;
 const LID_LAG = 0.5;
 /** How fast a pod's light changes with its machine's state (seconds). */
 const POD_EASE = 0.35;
+/** How fast a lot of keys crosses between the shards (seconds). */
+const LOT_EASE = 0.6;
+/** Records the other region may be behind by before its pod looks uneasy. */
+const MIRROR_BEHIND = 80;
 const REACH_LAG = 0.18;
 
 /** The sea: its voxels are this far apart, over this many cells each way from the centre. */
@@ -139,6 +146,8 @@ export class CityRealm implements Realm {
 	readonly ceiling = 260;
 	/** The tower's eye is the Watcher's, drawn in front of the tower. */
 	readonly hostEye: HostEye = (() => {
+		// eslint-disable-next-line @typescript-eslint/no-this-alias
+		const self = this;
 		const eye = towerEye();
 		return {
 			placement: {
@@ -148,7 +157,10 @@ export class CityRealm implements Realm {
 				up: [0, 1, 0],
 				normal: [-1, 0, 0]
 			},
-			screen: [0, 0.3],
+			// the eye looks toward whichever ward is doing worst, and straight out when all is well
+			get screen(): [number, number] {
+				return self.gaze();
+			},
 			drawn: true
 		};
 	})();
@@ -166,6 +178,10 @@ export class CityRealm implements Realm {
 	/** The machines as pods, and what each is doing (a vec4 each; eased, so a change is a fade). */
 	private readonly pods: LatticeSkin;
 	private readonly podStates = new Float32Array(POD_SLOTS * 8);
+	/** The slots of keys as lots, on the shard that holds each. */
+	private readonly lots: LatticeSkin;
+	private readonly lotAt: Vec3Tuple[] = [];
+	private lotsDrawn = false;
 	/** The wreckage the opening hides behind, out on the water west of the harbour. */
 	private readonly cover: LatticeSkin;
 	/** The ways between wards, a skin each so one can go dark on its own. */
@@ -284,6 +300,17 @@ export class CityRealm implements Realm {
 			states: POD_SLOTS * 2
 		});
 		this.podStates.fill(0);
+		const owners = Array.from({ length: SLOTS }, (_, slot) => homeOf(slot));
+		const start = lotTargets(owners).map((p) => [...p] as Vec3Tuple);
+		this.lots = new LatticeSkin({
+			scene,
+			shaders,
+			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			cells: allLotCells(start, owners),
+			accent: [1, 0.04, 0.07],
+			name: 'city-lots',
+			sway: 2
+		});
 		this.cover = new LatticeSkin({
 			scene,
 			shaders,
@@ -324,6 +351,7 @@ export class CityRealm implements Realm {
 			this.colossi,
 			this.portals,
 			this.pods,
+			this.lots,
 			this.cover,
 			...this.roads.map((r) => r.skin),
 			...this.fields
@@ -389,6 +417,7 @@ export class CityRealm implements Realm {
 			this.colossi,
 			this.portals,
 			this.pods,
+			this.lots,
 			...this.roads.map((r) => r.skin)
 		])
 			skin.setChaos(amount, focus);
@@ -479,6 +508,7 @@ export class CityRealm implements Realm {
 		this.colossi.setActive(active);
 		this.portals.setActive(active);
 		this.pods.setActive(active);
+		this.lots.setActive(active);
 		this.cover.setActive(active && wardsNear(this.here).has('harbour'));
 		this.roads.forEach((r) => r.skin.setActive(active));
 		this.near = '';
@@ -543,12 +573,10 @@ export class CityRealm implements Realm {
 		this.colossi.update(dt);
 		this.portals.update(dt);
 		this.pods.update(dt);
+		this.lots.update(dt);
+		this.showLots(dt);
 		this.cover.update(dt);
-		for (const { street, skin } of this.roads) {
-			skin.update(dt);
-			const cut = street.kind === 'bridge' && this.engine.bridgeCut;
-			skin.setPower(cut || !this.streetAlive(street) ? 0.04 : 1);
-		}
+		for (const { skin } of this.roads) skin.update(dt);
 		this.portals.setTints(
 			DOORS.map((section) => {
 				const [r, g, b] = getLocation(section)?.accent ?? [1, 1, 1];
@@ -559,20 +587,36 @@ export class CityRealm implements Realm {
 		this.cull();
 		this.fields.forEach((f) => !this.far.has(f) && f.update(dt));
 		this.showPods(dt);
-		const load = Math.min(1, this.engine.load / 40);
+		const { city } = this.engine;
+		const lag = Math.max(0, ...city.of('graph').map((id) => city.lag(id)));
 		for (const { street, field } of this.streets) {
+			const [a, b] = [street.from, street.to];
+			const rate = city.telemetry.rate(a, b, city.now);
 			const cut = street.kind === 'bridge' && this.engine.bridgeCut;
+			const canal = street.kind === 'canal' || street.kind === 'outbox';
 			field.setPower(cut || !this.streetAlive(street) ? 0.03 : 1);
 			const signalled =
 				this.signalled &&
-				((street.from === this.signalled.from && street.to === this.signalled.to) ||
-					(street.from === this.signalled.to && street.to === this.signalled.from));
+				((a === this.signalled.from && b === this.signalled.to) ||
+					(a === this.signalled.to && b === this.signalled.from));
 			if (signalled) {
 				field.setPower(1);
 				field.setHeat(1);
 				continue;
 			}
-			field.setHeat(street.kind === 'canal' || street.kind === 'outbox' ? 0.35 : load * 0.6);
+			field.setHeat(
+				pulseHeat({ rate, failures: city.telemetry.failures(a, b, city.now), lag: canal ? lag : 0 })
+			);
+		}
+		for (const { street, skin } of this.roads) {
+			const rate = city.telemetry.rate(street.from, street.to, city.now);
+			skin.setPower(
+				wayPower({
+					alive: this.streetAlive(street),
+					cut: street.kind === 'bridge' && this.engine.bridgeCut,
+					rate
+				})
+			);
 		}
 	};
 
@@ -594,27 +638,67 @@ export class CityRealm implements Realm {
 		for (const { street, field } of this.streets) wanted(field, street.from, street.to);
 	};
 
-	/** What each pod shows: whether its machine runs, is slow, cordoned, or out of the fleet's sight. */
+	/** What each pod shows: how its machine is doing, its heartbeat, its job, and how busy it is. */
 	private showPods = (dt: number) => {
 		const ease = 1 - Math.exp(-dt / POD_EASE);
-		const nodes = this.engine.city.controlView()?.orchestrator.nodes;
+		const { city } = this.engine;
+		const nodes = city.controlView()?.orchestrator.nodes;
 		BUILDINGS.forEach((building, i) => {
 			const { machine, ward } = building;
+			const behind = building.service === 'mirror' && city.lag(machine) > MIRROR_BEHIND;
 			const wanted = podWanted({
 				up: this.engine.isUp(machine),
-				slow: this.engine.isSlow(machine),
-				cordoned: this.engine.city.isCordoned(machine),
+				slow: this.engine.isSlow(machine) || behind,
+				cordoned: city.isCordoned(machine),
 				unheard: !!nodes && nodes.get(machine)?.ready === false,
-				lit: this.lit(ward)
+				lit: this.lit(ward),
+				leads: this.engine.isLeader(machine),
+				sinceBeat: city.sinceBeat(machine),
+				job: city.jobOn(machine)?.progress ?? 0,
+				load: city.telemetry.load(machine, city.now)
 			});
-			// two entries for each machine: how it is doing, then whether it leads its group
-			const target = [...wanted, this.engine.isLeader(machine) ? 1 : 0];
-			for (let k = 0; k < 5; k++) {
-				const at = i * 8 + (k < 4 ? k : 4);
-				this.podStates[at] += (target[k] - this.podStates[at]) * ease;
-			}
+			// two entries for each machine; a heartbeat and a job's progress are shown as they are
+			wanted.forEach((target, k) => {
+				const at = i * 8 + k;
+				this.podStates[at] =
+					k === 5 || k === 6 ? target : this.podStates[at] + (target - this.podStates[at]) * ease;
+			});
 		});
 		this.pods.setStates(this.podStates);
+	};
+
+	/** Where the eye looks: toward the ward with the most machines in trouble, if any. */
+	gaze = (): [number, number] => {
+		const trouble = new Map<WardId, number>();
+		for (const b of BUILDINGS) {
+			const bad = !this.engine.isUp(b.machine) ? 1 : this.engine.isSlow(b.machine) ? 0.5 : 0;
+			if (bad) trouble.set(b.ward, (trouble.get(b.ward) ?? 0) + bad);
+		}
+		const [worst] = [...trouble].sort((a, b) => b[1] - a[1])[0] ?? [];
+		if (!worst) return [0, 0.3];
+		const away = placeOf(worst).centre[0] - placeOf(this.here).centre[0];
+		return [Math.max(-1, Math.min(1, away / 500)) * 0.9, 0.3];
+	};
+
+	/** The lots of slots follow what the control plane has decided about them. */
+	private showLots = (dt: number) => {
+		const slots = this.engine.city.controlView()?.slots;
+		if (!slots) return;
+		const targets = lotTargets(slots.owners, slots.move);
+		const ease = 1 - Math.exp(-dt / LOT_EASE);
+		let moved = false;
+		targets.forEach((to, i) => {
+			const at = this.lotAt[i] ?? (this.lotAt[i] = [...to] as Vec3Tuple);
+			for (let k = 0; k < 3; k++) {
+				const next = at[k] + (to[k] - at[k]) * ease;
+				if (Math.abs(next - at[k]) > 0.01) moved = true;
+				at[k] = Math.abs(to[k] - next) < 0.05 ? to[k] : next;
+			}
+		});
+		if (moved || !this.lotsDrawn) {
+			this.lotsDrawn = true;
+			this.lots.setCells(allLotCells(this.lotAt, slots.owners, slots.move?.slot));
+		}
 	};
 
 	/** A street is alive while some machine at each end is running. */

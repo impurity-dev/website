@@ -24,6 +24,8 @@ type Flight = {
 	key: string;
 	tries: number;
 	waiters: { from: string; id: string }[];
+	/** Followed under this name, if the request that began it is being followed. */
+	trace?: string;
 };
 
 export class Cache implements Actor<Message> {
@@ -78,7 +80,7 @@ export class Cache implements Actor<Message> {
 				flight.waiters.push(waiter);
 				return;
 			}
-			const started: Flight = { key, tries: 0, waiters: [waiter] };
+			const started: Flight = { key, tries: 0, waiters: [waiter], trace: message.trace };
 			this.flights.set(key, started);
 			this.ask(ctx, started);
 			return;
@@ -98,7 +100,8 @@ export class Cache implements Actor<Message> {
 			op: { kind: 'read', key: flight.key },
 			priority: 'normal',
 			deadline: ctx.now + 1000,
-			client: this.self
+			client: this.self,
+			trace: flight.trace
 		});
 	};
 
