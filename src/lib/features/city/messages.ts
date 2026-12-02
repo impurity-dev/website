@@ -8,12 +8,21 @@ export type CityCommands = {
 	/** Break a machine, a service, a zone or the bridge, to see what the city does. */
 	'city.fail': { target: string };
 	'city.repair': None;
+	/** Take a stateless machine out of service (or put it back). */
+	'city.cordon': { machine: string; on: boolean };
+	/** Move a slot of keys to another shard, or spread them evenly (no slot). */
+	'city.rebalance': { slot?: number; to?: number };
+	/** What the control plane has decided: where each slot is, or what jobs are placed. */
+	'city.report': { what: 'slots' | 'jobs' };
 };
 
 export type CityReplies = {
 	'city.go': { moved: boolean; said: string };
 	'city.look': { looked: boolean; said: string };
 	'city.fail': { ok: boolean; said: string };
+	'city.cordon': { ok: boolean; said: string };
+	'city.rebalance': { ok: boolean; said: string };
+	'city.report': { lines: string[] };
 };
 
 export type CityEvents = {

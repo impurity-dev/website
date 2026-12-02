@@ -1,0 +1,94 @@
+import {
+	addToScene,
+	createShaderMaterial,
+	removeFromScene,
+	setShaderFloat,
+	setShaderUniform,
+	setThinInstanceCount,
+	setThinInstances,
+	type Mesh,
+	type SceneContext,
+	type ShaderMaterial
+} from '@babylonjs/lite';
+import type { Rgb } from '$lib/content/locations';
+import { DisposableManager } from '../shared/disposable';
+import type { ShaderManager } from '../shaders/manager';
+import { packCells, type Cell } from './lattice';
+import type { VoxelManager } from './manager';
+
+/**
+ * Every cell that wears one skin, drawn as a single thin-instanced mesh: however many
+ * spires and tendrils there are, they are one draw call. The shader moves them (see
+ * `lattice.vertex.wgsl`); this only holds the cells and the few knobs the skin has.
+ */
+export class LatticeSkin {
+	private readonly disposable = new DisposableManager();
+	private readonly mesh: Mesh;
+	private readonly material: ShaderMaterial;
+	private readonly total: number;
+	private time = 0;
+
+	constructor({
+		scene,
+		shaders,
+		voxelManager,
+		cells,
+		accent,
+		name = 'lattice',
+		sway = 14,
+		lost = 1,
+		ceiling = 290
+	}: {
+		scene: SceneContext;
+		shaders: ShaderManager;
+		voxelManager: VoxelManager;
+		cells: readonly Cell[];
+		accent: Rgb;
+		name?: string;
+		/** How far the far end of a structure drifts, in world units. */
+		sway?: number;
+		/** 0..1: how completely the far end gives itself to the fog. */
+		lost?: number;
+		/** The height at which a structure is wholly given to the fog. */
+		ceiling?: number;
+	}) {
+		this.mesh = voxelManager.getVoxel(name);
+		this.material = createShaderMaterial({
+			name,
+			...shaders.get('lattice'),
+			attributes: ['position', 'normal'],
+			uniforms: [
+				'view',
+				'viewProjection',
+				'cameraPosition',
+				{ name: 'time', type: 'f32' },
+				{ name: 'sway', type: 'f32', defaultValue: sway },
+				{ name: 'lost', type: 'f32', defaultValue: lost },
+				{ name: 'ceiling', type: 'f32', defaultValue: ceiling },
+				{ name: 'accent', type: 'vec4<f32>', defaultValue: [...accent, 1] }
+			],
+			backFaceCulling: true
+		});
+		this.mesh.material = this.material;
+		const { matrices, count } = packCells(cells);
+		this.total = count;
+		setThinInstances(this.mesh, matrices, count);
+		addToScene(scene, this.mesh);
+		this.disposable.addSubscriber(() => removeFromScene(scene, this.mesh));
+	}
+
+	get count() {
+		return this.total;
+	}
+
+	setAccent = (accent: Rgb) => setShaderUniform(this.material, 'accent', [...accent, 1]);
+
+	setActive = (active: boolean) => setThinInstanceCount(this.mesh, active ? this.total : 0);
+
+	update = (dt: number) => {
+		this.time += dt;
+		setShaderFloat(this.material, 'time', this.time);
+	};
+
+	dispose = () => this.disposable.dispose();
+}

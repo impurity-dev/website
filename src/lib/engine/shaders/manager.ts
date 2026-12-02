@@ -3,6 +3,7 @@ import { chunkName, resolveIncludes } from './compose';
 export const SHADERS = [
 	'grid',
 	'ocean',
+	'lattice',
 	'sky',
 	'monolith',
 	'spray',

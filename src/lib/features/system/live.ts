@@ -4,6 +4,7 @@
  */
 import { MACHINES, type Zone } from '$lib/features/topology';
 import { City } from './city';
+import { SHARDS } from './partition';
 import { Control } from './services/control';
 import { EventLog } from './services/log';
 import { Ledger } from './services/ledger';
@@ -75,6 +76,38 @@ export class Live {
 			return { ok: true, said: `every ${target} is down` };
 		}
 		return { ok: false, error: `fail: no machine, service or zone called '${target}'` };
+	};
+
+	/** Take a stateless machine out of service, or put it back. */
+	cordon = (machine: string, on: boolean) => this.city.cordon(machine, on);
+
+	/** Move one slot to a shard, or (with no slot) spread them evenly. */
+	rebalance = (slot?: number, to?: number) =>
+		slot === undefined || to === undefined ? this.city.evenOut() : this.city.moveSlot(slot, to);
+
+	/** What the control plane has decided, as lines to read. */
+	report = (what: 'slots' | 'jobs'): string[] => {
+		const control = this.city.controlView();
+		if (!control) return ['the control plane is not up'];
+		if (what === 'slots') {
+			const { owners, move, version } = control.slots;
+			const lines = Array.from({ length: SHARDS }, (_, shard) => {
+				const mine = owners.flatMap((o, slot) => (o === shard ? [slot] : []));
+				return `shard ${shard}: slots ${mine.join(' ') || '(none)'}`;
+			});
+			lines.push(
+				move
+					? `moving slot ${move.slot} from shard ${move.from} to shard ${move.to} (${move.step})`
+					: `no move in progress (version ${version})`
+			);
+			return lines;
+		}
+		const jobs = [...control.orchestrator.jobs.values()].slice(-6);
+		if (!jobs.length) return ['no job has been made yet'];
+		return jobs.map(
+			(j) =>
+				`${j.name.padEnd(12)} ${j.done ? 'done' : 'running'} on ${j.node ?? '(not placed)'} epoch ${j.epoch}`
+		);
 	};
 
 	repair = () => {

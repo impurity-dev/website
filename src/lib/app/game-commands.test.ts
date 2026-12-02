@@ -56,6 +56,19 @@ describe('the game from the shell', () => {
 		expect(terminal.error).toHaveBeenCalledWith('take: you already have THE LENS');
 	});
 
+	it('runs the control plane: cordon, rebalance, slots and jobs', () => {
+		const { shell, printed, terminal } = setup();
+		shell.exec('slots');
+		expect(printed().join('\n')).toMatch(/shard 0: slots/);
+		shell.exec('rebalance 99 1');
+		expect(terminal.error).toHaveBeenCalled();
+		shell.exec('rebalance one two');
+		expect(terminal.error).toHaveBeenCalledWith('usage: rebalance [<slot> <shard>]');
+		shell.exec('jobs');
+		shell.exec('cordon');
+		expect(terminal.error).toHaveBeenCalledWith('usage: cordon <machine>');
+	});
+
 	it('opens the last fight at any time, with whatever is held, and leaves it', () => {
 		const { shell, host } = setup();
 		shell.exec('blackout');

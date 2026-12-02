@@ -1,0 +1,34 @@
+#include<lattice-varyings>
+#include<voxel>
+
+// One smooth field moves every cell: neighbours move together, so a structure sways and
+// breathes as a whole and never shimmers. Roots stay put; the far end moves most.
+@vertex
+fn mainVertex(input: VertexInput) -> VertexOutput {
+    let time = shaderUniforms.time;
+    let m = instanceWorld(input);
+    let along = input.world0.w;
+    let seed = input.world1.w;
+    let kind = input.world2.w;
+    let size = length(m[0].xyz);
+
+    var centre = m[3].xyz;
+    let reach = along * along * shaderUniforms.sway + select(0.0, 1.0, kind > 1.5) * along * shaderUniforms.sway * 0.6;
+    centre.x += sin(time * 0.31 + centre.y * 0.012 + seed * 6.2831) * reach;
+    centre.z += cos(time * 0.27 + centre.y * 0.010 + seed * 4.1) * reach;
+    // a slow swell passes up the structure
+    let swell = 1.0 + 0.10 * sin(time * 0.7 - centre.y * 0.045 + seed * 6.2831);
+
+    let local = input.position * size * swell;
+    let finalPos = vec4<f32>(centre + local, 1.0);
+
+    var out: VertexOutput;
+    out.vLocalPos = input.position;
+    out.vNormal = input.normal;
+    out.vWorldPos = finalPos.xyz;
+    out.vAlong = along;
+    out.vKind = kind;
+    out.fFogDistance = (shaderSystem.view * finalPos).z;
+    out.position = shaderSystem.viewProjection * finalPos;
+    return out;
+}

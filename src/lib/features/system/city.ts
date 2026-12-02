@@ -5,18 +5,20 @@
  */
 import { MACHINES } from '$lib/features/topology';
 import { idsOf, ledgerMembers } from './directory';
-import { lostAcks, lostAdds, lostCounts } from './audit';
+import { lostAcks, lostAdds, lostCounts, owners } from './audit';
 import { alertsFrom, type Alert, type Sample } from './alerts';
 import { Env } from './env';
 import type { Message } from './messages';
 import { Workload, type Request } from './workload';
+import { Agent } from './services/agent';
 import { Cache } from './services/cache';
-import { Control } from './services/control';
+import { Control, type Said } from './services/control';
 import { Gateway } from './services/gateway';
 import { Batch, Derived } from './services/derived';
 import { Ingress } from './services/ingress';
 import { Pump } from './services/pump';
 import { Ledger } from './services/ledger';
+import { SLOTS } from './partition';
 import { EventLog } from './services/log';
 import { Platform } from './services/platform';
 import { Registry } from './services/registry';
@@ -134,6 +136,7 @@ export class City {
 					break;
 			}
 		}
+		for (const m of MACHINES) world.attach(m.id, new Agent(m.id));
 		for (const m of MACHINES) {
 			const actor = world.actor<Starts & never>(m.id) as unknown as Partial<Starts> | undefined;
 			actor?.boot?.(world.contextOf(m.id));
@@ -200,6 +203,12 @@ export class City {
 			lost.length === 0,
 			() => `${lost[0]?.id} on ${lost[0]?.key} was acknowledged but is not in the log`
 		);
+		const serving = owners(this);
+		this.env.safety.check(
+			'one-owner',
+			serving.every((shards) => shards.length <= 1),
+			() => `slot ${serving.findIndex((s) => s.length > 1)} is served by two shards at once`
+		);
 		if (++this.samples % 15 === 0) {
 			const missing = [...lostAdds(this), ...lostCounts(this)];
 			this.env.safety.check('no-write-lost', missing.length === 0, () => missing[0]);
@@ -212,7 +221,7 @@ export class City {
 			this.lastSample = this.world.now;
 			if (this.world.now >= City.WARMUP) this.sample();
 		}
-		const edge = idsOf('ingress').filter((id) => this.world.isUp(id));
+		const edge = idsOf('ingress').filter((id) => this.world.isUp(id) && !this.isCordoned(id));
 		if (!edge.length || this.world.now < City.WARMUP) return;
 		for (const request of this.workload.arrivals(STEP)) this.submit(request, edge);
 	};
@@ -237,6 +246,49 @@ export class City {
 			}
 		);
 	};
+
+	// ── the control plane, as an operator sees it ─────────────────────────────
+
+	/** The control plane's leader, if it has one now. */
+	controlLeader = (): Control | undefined =>
+		idsOf('control')
+			.filter((id) => this.world.isUp(id))
+			.map((id) => this.world.actor<Control>(id)!)
+			.find((c) => c.group.leadingNow(this.now));
+
+	/** What the control plane has committed, as its best-informed live member holds it. */
+	controlView = (): Control | undefined =>
+		this.controlLeader() ??
+		idsOf('control')
+			.filter((id) => this.world.isUp(id))
+			.map((id) => this.world.actor<Control>(id)!)
+			.sort((a, b) => b.group.node.commitIndex - a.group.node.commitIndex)[0];
+
+	private ask = (
+		id: string | undefined,
+		run: (c: Control, ctx: ReturnType<World<Message>['contextOf']>) => Said
+	): Said => {
+		const leader = this.controlLeader();
+		if (!leader) return { ok: false, said: 'the control plane has no leader' };
+		if (id && !this.world.machines.includes(id))
+			return { ok: false, said: `no machine called '${id}'` };
+		return run(leader, this.world.contextOf(leader.self));
+	};
+
+	/** Take a stateless machine out of service, or put it back. */
+	cordon = (id: string, on = true): Said => this.ask(id, (c, ctx) => c.cordon(ctx, id, on));
+	/** Move a slot of keys to another shard. */
+	moveSlot = (slot: number, to: number): Said =>
+		this.ask(undefined, (c, ctx) => c.beginMove(ctx, slot, to));
+	/** Spread the slots evenly across the shards. */
+	evenOut = (): Said => this.ask(undefined, (c, ctx) => c.evenOut(ctx));
+
+	/** Whether a machine has been told to stand aside. */
+	isCordoned = (id: string) => this.world.agent<Agent>(id)?.cordoned === true;
+
+	/** The shard serving each slot right now, by what the shards themselves hold (not the plan). */
+	slotOwners = () => owners(this);
+	readonly slotCount = SLOTS;
 
 	of = (service: Parameters<World<Message>['of']>[0]) => this.world.of(service);
 }

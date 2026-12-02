@@ -4,7 +4,7 @@
  */
 import type { City } from './city';
 import { members, read, type Datum, type SetValue } from './merge';
-import { SHARDS, shardOf } from './partition';
+import { SHARDS, SLOTS, slotOf } from './partition';
 import { Ledger } from './services/ledger';
 
 /** The member of a shard that has committed the most, which holds the truth after quiet. */
@@ -19,19 +19,42 @@ export const truthOf = (city: City, shard: number): Ledger | undefined =>
 const current = (city: City, ledger: Ledger) =>
 	ledger.group.node.commitIndex >= city.env.safety.ledger(ledger.group.name).length;
 
+/** The shards that serve a slot, by what each shard's own members hold. More than one is a fault. */
+export const owners = (city: City): number[][] =>
+	Array.from({ length: SLOTS }, (_, slot) =>
+		Array.from({ length: SHARDS }, (_, shard) => shard).filter((shard) =>
+			truthOf(city, shard)?.serves(slot)
+		)
+	);
+
+/** The shard that now holds a key (the first that serves it; or the one that has it frozen). */
+const holderOf = (city: City, key: string): Ledger | undefined => {
+	const slot = slotOf(key);
+	const shards = Array.from({ length: SHARDS }, (_, shard) => truthOf(city, shard));
+	return shards.find((l) => l?.serves(slot)) ?? shards.find((l) => l?.owned.has(slot));
+};
+
 /** What every key reads as in the ledger. */
 export const ledgerFacts = (city: City): Map<string, string> => {
 	const facts = new Map<string, string>();
-	for (let shard = 0; shard < SHARDS; shard++)
-		for (const [key, datum] of truthOf(city, shard)?.store ?? []) facts.set(key, read(datum));
+	for (let shard = 0; shard < SHARDS; shard++) {
+		const ledger = truthOf(city, shard);
+		for (const [key, datum] of ledger?.store ?? [])
+			if (ledger!.owned.has(slotOf(key))) facts.set(key, read(datum));
+	}
 	return facts;
 };
 
-/** Acknowledged writes whose id is not in their shard's committed log. */
+/** Acknowledged writes whose id is in no shard's committed log (a move carries a write from one log to another). */
 export const lostAcks = (city: City, from = 0): { id: string; key: string }[] =>
 	city.env.audit.acked
 		.slice(from)
-		.filter((w) => !city.env.safety.has(`ledger-${shardOf(w.key)}`, w.id))
+		.filter(
+			(w) =>
+				!Array.from({ length: SHARDS }, (_, shard) => shard).some((shard) =>
+					city.env.safety.has(`ledger-${shard}`, w.id)
+				)
+		)
 		.map(({ id, key }) => ({ id, key }));
 
 type Committed = {
@@ -45,23 +68,29 @@ type Committed = {
  */
 export const lostAdds = (city: City): string[] => {
 	const missing: string[] = [];
-	for (let shard = 0; shard < SHARDS; shard++) {
-		const ledger = truthOf(city, shard);
-		if (!ledger || !current(city, ledger)) continue;
-		const log = ledger.group.node.log.slice(0, ledger.group.node.commitIndex);
-		const removed = new Set<string>();
+	const logs = Array.from({ length: SHARDS }, (_, shard) => {
+		const source = truthOf(city, shard);
+		return source && current(city, source)
+			? source.group.node.log.slice(0, source.group.node.commitIndex)
+			: [];
+	});
+	// a remove may be in another shard's log than the add it removes, once a slot has moved
+	const removed = new Set<string>();
+	for (const log of logs)
 		for (const e of log) {
 			const w = (e.data as Committed | undefined)?.write;
 			if (w?.kind === 'remove') w.seen?.forEach((t) => removed.add(t));
 		}
+	for (const log of logs)
 		for (const e of log) {
 			const { key, write: w } = (e.data as Committed | undefined) ?? {};
 			if (!key || w?.kind !== 'add' || !w.tag || removed.has(w.tag)) continue;
-			const held = ledger.store.get(key) as Datum | undefined;
+			const holder = holderOf(city, key);
+			if (!holder || !current(city, holder)) continue;
+			const held = holder.store.get(key) as Datum | undefined;
 			if (!held || held.kind !== 'set' || !members(held as SetValue).includes(w.element!))
 				missing.push(`${key} lacks ${w.element} (added as ${w.tag})`);
 		}
-	}
 	return missing;
 };
 
@@ -91,7 +120,7 @@ export const lostCounts = (city: City): string[] => {
 		if (write.kind === 'increment') acked.set(key, (acked.get(key) ?? 0) + write.by);
 	const out: string[] = [];
 	for (const [key, owed] of acked) {
-		const ledger = truthOf(city, shardOf(key));
+		const ledger = holderOf(city, key);
 		// a shard with nothing up, or not yet caught up, cannot be judged
 		if (!ledger || !current(city, ledger)) continue;
 		const held = ledger.store.get(key);

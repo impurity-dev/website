@@ -48,14 +48,17 @@ import {
 	type Building,
 	type Street
 } from './plan';
+import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
+import { colossiCells, COLOSSI, latticeCells, nearCells, wildCells } from './spires';
 import { SprayManager } from './spray';
 import { createStormState } from './storm';
 import { walker, type Walker } from './walker';
 
 export const CITY_THEME: RealmTheme = {
 	accent: [0.2, 0.8, 1],
-	fogColor: [0.012, 0.018, 0.03],
-	fogDensity: 0.0026,
+	// a dense crimson smog that takes the far sea and the far country alike
+	fogColor: [0.034, 0.01, 0.017],
+	fogDensity: 0.0036,
 	clearColor: [0.008, 0.012, 0.02]
 };
 
@@ -225,6 +228,9 @@ export class CityRealm implements Realm {
 	private readonly ocean: OceanManager;
 	private readonly spray: SprayManager;
 	private readonly clouds: CloudManager;
+	private readonly lattice: LatticeSkin;
+	private readonly wild: LatticeSkin;
+	private readonly colossi: LatticeSkin;
 	private readonly cover: VoxelField;
 	private readonly skyways: VoxelField;
 	private readonly lamps: Lamp[] = [];
@@ -297,6 +303,33 @@ export class CityRealm implements Realm {
 		});
 		this.spray = new SprayManager({ scene, shaders });
 		this.clouds = new CloudManager({ scene, shaders });
+		this.lattice = new LatticeSkin({
+			scene,
+			shaders,
+			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			cells: latticeCells(),
+			accent: [1, 0.04, 0.07],
+			name: 'city-lattice'
+		});
+		this.wild = new LatticeSkin({
+			scene,
+			shaders,
+			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			cells: [...wildCells(), ...nearCells()],
+			accent: [1, 0.04, 0.07],
+			name: 'city-wild',
+			sway: 26
+		});
+		this.colossi = new LatticeSkin({
+			scene,
+			shaders,
+			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			cells: colossiCells(),
+			accent: [1, 0.04, 0.07],
+			name: 'city-colossi',
+			sway: 40,
+			ceiling: COLOSSI.ceiling
+		});
 		this.cover = field('cover', allCover(random), 0.4, 0.04);
 		this.skyways = field(
 			'skyways',
@@ -343,7 +376,16 @@ export class CityRealm implements Realm {
 			...this.beacons.values(),
 			...this.streets.map((s) => s.field)
 		];
-		for (const part of [this.citadel, this.ocean, this.spray, this.clouds, ...this.fields])
+		for (const part of [
+			this.citadel,
+			this.ocean,
+			this.spray,
+			this.clouds,
+			this.lattice,
+			this.wild,
+			this.colossi,
+			...this.fields
+		])
 			this.disposable.add(part);
 		this.pose = this.wanted();
 	}
@@ -473,6 +515,9 @@ export class CityRealm implements Realm {
 		this.ocean.setActive(active);
 		this.spray.setActive(active);
 		this.clouds.setActive(active);
+		this.lattice.setActive(active);
+		this.wild.setActive(active);
+		this.colossi.setActive(active);
 		this.near = '';
 		this.fields.forEach((f) => f.setActive(active && !this.far.has(f)));
 		this.staged = undefined;
@@ -531,6 +576,9 @@ export class CityRealm implements Realm {
 		this.citadel.update(dt, this.storm);
 		this.spray.update(dt, this.storm);
 		this.clouds.update(dt, this.storm);
+		this.lattice.update(dt);
+		this.wild.update(dt);
+		this.colossi.update(dt);
 		this.cull();
 		this.fields.forEach((f) => !this.far.has(f) && f.update(dt));
 		for (const { field, building } of this.lamps) {

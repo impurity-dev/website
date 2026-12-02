@@ -372,7 +372,10 @@ const probed = (id: string) => {
 	const city = new City(2);
 	city.workload.rate = 0;
 	const heard: Message[] = [];
-	city.world.install(id, { receive: (_ctx, _from, m) => void heard.push(m) });
+	city.world.install(id, {
+		// the node agents' orders are not what these tests are about
+		receive: (_ctx, _from, m) => void (m.type !== 'orders' && heard.push(m))
+	});
 	city.run(6000);
 	const send = (to: string, message: Message) => {
 		city.world.network.send(city.now, id, to, message);

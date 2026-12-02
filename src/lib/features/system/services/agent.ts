@@ -1,0 +1,58 @@
+/**
+ * The node agent: one beside every machine. It tells the control plane it is alive, does what
+ * the leader's orders say (take part or stand aside; run a job), and tells it when a job is
+ * done, naming the epoch it was given. Cut off from the control plane it carries on as it
+ * was told last; a machine that lost power comes back knowing nothing until it is told.
+ */
+import { idsOf } from '../directory';
+import type { Message } from '../messages';
+import type { Actor, Context } from '../world';
+import { ORCH } from './orchestrator';
+
+type Running = { epoch: number; doneAt: number };
+
+export class Agent implements Actor<Message> {
+	cordoned = false;
+	readonly running = new Map<string, Running>();
+	private beatAt = 0;
+	private readonly control = idsOf('control');
+
+	constructor(readonly self: string) {}
+
+	restart = () => {
+		this.cordoned = false;
+		this.running.clear();
+		this.beatAt = 0;
+	};
+
+	tick = (ctx: Context<Message>) => {
+		if (ctx.now - this.beatAt >= ORCH.beat) {
+			this.beatAt = ctx.now;
+			for (const to of this.control) ctx.send(to, { type: 'beat', node: this.self });
+		}
+		for (const [name, job] of this.running) {
+			if (ctx.now < job.doneAt) continue;
+			// asked again each beat until the orders stop naming it
+			job.doneAt = ctx.now + ORCH.beat;
+			for (const to of this.control)
+				ctx.send(to, { type: 'job-done', name, epoch: job.epoch, node: this.self });
+		}
+	};
+
+	/** A cordoned machine takes no work: it says so, and the caller tries elsewhere. */
+	intercept = (ctx: Context<Message>, from: string, message: Message) => {
+		if (!this.cordoned || message.type !== 'req') return false;
+		ctx.send(from, { type: 'res', id: message.id, ok: false, error: 'unavailable' });
+		return true;
+	};
+
+	receive = (ctx: Context<Message>, _from: string, message: Message) => {
+		if (message.type !== 'orders') return;
+		this.cordoned = message.cordoned;
+		const wanted = new Map(message.jobs.map((j) => [j.name, j.epoch]));
+		for (const [name, job] of this.running)
+			if (wanted.get(name) !== job.epoch) this.running.delete(name);
+		for (const [name, epoch] of wanted)
+			if (!this.running.has(name)) this.running.set(name, { epoch, doneAt: ctx.now + ORCH.jobRun });
+	};
+}

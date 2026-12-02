@@ -13,7 +13,8 @@ export type Invariant =
 	| 'applied-once'
 	| 'in-order'
 	| 'shed-in-order'
-	| 'no-write-lost';
+	| 'no-write-lost'
+	| 'one-owner';
 
 export const INVARIANTS: Record<Invariant, string> = {
 	'one-leader': 'At most one leader of any group in any term',
@@ -26,7 +27,8 @@ export const INVARIANTS: Record<Invariant, string> = {
 	'in-order': 'Each store applies a partition’s records in the log’s order, without gaps',
 	'shed-in-order': 'Work of a higher priority is never shed while lower is being let in',
 	'no-write-lost':
-		'No acknowledged write is missing from what the stores hold, where the data forbids it'
+		'No acknowledged write is missing from what the stores hold, where the data forbids it',
+	'one-owner': 'A slot of keys is served by at most one shard at any time'
 };
 
 export class Safety {
