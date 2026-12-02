@@ -30,6 +30,8 @@ export type ShellHost = SystemHost & {
 	defaultVolume: number;
 	/** Leave for the plain résumé page. */
 	resume: () => void;
+	/** Ask the visitor to confirm something before it is done (see `Confirm`). */
+	confirm: (question: string, yes: () => void) => void;
 };
 
 /** Which command owns each thing `settings` can change. */
@@ -220,12 +222,13 @@ export const createCommands = (
 			}
 		},
 		resume: {
-			desc: 'open the plain resume page',
+			desc: 'leave for the plain resume page (asks first)',
 			parse: ok,
-			run: () => {
-				terminal.print('opening the plain resume ...');
-				host.resume();
-			}
+			run: () =>
+				host.confirm('leave this terminal for the plain résumé page?', () => {
+					terminal.print('opening the plain resume ...');
+					host.resume();
+				})
 		},
 		...createFsCommands(terminal, navigate, state, host)
 	};

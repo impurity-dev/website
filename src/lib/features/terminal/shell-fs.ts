@@ -144,6 +144,11 @@ export const createFsCommands = (
 			'try there". With nothing after it, slots are spread evenly, one move at a time.',
 			'Simplified: one move at a time, and slots never split. Real systems split ranges too.'
 		],
+		resume: [
+			'resume',
+			'Leave this terminal for the plain résumé page. It asks first: y or yes goes, anything else stays.',
+			'On that page the same terminal has `hack`, which asks the same before coming back here.'
+		],
 		slots: ['slots', 'Which shard holds each slot of keys, and any move in progress.'],
 		jobs: [
 			'jobs',

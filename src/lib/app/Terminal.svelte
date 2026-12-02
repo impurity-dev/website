@@ -15,7 +15,12 @@
 	import { hunt } from '$lib/features/search';
 	import { SPEAKERS } from '$lib/features/opening';
 	import { aimFor } from '$lib/features/terminal';
-	import { arrivalLines, createCommands, type NavigationState } from '$lib/features/terminal';
+	import {
+		arrivalLines,
+		Confirm,
+		createCommands,
+		type NavigationState
+	} from '$lib/features/terminal';
 	import { loadTheme, saveTheme } from '$lib/features/terminal';
 	import { verifyIdentity } from '$lib/features/identity';
 	import { TerminalView } from '$lib/features/terminal/ui';
@@ -61,6 +66,7 @@
 		dispatcher.dispatch('watcher.travel', {});
 		dispatcher.dispatch('world.travel', move);
 	};
+	const confirm = new Confirm();
 	const commands = createCommands(terminal, navigate, navigation, {
 		get alias() {
 			return username;
@@ -109,6 +115,7 @@
 		open: (href) => void window.open(href, '_blank', 'noopener,noreferrer'),
 		history: () => typed,
 		resume: () => onresume?.(),
+		confirm: (question, yes) => confirm.ask(terminal, question, yes),
 		sound: () => sound.config,
 		setSound: (changes) => {
 			sound.start();
@@ -194,7 +201,7 @@
 		};
 	});
 
-	const terminalManager = new TerminalManager({ terminal, commands });
+	const terminalManager = new TerminalManager({ terminal, commands, confirm });
 
 	let view: ReturnType<typeof TerminalView>;
 	const scrollToBottom = () => view?.scrollToBottom();

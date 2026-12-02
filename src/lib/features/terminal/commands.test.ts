@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { HUB_ID, LOCATIONS } from '$lib/content/locations';
 import { RESUME } from '$lib/content/resume';
 import { arrivalLines, createCommands, type NavigationState } from './commands';
+import { Confirm } from './confirm';
 import { TerminalManager, type Terminal } from './terminal';
 import { DEFAULT_THEME, THEMES } from './themes';
 import { SERVICES } from '$lib/features/watcher/services';
@@ -39,13 +40,16 @@ const setup = (cwd = HUB_ID) => {
 		watching: () => 'dormant',
 		provoke: vi.fn(),
 		open: vi.fn(),
-		history: () => ['ls', 'cd experience']
+		history: () => ['ls', 'cd experience'],
+		confirm: (question: string, yes: () => void) => confirm.ask(terminal, question, yes)
 	};
+	const confirm = new Confirm();
 	const audio = { muted: false, volume: 0.7 };
 	let ghost = false;
 	const shell = new TerminalManager({
 		terminal,
-		commands: createCommands(terminal, navigate, state, host)
+		commands: createCommands(terminal, navigate, state, host),
+		confirm
 	});
 	const printed = () => vi.mocked(terminal.print).mock.calls.map(([line]) => line);
 	return { terminal, navigate, state, shell, printed, host };
@@ -137,10 +141,28 @@ describe('shell commands', () => {
 		expect(terminal.error).toHaveBeenCalledWith(error);
 	});
 
-	it('resume leaves for the plain resume page', async () => {
-		const { shell, host } = setup();
+	it('resume asks before it leaves for the plain resume page, and leaves only on a yes', async () => {
+		const { shell, host, printed } = setup();
 		await shell.exec('resume');
-		expect(host.resume).toHaveBeenCalled();
+		expect(host.resume).not.toHaveBeenCalled();
+		expect(printed().at(-1)).toMatch(/plain résumé page\? \[y\/N\]/);
+		await shell.exec('y');
+		expect(host.resume).toHaveBeenCalledOnce();
+	});
+
+	it('resume goes nowhere on a no, or on anything that is not a yes, and says it was cancelled', async () => {
+		const { shell, host, printed } = setup();
+		await shell.exec('resume');
+		await shell.exec('n');
+		expect(printed().at(-1)).toBe('cancelled.');
+		// another command is not an answer: the question is dropped and the command runs
+		await shell.exec('resume');
+		await shell.exec('pwd');
+		expect(printed()).toContain('cancelled.');
+		expect(printed().at(-1)).toBe('/');
+		// and a stray y afterwards is not an answer to anything
+		await shell.exec('y');
+		expect(host.resume).not.toHaveBeenCalled();
 	});
 
 	it('ls lists every destination from the root and marks the one you are in', async () => {

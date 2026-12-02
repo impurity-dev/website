@@ -18,6 +18,8 @@ export type ResumeHost = {
 	reveal: () => void;
 	print: () => void;
 	hack: () => void;
+	/** Ask the visitor to confirm something before it is done. */
+	confirm: (question: string, yes: () => void) => void;
 };
 
 export const WELCOME = [
@@ -79,7 +81,9 @@ export const createResumeCommands = (
 		whoami: simple('who you are here', () => terminal.print('guest')),
 		clear: simple('clear the screen', () => terminal.clear()),
 		print: simple('print this résumé, or save it as a PDF', host.print),
-		hack: simple('open the interactive version', host.hack)
+		hack: simple('open the interactive version (asks first)', () =>
+			host.confirm('leave this page for the interactive terminal version?', host.hack)
+		)
 	};
 	return commands;
 };

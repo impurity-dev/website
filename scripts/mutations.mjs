@@ -1021,6 +1021,27 @@ export const MUTATIONS = [
 		tests: ['src/lib/app/world/entry']
 	},
 	{
+		name: 'the terminal leaves for the plain résumé without asking',
+		file: 'src/lib/features/terminal/commands.ts',
+		find: "host.confirm('leave this terminal for the plain résumé page?', () => {",
+		replace: "((q: string, go: () => void) => go())('', () => {",
+		tests: ['src/lib/features/terminal/commands']
+	},
+	{
+		name: 'the résumé page goes to the game without asking',
+		file: 'src/lib/features/resume/resume-commands.ts',
+		find: "host.confirm('leave this page for the interactive terminal version?', host.hack)",
+		replace: 'host.hack()',
+		tests: ['src/lib/features/resume/resume-commands']
+	},
+	{
+		name: 'anything typed is taken for a yes',
+		file: 'src/lib/features/terminal/confirm.ts',
+		find: "if (word === 'y' || word === 'yes') {",
+		replace: 'if (true) {',
+		tests: ['src/lib/features/terminal/terminal', 'src/lib/features/terminal/commands']
+	},
+	{
 		name: 'wards are packed on top of each other',
 		file: 'src/lib/features/city/plan.ts',
 		find: 'export const PITCH = { x: 200, z: 176 } as const;',
