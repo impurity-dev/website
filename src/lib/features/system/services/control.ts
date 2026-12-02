@@ -8,27 +8,43 @@
 import type { Message } from '../messages';
 import type { Env } from '../env';
 import { Group } from '../group';
+import { ledgerMembers } from '../directory';
+import { SHARDS, SLOTS } from '../partition';
 import type { Actor, Context } from '../world';
+import { Orchestrator, type OrchEntry } from './orchestrator';
+import { SlotMap, type MapEntry } from './rebalance';
 
 export const LEASE_TTL = 3000;
+/** How often the leader looks at what differs from what is wanted. */
+const PLAN_EVERY = 500;
 
 type Lease = { holder: string; epoch: number; expires: number };
-type Ask = { name: string; who: string; at: number };
+type Ask = { t: 'lease'; name: string; who: string; at: number };
+type Entry = Ask | OrchEntry | MapEntry;
+export type Said = { ok: boolean; said: string };
 
 export class Control implements Actor<Message> {
 	readonly group: Group;
 	/** What the committed log says, rebuilt by replaying it. */
 	readonly leases = new Map<string, Lease>();
 	private readonly pending = new Map<string, { from: string; name: string; who: string }>();
+	/** Who is placed where and what runs: the orchestrator's state, as committed. */
+	readonly orchestrator: Orchestrator;
+	/** Which shard holds each slot, and any move in progress. */
+	readonly slots = new SlotMap();
 	private ctx: Context<Message> | undefined;
+	private since = 0;
+	private wasLeading = false;
+	private lastPlan = 0;
 
 	constructor(
 		readonly self: string,
 		members: readonly string[],
 		private readonly env: Env
 	) {
+		this.orchestrator = new Orchestrator(env.safety);
 		this.group = new Group('control', self, members, env.safety, {
-			committed: (_i, entry) => this.apply(entry.id, entry.data as Ask | undefined)
+			committed: (_i, entry) => this.apply(entry.id, entry.data as Entry | undefined)
 		});
 	}
 
@@ -37,18 +53,35 @@ export class Control implements Actor<Message> {
 	tick = (ctx: Context<Message>) => {
 		this.ctx = ctx;
 		this.group.tick(ctx);
+		const leading = this.group.leadingNow(ctx.now);
+		if (leading && !this.wasLeading) {
+			// it has heard no one yet: it judges nothing until it has
+			this.since = ctx.now;
+			this.orchestrator.forgetHearing();
+		}
+		this.wasLeading = leading;
+		if (leading && ctx.now - this.lastPlan >= PLAN_EVERY) {
+			this.lastPlan = ctx.now;
+			this.plan(ctx);
+		}
 	};
 
 	restart = (ctx: Context<Message>) => {
 		this.ctx = ctx;
 		this.leases.clear();
 		this.pending.clear();
+		this.orchestrator.reset();
+		this.slots.reset();
+		this.wasLeading = false;
 		this.group.restart(ctx);
 	};
 
 	receive = (ctx: Context<Message>, from: string, message: Message) => {
 		this.ctx = ctx;
 		if (this.group.receive(ctx, from, message)) return;
+		if (message.type === 'beat') return this.beat(ctx, from, message.node);
+		if (message.type === 'job-done') return this.finished(ctx, message);
+		if (message.type === 'moved') return this.landed(ctx, message);
 		if (message.type !== 'lease?') return;
 		if (!this.group.leading) {
 			ctx.send(from, {
@@ -63,6 +96,7 @@ export class Control implements Actor<Message> {
 		const id = `${message.name}/${message.who}/${ctx.now}`;
 		this.pending.set(id, { from, name: message.name, who: message.who });
 		this.group.propose(ctx, id, {
+			t: 'lease',
 			name: message.name,
 			who: message.who,
 			at: ctx.now
@@ -70,8 +104,20 @@ export class Control implements Actor<Message> {
 	};
 
 	/** Every member applies the same entries in the same order, so each reaches the same answer. */
-	private apply = (id: string | undefined, ask: Ask | undefined) => {
-		if (!id || !ask) return;
+	private apply = (id: string | undefined, entry: Entry | undefined) => {
+		if (!id || !entry) return;
+		if (entry.t === 'lease') return this.lease(id, entry);
+		if (
+			entry.t === 'move-begin' ||
+			entry.t === 'move-step' ||
+			entry.t === 'move-end' ||
+			entry.t === 'even'
+		)
+			return this.slots.apply(entry);
+		this.orchestrator.apply(entry);
+	};
+
+	private lease = (id: string, ask: Ask) => {
 		const held = this.leases.get(ask.name);
 		let granted: boolean;
 		if (held && held.expires > ask.at && held.holder !== ask.who) granted = false;
@@ -93,5 +139,110 @@ export class Control implements Actor<Message> {
 			epoch: now.epoch,
 			holder: now.holder
 		});
+	};
+
+	// ── the orchestrator and the rebalancer ──────────────────────────────────
+
+	private beat = (ctx: Context<Message>, from: string, node: string) => {
+		this.orchestrator.heard(node, ctx.now);
+		if (!this.group.leadingNow(ctx.now)) return;
+		ctx.send(from, { type: 'orders', leader: this.self, ...this.orchestrator.ordersFor(node) });
+	};
+
+	private finished = (ctx: Context<Message>, m: Extract<Message, { type: 'job-done' }>) => {
+		if (!this.group.leadingNow(ctx.now)) return;
+		if (!this.orchestrator.current(m.name, m.node, m.epoch)) {
+			// from a machine that no longer has the job: fenced, and not counted
+			if (this.orchestrator.jobs.has(m.name)) this.orchestrator.fenced++;
+			return;
+		}
+		this.group.propose(ctx, `jd:${m.name}:${m.epoch}`, {
+			t: 'job-done',
+			name: m.name,
+			node: m.node,
+			epoch: m.epoch
+		} satisfies OrchEntry);
+	};
+
+	/** A shard says a step of the move has taken effect in its own log. */
+	private landed = (ctx: Context<Message>, m: Extract<Message, { type: 'moved' }>) => {
+		const move = this.slots.move;
+		if (!this.group.leadingNow(ctx.now) || !move || move.id !== m.id || move.step !== m.step)
+			return;
+		const next = this.slots.after(m.step);
+		if (next)
+			this.group.propose(ctx, `mvs:${m.id}:${next}`, { t: 'move-step', id: m.id, step: next });
+		else this.group.propose(ctx, `mve:${m.id}`, { t: 'move-end', id: m.id });
+	};
+
+	private plan = (ctx: Context<Message>) => {
+		for (const p of this.orchestrator.plan(ctx.now, this.since))
+			this.group.propose(ctx, p.id, p.data);
+		const { move } = this.slots;
+		if (move) {
+			for (const member of ledgerMembers(move.from))
+				ctx.send(member, {
+					type: 'move',
+					id: move.id,
+					slot: move.slot,
+					from: move.from,
+					to: move.to,
+					step: move.step,
+					report: this.self
+				});
+		} else if (this.slots.even) {
+			const next = this.slots.evening();
+			if (next)
+				this.group.propose(ctx, `mb:${next.slot}:${next.to}:${this.slots.version}`, {
+					t: 'move-begin',
+					id: `${next.slot}-${next.to}-${this.slots.version}`,
+					...next
+				});
+			else this.group.propose(ctx, `ev:${this.slots.version}:off`, { t: 'even', on: false });
+		}
+	};
+
+	// ── what an operator can ask (served by the leader) ──────────────────────
+
+	/** Take a stateless machine out of service, or put it back. */
+	cordon = (ctx: Context<Message>, id: string, on: boolean): Said => {
+		if (!this.group.leadingNow(ctx.now))
+			return { ok: false, said: 'the control plane has no leader' };
+		const why = on ? this.orchestrator.mayCordon(id) : undefined;
+		if (why) return { ok: false, said: why };
+		this.group.propose(ctx, `cd:${id}:${on}:${ctx.now}`, { t: 'cordon', id, on });
+		return {
+			ok: true,
+			said: on ? `${id} is being taken out of service` : `${id} is being put back`
+		};
+	};
+
+	/** Move one slot to another shard. */
+	beginMove = (ctx: Context<Message>, slot: number, to: number): Said => {
+		if (!this.group.leadingNow(ctx.now))
+			return { ok: false, said: 'the control plane has no leader' };
+		if (!Number.isInteger(slot) || slot < 0 || slot >= SLOTS)
+			return { ok: false, said: `there are slots 0 to ${SLOTS - 1}` };
+		if (!Number.isInteger(to) || to < 0 || to >= SHARDS)
+			return { ok: false, said: `there are shards 0 to ${SHARDS - 1}` };
+		const from = this.slots.owners[slot];
+		if (from === to) return { ok: false, said: `slot ${slot} is already on shard ${to}` };
+		if (this.slots.move) return { ok: false, said: 'a slot is already being moved' };
+		this.group.propose(ctx, `mb:${slot}:${to}:${this.slots.version}`, {
+			t: 'move-begin',
+			id: `${slot}-${to}-${this.slots.version}`,
+			slot,
+			from,
+			to
+		});
+		return { ok: true, said: `slot ${slot} is moving from shard ${from} to shard ${to}` };
+	};
+
+	/** Spread the slots evenly, one move at a time. */
+	evenOut = (ctx: Context<Message>): Said => {
+		if (!this.group.leadingNow(ctx.now))
+			return { ok: false, said: 'the control plane has no leader' };
+		this.group.propose(ctx, `ev:${this.slots.version}:${ctx.now}`, { t: 'even', on: true });
+		return { ok: true, said: 'the slots will be spread evenly' };
 	};
 }

@@ -13,9 +13,9 @@ import type { Env } from '../env';
 import { ledgerMembers } from '../directory';
 import type { Vv } from '../merge';
 import type { Message } from '../messages';
-import { shardOf } from '../partition';
 import type { Actor, Context } from '../world';
 import { Calls } from './calls';
+import { Router } from './router';
 
 export const CACHE = { ttl: 5000, jitter: 0.4, ask: 350, tries: 4 } as const;
 
@@ -31,6 +31,7 @@ export class Cache implements Actor<Message> {
 	private readonly flights = new Map<string, Flight>();
 	private readonly asked = new Calls<string>();
 	private readonly hints = new Map<number, string>();
+	private readonly router = new Router();
 	private n = 0;
 
 	constructor(
@@ -43,6 +44,7 @@ export class Cache implements Actor<Message> {
 		this.flights.clear();
 		this.asked.clear();
 		this.hints.clear();
+		this.router.clear();
 	};
 
 	tick = (ctx: Context<Message>) => {
@@ -50,7 +52,7 @@ export class Cache implements Actor<Message> {
 			const flight = this.flights.get(key);
 			if (!flight || !call.startsWith(`${this.self}/`)) continue;
 			// no answer: the leader may have moved, or be gone
-			this.hints.delete(shardOf(key));
+			this.hints.delete(this.router.shardOf(key));
 			this.again(ctx, flight);
 		}
 	};
@@ -85,8 +87,9 @@ export class Cache implements Actor<Message> {
 	};
 
 	private ask = (ctx: Context<Message>, flight: Flight) => {
-		const members = ledgerMembers(shardOf(flight.key));
-		const to = this.hints.get(shardOf(flight.key)) ?? members[flight.tries % members.length];
+		const members = ledgerMembers(this.router.shardOf(flight.key));
+		const to =
+			this.hints.get(this.router.shardOf(flight.key)) ?? members[flight.tries % members.length];
 		const id = `${this.self}/${this.n++}`;
 		this.asked.add(id, flight.key, ctx.now + CACHE.ask);
 		ctx.send(to, {
@@ -110,8 +113,9 @@ export class Cache implements Actor<Message> {
 		const flight = key ? this.flights.get(key) : undefined;
 		if (!key || !flight) return;
 		if (!m.ok) {
-			if (m.leader) this.hints.set(shardOf(key), m.leader);
-			else this.hints.delete(shardOf(key));
+			if (m.error === 'moved' && m.shard !== undefined) this.router.moved(key, m.shard);
+			if (m.leader) this.hints.set(this.router.shardOf(key), m.leader);
+			else this.hints.delete(this.router.shardOf(key));
 			this.again(ctx, flight);
 			return;
 		}

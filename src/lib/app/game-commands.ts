@@ -47,6 +47,13 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 		if (hunt.active && hunt.snapshot().step !== step) here();
 	};
 
+	const serviced = (machine: string, on: boolean) => {
+		const reply = commands.ask('city.cordon', { machine, on });
+		if (!reply) terminal.error('cordon: not now');
+		else if (reply.ok) terminal.print(`${reply.said}.`);
+		else terminal.error(reply.said);
+	};
+
 	return {
 		hunt: {
 			desc: 'search the city for the building that holds a section: hunt [section]',
@@ -145,6 +152,48 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 				else if (reply.ok) terminal.print(`${reply.said}. 'repair' puts it right.`);
 				else terminal.error(reply.said);
 			}
+		},
+		cordon: {
+			desc: 'take a stateless machine out of service: cordon <machine>',
+			parse: (args) =>
+				args.length === 1 ? ok(args) : { ok: false, error: 'usage: cordon <machine>' },
+			run: ([machine]) => serviced(machine, true)
+		},
+		uncordon: {
+			desc: 'put a cordoned machine back in service: uncordon <machine>',
+			parse: (args) =>
+				args.length === 1 ? ok(args) : { ok: false, error: 'usage: uncordon <machine>' },
+			run: ([machine]) => serviced(machine, false)
+		},
+		rebalance: {
+			desc: 'move a slot of keys to another shard, or spread them evenly: rebalance [<slot> <shard>]',
+			parse: (args) =>
+				args.length === 0 || (args.length === 2 && args.every((a) => /^\d+$/.test(a)))
+					? ok(args)
+					: { ok: false, error: 'usage: rebalance [<slot> <shard>]' },
+			run: (args) => {
+				const [slot, to] = args.map(Number);
+				const reply = commands.ask('city.rebalance', args.length ? { slot, to } : {});
+				if (!reply) terminal.error('rebalance: not now');
+				else if (reply.ok) terminal.print(`${reply.said}. 'slots' shows how far it has got.`);
+				else terminal.error(reply.said);
+			}
+		},
+		slots: {
+			desc: 'which shard holds each slot of keys, and any move in progress',
+			parse: upTo('slots', 0, 'slots'),
+			run: () =>
+				(commands.ask('city.report', { what: 'slots' })?.lines ?? []).forEach((l) =>
+					terminal.print(l)
+				)
+		},
+		jobs: {
+			desc: 'the jobs the scheduler has placed, and where',
+			parse: upTo('jobs', 0, 'jobs'),
+			run: () =>
+				(commands.ask('city.report', { what: 'jobs' })?.lines ?? []).forEach((l) =>
+					terminal.print(l)
+				)
 		},
 		repair: {
 			desc: 'put every broken thing in the city right',

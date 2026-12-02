@@ -30,6 +30,8 @@ export type Actor<M> = {
 	receive?: (ctx: Context<M>, from: MachineId, message: M) => void;
 	/** Back from a crash: only what was on disk survives. */
 	restart?: (ctx: Context<M>) => void;
+	/** For a node agent that stands beside a machine's service: first look at what arrives, and `true` keeps it from the service. */
+	intercept?: (ctx: Context<M>, from: MachineId, message: M) => boolean;
 };
 
 const LOG_LIMIT = 600;
@@ -41,6 +43,8 @@ export class World<M> {
 	readonly machines = MACHINES.map((m) => m.id);
 	readonly events: LogEvent[] = [];
 	private readonly actors = new Map<MachineId, Actor<M>>();
+	/** The agents that stand beside the machines' services. */
+	private readonly agents = new Map<MachineId, Actor<M>>();
 	private carry = 0;
 	/** What happens at a time, in order: scenarios schedule faults here. */
 	private readonly timers: { at: number; run: () => void }[] = [];
@@ -52,6 +56,9 @@ export class World<M> {
 
 	/** Put the service's actor on a machine. */
 	install = (id: MachineId, actor: Actor<M>) => void this.actors.set(id, actor);
+	/** Put a node agent beside the machine's service. */
+	attach = (id: MachineId, agent: Actor<M>) => void this.agents.set(id, agent);
+	agent = <A extends Actor<M>>(id: MachineId) => this.agents.get(id) as A | undefined;
 	actor = <A extends Actor<M>>(id: MachineId) => this.actors.get(id) as A | undefined;
 
 	isUp = (id: MachineId) => this.network.isUp(id);
@@ -101,6 +108,7 @@ export class World<M> {
 		this.network.setUp(id, true);
 		this.log('recovery', `${id} came back`);
 		this.actors.get(id)?.restart?.(this.contextOf(id));
+		this.agents.get(id)?.restart?.(this.contextOf(id));
 	};
 
 	killZone = (zone: Zone) => {
@@ -160,7 +168,9 @@ export class World<M> {
 		while (this.timers.length && this.timers[0].at <= this.now) this.timers.shift()!.run();
 		for (const p of this.network.due(this.now)) this.deliver(p);
 		for (const id of this.machines) {
-			if (this.isUp(id)) this.actors.get(id)?.tick?.(this.contextOf(id));
+			if (!this.isUp(id)) continue;
+			this.actors.get(id)?.tick?.(this.contextOf(id));
+			this.agents.get(id)?.tick?.(this.contextOf(id));
 		}
 		this.after();
 	};
@@ -168,6 +178,11 @@ export class World<M> {
 	/** The step's last word: checks and samples hook in here. */
 	after: () => void = () => {};
 
-	private deliver = (p: Packet<M>) =>
-		this.actors.get(p.to)?.receive?.(this.contextOf(p.to), p.from, p.message);
+	private deliver = (p: Packet<M>) => {
+		const ctx = this.contextOf(p.to);
+		const agent = this.agents.get(p.to);
+		if (agent?.intercept?.(ctx, p.from, p.message)) return;
+		this.actors.get(p.to)?.receive?.(ctx, p.from, p.message);
+		agent?.receive?.(ctx, p.from, p.message);
+	};
 }

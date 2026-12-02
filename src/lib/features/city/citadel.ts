@@ -27,6 +27,7 @@ import { sdBox, voxelize } from '$lib/engine/scene/sdf';
 import { breathe } from '$lib/core/time';
 import type { WardId } from '$lib/features/topology';
 import { applyDoorLight, doorLightUniforms, type DoorLight } from './door-light';
+import { LATTICE_WARDS } from './spires';
 import { BAY, BUILDINGS, HEIGHTS, MEGALITH, PLACES, placeOf, TOWER_FACE } from './plan';
 import { applyStorm, STORM_UNIFORMS, type StormState } from './storm';
 
@@ -399,7 +400,7 @@ async function* shellOf(ward: WardId): AsyncGenerator<Vec3Tuple[]> {
  */
 export const generateCitadelVoxels = async () => {
 	const voxels: Vec3Tuple[] = [];
-	for (const w of STANDING)
+	for (const w of STANDING.filter((p) => !LATTICE_WARDS.includes(p.id)))
 		for await (const band of shellOf(w.id)) {
 			voxels.push(...band);
 			await breathe();

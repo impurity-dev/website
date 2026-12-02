@@ -8,9 +8,9 @@
 import type { Env } from '../env';
 import { idsOf, ledgerMembers, nearestFirst, zoneOf } from '../directory';
 import type { Message } from '../messages';
-import { shardOf } from '../partition';
 import type { Actor, Context } from '../world';
 import { Calls } from './calls';
+import { Router } from './router';
 
 export const PLATFORM = { cacheAsk: 450, ledgerAsk: 700 } as const;
 
@@ -20,6 +20,7 @@ type Job = { from: string; req: Req; tries: number; stage: 'cache' | 'ledger' };
 export class Platform implements Actor<Message> {
 	private readonly jobs = new Calls<Job>();
 	private readonly hints = new Map<number, string>();
+	private readonly router = new Router();
 	private n = 0;
 
 	constructor(
@@ -30,11 +31,12 @@ export class Platform implements Actor<Message> {
 	restart = () => {
 		this.jobs.clear();
 		this.hints.clear();
+		this.router.clear();
 	};
 
 	tick = (ctx: Context<Message>) => {
 		for (const [, job] of this.jobs.expired(ctx.now)) {
-			this.hints.delete(shardOf(job.req.op.key));
+			this.hints.delete(this.router.shardOf(job.req.op.key));
 			this.retry(ctx, job);
 		}
 	};
@@ -53,7 +55,9 @@ export class Platform implements Actor<Message> {
 		const job = this.jobs.take(message.id);
 		if (!job) return;
 		if (message.ok) return this.done(ctx, job, message);
-		if (message.leader) this.hints.set(shardOf(job.req.op.key), message.leader);
+		if (message.error === 'moved' && message.shard !== undefined)
+			this.router.moved(job.req.op.key, message.shard);
+		if (message.leader) this.hints.set(this.router.shardOf(job.req.op.key), message.leader);
 		this.retry(ctx, job);
 	};
 
@@ -68,8 +72,9 @@ export class Platform implements Actor<Message> {
 			ctx.send(caches[job.tries % caches.length], { ...req, id });
 			return;
 		}
-		const members = ledgerMembers(shardOf(req.op.key));
-		const to = this.hints.get(shardOf(req.op.key)) ?? members[job.tries % members.length];
+		const members = ledgerMembers(this.router.shardOf(req.op.key));
+		const to =
+			this.hints.get(this.router.shardOf(req.op.key)) ?? members[job.tries % members.length];
 		this.jobs.add(id, job, ctx.now + PLATFORM.ledgerAsk);
 		ctx.send(to, { ...req, id });
 	};

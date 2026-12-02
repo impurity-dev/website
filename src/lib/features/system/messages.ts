@@ -9,7 +9,15 @@ export const PRIORITIES: readonly Priority[] = ['critical', 'normal', 'bulk'];
 export type Op = { kind: 'read'; key: string } | { kind: 'write'; key: string; write: Write };
 
 export type Failure =
-	'not-leader' | 'shed' | 'limited' | 'timeout' | 'unavailable' | 'fenced' | 'busy';
+	| 'not-leader'
+	| 'shed'
+	| 'limited'
+	| 'timeout'
+	| 'unavailable'
+	| 'fenced'
+	| 'busy'
+	/** The slot has gone to another shard: try there. */
+	| 'moved';
 
 /** A fact that took effect in the ledger, handed on by its outbox. */
 export type LedgerEvent = {
@@ -47,6 +55,8 @@ export type Message =
 			error?: Failure;
 			/** Who to try, if it was not the leader. */
 			leader?: string;
+			/** The shard to try, if the key's slot has moved. */
+			shard?: number;
 			value?: string;
 			/** The versions seen, for a document: sent back with the next write to it. */
 			vv?: Vv;
@@ -81,6 +91,32 @@ export type Message =
 	| { type: 'applied'; partition: number; next: number; fenced?: boolean }
 	// across the bridge
 	| { type: 'ship'; partition: number; records: LogRecord[]; epoch: number }
-	| { type: 'shipped'; partition: number; next: number };
+	| { type: 'shipped'; partition: number; next: number }
+	// moving a slot from one shard to another (the control plane drives it)
+	| {
+			type: 'move';
+			id: string;
+			slot: number;
+			from: number;
+			to: number;
+			step: MoveStep;
+			report: string;
+	  }
+	| { type: 'moved'; id: string; step: MoveStep }
+	| {
+			type: 'adopt';
+			id: string;
+			slot: number;
+			from: number;
+			data: [string, Datum][];
+			report: string;
+	  }
+	// the node agents and the orchestrator
+	| { type: 'beat'; node: string }
+	| { type: 'orders'; leader: string; cordoned: boolean; jobs: { name: string; epoch: number }[] }
+	| { type: 'job-done'; name: string; epoch: number; node: string };
+
+/** The steps of moving a slot: stop writes, hand the data over, let go. */
+export type MoveStep = 'freeze' | 'handoff' | 'release';
 
 export type Kind = Message['type'];

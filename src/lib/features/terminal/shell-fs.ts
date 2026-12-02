@@ -122,7 +122,35 @@ export const createFsCommands = (
 			'In the world: a drone falls, or a service goes dark and traffic reroutes.',
 			'A gate still opens while its service is down. The Watcher notices.'
 		],
-		open: ['open <file.url>', 'Follow a link out of the system.']
+		open: ['open <file.url>', 'Follow a link out of the system.'],
+		fail: [
+			'fail <machine|service|zone:a|bridge>',
+			'Break something in the city and watch it cope. repair puts everything right.',
+			'The city is a model, and says where it simplifies: the log is one consensus group with',
+			'three logical partitions (real ones have their own leaders); the work a job does is a',
+			'delay (what is real is placing it, fencing it and surviving the loss of its machine).'
+		],
+		cordon: [
+			'cordon <machine>   uncordon <machine>',
+			'Take a stateless machine (ingress, registry, gateway, platform) out of service and put it',
+			'back. Its callers are told it is unavailable and try another. Refused for a machine that',
+			'holds state or votes in a quorum, and for the last instance of a service still serving.'
+		],
+		rebalance: [
+			'rebalance [<slot> <shard>]',
+			'Keys fall into 12 slots; slots live on shards. With a slot and a shard, that slot moves:',
+			'its shard stops taking writes to it, hands what it holds to the other shard (with the ids',
+			'of the writes it took, so a repeat is taken once), then lets go. Callers are told "moved,',
+			'try there". With nothing after it, slots are spread evenly, one move at a time.',
+			'Simplified: one move at a time, and slots never split. Real systems split ranges too.'
+		],
+		slots: ['slots', 'Which shard holds each slot of keys, and any move in progress.'],
+		jobs: [
+			'jobs',
+			'The jobs the scheduler has placed. A node agent beside every machine sends heartbeats; the',
+			'control plane marks a silent one NotReady and places each job, under a new epoch each',
+			'time, on the least busy Ready worker. A machine that lost a job and finishes it is fenced.'
+		]
 	};
 
 	return {

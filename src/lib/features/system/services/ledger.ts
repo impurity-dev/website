@@ -9,10 +9,12 @@
  * what happened and the message saying so can never disagree. The leader relays the outbox
  * to the event log at least once; the log drops repeats.
  */
-import { apply as applyWrite, read, seenBy, type Datum } from '../merge';
-import type { LedgerEvent, Message } from '../messages';
+import { apply as applyWrite, merge, read, seenBy, type Datum } from '../merge';
+import type { LedgerEvent, Message, MoveStep } from '../messages';
+import { homeOf, slotOf, SLOTS } from '../partition';
 import type { Env } from '../env';
 import { Group } from '../group';
+import { ledgerMembers as ledgerMembersOf } from '../directory';
 import type { Actor, Context } from '../world';
 
 const OUTBOX_RETRY = 800;
@@ -22,6 +24,10 @@ const CHECKPOINT = 40;
 
 type Committed = { key: string; write: LedgerEvent['write']; at: number; poison: boolean };
 type Checkpoint = { floor: number };
+/** What the three kinds of entry that move a slot between shards say. */
+type Freeze = { t: 'freeze'; slot: number; to: number };
+type Adopt = { t: 'adopt'; slot: number; data: [string, Datum][]; ids: [string, string][] };
+type Drop = { t: 'drop'; slot: number; to: number };
 
 export class Ledger implements Actor<Message> {
 	readonly group: Group;
@@ -30,6 +36,20 @@ export class Ledger implements Actor<Message> {
 	outbox: LedgerEvent[] = [];
 	/** How much of the outbox is known to be in the log (learned through the checkpoints). */
 	floor = 0;
+	/** The writes that took effect here, with their keys: a repeat is told so, even after its slot moved. */
+	readonly applied = new Map<string, string>();
+	/** The slots this shard holds; a slot being moved out is still held, but frozen. */
+	readonly owned = new Set<number>();
+	/** Slots frozen for a move out, with the move's id and where they are going. */
+	readonly frozen = new Map<number, { id: string; to: number }>();
+	/** Where slots that left went, so a caller that comes here is sent on. */
+	readonly movedTo = new Map<number, number>();
+	/** Moves already done here, by id: each step is safe to ask for again. */
+	private readonly steps = new Set<string>();
+	/** What to tell the control plane when a move's entry commits. */
+	private readonly reports = new Map<string, string>();
+	/** A slot the leader has put a freeze in the log for, so no further write for it is taken. */
+	private readonly freezing = new Set<number>();
 	private readonly acks = new Set<string>();
 	private readonly sentAt = new Map<string, number>();
 	private readonly pending = new Map<string, string>();
@@ -48,7 +68,22 @@ export class Ledger implements Actor<Message> {
 		this.group = new Group(`ledger-${shard}`, self, members, env.safety, {
 			committed: (_i, entry) => this.commit(entry.id, entry.data)
 		});
+		this.resetSlots();
 	}
+
+	private resetSlots = () => {
+		this.owned.clear();
+		for (let slot = 0; slot < SLOTS; slot++) if (homeOf(slot) === this.shard) this.owned.add(slot);
+		this.frozen.clear();
+		this.movedTo.clear();
+		this.steps.clear();
+		this.reports.clear();
+		this.freezing.clear();
+		this.applied.clear();
+	};
+
+	/** Whether this shard takes reads and writes for the slot now. */
+	serves = (slot: number) => this.owned.has(slot) && !this.frozen.has(slot);
 
 	boot = (ctx: Context<Message>) => this.group.start(ctx);
 
@@ -56,6 +91,7 @@ export class Ledger implements Actor<Message> {
 		this.ctx = ctx;
 		// the log survives a crash; everything built from it is built again
 		this.store.clear();
+		this.resetSlots();
 		this.outbox = [];
 		this.floor = 0;
 		this.acks.clear();
@@ -84,8 +120,22 @@ export class Ledger implements Actor<Message> {
 			if (!message.leader) this.nextLog++;
 			return;
 		}
+		if (message.type === 'move') return this.move(ctx, message);
+		if (message.type === 'adopt') return this.takeSlot(ctx, message);
 		if (message.type !== 'req') return;
 		const { id, op } = message;
+		const slot = slotOf(op.key);
+		if (!this.owned.has(slot)) {
+			// the slot is somewhere else: say where, as best this shard knows
+			ctx.send(from, {
+				type: 'res',
+				id,
+				ok: false,
+				error: 'moved',
+				shard: this.movedTo.get(slot) ?? homeOf(slot)
+			});
+			return;
+		}
 		if (op.kind === 'read') {
 			const strong = message.consistency !== 'any';
 			if (strong && !this.group.leadingNow(ctx.now)) {
@@ -119,8 +169,13 @@ export class Ledger implements Actor<Message> {
 			});
 			return;
 		}
+		// a slot on its way out takes no more writes; the caller waits for it to land
+		if (!this.serves(slot) || this.freezing.has(slot)) {
+			ctx.send(from, { type: 'res', id, ok: false, error: 'busy' });
+			return;
+		}
 		// a request repeated after it took effect changes nothing and is told so
-		if (this.group.has(id)) {
+		if (this.applied.has(id)) {
 			this.env.metrics.dedupedWrites++;
 			ctx.send(from, { type: 'res', id, ok: true });
 			return;
@@ -141,7 +196,18 @@ export class Ledger implements Actor<Message> {
 			this.floor = Math.max(this.floor, (data as Checkpoint).floor);
 			return;
 		}
+		if (id.startsWith('mv:')) return this.moved(id, data as Freeze | Adopt | Drop);
 		const { key, write, at, poison } = data as Committed;
+		// a write that lands after its slot froze took no effect: it is told so, never acknowledged
+		if (!this.serves(slotOf(key))) {
+			const waiting = this.pending.get(id);
+			if (waiting && this.ctx) {
+				this.pending.delete(id);
+				this.ctx.send(waiting, { type: 'res', id, ok: false, error: 'busy' });
+			}
+			return;
+		}
+		this.applied.set(id, key);
 		const datum = applyWrite(this.store.get(key), write);
 		this.store.set(key, datum);
 		this.outbox.push({ id, key, write, datum, at, poison });
@@ -149,6 +215,98 @@ export class Ledger implements Actor<Message> {
 		if (from && this.ctx) {
 			this.pending.delete(id);
 			this.ctx.send(from, { type: 'res', id, ok: true });
+		}
+	};
+
+	// ── moving a slot to another shard ───────────────────────────────────────
+
+	/** A step of a move, asked for by the control plane; asking again is always safe. */
+	private move = (ctx: Context<Message>, m: Extract<Message, { type: 'move' }>) => {
+		if (!this.group.leadingNow(ctx.now)) return;
+		const { id, slot, step } = m;
+		const done = (at: MoveStep) => ctx.send(m.report, { type: 'moved', id, step: at });
+		if (step === 'freeze' && m.from === this.shard) {
+			if (this.frozen.get(slot)?.id === id || this.steps.has(`drop:${id}`)) return done('freeze');
+			// let what is in flight finish first; the next ask finds it quiet
+			if (this.pending.size > 0 || !this.owned.has(slot)) return;
+			this.freezing.add(slot);
+			this.reports.set(`freeze:${id}`, m.report);
+			this.group.propose(ctx, `mv:freeze:${id}`, {
+				t: 'freeze',
+				slot,
+				to: m.to
+			} satisfies Freeze);
+		}
+		if (step === 'handoff' && m.from === this.shard) {
+			if (this.frozen.get(slot)?.id !== id) return;
+			const data: [string, Datum][] = [...this.store].filter(([key]) => slotOf(key) === slot);
+			const ids: [string, string][] = [...this.applied].filter(([, key]) => slotOf(key) === slot);
+			for (const member of ledgerMembersOf(m.to))
+				ctx.send(member, {
+					type: 'adopt',
+					id,
+					slot,
+					from: this.shard,
+					data,
+					ids,
+					report: m.report
+				});
+		}
+		if (step === 'release' && m.from === this.shard) {
+			if (this.steps.has(`drop:${id}`)) return done('release');
+			this.reports.set(`drop:${id}`, m.report);
+			this.group.propose(ctx, `mv:drop:${id}`, { t: 'drop', slot, to: m.to } satisfies Drop);
+		}
+	};
+
+	/** The other shard's data for a slot arrives: take it into the log, then say so. */
+	private takeSlot = (ctx: Context<Message>, m: Extract<Message, { type: 'adopt' }>) => {
+		if (!this.group.leading) return;
+		if (this.steps.has(`adopt:${m.id}`) && this.group.leadingNow(ctx.now)) {
+			ctx.send(m.report, { type: 'moved', id: m.id, step: 'handoff' });
+			return;
+		}
+		this.reports.set(`adopt:${m.id}`, m.report);
+		this.group.propose(ctx, `mv:adopt:${m.id}`, {
+			t: 'adopt',
+			slot: m.slot,
+			data: m.data,
+			ids: m.ids
+		} satisfies Adopt);
+	};
+
+	/** A committed entry of a move takes effect, here and in every copy. */
+	private moved = (entry: string, data: Freeze | Adopt | Drop) => {
+		const id = entry.slice(entry.indexOf(':', 3) + 1);
+		const step = `${data.t}:${id}`;
+		if (this.steps.has(step)) return;
+		this.steps.add(step);
+		if (data.t === 'freeze') {
+			this.frozen.set(data.slot, { id, to: data.to });
+			this.freezing.delete(data.slot);
+		} else if (data.t === 'adopt') {
+			for (const [key, datum] of data.data) {
+				const held = this.store.get(key);
+				this.store.set(key, held ? merge(held, datum) : datum);
+			}
+			for (const [write, key] of data.ids) this.applied.set(write, key);
+			this.owned.add(data.slot);
+			this.movedTo.delete(data.slot);
+		} else {
+			for (const key of [...this.store.keys()])
+				if (slotOf(key) === data.slot) this.store.delete(key);
+			for (const [write, key] of [...this.applied])
+				if (slotOf(key) === data.slot) this.applied.delete(write);
+			this.owned.delete(data.slot);
+			this.frozen.delete(data.slot);
+			this.movedTo.set(data.slot, data.to);
+		}
+		const report = this.reports.get(step);
+		if (report && this.ctx) {
+			this.reports.delete(step);
+			const at: MoveStep =
+				data.t === 'freeze' ? 'freeze' : data.t === 'adopt' ? 'handoff' : 'release';
+			this.ctx.send(report, { type: 'moved', id, step: at });
 		}
 	};
 

@@ -266,12 +266,12 @@ _Route chosen 2026-12-01 with the owner: a shared core, with the existing logic 
 | B2: say what the lab's last-writer-wins costs, per kind of data | Done (stated in the lab's page and code); the lab itself moves in phase 7                                                             |
 | B3: coordinators on the consensus store                         | Done in the engine (leases with epochs); the lab still assumes reliable coordinators until phase 7                                    |
 | Replicated log, consumers, mirror, graph, dead letters, replay  | **Changed:** rebuilt on the engine, not moved: the log is one consensus group with logical partitions, not the lab's in-sync replicas |
-| Scheduler, controllers and node agents as services of the city  | **Not done**                                                                                                                          |
-| Shard rebalancing                                               | **Not done**                                                                                                                          |
+| Scheduler, controllers and node agents as services of the city | Done (`services/agent.ts`, `orchestrator.ts`, `control.ts`): heartbeats, node lifecycle, a job controller and scheduler with epochs and fencing, cordon with a disruption check. **Simplified:** a job's work is a delay; what is real is placing it, fencing it and losing its machine. The lab's rollout, drain and autoscaler are not moved over |
+| Shard rebalancing | Done (`services/rebalance.ts`, the ledger's move steps): 12 slots, freeze, hand off with write ids, release; callers told "moved". **Simplified:** one move at a time, slots never split |
 | Every check has a planted bug that turns a test red             | Done (41 for the engine)                                                                                                              |
 | Random-fault runs keep every check                              | Done (12 seeds of 110 simulated seconds, kills, zone losses and cuts, slow machines, bridge cuts)                                     |
 | A 40-minute healthy run raises no alert                         | Done (`quiet.test.ts`)                                                                                                                |
-| A `man` page for what the model simplifies                      | **Not done** (no shell words reach the engine until phase 3); the code says it in its headers                                         |
+| A `man` page for what the model simplifies | Done (`man fail`, `cordon`, `rebalance`, `slots`, `jobs` in `shell-fs.ts`) |
 
 ### Phase 3: the city, first slice (gate)
 
@@ -299,6 +299,17 @@ _Built 2026-12-01 in `src/lib/features/city/` (`plan.ts`, `metropolis.ts`, `walk
 | Desktop and phone framing for every stop                     | Done for 1600x900 and 390x780 (captures taken). Only nearby wards are drawn: done for lamps, beacons and pulses (within 2 streets of the camera, `wardsNear`); the megaliths, skyways and cover are still always drawn |
 | 60 fps on the test GPU                                       | Done on the RTX 4080 (60.3 fps, both sizes)                                                                                                                                                                            |
 | A non-engineer has walked it unaided; the owner judges       | **Not done:** needs people                                                                                                                                                                                             |
+
+### Art direction (owner, 2026-12-02): one living lattice
+
+Decided with the owner; to be built after phase 3's finishing pass, city first, the places after the owner approves the look.
+
+- One voxel language, the ocean's: a single uniform cell size, one thin-instanced mesh per **skin** (a shader), so a handful of draw calls instead of the dozens of per-building fields.
+- No noisy per-voxel variation; smooth colour and size. Everything looks alive: flows, sways and drifts in the vertex stage, in the manner of `ocean-wave.wgsl`.
+- Organic, not rigid, and 4D-like rather than physically real: tendrils, spires that rise into cloud with no visible top, floating masses.
+- No voxel text: words are the Svelte labels.
+- Per-machine state (dead, slow, leader) must still show, through per-instance data, never by rebuilding meshes.
+- The phase 3 finishing pass (Edge, Service Row, Ledger Quarter) is folded into this: each ward gets its own silhouette as part of the restyle (owner's choice, 2026-12-02, after seeing captures where every ward looked alike).
 
 ### Phase 4: the whole living city
 

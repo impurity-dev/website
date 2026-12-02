@@ -5,17 +5,93 @@ import { Live } from '$lib/features/system';
 import type { CityCommands, CityEvents, CityReplies } from './messages';
 import {
 	buildingVoxels,
+	CITY_THEME,
+	SEA,
 	NEAR_STREETS,
 	pulseVoxels,
 	skywayVoxels,
 	wardsNear,
 	ZONE_COLOUR
 } from './metropolis';
-import { BUILDINGS, STREETS, lengthOf } from './plan';
+import { BUILDINGS, STREETS, lengthOf, placeOf, stopOf } from './plan';
 import { serveCity } from './serve';
+import {
+	LATTICE_WARDS,
+	latticeCells,
+	outsideCity,
+	wardCells,
+	wildCells,
+	WILD,
+	colossiCells,
+	nearCells
+} from './spires';
 import { createWalker } from './walker';
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+
+describe('the wards in the living lattice', () => {
+	it('stand on spires with tendrils to their neighbours, and have no megalith', () => {
+		const cells = latticeCells();
+		expect(cells.length).toBeGreaterThan(1000);
+		// one mesh, but still a budget: the thin instances are the cost
+		expect(cells.length).toBeLessThan(900_000);
+		expect(cells.some((c) => c.kind === 2)).toBe(true);
+		expect(LATTICE_WARDS).toContain('edge');
+		// the tower keeps its eye in its megalith for now
+		expect(LATTICE_WARDS).not.toContain('tower');
+		expect(cells.filter((c) => c.at.some((v) => v % 1.5 !== 0))).toEqual([]);
+	});
+});
+
+describe('the country round the city', () => {
+	it('is always the same, stands all round and never inside the city, within a budget', () => {
+		const wild = wildCells();
+		expect(wildCells().length).toBe(wild.length);
+		expect(wild.length).toBeGreaterThan(50_000);
+		expect(wild.length).toBeLessThan(400_000);
+		expect(wild.filter((c) => outsideCity(c.at[0], c.at[2]) < WILD.near - 90)).toEqual([]);
+		// all four quarters have something standing in them
+		const quarter = (c: { at: number[] }) => `${c.at[0] > -100}${c.at[2] > 0}`;
+		expect(new Set(wild.map(quarter)).size).toBe(4);
+	});
+
+	it('has colossi that dwarf the wards, and a near haze close round the city', () => {
+		const giants = colossiCells();
+		expect(colossiCells().length).toBe(giants.length);
+		expect(giants.length).toBeLessThan(700_000);
+		expect(giants.filter((c) => c.at[1] > 600).length).toBeGreaterThan(0);
+		expect(giants.filter((c) => outsideCity(c.at[0], c.at[2]) < 20)).toEqual([]);
+		const near = nearCells();
+		expect(near.length).toBeGreaterThan(5_000);
+		expect(near.filter((c) => outsideCity(c.at[0], c.at[2]) < 40 - 90)).toEqual([]);
+	});
+
+	it('hides the horizon: the fog takes the far sea before it ends', () => {
+		const seen = 2 ** (-((CITY_THEME.fogDensity * SEA.size * SEA.spacing) ** 2) * 1.442695);
+		expect(seen).toBeLessThan(0.001);
+	});
+});
+
+describe('the lattice and the camera', () => {
+	it('keeps every cell clear of the path the camera glides along on its way east', () => {
+		for (const ward of LATTICE_WARDS) {
+			const [x, , z] = placeOf(ward).centre;
+			const stop = stopOf(ward).wide.position;
+			const lane = stop[2] - z;
+			const inTheWay = wardCells(ward).filter(
+				(c) =>
+					Math.abs(c.at[2] - (z + lane)) < 6 &&
+					Math.abs(c.at[1] - stop[1]) < 8 &&
+					c.at[0] > x - 160 &&
+					c.at[0] < x + 60
+			);
+			expect(
+				inTheWay.map((c) => c.at),
+				ward
+			).toEqual([]);
+		}
+	});
+});
 
 describe('the wards drawn', () => {
 	it('are the ones within a few streets of the camera, and never the whole city from the harbour', () => {
@@ -126,6 +202,25 @@ describe('moving about the city by command', () => {
 		commands.dispatch('city.repair', {});
 		expect(engine.isUp('ledger-0b')).toBe(true);
 		expect(engine.bridgeCut).toBe(false);
+	});
+
+	it('cordons, moves slots and reports what the control plane has decided', () => {
+		const { commands, engine } = setup();
+		for (let i = 0; i < 40; i++) engine.step(0.1);
+		for (let i = 0; i < 400; i++) engine.step(0.1);
+		expect(commands.ask('city.cordon', { machine: 'platform-a', on: true })).toMatchObject({
+			ok: true
+		});
+		expect(commands.ask('city.cordon', { machine: 'ledger-0a', on: true })).toMatchObject({
+			ok: false
+		});
+		expect(commands.ask('city.rebalance', { slot: 0, to: 1 })).toMatchObject({ ok: true });
+		for (let i = 0; i < 200; i++) engine.step(0.1);
+		expect(commands.ask('city.report', { what: 'slots' })!.lines.join('\n')).toMatch(
+			/shard 1: slots .*0/
+		);
+		expect(commands.ask('city.report', { what: 'jobs' })!.lines.length).toBeGreaterThan(0);
+		expect(engine.city.isCordoned('platform-a')).toBe(true);
 	});
 
 	it('runs the live city only as far as the frames ask, and never in one great leap', () => {

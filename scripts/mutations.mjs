@@ -687,7 +687,7 @@ export const MUTATIONS = [
 	{
 		name: 'a repeated write is not recognised',
 		file: 'src/lib/features/system/services/ledger.ts',
-		find: 'if (this.group.has(id)) {',
+		find: 'if (this.applied.has(id)) {',
 		replace: 'if (false) {',
 		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
 	},
@@ -855,8 +855,8 @@ export const MUTATIONS = [
 	{
 		name: 'the audit never finds a lost acknowledgement',
 		file: 'src/lib/features/system/audit.ts',
-		find: '.filter((w) => !city.env.safety.has(`ledger-${shardOf(w.key)}`, w.id))',
-		replace: '.filter(() => false)',
+		find: 'city.env.safety.has(`ledger-${shard}`, w.id)',
+		replace: 'true',
 		tests: ['src/lib/features/system/audit']
 	},
 	{
@@ -872,6 +872,90 @@ export const MUTATIONS = [
 		find: '(neighbours(ward.id).includes(to)',
 		replace: '(neighbours(ward.id, true).includes(to)',
 		tests: ['src/lib/features/city/walker', 'src/lib/features/city/metropolis']
+	},
+	{
+		name: 'a slot is moved without its data',
+		file: 'src/lib/features/system/services/ledger.ts',
+		find: 'const data: [string, Datum][] = [...this.store].filter(([key]) => slotOf(key) === slot);',
+		replace: 'const data: [string, Datum][] = [];',
+		tests: ['src/lib/features/system/rebalance']
+	},
+	{
+		name: 'a write repeated after its slot moved is taken twice',
+		file: 'src/lib/features/system/services/ledger.ts',
+		find: 'const ids: [string, string][] = [...this.applied].filter(([, key]) => slotOf(key) === slot);',
+		replace: 'const ids: [string, string][] = [];',
+		tests: ['src/lib/features/system/rebalance']
+	},
+	{
+		name: 'the old shard keeps a slot it handed over',
+		file: 'src/lib/features/system/services/ledger.ts',
+		find: 'this.owned.delete(data.slot);',
+		replace: '',
+		tests: ['src/lib/features/system/rebalance']
+	},
+	{
+		name: 'the old shard forgets where a slot went',
+		file: 'src/lib/features/system/services/ledger.ts',
+		find: 'this.movedTo.set(data.slot, data.to);',
+		replace: '',
+		tests: ['src/lib/features/system/rebalance']
+	},
+	{
+		name: 'a move lets go before the data has landed',
+		file: 'src/lib/features/system/services/rebalance.ts',
+		find: "freeze: 'handoff',",
+		replace: "freeze: 'release',",
+		tests: ['src/lib/features/system/rebalance']
+	},
+	{
+		name: 'a write goes on being taken while its slot is frozen',
+		file: 'src/lib/features/system/services/ledger.ts',
+		find: 'serves = (slot: number) => this.owned.has(slot) && !this.frozen.has(slot);',
+		replace: 'serves = (slot: number) => this.owned.has(slot);',
+		tests: ['src/lib/features/system/rebalance', 'src/lib/features/system/city.test']
+	},
+	{
+		name: 'a job finished by a machine that lost it is accepted',
+		file: 'src/lib/features/system/services/orchestrator.ts',
+		find: 'return !!job && !job.done && job.node === node && job.epoch === epoch;',
+		replace: 'return !!job && !job.done;',
+		tests: ['src/lib/features/system/orchestrator']
+	},
+	{
+		name: 'a silent machine is never marked NotReady',
+		file: 'src/lib/features/system/services/orchestrator.ts',
+		find: 'const ready = !silent.has(id);',
+		replace: 'const ready = true;',
+		tests: ['src/lib/features/system/orchestrator']
+	},
+	{
+		name: 'a new leader judges the fleet before it has heard anyone',
+		file: 'src/lib/features/system/services/orchestrator.ts',
+		find: 'if (now - since < ORCH.grace) return [];',
+		replace: '',
+		tests: ['src/lib/features/system/orchestrator']
+	},
+	{
+		name: 'the last instance of a service can be cordoned',
+		file: 'src/lib/features/system/services/orchestrator.ts',
+		find: 'return others.length ? undefined : `no other ${service} would be left serving`;',
+		replace: 'return undefined;',
+		tests: ['src/lib/features/system/orchestrator']
+	},
+	{
+		name: 'a cordoned machine still takes work',
+		file: 'src/lib/features/system/services/agent.ts',
+		find: "if (!this.cordoned || message.type !== 'req') return false;",
+		replace: 'if (true) return false;',
+		tests: ['src/lib/features/system/orchestrator']
+	},
+	{
+		name: 'a job is placed on a machine that is not ready',
+		file: 'src/lib/features/system/services/orchestrator.ts',
+		find: 'n.ready && !n.cordoned && !silent.has(id) &&',
+		replace: '!n.cordoned &&',
+		tests: ['src/lib/features/system/orchestrator']
 	},
 	{
 		name: 'wards are packed on top of each other',

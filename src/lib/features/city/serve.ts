@@ -56,6 +56,9 @@ export const serveCity = (
 			const result = engine.fail(target);
 			return result.ok ? { ok: true, said: result.said } : { ok: false, said: result.error };
 		}),
+		bus.handle('city.cordon', ({ machine, on }) => engine.cordon(machine, on)),
+		bus.handle('city.rebalance', ({ slot, to }) => engine.rebalance(slot, to)),
+		bus.handle('city.report', ({ what }) => ({ lines: engine.report(what) })),
 		bus.handle('city.repair', () => {
 			engine.repair();
 			return true;
