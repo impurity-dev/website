@@ -1,0 +1,235 @@
+/**
+ * The visitor, in the city: a small figure that goes where it is told, on foot and by tendril.
+ * It holds where it is, the way it is going and how far along it is; a machine says whether it is
+ * standing, walking or riding. Typing a name starts it off (`go`); it stops where it is when
+ * told; it arrives when the way is done. Nothing here draws or reads the keyboard: the city
+ * draws it and the shell tells it.
+ */
+import { Machine } from '$lib/core/machine';
+import type { Vec3Tuple } from '$lib/engine/shared/math';
+import {
+	findLandmark,
+	landmark,
+	LANDMARKS,
+	lengthOfLeg,
+	pointAt,
+	remaining,
+	route,
+	upTo,
+	secondsFor,
+	SPEED,
+	type Leg
+} from './nav';
+
+type State = 'idle' | 'walking' | 'riding';
+type Input =
+	{ type: 'set-off' } | { type: 'ride' } | { type: 'walk' } | { type: 'stop' } | { type: 'arrive' };
+
+/** Distance between footfalls, walking and running. */
+const STRIDE = { walk: 5.5, run: 8 } as const;
+
+export type Told = { ok: true; seconds: number; to: string } | { ok: false; error: string };
+
+export const createAvatar = (start = 'plaza:harbour') => {
+	const machine = new Machine<State, Input>({
+		id: 'avatar',
+		initial: 'idle',
+		states: {
+			idle: { to: ['walking', 'riding'], on: { 'set-off': () => 'walking' } },
+			walking: {
+				to: ['idle', 'riding', 'walking'],
+				on: {
+					ride: () => 'riding',
+					stop: () => 'idle',
+					arrive: () => 'idle',
+					'set-off': () => 'walking'
+				}
+			},
+			// a ride cannot be left half way: it carries on to its end
+			riding: { to: ['walking', 'idle'], on: { walk: () => 'walking', arrive: () => 'idle' } }
+		}
+	});
+	machine.start();
+
+	let node: string | undefined = start;
+	let at: Vec3Tuple = [...landmark(start).at];
+	let heading = Math.atan2(landmark(start).look[0] - at[0], landmark(start).look[2] - at[2]);
+	let legs: Leg[] = [];
+	let travelled = 0;
+	let total = 0;
+	let target: string | undefined;
+	let running = false;
+	/** Where it was going and had come from, if it stopped between landmarks. */
+	let stranded: { from: string; to: string; legs: Leg[]; travelled: number } | undefined;
+	let origin = start;
+	/** Phase of the walk cycle, in radians. */
+	let phase = 0;
+	let sinceStep = 0;
+	const arrivals = new Set<(node: string) => void>();
+	const steps = new Set<() => void>();
+
+	const face = (point: Vec3Tuple) => {
+		heading = Math.atan2(point[0] - at[0], point[2] - at[2]);
+	};
+
+	const arrive = () => {
+		const done = target!;
+		node = done;
+		stranded = undefined;
+		at = [...landmark(done).at];
+		legs = [];
+		target = undefined;
+		machine.send({ type: 'arrive' });
+		// it stops where it is, looking at what the place is for
+		face(landmark(done).look);
+		for (const run of arrivals) run(done);
+	};
+
+	return {
+		machine,
+		get at() {
+			return at;
+		},
+		get heading() {
+			return heading;
+		},
+		/** The landmark it is standing at, or nothing while it is on its way. */
+		get node() {
+			return node;
+		},
+		get target() {
+			return target;
+		},
+		get state(): State {
+			return machine.is('riding') ? 'riding' : machine.is('walking') ? 'walking' : 'idle';
+		},
+		get phase() {
+			return phase;
+		},
+		get running() {
+			return running;
+		},
+		/** How fast it is going, 0 (standing) to 1 (running). */
+		get pace() {
+			if (machine.is('idle')) return 0;
+			return machine.is('riding') ? 0.3 : running ? 1 : 0.55;
+		},
+
+		/** Set off for a landmark, by name or id. */
+		go(where: string, run = false): Told {
+			const goal = findLandmark(where) ?? LANDMARKS.find((l) => l.id === where);
+			if (!goal) return { ok: false, error: `no place called '${where}'` };
+			if (machine.is('riding')) return { ok: false, error: 'wait: you are on a ride' };
+			if (node === goal.id) return { ok: false, error: `you are already at ${goal.names[0]}` };
+			let way: Leg[] | undefined;
+			if (node) {
+				way = route(node, goal.id);
+				origin = node;
+			} else if (stranded) {
+				// stopped between landmarks: on to where it was going, or back to where it came from
+				const ahead = remaining(stranded.legs, stranded.travelled);
+				const behind = upTo(stranded.legs, stranded.travelled)
+					.reverse()
+					.map((leg) => ({ kind: leg.kind, points: [...leg.points].reverse() }));
+				const [forward, back] = [route(stranded.to, goal.id), route(stranded.from, goal.id)];
+				const options = [
+					forward ? [...ahead, ...forward] : undefined,
+					back ? [...behind, ...back] : undefined
+				].filter((legs): legs is Leg[] => !!legs);
+				way = options.sort(
+					(a, b) =>
+						a.reduce((n, l) => n + lengthOfLeg(l), 0) - b.reduce((n, l) => n + lengthOfLeg(l), 0)
+				)[0];
+				origin = stranded.from;
+			}
+			if (!way) return { ok: false, error: `there is no way to ${goal.names[0]} on foot yet` };
+			legs = way;
+			total = way.reduce((n, leg) => n + lengthOfLeg(leg), 0);
+			travelled = 0;
+			target = goal.id;
+			running = run;
+			node = undefined;
+			stranded = undefined;
+			machine.send({ type: 'set-off' });
+			return { ok: true, seconds: secondsFor(way, run), to: goal.id };
+		},
+
+		/** Change pace on the way. */
+		setRunning: (run: boolean) => void (running = run),
+
+		/** Stop where it is, if it is on the ground; a ride goes on to its end. */
+		stop(): boolean {
+			if (!machine.is('walking') || !target) return false;
+			const next = landmark(target);
+			stranded = { from: origin, to: target, legs, travelled };
+			legs = [];
+			target = undefined;
+			machine.send({ type: 'stop' });
+			node = undefined;
+			face(next.look);
+			return true;
+		},
+
+		/** Put it at a landmark with no walk (carried there). */
+		place(id: string) {
+			node = id;
+			at = [...landmark(id).at];
+			legs = [];
+			target = undefined;
+			stranded = undefined;
+			if (!machine.is('idle')) machine.send({ type: 'arrive' });
+			face(landmark(id).look);
+		},
+
+		/** Back to where a visit begins. */
+		reset() {
+			this.place(start);
+		},
+
+		/** Turn toward a point. */
+		face,
+
+		step(dt: number) {
+			if (!target) return;
+			const speed = machine.is('riding') ? SPEED.ride : running ? SPEED.run : SPEED.walk;
+			travelled += speed * dt;
+			const where = pointAt(legs, travelled);
+			const moved = Math.hypot(where.at[0] - at[0], where.at[2] - at[2]);
+			at = where.at;
+			// it turns to face the way it goes, not all at once
+			if (moved > 0.001) {
+				let turn = where.heading - heading;
+				while (turn > Math.PI) turn -= Math.PI * 2;
+				while (turn < -Math.PI) turn += Math.PI * 2;
+				heading += turn * Math.min(1, dt * 9);
+			}
+			// the machine follows the leg it is on
+			if (where.kind === 'ride') machine.send({ type: 'ride' });
+			else if (machine.is('riding')) machine.send({ type: 'walk' });
+			phase += (speed * dt) / (running ? 2.2 : 1.7);
+			if (where.kind !== 'ride') {
+				sinceStep += speed * dt;
+				const stride = running ? STRIDE.run : STRIDE.walk;
+				if (sinceStep >= stride) {
+					sinceStep -= stride;
+					for (const run of steps) run();
+				}
+			}
+			if (where.done || travelled >= total) arrive();
+		},
+
+		/** Told whenever it reaches a landmark. Returns what stops listening. */
+		onArrive: (run: (node: string) => void) => {
+			arrivals.add(run);
+			return () => void arrivals.delete(run);
+		},
+		/** Told at each footfall. */
+		onStep: (run: () => void) => {
+			steps.add(run);
+			return () => void steps.delete(run);
+		}
+	};
+};
+
+export type Avatar = ReturnType<typeof createAvatar>;
+export const avatar = createAvatar();

@@ -109,7 +109,10 @@ const BLOCKED = [
 	'repair',
 	'cordon',
 	'uncordon',
-	'rebalance'
+	'rebalance',
+	'stop',
+	'run',
+	'enter'
 ];
 
 const IDLE: StorySnapshot = {

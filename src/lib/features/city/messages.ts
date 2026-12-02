@@ -8,6 +8,12 @@ export type CityCommands = {
 	/** Break a machine, a service, a zone or the bridge, to see what the city does. */
 	'city.fail': { target: string };
 	'city.repair': None;
+	/** Stop where you are, if you are on the ground. */
+	'city.stop': None;
+	/** Run (or walk again), or set off running for a place. */
+	'city.pace': { run: boolean; to?: string };
+	/** Go in at the door you are standing at. */
+	'city.enter': None;
 	/** Take a stateless machine out of service (or put it back). */
 	'city.cordon': { machine: string; on: boolean };
 	/** Move a slot of keys to another shard, or spread them evenly (no slot). */
@@ -22,6 +28,9 @@ export type CityReplies = {
 	'city.go': { moved: boolean; said: string };
 	'city.look': { looked: boolean; said: string };
 	'city.fail': { ok: boolean; said: string };
+	'city.stop': { said: string };
+	'city.pace': { ok: boolean; said: string };
+	'city.enter': { ok: boolean; said: string; section?: string };
 	'city.cordon': { ok: boolean; said: string };
 	'city.rebalance': { ok: boolean; said: string };
 	'city.report': { lines: string[] };
@@ -31,4 +40,6 @@ export type CityReplies = {
 export type CityEvents = {
 	/** The camera's ward has changed; `looking` means it is only being looked at. */
 	'city.viewed': { ward: string; looking: boolean };
+	/** A footfall, for the sound of it. */
+	'city.step': None;
 };

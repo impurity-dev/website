@@ -22,7 +22,7 @@ import { EventBus } from '$lib/core/messaging/bus';
 import { CommandBus } from '$lib/core/messaging/command-bus';
 import { serveFight, type Blackout } from '$lib/features/blackout';
 import { mapView, serveMap, type WardId } from '$lib/features/topology';
-import { serveCity, walker } from '$lib/features/city';
+import { avatar, serveCity, walker } from '$lib/features/city';
 import { live } from '$lib/features/system';
 import { serveRewards, type createCollection, type RewardId } from '$lib/features/rewards';
 import { directHunt, districtFor, serveSearch, type Hunt } from '$lib/features/search';
@@ -211,6 +211,7 @@ export const createExperience = (parts: ExperienceParts) => {
 					collection.reset();
 					mapView.close();
 					walker.reset();
+					avatar.reset();
 					watcher.restore();
 				},
 				on: { booted: () => 'scan', reset: () => 'chooser' }

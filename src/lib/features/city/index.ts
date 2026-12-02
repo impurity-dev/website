@@ -4,3 +4,6 @@ export { walker, createWalker } from './walker';
 export type { Walker } from './walker';
 export type { CityCommands, CityEvents, CityReplies } from './messages';
 export { PLACES, STOPS, BUILDINGS, STREETS, FIRST_VISIT, neighbours } from './plan';
+export { avatar, createAvatar } from './avatar';
+export type { Avatar } from './avatar';
+export { landmarkNames } from './nav';

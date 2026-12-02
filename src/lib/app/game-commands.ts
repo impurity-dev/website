@@ -153,6 +153,33 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 				else terminal.error(reply.said);
 			}
 		},
+		stop: {
+			desc: 'stop where you are (a ride goes on to its end)',
+			parse: upTo('stop', 0, 'stop'),
+			run: () => terminal.print(commands.ask('city.stop', {})?.said ?? 'stop: not now')
+		},
+		run: {
+			desc: 'break into a run, or run to a place: run [place]',
+			parse: (args) => (args.length <= 1 ? ok(args) : { ok: false, error: 'usage: run [place]' }),
+			run: ([to]) => {
+				const reply = commands.ask('city.pace', { run: true, to });
+				if (!reply) terminal.error('run: not now');
+				else if (reply.ok) terminal.print(reply.said);
+				else terminal.error(reply.said);
+			}
+		},
+		enter: {
+			desc: 'go in at the door you are standing at',
+			parse: upTo('enter', 0, 'enter'),
+			run: () => {
+				const reply = commands.ask('city.enter', {});
+				if (!reply) return terminal.error('enter: not now');
+				if (!reply.ok || !reply.section) return terminal.error(reply.said);
+				terminal.print(reply.said);
+				// the same as typing it: history and the Watcher behave as if it were
+				commands.dispatch('shell.run', { command: `cd ${reply.section}` });
+			}
+		},
 		cordon: {
 			desc: 'take a stateless machine out of service: cordon <machine>',
 			parse: (args) =>

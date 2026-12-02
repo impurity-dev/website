@@ -49,13 +49,21 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     }
 
     // a slot of keys, in the colour of the shard that holds it, white while it is being moved
-    if (input.vKind > 12.5) {
+    if (input.vKind > 12.5 && input.vKind < 13.5) {
         var shard = vec3<f32>(0.1, 0.62, 1.0);
         if (input.vAlong > 0.25) { shard = vec3<f32>(1.0, 0.62, 0.12); }
         if (input.vAlong > 0.75) { shard = vec3<f32>(0.3, 1.0, 0.4); }
         let moving = input.vSeed > 0.5;
         let flare = 0.6 + 0.4 * sin(time * 7.0);
         col = shard * (0.25 + edge * 0.9) + select(vec3<f32>(0.0), vec3<f32>(1.0, 0.95, 0.8) * flare * (0.4 + edge), moving);
+    }
+
+    // the visitor: a dark coat edged in its own colour, and a visor that burns
+    if (input.vKind > 13.5) {
+        let tint = shaderUniforms.tint0.rgb;
+        let visor = input.vKind > 14.5;
+        col = vec3<f32>(0.03, 0.03, 0.04) + tint * edge * 0.9 + tint * (0.12 + 0.1 * input.vAlong);
+        if (visor) { col = mix(tint, vec3<f32>(1.0), 0.6) * 2.4; }
     }
 
     col = applyFog(col, input.fFogDistance);
