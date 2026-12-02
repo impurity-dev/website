@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rising } from '../city/terrain';
+import { rising } from '$lib/features/city';
 import { createHub } from './hub';
 
 const fresh = (ghost = false) => {
@@ -18,7 +18,7 @@ describe('the causeway puzzle', () => {
 		hub.welcome();
 		expect(hub.path()).toEqual(['hub:chapter', 'chapter:investigating', 'puzzle:look']);
 		expect(spoken.flat().join(' ')).toMatch(/causeway is not up/);
-		expect(rising.revealed).toBe(0);
+		expect(rising.causeway.revealed).toBe(0);
 	});
 
 	it('follows the world: reading the log is the first step, mounting the volume is the last', () => {
@@ -79,18 +79,20 @@ describe('the causeway puzzle', () => {
 
 	it('refuses the way until it is solved, then lets the visitor go and the way rises', () => {
 		const hub = fresh();
-		expect(hub.gate('plaza:edge')).toMatch(/under the water/);
-		expect(hub.gate('plaza:harbour')).toBeUndefined();
+		expect(hub.gate('plaza:harbour', 'plaza:edge')).toMatch(/under the water/);
+		expect(hub.gate('plaza:harbour', 'plaza:harbour')).toBeUndefined();
 		hub.exec('mount', ['/mnt/causeway']);
-		expect(hub.gate('plaza:edge')).toBeUndefined();
+		expect(hub.gate('plaza:harbour', 'plaza:edge')).toBeUndefined();
 		hub.tick(1);
 		expect(hub.chapter.state).toBe('emerging');
-		expect(rising.revealed).toBeGreaterThan(20);
-		hub.departed();
+		expect(rising.causeway.revealed).toBeGreaterThan(20);
+		hub.departed('plaza:harbour');
 		expect(hub.chapter.state).toBe('crossing');
-		expect(rising.whole).toBe(false);
+		expect(rising.causeway.whole).toBe(false);
 		hub.arrived('plaza:edge');
-		expect(hub.chapter.state).toBe('there');
+		// arriving begins the next crossing: the lift
+		expect(hub.path().at(-1)).toBe('puzzle:look');
+		expect(hub.puzzle!.spec.id).toBe('lift');
 	});
 
 	it('can be skipped, and ghost solves it by itself', () => {
@@ -99,7 +101,7 @@ describe('the causeway puzzle', () => {
 		expect(hub.chapter.state).toBe('solved');
 		expect(hub.skip().join(' ')).toMatch(/nothing to skip/);
 		const ghost = fresh(true);
-		expect(ghost.gate('plaza:edge')).toBeUndefined();
+		expect(ghost.gate('plaza:harbour', 'plaza:edge')).toBeUndefined();
 		expect(ghost.chapter.state).toBe('solved');
 	});
 
@@ -108,14 +110,61 @@ describe('the causeway puzzle', () => {
 		hub.exec('mount', ['/mnt/causeway']);
 		hub.reset();
 		expect(hub.world.mounted('/dev/causeway')).toBe(false);
-		expect(rising.revealed).toBe(0);
+		expect(rising.causeway.revealed).toBe(0);
 		expect(hub.chapter.state).toBe('here');
 	});
 
-	it('does not let the way be stood on before it has risen', () => {
+	it('goes on to the lift: services and what they need', () => {
 		const hub = fresh();
-		const tiles = hub.tiles();
-		expect(tiles.length).toBeGreaterThan(50);
-		expect(tiles.at(-1)!.d).toBeGreaterThan(40);
+		hub.exec('mount', ['/mnt/causeway']);
+		hub.departed('plaza:harbour');
+		hub.arrived('plaza:edge');
+		expect(hub.exec('systemctl', ['status', 'lift']).lines.join(' ')).toMatch(/waiting for power/);
+		expect(hub.exec('journalctl', ['-u', 'lift']).lines.join(' ')).toMatch(/Requires=power/);
+		// starting it without what it needs fails, and says why
+		expect(hub.exec('systemctl', ['start', 'lift']).error).toMatch(/power.service is not running/);
+		expect(hub.puzzle!.step).toBe('power');
+		expect(hub.exec('systemctl', ['start', 'power']).lines[0]).toMatch(/started power/);
+		expect(hub.puzzle!.step).toBe('lift');
+		const done = hub.exec('systemctl', ['start', 'lift']);
+		expect(done.said!.join(' ')).toMatch(/car is coming/);
+		expect(hub.exec('systemctl', ['start', 'nothing']).error).toMatch(/could not be found/);
+		expect(hub.exec('systemctl', ['frob', 'lift']).error).toMatch(/usage/);
+		// stopping the power does not shut a lift that is open
+		hub.exec('systemctl', ['stop', 'power']);
+		expect(hub.chapter.state).toBe('solved');
+	});
+
+	it('goes on to the gateway: which port answers', () => {
+		const hub = fresh();
+		hub.skip();
+		hub.arrived('plaza:edge');
+		hub.skip();
+		hub.arrived('plaza:service-row');
+		expect(hub.puzzle!.spec.id).toBe('gateway');
+		expect(hub.exec('curl', ['localhost:8080']).error).toMatch(/refused/);
+		expect(hub.exec('ss', []).lines.join(' ')).toMatch(/9443\s+gateway/);
+		expect(hub.exec('curl', ['http://localhost:9443/']).lines[0]).toMatch(/gangway is lowering/);
+		expect(hub.chapter.state).toBe('solved');
+		expect(hub.exec('curl', ['elsewhere:80']).error).toMatch(/resolve/);
+	});
+
+	it('shuts every way beyond the one in hand, and says how far you may go', () => {
+		const hub = fresh();
+		hub.exec('mount', ['/mnt/causeway']);
+		// harbour to the Service Row crosses the lift too: only as far as Edge
+		expect(hub.gate('plaza:harbour', 'plaza:service-row')).toMatch(/first, go as far as edge/);
+		expect(hub.gate('plaza:edge', 'plaza:cache-market')).toMatch(/first, go as far as edge/);
+		// doors and wards on the way are not shut by this
+		expect(hub.gate('plaza:harbour', 'plaza:edge')).toBeUndefined();
+	});
+
+	it('ghost opens every way a route crosses at once', () => {
+		const hub = fresh(true);
+		expect(hub.gate('plaza:harbour', 'plaza:cache-market')).toBeUndefined();
+		for (const way of ['causeway', 'lift', 'gateway']) {
+			hub.tick(1);
+			expect(rising[way].revealed, way).toBeGreaterThan(0);
+		}
 	});
 });

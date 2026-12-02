@@ -125,6 +125,18 @@ export const createFsCommands = (
 			'lsblk',
 			'List the disks (block devices) and the directory each is mounted on, if any.'
 		],
+		systemctl: [
+			'systemctl status|start|stop|restart <unit>',
+			'Services are units. status says how one is doing and why; start runs it.',
+			'A unit that Requires another cannot start until that one is running.',
+			'journalctl -u <unit> reads its log.'
+		],
+		journalctl: ['journalctl -u <unit>', 'Read what a service has written about itself.'],
+		ss: ['ss -tlnp', 'List what is listening for connections, on which port, and which program.'],
+		curl: [
+			'curl <host:port>',
+			'Knock on a port and read the answer. Connection refused means nothing listens there.'
+		],
 		df: ['df', 'Show what is mounted, and how big each filesystem is.'],
 		hint: [
 			'hint',

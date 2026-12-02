@@ -44,8 +44,8 @@ describe('where you can go', () => {
 				expect(Math.abs(l1 - l2)).toBeLessThan(0.01);
 			}
 		expect(route('plaza:edge', 'plaza:edge')).toEqual([]);
-		// the ward beyond the slice has no way yet
-		expect(route('plaza:edge', 'plaza:cache-market')).toBeUndefined();
+		// the wards beyond the Cache Market have no way yet
+		expect(route('plaza:edge', 'plaza:ledger-quarter')).toBeUndefined();
 	});
 
 	it('joins its legs end to end, and keeps each way under a walk you would bear', () => {

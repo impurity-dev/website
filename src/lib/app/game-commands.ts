@@ -70,6 +70,31 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 			),
 			umount: word('umount', 'detach a disk: umount <directory>', 'umount <directory>', 1),
 			lsblk: word('lsblk', 'list the disks and where they are mounted', 'lsblk', 0),
+			systemctl: {
+				desc: 'start, stop and ask about services: systemctl status|start|stop|restart <unit>',
+				parse: (args) =>
+					args.length === 2
+						? ok(args)
+						: { ok: false as const, error: 'usage: systemctl status|start|stop|restart <unit>' },
+				run: (args) => exec('systemctl', args)
+			},
+			journalctl: {
+				desc: 'read a service’s log: journalctl -u <unit>',
+				parse: (args) =>
+					args.length === 2 && args[0] === '-u'
+						? ok(args)
+						: { ok: false as const, error: 'usage: journalctl -u <unit>' },
+				run: (args) => exec('journalctl', args)
+			},
+			ss: {
+				desc: 'what is listening, and on which port: ss -tlnp',
+				parse: (args) =>
+					args.every((a) => a.startsWith('-')) && args.length <= 1
+						? ok(args)
+						: { ok: false as const, error: 'usage: ss -tlnp' },
+				run: () => exec('ss', [])
+			},
+			curl: word('curl', 'knock on a port: curl <host:port>', 'curl <host:port>', 1),
 			df: word('df', 'show what is mounted and how big', 'df', 0),
 			hint: {
 				desc: 'a little more help with what is in the way',

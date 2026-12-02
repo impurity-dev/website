@@ -25,7 +25,7 @@ const ABOVE_DECK = 0.75;
 export const SPEED = { walk: 14, run: 28, ride: 36 } as const;
 
 /** The wards you can walk in and out of so far. */
-export const WALKABLE: readonly WardId[] = ['harbour', 'edge', 'service-row'];
+export const WALKABLE: readonly WardId[] = ['harbour', 'edge', 'service-row', 'cache-market'];
 /** The sections whose doors can be reached on foot so far. */
 export const REACHABLE_DOORS: readonly string[] = ['about', 'skills'];
 
@@ -70,8 +70,9 @@ const plaza = (ward: WardId): Landmark => {
 		names: [ward, slug(w.name)],
 		ward,
 		at: plazaOf(ward),
-		// along the road, to the east, where the doors and pods are and the next ward lies
-		look: [x + 70, GROUND + 22, z - 4],
+		// up the face of the ward's spire, over the water to its north: east, along the road, is
+		// the spire itself, a few paces away
+		look: [x + 6, 60, z - 44],
 		kind: 'plaza'
 	};
 };
@@ -295,15 +296,19 @@ const links = (): Link[] => {
 			]
 		});
 	}
-	// Edge to Service Row: up a tendril round Edge's spire, along the deck, down to the plaza
-	const high = streetBetween('edge', 'service-row');
-	{
-		const line = deckLine(high, 'edge');
-		const up = rideTo('edge', line[0]);
-		const down = rideTo('service-row', line.at(-1)!);
+	// Edge to Service Row, and Service Row to Cache Market: up a tendril round the first ward's
+	// spire, along the deck, and down to the second's plaza
+	for (const [a, b] of [
+		['edge', 'service-row'],
+		['service-row', 'cache-market']
+	] as const) {
+		const high = streetBetween(a, b);
+		const line = deckLine(high, a);
+		const up = rideTo(a, line[0]);
+		const down = rideTo(b, line.at(-1)!);
 		out.push({
-			from: 'plaza:edge',
-			to: 'plaza:service-row',
+			from: `plaza:${a}`,
+			to: `plaza:${b}`,
 			legs: [
 				{ kind: 'ride', points: up },
 				{ kind: 'deck', points: line },
@@ -325,11 +330,42 @@ const links = (): Link[] => {
 	return out;
 };
 
+/**
+ * The ways that are shut until a puzzle opens them: each rises out of the water when its chapter
+ * is solved (`terrain.ts`), so it is not drawn as a street or a tendril of its own.
+ */
+export const WAYS: readonly { id: string; from: string; to: string }[] = [
+	{ id: 'causeway', from: 'plaza:harbour', to: 'plaza:edge' },
+	{ id: 'lift', from: 'plaza:edge', to: 'plaza:service-row' },
+	{ id: 'gateway', from: 'plaza:service-row', to: 'plaza:cache-market' }
+];
+
+/** The way whose link joins these two landmarks (either order), if it is one of the shut ways. */
+export const wayBetween = (a: string, b: string) =>
+	WAYS.find((w) => (w.from === a && w.to === b) || (w.from === b && w.to === a));
+
 let memo: Link[] | undefined;
 export const LINKS = (): Link[] => (memo ??= links());
 
 /** Every leg, for drawing. */
 export const allLegs = (): Leg[] => LINKS().flatMap((l) => l.legs);
+
+/** The landmarks a route passes through, first to last, or nothing if there is no way. */
+export const hops = (from: string, to: string): string[] | undefined => {
+	if (from === to) return [from];
+	const seen = new Map<string, string[]>([[from, [from]]]);
+	const queue = [from];
+	while (queue.length) {
+		const here = queue.shift()!;
+		for (const link of LINKS()) {
+			const next = link.from === here ? link.to : link.to === here ? link.from : undefined;
+			if (!next || seen.has(next)) continue;
+			seen.set(next, [...seen.get(here)!, next]);
+			queue.push(next);
+		}
+	}
+	return seen.get(to);
+};
 
 const reverseLegs = (legs: Leg[]): Leg[] =>
 	[...legs].reverse().map((leg) => ({ kind: leg.kind, points: [...leg.points].reverse() }));
@@ -365,15 +401,18 @@ export const secondsFor = (legs: readonly Leg[], running = false) =>
 /** Cells that mark the rides, the landings and the plazas, so you can see where you can go. */
 export const navCells = (): Cell[] => {
 	const cells = new Cells();
-	for (const leg of allLegs()) {
-		if (leg.kind !== 'ride') continue;
-		// a thin tendril of light under the ride
-		for (let i = 1; i < leg.points.length; i++) {
-			const [a, b] = [leg.points[i - 1], leg.points[i]];
-			const steps = Math.ceil(dist3(a, b) / (CELL * 0.9));
-			for (let s = 0; s <= steps; s++) {
-				const p = lerp(a, b, s / steps);
-				cells.add(p[0], p[1] - 1.5, p[2], s / steps, 0.5, Kind.Road);
+	for (const link of LINKS()) {
+		if (wayBetween(link.from, link.to)) continue;
+		for (const leg of link.legs) {
+			if (leg.kind !== 'ride') continue;
+			// a thin tendril of light under the ride
+			for (let i = 1; i < leg.points.length; i++) {
+				const [a, b] = [leg.points[i - 1], leg.points[i]];
+				const steps = Math.ceil(dist3(a, b) / (CELL * 0.9));
+				for (let s = 0; s <= steps; s++) {
+					const p = lerp(a, b, s / steps);
+					cells.add(p[0], p[1] - 1.5, p[2], s / steps, 0.5, Kind.Road);
+				}
 			}
 		}
 	}

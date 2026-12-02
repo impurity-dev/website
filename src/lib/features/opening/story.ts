@@ -89,6 +89,8 @@ const HARMLESS = [
 	'hint',
 	'lsblk',
 	'df',
+	'ss',
+	'journalctl',
 	// the answers to a question the shell has asked (leaving for the plain résumé)
 	'y',
 	'yes',
@@ -118,6 +120,8 @@ const BLOCKED = [
 	'enter',
 	'mount',
 	'umount',
+	'systemctl',
+	'curl',
 	'skip'
 ];
 
