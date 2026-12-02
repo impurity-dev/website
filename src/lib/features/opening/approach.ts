@@ -1,6 +1,7 @@
 import type { Pose } from '$lib/engine/cameras/director';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import type { Voxel } from '$lib/engine/voxels/voxel-field';
+import { Cells, Kind, type Cell } from '$lib/engine/voxels/lattice';
 import { add3, Motion, norm3, scale3, sub3, type Random } from '$lib/engine/voxels/shapes';
 
 /**
@@ -125,3 +126,26 @@ export const coverVoxels = (i: number, random: Random): Voxel[] => {
 /** Every piece of cover (the first station is out in the open). */
 export const allCover = (random: Random = Math.random): Voxel[] =>
 	STATIONS.flatMap((_, i) => (i === 0 ? [] : coverVoxels(i, random)));
+
+/** The same wreckage as lattice: every piece snapped to the city's cells, so it is of the one world. */
+export const coverCells = (i: number, random: Random = Math.random): Cell[] => {
+	const cells = new Cells();
+	const voxels = coverVoxels(i, random);
+	const top = Math.max(...voxels.map((v) => v.p[1]));
+	const bottom = Math.min(...voxels.map((v) => v.p[1]));
+	for (const v of voxels)
+		cells.add(
+			v.p[0],
+			v.p[1],
+			v.p[2],
+			(v.p[1] - bottom) / Math.max(1, top - bottom),
+			i / 10,
+			// the rust of the ribs and keel holds the shape; the loose pieces drift
+			(v.s as number | undefined) !== undefined && (v.s as number) < 0.7 ? Kind.Float : Kind.Rib
+		);
+	return cells.out;
+};
+
+/** All the cover, as cells (the first station is out in the open). */
+export const allCoverCells = (random: Random = Math.random): Cell[] =>
+	STATIONS.flatMap((_, i) => (i === 0 ? [] : coverCells(i, random)));

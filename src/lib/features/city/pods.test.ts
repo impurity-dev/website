@@ -2,7 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { Kind } from '$lib/engine/voxels/lattice';
 import { BUILDINGS as SECTION_BUILDINGS } from '$lib/features/topology';
 import { BUILDINGS } from './plan';
-import { podCells, podCentre, PODS, POD_SLOTS, podWanted, seedOfPod, ZONE_CODE } from './pods';
+import {
+	CROWNED,
+	crownCells,
+	podCells,
+	podCentre,
+	PODS,
+	POD_SLOTS,
+	podWanted,
+	seedOfPod,
+	slotOfMachine,
+	ZONE_CODE
+} from './pods';
 
 describe('the machine pods', () => {
 	it('are one for every machine that is not a door, and no more than the shader can tell apart', () => {
@@ -18,7 +29,8 @@ describe('the machine pods', () => {
 
 	it('each have a shell and a lit heart, and a seed that is its own slot in the table of states', () => {
 		const seen = new Set<number>();
-		PODS.forEach((pod, i) => {
+		PODS.forEach((pod) => {
+			const i = slotOfMachine(pod.machine);
 			const cells = podCells(pod);
 			expect(
 				cells.some((c) => c.kind === Kind.Pod),
@@ -37,6 +49,26 @@ describe('the machine pods', () => {
 			seen.add(Math.floor(seedOfPod(i) * POD_SLOTS));
 		});
 		expect(seen.size).toBe(PODS.length);
+	});
+
+	it('crown only the machines that can lead, door or pod, each with the seed of its own state', () => {
+		for (const b of BUILDINGS) {
+			const crown = crownCells(b);
+			if (!CROWNED.includes(b.service)) {
+				expect(crown, b.machine).toEqual([]);
+				continue;
+			}
+			expect(crown.length, b.machine).toBeGreaterThan(5);
+			expect(new Set(crown.map((c) => c.kind)), b.machine).toEqual(new Set([Kind.Crown]));
+			expect(new Set(crown.map((c) => c.seed)), b.machine).toEqual(
+				new Set([seedOfPod(slotOfMachine(b.machine))])
+			);
+			// above its machine
+			expect(Math.min(...crown.map((c) => c.at[1])), b.machine).toBeGreaterThan(b.at[1] + 6);
+		}
+		expect(BUILDINGS.filter((b) => crownCells(b).length).length).toBe(
+			BUILDINGS.filter((b) => CROWNED.includes(b.service)).length
+		);
 	});
 
 	it('hang where their machine’s bay was, on the face they grow from, and stay inside the ward’s zone rows', () => {

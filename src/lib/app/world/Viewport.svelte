@@ -76,6 +76,15 @@
 
 	// any key or tap skips; nothing underneath should see it
 	const skip = (event: Event) => {
+		// a trip through a door: a tap on the world, or Escape, takes you straight to the other side
+		if (
+			!intro &&
+			routing &&
+			(event instanceof PointerEvent || (event instanceof KeyboardEvent && event.key === 'Escape'))
+		) {
+			controller?.skipJump();
+			return;
+		}
 		if (!intro || (event instanceof KeyboardEvent && event.repeat)) return;
 		event.preventDefault();
 		event.stopPropagation();

@@ -37,6 +37,17 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         col = tint.rgb * level * (1.0 + 2.2 * tint.a) + tint.rgb * edge * 0.9;
     }
 
+    // a way between wards: its own colour, a light carried along it, dimmed with the skin's power
+    if (input.vKind > 7.5) {
+        let canal = input.vKind > 8.5 && input.vKind < 9.5;
+        let span = input.vKind > 9.5;
+        var way = vec3<f32>(1.0, 0.7, 0.3);
+        if (canal) { way = vec3<f32>(0.1, 0.55, 1.0); }
+        if (span) { way = vec3<f32>(0.78, 0.5, 1.0); }
+        let carried = pow(0.5 + 0.5 * sin(input.vAlong * 70.0 - time * 1.1), 6.0);
+        col = way * (0.05 + edge * 0.5 + 0.45 * carried) * shaderUniforms.power;
+    }
+
     col = applyFog(col, input.fFogDistance);
     // the heights are lost in the cloud: they give themselves to the fog before they are seen
     let lost = smoothstep(shaderUniforms.ceiling * 0.52, shaderUniforms.ceiling, input.vWorldPos.y) * shaderUniforms.lost;

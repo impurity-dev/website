@@ -1099,6 +1099,27 @@ export const MUTATIONS = [
 		tests: ['src/lib/features/terminal/fps']
 	},
 	{
+		name: 'the clouds sink to the rooftops',
+		file: 'src/lib/features/city/spires.ts',
+		find: 'y: 300 + next() * 240,',
+		replace: 'y: 60 + next() * 100,',
+		tests: ['src/lib/features/city/metropolis']
+	},
+	{
+		name: 'a way runs through a ward’s spire',
+		file: 'src/lib/features/city/streets.ts',
+		find: 'export const CLEAR = 30;',
+		replace: 'export const CLEAR = 0;',
+		tests: ['src/lib/features/city/metropolis']
+	},
+	{
+		name: 'skipping a trip through a door does nothing',
+		file: 'src/lib/app/world/entry.ts',
+		find: 'jump.elapsed = Math.max(jump.elapsed, durationOf(PORTAL_TIMING) - SKIPPED_TAIL);',
+		replace: 'void 0;',
+		tests: ['src/lib/app/world/entry']
+	},
+	{
 		name: 'wards are packed on top of each other',
 		file: 'src/lib/features/city/plan.ts',
 		find: 'export const PITCH = { x: 200, z: 176 } as const;',

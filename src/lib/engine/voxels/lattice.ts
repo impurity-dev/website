@@ -39,7 +39,13 @@ export const Kind = {
 	Portal: 4,
 	Film: 5,
 	Pod: 6,
-	PodCore: 7
+	PodCore: 7,
+	/** A way between wards: a road, a canal's pipe, a bridge's span. */
+	Road: 8,
+	Canal: 9,
+	Span: 10,
+	/** The crown of a machine that leads its group: drawn only while it does. */
+	Crown: 11
 } as const;
 
 /** The lattice slot nearest `v`. */

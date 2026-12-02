@@ -21,7 +21,11 @@ export const PODS: readonly Building[] = (() => {
 /** The most machines the shader's table of states holds (the seed is read as `floor(seed * 64)`). */
 export const POD_SLOTS = 64;
 
-export const podIndexOf = (machine: string) => PODS.findIndex((p) => p.machine === machine);
+/** A machine's slot in the table of states the shader reads: its place among all the machines. */
+export const slotOfMachine = (machine: string) => BUILDINGS.findIndex((b) => b.machine === machine);
+
+/** Machines that can lead their group, and wear a crown when they do. */
+export const CROWNED: readonly string[] = ['ledger', 'log', 'control'];
 
 /** The shader tells the zones apart by this (`along`): a, b, c, and the west region. */
 export const ZONE_CODE: Record<Zone, number> = { a: 0, b: 1 / 3, c: 2 / 3, w: 1 };
@@ -34,8 +38,8 @@ export const podCentre = (b: Building): [number, number, number] => [b.at[0] - 3
 
 /** One machine's pod. */
 export const podCells = (b: Building): Cell[] => {
-	const index = podIndexOf(b.machine);
-	if (index < 0) return [];
+	const index = slotOfMachine(b.machine);
+	if (index < 0 || !PODS.includes(b)) return [];
 	const [cx, cy, cz] = podCentre(b);
 	const [seed, zone] = [seedOfPod(index), ZONE_CODE[b.zone]];
 	const cells = new Cells();
@@ -57,8 +61,38 @@ export const podCells = (b: Building): Cell[] => {
 	return cells.out;
 };
 
-/** Every pod. */
-export const allPodCells = (): Cell[] => PODS.flatMap(podCells);
+/**
+ * A crown, over the machine that leads its group: a short spire of cells the shader draws only
+ * while its machine leads. A door's machine wears it above the door.
+ */
+export const crownCells = (b: Building): Cell[] => {
+	if (!CROWNED.includes(b.service)) return [];
+	const index = slotOfMachine(b.machine);
+	const door = !PODS.includes(b);
+	const [cx, cy, cz] = podCentre(b);
+	const top = cy + (door ? 30 : 10);
+	const cells = new Cells();
+	for (let k = 0; k < 4; k++) {
+		const width = k < 2 ? 1 : 0;
+		for (let i = -width; i <= width; i++)
+			for (let j = -width; j <= width; j++)
+				cells.add(
+					cx + i * CELL,
+					top + k * CELL,
+					cz + j * CELL,
+					ZONE_CODE[b.zone],
+					seedOfPod(index),
+					Kind.Crown
+				);
+	}
+	return cells.out;
+};
+
+/** Every pod, and every crown. */
+export const allPodCells = (): Cell[] => [
+	...PODS.flatMap(podCells),
+	...BUILDINGS.flatMap(crownCells)
+];
 
 /** What a machine's pod is told, from what the city knows of it: power, slow, cordoned, out of sight. */
 export const podWanted = (m: {

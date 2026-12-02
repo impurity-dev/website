@@ -415,3 +415,29 @@ export const colossiCells = (seed = 31, count = 9): Cell[] => {
 	}
 	return out;
 };
+
+/**
+ * The ceiling: not a layer of blocks but great masses adrift high above, thin hollow shells
+ * that the fog half takes. They are what the spires climb into, and they never close over:
+ * you see between them to more haze.
+ */
+export const cloudCells = (seed = 53, count = 20): Cell[] => {
+	const next = rng(seed);
+	const out: Cell[] = [];
+	const centreX = (CITY.x0 + CITY.x1) / 2;
+	const centreZ = (CITY.z0 + CITY.z1) / 2;
+	for (let i = 0; i < count; i++) {
+		const angle = ((i + next() * 0.8) / count) * Math.PI * 2;
+		const far = 60 + next() ** 1.3 * 900;
+		out.push(
+			...floating({
+				x: snap(centreX + Math.cos(angle) * far),
+				y: 300 + next() * 240,
+				z: snap(centreZ + Math.sin(angle) * far),
+				radius: 28 + next() * 30,
+				seed: next()
+			})
+		);
+	}
+	return out;
+};

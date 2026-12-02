@@ -220,8 +220,9 @@ const stopFor = (ward: WardPlace): Stop => {
 	}
 	return {
 		ward: ward.id,
-		wide: { position: [x - 150, 34, z - 74], target: [x - 14, 22, z + 4] },
-		narrow: { position: [x - 230, 44, z - 110], target: [x - 14, 30, z + 4] }
+		// low on the water and looking up, so the spires and the doors loom over you
+		wide: { position: [x - 150, 14, z - 74], target: [x - 14, 30, z + 4] },
+		narrow: { position: [x - 230, 18, z - 110], target: [x - 14, 38, z + 4] }
 	};
 };
 

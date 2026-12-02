@@ -206,6 +206,28 @@ describe('EntryController (world)', () => {
 		expect(amounts(about.chaos).at(-1)).toBe(0);
 	});
 
+	it('can be cut short: a trip through a door goes to the end of the arrival, and an ordinary jump is left alone', () => {
+		const [hub, about] = [realm('hub'), realm('about')];
+		Object.assign(hub, { chaos: vi.fn() });
+		Object.assign(about, { chaos: vi.fn() });
+		const arrived = vi.fn();
+		bus.on('world.arrived', arrived);
+		controller.goTo({ from: HUB_ID, to: 'about' });
+		run(0.5);
+		controller.skipJump();
+		run(0.6);
+		expect(arrived).toHaveBeenCalledOnce();
+		// a jump that is not through a door has nothing to skip
+		delete (hub as { chaos?: unknown }).chaos;
+		controller.goTo({ from: 'about', to: HUB_ID });
+		run(0.3);
+		controller.skipJump();
+		run(0.3);
+		expect(arrived).toHaveBeenCalledOnce();
+		run(TRANSITION_DURATION);
+		expect(arrived).toHaveBeenCalledTimes(2);
+	});
+
 	it('starts in the hub with every other realm hidden', () => {
 		expect(controller.location).toBe(HUB_ID);
 		expect(realm('hub').setActive).toHaveBeenCalledWith(true);

@@ -82,6 +82,7 @@ export class LatticeSkin {
 				{ name: 'time', type: 'f32' },
 				{ name: 'sway', type: 'f32', defaultValue: sway },
 				{ name: 'lost', type: 'f32', defaultValue: lost },
+				{ name: 'power', type: 'f32', defaultValue: 1 },
 				{ name: 'chaos', type: 'f32', defaultValue: 0 },
 				{ name: 'chaosFocus', type: 'vec3<f32>', defaultValue: [0, 0, 0] },
 				{ name: 'ceiling', type: 'f32', defaultValue: ceiling },
@@ -129,6 +130,9 @@ export class LatticeSkin {
 		setShaderFloat(this.material, 'chaos', amount);
 		setShaderUniform(this.material, 'chaosFocus', focus);
 	};
+
+	/** How bright the skin's ways are (1 whole, near 0 out): a street with an end gone, a bridge cut. */
+	setPower = (power: number) => setShaderFloat(this.material, 'power', power);
 
 	setAccent = (accent: Rgb) => setShaderUniform(this.material, 'accent', [...accent, 1]);
 

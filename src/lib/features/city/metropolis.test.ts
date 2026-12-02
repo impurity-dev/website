@@ -3,8 +3,10 @@ import { CommandBus } from '$lib/core/messaging/command-bus';
 import { EventBus } from '$lib/core/messaging/bus';
 import { Live } from '$lib/features/system';
 import type { CityCommands, CityEvents, CityReplies } from './messages';
-import { CITY_THEME, SEA, NEAR_STREETS, pulseVoxels, skywayVoxels, wardsNear } from './metropolis';
-import { BUILDINGS, PLACES, STREETS, lengthOf, placeOf, stopOf } from './plan';
+import { CITY_THEME, SEA, NEAR_STREETS, pulseVoxels, wardsNear } from './metropolis';
+import { SKYWAY, streetCells } from './streets';
+import { Kind } from '$lib/engine/voxels/lattice';
+import { PLACES, STREETS, lengthOf, placeOf, stopOf } from './plan';
 import { serveCity } from './serve';
 import {
 	LATTICE_WARDS,
@@ -13,6 +15,7 @@ import {
 	wardCells,
 	wildCells,
 	WILD,
+	cloudCells,
 	colossiCells,
 	nearCells,
 	towerEye
@@ -77,6 +80,15 @@ describe('the country round the city', () => {
 		const near = nearCells();
 		expect(near.length).toBeGreaterThan(5_000);
 		expect(near.filter((c) => outsideCity(c.at[0], c.at[2]) < 40 - 90)).toEqual([]);
+	});
+
+	it('has a ceiling of adrift masses, high above the spires, within a budget, and never over the city’s own streets', () => {
+		const clouds = cloudCells();
+		expect(cloudCells().length).toBe(clouds.length);
+		expect(clouds.length).toBeGreaterThan(20_000);
+		expect(clouds.length).toBeLessThan(160_000);
+		// high: above every ward's spire tops and the camera's reach
+		expect(clouds.filter((c) => c.at[1] < 250)).toEqual([]);
 	});
 
 	it('hides the horizon: the fog takes the far sea before it ends', () => {
@@ -148,18 +160,32 @@ describe('the wards drawn', () => {
 });
 
 describe('the city drawn', () => {
-	it('carries every street over the water on a deck high above it, clear of the bays', () => {
-		for (const street of STREETS.filter((s) => s.kind !== 'walk')) {
-			const voxels = skywayVoxels(street);
-			expect(voxels.length, `${street.from}-${street.to}`).toBeGreaterThan(20);
-			const high = voxels.filter((v) => v.p[1] > 40);
-			expect(high.length).toBeGreaterThan(10);
-			// above the top row of bays wherever it meets a west face
-			for (const b of BUILDINGS)
-				for (const v of voxels)
-					if (Math.abs(v.p[0] - b.at[0]) < 2 && Math.abs(v.p[2] - b.at[2]) < b.size / 2)
-						expect(Math.abs(v.p[1] - b.at[1])).toBeGreaterThan(b.size / 2);
+	it('carries every street over the water at the height of its kind, and clear of the pods and doors', () => {
+		const kinds = new Set<number>();
+		const near = (a: number[], b: number[], r: number) =>
+			Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < r;
+		const taken = [...allPodCells(), ...portalCells()].map((c) => c.at);
+		for (const street of STREETS) {
+			const cells = streetCells(street);
+			expect(cells.length, `${street.from}-${street.to}`).toBeGreaterThan(40);
+			for (const c of cells) kinds.add(c.kind);
+			// at its own height, give or take the swell it grows with
+			const mean = cells.reduce((n, c) => n + c.at[1], 0) / cells.length;
+			expect(Math.abs(mean - SKYWAY[street.kind]), `${street.from}-${street.to}`).toBeLessThan(5);
+			// never through a pod or a door
+			const hits = cells.filter((c) => taken.some((t) => near(c.at, t, 1.4)));
+			expect(
+				hits.map((c) => c.at),
+				`${street.from}-${street.to}`
+			).toEqual([]);
 		}
+		// none starts inside a ward's spire
+		const inSpire = STREETS.flatMap((st) => streetCells(st)).filter((c) =>
+			PLACES.some((w) => Math.hypot(c.at[0] - w.centre[0], c.at[2] - w.centre[2]) < 28)
+		);
+		expect(inSpire).toEqual([]);
+		// roads, canals and the bridge each look their own way
+		expect(kinds.has(Kind.Road) && kinds.has(Kind.Canal) && kinds.has(Kind.Span)).toBe(true);
 	});
 
 	it('runs pulses along every street, one voxel every few units, travelling the same way', () => {

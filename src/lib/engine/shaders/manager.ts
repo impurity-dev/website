@@ -8,7 +8,6 @@ export const SHADERS = [
 	'sky',
 	'monolith',
 	'spray',
-	'clouds',
 	'bolt',
 	'rain',
 	'voxel',

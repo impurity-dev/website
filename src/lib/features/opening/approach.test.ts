@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { seededRandom } from '$lib/test/random';
 import { LAST_COVER } from './script';
 import { PLACES, stopOf, WARD } from '$lib/features/city/plan';
-import { coverVoxels, DUCK, STATIONS, WRECKS } from './approach';
+import { coverCells, coverVoxels, DUCK, STATIONS, WRECKS } from './approach';
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
 
@@ -46,6 +46,21 @@ describe('the approach', () => {
 			// it reaches up into the frame (whose bottom edge is 0.4 rad down), not over it
 			expect(Math.max(...rises)).toBeGreaterThan(-0.3);
 			expect(Math.max(...rises)).toBeLessThan(0);
+		}
+	});
+
+	it('is the same wreckage as cells of the city’s lattice, still close ahead and still rising into view', () => {
+		for (let i = 1; i < STATIONS.length; i++) {
+			const { position: eye, target } = STATIONS[i];
+			const cells = coverCells(i, seededRandom(i));
+			expect(cells.length).toBeGreaterThan(40);
+			expect(cells.filter((c) => c.at.some((v) => v % 1.5 !== 0))).toEqual([]);
+			const flat = (p: number[]) => Math.hypot(p[0] - eye[0], p[2] - eye[2]);
+			expect(cells.filter((c) => flat(c.at) > 22)).toEqual([]);
+			const tilt = Math.atan2(target[1] - eye[1], flat(target));
+			const top = Math.max(...cells.map((c) => Math.atan2(c.at[1] - eye[1], flat(c.at)) - tilt));
+			expect(top).toBeGreaterThan(-0.32);
+			expect(top).toBeLessThan(0.02);
 		}
 	});
 
