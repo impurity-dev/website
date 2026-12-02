@@ -1,5 +1,6 @@
 #include<lattice-varyings>
 #include<voxel>
+#include<chaos>
 
 // One smooth field moves every cell: neighbours move together, so a structure sways and
 // breathes as a whole and never shimmers. Roots stay put; the far end moves most.
@@ -28,7 +29,9 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     // a slow swell passes up the structure
     let swell = 1.0 + 0.10 * sin(time * 0.7 - centre.y * 0.045 + seed * 6.2831);
 
-    let local = input.position * size * swell;
+    let undone = undoneOf(centre, shaderUniforms.chaosFocus, shaderUniforms.chaos, time, seed);
+    centre = undone.pos;
+    let local = input.position * size * swell * undone.scale;
     let finalPos = vec4<f32>(centre + local, 1.0);
 
     var out: VertexOutput;

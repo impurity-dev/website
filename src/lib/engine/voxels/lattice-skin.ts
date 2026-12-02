@@ -11,6 +11,7 @@ import {
 	type ShaderMaterial
 } from '@babylonjs/lite';
 import type { Rgb } from '$lib/content/locations';
+import type { Vec3Tuple } from '../shared/math';
 import { DisposableManager } from '../shared/disposable';
 import type { ShaderManager } from '../shaders/manager';
 import { packCells, type Cell } from './lattice';
@@ -67,6 +68,8 @@ export class LatticeSkin {
 				{ name: 'time', type: 'f32' },
 				{ name: 'sway', type: 'f32', defaultValue: sway },
 				{ name: 'lost', type: 'f32', defaultValue: lost },
+				{ name: 'chaos', type: 'f32', defaultValue: 0 },
+				{ name: 'chaosFocus', type: 'vec3<f32>', defaultValue: [0, 0, 0] },
 				{ name: 'ceiling', type: 'f32', defaultValue: ceiling },
 				{ name: 'accent', type: 'vec4<f32>', defaultValue: [...accent, 1] },
 				...Array.from({ length: TINTS }, (_, i) => ({
@@ -92,6 +95,12 @@ export class LatticeSkin {
 	/** Colour and focus (0..1) of each portal, by the portal's number. */
 	setTints = (tints: readonly [number, number, number, number][]) =>
 		tints.slice(0, TINTS).forEach((t, i) => setShaderUniform(this.material, `tint${i}`, t));
+
+	/** How far the skin is undone (0 whole, 1 gone), carried round `focus`. */
+	setChaos = (amount: number, focus: Vec3Tuple) => {
+		setShaderFloat(this.material, 'chaos', amount);
+		setShaderUniform(this.material, 'chaosFocus', focus);
+	};
 
 	setAccent = (accent: Rgb) => setShaderUniform(this.material, 'accent', [...accent, 1]);
 

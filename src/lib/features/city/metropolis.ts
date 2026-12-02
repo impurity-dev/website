@@ -9,6 +9,7 @@
  */
 import type { SceneContext } from '@babylonjs/lite';
 import { getLocation, HUB_ID, type Rgb } from '$lib/content/locations';
+import type { Vec3Tuple } from '$lib/engine/shared/math';
 import type { Pose } from '$lib/engine/cameras/director';
 import type { Spot } from '$lib/engine/effects/spotlights';
 import { worldToScreen, type ScreenPoint, type View } from '$lib/engine/scene/framing';
@@ -49,7 +50,7 @@ import {
 	type Street
 } from './plan';
 import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
-import { DOORS, portalCells } from './portals';
+import { DOORS, doorMouth, portalCells } from './portals';
 import { colossiCells, COLOSSI, latticeCells, nearCells, towerEye, wildCells } from './spires';
 import { SprayManager } from './spray';
 import { createStormState } from './storm';
@@ -444,9 +445,21 @@ export class CityRealm implements Realm {
 		void from;
 		return defaultEntry(this.wanted());
 	};
+	/**
+	 * Toward a place, the way out is through its door: the camera is carried through the mouth
+	 * and on. Anywhere else, the usual lunge.
+	 */
 	exit = (to: string, current: Pose): Pose => {
-		void to;
-		return defaultExit(current);
+		const door = DOORS.includes(to) ? doorMouth(to) : undefined;
+		if (!door) return defaultExit(current);
+		const [x, y, z] = door;
+		return { position: [x + 6, y, z], target: [x + 90, y + 4, z] };
+	};
+
+	chaos = (amount: number, focus: Vec3Tuple) => {
+		for (const skin of [this.lattice, this.wild, this.colossi, this.portals])
+			skin.setChaos(amount, focus);
+		this.fields.forEach((f) => f.setChaos(amount, focus));
 	};
 
 	fit = (aspect: number) => {
