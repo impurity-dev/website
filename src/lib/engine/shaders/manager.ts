@@ -4,6 +4,7 @@ export const SHADERS = [
 	'grid',
 	'ocean',
 	'lattice',
+	'wormhole',
 	'pods',
 	'sky',
 	'monolith',

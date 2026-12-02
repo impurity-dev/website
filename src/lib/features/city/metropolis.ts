@@ -409,7 +409,7 @@ export class CityRealm implements Realm {
 		return { position: [x + 6, y, z], target: [x + 90, y + 4, z] };
 	};
 
-	chaos = (amount: number, focus: Vec3Tuple) => {
+	chaos = (amount: number, focus: Vec3Tuple, push = 0) => {
 		for (const skin of [
 			this.cover,
 			this.lattice,
@@ -420,8 +420,8 @@ export class CityRealm implements Realm {
 			this.lots,
 			...this.roads.map((r) => r.skin)
 		])
-			skin.setChaos(amount, focus);
-		this.fields.forEach((f) => f.setChaos(amount, focus));
+			skin.setChaos(amount, focus, push);
+		this.fields.forEach((f) => f.setChaos(amount, focus, push));
 	};
 
 	fit = (aspect: number) => {

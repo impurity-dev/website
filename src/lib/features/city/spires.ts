@@ -7,6 +7,7 @@
  * The tower is here too; the Watcher's eye hangs in front of it as a drawn object of its
  * own (`towerEye`), not built into the stone.
  */
+import { rng } from '$lib/engine/shared/rng';
 import {
 	CELL,
 	floating,
@@ -254,18 +255,6 @@ export const wardCells = (ward: WardId): Cell[] => {
 export const latticeCells = (): Cell[] => LATTICE_WARDS.flatMap(wardCells);
 
 // ── the endless country round the city ───────────────────────────────────────
-
-/** A small seeded generator, so the same wilderness stands every visit. */
-const rng = (seed: number) => {
-	let a = seed >>> 0;
-	return () => {
-		a = (a + 0x6d2b79f5) >>> 0;
-		let t = a;
-		t = Math.imul(t ^ (t >>> 15), t | 1);
-		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-	};
-};
 
 /** How far from the city's edge the wilderness stands, nearest to farthest. */
 export const WILD = { near: 150, far: 1500 } as const;

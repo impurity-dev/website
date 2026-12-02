@@ -33,6 +33,7 @@ import {
 	type TransitionPlan
 } from '$lib/engine/scene/transition';
 import { WatcherEye } from '$lib/features/watcher/world';
+import { NO_WORMHOLE, Wormhole } from '$lib/engine/scene/wormhole';
 import { Beam } from '$lib/engine/effects/beam';
 import type { Spot } from '$lib/engine/effects/spotlights';
 import { DroneFlock } from '$lib/features/watcher/world';
@@ -97,6 +98,8 @@ export class EntryController extends Controller {
 	private eye: WatcherEye | undefined;
 	/** The eye's search beam, and the drones that hunt with it. */
 	private eyeBeam: Beam | undefined;
+	/** The tunnel a trip through a door passes through. */
+	private wormhole: Wormhole | undefined;
 	private drones: DroneFlock | undefined;
 	private readonly onIntro: IntroListener;
 	private readonly onMarkers: MarkerListener;
@@ -266,6 +269,8 @@ export class EntryController extends Controller {
 		this.disposable.add(this.eyeBeam);
 		this.drones = new DroneFlock({ scene, shaders });
 		this.disposable.add(this.drones);
+		this.wormhole = new Wormhole({ scene, shaders });
+		this.disposable.add(this.wormhole);
 
 		this.camera = new CameraController(scene, hub.rig(0));
 		this.camera.ceiling = hub.ceiling ?? Infinity;
@@ -550,7 +555,8 @@ export class EntryController extends Controller {
 			rest: stand ?? destination.rig(0),
 			color: getLocation(to)?.accent ?? destination.theme.accent,
 			// between realms that can come undone, a door is walked through
-			portal: !stand && !!from.chaos && !!destination.chaos && !prefersLessMotion()
+			portal: !stand && !!from.chaos && !!destination.chaos && !prefersLessMotion(),
+			direction: from === this.hub ? 'in' : 'out'
 		};
 		// a flight ends the stance, and with it the gliding
 		this.mode.go('jumping');
@@ -570,6 +576,7 @@ export class EntryController extends Controller {
 		this.eye = undefined;
 		this.eyeBeam = undefined;
 		this.drones = undefined;
+		this.wormhole = undefined;
 		this.hub = undefined;
 		if (!this.mode.is('resting')) this.mode.go('resting');
 	};
@@ -588,13 +595,20 @@ export class EntryController extends Controller {
 		if (frame.swapped && !jump.swapped) {
 			jump.swapped = true;
 			// the old world is left whole behind the camera, ready for the way back
-			jump.from.chaos?.(0, plan.out.position);
+			jump.from.chaos?.(0, plan.out.position, 0);
 			this.show(jump.to);
 		}
 		if (plan.portal) {
-			if (jump.swapped) jump.to.chaos?.(frame.chaos, plan.entry.position);
-			else jump.from.chaos?.(frame.chaos, plan.out.position);
+			// going in, the world is drawn toward the door; coming out, it is thrown away from us
+			const from = plan.direction === 'out' ? plan.from.position : plan.out.position;
+			if (jump.swapped) jump.to.chaos?.(frame.chaos, plan.entry.position, 0);
+			else jump.from.chaos?.(frame.chaos, from, frame.push);
 		}
+		this.wormhole?.update(
+			delta,
+			frame.tunnel ? { ...frame.tunnel, tint: plan.color } : NO_WORMHOLE,
+			frame.pose
+		);
 
 		this.camera!.setPose(frame.pose, 0);
 		this.camera!.setFov(frame.fov);
@@ -606,6 +620,7 @@ export class EntryController extends Controller {
 			this.camera!.resetOrbit();
 			this.camera!.setFov(BASE_FOV);
 			this.onCover(0, jump.plan.color);
+			this.wormhole?.update(0, NO_WORMHOLE, frame.pose);
 			this.events.emit('world.arrived', { to: jump.to.id });
 			const next = this.queued;
 			this.queued = undefined;

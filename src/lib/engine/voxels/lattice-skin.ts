@@ -90,6 +90,7 @@ export class LatticeSkin {
 				{ name: 'lost', type: 'f32', defaultValue: lost },
 				{ name: 'power', type: 'f32', defaultValue: 1 },
 				{ name: 'chaos', type: 'f32', defaultValue: 0 },
+				{ name: 'chaosPush', type: 'f32', defaultValue: 0 },
 				{ name: 'chaosFocus', type: 'vec3<f32>', defaultValue: [0, 0, 0] },
 				{ name: 'ceiling', type: 'f32', defaultValue: ceiling },
 				{ name: 'accent', type: 'vec4<f32>', defaultValue: [...accent, 1] },
@@ -145,8 +146,9 @@ export class LatticeSkin {
 		tints.slice(0, TINTS).forEach((t, i) => setShaderUniform(this.material, `tint${i}`, t));
 
 	/** How far the skin is undone (0 whole, 1 gone), carried round `focus`. */
-	setChaos = (amount: number, focus: Vec3Tuple) => {
+	setChaos = (amount: number, focus: Vec3Tuple, push = 0) => {
 		setShaderFloat(this.material, 'chaos', amount);
+		setShaderFloat(this.material, 'chaosPush', push);
 		setShaderUniform(this.material, 'chaosFocus', focus);
 	};
 

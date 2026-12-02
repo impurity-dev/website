@@ -27,17 +27,39 @@ export const TIMING: Timing = {
 };
 
 /**
- * Through a door, between the city and a place: the camera is carried through the mouth while
- * the world comes undone round it (swirled into the door and given out to nothing), then,
- * in the new place, is made again from the same chaos. The wall only flashes, to hide the swap.
+ * Through a door, between the city and a place: a warp gate. The camera is carried into the
+ * door's mouth while the world breaks apart (drawn in toward the door going in, thrown away
+ * from the camera coming out), a wormhole forms round it, built and broken in rings, split
+ * by lightning, and streams past faster and faster; a light at the far end comes on, grows
+ * until it is all there is, and the camera is in the new place, which is made again from
+ * the same chaos as the light recedes. The numbers are the moments, in seconds:
+ *
+ *   gather  0 .. out      the camera goes to the door; the world comes apart; the tunnel forms
+ *   swap    out           the old realm gives way to the new, hidden in the tunnel
+ *   light   out .. cut    the light at the end comes on and swells (the tunnel at full speed)
+ *   cut     cut           the light has filled the view: the camera is in the new place
+ *   settle  cut .. total  the light recedes, the new place is made again, the camera comes to rest
  */
 export const PORTAL_TIMING: Timing = {
-	out: 1.5,
-	coverStart: 1.2,
-	hold: 0.1,
-	in: 1.3,
-	reveal: 0.5
+	out: 1.9,
+	coverStart: 1.0,
+	hold: 1.1,
+	in: 1.2,
+	reveal: 0
 };
+
+/** The moments of a trip through a door, in seconds from its start. */
+export const TRIP = {
+	/** The camera has reached the door. */
+	gathered: 0.9,
+	/** The world is gone from round the camera, and the tunnel is wholly formed. */
+	formed: 1.5,
+	swap: PORTAL_TIMING.out,
+	cut: PORTAL_TIMING.out + PORTAL_TIMING.hold,
+	total: PORTAL_TIMING.out + PORTAL_TIMING.hold + PORTAL_TIMING.in,
+	/** The light and tunnel have gone, and the new place is whole again. */
+	settled: PORTAL_TIMING.out + PORTAL_TIMING.hold + 1.0
+} as const;
 
 /**
  * When the Watcher intercepts a jump, time slows between `from` and `until` (just short
@@ -82,8 +104,10 @@ export type TransitionPlan = {
 	/** Where the burst in comes to rest (the destination's rig at t = 0). */
 	rest: Pose;
 	color: Rgb;
-	/** Through a door: the world comes undone round the camera (see `PORTAL_TIMING`). */
+	/** Through a door: a warp gate (see `PORTAL_TIMING`). */
 	portal?: boolean;
+	/** Going in (from the city to a place) or coming out (from a place): how the world breaks apart. */
+	direction?: 'in' | 'out';
 };
 
 export type TransitionFrame = {
@@ -93,6 +117,17 @@ export type TransitionFrame = {
 	cover: number;
 	/** How far the world is undone (0 whole, 1 gone): the old realm's before the swap, the new one's after. */
 	chaos: number;
+	/** 1 where the world is thrown away from the camera (coming out), 0 where it is drawn in. */
+	push: number;
+	/** The wormhole, on a trip through a door. */
+	tunnel?: {
+		amount: number;
+		speed: number;
+		approach: number;
+		flare: number;
+		roll: number;
+		twist: number;
+	};
 	/** True once the destination should be the active realm. */
 	swapped: boolean;
 	done: boolean;
@@ -111,8 +146,60 @@ const lerpPose = (a: Pose, b: Pose, t: number): Pose => ({
 });
 
 /** The camera and screen state `elapsed` seconds into a transition. */
-export const sampleTransition = (plan: TransitionPlan, elapsed: number): TransitionFrame => {
-	const timing = plan.portal ? PORTAL_TIMING : TIMING;
+export const sampleTransition = (plan: TransitionPlan, elapsed: number): TransitionFrame =>
+	plan.portal ? sampleTrip(plan, elapsed) : sampleLunge(plan, elapsed);
+
+/** A trip through a door: see `PORTAL_TIMING`. */
+const sampleTrip = (plan: TransitionPlan, elapsed: number): TransitionFrame => {
+	const { gathered, formed, swap, cut, total, settled } = TRIP;
+	const out = plan.direction === 'out';
+	const swapped = elapsed >= swap;
+	const done = elapsed >= total;
+
+	let pose: Pose;
+	let fov: number;
+	if (elapsed < cut) {
+		// to the door, then held there while the tunnel does the travelling
+		const t = smoothstep(0, gathered, elapsed);
+		pose = lerpPose(plan.from, plan.out, t);
+		fov = BASE_FOV + (WARP_FOV - BASE_FOV) * smoothstep(0.2, formed, elapsed);
+	} else {
+		const t = easeOut(clamp01((elapsed - cut) / (total - cut)));
+		pose = lerpPose(plan.entry, plan.rest, t);
+		fov = WARP_FOV + (BASE_FOV - WARP_FOV) * t;
+	}
+
+	// the departing world breaks apart as the camera nears the door; the new one is made as the light recedes
+	const chaos = swapped ? 1 - smoothstep(cut, settled, elapsed) : smoothstep(0.05, formed, elapsed);
+
+	const rise = smoothstep(gathered * 0.55, formed, elapsed);
+	const fall = smoothstep(cut, cut + 0.7, elapsed);
+	const amount = rise * (1 - fall);
+	const approach = smoothstep(swap, cut, elapsed) ** 2 * (1 - smoothstep(cut, cut + 0.5, elapsed));
+	// a flash as the swap is made, and a great one as the light fills the view
+	const bump = (at: number, width: number) => Math.max(0, 1 - Math.abs(elapsed - at) / width);
+	const flare = Math.min(1, bump(swap, 0.25) * 0.5 + bump(cut, 0.55));
+	// the wall streams faster as the light nears; coming out, the camera falls and tumbles
+	const speed = amount * (50 + 260 * smoothstep(swap - 0.4, cut, elapsed));
+	const roll = (out ? 2.6 : 0.5) * elapsed;
+	const twist = out ? 1.6 : 0.5;
+
+	return {
+		pose,
+		fov,
+		// no wall: the world itself is what is seen to break apart
+		cover: 0,
+		chaos,
+		push: swapped ? 0 : out ? 1 : 0,
+		tunnel: { amount, speed, approach, flare, roll, twist },
+		swapped,
+		done
+	};
+};
+
+/** The lunge, wipe and burst that every other jump is. */
+const sampleLunge = (plan: TransitionPlan, elapsed: number): TransitionFrame => {
+	const timing = TIMING;
 	const swapAt = timing.out;
 	const inStart = timing.out + timing.hold;
 	const swapped = elapsed >= swapAt;
@@ -133,25 +220,9 @@ export const sampleTransition = (plan: TransitionPlan, elapsed: number): Transit
 		fov = WARP_FOV + (BASE_FOV - WARP_FOV) * t;
 	}
 
-	// through a door the wall only flashes over the swap; otherwise it floods the screen
-	const wall = plan.portal ? 0.4 : 1;
-	const cover =
-		wall *
-		(swapped
-			? 1 -
-				smoothstep(
-					plan.portal ? swapAt : inStart,
-					inStart + timing.reveal * (plan.portal ? 0.6 : 1),
-					elapsed
-				)
-			: smoothstep(timing.coverStart, timing.out, elapsed));
+	const cover = swapped
+		? 1 - smoothstep(inStart, inStart + timing.reveal, elapsed)
+		: smoothstep(timing.coverStart, timing.out, elapsed);
 
-	// undone as the camera nears the door, whole again as it settles in the new place
-	const chaos = plan.portal
-		? swapped
-			? 1 - smoothstep(swapAt + timing.hold * 0.5, inStart + timing.in * 0.9, elapsed)
-			: smoothstep(0, timing.out * 0.95, elapsed)
-		: 0;
-
-	return { pose, fov, cover, chaos, swapped, done };
+	return { pose, fov, cover, chaos: 0, push: 0, swapped, done };
 };

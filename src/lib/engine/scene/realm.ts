@@ -72,7 +72,7 @@ export interface Realm<Seen = unknown> {
 	 * Come undone (0 whole, 1 gone), carried round `focus`: a realm that can do this is one a
 	 * door can be walked through, between it and another that can.
 	 */
-	chaos?(amount: number, focus: Vec3Tuple): void;
+	chaos?(amount: number, focus: Vec3Tuple, push?: number): void;
 	update(dt: number): void;
 	dispose(): void;
 	/** Highest the camera may be orbited to (the underside of a ceiling). */

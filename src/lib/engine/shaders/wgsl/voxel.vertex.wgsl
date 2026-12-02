@@ -93,7 +93,7 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     ) * breath * 3.0;
     glow *= 1.0 + crest * 0.8;
 
-    let undone = undoneOf(centre, shaderUniforms.chaosFocus, shaderUniforms.chaos, time, id);
+    let undone = undoneOf(centre, shaderUniforms.chaosFocus, shaderUniforms.chaos, shaderUniforms.chaosPush, time, id);
     centre = undone.pos;
     scale *= undone.scale;
     let worldPos = vec4<f32>(centre + (m * vec4<f32>(input.position * scale, 0.0)).xyz, 1.0);
