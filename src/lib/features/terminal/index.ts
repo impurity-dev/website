@@ -2,6 +2,7 @@
 export { type Aim, aimFor } from './aim';
 export { type NavigationState, arrivalLines, createCommands } from './commands';
 export { Confirm } from './confirm';
+export { FpsMeter, toneOf } from './fps';
 export { hintFor } from './hints';
 export { linkParts } from './links';
 export { createFsCommands } from './shell-fs';

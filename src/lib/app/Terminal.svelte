@@ -18,6 +18,8 @@
 	import {
 		arrivalLines,
 		Confirm,
+		FpsMeter,
+		toneOf,
 		createCommands,
 		type NavigationState
 	} from '$lib/features/terminal';
@@ -327,6 +329,24 @@
 		`${String(Math.floor(uptime / 60)).padStart(2, '0')}:${String(uptime % 60).padStart(2, '0')}`
 	);
 
+	/** Frames a second the browser is drawing, for the top bar. */
+	let fps = $state<number | undefined>();
+	$effect(() => {
+		const meter = new FpsMeter();
+		let frame = 0;
+		let last = 0;
+		const tick = (now: number) => {
+			// a gap this long is a hidden tab, not a slow frame
+			if (now - last > 1000) meter.reset();
+			last = now;
+			const next = meter.frame(now);
+			if (next !== undefined) fps = Math.round(next);
+			frame = requestAnimationFrame(tick);
+		};
+		frame = requestAnimationFrame(tick);
+		return () => cancelAnimationFrame(frame);
+	});
+
 	/** What matters about where you are, most important first. */
 	const meta = $derived.by(() => {
 		const { phase, integrity, ghost } = $watcher;
@@ -343,7 +363,10 @@
 						tone: integrity <= RULES.damage ? 'bad' : 'good'
 					} as const),
 			{ label: 'in', value: (getLocation(cwd)?.title ?? cwd).toLowerCase() },
-			{ label: 'up', value: clock }
+			{ label: 'up', value: clock },
+			...(fps === undefined
+				? []
+				: [{ label: 'fps', value: String(fps), tone: toneOf(fps) } as const])
 		];
 	});
 

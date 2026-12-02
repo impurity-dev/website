@@ -1085,6 +1085,20 @@ export const MUTATIONS = [
 		tests: ['src/lib/engine/voxels/lattice-skin']
 	},
 	{
+		name: 'the frame counter counts the wrong window',
+		file: 'src/lib/features/terminal/fps.ts',
+		find: 'const fps = (this.frames * 1000) / elapsed;',
+		replace: 'const fps = (this.frames * 500) / elapsed;',
+		tests: ['src/lib/features/terminal/fps']
+	},
+	{
+		name: 'a slow game is called good',
+		file: 'src/lib/features/terminal/fps.ts',
+		find: "export const toneOf = (fps: number): Tone => (fps >= 50 ? 'good' : fps >= 30 ? 'warn' : 'bad');",
+		replace: "export const toneOf = (fps: number): Tone => 'good';",
+		tests: ['src/lib/features/terminal/fps']
+	},
+	{
 		name: 'wards are packed on top of each other',
 		file: 'src/lib/features/city/plan.ts',
 		find: 'export const PITCH = { x: 200, z: 176 } as const;',
