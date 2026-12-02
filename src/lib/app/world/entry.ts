@@ -86,7 +86,15 @@ type CameraInput =
 	/** One frame of gliding. */
 	| { type: 'glide'; delta: number; ducked: boolean };
 
-type Jump = { plan: TransitionPlan; from: Realm; to: Realm; elapsed: number; swapped: boolean };
+type Jump = {
+	plan: TransitionPlan;
+	from: Realm;
+	to: Realm;
+	elapsed: number;
+	swapped: boolean;
+	/** The old realm has been put away and the new is not yet shown: only the tunnel is left. */
+	hidden?: boolean;
+};
 
 /**
  * Owns every realm and the camera. One realm is visible at a time; `goTo` jumps between
@@ -439,7 +447,8 @@ export class EntryController extends Controller {
 	/** The eye and the drones look for you, and light up whatever they look at. */
 	private hunt = (delta: number, snapshot: WatcherSnapshot | undefined, view: View) => {
 		const realm = this.current!;
-		if (realm.safe) {
+		// as the world flies apart, and in the tunnel, or in a realm with no eye or drones: no hunt
+		if (realm.safe || (this.jump?.plan.portal && this.jump.elapsed > 0.25 && !this.jump.swapped)) {
 			this.eye?.update(delta, { snapshot: undefined, view });
 			this.eyeBeam?.set(undefined, delta);
 			this.drones?.hide();
@@ -593,17 +602,22 @@ export class EntryController extends Controller {
 		);
 		const frame = sampleTransition(plan, jump.elapsed);
 
+		// the old world is gone: put the whole realm away, so nothing of it shows through the tunnel
+		if (frame.hidden && !jump.hidden) {
+			jump.hidden = true;
+			jump.from.chaos?.(0, plan.out.position, 0);
+			jump.from.setActive(false);
+			this.drones?.hide();
+		}
 		if (frame.swapped && !jump.swapped) {
 			jump.swapped = true;
-			// the old world is left whole behind the camera, ready for the way back
-			jump.from.chaos?.(0, plan.out.position, 0);
 			this.show(jump.to);
 		}
 		if (plan.portal) {
-			// going in, the world is drawn toward the door; coming out, it is thrown away from us
+			// going in, the world flies to the door; coming out, away from us
 			const from = plan.direction === 'out' ? plan.from.position : plan.out.position;
 			if (jump.swapped) jump.to.chaos?.(frame.chaos, plan.entry.position, 0);
-			else jump.from.chaos?.(frame.chaos, from, frame.push);
+			else if (!jump.hidden) jump.from.chaos?.(frame.chaos, from, frame.push);
 		}
 		this.wormhole?.update(
 			delta,

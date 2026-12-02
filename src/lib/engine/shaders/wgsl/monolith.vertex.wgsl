@@ -1,6 +1,7 @@
 #include<shore-varyings>
 #include<hash>
 #include<voxel>
+#include<chaos>
 #include<ocean-wave>
 
 const TIDE_REACH: f32 = 13.0;
@@ -49,6 +50,10 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     let awash = 1.0 - smoothstep(0.0, 1.5, home.y - tide.x);
     centre.y += awash * sin(time * 2.2 + id * TAU) * 0.18;
 
+    // the rock flies apart with the rest of the world
+    let undone = undoneOf(centre, shaderUniforms.chaosFocus, shaderUniforms.chaos, shaderUniforms.chaosPush, time, id);
+    centre = undone.pos;
+    scale *= undone.scale;
     let worldPos = vec4<f32>(centre + (finalWorld * vec4<f32>(input.position * scale, 0.0)).xyz, 1.0);
 
     var out: VertexOutput;

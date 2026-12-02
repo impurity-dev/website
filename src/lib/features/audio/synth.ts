@@ -288,7 +288,7 @@ export const createSynth = (
 	 * trip short can fade all of it at once.
 	 */
 	const warp = (direction: Direction, moments: Moments, at = context.currentTime) => {
-		const bus = gain(1, effects);
+		const bus = gain(0.72, effects);
 		for (const cue of warpCues(direction, moments, random)) {
 			const into = cue.pan === undefined ? bus : panner(cue.pan, bus);
 			if (cue.what === 'tone')

@@ -94,30 +94,42 @@ describe('a trip through a door, a warp gate', () => {
 		const ordinary = sampleTransition(plan, 0.3);
 		expect(ordinary.chaos).toBe(0);
 		expect(ordinary.tunnel).toBeUndefined();
+		expect(ordinary.hidden).toBeUndefined();
 	});
 
-	it('keeps the moments in order: gather, swap, light, cut, settle', () => {
-		expect(TRIP.gathered).toBeLessThan(TRIP.formed);
-		expect(TRIP.formed).toBeLessThan(TRIP.swap);
-		expect(TRIP.swap).toBeLessThan(TRIP.cut);
+	it('keeps the moments in order: gathered, emptied, formed, light on, cut, settled', () => {
+		expect(TRIP.gathered).toBeLessThan(TRIP.emptied);
+		expect(TRIP.emptied).toBeLessThan(TRIP.formed);
+		expect(TRIP.formed).toBeLessThan(TRIP.lightOn);
+		expect(TRIP.lightOn).toBeLessThan(TRIP.cut);
 		expect(TRIP.cut).toBeLessThan(TRIP.settled);
 		expect(TRIP.settled).toBeLessThanOrEqual(TRIP.total);
 	});
 
-	it('breaks the world apart as the camera reaches the door: whole at the start, gone at the swap, made again by the end', () => {
+	it('flies the world apart fast: whole at the start, gone in under a second', () => {
 		expect(sampleTransition(door, 0).chaos).toBe(0);
+		expect(TRIP.emptied).toBeLessThan(1);
 		let last = -1;
-		for (let t = 0; t <= TRIP.swap; t += 0.02) {
+		for (let t = 0; t <= TRIP.emptied; t += 0.01) {
 			const { chaos } = sampleTransition(door, t);
 			expect(chaos).toBeGreaterThanOrEqual(last);
 			last = chaos;
 		}
-		expect(sampleTransition(door, TRIP.gathered).chaos).toBeGreaterThan(0.3);
-		expect(sampleTransition(door, TRIP.gathered).chaos).toBeLessThan(0.8);
-		expect(sampleTransition(door, TRIP.formed).chaos).toBeGreaterThan(0.95);
-		expect(sampleTransition(door, TRIP.swap + 0.001).chaos).toBeGreaterThan(0.95);
-		// the new place stays unmade until the light has filled the view, then is made again
-		expect(sampleTransition(door, TRIP.cut).chaos).toBeGreaterThan(0.95);
+		expect(sampleTransition(door, TRIP.emptied).chaos).toBeGreaterThan(0.98);
+	});
+
+	it('puts the old world away once it is gone, so nothing shows through the tunnel, until the new is shown', () => {
+		expect(sampleTransition(door, TRIP.emptied - 0.01).hidden).toBe(false);
+		expect(sampleTransition(door, TRIP.emptied).hidden).toBe(true);
+		expect(sampleTransition(door, (TRIP.emptied + TRIP.cut) / 2).hidden).toBe(true);
+		expect(sampleTransition(door, TRIP.cut - 0.01).hidden).toBe(true);
+		expect(sampleTransition(door, TRIP.cut).hidden).toBe(false);
+		expect(sampleTransition(door, TRIP.cut).swapped).toBe(true);
+		expect(sampleTransition(door, TRIP.cut - 0.01).swapped).toBe(false);
+	});
+
+	it('makes the new place again after the light has filled the view, from nothing', () => {
+		expect(sampleTransition(door, TRIP.cut).chaos).toBeGreaterThan(0.98);
 		let after = 2;
 		for (let t = TRIP.cut; t <= total; t += 0.02) {
 			const { chaos } = sampleTransition(door, t);
@@ -129,25 +141,29 @@ describe('a trip through a door, a warp gate', () => {
 	});
 
 	it('draws the world in going in, and throws it away from the camera coming out', () => {
-		expect(sampleTransition(door, 0.5).push).toBe(0);
-		expect(sampleTransition(leaving, 0.5).push).toBe(1);
+		expect(sampleTransition(door, 0.4).push).toBe(0);
+		expect(sampleTransition(leaving, 0.4).push).toBe(1);
 		// arriving, the new place is made the same way either way
 		expect(sampleTransition(leaving, TRIP.cut + 0.2).push).toBe(0);
 	});
 
-	it('forms a tunnel round the camera, runs it faster toward the light, and takes it away after', () => {
+	it('forms the tunnel only after the world is gone, so none of it can clip through', () => {
 		const at = (t: number) => sampleTransition(door, t).tunnel!;
 		expect(at(0).amount).toBe(0);
+		expect(at(TRIP.emptied - 0.02).amount).toBe(0);
 		expect(at(TRIP.formed).amount).toBeCloseTo(1, 1);
-		expect(at(TRIP.swap).amount).toBeGreaterThan(0.99);
+		expect(at(TRIP.cut - 0.01).amount).toBeGreaterThan(0.99);
 		expect(at(TRIP.cut + 0.7).amount).toBeLessThan(0.02);
 		expect(at(total).amount).toBe(0);
+		// and it runs faster toward the light
 		expect(at(TRIP.cut - 0.1).speed).toBeGreaterThan(at(TRIP.formed).speed);
-		// the light comes on after the swap, fills the view at the cut, and recedes
-		expect(at(TRIP.swap - 0.1).approach).toBe(0);
+	});
+
+	it('brings the light on after the tunnel is whole, fills the view at the cut, and recedes', () => {
+		const at = (t: number) => sampleTransition(door, t).tunnel!;
+		expect(at(TRIP.lightOn - 0.05).approach).toBe(0);
 		expect(at(TRIP.cut - 0.01).approach).toBeGreaterThan(0.95);
 		expect(at(TRIP.cut + 0.6).approach).toBe(0);
-		// a flash as the light fills the view
 		expect(at(TRIP.cut).flare).toBe(1);
 		expect(at(0.2).flare).toBe(0);
 		// coming out we tumble
@@ -166,11 +182,12 @@ describe('a trip through a door, a warp gate', () => {
 		expect(sampleTransition(door, total).cover).toBe(0);
 	});
 
-	it('is held, when the Watcher intercepts, just short of the swap and not before it starts', () => {
+	it('is held, when the Watcher intercepts, before the world flies apart', () => {
 		let elapsed = 0;
 		for (let i = 0; i < 400; i++) elapsed = advanceElapsed(elapsed, 0.05, true, PORTAL_TIMING);
 		expect(elapsed).toBeLessThan(PORTAL_TIMING.coverStart);
 		expect(elapsed).toBeGreaterThan(PORTAL_TIMING.coverStart * 0.4);
+		expect(elapsed).toBeLessThan(TRIP.emptied);
 		// answered, it goes on
 		expect(advanceElapsed(elapsed, 0.5, false, PORTAL_TIMING)).toBeCloseTo(elapsed + 0.5);
 	});

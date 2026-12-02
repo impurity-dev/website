@@ -27,38 +27,39 @@ export const TIMING: Timing = {
 };
 
 /**
- * Through a door, between the city and a place: a warp gate. The camera is carried into the
- * door's mouth while the world breaks apart (drawn in toward the door going in, thrown away
- * from the camera coming out), a wormhole forms round it, built and broken in rings, split
- * by lightning, and streams past faster and faster; a light at the far end comes on, grows
- * until it is all there is, and the camera is in the new place, which is made again from
- * the same chaos as the light recedes. The numbers are the moments, in seconds:
+ * Through a door, between the city and a place: a warp gate. The camera is carried to the
+ * door's mouth while the world flies apart, block by block (toward the door going in, away
+ * from the camera coming out), and by the time it is gone the realm is put away: nothing of
+ * either world is left to show through. A wormhole then forms round the camera, built and
+ * broken in rings, split by lightning, streaming faster and faster; a light at the far end
+ * comes on and swells until it fills the view; and the camera is in the new place, which is
+ * made again from the same chaos as the light recedes. The numbers are the moments, in
+ * seconds:
  *
- *   gather  0 .. out      the camera goes to the door; the world comes apart; the tunnel forms
- *   swap    out           the old realm gives way to the new, hidden in the tunnel
- *   light   out .. cut    the light at the end comes on and swells (the tunnel at full speed)
- *   cut     cut           the light has filled the view: the camera is in the new place
- *   settle  cut .. total  the light recedes, the new place is made again, the camera comes to rest
+ *   gathered  the camera is at the door
+ *   emptied   the world is gone; the old realm is put away
+ *   formed    the tunnel is whole
+ *   lightOn   the light at the end comes on
+ *   cut       the light has filled the view: the new realm is shown, unmade, and the camera is in it
+ *   settled   the light and tunnel are gone and the new place is whole
  */
 export const PORTAL_TIMING: Timing = {
-	out: 1.9,
-	coverStart: 1.0,
-	hold: 1.1,
+	out: 0.8,
+	coverStart: 0.55,
+	hold: 2.2,
 	in: 1.2,
 	reveal: 0
 };
 
 /** The moments of a trip through a door, in seconds from its start. */
 export const TRIP = {
-	/** The camera has reached the door. */
-	gathered: 0.9,
-	/** The world is gone from round the camera, and the tunnel is wholly formed. */
+	gathered: 0.6,
+	emptied: PORTAL_TIMING.out,
 	formed: 1.5,
-	swap: PORTAL_TIMING.out,
+	lightOn: 1.9,
 	cut: PORTAL_TIMING.out + PORTAL_TIMING.hold,
-	total: PORTAL_TIMING.out + PORTAL_TIMING.hold + PORTAL_TIMING.in,
-	/** The light and tunnel have gone, and the new place is whole again. */
-	settled: PORTAL_TIMING.out + PORTAL_TIMING.hold + 1.0
+	settled: PORTAL_TIMING.out + PORTAL_TIMING.hold + 1.0,
+	total: PORTAL_TIMING.out + PORTAL_TIMING.hold + PORTAL_TIMING.in
 } as const;
 
 /**
@@ -128,6 +129,8 @@ export type TransitionFrame = {
 		roll: number;
 		twist: number;
 	};
+	/** On a trip through a door: the old world is gone and the new not yet shown, with only the tunnel between. */
+	hidden?: boolean;
 	/** True once the destination should be the active realm. */
 	swapped: boolean;
 	done: boolean;
@@ -151,36 +154,39 @@ export const sampleTransition = (plan: TransitionPlan, elapsed: number): Transit
 
 /** A trip through a door: see `PORTAL_TIMING`. */
 const sampleTrip = (plan: TransitionPlan, elapsed: number): TransitionFrame => {
-	const { gathered, formed, swap, cut, total, settled } = TRIP;
+	const { gathered, emptied, formed, lightOn, cut, total, settled } = TRIP;
 	const out = plan.direction === 'out';
-	const swapped = elapsed >= swap;
+	const swapped = elapsed >= cut;
 	const done = elapsed >= total;
 
 	let pose: Pose;
 	let fov: number;
 	if (elapsed < cut) {
 		// to the door, then held there while the tunnel does the travelling
-		const t = smoothstep(0, gathered, elapsed);
-		pose = lerpPose(plan.from, plan.out, t);
-		fov = BASE_FOV + (WARP_FOV - BASE_FOV) * smoothstep(0.2, formed, elapsed);
+		pose = lerpPose(plan.from, plan.out, smoothstep(0, gathered, elapsed));
+		fov = BASE_FOV + (WARP_FOV - BASE_FOV) * smoothstep(0.1, formed, elapsed);
 	} else {
 		const t = easeOut(clamp01((elapsed - cut) / (total - cut)));
 		pose = lerpPose(plan.entry, plan.rest, t);
 		fov = WARP_FOV + (BASE_FOV - WARP_FOV) * t;
 	}
 
-	// the departing world breaks apart as the camera nears the door; the new one is made as the light recedes
-	const chaos = swapped ? 1 - smoothstep(cut, settled, elapsed) : smoothstep(0.05, formed, elapsed);
+	// the departing world flies apart, fast; the new one is made again as the light recedes
+	const chaos = swapped
+		? 1 - smoothstep(cut, settled, elapsed)
+		: smoothstep(0.02, emptied - 0.05, elapsed);
 
-	const rise = smoothstep(gathered * 0.55, formed, elapsed);
+	// the tunnel forms only once the world is gone, so none of it is left to clip through
+	const rise = smoothstep(emptied, formed, elapsed);
 	const fall = smoothstep(cut, cut + 0.7, elapsed);
 	const amount = rise * (1 - fall);
-	const approach = smoothstep(swap, cut, elapsed) ** 2 * (1 - smoothstep(cut, cut + 0.5, elapsed));
-	// a flash as the swap is made, and a great one as the light fills the view
+	const approach =
+		smoothstep(lightOn, cut, elapsed) ** 2 * (1 - smoothstep(cut, cut + 0.5, elapsed));
+	// a flash as the world is gone, and a great one as the light fills the view
 	const bump = (at: number, width: number) => Math.max(0, 1 - Math.abs(elapsed - at) / width);
-	const flare = Math.min(1, bump(swap, 0.25) * 0.5 + bump(cut, 0.55));
+	const flare = Math.min(1, bump(emptied, 0.2) * 0.5 + bump(cut, 0.55));
 	// the wall streams faster as the light nears; coming out, the camera falls and tumbles
-	const speed = amount * (50 + 260 * smoothstep(swap - 0.4, cut, elapsed));
+	const speed = amount * (50 + 260 * smoothstep(lightOn - 0.4, cut, elapsed));
 	const roll = (out ? 2.6 : 0.5) * elapsed;
 	const twist = out ? 1.6 : 0.5;
 
@@ -192,6 +198,7 @@ const sampleTrip = (plan: TransitionPlan, elapsed: number): TransitionFrame => {
 		chaos,
 		push: swapped ? 0 : out ? 1 : 0,
 		tunnel: { amount, speed, approach, flare, roll, twist },
+		hidden: elapsed >= emptied && !swapped,
 		swapped,
 		done
 	};

@@ -11,8 +11,13 @@
 /** The moments of a trip, in seconds from its start. */
 export type Moments = {
 	gathered: number;
+	/** The old world is gone. */
+	emptied: number;
+	/** The tunnel is whole. */
 	formed: number;
-	swap: number;
+	/** The light at the end comes on. */
+	lightOn: number;
+	/** The light has filled the view: the arrival. */
 	cut: number;
 	total: number;
 };
@@ -46,22 +51,25 @@ export const warpCues = (
 	const cues: Cue[] = [];
 	const tone = (cue: Cue & { what: 'tone' }) => cues.push(cue);
 	const burst = (cue: Cue & { what: 'burst' }) => cues.push(cue);
+	/** What goes quiet just before the arrival, so that the arrival lands on silence. */
+	const hush = 0.12;
+	const before = m.cut - hush;
 
-	// ── the world coming apart ────────────────────────────────────────────────
+	// ── the world flying apart: fast, in a scatter of single blocks ────────────
 	if (out) {
-		// a scatter of cracks and falling debris, the sound of a place thrown away from you
-		for (let i = 0; i < 14; i++) {
-			const at = 0.04 + random() * (m.formed - 0.3);
-			const centre = 900 + random() * 3200;
+		// a storm of cracks and falling debris, the sound of a place thrown away from you
+		for (let i = 0; i < 22; i++) {
+			const at = 0.02 + random() * (m.emptied - 0.15);
+			const centre = 900 + random() * 3600;
 			burst({
 				what: 'burst',
 				at,
 				band: 'bandpass',
 				from: centre,
-				to: centre * (0.25 + random() * 0.3),
+				to: centre * (0.2 + random() * 0.3),
 				q: 3,
-				length: 0.12 + random() * 0.25,
-				level: 0.22 + random() * 0.2,
+				length: 0.1 + random() * 0.22,
+				level: 0.2 + random() * 0.22,
 				wet: 0.5,
 				pan: random() * 1.6 - 0.8
 			});
@@ -69,44 +77,70 @@ export const warpCues = (
 		tone({
 			what: 'tone',
 			at: 0,
-			from: 640,
-			to: 70,
-			length: m.formed,
-			attack: 0.1,
-			level: 0.22,
+			from: 700,
+			to: 60,
+			length: m.emptied + 0.2,
+			attack: 0.05,
+			level: 0.24,
 			wet: 0.7
 		});
 	} else {
-		// a charge: the gate waking as you reach it
+		// a charge and a pull: the blocks streaming into the door
 		tone({
 			what: 'tone',
 			at: 0,
 			type: 'sawtooth',
 			from: 80,
-			to: 330,
-			length: m.formed,
-			attack: m.gathered * 0.8,
+			to: 380,
+			length: m.emptied + 0.3,
+			attack: m.gathered * 0.7,
 			level: 0.2,
 			wet: 0.6
 		});
-		burst({
-			what: 'burst',
-			at: 0,
-			band: 'lowpass',
-			from: 160,
-			to: 1400,
-			length: m.formed,
-			attack: m.gathered,
-			level: 0.35,
-			wet: 0.5
-		});
+		for (let i = 0; i < 16; i++) {
+			const at = 0.05 + random() * (m.emptied - 0.2);
+			burst({
+				what: 'burst',
+				at,
+				band: 'bandpass',
+				from: 500 + random() * 800,
+				to: 3200 + random() * 2200,
+				q: 3,
+				length: 0.12 + random() * 0.2,
+				level: 0.16 + random() * 0.14,
+				wet: 0.5,
+				pan: random() * 1.6 - 0.8
+			});
+		}
 	}
 	// the weight under all of it
-	tone({ what: 'tone', at: 0, from: 38, to: 62, length: m.formed + 0.4, attack: 0.5, level: 0.3 });
+	tone({ what: 'tone', at: 0, from: 38, to: 62, length: m.formed + 0.4, attack: 0.4, level: 0.3 });
+	// the world is gone: a thump
+	tone({
+		what: 'tone',
+		at: m.emptied,
+		from: 150,
+		to: 40,
+		length: 0.5,
+		attack: 0.008,
+		level: 0.4,
+		wet: 0.4
+	});
+	burst({
+		what: 'burst',
+		at: m.emptied,
+		band: 'lowpass',
+		from: 2400,
+		to: 120,
+		length: 0.35,
+		level: 0.35,
+		attack: 0.01,
+		wet: 0.5
+	});
 
 	// ── the wormhole: a wind that opens, and a drive that climbs (or falls) ────
-	const tunnel = m.cut - m.formed * 0.6;
-	const start = m.formed * 0.6;
+	const start = m.emptied;
+	const tunnel = before - start;
 	burst({
 		what: 'burst',
 		at: start,
@@ -115,7 +149,7 @@ export const warpCues = (
 		to: out ? 380 : 4200,
 		q: 2.4,
 		length: tunnel,
-		attack: tunnel * 0.4,
+		attack: tunnel * 0.35,
 		level: 0.5,
 		wet: 0.4
 	});
@@ -127,7 +161,7 @@ export const warpCues = (
 			from: out ? 700 * detune : 110 * detune,
 			to: out ? 90 * detune : 1100 * detune,
 			length: tunnel,
-			attack: tunnel * 0.5,
+			attack: tunnel * 0.45,
 			level: 0.1,
 			wet: 0.7
 		});
@@ -138,7 +172,7 @@ export const warpCues = (
 		const t = i / beats;
 		tone({
 			what: 'tone',
-			at: start + (out ? t : t * t) * tunnel,
+			at: start + (out ? t : t * t) * (tunnel - 0.1),
 			from: 120,
 			to: 48,
 			length: 0.22,
@@ -149,7 +183,7 @@ export const warpCues = (
 	// ── lightning, only while the wormhole is open ────────────────────────────
 	const strikes = 7 + Math.floor(random() * 5);
 	for (let i = 0; i < strikes; i++) {
-		const at = m.formed + random() * (m.cut - m.formed - 0.25);
+		const at = m.formed + random() * (before - m.formed - 0.2);
 		const pan = random() * 1.8 - 0.9;
 		burst({
 			what: 'burst',
@@ -175,86 +209,149 @@ export const warpCues = (
 		});
 	}
 
-	// ── the swap: a flash, under the tunnel ───────────────────────────────────
-	burst({
-		what: 'burst',
-		at: m.swap,
-		band: 'lowpass',
-		from: 2400,
-		to: 120,
-		length: 0.35,
-		level: 0.35,
-		attack: 0.01,
-		wet: 0.5
-	});
-
-	// ── the light: a bright climb that fills the ear as it fills the eye ───────
+	// ── the light: a bright climb, and a noise that swells like a cymbal played backwards ──
+	const rise = before - m.lightOn;
 	tone({
 		what: 'tone',
-		at: m.swap,
+		at: m.lightOn,
 		from: 440,
 		to: 3520,
-		length: m.cut - m.swap,
-		attack: (m.cut - m.swap) * 0.6,
+		length: rise,
+		attack: rise * 0.6,
 		level: 0.16,
 		wet: 0.9
 	});
 	burst({
 		what: 'burst',
-		at: m.swap,
+		at: m.lightOn - 0.3,
 		band: 'highpass',
-		from: 1200,
-		to: 7000,
-		length: m.cut - m.swap,
-		attack: (m.cut - m.swap) * 0.7,
-		level: 0.3,
+		from: 900,
+		to: 8000,
+		length: rise + 0.3,
+		attack: (rise + 0.3) * 0.9,
+		level: 0.4,
 		wet: 0.6
 	});
-
-	// ── the arrival: a great boom, and the shimmer after it ───────────────────
+	// a held breath: a deep swell under the last of the climb
 	tone({
 		what: 'tone',
-		at: m.cut,
-		from: 96,
-		to: 26,
-		length: 2.2,
-		attack: 0.012,
+		at: m.lightOn,
+		type: 'sawtooth',
+		from: 55,
+		to: 110,
+		length: rise,
+		attack: rise * 0.95,
+		level: 0.16,
+		wet: 0.4
+	});
+
+	// ── the arrival: silence for a breath, then everything at once ────────────
+	const hit = m.cut;
+	// the weight: a sub that falls through the floor, and a body to it
+	tone({
+		what: 'tone',
+		at: hit,
+		from: 72,
+		to: 23,
+		length: 3,
+		attack: 0.006,
 		level: PEAK,
+		wet: 0.45
+	});
+	tone({
+		what: 'tone',
+		at: hit,
+		type: 'triangle',
+		from: 150,
+		to: 42,
+		length: 1,
+		attack: 0.004,
+		level: 0.5,
+		wet: 0.4
+	});
+	// the crash: a wall of noise, low and then bright
+	burst({
+		what: 'burst',
+		at: hit,
+		band: 'lowpass',
+		from: 4200,
+		to: 70,
+		length: 2.4,
+		attack: 0.004,
+		level: 0.55,
+		wet: 0.8
+	});
+	burst({
+		what: 'burst',
+		at: hit,
+		band: 'highpass',
+		from: 9000,
+		to: 1800,
+		length: 2,
+		attack: 0.004,
+		level: 0.32,
+		wet: 0.7
+	});
+	// a power chord that swells in behind the hit, and holds: root, fifth, octaves, each a pair
+	[110, 164.81, 220, 329.63, 440].forEach((f, i) => {
+		for (const cents of [0.996, 1.004]) {
+			tone({
+				what: 'tone',
+				at: hit + 0.02 * i,
+				type: 'sawtooth',
+				from: f * cents,
+				length: 4.2,
+				attack: 0.35,
+				level: 0.065,
+				wet: 1
+			});
+		}
+	});
+	// and above it a bright, high voice, like light on glass
+	[880, 1318.5, 1760, 2637].forEach((f, i) =>
+		tone({
+			what: 'tone',
+			at: hit + 0.1 + 0.05 * i,
+			from: f,
+			length: 3.6 - i * 0.3,
+			attack: 0.5,
+			level: 0.05,
+			wet: 1
+		})
+	);
+	// a great bell struck: inharmonic, long
+	[1, 2.76, 5.4].forEach((ratio, i) =>
+		tone({
+			what: 'tone',
+			at: hit,
+			from: 196 * ratio,
+			length: 3.4 - i,
+			attack: 0.003,
+			level: 0.2 / (i * 2 + 1),
+			wet: 0.9
+		})
+	);
+	// a second, softer hit as the echo comes back, and the air going out
+	tone({
+		what: 'tone',
+		at: hit + 0.55,
+		from: 80,
+		to: 30,
+		length: 1.3,
+		attack: 0.01,
+		level: 0.36,
 		wet: 0.5
 	});
 	burst({
 		what: 'burst',
-		at: m.cut,
-		band: 'lowpass',
-		from: 1800,
-		to: 60,
-		length: 1.6,
-		attack: 0.008,
-		level: 0.5,
-		wet: 0.7
-	});
-	[523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
-		tone({
-			what: 'tone',
-			at: m.cut + 0.03 * i,
-			from: f,
-			length: 3 - i * 0.4,
-			attack: 0.04,
-			level: 0.09,
-			wet: 1
-		})
-	);
-	// then the air going out of it
-	burst({
-		what: 'burst',
-		at: m.cut + 0.2,
+		at: hit + 0.2,
 		band: 'bandpass',
 		from: 3200,
-		to: 260,
+		to: 240,
 		q: 1.5,
-		length: Math.max(0.5, m.total - m.cut),
+		length: Math.max(0.6, m.total - m.cut + 0.6),
 		attack: 0.2,
-		level: 0.22,
+		level: 0.2,
 		wet: 0.8
 	});
 

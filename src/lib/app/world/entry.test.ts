@@ -10,6 +10,7 @@ import { INTRO, introSnapshot } from '$lib/features/city/intro';
 import {
 	durationOf,
 	PORTAL_TIMING,
+	TRIP,
 	SWAP_AT,
 	TRANSITION_DURATION
 } from '$lib/engine/scene/transition';
@@ -193,13 +194,23 @@ describe('EntryController (world)', () => {
 		const arrived = vi.fn();
 		bus.on('world.arrived', arrived);
 		controller.goTo({ from: HUB_ID, to: 'about' });
-		run(TRANSITION_DURATION + 0.1);
-		// an ordinary jump would be over by now; a door takes its time
+		run(TRIP.emptied - 0.1);
+		expect(hub.setActive).not.toHaveBeenCalledWith(false);
+		run(0.3);
+		// the world is gone: the realm is put away, and the next is not yet shown
+		expect(hub.setActive).toHaveBeenCalledWith(false);
+		expect(about.setActive).not.toHaveBeenCalledWith(true);
+		run(TRIP.cut - TRIP.emptied);
+		expect(about.setActive).toHaveBeenCalledWith(true);
+		run(0.2);
+		// the trip is not over yet: a door takes its time
 		expect(arrived).not.toHaveBeenCalled();
 		run(durationOf(PORTAL_TIMING));
 		expect(arrived).toHaveBeenCalledOnce();
 		const amounts = (fn: ReturnType<typeof vi.fn>) => fn.mock.calls.map(([a]) => a as number);
 		expect(Math.max(...amounts(hub.chaos))).toBeGreaterThan(0.9);
+		// the old world is put away once it is gone, and the new one shown only when the light fills the view
+		expect(hub.setActive).toHaveBeenCalledWith(false);
 		expect(Math.max(...amounts(about.chaos))).toBeGreaterThan(0.9);
 		// both are left whole
 		expect(amounts(hub.chaos).at(-1)).toBe(0);

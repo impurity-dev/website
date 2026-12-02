@@ -1002,7 +1002,7 @@ export const MUTATIONS = [
 	{
 		name: 'the world never comes undone going through a door',
 		file: 'src/lib/engine/scene/transition.ts',
-		find: ': smoothstep(0.05, formed, elapsed);',
+		find: ': smoothstep(0.02, emptied - 0.05, elapsed);',
 		replace: ': 0;',
 		tests: ['src/lib/engine/scene/transition']
 	},
@@ -1178,8 +1178,8 @@ export const MUTATIONS = [
 	{
 		name: 'the light never fills the view',
 		file: 'src/lib/engine/scene/transition.ts',
-		find: 'const approach = smoothstep(swap, cut, elapsed) ** 2',
-		replace: 'const approach = 0 * smoothstep(swap, cut, elapsed) ** 2',
+		find: 'smoothstep(lightOn, cut, elapsed) ** 2',
+		replace: '0 * smoothstep(lightOn, cut, elapsed) ** 2',
 		tests: ['src/lib/engine/scene/transition']
 	},
 	{
@@ -1199,8 +1199,8 @@ export const MUTATIONS = [
 	{
 		name: 'the boom comes before the light',
 		file: 'src/lib/features/audio/warp.ts',
-		find: 'at: m.cut,\n		from: 96,',
-		replace: 'at: m.swap,\n		from: 96,',
+		find: 'const hit = m.cut;',
+		replace: 'const hit = m.lightOn;',
 		tests: ['src/lib/features/audio/warp']
 	},
 	{
@@ -1230,6 +1230,27 @@ export const MUTATIONS = [
 		find: 'warping.trip?.stop();',
 		replace: '',
 		tests: ['src/lib/app/sound']
+	},
+	{
+		name: 'the old world is left showing through the tunnel',
+		file: 'src/lib/app/world/entry.ts',
+		find: 'jump.from.setActive(false);',
+		replace: '',
+		tests: ['src/lib/app/world/entry']
+	},
+	{
+		name: 'the tunnel forms while the world is still there',
+		file: 'src/lib/engine/scene/transition.ts',
+		find: 'const rise = smoothstep(emptied, formed, elapsed);',
+		replace: 'const rise = smoothstep(0, formed, elapsed);',
+		tests: ['src/lib/engine/scene/transition']
+	},
+	{
+		name: 'the arrival follows on without a breath of quiet',
+		file: 'src/lib/features/audio/warp.ts',
+		find: 'const hush = 0.12;',
+		replace: 'const hush = -2;',
+		tests: ['src/lib/features/audio/warp']
 	},
 	{
 		name: 'wards are packed on top of each other',
