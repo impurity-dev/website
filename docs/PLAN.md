@@ -317,6 +317,58 @@ Decided with the owner; to be built after phase 3's finishing pass, city first, 
 
 **Warp gate, revised (same day, after the owner's second look):** (1) the world no longer swirls away: **every block flies off on its own** (its own launch in a wave from the focus, its own way, faster and faster, shrinking to nothing; drawn toward the door going in, thrown away from the camera coming out), and it is all gone in 0.8 s, the sea and rock included; (2) the old realm is **put away entirely** once it is gone and the new one is shown only when the light fills the view, so nothing of either world (rock, sea, drones, beams) clips through the tunnel, which now forms only after; (3) the **arrival sound** is rebuilt: the build-up is cut a breath before the hit, then everything lands at once (a sub that falls through the floor, a body, a low and a bright crash, a swelling power chord, a high voice, a struck bell, a second hit as the echo returns). Offline render: no bad samples, arrival about three times the level of the build-up and held for half a second. Still judged from stills and numbers only.
 
+### Phase 3R: the hub as a third-person adventure (owner, 2026-12-02; replaces the ward-stop camera)
+
+**Owner's decisions.** The journey through the hub changes drastically. You are a character, seen **in third person**, who **traverses the city**. **Typing is the only way to move** (no arrow keys, no joystick), like a point-and-click adventure: you name where to go and the character goes. **Quick-time events** come from **enemies and the Watcher**. This replaces the ward-to-ward camera stops (`plan.ts` `STOPS`, `walker.ts`, `go <ward>`, the walking half of the hunt). Kept as they are: the lattice city, the five doors and the warp gate, the pods, the system engine and everything it shows, the Watcher's rules, `cd` straight into a section, the terminal and the plain résumé.
+
+**Rules that still hold (CLAUDE.md).** The terminal stays usable and the résumé is **never locked**: `cd <section>` always goes straight in; `skip` and `ghost` always work; a failed quick-time event costs signal or a step back and never access; touch and phones can play it.
+
+#### 1. What the player sees and does
+
+- A small hooded voxel avatar (the existing `figure.ts` look, rebuilt in the city's lattice cells, 2 units tall against spires hundreds tall), in the visitor's alias colour, with a walk cycle, an idle breath, a stop, a stumble when caught.
+- The camera follows from behind and above on a spring, looking where the avatar is going; at rest at a landmark it lifts to a framed view of it (the old stops become **landmark views**), so doors, pods and the tower are still shown, but now you stand in front of them.
+- You type: `go registry`, `go edge`, `go ledger-0b`, `go tower`, `go relay`, `look`, `look at the eye`, `stop`, `run`, `wait`, `enter` (at a door), plus the old `listen`, `hunt`, `take`, `cd`, `map`, `top`. Clicking a landmark, door or pod label types its `go` for you. Tab lists where you can go from here, with the walk's length in seconds in the hint line. `go` is interruptible: typing anything else changes what the avatar does next; a new `go` re-routes from where it stands.
+- Walking is not fast-forwardable for the first visit (it is the experience) but `run` doubles the pace, and a visit already made can be repeated with `go` at running speed by default.
+
+#### 2. The ground the avatar walks on (the nav graph, pure and tested)
+
+- **Nodes** are named landmarks, from data we already have: each ward's plaza (on its rock shelf), each door's mouth (`doorMouth`), each machine pod's gangway end, the tower's foot, the quay, both ends of the bridge, the foot and head of each ramp. **Edges** are routes with a polyline in 3D (so height): plaza paths, ramps, the decks along every street/canal/bridge (`streets.ts` already has their line and height `SKYWAY`), gangways to pods.
+- **Ramps.** Each ward's spire gets a stair of lattice cells (a tendril spiralling up it, the same cells as the rest, `Kind.Road`) from the plaza to the deck height of the streets that leave that ward (canals 70, streets 96, bridge 104). The city is 4D-like, not physically real: stairs may be a tendril that grew there. Doors hang at `y ≈ 22..` so their mouths are reached from a **gangway** off the plaza or a deck.
+- `nav.ts` (pure): `routes(from, to)` by A* over the graph (cost = length ÷ speed), `describe(route)` for the hint line and the `look` text, `pointAt(route, distance)` for the follower, `exposure(route)` listing the stretches that are **exposed** (§4). Tests: every landmark reachable from every other; the west region stays seen-not-visited outside the Blackout (the bridge's far end is a gate); route lengths under a budget (the longest first-visit walk ≤ ~40 s at walking pace); clear of cells with the camera's offset (extend the existing "camera stands clear of every cell" test to the route polyline ± the follow offset).
+
+#### 3. How it is built (state machines, buses, feature layout)
+
+- `features/city/avatar.ts` — a state machine (`idle | walking | running | waiting | blocked | entering | stumbling | warping`) holding the route and distance along it; pure `step(dt)`; the camera rig and the renderer only read it. `features/city/follow-cam.ts` (pure): the spring and the landmark views. `engine/voxels/avatar.ts`: cells and the animator (a few hundred cells repacked each frame into a `LatticeSkin` via `setCells`, as the slot lots are). The **walker machine** and `STOPS` are deleted; `CityRealm.rig()` asks the follow rig.
+- Commands/events (`features/city/messages.ts`): `city.go { to }` keeps its name and now answers `{ ok, said, seconds }` and starts the walk; new `city.stop`, `city.enter`, `city.look { at? }`; events `city.at { node }`, `city.walking { to, route }`, `city.arrived { node }`, `city.exposed { zone }`, `city.blocked { why }`. The hunt (`features/search`) drives the avatar with the same commands instead of the ward walker: the street you choose is a route; `listen` still points the compass and the pulse.
+- Doors: arriving at a door's mouth waits; `enter` (or `cd <section>`) starts the warp gate with the avatar stepping in. `cd` from anywhere skips the walk (the avatar fades to the mouth and goes), so nothing is ever gated behind walking.
+
+#### 4. Quick-time events (typed; from the Watcher and from enemies)
+
+All reuse the Watcher's rule set (`features/watcher`: `Encounter`, `timeLimit`, `CHALLENGES`, signal integrity, `ghost`, no challenges on touch) and are triggered by the avatar's **position on the route**, not by `cd`.
+
+- **The eye (Watcher).** Its beam sweeps across stretches of route (an _exposed_ zone, taken from the eye's own round, `features/stealth` `Sweep`). Walking into the sweep while the eye is searching raises a typed challenge; you can instead `stop` (freeze in cover) before the zone and wait for the eye to look away (the existing eye-gated walk, now spatial). Fail: signal damage, the avatar is knocked back to the last safe node.
+- **Drones (enemy).** `flock.ts` drones patrol some routes; one that notices you swoops: type a short command before it arrives (`jam sensor`, `cut feed`, from `CHALLENGES`), or `hide` behind cover if a node offers it. Fail: damage and a stumble.
+- **Sentries and a falling deck (enemies and the city itself, for the Blackout).** Chokepoint nodes may hold a sentry that asks for a typed bypass phrase (a quick, readable one). In the Blackout (phase 6) a deck going dark ahead of you is a typed `jump`/`grab`.
+- Frequency and fairness: the existing `interceptChance` and `guaranteeEvery` rules decide how many per route; the first visit's guided path has a fixed, taught first one (the crew explains), none in the harbour. Phones: the prompt is also a tap button; reduced motion removes the timer (not the prompt). `ghost` turns every one off (the avatar just walks).
+- Every event is a recoverable mistake with a stated cost; none locks a door or hides content.
+
+#### 5. Build order (each ends green, captured at both sizes, and judged by the owner before the next)
+
+1. **Slice (judge first).** Avatar, follow camera, nav graph for the harbour → Edge → Service Row route including one stair-ramp and the deck, typed `go` with Tab hints, landmark views, footstep and deck sounds; no quick-time yet; the old walker still present behind a flag. Captures of the walk; fps.
+2. **The whole city.** All wards, ramps, decks, gangways, the tower foot and the quay; `walker.ts` and the stops deleted; the hunt, `listen`, `look`, `map` (your dot moves), `top` follow the avatar; doors and `enter`; phones.
+3. **Quick-time events.** Exposure zones from the eye's round, patrolling drones, the typed prompts and failure rules, `stop`/`hide`, touch buttons, `ghost`, sounds, the crew's teaching of the first one.
+4. **Fit the rest.** Phase 5 (rewards and crew dialogue) and phase 6 (the Blackout) re-planned on the avatar, with this phase's findings; the Blackout's faults become things you walk through and fix.
+5. **Close.** Tests (nav, avatar machine, rig, exposure), planted bugs for each rule, docs, a non-engineer's walk.
+
+#### 6. Not decided yet, and my assumptions
+
+- **Pace.** Assumed ~14 units/s walking, ~28 running, so Edge → Service Row takes ~15–20 s including the ramps; to be tuned on the slice by feel.
+- **Camera on phones.** Assumed the same follow rig with a higher, wider framing; the terminal covers the lower part, so the avatar is kept in the upper half.
+- **Where the Blackout's fights happen.** Assumed on the same routes, with decks failing; decided in step 4.
+- **Water.** Dropped (a typo): no water enemy.
+
+**Done when:** one full first-visit run, from the harbour to a section's door and through it, is captured at both sizes with typing as the only movement, one quick-time event from the eye and one from a drone are survivable and recoverable, `cd`/`skip`/`ghost` work at every step, fps holds, mutations all caught, and a non-engineer has walked it unaided; the owner judges whether it feels like an adventure.
+
 ### Phase 4: the whole living city
 
 **Status (2026-12-02, built; not judged by the owner):** the engine watches itself (`features/system/telemetry.ts`: messages a second between wards and into each machine, refusals, and the hop-by-hop path of a traced request; each agent's last heartbeat; each job's progress) and the city shows it. Pods flash with their machine's own heartbeat, glow with its load, ring with its job as the work fills it, and wear a crown when it leads. Streets and canals brighten with the traffic on them (`wayPower`, `pulseHeat`), flare on refusals and heat with a canal's backlog; a dead end or the cut bridge goes dark. The 12 slots of keys are lots in front of the Ledger Quarter, in their shard's colour, that rise and cross between the columns as a move runs (`slots.ts`). The west pod uneasy while the mirror is behind. The Watcher's eye glances toward the ward doing worst. New shell words `top`, `logs [machine]`, `trace` (real, with `man`); `map` now shows each machine's health live. **Not done / changed:** there is no rain in the city to turn down (the old weather went with the hub); `logs` is the engine's own event log, not per-service logs; hot keys show only as load on the cache pods (no per-key marker); dead letters and the log's partitions are shown only as canal heat, not as barges; the Tower shows leader and crown but not terms or leases (`top` names the control leader only); the table-row captures exist for kill, cordon, failover (crown moves), a move of slots, canal load, the cut bridge and the map, taken at 1600x900 only; phone-size captures and a non-engineer's walk are still to do.
@@ -329,6 +381,8 @@ Decided with the owner; to be built after phase 3's finishing pass, city first, 
 
 ### Phase 5: the journey
 
+_Owner, 2026-12-02: to be re-planned on the third-person hub (phase 3R, build order step 4). The items below stand as the content to carry over._
+
 - Section buildings as doors into the existing interiors.
 - A reward at the end of a section: earned after finishing something inside it, with a
   one-press skip so the résumé is never gated.
@@ -337,6 +391,8 @@ Decided with the owner; to be built after phase 3's finishing pass, city first, 
   working at every step.
 
 ### Phase 6: the Blackout, in the city (gate)
+
+_Owner, 2026-12-02: to be re-planned on the third-person hub (phase 3R): the faults are things the avatar walks through and fixes._
 
 - The four waves become fault scripts on the engine, played on the real city in 3D: wards
   go dark, canals back up, the bridge breaks, the eye grows as the system fails.
