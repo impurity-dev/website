@@ -109,6 +109,7 @@ export type Message =
 			slot: number;
 			from: number;
 			data: [string, Datum][];
+			ids: [string, string][];
 			report: string;
 	  }
 	// the node agents and the orchestrator
