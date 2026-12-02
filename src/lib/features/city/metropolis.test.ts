@@ -3,16 +3,7 @@ import { CommandBus } from '$lib/core/messaging/command-bus';
 import { EventBus } from '$lib/core/messaging/bus';
 import { Live } from '$lib/features/system';
 import type { CityCommands, CityEvents, CityReplies } from './messages';
-import {
-	buildingVoxels,
-	CITY_THEME,
-	SEA,
-	NEAR_STREETS,
-	pulseVoxels,
-	skywayVoxels,
-	wardsNear,
-	ZONE_COLOUR
-} from './metropolis';
+import { CITY_THEME, SEA, NEAR_STREETS, pulseVoxels, skywayVoxels, wardsNear } from './metropolis';
 import { BUILDINGS, PLACES, STREETS, lengthOf, placeOf, stopOf } from './plan';
 import { serveCity } from './serve';
 import {
@@ -26,6 +17,8 @@ import {
 	nearCells,
 	towerEye
 } from './spires';
+import { allPodCells } from './pods';
+import { portalCells } from './portals';
 import { createWalker } from './walker';
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
@@ -116,7 +109,14 @@ describe('the lattice and the camera', () => {
 
 describe('where the camera stands', () => {
 	it('is clear of every cell in the city, at each stop and both sizes', () => {
-		const cells = [...latticeCells(), ...wildCells(), ...nearCells(), ...colossiCells()];
+		const cells = [
+			...latticeCells(),
+			...wildCells(),
+			...nearCells(),
+			...colossiCells(),
+			...portalCells(),
+			...allPodCells()
+		];
 		const near: string[] = [];
 		for (const ward of PLACES) {
 			for (const pose of [stopOf(ward.id).wide, stopOf(ward.id).narrow]) {
@@ -148,20 +148,6 @@ describe('the wards drawn', () => {
 });
 
 describe('the city drawn', () => {
-	it('gives each machine a bay on its megalith’s face, lit in its zone’s colour', () => {
-		for (const b of BUILDINGS) {
-			const voxels = buildingVoxels(b);
-			const lit = voxels.filter((v) => (v.e ?? 0) > 0);
-			expect(lit.length, b.machine).toBe(16);
-			for (const v of lit) expect(v.c).toEqual(ZONE_COLOUR[b.zone]);
-			// nothing leaves the bay
-			for (const v of voxels) {
-				expect(Math.abs(v.p[2] - b.at[2])).toBeLessThanOrEqual(b.size / 2 + 1);
-				expect(Math.abs(v.p[1] - b.at[1])).toBeLessThanOrEqual(b.size / 2 + 1);
-			}
-		}
-	});
-
 	it('carries every street over the water on a deck high above it, clear of the bays', () => {
 		for (const street of STREETS.filter((s) => s.kind !== 'walk')) {
 			const voxels = skywayVoxels(street);

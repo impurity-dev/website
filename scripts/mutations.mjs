@@ -1056,6 +1056,35 @@ export const MUTATIONS = [
 		tests: ['src/lib/features/terminal/commands']
 	},
 	{
+		name: 'a pod ignores whether its machine is up',
+		file: 'src/lib/features/city/pods.ts',
+		find: 'm.up && m.lit ? 1 : 0.04,',
+		replace: 'm.lit ? 1 : 0.04,',
+		tests: ['src/lib/features/city/pods']
+	},
+	{
+		name: 'two machines share a pod’s state',
+		file: 'src/lib/features/city/pods.ts',
+		find: 'export const seedOfPod = (index: number) => (index + 0.5) / POD_SLOTS;',
+		replace:
+			'export const seedOfPod = (index: number) => (Math.floor(index / 2) + 0.5) / POD_SLOTS;',
+		tests: ['src/lib/features/city/pods']
+	},
+	{
+		name: 'a door is also a pod',
+		file: 'src/lib/features/city/pods.ts',
+		find: 'return BUILDINGS.filter((b) => !doors.includes(b.machine));',
+		replace: 'return BUILDINGS.filter((b) => b.machine.length > 0);',
+		tests: ['src/lib/features/city/pods']
+	},
+	{
+		name: 'the pods’ table of states is never sent',
+		file: 'src/lib/engine/voxels/lattice-skin.ts',
+		find: 'if (this.engine && this.stateBuffer) updateStorageBuffer(this.engine, this.stateBuffer, states);',
+		replace: '',
+		tests: ['src/lib/engine/voxels/lattice-skin']
+	},
+	{
 		name: 'wards are packed on top of each other',
 		file: 'src/lib/features/city/plan.ts',
 		find: 'export const PITCH = { x: 200, z: 176 } as const;',
@@ -1064,10 +1093,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a machine is drawn in the wrong zone colour',
-		file: 'src/lib/features/city/metropolis.ts',
-		find: 'const glow = ZONE_COLOUR[b.zone];',
-		replace: 'const glow = ZONE_COLOUR.a;',
-		tests: ['src/lib/features/city/metropolis']
+		file: 'src/lib/features/city/pods.ts',
+		find: 'b: 1 / 3,',
+		replace: 'b: 0.9,',
+		tests: ['src/lib/features/city/pods']
 	},
 	{
 		name: 'losing a zone loses nothing',

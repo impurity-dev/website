@@ -27,8 +27,20 @@ export type Cell = {
 	kind: number;
 };
 
-/** `Portal` is the frame of a door; `Film` is the rippling sheet that fills its mouth. */
-export const Kind = { Body: 0, Rib: 1, Tendril: 2, Float: 3, Portal: 4, Film: 5 } as const;
+/**
+ * `Portal` is the frame of a door; `Film` is the rippling sheet that fills its mouth. A `Pod`
+ * is the shell of a machine and `PodCore` its lit heart: both read the machine's state.
+ */
+export const Kind = {
+	Body: 0,
+	Rib: 1,
+	Tendril: 2,
+	Float: 3,
+	Portal: 4,
+	Film: 5,
+	Pod: 6,
+	PodCore: 7
+} as const;
 
 /** The lattice slot nearest `v`. */
 export const snap = (v: number) => Math.round(v / CELL) * CELL + 0;
