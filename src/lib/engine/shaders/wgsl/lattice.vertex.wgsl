@@ -13,9 +13,18 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     let size = length(m[0].xyz);
 
     var centre = m[3].xyz;
-    let reach = along * along * shaderUniforms.sway + select(0.0, 1.0, kind > 1.5) * along * shaderUniforms.sway * 0.6;
+    // a door's frame holds its shape; only the rest of the world sways
+    let reach = select(
+        along * along * shaderUniforms.sway + select(0.0, 1.0, kind > 1.5) * along * shaderUniforms.sway * 0.6,
+        0.6,
+        kind > 3.5
+    );
     centre.x += sin(time * 0.31 + centre.y * 0.012 + seed * 6.2831) * reach;
     centre.z += cos(time * 0.27 + centre.y * 0.010 + seed * 4.1) * reach;
+    // the sheet in a door's mouth ripples out toward whoever looks, ring after ring
+    if (kind > 4.5) {
+        centre.x -= (0.5 + 0.5 * sin(time * 1.4 - along * 14.0 + seed * 20.0)) * 2.4 * (1.0 - along * 0.4);
+    }
     // a slow swell passes up the structure
     let swell = 1.0 + 0.10 * sin(time * 0.7 - centre.y * 0.045 + seed * 6.2831);
 
@@ -28,6 +37,7 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     out.vWorldPos = finalPos.xyz;
     out.vAlong = along;
     out.vKind = kind;
+    out.vSeed = seed;
     out.fFogDistance = (shaderSystem.view * finalPos).z;
     out.position = shaderSystem.viewProjection * finalPos;
     return out;

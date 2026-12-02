@@ -8,11 +8,21 @@ import { WatcherEye } from './eye';
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
 
 const host = (drawn: boolean): HostEye => ({
-	placement: { centre: [0, 100, 0], size: 20, right: [0, 0, -1], up: [0, 1, 0], normal: [-1, 0, 0] },
+	placement: {
+		centre: [0, 100, 0],
+		size: 20,
+		right: [0, 0, -1],
+		up: [0, 1, 0],
+		normal: [-1, 0, 0]
+	},
 	screen: [0, 0],
 	drawn
 });
-const view = { pose: { position: [-200, 20, 0], target: [0, 100, 0] }, aspect: 1.7, fov: 1 } as never;
+const view = {
+	pose: { position: [-200, 20, 0], target: [0, 100, 0] },
+	aspect: 1.7,
+	fov: 1
+} as never;
 
 const shown = (eye: WatcherEye, h: HostEye | undefined) => {
 	vi.mocked(lite.setThinInstanceCount).mockClear();

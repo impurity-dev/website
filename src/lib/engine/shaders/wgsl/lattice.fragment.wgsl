@@ -22,6 +22,21 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     col += accent * edge * (0.18 + 0.5 * pow(beat, 3.0)) * ribs * drift;
     col += accent * 0.035 * (1.0 - input.vAlong);
 
+    // a door: its own colour, light chasing round its frame, its mouth rippling, brighter as it is reached for
+    if (input.vKind > 3.5) {
+        let which = u32(clamp(floor(input.vSeed * 5.0), 0.0, 4.0));
+        var tint = shaderUniforms.tint0;
+        if (which == 1u) { tint = shaderUniforms.tint1; }
+        if (which == 2u) { tint = shaderUniforms.tint2; }
+        if (which == 3u) { tint = shaderUniforms.tint3; }
+        if (which == 4u) { tint = shaderUniforms.tint4; }
+        let chase = pow(0.5 + 0.5 * sin(input.vAlong * 18.8496 - time * 2.2), 3.0);
+        let wave = 0.5 + 0.5 * sin(input.vAlong * 14.0 - time * 1.4);
+        let film = input.vKind > 4.5;
+        let level = select(0.35 + 0.9 * chase, 0.12 + 0.55 * wave, film);
+        col = tint.rgb * level * (1.0 + 2.2 * tint.a) + tint.rgb * edge * 0.9;
+    }
+
     col = applyFog(col, input.fFogDistance);
     // the heights are lost in the cloud: they give themselves to the fog before they are seen
     let lost = smoothstep(shaderUniforms.ceiling * 0.52, shaderUniforms.ceiling, input.vWorldPos.y) * shaderUniforms.lost;
