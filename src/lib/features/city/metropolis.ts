@@ -27,19 +27,17 @@ import type { ShaderManager } from '$lib/engine/shaders/manager';
 import { VoxelManager } from '$lib/engine/voxels/manager';
 import { lerp3, Motion, type Random } from '$lib/engine/voxels/shapes';
 import { VoxelField, type Voxel } from '$lib/engine/voxels/voxel-field';
-import { allCover } from '$lib/features/opening/world';
+import { allCoverCells } from '$lib/features/opening/world';
 import { live, type Live } from '$lib/features/system';
 import type { Aim } from '$lib/features/terminal';
 import { BUILDINGS as SECTION_BUILDINGS, type WardId } from '$lib/features/topology';
 import { eyeMood, huntLevel, type WatcherSnapshot } from '$lib/features/watcher';
 import { CitadelManager, generateCitadelVoxels } from './citadel';
-import { CloudManager } from './clouds';
 import type { DoorLight } from './door-light';
 import { OceanManager } from './ocean';
 import {
 	along,
 	BUILDINGS,
-	buildingOf,
 	lengthOf,
 	MEGALITH,
 	neighbours,
@@ -50,8 +48,17 @@ import {
 } from './plan';
 import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
 import { DOORS, doorMouth, portalCells } from './portals';
-import { allPodCells, POD_SLOTS, podWanted, PODS } from './pods';
-import { colossiCells, COLOSSI, latticeCells, nearCells, towerEye, wildCells } from './spires';
+import { SKYWAY, streetCells } from './streets';
+import { allPodCells, POD_SLOTS, podWanted } from './pods';
+import {
+	cloudCells,
+	colossiCells,
+	COLOSSI,
+	latticeCells,
+	nearCells,
+	towerEye,
+	wildCells
+} from './spires';
 import { SprayManager } from './spray';
 import { createStormState } from './storm';
 import { walker, type Walker } from './walker';
@@ -64,8 +71,6 @@ export const CITY_THEME: RealmTheme = {
 	clearColor: [0.008, 0.012, 0.02]
 };
 
-const IRON: Rgb = [0.022, 0.024, 0.034];
-const DECK: Rgb = [0.05, 0.05, 0.065];
 const CANAL: Rgb = [0.1, 0.55, 1];
 const BRIDGE: Rgb = [0.78, 0.5, 1];
 const ROAD: Rgb = [1, 0.7, 0.3];
@@ -83,63 +88,12 @@ const REACH_LAG = 0.18;
 /** The sea: its voxels are this far apart, over this many cells each way from the centre. */
 export const SEA = { spacing: 3, size: 290 } as const;
 
-/** Height of each kind of crossing above the water. */
-const SKYWAY: Record<Street['kind'], number> = {
-	street: 96,
-	canal: 70,
-	outbox: 70,
-	bridge: 104,
-	walk: 10
-};
-
-type Put = (x: number, y: number, z: number, extra?: Partial<Voxel>) => void;
-const voxelsOf = (build: (put: Put) => void) => {
-	const out: Voxel[] = [];
-	build((x, y, z, extra) => out.push({ p: [x, y, z], c: IRON, rigid: true, ...extra }));
-	return out;
-};
-
 const insideAMegalith = (x: number, z: number, margin = 0) =>
 	PLACES.some(
 		(w) =>
 			Math.abs(x - w.centre[0]) < MEGALITH.half + margin &&
 			Math.abs(z - w.centre[2]) < MEGALITH.half + margin
 	);
-
-/** The skyway between two wards: a deck on piles, rails, and light along its edge. */
-export const skywayVoxels = (street: Street): Voxel[] => {
-	const height = SKYWAY[street.kind];
-	const total = lengthOf(street.path);
-	const pipe = street.kind === 'canal' || street.kind === 'outbox';
-	return voxelsOf((put) => {
-		let n = 0;
-		for (let d = 0; d <= total; d += 3) {
-			const [x, , z] = along(street.path, d);
-			if (insideAMegalith(x, z, 3)) continue;
-			const next = along(street.path, Math.min(total, d + 3));
-			const angle = Math.atan2(next[2] - z, next[0] - x);
-			const [nx, nz] = [-Math.sin(angle), Math.cos(angle)];
-			if (pipe) {
-				put(x, height, z, { s: 5, c: [0.012, 0.05, 0.1] });
-				put(x, height + 2.8, z, { s: 0.7, c: CANAL, e: 0.9 });
-			} else {
-				put(x, height, z, { s: [3.2, 1.6, 3.2], c: DECK });
-				for (const side of [-1, 1]) {
-					put(x + nx * side * 4.2, height + 1.6, z + nz * side * 4.2, { s: 0.8 });
-					if (n % 3 === 0)
-						put(x + nx * side * 4.2, height + 3.1, z + nz * side * 4.2, {
-							s: 0.7,
-							c: street.kind === 'bridge' ? BRIDGE : ROAD,
-							e: 1.4
-						});
-				}
-			}
-			// a pile down to the water every so often
-			if (n % 16 === 8) for (let y = -5; y < height; y += 2) put(x, y, z, { s: pipe ? 2.2 : 3.4 });
-			n++;
-		}
-	});
-};
 
 /** The pulses that run along a skyway, from where it starts to where it ends. */
 export const pulseVoxels = (street: Street): Voxel[] => {
@@ -204,7 +158,6 @@ export class CityRealm implements Realm {
 	private readonly citadel: CitadelManager;
 	private readonly ocean: OceanManager;
 	private readonly spray: SprayManager;
-	private readonly clouds: CloudManager;
 	private readonly lattice: LatticeSkin;
 	private readonly wild: LatticeSkin;
 	private readonly colossi: LatticeSkin;
@@ -212,10 +165,11 @@ export class CityRealm implements Realm {
 	private readonly portals: LatticeSkin;
 	/** The machines as pods, and what each is doing (a vec4 each; eased, so a change is a fade). */
 	private readonly pods: LatticeSkin;
-	private readonly podStates = new Float32Array(POD_SLOTS * 4);
-	private readonly cover: VoxelField;
-	private readonly skyways: VoxelField;
-	private readonly beacons = new Map<string, VoxelField>();
+	private readonly podStates = new Float32Array(POD_SLOTS * 8);
+	/** The wreckage the opening hides behind, out on the water west of the harbour. */
+	private readonly cover: LatticeSkin;
+	/** The ways between wards, a skin each so one can go dark on its own. */
+	private readonly roads: { street: Street; skin: LatticeSkin }[] = [];
 	private readonly streets: { street: Street; field: VoxelField }[] = [];
 	private readonly fields: VoxelField[];
 	private readonly storm = createStormState();
@@ -283,7 +237,6 @@ export class CityRealm implements Realm {
 			spacing: SEA.spacing
 		});
 		this.spray = new SprayManager({ scene, shaders });
-		this.clouds = new CloudManager({ scene, shaders });
 		this.lattice = new LatticeSkin({
 			scene,
 			shaders,
@@ -305,7 +258,7 @@ export class CityRealm implements Realm {
 			scene,
 			shaders,
 			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
-			cells: colossiCells(),
+			cells: [...colossiCells(), ...cloudCells()],
 			accent: [1, 0.04, 0.07],
 			name: 'city-colossi',
 			sway: 40,
@@ -328,38 +281,31 @@ export class CityRealm implements Realm {
 			accent: [1, 0.04, 0.07],
 			name: 'city-pods',
 			shader: 'pods',
-			states: POD_SLOTS
+			states: POD_SLOTS * 2
 		});
 		this.podStates.fill(0);
-		this.cover = field('cover', allCover(random), 0.4, 0.04);
-		this.skyways = field(
-			'skyways',
-			STREETS.flatMap((s) => skywayVoxels(s)),
-			0.35
-		);
-		for (const building of BUILDINGS.filter((b) =>
-			['ledger', 'log', 'control'].includes(b.service)
-		)) {
-			const [x, y, z] = building.at;
-			this.beacons.set(
-				building.machine,
-				field(
-					`beacon-${building.machine}`,
-					[
-						{
-							p: [x - 1.4, y + building.size / 2 + 3, z],
-							s: 2.6,
-							c: [1, 1, 0.8],
-							e: 3.5,
-							rigid: true,
-							m: Motion.Blink,
-							p1: 1.4
-						}
-					],
-					0.3
-				)
-			);
-		}
+		this.cover = new LatticeSkin({
+			scene,
+			shaders,
+			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			cells: allCoverCells(random),
+			accent: [1, 0.04, 0.07],
+			name: 'city-cover',
+			sway: 3
+		});
+		for (const street of STREETS)
+			this.roads.push({
+				street,
+				skin: new LatticeSkin({
+					scene,
+					shaders,
+					voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+					cells: streetCells(street),
+					accent: [1, 0.04, 0.07],
+					name: `way-${street.from}-${street.to}`,
+					sway: 3
+				})
+			});
 		for (const street of STREETS) {
 			if (!street.carries.length && street.kind === 'walk') continue;
 			this.streets.push({
@@ -368,22 +314,18 @@ export class CityRealm implements Realm {
 			});
 		}
 
-		this.fields = [
-			this.cover,
-			this.skyways,
-			...this.beacons.values(),
-			...this.streets.map((s) => s.field)
-		];
+		this.fields = this.streets.map((s) => s.field);
 		for (const part of [
 			this.citadel,
 			this.ocean,
 			this.spray,
-			this.clouds,
 			this.lattice,
 			this.wild,
 			this.colossi,
 			this.portals,
 			this.pods,
+			this.cover,
+			...this.roads.map((r) => r.skin),
 			...this.fields
 		])
 			this.disposable.add(part);
@@ -440,7 +382,15 @@ export class CityRealm implements Realm {
 	};
 
 	chaos = (amount: number, focus: Vec3Tuple) => {
-		for (const skin of [this.lattice, this.wild, this.colossi, this.portals, this.pods])
+		for (const skin of [
+			this.cover,
+			this.lattice,
+			this.wild,
+			this.colossi,
+			this.portals,
+			this.pods,
+			...this.roads.map((r) => r.skin)
+		])
 			skin.setChaos(amount, focus);
 		this.fields.forEach((f) => f.setChaos(amount, focus));
 	};
@@ -524,12 +474,13 @@ export class CityRealm implements Realm {
 		this.citadel.setActive(active);
 		this.ocean.setActive(active);
 		this.spray.setActive(active);
-		this.clouds.setActive(active);
 		this.lattice.setActive(active);
 		this.wild.setActive(active);
 		this.colossi.setActive(active);
 		this.portals.setActive(active);
 		this.pods.setActive(active);
+		this.cover.setActive(active && wardsNear(this.here).has('harbour'));
+		this.roads.forEach((r) => r.skin.setActive(active));
 		this.near = '';
 		this.fields.forEach((f) => f.setActive(active && !this.far.has(f)));
 		this.staged = undefined;
@@ -587,12 +538,17 @@ export class CityRealm implements Realm {
 		this.ocean.update(dt, this.storm);
 		this.citadel.update(dt, this.storm);
 		this.spray.update(dt, this.storm);
-		this.clouds.update(dt, this.storm);
 		this.lattice.update(dt);
 		this.wild.update(dt);
 		this.colossi.update(dt);
 		this.portals.update(dt);
 		this.pods.update(dt);
+		this.cover.update(dt);
+		for (const { street, skin } of this.roads) {
+			skin.update(dt);
+			const cut = street.kind === 'bridge' && this.engine.bridgeCut;
+			skin.setPower(cut || !this.streetAlive(street) ? 0.04 : 1);
+		}
 		this.portals.setTints(
 			DOORS.map((section) => {
 				const [r, g, b] = getLocation(section)?.accent ?? [1, 1, 1];
@@ -603,8 +559,6 @@ export class CityRealm implements Realm {
 		this.cull();
 		this.fields.forEach((f) => !this.far.has(f) && f.update(dt));
 		this.showPods(dt);
-		for (const [machine, field] of this.beacons)
-			field.setPower(this.engine.isLeader(machine) ? 1 : 0);
 		const load = Math.min(1, this.engine.load / 40);
 		for (const { street, field } of this.streets) {
 			const cut = street.kind === 'bridge' && this.engine.bridgeCut;
@@ -622,12 +576,14 @@ export class CityRealm implements Realm {
 		}
 	};
 
-	/** Draw only what is near the camera's ward: its beacons and pulses. */
+	/** Draw only what is near the camera's ward: its pulses. */
 	private cull = () => {
 		const near = wardsNear(this.here);
 		const key = [...near].sort().join();
 		if (key === this.near) return;
 		this.near = key;
+		// the wreckage is only there to hide behind on the way in
+		this.cover.setActive(this.active && near.has('harbour'));
 		const wanted = (field: VoxelField, ...wards: WardId[]) => {
 			const drawn = wards.some((w) => near.has(w));
 			if (drawn === !this.far.has(field)) return;
@@ -635,7 +591,6 @@ export class CityRealm implements Realm {
 			else this.far.add(field);
 			field.setActive(drawn);
 		};
-		for (const [machine, field] of this.beacons) wanted(field, buildingOf(machine).ward);
 		for (const { street, field } of this.streets) wanted(field, street.from, street.to);
 	};
 
@@ -643,7 +598,7 @@ export class CityRealm implements Realm {
 	private showPods = (dt: number) => {
 		const ease = 1 - Math.exp(-dt / POD_EASE);
 		const nodes = this.engine.city.controlView()?.orchestrator.nodes;
-		PODS.forEach((building, i) => {
+		BUILDINGS.forEach((building, i) => {
 			const { machine, ward } = building;
 			const wanted = podWanted({
 				up: this.engine.isUp(machine),
@@ -652,9 +607,11 @@ export class CityRealm implements Realm {
 				unheard: !!nodes && nodes.get(machine)?.ready === false,
 				lit: this.lit(ward)
 			});
-			for (let k = 0; k < 4; k++) {
-				const at = i * 4 + k;
-				this.podStates[at] += (wanted[k] - this.podStates[at]) * ease;
+			// two entries for each machine: how it is doing, then whether it leads its group
+			const target = [...wanted, this.engine.isLeader(machine) ? 1 : 0];
+			for (let k = 0; k < 5; k++) {
+				const at = i * 8 + (k < 4 ? k : 4);
+				this.podStates[at] += (target[k] - this.podStates[at]) * ease;
 			}
 		});
 		this.pods.setStates(this.podStates);

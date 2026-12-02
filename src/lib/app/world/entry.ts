@@ -40,6 +40,14 @@ import { services } from '$lib/features/watcher';
 import { worldToScreen, type View } from '$lib/engine/scene/framing';
 import { INTRO, introSnapshot, sampleIntro, type IntroFrame } from '$lib/features/city/world';
 
+/** What is left of a trip through a door when it is skipped: the last settling in. */
+const SKIPPED_TAIL = 0.25;
+
+/** Whether the visitor has asked for less motion: then a door is an ordinary, brief jump. */
+const prefersLessMotion = () =>
+	typeof window !== 'undefined' &&
+	!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
 /** Paints the full-screen voxel wipe: `cover` 0 = clear, 1 = covered, in `color`. */
 export type CoverListener = (cover: number, color: Rgb) => void;
 
@@ -457,6 +465,13 @@ export class EntryController extends Controller {
 		this.advanceArrival(0);
 	};
 
+	/** A trip through a door is cut short: straight to the last moments of the arrival. */
+	skipJump = () => {
+		const { jump } = this;
+		if (jump?.plan.portal)
+			jump.elapsed = Math.max(jump.elapsed, durationOf(PORTAL_TIMING) - SKIPPED_TAIL);
+	};
+
 	skipIntro = () => {
 		if (this.arrival) this.endArrival();
 	};
@@ -535,7 +550,7 @@ export class EntryController extends Controller {
 			rest: stand ?? destination.rig(0),
 			color: getLocation(to)?.accent ?? destination.theme.accent,
 			// between realms that can come undone, a door is walked through
-			portal: !stand && !!from.chaos && !!destination.chaos
+			portal: !stand && !!from.chaos && !!destination.chaos && !prefersLessMotion()
 		};
 		// a flight ends the stance, and with it the gliding
 		this.mode.go('jumping');

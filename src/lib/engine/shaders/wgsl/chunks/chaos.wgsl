@@ -29,6 +29,7 @@ fn undoneOf(p: vec3<f32>, focus: vec3<f32>, amount: f32, time: f32, phase: f32) 
     // flung up and down as it goes, the way a wave lifts and drops what it carries
     let lift = local * (30.0 + 60.0 * sin(dist * 0.03 + phase * 6.2831));
     out.pos = focus + vec3<f32>(swirled.x, rel.y * (1.0 - 0.5 * local * local) + lift, swirled.y);
-    out.scale = (1.0 + 2.2 * local) * (1.0 - smoothstep(0.82, 1.0, local));
+    // at the very end a trace of every cell is left, so the world is dust, not nothing
+    out.scale = (1.0 + 2.2 * local) * (1.0 - 0.9 * smoothstep(0.82, 1.0, local));
     return out;
 }

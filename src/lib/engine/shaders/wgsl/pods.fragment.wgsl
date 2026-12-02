@@ -3,8 +3,9 @@
 #include<voxel>
 #include<fog>
 
-// What each machine is doing, one entry for each, written by the city every frame:
-// x = power (0 dead .. 1 running), y = slow (0..1), z = cordoned (0..1), w = out of the fleet's sight (0..1).
+// What each machine is doing, two entries for each, written by the city every frame:
+// [2n] x = power (0 dead .. 1 running), y = slow (0..1), z = cordoned (0..1), w = out of the fleet's sight (0..1);
+// [2n + 1] x = leads its group (0..1).
 
 fn zoneColour(code: f32) -> vec3<f32> {
     // a, b, c, and the west region: the colour of each failure domain
@@ -19,12 +20,22 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let time = shaderUniforms.time;
     let n = normalize(input.vNormal);
     let edge = edgeMask(input.vLocalPos, 0.05);
-    let state = podState[u32(floor(input.vSeed * 64.0))];
+    let slot = u32(floor(input.vSeed * 64.0));
+    let state = podState[slot * 2u];
+    let leads = podState[slot * 2u + 1u].x;
     let power = state.x;
     let slow = state.y;
     let cordon = state.z;
     let lost = state.w;
     let zone = zoneColour(input.vAlong);
+    // a crown is there only while its machine leads, and burns bright when it does
+    if (input.vKind > 10.5) {
+        if (leads < 0.05) { discard; }
+        let flare = 0.7 + 0.3 * sin(time * 2.4 + input.vSeed * 30.0);
+        var crown = vec3<f32>(1.0, 0.92, 0.6) * (1.8 + 1.2 * flare) * leads;
+        crown = applyFog(crown, input.fFogDistance);
+        return vec4<f32>(crown, 1.0);
+    }
     let core = input.vKind > 6.5;
 
     let sunDir = normalize(vec3<f32>(-0.3, 1.0, -0.2));
