@@ -6,8 +6,8 @@ export type SearchEvents = {
 };
 
 export type SearchCommands = {
-	/** Take a way while searching. `unseen`: the visitor is in ghost mode. */
-	'search.walk': { side: string; unseen: boolean };
+	/** Walk to a neighbouring ward while searching. `unseen`: the visitor is in ghost mode. */
+	'search.walk': { to: string; unseen: boolean };
 	/** Hear which way the signal comes from. */
 	'search.listen': None;
 };

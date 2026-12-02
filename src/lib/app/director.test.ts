@@ -4,6 +4,8 @@ import { Blackout } from '$lib/features/blackout/game';
 import type { Commands } from './messages';
 import { createCollection } from '$lib/features/rewards/collection';
 import { DISTRICTS } from '$lib/features/search/districts';
+import { wayTo } from '$lib/features/topology';
+import { walker } from '$lib/features/city';
 import { Hunt } from '$lib/features/search/hunt';
 import { Story } from '$lib/features/opening/story';
 import { SWEEP } from '$lib/features/stealth/sweep';
@@ -16,6 +18,7 @@ vi.mock('$lib/core/logging');
 const NOTHING = {} as Record<string, never>;
 
 const build = (scanning: () => boolean = () => false) => {
+	walker.reset();
 	const parts = {
 		story: new Story(),
 		hunt: new Hunt(),
@@ -178,30 +181,27 @@ describe('the scenes', () => {
 		step('explore', 0);
 	});
 
-	it('walk you back to the hub when a search is given up, but not when the shell leaves', () => {
+	it('leave you where you stand in the city when a search is given up or the shell leaves', () => {
 		const t = build();
 		t.play();
-		const home = { from: 'hub', to: 'hub' };
 
-		t.ask('scene.search', { realm: 'about' });
+		t.ask('scene.search', { realm: 'experience' });
 		t.ask('scene.depart', NOTHING);
 		expect(t.scene()).toBe('explore');
-		expect(t.travel).not.toHaveBeenCalledWith(home);
 
-		t.ask('scene.search', { realm: 'about' });
+		t.ask('scene.search', { realm: 'experience' });
 		t.ask('scene.leave', NOTHING);
 		expect(t.scene()).toBe('explore');
-		expect(t.travel).toHaveBeenLastCalledWith(home);
+		expect(t.travel).not.toHaveBeenCalled();
 	});
 
-	it('walk back to the hub on the way from a search to the fight, and stay there', () => {
+	it('go from a search to the fight', () => {
 		const t = build();
 		t.play();
 		t.ask('scene.search', { realm: 'about' });
 
 		t.ask('scene.blackout', { held: [] });
 
-		expect(t.travel).toHaveBeenLastCalledWith({ from: 'hub', to: 'hub' });
 		expect(t.scene()).toBe('blackout');
 		expect(t.blackout.open).toBe(true);
 	});
@@ -210,13 +210,13 @@ describe('the scenes', () => {
 		const t = build();
 		t.play();
 		t.ask('scene.search', { realm: 'experience' });
-		t.hunt.walk(t.hunt.fork!.right);
+		t.hunt.walk(wayTo(t.hunt.snapshot().at!, t.hunt.district!.ward)![0]);
 
-		t.ask('scene.search', { realm: 'about' });
+		t.ask('scene.search', { realm: 'projects' });
 
 		expect(t.scene()).toBe('search');
-		expect(t.hunt.snapshot()).toMatchObject({ realm: 'about', step: 0 });
-		expect(t.hunt.stages.state).toBe('fork1');
+		expect(t.hunt.snapshot()).toMatchObject({ realm: 'projects', step: 0 });
+		expect(t.hunt.stages.state).toBe('streets');
 	});
 
 	it('ignores news that a search or fight is over while one is on', () => {
@@ -270,7 +270,7 @@ describe('the scenes', () => {
 		t.play();
 		t.ask('scene.search', { realm: 'experience' });
 
-		for (const { right } of [...t.hunt.district!.forks]) t.hunt.walk(right);
+		for (const ward of wayTo('harbour', t.hunt.district!.ward)!) t.hunt.walk(ward);
 		await Promise.resolve();
 
 		expect(t.scene()).toBe('explore');
@@ -332,7 +332,7 @@ describe('the scenes', () => {
 		expect(t.experience.app.path()).toEqual([
 			'app:world',
 			'scenes:search',
-			'search:fork1',
+			'search:streets',
 			'sweep:clear'
 		]);
 	});

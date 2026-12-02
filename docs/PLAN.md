@@ -275,6 +275,8 @@ _Route chosen 2026-12-01 with the owner: a shared core, with the existing logic 
 
 ### Phase 3: the city, first slice (gate)
 
+_Built 2026-12-01 in `src/lib/features/city/` (`plan.ts`, `metropolis.ts`, `walker.ts`); status after the list below. Owner's judgement and a non-engineer's walk still to come._
+
 - Replaces the tower hub, the street scenes and the old search routes.
 - Whole city greyboxed; Edge, Service Row and Ledger Quarter finished.
 - Camera stops, cover to cover along links, directional signal pulse, drones and the eye.
@@ -283,6 +285,20 @@ _Route chosen 2026-12-01 with the owner: a shared core, with the existing logic 
 - **Done when:** 60 fps on the test GPU, captures of every stop at both sizes, and one
   non-engineer has walked it unaided. The owner judges whether it reads as a city and a
   system.
+
+| Item                                                         | Status                                                                                                                                                                                                                 |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Replace the tower hub                                        | Done (`CityRealm`; the old hub, rock, sea and weather deleted, their shaders left unused)                                                                                                                              |
+| Replace the street scenes and the old search routes          | Done (A2): the search walks the city's wards to the building that holds the section; the five street realms are deleted                                                                                                |
+| Whole city greyboxed                                         | Done: every ward, machine, street, canal and the bridge; the west region is seen, not entered                                                                                                                          |
+| Edge, Service Row and Ledger Quarter finished                | **Changed:** all wards are drawn to the same greybox standard; none has had a finishing pass                                                                                                                           |
+| Camera stops, cover to cover along links                     | Done (`go`, one ward at a time, only along a street)                                                                                                                                                                   |
+| Directional signal pulse (A7)                                | Done: `listen` names the compass direction, and the pulses on that street throb (`CityRealm.signal`)                                                                                                                   |
+| Drones and the eye                                           | Done: drones fly over the wards; the Watcher's own eye hangs in the sky (the old tower eye is gone)                                                                                                                    |
+| Everything shown is driven by the engine; killing changes it | Done (`fail`, `repair`: machines, zones, the bridge; leaders move)                                                                                                                                                     |
+| Desktop and phone framing for every stop                     | Done for 1600x900 and 390x780 (captures taken). Only nearby wards are drawn: done for lamps, beacons and pulses (within 2 streets of the camera, `wardsNear`); the megaliths, skyways and cover are still always drawn |
+| 60 fps on the test GPU                                       | Done on the RTX 4080 (60.3 fps, both sizes)                                                                                                                                                                            |
+| A non-engineer has walked it unaided; the owner judges       | **Not done:** needs people                                                                                                                                                                                             |
 
 ### Phase 4: the whole living city
 

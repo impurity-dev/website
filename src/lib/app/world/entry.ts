@@ -14,14 +14,12 @@ import { RenderingManager } from '$lib/engine/scene/rendering';
 import { createAboutRealm } from '$lib/features/places/world';
 import { createContactRealm } from '$lib/features/places/world';
 import { createExperienceRealm } from '$lib/features/places/world';
-import { HubRealm } from '$lib/features/city/world';
+import { CityRealm } from '$lib/features/city/world';
 import { createProjectsRealm } from '$lib/features/places/world';
 import { applyTheme, patrolAround, pushPose, type Realm } from '$lib/engine/scene/realm';
 import { createSafehouseRealm } from '$lib/features/opening/world';
 import { add3, len3, lerp3, sub3 } from '$lib/engine/voxels/shapes';
 import { DUCK, STATIONS } from '$lib/features/opening/world';
-import { DISTRICTS, streetId } from '$lib/features/search';
-import { StreetRealm } from '$lib/features/search/world';
 import type { Pose } from '$lib/engine/cameras/director';
 import { createSkillsRealm } from '$lib/features/places/world';
 import {
@@ -94,8 +92,7 @@ export class EntryController extends Controller {
 	private readonly onMarkers: MarkerListener;
 	/** What was last sent, so the page is only told when something has moved. */
 	private placed = '';
-	private hub: HubRealm | undefined;
-	private readonly streets = new Map<string, StreetRealm>();
+	private hub: CityRealm | undefined;
 	/** Each exists only while the camera's machine is in its state. */
 	private arrival: Arrival | undefined;
 	private camera: CameraController | undefined;
@@ -232,7 +229,7 @@ export class EntryController extends Controller {
 
 		// Each realm is built in one go, so let the page paint between them: the identity scan
 		// is animating over this and must not freeze.
-		const hub = new HubRealm({ scene, shaders });
+		const hub = await CityRealm.create({ scene, shaders });
 		const builds: (() => Realm)[] = [
 			() => hub,
 			() => createAboutRealm(scene, shaders),
@@ -240,17 +237,7 @@ export class EntryController extends Controller {
 			() => createProjectsRealm(scene, shaders),
 			() => createSkillsRealm(scene, shaders),
 			() => createContactRealm(scene, shaders),
-			() => createSafehouseRealm(scene, shaders),
-			...DISTRICTS.map((district) => () => {
-				const street = new StreetRealm(
-					scene,
-					shaders,
-					district,
-					getLocation(district.realm)!.accent
-				);
-				this.streets.set(street.id, street);
-				return street;
-			})
+			() => createSafehouseRealm(scene, shaders)
 		];
 		for (const build of builds) {
 			const realm = build();
@@ -283,12 +270,12 @@ export class EntryController extends Controller {
 		);
 	};
 
-	/** Where in a district's streets the search has got to. */
-	setStreet = (realm: string, step: number) => {
-		const street = this.streets.get(streetId(realm));
-		// from outside you arrive standing there; from within you walk
-		street?.stand(step, street !== this.current);
-	};
+	/** The street a search's signal runs along, or (with nothing) none. */
+	setSignal = (from: string | undefined, to: string | undefined) =>
+		this.hub?.signal(from && to ? { from: from as never, to: to as never } : undefined);
+
+	/** Look at a ward of the city from where you stand, or (with nothing) at where you are. */
+	cityView = (ward: string | undefined) => this.hub?.view(ward as never);
 
 	/** Stand the visitor on the approach, or (with nothing) let them go on into the hub. */
 	setStation = (station: number | undefined) => {
@@ -556,7 +543,6 @@ export class EntryController extends Controller {
 		this.onCover(0, [0, 0, 0]);
 		this.disposable.dispose();
 		this.realms.clear();
-		this.streets.clear();
 		this.camera = undefined;
 		this.current = undefined;
 		this.eye = undefined;

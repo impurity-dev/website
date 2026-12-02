@@ -79,7 +79,8 @@ const HARMLESS = [
 	'man',
 	'history',
 	'inventory',
-	'map'
+	'map',
+	'look'
 ];
 /** Commands that would pull you out of the scene. */
 const BLOCKED = [
@@ -92,7 +93,10 @@ const BLOCKED = [
 	'walk',
 	'listen',
 	'take',
-	'blackout'
+	'blackout',
+	'go',
+	'fail',
+	'repair'
 ];
 
 const IDLE: StorySnapshot = {

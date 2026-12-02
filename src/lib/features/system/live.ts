@@ -1,0 +1,85 @@
+/**
+ * The one city that runs while someone is playing: the engine, advanced by the frame's time,
+ * with the faults the visitor can cause by hand. The 3D city only reads it.
+ */
+import { MACHINES, type Zone } from '$lib/features/topology';
+import { City } from './city';
+import { Control } from './services/control';
+import { EventLog } from './services/log';
+import { Ledger } from './services/ledger';
+
+/** Simulated time runs at this many times the clock on the wall. */
+const SPEED = 1;
+/** However long a frame took, never run more than this much at once. */
+const MAX_FRAME = 0.1;
+
+export type Fault = { ok: true; said: string } | { ok: false; error: string };
+
+export class Live {
+	private engine: City | undefined;
+	private readonly seed: number;
+
+	constructor(seed = Math.floor(Math.random() * 1e6)) {
+		this.seed = seed;
+	}
+
+	/** Built when first wanted, so a page that never shows the city never pays for it. */
+	get city(): City {
+		return (this.engine ??= new City(this.seed));
+	}
+
+	get started() {
+		return this.engine !== undefined;
+	}
+
+	/** Advance by a frame's time. */
+	step = (seconds: number) => this.city.run(Math.min(seconds, MAX_FRAME) * 1000 * SPEED);
+
+	isUp = (machine: string) => this.city.world.isUp(machine);
+	isSlow = (machine: string) => this.city.world.network.status.get(machine)?.slow === true;
+
+	/** The machine currently leading its group (a ledger shard, the log, the control plane). */
+	isLeader = (machine: string) => {
+		const actor = this.city.world.actor<Ledger | EventLog | Control>(machine);
+		return !!actor && 'group' in actor && this.isUp(machine) && actor.group.leading;
+	};
+
+	get bridgeCut() {
+		return this.city.world.network.bridgeCut;
+	}
+
+	/** Work arriving a second, as the clients are sending it. */
+	get load() {
+		return this.city.workload.rate;
+	}
+
+	/** Break something: a machine, a whole service, a zone, or the bridge. */
+	fail = (target: string): Fault => {
+		const { world } = this.city;
+		if (target === 'bridge') {
+			world.cutBridge();
+			return { ok: true, said: 'the bridge to the west region is cut' };
+		}
+		const zone = /^zone:?([abc])$/.exec(target)?.[1] as Zone | undefined;
+		if (zone) {
+			world.killZone(zone);
+			return { ok: true, said: `zone ${zone} is lost: every ward is damaged, none destroyed` };
+		}
+		if (MACHINES.some((m) => m.id === target)) {
+			world.kill(target);
+			return { ok: true, said: `${target} is down` };
+		}
+		const service = world.of(target as never);
+		if (service.length) {
+			service.forEach(world.kill);
+			return { ok: true, said: `every ${target} is down` };
+		}
+		return { ok: false, error: `fail: no machine, service or zone called '${target}'` };
+	};
+
+	repair = () => {
+		this.city.world.repair();
+	};
+}
+
+export const live = new Live();

@@ -21,7 +21,9 @@ import { MAX_STEP } from '$lib/core/time';
 import { EventBus } from '$lib/core/messaging/bus';
 import { CommandBus } from '$lib/core/messaging/command-bus';
 import { serveFight, type Blackout } from '$lib/features/blackout';
-import { mapView, serveMap } from '$lib/features/topology';
+import { mapView, serveMap, type WardId } from '$lib/features/topology';
+import { serveCity, walker } from '$lib/features/city';
+import { live } from '$lib/features/system';
 import { serveRewards, type createCollection, type RewardId } from '$lib/features/rewards';
 import { directHunt, districtFor, serveSearch, type Hunt } from '$lib/features/search';
 import { directStory, serveOpening, type Story } from '$lib/features/opening';
@@ -39,7 +41,7 @@ export type ExperienceEvent =
 	| { type: 'granted'; alias: string }
 	| { type: 'reset' }
 	| { type: 'ready' }
-	| { type: 'search'; realm: string }
+	| { type: 'search'; realm: string; from: WardId }
 	| { type: 'blackout'; held: readonly RewardId[] }
 	| { type: 'leave' }
 	| { type: 'depart' }
@@ -80,6 +82,7 @@ export const createExperience = (parts: ExperienceParts) => {
 	let alias: string | undefined;
 	/** What the next search or fight starts with. */
 	let wantedRealm = '';
+	let wantedFrom: WardId = 'harbour';
 	let carried: readonly RewardId[] = [];
 
 	/** Whether the 3D world has come up (or given up): it loads behind the identity scan. */
@@ -92,8 +95,9 @@ export const createExperience = (parts: ExperienceParts) => {
 		}
 	});
 
-	const search = ({ realm }: { realm: string }): Scene => {
+	const search = ({ realm, from }: { realm: string; from: WardId }): Scene => {
 		wantedRealm = realm;
+		wantedFrom = from;
 		return 'search';
 	};
 	const fight = ({ held }: { held: readonly RewardId[] }): Scene => {
@@ -146,7 +150,11 @@ export const createExperience = (parts: ExperienceParts) => {
 			to: ['explore', 'blackout', 'cinematic'],
 			child: hunt.stages,
 			// the search's own machine takes the first search, and any later one, from here
-			enter: () => void scenes.send({ type: 'search', realm: wantedRealm }),
+			enter: () => {
+				scenes.send({ type: 'search', realm: wantedRealm, from: wantedFrom });
+				// standing in the building's ward already: there is nothing to search for
+				if (!hunt.active) scenes.send({ type: 'searchOver' });
+			},
 			on: {
 				// walking away to the fight takes you back to the hub first
 				blackout: (event) => {
@@ -202,6 +210,7 @@ export const createExperience = (parts: ExperienceParts) => {
 					blackout.close();
 					collection.reset();
 					mapView.close();
+					walker.reset();
 					watcher.restore();
 				},
 				on: { booted: () => 'scan', reset: () => 'chooser' }
@@ -268,6 +277,7 @@ export const createExperience = (parts: ExperienceParts) => {
 	serveFight(commands, blackout);
 	serveRewards(commands, collection);
 	serveMap(commands, mapView);
+	serveCity(commands, events, walker, live);
 	directStory(story, messages);
 	directHunt(hunt, messages);
 
@@ -284,7 +294,7 @@ export const createExperience = (parts: ExperienceParts) => {
 
 	commands.handle(
 		'scene.search',
-		({ realm }) => !!districtFor(realm) && send({ type: 'search', realm })
+		({ realm }) => !!districtFor(realm) && send({ type: 'search', realm, from: walker.at })
 	);
 	commands.handle('scene.blackout', ({ held }) => send({ type: 'blackout', held }));
 	commands.handle('scene.leave', () => send({ type: 'leave' }));

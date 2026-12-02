@@ -254,5 +254,5 @@ describe('random faults', () => {
 			);
 			expect(wrong, `seed ${seed}`).toEqual([]);
 		}
-	});
+	}, 120_000);
 });

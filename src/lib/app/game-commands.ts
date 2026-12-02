@@ -6,7 +6,8 @@ import type { Commands, Replies } from './messages';
 import { evidenceFor, REWARDS, rewardFor } from '$lib/features/rewards';
 import { HUB_ID } from '$lib/content/locations';
 import type { createCollection } from '$lib/features/rewards';
-import { DISTRICTS, LANDMARK_NAMES } from '$lib/features/search';
+import { DISTRICTS } from '$lib/features/search';
+import { ward as wardOf } from '$lib/features/topology';
 import type { Hunt, HuntReply } from '$lib/features/search';
 
 export type GameHost = {
@@ -33,15 +34,22 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 		if (error) terminal.error(error);
 	};
 	const here = () => {
-		const fork = hunt.fork!;
-		terminal.print(fork.clue);
-		for (const way of fork.ways)
-			terminal.print(`  walk ${way.side.padEnd(6)} past ${LANDMARK_NAMES[way.landmark]}`);
+		const { at, news } = hunt.snapshot();
+		terminal.print(news);
+		terminal.print(
+			`you are in ${wardOf(at!).name}. streets: ${hunt.ways.map((id) => `walk ${id}`).join(', ')}`
+		);
+	};
+
+	const walkTo = (to: string) => {
+		const step = hunt.snapshot().step;
+		say(commands.ask('search.walk', { to, unseen: host.ghost() }) ?? { error: 'walk: not now' });
+		if (hunt.active && hunt.snapshot().step !== step) here();
 	};
 
 	return {
 		hunt: {
-			desc: "search for a district's door: hunt [district]",
+			desc: 'search the city for the building that holds a section: hunt [section]',
 			parse: (args) =>
 				args.length > 1 || (args[0] && !DISTRICTS.some((d) => d.realm === args[0]))
 					? { ok: false, error: `usage: hunt [${DISTRICTS.map((d) => d.realm).join('|')}]` }
@@ -65,18 +73,9 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 			}
 		},
 		walk: {
-			desc: 'take a way while searching: walk <left|ahead|right>',
-			parse: (args) =>
-				args.length === 1 ? ok(args) : { ok: false, error: 'usage: walk <left|ahead|right>' },
-			run: ([side]) => {
-				const step = hunt.snapshot().step;
-				say(
-					commands.ask('search.walk', { side, unseen: host.ghost() }) ?? {
-						error: 'walk: not now'
-					}
-				);
-				if (hunt.active && hunt.snapshot().step !== step) here();
-			}
+			desc: 'walk to the next ward while searching: walk <ward>',
+			parse: (args) => (args.length === 1 ? ok(args) : { ok: false, error: 'usage: walk <ward>' }),
+			run: ([to]) => walkTo(to)
 		},
 		listen: {
 			desc: 'while searching, hear which way the signal comes from',
@@ -110,6 +109,49 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 							: `  ${'-'.repeat(20)} in /${reward.realm}`
 					);
 				}
+			}
+		},
+		go: {
+			desc: 'walk to the next ward along a street: go <ward>',
+			parse: (args) => (args.length === 1 ? ok(args) : { ok: false, error: 'usage: go <ward>' }),
+			run: ([ward]) => {
+				// while searching, every street is walked under the eye
+				if (hunt.active) return walkTo(ward);
+				const reply = commands.ask('city.go', { ward });
+				if (!reply) terminal.error('go: not now');
+				else if (reply.moved) terminal.print(reply.said);
+				else terminal.error(reply.said);
+			}
+		},
+		look: {
+			desc: 'look at a ward from where you stand, the west region too: look <ward>',
+			parse: (args) => (args.length === 1 ? ok(args) : { ok: false, error: 'usage: look <ward>' }),
+			run: ([ward]) => {
+				const reply = commands.ask('city.look', { ward });
+				if (!reply) terminal.error('look: not now');
+				else if (reply.looked) terminal.print(reply.said);
+				else terminal.error(reply.said);
+			}
+		},
+		fail: {
+			desc: 'break something to see the city cope: fail <machine|service|zone:a|bridge>',
+			parse: (args) =>
+				args.length === 1
+					? ok(args)
+					: { ok: false, error: 'usage: fail <machine|service|zone:a|bridge>' },
+			run: ([target]) => {
+				const reply = commands.ask('city.fail', { target });
+				if (!reply) terminal.error('fail: not now');
+				else if (reply.ok) terminal.print(`${reply.said}. 'repair' puts it right.`);
+				else terminal.error(reply.said);
+			}
+		},
+		repair: {
+			desc: 'put every broken thing in the city right',
+			parse: upTo('repair', 0, 'repair'),
+			run: () => {
+				commands.dispatch('city.repair', {});
+				terminal.print('everything is repaired.');
 			}
 		},
 		map: {

@@ -1,13 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { seededRandom } from '$lib/test/random';
 import { LAST_COVER } from './script';
-import { citadelSdf } from '$lib/features/city/citadel';
-import { hubRig } from '$lib/features/city/hub';
+import { PLACES, stopOf, WARD } from '$lib/features/city/plan';
 import { coverVoxels, DUCK, STATIONS, WRECKS } from './approach';
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
 
-const toHub = (p: number[]) => Math.hypot(p[0], p[2]);
+const harbour = stopOf('harbour').wide;
+const centre = PLACES.find((p) => p.id === 'harbour')!.centre;
+const toHub = (p: number[]) => Math.hypot(p[0] - centre[0], p[2] - centre[2]);
 
 describe('the approach', () => {
 	it('has a station for the exposed start and each piece of cover', () => {
@@ -17,13 +18,19 @@ describe('the approach', () => {
 	it('brings you closer with every move, ending short of the hub view', () => {
 		const reach = STATIONS.map((s) => toHub(s.position));
 		reach.slice(1).forEach((d, i) => expect(d).toBeLessThan(reach[i]));
-		expect(reach.at(-1)!).toBeGreaterThan(toHub(hubRig(0).position));
+		expect(reach.at(-1)!).toBeGreaterThan(toHub(harbour.position));
 	});
 
 	it('stays above the water and clear of every structure, even ducked', () => {
 		for (const { position } of STATIONS) {
 			expect(position[1] - DUCK).toBeGreaterThan(6);
-			expect(citadelSdf(...position)).toBeGreaterThan(8);
+			// out on the water: outside every ward by a good margin
+			for (const ward of PLACES) {
+				const outside =
+					Math.abs(position[0] - ward.centre[0]) > WARD.width / 2 + 8 ||
+					Math.abs(position[2] - ward.centre[2]) > WARD.depth / 2 + 8;
+				expect(outside, ward.id).toBe(true);
+			}
 		}
 	});
 

@@ -64,27 +64,8 @@ export const HIDEOUT: Location = {
 	accent: [0.2, 0.85, 0.75]
 };
 
-const WARDS: Record<string, string> = {
-	about: 'CORTEX WARD',
-	experience: 'ARCHIVE WARD',
-	projects: 'FOUNDRY WARD',
-	skills: 'HELIX WARD',
-	contact: 'SIGNAL WARD'
-};
-
-/**
- * The streets where each destination's door is searched for. Part of the search only, so
- * they are nowhere you can `cd` to.
- */
-export const STREETS: readonly Location[] = DESTINATIONS.map(({ id, accent }) => ({
-	id: `street-${id}`,
-	title: WARDS[id],
-	tagline: 'its door is in here somewhere',
-	accent
-}));
-
 export const getLocation = (id: string): Location | undefined =>
-	id === HIDEOUT.id ? HIDEOUT : [...LOCATIONS, ...STREETS].find((location) => location.id === id);
+	id === HIDEOUT.id ? HIDEOUT : LOCATIONS.find((location) => location.id === id);
 
 /**
  * Resolve a `cd` argument against the current location.
@@ -128,7 +109,7 @@ export const locationDetails = (id: string, resume: Resume = RESUME): string[] =
 	switch (id) {
 		case HUB_ID:
 			return [
-				"five services, one watcher. click a gate to search its district, or 'cd <name>' to go straight in.",
+				"five services, one watcher. hunt <section> to search the city for its building, or 'cd <name>' to go straight in.",
 				"each district holds something for the last fight ('inventory'). ready or not: 'blackout'."
 			];
 		case 'about':
