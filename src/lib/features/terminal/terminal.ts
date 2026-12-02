@@ -1,3 +1,5 @@
+import type { Confirm } from './confirm';
+
 export type Line = {
 	id: number;
 	type: 'input' | 'stdout' | 'stderr';
@@ -20,19 +22,28 @@ export type Command = {
 export type TerminalManagerProps = {
 	terminal: Terminal;
 	commands: Record<string, Command>;
+	/** Where a command's question to the visitor is answered; the same one the commands ask. */
+	confirm?: Confirm;
 };
 
 export class TerminalManager {
 	private readonly terminal: Terminal;
 	private readonly commands: Record<string, Command>;
+	private readonly confirm: Confirm | undefined;
 
 	constructor(props: TerminalManagerProps) {
-		const { terminal, commands } = props;
+		const { terminal, commands, confirm } = props;
 		this.terminal = terminal;
 		this.commands = commands;
+		this.confirm = confirm;
 	}
 
 	exec = async (input: string) => {
+		// a question is waiting: this line answers it, or, if it is not an answer, is run as usual
+		const answered = this.confirm?.answer(input);
+		if (answered === 'yes') return;
+		if (answered) this.terminal.print('cancelled.');
+		if (answered === 'no') return;
 		const [name, ...args] = input.trim().split(/\s+/);
 		const command = Object.hasOwn(this.commands, name) ? this.commands[name] : undefined;
 		if (!command) {

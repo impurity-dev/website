@@ -82,7 +82,12 @@ const HARMLESS = [
 	'map',
 	'look',
 	'slots',
-	'jobs'
+	'jobs',
+	// the answers to a question the shell has asked (leaving for the plain résumé)
+	'y',
+	'yes',
+	'n',
+	'no'
 ];
 /** Commands that would pull you out of the scene. */
 const BLOCKED = [

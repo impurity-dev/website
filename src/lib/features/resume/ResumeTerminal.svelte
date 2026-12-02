@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { TerminalView } from '$lib/features/terminal/ui';
-	import { TerminalManager, type Line, type Terminal } from '$lib/features/terminal';
+	import { Confirm, TerminalManager, type Line, type Terminal } from '$lib/features/terminal';
 	import { loadTheme, saveTheme, THEMES } from '$lib/features/terminal';
 	import { hintFor } from '$lib/features/terminal';
 	import { complete } from '$lib/content/fs';
@@ -44,6 +44,7 @@
 	/** Bring the simulations into view, above the open terminal. */
 	const reveal = () => document.getElementById('cluster')?.scrollIntoView({ block: 'start' });
 
+	const confirm = new Confirm();
 	const commands = createResumeCommands(terminal, shellState, lab, {
 		show,
 		ping: highlight,
@@ -55,12 +56,13 @@
 		},
 		reveal,
 		print: () => window.print(),
+		confirm: (question, yes) => confirm.ask(terminal, question, yes),
 		hack: () => {
 			// chosen first, so the other page never flashes the choice again
 			props.onenter().then(() => goto(resolve('/')));
 		}
 	});
-	const shell = new TerminalManager({ terminal, commands });
+	const shell = new TerminalManager({ terminal, commands, confirm });
 	WELCOME.forEach((line) => terminal.print(line));
 
 	/** The vital signs of whichever system is in front, for the top bar: most vital first. */

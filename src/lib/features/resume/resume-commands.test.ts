@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { walk } from '$lib/content/fs';
+import { Confirm } from '$lib/features/terminal/confirm';
 import { TerminalManager, type Terminal } from '$lib/features/terminal/terminal';
 import { DEFAULT_THEME } from '$lib/features/terminal/themes';
 import { elementFor } from './navigate';
@@ -18,12 +19,14 @@ const setup = () => {
 		setTheme: vi.fn(),
 		reveal: vi.fn(),
 		print: vi.fn(),
-		hack: vi.fn()
+		hack: vi.fn(),
+		confirm: (question: string, yes: () => void) => confirm.ask(terminal, question, yes)
 	};
+	const confirm = new Confirm();
 	const state = { cwd: 'hub', dir: '/' };
 	const lab = new Lab(new PipelineSession(7), new SimSession(7));
 	const commands = createResumeCommands(terminal, state, lab, host);
-	const shell = new TerminalManager({ terminal, commands });
+	const shell = new TerminalManager({ terminal, commands, confirm });
 	const run = async (line: string) => {
 		vi.mocked(terminal.print).mockClear();
 		await shell.exec(line);
@@ -97,10 +100,21 @@ describe('the résumé shell', () => {
 		expect(commands.kill.desc).toContain('break it');
 	});
 
+	it('does not hack in on a no, or when the next thing typed is a command', async () => {
+		const { run, host } = setup();
+		await run('hack');
+		expect(await run('no')).toBe('cancelled.');
+		await run('hack');
+		expect(await run('pwd')).toContain('cancelled.');
+		expect(host.hack).not.toHaveBeenCalled();
+	});
+
 	it('prints, hacks in, and lists all it can do', async () => {
 		const { run, host, commands } = setup();
 		await run('print');
-		await run('hack');
+		expect(await run('hack')).toContain('[y/N]');
+		expect(host.hack).not.toHaveBeenCalled();
+		await run('yes');
 		expect(host.print).toHaveBeenCalled();
 		expect(host.hack).toHaveBeenCalled();
 		const help = await run('help');

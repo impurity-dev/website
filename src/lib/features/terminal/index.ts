@@ -1,6 +1,7 @@
 /** What `terminal` shows the rest of the app: rules and data. No screens, no 3D. */
 export { type Aim, aimFor } from './aim';
 export { type NavigationState, arrivalLines, createCommands } from './commands';
+export { Confirm } from './confirm';
 export { hintFor } from './hints';
 export { linkParts } from './links';
 export { createFsCommands } from './shell-fs';
