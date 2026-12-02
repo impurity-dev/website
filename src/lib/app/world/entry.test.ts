@@ -38,15 +38,8 @@ const { realms, fakeRealm } = vi.hoisted(() => {
 	return { realms, fakeRealm };
 });
 
-vi.mock('$lib/features/city/hub', () => ({
-	hubRig: () => ({ position: [-100, 20, 0], target: [0, 20, 0] }),
-	HubRealm: vi.fn(
-		class {
-			constructor() {
-				return fakeRealm('hub');
-			}
-		}
-	)
+vi.mock('$lib/features/city/metropolis', () => ({
+	CityRealm: { create: vi.fn(async () => fakeRealm('hub')) }
 }));
 vi.mock('$lib/features/places/about', () => ({ createAboutRealm: () => fakeRealm('about') }));
 vi.mock('$lib/features/places/archive', () => ({

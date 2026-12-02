@@ -1,6 +1,6 @@
 import type { WatcherSnapshot } from '$lib/features/watcher';
 import { clamp01, type Pose } from '$lib/engine/cameras/director';
-import { hubRig } from './hub';
+import { stopOf } from './plan';
 import { lerp3 } from '$lib/engine/voxels/shapes';
 
 /**
@@ -48,6 +48,9 @@ export type IntroFrame = {
 	done: boolean;
 };
 
+/** Where the arrival ends: standing at the harbour. */
+const home = (): Pose => stopOf('harbour').wide;
+
 const smooth = (a: number, b: number, x: number) => {
 	const t = clamp01((x - a) / (b - a));
 	return t * t * (3 - 2 * t);
@@ -64,25 +67,25 @@ const SHOTS: readonly Shot[] = [
 	{
 		from: 0,
 		to: INTRO.cuts[0],
-		start: { position: [-246, 32, 108], target: [-8, 104, 0] },
-		end: { position: [-220, 27, 90], target: [-8, 92, 0] }
+		start: { position: [-1040, 40, 430], target: [-200, 210, 176] },
+		end: { position: [-900, 34, 380], target: [-200, 190, 176] }
 	},
 	{
 		from: INTRO.cuts[0],
 		to: INTRO.cuts[1],
-		start: { position: [-30, 16, 126], target: [38, 20, 70] },
-		end: { position: [-86, 11, 68], target: [-6, 22, 6] }
+		start: { position: [-700, 20, 440], target: [-520, 40, 200] },
+		end: { position: [-780, 14, 160], target: [-560, 50, 60] }
 	},
 	{
 		from: INTRO.cuts[1],
 		to: INTRO.duck,
-		start: { position: [-112, 11, 42], target: [-17, 94, 0] },
-		end: { position: [-94, 13, 22], target: [-17, 106, 0] }
+		start: { position: [-720, 14, -70], target: [-200, 250, 176] },
+		end: { position: [-690, 16, -90], target: [-200, 280, 176] }
 	}
 ];
 
 /** Down among the waves, where it cannot see you. */
-const HIDING: Pose = { position: [-96, 8.5, -26], target: [-17, 60, 0] };
+const HIDING: Pose = { position: [-684, 10, -88], target: [-200, 160, 176] };
 
 const CAPTIONS: readonly [number, string][] = [
 	[0.5, 'uplink established'],
@@ -103,7 +106,7 @@ const cameraAt = (t: number): Pose => {
 			smooth(shot.from, shot.to, t) * 0.5 + clamp01((t - shot.from) / (shot.to - shot.from)) * 0.5
 		);
 	const dropped = move(SHOTS[2].end, HIDING, smooth(INTRO.duck, INTRO.duck + 0.45, t));
-	return move(dropped, hubRig(0), smooth(INTRO.duck + 0.6, INTRO.duration - 0.3, t));
+	return move(dropped, home(), smooth(INTRO.duck + 0.6, INTRO.duration - 0.3, t));
 };
 
 const veilAt = (t: number) => {
@@ -142,7 +145,7 @@ const watchingAt = (t: number): IntroFrame['watching'] => {
 export const sampleIntro = (t: number, reduced = false): IntroFrame => {
 	if (reduced) {
 		return {
-			pose: hubRig(0),
+			pose: home(),
 			veil: 1 - smooth(0, INTRO.reducedDuration, t),
 			caption: 'uplink established',
 			stage: { lid: 1, stare: 0, portals: PORTAL_COUNT, flare: undefined },

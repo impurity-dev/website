@@ -17,3 +17,5 @@ export type { Alert, AlertId, Sample } from './alerts';
 export { Workload } from './workload';
 export * from './merge';
 export type { Message, Priority, Op, LedgerEvent, LogRecord, Failure } from './messages';
+export { Live, live } from './live';
+export type { Fault } from './live';

@@ -1,3 +1,10 @@
+/**
+ * The megaliths: one colossal structure for each ward, standing in the sea on its own rock.
+ * Pure shapes (signed distance fields, drawn on the sea's 1-unit grid) and the manager that
+ * draws them with the `monolith` shader, which also gives the water its shoreline. The
+ * bays for each ward's machines are set into the west face of its base, so every shape here
+ * keeps that face flat and clear up to its bay rows.
+ */
 import {
 	addToScene,
 	createBox,
@@ -13,118 +20,97 @@ import {
 	type ShaderUniformDecl
 } from '@babylonjs/lite';
 import { applySpots, spotUniforms, type Spot } from '$lib/engine/effects/spotlights';
-import type { ArchShape } from './portal';
 import { DisposableManager } from '$lib/engine/shared/disposable';
 import { translationToArray, type Vec3Tuple } from '$lib/engine/shared/math';
 import type { ShaderManager } from '$lib/engine/shaders/manager';
-import { applyDoorLight, doorLightUniforms, type DoorLight } from './door-light';
 import { sdBox, voxelize } from '$lib/engine/scene/sdf';
+import { breathe } from '$lib/core/time';
+import type { WardId } from '$lib/features/topology';
+import { applyDoorLight, doorLightUniforms, type DoorLight } from './door-light';
+import { BAY, BUILDINGS, HEIGHTS, MEGALITH, PLACES, placeOf, TOWER_FACE } from './plan';
 import { applyStorm, STORM_UNIFORMS, type StormState } from './storm';
 
-/** A way into a district: a hole in the front of its gatehouse. */
-export type Gate = {
-	/** Plane of the wall it is cut through, facing -X toward the viewer. */
-	face: number;
-	z: number;
-	arch: ArchShape;
-};
+/** How much larger the old watchtower is drawn: it is the biggest thing there is. */
+export const TOWER_SCALE = 1.5;
+/** The tower's eye, on the face of its head (in the tower's own, unscaled, terms). */
+const EYE = { x: -17, y: 109, radius: 13 } as const;
 
-export type DistrictKind = 'cortex' | 'archive' | 'foundry' | 'helix' | 'signal';
-
-export type District = { kind: DistrictKind; x: number; z: number };
-
-const GATE_ARCH: ArchShape = { halfWidth: 3.3, spring: 5.5, eye: 6 };
-/** How far in front of a district's centre its gatehouse stands. */
-const GATE_OUT = 7.5;
-
-/**
- * The hub: the Panopticon Cluster. A watchtower whose eye sees everything, ringed by five
- * districts on their own rock in a black sea: one service for each place you can go.
- * Listed in destination order, from the viewer's left. World units; the tower is at the
- * origin and the viewer looks toward +X.
- */
-const DISTRICTS: readonly District[] = [
-	{ kind: 'cortex', x: 10, z: 62 },
-	{ kind: 'archive', x: -30, z: 31 },
-	{ kind: 'foundry', x: -48, z: 0 },
-	{ kind: 'helix', x: -30, z: -31 },
-	{ kind: 'signal', x: 10, z: -62 }
-];
+/** Wards that have a megalith: all of them, the harbour's being only a quay. */
+const STANDING = PLACES;
 
 export const CITADEL = {
-	districts: DISTRICTS,
-	gates: DISTRICTS.map(({ x, z }): Gate => ({ face: x - GATE_OUT, z, arch: GATE_ARCH })),
-	/** Height of the gates' thresholds: the top of the rock. */
-	sill: 5.5,
-	/** How far each gate reaches into its gatehouse. */
-	recess: 4.5,
-	gatehouse: { depth: 5, halfZ: 5.5, top: 18 },
-	/** The ground each structure stands on, as circles (the tower first). */
-	footprint: [{ x: 0, z: 0, radius: 24 }, ...DISTRICTS.map(({ x, z }) => ({ x, z, radius: 9 }))],
+	/** The ground each structure stands on, as circles. At most `SHORES`. */
+	footprint: STANDING.map(({ centre, id }) => ({
+		x: centre[0],
+		z: centre[2],
+		radius: id === 'tower' ? 58 : id === 'harbour' ? 30 : MEGALITH.shore
+	})),
 	/**
 	 * The rock everything grows from: level around each structure, then falling in broken
-	 * steps into the sea, drawn out along roots, with a gentler stair below each gate.
+	 * steps into the sea.
 	 */
-	shelf: {
-		top: 5,
-		terrace: 2.5,
-		fall: 0.85,
-		stairFall: 0.45,
-		stairLength: 17,
-		foot: -6,
-		reach: 22
-	},
-	/**
-	 * Colossal on purpose: everything else is a speck at its foot, and its top is lost in
-	 * the cloud. The shaft narrows to carry the head, climbs on above it, and ends unseen.
-	 */
-	tower: {
-		foot: 24,
-		neck: 14,
-		galleries: [22, 40, 58, 76],
-		head: { halfX: 17, halfZ: 18, bottom: 90, top: 128 },
-		upper: { foot: 13, neck: 8, top: 204, galleries: [146, 166, 186] },
-		crown: 240,
-		spire: 274
-	},
-	/** The eye, on the face of the tower's head. */
-	eye: { x: -17, y: 109, radius: 13 }
+	shelf: { top: 5, terrace: 2.5, fall: 0.85, foot: -6, reach: 20 }
 } as const;
 
-const C = CITADEL;
+/** Footings the shaders know of: `shore0..shore{SHORES-1}`. Mirrors the `monolith` chunk. */
+export const SHORES = 10;
 
+const C = CITADEL;
 const clampUnit = (v: number) => Math.min(1, Math.max(0, v));
 
 /** Bottom of the foundations. */
 const BASE = -8;
 
-/** Box with half widths that taper linearly from `h0` at `y0` to `h1` at `y1`. */
-const taper = (x: number, y: number, z: number, y0: number, y1: number, h0: number, h1: number) => {
+const taperBox = (
+	x: number,
+	y: number,
+	z: number,
+	y0: number,
+	y1: number,
+	h0: number,
+	h1: number
+) => {
 	const t = clampUnit((y - y0) / (y1 - y0));
 	const h = h0 + (h1 - h0) * t;
 	return sdBox(x, y - (y0 + y1) / 2, z, h, (y1 - y0) / 2, h);
 };
 
-/** An eight-sided column of radius `r` between `y0` and `y1`. */
 const octagon = (x: number, y: number, z: number, r: number, y0: number, y1: number) => {
 	const [ax, az] = [Math.abs(x), Math.abs(z)];
 	return Math.max(Math.max(ax, az, (ax + az) * 0.7071) - r, y0 - y, y - y1);
 };
 
-/** A box standing on the foundations up to `top`. */
 const block = (x: number, y: number, z: number, halfX: number, halfZ: number, top: number) =>
 	sdBox(x, y - (BASE + top) / 2, z, halfX, (top - BASE) / 2, halfZ);
 
-/** Distance from (a, b) to the 2D segment p → q. */
 const segment2 = (a: number, b: number, p: [number, number], q: [number, number]) => {
 	const [dx, dy] = [q[0] - p[0], q[1] - p[1]];
 	const t = clampUnit(((a - p[0]) * dx + (b - p[1]) * dy) / (dx * dx + dy * dy));
 	return Math.hypot(a - p[0] - t * dx, b - p[1] - t * dy);
 };
 
-/** The watchtower. */
-export const towerSdf = (x: number, y: number, z: number) => {
-	const T = C.tower;
+/** How tall the flat, bay-bearing base of a ward's megalith is. */
+const baseTop = (ward: WardId) => {
+	const rows = BUILDINGS.find((b) => b.ward === ward)?.rows ?? 1;
+	return BAY.firstRow + rows * BAY.rowStep + 12;
+};
+
+const HALF = MEGALITH.half;
+
+// ── the old watchtower, at tower scale ───────────────────────────────────────
+
+const TOWER = {
+	foot: 24,
+	neck: 14,
+	galleries: [22, 40, 58, 76],
+	head: { halfX: 17, halfZ: 18, bottom: 90, top: 128 },
+	upper: { foot: 13, neck: 8, top: 204, galleries: [146, 166, 186] },
+	crown: 240,
+	spire: 274
+} as const;
+
+const unscaledTower = (x: number, y: number, z: number) => {
+	const T = TOWER;
 	const { head, upper } = T;
 	const taperAt = (from: number, to: number, a: number, b: number, h: number) =>
 		from + (to - from) * clampUnit((h - a) / (b - a));
@@ -134,187 +120,233 @@ export const towerSdf = (x: number, y: number, z: number) => {
 		octagon(x, y, z, width(y), BASE, head.bottom + 1),
 		octagon(x, y, z, above(y), head.top - 1, upper.top)
 	);
-	// walkways ringing the shaft, floor upon floor of them
-	for (const level of T.galleries) {
+	for (const level of T.galleries)
 		d = Math.min(d, octagon(x, y, z, width(level) + 3, level - 0.7, level + 0.7));
-	}
-	for (const level of upper.galleries) {
+	for (const level of upper.galleries)
 		d = Math.min(d, octagon(x, y, z, above(level) + 2.5, level - 0.7, level + 0.7));
-	}
-	// four great struts bracing its foot, on the diagonals
 	const out = (Math.abs(x) + Math.abs(z)) * 0.7071;
 	const across = Math.abs(Math.abs(x) - Math.abs(z)) * 0.7071;
 	d = Math.min(d, Math.max(across - 1.8, segment2(out, y, [31, 3], [18, 48]) - 2.2));
-	// ribs running up the faces, to give the eye something to climb
 	const rib = Math.max(Math.abs(Math.abs(z) - 6) - 0.9, Math.abs(Math.abs(x) - width(y)) - 1.1);
 	d = Math.min(d, Math.max(rib, 6 - y, y - head.bottom));
-
-	// the head that carries the eye, with heavy lips above and below
 	const middle = (head.bottom + head.top) / 2;
 	d = Math.min(d, sdBox(x, y - middle, z, head.halfX, (head.top - head.bottom) / 2, head.halfZ));
-	for (const level of [head.bottom, head.top]) {
+	for (const level of [head.bottom, head.top])
 		d = Math.min(d, octagon(x, y, z, head.halfZ + 2.5, level - 1.4, level + 1.4));
-	}
-	// prongs off the head, then the crown and a needle into the cloud
-	d = Math.min(d, taper(Math.abs(x) - 14, y, Math.abs(z) - 15, head.top, head.top + 30, 2.2, 0.3));
-	d = Math.min(d, taper(x, y, z, upper.top, T.crown, 11, 3));
-	d = Math.min(d, taper(x, y, z, T.crown, T.spire, 2, 0.4));
-
-	// a ring standing proud of the face around the eye, so it sits in a socket
-	const ring = Math.hypot(y - C.eye.y, z) - (C.eye.radius + 1.2);
-	return Math.min(d, Math.hypot(ring, Math.max(0, Math.abs(x - (C.eye.x - 1)) - 1.2)) - 1.1);
+	d = Math.min(
+		d,
+		taperBox(Math.abs(x) - 14, y, Math.abs(z) - 15, head.top, head.top + 30, 2.2, 0.3)
+	);
+	d = Math.min(d, taperBox(x, y, z, upper.top, T.crown, 11, 3));
+	d = Math.min(d, taperBox(x, y, z, T.crown, T.spire, 2, 0.4));
+	const ring = Math.hypot(y - EYE.y, z) - (EYE.radius + 1.2);
+	return Math.min(d, Math.hypot(ring, Math.max(0, Math.abs(x - (EYE.x - 1)) - 1.2)) - 1.1);
 };
 
-/** What rises behind each gate, in the district's own coordinates. */
-const LANDMARKS: Record<DistrictKind, (x: number, y: number, z: number) => number> = {
-	// a domed mind bristling with antennae
-	cortex: (x, y, z) => {
-		const dome = Math.max(Math.hypot(x - 2, y - 15, z) - 8, 13 - y);
-		let d = Math.min(dome, block(x - 2, y, z, 5, 5, 14));
-		for (const [dx, dz, top] of [
-			[2, 0, 33],
-			[-1, 5, 28],
-			[-1, -5, 28],
-			[6, 3, 26],
-			[6, -3, 26]
-		]) {
-			d = Math.min(d, taper(x - dx, y, z - dz, 18, top, 0.9, 0.35));
+/** How far from its axis the tower can reach at a height (its own terms): beyond it, nothing. */
+const reachAt = (h: number) =>
+	h < 6 ? 36 : h <= 90 ? 34 : h <= 130 ? 22 : h <= 206 ? 17 : h <= 242 ? 12 : 5;
+
+/** Far from the tower, a cheap answer will do: there is nothing there to measure. */
+export const towerSdf = (x: number, y: number, z: number) => {
+	const [ux, uy, uz] = [x / TOWER_SCALE, y / TOWER_SCALE, z / TOWER_SCALE];
+	const out = Math.max(Math.abs(ux), Math.abs(uz)) - reachAt(uy);
+	if (uy > -9 && uy < 280 && out > 4) return out * TOWER_SCALE;
+	return unscaledTower(ux, uy, uz) * TOWER_SCALE;
+};
+
+/** Where the tower's eye is, in the world. */
+export const towerEye = () => {
+	const [tx, , tz] = placeOf('tower').centre;
+	return {
+		x: tx + EYE.x * TOWER_SCALE - 1.5,
+		y: EYE.y * TOWER_SCALE,
+		z: tz,
+		radius: EYE.radius * TOWER_SCALE
+	};
+};
+
+// ── a megalith for each kind of ward ─────────────────────────────────────────
+
+type Shape = (x: number, y: number, z: number, height: number, top: number) => number;
+
+/** Horizontal grooves, like drawers or courses of stone, so a great face reads as built. */
+const courses = (y: number, step: number, depth: number) =>
+	((Math.floor(y / step) % 2) + 2) % 2 === 0 ? depth : 0;
+
+const SHAPES: Partial<Record<WardId, Shape>> = {
+	// a gate for everything that arrives: the base, then two pylons and a lintel across them
+	edge: (x, y, z, H, top) => {
+		let d = block(x, y, z, HALF, HALF, top);
+		for (const side of [-1, 1]) {
+			d = Math.min(d, taperBox(x, y, z - side * 17, top, H, 11.5, 8));
+			d = Math.min(d, block(x - 2, y, z - side * 17, 9, 8, H * 0.45));
+		}
+		d = Math.min(d, sdBox(x, y - H * 0.86, z, 9, 5, 26));
+		return d;
+	},
+	// ranks of racks: a slab for each, none the same height
+	'service-row': (x, y, z, H, top) => {
+		let d = block(x, y, z, HALF, HALF, top);
+		[-22, -11, 0, 11, 22].forEach((offset, i) => {
+			const slabTop = H * (0.62 + ((i * 37) % 5) * 0.09);
+			const groove = courses(y, 4, 0.7);
+			d = Math.min(d, block(x - 4, y, z - offset, 14 - groove, 4.6 - groove, slabTop));
+		});
+		return d;
+	},
+	// a broad stepped hill of hot keys, its top aglow
+	'cache-market': (x, y, z, H, top) => {
+		let d = block(x, y, z, HALF, HALF, top);
+		const tiers = 5;
+		for (let t = 1; t <= tiers; t++) {
+			const half = HALF - t * 4.2;
+			d = Math.min(d, block(x, y, z, half, half, top + ((H - top) * t) / tiers));
 		}
 		return d;
 	},
-	// stacked racks of records, banded like drawers
-	archive: (x, y, z) => {
-		const drawer = ((Math.floor(y) % 4) + 4) % 4 === 0 ? 0.9 : 0;
+	// the book of record: a vast banded slab, a pylon at each corner
+	'ledger-quarter': (x, y, z, H) => {
+		const groove = courses(y, 3, 0.8);
+		let d = block(x, y, z, HALF - groove, HALF - groove, H * 0.86);
+		for (const [cx, cz] of [
+			[-1, -1],
+			[-1, 1],
+			[1, -1],
+			[1, 1]
+		])
+			d = Math.min(d, taperBox(x - cx * 21, y, z - cz * 21, H * 0.8, H, 7, 2.4));
+		return d;
+	},
+	// a wall of vaults: three towers, each opening onto the water
+	canals: (x, y, z, H, top) => {
+		let d = block(x, y, z, HALF, HALF, top);
+		[-17, 0, 17].forEach((offset, i) => {
+			const towerTop = H * (i === 1 ? 1 : 0.82);
+			d = Math.min(d, taperBox(x, y, z - offset, top, towerTop, 8.5, 5));
+		});
+		return d;
+	},
+	// three stacks of derived data rising from one foot, each ringed like a drum
+	'derived-yards': (x, y, z, H, top) => {
+		let d = block(x, y, z, HALF, HALF, top);
+		[-16, 0, 16].forEach((offset, i) => {
+			const stackTop = H * (0.7 + i * 0.15);
+			const band = ((Math.floor(y / 5) % 2) + 2) % 2 === 0 ? 0 : 0.9;
+			d = Math.min(d, octagon(x - 2, y, z - offset, 9.5 - band, top - 1, stackTop));
+		});
+		return d;
+	},
+	// a pylon with a dish turned toward the other region
+	bridgehead: (x, y, z, H, top) => {
+		let d = Math.min(block(x, y, z, HALF, HALF, top), taperBox(x, y, z, top, H, 14, 3));
+		for (const level of [H * 0.62, H * 0.74]) d = Math.min(d, sdBox(x, y - level, z, 1, 1, 14));
+		// the back of a sphere: its hollow side faces the water to the west
+		const bowl = Math.abs(Math.hypot(x - 8, y - H * 0.84, z) - 16) - 1.2;
+		return Math.min(d, Math.max(bowl, -(x - 6)));
+	},
+	// a copy of the ledger, smaller, far across the water
+	'west-bank': (x, y, z, H, top) => {
+		const groove = courses(y, 3, 0.7);
 		return Math.min(
-			block(x - 2, y, z - 6, 3 - drawer, 2.2 - drawer, 23),
-			block(x - 3, y, z, 3.5 - drawer, 2.2 - drawer, 31),
-			block(x - 2, y, z + 6, 3 - drawer, 2.2 - drawer, 19)
+			block(x, y, z, HALF - groove, HALF - groove, top),
+			taperBox(x, y, z, top, H, 21, 9)
 		);
 	},
-	// a forge hall under three stacks
-	foundry: (x, y, z) => {
-		let d = block(x - 2.5, y, z, 4.5, 8, 15);
-		for (const [dx, dz, top, r] of [
-			// kept low: this district stands in front of the tower
-			[3, -5, 22, 1.8],
-			[5, 0, 24, 2.2],
-			[3, 5, 20, 1.8]
-		]) {
-			const round = Math.hypot(x - dx, z - dz);
-			d = Math.min(d, Math.max(round - r, y - top, BASE - y));
-			d = Math.min(d, Math.max(Math.abs(round - r - 0.4) - 0.6, Math.abs(y - top + 1) - 0.7));
-		}
+	// only a quay: the harbour is where you arrive, not a place to look up at
+	harbour: (x, y, z) => {
+		let d = block(x, y, z, 34, 22, 8);
+		// a gantry over the water's edge
+		d = Math.min(d, block(x + 24, y, z - 10, 2.2, 2.2, 24), block(x + 24, y, z + 10, 2.2, 2.2, 24));
+		d = Math.min(d, sdBox(x + 12, y - 24, z, 14, 1.2, 12.5));
 		return d;
-	},
-	// two strands wound about each other, with rungs
-	helix: (x, y, z) => {
-		let d = octagon(x - 2, y, z, 6, BASE, 9);
-		if (y < 6 || y > 34) return d;
-		const turn = y * 0.34;
-		const [cx, cz] = [Math.cos(turn) * 5, Math.sin(turn) * 5];
-		const [px, pz] = [x - 2, z];
-		d = Math.min(d, Math.hypot(px - cx, pz - cz) - 1.5, Math.hypot(px + cx, pz + cz) - 1.5);
-		if (Math.abs((y % 4) - 2) < 0.6) {
-			d = Math.min(d, segment2(px, pz, [cx, cz], [-cx, -cz]) - 0.6);
-		}
-		return d;
-	},
-	// a mast with a dish turned toward whoever is listening
-	signal: (x, y, z) => {
-		let d = Math.min(block(x - 2, y, z, 4.5, 4.5, 11), taper(x - 2, y, z, 11, 36, 2.4, 0.4));
-		for (const level of [26, 31]) d = Math.min(d, sdBox(x - 2, y - level, z, 0.5, 0.5, 5));
-		// the back of a sphere: its hollow side faces the viewer, well above the gate's name
-		const bowl = Math.abs(Math.hypot(x + 5.5, y - 29, z) - 7) - 0.7;
-		return Math.min(d, Math.max(bowl, -2.5 - x));
 	}
 };
 
-/** The space a gate opens into its gatehouse (negative inside). */
-export const gateCavity = (x: number, y: number, z: number, { face, z: at, arch }: Gate) => {
-	const [u, v] = [z - at, y - C.sill];
-	const { halfWidth: w, spring } = arch;
-	const sides =
-		v <= spring
-			? Math.abs(u) - w
-			: Math.max(Math.hypot(u + w, v - spring), Math.hypot(u - w, v - spring)) - 2 * w;
-	return Math.max(sides - 0.7, -v, face - 2 - x, x - (face + C.recess));
+/** One ward's megalith, in its own coordinates (the ward's centre is the origin). */
+export const megalithSdf = (ward: WardId, x: number, y: number, z: number) => {
+	const H = HEIGHTS[ward];
+	if (ward === 'tower') {
+		// the old watchtower rises on a base that holds the control plane's bays
+		// and a plinth out in front of it, which holds the control plane's bays
+		const plinth = block(
+			x + (TOWER_FACE + 36) / 2,
+			y,
+			z,
+			(TOWER_FACE - 36) / 2,
+			HALF,
+			baseTop(ward)
+		);
+		return Math.min(plinth, towerSdf(x, y, z));
+	}
+	return SHAPES[ward]!(x, y, z, H, baseTop(ward));
 };
 
-/** One district: its gatehouse, with the gate cut into it, and its landmark behind. */
-export const districtSdf = (i: number, x: number, y: number, z: number) => {
-	const { kind, x: cx, z: cz } = C.districts[i];
-	const [lx, lz] = [x - cx, z - cz];
-	const { depth, halfZ, top } = C.gatehouse;
-	const house = block(lx + GATE_OUT - depth / 2, y, lz, depth / 2, halfZ, top);
-	// the gate is cut last, so nothing behind can close it up again
-	return Math.max(Math.min(house, LANDMARKS[kind](lx, y, lz)), -gateCavity(x, y, z, C.gates[i]));
-};
-
-/** Signed distance on the ground plane to the structures' footings. Mirrors WGSL. */
+/** Signed distance on the ground plane to the footings. Mirrors WGSL. */
 export const shoreDistance = (x: number, z: number) =>
 	Math.min(...C.footprint.map((f) => Math.hypot(x - f.x, z - f.z) - f.radius));
 
-/** 1 along the lines the roots run out on. Mirrors `rootStrength` in WGSL. */
-export const rootStrength = (x: number, z: number) => {
-	const angle = Math.atan2(z, x);
-	const wander =
-		Math.sin(Math.hypot(x, z) * 0.11) * 1.6 + Math.sin(Math.hypot(x, z) * 0.037 + angle * 2) * 1.2;
-	return Math.max(Math.cos(angle * 13 + wander), 0) ** 10;
-};
+/** Roots are not drawn here: the footings are many and none is the root of the rest. */
+export const rootStrength = () => 0;
 
 /** Height of the top block of the rock in the column at (x, z), if any rock is there. */
 export const shelfHeight = (x: number, z: number): number | undefined => {
-	const { top, terrace, fall, stairFall, stairLength, foot, reach } = C.shelf;
+	const { top, terrace, fall, foot, reach } = C.shelf;
 	const d = shoreDistance(x, z);
 	if (d > reach) return undefined;
 	// uneven edges, but dead level around the footings
 	const rough = (Math.sin(x * 0.53 + z * 0.21) + Math.sin(z * 0.47 - x * 0.31)) * 1.3;
-	const drawn =
-		d + rough * clampUnit(d / 5) - rootStrength(x, z) * Math.max(0, Math.min(8, d * 0.6));
-	let height = top - Math.max(0, drawn - terrace) * fall;
-
-	for (const gate of C.gates) {
-		const out = gate.face - x;
-		if (Math.abs(z - gate.z) <= gate.arch.halfWidth + 0.5 && out > 0 && out < stairLength) {
-			height = Math.max(height, top - Math.max(0, out - 3) * stairFall);
-		}
-	}
+	const drawn = d + rough * clampUnit(d / 5);
+	const height = top - Math.max(0, drawn - terrace) * fall;
 	const level = Math.min(top, Math.floor(height + 1e-6));
 	return level >= foot ? level : undefined;
 };
 
-const shelfSdf = (x: number, y: number, z: number) => {
-	const height = shelfHeight(x, z);
-	return height === undefined ? Infinity : Math.max(y - height, BASE - y);
-};
-
 const buildingSdf = (x: number, y: number, z: number) => {
-	let d = towerSdf(x, y, z);
-	for (let i = 0; i < C.districts.length; i++) {
-		const { x: cx, z: cz } = C.districts[i];
-		// nothing of a district reaches further than this from its centre
-		if (Math.hypot(x - cx, z - cz) < 16) d = Math.min(d, districtSdf(i, x, y, z));
+	let d = Infinity;
+	for (const w of STANDING) {
+		const [lx, lz] = [x - w.centre[0], z - w.centre[2]];
+		const reach = REACH[w.id] + 4;
+		if (Math.abs(lx) < reach && Math.abs(lz) < reach) d = Math.min(d, megalithSdf(w.id, lx, y, lz));
 	}
 	return d;
 };
 
-/** Signed distance field of the whole hub: structures and the rock they grow from. */
-export const citadelSdf = (x: number, y: number, z: number) =>
-	Math.min(buildingSdf(x, y, z), shelfSdf(x, y, z));
+/** The extent of the ground the rock covers. */
+export const CITADEL_BOUNDS = (() => {
+	const xs = C.footprint.map((f) => [
+		f.x - f.radius - C.shelf.reach,
+		f.x + f.radius + C.shelf.reach
+	]);
+	const zs = C.footprint.map((f) => [
+		f.z - f.radius - C.shelf.reach,
+		f.z + f.radius + C.shelf.reach
+	]);
+	return {
+		minX: Math.floor(Math.min(...xs.flat())),
+		maxX: Math.ceil(Math.max(...xs.flat())),
+		minZ: Math.floor(Math.min(...zs.flat())),
+		maxZ: Math.ceil(Math.max(...zs.flat()))
+	};
+})();
 
-/** The ground area the hub's structures and rock fit inside. */
-export const CITADEL_BOUNDS = { minX: -82, maxX: 52, minZ: -96, maxZ: 96, minY: BASE, maxY: 276 };
-
-/**
- * The visible blocks of the rock: each column's top, and as much of its side as the
- * columns around it leave bare, skipping whatever is already inside a structure.
- */
-export const generateShelfVoxels = () => {
+/** The visible blocks of the rock around one footing, skipping what is inside a structure. */
+const shelfAround = (f: (typeof C.footprint)[number]): Vec3Tuple[] => {
 	const { foot } = C.shelf;
 	const voxels: Vec3Tuple[] = [];
 	const level = (x: number, z: number) => shelfHeight(x, z) ?? foot - 1;
-	for (let x = CITADEL_BOUNDS.minX; x <= CITADEL_BOUNDS.maxX; x++) {
-		for (let z = CITADEL_BOUNDS.minZ; z <= CITADEL_BOUNDS.maxZ; z++) {
+	const span = Math.ceil(f.radius + C.shelf.reach);
+	for (let x = Math.floor(f.x) - span; x <= Math.floor(f.x) + span; x++) {
+		for (let z = Math.floor(f.z) - span; z <= Math.floor(f.z) + span; z++) {
+			// a column belongs to the footing nearest it, so overlaps are drawn once
+			const nearest = C.footprint.reduce(
+				(best, g) =>
+					Math.hypot(x - g.x, z - g.z) - g.radius < Math.hypot(x - best.x, z - best.z) - best.radius
+						? g
+						: best,
+				f
+			);
+			if (nearest !== f) continue;
 			const top = shelfHeight(x, z);
 			if (top === undefined) continue;
 			const lowest = Math.min(level(x + 1, z), level(x - 1, z), level(x, z + 1), level(x, z - 1));
@@ -326,33 +358,56 @@ export const generateShelfVoxels = () => {
 	return voxels;
 };
 
-const shellOf = (
-	sdf: (x: number, y: number, z: number) => number,
-	[cx, cz]: [number, number],
-	half: number,
-	top: number
-) =>
-	voxelize(sdf, {
-		minX: cx - half,
-		maxX: cx + half,
-		minY: BASE,
-		maxY: top,
-		minZ: cz - half,
-		maxZ: cz + half
-	})
-		.filter((v) => v.shell)
-		.map(({ x, y, z }): Vec3Tuple => [x, y, z]);
+/** How far each megalith reaches from its centre (the plinth, the struts, the dish), and no further. */
+const REACH: Record<WardId, number> = {
+	harbour: 40,
+	edge: 32,
+	'service-row': 32,
+	'cache-market': 32,
+	'ledger-quarter': 32,
+	canals: 32,
+	'derived-yards': 32,
+	tower: 62,
+	bridgehead: 36,
+	'west-bank': 32
+};
 
-/** Voxelise the structures' surface shells and the rock into translation matrices. */
-export const generateCitadelVoxels = () => {
-	// on whole numbers, so the structures, their rock and the sea share one grid
-	const voxels: Vec3Tuple[] = [
-		...shellOf(towerSdf, [0, 0], 36, CITADEL_BOUNDS.maxY),
-		...C.districts.flatMap((d, i) =>
-			shellOf((x, y, z) => districtSdf(i, x, y, z), [d.x, d.z], 15, 38)
-		),
-		...generateShelfVoxels()
-	];
+/** How tall a slice of a megalith is voxelised at a time, so the page can breathe between. */
+const BAND = 70;
+
+/** One ward's megalith, surface only, a band at a time. */
+async function* shellOf(ward: WardId): AsyncGenerator<Vec3Tuple[]> {
+	const [cx, , cz] = placeOf(ward).centre;
+	const half = REACH[ward];
+	for (let y = BASE; y <= HEIGHTS[ward] + 4; y += BAND) {
+		yield voxelize((x, vy, z) => megalithSdf(ward, x - cx, vy, z - cz), {
+			minX: cx - half,
+			maxX: cx + half,
+			minY: y,
+			maxY: Math.min(y + BAND - 1, HEIGHTS[ward] + 4),
+			minZ: cz - half,
+			maxZ: cz + half
+		})
+			.filter((v) => v.shell)
+			.map(({ x, y: vy, z }): Vec3Tuple => [x, vy, z]);
+	}
+}
+
+/**
+ * Voxelise every megalith's surface and the rock into translation matrices. It takes a few
+ * seconds in all, so it stops to let the page paint between pieces.
+ */
+export const generateCitadelVoxels = async () => {
+	const voxels: Vec3Tuple[] = [];
+	for (const w of STANDING)
+		for await (const band of shellOf(w.id)) {
+			voxels.push(...band);
+			await breathe();
+		}
+	for (const f of C.footprint) {
+		voxels.push(...shelfAround(f));
+		await breathe();
+	}
 	const matrices = new Float32Array(voxels.length * 16);
 	voxels.forEach(([x, y, z], i) => translationToArray(x, y, z, matrices, i * 16));
 	return { matrices, count: voxels.length };
@@ -362,27 +417,15 @@ export const generateCitadelVoxels = () => {
 
 /** Custom uniforms required by the `monolith` WGSL chunk: where the footings are. */
 export const footprintUniforms = (): ShaderUniformDecl[] =>
-	C.footprint.map((f, i): ShaderUniformDecl => ({
-		name: `shore${i}`,
-		type: 'vec4<f32>',
-		defaultValue: [f.x, f.z, f.radius, 0]
-	}));
-
-/** Lightning rods: the tower's crown and the tops of the districts, below `maxHeight`. */
-export const citadelStrikePoint = (random: () => number, maxHeight: number): Vec3Tuple => {
-	const { head, upper } = C.tower;
-	const rods: Vec3Tuple[] = [
-		[0, upper.top, 0],
-		[14, head.top + 29, 15],
-		[14, head.top + 29, -15],
-		// the tallest point of the archive, the foundry and the signal
-		[C.districts[1].x + 3, 31, C.districts[1].z],
-		[C.districts[2].x + 5, 24, C.districts[2].z],
-		[C.districts[4].x + 2, 36, C.districts[4].z]
-	];
-	const candidates = rods.filter(([, y]) => y <= maxHeight);
-	return candidates[Math.floor(random() * candidates.length) % candidates.length];
-};
+	Array.from({ length: SHORES }, (_, i): ShaderUniformDecl => {
+		const f = C.footprint[i];
+		return {
+			name: `shore${i}`,
+			type: 'vec4<f32>',
+			// an unused slot is a footing far away, so it never reaches anything
+			defaultValue: f ? [f.x, f.z, f.radius, 0] : [1e6, 1e6, 1, 0]
+		};
+	});
 
 // ─── Rendering ────────────────────────────────────────────────────────────────
 
@@ -393,9 +436,19 @@ export class CitadelManager {
 	private readonly total: number;
 	private time = 0;
 
-	constructor({ scene, shaders }: { scene: SceneContext; shaders: ShaderManager }) {
+	/** Built from the voxels of `generateCitadelVoxels`, which the page waits for apart. */
+	constructor({
+		scene,
+		shaders,
+		voxels
+	}: {
+		scene: SceneContext;
+		shaders: ShaderManager;
+		voxels: { matrices: Float32Array; count: number };
+	}) {
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = 'citadel';
+		const eye = towerEye();
 		this.material = createShaderMaterial({
 			name: 'citadel',
 			...shaders.get('monolith'),
@@ -405,7 +458,7 @@ export class CitadelManager {
 				'viewProjection',
 				'cameraPosition',
 				{ name: 'time', type: 'f32' },
-				{ name: 'rose', type: 'vec4<f32>', defaultValue: [C.eye.x, C.eye.y, 0, C.eye.radius] },
+				{ name: 'rose', type: 'vec4<f32>', defaultValue: [eye.x, eye.y, eye.z, eye.radius] },
 				{ name: 'eyeLid', type: 'f32', defaultValue: 1 },
 				{ name: 'eyeStare', type: 'f32', defaultValue: 0 },
 				{ name: 'eyeAim', type: 'vec2<f32>', defaultValue: [0, 0] },
@@ -418,12 +471,16 @@ export class CitadelManager {
 		});
 		this.mesh.material = this.material;
 
-		const { matrices, count } = generateCitadelVoxels();
+		const { matrices, count } = voxels;
 		this.total = count;
 		setThinInstances(this.mesh, matrices, count);
 
 		addToScene(scene, this.mesh);
 		this.disposable.addSubscriber(() => removeFromScene(scene, this.mesh));
+	}
+
+	get count() {
+		return this.total;
 	}
 
 	setActive = (active: boolean) => setThinInstanceCount(this.mesh, active ? this.total : 0);
@@ -440,7 +497,7 @@ export class CitadelManager {
 		setShaderFloat(this.material, 'eyeFocus', focus);
 	};
 
-	/** What the doors and the eye are casting onto the steps. */
+	/** What the lit places are casting onto the water and the rock. */
 	setLight = (light: DoorLight) => applyDoorLight(this.material, light);
 
 	update = (dt: number, storm: StormState) => {

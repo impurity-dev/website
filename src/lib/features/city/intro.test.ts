@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DESTINATIONS } from '$lib/content/locations';
-import { citadelSdf } from './citadel';
-import { hubRig } from './hub';
+import { BUILDINGS } from './plan';
+import { stopOf } from './plan';
+
+const hubRig = (...args: [number]) => (void args, stopOf('harbour').wide);
 import { INTRO, PORTAL_COUNT, sampleIntro } from './intro';
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
@@ -20,12 +22,17 @@ describe('sampleIntro', () => {
 		hubRig(0).target.forEach((v, i) => expect(last.pose.target[i]).toBeCloseTo(v));
 	});
 
-	it('keeps the camera above the waves, under the clouds and outside the cathedral', () => {
+	it('keeps the camera above the waves, under the clouds and clear of every building', () => {
 		for (const { pose } of frames) {
 			const [x, y, z] = pose.position;
 			expect(y).toBeGreaterThanOrEqual(8);
 			expect(y).toBeLessThan(50);
-			expect(citadelSdf(x, y, z)).toBeGreaterThan(5);
+			// never through a building
+			for (const b of BUILDINGS) {
+				const inside =
+					Math.abs(x - b.at[0]) < b.size / 2 + 2 && Math.abs(z - b.at[2]) < b.size / 2 + 2;
+				if (inside) expect(y, b.machine).toBeGreaterThan(b.height);
+			}
 		}
 	});
 

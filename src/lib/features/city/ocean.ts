@@ -11,7 +11,7 @@ import {
 	type ShaderMaterial
 } from '@babylonjs/lite';
 import { DisposableManager } from '$lib/engine/shared/disposable';
-import { composeToArray, translationToArray } from '$lib/engine/shared/math';
+import { composeToArray } from '$lib/engine/shared/math';
 import type { ShaderManager } from '$lib/engine/shaders/manager';
 import type { VoxelManager } from '$lib/engine/voxels/manager';
 import { footprintUniforms } from './citadel';
@@ -35,9 +35,16 @@ export const buildOceanGrid = (size: number, spacing: number) => {
 	const count = side * side;
 	const matrices = new Float32Array(count * 16);
 	let i = 0;
+	// each cell is a cube `spacing` wide, its top at the same level whatever the spacing
 	for (let x = -size; x < size; x++) {
 		for (let z = -size; z < size; z++) {
-			translationToArray(x * spacing, 0, z * spacing, matrices, i++ * 16);
+			composeToArray(
+				[spacing, spacing, spacing],
+				[0, 0, 0, 1],
+				[x * spacing, -(spacing - 1) / 2, z * spacing],
+				matrices,
+				i++ * 16
+			);
 		}
 	}
 	return { matrices, count };
@@ -71,7 +78,7 @@ export const buildOcean = (size: number, spacing: number) => {
 	matrices.set(inner.matrices);
 	for (let i = 0; i < apron.length / 2; i++) {
 		composeToArray(
-			[APRON_SCALE, APRON_DEPTH, APRON_SCALE],
+			[APRON_SCALE * spacing, APRON_DEPTH, APRON_SCALE * spacing],
 			[0, 0, 0, 1],
 			[apron[i * 2], -(APRON_DEPTH - 1) / 2, apron[i * 2 + 1]],
 			matrices,

@@ -42,8 +42,8 @@ describe('the game from the shell', () => {
 		const { shell, host, printed } = setup();
 		shell.exec('hunt experience');
 		expect(host.toHub).toHaveBeenCalled();
-		expect(printed().join('\n')).toContain('walk right');
-		shell.exec('walk right');
+		expect(printed().join('\n')).toContain('walk edge');
+		shell.exec('walk edge');
 		expect(host.hunt.snapshot().step).toBe(1);
 	});
 

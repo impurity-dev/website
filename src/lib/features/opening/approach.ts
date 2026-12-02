@@ -4,15 +4,15 @@ import type { Voxel } from '$lib/engine/voxels/voxel-field';
 import { add3, Motion, norm3, scale3, sub3, type Random } from '$lib/engine/voxels/shapes';
 
 /**
- * The way in to the hub: where you stand on the water, nearest last. The first is where
- * you were caught in the open; the rest each have broken cover to hide behind. Low down
- * and looking up, so the tower is as big as it can be.
+ * The way in to the city: where you stand on the water west of the harbour, nearest last. The
+ * first is where you were caught in the open; the rest each have broken cover to hide behind.
+ * Low down, looking in along the road the city is built on.
  */
 export const STATIONS: readonly Pose[] = [
-	{ position: [-242, 11, 86], target: [-8, 80, 0] },
-	{ position: [-224, 8.5, 48], target: [-8, 74, 0] },
-	{ position: [-204, 8.5, -34], target: [-8, 76, 0] },
-	{ position: [-188, 9, 22], target: [-8, 80, 0] }
+	{ position: [-1020, 14, 270], target: [-640, 70, 10] },
+	{ position: [-960, 9, 190], target: [-640, 64, 10] },
+	{ position: [-900, 9, -130], target: [-640, 60, 0] },
+	{ position: [-830, 10, 70], target: [-640, 56, 0] }
 ];
 
 /** How far you duck, behind cover, while the eye is on you. */

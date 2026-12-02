@@ -105,7 +105,7 @@
 				onintroend={() => commands.dispatch('scene.endCinematic', {})}
 				station={$story.station}
 				speaker={$story.message?.who}
-				search={$hunt.realm ? { realm: $hunt.realm, step: $hunt.step } : undefined}
+				signal={$hunt.at && $hunt.heard ? { from: $hunt.at, to: $hunt.heard } : undefined}
 			/>
 			{#if scene}
 				{#if scene.watched}

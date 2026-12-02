@@ -315,10 +315,24 @@ export const MUTATIONS = [
 		tests: ['src/lib/features/search']
 	},
 	{
-		name: 'any way is the right way',
+		name: 'any ward is the building’s ward',
 		file: 'src/lib/features/search/hunt.ts',
-		find: 'if (way.side !== fork.right) {',
-		replace: 'if (false) {',
+		find: 'if (target.id === district.ward) {',
+		replace: 'if (true) {',
+		tests: ['src/lib/features/search']
+	},
+	{
+		name: 'the signal points the wrong way',
+		file: 'src/lib/features/search/hunt.ts',
+		find: 'wayTo(this.state.at!, this.district!.ward)![0];',
+		replace: 'wayTo(this.state.at!, this.district!.ward)!.at(-1)!;',
+		tests: ['src/lib/features/search']
+	},
+	{
+		name: 'a street that is not there can be walked',
+		file: 'src/lib/features/search/hunt.ts',
+		find: '!neighbours(here).includes(target.id)',
+		replace: 'false',
 		tests: ['src/lib/features/search']
 	},
 	{
@@ -498,13 +512,6 @@ export const MUTATIONS = [
 		find: 'if ((this.tipLeft -= Math.min(MAX_STEP, dt)) <= 0) return this.hush();',
 		replace: '',
 		tests: ['src/lib/features/opening']
-	},
-	{
-		name: 'a wrong way is the right way',
-		file: 'src/lib/features/search/hunt.ts',
-		find: 'if (way.side !== fork.right) {',
-		replace: 'if (false) {',
-		tests: ['src/lib/features/search']
 	},
 	{
 		name: 'a search stopped from outside carries on',
@@ -851,5 +858,47 @@ export const MUTATIONS = [
 		find: '.filter((w) => !city.env.safety.has(`ledger-${shardOf(w.key)}`, w.id))',
 		replace: '.filter(() => false)',
 		tests: ['src/lib/features/system/audit']
+	},
+	{
+		name: 'you can walk to any ward, not only the next',
+		file: 'src/lib/features/city/walker.ts',
+		find: 'on: { go: ({ to }) => (neighbours(ward.id).includes(to) ? to : undefined) }',
+		replace: 'on: { go: ({ to }) => to }',
+		tests: ['src/lib/features/city/walker', 'src/lib/features/city/metropolis']
+	},
+	{
+		name: 'you can walk into the west region',
+		file: 'src/lib/features/city/walker.ts',
+		find: '(neighbours(ward.id).includes(to)',
+		replace: '(neighbours(ward.id, true).includes(to)',
+		tests: ['src/lib/features/city/walker', 'src/lib/features/city/metropolis']
+	},
+	{
+		name: 'wards are packed on top of each other',
+		file: 'src/lib/features/city/plan.ts',
+		find: 'export const PITCH = { x: 200, z: 176 } as const;',
+		replace: 'export const PITCH = { x: 40, z: 176 } as const;',
+		tests: ['src/lib/features/city/plan']
+	},
+	{
+		name: 'a machine is drawn in the wrong zone colour',
+		file: 'src/lib/features/city/metropolis.ts',
+		find: 'const glow = ZONE_COLOUR[b.zone];',
+		replace: 'const glow = ZONE_COLOUR.a;',
+		tests: ['src/lib/features/city/metropolis']
+	},
+	{
+		name: 'losing a zone loses nothing',
+		file: 'src/lib/features/system/live.ts',
+		find: 'world.killZone(zone);',
+		replace: '',
+		tests: ['src/lib/features/city/metropolis']
+	},
+	{
+		name: 'one frame can run the city for ever',
+		file: 'src/lib/features/system/live.ts',
+		find: 'const MAX_FRAME = 0.1;',
+		replace: 'const MAX_FRAME = 100;',
+		tests: ['src/lib/features/city/metropolis']
 	}
 ];

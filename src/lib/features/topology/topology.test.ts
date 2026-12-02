@@ -12,6 +12,10 @@ import {
 	machine,
 	quorums,
 	reachable,
+	compass,
+	neighbours,
+	wayTo,
+	findWard,
 	service,
 	wardOf,
 	type Zone
@@ -105,6 +109,24 @@ describe('the city as a system', () => {
 			);
 			expect(joined, `${a} - ${b}`).toBe(true);
 		}
+	});
+
+	it('finds the fewest streets between wards, never crossing west outside the Blackout', () => {
+		expect(wayTo('harbour', 'service-row')).toEqual(['edge', 'service-row']);
+		expect(wayTo('harbour', 'harbour')).toEqual([]);
+		expect(wayTo('canals', 'west-bank')).toBeUndefined();
+		expect(wayTo('canals', 'west-bank', true)).toEqual(['bridgehead', 'west-bank']);
+		for (const w of WARDS)
+			for (const step of neighbours(w.id)) expect(wayTo(w.id, step)).toEqual([step]);
+	});
+
+	it('says which way a neighbouring ward lies, and finds wards by name', () => {
+		expect(compass('harbour', 'edge')).toBe('east');
+		expect(compass('edge', 'harbour')).toBe('west');
+		expect(compass('service-row', 'tower')).toBe('north');
+		expect(findWard('The Tower')?.id).toBe('tower');
+		expect(findWard('service-row')?.id).toBe('service-row');
+		expect(findWard('nowhere')).toBeUndefined();
 	});
 
 	it('is walkable from the harbour to every ward but the west, which only the Blackout enters', () => {

@@ -237,7 +237,8 @@
 			dispatcher.dispatch('scene.leave', {});
 		}
 		// the search and the fight are watched in the world, not in the log
-		if ((name === 'hunt' && hunt.active) || (name === 'walk' && hunt.active)) showing = true;
+		if ((name === 'hunt' && hunt.active) || ((name === 'walk' || name === 'go') && hunt.active))
+			showing = true;
 		if (name === 'blackout' && blackout.open) showing = true;
 		if (lines.slice(before).some((l) => l.type === 'stderr')) sound.play('error');
 		// Open the log so output can be read; travelling stays collapsed to show the flight.
@@ -342,7 +343,7 @@
 	/** Words some commands expect that are not paths. */
 	const WORDS = {
 		hunt: () => DISTRICTS.map((d) => d.realm),
-		walk: () => hunt.fork?.ways.map((w) => w.side) ?? [],
+		walk: () => hunt.ways,
 		blackout: () => ['exit'],
 		theme: () => THEMES.map((t) => t.id),
 		audio: () => ['on', 'off'],

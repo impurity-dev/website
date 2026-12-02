@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Readable } from 'svelte/store';
 	import { SWEEP, SWEEP_PERIOD } from '$lib/features/stealth';
-	import { LANDMARK_NAMES } from './districts';
+	import { compass, ward } from '$lib/features/topology';
 	import { hunt } from './hunt';
 
 	type Props = {
@@ -18,7 +18,8 @@
 	});
 
 	const district = $derived($hunt.realm ? hunt.district : undefined);
-	const fork = $derived(district?.forks[$hunt.step]);
+	const here = $derived($hunt.at);
+	const ways = $derived($hunt.realm ? hunt.ways : []);
 
 	const SIGHT = {
 		clear: 'CLEAR: move now',
@@ -28,11 +29,11 @@
 	const share = (seconds: number) => `${(seconds / SWEEP_PERIOD) * 100}%`;
 </script>
 
-{#if district && fork}
-	<aside class="hunt" aria-label="district search">
+{#if district && here}
+	<aside class="hunt" aria-label="search for a building">
 		<div class="head">
 			<b>{district.name}</b>
-			<span>{$hunt.step + 1} of {district.forks.length}</span>
+			<span>in {ward(here).name}</span>
 		</div>
 		<p role="status">{$hunt.news}</p>
 		<div class="meter {$hunt.sight}">
@@ -45,21 +46,17 @@
 			<strong role="status">{SIGHT[$hunt.sight]}</strong>
 		</div>
 		<div class="ways">
-			{#each fork.ways as way (way.side)}
-				<button
-					type="button"
-					class:heard={$hunt.heard === way.side}
-					onclick={() => onrun(`walk ${way.side}`)}
-				>
-					<b>{way.side}</b>
-					<span>{LANDMARK_NAMES[way.landmark]}</span>
+			{#each ways as id (id)}
+				<button type="button" class:heard={$hunt.heard === id} onclick={() => onrun(`walk ${id}`)}>
+					<b>{ward(id).name}</b>
+					<span>{compass(here, id)}</span>
 				</button>
 			{/each}
 		</div>
 		<div class="foot">
 			<button type="button" onclick={() => onrun('listen')}>listen for the signal</button>
 			<button type="button" onclick={() => onrun(`cd ${district.realm}`)}>go straight in ▸▸</button>
-			<button type="button" onclick={() => onrun('cd /')}>back to the hub</button>
+			<button type="button" onclick={() => onrun('cd /')}>stop searching</button>
 		</div>
 	</aside>
 {/if}
@@ -163,7 +160,7 @@
 		color: #9fb3a8;
 	}
 	@media (max-width: 640px) {
-		/* at the bottom, so the landmarks it speaks of stay in sight above it */
+		/* at the bottom, so the city it speaks of stays in sight above it */
 		.hunt {
 			top: auto;
 			bottom: 5.5rem;

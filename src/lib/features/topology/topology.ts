@@ -366,6 +366,47 @@ export const reachable = (start: WardId, blackout = false): Set<WardId> => {
 	return seen;
 };
 
+/** The wards on foot from `from`, never crossing to the west unless `blackout`. */
+export const neighbours = (from: WardId, blackout = false): WardId[] =>
+	WALKS.filter((w) => (blackout || !w.blackoutOnly) && w.between.includes(from)).map((w) =>
+		w.between.find((id) => id !== from)!
+	);
+
+/** A ward by its id or its name, in any case ("the tower" and "tower" both work). */
+export const findWard = (name: string): Ward | undefined => {
+	const wanted = name.toLowerCase().replace(/^the /, '');
+	return WARDS.find((w) => w.id === wanted || w.name.toLowerCase().replace(/^the /, '') === wanted);
+};
+
+/** The wards to walk through from `from` to `to`, fewest streets first, `from` not included. */
+export const wayTo = (from: WardId, to: WardId, blackout = false): WardId[] | undefined => {
+	const came = new Map<WardId, WardId | undefined>([[from, undefined]]);
+	const queue: WardId[] = [from];
+	while (queue.length) {
+		const here = queue.shift()!;
+		if (here === to) break;
+		for (const next of neighbours(here, blackout)) {
+			if (came.has(next)) continue;
+			came.set(next, here);
+			queue.push(next);
+		}
+	}
+	if (!came.has(to)) return undefined;
+	const way: WardId[] = [];
+	for (let at: WardId | undefined = to; at && at !== from; at = came.get(at)) way.unshift(at);
+	return way;
+};
+
+export type Compass = 'north' | 'south' | 'east' | 'west';
+
+/** Which way `to` lies from `from` on the city's grid: east along the road, north up the page. */
+export const compass = (from: WardId, to: WardId): Compass => {
+	const [a, b] = [ward(from).at, ward(to).at];
+	const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+	if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? 'east' : 'west';
+	return dy < 0 ? 'north' : 'south';
+};
+
 /** The ward a visitor standing at `place` is in: the hub is the harbour. */
 export const wardOf = (place: string): WardId | undefined => {
 	if (place === HUB_ID) return 'harbour';

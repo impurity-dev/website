@@ -41,7 +41,10 @@ export class ViewportManager {
 			commands.handle('world.travel', (move) => this.controller.goTo(move)),
 			events.on('shell.aimed', (aim) => this.controller.aim(aim)),
 			events.on('shell.viewed', (view) => this.controller.lookAt(view)),
-			events.on('shell.pinged', (ping) => this.controller.ping(ping))
+			events.on('shell.pinged', (ping) => this.controller.ping(ping)),
+			events.on('city.viewed', ({ ward, looking }) =>
+				this.controller.cityView(looking ? ward : undefined)
+			)
 		]) {
 			this.disposable.addSubscriber(release);
 		}
