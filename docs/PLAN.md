@@ -317,7 +317,7 @@ Decided with the owner; to be built after phase 3's finishing pass, city first, 
 
 **Warp gate, revised (same day, after the owner's second look):** (1) the world no longer swirls away: **every block flies off on its own** (its own launch in a wave from the focus, its own way, faster and faster, shrinking to nothing; drawn toward the door going in, thrown away from the camera coming out), and it is all gone in 0.8 s, the sea and rock included; (2) the old realm is **put away entirely** once it is gone and the new one is shown only when the light fills the view, so nothing of either world (rock, sea, drones, beams) clips through the tunnel, which now forms only after; (3) the **arrival sound** is rebuilt: the build-up is cut a breath before the hit, then everything lands at once (a sub that falls through the floor, a body, a low and a bright crash, a swelling power chord, a high voice, a struck bell, a second hit as the echo returns). Offline render: no bad samples, arrival about three times the level of the build-up and held for half a second. Still judged from stills and numbers only.
 
-### Phase 3R: the hub as a third-person adventure (owner, 2026-12-02; replaces the ward-stop camera)
+### Phase 3R: the hub as a third-person adventure (owner, 2026-12-02; replaces the ward-stop camera). **Superseded in its camera and avatar by the second direction below.**
 
 **Owner's decisions.** The journey through the hub changes drastically. You are a character, seen **in third person**, who **traverses the city**. **Typing is the only way to move** (no arrow keys, no joystick), like a point-and-click adventure: you name where to go and the character goes. **Quick-time events** come from **enemies and the Watcher**. This replaces the ward-to-ward camera stops (`plan.ts` `STOPS`, `walker.ts`, `go <ward>`, the walking half of the hunt). Kept as they are: the lattice city, the five doors and the warp gate, the pods, the system engine and everything it shows, the Watcher's rules, `cd` straight into a section, the terminal and the plain résumé.
 
@@ -370,6 +370,99 @@ All reuse the Watcher's rule set (`features/watcher`: `Encounter`, `timeLimit`, 
 - **Water.** Dropped (a typo): no water enemy.
 
 **Done when:** one full first-visit run, from the harbour to a section's door and through it, is captured at both sizes with typing as the only movement, one quick-time event from the eye and one from a drone are survivable and recoverable, `cd`/`skip`/`ghost` work at every step, fps holds, mutations all caught, and a non-engineer has walked it unaided; the owner judges whether it feels like an adventure.
+
+### Phase 3R, second direction (owner, 2026-12-02, after judging the slice): first person, a Linux puzzle, a hub state machine
+
+**This supersedes the third-person parts of 3R above** (the avatar's figure, the follow camera and the idea that `go <place>` takes you anywhere). It keeps: typing as the way you act, the city, the doors and the warp gate, the nav legs as the routes, and the quick-time events, which now happen to you in first person.
+
+**Owner's words, as decisions.**
+
+1. **First person**, with **voxel hands** that **run when you move**.
+2. You **traverse the city itself**, waypoint to waypoint, not straight to a door.
+3. Getting from one spot to the next is a **Linux puzzle**: guided, but with real influence, one for each waypoint; **fixing the puzzle makes the next transition happen**.
+4. **Tendrils come out of the water, and the ground you walk on comes out of the water as you walk.**
+5. **A proper state machine across the whole hub.**
+
+#### 1. The shape of it
+
+You arrive on the harbour quay, in first person, hands at your sides, the sea round you and the city's spires standing out of it. The way on is not there: there is a gap of water to the first ward. The crew says what is wrong in the system's terms (a volume that is not mounted, a service that did not start, a door that is not executable). You work it out in the real shell, with a guide's help if you want it; when it is fixed the ground comes up out of the water ahead of you and you run along it. At the far side the next gap is waiting. The doors of the five sections appear along the way, and at a door, `enter` (or `cd <section>`) goes in through the warp gate, as now.
+
+`cd <section>` still goes straight into a section from anywhere (the rule that content is never locked); `skip puzzle` solves what is in front of you, with a joke; `ghost` solves it on its own; touch and phones can play it.
+
+#### 2. The hub state machine (one, across the whole hub)
+
+`features/hub/hub.ts`, on the base `Machine`, a child of the director's `explore` scene (so `experience.app.path()` shows `scenes:explore → hub:causeway → puzzle:mount`), replacing `walker.ts`, the avatar's machine and the walking half of the hunt:
+
+```
+hub:   arriving → chapter(id) → … → at-door → entering → (the section) → back → chapter(id) …  | finale (the tower)
+chapter(id): here → investigating → solved → emerging → crossing → there
+             (investigating has a child: puzzle(id), whose states are its steps)
+```
+
+- **Chapters** are data, in order (`chapters.ts`): harbour → causeway → Edge → riser → deck → Service Row → … (the old `JOURNEY`), each with `from`, `to`, its route legs (reusing `nav.ts` legs: walk, deck, ride), its puzzle, the crew's lines, what rises and what appears when it is solved (a door, a pod's gangway, a lit ward).
+- **A puzzle** is a small machine of **steps** (`puzzle.ts`): each step says what the world must look like next (a file read, a unit started, a mount made, a mode set), not which keys to type, so any correct way works. It owns a **hint ladder** (the crew speaks; `hint` says more each time; the last rung says the command), and a way out (`skip puzzle`, `ghost`).
+- **Locomotion** is a child machine of `crossing` (`standing | running | climbing | stopped`), driven by typed commands (`walk`, `run`, `stop`, `climb`, `go <exit>`), and by the quick-time events (later).
+- **Terrain** is data the machine publishes (`reveal` distance along each route, per chapter): the renderer reads it; nothing in the renderer decides what is walkable.
+- Messages (the buses): commands `hub.walk/run/stop/enter/hint/skip`, `hub.puzzle.ran { line }` (the shell reports every line to the active puzzle); events `hub.chapter`, `hub.puzzle.step`, `hub.solved`, `hub.arrived`, `hub.at-door`. The terminal never changes hub state directly.
+- Persistence: the machine lives in memory for a visit (like the app machine); a visit starts at the harbour. First visit guided, later visits can `cd` / `go` back to a ward already reached.
+
+#### 3. The Linux puzzle: the city is a machine you administer
+
+The hub gets its own small world of files and services, in the same file system the résumé uses, under roots the résumé does not use (`/etc`, `/mnt`, `/dev`, `/var`, `/home`, `/usr`, `/srv`); the résumé's destinations (`/about`, …) are untouched and `cd about` keeps working. `features/hub/machine-fs.ts` is its pure state (files, mounts, units and their dependencies, modes, processes, a log); `features/hub/commands.ts` adds the commands, written in the style of the real ones, safe and in-world:
+
+`pwd ls [-l] cat head tail grep [-r] find man help hint history` (already there or small), plus `mount umount df lsblk`, `systemctl status|start|stop|restart|enable`, `journalctl -u`, `chmod chown`, `ln -s mkdir touch`, `ps kill`, `ping curl ss`, `ssh -i`. Output reads like the real thing, with the city's words.
+
+**The chapters** (the order is the old journey; each teaches one idea of the owner's field, and ends in something rising out of the water):
+
+| #   | Gap                           | What is wrong                             | The idea                        | A way through                                                                                  | What comes up                              |
+| --- | ----------------------------- | ----------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| 1   | harbour → Edge                | the causeway volume is not mounted        | filesystems, mounts, `fstab`    | `ls /mnt`, `cat /etc/fstab`, `mount /dev/causeway /mnt/causeway`                               | the low walkway, tile by tile              |
+| 2   | Edge → Service Row            | the lift unit will not start              | services and dependencies       | `systemctl status lift`, `journalctl -u lift` (it wants `power`), `systemctl start power lift` | the tendril up Edge's spire, the high deck |
+| 3   | Service Row → Cache Market    | a gateway answers on the wrong port       | networking: ports, `ss`, `curl` | `ss -tlnp`, find the port, `curl` it, write it in a config                                     | the market's gangway                       |
+| 4   | Cache Market → Ledger Quarter | the ledger will not open without a quorum | replicas, quorum                | `systemctl status ledger@*`, start two of three                                                | the ledger's decks, its shards lit         |
+| 5   | Ledger Quarter → Canals       | a consumer is stuck and the log backs up  | logs, back-pressure, processes  | `tail /var/log/canal`, `ps`, `kill -HUP <pid>`                                                 | the canal pipe, as a walkway               |
+| 6   | Canals → Derived Yards        | the index is stale                        | replay from a log               | `grep`/`sort`/`uniq` over the log into the index file                                          | the yards, their gangways                  |
+| 7   | (any) the Tower               | the control plane wants a key             | keys, permissions, `ssh`        | `grep -r` for the key, `chmod 600`, `ssh -i key tower`                                         | the climb, and the finale                  |
+
+A door's section is always one `cd` away; the chapters decide what the visitor has _seen and done_, never what they may read.
+
+**Guided but influential.** The crew names what is wrong and why it matters, never the command, at first; `hint` climbs a ladder; `man <command>` carries the knowledge and is written to teach; tab completion offers what exists; the wrong ways do something believable and recoverable (a failed mount says why; a stopped service stays stopped; nothing destroys the world). Every puzzle can be solved more than one way, and can be solved without the guide.
+
+#### 4. First person, and the hands
+
+- The camera is the visitor's head: eye height about 7 units (the world is huge on purpose), a little bob that rises with pace, drag or touch to look round, a wider lens (about 85°), the horizon low. The city's wards are the same as ever; you simply stand in the sea of it. Crossing a ride, you rise on the tendril and see the spire go by.
+- **Voxel hands and forearms**, in the lower part of the view, in fine voxels (a fraction of the city's cell: the one place that breaks the uniform size, because a 1.5-unit cell at arm's length would be as big as the screen); the visitor's colour at the edges, a dark sleeve. They **idle** with a breath, **run** with the pace (arms pumping, a slight forward lean of the view), **type** (the fingers tap when keys are pressed), reach out when something is solved (a hand to the rising ground), and flinch under the quick-time events. Built from lattice-style cells, repacked each frame, in a skin of their own drawn on top of the world.
+- The avatar's third-person figure, the follow camera and `nav` landmarks' `cam` offsets go when this is built; the nav legs and the state-in-a-machine idea stay.
+
+#### 5. Ground and tendrils out of the water
+
+- Every route leg is a set of lattice cells (`Kind.Road`), as now, but they live **below the surface** until they are called up. A chapter's `reveal` (distance along its route that has risen) comes from the hub machine: when a puzzle is solved the route rises in a wave from the near end over ~3 s (cells climb out of the sea in a ripple, with spray), and **tendrils** (the rides) grow up out of the water at the foot of a spire and curl up it.
+- **As you walk**, tiles ahead of you rise to meet you (about 25 units ahead) and tiles far behind sink away again, so you only ever stand on a little ground and the way back is a thing you call up by walking: a 4D, unreal feeling and a cheap one. One shader (`emerge`, in the lattice vertex stage, driven by two uniforms: the reveal distance and the player's distance), one skin per route, as now.
+- Sound: the sea drawing back, stone grinding up, a deep tone as a ride rises; the footsteps on rising tiles.
+
+#### 6. What survives from the slice, and what goes
+
+Survives: `nav.ts` (routes, clearance, `pointAt`), the cells for the ways, pods, doors, the warp gate, the terminal's `go`/`run`/`stop`/`enter` words (re-pointed at the hub machine), the footfall sound, the tests that keep every way clear of every cell. Goes: `engine/voxels/avatar.ts` (the figure) and `follow-cam.ts`, the avatar machine in `avatar.ts` (becomes the locomotion child), `walker.ts`, `STOPS`.
+
+#### 7. Build order
+
+1. **Slice A (judge first).** `features/hub` machine skeleton with chapter 1 (harbour → Edge): first-person camera and the hands (idle, run, type); the causeway under the water; the mount puzzle with the hint ladder and `skip puzzle`; the route rising when solved, and tiles rising and sinking as you walk; the machine shown in `top`/`map`; tests for the machine, the puzzle, the commands and the emerge maths; captures at both sizes.
+2. **Slice B.** Chapters 2–3 (the riser and deck as a rising tendril, Service Row, the doors appearing and `enter`), phones.
+3. **Slice C.** Chapters 4–7 and the tower.
+4. **Quick-time events** in first person, from the eye and the drones.
+5. Re-plan phases 5 and 6 on this; the rewards and the Blackout as chapters of the same machine.
+6. Close: mutations, docs, a non-engineer's walk.
+
+#### 8. Assumptions to confirm, and risks
+
+- Movement words: `walk`, `run`, `stop`, `go <exit>` (names of what is in view, like `causeway`, `lift`, `door`); no free movement keys.
+- The puzzle commands and files are real-looking but a simulation; none touches the visitor's computer.
+- The hands' fine voxels are an exception to the one-cell-size rule, said in `CLAUDE.md`.
+- Phones: typing-led play suits them, but the keyboard covers the view; the first-person view and the hands must live in the upper part (as the slice already does).
+- **The risk** is the puzzle quality: seven puzzles that teach and are not tedious need playtesting by people who are not engineers. The guide, the hints and `skip puzzle` exist because of it.
+- Not decided: whether a visit that has solved a chapter keeps it solved across visits (assumed: only within a visit).
+
+**Done when** (slice A): from the harbour, in first person, a visitor with no help but the crew's hints can solve the causeway puzzle in the real shell, watch the ground rise out of the water, and run along it to Edge with hands running; `skip puzzle`, `ghost` and `cd` work at every step; the machine's path is visible; tests, mutations and captures at both sizes; the owner judges the feel.
 
 ### Phase 4: the whole living city
 
