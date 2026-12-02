@@ -10,7 +10,8 @@ export type WorldEvents = {
 	/** A destination was clicked or tapped. */
 	'world.picked': { to: string };
 	/** A cinematic flight to `to` has started. */
-	'world.travelling': { to: string; duration: number };
+	/** `portal` is set on a trip through a door: going in, or coming out. */
+	'world.travelling': { to: string; duration: number; portal?: 'in' | 'out' };
 	/** The camera has arrived at `to`. */
 	'world.arrived': { to: string };
 };

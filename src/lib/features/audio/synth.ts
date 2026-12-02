@@ -4,6 +4,7 @@
  */
 import { CHORDS, pitch, type ScoreEvent } from './score';
 import type { SoundMood } from './mood';
+import { warpCues, type Direction, type Moments } from './warp';
 
 export type Effect =
 	| 'key'
@@ -282,6 +283,50 @@ export const createSynth = (
 		}
 	};
 
+	/**
+	 * A trip through a door (see `warp.ts`): played into a bus of its own, so that cutting the
+	 * trip short can fade all of it at once.
+	 */
+	const warp = (direction: Direction, moments: Moments, at = context.currentTime) => {
+		const bus = gain(1, effects);
+		for (const cue of warpCues(direction, moments, random)) {
+			const into = cue.pan === undefined ? bus : panner(cue.pan, bus);
+			if (cue.what === 'tone')
+				tone({
+					at: at + cue.at,
+					type: cue.type,
+					from: cue.from,
+					to: cue.to,
+					length: cue.length,
+					level: cue.level,
+					attack: cue.attack,
+					wet: cue.wet,
+					into
+				});
+			else
+				burst({
+					at: at + cue.at,
+					band: cue.band,
+					from: cue.from,
+					to: cue.to,
+					q: cue.q,
+					length: cue.length,
+					level: cue.level,
+					attack: cue.attack,
+					wet: cue.wet,
+					into
+				});
+		}
+		return {
+			/** Fade what is left of it, quickly, because the trip was cut short. */
+			stop: (seconds = 0.25) => {
+				bus.gain.cancelScheduledValues(context.currentTime);
+				bus.gain.setValueAtTime(bus.gain.value, context.currentTime);
+				bus.gain.linearRampToValueAtTime(0, context.currentTime + seconds);
+			}
+		};
+	};
+
 	const play = (effect: Effect, at = context.currentTime) => {
 		switch (effect) {
 			case 'key':
@@ -415,6 +460,7 @@ export const createSynth = (
 
 	return {
 		play,
+		warp,
 		stray,
 		heartbeat,
 		setChord,

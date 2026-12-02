@@ -1197,6 +1197,41 @@ export const MUTATIONS = [
 		tests: ['src/lib/engine/voxels/wormhole']
 	},
 	{
+		name: 'the boom comes before the light',
+		file: 'src/lib/features/audio/warp.ts',
+		find: 'at: m.cut,\n		from: 96,',
+		replace: 'at: m.swap,\n		from: 96,',
+		tests: ['src/lib/features/audio/warp']
+	},
+	{
+		name: 'the lightning cracks outside the wormhole',
+		file: 'src/lib/features/audio/warp.ts',
+		find: 'const at = m.formed + random() * (m.cut - m.formed - 0.25);',
+		replace: 'const at = random() * m.total;',
+		tests: ['src/lib/features/audio/warp']
+	},
+	{
+		name: 'the warp rises when it should fall',
+		file: 'src/lib/features/audio/warp.ts',
+		find: 'from: out ? 3600 : 400,\n		to: out ? 380 : 4200,',
+		replace: 'from: 400,\n		to: 4200,',
+		tests: ['src/lib/features/audio/warp']
+	},
+	{
+		name: 'a trip through a door plays the old whoosh',
+		file: 'src/lib/app/sound.ts',
+		find: "if (!portal) return sound.play('travel');",
+		replace: "if (true) return sound.play('travel');",
+		tests: ['src/lib/app/sound']
+	},
+	{
+		name: 'a trip cut short keeps playing',
+		file: 'src/lib/app/sound.ts',
+		find: 'warping.trip?.stop();',
+		replace: '',
+		tests: ['src/lib/app/sound']
+	},
+	{
 		name: 'wards are packed on top of each other',
 		file: 'src/lib/features/city/plan.ts',
 		find: 'export const PITCH = { x: 200, z: 176 } as const;',

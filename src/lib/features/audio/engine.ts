@@ -2,6 +2,7 @@ import { writable } from 'svelte/store';
 import { soundMood, type SoundMood } from './mood';
 import { chordSeconds, nextChord, strays } from './score';
 import { createSynth, type Effect, type Synth } from './synth';
+import type { Direction, Moments } from './warp';
 
 export type SoundSettings = { muted: boolean; volume: number };
 
@@ -78,6 +79,10 @@ export class SoundEngine {
 	play = (effect: Effect) => {
 		if (!this.current.muted) this.synth?.play(effect);
 	};
+
+	/** A trip through a door: played from now, and `stop` fades it if the trip is cut short. */
+	warp = (direction: Direction, moments: Moments) =>
+		this.current.muted ? undefined : this.synth?.warp(direction, moments);
 
 	setMood = (mood: SoundMood) => {
 		const { tension, heart, closeness } = this.mood;
