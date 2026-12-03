@@ -1,10 +1,10 @@
-import { bearing } from '$lib/engine/cameras/head';
+import { bearing, level } from '$lib/engine/cameras/head';
 import { describe, expect, it, vi } from 'vitest';
 import { CommandBus } from '$lib/core/messaging/command-bus';
 import { EventBus } from '$lib/core/messaging/bus';
 import { Live } from '$lib/features/system';
 import type { CityCommands, CityEvents, CityReplies } from './messages';
-import { CITY_THEME, level, moved, SEA, NEAR_STREETS, wardsNear } from './metropolis';
+import { CITY_THEME, moved, SEA, NEAR_STREETS, wardsNear } from './metropolis';
 import { SPEED } from './nav';
 import { pulseCells, SKYWAY, streetCells } from './streets';
 import { Kind } from '$lib/engine/voxels/lattice';
@@ -252,6 +252,25 @@ describe('moving about the city by command', () => {
 		expect(commands.ask('city.listen', { section: 'nothing' })).toMatchObject({ ok: false });
 		// with no journey to follow and nothing asked for, there is nothing to hear
 		expect(commands.ask('city.listen', {})!.said).toMatch(/quiet/);
+	});
+
+	it('counts the shut ways from the last landmark passed, stopped or still going', () => {
+		const commands = new CommandBus<CityCommands, CityReplies>();
+		const events = new EventBus<CityEvents>();
+		const asked: (string | undefined)[] = [];
+		const body = createAvatar('plaza:edge');
+		serveCity(commands, events, {} as never, body, {
+			gate: (from) => void asked.push(from),
+			departed: () => {},
+			arrived: () => {},
+			next: () => undefined
+		});
+		commands.ask('city.go', { ward: 'service-row' });
+		for (let t = 0; t < 2; t += 0.05) body.step(0.05);
+		commands.ask('city.go', { ward: 'cache-market' });
+		body.stop();
+		commands.ask('city.go', { ward: 'cache-market' });
+		expect(asked).toEqual(['plaza:edge', 'plaza:edge', 'plaza:edge']);
 	});
 
 	it('freezes the visitor, and throws them back to the last landmark, telling the journey', () => {

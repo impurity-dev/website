@@ -91,3 +91,33 @@ describe('ShaderManager (bundled WGSL)', () => {
 		expect(() => custom.get('sky')).toThrow('Missing fragment shader for "sky"');
 	});
 });
+
+describe('light swelling through the lattice', () => {
+	const manager = new ShaderManager();
+	const SKINS = ['lattice', 'place', 'pods'] as const;
+	const call = (source: string) => {
+		const from = source.indexOf('let swell = swellLight(');
+		return source.slice(from, source.indexOf(';', from));
+	};
+
+	it.each(SKINS)('%s carries a swell of light, and moves no cube for it', (name) => {
+		const { vertexSource, fragmentSource } = manager.get(name);
+		expect(call(fragmentSource)).toContain('time');
+		expect(vertexSource).not.toContain('swellLight');
+		expect(vertexSource).not.toMatch(/cellPhase|structureRipple/);
+	});
+
+	it('runs along each structure from its root, each in its own time', () => {
+		expect(call(manager.get('lattice').fragmentSource)).toContain(
+			'swellLight(input.vAlong, input.vWorldPos, input.vSeed, time)'
+		);
+		const { fragmentSource } = manager.get('lattice');
+		const chunk = fragmentSource.slice(fragmentSource.indexOf('fn swellLight'));
+		const body = chunk.slice(0, chunk.indexOf('fn mainFragment'));
+		expect(body).toMatch(/pace = [^;]*seed/);
+		expect(body).toMatch(/own \* 6\.2831/);
+		// travelling: the crests move along the run as time passes
+		expect(body).toMatch(/bent \* 18\.8496 - time/);
+		expect(manager.get('place').fragmentSource).toContain('fract(input.vSeed * 0.6180339');
+	});
+});

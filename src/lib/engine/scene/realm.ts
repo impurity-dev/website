@@ -88,6 +88,8 @@ export interface Realm<Seen = unknown> {
 	readonly hostEye?: HostEye;
 	/** The camera is the visitor's head: dragging turns it in place, and nothing is dollied. */
 	readonly firstPerson?: boolean;
+	/** How high the visitor's eyes are over the ground here, in world units: gestures are measured in it. */
+	readonly stature?: number;
 	/** Where something named at the prompt is, if it is here: the head turns to it. */
 	locate?(what: string): Vec3Tuple | undefined;
 	/** Light up what is being faced or looked at, this strongly (0..1); nothing to let go. */

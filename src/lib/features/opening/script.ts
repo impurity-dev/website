@@ -1,14 +1,29 @@
 /** The people who pull you out, and the voice of the system itself. */
-export type Speaker = 'vesper' | 'orin' | 'system';
+import type { Sight } from '$lib/features/stealth';
+import type { LookId, Spot } from './outside';
+
+export type Speaker = 'vesper' | 'orin' | 'system' | 'rig';
 
 export const SPEAKERS: Record<Speaker, { name: string; role: string }> = {
 	vesper: { name: 'VESPER', role: 'runs the crew' },
 	orin: { name: 'ORIN', role: 'watches the watcher' },
-	system: { name: 'SYSTEM', role: 'alert' }
+	system: { name: 'SYSTEM', role: 'alert' },
+	rig: { name: 'RIG', role: 'your own machine' }
 };
 
 export type BeatId =
-	'seen' | 'rescue' | 'safe' | 'purpose' | 'look' | 'check' | 'rules' | 'approach' | 'arrived';
+	| 'roam'
+	| 'stir'
+	| 'notice'
+	| 'seen'
+	| 'rescue'
+	| 'safe'
+	| 'purpose'
+	| 'look'
+	| 'check'
+	| 'rules'
+	| 'approach'
+	| 'arrived';
 
 export type Place = 'hub' | 'safehouse';
 
@@ -17,8 +32,14 @@ export type Beat = {
 	who: Speaker;
 	text: string;
 	place: Place;
-	/** Where on the water you are standing (see `STATIONS`); none = the hub's own view. */
-	station?: number;
+	/** Where on the water you are standing (see `STATIONS` and `OUTSIDE`); none = the hub's own view. */
+	station?: number | Spot;
+	/** You stay wherever you had got to. */
+	stays?: boolean;
+	/** What your head is turned to. */
+	look?: LookId;
+	/** What the eye is seen doing. */
+	sight?: Sight;
 	/** What to type to go on. */
 	command?: string;
 	/** Goes on by itself after this many seconds, so nobody is ever stuck. */
@@ -27,12 +48,42 @@ export type Beat = {
 
 /** The opening, in order. */
 export const BEATS: readonly Beat[] = [
+	// free to wander the water outside, until something notices (or long enough has passed)
+	{
+		id: 'roam',
+		who: 'rig',
+		text: 'Uplink holding. You are on the water outside the city, and nothing has noticed. ls to look about, cd to wade somewhere.',
+		place: 'hub',
+		station: 'landing',
+		after: 150
+	},
+	{
+		id: 'stir',
+		who: 'rig',
+		text: 'Something moved at the top of the tower. Weather, probably.',
+		place: 'hub',
+		stays: true,
+		look: 'eye',
+		after: 4
+	},
+	{
+		id: 'notice',
+		who: 'rig',
+		text: 'Odd. My session list says there are two of us.',
+		place: 'hub',
+		stays: true,
+		look: 'eye',
+		sight: 'turning',
+		after: 3.5
+	},
 	{
 		id: 'seen',
 		who: 'system',
 		text: 'UPLINK EXPOSED. Something is looking straight at you.',
 		place: 'hub',
-		station: 0,
+		stays: true,
+		look: 'eye',
+		sight: 'sweeping',
 		after: 5
 	},
 	{
@@ -40,7 +91,9 @@ export const BEATS: readonly Beat[] = [
 		who: 'vesper',
 		text: "Don't move. I've got a back door open under you. Type follow.",
 		place: 'hub',
-		station: 0,
+		stays: true,
+		look: 'eye',
+		sight: 'sweeping',
 		command: 'follow',
 		after: 18
 	},
@@ -85,6 +138,7 @@ export const BEATS: readonly Beat[] = [
 		text: 'We go over the water, cover to cover. Move only while the eye is looking away. Type move.',
 		place: 'hub',
 		station: 1,
+		sight: 'clear',
 		command: 'move'
 	},
 	{

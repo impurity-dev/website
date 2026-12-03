@@ -16,6 +16,8 @@ export type ResumeHost = {
 	theme: () => TerminalTheme;
 	setTheme: (theme: TerminalTheme) => void;
 	reveal: () => void;
+	/** Show the terminal's log, or fold it away. */
+	log: (shown: boolean) => void;
 	print: () => void;
 	hack: () => void;
 	/** Ask the visitor to confirm something before it is done. */
@@ -30,7 +32,18 @@ export const WELCOME = [
 const ok = (args: string[]) => ({ ok: true as const, args });
 
 /** Exploring commands that mean the same on a page as in the world. */
-const SHARED = ['pwd', 'ls', 'cd', 'cat', 'tree', 'find', 'grep', 'open', 'history'] as const;
+const SHARED = [
+	'pwd',
+	'ls',
+	'cd',
+	'cat',
+	'tree',
+	'find',
+	'grep',
+	'open',
+	'close',
+	'history'
+] as const;
 
 export const createResumeCommands = (
 	terminal: Terminal,
@@ -45,6 +58,7 @@ export const createResumeCommands = (
 		show: host.show,
 		ping: host.ping,
 		history: host.history,
+		log: host.log,
 		open: (href) => void window.open(href, '_blank', 'noopener,noreferrer'),
 		// the world's processes; here `ps` and `kill` act on the simulations instead
 		drones: () => [],

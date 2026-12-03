@@ -285,6 +285,7 @@ export class SafehouseRealm implements Realm {
 	}
 
 	readonly firstPerson = true;
+	readonly stature = safehouseRig(0).position[1] * SAFEHOUSE_SCALE;
 	/** The head's turn from straight ahead, toward whoever is talking. */
 	private head: Pose = safehouseRig(0);
 

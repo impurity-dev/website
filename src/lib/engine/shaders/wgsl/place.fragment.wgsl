@@ -2,6 +2,7 @@
 #include<voxel>
 #include<spotlights>
 #include<fog>
+#include<swell-light>
 
 @fragment
 fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
@@ -18,11 +19,14 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let diff = max(dot(n, sunDir), 0.0) * 0.5 + 0.18;
     var col = albedo * diff * 0.9;
 
-    // the lattice glows along its cell edges, brightest where a slow beat passes up it
-    let beat = 0.5 + 0.5 * sin(input.vWorldPos.y * 0.07 - time * 0.9 + (input.vWorldPos.x + input.vWorldPos.z) * 0.012);
+    // the lattice glows along its cell edges, and light swells through each thing in its own
+    // direction and its own time
+    let own = fract(input.vSeed * 0.6180339 + 0.13);
+    let heading = normalize(vec3<f32>(cos(own * 6.2831), 0.9, sin(own * 6.2831)));
+    let swell = swellLight(dot(input.vWorldPos, heading) * 0.012, input.vWorldPos, own, time);
     // far off, a grid of bright lines is only noise: there the edges give way
     let near = 1.0 - 0.75 * smoothstep(90.0, 380.0, input.fFogDistance);
-    col += accent * edge * (0.22 + 1.5 * pow(beat, 4.0)) * near;
+    col += accent * edge * (0.2 + 1.5 * swell) * near + accent * swell * 0.05;
 
     // what burns, burns in its own colour; light flows along what flows
     var glow = swatch.a;

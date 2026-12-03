@@ -1,20 +1,22 @@
 import type { WatcherSnapshot } from '$lib/features/watcher';
 import { clamp01, type Pose } from '$lib/engine/cameras/director';
-import { EYE_HEIGHT, landmark } from './nav';
+import { level } from '$lib/engine/cameras/head';
+import type { Vec3Tuple } from '$lib/engine/shared/math';
+import { EYE_HEIGHT, GROUND, landmark } from './nav';
 import { lerp3 } from '$lib/engine/voxels/shapes';
 
 /**
- * The arrival: four shots that bring you into the hub.
- *   dark   — rain; lightning picks out a silhouette
- *   skim   — low over the sea, past the city building and unbuilding itself
- *   loom   — the tower, eye shut; it opens, searches and turns on you
+ * The arrival, seen through your own eyes: one walk in over the water, with no cut in it.
+ *   dark   — rain; lightning picks out the city ahead
+ *   skim   — you wade in, and look about at it building and unbuilding itself
+ *   loom   — the tower, eye shut; you look up, it opens, searches and turns on you
  *   settle — you duck behind a wave, it loses you, and the portals light one by one
  */
 export const INTRO = {
 	duration: 13,
 	/** Reduced motion: just a short fade into the hub. */
 	reducedDuration: 1.6,
-	cuts: [2.8, 5.6],
+	beats: [2.8, 5.6],
 	eyeOpens: 7,
 	eyeFinds: [8.1, 8.8],
 	eyeLoses: 9.4,
@@ -51,7 +53,7 @@ export type IntroFrame = {
 /** Where the arrival ends: through the visitor's own eyes, standing at the harbour. */
 const home = (): Pose => {
 	const { at, look } = landmark('plaza:harbour');
-	return { position: [at[0], at[1] + EYE_HEIGHT, at[2]], target: look };
+	return level([at[0], at[1] + EYE_HEIGHT, at[2]], look);
 };
 
 const smooth = (a: number, b: number, x: number) => {
@@ -59,36 +61,30 @@ const smooth = (a: number, b: number, x: number) => {
 	return t * t * (3 - 2 * t);
 };
 
-const move = (from: Pose, to: Pose, t: number): Pose => ({
-	position: lerp3(from.position, to.position, t),
-	target: lerp3(from.target, to.target, t)
-});
+/** Where the head is at a moment: its feet over the water, and what it is turned to. */
+type Mark = { at: number; position: Vec3Tuple; target: Vec3Tuple };
 
-type Shot = { from: number; to: number; start: Pose; end: Pose };
+/** The height of the eyes over open water, and ducked down among the waves. */
+const EYES = GROUND + EYE_HEIGHT;
+const DUCKED = 9;
+/** The tower's eye, and the length of a stride's rise and fall. */
+const EYE_UP: Vec3Tuple = [-200, 270, 176];
+const BOB = { rise: 0.22, every: 0.55 } as const;
 
-const SHOTS: readonly Shot[] = [
-	{
-		from: 0,
-		to: INTRO.cuts[0],
-		start: { position: [-1040, 40, 430], target: [-200, 210, 176] },
-		end: { position: [-900, 34, 380], target: [-200, 190, 176] }
-	},
-	{
-		from: INTRO.cuts[0],
-		to: INTRO.cuts[1],
-		start: { position: [-700, 20, 440], target: [-520, 40, 200] },
-		end: { position: [-780, 14, 160], target: [-560, 50, 60] }
-	},
-	{
-		from: INTRO.cuts[1],
-		to: INTRO.duck,
-		start: { position: [-720, 14, -70], target: [-200, 250, 176] },
-		end: { position: [-690, 16, -90], target: [-200, 280, 176] }
-	}
-];
-
-/** Down among the waves, where it cannot see you. */
-const HIDING: Pose = { position: [-684, 10, -88], target: [-200, 160, 176] };
+const walk = (): Mark[] => {
+	const end = home();
+	return [
+		{ at: 0, position: [-860, EYES, 190], target: [-260, 120, 130] },
+		{ at: INTRO.beats[0], position: [-818, EYES, 118], target: [-300, 90, 40] },
+		// a look to the side, at the city going up and coming down
+		{ at: INTRO.beats[1], position: [-770, EYES, 34], target: [-520, 60, 200] },
+		{ at: INTRO.eyeOpens, position: [-732, EYES, -44], target: EYE_UP },
+		{ at: INTRO.duck, position: [-716, EYES, -68], target: EYE_UP },
+		{ at: INTRO.duck + 0.45, position: [-712, DUCKED, -72], target: [-200, 150, 176] },
+		{ at: INTRO.duck + 1.1, position: [-708, DUCKED, -72], target: [-200, 150, 176] },
+		{ at: INTRO.duration - 0.2, position: end.position, target: end.target }
+	];
+};
 
 const CAPTIONS: readonly [number, string][] = [
 	[0.5, 'uplink established'],
@@ -101,28 +97,32 @@ const CAPTIONS: readonly [number, string][] = [
 ];
 
 const cameraAt = (t: number): Pose => {
-	const shot = SHOTS.find((s) => t < s.to);
-	if (shot)
-		return move(
-			shot.start,
-			shot.end,
-			smooth(shot.from, shot.to, t) * 0.5 + clamp01((t - shot.from) / (shot.to - shot.from)) * 0.5
-		);
-	const dropped = move(SHOTS[2].end, HIDING, smooth(INTRO.duck, INTRO.duck + 0.45, t));
-	return move(dropped, home(), smooth(INTRO.duck + 0.6, INTRO.duration - 0.3, t));
+	const marks = walk();
+	const next = marks.findIndex((m) => t < m.at);
+	if (next < 0) return home();
+	const [from, to] = [marks[Math.max(0, next - 1)], marks[next]];
+	const k = smooth(from.at, to.at, t);
+	const position = lerp3(from.position, to.position, k);
+	// the rise and fall of walking, gone while still or down in the water
+	const going = Math.hypot(...to.position.map((v, i) => v - from.position[i])) > 6;
+	const bob = going
+		? Math.sin((t / BOB.every) * Math.PI * 2) * BOB.rise * Math.sin(Math.PI * k)
+		: 0;
+	return {
+		position: [position[0], position[1] + bob, position[2]],
+		target: lerp3(from.target, to.target, k)
+	};
 };
 
 const veilAt = (t: number) => {
 	// out of the dark
 	const dawn = 0.86 * (1 - smooth(1.2, 2.5, t)) + 0.14 * (1 - smooth(0, 0.6, t));
-	// each cut dips through black
-	const cuts = Math.max(...INTRO.cuts.map((cut) => 1 - smooth(0, 0.28, Math.abs(t - cut))));
 	// the wave closes over you
 	const wave =
 		0.93 *
 		smooth(INTRO.duck - 0.1, INTRO.duck + 0.3, t) *
 		(1 - smooth(INTRO.duck + 0.7, INTRO.duck + 1.4, t));
-	return clamp01(Math.max(dawn, cuts, wave));
+	return clamp01(Math.max(dawn, wave));
 };
 
 const stageAt = (t: number): IntroStage => {

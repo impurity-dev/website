@@ -346,6 +346,22 @@ describe('the causeway puzzle', () => {
 		for (const job of RESUME.experience) expect(talk).not.toContain(job.company.toLowerCase());
 	});
 
+	it('tells where the way leads as what was in it is fixed, and not of what a ghost opened', () => {
+		const hub = fresh();
+		const toward: string[] = [];
+		hub.onSolved((name) => toward.push(name));
+		hub.exec('mount', ['/mnt/causeway']);
+		expect(toward).toEqual(['edge']);
+		const ghosted = fresh(true);
+		const told: string[] = [];
+		ghosted.onSolved((name) => told.push(name));
+		ghosted.gate('plaza:harbour', 'plaza:cache-market');
+		told.length = 0;
+		ghosted.departed('plaza:harbour');
+		ghosted.arrived('plaza:cache-market');
+		expect(told).toEqual([]);
+	});
+
 	it('knows where the journey leads, for the signal', () => {
 		const hub = fresh();
 		expect(hub.next()).toBe('harbour');

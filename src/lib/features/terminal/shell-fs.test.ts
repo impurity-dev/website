@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RESUME } from '$lib/content/resume';
+import { lookup, type FsDir } from '$lib/content/fs';
 import { DOWN_SECONDS } from '$lib/features/watcher/fleet';
 import { RESTART_SECONDS, SERVICES } from '$lib/features/watcher/services';
 import { createFsCommands, type SystemHost } from './shell-fs';
@@ -15,6 +16,7 @@ const setup = (dir = '/', hub?: SystemHost['hub']) => {
 		show: vi.fn(),
 		ping: vi.fn(),
 		read: vi.fn(),
+		log: vi.fn(),
 		drones: () => drones,
 		killDrone: vi.fn((i: number) => {
 			if (drones[i]) return false;
@@ -48,6 +50,27 @@ const setup = (dir = '/', hub?: SystemHost['hub']) => {
 	const errors = () => vi.mocked(terminal.error).mock.calls.map(([l]) => l);
 	return { run, errors, host, state, navigate };
 };
+
+describe('the log, shown and folded away', () => {
+	it('opens with a bare open, and closes with close', async () => {
+		const { run, host, errors } = setup();
+		await run('close');
+		expect(host.log).toHaveBeenLastCalledWith(false);
+		await run('open');
+		expect(host.log).toHaveBeenLastCalledWith(true);
+		await run('close it');
+		expect(errors()).toContain('usage: close');
+		expect(host.open).not.toHaveBeenCalled();
+	});
+
+	it('still follows a link when open is given one', async () => {
+		const { run, host } = setup('/contact');
+		const link = (lookup('/contact') as FsDir).children.find((c) => c.kind === 'file' && c.href)!;
+		await run(`open ${link.name}`);
+		expect(host.open).toHaveBeenCalledOnce();
+		expect(host.log).not.toHaveBeenCalled();
+	});
+});
 
 describe('what has been read', () => {
 	it('is the files of the place you are in, and nothing merely listed or searched', async () => {

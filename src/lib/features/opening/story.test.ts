@@ -24,10 +24,12 @@ const wait = (story: Story, seconds: number) => {
 /** Play to the beat named, typing what each asks for. */
 const upTo = (story: Story, id: string) => {
 	story.begin();
-	for (let i = 0; story.snapshot().beat !== id && i < 40; i++) {
-		const { command } = story.snapshot();
+	for (let i = 0; story.snapshot().beat !== id && i < 600; i++) {
+		const { command, beat } = story.snapshot();
 		if (command) story.command(command);
-		else wait(story, 6);
+		// out on the water, do what is suggested; elsewhere, wait
+		else if (beat === 'roam') story.command(story.snapshot().suggest!);
+		else wait(story, 0.5);
 	}
 };
 
@@ -36,12 +38,42 @@ describe('the opening', () => {
 		expect(CAUGHT_LINES).toHaveLength(MERCY);
 	});
 
-	it('starts with you seen, then someone saving you', () => {
+	it('starts with you free on the water outside, nothing looking, nothing asked', () => {
 		const story = new Story();
 		story.begin();
-		expect(story.snapshot()).toMatchObject({ beat: 'seen', station: 0, sight: 'sweeping' });
+		expect(story.snapshot()).toMatchObject({
+			beat: 'roam',
+			station: 'landing',
+			command: undefined,
+			sight: undefined,
+			suggest: 'ls'
+		});
+		expect(story.steps.path()).toEqual(['story:roam', 'outside:landing']);
+		expect(story.command('ls')).toMatchObject({ handled: true, show: true });
+		story.command('cd buoy');
+		expect(story.snapshot()).toMatchObject({ beat: 'roam', station: 'buoy' });
+		expect(story.command('cd about').error).toMatch(/no route/);
+		expect(story.snapshot().look).toBe('gates');
+		expect(story.command('theme nord')).toEqual({ handled: false });
+		expect(story.command('mount /dev/x').error).toMatch(/not yet|hold on/);
+	});
+
+	it('then something stirs, turns to you, and sees you where you had got to', () => {
+		const story = new Story();
+		story.begin();
+		for (const line of ['cd buoy', 'cd hull', 'cd pylon']) story.command(line);
+		expect(story.snapshot()).toMatchObject({
+			beat: 'stir',
+			station: 'pylon',
+			look: 'eye',
+			sight: undefined
+		});
+		wait(story, 4.2);
+		expect(story.snapshot()).toMatchObject({ beat: 'notice', station: 'pylon', sight: 'turning' });
+		wait(story, 3.7);
+		expect(story.snapshot()).toMatchObject({ beat: 'seen', station: 'pylon', sight: 'sweeping' });
 		wait(story, 5.2);
-		expect(story.snapshot()).toMatchObject({ beat: 'rescue', command: 'follow' });
+		expect(story.snapshot()).toMatchObject({ beat: 'rescue', station: 'pylon', command: 'follow' });
 		expect(story.snapshot().message?.who).toBe('vesper');
 		story.command('follow');
 		expect(story.snapshot()).toMatchObject({ beat: 'safe', place: 'safehouse' });
@@ -50,7 +82,9 @@ describe('the opening', () => {
 	it('never leaves you stuck on the water if you type nothing', () => {
 		const story = new Story();
 		story.begin();
-		wait(story, 24);
+		wait(story, 148);
+		expect(story.snapshot().beat).toBe('roam');
+		wait(story, 34);
 		expect(story.snapshot().place).toBe('safehouse');
 	});
 
@@ -65,7 +99,10 @@ describe('the opening', () => {
 		expect(story.snapshot()).toMatchObject({ beat: undefined, finished: true });
 		expect([...new Set(places)]).toEqual([
 			'hub:-',
-			'hub:0',
+			'hub:landing',
+			'hub:buoy',
+			'hub:hull',
+			'hub:pylon',
 			'safehouse:-',
 			'hub:1',
 			'hub:2',
@@ -100,7 +137,7 @@ describe('the opening', () => {
 		expect(story.active).toBe(false);
 		story.reset();
 		story.begin();
-		expect(story.snapshot().beat).toBe('seen');
+		expect(story.snapshot().beat).toBe('roam');
 	});
 });
 
@@ -167,7 +204,7 @@ describe('tips', () => {
 		const story = new Story();
 		story.begin();
 		story.notify('stirring');
-		expect(story.snapshot().message?.who).toBe('system');
+		expect(story.snapshot().message?.who).toBe('rig');
 		story.skip();
 		story.notify('stirring');
 		expect(story.snapshot().message).toEqual(TIPS.stirring);
@@ -196,8 +233,13 @@ describe('directStory', () => {
 	it('travels between places and has the eye act its part', () => {
 		const { story, watcher, goto } = setup();
 		story.begin();
+		// nothing is looking while you wander
+		expect(watcher.snapshot().phase).toBe('dormant');
+		for (const line of ['cd buoy', 'cd hull', 'cd pylon']) story.command(line);
+		wait(story, 4.2);
+		expect(watcher.snapshot().phase).toBe('searching');
+		wait(story, 3.7);
 		expect(watcher.snapshot().phase).toBe('locked');
-		story.command('follow');
 		wait(story, 6);
 		story.command('follow');
 		expect(goto).toHaveBeenCalledWith({ from: 'hub', to: 'safehouse' });
@@ -224,5 +266,15 @@ describe('directStory', () => {
 		expect(story.snapshot().message).toEqual(TIPS.realm);
 		bus.emit('world.arrived', { to: HUB_ID });
 		expect(story.snapshot().message).toEqual(TIPS.home);
+	});
+});
+
+describe('the log during the opening', () => {
+	it('may be folded away and shown, though a link may not be followed', () => {
+		const story = new Story();
+		story.begin();
+		expect(story.command('close')).toEqual({ handled: false });
+		expect(story.command('open')).toEqual({ handled: false });
+		expect(story.command('open linkedin.url').error).toMatch(/not yet/);
 	});
 });

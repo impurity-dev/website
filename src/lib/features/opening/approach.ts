@@ -1,4 +1,5 @@
 import type { Pose } from '$lib/engine/cameras/director';
+import type { LookId, Spot } from './outside';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import type { Voxel } from '$lib/engine/voxels/block';
 import { Cells, Kind, type Cell } from '$lib/engine/voxels/lattice';
@@ -15,6 +16,49 @@ export const STATIONS: readonly Pose[] = [
 	{ position: [-900, 9, -130], target: [-640, 60, 0] },
 	{ position: [-830, 10, 70], target: [-640, 56, 0] }
 ];
+
+/** How high the middle of a wreck stands over the water. */
+const WRECK_MIDDLE = 8;
+
+/** A point just ahead of station `i`, where its wreck stands. */
+function ahead(i: number): Vec3Tuple {
+	const { position, target } = STATIONS[i];
+	const flat = norm3(sub3([target[0], position[1], target[2]], position));
+	return add3(position, scale3(flat, 13));
+}
+
+/** A stand a few paces back from station `i`. */
+const before = (i: number, back: number): Pose => {
+	const { position, target } = STATIONS[i];
+	const flat = norm3(sub3([target[0], position[1], target[2]], position));
+	const stand = add3([position[0], 12, position[2]], scale3(flat, -back));
+	// turned to the wreck itself, low on the water, so that it is what you see
+	const [x, , z] = ahead(i);
+	return { position: stand, target: [x, WRECK_MIDDLE, z] };
+};
+
+/**
+ * Where you stand at each place on the water outside: the landing furthest out, a buoy, and a
+ * few paces back from each of the three wrecks.
+ */
+export const OUTSIDE: Record<Spot, Pose> = {
+	landing: { position: [-1085, 12, 300], target: [-640, 70, 10] },
+	buoy: { position: [-1045, 12, 205], target: [-1012, 14, 168] },
+	hull: before(1, 12),
+	pylon: before(2, 12),
+	wheel: before(3, 12)
+};
+
+/** What the head is turned to for each thing that can be looked at out there. */
+export const LOOK_AT: Record<LookId, Vec3Tuple> = {
+	landing: [-1085, 10, 320],
+	buoy: [-1018, 14, 175],
+	hull: ahead(1),
+	pylon: ahead(2),
+	wheel: ahead(3),
+	gates: [-640, 40, 10],
+	eye: [-200, 270, 176]
+};
 
 /** How far you duck, behind cover, while the eye is on you. */
 export const DUCK = 1.3;
@@ -124,8 +168,23 @@ export const coverVoxels = (i: number, random: Random): Voxel[] => {
 };
 
 /** Every piece of cover (the first station is out in the open). */
-export const allCover = (random: Random = Math.random): Voxel[] =>
-	STATIONS.flatMap((_, i) => (i === 0 ? [] : coverVoxels(i, random)));
+export const allCover = (random: Random = Math.random): Voxel[] => [
+	...STATIONS.flatMap((_, i) => (i === 0 ? [] : coverVoxels(i, random))),
+	...buoyVoxels()
+];
+
+/** The relay buoy: a squat float, a mast, and a lamp that blinks to nobody. */
+export const buoyVoxels = (): Voxel[] => {
+	const [x, , z] = LOOK_AT.buoy;
+	const voxels: Voxel[] = [];
+	for (let dx = -3; dx <= 3; dx += 1.5)
+		for (let dz = -3; dz <= 3; dz += 1.5)
+			for (let y = 6; y <= 9; y += 1.5)
+				if (Math.hypot(dx, dz) < 3.6) voxels.push({ p: [x + dx, y, z + dz], s: 1.4, c: RUST });
+	for (let y = 10.5; y <= 18; y += 1.5) voxels.push({ p: [x, y, z], s: 0.9, c: WRECK });
+	voxels.push({ p: [x, 19.5, z], s: 1.4, c: EMBER, e: 2, m: Motion.Blink, p1: 0.9 });
+	return voxels;
+};
 
 /** The same wreckage as lattice: every piece snapped to the city's cells, so it is of the one world. */
 export const coverCells = (i: number, random: Random = Math.random): Cell[] => {
@@ -146,6 +205,23 @@ export const coverCells = (i: number, random: Random = Math.random): Cell[] => {
 	return cells.out;
 };
 
-/** All the cover, as cells (the first station is out in the open). */
-export const allCoverCells = (random: Random = Math.random): Cell[] =>
-	STATIONS.flatMap((_, i) => (i === 0 ? [] : coverCells(i, random)));
+/** The buoy as cells of the same lattice. */
+export const buoyCells = (): Cell[] => {
+	const cells = new Cells();
+	for (const v of buoyVoxels())
+		cells.add(
+			v.p[0],
+			v.p[1],
+			v.p[2],
+			0.2,
+			0.9, // the lamp burns amber, as the ways do
+			(v.e ?? 0) > 1 ? Kind.Road : Kind.Rib
+		);
+	return cells.out;
+};
+
+/** All the cover, and the buoy, as cells (the first station is out in the open). */
+export const allCoverCells = (random: Random = Math.random): Cell[] => [
+	...STATIONS.flatMap((_, i) => (i === 0 ? [] : coverCells(i, random))),
+	...buoyCells()
+];

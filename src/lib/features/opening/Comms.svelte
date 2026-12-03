@@ -63,7 +63,9 @@
 			<b>{speaker.name}</b>
 			<span class="role">{speaker.role}</span>
 			{#if active}
-				<button type="button" class="plain" onclick={() => onrun('skip')}>skip tutorial ▸▸</button>
+				<button type="button" class="plain" onclick={() => onrun('skip')}
+					>{$story.beat === 'roam' ? 'skip to the city' : 'skip tutorial'} ▸▸</button
+				>
 			{:else}
 				<button
 					type="button"
@@ -73,7 +75,7 @@
 			{/if}
 		</div>
 		<div class="body">
-			{#if message.who !== 'system'}
+			{#if message.who !== 'system' && message.who !== 'rig'}
 				<div class="face" aria-hidden="true">
 					<Portrait pupil={2.4} />
 					<svg viewBox="0 0 200 240" class="hood">
@@ -97,10 +99,10 @@
 				<strong role="status">{SIGHT[$story.sight]}</strong>
 			</div>
 		{/if}
-		{#if $story.command}
-			<button type="button" class="run" onclick={() => onrun($story.command!)}>
-				&gt; {$story.command}
-				<span>or type it</span>
+		{#if $story.command ?? $story.suggest}
+			<button type="button" class="run" onclick={() => onrun(($story.command ?? $story.suggest)!)}>
+				&gt; {$story.command ?? $story.suggest}
+				<span>or type {$story.command ? 'it' : 'your own'}</span>
 			</button>
 		{/if}
 	</aside>
@@ -128,6 +130,9 @@
 	}
 	.system {
 		--tone: #ff2a3c;
+	}
+	.rig {
+		--tone: #4af2a1;
 	}
 	@keyframes patch {
 		from {

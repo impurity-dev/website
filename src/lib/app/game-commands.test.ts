@@ -77,14 +77,17 @@ describe('the game from the shell', () => {
 		expect(vi.mocked(out.terminal.error).mock.calls.at(-1)![0]).toMatch(/by name/);
 	});
 
-	it('hides by keeping still', () => {
-		const { shell, printed } = setup();
+	it('hides by keeping still, and ducking', () => {
+		const { shell, printed, host } = setup();
+		const moves: unknown[] = [];
+		host.commands.handle('world.gesture', (m) => void moves.push(m));
 		avatar.place('plaza:harbour');
 		shell.exec('skip puzzle');
 		shell.exec('go edge');
 		shell.exec('hide');
 		expect(printed().at(-1)).toMatch(/you stop/);
 		expect(avatar.state).toBe('idle');
+		expect(moves).toEqual([{ name: 'crouch' }]);
 		avatar.reset();
 	});
 

@@ -2,6 +2,7 @@
 #include<palette>
 #include<voxel>
 #include<fog>
+#include<swell-light>
 
 // What each machine is doing, two entries for each, written by the city every frame:
 // [2n] x = power (0 dead .. 1 running), y = slow (0..1), z = cordoned (0..1), w = out of the fleet's sight (0..1);
@@ -59,7 +60,9 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let tint = mix(zone, vec3<f32>(1.0, 0.62, 0.1), slow);
     // the heart beats with the machine's own heartbeat to the control plane: a flash, then a slow fade
     let heart = select(0.0, 2.0 + 1.0 * pulse + 3.5 * beat, core);
-    col += tint * (edge * (1.1 + 0.9 * pulse * slow + 1.6 * busy) + 0.12 + heart) * power;
+    // light swells over each shell in its own time; the heart's flash stays the machine's own
+    let swell = swellLight(input.vWorldPos.y * 0.03, input.vWorldPos, input.vSeed, time);
+    col += tint * (edge * (0.85 + 0.9 * swell + 0.9 * pulse * slow + 1.6 * busy) + 0.12 + 0.14 * swell + heart) * power;
     // out of the fleet's sight (no heartbeat): the glow thins, as if it were a long way off
     col *= 1.0 - 0.6 * lost;
     // cordoned: shuttered, bars of dark across it

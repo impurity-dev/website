@@ -5,7 +5,7 @@
 	import { sound } from '$lib/features/audio';
 	import { Blackout } from '$lib/features/blackout/ui';
 	import { Collection } from '$lib/features/rewards/ui';
-	import Boot from '$lib/app/screens/Boot.svelte';
+	import { Breach } from '$lib/features/intrusion/ui';
 	import Interactive from '$lib/app/screens/Interactive.svelte';
 	import { IdentityScan } from '$lib/features/identity/ui';
 	import { scanRequest, verifyIdentity } from '$lib/features/identity';
@@ -105,6 +105,7 @@
 				intro={arriving}
 				onintroend={() => commands.dispatch('scene.endCinematic', {})}
 				station={$story.station}
+				look={$story.look}
 				speaker={$story.message?.who}
 			/>
 			{#if scene}
@@ -163,7 +164,7 @@
 
 <!-- one boot screen, over whatever is loading beneath it (mounting it twice would restart it) -->
 {#if $experience.app === 'boot'}
-	<div class="boot-cover"><Boot {appName} ondone={experience.booted} /></div>
+	<div class="boot-cover"><Breach {appName} ondone={experience.booted} /></div>
 {/if}
 
 <!-- a way out to the plain version, and the sound switch, from anywhere in this one -->

@@ -194,3 +194,29 @@ describe('being frozen and thrown back', () => {
 		expect(body.bound).toBe('plaza:edge');
 	});
 });
+
+describe('told somewhere else while on the way', () => {
+	it('turns for it from where it is, without being put anywhere', () => {
+		const body = createAvatar();
+		body.go('edge');
+		run(body, 3);
+		const at = [...body.at];
+		expect(body.go('harbour')).toMatchObject({ ok: true });
+		expect(body.at).toEqual(at);
+		run(body, 30);
+		expect(body.node).toBe('plaza:harbour');
+	});
+
+	it('carries on when told the same place again, no shorter and no longer', () => {
+		const [once, twice] = [createAvatar(), createAvatar()];
+		once.go('edge');
+		twice.go('edge');
+		run(once, 3);
+		run(twice, 3);
+		twice.go('edge', true);
+		once.setRunning(true);
+		run(once, 2);
+		run(twice, 2);
+		twice.at.forEach((v, i) => expect(v).toBeCloseTo(once.at[i], 0));
+	});
+});

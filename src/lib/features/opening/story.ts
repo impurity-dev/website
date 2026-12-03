@@ -2,6 +2,7 @@ import { Machine, type StateDef } from '$lib/core/machine';
 import { MAX_STEP } from '$lib/core/time';
 import { MERCY, Sweep } from '$lib/features/stealth';
 import type { Sight } from '$lib/features/stealth';
+import { createOutside, type LookId, type Spot } from './outside';
 import { BEATS, CAUGHT_LINES, COVER_LINES, LAST_COVER, TIPS } from './script';
 import type { Beat, BeatId, Place, Speaker, TipId } from './script';
 
@@ -15,7 +16,11 @@ export type StorySnapshot = {
 	beat: BeatId | undefined;
 	finished: boolean;
 	place: Place;
-	station: number | undefined;
+	station: number | Spot | undefined;
+	/** What the head is turned to, out on the water. */
+	look: LookId | undefined;
+	/** A line worth trying, where no one word goes on. */
+	suggest: string | undefined;
 	/** What is being said, if anything. */
 	message: Message | undefined;
 	/** Changes with every new thing said. */
@@ -31,6 +36,8 @@ export type Reply = {
 	handled: boolean;
 	lines?: string[];
 	error?: string;
+	/** There is something to read: the log is opened for it. */
+	show?: boolean;
 };
 
 export type StoryEvent = 'caught' | 'moved' | 'finished';
@@ -59,6 +66,7 @@ type Stretch = `cover${number}`;
 /** Commands that are safe to use at any point of the opening. */
 const HARMLESS = [
 	'help',
+	'close',
 	'turn',
 	'step',
 	'ls',
@@ -136,6 +144,8 @@ const IDLE: StorySnapshot = {
 	finished: false,
 	place: 'hub',
 	station: undefined,
+	look: undefined,
+	suggest: undefined,
 	message: undefined,
 	serial: 0,
 	command: undefined,
@@ -158,6 +168,8 @@ export class Story {
 	/** Crossing the cover of the approach. */
 	private readonly cover: Machine<Stretch, StoryInput>;
 	private readonly sweep = new Sweep();
+	/** The water outside, wandered before anything notices: a child of the first beat. */
+	readonly outside = createOutside();
 	/** What the crew says once it is over, one tip at a time. */
 	private readonly tips: Machine<'quiet' | 'showing', TipInput>;
 	private state: StorySnapshot = IDLE;
@@ -202,7 +214,7 @@ export class Story {
 			states[beat.id] = {
 				to: next === 'over' ? ['over'] : [next, 'over'],
 				enter: () => this.arrive(beat),
-				child: beat.id === 'approach' ? this.cover : undefined,
+				child: beat.id === 'approach' ? this.cover : beat.id === 'roam' ? this.outside : undefined,
 				on: {
 					tick: ({ dt }) => {
 						this.elapsed += Math.min(MAX_STEP, dt);
@@ -316,11 +328,13 @@ export class Story {
 			beat: id,
 			finished: false,
 			place: beat.place,
-			station: beat.station,
+			station: beat.stays ? this.state.station : beat.station,
+			look: beat.look,
+			suggest: id === 'roam' ? 'ls' : undefined,
 			command: beat.command,
 			message: { who: beat.who, text: beat.text },
 			serial: this.state.serial + 1,
-			sight: id === 'approach' ? 'clear' : id === 'seen' || id === 'rescue' ? 'sweeping' : undefined
+			sight: beat.sight
 		});
 	};
 
@@ -333,6 +347,10 @@ export class Story {
 	private hear = (beat: Beat, next: Step, line: string, unseen: boolean): Step | void => {
 		const [name = '', ...rest] = line.trim().toLowerCase().split(/\s+/);
 		if (name === 'skip') return this.skipping();
+		if (beat.id === 'roam') {
+			const wandered = this.wander(line);
+			if (wandered) return;
+		}
 		if (name === beat.command && !rest.length) {
 			// the approach has its own way of going on, the next stretch of cover
 			if (beat.id === 'approach') return void this.cover.send({ type: 'move', unseen });
@@ -344,7 +362,8 @@ export class Story {
 			this.reply = { handled: true, lines: ['you keep your head down.'] };
 			return;
 		}
-		if (HARMLESS.includes(name)) {
+		// bare `open` only shows the log; `open <file>` would leave the scene
+		if (HARMLESS.includes(name) || (name === 'open' && !rest.length)) {
 			this.reply = { handled: false };
 			return;
 		}
@@ -358,6 +377,23 @@ export class Story {
 				? `waiting for '${beat.command}' ('skip' ends the tutorial)`
 				: "hold on ... ('skip' ends the tutorial)"
 		};
+	};
+
+	/** A line typed out on the water. True if it was a word of the water. */
+	private wander = (line: string) => {
+		const heard = this.outside.hear(line);
+		if (!heard.ours) return false;
+		this.reply = { handled: true, lines: heard.lines, error: heard.error, show: true };
+		const spot = this.outside.spot;
+		const waded = spot !== this.state.station;
+		this.set({
+			station: spot,
+			look: heard.look ?? (waded ? undefined : this.state.look),
+			suggest: this.outside.suggest()
+		});
+		// done enough: it begins to stir, once this line has been answered
+		if (this.outside.noticed) this.steps.send({ type: 'next' });
+		return true;
 	};
 
 	/** A try at leaving stretch `n` of the cover. */
@@ -407,6 +443,8 @@ export class Story {
 			finished: true,
 			place: 'hub',
 			station: undefined,
+			look: undefined,
+			suggest: undefined,
 			command: undefined,
 			sight: undefined,
 			message: undefined,

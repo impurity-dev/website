@@ -92,6 +92,16 @@ describe('CameraController', () => {
 			expect(controller.lookedAway).toBe(false);
 		});
 
+		it('says where the head is before the tip, for a flight to start from', () => {
+			const { controller } = eyes();
+			controller.setPose(START);
+			controller.head().target.forEach((v, i) => expect(v).toBeCloseTo(START.target[i]));
+			// flown from there, the first frame of a flight is what was already seen
+			const seen = controller.pose();
+			controller.setPose(controller.head(), 0);
+			expectPoseClose(controller.pose(), seen);
+		});
+
 		it('turns by what is asked, and comes back to face ahead', () => {
 			const { controller } = eyes();
 			controller.turn(Math.PI / 2);

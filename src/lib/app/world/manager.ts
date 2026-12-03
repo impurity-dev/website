@@ -42,9 +42,24 @@ export class ViewportManager {
 			commands.handle('world.step', ({ way }) => void this.controller.step(way)),
 			commands.handle('world.turn', ({ way }) => this.controller.turn(way)),
 			events.on('shell.facing', (facing) => this.controller.face(facing)),
+			// with no body to be seen, the head is how a typed thing is seen to be done
+			commands.handle('world.gesture', ({ name }) => this.controller.gesture(name)),
+			events.on('rewards.taken', () => this.controller.gesture('take')),
+			events.on('hub.worked', () => this.controller.gesture('work')),
+			events.on('hub.solved', ({ toward }) => {
+				this.controller.gesture('solved');
+				this.controller.glance(toward);
+			}),
+			events.on('watcher.acted', ({ what }) => {
+				if (what === 'evaded' || what === 'escaped') this.controller.gesture('dodge');
+				if (what === 'seen' || what === 'scare') this.controller.gesture('jolt');
+			}),
 			events.on('shell.aimed', (aim) => this.controller.aim(aim)),
 			events.on('shell.viewed', (view) => this.controller.lookAt(view)),
-			events.on('shell.pinged', (ping) => this.controller.ping(ping)),
+			events.on('shell.pinged', (ping) => {
+				this.controller.ping(ping);
+				this.controller.gesture('sweep');
+			}),
 			events.on('city.signalled', ({ way }) => this.controller.setSignal(way?.from, way?.to)),
 			events.on('city.viewed', ({ ward, looking }) =>
 				this.controller.cityView(looking ? ward : undefined)

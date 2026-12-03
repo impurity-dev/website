@@ -3,6 +3,7 @@ import {
 	MAX_ELEVATION,
 	MIN_ELEVATION,
 	NO_ORBIT,
+	lookPose,
 	orbitPose,
 	type Orbit,
 	type Pose
@@ -41,6 +42,7 @@ export class CameraController {
 	private goal: Orbit = { ...NO_ORBIT };
 	private orbit: Orbit = { ...NO_ORBIT };
 	private drag: { id: number; x: number; y: number } | undefined;
+	private level: Pose | undefined;
 
 	constructor(scene: SceneContext, initial: Pose) {
 		this.camera = createFreeCamera(toVec3(initial.position), toVec3(initial.target));
@@ -66,6 +68,12 @@ export class CameraController {
 		canvas.style.cursor = 'grab';
 		canvas.style.touchAction = 'none';
 	};
+
+	/**
+	 * Where the head is before the page's tip: what a flight or a glide must start from, or the
+	 * view would be tipped twice and drop as it set off.
+	 */
+	head = (): Pose => (this.firstPerson && this.level) || this.pose();
 
 	pose = (): Pose => {
 		const { position: p, target: t } = this.camera;
@@ -108,6 +116,7 @@ export class CameraController {
 	 * the page takes from the foot of the view, and never leaned or dollied.
 	 */
 	private setHead = (base: Pose, { yaw, pitch }: Orbit) => {
+		this.level = lookPose(base, { yaw, pitch, zoom: 1 });
 		const { position, target } = framed(base, this.camera.fov, yaw, pitch);
 		this.camera.position.set(...position);
 		this.camera.target.set(...target);
