@@ -3,13 +3,16 @@
 #include<voxel>
 #include<fog>
 #include<swell-light>
+#include<turn>
 
 @fragment
 fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let time = shaderUniforms.time;
     let n = normalize(input.vNormal);
     let edge = edgeMask(input.vLocalPos, 0.05);
-    let accent = shaderUniforms.accent.rgb;
+    // the calm world's light, or the angry one's where the change has reached
+    let anger = angerAt(input.vWorldPos);
+    let accent = mix(shaderUniforms.calmAccent.rgb, shaderUniforms.accent.rgb, anger);
 
     // the world's own dark stone, lit smoothly from above: no per-cell variation at all
     let sunDir = normalize(vec3<f32>(-0.3, 1.0, -0.2));
@@ -69,6 +72,9 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         col = vec3<f32>(0.03, 0.03, 0.04) + tint * edge * 0.9 + tint * (0.12 + 0.1 * input.vAlong);
         if (visor) { col = mix(tint, vec3<f32>(1.0), 0.6) * 2.4; }
     }
+
+    // the front of the change burns along every edge as it passes
+    col += vec3<f32>(1.0, 0.18, 0.3) * turnEdge(input.vWorldPos) * (0.08 + edge * 1.4);
 
     col = applyFog(col, input.fFogDistance);
     // the heights are lost in the cloud: they give themselves to the fog before they are seen

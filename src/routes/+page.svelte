@@ -189,6 +189,7 @@
 	<Dive
 		from={diving.from}
 		oncovered={() => diving && experience.grant(diving.alias)}
+		onlight={() => commands.dispatch('world.materialise', {})}
 		ondone={() => (diving = undefined)}
 	/>
 {/if}

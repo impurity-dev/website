@@ -23,6 +23,14 @@ import { applyTheme, patrolAround, pushPose, type Realm } from '$lib/engine/scen
 import { createSafehouseRealm } from '$lib/features/opening/world';
 import { add3, len3, sub3 } from '$lib/engine/voxels/shapes';
 import { DUCK, LOOK_AT, OUTSIDE, STATIONS } from '$lib/features/opening/world';
+import {
+	distanceTo,
+	EYES,
+	pointOn,
+	walkToward,
+	type ShoreId,
+	type Walk
+} from '$lib/features/opening';
 import type { LookId, Spot as Wading } from '$lib/features/opening';
 import type { Pose } from '$lib/engine/cameras/director';
 import { createSkillsRealm } from '$lib/features/places/world';
@@ -100,10 +108,21 @@ const standOf = (stand: Stand): Pose =>
 	typeof stand === 'number' ? STATIONS[stand] : OUTSIDE[stand];
 /** How far round the head comes to what the story has it look at. */
 const DIRECTED = 0.92;
+/** Seconds for the world to resolve round you out of the dive's light. */
+const RESOLVE_SECONDS = 1.8;
 /** How something out on the water is named to the head. */
 const WATER = 'water:';
 /** How the visitor goes from one stand to the next on the water, and on into the harbour. */
 const WADE = { speed: 80, turn: 1.8 } as const;
+/** Walking the causeway: units a second, the length of a step, and how much the eyes rise with it. */
+const PACE = 20;
+const STRIDE = 6;
+const BOB = 0.28;
+/** The longest the walk home to the harbour takes, however far out you are (skipping, say). */
+const HOMEWARD = 8;
+/** The place on the causeway that each stand of the opening is. */
+const shoreOf = (stand: Stand): ShoreId =>
+	typeof stand === 'number' ? (['landing', 'hull', 'pylon', 'wheel'] as const)[stand] : stand;
 
 /** How surely resting the pointer on a door reaches for it. */
 const HOVER_STRENGTH = 0.75;
@@ -201,10 +220,10 @@ export class EntryController extends Controller {
 				exit: (to) => {
 					if (to === undefined) this.glide = undefined;
 				},
+				// out on the water you stand on the causeway: on coming to it, wherever you were put
 				enter: () => {
-					if (this.arriving) this.glide = undefined;
-					else this.glide ??= this.current === this.hub ? this.camera?.head() : undefined;
-					this.arriving = false;
+					this.glide = undefined;
+					this.walk = undefined;
 				},
 				// ducking while it looks
 				on: {
@@ -215,19 +234,21 @@ export class EntryController extends Controller {
 					glide: ({ delta, ducked }) => {
 						if (this.current !== this.hub) return;
 						const stand = standOf(this.station!);
-						const low: Pose = {
-							...stand,
-							position: add3(stand.position, [0, ducked && this.station ? -DUCK : 0, 0])
-						};
-						this.follow(
-							this.directed ? towards(low, LOOK_AT[this.directed], DIRECTED) : low,
-							delta
-						);
+						this.walkTo(shoreOf(this.station!), delta, PACE, (eyes) => {
+							const low: Pose = {
+								position: add3(eyes, [0, ducked && this.station ? -DUCK : 0, 0]),
+								target: stand.target
+							};
+							return this.directed ? towards(low, LOOK_AT[this.directed], DIRECTED) : low;
+						});
 					}
 				}
 			},
 			returning: {
 				to: ['standing', 'home'],
+				enter: () => {
+					this.homePace = undefined;
+				},
 				exit: (to) => {
 					if (to === undefined) this.glide = undefined;
 				},
@@ -236,12 +257,17 @@ export class EntryController extends Controller {
 						this.station = station;
 						return station === undefined ? undefined : 'standing';
 					},
+					// on along the causeway into the harbour, where the city's own view takes over
 					glide: ({ delta }) => {
 						if (this.current !== this.hub) return;
-						if (!this.glide) return 'home';
-						const wanted = this.current!.rig(this.rigTime);
-						this.follow(wanted, delta);
-						if (len3(sub3(this.glide!.position, wanted.position)) < 0.6) return 'home';
+						if (!this.glide || !this.walk) return 'home';
+						// as fast as it takes to be home in time, worked out once, then held
+						this.homePace ??= Math.max(PACE, (distanceTo('harbour') - this.walk.s) / HOMEWARD);
+						const pace = this.homePace;
+						const arrived = this.walkTo('harbour', delta, pace, () =>
+							this.current!.rig(this.rigTime)
+						);
+						if (arrived) return 'home';
 					}
 				}
 			}
@@ -271,8 +297,9 @@ export class EntryController extends Controller {
 	private requested: Stand | undefined;
 	/** What the story has the head turned to, out on the water. */
 	private directed: LookId | undefined;
-	/** The first stand of a visit is simply where you are. */
-	private arriving = false;
+	/** Where the feet are on the causeway, out on the water. */
+	private walk: Walk | undefined;
+	private homePace: number | undefined;
 	/** A frame of gliding took the camera, so the realm's own view must not. */
 	private guided = false;
 	/** Gliding from one stand to the next (or home), rather than following a rig. */
@@ -454,6 +481,26 @@ export class EntryController extends Controller {
 		this.onVisor(visor);
 	};
 
+	/** The world being made anew round the camera: how far into it, of how long. */
+	private resolving: { elapsed: number } | undefined;
+
+	/** Make the world anew round where the camera stands: its blocks fly in to their places. */
+	materialise = () => {
+		if (prefersLessMotion() || !this.hub) return;
+		this.resolving = { elapsed: 0 };
+	};
+
+	/** One frame of the world resolving: undone at first, whole by the end. */
+	private resolve = (delta: number) => {
+		const resolving = this.resolving;
+		if (!resolving || this.jump || !this.camera) return;
+		resolving.elapsed += Math.min(MAX_INTRO_STEP, delta);
+		const t = Math.min(1, resolving.elapsed / RESOLVE_SECONDS);
+		const amount = 1 - t * t * (3 - 2 * t);
+		this.current?.chaos?.(amount, this.camera.pose().position, 0);
+		if (t >= 1) this.resolving = undefined;
+	};
+
 	/** Turn the head to something out on the water, as the story directs; nothing lets it be. */
 	direct = (look: LookId | undefined) => (this.directed = look);
 
@@ -468,16 +515,44 @@ export class EntryController extends Controller {
 	setStation = (station: Stand | undefined) => {
 		if (station === this.requested) return;
 		this.requested = station;
-		if (station === 'landing' && this.stance.is('home')) this.arriving = true;
 		this.mode.send({ type: 'stand', station });
 		this.rigTime = 0;
 		this.camera?.resetOrbit();
 	};
 
-	/** Walk toward where the stance wants the eyes: the head comes round, and the feet follow. */
+	/**
+	 * Walk along the causeway toward a place, as a walker does: the feet on the ground at a walking
+	 * pace, a rise and fall with each step and a footfall to go with it, eyes ahead while going and
+	 * on what the place is for once there. True once there.
+	 */
+	private walkTo = (to: ShoreId, delta: number, pace: number, there: (eyes: Vec3Tuple) => Pose) => {
+		const goal = distanceTo(to);
+		const before = this.walk ?? { s: goal, walked: 0 };
+		this.walk = walkToward(before, goal, delta, prefersLessMotion() ? pace * 4 : pace);
+		const moving = this.walk.s !== before.s;
+		const { at, heading } = pointOn(this.walk.s);
+		const stride = this.walk.walked / STRIDE;
+		if (Math.floor(stride) !== Math.floor(before.walked / STRIDE))
+			this.events.emit('city.step', {});
+		const bob = moving && !prefersLessMotion() ? Math.abs(Math.sin(stride * Math.PI)) * BOB : 0;
+		const eyes: Vec3Tuple = [at[0], at[1] + EYES + bob, at[2]];
+		const wanted: Pose = moving
+			? {
+					position: eyes,
+					target: [eyes[0] + heading[0] * 40, eyes[1] + 1.5, eyes[2] + heading[1] * 40]
+				}
+			: there(eyes);
+		this.follow({ ...wanted, position: eyes }, delta);
+		return !moving;
+	};
+
+	/** The eyes are where the feet put them; only the head comes round, never faster than a head does. */
 	private follow = (wanted: Pose, delta: number) => {
 		this.guided = true;
-		this.glide = stride(this.glide ?? wanted, wanted, delta, WADE);
+		const from = this.glide ?? wanted;
+		const moved = sub3(wanted.position, from.position);
+		const carried: Pose = { position: wanted.position, target: add3(from.target, moved) };
+		this.glide = stride(carried, wanted, delta, WADE);
 		this.camera!.setPose(this.headFor(this.glide, delta), 0);
 	};
 
@@ -598,6 +673,7 @@ export class EntryController extends Controller {
 		this.current.fit?.(this.aspect);
 		if (!this.jump) this.camera.setFov(this.current.fov ?? BASE_FOV);
 		this.reach();
+		this.resolve(delta);
 		this.current.update(held ? delta * INTERCEPT.worldRate : delta);
 		if (snapshot) this.current.watch?.(snapshot, delta);
 		this.hunt(delta, snapshot, this.view(this.camera.fov));

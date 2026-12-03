@@ -2,6 +2,7 @@
 #include<ocean-wave>
 #include<voxel>
 #include<chaos>
+#include<turn>
 
 @vertex
 fn mainVertex(input: VertexInput) -> VertexOutput {
@@ -9,7 +10,9 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     let finalWorld = instanceWorld(input);
 
     var center = finalWorld * vec4<f32>(0.0, 0.0, 0.0, 1.0);
-    let sea = oceanSurface(center.xz, time);
+    // calm, it is flat ground that does not move; where the world has turned it is the sea
+    let anger = angerAt(center.xyz);
+    let sea = oceanSurface(center.xz, time) * anger;
     center.y += sea.x;
 
     // Water deep inside the walls can never be seen.
