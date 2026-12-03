@@ -12,7 +12,6 @@ import type { CommandBus } from '$lib/core/messaging/command-bus';
 import type { WorldCommands, WorldEvents } from '$lib/engine/messages';
 import type { OpeningCommands, OpeningReplies, StoryEvents } from '$lib/features/opening';
 import type { RewardCommands, RewardId, RewardReplies } from '$lib/features/rewards';
-import type { SearchCommands, SearchEvents, SearchReplies } from '$lib/features/search';
 import type { ShellCommands, ShellEvents } from '$lib/features/terminal';
 import type { WatcherCommands, WatcherEvents, WatcherReplies } from '$lib/features/watcher';
 import type { FightCommands, FightReplies } from '$lib/features/blackout';
@@ -22,13 +21,11 @@ import type { HubCommands, HubEvents, HubReplies } from '$lib/features/hub';
 
 /** Handled by the director, which alone starts and stops scenes. */
 export type SceneCommands = {
-	/** Search a district for its door. */
-	'scene.search': { realm: string };
 	/** Walk up to the last fight with what has been collected. */
 	'scene.blackout': { held: readonly RewardId[] };
-	/** Give up a search or a fight; a search walks you back to the hub. */
+	/** Give up the fight. */
 	'scene.leave': Record<string, never>;
-	/** The shell is going somewhere itself, so any search or fight is over. */
+	/** The shell is going somewhere itself, so any fight is over. */
 	'scene.depart': Record<string, never>;
 	/** Play the arrival cinematic. */
 	'scene.cinematic': Record<string, never>;
@@ -44,7 +41,6 @@ export type Commands = ShellCommands &
 	SceneCommands &
 	WatcherCommands &
 	OpeningCommands &
-	SearchCommands &
 	FightCommands &
 	MapCommands &
 	CityCommands &
@@ -54,7 +50,6 @@ export type Commands = ShellCommands &
 /** What the commands that have an answer answer with. */
 export type Replies = WatcherReplies &
 	OpeningReplies &
-	SearchReplies &
 	FightReplies &
 	CityReplies &
 	HubReplies &
@@ -66,8 +61,7 @@ export type Events = ShellEvents &
 	WatcherEvents &
 	StoryEvents &
 	CityEvents &
-	HubEvents &
-	SearchEvents;
+	HubEvents;
 
 /** The two channels, passed around together. */
 export type Messaging = {

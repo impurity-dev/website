@@ -57,7 +57,8 @@ export type SystemHost = {
 		owns: (path: string) => boolean;
 		exec: (
 			name: 'ls' | 'cat',
-			path: string
+			path: string,
+			long?: boolean
 		) => { lines: string[]; error?: string; said: string[] } | undefined;
 	};
 };
@@ -124,6 +125,22 @@ export const createFsCommands = (
 		lsblk: [
 			'lsblk',
 			'List the disks (block devices) and the directory each is mounted on, if any.'
+		],
+		chmod: [
+			'chmod <mode> <file>',
+			'Set who may read, write and run a file. The mode is three digits: owner, group, everyone.',
+			'Each digit adds 4 (read), 2 (write) and 1 (run). 600 means only the owner may read and write.',
+			'ls -l shows the mode as -rw-------.'
+		],
+		ssh: [
+			'ssh [-i <key>] <host>',
+			'Log in to another machine with a private key. ssh ignores a key that others can read:',
+			'a private key must be readable by its owner alone.'
+		],
+		replay: [
+			'replay <log> [--from <offset>]',
+			'Bring an index up to date by reading its log from where the index stopped, in order.',
+			'An index is a view of the log: replaying it again, from anywhere, gives the same view.'
 		],
 		systemctl: [
 			'systemctl status|start|stop|restart <unit>',
@@ -230,8 +247,8 @@ export const createFsCommands = (
 	};
 
 	/** Ask the machine the city runs on about one of its own paths. */
-	const machine = (name: 'ls' | 'cat', path: string) => {
-		const reply = host.hub?.exec(name, path);
+	const machine = (name: 'ls' | 'cat', path: string, long = false) => {
+		const reply = host.hub?.exec(name, path, long);
 		if (!reply) return terminal.error(`${name}: not now`);
 		reply.lines.forEach((line) => terminal.print(line));
 		if (reply.error) terminal.error(reply.error);
@@ -255,7 +272,7 @@ export const createFsCommands = (
 			},
 			run: (args) => {
 				const { flags: f, rest } = flags(args);
-				if (rest[0] && host.hub?.owns(rest[0])) return machine('ls', rest[0]);
+				if (rest[0] && host.hub?.owns(rest[0])) return machine('ls', rest[0], f.includes('l'));
 				const path = rest[0] ? at(rest[0]) : state.dir;
 				const node = find(path)!;
 				if (node.kind === 'file') {

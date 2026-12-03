@@ -7,7 +7,6 @@ import {
 	BUILDINGS,
 	PITCH,
 	PLACES,
-	STOPS,
 	STREETS,
 	WARD,
 	along,
@@ -90,25 +89,6 @@ describe('the city plan', () => {
 		expect(along(path, 0)).toEqual(path[0]);
 		expect(along(path, lengthOf(path))).toEqual(path.at(-1));
 		expect(along(path, lengthOf(path) / 2)[0]).toBeCloseTo((path[0][0] + path[1][0]) / 2);
-	});
-
-	it('has a stop for every ward, wide and narrow, looking at its ward from outside it', () => {
-		expect(STOPS).toHaveLength(WARDS.length);
-		for (const stop of STOPS) {
-			const ward = placeOf(stop.ward);
-			for (const pose of [stop.wide, stop.narrow]) {
-				// the camera is not inside the ward's buildings
-				const inside =
-					Math.abs(pose.position[0] - ward.centre[0]) < WARD.width / 2 &&
-					Math.abs(pose.position[2] - ward.centre[2]) < WARD.depth / 2;
-				expect(inside, stop.ward).toBe(false);
-				expect(pose.position[1]).toBeGreaterThan(0);
-			}
-			// a narrow screen stands further back
-			const away = (p: { position: number[] }) =>
-				Math.hypot(p.position[0] - ward.centre[0], p.position[2] - ward.centre[2]);
-			expect(away(stop.narrow)).toBeGreaterThan(away(stop.wide));
-		}
 	});
 
 	it('lets you walk only to the next ward along a street, and to the west only in the Blackout', () => {

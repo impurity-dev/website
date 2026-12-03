@@ -121,3 +121,31 @@ export const pulseHeat = (m: { rate: number; failures: number; lag: number }) =>
 		1,
 		(m.rate / BUSIEST) * 0.7 + Math.min(0.6, m.failures * 0.25) + Math.min(0.5, m.lag / 600)
 	);
+
+/** How far apart the pulses of a way stand: a whole number of cells. */
+const PULSE_SPACING = CELL * 3;
+
+/** The pulses that run above a way, from where it starts to where it ends. */
+export const pulseCells = (street: Street): Cell[] => {
+	const total = lengthOf(street.path);
+	const height = SKYWAY[street.kind] + (street.kind === 'walk' ? 2 : 3.6);
+	const [kind, seed] = [kindOf(street), seedOfStreet(street)];
+	const cells = new Cells();
+	for (let d = 0; d <= total; d += PULSE_SPACING) {
+		const [x, , z] = along(street.path, d);
+		if (PLACES.some((w) => Math.hypot(x - w.centre[0], z - w.centre[2]) < CLEAR)) continue;
+		cells.add(x, height, z, d / total, seed, kind);
+	}
+	return cells.out;
+};
+
+/**
+ * How bright the pulses of a way burn: out with the way, hotter with its traffic, and throbbing
+ * where the signal the visitor is listening to runs.
+ */
+export const pulsePower = (m: {
+	alive: boolean;
+	heat: number;
+	signalled: boolean;
+	time: number;
+}) => (m.signalled ? 8 + 4 * Math.sin(m.time * 6) : m.alive ? 3 + 4 * m.heat : 0.03);

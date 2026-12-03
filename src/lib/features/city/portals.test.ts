@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Kind } from '$lib/engine/voxels/lattice';
 import { BUILDINGS as SECTION_BUILDINGS } from '$lib/features/topology';
-import { buildingOf, stopOf } from './plan';
+import { buildingOf } from './plan';
+import { EYE_HEIGHT, thresholdOf } from './nav';
 import { DOORS, doorCells, doorMouth, portalCells, seedOfDoor, STANDOFF } from './portals';
 
 describe('the five doors', () => {
@@ -78,23 +79,15 @@ describe('the five doors', () => {
 		}
 	});
 
-	it('are on the lattice, and stand clear of every camera stop', () => {
+	it('are on the lattice, and leave room to stand at their thresholds', () => {
 		const cells = portalCells();
 		expect(cells.filter((c) => c.at.some((v) => v % 1.5 !== 0))).toEqual([]);
 		for (const section of DOORS) {
-			const ward = buildingOf(SECTION_BUILDINGS[section].machine).ward;
-			for (const pose of [stopOf(ward).wide, stopOf(ward).narrow])
-				expect(
-					cells.filter(
-						(c) =>
-							Math.hypot(
-								c.at[0] - pose.position[0],
-								c.at[1] - pose.position[1],
-								c.at[2] - pose.position[2]
-							) < 16
-					),
-					section
-				).toEqual([]);
+			const [x, y, z] = thresholdOf(section);
+			expect(
+				cells.filter((c) => Math.hypot(c.at[0] - x, c.at[1] - (y + EYE_HEIGHT), c.at[2] - z) < 4),
+				section
+			).toEqual([]);
 		}
 	});
 });

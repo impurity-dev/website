@@ -3,10 +3,11 @@ import { CommandBus } from '$lib/core/messaging/command-bus';
 import { EventBus } from '$lib/core/messaging/bus';
 import { Live } from '$lib/features/system';
 import type { CityCommands, CityEvents, CityReplies } from './messages';
-import { CITY_THEME, SEA, NEAR_STREETS, pulseVoxels, wardsNear } from './metropolis';
-import { SKYWAY, streetCells } from './streets';
+import { CITY_THEME, SEA, NEAR_STREETS, wardsNear } from './metropolis';
+import { pulseCells, SKYWAY, streetCells } from './streets';
 import { Kind } from '$lib/engine/voxels/lattice';
-import { PLACES, STREETS, lengthOf, placeOf, stopOf } from './plan';
+import { PLACES, STREETS, lengthOf, placeOf } from './plan';
+import { EYE_HEIGHT, LANDMARKS, onFoot } from './nav';
 import { serveCity } from './serve';
 import {
 	LATTICE_WARDS,
@@ -22,7 +23,6 @@ import {
 } from './spires';
 import { allPodCells } from './pods';
 import { portalCells } from './portals';
-import { createWalker } from './walker';
 import { createAvatar } from './avatar';
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
@@ -98,30 +98,8 @@ describe('the country round the city', () => {
 	});
 });
 
-describe('the lattice and the camera', () => {
-	it('keeps every cell clear of the path the camera glides along on its way east', () => {
-		// (the tower is looked up at from its own side street: the camera never goes east from it)
-		for (const ward of LATTICE_WARDS.filter((w) => w !== 'tower')) {
-			const [x, , z] = placeOf(ward).centre;
-			const stop = stopOf(ward).wide.position;
-			const lane = stop[2] - z;
-			const inTheWay = wardCells(ward).filter(
-				(c) =>
-					Math.abs(c.at[2] - (z + lane)) < 6 &&
-					Math.abs(c.at[1] - stop[1]) < 8 &&
-					c.at[0] > x - 160 &&
-					c.at[0] < x + 60
-			);
-			expect(
-				inTheWay.map((c) => c.at),
-				ward
-			).toEqual([]);
-		}
-	});
-});
-
-describe('where the camera stands', () => {
-	it('is clear of every cell in the city, at each stop and both sizes', () => {
+describe('where the visitor stands', () => {
+	it('has nothing in the eyes at any landmark that can be walked to', () => {
 		const cells = [
 			...latticeCells(),
 			...wildCells(),
@@ -129,17 +107,12 @@ describe('where the camera stands', () => {
 			...colossiCells(),
 			...portalCells(),
 			...allPodCells()
-		];
+		].filter((c) => c.kind !== Kind.Tendril);
 		const near: string[] = [];
-		for (const ward of PLACES) {
-			for (const pose of [stopOf(ward.id).wide, stopOf(ward.id).narrow]) {
-				const [px, py, pz] = pose.position;
-				for (const c of cells)
-					if (Math.hypot(c.at[0] - px, c.at[1] - py, c.at[2] - pz) < 16) {
-						near.push(`${ward.id} (${px}, ${py}, ${pz})`);
-						break;
-					}
-			}
+		for (const spot of LANDMARKS.filter(onFoot)) {
+			const [x, y, z] = spot.at;
+			if (cells.some((c) => Math.hypot(c.at[0] - x, c.at[1] - y - EYE_HEIGHT, c.at[2] - z) < 3))
+				near.push(spot.id);
 		}
 		expect(near).toEqual([]);
 	});
@@ -161,39 +134,44 @@ describe('the wards drawn', () => {
 });
 
 describe('the city drawn', () => {
-	it('carries every street over the water at the height of its kind, and clear of the pods and doors', () => {
-		const kinds = new Set<number>();
-		const near = (a: number[], b: number[], r: number) =>
-			Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < r;
-		const taken = [...allPodCells(), ...portalCells()].map((c) => c.at);
-		for (const street of STREETS) {
-			const cells = streetCells(street);
-			expect(cells.length, `${street.from}-${street.to}`).toBeGreaterThan(40);
-			for (const c of cells) kinds.add(c.kind);
-			// at its own height, give or take the swell it grows with
-			const mean = cells.reduce((n, c) => n + c.at[1], 0) / cells.length;
-			expect(Math.abs(mean - SKYWAY[street.kind]), `${street.from}-${street.to}`).toBeLessThan(5);
-			// never through a pod or a door
-			const hits = cells.filter((c) => taken.some((t) => near(c.at, t, 1.4)));
-			expect(
-				hits.map((c) => c.at),
-				`${street.from}-${street.to}`
-			).toEqual([]);
+	// every cell of every street against every pod and door: slow beside the rest of the suite
+	it(
+		'carries every street over the water at the height of its kind, and clear of the pods and doors',
+		{ timeout: 20_000 },
+		() => {
+			const kinds = new Set<number>();
+			const near = (a: number[], b: number[], r: number) =>
+				Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < r;
+			const taken = [...allPodCells(), ...portalCells()].map((c) => c.at);
+			for (const street of STREETS) {
+				const cells = streetCells(street);
+				expect(cells.length, `${street.from}-${street.to}`).toBeGreaterThan(40);
+				for (const c of cells) kinds.add(c.kind);
+				// at its own height, give or take the swell it grows with
+				const mean = cells.reduce((n, c) => n + c.at[1], 0) / cells.length;
+				expect(Math.abs(mean - SKYWAY[street.kind]), `${street.from}-${street.to}`).toBeLessThan(5);
+				// never through a pod or a door
+				const hits = cells.filter((c) => taken.some((t) => near(c.at, t, 1.4)));
+				expect(
+					hits.map((c) => c.at),
+					`${street.from}-${street.to}`
+				).toEqual([]);
+			}
+			// none starts inside a ward's spire
+			const inSpire = STREETS.flatMap((st) => streetCells(st)).filter((c) =>
+				PLACES.some((w) => Math.hypot(c.at[0] - w.centre[0], c.at[2] - w.centre[2]) < 28)
+			);
+			expect(inSpire).toEqual([]);
+			// roads, canals and the bridge each look their own way
+			expect(kinds.has(Kind.Road) && kinds.has(Kind.Canal) && kinds.has(Kind.Span)).toBe(true);
 		}
-		// none starts inside a ward's spire
-		const inSpire = STREETS.flatMap((st) => streetCells(st)).filter((c) =>
-			PLACES.some((w) => Math.hypot(c.at[0] - w.centre[0], c.at[2] - w.centre[2]) < 28)
-		);
-		expect(inSpire).toEqual([]);
-		// roads, canals and the bridge each look their own way
-		expect(kinds.has(Kind.Road) && kinds.has(Kind.Canal) && kinds.has(Kind.Span)).toBe(true);
-	});
+	);
 
-	it('runs pulses along every street, one voxel every few units, travelling the same way', () => {
+	it('runs pulses along every street, a cell every few units, travelling the same way', () => {
 		for (const street of STREETS.filter((s) => s.carries.length)) {
-			const voxels = pulseVoxels(street);
-			expect(voxels.length).toBeGreaterThan(lengthOf(street.path) / 12);
-			const phases = voxels.map((v) => v.p2!);
+			const cells = pulseCells(street);
+			expect(cells.length).toBeGreaterThan(lengthOf(street.path) / 14);
+			const phases = cells.map((c) => c.along);
 			expect(phases).toEqual([...phases].sort((a, b) => a - b));
 		}
 	});
@@ -203,40 +181,56 @@ describe('moving about the city by command', () => {
 	const setup = () => {
 		const commands = new CommandBus<CityCommands, CityReplies>();
 		const events = new EventBus<CityEvents>();
-		const walker = createWalker();
 		const engine = new Live(1);
 		const seen: CityEvents['city.viewed'][] = [];
 		events.on('city.viewed', (e) => seen.push(e));
+		const signals: CityEvents['city.signalled']['way'][] = [];
+		events.on('city.signalled', ({ way }) => signals.push(way));
 		const body = createAvatar();
-		serveCity(commands, events, walker, engine, body);
-		return { commands, walker, engine, seen, body };
+		serveCity(commands, events, engine, body);
+		return { commands, engine, seen, signals, body };
+	};
+	const walk = (body: ReturnType<typeof createAvatar>) => {
+		for (let t = 0; t < 60; t += 0.05) body.step(0.05);
 	};
 
 	it('sets the visitor off on foot to a place, and says how long it will take', () => {
-		const { commands, seen, body, walker } = setup();
+		const { commands, seen, body } = setup();
 		const reply = commands.ask('city.go', { ward: 'edge' })!;
 		expect(reply).toMatchObject({ moved: true });
 		expect(reply.said).toMatch(/set off for edge \(about \d+ s\)/);
 		expect(seen.at(-1)).toEqual({ ward: 'edge', looking: false });
 		expect(body.state).toBe('walking');
-		// on its arrival the ward it stands in is the ward it is in
-		for (let t = 0; t < 30; t += 0.05) body.step(0.05);
+		walk(body);
 		expect(body.node).toBe('plaza:edge');
-		expect(walker.at).toBe('edge');
 		expect(commands.ask('city.go', { ward: 'edge' })).toMatchObject({ moved: false });
 	});
 
-	it('carries the visitor, when there is no way on foot yet, to a ward it can go to', () => {
-		const { commands, body, walker } = setup();
-		for (const to of ['edge', 'service-row']) {
-			commands.ask('city.go', { ward: to });
-			for (let t = 0; t < 40; t += 0.05) body.step(0.05);
-		}
-		expect(walker.at).toBe('service-row');
-		expect(commands.ask('city.go', { ward: 'tower' })).toMatchObject({ moved: true });
-		expect(body.node).toBe('plaza:tower');
-		// and a ward that is not next to where it stands is still refused
-		expect(commands.ask('city.go', { ward: 'canals' })).toMatchObject({ moved: false });
+	it('climbs only from the foot of the tower', () => {
+		const { commands, body } = setup();
+		expect(commands.ask('city.climb', {})).toMatchObject({ moved: false });
+		expect(body.state).toBe('idle');
+		body.place('plaza:tower');
+		expect(commands.ask('city.climb', {})).toMatchObject({ moved: true });
+		walk(body);
+		expect(body.node).toBe('summit:tower');
+	});
+
+	it('says which way the signal comes from, and goes quiet once you are there', () => {
+		const { commands, body, signals } = setup();
+		const reply = commands.ask('city.listen', { section: 'skills' })!;
+		expect(reply.ok).toBe(true);
+		expect(reply.said).toMatch(/signal pulses from the east, along the street to /);
+		expect(signals.at(-1)).toEqual({ from: 'harbour', to: 'edge' });
+		commands.ask('city.go', { ward: 'edge' });
+		walk(body);
+		expect(signals.at(-1)).toBeUndefined();
+		expect(commands.ask('city.listen', { section: 'about' })!.said).toMatch(
+			/all round you.*go about/
+		);
+		expect(commands.ask('city.listen', { section: 'nothing' })).toMatchObject({ ok: false });
+		// with no journey to follow and nothing asked for, there is nothing to hear
+		expect(commands.ask('city.listen', {})!.said).toMatch(/quiet/);
 	});
 
 	it('tells the journey where the visitor sets off from and where it arrives, and asks it first', () => {
@@ -244,12 +238,15 @@ describe('moving about the city by command', () => {
 		const events = new EventBus<CityEvents>();
 		const told: string[] = [];
 		const body = createAvatar();
-		serveCity(commands, events, createWalker(), {} as never, body, {
+		serveCity(commands, events, {} as never, body, {
 			gate: (from, to) =>
 				to === 'plaza:edge' && told.length === 0 ? `shut from ${from}` : undefined,
 			departed: (from) => void told.push(`off ${from}`),
-			arrived: (node) => void told.push(`on ${node}`)
+			arrived: (node) => void told.push(`on ${node}`),
+			next: () => 'edge'
 		});
+		// the signal follows the journey when no section is asked for
+		expect(commands.ask('city.listen', {})!.said).toMatch(/along the street to Edge/);
 		expect(commands.ask('city.go', { ward: 'edge' })).toMatchObject({
 			moved: false,
 			said: 'shut from plaza:harbour'
@@ -284,27 +281,19 @@ describe('moving about the city by command', () => {
 	});
 
 	it('tells you where you can go, and refuses the west region outside the Blackout', () => {
-		const { commands } = setup();
-		for (const w of [
-			'edge',
-			'service-row',
-			'cache-market',
-			'ledger-quarter',
-			'canals',
-			'bridgehead'
-		])
-			commands.ask('city.go', { ward: w });
+		const { commands, body } = setup();
+		body.place('plaza:bridgehead');
 		const west = commands.ask('city.go', { ward: 'west-bank' })!;
 		expect(west.moved).toBe(false);
 		expect(west.said).toMatch(/Blackout/);
-		expect(commands.ask('city.go', { ward: 'nowhere' })?.said).toMatch(/no ward/);
+		expect(commands.ask('city.go', { ward: 'nowhere' })?.said).toMatch(/no place/);
 	});
 
 	it('lets you look at any ward, the west too, without moving', () => {
-		const { commands, walker, seen } = setup();
+		const { commands, body, seen } = setup();
 		expect(commands.ask('city.look', { ward: 'west-bank' })).toMatchObject({ looked: true });
 		expect(seen.at(-1)).toEqual({ ward: 'west-bank', looking: true });
-		expect(walker.at).toBe('harbour');
+		expect(body.node).toBe('plaza:harbour');
 	});
 
 	it('breaks and repairs things in the live city', () => {

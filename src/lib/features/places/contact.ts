@@ -11,7 +11,7 @@ import { ball, box, ring, strut } from './blocks';
 import { PlaceRealm, type PlaceLayout, type Prop } from './place-realm';
 import type { RealmTheme } from '$lib/engine/scene/realm';
 import { motes, Motion, type Random } from '$lib/engine/voxels/shapes';
-import type { Voxel } from '$lib/engine/voxels/voxel-field';
+import type { Voxel } from '$lib/engine/voxels/block';
 
 export const CONTACT_THEME: RealmTheme = {
 	accent: [0.75, 0.9, 1],
@@ -163,14 +163,12 @@ export const createContactRealm = (
 		shaders,
 		theme: CONTACT_THEME,
 		edge: [0.09, 0.13, 0.17],
-		origin: [MAST.x, 8, 0],
 		lamps: layout.props.map((p) => ({
 			path: p.path,
 			apex: [p.at[0], 40, p.at[2]],
 			tip: [p.at[0], 0, p.at[2]],
 			radius: 5
 		})),
-		patrol: { centre: [14, 0, 0], radius: 22, height: 26, floor: 0 },
-		breath: 0.015
+		patrol: { centre: [14, 0, 0], radius: 22, height: 26, floor: 0 }
 	});
 };

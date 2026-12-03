@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUSIEST, pulseHeat, wayPower } from './streets';
+import { BUSIEST, pulseHeat, pulsePower, wayPower } from './streets';
 
 describe('how a way shows its traffic', () => {
 	it('is dark when it has lost an end or is cut, dim when idle, and full at its busiest', () => {
@@ -20,5 +20,19 @@ describe('how a way shows its traffic', () => {
 		expect(pulseHeat({ rate: 0, failures: 2, lag: 0 })).toBeGreaterThan(calm);
 		expect(pulseHeat({ rate: 0, failures: 0, lag: 400 })).toBeGreaterThan(calm);
 		expect(pulseHeat({ rate: 99, failures: 99, lag: 9999 })).toBe(1);
+	});
+});
+
+describe('the pulses of a way', () => {
+	const at = (m: Partial<Parameters<typeof pulsePower>[0]>) =>
+		pulsePower({ alive: true, heat: 0, signalled: false, time: 0, ...m });
+
+	it('go out with the way, burn hotter with traffic, and throb where the signal runs', () => {
+		expect(at({ alive: false, heat: 1 })).toBeLessThan(0.1);
+		expect(at({ heat: 1 })).toBeGreaterThan(at({ heat: 0 }) + 1);
+		const throb = [0, 0.26, 0.79].map((time) => at({ signalled: true, time }));
+		expect(Math.max(...throb) - Math.min(...throb)).toBeGreaterThan(2);
+		// a signal is heard even along a way that has lost an end
+		expect(at({ alive: false, signalled: true })).toBeGreaterThan(1);
 	});
 });

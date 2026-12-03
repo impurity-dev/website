@@ -14,7 +14,7 @@ import { PlaceRealm, type PlaceLayout, type Prop } from './place-realm';
 import type { RealmTheme } from '$lib/engine/scene/realm';
 import { arcSlots } from './slots';
 import { add3, mixRgb, Motion, radial, scale3, type Random } from '$lib/engine/voxels/shapes';
-import type { Voxel } from '$lib/engine/voxels/voxel-field';
+import type { Voxel } from '$lib/engine/voxels/block';
 
 export const SKILLS_THEME: RealmTheme = {
 	accent: [0.22, 1, 0.35],
@@ -185,7 +185,6 @@ export const createSkillsRealm = (
 		theme: SKILLS_THEME,
 		edge: [0.035, 0.17, 0.06],
 		// the helix turns about this
-		origin: [HELIX.x, 8, 0],
 		lamps: layout.props.map((p) => ({
 			path: p.path,
 			apex: [p.at[0] + 4, 36, p.at[2] * 0.75],

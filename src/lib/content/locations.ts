@@ -109,7 +109,7 @@ export const locationDetails = (id: string, resume: Resume = RESUME): string[] =
 	switch (id) {
 		case HUB_ID:
 			return [
-				"five services, one watcher. hunt <section> to search the city for its building, or 'cd <name>' to go straight in.",
+				"five services, one watcher. listen <section> to find its building, or 'cd <name>' to go straight in.",
 				"each district holds something for the last fight ('inventory'). ready or not: 'blackout'."
 			];
 		case 'about':

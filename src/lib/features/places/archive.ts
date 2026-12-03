@@ -13,7 +13,7 @@ import { ball, box, strut } from './blocks';
 import { PlaceRealm, type PlaceLayout, type Prop } from './place-realm';
 import type { RealmTheme } from '$lib/engine/scene/realm';
 import { catenary, motes, Motion, polylinePoints, type Random } from '$lib/engine/voxels/shapes';
-import type { Voxel } from '$lib/engine/voxels/voxel-field';
+import type { Voxel } from '$lib/engine/voxels/block';
 
 export const EXPERIENCE_THEME: RealmTheme = {
 	accent: [1, 0.62, 0.12],
@@ -513,7 +513,6 @@ export const createExperienceRealm = (
 		shaders,
 		theme: EXPERIENCE_THEME,
 		edge: [0.2, 0.12, 0.03],
-		origin: [30, 6, 0],
 		// a shaft of lamplight down onto each vault
 		lamps: layout.vaults.map((v) => ({
 			path: v.path,

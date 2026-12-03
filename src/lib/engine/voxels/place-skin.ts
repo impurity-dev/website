@@ -1,0 +1,88 @@
+/**
+ * Everything in a place, as one mesh of lattice cells. Each group of blocks it was made from can
+ * be heated or taken away by writing the table its shader reads; the mesh is never rebuilt.
+ */
+import type { SceneContext } from '@babylonjs/lite';
+import type { Rgb } from '$lib/content/locations';
+import type { Spot } from '../effects/spotlights';
+import type { Vec3Tuple } from '../shared/math';
+import type { ShaderManager } from '../shaders/manager';
+import { LatticeSkin } from './lattice-skin';
+import { latticed, placeTable } from './latticed';
+import { VoxelManager } from './manager';
+import type { Voxel } from './block';
+
+export class PlaceSkin {
+	private readonly skin: LatticeSkin;
+	private readonly table: Float32Array;
+	private changed = false;
+
+	constructor({
+		scene,
+		shaders,
+		name,
+		groups,
+		claim,
+		apart,
+		scale,
+		edge
+	}: {
+		scene: SceneContext;
+		shaders: ShaderManager;
+		name: string;
+		groups: readonly (readonly Voxel[])[];
+		/** The order the groups claim their lattice slots in. */
+		claim?: readonly number[];
+		/** Groups that claim slots of their own: ones never shown together with what they overlap. */
+		apart?: readonly number[];
+		/** World units to one of the blocks'. */
+		scale?: number;
+		/** The colour the lattice glows with along its cell edges. */
+		edge: Rgb;
+	}) {
+		const made = latticed(groups, { claim, apart, scale });
+		const { table, cells } = placeTable(made);
+		this.table = table;
+		this.skin = new LatticeSkin({
+			scene,
+			shaders,
+			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			cells,
+			accent: edge,
+			name,
+			shader: 'place',
+			states: table.length / 4
+		});
+		this.skin.setStates(table);
+	}
+
+	get count() {
+		return this.skin.count;
+	}
+
+	/** How hot a group burns (0..1), and whether it is there at all. */
+	setGroup = (group: number, heat: number, present: boolean) => {
+		const at = group * 4;
+		const there = present ? 1 : 0;
+		const hot = Math.fround(heat);
+		if (this.table[at] === hot && this.table[at + 1] === there) return;
+		this.table[at] = hot;
+		this.table[at + 1] = there;
+		this.changed = true;
+	};
+
+	setChaos = (amount: number, focus: Vec3Tuple, push = 0) =>
+		this.skin.setChaos(amount, focus, push);
+
+	setSpots = (spots: readonly Spot[]) => this.skin.setSpots(spots);
+
+	setActive = (active: boolean) => this.skin.setActive(active);
+
+	update = (dt: number) => {
+		if (this.changed) this.skin.setStates(this.table);
+		this.changed = false;
+		this.skin.update(dt);
+	};
+
+	dispose = () => this.skin.dispose();
+}

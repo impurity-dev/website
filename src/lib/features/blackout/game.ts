@@ -52,7 +52,7 @@ export type FightInput =
 	| { type: 'choose'; id: string }
 	| { type: 'ask' }
 	| { type: 'tick'; dt: number }
-	/** Step away (a search starts, or the shell travels). */
+	/** Step away (the shell travels). */
 	| { type: 'leave' }
 	| { type: 'depart' };
 

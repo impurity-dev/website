@@ -42,6 +42,7 @@ export class ViewportManager {
 			events.on('shell.aimed', (aim) => this.controller.aim(aim)),
 			events.on('shell.viewed', (view) => this.controller.lookAt(view)),
 			events.on('shell.pinged', (ping) => this.controller.ping(ping)),
+			events.on('city.signalled', ({ way }) => this.controller.setSignal(way?.from, way?.to)),
 			events.on('city.viewed', ({ ward, looking }) =>
 				this.controller.cityView(looking ? ward : undefined)
 			)

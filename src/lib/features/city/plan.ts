@@ -1,5 +1,5 @@
 /**
- * Where the city's wards, buildings, streets and camera stops are in the world: pure numbers
+ * Where the city's wards, buildings and streets are in the world: pure numbers
  * made from `topology`, so what is drawn can never disagree with what the system is.
  *
  * The main road runs west to east, the way a request travels: harbour, edge, service row,
@@ -7,7 +7,6 @@
  * the derived yards south of the ledger quarter, and the other region across the water in
  * the far east.
  */
-import type { Pose } from '$lib/engine/cameras/director';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import {
 	JOURNEY,
@@ -187,47 +186,14 @@ export const along = (path: readonly Vec3Tuple[], d: number): Vec3Tuple => {
 	return path[path.length - 1];
 };
 
-// ── camera stops ─────────────────────────────────────────────────────────────
-
-/** The view of a ward from a stop: low, from the west, looking along the road. */
-export type Stop = { ward: WardId; wide: Pose; narrow: Pose };
-
-const stopFor = (ward: WardPlace): Stop => {
-	const [x, , z] = ward.centre;
-	if (ward.id === 'tower') {
-		// looked up at from the water: the height is the point
-		return {
-			ward: ward.id,
-			// from the north-west, over open water, so the whole of it is above you
-			wide: { position: [x - 200, 16, z + 120], target: [x - 20, 190, z] },
-			narrow: { position: [x - 260, 20, z + 170], target: [x - 20, 200, z] }
-		};
-	}
-	if (ward.id === 'harbour') {
-		return {
-			ward: ward.id,
-			wide: { position: [x - 130, 22, z - 60], target: [x + 80, 30, z + 6] },
-			narrow: { position: [x - 190, 28, z - 90], target: [x + 80, 36, z + 6] }
-		};
-	}
-	if (ward.id === 'west-bank') {
-		// seen across the water, never entered
-		return {
-			ward: ward.id,
-			wide: { position: [x - 300, 24, z - 150], target: [x, 40, z] },
-			narrow: { position: [x - 380, 30, z - 230], target: [x, 50, z] }
-		};
-	}
-	return {
-		ward: ward.id,
-		// low on the water and looking up, so the spires and the doors loom over you
-		wide: { position: [x - 150, 14, z - 74], target: [x - 14, 30, z + 4] },
-		narrow: { position: [x - 230, 18, z - 110], target: [x - 14, 38, z + 4] }
-	};
-};
-
-export const STOPS: readonly Stop[] = PLACES.map(stopFor);
-export const stopOf = (ward: WardId): Stop => STOPS.find((s) => s.ward === ward)!;
+/** The ward whose centre is nearest a point. */
+export const nearestWard = (at: readonly number[]): WardId =>
+	PLACES.reduce((best, p) =>
+		Math.hypot(p.centre[0] - at[0], p.centre[2] - at[2]) <
+		Math.hypot(best.centre[0] - at[0], best.centre[2] - at[2])
+			? p
+			: best
+	).id;
 
 /** The first visit's order, from the harbour in. */
 export const FIRST_VISIT: readonly WardId[] = JOURNEY;

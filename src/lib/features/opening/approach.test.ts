@@ -1,12 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { seededRandom } from '$lib/test/random';
 import { LAST_COVER } from './script';
-import { PLACES, stopOf, WARD } from '$lib/features/city/plan';
+import { PLACES, WARD } from '$lib/features/city/plan';
+import { plazaOf } from '$lib/features/city/nav';
 import { coverCells, coverVoxels, DUCK, STATIONS, WRECKS } from './approach';
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
 
-const harbour = stopOf('harbour').wide;
+/** Where the visitor stands when the approach is over. */
+const harbour = plazaOf('harbour');
 const centre = PLACES.find((p) => p.id === 'harbour')!.centre;
 const toHub = (p: number[]) => Math.hypot(p[0] - centre[0], p[2] - centre[2]);
 
@@ -15,10 +17,10 @@ describe('the approach', () => {
 		expect(STATIONS).toHaveLength(LAST_COVER + 1);
 	});
 
-	it('brings you closer with every move, ending short of the hub view', () => {
+	it('brings you closer with every move, ending short of where you will stand', () => {
 		const reach = STATIONS.map((s) => toHub(s.position));
 		reach.slice(1).forEach((d, i) => expect(d).toBeLessThan(reach[i]));
-		expect(reach.at(-1)!).toBeGreaterThan(toHub(harbour.position));
+		expect(reach.at(-1)!).toBeGreaterThan(toHub(harbour));
 	});
 
 	it('stays above the water and clear of every structure, even ducked', () => {

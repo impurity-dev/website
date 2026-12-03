@@ -1,10 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 import { seededRandom } from '$lib/test/random';
 import { createFakeScene } from '$lib/test/lite-mock';
+import { updateStorageBuffer } from '@babylonjs/lite';
 import { armVoxels, figureVoxels } from '$lib/engine/voxels/figure';
 import { ShaderManager } from '$lib/engine/shaders/manager';
 import { worldToScreen } from '$lib/engine/scene/framing';
-import { CREW, generateSafehouseVoxels, ROOM, SafehouseRealm, safehouseRig } from './safehouse';
+import {
+	CREW,
+	generateSafehouseVoxels,
+	ROOM,
+	SAFEHOUSE_SCALE,
+	SafehouseRealm,
+	safehouseRig
+} from './safehouse';
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
 
@@ -69,7 +77,9 @@ describe('the safehouse', () => {
 			shaders: new ShaderManager(),
 			random: seededRandom(2)
 		});
-		const view = { pose: safehouseRig(0), fov: 0.8, aspect: 16 / 9 };
+		const view = { pose: realm.rig(0), fov: 0.8, aspect: 16 / 9 };
+		// the view and the names are in the world's units, made larger together
+		expect(view.pose.position[2]).toBeCloseTo(safehouseRig(0).position[2] * SAFEHOUSE_SCALE);
 		for (const { at } of realm.markers()) {
 			const [, y] = worldToScreen(view, at).at;
 			expect(y).toBeLessThan(0.3);
@@ -83,5 +93,26 @@ describe('the safehouse', () => {
 			expect(Math.abs(position[0])).toBeLessThan(ROOM.halfX);
 			expect(position[2]).toBeGreaterThan(ROOM.front);
 		}
+	});
+});
+
+describe('the arms of the two', () => {
+	it('raises the speaker’s and puts the resting one away, and back', () => {
+		const realm = new SafehouseRealm({
+			scene: createFakeScene(),
+			shaders: new ShaderManager(),
+			random: seededRandom(2)
+		});
+		/** Whether VESPER's resting arms, and the raised one, are there. */
+		const arms = () => {
+			realm.update(0.1);
+			const table = vi.mocked(updateStorageBuffer).mock.calls.at(-1)![2] as unknown as Float32Array;
+			return [table[2 * 4 + 1], table[3 * 4 + 1]];
+		};
+		expect(arms()).toEqual([1, 0]);
+		realm.speak('vesper');
+		expect(arms()).toEqual([0, 1]);
+		realm.speak(undefined);
+		expect(arms()).toEqual([1, 0]);
 	});
 });

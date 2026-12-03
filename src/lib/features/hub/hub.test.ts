@@ -167,4 +167,180 @@ describe('the causeway puzzle', () => {
 			expect(rising[way].revealed, way).toBeGreaterThan(0);
 		}
 	});
+
+	/** Skip through the first chapters and arrive where the one wanted begins. */
+	const at = (id: string) => {
+		const hub = fresh();
+		for (const [skip, to] of [
+			['causeway', 'plaza:edge'],
+			['lift', 'plaza:service-row'],
+			['gateway', 'plaza:cache-market'],
+			['ledger', 'plaza:ledger-quarter'],
+			['canal', 'plaza:canals'],
+			['yards', 'plaza:derived-yards']
+		]) {
+			if (skip === id) return hub;
+			hub.skip();
+			hub.arrived(to);
+		}
+		return hub;
+	};
+
+	it('goes on to the ledger: a majority of three is two', () => {
+		const hub = at('ledger');
+		expect(hub.puzzle!.spec.id).toBe('ledger');
+		expect(hub.exec('cat', ['/var/log/ledger.log']).lines.join(' ')).toMatch(/majority/);
+		expect(hub.exec('systemctl', ['status', 'ledger@a']).lines.join(' ')).toMatch(/0 of 3/);
+		hub.exec('systemctl', ['start', 'ledger@a']);
+		expect(hub.chapter.state).toBe('investigating');
+		hub.exec('systemctl', ['start', 'ledger@c']);
+		expect(hub.chapter.state).toBe('solved');
+		expect(hub.exec('journalctl', ['-u', 'ledger@b']).lines.join(' ')).toMatch(/2 of 3/);
+	});
+
+	it('goes on to the canal: ease the pressure first, then wait for it to drain', () => {
+		const hub = at('canal');
+		const status = () => hub.exec('systemctl', ['status', 'consumer']).lines.join(' ');
+		expect(status()).toMatch(/stuck on message 4471/);
+		// restarting the consumer alone does not catch up: the relay fills it faster
+		hub.exec('systemctl', ['restart', 'consumer']);
+		for (let t = 0; t < 30; t += 0.5) hub.tick(0.5);
+		expect(hub.chapter.state).toBe('investigating');
+		expect(hub.puzzle!.step).toBe('stop');
+		expect(hub.world.backlog).toBeGreaterThan(5000);
+		hub.exec('systemctl', ['stop', 'producer']);
+		expect(hub.puzzle!.step).toBe('drain');
+		for (let t = 0; t < 60 && hub.chapter.state === 'investigating'; t += 0.5) hub.tick(0.5);
+		expect(hub.chapter.state).not.toBe('investigating');
+		expect(hub.world.backlog).toBeLessThan(1);
+		expect(status()).toMatch(/running/);
+	});
+
+	it('goes on to the yards: replay the log from where the index stopped', () => {
+		const hub = at('yards');
+		expect(hub.exec('cat', ['/srv/index.meta']).lines.join(' ')).toMatch(
+			/applied: 410.*870 entries behind/
+		);
+		expect(hub.exec('replay', ['nothing']).error).toMatch(/no such log/);
+		expect(hub.exec('replay', ['orders', '--from', '99999']).error).toMatch(/whole number/);
+		expect(hub.chapter.state).toBe('investigating');
+		expect(hub.exec('replay', ['orders']).lines[0]).toMatch(/from offset 410: 870 entries/);
+		expect(hub.chapter.state).toBe('solved');
+		// replaying again, from anywhere, gives the same view
+		expect(hub.exec('replay', ['orders', '--from', '0']).lines[0]).toMatch(/1280 entries/);
+	});
+
+	it('goes on to the tower: a key that anyone can read is not a key', () => {
+		const hub = at('keyway');
+		const key = '/home/visitor/.ssh/id_tower';
+		expect(hub.exec('cat', ['/etc/tower.conf']).lines.join(' ')).toMatch(/id_tower/);
+		expect(hub.exec('ls', ['/home/visitor/.ssh', '-l']).lines[0]).toMatch(
+			/^-rw-r--r-- visitor id_tower/
+		);
+		expect(hub.exec('ssh', ['tower']).error).toMatch(/Permission denied/);
+		expect(hub.exec('ssh', ['-i', '/home/visitor/.ssh/none', 'tower']).error).toMatch(
+			/not accessible/
+		);
+		expect(hub.exec('ssh', ['-i', key, 'tower']).error).toMatch(/Permissions 0644 .* too open/);
+		expect(hub.exec('chmod', ['999', key]).error).toMatch(/invalid mode/);
+		expect(hub.exec('chmod', ['600', '/nowhere']).error).toMatch(/No such file/);
+		expect(hub.puzzle!.step).toBe('mode');
+		expect(hub.exec('chmod', ['600', key]).lines[0]).toMatch(/changed to 600/);
+		expect(hub.exec('ls', ['/home/visitor/.ssh', '-l']).lines[0]).toMatch(/^-rw------- /);
+		expect(hub.puzzle!.step).toBe('ssh');
+		expect(hub.exec('ssh', ['-i', key, 'tower']).lines[0]).toMatch(/control plane/);
+		expect(hub.chapter.state).toBe('solved');
+	});
+
+	it('ends at the summit of the tower, and can come down again', () => {
+		const hub = at('keyway');
+		const spoken: string[] = [];
+		hub.onSaid((lines) => spoken.push(...lines));
+		hub.skip();
+		hub.arrived('plaza:tower');
+		expect(spoken.join(' ')).toMatch(/'climb'/);
+		expect(hub.chapter.state).toBe('there');
+		hub.departed('plaza:tower');
+		// walking, the way behind has sunk to what is near
+		expect(rising.keyway.whole).toBe(false);
+		hub.arrived('summit:tower');
+		expect(hub.path()[0]).toBe('hub:finale');
+		expect(spoken.join(' ')).toMatch(/The summit/);
+		// from the top, everything opened stands at once, as the crew says
+		expect(Object.values(rising).every((w) => w.whole)).toBe(true);
+		hub.departed('summit:tower');
+		expect(hub.path()[0]).toBe('hub:chapter');
+		expect(rising.keyway.whole).toBe(false);
+	});
+
+	it('keeps the crossing in hand when the visitor goes to a door and comes back', () => {
+		const hub = at('lift');
+		hub.arrived('door:about');
+		expect(hub.path()[0]).toBe('hub:at-door');
+		// what is up sinks out of the door's way, and comes back when the visitor leaves
+		expect(rising.causeway.aside).toBe(true);
+		expect(hub.puzzle!.spec.id).toBe('lift');
+		expect(hub.hint()[0]).not.toMatch(/nothing is wrong/);
+		hub.departed('door:about');
+		expect(hub.path()[0]).toBe('hub:chapter');
+		expect(rising.causeway.aside).toBe(false);
+		hub.exec('systemctl', ['start', 'power']);
+		hub.exec('systemctl', ['start', 'lift']);
+		expect(hub.chapter.state).toBe('solved');
+	});
+
+	it('takes a door in the ward a way leads to as getting there', () => {
+		const hub = fresh();
+		hub.skip();
+		hub.departed('plaza:harbour');
+		hub.arrived('door:about');
+		expect(hub.puzzle!.spec.id).toBe('lift');
+	});
+
+	it('catches up with a ghost that went through several ways at once, saying nothing of them', () => {
+		const hub = fresh(true);
+		const spoken: string[] = [];
+		hub.onSaid((lines) => spoken.push(...lines));
+		expect(hub.gate('plaza:harbour', 'plaza:cache-market')).toBeUndefined();
+		spoken.length = 0;
+		hub.departed('plaza:harbour');
+		hub.arrived('plaza:cache-market');
+		expect(hub.puzzle!.spec.id).toBe('ledger');
+		expect(hub.chapter.state).toBe('investigating');
+		expect(spoken.join(' ')).not.toMatch(/car is coming|It answered/);
+		expect(spoken.join(' ')).toMatch(/Ledger Quarter/);
+	});
+
+	it('points out a ward’s building once, the first time it is reached', () => {
+		const hub = fresh();
+		const spoken: string[] = [];
+		hub.onSaid((lines) => spoken.push(...lines));
+		hub.skip();
+		hub.arrived('plaza:edge');
+		hub.arrived('plaza:edge');
+		expect(spoken.filter((l) => /reach The Registry.*'go about'/.test(l))).toHaveLength(1);
+	});
+
+	it('knows where the journey leads, for the signal', () => {
+		const hub = fresh();
+		expect(hub.next()).toBe('harbour');
+		hub.skip();
+		expect(hub.next()).toBe('edge');
+		hub.arrived('plaza:edge');
+		expect(hub.next()).toBe('edge');
+		const last = at('keyway');
+		last.skip();
+		last.arrived('plaza:tower');
+		expect(last.next()).toBe('tower');
+		last.arrived('summit:tower');
+		expect(last.next()).toBeUndefined();
+	});
+
+	it('takes the last chapter from wherever the visitor is: the puzzle is only a machine', () => {
+		const hub = at('keyway');
+		expect(hub.puzzle!.spec.id).toBe('keyway');
+		// the way to the tower is shut until it is solved, and says what to do
+		expect(hub.gate('plaza:service-row', 'plaza:tower')).toMatch(/under the water/);
+		expect(hub.gate('plaza:derived-yards', 'plaza:tower')).toMatch(/key/);
+	});
 });

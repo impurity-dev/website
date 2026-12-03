@@ -3,9 +3,9 @@
  * to work it out. (What runs in a scene is its machine, a child of it in the director.)
  */
 
-export type Scene = 'waiting' | 'opening' | 'explore' | 'search' | 'blackout' | 'cinematic';
+export type Scene = 'waiting' | 'opening' | 'explore' | 'blackout' | 'cinematic';
 
-export type Panel = 'comms' | 'search' | 'blackout';
+export type Panel = 'comms' | 'blackout';
 
 export type SceneSpec = {
 	/** What the Watcher lays over the world. */
@@ -33,7 +33,6 @@ export const SCENES: Record<Scene, SceneSpec> = {
 	/** The Watcher only acts the part the story gives it. */
 	opening: PLAIN,
 	explore: { ...PLAIN, collection: true },
-	search: { ...PLAIN, panel: 'search', crowded: true },
 	blackout: { ...PLAIN, panel: 'blackout', hud: false, crowded: true },
 	cinematic: {
 		watched: false,

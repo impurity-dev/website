@@ -294,7 +294,7 @@ export class EntryController extends Controller {
 		);
 	};
 
-	/** The street a search's signal runs along, or (with nothing) none. */
+	/** The street the signal runs along, or (with nothing) none. */
 	setSignal = (from: string | undefined, to: string | undefined) =>
 		this.hub?.signal(from && to ? { from: from as never, to: to as never } : undefined);
 

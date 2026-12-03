@@ -1,7 +1,7 @@
 import type { Rgb } from '$lib/content/locations';
 import type { Vec3Tuple } from '../shared/math';
 import { ADVANCE, facingBasis, layoutText, LINE_HEIGHT, GLYPH_HEIGHT, textWidth } from './font';
-import { Motion, type Voxel } from './voxel-field';
+import { Motion, type Voxel } from './block';
 
 export type Random = () => number;
 

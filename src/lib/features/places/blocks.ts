@@ -2,7 +2,7 @@
 import type { Rgb } from '$lib/content/locations';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { lerp3, len3, Motion, sub3 } from '$lib/engine/voxels/shapes';
-import type { Voxel } from '$lib/engine/voxels/voxel-field';
+import type { Voxel } from '$lib/engine/voxels/block';
 
 /** A solid box of blocks, `size` across, standing on `base` (the middle of its floor). */
 export const box = (

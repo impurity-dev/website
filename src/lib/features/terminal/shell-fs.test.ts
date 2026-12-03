@@ -5,7 +5,7 @@ import { RESTART_SECONDS, SERVICES } from '$lib/features/watcher/services';
 import { createFsCommands, type SystemHost } from './shell-fs';
 import { TerminalManager, type Terminal } from './terminal';
 
-const setup = (dir = '/') => {
+const setup = (dir = '/', hub?: SystemHost['hub']) => {
 	const terminal: Terminal = { print: vi.fn(), error: vi.fn(), input: vi.fn(), clear: vi.fn() };
 	const navigate = vi.fn();
 	const state = { cwd: dir.split('/')[1] || 'hub', dir };
@@ -31,7 +31,8 @@ const setup = (dir = '/') => {
 		watching: () => 'searching',
 		provoke: vi.fn(),
 		open: vi.fn(),
-		history: () => ['ls', 'cd experience']
+		history: () => ['ls', 'cd experience'],
+		hub
 	};
 	const shell = new TerminalManager({
 		terminal,
@@ -46,6 +47,29 @@ const setup = (dir = '/') => {
 	const errors = () => vi.mocked(terminal.error).mock.calls.map(([l]) => l);
 	return { run, errors, host, state, navigate };
 };
+
+describe('the machine the city runs on', () => {
+	const exec = vi.fn((name: 'ls' | 'cat', path: string, long?: boolean) => ({
+		lines: [`${name} ${path}${long ? ' long' : ''}`],
+		said: ['[CREW] noted']
+	}));
+	const hub = { owns: (path: string) => /^\/(etc|mnt)(\/|$)/.test(path), exec };
+
+	it('answers ls and cat of its own paths, with the long form, and the crew speaking after', async () => {
+		const { run } = setup('/', hub);
+		expect(await run('ls /etc')).toEqual(['ls /etc', '[CREW] noted']);
+		expect(await run('ls -l /mnt/causeway')).toEqual(['ls /mnt/causeway long', '[CREW] noted']);
+		expect(await run('cat /etc/fstab')).toEqual(['cat /etc/fstab', '[CREW] noted']);
+		expect(exec).toHaveBeenLastCalledWith('cat', '/etc/fstab', false);
+	});
+
+	it('leaves the résumé’s own paths to the résumé', async () => {
+		const { run } = setup('/', hub);
+		exec.mockClear();
+		await run('ls /experience');
+		expect(exec).not.toHaveBeenCalled();
+	});
+});
 
 describe('cd', () => {
 	it('travels into a place, then moves about inside it without travelling again', async () => {

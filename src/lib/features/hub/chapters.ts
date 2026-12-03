@@ -17,6 +17,8 @@ export type Chapter = {
 	puzzle: PuzzleSpec;
 	/** What it says when it is fixed, as the way rises. */
 	solved: string[];
+	/** What it says when the visitor gets to the end of it, if anything. */
+	arrived?: string[];
 };
 
 const causeway: PuzzleSpec = {
@@ -112,6 +114,121 @@ const gateway: PuzzleSpec = {
 	]
 };
 
+const ledger: PuzzleSpec = {
+	id: 'ledger',
+	title: 'the ledger',
+	steps: [
+		{
+			id: 'look',
+			done: (w: HubWorld) => w.seen.has('/var/log/ledger.log') || w.seen.has('status:ledger@a'),
+			say: 'The Ledger Quarter will not open its doors: the ledger is refusing writes. It keeps three replicas. Read its log.',
+			hints: [
+				'cat /var/log/ledger.log says what the ledger is waiting for.',
+				'systemctl status ledger@a says how a replica is doing, and how many are up.'
+			]
+		},
+		{
+			id: 'majority',
+			done: (w: HubWorld) => w.quorum() >= 2,
+			say: 'Three replicas, and not one is up. A write is accepted only when a majority of them has it.',
+			hints: [
+				'A majority of three is two. You do not need all of them.',
+				'The replicas are ledger@a, ledger@b and ledger@c: start them with systemctl.',
+				'systemctl start ledger@a, then ledger@b'
+			]
+		}
+	]
+};
+
+const canal: PuzzleSpec = {
+	id: 'canal',
+	title: 'the canal',
+	steps: [
+		{
+			id: 'look',
+			done: (w: HubWorld) => w.seen.has('/var/log/canal.log') || w.seen.has('status:consumer'),
+			say: 'The canal is backing up: a long queue of messages, and nothing is taking them off it. Read its log, and ask the consumer how it is doing.',
+			hints: [
+				'cat /var/log/canal.log',
+				'systemctl status consumer says what it is stuck on, and how large the backlog is.'
+			]
+		},
+		{
+			id: 'stop',
+			done: (w: HubWorld) => !w.stuck && !w.active.has('producer'),
+			say: 'The consumer is stuck on one message, and the relay keeps adding more behind it. Restarting the consumer alone will not catch up: it drains slower than the relay fills. Ease the pressure first.',
+			hints: [
+				'Stop what is filling the canal, then restart what is stuck.',
+				'systemctl stop producer, then systemctl restart consumer',
+				'Then wait: systemctl status consumer shows the backlog going down.'
+			]
+		},
+		{
+			id: 'drain',
+			done: (w: HubWorld) => !w.stuck && !w.active.has('producer') && w.backlog < 1,
+			say: 'The consumer is moving again. Let it drain the backlog; do not start the relay until it has.',
+			hints: ['Wait, and look: systemctl status consumer.']
+		}
+	]
+};
+
+const yards: PuzzleSpec = {
+	id: 'yards',
+	title: 'the yards',
+	steps: [
+		{
+			id: 'look',
+			done: (w: HubWorld) => w.seen.has('/srv/index.meta'),
+			say: 'The yards keep an index, built from a log of orders. It has fallen behind: what it shows is old. See how far.',
+			hints: ['cat /srv/index.meta says how far the index has read, and where the log ends.']
+		},
+		{
+			id: 'replay',
+			done: (w: HubWorld) => w.applied >= 1280,
+			say: 'The index is a view of the log. To catch it up you replay the log from where it stopped, in order.',
+			hints: [
+				'man replay',
+				'replay orders reads the log from where the index stopped.',
+				'replay orders --from 410'
+			]
+		}
+	]
+};
+
+const keyway: PuzzleSpec = {
+	id: 'keyway',
+	title: 'the key',
+	steps: [
+		{
+			id: 'look',
+			done: (w: HubWorld) =>
+				w.seen.has('/etc/tower.conf') || w.seen.has('/home/visitor/.ssh') || w.ran.has('ssh'),
+			say: 'The tower is the control plane, and it takes only a key. The door is locked. Find out where the key is kept.',
+			hints: [
+				'cat /etc/tower.conf names the key to use.',
+				'ls -l /home/visitor/.ssh shows the key, and who may read it.'
+			]
+		},
+		{
+			id: 'mode',
+			done: (w: HubWorld) =>
+				['600', '400'].includes(w.modes.get('/home/visitor/.ssh/id_tower') ?? ''),
+			say: 'A private key that anyone can read is not a key: ssh ignores it. Only its owner should be able to.',
+			hints: [
+				'ls -l shows the mode: -rw-r--r-- lets everyone read it.',
+				'chmod sets the mode. 600 means only the owner may read and write.',
+				'chmod 600 /home/visitor/.ssh/id_tower'
+			]
+		},
+		{
+			id: 'ssh',
+			done: (w: HubWorld) => w.seen.has('ssh:tower'),
+			say: 'The key is private now. Use it.',
+			hints: ['ssh -i <the key> tower', 'ssh -i /home/visitor/.ssh/id_tower tower']
+		}
+	]
+};
+
 export const CHAPTERS: readonly Chapter[] = [
 	{
 		id: 'causeway',
@@ -151,7 +268,74 @@ export const CHAPTERS: readonly Chapter[] = [
 			'[VESPER] It answered. The gangway is coming up.',
 			"[ORIN] 'go cache-market'. Mind the drop."
 		]
+	},
+	{
+		id: 'ledger',
+		way: 'ledger',
+		from: 'plaza:cache-market',
+		to: 'plaza:ledger-quarter',
+		intro: [
+			'[VESPER] The Cache Market. Next is the Ledger Quarter, and it is not taking anyone in.'
+		],
+		puzzle: ledger,
+		solved: [
+			'[ORIN] A majority is up. The ledger is open for writes, and the way is rising.',
+			"[VESPER] 'go ledger-quarter'."
+		]
+	},
+	{
+		id: 'canal',
+		way: 'canal',
+		from: 'plaza:ledger-quarter',
+		to: 'plaza:canals',
+		intro: ['[ORIN] The Ledger Quarter. The canals lie beyond, and they are choked.'],
+		puzzle: canal,
+		solved: [
+			'[VESPER] Drained. You eased the pressure first: that is the whole trick.',
+			"[ORIN] 'go canals'. The pipe is a walkway now."
+		]
+	},
+	{
+		id: 'yards',
+		way: 'yards',
+		from: 'plaza:canals',
+		to: 'plaza:derived-yards',
+		intro: [
+			'[VESPER] The Canals. Past them are the Derived Yards, and their index is stale.',
+			"[ORIN] The street east to Bridgehead is open, if you want it: 'go bridgehead'."
+		],
+		puzzle: yards,
+		solved: [
+			'[ORIN] Caught up: replaying the log is all a view needs.',
+			"[VESPER] 'go derived-yards'."
+		]
+	},
+	{
+		id: 'keyway',
+		way: 'keyway',
+		from: 'plaza:service-row',
+		to: 'plaza:tower',
+		intro: [
+			'[VESPER] The Derived Yards. That is the end of the road, and the last of it is the tower, back by Service Row.',
+			'[ORIN] Its door wants a key. You can sort that out from here: it is only a machine.'
+		],
+		puzzle: keyway,
+		solved: [
+			'[VESPER] You are in. The control plane answers.',
+			"[ORIN] 'go tower'. Back to Service Row first: it is a long way, but the ways are open."
+		],
+		arrived: [
+			'[VESPER] The tower. Everything you opened leads here: the control plane is in reach.',
+			"[ORIN] Now up. 'climb' takes you to the summit."
+		]
 	}
+];
+
+/** What the crew says at the top of the tower, where the journey ends. */
+export const FINALE: string[] = [
+	'[VESPER] The summit. Look down: every way you opened, from the water to here.',
+	'[ORIN] The eye has the control plane, and you are close enough to take it back.',
+	"[VESPER] 'blackout' when you are ready. Or read on: 'cd' goes anywhere."
 ];
 
 export const chapterFor = (from: string, to: string) =>

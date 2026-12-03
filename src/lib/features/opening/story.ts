@@ -104,7 +104,7 @@ const BLOCKED = [
 	'verify',
 	'kill',
 	'open',
-	'hunt',
+	'climb',
 	'walk',
 	'listen',
 	'take',
@@ -122,6 +122,9 @@ const BLOCKED = [
 	'umount',
 	'systemctl',
 	'curl',
+	'chmod',
+	'ssh',
+	'replay',
 	'skip'
 ];
 

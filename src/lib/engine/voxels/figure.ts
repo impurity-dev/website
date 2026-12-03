@@ -1,6 +1,6 @@
 import type { Rgb } from '$lib/content/locations';
 import type { Vec3Tuple } from '../shared/math';
-import { Motion, type Voxel } from './voxel-field';
+import { Motion, type Voxel } from './block';
 
 const IRON: Rgb = [0.06, 0.05, 0.045];
 

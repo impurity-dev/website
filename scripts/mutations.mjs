@@ -294,53 +294,11 @@ export const MUTATIONS = [
 		tests: ['src/lib/features/blackout']
 	},
 	{
-		name: 'moving while watched is free',
-		file: 'src/lib/features/search/hunt.ts',
-		find: 'if (this.sweep.seen && !unseen && this.catches < MERCY) {',
-		replace: 'if (false) {',
-		tests: ['src/lib/features/search']
-	},
-	{
-		name: 'nobody is ever forgiven',
-		file: 'src/lib/features/search/hunt.ts',
-		find: 'if (this.sweep.seen && !unseen && this.catches < MERCY) {',
-		replace: 'if (this.sweep.seen && !unseen) {',
-		tests: ['src/lib/features/search']
-	},
-	{
-		name: 'ghosts are caught',
-		file: 'src/lib/features/search/hunt.ts',
-		find: 'if (this.sweep.seen && !unseen && this.catches < MERCY) {',
-		replace: 'if (this.sweep.seen && this.catches < MERCY) {',
-		tests: ['src/lib/features/search']
-	},
-	{
-		name: 'any ward is the building’s ward',
-		file: 'src/lib/features/search/hunt.ts',
-		find: 'if (target.id === district.ward) {',
-		replace: 'if (true) {',
-		tests: ['src/lib/features/search']
-	},
-	{
-		name: 'the signal points the wrong way',
-		file: 'src/lib/features/search/hunt.ts',
-		find: 'wayTo(this.state.at!, this.district!.ward)![0];',
-		replace: 'wayTo(this.state.at!, this.district!.ward)!.at(-1)!;',
-		tests: ['src/lib/features/search']
-	},
-	{
-		name: 'a street that is not there can be walked',
-		file: 'src/lib/features/search/hunt.ts',
-		find: '!neighbours(here).includes(target.id)',
-		replace: 'false',
-		tests: ['src/lib/features/search']
-	},
-	{
 		name: 'a reward is taken twice',
 		file: 'src/lib/features/rewards/collection.ts',
 		find: 'if (!reward || get(held).includes(reward.id)) return undefined;',
 		replace: 'if (!reward) return undefined;',
-		tests: ['src/lib/features/search']
+		tests: ['src/lib/features/rewards', 'src/lib/app/game-commands']
 	},
 	{
 		name: 'a machine allows any move',
@@ -378,21 +336,6 @@ export const MUTATIONS = [
 		tests: ['src/lib/core/messaging']
 	},
 	{
-		name: 'a search can start during the opening',
-		file: 'src/lib/app/director.ts',
-		find: "to: ['explore'],\n\t\t\tchild: story.steps,\n\t\t\t// nothing else is allowed to start: `skip` is the way out\n\t\t\ton: { storyOver:",
-		replace:
-			"to: ['explore', 'search'],\n\t\t\tchild: story.steps,\n\t\t\ton: { search, storyOver:",
-		tests: ['src/lib/app']
-	},
-	{
-		name: 'a stale end-of-search closes the new search',
-		file: 'src/lib/app/director.ts',
-		find: "searchOver: () => (hunt.active ? undefined : 'explore')",
-		replace: "searchOver: () => 'explore'",
-		tests: ['src/lib/app']
-	},
-	{
 		name: 'leaving the fight scene leaves the fight running',
 		file: 'src/lib/app/director.ts',
 		find: 'child: blackout.phases,\n',
@@ -410,13 +353,6 @@ export const MUTATIONS = [
 		name: 'the game runs on during an identity scan',
 		file: 'src/lib/app/director.ts',
 		find: 'if (scanning()) return;\n',
-		replace: '',
-		tests: ['src/lib/app']
-	},
-	{
-		name: 'the search is not a child of its scene',
-		file: 'src/lib/app/director.ts',
-		find: 'child: hunt.stages,\n',
 		replace: '',
 		tests: ['src/lib/app']
 	},
@@ -512,13 +448,6 @@ export const MUTATIONS = [
 		find: 'if ((this.tipLeft -= Math.min(MAX_STEP, dt)) <= 0) return this.hush();',
 		replace: '',
 		tests: ['src/lib/features/opening']
-	},
-	{
-		name: 'a search stopped from outside carries on',
-		file: 'src/lib/features/search/hunt.ts',
-		find: 'if (to !== undefined) return;',
-		replace: 'return;',
-		tests: ['src/lib/features/search', 'src/lib/app']
 	},
 	{
 		name: 'the briefing can be skipped',
@@ -860,20 +789,6 @@ export const MUTATIONS = [
 		tests: ['src/lib/features/system/audit']
 	},
 	{
-		name: 'you can walk to any ward, not only the next',
-		file: 'src/lib/features/city/walker.ts',
-		find: 'on: { go: ({ to }) => (neighbours(ward.id).includes(to) ? to : undefined) }',
-		replace: 'on: { go: ({ to }) => to }',
-		tests: ['src/lib/features/city/walker', 'src/lib/features/city/metropolis']
-	},
-	{
-		name: 'you can walk into the west region',
-		file: 'src/lib/features/city/walker.ts',
-		find: '(neighbours(ward.id).includes(to)',
-		replace: '(neighbours(ward.id, true).includes(to)',
-		tests: ['src/lib/features/city/walker', 'src/lib/features/city/metropolis']
-	},
-	{
 		name: 'a slot is moved without its data',
 		file: 'src/lib/features/system/services/ledger.ts',
 		find: 'const data: [string, Datum][] = [...this.store].filter(([key]) => slotOf(key) === slot);',
@@ -972,11 +887,11 @@ export const MUTATIONS = [
 		tests: ['src/lib/features/watcher/eye']
 	},
 	{
-		name: 'the camera stands inside the city’s cells',
-		file: 'src/lib/features/city/plan.ts',
-		find: 'wide: { position: [x - 200, 16, z + 120], target: [x - 20, 190, z] },',
-		replace: 'wide: { position: [x - 10, 16, z], target: [x - 20, 190, z] },',
-		tests: ['src/lib/features/city/metropolis']
+		name: 'the visitor waits inside a door',
+		file: 'src/lib/features/city/nav.ts',
+		find: 'return [x - BACK_FROM_DOOR, y - 10, z];',
+		replace: 'return [x, y - 10, z];',
+		tests: ['src/lib/features/city/portals', 'src/lib/features/city/metropolis']
 	},
 	{
 		name: 'two doors take the same colour',
@@ -1281,13 +1196,6 @@ export const MUTATIONS = [
 		tests: ['src/lib/features/city/avatar']
 	},
 	{
-		name: 'the ward does not follow the visitor in',
-		file: 'src/lib/features/city/serve.ts',
-		find: "if (there.kind === 'plaza' && there.ward !== walker.at) walker.go(there.ward);",
-		replace: '',
-		tests: ['src/lib/features/city/metropolis']
-	},
-	{
 		name: 'enter goes in at any place',
 		file: 'src/lib/features/city/serve.ts',
 		find: "return there?.kind === 'door'",
@@ -1304,7 +1212,7 @@ export const MUTATIONS = [
 	{
 		name: 'the way is open before the puzzle is solved',
 		file: 'src/lib/features/hub/hub.ts',
-		find: "if (!c || !chapter.is('here', 'investigating')) return undefined;",
+		find: 'if (!shut.length) return undefined;',
 		replace: 'return undefined;',
 		tests: ['src/lib/features/hub/hub']
 	},
@@ -1318,8 +1226,8 @@ export const MUTATIONS = [
 	{
 		name: 'skip works when there is nothing to skip',
 		file: 'src/lib/features/hub/hub.ts',
-		find: "if (!chapter.is('here', 'investigating')) return ['there is nothing to skip here.'];",
-		replace: '',
+		find: "if (!c || !chapter.is('here', 'investigating')) return ['there is nothing to skip here.'];",
+		replace: "if (!c) return ['there is nothing to skip here.'];",
 		tests: ['src/lib/features/hub/hub']
 	},
 	{
@@ -1394,6 +1302,41 @@ export const MUTATIONS = [
 		tests: ['src/lib/features/hub/hub']
 	},
 	{
+		name: 'one replica is enough for the ledger',
+		file: 'src/lib/features/hub/chapters.ts',
+		find: 'w.quorum() >= 2',
+		replace: 'w.quorum() >= 1',
+		tests: ['src/lib/features/hub/hub']
+	},
+	{
+		name: 'the canal is eased with the relay still running',
+		file: 'src/lib/features/hub/chapters.ts',
+		find: "done: (w: HubWorld) => !w.stuck && !w.active.has('producer'),",
+		replace: 'done: (w: HubWorld) => !w.stuck,',
+		tests: ['src/lib/features/hub/hub']
+	},
+	{
+		name: 'a restart does not unstick the consumer',
+		file: 'src/lib/features/hub/world.ts',
+		find: "if (verb === 'restart' && name === 'consumer') this.stuck = false;",
+		replace: '',
+		tests: ['src/lib/features/hub/hub']
+	},
+	{
+		name: 'a replay does not bring the index to the head',
+		file: 'src/lib/features/hub/world.ts',
+		find: 'this.applied = INDEX.head;',
+		replace: 'this.applied = start;',
+		tests: ['src/lib/features/hub/hub']
+	},
+	{
+		name: 'a key anyone can read is accepted',
+		file: 'src/lib/features/hub/world.ts',
+		find: "if (mode !== '600' && mode !== '400')",
+		replace: 'if (false)',
+		tests: ['src/lib/features/hub/hub']
+	},
+	{
 		name: 'wards are packed on top of each other',
 		file: 'src/lib/features/city/plan.ts',
 		find: 'export const PITCH = { x: 200, z: 176 } as const;',
@@ -1420,5 +1363,159 @@ export const MUTATIONS = [
 		find: 'const MAX_FRAME = 0.1;',
 		replace: 'const MAX_FRAME = 100;',
 		tests: ['src/lib/features/city/metropolis']
+	},
+	{
+		name: 'the fight can start during the opening',
+		file: 'src/lib/app/director.ts',
+		find: "on: { storyOver: () => (story.active ? undefined : 'explore') }",
+		replace: "on: { storyOver: () => (story.active ? undefined : 'explore'), cinematic }",
+		tests: ['src/lib/app/director']
+	},
+	{
+		name: 'a stale end-of-fight closes the new fight',
+		file: 'src/lib/app/director.ts',
+		find: "fightOver: () => (blackout.open ? undefined : 'explore')",
+		replace: "fightOver: () => 'explore'",
+		tests: ['src/lib/app/director']
+	},
+	{
+		name: 'a door in the ward is not getting there',
+		file: 'src/lib/features/hub/hub.ts',
+		find: 'const reached = ward === landmark(c.to).ward;',
+		replace: 'const reached = node === c.to;',
+		tests: ['src/lib/features/hub/hub']
+	},
+	{
+		name: 'the summit is just another plaza',
+		file: 'src/lib/features/hub/hub.ts',
+		find: "kind === 'summit' ? 'finale' : 'chapter'",
+		replace: "'chapter'",
+		tests: ['src/lib/features/hub/hub']
+	},
+	{
+		name: 'a building is pointed out every time',
+		file: 'src/lib/features/hub/hub.ts',
+		find: 'if (shown.has(section) || ',
+		replace: 'if (',
+		tests: ['src/lib/features/hub/hub']
+	},
+	{
+		name: 'a ghost hears every way it went past rise',
+		file: 'src/lib/features/hub/hub.ts',
+		find: 'if (!behind) speak(c.solved);',
+		replace: 'speak(c.solved);',
+		tests: ['src/lib/features/hub/hub']
+	},
+	{
+		name: 'the tower can be climbed from anywhere',
+		file: 'src/lib/features/city/serve.ts',
+		find: "if (body.node !== 'plaza:tower')",
+		replace: 'if (!body)',
+		tests: ['src/lib/features/city/metropolis']
+	},
+	{
+		name: 'the signal never goes quiet',
+		file: 'src/lib/features/city/serve.ts',
+		find: 'if (signal && landmark(node).ward === signal.to) sound(undefined);',
+		replace: '',
+		tests: ['src/lib/features/city/metropolis']
+	},
+	{
+		name: 'the signal runs along the last street, not the first',
+		file: 'src/lib/features/city/serve.ts',
+		find: 'const to = wayTo(from, goal)![0];',
+		replace: 'const to = wayTo(from, goal)!.at(-1)!;',
+		tests: ['src/lib/features/city/metropolis']
+	},
+	{
+		name: 'the ground stays up in front of a door',
+		file: 'src/lib/features/city/terrain.ts',
+		find: '!g.aside &&',
+		replace: '',
+		tests: ['src/lib/features/city/terrain']
+	},
+	{
+		name: 'waiting at a door sinks nothing',
+		file: 'src/lib/features/hub/hub.ts',
+		find: 'rising[way].aside = true;',
+		replace: 'rising[way].aside = false;',
+		tests: ['src/lib/features/hub/hub']
+	},
+	{
+		name: 'the ways have sunk when seen from the summit',
+		file: 'src/lib/features/hub/hub.ts',
+		find: 'for (const way of waves.keys()) rising[way].whole = true;',
+		replace: '',
+		tests: ['src/lib/features/hub/hub']
+	},
+	{
+		name: 'dust is built as whole cells',
+		file: 'src/lib/engine/voxels/latticed.ts',
+		find: 'if (isDust(v)) continue;',
+		replace: '',
+		tests: ['src/lib/engine/voxels/latticed']
+	},
+	{
+		name: 'blocks that touch leave holes in a place',
+		file: 'src/lib/engine/voxels/latticed.ts',
+		find: 'const half = size / FILLED / 2;',
+		replace: 'const half = size / 4;',
+		tests: ['src/lib/engine/voxels/latticed']
+	},
+	{
+		name: 'a raised arm loses its cells to the resting one',
+		file: 'src/lib/engine/voxels/latticed.ts',
+		find: 'apart.includes(group) ? new Cells() : shared',
+		replace: 'shared',
+		tests: ['src/lib/engine/voxels/latticed']
+	},
+	{
+		name: 'a cell reads a group as its colour',
+		file: 'src/lib/engine/voxels/latticed.ts',
+		find: 'kind: c.kind + groups',
+		replace: 'kind: c.kind',
+		tests: ['src/lib/engine/voxels/latticed']
+	},
+	{
+		name: 'a place never tells its shader what changed',
+		file: 'src/lib/engine/voxels/place-skin.ts',
+		find: 'if (this.changed) this.skin.setStates(this.table);',
+		replace: '',
+		tests: ['src/lib/features/places']
+	},
+	{
+		name: 'hidden files show before they are turned up',
+		file: 'src/lib/features/places/place-realm.ts',
+		find: 'this.heat.get(path) ?? 0, this.present(path));',
+		replace: 'this.heat.get(path) ?? 0, true);',
+		tests: ['src/lib/features/places']
+	},
+	{
+		name: 'the labels of a place stay small',
+		file: 'src/lib/features/places/place-realm.ts',
+		find: 'at: this.grown(marker.at)',
+		replace: 'at: marker.at',
+		tests: ['src/lib/features/places']
+	},
+	{
+		name: 'spires grow inside a place',
+		file: 'src/lib/engine/voxels/surroundings.ts',
+		find: 'around(i, SURROUNDINGS.spires, 1.35, SURROUNDINGS.reach)',
+		replace: 'around(i, SURROUNDINGS.spires, 0.2, 0.9)',
+		tests: ['src/lib/engine/voxels/latticed']
+	},
+	{
+		name: 'a speaker keeps both arms down as well',
+		file: 'src/lib/features/opening/safehouse.ts',
+		find: 'this.cells.setGroup(resting, 0, !speaking);',
+		replace: 'this.cells.setGroup(resting, 0, true);',
+		tests: ['src/lib/features/opening/safehouse']
+	},
+	{
+		name: 'the pulses of a dead way still burn',
+		file: 'src/lib/features/city/streets.ts',
+		find: 'm.alive ? 3 + 4 * m.heat : 0.03',
+		replace: '3 + 4 * m.heat',
+		tests: ['src/lib/features/city/streets']
 	}
 ];

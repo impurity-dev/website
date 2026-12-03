@@ -1,10 +1,14 @@
 import type { None } from '$lib/core/messaging/channels';
 
 export type CityCommands = {
-	/** Walk to a neighbouring ward, along the street that joins them. */
+	/** Set off on foot for a ward, a door or the summit. */
 	'city.go': { ward: string };
 	/** Look at a ward from where you are (the west region is only ever looked at). */
 	'city.look': { ward: string };
+	/** Climb the tower, from its plaza. */
+	'city.climb': None;
+	/** Hear which way the signal comes from: the journey's next place, or a section's. */
+	'city.listen': { section?: string };
 	/** Break a machine, a service, a zone or the bridge, to see what the city does. */
 	'city.fail': { target: string };
 	'city.repair': None;
@@ -27,6 +31,8 @@ export type CityCommands = {
 export type CityReplies = {
 	'city.go': { moved: boolean; said: string };
 	'city.look': { looked: boolean; said: string };
+	'city.climb': { moved: boolean; said: string };
+	'city.listen': { ok: boolean; said: string };
 	'city.fail': { ok: boolean; said: string };
 	'city.stop': { said: string };
 	'city.pace': { ok: boolean; said: string };
@@ -40,6 +46,8 @@ export type CityReplies = {
 export type CityEvents = {
 	/** The camera's ward has changed; `looking` means it is only being looked at. */
 	'city.viewed': { ward: string; looking: boolean };
+	/** The street the signal runs along, or nothing once it is quiet. */
+	'city.signalled': { way: { from: string; to: string } | undefined };
 	/** A footfall, for the sound of it. */
 	'city.step': None;
 };

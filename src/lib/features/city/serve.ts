@@ -1,32 +1,22 @@
 import type { Announces, Handles } from '$lib/core/messaging/channels';
 import type { Live } from '$lib/features/system';
-import { findWard, WARDS, type WardId } from '$lib/features/topology';
+import {
+	BUILDINGS,
+	compass,
+	findWard,
+	ward,
+	wayTo,
+	wardOf,
+	type WardId
+} from '$lib/features/topology';
 import type { CityCommands, CityEvents, CityReplies } from './messages';
-import { neighbours, STREETS } from './plan';
-import type { Walker } from './walker';
+import { nearestWard } from './plan';
 import { avatar as theAvatar, type Avatar } from './avatar';
-import { findLandmark, landmark, WALKABLE } from './nav';
-
-const wardNamed = findWard;
-
-const named = (id: WardId) => WARDS.find((w) => w.id === id)!.name;
-
-/** The streets, so a walk can say what it walked along. */
-const how = (a: WardId, b: WardId) => {
-	const kind = STREETS.find(
-		(s) => (s.from === a && s.to === b) || (s.from === b && s.to === a)
-	)?.kind;
-	return kind === 'canal' || kind === 'outbox'
-		? 'along the canal'
-		: kind === 'bridge'
-			? 'across the bridge'
-			: 'along the street';
-};
+import { findLandmark, landmark, onFoot } from './nav';
 
 export const serveCity = (
 	bus: Handles<CityCommands, CityReplies>,
 	events: Announces<CityEvents>,
-	walker: Walker,
 	engine: Live,
 	body: Avatar = theAvatar,
 	/** What the journey says about where the visitor may go (the hub's chapters pass it in). */
@@ -34,12 +24,22 @@ export const serveCity = (
 		gate: (from: string | undefined, to: string) => string | undefined;
 		departed: (from: string | undefined) => void;
 		arrived: (node: string) => void;
+		/** The ward the journey leads to next. */
+		next: () => WardId | undefined;
 	}
 ) => {
+	/** The ward the visitor is in, or nearest to while on the way. */
+	const here = () => (body.node ? landmark(body.node).ward : nearestWard(body.at));
+	/** The street the signal runs along, while one is being listened to. */
+	let signal: { from: WardId; to: WardId } | undefined;
+	const sound = (next: typeof signal) => {
+		signal = next;
+		events.emit('city.signalled', { way: next });
+	};
 	/** Set off for a landmark on foot, if there is a way; says why not if there is not. */
 	const walkTo = (name: string, run: boolean) => {
 		const goal = findLandmark(name);
-		if (!goal || (goal.kind === 'plaza' && !WALKABLE.includes(goal.ward))) return undefined;
+		if (!goal || !onFoot(goal)) return undefined;
 		const refused = journey?.gate(body.node, goal.id);
 		if (refused) return { moved: false, said: refused, refused: true as const };
 		const from = body.node;
@@ -57,34 +57,49 @@ export const serveCity = (
 		body.onStep(() => events.emit('city.step', {})),
 		body.onArrive((node) => {
 			journey?.arrived(node);
-			const there = landmark(node);
-			if (there.kind === 'plaza' && there.ward !== walker.at) walker.go(there.ward);
+			// the signal has done its work once you are where it led
+			if (signal && landmark(node).ward === signal.to) sound(undefined);
 		}),
 		bus.handle('city.go', ({ ward: name }) => {
-			// on foot where there is a way
 			const walking = walkTo(name, body.running);
-			if (walking?.moved || walking?.refused) return walking;
-			const to = wardNamed(name);
-			if (!to) return { moved: false, said: `go: no ward called '${name}'` };
-			// the way may be shut (a chapter's puzzle is in it): the carried way is shut too
-			const refused = journey?.gate(body.node, `plaza:${to.id}`);
-			if (refused) return { moved: false, said: refused };
-			const from = walker.at;
-			if (to.id === from) return { moved: false, said: `you are already in ${named(from)}` };
-			if (!walker.go(to.id)) {
-				const next = neighbours(from).map((id) => id);
-				const west = to.id === 'west-bank';
+			if (walking) return walking;
+			return {
+				moved: false,
+				said:
+					findWard(name)?.region === 'west'
+						? 'go: the west region is across the water. You can look at it (look west-bank); only the Blackout crosses.'
+						: `go: no place called '${name}'`
+			};
+		}),
+		bus.handle('city.climb', () => {
+			if (body.node !== 'plaza:tower')
 				return {
 					moved: false,
-					said: west
-						? 'go: the west region is across the water. You can look at it (look west-bank); only the Blackout crosses.'
-						: `go: no street from ${named(from)} to ${to.name}. From here: ${next.join(', ')}`
+					said: "climb: there is nothing to climb here (the tower: 'go tower')."
+				};
+			return walkTo('summit', body.running)!;
+		}),
+		bus.handle('city.listen', ({ section }) => {
+			const goal = section ? wardOf(section) : journey?.next();
+			if (section && !BUILDINGS[section])
+				return { ok: false, said: `listen: no section called '${section}'` };
+			const from = here();
+			if (!goal) return { ok: true, said: 'the signal is quiet: you have been everywhere it led.' };
+			if (goal === from) {
+				sound(undefined);
+				return {
+					ok: true,
+					said: section
+						? `the signal is all round you: ${BUILDINGS[section].name} is here ('go ${section}').`
+						: 'the signal is all round you: what it wants is here.'
 				};
 			}
-			events.emit('city.viewed', { ward: to.id, looking: false });
-			// no way on foot yet: carried there
-			body.place(`plaza:${to.id}`);
-			return { moved: true, said: `you walk ${how(from, to.id)} to ${to.name}.` };
+			const to = wayTo(from, goal)![0];
+			sound({ from, to });
+			return {
+				ok: true,
+				said: `the signal pulses from the ${compass(from, to)}, along the street to ${ward(to).name}.`
+			};
 		}),
 		bus.handle('city.stop', () => ({
 			said: body.stop()
@@ -113,9 +128,9 @@ export const serveCity = (
 				: { ok: false, said: 'enter: there is no door here.' };
 		}),
 		bus.handle('city.look', ({ ward: name }) => {
-			const to = wardNamed(name);
+			const to = findWard(name);
 			if (!to) return { looked: false, said: `look: no ward called '${name}'` };
-			events.emit('city.viewed', { ward: to.id, looking: to.id !== walker.at });
+			events.emit('city.viewed', { ward: to.id, looking: to.id !== here() });
 			return { looked: true, said: `you look at ${to.name}: ${to.role}.` };
 		}),
 		bus.handle('city.fail', ({ target }) => {

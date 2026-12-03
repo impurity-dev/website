@@ -13,15 +13,14 @@ import { Beam } from '$lib/engine/effects/beam';
 import type { Spot } from '$lib/engine/effects/spotlights';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import type { ShaderManager } from '$lib/engine/shaders/manager';
-import {
-	defaultExit,
-	pushPose,
-	type Marker,
-	type Realm,
-	type RealmTheme
-} from '$lib/engine/scene/realm';
-import { add3, lerp3, norm3, scale3, sub3 } from '$lib/engine/voxels/shapes';
-import { VoxelField, type Voxel } from '$lib/engine/voxels/voxel-field';
+import { pushPose, type Marker, type Realm, type RealmTheme } from '$lib/engine/scene/realm';
+import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
+import { PLACE_SCALE } from '$lib/engine/voxels/latticed';
+import { VoxelManager } from '$lib/engine/voxels/manager';
+import { PlaceSkin } from '$lib/engine/voxels/place-skin';
+import { add3, lerp3, norm3, scale3, sub3, type Random } from '$lib/engine/voxels/shapes';
+import { surroundings, type Clearing } from '$lib/engine/voxels/surroundings';
+import type { Voxel } from '$lib/engine/voxels/block';
 
 /** The thing that stands for one path. */
 export type Prop = {
@@ -52,6 +51,8 @@ export type PlaceLayout = {
 	overview: Pose;
 	/** Where to stand for a subdirectory. */
 	dirView?: (prop: Prop) => Pose;
+	/** How many times larger than its own units it is built, where fine things need more cells. */
+	scale?: number;
 };
 
 export type PlaceOptions = PlaceLayout & {
@@ -60,13 +61,14 @@ export type PlaceOptions = PlaceLayout & {
 	theme: RealmTheme;
 	/** Edge and circuitry colour of every block: dim, so lamps and lights do the lighting. */
 	edge: Rgb;
-	origin: Vec3Tuple;
 	lamps?: Lamp[];
 	lampTint?: Rgb;
 	patrol: Patrol;
 	ceiling?: number;
-	breath?: number;
+	/** Fog as if distances were scaled by this (lower = clearer). */
 	fogScale?: number;
+	/** For what grows round the place; the same each visit unless a test says otherwise. */
+	random?: Random;
 };
 
 /** Seconds a ping stays lit. */
@@ -80,6 +82,33 @@ const PORTRAIT_FOV = 1.15;
 const ASIDE = 0.2;
 /** Narrower than this, the record opens along the bottom and nothing need move aside. */
 const WIDE = 1.2;
+
+/** The ground a place and every stand in it use, in world units: nothing grows inside it. */
+export const clearingOf = (layout: PlaceLayout): Clearing => {
+	const grown = (v: Vec3Tuple) => scale3(v, layout.scale ?? PLACE_SCALE);
+	const points = [
+		...layout.props.map((p) => p.at),
+		layout.overview.position,
+		...(layout.dirView ? layout.props.map((p) => layout.dirView!(p).position) : [])
+	].map(grown);
+	const middle = (axis: 0 | 2) => {
+		const all = points.map((p) => p[axis]);
+		return (Math.min(...all) + Math.max(...all)) / 2;
+	};
+	const [x, z] = [middle(0), middle(2)];
+	return { x, z, radius: Math.max(...points.map((p) => Math.hypot(p[0] - x, p[2] - z))) + 30 };
+};
+
+/** The same numbers every visit, from a place's name. */
+const seeded = (name: string): Random => {
+	let state = [...name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
+	return () => {
+		state = (state + 0x6d2b79f5) >>> 0;
+		let t = Math.imul(state ^ (state >>> 15), 1 | state);
+		t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+};
 
 const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 
@@ -148,14 +177,17 @@ export const placeMarkers = (
 };
 
 export class PlaceRealm implements Realm {
+	/** World units to one of the place's own. */
+	private readonly scale: number;
 	readonly id: string;
 	readonly theme: RealmTheme;
 	readonly patrol: Patrol;
 	readonly ceiling?: number;
 	readonly layout: PlaceLayout;
-	private readonly scenery: VoxelField;
-	/** A field per object, so each can flare on its own. */
-	private readonly things = new Map<string, VoxelField>();
+	private readonly cells: PlaceSkin;
+	private readonly beyond: LatticeSkin;
+	/** The group each object's cells are in, so each can flare on its own; the scenery is 0. */
+	private readonly things = new Map<string, number>();
 	private readonly lamps: { lamp: Lamp; beam: Beam }[];
 	private readonly heat = new Map<string, number>();
 	private readonly pinged = new Map<string, number>();
@@ -169,20 +201,50 @@ export class PlaceRealm implements Realm {
 	fov: number | undefined;
 
 	constructor(options: PlaceOptions) {
-		const { scene, shaders, theme, root, edge, origin, breath = 0.02, fogScale = 0.85 } = options;
+		const { scene, shaders, theme, root, edge, fogScale = 0.85 } = options;
 		this.layout = options;
+		this.scale = options.scale ?? PLACE_SCALE;
 		this.id = root.slice(1);
-		this.theme = theme;
-		this.patrol = options.patrol;
-		this.ceiling = options.ceiling;
+		// larger, so the same air is thinner by as much
+		this.theme = { ...theme, fogDensity: (theme.fogDensity * fogScale) / this.scale };
+		const { centre, radius, height, floor } = options.patrol;
+		this.patrol = {
+			centre: this.grown(centre),
+			radius: radius * this.scale,
+			height: height * this.scale,
+			floor: floor * this.scale
+		};
+		this.ceiling = options.ceiling === undefined ? undefined : options.ceiling * this.scale;
 		this.dir = root;
-		const look = { accent: edge, origin, breath, fogScale };
-		const field = (name: string, voxels: Voxel[]) =>
-			new VoxelField({ scene, shaders, name, voxels, look });
 
-		this.scenery = field(`${this.id}-scenery`, options.scenery);
 		options.props.forEach((prop, i) => {
-			if (prop.voxels.length) this.things.set(prop.path, field(`${this.id}-${i}`, prop.voxels));
+			if (prop.voxels.length) this.things.set(prop.path, i + 1);
+		});
+		const numbered = options.props.map((prop, i) => ({ hidden: isHidden(nameOf(prop.path)), i }));
+		this.cells = new PlaceSkin({
+			scale: this.scale,
+			scene,
+			shaders,
+			name: `${this.id}-cells`,
+			groups: [options.scenery, ...options.props.map((p) => p.voxels)],
+			// objects first, so the floor never takes a slot of theirs; hidden ones last, so that
+			// there is no hole where they are not yet to be seen
+			claim: [
+				...numbered.filter((p) => !p.hidden).map((p) => p.i + 1),
+				0,
+				...numbered.filter((p) => p.hidden).map((p) => p.i + 1)
+			],
+			edge
+		});
+		this.beyond = new LatticeSkin({
+			scene,
+			shaders,
+			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			cells: surroundings(clearingOf(options), options.random ?? seeded(this.id)),
+			accent: scale3(theme.accent, 0.55),
+			name: `${this.id}-beyond`,
+			sway: 6,
+			ceiling: 230
 		});
 		this.lamps = (options.lamps ?? []).map((lamp, i) => ({
 			lamp,
@@ -196,21 +258,30 @@ export class PlaceRealm implements Realm {
 		this.shown = this.goal;
 	}
 
+	/** A point or a pose in the place's own units, in the world's. */
+	private grown = (v: Vec3Tuple) => scale3(v, this.scale);
+	private grownPose = ({ position, target }: Pose): Pose => ({
+		position: this.grown(position),
+		target: this.grown(target)
+	});
+
 	private get goal() {
 		return placeView(this.layout, this.dir, this.file, this.aspect);
 	}
 
-	rig = (t: number): Pose => ({
-		position: add3(this.shown.position, [
-			Math.sin(t * 0.13) * 0.6,
-			Math.sin(t * 0.19) * 0.35,
-			Math.sin(t * 0.11) * 0.7
-		]),
-		target: this.shown.target
-	});
+	rig = (t: number): Pose =>
+		this.grownPose({
+			position: add3(this.shown.position, [
+				Math.sin(t * 0.13) * 0.6,
+				Math.sin(t * 0.19) * 0.35,
+				Math.sin(t * 0.11) * 0.7
+			]),
+			target: this.shown.target
+		});
 
-	entry = (): Pose => pushPose(this.goal, -24);
-	exit = (_to: string, current: Pose) => defaultExit(current);
+	entry = (): Pose => this.grownPose(pushPose(this.goal, -24));
+	// the lunge out is as long, for the place's size, as the city's
+	exit = (_to: string, current: Pose) => pushPose(current, 34 * this.scale);
 
 	fit = (aspect: number) => {
 		this.aspect = aspect;
@@ -236,8 +307,11 @@ export class PlaceRealm implements Realm {
 	private reveal = (path: string) => {
 		if (!this.things.has(path) || this.found.has(path)) return;
 		this.found.add(path);
-		if (this.active) this.things.get(path)!.setActive(true);
+		this.show(path);
 	};
+
+	private show = (path: string) =>
+		this.cells.setGroup(this.things.get(path)!, this.heat.get(path) ?? 0, this.present(path));
 
 	markers = (): Marker[] =>
 		placeMarkers(this.layout, {
@@ -245,12 +319,13 @@ export class PlaceRealm implements Realm {
 			file: this.file,
 			pinged: new Set(this.pinged.keys()),
 			found: this.found
-		});
+		}).map((marker) => ({ ...marker, at: this.grown(marker.at) }));
 
 	setActive = (active: boolean) => {
 		this.active = active;
-		this.scenery.setActive(active);
-		for (const [path, thing] of this.things) thing.setActive(active && this.present(path));
+		for (const path of this.things.keys()) this.show(path);
+		this.cells.setActive(active);
+		this.beyond.setActive(active);
 		if (active) this.shown = this.goal;
 		else {
 			this.pinged.clear();
@@ -258,15 +333,12 @@ export class PlaceRealm implements Realm {
 		}
 	};
 
-	light = (spots: readonly Spot[]) => {
-		this.scenery.setSpots(spots);
-		for (const thing of this.things.values()) thing.setSpots(spots);
-	};
+	light = (spots: readonly Spot[]) => this.cells.setSpots(spots);
 
 	/** Come undone round `focus` (a door has been walked through), or be made again. */
 	chaos = (amount: number, focus: Vec3Tuple, push = 0) => {
-		this.scenery.setChaos(amount, focus, push);
-		for (const thing of this.things.values()) thing.setChaos(amount, focus, push);
+		this.cells.setChaos(amount, focus, push);
+		this.beyond.setChaos(amount, focus, push);
 	};
 
 	update = (dt: number) => {
@@ -281,15 +353,15 @@ export class PlaceRealm implements Realm {
 			else this.pinged.delete(path);
 		}
 		const a = 1 - Math.exp(-dt / HEAT_LAG);
-		this.scenery.update(dt);
-		for (const [path, thing] of this.things) {
+		for (const path of this.things.keys()) {
 			const wanted =
 				path === this.file ? 0.8 : this.pinged.has(path) ? 0.65 : path === this.dir ? 0.2 : 0;
 			const heat = (this.heat.get(path) ?? 0) + (wanted - (this.heat.get(path) ?? 0)) * a;
 			this.heat.set(path, heat);
-			thing.setHeat(heat);
-			thing.update(dt);
+			this.show(path);
 		}
+		this.cells.update(dt);
+		this.beyond.update(dt);
 		// brightest on whatever you are at or have picked out
 		for (const { lamp, beam } of this.lamps) {
 			const here = this.dir === lamp.path || this.file === lamp.path;
@@ -301,15 +373,22 @@ export class PlaceRealm implements Realm {
 						? 0.13
 						: 0.06;
 			beam.set(
-				this.active ? { apex: lamp.apex, tip: lamp.tip, radius: lamp.radius, power } : undefined,
+				this.active
+					? {
+							apex: this.grown(lamp.apex),
+							tip: this.grown(lamp.tip),
+							radius: lamp.radius * this.scale,
+							power
+						}
+					: undefined,
 				dt
 			);
 		}
 	};
 
 	dispose = () => {
-		this.scenery.dispose();
-		for (const thing of this.things.values()) thing.dispose();
+		this.cells.dispose();
+		this.beyond.dispose();
 		for (const { beam } of this.lamps) beam.dispose();
 	};
 }

@@ -3,12 +3,7 @@ import { seededRandom } from '$lib/test/random';
 import { Blackout } from '$lib/features/blackout/game';
 import type { Commands } from './messages';
 import { createCollection } from '$lib/features/rewards/collection';
-import { DISTRICTS } from '$lib/features/search/districts';
-import { wayTo } from '$lib/features/topology';
-import { walker } from '$lib/features/city';
-import { Hunt } from '$lib/features/search/hunt';
 import { Story } from '$lib/features/opening/story';
-import { SWEEP } from '$lib/features/stealth/sweep';
 import { Watcher } from '$lib/features/watcher/watcher';
 import { createExperience, MAX_STEP } from './director';
 import type { Scene } from './scenes';
@@ -18,10 +13,8 @@ vi.mock('$lib/core/logging');
 const NOTHING = {} as Record<string, never>;
 
 const build = (scanning: () => boolean = () => false) => {
-	walker.reset();
 	const parts = {
 		story: new Story(),
-		hunt: new Hunt(),
 		blackout: new Blackout(),
 		watcher: new Watcher({ random: () => 0.5 }),
 		collection: createCollection(),
@@ -52,8 +45,8 @@ const build = (scanning: () => boolean = () => false) => {
 };
 
 /** How many of the scenes' own machines are mid-way through something. */
-const busy = ({ story, hunt, blackout }: ReturnType<typeof build>) =>
-	[story.active, hunt.active, blackout.open].filter(Boolean).length;
+const busy = ({ story, blackout }: ReturnType<typeof build>) =>
+	[story.active, blackout.open].filter(Boolean).length;
 
 describe('the app', () => {
 	it('goes from the chooser through boot and the scan into the world', () => {
@@ -106,13 +99,12 @@ describe('the app', () => {
 	});
 
 	it('refuses every scene outside the world', () => {
-		const { ask, experience, hunt, blackout } = build();
+		const { ask, experience, blackout } = build();
 		experience.choose();
 
-		expect(ask('scene.search', { realm: 'about' })).toBe(false);
 		expect(ask('scene.blackout', { held: [] })).toBe(false);
 		expect(ask('scene.cinematic', NOTHING)).toBe(false);
-		expect(hunt.active || blackout.open).toBe(false);
+		expect(blackout.open).toBe(false);
 	});
 });
 
@@ -149,7 +141,6 @@ describe('the scenes', () => {
 		t.enter();
 		t.ready();
 
-		expect(t.ask('scene.search', { realm: 'about' })).toBe(false);
 		expect(t.ask('scene.blackout', { held: [] })).toBe(false);
 		expect(t.ask('scene.cinematic', NOTHING)).toBe(false);
 		t.ask('scene.depart', NOTHING);
@@ -160,7 +151,7 @@ describe('the scenes', () => {
 		expect(t.scene()).toBe('explore');
 	});
 
-	it('move between the search, the fight and free play, never running two at once', () => {
+	it('move between the fight, the arrival and free play, never running two at once', () => {
 		const t = build();
 		t.play();
 		const step = (expected: Scene, running: number) => {
@@ -168,82 +159,36 @@ describe('the scenes', () => {
 			expect(busy(t)).toBe(running);
 		};
 
-		t.ask('scene.search', { realm: 'experience' });
-		step('search', 1);
 		t.ask('scene.blackout', { held: ['lens'] });
 		step('blackout', 1);
 		expect(t.blackout.snapshot()).toMatchObject({ phase: 'door', held: ['lens'] });
-		t.ask('scene.search', { realm: 'about' });
-		step('search', 1);
 		t.ask('scene.cinematic', NOTHING);
 		step('cinematic', 0);
 		t.ask('scene.endCinematic', NOTHING);
 		step('explore', 0);
 	});
 
-	it('leave you where you stand in the city when a search is given up or the shell leaves', () => {
+	it('leave you where you stand in the city when the fight is given up or the shell leaves', () => {
 		const t = build();
 		t.play();
 
-		t.ask('scene.search', { realm: 'experience' });
+		t.ask('scene.blackout', { held: [] });
 		t.ask('scene.depart', NOTHING);
 		expect(t.scene()).toBe('explore');
 
-		t.ask('scene.search', { realm: 'experience' });
+		t.ask('scene.blackout', { held: [] });
 		t.ask('scene.leave', NOTHING);
 		expect(t.scene()).toBe('explore');
 		expect(t.travel).not.toHaveBeenCalled();
 	});
 
-	it('go from a search to the fight', () => {
+	it('ignores news that the fight is over while one is on', () => {
 		const t = build();
 		t.play();
-		t.ask('scene.search', { realm: 'about' });
-
-		t.ask('scene.blackout', { held: [] });
-
-		expect(t.scene()).toBe('blackout');
-		expect(t.blackout.open).toBe(true);
-	});
-
-	it('can start another search from the middle of one', () => {
-		const t = build();
-		t.play();
-		t.ask('scene.search', { realm: 'experience' });
-		t.hunt.walk(wayTo(t.hunt.snapshot().at!, t.hunt.district!.ward)![0]);
-
-		t.ask('scene.search', { realm: 'projects' });
-
-		expect(t.scene()).toBe('search');
-		expect(t.hunt.snapshot()).toMatchObject({ realm: 'projects', step: 0 });
-		expect(t.hunt.stages.state).toBe('streets');
-	});
-
-	it('ignores news that a search or fight is over while one is on', () => {
-		const t = build();
-		t.play();
-
-		t.ask('scene.search', { realm: 'about' });
-		t.experience.app.send({ type: 'searchOver' });
-		expect(t.scene()).toBe('search');
 
 		t.ask('scene.blackout', { held: [] });
 		t.experience.app.send({ type: 'fightOver' });
 		expect(t.scene()).toBe('blackout');
-	});
-
-	it('stops a search that is still on when the scene moves on, and says so', () => {
-		const t = build();
-		t.play();
-		const news = vi.fn();
-		t.hunt.on(news);
-		t.ask('scene.search', { realm: 'about' });
-
-		t.ask('scene.cinematic', NOTHING);
-
-		expect(t.hunt.active).toBe(false);
-		expect(t.hunt.snapshot().realm).toBeUndefined();
-		expect(news).toHaveBeenCalledWith({ type: 'abandoned' });
 	});
 
 	it('shows the fight closed to everything watching it when the scene moves on', () => {
@@ -252,38 +197,14 @@ describe('the scenes', () => {
 		t.ask('scene.blackout', { held: [] });
 		expect(t.blackout.snapshot().phase).toBe('door');
 
-		t.ask('scene.search', { realm: 'about' });
+		t.ask('scene.cinematic', NOTHING);
 
 		expect(t.blackout.snapshot().phase).toBe('closed');
 	});
 
-	it('refuse a search of nowhere', () => {
+	it('return to free play when the fight ends by itself', () => {
 		const t = build();
 		t.play();
-
-		expect(t.ask('scene.search', { realm: 'nowhere' })).toBe(false);
-		expect(t.scene()).toBe('explore');
-	});
-
-	it('return to free play when a search finds its door, and go through it', async () => {
-		const t = build();
-		t.play();
-		t.ask('scene.search', { realm: 'experience' });
-
-		for (const ward of wayTo('harbour', t.hunt.district!.ward)!) t.hunt.walk(ward);
-		await Promise.resolve();
-
-		expect(t.scene()).toBe('explore');
-		expect(t.shell).toHaveBeenCalledWith({ command: 'cd /experience' });
-	});
-
-	it('return to free play when a search or fight ends by itself', () => {
-		const t = build();
-		t.play();
-
-		t.ask('scene.search', { realm: 'about' });
-		t.hunt.leave();
-		expect(t.scene()).toBe('explore');
 
 		t.ask('scene.blackout', { held: [] });
 		t.blackout.close();
@@ -327,14 +248,9 @@ describe('the scenes', () => {
 		t.play();
 		expect(t.experience.app.path()).toEqual(['app:world', 'scenes:explore']);
 
-		t.ask('scene.search', { realm: 'about' });
+		t.ask('scene.blackout', { held: [] });
 
-		expect(t.experience.app.path()).toEqual([
-			'app:world',
-			'scenes:search',
-			'search:streets',
-			'sweep:clear'
-		]);
+		expect(t.experience.app.path()).toEqual(['app:world', 'scenes:blackout', 'fight:door']);
 	});
 
 	it('each have a way back to free play', () => {
@@ -354,14 +270,11 @@ describe('the scenes', () => {
 		const moves = [
 			() => t.ready(),
 			() => t.story.command('skip'),
-			() => t.ask('scene.search', { realm: pick(DISTRICTS).realm }),
 			() => t.ask('scene.blackout', { held: [] }),
 			() => t.ask('scene.leave', NOTHING),
 			() => t.ask('scene.depart', NOTHING),
 			() => t.ask('scene.cinematic', NOTHING),
 			() => t.ask('scene.endCinematic', NOTHING),
-			() => t.hunt.walk(pick(['left', 'ahead', 'right']), true),
-			() => t.hunt.leave(),
 			() => t.blackout.proceed(),
 			() => t.blackout.close(),
 			() => t.experience.tick(random()),
@@ -372,13 +285,13 @@ describe('the scenes', () => {
 			pick(moves)();
 			const scene = t.scene()!;
 			visited.add(scene);
-			expect(
-				[t.story.active, t.hunt.active, t.blackout.open],
-				`after ${i} moves, in ${scene}`
-			).toEqual([scene === 'opening', scene === 'search', scene === 'blackout']);
+			expect([t.story.active, t.blackout.open], `after ${i} moves, in ${scene}`).toEqual([
+				scene === 'opening',
+				scene === 'blackout'
+			]);
 		}
 		expect([...visited].sort()).toEqual(
-			['blackout', 'cinematic', 'explore', 'opening', 'search', 'waiting'].sort()
+			['blackout', 'cinematic', 'explore', 'opening', 'waiting'].sort()
 		);
 	});
 });
@@ -394,7 +307,6 @@ describe('the clock', () => {
 		const spies = {
 			story: given(t.story.steps),
 			watcher: [vi.spyOn(t.watcher, 'tick')],
-			search: given(t.hunt.stages),
 			fight: given(t.blackout.phases)
 		};
 		const isTick = (list: { mock: { calls: unknown[][] } }[]) =>
@@ -428,8 +340,6 @@ describe('the clock', () => {
 		check('opening', ['story']);
 		t.story.skip();
 		check('explore', ['story', 'watcher']);
-		t.ask('scene.search', { realm: 'about' });
-		check('search', ['search']);
 		t.ask('scene.blackout', { held: [] });
 		check('blackout', ['fight']);
 		t.ask('scene.cinematic', NOTHING);
@@ -458,16 +368,6 @@ describe('the clock', () => {
 		t.experience.tick(30);
 
 		expect(spy).toHaveBeenCalledWith(MAX_STEP);
-	});
-
-	it('moves the search on', () => {
-		const t = build();
-		t.play();
-		t.ask('scene.search', { realm: 'about' });
-
-		for (let s = 0; s < SWEEP.clear + 0.5; s += 0.1) t.experience.tick(0.1);
-
-		expect(t.hunt.snapshot().sight).toBe('turning');
 	});
 
 	it('says each time it has ticked', () => {
