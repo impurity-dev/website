@@ -2,11 +2,16 @@
 export type WorldCommands = {
 	/** Take the camera to a location. Handled by the viewport. */
 	'world.travel': { from: string; to: string };
+	/** Take a short step where you stand, or turn on the spot. Handled by the viewport. */
+	'world.step': { way: 'forward' | 'back' | 'left' | 'right' };
+	'world.turn': { way: 'left' | 'right' | 'around' };
 };
 
 export type WorldEvents = {
 	/** The 3D world is up, or has given up: either way nothing more is coming. */
 	'world.ready': Record<string, never>;
+	/** The viewer has turned their head onto something: this is the command for it. */
+	'world.regarded': { command: string | undefined };
 	/** A destination was clicked or tapped. */
 	'world.picked': { to: string };
 	/** A cinematic flight to `to` has started. */

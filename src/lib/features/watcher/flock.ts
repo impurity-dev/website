@@ -21,7 +21,7 @@ import type { ShaderManager } from '$lib/engine/shaders/manager';
 import { add3, len3, lerp3, norm3, scale3, sub3 } from '$lib/engine/voxels/shapes';
 import { screenToWorld, searchPoint, type View } from '$lib/engine/scene/framing';
 import { DOWN_SECONDS, DRONE_COUNT, fleet as sharedFleet, type Fleet } from './fleet';
-import { droneState } from './flight';
+import { divePosition, droneState } from './flight';
 import type { Patrol } from '$lib/engine/scene/realm';
 import { huntLevel } from './hunt-level';
 
@@ -47,6 +47,8 @@ export type FlockFrame = {
 	patrol: Patrol;
 	snapshot: WatcherSnapshot | undefined;
 	view: View;
+	/** One of them is diving at the viewer: how far it has come, 0..1. */
+	dive?: number;
 };
 
 /** The Watcher's drones: smooth machines with searchlights, loose in a voxel world. */
@@ -152,7 +154,7 @@ export class DroneFlock {
 	};
 
 	/** Fly them, and return the pools of light they cast. */
-	update = (dt: number, { patrol, snapshot, view }: FlockFrame): Spot[] => {
+	update = (dt: number, { patrol, snapshot, view, dive }: FlockFrame): Spot[] => {
 		this.clock += dt;
 		this.fleet.tick(dt);
 		const a = 1 - Math.exp(-dt / LAG);
@@ -185,6 +187,9 @@ export class DroneFlock {
 				drone.target = lerp3(drone.target, wanted.target, a);
 			}
 
+			const diving = i === 0 && dive !== undefined && !falling;
+			if (diving) drone.position = divePosition(view, dive);
+
 			const lean = falling ? this.clock * 5 : Math.sin(this.clock * 1.3 + i) * 0.12;
 			const spin = this.clock * (falling ? 9 : 1.6) + i;
 			for (const [name, { material, offset }] of Object.entries(drone.parts)) {
@@ -195,7 +200,7 @@ export class DroneFlock {
 				setShaderVector3(material, 'tint', falling ? [0.08, 0.04, 0.04] : tint);
 			}
 
-			if (falling) {
+			if (falling || diving) {
 				drone.beam.set(undefined, dt);
 				return;
 			}

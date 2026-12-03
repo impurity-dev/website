@@ -31,6 +31,8 @@
 		onenter: () => void;
 		/** What to suggest for what has been typed. */
 		hint?: (line: string) => Hint;
+		/** A whole command on offer while nothing is typed: Tab takes it. */
+		offer?: string;
 		/** Facts for the top bar, most important first: narrow screens keep only that one. */
 		meta?: readonly Meta[];
 		/** Tab found several ways to go on. */
@@ -55,6 +57,7 @@
 		onenter,
 		onoptions,
 		hint,
+		offer,
 		meta = [],
 		uneasy = false,
 		autofocus = false,
@@ -92,6 +95,9 @@
 			if (inputEl.selectionStart !== input.length) return;
 			event.preventDefault();
 			input += suggestion.ghost;
+		} else if (event.key === 'Tab' && !input && offer && !event.shiftKey) {
+			event.preventDefault();
+			input = offer;
 		} else if (event.key === 'Tab' && input && !event.shiftKey) {
 			// only with something to complete, so Tab can still leave an empty prompt
 			event.preventDefault();

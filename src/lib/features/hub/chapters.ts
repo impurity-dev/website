@@ -3,6 +3,7 @@
  * puzzle that stands in its way: the causeway volume is not mounted, the lift needs its power,
  * the gateway answers on a port nobody knocks on.
  */
+import type { WardId } from '$lib/features/topology';
 import type { PuzzleSpec } from './puzzle';
 import type { HubWorld } from './world';
 
@@ -330,6 +331,25 @@ export const CHAPTERS: readonly Chapter[] = [
 		]
 	}
 ];
+
+/** What the crew says of each ward, the first time the visitor stands in it. */
+export const WARD_TALK: Partial<Record<WardId, string>> = {
+	edge: '[ORIN] Edge: every request comes in here, and is counted. Better to turn one away early than to fall over late.',
+	'service-row':
+		'[ORIN] Service Row: the gateways. They give up in time, try again under the same id, and leave alone what keeps failing.',
+	'cache-market':
+		'[ORIN] The Cache Market keeps copies close. One trip per key, or a popular one sends the whole crowd at the ledger.',
+	'ledger-quarter':
+		'[ORIN] The Ledger Quarter: the truth, in shards, each copied across three zones. A write counts when most of the copies have it.',
+	canals:
+		'[ORIN] The canals carry the log. Readers take it at their own pace, and what cannot be read is set aside.',
+	'derived-yards':
+		'[ORIN] The yards build indexes and graphs from the log. Lose one, and you read the log again.',
+	tower:
+		'[ORIN] The tower decides who holds what, and numbers each handing over. Whoever turns up with an old number is refused.',
+	bridgehead:
+		'[VESPER] Bridgehead. Across the water is the other region: slower to reach, and one cut away from being on its own.'
+};
 
 /** What the crew says at the top of the tower, where the journey ends. */
 export const FINALE: string[] = [

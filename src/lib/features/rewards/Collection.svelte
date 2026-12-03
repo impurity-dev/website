@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { evidenceFor, REWARDS, rewardFor, type Reward } from './rewards';
 	import { collection } from './collection';
+	import { errandFor, progressOf } from './errands';
 
 	type Props = {
 		/** The place the visitor has landed in. */
@@ -11,6 +12,12 @@
 
 	const offered = $derived(rewardFor(location));
 	const waiting = $derived(offered && !$collection.includes(offered.id) ? offered : undefined);
+	const reading = collection.reading;
+	/** How far along the errand here is. */
+	const errand = $derived.by(() => {
+		const wanted = waiting && errandFor(location);
+		return wanted ? { ...wanted, ...progressOf(wanted, $reading) } : undefined;
+	});
 
 	/** The reward just taken, shown with what is behind it. */
 	let shown = $state<Reward | undefined>(undefined);
@@ -41,10 +48,18 @@
 	</aside>
 {:else}
 	<div class="dock">
-		{#if waiting}
+		{#if waiting && errand?.ready}
 			<button type="button" class="take" onclick={() => onrun('take')}>
 				◆ recover {waiting.name}
 			</button>
+		{:else if waiting && errand}
+			<div class="errand" role="status">
+				<span>
+					◇ <b>{waiting.name}</b><span class="goal">: {errand.goal}</span>
+					<em>{errand.done} of {errand.need}</em>
+				</span>
+				<button type="button" onclick={() => onrun('skip reward')}>skip</button>
+			</div>
 		{/if}
 		{#if location === 'hub' || $collection.length}
 			<button type="button" onclick={() => onrun('blackout')}>
@@ -102,6 +117,25 @@
 			box-shadow: 0 0 16px #4af2a1;
 		}
 	}
+	.errand {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		max-width: min(30rem, calc(100vw - 1.5rem));
+		padding: 0.45rem 0.5rem 0.45rem 0.75rem;
+		border: 1px dashed #4af2a1;
+		background: rgb(8 4 7 / 0.88);
+		line-height: 1.5;
+	}
+	.errand b {
+		color: #4af2a1;
+		letter-spacing: 0.08em;
+	}
+	.errand em {
+		font-style: normal;
+		color: #8fa89b;
+		white-space: nowrap;
+	}
 	.pips {
 		display: flex;
 		gap: 0.2rem;
@@ -147,10 +181,29 @@
 		padding-left: 1.1rem;
 		list-style: square;
 	}
-	/* above the corner controls, which a narrow screen keeps down here */
+	/* on a narrow screen the foot holds the list of things and the open record: keep to the
+	   empty corner beside the HUD, and say only what and how far */
 	@media (max-width: 640px) {
 		.dock {
-			bottom: 8.25rem;
+			top: 0.75rem;
+			bottom: auto;
+			left: 0.75rem;
+			right: auto;
+			align-items: flex-start;
+			max-width: 46%;
+			font-size: 0.64rem;
+		}
+		.errand {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 0.35rem;
+			padding: 0.45rem 0.6rem;
+		}
+		.goal {
+			display: none;
+		}
+		.errand em {
+			display: block;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

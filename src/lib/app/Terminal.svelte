@@ -10,14 +10,12 @@
 	import { DOWN_SECONDS, RESTART_SECONDS, SERVICES, services } from '$lib/features/watcher';
 	import { story } from '$lib/features/opening';
 	import { blackout } from '$lib/features/blackout';
-	import { rewardFor } from '$lib/features/rewards';
 	import { collection } from '$lib/features/rewards';
 	import { createGameCommands } from './game-commands';
 	import { hubOwns } from '$lib/features/hub';
-	import { held } from '$lib/features/city';
 	import { SECTIONS } from '$lib/features/topology';
 	import { SPEAKERS } from '$lib/features/opening';
-	import { aimFor } from '$lib/features/terminal';
+	import { aimFor, facingFor } from '$lib/features/terminal';
 	import {
 		arrivalLines,
 		Confirm,
@@ -91,6 +89,7 @@
 			events.emit('shell.viewed', { dir: path, file });
 		},
 		ping: (paths) => events.emit('shell.pinged', { paths }),
+		read: (paths) => events.emit('shell.read', { paths }),
 		drones: fleet.status,
 		serviceNames: SERVICES,
 		restartSeconds: { drone: DOWN_SECONDS, service: RESTART_SECONDS },
@@ -153,6 +152,26 @@
 		events.on('hub.said', ({ lines }) => lines.forEach((line) => terminal.print(line)))
 	);
 
+	$effect(() =>
+		events.on('rewards.said', ({ lines }) =>
+			// after what the shell has to say of the same moment
+			queueMicrotask(() => {
+				lines.forEach((line) => terminal.print(line));
+				scrollToBottom();
+			})
+		)
+	);
+
+	$effect(() =>
+		events.on('ambush.said', ({ lines }) =>
+			// after what the Watcher says of the same moment
+			queueMicrotask(() => {
+				lines.forEach((line) => terminal.print(line));
+				scrollToBottom();
+			})
+		)
+	);
+
 	// Narrate the journey: print the destination's summary once the camera lands.
 	$effect(() =>
 		events.on('world.arrived', ({ to }) => {
@@ -160,9 +179,6 @@
 			// during the opening the crew does the talking
 			if (!story.active) {
 				arrivalLines(to).forEach((line) => terminal.print(line));
-				const reward = rewardFor(to);
-				if (reward && !collection.has(reward.id))
-					terminal.print(`  something here will matter later. when you have looked: take`);
 			}
 			scrollToBottom();
 		})
@@ -199,6 +215,7 @@
 			requestAnimationFrame(focusInput);
 		},
 		evaded: () => terminal.print(`slipped past it. signal +${RULES.reward}`),
+		escaped: () => terminal.print('you get out of its way.'),
 		seen: () => terminal.error(`it saw you. signal -${RULES.damage}`),
 		traced: burn
 	};
@@ -224,7 +241,10 @@
 			terminal.input(input);
 			const answer = dispatcher.ask('watcher.answer', { text: input })?.verdict;
 			if (answer === 'rejected') terminal.error('rejected: type it exactly');
-			if (answer === 'ghosted') terminal.print("ghost mode on. type 'ghost' again to leave it.");
+			if (answer === 'ghosted') {
+				terminal.print("ghost mode on. type 'ghost' again to leave it.");
+				collapsed = false;
+			}
 			input = '';
 			scrollToBottom();
 			return;
@@ -296,6 +316,19 @@
 	const aimTo = $derived(reaching?.to);
 	const aimStrength = $derived(reaching?.strength ?? 0);
 	$effect(() => events.emit('shell.aimed', { to: aimTo, strength: aimStrength }));
+	// and the head turns to whatever the line is about
+	const places = landmarkNames();
+	const facing = $derived(
+		$watcher.encounter || $watcher.traced || $story.beat
+			? undefined
+			: facingFor(input, { cwd, dir, places })
+	);
+	const facingWhat = $derived(facing?.what);
+	const facingStrength = $derived(facing?.strength ?? 0);
+	$effect(() => events.emit('shell.facing', { what: facingWhat, strength: facingStrength }));
+	/** What is being looked at, offered at the prompt. */
+	let offer = $state<string | undefined>();
+	$effect(() => events.on('world.regarded', ({ command }) => (offer = command)));
 
 	// Clicking a door out there is the same as typing the way to it.
 	$effect(() =>
@@ -314,6 +347,24 @@
 	let collapsed = $state(true);
 
 	const accent = $derived(theme.accent ?? toHex(getLocation(cwd)?.accent ?? [0.2, 1, 0.4]));
+
+	/** Whether the log was open when something on the way struck, to open it again after. */
+	let wasOpen = false;
+	// what dives at you is out in the world: the log folds out of its way until it is over
+	$effect(() => {
+		const off = [
+			events.on('ambush.struck', () => {
+				wasOpen = !untrack(() => collapsed);
+				collapsed = true;
+			}),
+			events.on('watcher.acted', ({ what }) => {
+				if (what !== 'evaded' && what !== 'escaped' && what !== 'seen') return;
+				if (wasOpen) collapsed = false;
+				wasOpen = false;
+			})
+		];
+		return () => off.forEach((release) => release());
+	});
 
 	const WATCHING = {
 		dormant: ['asleep', 'good'],
@@ -374,16 +425,6 @@
 		];
 	});
 
-	// how much of the view the terminal covers, so that the city is framed above it
-	$effect(() => {
-		held.cover = collapsed ? 0.08 : Math.min(0.6, 372 / Math.max(1, window.innerHeight));
-	});
-	// the hands in the city tap along with the keys
-	$effect(() => {
-		void input;
-		held.tap();
-	});
-
 	/** Words some commands expect that are not paths. */
 	const WORDS = {
 		walk: () => landmarkNames(),
@@ -418,18 +459,26 @@
 	onenter={command}
 	onoptions={(options) => terminal.print(options.join('  '))}
 	{meta}
+	offer={$watcher.encounter ? undefined : offer}
 	hint={(line) =>
 		hintFor(line, {
 			commands,
 			complete: (partial) =>
 				complete(partial, navigation.dir, Object.keys(commands), undefined, ['resume']),
 			words: WORDS,
-			idle: $watcher.encounter ? '' : "try 'help', 'ls' or 'ps'"
+			idle: $watcher.encounter ? '' : (offer ?? "try 'help', 'ls' or 'ps'")
 		})}
 	uneasy={$watcher.phase === 'stirring' || $watcher.phase === 'searching'}
 	autofocus
 >
 	{#if $watcher.encounter}
-		<Challenge encounter={$watcher.encounter} typed={input} />
+		<Challenge
+			encounter={$watcher.encounter}
+			typed={input}
+			onanswer={(text) => {
+				input = text;
+				command();
+			}}
+		/>
 	{/if}
 </TerminalView>

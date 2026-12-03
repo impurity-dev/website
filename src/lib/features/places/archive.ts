@@ -87,8 +87,9 @@ export const placeOf = (
 	const vault = vaults.find((v) => v.path === path);
 	if (vault) {
 		// the farther pair are labelled higher, so names down the hall do not stack up
-		const far = vaults.indexOf(vault) >= 2;
-		return { at: [vault.x, 8, vault.side * HALL.mouth], top: far ? 19 : 12.5 };
+		// from eye height the far vaults close on one another: each rank's name hangs higher
+		const rank = Math.max(0, vaults.indexOf(vault) - 1);
+		return { at: [vault.x, 8, vault.side * HALL.mouth], top: 12.5 + rank * 6.5 };
 	}
 	const home = vaults.find((v) => v.path === parentPath(path));
 	if (home) {

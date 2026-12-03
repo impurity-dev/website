@@ -54,7 +54,7 @@ export const BEATS: readonly Beat[] = [
 	{
 		id: 'purpose',
 		who: 'orin',
-		text: "ORIN. The five lights out there are Tyler's systems: who he is, where he's run, what he's built. That's what you came for. Each has a gate.",
+		text: "ORIN. The five lights out there are Tyler's systems: who he is, where he's run, what he's built. That's what you came for. Each has a gate, and inside, something we'll need for what's coming.",
 		place: 'safehouse',
 		command: 'next'
 	},
@@ -90,7 +90,7 @@ export const BEATS: readonly Beat[] = [
 	{
 		id: 'arrived',
 		who: 'vesper',
-		text: 'You made it. That is the city. Type hint where the way is shut, or cd about to walk straight in.',
+		text: 'You made it: the harbour, on your own two feet. The way on is under the water. Type hint where you are stuck, or cd about to walk straight in.',
 		place: 'hub',
 		command: 'next',
 		after: 14

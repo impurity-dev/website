@@ -7,4 +7,5 @@ export type { Avatar } from './avatar';
 export { landmarkNames, SUMMIT_HEIGHT } from './nav';
 export { landmark, route, hops, wayBetween, WAYS } from './nav';
 export { rising, sinkAll, lengthOfWay, TERRAIN } from './terrain';
-export { held } from './hands-state';
+export { exposure, type Exposure, type Mark } from './exposure';
+export { SPEED, pointAt, lengthOfLeg, type Leg } from './nav';

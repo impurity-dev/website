@@ -1,8 +1,9 @@
+import { framed, LENS } from '$lib/engine/cameras/head';
 import { describe, expect, it, vi } from 'vitest';
 import { setThinInstanceCount, updateStorageBuffer } from '@babylonjs/lite';
 import { createFakeScene } from '$lib/test/lite-mock';
 import { seededRandom } from '$lib/test/random';
-import { jobSlugs, parentPath, walk } from '$lib/content/fs';
+import { jobSlugs, lookup, parentPath, walk } from '$lib/content/fs';
 import { DESTINATIONS, getLocation } from '$lib/content/locations';
 import { RESUME } from '$lib/content/resume';
 import { ShaderManager } from '$lib/engine/shaders/manager';
@@ -22,7 +23,17 @@ import {
 	vaultVoxels
 } from './archive';
 import { CONTACT_THEME, createContactRealm, signalLayout } from './contact';
-import { clearingOf, PING_SECONDS, placeMarkers, placeView, type PlaceLayout } from './place-realm';
+import {
+	clearingOf,
+	EYE,
+	PING_SECONDS,
+	placeMarkers,
+	placeView,
+	READING,
+	ROAM,
+	STEP,
+	type PlaceLayout
+} from './place-realm';
 import { CONSTRUCTS, createProjectsRealm, foundryLayout, PROJECTS_THEME } from './projects';
 import { createSkillsRealm, helixLayout, podVoxels, SKILLS_THEME } from './skills';
 import { arcSlots } from './slots';
@@ -82,7 +93,8 @@ describe('every destination is a place', () => {
 
 describe.each(directories)('looking round %s', (dir, layout) => {
 	const aspect = 16 / 9;
-	const view = { pose: placeView(layout, dir), fov: 0.8, aspect };
+	// through the one lens, tipped as the head always is
+	const view = { pose: framed(placeView(layout, dir), LENS.wide), fov: LENS.wide, aspect };
 	const here = placeMarkers(layout, { dir, pinged: new Set(), found: new Set() });
 	const placed = here
 		.filter((m) => m.path !== dir)
@@ -314,5 +326,100 @@ describe('PlaceRealm', () => {
 		// the place's cells, and what grows round it
 		expect(counts).toHaveLength(2);
 		expect(counts.every((n) => n === 0)).toBe(true);
+	});
+});
+
+describe('on your own feet in a place', () => {
+	const all = () =>
+		Object.values({
+			about: aboutLayout(seededRandom(1)),
+			experience: archiveLayout(seededRandom(1)),
+			projects: foundryLayout(seededRandom(1)),
+			skills: helixLayout(seededRandom(1)),
+			contact: signalLayout(seededRandom(1))
+		}) as PlaceLayout[];
+
+	it('has your eyes at one height wherever you stand, and nothing in them', () => {
+		for (const layout of all()) {
+			const solid = [...layout.scenery, ...layout.props.flatMap((p) => p.voxels)].filter(
+				(v) => !v.m && (typeof v.s !== 'number' || v.s > 0.4)
+			);
+			for (const prop of [undefined, ...layout.props]) {
+				const folder = prop ? parentPath(prop.path) : layout.root;
+				const file = prop && lookup(prop.path)?.kind === 'file' ? prop.path : undefined;
+				const { position } = placeView(layout, file ? folder : (prop?.path ?? folder), file);
+				expect(position[1], prop?.path).toBe(EYE);
+				const inside = solid.filter((v) => Math.hypot(...v.p.map((c, i) => c - position[i])) < 1.2);
+				expect(inside.length, `${layout.root} ${prop?.path}`).toBe(0);
+			}
+		}
+	});
+
+	it('walks up to what is read, at reading distance', () => {
+		const layout = signalLayout(seededRandom(1));
+		const file = layout.props[0];
+		const { position } = placeView(layout, layout.root, file.path);
+		expect(Math.hypot(position[0] - file.at[0], position[2] - file.at[2])).toBeLessThanOrEqual(
+			READING + 0.01
+		);
+	});
+
+	it('takes short steps as it faces, only so far, and starts again at the next thing', () => {
+		const r = createAboutRealm(createFakeScene(), new ShaderManager(), seededRandom(2));
+		r.setActive(true);
+		const at = () => {
+			for (let t = 0; t < 6; t += 0.05) r.update(0.05);
+			return r.rig(0).position;
+		};
+		const start = at();
+		expect(r.step('forward')).toBe(true);
+		// the first view of the Cortex faces east
+		expect(at()[0] - start[0]).toBeCloseTo(STEP * 3.5, 0);
+		r.step('right');
+		expect(at()[2]).toBeLessThan(start[2] - 5);
+		let taken = 0;
+		while (r.step('forward') && taken < 20) taken++;
+		expect(taken).toBe(ROAM / STEP - 1);
+		r.focus('/about', '/about/profile.txt');
+		r.focus('/about');
+		at().forEach((v, i) => expect(v).toBeCloseTo(start[i], 0));
+	});
+
+	it('walks to what is read, never jumping there', () => {
+		const r = createAboutRealm(createFakeScene(), new ShaderManager(), seededRandom(2));
+		r.setActive(true);
+		let last = r.rig(0).position;
+		r.focus('/about', '/about/awards.txt');
+		for (let t = 0; t < 4; t += 1 / 60) {
+			r.update(1 / 60);
+			const now = r.rig(t).position;
+			expect(Math.hypot(...now.map((v, i) => v - last[i]))).toBeLessThan(2.5);
+			last = now;
+		}
+	});
+
+	it('can find what is named, light it when faced, and offer it when looked at', () => {
+		const r = createExperienceRealm(createFakeScene(), new ShaderManager(), seededRandom(3));
+		r.setActive(true);
+		expect(r.firstPerson).toBe(true);
+		expect(r.locate('/experience/oracle')).toBeDefined();
+		expect(r.locate('/experience/.note')).toBeUndefined();
+		expect(r.locate('/skills')).toBeUndefined();
+		const sight = r.sights().find((s) => s.key === '/experience/oracle')!;
+		expect(sight.command).toBe('cd /experience/oracle');
+		expect(sight.at).toEqual(r.locate('/experience/oracle'));
+		const heat = () => {
+			const table = vi.mocked(updateStorageBuffer).mock.calls.at(-1)![2] as unknown as Float32Array;
+			const n = archiveLayout(seededRandom(3)).props.findIndex(
+				(p) => p.path === '/experience/oracle'
+			);
+			return table[(n + 1) * 4];
+		};
+		r.regard('/experience/oracle', 1);
+		for (let t = 0; t < 2; t += 0.1) r.update(0.1);
+		expect(heat()).toBeGreaterThan(0.6);
+		r.regard(undefined, 0);
+		for (let t = 0; t < 2; t += 0.1) r.update(0.1);
+		expect(heat()).toBeLessThan(0.1);
 	});
 });

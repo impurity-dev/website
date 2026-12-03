@@ -13,6 +13,8 @@
 	import { live } from '$lib/features/system';
 	import { mapView } from '$lib/features/topology';
 	import Terminal from '$lib/app/Terminal.svelte';
+	import { Meter } from '$lib/features/ambush/ui';
+	import { avatar, landmark } from '$lib/features/city';
 	import { Comms } from '$lib/features/opening/ui';
 	import { story } from '$lib/features/opening';
 	import { Hud } from '$lib/features/watcher/ui';
@@ -113,6 +115,13 @@
 				{#if scene.hud}
 					<Hud {events} alias={$experience.alias!} />
 				{/if}
+				{#if $experience.scene === 'explore' && location === 'hub'}
+					<Meter
+						ambush={experience.ambush}
+						bound={() => (avatar.bound ? landmark(avatar.bound).names[0] : undefined)}
+						onrun={run}
+					/>
+				{/if}
 				{#if scene.panel === 'blackout'}
 					<Blackout onleave={leaveScene} {commands} />
 				{:else if scene.panel === 'comms'}
@@ -159,7 +168,7 @@
 
 <!-- a way out to the plain version, and the sound switch, from anywhere in this one -->
 {#if $experience.app === 'boot' || (inWorld && !arriving)}
-	<div class="corner-controls" class:busy={scene?.crowded}>
+	<div class="corner-controls" class:busy={scene?.crowded || !!$watcher.encounter}>
 		<a href={resolve('/resume')}>View plain résumé ↗</a>
 		<button
 			type="button"

@@ -23,6 +23,7 @@ import { mapView, serveMap } from '$lib/features/topology';
 import { avatar, serveCity } from '$lib/features/city';
 import { live } from '$lib/features/system';
 import { createHub, serveHub } from '$lib/features/hub';
+import { directAmbush } from '$lib/features/ambush';
 import { serveRewards, type createCollection, type RewardId } from '$lib/features/rewards';
 import { directStory, serveOpening, type Story } from '$lib/features/opening';
 import { serveWatcher, type Watcher } from '$lib/features/watcher';
@@ -76,6 +77,14 @@ export const createExperience = (parts: ExperienceParts) => {
 	/** The city's journey: one machine for where the visitor is and what is in the way. */
 	const hub = createHub({ ghost: () => watcher.snapshot().ghost });
 	hub.start();
+	/** What can happen to a visitor on the way. */
+	const ambushes = directAmbush(messages, avatar, {
+		ghost: () => watcher.snapshot().ghost,
+		sheltered: () => watcher.sheltered,
+		reduced: () =>
+			typeof window !== 'undefined' &&
+			!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+	});
 
 	let alias: string | undefined;
 	/** What the next fight starts with. */
@@ -101,6 +110,7 @@ export const createExperience = (parts: ExperienceParts) => {
 		hub.tick(dt);
 		story.tick(dt);
 		watcher.tick(Math.min(MAX_STEP, dt));
+		ambushes.tick(Math.min(MAX_STEP, dt), () => !!watcher.snapshot().encounter);
 	};
 
 	/** Where free play can be left for. */
@@ -181,6 +191,7 @@ export const createExperience = (parts: ExperienceParts) => {
 					mapView.close();
 					avatar.reset();
 					hub.reset();
+					ambushes.ambush.reset();
 					watcher.restore();
 				},
 				on: { booted: () => 'scan', reset: () => 'chooser' }
@@ -244,7 +255,7 @@ export const createExperience = (parts: ExperienceParts) => {
 	serveWatcher(commands, watcher);
 	serveOpening(commands, story);
 	serveFight(commands, blackout);
-	serveRewards(commands, collection);
+	serveRewards(commands, events, collection, () => story.active);
 	serveMap(commands, mapView);
 	serveCity(commands, events, live, avatar, hub);
 	serveHub(commands, events, hub);
@@ -273,6 +284,7 @@ export const createExperience = (parts: ExperienceParts) => {
 
 	return {
 		messages,
+		ambush: ambushes.ambush,
 		app,
 		scenes,
 		world,

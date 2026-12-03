@@ -2,6 +2,7 @@
  * THE UNDERTOW: the crew's hideout below the waterline. A pumping chamber they have made
  * their own, where nothing the Watcher owns can see in.
  */
+import { LENS, stride, towards } from '$lib/engine/cameras/head';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '$lib/content/locations';
 import type { Pose } from '$lib/engine/cameras/director';
@@ -209,11 +210,15 @@ export const generateSafehouseVoxels = (random: Random = Math.random): Voxel[] =
 	return voxels;
 };
 
-/** Standing just inside, looking across the table at the two of them. */
+/** Standing just inside, looking across the table at the two of them, and breathing. */
 export const safehouseRig = (t: number): Pose => ({
-	position: [Math.sin(t * 0.13) * 1.2, 9.5 + Math.sin(t * 0.21) * 0.3, -20],
-	target: [Math.sin(t * 0.09) * 0.6, 4.8, 5]
+	position: [0, 9.5 + Math.sin(t * 1.5) * 0.06, -20],
+	target: [0, 4.8, 5]
 });
+
+/** How far round the head comes to whoever is talking. */
+const ATTEND = 0.55;
+const GAIT = { speed: 12, turn: 1.6 } as const;
 
 /** World units to one of the room's own: finer than a place, for the two who stand in it. */
 export const SAFEHOUSE_SCALE = 3.5;
@@ -223,10 +228,6 @@ const grown = (v: Vec3Tuple): Vec3Tuple => [
 	v[1] * SAFEHOUSE_SCALE,
 	v[2] * SAFEHOUSE_SCALE
 ];
-const grownRig = (t: number): Pose => {
-	const { position, target } = safehouseRig(t);
-	return { position: grown(position), target: grown(target) };
-};
 
 /** The cells' groups: the room, then three for each of the crew. */
 const groupOf = (member: number) => ({
@@ -283,7 +284,19 @@ export class SafehouseRealm implements Realm {
 		this.show();
 	}
 
-	rig = grownRig;
+	readonly firstPerson = true;
+	/** The head's turn from straight ahead, toward whoever is talking. */
+	private head: Pose = safehouseRig(0);
+
+	rig = (t: number): Pose => {
+		const { position } = safehouseRig(t);
+		return { position: grown(position), target: grown(this.head.target) };
+	};
+
+	locate = (what: string): Vec3Tuple | undefined => {
+		const member = CREW.find((m) => m.name === what);
+		return member && grown([member.at[0], member.at[1] + 6, member.at[2]]);
+	};
 	entry = (): Pose => {
 		const { position, target } = defaultEntry(safehouseRig(0));
 		return { position: grown(position), target: grown(target) };
@@ -291,7 +304,7 @@ export class SafehouseRealm implements Realm {
 	exit = (_to: string, current: Pose) => pushPose(current, 34 * SAFEHOUSE_SCALE);
 
 	fit = (aspect: number) => {
-		this.fov = aspect < NARROW ? 1.66 : undefined;
+		this.fov = aspect < NARROW ? 1.66 : LENS.wide;
 	};
 
 	/** Whoever is talking lights up and raises a hand. */
@@ -326,7 +339,15 @@ export class SafehouseRealm implements Realm {
 		});
 	};
 
-	update = (dt: number) => this.cells.update(dt);
+	update = (dt: number) => {
+		const rest = safehouseRig(0);
+		const member = CREW.find((m) => m.name === this.speaker);
+		const wanted = member
+			? towards(rest, [member.at[0], member.at[1] + 6, member.at[2]], ATTEND)
+			: rest;
+		this.head = stride(this.head, wanted, dt, GAIT);
+		this.cells.update(dt);
+	};
 
 	dispose = () => this.cells.dispose();
 }

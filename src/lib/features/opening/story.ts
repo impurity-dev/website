@@ -59,6 +59,8 @@ type Stretch = `cover${number}`;
 /** Commands that are safe to use at any point of the opening. */
 const HARMLESS = [
 	'help',
+	'turn',
+	'step',
 	'ls',
 	'status',
 	'whoami',
@@ -117,6 +119,7 @@ const BLOCKED = [
 	'rebalance',
 	'stop',
 	'run',
+	'hide',
 	'enter',
 	'mount',
 	'umount',

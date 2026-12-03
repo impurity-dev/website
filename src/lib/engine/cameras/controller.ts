@@ -3,11 +3,11 @@ import {
 	MAX_ELEVATION,
 	MIN_ELEVATION,
 	NO_ORBIT,
-	lookPose,
 	orbitPose,
 	type Orbit,
 	type Pose
 } from './director';
+import { framed } from './head';
 
 /** Babylon.js UniversalCamera defaults. */
 export const CAMERA_NEAR = 1;
@@ -82,12 +82,8 @@ export class CameraController {
 			pitch: this.orbit.pitch * control,
 			zoom: 1 + (this.orbit.zoom - 1) * control
 		};
-		const { position, target } =
-			control > 0
-				? this.firstPerson
-					? lookPose(base, weighted)
-					: orbitPose(base, weighted)
-				: base;
+		if (this.firstPerson) return this.setHead(base, weighted);
+		const { position, target } = control > 0 ? orbitPose(base, weighted) : base;
 
 		// Lean sideways (perpendicular to the view on XZ) and up/down.
 		const dx = target[0] - position[0];
@@ -105,6 +101,31 @@ export class CameraController {
 			position[2] - sz * lx * k * 0.5
 		);
 		this.camera.target.set(target[0] + sx * lx * k, target[1] + ly * k, target[2] + sz * lx * k);
+	};
+
+	/**
+	 * The camera as the visitor's eyes: turned by their looking about, tipped by the fixed share
+	 * the page takes from the foot of the view, and never leaned or dollied.
+	 */
+	private setHead = (base: Pose, { yaw, pitch }: Orbit) => {
+		const { position, target } = framed(base, this.camera.fov, yaw, pitch);
+		this.camera.position.set(...position);
+		this.camera.target.set(...target);
+	};
+
+	/** The viewer has turned their head from where the scene has it. */
+	get lookedAway() {
+		return Math.abs(this.goal.yaw) + Math.abs(this.goal.pitch) > 0.06;
+	}
+
+	/** Bring the head back to where the scene has it. */
+	faceAhead = () => {
+		this.goal = { ...NO_ORBIT };
+	};
+
+	/** Turn the head by so much, as if dragged. */
+	turn = (radians: number) => {
+		this.goal.yaw += radians;
 	};
 
 	get fov() {

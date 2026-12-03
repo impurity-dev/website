@@ -14,6 +14,10 @@ export type CityCommands = {
 	'city.repair': None;
 	/** Stop where you are, if you are on the ground. */
 	'city.stop': None;
+	/** Something has the visitor frozen, or lets them go. */
+	'city.hold': { on: boolean };
+	/** Knocked back to the last landmark passed. */
+	'city.knockback': None;
 	/** Run (or walk again), or set off running for a place. */
 	'city.pace': { run: boolean; to?: string };
 	/** Go in at the door you are standing at. */
@@ -35,6 +39,7 @@ export type CityReplies = {
 	'city.listen': { ok: boolean; said: string };
 	'city.fail': { ok: boolean; said: string };
 	'city.stop': { said: string };
+	'city.knockback': { to: string };
 	'city.pace': { ok: boolean; said: string };
 	'city.enter': { ok: boolean; said: string; section?: string };
 	'city.cordon': { ok: boolean; said: string };

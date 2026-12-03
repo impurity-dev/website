@@ -3,8 +3,9 @@ import type { Command, Terminal } from '$lib/features/terminal';
 import type { Blackout } from '$lib/features/blackout';
 import type { CommandBus } from '$lib/core/messaging/command-bus';
 import type { Commands, Replies } from './messages';
-import { evidenceFor, REWARDS, rewardFor } from '$lib/features/rewards';
+import { evidenceFor, REWARDS, rewardFor, type Reward } from '$lib/features/rewards';
 import { HUB_ID } from '$lib/content/locations';
+import { STEPS } from '$lib/engine/scene/realm';
 import type { createCollection } from '$lib/features/rewards';
 import { BUILDINGS } from '$lib/features/topology';
 
@@ -29,6 +30,17 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 		if (!reply) terminal.error(`${name}: not now`);
 		else if (ok) terminal.print(reply.said);
 		else terminal.error(reply.said);
+	};
+	/** Say what has been recovered, and the résumé lines behind it. */
+	const recovered = (reward: Reward) => {
+		terminal.print(`recovered ${reward.name}: ${reward.use}.`);
+		evidenceFor(reward).forEach((line) => terminal.print(`  - ${line}`));
+	};
+	/** The reward of the place, handed over without its errand. */
+	const skipReward = () => {
+		const reward = commands.ask('rewards.skip', { realm: host.location() })?.reward;
+		if (reward) recovered(reward);
+		else terminal.error('skip: there is nothing to skip here.');
 	};
 	/** Change pace, with somewhere to go or not. */
 	const pace = (name: string, run: boolean, to: string | undefined) => {
@@ -116,15 +128,17 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 					)
 			},
 			skip: {
-				desc: 'have the machine fix what is in the way: skip puzzle',
+				desc: 'go past what is in the way, or take what is here without its errand: skip puzzle|reward',
 				parse: (args) =>
-					args.length === 1 && args[0] === 'puzzle'
+					args.length === 1 && (args[0] === 'puzzle' || args[0] === 'reward')
 						? ok(args)
-						: { ok: false as const, error: 'usage: skip puzzle' },
-				run: () =>
+						: { ok: false as const, error: 'usage: skip puzzle|reward' },
+				run: ([what]) => {
+					if (what === 'reward') return skipReward();
 					(commands.ask('hub.skip', {})?.lines ?? ['skip: not now']).forEach((l) =>
 						terminal.print(l)
-					)
+					);
+				}
 			}
 		};
 	};
@@ -162,7 +176,12 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 			desc: 'take what this district holds for the last fight',
 			parse: upTo('take', 0, 'take'),
 			run: () => {
-				const reward = commands.ask('rewards.take', { realm: host.location() })?.reward;
+				const taking = commands.ask('rewards.take', { realm: host.location() });
+				if (taking?.todo) {
+					terminal.error(`take: not yet. ${taking.todo}. ('skip reward' takes it anyway)`);
+					return;
+				}
+				const reward = taking?.reward;
 				if (!reward) {
 					const known = rewardFor(host.location());
 					terminal.error(
@@ -170,8 +189,7 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 					);
 					return;
 				}
-				terminal.print(`recovered ${reward.name}: ${reward.use}.`);
-				evidenceFor(reward).forEach((line) => terminal.print(`  - ${line}`));
+				recovered(reward);
 			}
 		},
 		inventory: {
@@ -223,6 +241,35 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 			desc: 'stop where you are (a ride goes on to its end)',
 			parse: upTo('stop', 0, 'stop'),
 			run: () => terminal.print(commands.ask('city.stop', {})?.said ?? 'stop: not now')
+		},
+		step: {
+			desc: 'take a short step where you stand, inside a place: step forward|back|left|right',
+			parse: (args) =>
+				args.length === 1 && (STEPS as readonly string[]).includes(args[0])
+					? ok(args)
+					: { ok: false, error: 'usage: step forward|back|left|right' },
+			run: ([way]) => {
+				if (host.location() === HUB_ID)
+					return terminal.error('step: out here you go by name: go <place>');
+				commands.dispatch('world.step', { way: way as (typeof STEPS)[number] });
+				terminal.print(`you step ${way}.`);
+			}
+		},
+		turn: {
+			desc: 'turn your head, or yourself: turn left|right|around',
+			parse: (args) =>
+				args.length === 1 && ['left', 'right', 'around'].includes(args[0])
+					? ok(args)
+					: { ok: false, error: 'usage: turn left|right|around' },
+			run: ([way]) => {
+				commands.dispatch('world.turn', { way: way as 'left' | 'right' | 'around' });
+				terminal.print(way === 'around' ? 'you turn around.' : `you turn ${way}.`);
+			}
+		},
+		hide: {
+			desc: 'keep still where you are, out of sight',
+			parse: upTo('hide', 0, 'hide'),
+			run: () => terminal.print(commands.ask('city.stop', {})?.said ?? 'hide: not now')
 		},
 		run: {
 			desc: 'break into a run, or run to a place: run [place]',

@@ -6,6 +6,7 @@ import { createCollection } from '$lib/features/rewards/collection';
 import { Story } from '$lib/features/opening/story';
 import { Watcher } from '$lib/features/watcher/watcher';
 import { createExperience, MAX_STEP } from './director';
+import { avatar } from '$lib/features/city/avatar';
 import type { Scene } from './scenes';
 
 vi.mock('$lib/core/logging');
@@ -85,7 +86,7 @@ describe('the app', () => {
 	it('clears everything away on reset, and the next visit starts from the top', () => {
 		const t = build();
 		t.play();
-		t.collection.take('experience');
+		t.collection.skip('experience');
 		t.ask('scene.blackout', { held: [] });
 
 		t.experience.reset();
@@ -379,5 +380,87 @@ describe('the clock', () => {
 		t.experience.tick(0.1);
 
 		expect(frames).toEqual([0, 1]);
+	});
+});
+
+describe('on the way', () => {
+	/** Set off for the market from Edge and give the walk its time. */
+	const walk = (t: ReturnType<typeof build>, calm = true) => {
+		const struck: string[] = [];
+		const said: string[] = [];
+		t.events.on('ambush.struck', ({ by }) => struck.push(by));
+		t.events.on('ambush.said', ({ lines }) => said.push(...lines));
+		t.play();
+		// past the quiet spell the opening leaves behind it
+		if (calm) for (let i = 0; i < 700; i++) t.experience.tick(0.1);
+		avatar.place('plaza:edge');
+		t.experience.messages.commands.dispatch('hub.skip', {});
+		avatar.go('service-row');
+		const run = (until: () => boolean) => {
+			for (let i = 0; i < 2000 && !until() && !avatar.node; i++) {
+				avatar.step(0.05);
+				t.experience.tick(0.05);
+			}
+		};
+		return { struck, said, run };
+	};
+
+	it('the eye strikes whoever walks into it, freezes them, and throws them back', () => {
+		const t = build();
+		const { struck, said, run } = walk(t);
+		run(() => !!t.watcher.snapshot().encounter);
+		expect(struck).toEqual(['eye']);
+		expect(avatar.held).toBe(true);
+		const before = t.watcher.snapshot().integrity;
+		run(() => !t.watcher.snapshot().encounter);
+		expect(t.watcher.snapshot().integrity).toBeLessThan(before);
+		expect(avatar.held).toBe(false);
+		expect(avatar.node).toBe('plaza:edge');
+		expect(said.at(-1)).toContain('throws you back');
+	});
+
+	it('typing what it throws at you walks you on', () => {
+		const t = build();
+		const { run } = walk(t);
+		run(() => !!t.watcher.snapshot().encounter);
+		t.ask('watcher.answer', { text: t.watcher.snapshot().encounter!.phrase });
+		expect(avatar.held).toBe(false);
+		run(() => false);
+		expect(avatar.node).toBe('plaza:service-row');
+	});
+
+	it('says nothing and does nothing in the quiet spell after the opening', () => {
+		const t = build();
+		const { struck, said, run } = walk(t, false);
+		run(() => false);
+		expect([struck, said]).toEqual([[], []]);
+		expect(avatar.node).toBe('plaza:service-row');
+	});
+
+	it('typing ghost into it lets go of you', () => {
+		const t = build();
+		const { run } = walk(t);
+		run(() => !!t.watcher.snapshot().encounter);
+		t.ask('watcher.answer', { text: 'ghost' });
+		t.experience.tick(0.05);
+		expect(avatar.held).toBe(false);
+		run(() => false);
+		expect(avatar.node).toBe('plaza:service-row');
+	});
+});
+
+describe('a section and its reward', () => {
+	it('is talked through by the crew from arrival to taking, once the opening is over', () => {
+		const t = build();
+		const said: string[] = [];
+		t.events.on('rewards.said', ({ lines }) => said.push(...lines));
+		t.play();
+		t.collection.reset();
+		t.events.emit('world.arrived', { to: 'contact' });
+		expect(said.at(-1)).toMatch(/^\[ORIN\] The Line/);
+		t.events.emit('shell.read', { paths: [t.collection.errand('contact')!.files[0]] });
+		expect(said.at(-1)).toMatch(/'take' it/);
+		t.experience.messages.commands.ask('rewards.take', { realm: 'contact' });
+		expect(said.join(' ')).toMatch(/THE LINE.*calls for a hint/);
 	});
 });

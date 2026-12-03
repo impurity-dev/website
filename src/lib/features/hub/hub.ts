@@ -15,7 +15,7 @@
 import { Machine, type StateDef } from '$lib/core/machine';
 import { hops, landmark, lengthOfWay, rising, sinkAll, TERRAIN } from '$lib/features/city';
 import { BUILDINGS, type WardId } from '$lib/features/topology';
-import { CHAPTERS, FINALE, type Chapter } from './chapters';
+import { CHAPTERS, FINALE, WARD_TALK, type Chapter } from './chapters';
 import { createPuzzle, type Puzzle } from './puzzle';
 import { HubWorld, owns, type Reply } from './world';
 
@@ -81,6 +81,8 @@ export const createHub = ({ ghost = () => false }: { ghost?: () => boolean } = {
 	};
 	/** The sections whose buildings the crew has pointed out, and whether the top was reached. */
 	const shown = new Set<string>();
+	/** The wards the crew has had its say about. */
+	const talked = new Set<WardId>();
 	let climbed = false;
 	/** The chapter being begun was opened before the visitor came to it. */
 	let behind = false;
@@ -198,6 +200,11 @@ export const createHub = ({ ghost = () => false }: { ghost?: () => boolean } = {
 
 	/** Point out the buildings of a ward the first time the visitor comes to it. */
 	const pointOut = (ward: WardId) => {
+		const talk = WARD_TALK[ward];
+		if (talk && !talked.has(ward)) {
+			talked.add(ward);
+			speak([talk]);
+		}
 		for (const [section, building] of Object.entries(BUILDINGS)) {
 			if (shown.has(section) || landmark(`door:${section}`).ward !== ward) continue;
 			shown.add(section);
@@ -259,6 +266,7 @@ export const createHub = ({ ghost = () => false }: { ghost?: () => boolean } = {
 			said = [];
 			since = 0;
 			shown.clear();
+			talked.clear();
 			climbed = false;
 			api.start();
 		},

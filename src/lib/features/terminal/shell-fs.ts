@@ -26,6 +26,8 @@ export type SystemHost = {
 	show: (dir: string, file?: string) => void;
 	/** Make whatever stands for these paths light up. */
 	ping: (paths: string[]) => void;
+	/** Files of the place the visitor is in have been read. */
+	read?: (paths: string[]) => void;
 	/** Seconds each drone has left on the ground (0 = flying). */
 	drones: () => readonly number[];
 	/** Take drone `i` down; false if it already is. */
@@ -350,6 +352,7 @@ export const createFsCommands = (
 					if (node.kind === 'file') node.lines.forEach((line) => terminal.print(line));
 				}
 				const here = paths.filter((p) => realmOf(p) === state.cwd);
+				if (here.length) host.read?.(here);
 				// one record opens; several just light up
 				if (here.length === 1 && paths.length === 1) host.show(parentPath(here[0]), here[0]);
 				else if (here.length) host.ping(here);
