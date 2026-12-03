@@ -1,0 +1,88 @@
+/**
+ * The visitor's head. Everywhere in the world the camera is their eyes: one lens for each shape
+ * of screen, a view that stays put whatever the page lays over it, turned and walked only because
+ * something was typed (or the viewer drags to look about). Pure: poses in, poses out.
+ */
+import type { Vec3Tuple } from '../shared/math';
+import { LOOK_LIMIT, lookPose, type Pose } from './director';
+
+/** The one lens, up and down in radians, for a wide screen and for an upright one. */
+export const LENS = { wide: 1.1, tall: 1.45 } as const;
+export const lensFor = (aspect: number) => (aspect < 1 ? LENS.tall : LENS.wide);
+
+/**
+ * The share of the view the foot of the page takes from a scene: the head is tipped down by it,
+ * always the same, so that opening or folding the log moves nothing.
+ */
+export const FRAMING = 0.24;
+export const tipFor = (fov: number) => (FRAMING * fov) / 2;
+/** What is seen from a pose: turned as the viewer has turned it, and tipped for the page. */
+export const framed = (pose: Pose, fov: number, yaw = 0, pitch = 0): Pose =>
+	lookPose(pose, { yaw, pitch: pitch - tipFor(fov), zoom: 1 });
+
+/** Which way a pose looks: round the vertical (0 = +X), up from level, and how far its target is. */
+export const bearing = ({ position, target }: Pose) => {
+	const [dx, dy, dz] = [target[0] - position[0], target[1] - position[1], target[2] - position[2]];
+	const flat = Math.hypot(dx, dz);
+	return { yaw: Math.atan2(dz, dx), pitch: Math.atan2(dy, flat), reach: Math.hypot(flat, dy) || 1 };
+};
+
+/** A head at `position` looking along `yaw` and `pitch` at something `reach` away. */
+export const looking = (position: Vec3Tuple, yaw: number, pitch: number, reach: number): Pose => {
+	const up = Math.max(-LOOK_LIMIT, Math.min(LOOK_LIMIT, pitch));
+	return {
+		position,
+		target: [
+			position[0] + Math.cos(yaw) * Math.cos(up) * reach,
+			position[1] + Math.sin(up) * reach,
+			position[2] + Math.sin(yaw) * Math.cos(up) * reach
+		]
+	};
+};
+
+/** The short way round from one heading to another. */
+export const turnBetween = (from: number, to: number) =>
+	Math.atan2(Math.sin(to - from), Math.cos(to - from));
+
+/** Turn the head of `pose` toward `point`, `amount` (0..1) of the way. The feet stay put. */
+export const towards = (pose: Pose, point: Vec3Tuple, amount: number): Pose => {
+	const t = Math.max(0, Math.min(1, amount));
+	const from = bearing(pose);
+	const to = bearing({ position: pose.position, target: point });
+	return looking(
+		pose.position,
+		from.yaw + turnBetween(from.yaw, to.yaw) * t,
+		from.pitch + (to.pitch - from.pitch) * t,
+		from.reach
+	);
+};
+
+export type Gait = {
+	/** The fastest the feet go, in the scene's units a second. */
+	speed: number;
+	/** The fastest the head comes round, radians a second. */
+	turn: number;
+};
+
+/** Seconds for the last of a walk or a turn to settle. */
+const SETTLE = 0.35;
+
+/**
+ * One step of the way from where the head is to where it is wanted: it comes round first, and
+ * the feet wait while it is facing far from where it will; neither ever jumps.
+ */
+export const stride = (from: Pose, goal: Pose, dt: number, { speed, turn }: Gait): Pose => {
+	const [a, b] = [bearing(from), bearing(goal)];
+	const ease = 1 - Math.exp(-dt / SETTLE);
+	const limit = (value: number, most: number) => Math.max(-most, Math.min(most, value));
+	const swing = turnBetween(a.yaw, b.yaw);
+	const yaw = a.yaw + limit(swing * ease * 1.6, turn * dt);
+	const pitch = a.pitch + limit((b.pitch - a.pitch) * ease * 1.6, turn * dt);
+	const away = [0, 1, 2].map((i) => goal.position[i] - from.position[i]);
+	const distance = Math.hypot(...away);
+	// facing well away from it, the feet hold back until the head has come round
+	const willing = 0.25 + 0.75 * Math.max(0, Math.cos(Math.min(Math.PI / 2, Math.abs(swing))));
+	const step = distance ? Math.min(distance * ease, speed * willing * dt) / distance : 0;
+	const position = from.position.map((v, i) => v + away[i] * step) as Vec3Tuple;
+	return looking(position, yaw, pitch, a.reach + (b.reach - a.reach) * ease);
+};
