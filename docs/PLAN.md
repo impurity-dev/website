@@ -16,13 +16,13 @@ status reports are in git history.
 4. Content is never locked: `cd`, `skip`, `ghost`, `blackout` and `/resume` always work.
 5. Claims about the owner come only from `src/lib/content/`.
 
-## Where we are (2026-12-03, branch `city-redesign`, nothing pushed)
+## Where we are (2026-12-03, on `main`, not pushed)
 
 **Done and committed:** the state machines and buses; layout by feature; the one engine the
 city runs on, shown live in the city; the city and the five places as one living lattice;
 five doors and the warp between them; seven Linux puzzles from the harbour to the tower.
 
-**Built, not committed** (they share files, so they go in one commit):
+**Built and committed, not yet judged:**
 
 - Quick-time events on the walk, from the eye and the drones.
 - First person in every realm: no hands, one lens, a view the log never moves; typing turns
@@ -36,7 +36,7 @@ five doors and the warp between them; seven Linux puzzles from the harbour to th
 
 | #   | What                                                                                                                                                                                                              | Done when                                                                                                            |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| 1 ◆ | **Try what is built, then commit it:** the new camera and the quick-time events, in a real browser.                                                                                                               | The owner accepts them or says what to change; planted bugs all caught; committed.                                   |
+| 1 ◆ | **Try what is built:** the new camera and the quick-time events, in a real browser.                                                                                                                               | The owner accepts them or says what to change; planted bugs all caught.                                              |
 | 2 ◆ | **Finish first person:** a movement for each typed action that has none (`take`, `ls`, solving a puzzle, `hide`, answering a challenge); the warp and the `intro` flyover seen through your eyes.                 | One run from "Hack in" into a section and out again that never leaves first person.                                  |
 | 3   | **Finish the journey's content:** what is built above checked end to end, and the opening handing over to the harbour.                                                                                            | One full run from "Hack in" to the tower with every section's reward, `skip` and `cd` working at every step.         |
 | 4 ◆ | **The Blackout in the city** (below).                                                                                                                                                                             | Every wave won fully equipped and with nothing; each tempting mistake behaves as stated; a non-engineer can say why. |
