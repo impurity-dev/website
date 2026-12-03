@@ -68,10 +68,13 @@ export type Ground = {
 	player: number;
 	/** Whether the whole of the revealed way shows, as in the wave and when it is first fixed. */
 	whole: boolean;
+	/** Sunk out of the way for now, so as not to stand in front of a door. */
+	aside?: boolean;
 };
 
 /** Whether a tile should be standing. */
 export const standing = (tile: Tile, g: Ground) =>
+	!g.aside &&
 	tile.d < g.revealed &&
 	(g.whole || (tile.d >= g.player - TERRAIN.behind && tile.d <= g.player + TERRAIN.ahead));
 
@@ -124,7 +127,7 @@ export const distanceAlong = (tiles: readonly Tile[], at: Vec3Tuple): number => 
  * What the rest of the experience tells the city about each way that rises: how far its wave has
  * come and whether the whole of it shows. The hub's machine writes it; the city only reads.
  */
-export type WayState = { revealed: number; whole: boolean };
+export type WayState = { revealed: number; whole: boolean; aside?: boolean };
 export const rising: Record<string, WayState> = Object.fromEntries(
 	WAYS.map((w) => [w.id, { revealed: 0, whole: true }])
 );
@@ -134,6 +137,7 @@ export const sinkAll = () => {
 	for (const way of Object.values(rising)) {
 		way.revealed = 0;
 		way.whole = true;
+		way.aside = false;
 	}
 };
 

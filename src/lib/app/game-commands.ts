@@ -1,4 +1,4 @@
-/** The shell's words for the search, what it collects, and the last fight. */
+/** The shell's words for the city, what is collected in it, and the last fight. */
 import type { Command, Terminal } from '$lib/features/terminal';
 import type { Blackout } from '$lib/features/blackout';
 import type { CommandBus } from '$lib/core/messaging/command-bus';
@@ -6,21 +6,15 @@ import type { Commands, Replies } from './messages';
 import { evidenceFor, REWARDS, rewardFor } from '$lib/features/rewards';
 import { HUB_ID } from '$lib/content/locations';
 import type { createCollection } from '$lib/features/rewards';
-import { DISTRICTS } from '$lib/features/search';
-import { ward as wardOf } from '$lib/features/topology';
-import type { Hunt, HuntReply } from '$lib/features/search';
+import { BUILDINGS } from '$lib/features/topology';
 
 export type GameHost = {
-	hunt: Hunt;
 	collection: ReturnType<typeof createCollection>;
 	blackout: Blackout;
 	/** For asking the director to start and stop scenes, and the features to act. */
 	commands: CommandBus<Commands, Replies>;
 	/** The location the shell is in. */
 	location: () => string;
-	/** Bring the shell back to the hub without travelling: the search takes over from there. */
-	toHub: () => void;
-	ghost: () => boolean;
 };
 
 const ok = (args: string[]) => ({ ok: true as const, args });
@@ -28,23 +22,18 @@ const upTo = (name: string, max: number, usage: string) => (args: string[]) =>
 	args.length > max ? { ok: false as const, error: `usage: ${usage}` } : ok(args);
 
 export const createGameCommands = (terminal: Terminal, host: GameHost): Record<string, Command> => {
-	const { hunt, collection, blackout, commands } = host;
-	const say = ({ lines, error }: HuntReply) => {
-		lines?.forEach((line) => terminal.print(line));
-		if (error) terminal.error(error);
-	};
-	const here = () => {
-		const { at, news } = hunt.snapshot();
-		terminal.print(news);
-		terminal.print(
-			`you are in ${wardOf(at!).name}. streets: ${hunt.ways.map((id) => `walk ${id}`).join(', ')}`
-		);
-	};
+	const { collection, blackout, commands } = host;
 
-	const walkTo = (to: string) => {
-		const step = hunt.snapshot().step;
-		say(commands.ask('search.walk', { to, unseen: host.ghost() }) ?? { error: 'walk: not now' });
-		if (hunt.active && hunt.snapshot().step !== step) here();
+	/** Say what a command of the city's answered, or that nobody did. */
+	const tell = (name: string, reply: { said: string } | undefined, ok: boolean) => {
+		if (!reply) terminal.error(`${name}: not now`);
+		else if (ok) terminal.print(reply.said);
+		else terminal.error(reply.said);
+	};
+	/** Change pace, with somewhere to go or not. */
+	const pace = (name: string, run: boolean, to: string | undefined) => {
+		const reply = commands.ask('city.pace', { run, to });
+		tell(name, reply, !!reply?.ok);
 	};
 
 	/** The machine the city runs on: its commands, a hint, and a way past what is in the way. */
@@ -70,6 +59,28 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 			),
 			umount: word('umount', 'detach a disk: umount <directory>', 'umount <directory>', 1),
 			lsblk: word('lsblk', 'list the disks and where they are mounted', 'lsblk', 0),
+			chmod: word(
+				'chmod',
+				'set who may read and write a file: chmod <mode> <file>',
+				'chmod <mode> <file>',
+				2
+			),
+			ssh: {
+				desc: 'log in to a machine: ssh [-i <key>] <host>',
+				parse: (args) =>
+					args.length >= 1 && args.length <= 3
+						? ok(args)
+						: { ok: false as const, error: 'usage: ssh [-i <key>] <host>' },
+				run: (args) => exec('ssh', args)
+			},
+			replay: {
+				desc: 'bring an index up to date from its log: replay <log> [--from <offset>]',
+				parse: (args) =>
+					args.length >= 1 && args.length <= 3
+						? ok(args)
+						: { ok: false as const, error: 'usage: replay <log> [--from <offset>]' },
+				run: (args) => exec('replay', args)
+			},
 			systemctl: {
 				desc: 'start, stop and ask about services: systemctl status|start|stop|restart <unit>',
 				parse: (args) =>
@@ -126,39 +137,26 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 	};
 
 	return {
-		hunt: {
-			desc: 'search the city for the building that holds a section: hunt [section]',
-			parse: (args) =>
-				args.length > 1 || (args[0] && !DISTRICTS.some((d) => d.realm === args[0]))
-					? { ok: false, error: `usage: hunt [${DISTRICTS.map((d) => d.realm).join('|')}]` }
-					: ok(args),
-			run: ([realm]) => {
-				if (!realm) {
-					for (const d of DISTRICTS) {
-						const got = collection.has(rewardFor(d.realm)!.id) ? '✓' : ' ';
-						terminal.print(`${got} ${d.realm.padEnd(11)} ${d.name}`);
-					}
-					terminal.print("hunt <district> to search. 'cd <district>' goes straight there.");
-					return;
-				}
-				host.toHub();
-				if (!commands.dispatch('scene.search', { realm })) {
-					terminal.error('hunt: not now');
-					return;
-				}
-				here();
-				terminal.print("move while it looks away. 'listen' finds the signal.");
+		walk: {
+			desc: 'walk instead of running, or walk to a place: walk [place]',
+			parse: upTo('walk', 1, 'walk [place]'),
+			run: ([to]) => pace('walk', false, to)
+		},
+		climb: {
+			desc: 'climb the tower, from its foot',
+			parse: upTo('climb', 0, 'climb'),
+			run: () => {
+				const reply = commands.ask('city.climb', {});
+				tell('climb', reply, !!reply?.moved);
 			}
 		},
-		walk: {
-			desc: 'walk to the next ward while searching: walk <ward>',
-			parse: (args) => (args.length === 1 ? ok(args) : { ok: false, error: 'usage: walk <ward>' }),
-			run: ([to]) => walkTo(to)
-		},
 		listen: {
-			desc: 'while searching, hear which way the signal comes from',
-			parse: upTo('listen', 0, 'listen'),
-			run: () => say(commands.ask('search.listen', {}) ?? { error: 'listen: not now' })
+			desc: 'hear which way the signal comes from, to what is next or to a section: listen [section]',
+			parse: upTo('listen', 1, `listen [${Object.keys(BUILDINGS).join('|')}]`),
+			run: ([section]) => {
+				const reply = commands.ask('city.listen', { section });
+				tell('listen', reply, !!reply?.ok);
+			}
 		},
 		take: {
 			desc: 'take what this district holds for the last fight',
@@ -190,15 +188,11 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 			}
 		},
 		go: {
-			desc: 'walk to the next ward along a street: go <ward>',
-			parse: (args) => (args.length === 1 ? ok(args) : { ok: false, error: 'usage: go <ward>' }),
-			run: ([ward]) => {
-				// while searching, every street is walked under the eye
-				if (hunt.active) return walkTo(ward);
-				const reply = commands.ask('city.go', { ward });
-				if (!reply) terminal.error('go: not now');
-				else if (reply.moved) terminal.print(reply.said);
-				else terminal.error(reply.said);
+			desc: 'set off on foot for a ward, a door or the summit: go <place>',
+			parse: (args) => (args.length === 1 ? ok(args) : { ok: false, error: 'usage: go <place>' }),
+			run: ([place]) => {
+				const reply = commands.ask('city.go', { ward: place });
+				tell('go', reply, !!reply?.moved);
 			}
 		},
 		look: {
@@ -232,13 +226,8 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 		},
 		run: {
 			desc: 'break into a run, or run to a place: run [place]',
-			parse: (args) => (args.length <= 1 ? ok(args) : { ok: false, error: 'usage: run [place]' }),
-			run: ([to]) => {
-				const reply = commands.ask('city.pace', { run: true, to });
-				if (!reply) terminal.error('run: not now');
-				else if (reply.ok) terminal.print(reply.said);
-				else terminal.error(reply.said);
-			}
+			parse: upTo('run', 1, 'run [place]'),
+			run: ([to]) => pace('run', true, to)
 		},
 		enter: {
 			desc: 'go in at the door you are standing at',

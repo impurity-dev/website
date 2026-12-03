@@ -6,14 +6,12 @@ import { Watcher } from '$lib/features/watcher/watcher';
 import { TerminalManager, type Terminal } from '$lib/features/terminal/terminal';
 import { createCollection } from '$lib/features/rewards/collection';
 import { createGameCommands } from './game-commands';
-import { Hunt } from '$lib/features/search/hunt';
 
 const setup = (location = 'hub') => {
 	const terminal: Terminal = { print: vi.fn(), error: vi.fn(), input: vi.fn(), clear: vi.fn() };
 	const parts = {
 		story: new Story(),
 		watcher: new Watcher(),
-		hunt: new Hunt(),
 		collection: createCollection(),
 		blackout: new Blackout()
 	};
@@ -27,9 +25,7 @@ const setup = (location = 'hub') => {
 	const host = {
 		...parts,
 		commands: experience.messages.commands,
-		location: () => location,
-		toHub: vi.fn(),
-		ghost: () => false
+		location: () => location
 	};
 	host.collection.reset();
 	const shell = new TerminalManager({ terminal, commands: createGameCommands(terminal, host) });
@@ -38,13 +34,20 @@ const setup = (location = 'hub') => {
 };
 
 describe('the game from the shell', () => {
-	it('searches a district by typing', () => {
-		const { shell, host, printed } = setup();
-		shell.exec('hunt experience');
-		expect(host.toHub).toHaveBeenCalled();
-		expect(printed().join('\n')).toContain('walk edge');
-		shell.exec('walk edge');
-		expect(host.hunt.snapshot().step).toBe(1);
+	it('finds a section by its signal, and climbs only at the tower', () => {
+		const { shell, printed, terminal } = setup();
+		shell.exec('listen skills');
+		expect(printed().at(-1)).toMatch(/signal pulses from the east/);
+		shell.exec('listen');
+		expect(printed().at(-1)).toMatch(/all round you/);
+		shell.exec('listen nothing');
+		expect(terminal.error).toHaveBeenCalledWith("listen: no section called 'nothing'");
+		shell.exec('climb');
+		expect(vi.mocked(terminal.error).mock.calls.at(-1)![0]).toMatch(/nothing to climb/);
+		shell.exec('walk');
+		expect(printed().at(-1)).toBe('you walk.');
+		shell.exec('walk one two');
+		expect(terminal.error).toHaveBeenCalledWith('usage: walk [place]');
 	});
 
 	it('takes what a place holds, showing the résumé lines behind it', () => {

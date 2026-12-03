@@ -1,6 +1,6 @@
 import type { Pose } from '$lib/engine/cameras/director';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
-import type { Voxel } from '$lib/engine/voxels/voxel-field';
+import type { Voxel } from '$lib/engine/voxels/block';
 import { Cells, Kind, type Cell } from '$lib/engine/voxels/lattice';
 import { add3, Motion, norm3, scale3, sub3, type Random } from '$lib/engine/voxels/shapes';
 

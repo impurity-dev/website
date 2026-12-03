@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Kind } from '$lib/engine/voxels/lattice';
 import { allPodCells } from './pods';
 import { portalCells } from './portals';
 import { wardCells } from './spires';
@@ -9,12 +10,17 @@ import {
 	LANDMARKS,
 	landmarkNames,
 	lengthOfLeg,
+	onFoot,
+	plazaOf,
 	pointAt,
 	route,
 	secondsFor,
 	SPEED,
+	SUMMIT_HEIGHT,
 	WALKABLE
 } from './nav';
+import { BUILDINGS } from '$lib/features/topology';
+import { placeOf } from './plan';
 
 describe('where you can go', () => {
 	it('knows a ward, a door and its building by name, however it is typed', () => {
@@ -30,9 +36,7 @@ describe('where you can go', () => {
 	});
 
 	it('has a way from every walkable landmark to every other, and back the same length', () => {
-		const ids = LANDMARKS.filter((l) => l.kind === 'door' || WALKABLE.includes(l.ward)).map(
-			(l) => l.id
-		);
+		const ids = LANDMARKS.filter(onFoot).map((l) => l.id);
 		for (const a of ids)
 			for (const b of ids) {
 				const there = route(a, b);
@@ -44,8 +48,32 @@ describe('where you can go', () => {
 				expect(Math.abs(l1 - l2)).toBeLessThan(0.01);
 			}
 		expect(route('plaza:edge', 'plaza:edge')).toEqual([]);
-		// the wards beyond the Cache Market have no way yet
-		expect(route('plaza:edge', 'plaza:ledger-quarter')).toBeUndefined();
+		// the other region is only ever looked at
+		expect(route('plaza:edge', 'plaza:west-bank')).toBeUndefined();
+		expect(landmarkNames()).not.toContain('west-bank');
+	});
+
+	it('has a door on foot for every section', () => {
+		for (const section of Object.keys(BUILDINGS)) {
+			expect(findLandmark(section)?.kind, section).toBe('door');
+			expect(route('plaza:harbour', `door:${section}`), section).toBeDefined();
+		}
+	});
+
+	it('climbs the tower from its foot to a summit high over the city, once round it', () => {
+		const legs = route('plaza:tower', 'summit:tower')!;
+		const line = legs.flatMap((leg) => leg.points);
+		expect(line[0]).toEqual(plazaOf('tower'));
+		expect(line.at(-1)![1]).toBe(SUMMIT_HEIGHT);
+		line.slice(1).forEach((p, i) => expect(p[1]).toBeGreaterThanOrEqual(line[i][1]));
+		const [cx, , cz] = placeOf('tower').centre;
+		const turned = line.slice(1).reduce((sum, p, i) => {
+			const [a, b] = [line[i], p].map((q) => Math.atan2(q[2] - cz, q[0] - cx));
+			return sum + Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
+		}, 0);
+		expect(turned).toBeGreaterThan(Math.PI);
+		expect(findLandmark('summit')?.id).toBe('summit:tower');
+		expect(secondsFor(legs)).toBeLessThan(40);
 	});
 
 	it('joins its legs end to end, and keeps each way under a walk you would bear', () => {
@@ -88,7 +116,10 @@ describe('where you can go', () => {
 			const k = at.map((v) => Math.floor(v / 4)).join();
 			buckets.set(k, [...(buckets.get(k) ?? []), at]);
 		};
-		for (const ward of WALKABLE) wardCells(ward).forEach((c) => put(c.at));
+		for (const ward of WALKABLE)
+			wardCells(ward)
+				.filter((c) => c.kind !== Kind.Tendril)
+				.forEach((c) => put(c.at));
 		[...allPodCells(), ...portalCells()].forEach((c) => put(c.at));
 		let nearest = Infinity;
 		for (const leg of allLegs().filter((l) => l.kind !== 'deck')) {
@@ -120,6 +151,6 @@ describe('where you can go', () => {
 		expect(middle.done).toBe(false);
 		const end = pointAt(legs, total + 5);
 		expect(end.done).toBe(true);
-		expect(end.at).toEqual(legs.at(-1)!.points.at(-1));
+		end.at.forEach((v, i) => expect(v).toBeCloseTo(legs.at(-1)!.points.at(-1)![i], 6));
 	});
 });

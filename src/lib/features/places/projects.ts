@@ -11,7 +11,7 @@ import { ball, box, ring, strut } from './blocks';
 import { PlaceRealm, type PlaceLayout, type Prop } from './place-realm';
 import type { RealmTheme } from '$lib/engine/scene/realm';
 import { catenary, motes, Motion, polylinePoints, type Random } from '$lib/engine/voxels/shapes';
-import type { Voxel } from '$lib/engine/voxels/voxel-field';
+import type { Voxel } from '$lib/engine/voxels/block';
 
 export const PROJECTS_THEME: RealmTheme = {
 	accent: [0.1, 0.9, 1],
@@ -311,7 +311,6 @@ export const createProjectsRealm = (
 		shaders,
 		theme: PROJECTS_THEME,
 		edge: [0.018, 0.15, 0.18],
-		origin: [24, 6, 0],
 		lamps: layout.props
 			.filter((p) => p.path.split('/').length === 3)
 			.map((p) => ({

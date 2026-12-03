@@ -16,6 +16,7 @@ import {
 	type ShaderMaterial
 } from '@babylonjs/lite';
 import type { Rgb } from '$lib/content/locations';
+import { applySpots, spotUniforms, type Spot } from '../effects/spotlights';
 import type { Vec3Tuple } from '../shared/math';
 import { DisposableManager } from '../shared/disposable';
 import type { ShaderManager } from '../shaders/manager';
@@ -69,7 +70,7 @@ export class LatticeSkin {
 		/** The height at which a structure is wholly given to the fog. */
 		ceiling?: number;
 		/** Which shader dresses the cells. */
-		shader?: 'lattice' | 'pods';
+		shader?: 'lattice' | 'pods' | 'place';
 		/** How many things with a state of their own (a vec4 each, read by the shader as `podState`). */
 		states?: number;
 		/** The most cells `setCells` may put in, for a skin whose cells change. */
@@ -98,7 +99,9 @@ export class LatticeSkin {
 					name: `tint${i}`,
 					type: 'vec4<f32>' as const,
 					defaultValue: [0, 0, 0, 0]
-				}))
+				})),
+				// searchlights find the places, not (yet) the city's own cells
+				...(shader === 'place' ? spotUniforms() : [])
 			],
 			backFaceCulling: true
 		});
@@ -140,6 +143,9 @@ export class LatticeSkin {
 	setStates = (states: Float32Array) => {
 		if (this.engine && this.stateBuffer) updateStorageBuffer(this.engine, this.stateBuffer, states);
 	};
+
+	/** Searchlights falling on it this frame (only the `place` shader looks for them). */
+	setSpots = (spots: readonly Spot[]) => applySpots(this.material, spots);
 
 	/** Colour and focus (0..1) of each portal, by the portal's number. */
 	setTints = (tints: readonly [number, number, number, number][]) =>

@@ -15,7 +15,7 @@ import type { RealmTheme } from '$lib/engine/scene/realm';
 import { arcSlots } from './slots';
 import { figureVoxels } from '$lib/engine/voxels/figure';
 import { bezier, motes, Motion, polylinePoints, type Random } from '$lib/engine/voxels/shapes';
-import type { Voxel } from '$lib/engine/voxels/voxel-field';
+import type { Voxel } from '$lib/engine/voxels/block';
 
 export const ABOUT_THEME: RealmTheme = {
 	accent: [0.62, 0.25, 1],
@@ -241,6 +241,8 @@ export const aboutLayout = (random: Random = Math.random): PlaceLayout => {
 	});
 	return {
 		root: ROOT,
+		// its memories are the finest things in any place: more cells to a unit than elsewhere
+		scale: 3.5,
 		scenery: aboutScenery(props, random),
 		props,
 		overview: { position: [-50, 20, 0], target: [14, 8, 0] }
@@ -259,7 +261,6 @@ export const createAboutRealm = (
 		shaders,
 		theme: ABOUT_THEME,
 		edge: [0.11, 0.045, 0.18],
-		origin: [20, 8, 0],
 		lamps: layout.props.map((p) => ({
 			path: p.path,
 			apex: [p.at[0] + 4, 34, p.at[2] * 0.7],
@@ -267,7 +268,6 @@ export const createAboutRealm = (
 			radius: 4.5
 		})),
 		lampTint: [0.7, 0.45, 1],
-		patrol: { centre: [30, 0, 0], radius: 24, height: 30, floor: 0 },
-		breath: 0.03
+		patrol: { centre: [30, 0, 0], radius: 24, height: 30, floor: 0 }
 	});
 };

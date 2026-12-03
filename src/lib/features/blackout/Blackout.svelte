@@ -91,7 +91,9 @@
 							<li>{reward.jibe}</li>
 						{/each}
 					</ul>
-					<p class="small">It can still be won. 'hunt' goes and fetches what is missing.</p>
+					<p class="small">
+						It can still be won. 'cd' into a section, then 'take', fetches what is missing.
+					</p>
 				{:else}
 					<p class="good">You brought everything. Someone did their homework.</p>
 				{/if}

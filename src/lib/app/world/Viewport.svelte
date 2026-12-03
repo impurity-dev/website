@@ -22,10 +22,8 @@
 		station?: number;
 		/** Who on the crew channel is talking. */
 		speaker?: string;
-		/** The street a search's signal runs along, once it has been listened for. */
-		signal?: { from: string; to: string };
 	};
-	let { messages, intro = false, onintroend, station, speaker, signal }: Props = $props();
+	let { messages, intro = false, onintroend, station, speaker }: Props = $props();
 	const { events, commands } = $derived(messages);
 	let canvas = $state<HTMLCanvasElement>(null!);
 	let manager = $state<ViewportManager | undefined>(undefined);
@@ -44,11 +42,6 @@
 	$effect(() => {
 		const who = speaker;
 		if (status === 'ready') untrack(() => controller?.speak(who));
-	});
-	$effect(() => {
-		const from = signal?.from;
-		const to = signal?.to;
-		if (status === 'ready') untrack(() => controller?.setSignal(from, to));
 	});
 	$effect(() => {
 		const stand = station;

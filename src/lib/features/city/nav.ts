@@ -5,8 +5,8 @@
  * Typing a name is how you go: `route` finds the way, and `pointAt` says where you are along it.
  * Pure: nothing here draws or moves anything.
  *
- * This is the slice of phase 3R: the harbour, Edge and Service Row, and the doors of Edge and
- * Service Row. Other wards have plazas (so you can be carried there) but no ways yet.
+ * Every ward of the east region can be walked to, every section has a door on foot, and the
+ * tower can be climbed. The west region is only ever looked at.
  */
 import { CELL, Cells, Kind, type Cell } from '$lib/engine/voxels/lattice';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
@@ -20,14 +20,28 @@ import { BUILDINGS as SECTION_BUILDINGS } from '$lib/features/topology';
 
 /** Where the avatar's feet are on the rock, and above a deck's cells. */
 export const GROUND = 5.6;
+/** How high the visitor's eyes are over their feet: the world is huge on purpose. */
+export const EYE_HEIGHT = 6.4;
 const ABOVE_DECK = 0.75;
 /** How fast it goes, in units a second. */
 export const SPEED = { walk: 14, run: 28, ride: 36 } as const;
 
 /** The wards you can walk in and out of so far. */
-export const WALKABLE: readonly WardId[] = ['harbour', 'edge', 'service-row', 'cache-market'];
-/** The sections whose doors can be reached on foot so far. */
-export const REACHABLE_DOORS: readonly string[] = ['about', 'skills'];
+export const WALKABLE: readonly WardId[] = [
+	'harbour',
+	'edge',
+	'service-row',
+	'cache-market',
+	'ledger-quarter',
+	'canals',
+	'derived-yards',
+	'tower',
+	'bridgehead'
+];
+/** The sections, each with a door that can be reached on foot. */
+export const REACHABLE_DOORS: readonly string[] = Object.keys(SECTION_BUILDINGS);
+/** How high up the tower its summit is. */
+export const SUMMIT_HEIGHT = 190;
 
 export type LegKind = 'walk' | 'deck' | 'ride';
 export type Leg = { kind: LegKind; points: Vec3Tuple[] };
@@ -39,80 +53,17 @@ export type Landmark = {
 	at: Vec3Tuple;
 	/** What the camera looks at while the avatar is waiting here. */
 	look: Vec3Tuple;
-	kind: 'plaza' | 'door';
+	kind: 'plaza' | 'door' | 'summit';
 	/** For a door: its section. */
 	section?: string;
 };
 
+/** How far out from the tower's centre the climb ends. */
+const SUMMIT_RADIUS = 78;
+
 const dist3 = (a: Vec3Tuple, b: Vec3Tuple) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 export const lengthOfLeg = (leg: Leg) =>
 	leg.points.slice(1).reduce((n, p, i) => n + dist3(p, leg.points[i]), 0);
-
-// ── the landmarks ────────────────────────────────────────────────────────────
-
-export const plazaOf = (ward: WardId): Vec3Tuple => {
-	const [x, , z] = placeOf(ward).centre;
-	return [x - 24, GROUND, z - 8];
-};
-
-const slug = (text: string) =>
-	text
-		.toLowerCase()
-		.replace(/^the\s+/, '')
-		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^-|-$/g, '');
-
-const plaza = (ward: WardId): Landmark => {
-	const w = WARDS.find((x) => x.id === ward)!;
-	const [x, , z] = placeOf(ward).centre;
-	return {
-		id: `plaza:${ward}`,
-		names: [ward, slug(w.name)],
-		ward,
-		at: plazaOf(ward),
-		// up the face of the ward's spire, over the water to its north: east, along the road, is
-		// the spire itself, a few paces away
-		look: [x + 6, 60, z - 44],
-		kind: 'plaza'
-	};
-};
-
-/** The threshold of a door: a landing in front of its mouth, where you wait to go in. */
-export const thresholdOf = (section: string): Vec3Tuple => {
-	const [x, y, z] = doorMouth(section);
-	return [x - 9, y - 12, z];
-};
-
-const door = (section: string): Landmark => {
-	const { machine, name } = SECTION_BUILDINGS[section];
-	const bay = buildingOf(machine);
-	return {
-		id: `door:${section}`,
-		names: [section, slug(name)],
-		ward: bay.ward,
-		at: thresholdOf(section),
-		look: doorMouth(section),
-		kind: 'door',
-		section
-	};
-};
-
-export const LANDMARKS: readonly Landmark[] = [
-	...PLACES.map((p) => plaza(p.id)),
-	...REACHABLE_DOORS.map(door)
-];
-
-export const landmark = (id: string) => LANDMARKS.find((l) => l.id === id)!;
-
-/** The landmark a name means, if any: a ward, a door's section, or its building. */
-export const findLandmark = (text: string): Landmark | undefined => {
-	const want = slug(text);
-	return LANDMARKS.find((l) => l.names.includes(want));
-};
-
-/** Every name you can type after `go` (for Tab). */
-export const landmarkNames = (): string[] =>
-	LANDMARKS.filter((l) => l.kind === 'door' || WALKABLE.includes(l.ward)).map((l) => l.names[0]);
 
 // ── what is in the way (so a way can be made to go round it) ─────────────────
 
@@ -132,7 +83,11 @@ const solids = (): Grid => {
 		if (there) there.push(c.at);
 		else grid!.set(k, [c.at]);
 	};
-	for (const ward of WALKABLE) wardCells(ward).forEach(put);
+	// the thin tendrils that join the wards are not solid to a body: only the spires, pods and doors are
+	for (const ward of WALKABLE)
+		wardCells(ward)
+			.filter((c) => c.kind !== Kind.Tendril)
+			.forEach(put);
 	[...allPodCells(), ...portalCells()].forEach(put);
 	return grid;
 };
@@ -174,6 +129,120 @@ export const clear = (points: readonly Vec3Tuple[], radius = 3): boolean => {
 	return true;
 };
 
+// ── the landmarks ────────────────────────────────────────────────────────────
+
+const plazas = new Map<WardId, Vec3Tuple>();
+
+/**
+ * Where the visitor stands in a ward: on the rock west of its centre, at a spot clear of the
+ * structures (some wards crowd the first place tried, and the search moves it a little round).
+ */
+export const plazaOf = (ward: WardId): Vec3Tuple => {
+	const known = plazas.get(ward);
+	if (known) return known;
+	const [x, , z] = placeOf(ward).centre;
+	let found: Vec3Tuple = [x - 24, GROUND, z - 8];
+	search: for (const radius of [24, 28, 32, 36, 42, 48, 54]) {
+		for (let k = 0; k < 24; k++) {
+			const angle = Math.PI + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 12);
+			const at: Vec3Tuple = [
+				x + Math.cos(angle) * radius,
+				GROUND,
+				z + Math.sin(angle) * radius - 8
+			];
+			if (!blocked(at, 4) && !blocked([at[0], at[1] + 6, at[2]], 4)) {
+				found = at;
+				break search;
+			}
+		}
+	}
+	plazas.set(ward, found);
+	return found;
+};
+
+const slug = (text: string) =>
+	text
+		.toLowerCase()
+		.replace(/^the\s+/, '')
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-|-$/g, '');
+
+const plaza = (ward: WardId): Landmark => {
+	const w = WARDS.find((x) => x.id === ward)!;
+	const [x, , z] = placeOf(ward).centre;
+	return {
+		id: `plaza:${ward}`,
+		names: [ward, slug(w.name)],
+		ward,
+		at: plazaOf(ward),
+		// up the face of the ward's spire, over the water to its north: east, along the road, is
+		// the spire itself, a few paces away
+		look: [x + 6, 60, z - 44],
+		kind: 'plaza'
+	};
+};
+
+/** How far in front of a door's mouth you wait. */
+const BACK_FROM_DOOR = 36;
+
+/** The threshold of a door: a landing in front of its mouth, where you wait to go in. */
+export const thresholdOf = (section: string): Vec3Tuple => {
+	const [x, y, z] = doorMouth(section);
+	// far enough back that the whole door is in view: the largest is some forty units across
+	return [x - BACK_FROM_DOOR, y - 10, z];
+};
+
+const door = (section: string): Landmark => {
+	const { machine, name } = SECTION_BUILDINGS[section];
+	const bay = buildingOf(machine);
+	return {
+		id: `door:${section}`,
+		names: [section, slug(name)],
+		ward: bay.ward,
+		at: thresholdOf(section),
+		look: doorMouth(section),
+		kind: 'door',
+		section
+	};
+};
+
+/**
+ * The top of the climb: a ledge high on the tower's west side, over the water, looking back
+ * down on the road that was opened to get there.
+ */
+const summit = (): Landmark => {
+	const [x, , z] = placeOf('tower').centre;
+	const road = placeOf('cache-market').centre;
+	return {
+		id: 'summit:tower',
+		names: ['summit', 'top'],
+		ward: 'tower',
+		at: [x - SUMMIT_RADIUS, SUMMIT_HEIGHT, z],
+		look: [road[0], 40, road[2]],
+		kind: 'summit'
+	};
+};
+
+export const LANDMARKS: readonly Landmark[] = [
+	...PLACES.map((p) => plaza(p.id)),
+	...REACHABLE_DOORS.map(door),
+	summit()
+];
+
+export const landmark = (id: string) => LANDMARKS.find((l) => l.id === id)!;
+
+/** The landmark a name means, if any: a ward, a door's section, or its building. */
+export const findLandmark = (text: string): Landmark | undefined => {
+	const want = slug(text);
+	return LANDMARKS.find((l) => l.names.includes(want));
+};
+
+/** Every name you can type after `go` (for Tab). */
+export const landmarkNames = (): string[] => LANDMARKS.filter(onFoot).map((l) => l.names[0]);
+
+/** Whether a landmark can be walked to (the west region's plaza cannot). */
+export const onFoot = (l: Landmark) => WALKABLE.includes(l.ward);
+
 const lerp = (a: Vec3Tuple, b: Vec3Tuple, t: number): Vec3Tuple => [
 	a[0] + (b[0] - a[0]) * t,
 	a[1] + (b[1] - a[1]) * t,
@@ -186,9 +255,8 @@ const streetBetween = (a: WardId, b: WardId) =>
 	STREETS.find((s) => (s.from === a && s.to === b) || (s.from === b && s.to === a))!;
 
 /** The deck of a street from one ward's end to the other's, as points to walk (feet height). */
-const deckLine = (street: Street, from: WardId): Vec3Tuple[] => {
+const deckLine = (street: Street, from: WardId, head = CLEAR + 6): Vec3Tuple[] => {
 	const total = lengthOf(street.path);
-	const head = CLEAR + 6;
 	const points: Vec3Tuple[] = [];
 	for (let d = head; d <= total - head; d += 6) {
 		const { at } = deckPoint(street, d);
@@ -211,12 +279,12 @@ const rideTo = (ward: WardId, head: Vec3Tuple): Vec3Tuple[] => {
 		Math.atan2(head[2] - cz, head[0] - cx)
 	];
 	let best: { line: Vec3Tuple[]; score: number } | undefined;
-	for (const radius of [44, 52, 60, 70, 82]) {
+	for (const radius of [44, 52, 60, 70, 82, 96, 112, 130, 150]) {
 		for (const side of [1, -1]) {
 			// the sweep from the plaza's side of the spire to the deck's, the long way or the short
 			let sweep = a1 - a0;
 			while (sweep * side < 0) sweep += side * Math.PI * 2;
-			if (Math.abs(sweep) > Math.PI * 1.5) continue;
+			if (Math.abs(sweep) > Math.PI * 1.9) continue;
 			const line: Vec3Tuple[] = [start];
 			const steps = 18;
 			for (let i = 1; i <= steps; i++) {
@@ -256,6 +324,44 @@ const groundWalk = (a: Vec3Tuple, b: Vec3Tuple): Vec3Tuple[] => {
 };
 
 /**
+ * The climb: a tendril that winds up round the tower from its plaza to the summit, at the
+ * first radius that clears everything on the way.
+ */
+const climb = (from: Vec3Tuple, to: Vec3Tuple): Vec3Tuple[] => {
+	const [cx, , cz] = placeOf('tower').centre;
+	const a0 = Math.atan2(from[2] - cz, from[0] - cx);
+	const a1 = Math.atan2(to[2] - cz, to[0] - cx);
+	const r0 = Math.hypot(from[0] - cx, from[2] - cz);
+	const r1 = Math.hypot(to[0] - cx, to[2] - cz);
+	let best: Vec3Tuple[] | undefined;
+	for (const radius of [60, 70, 78, 86, 96, 110, 126]) {
+		for (const side of [1, -1]) {
+			// once round the tower, and on to the summit's side of it
+			let sweep = a1 - a0;
+			while (sweep * side < Math.PI) sweep += side * Math.PI * 2;
+			const line: Vec3Tuple[] = [from];
+			const steps = 48;
+			for (let i = 1; i < steps; i++) {
+				const t = i / steps;
+				const out = Math.min(1, t * 5);
+				const home = Math.max(0, t * 5 - 4);
+				const r = r0 + (radius - r0) * out + (r1 - radius) * home;
+				const angle = a0 + sweep * t;
+				line.push([
+					cx + Math.cos(angle) * r,
+					from[1] + (to[1] - from[1]) * t,
+					cz + Math.sin(angle) * r
+				]);
+			}
+			line.push(to);
+			best ??= line;
+			if (clear(line, 2.4)) return line;
+		}
+	}
+	return best!;
+};
+
+/**
  * Up to a door's threshold: out from the plaza over the ground to the edge of the rock, clear of
  * the pods that hang there, and then up and across on a tendril.
  */
@@ -281,14 +387,17 @@ type Link = { from: string; to: string; legs: Leg[] };
 
 const links = (): Link[] => {
 	const out: Link[] = [];
-	// the harbour to Edge: a low walkway
-	const lowWalk = streetBetween('harbour', 'edge');
-	{
-		const line = deckLine(lowWalk, 'harbour');
-		const [h, e] = [plazaOf('harbour'), plazaOf('edge')];
+	// the harbour to Edge, and Service Row to the tower: a low walkway
+	for (const [a, b] of [
+		['harbour', 'edge'],
+		['service-row', 'tower']
+	] as const) {
+		const lowWalk = streetBetween(a, b);
+		const line = deckLine(lowWalk, a);
+		const [h, e] = [plazaOf(a), plazaOf(b)];
 		out.push({
-			from: 'plaza:harbour',
-			to: 'plaza:edge',
+			from: `plaza:${a}`,
+			to: `plaza:${b}`,
 			legs: [
 				{ kind: 'walk', points: groundWalk(h, line[0]) },
 				{ kind: 'deck', points: line },
@@ -296,16 +405,31 @@ const links = (): Link[] => {
 			]
 		});
 	}
-	// Edge to Service Row, and Service Row to Cache Market: up a tendril round the first ward's
+	// the rest of the road, and the street out to Bridgehead: up a tendril round the first ward's
 	// spire, along the deck, and down to the second's plaza
 	for (const [a, b] of [
 		['edge', 'service-row'],
-		['service-row', 'cache-market']
+		['service-row', 'cache-market'],
+		['cache-market', 'ledger-quarter'],
+		['ledger-quarter', 'canals'],
+		['canals', 'derived-yards'],
+		['canals', 'bridgehead']
 	] as const) {
 		const high = streetBetween(a, b);
-		const line = deckLine(high, a);
-		const up = rideTo(a, line[0]);
-		const down = rideTo(b, line.at(-1)!);
+		// the deck's ends are brought in from the wards a little further each time, if the
+		// tendrils to them would otherwise brush a spire
+		let chosen: { line: Vec3Tuple[]; up: Vec3Tuple[]; down: Vec3Tuple[] } | undefined;
+		for (const head of [CLEAR + 6, CLEAR + 18, CLEAR + 30, CLEAR + 44]) {
+			const line = deckLine(high, a, head);
+			const up = rideTo(a, line[0]);
+			const down = rideTo(b, line.at(-1)!);
+			chosen ??= { line, up, down };
+			if (clear(up, 2.4) && clear(down, 2.4)) {
+				chosen = { line, up, down };
+				break;
+			}
+		}
+		const { line, up, down } = chosen!;
 		out.push({
 			from: `plaza:${a}`,
 			to: `plaza:${b}`,
@@ -316,6 +440,13 @@ const links = (): Link[] => {
 			]
 		});
 	}
+	// the climb
+	const top = landmark('summit:tower');
+	out.push({
+		from: 'plaza:tower',
+		to: top.id,
+		legs: [{ kind: 'ride', points: climb(plazaOf('tower'), top.at) }]
+	});
 	// a door: a ride from the plaza to its threshold
 	for (const section of REACHABLE_DOORS) {
 		const d = door(section);
@@ -337,7 +468,11 @@ const links = (): Link[] => {
 export const WAYS: readonly { id: string; from: string; to: string }[] = [
 	{ id: 'causeway', from: 'plaza:harbour', to: 'plaza:edge' },
 	{ id: 'lift', from: 'plaza:edge', to: 'plaza:service-row' },
-	{ id: 'gateway', from: 'plaza:service-row', to: 'plaza:cache-market' }
+	{ id: 'gateway', from: 'plaza:service-row', to: 'plaza:cache-market' },
+	{ id: 'ledger', from: 'plaza:cache-market', to: 'plaza:ledger-quarter' },
+	{ id: 'canal', from: 'plaza:ledger-quarter', to: 'plaza:canals' },
+	{ id: 'yards', from: 'plaza:canals', to: 'plaza:derived-yards' },
+	{ id: 'keyway', from: 'plaza:service-row', to: 'plaza:tower' }
 ];
 
 /** The way whose link joins these two landmarks (either order), if it is one of the shut ways. */
@@ -417,7 +552,7 @@ export const navCells = (): Cell[] => {
 		}
 	}
 	// a pad at every landmark: a ring of cells, so you can see where to go
-	for (const l of LANDMARKS.filter((x) => x.kind === 'door' || WALKABLE.includes(x.ward))) {
+	for (const l of LANDMARKS.filter(onFoot)) {
 		const [x, y, z] = l.at;
 		for (let i = -2; i <= 2; i++)
 			for (let j = -2; j <= 2; j++) {

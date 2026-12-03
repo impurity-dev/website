@@ -1,6 +1,6 @@
 import type { WatcherSnapshot } from '$lib/features/watcher';
 import { clamp01, type Pose } from '$lib/engine/cameras/director';
-import { stopOf } from './plan';
+import { EYE_HEIGHT, landmark } from './nav';
 import { lerp3 } from '$lib/engine/voxels/shapes';
 
 /**
@@ -48,8 +48,11 @@ export type IntroFrame = {
 	done: boolean;
 };
 
-/** Where the arrival ends: standing at the harbour. */
-const home = (): Pose => stopOf('harbour').wide;
+/** Where the arrival ends: through the visitor's own eyes, standing at the harbour. */
+const home = (): Pose => {
+	const { at, look } = landmark('plaza:harbour');
+	return { position: [at[0], at[1] + EYE_HEIGHT, at[2]], target: look };
+};
 
 const smooth = (a: number, b: number, x: number) => {
 	const t = clamp01((x - a) / (b - a));

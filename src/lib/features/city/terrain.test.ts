@@ -21,7 +21,15 @@ const rested = (g: Ground, seconds = 3) => {
 describe('every shut way', () => {
 	it('has tiles that keep clear of the city, from end to end', () => {
 		const all = wayTiles();
-		expect(Object.keys(all)).toEqual(['causeway', 'lift', 'gateway']);
+		expect(Object.keys(all)).toEqual([
+			'causeway',
+			'lift',
+			'gateway',
+			'ledger',
+			'canal',
+			'yards',
+			'keyway'
+		]);
 		for (const [id, list] of Object.entries(all)) {
 			expect(list.length, id).toBeGreaterThan(100);
 			// nothing of the city stands where the visitor walks: the tile's top, a cell above, is free
@@ -94,5 +102,8 @@ describe('the ground that comes out of the water', () => {
 		expect(distanceAlong(tiles, tiles[0].cell.at)).toBeLessThan(2);
 		expect(Math.abs(distanceAlong(tiles, tiles.at(-1)!.cell.at) - total)).toBeLessThan(2);
 		expect(standing(tiles[0], { revealed: 0, player: 0, whole: true })).toBe(false);
+		// risen, near, and still sunk while it is set aside for a door
+		expect(standing(tiles[0], { revealed: 99, player: 0, whole: true })).toBe(true);
+		expect(standing(tiles[0], { revealed: 99, player: 0, whole: true, aside: true })).toBe(false);
 	});
 });

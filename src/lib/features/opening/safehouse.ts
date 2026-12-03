@@ -9,14 +9,15 @@ import type { Vec3Tuple } from '$lib/engine/shared/math';
 import type { ShaderManager } from '$lib/engine/shaders/manager';
 import {
 	defaultEntry,
-	defaultExit,
+	pushPose,
 	type Marker,
 	type Realm,
 	type RealmTheme
 } from '$lib/engine/scene/realm';
 import { motes, Motion, polylinePoints, catenary, type Random } from '$lib/engine/voxels/shapes';
 import { armVoxels, figureVoxels } from '$lib/engine/voxels/figure';
-import { VoxelField, type Voxel } from '$lib/engine/voxels/voxel-field';
+import { PlaceSkin } from '$lib/engine/voxels/place-skin';
+import type { Voxel } from '$lib/engine/voxels/block';
 
 export const SAFEHOUSE_THEME: RealmTheme = {
 	// colours every block's edges and circuitry, so it is kept low: lamps do the lighting
@@ -214,19 +215,41 @@ export const safehouseRig = (t: number): Pose => ({
 	target: [Math.sin(t * 0.09) * 0.6, 4.8, 5]
 });
 
+/** World units to one of the room's own: finer than a place, for the two who stand in it. */
+export const SAFEHOUSE_SCALE = 3.5;
+
+const grown = (v: Vec3Tuple): Vec3Tuple => [
+	v[0] * SAFEHOUSE_SCALE,
+	v[1] * SAFEHOUSE_SCALE,
+	v[2] * SAFEHOUSE_SCALE
+];
+const grownRig = (t: number): Pose => {
+	const { position, target } = safehouseRig(t);
+	return { position: grown(position), target: grown(target) };
+};
+
+/** The cells' groups: the room, then three for each of the crew. */
+const groupOf = (member: number) => ({
+	body: 1 + member * 3,
+	resting: 2 + member * 3,
+	talking: 3 + member * 3
+});
+
 /** Screens narrower than this step back and look wider, to keep both of them in shot. */
 const NARROW = 1;
 
 export class SafehouseRealm implements Realm {
 	readonly id = 'safehouse';
-	readonly theme = SAFEHOUSE_THEME;
+	// larger on the lattice, so the same air is thinner by as much
+	readonly theme: RealmTheme = {
+		...SAFEHOUSE_THEME,
+		fogDensity: (SAFEHOUSE_THEME.fogDensity * 0.7) / SAFEHOUSE_SCALE
+	};
 	/** Nothing the Watcher owns gets in here. */
 	readonly safe = true;
 	fov: number | undefined;
-	private readonly room: VoxelField;
-	private readonly crew: { body: VoxelField; resting: VoxelField; talking: VoxelField }[];
+	private readonly cells: PlaceSkin;
 	private speaker: string | undefined;
-	private active = false;
 
 	constructor({
 		scene,
@@ -237,25 +260,35 @@ export class SafehouseRealm implements Realm {
 		shaders: ShaderManager;
 		random?: Random;
 	}) {
-		const look = {
-			accent: SAFEHOUSE_THEME.accent,
-			origin: [0, 4, 3] as Vec3Tuple,
-			breath: 0.018,
-			fogScale: 0.7
-		};
-		const field = (name: string, voxels: Voxel[]) =>
-			new VoxelField({ scene, shaders, name, voxels, look });
-		this.room = field('safehouse', generateSafehouseVoxels(random));
-		this.crew = CREW.map((m) => ({
-			body: field(`crew-${m.name}`, figureVoxels(m.at, m.glow, false)),
-			resting: field(`crew-${m.name}-arms`, armVoxels(m.at, m.glow, false)),
-			talking: field(`crew-${m.name}-gesture`, armVoxels(m.at, m.glow, true))
-		}));
+		const groups = [
+			generateSafehouseVoxels(random),
+			...CREW.flatMap((m) => [
+				figureVoxels(m.at, m.glow, false),
+				armVoxels(m.at, m.glow, false),
+				armVoxels(m.at, m.glow, true)
+			])
+		];
+		const raised = CREW.map((_, i) => groupOf(i).talking);
+		this.cells = new PlaceSkin({
+			scene,
+			shaders,
+			name: 'safehouse-cells',
+			scale: SAFEHOUSE_SCALE,
+			groups,
+			// the crew first, so the room never takes a slot of theirs
+			claim: [...groups.keys()].reverse(),
+			apart: raised,
+			edge: SAFEHOUSE_THEME.accent
+		});
+		this.show();
 	}
 
-	rig = safehouseRig;
-	entry = (): Pose => defaultEntry(safehouseRig(0));
-	exit = (_to: string, current: Pose) => defaultExit(current);
+	rig = grownRig;
+	entry = (): Pose => {
+		const { position, target } = defaultEntry(safehouseRig(0));
+		return { position: grown(position), target: grown(target) };
+	};
+	exit = (_to: string, current: Pose) => pushPose(current, 34 * SAFEHOUSE_SCALE);
 
 	fit = (aspect: number) => {
 		this.fov = aspect < NARROW ? 1.66 : undefined;
@@ -273,7 +306,7 @@ export class SafehouseRealm implements Realm {
 		CREW.map((m) => ({
 			path: m.name,
 			// at their feet: the crew channel has the top of the screen
-			at: [m.at[0], m.at[1] - 0.2, m.at[2] - 1],
+			at: grown([m.at[0], m.at[1] - 0.2, m.at[2] - 1]),
 			kind: 'tag',
 			label: m.name.toUpperCase(),
 			note: this.speaker === m.name ? 'speaking' : undefined,
@@ -281,40 +314,21 @@ export class SafehouseRealm implements Realm {
 			state: this.speaker === m.name ? 'focused' : 'idle'
 		}));
 
-	setActive = (active: boolean) => {
-		this.active = active;
-		this.room.setActive(active);
-		this.show();
-	};
+	setActive = (active: boolean) => this.cells.setActive(active);
 
 	private show = () => {
 		CREW.forEach((member, i) => {
 			const speaking = this.speaker === member.name;
-			const { body, resting, talking } = this.crew[i];
-			body.setActive(this.active);
-			resting.setActive(this.active && !speaking);
-			talking.setActive(this.active && speaking);
-			for (const part of [body, talking]) part.setHeat(speaking ? 0.22 : 0);
+			const { body, resting, talking } = groupOf(i);
+			this.cells.setGroup(body, speaking ? 0.22 : 0, true);
+			this.cells.setGroup(resting, 0, !speaking);
+			this.cells.setGroup(talking, speaking ? 0.22 : 0, speaking);
 		});
 	};
 
-	update = (dt: number) => {
-		this.room.update(dt);
-		for (const { body, resting, talking } of this.crew) {
-			body.update(dt);
-			resting.update(dt);
-			talking.update(dt);
-		}
-	};
+	update = (dt: number) => this.cells.update(dt);
 
-	dispose = () => {
-		this.room.dispose();
-		for (const { body, resting, talking } of this.crew) {
-			body.dispose();
-			resting.dispose();
-			talking.dispose();
-		}
-	};
+	dispose = () => this.cells.dispose();
 }
 
 export const createSafehouseRealm = (

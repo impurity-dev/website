@@ -15,8 +15,7 @@
 	import { createGameCommands } from './game-commands';
 	import { hubOwns } from '$lib/features/hub';
 	import { held } from '$lib/features/city';
-	import { DISTRICTS } from '$lib/features/search';
-	import { hunt } from '$lib/features/search';
+	import { SECTIONS } from '$lib/features/topology';
 	import { SPEAKERS } from '$lib/features/opening';
 	import { aimFor } from '$lib/features/terminal';
 	import {
@@ -66,7 +65,7 @@
 	let showing = false;
 	let theme = $state(loadTheme(typeof window === 'undefined' ? undefined : window.localStorage));
 	const navigate = (move: { from: string; to: string }) => {
-		// going somewhere else ends any search or fight
+		// going somewhere else ends any fight
 		dispatcher.dispatch('scene.depart', {});
 		// asked first, so the jump already knows if it is being intercepted
 		dispatcher.dispatch('watcher.travel', {});
@@ -121,7 +120,11 @@
 		open: (href) => void window.open(href, '_blank', 'noopener,noreferrer'),
 		hub: {
 			owns: hubOwns,
-			exec: (name, path) => untrack(() => messages.commands).ask('hub.exec', { name, args: [path] })
+			exec: (name, path, long) =>
+				untrack(() => messages.commands).ask('hub.exec', {
+					name,
+					args: long ? [path, '-l'] : [path]
+				})
 		},
 		history: () => typed,
 		resume: () => onresume?.(),
@@ -135,17 +138,11 @@
 	Object.assign(
 		commands,
 		createGameCommands(terminal, {
-			hunt,
 			collection,
 			blackout,
 			// the messaging never changes for the life of the terminal
 			commands: untrack(() => messages.commands),
-			location: () => navigation.cwd,
-			toHub: () => {
-				navigation.cwd = HUB_ID;
-				navigation.dir = '/';
-			},
-			ghost: () => watcher.snapshot().ghost
+			location: () => navigation.cwd
 		})
 	);
 	arrivalLines(HUB_ID).forEach((line) => terminal.print(line));
@@ -254,13 +251,9 @@
 		showing = false;
 		if (!reply.handled) terminalManager.exec(line);
 		const [name] = line.trim().split(/\s+/);
-		// 'cd' to where the shell already is still means: stop searching and go there
-		if (name === 'cd' && (hunt.active || blackout.open)) {
-			dispatcher.dispatch('scene.leave', {});
-		}
-		// the search and the fight are watched in the world, not in the log
-		if ((name === 'hunt' && hunt.active) || ((name === 'walk' || name === 'go') && hunt.active))
-			showing = true;
+		// 'cd' to where the shell already is still means: leave the fight and go there
+		if (name === 'cd' && blackout.open) dispatcher.dispatch('scene.leave', {});
+		// the fight is watched in the world, not in the log
 		if (name === 'blackout' && blackout.open) showing = true;
 		if (lines.slice(before).some((l) => l.type === 'stderr')) sound.play('error');
 		// Open the log so output can be read; travelling stays collapsed to show the flight.
@@ -309,9 +302,7 @@
 		events.on('world.picked', ({ to }) => {
 			if (watcher.snapshot().encounter || watcher.snapshot().traced || story.active) return;
 			input = '';
-			// the first visit to a district is a search for its door
-			const reward = rewardFor(to);
-			run(reward && !collection.has(reward.id) ? `hunt ${to}` : `cd ${to}`);
+			run(`cd ${to}`);
 			// a touch screen would throw up its keyboard
 			if (window.matchMedia('(pointer: fine)').matches) requestAnimationFrame(focusInput);
 		})
@@ -395,8 +386,8 @@
 
 	/** Words some commands expect that are not paths. */
 	const WORDS = {
-		hunt: () => DISTRICTS.map((d) => d.realm),
-		walk: () => hunt.ways,
+		walk: () => landmarkNames(),
+		listen: () => [...SECTIONS],
 		go: () => landmarkNames(),
 		run: () => landmarkNames(),
 		logs: () => MACHINES.map((m) => m.id),

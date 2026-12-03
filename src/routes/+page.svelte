@@ -5,8 +5,6 @@
 	import { sound } from '$lib/features/audio';
 	import { Blackout } from '$lib/features/blackout/ui';
 	import { Collection } from '$lib/features/rewards/ui';
-	import { hunt } from '$lib/features/search';
-	import { HuntPanel } from '$lib/features/search/ui';
 	import Boot from '$lib/app/screens/Boot.svelte';
 	import Interactive from '$lib/app/screens/Interactive.svelte';
 	import { IdentityScan } from '$lib/features/identity/ui';
@@ -106,7 +104,6 @@
 				onintroend={() => commands.dispatch('scene.endCinematic', {})}
 				station={$story.station}
 				speaker={$story.message?.who}
-				signal={$hunt.at && $hunt.heard ? { from: $hunt.at, to: $hunt.heard } : undefined}
 			/>
 			{#if scene}
 				{#if scene.watched}
@@ -118,8 +115,6 @@
 				{/if}
 				{#if scene.panel === 'blackout'}
 					<Blackout onleave={leaveScene} {commands} />
-				{:else if scene.panel === 'search'}
-					<HuntPanel onrun={run} {frames} />
 				{:else if scene.panel === 'comms'}
 					<Comms onrun={run} {frames} {commands} />
 				{/if}

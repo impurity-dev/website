@@ -100,7 +100,8 @@ describe('the visitor in the city', () => {
 			error: expect.stringMatching(/already at/)
 		});
 		a.place('plaza:edge');
-		expect(a.go('ledger-quarter')).toMatchObject({
+		// the other region is across the water: there is no way on foot
+		expect(a.go('west-bank')).toMatchObject({
 			ok: false,
 			error: expect.stringMatching(/no way/)
 		});

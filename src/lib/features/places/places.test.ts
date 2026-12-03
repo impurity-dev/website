@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { setThinInstanceCount } from '@babylonjs/lite';
+import { setThinInstanceCount, updateStorageBuffer } from '@babylonjs/lite';
 import { createFakeScene } from '$lib/test/lite-mock';
 import { seededRandom } from '$lib/test/random';
 import { jobSlugs, parentPath, walk } from '$lib/content/fs';
 import { DESTINATIONS, getLocation } from '$lib/content/locations';
 import { RESUME } from '$lib/content/resume';
 import { ShaderManager } from '$lib/engine/shaders/manager';
+import { PLACE_SCALE } from '$lib/engine/voxels/latticed';
 import { worldToScreen } from '$lib/engine/scene/framing';
 import { ABOUT_THEME, aboutLayout, brainSdf, createAboutRealm } from './about';
 import {
@@ -21,7 +22,7 @@ import {
 	vaultVoxels
 } from './archive';
 import { CONTACT_THEME, createContactRealm, signalLayout } from './contact';
-import { PING_SECONDS, placeMarkers, placeView, type PlaceLayout } from './place-realm';
+import { clearingOf, PING_SECONDS, placeMarkers, placeView, type PlaceLayout } from './place-realm';
 import { CONSTRUCTS, createProjectsRealm, foundryLayout, PROJECTS_THEME } from './projects';
 import { createSkillsRealm, helixLayout, podVoxels, SKILLS_THEME } from './skills';
 import { arcSlots } from './slots';
@@ -217,6 +218,51 @@ describe('PlaceRealm', () => {
 	const labels = (r: ReturnType<typeof realm>) => r.markers().map((m) => m.label);
 	const ORACLE = '/experience/oracle';
 
+	it('is made larger on the lattice, and everything it says of itself with it', () => {
+		const r = realm();
+		const pose = r.rig(0);
+		const own = layouts.experience;
+		pose.target.forEach((v, i) => expect(v).toBeCloseTo(own.overview.target[i] * PLACE_SCALE, 0));
+		const vault = r.markers().find((m) => m.path === ORACLE)!;
+		const prop = own.props.find((p) => p.path === ORACLE)!;
+		expect(vault.at).toEqual([prop.at[0], prop.top, prop.at[2]].map((v) => v * PLACE_SCALE));
+		expect(r.theme.fogDensity).toBeLessThan(EXPERIENCE_THEME.fogDensity / 2);
+		expect(r.patrol.floor).toBeCloseTo(0);
+		expect(r.ceiling).toBeCloseTo((HALL.height - 4) * PLACE_SCALE);
+	});
+
+	it.each(Object.values(layouts).map((l) => [l.root, l] as const))(
+		'%s keeps what grows round it clear of every stand and object',
+		(_, layout) => {
+			const { x, z, radius } = clearingOf(layout);
+			const stands = [
+				layout.overview,
+				...(layout.dirView ? layout.props.map((p) => layout.dirView!(p)) : [])
+			].map((s) => s.position);
+			for (const at of [...stands, ...layout.props.map((p) => p.at)])
+				expect(Math.hypot(at[0] * PLACE_SCALE - x, at[2] * PLACE_SCALE - z)).toBeLessThan(
+					radius - 20
+				);
+		}
+	);
+
+	it('takes a hidden thing’s cells away until it is turned up, and heats what is read', () => {
+		const r = realm();
+		const group = (path: string) => layouts.experience.props.findIndex((p) => p.path === path) + 1;
+		const last = () =>
+			vi.mocked(updateStorageBuffer).mock.calls.at(-1)![2] as unknown as Float32Array;
+		vi.mocked(updateStorageBuffer).mockClear();
+		r.focus(ORACLE, `${ORACLE}/role.txt`);
+		wait(r, 2);
+		const note = group('/experience/.note') * 4;
+		expect(last()[note + 1]).toBe(0);
+		expect(last()[group(`${ORACLE}/role.txt`) * 4]).toBeGreaterThan(0.6);
+		expect(last()[group(`${ORACLE}/details.log`) * 4]).toBeLessThan(0.1);
+		r.ping(['/experience/.note']);
+		wait(r, 0.2);
+		expect(last()[note + 1]).toBe(1);
+	});
+
 	it.each(Object.entries(PLACES))('%s builds and labels itself', (id, { create }) => {
 		const r = create(createFakeScene(), new ShaderManager(), seededRandom(2));
 		expect(r.id).toBe(id);
@@ -265,7 +311,8 @@ describe('PlaceRealm', () => {
 		vi.mocked(setThinInstanceCount).mockClear();
 		r.setActive(false);
 		const counts = vi.mocked(setThinInstanceCount).mock.calls.map(([, n]) => n);
-		expect(counts.length).toBeGreaterThan(4);
+		// the place's cells, and what grows round it
+		expect(counts).toHaveLength(2);
 		expect(counts.every((n) => n === 0)).toBe(true);
 	});
 });

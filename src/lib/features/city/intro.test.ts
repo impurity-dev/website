@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DESTINATIONS } from '$lib/content/locations';
 import { BUILDINGS } from './plan';
-import { stopOf } from './plan';
-
-const hubRig = (...args: [number]) => (void args, stopOf('harbour').wide);
 import { INTRO, PORTAL_COUNT, sampleIntro } from './intro';
+import { EYE_HEIGHT, landmark } from './nav';
+
+/** The first thing seen after the arrival: the harbour through the visitor's eyes. */
+const harbour = () => {
+	const { at, look } = landmark('plaza:harbour');
+	return { position: [at[0], at[1] + EYE_HEIGHT, at[2]], target: look };
+};
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
 
@@ -18,8 +22,8 @@ describe('sampleIntro', () => {
 		const last = sampleIntro(INTRO.duration);
 		expect(last.done).toBe(true);
 		expect(last.veil).toBe(0);
-		hubRig(0).position.forEach((v, i) => expect(last.pose.position[i]).toBeCloseTo(v));
-		hubRig(0).target.forEach((v, i) => expect(last.pose.target[i]).toBeCloseTo(v));
+		harbour().position.forEach((v, i) => expect(last.pose.position[i]).toBeCloseTo(v));
+		harbour().target.forEach((v, i) => expect(last.pose.target[i]).toBeCloseTo(v));
 	});
 
 	it('keeps the camera above the waves, under the clouds and clear of every building', () => {
@@ -61,7 +65,7 @@ describe('sampleIntro', () => {
 
 	it('is only a short fade with reduced motion', () => {
 		expect(sampleIntro(0, true).veil).toBe(1);
-		expect(sampleIntro(0.5, true).pose).toEqual(hubRig(0));
+		expect(sampleIntro(0.5, true).pose).toEqual(harbour());
 		expect(sampleIntro(INTRO.reducedDuration, true)).toMatchObject({ done: true, veil: 0 });
 	});
 });

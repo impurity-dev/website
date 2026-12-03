@@ -25,8 +25,7 @@ import {
 import { DisposableManager } from '$lib/engine/shared/disposable';
 import type { ShaderManager } from '$lib/engine/shaders/manager';
 import { VoxelManager } from '$lib/engine/voxels/manager';
-import { lerp3, Motion, type Random } from '$lib/engine/voxels/shapes';
-import { VoxelField, type Voxel } from '$lib/engine/voxels/voxel-field';
+import { lerp3, type Random } from '$lib/engine/voxels/shapes';
 import { allCoverCells } from '$lib/features/opening/world';
 import { live, type Live } from '$lib/features/system';
 import type { Aim } from '$lib/features/terminal';
@@ -35,20 +34,10 @@ import { eyeMood, huntLevel, type WatcherSnapshot } from '$lib/features/watcher'
 import { CitadelManager, generateCitadelVoxels } from './citadel';
 import type { DoorLight } from './door-light';
 import { OceanManager } from './ocean';
-import {
-	along,
-	BUILDINGS,
-	lengthOf,
-	MEGALITH,
-	neighbours,
-	PLACES,
-	placeOf,
-	STREETS,
-	type Street
-} from './plan';
+import { BUILDINGS, neighbours, PLACES, placeOf, STREETS, type Street, nearestWard } from './plan';
 import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
 import { DOORS, doorMouth, portalCells } from './portals';
-import { pulseHeat, SKYWAY, streetCells, wayPower } from './streets';
+import { pulseCells, pulseHeat, pulsePower, streetCells, wayPower } from './streets';
 import { allPodCells, POD_SLOTS, podWanted } from './pods';
 import { homeOf, SLOTS } from '$lib/features/system';
 import { allLotCells, lotTargets } from './slots';
@@ -63,11 +52,10 @@ import {
 } from './spires';
 import { SprayManager } from './spray';
 import { createStormState } from './storm';
-import { walker, type Walker } from './walker';
 import { avatar, type Avatar } from './avatar';
 import type { Cell } from '$lib/engine/voxels/lattice';
 import { handCells, HAND_CELL } from '$lib/engine/voxels/hands';
-import { landmark, navCells, wayBetween } from './nav';
+import { EYE_HEIGHT, landmark, navCells, wayBetween } from './nav';
 import { distanceAlong, rising, risenCells, stepRise, wayTiles, type Tile } from './terrain';
 import { held } from './hands-state';
 
@@ -79,13 +67,7 @@ export const CITY_THEME: RealmTheme = {
 	clearColor: [0.008, 0.012, 0.02]
 };
 
-const CANAL: Rgb = [0.1, 0.55, 1];
-const BRIDGE: Rgb = [0.78, 0.5, 1];
-const ROAD: Rgb = [1, 0.7, 0.3];
-
 const LOOK = { fov: 1.1, portraitFov: 1.45 };
-/** How high the visitor's eyes are over their feet: the world is huge on purpose. */
-const EYE = 6.4;
 /** How near on screen a click must be to a bay (as a share of the screen's height). */
 const PICK_RADIUS = 0.2;
 const LID_LAG = 0.5;
@@ -102,37 +84,6 @@ const REACH_LAG = 0.18;
 
 /** The sea: its voxels are this far apart, over this many cells each way from the centre. */
 export const SEA = { spacing: 3, size: 290 } as const;
-
-const insideAMegalith = (x: number, z: number, margin = 0) =>
-	PLACES.some(
-		(w) =>
-			Math.abs(x - w.centre[0]) < MEGALITH.half + margin &&
-			Math.abs(z - w.centre[2]) < MEGALITH.half + margin
-	);
-
-/** The pulses that run along a skyway, from where it starts to where it ends. */
-export const pulseVoxels = (street: Street): Voxel[] => {
-	const total = lengthOf(street.path);
-	const height = SKYWAY[street.kind] + (street.kind === 'walk' ? 2 : 3.6);
-	const kind = street.kind;
-	const colour = kind === 'bridge' ? BRIDGE : kind === 'canal' || kind === 'outbox' ? CANAL : ROAD;
-	const out: Voxel[] = [];
-	for (let d = 0; d <= total; d += 4) {
-		const [x, , z] = along(street.path, d);
-		if (insideAMegalith(x, z, 2)) continue;
-		out.push({
-			p: [x, height, z],
-			s: kind === 'bridge' ? 2.4 : 1.6,
-			c: colour,
-			e: 1.6,
-			rigid: true,
-			m: Motion.Pulse,
-			p1: 0.6,
-			p2: d * 0.22
-		});
-	}
-	return out;
-};
 
 /** Wards this many streets from the camera's are lit and alive; the rest stand as stone. */
 export const NEAR_STREETS = 2;
@@ -215,11 +166,10 @@ export class CityRealm implements Realm {
 	private readonly cover: LatticeSkin;
 	/** The ways between wards, a skin each so one can go dark on its own. */
 	private readonly roads: { street: Street; skin: LatticeSkin }[] = [];
-	private readonly streets: { street: Street; field: VoxelField }[] = [];
-	private readonly fields: VoxelField[];
+	/** The pulses above each way that carries something, a skin each. */
+	private readonly streets: { street: Street; pulses: LatticeSkin }[] = [];
 	private readonly storm = createStormState();
 	private readonly engine: Live;
-	private readonly legs: Walker;
 	private aimed: Aim | undefined;
 	/** How lit each section's bay is, as the terminal or the mouse reaches for it. */
 	private readonly reach = new Map<string, number>();
@@ -227,7 +177,8 @@ export class CityRealm implements Realm {
 	private looking: WardId | undefined;
 	private signalled: { from: WardId; to: WardId } | undefined;
 	/** The fields of wards too far from the camera to draw. */
-	private readonly far = new Set<VoxelField>();
+	private readonly far = new Set<LatticeSkin>();
+	private clock = 0;
 	private near = '';
 	private pose: Pose;
 	private eye = { lid: 1, stare: 0 };
@@ -242,7 +193,6 @@ export class CityRealm implements Realm {
 		shaders: ShaderManager;
 		random?: Random;
 		engine?: Live;
-		legs?: Walker;
 		body?: Avatar;
 	}) => new CityRealm(props, await generateCitadelVoxels());
 
@@ -252,30 +202,18 @@ export class CityRealm implements Realm {
 			shaders,
 			random = Math.random,
 			engine = live,
-			legs = walker,
 			body = avatar
 		}: {
 			scene: SceneContext;
 			shaders: ShaderManager;
 			random?: Random;
 			engine?: Live;
-			legs?: Walker;
 			body?: Avatar;
 		},
 		stone: { matrices: Float32Array; count: number }
 	) {
 		this.engine = engine;
-		this.legs = legs;
 		this.body = body;
-		const look = { accent: CITY_THEME.accent, origin: [0, 60, 0] as [number, number, number] };
-		const field = (name: string, voxels: Voxel[], fogScale = 0.5, breath = 0) =>
-			new VoxelField({
-				scene,
-				shaders,
-				name: `city-${name}`,
-				voxels,
-				look: { ...look, breath, fogScale }
-			});
 
 		this.citadel = new CitadelManager({ scene, shaders, voxels: stone });
 		this.ocean = new OceanManager({
@@ -402,11 +340,18 @@ export class CityRealm implements Realm {
 			if (!street.carries.length && street.kind === 'walk') continue;
 			this.streets.push({
 				street,
-				field: field(`pulse-${street.from}-${street.to}`, pulseVoxels(street), 0.35)
+				pulses: new LatticeSkin({
+					scene,
+					shaders,
+					voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+					cells: pulseCells(street),
+					accent: [1, 0.04, 0.07],
+					name: `pulse-${street.from}-${street.to}`,
+					sway: 3
+				})
 			});
 		}
 
-		this.fields = this.streets.map((s) => s.field);
 		for (const part of [
 			this.citadel,
 			this.ocean,
@@ -422,7 +367,7 @@ export class CityRealm implements Realm {
 			this.lots,
 			this.cover,
 			...this.roads.map((r) => r.skin),
-			...this.fields
+			...this.streets.map((s) => s.pulses)
 		])
 			this.disposable.add(part);
 		this.pose = this.wanted();
@@ -438,7 +383,7 @@ export class CityRealm implements Realm {
 		return this.looking ?? this.nearWard;
 	}
 
-	/** Make the street a search's signal runs along throb brightly, or (with nothing) stop. */
+	/** Make the street the signal runs along throb brightly, or (with nothing) stop. */
 	signal = (way: { from: WardId; to: WardId } | undefined) => {
 		this.signalled = way;
 	};
@@ -456,7 +401,7 @@ export class CityRealm implements Realm {
 		const { body } = this;
 		const bob =
 			body.state === 'walking' ? Math.sin(body.phase * 2) * 0.28 * Math.min(1, body.pace) : 0;
-		const eye: Vec3Tuple = [body.at[0], body.at[1] + EYE + bob, body.at[2]];
+		const eye: Vec3Tuple = [body.at[0], body.at[1] + EYE_HEIGHT + bob, body.at[2]];
 		const node = body.node ? landmark(body.node) : undefined;
 		// what the terminal covers is not seen: the view is tipped down so that the scene sits above it
 		const drop = (to: Vec3Tuple): Vec3Tuple => {
@@ -511,10 +456,10 @@ export class CityRealm implements Realm {
 			this.causeway,
 			this.paths,
 			this.lots,
-			...this.roads.map((r) => r.skin)
+			...this.roads.map((r) => r.skin),
+			...this.streets.map((s) => s.pulses)
 		])
 			skin.setChaos(amount, focus, push);
-		this.fields.forEach((f) => f.setChaos(amount, focus, push));
 		this.ocean.setChaos(amount, focus, push);
 		this.citadel.setChaos(amount, focus, push);
 	};
@@ -531,7 +476,6 @@ export class CityRealm implements Realm {
 	light = (spots: readonly Spot[]) => {
 		this.ocean.setSpots(spots);
 		this.citadel.setSpots(spots);
-		this.fields.forEach((f) => f.setSpots(spots));
 	};
 
 	/** Labels only for the megaliths of this ward and the next: a whole city of names is noise. */
@@ -610,7 +554,7 @@ export class CityRealm implements Realm {
 		this.cover.setActive(active && wardsNear(this.here).has('harbour'));
 		this.roads.forEach((r) => r.skin.setActive(active));
 		this.near = '';
-		this.fields.forEach((f) => f.setActive(active && !this.far.has(f)));
+		this.streets.forEach(({ pulses }) => pulses.setActive(active && !this.far.has(pulses)));
 		this.staged = undefined;
 		this.aimed = undefined;
 		this.reach.clear();
@@ -754,27 +698,28 @@ export class CityRealm implements Realm {
 			})
 		);
 		this.cull();
-		this.fields.forEach((f) => !this.far.has(f) && f.update(dt));
+		this.streets.forEach(({ pulses }) => !this.far.has(pulses) && pulses.update(dt));
+		this.clock += dt;
 		this.showPods(dt);
 		const { city } = this.engine;
 		const lag = Math.max(0, ...city.of('graph').map((id) => city.lag(id)));
-		for (const { street, field } of this.streets) {
+		for (const { street, pulses } of this.streets) {
 			const [a, b] = [street.from, street.to];
 			const rate = city.telemetry.rate(a, b, city.now);
 			const cut = street.kind === 'bridge' && this.engine.bridgeCut;
 			const canal = street.kind === 'canal' || street.kind === 'outbox';
-			field.setPower(cut || !this.streetAlive(street) ? 0.03 : 1);
 			const signalled =
-				this.signalled &&
+				!!this.signalled &&
 				((a === this.signalled.from && b === this.signalled.to) ||
 					(a === this.signalled.to && b === this.signalled.from));
-			if (signalled) {
-				field.setPower(1);
-				field.setHeat(1);
-				continue;
-			}
-			field.setHeat(
-				pulseHeat({ rate, failures: city.telemetry.failures(a, b, city.now), lag: canal ? lag : 0 })
+			const failures = city.telemetry.failures(a, b, city.now);
+			pulses.setPower(
+				pulsePower({
+					alive: !cut && this.streetAlive(street),
+					heat: pulseHeat({ rate, failures, lag: canal ? lag : 0 }),
+					signalled,
+					time: this.clock
+				})
 			);
 		}
 		for (const { street, skin } of this.roads) {
@@ -797,14 +742,14 @@ export class CityRealm implements Realm {
 		this.near = key;
 		// the wreckage is only there to hide behind on the way in
 		this.cover.setActive(this.active && near.has('harbour'));
-		const wanted = (field: VoxelField, ...wards: WardId[]) => {
+		const wanted = (skin: LatticeSkin, ...wards: WardId[]) => {
 			const drawn = wards.some((w) => near.has(w));
-			if (drawn === !this.far.has(field)) return;
-			if (drawn) this.far.delete(field);
-			else this.far.add(field);
-			field.setActive(drawn);
+			if (drawn === !this.far.has(skin)) return;
+			if (drawn) this.far.delete(skin);
+			else this.far.add(skin);
+			skin.setActive(drawn);
 		};
-		for (const { street, field } of this.streets) wanted(field, street.from, street.to);
+		for (const { street, pulses } of this.streets) wanted(pulses, street.from, street.to);
 	};
 
 	/** What each pod shows: how its machine is doing, its heartbeat, its job, and how busy it is. */
@@ -881,14 +826,5 @@ export class CityRealm implements Realm {
 	dispose = () => this.disposable.dispose();
 }
 
-/** The ward whose centre is nearest a point. */
 /** A street that is one of the shut ways: it rises out of the water instead of being drawn. */
 const isCauseway = (street: Street) => !!wayBetween(`plaza:${street.from}`, `plaza:${street.to}`);
-
-export const nearestWard = (at: readonly number[]): WardId =>
-	PLACES.reduce((best, p) =>
-		Math.hypot(p.centre[0] - at[0], p.centre[2] - at[2]) <
-		Math.hypot(best.centre[0] - at[0], best.centre[2] - at[2])
-			? p
-			: best
-	).id;
