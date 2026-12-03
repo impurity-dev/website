@@ -1,12 +1,17 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { COLD, createIntrusion, STAGES, type Line } from './intrusion';
 
 	type Props = {
 		appName: string;
 		/** In: the biometric capture comes next. */
 		ondone: () => void;
+		/** Shown on the screen in place of the shell, once in: the capture. */
+		children?: Snippet;
+		/** The capture has the screen. */
+		capturing?: boolean;
 	};
-	let { appName, ondone }: Props = $props();
+	let { appName, ondone, children, capturing = false }: Props = $props();
 
 	const way = createIntrusion();
 	let lines = $state<Line[]>([]);
@@ -73,45 +78,62 @@
 </script>
 
 <div class="breach" style:--depth={depth}>
-	<div class="console">
-		<pre class="ascii">{appName}</pre>
-		<div class="rule"></div>
-		<div class="log" role="log" bind:this={log}>
-			{#each lines as line, i (i)}
-				<div class="line {line.tone}">{line.text}</div>
-			{/each}
-		</div>
-		{#if now.stage !== 'cold' && !now.done}
-			<label class="prompt">
-				<span>{now.secret ? 'password:' : 'nobody@ghost:~$'}</span>
-				<span class="field">
-					<input
-						bind:this={field}
-						bind:value={input}
-						onkeydown={key}
-						type={now.secret ? 'password' : 'text'}
-						autocomplete="off"
-						autocapitalize="off"
-						spellcheck="false"
-						aria-label="command"
-						placeholder={now.offer}
-					/>
-				</span>
-			</label>
-			<div class="help">
-				{#if now.offer}
-					<button type="button" onclick={() => enter(now.offer!)}>▸ {now.offer}</button>
+	<!-- an old tube monitor on a desk in a dark room: the rig you are breaking in from -->
+	<div class="monitor">
+		<div class="bezel">
+			<div class="screen">
+				{#if capturing && children}
+					<div class="capture">{@render children()}</div>
 				{/if}
-				<span>enter runs it · tab fills it in · hint · help</span>
+				<div class="console" class:away={capturing}>
+					<pre class="ascii">{appName}</pre>
+					<div class="rule"></div>
+					<div class="log" role="log" bind:this={log}>
+						{#each lines as line, i (i)}
+							<div class="line {line.tone}">{line.text}</div>
+						{/each}
+					</div>
+					{#if now.stage !== 'cold' && !now.done}
+						<label class="prompt">
+							<span>{now.secret ? 'password:' : 'nobody@ghost:~$'}</span>
+							<span class="field">
+								<input
+									bind:this={field}
+									bind:value={input}
+									onkeydown={key}
+									type={now.secret ? 'password' : 'text'}
+									autocomplete="off"
+									autocapitalize="off"
+									spellcheck="false"
+									aria-label="command"
+									placeholder={now.offer}
+								/>
+							</span>
+						</label>
+						<div class="help">
+							{#if now.offer}
+								<button type="button" onclick={() => enter(now.offer!)}>▸ {now.offer}</button>
+							{/if}
+							<span>enter runs it · tab fills it in · hint · help</span>
+						</div>
+					{/if}
+					<div class="meter" aria-label="access"><div></div></div>
+				</div>
+				<div class="scanlines" aria-hidden="true"></div>
+				<div class="unease" aria-hidden="true"></div>
+				<div class="glass" aria-hidden="true"></div>
 			</div>
-		{/if}
-		<div class="meter" aria-label="access"><div></div></div>
+		</div>
+		<div class="chin" aria-hidden="true">
+			<span class="badge">GHOST·RIG <i>4.1</i></span>
+			<span class="knobs"><i></i><i></i></span>
+			<span class="led"></span>
+		</div>
 	</div>
 
 	{#if !now.done}
 		<button type="button" class="skip" onclick={skip}>skip the break-in ▸▸</button>
 	{/if}
-	<div class="unease" aria-hidden="true"></div>
 </div>
 
 <style>
@@ -122,18 +144,142 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		background: #020605;
+		/* a dark room, lit only by the screen */
+		background: radial-gradient(ellipse at 50% 45%, #0d1410 0%, #030504 55%, #000 100%);
 		color: #9fe8bd;
 		font-family: var(--font-mono);
 	}
-	.console {
+	.monitor {
 		position: relative;
 		z-index: 1;
-		width: min(94vw, 720px);
-		height: min(82vh, 560px);
+		width: min(94vw, 880px);
+		filter: drop-shadow(0 30px 60px rgb(0 0 0 / 0.8));
+	}
+	/* the plastic round the tube: warm grey, a little yellowed */
+	.bezel {
+		padding: clamp(14px, 3.4vw, 38px) clamp(14px, 3.8vw, 44px);
+		border-radius: clamp(14px, 3vw, 30px) clamp(14px, 3vw, 30px) 8px 8px;
+		background: linear-gradient(160deg, #3a3530 0%, #2a2622 45%, #1c1916 100%);
+		box-shadow:
+			inset 0 2px 0 rgb(255 255 255 / 0.08),
+			inset 0 -6px 14px rgb(0 0 0 / 0.5);
+	}
+	/* the glass: rounded, bulging, glowing green */
+	.screen {
+		position: relative;
+		height: min(68vh, 540px);
+		overflow: hidden;
+		border-radius: 4% / 6%;
+		background: radial-gradient(ellipse at center, #08180f 0%, #031009 60%, #010402 100%);
+		box-shadow:
+			inset 0 0 70px rgb(0 0 0 / 0.95),
+			inset 0 0 14px rgb(0 0 0 / 0.9),
+			0 0 0 3px #0b0a09;
+		animation: power-on 0.7s ease-out both;
+	}
+	.chin {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		height: clamp(26px, 5vw, 44px);
+		padding: 0 clamp(14px, 3.8vw, 44px);
+		border-radius: 0 0 10px 10px;
+		background: linear-gradient(180deg, #24211d, #171512);
+		font-size: 0.62rem;
+		letter-spacing: 0.3em;
+		color: #77706a;
+	}
+	.badge i {
+		font-style: normal;
+		color: #5a544e;
+	}
+	.knobs {
+		margin-left: auto;
+		display: flex;
+		gap: 0.5rem;
+	}
+	.knobs i {
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		background: radial-gradient(circle at 35% 30%, #4a4540, #141210);
+	}
+	.led {
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: #4af2a1;
+		box-shadow: 0 0 8px #4af2a1;
+	}
+	.capture {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+	}
+	.console.away {
+		visibility: hidden;
+	}
+	.console {
+		position: relative;
+		height: 100%;
+		padding: clamp(12px, 3vw, 30px) clamp(14px, 3.4vw, 36px);
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
+		/* phosphor: everything on the tube glows a little */
+		text-shadow: 0 0 5px rgb(74 242 161 / 0.45);
+		animation: flicker 6s steps(1) infinite;
+	}
+	.scanlines,
+	.glass {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+	.scanlines {
+		background: repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / 0.28) 2px 3px);
+		mix-blend-mode: multiply;
+	}
+	/* the curve of the glass catching the room */
+	.glass {
+		border-radius: inherit;
+		background:
+			radial-gradient(ellipse at 30% 12%, rgb(255 255 255 / 0.07), transparent 40%),
+			radial-gradient(ellipse at center, transparent 62%, rgb(0 0 0 / 0.55) 100%);
+	}
+	@keyframes power-on {
+		0% {
+			transform: scale(1, 0.004);
+			filter: brightness(4);
+		}
+		45% {
+			transform: scale(1, 0.004);
+			filter: brightness(4);
+		}
+		70% {
+			transform: scale(1, 1);
+			filter: brightness(1.6);
+		}
+		100% {
+			transform: none;
+			filter: none;
+		}
+	}
+	@keyframes flicker {
+		0%,
+		100% {
+			opacity: 1;
+		}
+		47% {
+			opacity: 0.93;
+		}
+		48% {
+			opacity: 1;
+		}
+		81% {
+			opacity: 0.96;
+		}
 	}
 	.ascii {
 		color: var(--color-hacker-primary-soft);
@@ -235,13 +381,26 @@
 		color: #fff;
 	}
 	/* a narrow screen keeps the corner buttons at its foot: the shell stays clear above them */
+	/* a narrow screen: the tube takes the room between the skip button and the corner buttons */
 	@media (max-width: 640px) {
 		.breach {
 			align-items: flex-start;
 		}
+		.monitor {
+			margin-top: 3.6rem;
+			width: 97vw;
+		}
+		.screen {
+			height: calc(100vh - 15.5rem);
+		}
+		.knobs {
+			display: none;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.screen,
 		.console {
-			margin-top: 4.2rem;
-			height: calc(100vh - 14rem);
+			animation: none;
 		}
 	}
 	.skip {

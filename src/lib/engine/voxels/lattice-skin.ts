@@ -60,7 +60,7 @@ export class LatticeSkin {
 		scene: SceneContext;
 		shaders: ShaderManager;
 		voxelManager: VoxelManager;
-		cells: readonly Cell[];
+		cells: readonly Cell[] | { matrices: Float32Array; count: number };
 		accent: Rgb;
 		name?: string;
 		/** How far the far end of a structure drifts, in world units. */
@@ -115,7 +115,7 @@ export class LatticeSkin {
 			);
 			setShaderStorageBuffer(this.material, 'podState', this.stateBuffer);
 		}
-		const { matrices, count } = packCells(cells);
+		const { matrices, count } = 'matrices' in cells ? cells : packCells(cells);
 		this.total = count;
 		this.shown = count;
 		this.room = Math.max(count, room);

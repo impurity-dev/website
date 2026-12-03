@@ -4,7 +4,7 @@ import { TRIP } from '$lib/engine/scene/transition';
 import { Watcher } from '$lib/features/watcher';
 import type { SoundEngine } from '$lib/features/audio';
 import type { Events } from './messages';
-import { directSound } from './sound';
+import { directSound, sceneFor } from './sound';
 
 const setup = () => {
 	vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
@@ -13,6 +13,7 @@ const setup = () => {
 		start: vi.fn(),
 		play: vi.fn(),
 		setMood: vi.fn(),
+		setScene: vi.fn(),
 		warp: vi.fn(() => ({ stop }))
 	} as unknown as SoundEngine;
 	const events = new EventBus<Events>();
@@ -63,5 +64,30 @@ describe('the sound of travel', () => {
 		expect(sound.play).toHaveBeenCalledWith('arrive');
 		off();
 		vi.useRealTimers();
+	});
+});
+
+describe('the music for where the visit is', () => {
+	it('grooves through the break-in, the scan and the first free minutes outside', () => {
+		expect(sceneFor('boot', undefined, false)).toBe('groove');
+		expect(sceneFor('scan', undefined, false)).toBe('groove');
+		expect(sceneFor('world', undefined, false)).toBe('groove');
+		expect(sceneFor('world', 'roam', true)).toBe('groove');
+	});
+
+	it('falters as something notices, and turns eerie once the eye has you', () => {
+		expect(sceneFor('world', 'stir', true)).toBe('falter');
+		expect(sceneFor('world', 'notice', true)).toBe('falter');
+		for (const beat of ['seen', 'rescue', 'safe', 'approach', 'arrived'])
+			expect(sceneFor('world', beat, true), beat).toBe('eerie');
+		// skipped, or over: the city is eerie from then on
+		expect(sceneFor('world', undefined, true)).toBe('eerie');
+		expect(sceneFor('chooser', undefined, false)).toBe('eerie');
+	});
+
+	it('is told to the engine as the visit moves on', () => {
+		const { sound, off } = setup();
+		expect(sound.setScene).toHaveBeenCalled();
+		off();
 	});
 });

@@ -4,7 +4,14 @@
 	import { createScanPhases, type ScanPhase } from './phases';
 	import { completeScan, type ScanRequest } from './verify';
 
-	let { request }: { request: ScanRequest } = $props();
+	let {
+		request,
+		framed = false
+	}: {
+		request: ScanRequest;
+		/** Inside something (the monitor of the break-in) rather than over the whole page. */
+		framed?: boolean;
+	} = $props();
 
 	const phases = createScanPhases();
 	phases.start();
@@ -111,6 +118,7 @@
 <div
 	bind:this={overlay}
 	class="scan"
+	class:framed
 	class:granted={phase === 'granted'}
 	role="dialog"
 	aria-modal="true"
@@ -169,6 +177,17 @@
 		color: var(--tone);
 		font-family: var(--font-mono);
 		outline: none;
+	}
+	/* on the monitor's glass: within it, and smaller */
+	.scan.framed {
+		position: absolute;
+		z-index: 1;
+		gap: 0.5rem;
+		background: radial-gradient(circle at 50% 40%, rgb(22 4 10 / 0.85) 0%, rgb(2 1 3 / 0.92) 75%);
+		font-size: 0.85em;
+	}
+	.scan.framed .frame {
+		width: min(36vw, 180px);
 	}
 	.scan.granted {
 		--tone: #39ff88;

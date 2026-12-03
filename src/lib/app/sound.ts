@@ -1,4 +1,4 @@
-import { get } from 'svelte/store';
+import { get, type Readable } from 'svelte/store';
 import type { EventBus } from '$lib/core/messaging/bus';
 import type { Events } from './messages';
 import { scanRequest } from '$lib/features/identity';
@@ -6,7 +6,7 @@ import type { Watcher, WatcherEvent } from '$lib/features/watcher';
 import { story } from '$lib/features/opening';
 import type { SoundEngine } from '$lib/features/audio';
 import { soundMood } from '$lib/features/audio';
-import type { Effect } from '$lib/features/audio';
+import type { Effect, Scene } from '$lib/features/audio';
 import { TRIP } from '$lib/engine/scene/transition';
 
 const WATCHER_SOUNDS: Partial<Record<WatcherEvent, Effect>> = {
@@ -25,7 +25,26 @@ const FLASH_AFTER = 3050;
  * Plays the world: listens to the Watcher, the terminal, travel and identity scans.
  * Returns the unsubscribe.
  */
-export const directSound = (sound: SoundEngine, watcher: Watcher, events: EventBus<Events>) => {
+/** The music for where the visit is: the groove until something notices you, then the score. */
+export const sceneFor = (
+	app: string | undefined,
+	beat: string | undefined,
+	started: boolean
+): Scene => {
+	if (app === 'boot' || app === 'scan') return 'groove';
+	if (app !== 'world') return 'eerie';
+	// in, and still free outside the city (or about to be)
+	if (!started || beat === 'roam') return 'groove';
+	return beat === 'stir' || beat === 'notice' ? 'falter' : 'eerie';
+};
+
+export const directSound = (
+	sound: SoundEngine,
+	watcher: Watcher,
+	events: EventBus<Events>,
+	/** Where the visit is: break-in, scan or the world. */
+	experience?: Readable<{ app: string }>
+) => {
 	// any gesture may be the first one the browser will accept
 	const wake = () => sound.start();
 	const typed = (event: KeyboardEvent) => {
@@ -41,8 +60,15 @@ export const directSound = (sound: SoundEngine, watcher: Watcher, events: EventB
 	let reaching: string | undefined;
 	let warping: { trip: ReturnType<SoundEngine['warp']>; at: number } | undefined;
 	let said = story.snapshot().serial;
+	let app: string | undefined;
+	const pick = () => sound.setScene(sceneFor(app, story.snapshot().beat, story.started));
 	const off = [
+		experience?.subscribe((now) => {
+			app = now.app;
+			pick();
+		}),
 		story.subscribe(({ message, serial }) => {
+			pick();
 			// a chirp as someone comes on the channel
 			if (message && serial !== said) sound.play('comm');
 			said = serial;
@@ -89,6 +115,6 @@ export const directSound = (sound: SoundEngine, watcher: Watcher, events: EventB
 		clearTimeout(flash);
 		window.removeEventListener('pointerdown', wake, true);
 		window.removeEventListener('keydown', typed, true);
-		for (const unsubscribe of off) unsubscribe();
+		for (const unsubscribe of off) unsubscribe?.();
 	};
 };

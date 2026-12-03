@@ -3,6 +3,7 @@ import { soundMood, type SoundMood } from './mood';
 import { chordSeconds, nextChord, strays } from './score';
 import { createSynth, type Effect, type Synth } from './synth';
 import type { Direction, Moments } from './warp';
+import { STEP, STRAYS, stepEvents, type Scene } from './groove';
 
 export type SoundSettings = { muted: boolean; volume: number };
 
@@ -23,6 +24,8 @@ const load = (): SoundSettings => {
 /** Milliseconds between looks at what should sound next, and how far ahead it is booked. */
 const TICK = 200;
 const AHEAD = 0.4;
+/** Seconds the groove keeps playing under its fade once the eye has you. */
+const FADE_OUT = 4;
 
 /**
  * Runs the soundtrack. Browsers only allow sound after the visitor does something, so
@@ -38,6 +41,11 @@ export class SoundEngine {
 	private nextChordAt = 0;
 	private nextSecondAt = 0;
 	private nextBeatAt = 0;
+	private scene: Scene = 'eerie';
+	/** The groove's next sixteenth, its number, and how long it plays on after it ends (fading). */
+	private nextStepAt = 0;
+	private step = 0;
+	private grooveUntil = 0;
 	readonly settings = writable<SoundSettings>(this.current);
 
 	constructor(
@@ -58,11 +66,14 @@ export class SoundEngine {
 		this.context = this.createContext();
 		this.synth = createSynth(this.context, this.context.destination, this.random);
 		this.synth.setMood(this.mood);
+		this.synth.setScene(this.scene, undefined, true);
 		this.apply();
 		const now = this.context.currentTime;
 		this.nextChordAt = now + chordSeconds(0);
 		this.nextSecondAt = now + 1;
 		this.nextBeatAt = now;
+		this.nextStepAt = now + 0.1;
+		this.grooveUntil = this.scene === 'eerie' ? 0 : Infinity;
 		this.timer = setInterval(this.tick, TICK);
 		document.addEventListener('visibilitychange', this.onVisibility);
 	};
@@ -90,6 +101,28 @@ export class SoundEngine {
 		this.mood = mood;
 		this.synth?.setMood(mood);
 	};
+
+	/** What the music is doing: the groove, the groove faltering, or the eerie score. */
+	setScene = (scene: Scene) => {
+		if (scene === this.scene) return;
+		const was = this.scene;
+		this.scene = scene;
+		this.synth?.setScene(scene);
+		const now = this.context?.currentTime ?? 0;
+		if (scene === 'eerie') this.grooveUntil = now + FADE_OUT;
+		else {
+			// starting afresh lands on a downbeat; carrying on keeps the bar
+			if (was === 'eerie' && now > this.grooveUntil) {
+				this.step = 0;
+				this.nextStepAt = now + 0.1;
+			}
+			this.grooveUntil = Infinity;
+		}
+	};
+
+	get currentScene() {
+		return this.scene;
+	}
 
 	configure = (changes: Partial<SoundSettings>) => {
 		this.current = { ...this.current, ...changes };
@@ -125,9 +158,19 @@ export class SoundEngine {
 			this.nextChordAt = context.currentTime + chordSeconds(mood.tension);
 		}
 		while (this.nextSecondAt < horizon) {
-			for (const event of strays(mood.tension, this.random))
-				synth.stray(event, this.nextSecondAt + this.random());
+			// nothing of the score's strays while the groove has the floor
+			if (STRAYS[this.scene])
+				for (const event of strays(mood.tension, this.random))
+					synth.stray(event, this.nextSecondAt + this.random());
 			this.nextSecondAt += 1;
+		}
+		this.nextStepAt = Math.max(this.nextStepAt, context.currentTime);
+		// the groove: after it ends it keeps time under its fade, still faltering
+		const playing = this.scene === 'eerie' ? 'falter' : this.scene;
+		while (this.nextStepAt < Math.min(horizon, this.grooveUntil)) {
+			for (const event of stepEvents(this.step, playing)) synth.grooveStep(event, this.nextStepAt);
+			this.step++;
+			this.nextStepAt += STEP;
 		}
 		while (mood.heart && this.nextBeatAt < horizon) {
 			synth.heartbeat(this.nextBeatAt, 0.2 + mood.closeness * 0.45);

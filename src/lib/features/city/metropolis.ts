@@ -7,6 +7,7 @@
  * of each group wears a beacon, a skyway goes quiet when either end is gone, and the bridge
  * breaks when it is cut. The camera stands at one ward at a time, low on the water.
  */
+import { buildScenery, scenery, type Scenery } from './scenery';
 import { LENS, lensFor, level } from '$lib/engine/cameras/head';
 import type { SceneContext } from '@babylonjs/lite';
 import { getLocation, HUB_ID, type Rgb } from '$lib/content/locations';
@@ -43,20 +44,21 @@ import { pulseCells, pulseHeat, pulsePower, streetCells, wayPower } from './stre
 import { allPodCells, POD_SLOTS, podWanted } from './pods';
 import { homeOf, SLOTS } from '$lib/features/system';
 import { allLotCells, lotTargets } from './slots';
-import {
-	cloudCells,
-	colossiCells,
-	COLOSSI,
-	latticeCells,
-	nearCells,
-	towerEye,
-	wildCells
-} from './spires';
+import { COLOSSI, latticeCells, towerEye } from './spires';
 import { SprayManager } from './spray';
 import { createStormState } from './storm';
 import { avatar, type Avatar } from './avatar';
 import type { Cell } from '$lib/engine/voxels/lattice';
-import { EYE_HEIGHT, findLandmark, landmark, LANDMARKS, navCells, onFoot, wayBetween } from './nav';
+import {
+	EYE_HEIGHT,
+	findLandmark,
+	landmark,
+	LANDMARKS,
+	navCells,
+	onFoot,
+	primeLinks,
+	wayBetween
+} from './nav';
 import { exposure, WATCH_GLOW, WATCH_ROOM, watchedCells, type Exposure } from './exposure';
 import { distanceAlong, rising, risenCells, stepRise, wayTiles, type Tile } from './terrain';
 
@@ -194,7 +196,11 @@ export class CityRealm implements Realm {
 		random?: Random;
 		engine?: Live;
 		body?: Avatar;
-	}) => new CityRealm(props, await generateCitadelVoxels());
+	}) => {
+		const [stone, built] = await Promise.all([generateCitadelVoxels(), scenery()]);
+		primeLinks(built.links);
+		return new CityRealm(props, stone, built);
+	};
 
 	private constructor(
 		{
@@ -210,7 +216,8 @@ export class CityRealm implements Realm {
 			engine?: Live;
 			body?: Avatar;
 		},
-		stone: { matrices: Float32Array; count: number }
+		stone: { matrices: Float32Array; count: number },
+		built: Scenery = buildScenery()
 	) {
 		this.engine = engine;
 		this.body = body;
@@ -236,7 +243,7 @@ export class CityRealm implements Realm {
 			scene,
 			shaders,
 			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
-			cells: [...wildCells(), ...nearCells()],
+			cells: built.wild,
 			accent: [1, 0.04, 0.07],
 			name: 'city-wild',
 			sway: 26
@@ -245,7 +252,7 @@ export class CityRealm implements Realm {
 			scene,
 			shaders,
 			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
-			cells: [...colossiCells(), ...cloudCells()],
+			cells: built.colossi,
 			accent: [1, 0.04, 0.07],
 			name: 'city-colossi',
 			sway: 40,

@@ -2,7 +2,7 @@ import type { Pose } from '$lib/engine/cameras/director';
 import type { LookId, Spot } from './outside';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import type { Voxel } from '$lib/engine/voxels/block';
-import { Cells, Kind, type Cell } from '$lib/engine/voxels/lattice';
+import { CELL, Cells, Kind, snap, type Cell } from '$lib/engine/voxels/lattice';
 import { add3, Motion, norm3, scale3, sub3, type Random } from '$lib/engine/voxels/shapes';
 
 /**
@@ -42,7 +42,7 @@ const before = (i: number, back: number): Pose => {
  * few paces back from each of the three wrecks.
  */
 export const OUTSIDE: Record<Spot, Pose> = {
-	landing: { position: [-1085, 12, 300], target: [-640, 70, 10] },
+	landing: { position: [-1085, 12, 300], target: [-640, 30, 10] },
 	buoy: { position: [-1045, 12, 205], target: [-1012, 14, 168] },
 	hull: before(1, 12),
 	pylon: before(2, 12),
@@ -205,6 +205,32 @@ export const coverCells = (i: number, random: Random = Math.random): Cell[] => {
 	return cells.out;
 };
 
+/** How wide the platform you arrive on is, and how high its top stands (under the feet). */
+export const PLATFORM = { radius: 22, top: 4.5 } as const;
+
+/**
+ * Where you arrive: a round platform out on the open water, the sea all round it. A rim of lit
+ * cells, and a ring set into its floor, mark it out.
+ */
+export const platformCells = (): Cell[] => {
+	const cells = new Cells();
+	// centred on a slot of the lattice, so that what is measured here is what is drawn
+	const [x, z] = [snap(OUTSIDE.landing.position[0]), snap(OUTSIDE.landing.position[2])];
+	const { radius, top } = PLATFORM;
+	const reach = Math.ceil(radius / CELL);
+	for (let i = -reach; i <= reach; i++)
+		for (let j = -reach; j <= reach; j++) {
+			const r = Math.hypot(i, j) * CELL;
+			if (r > radius) continue;
+			const rim = r > radius - CELL;
+			const ring = Math.abs(r - radius * 0.45) < CELL * 0.5;
+			cells.add(x + i * CELL, top, z + j * CELL, 0.4, 0.95, rim || ring ? Kind.Road : Kind.Rib);
+			// it stands on a short stem of stone, sunk into the water
+			if (r < radius * 0.35) cells.add(x + i * CELL, top - CELL, z + j * CELL, 0.2, 0.95, Kind.Rib);
+		}
+	return cells.out;
+};
+
 /** The buoy as cells of the same lattice. */
 export const buoyCells = (): Cell[] => {
 	const cells = new Cells();
@@ -223,5 +249,6 @@ export const buoyCells = (): Cell[] => {
 /** All the cover, and the buoy, as cells (the first station is out in the open). */
 export const allCoverCells = (random: Random = Math.random): Cell[] => [
 	...STATIONS.flatMap((_, i) => (i === 0 ? [] : coverCells(i, random))),
-	...buoyCells()
+	...buoyCells(),
+	...platformCells()
 ];
