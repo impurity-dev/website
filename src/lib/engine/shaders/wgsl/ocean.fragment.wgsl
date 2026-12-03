@@ -8,6 +8,7 @@
 #include<storm>
 #include<spotlights>
 #include<fog>
+#include<turn>
 
 @fragment
 fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
@@ -52,6 +53,15 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
 
     // ---- lightning flash ----
     col += FLASH_COLOR * flashLight(input.vWorldPos) * (0.12 + 0.35 * topness + edge * 0.35);
+
+    // ---- the calm world: dark, flat floor tiles, each outlined in clean light ----
+    let anger = angerAt(input.vWorldPos);
+    let grid = edgeMask(input.vLocalPos, 0.03);
+    let calmFloor = vec3<f32>(0.006, 0.012, 0.024) * (0.6 + 0.4 * topness)
+        + shaderUniforms.calmAccent.rgb * grid * (0.16 + 0.06 * step(0.9, id));
+    col = mix(calmFloor, col, anger);
+    // the front of the change burns as it crosses the floor
+    col += vec3<f32>(1.0, 0.18, 0.3) * turnEdge(input.vWorldPos) * (0.06 + grid * 1.2);
 
     col = applyFog(col, input.fFogDistance);
     return vec4<f32>(max(col, vec3<f32>(0.0)), 1.0);

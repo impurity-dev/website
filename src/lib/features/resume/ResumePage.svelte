@@ -65,6 +65,8 @@
 			{/each}
 		</div>
 		<div class="actions">
+			<!-- the way into the live system: a plain link, so it works without JavaScript too -->
+			<a class="hack" href={resolve('/')} onclick={hackIn}>▸ hack in</a>
 			<button type="button" onclick={() => window.print()}>print/pdf</button>
 			{#if primary}
 				<a class="solid" href={primary.href} target="_blank" rel="noopener noreferrer">
@@ -476,6 +478,34 @@
 	.calls a:hover {
 		border-color: var(--green);
 		color: var(--green);
+	}
+	/* the one red thing on the page: the way into the interactive version */
+	nav .hack {
+		padding: 0.25rem 0.8rem;
+		border: 1px solid #ff2a3c;
+		background: #ff2a3c;
+		color: #0a0204;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-decoration: none;
+		box-shadow: 0 0 12px rgb(255 42 60 / 0.45);
+		animation: hack-pulse 2.4s ease-in-out infinite;
+	}
+	nav .hack:hover,
+	nav .hack:focus-visible {
+		background: #ff5a68;
+		border-color: #ff5a68;
+		color: #0a0204;
+	}
+	@keyframes hack-pulse {
+		50% {
+			box-shadow: 0 0 22px rgb(255 42 60 / 0.75);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		nav .hack {
+			animation: none;
+		}
 	}
 	nav .solid,
 	.calls .solid {

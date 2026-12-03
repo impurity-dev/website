@@ -1,15 +1,17 @@
 <script lang="ts">
-	import { COVERED, diveAt } from './dive';
+	import { COVERED, diveAt, FLASH } from './dive';
 
 	type Props = {
 		/** Where on the page the monitor's screen is: the tunnel opens out of it. */
 		from: { x: number; y: number; width: number; height: number } | undefined;
 		/** The tunnel has eaten the room: what is behind it may change. */
 		oncovered: () => void;
+		/** The light at the end fills the view: the world may resolve behind the white. */
+		onlight: () => void;
 		/** It has thinned away. */
 		ondone: () => void;
 	};
-	let { from, oncovered, ondone }: Props = $props();
+	let { from, oncovered, onlight, ondone }: Props = $props();
 	let canvas = $state<HTMLCanvasElement>();
 
 	// only what every monospace font has: a missing glyph draws as an empty box
@@ -33,6 +35,7 @@
 		let travelled = 0;
 		let last = 0;
 		let covered = false;
+		let lit = false;
 		let frame = 0;
 
 		const draw = (now: number) => {
@@ -45,6 +48,10 @@
 			if (!covered && (reduced || t >= COVERED)) {
 				covered = true;
 				oncovered();
+			}
+			if (!lit && (reduced || t >= FLASH)) {
+				lit = true;
+				onlight();
 			}
 			context.clearRect(0, 0, w, h);
 			context.save();
@@ -96,14 +103,27 @@
 					context.stroke();
 				}
 			}
-			// the light at the far end
+			// the light at the far end, growing as it nears until it fills the view
 			context.globalAlpha = f.alpha;
-			const glow = context.createRadialGradient(cx, cy, 0, cx, cy, far * 0.25);
-			glow.addColorStop(0, f.voxel > 0.5 ? 'rgba(255,80,90,0.55)' : 'rgba(160,255,200,0.55)');
+			const radius = far * (0.25 + 1.4 * f.light * f.light);
+			const glow = context.createRadialGradient(cx, cy, 0, cx, cy, radius);
+			const core = f.light > 0 ? 0.55 + 0.45 * f.light : 0.55;
+			glow.addColorStop(0, `rgba(255,255,255,${core})`);
+			glow.addColorStop(
+				0.25 + 0.5 * f.light,
+				f.voxel > 0.5 ? 'rgba(255,90,100,0.45)' : 'rgba(160,255,200,0.45)'
+			);
 			glow.addColorStop(1, 'rgba(0,0,0,0)');
 			context.fillStyle = glow;
 			context.fillRect(0, 0, w, h);
 			context.restore();
+			// and then only the white, which lets the world through as it resolves
+			if (f.white > 0) {
+				context.globalAlpha = f.white;
+				context.fillStyle = '#f4fff8';
+				context.fillRect(0, 0, w, h);
+				context.globalAlpha = 1;
+			}
 			if (f.done) return ondone();
 			frame = requestAnimationFrame(draw);
 		};

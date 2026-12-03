@@ -494,7 +494,7 @@ export const MUTATIONS = [
 	{
 		name: 'the stance never comes home',
 		file: 'src/lib/app/world/entry.ts',
-		find: "if (len3(sub3(this.glide!.position, wanted.position)) < 0.6) return 'home';",
+		find: "if (arrived) return 'home';",
 		replace: '',
 		tests: ['src/lib/app/world']
 	},
@@ -1977,13 +1977,6 @@ export const MUTATIONS = [
 		tests: ['src/lib/app/world/manager']
 	},
 	{
-		name: 'the opening flies into the harbour',
-		file: 'src/lib/app/world/entry.ts',
-		find: 'const WADE = { speed: 80, turn: 1.8 } as const;',
-		replace: 'const WADE = { speed: 4000, turn: 1.8 } as const;',
-		tests: ['src/lib/app/world/entry']
-	},
-	{
 		name: 'nowhere new can be named while walking',
 		file: 'src/lib/features/city/avatar.ts',
 		find: 'const between = stranded ?? (target && { from: origin, to: target, legs, travelled });',
@@ -2119,15 +2112,64 @@ export const MUTATIONS = [
 	{
 		name: 'the dive never thins away',
 		file: 'src/lib/features/intrusion/dive.ts',
-		find: 'alpha: 1 - smooth(3.4, DIVE.total, t),',
-		replace: 'alpha: 1,',
+		find: 'white: smooth(3.15, FLASH, t) * (1 - smooth(FLASH + 0.15, DIVE.total, t)),',
+		replace: 'white: smooth(3.15, FLASH, t),',
 		tests: ['src/lib/features/intrusion/dive']
 	},
 	{
 		name: 'the dive skips the waves',
 		file: 'src/lib/features/intrusion/dive.ts',
-		find: 'wave: band(1.2, 1.8, 2.4, 3, t),',
+		find: 'wave: band(1.1, 1.6, 2.2, 2.7, t),',
 		replace: 'wave: 0,',
 		tests: ['src/lib/features/intrusion/dive']
+	},
+	{
+		name: 'the dive never reaches its light',
+		file: 'src/lib/features/intrusion/dive.ts',
+		find: 'light: smooth(2.7, FLASH, t),',
+		replace: 'light: 0,',
+		tests: ['src/lib/features/intrusion/dive']
+	},
+	{
+		name: 'the world never resolves round you',
+		file: 'src/lib/app/world/entry.ts',
+		find: 'const amount = 1 - t * t * (3 - 2 * t);',
+		replace: 'const amount = 1;',
+		tests: ['src/lib/app/world/entry']
+	},
+	{
+		name: 'the causeway is never drawn',
+		file: 'src/lib/features/opening/approach.ts',
+		find: '...shoreCells()',
+		replace: '',
+		tests: ['src/lib/features/opening/shore']
+	},
+	{
+		name: 'the causeway has gaps',
+		file: 'src/lib/features/opening/shore.ts',
+		find: 'for (let s = 0; s <= end; s += CELL * 0.6) {',
+		replace: 'for (let s = 0; s <= end; s += CELL * 3) {',
+		tests: ['src/lib/features/opening/shore']
+	},
+	{
+		name: 'walking outside has no pace',
+		file: 'src/lib/features/opening/shore.ts',
+		find: 'Math.min(Math.abs(left), pace * dt)',
+		replace: 'Math.abs(left)',
+		tests: ['src/lib/features/opening/shore']
+	},
+	{
+		name: 'walking outside is silent',
+		file: 'src/lib/app/world/entry.ts',
+		find: "this.events.emit('city.step', {});",
+		replace: 'void 0;',
+		tests: ['src/lib/app/world/entry']
+	},
+	{
+		name: 'the walk home is as slow as it likes',
+		file: 'src/lib/app/world/entry.ts',
+		find: "this.homePace ??= Math.max(PACE, (distanceTo('harbour') - this.walk.s) / HOMEWARD);",
+		replace: 'this.homePace ??= PACE;',
+		tests: ['src/lib/app/world/entry']
 	}
 ];

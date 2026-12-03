@@ -16,6 +16,7 @@ import {
 	type ShaderMaterial
 } from '@babylonjs/lite';
 import type { Rgb } from '$lib/content/locations';
+import { applyTurn, turnUniforms, type Turn } from '../effects/turn';
 import { applySpots, spotUniforms, type Spot } from '../effects/spotlights';
 import type { Vec3Tuple } from '../shared/math';
 import { DisposableManager } from '../shared/disposable';
@@ -55,7 +56,8 @@ export class LatticeSkin {
 		ceiling = 290,
 		shader = 'lattice',
 		states = 0,
-		room = 0
+		room = 0,
+		calm
 	}: {
 		scene: SceneContext;
 		shaders: ShaderManager;
@@ -75,6 +77,8 @@ export class LatticeSkin {
 		states?: number;
 		/** The most cells `setCells` may put in, for a skin whose cells change. */
 		room?: number;
+		/** Its light while the world is still calm (clean cyan unless said). */
+		calm?: Rgb;
 	}) {
 		this.mesh = voxelManager.getVoxel(name);
 		this.material = createShaderMaterial({
@@ -100,6 +104,7 @@ export class LatticeSkin {
 					type: 'vec4<f32>' as const,
 					defaultValue: [0, 0, 0, 0]
 				})),
+				...turnUniforms(calm),
 				// searchlights find the places, not (yet) the city's own cells
 				...(shader === 'place' ? spotUniforms() : [])
 			],
@@ -162,6 +167,9 @@ export class LatticeSkin {
 	setPower = (power: number) => setShaderFloat(this.material, 'power', power);
 
 	setAccent = (accent: Rgb) => setShaderUniform(this.material, 'accent', [...accent, 1]);
+
+	/** How far the world has turned (`engine/effects/turn.ts`). */
+	setTurn = (turn: Turn) => applyTurn(this.material, turn);
 
 	setActive = (active: boolean) => {
 		this.visible = active;

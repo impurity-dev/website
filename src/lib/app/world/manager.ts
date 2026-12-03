@@ -39,6 +39,7 @@ export class ViewportManager {
 		const { events, commands } = messages;
 		for (const release of [
 			commands.handle('world.travel', (move) => this.controller.goTo(move)),
+			commands.handle('world.materialise', () => this.controller.materialise()),
 			commands.handle('world.step', ({ way }) => void this.controller.step(way)),
 			commands.handle('world.turn', ({ way }) => this.controller.turn(way)),
 			events.on('shell.facing', (facing) => this.controller.face(facing)),

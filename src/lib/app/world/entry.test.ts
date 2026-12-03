@@ -15,6 +15,7 @@ import {
 	TRANSITION_DURATION
 } from '$lib/engine/scene/transition';
 import { CameraController } from '$lib/engine/cameras/controller';
+import { EYES, FEET, SHORE_LENGTH } from '$lib/features/opening/shore';
 import { EntryController, type CoverListener, type IntroListener } from './entry';
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
@@ -399,24 +400,44 @@ describe('EntryController (world)', () => {
 			expect(instance().pose().target[2]).toBeCloseTo(0, 0);
 		});
 
-		it('walks on from the water into the harbour, never faster than a wade', () => {
-			const hub = stand();
-			hub.rig.mockImplementation(() => ({ position: [0, 0, 0], target: [10, 0, 0] }));
+		it('walks the causeway into the harbour, on its ground, at a walker’s pace, and in time', () => {
+			stand();
 			controller.setStation(1);
-			run(40);
-			const last = () => instance().pose().position;
-			let before = [...last()];
+			run(1);
 			controller.setStation(undefined);
+			const at = () => instance().pose().position;
+			let before = [...at()];
 			let fastest = 0;
-			for (let i = 0; i < 1200; i++) {
+			let steps = 0;
+			bus.on('city.step', () => steps++);
+			for (let i = 0; i < 60 * 9 && controller.stance.is('returning'); i++) {
 				controller.onUpdate(1 / 60);
-				fastest = Math.max(fastest, Math.hypot(...last().map((v, k) => v - before[k])) * 60);
-				before = [...last()];
+				if (!controller.stance.is('returning')) break;
+				// never lifted off the causeway: eyes at a walker's height over it, give or take a step
+				expect(at()[1]).toBeGreaterThan(FEET + EYES - 0.01);
+				expect(at()[1]).toBeLessThan(FEET + EYES + 0.5);
+				fastest = Math.max(fastest, Math.hypot(...at().map((v, k) => v - before[k])) * 60);
+				before = [...at()];
 			}
-			expect(fastest).toBeGreaterThan(20);
-			expect(fastest).toBeLessThanOrEqual(81);
 			expect(controller.stance.state).toBe('home');
-			expect(Math.hypot(...last())).toBeLessThan(1);
+			expect(fastest).toBeLessThan(SHORE_LENGTH / 8 + 2);
+			expect(steps).toBeGreaterThan(10);
+		});
+
+		it('makes the world anew round the camera, undone at first and whole at the end', () => {
+			const hub = stand();
+			hub.chaos = vi.fn();
+			controller.materialise();
+			run(0.05);
+			expect(hub.chaos.mock.calls[0][0]).toBeGreaterThan(0.95);
+			expect(hub.chaos.mock.calls[0][2]).toBe(0);
+			run(3);
+			const amounts = hub.chaos.mock.calls.map(([a]) => a as number);
+			amounts.slice(1).forEach((a, i) => expect(a).toBeLessThanOrEqual(amounts[i]));
+			expect(amounts.at(-1)).toBe(0);
+			const calls = hub.chaos.mock.calls.length;
+			run(1);
+			expect(hub.chaos.mock.calls).toHaveLength(calls);
 		});
 
 		it('turns and steps when told to', () => {

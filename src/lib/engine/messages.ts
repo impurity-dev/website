@@ -3,6 +3,8 @@ export type WorldCommands = {
 	/** Take the camera to a location. Handled by the viewport. */
 	'world.travel': { from: string; to: string };
 	/** Take a short step where you stand, or turn on the spot. Handled by the viewport. */
+	/** Make the world anew round the camera, out of nothing: the arrival from the dive. */
+	'world.materialise': Record<string, never>;
 	'world.step': { way: 'forward' | 'back' | 'left' | 'right' };
 	'world.turn': { way: 'left' | 'right' | 'around' };
 	/** Do with the head what was just typed. */

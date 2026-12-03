@@ -103,16 +103,18 @@ describe('what there is to wade to', () => {
 		expect(top.map((c) => c.kind)).toContain(Kind.Road);
 	});
 
-	it('is what you are turned to when you get there, a few paces off', () => {
-		for (const spot of ['hull', 'pylon', 'wheel'] as const) {
+	it('is stood at with the wreck close before you and the city beyond it', () => {
+		for (const [i, spot] of (['hull', 'pylon', 'wheel'] as const).entries()) {
 			const { position, target } = OUTSIDE[spot];
-			expect(Math.hypot(target[0] - LOOK_AT[spot][0], target[2] - LOOK_AT[spot][2])).toBeLessThan(
-				1
-			);
-			const away = Math.hypot(target[0] - position[0], target[2] - position[2]);
-			expect(away).toBeGreaterThan(18);
-			expect(away).toBeLessThan(32);
-			expect(near(position, 6), spot).toEqual([]);
+			expect(target).toEqual(STATIONS[i + 1].target);
+			const wreck = Math.hypot(LOOK_AT[spot][0] - position[0], LOOK_AT[spot][2] - position[2]);
+			expect(wreck).toBeGreaterThan(8);
+			expect(wreck).toBeLessThan(20);
+			// ground underfoot, and nothing in the eyes
+			expect(
+				near(position, 6).filter((c) => c.at[1] > 6),
+				spot
+			).toEqual([]);
 		}
 	});
 });
@@ -133,6 +135,7 @@ describe('where you arrive', () => {
 		expect(rim.length).toBeGreaterThan(12);
 		expect(rim.every((c) => c.kind === Kind.Road)).toBe(true);
 		// and it is drawn with the rest of what stands on the water
-		expect(allCoverCells(seededRandom(2)).length).toBeGreaterThan(cells.length);
+		const drawn = new Set(allCoverCells(seededRandom(2)).map((c) => c.at.join()));
+		expect(cells.every((c) => drawn.has(c.at.join()))).toBe(true);
 	});
 });

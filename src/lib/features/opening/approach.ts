@@ -1,9 +1,16 @@
 import type { Pose } from '$lib/engine/cameras/director';
 import type { LookId, Spot } from './outside';
+import { EYES, SHORE, shoreCells, type ShoreId } from './shore';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import type { Voxel } from '$lib/engine/voxels/block';
 import { CELL, Cells, Kind, snap, type Cell } from '$lib/engine/voxels/lattice';
 import { add3, Motion, norm3, scale3, sub3, type Random } from '$lib/engine/voxels/shapes';
+
+/** Where the eyes are, standing at a place on the causeway. */
+const eyesAt = (id: ShoreId): Vec3Tuple => {
+	const [x, y, z] = SHORE[id];
+	return [x, y + EYES, z];
+};
 
 /**
  * The way in to the city: where you stand on the water west of the harbour, nearest last. The
@@ -11,14 +18,11 @@ import { add3, Motion, norm3, scale3, sub3, type Random } from '$lib/engine/voxe
  * Low down, looking in along the road the city is built on.
  */
 export const STATIONS: readonly Pose[] = [
-	{ position: [-1020, 14, 270], target: [-640, 70, 10] },
-	{ position: [-960, 9, 190], target: [-640, 64, 10] },
-	{ position: [-900, 9, -130], target: [-640, 60, 0] },
-	{ position: [-830, 10, 70], target: [-640, 56, 0] }
+	{ position: eyesAt('landing'), target: [-640, 70, 10] },
+	{ position: eyesAt('hull'), target: [-640, 64, 10] },
+	{ position: eyesAt('pylon'), target: [-640, 60, 0] },
+	{ position: eyesAt('wheel'), target: [-640, 56, 0] }
 ];
-
-/** How high the middle of a wreck stands over the water. */
-const WRECK_MIDDLE = 8;
 
 /** A point just ahead of station `i`, where its wreck stands. */
 function ahead(i: number): Vec3Tuple {
@@ -27,26 +31,19 @@ function ahead(i: number): Vec3Tuple {
 	return add3(position, scale3(flat, 13));
 }
 
-/** A stand a few paces back from station `i`. */
-const before = (i: number, back: number): Pose => {
-	const { position, target } = STATIONS[i];
-	const flat = norm3(sub3([target[0], position[1], target[2]], position));
-	const stand = add3([position[0], 12, position[2]], scale3(flat, -back));
-	// turned to the wreck itself, low on the water, so that it is what you see
-	const [x, , z] = ahead(i);
-	return { position: stand, target: [x, WRECK_MIDDLE, z] };
-};
+/** Standing at a wreck's place on the causeway: the wreck close before you, the city beyond. */
+const atWreck = (i: number): Pose => STATIONS[i];
 
 /**
  * Where you stand at each place on the water outside: the landing furthest out, a buoy, and a
  * few paces back from each of the three wrecks.
  */
 export const OUTSIDE: Record<Spot, Pose> = {
-	landing: { position: [-1085, 12, 300], target: [-640, 30, 10] },
-	buoy: { position: [-1045, 12, 205], target: [-1012, 14, 168] },
-	hull: before(1, 12),
-	pylon: before(2, 12),
-	wheel: before(3, 12)
+	landing: { position: eyesAt('landing'), target: [-640, 30, 10] },
+	buoy: { position: eyesAt('buoy'), target: [-1018, 14, 175] },
+	hull: atWreck(1),
+	pylon: atWreck(2),
+	wheel: atWreck(3)
 };
 
 /** What the head is turned to for each thing that can be looked at out there. */
@@ -250,5 +247,6 @@ export const buoyCells = (): Cell[] => {
 export const allCoverCells = (random: Random = Math.random): Cell[] => [
 	...STATIONS.flatMap((_, i) => (i === 0 ? [] : coverCells(i, random))),
 	...buoyCells(),
-	...platformCells()
+	...platformCells(),
+	...shoreCells()
 ];

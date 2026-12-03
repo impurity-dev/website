@@ -18,6 +18,7 @@ import type { VoxelManager } from '$lib/engine/voxels/manager';
 import { footprintUniforms } from './citadel';
 import { applyDoorLight, doorLightUniforms, type DoorLight } from './door-light';
 import { applyStorm, STORM_UNIFORMS, type StormState } from './storm';
+import { applyTurn, turnUniforms, type Turn } from '$lib/engine/effects/turn';
 
 export type OceanManagerProps = {
 	scene: SceneContext;
@@ -114,7 +115,8 @@ export class OceanManager {
 				...footprintUniforms(),
 				...spotUniforms(),
 				...doorLightUniforms(),
-				...STORM_UNIFORMS
+				...STORM_UNIFORMS,
+				...turnUniforms()
 			],
 			backFaceCulling: true
 		});
@@ -143,6 +145,9 @@ export class OceanManager {
 		setShaderFloat(this.shader, 'time', this.time);
 		applyStorm(this.shader, storm);
 	};
+
+	/** How far the world has turned (`engine/effects/turn.ts`). */
+	setTurn = (turn: Turn) => applyTurn(this.shader, turn);
 
 	setActive = (active: boolean) => setThinInstanceCount(this.voxel, active ? this.total : 0);
 
