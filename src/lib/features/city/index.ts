@@ -9,3 +9,4 @@ export { landmark, route, hops, wayBetween, WAYS } from './nav';
 export { rising, sinkAll, lengthOfWay, TERRAIN } from './terrain';
 export { exposure, type Exposure, type Mark } from './exposure';
 export { SPEED, pointAt, lengthOfLeg, type Leg } from './nav';
+export { scenery } from './scenery';

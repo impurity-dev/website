@@ -5,7 +5,7 @@
 	import { sound } from '$lib/features/audio';
 	import { Blackout } from '$lib/features/blackout/ui';
 	import { Collection } from '$lib/features/rewards/ui';
-	import { Breach } from '$lib/features/intrusion/ui';
+	import { Breach, Dive } from '$lib/features/intrusion/ui';
 	import Interactive from '$lib/app/screens/Interactive.svelte';
 	import { IdentityScan } from '$lib/features/identity/ui';
 	import { scanRequest, verifyIdentity } from '$lib/features/identity';
@@ -14,7 +14,7 @@
 	import { mapView } from '$lib/features/topology';
 	import Terminal from '$lib/app/Terminal.svelte';
 	import { Meter } from '$lib/features/ambush/ui';
-	import { avatar, landmark } from '$lib/features/city';
+	import { avatar, landmark, scenery } from '$lib/features/city';
 	import { Comms } from '$lib/features/opening/ui';
 	import { story } from '$lib/features/opening';
 	import { Hud } from '$lib/features/watcher/ui';
@@ -41,7 +41,7 @@
 	// Sound belongs to the terminal version only: silent on the chooser, gone on leaving.
 	$effect(() => {
 		if (!inside) return;
-		const off = directSound(sound, watcher, events);
+		const off = directSound(sound, watcher, events, experience);
 		return () => {
 			off();
 			sound.stop();
@@ -49,8 +49,11 @@
 	});
 	const soundSettings = sound.settings;
 	const hackIn = () => {
-		// this click is what lets the browser play sound
+		// this click is what lets the browser play sound; it starts on the break-in's groove
+		sound.setScene('groove');
 		sound.start();
+		// the heaviest of the city starts building at once, off the page, in a worker
+		void scenery();
 		experience.choose();
 	};
 
@@ -60,8 +63,14 @@
 	});
 
 	// Logging in is an identity check: the scan assigns the alias used from here on.
+	// then through the monitor's glass: the dive covers the screen, and the world is let in behind it
+	let diving = $state<{ alias: string; from: DOMRect | undefined } | undefined>();
 	$effect(() => {
-		if ($experience.app === 'scan') verifyIdentity().then(experience.grant);
+		if ($experience.app !== 'scan') return;
+		verifyIdentity().then((alias) => {
+			const from = document.querySelector('.breach .screen')?.getBoundingClientRect();
+			diving = { alias, from };
+		});
 	});
 
 	/** Where the visitor has landed; elsewhere while on the way. */
@@ -87,8 +96,12 @@
 		(async () => {
 			const mod = await import('$lib/app/world/Viewport.svelte');
 			Viewport = mod.default;
-			mounted = true;
 		})();
+	});
+	// and the world is only built once the break-in is over: building it is heavy, and the
+	// break-in is typed into; the identity scan only plays, and covers it
+	$effect(() => {
+		if (Viewport && ($experience.app === 'scan' || $experience.app === 'world')) mounted = true;
 	});
 </script>
 
@@ -163,8 +176,21 @@
 {/if}
 
 <!-- one boot screen, over whatever is loading beneath it (mounting it twice would restart it) -->
-{#if $experience.app === 'boot'}
-	<div class="boot-cover"><Breach {appName} ondone={experience.booted} /></div>
+{#if $experience.app === 'boot' || $experience.app === 'scan'}
+	<div class="boot-cover">
+		<Breach {appName} ondone={experience.booted} capturing={$experience.app === 'scan'}>
+			{#if $experience.app === 'scan' && $scanRequest}
+				<IdentityScan request={$scanRequest} framed />
+			{/if}
+		</Breach>
+	</div>
+{/if}
+{#if diving}
+	<Dive
+		from={diving.from}
+		oncovered={() => diving && experience.grant(diving.alias)}
+		ondone={() => (diving = undefined)}
+	/>
 {/if}
 
 <!-- a way out to the plain version, and the sound switch, from anywhere in this one -->
@@ -185,7 +211,7 @@
 {/if}
 
 <!-- shared by login and every later "verify identity" -->
-{#if inside && $scanRequest}
+{#if inside && $scanRequest && $experience.app !== 'scan'}
 	<IdentityScan request={$scanRequest} />
 {/if}
 

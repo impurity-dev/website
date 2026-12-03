@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createOutside, facingOutside, NOTICE, SPOTS } from './outside';
-import { allCoverCells, LOOK_AT, OUTSIDE } from './approach';
+import { allCoverCells, LOOK_AT, OUTSIDE, PLATFORM, platformCells } from './approach';
 import { seededRandom } from '$lib/test/random';
-import { Kind } from '$lib/engine/voxels/lattice';
+import { Kind, snap } from '$lib/engine/voxels/lattice';
 import { STATIONS } from './approach';
 
 const out = () => {
@@ -114,5 +114,25 @@ describe('what there is to wade to', () => {
 			expect(away).toBeLessThan(32);
 			expect(near(position, 6), spot).toEqual([]);
 		}
+	});
+});
+
+describe('where you arrive', () => {
+	it('is a platform under your feet at the landing, lit at its rim, the sea all round', () => {
+		const cells = platformCells();
+		const [, y] = OUTSIDE.landing.position;
+		const [x, z] = [snap(OUTSIDE.landing.position[0]), snap(OUTSIDE.landing.position[2])];
+		const across = (c: { at: number[] }) => Math.hypot(c.at[0] - x, c.at[2] - z);
+		expect(cells.some((c) => across(c) < 1)).toBe(true);
+		expect(Math.max(...cells.map(across))).toBeLessThanOrEqual(PLATFORM.radius);
+		// the top is under the feet, the eyes over it
+		const top = Math.max(...cells.map((c) => c.at[1]));
+		expect(top).toBeLessThan(y - 4);
+		expect(top).toBeGreaterThan(2);
+		const rim = cells.filter((c) => across(c) > PLATFORM.radius - 1.5);
+		expect(rim.length).toBeGreaterThan(12);
+		expect(rim.every((c) => c.kind === Kind.Road)).toBe(true);
+		// and it is drawn with the rest of what stands on the water
+		expect(allCoverCells(seededRandom(2)).length).toBeGreaterThan(cells.length);
 	});
 });

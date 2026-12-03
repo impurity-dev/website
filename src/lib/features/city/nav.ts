@@ -383,7 +383,7 @@ const doorRide = (from: Vec3Tuple, to: Vec3Tuple): Vec3Tuple[] => {
 	return best!;
 };
 
-type Link = { from: string; to: string; legs: Leg[] };
+export type Link = { from: string; to: string; legs: Leg[] };
 
 const links = (): Link[] => {
 	const out: Link[] = [];
@@ -481,6 +481,8 @@ export const wayBetween = (a: string, b: string) =>
 
 let memo: Link[] | undefined;
 export const LINKS = (): Link[] => (memo ??= links());
+/** The ways, worked out elsewhere (a worker): the same as `links()` would give, without the wait. */
+export const primeLinks = (known: Link[]) => void (memo ??= known);
 
 /** Every leg, for drawing. */
 export const allLegs = (): Leg[] => LINKS().flatMap((l) => l.legs);

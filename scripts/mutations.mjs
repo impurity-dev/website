@@ -2066,5 +2066,68 @@ export const MUTATIONS = [
 		find: '...buoyCells()',
 		replace: '',
 		tests: ['src/lib/features/opening/outside']
+	},
+	{
+		name: 'the groove plays on when the eye has you',
+		file: 'src/lib/app/sound.ts',
+		find: "return beat === 'stir' || beat === 'notice' ? 'falter' : 'eerie';",
+		replace: "return 'groove';",
+		tests: ['src/lib/app/sound']
+	},
+	{
+		name: 'the break-in is silent',
+		file: 'src/lib/app/sound.ts',
+		find: "if (app === 'boot' || app === 'scan') return 'groove';",
+		replace: '',
+		tests: ['src/lib/app/sound']
+	},
+	{
+		name: 'the groove never falters',
+		file: 'src/lib/features/audio/groove.ts',
+		find: "const faltering = scene === 'falter';",
+		replace: 'const faltering = false;',
+		tests: ['src/lib/features/audio/groove']
+	},
+	{
+		name: 'the groove loses its backbeat',
+		file: 'src/lib/features/audio/groove.ts',
+		find: "if (at === 4 || at === 12) events.push({ kind: 'snare' });",
+		replace: '',
+		tests: ['src/lib/features/audio/groove']
+	},
+	{
+		name: 'the eerie score plays under the break-in',
+		file: 'src/lib/features/audio/groove.ts',
+		find: 'groove: { groove: 1, score: 0, ambience: 0, brightness: 1 },',
+		replace: 'groove: { groove: 1, score: 0.25, ambience: 1, brightness: 1 },',
+		tests: ['src/lib/features/audio/groove']
+	},
+	{
+		name: 'bells and whispers play under the break-in',
+		file: 'src/lib/features/audio/groove.ts',
+		find: 'groove: false, falter: true',
+		replace: 'groove: true, falter: true',
+		tests: ['src/lib/features/audio/groove']
+	},
+	{
+		name: 'there is nothing to stand on at the landing',
+		file: 'src/lib/features/opening/approach.ts',
+		find: '...platformCells()',
+		replace: '',
+		tests: ['src/lib/features/opening/outside']
+	},
+	{
+		name: 'the dive never thins away',
+		file: 'src/lib/features/intrusion/dive.ts',
+		find: 'alpha: 1 - smooth(3.4, DIVE.total, t),',
+		replace: 'alpha: 1,',
+		tests: ['src/lib/features/intrusion/dive']
+	},
+	{
+		name: 'the dive skips the waves',
+		file: 'src/lib/features/intrusion/dive.ts',
+		find: 'wave: band(1.2, 1.8, 2.4, 3, t),',
+		replace: 'wave: 0,',
+		tests: ['src/lib/features/intrusion/dive']
 	}
 ];

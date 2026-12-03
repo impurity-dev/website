@@ -5,6 +5,7 @@
 import { CHORDS, pitch, type ScoreEvent } from './score';
 import type { SoundMood } from './mood';
 import { warpCues, type Direction, type Moments } from './warp';
+import { SCENE_LEVELS, type GrooveEvent, type Scene } from './groove';
 
 export type Effect =
 	| 'key'
@@ -79,6 +80,8 @@ export const createSynth = (
 	}
 	reverb.buffer = tail;
 	reverb.connect(gain(0.32, master));
+	/** The score's own way into the echo, so that silencing the score silences its echo too. */
+	const scoreWet = gain(1, reverb);
 
 	const noiseBuffer = context.createBuffer(1, sampleRate * 3, sampleRate);
 	const white = noiseBuffer.getChannelData(0);
@@ -125,7 +128,7 @@ export const createSynth = (
 
 	// ── the drone under the score: four detuned voices that glide between chords ──
 	const padTone = filter('lowpass', 420, 3, gain(0.2, music));
-	padTone.connect(reverb);
+	padTone.connect(scoreWet);
 	wobble(0.047, 180, padTone.frequency);
 	const voices = CHORDS[0].map((note) => {
 		const level = gain(0.22, padTone);
@@ -136,7 +139,7 @@ export const createSynth = (
 
 	// ── tension: a thin high cluster, and motors ──
 	const strings = gain(0, music);
-	strings.connect(reverb);
+	strings.connect(scoreWet);
 	const stringTone = filter('bandpass', 1900, 1.4, strings);
 	[86, 87, 92].forEach((note, i) => {
 		const voice = oscillator('sawtooth', pitch(note), gain(0.05, stringTone), i * 5);
@@ -147,6 +150,16 @@ export const createSynth = (
 	const rotors = [93, 94.7].map((hz) => oscillator('sawtooth', hz, gain(0.18, motorTone)));
 	wobble(23, 0.07, motors.gain);
 	wobble(0.31, 240, motorTone.frequency);
+
+	// ── the groove: drums, bass, arpeggio and stabs, on a bus of its own ──
+	const groove = gain(0, master);
+	const grooveTone = filter('lowpass', 16000, 0.7, groove);
+	const drums = gain(0.9, grooveTone);
+	const bassTone = filter('lowpass', 520, 6, gain(0.5, grooveTone));
+	const arpTone = filter('lowpass', 3200, 2, gain(0.16, grooveTone));
+	arpTone.connect(gain(0.18, reverb));
+	const stabTone = filter('lowpass', 1500, 1, gain(0.13, grooveTone));
+	stabTone.connect(gain(0.3, reverb));
 
 	// ── one-off sounds ──
 	/** A tone with a quick rise and an exponential fall, optionally sliding in pitch. */
@@ -456,6 +469,84 @@ export const createSynth = (
 		}
 	};
 
+	/** One sixteenth of the groove's worth of sound, at `at`. */
+	const grooveStep = (event: GrooveEvent, at: number) => {
+		switch (event.kind) {
+			case 'kick':
+				tone({ at, from: 150, to: 42, length: 0.32, level: 0.95, into: drums });
+				break;
+			case 'snare':
+				burst({ at, band: 'bandpass', from: 1900, q: 0.8, length: 0.18, level: 0.45, into: drums });
+				tone({ at, type: 'triangle', from: 220, to: 140, length: 0.1, level: 0.25, into: drums });
+				break;
+			case 'hat':
+				burst({
+					at,
+					band: 'highpass',
+					from: 7500,
+					length: event.open ? 0.22 : 0.045,
+					level: 0.16 * event.level,
+					into: drums
+				});
+				break;
+			case 'bass':
+				tone({
+					at,
+					type: 'sawtooth',
+					from: pitch(event.note),
+					length: 0.11,
+					level: 0.9,
+					into: bassTone
+				});
+				break;
+			case 'arp':
+				tone({
+					at,
+					type: 'square',
+					from: pitch(event.note),
+					length: 0.1,
+					level: 0.6,
+					into: arpTone
+				});
+				break;
+			case 'stab':
+				for (const note of event.notes)
+					for (const cents of [-9, 9])
+						tone({
+							at,
+							type: 'sawtooth',
+							from: pitch(note) * 2 ** (cents / 1200),
+							length: 0.9,
+							attack: 0.02,
+							level: 0.3,
+							into: stabTone
+						});
+				break;
+		}
+	};
+
+	/** Bring in, thin out or end the groove, and give the eerie score its room. */
+	const setScene = (scene: Scene, at = context.currentTime, instantly = false) => {
+		const levels = SCENE_LEVELS[scene];
+		// starting up: begin where the scene is, with nothing faded in or out
+		if (instantly) {
+			groove.gain.value = levels.groove * 0.5;
+			music.gain.value = levels.score * 0.2;
+			scoreWet.gain.value = levels.score;
+			ambience.gain.value = levels.ambience * 0.24;
+			grooveTone.frequency.value = 600 + 15400 * levels.brightness ** 2;
+			return;
+		}
+		// in quickly, out slowly
+		groove.gain.setTargetAtTime(levels.groove * 0.5, at, levels.groove ? 0.4 : 1.2);
+		// the score gets out of the groove's way at once, and comes back slowly
+		const back = scene === 'groove' ? 0.08 : 1.5;
+		music.gain.setTargetAtTime(levels.score * 0.2, at, back);
+		scoreWet.gain.setTargetAtTime(levels.score, at, back);
+		ambience.gain.setTargetAtTime(levels.ambience * 0.24, at, back);
+		grooveTone.frequency.setTargetAtTime(600 + 15400 * levels.brightness ** 2, at, 1);
+	};
+
 	/** One beat: a heavy thud and its echo. */
 	const heartbeat = (at: number, level: number) => {
 		tone({ at, from: 68, to: 38, length: 0.2, level });
@@ -484,6 +575,8 @@ export const createSynth = (
 		heartbeat,
 		setChord,
 		setMood,
+		grooveStep,
+		setScene,
 		/** 0 silences everything. */
 		setVolume: (volume: number) =>
 			master.gain.setTargetAtTime(volume * 0.9, context.currentTime, 0.08),

@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+import { packCells } from '$lib/engine/voxels/lattice';
+import { cloudCells, colossiCells, nearCells, wildCells } from './spires';
+import { LINKS } from './nav';
+import { buildScenery, scenery } from './scenery';
+
+describe('the heaviest of the city, built once', () => {
+	it('is exactly what building it on the page would give', async () => {
+		const built = await scenery();
+		// compared in samples: half a million cells compared whole is slow on a busy machine
+		const wild = packCells([...wildCells(), ...nearCells()]);
+		expect(built.wild.count).toBe(wild.count);
+		for (let i = 0; i < wild.matrices.length; i += 9973)
+			expect(built.wild.matrices[i]).toBe(wild.matrices[i]);
+		expect(built.colossi.count).toBe(colossiCells().length + cloudCells().length);
+		expect(built.links).toEqual(LINKS());
+		// built once, however often it is asked for
+		expect(await scenery()).toBe(built);
+		expect(buildScenery().links).toBe(LINKS());
+	}, 90_000);
+});
