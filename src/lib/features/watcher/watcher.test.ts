@@ -274,3 +274,69 @@ describe('Watcher persistence', () => {
 		});
 	});
 });
+
+describe('an ambush on the way', () => {
+	const eye = { source: 'eye', phrases: ['go dark'], also: ['skip'] } as const;
+
+	it('challenges with no trip about it, from its own phrases', () => {
+		const { watcher, events, run } = setup();
+		expect(watcher.ambush(eye)).toBe(true);
+		const { encounter } = watcher.snapshot();
+		expect(encounter).toMatchObject({ source: 'eye', phrase: 'go dark', also: ['skip'] });
+		expect(encounter!.limit).toBe(timeLimit('go dark'));
+		expect(events).toContain('intercept');
+		run(30);
+		expect(events).toContain('seen');
+		expect(watcher.snapshot().integrity).toBeLessThan(RULES.maxIntegrity - RULES.damage + 1);
+	});
+
+	it('lets the other words out of it, for no reward and no cost', () => {
+		const { watcher, events, run } = setup();
+		watcher.ambush(eye);
+		run(1);
+		watcher.scare(20, 0);
+		const before = watcher.snapshot().integrity;
+		expect(watcher.answer('  SKIP ')).toBe('escaped');
+		expect(watcher.snapshot().encounter).toBeUndefined();
+		expect(watcher.snapshot().integrity).toBe(before);
+		expect(events).toContain('escaped');
+	});
+
+	it('takes the phrase like any other, and nothing it did not offer', () => {
+		const { watcher } = setup();
+		watcher.ambush({ ...eye, also: [] });
+		expect(watcher.answer('hide')).toBe('rejected');
+		expect(watcher.answer('go dark')).toBe('evaded');
+	});
+
+	it('waits for as long as it takes where there is no clock', () => {
+		const { watcher, run } = setup();
+		watcher.ambush({ ...eye, timed: false });
+		run(600, 0.5);
+		expect(watcher.snapshot().encounter?.phrase).toBe('go dark');
+		expect(watcher.snapshot().integrity).toBe(RULES.maxIntegrity);
+	});
+
+	it('asks nothing in the safe spell, and says that it is in it', () => {
+		const { watcher, run } = setup();
+		watcher.restore();
+		expect(watcher.sheltered).toBe(true);
+		expect(watcher.ambush(eye)).toBe(false);
+		run(RULES.grace + 1, 0.5);
+		expect(watcher.sheltered).toBe(false);
+		expect(watcher.ambush(eye)).toBe(true);
+	});
+
+	it('asks nothing of a ghost, nor twice at once', () => {
+		const { watcher } = setup();
+		expect(watcher.ambush(eye)).toBe(true);
+		expect(watcher.ambush(eye)).toBe(false);
+		watcher.setGhost(true);
+		expect(watcher.ambush(eye)).toBe(false);
+	});
+
+	it('is asked on a screen with no keyboard too: its answers can be tapped', () => {
+		const { watcher } = setup({ canChallenge: () => false });
+		expect(watcher.ambush(eye)).toBe(true);
+	});
+});

@@ -1,4 +1,5 @@
 import type { Patrol } from '$lib/engine/scene/realm';
+import { screenToWorld, type View } from '$lib/engine/scene/framing';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { add3, lerp3 } from '$lib/engine/voxels/shapes';
 
@@ -52,4 +53,19 @@ export const droneState = (
 		position: lerp3(round, post, near * near),
 		target: lerp3(sweep, quarry, Math.min(1, hunt * hunt * 1.1))
 	};
+};
+
+/** Where on screen a diving drone comes from, and where it ends up: in your face. */
+const DIVE = { from: [0.5, 0.95], to: [0.12, 0.3], far: 34, near: 8 } as const;
+
+/** A drone diving at the viewer, `progress` (0..1) of the way to hitting. */
+export const divePosition = (view: View, progress: number): Vec3Tuple => {
+	const t = Math.max(0, Math.min(1, progress));
+	const eased = t * t * (3 - 2 * t);
+	const mix = (a: number, b: number) => a + (b - a) * eased;
+	return screenToWorld(
+		view,
+		[mix(DIVE.from[0], DIVE.to[0]), mix(DIVE.from[1], DIVE.to[1])],
+		mix(DIVE.far, DIVE.near)
+	);
 };

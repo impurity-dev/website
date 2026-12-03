@@ -15,6 +15,7 @@ export type Effect =
 	| 'reach'
 	| 'stirring'
 	| 'intercept'
+	| 'swoop'
 	| 'evaded'
 	| 'seen'
 	| 'traced'
@@ -408,6 +409,11 @@ export const createSynth = (
 					});
 				}
 				tone({ at, from: 90, to: 30, length: 0.9, level: 0.6 });
+				break;
+			case 'swoop':
+				// something small and fast coming down on you
+				tone({ at, type: 'sawtooth', from: 760, to: 150, length: 1.1, attack: 0.7, level: 0.16 });
+				burst({ at, band: 'bandpass', from: 2600, to: 500, q: 3, length: 1.2, level: 0.25 });
 				break;
 			case 'evaded':
 				[69, 76, 81].forEach((n, i) =>

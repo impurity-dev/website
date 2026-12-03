@@ -12,7 +12,14 @@ const snapshot = (patch: Partial<WatcherSnapshot> = {}): WatcherSnapshot => ({
 	ghost: false,
 	...patch
 });
-const encounter = { phrase: 'go dark', limit: 5, remaining: 5, lead: 0 };
+const encounter = {
+	source: 'trip' as const,
+	also: [],
+	phrase: 'go dark',
+	limit: 5,
+	remaining: 5,
+	lead: 0
+};
 
 describe('hudStatus', () => {
 	it.each([

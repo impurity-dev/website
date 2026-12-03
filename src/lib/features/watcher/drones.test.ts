@@ -6,7 +6,8 @@ import { introSnapshot } from '$lib/features/city/intro';
 import { ShaderManager } from '$lib/engine/shaders/manager';
 import { DOWN_SECONDS, DRONE_COUNT, Fleet } from './fleet';
 import { DroneFlock } from './flock';
-import { droneState } from './flight';
+import { divePosition, droneState } from './flight';
+import { worldToScreen } from '$lib/engine/scene/framing';
 import type { Patrol } from '$lib/engine/scene/realm';
 import { huntLevel } from './hunt-level';
 
@@ -23,6 +24,20 @@ const view = {
 	aspect: 16 / 9
 };
 const apart = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]));
+
+describe('a diving drone', () => {
+	it('comes in from far up to one side, and ends close in front, above the terminal', () => {
+		const at = (t: number) => worldToScreen(view, divePosition(view, t));
+		expect(at(0).depth).toBeGreaterThan(at(1).depth * 3);
+		expect(at(0).at[1]).toBeGreaterThan(at(1).at[1]);
+		for (const t of [0, 0.5, 1]) {
+			expect(Math.abs(at(t).at[0])).toBeLessThan(1);
+			expect(at(t).at[1]).toBeGreaterThan(0);
+			expect(at(t).at[1]).toBeLessThan(1);
+		}
+		expect(divePosition(view, 7)).toEqual(divePosition(view, 1));
+	});
+});
 
 describe('droneState', () => {
 	const times = Array.from({ length: 200 }, (_, i) => i * 0.7);

@@ -10,6 +10,7 @@ export const serveWatcher = (
 	const off = [
 		commands.handle('watcher.travel', () => ({ intercepted: watcher.travel() })),
 		commands.handle('watcher.arrive', () => watcher.arrive()),
+		commands.handle('watcher.ambush', (ambush) => ({ started: watcher.ambush(ambush) })),
 		commands.handle('watcher.answer', ({ text }) => ({ verdict: watcher.answer(text) })),
 		commands.handle('watcher.ghost', ({ on }) => watcher.setGhost(on)),
 		commands.handle('watcher.provoke', () => watcher.provoke()),

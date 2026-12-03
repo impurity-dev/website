@@ -9,3 +9,4 @@ export { createFsCommands } from './shell-fs';
 export { type Command, type Line, type Terminal, TerminalManager } from './terminal';
 export { THEMES, type TerminalTheme, findTheme, loadTheme, saveTheme } from './themes';
 export type { ShellCommands, ShellEvents } from './messages';
+export { facingFor, type Facing } from './facing';

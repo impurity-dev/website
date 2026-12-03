@@ -74,6 +74,11 @@ vi.mock('$lib/engine/cameras/controller', () => ({
 			attach = vi.fn();
 			update = vi.fn();
 			dispose = vi.fn();
+			fov = 1.1;
+			dragging = false;
+			lookedAway = false;
+			faceAhead = vi.fn(() => (this.lookedAway = false));
+			turn = vi.fn(() => (this.lookedAway = true));
 			setFov = vi.fn();
 			resetOrbit = vi.fn();
 			setPose = vi.fn((pose: Pose) => (this.current = pose));
@@ -298,6 +303,79 @@ describe('EntryController (world)', () => {
 		expect(controller.location).toBe('contact');
 	});
 
+	describe('the head', () => {
+		/** The hub's eyes at the origin looking east, with something to its south. */
+		const stand = () => {
+			const hub = realm('hub');
+			hub.rig.mockImplementation(() => ({ position: [0, 0, 0], target: [10, 0, 0] }));
+			hub.locate = vi.fn((what: string) => (what === 'edge' ? [0, 0, 10] : undefined));
+			hub.regard = vi.fn();
+			hub.step = vi.fn(() => true);
+			hub.sights = vi.fn(() => [
+				{ key: '/about', at: [10, 0, 0], label: 'about', command: 'go about' }
+			]);
+			return hub;
+		};
+		type Head = {
+			pose: () => Pose;
+			lookedAway: boolean;
+			faceAhead: ReturnType<typeof vi.fn>;
+			turn: ReturnType<typeof vi.fn>;
+		};
+		const instance = () => vi.mocked(CameraController).mock.instances.at(-1) as never as Head;
+
+		it('comes round slowly to what is being typed, as far as the typing is sure', () => {
+			const hub = stand();
+			controller.face({ what: 'edge', strength: 0.5 });
+			run(0.1);
+			const early = instance().pose().target[2];
+			run(6);
+			const late = instance().pose().target[2];
+			expect(early).toBeGreaterThan(0);
+			expect(early).toBeLessThan(late / 2);
+			// half sure: half way round
+			expect(Math.atan2(late, instance().pose().target[0])).toBeCloseTo(Math.PI / 4, 1);
+			expect(hub.regard.mock.calls.at(-1)![0]).toBe('edge');
+			controller.face({ what: undefined, strength: 0 });
+			run(8);
+			expect(instance().pose().target[2]).toBeCloseTo(0, 0);
+			expect(hub.regard.mock.calls.at(-1)).toEqual([undefined, 0]);
+		});
+
+		it('offers the command for what the viewer turns it onto, and takes it back', () => {
+			const hub = stand();
+			const offered: (string | undefined)[] = [];
+			bus.on('world.regarded', ({ command }) => offered.push(command));
+			run(0.1);
+			expect(offered).toEqual([]);
+			instance().lookedAway = true;
+			run(0.1);
+			expect(offered).toEqual(['go about']);
+			expect(hub.regard.mock.calls.at(-1)![0]).toBe('/about');
+			instance().lookedAway = false;
+			run(0.1);
+			expect(offered).toEqual(['go about', undefined]);
+		});
+
+		it('looks ahead again as soon as the feet set off', () => {
+			const hub = stand();
+			run(0.1);
+			instance().faceAhead.mockClear();
+			let x = 0;
+			hub.rig.mockImplementation(() => ({ position: [(x += 0.5), 0, 0], target: [x + 10, 0, 0] }));
+			run(0.1);
+			expect(instance().faceAhead).toHaveBeenCalled();
+		});
+
+		it('turns and steps when told to', () => {
+			const hub = stand();
+			controller.turn('around');
+			expect(instance().turn).toHaveBeenCalledWith(Math.PI);
+			expect(controller.step('left')).toBe(true);
+			expect(hub.step).toHaveBeenCalledWith('left');
+		});
+	});
+
 	it('ignores unknown destinations and jumps to where you already are', () => {
 		const travel = vi.fn();
 		bus.on('world.travelling', travel);
@@ -310,7 +388,7 @@ describe('EntryController (world)', () => {
 		const phrase = 'go dark';
 		snapshot = {
 			...introSnapshot('locked'),
-			encounter: { phrase, limit: 5, remaining: 5, lead: 0 }
+			encounter: { source: 'trip', also: [], phrase, limit: 5, remaining: 5, lead: 0 }
 		};
 		controller.goTo({ from: HUB_ID, to: 'skills' });
 		run(4);

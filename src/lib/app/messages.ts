@@ -11,13 +11,14 @@ import type { EventBus } from '$lib/core/messaging/bus';
 import type { CommandBus } from '$lib/core/messaging/command-bus';
 import type { WorldCommands, WorldEvents } from '$lib/engine/messages';
 import type { OpeningCommands, OpeningReplies, StoryEvents } from '$lib/features/opening';
-import type { RewardCommands, RewardId, RewardReplies } from '$lib/features/rewards';
+import type { RewardCommands, RewardEvents, RewardId, RewardReplies } from '$lib/features/rewards';
 import type { ShellCommands, ShellEvents } from '$lib/features/terminal';
 import type { WatcherCommands, WatcherEvents, WatcherReplies } from '$lib/features/watcher';
 import type { FightCommands, FightReplies } from '$lib/features/blackout';
 import type { MapCommands } from '$lib/features/topology';
 import type { CityCommands, CityEvents, CityReplies } from '$lib/features/city';
 import type { HubCommands, HubEvents, HubReplies } from '$lib/features/hub';
+import type { AmbushEvents } from '$lib/features/ambush';
 
 /** Handled by the director, which alone starts and stops scenes. */
 export type SceneCommands = {
@@ -61,7 +62,9 @@ export type Events = ShellEvents &
 	WatcherEvents &
 	StoryEvents &
 	CityEvents &
-	HubEvents;
+	HubEvents &
+	AmbushEvents &
+	RewardEvents;
 
 /** The two channels, passed around together. */
 export type Messaging = {

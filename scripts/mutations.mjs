@@ -296,8 +296,8 @@ export const MUTATIONS = [
 	{
 		name: 'a reward is taken twice',
 		file: 'src/lib/features/rewards/collection.ts',
-		find: 'if (!reward || get(held).includes(reward.id)) return undefined;',
-		replace: 'if (!reward) return undefined;',
+		find: 'if (!wanted || has(wanted.reward)) return undefined;',
+		replace: 'if (!wanted) return undefined;',
 		tests: ['src/lib/features/rewards', 'src/lib/app/game-commands']
 	},
 	{
@@ -1253,20 +1253,6 @@ export const MUTATIONS = [
 		tests: ['src/lib/engine/cameras/director']
 	},
 	{
-		name: 'the hands do not follow where the view turns',
-		file: 'src/lib/engine/voxels/hands.ts',
-		find: 'sub(pose.right, base[0] + lx)',
-		replace: 'sub([1, 0, 0], base[0] + lx)',
-		tests: ['src/lib/engine/voxels/hands']
-	},
-	{
-		name: 'the hands do not pump as it runs',
-		file: 'src/lib/engine/voxels/hands.ts',
-		find: 'const stride = Math.sin(pose.phase + (side > 0 ? 0 : Math.PI)) * pose.pace;',
-		replace: 'const stride = 0;',
-		tests: ['src/lib/engine/voxels/hands']
-	},
-	{
 		name: 'the journey is never told the visitor has arrived',
 		file: 'src/lib/features/city/serve.ts',
 		find: 'journey?.arrived(node);',
@@ -1517,5 +1503,343 @@ export const MUTATIONS = [
 		find: 'm.alive ? 3 + 4 * m.heat : 0.03',
 		replace: '3 + 4 * m.heat',
 		tests: ['src/lib/features/city/streets']
+	},
+	{
+		name: 'an ambush is sprung in the safe spell',
+		file: 'src/lib/features/watcher/watcher.ts',
+		find: 'if (ghost || traced || encounter || this.grace > 0) return false;',
+		replace: 'if (ghost || traced || encounter) return false;',
+		tests: ['src/lib/features/watcher/watcher']
+	},
+	{
+		name: 'the other ways out of an ambush are refused',
+		file: 'src/lib/features/watcher/watcher.ts',
+		find: 'if (encounter.also.includes(typed)) {',
+		replace: 'if (false) {',
+		tests: ['src/lib/features/watcher/watcher']
+	},
+	{
+		name: 'less motion still gets a clock',
+		file: 'src/lib/features/watcher/watcher.ts',
+		find: 'limit: timed ? timeLimit(phrase) : Infinity',
+		replace: 'limit: timeLimit(phrase)',
+		tests: ['src/lib/features/watcher/watcher']
+	},
+	{
+		name: 'a frozen visitor walks on',
+		file: 'src/lib/features/city/avatar.ts',
+		find: 'if (!target || held) return;',
+		replace: 'if (!target) return;',
+		tests: ['src/lib/features/city/avatar']
+	},
+	{
+		name: 'landmarks passed are forgotten',
+		file: 'src/lib/features/city/avatar.ts',
+		find: 'if (passed) safe = passed.id;',
+		replace: '',
+		tests: ['src/lib/features/city/avatar']
+	},
+	{
+		name: 'being thrown back is not told to the journey',
+		file: 'src/lib/features/city/serve.ts',
+		find: 'journey?.arrived(back.id);',
+		replace: '',
+		tests: ['src/lib/features/city/metropolis']
+	},
+	{
+		name: 'the eyes swing across the city when moved',
+		file: 'src/lib/features/city/metropolis.ts',
+		find: 'to[2] - from[2]) > MOVED;',
+		replace: 'to[2] - from[2]) > 1000;',
+		tests: ['src/lib/features/city/metropolis']
+	},
+	{
+		name: 'a stretch is noticed from a ride',
+		file: 'src/lib/features/ambush/ambush.ts',
+		find: '!moving() || walker.riding',
+		replace: '!moving()',
+		tests: ['src/lib/features/ambush']
+	},
+	{
+		name: 'standing still is seen',
+		file: 'src/lib/features/ambush/ambush.ts',
+		find: 'return here && moving() && sweep.seen ? challenge() : undefined;',
+		replace: 'return here && sweep.seen ? challenge() : undefined;',
+		tests: ['src/lib/features/ambush']
+	},
+	{
+		name: 'walking straight in is let by',
+		file: 'src/lib/features/ambush/ambush.ts',
+		find: "while (sweep.sight === 'clear') sweep.sights.send({ type: 'tick', dt: 0.1 });",
+		replace: '',
+		tests: ['src/lib/features/ambush']
+	},
+	{
+		name: 'every stretch is always watched',
+		file: 'src/lib/features/ambush/ambush.ts',
+		find: 'const watched = since === undefined || shouldIntercept(since, random);',
+		replace: 'const watched = true;',
+		tests: ['src/lib/features/ambush']
+	},
+	{
+		name: 'a ghost is still hunted on the way',
+		file: 'src/lib/features/ambush/ambush.ts',
+		find: "if (ghost()) machine.send({ type: 'call-off' });\n\t\t\telse",
+		replace: 'if (false) {}\n\t\t\telse',
+		tests: ['src/lib/features/ambush']
+	},
+	{
+		name: 'a stretch is warned of in the safe spell',
+		file: 'src/lib/features/ambush/ambush.ts',
+		find: 'if (sheltered()) return;',
+		replace: '',
+		tests: ['src/lib/features/ambush']
+	},
+	{
+		name: 'a drone throws you back like the eye',
+		file: 'src/lib/features/ambush/ambush.ts',
+		find: "if (zone!.hunter === 'drone') {",
+		replace: 'if (false) {',
+		tests: ['src/lib/features/ambush']
+	},
+	{
+		name: 'there is always somewhere to hide',
+		file: 'src/lib/features/ambush/ambush.ts',
+		find: "!eye && zone!.cover ? ['hide', 'skip'] : ['skip']",
+		replace: "!eye ? ['hide', 'skip'] : ['skip']",
+		tests: ['src/lib/features/ambush']
+	},
+	{
+		name: 'the reeling never ends',
+		file: 'src/lib/features/ambush/ambush.ts',
+		find: 'if (reeling > 0) return;',
+		replace: 'return;',
+		tests: ['src/lib/features/ambush']
+	},
+	{
+		name: 'ambushes ignore less motion',
+		file: 'src/lib/features/ambush/ambush.ts',
+		find: 'timed: !reduced()',
+		replace: 'timed: true',
+		tests: ['src/lib/features/ambush']
+	},
+	{
+		name: 'a challenge is dropped as soon as it is raised',
+		file: 'src/lib/features/ambush/direct.ts',
+		find: "if (ambush.machine.is('challenged') && !challenging())",
+		replace: "if (ambush.machine.is('challenged'))",
+		tests: ['src/lib/app/director']
+	},
+	{
+		name: 'the beam stays on while the eye looks away',
+		file: 'src/lib/features/ambush/beam.ts',
+		find: "if (!at || sight === 'clear') return undefined;",
+		replace: 'if (!at) return undefined;',
+		tests: ['src/lib/features/ambush']
+	},
+	{
+		name: 'a watched stretch has no posts',
+		file: 'src/lib/features/city/exposure.ts',
+		find: 'const height = end ? POST : 1;',
+		replace: 'const height = 1;',
+		tests: ['src/lib/features/ambush']
+	},
+	{
+		name: 'a diving drone never gets close',
+		file: 'src/lib/features/watcher/flight.ts',
+		find: 'mix(DIVE.far, DIVE.near)',
+		replace: 'DIVE.far',
+		tests: ['src/lib/features/watcher/drones']
+	},
+	{
+		name: 'a reward is taken without its errand',
+		file: 'src/lib/features/rewards/collection.ts',
+		find: 'if (!wanted.ready) return',
+		replace: 'if (false) return',
+		tests: ['src/lib/features/rewards']
+	},
+	{
+		name: 'a skipped reward can be skipped again',
+		file: 'src/lib/features/rewards/collection.ts',
+		find: 'errand(realm) ? hand(rewardFor(realm)!) : undefined',
+		replace: 'rewardFor(realm) ? hand(rewardFor(realm)!) : undefined',
+		tests: ['src/lib/features/rewards']
+	},
+	{
+		name: 'reading is remembered into the next visit',
+		file: 'src/lib/features/rewards/collection.ts',
+		find: 'read.set(new Set());',
+		replace: '',
+		tests: ['src/lib/features/rewards']
+	},
+	{
+		name: 'any file counts toward an errand',
+		file: 'src/lib/features/rewards/errands.ts',
+		find: 'errand.files.filter((path) => read.has(path)).length',
+		replace: 'read.size',
+		tests: ['src/lib/features/rewards']
+	},
+	{
+		name: 'one record is enough for the lens',
+		file: 'src/lib/features/rewards/errands.ts',
+		find: "'highlights.log'),\n\t\t\t\t2,",
+		replace: "'highlights.log'),\n\t\t\t\t1,",
+		tests: ['src/lib/features/rewards']
+	},
+	{
+		name: 'any one skill makes the kit',
+		file: 'src/lib/features/rewards/errands.ts',
+		find: 'matching.length || 1,',
+		replace: '1,',
+		tests: ['src/lib/features/rewards']
+	},
+	{
+		name: 'the crew asks over the opening',
+		file: 'src/lib/features/rewards/serve.ts',
+		find: 'if (errand && !busy())',
+		replace: 'if (errand)',
+		tests: ['src/lib/features/rewards']
+	},
+	{
+		name: 'the fight is explained at every reward',
+		file: 'src/lib/features/rewards/dialogue.ts',
+		find: '...(held === 1',
+		replace: '...(held >= 1',
+		tests: ['src/lib/features/rewards']
+	},
+	{
+		name: 'reading from outside a place counts',
+		file: 'src/lib/features/terminal/shell-fs.ts',
+		find: 'if (here.length) host.read?.(here);',
+		replace: 'host.read?.(paths);',
+		tests: ['src/lib/features/terminal/shell-fs']
+	},
+	{
+		name: 'a ward is explained every time',
+		file: 'src/lib/features/hub/hub.ts',
+		find: 'if (talk && !talked.has(ward)) {',
+		replace: 'if (talk) {',
+		tests: ['src/lib/features/hub']
+	},
+	{
+		name: 'nobody hears of rewards',
+		file: 'src/lib/app/director.ts',
+		find: 'serveRewards(commands, events, collection, () => story.active);',
+		replace: 'serveRewards(commands, events, collection, () => true);',
+		tests: ['src/lib/app/director']
+	},
+	{
+		name: 'the view is not tipped for the page',
+		file: 'src/lib/engine/cameras/head.ts',
+		find: 'pitch: pitch - tipFor(fov)',
+		replace: 'pitch',
+		tests: ['src/lib/engine/cameras']
+	},
+	{
+		name: 'a head turns the long way round',
+		file: 'src/lib/engine/cameras/head.ts',
+		find: 'Math.atan2(Math.sin(to - from), Math.cos(to - from))',
+		replace: 'to - from',
+		tests: ['src/lib/engine/cameras/head']
+	},
+	{
+		name: 'a stride jumps to where it is going',
+		file: 'src/lib/engine/cameras/head.ts',
+		find: 'Math.min(distance * ease, speed * willing * dt) / distance',
+		replace: '1',
+		tests: ['src/lib/engine/cameras/head']
+	},
+	{
+		name: 'the feet do not wait for the head',
+		file: 'src/lib/engine/cameras/head.ts',
+		find: 'const willing = 0.25 + 0.75 * Math.max(0, Math.cos(Math.min(Math.PI / 2, Math.abs(swing))));',
+		replace: 'const willing = 1;',
+		tests: ['src/lib/engine/cameras/head']
+	},
+	{
+		name: 'the eyes lean toward the pointer',
+		file: 'src/lib/engine/cameras/controller.ts',
+		find: 'if (this.firstPerson) return this.setHead(base, weighted);',
+		replace: '',
+		tests: ['src/lib/engine/cameras/controller']
+	},
+	{
+		name: 'half a name is sure already',
+		file: 'src/lib/features/terminal/facing.ts',
+		find: 'const sure = (typed: number, whole: number) => FIRST + (1 - FIRST) * Math.min(1, typed / whole);',
+		replace:
+			'const sure = (typed: number, whole: number) => 1 + typed * 0 + whole * 0 + FIRST * 0;',
+		tests: ['src/lib/features/terminal/facing']
+	},
+	{
+		name: 'hidden things are faced unasked',
+		file: 'src/lib/features/terminal/facing.ts',
+		find: 'isHidden(partial) || !isHidden(c.name)',
+		replace: 'true',
+		tests: ['src/lib/features/terminal/facing']
+	},
+	{
+		name: 'the head snaps to what is typed',
+		file: 'src/lib/app/world/entry.ts',
+		find: 'amount: before + (this.facing!.strength - before) * k',
+		replace: 'amount: this.facing!.strength',
+		tests: ['src/lib/app/world/entry']
+	},
+	{
+		name: 'looking about offers nothing',
+		file: 'src/lib/app/world/entry.ts',
+		find: "this.events.emit('world.regarded', { command });",
+		replace: '',
+		tests: ['src/lib/app/world/entry']
+	},
+	{
+		name: 'the head stays turned when the feet set off',
+		file: 'src/lib/app/world/entry.ts',
+		find: 'if (moved && !this.camera!.dragging) this.camera!.faceAhead();',
+		replace: '',
+		tests: ['src/lib/app/world/entry']
+	},
+	{
+		name: 'a place is looked at from above',
+		file: 'src/lib/features/places/place-realm.ts',
+		find: 'own.position[0] + (own.target[0] - own.position[0]) * inward,\n\t\t\tEYE,',
+		replace:
+			'own.position[0] + (own.target[0] - own.position[0]) * inward,\n\t\t\town.position[1],',
+		tests: ['src/lib/features/places']
+	},
+	{
+		name: 'steps go on for ever',
+		file: 'src/lib/features/places/place-realm.ts',
+		find: 'Math.max(-ROAM, Math.min(ROAM, v))',
+		replace: 'v',
+		tests: ['src/lib/features/places']
+	},
+	{
+		name: 'what is faced is not lit',
+		file: 'src/lib/features/places/place-realm.ts',
+		find: 'const wanted = Math.max(standing, faced);',
+		replace: 'const wanted = standing + faced * 0;',
+		tests: ['src/lib/features/places']
+	},
+	{
+		name: 'nobody turns to the speaker',
+		file: 'src/lib/features/opening/safehouse.ts',
+		find: 'towards(rest, [member.at[0], member.at[1] + 6, member.at[2]], ATTEND)',
+		replace: 'rest',
+		tests: ['src/lib/features/opening/safehouse']
+	},
+	{
+		name: 'standing, the neck cranes',
+		file: 'src/lib/features/city/metropolis.ts',
+		find: 'Math.max(CRANE.down, Math.min(CRANE.up, pitch))',
+		replace: 'pitch',
+		tests: ['src/lib/features/city/metropolis']
+	},
+	{
+		name: 'looking is measured to a thing’s name, not the thing',
+		file: 'src/lib/features/places/place-realm.ts',
+		find: 'at: this.locate(m.path)!,',
+		replace: 'at: m.at,',
+		tests: ['src/lib/features/places']
 	}
 ];

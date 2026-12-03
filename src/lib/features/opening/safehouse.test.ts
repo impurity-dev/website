@@ -1,3 +1,4 @@
+import { LENS } from '$lib/engine/cameras/head';
 import { describe, expect, it, vi } from 'vitest';
 import { seededRandom } from '$lib/test/random';
 import { createFakeScene } from '$lib/test/lite-mock';
@@ -68,7 +69,29 @@ describe('the safehouse', () => {
 			}
 		}
 		realm.fit(1.7);
-		expect(realm.fov).toBeUndefined();
+		expect(realm.fov).toBe(LENS.wide);
+	});
+
+	it('is stood in, not circled: the head comes round to whoever is talking, and back', () => {
+		const realm = new SafehouseRealm({
+			scene: createFakeScene(),
+			shaders: new ShaderManager(),
+			random: seededRandom(2)
+		});
+		expect(realm.firstPerson).toBe(true);
+		const settle = () => {
+			for (let t = 0; t < 6; t += 0.05) realm.update(0.05);
+			return realm.rig(0);
+		};
+		const ahead = settle();
+		realm.speak(CREW[0].name);
+		const turned = settle();
+		expect(turned.position).toEqual(ahead.position);
+		const side = Math.sign(CREW[0].at[0]);
+		expect(Math.sign(turned.target[0] - ahead.target[0])).toBe(side);
+		expect(realm.locate(CREW[0].name)).toBeDefined();
+		realm.speak(undefined);
+		expect(settle().target[0]).toBeCloseTo(ahead.target[0], 0);
 	});
 
 	it('puts the names where the crew channel cannot cover them', () => {

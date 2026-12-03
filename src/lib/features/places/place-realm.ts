@@ -13,12 +13,20 @@ import { Beam } from '$lib/engine/effects/beam';
 import type { Spot } from '$lib/engine/effects/spotlights';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import type { ShaderManager } from '$lib/engine/shaders/manager';
-import { pushPose, type Marker, type Realm, type RealmTheme } from '$lib/engine/scene/realm';
+import {
+	pushPose,
+	type Marker,
+	type Realm,
+	type RealmTheme,
+	type Sight,
+	type Step
+} from '$lib/engine/scene/realm';
+import { bearing, lensFor, looking, stride } from '$lib/engine/cameras/head';
 import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
 import { PLACE_SCALE } from '$lib/engine/voxels/latticed';
 import { VoxelManager } from '$lib/engine/voxels/manager';
 import { PlaceSkin } from '$lib/engine/voxels/place-skin';
-import { add3, lerp3, norm3, scale3, sub3, type Random } from '$lib/engine/voxels/shapes';
+import { add3, norm3, scale3, sub3, type Random } from '$lib/engine/voxels/shapes';
 import { surroundings, type Clearing } from '$lib/engine/voxels/surroundings';
 import type { Voxel } from '$lib/engine/voxels/block';
 
@@ -73,11 +81,18 @@ export type PlaceOptions = PlaceLayout & {
 
 /** Seconds a ping stays lit. */
 export const PING_SECONDS = 7;
-/** Seconds for the camera to close most of the way to what it is turning to. */
-const CAMERA_LAG = 0.7;
+/** How high the visitor's eyes are over a place's floor, in the place's own units. */
+export const EYE = 8;
+/** How near you walk up to a thing to read it. */
+export const READING = 17;
+/** How far into the room the way in is taken, as a share of the way to what it looks at. */
+const WAY_IN = { wide: 0.28, tall: 0.1 } as const;
+/** A short step, and the most they add up to. */
+export const STEP = 4;
+export const ROAM = 12;
+/** Walking pace and the pace of a turning head, in a place's own units and radians. */
+const GAIT = { speed: 26, turn: 2.2 } as const;
 const HEAT_LAG = 0.2;
-/** The lens an upright screen takes, to get more of a place in. */
-const PORTRAIT_FOV = 1.15;
 /** How far across the view moves to keep an open record from covering its object. */
 const ASIDE = 0.2;
 /** Narrower than this, the record opens along the bottom and nothing need move aside. */
@@ -112,7 +127,10 @@ const seeded = (name: string): Random => {
 
 const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 
-/** Where to stand for `dir`, leaning in on `file` if one is being read. */
+/**
+ * Where you stand for `dir`, on your own feet: at eye height, the way in taken a little into the
+ * room; reading a `file`, walked up to it.
+ */
 export const placeView = (
 	layout: PlaceLayout,
 	dir: string,
@@ -120,19 +138,44 @@ export const placeView = (
 	aspect = 16 / 9
 ): Pose => {
 	const folder = layout.props.find((p) => p.path === dir);
-	const stand = folder && layout.dirView ? layout.dirView(folder) : layout.overview;
+	const own = folder && layout.dirView ? layout.dirView(folder) : layout.overview;
+	const inward = folder && layout.dirView ? 0 : aspect < 1 ? WAY_IN.tall : WAY_IN.wide;
+	const stand: Pose = {
+		position: [
+			own.position[0] + (own.target[0] - own.position[0]) * inward,
+			EYE,
+			own.position[2] + (own.target[2] - own.position[2]) * inward
+		],
+		target: own.target
+	};
 	const object = file ? layout.props.find((p) => p.path === file) : undefined;
 	if (!object) return stand;
+	// walk up to it along the line from where you stood
+	const [dx, dz] = [object.at[0] - stand.position[0], object.at[2] - stand.position[2]];
+	const away = Math.hypot(dx, dz) || 1;
+	const gone = Math.max(0, away - READING) / away;
 	const pose: Pose = {
-		position: lerp3(stand.position, object.at, 0.24),
-		target: lerp3(stand.target, object.at, 0.65)
+		position: [stand.position[0] + dx * gone, EYE, stand.position[2] + dz * gone],
+		target: object.at
 	};
 	if (aspect < WIDE) return pose;
-	// the record opens on the right: swing so the object sits left of the middle
+	// the record opens on the right: turn so the object sits left of the middle
 	const forward = norm3(sub3(pose.target, pose.position));
 	const right = norm3([forward[2], 0, -forward[0]]);
 	const reach = Math.hypot(...sub3(object.at, pose.position));
 	return { ...pose, target: add3(pose.target, scale3(right, reach * ASIDE)) };
+};
+
+/** A pose moved by the short steps taken from it: `ahead` and `across` as it faces. */
+export const stepped = (pose: Pose, [ahead, across]: readonly [number, number]): Pose => {
+	const { yaw, pitch, reach } = bearing(pose);
+	const [fx, fz] = [Math.cos(yaw), Math.sin(yaw)];
+	const position: Vec3Tuple = [
+		pose.position[0] + fx * ahead + fz * across,
+		pose.position[1],
+		pose.position[2] + fz * ahead - fx * across
+	];
+	return looking(position, yaw, pitch, reach);
 };
 
 /** What can be labelled from `dir`: what is in it, the way out, and anything picked out. */
@@ -196,6 +239,11 @@ export class PlaceRealm implements Realm {
 	private dir: string;
 	private file: string | undefined;
 	private shown: Pose;
+	/** The short steps taken from where the place has you: ahead, and to the right. */
+	private roamed: [number, number] = [0, 0];
+	/** What is being faced or looked at, and how strongly. */
+	private regarded: { path: string; strength: number } | undefined;
+	readonly firstPerson = true;
 	private active = false;
 	private aspect = 16 / 9;
 	fov: number | undefined;
@@ -266,16 +314,13 @@ export class PlaceRealm implements Realm {
 	});
 
 	private get goal() {
-		return placeView(this.layout, this.dir, this.file, this.aspect);
+		return stepped(placeView(this.layout, this.dir, this.file, this.aspect), this.roamed);
 	}
 
+	// no drifting about: only a breath
 	rig = (t: number): Pose =>
 		this.grownPose({
-			position: add3(this.shown.position, [
-				Math.sin(t * 0.13) * 0.6,
-				Math.sin(t * 0.19) * 0.35,
-				Math.sin(t * 0.11) * 0.7
-			]),
+			position: add3(this.shown.position, [0, Math.sin(t * 1.5) * 0.06, 0]),
 			target: this.shown.target
 		});
 
@@ -285,10 +330,44 @@ export class PlaceRealm implements Realm {
 
 	fit = (aspect: number) => {
 		this.aspect = aspect;
-		this.fov = aspect < 1 ? PORTRAIT_FOV : undefined;
+		this.fov = lensFor(aspect);
+	};
+
+	locate = (what: string): Vec3Tuple | undefined => {
+		const prop = this.layout.props.find((p) => p.path === what);
+		return prop && this.present(prop.path) ? this.grown(prop.at) : undefined;
+	};
+
+	regard = (what: string | undefined, strength: number) => {
+		this.regarded = what && strength > 0 ? { path: what, strength } : undefined;
+	};
+
+	sights = (): Sight[] =>
+		this.markers()
+			.filter((m) => m.kind !== 'tag' && m.path !== this.dir)
+			.map((m) => ({
+				key: m.path,
+				// the thing itself, not the name that hangs over it
+				at: this.locate(m.path)!,
+				label: m.label,
+				command: `${m.kind === 'dir' ? 'cd' : 'cat'} ${m.path}`
+			}));
+
+	step = (way: Step) => {
+		const [ahead, across] = this.roamed;
+		const clamp = (v: number) => Math.max(-ROAM, Math.min(ROAM, v));
+		const next: [number, number] = [
+			clamp(ahead + (way === 'forward' ? STEP : way === 'back' ? -STEP : 0)),
+			clamp(across + (way === 'right' ? STEP : way === 'left' ? -STEP : 0))
+		];
+		const moved = next[0] !== ahead || next[1] !== across;
+		this.roamed = next;
+		return moved;
 	};
 
 	focus = (dir: string, file?: string) => {
+		// walking to something else starts from where the place has you
+		if (dir !== this.dir || file !== this.file) this.roamed = [0, 0];
 		this.dir = dir;
 		this.file = file;
 		if (file && isHidden(nameOf(file))) this.reveal(file);
@@ -328,6 +407,8 @@ export class PlaceRealm implements Realm {
 		this.beyond.setActive(active);
 		if (active) this.shown = this.goal;
 		else {
+			this.roamed = [0, 0];
+			this.regarded = undefined;
 			this.pinged.clear();
 			for (const { beam } of this.lamps) beam.set(undefined, 0);
 		}
@@ -342,20 +423,17 @@ export class PlaceRealm implements Realm {
 	};
 
 	update = (dt: number) => {
-		const ease = 1 - Math.exp(-dt / CAMERA_LAG);
-		const goal = this.goal;
-		this.shown = {
-			position: lerp3(this.shown.position, goal.position, ease),
-			target: lerp3(this.shown.target, goal.target, ease)
-		};
+		this.shown = stride(this.shown, this.goal, dt, GAIT);
 		for (const [path, left] of this.pinged) {
 			if (left - dt > 0) this.pinged.set(path, left - dt);
 			else this.pinged.delete(path);
 		}
 		const a = 1 - Math.exp(-dt / HEAT_LAG);
 		for (const path of this.things.keys()) {
-			const wanted =
+			const standing =
 				path === this.file ? 0.8 : this.pinged.has(path) ? 0.65 : path === this.dir ? 0.2 : 0;
+			const faced = this.regarded?.path === path ? this.regarded.strength * 0.8 : 0;
+			const wanted = Math.max(standing, faced);
 			const heat = (this.heat.get(path) ?? 0) + (wanted - (this.heat.get(path) ?? 0)) * a;
 			this.heat.set(path, heat);
 			this.show(path);

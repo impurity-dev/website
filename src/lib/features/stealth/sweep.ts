@@ -87,6 +87,11 @@ export class Sweep {
 		return this.sights.state;
 	}
 
+	/** Seconds into the part of the round it is in. */
+	get since() {
+		return this.elapsed;
+	}
+
 	/** Seconds into the whole round, for the meter. */
 	get clock() {
 		return STARTS[this.sights.state] + this.elapsed;

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { Messaging } from '../messages';
-	import { EntryController } from './entry';
+	import { EntryController, type Visor as Sees } from './entry';
+	import Visor from './Visor.svelte';
 	import type { PlacedMarker } from '$lib/engine/scene/realm';
 	import { Record } from '$lib/features/places/ui';
 	import { WorldLabels } from '$lib/features/places/ui';
@@ -87,6 +88,7 @@
 
 	/** Labels on the things in view, and the file open for reading. */
 	let markers = $state<PlacedMarker[]>([]);
+	let sees = $state<Sees>({ heading: 0, lock: undefined });
 	let reading = $state<string | undefined>(undefined);
 	/** The colour of the place being looked at. */
 	let tone = $state('#ff2a3c');
@@ -169,6 +171,7 @@
 					onCover: (cover, color) => wipe?.draw(cover, color),
 					onIntro: (overlay) => (staging = overlay),
 					onMarkers: (placed) => (markers = placed),
+					onVisor: (visor) => (sees = visor),
 					watch: watcher.snapshot
 				});
 				manager = new ViewportManager({ engine, messages, scene, controller });
@@ -200,6 +203,7 @@
 	<canvas class="block h-full w-full" bind:this={canvas}></canvas>
 
 	{#if !intro}
+		<Visor {sees} />
 		<!-- on top of the world, under the wipe between places -->
 		<WorldLabels
 			{markers}

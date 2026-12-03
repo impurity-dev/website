@@ -1,5 +1,5 @@
 import type { None } from '$lib/core/messaging/channels';
-import type { Answer, ScriptedPhase, WatcherEvent } from './watcher';
+import type { Ambush, Answer, ScriptedPhase, WatcherEvent } from './watcher';
 
 export type WatcherEvents = {
 	'watcher.acted': { what: WatcherEvent };
@@ -11,6 +11,8 @@ export type WatcherCommands = {
 	/** A trip is starting: does it intercept it? */
 	'watcher.travel': None;
 	'watcher.arrive': None;
+	/** Something on the way has seen the visitor. */
+	'watcher.ambush': Ambush;
 	/** Something typed during a challenge. */
 	'watcher.answer': { text: string };
 	'watcher.ghost': { on: boolean };
@@ -27,5 +29,6 @@ export type WatcherCommands = {
 
 export type WatcherReplies = {
 	'watcher.travel': { intercepted: boolean };
+	'watcher.ambush': { started: boolean };
 	'watcher.answer': { verdict: Answer | undefined };
 };

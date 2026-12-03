@@ -1,4 +1,6 @@
-import type { PlacedMarker } from '$lib/engine/scene/realm';
+import type { PlacedMarker, Step } from '$lib/engine/scene/realm';
+import { bearing, towards } from '$lib/engine/cameras/head';
+import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { getLocation, HUB_ID, type Rgb } from '$lib/content/locations';
 import { realmOf } from '$lib/content/fs';
 import { logger } from '$lib/core/logging';
@@ -38,6 +40,8 @@ import { Beam } from '$lib/engine/effects/beam';
 import type { Spot } from '$lib/engine/effects/spotlights';
 import { DroneFlock } from '$lib/features/watcher/world';
 import { services } from '$lib/features/watcher';
+import { sweepBeam } from '$lib/features/ambush';
+import { exposure } from '$lib/features/city';
 import { worldToScreen, type View } from '$lib/engine/scene/framing';
 import { INTRO, introSnapshot, sampleIntro, type IntroFrame } from '$lib/features/city/world';
 
@@ -56,6 +60,26 @@ export type CoverListener = (cover: number, color: Rgb) => void;
 const PARALLAX_EASE_IN = 0.8;
 
 export type MarkerListener = (markers: PlacedMarker[]) => void;
+
+/** What the visor shows: the way the head points, and what it has hold of. */
+export type Visor = {
+	/** Degrees round from east, 0..359. */
+	heading: number;
+	/** What is being faced or looked at: where on screen, in percent, and how surely. */
+	lock: { x: number; y: number; label: string; strength: number } | undefined;
+};
+export type VisorListener = (visor: Visor) => void;
+
+/** Seconds for the head to come most of the way round to what is being typed. */
+const FACE_LAG = 0.75;
+/** How far from the middle of the view something can be and still be what is looked at. */
+const REGARD = 0.35;
+const UPRIGHT = 0.5;
+/** How strongly something merely looked at is lit. */
+const GLANCE = 0.6;
+/** A move of the feet, in a frame, that brings the head back to the way ahead. */
+const SET_OFF = 0.08;
+const TURNS = { left: -Math.PI / 4, right: Math.PI / 4, around: Math.PI } as const;
 
 /** What the UI lays over the world during the arrival; undefined once it is over. */
 export type IntroListener = (overlay: Pick<IntroFrame, 'veil' | 'caption'> | undefined) => void;
@@ -111,6 +135,14 @@ export class EntryController extends Controller {
 	private drones: DroneFlock | undefined;
 	private readonly onIntro: IntroListener;
 	private readonly onMarkers: MarkerListener;
+	private readonly onVisor: VisorListener;
+	private visor = '';
+	/** What the prompt is about, and how far the head has come round to it. */
+	private facing: { what: string; strength: number } | undefined;
+	private faced: { what: string; at: Vec3Tuple; amount: number } | undefined;
+	/** The command offered for what is being looked at. */
+	private offered: string | undefined;
+	private stood: Vec3Tuple | undefined;
 	/** What was last sent, so the page is only told when something has moved. */
 	private placed = '';
 	private hub: CityRealm | undefined;
@@ -227,6 +259,7 @@ export class EntryController extends Controller {
 			onCover?: CoverListener;
 			onIntro?: IntroListener;
 			onMarkers?: MarkerListener;
+			onVisor?: VisorListener;
 			/** What the Watcher is doing right now. */
 			watch?: () => WatcherSnapshot | undefined;
 		}
@@ -237,6 +270,7 @@ export class EntryController extends Controller {
 		this.watch = props.watch ?? (() => undefined);
 		this.onIntro = props.onIntro ?? (() => {});
 		this.onMarkers = props.onMarkers ?? (() => {});
+		this.onVisor = props.onVisor ?? (() => {});
 	}
 
 	get location() {
@@ -292,6 +326,90 @@ export class EntryController extends Controller {
 				armed: () => !this.arrival && !this.jump
 			})
 		);
+	};
+
+	/** The line at the prompt is about something (or nothing now): turn to it, or let go. */
+	face = ({ what, strength }: { what: string | undefined; strength: number }) => {
+		if (what && what !== this.facing?.what) this.camera?.faceAhead();
+		this.facing = what ? { what, strength } : undefined;
+	};
+
+	step = (way: Step) => this.current?.step?.(way) ?? false;
+
+	turn = (way: keyof typeof TURNS) => this.camera?.turn(TURNS[way]);
+
+	/** Where the head is wanted this frame: the scene's own view, come round to what is faced. */
+	private headFor = (rest: Pose, delta: number): Pose => {
+		// setting off somewhere puts the eyes back on the way
+		const moved = this.stood && len3(sub3(rest.position, this.stood)) > SET_OFF;
+		if (moved && !this.camera!.dragging) this.camera!.faceAhead();
+		this.stood = [...rest.position];
+		const at = this.facing && this.current!.locate?.(this.facing.what);
+		const k = 1 - Math.exp(-delta / (prefersLessMotion() ? 0.05 : FACE_LAG));
+		if (at) {
+			const before = this.faced?.what === this.facing!.what ? this.faced.amount : 0;
+			this.faced = {
+				what: this.facing!.what,
+				at,
+				amount: before + (this.facing!.strength - before) * k
+			};
+		} else if (this.faced) {
+			const amount = this.faced.amount * (1 - k);
+			this.faced = amount < 0.01 ? undefined : { ...this.faced, amount };
+		}
+		return this.faced ? towards(rest, this.faced.at, this.faced.amount) : rest;
+	};
+
+	/** Light what is faced, or else what the viewer has turned their head onto, and say so. */
+	private regard = () => {
+		const realm = this.current!;
+		const resting = !this.jump && !this.arrival;
+		const view = this.view(this.camera!.fov);
+		const onScreen = (point: Vec3Tuple) => {
+			const { at, depth } = worldToScreen(view, point);
+			return depth > 0 ? at : undefined;
+		};
+		let lock: Visor['lock'];
+		let command: string | undefined;
+		let key: string | undefined;
+		const place = (at: ScreenPoint, label: string, strength: number) => ({
+			x: Math.round((Math.max(-0.96, Math.min(0.96, at[0])) + 1) * 500) / 10,
+			y: Math.round((Math.max(-0.96, Math.min(0.96, -at[1])) + 1) * 500) / 10,
+			label,
+			strength: Math.round(strength * 20) / 20
+		});
+		if (resting && this.faced && this.facing) {
+			const at = onScreen(this.faced.at);
+			const label = this.faced.what.split('/').pop()!;
+			if (at) lock = place(at, label, this.faced.amount);
+			key = this.faced.what;
+		} else if (resting && this.camera!.lookedAway && !this.stance.is('standing')) {
+			let nearest = REGARD;
+			for (const sight of realm.sights?.() ?? []) {
+				const at = onScreen(sight.at);
+				if (!at) continue;
+				// across counts for more than up and down: a head is turned, not craned
+				const off = Math.hypot(at[0] * view.aspect, at[1] * UPRIGHT);
+				if (off >= nearest) continue;
+				nearest = off;
+				lock = place(at, sight.label, GLANCE);
+				command = sight.command;
+				key = sight.key;
+			}
+		}
+		const strength = this.faced && this.facing ? this.faced.amount : key ? GLANCE : 0;
+		realm.regard?.(key, strength);
+		if (command !== this.offered) {
+			this.offered = command;
+			this.events.emit('world.regarded', { command });
+		}
+		const { yaw } = bearing(view.pose);
+		const heading = (Math.round((yaw * 180) / Math.PI) + 360) % 360;
+		const visor: Visor = { heading, lock };
+		const said = JSON.stringify(visor);
+		if (said === this.visor) return;
+		this.visor = said;
+		this.onVisor(visor);
 	};
 
 	/** The street the signal runs along, or (with nothing) none. */
@@ -432,18 +550,18 @@ export class EntryController extends Controller {
 			this.rigTime += delta;
 			// Ease the viewer's control (orbit + parallax) back in after landing so the view doesn't pop.
 			this.camera.setPose(
-				this.current.rig(this.rigTime),
+				this.headFor(this.current.rig(this.rigTime), delta),
 				Math.min(1, this.rigTime / PARALLAX_EASE_IN)
 			);
 		}
 		this.current.fit?.(this.aspect);
-		this.current.eyes?.(this.camera.pose());
 		if (!this.jump) this.camera.setFov(this.current.fov ?? BASE_FOV);
 		this.reach();
 		this.current.update(held ? delta * INTERCEPT.worldRate : delta);
 		if (snapshot) this.current.watch?.(snapshot, delta);
 		this.hunt(delta, snapshot, this.view(this.camera.fov));
 		this.label();
+		this.regard();
 	};
 
 	/** The eye and the drones look for you, and light up whatever they look at. */
@@ -456,13 +574,26 @@ export class EntryController extends Controller {
 			this.drones?.hide();
 			return;
 		}
-		const beam = this.eye?.update(delta, { snapshot, view, host: realm.hostEye });
+		const stare = this.eye?.update(delta, { snapshot, view, host: realm.hostEye });
+		const encounter = snapshot?.encounter;
+		// over a watched stretch the eye's light is on the stretch; and a drone is not the eye's doing
+		const watched =
+			realm === this.hub && !encounter && realm.hostEye
+				? sweepBeam(exposure, realm.hostEye.placement.centre)
+				: undefined;
+		const beam = encounter?.source === 'drone' ? undefined : (watched ?? stare);
 		this.eyeBeam?.set(beam, delta);
+		const dive =
+			encounter?.source === 'drone'
+				? Number.isFinite(encounter.limit)
+					? 1 - encounter.remaining / encounter.limit
+					: 0.6
+				: undefined;
 		const spots: Spot[] = beam
 			? [{ at: beam.tip, radius: beam.radius * 1.7, colour: scaleRgb(EYE_LIGHT, beam.power * 1.6) }]
 			: [{ at: [0, 0, 0], radius: 0, colour: [0, 0, 0] }];
 		const patrol = realm.patrol ?? patrolAround(realm.rig(0));
-		spots.push(...(this.drones?.update(delta, { patrol, snapshot, view }) ?? []));
+		spots.push(...(this.drones?.update(delta, { patrol, snapshot, view, dive }) ?? []));
 		realm.light?.(spots);
 	};
 
@@ -537,6 +668,8 @@ export class EntryController extends Controller {
 		this.current = realm;
 		this.camera!.ceiling = realm.ceiling ?? Infinity;
 		this.camera!.firstPerson = realm.firstPerson ?? false;
+		this.stood = undefined;
+		this.faced = undefined;
 		this.drones?.relocate();
 		applyTheme(this.scene, realm.theme);
 	};

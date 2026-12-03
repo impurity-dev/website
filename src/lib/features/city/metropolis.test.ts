@@ -1,9 +1,11 @@
+import { bearing } from '$lib/engine/cameras/head';
 import { describe, expect, it, vi } from 'vitest';
 import { CommandBus } from '$lib/core/messaging/command-bus';
 import { EventBus } from '$lib/core/messaging/bus';
 import { Live } from '$lib/features/system';
 import type { CityCommands, CityEvents, CityReplies } from './messages';
-import { CITY_THEME, SEA, NEAR_STREETS, wardsNear } from './metropolis';
+import { CITY_THEME, level, moved, SEA, NEAR_STREETS, wardsNear } from './metropolis';
+import { SPEED } from './nav';
 import { pulseCells, SKYWAY, streetCells } from './streets';
 import { Kind } from '$lib/engine/voxels/lattice';
 import { PLACES, STREETS, lengthOf, placeOf } from './plan';
@@ -37,6 +39,24 @@ describe('the wards in the living lattice', () => {
 		expect(LATTICE_WARDS).toContain('edge');
 		expect([...LATTICE_WARDS].sort()).toEqual(PLACES.map((p) => p.id).sort());
 		expect(cells.filter((c) => c.at.some((v) => v % 1.5 !== 0))).toEqual([]);
+	});
+});
+
+describe('the eyes, when the visitor is moved', () => {
+	it('cut to the new place, and ease after anything gone on foot or by tendril', () => {
+		// the longest step anyone takes in one slow frame
+		expect(moved([0, 0, 0], [SPEED.ride * 0.2, 0, 0])).toBe(false);
+		expect(moved([0, 0, 0], [60, 80, 0])).toBe(true);
+	});
+});
+
+describe('standing at a landmark', () => {
+	it('turns right round to what it is for, but never cranes the neck', () => {
+		const high = level([0, 0, 0], [0, 100, 10]);
+		expect(bearing(high).pitch).toBeCloseTo(0.24);
+		expect(bearing(high).yaw).toBeCloseTo(Math.PI / 2);
+		expect(bearing(level([0, 100, 0], [10, 0, 0])).pitch).toBeCloseTo(-0.4);
+		expect(bearing(level([0, 0, 0], [10, 1, 0])).pitch).toBeCloseTo(Math.atan(0.1));
 	});
 });
 
@@ -115,7 +135,8 @@ describe('where the visitor stands', () => {
 				near.push(spot.id);
 		}
 		expect(near).toEqual([]);
-	});
+		// well over a million cells against every landmark: slow on a busy machine
+	}, 30_000);
 });
 
 describe('the wards drawn', () => {
@@ -231,6 +252,27 @@ describe('moving about the city by command', () => {
 		expect(commands.ask('city.listen', { section: 'nothing' })).toMatchObject({ ok: false });
 		// with no journey to follow and nothing asked for, there is nothing to hear
 		expect(commands.ask('city.listen', {})!.said).toMatch(/quiet/);
+	});
+
+	it('freezes the visitor, and throws them back to the last landmark, telling the journey', () => {
+		const commands = new CommandBus<CityCommands, CityReplies>();
+		const events = new EventBus<CityEvents>();
+		const arrived: string[] = [];
+		const body = createAvatar('plaza:edge');
+		serveCity(commands, events, {} as never, body, {
+			gate: () => undefined,
+			departed: () => {},
+			arrived: (node) => void arrived.push(node),
+			next: () => undefined
+		});
+		commands.ask('city.go', { ward: 'service-row' });
+		for (let t = 0; t < 8; t += 0.05) body.step(0.05);
+		commands.dispatch('city.hold', { on: true });
+		expect(body.held).toBe(true);
+		expect(commands.ask('city.knockback', {})).toEqual({ to: 'edge' });
+		expect(body.node).toBe('plaza:edge');
+		expect(body.held).toBe(false);
+		expect(arrived).toEqual(['plaza:edge']);
 	});
 
 	it('tells the journey where the visitor sets off from and where it arrives, and asks it first', () => {

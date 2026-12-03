@@ -148,3 +148,49 @@ describe('the visitor in the city', () => {
 		expect(a.state).toBe('idle');
 	});
 });
+
+describe('being frozen and thrown back', () => {
+	it('goes nowhere while held, and on again when let go', () => {
+		const body = createAvatar();
+		body.go('edge');
+		body.step(1);
+		const at = [...body.at];
+		body.hold(true);
+		body.step(1);
+		expect(body.at).toEqual(at);
+		expect(body.pace).toBe(0);
+		body.hold(false);
+		body.step(1);
+		expect(body.at).not.toEqual(at);
+	});
+
+	it('remembers the last landmark it passed or stood at', () => {
+		const body = createAvatar();
+		body.go('service-row');
+		expect(body.safe).toBe('plaza:harbour');
+		const passed = new Set<string>();
+		for (let i = 0; i < 2000 && !body.node; i++) {
+			body.step(0.05);
+			passed.add(body.safe);
+		}
+		expect([...passed]).toEqual(['plaza:harbour', 'plaza:edge', 'plaza:service-row']);
+	});
+
+	it('is free again once put somewhere', () => {
+		const body = createAvatar();
+		body.hold(true);
+		body.place('plaza:edge');
+		expect(body.held).toBe(false);
+		expect(body.safe).toBe('plaza:edge');
+	});
+
+	it('knows where it was bound when stopped, and may keep facing that way', () => {
+		const body = createAvatar();
+		body.go('edge');
+		body.step(2);
+		const heading = body.heading;
+		body.stop(true);
+		expect(body.heading).toBe(heading);
+		expect(body.bound).toBe('plaza:edge');
+	});
+});

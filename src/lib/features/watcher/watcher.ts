@@ -6,7 +6,23 @@ export type WatcherPhase = 'dormant' | 'stirring' | 'searching' | 'locked' | 'wi
 /** What a scripted scene may have it be seen doing. */
 export type ScriptedPhase = Extract<WatcherPhase, 'dormant' | 'searching' | 'locked'>;
 
+/** What has caught you: a trip being taken, the eye on an open stretch, or a drone. */
+export type Source = 'trip' | 'eye' | 'drone';
+
+/** Something on the way that has seen you: what it throws at you, and how else to get out. */
+export type Ambush = {
+	source: Exclude<Source, 'trip'>;
+	phrases: readonly string[];
+	/** Other words that get you out of it, for no reward. */
+	also?: readonly string[];
+	/** False where there is no clock: the phrase waits for as long as it takes. */
+	timed?: boolean;
+};
+
 export type Encounter = {
+	source: Source;
+	/** Other words that get you out of it, for no reward. */
+	also: readonly string[];
 	/** What must be typed. */
 	phrase: string;
 	limit: number;
@@ -30,9 +46,17 @@ export type WatcherSnapshot = {
 };
 
 export type WatcherEvent =
-	'stirring' | 'searching' | 'gone' | 'intercept' | 'evaded' | 'seen' | 'traced' | 'scare';
+	| 'stirring'
+	| 'searching'
+	| 'gone'
+	| 'intercept'
+	| 'evaded'
+	| 'escaped'
+	| 'seen'
+	| 'traced'
+	| 'scare';
 
-export type Answer = 'evaded' | 'rejected' | 'ghosted';
+export type Answer = 'evaded' | 'escaped' | 'rejected' | 'ghosted';
 
 /** What the Watcher understands. */
 export type WatchInput =
@@ -112,7 +136,7 @@ export class Watcher {
 	private shaken = 0;
 	private lastPhrase = '';
 	/** What is to be typed, once locked on. */
-	private challenge: { phrase: string; limit: number } | undefined;
+	private challenge: Pick<Encounter, 'source' | 'also' | 'phrase' | 'limit'> | undefined;
 	/** What the last answer was. */
 	private verdict: Answer | undefined;
 	/** Changes made on the way into the next phase, shown together with it. */
@@ -248,6 +272,11 @@ export class Watcher {
 
 	snapshot = (): WatcherSnapshot => this.state;
 
+	/** In the safe spell after being traced, or after the opening: nothing will be asked. */
+	get sheltered() {
+		return this.grace > 0;
+	}
+
 	/**
 	 * Act a part for a scripted scene: set what it is seen doing, with no game consequences.
 	 * The game clock should be paused while a scene is running.
@@ -307,13 +336,30 @@ export class Watcher {
 			return false;
 		}
 		this.since = 0;
-		const phrase = this.pickPhrase();
-		this.challenge = { phrase, limit: timeLimit(phrase) };
+		const phrase = this.pickPhrase(CHALLENGES);
+		this.lock({ source: 'trip', also: [], phrase, limit: timeLimit(phrase) });
+		return true;
+	};
+
+	/**
+	 * Something on the way has seen the visitor: a challenge, with no trip about it. Whether it is
+	 * fair to ask (and how often) is for whoever set the ambush; this only refuses where nothing
+	 * may be asked at all. True if the challenge began.
+	 */
+	ambush = ({ source, phrases, also = [], timed = true }: Ambush) => {
+		const { ghost, traced, encounter } = this.state;
+		if (ghost || traced || encounter || this.grace > 0) return false;
+		const phrase = this.pickPhrase(phrases);
+		this.lock({ source, also, phrase, limit: timed ? timeLimit(phrase) : Infinity });
+		return true;
+	};
+
+	private lock = (challenge: NonNullable<Watcher['challenge']>) => {
+		this.challenge = challenge;
 		this.phaseTime = 0;
 		this.phases.send({ type: 'intercept' });
 		this.save();
 		this.emit('intercept');
-		return true;
 	};
 
 	arrive = () => {
@@ -443,9 +489,9 @@ export class Watcher {
 	/** The challenge begins: the eye opens first, and the clock starts after. */
 	private challenged = (): Trial | void => {
 		if (!this.challenge) return;
-		const { phrase, limit } = this.challenge;
+		const challenge = this.challenge;
 		this.challenge = undefined;
-		this.set({ encounter: { phrase, limit, remaining: limit, lead: RULES.lead } });
+		this.set({ encounter: { ...challenge, remaining: challenge.limit, lead: RULES.lead } });
 		return RULES.lead > 0 ? 'lead' : 'timed';
 	};
 
@@ -472,6 +518,13 @@ export class Watcher {
 			this.setGhost(true);
 			return;
 		}
+		if (encounter.also.includes(typed)) {
+			this.verdict = 'escaped';
+			this.phaseTime = 0;
+			this.later.push('escaped');
+			this.phases.send({ type: 'withdraw' });
+			return;
+		}
 		if (typed !== normalise(encounter.phrase)) {
 			this.verdict = 'rejected';
 			return;
@@ -492,8 +545,9 @@ export class Watcher {
 		if (Math.floor(next) !== Math.floor(integrity)) this.save();
 	};
 
-	private pickPhrase = () => {
-		const options = CHALLENGES.filter((c) => c !== this.lastPhrase);
+	private pickPhrase = (from: readonly string[]) => {
+		const fresh = from.filter((c) => c !== this.lastPhrase);
+		const options = fresh.length ? fresh : from;
 		this.lastPhrase = options[Math.floor(this.random() * options.length) % options.length];
 		return this.lastPhrase;
 	};

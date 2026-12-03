@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { rising } from '$lib/features/city';
 import { createHub } from './hub';
+import { WARD_TALK } from './chapters';
+import { WALKABLE } from '$lib/features/city/nav';
+import { RESUME } from '$lib/content/resume';
 
 const fresh = (ghost = false) => {
 	const hub = createHub({ ghost: () => ghost });
@@ -319,6 +322,28 @@ describe('the causeway puzzle', () => {
 		hub.arrived('plaza:edge');
 		hub.arrived('plaza:edge');
 		expect(spoken.filter((l) => /reach The Registry.*'go about'/.test(l))).toHaveLength(1);
+	});
+
+	it('says what each ward is the first time it is stood in, and again on a new visit', () => {
+		const hub = fresh();
+		const spoken: string[] = [];
+		hub.onSaid((lines) => spoken.push(...lines));
+		hub.skip();
+		hub.arrived('plaza:edge');
+		hub.arrived('plaza:edge');
+		expect(spoken.filter((l) => l === WARD_TALK.edge)).toHaveLength(1);
+		hub.reset();
+		hub.welcome();
+		hub.skip();
+		hub.arrived('plaza:edge');
+		expect(spoken.filter((l) => l === WARD_TALK.edge)).toHaveLength(2);
+	});
+
+	it('has a word for every ward on the road, naming no employer', () => {
+		for (const ward of WALKABLE.filter((w) => w !== 'harbour'))
+			expect(WARD_TALK[ward], ward).toMatch(/^\[(ORIN|VESPER)\] /);
+		const talk = Object.values(WARD_TALK).join(' ').toLowerCase();
+		for (const job of RESUME.experience) expect(talk).not.toContain(job.company.toLowerCase());
 	});
 
 	it('knows where the journey leads, for the signal', () => {

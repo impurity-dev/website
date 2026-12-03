@@ -1,3 +1,4 @@
+import { framed, LENS } from './head';
 import { describe, expect, it, vi } from 'vitest';
 import { createFreeCamera } from '@babylonjs/lite';
 import { createFakeScene } from '$lib/test/lite-mock';
@@ -71,6 +72,38 @@ describe('CameraController', () => {
 		const controller = new CameraController(createFakeScene(), START);
 		controller.setFov(1.3);
 		expect(controller.camera.fov).toBe(1.3);
+	});
+
+	describe('as the visitor’s eyes', () => {
+		const eyes = () => {
+			const made = setup();
+			made.controller.firstPerson = true;
+			made.controller.setFov(LENS.wide);
+			return made;
+		};
+
+		it('never leans or zooms, and is tipped the same whatever the pointer does', () => {
+			const { controller, fire } = eyes();
+			fire('pointermove', { clientX: 200, clientY: 0, pointerId: 1 });
+			fire('wheel', { deltaY: -500, preventDefault: () => {} });
+			controller.update(10);
+			controller.setPose(START);
+			expectPoseClose(controller.pose(), framed(START, LENS.wide));
+			expect(controller.lookedAway).toBe(false);
+		});
+
+		it('turns by what is asked, and comes back to face ahead', () => {
+			const { controller } = eyes();
+			controller.turn(Math.PI / 2);
+			expect(controller.lookedAway).toBe(true);
+			controller.update(10);
+			controller.setPose(START);
+			expectPoseClose(controller.pose(), framed(START, LENS.wide, Math.PI / 2));
+			controller.faceAhead();
+			controller.update(10);
+			controller.setPose(START);
+			expectPoseClose(controller.pose(), framed(START, LENS.wide));
+		});
 	});
 
 	it('leans toward the pointer once it has caught up', () => {

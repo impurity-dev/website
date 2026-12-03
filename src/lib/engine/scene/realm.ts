@@ -28,6 +28,13 @@ export type Marker = {
 	listOnly?: boolean;
 };
 
+/** Something that can be looked at, and what typing about it would do. */
+export type Sight = { key: string; at: Vec3Tuple; label: string; command: string };
+
+/** The short steps that can be asked for. */
+export const STEPS = ['forward', 'back', 'left', 'right'] as const;
+export type Step = (typeof STEPS)[number];
+
 /** The air a realm's drones work in. */
 export type Patrol = {
 	centre: Vec3Tuple;
@@ -81,8 +88,14 @@ export interface Realm<Seen = unknown> {
 	readonly hostEye?: HostEye;
 	/** The camera is the visitor's head: dragging turns it in place, and nothing is dollied. */
 	readonly firstPerson?: boolean;
-	/** Told where the camera ended up this frame (after the viewer's turn), for what rides on it. */
-	eyes?(pose: Pose): void;
+	/** Where something named at the prompt is, if it is here: the head turns to it. */
+	locate?(what: string): Vec3Tuple | undefined;
+	/** Light up what is being faced or looked at, this strongly (0..1); nothing to let go. */
+	regard?(what: string | undefined, strength: number): void;
+	/** What can be looked at from here, and the command each stands for. */
+	sights?(): Sight[];
+	/** Take a short step where you stand; false if this place has no room for it. */
+	step?(way: Step): boolean;
 	/** A wider (or narrower) lens than usual, in radians up and down. */
 	readonly fov?: number;
 	/** Name whoever is talking. */

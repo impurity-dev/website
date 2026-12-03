@@ -6,6 +6,7 @@ import { Watcher } from '$lib/features/watcher/watcher';
 import { TerminalManager, type Terminal } from '$lib/features/terminal/terminal';
 import { createCollection } from '$lib/features/rewards/collection';
 import { createGameCommands } from './game-commands';
+import { avatar } from '$lib/features/city/avatar';
 
 const setup = (location = 'hub') => {
 	const terminal: Terminal = { print: vi.fn(), error: vi.fn(), input: vi.fn(), clear: vi.fn() };
@@ -50,8 +51,51 @@ describe('the game from the shell', () => {
 		expect(terminal.error).toHaveBeenCalledWith('usage: walk [place]');
 	});
 
+	it('hands the reward over without the errand when asked to skip it', () => {
+		const { shell, host, printed, terminal } = setup('projects');
+		shell.exec('skip reward');
+		expect(host.collection.held()).toEqual(['map']);
+		expect(printed().some((line) => line.startsWith('recovered THE MAP'))).toBe(true);
+		shell.exec('skip reward');
+		expect(terminal.error).toHaveBeenCalledWith('skip: there is nothing to skip here.');
+		shell.exec('skip');
+		expect(terminal.error).toHaveBeenCalledWith('usage: skip puzzle|reward');
+	});
+
+	it('steps inside a place, and turns anywhere', () => {
+		const inside = setup('experience');
+		const moves: unknown[] = [];
+		inside.host.commands.handle('world.step', (m) => void moves.push(m));
+		inside.host.commands.handle('world.turn', (m) => void moves.push(m));
+		inside.shell.exec('step left');
+		inside.shell.exec('turn around');
+		expect(moves).toEqual([{ way: 'left' }, { way: 'around' }]);
+		inside.shell.exec('step sideways');
+		expect(inside.terminal.error).toHaveBeenCalledWith('usage: step forward|back|left|right');
+		const out = setup();
+		out.shell.exec('step left');
+		expect(vi.mocked(out.terminal.error).mock.calls.at(-1)![0]).toMatch(/by name/);
+	});
+
+	it('hides by keeping still', () => {
+		const { shell, printed } = setup();
+		avatar.place('plaza:harbour');
+		shell.exec('skip puzzle');
+		shell.exec('go edge');
+		shell.exec('hide');
+		expect(printed().at(-1)).toMatch(/you stop/);
+		expect(avatar.state).toBe('idle');
+		avatar.reset();
+	});
+
 	it('takes what a place holds, showing the résumé lines behind it', () => {
 		const { shell, host, printed, terminal } = setup('experience');
+		shell.exec('take');
+		expect(vi.mocked(terminal.error).mock.calls.at(-1)![0]).toMatch(
+			/not yet\. read the highlights.*skip reward/
+		);
+		expect(host.collection.held()).toEqual([]);
+		host.collection.note(host.collection.errand('experience')!.files);
 		shell.exec('take');
 		expect(host.collection.held()).toEqual(['lens']);
 		expect(printed().some((line) => line.startsWith('  - '))).toBe(true);
@@ -117,7 +161,7 @@ describe('the game from the shell', () => {
 		shell.exec('go edge');
 		expect(printed().at(-1)).toMatch(/set off for edge/);
 		shell.exec('skip');
-		expect(vi.mocked(terminal.error).mock.calls.at(-1)![0]).toBe('usage: skip puzzle');
+		expect(vi.mocked(terminal.error).mock.calls.at(-1)![0]).toBe('usage: skip puzzle|reward');
 	});
 
 	it('opens the last fight at any time, with whatever is held, and leaves it', () => {

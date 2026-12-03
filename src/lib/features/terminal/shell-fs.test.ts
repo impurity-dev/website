@@ -14,6 +14,7 @@ const setup = (dir = '/', hub?: SystemHost['hub']) => {
 	const host: SystemHost = {
 		show: vi.fn(),
 		ping: vi.fn(),
+		read: vi.fn(),
 		drones: () => drones,
 		killDrone: vi.fn((i: number) => {
 			if (drones[i]) return false;
@@ -47,6 +48,23 @@ const setup = (dir = '/', hub?: SystemHost['hub']) => {
 	const errors = () => vi.mocked(terminal.error).mock.calls.map(([l]) => l);
 	return { run, errors, host, state, navigate };
 };
+
+describe('what has been read', () => {
+	it('is the files of the place you are in, and nothing merely listed or searched', async () => {
+		const { run, host } = setup('/experience');
+		await run('ls');
+		await run('grep a');
+		expect(host.read).not.toHaveBeenCalled();
+		await run('cat README.txt');
+		expect(host.read).toHaveBeenLastCalledWith(['/experience/README.txt']);
+		await run('cat */highlights.log');
+		expect(vi.mocked(host.read!).mock.calls.at(-1)![0].length).toBeGreaterThan(1);
+		vi.mocked(host.read!).mockClear();
+		// reading from outside is reading, but not being there
+		await run('cat /about/profile.txt');
+		expect(host.read).not.toHaveBeenCalled();
+	});
+});
 
 describe('the machine the city runs on', () => {
 	const exec = vi.fn((name: 'ls' | 'cat', path: string, long?: boolean) => ({

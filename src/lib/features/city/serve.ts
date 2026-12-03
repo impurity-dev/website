@@ -11,6 +11,7 @@ import {
 } from '$lib/features/topology';
 import type { CityCommands, CityEvents, CityReplies } from './messages';
 import { nearestWard } from './plan';
+import { exposure } from './exposure';
 import { avatar as theAvatar, type Avatar } from './avatar';
 import { findLandmark, landmark, onFoot } from './nav';
 
@@ -101,8 +102,16 @@ export const serveCity = (
 				said: `the signal pulses from the ${compass(from, to)}, along the street to ${ward(to).name}.`
 			};
 		}),
+		bus.handle('city.hold', ({ on }) => body.hold(on)),
+		bus.handle('city.knockback', () => {
+			const back = landmark(body.safe);
+			body.place(back.id);
+			journey?.arrived(back.id);
+			events.emit('city.viewed', { ward: back.ward, looking: false });
+			return { to: back.names[0] };
+		}),
 		bus.handle('city.stop', () => ({
-			said: body.stop()
+			said: body.stop(!!exposure.at)
 				? 'you stop. type go to go on, or somewhere else.'
 				: body.state === 'riding'
 					? 'you are on a ride: it goes on to its end.'

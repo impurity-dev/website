@@ -27,6 +27,8 @@ type Input =
 
 /** Distance between footfalls, walking and running. */
 const STRIDE = { walk: 5.5, run: 8 } as const;
+/** How near a landmark counts as having passed it. */
+const PASSING = 3;
 
 export type Told = { ok: true; seconds: number; to: string } | { ok: false; error: string };
 
@@ -65,6 +67,10 @@ export const createAvatar = (start = 'plaza:harbour') => {
 	/** Phase of the walk cycle, in radians. */
 	let phase = 0;
 	let sinceStep = 0;
+	/** The last landmark passed or stood at: where it is put back if it is knocked back. */
+	let safe = start;
+	/** Something has it frozen where it is, on its way or not. */
+	let held = false;
 	const arrivals = new Set<(node: string) => void>();
 	const steps = new Set<() => void>();
 
@@ -75,6 +81,7 @@ export const createAvatar = (start = 'plaza:harbour') => {
 	const arrive = () => {
 		const done = target!;
 		node = done;
+		safe = done;
 		stranded = undefined;
 		at = [...landmark(done).at];
 		legs = [];
@@ -93,6 +100,19 @@ export const createAvatar = (start = 'plaza:harbour') => {
 		get heading() {
 			return heading;
 		},
+		/** The last landmark it passed or stood at. */
+		get safe() {
+			return safe;
+		},
+		/** Where it is going, or was going when it stopped. */
+		get bound() {
+			return target ?? stranded?.to;
+		},
+		get held() {
+			return held;
+		},
+		/** Freeze it where it is, or let it go on. */
+		hold: (on: boolean) => void (held = on),
 		/** The landmark it is standing at, or nothing while it is on its way. */
 		get node() {
 			return node;
@@ -111,7 +131,7 @@ export const createAvatar = (start = 'plaza:harbour') => {
 		},
 		/** How fast it is going, 0 (standing) to 1 (running). */
 		get pace() {
-			if (machine.is('idle')) return 0;
+			if (machine.is('idle') || held) return 0;
 			return machine.is('riding') ? 0.3 : running ? 1 : 0.55;
 		},
 
@@ -158,7 +178,7 @@ export const createAvatar = (start = 'plaza:harbour') => {
 		setRunning: (run: boolean) => void (running = run),
 
 		/** Stop where it is, if it is on the ground; a ride goes on to its end. */
-		stop(): boolean {
+		stop(facingOn = false): boolean {
 			if (!machine.is('walking') || !target) return false;
 			const next = landmark(target);
 			stranded = { from: origin, to: target, legs, travelled };
@@ -166,13 +186,16 @@ export const createAvatar = (start = 'plaza:harbour') => {
 			target = undefined;
 			machine.send({ type: 'stop' });
 			node = undefined;
-			face(next.look);
+			// something on the way is being watched: keep looking at it, not up at where you were bound
+			if (!facingOn) face(next.look);
 			return true;
 		},
 
 		/** Put it at a landmark with no walk (carried there). */
 		place(id: string) {
 			node = id;
+			safe = id;
+			held = false;
 			at = [...landmark(id).at];
 			legs = [];
 			target = undefined;
@@ -190,12 +213,16 @@ export const createAvatar = (start = 'plaza:harbour') => {
 		face,
 
 		step(dt: number) {
-			if (!target) return;
+			if (!target || held) return;
 			const speed = machine.is('riding') ? SPEED.ride : running ? SPEED.run : SPEED.walk;
 			travelled += speed * dt;
 			const where = pointAt(legs, travelled);
 			const moved = Math.hypot(where.at[0] - at[0], where.at[2] - at[2]);
 			at = where.at;
+			const passed = LANDMARKS.find(
+				(l) => Math.hypot(l.at[0] - at[0], l.at[1] - at[1], l.at[2] - at[2]) < PASSING
+			);
+			if (passed) safe = passed.id;
 			// it turns to face the way it goes, not all at once
 			if (moved > 0.001) {
 				let turn = where.heading - heading;
