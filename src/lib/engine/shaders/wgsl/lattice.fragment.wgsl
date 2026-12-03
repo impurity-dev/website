@@ -2,6 +2,7 @@
 #include<palette>
 #include<voxel>
 #include<fog>
+#include<swell-light>
 
 @fragment
 fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
@@ -15,12 +16,15 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let diff = max(dot(n, sunDir), 0.0) * 0.5 + 0.18;
     var col = vec3<f32>(0.026, 0.019, 0.024) * diff * 3.0;
 
-    // the lattice glows along its cell edges, brightest where a slow beat passes up it
-    let beat = 0.5 + 0.5 * sin(input.vWorldPos.y * 0.05 - time * 0.9 + input.vAlong * 3.0);
+    // the lattice glows along its cell edges, and light swells through each structure from
+    // its root to its far end
+    let swell = swellLight(input.vAlong, input.vWorldPos, input.vSeed, time);
+    let tendril = input.vKind > 1.5 && input.vKind < 2.5;
     let ribs = select(0.55, 1.0, input.vKind > 0.5 && input.vKind < 1.5);
     let drift = select(1.0, 0.8, input.vKind > 2.5);
-    col += accent * edge * (0.18 + 0.5 * pow(beat, 3.0)) * ribs * drift;
-    col += accent * 0.035 * (1.0 - input.vAlong);
+    col += accent * edge * (0.14 + 0.95 * swell) * ribs * drift;
+    // on a crest the whole cube takes the light, a tendril's most of all
+    col += accent * (0.035 * (1.0 - input.vAlong) + swell * select(0.07, 0.2, tendril));
 
     // a door: its own colour, light chasing round its frame, its mouth rippling, brighter as it is reached for
     if (input.vKind > 3.5) {

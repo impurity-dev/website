@@ -18,7 +18,9 @@ export const serveRewards = (
 	/** The district the visitor has landed in. */
 	let here: string | undefined;
 	const announce = (reward: Reward | undefined) => {
-		if (reward) say(taken(reward, collection.held().length));
+		if (!reward) return;
+		events.emit('rewards.taken', { id: reward.id });
+		say(taken(reward, collection.held().length));
 	};
 	const off = [
 		events.on('world.arrived', ({ to }) => {

@@ -16,6 +16,7 @@
 	import { SECTIONS } from '$lib/features/topology';
 	import { SPEAKERS } from '$lib/features/opening';
 	import { aimFor, facingFor } from '$lib/features/terminal';
+	import { facingOutside } from '$lib/features/opening';
 	import {
 		arrivalLines,
 		Confirm,
@@ -59,6 +60,8 @@
 	let dir = $state('/');
 	/** Lines typed this visit, for `history` and the arrow keys. */
 	const typed: string[] = [];
+	/** The command just run asked for the log to be shown, or folded away. */
+	let asked: boolean | undefined;
 	/** The command just run put something on show in the world. */
 	let showing = false;
 	let theme = $state(loadTheme(typeof window === 'undefined' ? undefined : window.localStorage));
@@ -117,6 +120,7 @@
 			if (!watcher.snapshot().ghost) dispatcher.dispatch('watcher.provoke', {});
 		},
 		open: (href) => void window.open(href, '_blank', 'noopener,noreferrer'),
+		log: (shown) => (asked = shown),
 		hub: {
 			owns: hubOwns,
 			exec: (name, path, long) =>
@@ -144,7 +148,8 @@
 			location: () => navigation.cwd
 		})
 	);
-	arrivalLines(HUB_ID).forEach((line) => terminal.print(line));
+	// out on the water nothing has been introduced yet: the hub says what it is once you are in
+	if (story.snapshot().finished) arrivalLines(HUB_ID).forEach((line) => terminal.print(line));
 	terminal.print("type 'help' for commands.");
 
 	// the crew speaks up when the way changes under you, unasked
@@ -269,6 +274,7 @@
 		reply.lines?.forEach((text) => terminal.print(text));
 		if (reply.error) terminal.error(reply.error);
 		showing = false;
+		asked = reply.show ? true : undefined;
 		if (!reply.handled) terminalManager.exec(line);
 		const [name] = line.trim().split(/\s+/);
 		// 'cd' to where the shell already is still means: leave the fight and go there
@@ -281,6 +287,8 @@
 		// something shown in the world is looked at there, so the log folds out of its way
 		const failed = lines.slice(before).some((l) => l.type === 'stderr');
 		if (navigation.cwd === cwd || showing) collapsed = reply.handled || (showing && !failed);
+		// `open` and `close` have the last word
+		if (asked !== undefined) collapsed = !asked;
 		cwd = navigation.cwd;
 		dir = navigation.dir;
 		scrollToBottom();
@@ -319,9 +327,13 @@
 	// and the head turns to whatever the line is about
 	const places = landmarkNames();
 	const facing = $derived(
-		$watcher.encounter || $watcher.traced || $story.beat
+		$watcher.encounter || $watcher.traced
 			? undefined
-			: facingFor(input, { cwd, dir, places })
+			: $story.beat === 'roam'
+				? facingOutside(input)
+				: $story.beat
+					? undefined
+					: facingFor(input, { cwd, dir, places })
 	);
 	const facingWhat = $derived(facing?.what);
 	const facingStrength = $derived(facing?.strength ?? 0);

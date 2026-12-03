@@ -124,7 +124,7 @@ describe('the scenes', () => {
 		expect(late.scene()).toBe('waiting');
 		late.ready();
 		expect(late.scene()).toBe('opening');
-		expect(late.story.snapshot().beat).toBe('seen');
+		expect(late.story.snapshot().beat).toBe('roam');
 	});
 
 	it('do not carry a world that was up into the next visit', () => {

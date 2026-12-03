@@ -244,6 +244,9 @@ export class PlaceRealm implements Realm {
 	/** What is being faced or looked at, and how strongly. */
 	private regarded: { path: string; strength: number } | undefined;
 	readonly firstPerson = true;
+	get stature() {
+		return EYE * this.scale;
+	}
 	private active = false;
 	private aspect = 16 / 9;
 	fov: number | undefined;

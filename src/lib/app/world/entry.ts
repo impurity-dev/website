@@ -1,5 +1,6 @@
 import type { PlacedMarker, Step } from '$lib/engine/scene/realm';
-import { bearing, towards } from '$lib/engine/cameras/head';
+import { bearing, stride, towards } from '$lib/engine/cameras/head';
+import { Gesturer, moved as gestured, type GestureName } from '$lib/engine/cameras/gesture';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { getLocation, HUB_ID, type Rgb } from '$lib/content/locations';
 import { realmOf } from '$lib/content/fs';
@@ -20,8 +21,9 @@ import { CityRealm } from '$lib/features/city/world';
 import { createProjectsRealm } from '$lib/features/places/world';
 import { applyTheme, patrolAround, pushPose, type Realm } from '$lib/engine/scene/realm';
 import { createSafehouseRealm } from '$lib/features/opening/world';
-import { add3, len3, lerp3, sub3 } from '$lib/engine/voxels/shapes';
-import { DUCK, STATIONS } from '$lib/features/opening/world';
+import { add3, len3, sub3 } from '$lib/engine/voxels/shapes';
+import { DUCK, LOOK_AT, OUTSIDE, STATIONS } from '$lib/features/opening/world';
+import type { LookId, Spot as Wading } from '$lib/features/opening';
 import type { Pose } from '$lib/engine/cameras/director';
 import { createSkillsRealm } from '$lib/features/places/world';
 import {
@@ -79,6 +81,11 @@ const UPRIGHT = 0.5;
 const GLANCE = 0.6;
 /** A move of the feet, in a frame, that brings the head back to the way ahead. */
 const SET_OFF = 0.08;
+/** A turn made unasked: how long it is held, and how far round it comes. */
+const GLANCE_SECONDS = 3.5;
+const GLANCE_STRENGTH = 0.85;
+/** The height of the eyes where a place does not say. */
+const STATURE = 6;
 const TURNS = { left: -Math.PI / 4, right: Math.PI / 4, around: Math.PI } as const;
 
 /** What the UI lays over the world during the arrival; undefined once it is over. */
@@ -87,8 +94,16 @@ export type IntroListener = (overlay: Pick<IntroFrame, 'veil' | 'caption'> | und
 const EYE_LIGHT: Rgb = [1, 0.07, 0.06];
 const scaleRgb = ([r, g, b]: Rgb, k: number): Rgb => [r * k, g * k, b * k];
 
-/** Seconds for the camera to close most of the way to its next stand. */
-const GLIDE_LAG = 0.75;
+/** A stand on the water: a station of the approach, or a place outside. */
+export type Stand = number | Wading;
+const standOf = (stand: Stand): Pose =>
+	typeof stand === 'number' ? STATIONS[stand] : OUTSIDE[stand];
+/** How far round the head comes to what the story has it look at. */
+const DIRECTED = 0.92;
+/** How something out on the water is named to the head. */
+const WATER = 'water:';
+/** How the visitor goes from one stand to the next on the water, and on into the harbour. */
+const WADE = { speed: 80, turn: 1.8 } as const;
 
 /** How surely resting the pointer on a door reaches for it. */
 const HOVER_STRENGTH = 0.75;
@@ -106,7 +121,7 @@ export type Stance = 'home' | 'standing' | 'returning';
 
 type CameraInput =
 	/** Stand on station `station` of the approach, or (with none) go on into the hub. */
-	| { type: 'stand'; station: number | undefined }
+	| { type: 'stand'; station: Stand | undefined }
 	/** One frame of gliding. */
 	| { type: 'glide'; delta: number; ducked: boolean };
 
@@ -143,6 +158,10 @@ export class EntryController extends Controller {
 	/** The command offered for what is being looked at. */
 	private offered: string | undefined;
 	private stood: Vec3Tuple | undefined;
+	/** What the head is doing about the last thing typed. */
+	private readonly gesturer = new Gesturer();
+	/** Something it turns to unasked, for a while. */
+	private glanced: { what: string; left: number } | undefined;
 	/** What was last sent, so the page is only told when something has moved. */
 	private placed = '';
 	private hub: CityRealm | undefined;
@@ -183,7 +202,9 @@ export class EntryController extends Controller {
 					if (to === undefined) this.glide = undefined;
 				},
 				enter: () => {
-					this.glide ??= this.current === this.hub ? this.camera?.pose() : undefined;
+					if (this.arriving) this.glide = undefined;
+					else this.glide ??= this.current === this.hub ? this.camera?.head() : undefined;
+					this.arriving = false;
 				},
 				// ducking while it looks
 				on: {
@@ -193,12 +214,13 @@ export class EntryController extends Controller {
 					},
 					glide: ({ delta, ducked }) => {
 						if (this.current !== this.hub) return;
-						const stand = STATIONS[this.station!];
+						const stand = standOf(this.station!);
+						const low: Pose = {
+							...stand,
+							position: add3(stand.position, [0, ducked && this.station ? -DUCK : 0, 0])
+						};
 						this.follow(
-							{
-								...stand,
-								position: add3(stand.position, [0, ducked && this.station ? -DUCK : 0, 0])
-							},
+							this.directed ? towards(low, LOOK_AT[this.directed], DIRECTED) : low,
 							delta
 						);
 					}
@@ -244,9 +266,13 @@ export class EntryController extends Controller {
 	/** The destination being typed in the terminal. */
 	private typed: Aim | undefined;
 	/** Where on the way in the visitor is standing, in the hub; none = the hub's own view. */
-	private station: number | undefined;
+	private station: Stand | undefined;
 	/** Where they have been asked to stand, which holds through a flight. */
-	private requested: number | undefined;
+	private requested: Stand | undefined;
+	/** What the story has the head turned to, out on the water. */
+	private directed: LookId | undefined;
+	/** The first stand of a visit is simply where you are. */
+	private arriving = false;
 	/** A frame of gliding took the camera, so the realm's own view must not. */
 	private guided = false;
 	/** Gliding from one stand to the next (or home), rather than following a rig. */
@@ -334,6 +360,12 @@ export class EntryController extends Controller {
 		this.facing = what ? { what, strength } : undefined;
 	};
 
+	/** Do what was typed with the head. */
+	gesture = (name: GestureName) => this.gesturer.start(name);
+
+	/** Turn to something for a few seconds, unasked: unless something is being typed. */
+	glance = (what: string, seconds = GLANCE_SECONDS) => (this.glanced = { what, left: seconds });
+
 	step = (way: Step) => this.current?.step?.(way) ?? false;
 
 	turn = (way: keyof typeof TURNS) => this.camera?.turn(TURNS[way]);
@@ -343,21 +375,31 @@ export class EntryController extends Controller {
 		// setting off somewhere puts the eyes back on the way
 		const moved = this.stood && len3(sub3(rest.position, this.stood)) > SET_OFF;
 		if (moved && !this.camera!.dragging) this.camera!.faceAhead();
+		if (moved) this.gesturer.release();
+		if (this.glanced && (this.glanced.left -= delta) <= 0) this.glanced = undefined;
+		const wanted =
+			this.facing ?? (this.glanced && { what: this.glanced.what, strength: GLANCE_STRENGTH });
 		this.stood = [...rest.position];
-		const at = this.facing && this.current!.locate?.(this.facing.what);
+		const at =
+			wanted &&
+			(wanted.what.startsWith(WATER)
+				? LOOK_AT[wanted.what.slice(WATER.length) as LookId]
+				: this.current!.locate?.(wanted.what));
 		const k = 1 - Math.exp(-delta / (prefersLessMotion() ? 0.05 : FACE_LAG));
 		if (at) {
-			const before = this.faced?.what === this.facing!.what ? this.faced.amount : 0;
+			const before = this.faced?.what === wanted!.what ? this.faced.amount : 0;
 			this.faced = {
-				what: this.facing!.what,
+				what: wanted!.what,
 				at,
-				amount: before + (this.facing!.strength - before) * k
+				amount: before + (wanted!.strength - before) * k
 			};
 		} else if (this.faced) {
 			const amount = this.faced.amount * (1 - k);
 			this.faced = amount < 0.01 ? undefined : { ...this.faced, amount };
 		}
-		return this.faced ? towards(rest, this.faced.at, this.faced.amount) : rest;
+		const turned = this.faced ? towards(rest, this.faced.at, this.faced.amount) : rest;
+		const motion = this.gesturer.step(delta, prefersLessMotion());
+		return gestured(turned, motion, this.current!.stature ?? STATURE);
 	};
 
 	/** Light what is faced, or else what the viewer has turned their head onto, and say so. */
@@ -412,6 +454,9 @@ export class EntryController extends Controller {
 		this.onVisor(visor);
 	};
 
+	/** Turn the head to something out on the water, as the story directs; nothing lets it be. */
+	direct = (look: LookId | undefined) => (this.directed = look);
+
 	/** The street the signal runs along, or (with nothing) none. */
 	setSignal = (from: string | undefined, to: string | undefined) =>
 		this.hub?.signal(from && to ? { from: from as never, to: to as never } : undefined);
@@ -420,24 +465,20 @@ export class EntryController extends Controller {
 	cityView = (ward: string | undefined) => this.hub?.view(ward as never);
 
 	/** Stand the visitor on the approach, or (with nothing) let them go on into the hub. */
-	setStation = (station: number | undefined) => {
+	setStation = (station: Stand | undefined) => {
 		if (station === this.requested) return;
 		this.requested = station;
+		if (station === 'landing' && this.stance.is('home')) this.arriving = true;
 		this.mode.send({ type: 'stand', station });
 		this.rigTime = 0;
 		this.camera?.resetOrbit();
 	};
 
-	/** Ease toward where the stance wants the camera. */
+	/** Walk toward where the stance wants the eyes: the head comes round, and the feet follow. */
 	private follow = (wanted: Pose, delta: number) => {
 		this.guided = true;
-		const from = this.glide ?? wanted;
-		const k = 1 - Math.exp(-delta / GLIDE_LAG);
-		this.glide = {
-			position: lerp3(from.position, wanted.position, k),
-			target: lerp3(from.target, wanted.target, k)
-		};
-		this.camera!.setPose(this.glide, 0);
+		this.glide = stride(this.glide ?? wanted, wanted, delta, WADE);
+		this.camera!.setPose(this.headFor(this.glide, delta), 0);
 	};
 
 	/** The shell is looking at a directory (and maybe reading a file in it). */
@@ -606,7 +647,7 @@ export class EntryController extends Controller {
 			this.show(this.hub);
 			this.events.emit('world.arrived', { to: this.hub.id });
 		}
-		this.camera.setFov(BASE_FOV);
+		this.camera.setFov(this.hub.fov ?? BASE_FOV);
 		if (!this.mode.is('cinematic')) this.mode.go('cinematic');
 		this.arrival = { elapsed: 0, reduced, onEnd };
 		this.advanceArrival(0);
@@ -635,7 +676,7 @@ export class EntryController extends Controller {
 		this.camera!.setPose(frame.pose, 0);
 		this.hub!.cinematic(frame.stage);
 		this.hub!.update(delta);
-		this.hunt(delta, introSnapshot(frame.watching), this.view(BASE_FOV));
+		this.hunt(delta, introSnapshot(frame.watching), this.view(this.hub!.fov ?? BASE_FOV));
 		if (frame.done) this.endArrival();
 		else this.onIntro({ veil: frame.veil, caption: frame.caption });
 	};
@@ -670,6 +711,8 @@ export class EntryController extends Controller {
 		this.camera!.firstPerson = realm.firstPerson ?? false;
 		this.stood = undefined;
 		this.faced = undefined;
+		this.glanced = undefined;
+		this.gesturer.clear();
 		this.drones?.relocate();
 		applyTheme(this.scene, realm.theme);
 	};
@@ -689,15 +732,16 @@ export class EntryController extends Controller {
 		if (destination === this.current) return;
 
 		const from = this.current;
-		const pose = this.camera.pose();
+		const pose = this.camera.head();
 		// coming into the hub part way along the approach, you surface where you stand
 		const stand =
-			destination === this.hub && this.stance.is('standing') ? STATIONS[this.station!] : undefined;
+			destination === this.hub && this.stance.is('standing') ? standOf(this.station!) : undefined;
 		const plan: TransitionPlan = {
 			from: pose,
 			out: from.exit(to, pose),
 			entry: stand ? pushPose(stand, -20) : destination.entry(from.id),
 			rest: stand ?? destination.rig(0),
+			lens: { from: from.fov ?? BASE_FOV, to: destination.fov ?? BASE_FOV },
 			color: getLocation(to)?.accent ?? destination.theme.accent,
 			// between realms that can come undone, a door is walked through
 			portal: !stand && !!from.chaos && !!destination.chaos && !prefersLessMotion(),
@@ -769,7 +813,7 @@ export class EntryController extends Controller {
 			this.mode.go('resting');
 			this.rigTime = 0;
 			this.camera!.resetOrbit();
-			this.camera!.setFov(BASE_FOV);
+			this.camera!.setFov(this.current?.fov ?? BASE_FOV);
 			this.onCover(0, jump.plan.color);
 			this.wormhole?.update(0, NO_WORMHOLE, frame.pose);
 			this.events.emit('world.arrived', { to: jump.to.id });

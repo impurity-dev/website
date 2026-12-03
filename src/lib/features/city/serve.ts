@@ -41,7 +41,9 @@ export const serveCity = (
 	const walkTo = (name: string, run: boolean) => {
 		const goal = findLandmark(name);
 		if (!goal || !onFoot(goal)) return undefined;
-		const refused = journey?.gate(body.node, goal.id);
+		// between landmarks the shut ways are counted from the last one passed, or stopping would
+		// be a way round them
+		const refused = journey?.gate(body.node ?? body.safe, goal.id);
 		if (refused) return { moved: false, said: refused, refused: true as const };
 		const from = body.node;
 		const told = body.go(goal.id, run);

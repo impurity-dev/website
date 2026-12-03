@@ -86,3 +86,12 @@ export const stride = (from: Pose, goal: Pose, dt: number, { speed, turn }: Gait
 	const position = from.position.map((v, i) => v + away[i] * step) as Vec3Tuple;
 	return looking(position, yaw, pitch, a.reach + (b.reach - a.reach) * ease);
 };
+
+/** Standing, the furthest the head is tipped up or down to what a landmark is for. */
+const CRANE = { up: 0.24, down: -0.4 } as const;
+
+/** Look from `eye` toward `to`, turned right round to it but tipped no further than a neck likes. */
+export const level = (eye: Vec3Tuple, to: Vec3Tuple): Pose => {
+	const { yaw, pitch, reach } = bearing({ position: eye, target: to });
+	return looking(eye, yaw, Math.max(CRANE.down, Math.min(CRANE.up, pitch)), reach);
+};

@@ -135,6 +135,16 @@ describe('the crew and the rewards', () => {
 		expect(taken(REWARDS[1], 2).at(-1)).toMatch(/2 of 5/);
 	});
 
+	it('tells of each reward taken, once', () => {
+		const { commands, events } = setup();
+		const got: string[] = [];
+		events.on('rewards.taken', ({ id }) => got.push(id));
+		commands.ask('rewards.skip', { realm: 'experience' });
+		commands.ask('rewards.skip', { realm: 'experience' });
+		commands.ask('rewards.take', { realm: 'projects' });
+		expect(got).toEqual(['lens']);
+	});
+
 	it('does not announce a reward it did not give', () => {
 		const { commands, said } = setup();
 		expect(commands.ask('rewards.take', { realm: 'experience' })?.todo).toBeDefined();

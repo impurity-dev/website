@@ -1,5 +1,5 @@
 import type { Taking } from './collection';
-import type { Reward } from './rewards';
+import type { Reward, RewardId } from './rewards';
 
 export type RewardCommands = {
 	/** Take what the district the visitor is in holds. */
@@ -17,4 +17,6 @@ export type RewardReplies = {
 export type RewardEvents = {
 	/** The crew has something to say about a reward. */
 	'rewards.said': { lines: string[] };
+	/** A reward has been taken, errand or no. */
+	'rewards.taken': { id: RewardId };
 };

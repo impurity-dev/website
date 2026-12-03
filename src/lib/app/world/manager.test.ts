@@ -129,3 +129,51 @@ describe('ViewportManager', () => {
 		expect(controller.onUpdate).not.toHaveBeenCalled();
 	});
 });
+
+describe('the head and what happens', () => {
+	it('moves for what was typed and for what befalls the visitor', () => {
+		const messages: Messaging = {
+			events: new EventBus<Events>(),
+			commands: new CommandBus<Commands, Replies>()
+		};
+		const controller = {
+			...createController(),
+			gesture: vi.fn(),
+			glance: vi.fn(),
+			ping: vi.fn()
+		};
+		const scene = createFakeScene();
+		new ViewportManager({
+			engine: scene.surface.engine,
+			scene,
+			messages,
+			controller: controller as never
+		});
+		const { events, commands } = messages;
+		const made = () => controller.gesture.mock.calls.at(-1)?.[0];
+
+		commands.dispatch('world.gesture', { name: 'crouch' });
+		expect(made()).toBe('crouch');
+		events.emit('shell.pinged', { paths: [] });
+		expect(made()).toBe('sweep');
+		events.emit('rewards.taken', { id: 'lens' });
+		expect(made()).toBe('take');
+		events.emit('hub.worked', {});
+		expect(made()).toBe('work');
+		events.emit('hub.solved', { toward: 'edge' });
+		expect(made()).toBe('solved');
+		expect(controller.glance).toHaveBeenCalledWith('edge');
+		for (const [what, name] of [
+			['evaded', 'dodge'],
+			['escaped', 'dodge'],
+			['seen', 'jolt'],
+			['scare', 'jolt']
+		] as const) {
+			events.emit('watcher.acted', { what });
+			expect(made(), what).toBe(name);
+		}
+		const count = controller.gesture.mock.calls.length;
+		events.emit('watcher.acted', { what: 'stirring' });
+		expect(controller.gesture.mock.calls).toHaveLength(count);
+	});
+});

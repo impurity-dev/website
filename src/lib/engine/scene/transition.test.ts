@@ -192,3 +192,33 @@ describe('a trip through a door, a warp gate', () => {
 		expect(advanceElapsed(elapsed, 0.5, false, PORTAL_TIMING)).toBeCloseTo(elapsed + 0.5);
 	});
 });
+
+describe('the lens through a jump', () => {
+	const pose = {
+		position: [0, 0, 0] as [number, number, number],
+		target: [1, 0, 0] as [number, number, number]
+	};
+	const plan = {
+		from: pose,
+		out: pose,
+		entry: pose,
+		rest: pose,
+		color: [1, 0, 0] as [number, number, number],
+		lens: { from: 1.1, to: 1.45 }
+	};
+
+	it.each([false, true])('starts and ends on the lenses of its two ends (portal %s)', (portal) => {
+		const through = { ...plan, portal, direction: 'in' as const };
+		expect(sampleTransition(through, 0).fov).toBeCloseTo(1.1);
+		expect(sampleTransition(through, 20).fov).toBeCloseTo(1.45);
+		// and widens on the way, never snapping
+		let last = 1.1;
+		let widest = 0;
+		for (let t = 0; t < 6; t += 1 / 60) {
+			const { fov } = sampleTransition(through, t);
+			expect(Math.abs(fov - last)).toBeLessThan(0.1);
+			widest = Math.max(widest, (last = fov));
+		}
+		expect(widest).toBeGreaterThan(1.6);
+	});
+});

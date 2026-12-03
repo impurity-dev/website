@@ -66,9 +66,12 @@
 				`retinal lattice ........ ${hex(8)}`,
 				`facial geometry ........ ${hex(8)}`,
 				`neural signature ....... ${hex(8)}`,
+				`biometric hash ......... ${hex(12)}`,
 				known ? 'registry ............... MATCH' : 'registry ............... NO RECORD',
-				known ? 'integrity .............. CONFIRMED' : 'forging new identity ...'
-			]) {
+				// a first visit, and yet: not said, only shown
+				known ? 'integrity .............. CONFIRMED' : 'copies kept ............ 1',
+				known ? '' : 'forging new identity ...'
+			].filter(Boolean)) {
 				readouts = [...readouts, line];
 				await sleep(520);
 			}

@@ -142,16 +142,18 @@ export const createAvatar = (start = 'plaza:harbour') => {
 			if (machine.is('riding')) return { ok: false, error: 'wait: you are on a ride' };
 			if (node === goal.id) return { ok: false, error: `you are already at ${goal.names[0]}` };
 			let way: Leg[] | undefined;
+			/** Between landmarks, whether stopped there or still going. */
+			const between = stranded ?? (target && { from: origin, to: target, legs, travelled });
 			if (node) {
 				way = route(node, goal.id);
 				origin = node;
-			} else if (stranded) {
-				// stopped between landmarks: on to where it was going, or back to where it came from
-				const ahead = remaining(stranded.legs, stranded.travelled);
-				const behind = upTo(stranded.legs, stranded.travelled)
+			} else if (between) {
+				// on to where it was going, or back to where it came from, whichever is shorter
+				const ahead = remaining(between.legs, between.travelled);
+				const behind = upTo(between.legs, between.travelled)
 					.reverse()
 					.map((leg) => ({ kind: leg.kind, points: [...leg.points].reverse() }));
-				const [forward, back] = [route(stranded.to, goal.id), route(stranded.from, goal.id)];
+				const [forward, back] = [route(between.to, goal.id), route(between.from, goal.id)];
 				const options = [
 					forward ? [...ahead, ...forward] : undefined,
 					back ? [...behind, ...back] : undefined
@@ -160,7 +162,7 @@ export const createAvatar = (start = 'plaza:harbour') => {
 					(a, b) =>
 						a.reduce((n, l) => n + lengthOfLeg(l), 0) - b.reduce((n, l) => n + lengthOfLeg(l), 0)
 				)[0];
-				origin = stranded.from;
+				origin = between.from;
 			}
 			if (!way) return { ok: false, error: `there is no way to ${goal.names[0]} on foot yet` };
 			legs = way;

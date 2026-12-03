@@ -58,6 +58,7 @@ export const createHub = ({ ghost = () => false }: { ghost?: () => boolean } = {
 	let said: string[] = [];
 	let since = 0;
 	const spoken = new Set<(lines: string[]) => void>();
+	const fixes = new Set<(toward: string) => void>();
 	/** While a command is being answered its lines go in the reply, not out to the listeners. */
 	let quiet = false;
 	const speak = (lines: string[]) => {
@@ -129,7 +130,9 @@ export const createHub = ({ ghost = () => false }: { ghost?: () => boolean } = {
 					const c = current();
 					if (!c) return;
 					open(c);
-					if (!behind) speak(c.solved);
+					if (behind) return;
+					speak(c.solved);
+					fixes.forEach((f) => f(landmark(c.to).names[0]));
 				},
 				on: { tick: () => 'emerging', depart: () => 'crossing', arrived: () => 'there' }
 			},
@@ -275,6 +278,11 @@ export const createHub = ({ ghost = () => false }: { ghost?: () => boolean } = {
 			const out = said;
 			said = [];
 			return out;
+		},
+		/** Told when what was in the way is fixed, with where the way leads. */
+		onSolved: (f: (toward: string) => void) => {
+			fixes.add(f);
+			return () => void fixes.delete(f);
 		},
 		onSaid: (f: (lines: string[]) => void) => {
 			spoken.add(f);

@@ -77,6 +77,7 @@ vi.mock('$lib/engine/cameras/controller', () => ({
 			fov = 1.1;
 			dragging = false;
 			lookedAway = false;
+			head = () => this.current;
 			faceAhead = vi.fn(() => (this.lookedAway = false));
 			turn = vi.fn(() => (this.lookedAway = true));
 			setFov = vi.fn();
@@ -365,6 +366,57 @@ describe('EntryController (world)', () => {
 			hub.rig.mockImplementation(() => ({ position: [(x += 0.5), 0, 0], target: [x + 10, 0, 0] }));
 			run(0.1);
 			expect(instance().faceAhead).toHaveBeenCalled();
+		});
+
+		it('does with the head what was typed, and gets up when the feet set off', () => {
+			stand().stature = 6 as never;
+			run(0.1);
+			controller.gesture('crouch');
+			run(1);
+			expect(instance().pose().position[1]).toBeCloseTo(-0.42 * 6, 1);
+			let x = 0;
+			realm('hub').rig.mockImplementation(() => ({
+				position: [(x += 0.5), 0, 0],
+				target: [x + 10, 0, 0]
+			}));
+			run(1);
+			expect(instance().pose().position[1]).toBeCloseTo(0, 1);
+		});
+
+		it('glances at something unasked for a while, but the prompt comes first', () => {
+			const hub = stand();
+			hub.locate.mockImplementation(((what: string) =>
+				what === 'edge' ? [0, 0, 10] : what === 'back' ? [-10, 0, -1] : undefined) as never);
+			controller.glance('edge', 3);
+			run(2.5);
+			expect(instance().pose().target[2]).toBeGreaterThan(4);
+			controller.face({ what: 'back', strength: 1 });
+			run(0.4);
+			expect(hub.regard.mock.calls.at(-1)![0]).toBe('back');
+			controller.face({ what: undefined, strength: 0 });
+			controller.glance('edge', 0.2);
+			run(8);
+			expect(instance().pose().target[2]).toBeCloseTo(0, 0);
+		});
+
+		it('walks on from the water into the harbour, never faster than a wade', () => {
+			const hub = stand();
+			hub.rig.mockImplementation(() => ({ position: [0, 0, 0], target: [10, 0, 0] }));
+			controller.setStation(1);
+			run(40);
+			const last = () => instance().pose().position;
+			let before = [...last()];
+			controller.setStation(undefined);
+			let fastest = 0;
+			for (let i = 0; i < 1200; i++) {
+				controller.onUpdate(1 / 60);
+				fastest = Math.max(fastest, Math.hypot(...last().map((v, k) => v - before[k])) * 60);
+				before = [...last()];
+			}
+			expect(fastest).toBeGreaterThan(20);
+			expect(fastest).toBeLessThanOrEqual(81);
+			expect(controller.stance.state).toBe('home');
+			expect(Math.hypot(...last())).toBeLessThan(1);
 		});
 
 		it('turns and steps when told to', () => {

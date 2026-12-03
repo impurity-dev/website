@@ -269,7 +269,10 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 		hide: {
 			desc: 'keep still where you are, out of sight',
 			parse: upTo('hide', 0, 'hide'),
-			run: () => terminal.print(commands.ask('city.stop', {})?.said ?? 'hide: not now')
+			run: () => {
+				terminal.print(commands.ask('city.stop', {})?.said ?? 'hide: not now');
+				commands.dispatch('world.gesture', { name: 'crouch' });
+			}
 		},
 		run: {
 			desc: 'break into a run, or run to a place: run [place]',

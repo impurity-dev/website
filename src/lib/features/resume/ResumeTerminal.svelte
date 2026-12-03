@@ -55,6 +55,7 @@
 			saveTheme(next.id, window.localStorage);
 		},
 		reveal,
+		log: (shown) => (collapsed = !shown),
 		print: () => window.print(),
 		confirm: (question, yes) => confirm.ask(terminal, question, yes),
 		hack: () => {

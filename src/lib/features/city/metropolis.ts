@@ -7,7 +7,7 @@
  * of each group wears a beacon, a skyway goes quiet when either end is gone, and the bridge
  * breaks when it is cut. The camera stands at one ward at a time, low on the water.
  */
-import { bearing, LENS, lensFor, looking } from '$lib/engine/cameras/head';
+import { LENS, lensFor, level } from '$lib/engine/cameras/head';
 import type { SceneContext } from '@babylonjs/lite';
 import { getLocation, HUB_ID, type Rgb } from '$lib/content/locations';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
@@ -68,14 +68,6 @@ export const CITY_THEME: RealmTheme = {
 	clearColor: [0.008, 0.012, 0.02]
 };
 
-/** Standing, the furthest the head is tipped up or down to what a landmark is for. */
-const CRANE = { up: 0.24, down: -0.4 };
-
-/** Look from `eye` toward `to`, turned right round to it but tipped no further than a neck likes. */
-export const level = (eye: Vec3Tuple, to: Vec3Tuple): Pose => {
-	const { yaw, pitch, reach } = bearing({ position: eye, target: to });
-	return looking(eye, yaw, Math.max(CRANE.down, Math.min(CRANE.up, pitch)), reach);
-};
 /** How near on screen a click must be to a bay (as a share of the screen's height). */
 const PICK_RADIUS = 0.2;
 const LID_LAG = 0.5;
@@ -448,6 +440,7 @@ export class CityRealm implements Realm {
 	};
 
 	readonly firstPerson = true;
+	readonly stature = EYE_HEIGHT;
 
 	entry = (from: string): Pose => {
 		void from;

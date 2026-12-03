@@ -20,11 +20,13 @@
 		intro?: boolean;
 		onintroend?: () => void;
 		/** Where on the approach the visitor stands; none = wherever the realm puts them. */
-		station?: number;
+		station?: number | import('$lib/features/opening').Spot;
+		/** What the opening has the head turned to. */
+		look?: import('$lib/features/opening').LookId;
 		/** Who on the crew channel is talking. */
 		speaker?: string;
 	};
-	let { messages, intro = false, onintroend, station, speaker }: Props = $props();
+	let { messages, intro = false, onintroend, station, look, speaker }: Props = $props();
 	const { events, commands } = $derived(messages);
 	let canvas = $state<HTMLCanvasElement>(null!);
 	let manager = $state<ViewportManager | undefined>(undefined);
@@ -43,6 +45,10 @@
 	$effect(() => {
 		const who = speaker;
 		if (status === 'ready') untrack(() => controller?.speak(who));
+	});
+	$effect(() => {
+		const at = look;
+		if (status === 'ready') untrack(() => controller?.direct(at));
 	});
 	$effect(() => {
 		const stand = station;

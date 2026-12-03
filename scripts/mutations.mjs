@@ -1388,8 +1388,8 @@ export const MUTATIONS = [
 	{
 		name: 'a ghost hears every way it went past rise',
 		file: 'src/lib/features/hub/hub.ts',
-		find: 'if (!behind) speak(c.solved);',
-		replace: 'speak(c.solved);',
+		find: 'if (behind) return;',
+		replace: '',
 		tests: ['src/lib/features/hub/hub']
 	},
 	{
@@ -1772,17 +1772,10 @@ export const MUTATIONS = [
 		tests: ['src/lib/features/terminal/facing']
 	},
 	{
-		name: 'hidden things are faced unasked',
-		file: 'src/lib/features/terminal/facing.ts',
-		find: 'isHidden(partial) || !isHidden(c.name)',
-		replace: 'true',
-		tests: ['src/lib/features/terminal/facing']
-	},
-	{
 		name: 'the head snaps to what is typed',
 		file: 'src/lib/app/world/entry.ts',
-		find: 'amount: before + (this.facing!.strength - before) * k',
-		replace: 'amount: this.facing!.strength',
+		find: 'amount: before + (wanted!.strength - before) * k',
+		replace: 'amount: wanted!.strength',
 		tests: ['src/lib/app/world/entry']
 	},
 	{
@@ -1830,7 +1823,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'standing, the neck cranes',
-		file: 'src/lib/features/city/metropolis.ts',
+		file: 'src/lib/engine/cameras/head.ts',
 		find: 'Math.max(CRANE.down, Math.min(CRANE.up, pitch))',
 		replace: 'pitch',
 		tests: ['src/lib/features/city/metropolis']
@@ -1841,5 +1834,237 @@ export const MUTATIONS = [
 		find: 'at: this.locate(m.path)!,',
 		replace: 'at: m.at,',
 		tests: ['src/lib/features/places']
+	},
+	{
+		name: 'a bare open follows a link that is not there',
+		file: 'src/lib/features/terminal/shell-fs.ts',
+		find: 'if (arg === undefined) return host.log!(true);',
+		replace: 'if (arg === undefined) return;',
+		tests: ['src/lib/features/terminal/shell-fs']
+	},
+	{
+		name: 'close opens the log',
+		file: 'src/lib/features/terminal/shell-fs.ts',
+		find: 'run: () => host.log!(false)',
+		replace: 'run: () => host.log!(true)',
+		tests: ['src/lib/features/terminal/shell-fs']
+	},
+	{
+		name: 'the opening forbids the log',
+		file: 'src/lib/features/opening/story.ts',
+		find: "|| (name === 'open' && !rest.length)",
+		replace: '',
+		tests: ['src/lib/features/opening/story']
+	},
+	{
+		name: 'the light stands still on a structure',
+		file: 'src/lib/engine/shaders/wgsl/chunks/swell-light.wgsl',
+		find: 'bent * 18.8496 - time * 1.35 * pace + own * 6.2831',
+		replace: 'bent * 18.8496 + own * 6.2831',
+		tests: ['src/lib/engine/shaders']
+	},
+	{
+		name: 'every structure swells together',
+		file: 'src/lib/engine/shaders/wgsl/chunks/swell-light.wgsl',
+		find: 'own * 6.2831);',
+		replace: '0.0);',
+		tests: ['src/lib/engine/shaders']
+	},
+	{
+		name: 'a tendril carries no swell',
+		file: 'src/lib/engine/shaders/wgsl/lattice.fragment.wgsl',
+		find: 'swellLight(input.vAlong, input.vWorldPos, input.vSeed, time)',
+		replace: '0.0',
+		tests: ['src/lib/engine/shaders']
+	},
+	{
+		name: 'the places swell as one thing',
+		file: 'src/lib/engine/shaders/wgsl/place.fragment.wgsl',
+		find: 'fract(input.vSeed * 0.6180339 + 0.13)',
+		replace: '0.13',
+		tests: ['src/lib/engine/shaders']
+	},
+	{
+		name: 'taking leans away',
+		file: 'src/lib/engine/cameras/gesture.ts',
+		find: 'return { ...STILL, ahead: 0.4 * b, rise: -0.2 * b, pitch: -0.3 * b };',
+		replace: 'return { ...STILL, ahead: -0.4 * b, rise: -0.2 * b, pitch: -0.3 * b };',
+		tests: ['src/lib/engine/cameras/gesture']
+	},
+	{
+		name: 'a crouch is never got up from',
+		file: 'src/lib/engine/cameras/gesture.ts',
+		find: "if (this.current?.name === 'crouch') this.rising ??= 0;",
+		replace: '',
+		tests: ['src/lib/engine/cameras/gesture']
+	},
+	{
+		name: 'less motion moves just as much',
+		file: 'src/lib/engine/cameras/gesture.ts',
+		find: 'if (!reduced) return motion;',
+		replace: 'return motion;',
+		tests: ['src/lib/engine/cameras/gesture']
+	},
+	{
+		name: 'a jump starts from the tipped view',
+		file: 'src/lib/engine/cameras/controller.ts',
+		find: 'head = (): Pose => (this.firstPerson && this.level) || this.pose();',
+		replace: 'head = (): Pose => this.pose();',
+		tests: ['src/lib/engine/cameras/controller']
+	},
+	{
+		name: 'a jump snaps to another lens',
+		file: 'src/lib/engine/scene/transition.ts',
+		find: 'fov = lens.from + (lens.warp - lens.from) * smoothstep(0.1, formed, elapsed);',
+		replace: 'fov = BASE_FOV + (lens.warp - BASE_FOV) * smoothstep(0.1, formed, elapsed);',
+		tests: ['src/lib/engine/scene/transition']
+	},
+	{
+		name: 'what is typed moves nothing',
+		file: 'src/lib/app/world/entry.ts',
+		find: 'return gestured(turned, motion, this.current!.stature ?? STATURE);',
+		replace: 'return turned;',
+		tests: ['src/lib/app/world/entry']
+	},
+	{
+		name: 'a glance outranks the prompt',
+		file: 'src/lib/app/world/entry.ts',
+		find: 'this.facing ?? (this.glanced && { what: this.glanced.what, strength: GLANCE_STRENGTH });',
+		replace:
+			'(this.glanced && { what: this.glanced.what, strength: GLANCE_STRENGTH }) ?? this.facing;',
+		tests: ['src/lib/app/world/entry']
+	},
+	{
+		name: 'nothing is told when a puzzle is solved',
+		file: 'src/lib/features/hub/hub.ts',
+		find: 'fixes.forEach((f) => f(landmark(c.to).names[0]));',
+		replace: '',
+		tests: ['src/lib/features/hub']
+	},
+	{
+		name: 'taking a reward is not told',
+		file: 'src/lib/features/rewards/serve.ts',
+		find: "events.emit('rewards.taken', { id: reward.id });",
+		replace: '',
+		tests: ['src/lib/features/rewards']
+	},
+	{
+		name: 'hiding stays upright',
+		file: 'src/lib/app/game-commands.ts',
+		find: "commands.dispatch('world.gesture', { name: 'crouch' });",
+		replace: '',
+		tests: ['src/lib/app/game-commands']
+	},
+	{
+		name: 'the intro is flown from above',
+		file: 'src/lib/features/city/intro.ts',
+		find: 'const EYES = GROUND + EYE_HEIGHT;',
+		replace: 'const EYES = GROUND + EYE_HEIGHT + 20;',
+		tests: ['src/lib/features/city/intro']
+	},
+	{
+		name: 'being seen moves nothing',
+		file: 'src/lib/app/world/manager.ts',
+		find: "if (what === 'seen' || what === 'scare') this.controller.gesture('jolt');",
+		replace: '',
+		tests: ['src/lib/app/world/manager']
+	},
+	{
+		name: 'solving turns you nowhere',
+		file: 'src/lib/app/world/manager.ts',
+		find: 'this.controller.glance(toward);',
+		replace: '',
+		tests: ['src/lib/app/world/manager']
+	},
+	{
+		name: 'the opening flies into the harbour',
+		file: 'src/lib/app/world/entry.ts',
+		find: 'const WADE = { speed: 80, turn: 1.8 } as const;',
+		replace: 'const WADE = { speed: 4000, turn: 1.8 } as const;',
+		tests: ['src/lib/app/world/entry']
+	},
+	{
+		name: 'nowhere new can be named while walking',
+		file: 'src/lib/features/city/avatar.ts',
+		find: 'const between = stranded ?? (target && { from: origin, to: target, legs, travelled });',
+		replace: 'const between = stranded;',
+		tests: ['src/lib/features/city/avatar']
+	},
+	{
+		name: 'stopping is a way round a shut way',
+		file: 'src/lib/features/city/serve.ts',
+		find: 'journey?.gate(body.node ?? body.safe, goal.id);',
+		replace: 'journey?.gate(body.node, goal.id);',
+		tests: ['src/lib/features/city/metropolis']
+	},
+	{
+		name: 'the gates can be reached from outside',
+		file: 'src/lib/features/opening/outside.ts',
+		find: 'if (CITY.test(word)) return shut();',
+		replace: '',
+		tests: ['src/lib/features/opening/outside']
+	},
+	{
+		name: 'nothing ever notices the wanderer',
+		file: 'src/lib/features/opening/story.ts',
+		find: "if (this.outside.noticed) this.steps.send({ type: 'next' });",
+		replace: '',
+		tests: ['src/lib/features/opening/story']
+	},
+	{
+		name: 'things are read from across the water',
+		file: 'src/lib/features/opening/outside.ts',
+		find: 'if (spot !== here())',
+		replace: 'if (false)',
+		tests: ['src/lib/features/opening/outside']
+	},
+	{
+		name: 'looking about alone gets you caught',
+		file: 'src/lib/features/opening/outside.ts',
+		find: 'return places.size >= NOTICE.places || reads.size >= NOTICE.reads || gates >= NOTICE.gates;',
+		replace: 'return true;',
+		tests: ['src/lib/features/opening/outside']
+	},
+	{
+		name: 'being found moves you back',
+		file: 'src/lib/features/opening/story.ts',
+		find: 'station: beat.stays ? this.state.station : beat.station,',
+		replace: 'station: beat.station,',
+		tests: ['src/lib/features/opening/story']
+	},
+	{
+		name: 'the roam lines are not opened to be read',
+		file: 'src/lib/features/opening/story.ts',
+		find: 'error: heard.error, show: true };',
+		replace: 'error: heard.error };',
+		tests: ['src/lib/features/opening/story']
+	},
+	{
+		name: 'skip does not get past the break-in',
+		file: 'src/lib/features/intrusion/intrusion.ts',
+		find: "return 'biometric';\n\t\t\t\t\t\t},",
+		replace: 'return undefined;\n\t\t\t\t\t\t},',
+		tests: ['src/lib/features/intrusion']
+	},
+	{
+		name: 'any password gets in',
+		file: 'src/lib/features/intrusion/intrusion.ts',
+		find: "line === 'lantern-9'",
+		replace: 'true',
+		tests: ['src/lib/features/intrusion']
+	},
+	{
+		name: 'the break-in goes on with a file unread',
+		file: 'src/lib/features/intrusion/intrusion.ts',
+		find: "return { out: DROP[name], on: name === 'creds.bak' };",
+		replace: 'return { out: DROP[name], on: true };',
+		tests: ['src/lib/features/intrusion']
+	},
+	{
+		name: 'the buoy is left out of the lattice',
+		file: 'src/lib/features/opening/approach.ts',
+		find: '...buoyCells()',
+		replace: '',
+		tests: ['src/lib/features/opening/outside']
 	}
 ];

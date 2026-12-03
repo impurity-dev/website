@@ -44,6 +44,8 @@ export type SystemHost = {
 	/** Something loud happened: the Watcher may come to look. */
 	provoke: () => void;
 	open: (href: string) => void;
+	/** Show the terminal's log, or fold it away; the prompt always stays. */
+	log?: (shown: boolean) => void;
 	history: () => readonly string[];
 	/**
 	 * Ways out of this terminal into the other version, by `cd ~/resume` (the plain page) and
@@ -515,15 +517,24 @@ export const createFsCommands = (
 			},
 			run: ([name]) => MAN[name].forEach((line) => terminal.print(line))
 		},
+		...(host.log && {
+			close: {
+				desc: 'fold the terminal log away (the prompt stays): open brings it back',
+				parse: (args: string[]) => (args.length ? fail('usage: close') : ok(args)),
+				run: () => host.log!(false)
+			}
+		}),
 		open: {
-			desc: 'follow a link: open <file>',
+			desc: 'open the terminal log, or follow a link: open [file]',
 			parse: (args) => {
-				if (args.length !== 1) return fail('usage: open <file>');
+				if (!args.length && host.log) return ok(args);
+				if (args.length !== 1) return fail('usage: open [file]');
 				const node = find(at(args[0]));
 				if (!node) return fail(`open: ${args[0]}: no such file`);
 				return node.kind === 'file' && node.href ? ok(args) : fail(`open: ${args[0]}: not a link`);
 			},
 			run: ([arg]) => {
+				if (arg === undefined) return host.log!(true);
 				const node = find(at(arg));
 				if (node?.kind !== 'file' || !node.href) return;
 				terminal.print(`opening ${node.href} ...`);

@@ -2,12 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { DESTINATIONS } from '$lib/content/locations';
 import { BUILDINGS } from './plan';
 import { INTRO, PORTAL_COUNT, sampleIntro } from './intro';
-import { EYE_HEIGHT, landmark } from './nav';
+import { EYE_HEIGHT, GROUND, landmark } from './nav';
+import { bearing, level } from '$lib/engine/cameras/head';
 
 /** The first thing seen after the arrival: the harbour through the visitor's eyes. */
 const harbour = () => {
 	const { at, look } = landmark('plaza:harbour');
-	return { position: [at[0], at[1] + EYE_HEIGHT, at[2]], target: look };
+	return level([at[0], at[1] + EYE_HEIGHT, at[2]], look);
 };
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
@@ -40,13 +41,31 @@ describe('sampleIntro', () => {
 		}
 	});
 
-	it('only jumps the camera while the screen is black', () => {
+	it('is one walk, with no cut in it: the feet never jump, nor the head', () => {
 		for (let i = 1; i < frames.length; i++) {
-			const step = Math.hypot(
-				...frames[i].pose.position.map((v, k) => v - frames[i - 1].pose.position[k])
+			const [a, b] = [frames[i - 1].pose, frames[i].pose];
+			const step = Math.hypot(...b.position.map((v, k) => v - a.position[k]));
+			expect(step, `${i / 30}s`).toBeLessThan(6);
+			const turn = Math.atan2(
+				Math.sin(bearing(b).yaw - bearing(a).yaw),
+				Math.cos(bearing(b).yaw - bearing(a).yaw)
 			);
-			if (step > 6) expect(frames[i].veil).toBeGreaterThan(0.8);
+			expect(Math.abs(turn) + Math.abs(bearing(b).pitch - bearing(a).pitch)).toBeLessThan(0.15);
 		}
+	});
+
+	it('is seen from the height of your own eyes, ducked only behind the wave', () => {
+		const eyes = GROUND + EYE_HEIGHT;
+		for (const [i, { pose }] of frames.entries()) {
+			const t = i / 30;
+			if (t > INTRO.duck && t < INTRO.duration - 0.5) continue;
+			expect(Math.abs(pose.position[1] - eyes), `${t}s`).toBeLessThan(0.7);
+		}
+		expect(sampleIntro(INTRO.duck + 0.8).pose.position[1]).toBeLessThan(eyes - 2);
+	});
+
+	it('looks up at the tower’s eye as it opens', () => {
+		expect(bearing(sampleIntro(INTRO.eyeFinds[0]).pose).pitch).toBeGreaterThan(0.35);
 	});
 
 	it('lights every portal once, in order, after the eye has lost you', () => {

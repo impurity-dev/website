@@ -18,6 +18,7 @@ const setup = () => {
 		theme: () => DEFAULT_THEME,
 		setTheme: vi.fn(),
 		reveal: vi.fn(),
+		log: vi.fn(),
 		print: vi.fn(),
 		hack: vi.fn(),
 		confirm: (question: string, yes: () => void) => confirm.ask(terminal, question, yes)
@@ -39,6 +40,14 @@ const setup = () => {
 };
 
 describe('the résumé shell', () => {
+	it('folds its log away and brings it back', async () => {
+		const { run, host } = setup();
+		await run('close');
+		expect(host.log).toHaveBeenLastCalledWith(false);
+		await run('open');
+		expect(host.log).toHaveBeenLastCalledWith(true);
+	});
+
 	it('moves the page as you move about', async () => {
 		const { run, host, state } = setup();
 		await run('cd experience');

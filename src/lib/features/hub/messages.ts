@@ -18,4 +18,8 @@ export type HubReplies = {
 export type HubEvents = {
 	/** The crew has something to say that was not asked for. */
 	'hub.said': { lines: string[] };
+	/** A command of the machine's own shell has been run. */
+	'hub.worked': Record<string, never>;
+	/** What was in the way is fixed: the way toward `toward` is coming up. */
+	'hub.solved': { toward: string };
 };

@@ -5,6 +5,8 @@ export type WorldCommands = {
 	/** Take a short step where you stand, or turn on the spot. Handled by the viewport. */
 	'world.step': { way: 'forward' | 'back' | 'left' | 'right' };
 	'world.turn': { way: 'left' | 'right' | 'around' };
+	/** Do with the head what was just typed. */
+	'world.gesture': { name: import('./cameras/gesture').GestureName };
 };
 
 export type WorldEvents = {

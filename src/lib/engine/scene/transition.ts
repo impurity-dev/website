@@ -105,6 +105,8 @@ export type TransitionPlan = {
 	/** Where the burst in comes to rest (the destination's rig at t = 0). */
 	rest: Pose;
 	color: Rgb;
+	/** The lens where it leaves from and where it lands, so that neither end snaps. */
+	lens?: { from: number; to: number };
 	/** Through a door: a warp gate (see `PORTAL_TIMING`). */
 	portal?: boolean;
 	/** Going in (from the city to a place) or coming out (from a place): how the world breaks apart. */
@@ -148,6 +150,14 @@ const lerpPose = (a: Pose, b: Pose, t: number): Pose => ({
 	target: lerp3(a.target, b.target, t)
 });
 
+/** How much wider than the widest of its two ends a jump's lens goes. */
+const WIDEN = 0.4;
+
+const lensOf = ({ lens = { from: BASE_FOV, to: BASE_FOV } }: TransitionPlan) => ({
+	...lens,
+	warp: Math.max(WARP_FOV, Math.max(lens.from, lens.to) + WIDEN)
+});
+
 /** The camera and screen state `elapsed` seconds into a transition. */
 export const sampleTransition = (plan: TransitionPlan, elapsed: number): TransitionFrame =>
 	plan.portal ? sampleTrip(plan, elapsed) : sampleLunge(plan, elapsed);
@@ -159,16 +169,17 @@ const sampleTrip = (plan: TransitionPlan, elapsed: number): TransitionFrame => {
 	const swapped = elapsed >= cut;
 	const done = elapsed >= total;
 
+	const lens = lensOf(plan);
 	let pose: Pose;
 	let fov: number;
 	if (elapsed < cut) {
 		// to the door, then held there while the tunnel does the travelling
 		pose = lerpPose(plan.from, plan.out, smoothstep(0, gathered, elapsed));
-		fov = BASE_FOV + (WARP_FOV - BASE_FOV) * smoothstep(0.1, formed, elapsed);
+		fov = lens.from + (lens.warp - lens.from) * smoothstep(0.1, formed, elapsed);
 	} else {
 		const t = easeOut(clamp01((elapsed - cut) / (total - cut)));
 		pose = lerpPose(plan.entry, plan.rest, t);
-		fov = WARP_FOV + (BASE_FOV - WARP_FOV) * t;
+		fov = lens.warp + (lens.to - lens.warp) * t;
 	}
 
 	// the departing world flies apart, fast; the new one is made again as the light recedes
@@ -214,17 +225,18 @@ const sampleLunge = (plan: TransitionPlan, elapsed: number): TransitionFrame => 
 
 	let pose: Pose;
 	let fov: number;
+	const lens = lensOf(plan);
 	if (!swapped) {
 		const t = easeIn(clamp01(elapsed / timing.out));
 		pose = lerpPose(plan.from, plan.out, t);
-		fov = BASE_FOV + (WARP_FOV - BASE_FOV) * t;
+		fov = lens.from + (lens.warp - lens.from) * t;
 	} else if (elapsed < inStart) {
 		pose = plan.entry;
-		fov = WARP_FOV;
+		fov = lens.warp;
 	} else {
 		const t = easeOut(clamp01((elapsed - inStart) / timing.in));
 		pose = lerpPose(plan.entry, plan.rest, t);
-		fov = WARP_FOV + (BASE_FOV - WARP_FOV) * t;
+		fov = lens.warp + (lens.to - lens.warp) * t;
 	}
 
 	const cover = swapped

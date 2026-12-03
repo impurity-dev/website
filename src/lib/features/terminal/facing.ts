@@ -3,7 +3,7 @@
  * file or directory being named, or somewhere being walked to. The surer the typing, the further
  * the head has come round.
  */
-import { childPath, isHidden, lookup, realmOf, resolvePath } from '$lib/content/fs';
+import { childPath, lookup, realmOf, resolvePath } from '$lib/content/fs';
 import { HUB_ID } from '$lib/content/locations';
 
 export type Facing = {
@@ -43,9 +43,9 @@ export const facingFor = (
 	const node = lookup(folder);
 	if (!partial || partial === '.' || partial === '..' || partial === '~' || node?.kind !== 'dir')
 		return undefined;
-	const visible = node.children.filter((c) => isHidden(partial) || !isHidden(c.name));
-	const exact = visible.find((c) => c.name === partial);
-	const matches = exact ? [exact] : visible.filter((c) => c.name.startsWith(partial));
+	// a hidden name begins with its dot, so nothing hidden is found until the dot is typed
+	const exact = node.children.find((c) => c.name === partial);
+	const matches = exact ? [exact] : node.children.filter((c) => c.name.startsWith(partial));
 	if (matches.length !== 1) return undefined;
 	const path = childPath(folder, matches[0].name);
 	const strength = sure(partial.length, matches[0].name.length);
