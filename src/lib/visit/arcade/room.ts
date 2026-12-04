@@ -5,9 +5,10 @@
  * nothing here names what watches, and nothing says plainly that you are watched.
  *
  * Pure: where everything is (in the room's own units, the floor at 0, the doors at the front,
- * `z` running in), and what it looks like.
+ * `z` running in), what it looks like, and what it is for (what is done with it is `acts.ts`).
  */
 import type { Vec3Tuple } from '$lib/engine/shared/math';
+import type { Thing as PlaceThing } from '$lib/kit/explore';
 
 export const SPOTS = ['door', 'wall', 'change', 'row', 'claw', 'booth', 'counter', 'back'] as const;
 export type Spot = (typeof SPOTS)[number];
@@ -19,15 +20,11 @@ export const DOORS = { x: -14, half: 4.5, high: 9 } as const;
 /** How high the eyes are over the floor (as in the street). */
 export const EYES = 7.5;
 
-export type Thing = {
-	id: string;
+/** A thing in the room: a thing of a place to explore, at a spot, and where it is for the head. */
+export type Thing = PlaceThing<Spot> & {
 	spot: Spot;
 	/** Where it is, for the head to turn to. */
 	at: Vec3Tuple;
-	/** What it looks like. */
-	look: string;
-	/** What is written on it, if anything. */
-	text?: string[];
 };
 
 /** Where the feet stand at each spot, and what the eyes rest on there. */
@@ -57,33 +54,52 @@ export const THINGS: readonly Thing[] = [
 		id: 'doors',
 		spot: 'door',
 		at: [DOORS.x, 5, 0],
-		look: 'glass doors, rain running down them, the street’s signs bleeding through in smears of colour.'
+		look: 'glass doors, rain running down them, the street’s signs bleeding through in smears of colour.',
+		use: 'they slide open as you step up, and shut again as you step back. cd .. goes out.',
+		keep: 'they are doors.'
 	},
 	{
 		id: 'rain',
 		spot: 'door',
 		at: [DOORS.x + 3, 6, 0],
-		look: 'it is coming down hard out there. in here it is warm and it smells of ozone and old carpet.'
+		look: 'it is coming down hard out there. in here it is warm and it smells of ozone and old carpet.',
+		use: 'you put a hand flat to the glass. cold. the rain runs on down past it.',
+		keep: 'it is on the other side of the glass.'
 	},
 	{
 		id: 'scores',
 		spot: 'wall',
 		at: [-23.5, 7, 27],
 		look: 'a tall board of high scores, lit from behind. the names go back a long way.',
-		text: ['HIGH SCORES', 'the board flickers too fast to read just now.']
+		text: ['HIGH SCORES', 'the board flickers too fast to read just now.'],
+		verb: 'cat',
+		use: 'it is a board. it only shows what has been done.',
+		keep: 'it is bolted to the wall, floor to ceiling.'
 	},
 	{
 		id: 'changer',
 		spot: 'change',
 		at: [5, 4, 1],
 		look: 'a change machine, its slot lit: FREE PLAY TONIGHT.',
-		text: ['FREE PLAY TONIGHT', 'TOKENS FOR PRIZES ONLY']
+		text: ['FREE PLAY TONIGHT', 'TOKENS FOR PRIZES ONLY'],
+		verb: 'use',
+		keep: 'it is the size of a fridge, and bolted down.'
+	},
+	{
+		id: 'token',
+		spot: 'change',
+		at: [5, 3, 2.6],
+		look: 'a brass token, IRIS stamped on one side, a ring round a dot on the other.',
+		verb: 'take',
+		appears: true
 	},
 	{
 		id: 'bench',
 		spot: 'change',
 		at: [-2, 1.5, 1.5],
-		look: 'a bench along the window. the cushion is still warm, though nobody is sitting on it.'
+		look: 'a bench along the window. the cushion is still warm, though nobody is sitting on it.',
+		use: 'you sit a moment and watch the rain. then you get up again.',
+		keep: 'it is bolted to the floor.'
 	},
 	...CABINETS.map((c): Thing => ({
 		id: c.id,
@@ -93,44 +109,85 @@ export const THINGS: readonly Thing[] = [
 			'dead' in c
 				? `${c.title}, dark. a note is taped across its screen.`
 				: `${c.title}, its screen running its attract loop in big chunky pixels.`,
-		text: ['dead' in c ? 'OUT OF ORDER. DO NOT UNPLUG.' : `${c.title}  ·  INSERT COIN`]
+		text: ['dead' in c ? 'OUT OF ORDER. DO NOT UNPLUG.' : `${c.title}  ·  FREE PLAY`],
+		verb: 'play',
+		keep: 'it is a cabinet the weight of a car.'
 	})),
 	{
 		id: 'claw',
 		spot: 'claw',
 		at: [19, 5, 28],
 		look: 'GRAB.EXE, a claw machine stuffed with prizes. the claw hangs perfectly still.',
-		text: ['GRAB.EXE', 'EVERY PLAY A WINNER*', '*terms apply']
+		text: ['GRAB.EXE', 'ONE TOKEN A GRAB', 'EVERY PLAY A WINNER*', '*terms apply'],
+		verb: 'use',
+		keep: 'the prizes are behind glass. that is what the claw is for.'
+	},
+	{
+		id: 'prize',
+		spot: 'claw',
+		at: [17, 3.5, 27],
+		look: 'something has dropped into the chute.',
+		verb: 'take',
+		appears: true
 	},
 	{
 		id: 'booth',
 		spot: 'booth',
 		at: [10, 5, 52],
-		look: 'a photo booth with a curtain half drawn. sample strips are pinned beside it.'
+		look: 'a photo booth with a curtain half drawn. sample strips are pinned beside it.',
+		text: ['PHOTO · 4 POSES', 'LOOK AT THE LENS'],
+		verb: 'use',
+		keep: 'you would need a van.'
+	},
+	{
+		id: 'samples',
+		spot: 'booth',
+		at: [13.2, 6, 51],
+		look: 'sample strips pinned beside the booth: strangers mid-blink, mid-laugh, one pulling a face.',
+		use: 'you straighten one. the pin is loose.',
+		keep: 'they are the booth’s, pinned up for show.'
+	},
+	{
+		id: 'strip',
+		spot: 'booth',
+		at: [11.5, 4.8, 49.6],
+		look: 'a photo strip, still warm from the printer.',
+		verb: 'take',
+		appears: true
 	},
 	{
 		id: 'jukebox',
 		spot: 'booth',
 		at: [1.5, 4, 54],
-		look: 'a jukebox, chrome and neon, a track already spinning.'
+		look: 'a jukebox, chrome and neon, a track already spinning.',
+		verb: 'use',
+		keep: 'it is bolted down, and it would miss its room.'
 	},
 	{
 		id: 'prizes',
 		spot: 'counter',
 		at: [16, 6, 0.8],
-		look: 'shelves of prizes behind the counter: plush, badges, keyrings, all with the same logo.'
+		look: 'shelves of prizes behind the counter: plush, badges, keyrings, all with the same logo.',
+		use: 'they are behind the counter. the counter swaps them for tickets.',
+		keep: 'they are behind the counter. the counter swaps them for tickets.'
 	},
 	{
 		id: 'bell',
 		spot: 'counter',
 		at: [13, 3.8, 3],
-		look: 'a brass bell on the counter. RING FOR SERVICE.'
+		look: 'a brass bell on the counter. RING FOR SERVICE.',
+		text: ['RING FOR SERVICE'],
+		verb: 'use',
+		keep: 'it is screwed to the counter.'
 	},
 	{
 		id: 'staff-door',
 		spot: 'back',
 		at: [-16, 4.5, 56],
-		look: 'a door marked STAFF ONLY. no handle on this side.'
+		look: 'a door marked STAFF ONLY. no handle on this side.',
+		text: ['STAFF ONLY'],
+		use: 'no handle on this side. you push; it does not move.',
+		keep: 'it is a door.'
 	},
 	{
 		id: 'corkboard',
@@ -141,9 +198,46 @@ export const THINGS: readonly Thing[] = [
 			'LOST: one umbrella, black',
 			'TOURNAMENT NIGHT: every night',
 			'please do not tap the glass'
-		]
+		],
+		verb: 'cat',
+		use: 'you lift a notice. there is an older one under it, and another under that.',
+		keep: 'they are pinned three deep. you leave them.'
+	},
+	{
+		id: '.note',
+		spot: 'back',
+		at: [-7.5, 4.5, 56],
+		look: 'a folded note pushed in behind the corkboard, out of sight.',
+		text: [
+			'if you found this, you looked where nobody looks.',
+			'ls -a shows what is kept out of sight. keep doing it.',
+			'- a friend'
+		],
+		verb: 'cat',
+		keep: 'you leave it where it was, for the next one.',
+		hidden: true
 	}
 ];
+
+/** What the claw can win, in the order it gives them. */
+export const PRIZES: readonly { id: string; look: string }[] = [
+	{ id: 'keychain', look: 'an IRIS keychain: a neon ring round a dot, on a little chain.' },
+	{ id: 'figure', look: 'a capsule-toy figure: a little cyber-runner, one of a set of six.' },
+	{ id: 'globe', look: 'a snow globe of the street at night, rain instead of snow.' },
+	{ id: 'stickers', look: 'a sheet of SMILE! stickers: cute faces and a little camera.' },
+	{ id: 'shirt', look: 'a t-shirt folded small, IRIS · ALWAYS OPEN in chrome across it.' }
+];
+
+/** The jukebox's tracks (working titles; their music comes with the cabinets' screens). */
+export const TRACKS = [
+	'Interstate Neon',
+	'Static Bloom',
+	'Echo Park 2084',
+	'Electric Rain',
+	"Yesterday's Grid",
+	'Overdrive Heart',
+	'Underpass'
+] as const;
 
 /** What each spot looks like, taken in as a whole. */
 export const SPOT_LOOKS: Record<Spot, string> = {
@@ -157,5 +251,7 @@ export const SPOT_LOOKS: Record<Spot, string> = {
 	back: 'the back wall: a staff door, and a corkboard of notices.'
 };
 
-export const thingsAt = (spot: Spot) => THINGS.filter((t) => t.spot === spot);
+/** The things always at a spot, not hidden (what is only there some of the time is not). */
+export const thingsAt = (spot: Spot) =>
+	THINGS.filter((t) => t.spot === spot && !t.appears && !t.hidden);
 export const findThing = (id: string) => THINGS.find((t) => t.id === id);

@@ -38,7 +38,7 @@ export const publish = (events: EventBus<Events>, { watcher, story }: Announcers
 				case 'regarded':
 					return events.emit('opening.regarded', { place: fact.place, thing: fact.thing });
 				case 'acted':
-					return events.emit('opening.acted', { gesture: fact.gesture });
+					return events.emit('opening.acted', { gesture: fact.gesture, deed: fact.deed });
 				case 'travelled':
 					return events.emit('opening.travelled', { from: fact.from, to: fact.to });
 			}

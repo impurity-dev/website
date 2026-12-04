@@ -109,11 +109,12 @@ export class ArcadeRealm implements Realm {
 
 	/** The things in view, so that looking at one offers the command. */
 	sights = (): Sight[] =>
-		THINGS.filter((t) => t.spot === this.spot).map((t) => ({
+		THINGS.filter((t) => t.spot === this.spot && !t.appears && !t.hidden).map((t) => ({
 			key: t.id,
 			at: t.at,
 			label: t.id,
-			command: `look ${t.id}`
+			// what it is for: use the changer, play a cabinet, read the scores
+			command: `${t.verb ?? 'look'} ${t.id}`
 		}));
 
 	entry = (): Pose => defaultEntry(standAt('door'));

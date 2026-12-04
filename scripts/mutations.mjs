@@ -2362,5 +2362,40 @@ export const MUTATIONS = [
 		find: "expire: () => 'folded',",
 		replace: 'expire: () => undefined,',
 		tests: ['src/lib/kit/shell/log-view']
+	},
+	{
+		name: 'the claw never slips',
+		file: 'src/lib/visit/arcade/acts.ts',
+		find: 'if (grabs === 1)',
+		replace: 'if (false)',
+		tests: ['src/lib/visit/arcade']
+	},
+	{
+		name: 'a winning grab costs nothing',
+		file: 'src/lib/visit/arcade/acts.ts',
+		find: 'state: { ...state, tokens: state.tokens - 1, grabs, chute, won: state.won + 1 },',
+		replace: 'state: { ...state, grabs, chute, won: state.won + 1 },',
+		tests: ['src/lib/visit/arcade']
+	},
+	{
+		name: 'taking the tokens leaves them in the tray',
+		file: 'src/lib/visit/arcade/acts.ts',
+		find: 'tokens: state.tokens + state.tray,\n\t\t\t\t\ttray: 0',
+		replace: 'tokens: state.tokens + state.tray,\n\t\t\t\t\ttray: state.tray',
+		tests: ['src/lib/visit/arcade']
+	},
+	{
+		name: 'what is hidden is listed',
+		file: 'src/lib/kit/explore/place.ts',
+		find: '.filter((t) => t.spot === spot && (all || !t.hidden))',
+		replace: '.filter((t) => t.spot === spot)',
+		tests: ['src/lib/kit/explore', 'src/lib/visit/arcade']
+	},
+	{
+		name: 'a place forgets what was done in it',
+		file: 'src/lib/kit/explore/explorer.ts',
+		find: 'this.own = response.state;',
+		replace: '',
+		tests: ['src/lib/kit/explore', 'src/lib/visit/arcade', 'src/lib/visit/story']
 	}
 ];
