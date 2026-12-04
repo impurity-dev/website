@@ -13,6 +13,7 @@
 	import { collection } from '$lib/kit/rewards';
 	import { createGameCommands } from './game-commands';
 	import { hubOwns } from '$lib/visit/city/hub';
+	import { createLogView, type LogView } from '$lib/kit/shell';
 	import { SECTIONS } from '$lib/sims/topology';
 	import { SPEAKERS } from '$lib/visit/story';
 	import { aimFor, facingFor } from '$lib/kit/shell';
@@ -59,10 +60,23 @@
 	let dir = $state('/');
 	/** Lines typed this visit, for `history` and the arrow keys. */
 	const typed: string[] = [];
-	/** The command just run asked for the log to be shown, or folded away. */
-	let asked: boolean | undefined;
 	/** The command just run put something on show in the world. */
 	let showing = false;
+	/** The opening walked the visitor somewhere while the command ran. */
+	let walked = false;
+
+	/** How much of the log is on show (`kit/shell/log-view.ts`): folded, a peek, or all of it. */
+	const log = createLogView();
+	let logView = $state<LogView>('folded');
+	let peekTimer: ReturnType<typeof setTimeout> | undefined;
+	log.machine.onChange(({ to }) => {
+		logView = to;
+		clearTimeout(peekTimer);
+		// a peek is a moment's reading: it goes by itself
+		if (to === 'peeking')
+			peekTimer = setTimeout(() => log.send({ type: 'expire' }), log.stay * 1000);
+	});
+	log.start();
 	let theme = $state(loadTheme(typeof window === 'undefined' ? undefined : window.localStorage));
 	const navigate = (move: { from: string; to: string }) => {
 		// going somewhere else ends any fight
@@ -119,7 +133,7 @@
 			if (!watcher.snapshot().ghost) dispatcher.dispatch('watcher.provoke', {});
 		},
 		open: (href) => void window.open(href, '_blank', 'noopener,noreferrer'),
-		log: (shown) => (asked = shown),
+		log: (shown) => void log.send({ type: 'choose', open: shown }),
 		hub: {
 			owns: hubOwns,
 			exec: (name, path, long) =>
@@ -247,7 +261,7 @@
 			if (answer === 'rejected') terminal.error('rejected: type it exactly');
 			if (answer === 'ghosted') {
 				terminal.print("ghost mode on. type 'ghost' again to leave it.");
-				collapsed = false;
+				log.send({ type: 'said', lines: 1, error: false });
 			}
 			input = '';
 			scrollToBottom();
@@ -268,7 +282,7 @@
 		terminal.input(line);
 		const before = lines.length;
 		showing = false;
-		asked = undefined;
+		walked = false;
 		// what the opening says to it arrives as `opening.said`, printed as it is heard
 		const reply = dispatcher.ask('opening.input', { line, unseen: watcher.snapshot().ghost }) ?? {
 			handled: false
@@ -280,13 +294,15 @@
 		// the fight is watched in the world, not in the log
 		if (name === 'blackout' && blackout.open) showing = true;
 		if (lines.slice(before).some((l) => l.type === 'stderr')) sound.play('error');
-		// Open the log so output can be read; travelling stays collapsed to show the flight.
-		// during the opening the log opens only when a command has something to show
-		// something shown in the world is looked at there, so the log folds out of its way
-		const failed = lines.slice(before).some((l) => l.type === 'stderr');
-		if (navigation.cwd === cwd || showing) collapsed = reply.handled || (showing && !failed);
-		// `open` and `close` have the last word
-		if (asked !== undefined) collapsed = !asked;
+		// One rule for the log (`log-view.ts`): what happens in the world clears the way for it;
+		// then a short answer peeks and a long one opens, and the visitor's own choice holds.
+		const said = lines.slice(before).filter((l) => l.type !== 'input');
+		const failed = said.some((l) => l.type === 'stderr');
+		const travelled = navigation.cwd !== cwd;
+		if (travelled || showing || walked) log.send({ type: 'acted' });
+		// a trip or something shown is looked at out there; a walk's few words still peek
+		if (!((travelled || showing) && !failed))
+			log.send({ type: 'said', lines: said.length, error: failed });
 		cwd = navigation.cwd;
 		dir = navigation.dir;
 		scrollToBottom();
@@ -294,10 +310,9 @@
 
 	// What the opening says, to a line typed or by itself, goes in the log.
 	$effect(() =>
-		events.on('opening.said', ({ lines: said, error, show }) => {
+		events.on('opening.said', ({ lines: said, error }) => {
 			said.forEach((text) => terminal.print(text));
 			if (error) terminal.error(error);
-			if (show) asked = true;
 		})
 	);
 
@@ -360,24 +375,17 @@
 
 	const focusInput = () => view?.focus();
 
-	/** Collapsed hides the output log; the prompt line always stays so you can type. */
-	let collapsed = $state(true);
+	// the opening walking the visitor counts as acting in the world
+	$effect(() => events.on('opening.stood', () => (walked = true)));
 
 	const accent = $derived(theme.accent ?? toHex(getLocation(cwd)?.accent ?? [0.2, 1, 0.4]));
 
-	/** Whether the log was open when something on the way struck, to open it again after. */
-	let wasOpen = false;
 	// what dives at you is out in the world: the log folds out of its way until it is over
 	$effect(() => {
 		const off = [
-			events.on('ambush.struck', () => {
-				wasOpen = !untrack(() => collapsed);
-				collapsed = true;
-			}),
+			events.on('ambush.struck', () => void log.send({ type: 'aside' })),
 			events.on('watcher.acted', ({ what }) => {
-				if (what !== 'evaded' && what !== 'escaped' && what !== 'seen') return;
-				if (wasOpen) collapsed = false;
-				wasOpen = false;
+				if (what === 'evaded' || what === 'escaped' || what === 'seen') log.send({ type: 'back' });
 			})
 		];
 		return () => off.forEach((release) => release());
@@ -465,7 +473,9 @@
 <TerminalView
 	bind:this={view}
 	bind:input
-	bind:collapsed
+	view={logView}
+	ontoggle={() => log.send({ type: 'toggle' })}
+	onfold={() => log.send({ type: 'fold' })}
 	{lines}
 	who="{username}@{appName}"
 	{dir}
@@ -474,7 +484,10 @@
 	history={typed}
 	complete={(line) => complete(line, navigation.dir, Object.keys(commands), undefined, ['resume'])}
 	onenter={command}
-	onoptions={(options) => terminal.print(options.join('  '))}
+	onoptions={(options) => {
+		terminal.print(options.join('  '));
+		log.send({ type: 'said', lines: 1, error: false });
+	}}
 	{meta}
 	offer={$watcher.encounter ? undefined : offer}
 	hint={(line) =>

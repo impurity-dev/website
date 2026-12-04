@@ -2341,5 +2341,26 @@ export const MUTATIONS = [
 		find: 'clearing: { along: 105, radius: 235 }',
 		replace: 'clearing: { along: 105, radius: 150 }',
 		tests: ['src/lib/visit/street/street']
+	},
+	{
+		name: 'a short answer opens the whole log',
+		file: 'src/lib/kit/shell/log-view.ts',
+		find: "if (lines > PEEK.lines && chosen !== 'closed') return 'open';",
+		replace: "if (chosen !== 'closed') return 'open';",
+		tests: ['src/lib/kit/shell/log-view']
+	},
+	{
+		name: 'a log the visitor opened folds when they act',
+		file: 'src/lib/kit/shell/log-view.ts',
+		find: "acted: () => (chosen === 'open' ? undefined : 'folded'),",
+		replace: "acted: () => 'folded',",
+		tests: ['src/lib/kit/shell/log-view']
+	},
+	{
+		name: 'a peek never goes',
+		file: 'src/lib/kit/shell/log-view.ts',
+		find: "expire: () => 'folded',",
+		replace: 'expire: () => undefined,',
+		tests: ['src/lib/kit/shell/log-view']
 	}
 ];

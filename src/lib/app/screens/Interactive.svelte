@@ -8,6 +8,20 @@
 		terminalHidden?: boolean;
 	};
 	let { viewport, terminal, terminalHidden = false }: Props = $props();
+
+	/** How tall the docked terminal is now, so what floats over the world can sit above it. */
+	let dock: HTMLDivElement;
+	$effect(() => {
+		const root = document.documentElement;
+		const watch = new ResizeObserver(([entry]) =>
+			root.style.setProperty('--dock-height', `${Math.round(entry.contentRect.height)}px`)
+		);
+		watch.observe(dock);
+		return () => {
+			watch.disconnect();
+			root.style.removeProperty('--dock-height');
+		};
+	});
 </script>
 
 <!-- The world fills the screen; the terminal docks over its bottom edge. -->
@@ -15,7 +29,11 @@
 	<div class="absolute inset-0">
 		{@render viewport?.()}
 	</div>
-	<div class="dock absolute inset-x-0 bottom-0 z-10" class:hidden-away={terminalHidden}>
+	<div
+		bind:this={dock}
+		class="dock absolute inset-x-0 bottom-0 z-10"
+		class:hidden-away={terminalHidden}
+	>
 		{@render terminal?.()}
 	</div>
 </div>
