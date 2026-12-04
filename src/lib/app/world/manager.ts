@@ -10,7 +10,8 @@ import {
 	type SceneContext
 } from '@babylonjs/lite';
 import type { EntryController, Stand } from './entry';
-import type { LookId, Place, Station } from '$lib/features/opening';
+import type { Place, Station } from '$lib/visit/story';
+import type { LookId } from '$lib/visit/street';
 import { WORLD_MOOD, type Atmosphere } from '../atmosphere';
 import type { Messaging } from '../messages';
 import { createLifecycle } from './lifecycle';

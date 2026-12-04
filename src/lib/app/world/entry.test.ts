@@ -6,8 +6,8 @@ import { EventBus } from '$lib/core/messaging/bus';
 import type { Events } from '../messages';
 import type { Pose } from '$lib/engine/cameras/director';
 import { ShaderManager } from '$lib/engine/shaders/manager';
-import type { WatcherSnapshot } from '$lib/features/watcher/watcher';
-import { INTRO, introSnapshot } from '$lib/features/city/intro';
+import type { WatcherSnapshot } from '$lib/kit/watcher/watcher';
+import { INTRO, introSnapshot } from '$lib/visit/city/realm/intro';
 import {
 	durationOf,
 	PORTAL_TIMING,
@@ -16,7 +16,7 @@ import {
 	TRANSITION_DURATION
 } from '$lib/engine/scene/transition';
 import { CameraController } from '$lib/engine/cameras/controller';
-import { EYES, FEET, SHORE_LENGTH } from '$lib/features/opening/shore';
+import { EYES, FEET, SHORE_LENGTH } from '$lib/visit/later/shore';
 import { EntryController, type CoverListener, type IntroListener } from './entry';
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
@@ -46,21 +46,23 @@ const { realms, fakeRealm } = vi.hoisted(() => {
 	return { realms, fakeRealm };
 });
 
-vi.mock('$lib/features/city/metropolis', () => ({
+vi.mock('$lib/visit/city/realm/metropolis', () => ({
 	CityRealm: { create: vi.fn(async () => fakeRealm('hub')) }
 }));
-vi.mock('$lib/features/places/about', () => ({ createAboutRealm: () => fakeRealm('about') }));
-vi.mock('$lib/features/places/archive', () => ({
+vi.mock('$lib/visit/city/places/about', () => ({ createAboutRealm: () => fakeRealm('about') }));
+vi.mock('$lib/visit/city/places/archive', () => ({
 	createExperienceRealm: () => fakeRealm('experience')
 }));
-vi.mock('$lib/features/places/projects', () => ({
+vi.mock('$lib/visit/city/places/projects', () => ({
 	createProjectsRealm: () => fakeRealm('projects')
 }));
-vi.mock('$lib/features/places/skills', () => ({ createSkillsRealm: () => fakeRealm('skills') }));
-vi.mock('$lib/features/opening/safehouse', () => ({
+vi.mock('$lib/visit/city/places/skills', () => ({ createSkillsRealm: () => fakeRealm('skills') }));
+vi.mock('$lib/visit/later/safehouse', () => ({
 	createSafehouseRealm: () => fakeRealm('safehouse')
 }));
-vi.mock('$lib/features/places/contact', () => ({ createContactRealm: () => fakeRealm('contact') }));
+vi.mock('$lib/visit/city/places/contact', () => ({
+	createContactRealm: () => fakeRealm('contact')
+}));
 vi.mock('$lib/engine/scene/rendering', () => ({
 	RenderingManager: vi.fn(
 		class {

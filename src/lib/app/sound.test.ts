@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '$lib/core/messaging/bus';
 import { TRIP } from '$lib/engine/scene/transition';
-import { Watcher } from '$lib/features/watcher';
-import type { SoundEngine } from '$lib/features/audio';
+import { Watcher } from '$lib/kit/watcher';
+import type { SoundEngine } from '$lib/kit/audio';
 import type { Events } from './messages';
 import { directSound, SCENE_OF } from './sound';
 

@@ -4,8 +4,8 @@
  */
 import type { EventBus } from '$lib/core/messaging/bus';
 import type { Events } from './messages';
-import type { Story } from '$lib/features/opening';
-import type { Watcher } from '$lib/features/watcher';
+import type { Story } from '$lib/visit/story';
+import type { Watcher } from '$lib/kit/watcher';
 
 export type Announcers = { watcher?: Watcher; story?: Story };
 

@@ -1,10 +1,13 @@
 /**
  * Holds the package layout to its rules, so it cannot drift:
  *
- *   routes → app → features → engine → content → core
+ *   routes → app → visit / resume → kit → sims, engine → content → core
  *
- * A layer may use itself and anything to its right. Features do not depend on each other
- * in circles, and reach one another only through what each chooses to show.
+ * A layer may use only what `USES` lists for it. Within `kit`, `sims` and `visit` each folder
+ * is a unit: units do not depend on each other in circles and reach one another only through
+ * what each chooses to show. `visit` holds the visit's chapters, one folder each (the city's
+ * parts are one chapter); a chapter never reaches into another, but for the few ways listed
+ * in `CROSSINGS`, each with the reason it is there.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -63,7 +66,17 @@ const importsOf = (file: string): Import[] =>
 	});
 const GRAPH = new Map(FILES.map((file) => [file, importsOf(file)]));
 
-const LAYERS = ['core', 'content', 'engine', 'features', 'app', 'routes'] as const;
+const LAYERS = [
+	'core',
+	'content',
+	'engine',
+	'sims',
+	'kit',
+	'visit',
+	'resume',
+	'app',
+	'routes'
+] as const;
 type Layer = (typeof LAYERS)[number];
 const layerOf = (file: string): Layer | undefined => {
 	const [first, second] = file.split('/');
@@ -71,10 +84,42 @@ const layerOf = (file: string): Layer | undefined => {
 	return LAYERS.find((layer) => layer === name);
 };
 
-/** The feature a file belongs to. Each simulation counts as one. */
-const featureOf = (file: string) => /^lib\/features\/(simulations\/[^/]+|[^/]+)\//.exec(file)?.[1];
+/** What each layer may use, besides itself. */
+const USES: Record<Layer, readonly Layer[]> = {
+	core: [],
+	content: ['core'],
+	engine: ['content', 'core'],
+	sims: ['content', 'core'],
+	kit: ['engine', 'sims', 'content', 'core'],
+	visit: ['kit', 'engine', 'sims', 'content', 'core'],
+	resume: ['kit', 'sims', 'content', 'core'],
+	app: ['visit', 'resume', 'kit', 'engine', 'sims', 'content', 'core'],
+	routes: ['app', 'visit', 'resume', 'kit', 'engine', 'sims', 'content', 'core']
+};
 
-/** What a feature shows: its rules, its screens and its part of the 3D world. */
+/** The unit a file belongs to: a folder of `kit`, `sims` or `visit` (each part of the city one), or the résumé. */
+const unitOf = (file: string) =>
+	/^lib\/(visit\/city\/[^/]+|(?:kit|sims|visit)\/[^/]+|resume)\//.exec(file)?.[1];
+
+/** The chapter of the visit a file belongs to (the city's parts are all the city's). */
+const chapterOf = (file: string) => /^lib\/visit\/([^/]+)\//.exec(file)?.[1];
+
+/**
+ * The only ways one chapter reaches into another, and why. Each is meant to go: a new one
+ * needs a reason here, and the owner's say.
+ */
+const CROSSINGS: Record<string, string> = {
+	// the opening's machine: each chapter it plays is a child state of one of its beats
+	'story -> street': 'the street is the roam beat’s place',
+	'story -> arcade': 'the arcade is the arcade beat’s place',
+	// kept as it was until it is redone
+	'later -> street': 'the approach and the causeway are measured from the street',
+	// the street and the water are drawn by the city's realm, as they stand in its world
+	'city -> street': 'the city draws the street (until it takes it as a part from outside)',
+	'city -> later': 'the city draws the causeway and the wrecks (until they are redone)'
+};
+
+/** What a unit shows: its rules, its screens and its part of the 3D world. */
 const DOORS = ['index.ts', 'ui.ts', 'world.ts'];
 
 const edges = () =>
@@ -127,21 +172,36 @@ describe('the package layout', () => {
 		).toEqual([]);
 	});
 
-	it('lets a layer use only itself and those beneath it', () => {
-		const upward = edges()
+	it('lets a layer use only itself and what it is allowed to', () => {
+		const wrong = edges()
 			.filter(({ from, to }) => {
 				const a = layerOf(from);
 				const b = layerOf(to);
-				return a && b && LAYERS.indexOf(b) > LAYERS.indexOf(a);
+				return a && b && a !== b && !USES[a].includes(b);
 			})
 			.map(({ from, to }) => `${from} -> ${to}`);
-		expect(upward).toEqual([]);
+		expect(wrong).toEqual([]);
 	});
 
-	it('has no features that depend on each other in a circle', () => {
+	it('keeps each chapter of the visit to itself, but for the crossings listed', () => {
+		const crossed = new Set<string>();
+		const wrong = edges()
+			.filter(({ from, to }) => {
+				const [a, b] = [chapterOf(from), chapterOf(to)];
+				if (!a || !b || a === b) return false;
+				crossed.add(`${a} -> ${b}`);
+				return !Object.hasOwn(CROSSINGS, `${a} -> ${b}`);
+			})
+			.map(({ from, to }) => `${from} -> ${to}`);
+		expect(wrong).toEqual([]);
+		// and a crossing no longer made comes off the list
+		expect(Object.keys(CROSSINGS).filter((c) => !crossed.has(c))).toEqual([]);
+	});
+
+	it('has no units that depend on each other in a circle', () => {
 		const uses = new Map<string, Set<string>>();
 		for (const { from, to } of edges()) {
-			const [a, b] = [featureOf(from), featureOf(to)];
+			const [a, b] = [unitOf(from), unitOf(to)];
 			if (a && b && a !== b) uses.set(a, (uses.get(a) ?? new Set()).add(b));
 		}
 		const circles: string[] = [];
@@ -156,20 +216,20 @@ describe('the package layout', () => {
 		expect([...new Set(circles)].slice(0, 5)).toEqual([]);
 	});
 
-	it('reaches into a feature from outside only through what it shows', () => {
+	it('reaches into a unit from outside only through what it shows', () => {
 		const around = edges()
 			.filter(({ from, to }) => {
-				const target = featureOf(to);
-				if (!target || featureOf(from) === target) return false;
-				return !DOORS.some((door) => to === `lib/features/${target}/${door}`);
+				const target = unitOf(to);
+				if (!target || target === 'resume' || unitOf(from) === target) return false;
+				return !DOORS.some((door) => to === `lib/${target}/${door}`);
 			})
 			.map(({ from, to }) => `${from} -> ${to}`);
 		expect(around).toEqual([]);
 	});
 
-	it('keeps screens and the 3D world out of a feature’s rules, and 3D out of its screens', () => {
+	it('keeps screens and the 3D world out of a unit’s rules, and 3D out of its screens', () => {
 		const wrong: string[] = [];
-		for (const file of FILES.filter((f) => featureOf(f))) {
+		for (const file of FILES.filter((f) => unitOf(f) && unitOf(f) !== 'resume')) {
 			const door = file.split('/').at(-1);
 			if (door !== 'index.ts' && door !== 'ui.ts') continue;
 			for (const reached of reach(file, (i) => !i.dynamic)) {
@@ -184,16 +244,15 @@ describe('the package layout', () => {
 	it('never loads the 3D library or the game for the plain résumé', () => {
 		// what arrives with the page; the game is only fetched on request
 		const loaded = reach('routes/resume/+page.svelte', (i) => !i.dynamic);
-		expect(loaded).toContain('lib/features/resume/ResumePage.svelte');
+		expect(loaded).toContain('lib/resume/ResumePage.svelte');
 		expect(loaded.filter(usesBabylon)).toEqual([]);
 		expect(
 			loaded.filter(
 				(f) =>
 					// the one door from outside: it fetches the game only when asked
 					(layerOf(f) === 'app' && f !== 'lib/app/enter.ts') ||
-					/^lib\/features\/(watcher|opening|arcade|explore|search|rewards|blackout|city|places|stealth|audio)\//.test(
-						f
-					)
+					// nothing of the game's own: the visit, or the kit's game parts
+					/^lib\/(visit|kit\/(watcher|stealth|rewards|audio|explore|identity))\//.test(f)
 			)
 		).toEqual([]);
 	});

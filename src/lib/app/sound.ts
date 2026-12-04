@@ -2,11 +2,11 @@ import { get } from 'svelte/store';
 import type { Atmosphere } from './atmosphere';
 import type { EventBus } from '$lib/core/messaging/bus';
 import type { Events } from './messages';
-import type { Watcher, WatcherEvent } from '$lib/features/watcher';
-import { story } from '$lib/features/opening';
-import type { SoundEngine } from '$lib/features/audio';
-import { soundMood } from '$lib/features/audio';
-import type { Effect, Scene } from '$lib/features/audio';
+import type { Watcher, WatcherEvent } from '$lib/kit/watcher';
+import { story } from '$lib/visit/story';
+import type { SoundEngine } from '$lib/kit/audio';
+import { soundMood } from '$lib/kit/audio';
+import type { Effect, Scene } from '$lib/kit/audio';
 import { TRIP } from '$lib/engine/scene/transition';
 
 const WATCHER_SOUNDS: Partial<Record<WatcherEvent, Effect>> = {

@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createExperience } from './director';
-import { Blackout } from '$lib/features/blackout/game';
-import { Story } from '$lib/features/opening/story';
-import { Watcher } from '$lib/features/watcher/watcher';
-import { TerminalManager, type Terminal } from '$lib/features/terminal/terminal';
-import { createCollection } from '$lib/features/rewards/collection';
+import { Blackout } from '$lib/visit/blackout/game';
+import { Story } from '$lib/visit/story/story';
+import { Watcher } from '$lib/kit/watcher/watcher';
+import { TerminalManager, type Terminal } from '$lib/kit/shell/terminal';
+import { createCollection } from '$lib/kit/rewards/collection';
 import { createGameCommands } from './game-commands';
-import { avatar } from '$lib/features/city/avatar';
+import { avatar } from '$lib/visit/city/realm/avatar';
 
 const setup = (location = 'hub') => {
 	const terminal: Terminal = { print: vi.fn(), error: vi.fn(), input: vi.fn(), clear: vi.fn() };

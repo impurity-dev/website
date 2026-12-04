@@ -1,13 +1,13 @@
 /** The shell's words for the city, what is collected in it, and the last fight. */
-import type { Command, Terminal } from '$lib/features/terminal';
-import type { Blackout } from '$lib/features/blackout';
+import type { Command, Terminal } from '$lib/kit/shell';
+import type { Blackout } from '$lib/visit/blackout';
 import type { CommandBus } from '$lib/core/messaging/command-bus';
 import type { Commands, Replies } from './messages';
-import { evidenceFor, REWARDS, rewardFor, type Reward } from '$lib/features/rewards';
+import { evidenceFor, REWARDS, rewardFor, type Reward } from '$lib/kit/rewards';
 import { HUB_ID } from '$lib/content/locations';
 import { STEPS } from '$lib/engine/scene/realm';
-import type { createCollection } from '$lib/features/rewards';
-import { BUILDINGS } from '$lib/features/topology';
+import type { createCollection } from '$lib/kit/rewards';
+import { BUILDINGS } from '$lib/sims/topology';
 
 export type GameHost = {
 	collection: ReturnType<typeof createCollection>;

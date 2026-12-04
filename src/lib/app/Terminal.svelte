@@ -1,21 +1,21 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { Messaging } from './messages';
-	import { TerminalManager, type Line, type Terminal } from '$lib/features/terminal';
-	import { DEFAULT_VOLUME, sound } from '$lib/features/audio';
+	import { TerminalManager, type Line, type Terminal } from '$lib/kit/shell';
+	import { DEFAULT_VOLUME, sound } from '$lib/kit/audio';
 	import { complete, realmOf } from '$lib/content/fs';
-	import { MACHINES } from '$lib/features/topology';
-	import { landmarkNames } from '$lib/features/city';
-	import { fleet } from '$lib/features/watcher';
-	import { DOWN_SECONDS, RESTART_SECONDS, SERVICES, services } from '$lib/features/watcher';
-	import { story } from '$lib/features/opening';
-	import { blackout } from '$lib/features/blackout';
-	import { collection } from '$lib/features/rewards';
+	import { MACHINES } from '$lib/sims/topology';
+	import { landmarkNames } from '$lib/visit/city/realm';
+	import { fleet } from '$lib/kit/watcher';
+	import { DOWN_SECONDS, RESTART_SECONDS, SERVICES, services } from '$lib/kit/watcher';
+	import { story } from '$lib/visit/story';
+	import { blackout } from '$lib/visit/blackout';
+	import { collection } from '$lib/kit/rewards';
 	import { createGameCommands } from './game-commands';
-	import { hubOwns } from '$lib/features/hub';
-	import { SECTIONS } from '$lib/features/topology';
-	import { SPEAKERS } from '$lib/features/opening';
-	import { aimFor, facingFor } from '$lib/features/terminal';
+	import { hubOwns } from '$lib/visit/city/hub';
+	import { SECTIONS } from '$lib/sims/topology';
+	import { SPEAKERS } from '$lib/visit/story';
+	import { aimFor, facingFor } from '$lib/kit/shell';
 	import {
 		arrivalLines,
 		Confirm,
@@ -23,16 +23,16 @@
 		toneOf,
 		createCommands,
 		type NavigationState
-	} from '$lib/features/terminal';
-	import { loadTheme, saveTheme } from '$lib/features/terminal';
-	import { verifyIdentity } from '$lib/features/identity';
-	import { TerminalView } from '$lib/features/terminal/ui';
-	import { hintFor } from '$lib/features/terminal';
-	import { THEMES } from '$lib/features/terminal';
-	import { Challenge } from '$lib/features/watcher/ui';
-	import { RULES } from '$lib/features/watcher';
-	import { watcher } from '$lib/features/watcher';
-	import type { WatcherEvent } from '$lib/features/watcher';
+	} from '$lib/kit/shell';
+	import { loadTheme, saveTheme } from '$lib/kit/shell';
+	import { verifyIdentity } from '$lib/kit/identity';
+	import { TerminalView } from '$lib/kit/shell/ui';
+	import { hintFor } from '$lib/kit/shell';
+	import { THEMES } from '$lib/kit/shell';
+	import { Challenge } from '$lib/kit/watcher/ui';
+	import { RULES } from '$lib/kit/watcher';
+	import { watcher } from '$lib/kit/watcher';
+	import type { WatcherEvent } from '$lib/kit/watcher';
 	import { getLocation, HUB_ID, toHex } from '$lib/content/locations';
 	type Props = {
 		username: string;
