@@ -59,3 +59,20 @@ describe('the shader of a place', () => {
 		expect(options.storageBuffers?.map((b) => b.name)).toEqual(['podState']);
 	});
 });
+
+describe('the shader of the voxel city', () => {
+	it('is given every uniform it reads', () => {
+		vi.mocked(lite.createShaderMaterial).mockClear();
+		const shaders = new ShaderManager();
+		new LatticeSkin({
+			scene: createFakeScene() as never,
+			shaders: shaders as never,
+			voxelManager: new VoxelManager({ engine: {} as never }) as never,
+			cells: [],
+			accent: [1, 0, 0],
+			shader: 'town'
+		});
+		const options = vi.mocked(lite.createShaderMaterial).mock.calls[0][0];
+		expect(undeclaredUniforms(shaders.get('town'), options.uniforms)).toEqual([]);
+	});
+});

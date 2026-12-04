@@ -1,0 +1,258 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { BLOCK_FILL, Material, type Block } from '$lib/engine/voxels/town';
+import { allCoverCells, STATIONS } from './approach';
+import { distanceTo, pointOn, SHORE } from './shore';
+import {
+	ARCADE,
+	BUILDINGS,
+	FINE,
+	FLOOR,
+	GATE,
+	HALF,
+	LENGTH,
+	ROAD,
+	SIGNS,
+	signCharacters,
+	STOREY,
+	streetBlocks,
+	STREET_FEET,
+	STREET_FRAME
+} from './street';
+import { seededRandom } from '$lib/test/random';
+
+const blocks = streetBlocks();
+/** A cube's place in the world. */
+const world = (b: Block) => STREET_FRAME.at(b.at);
+const made = (material: number) => blocks.filter((b) => b.material === material);
+
+describe('the street’s grid', () => {
+	it('turns cubes into the world keeping its handedness, so their faces stay outward', () => {
+		const [x, z] = [STREET_FRAME.x, STREET_FRAME.z];
+		const y = [0, 1, 0];
+		const det =
+			x[0] * (y[1] * z[2] - y[2] * z[1]) -
+			x[1] * (y[0] * z[2] - y[2] * z[0]) +
+			x[2] * (y[0] * z[1] - y[1] * z[0]);
+		expect(det).toBeCloseTo(1);
+		expect(Math.hypot(...x)).toBeCloseTo(1);
+		expect(Math.hypot(...z)).toBeCloseTo(1);
+	});
+
+	it('names the materials as the shader does', () => {
+		const wgsl = readFileSync('src/lib/engine/shaders/wgsl/town.fragment.wgsl', 'utf8');
+		for (const [name, id] of Object.entries(Material)) {
+			const found = new RegExp(`const ${name.toUpperCase()}: f32 = (\\d+)\\.0;`).exec(wgsl);
+			expect(found?.[1], name).toBe(String(id));
+		}
+	});
+});
+
+describe('the street', () => {
+	it('runs from the landing straight away from the city, and stands clear of the water’s wrecks', () => {
+		const [mx, , mz] = STREET_FRAME.at([0, 0, 0]);
+		const [ex, , ez] = STREET_FRAME.at([0, 0, LENGTH]);
+		expect(Math.hypot(ex + 624, ez + 8)).toBeGreaterThan(Math.hypot(mx + 624, mz + 8) + LENGTH - 1);
+		const near = (a: readonly number[], b: readonly number[]) =>
+			Math.hypot(a[0] - b[0], a[2] - b[2]) < 12;
+		const sample = blocks.filter((_, i) => i % 40 === 0).map(world);
+		for (const station of STATIONS.slice(1))
+			expect(sample.some((at) => near(at, station.position))).toBe(false);
+		const wrecks = allCoverCells(seededRandom(1)).filter((c) => c.at[1] > 6);
+		expect(sample.some((at) => wrecks.some((w) => near(at, w.at)))).toBe(false);
+	});
+
+	it('has two rows of buildings of six to twelve storeys, no two neighbours alike', () => {
+		for (const side of [1, -1]) {
+			const row = BUILDINGS.filter((b) => b.side === side);
+			expect(row.length).toBeGreaterThan(4);
+			row.forEach((b, i) => {
+				expect(b.storeys).toBeGreaterThanOrEqual(6);
+				expect(b.storeys).toBeLessThanOrEqual(12);
+				if (i) expect(b.storeys, `${side}:${i}`).not.toBe(row[i - 1].storeys);
+			});
+		}
+		// dressed differently: balconies, fire escapes, setbacks, shutters and glass all appear
+		const styles = BUILDINGS.map((b) => b.style);
+		expect(styles.some((s) => s.balconies)).toBe(true);
+		expect(styles.some((s) => s.fireEscape)).toBe(true);
+		expect(styles.some((s) => s.setback !== undefined)).toBe(true);
+		expect(new Set(styles.map((s) => s.shop)).size).toBe(2);
+		expect(new Set(styles.map((s) => s.window)).size).toBeGreaterThan(1);
+	});
+
+	it('has solid fronts: every slot of every building’s front is filled, windows and all', () => {
+		const key = (side: number, y: number, s: number) =>
+			`${side}:${Math.round(y / FINE)}:${Math.round(s / FINE)}`;
+		const filled = new Set(
+			blocks
+				.filter((b) => Math.abs(b.at[0]) > HALF - 0.1 && Math.abs(b.at[0]) < HALF + 4)
+				.map((b) => key(Math.sign(b.at[0]), b.at[1], b.at[2]))
+		);
+		for (const b of BUILDINGS) {
+			const top = FLOOR + b.storeys * STOREY;
+			for (let s = b.s0 + FINE / 2; s < b.s1 - FINE; s += FINE)
+				for (let y = FLOOR + FINE / 2; y < top - FINE; y += FINE)
+					expect(filled.has(key(b.side, y, s)), `${b.side} ${s} ${y}`).toBe(true);
+		}
+	});
+
+	it('has windows, most dark and some lit warm or cool, and things on the walls and roofs', () => {
+		const lit = made(Material.Warm).length + made(Material.Cool).length;
+		expect(lit).toBeGreaterThan(2000);
+		expect(made(Material.Glass).length).toBeGreaterThan(lit / 2);
+		expect(made(Material.Cool).length).toBeGreaterThan(500);
+		for (const m of [Material.Trim, Material.Metal, Material.Awning, Material.Roof, Material.Stone])
+			expect(made(m).length, String(m)).toBeGreaterThan(500);
+		// on the roofs: something stands over the parapet of most buildings
+		const crowned = BUILDINGS.filter((b) => {
+			const top = FLOOR + b.storeys * STOREY;
+			return blocks.some(
+				(c) =>
+					c.at[1] > top + 2.5 &&
+					c.at[2] > b.s0 &&
+					c.at[2] < b.s1 &&
+					Math.sign(c.at[0]) === b.side &&
+					Math.abs(c.at[0]) < HALF + b.depth
+			);
+		});
+		expect(crowned.length).toBeGreaterThan(BUILDINGS.length / 2);
+	});
+
+	it('has more city behind it, taller, so the view never ends in nothing', () => {
+		for (const side of [1, -1]) {
+			const far = blocks.filter((b) => b.at[0] * side > HALF + 20);
+			expect(far.length).toBeGreaterThan(5000);
+			expect(far.reduce((high, b) => Math.max(high, b.at[1]), 0)).toBeGreaterThan(150);
+		}
+		expect(blocks.some((b) => b.at[2] > LENGTH + 33 && b.at[1] > 100)).toBe(true);
+	});
+
+	it('leaves the way clear: nothing in the eyes from the door to the shut end, and the door open', () => {
+		const solid = blocks.filter((b) => b.material !== Material.Tendril).map(world);
+		for (let s = distanceTo('door'); s <= distanceTo('mouth'); s += 1) {
+			const { at } = pointOn(s);
+			const inTheWay = solid.filter(
+				(c) =>
+					Math.hypot(c[0] - at[0], c[2] - at[2]) < 2.5 && c[1] > at[1] - 0.5 && c[1] < at[1] + 9
+			);
+			expect(inTheWay, `at ${s}`).toEqual([]);
+		}
+		const doorway = blocks.filter(
+			(b) =>
+				b.at[2] > ARCADE.s - 0.5 &&
+				b.at[2] < ARCADE.s + 1.5 &&
+				Math.abs(b.at[0]) < ARCADE.door.half - 1 &&
+				b.at[1] > FLOOR + 1 &&
+				b.at[1] < FLOOR + ARCADE.door.high - 1
+		);
+		expect(doorway).toEqual([]);
+		// lit neon round it, and a lit room inside
+		expect(
+			made(Material.Neon).some(
+				(b) => Math.abs(b.at[0]) < ARCADE.door.half + 1 && b.at[2] < ARCADE.s + 1
+			)
+		).toBe(true);
+		expect(made(Material.Screen).some((b) => b.at[2] > ARCADE.s + 5)).toBe(true);
+	});
+
+	it('has a road under every step, gate to arcade, its top just under the feet', () => {
+		const road = new Set(
+			[...made(Material.Asphalt), ...made(Material.Paint), ...made(Material.Trim)]
+				.filter((b) => b.at[1] < ROAD)
+				.map((b) => `${Math.floor(b.at[0] / FINE)},${Math.floor(b.at[2] / FINE)}`)
+		);
+		for (let s = GATE.s + 1; s < ARCADE.s; s += FINE)
+			for (const u of [-6, -2, 0.4, 3, 6])
+				expect(road.has(`${Math.floor(u / FINE)},${Math.floor(s / FINE)}`), `${u}, ${s}`).toBe(
+					true
+				);
+		// over the sea's floor, so the floor never shows through it
+		expect(Math.min(...made(Material.Asphalt).map((b) => b.at[1] - FINE / 2))).toBe(FLOOR);
+		for (const id of ['door', 'stall', 'mouth'] as const) expect(SHORE[id][1]).toBe(STREET_FEET);
+		expect(STREET_FEET).toBeGreaterThan(ROAD);
+		// the road's slabs are drawn to meet (the shader undoes the gap every cube has)
+		const vertex = readFileSync('src/lib/engine/shaders/wgsl/town.vertex.wgsl', 'utf8');
+		expect(vertex).toContain(`1.0 / ${BLOCK_FILL}`);
+	});
+
+	it('is closed in: from every stand, wherever you look level or a little up, a wall is near', () => {
+		// what stands where, in cells of the coarse grid of the street's own frame
+		const key = (u: number, y: number, s: number) =>
+			`${Math.floor(u / 1.5)},${Math.floor(y / 1.5)},${Math.floor(s / 1.5)}`;
+		const filled = new Set<string>();
+		for (const b of blocks) {
+			if (b.material === Material.Tendril) continue;
+			const half = b.size / 2;
+			for (let u = b.at[0] - half + 0.1; u < b.at[0] + half; u += 0.75)
+				for (let y = b.at[1] - half + 0.1; y < b.at[1] + half; y += 0.75)
+					for (let s = b.at[2] - half + 0.1; s < b.at[2] + half; s += 0.75)
+						filled.add(key(u, y, s));
+		}
+		const [ox, , oz] = STREET_FRAME.at([0, 0, 0]);
+		const local = ([x, , z]: number[]) => {
+			const [dx, dz] = [x - ox, z - oz];
+			return {
+				u: dx * STREET_FRAME.x[0] + dz * STREET_FRAME.x[2],
+				s: dx * STREET_FRAME.z[0] + dz * STREET_FRAME.z[2]
+			};
+		};
+		for (const id of ['mouth', 'stall', 'door'] as const) {
+			const { u, s } = local(SHORE[id]);
+			const eyes = SHORE[id][1] + 6.4;
+			for (const up of [0, 0.08, 0.16])
+				for (let turn = 0; turn < 360; turn += 3) {
+					const a = (turn * Math.PI) / 180;
+					let hit = false;
+					for (let d = 1; d < 200 && !hit; d += 0.75)
+						hit = filled.has(key(u + Math.sin(a) * d, eyes + d * up, s + Math.cos(a) * d));
+					expect(hit, `${id}, ${turn}°, ${up} up`).toBe(true);
+				}
+		}
+		// and turned round at the start, the street is shut a few strides behind you
+		const { u, s } = local(SHORE.mouth);
+		const back = Array.from({ length: 40 }, (_, d) => key(u, SHORE.mouth[1] + 4, s - d));
+		expect(back.some((k) => filled.has(k))).toBe(true);
+	});
+
+	it('grows tentacles into the street, to be shown only once the world has turned', () => {
+		const tentacles = made(Material.Tendril);
+		expect(tentacles.length).toBeGreaterThan(100);
+		expect(tentacles.some((b) => Math.abs(b.at[0]) < HALF - 4)).toBe(true);
+		const roots = tentacles.filter((b) => b.along === 0);
+		expect(roots.every((b) => Math.abs(Math.abs(b.at[0]) - HALF) < 3.6)).toBe(true);
+	});
+
+	it('has lanterns of their own seeds, strung across the street over the eyes', () => {
+		const lanterns = made(Material.Lantern);
+		expect(lanterns.length).toBeGreaterThan(40);
+		// each its own seed: they go out one by one
+		expect(new Set(lanterns.map((b) => b.seed)).size).toBeGreaterThan(20);
+		for (const b of lanterns)
+			if (Math.abs(b.at[0]) < HALF - 7.5) expect(b.at[1]).toBeGreaterThan(STREET_FEET + 6.4);
+	});
+});
+
+describe('the street’s signs', () => {
+	it('are Japanese and English together, each hung in the street', () => {
+		const japanese = SIGNS.filter((s) => new RegExp('[\\u3000-\\u9fff]').test(s.text));
+		expect(japanese.length).toBeGreaterThan(4);
+		expect(SIGNS.length - japanese.length).toBeGreaterThan(2);
+		const [ox, , oz] = STREET_FRAME.at([0, 0, 0]);
+		for (const sign of SIGNS) {
+			const s = (sign.at[0] - ox) * STREET_FRAME.z[0] + (sign.at[2] - oz) * STREET_FRAME.z[2];
+			expect(s, sign.id).toBeGreaterThan(GATE.s);
+			expect(s, sign.id).toBeLessThanOrEqual(ARCADE.s);
+		}
+		expect(SIGNS.map((s) => s.text)).toEqual(expect.arrayContaining(['IRIS', 'アイリス']));
+		expect(SIGNS.filter((s) => s.flicker === 'odd').map((s) => s.text)).toEqual(['見']);
+	});
+
+	it('use only characters the Japanese font was cut down to', () => {
+		const list = 'static/fonts/noto-sans-jp-subset.txt';
+		expect(existsSync(list), `${list} is made by scripts/subset-jp.mjs`).toBe(true);
+		const kept = new Set(readFileSync(list, 'utf8').trim());
+		const missing = [...signCharacters()].filter((c) => /[^\x20-\x7e]/.test(c) && !kept.has(c));
+		expect(missing).toEqual([]);
+	});
+});

@@ -4,6 +4,8 @@
  * on the event bus, never this machine). It belongs to the director, beside the app's own.
  *
  *   hacking → diving → calm → uneasy → turning → angry
+ *                     calm: street ⇄ arcade (where you are while it is calm; the owner,
+ *                     2026-12-04: the mood holds the music, so the arcade's is a state of it)
  *
  * It only ever goes forward through a visit (a step may be skipped, never retraced), and a
  * new visit starts it again. Pure: events in, a state out.
@@ -22,10 +24,24 @@ export type AtmosphereEvent =
 	/** The opening is at a beat (undefined: not running, skipped or over). */
 	| { type: 'beat'; beat: string | undefined }
 	/** In the world, whatever the way in (back from the résumé, say). */
-	| { type: 'entered' };
+	| { type: 'entered' }
+	/** Where the visitor is while it is calm: out in the street or inside the arcade. */
+	| { type: 'where'; where: Where };
+
+export const WHERE = ['street', 'arcade'] as const;
+export type Where = (typeof WHERE)[number];
+
+/** Which of the calm places a beat of the opening is in. */
+export const whereOf = (beat: string | undefined): Where =>
+	beat === 'arcade' ? 'arcade' : 'street';
 
 /** What each beat of the opening makes of the world: free and calm, then noticed, then hunted. */
-const OF_BEAT: Record<string, Atmosphere> = { roam: 'calm', stir: 'uneasy', notice: 'turning' };
+const OF_BEAT: Record<string, Atmosphere> = {
+	roam: 'calm',
+	arcade: 'calm',
+	stir: 'uneasy',
+	notice: 'turning'
+};
 export const atmosphereOf = (beat: string | undefined): Atmosphere =>
 	beat ? (OF_BEAT[beat] ?? 'angry') : 'angry';
 
@@ -39,7 +55,25 @@ export const WORLD_MOOD: Record<Atmosphere, Mood> = {
 	angry: 'angry'
 };
 
+/** While calm: out in the street, or inside the arcade, and back. */
+const createWhere = () =>
+	new Machine<Where, AtmosphereEvent>({
+		id: 'where',
+		initial: 'street',
+		states: {
+			street: {
+				to: ['arcade'],
+				on: { where: (e) => (e.type === 'where' && e.where === 'arcade' ? 'arcade' : undefined) }
+			},
+			arcade: {
+				to: ['street'],
+				on: { where: (e) => (e.type === 'where' && e.where === 'street' ? 'street' : undefined) }
+			}
+		}
+	});
+
 export const createAtmosphere = () => {
+	const where = createWhere();
 	const forward = (from: Atmosphere) => (to: Atmosphere) =>
 		MOODS.indexOf(to) > MOODS.indexOf(from) ? to : undefined;
 	const later = (from: Atmosphere) => MOODS.filter((m) => MOODS.indexOf(m) > MOODS.indexOf(from));
@@ -55,7 +89,7 @@ export const createAtmosphere = () => {
 			...extra
 		}
 	});
-	return new Machine<Atmosphere, AtmosphereEvent>({
+	const machine = new Machine<Atmosphere, AtmosphereEvent>({
 		id: 'atmosphere',
 		initial: 'hacking',
 		states: {
@@ -65,10 +99,12 @@ export const createAtmosphere = () => {
 				entered: () => 'angry'
 			}),
 			diving: state('diving'),
-			calm: state('calm'),
+			calm: { ...state('calm'), child: where },
 			uneasy: state('uneasy'),
 			turning: state('turning'),
 			angry: state('angry')
 		}
 	});
+	/** Where the visitor is while it is calm (the child of `calm`). */
+	return Object.assign(machine, { where });
 };

@@ -78,8 +78,11 @@ The mood of the visit (`app/atmosphere.ts`) through it:
 
 ### 3.1 Arrival on the street
 
-- The dive's light clears and the world forms around you (`materialise`, built). You stand
-  at the mouth of a narrow street at night.
+- The dive's light clears and the world is built in front of you (owner, 2026-12-04): the
+  road spreads from your feet, then every building rises out of it bottom up behind a
+  rippling, glowing front (`engine/effects/build.ts`). You stand on the road at the shut end
+  of a narrow street at night: a building across it, its shutter down (`look shutter`).
+  The street is closed; there is no view out of it.
 - The street:
   - signs stacked down the buildings, paper lanterns and vending machines humming
   - overhead wires, an elevated train crossing the far end now and then, steam from a
@@ -443,9 +446,10 @@ The look and sound the whole tutorial aims at:
 
 - **Where:** it replaces the water roam, west of the harbour (the `OUTSIDE` area). It is
   built from the same lattice as the city, so the turn reaches it like everything else.
-- **Its floor is the sea's floor.** Calm, it is the still Tron grid. When the turn arrives
-  it becomes the moving water. No separate street ground is drawn, which is what makes
-  "the ground becomes water" literal.
+- **Its floor is a road** (owner, 2026-12-04): wet asphalt over the sea's floor, a broken
+  line, a crossing, drain covers. The street is closed off: the arcade at one end, a
+  shuttered building across the other, city all round. **Open for T7:** how the water
+  rising and the first green platform play out now that you stand on a road.
 - **What is built:**
   - two rows of narrow buildings, 6 to 12 storeys, with lit edges in the calm palette
   - lanterns, vending machines (with a glow and a hum), wires and a stall

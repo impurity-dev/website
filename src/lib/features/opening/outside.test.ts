@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createOutside, facingOutside, NOTICE, SPOTS } from './outside';
-import { allCoverCells, LOOK_AT, OUTSIDE, PLATFORM, platformCells } from './approach';
+import { createOutside, facingOutside, LOOKS, SPOTS, THINGS } from './outside';
+import { ahead, allCoverCells, BUOY, LOOK_AT, OUTSIDE } from './approach';
+import { streetBlocks, ROAD, STREET_FRAME } from './street';
+import { Material } from '$lib/engine/voxels/town';
 import { seededRandom } from '$lib/test/random';
-import { Kind, snap } from '$lib/engine/voxels/lattice';
+import { Kind } from '$lib/engine/voxels/lattice';
 import { STATIONS } from './approach';
 
 const out = () => {
@@ -11,56 +13,86 @@ const out = () => {
 	return water;
 };
 
-describe('the water outside', () => {
+describe('the street outside', () => {
 	it('lists what can be made out, and where you are', () => {
-		const water = out();
-		expect(water.hear('ls').lines.join(' ')).toMatch(/jack\.log.*buoy\/.*hull\/.*gates/);
-		expect(water.hear('pwd').lines).toEqual(['/outside/landing']);
+		const street = out();
+		expect(street.hear('ls').lines.join(' ')).toMatch(
+			/jack\.log.*stall\/.*door\/.*vending.*shutter.*IRIS.*no other way out/
+		);
+		expect(street.hear('pwd').lines).toEqual(['/outside/mouth']);
 	});
 
-	it('is waded about with cd, and each place has something to read when you are at it', () => {
-		const water = out();
-		expect(water.hear('cat buoy.log')).toMatchObject({ error: expect.stringMatching(/cd buoy/) });
-		expect(water.hear('cd buoy').lines[0]).toBe('you wade to the buoy.');
-		expect(water.spot).toBe('buoy');
-		expect(water.hear('cat buoy.log').lines.join(' ')).toMatch(/clients seen yesterday/);
-		expect(water.hear('go hull/').lines[0]).toMatch(/hull/);
-		expect(water.hear('cat hull/name.txt').lines.join(' ')).toMatch(/DO NOT LOOK UP/);
-		water.hear('cd ..');
-		expect(water.machine.path()).toEqual(['outside:landing']);
+	it('is walked about with cd, and each place has something to read when you are at it', () => {
+		const street = out();
+		expect(street.hear('cat menu.txt')).toMatchObject({ error: expect.stringMatching(/cd stall/) });
+		expect(street.hear('cd stall').lines[0]).toBe('you walk to the stall.');
+		expect(street.spot).toBe('stall');
+		expect(street.hear('cat menu.txt').lines.join(' ')).toMatch(/NOODLES/);
+		expect(street.hear('go arcade/').lines[0]).toMatch(/arcade's door/);
+		expect(street.spot).toBe('door');
+		expect(street.hear('cat door/hours.txt').lines.join(' ')).toMatch(/ALWAYS OPEN/);
+		street.hear('cd ..');
+		expect(street.machine.path()).toEqual(['outside:mouth']);
 	});
 
-	it('offers no way to the city from out here, however it is asked', () => {
-		for (const line of ['cd about', 'cd /skills', 'go gates', 'cd ~/projects', 'go tower']) {
-			const water = out();
-			const reply = water.hear(line);
-			expect(reply.error, line).toMatch(/no route.*skip/);
-			expect(reply.look).toBe('gates');
-			expect(water.spot).toBe('landing');
+	it('lets you into the arcade once you are at its doors, and not before', () => {
+		const street = out();
+		const walked = street.hear('cd arcade');
+		expect(walked.enter).toBeUndefined();
+		expect(walked.lines.join(' ')).toMatch(/cd arcade again/);
+		expect(street.spot).toBe('door');
+		const reply = street.hear('cd arcade');
+		expect(reply.enter).toBe(true);
+		expect(reply.lines[0]).toMatch(/doors slide open/);
+	});
+
+	it('has a line for every thing that can be looked at', () => {
+		const street = out();
+		for (const thing of THINGS) {
+			const reply = street.hear(`look ${thing}`);
+			expect(reply.error, thing).toBeUndefined();
+			expect(reply.look).toBe(thing);
+			expect(reply.lines[0]).not.toMatch(/^you look at/);
+		}
+		expect(street.hear('look tower').look).toBe('eye');
+	});
+
+	it('offers no way out of the street, however it is asked', () => {
+		for (const line of [
+			'cd about',
+			'cd /skills',
+			'go gates',
+			'cd ~/projects',
+			'go tower',
+			'cd out'
+		]) {
+			const street = out();
+			const reply = street.hear(line);
+			expect(reply.error, line).toMatch(/no route.*shut.*skip/);
+			expect(reply.look).toBe('shutter');
+			expect(street.spot).toBe('mouth');
 		}
 	});
 
-	it('is noticed after enough wading, reading or trying the gates, and not before', () => {
-		const wading = out();
-		for (const spot of ['buoy', 'hull', 'buoy', 'landing']) wading.hear(`cd ${spot}`);
-		expect(wading.noticed).toBe(false);
-		wading.hear('cd pylon');
-		expect(wading.noticed).toBe(true);
-		const trying = out();
-		for (let i = 1; i < NOTICE.gates; i++) trying.hear('cd about');
-		expect(trying.noticed).toBe(false);
-		trying.hear('cd about');
-		expect(trying.noticed).toBe(true);
-		const looking = out();
-		for (let i = 0; i < 20; i++) looking.hear('look tower');
-		for (let i = 0; i < 20; i++) looking.hear('ls');
-		expect(looking.noticed).toBe(false);
+	it('is never noticed in the street, however long it is wandered: the arcade comes first', () => {
+		const street = out();
+		for (const line of [
+			'cd stall',
+			'cat menu.txt',
+			'cd mouth',
+			'cd about',
+			'cd about',
+			'look tower'
+		])
+			expect(street.hear(line).enter, line).toBeUndefined();
+		expect(street.tries).toBe(2);
 	});
 
-	it('can be gone through by taking what is suggested', () => {
-		const water = out();
-		for (let i = 0; i < 12 && !water.noticed; i++) water.hear(water.suggest());
-		expect(water.noticed).toBe(true);
+	it('leads to the arcade by taking what is suggested', () => {
+		const street = out();
+		let entered = false;
+		for (let i = 0; i < 12 && !entered; i++) entered = !!street.hear(street.suggest()).enter;
+		expect(entered).toBe(true);
 	});
 
 	it('leaves other words to others', () => {
@@ -68,74 +100,68 @@ describe('the water outside', () => {
 		expect(out().hear('mount /dev/causeway').ours).toBe(false);
 	});
 
-	it('has a stand for every place, on the water and clear of the city, and a point to look at', () => {
+	it('has a stand for every place, in the street, and a point to look at for everything', () => {
 		for (const spot of SPOTS) {
-			const [x, y] = OUTSIDE[spot].position;
-			expect(x, spot).toBeLessThan(STATIONS[3].position[0] + 40);
-			expect(y).toBeGreaterThanOrEqual(9);
-			expect(LOOK_AT[spot]).toBeDefined();
+			const [, y] = OUTSIDE[spot].position;
+			expect(y).toBeGreaterThanOrEqual(7);
 		}
+		for (const look of LOOKS) expect(LOOK_AT[look], look).toBeDefined();
 		expect(LOOK_AT.eye[1]).toBeGreaterThan(200);
 	});
 });
 
 describe('typing out there', () => {
 	it('turns the head toward what is being named, more surely as it is spelt', () => {
-		expect(facingOutside('cd py')).toMatchObject({ what: 'water:pylon' });
+		expect(facingOutside('cd st')).toMatchObject({ what: 'water:stall' });
 		expect(facingOutside('look eye')).toEqual({ what: 'water:eye', strength: 1 });
-		expect(facingOutside('go w')!.strength).toBeLessThan(1);
+		expect(facingOutside('cd ar')).toMatchObject({ what: 'water:arcade' });
+		expect(facingOutside('look ve')!.strength).toBeLessThan(1);
 		expect(facingOutside('cd nowhere')).toBeUndefined();
 		expect(facingOutside('ls')).toBeUndefined();
 	});
 });
 
-describe('what there is to wade to', () => {
+describe('what there is out on the water', () => {
 	const near = (at: number[], reach: number) =>
 		allCoverCells(seededRandom(2)).filter(
 			(c) => Math.hypot(c.at[0] - at[0], c.at[2] - at[2]) < reach
 		);
 
 	it('stands in the lattice you are drawn in: a buoy, and each wreck', () => {
-		for (const spot of ['buoy', 'hull', 'pylon', 'wheel'] as const)
-			expect(near(LOOK_AT[spot], 14).length, spot).toBeGreaterThan(20);
+		for (const at of [BUOY, ahead(1), ahead(2), ahead(3)])
+			expect(near(at, 14).length, String(at)).toBeGreaterThan(20);
 		// its lamp is a lit cell at the top of the mast, not a door's film with no door's colour
-		const top = near(LOOK_AT.buoy, 6).filter((c) => c.at[1] > 18);
+		const top = near(BUOY, 6).filter((c) => c.at[1] > 18);
 		expect(top.map((c) => c.kind)).toContain(Kind.Road);
 	});
 
-	it('is stood at with the wreck close before you and the city beyond it', () => {
-		for (const [i, spot] of (['hull', 'pylon', 'wheel'] as const).entries()) {
-			const { position, target } = OUTSIDE[spot];
-			expect(target).toEqual(STATIONS[i + 1].target);
-			const wreck = Math.hypot(LOOK_AT[spot][0] - position[0], LOOK_AT[spot][2] - position[2]);
+	it('is stood at on the approach with the wreck close before you and the city beyond it', () => {
+		for (const i of [1, 2, 3]) {
+			const { position } = STATIONS[i];
+			const wreck = Math.hypot(ahead(i)[0] - position[0], ahead(i)[2] - position[2]);
 			expect(wreck).toBeGreaterThan(8);
 			expect(wreck).toBeLessThan(20);
 			// ground underfoot, and nothing in the eyes
-			expect(
-				near(position, 6).filter((c) => c.at[1] > 6),
-				spot
-			).toEqual([]);
+			expect(near(position, 6).filter((c) => c.at[1] > 6)).toEqual([]);
 		}
 	});
 });
 
 describe('where you arrive', () => {
-	it('is a platform under your feet at the landing, lit at its rim, the sea all round', () => {
-		const cells = platformCells();
-		const [, y] = OUTSIDE.landing.position;
-		const [x, z] = [snap(OUTSIDE.landing.position[0]), snap(OUTSIDE.landing.position[2])];
-		const across = (c: { at: number[] }) => Math.hypot(c.at[0] - x, c.at[2] - z);
-		expect(cells.some((c) => across(c) < 1)).toBe(true);
-		expect(Math.max(...cells.map(across))).toBeLessThanOrEqual(PLATFORM.radius);
-		// the top is under the feet, the eyes over it
-		const top = Math.max(...cells.map((c) => c.at[1]));
-		expect(top).toBeLessThan(y - 4);
-		expect(top).toBeGreaterThan(2);
-		const rim = cells.filter((c) => across(c) > PLATFORM.radius - 1.5);
-		expect(rim.length).toBeGreaterThan(12);
-		expect(rim.every((c) => c.kind === Kind.Road)).toBe(true);
-		// and it is drawn with the rest of what stands on the water
-		const drawn = new Set(allCoverCells(seededRandom(2)).map((c) => c.at.join()));
-		expect(cells.every((c) => drawn.has(c.at.join()))).toBe(true);
+	it('is the road at the shut end of the street: no platform, the road under your feet', () => {
+		const [x, y, z] = OUTSIDE.mouth.position;
+		const road = streetBlocks()
+			.filter((b) => b.material === Material.Asphalt || b.material === Material.Paint)
+			.map((b) => STREET_FRAME.at(b.at));
+		const under = road.filter((at) => Math.hypot(at[0] - x, at[2] - z) < 1);
+		expect(under.length).toBeGreaterThan(0);
+		// the eyes a person's height over the road's top
+		expect(y - ROAD).toBeGreaterThan(5);
+		expect(y - ROAD).toBeLessThan(9);
+		// and nothing of ours is drawn there: the green ground starts far out on the water
+		const ours = allCoverCells(seededRandom(2)).filter(
+			(c) => c.kind === Kind.Road && Math.hypot(c.at[0] - x, c.at[2] - z) < 60
+		);
+		expect(ours).toEqual([]);
 	});
 });

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { atmosphereOf, createAtmosphere, WORLD_MOOD, type AtmosphereEvent } from './atmosphere';
+import {
+	atmosphereOf,
+	createAtmosphere,
+	whereOf,
+	WORLD_MOOD,
+	type AtmosphereEvent
+} from './atmosphere';
 
 const run = (...events: AtmosphereEvent[]) => {
 	const machine = createAtmosphere();
@@ -60,5 +66,18 @@ describe('the mood of the visit', () => {
 			turning: 'turning',
 			angry: 'angry'
 		});
+	});
+
+	it('knows, while calm, whether you are out in the street or inside the arcade', () => {
+		const { machine } = run({ type: 'dive' }, beat('roam'));
+		expect(machine.path()).toEqual(['atmosphere:calm', 'where:street']);
+		machine.send({ type: 'where', where: whereOf('arcade') });
+		expect(machine.path()).toEqual(['atmosphere:calm', 'where:arcade']);
+		// still calm in there: the same mood, somewhere else
+		machine.send(beat('arcade'));
+		expect(machine.state).toBe('calm');
+		machine.send({ type: 'where', where: whereOf('stir') });
+		machine.send(beat('stir'));
+		expect(machine.path()).toEqual(['atmosphere:uneasy']);
 	});
 });

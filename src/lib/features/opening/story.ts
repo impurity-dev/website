@@ -3,6 +3,7 @@ import { MAX_STEP } from '$lib/core/time';
 import { MERCY, Sweep } from '$lib/features/stealth';
 import type { Sight } from '$lib/features/stealth';
 import { createOutside, type LookId, type Spot } from './outside';
+import { createFloor, type ArcadeSpot } from '$lib/features/arcade';
 import { BEATS, CAUGHT_LINES, COVER_LINES, LAST_COVER, TIPS } from './script';
 import type { Beat, BeatId, Place, Speaker, TipId } from './script';
 
@@ -17,6 +18,8 @@ export type StorySnapshot = {
 	finished: boolean;
 	place: Place;
 	station: number | Spot | undefined;
+	/** Where you stand inside the arcade, while you are in it. */
+	inside: ArcadeSpot | undefined;
 	/** What the head is turned to, out on the water. */
 	look: LookId | undefined;
 	/** A line worth trying, where no one word goes on. */
@@ -144,6 +147,7 @@ const IDLE: StorySnapshot = {
 	finished: false,
 	place: 'hub',
 	station: undefined,
+	inside: undefined,
 	look: undefined,
 	suggest: undefined,
 	message: undefined,
@@ -170,6 +174,8 @@ export class Story {
 	private readonly sweep = new Sweep();
 	/** The water outside, wandered before anything notices: a child of the first beat. */
 	readonly outside = createOutside();
+	/** The arcade's floor, walked about inside it: a child of its beat. */
+	readonly floor = createFloor();
 	/** What the crew says once it is over, one tip at a time. */
 	private readonly tips: Machine<'quiet' | 'showing', TipInput>;
 	private state: StorySnapshot = IDLE;
@@ -214,7 +220,14 @@ export class Story {
 			states[beat.id] = {
 				to: next === 'over' ? ['over'] : [next, 'over'],
 				enter: () => this.arrive(beat),
-				child: beat.id === 'approach' ? this.cover : beat.id === 'roam' ? this.outside : undefined,
+				child:
+					beat.id === 'approach'
+						? this.cover
+						: beat.id === 'roam'
+							? this.outside
+							: beat.id === 'arcade'
+								? this.floor
+								: undefined,
 				on: {
 					tick: ({ dt }) => {
 						this.elapsed += Math.min(MAX_STEP, dt);
@@ -329,6 +342,7 @@ export class Story {
 			finished: false,
 			place: beat.place,
 			station: beat.stays ? this.state.station : beat.station,
+			inside: id === 'arcade' ? 'door' : undefined,
 			look: beat.look,
 			suggest: id === 'roam' ? 'ls' : undefined,
 			command: beat.command,
@@ -351,6 +365,7 @@ export class Story {
 			const wandered = this.wander(line);
 			if (wandered) return;
 		}
+		if (beat.id === 'arcade' && this.within(line)) return;
 		if (name === beat.command && !rest.length) {
 			// the approach has its own way of going on, the next stretch of cover
 			if (beat.id === 'approach') return void this.cover.send({ type: 'move', unseen });
@@ -391,8 +406,22 @@ export class Story {
 			look: heard.look ?? (waded ? undefined : this.state.look),
 			suggest: this.outside.suggest()
 		});
-		// done enough: it begins to stir, once this line has been answered
-		if (this.outside.noticed) this.steps.send({ type: 'next' });
+		// through the arcade's doors, once this line has been answered
+		if (heard.enter) this.steps.send({ type: 'next' });
+		return true;
+	};
+
+	/** A line typed inside the arcade. True if it was a word of the arcade's. */
+	private within = (line: string) => {
+		const heard = this.floor.hear(line);
+		if (!heard.ours) return false;
+		this.reply = { handled: true, lines: heard.lines, error: heard.error, show: true };
+		this.set({ inside: this.floor.spot });
+		// back out through the doors: you stand at them on the street, and it begins to stir
+		if (heard.left) {
+			this.set({ station: 'door', inside: undefined });
+			this.steps.send({ type: 'next' });
+		}
 		return true;
 	};
 

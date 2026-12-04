@@ -1,3 +1,4 @@
+import { BUILD_SECONDS } from '$lib/engine/effects/build';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeScene } from '$lib/test/lite-mock';
 import { HUB_ID } from '$lib/content/locations';
@@ -424,20 +425,24 @@ describe('EntryController (world)', () => {
 			expect(steps).toBeGreaterThan(10);
 		});
 
-		it('makes the world anew round the camera, undone at first and whole at the end', () => {
+		it('builds the world round the feet, from nothing to whole, and then lets it be', () => {
 			const hub = stand();
-			hub.chaos = vi.fn();
+			hub.build = vi.fn();
 			controller.materialise();
 			run(0.05);
-			expect(hub.chaos.mock.calls[0][0]).toBeGreaterThan(0.95);
-			expect(hub.chaos.mock.calls[0][2]).toBe(0);
-			run(3);
-			const amounts = hub.chaos.mock.calls.map(([a]) => a as number);
-			amounts.slice(1).forEach((a, i) => expect(a).toBeLessThanOrEqual(amounts[i]));
-			expect(amounts.at(-1)).toBe(0);
-			const calls = hub.chaos.mock.calls.length;
+			const [first, focus] = hub.build.mock.calls[0];
+			expect(first).toBe(0);
+			// round the feet, on the floor
+			expect((focus as number[])[1]).toBe(0);
+			run(BUILD_SECONDS + 1);
+			const times = hub.build.mock.calls.map(([t]) => t as number | undefined);
+			const going = times.filter((t): t is number => t !== undefined);
+			going.slice(1).forEach((t, i) => expect(t).toBeGreaterThanOrEqual(going[i]));
+			// whole at the end
+			expect(times.at(-1)).toBeUndefined();
+			const calls = hub.build.mock.calls.length;
 			run(1);
-			expect(hub.chaos.mock.calls).toHaveLength(calls);
+			expect(hub.build.mock.calls).toHaveLength(calls);
 		});
 
 		it('turns and steps when told to', () => {

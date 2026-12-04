@@ -29,7 +29,7 @@ import { directStory, serveOpening, type Story } from '$lib/features/opening';
 import { serveWatcher, type Watcher } from '$lib/features/watcher';
 import type { Commands, Events, Messaging, Replies } from './messages';
 import { publish } from './publish';
-import { createAtmosphere } from './atmosphere';
+import { createAtmosphere, whereOf } from './atmosphere';
 import type { Scene } from './scenes';
 
 export type AppStatus = 'chooser' | 'boot' | 'scan' | 'world';
@@ -278,13 +278,24 @@ export const createExperience = (parts: ExperienceParts) => {
 
 	// the mood of the visit: started by a new visit, moved on by the dive and the opening's beats
 	const atmosphere = createAtmosphere();
-	atmosphere.onChange(({ from, to }) => events.emit('atmosphere.changed', { from, to }));
+	const where = () => (atmosphere.is('calm') ? atmosphere.where.state : undefined);
+	atmosphere.onChange(({ from, to }) =>
+		events.emit('atmosphere.changed', { from, to, where: where() })
+	);
+	// in or out of the arcade while it is calm: the same mood, somewhere else
+	atmosphere.where.onChange(() => {
+		if (atmosphere.is('calm'))
+			events.emit('atmosphere.changed', { from: 'calm', to: 'calm', where: where() });
+	});
 	app.onChange(({ to }) => {
 		if (to === 'boot') atmosphere.send({ type: 'hack' });
 		if (to === 'world') atmosphere.send({ type: 'entered' });
 	});
 	commands.handle('scene.dive', () => atmosphere.send({ type: 'dive' }));
-	events.on('story.beat', ({ beat }) => atmosphere.send({ type: 'beat', beat }));
+	events.on('story.beat', ({ beat }) => {
+		atmosphere.send({ type: 'beat', beat });
+		atmosphere.send({ type: 'where', where: whereOf(beat) });
+	});
 	atmosphere.start();
 	events.on('world.ready', () => {
 		world.send({ type: 'up' });

@@ -17,6 +17,7 @@
 	import { SPEAKERS } from '$lib/features/opening';
 	import { aimFor, facingFor } from '$lib/features/terminal';
 	import { facingOutside } from '$lib/features/opening';
+	import { facingInside } from '$lib/features/arcade';
 	import {
 		arrivalLines,
 		Confirm,
@@ -331,9 +332,11 @@
 			? undefined
 			: $story.beat === 'roam'
 				? facingOutside(input)
-				: $story.beat
-					? undefined
-					: facingFor(input, { cwd, dir, places })
+				: $story.beat === 'arcade'
+					? facingInside(input)
+					: $story.beat
+						? undefined
+						: facingFor(input, { cwd, dir, places })
 	);
 	const facingWhat = $derived(facing?.what);
 	const facingStrength = $derived(facing?.strength ?? 0);

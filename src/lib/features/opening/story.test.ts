@@ -29,6 +29,8 @@ const upTo = (story: Story, id: string) => {
 		if (command) story.command(command);
 		// out on the water, do what is suggested; elsewhere, wait
 		else if (beat === 'roam') story.command(story.snapshot().suggest!);
+		// in the arcade, and straight back out
+		else if (beat === 'arcade') story.command('exit');
 		else wait(story, 0.5);
 	}
 };
@@ -38,53 +40,81 @@ describe('the opening', () => {
 		expect(CAUGHT_LINES).toHaveLength(MERCY);
 	});
 
-	it('starts with you free on the water outside, nothing looking, nothing asked', () => {
+	it('starts with you free in the street outside, nothing looking, nothing asked', () => {
 		const story = new Story();
 		story.begin();
 		expect(story.snapshot()).toMatchObject({
 			beat: 'roam',
-			station: 'landing',
+			station: 'mouth',
 			command: undefined,
 			sight: undefined,
 			suggest: 'ls'
 		});
-		expect(story.steps.path()).toEqual(['story:roam', 'outside:landing']);
+		expect(story.steps.path()).toEqual(['story:roam', 'outside:mouth']);
 		expect(story.command('ls')).toMatchObject({ handled: true, show: true });
-		story.command('cd buoy');
-		expect(story.snapshot()).toMatchObject({ beat: 'roam', station: 'buoy' });
+		story.command('cd stall');
+		expect(story.snapshot()).toMatchObject({ beat: 'roam', station: 'stall' });
 		expect(story.command('cd about').error).toMatch(/no route/);
-		expect(story.snapshot().look).toBe('gates');
+		expect(story.snapshot().look).toBe('shutter');
 		expect(story.command('theme nord')).toEqual({ handled: false });
 		expect(story.command('mount /dev/x').error).toMatch(/not yet|hold on/);
+	});
+
+	it('lets you into the arcade at its door, walk about inside, and back out', () => {
+		const story = new Story();
+		story.begin();
+		story.command('cd arcade');
+		expect(story.snapshot()).toMatchObject({ beat: 'roam', station: 'door' });
+		story.command('cd arcade');
+		expect(story.snapshot()).toMatchObject({ beat: 'arcade', place: 'arcade', inside: 'door' });
+		expect(story.steps.path()).toEqual(['story:arcade', 'floor:door']);
+		story.command('cd claw');
+		expect(story.snapshot()).toMatchObject({ beat: 'arcade', inside: 'claw' });
+		// nothing stirs while you are inside
+		wait(story, 120);
+		expect(story.snapshot().beat).toBe('arcade');
+		story.command('cd ..');
+		expect(story.snapshot()).toMatchObject({ beat: 'arcade', inside: 'door' });
+		story.command('cd ..');
+		expect(story.snapshot()).toMatchObject({
+			beat: 'stir',
+			place: 'hub',
+			station: 'door',
+			inside: undefined
+		});
 	});
 
 	it('then something stirs, turns to you, and sees you where you had got to', () => {
 		const story = new Story();
 		story.begin();
-		for (const line of ['cd buoy', 'cd hull', 'cd pylon']) story.command(line);
+		for (const line of ['cd stall', 'cd arcade', 'cd arcade', 'exit']) story.command(line);
 		expect(story.snapshot()).toMatchObject({
 			beat: 'stir',
-			station: 'pylon',
+			station: 'door',
 			look: 'eye',
 			sight: undefined
 		});
 		wait(story, 4.2);
-		expect(story.snapshot()).toMatchObject({ beat: 'notice', station: 'pylon', sight: 'turning' });
+		expect(story.snapshot()).toMatchObject({ beat: 'notice', station: 'door', sight: 'turning' });
 		wait(story, 3.7);
-		expect(story.snapshot()).toMatchObject({ beat: 'seen', station: 'pylon', sight: 'sweeping' });
+		expect(story.snapshot()).toMatchObject({ beat: 'seen', station: 'door', sight: 'sweeping' });
 		wait(story, 5.2);
-		expect(story.snapshot()).toMatchObject({ beat: 'rescue', station: 'pylon', command: 'follow' });
+		expect(story.snapshot()).toMatchObject({ beat: 'rescue', station: 'door', command: 'follow' });
 		expect(story.snapshot().message?.who).toBe('vesper');
 		story.command('follow');
 		expect(story.snapshot()).toMatchObject({ beat: 'safe', place: 'safehouse' });
 	});
 
-	it('never leaves you stuck on the water if you type nothing', () => {
+	it('never leaves you stuck in the street or the arcade if you type nothing', () => {
 		const story = new Story();
 		story.begin();
 		wait(story, 148);
 		expect(story.snapshot().beat).toBe('roam');
-		wait(story, 34);
+		wait(story, 3);
+		expect(story.snapshot().place).toBe('arcade');
+		wait(story, 295);
+		expect(story.snapshot().place).toBe('arcade');
+		wait(story, 40);
 		expect(story.snapshot().place).toBe('safehouse');
 	});
 
@@ -99,10 +129,10 @@ describe('the opening', () => {
 		expect(story.snapshot()).toMatchObject({ beat: undefined, finished: true });
 		expect([...new Set(places)]).toEqual([
 			'hub:-',
-			'hub:landing',
-			'hub:buoy',
-			'hub:hull',
-			'hub:pylon',
+			'hub:mouth',
+			'hub:stall',
+			'hub:door',
+			'arcade:door',
 			'safehouse:-',
 			'hub:1',
 			'hub:2',
@@ -235,7 +265,7 @@ describe('directStory', () => {
 		story.begin();
 		// nothing is looking while you wander
 		expect(watcher.snapshot().phase).toBe('dormant');
-		for (const line of ['cd buoy', 'cd hull', 'cd pylon']) story.command(line);
+		for (const line of ['cd stall', 'cd arcade', 'cd arcade', 'exit']) story.command(line);
 		wait(story, 4.2);
 		expect(watcher.snapshot().phase).toBe('searching');
 		wait(story, 3.7);

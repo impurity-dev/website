@@ -12,7 +12,7 @@
  */
 
 /** What the soundtrack is doing. */
-export type Scene = 'groove' | 'warp' | 'calm' | 'falter' | 'eerie';
+export type Scene = 'groove' | 'warp' | 'calm' | 'falter' | 'eerie' | 'arcade';
 
 export const TEMPO = 100;
 /** Seconds a sixteenth note lasts. */
@@ -56,6 +56,7 @@ const KICKS = [0, 8, 11];
 export const stepEvents = (step: number, scene: Scene): GrooveEvent[] => {
 	if (scene === 'eerie') return [];
 	if (scene === 'calm' || scene === 'falter') return calmEvents(step, scene === 'falter');
+	if (scene === 'arcade') return arcadeEvents(step);
 	// the hacker's groove, playing on under the warp while it fades
 	const at = ((step % STEPS_PER_BAR) + STEPS_PER_BAR) % STEPS_PER_BAR;
 	const bar = BARS[Math.floor(step / STEPS_PER_BAR) % BARS.length];
@@ -96,13 +97,52 @@ const calmEvents = (step: number, faltering: boolean): GrooveEvent[] => {
 	return events;
 };
 
+/**
+ * The arcade's music, the jukebox's first track (working title _Interstate Neon_): night-drive
+ * synthwave in E minor (E minor, C, G, D), a gated snare, the bass in octaves on the eighths,
+ * a bright plucked arpeggio running sixteenths like a cabinet's attract tune, and a lead that
+ * answers itself every other bar. Original to this project.
+ */
+export const ARCADE_BARS: readonly { root: number; chord: readonly number[] }[] = [
+	{ root: 28, chord: [52, 55, 59] }, // E minor
+	{ root: 24, chord: [52, 55, 60] }, // C
+	{ root: 31, chord: [55, 59, 62] }, // G
+	{ root: 26, chord: [54, 57, 62] } // D
+];
+/** The chiptune arpeggio: up, up, up, the octave, and down again. */
+const ARCADE_ARP = [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 3, 2, 1, 2, 3, 2] as const;
+/** The lead's figure over two bars, as chord tones on eighths (-1: rest). */
+const ARCADE_LEAD = [3, -1, 2, 3, -1, 1, 2, -1, 0, -1, -1, 1, -1, 2, -1, -1] as const;
+
+const arcadeEvents = (step: number): GrooveEvent[] => {
+	const at = ((step % STEPS_PER_BAR) + STEPS_PER_BAR) % STEPS_PER_BAR;
+	const barIndex = Math.floor(step / STEPS_PER_BAR);
+	const bar = ARCADE_BARS[barIndex % ARCADE_BARS.length];
+	const events: GrooveEvent[] = [];
+	if (at === 0 || at === 8 || at === 10) events.push({ kind: 'kick' });
+	if (at === 4 || at === 12) events.push({ kind: 'snare' });
+	events.push({ kind: 'hat', open: at === 6 || at === 14, level: at % 2 ? 0.35 : 0.7 });
+	if (at % 2 === 0)
+		events.push({ kind: 'bass', note: bar.root + (at % 4 === 2 ? 12 : 0), accent: at % 4 === 0 });
+	const tones = [...bar.chord, bar.chord[0] + 12];
+	events.push({ kind: 'pluck', note: tones[ARCADE_ARP[at]] + 12 });
+	// the lead, every other pair of bars, an octave over the chord
+	if (Math.floor(barIndex / 2) % 2 === 1 && at % 2 === 0) {
+		const tone = ARCADE_LEAD[((barIndex % 2) * 8 + at / 2) % ARCADE_LEAD.length];
+		if (tone >= 0) events.push({ kind: 'arp', note: tones[tone] + 12 });
+	}
+	if (at === 0) events.push({ kind: 'pad', notes: bar.chord });
+	return events;
+};
+
 /** Whether the score's stray sounds (bells, swells, whispers, thunder) may play in a scene. */
 export const STRAYS: Record<Scene, boolean> = {
 	groove: false,
 	warp: false,
 	calm: false,
 	falter: true,
-	eerie: true
+	eerie: true,
+	arcade: false
 };
 
 /** What a scene does to the levels: the groove's, the eerie score's, and how open the sound is. */
@@ -116,5 +156,7 @@ export const SCENE_LEVELS: Record<
 	warp: { groove: 0, score: 0, ambience: 0, brightness: 0.3 },
 	calm: { groove: 1, score: 0, ambience: 0, brightness: 1 },
 	falter: { groove: 0.7, score: 0.6, ambience: 0.6, brightness: 0.25 },
-	eerie: { groove: 0, score: 1, ambience: 1, brightness: 0.25 }
+	eerie: { groove: 0, score: 1, ambience: 1, brightness: 0.25 },
+	// indoors: the jukebox, warm and close, and the rain only through the glass
+	arcade: { groove: 0.95, score: 0, ambience: 0.15, brightness: 0.85 }
 };

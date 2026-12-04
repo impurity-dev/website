@@ -56,8 +56,8 @@ export const directSound = (
 	sound.setScene(SCENE_OF[now]);
 	const off = [
 		// the music follows the mood of the visit; the dive has its own rush as well
-		events.on('atmosphere.changed', ({ to }) => {
-			sound.setScene(SCENE_OF[to]);
+		events.on('atmosphere.changed', ({ to, where }) => {
+			sound.setScene(to === 'calm' && where === 'arcade' ? 'arcade' : SCENE_OF[to]);
 			if (to === 'diving') sound.play('dive');
 		}),
 		// the break-in's rig typing and printing, and the scanner, in step with their screens

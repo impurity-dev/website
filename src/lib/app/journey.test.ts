@@ -81,8 +81,9 @@ describe('a first visit', () => {
 		t.wait(6);
 		for (let i = 0; i < 90 && t.story.active; i++) {
 			const { command, suggest, beat } = t.story.snapshot();
-			// wander the water outside until something notices
+			// wander the street, go into the arcade, and come back out: that is what wakes it
 			if (beat === 'roam') t.ask('opening.input', { line: suggest!, unseen: false });
+			if (beat === 'arcade') t.ask('opening.input', { line: 'exit', unseen: false });
 			if (command && !(command === 'move' && t.story.snapshot().sight !== 'clear'))
 				t.ask('opening.input', { line: command, unseen: false });
 			t.wait(1);

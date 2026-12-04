@@ -1,6 +1,7 @@
 #include<lattice-varyings>
 #include<voxel>
 #include<chaos>
+#include<build>
 #include<turn>
 
 // One smooth field moves every cell: neighbours move together, so a structure sways and
@@ -36,7 +37,8 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
 
     let undone = undoneOf(centre, shaderUniforms.chaosFocus, shaderUniforms.chaos, shaderUniforms.chaosPush, time, seed);
     centre = undone.pos;
-    let local = input.position * size * swell * undone.scale * grown;
+    let built = builtOf(centre);
+    let local = input.position * size * swell * undone.scale * built.scale * grown;
     let finalPos = vec4<f32>(centre + local, 1.0);
 
     var out: VertexOutput;
@@ -46,6 +48,7 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     out.vAlong = along;
     out.vKind = kind;
     out.vSeed = seed;
+    out.vBuilt = built.glow;
     out.fFogDistance = (shaderSystem.view * finalPos).z;
     out.position = shaderSystem.viewProjection * finalPos;
     return out;
