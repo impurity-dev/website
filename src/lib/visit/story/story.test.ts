@@ -109,6 +109,51 @@ describe('the opening', () => {
 		expect(out.facts).toContainEqual({ type: 'travelled', from: 'arcade', to: 'hub' });
 	});
 
+	it('has VESPER speak at the rescue in the attendant’s own words, and own up to them after', () => {
+		const rescue = BEATS.find((b) => b.id === 'rescue')!;
+		const safe = BEATS.find((b) => b.id === 'safe')!;
+		expect(rescue.who).toBe('vesper');
+		expect(rescue.text).toMatch(/^Can I help\? Free play/);
+		expect(safe.text).toMatch(/over the speakers/);
+		// and what the attendant says at the bell is the same
+		const story = new Story();
+		story.begin();
+		story.command('cd arcade');
+		story.command('cd arcade');
+		story.command('cd counter');
+		story.command('use bell');
+		expect(story.snapshot().message).toMatchObject({
+			who: 'attendant',
+			text: expect.stringMatching(/^Can I help\?/)
+		});
+	});
+
+	it('tells the world of the arcade’s tells and what is noticed there, and knows the alias', () => {
+		const story = new Story();
+		story.call('void_saint.e1');
+		story.begin();
+		story.command('cd arcade');
+		story.command('cd arcade');
+		story.command('skip lesson');
+		story.command('cd wall');
+		const board = type(story, 'cat scores');
+		expect(board.facts).toContainEqual({ type: 'glimpsed', tell: 'scores' });
+		expect(board.lines.join(' ')).toContain('VOID_SAINT.E1');
+		story.command('look scores');
+		const twice = type(story, 'look scores');
+		expect(twice.facts).toContainEqual({ type: 'noticed', hidden: 'scores-initials' });
+		// on the bus as the arcade's own events
+		const events = new EventBus<Record<string, unknown>>();
+		const heard: unknown[] = [];
+		events.on('arcade.noticed', (e) => heard.push(e));
+		const off = publish(events as never, { story });
+		story.command('cd claw');
+		story.command('look claw');
+		story.command('look claw');
+		off();
+		expect(heard).toEqual([{ hidden: 'claw-pile' }]);
+	});
+
 	it('has the attendant teach in the arcade, a ticket at a time, and the visor shows it', () => {
 		const story = new Story();
 		story.begin();

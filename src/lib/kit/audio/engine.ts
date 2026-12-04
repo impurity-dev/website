@@ -5,6 +5,7 @@ import { createSynth, type Effect, type Synth } from './synth';
 import type { Direction, Moments } from './warp';
 import { STEP, STRAYS, stepEvents, type Scene } from './groove';
 import { tuneNote, type Room } from './room';
+import { stepOf } from './jukebox';
 
 export type SoundSettings = { muted: boolean; volume: number };
 
@@ -93,6 +94,13 @@ export class SoundEngine {
 	play = (effect: Effect, after = 0) => {
 		if (!this.current.muted && this.synth && this.context)
 			this.synth.play(effect, this.context.currentTime + after);
+	};
+
+	/** The groove's step until which it holds its breath (a beat dropped). */
+	private droppedUntil = 0;
+	/** Drop the next beat of the music: a moment of nothing, then on as if it never happened. */
+	dropBeat = () => {
+		this.droppedUntil = this.step + 4;
 	};
 
 	/** The room around the visitor (none: not in one). */
@@ -190,14 +198,15 @@ export class SoundEngine {
 		// the groove: after it ends it keeps time under its fade, still faltering
 		const playing = this.scene === 'eerie' ? 'falter' : this.scene;
 		while (this.nextStepAt < Math.min(horizon, this.grooveUntil)) {
-			for (const event of stepEvents(this.step, playing, this.track))
-				synth.grooveStep(event, this.nextStepAt);
+			if (this.step >= this.droppedUntil)
+				for (const event of stepEvents(this.step, playing, this.track))
+					synth.grooveStep(event, this.nextStepAt);
 			for (const source of this.room ?? []) {
 				const note = tuneNote(source, this.step);
 				if (note !== undefined) synth.roomNote(source.id, note, this.nextStepAt);
 			}
 			this.step++;
-			this.nextStepAt += STEP;
+			this.nextStepAt += playing === 'arcade' ? stepOf(this.track) : STEP;
 		}
 		while (mood.heart && this.nextBeatAt < horizon) {
 			synth.heartbeat(this.nextBeatAt, 0.2 + mood.closeness * 0.45);

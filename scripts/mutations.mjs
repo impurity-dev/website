@@ -2500,8 +2500,113 @@ export const MUTATIONS = [
 	{
 		name: 'a demo still running when you come back in',
 		file: 'src/lib/visit/arcade/screens.ts',
-		find: 'if (active) this.played.clear();',
+		find: '\t\t\tthis.played.clear();\n',
 		replace: '',
 		tests: ['src/lib/visit/arcade/screens']
+	},
+	{
+		name: 'a tell shown before its lesson',
+		file: 'src/lib/visit/arcade/floor.ts',
+		find: 'order.indexOf(lesson) >= order.indexOf(t.lesson) &&',
+		replace: '',
+		tests: ['src/lib/visit/arcade']
+	},
+	{
+		name: 'two tells in one lesson',
+		file: 'src/lib/visit/arcade/floor.ts',
+		find: "const quiet = lesson === 'done' || ![...this.glimpsed.values()].includes(lesson);",
+		replace: 'const quiet = true;',
+		tests: ['src/lib/visit/arcade']
+	},
+	{
+		name: 'a tell seen again and again',
+		file: 'src/lib/visit/arcade/floor.ts',
+		find: '(t) =>\n\t\t\t\t!this.glimpsed.has(t.id) &&',
+		replace: '(t) =>',
+		tests: ['src/lib/visit/arcade']
+	},
+	{
+		name: 'the second look repeats',
+		file: 'src/lib/visit/arcade/floor.ts',
+		find: 'if (hidden && times === 2) {',
+		replace: 'if (hidden && times >= 2) {',
+		tests: ['src/lib/visit/arcade']
+	},
+	{
+		name: 'tells and notes carry over to a new visit',
+		file: 'src/lib/visit/arcade/floor.ts',
+		find: 'this.glimpsed = new Map();',
+		replace: '',
+		tests: ['src/lib/visit/arcade']
+	},
+	{
+		name: 'the strip forgets your name',
+		file: 'src/lib/visit/arcade/floor.ts',
+		find: 'this.alias = alias.toUpperCase();',
+		replace: '',
+		tests: ['src/lib/visit/arcade', 'src/lib/visit/story']
+	},
+	{
+		name: 'the Morse runs on into the hats',
+		file: 'src/lib/kit/audio/jukebox.ts',
+		find: 'morse && loopStep < morse.length + STEPS_PER_BAR',
+		replace: 'morse && loopStep < morse.length',
+		tests: ['src/lib/visit/arcade/hidden']
+	},
+	{
+		name: 'the odd tempo lost',
+		file: 'src/lib/kit/audio/jukebox.ts',
+		find: 'return tempo ? (STEP * TEMPO) / tempo : STEP;',
+		replace: 'return STEP;',
+		tests: ['src/lib/kit/audio', 'src/lib/visit/arcade/hidden']
+	},
+	{
+		name: 'the ghost line plays forwards',
+		file: 'src/lib/kit/audio/jukebox.ts',
+		find: 'ghost: [...EERIE_LINE].reverse()',
+		replace: 'ghost: [...EERIE_LINE]',
+		tests: ['src/lib/kit/audio', 'src/lib/visit/arcade/hidden']
+	},
+	{
+		name: 'the initials no longer spell anything',
+		file: 'src/lib/visit/arcade/hidden.ts',
+		find: "export const SCORE_INITIALS = ['WEK', 'EEP', 'COP', 'IES'] as const;",
+		replace: "export const SCORE_INITIALS = ['WEK', 'EEP', 'COP', 'YES'] as const;",
+		tests: ['src/lib/visit/arcade/hidden']
+	},
+	{
+		name: 'the eye shows on every screen',
+		file: 'src/lib/visit/arcade/screens.ts',
+		find: "id === 'packet-run' ? eyeFor(this.time, this.eyeAt) : -1",
+		replace: 'eyeFor(this.time, this.eyeAt)',
+		tests: ['src/lib/visit/arcade/screens']
+	},
+	{
+		name: 'the demo’s frame drops no beat',
+		file: 'src/lib/app/sound.ts',
+		find: "if (tell === 'demo') sound.dropBeat();",
+		replace: '',
+		tests: ['src/lib/app/sound']
+	},
+	{
+		name: 'the tells never reach the bus',
+		file: 'src/lib/visit/story/story.ts',
+		find: "if (t.type === 'noticed') this.emit({ type: 'noticed', hidden: t.hidden });",
+		replace: '',
+		tests: ['src/lib/visit/story']
+	},
+	{
+		name: 'the opening never hears the alias',
+		file: 'src/lib/app/director.ts',
+		find: 'alias = event.alias;\n\t\t\t\t\t\tstory.call(event.alias);\n\t\t\t\t\t\treturn',
+		replace: 'alias = event.alias;\n\t\t\t\t\t\treturn',
+		tests: ['src/lib/app/director']
+	},
+	{
+		name: 'the attendant asks again for a walk already made',
+		file: 'src/lib/visit/arcade/lessons.ts',
+		find: "done: (p) => p.visited.includes('row') || p.helped,",
+		replace: "done: (p) => p.spot === 'row' || p.helped,",
+		tests: ['src/lib/visit/arcade']
 	}
 ];

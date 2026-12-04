@@ -37,7 +37,9 @@ export type GrooveEvent =
 	| { kind: 'arp'; note: number }
 	| { kind: 'pad'; notes: readonly number[] }
 	/** The calm city's arpeggio: bright and short. */
-	| { kind: 'pluck'; note: number };
+	| { kind: 'pluck'; note: number }
+	/** A quiet sine under the pads: something else's music, barely there. */
+	| { kind: 'ghost'; note: number };
 
 /** The calm city's four bars, in D major: D, B minor, G, A. */
 export const CALM_BARS: readonly { root: number; chord: readonly number[] }[] = [

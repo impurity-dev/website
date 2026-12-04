@@ -53,7 +53,13 @@ export type Effect =
 	/** A cabinet starting a game: a quick chiptune run. */
 	| 'cabinet'
 	/** Something small picked up. */
-	| 'pickup';
+	| 'pickup'
+	/** A low tick under everything, once. */
+	| 'tick'
+	/** A machine's motor humming while nothing runs it. */
+	| 'hum'
+	/** Something noticed: a faint high shimmer. */
+	| 'noticed';
 
 /** Seconds a changed level takes to settle. */
 const GLIDE = 0.6;
@@ -690,6 +696,19 @@ export const createSynth = (
 					tone({ at: at + i * 0.045, type: 'square', from: pitch(note), length: 0.06, level: 0.07 })
 				);
 				break;
+			case 'tick':
+				tone({ at, type: 'sine', from: 70, to: 52, length: 0.09, level: 0.22 });
+				burst({ at, band: 'lowpass', from: 400, length: 0.03, level: 0.08 });
+				break;
+			case 'hum':
+				tone({ at, type: 'sawtooth', from: 98, length: 1.6, attack: 0.4, level: 0.035 });
+				tone({ at, type: 'sine', from: 196, length: 1.6, attack: 0.4, level: 0.03 });
+				break;
+			case 'noticed':
+				[2637, 3136, 3951].forEach((hz, i) =>
+					tone({ at: at + i * 0.04, type: 'sine', from: hz, length: 0.9, level: 0.025, wet: 0.6 })
+				);
+				break;
 			case 'pickup':
 				tone({ at, type: 'triangle', from: 880, to: 1320, length: 0.1, level: 0.1 });
 				break;
@@ -766,6 +785,17 @@ export const createSynth = (
 					length: 0.08,
 					level: 0.2,
 					into: pluckTone
+				});
+				break;
+			case 'ghost':
+				tone({
+					at,
+					type: 'sine',
+					from: pitch(event.note),
+					length: STEP * 3.5,
+					attack: 0.08,
+					level: 0.25,
+					into: grooveWash
 				});
 				break;
 			case 'pad':

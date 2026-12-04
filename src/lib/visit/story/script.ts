@@ -100,7 +100,8 @@ export const BEATS: readonly Beat[] = [
 	{
 		id: 'rescue',
 		who: 'vesper',
-		text: "Don't move. I've got a back door open under you. Type follow.",
+		// the reveal: the attendant's own words, in VESPER's name (docs/TUTORIAL.md 3.3)
+		text: "Can I help? Free play's over. Don't move: I've got a back door open under you. Type follow.",
 		place: 'hub',
 		station: 'door',
 		look: 'eye',
@@ -111,7 +112,7 @@ export const BEATS: readonly Beat[] = [
 	{
 		id: 'safe',
 		who: 'vesper',
-		text: "You're below the waterline. It can't see in here. I'm VESPER. That eye is the Watcher, and it keeps a copy of everyone it sees.",
+		text: "You're below the waterline. It can't see in here. Yes, that was me over the speakers. I'm VESPER. That eye is the Watcher, and it keeps a copy of everyone it sees.",
 		place: 'safehouse',
 		command: 'next'
 	},

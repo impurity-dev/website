@@ -50,6 +50,15 @@ const busy = ({ story, blackout }: ReturnType<typeof build>) =>
 	[story.active, blackout.open].filter(Boolean).length;
 
 describe('the app', () => {
+	it('tells the opening the alias the scan granted, and the new one when it is replaced', () => {
+		const { story, experience, enter } = build();
+		const call = vi.spyOn(story, 'call');
+		enter();
+		expect(call).toHaveBeenLastCalledWith('neo');
+		experience.grant('smith');
+		expect(call).toHaveBeenLastCalledWith('smith');
+	});
+
 	it('goes from the chooser through boot and the scan into the world', () => {
 		const { experience } = build();
 		const seen: string[] = [];

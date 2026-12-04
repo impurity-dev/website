@@ -8,7 +8,13 @@ import type { SoundEngine } from '$lib/kit/audio';
 import { soundMood } from '$lib/kit/audio';
 import type { Effect, Scene } from '$lib/kit/audio';
 import { TRIP } from '$lib/engine/scene/transition';
-import { ARCADE_SPOTS, arcadeRoom, deedSounds, type ArcadeSpot } from '$lib/visit/arcade';
+import {
+	ARCADE_SPOTS,
+	arcadeRoom,
+	deedSounds,
+	type ArcadeSpot,
+	type Tell
+} from '$lib/visit/arcade';
 
 const WATCHER_SOUNDS: Partial<Record<WatcherEvent, Effect>> = {
 	stirring: 'stirring',
@@ -17,6 +23,14 @@ const WATCHER_SOUNDS: Partial<Record<WatcherEvent, Effect>> = {
 	seen: 'seen',
 	traced: 'traced',
 	scare: 'seen'
+};
+
+/** What each of the arcade's tells sounds like, if anything (the demo's drops a beat). */
+export const TELL_SOUNDS: Partial<Record<Tell, Effect>> = {
+	quorum: 'tick',
+	claw: 'hum',
+	photo: 'shutter',
+	receipt: 'ticket'
 };
 
 /** The music for each mood of the visit (`app/atmosphere.ts`). */
@@ -105,6 +119,13 @@ export const directSound = (
 			spot = station;
 			if (inside) sound.setRoom(arcadeRoom(station));
 		}),
+		// the arcade's tells, heard: a dropped beat, a tick, a hum, a shutter, a printer
+		events.on('arcade.glimpsed', ({ tell }) => {
+			if (tell === 'demo') sound.dropBeat();
+			const heard = TELL_SOUNDS[tell];
+			if (heard) sound.play(heard);
+		}),
+		events.on('arcade.noticed', () => sound.play('noticed')),
 		// what is done in the arcade: coins, the claw, the booth's flash, tickets
 		events.on('opening.acted', ({ deed }) => {
 			for (const cue of deed ? deedSounds(deed) : []) sound.play(cue.effect, cue.after);
