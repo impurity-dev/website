@@ -278,9 +278,11 @@
 	}
 	/* the HUD needs the whole top edge of a narrow screen */
 	@media (max-width: 640px) {
+		/* just above the terminal, however much of its log is showing */
 		.corner-controls {
 			top: auto;
-			bottom: 5.25rem;
+			bottom: calc(var(--dock-height, 4.5rem) + 0.5rem);
+			transition: bottom 0.25s ease;
 		}
 		.corner-controls.busy {
 			display: none;

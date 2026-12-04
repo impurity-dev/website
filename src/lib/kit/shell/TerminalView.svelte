@@ -9,6 +9,7 @@
 	import type { Line } from './terminal';
 	import type { TerminalTheme } from './themes';
 	import { linkParts } from './links';
+	import { PEEK, type LogView } from './log-view';
 
 	type Meta = { label: string; value: string; tone?: 'good' | 'warn' | 'bad' };
 
@@ -16,8 +17,12 @@
 		lines: Line[];
 		/** What has been typed and not yet entered. */
 		input: string;
-		/** Folded away: the log is hidden, the prompt never is. */
-		collapsed: boolean;
+		/** How much of the log is on show: none, a peek at the last answer, or all of it. The prompt always is. */
+		view: LogView;
+		/** The visitor opens or folds the log (the ` key, the header). */
+		ontoggle: () => void;
+		/** The visitor folds it (Esc). */
+		onfold: () => void;
 		/** Who and where, as the prompt shows them: `who:dir$`. */
 		who: string;
 		dir: string;
@@ -47,7 +52,9 @@
 	let {
 		lines,
 		input = $bindable(),
-		collapsed = $bindable(),
+		view,
+		ontoggle,
+		onfold,
 		who,
 		dir,
 		theme,
@@ -82,7 +89,7 @@
 	// whatever is printed or unfolded, the newest line is in view
 	$effect(() => {
 		void lines.length;
-		void collapsed;
+		void view;
 		scrollToBottom();
 	});
 
@@ -106,10 +113,7 @@
 				input += suggestion.ghost;
 				return;
 			}
-			if (done.line === input && done.options.length) {
-				onoptions(done.options);
-				collapsed = false;
-			}
+			if (done.line === input && done.options.length) onoptions(done.options);
 			input = done.line;
 		} else if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && history.length) {
 			event.preventDefault();
@@ -118,18 +122,26 @@
 		}
 	};
 
+	const open = $derived(view === 'open');
 	const toggle = () => {
-		collapsed = !collapsed;
-		if (!collapsed) requestAnimationFrame(focus);
+		ontoggle();
+		requestAnimationFrame(focus);
 	};
+
+	/** The last answer, for the peek: the lines after the last one typed, the newest few. */
+	const answer = $derived.by(() => {
+		const from = lines.findLastIndex((line) => line.type === 'input');
+		const said = lines.slice(from + 1);
+		return { shown: said.slice(-PEEK.lines), more: Math.max(0, said.length - PEEK.lines) };
+	});
 
 	// ` toggles from anywhere; Esc collapses.
 	const onWindowKey = (event: KeyboardEvent) => {
 		if (event.key === '`' && !event.ctrlKey && !event.metaKey && !event.altKey) {
 			event.preventDefault();
 			toggle();
-		} else if (event.key === 'Escape' && !collapsed) {
-			collapsed = true;
+		} else if (event.key === 'Escape' && view !== 'folded') {
+			onfold();
 		}
 	};
 </script>
@@ -153,7 +165,7 @@
 	<button
 		type="button"
 		class="header flex items-center justify-between px-3 py-1 text-xs tracking-widest"
-		aria-expanded={!collapsed}
+		aria-expanded={open}
 		aria-controls="terminal-output"
 		onclick={(e) => {
 			e.stopPropagation();
@@ -167,9 +179,7 @@
 			{/each}
 		</span>
 		<span class="whitespace-nowrap opacity-60"
-			><span class="hint">[`] {collapsed ? 'expand' : 'collapse'} </span>{collapsed
-				? '▴'
-				: '▾'}</span
+			><span class="hint">[`] {open ? 'collapse' : 'expand'} </span>{open ? '▾' : '▴'}</span
 		>
 	</button>
 
@@ -178,7 +188,7 @@
 		id="terminal-output"
 		bind:this={container}
 		class="output min-h-0 space-y-1 overflow-y-auto px-3"
-		class:collapsed
+		class:collapsed={!open}
 	>
 		<!-- eslint-disable svelte/no-navigation-without-resolve -- only external https links -->
 		{#each lines as line (line.id)}
@@ -194,6 +204,25 @@
 		{/each}
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	</div>
+
+	<!-- the last answer, for a moment, without opening the whole log -->
+	{#if view === 'peeking' && answer.shown.length}
+		<div class="peek px-3" aria-live="polite">
+			{#each answer.shown as line (line.id)}
+				<div class={line.type}>{line.text}</div>
+			{/each}
+			{#if answer.more}
+				<button
+					type="button"
+					class="more"
+					onclick={(e) => {
+						e.stopPropagation();
+						toggle();
+					}}>… {answer.more} more · [`] to open</button
+				>
+			{/if}
+		</div>
+	{/if}
 
 	{@render children?.()}
 
@@ -294,17 +323,56 @@
 		cursor: pointer;
 		background: transparent;
 	}
+	/* as tall as what is in it, up to a share of the screen (more of a phone's, which is narrow) */
 	.output {
-		max-height: 34vh;
-		height: 34vh;
+		max-height: 28vh;
 		padding-top: 0.5rem;
 		transition:
-			height 0.25s ease,
+			max-height 0.25s ease,
 			padding 0.25s ease;
 	}
 	.output.collapsed {
-		height: 0;
+		max-height: 0;
 		padding-top: 0;
+	}
+	@media (max-width: 640px) {
+		.output {
+			max-height: 35vh;
+		}
+	}
+	/* a peek: the last answer in a thin strip over the prompt, then gone */
+	.peek {
+		padding-top: 0.35rem;
+		padding-bottom: 0.1rem;
+		border-top: 1px solid color-mix(in srgb, var(--accent) 12%, transparent);
+		animation: peek-in 0.2s ease-out;
+	}
+	.peek > div {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		overflow: hidden;
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
+	}
+	.peek .more {
+		opacity: 0.6;
+		font-size: 0.75rem;
+		background: none;
+		color: var(--term-fg);
+		cursor: pointer;
+	}
+	@keyframes peek-in {
+		from {
+			opacity: 0;
+			transform: translateY(4px);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.peek {
+			animation: none;
+		}
 	}
 	/* a narrow screen has room for where you are, not who and on what */
 	@media (max-width: 640px) {

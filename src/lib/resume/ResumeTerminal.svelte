@@ -107,7 +107,9 @@
 	<div class="dock">
 		<TerminalView
 			bind:input
-			bind:collapsed
+			view={collapsed ? 'folded' : 'open'}
+			ontoggle={() => (collapsed = !collapsed)}
+			onfold={() => (collapsed = true)}
 			{lines}
 			who="guest@dossier"
 			{dir}
@@ -117,7 +119,10 @@
 			complete={(line) =>
 				complete(line, shellState.dir, Object.keys(commands), undefined, ['hack'])}
 			onenter={enter}
-			onoptions={(options) => terminal.print(options.join('  '))}
+			onoptions={(options) => {
+				terminal.print(options.join('  '));
+				collapsed = false;
+			}}
 			{meta}
 			hint={(line) =>
 				hintFor(line, {
