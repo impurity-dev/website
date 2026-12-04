@@ -11,7 +11,11 @@ import {
 	GATE,
 	HALF,
 	LENGTH,
+	RAIL,
 	ROAD,
+	STALL_STEAM,
+	TRAIN,
+	trainAt,
 	SIGNS,
 	signCharacters,
 	STOREY,
@@ -254,5 +258,72 @@ describe('the street’s signs', () => {
 		const kept = new Set(readFileSync(list, 'utf8').trim());
 		const missing = [...signCharacters()].filter((c) => /[^\x20-\x7e]/.test(c) && !kept.has(c));
 		expect(missing).toEqual([]);
+	});
+});
+
+describe('the train over the rail', () => {
+	const passes = () => {
+		const out: { from: number; to: number; first: number; last: number }[] = [];
+		let open: (typeof out)[number] | undefined;
+		for (let t = 0; t < 400; t += 0.05) {
+			const at = trainAt(t);
+			if (at === undefined) {
+				if (open) out.push(open);
+				open = undefined;
+			} else if (!open) open = { from: t, to: t, first: at, last: at };
+			else Object.assign(open, { to: t, last: at });
+		}
+		return out;
+	};
+
+	it('comes by now and then, 40 to 60 seconds apart, never the same gap twice', () => {
+		expect(trainAt(0)).toBeUndefined();
+		const all = passes();
+		expect(all.length).toBeGreaterThan(4);
+		expect(all[0].from).toBeCloseTo(TRAIN.first, 0);
+		const gaps = all.slice(1).map((p, i) => p.from - all[i].to);
+		for (const gap of gaps) {
+			expect(gap).toBeGreaterThanOrEqual(TRAIN.every[0] - 0.1);
+			expect(gap).toBeLessThanOrEqual(TRAIN.every[1] + 0.1);
+		}
+		expect(new Set(gaps.map((g) => g.toFixed(1))).size).toBeGreaterThan(1);
+	});
+
+	it('crosses the whole street each time, one way then the other, at its speed', () => {
+		const all = passes();
+		for (const p of all) {
+			// from out of sight on one side to out of sight on the other
+			expect(Math.min(Math.abs(p.first), Math.abs(p.last))).toBeGreaterThan(HALF + 30);
+			expect(Math.sign(p.first)).not.toBe(Math.sign(p.last));
+			expect(Math.abs(p.last - p.first) / (p.to - p.from)).toBeCloseTo(TRAIN.speed, -1);
+		}
+		expect(Math.sign(all[0].first)).not.toBe(Math.sign(all[1].first));
+	});
+
+	it('is built over the rail, its windows lit, and moved by the shader alone', () => {
+		const body = made(Material.Train);
+		const lit = made(Material.TrainLit);
+		expect(body.length).toBeGreaterThan(300);
+		expect(lit.length).toBeGreaterThan(40);
+		for (const b of [...body, ...lit]) {
+			expect(b.at[1]).toBeGreaterThan(RAIL.y + 1.5);
+			expect(Math.abs(b.at[2] - RAIL.s)).toBeLessThan(2.5);
+		}
+		const vertex = readFileSync('src/lib/engine/shaders/wgsl/town.vertex.wgsl', 'utf8');
+		expect(vertex).toContain(
+			`material > ${Material.Train - 0.5} && material < ${Material.TrainLit + 0.5}`
+		);
+	});
+});
+
+describe('the stall’s steam', () => {
+	it('rises off the pot under the awning, and drifts out into the street', () => {
+		const [ox, , oz] = STREET_FRAME.at([0, 0, 0]);
+		const u = (x: number, z: number) =>
+			-((x - ox) * STREET_FRAME.x[0] + (z - oz) * STREET_FRAME.x[2]);
+		const at = STALL_STEAM.at;
+		expect(Math.abs(u(at[0], at[2]))).toBeGreaterThan(HALF - 3);
+		const drifted = u(at[0] + STALL_STEAM.drift[0], at[2] + STALL_STEAM.drift[1]);
+		expect(Math.abs(drifted)).toBeLessThan(Math.abs(u(at[0], at[2])));
 	});
 });
