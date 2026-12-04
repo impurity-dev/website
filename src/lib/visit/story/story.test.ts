@@ -90,7 +90,12 @@ describe('the opening', () => {
 		expect(story.snapshot()).toMatchObject({ beat: 'arcade', place: 'arcade' });
 		expect(inside.facts).toContainEqual({ type: 'travelled', from: 'hub', to: 'arcade' });
 		expect(inside.facts).toContainEqual({ type: 'stood', place: 'arcade', station: 'door' });
-		expect(story.steps.path()).toEqual(['story:arcade', 'arcade:door']);
+		expect(story.steps.path()).toEqual([
+			'story:arcade',
+			'arcade:door',
+			'lessons:look',
+			'puzzle:list'
+		]);
 		story.command('cd claw');
 		expect(story.where()).toMatchObject({ place: 'arcade', station: 'claw' });
 		// nothing stirs while you are inside
@@ -102,6 +107,34 @@ describe('the opening', () => {
 		expect(story.snapshot()).toMatchObject({ beat: 'stir', place: 'hub' });
 		expect(story.where().station).toBe('door');
 		expect(out.facts).toContainEqual({ type: 'travelled', from: 'arcade', to: 'hub' });
+	});
+
+	it('has the attendant teach in the arcade, a ticket at a time, and the visor shows it', () => {
+		const story = new Story();
+		story.begin();
+		story.command('cd arcade');
+		story.command('cd arcade');
+		expect(story.snapshot().message).toMatchObject({ who: 'attendant' });
+		expect(story.snapshot().arcade).toEqual({ tickets: 0, learned: 0, of: 6, carried: [] });
+		const looked = type(story, 'look doors');
+		expect(looked.lines.join(' ')).toMatch(/ADMIT ONE \(1\)/);
+		expect(looked.facts).toContainEqual({
+			type: 'acted',
+			deed: { verb: 'clear', thing: 'look', detail: 1 }
+		});
+		expect(story.snapshot().arcade).toMatchObject({ tickets: 1, learned: 1 });
+		expect(story.snapshot().message?.who).toBe('attendant');
+		story.command('cd change');
+		story.command('use changer');
+		story.command('take token');
+		expect(story.snapshot().arcade?.carried).toEqual(['token ×1']);
+		// Tab's help reaches the lessons
+		story.command('cd row');
+		story.command('play packet-run', false, 'tab');
+		expect(story.snapshot().arcade?.learned).toBe(2);
+		// out of the arcade, nothing on the visor
+		story.command('exit');
+		expect(story.snapshot().arcade).toBeUndefined();
 	});
 
 	it('then something stirs, turns to you, and sees you where you had got to', () => {
@@ -129,7 +162,7 @@ describe('the opening', () => {
 		expect(story.snapshot().beat).toBe('roam');
 		wait(story, 3);
 		expect(story.snapshot().place).toBe('arcade');
-		wait(story, 295);
+		wait(story, 595);
 		expect(story.snapshot().place).toBe('arcade');
 		wait(story, 40);
 		expect(story.snapshot().place).toBe('safehouse');

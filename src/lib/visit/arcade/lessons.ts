@@ -1,0 +1,169 @@
+/**
+ * The arcade's six lessons, one at a time from the attendant over the speakers. Each is a
+ * puzzle (`kit/puzzle`): its steps say what the room must look like, never which keys to press,
+ * so any way that gets there counts, and the last step is the goal. Each has a hint ladder that
+ * ends in the exact line. A lesson done out of turn still counts.
+ *
+ * The attendant is VESPER in disguise, getting a new arrival ready for what is coming without
+ * saying why. Nothing here names what watches, or says plainly that anyone is watched.
+ *
+ * Pure: what has been done in the room in (`Progress`), which lessons are cleared out.
+ */
+import type { PuzzleSpec } from '$lib/kit/puzzle';
+import type { Floor } from './acts';
+import { PRIZES, type Spot } from './room';
+
+/** What the lessons judge: what has been done in the room so far. */
+export type Progress = {
+	spot: Spot;
+	listed: boolean;
+	/** Things read and looked at, cabinets played. */
+	read: readonly string[];
+	looked: readonly string[];
+	played: readonly string[];
+	/** A cabinet played from a line Tab finished or Up brought back. */
+	helped: boolean;
+	/** QUORUM's vote joined (answered or skipped). */
+	joined: boolean;
+	/** Shell words used, and where (`whoami@booth`). */
+	asked: readonly string[];
+	floor: Floor;
+};
+
+export const LESSON_IDS = ['look', 'scores', 'aisle', 'quorum', 'prize', 'booth'] as const;
+export type LessonId = (typeof LESSON_IDS)[number];
+
+export type Lesson = PuzzleSpec<Progress> & {
+	id: LessonId;
+	/** What the attendant says as it is done, a ticket printing. */
+	cleared: string;
+};
+
+const holdsPrize = (p: Progress) => p.floor.carried.some((c) => PRIZES.some((z) => z.id === c));
+
+export const LESSONS: readonly Lesson[] = [
+	{
+		id: 'look',
+		title: 'Look around',
+		steps: [
+			{
+				id: 'list',
+				done: (p) => p.listed || p.looked.length > 0,
+				say: 'Welcome to IRIS. Free play tonight. Have a look round first: ls shows what is here.',
+				hints: ['ls shows what is at the spot you are standing at.', 'type: ls']
+			},
+			{
+				id: 'look',
+				done: (p) => p.looked.length > 0,
+				say: 'Anything catch your eye? Look at it.',
+				hints: ['look <thing> turns your head to a thing and says what it is.', 'type: look doors']
+			}
+		],
+		cleared: 'Eyes open. Good habit. Here is a ticket for it.'
+	},
+	{
+		id: 'scores',
+		title: 'The high scores',
+		steps: [
+			{
+				id: 'walk',
+				done: (p) => p.spot === 'wall' || p.read.includes('scores'),
+				say: 'The high score wall is worth a read. Walk over: cd wall.',
+				hints: ['cd walks you to another spot.', 'type: cd wall']
+			},
+			{
+				id: 'read',
+				done: (p) => p.read.includes('scores'),
+				say: 'Read the board: cat reads what is written on a thing.',
+				hints: ['cat <thing> reads what is written on it.', 'type: cat scores']
+			}
+		],
+		cleared: 'Some of those names have been up there a long time. Ticket.'
+	},
+	{
+		id: 'aisle',
+		title: 'The aisle',
+		steps: [
+			{
+				id: 'walk',
+				done: (p) => p.spot === 'row' || p.helped,
+				say: 'The cabinets are down the row: cd row.',
+				hints: ['cd row walks you to the cabinets.', 'type: cd row']
+			},
+			{
+				id: 'play',
+				done: (p) => p.helped,
+				say: 'Play one, but let the machine do your typing: start a word and press Tab, or press Up for a line you typed before.',
+				hints: [
+					'Tab finishes a word you have started. Up brings back what you typed before.',
+					'type: play pa, press Tab, then Enter'
+				]
+			}
+		],
+		cleared: 'Lazy fingers are fast fingers. You never know when you will need them. Ticket.'
+	},
+	{
+		id: 'quorum',
+		title: 'QUORUM’s vote',
+		steps: [
+			{
+				id: 'walk',
+				done: (p) => p.spot === 'row' || p.joined,
+				say: 'QUORUM is on the row, waiting for a third vote: cd row.',
+				hints: ['cd row walks you to the cabinets.', 'type: cd row']
+			},
+			{
+				id: 'join',
+				done: (p) => p.joined,
+				say: 'QUORUM wants a third vote. Play it, and type what it asks for. Or skip: no shame in that.',
+				hints: ['play quorum, then type the phrase it shows. skip lets it go.', 'type: play quorum']
+			}
+		],
+		cleared: 'That is how it goes out there: something asks, you answer it or you skip it. Ticket.'
+	},
+	{
+		id: 'prize',
+		title: 'A prize',
+		steps: [
+			{
+				id: 'token',
+				done: (p) => p.floor.tokens > 0 || holdsPrize(p) || !!p.floor.chute,
+				say: 'The claw wants tokens, and the change machine gives them away tonight: cd change.',
+				hints: [
+					'use the change machine, then take what it drops.',
+					'type: cd change, then use changer, then take token'
+				]
+			},
+			{
+				id: 'prize',
+				done: holdsPrize,
+				say: 'Now the claw: use it, and take what it drops. It never wins the first go.',
+				hints: ['use claw, at the claw. Then take prize.', 'type: cd claw, then use claw']
+			}
+		],
+		cleared: 'A prize. Hold on to it. Ticket.'
+	},
+	{
+		id: 'booth',
+		title: 'Who you are',
+		steps: [
+			{
+				id: 'whoami',
+				done: (p) => p.asked.includes('whoami@booth'),
+				say: 'Last one. Step into the photo booth and ask who you are: whoami.',
+				hints: ['cd booth, then ask the shell who you are.', 'type: cd booth, then whoami']
+			},
+			{
+				id: 'strip',
+				done: (p) => p.asked.includes('whoami@booth') && p.floor.carried.includes('strip'),
+				say: 'Now the photo: use the booth, then take the strip.',
+				hints: ['use booth prints a strip. take strip picks it up.', 'type: use booth']
+			}
+		],
+		cleared:
+			'That is you, on paper. Keep it. That is all six: the counter swaps tickets for something nice.'
+	}
+];
+
+/** Whether a lesson's goal (its last step) has been reached. */
+export const learned = (lesson: Lesson, progress: Progress) => lesson.steps.at(-1)!.done(progress);

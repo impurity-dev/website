@@ -253,7 +253,7 @@
 	let view: ReturnType<typeof TerminalView>;
 	const scrollToBottom = () => view?.scrollToBottom();
 	let cwd = $state(HUB_ID);
-	const command = () => {
+	const command = (via?: 'tab' | 'history') => {
 		if (!input.trim()) return;
 		if (watcher.snapshot().encounter) {
 			terminal.input(input);
@@ -274,17 +274,21 @@
 			return;
 		}
 		typed.push(input);
-		run(input);
+		run(input, via);
 		input = '';
 	};
 
-	const run = (line: string) => {
+	const run = (line: string, via?: 'tab' | 'history') => {
 		terminal.input(line);
 		const before = lines.length;
 		showing = false;
 		walked = false;
 		// what the opening says to it arrives as `opening.said`, printed as it is heard
-		const reply = dispatcher.ask('opening.input', { line, unseen: watcher.snapshot().ghost }) ?? {
+		const reply = dispatcher.ask('opening.input', {
+			line,
+			unseen: watcher.snapshot().ghost,
+			via
+		}) ?? {
 			handled: false
 		};
 		if (!reply.handled) terminalManager.exec(line);

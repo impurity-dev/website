@@ -2,12 +2,13 @@
 import type { Sight } from '$lib/kit/stealth';
 import type { LookId, Spot } from '$lib/visit/street';
 
-export type Speaker = 'vesper' | 'orin' | 'system' | 'rig';
+export type Speaker = 'vesper' | 'orin' | 'system' | 'rig' | 'attendant';
 
 export const SPEAKERS: Record<Speaker, { name: string; role: string }> = {
 	vesper: { name: 'VESPER', role: 'runs the crew' },
 	orin: { name: 'ORIN', role: 'watches the watcher' },
 	system: { name: 'SYSTEM', role: 'alert' },
+	attendant: { name: 'ATTENDANT', role: 'over the speakers' },
 	rig: { name: 'RIG', role: 'your own machine' }
 };
 
@@ -59,11 +60,13 @@ export const BEATS: readonly Beat[] = [
 	// inside IRIS: the room to walk about in (its lessons come later); going back out is what wakes it
 	{
 		id: 'arcade',
-		who: 'rig',
-		text: 'Warm in here. FREE PLAY TONIGHT, says the marquee. ls to look round, cd to walk over to something, cd .. at the doors to go back out.',
+		// the attendant: VESPER over the speakers, though nobody says so (the first lesson's line)
+		who: 'attendant',
+		text: 'Welcome to IRIS. Free play tonight. Have a look round first: ls shows what is here.',
 		place: 'arcade',
 		station: 'door',
-		after: 300
+		// time enough for the lessons; nobody is kept in here for good
+		after: 600
 	},
 	{
 		id: 'stir',

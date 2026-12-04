@@ -1183,7 +1183,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the last step is not the goal of a puzzle',
-		file: 'src/lib/visit/city/hub/puzzle.ts',
+		file: 'src/lib/kit/puzzle/puzzle.ts',
 		find: "spec.steps.at(-1)!.done(world)\n			? 'solved'",
 		replace: "false\n			? 'solved'",
 		tests: ['src/lib/visit/city/hub/hub']
@@ -2397,5 +2397,41 @@ export const MUTATIONS = [
 		find: 'this.own = response.state;',
 		replace: '',
 		tests: ['src/lib/kit/explore', 'src/lib/visit/arcade', 'src/lib/visit/story']
+	},
+	{
+		name: 'a demo typed out by hand counts as the machine’s help',
+		file: 'src/lib/visit/arcade/floor.ts',
+		find: 'if (via) this.facts.helped = true;',
+		replace: 'this.facts.helped = true;',
+		tests: ['src/lib/visit/arcade']
+	},
+	{
+		name: 'QUORUM takes any vote',
+		file: 'src/lib/visit/arcade/floor.ts',
+		find: 'if (line.trim().toLowerCase() === QUORUM_PHRASE) {',
+		replace: 'if (line.trim().length) {',
+		tests: ['src/lib/visit/arcade']
+	},
+	{
+		name: 'a lesson done gives no ticket',
+		file: 'src/lib/visit/arcade/floor.ts',
+		find: 'this.room.adjust((s) => ({ ...s, tickets: s.tickets + 1 }));',
+		replace: '',
+		tests: ['src/lib/visit/arcade', 'src/lib/visit/story']
+	},
+	{
+		name: 'a lesson done out of turn does not count',
+		file: 'src/lib/visit/arcade/floor.ts',
+		find: 'if (!this.cleared.has(lesson.id) && learned(lesson, progress))',
+		replace:
+			'if (!this.cleared.has(lesson.id) && this.lessons.is(lesson.id) && learned(lesson, progress))',
+		tests: ['src/lib/visit/arcade']
+	},
+	{
+		name: 'the attendant repeats a lesson already done',
+		file: 'src/lib/visit/arcade/floor.ts',
+		find: 'puzzle.machine.running &&',
+		replace: '',
+		tests: ['src/lib/visit/arcade']
 	}
 ];

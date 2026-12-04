@@ -24,6 +24,18 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     // (and none at all while calm: the curve is not quite nothing at the root)
     let grown = select(1.0, smoothstep(along - 0.08, along, anger * 1.1 - 0.02) * step(0.001, anger), tentacle);
 
+    // people idle: each whole figure sways a little from its feet and breathes, in its own
+    // time (its cubes share a seed, and lean by their height in it), never cube by cube
+    let person = material > 16.5 && material < 20.5;
+    if (person) {
+        let pace = 0.45 + 0.35 * fract(seed * 7.13);
+        let way = seed * 6.2831;
+        let lean = sin(time * pace + way) * 0.16 * along;
+        centre.x += cos(way) * lean;
+        centre.z += sin(way) * lean;
+        centre.y += sin(time * pace * 2.1 + way) * 0.035 * along;
+    }
+
     // the train runs along the rail (the cube's own x axis), and is nowhere between trains
     let train = material > 14.5 && material < 16.5;
     let passing = shaderUniforms.train < 100000.0;

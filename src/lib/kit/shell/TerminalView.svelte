@@ -33,7 +33,8 @@
 		history: readonly string[];
 		/** Complete a half-typed line; `options` are the choices when there are several. */
 		complete: (line: string) => { line: string; options: string[] };
-		onenter: () => void;
+		/** Enter: `via` says if the line was finished by Tab or brought back by the arrow keys. */
+		onenter: (via?: 'tab' | 'history') => void;
 		/** What to suggest for what has been typed. */
 		hint?: (line: string) => Hint;
 		/** A whole command on offer while nothing is typed: Tab takes it. */
@@ -93,32 +94,47 @@
 		scrollToBottom();
 	});
 
+	/** The line as it stands was finished by Tab, or brought back by the arrow keys. */
+	let via: 'tab' | 'history' | undefined;
+	// typing it out by hand forgets that
+	let helped = '';
+	$effect(() => {
+		if (input !== helped) via = undefined;
+	});
+	const help = (how: 'tab' | 'history', line: string) => {
+		input = line;
+		helped = line;
+		via = how;
+	};
+
 	const onInputKey = (event: KeyboardEvent) => {
 		if (event.key === 'Enter') {
 			back = 0;
-			onenter();
+			const how = input === helped ? via : undefined;
+			via = undefined;
+			onenter(how);
 		} else if (event.key === 'ArrowRight' && input && suggestion?.ghost) {
 			// only from the end of the line, where the faint text begins
 			if (inputEl.selectionStart !== input.length) return;
 			event.preventDefault();
-			input += suggestion.ghost;
+			help('tab', input + suggestion.ghost);
 		} else if (event.key === 'Tab' && !input && offer && !event.shiftKey) {
 			event.preventDefault();
-			input = offer;
+			help('tab', offer);
 		} else if (event.key === 'Tab' && input && !event.shiftKey) {
 			// only with something to complete, so Tab can still leave an empty prompt
 			event.preventDefault();
 			const done = complete(input);
 			if (done.line === input && !done.options.length && suggestion?.ghost) {
-				input += suggestion.ghost;
+				help('tab', input + suggestion.ghost);
 				return;
 			}
 			if (done.line === input && done.options.length) onoptions(done.options);
-			input = done.line;
+			if (done.line !== input) help('tab', done.line);
 		} else if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && history.length) {
 			event.preventDefault();
 			back = Math.min(history.length, Math.max(0, back + (event.key === 'ArrowUp' ? 1 : -1)));
-			input = back ? history[history.length - back] : '';
+			help('history', back ? history[history.length - back] : '');
 		}
 	};
 

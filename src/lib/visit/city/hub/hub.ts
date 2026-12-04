@@ -16,7 +16,7 @@ import { Machine, type StateDef } from '$lib/core/machine';
 import { hops, landmark, lengthOfWay, rising, sinkAll, TERRAIN } from '$lib/visit/city/realm';
 import { BUILDINGS, type WardId } from '$lib/sims/topology';
 import { CHAPTERS, FINALE, WARD_TALK, type Chapter } from './chapters';
-import { createPuzzle, type Puzzle } from './puzzle';
+import { createPuzzle, type Puzzle } from '$lib/kit/puzzle';
 import { HubWorld, owns, type Reply } from './world';
 
 type ChapterState = 'here' | 'investigating' | 'solved' | 'emerging' | 'crossing' | 'there';
@@ -52,7 +52,7 @@ export type Told = { lines: string[]; error?: string; said?: string[] };
 export const createHub = ({ ghost = () => false }: { ghost?: () => boolean } = {}) => {
 	const world = new HubWorld();
 	let index = 0;
-	let puzzle: Puzzle | undefined;
+	let puzzle: Puzzle<HubWorld> | undefined;
 	/** The ways that have been opened, and how far each one's wave has come. */
 	const waves = new Map<string, number>();
 	let said: string[] = [];

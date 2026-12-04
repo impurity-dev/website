@@ -29,6 +29,8 @@ export type Floor = {
 	won: number;
 	/** The jukebox's track, 1 to 7. */
 	track: number;
+	/** Tickets from the lessons, for the counter. */
+	tickets: number;
 };
 
 export const FLOOR: Floor = {
@@ -39,8 +41,12 @@ export const FLOOR: Floor = {
 	slot: false,
 	grabs: 0,
 	won: 0,
-	track: 1
+	track: 1,
+	tickets: 0
 };
+
+/** What the counter gives for tickets, and how many: a pin; or, with none at all, a joke one. */
+export const TRINKET = { id: 'pin', cost: 3, joke: 'paper-ring' } as const;
 
 /** The most tokens the tray holds before it wants emptying. */
 export const TRAY = 3;
@@ -188,11 +194,13 @@ const use: Act<Spot, Floor> = (ctx) => {
 			return spin(state, n);
 		}
 		case 'bell':
-			return said(['ding.', 'nobody comes. somewhere in the back, a radio is turned down.'], {
+			return said(['ding.'], {
 				regard: 'bell',
 				gesture: 'work',
 				deed: { verb: 'use', thing: 'bell' }
 			});
+		case 'prizes':
+			return trade(state);
 		default:
 			return said([thing.use ?? `there is nothing to do with the ${thing.id} but look.`], {
 				regard: thing.id
@@ -248,19 +256,61 @@ const take: Act<Spot, Floor> = (ctx) => {
 				slot: false,
 				carried: [...state.carried.filter((c) => c !== 'strip'), 'strip']
 			});
+		case 'prizes':
+			return trade(state);
 		default:
 			return said([thing.keep ?? `you leave the ${thing.id} where it is.`], { regard: thing.id });
 	}
 };
 
+/** Tickets over the counter for the trinket; with none at all, a joke one, so nobody leaves empty-handed. */
+const trade = (state: Floor): Outcome<Floor> => {
+	if (state.carried.includes(TRINKET.id))
+		return said(['you have your pin. the shelf is for show now.']);
+	if (state.tickets >= TRINKET.cost)
+		return said(
+			[
+				`you slide ${TRINKET.cost} tickets over the counter. the attendant drops a pin into your hand.`,
+				describe(state, TRINKET.id, false, true)![0]
+			],
+			{
+				state: {
+					...state,
+					tickets: state.tickets - TRINKET.cost,
+					carried: [...state.carried, TRINKET.id]
+				},
+				regard: 'prizes',
+				gesture: 'take',
+				deed: { verb: 'take', thing: TRINKET.id }
+			}
+		);
+	if (!state.tickets && !state.carried.includes(TRINKET.joke))
+		return said(
+			[
+				'no tickets? the attendant twists a stub into a ring and slides it over anyway.',
+				describe(state, TRINKET.joke, false, true)![0]
+			],
+			{
+				state: { ...state, carried: [...state.carried, TRINKET.joke] },
+				regard: 'prizes',
+				gesture: 'take',
+				deed: { verb: 'take', thing: TRINKET.joke }
+			}
+		);
+	return said([
+		`a pin is ${TRINKET.cost} tickets. you have ${state.tickets}. the lessons give them out.`
+	]);
+};
+
 const inv: Act<Spot, Floor> = ({ state }) =>
 	said(
-		!state.tokens && !state.carried.length
+		!state.tokens && !state.tickets && !state.carried.length
 			? ['your pockets are empty.']
 			: [
 					'you carry:',
 					...(state.tokens ? [`  ${state.tokens} token${state.tokens > 1 ? 's' : ''}`] : []),
-					...state.carried.map((c) => `  ${c === 'strip' ? 'a photo strip' : `a ${c}`}`)
+					...(state.tickets ? [`  ${state.tickets} ticket${state.tickets > 1 ? 's' : ''}`] : []),
+					...state.carried.map((c) => `  ${NAMES[c] ?? `a ${c}`}`)
 				]
 	);
 
@@ -274,8 +324,28 @@ export const ACTS: Readonly<Record<string, Act<Spot, Floor>>> = {
 	inventory: inv
 };
 
-/** How what you carry, or what has turned up, looks (or reads). */
-export const describe = (state: Floor, id: string, reading: boolean): string[] | undefined => {
+/** What you carry, as said in a list. */
+const NAMES: Record<string, string> = {
+	strip: 'a photo strip',
+	pin: 'an IRIS pin',
+	'paper-ring': 'a paper ring'
+};
+
+/** How what you carry, or what has turned up, looks (or reads). `bought`: just handed over. */
+export const describe = (
+	state: Floor,
+	id: string,
+	reading: boolean,
+	bought = false
+): string[] | undefined => {
+	if (id === TRINKET.id && (bought || state.carried.includes(id)))
+		return reading
+			? ['IRIS · ALWAYS OPEN']
+			: ['an IRIS enamel pin: a neon ring round a dot, catching the light.'];
+	if (id === TRINKET.joke && (bought || state.carried.includes(id)))
+		return reading
+			? ['IRIS · TRY AGAIN']
+			: ['a ring twisted from a ticket stub. it fits, more or less.'];
 	if (id === 'token' && (state.tokens || state.tray))
 		return reading ? ['IRIS', 'ALWAYS OPEN'] : [findThing('token')!.look];
 	if (id === 'strip' && (state.slot || state.carried.includes('strip')))

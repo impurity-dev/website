@@ -7,6 +7,7 @@
  *
  * Pure: cubes out, in the room's own units (the floor at 0).
  */
+import { personBlocks, type Person } from '$lib/engine/voxels/person';
 import { Blocks, Material, type Block, type MaterialId } from '$lib/engine/voxels/town';
 import { CABINETS, DOORS, ROOM, ROW_Z } from './room';
 
@@ -260,8 +261,22 @@ const back = (blocks: Blocks) => {
 };
 
 /** Every cube of the room. */
+/**
+ * The people in the arcade: the attendant behind the prize counter, two playing at the row,
+ * one waiting for the photo booth, one reading the scores. Each idles where they are.
+ */
+export const PEOPLE: readonly Person[] = [
+	{ at: [17.25, 0, 2.25], faces: 'z+', pose: 'work', seed: 0.173 },
+	{ at: [-6, 0, 27.75], faces: 'z+', pose: 'play', seed: 0.389 },
+	{ at: [4.125, 0, 27.75], faces: 'z+', pose: 'play', seed: 0.661 },
+	{ at: [13.5, 0, 46.5], faces: 'z+', pose: 'stand', seed: 0.827 },
+	{ at: [-20.25, 0, 23.25], faces: 'x-', pose: 'stand', seed: 0.547 }
+];
+
 export const arcadeBlocks = (): Block[] => {
 	const blocks = new Blocks();
+	// the people first, so nothing built round them takes their place
+	PEOPLE.forEach((p) => personBlocks(blocks, p));
 	// the row: four cabinets toward the door
 	for (const c of CABINETS) cabinet(blocks, [c.x, ROW_Z], 'front', c.hue, 'dead' in c);
 	// more along the right wall and the back, for the look of a busy room

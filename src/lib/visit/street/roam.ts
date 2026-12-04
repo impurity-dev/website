@@ -19,6 +19,8 @@ export const LOOKS = [
 	'wires',
 	'rail',
 	'shutter',
+	'cook',
+	'people',
 	'eye'
 ] as const;
 export type LookId = (typeof LOOKS)[number];
@@ -86,6 +88,16 @@ const THINGS: readonly Thing<Spot>[] = [
 	{
 		id: 'shutter',
 		look: 'a steel shutter rolled down across the end of the street, a barrier striped before it. ROAD CLOSED, in two languages. nobody has opened it in a long time.'
+	},
+	{
+		id: 'cook',
+		spot: 'stall',
+		look: 'the cook ladles broth without looking up. the steam takes the light from every sign.'
+	},
+	{
+		id: 'people',
+		names: ['passers-by', 'crowd'],
+		look: 'a few people out in the rain, under clear umbrellas with lit rims. nobody hurries.'
 	},
 	{
 		id: 'eye',

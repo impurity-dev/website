@@ -27,7 +27,7 @@ export type OpeningCommands = {
 	/** Where the opening has you now, for whoever comes in late. */
 	'opening.where': None;
 	/** A line typed at the shell. `unseen`: the visitor is in ghost mode. */
-	'opening.input': { line: string; unseen: boolean };
+	'opening.input': { line: string; unseen: boolean; via?: 'tab' | 'history' };
 	/** Put away the crew's tip on show. */
 	'opening.dismissTip': None;
 };

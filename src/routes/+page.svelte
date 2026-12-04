@@ -17,6 +17,7 @@
 	import { avatar, landmark, scenery } from '$lib/visit/city/realm';
 	import { streetCubes } from '$lib/visit/street';
 	import { Comms } from '$lib/visit/story/ui';
+	import { Pocket } from '$lib/visit/arcade/ui';
 	import { story } from '$lib/visit/story';
 	import { Hud } from '$lib/kit/watcher/ui';
 	import { WatcherOverlay } from '$lib/kit/watcher/ui';
@@ -152,6 +153,9 @@
 					<Blackout onleave={leaveScene} {commands} />
 				{:else if scene.panel === 'comms'}
 					<Comms onrun={run} {frames} {commands} />
+				{/if}
+				{#if $story.arcade}
+					<Pocket {...$story.arcade} />
 				{/if}
 				{#if scene.collection && $story.finished}
 					<Collection {location} onrun={run} />

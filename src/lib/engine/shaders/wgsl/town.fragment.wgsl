@@ -25,6 +25,10 @@ const ASPHALT: f32 = 13.0;
 const PAINT: f32 = 14.0;
 const TRAIN: f32 = 15.0;
 const TRAINLIT: f32 = 16.0;
+const SKIN: f32 = 17.0;
+const CLOTH: f32 = 18.0;
+const HAIR: f32 = 19.0;
+const BROLLY: f32 = 20.0;
 
 fn isMaterial(kind: f32, which: f32) -> bool {
     return abs(kind - which) < 0.5;
@@ -105,6 +109,35 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         base = vec3<f32>(0.05);
         glow = mix(vec3<f32>(0.75, 0.95, 1.0), vec3<f32>(1.0, 0.15, 0.15), anger) * 2.4;
     }
+    // people: a skin tone, a dark coat, hair (now and then dyed neon), each by the person's seed
+    if (isMaterial(kind, SKIN)) {
+        let tone = fract(seed * 17.3);
+        base = mix(vec3<f32>(0.85, 0.62, 0.5), vec3<f32>(0.42, 0.27, 0.19), tone);
+    }
+    if (isMaterial(kind, CLOTH)) {
+        let pick = fract(seed * 11.7);
+        base = vec3<f32>(0.13, 0.13, 0.16);
+        if (pick > 0.25) { base = vec3<f32>(0.1, 0.17, 0.34); }
+        if (pick > 0.45) { base = vec3<f32>(0.36, 0.09, 0.14); }
+        if (pick > 0.6) { base = vec3<f32>(0.18, 0.23, 0.13); }
+        if (pick > 0.75) { base = vec3<f32>(0.38, 0.38, 0.42); }
+        // now and then a jacket you would see across a street
+        if (pick > 0.9) { base = vec3<f32>(0.75, 0.52, 0.1); }
+    }
+    if (isMaterial(kind, HAIR)) {
+        let pick = fract(seed * 23.9);
+        base = select(vec3<f32>(0.03, 0.025, 0.02), vec3<f32>(0.1, 0.06, 0.035), pick > 0.5);
+        if (pick > 0.88) { glow = mix(vec3<f32>(1.0, 0.3, 0.75), vec3<f32>(0.3, 0.9, 1.0), fract(seed * 3.1)) * 0.6; }
+    }
+    if (isMaterial(kind, BROLLY)) {
+        // a clear umbrella with a lit rim: a little of its colour through the rain
+        base = vec3<f32>(0.04);
+        let hue = fract(seed * 5.3);
+        var rim = vec3<f32>(0.25, 0.9, 1.0);
+        if (hue > 0.4) { rim = vec3<f32>(1.0, 0.25, 0.85); }
+        if (hue > 0.75) { rim = vec3<f32>(1.0, 0.65, 0.2); }
+        glow = mix(rim, angry, anger) * 0.9;
+    }
     let road = isMaterial(kind, ASPHALT) || isMaterial(kind, PAINT);
     if (isMaterial(kind, ASPHALT)) { base = vec3<f32>(0.018, 0.02, 0.026); }
     if (isMaterial(kind, PAINT)) {
@@ -144,6 +177,11 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
 
     // the front of the change burns along every edge as it passes
     col += vec3<f32>(1.0, 0.18, 0.3) * turnEdge(input.vWorldPos) * (0.08 + seam * 1.4);
+
+    // people catch the street's neon on their sides, so they stand out from the walls
+    if (kind > 16.5 && kind < 19.5) {
+        col += accent * 0.12 * (1.0 - abs(n.y)) * (1.0 - seam * 0.5);
+    }
 
     // the build's front: each cube burns bright along its edges as it comes in, then cools
     col += vec3<f32>(0.45, 0.9, 1.0) * input.vBuilt * (0.3 + seam * 2.4);

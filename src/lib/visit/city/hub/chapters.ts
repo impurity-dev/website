@@ -4,7 +4,7 @@
  * the gateway answers on a port nobody knocks on.
  */
 import type { WardId } from '$lib/sims/topology';
-import type { PuzzleSpec } from './puzzle';
+import type { PuzzleSpec } from '$lib/kit/puzzle';
 import type { HubWorld } from './world';
 
 export type Chapter = {
@@ -15,14 +15,14 @@ export type Chapter = {
 	to: string;
 	/** What the crew says on arriving at the gap. */
 	intro: string[];
-	puzzle: PuzzleSpec;
+	puzzle: PuzzleSpec<HubWorld>;
 	/** What it says when it is fixed, as the way rises. */
 	solved: string[];
 	/** What it says when the visitor gets to the end of it, if anything. */
 	arrived?: string[];
 };
 
-const causeway: PuzzleSpec = {
+const causeway: PuzzleSpec<HubWorld> = {
 	id: 'causeway',
 	title: 'the causeway',
 	steps: [
@@ -53,7 +53,7 @@ const causeway: PuzzleSpec = {
 	]
 };
 
-const lift: PuzzleSpec = {
+const lift: PuzzleSpec<HubWorld> = {
 	id: 'lift',
 	title: 'the lift',
 	steps: [
@@ -89,7 +89,7 @@ const lift: PuzzleSpec = {
 	]
 };
 
-const gateway: PuzzleSpec = {
+const gateway: PuzzleSpec<HubWorld> = {
 	id: 'gateway',
 	title: 'the gateway',
 	steps: [
@@ -115,7 +115,7 @@ const gateway: PuzzleSpec = {
 	]
 };
 
-const ledger: PuzzleSpec = {
+const ledger: PuzzleSpec<HubWorld> = {
 	id: 'ledger',
 	title: 'the ledger',
 	steps: [
@@ -141,7 +141,7 @@ const ledger: PuzzleSpec = {
 	]
 };
 
-const canal: PuzzleSpec = {
+const canal: PuzzleSpec<HubWorld> = {
 	id: 'canal',
 	title: 'the canal',
 	steps: [
@@ -173,7 +173,7 @@ const canal: PuzzleSpec = {
 	]
 };
 
-const yards: PuzzleSpec = {
+const yards: PuzzleSpec<HubWorld> = {
 	id: 'yards',
 	title: 'the yards',
 	steps: [
@@ -196,7 +196,7 @@ const yards: PuzzleSpec = {
 	]
 };
 
-const keyway: PuzzleSpec = {
+const keyway: PuzzleSpec<HubWorld> = {
 	id: 'keyway',
 	title: 'the key',
 	steps: [
