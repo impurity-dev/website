@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { COLD, createIntrusion, STAGES, type Line } from './intrusion';
+	import { Typewriter } from './typewriter';
 
 	type Props = {
 		appName: string;
@@ -10,8 +11,12 @@
 		children?: Snippet;
 		/** The capture has the screen. */
 		capturing?: boolean;
+		/** A key struck on the rig's keyboard for you (your own keys sound by themselves). */
+		onkey?: () => void;
+		/** The machine printing its answer: a tick every few characters. */
+		onprint?: () => void;
 	};
-	let { appName, ondone, children, capturing = false }: Props = $props();
+	let { appName, ondone, children, capturing = false, onkey, onprint }: Props = $props();
 
 	const way = createIntrusion();
 	let lines = $state<Line[]>([]);
@@ -23,31 +28,71 @@
 	/** How deep in: what little unease the screen shows grows with it. */
 	const depth = $derived(STAGES.indexOf(now.stage) / (STAGES.length - 1));
 
-	const refresh = () => {
-		lines = [...lines, ...way.drain()];
+	/** The dark before anything: the room comes up, then the tube powers on, then the rig boots (s). */
+	const DARK = { lights: 1.4, power: 0.9, boot: 1.7 } as const;
+
+	/** The screen types what the rig says, and what it runs for you, a key at a time. */
+	const typer = new Typewriter();
+	const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+	/** `byHand`: the visitor typed the command themselves, so its echo is already done. */
+	const refresh = (byHand = false) => {
+		for (const line of way.drain()) typer.push([line], byHand && line.tone === 'typed');
 		now = way.snapshot();
-		requestAnimationFrame(() => log?.scrollTo({ top: log.scrollHeight }));
 	};
-	const enter = (line: string) => {
+	const enter = (line: string, byHand = false) => {
 		input = '';
 		way.type(line);
-		refresh();
+		refresh(byHand);
 		if (window.matchMedia('(pointer: fine)').matches) field?.focus();
 	};
 	const skip = () => {
 		way.skip();
 		refresh();
+		typer.flush();
 	};
 
-	// the rig boots by itself, a line at a time
+	// the screen catches up a frame at a time, ticking with each key
 	$effect(() => {
-		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		let frame = 0;
+		let last = performance.now();
+		const draw = (at: number) => {
+			const dt = Math.min(0.1, (at - last) / 1000);
+			last = at;
+			if (reduced()) typer.flush();
+			const before = lines.length ? lines[lines.length - 1].text.length + lines.length * 1000 : 0;
+			const { typed, printed } = typer.step(dt);
+			// a key or two a frame is all an ear can tell apart
+			for (let i = 0; i < Math.min(typed, 2); i++) onkey?.();
+			if (printed) onprint?.();
+			const shown = typer.lines;
+			const after = shown.length ? shown[shown.length - 1].text.length + shown.length * 1000 : 0;
+			if (after !== before) {
+				lines = shown;
+				log?.scrollTo({ top: log.scrollHeight });
+			}
+			frame = requestAnimationFrame(draw);
+		};
+		frame = requestAnimationFrame(draw);
+		return () => cancelAnimationFrame(frame);
+	});
+
+	// the rig boots by itself, a line at a time, once the tube has warmed up out of the dark
+	$effect(() => {
+		let timer: ReturnType<typeof setInterval> | undefined;
+		const warm = setTimeout(() => (timer = boot()), reduced() ? 0 : DARK.boot * 1000);
+		return () => {
+			clearTimeout(warm);
+			clearInterval(timer);
+		};
+	});
+	const boot = () => {
 		let shown = 0;
 		const timer = setInterval(
 			() => {
 				if (way.machine.state !== 'cold') return clearInterval(timer);
 				if (shown < COLD.length) {
-					lines = [...lines, COLD[shown++]];
+					typer.push([COLD[shown++]]);
 					return;
 				}
 				clearInterval(timer);
@@ -56,10 +101,10 @@
 				refresh();
 				if (window.matchMedia('(pointer: fine)').matches) field?.focus();
 			},
-			reduced ? 60 : 380
+			reduced() ? 60 : 380
 		);
-		return () => clearInterval(timer);
-	});
+		return timer;
+	};
 
 	// in: a moment to read the last of it, then the capture
 	$effect(() => {
@@ -69,7 +114,7 @@
 	});
 
 	const key = (event: KeyboardEvent) => {
-		if (event.key === 'Enter') enter(input || now.offer || '');
+		if (event.key === 'Enter') enter(input || now.offer || '', !!input);
 		else if ((event.key === 'Tab' || event.key === 'ArrowRight') && !input && now.offer) {
 			event.preventDefault();
 			input = now.offer;
@@ -77,7 +122,14 @@
 	};
 </script>
 
-<div class="breach" style:--depth={depth}>
+<div
+	class="breach"
+	style:--depth={depth}
+	style:--dark-lights="{DARK.lights}s"
+	style:--dark-power="{DARK.power}s"
+>
+	<!-- the dark the visitor arrives in: it lifts slowly, and the tube comes on out of it -->
+	<div class="dark" aria-hidden="true"></div>
 	<!-- an old tube monitor on a desk in a dark room: the rig you are breaking in from -->
 	<div class="monitor">
 		<div class="bezel">
@@ -175,7 +227,7 @@
 			inset 0 0 70px rgb(0 0 0 / 0.95),
 			inset 0 0 14px rgb(0 0 0 / 0.9),
 			0 0 0 3px #0b0a09;
-		animation: power-on 0.7s ease-out both;
+		animation: power-on 0.7s ease-out var(--dark-power) both;
 	}
 	.chin {
 		display: flex;
@@ -247,6 +299,23 @@
 		background:
 			radial-gradient(ellipse at 30% 12%, rgb(255 255 255 / 0.07), transparent 40%),
 			radial-gradient(ellipse at center, transparent 62%, rgb(0 0 0 / 0.55) 100%);
+	}
+	.dark {
+		position: absolute;
+		inset: 0;
+		z-index: 3;
+		background: #000;
+		pointer-events: none;
+		animation: lights-up var(--dark-lights) ease-in both;
+	}
+	@keyframes lights-up {
+		0%,
+		45% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+		}
 	}
 	@keyframes power-on {
 		0% {
@@ -401,6 +470,9 @@
 		.screen,
 		.console {
 			animation: none;
+		}
+		.dark {
+			display: none;
 		}
 	}
 	.skip {

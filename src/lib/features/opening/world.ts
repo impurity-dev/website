@@ -1,3 +1,12 @@
 /** What `opening` shows the rest of the app: its part of the 3D world. */
-export { DUCK, LOOK_AT, OUTSIDE, STATIONS, allCover, allCoverCells } from './approach';
+export {
+	DUCK,
+	LOOK_AT,
+	OUTSIDE,
+	STATIONS,
+	allCover,
+	allCoverCells,
+	groundCells,
+	wreckCells
+} from './approach';
 export { createSafehouseRealm } from './safehouse';

@@ -3,6 +3,8 @@ import type { Reply, StoryEvent } from './story';
 
 export type StoryEvents = {
 	'story.advanced': { what: StoryEvent };
+	/** The opening is at another beat (undefined: not running, skipped or over). */
+	'story.beat': { beat: string | undefined };
 };
 
 export type OpeningCommands = {

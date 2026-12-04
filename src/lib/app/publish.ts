@@ -9,10 +9,22 @@ import type { Watcher } from '$lib/features/watcher';
 
 export type Announcers = { watcher?: Watcher; story?: Story };
 
+/** Calls `run` each time the opening's beat changes (not on every change of its snapshot). */
+const beats = (story: Story, run: (beat: string | undefined) => void) => {
+	let last: string | undefined | null = null;
+	return story.subscribe(({ beat }) => {
+		const now = story.active ? beat : undefined;
+		if (now === last) return;
+		last = now;
+		run(now);
+	});
+};
+
 export const publish = (events: EventBus<Events>, { watcher, story }: Announcers) => {
 	const off = [
 		watcher?.on((what) => events.emit('watcher.acted', { what })),
-		story?.on((what) => events.emit('story.advanced', { what }))
+		story?.on((what) => events.emit('story.advanced', { what })),
+		story && beats(story, (beat) => events.emit('story.beat', { beat }))
 	];
 	return () => off.forEach((unsubscribe) => unsubscribe?.());
 };

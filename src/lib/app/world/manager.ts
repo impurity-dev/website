@@ -10,6 +10,7 @@ import {
 	type SceneContext
 } from '@babylonjs/lite';
 import type { EntryController } from './entry';
+import { WORLD_MOOD, type Atmosphere } from '../atmosphere';
 import type { Messaging } from '../messages';
 import { createLifecycle } from './lifecycle';
 import { DisposableManager } from '$lib/engine/shared/disposable';
@@ -19,6 +20,8 @@ export type ViewportManagerProps = {
 	engine: EngineContext;
 	messages: Messaging;
 	controller: EntryController;
+	/** The mood of the visit now: the world is built in it, and follows `atmosphere.changed`. */
+	atmosphere?: Atmosphere;
 };
 
 export class ViewportManager {
@@ -31,18 +34,21 @@ export class ViewportManager {
 
 	constructor(props: ViewportManagerProps) {
 		this.life.start();
-		const { engine, scene, messages, controller } = props;
+		const { engine, scene, messages, controller, atmosphere = 'angry' } = props;
 		this.engine = engine;
 		this.disposable = new DisposableManager();
 		this.scene = scene;
 		this.controller = controller;
 		const { events, commands } = messages;
+		controller.setMood(WORLD_MOOD[atmosphere]);
 		for (const release of [
 			commands.handle('world.travel', (move) => this.controller.goTo(move)),
 			commands.handle('world.materialise', () => this.controller.materialise()),
 			commands.handle('world.step', ({ way }) => void this.controller.step(way)),
 			commands.handle('world.turn', ({ way }) => this.controller.turn(way)),
 			events.on('shell.facing', (facing) => this.controller.face(facing)),
+			// calm until the eye notices you, then turning from the tower out
+			events.on('atmosphere.changed', ({ to }) => this.controller.setMood(WORLD_MOOD[to])),
 			// with no body to be seen, the head is how a typed thing is seen to be done
 			commands.handle('world.gesture', ({ name }) => this.controller.gesture(name)),
 			events.on('rewards.taken', () => this.controller.gesture('take')),

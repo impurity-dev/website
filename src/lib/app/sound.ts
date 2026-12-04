@@ -1,7 +1,7 @@
-import { get, type Readable } from 'svelte/store';
+import { get } from 'svelte/store';
+import type { Atmosphere } from './atmosphere';
 import type { EventBus } from '$lib/core/messaging/bus';
 import type { Events } from './messages';
-import { scanRequest } from '$lib/features/identity';
 import type { Watcher, WatcherEvent } from '$lib/features/watcher';
 import { story } from '$lib/features/opening';
 import type { SoundEngine } from '$lib/features/audio';
@@ -18,32 +18,26 @@ const WATCHER_SOUNDS: Partial<Record<WatcherEvent, Effect>> = {
 	scare: 'seen'
 };
 
-/** Seconds into the identity scan that its camera flash fires. */
-const FLASH_AFTER = 3050;
-
-/**
- * Plays the world: listens to the Watcher, the terminal, travel and identity scans.
- * Returns the unsubscribe.
- */
-/** The music for where the visit is: the groove until something notices you, then the score. */
-export const sceneFor = (
-	app: string | undefined,
-	beat: string | undefined,
-	started: boolean
-): Scene => {
-	if (app === 'boot' || app === 'scan') return 'groove';
-	if (app !== 'world') return 'eerie';
-	// in, and still free outside the city (or about to be)
-	if (!started || beat === 'roam') return 'groove';
-	return beat === 'stir' || beat === 'notice' ? 'falter' : 'eerie';
+/** The music for each mood of the visit (`app/atmosphere.ts`). */
+export const SCENE_OF: Record<Atmosphere, Scene> = {
+	hacking: 'groove',
+	diving: 'warp',
+	calm: 'calm',
+	uneasy: 'falter',
+	turning: 'falter',
+	angry: 'eerie'
 };
 
+/**
+ * Plays the world: listens to the mood of the visit, the Watcher, the terminal, travel, the
+ * break-in's rig and identity scans, all on the event bus. Returns the unsubscribe.
+ */
 export const directSound = (
 	sound: SoundEngine,
 	watcher: Watcher,
 	events: EventBus<Events>,
-	/** Where the visit is: break-in, scan or the world. */
-	experience?: Readable<{ app: string }>
+	/** The mood of the visit when this starts listening (it hears every change after). */
+	now: Atmosphere = 'hacking'
 ) => {
 	// any gesture may be the first one the browser will accept
 	const wake = () => sound.start();
@@ -56,19 +50,20 @@ export const directSound = (
 	window.addEventListener('pointerdown', wake, true);
 	window.addEventListener('keydown', typed, true);
 
-	let flash: ReturnType<typeof setTimeout> | undefined;
 	let reaching: string | undefined;
 	let warping: { trip: ReturnType<SoundEngine['warp']>; at: number } | undefined;
 	let said = story.snapshot().serial;
-	let app: string | undefined;
-	const pick = () => sound.setScene(sceneFor(app, story.snapshot().beat, story.started));
+	sound.setScene(SCENE_OF[now]);
 	const off = [
-		experience?.subscribe((now) => {
-			app = now.app;
-			pick();
+		// the music follows the mood of the visit; the dive has its own rush as well
+		events.on('atmosphere.changed', ({ to }) => {
+			sound.setScene(SCENE_OF[to]);
+			if (to === 'diving') sound.play('dive');
 		}),
+		// the break-in's rig typing and printing, and the scanner, in step with their screens
+		events.on('intrusion.struck', ({ sound: struck }) => sound.play(struck)),
+		events.on('identity.sounded', ({ sound: made }) => sound.play(made)),
 		story.subscribe(({ message, serial }) => {
-			pick();
 			// a chirp as someone comes on the channel
 			if (message && serial !== said) sound.play('comm');
 			said = serial;
@@ -101,18 +96,11 @@ export const directSound = (
 		events.on('shell.aimed', ({ to }) => {
 			if (to && to !== reaching) sound.play('reach');
 			reaching = to;
-		}),
-		scanRequest.subscribe((request) => {
-			clearTimeout(flash);
-			if (!request) return;
-			sound.play('scan');
-			flash = setTimeout(() => sound.play('shutter'), FLASH_AFTER);
 		})
 	];
 	sound.setMood(soundMood(get(watcher)));
 
 	return () => {
-		clearTimeout(flash);
 		window.removeEventListener('pointerdown', wake, true);
 		window.removeEventListener('keydown', typed, true);
 		for (const unsubscribe of off) unsubscribe?.();

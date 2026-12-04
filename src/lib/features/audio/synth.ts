@@ -5,10 +5,21 @@
 import { CHORDS, pitch, type ScoreEvent } from './score';
 import type { SoundMood } from './mood';
 import { warpCues, type Direction, type Moments } from './warp';
-import { SCENE_LEVELS, type GrooveEvent, type Scene } from './groove';
+import { SCENE_LEVELS, STEP, STEPS_PER_BAR, type GrooveEvent, type Scene } from './groove';
+
+/** Seconds of the dive's rush before its light (`FLASH` in `features/intrusion/dive.ts`). */
+export const DIVE_RUSH = 3.6;
 
 export type Effect =
 	| 'key'
+	/** The dive into the grid: a rush rising to a bright bloom as the light fills the view. */
+	| 'dive'
+	/** The scanner counting down. */
+	| 'beep'
+	/** Let in: a bright chime up. */
+	| 'granted'
+	/** A machine printing its answer: a soft, quick chatter of data. */
+	| 'print'
 	| 'enter'
 	| 'error'
 	| 'travel'
@@ -155,11 +166,14 @@ export const createSynth = (
 	const groove = gain(0, master);
 	const grooveTone = filter('lowpass', 16000, 0.7, groove);
 	const drums = gain(0.9, grooveTone);
-	const bassTone = filter('lowpass', 520, 6, gain(0.5, grooveTone));
-	const arpTone = filter('lowpass', 3200, 2, gain(0.16, grooveTone));
-	arpTone.connect(gain(0.18, reverb));
-	const stabTone = filter('lowpass', 1500, 1, gain(0.13, grooveTone));
-	stabTone.connect(gain(0.3, reverb));
+	const bassTone = filter('lowpass', 420, 5, gain(0.5, grooveTone));
+	const arpTone = filter('lowpass', 1800, 3, gain(0.18, grooveTone));
+	arpTone.connect(gain(0.35, reverb));
+	const grooveWash = filter('lowpass', 1100, 1, gain(0.12, grooveTone));
+	grooveWash.connect(gain(0.45, reverb));
+	// the calm city's arpeggio: clean and bright, with a little room
+	const pluckTone = filter('lowpass', 5200, 1, gain(0.13, grooveTone));
+	pluckTone.connect(gain(0.3, reverb));
 
 	// ── one-off sounds ──
 	/** A tone with a quick rise and an exponential fall, optionally sliding in pitch. */
@@ -354,6 +368,18 @@ export const createSynth = (
 					level: 0.5
 				});
 				break;
+			case 'print':
+				// a thin chirp at a random pitch over a dry tick: an old terminal pouring out text
+				tone({ at, type: 'square', from: 1400 + random() * 1600, length: 0.018, level: 0.022 });
+				burst({
+					at,
+					band: 'bandpass',
+					from: 5200 + random() * 1500,
+					q: 3,
+					length: 0.012,
+					level: 0.16
+				});
+				break;
 			case 'enter':
 				tone({ at, type: 'square', from: 320, to: 180, length: 0.09, level: 0.18 });
 				burst({ at, band: 'highpass', from: 3000, length: 0.05, level: 0.09 });
@@ -462,6 +488,76 @@ export const createSynth = (
 					tone({ at: at + 0.1 + i * 0.07, type: 'square', from: hz, length: 0.07, level: 0.07 })
 				);
 				break;
+			case 'dive': {
+				// the rush: noise sweeping up through a narrowing band, and a tone climbing under it
+				burst({
+					at,
+					band: 'bandpass',
+					from: 220,
+					to: 6500,
+					q: 2.5,
+					length: DIVE_RUSH,
+					attack: 0.6,
+					level: 0.5
+				});
+				tone({
+					at,
+					type: 'sawtooth',
+					from: 55,
+					to: 880,
+					length: DIVE_RUSH,
+					attack: 0.8,
+					level: 0.09,
+					wet: 0.4
+				});
+				tone({
+					at: at + 0.4,
+					type: 'sine',
+					from: 110,
+					to: 1760,
+					length: DIVE_RUSH - 0.4,
+					attack: 0.6,
+					level: 0.07,
+					wet: 0.5
+				});
+				// the light: a soft, wide bloom
+				for (const hz of [440, 659, 880, 1319])
+					tone({
+						at: at + DIVE_RUSH,
+						type: 'triangle',
+						from: hz,
+						length: 2.2,
+						attack: 0.08,
+						level: 0.06,
+						wet: 0.7
+					});
+				burst({
+					at: at + DIVE_RUSH,
+					band: 'highpass',
+					from: 3000,
+					to: 9000,
+					length: 1.4,
+					attack: 0.02,
+					level: 0.2,
+					wet: 0.6
+				});
+				break;
+			}
+			case 'beep':
+				tone({ at, type: 'sine', from: 1320, length: 0.11, level: 0.12 });
+				break;
+			case 'granted':
+				[660, 990, 1320].forEach((hz, i) =>
+					tone({
+						at: at + i * 0.09,
+						type: 'triangle',
+						from: hz,
+						length: 0.22,
+						level: 0.1,
+						wet: 0.35
+					})
+				);
+				break;
 			case 'shutter':
 				burst({ at, band: 'highpass', from: 2400, length: 0.09, level: 0.6 });
 				burst({ at: at + 0.11, band: 'highpass', from: 1800, length: 0.07, level: 0.4, wet: 0.4 });
@@ -473,11 +569,21 @@ export const createSynth = (
 	const grooveStep = (event: GrooveEvent, at: number) => {
 		switch (event.kind) {
 			case 'kick':
-				tone({ at, from: 150, to: 42, length: 0.32, level: 0.95, into: drums });
+				tone({ at, from: 120, to: 40, length: 0.38, level: 0.9, into: drums });
 				break;
 			case 'snare':
-				burst({ at, band: 'bandpass', from: 1900, q: 0.8, length: 0.18, level: 0.45, into: drums });
-				tone({ at, type: 'triangle', from: 220, to: 140, length: 0.1, level: 0.25, into: drums });
+				// thrown into a big room, as the old drum machines did
+				burst({
+					at,
+					band: 'bandpass',
+					from: 1600,
+					q: 0.7,
+					length: 0.3,
+					level: 0.5,
+					into: drums,
+					wet: 0.6
+				});
+				tone({ at, type: 'triangle', from: 200, to: 130, length: 0.12, level: 0.25, into: drums });
 				break;
 			case 'hat':
 				burst({
@@ -494,32 +600,51 @@ export const createSynth = (
 					at,
 					type: 'sawtooth',
 					from: pitch(event.note),
-					length: 0.11,
-					level: 0.9,
+					length: STEP * 0.9,
+					level: event.accent ? 0.9 : 0.55,
 					into: bassTone
 				});
 				break;
 			case 'arp':
 				tone({
 					at,
-					type: 'square',
+					type: 'sawtooth',
 					from: pitch(event.note),
-					length: 0.1,
+					length: STEP * 2.4,
 					level: 0.6,
 					into: arpTone
 				});
 				break;
-			case 'stab':
+			case 'pluck':
+				tone({
+					at,
+					type: 'square',
+					from: pitch(event.note),
+					length: 0.14,
+					level: 0.5,
+					into: pluckTone
+				});
+				tone({
+					at,
+					type: 'sine',
+					from: pitch(event.note) * 2,
+					length: 0.08,
+					level: 0.2,
+					into: pluckTone
+				});
+				break;
+			case 'pad':
+				// long and wide: two detuned saws a voice, swelling in and dying across the bar
 				for (const note of event.notes)
-					for (const cents of [-9, 9])
+					for (const cents of [-12, 12])
 						tone({
 							at,
 							type: 'sawtooth',
 							from: pitch(note) * 2 ** (cents / 1200),
-							length: 0.9,
-							attack: 0.02,
+							length: STEP * STEPS_PER_BAR,
+							attack: 0.45,
 							level: 0.3,
-							into: stabTone
+							into: grooveWash
 						});
 				break;
 		}

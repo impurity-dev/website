@@ -14,6 +14,7 @@
 	import { getLocation, locationPath, toHex } from '$lib/content/locations';
 	import { VoxelWipe } from '$lib/engine/scene/wipe';
 	import { watcher } from '$lib/features/watcher';
+	import type { Atmosphere } from '../atmosphere';
 	type Props = {
 		messages: Messaging;
 		/** Play the arrival cinematic. */
@@ -25,8 +26,18 @@
 		look?: import('$lib/features/opening').LookId;
 		/** Who on the crew channel is talking. */
 		speaker?: string;
+		/** The mood of the visit as the world is built; it hears every change after. */
+		atmosphere?: Atmosphere;
 	};
-	let { messages, intro = false, onintroend, station, look, speaker }: Props = $props();
+	let {
+		messages,
+		atmosphere = 'angry',
+		intro = false,
+		onintroend,
+		station,
+		look,
+		speaker
+	}: Props = $props();
 	const { events, commands } = $derived(messages);
 	let canvas = $state<HTMLCanvasElement>(null!);
 	let manager = $state<ViewportManager | undefined>(undefined);
@@ -180,7 +191,7 @@
 					onVisor: (visor) => (sees = visor),
 					watch: watcher.snapshot
 				});
-				manager = new ViewportManager({ engine, messages, scene, controller });
+				manager = new ViewportManager({ engine, messages, scene, controller, atmosphere });
 				return manager.run().then(() => {
 					life.send({ type: 'loaded' });
 				});

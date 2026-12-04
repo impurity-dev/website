@@ -31,7 +31,8 @@ const createController = (log: string[] = []) =>
 		onExit: vi.fn(async () => {
 			log.push('onExit');
 		}),
-		goTo: vi.fn()
+		goTo: vi.fn(),
+		setMood: vi.fn()
 	}) as unknown as EntryController & Record<string, ReturnType<typeof vi.fn>>;
 
 describe('ViewportManager', () => {
@@ -175,5 +176,27 @@ describe('the head and what happens', () => {
 		const count = controller.gesture.mock.calls.length;
 		events.emit('watcher.acted', { what: 'stirring' });
 		expect(controller.gesture.mock.calls).toHaveLength(count);
+	});
+});
+
+describe('the world and the mood of the visit', () => {
+	it('is built in the mood of the visit, and follows it on the bus', () => {
+		const controller = createController();
+		const { events, commands } = {
+			events: new EventBus<Events>(),
+			commands: new CommandBus<Commands, Replies>()
+		};
+		new ViewportManager({
+			scene: createFakeScene(),
+			engine: {} as never,
+			messages: { events, commands },
+			controller,
+			atmosphere: 'diving'
+		});
+		expect(controller.setMood).toHaveBeenLastCalledWith('calm');
+		events.emit('atmosphere.changed', { from: 'uneasy', to: 'turning' });
+		expect(controller.setMood).toHaveBeenLastCalledWith('turning');
+		events.emit('atmosphere.changed', { from: 'turning', to: 'angry' });
+		expect(controller.setMood).toHaveBeenLastCalledWith('angry');
 	});
 });

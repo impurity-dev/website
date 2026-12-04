@@ -1,3 +1,4 @@
+import type { Mood } from '$lib/engine/effects/turn';
 import type { PlacedMarker, Step } from '$lib/engine/scene/realm';
 import { bearing, stride, towards } from '$lib/engine/cameras/head';
 import { Gesturer, moved as gestured, type GestureName } from '$lib/engine/cameras/gesture';
@@ -184,6 +185,8 @@ export class EntryController extends Controller {
 	/** What was last sent, so the page is only told when something has moved. */
 	private placed = '';
 	private hub: CityRealm | undefined;
+	/** How far the world has turned, as the story wants it; kept for a city not built yet. */
+	private turned: Mood = 'angry';
 	/** Each exists only while the camera's machine is in its state. */
 	private arrival: Arrival | undefined;
 	private camera: CameraController | undefined;
@@ -355,6 +358,7 @@ export class EntryController extends Controller {
 			await breathe();
 		}
 		this.hub = hub;
+		hub.mood?.(this.turned);
 		this.current = hub;
 		applyTheme(scene, hub.theme);
 
@@ -509,6 +513,12 @@ export class EntryController extends Controller {
 		this.hub?.signal(from && to ? { from: from as never, to: to as never } : undefined);
 
 	/** Look at a ward of the city from where you stand, or (with nothing) at where you are. */
+	/** Calm, turning or angry: the city takes it at once, or when it is built. */
+	setMood = (mood: Mood) => {
+		this.turned = mood;
+		this.hub?.mood?.(mood);
+	};
+
 	cityView = (ward: string | undefined) => this.hub?.view(ward as never);
 
 	/** Stand the visitor on the approach, or (with nothing) let them go on into the hub. */

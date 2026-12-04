@@ -41,7 +41,7 @@
 	// Sound belongs to the terminal version only: silent on the chooser, gone on leaving.
 	$effect(() => {
 		if (!inside) return;
-		const off = directSound(sound, watcher, events, experience);
+		const off = directSound(sound, watcher, events, experience.atmosphere.state);
 		return () => {
 			off();
 			sound.stop();
@@ -50,7 +50,6 @@
 	const soundSettings = sound.settings;
 	const hackIn = () => {
 		// this click is what lets the browser play sound; it starts on the break-in's groove
-		sound.setScene('groove');
 		sound.start();
 		// the heaviest of the city starts building at once, off the page, in a worker
 		void scenery();
@@ -69,6 +68,8 @@
 		if ($experience.app !== 'scan') return;
 		verifyIdentity().then((alias) => {
 			const from = document.querySelector('.breach .screen')?.getBoundingClientRect();
+			// through the glass: the director moves the visit's mood on, and the sound follows
+			commands.dispatch('scene.dive', {});
 			diving = { alias, from };
 		});
 	});
@@ -100,8 +101,18 @@
 	});
 	// and the world is only built once the break-in is over: building it is heavy, and the
 	// break-in is typed into; the identity scan only plays, and covers it
+	// so it is built behind the identity scan's photo, the one moment nothing on screen moves
+	let captured = $state(false);
+	let worldReady = $state(false);
 	$effect(() => {
-		if (Viewport && ($experience.app === 'scan' || $experience.app === 'world')) mounted = true;
+		const off = [
+			events.on('identity.captured', () => (captured = true)),
+			events.on('world.ready', () => (worldReady = true))
+		];
+		return () => off.forEach((release) => release());
+	});
+	$effect(() => {
+		if (Viewport && (captured || $experience.app === 'world')) mounted = true;
 	});
 </script>
 
@@ -115,6 +126,7 @@
 		{#snippet viewport()}
 			<Viewport
 				{messages}
+				atmosphere={experience.atmosphere.state}
 				intro={arriving}
 				onintroend={() => commands.dispatch('scene.endCinematic', {})}
 				station={$story.station}
@@ -178,9 +190,21 @@
 <!-- one boot screen, over whatever is loading beneath it (mounting it twice would restart it) -->
 {#if $experience.app === 'boot' || $experience.app === 'scan'}
 	<div class="boot-cover">
-		<Breach {appName} ondone={experience.booted} capturing={$experience.app === 'scan'}>
+		<Breach
+			{appName}
+			ondone={experience.booted}
+			capturing={$experience.app === 'scan'}
+			onkey={() => events.emit('intrusion.struck', { sound: 'key' })}
+			onprint={() => events.emit('intrusion.struck', { sound: 'print' })}
+		>
 			{#if $experience.app === 'scan' && $scanRequest}
-				<IdentityScan request={$scanRequest} framed />
+				<IdentityScan
+					request={$scanRequest}
+					framed
+					onsound={(name) => events.emit('identity.sounded', { sound: name })}
+					oncaptured={() => events.emit('identity.captured', {})}
+					hold={!worldReady}
+				/>
 			{/if}
 		</Breach>
 	</div>
@@ -213,7 +237,10 @@
 
 <!-- shared by login and every later "verify identity" -->
 {#if inside && $scanRequest && $experience.app !== 'scan'}
-	<IdentityScan request={$scanRequest} />
+	<IdentityScan
+		request={$scanRequest}
+		onsound={(name) => events.emit('identity.sounded', { sound: name })}
+	/>
 {/if}
 
 <style>
