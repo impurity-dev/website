@@ -6,6 +6,7 @@
  *   hacking → diving → calm → uneasy → turning → angry
  *                     calm: street ⇄ arcade (where you are while it is calm; the owner,
  *                     2026-12-04: the mood holds the music, so the arcade's is a state of it)
+ *                           arcade: track:1 … track:7 (the jukebox's, as it is asked for)
  *
  * It only ever goes forward through a visit (a step may be skipped, never retraced), and a
  * new visit starts it again. Pure: events in, a state out.
@@ -26,7 +27,37 @@ export type AtmosphereEvent =
 	/** In the world, whatever the way in (back from the résumé, say). */
 	| { type: 'entered' }
 	/** Where the visitor is while it is calm: out in the street or inside the arcade. */
-	| { type: 'where'; where: Where };
+	| { type: 'where'; where: Where }
+	/** The jukebox moved to track `n` (1 to 7). */
+	| { type: 'track'; n: number };
+
+/** How many tracks the jukebox has. */
+export const TRACK_COUNT = 7;
+export type Track = `track:${number}`;
+
+/** Inside the arcade: the jukebox's track, as asked for; it starts on the first. */
+const createJukebox = () => {
+	const tracks = Array.from({ length: TRACK_COUNT }, (_, i): Track => `track:${i + 1}`);
+	return new Machine<Track, AtmosphereEvent>({
+		id: 'jukebox',
+		initial: 'track:1',
+		states: Object.fromEntries(
+			tracks.map((track): [Track, StateDef<Track, AtmosphereEvent>] => [
+				track,
+				{
+					to: tracks.filter((other) => other !== track),
+					on: {
+						track: (e) => {
+							if (e.type !== 'track' || e.n < 1 || e.n > TRACK_COUNT) return;
+							const to: Track = `track:${e.n}`;
+							return to === track ? undefined : to;
+						}
+					}
+				}
+			])
+		) as Record<Track, StateDef<Track, AtmosphereEvent>>
+	});
+};
 
 export const WHERE = ['street', 'arcade'] as const;
 export type Where = (typeof WHERE)[number];
@@ -56,7 +87,7 @@ export const WORLD_MOOD: Record<Atmosphere, Mood> = {
 };
 
 /** While calm: out in the street, or inside the arcade, and back. */
-const createWhere = () =>
+const createWhere = (jukebox: Machine<Track, AtmosphereEvent>) =>
 	new Machine<Where, AtmosphereEvent>({
 		id: 'where',
 		initial: 'street',
@@ -67,13 +98,15 @@ const createWhere = () =>
 			},
 			arcade: {
 				to: ['street'],
+				child: jukebox,
 				on: { where: (e) => (e.type === 'where' && e.where === 'street' ? 'street' : undefined) }
 			}
 		}
 	});
 
 export const createAtmosphere = () => {
-	const where = createWhere();
+	const jukebox = createJukebox();
+	const where = createWhere(jukebox);
 	const forward = (from: Atmosphere) => (to: Atmosphere) =>
 		MOODS.indexOf(to) > MOODS.indexOf(from) ? to : undefined;
 	const later = (from: Atmosphere) => MOODS.filter((m) => MOODS.indexOf(m) > MOODS.indexOf(from));
@@ -105,6 +138,12 @@ export const createAtmosphere = () => {
 			angry: state('angry')
 		}
 	});
-	/** Where the visitor is while it is calm (the child of `calm`). */
-	return Object.assign(machine, { where });
+	/** Where the visitor is while it is calm (the child of `calm`), and the jukebox's track. */
+	return Object.assign(machine, {
+		where,
+		jukebox,
+		/** The jukebox's track while in the arcade, else nothing. */
+		track: () =>
+			machine.is('calm') && where.is('arcade') ? Number(jukebox.state.slice(6)) : undefined
+	});
 };

@@ -4,7 +4,6 @@
  */
 import { Blocks, Material } from '$lib/engine/voxels/town';
 import { HALF, RAIL, FINE, putter, box } from './layout';
-import { rail } from './furniture';
 
 /**
  * The train over the rail: three cars, how fast it crosses, and how long between one and the

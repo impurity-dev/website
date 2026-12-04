@@ -8,6 +8,7 @@ import type { SoundEngine } from '$lib/kit/audio';
 import { soundMood } from '$lib/kit/audio';
 import type { Effect, Scene } from '$lib/kit/audio';
 import { TRIP } from '$lib/engine/scene/transition';
+import { ARCADE_SPOTS, arcadeRoom, deedSounds, type ArcadeSpot } from '$lib/visit/arcade';
 
 const WATCHER_SOUNDS: Partial<Record<WatcherEvent, Effect>> = {
 	stirring: 'stirring',
@@ -53,11 +54,21 @@ export const directSound = (
 	let reaching: string | undefined;
 	let warping: { trip: ReturnType<SoundEngine['warp']>; at: number } | undefined;
 	let said = story.snapshot().serial;
+	/** Where you stand in the arcade, while you are in it. */
+	let spot: ArcadeSpot | undefined;
+	let inside = false;
+	const isSpot = (station: unknown): station is ArcadeSpot =>
+		(ARCADE_SPOTS as readonly unknown[]).includes(station);
 	sound.setScene(SCENE_OF[now]);
 	const off = [
 		// the music follows the mood of the visit; the dive has its own rush as well
-		events.on('atmosphere.changed', ({ to, where }) => {
-			sound.setScene(to === 'calm' && where === 'arcade' ? 'arcade' : SCENE_OF[to]);
+		events.on('atmosphere.changed', ({ to, where, track }) => {
+			inside = to === 'calm' && where === 'arcade';
+			if (inside) sound.setScene('arcade', track);
+			else sound.setScene(SCENE_OF[to]);
+			// the arcade's cabinets and the rain on its glass, round where you stand in it
+			if (!inside) spot = undefined;
+			sound.setRoom(inside ? arcadeRoom(spot ?? 'door') : undefined);
 			if (to === 'diving') sound.play('dive');
 		}),
 		// the break-in's rig typing and printing, and the scanner, in step with their screens
@@ -89,6 +100,15 @@ export const directSound = (
 			warping = undefined;
 		}),
 		events.on('city.step', () => sound.play('step')),
+		events.on('opening.stood', ({ place, station }) => {
+			if (place !== 'arcade' || !isSpot(station)) return;
+			spot = station;
+			if (inside) sound.setRoom(arcadeRoom(station));
+		}),
+		// what is done in the arcade: coins, the claw, the booth's flash, tickets
+		events.on('opening.acted', ({ deed }) => {
+			for (const cue of deed ? deedSounds(deed) : []) sound.play(cue.effect, cue.after);
+		}),
 		events.on('ambush.said', () => sound.play('comm')),
 		events.on('ambush.struck', ({ by }) => {
 			if (by === 'drone') sound.play('swoop');

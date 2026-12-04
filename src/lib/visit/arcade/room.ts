@@ -9,6 +9,7 @@
  */
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { RESUME } from '$lib/content/resume';
+import { JUKEBOX } from '$lib/kit/audio';
 import type { Thing as PlaceThing } from '$lib/kit/explore';
 
 export const SPOTS = ['door', 'wall', 'change', 'row', 'claw', 'booth', 'counter', 'back'] as const;
@@ -121,8 +122,8 @@ export const THINGS: readonly Thing[] = [
 	{
 		id: 'players',
 		spot: 'row',
-		at: [-1, 5.5, 27.75],
-		look: 'two players hunched at PACKET RUN and RAINLINE, faces lit by the screens. neither looks round.',
+		at: [-6, 5.5, 27.75],
+		look: 'two players: one hunched at PACKET RUN, one at a machine down the right wall, faces lit by the screens. neither looks round.',
 		use: 'you watch over a shoulder for a while. they do not seem to mind.',
 		keep: 'they are busy.'
 	},
@@ -249,16 +250,8 @@ export const PRIZES: readonly { id: string; look: string }[] = [
 	{ id: 'shirt', look: 'a t-shirt folded small, IRIS · ALWAYS OPEN in chrome across it.' }
 ];
 
-/** The jukebox's tracks (working titles; their music comes with the cabinets' screens). */
-export const TRACKS = [
-	'Interstate Neon',
-	'Static Bloom',
-	'Echo Park 2084',
-	'Electric Rain',
-	"Yesterday's Grid",
-	'Overdrive Heart',
-	'Underpass'
-] as const;
+/** The jukebox's tracks, by title (their music is `kit/audio/jukebox.ts`). */
+export const TRACKS: readonly string[] = JUKEBOX.map((track) => track.title);
 
 /** What each spot looks like, taken in as a whole. */
 export const SPOT_LOOKS: Record<Spot, string> = {

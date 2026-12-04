@@ -42,7 +42,7 @@ export type SceneEvents = {
 	'scene.changed': { from: string; to: string };
 	/** The mood of the visit moved on (`app/atmosphere.ts`): music and the world follow it. */
 	/** `where`: while calm, out in the street or inside the arcade (each has its own music). */
-	'atmosphere.changed': { from: Atmosphere; to: Atmosphere; where?: Where };
+	'atmosphere.changed': { from: Atmosphere; to: Atmosphere; where?: Where; track?: number };
 };
 
 export type Commands = ShellCommands &

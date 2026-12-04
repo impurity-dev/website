@@ -21,6 +21,7 @@ import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
 import { VoxelManager } from '$lib/engine/voxels/manager';
 import { packBlocks } from '$lib/engine/voxels/town';
 import { arcadeBlocks } from './interior';
+import { CabinetScreens } from './screens';
 import { EYES, findThing, SPOTS, STANDS, THINGS, type Spot } from './room';
 
 export const ARCADE_ID = 'arcade';
@@ -53,6 +54,7 @@ export class ArcadeRealm implements Realm {
 	readonly safe = true;
 	fov: number | undefined;
 	private readonly skin: LatticeSkin;
+	private readonly screens: CabinetScreens;
 	private spot: Spot = 'door';
 	private head: Pose = standAt('door');
 
@@ -69,6 +71,7 @@ export class ArcadeRealm implements Realm {
 			sway: 0
 		});
 		// it never turns: calm, whatever the world outside is doing
+		this.screens = new CabinetScreens({ scene, shaders });
 		const calm = new Turn([0, 0, 0]);
 		calm.set('calm');
 		this.skin.setTurn(calm);
@@ -117,6 +120,11 @@ export class ArcadeRealm implements Realm {
 			command: `${t.verb ?? 'look'} ${t.id}`
 		}));
 
+	/** A cabinet played runs its demo on its screen. */
+	acted = ({ verb, thing }: { verb: string; thing: string }) => {
+		if (verb === 'play') this.screens.play(thing);
+	};
+
 	entry = (): Pose => defaultEntry(standAt('door'));
 	exit = (_to: string, current: Pose) => pushPose(current, -30);
 
@@ -126,6 +134,7 @@ export class ArcadeRealm implements Realm {
 
 	setActive = (active: boolean) => {
 		this.skin.setActive(active);
+		this.screens.setActive(active);
 		// coming in, you are just inside the doors
 		if (active) {
 			this.spot = 'door';
@@ -137,9 +146,13 @@ export class ArcadeRealm implements Realm {
 	update = (dt: number) => {
 		this.head = stride(this.head, this.stand(), dt, GAIT);
 		this.skin.update(dt);
+		this.screens.update(dt);
 	};
 
-	dispose = () => this.skin.dispose();
+	dispose = () => {
+		this.skin.dispose();
+		this.screens.dispose();
+	};
 }
 
 export const createArcadeRealm = (scene: SceneContext, shaders: ShaderManager) =>

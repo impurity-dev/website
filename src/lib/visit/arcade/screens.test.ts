@@ -1,0 +1,73 @@
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+
+import {
+	createFakeScene,
+	createShaderMaterial,
+	setShaderFloat,
+	setThinInstanceCount
+} from '$lib/test/lite-mock';
+import { ShaderManager } from '$lib/engine/shaders/manager';
+import { undeclaredUniforms } from '$lib/test/shader-uniforms';
+import { CabinetScreens, DEMO_SECONDS, playedFor, SCREEN, SCREENS, screenMatrix } from './screens';
+import { CABINETS, ROW_Z } from './room';
+
+const make = () => {
+	const screens = new CabinetScreens({
+		scene: createFakeScene() as never,
+		shaders: new ShaderManager()
+	});
+	const materials = vi.mocked(createShaderMaterial).mock.results.map((r) => r.value);
+	return { screens, materials };
+};
+
+describe('the cabinets’ screens', () => {
+	it('lights the three live cabinets, each its own game, and leaves DEEP STACK dark', () => {
+		expect(SCREENS.map((s) => s.id)).toEqual(['packet-run', 'quorum', 'rainline']);
+		expect(SCREENS.map((s) => s.game)).toEqual([0, 1, 2]);
+		expect(CABINETS.some((c) => c.id === 'deep-stack')).toBe(true);
+	});
+
+	it('lies just in front of its cabinet’s face, over the screen', () => {
+		const m = screenMatrix(4);
+		expect([m[12], m[13]]).toEqual([4, SCREEN.middle]);
+		expect(m[14] + m[10] / 2).toBeLessThan(ROW_Z);
+		expect(m[14] + m[10] / 2).toBeGreaterThan(ROW_Z - 0.1);
+	});
+
+	it('declares every uniform its shader reads, and its demo lasts as long as the shader says', () => {
+		const { materials } = make();
+		const options = vi.mocked(createShaderMaterial).mock.calls.at(-1)![0];
+		const source = new ShaderManager().get('cabinet');
+		expect(
+			undeclaredUniforms(source, options.uniforms as readonly (string | { name: string })[])
+		).toEqual([]);
+		expect(source.fragmentSource).toContain(`DEMO_LENGTH: f32 = ${DEMO_SECONDS}.0`);
+		expect(materials.length).toBeGreaterThanOrEqual(3);
+	});
+
+	it('runs a cabinet’s demo from when it is played, and not before', () => {
+		expect(playedFor(10, undefined)).toBe(-1);
+		expect(playedFor(10, 7)).toBe(3);
+		const { screens } = make();
+		const materials = vi
+			.mocked(createShaderMaterial)
+			.mock.results.slice(-3)
+			.map((r) => r.value);
+		screens.update(5);
+		expect(setShaderFloat).toHaveBeenCalledWith(materials[1], 'screenPlayed', -1);
+		screens.play('quorum');
+		screens.play('deep-stack');
+		screens.update(2);
+		expect(setShaderFloat).toHaveBeenCalledWith(materials[1], 'screenPlayed', 2);
+		expect(setShaderFloat).toHaveBeenCalledWith(materials[0], 'screenPlayed', -1);
+		// going out and back in: the attract loops again
+		screens.setActive(false);
+		expect(setThinInstanceCount).toHaveBeenLastCalledWith(expect.anything(), 0);
+		screens.setActive(true);
+		vi.mocked(setShaderFloat).mockClear();
+		screens.update(1);
+		expect(setShaderFloat).toHaveBeenCalledWith(materials[1], 'screenPlayed', -1);
+	});
+});

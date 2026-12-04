@@ -14,6 +14,7 @@ const setup = () => {
 		play: vi.fn(),
 		setMood: vi.fn(),
 		setScene: vi.fn(),
+		setRoom: vi.fn(),
 		warp: vi.fn(() => ({ stop }))
 	} as unknown as SoundEngine;
 	const events = new EventBus<Events>();
@@ -95,5 +96,31 @@ describe('the music for the mood of the visit', () => {
 		events.emit('identity.sounded', { sound: 'shutter' });
 		expect(sound.play).toHaveBeenCalledWith('print');
 		expect(sound.play).toHaveBeenCalledWith('shutter');
+	});
+
+	it('plays the jukebox’s track and the room round where you stand in the arcade, and stops outside', () => {
+		const { sound, events } = setup();
+		events.emit('atmosphere.changed', { from: 'calm', to: 'calm', where: 'arcade', track: 3 });
+		expect(sound.setScene).toHaveBeenLastCalledWith('arcade', 3);
+		const room = vi.mocked(sound.setRoom);
+		expect(room.mock.lastCall?.[0]?.length).toBeGreaterThan(0);
+		events.emit('opening.stood', { place: 'arcade', station: 'row' });
+		const row = room.mock.lastCall?.[0];
+		events.emit('opening.stood', { place: 'arcade', station: 'booth' });
+		expect(room.mock.lastCall?.[0]).not.toEqual(row);
+		events.emit('atmosphere.changed', { from: 'calm', to: 'calm', where: 'street' });
+		expect(room).toHaveBeenLastCalledWith(undefined);
+		// standing somewhere in the arcade's terms while outside it turns nothing on
+		events.emit('opening.stood', { place: 'arcade', station: 'row' });
+		expect(room).toHaveBeenLastCalledWith(undefined);
+	});
+
+	it('plays what is done in the arcade, each sound at its moment', () => {
+		const { sound, events } = setup();
+		events.emit('opening.acted', { deed: { verb: 'use', thing: 'changer' } });
+		expect(sound.play).toHaveBeenLastCalledWith('coin', 0);
+		events.emit('opening.acted', { deed: { verb: 'clear', thing: 'look', detail: 1 } });
+		expect(sound.play).toHaveBeenCalledWith('ticket', 0);
+		expect(sound.play).toHaveBeenLastCalledWith('cleared', 0.55);
 	});
 });

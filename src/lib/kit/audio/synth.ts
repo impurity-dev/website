@@ -5,6 +5,7 @@
 import { CHORDS, pitch, type ScoreEvent } from './score';
 import type { SoundMood } from './mood';
 import { warpCues, type Direction, type Moments } from './warp';
+import type { Room } from './room';
 import { SCENE_LEVELS, STEP, STEPS_PER_BAR, type GrooveEvent, type Scene } from './groove';
 
 /** Seconds of the dive's rush before its light (`FLASH` in `visit/breakin/dive.ts`). */
@@ -34,7 +35,25 @@ export type Effect =
 	| 'scan'
 	| 'shutter'
 	| 'comm'
-	| 'step';
+	| 'step'
+	/** The change machine paying out: tokens clinking into the tray. */
+	| 'coin'
+	/** The claw's motor running, and its drop. */
+	| 'claw'
+	/** The claw closing on something and lifting it. */
+	| 'grab'
+	/** A counter bell. */
+	| 'bell'
+	/** A ticket chattering out of a machine. */
+	| 'ticket'
+	/** A lesson done: a short bright jingle. */
+	| 'cleared'
+	/** A jukebox's needle dropping. */
+	| 'needle'
+	/** A cabinet starting a game: a quick chiptune run. */
+	| 'cabinet'
+	/** Something small picked up. */
+	| 'pickup';
 
 /** Seconds a changed level takes to settle. */
 const GLIDE = 0.6;
@@ -174,6 +193,45 @@ export const createSynth = (
 	// the calm city's arpeggio: clean and bright, with a little room
 	const pluckTone = filter('lowpass', 5200, 1, gain(0.13, grooveTone));
 	pluckTone.connect(gain(0.3, reverb));
+
+	// ── a room's own sounds around you: cabinets and rain on the glass (`room.ts`) ──
+	const roomBus = gain(1, master);
+	const rainPan = panner(0, roomBus);
+	const roomRain = gain(0, rainPan);
+	// rain on glass: a band of noise with a patter that wanders
+	const patter = gain(0.12, roomRain);
+	loopNoise(filter('bandpass', 2600, 0.8, patter));
+	wobble(7.3, 0.04, patter.gain);
+	const roomVoices = new Map<string, { level: GainNode; pan: StereoPannerNode }>();
+	const roomVoice = (id: string) => {
+		let voice = roomVoices.get(id);
+		if (!voice) {
+			const pan = panner(0, filter('lowpass', 3200, 0.7, roomBus));
+			const level = gain(0, pan);
+			voice = { level, pan };
+			roomVoices.set(id, voice);
+		}
+		return voice;
+	};
+	/** Where the room's sources are now (none: out of the room, all of it quiet). */
+	const setRoom = (room: Room | undefined, at = context.currentTime) => {
+		const heard = new Set<string>();
+		for (const source of room ?? []) {
+			if (source.sound === 'rain') {
+				roomRain.gain.setTargetAtTime(source.gain, at, GLIDE);
+				rainPan.pan.setTargetAtTime(source.pan, at, GLIDE);
+				heard.add('rain');
+				continue;
+			}
+			const voice = roomVoice(source.id);
+			voice.level.gain.setTargetAtTime(source.gain, at, GLIDE);
+			voice.pan.pan.setTargetAtTime(source.pan, at, GLIDE);
+			heard.add(source.id);
+		}
+		if (!heard.has('rain')) roomRain.gain.setTargetAtTime(0, at, GLIDE);
+		for (const [id, voice] of roomVoices)
+			if (!heard.has(id)) voice.level.gain.setTargetAtTime(0, at, GLIDE);
+	};
 
 	// ── one-off sounds ──
 	/** A tone with a quick rise and an exponential fall, optionally sliding in pitch. */
@@ -558,6 +616,83 @@ export const createSynth = (
 					})
 				);
 				break;
+			case 'coin':
+				// three or four tokens, each a bright clink and a ring, tumbling into the tray
+				for (let i = 0; i < 4; i++) {
+					const t = at + 0.05 + i * (0.07 + random() * 0.05);
+					const hz = 2900 + random() * 900;
+					tone({ at: t, type: 'triangle', from: hz, length: 0.18, level: 0.09 });
+					tone({ at: t, type: 'sine', from: hz * 1.51, length: 0.12, level: 0.05 });
+				}
+				burst({ at, band: 'bandpass', from: 900, q: 2, length: 0.12, level: 0.12 });
+				break;
+			case 'claw':
+				// a motor whining across, then the cable letting out
+				tone({ at, type: 'sawtooth', from: 140, to: 175, length: 1.1, level: 0.08, attack: 0.1 });
+				burst({ at, band: 'bandpass', from: 1300, q: 8, length: 1.1, attack: 0.1, level: 0.09 });
+				tone({ at: at + 1.15, type: 'square', from: 420, to: 180, length: 0.5, level: 0.04 });
+				break;
+			case 'grab':
+				// the jaws shut, and up it comes
+				burst({ at, band: 'bandpass', from: 2200, q: 3, length: 0.06, level: 0.25 });
+				tone({ at: at + 0.1, type: 'square', from: 180, to: 460, length: 0.6, level: 0.04 });
+				break;
+			case 'bell':
+				// a counter bell: two inharmonic partials ringing on
+				for (const [hz, level] of [
+					[2093, 0.14],
+					[5230, 0.05],
+					[3140, 0.04]
+				])
+					tone({ at, type: 'sine', from: hz, length: 1.6, level, wet: 0.3 });
+				break;
+			case 'ticket':
+				// a dot-matrix chatter, then the tear
+				for (let i = 0; i < 9; i++)
+					burst({
+						at: at + i * 0.045,
+						band: 'bandpass',
+						from: 3200 + random() * 800,
+						q: 5,
+						length: 0.03,
+						level: 0.12
+					});
+				burst({ at: at + 0.45, band: 'highpass', from: 2500, length: 0.12, level: 0.14 });
+				break;
+			case 'cleared':
+				// up a bright major arpeggio, as a cabinet does for a new high score
+				[72, 76, 79, 84].forEach((note, i) =>
+					tone({
+						at: at + i * 0.075,
+						type: 'square',
+						from: pitch(note),
+						length: 0.16,
+						level: 0.09,
+						wet: 0.2
+					})
+				);
+				break;
+			case 'needle':
+				// the arm comes down: a thump, and the crackle of the groove
+				tone({ at, from: 90, to: 50, length: 0.12, level: 0.18 });
+				for (let i = 0; i < 6; i++)
+					burst({
+						at: at + 0.05 + random() * 0.6,
+						band: 'highpass',
+						from: 3000,
+						length: 0.01,
+						level: 0.07
+					});
+				break;
+			case 'cabinet':
+				// a coin-up run, as the cabinet starts a game
+				[60, 67, 72, 76, 79, 84, 88].forEach((note, i) =>
+					tone({ at: at + i * 0.045, type: 'square', from: pitch(note), length: 0.06, level: 0.07 })
+				);
+				break;
+			case 'pickup':
+				tone({ at, type: 'triangle', from: 880, to: 1320, length: 0.1, level: 0.1 });
+				break;
 			case 'shutter':
 				burst({ at, band: 'highpass', from: 2400, length: 0.09, level: 0.6 });
 				burst({ at: at + 0.11, band: 'highpass', from: 1800, length: 0.07, level: 0.4, wet: 0.4 });
@@ -702,6 +837,17 @@ export const createSynth = (
 		setMood,
 		grooveStep,
 		setScene,
+		setRoom,
+		/** A note of a room source's tune: a thin chiptune blip from where it stands. */
+		roomNote: (id: string, note: number, at: number) =>
+			tone({
+				at,
+				type: 'square',
+				from: pitch(note),
+				length: 0.09,
+				level: 0.08,
+				into: roomVoice(id).level
+			}),
 		/** 0 silences everything. */
 		setVolume: (volume: number) =>
 			master.gain.setTargetAtTime(volume * 0.9, context.currentTime, 0.08),

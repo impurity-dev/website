@@ -239,6 +239,9 @@ export class EntryController extends Controller {
 	/** Do what was typed with the head. */
 	gesture = (name: GestureName) => this.head.gesture(name);
 
+	/** Something done to a thing where you are: the realm shows it, if it shows. */
+	acted = (deed: { verb: string; thing: string; detail?: number }) => this.current?.acted?.(deed);
+
 	/** Turn to something for a few seconds, unasked: unless something is being typed. */
 	glance = (what: string, seconds?: number) => this.head.glance(what, seconds);
 

@@ -280,12 +280,24 @@ export const createExperience = (parts: ExperienceParts) => {
 	const atmosphere = createAtmosphere();
 	const where = () => (atmosphere.is('calm') ? atmosphere.where.state : undefined);
 	atmosphere.onChange(({ from, to }) =>
-		events.emit('atmosphere.changed', { from, to, where: where() })
+		events.emit('atmosphere.changed', { from, to, where: where(), track: atmosphere.track() })
 	);
-	// in or out of the arcade while it is calm: the same mood, somewhere else
-	atmosphere.where.onChange(() => {
+	// in or out of the arcade while it is calm, or another track on its jukebox: the same mood
+	const sameMood = () => {
 		if (atmosphere.is('calm'))
-			events.emit('atmosphere.changed', { from: 'calm', to: 'calm', where: where() });
+			events.emit('atmosphere.changed', {
+				from: 'calm',
+				to: 'calm',
+				where: where(),
+				track: atmosphere.track()
+			});
+	};
+	atmosphere.where.onChange(sameMood);
+	atmosphere.jukebox.onChange(sameMood);
+	// the jukebox asked for a track: the mood holds it, and the music follows the mood
+	events.on('opening.acted', ({ deed }) => {
+		if (deed?.thing === 'jukebox' && deed.detail)
+			atmosphere.send({ type: 'track', n: deed.detail });
 	});
 	app.onChange(({ to }) => {
 		if (to === 'boot') atmosphere.send({ type: 'hack' });
