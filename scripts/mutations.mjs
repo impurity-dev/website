@@ -472,7 +472,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the stance never comes home',
-		file: 'src/lib/app/world/entry.ts',
+		file: 'src/lib/app/world/walker.ts',
 		find: "if (arrived) return 'home';",
 		replace: '',
 		tests: ['src/lib/app/world']
@@ -480,7 +480,7 @@ export const MUTATIONS = [
 	{
 		name: 'the gates can be clicked while standing',
 		file: 'src/lib/app/world/entry.ts',
-		find: "if (this.stance.is('standing')) return undefined;",
+		find: 'if (this.walker.standing) return undefined;',
 		replace: '',
 		tests: ['src/lib/app/world']
 	},
@@ -902,17 +902,17 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a door is an ordinary jump',
-		file: 'src/lib/app/world/entry.ts',
-		find: 'portal: !stand && !!from.chaos && !!destination.chaos',
+		file: 'src/lib/app/world/traveller.ts',
+		find: 'portal: !stand && !!from.chaos && !!to.chaos',
 		replace: 'portal: false',
-		tests: ['src/lib/app/world/entry']
+		tests: ['src/lib/app/world']
 	},
 	{
 		name: 'the old world is left undone behind the camera',
-		file: 'src/lib/app/world/entry.ts',
+		file: 'src/lib/app/world/traveller.ts',
 		find: 'jump.from.chaos?.(0, plan.out.position, 0);',
 		replace: '',
-		tests: ['src/lib/app/world/entry']
+		tests: ['src/lib/app/world']
 	},
 	{
 		name: 'the terminal leaves for the plain résumé without asking',
@@ -1008,10 +1008,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'skipping a trip through a door does nothing',
-		file: 'src/lib/app/world/entry.ts',
+		file: 'src/lib/app/world/traveller.ts',
 		find: 'jump.elapsed = Math.max(jump.elapsed, durationOf(PORTAL_TIMING) - SKIPPED_TAIL);',
 		replace: 'void 0;',
-		tests: ['src/lib/app/world/entry']
+		tests: ['src/lib/app/world']
 	},
 	{
 		name: 'a street shows no traffic however busy',
@@ -1127,10 +1127,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the old world is left showing through the tunnel',
-		file: 'src/lib/app/world/entry.ts',
+		file: 'src/lib/app/world/traveller.ts',
 		find: 'jump.from.setActive(false);',
 		replace: '',
-		tests: ['src/lib/app/world/entry']
+		tests: ['src/lib/app/world']
 	},
 	{
 		name: 'the tunnel forms while the world is still there',
@@ -1752,24 +1752,24 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the head snaps to what is typed',
-		file: 'src/lib/app/world/entry.ts',
-		find: 'amount: before + (wanted!.strength - before) * k',
-		replace: 'amount: wanted!.strength',
-		tests: ['src/lib/app/world/entry']
+		file: 'src/lib/app/world/head.ts',
+		find: 'amount: before + (wanted.strength - before) * k',
+		replace: 'amount: wanted.strength',
+		tests: ['src/lib/app/world']
 	},
 	{
 		name: 'looking about offers nothing',
-		file: 'src/lib/app/world/entry.ts',
+		file: 'src/lib/app/world/overlays.ts',
 		find: "this.events.emit('world.regarded', { command });",
 		replace: '',
-		tests: ['src/lib/app/world/entry']
+		tests: ['src/lib/app/world']
 	},
 	{
 		name: 'the head stays turned when the feet set off',
-		file: 'src/lib/app/world/entry.ts',
-		find: 'if (moved && !this.camera!.dragging) this.camera!.faceAhead();',
+		file: 'src/lib/app/world/head.ts',
+		find: 'if (moved && !this.world.dragging()) this.world.faceAhead();',
 		replace: '',
-		tests: ['src/lib/app/world/entry']
+		tests: ['src/lib/app/world']
 	},
 	{
 		name: 'a place is looked at from above',
@@ -1900,18 +1900,18 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'what is typed moves nothing',
-		file: 'src/lib/app/world/entry.ts',
-		find: 'return gestured(turned, motion, this.current!.stature ?? STATURE);',
+		file: 'src/lib/app/world/head.ts',
+		find: 'return gestured(turned, this.gesturer.step(delta, this.world.reduced()), stature);',
 		replace: 'return turned;',
-		tests: ['src/lib/app/world/entry']
+		tests: ['src/lib/app/world']
 	},
 	{
 		name: 'a glance outranks the prompt',
-		file: 'src/lib/app/world/entry.ts',
+		file: 'src/lib/app/world/head.ts',
 		find: 'this.facing ?? (this.glanced && { what: this.glanced.what, strength: GLANCE_STRENGTH });',
 		replace:
 			'(this.glanced && { what: this.glanced.what, strength: GLANCE_STRENGTH }) ?? this.facing;',
-		tests: ['src/lib/app/world/entry']
+		tests: ['src/lib/app/world']
 	},
 	{
 		name: 'nothing is told when a puzzle is solved',
@@ -2126,16 +2126,16 @@ export const MUTATIONS = [
 	{
 		name: 'walking outside is silent',
 		file: 'src/lib/app/world/entry.ts',
-		find: "this.events.emit('city.step', {});",
-		replace: 'void 0;',
-		tests: ['src/lib/app/world/entry']
+		find: "step: () => this.events.emit('city.step', {}),",
+		replace: 'step: () => {},',
+		tests: ['src/lib/app/world']
 	},
 	{
 		name: 'the walk home is as slow as it likes',
-		file: 'src/lib/app/world/entry.ts',
+		file: 'src/lib/app/world/walker.ts',
 		find: "this.homePace ??= Math.max(PACE, (distanceTo('harbour') - this.walk.s) / HOMEWARD);",
 		replace: 'this.homePace ??= PACE;',
-		tests: ['src/lib/app/world/entry']
+		tests: ['src/lib/app/world']
 	},
 	{
 		name: 'the turn never spreads',
@@ -2251,10 +2251,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the build never finishes',
-		file: 'src/lib/app/world/entry.ts',
-		find: 'this.current?.build?.(done ? undefined : resolving.elapsed, resolving.focus);',
-		replace: 'this.current?.build?.(resolving.elapsed, resolving.focus);',
-		tests: ['src/lib/app/world/entry']
+		file: 'src/lib/app/world/builder.ts',
+		find: 'realm?.build?.(done ? undefined : building.elapsed, building.focus);',
+		replace: 'realm?.build?.(building.elapsed, building.focus);',
+		tests: ['src/lib/app/world']
 	},
 	{
 		name: 'a way out of the street is not looked at',
