@@ -75,7 +75,7 @@
 			{/if}
 		</div>
 		<div class="body">
-			{#if message.who !== 'system' && message.who !== 'rig'}
+			{#if message.who !== 'system' && message.who !== 'rig' && message.who !== 'attendant'}
 				<div class="face" aria-hidden="true">
 					<Portrait pupil={2.4} />
 					<svg viewBox="0 0 200 240" class="hood">

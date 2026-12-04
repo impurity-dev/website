@@ -8,6 +8,7 @@
  * `z` running in), what it looks like, and what it is for (what is done with it is `acts.ts`).
  */
 import type { Vec3Tuple } from '$lib/engine/shared/math';
+import { RESUME } from '$lib/content/resume';
 import type { Thing as PlaceThing } from '$lib/kit/explore';
 
 export const SPOTS = ['door', 'wall', 'change', 'row', 'claw', 'booth', 'counter', 'back'] as const;
@@ -71,7 +72,11 @@ export const THINGS: readonly Thing[] = [
 		spot: 'wall',
 		at: [-23.5, 7, 27],
 		look: 'a tall board of high scores, lit from behind. the names go back a long way.',
-		text: ['HIGH SCORES', 'the board flickers too fast to read just now.'],
+		// the owner's headline numbers, kept as an arcade keeps its records
+		text: [
+			'HIGH SCORES',
+			...RESUME.metrics.map((m, i) => `${i + 1}. ${m.value.padEnd(8)} ${m.label}`)
+		],
 		verb: 'cat',
 		use: 'it is a board. it only shows what has been done.',
 		keep: 'it is bolted to the wall, floor to ceiling.'
@@ -113,6 +118,14 @@ export const THINGS: readonly Thing[] = [
 		verb: 'play',
 		keep: 'it is a cabinet the weight of a car.'
 	})),
+	{
+		id: 'players',
+		spot: 'row',
+		at: [-1, 5.5, 27.75],
+		look: 'two players hunched at PACKET RUN and RAINLINE, faces lit by the screens. neither looks round.',
+		use: 'you watch over a shoulder for a while. they do not seem to mind.',
+		keep: 'they are busy.'
+	},
 	{
 		id: 'claw',
 		spot: 'claw',
@@ -170,6 +183,14 @@ export const THINGS: readonly Thing[] = [
 		look: 'shelves of prizes behind the counter: plush, badges, keyrings, all with the same logo.',
 		use: 'they are behind the counter. the counter swaps them for tickets.',
 		keep: 'they are behind the counter. the counter swaps them for tickets.'
+	},
+	{
+		id: 'attendant',
+		spot: 'counter',
+		at: [17.25, 5.5, 2.25],
+		look: 'the attendant behind the counter, sorting tickets into a tin without counting them.',
+		use: 'they nod without looking up. RING FOR SERVICE, says the bell.',
+		keep: 'they are working.'
 	},
 	{
 		id: 'bell',

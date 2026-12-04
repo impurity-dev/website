@@ -1,27 +1,27 @@
 /**
  * A puzzle is a list of steps, each saying what the world must look like next, not which keys
- * to type, so any correct way works. The puzzle's own machine rests at the first step the world
+ * to type, so any correct way works (the hub's chapters, the arcade's lessons). The puzzle's own machine rests at the first step the world
  * has not reached, and ends `solved`. It owns a hint ladder: the crew says what is wrong, `hint`
  * says a little more each time, and the last rung names the command.
  */
 import { Machine } from '$lib/core/machine';
-import type { HubWorld } from './world';
 
-export type Step = {
+/** A step of a puzzle about a world of `W`. */
+export type Step<W> = {
 	id: string;
 	/** Whether the world has reached what this step wants. */
-	done: (world: HubWorld) => boolean;
+	done: (world: W) => boolean;
 	/** What the crew says when this step becomes the one in hand. */
 	say: string;
 	/** From the vaguest to the plainest. */
 	hints: readonly string[];
 };
 
-export type PuzzleSpec = { id: string; title: string; steps: readonly Step[] };
+export type PuzzleSpec<W> = { id: string; title: string; steps: readonly Step<W>[] };
 
 type Input = { type: 'check' } | { type: 'solve' };
 
-export const createPuzzle = (spec: PuzzleSpec, world: HubWorld) => {
+export const createPuzzle = <W>(spec: PuzzleSpec<W>, world: W) => {
 	const ids = [...spec.steps.map((s) => s.id), 'solved'];
 	/** The last step is the goal: reaching it solves the puzzle however the earlier ones went. */
 	const firstUndone = () =>
@@ -83,4 +83,4 @@ export const createPuzzle = (spec: PuzzleSpec, world: HubWorld) => {
 	};
 	return api;
 };
-export type Puzzle = ReturnType<typeof createPuzzle>;
+export type Puzzle<W> = ReturnType<typeof createPuzzle<W>>;

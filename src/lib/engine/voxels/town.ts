@@ -39,7 +39,12 @@ export const Material = {
 	Paint: 14,
 	/** The elevated train's body, and its lit windows: moved along the rail by the shader. */
 	Train: 15,
-	TrainLit: 16
+	TrainLit: 16,
+	/** People: skin (a tone by the person's seed), clothes, hair, and a neon-rimmed umbrella. */
+	Skin: 17,
+	Cloth: 18,
+	Hair: 19,
+	Brolly: 20
 } as const;
 export type MaterialId = (typeof Material)[keyof typeof Material];
 

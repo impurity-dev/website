@@ -13,6 +13,7 @@ import {
 	HALF,
 	LENGTH,
 	MOUTH,
+	PEOPLE,
 	RAIL,
 	ROAD,
 	STALL_STEAM,
@@ -340,5 +341,22 @@ describe('the street in the world', () => {
 		expect(outside).toEqual([]);
 		// measured from where the atlas says, running away from the harbour
 		expect(streetPoint(-MOUTH, 0, STREET_SITE.origin[1])).toEqual(STREET_SITE.origin);
+	});
+});
+
+describe('the people in the street', () => {
+	it('are drawn whole, out of the way you walk, and on the ground', () => {
+		for (const person of PEOPLE) {
+			const theirs = blocks.filter(
+				(b) =>
+					b.seed === person.seed &&
+					[Material.Skin, Material.Cloth, Material.Hair].includes(b.material as never)
+			);
+			expect(theirs.length, `${person.seed}`).toBeGreaterThan(40);
+			// clear of the middle of the road, where you walk
+			expect(Math.abs(person.at[0])).toBeGreaterThan(4);
+		}
+		expect(PEOPLE.filter((p) => p.pose === 'work')).toHaveLength(1);
+		expect(PEOPLE.filter((p) => p.pose === 'umbrella').length).toBeGreaterThanOrEqual(3);
 	});
 });

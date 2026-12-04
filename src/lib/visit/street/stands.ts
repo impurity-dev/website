@@ -45,6 +45,8 @@ export const LOOK_AT: Record<LookId, Vec3Tuple> = {
 	wires: streetPoint(60, 0, 24),
 	rail: streetPoint(RAIL.s, 0, RAIL.y),
 	shutter: streetPoint(GATE.s, 0, FLOOR + GATE.shutter.high / 2),
+	cook: streetPoint(STALL.s + 3, HALF - 3, FLOOR + 6.5),
+	people: streetPoint(92, 9.75, FLOOR + 6),
 	// the tower, over the roofs
 	eye: [-200, 270, 176]
 };

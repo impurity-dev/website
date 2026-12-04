@@ -3,7 +3,7 @@ import { MAX_STEP } from '$lib/core/time';
 import { MERCY, Sweep } from '$lib/kit/stealth';
 import type { Sight } from '$lib/kit/stealth';
 import { Explorer, type Deed, type Gesture, type Response } from '$lib/kit/explore';
-import { ARCADE } from '$lib/visit/arcade';
+import { ArcadeFloor, type Taught } from '$lib/visit/arcade';
 import { STREET } from '$lib/visit/street';
 import { BEATS, CAUGHT_LINES, COVER_LINES, LAST_COVER, TIPS } from './script';
 import type { Beat, BeatId, Place, Speaker, TipId } from './script';
@@ -27,6 +27,8 @@ export type StorySnapshot = {
 	/** What to type to go on. */
 	command: string | undefined;
 	sight: Sight | undefined;
+	/** In the arcade: tickets, lessons done of how many, and what you carry (for the visor). */
+	arcade: { tickets: number; learned: number; of: number; carried: readonly string[] } | undefined;
 };
 
 /** What a line typed during the opening did: dealt with, or left to the shell. */
@@ -66,7 +68,7 @@ export type Step = BeatId | 'over';
 export type StoryInput =
 	| { type: 'tick'; dt: number }
 	/** A line typed at the shell. `unseen`: the visitor is in ghost mode. */
-	| { type: 'input'; line: string; unseen: boolean }
+	| { type: 'input'; line: string; unseen: boolean; via?: 'tab' | 'history' }
 	/** Straight to the hub. */
 	| { type: 'skip' }
 	/** On to the next beat. */
@@ -169,7 +171,8 @@ const IDLE: StorySnapshot = {
 	message: undefined,
 	serial: 0,
 	command: undefined,
-	sight: undefined
+	sight: undefined,
+	arcade: undefined
 };
 
 /**
@@ -191,7 +194,10 @@ export class Story {
 	/** The street, wandered before anything notices: a child of the first beat. */
 	readonly street = new Explorer(STREET, (r) => this.heard('hub', this.street, r));
 	/** The arcade, walked about inside it: a child of its beat. */
-	readonly arcade = new Explorer(ARCADE, (r) => this.heard('arcade', this.arcade, r));
+	readonly arcade: ArcadeFloor = new ArcadeFloor(
+		(r) => this.heard('arcade', this.arcade, r),
+		(t) => this.taught(t)
+	);
 	/** What the crew says once it is over, one tip at a time. */
 	private readonly tips: Machine<'quiet' | 'showing', TipInput>;
 	private state: StorySnapshot = IDLE;
@@ -351,11 +357,11 @@ export class Story {
 	};
 
 	/** A line typed at the shell. `unseen`: the visitor is in ghost mode. */
-	command = (line: string, unseen = false): Reply => {
+	command = (line: string, unseen = false, via?: 'tab' | 'history'): Reply => {
 		// what it did is told as facts; whether the shell runs it is whether it was passed on
 		let passed = false;
 		const off = this.onFact((fact) => (passed ||= fact.type === 'passed'));
-		const taken = this.steps.send({ type: 'input', line, unseen });
+		const taken = this.steps.send({ type: 'input', line, unseen, via });
 		off();
 		return { handled: taken && !passed };
 	};
@@ -379,12 +385,14 @@ export class Story {
 			command: beat.command,
 			message: { who: beat.who, text: beat.text },
 			serial: this.state.serial + 1,
-			sight: beat.sight
+			sight: beat.sight,
+			arcade: undefined
 		});
 		this.regard = beat.look;
 		if (from !== beat.place) this.emit({ type: 'travelled', from, to: beat.place });
 		this.emit({ type: 'stood', place: beat.place, station: this.station() });
 		this.emit({ type: 'regarded', place: beat.place, thing: beat.look });
+		this.set({ arcade: this.pocket() });
 	};
 
 	/** The beat being played, if any. */
@@ -411,7 +419,7 @@ export class Story {
 	/** What a line taken by the place being explored did, told to the world. */
 	private heard = <S extends string, R>(
 		place: Place,
-		explorer: Explorer<S, R>,
+		explorer: { suggest(): string | undefined },
 		r: Response<S, R>
 	) => {
 		this.emit({ type: 'said', lines: r.lines, error: r.error, show: true });
@@ -422,10 +430,43 @@ export class Story {
 			this.emit({ type: 'regarded', place, thing: r.regard });
 		}
 		if (r.gesture || r.deed) this.emit({ type: 'acted', gesture: r.gesture, deed: r.deed });
-		this.set({ suggest: explorer.suggest() });
+		this.set({ suggest: explorer.suggest(), arcade: this.pocket() });
 		// out of the place (into the arcade, or back to the street), once this line is answered
 		if (r.way) this.steps.send({ type: 'next' });
 	};
+
+	/** What the arcade's floor taught: the attendant speaks, a ticket prints, a lesson's lines. */
+	private taught = (t: Taught) => {
+		if (t.type === 'said') this.emit({ type: 'said', lines: t.lines, error: t.error, show: true });
+		if (t.type === 'cleared')
+			this.emit({
+				type: 'said',
+				lines: [`a ticket chatters out of the nearest machine. IRIS · ADMIT ONE (${t.tickets})`],
+				show: true
+			});
+		if (t.type === 'speak' || t.type === 'cleared')
+			this.set({
+				message: { who: 'attendant', text: t.say },
+				serial: this.state.serial + 1
+			});
+		if (t.type === 'cleared')
+			this.emit({ type: 'acted', deed: { verb: 'clear', thing: t.lesson, detail: t.tickets } });
+		this.set({ arcade: this.pocket() });
+	};
+
+	/** What the visor shows in the arcade. */
+	private pocket = (): StorySnapshot['arcade'] =>
+		this.state.beat === 'arcade'
+			? {
+					tickets: this.arcade.state.tickets,
+					learned: this.arcade.learned.done,
+					of: this.arcade.learned.of,
+					carried: [
+						...(this.arcade.state.tokens ? [`token ×${this.arcade.state.tokens}`] : []),
+						...this.arcade.state.carried
+					]
+				}
+			: undefined;
 
 	/** Something to show in the log. */
 	private say = (lines: string[], error?: string) =>

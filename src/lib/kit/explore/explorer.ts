@@ -49,6 +49,11 @@ export class Explorer<S extends string, R = undefined> implements Part {
 		return this.own;
 	}
 
+	/** Change the place's state from outside it (a ticket given for a lesson, say). */
+	adjust = (change: (state: R) => R) => {
+		this.own = change(this.own);
+	};
+
 	/** A line worth trying next. */
 	suggest = () => this.def.suggest?.(this.visit, this.spot, this.own);
 

@@ -1,0 +1,297 @@
+/**
+ * The arcade's floor as the story holds it: the room to explore (`Explorer` over `ARCADE`), and
+ * beside it the lessons (a machine with a state per lesson on offer, its puzzle inside), QUORUM's
+ * vote while it waits for yours, and what has been done here for the lessons to judge.
+ *
+ * Offered a typed line, it takes the room's words, `hint`, `skip <lesson>` and an answer to
+ * QUORUM; a line it leaves to the shell (`whoami`) it still notes, and where. It tells its owner
+ * what the room said (`report`) and what the attendant says and gives (`teach`).
+ */
+import { Machine, type Part, type StateDef } from '$lib/core/machine';
+import { RESUME } from '$lib/content/resume';
+import { Explorer, type Response } from '$lib/kit/explore';
+import { createPuzzle, type Puzzle } from '$lib/kit/puzzle';
+import type { Floor } from './acts';
+import { LESSON_IDS, LESSONS, learned, type LessonId, type Progress } from './lessons';
+import { ARCADE } from './place';
+import type { Spot } from './room';
+
+/** The vote QUORUM asks for: a skill of the owner's, as plain words. */
+export const QUORUM_PHRASE = (() => {
+	const items = RESUME.skills[0]?.items ?? ['three agree'];
+	return [...items].sort((a, b) => a.length - b.length)[0].toLowerCase();
+})();
+
+/** What the attendant says or gives, and what the floor says of its own. */
+export type Taught =
+	/** The attendant: a lesson on offer, or a step of it. */
+	| { type: 'speak'; say: string }
+	/** A lesson done: the attendant's word, and a ticket. */
+	| { type: 'cleared'; lesson: LessonId; say: string; tickets: number }
+	/** Lines of the floor's own (a hint, QUORUM's vote). */
+	| { type: 'said'; lines: string[]; error?: string };
+
+/** A line offered, and how it was typed (a word Tab finished, a line Up brought back). */
+export type Offered = { type: 'input'; line: string; via?: 'tab' | 'history' };
+
+type Lessoned = LessonId | 'done';
+type Check = { type: 'check' };
+
+export class ArcadeFloor implements Part {
+	readonly room: Explorer<Spot, Floor>;
+	readonly lessons: Machine<Lessoned, Check>;
+	/** QUORUM is waiting for a vote. */
+	private asking = false;
+	private cleared = new Set<LessonId>();
+	private facts = {
+		looked: [] as string[],
+		played: [] as string[],
+		asked: [] as string[],
+		helped: false,
+		joined: false
+	};
+	/** What the room said to the line in hand. */
+	private answered: Response<Spot, Floor> | undefined;
+	private readonly puzzles: Record<LessonId, Puzzle<Progress>>;
+
+	constructor(
+		report: (response: Response<Spot, Floor>) => void,
+		private readonly teach: (taught: Taught) => void
+	) {
+		this.room = new Explorer(ARCADE, (r) => {
+			this.answered = r;
+			report(r);
+		});
+		const progress = this.progress();
+		this.puzzles = Object.fromEntries(
+			LESSONS.map((lesson) => [lesson.id, createPuzzle(lesson, progress)])
+		) as Record<LessonId, Puzzle<Progress>>;
+		for (const lesson of LESSONS)
+			this.puzzles[lesson.id].onStep(() => {
+				// a step of the lesson on offer done: the attendant says what is next
+				// (a lesson done, or a puzzle stopping, which counts as going back to its start, says nothing)
+				const puzzle = this.puzzles[lesson.id];
+				if (this.lessons.is(lesson.id) && puzzle.machine.running && !puzzle.solved)
+					this.say(this.puzzles[lesson.id].say());
+			});
+		const ids: Lessoned[] = [...LESSON_IDS, 'done'];
+		this.lessons = new Machine<Lessoned, Check>({
+			id: 'lessons',
+			initial: 'look',
+			states: Object.fromEntries(
+				ids.map((id): [Lessoned, StateDef<Lessoned, Check>] => [
+					id,
+					{
+						to: ids.filter((other) => other !== id),
+						// the lesson on offer: the attendant names it, its puzzle follows the room
+						// (the first, as you come in, is the beat's own greeting)
+						enter: (from) =>
+							from !== undefined && id !== 'done' && this.say(this.puzzles[id].say()),
+						child:
+							id === 'done'
+								? undefined
+								: {
+										start: () => this.puzzles[id].start(),
+										stop: () => this.puzzles[id].stop(),
+										path: () => this.puzzles[id].machine.path()
+									},
+						on: { check: () => (this.next() === id ? undefined : this.next()) }
+					}
+				])
+			) as Record<Lessoned, StateDef<Lessoned, Check>>
+		});
+	}
+
+	/** Where you stand in the room. */
+	get spot(): Spot {
+		return this.room.spot;
+	}
+
+	/** The room's state: tickets, what you carry, what waits in its machines. */
+	get state(): Floor {
+		return this.room.state;
+	}
+
+	/** How many lessons are done, of how many. */
+	get learned() {
+		return { done: this.cleared.size, of: LESSONS.length };
+	}
+
+	/** A line worth trying next: what waits to be picked up, or the lesson's own last rung. */
+	suggest = () => this.room.suggest();
+
+	facing = (line: string) => this.room.facing(line);
+
+	start = () => {
+		this.cleared = new Set();
+		this.facts = { looked: [], played: [], asked: [], helped: false, joined: false };
+		this.asking = false;
+		this.room.start();
+		this.lessons.start();
+	};
+
+	stop = () => {
+		this.lessons.stop();
+		this.room.stop();
+	};
+
+	path = () => [...this.room.path(), ...this.lessons.path()];
+
+	offer = (event: Offered | { type: string }): boolean => {
+		if (!this.room.machine.running || event.type !== 'input') return false;
+		const { line, via } = event as Offered;
+		const [name = '', ...args] = line.trim().toLowerCase().split(/\s+/);
+		const taken = this.hear(name, args, line, via);
+		this.judge();
+		return taken;
+	};
+
+	/** What a line does here; false if it is left to the shell (though it is noted). */
+	private hear = (name: string, args: string[], line: string, via: Offered['via']) => {
+		if (this.asking) {
+			this.asking = false;
+			if (line.trim().toLowerCase() === QUORUM_PHRASE) {
+				this.facts.joined = true;
+				this.teach({
+					type: 'said',
+					lines: ['the third lamp lights. the gate opens. QUORUM: AGREED.']
+				});
+				return true;
+			}
+			if (name === 'skip') {
+				this.facts.joined = true;
+				this.teach({
+					type: 'said',
+					lines: ['the third lamp stays dark. QUORUM will wait for whoever comes next.']
+				});
+				return true;
+			}
+			// anything else: the vote lapses, and the line is taken as it is
+		}
+		if (name === 'hint') {
+			const lesson = this.lessons.state;
+			this.teach({
+				type: 'said',
+				lines: [lesson === 'done' ? 'nothing left to learn in here.' : this.puzzles[lesson].hint()]
+			});
+			return true;
+		}
+		// `skip <lesson>` (or `skip lesson`, the one on offer): done, ticket and all
+		if (name === 'skip' && args.length && args[0] !== 'tutorial') {
+			const id =
+				args[0] === 'lesson'
+					? this.lessons.state
+					: LESSON_IDS.find((l) => l === args[0] || l.startsWith(args[0]));
+			if (!id || id === 'done') {
+				this.teach({ type: 'said', lines: [], error: `skip: ${args[0]}: no such lesson` });
+				return true;
+			}
+			this.clear(id, 'Fine. Ticket anyway.');
+			return true;
+		}
+		this.answered = undefined;
+		const taken = this.room.offer({ type: 'input', line });
+		const r = this.answered as Response<Spot, Floor> | undefined;
+		if (taken && r) {
+			if (name === 'look' && r.regard && !r.error) this.note('looked', r.regard);
+			if (r.deed?.verb === 'play') {
+				this.note('played', r.deed.thing);
+				if (via) this.facts.helped = true;
+				// QUORUM asks for a third vote, once its lesson is in hand
+				if (r.deed.thing === 'quorum' && !this.facts.joined) {
+					this.asking = true;
+					this.teach({
+						type: 'said',
+						lines: [
+							'QUORUM: two lamps agree. the third waits for you.',
+							`type the vote to join: ${QUORUM_PHRASE}`,
+							'(or skip)'
+						]
+					});
+				}
+			}
+			if (r.deed?.verb === 'use' && r.deed.thing === 'bell') this.bell();
+			return true;
+		}
+		if (!taken) this.note('asked', `${name}@${this.room.spot}`);
+		return taken;
+	};
+
+	private note = (list: 'looked' | 'played' | 'asked', item: string) => {
+		if (!this.facts[list].includes(item)) this.facts[list] = [...this.facts[list], item];
+	};
+
+	/** The attendant comes to the bell. */
+	private bell = () => {
+		const lesson = this.lessons.state;
+		if (lesson !== 'done')
+			return this.say(`Can I help? ${this.puzzles[lesson].say() ?? ''}`.trim());
+		this.say(
+			this.state.tickets >= 3
+				? 'All done? The prizes are on the shelf: take prizes, and hand over three tickets.'
+				: 'Help yourself. Free play all night.'
+		);
+	};
+
+	/** See what the room has come to: lessons done (out of turn too), and the one on offer. */
+	private judge = () => {
+		const progress = this.progress();
+		for (const lesson of LESSONS)
+			if (!this.cleared.has(lesson.id) && learned(lesson, progress))
+				this.clear(lesson.id, lesson.cleared);
+		for (const id of LESSON_IDS) this.puzzles[id].check();
+		this.lessons.send({ type: 'check' });
+	};
+
+	/** A lesson done: a ticket for it, and the attendant's word. */
+	private clear = (id: LessonId, say: string) => {
+		if (this.cleared.has(id)) return;
+		this.cleared.add(id);
+		this.puzzles[id].solve();
+		this.room.adjust((s) => ({ ...s, tickets: s.tickets + 1 }));
+		this.teach({ type: 'cleared', lesson: id, say, tickets: this.state.tickets });
+		this.lessons.send({ type: 'check' });
+	};
+
+	/** The first lesson not yet done, in the order they are offered. */
+	private next = (): Lessoned => LESSON_IDS.find((id) => !this.cleared.has(id)) ?? 'done';
+
+	private say = (say: string | undefined) => {
+		if (say) this.teach({ type: 'speak', say });
+	};
+
+	/** What the lessons judge, read live from the room and the floor's notes. */
+	private progress = (): Progress => {
+		// eslint-disable-next-line @typescript-eslint/no-this-alias
+		const floor = this;
+		return {
+			get spot() {
+				return floor.room.spot;
+			},
+			get listed() {
+				return floor.room.done.listed;
+			},
+			get read() {
+				return floor.room.done.read;
+			},
+			get looked() {
+				return floor.facts.looked;
+			},
+			get played() {
+				return floor.facts.played;
+			},
+			get helped() {
+				return floor.facts.helped;
+			},
+			get joined() {
+				return floor.facts.joined;
+			},
+			get asked() {
+				return floor.facts.asked;
+			},
+			get floor() {
+				return floor.room.state;
+			}
+		};
+	};
+}
