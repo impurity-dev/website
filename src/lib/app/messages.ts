@@ -22,6 +22,7 @@ import type { HubCommands, HubEvents, HubReplies } from '$lib/visit/city/hub';
 import type { AmbushEvents } from '$lib/visit/city/ambush';
 import type { IntrusionEvents } from '$lib/visit/breakin';
 import type { IdentityEvents } from '$lib/kit/identity';
+import type { ArcadeEvents } from '$lib/visit/arcade';
 
 /** Handled by the director, which alone starts and stops scenes. */
 export type SceneCommands = {
@@ -69,6 +70,7 @@ export type Events = ShellEvents &
 	SceneEvents &
 	WatcherEvents &
 	StoryEvents &
+	ArcadeEvents &
 	OpeningEvents &
 	CityEvents &
 	HubEvents &

@@ -10,6 +10,7 @@
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { RESUME } from '$lib/content/resume';
 import { JUKEBOX } from '$lib/kit/audio';
+import { QUORUM_CARD, SAVE_TEXT, SCORE_INITIALS } from './hidden';
 import type { Thing as PlaceThing } from '$lib/kit/explore';
 
 export const SPOTS = ['door', 'wall', 'change', 'row', 'claw', 'booth', 'counter', 'back'] as const;
@@ -76,7 +77,10 @@ export const THINGS: readonly Thing[] = [
 		// the owner's headline numbers, kept as an arcade keeps its records
 		text: [
 			'HIGH SCORES',
-			...RESUME.metrics.map((m, i) => `${i + 1}. ${m.value.padEnd(8)} ${m.label}`)
+			// and beside each, the initials of whoever set it (`hidden.ts`)
+			...RESUME.metrics.map(
+				(m, i) => `${i + 1}. ${SCORE_INITIALS[i] ?? '???'}  ${m.value.padEnd(8)} ${m.label}`
+			)
 		],
 		verb: 'cat',
 		use: 'it is a board. it only shows what has been done.',
@@ -115,7 +119,10 @@ export const THINGS: readonly Thing[] = [
 			'dead' in c
 				? `${c.title}, dark. a note is taped across its screen.`
 				: `${c.title}, its screen running its attract loop in big chunky pixels.`,
-		text: ['dead' in c ? 'OUT OF ORDER. DO NOT UNPLUG.' : `${c.title}  ·  FREE PLAY`],
+		text:
+			'dead' in c
+				? ['OUT OF ORDER. DO NOT UNPLUG.']
+				: [`${c.title}  ·  FREE PLAY`, ...(c.id === 'quorum' ? [QUORUM_CARD] : [])],
 		verb: 'play',
 		keep: 'it is a cabinet the weight of a car.'
 	})),
@@ -237,6 +244,16 @@ export const THINGS: readonly Thing[] = [
 		],
 		verb: 'cat',
 		keep: 'you leave it where it was, for the next one.',
+		hidden: true
+	},
+	{
+		id: '.save',
+		spot: 'row',
+		at: [9, 4, ROW_Z],
+		look: 'a save file, still on DEEP STACK, though nothing powers it.',
+		text: [...SAVE_TEXT],
+		verb: 'cat',
+		keep: 'it is a file on a dead machine.',
 		hidden: true
 	}
 ];

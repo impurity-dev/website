@@ -4,8 +4,14 @@
  * that rolls, pulses or bounces in octaves, a chiptune arpeggio or a saw arpeggio like a
  * cabinet's attract tune, and (in some) a lead that answers itself. The first is the arcade's
  * own music. Pure: a track and a step in, what sounds on it out.
+ *
+ * Each also hides something (listed, and checked, in `visit/arcade/hidden.ts`): the titles'
+ * first letters, a hook whose notes spell a word, Morse in the open hats, a tempo, and the
+ * eerie score's top line played backwards, quiet under the pads.
  */
-import { STEPS_PER_BAR, type GrooveEvent } from './groove';
+import { STEP, STEPS_PER_BAR, TEMPO, type GrooveEvent } from './groove';
+import { morseUnits } from './morse';
+import { CHORDS } from './score';
 
 type Bar = { root: number; chord: readonly number[] };
 
@@ -26,7 +32,23 @@ export type Track = {
 	voice: 'pluck' | 'arp';
 	/** A lead over two bars, as chord tones on eighths (-1: rest), every other pair of bars. */
 	lead?: readonly number[];
+	/** A hook over two bars, as MIDI notes on eighths (-1: rest), where a lead would play. */
+	hook?: readonly number[];
+	/** Words the open hats tap in Morse, a unit a sixteenth, once each `MORSE_LOOP` bars. */
+	morse?: string;
+	/** Beats a minute, if not the groove's own. */
+	tempo?: number;
+	/** Notes played one a beat, quiet under the pads, in the last bars of each `GHOST_LOOP`. */
+	ghost?: readonly number[];
 };
+
+/** Bars between the hats' Morse, which starts on the first bar of each loop. */
+export const MORSE_LOOP = 32;
+/** Bars of a loop with a ghost phrase at its end. */
+export const GHOST_LOOP = 16;
+
+/** The eerie score's top line (`score.ts`), two octaves up. */
+export const EERIE_LINE = CHORDS.map((chord) => chord[chord.length - 1] + 24);
 
 const PITCH_CLASS: Record<string, number> = {
 	C: 0,
@@ -82,7 +104,9 @@ export const JUKEBOX: readonly Track[] = [
 		hats: 'eighths',
 		bass: 'pulse',
 		arp: [0, -1, 2, -1, 1, -1, 3, -1, 2, -1, 1, -1, 3, -1, 2, -1],
-		voice: 'arp'
+		voice: 'arp',
+		// its hook: F, A, C, E
+		hook: [77, -1, 81, -1, 84, -1, 88, -1, -1, -1, -1, -1, -1, -1, -1, -1]
 	},
 	{
 		// driving in D minor: four on the floor, a rolling bass, the lead every other pair of bars
@@ -94,7 +118,8 @@ export const JUKEBOX: readonly Track[] = [
 		bass: 'rolling',
 		arp: [0, 2, 1, 3, 0, 2, 1, 3, 0, 2, 1, 3, 2, 1, 2, 3],
 		voice: 'pluck',
-		lead: [0, 1, 2, -1, 3, -1, 2, 1, 2, -1, 1, -1, 0, -1, -1, -1]
+		lead: [0, 1, 2, -1, 3, -1, 2, 1, 2, -1, 1, -1, 0, -1, -1, -1],
+		morse: 'I SEE YOU'
 	},
 	{
 		// wet streets in F# minor: hats off the beat, an octave bass, a sparse lead
@@ -129,7 +154,8 @@ export const JUKEBOX: readonly Track[] = [
 		bass: 'rolling',
 		arp: UP_DOWN,
 		voice: 'pluck',
-		lead: [3, 2, 3, -1, 1, 2, 3, -1, 2, 1, 0, -1, 1, -1, 2, -1]
+		lead: [3, 2, 3, -1, 1, 2, 3, -1, 2, 1, 0, -1, 1, -1, 2, -1],
+		tempo: 114.08
 	},
 	{
 		// low under a bridge in B minor: a broken kick, a lone snare, a pulse and little else
@@ -140,13 +166,23 @@ export const JUKEBOX: readonly Track[] = [
 		hats: 'offbeat',
 		bass: 'pulse',
 		arp: [0, -1, -1, -1, 2, -1, -1, -1, 1, -1, -1, -1, 3, -1, -1, -1],
-		voice: 'arp'
+		voice: 'arp',
+		ghost: [...EERIE_LINE].reverse()
 	}
 ];
 
+const trackOf = (n: number) =>
+	JUKEBOX[(((n - 1) % JUKEBOX.length) + JUKEBOX.length) % JUKEBOX.length];
+
+/** Seconds a sixteenth of track `n` lasts. */
+export const stepOf = (n: number) => {
+	const tempo = trackOf(n).tempo;
+	return tempo ? (STEP * TEMPO) / tempo : STEP;
+};
+
 /** What sounds on sixteenth `step` of jukebox track `n` (1 to 7). */
 export const trackEvents = (step: number, n: number): GrooveEvent[] => {
-	const track = JUKEBOX[(((n - 1) % JUKEBOX.length) + JUKEBOX.length) % JUKEBOX.length];
+	const track = trackOf(n);
 	const at = ((step % STEPS_PER_BAR) + STEPS_PER_BAR) % STEPS_PER_BAR;
 	const barIndex = Math.floor(step / STEPS_PER_BAR);
 	const { root, chord } = track.bars[barIndex % track.bars.length];
@@ -155,7 +191,17 @@ export const trackEvents = (step: number, n: number): GrooveEvent[] => {
 	if (track.snares.includes(at)) events.push({ kind: 'snare' });
 	const hat =
 		track.hats === 'sixteenths' ? true : track.hats === 'eighths' ? at % 2 === 0 : at % 4 === 2;
-	if (hat) events.push({ kind: 'hat', open: at === 6 || at === 14, level: at % 2 ? 0.35 : 0.7 });
+	// the Morse, where there is some, decides which hats ring open (at the level of the rest)
+	const loopStep =
+		((step % (MORSE_LOOP * STEPS_PER_BAR)) + MORSE_LOOP * STEPS_PER_BAR) %
+		(MORSE_LOOP * STEPS_PER_BAR);
+	const morse = track.morse ? morseUnits(track.morse) : undefined;
+	// (and a bar of closed hats after it, so that it ends where it ends)
+	const open =
+		morse && loopStep < morse.length + STEPS_PER_BAR
+			? (morse[loopStep] ?? false)
+			: at === 6 || at === 14;
+	if (hat) events.push({ kind: 'hat', open, level: at % 2 ? 0.35 : 0.7 });
 	const bass =
 		track.bass === 'rolling'
 			? { on: true, up: at === 7 || at === 15 }
@@ -177,6 +223,16 @@ export const trackEvents = (step: number, n: number): GrooveEvent[] => {
 	if (track.lead && Math.floor(barIndex / 2) % 2 === 1 && at % 2 === 0) {
 		const lead = track.lead[((barIndex % 2) * 8 + at / 2) % track.lead.length];
 		if (lead >= 0) events.push({ kind: 'arp', note: tones[lead] + 12 });
+	}
+	if (track.hook && Math.floor(barIndex / 2) % 2 === 1 && at % 2 === 0) {
+		const note = track.hook[((barIndex % 2) * 8 + at / 2) % track.hook.length];
+		if (note >= 0) events.push({ kind: 'arp', note });
+	}
+	// the ghost phrase, a note a beat, through the loop's last bars
+	if (track.ghost && at % 4 === 0) {
+		const beat = (barIndex % GHOST_LOOP) * 4 + at / 4 - (GHOST_LOOP * 4 - track.ghost.length);
+		if (beat >= 0 && beat < track.ghost.length)
+			events.push({ kind: 'ghost', note: track.ghost[beat] });
 	}
 	if (at === 0) events.push({ kind: 'pad', notes: chord });
 	return events;

@@ -128,6 +128,8 @@ export interface Realm<Seen = unknown> {
 	readonly fov?: number;
 	/** Something was done to a thing here (`use claw`, `play quorum`): show it, if it shows. */
 	acted?(deed: { verb: string; thing: string; detail?: number }): void;
+	/** A moment only this realm knows how to show (an arcade's tell, say), by its name. */
+	glimpsed?(what: string): void;
 	/** Name whoever is talking. */
 	speak?(who: string | undefined): void;
 	/** Told the shape of the screen, for places that frame things differently on a phone. */

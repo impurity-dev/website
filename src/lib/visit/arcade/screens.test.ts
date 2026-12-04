@@ -10,7 +10,16 @@ import {
 } from '$lib/test/lite-mock';
 import { ShaderManager } from '$lib/engine/shaders/manager';
 import { undeclaredUniforms } from '$lib/test/shader-uniforms';
-import { CabinetScreens, DEMO_SECONDS, playedFor, SCREEN, SCREENS, screenMatrix } from './screens';
+import {
+	CabinetScreens,
+	DEMO_SECONDS,
+	EYE_AFTER,
+	eyeFor,
+	playedFor,
+	SCREEN,
+	SCREENS,
+	screenMatrix
+} from './screens';
 import { CABINETS, ROW_Z } from './room';
 
 const make = () => {
@@ -69,5 +78,24 @@ describe('the cabinets’ screens', () => {
 		vi.mocked(setShaderFloat).mockClear();
 		screens.update(1);
 		expect(setShaderFloat).toHaveBeenCalledWith(materials[1], 'screenPlayed', -1);
+	});
+
+	it('shows PACKET RUN’s eye for a frame, a moment after the tell, and on no other screen', () => {
+		expect(eyeFor(5, undefined)).toBe(-1);
+		expect(eyeFor(5, 6)).toBe(-1);
+		expect(eyeFor(6.02, 6)).toBeCloseTo(0.02);
+		const { screens } = make();
+		const materials = vi
+			.mocked(createShaderMaterial)
+			.mock.results.slice(-3)
+			.map((r) => r.value);
+		screens.update(1);
+		screens.glimpse();
+		vi.mocked(setShaderFloat).mockClear();
+		screens.update(EYE_AFTER + 0.01);
+		expect(setShaderFloat).toHaveBeenCalledWith(materials[0], 'screenEye', expect.closeTo(0.01, 5));
+		expect(setShaderFloat).toHaveBeenCalledWith(materials[1], 'screenEye', -1);
+		const source = new ShaderManager().get('cabinet').fragmentSource;
+		expect(source).toMatch(/EYE_FRAME: f32 = 0\.0\d/);
 	});
 });

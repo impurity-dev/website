@@ -22,6 +22,8 @@ import { CABINETS, ROW_Z } from './room';
 
 /** How long a cabinet's demo runs once it is played (the shader's `DEMO_LENGTH`). */
 export const DEMO_SECONDS = 9;
+/** How far into PACKET RUN's demo the eye shows, for a frame (the tell). */
+export const EYE_AFTER = 1.4;
 
 /** Where a screen lies over its cabinet's face, in the room's units. */
 export const SCREEN = { width: 2.1, height: 2.25, middle: 4.875, before: 0.03, depth: 0.02 };
@@ -58,11 +60,17 @@ export const screenMatrix = (x: number) =>
 export const playedFor = (now: number, at: number | undefined) =>
 	at === undefined ? -1 : Math.max(0, now - at);
 
+/** Seconds into the eye's frame, as the shader takes it (-1: not now, nor coming). */
+export const eyeFor = (now: number, at: number | undefined) =>
+	at === undefined || now < at ? -1 : now - at;
+
 export class CabinetScreens {
 	private readonly disposable = new DisposableManager();
 	private readonly screens: { id: string; mesh: Mesh; material: ShaderMaterial }[];
 	private time = 0;
 	private readonly played = new Map<string, number>();
+	/** When PACKET RUN shows its eye, once (none: not this visit). */
+	private eyeAt: number | undefined;
 
 	constructor({ scene, shaders }: { scene: SceneContext; shaders: ShaderManager }) {
 		this.screens = SCREENS.map(({ id, game, x }) => {
@@ -78,7 +86,8 @@ export class CabinetScreens {
 					'viewProjection',
 					{ name: 'time', type: 'f32' },
 					{ name: 'screenGame', type: 'f32', defaultValue: game },
-					{ name: 'screenPlayed', type: 'f32', defaultValue: -1 }
+					{ name: 'screenPlayed', type: 'f32', defaultValue: -1 },
+					{ name: 'screenEye', type: 'f32', defaultValue: -1 }
 				]
 			});
 			mesh.material = material;
@@ -94,17 +103,30 @@ export class CabinetScreens {
 		if (this.screens.some((s) => s.id === id)) this.played.set(id, this.time);
 	};
 
+	/** The demo's tell: one frame of an eye, a moment from now, on PACKET RUN. */
+	glimpse = () => {
+		this.eyeAt = this.time + EYE_AFTER;
+	};
+
 	update = (dt: number) => {
 		this.time += dt;
 		for (const { id, material } of this.screens) {
 			setShaderFloat(material, 'time', this.time);
 			setShaderFloat(material, 'screenPlayed', playedFor(this.time, this.played.get(id)));
+			setShaderFloat(
+				material,
+				'screenEye',
+				id === 'packet-run' ? eyeFor(this.time, this.eyeAt) : -1
+			);
 		}
 	};
 
 	setActive = (active: boolean) => {
 		for (const { mesh } of this.screens) setThinInstanceCount(mesh, active ? 1 : 0);
-		if (active) this.played.clear();
+		if (active) {
+			this.played.clear();
+			this.eyeAt = undefined;
+		}
 	};
 
 	dispose = () => this.disposable.dispose();

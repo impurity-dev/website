@@ -39,6 +39,10 @@ export const publish = (events: EventBus<Events>, { watcher, story }: Announcers
 					return events.emit('opening.regarded', { place: fact.place, thing: fact.thing });
 				case 'acted':
 					return events.emit('opening.acted', { gesture: fact.gesture, deed: fact.deed });
+				case 'glimpsed':
+					return events.emit('arcade.glimpsed', { tell: fact.tell });
+				case 'noticed':
+					return events.emit('arcade.noticed', { hidden: fact.hidden });
 				case 'travelled':
 					return events.emit('opening.travelled', { from: fact.from, to: fact.to });
 			}

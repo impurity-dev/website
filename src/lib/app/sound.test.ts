@@ -15,6 +15,7 @@ const setup = () => {
 		setMood: vi.fn(),
 		setScene: vi.fn(),
 		setRoom: vi.fn(),
+		dropBeat: vi.fn(),
 		warp: vi.fn(() => ({ stop }))
 	} as unknown as SoundEngine;
 	const events = new EventBus<Events>();
@@ -122,5 +123,18 @@ describe('the music for the mood of the visit', () => {
 		events.emit('opening.acted', { deed: { verb: 'clear', thing: 'look', detail: 1 } });
 		expect(sound.play).toHaveBeenCalledWith('ticket', 0);
 		expect(sound.play).toHaveBeenLastCalledWith('cleared', 0.55);
+	});
+
+	it('answers the arcade’s tells: a dropped beat for the demo’s frame, a sound for the rest', () => {
+		const { sound, events } = setup();
+		events.emit('arcade.glimpsed', { tell: 'demo' });
+		expect(sound.dropBeat).toHaveBeenCalledOnce();
+		expect(sound.play).not.toHaveBeenCalled();
+		events.emit('arcade.glimpsed', { tell: 'claw' });
+		expect(sound.play).toHaveBeenLastCalledWith('hum');
+		events.emit('arcade.glimpsed', { tell: 'scores' });
+		expect(sound.play).toHaveBeenCalledTimes(1);
+		events.emit('arcade.noticed', { hidden: 'claw-pile' });
+		expect(sound.play).toHaveBeenLastCalledWith('noticed');
 	});
 });

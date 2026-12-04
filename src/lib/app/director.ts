@@ -202,6 +202,7 @@ export const createExperience = (parts: ExperienceParts) => {
 				on: {
 					granted: (event) => {
 						alias = event.alias;
+						story.call(event.alias);
 						return 'world';
 					},
 					reset: () => 'chooser'
@@ -214,6 +215,7 @@ export const createExperience = (parts: ExperienceParts) => {
 					// a burned alias has been replaced
 					granted: (event) => {
 						alias = event.alias;
+						story.call(event.alias);
 					},
 					reset: () => 'chooser'
 				}

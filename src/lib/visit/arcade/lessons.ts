@@ -16,6 +16,8 @@ import { PRIZES, type Spot } from './room';
 /** What the lessons judge: what has been done in the room so far. */
 export type Progress = {
 	spot: Spot;
+	/** Every spot walked to (a walk once made stays made, so it is never asked for twice). */
+	visited: readonly Spot[];
 	listed: boolean;
 	/** Things read and looked at, cabinets played. */
 	read: readonly string[];
@@ -67,7 +69,7 @@ export const LESSONS: readonly Lesson[] = [
 		steps: [
 			{
 				id: 'walk',
-				done: (p) => p.spot === 'wall' || p.read.includes('scores'),
+				done: (p) => p.visited.includes('wall') || p.read.includes('scores'),
 				say: 'The high score wall is worth a read. Walk over: cd wall.',
 				hints: ['cd walks you to another spot.', 'type: cd wall']
 			},
@@ -86,7 +88,7 @@ export const LESSONS: readonly Lesson[] = [
 		steps: [
 			{
 				id: 'walk',
-				done: (p) => p.spot === 'row' || p.helped,
+				done: (p) => p.visited.includes('row') || p.helped,
 				say: 'The cabinets are down the row: cd row.',
 				hints: ['cd row walks you to the cabinets.', 'type: cd row']
 			},
@@ -108,7 +110,7 @@ export const LESSONS: readonly Lesson[] = [
 		steps: [
 			{
 				id: 'walk',
-				done: (p) => p.spot === 'row' || p.joined,
+				done: (p) => p.visited.includes('row') || p.joined,
 				say: 'QUORUM is on the row, waiting for a third vote: cd row.',
 				hints: ['cd row walks you to the cabinets.', 'type: cd row']
 			},

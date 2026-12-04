@@ -78,6 +78,17 @@ describe('the arcade’s lessons', () => {
 		expect(f.lessons.state).toBe('look');
 	});
 
+	it('never asks twice for a walk already made, after walking away again', () => {
+		const { type, spoken } = floor();
+		type('skip lesson');
+		type('skip lesson');
+		type('cd row');
+		type('cd counter');
+		type('cd row');
+		type('cd door');
+		expect(spoken().filter((line) => /down the row: cd row/.test(line))).toHaveLength(1);
+	});
+
 	it('wants the machine to do the typing in the aisle', () => {
 		const { f, type } = floor();
 		type('cd row');
@@ -171,5 +182,85 @@ describe('the arcade’s lessons', () => {
 			.toLowerCase();
 		expect(words).not.toMatch(/watcher|watching you|being watched/);
 		expect(LESSON_IDS).toHaveLength(6);
+	});
+});
+
+describe('the arcade’s tells', () => {
+	const glimpsed = (taught: Taught[]) =>
+		taught.flatMap((t) => (t.type === 'glimpsed' ? [t.tell] : []));
+
+	it('shows each once, in the order the lessons bring you to them, the receipt last', () => {
+		const { f, type, taught } = floor();
+		playAll(type);
+		type('cd counter');
+		expect(glimpsed(taught)).toEqual(['scores', 'demo', 'quorum', 'claw', 'photo', 'receipt']);
+		type('cat scores');
+		type('cd claw');
+		expect(glimpsed(taught)).toHaveLength(6);
+		expect(f.tells).toHaveLength(6);
+	});
+
+	it('holds one back until its lesson comes: no receipt for walking straight to the counter', () => {
+		const { type, taught } = floor();
+		type('cd counter');
+		type('cd claw');
+		type('cd booth');
+		expect(glimpsed(taught)).toEqual([]);
+	});
+
+	it('shows at most one while a lesson is on offer', () => {
+		const { f, type, taught } = floor();
+		for (let i = 0; i < 3; i++) type('skip lesson');
+		expect(f.lessons.state).toBe('quorum');
+		type('cd row');
+		type('play packet-run');
+		type('play quorum');
+		expect(glimpsed(taught)).toEqual(['demo']);
+	});
+
+	it('knows your name, though you never gave it', () => {
+		const { f, type, said } = floor();
+		f.call('void_saint.e1');
+		// the board's tell comes with its own lesson
+		type('skip lesson');
+		type('cd wall');
+		type('cat scores');
+		expect(said.join('\n')).toContain('0. VOID_SAINT.E1');
+		type('cd booth');
+		type('use booth');
+		type('take strip');
+		type('cat strip');
+		expect(said.at(-1)).toContain('VOID_SAINT.E1');
+	});
+
+	it('rewards looking twice, once, and looking again after a tell', () => {
+		const { f, type, taught, said } = floor();
+		type('cd claw');
+		type('look claw');
+		expect(taught.some((t) => t.type === 'noticed')).toBe(false);
+		type('look claw');
+		expect(taught.filter((t) => t.type === 'noticed')).toEqual([
+			{ type: 'noticed', hidden: 'claw-pile' }
+		]);
+		type('look claw');
+		expect(taught.filter((t) => t.type === 'noticed')).toHaveLength(1);
+		// after the claw's tell, it is back where it was. was it?
+		for (let i = 0; i < 4; i++) type('skip lesson');
+		type('cd change');
+		type('cd claw');
+		expect(f.tells).toContain('claw');
+		type('look claw');
+		expect(said.at(-1)).toMatch(/back in the middle/);
+	});
+
+	it('forgets what was seen and noticed for a new visit', () => {
+		const { f, type, taught } = floor();
+		playAll(type);
+		f.stop();
+		f.start();
+		expect(f.tells).toEqual([]);
+		type('look claw');
+		type('look claw');
+		expect(taught.filter((t) => t.type === 'noticed')).toHaveLength(1);
 	});
 });

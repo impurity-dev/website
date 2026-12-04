@@ -13,7 +13,9 @@ import { Explorer, type Response } from '$lib/kit/explore';
 import { createPuzzle, type Puzzle } from '$lib/kit/puzzle';
 import type { Floor } from './acts';
 import { LESSON_IDS, LESSONS, learned, type LessonId, type Progress } from './lessons';
+import { hiddenIn } from './hidden';
 import { ARCADE } from './place';
+import { TELL_DEFS, type Tell } from './tells';
 import type { Spot } from './room';
 
 /** The vote QUORUM asks for: a skill of the owner's, as plain words. */
@@ -29,7 +31,11 @@ export type Taught =
 	/** A lesson done: the attendant's word, and a ticket. */
 	| { type: 'cleared'; lesson: LessonId; say: string; tickets: number }
 	/** Lines of the floor's own (a hint, QUORUM's vote). */
-	| { type: 'said'; lines: string[]; error?: string };
+	| { type: 'said'; lines: string[]; error?: string }
+	/** Something a little too knowing, seen (`tells.ts`). */
+	| { type: 'glimpsed'; tell: Tell }
+	/** Something hidden, noticed by looking twice (`hidden.ts`). */
+	| { type: 'noticed'; hidden: string };
 
 /** A line offered, and how it was typed (a word Tab finished, a line Up brought back). */
 export type Offered = { type: 'input'; line: string; via?: 'tab' | 'history' };
@@ -46,6 +52,7 @@ export class ArcadeFloor implements Part {
 	private facts = {
 		looked: [] as string[],
 		played: [] as string[],
+		visited: [] as Spot[],
 		asked: [] as string[],
 		helped: false,
 		joined: false
@@ -53,6 +60,12 @@ export class ArcadeFloor implements Part {
 	/** What the room said to the line in hand. */
 	private answered: Response<Spot, Floor> | undefined;
 	private readonly puzzles: Record<LessonId, Puzzle<Progress>>;
+	/** The tells seen this visit, and the lesson on offer when each was. */
+	private glimpsed = new Map<Tell, Lessoned>();
+	/** How often each thing has been looked at. */
+	private looks = new Map<string, number>();
+	/** Who the visitor is (the scan's alias), for what IRIS prints. */
+	private alias = 'GUEST';
 
 	constructor(
 		report: (response: Response<Spot, Floor>) => void,
@@ -122,9 +135,21 @@ export class ArcadeFloor implements Part {
 
 	facing = (line: string) => this.room.facing(line);
 
+	/** The visitor's alias, from the scan: IRIS knows it. */
+	call = (alias: string) => {
+		this.alias = alias.toUpperCase();
+	};
+
+	/** The tells seen so far this visit. */
+	get tells(): Tell[] {
+		return [...this.glimpsed.keys()];
+	}
+
 	start = () => {
+		this.glimpsed = new Map();
+		this.looks = new Map();
 		this.cleared = new Set();
-		this.facts = { looked: [], played: [], asked: [], helped: false, joined: false };
+		this.facts = { looked: [], played: [], visited: [], asked: [], helped: false, joined: false };
 		this.asking = false;
 		this.room.start();
 		this.lessons.start();
@@ -190,8 +215,13 @@ export class ArcadeFloor implements Part {
 			return true;
 		}
 		this.answered = undefined;
+		const from = this.room.spot;
 		const taken = this.room.offer({ type: 'input', line });
 		const r = this.answered as Response<Spot, Floor> | undefined;
+		if (this.room.spot !== from && !this.facts.visited.includes(this.room.spot))
+			this.facts.visited = [...this.facts.visited, this.room.spot];
+		if (taken && r && !r.error)
+			this.notice({ name, args, spot: this.room.spot, walked: this.room.spot !== from });
 		if (taken && r) {
 			if (name === 'look' && r.regard && !r.error) this.note('looked', r.regard);
 			if (r.deed?.verb === 'play') {
@@ -215,6 +245,41 @@ export class ArcadeFloor implements Part {
 		}
 		if (!taken) this.note('asked', `${name}@${this.room.spot}`);
 		return taken;
+	};
+
+	/**
+	 * After a line the room took: a tell, if this moment sets one off (once each, at most one
+	 * while a lesson is on offer); a thing looked at again; your name where IRIS prints it.
+	 */
+	private notice = (moment: { name: string; args: string[]; spot: Spot; walked: boolean }) => {
+		const lesson = this.lessons.state;
+		const quiet = lesson === 'done' || ![...this.glimpsed.values()].includes(lesson);
+		const order: Lessoned[] = [...LESSON_IDS, 'done'];
+		const tell = TELL_DEFS.find(
+			(t) =>
+				!this.glimpsed.has(t.id) &&
+				order.indexOf(lesson) >= order.indexOf(t.lesson) &&
+				t.when(moment)
+		);
+		if (tell && quiet) {
+			this.glimpsed.set(tell.id, lesson);
+			this.teach({ type: 'said', lines: tell.lines(this.alias) });
+			this.teach({ type: 'glimpsed', tell: tell.id });
+		}
+		const [thing] = moment.args;
+		if (moment.name === 'look' && thing) {
+			const times = (this.looks.get(thing) ?? 0) + 1;
+			this.looks.set(thing, times);
+			const after = TELL_DEFS.find((t) => this.glimpsed.has(t.id) && t.after?.thing === thing);
+			if (after && after !== tell) this.teach({ type: 'said', lines: [after.after!.line] });
+			const hidden = hiddenIn(thing);
+			if (hidden && times === 2) {
+				this.teach({ type: 'said', lines: [hidden.second!] });
+				this.teach({ type: 'noticed', hidden: hidden.id });
+			}
+		}
+		if (moment.name === 'cat' && thing === 'strip')
+			this.teach({ type: 'said', lines: [`printed small along the edge: ${this.alias}`] });
 	};
 
 	private note = (list: 'looked' | 'played' | 'asked', item: string) => {
@@ -267,6 +332,9 @@ export class ArcadeFloor implements Part {
 		return {
 			get spot() {
 				return floor.room.spot;
+			},
+			get visited() {
+				return floor.facts.visited;
 			},
 			get listed() {
 				return floor.room.done.listed;

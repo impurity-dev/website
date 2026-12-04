@@ -125,6 +125,11 @@ export class ArcadeRealm implements Realm {
 		if (verb === 'play') this.screens.play(thing);
 	};
 
+	/** The demo's tell: an eye, for a frame, on PACKET RUN. */
+	glimpsed = (what: string) => {
+		if (what === 'demo') this.screens.glimpse();
+	};
+
 	entry = (): Pose => defaultEntry(standAt('door'));
 	exit = (_to: string, current: Pose) => pushPose(current, -30);
 

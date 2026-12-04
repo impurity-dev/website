@@ -242,6 +242,9 @@ export class EntryController extends Controller {
 	/** Something done to a thing where you are: the realm shows it, if it shows. */
 	acted = (deed: { verb: string; thing: string; detail?: number }) => this.current?.acted?.(deed);
 
+	/** A moment the realm you are in shows its own way. */
+	glimpsed = (what: string) => this.current?.glimpsed?.(what);
+
 	/** Turn to something for a few seconds, unasked: unless something is being typed. */
 	glance = (what: string, seconds?: number) => this.head.glance(what, seconds);
 

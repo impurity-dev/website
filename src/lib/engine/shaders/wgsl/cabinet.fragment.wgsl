@@ -9,6 +9,8 @@ const SCREEN_W: f32 = 28.0;
 const SCREEN_H: f32 = 30.0;
 /** Seconds a demo runs before the cabinet goes back to its attract loop. */
 const DEMO_LENGTH: f32 = 9.0;
+/** How long the eye shows, once: a frame or so. */
+const EYE_FRAME: f32 = 0.05;
 
 fn screenGlyph(c: u32) -> u32 {
     switch c {
@@ -80,6 +82,31 @@ fn screenWideM(p: vec2<i32>, at: vec2<i32>) -> bool {
     return ((rows[q.y] >> u32(4 - q.x)) & 1u) == 1u;
 }
 
+/**
+ * QUORUM's third lamp while nobody plays: on and off in Morse units, a unit a fifth of a
+ * second, `QUORUM_BLINK_UNITS` long with the pause before it starts again (two masks, low bits
+ * first; `visit/arcade/hidden.ts` holds what they say, and a test reads them back).
+ */
+const QUORUM_BLINK_LOW: u32 = 122779077u;
+const QUORUM_BLINK_HIGH: u32 = 0u;
+const QUORUM_BLINK_UNITS: i32 = 34;
+
+fn quorumBlink(t: f32) -> bool {
+    let unit = i32(floor(t * 5.0)) % QUORUM_BLINK_UNITS;
+    if (unit < 32) { return ((QUORUM_BLINK_LOW >> u32(unit)) & 1u) == 1u; }
+    return ((QUORUM_BLINK_HIGH >> u32(unit - 32)) & 1u) == 1u;
+}
+
+/** An eye, for a frame: a ring round a dot, filling the screen. */
+fn screenEyeLit(p: vec2<i32>) -> vec3<f32> {
+    let d = length(vec2<f32>(p) + 0.5 - vec2<f32>(14.0, 15.0));
+    let lid = abs(f32(p.y) + 0.5 - 15.0) < 9.0 - abs(f32(p.x) + 0.5 - 14.0) * 0.55;
+    if (d < 2.5) { return vec3<f32>(0.02); }
+    if (d < 6.0) { return vec3<f32>(2.4, 2.2, 2.0); }
+    if (lid) { return vec3<f32>(0.6, 0.65, 0.7); }
+    return vec3<f32>(0.0);
+}
+
 fn screenHash(x: f32) -> f32 {
     return fract(sin(x * 127.1 + 11.3) * 43758.5453);
 }
@@ -146,7 +173,7 @@ fn quorum(p: vec2<i32>, t: f32, demo: f32) -> vec3<f32> {
             if (i < 2) { return select(dim, green, on); }
             // the third: red and blinking until it agrees (only ever in the demo)
             if (demo >= 0.0 && demo > 3.0) { return green; }
-            return select(dim, red, on && fract(t * 2.0) < 0.6);
+            return select(dim, red, on && quorumBlink(t));
         }
     }
     // the gate: bars that rise away once all three agree
@@ -165,6 +192,21 @@ fn rainline(p: vec2<i32>, t: f32, demo: f32) -> vec3<f32> {
     let playing = demo >= 0.0;
     if (playing) {
         if (screenNumber(p, vec2<i32>(8, 1), u32(demo * 3.0), 3)) { return white; }
+    } else if (fract(t / 16.0) >= 0.5) {
+        // the high score table: three names, a letter each
+        let row = (p.y - 6) / 7;
+        if (p.y >= 6 && row < 3 && (p.y - 6) % 7 < 5) {
+            let y = 6 + row * 7;
+            let names = array<u32, 3>(18u, 12u, 30u);
+            let scores = array<u32, 3>(9999u, 8812u, 7703u);
+            var n = names;
+            var sc = scores;
+            let first = array<u32, 6>(n[row], 36u, 36u, 36u, 36u, 36u);
+            if (screenNumber(p, vec2<i32>(1, y), u32(row + 1), 1)) { return white; }
+            if (screenText(p, vec2<i32>(7, y), first, 1)) { return blue; }
+            if (screenNumber(p, vec2<i32>(12, y), sc[row], 4)) { return white; }
+        }
+        return vec3<f32>(0.0);
     } else {
         if (screenText(p, vec2<i32>(6, 1), array<u32, 6>(27u, 10u, 18u, 23u, 36u, 36u), 4)) { return blue; }
         if (screenText(p, vec2<i32>(6, 7), array<u32, 6>(21u, 18u, 23u, 14u, 36u, 36u), 4)) { return blue; }
@@ -199,7 +241,9 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let demo = select(-1.0, played, played >= 0.0 && played < DEMO_LENGTH);
     let game = i32(shaderUniforms.screenGame + 0.5);
     var lit = vec3<f32>(0.0);
-    if (game == 0) { lit = packetRun(p, t, demo); }
+    let eye = shaderUniforms.screenEye;
+    if (game == 0 && eye >= 0.0 && eye < EYE_FRAME) { lit = screenEyeLit(p); }
+    else if (game == 0) { lit = packetRun(p, t, demo); }
     else if (game == 1) { lit = quorum(p, t, demo); }
     else { lit = rainline(p, t, demo); }
     // each pixel a soft square with a dark seam, every row a scanline

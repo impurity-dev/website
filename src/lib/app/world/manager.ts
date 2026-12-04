@@ -74,6 +74,7 @@ export class ViewportManager {
 				if (gesture) this.controller.gesture(gesture);
 				if (deed) this.controller.acted(deed);
 			}),
+			events.on('arcade.glimpsed', ({ tell }) => this.controller.glimpsed(tell)),
 			// calm until the eye notices you, then turning from the tower out
 			events.on('atmosphere.changed', ({ to }) => this.controller.setMood(WORLD_MOOD[to])),
 			// with no body to be seen, the head is how a typed thing is seen to be done
