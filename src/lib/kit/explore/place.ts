@@ -4,8 +4,12 @@
  * and the arcade are each one of these, written as data (`PlaceDef`); what a typed line does
  * there is worked out here, the same way for every place.
  *
- * Pure: a place, where you stand, what you have done there and a line in; what happens out
- * (`Response`), with what you have done there after it. Nothing is changed in place.
+ * A place may have state of its own (`R`: what is in a tray, what you carry) and words of its
+ * own (`acts`: `use`, `take`...), each a pure function from the state to what happens.
+ *
+ * Pure: a place, where you stand, what you have done there, its state and a line in; what
+ * happens out (`Response`), with what you have done there and its state after it. Nothing is
+ * changed in place.
  */
 
 /** How the head moves with what was done (a gesture of the built set). */
@@ -23,7 +27,40 @@ export type Thing<S extends string> = {
 	text?: readonly string[];
 	/** What the head turns to for it, if not the thing itself (a file turns it to its spot). */
 	aim?: string;
+	/** What it is for: the word looking at it offers (`look` unless said). */
+	verb?: string;
+	/** What working it does, for a thing that only answers (a place's own words may say more). */
+	use?: string;
+	/** Why it is not taken. */
+	keep?: string;
+	/** Only there some of the time (the place says when: `present`). */
+	appears?: boolean;
+	/** Kept out of sight: listed only by `ls -a`. */
+	hidden?: boolean;
 };
+
+/** Something done in a place that others may want to follow (a sound, the world, the music). */
+export type Deed = { verb: string; thing: string; detail?: number };
+
+/** What one of a place's own words did: what is said, and the state after (if it changed). */
+export type Outcome<R> = {
+	lines: string[];
+	error?: string;
+	state?: R;
+	regard?: string;
+	gesture?: Gesture;
+	deed?: Deed;
+};
+
+/** One of a place's own words: pure, from where you stand, its state and what was named. */
+export type Act<S extends string, R> = (ctx: {
+	here: S;
+	state: R;
+	/** The words after the verb. */
+	args: readonly string[];
+	/** The thing named, if one by that name is there now. */
+	thing: Thing<S> | undefined;
+}) => Outcome<R>;
 
 /** A way out of the place, taken with `cd`, from one spot; from elsewhere `cd` walks you there. */
 export type Way<S extends string> = {
@@ -36,7 +73,7 @@ export type Way<S extends string> = {
 	near?: string;
 };
 
-export type PlaceDef<S extends string> = {
+export type PlaceDef<S extends string, R = undefined> = {
 	/** Its name, and the root of `pwd`. */
 	id: string;
 	spots: readonly S[];
@@ -59,7 +96,15 @@ export type PlaceDef<S extends string> = {
 	/** Said on reaching a spot for the first time (`count`: how many have been reached so far). */
 	firstVisit?: (spot: S, count: number) => string | undefined;
 	/** A line worth trying next. */
-	suggest?: (visit: Visit<S>, here: S) => string | undefined;
+	suggest?: (visit: Visit<S>, here: S, state: R) => string | undefined;
+	/** Its own state, as it is when you come in. */
+	initial?: R;
+	/** Its own words, beyond the shell's (`use`, `take`, `play`, `inv`...). */
+	acts?: Readonly<Record<string, Act<S, R>>>;
+	/** Whether a thing that comes and goes is there now. */
+	present?: (state: R, id: string) => boolean;
+	/** How something looks or reads that depends on the state (what you carry, what turned up). */
+	describe?: (state: R, id: string, reading: boolean) => readonly string[] | undefined;
 };
 
 /** What has been done in a place this time: plain data. */
@@ -80,7 +125,7 @@ export const freshVisit = <S extends string>(): Visit<S> => ({
 	refused: 0
 });
 
-export type Response<S extends string> = {
+export type Response<S extends string, R = undefined> = {
 	lines: string[];
 	error?: string;
 	/** Walk there. */
@@ -91,6 +136,10 @@ export type Response<S extends string> = {
 	/** Out of the place. */
 	way?: 'enter' | 'leave';
 	visit: Visit<S>;
+	/** The place's own state after it. */
+	state: R;
+	/** Something done, for others to follow. */
+	deed?: Deed;
 };
 
 /** The words of a line: its name, its flags, its other words. */
@@ -103,20 +152,39 @@ const words = (line: string) => {
 /** A name as typed, with any path and trailing slash taken off. */
 const bare = (word: string) => word.replace(/\/$/, '').replace(/^.*\//, '');
 
-export const spotNamed = <S extends string>(def: PlaceDef<S>, word: string): S | undefined => {
+// `any` for the state: these only read what every place has
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyPlace<S extends string> = PlaceDef<S, any>;
+
+export const spotNamed = <S extends string>(def: AnyPlace<S>, word: string): S | undefined => {
 	const name = bare(word.replace(/^\.\//, '')) || word;
 	return def.spots.find((s) => s === name) ?? def.aliases?.[word] ?? def.aliases?.[name];
 };
 
-export const thingNamed = <S extends string>(def: PlaceDef<S>, word: string) => {
+export const thingNamed = <S extends string>(def: AnyPlace<S>, word: string) => {
 	const name = bare(word);
 	return def.things.find((t) => t.id === name || t.names?.includes(name));
 };
 
-const called = <S extends string>(def: PlaceDef<S>, spot: S) => def.called?.[spot] ?? `the ${spot}`;
+/** A thing as named, if it is there now (one that comes and goes only while it is there). */
+export const thingHere = <S extends string, R>(def: PlaceDef<S, R>, state: R, word: string) => {
+	const thing = thingNamed(def, word);
+	return thing && (!thing.appears || def.present?.(state, thing.id)) ? thing : undefined;
+};
 
-const listing = <S extends string>(def: PlaceDef<S>, spot: S, here: S) => {
-	const at = def.things.filter((t) => t.spot === spot).map((t) => t.id);
+const called = <S extends string>(def: AnyPlace<S>, spot: S) => def.called?.[spot] ?? `the ${spot}`;
+
+const listing = <S extends string, R>(
+	def: PlaceDef<S, R>,
+	state: R,
+	spot: S,
+	here: S,
+	all: boolean
+) => {
+	const at = def.things
+		.filter((t) => t.spot === spot && (all || !t.hidden))
+		.filter((t) => !t.appears || def.present?.(state, t.id))
+		.map((t) => t.id);
 	if (spot !== here) return at.length ? at : [`nothing to see at ${called(def, spot)}.`];
 	const around = def.things.filter((t) => !t.spot).map((t) => t.id);
 	return [
@@ -131,13 +199,15 @@ const listing = <S extends string>(def: PlaceDef<S>, spot: S, here: S) => {
 };
 
 /** A walk to a spot: what is said on the way, and what you have done there after it. */
-const walking = <S extends string>(
-	def: PlaceDef<S>,
+const walking = <S extends string, R>(
+	def: PlaceDef<S, R>,
 	here: S,
 	to: S,
-	visit: Visit<S>
-): Response<S> => {
-	if (to === here) return { lines: [`you are at ${called(def, to)} already.`], regard: to, visit };
+	visit: Visit<S>,
+	state: R
+): Response<S, R> => {
+	if (to === here)
+		return { lines: [`you are at ${called(def, to)} already.`], regard: to, visit, state };
 	const first = to !== def.start && !visit.visited.includes(to);
 	const visited = first ? [...visit.visited, to] : visit.visited;
 	const once = first ? def.firstVisit?.(to, visited.length) : undefined;
@@ -150,7 +220,8 @@ const walking = <S extends string>(
 			...(near ? [near] : [])
 		],
 		walk: to,
-		visit: { ...visit, visited }
+		visit: { ...visit, visited },
+		state
 	};
 };
 
@@ -158,20 +229,38 @@ const walking = <S extends string>(
  * What a line does in a place, standing at `here`; nothing if it is not a word of the place's
  * (it is left to whoever asked).
  */
-export const respond = <S extends string>(
-	def: PlaceDef<S>,
+export const respond = <S extends string, R>(
+	def: PlaceDef<S, R>,
 	here: S,
 	visit: Visit<S>,
-	line: string
-): Response<S> | undefined => {
-	const { name, args } = words(line);
+	line: string,
+	state: R = def.initial as R
+): Response<S, R> | undefined => {
+	const { name, flags, args } = words(line);
 	const word = args.at(-1) ?? '';
-	const say = (lines: string[], more: Partial<Response<S>> = {}): Response<S> => ({
+	const say = (lines: string[], more: Partial<Response<S, R>> = {}): Response<S, R> => ({
 		lines,
 		visit,
+		state,
 		...more
 	});
-	const fail = (error: string, more: Partial<Response<S>> = {}) => say([], { error, ...more });
+	const fail = (error: string, more: Partial<Response<S, R>> = {}) => say([], { error, ...more });
+	const act = def.acts?.[name];
+	if (act) {
+		const done = act({
+			here,
+			state,
+			args,
+			thing: args[0] ? thingHere(def, state, args[0]) : undefined
+		});
+		return say(done.lines, {
+			error: done.error,
+			state: done.state ?? state,
+			regard: done.regard,
+			gesture: done.gesture,
+			deed: done.deed
+		});
+	}
 
 	if (name === 'help') return say([...def.help]);
 	if (def.quit?.words.includes(name)) return say([def.quit.line], { way: 'leave' });
@@ -179,20 +268,29 @@ export const respond = <S extends string>(
 	if (name === 'ls') {
 		const spot = word ? spotNamed(def, word) : here;
 		if (!spot) return fail(`ls: ${word}: no such spot (try ls)`);
-		return say(listing(def, spot, here), {
-			visit: { ...visit, listed: true },
-			gesture: spot === here ? 'sweep' : undefined
-		});
+		return say(
+			listing(
+				def,
+				state,
+				spot,
+				here,
+				flags.some((f) => f.includes('a'))
+			),
+			{
+				visit: { ...visit, listed: true },
+				gesture: spot === here ? 'sweep' : undefined
+			}
+		);
 	}
 	if (name === 'cd' || name === 'go') {
-		if (!word) return walking(def, here, def.start, visit);
+		if (!word) return walking(def, here, def.start, visit, state);
 		const way = def.ways?.find((w) => w.words.includes(bare(word) || word));
 		if (way)
 			return here === way.from
 				? say([way.line], { way: way.to })
-				: walking(def, here, way.from, visit);
+				: walking(def, here, way.from, visit, state);
 		const spot = spotNamed(def, word) ?? thingNamed(def, word)?.spot;
-		if (spot) return walking(def, here, spot, visit);
+		if (spot) return walking(def, here, spot, visit, state);
 		if (def.shut?.test.test(word))
 			return fail(def.shut.error, {
 				regard: def.shut.aim,
@@ -202,20 +300,29 @@ export const respond = <S extends string>(
 	}
 	if (name === 'look') {
 		if (!word) return say([def.views[here]], { gesture: 'sweep' });
-		const thing = thingNamed(def, word);
+		const named = thingNamed(def, word);
+		// what you carry, or what has turned up, looks as the state says
+		const told = def.describe?.(state, bare(word), false);
+		if (told) return say([...told], { regard: named ? (named.aim ?? named.id) : undefined });
+		const thing = thingHere(def, state, word);
 		if (thing) return say([thing.look], { regard: thing.aim ?? thing.id });
 		const spot = spotNamed(def, word);
 		if (spot) return say([def.views[spot]], { regard: spot });
 		return fail(`look: ${word}: nothing by that name here (try ls)`);
 	}
 	if (name === 'cat') {
-		const thing = thingNamed(def, word);
+		const thing = thingHere(def, state, word);
+		const told = def.describe?.(state, bare(word), true);
+		// what you carry is read wherever you are
+		if (told && (!thing || !thing.spot || thing.spot === here || thing.appears))
+			return say([...told], { regard: thing ? (thing.aim ?? thing.id) : undefined });
 		if (!thing) return fail(`cat: ${word || '?'}: nothing by that name here (try ls)`);
 		const regard = thing.aim ?? thing.id;
-		if (!thing.text) return fail(`cat: nothing is written on the ${thing.id}.`, { regard });
 		if (thing.spot && thing.spot !== here)
 			return fail(`cat: too far to read. cd ${thing.spot} first.`, { regard });
-		return say([...thing.text], {
+		if (!thing.text && !told)
+			return fail(`cat: nothing is written on the ${thing.id}.`, { regard });
+		return say([...(told ?? thing.text ?? [])], {
 			regard,
 			visit: visit.read.includes(thing.id) ? visit : { ...visit, read: [...visit.read, thing.id] }
 		});
@@ -224,18 +331,21 @@ export const respond = <S extends string>(
 };
 
 /** The names a line could be about, for the head to turn to as it is typed. */
-const NAMED = /^\s*(?:cd|go|look|cat)\s+([a-z.-]+)\/?\s*$/i;
+const NAMED = /^\s*(?:cd|go|look|cat|use|take|get|play)\s+([a-z.-]+)\/?(?:\s+\d+)?\s*$/i;
 
 /**
  * What a half-typed line is about, if it can only be one thing: its name (`<place>:<aim>`)
  * and how sure the typing is.
  */
-export const facing = <S extends string>(def: PlaceDef<S>, line: string) => {
+export const facing = <S extends string>(def: AnyPlace<S>, line: string) => {
 	const found = NAMED.exec(line);
 	if (!found) return undefined;
 	const typed = found[1].toLowerCase();
 	const names = [
-		...new Set([...def.spots, ...def.things.flatMap((t) => [t.id, ...(t.names ?? [])])])
+		...new Set([
+			...def.spots,
+			...def.things.filter((t) => !t.hidden).flatMap((t) => [t.id, ...(t.names ?? [])])
+		])
 	];
 	const matches = names.filter((name) => name.startsWith(typed));
 	if (matches.length !== 1) return undefined;

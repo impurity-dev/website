@@ -320,6 +320,18 @@ describe('directStory', () => {
 		story.command('cd arcade');
 		expect(goto).toHaveBeenLastCalledWith({ from: 'hub', to: 'arcade' });
 		expect(stood).toHaveBeenLastCalledWith({ place: 'arcade', station: 'door' });
+		// what is done in the arcade is told, for the world and the sound to follow
+		const acted = vi.fn();
+		bus.on('opening.acted', acted);
+		story.command('cd booth');
+		story.command('use jukebox');
+		expect(acted).toHaveBeenLastCalledWith({
+			gesture: 'work',
+			deed: { verb: 'use', thing: 'jukebox', detail: 2 }
+		});
+		expect(story.snapshot().suggest).toBeUndefined();
+		story.command('use booth');
+		expect(story.snapshot().suggest).toBe('take strip');
 	});
 
 	it('can never trace you, and hands over a full signal', () => {

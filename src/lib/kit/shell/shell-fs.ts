@@ -222,6 +222,23 @@ export const createFsCommands = (
 			'try there". With nothing after it, slots are spread evenly, one move at a time.',
 			'Simplified: one move at a time, and slots never split. Real systems split ranges too.'
 		],
+		use: [
+			'use <thing>',
+			'Work a thing in the arcade: the change machine gives a token, the claw grabs (a token a go), the',
+			'booth takes your photo, the jukebox plays the next track (use jukebox <n> picks one), the bell rings.'
+		],
+		play: [
+			'play <game>',
+			"Play one of the arcade's cabinets, standing at it. Free tonight: no token needed."
+		],
+		inv: [
+			'inv',
+			'What you carry (in the arcade: tokens, prizes, a photo strip). Same as inventory.'
+		],
+		exit: [
+			'exit',
+			'Inside the arcade: back out through the doors to the street, from wherever you stand. Also leave.'
+		],
 		resume: [
 			'resume',
 			'Leave this terminal for the plain résumé page. It asks first: y or yes goes, anything else stays.',

@@ -2,7 +2,7 @@ import { Machine, type Part, type StateDef } from '$lib/core/machine';
 import { MAX_STEP } from '$lib/core/time';
 import { MERCY, Sweep } from '$lib/kit/stealth';
 import type { Sight } from '$lib/kit/stealth';
-import { Explorer, type Gesture, type Response } from '$lib/kit/explore';
+import { Explorer, type Deed, type Gesture, type Response } from '$lib/kit/explore';
 import { ARCADE } from '$lib/visit/arcade';
 import { STREET } from '$lib/visit/street';
 import { BEATS, CAUGHT_LINES, COVER_LINES, LAST_COVER, TIPS } from './script';
@@ -48,8 +48,8 @@ export type StoryFact =
 	| { type: 'stood'; place: Place; station: Station | undefined }
 	/** What your head rests on now (none: what the stand is for). */
 	| { type: 'regarded'; place: Place; thing: string | undefined }
-	/** Something done, seen done by the head. */
-	| { type: 'acted'; gesture: Gesture }
+	/** Something done: seen done by the head, and followed by whoever wants (`deed`). */
+	| { type: 'acted'; gesture?: Gesture; deed?: Deed }
 	/** On to another place. */
 	| { type: 'travelled'; from: Place; to: Place }
 	/** A line the opening leaves to the shell. */
@@ -106,6 +106,9 @@ const HARMLESS = [
 	'man',
 	'history',
 	'inventory',
+	'inv',
+	'use',
+	'play',
 	'map',
 	'look',
 	'slots',
@@ -153,7 +156,9 @@ const BLOCKED = [
 	'chmod',
 	'ssh',
 	'replay',
-	'skip'
+	'skip',
+	'exit',
+	'leave'
 ];
 
 const IDLE: StorySnapshot = {
@@ -404,7 +409,11 @@ export class Story {
 	};
 
 	/** What a line taken by the place being explored did, told to the world. */
-	private heard = <S extends string>(place: Place, explorer: Explorer<S>, r: Response<S>) => {
+	private heard = <S extends string, R>(
+		place: Place,
+		explorer: Explorer<S, R>,
+		r: Response<S, R>
+	) => {
 		this.emit({ type: 'said', lines: r.lines, error: r.error, show: true });
 		if (r.walk) this.emit({ type: 'stood', place, station: r.walk });
 		// a thing looked at stays in the eyes until you walk on
@@ -412,7 +421,7 @@ export class Story {
 			this.regard = r.regard;
 			this.emit({ type: 'regarded', place, thing: r.regard });
 		}
-		if (r.gesture) this.emit({ type: 'acted', gesture: r.gesture });
+		if (r.gesture || r.deed) this.emit({ type: 'acted', gesture: r.gesture, deed: r.deed });
 		this.set({ suggest: explorer.suggest() });
 		// out of the place (into the arcade, or back to the street), once this line is answered
 		if (r.way) this.steps.send({ type: 'next' });

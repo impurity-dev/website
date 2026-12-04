@@ -143,3 +143,56 @@ describe('an explorer', () => {
 		expect(e.spot).toBe('hall');
 	});
 });
+
+describe('a place with state and words of its own', () => {
+	type Lamp = { lit: boolean };
+	const ROOM: PlaceDef<'in', Lamp> = {
+		id: 'room',
+		spots: ['in'],
+		start: 'in',
+		views: { in: 'a room.' },
+		things: [
+			{ id: 'lamp', spot: 'in', look: 'a lamp.' },
+			{ id: 'glow', spot: 'in', look: 'a glow.', appears: true },
+			{ id: '.dust', spot: 'in', look: 'dust.', hidden: true }
+		],
+		help: [],
+		initial: { lit: false },
+		acts: {
+			use: ({ state, thing }) =>
+				thing?.id === 'lamp'
+					? { lines: ['click.'], state: { lit: !state.lit }, deed: { verb: 'use', thing: 'lamp' } }
+					: { lines: [], error: 'nothing to use.' }
+		},
+		present: (state, id) => id !== 'glow' || state.lit,
+		describe: (state, id) => (id === 'lamp' && state.lit ? ['a lamp, lit.'] : undefined)
+	};
+
+	it('keeps its state, changed only by its own words', () => {
+		const lit = respond(ROOM, 'in', freshVisit(), 'use lamp')!;
+		expect(lit).toMatchObject({ state: { lit: true }, deed: { verb: 'use', thing: 'lamp' } });
+		expect(respond(ROOM, 'in', freshVisit(), 'look lamp', lit.state)!.lines).toEqual([
+			'a lamp, lit.'
+		]);
+		expect(respond(ROOM, 'in', freshVisit(), 'use glow')!.error).toBe('nothing to use.');
+	});
+
+	it('shows what comes and goes only while it is there, and what is hidden only to ls -a', () => {
+		const dark = respond(ROOM, 'in', freshVisit(), 'ls')!.lines.join(' ');
+		expect(dark).not.toMatch(/glow|dust/);
+		expect(respond(ROOM, 'in', freshVisit(), 'look glow')!.error).toBeDefined();
+		const lit = { lit: true };
+		expect(respond(ROOM, 'in', freshVisit(), 'ls', lit)!.lines.join(' ')).toMatch(/glow/);
+		expect(respond(ROOM, 'in', freshVisit(), 'ls -a')!.lines.join(' ')).toMatch(/\.dust/);
+	});
+
+	it('is kept by its explorer, from start to start', () => {
+		const e = new Explorer(ROOM, () => {});
+		e.start();
+		e.offer({ type: 'input', line: 'use lamp' });
+		expect(e.state).toEqual({ lit: true });
+		e.stop();
+		e.start();
+		expect(e.state).toEqual({ lit: false });
+	});
+});

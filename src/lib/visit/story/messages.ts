@@ -1,5 +1,5 @@
 import type { None } from '$lib/core/messaging/channels';
-import type { Gesture } from '$lib/kit/explore';
+import type { Deed, Gesture } from '$lib/kit/explore';
 import type { Place } from './script';
 import type { Reply, Station, StoryEvent, Where } from './story';
 
@@ -17,8 +17,8 @@ export type OpeningEvents = {
 	'opening.stood': { place: Place; station: Station | undefined };
 	/** What your head rests on now in `place` (none: what the stand is for). */
 	'opening.regarded': { place: Place; thing: string | undefined };
-	/** Something done, seen done by the head. */
-	'opening.acted': { gesture: Gesture };
+	/** Something done: seen done by the head, and what it was (the world and sound may follow). */
+	'opening.acted': { gesture?: Gesture; deed?: Deed };
 	/** On to another place. */
 	'opening.travelled': { from: Place; to: Place };
 };

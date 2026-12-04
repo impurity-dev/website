@@ -205,6 +205,30 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 				}
 			}
 		},
+		// the arcade's words: in IRIS the opening answers them; anywhere else there is nothing to work
+		use: {
+			desc: 'work a thing (in the arcade): use <thing>',
+			parse: upTo('use', 2, 'use <thing>'),
+			run: () => terminal.error('use: there is nothing here to use')
+		},
+		play: {
+			desc: 'play a cabinet (in the arcade): play <game>',
+			parse: upTo('play', 1, 'play <game>'),
+			run: () => terminal.error('play: there is nothing here to play')
+		},
+		inv: {
+			desc: 'what you have collected (inventory, for short)',
+			parse: upTo('inv', 0, 'inv'),
+			run: () => {
+				for (const reward of REWARDS) {
+					terminal.print(
+						collection.has(reward.id)
+							? `✓ ${reward.name.padEnd(20)} ${reward.use}`
+							: `  ${'-'.repeat(20)} in /${reward.realm}`
+					);
+				}
+			}
+		},
 		go: {
 			desc: 'set off on foot for a ward, a door or the summit: go <place>',
 			parse: (args) => (args.length === 1 ? ok(args) : { ok: false, error: 'usage: go <place>' }),
