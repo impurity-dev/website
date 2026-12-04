@@ -126,6 +126,8 @@ export interface Realm<Seen = unknown> {
 	step?(way: Step): boolean;
 	/** A wider (or narrower) lens than usual, in radians up and down. */
 	readonly fov?: number;
+	/** Something was done to a thing here (`use claw`, `play quorum`): show it, if it shows. */
+	acted?(deed: { verb: string; thing: string; detail?: number }): void;
 	/** Name whoever is talking. */
 	speak?(who: string | undefined): void;
 	/** Told the shape of the screen, for places that frame things differently on a phone. */

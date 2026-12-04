@@ -70,7 +70,10 @@ export class ViewportManager {
 			// the opening says where you stand and what you look at; the world follows
 			events.on('opening.stood', (stood) => this.stand(stood)),
 			events.on('opening.regarded', (regarded) => this.regard(regarded)),
-			events.on('opening.acted', ({ gesture }) => gesture && this.controller.gesture(gesture)),
+			events.on('opening.acted', ({ gesture, deed }) => {
+				if (gesture) this.controller.gesture(gesture);
+				if (deed) this.controller.acted(deed);
+			}),
 			// calm until the eye notices you, then turning from the tower out
 			events.on('atmosphere.changed', ({ to }) => this.controller.setMood(WORLD_MOOD[to])),
 			// with no body to be seen, the head is how a typed thing is seen to be done

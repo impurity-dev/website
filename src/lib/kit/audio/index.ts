@@ -4,3 +4,5 @@ export { soundMood } from './mood';
 export { type Effect } from './synth';
 export { warpCues, type Cue, type Direction, type Moments } from './warp';
 export { stepEvents, type Scene } from './groove';
+export { JUKEBOX, trackEvents, type Track } from './jukebox';
+export { placeSource, tuneNote, type Room, type RoomSource } from './room';

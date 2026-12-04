@@ -20,7 +20,6 @@ import {
 	rowY,
 	box
 } from './layout';
-import { rail, road } from './furniture';
 
 /** How a building's front is dressed. */
 export type Style = {

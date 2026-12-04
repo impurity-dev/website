@@ -6,8 +6,6 @@
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { siteAxis, STREET_SITE } from '$lib/kit/atlas';
 import { Blocks, type Frame, type MaterialId } from '$lib/engine/voxels/town';
-import { building, arcade } from './buildings';
-import { rail, road, stall } from './furniture';
 
 /** Where the street is measured from, in the world (`kit/atlas`): just short of its mouth. */
 export const LANDING: Vec3Tuple = STREET_SITE.origin;

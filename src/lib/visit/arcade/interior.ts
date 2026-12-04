@@ -262,13 +262,15 @@ const back = (blocks: Blocks) => {
 
 /** Every cube of the room. */
 /**
- * The people in the arcade: the attendant behind the prize counter, two playing at the row,
+ * The people in the arcade: the attendant behind the prize counter, one playing in the row and
+ * one at a machine along the wall,
  * one waiting for the photo booth, one reading the scores. Each idles where they are.
  */
 export const PEOPLE: readonly Person[] = [
 	{ at: [17.25, 0, 2.25], faces: 'z+', pose: 'work', seed: 0.173 },
 	{ at: [-6, 0, 27.75], faces: 'z+', pose: 'play', seed: 0.389 },
-	{ at: [4.125, 0, 27.75], faces: 'z+', pose: 'play', seed: 0.661 },
+	// along the right wall, out of the row's sight lines, so every live screen can be seen
+	{ at: [19.5, 0, 40.125], faces: 'x+', pose: 'play', seed: 0.661 },
 	{ at: [13.5, 0, 46.5], faces: 'z+', pose: 'stand', seed: 0.827 },
 	{ at: [-20.25, 0, 23.25], faces: 'x-', pose: 'stand', seed: 0.547 }
 ];

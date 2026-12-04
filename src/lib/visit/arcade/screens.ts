@@ -1,0 +1,111 @@
+/**
+ * The live cabinets' screens: a flat box laid over each cabinet's face, drawn by the `cabinet`
+ * shader (chunky pixels on a curved tube). Each runs its attract loop; played, it runs its
+ * demo for a while (`DEMO_SECONDS`). DEEP STACK stays dark. The shader draws every pixel; this
+ * says only where the screens are, which game each is, and when it was played.
+ */
+import {
+	addToScene,
+	createBox,
+	createShaderMaterial,
+	removeFromScene,
+	setShaderFloat,
+	setThinInstanceCount,
+	setThinInstances,
+	type Mesh,
+	type SceneContext,
+	type ShaderMaterial
+} from '@babylonjs/lite';
+import type { ShaderManager } from '$lib/engine/shaders/manager';
+import { DisposableManager } from '$lib/engine/shared/disposable';
+import { CABINETS, ROW_Z } from './room';
+
+/** How long a cabinet's demo runs once it is played (the shader's `DEMO_LENGTH`). */
+export const DEMO_SECONDS = 9;
+
+/** Where a screen lies over its cabinet's face, in the room's units. */
+export const SCREEN = { width: 2.1, height: 2.25, middle: 4.875, before: 0.03, depth: 0.02 };
+
+/** The live cabinets, each with its game: the order the shader knows them in. */
+export const SCREENS = CABINETS.filter((c) => !('dead' in c && c.dead)).map((c, game) => ({
+	id: c.id,
+	game,
+	x: c.x
+}));
+
+/** A screen's matrix (Babylon layout): scaled to the screen, just in front of the cabinet. */
+export const screenMatrix = (x: number) =>
+	new Float32Array([
+		SCREEN.width,
+		0,
+		0,
+		0,
+		0,
+		SCREEN.height,
+		0,
+		0,
+		0,
+		0,
+		SCREEN.depth,
+		0,
+		x,
+		SCREEN.middle,
+		ROW_Z - SCREEN.before,
+		1
+	]);
+
+/** Seconds since a cabinet was played, as the shader takes it (-1: not since you came in). */
+export const playedFor = (now: number, at: number | undefined) =>
+	at === undefined ? -1 : Math.max(0, now - at);
+
+export class CabinetScreens {
+	private readonly disposable = new DisposableManager();
+	private readonly screens: { id: string; mesh: Mesh; material: ShaderMaterial }[];
+	private time = 0;
+	private readonly played = new Map<string, number>();
+
+	constructor({ scene, shaders }: { scene: SceneContext; shaders: ShaderManager }) {
+		this.screens = SCREENS.map(({ id, game, x }) => {
+			const mesh = createBox(scene.surface.engine, { size: 1 });
+			mesh.name = `screen-${id}`;
+			mesh.pickable = false;
+			const material = createShaderMaterial({
+				name: `screen-${id}`,
+				...shaders.get('cabinet'),
+				attributes: ['position', 'normal'],
+				uniforms: [
+					'view',
+					'viewProjection',
+					{ name: 'time', type: 'f32' },
+					{ name: 'screenGame', type: 'f32', defaultValue: game },
+					{ name: 'screenPlayed', type: 'f32', defaultValue: -1 }
+				]
+			});
+			mesh.material = material;
+			setThinInstances(mesh, screenMatrix(x), 1);
+			addToScene(scene, mesh);
+			this.disposable.addSubscriber(() => removeFromScene(scene, mesh));
+			return { id, mesh, material };
+		});
+	}
+
+	/** A cabinet played: its demo runs from now. */
+	play = (id: string) => {
+		if (this.screens.some((s) => s.id === id)) this.played.set(id, this.time);
+	};
+
+	update = (dt: number) => {
+		this.time += dt;
+		for (const { id, material } of this.screens) {
+			setShaderFloat(material, 'time', this.time);
+			setShaderFloat(material, 'screenPlayed', playedFor(this.time, this.played.get(id)));
+		}
+	};
+
+	setActive = (active: boolean) => {
+		for (const { mesh } of this.screens) setThinInstanceCount(mesh, active ? 1 : 0);
+		if (active) this.played.clear();
+	};
+
+	dispose = () => this.disposable.dispose();
+}

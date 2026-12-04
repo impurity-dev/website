@@ -72,12 +72,28 @@ describe('the mood of the visit', () => {
 		const { machine } = run({ type: 'dive' }, beat('roam'));
 		expect(machine.path()).toEqual(['atmosphere:calm', 'where:street']);
 		machine.send({ type: 'where', where: whereOf('arcade') });
-		expect(machine.path()).toEqual(['atmosphere:calm', 'where:arcade']);
+		expect(machine.path()).toEqual(['atmosphere:calm', 'where:arcade', 'jukebox:track:1']);
 		// still calm in there: the same mood, somewhere else
 		machine.send(beat('arcade'));
 		expect(machine.state).toBe('calm');
 		machine.send({ type: 'where', where: whereOf('stir') });
 		machine.send(beat('stir'));
 		expect(machine.path()).toEqual(['atmosphere:uneasy']);
+	});
+
+	it('holds the jukebox’s track while in the arcade, and starts it over on going back in', () => {
+		const { machine } = run({ type: 'dive' }, beat('roam'));
+		const mood = machine as ReturnType<typeof createAtmosphere>;
+		expect(mood.track()).toBeUndefined();
+		mood.send({ type: 'where', where: 'arcade' });
+		expect(mood.track()).toBe(1);
+		mood.send({ type: 'track', n: 4 });
+		expect(mood.path()).toEqual(['atmosphere:calm', 'where:arcade', 'jukebox:track:4']);
+		mood.send({ type: 'track', n: 9 });
+		expect(mood.track()).toBe(4);
+		mood.send({ type: 'where', where: 'street' });
+		expect(mood.track()).toBeUndefined();
+		mood.send({ type: 'where', where: 'arcade' });
+		expect(mood.track()).toBe(1);
 	});
 });

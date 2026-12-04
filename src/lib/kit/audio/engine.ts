@@ -4,6 +4,7 @@ import { chordSeconds, nextChord, strays } from './score';
 import { createSynth, type Effect, type Synth } from './synth';
 import type { Direction, Moments } from './warp';
 import { STEP, STRAYS, stepEvents, type Scene } from './groove';
+import { tuneNote, type Room } from './room';
 
 export type SoundSettings = { muted: boolean; volume: number };
 
@@ -67,6 +68,7 @@ export class SoundEngine {
 		this.synth = createSynth(this.context, this.context.destination, this.random);
 		this.synth.setMood(this.mood);
 		this.synth.setScene(this.scene, undefined, true);
+		this.synth.setRoom(this.room);
 		this.apply();
 		const now = this.context.currentTime;
 		this.nextChordAt = now + chordSeconds(0);
@@ -87,8 +89,17 @@ export class SoundEngine {
 		this.context = this.synth = undefined;
 	};
 
-	play = (effect: Effect) => {
-		if (!this.current.muted) this.synth?.play(effect);
+	/** Play an effect now, or `after` seconds from now. */
+	play = (effect: Effect, after = 0) => {
+		if (!this.current.muted && this.synth && this.context)
+			this.synth.play(effect, this.context.currentTime + after);
+	};
+
+	/** The room around the visitor (none: not in one). */
+	private room: Room | undefined;
+	setRoom = (room: Room | undefined) => {
+		this.room = room;
+		this.synth?.setRoom(room);
 	};
 
 	/** A trip through a door: played from now, and `stop` fades it if the trip is cut short. */
@@ -102,8 +113,19 @@ export class SoundEngine {
 		this.synth?.setMood(mood);
 	};
 
-	/** What the music is doing: the groove, the groove faltering, or the eerie score. */
-	setScene = (scene: Scene) => {
+	/** The jukebox's track, while the scene is the arcade's. */
+	private track = 1;
+
+	/**
+	 * What the music is doing: the groove, the groove faltering, or the eerie score; in the
+	 * arcade, which of the jukebox's tracks (a new track starts on its downbeat).
+	 */
+	setScene = (scene: Scene, track = 1) => {
+		if (scene === 'arcade' && track !== this.track) {
+			this.track = track;
+			this.step = 0;
+			this.nextStepAt = (this.context?.currentTime ?? 0) + 0.15;
+		}
 		if (scene === this.scene) return;
 		const was = this.scene;
 		this.scene = scene;
@@ -168,7 +190,12 @@ export class SoundEngine {
 		// the groove: after it ends it keeps time under its fade, still faltering
 		const playing = this.scene === 'eerie' ? 'falter' : this.scene;
 		while (this.nextStepAt < Math.min(horizon, this.grooveUntil)) {
-			for (const event of stepEvents(this.step, playing)) synth.grooveStep(event, this.nextStepAt);
+			for (const event of stepEvents(this.step, playing, this.track))
+				synth.grooveStep(event, this.nextStepAt);
+			for (const source of this.room ?? []) {
+				const note = tuneNote(source, this.step);
+				if (note !== undefined) synth.roomNote(source.id, note, this.nextStepAt);
+			}
 			this.step++;
 			this.nextStepAt += STEP;
 		}

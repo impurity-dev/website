@@ -2210,7 +2210,7 @@ export const MUTATIONS = [
 	{
 		name: 'the music ignores the mood',
 		file: 'src/lib/app/sound.ts',
-		find: "sound.setScene(to === 'calm' && where === 'arcade' ? 'arcade' : SCENE_OF[to]);",
+		find: 'else sound.setScene(SCENE_OF[to]);',
 		replace: '',
 		tests: ['src/lib/app/sound']
 	},
@@ -2433,5 +2433,75 @@ export const MUTATIONS = [
 		find: 'puzzle.machine.running &&',
 		replace: '',
 		tests: ['src/lib/visit/arcade']
+	},
+	{
+		name: 'the jukebox takes a track it does not have',
+		file: 'src/lib/app/atmosphere.ts',
+		find: "if (e.type !== 'track' || e.n < 1 || e.n > TRACK_COUNT) return;",
+		replace: "if (e.type !== 'track' || e.n < 1) return;",
+		tests: ['src/lib/app/atmosphere']
+	},
+	{
+		name: 'the jukebox remembers its track after you leave',
+		file: 'src/lib/app/atmosphere.ts',
+		find: "machine.is('calm') && where.is('arcade') ? Number(jukebox.state.slice(6)) : undefined",
+		replace: 'Number(jukebox.state.slice(6))',
+		tests: ['src/lib/app/atmosphere']
+	},
+	{
+		name: 'every jukebox track is the first',
+		file: 'src/lib/kit/audio/groove.ts',
+		find: "if (scene === 'arcade') return trackEvents(step, track);",
+		replace: "if (scene === 'arcade') return trackEvents(step, 1);",
+		tests: ['src/lib/kit/audio']
+	},
+	{
+		name: 'minor chords spelled major',
+		file: 'src/lib/kit/audio/jukebox.ts',
+		find: 'chord: [low, low + (minor ? 3 : 4), low + 7]',
+		replace: 'chord: [low, low + 4, low + 7]',
+		tests: ['src/lib/kit/audio']
+	},
+	{
+		name: 'the room heard from the wrong side',
+		file: 'src/lib/kit/audio/room.ts',
+		find: 'const side = distance ? (dx * fz - dz * fx) / (ahead * distance) : 0;',
+		replace: 'const side = distance ? (dz * fx - dx * fz) / (ahead * distance) : 0;',
+		tests: ['src/lib/visit/arcade/sounds']
+	},
+	{
+		name: 'the dead cabinet plays its tune',
+		file: 'src/lib/visit/arcade/sounds.ts',
+		find: "const cabinets = CABINETS.filter((c) => !('dead' in c && c.dead)).map((c) => {",
+		replace: 'const cabinets = CABINETS.map((c) => {',
+		tests: ['src/lib/visit/arcade/sounds']
+	},
+	{
+		name: 'the claw lifts something every time',
+		file: 'src/lib/visit/arcade/sounds.ts',
+		find: "return deed.detail ? [now('claw'), now('grab', 1.7)] : [now('claw')];",
+		replace: "return [now('claw'), now('grab', 1.7)];",
+		tests: ['src/lib/visit/arcade/sounds']
+	},
+	{
+		name: 'the arcade heard from the street',
+		file: 'src/lib/app/sound.ts',
+		find: 'if (inside) sound.setRoom(arcadeRoom(station));',
+		replace: 'sound.setRoom(arcadeRoom(station));',
+		tests: ['src/lib/app/sound']
+	},
+	{
+		name: 'a cabinet plays its demo before anyone plays it',
+		file: 'src/lib/visit/arcade/screens.ts',
+		find: 'at === undefined ? -1 : Math.max(0, now - at);',
+		replace: 'at === undefined ? 0 : Math.max(0, now - at);',
+		tests: ['src/lib/visit/arcade/screens']
+	},
+	{
+		name: 'a demo still running when you come back in',
+		file: 'src/lib/visit/arcade/screens.ts',
+		find: 'if (active) this.played.clear();',
+		replace: '',
+		tests: ['src/lib/visit/arcade/screens']
 	}
 ];

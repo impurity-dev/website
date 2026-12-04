@@ -17,7 +17,7 @@
 	<div class="row">
 		<span class="label">lessons</span>
 		<span class="lamps" aria-label="{learned} of {of}">
-			{#each { length: of } as _, i (i)}
+			{#each { length: of }, i (i)}
 				<i class:lit={i < learned}></i>
 			{/each}
 		</span>

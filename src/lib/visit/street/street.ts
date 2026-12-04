@@ -9,7 +9,7 @@
  * tentacles grow out of its walls. Pure.
  */
 import { Blocks, type Block } from '$lib/engine/voxels/town';
-import { FLOOR, STREET_FRAME } from './layout';
+import { FLOOR } from './layout';
 import { train } from './train';
 import { BUILDINGS, building, behind, arcade, gate } from './buildings';
 import { rail, road, pavements, vending, stall, overhead, tentacles, brackets } from './furniture';

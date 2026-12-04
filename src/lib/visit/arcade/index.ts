@@ -4,3 +4,4 @@ export { SPOTS as ARCADE_SPOTS, THINGS as ARCADE_THINGS, type Spot as ArcadeSpot
 export { ArcadeFloor, QUORUM_PHRASE, type Offered, type Taught } from './floor';
 export { LESSONS, LESSON_IDS, type LessonId } from './lessons';
 export { type Floor as ArcadeState } from './acts';
+export { arcadeRoom, deedSounds, ATTRACT, type Cue as ArcadeCue } from './sounds';
