@@ -1,11 +1,11 @@
 /** What `opening` shows the rest of the app: rules and data. No screens, no 3D. */
 export { directStory } from './direct';
-export { SPEAKERS } from './script';
+export { SPEAKERS, type Place } from './script';
 export { Story, story } from './story';
-export { facingOutside, LOOKS, SPOTS, type LookId, type Spot } from './outside';
-export type { OpeningCommands, OpeningReplies, StoryEvents } from './messages';
+export { LOOKS, SPOTS, STREET, type LookId, type Spot } from './roam';
+export type { OpeningCommands, OpeningReplies, OpeningEvents, StoryEvents } from './messages';
 export { serveOpening } from './serve';
-export type { Reply } from './story';
+export type { Reply, Station, StoryFact, Where } from './story';
 export {
 	distanceTo,
 	EYES,

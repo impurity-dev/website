@@ -16,8 +16,6 @@
 	import { SECTIONS } from '$lib/features/topology';
 	import { SPEAKERS } from '$lib/features/opening';
 	import { aimFor, facingFor } from '$lib/features/terminal';
-	import { facingOutside } from '$lib/features/opening';
-	import { facingInside } from '$lib/features/arcade';
 	import {
 		arrivalLines,
 		Confirm,
@@ -269,13 +267,12 @@
 	const run = (line: string) => {
 		terminal.input(line);
 		const before = lines.length;
+		showing = false;
+		asked = undefined;
+		// what the opening says to it arrives as `opening.said`, printed as it is heard
 		const reply = dispatcher.ask('opening.input', { line, unseen: watcher.snapshot().ghost }) ?? {
 			handled: false
 		};
-		reply.lines?.forEach((text) => terminal.print(text));
-		if (reply.error) terminal.error(reply.error);
-		showing = false;
-		asked = reply.show ? true : undefined;
 		if (!reply.handled) terminalManager.exec(line);
 		const [name] = line.trim().split(/\s+/);
 		// 'cd' to where the shell already is still means: leave the fight and go there
@@ -294,6 +291,15 @@
 		dir = navigation.dir;
 		scrollToBottom();
 	};
+
+	// What the opening says, to a line typed or by itself, goes in the log.
+	$effect(() =>
+		events.on('opening.said', ({ lines: said, error, show }) => {
+			said.forEach((text) => terminal.print(text));
+			if (error) terminal.error(error);
+			if (show) asked = true;
+		})
+	);
 
 	// What the crew says is kept in the log too.
 	let said = -1;
@@ -330,13 +336,9 @@
 	const facing = $derived(
 		$watcher.encounter || $watcher.traced
 			? undefined
-			: $story.beat === 'roam'
-				? facingOutside(input)
-				: $story.beat === 'arcade'
-					? facingInside(input)
-					: $story.beat
-						? undefined
-						: facingFor(input, { cwd, dir, places })
+			: $story.beat
+				? story.facing(input)
+				: facingFor(input, { cwd, dir, places })
 	);
 	const facingWhat = $derived(facing?.what);
 	const facingStrength = $derived(facing?.strength ?? 0);

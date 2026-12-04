@@ -5,7 +5,8 @@ import type { Story } from './story';
 export const serveOpening = (commands: Handles<OpeningCommands, OpeningReplies>, story: Story) => {
 	const off = [
 		commands.handle('opening.input', ({ line, unseen }) => story.command(line, unseen)),
-		commands.handle('opening.dismissTip', () => story.dismissTip())
+		commands.handle('opening.dismissTip', () => story.dismissTip()),
+		commands.handle('opening.where', () => story.where())
 	];
 	return () => off.forEach((release) => release());
 };

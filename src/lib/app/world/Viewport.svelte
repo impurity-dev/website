@@ -21,27 +21,12 @@
 		/** Play the arrival cinematic. */
 		intro?: boolean;
 		onintroend?: () => void;
-		/** Where on the approach the visitor stands; none = wherever the realm puts them. */
-		station?: number | import('$lib/features/opening').Spot;
-		/** Where the visitor stands inside the arcade, while they are in it. */
-		inside?: string;
-		/** What the opening has the head turned to. */
-		look?: import('$lib/features/opening').LookId;
 		/** Who on the crew channel is talking. */
 		speaker?: string;
 		/** The mood of the visit as the world is built; it hears every change after. */
 		atmosphere?: Atmosphere;
 	};
-	let {
-		messages,
-		atmosphere = 'angry',
-		intro = false,
-		onintroend,
-		station,
-		inside,
-		look,
-		speaker
-	}: Props = $props();
+	let { messages, atmosphere = 'angry', intro = false, onintroend, speaker }: Props = $props();
 	const { events, commands } = $derived(messages);
 	let canvas = $state<HTMLCanvasElement>(null!);
 	let manager = $state<ViewportManager | undefined>(undefined);
@@ -60,18 +45,6 @@
 	$effect(() => {
 		const who = speaker;
 		if (status === 'ready') untrack(() => controller?.speak(who));
-	});
-	$effect(() => {
-		const at = look;
-		if (status === 'ready') untrack(() => controller?.direct(at));
-	});
-	$effect(() => {
-		const spot = inside;
-		if (status === 'ready' && spot) untrack(() => controller?.within(spot));
-	});
-	$effect(() => {
-		const stand = station;
-		if (status === 'ready') untrack(() => controller?.setStation(stand));
 	});
 
 	$effect(() => {

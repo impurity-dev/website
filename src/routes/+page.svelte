@@ -129,9 +129,6 @@
 				atmosphere={experience.atmosphere.state}
 				intro={arriving}
 				onintroend={() => commands.dispatch('scene.endCinematic', {})}
-				station={$story.station}
-				inside={$story.inside}
-				look={$story.look}
 				speaker={$story.message?.who}
 			/>
 			{#if scene}

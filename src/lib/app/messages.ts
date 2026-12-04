@@ -11,7 +11,12 @@ import type { Atmosphere, Where } from './atmosphere';
 import type { EventBus } from '$lib/core/messaging/bus';
 import type { CommandBus } from '$lib/core/messaging/command-bus';
 import type { WorldCommands, WorldEvents } from '$lib/engine/messages';
-import type { OpeningCommands, OpeningReplies, StoryEvents } from '$lib/features/opening';
+import type {
+	OpeningCommands,
+	OpeningEvents,
+	OpeningReplies,
+	StoryEvents
+} from '$lib/features/opening';
 import type { RewardCommands, RewardEvents, RewardId, RewardReplies } from '$lib/features/rewards';
 import type { ShellCommands, ShellEvents } from '$lib/features/terminal';
 import type { WatcherCommands, WatcherEvents, WatcherReplies } from '$lib/features/watcher';
@@ -69,6 +74,7 @@ export type Events = ShellEvents &
 	SceneEvents &
 	WatcherEvents &
 	StoryEvents &
+	OpeningEvents &
 	CityEvents &
 	HubEvents &
 	AmbushEvents &

@@ -1,6 +1,6 @@
 /** The people who pull you out, and the voice of the system itself. */
 import type { Sight } from '$lib/features/stealth';
-import type { LookId, Spot } from './outside';
+import type { LookId, Spot } from './roam';
 
 export type Speaker = 'vesper' | 'orin' | 'system' | 'rig';
 
@@ -33,10 +33,8 @@ export type Beat = {
 	who: Speaker;
 	text: string;
 	place: Place;
-	/** Where on the water you are standing (see `STATIONS` and `OUTSIDE`); none = the hub's own view. */
+	/** Where you stand (see `STATIONS` and `OUTSIDE`); none = the hub's own view. */
 	station?: number | Spot;
-	/** You stay wherever you had got to. */
-	stays?: boolean;
 	/** What your head is turned to. */
 	look?: LookId;
 	/** What the eye is seen doing. */
@@ -72,7 +70,7 @@ export const BEATS: readonly Beat[] = [
 		who: 'rig',
 		text: 'Something moved at the top of the tower. Weather, probably.',
 		place: 'hub',
-		stays: true,
+		station: 'door',
 		look: 'eye',
 		after: 4
 	},
@@ -81,7 +79,7 @@ export const BEATS: readonly Beat[] = [
 		who: 'rig',
 		text: 'Odd. My session list says there are two of us.',
 		place: 'hub',
-		stays: true,
+		station: 'door',
 		look: 'eye',
 		sight: 'turning',
 		after: 3.5
@@ -91,7 +89,7 @@ export const BEATS: readonly Beat[] = [
 		who: 'system',
 		text: 'UPLINK EXPOSED. Something is looking straight at you.',
 		place: 'hub',
-		stays: true,
+		station: 'door',
 		look: 'eye',
 		sight: 'sweeping',
 		after: 5
@@ -101,7 +99,7 @@ export const BEATS: readonly Beat[] = [
 		who: 'vesper',
 		text: "Don't move. I've got a back door open under you. Type follow.",
 		place: 'hub',
-		stays: true,
+		station: 'door',
 		look: 'eye',
 		sight: 'sweeping',
 		command: 'follow',

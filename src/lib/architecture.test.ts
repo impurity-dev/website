@@ -191,7 +191,7 @@ describe('the package layout', () => {
 				(f) =>
 					// the one door from outside: it fetches the game only when asked
 					(layerOf(f) === 'app' && f !== 'lib/app/enter.ts') ||
-					/^lib\/features\/(watcher|opening|arcade|search|rewards|blackout|city|places|stealth|audio)\//.test(
+					/^lib\/features\/(watcher|opening|arcade|explore|search|rewards|blackout|city|places|stealth|audio)\//.test(
 						f
 					)
 			)

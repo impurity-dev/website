@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createOutside, facingOutside, LOOKS, SPOTS, THINGS } from './outside';
+import { Explorer, facing, type Response } from '$lib/features/explore';
+import { LOOKS, SPOTS, STREET, type Spot } from './roam';
 import { ahead, allCoverCells, BUOY, LOOK_AT, OUTSIDE } from './approach';
 import { streetBlocks, ROAD, STREET_FRAME } from './street';
 import { Material } from '$lib/engine/voxels/town';
@@ -7,54 +8,59 @@ import { seededRandom } from '$lib/test/random';
 import { Kind } from '$lib/engine/voxels/lattice';
 import { STATIONS } from './approach';
 
+/** The street, wandered: `hear` types a line and says what it did (nothing: not the street's). */
 const out = () => {
-	const water = createOutside();
-	water.start();
-	return water;
+	let last: Response<Spot> | undefined;
+	const street = new Explorer(STREET, (r) => (last = r));
+	street.start();
+	const hear = (line: string) => {
+		last = undefined;
+		return street.offer({ type: 'input', line }) ? (last as Response<Spot> | undefined) : undefined;
+	};
+	return { street, hear };
 };
 
-describe('the street outside', () => {
+describe('the street', () => {
 	it('lists what can be made out, and where you are', () => {
-		const street = out();
-		expect(street.hear('ls').lines.join(' ')).toMatch(
+		const { hear } = out();
+		expect(hear('ls')!.lines.join(' ')).toMatch(
 			/jack\.log.*stall\/.*door\/.*vending.*shutter.*IRIS.*no other way out/
 		);
-		expect(street.hear('pwd').lines).toEqual(['/outside/mouth']);
+		expect(hear('pwd')!.lines).toEqual(['/street/mouth']);
 	});
 
 	it('is walked about with cd, and each place has something to read when you are at it', () => {
-		const street = out();
-		expect(street.hear('cat menu.txt')).toMatchObject({ error: expect.stringMatching(/cd stall/) });
-		expect(street.hear('cd stall').lines[0]).toBe('you walk to the stall.');
+		const { street, hear } = out();
+		expect(hear('cat menu.txt')).toMatchObject({ error: expect.stringMatching(/cd stall/) });
+		expect(hear('cd stall')).toMatchObject({ walk: 'stall' });
 		expect(street.spot).toBe('stall');
-		expect(street.hear('cat menu.txt').lines.join(' ')).toMatch(/NOODLES/);
-		expect(street.hear('go arcade/').lines[0]).toMatch(/arcade's door/);
+		expect(hear('cat menu.txt')!.lines.join(' ')).toMatch(/NOODLES/);
+		expect(hear('go arcade/')).toMatchObject({ walk: 'door' });
 		expect(street.spot).toBe('door');
-		expect(street.hear('cat door/hours.txt').lines.join(' ')).toMatch(/ALWAYS OPEN/);
-		street.hear('cd ..');
-		expect(street.machine.path()).toEqual(['outside:mouth']);
+		expect(hear('cat door/hours.txt')!.lines.join(' ')).toMatch(/ALWAYS OPEN/);
+		hear('cd ..');
+		expect(street.path()).toEqual(['street:mouth']);
 	});
 
 	it('lets you into the arcade once you are at its doors, and not before', () => {
-		const street = out();
-		const walked = street.hear('cd arcade');
-		expect(walked.enter).toBeUndefined();
+		const { street, hear } = out();
+		const walked = hear('cd arcade')!;
+		expect(walked.way).toBeUndefined();
 		expect(walked.lines.join(' ')).toMatch(/cd arcade again/);
 		expect(street.spot).toBe('door');
-		const reply = street.hear('cd arcade');
-		expect(reply.enter).toBe(true);
-		expect(reply.lines[0]).toMatch(/doors slide open/);
+		expect(hear('cd arcade')).toMatchObject({ way: 'enter' });
 	});
 
-	it('has a line for every thing that can be looked at', () => {
-		const street = out();
-		for (const thing of THINGS) {
-			const reply = street.hear(`look ${thing}`);
+	it('has a line for every thing that can be looked at, and turns the head to it', () => {
+		const { hear } = out();
+		for (const thing of LOOKS) {
+			const reply = hear(`look ${thing}`)!;
 			expect(reply.error, thing).toBeUndefined();
-			expect(reply.look).toBe(thing);
-			expect(reply.lines[0]).not.toMatch(/^you look at/);
+			expect(reply.regard).toBe(thing);
 		}
-		expect(street.hear('look tower').look).toBe('eye');
+		expect(hear('look tower')!.regard).toBe('eye');
+		// a file turns the head to where it is
+		expect(hear('look menu.txt')!.regard).toBe('stall');
 	});
 
 	it('offers no way out of the street, however it is asked', () => {
@@ -66,16 +72,16 @@ describe('the street outside', () => {
 			'go tower',
 			'cd out'
 		]) {
-			const street = out();
-			const reply = street.hear(line);
+			const { street, hear } = out();
+			const reply = hear(line)!;
 			expect(reply.error, line).toMatch(/no route.*shut.*skip/);
-			expect(reply.look).toBe('shutter');
+			expect(reply.regard).toBe('shutter');
 			expect(street.spot).toBe('mouth');
 		}
 	});
 
-	it('is never noticed in the street, however long it is wandered: the arcade comes first', () => {
-		const street = out();
+	it('counts the ways out tried, and never lets you out by any of them', () => {
+		const { street, hear } = out();
 		for (const line of [
 			'cd stall',
 			'cat menu.txt',
@@ -84,20 +90,23 @@ describe('the street outside', () => {
 			'cd about',
 			'look tower'
 		])
-			expect(street.hear(line).enter, line).toBeUndefined();
-		expect(street.tries).toBe(2);
+			expect(hear(line)!.way, line).toBeUndefined();
+		expect(street.done.refused).toBe(2);
 	});
 
 	it('leads to the arcade by taking what is suggested', () => {
-		const street = out();
+		const { street, hear } = out();
 		let entered = false;
-		for (let i = 0; i < 12 && !entered; i++) entered = !!street.hear(street.suggest()).enter;
+		for (let i = 0; i < 12 && !entered; i++) entered = hear(street.suggest()!)?.way === 'enter';
 		expect(entered).toBe(true);
 	});
 
-	it('leaves other words to others', () => {
-		expect(out().hear('theme nord').ours).toBe(false);
-		expect(out().hear('mount /dev/causeway').ours).toBe(false);
+	it('leaves other words to others, and turns the head as a name is typed', () => {
+		expect(out().hear('theme nord')).toBeUndefined();
+		expect(out().hear('mount /dev/causeway')).toBeUndefined();
+		expect(facing(STREET, 'look lant')).toMatchObject({ what: 'street:lanterns' });
+		expect(facing(STREET, 'cat menu')).toMatchObject({ what: 'street:stall' });
+		expect(facing(STREET, 'cd s')).toBeUndefined();
 	});
 
 	it('has a stand for every place, in the street, and a point to look at for everything', () => {
@@ -112,12 +121,12 @@ describe('the street outside', () => {
 
 describe('typing out there', () => {
 	it('turns the head toward what is being named, more surely as it is spelt', () => {
-		expect(facingOutside('cd st')).toMatchObject({ what: 'water:stall' });
-		expect(facingOutside('look eye')).toEqual({ what: 'water:eye', strength: 1 });
-		expect(facingOutside('cd ar')).toMatchObject({ what: 'water:arcade' });
-		expect(facingOutside('look ve')!.strength).toBeLessThan(1);
-		expect(facingOutside('cd nowhere')).toBeUndefined();
-		expect(facingOutside('ls')).toBeUndefined();
+		expect(facing(STREET, 'cd st')).toMatchObject({ what: 'street:stall' });
+		expect(facing(STREET, 'look eye')).toEqual({ what: 'street:eye', strength: 1 });
+		expect(facing(STREET, 'cd ar')).toMatchObject({ what: 'street:arcade' });
+		expect(facing(STREET, 'look ve')!.strength).toBeLessThan(1);
+		expect(facing(STREET, 'cd nowhere')).toBeUndefined();
+		expect(facing(STREET, 'ls')).toBeUndefined();
 	});
 });
 

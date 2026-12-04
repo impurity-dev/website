@@ -200,3 +200,52 @@ describe('the world and the mood of the visit', () => {
 		expect(controller.setMood).toHaveBeenLastCalledWith('angry');
 	});
 });
+
+describe('the world and the opening', () => {
+	const setup = (where?: Replies['opening.where']) => {
+		const messages: Messaging = {
+			events: new EventBus<Events>(),
+			commands: new CommandBus<Commands, Replies>()
+		};
+		if (where) messages.commands.handle('opening.where', () => where);
+		const controller = {
+			...createController(),
+			gesture: vi.fn(),
+			setStation: vi.fn(),
+			direct: vi.fn(),
+			within: vi.fn(),
+			glanceWithin: vi.fn()
+		};
+		const scene = createFakeScene();
+		new ViewportManager({
+			engine: scene.surface.engine,
+			scene,
+			messages,
+			controller: controller as never
+		});
+		return { ...messages, controller };
+	};
+
+	it('stands and looks where the opening says, in the street or in the arcade', () => {
+		const { events, controller } = setup();
+		events.emit('opening.stood', { place: 'hub', station: 'stall' });
+		expect(controller.setStation).toHaveBeenLastCalledWith('stall');
+		events.emit('opening.regarded', { place: 'hub', thing: 'signs' });
+		expect(controller.direct).toHaveBeenLastCalledWith('signs');
+		events.emit('opening.stood', { place: 'arcade', station: 'claw' });
+		expect(controller.within).toHaveBeenLastCalledWith('claw');
+		events.emit('opening.regarded', { place: 'arcade', thing: 'claw' });
+		expect(controller.glanceWithin).toHaveBeenLastCalledWith('claw');
+		events.emit('opening.acted', { gesture: 'sweep' });
+		expect(controller.gesture).toHaveBeenLastCalledWith('sweep');
+	});
+
+	it('built after the opening began, stands where it has got to', () => {
+		const { controller } = setup({ place: 'arcade', station: 'booth', regard: 'jukebox' });
+		expect(controller.within).toHaveBeenCalledWith('booth');
+		expect(controller.glanceWithin).toHaveBeenCalledWith('jukebox');
+		const street = setup({ place: 'hub', station: 'door', regard: undefined });
+		expect(street.controller.setStation).toHaveBeenCalledWith('door');
+		expect(street.controller.direct).toHaveBeenCalledWith(undefined);
+	});
+});

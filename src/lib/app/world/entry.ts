@@ -119,7 +119,7 @@ const standOf = (stand: Stand): Pose =>
 /** How far round the head comes to what the story has it look at. */
 const DIRECTED = 0.92;
 /** How something out on the water is named to the head. */
-const WATER = 'water:';
+const STREET = 'street:';
 /** How the visitor goes from one stand to the next on the water, and on into the harbour. */
 const WADE = { speed: 80, turn: 1.8 } as const;
 /** Walking the causeway: units a second, the length of a step, and how much the eyes rise with it. */
@@ -427,8 +427,8 @@ export class EntryController extends Controller {
 		this.stood = [...rest.position];
 		const at =
 			wanted &&
-			(wanted.what.startsWith(WATER)
-				? LOOK_AT[wanted.what.slice(WATER.length) as LookId]
+			(wanted.what.startsWith(STREET)
+				? LOOK_AT[wanted.what.slice(STREET.length) as LookId]
 				: this.current!.locate?.(wanted.what));
 		const k = 1 - Math.exp(-delta / (prefersLessMotion() ? 0.05 : FACE_LAG));
 		if (at) {
@@ -589,6 +589,10 @@ export class EntryController extends Controller {
 
 	/** Where the visitor stands inside the arcade: its realm walks them there. */
 	within = (spot: string) => this.realms.get(ARCADE_ID)?.focus?.(spot);
+
+	/** What the visitor looks at inside the arcade (nothing: back to what the spot is for). */
+	glanceWithin = (thing: string | undefined) =>
+		this.realms.get(ARCADE_ID)?.focus?.('', thing ?? '');
 
 	/** The shell is looking at a directory (and maybe reading a file in it). */
 	lookAt = ({ dir, file }: { dir: string; file: string | undefined }) => {

@@ -74,10 +74,26 @@ export class ArcadeRealm implements Realm {
 		this.skin.setTurn(calm);
 	}
 
-	/** Walk to a spot (the floor says which). */
-	focus = (dir: string) => {
+	/** What the eyes rest on at the spot, other than what it is for: a thing looked at. */
+	private glance: Vec3Tuple | undefined;
+
+	/**
+	 * Walk to a spot (`dir`), which puts the eyes back on what it is for; or (`dir` empty) turn
+	 * them to a thing (`thing`, or nothing to look back).
+	 */
+	focus = (dir: string, thing?: string) => {
 		const spot = SPOTS.find((s) => s === dir);
-		if (spot) this.spot = spot;
+		if (spot) {
+			if (spot !== this.spot) this.glance = undefined;
+			this.spot = spot;
+		}
+		if (!spot && thing !== undefined) this.glance = thing ? findThing(thing)?.at : undefined;
+	};
+
+	/** Where the visitor stands, looking at what they last looked at, or what the spot is for. */
+	private stand = (): Pose => {
+		const pose = standAt(this.spot);
+		return this.glance ? { position: pose.position, target: this.glance } : pose;
 	};
 
 	rig = (): Pose => this.head;
@@ -112,12 +128,13 @@ export class ArcadeRealm implements Realm {
 		// coming in, you are just inside the doors
 		if (active) {
 			this.spot = 'door';
+			this.glance = undefined;
 			this.head = standAt('door');
 		}
 	};
 
 	update = (dt: number) => {
-		this.head = stride(this.head, standAt(this.spot), dt, GAIT);
+		this.head = stride(this.head, this.stand(), dt, GAIT);
 		this.skin.update(dt);
 	};
 

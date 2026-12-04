@@ -16,7 +16,7 @@ import {
 } from './shore';
 import { allCoverCells, OUTSIDE, STATIONS } from './approach';
 import { seededRandom } from '$lib/test/random';
-import { SPOTS } from './outside';
+import { SPOTS } from './roam';
 import { STREET_FEET } from './street';
 
 describe('the causeway outside the city', () => {

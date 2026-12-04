@@ -1991,45 +1991,45 @@ export const MUTATIONS = [
 		tests: ['src/lib/features/city/metropolis']
 	},
 	{
-		name: 'the gates can be reached from outside',
-		file: 'src/lib/features/opening/outside.ts',
-		find: 'if (CITY.test(word)) return shut();',
-		replace: '',
-		tests: ['src/lib/features/opening/outside']
+		name: 'a shut way out can be taken',
+		file: 'src/lib/features/explore/place.ts',
+		find: 'if (def.shut?.test.test(word))',
+		replace: 'if (false)',
+		tests: ['src/lib/features/explore', 'src/lib/features/opening/roam']
 	},
 	{
-		name: 'nothing ever notices the wanderer',
+		name: 'the doors never open',
 		file: 'src/lib/features/opening/story.ts',
-		find: "if (this.outside.noticed) this.steps.send({ type: 'next' });",
+		find: "if (r.way) this.steps.send({ type: 'next' });",
 		replace: '',
 		tests: ['src/lib/features/opening/story']
 	},
 	{
-		name: 'things are read from across the water',
-		file: 'src/lib/features/opening/outside.ts',
-		find: 'if (spot !== here())',
+		name: 'things are read from afar',
+		file: 'src/lib/features/explore/place.ts',
+		find: 'if (thing.spot && thing.spot !== here)',
 		replace: 'if (false)',
-		tests: ['src/lib/features/opening/outside']
+		tests: ['src/lib/features/explore', 'src/lib/features/opening/roam']
 	},
 	{
-		name: 'looking about alone gets you caught',
-		file: 'src/lib/features/opening/outside.ts',
-		find: 'return places.size >= NOTICE.places || reads.size >= NOTICE.reads || gates >= NOTICE.gates;',
-		replace: 'return true;',
-		tests: ['src/lib/features/opening/outside']
+		name: 'the place never walks you',
+		file: 'src/lib/features/explore/explorer.ts',
+		find: "if (response.walk) this.machine.send({ type: 'walk', to: response.walk });",
+		replace: '',
+		tests: ['src/lib/features/explore', 'src/lib/features/opening/roam']
 	},
 	{
 		name: 'being found moves you back',
 		file: 'src/lib/features/opening/story.ts',
-		find: 'station: beat.stays ? this.state.station : beat.station,',
-		replace: 'station: beat.station,',
+		find: 'return beat.station;',
+		replace: 'return undefined;',
 		tests: ['src/lib/features/opening/story']
 	},
 	{
 		name: 'the roam lines are not opened to be read',
 		file: 'src/lib/features/opening/story.ts',
-		find: 'error: heard.error, show: true };',
-		replace: 'error: heard.error };',
+		find: "this.emit({ type: 'said', lines: r.lines, error: r.error, show: true });",
+		replace: "this.emit({ type: 'said', lines: r.lines, error: r.error, show: false });",
 		tests: ['src/lib/features/opening/story']
 	},
 	{
@@ -2058,7 +2058,7 @@ export const MUTATIONS = [
 		file: 'src/lib/features/opening/approach.ts',
 		find: '...buoyCells()',
 		replace: '',
-		tests: ['src/lib/features/opening/outside']
+		tests: ['src/lib/features/opening/roam']
 	},
 	{
 		name: 'the groove plays on when the eye has you',
@@ -2103,13 +2103,6 @@ export const MUTATIONS = [
 		tests: ['src/lib/features/audio/groove']
 	},
 	{
-		name: 'there is nothing to stand on at the landing',
-		file: 'src/lib/features/opening/approach.ts',
-		find: '...platformCells()',
-		replace: '',
-		tests: ['src/lib/features/opening/outside']
-	},
-	{
 		name: 'the dive never thins away',
 		file: 'src/lib/features/intrusion/dive.ts',
 		find: 'white: smooth(3.15, FLASH, t) * (1 - smooth(FLASH + 0.15, DIVE.total, t)),',
@@ -2131,24 +2124,17 @@ export const MUTATIONS = [
 		tests: ['src/lib/features/intrusion/dive']
 	},
 	{
-		name: 'the world never resolves round you',
-		file: 'src/lib/app/world/entry.ts',
-		find: 'const amount = 1 - t * t * (3 - 2 * t);',
-		replace: 'const amount = 1;',
-		tests: ['src/lib/app/world/entry']
-	},
-	{
 		name: 'the causeway is never drawn',
 		file: 'src/lib/features/opening/approach.ts',
-		find: '...shoreCells()',
-		replace: '',
+		find: 'export const groundCells = (): Cell[] => shoreCells();',
+		replace: 'export const groundCells = (): Cell[] => [];',
 		tests: ['src/lib/features/opening/shore']
 	},
 	{
 		name: 'the causeway has gaps',
 		file: 'src/lib/features/opening/shore.ts',
-		find: 'for (let s = 0; s <= end; s += CELL * 0.6) {',
-		replace: 'for (let s = 0; s <= end; s += CELL * 3) {',
+		find: 'for (let s = CAUSEWAY_START; s <= end; s += CELL * 0.6) {',
+		replace: 'for (let s = CAUSEWAY_START; s <= end; s += CELL * 3) {',
 		tests: ['src/lib/features/opening/shore']
 	},
 	{
@@ -2238,14 +2224,14 @@ export const MUTATIONS = [
 	{
 		name: 'the world turns while you still roam',
 		file: 'src/lib/app/atmosphere.ts',
-		find: "roam: 'calm', stir: 'uneasy', notice: 'turning'",
-		replace: "roam: 'turning', stir: 'uneasy', notice: 'turning'",
+		find: "roam: 'calm',",
+		replace: "roam: 'turning',",
 		tests: ['src/lib/app/atmosphere']
 	},
 	{
 		name: 'the music ignores the mood',
 		file: 'src/lib/app/sound.ts',
-		find: 'sound.setScene(SCENE_OF[to]);',
+		find: "sound.setScene(to === 'calm' && where === 'arcade' ? 'arcade' : SCENE_OF[to]);",
 		replace: '',
 		tests: ['src/lib/app/sound']
 	},
@@ -2275,7 +2261,7 @@ export const MUTATIONS = [
 		file: 'src/lib/features/opening/street.ts',
 		find: '\troad(blocks);',
 		replace: '',
-		tests: ['src/lib/features/opening/street', 'src/lib/features/opening/outside']
+		tests: ['src/lib/features/opening/street', 'src/lib/features/opening/roam']
 	},
 	{
 		name: 'everything rises at once, ground and all',
@@ -2292,11 +2278,11 @@ export const MUTATIONS = [
 		tests: ['src/lib/app/world/entry']
 	},
 	{
-		name: 'a way out of the street is shown as the arcade',
-		file: 'src/lib/features/opening/outside.ts',
-		find: "look: 'shutter'",
-		replace: "look: 'arcade'",
-		tests: ['src/lib/features/opening/outside']
+		name: 'a way out of the street is not looked at',
+		file: 'src/lib/features/explore/place.ts',
+		find: 'regard: def.shut.aim,',
+		replace: 'regard: undefined,',
+		tests: ['src/lib/features/explore', 'src/lib/features/opening/roam']
 	},
 	{
 		name: 'the train never comes',
@@ -2318,5 +2304,19 @@ export const MUTATIONS = [
 		find: 'depthWrite: false,',
 		replace: 'depthWrite: true,',
 		tests: ['src/lib/engine/effects/steam']
+	},
+	{
+		name: 'the world never hears where you stand',
+		file: 'src/lib/app/publish.ts',
+		find: "return events.emit('opening.stood', { place: fact.place, station: fact.station });",
+		replace: 'return;',
+		tests: ['src/lib/features/opening/story']
+	},
+	{
+		name: 'the world ignores where the opening stands you',
+		file: 'src/lib/app/world/manager.ts',
+		find: "events.on('opening.stood', (stood) => this.stand(stood)),",
+		replace: '',
+		tests: ['src/lib/app/world/manager']
 	}
 ];
