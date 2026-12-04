@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { atmosphereOf, createAtmosphere, WORLD_MOOD, type AtmosphereEvent } from './atmosphere';
+
+const run = (...events: AtmosphereEvent[]) => {
+	const machine = createAtmosphere();
+	const seen: string[] = [];
+	machine.onChange(({ to }) => seen.push(to));
+	machine.start();
+	for (const event of events) machine.send(event);
+	return { machine, seen };
+};
+const beat = (b: string | undefined): AtmosphereEvent => ({ type: 'beat', beat: b });
+
+describe('the mood of the visit', () => {
+	it('goes from hacking, through the dive, to calm, uneasy, turning and angry with the opening', () => {
+		const { seen } = run(
+			{ type: 'dive' },
+			{ type: 'entered' },
+			beat('roam'),
+			beat('stir'),
+			beat('notice'),
+			beat('seen'),
+			beat('rescue'),
+			beat(undefined)
+		);
+		expect(seen).toEqual(['diving', 'calm', 'uneasy', 'turning', 'angry']);
+	});
+
+	it('holds the dive until the opening has begun on the other side', () => {
+		const { machine } = run({ type: 'dive' }, beat(undefined), { type: 'entered' });
+		expect(machine.state).toBe('diving');
+	});
+
+	it('is angry in a world entered without the dive: back from the résumé, say', () => {
+		expect(run({ type: 'entered' }).machine.state).toBe('angry');
+	});
+
+	it('never goes back within a visit, but may skip ahead (the opening skipped)', () => {
+		const { machine, seen } = run({ type: 'dive' }, beat('roam'), beat('seen'), beat('roam'));
+		expect(seen).toEqual(['diving', 'calm', 'angry']);
+		expect(machine.state).toBe('angry');
+	});
+
+	it('starts again with a new visit', () => {
+		const { machine } = run({ type: 'dive' }, beat('seen'), { type: 'hack' });
+		expect(machine.state).toBe('hacking');
+	});
+
+	it('maps the opening’s beats, and keeps the world calm until it is noticed', () => {
+		expect(['roam', 'stir', 'notice', 'seen', undefined].map(atmosphereOf)).toEqual([
+			'calm',
+			'uneasy',
+			'turning',
+			'angry',
+			'angry'
+		]);
+		expect(WORLD_MOOD).toMatchObject({
+			diving: 'calm',
+			uneasy: 'calm',
+			turning: 'turning',
+			angry: 'angry'
+		});
+	});
+});
