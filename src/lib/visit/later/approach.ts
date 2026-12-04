@@ -1,7 +1,5 @@
 import type { Pose } from '$lib/engine/cameras/director';
-import type { LookId, Spot } from '$lib/visit/street';
 import { EYES, SHORE, shoreCells, type ShoreId } from './shore';
-import { ARCADE, FLOOR, GATE, HALF, RAIL, STALL, streetPoint, VENDING } from '$lib/visit/street';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import type { Voxel } from '$lib/engine/voxels/block';
 import { Cells, Kind, type Cell } from '$lib/engine/voxels/lattice';
@@ -15,11 +13,11 @@ const eyesAt = (id: ShoreId): Vec3Tuple => {
 
 /**
  * The way in to the city: where you stand on the water west of the harbour, nearest last. The
- * first is where you were caught in the open; the rest each have broken cover to hide behind.
+ * first (by the buoy) is in the open; the rest each have broken cover to hide behind.
  * Low down, looking in along the road the city is built on.
  */
 export const STATIONS: readonly Pose[] = [
-	{ position: eyesAt('landing'), target: [-640, 70, 10] },
+	{ position: eyesAt('buoy'), target: [-640, 70, 10] },
 	{ position: eyesAt('hull'), target: [-640, 64, 10] },
 	{ position: eyesAt('pylon'), target: [-640, 60, 0] },
 	{ position: eyesAt('wheel'), target: [-640, 56, 0] }
@@ -32,39 +30,8 @@ export function ahead(i: number): Vec3Tuple {
 	return add3(position, scale3(flat, 13));
 }
 
-/** Where the arcade's big sign is: what you look at down the street. */
-const ARCADE_SIGN = streetPoint(ARCADE.s, 0, FLOOR + ARCADE.door.high + 6);
-
-/**
- * Where you stand at each place in the street: on the road at its shut end, looking down it to
- * the arcade; at the noodle stall, turned to it; and before the arcade's door.
- */
-export const OUTSIDE: Record<Spot, Pose> = {
-	mouth: { position: eyesAt('mouth'), target: ARCADE_SIGN },
-	stall: {
-		position: eyesAt('stall'),
-		target: streetPoint(STALL.s + STALL.long / 2, STALL.side * (HALF - 3), FLOOR + 6.5)
-	},
-	door: { position: eyesAt('door'), target: streetPoint(ARCADE.s, 0, FLOOR + 9) }
-};
-
 /** The relay buoy, out on the water beside the causeway. */
 export const BUOY: Vec3Tuple = [-1018, 14, 175];
-
-/** What the head is turned to for each thing that can be looked at out there. */
-export const LOOK_AT: Record<LookId, Vec3Tuple> = {
-	mouth: OUTSIDE.mouth.target,
-	stall: OUTSIDE.stall.target,
-	door: OUTSIDE.door.target,
-	arcade: ARCADE_SIGN,
-	signs: streetPoint(100, -HALF, 34),
-	lanterns: streetPoint(55, 0, 12),
-	vending: streetPoint(VENDING[0].s, -HALF, FLOOR + 3),
-	wires: streetPoint(60, 0, 24),
-	rail: streetPoint(RAIL.s, 0, RAIL.y),
-	shutter: streetPoint(GATE.s, 0, FLOOR + GATE.shutter.high / 2),
-	eye: [-200, 270, 176]
-};
 
 /** How far you duck, behind cover, while the eye is on you. */
 export const DUCK = 1.3;

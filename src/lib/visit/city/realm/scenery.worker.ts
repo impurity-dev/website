@@ -4,6 +4,5 @@ import { buildScenery } from './scenery';
 const built = buildScenery();
 (self as unknown as Worker).postMessage(built, [
 	built.wild.matrices.buffer,
-	built.colossi.matrices.buffer,
-	built.street.matrices.buffer
+	built.colossi.matrices.buffer
 ]);

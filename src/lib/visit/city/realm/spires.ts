@@ -20,7 +20,7 @@ import {
 } from '$lib/engine/voxels/lattice';
 import type { WardId } from '$lib/sims/topology';
 import { BAY, faceOf, neighbours, PLACES, placeOf } from './plan';
-import { fromStreet } from '$lib/visit/street';
+import { fromSite, STREET_SITE } from '$lib/kit/atlas';
 
 type Slim = Omit<SpireShape, 'x' | 'z' | 'seed' | 'y0'> & { dx: number; dz: number };
 type Float = Omit<FloatShape, 'x' | 'z' | 'seed' | 'y'> & { dx: number; dy: number; dz: number };
@@ -311,7 +311,7 @@ export const wildCells = (
 		const z = centreZ + Math.sin(angle) * (CITY.z1 - CITY.z0 + far) * 0.75 + (next() - 0.5) * 200;
 		if (outsideCity(x, z) < range.near) continue;
 		// the street you land in is kept clear, leaning tops and all
-		if (fromStreet(x, z) < STREET_MARGIN) continue;
+		if (fromSite(STREET_SITE, x, z) < STREET_MARGIN) continue;
 		if (stood.some((o) => Math.hypot(o.x - x, o.z - z) < 70)) continue;
 		stood.push({ x, z, y: 0 });
 		const kind = next();
@@ -383,7 +383,7 @@ export const colossiCells = (seed = 31, count = 9): Cell[] => {
 		const x = centreX + Math.cos(angle) * (CITY.x1 - CITY.x0 + far) * 0.75;
 		const z = centreZ + Math.sin(angle) * (CITY.z1 - CITY.z0 + far) * 0.75;
 		if (outsideCity(x, z) < COLOSSI.near) continue;
-		if (fromStreet(x, z) < GIANT_MARGIN) continue;
+		if (fromSite(STREET_SITE, x, z) < GIANT_MARGIN) continue;
 		if (stood.some((o) => Math.hypot(o.x - x, o.z - z) < 160)) continue;
 		stood.push({ x, z });
 		const seedN = next();

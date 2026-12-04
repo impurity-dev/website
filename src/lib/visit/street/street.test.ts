@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BLOCK_FILL, Material, type Block } from '$lib/engine/voxels/town';
+import { fromSite, STREET_SITE } from '$lib/kit/atlas';
 import { allCoverCells, STATIONS } from '$lib/visit/later/approach';
-import { distanceTo, pointOn, SHORE } from '$lib/visit/later/shore';
+import { EYES, standAt, STREET_WAY } from './stands';
 import {
 	ARCADE,
 	BUILDINGS,
@@ -11,6 +12,7 @@ import {
 	GATE,
 	HALF,
 	LENGTH,
+	MOUTH,
 	RAIL,
 	ROAD,
 	STALL_STEAM,
@@ -20,6 +22,7 @@ import {
 	signCharacters,
 	STOREY,
 	streetBlocks,
+	streetPoint,
 	STREET_FEET,
 	STREET_FRAME
 } from './street';
@@ -134,8 +137,8 @@ describe('the street', () => {
 
 	it('leaves the way clear: nothing in the eyes from the door to the shut end, and the door open', () => {
 		const solid = blocks.filter((b) => b.material !== Material.Tendril).map(world);
-		for (let s = distanceTo('door'); s <= distanceTo('mouth'); s += 1) {
-			const { at } = pointOn(s);
+		for (let s = 0; s <= STREET_WAY.length; s += 1) {
+			const { at } = STREET_WAY.pointOn(s);
 			const inTheWay = solid.filter(
 				(c) =>
 					Math.hypot(c[0] - at[0], c[2] - at[2]) < 2.5 && c[1] > at[1] - 0.5 && c[1] < at[1] + 9
@@ -173,7 +176,10 @@ describe('the street', () => {
 				);
 		// over the sea's floor, so the floor never shows through it
 		expect(Math.min(...made(Material.Asphalt).map((b) => b.at[1] - FINE / 2))).toBe(FLOOR);
-		for (const id of ['door', 'stall', 'mouth'] as const) expect(SHORE[id][1]).toBe(STREET_FEET);
+		for (const id of ['door', 'stall', 'mouth'] as const) {
+			expect(STREET_WAY.feet[id][1]).toBe(STREET_FEET);
+			expect(standAt(id).position[1]).toBe(STREET_FEET + EYES);
+		}
 		expect(STREET_FEET).toBeGreaterThan(ROAD);
 		// the road's slabs are drawn to meet (the shader undoes the gap every cube has)
 		const vertex = readFileSync('src/lib/engine/shaders/wgsl/town.vertex.wgsl', 'utf8');
@@ -202,8 +208,8 @@ describe('the street', () => {
 			};
 		};
 		for (const id of ['mouth', 'stall', 'door'] as const) {
-			const { u, s } = local(SHORE[id]);
-			const eyes = SHORE[id][1] + 6.4;
+			const { u, s } = local(STREET_WAY.feet[id]);
+			const eyes = standAt(id).position[1];
 			for (const up of [0, 0.08, 0.16])
 				for (let turn = 0; turn < 360; turn += 3) {
 					const a = (turn * Math.PI) / 180;
@@ -214,8 +220,8 @@ describe('the street', () => {
 				}
 		}
 		// and turned round at the start, the street is shut a few strides behind you
-		const { u, s } = local(SHORE.mouth);
-		const back = Array.from({ length: 40 }, (_, d) => key(u, SHORE.mouth[1] + 4, s - d));
+		const { u, s } = local(STREET_WAY.feet.mouth);
+		const back = Array.from({ length: 40 }, (_, d) => key(u, STREET_FEET + 4, s - d));
 		expect(back.some((k) => filled.has(k))).toBe(true);
 	});
 
@@ -325,5 +331,14 @@ describe('the stall’s steam', () => {
 		expect(Math.abs(u(at[0], at[2]))).toBeGreaterThan(HALF - 3);
 		const drifted = u(at[0] + STALL_STEAM.drift[0], at[2] + STALL_STEAM.drift[1]);
 		expect(Math.abs(drifted)).toBeLessThan(Math.abs(u(at[0], at[2])));
+	});
+});
+
+describe('the street in the world', () => {
+	it('stands wholly in the ground the atlas keeps for it, so nothing of the city grows into it', () => {
+		const outside = blocks.map(world).filter(([x, , z]) => fromSite(STREET_SITE, x, z) > 0);
+		expect(outside).toEqual([]);
+		// measured from where the atlas says, running away from the harbour
+		expect(streetPoint(-MOUTH, 0, STREET_SITE.origin[1])).toEqual(STREET_SITE.origin);
 	});
 });

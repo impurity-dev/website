@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Pose } from '$lib/engine/cameras/director';
-import { OUTSIDE } from '$lib/visit/later/world';
+import { standAt } from '$lib/visit/street';
 import { Walker } from './walker';
 
 const setup = () => {
@@ -38,11 +38,11 @@ describe('the feet in the opening', () => {
 		walker.stance.send({ type: 'stand', station: 'mouth' });
 		expect(walker.standing).toBe(true);
 		const there = frames(1)!;
-		expect(there.position[0]).toBeCloseTo(OUTSIDE.mouth.position[0], 0);
+		expect(there.position[0]).toBeCloseTo(standAt('mouth').position[0], 0);
 		walker.stance.send({ type: 'stand', station: 'stall' });
 		frames(10);
 		expect(step.mock.calls.length).toBeGreaterThan(3);
-		expect(walker.stand()).toEqual(OUTSIDE.stall);
+		expect(walker.stand()).toEqual(standAt('stall'));
 	});
 
 	it('walks only in the hub, and goes home when let go from the shut street', () => {

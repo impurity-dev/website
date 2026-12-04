@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Explorer, facing, type Response } from '$lib/kit/explore';
 import { LOOKS, SPOTS, STREET, type Spot } from './roam';
-import { ahead, allCoverCells, BUOY, LOOK_AT, OUTSIDE } from '$lib/visit/later/approach';
+import { ahead, allCoverCells, BUOY } from '$lib/visit/later/approach';
+import { LOOK_AT, standAt } from './stands';
 import { streetBlocks, ROAD, STREET_FRAME } from './street';
 import { Material } from '$lib/engine/voxels/town';
 import { seededRandom } from '$lib/test/random';
@@ -111,7 +112,7 @@ describe('the street', () => {
 
 	it('has a stand for every place, in the street, and a point to look at for everything', () => {
 		for (const spot of SPOTS) {
-			const [, y] = OUTSIDE[spot].position;
+			const [, y] = standAt(spot).position;
 			expect(y).toBeGreaterThanOrEqual(7);
 		}
 		for (const look of LOOKS) expect(LOOK_AT[look], look).toBeDefined();
@@ -158,7 +159,7 @@ describe('what there is out on the water', () => {
 
 describe('where you arrive', () => {
 	it('is the road at the shut end of the street: no platform, the road under your feet', () => {
-		const [x, y, z] = OUTSIDE.mouth.position;
+		const [x, y, z] = standAt('mouth').position;
 		const road = streetBlocks()
 			.filter((b) => b.material === Material.Asphalt || b.material === Material.Paint)
 			.map((b) => STREET_FRAME.at(b.at));

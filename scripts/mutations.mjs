@@ -2112,16 +2112,16 @@ export const MUTATIONS = [
 	{
 		name: 'the causeway has gaps',
 		file: 'src/lib/visit/later/shore.ts',
-		find: 'for (let s = CAUSEWAY_START; s <= end; s += CELL * 0.6) {',
-		replace: 'for (let s = CAUSEWAY_START; s <= end; s += CELL * 3) {',
+		find: 'for (let s = 0; s <= end; s += CELL * 0.6) {',
+		replace: 'for (let s = 0; s <= end; s += CELL * 3) {',
 		tests: ['src/lib/visit/later/shore']
 	},
 	{
 		name: 'walking outside has no pace',
-		file: 'src/lib/visit/later/shore.ts',
+		file: 'src/lib/engine/cameras/way.ts',
 		find: 'Math.min(Math.abs(left), pace * dt)',
 		replace: 'Math.abs(left)',
-		tests: ['src/lib/visit/later/shore']
+		tests: ['src/lib/engine/cameras/way', 'src/lib/app/world']
 	},
 	{
 		name: 'walking outside is silent',
@@ -2133,7 +2133,7 @@ export const MUTATIONS = [
 	{
 		name: 'the walk home is as slow as it likes',
 		file: 'src/lib/app/world/walker.ts',
-		find: "this.homePace ??= Math.max(PACE, (distanceTo('harbour') - this.walk.s) / HOMEWARD);",
+		find: 'this.homePace ??= Math.max(PACE, (CAUSEWAY.length - this.walk.s) / HOMEWARD);',
 		replace: 'this.homePace ??= PACE;',
 		tests: ['src/lib/app/world']
 	},
@@ -2265,14 +2265,14 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the train never comes',
-		file: 'src/lib/visit/street/street.ts',
+		file: 'src/lib/visit/street/train.ts',
 		find: 'if (t < start + crossing) {',
 		replace: 'if (t < start) {',
 		tests: ['src/lib/visit/street/street']
 	},
 	{
 		name: 'the train always runs the same way',
-		file: 'src/lib/visit/street/street.ts',
+		file: 'src/lib/visit/street/train.ts',
 		find: 'const way = n % 2 ? -1 : 1;',
 		replace: 'const way = 1;',
 		tests: ['src/lib/visit/street/street']
@@ -2313,5 +2313,33 @@ export const MUTATIONS = [
 		replace:
 			"import { Machine, type Part, type StateDef } from '$lib/core/machine';\nexport { STREET as SOME_PLACE } from '$lib/visit/street';",
 		tests: ['src/lib/architecture']
+	},
+	{
+		name: 'a street stand is measured off the road',
+		file: 'src/lib/visit/street/stands.ts',
+		find: 'return { position: [x, y + EYES, z], target: FACES[spot] };',
+		replace: 'return { position: [x, y + EYES + 3, z], target: FACES[spot] };',
+		tests: ['src/lib/visit/street', 'src/lib/app/world']
+	},
+	{
+		name: 'the feet walk the street on the water',
+		file: 'src/lib/app/world/walker.ts',
+		find: ': { way: STREET_WAY, goal: STREET_WAY.distanceTo(stand), eyes: STREET_EYES };',
+		replace: ': { way: CAUSEWAY, goal: STREET_WAY.distanceTo(stand), eyes: STREET_EYES };',
+		tests: ['src/lib/app/world']
+	},
+	{
+		name: 'the signs light before the build reaches them',
+		file: 'src/lib/visit/street/set.ts',
+		find: '({ at }) => !building || building.elapsed > builtAt(building.focus, at) + BUILD.pop',
+		replace: '() => true',
+		tests: ['src/lib/visit/street/set']
+	},
+	{
+		name: 'the city grows into the street',
+		file: 'src/lib/kit/atlas/index.ts',
+		find: 'clearing: { along: 105, radius: 235 }',
+		replace: 'clearing: { along: 105, radius: 150 }',
+		tests: ['src/lib/visit/street/street']
 	}
 ];
