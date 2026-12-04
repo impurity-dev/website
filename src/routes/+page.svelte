@@ -15,6 +15,7 @@
 	import Terminal from '$lib/app/Terminal.svelte';
 	import { Meter } from '$lib/visit/city/ambush/ui';
 	import { avatar, landmark, scenery } from '$lib/visit/city/realm';
+	import { streetCubes } from '$lib/visit/street';
 	import { Comms } from '$lib/visit/story/ui';
 	import { story } from '$lib/visit/story';
 	import { Hud } from '$lib/kit/watcher/ui';
@@ -51,8 +52,9 @@
 	const hackIn = () => {
 		// this click is what lets the browser play sound; it starts on the break-in's groove
 		sound.start();
-		// the heaviest of the city starts building at once, off the page, in a worker
+		// the heaviest of the city, and the street's cubes, start building at once, off the page
 		void scenery();
+		void streetCubes();
 		experience.choose();
 	};
 

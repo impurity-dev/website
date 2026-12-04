@@ -30,9 +30,7 @@ import { DisposableManager } from '$lib/engine/shared/disposable';
 import type { ShaderManager } from '$lib/engine/shaders/manager';
 import { VoxelManager } from '$lib/engine/voxels/manager';
 import { lerp3, type Random } from '$lib/engine/voxels/shapes';
-import { groundCells, OUTSIDE, wreckCells } from '$lib/visit/later/world';
-import { SIGNS, STALL_STEAM, trainAt } from '$lib/visit/street';
-import { SteamPlume } from '$lib/engine/effects/steam';
+import { groundCells, wreckCells } from '$lib/visit/later/world';
 import { OURS, Turn, type Mood } from '$lib/engine/effects/turn';
 import { live, type Live } from '$lib/sims/system';
 import type { Aim } from '$lib/kit/shell';
@@ -41,7 +39,7 @@ import { eyeMood, huntLevel, type WatcherSnapshot } from '$lib/kit/watcher';
 import { CitadelManager, generateCitadelVoxels } from './citadel';
 import type { DoorLight } from './door-light';
 import { OceanManager } from './ocean';
-import { BUILD, BUILT, builtAt } from '$lib/engine/effects/build';
+import { BUILT } from '$lib/engine/effects/build';
 import { BUILDINGS, neighbours, PLACES, placeOf, STREETS, type Street, nearestWard } from './plan';
 import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
 import { DOORS, doorMouth, portalCells } from './portals';
@@ -76,8 +74,23 @@ export const CITY_THEME: RealmTheme = {
 	clearColor: [0.008, 0.012, 0.02]
 };
 
-/** The street's own light while calm: the neon and the wash on its lower walls. */
-const STREET_CALM: Rgb = [0.25, 0.85, 1];
+/**
+ * A part of the world drawn in the city's but made elsewhere (the street you arrive in): the
+ * city shows it while the ward it lies by is near, turns and builds its skins with its own,
+ * takes its signs, and judges its air where it says.
+ */
+/** Where the air is judged when no district says. */
+const HARBOUR_AIR: Vec3Tuple = [-624, 0, -8];
+
+export type District = {
+	readonly ward: WardId;
+	readonly airAt: Vec3Tuple;
+	skins(): LatticeSkin[];
+	setActive(active: boolean): void;
+	update(dt: number): void;
+	signs?(turn: Turn, building: { elapsed: number; focus: Vec3Tuple } | undefined): HungSign[];
+	dispose(): void;
+};
 
 /** The calm world's air: a wet, dreary haze, lit faintly by the neon it hangs in. */
 const CALM_FOG = [0.03, 0.036, 0.052] as const;
@@ -150,8 +163,8 @@ export class CityRealm implements Realm {
 	private readonly spray: SprayManager;
 	/** Rain, falling round the eyes wherever they are. */
 	private readonly rain: RainManager;
-	/** Steam off the noodle stall's pot. */
-	private readonly steam: SteamPlume;
+	/** What is drawn here but made elsewhere: the street you arrive in. */
+	private readonly districts: readonly District[];
 	private readonly lattice: LatticeSkin;
 	private readonly wild: LatticeSkin;
 	private readonly colossi: LatticeSkin;
@@ -185,8 +198,6 @@ export class CityRealm implements Realm {
 	private readonly cover: LatticeSkin;
 	/** The platform and causeway: ground we made, drawn in our colour. */
 	private readonly ground: LatticeSkin;
-	/** The street you land in: the voxel city's cubes, each of a material. */
-	private readonly street: LatticeSkin;
 	/** How far the world has turned, from the tower out. */
 	private readonly turn = new Turn(placeOf('tower').centre);
 	private readonly scene: SceneContext;
@@ -220,6 +231,7 @@ export class CityRealm implements Realm {
 		random?: Random;
 		engine?: Live;
 		body?: Avatar;
+		districts?: readonly District[];
 	}) => {
 		const [stone, built] = await Promise.all([generateCitadelVoxels(), scenery()]);
 		primeLinks(built.links);
@@ -232,19 +244,22 @@ export class CityRealm implements Realm {
 			shaders,
 			random = Math.random,
 			engine = live,
-			body = avatar
+			body = avatar,
+			districts = []
 		}: {
 			scene: SceneContext;
 			shaders: ShaderManager;
 			random?: Random;
 			engine?: Live;
 			body?: Avatar;
+			districts?: readonly District[];
 		},
 		stone: { matrices: Float32Array; count: number },
 		built: Scenery = buildScenery()
 	) {
 		this.engine = engine;
 		this.body = body;
+		this.districts = districts;
 		this.scene = scene;
 
 		this.citadel = new CitadelManager({ scene, shaders, voxels: stone });
@@ -257,12 +272,6 @@ export class CityRealm implements Realm {
 		});
 		this.spray = new SprayManager({ scene, shaders });
 		this.rain = new RainManager({ scene, shaders });
-		this.steam = new SteamPlume({
-			scene,
-			shaders,
-			name: 'stall-steam',
-			options: { ...STALL_STEAM, puffs: 24, life: 3.2, rise: 6, size: 2.2, strength: 0.18 }
-		});
 		this.lattice = new LatticeSkin({
 			scene,
 			shaders,
@@ -371,17 +380,6 @@ export class CityRealm implements Realm {
 			name: 'city-ground',
 			sway: 0
 		});
-		this.street = new LatticeSkin({
-			scene,
-			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
-			cells: built.street,
-			accent: [1, 0.04, 0.07],
-			calm: STREET_CALM,
-			name: 'city-street',
-			shader: 'town',
-			sway: 4
-		});
 		// the way from the harbour to Edge is the causeway, which rises out of the water: it is not drawn here
 		const shown = STREETS.filter((street) => !isCauseway(street));
 		for (const street of shown)
@@ -428,9 +426,8 @@ export class CityRealm implements Realm {
 			this.lots,
 			this.cover,
 			this.ground,
-			this.street,
 			this.rain,
-			this.steam,
+			...this.districts,
 			...this.roads.map((r) => r.skin),
 			...this.streets.map((s) => s.pulses)
 		])
@@ -529,7 +526,7 @@ export class CityRealm implements Realm {
 	 */
 	private tintFog = () => {
 		if (!this.active || !this.scene.fog) return;
-		const [x, , z] = OUTSIDE.mouth.position;
+		const [x, , z] = this.districts[0]?.airAt ?? HARBOUR_AIR;
 		const anger = this.turn.angerAt(x, z);
 		CITY_THEME.fogColor.forEach((angry, i) => {
 			this.scene.fog!.color[i] = CALM_FOG[i] + (angry - CALM_FOG[i]) * anger;
@@ -541,7 +538,7 @@ export class CityRealm implements Realm {
 	private skins = (): LatticeSkin[] => [
 		this.cover,
 		this.ground,
-		this.street,
+		...this.districts.flatMap((d) => d.skins()),
 		this.lattice,
 		this.wild,
 		this.colossi,
@@ -593,17 +590,13 @@ export class CityRealm implements Realm {
 		this.citadel.setSpots(spots);
 	};
 
-	/** The street's signs, red as far as the change has reached each. */
-	signs = (): HungSign[] =>
-		wardsNear(this.here).has('harbour')
-			? SIGNS
-					// a sign lights once the building it hangs on has risen to it
-					.filter(
-						({ at }) =>
-							!this.building || this.building.elapsed > builtAt(this.building.focus, at) + BUILD.pop
-					)
-					.map(({ at, ...sign }) => ({ ...sign, at, anger: this.turn.angerAt(at[0], at[2]) }))
-			: [];
+	/** The signs of the districts near the camera, red as far as the change has reached each. */
+	signs = (): HungSign[] => {
+		const near = wardsNear(this.here);
+		return this.districts.flatMap((d) =>
+			near.has(d.ward) ? (d.signs?.(this.turn, this.building) ?? []) : []
+		);
+	};
 
 	/** Labels only for the megaliths of this ward and the next: a whole city of names is noise. */
 	markers = (): Marker[] =>
@@ -670,7 +663,6 @@ export class CityRealm implements Realm {
 		this.ocean.setActive(active);
 		this.spray.setActive(active);
 		this.rain.setActive(active);
-		this.steam.setActive(active);
 		this.lattice.setActive(active);
 		this.wild.setActive(active);
 		this.colossi.setActive(active);
@@ -682,7 +674,7 @@ export class CityRealm implements Realm {
 		this.lots.setActive(active);
 		this.cover.setActive(active && wardsNear(this.here).has('harbour'));
 		this.ground.setActive(active && wardsNear(this.here).has('harbour'));
-		this.street.setActive(active && wardsNear(this.here).has('harbour'));
+		for (const d of this.districts) d.setActive(active && wardsNear(this.here).has(d.ward));
 		this.roads.forEach((r) => r.skin.setActive(active));
 		this.near = '';
 		this.streets.forEach(({ pulses }) => pulses.setActive(active && !this.far.has(pulses)));
@@ -741,13 +733,8 @@ export class CityRealm implements Realm {
 		this.marks.update(dt);
 	};
 
-	/** How long the street has been there: what its train runs to. */
-	private streetTime = 0;
-
 	update = (dt: number) => {
 		if (!this.active) return;
-		this.streetTime += dt;
-		this.street.setTrain(trainAt(this.streetTime));
 		this.engine.step(dt);
 		// the visitor goes where it was told, and the camera follows
 		this.camTime += dt;
@@ -780,7 +767,6 @@ export class CityRealm implements Realm {
 		this.citadel.update(dt, this.storm);
 		this.spray.update(dt, this.storm);
 		this.rain.update(dt, this.storm);
-		this.steam.update(dt);
 		this.lattice.update(dt);
 		this.wild.update(dt);
 		this.colossi.update(dt);
@@ -793,7 +779,7 @@ export class CityRealm implements Realm {
 		this.showLots(dt);
 		this.cover.update(dt);
 		this.ground.update(dt);
-		this.street.update(dt);
+		for (const d of this.districts) d.update(dt);
 		this.turn.step(dt);
 		for (const skin of this.skins()) skin.setTurn(this.turn);
 		this.ocean.setTurn(this.turn);
@@ -852,7 +838,7 @@ export class CityRealm implements Realm {
 		// the wreckage is only there to hide behind on the way in
 		this.cover.setActive(this.active && near.has('harbour'));
 		this.ground.setActive(this.active && near.has('harbour'));
-		this.street.setActive(this.active && near.has('harbour'));
+		for (const d of this.districts) d.setActive(this.active && near.has(d.ward));
 		const wanted = (skin: LatticeSkin, ...wards: WardId[]) => {
 			const drawn = wards.some((w) => near.has(w));
 			if (drawn === !this.far.has(skin)) return;

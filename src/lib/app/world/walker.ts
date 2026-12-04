@@ -12,9 +12,17 @@ import type { Pose } from '$lib/engine/cameras/director';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { Machine } from '$lib/core/machine';
 import { add3, sub3 } from '$lib/engine/voxels/shapes';
-import { DUCK, LOOK_AT, OUTSIDE, STATIONS } from '$lib/visit/later/world';
-import { distanceTo, EYES, pointOn, walkToward, type ShoreId, type Walk } from '$lib/visit/later';
-import type { LookId, Spot as Wading } from '$lib/visit/street';
+import { walkToward, type Walk, type Way } from '$lib/engine/cameras/way';
+import { DUCK, STATIONS } from '$lib/visit/later/world';
+import { CAUSEWAY, EYES } from '$lib/visit/later';
+import {
+	LOOK_AT,
+	standAt,
+	STREET_EYES,
+	STREET_WAY,
+	type LookId,
+	type Spot as Wading
+} from '$lib/visit/street';
 
 /** A stand: a station of the approach, or a spot of the street. */
 export type Stand = number | Wading;
@@ -41,10 +49,22 @@ const HOMEWARD = 8;
 
 /** Where the eyes are at a stand, and what they rest on. */
 export const standOf = (stand: Stand): Pose =>
-	typeof stand === 'number' ? STATIONS[stand] : OUTSIDE[stand];
-/** The place along the way that each stand is. */
-const shoreOf = (stand: Stand): ShoreId =>
-	typeof stand === 'number' ? (['landing', 'hull', 'pylon', 'wheel'] as const)[stand] : stand;
+	typeof stand === 'number' ? STATIONS[stand] : standAt(stand);
+
+/** A way walked (only its shape), how far along it to go, and the eyes over the feet there. */
+type Path = Pick<Way<string>, 'length' | 'pointOn'>;
+type Along = { way: Path; goal: number; eyes: number };
+
+/** The way each stand is on: the street's for its spots, the causeway for the approach's. */
+const alongTo = (stand: Stand): Along =>
+	typeof stand === 'number'
+		? {
+				way: CAUSEWAY,
+				goal: CAUSEWAY.distanceTo((['buoy', 'hull', 'pylon', 'wheel'] as const)[stand]),
+				eyes: EYES
+			}
+		: { way: STREET_WAY, goal: STREET_WAY.distanceTo(stand), eyes: STREET_EYES };
+const HOME: Along = { way: CAUSEWAY, goal: CAUSEWAY.distanceTo('harbour'), eyes: EYES };
 
 export class Walker {
 	/** Where they are standing; none = the hub's own view. */
@@ -53,8 +73,9 @@ export class Walker {
 	private requested: Stand | undefined;
 	/** What the story has the head turned to, in the street. */
 	private directed: LookId | undefined;
-	/** Where the feet are along the way. */
+	/** Where the feet are, and on which way. */
 	private walk: Walk | undefined;
+	private on: Path | undefined;
 	private homePace: number | undefined;
 	/** The pose being walked toward, carried from frame to frame. */
 	private glide: Pose | undefined;
@@ -100,6 +121,7 @@ export class Walker {
 					enter: () => {
 						this.glide = undefined;
 						this.walk = undefined;
+						this.on = undefined;
 					},
 					exit: (to) => {
 						if (to === undefined) this.glide = undefined;
@@ -113,7 +135,7 @@ export class Walker {
 						glide: ({ delta, ducked }) => {
 							if (!this.world.inHub()) return;
 							const stand = standOf(this.station!);
-							this.walkTo(shoreOf(this.station!), delta, PACE, (eyes) => {
+							this.walkTo(alongTo(this.station!), delta, PACE, (eyes) => {
 								const low: Pose = {
 									position: add3(eyes, [0, ducked && this.station ? -DUCK : 0, 0]),
 									target: stand.target
@@ -140,11 +162,11 @@ export class Walker {
 						glide: ({ delta }) => {
 							if (!this.world.inHub()) return;
 							if (!this.glide || !this.walk) return 'home';
-							// the street is shut in: from it there is no walking to the harbour
-							if (this.walk.s < distanceTo('buoy')) return 'home';
+							// only the causeway leads home: the street is shut in
+							if (this.on !== CAUSEWAY) return 'home';
 							// as fast as it takes to be home in time, worked out once, then held
-							this.homePace ??= Math.max(PACE, (distanceTo('harbour') - this.walk.s) / HOMEWARD);
-							const arrived = this.walkTo('harbour', delta, this.homePace, () => this.world.rig());
+							this.homePace ??= Math.max(PACE, (CAUSEWAY.length - this.walk.s) / HOMEWARD);
+							const arrived = this.walkTo(HOME, delta, this.homePace, () => this.world.rig());
 							if (arrived) return 'home';
 						}
 					}
@@ -192,20 +214,27 @@ export class Walker {
 	 * fall with each step, eyes ahead while going and on what the place is for once there.
 	 * True once there.
 	 */
-	private walkTo = (to: ShoreId, delta: number, pace: number, there: (eyes: Vec3Tuple) => Pose) => {
-		const goal = distanceTo(to);
+	private walkTo = (
+		{ way, goal, eyes: over }: Along,
+		delta: number,
+		pace: number,
+		there: (eyes: Vec3Tuple) => Pose
+	) => {
+		// put on another way (from the street to the water, say): you are where you are put
+		if (way !== this.on) this.walk = undefined;
+		this.on = way;
 		const before = this.walk ?? { s: goal, walked: 0 };
 		const reduced = this.world.reduced();
 		this.walk = walkToward(before, goal, delta, reduced ? pace * 4 : pace);
 		const moving = this.walk.s !== before.s;
-		const { at, heading: forward } = pointOn(this.walk.s);
-		// the way runs from the arcade's door outward: walking back up it, you face the other way
+		const { at, heading: forward } = way.pointOn(this.walk.s);
+		// walking back down a way, you face the other way
 		const back = goal < before.s ? -1 : 1;
 		const heading = [forward[0] * back, forward[1] * back];
 		const steps = this.walk.walked / STRIDE;
 		if (Math.floor(steps) !== Math.floor(before.walked / STRIDE)) this.world.step();
 		const bob = moving && !reduced ? Math.abs(Math.sin(steps * Math.PI)) * BOB : 0;
-		const eyes: Vec3Tuple = [at[0], at[1] + EYES + bob, at[2]];
+		const eyes: Vec3Tuple = [at[0], at[1] + over + bob, at[2]];
 		const wanted: Pose = moving
 			? {
 					position: eyes,

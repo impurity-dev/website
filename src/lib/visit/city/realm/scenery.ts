@@ -7,18 +7,14 @@
 import { packCells } from '$lib/engine/voxels/lattice';
 import { cloudCells, colossiCells, nearCells, wildCells } from './spires';
 import { LINKS, type Link } from './nav';
-import { packBlocks } from '$lib/engine/voxels/town';
-import { streetBlocks, STREET_FRAME } from '$lib/visit/street';
 
 export type Packed = { matrices: Float32Array; count: number };
-export type Scenery = { wild: Packed; colossi: Packed; street: Packed; links: Link[] };
+export type Scenery = { wild: Packed; colossi: Packed; links: Link[] };
 
 /** Build it all, here. */
 export const buildScenery = (): Scenery => ({
 	wild: packCells([...wildCells(), ...nearCells()]),
 	colossi: packCells([...colossiCells(), ...cloudCells()]),
-	// the street you land in, a proper voxel city: the most cubes of all, so built here too
-	street: packBlocks(streetBlocks(), STREET_FRAME),
 	links: LINKS()
 });
 

@@ -112,10 +112,7 @@ const CROSSINGS: Record<string, string> = {
 	// the opening's machine: each chapter it plays is a child state of one of its beats
 	'story -> street': 'the street is the roam beat’s place',
 	'story -> arcade': 'the arcade is the arcade beat’s place',
-	// kept as it was until it is redone
-	'later -> street': 'the approach and the causeway are measured from the street',
-	// the street and the water are drawn by the city's realm, as they stand in its world
-	'city -> street': 'the city draws the street (until it takes it as a part from outside)',
+	// the water is drawn by the city's realm, as it stands in its world
 	'city -> later': 'the city draws the causeway and the wrecks (until they are redone)'
 };
 

@@ -21,11 +21,11 @@ import {
 	createSkillsRealm
 } from '$lib/visit/city/places/world';
 import { CityRealm } from '$lib/visit/city/realm/world';
+import { StreetSet } from '$lib/visit/street/world';
 import { applyTheme, type Realm } from '$lib/engine/scene/realm';
 import { createSafehouseRealm } from '$lib/visit/later/world';
 import { ARCADE_ID, createArcadeRealm } from '$lib/visit/arcade/world';
-import { LOOK_AT } from '$lib/visit/later/world';
-import type { LookId } from '$lib/visit/street';
+import { LOOK_AT, type LookId } from '$lib/visit/street';
 import type { Pose } from '$lib/engine/cameras/director';
 import { BASE_FOV, INTERCEPT } from '$lib/engine/scene/transition';
 import { services } from '$lib/kit/watcher';
@@ -170,7 +170,9 @@ export class EntryController extends Controller {
 
 		// Each realm is built in one go, so let the page paint between them: the identity scan
 		// is animating over this and must not freeze.
-		const hub = await CityRealm.create({ scene, shaders });
+		// the street you arrive in stands in the city's world: made here, handed to the city
+		const street = await StreetSet.create({ scene, shaders });
+		const hub = await CityRealm.create({ scene, shaders, districts: [street] });
 		const builds: (() => Realm)[] = [
 			() => hub,
 			() => createAboutRealm(scene, shaders),
