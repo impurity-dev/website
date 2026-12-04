@@ -29,6 +29,7 @@ import { directStory, serveOpening, type Story } from '$lib/features/opening';
 import { serveWatcher, type Watcher } from '$lib/features/watcher';
 import type { Commands, Events, Messaging, Replies } from './messages';
 import { publish } from './publish';
+import { createAtmosphere } from './atmosphere';
 import type { Scene } from './scenes';
 
 export type AppStatus = 'chooser' | 'boot' | 'scan' | 'world';
@@ -274,6 +275,17 @@ export const createExperience = (parts: ExperienceParts) => {
 	commands.handle('scene.depart', () => send({ type: 'depart' }));
 	commands.handle('scene.cinematic', () => send({ type: 'cinematic' }));
 	commands.handle('scene.endCinematic', () => send({ type: 'cinematicEnd' }));
+
+	// the mood of the visit: started by a new visit, moved on by the dive and the opening's beats
+	const atmosphere = createAtmosphere();
+	atmosphere.onChange(({ from, to }) => events.emit('atmosphere.changed', { from, to }));
+	app.onChange(({ to }) => {
+		if (to === 'boot') atmosphere.send({ type: 'hack' });
+		if (to === 'world') atmosphere.send({ type: 'entered' });
+	});
+	commands.handle('scene.dive', () => atmosphere.send({ type: 'dive' }));
+	events.on('story.beat', ({ beat }) => atmosphere.send({ type: 'beat', beat }));
+	atmosphere.start();
 	events.on('world.ready', () => {
 		world.send({ type: 'up' });
 		send({ type: 'ready' });
@@ -288,6 +300,7 @@ export const createExperience = (parts: ExperienceParts) => {
 		app,
 		scenes,
 		world,
+		atmosphere,
 		snapshot: () => current,
 		/** Svelte store contract. */
 		subscribe: (run: (snapshot: ExperienceSnapshot) => void) => {

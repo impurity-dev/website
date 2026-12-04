@@ -29,7 +29,8 @@ import { DisposableManager } from '$lib/engine/shared/disposable';
 import type { ShaderManager } from '$lib/engine/shaders/manager';
 import { VoxelManager } from '$lib/engine/voxels/manager';
 import { lerp3, type Random } from '$lib/engine/voxels/shapes';
-import { allCoverCells } from '$lib/features/opening/world';
+import { groundCells, OUTSIDE, wreckCells } from '$lib/features/opening/world';
+import { OURS, Turn, type Mood } from '$lib/engine/effects/turn';
 import { live, type Live } from '$lib/features/system';
 import type { Aim } from '$lib/features/terminal';
 import { BUILDINGS as SECTION_BUILDINGS, type WardId } from '$lib/features/topology';
@@ -69,6 +70,9 @@ export const CITY_THEME: RealmTheme = {
 	fogDensity: 0.0036,
 	clearColor: [0.008, 0.012, 0.02]
 };
+
+/** The calm world's air: a deep, clear blue. */
+const CALM_FOG = [0.004, 0.016, 0.034] as const;
 
 /** How near on screen a click must be to a bay (as a share of the screen's height). */
 const PICK_RADIUS = 0.2;
@@ -166,6 +170,11 @@ export class CityRealm implements Realm {
 	private lotsDrawn = false;
 	/** The wreckage the opening hides behind, out on the water west of the harbour. */
 	private readonly cover: LatticeSkin;
+	/** The platform and causeway: ground we made, drawn in our colour. */
+	private readonly ground: LatticeSkin;
+	/** How far the world has turned, from the tower out. */
+	private readonly turn = new Turn(placeOf('tower').centre);
+	private readonly scene: SceneContext;
 	/** The ways between wards, a skin each so one can go dark on its own. */
 	private readonly roads: { street: Street; skin: LatticeSkin }[] = [];
 	/** The pulses above each way that carries something, a skin each. */
@@ -221,6 +230,7 @@ export class CityRealm implements Realm {
 	) {
 		this.engine = engine;
 		this.body = body;
+		this.scene = scene;
 
 		this.citadel = new CitadelManager({ scene, shaders, voxels: stone });
 		this.ocean = new OceanManager({
@@ -294,7 +304,8 @@ export class CityRealm implements Realm {
 			shaders,
 			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
 			cells: Object.values(this.ways).flatMap((w) => w.tiles.map((t) => t.cell)),
-			accent: [1, 0.04, 0.07],
+			accent: OURS,
+			calm: OURS,
 			name: 'city-causeway',
 			sway: 0,
 			room: Object.values(this.ways).reduce((n, w) => n + w.tiles.length, 0)
@@ -304,7 +315,8 @@ export class CityRealm implements Realm {
 			shaders,
 			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
 			cells: navCells(),
-			accent: [1, 0.04, 0.07],
+			accent: OURS,
+			calm: OURS,
 			name: 'city-paths',
 			sway: 0
 		});
@@ -322,10 +334,20 @@ export class CityRealm implements Realm {
 			scene,
 			shaders,
 			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
-			cells: allCoverCells(random),
+			cells: wreckCells(random),
 			accent: [1, 0.04, 0.07],
 			name: 'city-cover',
 			sway: 3
+		});
+		this.ground = new LatticeSkin({
+			scene,
+			shaders,
+			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			cells: groundCells(),
+			accent: OURS,
+			calm: OURS,
+			name: 'city-ground',
+			sway: 0
 		});
 		// the way from the harbour to Edge is the causeway, which rises out of the water: it is not drawn here
 		const shown = STREETS.filter((street) => !isCauseway(street));
@@ -464,22 +486,48 @@ export class CityRealm implements Realm {
 		return { position: [x + 6, y, z], target: [x + 90, y + 4, z] };
 	};
 
+	/**
+	 * The air where we stand out on the water: clear and blue while the world is calm, the
+	 * crimson smog once the change has reached it.
+	 */
+	private tintFog = () => {
+		if (!this.active || !this.scene.fog) return;
+		const [x, , z] = OUTSIDE.landing.position;
+		const anger = this.turn.angerAt(x, z);
+		CITY_THEME.fogColor.forEach((angry, i) => {
+			this.scene.fog!.color[i] = CALM_FOG[i] + (angry - CALM_FOG[i]) * anger;
+		});
+	};
+
+	/** Every lattice skin of the city: what is undone together and turns together. */
+	private skins = (): LatticeSkin[] => [
+		this.cover,
+		this.ground,
+		this.lattice,
+		this.wild,
+		this.colossi,
+		this.portals,
+		this.pods,
+		this.causeway,
+		this.paths,
+		this.marks,
+		this.lots,
+		...this.roads.map((r) => r.skin),
+		...this.streets.map((s) => s.pulses)
+	];
+
+	/**
+	 * Calm (a clean, still world), turning (the change spreading out from the tower) or angry
+	 * (the world as the Watcher keeps it). Our own ground stays ours either way.
+	 */
+	mood = (mood: Mood) => this.turn.set(mood);
+
+	get turned(): Mood {
+		return this.turn.mood;
+	}
+
 	chaos = (amount: number, focus: Vec3Tuple, push = 0) => {
-		for (const skin of [
-			this.cover,
-			this.lattice,
-			this.wild,
-			this.colossi,
-			this.portals,
-			this.pods,
-			this.causeway,
-			this.paths,
-			this.marks,
-			this.lots,
-			...this.roads.map((r) => r.skin),
-			...this.streets.map((s) => s.pulses)
-		])
-			skin.setChaos(amount, focus, push);
+		for (const skin of this.skins()) skin.setChaos(amount, focus, push);
 		this.ocean.setChaos(amount, focus, push);
 		this.citadel.setChaos(amount, focus, push);
 	};
@@ -572,6 +620,7 @@ export class CityRealm implements Realm {
 		this.marks.setActive(active);
 		this.lots.setActive(active);
 		this.cover.setActive(active && wardsNear(this.here).has('harbour'));
+		this.ground.setActive(active && wardsNear(this.here).has('harbour'));
 		this.roads.forEach((r) => r.skin.setActive(active));
 		this.near = '';
 		this.streets.forEach(({ pulses }) => pulses.setActive(active && !this.far.has(pulses)));
@@ -674,6 +723,11 @@ export class CityRealm implements Realm {
 		this.lots.update(dt);
 		this.showLots(dt);
 		this.cover.update(dt);
+		this.ground.update(dt);
+		this.turn.step(dt);
+		for (const skin of this.skins()) skin.setTurn(this.turn);
+		this.ocean.setTurn(this.turn);
+		this.tintFog();
 		for (const { skin } of this.roads) skin.update(dt);
 		this.portals.setTints(
 			DOORS.map((section) => {
@@ -727,6 +781,7 @@ export class CityRealm implements Realm {
 		this.near = key;
 		// the wreckage is only there to hide behind on the way in
 		this.cover.setActive(this.active && near.has('harbour'));
+		this.ground.setActive(this.active && near.has('harbour'));
 		const wanted = (skin: LatticeSkin, ...wards: WardId[]) => {
 			const drawn = wards.some((w) => near.has(w));
 			if (drawn === !this.far.has(skin)) return;

@@ -7,6 +7,7 @@
  * An **event** is a fact about what has happened or is happening. Any number may listen,
  * and none can refuse. Named for what happened: `area.happened`.
  */
+import type { Atmosphere } from './atmosphere';
 import type { EventBus } from '$lib/core/messaging/bus';
 import type { CommandBus } from '$lib/core/messaging/command-bus';
 import type { WorldCommands, WorldEvents } from '$lib/engine/messages';
@@ -19,6 +20,8 @@ import type { MapCommands } from '$lib/features/topology';
 import type { CityCommands, CityEvents, CityReplies } from '$lib/features/city';
 import type { HubCommands, HubEvents, HubReplies } from '$lib/features/hub';
 import type { AmbushEvents } from '$lib/features/ambush';
+import type { IntrusionEvents } from '$lib/features/intrusion';
+import type { IdentityEvents } from '$lib/features/identity';
 
 /** Handled by the director, which alone starts and stops scenes. */
 export type SceneCommands = {
@@ -31,10 +34,14 @@ export type SceneCommands = {
 	/** Play the arrival cinematic. */
 	'scene.cinematic': Record<string, never>;
 	'scene.endCinematic': Record<string, never>;
+	/** Through the monitor's glass into the grid: the break-in is over, the dive begins. */
+	'scene.dive': Record<string, never>;
 };
 
 export type SceneEvents = {
 	'scene.changed': { from: string; to: string };
+	/** The mood of the visit moved on (`app/atmosphere.ts`): music and the world follow it. */
+	'atmosphere.changed': { from: Atmosphere; to: Atmosphere };
 };
 
 export type Commands = ShellCommands &
@@ -64,7 +71,9 @@ export type Events = ShellEvents &
 	CityEvents &
 	HubEvents &
 	AmbushEvents &
-	RewardEvents;
+	RewardEvents &
+	IntrusionEvents &
+	IdentityEvents;
 
 /** The two channels, passed around together. */
 export type Messaging = {

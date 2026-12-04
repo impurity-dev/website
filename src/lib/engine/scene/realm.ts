@@ -1,3 +1,4 @@
+import type { Mood } from '../effects/turn';
 import type { Vec3Tuple } from '../shared/math';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '$lib/content/locations';
@@ -116,6 +117,8 @@ export interface Realm<Seen = unknown> {
 	readonly patrol?: Patrol;
 	/** Searchlights falling on the realm this frame. */
 	light?(spots: readonly Spot[]): void;
+	/** How far the world has turned: calm, turning from the tower out, or angry. */
+	mood?(mood: Mood): void;
 	/** React to what the Watcher is doing. */
 	watch?(snapshot: Seen, dt: number): void;
 }

@@ -51,6 +51,8 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         var way = vec3<f32>(1.0, 0.7, 0.3);
         if (canal) { way = vec3<f32>(0.1, 0.55, 1.0); }
         if (span) { way = vec3<f32>(0.78, 0.5, 1.0); }
+        // ground we made ourselves (a skin whose light the turn leaves alone) is lit in our colour
+        if (distance(shaderUniforms.calmAccent.rgb, shaderUniforms.accent.rgb) < 0.01) { way = accent * 1.4; }
         let carried = pow(0.5 + 0.5 * sin(input.vAlong * 70.0 - time * 1.1), 6.0);
         col = way * (0.05 + edge * 0.5 + 0.45 * carried) * shaderUniforms.power;
     }

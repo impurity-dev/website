@@ -245,8 +245,15 @@ export const buoyCells = (): Cell[] => {
 
 /** All the cover, and the buoy, as cells (the first station is out in the open). */
 export const allCoverCells = (random: Random = Math.random): Cell[] => [
-	...STATIONS.flatMap((_, i) => (i === 0 ? [] : coverCells(i, random))),
-	...buoyCells(),
-	...platformCells(),
-	...shoreCells()
+	...wreckCells(random),
+	...groundCells()
 ];
+
+/** What was out on the water before us: the wrecks and the buoy. */
+export const wreckCells = (random: Random = Math.random): Cell[] => [
+	...STATIONS.flatMap((_, i) => (i === 0 ? [] : coverCells(i, random))),
+	...buoyCells()
+];
+
+/** What we made to stand on: the platform we land on and the causeway. */
+export const groundCells = (): Cell[] => [...platformCells(), ...shoreCells()];

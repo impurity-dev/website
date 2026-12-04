@@ -3,14 +3,24 @@
 	import Portrait from './Portrait.svelte';
 	import { createScanPhases, type ScanPhase } from './phases';
 	import { completeScan, type ScanRequest } from './verify';
+	import { SWEEP_SECONDS, type ScanSound } from './sounds';
 
 	let {
 		request,
-		framed = false
+		framed = false,
+		onsound,
+		oncaptured,
+		hold = false
 	}: {
 		request: ScanRequest;
 		/** Inside something (the monitor of the break-in) rather than over the whole page. */
 		framed?: boolean;
+		/** The scanner's sounds, in step with what it shows. */
+		onsound?: (sound: ScanSound) => void;
+		/** The photo has been taken: the frame is still for a moment, a good time for heavy work. */
+		oncaptured?: () => void;
+		/** Something heavy is being done behind: hold still on the capture until it is (a while at most). */
+		hold?: boolean;
 	} = $props();
 
 	const phases = createScanPhases();
@@ -23,6 +33,8 @@
 	let readouts = $state<string[]>([]);
 	let decoded = $state('');
 
+	/** The longest the capture holds still for work behind it (ms). */
+	const HOLD_MOST = 6000;
 	const GLYPHS = '!<>-_\\/[]{}=+*^?#01';
 	const hex = (length: number) =>
 		Array.from({ length }, () => Math.floor(Math.random() * 16).toString(16)).join('');
@@ -52,21 +64,39 @@
 		const previous = document.activeElement as HTMLElement | null;
 		overlay.focus();
 
+		// the scanner hums with every pass of its line, until the photo is taken
+		const hum = () => onsound?.('scan');
+		hum();
+		const humming = window.setInterval(hum, SWEEP_SECONDS * 1000);
+
 		const run = async () => {
 			await sleep(1100);
 			status = 'HOLD STILL';
 			for (const n of [3, 2, 1]) {
 				countdown = n;
+				onsound?.('beep');
 				await sleep(650);
 			}
 			countdown = undefined;
+			clearInterval(humming);
 
 			// The "photo": one hard flash, then the frozen capture.
+			onsound?.('shutter');
 			flashing = true;
 			phases.send({ type: 'next' });
 			status = 'IMAGE CAPTURED';
+			oncaptured?.();
 			await sleep(1300);
 			flashing = false;
+			// the world is being made behind: nothing here moves while it is, so its pauses never show
+			let held = false;
+			for (let waited = 0; hold && waited < HOLD_MOST; waited += 100) {
+				status = 'PROCESSING CAPTURE';
+				held = true;
+				await sleep(100);
+			}
+			// and its first frames, which are slow too
+			if (held) await sleep(500);
 
 			status = known ? 'RE-VERIFYING SUBJECT' : 'SCANNING IDENTITY';
 			for (const line of [
@@ -79,14 +109,21 @@
 				known ? 'integrity .............. CONFIRMED' : 'copies kept ............ 1',
 				known ? '' : 'forging new identity ...'
 			].filter(Boolean)) {
-				readouts = [...readouts, line];
-				await sleep(520);
+				// printed out a few characters at a time, chattering as it goes
+				readouts = [...readouts, ''];
+				for (let shown = 0; shown < line.length; shown += 2) {
+					readouts[readouts.length - 1] = line.slice(0, shown + 2);
+					onsound?.('print');
+					await sleep(24);
+				}
+				await sleep(Math.max(120, 520 - (line.length / 2) * 24));
 			}
 
 			phases.send({ type: 'next' });
 			status = known ? 'SUBJECT RECOGNIZED' : 'ASSIGNING ALIAS';
 			for (let solved = 0; solved <= alias.length; solved += 0.5) {
 				decoded = scramble(alias, solved);
+				if (solved % 1 === 0) onsound?.('print');
 				await sleep(55);
 			}
 			decoded = alias;
@@ -94,6 +131,7 @@
 
 			phases.send({ type: 'next' });
 			status = 'ACCESS GRANTED';
+			onsound?.('granted');
 			await sleep(1500);
 			previous?.focus?.();
 			completeScan();
@@ -102,6 +140,7 @@
 
 		return () => {
 			cancelled = true;
+			clearInterval(humming);
 			for (const id of timers) clearTimeout(id);
 		};
 	});
@@ -145,7 +184,7 @@
 	<div class="status" aria-live="polite">{status}</div>
 
 	<div class="readouts">
-		{#each readouts as line (line)}
+		{#each readouts as line, i (i)}
 			<div>{line}</div>
 		{/each}
 	</div>
@@ -173,6 +212,8 @@
 		align-items: center;
 		justify-content: center;
 		gap: 1rem;
+		/* the scan's own parts keep their sizes, so centring never shifts them */
+		flex-wrap: nowrap;
 		background: radial-gradient(circle at 50% 40%, #16040a 0%, #020103 70%);
 		color: var(--tone);
 		font-family: var(--font-mono);
@@ -235,21 +276,29 @@
 		inset: 6% 7% 3%;
 	}
 
+	/* the line moves by transform alone, so it stays smooth even while the page is busy */
 	.sweep {
 		position: absolute;
+		inset: 0;
+		animation: sweep 1.6s ease-in-out infinite alternate;
+		will-change: transform;
+	}
+	.sweep::before {
+		content: '';
+		position: absolute;
+		top: 2%;
 		left: 0;
 		right: 0;
 		height: 2px;
 		background: var(--tone);
 		box-shadow: 0 0 18px 4px var(--tone);
-		animation: sweep 1.6s ease-in-out infinite alternate;
 	}
 	@keyframes sweep {
 		from {
-			top: 2%;
+			transform: translateY(0);
 		}
 		to {
-			top: 97%;
+			transform: translateY(95%);
 		}
 	}
 
@@ -263,12 +312,20 @@
 	}
 
 	.status {
+		height: 1.5em;
+		white-space: nowrap;
 		letter-spacing: 0.45em;
 		text-shadow: 0 0 12px var(--tone);
 	}
 	/* fixed heights stop the layout jumping as text arrives */
 	.readouts {
-		min-height: 7.5rem;
+		/* a fixed box, room for every line: nothing moves as lines arrive or grow */
+		box-sizing: content-box;
+		width: 34ch;
+		height: calc(7 * 1.4em);
+		line-height: 1.4;
+		overflow: hidden;
+		text-align: left;
 		font-size: 0.75rem;
 		white-space: pre;
 		color: #c9b7bd;
@@ -277,7 +334,7 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		min-height: 3.5rem;
+		height: 3.5rem;
 	}
 	.label {
 		font-size: 0.7rem;

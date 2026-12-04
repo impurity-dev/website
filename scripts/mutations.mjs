@@ -2063,29 +2063,29 @@ export const MUTATIONS = [
 	{
 		name: 'the groove plays on when the eye has you',
 		file: 'src/lib/app/sound.ts',
-		find: "return beat === 'stir' || beat === 'notice' ? 'falter' : 'eerie';",
-		replace: "return 'groove';",
+		find: "	angry: 'eerie'\n};",
+		replace: "	angry: 'groove'\n};",
 		tests: ['src/lib/app/sound']
 	},
 	{
 		name: 'the break-in is silent',
 		file: 'src/lib/app/sound.ts',
-		find: "if (app === 'boot' || app === 'scan') return 'groove';",
-		replace: '',
+		find: "	hacking: 'groove',",
+		replace: "	hacking: 'eerie',",
 		tests: ['src/lib/app/sound']
 	},
 	{
 		name: 'the groove never falters',
 		file: 'src/lib/features/audio/groove.ts',
-		find: "const faltering = scene === 'falter';",
-		replace: 'const faltering = false;',
+		find: "return calmEvents(step, scene === 'falter');",
+		replace: 'return calmEvents(step, false);',
 		tests: ['src/lib/features/audio/groove']
 	},
 	{
 		name: 'the groove loses its backbeat',
 		file: 'src/lib/features/audio/groove.ts',
-		find: "if (at === 4 || at === 12) events.push({ kind: 'snare' });",
-		replace: '',
+		find: "		if (at === 4 || at === 12) events.push({ kind: 'snare' });\n		if (at % 2 === 0)",
+		replace: '		if (at % 2 === 0)',
 		tests: ['src/lib/features/audio/groove']
 	},
 	{
@@ -2098,8 +2098,8 @@ export const MUTATIONS = [
 	{
 		name: 'bells and whispers play under the break-in',
 		file: 'src/lib/features/audio/groove.ts',
-		find: 'groove: false, falter: true',
-		replace: 'groove: true, falter: true',
+		find: '	groove: false,\n	warp: false,',
+		replace: '	groove: true,\n	warp: false,',
 		tests: ['src/lib/features/audio/groove']
 	},
 	{
@@ -2171,5 +2171,96 @@ export const MUTATIONS = [
 		find: "this.homePace ??= Math.max(PACE, (distanceTo('harbour') - this.walk.s) / HOMEWARD);",
 		replace: 'this.homePace ??= PACE;',
 		tests: ['src/lib/app/world/entry']
+	},
+	{
+		name: 'the turn never spreads',
+		file: 'src/lib/engine/effects/turn.ts',
+		find: 'this.front += TURN.speed * dt;',
+		replace: 'this.front += 0;',
+		tests: ['src/lib/engine/effects/turn']
+	},
+	{
+		name: 'the calm world is angry',
+		file: 'src/lib/engine/effects/turn.ts',
+		find: "if (mood === 'calm') this.front = 0;",
+		replace: "if (mood === 'calm') this.front = ANGRY;",
+		tests: ['src/lib/engine/effects/turn']
+	},
+	{
+		name: 'turning restarts an angry world',
+		file: 'src/lib/engine/effects/turn.ts',
+		find: 'else if (this.front <= 0) this.front = 1;',
+		replace: 'else this.front = 1;',
+		tests: ['src/lib/engine/effects/turn']
+	},
+	{
+		name: 'the rig types without a sound',
+		file: 'src/lib/features/intrusion/typewriter.ts',
+		find: "if (typed && head.text[head.shown - 1] !== ' ') struck.typed++;",
+		replace: '',
+		tests: ['src/lib/features/intrusion/typewriter']
+	},
+	{
+		name: 'the rig prints all at once',
+		file: 'src/lib/features/intrusion/typewriter.ts',
+		find: 'if (time < each) {',
+		replace: 'if (false) {',
+		tests: ['src/lib/features/intrusion/typewriter']
+	},
+	{
+		name: 'your own typing is typed again',
+		file: 'src/lib/features/intrusion/typewriter.ts',
+		find: 'if (head.instant || !head.text.length) {',
+		replace: 'if (!head.text.length) {',
+		tests: ['src/lib/features/intrusion/typewriter']
+	},
+	{
+		name: 'the mood goes backwards',
+		file: 'src/lib/app/atmosphere.ts',
+		find: 'MOODS.indexOf(to) > MOODS.indexOf(from) ? to : undefined',
+		replace: 'to',
+		tests: ['src/lib/app/atmosphere']
+	},
+	{
+		name: 'back from the résumé to a calm world',
+		file: 'src/lib/app/atmosphere.ts',
+		find: "entered: () => 'angry'",
+		replace: "entered: () => 'calm'",
+		tests: ['src/lib/app/atmosphere']
+	},
+	{
+		name: 'the dive is cut short by a silent opening',
+		file: 'src/lib/app/atmosphere.ts',
+		find: "if (!beat && (name === 'hacking' || name === 'diving')) return;",
+		replace: '',
+		tests: ['src/lib/app/atmosphere']
+	},
+	{
+		name: 'the world turns while you still roam',
+		file: 'src/lib/app/atmosphere.ts',
+		find: "roam: 'calm', stir: 'uneasy', notice: 'turning'",
+		replace: "roam: 'turning', stir: 'uneasy', notice: 'turning'",
+		tests: ['src/lib/app/atmosphere']
+	},
+	{
+		name: 'the music ignores the mood',
+		file: 'src/lib/app/sound.ts',
+		find: 'sound.setScene(SCENE_OF[to]);',
+		replace: '',
+		tests: ['src/lib/app/sound']
+	},
+	{
+		name: 'the dive is silent',
+		file: 'src/lib/app/sound.ts',
+		find: "if (to === 'diving') sound.play('dive');",
+		replace: '',
+		tests: ['src/lib/app/sound']
+	},
+	{
+		name: 'the world ignores the mood',
+		file: 'src/lib/app/world/manager.ts',
+		find: "events.on('atmosphere.changed', ({ to }) => this.controller.setMood(WORLD_MOOD[to])),",
+		replace: '',
+		tests: ['src/lib/app/world/manager']
 	}
 ];
