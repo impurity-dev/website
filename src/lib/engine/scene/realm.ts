@@ -54,6 +54,26 @@ export type Patrol = {
 export type HostEye = { placement: EyePlacement; screen: ScreenPoint; drawn?: boolean };
 
 /** A label placed on screen: percentages from the left and top. */
+/**
+ * Words hung in the world as a sign does (a shop's name, a neon character): not clickable, sized
+ * by how far off they are, and turned red as far as the world has turned where they hang.
+ */
+export type HungSign = {
+	id: string;
+	text: string;
+	vertical: boolean;
+	at: Vec3Tuple;
+	/** The height of one character, in world units. */
+	size: number;
+	tone: string;
+	flicker?: 'now-and-then' | 'odd';
+	/** 0 calm to 1 angry, where it hangs. */
+	anger: number;
+};
+
+/** A sign where it is on screen: across and down as percentages, its characters' height in pixels. */
+export type PlacedSign = Omit<HungSign, 'at' | 'size'> & { x: number; y: number; px: number };
+
 export type PlacedMarker = Omit<Marker, 'at'> & {
 	x: number;
 	y: number;
@@ -81,6 +101,11 @@ export interface Realm<Seen = unknown> {
 	 * door can be walked through, between it and another that can.
 	 */
 	chaos?(amount: number, focus: Vec3Tuple, push?: number): void;
+	/**
+	 * Be built round `focus` (the feet), `elapsed` seconds in (`engine/effects/build.ts`), or
+	 * (with nothing) be whole: what you see first, arriving.
+	 */
+	build?(elapsed: number | undefined, focus: Vec3Tuple): void;
 	update(dt: number): void;
 	dispose(): void;
 	/** Highest the camera may be orbited to (the underside of a ceiling). */
@@ -111,6 +136,8 @@ export interface Realm<Seen = unknown> {
 	ping?(paths: readonly string[]): void;
 	/** What can be labelled from where the viewer is. */
 	markers?(): Marker[];
+	/** Signs hung in the world, drawn as words over it. */
+	signs?(): HungSign[];
 	/** Out of the Watcher's reach: no eye, no drones. */
 	readonly safe?: boolean;
 	/** Where the drones work here. */

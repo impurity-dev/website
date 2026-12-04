@@ -16,6 +16,7 @@ import {
 	type ShaderMaterial
 } from '@babylonjs/lite';
 import type { Rgb } from '$lib/content/locations';
+import { applyBuild, buildUniforms } from '../effects/build';
 import { applyTurn, turnUniforms, type Turn } from '../effects/turn';
 import { applySpots, spotUniforms, type Spot } from '../effects/spotlights';
 import type { Vec3Tuple } from '../shared/math';
@@ -72,7 +73,7 @@ export class LatticeSkin {
 		/** The height at which a structure is wholly given to the fog. */
 		ceiling?: number;
 		/** Which shader dresses the cells. */
-		shader?: 'lattice' | 'pods' | 'place';
+		shader?: 'lattice' | 'pods' | 'place' | 'town';
 		/** How many things with a state of their own (a vec4 each, read by the shader as `podState`). */
 		states?: number;
 		/** The most cells `setCells` may put in, for a skin whose cells change. */
@@ -105,6 +106,7 @@ export class LatticeSkin {
 					defaultValue: [0, 0, 0, 0]
 				})),
 				...turnUniforms(calm),
+				...buildUniforms(),
 				// searchlights find the places, not (yet) the city's own cells
 				...(shader === 'place' ? spotUniforms() : [])
 			],
@@ -162,6 +164,9 @@ export class LatticeSkin {
 		setShaderFloat(this.material, 'chaosPush', push);
 		setShaderUniform(this.material, 'chaosFocus', focus);
 	};
+
+	/** How far into the build round `focus` (seconds), or `BUILT` once it is whole. */
+	setBuild = (elapsed: number, focus: Vec3Tuple) => applyBuild(this.material, elapsed, focus);
 
 	/** How bright the skin's ways are (1 whole, near 0 out): a street with an end gone, a bridge cut. */
 	setPower = (power: number) => setShaderFloat(this.material, 'power', power);

@@ -3,7 +3,8 @@
 	import type { Messaging } from '../messages';
 	import { EntryController, type Visor as Sees } from './entry';
 	import Visor from './Visor.svelte';
-	import type { PlacedMarker } from '$lib/engine/scene/realm';
+	import type { PlacedMarker, PlacedSign } from '$lib/engine/scene/realm';
+	import { StreetSigns } from '$lib/features/opening/ui';
 	import { Record } from '$lib/features/places/ui';
 	import { WorldLabels } from '$lib/features/places/ui';
 	import { createEngine, createSceneContext, disposeEngine } from '@babylonjs/lite';
@@ -22,6 +23,8 @@
 		onintroend?: () => void;
 		/** Where on the approach the visitor stands; none = wherever the realm puts them. */
 		station?: number | import('$lib/features/opening').Spot;
+		/** Where the visitor stands inside the arcade, while they are in it. */
+		inside?: string;
 		/** What the opening has the head turned to. */
 		look?: import('$lib/features/opening').LookId;
 		/** Who on the crew channel is talking. */
@@ -35,6 +38,7 @@
 		intro = false,
 		onintroend,
 		station,
+		inside,
 		look,
 		speaker
 	}: Props = $props();
@@ -60,6 +64,10 @@
 	$effect(() => {
 		const at = look;
 		if (status === 'ready') untrack(() => controller?.direct(at));
+	});
+	$effect(() => {
+		const spot = inside;
+		if (status === 'ready' && spot) untrack(() => controller?.within(spot));
 	});
 	$effect(() => {
 		const stand = station;
@@ -105,6 +113,8 @@
 
 	/** Labels on the things in view, and the file open for reading. */
 	let markers = $state<PlacedMarker[]>([]);
+	/** The signs hung in the world, where they are on screen. */
+	let signs = $state<PlacedSign[]>([]);
 	let sees = $state<Sees>({ heading: 0, lock: undefined });
 	let reading = $state<string | undefined>(undefined);
 	/** The colour of the place being looked at. */
@@ -188,6 +198,7 @@
 					onCover: (cover, color) => wipe?.draw(cover, color),
 					onIntro: (overlay) => (staging = overlay),
 					onMarkers: (placed) => (markers = placed),
+					onSigns: (placed) => (signs = placed),
 					onVisor: (visor) => (sees = visor),
 					watch: watcher.snapshot
 				});
@@ -220,6 +231,7 @@
 	<canvas class="block h-full w-full" bind:this={canvas}></canvas>
 
 	{#if !intro}
+		<StreetSigns {signs} />
 		<Visor {sees} />
 		<!-- on top of the world, under the wipe between places -->
 		<WorldLabels

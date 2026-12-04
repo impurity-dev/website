@@ -1,9 +1,10 @@
 import type { Pose } from '$lib/engine/cameras/director';
 import type { LookId, Spot } from './outside';
 import { EYES, SHORE, shoreCells, type ShoreId } from './shore';
+import { ARCADE, FLOOR, GATE, HALF, RAIL, STALL, streetPoint, VENDING } from './street';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import type { Voxel } from '$lib/engine/voxels/block';
-import { CELL, Cells, Kind, snap, type Cell } from '$lib/engine/voxels/lattice';
+import { Cells, Kind, type Cell } from '$lib/engine/voxels/lattice';
 import { add3, Motion, norm3, scale3, sub3, type Random } from '$lib/engine/voxels/shapes';
 
 /** Where the eyes are, standing at a place on the causeway. */
@@ -25,35 +26,43 @@ export const STATIONS: readonly Pose[] = [
 ];
 
 /** A point just ahead of station `i`, where its wreck stands. */
-function ahead(i: number): Vec3Tuple {
+export function ahead(i: number): Vec3Tuple {
 	const { position, target } = STATIONS[i];
 	const flat = norm3(sub3([target[0], position[1], target[2]], position));
 	return add3(position, scale3(flat, 13));
 }
 
-/** Standing at a wreck's place on the causeway: the wreck close before you, the city beyond. */
-const atWreck = (i: number): Pose => STATIONS[i];
+/** Where the arcade's big sign is: what you look at down the street. */
+const ARCADE_SIGN = streetPoint(ARCADE.s, 0, FLOOR + ARCADE.door.high + 6);
 
 /**
- * Where you stand at each place on the water outside: the landing furthest out, a buoy, and a
- * few paces back from each of the three wrecks.
+ * Where you stand at each place in the street: on the road at its shut end, looking down it to
+ * the arcade; at the noodle stall, turned to it; and before the arcade's door.
  */
 export const OUTSIDE: Record<Spot, Pose> = {
-	landing: { position: eyesAt('landing'), target: [-640, 30, 10] },
-	buoy: { position: eyesAt('buoy'), target: [-1018, 14, 175] },
-	hull: atWreck(1),
-	pylon: atWreck(2),
-	wheel: atWreck(3)
+	mouth: { position: eyesAt('mouth'), target: ARCADE_SIGN },
+	stall: {
+		position: eyesAt('stall'),
+		target: streetPoint(STALL.s + STALL.long / 2, STALL.side * (HALF - 3), FLOOR + 6.5)
+	},
+	door: { position: eyesAt('door'), target: streetPoint(ARCADE.s, 0, FLOOR + 9) }
 };
+
+/** The relay buoy, out on the water beside the causeway. */
+export const BUOY: Vec3Tuple = [-1018, 14, 175];
 
 /** What the head is turned to for each thing that can be looked at out there. */
 export const LOOK_AT: Record<LookId, Vec3Tuple> = {
-	landing: [-1085, 10, 320],
-	buoy: [-1018, 14, 175],
-	hull: ahead(1),
-	pylon: ahead(2),
-	wheel: ahead(3),
-	gates: [-640, 40, 10],
+	mouth: OUTSIDE.mouth.target,
+	stall: OUTSIDE.stall.target,
+	door: OUTSIDE.door.target,
+	arcade: ARCADE_SIGN,
+	signs: streetPoint(100, -HALF, 34),
+	lanterns: streetPoint(55, 0, 12),
+	vending: streetPoint(VENDING[0].s, -HALF, FLOOR + 3),
+	wires: streetPoint(60, 0, 24),
+	rail: streetPoint(RAIL.s, 0, RAIL.y),
+	shutter: streetPoint(GATE.s, 0, FLOOR + GATE.shutter.high / 2),
 	eye: [-200, 270, 176]
 };
 
@@ -172,7 +181,7 @@ export const allCover = (random: Random = Math.random): Voxel[] => [
 
 /** The relay buoy: a squat float, a mast, and a lamp that blinks to nobody. */
 export const buoyVoxels = (): Voxel[] => {
-	const [x, , z] = LOOK_AT.buoy;
+	const [x, , z] = BUOY;
 	const voxels: Voxel[] = [];
 	for (let dx = -3; dx <= 3; dx += 1.5)
 		for (let dz = -3; dz <= 3; dz += 1.5)
@@ -199,32 +208,6 @@ export const coverCells = (i: number, random: Random = Math.random): Cell[] => {
 			// the rust of the ribs and keel holds the shape; the loose pieces drift
 			(v.s as number | undefined) !== undefined && (v.s as number) < 0.7 ? Kind.Float : Kind.Rib
 		);
-	return cells.out;
-};
-
-/** How wide the platform you arrive on is, and how high its top stands (under the feet). */
-export const PLATFORM = { radius: 22, top: 4.5 } as const;
-
-/**
- * Where you arrive: a round platform out on the open water, the sea all round it. A rim of lit
- * cells, and a ring set into its floor, mark it out.
- */
-export const platformCells = (): Cell[] => {
-	const cells = new Cells();
-	// centred on a slot of the lattice, so that what is measured here is what is drawn
-	const [x, z] = [snap(OUTSIDE.landing.position[0]), snap(OUTSIDE.landing.position[2])];
-	const { radius, top } = PLATFORM;
-	const reach = Math.ceil(radius / CELL);
-	for (let i = -reach; i <= reach; i++)
-		for (let j = -reach; j <= reach; j++) {
-			const r = Math.hypot(i, j) * CELL;
-			if (r > radius) continue;
-			const rim = r > radius - CELL;
-			const ring = Math.abs(r - radius * 0.45) < CELL * 0.5;
-			cells.add(x + i * CELL, top, z + j * CELL, 0.4, 0.95, rim || ring ? Kind.Road : Kind.Rib);
-			// it stands on a short stem of stone, sunk into the water
-			if (r < radius * 0.35) cells.add(x + i * CELL, top - CELL, z + j * CELL, 0.2, 0.95, Kind.Rib);
-		}
 	return cells.out;
 };
 
@@ -255,5 +238,5 @@ export const wreckCells = (random: Random = Math.random): Cell[] => [
 	...buoyCells()
 ];
 
-/** What we made to stand on: the platform we land on and the causeway. */
-export const groundCells = (): Cell[] => [...platformCells(), ...shoreCells()];
+/** What we made to stand on: the causeway (you arrive on the street's own road). */
+export const groundCells = (): Cell[] => shoreCells();

@@ -1,5 +1,6 @@
 import type { Mood } from '$lib/engine/effects/turn';
-import type { PlacedMarker, Step } from '$lib/engine/scene/realm';
+import { BUILD_SECONDS } from '$lib/engine/effects/build';
+import type { PlacedMarker, PlacedSign, Step } from '$lib/engine/scene/realm';
 import { bearing, stride, towards } from '$lib/engine/cameras/head';
 import { Gesturer, moved as gestured, type GestureName } from '$lib/engine/cameras/gesture';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
@@ -22,6 +23,7 @@ import { CityRealm } from '$lib/features/city/world';
 import { createProjectsRealm } from '$lib/features/places/world';
 import { applyTheme, patrolAround, pushPose, type Realm } from '$lib/engine/scene/realm';
 import { createSafehouseRealm } from '$lib/features/opening/world';
+import { ARCADE_ID, createArcadeRealm } from '$lib/features/arcade/world';
 import { add3, len3, sub3 } from '$lib/engine/voxels/shapes';
 import { DUCK, LOOK_AT, OUTSIDE, STATIONS } from '$lib/features/opening/world';
 import {
@@ -71,6 +73,13 @@ export type CoverListener = (cover: number, color: Rgb) => void;
 const PARALLAX_EASE_IN = 0.8;
 
 export type MarkerListener = (markers: PlacedMarker[]) => void;
+export type SignListener = (signs: PlacedSign[]) => void;
+/** Signs further off than this are not drawn: the fog has them. */
+const SIGN_REACH = 320;
+/** Signs smaller than this many pixels are not drawn. */
+const SIGN_SMALLEST = 3;
+/** The tallest a sign's characters are drawn, as a share of the screen's height. */
+const SIGN_LARGEST = 0.05;
 
 /** What the visor shows: the way the head points, and what it has hold of. */
 export type Visor = {
@@ -109,8 +118,6 @@ const standOf = (stand: Stand): Pose =>
 	typeof stand === 'number' ? STATIONS[stand] : OUTSIDE[stand];
 /** How far round the head comes to what the story has it look at. */
 const DIRECTED = 0.92;
-/** Seconds for the world to resolve round you out of the dive's light. */
-const RESOLVE_SECONDS = 1.8;
 /** How something out on the water is named to the head. */
 const WATER = 'water:';
 /** How the visitor goes from one stand to the next on the water, and on into the harbour. */
@@ -170,6 +177,8 @@ export class EntryController extends Controller {
 	private drones: DroneFlock | undefined;
 	private readonly onIntro: IntroListener;
 	private readonly onMarkers: MarkerListener;
+	private readonly onSigns: SignListener;
+	private hung = '';
 	private readonly onVisor: VisorListener;
 	private visor = '';
 	/** What the prompt is about, and how far the head has come round to it. */
@@ -264,6 +273,8 @@ export class EntryController extends Controller {
 					glide: ({ delta }) => {
 						if (this.current !== this.hub) return;
 						if (!this.glide || !this.walk) return 'home';
+						// the street is shut in: from it there is no walking to the harbour
+						if (this.walk.s < distanceTo('buoy')) return 'home';
 						// as fast as it takes to be home in time, worked out once, then held
 						this.homePace ??= Math.max(PACE, (distanceTo('harbour') - this.walk.s) / HOMEWARD);
 						const pace = this.homePace;
@@ -315,6 +326,7 @@ export class EntryController extends Controller {
 			onCover?: CoverListener;
 			onIntro?: IntroListener;
 			onMarkers?: MarkerListener;
+			onSigns?: SignListener;
 			onVisor?: VisorListener;
 			/** What the Watcher is doing right now. */
 			watch?: () => WatcherSnapshot | undefined;
@@ -326,6 +338,7 @@ export class EntryController extends Controller {
 		this.watch = props.watch ?? (() => undefined);
 		this.onIntro = props.onIntro ?? (() => {});
 		this.onMarkers = props.onMarkers ?? (() => {});
+		this.onSigns = props.onSigns ?? (() => {});
 		this.onVisor = props.onVisor ?? (() => {});
 	}
 
@@ -348,7 +361,8 @@ export class EntryController extends Controller {
 			() => createProjectsRealm(scene, shaders),
 			() => createSkillsRealm(scene, shaders),
 			() => createContactRealm(scene, shaders),
-			() => createSafehouseRealm(scene, shaders)
+			() => createSafehouseRealm(scene, shaders),
+			() => createArcadeRealm(scene, shaders)
 		];
 		for (const build of builds) {
 			const realm = build();
@@ -485,24 +499,28 @@ export class EntryController extends Controller {
 		this.onVisor(visor);
 	};
 
-	/** The world being made anew round the camera: how far into it, of how long. */
-	private resolving: { elapsed: number } | undefined;
+	/** The world being built round the feet: how far into it, and where it was begun. */
+	private resolving: { elapsed: number; focus: Vec3Tuple } | undefined;
 
-	/** Make the world anew round where the camera stands: its blocks fly in to their places. */
+	/**
+	 * Build the world round where the camera stands: the ground spreads from the feet and
+	 * everything rises out of it, bottom up (`engine/effects/build.ts`).
+	 */
 	materialise = () => {
-		if (prefersLessMotion() || !this.hub) return;
-		this.resolving = { elapsed: 0 };
+		if (prefersLessMotion() || !this.hub || !this.camera) return;
+		const [x, , z] = this.camera.pose().position;
+		this.resolving = { elapsed: 0, focus: [x, 0, z] };
+		this.current?.build?.(0, this.resolving.focus);
 	};
 
-	/** One frame of the world resolving: undone at first, whole by the end. */
+	/** One frame of the world being built: nothing at first, whole by the end. */
 	private resolve = (delta: number) => {
 		const resolving = this.resolving;
 		if (!resolving || this.jump || !this.camera) return;
 		resolving.elapsed += Math.min(MAX_INTRO_STEP, delta);
-		const t = Math.min(1, resolving.elapsed / RESOLVE_SECONDS);
-		const amount = 1 - t * t * (3 - 2 * t);
-		this.current?.chaos?.(amount, this.camera.pose().position, 0);
-		if (t >= 1) this.resolving = undefined;
+		const done = resolving.elapsed >= BUILD_SECONDS;
+		this.current?.build?.(done ? undefined : resolving.elapsed, resolving.focus);
+		if (done) this.resolving = undefined;
 	};
 
 	/** Turn the head to something out on the water, as the story directs; nothing lets it be. */
@@ -540,7 +558,10 @@ export class EntryController extends Controller {
 		const before = this.walk ?? { s: goal, walked: 0 };
 		this.walk = walkToward(before, goal, delta, prefersLessMotion() ? pace * 4 : pace);
 		const moving = this.walk.s !== before.s;
-		const { at, heading } = pointOn(this.walk.s);
+		const { at, heading: forward } = pointOn(this.walk.s);
+		// the way runs from the arcade's door to the harbour: walking back up it, you face the other way
+		const back = goal < before.s ? -1 : 1;
+		const heading = [forward[0] * back, forward[1] * back];
 		const stride = this.walk.walked / STRIDE;
 		if (Math.floor(stride) !== Math.floor(before.walked / STRIDE))
 			this.events.emit('city.step', {});
@@ -565,6 +586,9 @@ export class EntryController extends Controller {
 		this.glide = stride(carried, wanted, delta, WADE);
 		this.camera!.setPose(this.headFor(this.glide, delta), 0);
 	};
+
+	/** Where the visitor stands inside the arcade: its realm walks them there. */
+	within = (spot: string) => this.realms.get(ARCADE_ID)?.focus?.(spot);
 
 	/** The shell is looking at a directory (and maybe reading a file in it). */
 	lookAt = ({ dir, file }: { dir: string; file: string | undefined }) => {
@@ -597,9 +621,40 @@ export class EntryController extends Controller {
 			return { ...marker, shown, x: percent(screen[0]), y: percent(-screen[1]) };
 		});
 		const key = JSON.stringify(placed);
-		if (key === this.placed) return;
-		this.placed = key;
-		this.onMarkers(placed);
+		if (key !== this.placed) {
+			this.placed = key;
+			this.onMarkers(placed);
+		}
+		this.hang(view, clientHeight);
+	};
+
+	/** Put the current realm's signs where they hang, as large as they look from here. */
+	private hang = (view: View, height: number) => {
+		const signs = this.jump || this.arrival ? [] : (this.current?.signs?.() ?? []);
+		const placed: PlacedSign[] = [];
+		for (const { at, size, ...sign } of signs) {
+			const { at: screen, depth } = worldToScreen(view, at);
+			if (depth < 1 || depth > SIGN_REACH) continue;
+			if (Math.abs(screen[0]) > 1.3 || Math.abs(screen[1]) > 1.3) continue;
+			// a sign right overhead would fill the view: none is drawn taller than a share of it
+			const px = Math.min(
+				Math.round((size / (Math.tan(view.fov / 2) * depth)) * (height / 2)),
+				Math.round(height * SIGN_LARGEST)
+			);
+			if (px < SIGN_SMALLEST) continue;
+			const percent = (v: number) => Math.round((v + 1) * 500) / 10;
+			placed.push({
+				...sign,
+				anger: Math.round(sign.anger * 20) / 20,
+				x: percent(screen[0]),
+				y: percent(-screen[1]),
+				px
+			});
+		}
+		const key = JSON.stringify(placed);
+		if (key === this.hung) return;
+		this.hung = key;
+		this.onSigns(placed);
 	};
 
 	/** The crew member talking right now, for places they stand in. */

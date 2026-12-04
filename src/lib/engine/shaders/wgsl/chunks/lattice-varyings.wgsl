@@ -8,4 +8,6 @@ struct VertexOutput {
     @location(4) vAlong: f32,
     @location(5) vKind: f32,
     @location(6) vSeed: f32,
+    // how bright the build's front still burns on the cell (0 once it has passed)
+    @location(7) vBuilt: f32,
 };

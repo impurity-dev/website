@@ -7,7 +7,7 @@
  * An **event** is a fact about what has happened or is happening. Any number may listen,
  * and none can refuse. Named for what happened: `area.happened`.
  */
-import type { Atmosphere } from './atmosphere';
+import type { Atmosphere, Where } from './atmosphere';
 import type { EventBus } from '$lib/core/messaging/bus';
 import type { CommandBus } from '$lib/core/messaging/command-bus';
 import type { WorldCommands, WorldEvents } from '$lib/engine/messages';
@@ -41,7 +41,8 @@ export type SceneCommands = {
 export type SceneEvents = {
 	'scene.changed': { from: string; to: string };
 	/** The mood of the visit moved on (`app/atmosphere.ts`): music and the world follow it. */
-	'atmosphere.changed': { from: Atmosphere; to: Atmosphere };
+	/** `where`: while calm, out in the street or inside the arcade (each has its own music). */
+	'atmosphere.changed': { from: Atmosphere; to: Atmosphere; where?: Where };
 };
 
 export type Commands = ShellCommands &

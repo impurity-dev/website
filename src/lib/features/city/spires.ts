@@ -20,6 +20,7 @@ import {
 } from '$lib/engine/voxels/lattice';
 import type { WardId } from '$lib/features/topology';
 import { BAY, faceOf, neighbours, PLACES, placeOf } from './plan';
+import { fromStreet } from '$lib/features/opening';
 
 type Slim = Omit<SpireShape, 'x' | 'z' | 'seed' | 'y0'> & { dx: number; dz: number };
 type Float = Omit<FloatShape, 'x' | 'z' | 'seed' | 'y'> & { dx: number; dy: number; dz: number };
@@ -263,6 +264,10 @@ export const latticeCells = (): Cell[] => LATTICE_WARDS.flatMap(wardCells);
 
 // ── the endless country round the city ───────────────────────────────────────
 
+/** How far the country keeps from the street you land in, and the giants further still. */
+const STREET_MARGIN = 90;
+const GIANT_MARGIN = 260;
+
 /** How far from the city's edge the wilderness stands, nearest to farthest. */
 export const WILD = { near: 150, far: 1500 } as const;
 
@@ -305,6 +310,8 @@ export const wildCells = (
 		const x = centreX + Math.cos(angle) * (CITY.x1 - CITY.x0 + far) * 0.75 + (next() - 0.5) * 200;
 		const z = centreZ + Math.sin(angle) * (CITY.z1 - CITY.z0 + far) * 0.75 + (next() - 0.5) * 200;
 		if (outsideCity(x, z) < range.near) continue;
+		// the street you land in is kept clear, leaning tops and all
+		if (fromStreet(x, z) < STREET_MARGIN) continue;
 		if (stood.some((o) => Math.hypot(o.x - x, o.z - z) < 70)) continue;
 		stood.push({ x, z, y: 0 });
 		const kind = next();
@@ -376,6 +383,7 @@ export const colossiCells = (seed = 31, count = 9): Cell[] => {
 		const x = centreX + Math.cos(angle) * (CITY.x1 - CITY.x0 + far) * 0.75;
 		const z = centreZ + Math.sin(angle) * (CITY.z1 - CITY.z0 + far) * 0.75;
 		if (outsideCity(x, z) < COLOSSI.near) continue;
+		if (fromStreet(x, z) < GIANT_MARGIN) continue;
 		if (stood.some((o) => Math.hypot(o.x - x, o.z - z) < 160)) continue;
 		stood.push({ x, z });
 		const seedN = next();

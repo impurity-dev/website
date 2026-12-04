@@ -2262,5 +2262,40 @@ export const MUTATIONS = [
 		find: "events.on('atmosphere.changed', ({ to }) => this.controller.setMood(WORLD_MOOD[to])),",
 		replace: '',
 		tests: ['src/lib/app/world/manager']
+	},
+	{
+		name: 'the street is left open at its end',
+		file: 'src/lib/features/opening/street.ts',
+		find: '\tgate(blocks);',
+		replace: '',
+		tests: ['src/lib/features/opening/street']
+	},
+	{
+		name: 'no road in the street',
+		file: 'src/lib/features/opening/street.ts',
+		find: '\troad(blocks);',
+		replace: '',
+		tests: ['src/lib/features/opening/street', 'src/lib/features/opening/outside']
+	},
+	{
+		name: 'everything rises at once, ground and all',
+		file: 'src/lib/engine/effects/build.ts',
+		find: 'if (up < BUILD.ground) return dist / BUILD.spread;',
+		replace: '',
+		tests: ['src/lib/engine/effects/build']
+	},
+	{
+		name: 'the build never finishes',
+		file: 'src/lib/app/world/entry.ts',
+		find: 'this.current?.build?.(done ? undefined : resolving.elapsed, resolving.focus);',
+		replace: 'this.current?.build?.(resolving.elapsed, resolving.focus);',
+		tests: ['src/lib/app/world/entry']
+	},
+	{
+		name: 'a way out of the street is shown as the arcade',
+		file: 'src/lib/features/opening/outside.ts',
+		find: "look: 'shutter'",
+		replace: "look: 'arcade'",
+		tests: ['src/lib/features/opening/outside']
 	}
 ];

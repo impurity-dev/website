@@ -17,3 +17,4 @@ export {
 	type ShoreId,
 	type Walk
 } from './shore';
+export { fromStreet, streetBlocks, STREET_FRAME } from './street';

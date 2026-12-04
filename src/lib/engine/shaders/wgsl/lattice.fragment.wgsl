@@ -78,6 +78,9 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     // the front of the change burns along every edge as it passes
     col += vec3<f32>(1.0, 0.18, 0.3) * turnEdge(input.vWorldPos) * (0.08 + edge * 1.4);
 
+    // the build's front: each cube burns bright along its edges as it comes in, then cools
+    col += vec3<f32>(0.45, 0.9, 1.0) * input.vBuilt * (0.3 + edge * 2.4);
+
     col = applyFog(col, input.fFogDistance);
     // the heights are lost in the cloud: they give themselves to the fog before they are seen
     let lost = smoothstep(shaderUniforms.ceiling * 0.52, shaderUniforms.ceiling, input.vWorldPos.y) * shaderUniforms.lost;

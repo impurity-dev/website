@@ -13,6 +13,7 @@ export const SPEAKERS: Record<Speaker, { name: string; role: string }> = {
 
 export type BeatId =
 	| 'roam'
+	| 'arcade'
 	| 'stir'
 	| 'notice'
 	| 'seen'
@@ -25,7 +26,7 @@ export type BeatId =
 	| 'approach'
 	| 'arrived';
 
-export type Place = 'hub' | 'safehouse';
+export type Place = 'hub' | 'safehouse' | 'arcade';
 
 export type Beat = {
 	id: BeatId;
@@ -48,14 +49,23 @@ export type Beat = {
 
 /** The opening, in order. */
 export const BEATS: readonly Beat[] = [
-	// free to wander the water outside, until something notices (or long enough has passed)
+	// free to wander the street outside, until something notices (or long enough has passed)
 	{
 		id: 'roam',
 		who: 'rig',
-		text: 'Uplink holding. You are on the water outside the city, and nothing has noticed. ls to look about, cd to wade somewhere.',
+		text: 'Uplink holding. A street on the edge of the grid, and the arcade at the end of it is open. Nothing has noticed you. ls to look about.',
 		place: 'hub',
-		station: 'landing',
+		station: 'mouth',
 		after: 150
+	},
+	// inside IRIS: the room to walk about in (its lessons come later); going back out is what wakes it
+	{
+		id: 'arcade',
+		who: 'rig',
+		text: 'Warm in here. FREE PLAY TONIGHT, says the marquee. ls to look round, cd to walk over to something, cd .. at the doors to go back out.',
+		place: 'arcade',
+		station: 'door',
+		after: 300
 	},
 	{
 		id: 'stir',

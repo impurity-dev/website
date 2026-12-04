@@ -80,6 +80,32 @@ describe('the groove', () => {
 		expect(SCENE_LEVELS.eerie).toMatchObject({ groove: 0, score: 1 });
 		// nothing spooky under the break-in: no score, no rain or wind
 		expect(SCENE_LEVELS.groove).toMatchObject({ score: 0, ambience: 0 });
-		expect(STRAYS).toEqual({ groove: false, warp: false, calm: false, falter: true, eerie: true });
+		expect(STRAYS).toEqual({
+			groove: false,
+			warp: false,
+			calm: false,
+			falter: true,
+			eerie: true,
+			arcade: false
+		});
+	});
+
+	it('has the arcade’s own music: night-drive synthwave, a gated snare, a running arpeggio and a lead', () => {
+		const kinds = (scene: 'arcade') =>
+			bar(0, scene)
+				.flat()
+				.map((e) => e.kind);
+		const first = kinds('arcade');
+		for (const kind of ['kick', 'snare', 'hat', 'bass', 'pluck', 'pad'])
+			expect(first).toContain(kind);
+		// the lead answers every other pair of bars
+		const lead = (b: number) =>
+			bar(b * STEPS_PER_BAR, 'arcade')
+				.flat()
+				.filter((e) => e.kind === 'arp').length;
+		expect(lead(0)).toBe(0);
+		expect(lead(2)).toBeGreaterThan(0);
+		expect(SCENE_LEVELS.arcade).toMatchObject({ score: 0 });
+		expect(STRAYS.arcade).toBe(false);
 	});
 });
