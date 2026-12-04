@@ -30,7 +30,15 @@ import { DisposableManager } from '$lib/engine/shared/disposable';
 import type { ShaderManager } from '$lib/engine/shaders/manager';
 import { VoxelManager } from '$lib/engine/voxels/manager';
 import { lerp3, type Random } from '$lib/engine/voxels/shapes';
-import { groundCells, OUTSIDE, SIGNS, wreckCells } from '$lib/features/opening/world';
+import {
+	groundCells,
+	OUTSIDE,
+	SIGNS,
+	STALL_STEAM,
+	trainAt,
+	wreckCells
+} from '$lib/features/opening/world';
+import { SteamPlume } from '$lib/engine/effects/steam';
 import { OURS, Turn, type Mood } from '$lib/engine/effects/turn';
 import { live, type Live } from '$lib/features/system';
 import type { Aim } from '$lib/features/terminal';
@@ -148,6 +156,8 @@ export class CityRealm implements Realm {
 	private readonly spray: SprayManager;
 	/** Rain, falling round the eyes wherever they are. */
 	private readonly rain: RainManager;
+	/** Steam off the noodle stall's pot. */
+	private readonly steam: SteamPlume;
 	private readonly lattice: LatticeSkin;
 	private readonly wild: LatticeSkin;
 	private readonly colossi: LatticeSkin;
@@ -253,6 +263,12 @@ export class CityRealm implements Realm {
 		});
 		this.spray = new SprayManager({ scene, shaders });
 		this.rain = new RainManager({ scene, shaders });
+		this.steam = new SteamPlume({
+			scene,
+			shaders,
+			name: 'stall-steam',
+			options: { ...STALL_STEAM, puffs: 24, life: 3.2, rise: 6, size: 2.2, strength: 0.18 }
+		});
 		this.lattice = new LatticeSkin({
 			scene,
 			shaders,
@@ -419,6 +435,8 @@ export class CityRealm implements Realm {
 			this.cover,
 			this.ground,
 			this.street,
+			this.rain,
+			this.steam,
 			...this.roads.map((r) => r.skin),
 			...this.streets.map((s) => s.pulses)
 		])
@@ -658,6 +676,7 @@ export class CityRealm implements Realm {
 		this.ocean.setActive(active);
 		this.spray.setActive(active);
 		this.rain.setActive(active);
+		this.steam.setActive(active);
 		this.lattice.setActive(active);
 		this.wild.setActive(active);
 		this.colossi.setActive(active);
@@ -728,8 +747,13 @@ export class CityRealm implements Realm {
 		this.marks.update(dt);
 	};
 
+	/** How long the street has been there: what its train runs to. */
+	private streetTime = 0;
+
 	update = (dt: number) => {
 		if (!this.active) return;
+		this.streetTime += dt;
+		this.street.setTrain(trainAt(this.streetTime));
 		this.engine.step(dt);
 		// the visitor goes where it was told, and the camera follows
 		this.camTime += dt;
@@ -762,6 +786,7 @@ export class CityRealm implements Realm {
 		this.citadel.update(dt, this.storm);
 		this.spray.update(dt, this.storm);
 		this.rain.update(dt, this.storm);
+		this.steam.update(dt);
 		this.lattice.update(dt);
 		this.wild.update(dt);
 		this.colossi.update(dt);

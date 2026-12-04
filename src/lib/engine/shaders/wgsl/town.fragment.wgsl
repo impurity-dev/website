@@ -23,6 +23,8 @@ const TENDRIL: f32 = 11.0;
 const SCREEN: f32 = 12.0;
 const ASPHALT: f32 = 13.0;
 const PAINT: f32 = 14.0;
+const TRAIN: f32 = 15.0;
+const TRAINLIT: f32 = 16.0;
 
 fn isMaterial(kind: f32, which: f32) -> bool {
     return abs(kind - which) < 0.5;
@@ -98,11 +100,16 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         glow = angry * (0.2 + 0.8 * swellLight(input.vAlong, input.vWorldPos, seed, time));
     }
 
+    if (isMaterial(kind, TRAIN)) { base = vec3<f32>(0.16, 0.17, 0.2); }
+    if (isMaterial(kind, TRAINLIT)) {
+        base = vec3<f32>(0.05);
+        glow = mix(vec3<f32>(0.75, 0.95, 1.0), vec3<f32>(1.0, 0.15, 0.15), anger) * 2.4;
+    }
     let road = isMaterial(kind, ASPHALT) || isMaterial(kind, PAINT);
     if (isMaterial(kind, ASPHALT)) { base = vec3<f32>(0.018, 0.02, 0.026); }
     if (isMaterial(kind, PAINT)) {
         // worn paint: pale, a little yellow, scuffed
-        base = vec3<f32>(0.2, 0.19, 0.16) * (0.6 + 0.4 * hash2(floor(input.vWorldPos.xz * 3.0)));
+        base = vec3<f32>(0.34, 0.32, 0.25) * (0.65 + 0.35 * hash2(floor(input.vWorldPos.xz * 3.0)));
     }
 
     // lit from above by a cold sky, and from below by the street's own light

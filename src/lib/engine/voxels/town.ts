@@ -36,7 +36,10 @@ export const Material = {
 	/** The road: dark, wet, the signs' light smeared across it. */
 	Asphalt: 13,
 	/** Paint on the road: a lane line, a crossing, a hazard stripe. */
-	Paint: 14
+	Paint: 14,
+	/** The elevated train's body, and its lit windows: moved along the rail by the shader. */
+	Train: 15,
+	TrainLit: 16
 } as const;
 export type MaterialId = (typeof Material)[keyof typeof Material];
 

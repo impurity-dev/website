@@ -24,6 +24,14 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     // (and none at all while calm: the curve is not quite nothing at the root)
     let grown = select(1.0, smoothstep(along - 0.08, along, anger * 1.1 - 0.02) * step(0.001, anger), tentacle);
 
+    // the train runs along the rail (the cube's own x axis), and is nowhere between trains
+    let train = material > 14.5 && material < 16.5;
+    let passing = shaderUniforms.train < 100000.0;
+    if (train) {
+        centre += normalize(m[0].xyz) * select(0.0, shaderUniforms.train, passing);
+    }
+    let running = select(1.0, select(0.0, 1.0, passing), train);
+
     let undone = undoneOf(centre, shaderUniforms.chaosFocus, shaderUniforms.chaos, shaderUniforms.chaosPush, time, seed);
     centre = undone.pos;
     let built = builtOf(centre);
@@ -31,7 +39,7 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     // the road's slabs meet: no gap between them for the floor under it to show through
     let road = material > 12.5 && material < 14.5;
     let fill = select(vec3<f32>(1.0), vec3<f32>(1.0 / 0.94, 1.0, 1.0 / 0.94), road);
-    let p = input.position * fill * undone.scale * built.scale * grown;
+    let p = input.position * fill * undone.scale * built.scale * grown * running;
     let local = m[0].xyz * p.x + m[1].xyz * p.y + m[2].xyz * p.z;
     let normal = normalize(m[0].xyz * input.normal.x + m[1].xyz * input.normal.y + m[2].xyz * input.normal.z);
     let finalPos = vec4<f32>(centre + local, 1.0);

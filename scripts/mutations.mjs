@@ -2297,5 +2297,26 @@ export const MUTATIONS = [
 		find: "look: 'shutter'",
 		replace: "look: 'arcade'",
 		tests: ['src/lib/features/opening/outside']
+	},
+	{
+		name: 'the train never comes',
+		file: 'src/lib/features/opening/street.ts',
+		find: 'if (t < start + crossing) {',
+		replace: 'if (t < start) {',
+		tests: ['src/lib/features/opening/street']
+	},
+	{
+		name: 'the train always runs the same way',
+		file: 'src/lib/features/opening/street.ts',
+		find: 'const way = n % 2 ? -1 : 1;',
+		replace: 'const way = 1;',
+		tests: ['src/lib/features/opening/street']
+	},
+	{
+		name: 'the steam hides what is behind it',
+		file: 'src/lib/engine/effects/steam.ts',
+		find: 'depthWrite: false,',
+		replace: 'depthWrite: true,',
+		tests: ['src/lib/engine/effects/steam']
 	}
 ];

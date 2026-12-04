@@ -25,6 +25,9 @@ import type { ShaderManager } from '../shaders/manager';
 import { packCells, type Cell } from './lattice';
 import type { VoxelManager } from './manager';
 
+/** A train this far along is no train at all (the shader hides it). */
+const NO_TRAIN = 1e6;
+
 /** The portal colours a skin can carry: `tint0..tint4`, each a colour and how reached for it is. */
 export const TINTS = 5;
 
@@ -107,6 +110,8 @@ export class LatticeSkin {
 				})),
 				...turnUniforms(calm),
 				...buildUniforms(),
+				// where the street's train is along its rail (none: far out of the way)
+				{ name: 'train', type: 'f32', defaultValue: NO_TRAIN },
 				// searchlights find the places, not (yet) the city's own cells
 				...(shader === 'place' ? spotUniforms() : [])
 			],
@@ -167,6 +172,10 @@ export class LatticeSkin {
 
 	/** How far into the build round `focus` (seconds), or `BUILT` once it is whole. */
 	setBuild = (elapsed: number, focus: Vec3Tuple) => applyBuild(this.material, elapsed, focus);
+
+	/** Where a train among its cubes is along its rail, or (with nothing) that there is none. */
+	setTrain = (offset: number | undefined) =>
+		setShaderFloat(this.material, 'train', offset ?? NO_TRAIN);
 
 	/** How bright the skin's ways are (1 whole, near 0 out): a street with an end gone, a bridge cut. */
 	setPower = (power: number) => setShaderFloat(this.material, 'power', power);
