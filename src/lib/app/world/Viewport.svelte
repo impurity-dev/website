@@ -4,9 +4,9 @@
 	import { EntryController, type Visor as Sees } from './entry';
 	import Visor from './Visor.svelte';
 	import type { PlacedMarker, PlacedSign } from '$lib/engine/scene/realm';
-	import { StreetSigns } from '$lib/features/opening/ui';
-	import { Record } from '$lib/features/places/ui';
-	import { WorldLabels } from '$lib/features/places/ui';
+	import { StreetSigns } from '$lib/visit/street/ui';
+	import { Record } from '$lib/visit/city/places/ui';
+	import { WorldLabels } from '$lib/visit/city/places/ui';
 	import { createEngine, createSceneContext, disposeEngine } from '@babylonjs/lite';
 	import { ViewportManager } from './manager';
 	import { createLifecycle, type Lifecycle } from './lifecycle';
@@ -14,7 +14,7 @@
 	import { logger } from '$lib/core/logging';
 	import { getLocation, locationPath, toHex } from '$lib/content/locations';
 	import { VoxelWipe } from '$lib/engine/scene/wipe';
-	import { watcher } from '$lib/features/watcher';
+	import { watcher } from '$lib/kit/watcher';
 	import type { Atmosphere } from '../atmosphere';
 	type Props = {
 		messages: Messaging;

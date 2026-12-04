@@ -4,13 +4,13 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { seededRandom } from '$lib/test/random';
-import { avatar } from '$lib/features/city/avatar';
-import { Blackout } from '$lib/features/blackout/game';
-import { Story } from '$lib/features/opening/story';
-import { createCollection } from '$lib/features/rewards/collection';
-import { errandFor } from '$lib/features/rewards/errands';
-import { REWARDS } from '$lib/features/rewards/rewards';
-import { Watcher } from '$lib/features/watcher/watcher';
+import { avatar } from '$lib/visit/city/realm/avatar';
+import { Blackout } from '$lib/visit/blackout/game';
+import { Story } from '$lib/visit/story/story';
+import { createCollection } from '$lib/kit/rewards/collection';
+import { errandFor } from '$lib/kit/rewards/errands';
+import { REWARDS } from '$lib/kit/rewards/rewards';
+import { Watcher } from '$lib/kit/watcher/watcher';
 import { createExperience } from './director';
 import type { Commands, Replies } from './messages';
 

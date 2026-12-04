@@ -5,300 +5,279 @@
 export const MUTATIONS = [
 	{
 		name: 'forgets its vote after a crash',
-		file: 'src/lib/features/system/raft.ts',
+		file: 'src/lib/sims/system/raft.ts',
 		find: 'Object.assign(this, disk);',
 		replace: 'Object.assign(this, disk);\n\t\tthis.votedFor = undefined;',
-		tests: ['src/lib/features/system/raft', 'src/lib/features/simulations/platform']
+		tests: ['src/lib/sims/system/raft', 'src/lib/sims/platform']
 	},
 	{
 		name: 'quorum of two in five',
-		file: 'src/lib/features/system/raft.ts',
+		file: 'src/lib/sims/system/raft.ts',
 		find: 'return Math.floor((this.peers.length + 1) / 2) + 1;',
 		replace: 'return 2;',
-		tests: ['src/lib/features/system/raft', 'src/lib/features/simulations/platform']
+		tests: ['src/lib/sims/system/raft', 'src/lib/sims/platform']
 	},
 	{
 		name: 'votes for a stale log',
-		file: 'src/lib/features/system/raft.ts',
+		file: 'src/lib/sims/system/raft.ts',
 		find: 'granted = m.term === this.term && free && upToDate;',
 		replace: 'granted = m.term === this.term && free;',
-		tests: ['src/lib/features/system/raft', 'src/lib/features/simulations/platform']
+		tests: ['src/lib/sims/system/raft', 'src/lib/sims/platform']
 	},
 	{
 		name: 'commits old terms by counting (figure 8)',
-		file: 'src/lib/features/system/raft.ts',
+		file: 'src/lib/sims/system/raft.ts',
 		find: 'if (this.termAt(n) !== this.term) break;',
 		replace: '',
-		tests: ['src/lib/features/system/raft', 'src/lib/features/simulations/platform']
+		tests: ['src/lib/sims/system/raft', 'src/lib/sims/platform']
 	},
 	{
 		name: 'no pre-vote',
-		file: 'src/lib/features/system/raft.ts',
+		file: 'src/lib/sims/system/raft.ts',
 		find: 'if (ctx.now >= this.electionDue) this.campaign(ctx, true);',
 		replace: 'if (ctx.now >= this.electionDue) this.campaign(ctx, false);',
-		tests: ['src/lib/features/system/raft', 'src/lib/features/simulations/platform']
+		tests: ['src/lib/sims/system/raft', 'src/lib/sims/platform']
 	},
 	{
 		name: 'no check-quorum',
-		file: 'src/lib/features/system/raft.ts',
+		file: 'src/lib/sims/system/raft.ts',
 		find: 'if (!this.hasQuorum(ctx.now)) {',
 		replace: 'if (false) {',
-		tests: ['src/lib/features/system/raft', 'src/lib/features/simulations/platform']
+		tests: ['src/lib/sims/system/raft', 'src/lib/sims/platform']
 	},
 	{
 		name: 'no idempotent propose',
-		file: 'src/lib/features/system/raft.ts',
+		file: 'src/lib/sims/system/raft.ts',
 		find: 'if (existing >= 0) return existing + 1;',
 		replace: '',
-		tests: ['src/lib/features/system/raft', 'src/lib/features/simulations/platform']
+		tests: ['src/lib/sims/system/raft', 'src/lib/sims/platform']
 	},
 	{
 		name: 'no lease fencing',
-		file: 'src/lib/features/simulations/platform/state.ts',
+		file: 'src/lib/sims/platform/state.ts',
 		find: "if ('fence' in command && command.fence && !holds(state, command.fence)) return 'fenced';",
 		replace: '',
-		tests: [
-			'src/lib/features/simulations/platform/sim.test.ts',
-			'src/lib/features/system/raft.test.ts'
-		]
+		tests: ['src/lib/sims/platform/sim.test.ts', 'src/lib/sims/system/raft.test.ts']
 	},
 	{
 		name: 'no capacity check',
-		file: 'src/lib/features/simulations/platform/state.ts',
+		file: 'src/lib/sims/platform/state.ts',
 		find: "if (cpuUsed(state, command.node) + state.apps.get(instance.app)!.cpu > NODE_CPU)\n\t\t\t\treturn 'refused';",
 		replace: '',
-		tests: [
-			'src/lib/features/simulations/platform/sim.test.ts',
-			'src/lib/features/system/raft.test.ts'
-		]
+		tests: ['src/lib/sims/platform/sim.test.ts', 'src/lib/sims/system/raft.test.ts']
 	},
 	{
 		name: 'no disruption budget',
-		file: 'src/lib/features/simulations/platform/state.ts',
+		file: 'src/lib/sims/platform/state.ts',
 		find: "if (command.planned && instance.ready && readyOf(state, app.name) - 1 < floorOf(app))\n\t\t\t\treturn 'refused';",
 		replace: '',
-		tests: [
-			'src/lib/features/simulations/platform/sim.test.ts',
-			'src/lib/features/system/raft.test.ts'
-		]
+		tests: ['src/lib/sims/platform/sim.test.ts', 'src/lib/sims/system/raft.test.ts']
 	},
 	{
 		name: 'agent obeys stale orders',
-		file: 'src/lib/features/simulations/platform/agent.ts',
+		file: 'src/lib/sims/platform/agent.ts',
 		find: 'if (revision < this.revision) return;',
 		replace: '',
-		tests: [
-			'src/lib/features/simulations/platform/sim.test.ts',
-			'src/lib/features/system/raft.test.ts'
-		]
+		tests: ['src/lib/sims/platform/sim.test.ts', 'src/lib/sims/system/raft.test.ts']
 	},
 	{
 		name: 'evicts during a mass outage',
-		file: 'src/lib/features/simulations/platform/controllers.ts',
+		file: 'src/lib/sims/platform/controllers.ts',
 		find: 'if (silent.length > machines.length / 2) {',
 		replace: 'if (false) {',
-		tests: [
-			'src/lib/features/simulations/platform/sim.test.ts',
-			'src/lib/features/system/raft.test.ts'
-		]
+		tests: ['src/lib/sims/platform/sim.test.ts', 'src/lib/sims/system/raft.test.ts']
 	},
 	{
 		name: 'lease taken while held',
-		file: 'src/lib/features/simulations/platform/state.ts',
+		file: 'src/lib/sims/platform/state.ts',
 		find: "if (!mine && lease.holder && command.at - lease.renewed < LEASE_TTL) return 'refused';",
 		replace: '',
-		tests: [
-			'src/lib/features/simulations/platform/sim.test.ts',
-			'src/lib/features/system/raft.test.ts'
-		]
+		tests: ['src/lib/sims/platform/sim.test.ts', 'src/lib/sims/system/raft.test.ts']
 	},
 	{
 		name: 'forgets vote after crash',
-		file: 'src/lib/features/system/raft.ts',
+		file: 'src/lib/sims/system/raft.ts',
 		find: 'Object.assign(this, disk);',
 		replace: 'Object.assign(this, disk);\n\t\tthis.votedFor = undefined;',
-		tests: [
-			'src/lib/features/simulations/platform/sim.test.ts',
-			'src/lib/features/system/raft.test.ts'
-		]
+		tests: ['src/lib/sims/platform/sim.test.ts', 'src/lib/sims/system/raft.test.ts']
 	},
 	{
 		name: 'unclean leader election',
-		file: 'src/lib/features/simulations/pipeline/system.ts',
+		file: 'src/lib/sims/pipeline/system.ts',
 		find: 'const next = [...partition.inSync].find((b) => this.isUp(b));',
 		replace: 'const next = [...partition.inSync, ...brokersOf(region)].find((b) => this.isUp(b));',
-		tests: ['src/lib/features/simulations/pipeline/pipeline.test.ts']
+		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
 	},
 	{
 		name: 'ack before replication',
-		file: 'src/lib/features/simulations/pipeline/system.ts',
+		file: 'src/lib/sims/pipeline/system.ts',
 		find: 'const mark = Math.min(...held);',
 		replace: 'const mark = replica.log.length;',
-		tests: ['src/lib/features/simulations/pipeline/pipeline.test.ts']
+		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
 	},
 	{
 		name: 'one copy is enough',
-		file: 'src/lib/features/simulations/pipeline/system.ts',
+		file: 'src/lib/sims/pipeline/system.ts',
 		find: 'minInSync: 2,',
 		replace: 'minInSync: 1,',
-		tests: ['src/lib/features/simulations/pipeline/pipeline.test.ts']
+		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
 	},
 	{
 		name: 'no broker dedupe',
-		file: 'src/lib/features/simulations/pipeline/system.ts',
+		file: 'src/lib/sims/pipeline/system.ts',
 		find: 'if (this.safeguards.idempotency && replica.ids.has(event.id)) {',
 		replace: 'if (false) {',
-		tests: ['src/lib/features/simulations/pipeline/pipeline.test.ts']
+		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
 	},
 	{
 		name: 'no sink dedupe',
-		file: 'src/lib/features/simulations/pipeline/graph.ts',
+		file: 'src/lib/sims/pipeline/graph.ts',
 		find: "if (safeguards.idempotency && this.seen.has(event.id)) return 'duplicate';",
 		replace: '',
-		tests: ['src/lib/features/simulations/pipeline/pipeline.test.ts']
+		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
 	},
 	{
 		name: 'no last-writer-wins',
-		file: 'src/lib/features/simulations/pipeline/graph.ts',
+		file: 'src/lib/sims/pipeline/graph.ts',
 		find: "if (older && ordering) return 'stale';",
 		replace: '',
-		tests: ['src/lib/features/simulations/pipeline/pipeline.test.ts']
+		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
 	},
 	{
 		name: 'commit offset before apply',
-		file: 'src/lib/features/simulations/pipeline/system.ts',
+		file: 'src/lib/sims/pipeline/system.ts',
 		find: 'if (!held.buffer.length && message.offset === held.offset) held.buffer = [...message.events];',
 		replace:
 			'if (!held.buffer.length && message.offset === held.offset) {\n\t\t\t\theld.buffer = [...message.events];\n\t\t\t\tthis.groups[regionOf(id)].offsets.set(message.slot, held.offset + held.buffer.length);\n\t\t\t}',
-		tests: ['src/lib/features/simulations/pipeline/pipeline.test.ts']
+		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
 	},
 	{
 		name: 'no follower log check',
-		file: 'src/lib/features/simulations/pipeline/system.ts',
+		file: 'src/lib/sims/pipeline/system.ts',
 		find: '(offset > 0 && replica.log[offset - 1].epoch !== lastEpoch)',
 		replace: 'false',
-		tests: ['src/lib/features/simulations/pipeline/pipeline.test.ts']
+		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
 	},
 	{
 		name: 'no truncation of divergent logs',
-		file: 'src/lib/features/simulations/pipeline/system.ts',
+		file: 'src/lib/sims/pipeline/system.ts',
 		find: 'this.truncate(replica, message.truncate);\n',
 		replace: '',
-		tests: ['src/lib/features/simulations/pipeline/pipeline.test.ts']
+		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
 	},
 	{
 		name: 'mirror advances before ack',
-		file: 'src/lib/features/simulations/pipeline/system.ts',
+		file: 'src/lib/sims/pipeline/system.ts',
 		find: 'mirror.flight[p] = { events: message.events, sent: -Infinity };',
 		replace:
 			'mirror.flight[p] = { events: message.events, sent: -Infinity };\n\t\t\tmirror.offsets[p] += message.events.length;',
-		tests: ['src/lib/features/simulations/pipeline/pipeline.test.ts']
+		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
 	},
 	{
 		name: 'producer drops on timeout',
-		file: 'src/lib/features/simulations/pipeline/system.ts',
+		file: 'src/lib/sims/pipeline/system.ts',
 		find: 'box.sent = box.sent || Math.min(TUNING.batch, box.queue.length);',
 		replace:
 			'if (box.sent) box.queue.splice(0, box.sent);\n\t\t\t\tbox.sent = Math.min(TUNING.batch, box.queue.length);\n\t\t\t\tif (!box.sent) return;',
-		tests: ['src/lib/features/simulations/pipeline/pipeline.test.ts']
+		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
 	},
 	{
 		name: 'clock ignores logical order',
-		file: 'src/lib/features/system/clock.ts',
+		file: 'src/lib/sims/system/clock.ts',
 		find: 'a.wall - b.wall || a.logical - b.logical || a.node.localeCompare(b.node)',
 		replace: 'a.wall - b.wall',
-		tests: ['src/lib/features/simulations/pipeline/pipeline.test.ts']
+		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
 	},
 	{
 		name: 'saturation never reported',
-		file: 'src/lib/features/simulations/pipeline/system.ts',
+		file: 'src/lib/sims/pipeline/system.ts',
 		find: 'recent.every((s) => s.lag > TUNING.backlog)',
 		replace: 'false',
-		tests: ['src/lib/features/simulations/pipeline']
+		tests: ['src/lib/sims/pipeline']
 	},
 	{
 		name: 'one bad sample reads as saturated',
-		file: 'src/lib/features/simulations/pipeline/system.ts',
+		file: 'src/lib/sims/pipeline/system.ts',
 		find: 'recent.every((s) => s.lag > TUNING.backlog)',
 		replace: 'recent.some((s) => s.lag > TUNING.backlog)',
-		tests: ['src/lib/features/simulations/pipeline']
+		tests: ['src/lib/sims/pipeline']
 	},
 	{
 		name: 'rollback holds despite retries',
-		file: 'src/lib/features/blackout/waves.ts',
+		file: 'src/lib/visit/blackout/waves.ts',
 		find: 'if (s.breaker && !s.storm) {',
 		replace: 'if (true) {',
-		tests: ['src/lib/features/blackout']
+		tests: ['src/lib/visit/blackout']
 	},
 	{
 		name: 'idle consumers do work',
-		file: 'src/lib/features/blackout/waves.ts',
+		file: 'src/lib/visit/blackout/waves.ts',
 		find: 'Math.min(s.consumers, FLOOD.partitions) * FLOOD.each',
 		replace: 's.consumers * FLOOD.each',
-		tests: ['src/lib/features/blackout']
+		tests: ['src/lib/visit/blackout']
 	},
 	{
 		name: 'refusing calls counts as a win',
-		file: 'src/lib/features/blackout/waves.ts',
+		file: 'src/lib/visit/blackout/waves.ts',
 		find: 'solved: (s) => s.backlog === 0 && !s.refusing && capacity(s) > arriving(s),',
 		replace: 'solved: (s) => s.backlog === 0,',
-		tests: ['src/lib/features/blackout']
+		tests: ['src/lib/visit/blackout']
 	},
 	{
 		name: 'merging needs no rule',
-		file: 'src/lib/features/blackout/waves.ts',
+		file: 'src/lib/visit/blackout/waves.ts',
 		find: 'if (s.ordered) {\n',
 		replace: 'if (true) {\n',
-		tests: ['src/lib/features/blackout']
+		tests: ['src/lib/visit/blackout']
 	},
 	{
 		name: 'replay works before the fix',
-		file: 'src/lib/features/blackout/waves.ts',
+		file: 'src/lib/visit/blackout/waves.ts',
 		find: 'if (!s.fixed)\n',
 		replace: 'if (false)\n',
-		tests: ['src/lib/features/blackout']
+		tests: ['src/lib/visit/blackout']
 	},
 	{
 		name: 'deleted messages are forgotten',
-		file: 'src/lib/features/blackout/waves.ts',
+		file: 'src/lib/visit/blackout/waves.ts',
 		find: 'solved: (s) => s.fixed && !s.held && !s.stuck && !s.lost,',
 		replace: 'solved: (s) => s.fixed && !s.held && !s.stuck,',
-		tests: ['src/lib/features/blackout']
+		tests: ['src/lib/visit/blackout']
 	},
 	{
 		name: 'the cost of newest-wins goes unsaid',
-		file: 'src/lib/features/blackout/waves.ts',
+		file: 'src/lib/visit/blackout/waves.ts',
 		find: 'only the newest change survives and the other is silently dropped.',
 		replace: 'all is well.',
-		tests: ['src/lib/features/blackout']
+		tests: ['src/lib/visit/blackout']
 	},
 	{
 		name: 'no mercy after two losses',
-		file: 'src/lib/features/blackout/game.ts',
+		file: 'src/lib/visit/blackout/game.ts',
 		find: 'const mercy = this.losses >= MERCY_LOSSES;',
 		replace: 'const mercy = false;',
-		tests: ['src/lib/features/blackout']
+		tests: ['src/lib/visit/blackout']
 	},
 	{
 		name: 'one long frame loses the city',
-		file: 'src/lib/features/blackout/game.ts',
+		file: 'src/lib/visit/blackout/game.ts',
 		find: 'const step = Math.min(MAX_STEP, Math.max(0, dt));',
 		replace: 'const step = dt;',
-		tests: ['src/lib/features/blackout']
+		tests: ['src/lib/visit/blackout']
 	},
 	{
 		name: 'hints without the Line',
-		file: 'src/lib/features/blackout/game.ts',
+		file: 'src/lib/visit/blackout/game.ts',
 		find: "canAsk: this.held.includes('line') && !mercy,",
 		replace: 'canAsk: !mercy,',
-		tests: ['src/lib/features/blackout']
+		tests: ['src/lib/visit/blackout']
 	},
 	{
 		name: 'a reward is taken twice',
-		file: 'src/lib/features/rewards/collection.ts',
+		file: 'src/lib/kit/rewards/collection.ts',
 		find: 'if (!wanted || has(wanted.reward)) return undefined;',
 		replace: 'if (!wanted) return undefined;',
-		tests: ['src/lib/features/rewards', 'src/lib/app/game-commands']
+		tests: ['src/lib/kit/rewards', 'src/lib/app/game-commands']
 	},
 	{
 		name: 'a machine allows any move',
@@ -372,22 +351,22 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'two features depend on each other',
-		file: 'src/lib/features/watcher/hunt-level.ts',
+		file: 'src/lib/kit/watcher/hunt-level.ts',
 		find: "import type { WatcherSnapshot } from './watcher';",
 		replace:
-			"import type { WatcherSnapshot } from './watcher';\nimport type { Sight } from '$lib/features/stealth';",
+			"import type { WatcherSnapshot } from './watcher';\nimport type { Sight } from '$lib/kit/stealth';",
 		tests: ['src/lib/architecture.test.ts']
 	},
 	{
 		name: 'an outsider reaches into a feature',
 		file: 'src/lib/app/publish.ts',
-		find: "from '$lib/features/watcher';",
-		replace: "from '$lib/features/watcher/watcher';",
+		find: "from '$lib/kit/watcher';",
+		replace: "from '$lib/kit/watcher/watcher';",
 		tests: ['src/lib/architecture.test.ts']
 	},
 	{
 		name: 'a feature’s rules bring in a screen',
-		file: 'src/lib/features/watcher/index.ts',
+		file: 'src/lib/kit/watcher/index.ts',
 		find: "export { huntLevel } from './hunt-level';",
 		replace:
 			"export { huntLevel } from './hunt-level';\nexport { default as Hud } from './Hud.svelte';",
@@ -395,87 +374,87 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a feature’s rules bring in 3D',
-		file: 'src/lib/features/watcher/index.ts',
+		file: 'src/lib/kit/watcher/index.ts',
 		find: "export { huntLevel } from './hunt-level';",
 		replace: "export { huntLevel } from './hunt-level';\nexport { WatcherEye } from './eye';",
 		tests: ['src/lib/architecture.test.ts']
 	},
 	{
 		name: 'the plain résumé loads the game',
-		file: 'src/lib/features/resume/ResumeTerminal.svelte',
+		file: 'src/lib/resume/ResumeTerminal.svelte',
 		find: "import { onMount, untrack } from 'svelte';",
 		replace: "import { onMount, untrack } from 'svelte';\n\timport { experience } from '$lib/app';",
 		tests: ['src/lib/architecture.test.ts']
 	},
 	{
 		name: 'the eye never turns',
-		file: 'src/lib/features/stealth/sweep.ts',
+		file: 'src/lib/kit/stealth/sweep.ts',
 		find: 'if (this.elapsed < SWEEP[sight]) return;',
 		replace: 'return;',
-		tests: ['src/lib/features/stealth']
+		tests: ['src/lib/kit/stealth']
 	},
 	{
 		name: 'a turn is never forgiven',
-		file: 'src/lib/features/stealth/sweep.ts',
+		file: 'src/lib/kit/stealth/sweep.ts',
 		find: "return sight !== 'clear' && (this.before !== 'clear' || this.elapsed >= REACTION_GRACE);",
 		replace: "return sight !== 'clear';",
-		tests: ['src/lib/features/stealth']
+		tests: ['src/lib/kit/stealth']
 	},
 	{
 		name: 'resetting forgets the time already spent',
-		file: 'src/lib/features/stealth/sweep.ts',
+		file: 'src/lib/kit/stealth/sweep.ts',
 		find: "\t\t\t\t\tthis.elapsed = 0;\n\t\t\t\t\treturn sight === 'clear'",
 		replace: "\t\t\t\t\treturn sight === 'clear'",
-		tests: ['src/lib/features/stealth']
+		tests: ['src/lib/kit/stealth']
 	},
 	{
 		name: 'a move on the approach is never caught',
-		file: 'src/lib/features/opening/story.ts',
+		file: 'src/lib/visit/story/story.ts',
 		find: 'if (this.sweep.seen && !unseen && this.catches < MERCY) {',
 		replace: 'if (false) {',
-		tests: ['src/lib/features/opening']
+		tests: ['src/lib/visit/story']
 	},
 	{
 		name: 'skipping does nothing',
-		file: 'src/lib/features/opening/story.ts',
+		file: 'src/lib/visit/story/story.ts',
 		find: 'skip: () => this.skipping(),',
 		replace: 'skip: () => {},',
-		tests: ['src/lib/features/opening']
+		tests: ['src/lib/visit/story']
 	},
 	{
 		name: 'the crew\u2019s tips never expire',
-		file: 'src/lib/features/opening/story.ts',
+		file: 'src/lib/visit/story/story.ts',
 		find: 'if ((this.tipLeft -= Math.min(MAX_STEP, dt)) <= 0) return this.hush();',
 		replace: '',
-		tests: ['src/lib/features/opening']
+		tests: ['src/lib/visit/story']
 	},
 	{
 		name: 'the briefing can be skipped',
-		file: 'src/lib/features/blackout/game.ts',
+		file: 'src/lib/visit/blackout/game.ts',
 		find: "proceed: () => 'fight'",
 		replace: "proceed: () => 'review'",
-		tests: ['src/lib/features/blackout']
+		tests: ['src/lib/visit/blackout']
 	},
 	{
 		name: 'a challenge never times out',
-		file: 'src/lib/features/watcher/watcher.ts',
+		file: 'src/lib/kit/watcher/watcher.ts',
 		find: 'if (remaining <= 0) return this.failed();',
 		replace: '',
-		tests: ['src/lib/features/watcher']
+		tests: ['src/lib/kit/watcher']
 	},
 	{
 		name: 'a ghost is still challenged',
-		file: 'src/lib/features/watcher/watcher.ts',
+		file: 'src/lib/kit/watcher/watcher.ts',
 		find: "if (ghost) this.phases.send({ type: 'escape' });",
 		replace: '',
-		tests: ['src/lib/features/watcher']
+		tests: ['src/lib/kit/watcher']
 	},
 	{
 		name: 'a trace can be dismissed',
-		file: 'src/lib/features/watcher/watcher.ts',
+		file: 'src/lib/kit/watcher/watcher.ts',
 		find: '\t\t\t\t\t\ttick: () => {},\n\t\t\t\t\t\tdismiss: () => {},',
 		replace: '\t\t\t\t\t\ttick: () => {},',
-		tests: ['src/lib/features/watcher']
+		tests: ['src/lib/kit/watcher']
 	},
 	{
 		name: 'a busy child still takes its parent\u2019s events',
@@ -489,7 +468,7 @@ export const MUTATIONS = [
 		file: 'src/lib/core/machine.ts',
 		find: '\t\t\tthis.listeners.forEach((listener) => listener({ machine: this.id, from, to: this.initial }));\n',
 		replace: '',
-		tests: ['src/lib/core', 'src/lib/features/blackout', 'src/lib/app']
+		tests: ['src/lib/core', 'src/lib/visit/blackout', 'src/lib/app']
 	},
 	{
 		name: 'the stance never comes home',
@@ -514,405 +493,405 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a second scan starts over the first',
-		file: 'src/lib/features/identity/verify.ts',
+		file: 'src/lib/kit/identity/verify.ts',
 		find: '\t\t\t\trequest: () => {},',
 		replace: "\t\t\t\trequest: () => 'idle',",
-		tests: ['src/lib/features/identity']
+		tests: ['src/lib/kit/identity']
 	},
 	{
 		name: 'a ledger shard keeps two members in one zone',
-		file: 'src/lib/features/topology/topology.ts',
+		file: 'src/lib/sims/topology/topology.ts',
 		find: 'for (const zone of EAST_ZONES) {\n\t\t\t\tconst id',
 		replace:
 			"for (const zone of service.shards ? (['a', 'a', 'c'] as const) : EAST_ZONES) {\n\t\t\t\tconst id",
-		tests: ['src/lib/features/topology']
+		tests: ['src/lib/sims/topology']
 	},
 	{
 		name: 'a street carries no dependency',
-		file: 'src/lib/features/topology/topology.ts',
+		file: 'src/lib/sims/topology/topology.ts',
 		find: "{ from: 'cache', to: 'ledger', kind: 'street' },",
 		replace:
 			"{ from: 'cache', to: 'ledger', kind: 'street' },\n\t{ from: 'ingress', to: 'ledger', kind: 'street' },",
-		tests: ['src/lib/features/topology']
+		tests: ['src/lib/sims/topology']
 	},
 	{
 		name: 'the west region can be walked into without the Blackout',
-		file: 'src/lib/features/topology/topology.ts',
+		file: 'src/lib/sims/topology/topology.ts',
 		find: "{ between: ['bridgehead', 'west-bank'], blackoutOnly: true }",
 		replace: "{ between: ['bridgehead', 'west-bank'] }",
-		tests: ['src/lib/features/topology']
+		tests: ['src/lib/sims/topology']
 	},
 	{
 		name: 'a section’s building is cut off from the harbour',
-		file: 'src/lib/features/topology/topology.ts',
+		file: 'src/lib/sims/topology/topology.ts',
 		find: "{ between: ['canals', 'derived-yards'] },",
 		replace: '',
-		tests: ['src/lib/features/topology']
+		tests: ['src/lib/sims/topology']
 	},
 	{
 		name: 'the map opens twice',
-		file: 'src/lib/features/topology/view.ts',
+		file: 'src/lib/sims/topology/view.ts',
 		find: "open: { to: ['closed'], on: { close: () => 'closed' } }",
 		replace: "open: { to: ['closed', 'open'], on: { close: () => 'closed', open: () => 'open' } }",
-		tests: ['src/lib/features/topology']
+		tests: ['src/lib/sims/topology']
 	},
 	{
 		name: 'a set forgets an add that raced a remove',
-		file: 'src/lib/features/system/merge.ts',
+		file: 'src/lib/sims/system/merge.ts',
 		find: 'tags.some((t) => !set.removed.includes(t))',
 		replace: 'tags.every((t) => !set.removed.includes(t))',
-		tests: ['src/lib/features/system/merge']
+		tests: ['src/lib/sims/system/merge']
 	},
 	{
 		name: 'counters add copies instead of taking the larger',
-		file: 'src/lib/features/system/merge.ts',
+		file: 'src/lib/sims/system/merge.ts',
 		find: 'out[n] = Math.max(a[n] ?? 0, b[n] ?? 0);',
 		replace: 'out[n] = (a[n] ?? 0) + (b[n] ?? 0);',
-		tests: ['src/lib/features/system/merge']
+		tests: ['src/lib/sims/system/merge']
 	},
 	{
 		name: 'documents keep versions that were replaced',
-		file: 'src/lib/features/system/merge.ts',
+		file: 'src/lib/sims/system/merge.ts',
 		find: 'if (all.some((o) => o !== s && descends(o.vv, s.vv) && !sameVv(o.vv, s.vv))) continue;',
 		replace: '',
-		tests: ['src/lib/features/system/merge']
+		tests: ['src/lib/sims/system/merge']
 	},
 	{
 		name: 'a zone cut still lets messages through',
-		file: 'src/lib/features/system/network.ts',
+		file: 'src/lib/sims/system/network.ts',
 		find: 'if (pa.zone !== pb.zone && (this.isolated.has(pa.zone) || this.isolated.has(pb.zone)))\n\t\t\treturn false;',
 		replace: '',
-		tests: ['src/lib/features/system/world']
+		tests: ['src/lib/sims/system/world']
 	},
 	{
 		name: 'a message to a dead machine is delivered',
-		file: 'src/lib/features/system/network.ts',
+		file: 'src/lib/sims/system/network.ts',
 		find: 'return due.filter((p) => !p.lost && this.isUp(p.to) && this.reachable(p.from, p.to));',
 		replace: 'return due.filter((p) => !p.lost);',
-		tests: ['src/lib/features/system/world']
+		tests: ['src/lib/sims/system/world']
 	},
 	{
 		name: 'a crash keeps what was in memory',
-		file: 'src/lib/features/system/world.ts',
+		file: 'src/lib/sims/system/world.ts',
 		find: 'this.actors.get(id)?.restart?.(this.contextOf(id));',
 		replace: '',
-		tests: ['src/lib/features/system/world']
+		tests: ['src/lib/sims/system/world']
 	},
 	{
 		name: 'a write is acknowledged before it is committed',
-		file: 'src/lib/features/system/services/ledger.ts',
+		file: 'src/lib/sims/system/services/ledger.ts',
 		find: 'this.group.propose(ctx, id, {\n\t\t\tkey: op.key,',
 		replace:
 			"ctx.send(from, { type: 'res', id, ok: true });\n\t\tthis.group.propose(ctx, id, {\n\t\t\tkey: op.key,",
-		tests: ['src/lib/features/system/city.test', 'src/lib/features/system/services.test']
+		tests: ['src/lib/sims/system/city.test', 'src/lib/sims/system/services.test']
 	},
 	{
 		name: 'a follower answers a read that must be from the leader',
-		file: 'src/lib/features/system/services/ledger.ts',
+		file: 'src/lib/sims/system/services/ledger.ts',
 		find: 'if (strong && !this.group.leadingNow(ctx.now)) {',
 		replace: 'if (false) {',
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'a repeated write is not recognised',
-		file: 'src/lib/features/system/services/ledger.ts',
+		file: 'src/lib/sims/system/services/ledger.ts',
 		find: 'if (this.applied.has(id)) {',
 		replace: 'if (false) {',
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'a write leaves no message in the outbox',
-		file: 'src/lib/features/system/services/ledger.ts',
+		file: 'src/lib/sims/system/services/ledger.ts',
 		find: 'this.outbox.push({ id, key, write, datum, at, poison });',
 		replace: '',
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'the log keeps a repeated event again',
-		file: 'src/lib/features/system/services/log.ts',
+		file: 'src/lib/sims/system/services/log.ts',
 		find: 'if (this.group.has(event.id)) {',
 		replace: 'if (false) {',
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'a lease is given to a second holder while held',
-		file: 'src/lib/features/system/services/control.ts',
+		file: 'src/lib/sims/system/services/control.ts',
 		find: 'if (held && held.expires > ask.at && held.holder !== ask.who) granted = false;',
 		replace: 'if (false) granted = false;',
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'a lease passed on keeps its epoch',
-		file: 'src/lib/features/system/services/control.ts',
+		file: 'src/lib/sims/system/services/control.ts',
 		find: '(held?.epoch ?? 0) + 1',
 		replace: '(held?.epoch ?? 1)',
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'a store takes work from a holder that has been replaced',
-		file: 'src/lib/features/system/services/derived.ts',
+		file: 'src/lib/sims/system/services/derived.ts',
 		find: 'if (epoch < fence) return reply(this.next.get(partition) ?? 0, true);',
 		replace: '',
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'a store takes a record that leaves a gap',
-		file: 'src/lib/features/system/services/derived.ts',
+		file: 'src/lib/sims/system/services/derived.ts',
 		find: 'if (record.offset !== next) break;',
 		replace: '',
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'a store applies a malformed record',
-		file: 'src/lib/features/system/services/derived.ts',
+		file: 'src/lib/sims/system/services/derived.ts',
 		find: 'if (event.poison) return;',
 		replace: '',
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'bulk work is shed last',
-		file: 'src/lib/features/system/services/gateway.ts',
+		file: 'src/lib/sims/system/services/gateway.ts',
 		find: 'shedAt: { bulk: 0.6, normal: 0.85, critical: 1 }',
 		replace: 'shedAt: { bulk: 1, normal: 0.85, critical: 0.6 }',
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'a retry uses a new id',
-		file: 'src/lib/features/system/services/gateway.ts',
+		file: 'src/lib/sims/system/services/gateway.ts',
 		find: 'ctx.send(job.to, job.req);',
 		replace: 'ctx.send(job.to, { ...job.req, id: `${job.req.id}+` });',
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'retries all arrive together',
-		file: 'src/lib/features/system/services/gateway.ts',
+		file: 'src/lib/sims/system/services/gateway.ts',
 		find: 'const wait = ctx.random() * Math.min(',
 		replace: 'const wait = 1 * Math.min(',
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'a failing instance is never given up on',
-		file: 'src/lib/features/system/services/gateway.ts',
+		file: 'src/lib/sims/system/services/gateway.ts',
 		find: 'breakAfter: 5,',
 		replace: 'breakAfter: 5000,',
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'a hot key is read once for each reader',
-		file: 'src/lib/features/system/services/cache.ts',
+		file: 'src/lib/sims/system/services/cache.ts',
 		find: 'if (flight) {',
 		replace: 'if (false) {',
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'every entry expires together',
-		file: 'src/lib/features/system/services/cache.ts',
+		file: 'src/lib/sims/system/services/cache.ts',
 		find: '(1 - CACHE.jitter / 2 + ctx.random() * CACHE.jitter)',
 		replace: '1',
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'an old answer is never served',
-		file: 'src/lib/features/system/services/cache.ts',
+		file: 'src/lib/sims/system/services/cache.ts',
 		find: 'if (old) {',
 		replace: 'if (false) {',
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'a written key stays in the caches',
-		file: 'src/lib/features/system/services/cache.ts',
+		file: 'src/lib/sims/system/services/cache.ts',
 		find: 'this.entries.delete(message.key);',
 		replace: '',
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'the edge takes everything',
-		file: 'src/lib/features/system/services/ingress.ts',
+		file: 'src/lib/sims/system/services/ingress.ts',
 		find: 'if (this.tokens[priority] < 1) {',
 		replace: 'if (this.tokens[priority] < -1e9) {',
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'the edge retries under a new id',
-		file: 'src/lib/features/system/services/ingress.ts',
+		file: 'src/lib/sims/system/services/ingress.ts',
 		find: "ctx.send(to, {\n\t\t\ttype: 'req',\n\t\t\tid,",
 		replace: "ctx.send(to, {\n\t\t\ttype: 'req',\n\t\t\tid: `${id}+`,",
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'the caches are not told a write happened',
-		file: 'src/lib/features/system/services/platform.ts',
+		file: 'src/lib/sims/system/services/platform.ts',
 		find: "for (const cache of idsOf('cache'))",
 		replace: 'for (const cache of [] as string[])',
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'a write is retried under a new id',
-		file: 'src/lib/features/system/services/platform.ts',
+		file: 'src/lib/sims/system/services/platform.ts',
 		find: "const id = req.op.kind === 'write' ? req.id : `${this.self}/${this.n++}`;",
 		replace: 'const id = `${this.self}/${this.n++}`;',
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'a malformed record is never set aside',
-		file: 'src/lib/features/system/services/pump.ts',
+		file: 'src/lib/sims/system/services/pump.ts',
 		find: 'attempts: 3,',
 		replace: 'attempts: 3000,',
-		tests: ['src/lib/features/system/services.test', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/services.test', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'a new leader need not hold what was committed',
-		file: 'src/lib/features/system/safety.ts',
+		file: 'src/lib/sims/system/safety.ts',
 		find: 'missing < 0,',
 		replace: 'true,',
-		tests: ['src/lib/features/system/safety']
+		tests: ['src/lib/sims/system/safety']
 	},
 	{
 		name: 'two leaders in one term go unnoticed',
-		file: 'src/lib/features/system/safety.ts',
+		file: 'src/lib/sims/system/safety.ts',
 		find: '!other || other === node.id,',
 		replace: 'true,',
-		tests: ['src/lib/features/system/safety']
+		tests: ['src/lib/sims/system/safety']
 	},
 	{
 		name: 'an alert for failing requests never fires',
-		file: 'src/lib/features/system/alerts.ts',
+		file: 'src/lib/sims/system/alerts.ts',
 		find: 'if (now.errorRate > SLO.errors)',
 		replace: 'if (false)',
-		tests: ['src/lib/features/system/alerts']
+		tests: ['src/lib/sims/system/alerts']
 	},
 	{
 		name: 'the audit never finds a lost acknowledgement',
-		file: 'src/lib/features/system/audit.ts',
+		file: 'src/lib/sims/system/audit.ts',
 		find: 'city.env.safety.has(`ledger-${shard}`, w.id)',
 		replace: 'true',
-		tests: ['src/lib/features/system/audit']
+		tests: ['src/lib/sims/system/audit']
 	},
 	{
 		name: 'a slot is moved without its data',
-		file: 'src/lib/features/system/services/ledger.ts',
+		file: 'src/lib/sims/system/services/ledger.ts',
 		find: 'const data: [string, Datum][] = [...this.store].filter(([key]) => slotOf(key) === slot);',
 		replace: 'const data: [string, Datum][] = [];',
-		tests: ['src/lib/features/system/rebalance']
+		tests: ['src/lib/sims/system/rebalance']
 	},
 	{
 		name: 'a write repeated after its slot moved is taken twice',
-		file: 'src/lib/features/system/services/ledger.ts',
+		file: 'src/lib/sims/system/services/ledger.ts',
 		find: 'const ids: [string, string][] = [...this.applied].filter(([, key]) => slotOf(key) === slot);',
 		replace: 'const ids: [string, string][] = [];',
-		tests: ['src/lib/features/system/rebalance']
+		tests: ['src/lib/sims/system/rebalance']
 	},
 	{
 		name: 'the old shard keeps a slot it handed over',
-		file: 'src/lib/features/system/services/ledger.ts',
+		file: 'src/lib/sims/system/services/ledger.ts',
 		find: 'this.owned.delete(data.slot);',
 		replace: '',
-		tests: ['src/lib/features/system/rebalance']
+		tests: ['src/lib/sims/system/rebalance']
 	},
 	{
 		name: 'the old shard forgets where a slot went',
-		file: 'src/lib/features/system/services/ledger.ts',
+		file: 'src/lib/sims/system/services/ledger.ts',
 		find: 'this.movedTo.set(data.slot, data.to);',
 		replace: '',
-		tests: ['src/lib/features/system/rebalance']
+		tests: ['src/lib/sims/system/rebalance']
 	},
 	{
 		name: 'a move lets go before the data has landed',
-		file: 'src/lib/features/system/services/rebalance.ts',
+		file: 'src/lib/sims/system/services/rebalance.ts',
 		find: "freeze: 'handoff',",
 		replace: "freeze: 'release',",
-		tests: ['src/lib/features/system/rebalance']
+		tests: ['src/lib/sims/system/rebalance']
 	},
 	{
 		name: 'a write goes on being taken while its slot is frozen',
-		file: 'src/lib/features/system/services/ledger.ts',
+		file: 'src/lib/sims/system/services/ledger.ts',
 		find: 'serves = (slot: number) => this.owned.has(slot) && !this.frozen.has(slot);',
 		replace: 'serves = (slot: number) => this.owned.has(slot);',
-		tests: ['src/lib/features/system/rebalance', 'src/lib/features/system/city.test']
+		tests: ['src/lib/sims/system/rebalance', 'src/lib/sims/system/city.test']
 	},
 	{
 		name: 'a job finished by a machine that lost it is accepted',
-		file: 'src/lib/features/system/services/orchestrator.ts',
+		file: 'src/lib/sims/system/services/orchestrator.ts',
 		find: 'return !!job && !job.done && job.node === node && job.epoch === epoch;',
 		replace: 'return !!job && !job.done;',
-		tests: ['src/lib/features/system/orchestrator']
+		tests: ['src/lib/sims/system/orchestrator']
 	},
 	{
 		name: 'a silent machine is never marked NotReady',
-		file: 'src/lib/features/system/services/orchestrator.ts',
+		file: 'src/lib/sims/system/services/orchestrator.ts',
 		find: 'const ready = !silent.has(id);',
 		replace: 'const ready = true;',
-		tests: ['src/lib/features/system/orchestrator']
+		tests: ['src/lib/sims/system/orchestrator']
 	},
 	{
 		name: 'a new leader judges the fleet before it has heard anyone',
-		file: 'src/lib/features/system/services/orchestrator.ts',
+		file: 'src/lib/sims/system/services/orchestrator.ts',
 		find: 'if (now - since < ORCH.grace) return [];',
 		replace: '',
-		tests: ['src/lib/features/system/orchestrator']
+		tests: ['src/lib/sims/system/orchestrator']
 	},
 	{
 		name: 'the last instance of a service can be cordoned',
-		file: 'src/lib/features/system/services/orchestrator.ts',
+		file: 'src/lib/sims/system/services/orchestrator.ts',
 		find: 'return others.length ? undefined : `no other ${service} would be left serving`;',
 		replace: 'return undefined;',
-		tests: ['src/lib/features/system/orchestrator']
+		tests: ['src/lib/sims/system/orchestrator']
 	},
 	{
 		name: 'a cordoned machine still takes work',
-		file: 'src/lib/features/system/services/agent.ts',
+		file: 'src/lib/sims/system/services/agent.ts',
 		find: "if (!this.cordoned || message.type !== 'req') return false;",
 		replace: 'if (true) return false;',
-		tests: ['src/lib/features/system/orchestrator']
+		tests: ['src/lib/sims/system/orchestrator']
 	},
 	{
 		name: 'a job is placed on a machine that is not ready',
-		file: 'src/lib/features/system/services/orchestrator.ts',
+		file: 'src/lib/sims/system/services/orchestrator.ts',
 		find: 'n.ready && !n.cordoned && !silent.has(id) &&',
 		replace: '!n.cordoned &&',
-		tests: ['src/lib/features/system/orchestrator']
+		tests: ['src/lib/sims/system/orchestrator']
 	},
 	{
 		name: 'the tower is not in the lattice',
-		file: 'src/lib/features/city/spires.ts',
+		file: 'src/lib/visit/city/realm/spires.ts',
 		find: '	tower: {\n		// the control plane',
 		replace: '	towerx: {\n		// the control plane',
-		tests: ['src/lib/features/city/metropolis']
+		tests: ['src/lib/visit/city/realm/metropolis']
 	},
 	{
 		name: 'the tower’s eye is not drawn',
-		file: 'src/lib/features/watcher/eye.ts',
+		file: 'src/lib/kit/watcher/eye.ts',
 		find: 'const drawn = host?.drawn === true;',
 		replace: 'const drawn = false;',
-		tests: ['src/lib/features/watcher/eye']
+		tests: ['src/lib/kit/watcher/eye']
 	},
 	{
 		name: 'the visitor waits inside a door',
-		file: 'src/lib/features/city/nav.ts',
+		file: 'src/lib/visit/city/realm/nav.ts',
 		find: 'return [x - BACK_FROM_DOOR, y - 10, z];',
 		replace: 'return [x, y - 10, z];',
-		tests: ['src/lib/features/city/portals', 'src/lib/features/city/metropolis']
+		tests: ['src/lib/visit/city/realm/portals', 'src/lib/visit/city/realm/metropolis']
 	},
 	{
 		name: 'two doors take the same colour',
-		file: 'src/lib/features/city/portals.ts',
+		file: 'src/lib/visit/city/realm/portals.ts',
 		find: 'export const seedOfDoor = (section: string) => (DOORS.indexOf(section) + 0.5) / DOORS.length;',
 		replace: 'export const seedOfDoor = (section: string) => 0.1;',
-		tests: ['src/lib/features/city/portals']
+		tests: ['src/lib/visit/city/realm/portals']
 	},
 	{
 		name: 'a door has no mouth',
-		file: 'src/lib/features/city/portals.ts',
+		file: 'src/lib/visit/city/realm/portals.ts',
 		find: 'if (d > r || (i + j) % 2 !== 0) continue;',
 		replace: 'continue;',
-		tests: ['src/lib/features/city/portals']
+		tests: ['src/lib/visit/city/realm/portals']
 	},
 	{
 		name: 'a door hangs inside its building',
-		file: 'src/lib/features/city/portals.ts',
+		file: 'src/lib/visit/city/realm/portals.ts',
 		find: 'export const STANDOFF = 16;',
 		replace: 'export const STANDOFF = -6;',
-		tests: ['src/lib/features/city/portals']
+		tests: ['src/lib/visit/city/realm/portals']
 	},
 	{
 		name: 'the world never comes undone going through a door',
@@ -937,60 +916,60 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the terminal leaves for the plain résumé without asking',
-		file: 'src/lib/features/terminal/commands.ts',
+		file: 'src/lib/kit/shell/commands.ts',
 		find: "host.confirm('leave this terminal for the plain résumé page?', () => {",
 		replace: "((q: string, go: () => void) => go())('', () => {",
-		tests: ['src/lib/features/terminal/commands']
+		tests: ['src/lib/kit/shell/commands']
 	},
 	{
 		name: 'the résumé page goes to the game without asking',
-		file: 'src/lib/features/resume/resume-commands.ts',
+		file: 'src/lib/resume/resume-commands.ts',
 		find: "host.confirm('leave this page for the interactive terminal version?', host.hack)",
 		replace: 'host.hack()',
-		tests: ['src/lib/features/resume/resume-commands']
+		tests: ['src/lib/resume/resume-commands']
 	},
 	{
 		name: 'anything typed is taken for a yes',
-		file: 'src/lib/features/terminal/confirm.ts',
+		file: 'src/lib/kit/shell/confirm.ts',
 		find: "if (word === 'y' || word === 'yes') {",
 		replace: 'if (true) {',
-		tests: ['src/lib/features/terminal/terminal', 'src/lib/features/terminal/commands']
+		tests: ['src/lib/kit/shell/terminal', 'src/lib/kit/shell/commands']
 	},
 	{
 		name: 'cd ~/resume leaves without asking',
-		file: 'src/lib/features/terminal/commands.ts',
+		file: 'src/lib/kit/shell/commands.ts',
 		find: 'leave: { resume: leaveForResume }',
 		replace: 'leave: { resume: host.resume }',
-		tests: ['src/lib/features/terminal/commands']
+		tests: ['src/lib/kit/shell/commands']
 	},
 	{
 		name: 'cd ~/hack is allowed in the game',
-		file: 'src/lib/features/terminal/shell-fs.ts',
+		file: 'src/lib/kit/shell/shell-fs.ts',
 		find: 'return host.leave?.[way]\n',
 		replace: 'return true\n',
-		tests: ['src/lib/features/terminal/commands']
+		tests: ['src/lib/kit/shell/commands']
 	},
 	{
 		name: 'a pod ignores whether its machine is up',
-		file: 'src/lib/features/city/pods.ts',
+		file: 'src/lib/visit/city/realm/pods.ts',
 		find: 'm.up && m.lit ? 1 : 0.04,',
 		replace: 'm.lit ? 1 : 0.04,',
-		tests: ['src/lib/features/city/pods']
+		tests: ['src/lib/visit/city/realm/pods']
 	},
 	{
 		name: 'two machines share a pod’s state',
-		file: 'src/lib/features/city/pods.ts',
+		file: 'src/lib/visit/city/realm/pods.ts',
 		find: 'export const seedOfPod = (index: number) => (index + 0.5) / POD_SLOTS;',
 		replace:
 			'export const seedOfPod = (index: number) => (Math.floor(index / 2) + 0.5) / POD_SLOTS;',
-		tests: ['src/lib/features/city/pods']
+		tests: ['src/lib/visit/city/realm/pods']
 	},
 	{
 		name: 'a door is also a pod',
-		file: 'src/lib/features/city/pods.ts',
+		file: 'src/lib/visit/city/realm/pods.ts',
 		find: 'return BUILDINGS.filter((b) => !doors.includes(b.machine));',
 		replace: 'return BUILDINGS.filter((b) => b.machine.length > 0);',
-		tests: ['src/lib/features/city/pods']
+		tests: ['src/lib/visit/city/realm/pods']
 	},
 	{
 		name: 'the pods’ table of states is never sent',
@@ -1001,31 +980,31 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the frame counter counts the wrong window',
-		file: 'src/lib/features/terminal/fps.ts',
+		file: 'src/lib/kit/shell/fps.ts',
 		find: 'const fps = (this.frames * 1000) / elapsed;',
 		replace: 'const fps = (this.frames * 500) / elapsed;',
-		tests: ['src/lib/features/terminal/fps']
+		tests: ['src/lib/kit/shell/fps']
 	},
 	{
 		name: 'a slow game is called good',
-		file: 'src/lib/features/terminal/fps.ts',
+		file: 'src/lib/kit/shell/fps.ts',
 		find: "export const toneOf = (fps: number): Tone => (fps >= 50 ? 'good' : fps >= 30 ? 'warn' : 'bad');",
 		replace: "export const toneOf = (fps: number): Tone => 'good';",
-		tests: ['src/lib/features/terminal/fps']
+		tests: ['src/lib/kit/shell/fps']
 	},
 	{
 		name: 'the clouds sink to the rooftops',
-		file: 'src/lib/features/city/spires.ts',
+		file: 'src/lib/visit/city/realm/spires.ts',
 		find: 'y: 300 + next() * 240,',
 		replace: 'y: 60 + next() * 100,',
-		tests: ['src/lib/features/city/metropolis']
+		tests: ['src/lib/visit/city/realm/metropolis']
 	},
 	{
 		name: 'a way runs through a ward’s spire',
-		file: 'src/lib/features/city/streets.ts',
+		file: 'src/lib/visit/city/realm/streets.ts',
 		find: 'export const CLEAR = 30;',
 		replace: 'export const CLEAR = 0;',
-		tests: ['src/lib/features/city/metropolis']
+		tests: ['src/lib/visit/city/realm/metropolis']
 	},
 	{
 		name: 'skipping a trip through a door does nothing',
@@ -1036,52 +1015,52 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a street shows no traffic however busy',
-		file: 'src/lib/features/city/streets.ts',
+		file: 'src/lib/visit/city/realm/streets.ts',
 		find: ': 0.3 + 0.7 * Math.min(1, m.rate / BUSIEST);',
 		replace: ': 0.3;',
-		tests: ['src/lib/features/city/streets']
+		tests: ['src/lib/visit/city/realm/streets']
 	},
 	{
 		name: 'a refusal does not heat a street',
-		file: 'src/lib/features/city/streets.ts',
+		file: 'src/lib/visit/city/realm/streets.ts',
 		find: 'Math.min(0.6, m.failures * 0.25)',
 		replace: '0',
-		tests: ['src/lib/features/city/streets']
+		tests: ['src/lib/visit/city/realm/streets']
 	},
 	{
 		name: 'the heartbeat never fades',
-		file: 'src/lib/features/city/pods.ts',
+		file: 'src/lib/visit/city/realm/pods.ts',
 		find: 'm.up ? Math.max(0, 1 - m.sinceBeat / 0.9) ** 2 : 0,',
 		replace: 'm.up ? 1 : 0,',
-		tests: ['src/lib/features/city/pods']
+		tests: ['src/lib/visit/city/realm/pods']
 	},
 	{
 		name: 'a moving slot stays where it was',
-		file: 'src/lib/features/city/slots.ts',
+		file: 'src/lib/visit/city/realm/slots.ts',
 		find: 'targets[move.slot] = at as Vec3Tuple;',
 		replace: '',
-		tests: ['src/lib/features/city/slots']
+		tests: ['src/lib/visit/city/realm/slots']
 	},
 	{
 		name: 'traffic is counted in the wrong wards',
-		file: 'src/lib/features/system/telemetry.ts',
+		file: 'src/lib/sims/system/telemetry.ts',
 		find: 'const [a, b] = [machineOf(from).ward, machineOf(to).ward];',
 		replace: 'const [a, b] = [machineOf(from).ward, machineOf(from).ward];',
-		tests: ['src/lib/features/system/telemetry']
+		tests: ['src/lib/sims/system/telemetry']
 	},
 	{
 		name: 'a traced request is lost at the cache',
-		file: 'src/lib/features/system/services/cache.ts',
+		file: 'src/lib/sims/system/services/cache.ts',
 		find: 'trace: flight.trace',
 		replace: 'trace: undefined',
-		tests: ['src/lib/features/system/telemetry']
+		tests: ['src/lib/sims/system/telemetry']
 	},
 	{
 		name: 'the map calls a dead machine well',
-		file: 'src/lib/features/system/live.ts',
+		file: 'src/lib/sims/system/live.ts',
 		find: 'state: !this.isUp(m.id)',
 		replace: 'state: false',
-		tests: ['src/lib/features/city/metropolis']
+		tests: ['src/lib/visit/city/realm/metropolis']
 	},
 	{
 		name: 'the world is drawn in coming out instead of thrown away',
@@ -1113,24 +1092,24 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the boom comes before the light',
-		file: 'src/lib/features/audio/warp.ts',
+		file: 'src/lib/kit/audio/warp.ts',
 		find: 'const hit = m.cut;',
 		replace: 'const hit = m.lightOn;',
-		tests: ['src/lib/features/audio/warp']
+		tests: ['src/lib/kit/audio/warp']
 	},
 	{
 		name: 'the lightning cracks outside the wormhole',
-		file: 'src/lib/features/audio/warp.ts',
+		file: 'src/lib/kit/audio/warp.ts',
 		find: 'const at = m.formed + random() * (before - m.formed - 0.2);',
 		replace: 'const at = random() * m.total;',
-		tests: ['src/lib/features/audio/warp']
+		tests: ['src/lib/kit/audio/warp']
 	},
 	{
 		name: 'the warp rises when it should fall',
-		file: 'src/lib/features/audio/warp.ts',
+		file: 'src/lib/kit/audio/warp.ts',
 		find: 'from: out ? 3600 : 400,\n		to: out ? 380 : 4200,',
 		replace: 'from: 400,\n		to: 4200,',
-		tests: ['src/lib/features/audio/warp']
+		tests: ['src/lib/kit/audio/warp']
 	},
 	{
 		name: 'a trip through a door plays the old whoosh',
@@ -1162,87 +1141,87 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the arrival follows on without a breath of quiet',
-		file: 'src/lib/features/audio/warp.ts',
+		file: 'src/lib/kit/audio/warp.ts',
 		find: 'const hush = 0.12;',
 		replace: 'const hush = -2;',
-		tests: ['src/lib/features/audio/warp']
+		tests: ['src/lib/kit/audio/warp']
 	},
 	{
 		name: 'the ways ignore the pods and doors',
-		file: 'src/lib/features/city/nav.ts',
+		file: 'src/lib/visit/city/realm/nav.ts',
 		find: '[...allPodCells(), ...portalCells()].forEach(put);',
 		replace: '',
-		tests: ['src/lib/features/city/nav']
+		tests: ['src/lib/visit/city/realm/nav']
 	},
 	{
 		name: 'the visitor arrives before it has got there',
-		file: 'src/lib/features/city/avatar.ts',
+		file: 'src/lib/visit/city/realm/avatar.ts',
 		find: 'if (where.done || travelled >= total) arrive();',
 		replace: 'if (where.done || travelled >= total * 0.5) arrive();',
-		tests: ['src/lib/features/city/avatar']
+		tests: ['src/lib/visit/city/realm/avatar']
 	},
 	{
 		name: 'a ride can be stopped half way',
-		file: 'src/lib/features/city/avatar.ts',
+		file: 'src/lib/visit/city/realm/avatar.ts',
 		find: "if (!machine.is('walking') || !target) return false;",
 		replace: 'if (!target) return false;',
-		tests: ['src/lib/features/city/avatar']
+		tests: ['src/lib/visit/city/realm/avatar']
 	},
 	{
 		name: 'the visitor walks backwards',
-		file: 'src/lib/features/city/nav.ts',
+		file: 'src/lib/visit/city/realm/nav.ts',
 		find: 'heading: Math.atan2(b[0] - a[0], b[2] - a[2]),',
 		replace: 'heading: Math.atan2(a[0] - b[0], a[2] - b[2]),',
-		tests: ['src/lib/features/city/avatar']
+		tests: ['src/lib/visit/city/realm/avatar']
 	},
 	{
 		name: 'enter goes in at any place',
-		file: 'src/lib/features/city/serve.ts',
+		file: 'src/lib/visit/city/realm/serve.ts',
 		find: "return there?.kind === 'door'",
 		replace: 'return there',
-		tests: ['src/lib/features/city/metropolis']
+		tests: ['src/lib/visit/city/realm/metropolis']
 	},
 	{
 		name: 'the last step is not the goal of a puzzle',
-		file: 'src/lib/features/hub/puzzle.ts',
+		file: 'src/lib/visit/city/hub/puzzle.ts',
 		find: "spec.steps.at(-1)!.done(world)\n			? 'solved'",
 		replace: "false\n			? 'solved'",
-		tests: ['src/lib/features/hub/hub']
+		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'the way is open before the puzzle is solved',
-		file: 'src/lib/features/hub/hub.ts',
+		file: 'src/lib/visit/city/hub/hub.ts',
 		find: 'if (!shut.length) return undefined;',
 		replace: 'return undefined;',
-		tests: ['src/lib/features/hub/hub']
+		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'a disk mounted in the wrong place solves the causeway',
-		file: 'src/lib/features/hub/chapters.ts',
+		file: 'src/lib/visit/city/hub/chapters.ts',
 		find: "w.mounted('/dev/causeway', '/mnt/causeway')",
 		replace: "w.mounted('/dev/causeway')",
-		tests: ['src/lib/features/hub/hub']
+		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'skip works when there is nothing to skip',
-		file: 'src/lib/features/hub/hub.ts',
+		file: 'src/lib/visit/city/hub/hub.ts',
 		find: "if (!c || !chapter.is('here', 'investigating')) return ['there is nothing to skip here.'];",
 		replace: "if (!c) return ['there is nothing to skip here.'];",
-		tests: ['src/lib/features/hub/hub']
+		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'every tile of the way stands at once',
-		file: 'src/lib/features/city/terrain.ts',
+		file: 'src/lib/visit/city/realm/terrain.ts',
 		find: '(g.whole || (tile.d >= g.player - TERRAIN.behind && tile.d <= g.player + TERRAIN.ahead))',
 		replace: 'true',
-		tests: ['src/lib/features/city/terrain']
+		tests: ['src/lib/visit/city/realm/terrain']
 	},
 	{
 		name: 'a tile rises the instant it is called',
-		file: 'src/lib/features/city/terrain.ts',
+		file: 'src/lib/visit/city/realm/terrain.ts',
 		find: 'const k = dt / TERRAIN.rise;',
 		replace: 'const k = 1;',
-		tests: ['src/lib/features/city/terrain']
+		tests: ['src/lib/visit/city/realm/terrain']
 	},
 	{
 		name: 'the head turns the camera round its target in first person',
@@ -1254,101 +1233,101 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the journey is never told the visitor has arrived',
-		file: 'src/lib/features/city/serve.ts',
+		file: 'src/lib/visit/city/realm/serve.ts',
 		find: 'journey?.arrived(node);',
 		replace: '',
-		tests: ['src/lib/features/city/metropolis']
+		tests: ['src/lib/visit/city/realm/metropolis']
 	},
 	{
 		name: 'the next chapter never begins',
-		file: 'src/lib/features/hub/hub.ts',
+		file: 'src/lib/visit/city/hub/hub.ts',
 		find: "next: () => (CHAPTERS[index] ? 'here' : undefined)",
 		replace: 'next: () => undefined',
-		tests: ['src/lib/features/hub/hub']
+		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'a way past a shut chapter is not noticed',
-		file: 'src/lib/features/hub/hub.ts',
+		file: 'src/lib/visit/city/hub/hub.ts',
 		find: 'const shut = crossings(from, to).filter((c) => !opened(c));',
 		replace: 'const shut = crossings(from, to).filter(() => false);',
-		tests: ['src/lib/features/hub/hub']
+		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'any port answers a knock',
-		file: 'src/lib/features/hub/world.ts',
+		file: 'src/lib/visit/city/hub/world.ts',
 		find: "if (port === GATEWAY_PORT && this.active.has('gateway')) {",
 		replace: "if (this.active.has('gateway')) {",
-		tests: ['src/lib/features/hub/hub']
+		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'a unit starts without what it requires',
-		file: 'src/lib/features/hub/world.ts',
+		file: 'src/lib/visit/city/hub/world.ts',
 		find: 'if (missing.length)',
 		replace: 'if (false)',
-		tests: ['src/lib/features/hub/hub']
+		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'one replica is enough for the ledger',
-		file: 'src/lib/features/hub/chapters.ts',
+		file: 'src/lib/visit/city/hub/chapters.ts',
 		find: 'w.quorum() >= 2',
 		replace: 'w.quorum() >= 1',
-		tests: ['src/lib/features/hub/hub']
+		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'the canal is eased with the relay still running',
-		file: 'src/lib/features/hub/chapters.ts',
+		file: 'src/lib/visit/city/hub/chapters.ts',
 		find: "done: (w: HubWorld) => !w.stuck && !w.active.has('producer'),",
 		replace: 'done: (w: HubWorld) => !w.stuck,',
-		tests: ['src/lib/features/hub/hub']
+		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'a restart does not unstick the consumer',
-		file: 'src/lib/features/hub/world.ts',
+		file: 'src/lib/visit/city/hub/world.ts',
 		find: "if (verb === 'restart' && name === 'consumer') this.stuck = false;",
 		replace: '',
-		tests: ['src/lib/features/hub/hub']
+		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'a replay does not bring the index to the head',
-		file: 'src/lib/features/hub/world.ts',
+		file: 'src/lib/visit/city/hub/world.ts',
 		find: 'this.applied = INDEX.head;',
 		replace: 'this.applied = start;',
-		tests: ['src/lib/features/hub/hub']
+		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'a key anyone can read is accepted',
-		file: 'src/lib/features/hub/world.ts',
+		file: 'src/lib/visit/city/hub/world.ts',
 		find: "if (mode !== '600' && mode !== '400')",
 		replace: 'if (false)',
-		tests: ['src/lib/features/hub/hub']
+		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'wards are packed on top of each other',
-		file: 'src/lib/features/city/plan.ts',
+		file: 'src/lib/visit/city/realm/plan.ts',
 		find: 'export const PITCH = { x: 200, z: 176 } as const;',
 		replace: 'export const PITCH = { x: 40, z: 176 } as const;',
-		tests: ['src/lib/features/city/plan']
+		tests: ['src/lib/visit/city/realm/plan']
 	},
 	{
 		name: 'a machine is drawn in the wrong zone colour',
-		file: 'src/lib/features/city/pods.ts',
+		file: 'src/lib/visit/city/realm/pods.ts',
 		find: 'b: 1 / 3,',
 		replace: 'b: 0.9,',
-		tests: ['src/lib/features/city/pods']
+		tests: ['src/lib/visit/city/realm/pods']
 	},
 	{
 		name: 'losing a zone loses nothing',
-		file: 'src/lib/features/system/live.ts',
+		file: 'src/lib/sims/system/live.ts',
 		find: 'world.killZone(zone);',
 		replace: '',
-		tests: ['src/lib/features/city/metropolis']
+		tests: ['src/lib/visit/city/realm/metropolis']
 	},
 	{
 		name: 'one frame can run the city for ever',
-		file: 'src/lib/features/system/live.ts',
+		file: 'src/lib/sims/system/live.ts',
 		find: 'const MAX_FRAME = 0.1;',
 		replace: 'const MAX_FRAME = 100;',
-		tests: ['src/lib/features/city/metropolis']
+		tests: ['src/lib/visit/city/realm/metropolis']
 	},
 	{
 		name: 'the fight can start during the opening',
@@ -1366,73 +1345,73 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a door in the ward is not getting there',
-		file: 'src/lib/features/hub/hub.ts',
+		file: 'src/lib/visit/city/hub/hub.ts',
 		find: 'const reached = ward === landmark(c.to).ward;',
 		replace: 'const reached = node === c.to;',
-		tests: ['src/lib/features/hub/hub']
+		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'the summit is just another plaza',
-		file: 'src/lib/features/hub/hub.ts',
+		file: 'src/lib/visit/city/hub/hub.ts',
 		find: "kind === 'summit' ? 'finale' : 'chapter'",
 		replace: "'chapter'",
-		tests: ['src/lib/features/hub/hub']
+		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'a building is pointed out every time',
-		file: 'src/lib/features/hub/hub.ts',
+		file: 'src/lib/visit/city/hub/hub.ts',
 		find: 'if (shown.has(section) || ',
 		replace: 'if (',
-		tests: ['src/lib/features/hub/hub']
+		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'a ghost hears every way it went past rise',
-		file: 'src/lib/features/hub/hub.ts',
+		file: 'src/lib/visit/city/hub/hub.ts',
 		find: 'if (behind) return;',
 		replace: '',
-		tests: ['src/lib/features/hub/hub']
+		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'the tower can be climbed from anywhere',
-		file: 'src/lib/features/city/serve.ts',
+		file: 'src/lib/visit/city/realm/serve.ts',
 		find: "if (body.node !== 'plaza:tower')",
 		replace: 'if (!body)',
-		tests: ['src/lib/features/city/metropolis']
+		tests: ['src/lib/visit/city/realm/metropolis']
 	},
 	{
 		name: 'the signal never goes quiet',
-		file: 'src/lib/features/city/serve.ts',
+		file: 'src/lib/visit/city/realm/serve.ts',
 		find: 'if (signal && landmark(node).ward === signal.to) sound(undefined);',
 		replace: '',
-		tests: ['src/lib/features/city/metropolis']
+		tests: ['src/lib/visit/city/realm/metropolis']
 	},
 	{
 		name: 'the signal runs along the last street, not the first',
-		file: 'src/lib/features/city/serve.ts',
+		file: 'src/lib/visit/city/realm/serve.ts',
 		find: 'const to = wayTo(from, goal)![0];',
 		replace: 'const to = wayTo(from, goal)!.at(-1)!;',
-		tests: ['src/lib/features/city/metropolis']
+		tests: ['src/lib/visit/city/realm/metropolis']
 	},
 	{
 		name: 'the ground stays up in front of a door',
-		file: 'src/lib/features/city/terrain.ts',
+		file: 'src/lib/visit/city/realm/terrain.ts',
 		find: '!g.aside &&',
 		replace: '',
-		tests: ['src/lib/features/city/terrain']
+		tests: ['src/lib/visit/city/realm/terrain']
 	},
 	{
 		name: 'waiting at a door sinks nothing',
-		file: 'src/lib/features/hub/hub.ts',
+		file: 'src/lib/visit/city/hub/hub.ts',
 		find: 'rising[way].aside = true;',
 		replace: 'rising[way].aside = false;',
-		tests: ['src/lib/features/hub/hub']
+		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'the ways have sunk when seen from the summit',
-		file: 'src/lib/features/hub/hub.ts',
+		file: 'src/lib/visit/city/hub/hub.ts',
 		find: 'for (const way of waves.keys()) rising[way].whole = true;',
 		replace: '',
-		tests: ['src/lib/features/hub/hub']
+		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'dust is built as whole cells',
@@ -1467,21 +1446,21 @@ export const MUTATIONS = [
 		file: 'src/lib/engine/voxels/place-skin.ts',
 		find: 'if (this.changed) this.skin.setStates(this.table);',
 		replace: '',
-		tests: ['src/lib/features/places']
+		tests: ['src/lib/visit/city/places']
 	},
 	{
 		name: 'hidden files show before they are turned up',
-		file: 'src/lib/features/places/place-realm.ts',
+		file: 'src/lib/visit/city/places/place-realm.ts',
 		find: 'this.heat.get(path) ?? 0, this.present(path));',
 		replace: 'this.heat.get(path) ?? 0, true);',
-		tests: ['src/lib/features/places']
+		tests: ['src/lib/visit/city/places']
 	},
 	{
 		name: 'the labels of a place stay small',
-		file: 'src/lib/features/places/place-realm.ts',
+		file: 'src/lib/visit/city/places/place-realm.ts',
 		find: 'at: this.grown(marker.at)',
 		replace: 'at: marker.at',
-		tests: ['src/lib/features/places']
+		tests: ['src/lib/visit/city/places']
 	},
 	{
 		name: 'spires grow inside a place',
@@ -1492,234 +1471,234 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a speaker keeps both arms down as well',
-		file: 'src/lib/features/opening/safehouse.ts',
+		file: 'src/lib/visit/later/safehouse.ts',
 		find: 'this.cells.setGroup(resting, 0, !speaking);',
 		replace: 'this.cells.setGroup(resting, 0, true);',
-		tests: ['src/lib/features/opening/safehouse']
+		tests: ['src/lib/visit/later/safehouse']
 	},
 	{
 		name: 'the pulses of a dead way still burn',
-		file: 'src/lib/features/city/streets.ts',
+		file: 'src/lib/visit/city/realm/streets.ts',
 		find: 'm.alive ? 3 + 4 * m.heat : 0.03',
 		replace: '3 + 4 * m.heat',
-		tests: ['src/lib/features/city/streets']
+		tests: ['src/lib/visit/city/realm/streets']
 	},
 	{
 		name: 'an ambush is sprung in the safe spell',
-		file: 'src/lib/features/watcher/watcher.ts',
+		file: 'src/lib/kit/watcher/watcher.ts',
 		find: 'if (ghost || traced || encounter || this.grace > 0) return false;',
 		replace: 'if (ghost || traced || encounter) return false;',
-		tests: ['src/lib/features/watcher/watcher']
+		tests: ['src/lib/kit/watcher/watcher']
 	},
 	{
 		name: 'the other ways out of an ambush are refused',
-		file: 'src/lib/features/watcher/watcher.ts',
+		file: 'src/lib/kit/watcher/watcher.ts',
 		find: 'if (encounter.also.includes(typed)) {',
 		replace: 'if (false) {',
-		tests: ['src/lib/features/watcher/watcher']
+		tests: ['src/lib/kit/watcher/watcher']
 	},
 	{
 		name: 'less motion still gets a clock',
-		file: 'src/lib/features/watcher/watcher.ts',
+		file: 'src/lib/kit/watcher/watcher.ts',
 		find: 'limit: timed ? timeLimit(phrase) : Infinity',
 		replace: 'limit: timeLimit(phrase)',
-		tests: ['src/lib/features/watcher/watcher']
+		tests: ['src/lib/kit/watcher/watcher']
 	},
 	{
 		name: 'a frozen visitor walks on',
-		file: 'src/lib/features/city/avatar.ts',
+		file: 'src/lib/visit/city/realm/avatar.ts',
 		find: 'if (!target || held) return;',
 		replace: 'if (!target) return;',
-		tests: ['src/lib/features/city/avatar']
+		tests: ['src/lib/visit/city/realm/avatar']
 	},
 	{
 		name: 'landmarks passed are forgotten',
-		file: 'src/lib/features/city/avatar.ts',
+		file: 'src/lib/visit/city/realm/avatar.ts',
 		find: 'if (passed) safe = passed.id;',
 		replace: '',
-		tests: ['src/lib/features/city/avatar']
+		tests: ['src/lib/visit/city/realm/avatar']
 	},
 	{
 		name: 'being thrown back is not told to the journey',
-		file: 'src/lib/features/city/serve.ts',
+		file: 'src/lib/visit/city/realm/serve.ts',
 		find: 'journey?.arrived(back.id);',
 		replace: '',
-		tests: ['src/lib/features/city/metropolis']
+		tests: ['src/lib/visit/city/realm/metropolis']
 	},
 	{
 		name: 'the eyes swing across the city when moved',
-		file: 'src/lib/features/city/metropolis.ts',
+		file: 'src/lib/visit/city/realm/metropolis.ts',
 		find: 'to[2] - from[2]) > MOVED;',
 		replace: 'to[2] - from[2]) > 1000;',
-		tests: ['src/lib/features/city/metropolis']
+		tests: ['src/lib/visit/city/realm/metropolis']
 	},
 	{
 		name: 'a stretch is noticed from a ride',
-		file: 'src/lib/features/ambush/ambush.ts',
+		file: 'src/lib/visit/city/ambush/ambush.ts',
 		find: '!moving() || walker.riding',
 		replace: '!moving()',
-		tests: ['src/lib/features/ambush']
+		tests: ['src/lib/visit/city/ambush']
 	},
 	{
 		name: 'standing still is seen',
-		file: 'src/lib/features/ambush/ambush.ts',
+		file: 'src/lib/visit/city/ambush/ambush.ts',
 		find: 'return here && moving() && sweep.seen ? challenge() : undefined;',
 		replace: 'return here && sweep.seen ? challenge() : undefined;',
-		tests: ['src/lib/features/ambush']
+		tests: ['src/lib/visit/city/ambush']
 	},
 	{
 		name: 'walking straight in is let by',
-		file: 'src/lib/features/ambush/ambush.ts',
+		file: 'src/lib/visit/city/ambush/ambush.ts',
 		find: "while (sweep.sight === 'clear') sweep.sights.send({ type: 'tick', dt: 0.1 });",
 		replace: '',
-		tests: ['src/lib/features/ambush']
+		tests: ['src/lib/visit/city/ambush']
 	},
 	{
 		name: 'every stretch is always watched',
-		file: 'src/lib/features/ambush/ambush.ts',
+		file: 'src/lib/visit/city/ambush/ambush.ts',
 		find: 'const watched = since === undefined || shouldIntercept(since, random);',
 		replace: 'const watched = true;',
-		tests: ['src/lib/features/ambush']
+		tests: ['src/lib/visit/city/ambush']
 	},
 	{
 		name: 'a ghost is still hunted on the way',
-		file: 'src/lib/features/ambush/ambush.ts',
+		file: 'src/lib/visit/city/ambush/ambush.ts',
 		find: "if (ghost()) machine.send({ type: 'call-off' });\n\t\t\telse",
 		replace: 'if (false) {}\n\t\t\telse',
-		tests: ['src/lib/features/ambush']
+		tests: ['src/lib/visit/city/ambush']
 	},
 	{
 		name: 'a stretch is warned of in the safe spell',
-		file: 'src/lib/features/ambush/ambush.ts',
+		file: 'src/lib/visit/city/ambush/ambush.ts',
 		find: 'if (sheltered()) return;',
 		replace: '',
-		tests: ['src/lib/features/ambush']
+		tests: ['src/lib/visit/city/ambush']
 	},
 	{
 		name: 'a drone throws you back like the eye',
-		file: 'src/lib/features/ambush/ambush.ts',
+		file: 'src/lib/visit/city/ambush/ambush.ts',
 		find: "if (zone!.hunter === 'drone') {",
 		replace: 'if (false) {',
-		tests: ['src/lib/features/ambush']
+		tests: ['src/lib/visit/city/ambush']
 	},
 	{
 		name: 'there is always somewhere to hide',
-		file: 'src/lib/features/ambush/ambush.ts',
+		file: 'src/lib/visit/city/ambush/ambush.ts',
 		find: "!eye && zone!.cover ? ['hide', 'skip'] : ['skip']",
 		replace: "!eye ? ['hide', 'skip'] : ['skip']",
-		tests: ['src/lib/features/ambush']
+		tests: ['src/lib/visit/city/ambush']
 	},
 	{
 		name: 'the reeling never ends',
-		file: 'src/lib/features/ambush/ambush.ts',
+		file: 'src/lib/visit/city/ambush/ambush.ts',
 		find: 'if (reeling > 0) return;',
 		replace: 'return;',
-		tests: ['src/lib/features/ambush']
+		tests: ['src/lib/visit/city/ambush']
 	},
 	{
 		name: 'ambushes ignore less motion',
-		file: 'src/lib/features/ambush/ambush.ts',
+		file: 'src/lib/visit/city/ambush/ambush.ts',
 		find: 'timed: !reduced()',
 		replace: 'timed: true',
-		tests: ['src/lib/features/ambush']
+		tests: ['src/lib/visit/city/ambush']
 	},
 	{
 		name: 'a challenge is dropped as soon as it is raised',
-		file: 'src/lib/features/ambush/direct.ts',
+		file: 'src/lib/visit/city/ambush/direct.ts',
 		find: "if (ambush.machine.is('challenged') && !challenging())",
 		replace: "if (ambush.machine.is('challenged'))",
 		tests: ['src/lib/app/director']
 	},
 	{
 		name: 'the beam stays on while the eye looks away',
-		file: 'src/lib/features/ambush/beam.ts',
+		file: 'src/lib/visit/city/ambush/beam.ts',
 		find: "if (!at || sight === 'clear') return undefined;",
 		replace: 'if (!at) return undefined;',
-		tests: ['src/lib/features/ambush']
+		tests: ['src/lib/visit/city/ambush']
 	},
 	{
 		name: 'a watched stretch has no posts',
-		file: 'src/lib/features/city/exposure.ts',
+		file: 'src/lib/visit/city/realm/exposure.ts',
 		find: 'const height = end ? POST : 1;',
 		replace: 'const height = 1;',
-		tests: ['src/lib/features/ambush']
+		tests: ['src/lib/visit/city/ambush']
 	},
 	{
 		name: 'a diving drone never gets close',
-		file: 'src/lib/features/watcher/flight.ts',
+		file: 'src/lib/kit/watcher/flight.ts',
 		find: 'mix(DIVE.far, DIVE.near)',
 		replace: 'DIVE.far',
-		tests: ['src/lib/features/watcher/drones']
+		tests: ['src/lib/kit/watcher/drones']
 	},
 	{
 		name: 'a reward is taken without its errand',
-		file: 'src/lib/features/rewards/collection.ts',
+		file: 'src/lib/kit/rewards/collection.ts',
 		find: 'if (!wanted.ready) return',
 		replace: 'if (false) return',
-		tests: ['src/lib/features/rewards']
+		tests: ['src/lib/kit/rewards']
 	},
 	{
 		name: 'a skipped reward can be skipped again',
-		file: 'src/lib/features/rewards/collection.ts',
+		file: 'src/lib/kit/rewards/collection.ts',
 		find: 'errand(realm) ? hand(rewardFor(realm)!) : undefined',
 		replace: 'rewardFor(realm) ? hand(rewardFor(realm)!) : undefined',
-		tests: ['src/lib/features/rewards']
+		tests: ['src/lib/kit/rewards']
 	},
 	{
 		name: 'reading is remembered into the next visit',
-		file: 'src/lib/features/rewards/collection.ts',
+		file: 'src/lib/kit/rewards/collection.ts',
 		find: 'read.set(new Set());',
 		replace: '',
-		tests: ['src/lib/features/rewards']
+		tests: ['src/lib/kit/rewards']
 	},
 	{
 		name: 'any file counts toward an errand',
-		file: 'src/lib/features/rewards/errands.ts',
+		file: 'src/lib/kit/rewards/errands.ts',
 		find: 'errand.files.filter((path) => read.has(path)).length',
 		replace: 'read.size',
-		tests: ['src/lib/features/rewards']
+		tests: ['src/lib/kit/rewards']
 	},
 	{
 		name: 'one record is enough for the lens',
-		file: 'src/lib/features/rewards/errands.ts',
+		file: 'src/lib/kit/rewards/errands.ts',
 		find: "'highlights.log'),\n\t\t\t\t2,",
 		replace: "'highlights.log'),\n\t\t\t\t1,",
-		tests: ['src/lib/features/rewards']
+		tests: ['src/lib/kit/rewards']
 	},
 	{
 		name: 'any one skill makes the kit',
-		file: 'src/lib/features/rewards/errands.ts',
+		file: 'src/lib/kit/rewards/errands.ts',
 		find: 'matching.length || 1,',
 		replace: '1,',
-		tests: ['src/lib/features/rewards']
+		tests: ['src/lib/kit/rewards']
 	},
 	{
 		name: 'the crew asks over the opening',
-		file: 'src/lib/features/rewards/serve.ts',
+		file: 'src/lib/kit/rewards/serve.ts',
 		find: 'if (errand && !busy())',
 		replace: 'if (errand)',
-		tests: ['src/lib/features/rewards']
+		tests: ['src/lib/kit/rewards']
 	},
 	{
 		name: 'the fight is explained at every reward',
-		file: 'src/lib/features/rewards/dialogue.ts',
+		file: 'src/lib/kit/rewards/dialogue.ts',
 		find: '...(held === 1',
 		replace: '...(held >= 1',
-		tests: ['src/lib/features/rewards']
+		tests: ['src/lib/kit/rewards']
 	},
 	{
 		name: 'reading from outside a place counts',
-		file: 'src/lib/features/terminal/shell-fs.ts',
+		file: 'src/lib/kit/shell/shell-fs.ts',
 		find: 'if (here.length) host.read?.(here);',
 		replace: 'host.read?.(paths);',
-		tests: ['src/lib/features/terminal/shell-fs']
+		tests: ['src/lib/kit/shell/shell-fs']
 	},
 	{
 		name: 'a ward is explained every time',
-		file: 'src/lib/features/hub/hub.ts',
+		file: 'src/lib/visit/city/hub/hub.ts',
 		find: 'if (talk && !talked.has(ward)) {',
 		replace: 'if (talk) {',
-		tests: ['src/lib/features/hub']
+		tests: ['src/lib/visit/city/hub']
 	},
 	{
 		name: 'nobody hears of rewards',
@@ -1765,11 +1744,11 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'half a name is sure already',
-		file: 'src/lib/features/terminal/facing.ts',
+		file: 'src/lib/kit/shell/facing.ts',
 		find: 'const sure = (typed: number, whole: number) => FIRST + (1 - FIRST) * Math.min(1, typed / whole);',
 		replace:
 			'const sure = (typed: number, whole: number) => 1 + typed * 0 + whole * 0 + FIRST * 0;',
-		tests: ['src/lib/features/terminal/facing']
+		tests: ['src/lib/kit/shell/facing']
 	},
 	{
 		name: 'the head snaps to what is typed',
@@ -1794,67 +1773,67 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a place is looked at from above',
-		file: 'src/lib/features/places/place-realm.ts',
+		file: 'src/lib/visit/city/places/place-realm.ts',
 		find: 'own.position[0] + (own.target[0] - own.position[0]) * inward,\n\t\t\tEYE,',
 		replace:
 			'own.position[0] + (own.target[0] - own.position[0]) * inward,\n\t\t\town.position[1],',
-		tests: ['src/lib/features/places']
+		tests: ['src/lib/visit/city/places']
 	},
 	{
 		name: 'steps go on for ever',
-		file: 'src/lib/features/places/place-realm.ts',
+		file: 'src/lib/visit/city/places/place-realm.ts',
 		find: 'Math.max(-ROAM, Math.min(ROAM, v))',
 		replace: 'v',
-		tests: ['src/lib/features/places']
+		tests: ['src/lib/visit/city/places']
 	},
 	{
 		name: 'what is faced is not lit',
-		file: 'src/lib/features/places/place-realm.ts',
+		file: 'src/lib/visit/city/places/place-realm.ts',
 		find: 'const wanted = Math.max(standing, faced);',
 		replace: 'const wanted = standing + faced * 0;',
-		tests: ['src/lib/features/places']
+		tests: ['src/lib/visit/city/places']
 	},
 	{
 		name: 'nobody turns to the speaker',
-		file: 'src/lib/features/opening/safehouse.ts',
+		file: 'src/lib/visit/later/safehouse.ts',
 		find: 'towards(rest, [member.at[0], member.at[1] + 6, member.at[2]], ATTEND)',
 		replace: 'rest',
-		tests: ['src/lib/features/opening/safehouse']
+		tests: ['src/lib/visit/later/safehouse']
 	},
 	{
 		name: 'standing, the neck cranes',
 		file: 'src/lib/engine/cameras/head.ts',
 		find: 'Math.max(CRANE.down, Math.min(CRANE.up, pitch))',
 		replace: 'pitch',
-		tests: ['src/lib/features/city/metropolis']
+		tests: ['src/lib/visit/city/realm/metropolis']
 	},
 	{
 		name: 'looking is measured to a thing’s name, not the thing',
-		file: 'src/lib/features/places/place-realm.ts',
+		file: 'src/lib/visit/city/places/place-realm.ts',
 		find: 'at: this.locate(m.path)!,',
 		replace: 'at: m.at,',
-		tests: ['src/lib/features/places']
+		tests: ['src/lib/visit/city/places']
 	},
 	{
 		name: 'a bare open follows a link that is not there',
-		file: 'src/lib/features/terminal/shell-fs.ts',
+		file: 'src/lib/kit/shell/shell-fs.ts',
 		find: 'if (arg === undefined) return host.log!(true);',
 		replace: 'if (arg === undefined) return;',
-		tests: ['src/lib/features/terminal/shell-fs']
+		tests: ['src/lib/kit/shell/shell-fs']
 	},
 	{
 		name: 'close opens the log',
-		file: 'src/lib/features/terminal/shell-fs.ts',
+		file: 'src/lib/kit/shell/shell-fs.ts',
 		find: 'run: () => host.log!(false)',
 		replace: 'run: () => host.log!(true)',
-		tests: ['src/lib/features/terminal/shell-fs']
+		tests: ['src/lib/kit/shell/shell-fs']
 	},
 	{
 		name: 'the opening forbids the log',
-		file: 'src/lib/features/opening/story.ts',
+		file: 'src/lib/visit/story/story.ts',
 		find: "|| (name === 'open' && !rest.length)",
 		replace: '',
-		tests: ['src/lib/features/opening/story']
+		tests: ['src/lib/visit/story/story']
 	},
 	{
 		name: 'the light stands still on a structure',
@@ -1936,17 +1915,17 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'nothing is told when a puzzle is solved',
-		file: 'src/lib/features/hub/hub.ts',
+		file: 'src/lib/visit/city/hub/hub.ts',
 		find: 'fixes.forEach((f) => f(landmark(c.to).names[0]));',
 		replace: '',
-		tests: ['src/lib/features/hub']
+		tests: ['src/lib/visit/city/hub']
 	},
 	{
 		name: 'taking a reward is not told',
-		file: 'src/lib/features/rewards/serve.ts',
+		file: 'src/lib/kit/rewards/serve.ts',
 		find: "events.emit('rewards.taken', { id: reward.id });",
 		replace: '',
-		tests: ['src/lib/features/rewards']
+		tests: ['src/lib/kit/rewards']
 	},
 	{
 		name: 'hiding stays upright',
@@ -1957,10 +1936,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the intro is flown from above',
-		file: 'src/lib/features/city/intro.ts',
+		file: 'src/lib/visit/city/realm/intro.ts',
 		find: 'const EYES = GROUND + EYE_HEIGHT;',
 		replace: 'const EYES = GROUND + EYE_HEIGHT + 20;',
-		tests: ['src/lib/features/city/intro']
+		tests: ['src/lib/visit/city/realm/intro']
 	},
 	{
 		name: 'being seen moves nothing',
@@ -1978,87 +1957,87 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'nowhere new can be named while walking',
-		file: 'src/lib/features/city/avatar.ts',
+		file: 'src/lib/visit/city/realm/avatar.ts',
 		find: 'const between = stranded ?? (target && { from: origin, to: target, legs, travelled });',
 		replace: 'const between = stranded;',
-		tests: ['src/lib/features/city/avatar']
+		tests: ['src/lib/visit/city/realm/avatar']
 	},
 	{
 		name: 'stopping is a way round a shut way',
-		file: 'src/lib/features/city/serve.ts',
+		file: 'src/lib/visit/city/realm/serve.ts',
 		find: 'journey?.gate(body.node ?? body.safe, goal.id);',
 		replace: 'journey?.gate(body.node, goal.id);',
-		tests: ['src/lib/features/city/metropolis']
+		tests: ['src/lib/visit/city/realm/metropolis']
 	},
 	{
 		name: 'a shut way out can be taken',
-		file: 'src/lib/features/explore/place.ts',
+		file: 'src/lib/kit/explore/place.ts',
 		find: 'if (def.shut?.test.test(word))',
 		replace: 'if (false)',
-		tests: ['src/lib/features/explore', 'src/lib/features/opening/roam']
+		tests: ['src/lib/kit/explore', 'src/lib/visit/street/roam']
 	},
 	{
 		name: 'the doors never open',
-		file: 'src/lib/features/opening/story.ts',
+		file: 'src/lib/visit/story/story.ts',
 		find: "if (r.way) this.steps.send({ type: 'next' });",
 		replace: '',
-		tests: ['src/lib/features/opening/story']
+		tests: ['src/lib/visit/story/story']
 	},
 	{
 		name: 'things are read from afar',
-		file: 'src/lib/features/explore/place.ts',
+		file: 'src/lib/kit/explore/place.ts',
 		find: 'if (thing.spot && thing.spot !== here)',
 		replace: 'if (false)',
-		tests: ['src/lib/features/explore', 'src/lib/features/opening/roam']
+		tests: ['src/lib/kit/explore', 'src/lib/visit/street/roam']
 	},
 	{
 		name: 'the place never walks you',
-		file: 'src/lib/features/explore/explorer.ts',
+		file: 'src/lib/kit/explore/explorer.ts',
 		find: "if (response.walk) this.machine.send({ type: 'walk', to: response.walk });",
 		replace: '',
-		tests: ['src/lib/features/explore', 'src/lib/features/opening/roam']
+		tests: ['src/lib/kit/explore', 'src/lib/visit/street/roam']
 	},
 	{
 		name: 'being found moves you back',
-		file: 'src/lib/features/opening/story.ts',
+		file: 'src/lib/visit/story/story.ts',
 		find: 'return beat.station;',
 		replace: 'return undefined;',
-		tests: ['src/lib/features/opening/story']
+		tests: ['src/lib/visit/story/story']
 	},
 	{
 		name: 'the roam lines are not opened to be read',
-		file: 'src/lib/features/opening/story.ts',
+		file: 'src/lib/visit/story/story.ts',
 		find: "this.emit({ type: 'said', lines: r.lines, error: r.error, show: true });",
 		replace: "this.emit({ type: 'said', lines: r.lines, error: r.error, show: false });",
-		tests: ['src/lib/features/opening/story']
+		tests: ['src/lib/visit/story/story']
 	},
 	{
 		name: 'skip does not get past the break-in',
-		file: 'src/lib/features/intrusion/intrusion.ts',
+		file: 'src/lib/visit/breakin/intrusion.ts',
 		find: "return 'biometric';\n\t\t\t\t\t\t},",
 		replace: 'return undefined;\n\t\t\t\t\t\t},',
-		tests: ['src/lib/features/intrusion']
+		tests: ['src/lib/visit/breakin']
 	},
 	{
 		name: 'any password gets in',
-		file: 'src/lib/features/intrusion/intrusion.ts',
+		file: 'src/lib/visit/breakin/intrusion.ts',
 		find: "line === 'lantern-9'",
 		replace: 'true',
-		tests: ['src/lib/features/intrusion']
+		tests: ['src/lib/visit/breakin']
 	},
 	{
 		name: 'the break-in goes on with a file unread',
-		file: 'src/lib/features/intrusion/intrusion.ts',
+		file: 'src/lib/visit/breakin/intrusion.ts',
 		find: "return { out: DROP[name], on: name === 'creds.bak' };",
 		replace: 'return { out: DROP[name], on: true };',
-		tests: ['src/lib/features/intrusion']
+		tests: ['src/lib/visit/breakin']
 	},
 	{
 		name: 'the buoy is left out of the lattice',
-		file: 'src/lib/features/opening/approach.ts',
+		file: 'src/lib/visit/later/approach.ts',
 		find: '...buoyCells()',
 		replace: '',
-		tests: ['src/lib/features/opening/roam']
+		tests: ['src/lib/visit/street/roam']
 	},
 	{
 		name: 'the groove plays on when the eye has you',
@@ -2076,73 +2055,73 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the groove never falters',
-		file: 'src/lib/features/audio/groove.ts',
+		file: 'src/lib/kit/audio/groove.ts',
 		find: "return calmEvents(step, scene === 'falter');",
 		replace: 'return calmEvents(step, false);',
-		tests: ['src/lib/features/audio/groove']
+		tests: ['src/lib/kit/audio/groove']
 	},
 	{
 		name: 'the groove loses its backbeat',
-		file: 'src/lib/features/audio/groove.ts',
+		file: 'src/lib/kit/audio/groove.ts',
 		find: "		if (at === 4 || at === 12) events.push({ kind: 'snare' });\n		if (at % 2 === 0)",
 		replace: '		if (at % 2 === 0)',
-		tests: ['src/lib/features/audio/groove']
+		tests: ['src/lib/kit/audio/groove']
 	},
 	{
 		name: 'the eerie score plays under the break-in',
-		file: 'src/lib/features/audio/groove.ts',
+		file: 'src/lib/kit/audio/groove.ts',
 		find: 'groove: { groove: 1, score: 0, ambience: 0, brightness: 1 },',
 		replace: 'groove: { groove: 1, score: 0.25, ambience: 1, brightness: 1 },',
-		tests: ['src/lib/features/audio/groove']
+		tests: ['src/lib/kit/audio/groove']
 	},
 	{
 		name: 'bells and whispers play under the break-in',
-		file: 'src/lib/features/audio/groove.ts',
+		file: 'src/lib/kit/audio/groove.ts',
 		find: '	groove: false,\n	warp: false,',
 		replace: '	groove: true,\n	warp: false,',
-		tests: ['src/lib/features/audio/groove']
+		tests: ['src/lib/kit/audio/groove']
 	},
 	{
 		name: 'the dive never thins away',
-		file: 'src/lib/features/intrusion/dive.ts',
+		file: 'src/lib/visit/breakin/dive.ts',
 		find: 'white: smooth(3.15, FLASH, t) * (1 - smooth(FLASH + 0.15, DIVE.total, t)),',
 		replace: 'white: smooth(3.15, FLASH, t),',
-		tests: ['src/lib/features/intrusion/dive']
+		tests: ['src/lib/visit/breakin/dive']
 	},
 	{
 		name: 'the dive skips the waves',
-		file: 'src/lib/features/intrusion/dive.ts',
+		file: 'src/lib/visit/breakin/dive.ts',
 		find: 'wave: band(1.1, 1.6, 2.2, 2.7, t),',
 		replace: 'wave: 0,',
-		tests: ['src/lib/features/intrusion/dive']
+		tests: ['src/lib/visit/breakin/dive']
 	},
 	{
 		name: 'the dive never reaches its light',
-		file: 'src/lib/features/intrusion/dive.ts',
+		file: 'src/lib/visit/breakin/dive.ts',
 		find: 'light: smooth(2.7, FLASH, t),',
 		replace: 'light: 0,',
-		tests: ['src/lib/features/intrusion/dive']
+		tests: ['src/lib/visit/breakin/dive']
 	},
 	{
 		name: 'the causeway is never drawn',
-		file: 'src/lib/features/opening/approach.ts',
+		file: 'src/lib/visit/later/approach.ts',
 		find: 'export const groundCells = (): Cell[] => shoreCells();',
 		replace: 'export const groundCells = (): Cell[] => [];',
-		tests: ['src/lib/features/opening/shore']
+		tests: ['src/lib/visit/later/shore']
 	},
 	{
 		name: 'the causeway has gaps',
-		file: 'src/lib/features/opening/shore.ts',
+		file: 'src/lib/visit/later/shore.ts',
 		find: 'for (let s = CAUSEWAY_START; s <= end; s += CELL * 0.6) {',
 		replace: 'for (let s = CAUSEWAY_START; s <= end; s += CELL * 3) {',
-		tests: ['src/lib/features/opening/shore']
+		tests: ['src/lib/visit/later/shore']
 	},
 	{
 		name: 'walking outside has no pace',
-		file: 'src/lib/features/opening/shore.ts',
+		file: 'src/lib/visit/later/shore.ts',
 		find: 'Math.min(Math.abs(left), pace * dt)',
 		replace: 'Math.abs(left)',
-		tests: ['src/lib/features/opening/shore']
+		tests: ['src/lib/visit/later/shore']
 	},
 	{
 		name: 'walking outside is silent',
@@ -2181,24 +2160,24 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the rig types without a sound',
-		file: 'src/lib/features/intrusion/typewriter.ts',
+		file: 'src/lib/visit/breakin/typewriter.ts',
 		find: "if (typed && head.text[head.shown - 1] !== ' ') struck.typed++;",
 		replace: '',
-		tests: ['src/lib/features/intrusion/typewriter']
+		tests: ['src/lib/visit/breakin/typewriter']
 	},
 	{
 		name: 'the rig prints all at once',
-		file: 'src/lib/features/intrusion/typewriter.ts',
+		file: 'src/lib/visit/breakin/typewriter.ts',
 		find: 'if (time < each) {',
 		replace: 'if (false) {',
-		tests: ['src/lib/features/intrusion/typewriter']
+		tests: ['src/lib/visit/breakin/typewriter']
 	},
 	{
 		name: 'your own typing is typed again',
-		file: 'src/lib/features/intrusion/typewriter.ts',
+		file: 'src/lib/visit/breakin/typewriter.ts',
 		find: 'if (head.instant || !head.text.length) {',
 		replace: 'if (!head.text.length) {',
-		tests: ['src/lib/features/intrusion/typewriter']
+		tests: ['src/lib/visit/breakin/typewriter']
 	},
 	{
 		name: 'the mood goes backwards',
@@ -2251,17 +2230,17 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the street is left open at its end',
-		file: 'src/lib/features/opening/street.ts',
+		file: 'src/lib/visit/street/street.ts',
 		find: '\tgate(blocks);',
 		replace: '',
-		tests: ['src/lib/features/opening/street']
+		tests: ['src/lib/visit/street/street']
 	},
 	{
 		name: 'no road in the street',
-		file: 'src/lib/features/opening/street.ts',
+		file: 'src/lib/visit/street/street.ts',
 		find: '\troad(blocks);',
 		replace: '',
-		tests: ['src/lib/features/opening/street', 'src/lib/features/opening/roam']
+		tests: ['src/lib/visit/street/street', 'src/lib/visit/street/roam']
 	},
 	{
 		name: 'everything rises at once, ground and all',
@@ -2279,24 +2258,24 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a way out of the street is not looked at',
-		file: 'src/lib/features/explore/place.ts',
+		file: 'src/lib/kit/explore/place.ts',
 		find: 'regard: def.shut.aim,',
 		replace: 'regard: undefined,',
-		tests: ['src/lib/features/explore', 'src/lib/features/opening/roam']
+		tests: ['src/lib/kit/explore', 'src/lib/visit/street/roam']
 	},
 	{
 		name: 'the train never comes',
-		file: 'src/lib/features/opening/street.ts',
+		file: 'src/lib/visit/street/street.ts',
 		find: 'if (t < start + crossing) {',
 		replace: 'if (t < start) {',
-		tests: ['src/lib/features/opening/street']
+		tests: ['src/lib/visit/street/street']
 	},
 	{
 		name: 'the train always runs the same way',
-		file: 'src/lib/features/opening/street.ts',
+		file: 'src/lib/visit/street/street.ts',
 		find: 'const way = n % 2 ? -1 : 1;',
 		replace: 'const way = 1;',
-		tests: ['src/lib/features/opening/street']
+		tests: ['src/lib/visit/street/street']
 	},
 	{
 		name: 'the steam hides what is behind it',
@@ -2310,7 +2289,7 @@ export const MUTATIONS = [
 		file: 'src/lib/app/publish.ts',
 		find: "return events.emit('opening.stood', { place: fact.place, station: fact.station });",
 		replace: 'return;',
-		tests: ['src/lib/features/opening/story']
+		tests: ['src/lib/visit/story/story']
 	},
 	{
 		name: 'the world ignores where the opening stands you',
@@ -2318,5 +2297,21 @@ export const MUTATIONS = [
 		find: "events.on('opening.stood', (stood) => this.stand(stood)),",
 		replace: '',
 		tests: ['src/lib/app/world/manager']
+	},
+	{
+		name: 'one chapter reaches into another',
+		file: 'src/lib/visit/arcade/place.ts',
+		find: "import type { PlaceDef } from '$lib/kit/explore';",
+		replace:
+			"import type { PlaceDef } from '$lib/kit/explore';\nimport type { Spot as Elsewhere } from '$lib/visit/street';\nexport type Here = Elsewhere;",
+		tests: ['src/lib/architecture']
+	},
+	{
+		name: 'the kit reaches into the visit',
+		file: 'src/lib/kit/explore/explorer.ts',
+		find: "import { Machine, type Part, type StateDef } from '$lib/core/machine';",
+		replace:
+			"import { Machine, type Part, type StateDef } from '$lib/core/machine';\nexport { STREET as SOME_PLACE } from '$lib/visit/street';",
+		tests: ['src/lib/architecture']
 	}
 ];

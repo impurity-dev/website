@@ -190,7 +190,7 @@ time, and doing one early counts.
 - **She never names the Watcher** and never says plainly that something watches (the
   rule in section 5).
 
-Each lesson is a small puzzle in the style of `features/hub/puzzle.ts`:
+Each lesson is a small puzzle in the style of `visit/city/hub/puzzle.ts`:
 
 - **Steps** say what the world must look like, never which keys to type.
 - **The last step is the goal.**
@@ -265,7 +265,7 @@ Notes:
 
 **`cd <section>` asks first** (the owner, 2026-12-03):
 
-- It uses the shared `[y/N]` question (`features/terminal/confirm.ts`), as `resume` and
+- It uses the shared `[y/N]` question (`kit/shell/confirm.ts`), as `resume` and
   `hack` do: `y` or `yes` goes straight in and ends the tutorial (the turn is skipped, as
   with `skip tutorial`); any other line drops the question and runs as a command.
 - It applies only while the tutorial runs (the street, the arcade, the walk out). Once the
@@ -358,7 +358,7 @@ Rules:
 - **Cool, not creepy.** The surface is 80s synthwave and cyberpunk at its best: the
   happy world must stay worth losing. The hidden layer is never gore, never a scare, and
   never about the owner.
-- **Data, so it can be checked.** Each subliminal is listed in `features/arcade/hidden.ts`
+- **Data, so it can be checked.** Each subliminal is listed in `visit/arcade/hidden.ts`
   with its surface, its hidden message and how it is encoded. A test checks that each one
   really decodes (the Morse in the pattern, the notes, the acrostic) and that none of
   them says it plainly.
@@ -509,7 +509,7 @@ director
 │       └── story (beats)
 │           ├── street            (new beat)
 │           ├── arcade            (new beat)
-│           │   └── floor (new machine, features/arcade/floor.ts)
+│           │   └── floor (new machine, visit/arcade/floor.ts)
 │           │       ├── at:door ⇄ walking ⇄ at:<spot> → leaving
 │           │       ├── lessons (beside it: which lesson is offered)
 │           │       ├── jukebox: track:1 … track:7 (what is asked for; the mood plays it)
@@ -528,7 +528,7 @@ director
 - **Plain data, not states:** tickets, what you carry, which lessons are done, which tells
   have fired. **States:** where you stand (`at:<spot>`, `walking`), which lesson is
   offered, what a cabinet is doing.
-- **The arcade's world** (`features/arcade/room.ts`) is a pure simulation like the hub's
+- **The arcade's world** (`visit/arcade/room.ts`) is a pure simulation like the hub's
   `world.ts`: the spots, the things, what each `look`, `cat`, `use` and `take` does, and
   the room's file tree under `~/arcade`, never the résumé's roots.
 - A lesson reuses the hub's puzzle shape: a list of steps judged against the room's facts,
@@ -542,7 +542,7 @@ director
 
 ### 7.2 Messages
 
-New, declared in `features/arcade/messages.ts`:
+New, declared in `visit/arcade/messages.ts`:
 
 | Message                                  | Kind    | From → to                                                                                       |
 | ---------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
@@ -568,7 +568,7 @@ New, declared in `features/arcade/messages.ts`:
 ### 7.3 Files
 
 ```
-features/arcade/
+visit/arcade/
   floor.ts        the floor machine (pure)
   room.ts         the room: spots, things, verbs, its file tree (pure)
   lessons.ts      the six lessons as data (steps, hints, offered lines)
@@ -582,9 +582,9 @@ features/arcade/
   arcade-realm.ts the realm (blocks, stands, lamps, sights)
   Screens.svelte  the cabinets' screens (attract loops, demos)
   *.test.ts
-features/city/street.ts      the street's cells and stands (pure), replaces shore.ts
-features/opening/script.ts   new beats and lines; roam removed
-features/audio/jukebox.ts    the jukebox's seven tracks (pure, like groove.ts), track 1
+visit/city/realm/street.ts      the street's cells and stands (pure), replaces shore.ts
+visit/story/script.ts   new beats and lines; roam removed
+kit/audio/jukebox.ts    the jukebox's seven tracks (pure, like groove.ts), track 1
                              being the arcade's music
 static/fonts/                the Noto Sans JP subset and its licence
 scripts/subset-jp.mjs        builds the subset from the signs' characters

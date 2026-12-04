@@ -11,22 +11,17 @@ import type { Atmosphere, Where } from './atmosphere';
 import type { EventBus } from '$lib/core/messaging/bus';
 import type { CommandBus } from '$lib/core/messaging/command-bus';
 import type { WorldCommands, WorldEvents } from '$lib/engine/messages';
-import type {
-	OpeningCommands,
-	OpeningEvents,
-	OpeningReplies,
-	StoryEvents
-} from '$lib/features/opening';
-import type { RewardCommands, RewardEvents, RewardId, RewardReplies } from '$lib/features/rewards';
-import type { ShellCommands, ShellEvents } from '$lib/features/terminal';
-import type { WatcherCommands, WatcherEvents, WatcherReplies } from '$lib/features/watcher';
-import type { FightCommands, FightReplies } from '$lib/features/blackout';
-import type { MapCommands } from '$lib/features/topology';
-import type { CityCommands, CityEvents, CityReplies } from '$lib/features/city';
-import type { HubCommands, HubEvents, HubReplies } from '$lib/features/hub';
-import type { AmbushEvents } from '$lib/features/ambush';
-import type { IntrusionEvents } from '$lib/features/intrusion';
-import type { IdentityEvents } from '$lib/features/identity';
+import type { OpeningCommands, OpeningEvents, OpeningReplies, StoryEvents } from '$lib/visit/story';
+import type { RewardCommands, RewardEvents, RewardId, RewardReplies } from '$lib/kit/rewards';
+import type { ShellCommands, ShellEvents } from '$lib/kit/shell';
+import type { WatcherCommands, WatcherEvents, WatcherReplies } from '$lib/kit/watcher';
+import type { FightCommands, FightReplies } from '$lib/visit/blackout';
+import type { MapCommands } from '$lib/sims/topology';
+import type { CityCommands, CityEvents, CityReplies } from '$lib/visit/city/realm';
+import type { HubCommands, HubEvents, HubReplies } from '$lib/visit/city/hub';
+import type { AmbushEvents } from '$lib/visit/city/ambush';
+import type { IntrusionEvents } from '$lib/visit/breakin';
+import type { IdentityEvents } from '$lib/kit/identity';
 
 /** Handled by the director, which alone starts and stops scenes. */
 export type SceneCommands = {

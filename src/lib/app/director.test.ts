@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { seededRandom } from '$lib/test/random';
-import { Blackout } from '$lib/features/blackout/game';
+import { Blackout } from '$lib/visit/blackout/game';
 import type { Commands } from './messages';
-import { createCollection } from '$lib/features/rewards/collection';
-import { Story } from '$lib/features/opening/story';
-import { Watcher } from '$lib/features/watcher/watcher';
+import { createCollection } from '$lib/kit/rewards/collection';
+import { Story } from '$lib/visit/story/story';
+import { Watcher } from '$lib/kit/watcher/watcher';
 import { createExperience, MAX_STEP } from './director';
-import { avatar } from '$lib/features/city/avatar';
+import { avatar } from '$lib/visit/city/realm/avatar';
 import type { Scene } from './scenes';
 
 vi.mock('$lib/core/logging');

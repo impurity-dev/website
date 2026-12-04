@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ResumePage } from '$lib/features/resume/ui';
+	import { ResumePage } from '$lib/resume/ui';
 	import { RESUME } from '$lib/content/resume';
 	import { enterTerminal } from '$lib/app/enter';
 

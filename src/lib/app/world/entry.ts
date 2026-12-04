@@ -9,34 +9,27 @@ import { realmOf } from '$lib/content/fs';
 import { logger } from '$lib/core/logging';
 import { breathe } from '$lib/core/time';
 import { Machine } from '$lib/core/machine';
-import type { WatcherSnapshot } from '$lib/features/watcher';
+import type { WatcherSnapshot } from '$lib/kit/watcher';
 import { Controller, type ControllerProps } from './controller';
 import { CameraController } from '$lib/engine/cameras/controller';
 import { watchPointer } from '$lib/engine/scene/pointer';
 import type { ScreenPoint } from '$lib/engine/scene/framing';
-import type { Aim } from '$lib/features/terminal';
+import type { Aim } from '$lib/kit/shell';
 import { RenderingManager } from '$lib/engine/scene/rendering';
-import { createAboutRealm } from '$lib/features/places/world';
-import { createContactRealm } from '$lib/features/places/world';
-import { createExperienceRealm } from '$lib/features/places/world';
-import { CityRealm } from '$lib/features/city/world';
-import { createProjectsRealm } from '$lib/features/places/world';
+import { createAboutRealm } from '$lib/visit/city/places/world';
+import { createContactRealm } from '$lib/visit/city/places/world';
+import { createExperienceRealm } from '$lib/visit/city/places/world';
+import { CityRealm } from '$lib/visit/city/realm/world';
+import { createProjectsRealm } from '$lib/visit/city/places/world';
 import { applyTheme, patrolAround, pushPose, type Realm } from '$lib/engine/scene/realm';
-import { createSafehouseRealm } from '$lib/features/opening/world';
-import { ARCADE_ID, createArcadeRealm } from '$lib/features/arcade/world';
+import { createSafehouseRealm } from '$lib/visit/later/world';
+import { ARCADE_ID, createArcadeRealm } from '$lib/visit/arcade/world';
 import { add3, len3, sub3 } from '$lib/engine/voxels/shapes';
-import { DUCK, LOOK_AT, OUTSIDE, STATIONS } from '$lib/features/opening/world';
-import {
-	distanceTo,
-	EYES,
-	pointOn,
-	walkToward,
-	type ShoreId,
-	type Walk
-} from '$lib/features/opening';
-import type { LookId, Spot as Wading } from '$lib/features/opening';
+import { DUCK, LOOK_AT, OUTSIDE, STATIONS } from '$lib/visit/later/world';
+import { distanceTo, EYES, pointOn, walkToward, type ShoreId, type Walk } from '$lib/visit/later';
+import type { LookId, Spot as Wading } from '$lib/visit/street';
 import type { Pose } from '$lib/engine/cameras/director';
-import { createSkillsRealm } from '$lib/features/places/world';
+import { createSkillsRealm } from '$lib/visit/city/places/world';
 import {
 	advanceElapsed,
 	BASE_FOV,
@@ -47,16 +40,16 @@ import {
 	TIMING,
 	type TransitionPlan
 } from '$lib/engine/scene/transition';
-import { WatcherEye } from '$lib/features/watcher/world';
+import { WatcherEye } from '$lib/kit/watcher/world';
 import { NO_WORMHOLE, Wormhole } from '$lib/engine/scene/wormhole';
 import { Beam } from '$lib/engine/effects/beam';
 import type { Spot } from '$lib/engine/effects/spotlights';
-import { DroneFlock } from '$lib/features/watcher/world';
-import { services } from '$lib/features/watcher';
-import { sweepBeam } from '$lib/features/ambush';
-import { exposure } from '$lib/features/city';
+import { DroneFlock } from '$lib/kit/watcher/world';
+import { services } from '$lib/kit/watcher';
+import { sweepBeam } from '$lib/visit/city/ambush';
+import { exposure } from '$lib/visit/city/realm';
 import { worldToScreen, type View } from '$lib/engine/scene/framing';
-import { INTRO, introSnapshot, sampleIntro, type IntroFrame } from '$lib/features/city/world';
+import { INTRO, introSnapshot, sampleIntro, type IntroFrame } from '$lib/visit/city/realm/world';
 
 /** What is left of a trip through a door when it is skipped: the last settling in. */
 const SKIPPED_TAIL = 0.25;
