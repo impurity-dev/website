@@ -9,7 +9,8 @@ import {
 	type EngineContext,
 	type SceneContext
 } from '@babylonjs/lite';
-import type { EntryController } from './entry';
+import type { EntryController, Stand } from './entry';
+import type { LookId, Place, Station } from '$lib/features/opening';
 import { WORLD_MOOD, type Atmosphere } from '../atmosphere';
 import type { Messaging } from '../messages';
 import { createLifecycle } from './lifecycle';
@@ -32,6 +33,18 @@ export class ViewportManager {
 	/** Loading until it is running; disposed is for good. */
 	private readonly life = createLifecycle();
 
+	/** Stand where the opening says: at a spot of the arcade, or a stand of the street or approach. */
+	private stand = ({ place, station }: { place: Place; station: Station | undefined }) => {
+		if (place === 'arcade') this.controller.within(String(station ?? 'door'));
+		else this.controller.setStation(station as Stand | undefined);
+	};
+
+	/** Turn the head to what the opening says is looked at. */
+	private regard = ({ place, thing }: { place: Place; thing: string | undefined }) => {
+		if (place === 'arcade') this.controller.glanceWithin(thing);
+		else this.controller.direct(thing as LookId | undefined);
+	};
+
 	constructor(props: ViewportManagerProps) {
 		this.life.start();
 		const { engine, scene, messages, controller, atmosphere = 'angry' } = props;
@@ -41,12 +54,22 @@ export class ViewportManager {
 		this.controller = controller;
 		const { events, commands } = messages;
 		controller.setMood(WORLD_MOOD[atmosphere]);
+		// built after the opening began: stand where it has got to
+		const where = commands.ask('opening.where', {});
+		if (where) {
+			this.stand(where);
+			this.regard({ place: where.place, thing: where.regard });
+		}
 		for (const release of [
 			commands.handle('world.travel', (move) => this.controller.goTo(move)),
 			commands.handle('world.materialise', () => this.controller.materialise()),
 			commands.handle('world.step', ({ way }) => void this.controller.step(way)),
 			commands.handle('world.turn', ({ way }) => this.controller.turn(way)),
 			events.on('shell.facing', (facing) => this.controller.face(facing)),
+			// the opening says where you stand and what you look at; the world follows
+			events.on('opening.stood', (stood) => this.stand(stood)),
+			events.on('opening.regarded', (regarded) => this.regard(regarded)),
+			events.on('opening.acted', ({ gesture }) => this.controller.gesture(gesture)),
 			// calm until the eye notices you, then turning from the tower out
 			events.on('atmosphere.changed', ({ to }) => this.controller.setMood(WORLD_MOOD[to])),
 			// with no body to be seen, the head is how a typed thing is seen to be done

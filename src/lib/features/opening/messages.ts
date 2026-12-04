@@ -1,5 +1,7 @@
 import type { None } from '$lib/core/messaging/channels';
-import type { Reply, StoryEvent } from './story';
+import type { Gesture } from '$lib/features/explore';
+import type { Place } from './script';
+import type { Reply, Station, StoryEvent, Where } from './story';
 
 export type StoryEvents = {
 	'story.advanced': { what: StoryEvent };
@@ -7,7 +9,23 @@ export type StoryEvents = {
 	'story.beat': { beat: string | undefined };
 };
 
+/** What the opening tells the world as it happens (see `StoryFact`). */
+export type OpeningEvents = {
+	/** Something to show in the log; `show` opens the log for it. */
+	'opening.said': { lines: string[]; error?: string; show: boolean };
+	/** Where you stand now in `place` (none: its own view). */
+	'opening.stood': { place: Place; station: Station | undefined };
+	/** What your head rests on now in `place` (none: what the stand is for). */
+	'opening.regarded': { place: Place; thing: string | undefined };
+	/** Something done, seen done by the head. */
+	'opening.acted': { gesture: Gesture };
+	/** On to another place. */
+	'opening.travelled': { from: Place; to: Place };
+};
+
 export type OpeningCommands = {
+	/** Where the opening has you now, for whoever comes in late. */
+	'opening.where': None;
 	/** A line typed at the shell. `unseen`: the visitor is in ghost mode. */
 	'opening.input': { line: string; unseen: boolean };
 	/** Put away the crew's tip on show. */
@@ -16,4 +34,5 @@ export type OpeningCommands = {
 
 export type OpeningReplies = {
 	'opening.input': Reply;
+	'opening.where': Where;
 };

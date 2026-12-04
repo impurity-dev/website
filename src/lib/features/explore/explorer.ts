@@ -1,0 +1,70 @@
+/**
+ * Someone exploring a place: a machine with a state per spot (walking is a move between them),
+ * and what they have done there (plain data). It is a child of whatever beat holds the place:
+ * offered a typed line, it takes it only if the line is a word of the place's, and tells its
+ * owner what happened (`report`). Lines it has no use for are left to the beat.
+ */
+import { Machine, type Part, type StateDef } from '$lib/core/machine';
+import { facing, freshVisit, respond, type PlaceDef, type Response, type Visit } from './place';
+
+type Walk<S extends string> = { type: 'walk'; to: S };
+
+/** The events an explorer is offered: a typed line (anything else is not its business). */
+export type Typed = { type: 'input'; line: string };
+
+export class Explorer<S extends string> implements Part {
+	readonly machine: Machine<S, Walk<S>>;
+	private visit: Visit<S> = freshVisit();
+
+	constructor(
+		readonly def: PlaceDef<S>,
+		/** Told what each line it took did, once its walk (if any) is made. */
+		private readonly report: (response: Response<S>) => void
+	) {
+		const states = Object.fromEntries(
+			def.spots.map((spot): [S, StateDef<S, Walk<S>>] => [
+				spot,
+				{
+					to: def.spots.filter((other) => other !== spot),
+					on: { walk: ({ to }) => (to === spot ? undefined : to) }
+				}
+			])
+		) as Record<S, StateDef<S, Walk<S>>>;
+		this.machine = new Machine<S, Walk<S>>({ id: def.id, initial: def.start, states });
+	}
+
+	/** Where you stand (the start, while not exploring). */
+	get spot(): S {
+		return this.machine.running ? this.machine.state : this.def.start;
+	}
+
+	get done(): Visit<S> {
+		return this.visit;
+	}
+
+	/** A line worth trying next. */
+	suggest = () => this.def.suggest?.(this.visit, this.spot);
+
+	/** What a half-typed line is about, for the head to turn to. */
+	facing = (line: string) => facing(this.def, line);
+
+	start = () => {
+		this.visit = freshVisit();
+		this.machine.start();
+	};
+
+	stop = () => this.machine.stop();
+
+	path = () => this.machine.path();
+
+	/** A line offered by the beat: taken if it is a word of the place's. */
+	offer = (event: Typed | { type: string }): boolean => {
+		if (!this.machine.running || event.type !== 'input') return false;
+		const response = respond(this.def, this.spot, this.visit, (event as Typed).line);
+		if (!response) return false;
+		this.visit = response.visit;
+		if (response.walk) this.machine.send({ type: 'walk', to: response.walk });
+		this.report(response);
+		return true;
+	};
+}

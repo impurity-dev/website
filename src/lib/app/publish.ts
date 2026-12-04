@@ -23,7 +23,26 @@ const beats = (story: Story, run: (beat: string | undefined) => void) => {
 export const publish = (events: EventBus<Events>, { watcher, story }: Announcers) => {
 	const off = [
 		watcher?.on((what) => events.emit('watcher.acted', { what })),
-		story?.on((what) => events.emit('story.advanced', { what })),
+		story?.onFact((fact) => {
+			switch (fact.type) {
+				case 'advanced':
+					return events.emit('story.advanced', { what: fact.what });
+				case 'said':
+					return events.emit('opening.said', {
+						lines: fact.lines,
+						error: fact.error,
+						show: fact.show
+					});
+				case 'stood':
+					return events.emit('opening.stood', { place: fact.place, station: fact.station });
+				case 'regarded':
+					return events.emit('opening.regarded', { place: fact.place, thing: fact.thing });
+				case 'acted':
+					return events.emit('opening.acted', { gesture: fact.gesture });
+				case 'travelled':
+					return events.emit('opening.travelled', { from: fact.from, to: fact.to });
+			}
+		}),
 		story && beats(story, (beat) => events.emit('story.beat', { beat }))
 	];
 	return () => off.forEach((unsubscribe) => unsubscribe?.());

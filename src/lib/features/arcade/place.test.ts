@@ -1,68 +1,75 @@
 import { describe, expect, it } from 'vitest';
-import { createFloor, facingInside } from './floor';
+import { Explorer, facing, type Response } from '$lib/features/explore';
+import { ARCADE } from './place';
 import { arcadeBlocks } from './interior';
-import { ROOM, SPOTS, STANDS, THINGS, thingsAt } from './room';
+import { ROOM, SPOTS, STANDS, THINGS, thingsAt, type Spot } from './room';
 import { Material } from '$lib/engine/voxels/town';
 
+/** The arcade, walked about: `hear` types a line and says what it did. */
 const floor = () => {
-	const f = createFloor();
+	let last: Response<Spot> | undefined;
+	const f = new Explorer(ARCADE, (r) => (last = r));
 	f.start();
-	return f;
+	const hear = (line: string) => {
+		last = undefined;
+		return f.offer({ type: 'input', line }) ? (last as Response<Spot> | undefined) : undefined;
+	};
+	return Object.assign(f, { hear });
 };
 
 describe('the arcade’s floor', () => {
 	it('starts at the doors, and walks to any spot by name, or by a thing at it', () => {
 		const f = floor();
-		expect(f.path()).toEqual(['floor:door']);
-		expect(f.hear('cd row').lines[0]).toBe('you walk over to the row.');
+		expect(f.path()).toEqual(['arcade:door']);
+		expect(f.hear('cd row')).toMatchObject({ walk: 'row' });
 		expect(f.spot).toBe('row');
 		f.hear('go claw/');
 		expect(f.spot).toBe('claw');
 		f.hear('cd jukebox');
 		expect(f.spot).toBe('booth');
-		expect(f.hear('cd nowhere').error).toMatch(/nowhere by that name/);
-		expect(f.hear('pwd').lines).toEqual(['/arcade/booth']);
+		expect(f.hear('cd nowhere')!.error).toMatch(/nowhere by that name/);
+		expect(f.hear('pwd')!.lines).toEqual(['/arcade/booth']);
 	});
 
 	it('lists the things at a spot, and the other spots', () => {
 		const f = floor();
 		f.hear('cd row');
-		const listed = f.hear('ls').lines.join(' ');
+		const listed = f.hear('ls')!.lines.join(' ');
 		for (const t of thingsAt('row')) expect(listed).toContain(t.id);
-		expect(listed).toMatch(/other spots: door\/.*back\//);
-		expect(f.hear('ls counter').lines).toContain('bell');
+		expect(listed).toMatch(/walk to: door\/.*back\//);
+		expect(f.hear('ls counter')!.lines).toContain('bell');
 	});
 
 	it('leaves only from the doors: cd .. elsewhere walks back to them first', () => {
 		const f = floor();
 		f.hear('cd back');
-		const first = f.hear('cd ..');
-		expect(first.left).toBeUndefined();
+		const first = f.hear('cd ..')!;
+		expect(first.way).toBeUndefined();
 		expect(f.spot).toBe('door');
-		expect(f.hear('cd ..').left).toBe(true);
+		expect(f.hear('cd ..')!.way).toBe('leave');
 		const g = floor();
 		g.hear('cd claw');
-		expect(g.hear('exit').left).toBe(true);
+		expect(g.hear('exit')!.way).toBe('leave');
 	});
 
 	it('has a look for every spot and thing, and reads what is written only from close by', () => {
 		const f = floor();
-		for (const spot of SPOTS) expect(f.hear(`look ${spot}`).lines[0], spot).toBeTruthy();
+		for (const spot of SPOTS) expect(f.hear(`look ${spot}`)!.lines[0], spot).toBeTruthy();
 		for (const thing of THINGS) {
-			const reply = f.hear(`look ${thing.id}`);
+			const reply = f.hear(`look ${thing.id}`)!;
 			expect(reply.error, thing.id).toBeUndefined();
-			expect(reply.look).toBe(thing.id);
+			expect(reply.regard).toBe(thing.id);
 		}
-		expect(f.hear('cat corkboard').error).toMatch(/cd back first/);
+		expect(f.hear('cat corkboard')!.error).toMatch(/cd back first/);
 		f.hear('cd back');
-		expect(f.hear('cat corkboard').lines.join(' ')).toMatch(/TOURNAMENT/);
+		expect(f.hear('cat corkboard')!.lines.join(' ')).toMatch(/TOURNAMENT/);
 	});
 
 	it('leaves other words to others, and turns the head as a name is typed', () => {
-		expect(floor().hear('theme nord').ours).toBe(false);
-		expect(facingInside('look jukeb')).toMatchObject({ what: 'arcade:jukebox' });
-		expect(facingInside('cd cl')).toMatchObject({ what: 'arcade:claw' });
-		expect(facingInside('cd c')).toBeUndefined();
+		expect(floor().hear('theme nord')).toBeUndefined();
+		expect(facing(ARCADE, 'look jukeb')).toMatchObject({ what: 'arcade:jukebox' });
+		expect(facing(ARCADE, 'cd cl')).toMatchObject({ what: 'arcade:claw' });
+		expect(facing(ARCADE, 'cd c')).toBeUndefined();
 	});
 
 	it('never names what watches, nor says plainly that you are watched', () => {

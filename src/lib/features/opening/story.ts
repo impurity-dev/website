@@ -1,9 +1,10 @@
-import { Machine, type StateDef } from '$lib/core/machine';
+import { Machine, type Part, type StateDef } from '$lib/core/machine';
 import { MAX_STEP } from '$lib/core/time';
 import { MERCY, Sweep } from '$lib/features/stealth';
 import type { Sight } from '$lib/features/stealth';
-import { createOutside, type LookId, type Spot } from './outside';
-import { createFloor, type ArcadeSpot } from '$lib/features/arcade';
+import { Explorer, type Gesture, type Response } from '$lib/features/explore';
+import { ARCADE } from '$lib/features/arcade';
+import { STREET } from './roam';
 import { BEATS, CAUGHT_LINES, COVER_LINES, LAST_COVER, TIPS } from './script';
 import type { Beat, BeatId, Place, Speaker, TipId } from './script';
 
@@ -17,11 +18,6 @@ export type StorySnapshot = {
 	beat: BeatId | undefined;
 	finished: boolean;
 	place: Place;
-	station: number | Spot | undefined;
-	/** Where you stand inside the arcade, while you are in it. */
-	inside: ArcadeSpot | undefined;
-	/** What the head is turned to, out on the water. */
-	look: LookId | undefined;
 	/** A line worth trying, where no one word goes on. */
 	suggest: string | undefined;
 	/** What is being said, if anything. */
@@ -33,17 +29,35 @@ export type StorySnapshot = {
 	sight: Sight | undefined;
 };
 
-/** What a line typed during the opening did. */
-export type Reply = {
-	/** The opening dealt with it; the shell should not run it. */
-	handled: boolean;
-	lines?: string[];
-	error?: string;
-	/** There is something to read: the log is opened for it. */
-	show?: boolean;
-};
+/** What a line typed during the opening did: dealt with, or left to the shell. */
+export type Reply = { handled: boolean };
 
 export type StoryEvent = 'caught' | 'moved' | 'finished';
+
+/** Where you stand: a spot of a place you explore, a stretch of the approach's cover. */
+export type Station = string | number;
+
+/**
+ * What the opening tells the world, as it happens (`app/publish.ts` puts each on the bus).
+ * It never says where things are by being read: everything that changes is told.
+ */
+export type StoryFact =
+	/** Something to show in the log (`show`: open the log for it). */
+	| { type: 'said'; lines: string[]; error?: string; show: boolean }
+	/** Where you stand now (none: the place's own view). */
+	| { type: 'stood'; place: Place; station: Station | undefined }
+	/** What your head rests on now (none: what the stand is for). */
+	| { type: 'regarded'; place: Place; thing: string | undefined }
+	/** Something done, seen done by the head. */
+	| { type: 'acted'; gesture: Gesture }
+	/** On to another place. */
+	| { type: 'travelled'; from: Place; to: Place }
+	/** A line the opening leaves to the shell. */
+	| { type: 'passed' }
+	| { type: 'advanced'; what: StoryEvent };
+
+/** Where the opening has you, for whoever comes in late (the world, built after it began). */
+export type Where = { place: Place; station: Station | undefined; regard: string | undefined };
 
 /** Where the opening has got to: at one of its beats, or over. */
 export type Step = BeatId | 'over';
@@ -146,9 +160,6 @@ const IDLE: StorySnapshot = {
 	beat: undefined,
 	finished: false,
 	place: 'hub',
-	station: undefined,
-	inside: undefined,
-	look: undefined,
 	suggest: undefined,
 	message: undefined,
 	serial: 0,
@@ -172,19 +183,20 @@ export class Story {
 	/** Crossing the cover of the approach. */
 	private readonly cover: Machine<Stretch, StoryInput>;
 	private readonly sweep = new Sweep();
-	/** The water outside, wandered before anything notices: a child of the first beat. */
-	readonly outside = createOutside();
-	/** The arcade's floor, walked about inside it: a child of its beat. */
-	readonly floor = createFloor();
+	/** The street, wandered before anything notices: a child of the first beat. */
+	readonly street = new Explorer(STREET, (r) => this.heard('hub', this.street, r));
+	/** The arcade, walked about inside it: a child of its beat. */
+	readonly arcade = new Explorer(ARCADE, (r) => this.heard('arcade', this.arcade, r));
 	/** What the crew says once it is over, one tip at a time. */
 	private readonly tips: Machine<'quiet' | 'showing', TipInput>;
 	private state: StorySnapshot = IDLE;
 	private readonly subscribers = new Set<(snapshot: StorySnapshot) => void>();
-	private readonly listeners = new Set<(event: StoryEvent) => void>();
+	private readonly listeners = new Set<(fact: StoryFact) => void>();
+	/** What the head rests on: plain data, told as it changes. */
+	private regard: string | undefined;
 	private elapsed = 0;
 	private catches = 0;
 	private tipLeft = 0;
-	private reply: Reply | undefined;
 	private readonly told = new Set<TipId>();
 
 	constructor() {
@@ -197,11 +209,11 @@ export class Story {
 				enter: (from) => {
 					if (!from) return;
 					this.set({
-						station: n,
 						message: { who: 'vesper', text: COVER_LINES[n] },
 						serial: this.state.serial + 1,
 						sight: 'clear'
 					});
+					this.emit({ type: 'stood', place: 'hub', station: n });
 				},
 				on: { move: ({ unseen }) => this.cross(n, unseen) }
 			};
@@ -215,19 +227,18 @@ export class Story {
 		const states = {
 			over: { to: [], enter: (from?: Step) => this.finished(from) }
 		} as unknown as Record<Step, StateDef<Step, StoryInput>>;
+		// what each beat holds inside it: a place to explore, or the approach's cover
+		const inside: Partial<Record<BeatId, Part>> = {
+			roam: this.street,
+			arcade: this.arcade,
+			approach: this.cover
+		};
 		BEATS.forEach((beat, i) => {
 			const next = (BEATS[i + 1]?.id ?? 'over') as Step;
 			states[beat.id] = {
 				to: next === 'over' ? ['over'] : [next, 'over'],
 				enter: () => this.arrive(beat),
-				child:
-					beat.id === 'approach'
-						? this.cover
-						: beat.id === 'roam'
-							? this.outside
-							: beat.id === 'arcade'
-								? this.floor
-								: undefined,
+				child: inside[beat.id],
 				on: {
 					tick: ({ dt }) => {
 						this.elapsed += Math.min(MAX_STEP, dt);
@@ -290,12 +301,25 @@ export class Story {
 		};
 	};
 
-	on = (listener: (event: StoryEvent) => void) => {
+	/** Hear each time the opening moves on: caught, moved, finished. */
+	on = (listener: (event: StoryEvent) => void) =>
+		this.onFact((fact) => {
+			if (fact.type === 'advanced') listener(fact.what);
+		});
+
+	/** Hear everything the opening tells the world (`StoryFact`). */
+	onFact = (listener: (fact: StoryFact) => void) => {
 		this.listeners.add(listener);
 		return () => {
 			this.listeners.delete(listener);
 		};
 	};
+
+	/** Where you are and what you look at, for whoever comes in late. */
+	where = (): Where => ({ place: this.state.place, station: this.station(), regard: this.regard });
+
+	/** What a half-typed line is about, in the place being explored, for the head to turn to. */
+	facing = (line: string) => this.exploring()?.facing(line);
 
 	/** Begin, if it has not been. (Its scene starts it too, which comes to the same.) */
 	begin = () => {
@@ -309,6 +333,7 @@ export class Story {
 		this.tipLeft = 0;
 		this.steps.stop();
 		if (this.tips.is('showing')) this.tips.go('quiet');
+		this.regard = undefined;
 		this.set({ ...IDLE, serial: this.state.serial });
 	};
 
@@ -322,9 +347,12 @@ export class Story {
 
 	/** A line typed at the shell. `unseen`: the visitor is in ghost mode. */
 	command = (line: string, unseen = false): Reply => {
-		this.reply = undefined;
-		this.steps.send({ type: 'input', line, unseen });
-		return this.reply ?? { handled: false };
+		// what it did is told as facts; whether the shell runs it is whether it was passed on
+		let passed = false;
+		const off = this.onFact((fact) => (passed ||= fact.type === 'passed'));
+		const taken = this.steps.send({ type: 'input', line, unseen });
+		off();
+		return { handled: taken && !passed };
 	};
 
 	/** Something happened that the crew may have a word about. */
@@ -337,92 +365,91 @@ export class Story {
 	private arrive = (beat: Beat) => {
 		const { id } = beat;
 		this.elapsed = 0;
+		const from = this.state.place;
 		this.set({
 			beat: id,
 			finished: false,
 			place: beat.place,
-			station: beat.stays ? this.state.station : beat.station,
-			inside: id === 'arcade' ? 'door' : undefined,
-			look: beat.look,
 			suggest: id === 'roam' ? 'ls' : undefined,
 			command: beat.command,
 			message: { who: beat.who, text: beat.text },
 			serial: this.state.serial + 1,
 			sight: beat.sight
 		});
+		this.regard = beat.look;
+		if (from !== beat.place) this.emit({ type: 'travelled', from, to: beat.place });
+		this.emit({ type: 'stood', place: beat.place, station: this.station() });
+		this.emit({ type: 'regarded', place: beat.place, thing: beat.look });
 	};
 
+	/** The beat being played, if any. */
+	private beat = () => BEATS.find((b) => b.id === this.state.beat);
+
+	/** The place being explored now, if a beat holds one. */
+	private exploring = () =>
+		this.state.beat === 'roam'
+			? this.street
+			: this.state.beat === 'arcade'
+				? this.arcade
+				: undefined;
+
+	/** Where you stand: the spot of a place explored, the stretch of cover, or the beat's own. */
+	private station = (): Station | undefined => {
+		const beat = this.beat();
+		if (!beat || !this.active) return undefined;
+		const place = this.exploring();
+		if (place) return place.spot;
+		if (beat.id === 'approach' && this.cover.running) return Number(this.cover.state.slice(5));
+		return beat.station;
+	};
+
+	/** What a line taken by the place being explored did, told to the world. */
+	private heard = <S extends string>(place: Place, explorer: Explorer<S>, r: Response<S>) => {
+		this.emit({ type: 'said', lines: r.lines, error: r.error, show: true });
+		if (r.walk) this.emit({ type: 'stood', place, station: r.walk });
+		// a thing looked at stays in the eyes until you walk on
+		if (r.regard !== undefined || r.walk) {
+			this.regard = r.regard;
+			this.emit({ type: 'regarded', place, thing: r.regard });
+		}
+		if (r.gesture) this.emit({ type: 'acted', gesture: r.gesture });
+		this.set({ suggest: explorer.suggest() });
+		// out of the place (into the arcade, or back to the street), once this line is answered
+		if (r.way) this.steps.send({ type: 'next' });
+	};
+
+	/** Something to show in the log. */
+	private say = (lines: string[], error?: string) =>
+		this.emit({ type: 'said', lines, error, show: false });
+
 	private skipping = (): Step => {
-		this.reply = { handled: true, lines: ['skipping ahead. you are at the hub.'] };
+		this.say(['skipping ahead. you are at the hub.']);
 		return 'over';
 	};
 
-	/** What a line typed during a beat does. */
+	/** What a line typed during a beat does, when the place inside it (if any) had no use for it. */
 	private hear = (beat: Beat, next: Step, line: string, unseen: boolean): Step | void => {
 		const [name = '', ...rest] = line.trim().toLowerCase().split(/\s+/);
 		if (name === 'skip') return this.skipping();
-		if (beat.id === 'roam') {
-			const wandered = this.wander(line);
-			if (wandered) return;
-		}
-		if (beat.id === 'arcade' && this.within(line)) return;
 		if (name === beat.command && !rest.length) {
 			// the approach has its own way of going on, the next stretch of cover
 			if (beat.id === 'approach') return void this.cover.send({ type: 'move', unseen });
 			// real commands still run; the story's own words are all it needs
-			this.reply = { handled: !HARMLESS.includes(name) };
+			if (HARMLESS.includes(name)) this.emit({ type: 'passed' });
 			return next;
 		}
-		if (beat.id === 'approach' && (name === 'wait' || name === 'hide')) {
-			this.reply = { handled: true, lines: ['you keep your head down.'] };
-			return;
-		}
+		if (beat.id === 'approach' && (name === 'wait' || name === 'hide'))
+			return this.say(['you keep your head down.']);
 		// bare `open` only shows the log; `open <file>` would leave the scene
-		if (HARMLESS.includes(name) || (name === 'open' && !rest.length)) {
-			this.reply = { handled: false };
-			return;
-		}
-		if (BLOCKED.includes(name)) {
-			this.reply = { handled: true, error: "not yet. ('skip' goes straight to the hub)" };
-			return;
-		}
-		this.reply = {
-			handled: true,
-			error: beat.command
+		if (HARMLESS.includes(name) || (name === 'open' && !rest.length))
+			return this.emit({ type: 'passed' });
+		if (BLOCKED.includes(name)) return this.say([], "not yet. ('skip' goes straight to the hub)");
+		this.say(
+			[],
+			beat.command
 				? `waiting for '${beat.command}' ('skip' ends the tutorial)`
 				: "hold on ... ('skip' ends the tutorial)"
-		};
-	};
-
-	/** A line typed out on the water. True if it was a word of the water. */
-	private wander = (line: string) => {
-		const heard = this.outside.hear(line);
-		if (!heard.ours) return false;
-		this.reply = { handled: true, lines: heard.lines, error: heard.error, show: true };
-		const spot = this.outside.spot;
-		const waded = spot !== this.state.station;
-		this.set({
-			station: spot,
-			look: heard.look ?? (waded ? undefined : this.state.look),
-			suggest: this.outside.suggest()
-		});
-		// through the arcade's doors, once this line has been answered
-		if (heard.enter) this.steps.send({ type: 'next' });
-		return true;
-	};
-
-	/** A line typed inside the arcade. True if it was a word of the arcade's. */
-	private within = (line: string) => {
-		const heard = this.floor.hear(line);
-		if (!heard.ours) return false;
-		this.reply = { handled: true, lines: heard.lines, error: heard.error, show: true };
-		this.set({ inside: this.floor.spot });
-		// back out through the doors: you stand at them on the street, and it begins to stir
-		if (heard.left) {
-			this.set({ station: 'door', inside: undefined });
-			this.steps.send({ type: 'next' });
-		}
-		return true;
+		);
 	};
 
 	/** A try at leaving stretch `n` of the cover. */
@@ -437,12 +464,12 @@ export class Story {
 				serial: this.state.serial + 1,
 				sight: 'clear'
 			});
-			this.emit('caught');
-			this.reply = { handled: true, error: 'it saw you move.' };
+			this.emit({ type: 'advanced', what: 'caught' });
+			this.say([], 'it saw you move.');
 			return;
 		}
-		this.emit('moved');
-		this.reply = { handled: true, lines: ['you slip forward.'] };
+		this.emit({ type: 'advanced', what: 'moved' });
+		this.say(['you slip forward.']);
 		if (n < LAST_COVER) return `cover${n + 1}`;
 		// out of cover: the opening goes on, once this move is done
 		this.steps.send({ type: 'next' });
@@ -471,15 +498,16 @@ export class Story {
 			beat: undefined,
 			finished: true,
 			place: 'hub',
-			station: undefined,
-			look: undefined,
 			suggest: undefined,
 			command: undefined,
 			sight: undefined,
 			message: undefined,
 			serial: goodbye ? this.state.serial : this.state.serial + 1
 		});
-		this.emit('finished');
+		this.regard = undefined;
+		this.emit({ type: 'stood', place: 'hub', station: undefined });
+		this.emit({ type: 'regarded', place: 'hub', thing: undefined });
+		this.emit({ type: 'advanced', what: 'finished' });
 	};
 
 	private set = (patch: Partial<StorySnapshot>) => {
@@ -487,7 +515,7 @@ export class Story {
 		this.subscribers.forEach((run) => run(this.state));
 	};
 
-	private emit = (event: StoryEvent) => this.listeners.forEach((listener) => listener(event));
+	private emit = (fact: StoryFact) => this.listeners.forEach((listener) => listener(fact));
 }
 
 export const story = new Story();

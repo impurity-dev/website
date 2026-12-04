@@ -2,7 +2,7 @@ import { EYE_ACTS } from '$lib/features/stealth';
 import type { Listens, Sends } from '$lib/core/messaging/channels';
 import type { WorldCommands, WorldEvents } from '$lib/engine/messages';
 import type { WatcherCommands, WatcherEvents } from '$lib/features/watcher';
-import type { StoryEvents } from './messages';
+import type { OpeningEvents, StoryEvents } from './messages';
 import { HUB_ID } from '$lib/content/locations';
 import type { Story } from './story';
 import type { Sight } from '$lib/features/stealth';
@@ -15,21 +15,17 @@ const SCARE = { damage: 12, floor: 40 } as const;
  * their part, and passes later events to the crew for their tips. Returns the unsubscribe.
  */
 type Channels = {
-	events: Listens<WorldEvents & WatcherEvents & StoryEvents>;
+	events: Listens<WorldEvents & WatcherEvents & StoryEvents & OpeningEvents>;
 	commands: Sends<WorldCommands & WatcherCommands>;
 };
 
 export const directStory = (story: Story, { events, commands }: Channels) => {
-	let place = story.snapshot().place;
 	let sight: Sight | undefined;
 	let visited = false;
 	const off = [
+		// from one place of the opening to another: a jump
+		events.on('opening.travelled', (move) => commands.dispatch('world.travel', move)),
 		story.subscribe((snapshot) => {
-			if (snapshot.place !== place) {
-				const from = place;
-				place = snapshot.place;
-				commands.dispatch('world.travel', { from, to: place });
-			}
 			if (snapshot.beat && snapshot.sight !== sight) {
 				sight = snapshot.sight;
 				commands.dispatch('watcher.script', { phase: sight ? EYE_ACTS[sight] : 'dormant' });

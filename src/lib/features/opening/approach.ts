@@ -1,5 +1,5 @@
 import type { Pose } from '$lib/engine/cameras/director';
-import type { LookId, Spot } from './outside';
+import type { LookId, Spot } from './roam';
 import { EYES, SHORE, shoreCells, type ShoreId } from './shore';
 import { ARCADE, FLOOR, GATE, HALF, RAIL, STALL, streetPoint, VENDING } from './street';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
