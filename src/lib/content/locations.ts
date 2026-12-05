@@ -61,7 +61,8 @@ export const HIDEOUT: Location = {
 	id: 'safehouse',
 	title: 'THE UNDERTOW',
 	tagline: 'it cannot see you here',
-	accent: [0.2, 0.85, 0.75]
+	// our green (`OURS`): the way in is the crew's portal, and the trip is in its colour
+	accent: [0.15, 1, 0.4]
 };
 
 export const getLocation = (id: string): Location | undefined =>

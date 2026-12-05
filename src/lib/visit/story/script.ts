@@ -1,6 +1,6 @@
 /** The people who pull you out, and the voice of the system itself. */
 import type { Sight } from '$lib/kit/stealth';
-import type { LookId, Spot } from '$lib/visit/street';
+import { FALL_SECONDS, LEGS, RIDE_SECONDS, RIFT, type Regard, type Stand } from '$lib/visit/street';
 
 export type Speaker = 'vesper' | 'orin' | 'system' | 'rig' | 'attendant';
 
@@ -13,12 +13,22 @@ export const SPEAKERS: Record<Speaker, { name: string; role: string }> = {
 };
 
 export type BeatId =
+	| 'ride'
+	| 'platform'
 	| 'roam'
 	| 'arcade'
+	| 'leave'
 	| 'stir'
 	| 'notice'
 	| 'seen'
-	| 'rescue'
+	| 'chase1'
+	| 'chase2'
+	| 'chase3'
+	| 'chase4'
+	| 'chase5'
+	| 'cliff'
+	| 'fall'
+	| 'through'
 	| 'safe'
 	| 'purpose'
 	| 'look'
@@ -35,24 +45,95 @@ export type Beat = {
 	text: string;
 	place: Place;
 	/** Where you stand (see `STATIONS` and `OUTSIDE`); none = the hub's own view. */
-	station?: number | Spot;
+	station?: number | Stand;
 	/** What your head is turned to. */
-	look?: LookId;
+	look?: Regard;
 	/** What the eye is seen doing. */
 	sight?: Sight;
 	/** What to type to go on. */
 	command?: string;
 	/** Goes on by itself after this many seconds, so nobody is ever stuck. */
 	after?: number;
+	/** What is noticed on arriving at it, in the log (no one says it). */
+	aside?: readonly string[];
+	/** Part of the turn: hurried through when the tutorial is skipped (`skip`). */
+	turn?: boolean;
+	/** What happens to you on arriving at it, seen by the head. */
+	gesture?: 'jolt';
+	/** The fall: its quick-time events (`QUICK` in `visit/street/fall.ts`) are played in it. */
+	quick?: boolean;
+	/** Where a bare `skip` takes you from it, if somewhere of its own (the ride: to the street). */
+	skips?: BeatId;
+	/** A leg of the chase: the ways you may run, each typed as `cd <way>`. */
+	ways?: readonly string[];
+	/** In the chase, said once its ways are offered (when the leg waits for something first). */
+	landed?: readonly string[];
 };
+
+/** What is said at each leg of the chase. */
+const LEG_LINES: Record<
+	(typeof LEGS)[number]['id'],
+	Pick<Beat, 'who' | 'text' | 'look' | 'aside' | 'landed'>
+> = {
+	chase1: {
+		who: 'rig',
+		text: 'RUN. The street is coming apart behind you. Pick a way, any way: cd and where.'
+	},
+	chase2: { who: 'rig', text: 'It is still coming. Keep going.' },
+	chase3: {
+		who: 'rig',
+		text: 'The street goes nowhere but the shutter. Get off it: left, through the buildings.'
+	},
+	// the train comes out of the tunnel over the arches, and the arches give way under it
+	chase4: {
+		who: 'rig',
+		text: 'A train, coming out of the wall over the arches. The arches are not holding.',
+		look: 'wreck',
+		landed: [
+			'the front car comes off its rail and down, nose first, onto the ground in front of you.',
+			'it hangs there from the car behind, still in the tunnel. its doors have burst open, all the way up.'
+		]
+	},
+	chase5: {
+		who: 'rig',
+		text: 'The station. Down to the street, and the shutter at the end of it.'
+	}
+};
+
+/** The beats of the tutorial itself: `cd <section>` asks before leaving them. */
+export const TUTORIAL: readonly BeatId[] = ['ride', 'platform', 'roam', 'arcade', 'leave'];
+
+/** How much quicker the turn plays when the tutorial is skipped: about 3 s in all. */
+export const HURRIED = 0.24;
 
 /** The opening, in order. */
 export const BEATS: readonly Beat[] = [
+	// in on the last train: past the calm city, into the tunnel, braking into the station
+	{
+		id: 'ride',
+		who: 'rig',
+		text: 'Uplink holding. You came in on the last train: the city going by the windows, the next stop yours.',
+		place: 'hub',
+		station: 'carriage',
+		after: RIDE_SECONDS + 0.6,
+		skips: 'roam'
+	},
+	// the doors open onto the platform: down the stairs and through the gates to the street
+	{
+		id: 'platform',
+		who: 'rig',
+		text: 'IRIS-MAE. The doors are open, and the street is down the stairs. cd street.',
+		place: 'hub',
+		station: 'doorway',
+		command: 'cd street',
+		after: 45,
+		skips: 'roam'
+	},
 	// free to wander the street outside, until something notices (or long enough has passed)
 	{
 		id: 'roam',
 		who: 'rig',
-		text: 'Uplink holding. A street on the edge of the grid, and the arcade at the end of it is open. Nothing has noticed you. ls to look about.',
+		text: 'A street on the edge of the grid, and the arcade at the end of it is open. Nothing has noticed you. ls to look about.',
 		place: 'hub',
 		station: 'mouth',
 		after: 150
@@ -68,46 +149,114 @@ export const BEATS: readonly Beat[] = [
 		// time enough for the lessons; nobody is kept in here for good
 		after: 600
 	},
+	// back out on the street: the doors shut behind you, and the street's tell (TUTORIAL 5.1)
+	{
+		id: 'leave',
+		who: 'rig',
+		text: 'Back out in the rain. The doors have shut behind you.',
+		place: 'hub',
+		// a few paces back from the doors, looking up at IRIS's front
+		station: 'out',
+		look: 'arcade',
+		aside: [
+			'over the doors, a dome camera. it was looking across the street when you went in. it is looking at you.',
+			'high on the wall, 見 has stopped flickering. it is lit steady now, and not quite the colour it was.'
+		],
+		after: 5
+	},
+	// a few paces down the street: the music skips, the sign nearest the tower dims toward red
 	{
 		id: 'stir',
 		who: 'rig',
 		text: 'Something moved at the top of the tower. Weather, probably.',
 		place: 'hub',
-		station: 'door',
+		station: 'out',
 		look: 'eye',
-		after: 4
+		after: 4,
+		turn: true
 	},
 	{
 		id: 'notice',
 		who: 'rig',
 		text: 'Odd. My session list says there are two of us.',
 		place: 'hub',
-		station: 'door',
+		station: 'out',
 		look: 'eye',
 		sight: 'turning',
-		after: 3.5
+		after: 3.5,
+		turn: true
 	},
+	// the city wakes under the eye, from IRIS outward: the ground heaves, the buildings turn
 	{
 		id: 'seen',
 		who: 'system',
 		text: 'UPLINK EXPOSED. Something is looking straight at you.',
 		place: 'hub',
-		station: 'door',
-		look: 'eye',
+		station: 'out',
+		look: 'arcade',
 		sight: 'sweeping',
-		after: 5
+		aside: [
+			"IRIS's front is breathing. under it the street has started to move, like water.",
+			'it is coming this way.'
+		],
+		after: 3.5,
+		turn: true
 	},
-	{
-		id: 'rescue',
-		who: 'vesper',
-		// the reveal: the attendant's own words, in VESPER's name (docs/TUTORIAL.md 3.3)
-		text: "Can I help? Free play's over. Don't move: I've got a back door open under you. Type follow.",
+	// the chase: a leg at a time, a way of your choosing each, to the shutter at the shut end
+	...LEGS.map((leg, i): Beat => ({
+		id: leg.id,
+		...LEG_LINES[leg.id],
 		place: 'hub',
-		station: 'door',
-		look: 'eye',
+		// the first leg starts where you stand; after that, where the last way came out
+		station: i === 0 ? 'out' : undefined,
 		sight: 'sweeping',
-		command: 'follow',
-		after: 18
+		ways: Object.keys(leg.ways),
+		turn: true
+	})),
+	// the shutter gives way: the street was a ledge all along. The reveal is the attendant's own
+	// words, in VESPER's name (docs/TUTORIAL.md 3.3); her line is a draft of Claude's, to be
+	// rewritten for the fall (T7e)
+	{
+		id: 'cliff',
+		who: 'vesper',
+		text: "Can I help? Free play's over, and there's nothing past that shutter but down. Trust me. cd shutter.",
+		place: 'hub',
+		look: 'drop',
+		sight: 'sweeping',
+		command: 'cd shutter',
+		aside: [
+			'the shutter buckles outward and is gone, and the building behind it goes after it.',
+			'past the barrier the street just ends: a sheer drop into the city, and the city is moving.'
+		],
+		after: 14,
+		turn: true
+	},
+	// off the edge, and down: three times the city comes at you, and a word must be typed
+	{
+		id: 'fall',
+		who: 'vesper',
+		text: "Don't look down. Things are going to come at you. When I say a word, type it. Don't think.",
+		place: 'hub',
+		station: 'falling',
+		sight: 'sweeping',
+		gesture: 'jolt',
+		aside: ['you go over the edge.'],
+		quick: true,
+		after: FALL_SECONDS,
+		turn: true
+	},
+	// a green portal opens under you: a ring of voxels round a light, and you fall through it
+	{
+		id: 'through',
+		who: 'vesper',
+		text: 'Green is ours. Through!',
+		place: 'hub',
+		station: 'falling',
+		sight: 'sweeping',
+		aside: [
+			'under you, green cubes come out of nowhere and lock into a ring round a light, and you fall into it.'
+		],
+		after: RIFT.reached + 0.3
 	},
 	{
 		id: 'safe',

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Pose } from '$lib/engine/cameras/director';
-import { standAt } from '$lib/visit/street';
+import { fallingAt, RIDE_SECONDS, ridingAt, runSeconds, runWay, standAt } from '$lib/visit/street';
 import { Walker } from './walker';
 
 const setup = () => {
@@ -32,6 +32,25 @@ describe('the feet in the opening', () => {
 		expect(walker.standing).toBe(false);
 	});
 
+	it('rides the train in, carried with it, then steps off at its door', () => {
+		const { walker, frames } = setup();
+		walker.stance.send({ type: 'stand', station: 'carriage' });
+		const early = frames(2)!;
+		expect(early.position[0]).toBeCloseTo(ridingAt(2).position[0], 0);
+		const late = frames(RIDE_SECONDS)!;
+		const stop = standAt('carriage').position;
+		for (let i = 0; i < 3; i++) expect(late.position[i]).toBeCloseTo(stop[i], 1);
+		// off the train: a short walk to the door, never a jump
+		walker.stance.send({ type: 'stand', station: 'doorway' });
+		const first = frames(0.05)!;
+		expect(Math.hypot(first.position[0] - stop[0], first.position[2] - stop[2])).toBeLessThan(2);
+		const door = frames(2)!;
+		const doorway = standAt('doorway').position;
+		expect(Math.hypot(door.position[0] - doorway[0], door.position[2] - doorway[2])).toBeLessThan(
+			0.1
+		);
+	});
+
 	it('stands where asked, then walks between stands, a step at a time', () => {
 		const { walker, frames, step } = setup();
 		walker.ask('mouth');
@@ -43,6 +62,31 @@ describe('the feet in the opening', () => {
 		frames(10);
 		expect(step.mock.calls.length).toBeGreaterThan(3);
 		expect(walker.stand()).toEqual(standAt('stall'));
+	});
+
+	it('runs a way of the chase from where it begins to where it ends, at a run', () => {
+		const { walker, frames } = setup();
+		walker.stance.send({ type: 'stand', station: 'out' });
+		frames(1);
+		walker.stance.send({ type: 'stand', station: 'run:crossing' });
+		// from where you stood, never a jump to the end
+		const first = frames(0.05)!;
+		const start = runWay('run:crossing').pointOn(0).at;
+		expect(Math.hypot(first.position[0] - start[0], first.position[2] - start[2])).toBeLessThan(2);
+		// there, about as soon as the story says (it waits that long before the next leg)
+		const there = frames(runSeconds('crossing') + 0.1)!;
+		const end = standAt('run:crossing').position;
+		expect(Math.hypot(there.position[0] - end[0], there.position[2] - end[2])).toBeLessThan(0.1);
+	});
+
+	it('falls off the edge and down, the eyes where the fall takes them, from its start', () => {
+		const { walker, frames } = setup();
+		walker.stance.send({ type: 'stand', station: 'falling' });
+		const early = frames(0.5)!;
+		expect(early.position[1]).toBeCloseTo(fallingAt(0.5).position[1], 0);
+		const late = frames(5)!;
+		expect(Math.abs(late.position[1] - fallingAt(5.5).position[1])).toBeLessThan(2);
+		expect(late.position[1]).toBeLessThan(early.position[1] - 20);
 	});
 
 	it('walks only in the hub, and goes home when let go from the shut street', () => {

@@ -233,6 +233,9 @@ Notes:
 
 ### 3.4 Leaving, and the turn
 
+**Superseded in part (owner, 2026-12-05): see 16.** Leaving IRIS is as below up to `stir`;
+what follows is the city coming alive behind you, the chase, the fall and the portal under you.
+
 - Typing `exit`, `cd ..` at the door, or `cd street` (offered once every lesson is done or
   skipped) jumps back out to the street. The arcade's door shuts behind you, and its sign
   gutters.
@@ -275,6 +278,9 @@ Notes:
   straight in" gains this exception when it is built.
 
 ### 3.6 The safehouse briefing, rewritten (owner, 2026-12-04)
+
+**Changed (owner, 2026-12-05): see 16.** The safehouse is in leaked memory, not below the
+waterline; VESPER's `safe` line changes to match, and valgrind ends it (16.1).
 
 The arcade now teaches the shell (`ls`, `cat`, `cd`, `whoami`, `hint`, `man`), so the
 briefing stops repeating it. It becomes **how to evade the Watcher**, with the commands
@@ -691,16 +697,16 @@ but the tutorial is built so that a game plugs in without touching the room:
 
 Each ends in captures, and ◆ stops for the owner's judgement.
 
-| Stage | What                                                                                                                                                             | ◆   |
-| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- |
-| T1    | The street: its cells, stands and walking, the signs as labels with the Noto Sans JP subset, the calm look and its angry look                                    | ◆   |
-| T2    | The arcade realm: the room, its spots and things, walking between spots, entering and leaving, its music                                                         | ◆   |
-| T3    | The room's verbs (`look`, `cat`, `use`, `take`, `play`, `inv`) and every thing's lines; looking offers commands                                                  | ◆   |
-| T4    | The floor machine and the six lessons, playable end to end by typing and touch, tickets and the visor                                                            |     |
-| T5    | The cabinets' screens (attract loops and demos, CRT look), room sound, the jukebox's seven tracks                                                                | ◆   |
-| T6    | The tells, the subliminal layer (`hidden.ts`, the merch, the hidden parts of the tracks and demos), VESPER's reveal at the rescue                                | ◆   |
-| T7    | Leaving and the turn re-staged on the street, the water rising, the first green platform, hand-off to the rescue; the safehouse briefing rewritten (section 3.6) | ◆   |
-| T8    | Remove the water roam and the causeway (`outside.ts`, `shore.ts` stands), update tests and docs, final journey and performance trace                             | ◆   |
+| Stage | What                                                                                                                                                     | ◆   |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --- |
+| T1    | The street: its cells, stands and walking, the signs as labels with the Noto Sans JP subset, the calm look and its angry look                            | ◆   |
+| T2    | The arcade realm: the room, its spots and things, walking between spots, entering and leaving, its music                                                 | ◆   |
+| T3    | The room's verbs (`look`, `cat`, `use`, `take`, `play`, `inv`) and every thing's lines; looking offers commands                                          | ◆   |
+| T4    | The floor machine and the six lessons, playable end to end by typing and touch, tickets and the visor                                                    |     |
+| T5    | The cabinets' screens (attract loops and demos, CRT look), room sound, the jukebox's seven tracks                                                        | ◆   |
+| T6    | The tells, the subliminal layer (`hidden.ts`, the merch, the hidden parts of the tracks and demos), VESPER's reveal at the rescue                        | ◆   |
+| T7    | From leaving IRIS to the hub: the train in, the city coming alive, the chase, the fall, the leaked-memory safehouse, valgrind (16.3, steps T7a to T7g)   | ◆   |
+| T8    | Remove what T7 replaces (the water roam, the causeway, the old approach, the separate flood), update tests and docs, final journey and performance trace | ◆   |
 
 ## 14. Questions for the owner
 
@@ -732,136 +738,227 @@ Nothing is open.
 ## 15. Not in this spec
 
 - The cabinets' minigames (section 12 only reserves their place).
-- The rescue, the safehouse and the approach (built; only their entry point moves).
+- The hub city itself (its chapters and puzzles); T7 ends where the hub's first chapter begins.
 - The Blackout (plan item 4).
 - Free walking with keys (still undecided in the plan).
 
-## 15. T7 plan (draft, 2026-12-04, for the owner)
+## 16. T7: from the train in to the hub (owner, 2026-12-05)
 
-T7 redoes everything from leaving IRIS to arriving at the hub. It is built as four steps, each
-ending in captures at both sizes and stopping for the owner's judgement. T8 then deletes what
-it replaces (the water roam, the causeway, the old approach).
+Everything about T7 is here; it replaces the drafts of 2026-12-04 (the street sinking into a
+separate sea, the green patch of road, the portal standing in the road, the safehouse below the
+waterline, the cover-to-cover approach). Where 3.4 or 3.6 disagree, this wins.
 
-### 15.1 Decided (owner, 2026-12-04): the street itself turns into the cursed city
+### 16.1 The story, decided
 
-- **The same world, turning in front of you.** No cut, no flash, no flicker between good and
-  bad: the turn's front comes from the tower and, where it passes, the street you know becomes
-  the cursed city, continuously. Nothing is swapped for another scene; the street's own cubes
-  change. (The old red hub's look is not the model; its ideas are: the moving sea, the
-  tentacles, the sway.)
-- **Each structure has a fate** (data, per building and piece of furniture):
-  - some become tentacles, growing out of them root first and taking them over;
-  - some twist into other structures, red and swaying;
-  - some sink to nothing, leaving only the ocean where they stood. As they go, the sight
-    lines open: the closed street opens onto the cursed city (the closed-street rule holds
-    only for the calm street).
-- **The ground: the ocean is what you cannot walk on.** The road gives way to the angry sea.
-  **What you can walk on is ours: green, and stable** (still, steady light). **Red is
-  unstable**: it sways, heaves and sinks, and is never stood on.
-- **The first green.** Just before the sea reaches your feet, green ground knits itself under
-  you (the arrival's build ripple, `engine/effects/build.ts`): the first thing clearly ours.
-- **The way out: a green portal** (owner, 2026-12-04). Once the eye has locked on, a
-  portal emerges out of the green ground, green itself, beside you. VESPER beckons you in
-  (new wording to approve: the T6 line's "a back door open under you" no longer fits);
-  `follow` walks you into it.
-- **Something lashes out as you enter**: a tentacle out of the sea whips at you as you
-  step through (a jolt of the head and a crack). It misses, or only grazes: the opening
-  cannot trace you or cost you anything.
-- **Then you explore the cursed city**: everything after the turn (the rescue's way out, the
-  approach) happens in this same place, turned.
+1. **The train in.** Out of the dive you are in a carriage of a Japanese commuter train coming
+   into the city: long bench seats, hanging straps, door screens showing the next station in
+   Japanese and English, the door chime, the calm city going past the windows. It runs into a
+   tunnel; out of the dark it pulls into an elevated station; the doors open, and you go down
+   from the platform, through the ticket gates, onto the street. It is the same line as the
+   rail over the street, and the train is used again later. (Replaces arriving on the road.)
+2. **The street and IRIS**, as built (T1 to T6): the calm street stays closed; IRIS is the
+   tutorial.
+3. **Leaving IRIS** (T7a, built): the doors shut behind you, its signs gutter, the dome camera
+   has turned to you and 見 is lit a little wrong; a few paces on, the music skips and 通行止
+   dims toward red.
+4. **The city comes alive behind you.** There is no separate sea: the city's own voxels come
+   alive because the Watcher is looking, from IRIS (the eye's all along) outward, and turn into
+   the evil world: the ground heaving and rolling like an ocean, buildings decaying, twisting,
+   growing tentacles, coming apart into it. Nothing appears under or beside the city; it
+   transforms into it. The red, moving world the hub stands in today is right as where it ends:
+   the city you started in, devolved into a malicious program, dilapidated, alive and looking
+   for you. Coming back to it later more changed than before is right too.
+5. **The chase.** You run by typing `cd <target>`: at each point a few targets are offered (Tab
+   completes them, a button each on touch), each its own path, every route ending at the cliff.
+   The chase runs through more of the neighbourhood than the one street. The street falls away
+   behind you as you run; one leg runs up the train as it comes off its rail and falls. Prizes
+   won in IRIS open ways of their own.
+6. **The cliff is behind the shutter.** The shut end's building (`GATE`: the steel shutter, the
+   barrier, 通行止 / NO EXIT) gives way as you reach it: the street was a high ledge all along,
+   with a sheer drop into the turning city. You go off it.
+7. **The fall**: a cinematic with typed quick-time events (the Watcher's challenge shape that
+   QUORUM's vote taught). A miss or a mistype does damage: the Watcher lands an attack made of
+   the city's voxels, a thrown piece of it or a tentacle, and signal is lost. Then a green
+   portal opens under you and catches you: the green warp.
+8. **The safehouse is in leaked memory**: memory allocated and never freed, so the Watcher has
+   no pointer to it and does not know you are there. The briefing (3.6) is told there.
+9. **Valgrind.** The Watcher runs valgrind, finds the leak, and the safehouse collapses; you run
+   through the evil world, now completely transformed and hostile, to the hub. (Replaces the
+   approach over the water.)
 
-### 15.2 Steps
+**The rules still hold:** nothing locks content (`skip` and `skip tutorial` work everywhere,
+`cd <section>` asks first in the tutorial and goes straight in after); no answer is ever
+needed (a leg not typed in time still gets you on, at a cost); damage in the opening has a floor
+and can never trace you; no clock under reduced motion; touch gets buttons. The Watcher is not
+named before the safehouse. Its name is **the Watcher in the Rain** (owner, 2026-12-05;
+`docs/PLAN.md`, the story's end).
 
-**T7a: leaving, and the turn on the street**
+### 16.2 The chase, draft
 
-- **Leaving:** `exit`, `cd ..` at the door, or `cd street` (offered once the lessons are done
-  or skipped). The arcade's door shuts behind you, and its sign gutters.
-- **The street's tell** (the last of 5.1): the dome camera over IRIS's front is turned your
-  way, and 見 is lit a little wrong (steady, no flicker).
-- **stir:** a few paces down the street, the music skips (the engine's `dropBeat`), the sign
-  nearest the tower dims toward red and stays, and RIG says the line about the tower.
-- **notice:** the eye opens over the skyline, and the front sweeps out from the tower
-  (`atmosphere` turning, as built). Where it passes, the street turns (15.1), with no flicker.
-- **`cd <section>` asks first** while the tutorial runs (3.5, decided, not built yet).
-- **The skip paths:** `skip` on the street gives a shortened turn of about 3 s, then the
-  rescue; `skip tutorial` goes straight to the harbour.
+| Leg | Targets (each its own path)                                                                                                                |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | The street: `cd rail` (under the elevated rail, the alley's mouth) · `cd awnings` (the left pavement) · `cd crossing` (down the road)      |
+| 2   | The street: `cd stall` (over the noodle stall's counter) · `cd wires` (along the right-hand wall) · `cd vending` (past the drinks machine) |
+| 3   | The covered shopping street (a shotengai), and under the tracks (the bars and stalls in the arches)                                        |
+| 4   | Up to the station and along the line: the train comes off its rail, and you run up it as it falls                                          |
+| 5   | Back down to the shut end: `cd barrier` · `cd machines` (between the vending machines), then `cd shutter`, and off the drop                |
 
-**T7b: the turn's fates, the green ground, the portal, the rescue**
+- Each leg gives you time to read and type. Dawdle and the change catches you: an attack of the
+  city's voxels lands, signal is lost, and you are thrown on to the next leg anyway.
+- A wrong word lists where you can go from here.
+- `skip` in the chase goes to the end of the fall (the portal); `skip tutorial` to the harbour.
+- Legs 3 to 5 need new city: the shotengai, the arches, the station and its line, built in the
+  street's voxel look (T1), only reached in the chase.
 
-- **What builds it:**
-  - `visit/street/flood.ts`, pure: how high the water is at each cell of the road at a time
-    after `notice`, from the tower's end toward you.
-  - A `drown` chunk in the street's shader, beside `build`, sinks the road under the water as
-    the flood reaches it.
-- **seen:** the sea is at your feet and the eye locks on. The green ground knits (15.1).
-- **rescue:** a green portal emerges on the green ground (15.1). VESPER beckons, in the
-  attendant's words (T6); `follow` walks you in, and a tentacle lashes at you as you enter.
-  The trip is the door's warp (`TRIP`, `Wormhole`), in green.
-- **The rules still hold:**
-  - It cannot trace you.
-  - Waiting beats time out.
-  - `skip` ends it anywhere.
-- **Sound:** a swell for the rising water, a knitting sound for the green ground, the
-  portal's hum, the lash's crack, and the warp. All of it is measured offline.
+**Prizes as tools** (each an extra target, shown only if you carry it; every leg has a way
+without one), draft:
 
-**T7c: the safehouse briefing, rewritten (3.6)**
+| Prize      | On the chase                                                                              |
+| ---------- | ----------------------------------------------------------------------------------------- |
+| `keychain` | its neon ring hooks the wires overhead: you swing across a gap                            |
+| `globe`    | thrown, the eye looks into the snow globe of the street instead of you: one attack misses |
+| `stickers` | SMILE! over a camera's lens blinds it, and a shut way opens                               |
+| `token`    | the station's ticket gates take one: through them, instead of over                        |
+| `strip`    | your photo, held up to a scanner, lets you through as yourself                            |
 
-- **The beats:** `safe`, `story`, `signal`, `round`, `drone`, `phrase`, `ghost`, `rules`.
-  Each is a state of the story's machine, and each drill is a child machine on the shared
-  parts:
-  - the eye's round is `kit/stealth`'s `Sweep`, seen through a porthole;
-  - the phrase drill is a Watcher challenge in a practice mode that costs nothing;
-  - the drone in a jar uses `hide`.
-- **The drills are gentle:** a fumbled drill repeats once, then passes. `next` and `skip`
-  work everywhere.
-- **The wording** is a draft for the owner, a few lines a beat. The Watcher is named from
-  here on.
+### 16.3 Steps
 
-**T7d: the way to the hub**
+Each ends in captures at both sizes and stops for the owner's judgement.
 
-- **The route:** out of the safehouse you surface at the street's shut end. Its shutter
-  (`GATE`), rolled down since you arrived, rolls up onto the harbour.
-- **The approach:** cover to cover through the drowned street and out through the gate, on
-  green stepping stones that rise out of the water ahead of you. They use the hub's own
-  `rising` ground, so the first walk teaches the mechanic every chapter uses.
-- **The cover:** what the street already has (the stall, the vending machines, the stairs of
-  the buildings). The eye's sweep decides when you may move, as the approach does now.
-- **Arrival** at the harbour plaza hands over to the city and its first chapter, as today.
+| Step | What                                                                                                                                                                                            | State                                                 |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| T7a  | Leaving IRIS: the doors, the signs, the street's tell, `stir`; `cd <section>` asks first in the tutorial; `skip` and `skip tutorial`                                                            | built, not committed, waiting on the owner            |
+| T7b  | The train in: the carriage, the ride past the calm city, the tunnel, the elevated station, the platform, the stairs and ticket gates, down to the street                                        | built 2026-12-05, not committed, waiting on the owner |
+| T7c  | The city coming alive from IRIS, transforming into the evil world (no separate sea), and the chase with `cd`, legs 1, 2 and 5, the shutter giving way                                           | built 2026-12-05, not committed, waiting on the owner |
+| T7d  | More city for the chase: the shotengai, the arches under the tracks, the station and its line, and the falling train (legs 3 and 4); prizes as tools                                            | built 2026-12-05, not committed, waiting on the owner |
+| T7e  | The fall: the cinematic, the typed quick-time events, voxel attacks and damage on a miss, the green portal under you and the green warp                                                         | built 2026-12-05, not committed, waiting on the owner |
+| T7f  | The safehouse in leaked memory, and the briefing (3.6) told there                                                                                                                               |                                                       |
+| T7g  | Valgrind: the safehouse collapses, and the run through the hostile world to the hub                                                                                                             |                                                       |
+| T8   | Remove what these replace: the water roam, the causeway and the old approach (`shore.ts`, `approach.ts`'s stations), the separate flood; tests, docs, the final journey and a performance trace |                                                       |
 
-### 15.3 What it touches
+**The superseded T7b** (built 2026-12-05, not committed: the sea down the street, the green
+patch of road, the portal standing in the road, the lash, the green warp, VESPER's line) is
+taken apart in T7c: kept are each building's fate (tentacles, twisting), the green portal (it
+opens under you in T7e), the green warp and the safehouse coming undone for it, the sounds
+(`flood`, `knit`, `portal`, `crack`), the `through` beat and the beat wiring; removed are the
+flood into the sea, the still water and the green patch of road. VESPER's line at the portal
+(Claude's, at the owner's request: "Can I help? Free play's over. The ground's going, but green
+is ours, and I've opened you a door in it. Step through. Type follow.") is rewritten for the
+fall in T7e.
 
-- **Kept and reused:**
-  - `atmosphere` (the turn and the music);
-  - `engine/effects/build.ts` (the green ground);
-  - the city's sea (the flood);
-  - `kit/stealth` (the sweep);
-  - the Watcher's challenge (the drill);
-  - `kit/shell/confirm.ts` (`cd` asks);
-  - the story's machine (new beats and child machines).
-- **New:**
-  - in `visit/street`: `flood.ts` (the turn's fates and the sea, pure), the green ground as
-    cells of `OURS`, the green portal, and the walk to the hub (its stands, cover and
-    stones);
-  - the `drown` chunk;
-  - in `visit/later`: the safehouse's beats and drills, and nothing else.
-- **Replaced in T8:**
-  - `visit/later/shore.ts` (the causeway) and the water-roam stands;
-  - the old approach's `STATIONS` (`visit/later/approach.ts`);
-  - the old briefing beats (`purpose`, `look`, `check`).
-- **Chapters stay apart** (owner, 2026-12-04): no new crossing. The walk to the hub lives
-  in `visit/street` with the cursed street it happens in, and `later` keeps only the
-  safehouse. T8 takes `city → later` off the list once the causeway is gone.
+### 16.3.1 T7b as built (2026-12-05)
 
-### 15.4 Questions for the owner
+- **The line** (`visit/street/station.ts`, `train.ts`): moved to the street's shut end, a storey
+  up (`RAIL`), running in through the buildings either side in lined tunnels with lamps
+  (`BORE`, `inBore`: nothing of the buildings is laid in the bore), and out past a stretch of
+  calm city on a viaduct (`LINE`). The atlas keeps room for it (the street's clearing is wider).
+- **The train**: two silver cars at a person's scale, a lit band, four doors a side that slide
+  open at the platform, long blue benches, straps and poles, a screen over each door (`次は
+アイリス前 · NEXT IRIS-MAE`, shown only while you ride). Its run is `TrainRun`: in on `ride`
+  (`rideAt`: about 21 s, the first 3 behind the dive, braking into the station), standing with
+  its doors open on `platform`, pulling out once you are down (`departAt`), then by the
+  timetable.
+- **The station, IRIS-MAE**: a platform bridging the street, a canopy with lights, its name over
+  the street, a fence, three ticket gates, and stairs down the left-hand pavement to the shut
+  end. You come out at the foot of the stairs, under the station, looking down the street to IRIS.
+- **The beats**: `ride` (RIG: "Uplink holding. You came in on the last train..."), then
+  `platform` (doors open, a chime; `cd street` walks you off, along the platform, through the
+  gates and down the stairs), then `roam` as before. `skip` on either goes straight to the
+  street; `skip tutorial` to the harbour. The camera rides in the carriage (`ridingAt`); the
+  build on arrival starts from the feet, so the train comes up round you first.
+- **Sound**: `rumble` (the ride, wheels over the joints, braking) and `chime` (an original
+  two-note chime and the doors' hiss), measured offline only.
+- **Open**: the Noto Sans JP subset must be made again for 次, は and 前 (the owner runs it).
 
-1. **The water on a road:** decided (owner, 2026-12-04): the street itself turns into the
-   cursed city (15.1).
-2. **The way down:** decided (owner, 2026-12-04): a green portal, and a lash as you enter
-   (15.1).
-3. **The way to the hub:** decided (owner, 2026-12-04): back out through the green portal
-   into the cursed street, then out past the half-sunk shutter building (`GATE`) on rising
-   green stones to the harbour, cover to cover (T7d). The causeway and the wrecks go in T8.
-4. **The crossing:** decided (owner, 2026-12-04): none. The walk to the hub lives in
-   `visit/street`; `later` keeps only the safehouse.
-5. **Still to approve:** VESPER's new line at the portal, drafted as "Can I help? Free
-   play's over. Green's ours: I've opened you a door. In you go. Type follow."
+### 16.3.2 T7c as built (2026-12-05)
+
+- **The city comes alive** (`visit/street/alive.ts`, the `alive` WGSL chunk): at `seen` you are
+  turned to IRIS and it wakes from there outward at 12 units a second: the ground inside the
+  walls heaves and rolls, each building meets its fate (decays, a third of its cubes coming loose
+  and falling over ten seconds; grows tentacles; twists), and it all turns red. The flood, the
+  still water, the green patch of road and the portal in the road are gone.
+- **The street falls away behind you** a stretch at a time, into the dark under it: the stretch
+  before IRIS while you watch at `seen`, then each stretch as you leave it, never under you. The
+  city's sea is not drawn under the street at all (`hole`), so nothing appears under it.
+- **The chase**, legs 1, 2 and 5 of 16.2 (3 and 4 come with T7d): `cd awnings · crossing ·
+wires`, then `cd stall · lanterns · vending`, then `cd machines · station · stairs`, each its
+  own path at a run (32 units a second, about a second each; buttons on touch, Tab completes).
+  A wrong word lists the ways. Wait 10 s and the city strikes: a tentacle of its voxels whips
+  across your way, the head jolts, 12 signal is lost (never below 40), and after 0.9 s you are
+  thrown on down the first way. No clock under reduced motion.
+- **The cliff**: the shutter gives way (`crack`), its building falls and the city past it sinks
+  into a chasm; the street was a ledge. VESPER: "Can I help? Free play's over, and there's
+  nothing past that shutter but down. Trust me. cd shutter." (a draft of Claude's, for T7e to
+  rewrite). `cd shutter` runs you off the edge into the warp to the safehouse; the fall itself
+  and the portal under you are T7e.
+- **Skipping**: `skip` during the turn or the chase goes off the edge; `skip` in the tutorial
+  plays the turn quickly and then goes off the edge.
+- **Signs** in a stretch that has fallen go with it; the shutter's go with its building.
+
+### 16.3.3 T7d as built (2026-12-05)
+
+- **Five legs** (`visit/street/chase.ts`), as 16.2 drew them, the routes changed to fit:
+  1. down the street: `cd awnings · crossing · wires`;
+  2. on down it: `cd stall · lanterns · club` (`swing` with the keychain: its ring hooks the
+     wires over the stall);
+  3. off it to the left, through the row's ground floors into the quarter behind it:
+     `cd shotengai` (a covered passage into the covered shopping street) · `cd arches` (a back
+     passage, the back lane, and along the bars in the arches) (`alley` with the stickers: a
+     SMILE! over the camera on the alley's shutter);
+  4. the train comes out of the tunnel over the arches, the arches give way under it, and its
+     front car comes off its rail and down nose first, hanging from the second at the tunnel's
+     mouth; its doors burst open. Its ways are offered once it is down: `cd train` (in at its
+     nose, up its aisle on the slope, through to the second car and out at the platform) ·
+     `cd gantry` (up a steel stair on the backs of the buildings and along the tunnel beside the
+     train) (`door` with the photo strip: a scanner lets you in as yourself);
+  5. from the platform: `cd stairs` (over the ticket gates and down) · `cd jump` (off the
+     platform's edge onto the road) (`gates` with a token: through them). Then the cliff.
+- **The snow globe** spares you one strike: thrown, the eye looks into it and the lash comes
+  down a pace short, and no signal is lost.
+- **The quarter** (`visit/street/quarter.ts`): three ways through the left-hand row's ground
+  floors (lined, lamps overhead, a camera over the alley); the shotengai, shops either side
+  under a pitched glass roof, lanterns and banners; the line on arches across the quarter, a
+  bar in every other arch; the steel stair and gallery; the service door and its scanner; a
+  wall of tall city on the far side, the line boring through it; the bands of city behind the
+  row are cut round it. Its ground is paved (no sea is drawn under it).
+- **The street falls away** in five stretches now: before IRIS as it wakes, then as you leave
+  each leg, the station last (at the cliff), since you come back down through it.
+- **The train is used again**: it is the wreck (`WRECK`, `wreckAt`, `TrainRun` `wrecking`),
+  and the front car turns about its back end in the shader. Its ends are open now (a door a
+  person goes through).
+- **Signs**: the street's signs are drawn over the world, so they are taken down for leg 4,
+  when you are behind the street.
+- **Open:** the shotengai passes in under a second at a run and does not read in a still; the
+  passages are tight at eye height; it rains under the shotengai's roof (the rain is the whole
+  world's). The prize ways' lines are drafts.
+
+### 16.3.4 T7e as built (2026-12-05)
+
+- **The fall** (`visit/street/fall.ts`, beat `fall`): `cd shutter` runs you off the edge and
+  down the chasm, the city sinking round you (`fallingAt`, about 16 s, the camera carried by
+  it). Three quick-time events (`QUICK`): a slab of the street thrown at you (`dodge`), a
+  tentacle out of the chasm wall (`kill -9 lash`), a block of the shutter's building from above
+  (`roll`). Each is said as it comes, its word shown with a draining bar (and a button on
+  touch), 4 s to type it. In time: you twist clear (the head dodges, the thing goes past).
+  Late or wrong: it hits (the head jolts, 12 signal, never below 40). Harmless commands still
+  pass; under reduced motion nothing runs against a clock and each is a dodge. The snow globe
+  spares one hit here too. The attacks are the street's own cubes: the slab (`Hurl`) carried
+  and turned by the shader (`hurl`), the lash carried anywhere in the world (`lashAt`).
+- **The portal** (beat `through`; owner, 2026-12-05: "voxel outside, inside can be a shader"):
+  under you a ring of green voxels flies together from all round and locks into place, shards
+  turning round it; inside it, a disc drawn by the `rift` shader, arms of green winding down
+  into a hot core, rings running in as if down a well; and its green light falls on everything
+  near (`glow`, dynamic light in the town shader). You fall into it; then the door's warp, in
+  our green, to the safehouse. It closes behind you.
+- **Sound**: the dive's rush as you go over (`fall`), the evade on a dodge, the Watcher's scare
+  on a hit, the portal's sound as it opens.
+- **Open:** the words and lines are drafts (VESPER's: "Don't look down. Things are going to
+  come at you. When I say a word, type it. Don't think." and "Green is ours. Through!"). The
+  ring's green is pale under the bloom.
+
+### 16.4 Open, for the owner
+
+- The routes and their names (16.2, as built in 16.3.2), and what each prize does.
+- The chase's pace: 10 s to choose a way, a run of about a second, 12 signal a strike.
+- How long the train ride is, and whether the tower and its eye are seen from the train.
+- VESPER's lines at the portal under you and in the leaked memory (drafts come with T7e, T7f).

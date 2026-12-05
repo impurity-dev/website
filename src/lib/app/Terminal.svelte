@@ -283,6 +283,8 @@
 		const before = lines.length;
 		showing = false;
 		walked = false;
+		// a question already waiting (not one this very line raises) is answered by it
+		const asking = confirm.open;
 		// what the opening says to it arrives as `opening.said`, printed as it is heard
 		const reply = dispatcher.ask('opening.input', {
 			line,
@@ -292,6 +294,8 @@
 			handled: false
 		};
 		if (!reply.handled) terminalManager.exec(line);
+		// a line the opening took is not an answer: any question waiting is dropped
+		else if (asking && confirm.answer(line) === 'other') terminal.print('cancelled.');
 		const [name] = line.trim().split(/\s+/);
 		// 'cd' to where the shell already is still means: leave the fight and go there
 		if (name === 'cd' && blackout.open) dispatcher.dispatch('scene.leave', {});
@@ -311,6 +315,13 @@
 		dir = navigation.dir;
 		scrollToBottom();
 	};
+
+	// The opening asks before taking you out of the tutorial; yes types what it asked about.
+	$effect(() =>
+		events.on('opening.asked', ({ question, then }) =>
+			confirm.ask(terminal, question, () => queueMicrotask(() => then.forEach((line) => run(line))))
+		)
+	);
 
 	// What the opening says, to a line typed or by itself, goes in the log.
 	$effect(() =>
@@ -486,7 +497,9 @@
 	{theme}
 	{accent}
 	history={typed}
-	complete={(line) => complete(line, navigation.dir, Object.keys(commands), undefined, ['resume'])}
+	complete={(line) =>
+		story.complete(line) ??
+		complete(line, navigation.dir, Object.keys(commands), undefined, ['resume'])}
 	onenter={command}
 	onoptions={(options) => {
 		terminal.print(options.join('  '));

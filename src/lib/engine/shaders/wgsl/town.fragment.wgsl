@@ -5,6 +5,7 @@
 #include<swell-light>
 #include<turn>
 #include<noise>
+#include<alive>
 
 // Each material's colour, lit by a moon from above and the city's glow from below. The numbers
 // are `Material` in `engine/voxels/town.ts` (a test keeps them equal).
@@ -29,6 +30,19 @@ const SKIN: f32 = 17.0;
 const CLOTH: f32 = 18.0;
 const HAIR: f32 = 19.0;
 const BROLLY: f32 = 20.0;
+const DOORS: f32 = 21.0;
+const LENSAWAY: f32 = 22.0;
+const LENSTOWARD: f32 = 23.0;
+const OURS: f32 = 24.0;
+const PORTAL: f32 = 25.0;
+const VEIL: f32 = 26.0;
+const LASH: f32 = 27.0;
+const TRAINDOOR: f32 = 28.0;
+const TRAINSEAT: f32 = 29.0;
+const TRAINTRIM: f32 = 30.0;
+const HURL: f32 = 31.0;
+// our green: still, steady light (`OURS` in `engine/effects/turn.ts`)
+const OURS_GREEN = vec3<f32>(0.15, 1.0, 0.4);
 
 fn isMaterial(kind: f32, which: f32) -> bool {
     return abs(kind - which) < 0.5;
@@ -40,7 +54,7 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let n = normalize(input.vNormal);
     let kind = input.vKind;
     let seed = input.vSeed;
-    let anger = angerAt(input.vWorldPos);
+    let anger = streetAnger(input.vWorldPos);
     let calm = shaderUniforms.calmAccent.rgb;
     let angry = shaderUniforms.accent.rgb;
     let accent = mix(calm, angry, anger);
@@ -104,7 +118,11 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         glow = angry * (0.2 + 0.8 * swellLight(input.vAlong, input.vWorldPos, seed, time));
     }
 
-    if (isMaterial(kind, TRAIN)) { base = vec3<f32>(0.16, 0.17, 0.2); }
+    // the train: brushed silver, its doors a shade darker, blue moquette on the benches, chrome
+    if (isMaterial(kind, TRAIN)) { base = vec3<f32>(0.34, 0.36, 0.4); }
+    if (isMaterial(kind, TRAINDOOR)) { base = vec3<f32>(0.26, 0.28, 0.32); }
+    if (isMaterial(kind, TRAINSEAT)) { base = vec3<f32>(0.08, 0.14, 0.34); }
+    if (isMaterial(kind, TRAINTRIM)) { base = vec3<f32>(0.5, 0.52, 0.56); }
     if (isMaterial(kind, TRAINLIT)) {
         base = vec3<f32>(0.05);
         glow = mix(vec3<f32>(0.75, 0.95, 1.0), vec3<f32>(1.0, 0.15, 0.15), anger) * 2.4;
@@ -138,6 +156,51 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         if (hue > 0.75) { rim = vec3<f32>(1.0, 0.65, 0.2); }
         glow = mix(rim, angry, anger) * 0.9;
     }
+    if (isMaterial(kind, DOORS)) {
+        // dark glass, the room's light only a smear behind it
+        base = vec3<f32>(0.02, 0.03, 0.05);
+        glow = mix(vec3<f32>(0.2, 0.55, 0.7), angry, anger) * 0.12;
+    }
+    // a dome camera's lens: dark looking away; catching the light, steady, once it looks at you
+    // (no red while calm: the change brings that)
+    if (isMaterial(kind, LENSAWAY)) { base = vec3<f32>(0.02, 0.02, 0.025); }
+    if (isMaterial(kind, LENSTOWARD)) {
+        base = vec3<f32>(0.02);
+        glow = mix(vec3<f32>(0.8, 0.95, 1.0), angry, anger) * 2.4;
+    }
+    // our ground: green and steady
+    if (isMaterial(kind, OURS)) {
+        base = vec3<f32>(0.02, 0.07, 0.035);
+        glow = OURS_GREEN * 0.35;
+    }
+    // the portal: a ring of our green, and a light inside it that turns slowly
+    // the portal's ring: green cubes, the light running round it, brightest at its inner edge
+    if (isMaterial(kind, PORTAL)) {
+        let rift = shaderUniforms.rift;
+        let rel = input.vWorldPos - rift.yzw;
+        let bearing = atan2(rel.z, rel.x);
+        let run = 0.5 + 0.5 * sin(bearing * 6.0 - time * 5.0 + seed * 6.28);
+        let inner = 1.0 - smoothstep(8.0, 11.0, length(rel.xz));
+        base = vec3<f32>(0.02, 0.08, 0.04);
+        glow = OURS_GREEN * (0.35 + 0.9 * run * run + 0.7 * inner);
+    }
+    // what the city throws: a slab of its road, cracked through with its red
+    if (isMaterial(kind, HURL)) {
+        let crack = step(0.82, hash2(floor(input.vWorldPos.xz * 2.0) + floor(input.vWorldPos.y * 2.0)));
+        base = vec3<f32>(0.03, 0.03, 0.035);
+        glow = angry * crack * 1.6;
+    }
+    if (isMaterial(kind, VEIL)) {
+        let p = input.vWorldPos;
+        let swirl = 0.5 + 0.5 * sin(p.y * 1.3 + time * 2.2 + sin(p.x * 0.9 + time) * 2.0);
+        base = vec3<f32>(0.0);
+        glow = mix(OURS_GREEN * 0.8, vec3<f32>(0.7, 1.0, 0.8), swirl * swirl * 0.6) * 2.0;
+    }
+    // the lash: what the city grows, red
+    if (isMaterial(kind, LASH)) {
+        base = vec3<f32>(0.08, 0.02, 0.03);
+        glow = angry * (0.4 + 0.8 * swellLight(input.vAlong, input.vWorldPos, seed, time));
+    }
     let road = isMaterial(kind, ASPHALT) || isMaterial(kind, PAINT);
     if (isMaterial(kind, ASPHALT)) { base = vec3<f32>(0.018, 0.02, 0.026); }
     if (isMaterial(kind, PAINT)) {
@@ -156,6 +219,14 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     // light swells through each building, gently, along its edges
     col += accent * seam * 0.05 * swellLight(input.vAlong, input.vWorldPos, seed, time);
     col += glow * (1.0 - seam * 0.6);
+    // the green portal's light on everything round it, falling off with distance
+    let riftLight = shaderUniforms.glow;
+    if (riftLight.w > 0.0) {
+        let toward = riftLight.xyz - input.vWorldPos;
+        let far = length(toward);
+        let facing = max(dot(n, toward / max(far, 0.001)), 0.0) * 0.8 + 0.2;
+        col += OURS_GREEN * riftLight.w * facing * (0.35 + base * 4.0) * 220.0 / (far * far + 120.0);
+    }
 
     // the road is wet: the signs' colours smeared across it, brightest at a low angle and in
     // the puddles, and the seams between its slabs filled in

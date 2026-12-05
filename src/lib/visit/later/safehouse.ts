@@ -330,6 +330,9 @@ export class SafehouseRealm implements Realm {
 
 	setActive = (active: boolean) => this.cells.setActive(active);
 
+	/** Come undone round `focus` (the crew's portal has been walked through), or be made again. */
+	chaos = (amount: number, focus: Vec3Tuple, push = 0) => this.cells.setChaos(amount, focus, push);
+
 	private show = () => {
 		CREW.forEach((member, i) => {
 			const speaking = this.speaker === member.name;

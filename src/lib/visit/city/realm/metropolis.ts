@@ -38,7 +38,7 @@ import { BUILDINGS as SECTION_BUILDINGS, type WardId } from '$lib/sims/topology'
 import { eyeMood, huntLevel, type WatcherSnapshot } from '$lib/kit/watcher';
 import { CitadelManager, generateCitadelVoxels } from './citadel';
 import type { DoorLight } from './door-light';
-import { OceanManager } from './ocean';
+import { OceanManager, type Hole } from './ocean';
 import { BUILT } from '$lib/engine/effects/build';
 import { BUILDINGS, neighbours, PLACES, placeOf, STREETS, type Street, nearestWard } from './plan';
 import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
@@ -89,6 +89,14 @@ export type District = {
 	setActive(active: boolean): void;
 	update(dt: number): void;
 	signs?(turn: Turn, building: { elapsed: number; focus: Vec3Tuple } | undefined): HungSign[];
+	/** The opening is at `beat` (none: not running): for what it has done to the district. */
+	beat?(beat: string | undefined): void;
+	/** Calm, turning or angry, as the city is. */
+	mood?(mood: Mood): void;
+	/** Something done in the opening, for the district to show (the city lashing at you). */
+	acted?(deed: { verb: string; thing: string; detail?: number }): void;
+	/** Where no sea is drawn under it, if it stands over the dark. */
+	hole?(): Hole | undefined;
 	dispose(): void;
 };
 
@@ -556,7 +564,18 @@ export class CityRealm implements Realm {
 	 * Calm (a clean, still world), turning (the change spreading out from the tower) or angry
 	 * (the world as the Watcher keeps it). Our own ground stays ours either way.
 	 */
-	mood = (mood: Mood) => this.turn.set(mood);
+	mood = (mood: Mood) => {
+		this.turn.set(mood);
+		for (const d of this.districts) d.mood?.(mood);
+	};
+
+	acted = (deed: { verb: string; thing: string; detail?: number }) => {
+		for (const d of this.districts) d.acted?.(deed);
+	};
+
+	beat = (beat: string | undefined) => {
+		for (const d of this.districts) d.beat?.(beat);
+	};
 
 	get turned(): Mood {
 		return this.turn.mood;
@@ -780,6 +799,7 @@ export class CityRealm implements Realm {
 		this.cover.update(dt);
 		this.ground.update(dt);
 		for (const d of this.districts) d.update(dt);
+		this.ocean.setHole(this.districts.map((d) => d.hole?.()).find((h) => h));
 		this.turn.step(dt);
 		for (const skin of this.skins()) skin.setTurn(this.turn);
 		this.ocean.setTurn(this.turn);

@@ -18,9 +18,11 @@ export type OpeningEvents = {
 	/** What your head rests on now in `place` (none: what the stand is for). */
 	'opening.regarded': { place: Place; thing: string | undefined };
 	/** Something done: seen done by the head, and what it was (the world and sound may follow). */
-	'opening.acted': { gesture?: Gesture; deed?: Deed };
+	'opening.acted': { gesture?: Gesture | 'jolt' | 'dodge'; deed?: Deed };
 	/** On to another place. */
 	'opening.travelled': { from: Place; to: Place };
+	/** A question for the visitor (`[y/N]`): on yes, `then` is typed for them, line by line. */
+	'opening.asked': { question: string; then: string[] };
 };
 
 export type OpeningCommands = {

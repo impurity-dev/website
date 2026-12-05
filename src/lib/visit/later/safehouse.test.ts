@@ -72,6 +72,16 @@ describe('the safehouse', () => {
 		expect(realm.fov).toBe(LENS.wide);
 	});
 
+	it('can come undone, so the crew’s portal is walked through as a door is', () => {
+		const realm = new SafehouseRealm({
+			scene: createFakeScene(),
+			shaders: new ShaderManager(),
+			random: seededRandom(2)
+		});
+		expect(realm.chaos).toBeTypeOf('function');
+		realm.chaos?.(0.5, [0, 0, 0]);
+	});
+
 	it('is stood in, not circled: the head comes round to whoever is talking, and back', () => {
 		const realm = new SafehouseRealm({
 			scene: createFakeScene(),

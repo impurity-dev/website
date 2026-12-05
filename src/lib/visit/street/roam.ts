@@ -131,13 +131,13 @@ export const STREET: PlaceDef<Spot> = {
 	],
 	shut: {
 		test: CITY,
-		error: 'no route: the street is shut at this end. (skip goes straight to the city)',
+		error: 'no route: the street is shut at this end. (skip tutorial goes straight to the city)',
 		aim: 'shutter'
 	},
 	help: [
 		'ls            what you can make out      cat <file>   read what is here',
 		'cd <place>    walk there                 look <thing> turn your head',
-		'pwd           where you are              skip         straight to the city'
+		'pwd           where you are              skip tutorial  straight to the city'
 	],
 	notes: [
 		'at the end of the street: the arcade, IRIS. it is open.',

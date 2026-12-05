@@ -137,4 +137,46 @@ describe('the music for the mood of the visit', () => {
 		events.emit('arcade.noticed', { hidden: 'claw-pile' });
 		expect(sound.play).toHaveBeenLastCalledWith('noticed');
 	});
+
+	it('skips a beat of the music when something stirs, and only then', () => {
+		const { sound, events } = setup();
+		events.emit('story.beat', { beat: 'leave' });
+		expect(sound.dropBeat).not.toHaveBeenCalled();
+		events.emit('story.beat', { beat: 'stir' });
+		expect(sound.dropBeat).toHaveBeenCalledOnce();
+	});
+
+	it('sounds an attack twisted clear of in the fall', () => {
+		const { sound, events } = setup();
+		vi.mocked(sound.play).mockClear();
+		events.emit('opening.acted', {
+			gesture: 'dodge',
+			deed: { verb: 'dodge', thing: 'slab', detail: 0 }
+		});
+		expect(vi.mocked(sound.play).mock.calls.map(([effect]) => effect)).toContain('evaded');
+		vi.mocked(sound.play).mockClear();
+		events.emit('opening.acted', {
+			gesture: 'jolt',
+			deed: { verb: 'hit', thing: 'slab', detail: 0 }
+		});
+		expect(vi.mocked(sound.play).mock.calls.map(([effect]) => effect)).not.toContain('evaded');
+	});
+
+	it('sounds the city waking, the shutter giving way and the way out, beat by beat', () => {
+		const { sound, events } = setup();
+		const heard = (beat: string) => {
+			vi.mocked(sound.play).mockClear();
+			events.emit('story.beat', { beat });
+			return vi.mocked(sound.play).mock.calls.map(([effect]) => effect);
+		};
+		expect(heard('ride')).toEqual(['rumble']);
+		expect(heard('platform')).toEqual(['chime']);
+		expect(heard('notice')).toEqual([]);
+		expect(heard('seen')).toEqual(['flood']);
+		expect(heard('chase1')).toEqual([]);
+		expect(heard('cliff')).toEqual(['crack']);
+		expect(heard('fall')).toEqual(['dive']);
+		expect(heard('through')).toEqual(['portal']);
+		expect(heard('safe')).toEqual([]);
+	});
 });

@@ -28,6 +28,14 @@ export type OceanManagerProps = {
 	shaders: ShaderManager;
 };
 
+/** A patch of the sea not drawn: its middle, which way it runs, and half its size along and across. */
+export type Hole = {
+	at: readonly number[];
+	axis: readonly [number, number];
+	along: number;
+	across: number;
+};
+
 /**
  * Translation matrices for a `(2 * size)²` grid of voxels on the XZ plane,
  * covering `[-size, size)` cells on each axis, `spacing` units apart.
@@ -116,7 +124,11 @@ export class OceanManager {
 				...spotUniforms(),
 				...doorLightUniforms(),
 				...STORM_UNIFORMS,
-				...turnUniforms()
+				...turnUniforms(),
+				// a patch where no sea is drawn, under a district that stands over the dark: its
+				// middle (x, z) and half its size along and across it; then which way it runs, and on
+				{ name: 'hole', type: 'vec4<f32>', defaultValue: [0, 0, 0, 0] },
+				{ name: 'holeAxis', type: 'vec4<f32>', defaultValue: [1, 0, 0, 0] }
 			],
 			backFaceCulling: true
 		});
@@ -144,6 +156,16 @@ export class OceanManager {
 		this.time += dt;
 		setShaderFloat(this.shader, 'time', this.time);
 		applyStorm(this.shader, storm);
+	};
+
+	/** Where no sea is drawn, under a district that stands over the dark (none: the sea everywhere). */
+	setHole = (hole: Hole | undefined) => {
+		setShaderUniform(
+			this.shader,
+			'hole',
+			hole ? [hole.at[0], hole.at[2], hole.along, hole.across] : [0, 0, 0, 0]
+		);
+		setShaderUniform(this.shader, 'holeAxis', hole ? [...hole.axis, 1, 0] : [1, 0, 0, 0]);
 	};
 
 	/** How far the world has turned (`engine/effects/turn.ts`). */

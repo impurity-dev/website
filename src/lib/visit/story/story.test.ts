@@ -14,7 +14,18 @@ import type { OpeningEvents, StoryEvents } from './messages';
 import { Watcher } from '$lib/kit/watcher/watcher';
 import { directStory } from './direct';
 import { BEATS, LAST_COVER, TIPS, CAUGHT_LINES } from './script';
+import {
+	FALL_SECONDS,
+	LEG_SECONDS,
+	LEGS,
+	QUICK,
+	RIDE_SECONDS,
+	RIFT,
+	runSeconds,
+	STRUCK_SECONDS
+} from '$lib/visit/street';
 import { Story, type StoryFact } from './story';
+import type { ArcadeState as Floor } from '$lib/visit/arcade';
 import { MERCY, sightAt, SWEEP, SWEEP_PERIOD } from '$lib/kit/stealth/sweep';
 
 /** Type a line, and hear what the opening told the world about it. */
@@ -33,6 +44,12 @@ const type = (story: Story, line: string, unseen = false) => {
 	};
 };
 
+/** Off the train and down to the street, where the tutorial's exploring begins. */
+const inStreet = (story: Story) => upTo(story, 'roam');
+
+/** Seconds into the beat being played (the story's own count). */
+const elapsedIn = (story: Story) => (story as unknown as { elapsed: number }).elapsed;
+
 const wait = (story: Story, seconds: number) => {
 	for (let t = 0; t < seconds; t += 0.1) story.tick(0.1);
 };
@@ -41,8 +58,10 @@ const wait = (story: Story, seconds: number) => {
 const upTo = (story: Story, id: string) => {
 	story.begin();
 	for (let i = 0; story.snapshot().beat !== id && i < 600; i++) {
-		const { command, beat } = story.snapshot();
+		const { command, beat, choices } = story.snapshot();
 		if (command) story.command(command);
+		// in the chase, the first way offered, then run it
+		else if (choices) story.command(choices[0]);
 		// out on the water, do what is suggested; elsewhere, wait
 		else if (beat === 'roam') story.command(story.snapshot().suggest!);
 		// in the arcade, and straight back out
@@ -56,9 +75,47 @@ describe('the opening', () => {
 		expect(CAUGHT_LINES).toHaveLength(MERCY);
 	});
 
+	it('begins on the train coming in, then the platform, then down to the street', () => {
+		const story = new Story();
+		const facts: StoryFact[] = [];
+		story.onFact((f) => facts.push(f));
+		story.begin();
+		expect(story.snapshot()).toMatchObject({ beat: 'ride', place: 'hub', command: undefined });
+		expect(story.where().station).toBe('carriage');
+		// harmless words still work on the train; nothing else takes you off it
+		expect(story.command('theme nord')).toEqual({ handled: false });
+		wait(story, RIDE_SECONDS - 0.5);
+		expect(story.snapshot().beat).toBe('ride');
+		wait(story, 1.5);
+		expect(story.snapshot()).toMatchObject({ beat: 'platform', command: 'cd street' });
+		expect(story.where().station).toBe('doorway');
+		expect(type(story, 'dance').error).toContain("waiting for 'cd street'");
+		story.command('cd street');
+		expect(story.snapshot().beat).toBe('roam');
+		expect(story.where().station).toBe('mouth');
+		const stood = facts.flatMap((f) => (f.type === 'stood' ? [f.station] : []));
+		expect(stood).toEqual(['carriage', 'doorway', 'mouth']);
+	});
+
+	it('skips the ride, or the platform, straight down to the street', () => {
+		for (const beat of ['ride', 'platform'] as const) {
+			const story = new Story();
+			upTo(story, beat);
+			story.command('skip');
+			expect(story.snapshot().beat).toBe('roam');
+		}
+	});
+
+	it('never keeps you on the platform: the doors close on you being down in the street', () => {
+		const story = new Story();
+		upTo(story, 'platform');
+		wait(story, 46);
+		expect(story.snapshot().beat).toBe('roam');
+	});
+
 	it('starts with you free in the street outside, nothing looking, nothing asked', () => {
 		const story = new Story();
-		story.begin();
+		inStreet(story);
 		expect(story.snapshot()).toMatchObject({
 			beat: 'roam',
 			command: undefined,
@@ -72,7 +129,7 @@ describe('the opening', () => {
 		const walked = type(story, 'cd stall');
 		expect(walked.facts).toContainEqual({ type: 'stood', place: 'hub', station: 'stall' });
 		expect(story.where().station).toBe('stall');
-		const refused = type(story, 'cd about');
+		const refused = type(story, 'cd harbour');
 		expect(refused.error).toMatch(/no route/);
 		expect(refused.facts).toContainEqual({ type: 'regarded', place: 'hub', thing: 'shutter' });
 		expect(story.where().regard).toBe('shutter');
@@ -82,7 +139,7 @@ describe('the opening', () => {
 
 	it('lets you into the arcade at its door, walk about inside, and back out', () => {
 		const story = new Story();
-		story.begin();
+		inStreet(story);
 		story.command('cd arcade');
 		expect(story.snapshot().beat).toBe('roam');
 		expect(story.where().station).toBe('door');
@@ -104,20 +161,101 @@ describe('the opening', () => {
 		story.command('cd ..');
 		expect(story.where()).toMatchObject({ place: 'arcade', station: 'door' });
 		const out = type(story, 'cd ..');
-		expect(story.snapshot()).toMatchObject({ beat: 'stir', place: 'hub' });
-		expect(story.where().station).toBe('door');
+		expect(story.snapshot()).toMatchObject({ beat: 'leave', place: 'hub' });
+		expect(story.where()).toMatchObject({ station: 'out', regard: 'arcade', beat: 'leave' });
 		expect(out.facts).toContainEqual({ type: 'travelled', from: 'arcade', to: 'hub' });
+		// the street's tell, noticed on the way out: said once, in the log
+		const aside = out.facts.find((f) => f.type === 'said' && f.lines.length === 2);
+		expect(aside).toMatchObject({ type: 'said', show: true });
 	});
 
-	it('has VESPER speak at the rescue in the attendant’s own words, and own up to them after', () => {
-		const rescue = BEATS.find((b) => b.id === 'rescue')!;
+	it('asks before cd takes you out of the tutorial, and yes ends it and goes in', () => {
+		for (const [where, line] of [
+			['roam', 'cd about'],
+			['arcade', 'cd ~/skills'],
+			['leave', 'cd /projects']
+		] as const) {
+			const story = new Story();
+			upTo(story, where);
+			const asked = type(story, line);
+			expect(asked.reply).toEqual({ handled: true });
+			const id = line.split('/').pop()!.replace('cd ', '');
+			expect(asked.facts).toContainEqual({
+				type: 'asked',
+				question: expect.stringMatching(new RegExp(`^leave the (street|arcade) for ${id}\\?$`)),
+				then: ['skip tutorial', `cd ${id}`]
+			});
+			// nothing has happened yet: it is only a question
+			expect(story.snapshot().beat).toBe(where);
+			// what yes types: the tutorial ends, and the shell takes the cd
+			story.command('skip tutorial');
+			expect(story.active).toBe(false);
+			expect(story.command(`cd ${id}`)).toEqual({ handled: false });
+		}
+	});
+
+	it('lets cd go straight in once the turn has begun', () => {
+		const story = new Story();
+		upTo(story, 'notice');
+		const went = type(story, 'cd experience');
+		expect(went.reply).toEqual({ handled: false });
+		expect(went.facts.some((f) => f.type === 'asked')).toBe(false);
+		expect(story.active).toBe(false);
+	});
+
+	it('plays the turn quickly on skip in the tutorial, then goes off the edge', () => {
+		for (const where of ['roam', 'arcade', 'leave'] as const) {
+			const story = new Story();
+			upTo(story, where);
+			story.command('skip');
+			expect(story.snapshot().beat).toBe('stir');
+			// about three seconds of the turn in all, then off the edge: no chase to play
+			wait(story, 2.4);
+			expect(story.snapshot().beat).toBe('seen');
+			wait(story, 0.8);
+			expect(story.snapshot().beat).toBe('through');
+		}
+	});
+
+	it('ends the tutorial on skip tutorial even while QUORUM waits for a vote', () => {
+		const story = new Story();
+		upTo(story, 'arcade');
+		story.command('cd row');
+		story.command('play quorum');
+		expect(story.snapshot().arcade?.vote).toBeDefined();
+		story.command('skip tutorial');
+		expect(story.active).toBe(false);
+	});
+
+	it('goes straight off the edge on skip during the turn or the chase', () => {
+		for (const where of ['stir', 'notice', 'seen', 'chase1', 'chase3', 'cliff'] as const) {
+			const story = new Story();
+			upTo(story, where);
+			story.command('skip');
+			expect(story.snapshot().beat).toBe('through');
+			expect(story.where().station).toBe('falling');
+		}
+	});
+
+	it('plays the turn at its own pace again on a fresh visit after a skip', () => {
+		const story = new Story();
+		upTo(story, 'roam');
+		story.command('skip');
+		story.reset();
+		upTo(story, 'stir');
+		wait(story, 3.5);
+		expect(story.snapshot().beat).toBe('stir');
+	});
+
+	it('has VESPER speak at the cliff in the attendant’s own words, and own up to them after', () => {
+		const cliff = BEATS.find((b) => b.id === 'cliff')!;
 		const safe = BEATS.find((b) => b.id === 'safe')!;
-		expect(rescue.who).toBe('vesper');
-		expect(rescue.text).toMatch(/^Can I help\? Free play/);
+		expect(cliff.who).toBe('vesper');
+		expect(cliff.text).toMatch(/^Can I help\? Free play/);
 		expect(safe.text).toMatch(/over the speakers/);
 		// and what the attendant says at the bell is the same
 		const story = new Story();
-		story.begin();
+		inStreet(story);
 		story.command('cd arcade');
 		story.command('cd arcade');
 		story.command('cd counter');
@@ -130,7 +268,7 @@ describe('the opening', () => {
 
 	it('runs QUORUM’s clock on the story’s time, shows the vote on the visor, and none under reduced motion', () => {
 		const story = new Story();
-		story.begin();
+		inStreet(story);
 		story.command('cd arcade');
 		story.command('cd arcade');
 		story.command('cd row');
@@ -142,7 +280,7 @@ describe('the opening', () => {
 		expect(story.snapshot().arcade?.vote).toBeUndefined();
 		const calm = new Story();
 		calm.motion(true);
-		calm.begin();
+		inStreet(calm);
 		calm.command('cd arcade');
 		calm.command('cd arcade');
 		calm.command('cd row');
@@ -154,7 +292,7 @@ describe('the opening', () => {
 	it('tells the world of the arcade’s tells and what is noticed there, and knows the alias', () => {
 		const story = new Story();
 		story.call('void_saint.e1');
-		story.begin();
+		inStreet(story);
 		story.command('cd arcade');
 		story.command('cd arcade');
 		story.command('skip lesson');
@@ -179,7 +317,7 @@ describe('the opening', () => {
 
 	it('has the attendant teach in the arcade, a ticket at a time, and the visor shows it', () => {
 		const story = new Story();
-		story.begin();
+		inStreet(story);
 		story.command('cd arcade');
 		story.command('cd arcade');
 		expect(story.snapshot().message).toMatchObject({ who: 'attendant' });
@@ -207,32 +345,256 @@ describe('the opening', () => {
 
 	it('then something stirs, turns to you, and sees you where you had got to', () => {
 		const story = new Story();
-		story.begin();
+		inStreet(story);
 		for (const line of ['cd stall', 'cd arcade', 'cd arcade', 'exit']) story.command(line);
+		expect(story.snapshot()).toMatchObject({ beat: 'leave', sight: undefined });
+		wait(story, 5.2);
+		// a few paces down the street from the doors
 		expect(story.snapshot()).toMatchObject({ beat: 'stir', sight: undefined });
-		expect(story.where()).toMatchObject({ station: 'door', regard: 'eye' });
+		expect(story.where()).toMatchObject({ station: 'out', regard: 'eye' });
 		wait(story, 4.2);
 		expect(story.snapshot()).toMatchObject({ beat: 'notice', sight: 'turning' });
 		wait(story, 3.7);
 		expect(story.snapshot()).toMatchObject({ beat: 'seen', sight: 'sweeping' });
-		wait(story, 5.2);
-		expect(story.snapshot()).toMatchObject({ beat: 'rescue', command: 'follow' });
-		expect(story.where().station).toBe('door');
-		expect(story.snapshot().message?.who).toBe('vesper');
-		story.command('follow');
+		// the city wakes behind you at IRIS, and you turn to see it
+		expect(story.where()).toMatchObject({ station: 'out', regard: 'arcade' });
+		wait(story, 3.1);
+		expect(story.snapshot()).toMatchObject({
+			beat: 'chase1',
+			choices: ['cd awnings', 'cd crossing', 'cd wires']
+		});
+	});
+
+	it('runs the chase a leg at a time, down the way you choose, to the edge and off it', () => {
+		const story = new Story();
+		upTo(story, 'chase1');
+		const stood: unknown[] = [];
+		story.onFact((f) => {
+			if (f.type === 'stood') stood.push(f.station);
+		});
+		// a wrong word says where you can go from here
+		const wrong = type(story, 'cd arcade');
+		expect(wrong.error).toMatch(/no way to arcade/);
+		expect(wrong.lines.join(' ')).toMatch(/cd awnings · cd crossing · cd wires/);
+		expect(story.snapshot().beat).toBe('chase1');
+		// Tab completes the ways
+		expect(story.complete('cd cr')).toEqual({ line: 'cd crossing', options: [] });
+		expect(story.complete('cd ')?.options).toEqual(['cd awnings', 'cd crossing', 'cd wires']);
+		// off down the crossing: the buttons go while you run, and the next leg comes once there
+		type(story, 'cd crossing');
+		expect(stood).toEqual(['run:crossing']);
+		expect(story.snapshot().choices).toBeUndefined();
+		expect(type(story, 'cd wires').lines).toEqual(['you are already running.']);
+		wait(story, runSeconds('crossing') - 0.2);
+		expect(story.snapshot().beat).toBe('chase1');
+		wait(story, 0.3);
+		expect(story.snapshot()).toMatchObject({
+			beat: 'chase2',
+			choices: ['cd stall', 'cd lanterns', 'cd club']
+		});
+		// you stay where the crossing came out
+		expect(story.where().station).toBe('run:crossing');
+		type(story, 'cd stall');
+		wait(story, runSeconds('stall') + 0.1);
+		// off the street, through the buildings
+		expect(story.snapshot()).toMatchObject({
+			beat: 'chase3',
+			choices: ['cd shotengai', 'cd arches']
+		});
+		type(story, 'cd shotengai');
+		wait(story, runSeconds('shotengai') + 0.1);
+		// the train comes out over the arches and down: its ways only once it is down
+		expect(story.snapshot()).toMatchObject({ beat: 'chase4', choices: undefined });
+		expect(story.where().regard).toBe('wreck');
+		expect(type(story, 'cd train').lines).toEqual(['not yet.']);
+		const landed: StoryFact[] = [];
+		const off1 = story.onFact((f) => landed.push(f));
+		wait(story, LEGS[3].waits!);
+		off1();
+		expect(story.snapshot().choices).toEqual(['cd train', 'cd gantry']);
+		expect(JSON.stringify(landed)).toMatch(/nose first/);
+		type(story, 'cd train');
+		wait(story, runSeconds('train') + 0.1);
+		expect(story.snapshot()).toMatchObject({ beat: 'chase5', choices: ['cd stairs', 'cd jump'] });
+		type(story, 'cd stairs');
+		wait(story, runSeconds('stairs') + 0.1);
+		// the shutter gives way; VESPER, and over
+		expect(story.snapshot()).toMatchObject({ beat: 'cliff', command: 'cd shutter' });
+		expect(story.where()).toMatchObject({ station: 'run:stairs', regard: 'drop' });
+		const off = type(story, 'cd shutter');
+		expect(story.snapshot().beat).toBe('fall');
+		expect(off.facts).toContainEqual({ type: 'stood', place: 'hub', station: 'falling' });
+		expect(off.facts).toContainEqual({ type: 'acted', gesture: 'jolt' });
+		// typed in time, each time: down, through the portal, and into the safehouse
+		for (const quick of QUICK) {
+			wait(story, quick.at + 0.2 - elapsedIn(story));
+			expect(story.snapshot().quick?.word).toBe(quick.word);
+			type(story, quick.word);
+		}
+		wait(story, FALL_SECONDS - elapsedIn(story) + 0.1);
+		expect(story.snapshot()).toMatchObject({ beat: 'through' });
+		expect(story.where().station).toBe('falling');
+		wait(story, RIFT.reached + 0.4);
 		expect(story.snapshot()).toMatchObject({ beat: 'safe', place: 'safehouse' });
+	});
+
+	it('catches you if you dawdle in a leg: it lashes where you stand, and throws you on', () => {
+		const story = new Story();
+		upTo(story, 'chase2');
+		const facts: StoryFact[] = [];
+		story.onFact((f) => facts.push(f));
+		wait(story, LEG_SECONDS - 0.6);
+		expect(facts.some((f) => f.type === 'advanced')).toBe(false);
+		wait(story, 0.7);
+		expect(facts).toContainEqual({ type: 'advanced', what: 'struck' });
+		expect(facts).toContainEqual({
+			type: 'acted',
+			gesture: 'jolt',
+			deed: { verb: 'strike', thing: 'lash', detail: LEGS[1].from[1] }
+		});
+		// it strikes once; you stand struck a moment, then are thrown on down the first way
+		expect(facts.filter((f) => f.type === 'advanced')).toHaveLength(1);
+		expect(facts.some((f) => f.type === 'stood')).toBe(false);
+		wait(story, STRUCK_SECONDS);
+		expect(facts.filter((f) => f.type === 'advanced')).toHaveLength(1);
+		expect(facts).toContainEqual({ type: 'stood', place: 'hub', station: 'run:stall' });
+		wait(story, runSeconds('stall') + 0.1);
+		expect(story.snapshot().beat).toBe('chase3');
+	});
+
+	it('opens ways of their own for the prizes you carry out of IRIS', () => {
+		const story = new Story();
+		upTo(story, 'arcade');
+		for (const line of ['cd change', 'use changer', 'take token']) story.command(line);
+		// prizes from the claw are luck: given here
+		(story.arcade as unknown as { room: { adjust: (f: (s: Floor) => Floor) => void } }).room.adjust(
+			(s) => ({ ...s, carried: [...s.carried, 'keychain', 'stickers', 'strip'] })
+		);
+		story.command('exit');
+		const said: string[] = [];
+		story.onFact((f) => {
+			if (f.type === 'said') said.push(...f.lines);
+		});
+		upTo(story, 'chase2');
+		expect(story.snapshot().choices).toContain('cd swing');
+		expect(said.join(' ')).toMatch(/keychain's neon ring would hook one/);
+		type(story, 'cd swing');
+		expect(said.join(' ')).toMatch(/swing, over the stall/);
+		wait(story, runSeconds('swing') + 0.1);
+		expect(story.snapshot().choices).toContain('cd alley');
+		type(story, 'cd alley');
+		wait(story, runSeconds('alley') + LEGS[3].waits! + 0.1);
+		expect(story.snapshot().choices).toEqual(['cd train', 'cd gantry', 'cd door']);
+		type(story, 'cd door');
+		wait(story, runSeconds('door') + 0.1);
+		expect(story.snapshot().choices).toEqual(['cd stairs', 'cd jump', 'cd gates']);
+	});
+
+	it('offers no prize’s way without the prize', () => {
+		const story = new Story();
+		upTo(story, 'chase2');
+		expect(story.snapshot().choices).not.toContain('cd swing');
+		expect(type(story, 'cd swing').error).toMatch(/no way to swing/);
+	});
+
+	it('spares you one strike if you throw the snow globe, and only one', () => {
+		const story = new Story();
+		upTo(story, 'arcade');
+		(story.arcade as unknown as { room: { adjust: (f: (s: Floor) => Floor) => void } }).room.adjust(
+			(s) => ({ ...s, carried: [...s.carried, 'globe'] })
+		);
+		story.command('exit');
+		upTo(story, 'chase1');
+		const facts: StoryFact[] = [];
+		story.onFact((f) => facts.push(f));
+		wait(story, LEG_SECONDS + 0.2);
+		// the lash still comes, but short: no signal lost
+		expect(facts.some((f) => f.type === 'acted' && f.deed?.verb === 'strike')).toBe(true);
+		expect(facts.some((f) => f.type === 'advanced')).toBe(false);
+		expect(JSON.stringify(facts)).toMatch(/snow globe/);
+		wait(story, STRUCK_SECONDS + runSeconds('awnings') + LEG_SECONDS + 0.4);
+		expect(facts).toContainEqual({ type: 'advanced', what: 'struck' });
+	});
+
+	it('in the fall, a word typed in time twists you clear; late or wrong, it hits', () => {
+		const story = new Story();
+		upTo(story, 'fall');
+		const facts: StoryFact[] = [];
+		story.onFact((f) => facts.push(f));
+		expect(story.snapshot().quick).toBeUndefined();
+		// the slab: typed in time
+		wait(story, QUICK[0].at + 0.2);
+		expect(story.snapshot()).toMatchObject({
+			quick: { word: 'dodge', seconds: QUICK[0].seconds },
+			command: 'dodge'
+		});
+		expect(JSON.stringify(facts)).toMatch(/a slab of the street/);
+		const clear = type(story, 'dodge');
+		expect(clear.facts).toContainEqual({
+			type: 'acted',
+			gesture: 'dodge',
+			deed: { verb: 'dodge', thing: 'slab', detail: 0 }
+		});
+		expect(story.snapshot()).toMatchObject({ quick: undefined, command: undefined });
+		expect(facts.some((f) => f.type === 'advanced')).toBe(false);
+		// the lash: a wrong word is a miss
+		wait(story, QUICK[1].at - QUICK[0].at);
+		const wrong = type(story, 'kill lash');
+		expect(wrong.facts).toContainEqual({ type: 'advanced', what: 'struck' });
+		expect(wrong.facts).toContainEqual({
+			type: 'acted',
+			gesture: 'jolt',
+			deed: { verb: 'hit', thing: 'lash', detail: 1 }
+		});
+		// the block: nothing typed, and it lands as its time runs out
+		wait(story, QUICK[2].at + QUICK[2].seconds - elapsedIn(story) - 0.2);
+		expect(story.snapshot().quick?.word).toBe('roll');
+		wait(story, 0.4);
+		expect(facts.filter((f) => f.type === 'advanced')).toHaveLength(2);
+		// harmless words go to the shell, and are no miss
+		expect(story.snapshot().quick).toBeUndefined();
+	});
+
+	it('in the fall, lets harmless commands through without a miss, and never clocks you under reduced motion', () => {
+		const story = new Story();
+		upTo(story, 'fall');
+		wait(story, QUICK[0].at + 0.2);
+		expect(type(story, 'status').facts).toContainEqual({ type: 'passed' });
+		expect(story.snapshot().quick).toBeDefined();
+		const calm = new Story();
+		calm.motion(true);
+		upTo(calm, 'fall');
+		const facts: StoryFact[] = [];
+		calm.onFact((f) => facts.push(f));
+		wait(calm, QUICK[0].at + QUICK[0].seconds + 0.2);
+		expect(facts.some((f) => f.type === 'advanced')).toBe(false);
+		expect(facts).toContainEqual(
+			expect.objectContaining({ type: 'acted', deed: { verb: 'dodge', thing: 'slab', detail: 0 } })
+		);
+	});
+
+	it('never runs the chase against a clock under reduced motion', () => {
+		const story = new Story();
+		story.motion(true);
+		upTo(story, 'chase1');
+		wait(story, LEG_SECONDS * 3);
+		expect(story.snapshot().beat).toBe('chase1');
+		story.command('cd wires');
+		wait(story, runSeconds('wires') + 0.1);
+		expect(story.snapshot().beat).toBe('chase2');
 	});
 
 	it('never leaves you stuck in the street or the arcade if you type nothing', () => {
 		const story = new Story();
-		story.begin();
+		inStreet(story);
 		wait(story, 148);
 		expect(story.snapshot().beat).toBe('roam');
 		wait(story, 3);
 		expect(story.snapshot().place).toBe('arcade');
 		wait(story, 595);
 		expect(story.snapshot().place).toBe('arcade');
-		wait(story, 40);
+		// out, the turn, five legs of the chase run for you, the cliff and over
+		wait(story, 140);
 		expect(story.snapshot().place).toBe('safehouse');
 	});
 
@@ -249,10 +611,19 @@ describe('the opening', () => {
 		story.command('next');
 		expect(story.snapshot()).toMatchObject({ beat: undefined, finished: true });
 		expect([...new Set(places)]).toEqual([
+			'hub:carriage',
+			'hub:doorway',
 			'hub:mouth',
 			'hub:stall',
 			'hub:door',
 			'arcade:door',
+			'hub:out',
+			'hub:run:awnings',
+			'hub:run:stall',
+			'hub:run:shotengai',
+			'hub:run:train',
+			'hub:run:stairs',
+			'hub:falling',
 			'safehouse:-',
 			'hub:1',
 			'hub:2',
@@ -268,7 +639,7 @@ describe('the opening', () => {
 		expect(story.command('ls')).toEqual({ handled: false });
 		expect(story.snapshot().beat).toBe('check');
 		expect(story.command('theme nord')).toEqual({ handled: false });
-		expect(type(story, 'cd skills')).toMatchObject({
+		expect(type(story, 'cd /')).toMatchObject({
 			reply: { handled: true },
 			error: expect.any(String)
 		});
@@ -279,7 +650,7 @@ describe('the opening', () => {
 		const story = new Story();
 		upTo(story, id);
 		expect(story.snapshot().beat).toBe(id);
-		story.command('skip');
+		story.command('skip tutorial');
 		expect(story.snapshot()).toMatchObject({ finished: true, place: 'hub' });
 		expect(story.where().station).toBeUndefined();
 		expect(story.active).toBe(false);
@@ -293,7 +664,7 @@ describe('the opening', () => {
 		expect(story.active).toBe(false);
 		story.reset();
 		story.begin();
-		expect(story.snapshot().beat).toBe('roam');
+		expect(story.snapshot().beat).toBe('ride');
 	});
 });
 
@@ -359,7 +730,7 @@ describe('the approach', () => {
 describe('tips', () => {
 	it('says each once, only after the opening, and then goes quiet', () => {
 		const story = new Story();
-		story.begin();
+		inStreet(story);
 		story.notify('stirring');
 		expect(story.snapshot().message?.who).toBe('rig');
 		story.skip();
@@ -389,17 +760,25 @@ describe('directStory', () => {
 
 	it('travels between places and has the eye act its part', () => {
 		const { story, watcher, goto } = setup();
-		story.begin();
+		inStreet(story);
 		// nothing is looking while you wander
 		expect(watcher.snapshot().phase).toBe('dormant');
 		for (const line of ['cd stall', 'cd arcade', 'cd arcade', 'exit']) story.command(line);
-		wait(story, 4.2);
+		wait(story, 5.2 + 4.2);
 		expect(watcher.snapshot().phase).toBe('searching');
 		wait(story, 3.7);
 		expect(watcher.snapshot().phase).toBe('locked');
-		wait(story, 6);
-		story.command('follow');
+		// dawdle in the first leg: the city strikes, and signal is lost, never below the floor
+		const before = watcher.snapshot().integrity;
+		wait(story, 3.1 + LEG_SECONDS + 0.2);
+		expect(watcher.snapshot().integrity).toBeLessThan(before);
+		expect(watcher.snapshot().integrity).toBeGreaterThanOrEqual(40);
+		// skip the rest of the chase: off the edge, and into the crew's safehouse
+		story.command('skip');
+		wait(story, RIFT.reached + 0.4);
 		expect(goto).toHaveBeenCalledWith({ from: 'hub', to: 'safehouse' });
+		expect(watcher.snapshot().phase).toBe('dormant');
+		expect(watcher.snapshot().traced).toBe(false);
 		expect(watcher.snapshot().phase).toBe('dormant');
 	});
 
@@ -411,7 +790,7 @@ describe('directStory', () => {
 		bus.on('opening.stood', stood);
 		const regarded = vi.fn();
 		bus.on('opening.regarded', regarded);
-		story.begin();
+		inStreet(story);
 		story.command('cd stall');
 		// what it said reached the log over the bus
 		expect(heard.length).toBeGreaterThan(0);
@@ -450,7 +829,7 @@ describe('directStory', () => {
 
 	it('brings tips when you first go inside, and when you come back', () => {
 		const { story, bus } = setup();
-		story.begin();
+		inStreet(story);
 		story.skip();
 		bus.emit('world.arrived', { to: 'skills' });
 		expect(story.snapshot().message).toEqual(TIPS.realm);
@@ -462,7 +841,7 @@ describe('directStory', () => {
 describe('the log during the opening', () => {
 	it('may be folded away and shown, though a link may not be followed', () => {
 		const story = new Story();
-		story.begin();
+		inStreet(story);
 		expect(story.command('close')).toEqual({ handled: false });
 		expect(story.command('open')).toEqual({ handled: false });
 		expect(type(story, 'open linkedin.url').error).toMatch(/not yet/);

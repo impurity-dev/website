@@ -44,7 +44,25 @@ export const Material = {
 	Skin: 17,
 	Cloth: 18,
 	Hair: 19,
-	Brolly: 20
+	Brolly: 20,
+	/** The arcade's doors: drawn only once they have shut (`marks.x`), sliding in from the sides. */
+	Doors: 21,
+	/** A dome camera's lens, looking one way until it turns to you (`marks.y`), then the other. */
+	LensAway: 22,
+	LensToward: 23,
+	/** Our ground, green and steady (laid by nothing yet: the green portal of the fall, T7e, will). */
+	Ours: 24,
+	/** The green portal's ring of voxels, coming together under you in the fall (`rift`); its inside is the `rift` shader. */
+	Portal: 25,
+	Veil: 26,
+	/** The city's tentacle that lashes at you when it catches you (`strike.x`, carried by `lashAt`). */
+	Lash: 27,
+	/** The train's doors (slid open by `strike.y`), its seats, and its straps and poles: all carried with it. */
+	TrainDoor: 28,
+	TrainSeat: 29,
+	TrainTrim: 30,
+	/** What the city throws at you in the fall: a slab of it, flung end over end (`hurl`). */
+	Hurl: 31
 } as const;
 export type MaterialId = (typeof Material)[keyof typeof Material];
 
@@ -67,6 +85,8 @@ export const BLOCK_FILL = 0.94;
 export class Blocks {
 	private readonly seen = new Set<string>();
 	readonly out: Block[] = [];
+	/** While set, where nothing may be laid (a tunnel's bore through the buildings, say). */
+	keepOut: ((x: number, y: number, z: number) => boolean) | undefined;
 
 	/** `origin` is a corner of the grid: a street's floor, say, so its rows stand on it. */
 	constructor(private readonly origin: Vec3Tuple = [0, 0, 0]) {}
@@ -83,6 +103,7 @@ export class Blocks {
 	) {
 		// a cube fills a slot of its own size's grid, so its centre is half a step in: a fine
 		// cube's faces then fall on a coarse one's, and cubes laid at half steps land exactly
+		if (this.keepOut?.(x, y, z)) return;
 		const snap = (v: number, o: number) => (Math.floor((v - o) / size + 1e-6) + 0.5) * size + o;
 		const [ox, oy, oz] = this.origin;
 		const [sx, sy, sz] = [snap(x, ox), snap(y, oy), snap(z, oz)];

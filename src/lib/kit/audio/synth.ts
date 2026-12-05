@@ -59,7 +59,19 @@ export type Effect =
 	/** A machine's motor humming while nothing runs it. */
 	| 'hum'
 	/** Something noticed: a faint high shimmer. */
-	| 'noticed';
+	| 'noticed'
+	/** The sea coming down the street: a deep rush building as the water rises. */
+	| 'flood'
+	/** Our ground knitting itself under you: quick bright ticks running outward. */
+	| 'knit'
+	/** The crew's portal: a warm green hum, rising out of the ground with it. */
+	| 'portal'
+	/** Something lashing out of the sea: a crack, and the slap of water. */
+	| 'crack'
+	/** The train: the long rumble of the ride in, wheels over the joints, braking at the end. */
+	| 'rumble'
+	/** The train's doors: a two-note chime, and the hiss of them opening. */
+	| 'chime';
 
 /** Seconds a changed level takes to settle. */
 const GLIDE = 0.6;
@@ -708,6 +720,109 @@ export const createSynth = (
 				[2637, 3136, 3951].forEach((hz, i) =>
 					tone({ at: at + i * 0.04, type: 'sine', from: hz, length: 0.9, level: 0.025, wet: 0.6 })
 				);
+				break;
+			case 'flood':
+				burst({
+					at,
+					band: 'lowpass',
+					from: 180,
+					to: 900,
+					q: 0.7,
+					length: 4.2,
+					attack: 2.2,
+					level: 0.5,
+					wet: 0.7
+				});
+				tone({
+					at,
+					type: 'sawtooth',
+					from: 41,
+					to: 36,
+					length: 4.4,
+					attack: 2,
+					level: 0.22,
+					wet: 0.6
+				});
+				break;
+			case 'knit':
+				for (let i = 0; i < 12; i++)
+					tone({
+						at: at + i * 0.06,
+						type: 'triangle',
+						from: 660 * 2 ** (i / 12),
+						length: 0.12,
+						level: 0.05,
+						wet: 0.5
+					});
+				break;
+			case 'portal':
+				for (const hz of [110, 165, 220.6])
+					tone({
+						at,
+						type: 'sine',
+						from: hz * 0.9,
+						to: hz,
+						length: 3.4,
+						attack: 1.4,
+						level: 0.07,
+						wet: 0.8
+					});
+				break;
+			case 'crack':
+				burst({ at, band: 'highpass', from: 3000, length: 0.07, level: 0.9 });
+				tone({ at: at + 0.02, type: 'square', from: 140, to: 50, length: 0.35, level: 0.25 });
+				burst({
+					at: at + 0.12,
+					band: 'bandpass',
+					from: 900,
+					to: 250,
+					q: 1.2,
+					length: 0.9,
+					level: 0.35,
+					wet: 0.6
+				});
+				break;
+			case 'rumble': {
+				const long = 17;
+				burst({
+					at,
+					band: 'lowpass',
+					from: 220,
+					to: 120,
+					q: 0.8,
+					length: long,
+					attack: 1.5,
+					level: 0.3,
+					wet: 0.3
+				});
+				// the joints in the rails, a pair at a time, slowing as it brakes
+				for (let t = 0.8, gap = 0.62; t < long - 1; t += gap * 4, gap *= t > long - 7 ? 1.12 : 1)
+					for (const d of [0, gap])
+						burst({ at: at + t + d, band: 'bandpass', from: 380, q: 2, length: 0.12, level: 0.18 });
+				tone({
+					at: at + long - 4,
+					type: 'sawtooth',
+					from: 2400,
+					to: 1700,
+					length: 3.2,
+					attack: 1.2,
+					level: 0.02,
+					wet: 0.4
+				});
+				break;
+			}
+			case 'chime':
+				// an original two-note chime, then the doors' hiss
+				tone({ at, type: 'sine', from: 1046.5, length: 0.9, level: 0.09, wet: 0.6 });
+				tone({ at: at + 0.45, type: 'sine', from: 784, length: 1.3, level: 0.09, wet: 0.6 });
+				burst({
+					at: at + 0.3,
+					band: 'highpass',
+					from: 3500,
+					length: 0.7,
+					attack: 0.05,
+					level: 0.12
+				});
 				break;
 			case 'pickup':
 				tone({ at, type: 'triangle', from: 880, to: 1320, length: 0.1, level: 0.1 });

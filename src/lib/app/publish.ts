@@ -43,6 +43,8 @@ export const publish = (events: EventBus<Events>, { watcher, story }: Announcers
 					return events.emit('arcade.glimpsed', { tell: fact.tell });
 				case 'noticed':
 					return events.emit('arcade.noticed', { hidden: fact.hidden });
+				case 'asked':
+					return events.emit('opening.asked', { question: fact.question, then: fact.then });
 				case 'travelled':
 					return events.emit('opening.travelled', { from: fact.from, to: fact.to });
 			}

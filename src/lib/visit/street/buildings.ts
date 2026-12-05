@@ -3,22 +3,24 @@
  * dressed front, solid sides and a crowded roof; the city behind them; the arcade's lit front at
  * one end and the shuttered building across the other. Pure.
  */
+import { QUARTER } from './quarter';
 import { rng } from '$lib/engine/shared/rng';
 import { Blocks, Material, type MaterialId } from '$lib/engine/voxels/town';
 import {
 	FLOOR,
 	LENGTH,
 	HALF,
-	RAIL,
 	FINE,
 	COARSE,
 	STOREY_ROWS,
 	GATE,
 	ARCADE,
 	ROAD,
+	DOME,
 	putter,
 	rowY,
-	box
+	box,
+	type Put
 } from './layout';
 
 /** How a building's front is dressed. */
@@ -79,10 +81,7 @@ export const BUILDINGS: readonly Building[] = (() => {
 	const random = rng(7);
 	const out: Building[] = [];
 	for (const side of [1, -1] as const) {
-		const runs: [number, number][] = [
-			[GATE.s, RAIL.s - RAIL.gap],
-			[RAIL.s + RAIL.gap, LENGTH]
-		];
+		const runs: [number, number][] = [[GATE.s, LENGTH]];
 		for (const [from, to] of runs) {
 			let s = from;
 			let last = 0;
@@ -414,9 +413,17 @@ export const behind = (blocks: Blocks) => {
 			while (s < LENGTH + 60) {
 				const wide = 18 + Math.floor(random() * 4) * 6;
 				const span: [number, number] = side > 0 ? [near, far] : [-far, -near];
-				// it faces the street: its near side is the one drawn
-				blockOf(span, [s, s + wide - 3], low + Math.floor(random() * (high - low)), [-side, 0]);
+				const storeys = low + Math.floor(random() * (high - low));
+				const [s0, s1] = [s, s + wide - 3];
 				s += wide;
+				// it faces the street: its near side is the one drawn; on the left, where the quarter
+				// behind the street lies, only what is either side of it, facing into it too
+				if (side > 0 || s1 <= QUARTER.s0 || s0 >= QUARTER.s1) {
+					blockOf(span, [s0, s1], storeys, [-side, 0]);
+					continue;
+				}
+				if (s0 < QUARTER.s0) blockOf(span, [s0, QUARTER.s0], storeys, [-side, 1]);
+				if (s1 > QUARTER.s1) blockOf(span, [QUARTER.s1, s1], storeys, [-side, -1]);
 			}
 		}
 	}
@@ -450,7 +457,11 @@ export const arcade = (blocks: Blocks) => {
 				put(u, y, face - FINE, Material.Neon);
 				continue;
 			}
-			if (inDoor) continue;
+			// the doors: open while you might go in, shut behind you once you have left
+			if (inDoor) {
+				put(u, y, face, Material.Doors);
+				continue;
+			}
 			const rr = r % STOREY_ROWS;
 			if (edge) put(u, y, face, Material.Neon);
 			else if (rr === 0) put(u, y, face - FINE, Material.Neon);
@@ -473,6 +484,7 @@ export const arcade = (blocks: Blocks) => {
 					d > 5.5 || Math.abs(u) > door.half + 3.5 ? Material.Neon : Material.Metal
 				);
 	}
+	domeCamera(put);
 	// inside the door: a lit room, cabinets glowing at its back
 	box(
 		put,
@@ -515,6 +527,24 @@ export const arcade = (blocks: Blocks) => {
 	}
 	for (let y = top; y < top + 9; y += FINE)
 		for (const u of [-12, -4, 4, 12]) put(u, y, face, Material.Metal);
+};
+
+/**
+ * A dome camera over the arcade's doors, on an arm off its front: its lens looks across the
+ * street, until (on the way out) it has turned to look down the street at you.
+ */
+const domeCamera = (put: Put) => {
+	const { u, y, s } = DOME;
+	// a bracket off the wall, a pale housing, and a dark dome under it
+	for (let d = 0; d < 2.25; d += FINE) put(u, y + 2.25, ARCADE.s - d, Material.Metal);
+	box(put, [u - 1.5, u + 1.5], [y, y + 2.25], [s - 1.5, s + 1.5], Material.Metal);
+	box(put, [u - 0.75, u + 0.75], [y - 0.75, y], [s - 0.75, s + 0.75], Material.Trim);
+	// its lens: across the street (toward the far wall), or down it (toward you)
+	for (const a of [-0.375, 0.375])
+		for (const b of [0.375, 1.125]) {
+			put(u - 1.875, y + b, s + a, Material.LensAway);
+			put(u + a, y + b, s - 1.875, Material.LensToward);
+		}
 };
 
 /**

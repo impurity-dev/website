@@ -32,7 +32,8 @@ export const directStory = (story: Story, { events, commands }: Channels) => {
 			}
 		}),
 		events.on('story.advanced', ({ what: event }) => {
-			if (event === 'caught') commands.dispatch('watcher.scare', SCARE);
+			// caught moving on the approach, or by the city in the chase: signal, never below the floor
+			if (event === 'caught' || event === 'struck') commands.dispatch('watcher.scare', SCARE);
 			// a clean start, with a quiet spell to look around in
 			if (event === 'finished') {
 				sight = undefined;

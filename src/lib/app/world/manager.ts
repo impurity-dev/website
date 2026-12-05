@@ -11,7 +11,7 @@ import {
 } from '@babylonjs/lite';
 import type { EntryController, Stand } from './entry';
 import type { Place, Station } from '$lib/visit/story';
-import type { LookId } from '$lib/visit/street';
+import type { Regard } from '$lib/visit/street';
 import { WORLD_MOOD, type Atmosphere } from '../atmosphere';
 import type { Messaging } from '../messages';
 import { createLifecycle } from './lifecycle';
@@ -43,7 +43,7 @@ export class ViewportManager {
 	/** Turn the head to what the opening says is looked at. */
 	private regard = ({ place, thing }: { place: Place; thing: string | undefined }) => {
 		if (place === 'arcade') this.controller.glanceWithin(thing);
-		else this.controller.direct(thing as LookId | undefined);
+		else this.controller.direct(thing as Regard | undefined);
 	};
 
 	constructor(props: ViewportManagerProps) {
@@ -58,6 +58,7 @@ export class ViewportManager {
 		// built after the opening began: stand where it has got to
 		const where = commands.ask('opening.where', {});
 		if (where) {
+			controller.beat(where.beat);
 			this.stand(where);
 			this.regard({ place: where.place, thing: where.regard });
 		}
@@ -75,6 +76,8 @@ export class ViewportManager {
 				if (deed) this.controller.acted(deed);
 			}),
 			events.on('arcade.glimpsed', ({ tell }) => this.controller.glimpsed(tell)),
+			// what the opening has done to a place by now (the street's doors, its camera, its signs)
+			events.on('story.beat', ({ beat }) => this.controller.beat(beat)),
 			// calm until the eye notices you, then turning from the tower out
 			events.on('atmosphere.changed', ({ to }) => this.controller.setMood(WORLD_MOOD[to])),
 			// with no body to be seen, the head is how a typed thing is seen to be done

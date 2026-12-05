@@ -214,7 +214,8 @@ describe('the world and the opening', () => {
 			setStation: vi.fn(),
 			direct: vi.fn(),
 			within: vi.fn(),
-			glanceWithin: vi.fn()
+			glanceWithin: vi.fn(),
+			beat: vi.fn()
 		};
 		const scene = createFakeScene();
 		new ViewportManager({
@@ -238,13 +239,23 @@ describe('the world and the opening', () => {
 		expect(controller.glanceWithin).toHaveBeenLastCalledWith('claw');
 		events.emit('opening.acted', { gesture: 'sweep' });
 		expect(controller.gesture).toHaveBeenLastCalledWith('sweep');
+		// what the opening has done to the places by now
+		events.emit('story.beat', { beat: 'leave' });
+		expect(controller.beat).toHaveBeenLastCalledWith('leave');
 	});
 
 	it('built after the opening began, stands where it has got to', () => {
-		const { controller } = setup({ place: 'arcade', station: 'booth', regard: 'jukebox' });
+		const { controller } = setup({
+			place: 'arcade',
+			station: 'booth',
+			regard: 'jukebox',
+			beat: 'arcade'
+		});
+		expect(controller.beat).toHaveBeenCalledWith('arcade');
 		expect(controller.within).toHaveBeenCalledWith('booth');
 		expect(controller.glanceWithin).toHaveBeenCalledWith('jukebox');
-		const street = setup({ place: 'hub', station: 'door', regard: undefined });
+		const street = setup({ place: 'hub', station: 'door', regard: undefined, beat: 'leave' });
+		expect(street.controller.beat).toHaveBeenCalledWith('leave');
 		expect(street.controller.setStation).toHaveBeenCalledWith('door');
 		expect(street.controller.direct).toHaveBeenCalledWith(undefined);
 	});

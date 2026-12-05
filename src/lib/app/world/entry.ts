@@ -25,7 +25,7 @@ import { StreetSet } from '$lib/visit/street/world';
 import { applyTheme, type Realm } from '$lib/engine/scene/realm';
 import { createSafehouseRealm } from '$lib/visit/later/world';
 import { ARCADE_ID, createArcadeRealm } from '$lib/visit/arcade/world';
-import { LOOK_AT, type LookId } from '$lib/visit/street';
+import { LOOK_AT, type Regard } from '$lib/visit/street';
 import type { Pose } from '$lib/engine/cameras/director';
 import { BASE_FOV, INTERCEPT } from '$lib/engine/scene/transition';
 import { services } from '$lib/kit/watcher';
@@ -83,6 +83,8 @@ export class EntryController extends Controller {
 	private hub: CityRealm | undefined;
 	/** How far the world has turned, as the story wants it; kept for a city not built yet. */
 	private turned: Mood = 'angry';
+	/** The beat the opening is at (none: not running), for realms built after it was told. */
+	private at: string | undefined;
 	private arrival: Arrival | undefined;
 	private camera: CameraController | undefined;
 	private rendering: RenderingManager | undefined;
@@ -99,7 +101,7 @@ export class EntryController extends Controller {
 	private readonly head = new Head({
 		locate: (what) =>
 			what.startsWith(STREET)
-				? LOOK_AT[what.slice(STREET.length) as LookId]
+				? LOOK_AT[what.slice(STREET.length) as Regard]
 				: this.current?.locate?.(what),
 		faceAhead: () => this.camera?.faceAhead(),
 		dragging: () => !!this.camera?.dragging,
@@ -192,6 +194,7 @@ export class EntryController extends Controller {
 		}
 		this.hub = hub;
 		hub.mood?.(this.turned);
+		for (const realm of this.realms.values()) realm.beat?.(this.at);
 		this.current = hub;
 		applyTheme(scene, hub.theme);
 
@@ -258,15 +261,23 @@ export class EntryController extends Controller {
 	 */
 	materialise = () => {
 		if (prefersLessMotion() || !this.hub || !this.camera) return;
-		this.builder.begin(this.current, this.camera.pose().position);
+		// round the feet, which are a person's height under the eyes
+		const [x, y, z] = this.camera.pose().position;
+		this.builder.begin(this.current, [x, y - (this.current?.stature ?? 0) - 1, z]);
 	};
 
 	/** Turn the head to something in the street, as the story directs; nothing lets it be. */
-	direct = (look: LookId | undefined) => this.walker.direct(look);
+	direct = (look: Regard | undefined) => this.walker.direct(look);
 
 	/** The street the signal runs along, or (with nothing) none. */
 	setSignal = (from: string | undefined, to: string | undefined) =>
 		this.hub?.signal(from && to ? { from: from as never, to: to as never } : undefined);
+
+	/** The opening is at `beat`: every realm takes it at once, or when it is built. */
+	beat = (beat: string | undefined) => {
+		this.at = beat;
+		for (const realm of this.realms.values()) realm.beat?.(beat);
+	};
 
 	/** Calm, turning or angry: the city takes it at once, or when it is built. */
 	setMood = (mood: Mood) => {

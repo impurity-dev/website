@@ -21,7 +21,8 @@ export type Site = {
 export const STREET_SITE: Site = {
 	origin: [-1085, 5.6, 300],
 	away: [-624, -8],
-	clearing: { along: 105, radius: 235 }
+	// wide enough for the elevated line and the calm city along it, which the train comes in past
+	clearing: { along: 105, radius: 400 }
 };
 
 /** The way a site runs, on the ground: a unit step. */

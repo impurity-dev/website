@@ -30,8 +30,18 @@ export const LENGTH = 150;
 /** Half the street's width, wall to wall: narrow, as these streets are (on the cubes' grid). */
 export const HALF = 11.25;
 
-/** Where the elevated rail crosses, over an alley between the buildings, and how high. */
-export const RAIL = { s: LENGTH - 24, y: 30, gap: 4.5 } as const;
+/**
+ * Where the elevated line crosses the street, a storey up, near its shut end: it runs through
+ * the buildings either side in tunnels (`BORE`), and its station (`station.ts`) bridges the
+ * street. The train you arrive on comes in along it.
+ */
+export const RAIL = { s: 30, y: 15 } as const;
+
+/** The tunnel the line runs in through the buildings: how far either side of it, how high. */
+export const BORE = { half: 6.75, low: RAIL.y - 1.5, high: RAIL.y + 16.5 } as const;
+
+/** Where the line runs in the open, past the calm city, before its tunnel (`u`, across). */
+export const LINE = { tunnel: 105, start: 290, behind: 110 } as const;
 
 /** The fine cube, seen up close (a person is about eight of them tall), and the coarse one. */
 export const FINE = 0.75;
@@ -74,7 +84,8 @@ export const STREET_FRAME: Frame = {
 export const GATE = { s: -18, deep: 15, storeys: 7, shutter: { half: 7.5, high: 10.5 } } as const;
 
 /** The places you stand in the street, as distances along it from its mouth. */
-export const STANDS = { mouth: 0, stall: 58, door: LENGTH - 12 } as const;
+/** `out`: a few paces down from the arcade's door, where you are when something stirs. */
+export const STANDS = { mouth: 0, stall: 58, out: LENGTH - 32, door: LENGTH - 12 } as const;
 
 export type StreetStand = keyof typeof STANDS;
 
@@ -84,10 +95,17 @@ export const feetAt = (stand: StreetStand): Vec3Tuple => streetPoint(STANDS[stan
 /** The arcade's front, closing the street: wide, ten storeys, a lit entrance in its middle. */
 export const ARCADE = { s: LENGTH, half: HALF + 16, storeys: 10, door: { half: 7, high: 12 } };
 
+/** The dome camera over the arcade's doors: beside their frame, up over the canopy, out from the face (inside the street's walls). */
+export const DOME = {
+	u: ARCADE.door.half + 1.5,
+	y: FLOOR + ARCADE.door.high + 5.5,
+	s: ARCADE.s - 2.25
+};
+
 /** Vending machines on the pavement: tall boxes with a lit face. */
 export const VENDING: readonly { s: number; side: 1 | -1 }[] = [
-	{ s: 18, side: -1 },
-	{ s: 21, side: -1 },
+	{ s: 52, side: -1 },
+	{ s: 55, side: -1 },
 	{ s: 46, side: 1 },
 	{ s: 104, side: -1 }
 ];

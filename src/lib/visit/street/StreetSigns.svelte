@@ -13,10 +13,16 @@
 		blue: '#5b95ff'
 	};
 	const ANGRY = '#ff1f33';
-	const tone = (sign: PlacedSign) =>
-		sign.anger > 0
-			? `color-mix(in srgb, ${ANGRY} ${Math.round(sign.anger * 100)}%, ${TONES[sign.tone] ?? TONES.white})`
+	/** Lit a little wrong: the tube's colour, gone a sickly green-white. */
+	const WRONG = '#c8ffb0';
+	const tone = (sign: PlacedSign) => {
+		const own = sign.wrong
+			? `color-mix(in srgb, ${WRONG} 55%, ${TONES[sign.tone] ?? TONES.white})`
 			: (TONES[sign.tone] ?? TONES.white);
+		return sign.anger > 0
+			? `color-mix(in srgb, ${ANGRY} ${Math.round(sign.anger * 100)}%, ${own})`
+			: own;
+	};
 </script>
 
 <!-- the street's signs: words hung in the world, so drawn as text over it, never as voxels -->
@@ -25,11 +31,11 @@
 		<span
 			class="sign {sign.flicker ?? ''}"
 			class:vertical={sign.vertical}
-			class:glitch={sign.anger > 0.5}
 			style:left="{sign.x}%"
 			style:top="{sign.y}%"
 			style:font-size="{sign.px}px"
-			style:--tone={tone(sign)}>{sign.text}</span
+			style:--tone={tone(sign)}
+			style:--lit={sign.lit ?? 1}>{sign.text}</span
 		>
 	{/each}
 </div>
@@ -65,6 +71,12 @@
 		box-shadow:
 			0 0 0.4em color-mix(in srgb, var(--tone) 45%, transparent),
 			inset 0 0 0.3em color-mix(in srgb, var(--tone) 30%, transparent);
+		/* how brightly the tube is lit: a sign that gutters or dims holds there, steadily */
+		opacity: var(--lit);
+		transition:
+			color 1.6s ease,
+			opacity 1.6s ease,
+			border-color 1.6s ease;
 	}
 	.vertical {
 		writing-mode: vertical-rl;
@@ -78,10 +90,6 @@
 	/* one that keeps its own time, out of step with every other */
 	.odd {
 		animation: catch-odd 2.9s steps(1, end) infinite;
-	}
-	/* once the change has reached it, it glitches */
-	.glitch {
-		animation: glitch 0.9s steps(1, end) infinite;
 	}
 	@keyframes catch {
 		0%,
@@ -113,27 +121,6 @@
 		}
 		81% {
 			opacity: 1;
-		}
-	}
-	@keyframes glitch {
-		0%,
-		100% {
-			opacity: 1;
-			transform: translate(-50%, -50%);
-		}
-		20% {
-			opacity: 0.4;
-			transform: translate(calc(-50% + 0.06em), -50%);
-		}
-		24% {
-			opacity: 1;
-			transform: translate(calc(-50% - 0.04em), -50%);
-		}
-		70% {
-			opacity: 0.1;
-		}
-		73% {
-			opacity: 0.9;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

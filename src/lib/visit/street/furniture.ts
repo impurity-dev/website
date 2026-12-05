@@ -25,6 +25,7 @@ import {
 	box
 } from './layout';
 import { BUILDINGS } from './buildings';
+import { fateOf } from './alive';
 import { SIGNS } from './signs';
 
 /**
@@ -36,40 +37,6 @@ export const STALL_STEAM = (() => {
 	const out = streetPoint(STALL.s + 3, STALL.side * (HALF - 2.9), 0);
 	return { at, drift: [(out[0] - at[0]) * 1.1, (out[2] - at[2]) * 1.1] as [number, number] };
 })();
-
-/** The rail on its pillars, crossing over the alley near the far end. */
-export const rail = (blocks: Blocks) => {
-	const put = putter(blocks, 0.37, RAIL.y + 4);
-	const reach = HALF + 90;
-	box(
-		put,
-		[-reach, reach],
-		[RAIL.y, RAIL.y + FINE],
-		[RAIL.s - 2.25, RAIL.s + 2.25],
-		Material.Concrete
-	);
-	box(put, [-reach, reach], [RAIL.y - 1.5, RAIL.y], [RAIL.s - 1.5, RAIL.s + 1.5], Material.Trim);
-	// the rails, and posts for the wires over them
-	for (const ds of [-1.5, 1.5])
-		box(
-			put,
-			[-reach, reach],
-			[RAIL.y + FINE, RAIL.y + 1.5],
-			[RAIL.s + ds - 0.375, RAIL.s + ds + 0.375],
-			Material.Metal
-		);
-	for (let u = -reach; u <= reach; u += 9)
-		box(put, [u, u + FINE], [RAIL.y, RAIL.y + 5], [RAIL.s - 2.25, RAIL.s - 1.5], Material.Metal);
-	for (const u of [-(HALF + 24), HALF + 24, -(HALF + 60), HALF + 60])
-		box(
-			put,
-			[u - 1.5, u + 1.5],
-			[FLOOR, RAIL.y - 1.5],
-			[RAIL.s - 1.5, RAIL.s + 1.5],
-			Material.Concrete,
-			COARSE
-		);
-};
 
 /**
  * The road between the kerbs: wet asphalt, a broken line down its middle, a crossing, the odd
@@ -87,8 +54,7 @@ export const road = (blocks: Blocks) => {
 		[110, -6]
 	];
 	for (let s = GATE.s + FINE / 2; s < LENGTH; s += FINE) {
-		const alley = Math.abs(s - RAIL.s) < RAIL.gap;
-		const reach = alley ? HALF + 30 : edge;
+		const reach = edge;
 		for (let u = -reach + FINE / 2; u < reach; u += FINE) {
 			const middle = Math.abs(u) < FINE / 2 + 1e-6 && Math.floor((s - GATE.s) / 3) % 2 === 0;
 			const zebra =
@@ -103,10 +69,7 @@ export const road = (blocks: Blocks) => {
 export const pavements = (blocks: Blocks) => {
 	const put = putter(blocks, 0.13, 1);
 	for (const side of [1, -1] as const)
-		for (const [s0, s1] of [
-			[GATE.s, RAIL.s - RAIL.gap],
-			[RAIL.s + RAIL.gap, LENGTH]
-		] as const) {
+		for (const [s0, s1] of [[GATE.s, LENGTH]] as const) {
 			const [u0, u1] = side > 0 ? [HALF - PAVEMENT.wide, HALF] : [-HALF, -HALF + PAVEMENT.wide];
 			box(put, [u0, u1], [FLOOR, PAVED], [s0, s1], Material.Stone);
 			const kerb = side > 0 ? u0 : u1 + FINE;
@@ -178,9 +141,12 @@ export const overhead = (blocks: Blocks) => {
 			put(u, y0 - sag * Math.sin(t * Math.PI), s + skew * t, Material.Trim, thin);
 		}
 	};
+	// none across the station, which bridges the street there
+	const clear = (s: number) => Math.abs(s - (RAIL.s - 3)) > 16;
 	for (let s = 8, i = 0; s < LENGTH - 4; s += 13, i++)
-		sling(s, 22 + (i % 3) * 6, 2 + (i % 2), i % 2 ? 3 : 0, 0.2 + i * 0.01);
+		if (clear(s)) sling(s, 22 + (i % 3) * 6, 2 + (i % 2), i % 2 ? 3 : 0, 0.2 + i * 0.01);
 	for (let s = 12, i = 0; s < LENGTH - 16; s += 14, i++) {
+		if (!clear(s)) continue;
 		const y0 = 16 + (i % 2) * 2;
 		sling(s, y0 + 0.6, 1.5, 0, 0.3);
 		for (let u = -HALF + 3; u <= HALF - 3; u += 4) {
@@ -206,7 +172,7 @@ export const overhead = (blocks: Blocks) => {
  * across and down into the street. Calm, they are not drawn at all (the shader hides them).
  */
 export const tentacles = (blocks: Blocks) =>
-	BUILDINGS.filter((_, i) => i % 2 === 0).forEach((b) => {
+	BUILDINGS.filter((b) => fateOf(b.seed) === 'tentacles').forEach((b) => {
 		const random = rng(Math.floor(b.seed * 1e6));
 		const s = (b.s0 + b.s1) / 2;
 		const y = FLOOR + b.storeys * STOREY * (0.4 + random() * 0.4);

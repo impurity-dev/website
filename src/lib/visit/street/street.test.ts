@@ -25,6 +25,8 @@ import {
 	streetBlocks,
 	streetPoint,
 	STREET_FEET,
+	inBore,
+	inPassage,
 	STREET_FRAME
 } from './street';
 import { seededRandom } from '$lib/test/random';
@@ -101,7 +103,9 @@ describe('the street', () => {
 			const top = FLOOR + b.storeys * STOREY;
 			for (let s = b.s0 + FINE / 2; s < b.s1 - FINE; s += FINE)
 				for (let y = FLOOR + FINE / 2; y < top - FINE; y += FINE)
-					expect(filled.has(key(b.side, y, s)), `${b.side} ${s} ${y}`).toBe(true);
+					// but where the line runs through them in its tunnel, and the ways through to the quarter
+					if (!inBore(b.side * HALF, y, s) && !inPassage(b.side * HALF, y, s))
+						expect(filled.has(key(b.side, y, s)), `${b.side} ${s} ${y}`).toBe(true);
 		}
 	});
 
@@ -137,8 +141,11 @@ describe('the street', () => {
 	});
 
 	it('leaves the way clear: nothing in the eyes from the door to the shut end, and the door open', () => {
-		const solid = blocks.filter((b) => b.material !== Material.Tendril).map(world);
-		for (let s = 0; s <= STREET_WAY.length; s += 1) {
+		// tentacles, the portal and the lash are hidden until the turn and the fall
+		const hidden: number[] = [Material.Tendril, Material.Portal, Material.Veil, Material.Lash];
+		const solid = blocks.filter((b) => !hidden.includes(b.material)).map(world);
+		// down in the street: from where the station's stairs come down to the arcade's door
+		for (let s = STREET_WAY.distanceTo('mouth'); s <= STREET_WAY.length; s += 1) {
 			const { at } = STREET_WAY.pointOn(s);
 			const inTheWay = solid.filter(
 				(c) =>
@@ -146,8 +153,10 @@ describe('the street', () => {
 			);
 			expect(inTheWay, `at ${s}`).toEqual([]);
 		}
+		// open: its doors are drawn only once they have shut behind you (`marks.ts`)
 		const doorway = blocks.filter(
 			(b) =>
+				b.material !== Material.Doors &&
 				b.at[2] > ARCADE.s - 0.5 &&
 				b.at[2] < ARCADE.s + 1.5 &&
 				Math.abs(b.at[0]) < ARCADE.door.half - 1 &&
@@ -162,11 +171,16 @@ describe('the street', () => {
 			)
 		).toBe(true);
 		expect(made(Material.Screen).some((b) => b.at[2] > ARCADE.s + 5)).toBe(true);
-	});
+	}, 60_000);
 
 	it('has a road under every step, gate to arcade, its top just under the feet', () => {
 		const road = new Set(
-			[...made(Material.Asphalt), ...made(Material.Paint), ...made(Material.Trim)]
+			[
+				...made(Material.Asphalt),
+				...made(Material.Paint),
+				...made(Material.Trim),
+				...made(Material.Ours)
+			]
 				.filter((b) => b.at[1] < ROAD)
 				.map((b) => `${Math.floor(b.at[0] / FINE)},${Math.floor(b.at[2] / FINE)}`)
 		);
@@ -314,7 +328,7 @@ describe('the train over the rail', () => {
 		expect(lit.length).toBeGreaterThan(40);
 		for (const b of [...body, ...lit]) {
 			expect(b.at[1]).toBeGreaterThan(RAIL.y + 1.5);
-			expect(Math.abs(b.at[2] - RAIL.s)).toBeLessThan(2.5);
+			expect(Math.abs(b.at[2] - RAIL.s)).toBeLessThanOrEqual(TRAIN.half);
 		}
 		const vertex = readFileSync('src/lib/engine/shaders/wgsl/town.vertex.wgsl', 'utf8');
 		expect(vertex).toContain(

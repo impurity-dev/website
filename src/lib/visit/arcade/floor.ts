@@ -204,7 +204,7 @@ export class ArcadeFloor implements Part {
 				});
 				return true;
 			}
-			if (name === 'skip') {
+			if (name === 'skip' && args[0] !== 'tutorial') {
 				this.facts.joined = true;
 				this.teach({
 					type: 'said',

@@ -130,7 +130,8 @@
 		const offArrived = events.on('world.arrived', ({ to }) => {
 			routing = undefined;
 			const location = getLocation(to);
-			if (!location) return;
+			// during the opening the street is only a street: no city's name over it
+			if (!location || commands.ask('opening.where', {})?.beat) return;
 			card = {
 				title: location.title,
 				tagline: location.tagline,

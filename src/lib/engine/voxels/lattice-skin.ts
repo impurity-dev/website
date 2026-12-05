@@ -112,6 +112,26 @@ export class LatticeSkin {
 				...buildUniforms(),
 				// where the street's train is along its rail (none: far out of the way)
 				{ name: 'train', type: 'f32', defaultValue: NO_TRAIN },
+				// what has happened to the street: doors shut and the camera turned (0 to 1), and
+				// seconds since the city came alive and since the shutter gave way (-1: not yet)
+				{ name: 'marks', type: 'vec4<f32>', defaultValue: [0, 0, -1, -1] },
+				// seconds since each stretch of the street began to fall away (-1: not yet)
+				{ name: 'fall', type: 'vec4<f32>', defaultValue: [-1, -1, -1, -1] },
+				// seconds since the city's lash came out (-1: not yet), how far the train's doors are
+				// open, and how big the thing thrown at you is (0: none)
+				{ name: 'strike', type: 'vec4<f32>', defaultValue: [-1, 0, 0, 0] },
+				// where the lash is carried to, and the thrown thing (x, y, z in the world; its turn)
+				{ name: 'lashAt', type: 'vec4<f32>', defaultValue: [0, 0, 0, 0] },
+				{ name: 'hurl', type: 'vec4<f32>', defaultValue: [0, 0, 0, 0] },
+				// the green portal: seconds since it began to open (-1: not), and its middle; its light
+				// on everything round it (x, y, z, and how strong)
+				{ name: 'rift', type: 'vec4<f32>', defaultValue: [-1, 0, 0, 0] },
+				{ name: 'glow', type: 'vec4<f32>', defaultValue: [0, 0, 0, 0] },
+				// the chase's wreck: seconds since the arches gave way (-1: not yet), how far the
+				// train's front car has come down (radians), and where it hangs from (along `u`, and up)
+				{ name: 'wreck', type: 'vec4<f32>', defaultValue: [-1, 0, 0, 0] },
+				// the street's line: where it begins (x, z) and which way it runs (x, z)
+				{ name: 'streetLine', type: 'vec4<f32>', defaultValue: [0, 0, 1, 0] },
 				// searchlights find the places, not (yet) the city's own cells
 				...(shader === 'place' ? spotUniforms() : [])
 			],
@@ -178,6 +198,46 @@ export class LatticeSkin {
 		setShaderFloat(this.material, 'train', offset ?? NO_TRAIN);
 
 	/** How bright the skin's ways are (1 whole, near 0 out): a street with an end gone, a bridge cut. */
+	/**
+	 * What has happened to the street: its doors shut and its camera turned to you (0 to 1),
+	 * seconds since the city came alive and since the shutter gave way, since each stretch began
+	 * to fall away (-1: not yet), and the street's line.
+	 */
+	setMarks = (
+		[shut, watched, alive, shutter]: readonly number[],
+		fall: readonly number[],
+		line: readonly number[]
+	) => {
+		setShaderUniform(this.material, 'marks', [shut, watched, alive, shutter]);
+		setShaderUniform(this.material, 'fall', [...fall]);
+		setShaderUniform(this.material, 'streetLine', [...line]);
+	};
+
+	/**
+	 * What the city does to you: its lash (seconds since it came out, -1: not, and where in the
+	 * world it is carried by), what it throws (where it is carried by, its turn, its size, 0:
+	 * none), and how far the train's doors are open.
+	 */
+	setStrike = (
+		lash: { clock: number; by: readonly number[] } | undefined,
+		hurl: { by: readonly number[]; spin: number; size: number } | undefined,
+		doors: number
+	) => {
+		setShaderUniform(this.material, 'strike', [lash?.clock ?? -1, doors, hurl?.size ?? 0, 0]);
+		setShaderUniform(this.material, 'lashAt', [...(lash?.by ?? [0, 0, 0]), 0]);
+		setShaderUniform(this.material, 'hurl', [...(hurl?.by ?? [0, 0, 0]), hurl?.spin ?? 0]);
+	};
+
+	/** The green portal: seconds since it began to open (none: not), its middle, and how strongly it lights what is round it. */
+	setRift = (clock: number | undefined, at: readonly number[], light: number) => {
+		setShaderUniform(this.material, 'rift', [clock ?? -1, ...at]);
+		setShaderUniform(this.material, 'glow', [...at, light]);
+	};
+
+	/** The chase's wreck: seconds since the arches gave way, and the train's front car coming down. */
+	setWreck = (span: number, tilt: number, pivot: readonly [number, number]) =>
+		setShaderUniform(this.material, 'wreck', [span, tilt, ...pivot]);
+
 	setPower = (power: number) => setShaderFloat(this.material, 'power', power);
 
 	setAccent = (accent: Rgb) => setShaderUniform(this.material, 'accent', [...accent, 1]);

@@ -1,11 +1,20 @@
 import { Machine, type Part, type StateDef } from '$lib/core/machine';
 import { MAX_STEP } from '$lib/core/time';
+import { DESTINATIONS, resolveLocation } from '$lib/content/locations';
 import { MERCY, Sweep } from '$lib/kit/stealth';
 import type { Sight } from '$lib/kit/stealth';
 import { Explorer, type Deed, type Gesture, type Response } from '$lib/kit/explore';
 import { ArcadeFloor, type Taught, type Tell, type Vote } from '$lib/visit/arcade';
-import { STREET } from '$lib/visit/street';
-import { BEATS, CAUGHT_LINES, COVER_LINES, LAST_COVER, TIPS } from './script';
+import {
+	LEG_SECONDS,
+	QUICK,
+	legOf,
+	runSeconds,
+	STREET,
+	STRUCK_SECONDS,
+	type Prize
+} from '$lib/visit/street';
+import { BEATS, CAUGHT_LINES, COVER_LINES, HURRIED, LAST_COVER, TIPS, TUTORIAL } from './script';
 import type { Beat, BeatId, Place, Speaker, TipId } from './script';
 
 /** Seconds a tip stays up. */
@@ -26,6 +35,10 @@ export type StorySnapshot = {
 	serial: number;
 	/** What to type to go on. */
 	command: string | undefined;
+	/** In the chase: the ways you may run (`cd <way>`), each a button on touch. */
+	choices: readonly string[] | undefined;
+	/** In the fall: the word to type before what is coming lands, and how long is left of how long. */
+	quick: { word: string; left: number; seconds: number } | undefined;
 	sight: Sight | undefined;
 	/** In the arcade: tickets, lessons done of how many, and what you carry (for the visor). */
 	arcade:
@@ -43,7 +56,8 @@ export type StorySnapshot = {
 /** What a line typed during the opening did: dealt with, or left to the shell. */
 export type Reply = { handled: boolean };
 
-export type StoryEvent = 'caught' | 'moved' | 'finished';
+/** `struck`: the city caught you dawdling in the chase (signal lost, never below a floor). */
+export type StoryEvent = 'caught' | 'moved' | 'struck' | 'finished';
 
 /** Where you stand: a spot of a place you explore, a stretch of the approach's cover. */
 export type Station = string | number;
@@ -60,18 +74,26 @@ export type StoryFact =
 	/** What your head rests on now (none: what the stand is for). */
 	| { type: 'regarded'; place: Place; thing: string | undefined }
 	/** Something done: seen done by the head, and followed by whoever wants (`deed`). */
-	| { type: 'acted'; gesture?: Gesture; deed?: Deed }
+	| { type: 'acted'; gesture?: Gesture | 'jolt' | 'dodge'; deed?: Deed }
 	/** On to another place. */
 	| { type: 'travelled'; from: Place; to: Place }
 	/** A line the opening leaves to the shell. */
 	| { type: 'passed' }
+	/** A question for the visitor (`[y/N]`): on yes, `then` is typed for them, line by line. */
+	| { type: 'asked'; question: string; then: string[] }
 	/** In the arcade: something too knowing seen, something hidden noticed. */
 	| { type: 'glimpsed'; tell: Tell }
 	| { type: 'noticed'; hidden: string }
 	| { type: 'advanced'; what: StoryEvent };
 
 /** Where the opening has you, for whoever comes in late (the world, built after it began). */
-export type Where = { place: Place; station: Station | undefined; regard: string | undefined };
+export type Where = {
+	place: Place;
+	station: Station | undefined;
+	regard: string | undefined;
+	/** The beat being played (none: not running, or over). */
+	beat: BeatId | undefined;
+};
 
 /** Where the opening has got to: at one of its beats, or over. */
 export type Step = BeatId | 'over';
@@ -183,6 +205,8 @@ const IDLE: StorySnapshot = {
 	message: undefined,
 	serial: 0,
 	command: undefined,
+	choices: undefined,
+	quick: undefined,
 	sight: undefined,
 	arcade: undefined
 };
@@ -218,6 +242,20 @@ export class Story {
 	/** What the head rests on: plain data, told as it changes. */
 	private regard: string | undefined;
 	private elapsed = 0;
+	/** The tutorial was skipped: the turn plays quickly, then the fall. */
+	private hurried = false;
+	/** In the chase: the last way run, and how long the run in hand has left. */
+	private ran: string | undefined;
+	private running: number | undefined;
+	/** This leg's lash has struck. */
+	private struck = false;
+	/** The snow globe has been thrown (it spares you one strike). */
+	private thrown = false;
+	/** In the fall: the quick-time event open now, and those over. */
+	private quickOpen: number | undefined;
+	private readonly quickDone = new Set<number>();
+	/** Whether the chase's legs run against a clock (not under reduced motion). */
+	private clocked = true;
 	private catches = 0;
 	private tipLeft = 0;
 	private readonly told = new Set<TipId>();
@@ -258,14 +296,27 @@ export class Story {
 		};
 		BEATS.forEach((beat, i) => {
 			const next = (BEATS[i + 1]?.id ?? 'over') as Step;
+			// skipping the tutorial runs the turn quickly; skipping the turn goes to the rescue
+			const ahead: Step[] = [
+				next,
+				...(TUTORIAL.includes(beat.id) ? (['stir'] as const) : []),
+				...(beat.skips ? [beat.skips] : []),
+				...(beat.turn ? (['through'] as const) : []),
+				'over'
+			];
 			states[beat.id] = {
-				to: next === 'over' ? ['over'] : [next, 'over'],
+				to: [...new Set(ahead)],
 				enter: () => this.arrive(beat),
 				child: inside[beat.id],
 				on: {
 					tick: ({ dt }) => {
 						this.elapsed += Math.min(MAX_STEP, dt);
-						if (beat.after && this.elapsed >= beat.after) return next;
+						if (beat.ways) return this.chase(beat, next, Math.min(MAX_STEP, dt));
+						if (beat.quick) this.quickTick();
+						const after = beat.after && beat.after * (this.hurried && beat.turn ? HURRIED : 1);
+						// skipped out of the tutorial: the turn, quickly, then off the edge
+						if (after && this.elapsed >= after)
+							return this.hurried && beat.id === 'seen' ? 'through' : next;
 					},
 					next: () => next,
 					skip: () => this.skipping(),
@@ -339,14 +390,24 @@ export class Story {
 	};
 
 	/** Where you are and what you look at, for whoever comes in late. */
-	where = (): Where => ({ place: this.state.place, station: this.station(), regard: this.regard });
+	where = (): Where => ({
+		place: this.state.place,
+		station: this.station(),
+		regard: this.regard,
+		beat: this.active ? this.state.beat : undefined
+	});
 
 	/** What a half-typed line is about, in the place being explored, for the head to turn to. */
 	facing = (line: string) => this.exploring()?.facing(line);
 
 	/** Begin, if it has not been. (Its scene starts it too, which comes to the same.) */
 	begin = () => {
-		if (!this.started) this.steps.start();
+		if (this.started) return;
+		this.hurried = false;
+		this.thrown = false;
+		this.ran = undefined;
+		this.running = undefined;
+		this.steps.start();
 	};
 
 	/** Forget everything, for a fresh visit. */
@@ -356,6 +417,17 @@ export class Story {
 	/** Under reduced motion, nothing in the opening runs against a clock (QUORUM's vote). */
 	motion = (reduced: boolean) => {
 		this.arcade.clocked = !reduced;
+		this.clocked = !reduced;
+	};
+
+	/** Tab after `cd ` in the chase: the ways you may run. Nothing: the shell completes it. */
+	complete = (line: string): { line: string; options: string[] } | undefined => {
+		const ways = this.state.choices?.map((c) => c.slice(3));
+		if (!ways || !this.active || !line.startsWith('cd ') || this.running !== undefined) return;
+		const word = line.slice(3);
+		const fits = ways.filter((w) => w.startsWith(word));
+		if (fits.length === 1) return { line: `cd ${fits[0]}`, options: [] };
+		return { line, options: fits.map((w) => `cd ${w}`) };
 	};
 
 	reset = () => {
@@ -365,6 +437,8 @@ export class Story {
 		this.steps.stop();
 		if (this.tips.is('showing')) this.tips.go('quiet');
 		this.regard = undefined;
+		this.ran = undefined;
+		this.running = undefined;
 		this.set({ ...IDLE, serial: this.state.serial });
 	};
 
@@ -379,6 +453,7 @@ export class Story {
 	/** A line typed at the shell. `unseen`: the visitor is in ghost mode. */
 	command = (line: string, unseen = false, via?: 'tab' | 'history'): Reply => {
 		// what it did is told as facts; whether the shell runs it is whether it was passed on
+		if (this.leaving(line)) return { handled: true };
 		let passed = false;
 		const off = this.onFact((fact) => (passed ||= fact.type === 'passed'));
 		const taken = this.steps.send({ type: 'input', line, unseen, via });
@@ -396,6 +471,10 @@ export class Story {
 	private arrive = (beat: Beat) => {
 		const { id } = beat;
 		this.elapsed = 0;
+		this.running = undefined;
+		this.struck = false;
+		this.quickOpen = undefined;
+		this.quickDone.clear();
 		const from = this.state.place;
 		this.set({
 			beat: id,
@@ -403,6 +482,7 @@ export class Story {
 			place: beat.place,
 			suggest: id === 'roam' ? 'ls' : undefined,
 			command: beat.command,
+			choices: undefined,
 			message: { who: beat.who, text: beat.text },
 			serial: this.state.serial + 1,
 			sight: beat.sight,
@@ -412,7 +492,32 @@ export class Story {
 		if (from !== beat.place) this.emit({ type: 'travelled', from, to: beat.place });
 		this.emit({ type: 'stood', place: beat.place, station: this.station() });
 		this.emit({ type: 'regarded', place: beat.place, thing: beat.look });
+		if (beat.aside) this.emit({ type: 'said', lines: [...beat.aside], show: true });
+		if (beat.gesture) this.emit({ type: 'acted', gesture: beat.gesture });
+		// a leg of the chase offers its ways now, unless it waits for something first (the wreck)
+		if (beat.ways && !legOf(id)?.waits) this.offer(beat);
 		this.set({ arcade: this.pocket() });
+	};
+
+	/**
+	 * `cd <section>` during the opening. While the tutorial runs it asks first (`[y/N]`), and
+	 * yes ends it and goes in; once the turn has begun, it goes straight in. Nothing is locked.
+	 */
+	private leaving = (line: string): boolean => {
+		const [name, where, ...more] = line.trim().split(/\s+/);
+		if (name !== 'cd' || !where || more.length || !this.active) return false;
+		const to = resolveLocation(where, '');
+		if (!to || !DESTINATIONS.includes(to)) return false;
+		const then = ['skip tutorial', `cd ${to.id}`];
+		const beat = this.state.beat;
+		// the turn has begun: the opening ends here, and the shell takes the line as it is
+		if (!beat || !TUTORIAL.includes(beat)) {
+			this.steps.go('over');
+			return false;
+		}
+		const from = beat === 'arcade' ? 'the arcade' : 'the street';
+		this.emit({ type: 'asked', question: `leave ${from} for ${to.id}?`, then });
+		return true;
 	};
 
 	/** The beat being played, if any. */
@@ -433,6 +538,8 @@ export class Story {
 		const place = this.exploring();
 		if (place) return place.spot;
 		if (beat.id === 'approach' && this.cover.running) return Number(this.cover.state.slice(5));
+		// in the chase, where the last way you ran came out
+		if ((beat.ways || beat.id === 'cliff') && this.ran) return `run:${this.ran}`;
 		return beat.station;
 	};
 
@@ -495,16 +602,39 @@ export class Story {
 	private say = (lines: string[], error?: string) =>
 		this.emit({ type: 'said', lines, error, show: false });
 
+	/** Straight to the city's harbour. */
 	private skipping = (): Step => {
-		this.say(['skipping ahead. you are at the hub.']);
+		this.say(['skipping ahead. you are at the harbour.']);
 		return 'over';
+	};
+
+	/**
+	 * Bare `skip`: in the tutorial, it ends there and the turn plays quickly (about 3 s), then
+	 * the rescue; during the turn, straight to the rescue; after that, straight to the harbour.
+	 */
+	private skipOne = (beat: Beat): Step => {
+		if (beat.skips) return beat.skips;
+		if (TUTORIAL.includes(beat.id)) {
+			this.hurried = true;
+			this.say(['you leave the tutorial there.']);
+			return 'stir';
+		}
+		if (beat.turn) return 'through';
+		return this.skipping();
 	};
 
 	/** What a line typed during a beat does, when the place inside it (if any) had no use for it. */
 	private hear = (beat: Beat, next: Step, line: string, unseen: boolean): Step | void => {
 		const [name = '', ...rest] = line.trim().toLowerCase().split(/\s+/);
-		if (name === 'skip') return this.skipping();
-		if (name === beat.command && !rest.length) {
+		if (name === 'skip' && rest[0] === 'tutorial') return this.skipping();
+		if (name === 'skip') return this.skipOne(beat);
+		if (beat.ways && name === 'cd') return this.run(beat, rest.join(' '));
+		// in the fall, a quick-time event open: the word, or anything else (but what is harmless) is a miss
+		if (beat.quick && this.quickOpen !== undefined && !HARMLESS.includes(name)) {
+			const right = line.trim().toLowerCase().split(/\s+/).join(' ') === QUICK[this.quickOpen].word;
+			return this.resolve(this.quickOpen, right ? 'dodge' : 'hit');
+		}
+		if (line.trim().toLowerCase().split(/\s+/).join(' ') === beat.command) {
 			// the approach has its own way of going on, the next stretch of cover
 			if (beat.id === 'approach') return void this.cover.send({ type: 'move', unseen });
 			// real commands still run; the story's own words are all it needs
@@ -516,13 +646,139 @@ export class Story {
 		// bare `open` only shows the log; `open <file>` would leave the scene
 		if (HARMLESS.includes(name) || (name === 'open' && !rest.length))
 			return this.emit({ type: 'passed' });
-		if (BLOCKED.includes(name)) return this.say([], "not yet. ('skip' goes straight to the hub)");
+		if (BLOCKED.includes(name))
+			return this.say([], "not yet. ('skip tutorial' goes straight to the city)");
 		this.say(
 			[],
 			beat.command
-				? `waiting for '${beat.command}' ('skip' ends the tutorial)`
-				: "hold on ... ('skip' ends the tutorial)"
+				? `waiting for '${beat.command}' ('skip tutorial' goes straight to the city)`
+				: "hold on ... ('skip tutorial' goes straight to the city)"
 		);
+	};
+
+	/**
+	 * A leg of the chase, as time passes: a run in hand goes on until you are there, and then
+	 * the next leg; dawdle past `LEG_SECONDS` (never under reduced motion) and the city catches
+	 * you: it lashes at you, signal is lost, and you are thrown on down the first way.
+	 */
+	private chase = (beat: Beat, next: Step, dt: number): Step | void => {
+		if (this.running !== undefined) {
+			this.running -= dt;
+			return this.running <= 0 ? next : undefined;
+		}
+		const leg = legOf(beat.id)!;
+		const waits = leg.waits ?? 0;
+		if (this.elapsed < waits) return;
+		// what it waited for has happened: now its ways
+		if (waits && !this.state.choices && !this.struck) this.offer(beat);
+		if (!this.clocked || this.elapsed < waits + LEG_SECONDS) return;
+		// it catches you: a lash across your way, signal lost (unless the snow globe takes the
+		// eye's attention instead); a moment later you are thrown on
+		if (!this.struck) {
+			this.struck = true;
+			const spared = this.holds('globe') && !this.thrown;
+			this.thrown ||= spared;
+			if (!spared) this.emit({ type: 'advanced', what: 'struck' });
+			this.emit({
+				type: 'acted',
+				gesture: 'jolt',
+				deed: { verb: 'strike', thing: 'lash', detail: leg.from[1] }
+			});
+			if (spared)
+				this.say([
+					'you throw the snow globe. the eye looks into it, at a little street in the rain,',
+					'and the lash comes down a pace short.'
+				]);
+			else
+				this.say(
+					['the street comes up at you, and something of it lashes across your way.'],
+					'it caught you.'
+				);
+		}
+		if (this.elapsed >= waits + LEG_SECONDS + STRUCK_SECONDS) this.run(beat, beat.ways![0]);
+	};
+
+	/**
+	 * The fall, as time passes: each quick-time event opens at its moment (what is coming is
+	 * said, and the word to type shown), and runs out if nothing is typed: a hit, or under
+	 * reduced motion, where nothing runs against a clock, a dodge.
+	 */
+	private quickTick = () => {
+		const i =
+			this.quickOpen ?? QUICK.findIndex((q, j) => !this.quickDone.has(j) && this.elapsed >= q.at);
+		if (i < 0) return;
+		const quick = QUICK[i];
+		if (this.quickOpen === undefined) {
+			this.quickOpen = i;
+			this.emit({ type: 'said', lines: [quick.coming], show: true });
+			this.set({ command: quick.word });
+		}
+		const left = quick.at + quick.seconds - this.elapsed;
+		if (left > 0) return this.set({ quick: { word: quick.word, left, seconds: quick.seconds } });
+		this.resolve(i, this.clocked ? 'hit' : 'dodge');
+	};
+
+	/** A quick-time event over: twisted clear, or hit (signal lost, unless the snow globe takes it). */
+	private resolve = (i: number, how: 'dodge' | 'hit') => {
+		this.quickDone.add(i);
+		this.quickOpen = undefined;
+		this.set({ quick: undefined, command: undefined });
+		const spared = how === 'hit' && this.holds('globe') && !this.thrown;
+		this.thrown ||= spared;
+		const landed = how === 'hit' && !spared;
+		this.emit({
+			type: 'acted',
+			gesture: landed ? 'jolt' : 'dodge',
+			deed: { verb: landed ? 'hit' : 'dodge', thing: QUICK[i].attack, detail: i }
+		});
+		if (landed) {
+			this.emit({ type: 'advanced', what: 'struck' });
+			return this.say(['it hits you. the world goes white, then red.'], 'it hit you.');
+		}
+		this.say([
+			spared
+				? 'you throw the snow globe. the eye looks into it, and what was coming goes wide.'
+				: 'you twist clear. it goes past close enough to feel.'
+		]);
+	};
+
+	/** Whether you carry a prize from IRIS (a token: any left in your pocket). */
+	private holds = (prize: Prize) =>
+		prize === 'token' ? this.arcade.state.tokens > 0 : this.arcade.state.carried.includes(prize);
+
+	/** The ways from this leg: its own, and any a prize you carry opens. */
+	private offered = (beat: Beat): string[] => {
+		const tools = Object.entries(legOf(beat.id)?.tools ?? {});
+		return [...beat.ways!, ...tools.filter(([, t]) => this.holds(t.needs)).map(([word]) => word)];
+	};
+
+	/** Offer a leg's ways (after what it waited for): what was seen, and what a prize would open. */
+	private offer = (beat: Beat) => {
+		const ways = this.offered(beat);
+		const tools = legOf(beat.id)?.tools ?? {};
+		const noticed = ways.flatMap((w) => (tools[w] ? [tools[w].offer] : []));
+		const lines = [...(beat.landed ?? []), ...noticed];
+		if (lines.length) this.emit({ type: 'said', lines, show: true });
+		this.set({ choices: ways.map((way) => `cd ${way}`) });
+	};
+
+	/** `cd <way>` in the chase: off down that way, if it is one from here. */
+	private run = (beat: Beat, way: string) => {
+		if (this.running !== undefined) return this.say(['you are already running.']);
+		const ways = this.state.choices?.map((c) => c.slice(3));
+		if (!ways) return this.say(['not yet.']);
+		if (!ways.includes(way))
+			return this.say(
+				[`from here: ${ways.map((w) => `cd ${w}`).join(' · ')}`],
+				way ? `no way to ${way} from here.` : 'cd where?'
+			);
+		const tool = legOf(beat.id)?.tools?.[way];
+		if (tool) this.emit({ type: 'said', lines: [tool.used], show: true });
+		this.ran = way;
+		this.running = runSeconds(way);
+		this.set({ choices: undefined });
+		this.emit({ type: 'stood', place: 'hub', station: `run:${way}` });
+		this.emit({ type: 'regarded', place: 'hub', thing: undefined });
 	};
 
 	/** A try at leaving stretch `n` of the cover. */
@@ -573,6 +829,7 @@ export class Story {
 			place: 'hub',
 			suggest: undefined,
 			command: undefined,
+			choices: undefined,
 			sight: undefined,
 			message: undefined,
 			serial: goodbye ? this.state.serial : this.state.serial + 1

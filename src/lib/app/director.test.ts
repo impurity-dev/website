@@ -133,7 +133,8 @@ describe('the scenes', () => {
 		expect(late.scene()).toBe('waiting');
 		late.ready();
 		expect(late.scene()).toBe('opening');
-		expect(late.story.snapshot().beat).toBe('roam');
+		// the opening begins on the train coming in
+		expect(late.story.snapshot().beat).toBe('ride');
 	});
 
 	it('do not carry a world that was up into the next visit', () => {
@@ -156,7 +157,7 @@ describe('the scenes', () => {
 		t.ask('scene.depart', NOTHING);
 		expect(t.scene()).toBe('opening');
 
-		t.story.command('skip');
+		t.story.command('skip tutorial');
 
 		expect(t.scene()).toBe('explore');
 	});

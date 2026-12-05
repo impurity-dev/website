@@ -69,6 +69,10 @@ export type HungSign = {
 	flicker?: 'now-and-then' | 'odd';
 	/** 0 calm to 1 angry, where it hangs. */
 	anger: number;
+	/** How brightly it is lit, 0 to 1 (1 if not said). */
+	lit?: number;
+	/** Lit a little wrong: steady, and not quite its colour. */
+	wrong?: boolean;
 };
 
 /** A sign where it is on screen: across and down as percentages, its characters' height in pixels. */
@@ -130,6 +134,8 @@ export interface Realm<Seen = unknown> {
 	acted?(deed: { verb: string; thing: string; detail?: number }): void;
 	/** A moment only this realm knows how to show (an arcade's tell, say), by its name. */
 	glimpsed?(what: string): void;
+	/** The opening is at `beat` (none: not running): for what it has done to the place. */
+	beat?(beat: string | undefined): void;
 	/** Name whoever is talking. */
 	speak?(who: string | undefined): void;
 	/** Told the shape of the screen, for places that frame things differently on a phone. */

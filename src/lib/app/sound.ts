@@ -33,6 +33,16 @@ export const TELL_SOUNDS: Partial<Record<Tell, Effect>> = {
 	receipt: 'ticket'
 };
 
+/** What the street's turning sounds like, beat by beat (`visit/street/alive.ts`). */
+export const BEAT_SOUNDS: Partial<Record<string, Effect>> = {
+	ride: 'rumble',
+	platform: 'chime',
+	seen: 'flood',
+	cliff: 'crack',
+	fall: 'dive',
+	through: 'portal'
+};
+
 /** The music for each mood of the visit (`app/atmosphere.ts`). */
 export const SCENE_OF: Record<Atmosphere, Scene> = {
 	hacking: 'groove',
@@ -126,9 +136,18 @@ export const directSound = (
 			if (heard) sound.play(heard);
 		}),
 		events.on('arcade.noticed', () => sound.play('noticed')),
+		// a few paces out of the arcade, something stirs: the music skips a beat; then the city
+		// wakes behind you, the shutter gives way, and something green opens as you go off
+		events.on('story.beat', ({ beat }) => {
+			if (beat === 'stir') sound.dropBeat();
+			const heard = BEAT_SOUNDS[beat ?? ''];
+			if (heard) sound.play(heard);
+		}),
 		// what is done in the arcade: coins, the claw, the booth's flash, tickets
 		events.on('opening.acted', ({ deed }) => {
 			for (const cue of deed ? deedSounds(deed) : []) sound.play(cue.effect, cue.after);
+			// in the fall: an attack twisted clear of (a hit is heard as the Watcher's scare)
+			if (deed?.verb === 'dodge') sound.play('evaded');
 		}),
 		events.on('ambush.said', () => sound.play('comm')),
 		events.on('ambush.struck', ({ by }) => {

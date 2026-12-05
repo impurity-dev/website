@@ -4,7 +4,8 @@
  * font subset (a test checks). Fiction about the street, never about the owner. Pure.
  */
 import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { FLOOR, HALF, streetPoint, GATE, ARCADE, VENDING, STALL, PAVED } from './layout';
+import { FLOOR, HALF, streetPoint, GATE, ARCADE, VENDING, STALL, PAVED, RAIL } from './layout';
+import { STOP, TRAIN, TRAIN_FLOOR, YOUR_DOOR } from './train';
 
 /** A sign's colour while calm (the turn makes them all red). */
 export type SignTone = 'cyan' | 'magenta' | 'amber' | 'white' | 'blue';
@@ -23,6 +24,8 @@ export type Sign = {
 	flicker?: 'now-and-then' | 'odd';
 	/** Hung off a wall: where, so that arms can hold it. */
 	hung?: { s: number; side: 1 | -1; y: number };
+	/** Where it hangs: in the street, at the station (seen only once the train is near), or on the train (carried with it). */
+	on?: 'station' | 'train';
 };
 
 /** A sign hung off a wall, standing out into the street, at `s` along it and `y` up. */
@@ -50,7 +53,7 @@ const hung = (
  * about the owner. Every character here must be in the font subset (a test checks).
  */
 export const SIGNS: readonly Sign[] = [
-	hung('karaoke', 'カラオケ', 30, -1, 24, 'magenta', { flicker: 'now-and-then' }),
+	hung('karaoke', 'カラオケ', 60, -1, 24, 'magenta', { flicker: 'now-and-then' }),
 	hung('allnight', '24時間', 50, 1, 20, 'cyan'),
 	hung('ramen', 'ラーメン', STALL.s - 2, 1, 18, 'amber'),
 	{
@@ -110,6 +113,34 @@ export const SIGNS: readonly Sign[] = [
 		size: 1,
 		tone: 'white',
 		flicker: 'now-and-then'
+	},
+	// the station's name, on its canopy over the street, and on the screen over your door
+	{
+		id: 'station-jp',
+		text: 'アイリス前',
+		vertical: false,
+		at: streetPoint(RAIL.s - TRAIN.half - 3, 0, TRAIN_FLOOR + 13),
+		size: 1.6,
+		tone: 'white',
+		on: 'station'
+	},
+	{
+		id: 'station',
+		text: 'IRIS-MAE',
+		vertical: false,
+		at: streetPoint(RAIL.s - TRAIN.half - 3, 0, TRAIN_FLOOR + 11.4),
+		size: 0.8,
+		tone: 'cyan',
+		on: 'station'
+	},
+	{
+		id: 'next',
+		text: '次は アイリス前 · NEXT IRIS-MAE',
+		vertical: false,
+		at: streetPoint(RAIL.s - TRAIN.half + 1.2, YOUR_DOOR + STOP, TRAIN_FLOOR + 11.25),
+		size: 0.35,
+		tone: 'amber',
+		on: 'train'
 	},
 	{
 		id: 'iris-jp',

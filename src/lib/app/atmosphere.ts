@@ -68,8 +68,11 @@ export const whereOf = (beat: string | undefined): Where =>
 
 /** What each beat of the opening makes of the world: free and calm, then noticed, then hunted. */
 const OF_BEAT: Record<string, Atmosphere> = {
+	ride: 'calm',
+	platform: 'calm',
 	roam: 'calm',
 	arcade: 'calm',
+	leave: 'calm',
 	stir: 'uneasy',
 	notice: 'turning'
 };

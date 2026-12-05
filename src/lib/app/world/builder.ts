@@ -14,9 +14,12 @@ export class Builder {
 	/** How far into the build, and where it was begun; nothing once whole. */
 	private building: { elapsed: number; focus: Vec3Tuple } | undefined;
 
-	/** Begin building `realm` round the feet at `at` (on the floor under them). */
-	begin = (realm: Realm | undefined, [x, , z]: Vec3Tuple) => {
-		this.building = { elapsed: 0, focus: [x, 0, z] };
+	/**
+	 * Begin building `realm` round the feet at `at`: what is under them is the ground, and spreads
+	 * first (a train you arrive in comes up round you before the city below rises).
+	 */
+	begin = (realm: Realm | undefined, [x, y, z]: Vec3Tuple) => {
+		this.building = { elapsed: 0, focus: [x, Math.max(0, y), z] };
 		realm?.build?.(0, this.building.focus);
 	};
 
