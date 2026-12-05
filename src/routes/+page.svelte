@@ -17,7 +17,7 @@
 	import { avatar, landmark, scenery } from '$lib/visit/city/realm';
 	import { streetCubes } from '$lib/visit/street';
 	import { Comms } from '$lib/visit/story/ui';
-	import { Pocket } from '$lib/visit/arcade/ui';
+	import { Pocket, Vote } from '$lib/visit/arcade/ui';
 	import { story } from '$lib/visit/story';
 	import { Hud } from '$lib/kit/watcher/ui';
 	import { WatcherOverlay } from '$lib/kit/watcher/ui';
@@ -156,6 +156,9 @@
 				{/if}
 				{#if $story.arcade}
 					<Pocket {...$story.arcade} />
+					{#if $story.arcade.vote}
+						<Vote vote={$story.arcade.vote} onrun={run} />
+					{/if}
 				{/if}
 				{#if scene.collection && $story.finished}
 					<Collection {location} onrun={run} />

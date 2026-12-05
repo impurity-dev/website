@@ -3,7 +3,7 @@ import { MAX_STEP } from '$lib/core/time';
 import { MERCY, Sweep } from '$lib/kit/stealth';
 import type { Sight } from '$lib/kit/stealth';
 import { Explorer, type Deed, type Gesture, type Response } from '$lib/kit/explore';
-import { ArcadeFloor, type Taught, type Tell } from '$lib/visit/arcade';
+import { ArcadeFloor, type Taught, type Tell, type Vote } from '$lib/visit/arcade';
 import { STREET } from '$lib/visit/street';
 import { BEATS, CAUGHT_LINES, COVER_LINES, LAST_COVER, TIPS } from './script';
 import type { Beat, BeatId, Place, Speaker, TipId } from './script';
@@ -28,7 +28,16 @@ export type StorySnapshot = {
 	command: string | undefined;
 	sight: Sight | undefined;
 	/** In the arcade: tickets, lessons done of how many, and what you carry (for the visor). */
-	arcade: { tickets: number; learned: number; of: number; carried: readonly string[] } | undefined;
+	arcade:
+		| {
+				tickets: number;
+				learned: number;
+				of: number;
+				carried: readonly string[];
+				/** QUORUM waiting for a vote. */
+				vote?: Vote;
+		  }
+		| undefined;
 };
 
 /** What a line typed during the opening did: dealt with, or left to the shell. */
@@ -344,6 +353,11 @@ export class Story {
 	/** The visitor's alias, granted by the scan: the arcade prints it where it should not know it. */
 	call = (alias: string) => this.arcade.call(alias);
 
+	/** Under reduced motion, nothing in the opening runs against a clock (QUORUM's vote). */
+	motion = (reduced: boolean) => {
+		this.arcade.clocked = !reduced;
+	};
+
 	reset = () => {
 		this.told.clear();
 		this.catches = 0;
@@ -472,7 +486,8 @@ export class Story {
 					carried: [
 						...(this.arcade.state.tokens ? [`token ×${this.arcade.state.tokens}`] : []),
 						...this.arcade.state.carried
-					]
+					],
+					vote: this.arcade.voting
 				}
 			: undefined;
 

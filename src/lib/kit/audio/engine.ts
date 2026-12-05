@@ -5,7 +5,7 @@ import { createSynth, type Effect, type Synth } from './synth';
 import type { Direction, Moments } from './warp';
 import { STEP, STRAYS, stepEvents, type Scene } from './groove';
 import { tuneNote, type Room } from './room';
-import { stepOf } from './jukebox';
+import { stepAfter } from './jukebox';
 
 export type SoundSettings = { muted: boolean; volume: number };
 
@@ -206,7 +206,7 @@ export class SoundEngine {
 				if (note !== undefined) synth.roomNote(source.id, note, this.nextStepAt);
 			}
 			this.step++;
-			this.nextStepAt += playing === 'arcade' ? stepOf(this.track) : STEP;
+			this.nextStepAt += playing === 'arcade' ? stepAfter(this.track, this.step - 1) : STEP;
 		}
 		while (mood.heart && this.nextBeatAt < horizon) {
 			synth.heartbeat(this.nextBeatAt, 0.2 + mood.closeness * 0.45);

@@ -70,7 +70,7 @@ The mood of the visit (`app/atmosphere.ts`) through it:
 | street                 | calm                                                       | calm city                       | calm: still floor, cyan      |
 | arcade                 | calm:arcade (a child state, the jukebox's track inside it) | the jukebox's track (section 8) | the arcade's inside: no turn |
 | leave (back on street) | calm                                                       | calm city                       | calm                         |
-| stir                   | uneasy                                                     | falter                          | calm, one wrong flicker      |
+| stir                   | uneasy                                                     | falter                          | calm, one sign dims to red   |
 | notice                 | turning                                                    | falter                          | the wave from the tower      |
 | seen                   | angry                                                      | eerie                           | angry: water, tentacles, red |
 
@@ -237,21 +237,22 @@ Notes:
   skipped) jumps back out to the street. The arcade's door shuts behind you, and its sign
   gutters.
 - **stir** (the old beat, re-staged). You are a few paces down the street when:
-  - one sign goes red for a beat
+  - one sign dims toward red, and stays (no flicker: owner, 2026-12-04)
   - the music skips
   - RIG says "Something moved at the top of the tower. Weather, probably."
 - **notice**. The eye opens over the skyline and the turn begins from the tower
   (`atmosphere` turning, built):
   - the change front sweeps out across the city
   - tentacles grow out of the buildings, root first
-  - the street's signs go red and glitch
-  - the floor under the street becomes moving water, rising toward you as the front
-    arrives
+  - the street's signs turn red as the front passes, steadily
+  - the street itself becomes the cursed city where the front passes (15.1): structures
+    turn to tentacles or twist and sway red, some sink to nothing, and the road gives way
+    to the sea
 - **seen**. The front reaches you, and the eye locks on.
 - **Our first hack:** just before the water reaches your feet, a green platform knits itself
-  under you, cell by cell (VESPER's back door, `OURS` green). From here on everything you
-  stand on is green.
-- **rescue** and the rest of the opening run as built today.
+  under you, cell by cell (`OURS` green). From here on everything you stand on is green.
+- **rescue**: a green portal opens beside you, VESPER beckons, `follow` takes you in, and
+  something lashes out at you as you go (section 15.1).
 
 ### 3.5 Skipping
 
@@ -469,8 +470,9 @@ The look and sound the whole tutorial aims at:
   - loaded with `font-display: swap` and only by the game, never by `/resume`
   - expected size: 20–40 KB
 - **Calm** is the default look. **Angry** applies the built `angerAt`: buildings sprout
-  tentacles (lattice `Tendril` cells grown into the street's structures), signs go red and
-  glitch, and the lanterns go out one by one.
+  tentacles (lattice `Tendril` cells grown into the street's structures), signs turn red
+  where the front passes (never flickering between), and the lanterns go out one by one;
+  section 15.1 has the whole turn.
 - **Walking** is on the floor only, like the causeway: you are carried along a path of
   stands (street mouth, the stall, the arcade door). The causeway's code (`walkTo`, steps,
   bob, footfalls) is kept and its stands are moved here.
@@ -733,3 +735,133 @@ Nothing is open.
 - The rescue, the safehouse and the approach (built; only their entry point moves).
 - The Blackout (plan item 4).
 - Free walking with keys (still undecided in the plan).
+
+## 15. T7 plan (draft, 2026-12-04, for the owner)
+
+T7 redoes everything from leaving IRIS to arriving at the hub. It is built as four steps, each
+ending in captures at both sizes and stopping for the owner's judgement. T8 then deletes what
+it replaces (the water roam, the causeway, the old approach).
+
+### 15.1 Decided (owner, 2026-12-04): the street itself turns into the cursed city
+
+- **The same world, turning in front of you.** No cut, no flash, no flicker between good and
+  bad: the turn's front comes from the tower and, where it passes, the street you know becomes
+  the cursed city, continuously. Nothing is swapped for another scene; the street's own cubes
+  change. (The old red hub's look is not the model; its ideas are: the moving sea, the
+  tentacles, the sway.)
+- **Each structure has a fate** (data, per building and piece of furniture):
+  - some become tentacles, growing out of them root first and taking them over;
+  - some twist into other structures, red and swaying;
+  - some sink to nothing, leaving only the ocean where they stood. As they go, the sight
+    lines open: the closed street opens onto the cursed city (the closed-street rule holds
+    only for the calm street).
+- **The ground: the ocean is what you cannot walk on.** The road gives way to the angry sea.
+  **What you can walk on is ours: green, and stable** (still, steady light). **Red is
+  unstable**: it sways, heaves and sinks, and is never stood on.
+- **The first green.** Just before the sea reaches your feet, green ground knits itself under
+  you (the arrival's build ripple, `engine/effects/build.ts`): the first thing clearly ours.
+- **The way out: a green portal** (owner, 2026-12-04). Once the eye has locked on, a
+  portal emerges out of the green ground, green itself, beside you. VESPER beckons you in
+  (new wording to approve: the T6 line's "a back door open under you" no longer fits);
+  `follow` walks you into it.
+- **Something lashes out as you enter**: a tentacle out of the sea whips at you as you
+  step through (a jolt of the head and a crack). It misses, or only grazes: the opening
+  cannot trace you or cost you anything.
+- **Then you explore the cursed city**: everything after the turn (the rescue's way out, the
+  approach) happens in this same place, turned.
+
+### 15.2 Steps
+
+**T7a: leaving, and the turn on the street**
+
+- **Leaving:** `exit`, `cd ..` at the door, or `cd street` (offered once the lessons are done
+  or skipped). The arcade's door shuts behind you, and its sign gutters.
+- **The street's tell** (the last of 5.1): the dome camera over IRIS's front is turned your
+  way, and 見 is lit a little wrong (steady, no flicker).
+- **stir:** a few paces down the street, the music skips (the engine's `dropBeat`), the sign
+  nearest the tower dims toward red and stays, and RIG says the line about the tower.
+- **notice:** the eye opens over the skyline, and the front sweeps out from the tower
+  (`atmosphere` turning, as built). Where it passes, the street turns (15.1), with no flicker.
+- **`cd <section>` asks first** while the tutorial runs (3.5, decided, not built yet).
+- **The skip paths:** `skip` on the street gives a shortened turn of about 3 s, then the
+  rescue; `skip tutorial` goes straight to the harbour.
+
+**T7b: the turn's fates, the green ground, the portal, the rescue**
+
+- **What builds it:**
+  - `visit/street/flood.ts`, pure: how high the water is at each cell of the road at a time
+    after `notice`, from the tower's end toward you.
+  - A `drown` chunk in the street's shader, beside `build`, sinks the road under the water as
+    the flood reaches it.
+- **seen:** the sea is at your feet and the eye locks on. The green ground knits (15.1).
+- **rescue:** a green portal emerges on the green ground (15.1). VESPER beckons, in the
+  attendant's words (T6); `follow` walks you in, and a tentacle lashes at you as you enter.
+  The trip is the door's warp (`TRIP`, `Wormhole`), in green.
+- **The rules still hold:**
+  - It cannot trace you.
+  - Waiting beats time out.
+  - `skip` ends it anywhere.
+- **Sound:** a swell for the rising water, a knitting sound for the green ground, the
+  portal's hum, the lash's crack, and the warp. All of it is measured offline.
+
+**T7c: the safehouse briefing, rewritten (3.6)**
+
+- **The beats:** `safe`, `story`, `signal`, `round`, `drone`, `phrase`, `ghost`, `rules`.
+  Each is a state of the story's machine, and each drill is a child machine on the shared
+  parts:
+  - the eye's round is `kit/stealth`'s `Sweep`, seen through a porthole;
+  - the phrase drill is a Watcher challenge in a practice mode that costs nothing;
+  - the drone in a jar uses `hide`.
+- **The drills are gentle:** a fumbled drill repeats once, then passes. `next` and `skip`
+  work everywhere.
+- **The wording** is a draft for the owner, a few lines a beat. The Watcher is named from
+  here on.
+
+**T7d: the way to the hub**
+
+- **The route:** out of the safehouse you surface at the street's shut end. Its shutter
+  (`GATE`), rolled down since you arrived, rolls up onto the harbour.
+- **The approach:** cover to cover through the drowned street and out through the gate, on
+  green stepping stones that rise out of the water ahead of you. They use the hub's own
+  `rising` ground, so the first walk teaches the mechanic every chapter uses.
+- **The cover:** what the street already has (the stall, the vending machines, the stairs of
+  the buildings). The eye's sweep decides when you may move, as the approach does now.
+- **Arrival** at the harbour plaza hands over to the city and its first chapter, as today.
+
+### 15.3 What it touches
+
+- **Kept and reused:**
+  - `atmosphere` (the turn and the music);
+  - `engine/effects/build.ts` (the green ground);
+  - the city's sea (the flood);
+  - `kit/stealth` (the sweep);
+  - the Watcher's challenge (the drill);
+  - `kit/shell/confirm.ts` (`cd` asks);
+  - the story's machine (new beats and child machines).
+- **New:**
+  - in `visit/street`: `flood.ts` (the turn's fates and the sea, pure), the green ground as
+    cells of `OURS`, the green portal, and the walk to the hub (its stands, cover and
+    stones);
+  - the `drown` chunk;
+  - in `visit/later`: the safehouse's beats and drills, and nothing else.
+- **Replaced in T8:**
+  - `visit/later/shore.ts` (the causeway) and the water-roam stands;
+  - the old approach's `STATIONS` (`visit/later/approach.ts`);
+  - the old briefing beats (`purpose`, `look`, `check`).
+- **Chapters stay apart** (owner, 2026-12-04): no new crossing. The walk to the hub lives
+  in `visit/street` with the cursed street it happens in, and `later` keeps only the
+  safehouse. T8 takes `city → later` off the list once the causeway is gone.
+
+### 15.4 Questions for the owner
+
+1. **The water on a road:** decided (owner, 2026-12-04): the street itself turns into the
+   cursed city (15.1).
+2. **The way down:** decided (owner, 2026-12-04): a green portal, and a lash as you enter
+   (15.1).
+3. **The way to the hub:** decided (owner, 2026-12-04): back out through the green portal
+   into the cursed street, then out past the half-sunk shutter building (`GATE`) on rising
+   green stones to the harbour, cover to cover (T7d). The causeway and the wrecks go in T8.
+4. **The crossing:** decided (owner, 2026-12-04): none. The walk to the hub lives in
+   `visit/street`; `later` keeps only the safehouse.
+5. **Still to approve:** VESPER's new line at the portal, drafted as "Can I help? Free
+   play's over. Green's ours: I've opened you a door. In you go. Type follow."

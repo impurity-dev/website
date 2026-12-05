@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ArcadeFloor, QUORUM_PHRASE, type Taught } from './floor';
-import { LESSON_IDS } from './lessons';
+import { ArcadeFloor, QUORUM_PHRASE, QUORUM_SECONDS, type Taught } from './floor';
+import { LESSON_IDS, LESSONS } from './lessons';
+import { tellDef } from './tells';
 import { RESUME } from '$lib/content/resume';
 
 /** A floor walked in, with all it taught kept: `type` a line (`via` Tab or history). */
@@ -51,10 +52,11 @@ describe('the arcade’s lessons', () => {
 		expect(f.lessons.state).toBe('look');
 		type('ls');
 		// a step of the lesson done: the attendant says what is next
-		expect(spoken().at(-1)).toMatch(/look at it/i);
+		expect(spoken().at(-1)).toBe(LESSONS[0].steps[1].say);
+		expect(f.path()).toContain('puzzle:look');
 		type('look doors');
 		expect(f.lessons.state).toBe('scores');
-		expect(spoken().at(-1)).toMatch(/cd wall/);
+		expect(spoken().at(-1)).toBe(LESSONS[1].steps[0].say);
 		expect(f.state.tickets).toBe(1);
 	});
 
@@ -64,7 +66,7 @@ describe('the arcade’s lessons', () => {
 		expect(tickets()).toBe(6);
 		expect(f.learned).toEqual({ done: 6, of: 6 });
 		expect(f.lessons.state).toBe('done');
-		expect(spoken().at(-1)).toMatch(/all six/);
+		expect(spoken().at(-1)).toBe(LESSONS.at(-1)!.cleared);
 		// each lesson named once as it comes up, never again once it is done
 		expect(spoken().filter((line) => /high score wall is worth/.test(line))).toHaveLength(1);
 		expect(spoken().some((line) => /^Welcome to IRIS/.test(line))).toBe(false);
@@ -108,12 +110,40 @@ describe('the arcade’s lessons', () => {
 		expect(f.learned.done).toBe(1);
 		type('play quorum');
 		type('skip');
-		expect(said.at(-1)).toMatch(/whoever comes next/);
+		expect(f.voting).toBeUndefined();
 		expect(f.learned.done).toBe(2);
 		// the phrase is the owner's own skill
 		expect(RESUME.skills.flatMap((g) => g.items).map((i) => i.toLowerCase())).toContain(
 			QUORUM_PHRASE
 		);
+	});
+
+	it('runs QUORUM’s vote against a slow clock that lapses as gently as a skip', () => {
+		const { f, type } = floor();
+		const tick = (dt: number) => f.offer({ type: 'tick', dt } as never);
+		type('cd row');
+		type('play quorum');
+		expect(f.voting).toEqual({ phrase: QUORUM_PHRASE, left: QUORUM_SECONDS });
+		// time passes for everyone else too: the floor never keeps a tick to itself
+		expect(tick(QUORUM_SECONDS / 2)).toBe(false);
+		expect(f.voting?.left).toBeCloseTo(QUORUM_SECONDS / 2);
+		tick(QUORUM_SECONDS);
+		expect(f.voting).toBeUndefined();
+		// never a failure: it counts as joined, and the lesson is done
+		expect(f.learned.done).toBeGreaterThanOrEqual(1);
+		expect(f.lessons.state).not.toBe('quorum');
+	});
+
+	it('has no clock on QUORUM under reduced motion, and ends the vote when it is answered', () => {
+		const { f, type } = floor();
+		f.clocked = false;
+		type('cd row');
+		type('play quorum');
+		expect(f.voting).toEqual({ phrase: QUORUM_PHRASE, left: undefined });
+		f.offer({ type: 'tick', dt: 600 } as never);
+		expect(f.voting).toBeDefined();
+		type(QUORUM_PHRASE);
+		expect(f.voting).toBeUndefined();
 	});
 
 	it('climbs a hint ladder to the exact line, and lets a lesson be skipped for its ticket', () => {
@@ -128,8 +158,9 @@ describe('the arcade’s lessons', () => {
 		expect(f.state.tickets).toBe(1);
 		type('skip booth');
 		expect(f.learned.done).toBe(2);
+		// a lesson there is not: taken, refused, and nothing is done for it
 		expect(type('skip nothing')).toBe(true);
-		expect(said.at(-1)).toMatch(/no such lesson/);
+		expect(f.learned.done).toBe(2);
 		// a bare skip is the tutorial's, not the floor's
 		expect(type('skip')).toBe(false);
 		expect(type('skip tutorial')).toBe(false);
@@ -250,7 +281,7 @@ describe('the arcade’s tells', () => {
 		type('cd claw');
 		expect(f.tells).toContain('claw');
 		type('look claw');
-		expect(said.at(-1)).toMatch(/back in the middle/);
+		expect(said.at(-1)).toBe(tellDef('claw').after!.line);
 	});
 
 	it('forgets what was seen and noticed for a new visit', () => {

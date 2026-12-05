@@ -24,6 +24,12 @@ export const QUORUM_PHRASE = (() => {
 	return [...items].sort((a, b) => a.length - b.length)[0].toLowerCase();
 })();
 
+/** Seconds QUORUM waits for a vote before letting it go (never a failure: it lapses, as a skip). */
+export const QUORUM_SECONDS = 20;
+
+/** QUORUM waiting for your vote: the phrase, and seconds left (none: no clock, for reduced motion). */
+export type Vote = { phrase: string; left: number | undefined };
+
 /** What the attendant says or gives, and what the floor says of its own. */
 export type Taught =
 	/** The attendant: a lesson on offer, or a step of it. */
@@ -35,7 +41,9 @@ export type Taught =
 	/** Something a little too knowing, seen (`tells.ts`). */
 	| { type: 'glimpsed'; tell: Tell }
 	/** Something hidden, noticed by looking twice (`hidden.ts`). */
-	| { type: 'noticed'; hidden: string };
+	| { type: 'noticed'; hidden: string }
+	/** QUORUM's vote began, ticked on, or ended (`vote` none). */
+	| { type: 'voting'; vote: Vote | undefined };
 
 /** A line offered, and how it was typed (a word Tab finished, a line Up brought back). */
 export type Offered = { type: 'input'; line: string; via?: 'tab' | 'history' };
@@ -46,8 +54,10 @@ type Check = { type: 'check' };
 export class ArcadeFloor implements Part {
 	readonly room: Explorer<Spot, Floor>;
 	readonly lessons: Machine<Lessoned, Check>;
-	/** QUORUM is waiting for a vote. */
-	private asking = false;
+	/** QUORUM waiting for a vote, and how long it will. */
+	private vote: Vote | undefined;
+	/** Whether QUORUM's vote runs against a clock (not under reduced motion). */
+	clocked = true;
 	private cleared = new Set<LessonId>();
 	private facts = {
 		looked: [] as string[],
@@ -150,7 +160,7 @@ export class ArcadeFloor implements Part {
 		this.looks = new Map();
 		this.cleared = new Set();
 		this.facts = { looked: [], played: [], visited: [], asked: [], helped: false, joined: false };
-		this.asking = false;
+		this.vote = undefined;
 		this.room.start();
 		this.lessons.start();
 	};
@@ -162,8 +172,19 @@ export class ArcadeFloor implements Part {
 
 	path = () => [...this.room.path(), ...this.lessons.path()];
 
-	offer = (event: Offered | { type: string }): boolean => {
-		if (!this.room.machine.running || event.type !== 'input') return false;
+	/** QUORUM's vote, while it waits for one. */
+	get voting(): Vote | undefined {
+		return this.vote;
+	}
+
+	offer = (event: Offered | { type: string; dt?: number }): boolean => {
+		if (!this.room.machine.running) return false;
+		// time passes for QUORUM's clock, and for everything else as well
+		if (event.type === 'tick') {
+			this.wait((event as { dt: number }).dt);
+			return false;
+		}
+		if (event.type !== 'input') return false;
 		const { line, via } = event as Offered;
 		const [name = '', ...args] = line.trim().toLowerCase().split(/\s+/);
 		const taken = this.hear(name, args, line, via);
@@ -173,8 +194,8 @@ export class ArcadeFloor implements Part {
 
 	/** What a line does here; false if it is left to the shell (though it is noted). */
 	private hear = (name: string, args: string[], line: string, via: Offered['via']) => {
-		if (this.asking) {
-			this.asking = false;
+		if (this.vote) {
+			this.endVote();
 			if (line.trim().toLowerCase() === QUORUM_PHRASE) {
 				this.facts.joined = true;
 				this.teach({
@@ -229,7 +250,8 @@ export class ArcadeFloor implements Part {
 				if (via) this.facts.helped = true;
 				// QUORUM asks for a third vote, once its lesson is in hand
 				if (r.deed.thing === 'quorum' && !this.facts.joined) {
-					this.asking = true;
+					this.vote = { phrase: QUORUM_PHRASE, left: this.clocked ? QUORUM_SECONDS : undefined };
+					this.teach({ type: 'voting', vote: this.vote });
 					this.teach({
 						type: 'said',
 						lines: [
@@ -280,6 +302,33 @@ export class ArcadeFloor implements Part {
 		}
 		if (moment.name === 'cat' && thing === 'strip')
 			this.teach({ type: 'said', lines: [`printed small along the edge: ${this.alias}`] });
+	};
+
+	/** QUORUM's clock: down it runs, and at nothing the vote lapses, as gently as a skip. */
+	private wait = (dt: number) => {
+		const vote = this.vote;
+		if (vote?.left === undefined) return;
+		const left = vote.left - dt;
+		if (left > 0) {
+			const shown = Math.ceil(vote.left * 10) !== Math.ceil(left * 10);
+			this.vote = { ...vote, left };
+			if (shown) this.teach({ type: 'voting', vote: this.vote });
+			return;
+		}
+		this.endVote();
+		this.facts.joined = true;
+		this.teach({
+			type: 'said',
+			lines: [
+				'the clock runs out. the third lamp stays dark. QUORUM will wait for whoever comes next.'
+			]
+		});
+		this.judge();
+	};
+
+	private endVote = () => {
+		this.vote = undefined;
+		this.teach({ type: 'voting', vote: undefined });
 	};
 
 	private note = (list: 'looked' | 'played' | 'asked', item: string) => {

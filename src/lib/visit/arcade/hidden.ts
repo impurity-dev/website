@@ -13,6 +13,8 @@ import {
 	JUKEBOX,
 	MORSE_LOOP,
 	readMorse,
+	SAMPLE_RATE,
+	stepAfter,
 	stepOf,
 	STEPS_PER_BAR,
 	trackEvents
@@ -114,12 +116,34 @@ export const HIDDEN: readonly Hidden[] = [
 		decode: () => String(Math.round((60 / stepOf(n('Overdrive Heart')) / 4) * 100))
 	},
 	{
+		id: 'tail',
+		thing: 'overdrive-heart',
+		surface: 'the loop of Overdrive Heart',
+		message: '9999',
+		encoding: 'tempo',
+		decode: () => {
+			// how much longer its four bars run than four bars, in samples
+			const loop = STEPS_PER_BAR * 4;
+			const steps = Array.from({ length: loop }, (_, s) => stepAfter(n('Overdrive Heart'), s));
+			const extra = steps.reduce((a, b) => a + b, 0) - loop * stepOf(n('Overdrive Heart'));
+			return String(Math.round(extra * SAMPLE_RATE));
+		}
+	},
+	{
 		id: 'reversed',
 		thing: 'underpass',
 		surface: 'a quiet line under the pads at the end of Underpass',
 		message: EERIE_LINE.join(' '),
 		encoding: 'reversed',
 		decode: () => [...(track('Underpass').ghost ?? [])].reverse().join(' ')
+	},
+	{
+		id: 'spikes',
+		thing: 'packet-run',
+		surface: 'the lag spikes on PACKET RUN’s wires',
+		message: 'the ring and dot',
+		encoding: 'detail',
+		second: 'the lag spikes on the wires make a shape, if you take them all in at once.'
 	},
 	{
 		id: 'quorum-blink',
