@@ -227,7 +227,7 @@ describe('the world and the opening', () => {
 		return { ...messages, controller };
 	};
 
-	it('stands and looks where the opening says, in the street or in the arcade', () => {
+	it('stands and looks where the opening says, in the street, the arcade or the safehouse', () => {
 		const { events, controller } = setup();
 		events.emit('opening.stood', { place: 'hub', station: 'stall' });
 		expect(controller.setStation).toHaveBeenLastCalledWith('stall');
@@ -236,7 +236,10 @@ describe('the world and the opening', () => {
 		events.emit('opening.stood', { place: 'arcade', station: 'claw' });
 		expect(controller.within).toHaveBeenLastCalledWith('claw');
 		events.emit('opening.regarded', { place: 'arcade', thing: 'claw' });
-		expect(controller.glanceWithin).toHaveBeenLastCalledWith('claw');
+		expect(controller.glanceWithin).toHaveBeenLastCalledWith('claw', 'arcade');
+		// in the safehouse, the safehouse turns the head (to the jar)
+		events.emit('opening.regarded', { place: 'safehouse', thing: 'jar' });
+		expect(controller.glanceWithin).toHaveBeenLastCalledWith('jar', 'safehouse');
 		events.emit('opening.acted', { gesture: 'sweep' });
 		expect(controller.gesture).toHaveBeenLastCalledWith('sweep');
 		// what the opening has done to the places by now
@@ -253,7 +256,7 @@ describe('the world and the opening', () => {
 		});
 		expect(controller.beat).toHaveBeenCalledWith('arcade');
 		expect(controller.within).toHaveBeenCalledWith('booth');
-		expect(controller.glanceWithin).toHaveBeenCalledWith('jukebox');
+		expect(controller.glanceWithin).toHaveBeenCalledWith('jukebox', 'arcade');
 		const street = setup({ place: 'hub', station: 'door', regard: undefined, beat: 'leave' });
 		expect(street.controller.beat).toHaveBeenCalledWith('leave');
 		expect(street.controller.setStation).toHaveBeenCalledWith('door');

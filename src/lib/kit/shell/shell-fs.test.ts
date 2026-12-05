@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RESUME } from '$lib/content/resume';
-import { lookup, type FsDir } from '$lib/content/fs';
+import { homePath, inOwnerHome, lookup, realmOf, type FsDir } from '$lib/content/fs';
 import { DOWN_SECONDS } from '$lib/kit/watcher/fleet';
 import { RESTART_SECONDS, SERVICES } from '$lib/kit/watcher/services';
 import { createFsCommands, type SystemHost } from './shell-fs';
 import { TerminalManager, type Terminal } from './terminal';
 
-const setup = (dir = '/', hub?: SystemHost['hub']) => {
+const setup = (dir = '/home/tyler', hub?: SystemHost['hub'], denied?: SystemHost['denied']) => {
 	const terminal: Terminal = { print: vi.fn(), error: vi.fn(), input: vi.fn(), clear: vi.fn() };
 	const navigate = vi.fn();
-	const state = { cwd: dir.split('/')[1] || 'hub', dir };
+	const state = { cwd: realmOf(dir), dir };
 	const drones = [0, 0, 0, 0];
 	const down = [0, 0, 0, 0, 0];
 	const host: SystemHost = {
@@ -35,7 +35,8 @@ const setup = (dir = '/', hub?: SystemHost['hub']) => {
 		provoke: vi.fn(),
 		open: vi.fn(),
 		history: () => ['ls', 'cd experience'],
-		hub
+		hub,
+		denied
 	};
 	const shell = new TerminalManager({
 		terminal,
@@ -64,8 +65,10 @@ describe('the log, shown and folded away', () => {
 	});
 
 	it('still follows a link when open is given one', async () => {
-		const { run, host } = setup('/contact');
-		const link = (lookup('/contact') as FsDir).children.find((c) => c.kind === 'file' && c.href)!;
+		const { run, host } = setup('/home/tyler/contact');
+		const link = (lookup('/home/tyler/contact') as FsDir).children.find(
+			(c) => c.kind === 'file' && c.href
+		)!;
 		await run(`open ${link.name}`);
 		expect(host.open).toHaveBeenCalledOnce();
 		expect(host.log).not.toHaveBeenCalled();
@@ -74,17 +77,17 @@ describe('the log, shown and folded away', () => {
 
 describe('what has been read', () => {
 	it('is the files of the place you are in, and nothing merely listed or searched', async () => {
-		const { run, host } = setup('/experience');
+		const { run, host } = setup('/home/tyler/experience');
 		await run('ls');
 		await run('grep a');
 		expect(host.read).not.toHaveBeenCalled();
 		await run('cat README.txt');
-		expect(host.read).toHaveBeenLastCalledWith(['/experience/README.txt']);
+		expect(host.read).toHaveBeenLastCalledWith(['/home/tyler/experience/README.txt']);
 		await run('cat */highlights.log');
 		expect(vi.mocked(host.read!).mock.calls.at(-1)![0].length).toBeGreaterThan(1);
 		vi.mocked(host.read!).mockClear();
 		// reading from outside is reading, but not being there
-		await run('cat /about/profile.txt');
+		await run('cat /home/tyler/about/profile.txt');
 		expect(host.read).not.toHaveBeenCalled();
 	});
 });
@@ -118,9 +121,9 @@ describe('cd', () => {
 		await run('cd experience');
 		expect(navigate).toHaveBeenCalledExactlyOnceWith({ from: 'hub', to: 'experience' });
 		const said = await run('cd oracle');
-		expect(state).toEqual({ cwd: 'experience', dir: '/experience/oracle' });
+		expect(state).toEqual({ cwd: 'experience', dir: '/home/tyler/experience/oracle' });
 		expect(navigate).toHaveBeenCalledOnce();
-		expect(host.show).toHaveBeenLastCalledWith('/experience/oracle');
+		expect(host.show).toHaveBeenLastCalledWith('/home/tyler/experience/oracle');
 		expect(said.join()).toContain('highlights.log');
 	});
 
@@ -129,19 +132,46 @@ describe('cd', () => {
 		await run('cd experience/oracle');
 		expect(navigate).toHaveBeenCalledWith({ from: 'hub', to: 'experience' });
 		await run('cd ..');
-		expect(state.dir).toBe('/experience');
+		expect(state.dir).toBe('/home/tyler/experience');
 		await run('cd ..');
-		expect(state).toEqual({ cwd: 'hub', dir: '/' });
+		expect(state).toEqual({ cwd: 'hub', dir: '/home/tyler' });
+		await run('cd');
+		expect(state.dir).toBe(homePath());
 	});
 
-	it('still takes a place by name from anywhere', async () => {
-		const { run, state } = setup('/experience/oracle');
+	it('takes a place by its full path from anywhere, never by its bare name', async () => {
+		const { run, state, errors } = setup('/home/tyler/experience/oracle');
 		await run('cd skills');
-		expect(state.dir).toBe('/skills');
+		expect(errors()[0]).toContain('no such file or directory');
+		expect(state.dir).toBe('/home/tyler/experience/oracle');
+		await run('cd /home/tyler/skills');
+		expect(state.dir).toBe('/home/tyler/skills');
+		await run('cd ~tyler/about');
+		expect(state.dir).toBe('/home/tyler/about');
+	});
+
+	it('says Permission denied, as Linux does, of what may not be read yet', async () => {
+		const { run, state, errors, navigate } = setup('/', undefined, inOwnerHome);
+		await run('cd /home/tyler/skills');
+		expect(errors().at(-1)).toBe('bash: cd: /home/tyler/skills: Permission denied');
+		expect(state.dir).toBe('/');
+		expect(navigate).not.toHaveBeenCalled();
+		await run('ls /home/tyler');
+		expect(errors().at(-1)).toBe("ls: cannot open directory '/home/tyler': Permission denied");
+		await run('cat /home/tyler/about/profile.txt');
+		expect(errors().at(-1)).toBe('cat: /home/tyler/about/profile.txt: Permission denied');
+		// what is round it still lists, and searching goes round it, saying so
+		expect(await run('ls /home')).toContain('tyler/');
+		const found = await run('find profile');
+		expect(found).toContain("find: '/home/tyler': Permission denied");
+		expect(found.join(' ')).not.toContain('profile.txt');
+		const tree = await run('tree /home');
+		expect(tree.join('\n')).toContain('tyler/  [error opening dir]');
+		expect(tree.join('\n')).not.toContain('about/');
 	});
 
 	it('will not enter a file', async () => {
-		const { run, errors } = setup('/experience/oracle');
+		const { run, errors } = setup('/home/tyler/experience/oracle');
 		await run('cd role.txt');
 		expect(errors()[0]).toContain('not a directory');
 	});
@@ -149,32 +179,34 @@ describe('cd', () => {
 
 describe('looking', () => {
 	it('ls lists a vault, and what it lists lights up', async () => {
-		const { run, host } = setup('/experience/oracle');
+		const { run, host } = setup('/home/tyler/experience/oracle');
 		expect(await run('ls')).toEqual(['role.txt', 'highlights.log', 'details.log']);
 		expect(host.ping).toHaveBeenLastCalledWith(
-			expect.arrayContaining(['/experience/oracle/role.txt'])
+			expect.arrayContaining(['/home/tyler/experience/oracle/role.txt'])
 		);
 	});
 
 	it('ls -a turns up what hides, and tells the world', async () => {
-		const { run, host } = setup('/experience');
+		const { run, host } = setup('/home/tyler/experience');
 		expect(await run('ls')).not.toContain('.note');
 		expect(await run('ls -a')).toContain('.note');
-		expect(host.ping).toHaveBeenLastCalledWith(expect.arrayContaining(['/experience/.note']));
+		expect(host.ping).toHaveBeenLastCalledWith(
+			expect.arrayContaining(['/home/tyler/experience/.note'])
+		);
 	});
 
 	it('cat reads a file and opens it in the world', async () => {
-		const { run, host } = setup('/experience/oracle');
+		const { run, host } = setup('/home/tyler/experience/oracle');
 		const said = await run('cat highlights.log');
 		for (const h of RESUME.experience[0].highlights) expect(said).toContain(`+ ${h}`);
 		expect(host.show).toHaveBeenLastCalledWith(
-			'/experience/oracle',
-			'/experience/oracle/highlights.log'
+			'/home/tyler/experience/oracle',
+			'/home/tyler/experience/oracle/highlights.log'
 		);
 	});
 
 	it('cat with a star reads every record, so nothing needs hunting for', async () => {
-		const { run, host } = setup('/experience');
+		const { run, host } = setup('/home/tyler/experience');
 		const said = (await run('cat */highlights.log')).join('\n');
 		for (const job of RESUME.experience) {
 			for (const h of job.highlights) expect(said).toContain(h);
@@ -184,16 +216,16 @@ describe('looking', () => {
 	});
 
 	it('cat does not move the world for a file somewhere else', async () => {
-		const { run, host } = setup('/');
+		const { run, host } = setup('/home/tyler');
 		await run('cat experience/oracle/role.txt');
 		expect(host.show).not.toHaveBeenCalled();
 		expect(host.ping).not.toHaveBeenCalled();
 	});
 
 	it('tree draws what is below', async () => {
-		const { run } = setup('/experience');
+		const { run } = setup('/home/tyler/experience');
 		const said = await run('tree');
-		expect(said[0]).toBe('/experience');
+		expect(said[0]).toBe('/home/tyler/experience');
 		expect(said.some((l) => l.includes('├─ oracle/'))).toBe(true);
 		expect(said.some((l) => l.includes('.note'))).toBe(false);
 	});
@@ -259,13 +291,15 @@ describe('processes', () => {
 
 describe('the rest', () => {
 	it('man explains, open follows only links, history remembers', async () => {
-		const { run, errors, host } = setup('/contact');
+		const { run, errors, host } = setup('/home/tyler/contact');
 		expect((await run('man kill'))[0]).toContain('kill');
+		// the safehouse's drill asks for this one
+		expect((await run('man ghost')).join(' ')).toMatch(/Watcher cannot challenge you/);
 		await run('man toString');
 		expect(errors()[0]).toContain('no entry');
 		await run('open linkedin.url');
 		expect(host.open).toHaveBeenCalledWith(RESUME.contact[0].href);
-		await run('open /about/profile.txt');
+		await run('open /home/tyler/about/profile.txt');
 		expect(errors()[0]).toContain('not a link');
 		expect((await run('history'))[1]).toContain('cd experience');
 	});

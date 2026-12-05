@@ -1,20 +1,18 @@
 import { Machine, type Part, type StateDef } from '$lib/core/machine';
 import { MAX_STEP } from '$lib/core/time';
-import { DESTINATIONS, resolveLocation } from '$lib/content/locations';
-import { MERCY, Sweep } from '$lib/kit/stealth';
+import { homePath, inOwnerHome, OWNER_HOME, resolvePath } from '$lib/content/fs';
 import type { Sight } from '$lib/kit/stealth';
 import { Explorer, type Deed, type Gesture, type Response } from '$lib/kit/explore';
 import { ArcadeFloor, type Taught, type Tell, type Vote } from '$lib/visit/arcade';
 import {
 	LEG_SECONDS,
-	QUICK,
 	legOf,
 	runSeconds,
 	STREET,
 	STRUCK_SECONDS,
 	type Prize
 } from '$lib/visit/street';
-import { BEATS, CAUGHT_LINES, COVER_LINES, HURRIED, LAST_COVER, TIPS, TUTORIAL } from './script';
+import { BEATS, HURRIED, TIPS, TUTORIAL } from './script';
 import type { Beat, BeatId, Place, Speaker, TipId } from './script';
 
 /** Seconds a tip stays up. */
@@ -59,7 +57,7 @@ export type Reply = { handled: boolean };
 /** `struck`: the city caught you dawdling in the chase (signal lost, never below a floor). */
 export type StoryEvent = 'caught' | 'moved' | 'struck' | 'finished';
 
-/** Where you stand: a spot of a place you explore, a stretch of the approach's cover. */
+/** Where you stand: a spot of a place you explore, a stand of the street, a station of the causeway. */
 export type Station = string | number;
 
 /**
@@ -79,8 +77,6 @@ export type StoryFact =
 	| { type: 'travelled'; from: Place; to: Place }
 	/** A line the opening leaves to the shell. */
 	| { type: 'passed' }
-	/** A question for the visitor (`[y/N]`): on yes, `then` is typed for them, line by line. */
-	| { type: 'asked'; question: string; then: string[] }
 	/** In the arcade: something too knowing seen, something hidden noticed. */
 	| { type: 'glimpsed'; tell: Tell }
 	| { type: 'noticed'; hidden: string }
@@ -106,15 +102,10 @@ export type StoryInput =
 	/** Straight to the hub. */
 	| { type: 'skip' }
 	/** On to the next beat. */
-	| { type: 'next' }
-	/** A try at the next stretch of cover. */
-	| { type: 'move'; unseen: boolean };
+	| { type: 'next' };
 
 /** The crew's one-time tips, once the opening is over. */
 type TipInput = { type: 'tick'; dt: number } | { type: 'notify'; id: TipId } | { type: 'dismiss' };
-
-/** The cover crossed on the approach, one stretch at a time. */
-type Stretch = `cover${number}`;
 
 /** Commands that are safe to use at any point of the opening. */
 const HARMLESS = [
@@ -224,9 +215,6 @@ const IDLE: StorySnapshot = {
 export class Story {
 	/** A state for each beat, only running forward, then `over`. */
 	readonly steps: Machine<Step, StoryInput>;
-	/** Crossing the cover of the approach. */
-	private readonly cover: Machine<Stretch, StoryInput>;
-	private readonly sweep = new Sweep();
 	/** The street, wandered before anything notices: a child of the first beat. */
 	readonly street = new Explorer(STREET, (r) => this.heard('hub', this.street, r));
 	/** The arcade, walked about inside it: a child of its beat. */
@@ -251,6 +239,8 @@ export class Story {
 	private struck = false;
 	/** The snow globe has been thrown (it spares you one strike). */
 	private thrown = false;
+	/** Wrong tries at the briefing's drill being played. */
+	private fumbled = 0;
 	/** In the fall: the quick-time event open now, and those over. */
 	private quickOpen: number | undefined;
 	private readonly quickDone = new Set<number>();
@@ -261,38 +251,13 @@ export class Story {
 	private readonly told = new Set<TipId>();
 
 	constructor() {
-		const stretches = {} as Record<Stretch, StateDef<Stretch, StoryInput>>;
-		for (let n = 1; n <= LAST_COVER; n++) {
-			stretches[`cover${n}`] = {
-				to: n < LAST_COVER ? [`cover${n + 1}`] : [],
-				child: this.sweep,
-				// each stretch begins with a few words from VESPER, and a fresh round of the eye
-				enter: (from) => {
-					if (!from) return;
-					this.set({
-						message: { who: 'vesper', text: COVER_LINES[n] },
-						serial: this.state.serial + 1,
-						sight: 'clear'
-					});
-					this.emit({ type: 'stood', place: 'hub', station: n });
-				},
-				on: { move: ({ unseen }) => this.cross(n, unseen) }
-			};
-		}
-		this.cover = new Machine<Stretch, StoryInput>({
-			id: 'cover',
-			initial: 'cover1',
-			states: stretches
-		});
-
 		const states = {
 			over: { to: [], enter: (from?: Step) => this.finished(from) }
 		} as unknown as Record<Step, StateDef<Step, StoryInput>>;
-		// what each beat holds inside it: a place to explore, or the approach's cover
+		// what each beat holds inside it: a place to explore
 		const inside: Partial<Record<BeatId, Part>> = {
 			roam: this.street,
-			arcade: this.arcade,
-			approach: this.cover
+			arcade: this.arcade
 		};
 		BEATS.forEach((beat, i) => {
 			const next = (BEATS[i + 1]?.id ?? 'over') as Step;
@@ -312,7 +277,7 @@ export class Story {
 					tick: ({ dt }) => {
 						this.elapsed += Math.min(MAX_STEP, dt);
 						if (beat.ways) return this.chase(beat, next, Math.min(MAX_STEP, dt));
-						if (beat.quick) this.quickTick();
+						if (beat.quick?.length) this.quickTick();
 						const after = beat.after && beat.after * (this.hurried && beat.turn ? HURRIED : 1);
 						// skipped out of the tutorial: the turn, quickly, then off the edge
 						if (after && this.elapsed >= after)
@@ -320,7 +285,7 @@ export class Story {
 					},
 					next: () => next,
 					skip: () => this.skipping(),
-					input: ({ line, unseen }) => this.hear(beat, next, line, unseen)
+					input: ({ line }) => this.hear(beat, next, line)
 				}
 			};
 		});
@@ -344,19 +309,10 @@ export class Story {
 			}
 		});
 
-		// the eye's round shows on the meter, while the approach is on
-		this.sweep.sights.onChange(({ to }) => {
-			if (this.steps.is('approach')) this.set({ sight: to });
-		});
 		this.tips.start();
 	}
 
 	snapshot = () => this.state;
-
-	/** Seconds into the eye's current round, for the meter. */
-	get sweepClock() {
-		return this.sweep.clock;
-	}
 
 	/** The opening is playing. */
 	get active() {
@@ -475,6 +431,7 @@ export class Story {
 		this.struck = false;
 		this.quickOpen = undefined;
 		this.quickDone.clear();
+		this.fumbled = 0;
 		const from = this.state.place;
 		this.set({
 			beat: id,
@@ -500,23 +457,21 @@ export class Story {
 	};
 
 	/**
-	 * `cd <section>` during the opening. While the tutorial runs it asks first (`[y/N]`), and
-	 * yes ends it and goes in; once the turn has begun, it goes straight in. Nothing is locked.
+	 * `cd` into the owner's home during the opening: refused, as Linux refuses it, until the
+	 * opening is over (owner, 2026-12-05). `skip tutorial` and the plain résumé are the ways
+	 * there any time; nothing else of the shell's is stopped here.
 	 */
 	private leaving = (line: string): boolean => {
 		const [name, where, ...more] = line.trim().split(/\s+/);
 		if (name !== 'cd' || !where || more.length || !this.active) return false;
-		const to = resolveLocation(where, '');
-		if (!to || !DESTINATIONS.includes(to)) return false;
-		const then = ['skip tutorial', `cd ${to.id}`];
-		const beat = this.state.beat;
-		// the turn has begun: the opening ends here, and the shell takes the line as it is
-		if (!beat || !TUTORIAL.includes(beat)) {
-			this.steps.go('over');
-			return false;
-		}
-		const from = beat === 'arcade' ? 'the arcade' : 'the street';
-		this.emit({ type: 'asked', question: `leave ${from} for ${to.id}?`, then });
+		const path = resolvePath(homePath(), where);
+		if (!inOwnerHome(path)) return false;
+		this.emit({
+			type: 'said',
+			lines: [`(${OWNER_HOME} opens once you are through; 'skip tutorial' goes straight there)`],
+			error: `bash: cd: ${where}: Permission denied`,
+			show: true
+		});
 		return true;
 	};
 
@@ -537,7 +492,6 @@ export class Story {
 		if (!beat || !this.active) return undefined;
 		const place = this.exploring();
 		if (place) return place.spot;
-		if (beat.id === 'approach' && this.cover.running) return Number(this.cover.state.slice(5));
 		// in the chase, where the last way you ran came out
 		if ((beat.ways || beat.id === 'cliff') && this.ran) return `run:${this.ran}`;
 		return beat.station;
@@ -624,28 +578,30 @@ export class Story {
 	};
 
 	/** What a line typed during a beat does, when the place inside it (if any) had no use for it. */
-	private hear = (beat: Beat, next: Step, line: string, unseen: boolean): Step | void => {
+	private hear = (beat: Beat, next: Step, line: string): Step | void => {
 		const [name = '', ...rest] = line.trim().toLowerCase().split(/\s+/);
 		if (name === 'skip' && rest[0] === 'tutorial') return this.skipping();
 		if (name === 'skip') return this.skipOne(beat);
 		if (beat.ways && name === 'cd') return this.run(beat, rest.join(' '));
 		// in the fall, a quick-time event open: the word, or anything else (but what is harmless) is a miss
 		if (beat.quick && this.quickOpen !== undefined && !HARMLESS.includes(name)) {
-			const right = line.trim().toLowerCase().split(/\s+/).join(' ') === QUICK[this.quickOpen].word;
+			const right =
+				line.trim().toLowerCase().split(/\s+/).join(' ') === this.quicks()[this.quickOpen].word;
 			return this.resolve(this.quickOpen, right ? 'dodge' : 'hit');
 		}
 		if (line.trim().toLowerCase().split(/\s+/).join(' ') === beat.command) {
-			// the approach has its own way of going on, the next stretch of cover
-			if (beat.id === 'approach') return void this.cover.send({ type: 'move', unseen });
 			// real commands still run; the story's own words are all it needs
 			if (HARMLESS.includes(name)) this.emit({ type: 'passed' });
 			return next;
 		}
-		if (beat.id === 'approach' && (name === 'wait' || name === 'hide'))
-			return this.say(['you keep your head down.']);
 		// bare `open` only shows the log; `open <file>` would leave the scene
 		if (HARMLESS.includes(name) || (name === 'open' && !rest.length))
 			return this.emit({ type: 'passed' });
+		// a drill of the briefing: fumbled once, it asks again; twice, it lets you on
+		if (beat.drill && ++this.fumbled >= 2) {
+			this.say([`close enough. (it was '${beat.command}')`]);
+			return next;
+		}
 		if (BLOCKED.includes(name))
 			return this.say([], "not yet. ('skip tutorial' goes straight to the city)");
 		this.say(
@@ -705,9 +661,10 @@ export class Story {
 	 */
 	private quickTick = () => {
 		const i =
-			this.quickOpen ?? QUICK.findIndex((q, j) => !this.quickDone.has(j) && this.elapsed >= q.at);
+			this.quickOpen ??
+			this.quicks().findIndex((q, j) => !this.quickDone.has(j) && this.elapsed >= q.at);
 		if (i < 0) return;
-		const quick = QUICK[i];
+		const quick = this.quicks()[i];
 		if (this.quickOpen === undefined) {
 			this.quickOpen = i;
 			this.emit({ type: 'said', lines: [quick.coming], show: true });
@@ -729,7 +686,7 @@ export class Story {
 		this.emit({
 			type: 'acted',
 			gesture: landed ? 'jolt' : 'dodge',
-			deed: { verb: landed ? 'hit' : 'dodge', thing: QUICK[i].attack, detail: i }
+			deed: { verb: landed ? 'hit' : 'dodge', thing: this.quicks()[i].attack, detail: i }
 		});
 		if (landed) {
 			this.emit({ type: 'advanced', what: 'struck' });
@@ -741,6 +698,9 @@ export class Story {
 				: 'you twist clear. it goes past close enough to feel.'
 		]);
 	};
+
+	/** The quick-time events of the beat being played (the fall's, a leg of the run's). */
+	private quicks = () => this.beat()?.quick ?? [];
 
 	/** Whether you carry a prize from IRIS (a token: any left in your pocket). */
 	private holds = (prize: Prize) =>
@@ -779,29 +739,6 @@ export class Story {
 		this.set({ choices: undefined });
 		this.emit({ type: 'stood', place: 'hub', station: `run:${way}` });
 		this.emit({ type: 'regarded', place: 'hub', thing: undefined });
-	};
-
-	/** A try at leaving stretch `n` of the cover. */
-	private cross = (n: number, unseen: boolean): Stretch | void => {
-		if (this.sweep.seen && !unseen && this.catches < MERCY) {
-			const text = CAUGHT_LINES[this.catches];
-			this.catches++;
-			// start the round over, so the next opening is a full one
-			this.sweep.reset();
-			this.set({
-				message: { who: 'vesper', text },
-				serial: this.state.serial + 1,
-				sight: 'clear'
-			});
-			this.emit({ type: 'advanced', what: 'caught' });
-			this.say([], 'it saw you move.');
-			return;
-		}
-		this.emit({ type: 'advanced', what: 'moved' });
-		this.say(['you slip forward.']);
-		if (n < LAST_COVER) return `cover${n + 1}`;
-		// out of cover: the opening goes on, once this move is done
-		this.steps.send({ type: 'next' });
 	};
 
 	/** The crew has something to say about `id`, if it has not said it. */

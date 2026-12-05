@@ -6,7 +6,6 @@ import {
 	LOCATIONS,
 	locationDetails,
 	locationPath,
-	resolveLocation,
 	toHex
 } from './locations';
 import { RESUME } from './resume';
@@ -38,32 +37,16 @@ describe('LOCATIONS', () => {
 	});
 });
 
-describe('resolveLocation', () => {
-	it.each(['', '~', '/', '..', '~/', undefined])('treats %j as the hub', (input) => {
-		expect(resolveLocation(input, 'projects')?.id).toBe(HUB_ID);
-	});
-
-	it.each(['projects', '/projects', './projects', '~/projects', 'projects/', 'PROJECTS'])(
-		'resolves %s',
-		(input) => {
-			expect(resolveLocation(input, HUB_ID)?.id).toBe('projects');
-		}
-	);
-
-	it('resolves . to the current location', () => {
-		expect(resolveLocation('.', 'skills')?.id).toBe('skills');
-	});
-
+describe('getLocation', () => {
 	it('returns undefined for unknown destinations', () => {
-		expect(resolveLocation('nowhere', HUB_ID)).toBeUndefined();
 		expect(getLocation('nowhere')).toBeUndefined();
 	});
 });
 
 describe('locationPath / toHex', () => {
-	it('shows the hub as / and others as /id', () => {
+	it('shows the hub as / and others in the owner’s home', () => {
 		expect(locationPath(HUB_ID)).toBe('/');
-		expect(locationPath('about')).toBe('/about');
+		expect(locationPath('about')).toBe('/home/tyler/about');
 	});
 
 	it('converts linear 0..1 colour to clamped hex', () => {

@@ -4,7 +4,15 @@
  * and inside each an object for every file. What the shell does there, the hall answers.
  */
 import type { SceneContext } from '@babylonjs/lite';
-import { childPath, isHidden, lookup, parentPath, walk, type FsDir } from '$lib/content/fs';
+import {
+	childPath,
+	isHidden,
+	lookup,
+	parentPath,
+	walk,
+	type FsDir,
+	sectionPath
+} from '$lib/content/fs';
 import { RESUME, type Job } from '$lib/content/resume';
 import type { Rgb } from '$lib/content/locations';
 import type { ShaderManager } from '$lib/engine/shaders/manager';
@@ -35,7 +43,7 @@ export const HALL = {
 	arch: { halfWidth: 9, height: 20 }
 } as const;
 
-const ROOT = '/experience';
+const ROOT = sectionPath('experience');
 const STONE: Rgb = [0.045, 0.033, 0.022];
 const DARK: Rgb = [0.022, 0.016, 0.011];
 const BRASS: Rgb = [0.12, 0.072, 0.022];

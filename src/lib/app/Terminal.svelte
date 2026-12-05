@@ -3,7 +3,7 @@
 	import type { Messaging } from './messages';
 	import { TerminalManager, type Line, type Terminal } from '$lib/kit/shell';
 	import { DEFAULT_VOLUME, sound } from '$lib/kit/audio';
-	import { complete, realmOf } from '$lib/content/fs';
+	import { complete, homePath, inOwnerHome, realmOf, setUser } from '$lib/content/fs';
 	import { MACHINES } from '$lib/sims/topology';
 	import { landmarkNames } from '$lib/visit/city/realm';
 	import { fleet } from '$lib/kit/watcher';
@@ -34,7 +34,7 @@
 	import { RULES } from '$lib/kit/watcher';
 	import { watcher } from '$lib/kit/watcher';
 	import type { WatcherEvent } from '$lib/kit/watcher';
-	import { getLocation, HUB_ID, toHex } from '$lib/content/locations';
+	import { getLocation, HUB_ID, locationPath, toHex } from '$lib/content/locations';
 	type Props = {
 		username: string;
 		appName: string;
@@ -55,9 +55,18 @@
 		input: (text: string) => (lines = [...lines, { id: id++, text, type: 'input' }]),
 		clear: () => (lines = [])
 	};
-	const navigation: NavigationState = { cwd: HUB_ID, dir: '/' };
+	// you start in your own home; it is named for your alias once the scan grants one
+	const navigation: NavigationState = { cwd: HUB_ID, dir: homePath() };
 	/** Where the prompt says you are. */
-	let dir = $state('/');
+	let dir = $state(navigation.dir);
+	// your home takes your alias's name: if you are in it, you are still in it after
+	$effect(() => {
+		const before = homePath();
+		setUser(username);
+		const after = homePath();
+		if (before !== after && (navigation.dir === before || navigation.dir.startsWith(`${before}/`)))
+			navigation.dir = dir = after + navigation.dir.slice(before.length);
+	});
 	/** Lines typed this visit, for `history` and the arrow keys. */
 	const typed: string[] = [];
 	/** The command just run put something on show in the world. */
@@ -134,6 +143,8 @@
 		},
 		open: (href) => void window.open(href, '_blank', 'noopener,noreferrer'),
 		log: (shown) => void log.send({ type: 'choose', open: shown }),
+		// the owner's home is shut until the opening is over (owner, 2026-12-05)
+		denied: (path) => story.active && inOwnerHome(path),
 		hub: {
 			owns: hubOwns,
 			exec: (name, path, long) =>
@@ -218,7 +229,7 @@
 			if (navigation.cwd !== HUB_ID) {
 				const from = navigation.cwd;
 				navigation.cwd = cwd = HUB_ID;
-				navigation.dir = dir = '/';
+				navigation.dir = dir = homePath();
 				dispatcher.dispatch('world.travel', { from, to: HUB_ID });
 			}
 			scrollToBottom();
@@ -316,13 +327,6 @@
 		scrollToBottom();
 	};
 
-	// The opening asks before taking you out of the tutorial; yes types what it asked about.
-	$effect(() =>
-		events.on('opening.asked', ({ question, then }) =>
-			confirm.ask(terminal, question, () => queueMicrotask(() => then.forEach((line) => run(line))))
-		)
-	);
-
 	// What the opening says, to a line typed or by itself, goes in the log.
 	$effect(() =>
 		events.on('opening.said', ({ lines: said, error }) => {
@@ -356,7 +360,7 @@
 
 	// Reaching for a destination stirs its door out in the world before you go.
 	const reaching = $derived(
-		$watcher.encounter || $watcher.traced || $story.beat ? undefined : aimFor(input, cwd)
+		$watcher.encounter || $watcher.traced || $story.beat ? undefined : aimFor(input, cwd, dir)
 	);
 	const aimTo = $derived(reaching?.to);
 	const aimStrength = $derived(reaching?.strength ?? 0);
@@ -382,7 +386,7 @@
 		events.on('world.picked', ({ to }) => {
 			if (watcher.snapshot().encounter || watcher.snapshot().traced || story.active) return;
 			input = '';
-			run(`cd ${to}`);
+			run(`cd ${locationPath(to)}`);
 			// a touch screen would throw up its keyboard
 			if (window.matchMedia('(pointer: fine)').matches) requestAnimationFrame(focusInput);
 		})

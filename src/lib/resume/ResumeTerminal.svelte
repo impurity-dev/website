@@ -6,7 +6,7 @@
 	import { Confirm, TerminalManager, type Line, type Terminal } from '$lib/kit/shell';
 	import { loadTheme, saveTheme, THEMES } from '$lib/kit/shell';
 	import { hintFor } from '$lib/kit/shell';
-	import { complete } from '$lib/content/fs';
+	import { complete, OWNER_HOME } from '$lib/content/fs';
 	import { labWords, type Lab } from './lab';
 	import { labFacts } from './lab-facts';
 	import { createResumeCommands, WELCOME } from './resume-commands';
@@ -39,7 +39,8 @@
 		clear: () => (lines = [])
 	};
 	const typed: string[] = [];
-	const shellState = { cwd: 'hub', dir: '/' };
+	// the résumé is in its owner's home; here nothing of it is shut
+	const shellState = { cwd: 'hub', dir: OWNER_HOME };
 
 	/** Bring the simulations into view, above the open terminal. */
 	const reveal = () => document.getElementById('cluster')?.scrollIntoView({ block: 'start' });

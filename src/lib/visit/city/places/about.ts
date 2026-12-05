@@ -4,7 +4,7 @@
  * after what it holds.
  */
 import type { SceneContext } from '@babylonjs/lite';
-import { childPath, lookup, type FsDir } from '$lib/content/fs';
+import { childPath, lookup, type FsDir, sectionPath } from '$lib/content/fs';
 import type { Rgb } from '$lib/content/locations';
 import type { ShaderManager } from '$lib/engine/shaders/manager';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
@@ -24,7 +24,7 @@ export const ABOUT_THEME: RealmTheme = {
 	clearColor: [0.014, 0.004, 0.024]
 };
 
-const ROOT = '/about';
+const ROOT = sectionPath('about');
 const BRAIN_CENTRE: Vec3Tuple = [44, 31, 0];
 const BRAIN_RADII: Vec3Tuple = [12, 9, 17];
 const FLESH_DARK: Rgb = [0.08, 0.02, 0.1];

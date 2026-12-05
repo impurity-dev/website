@@ -1,5 +1,5 @@
 import { getLocation, HUB_ID, locationDetails, locationPath } from '$lib/content/locations';
-import { isHidden, jobSlugs, lookup } from '$lib/content/fs';
+import { isHidden, jobSlugs, lookup, sectionPath } from '$lib/content/fs';
 import { RESUME } from '$lib/content/resume';
 import type { Command, Terminal } from './terminal';
 import { createFsCommands, type SystemHost } from './shell-fs';
@@ -239,7 +239,7 @@ export const createCommands = (
 
 /** What a place says for itself on arrival: what is in it, and how to read it. */
 const explorable = (id: string): string[] | undefined => {
-	const folder = lookup(`/${id}`);
+	const folder = lookup(sectionPath(id));
 	if (id === HUB_ID || folder?.kind !== 'dir') return undefined;
 	const shown = folder.children.filter((c) => !isHidden(c.name));
 	const width = Math.max(...shown.map((c) => c.name.length)) + 3;

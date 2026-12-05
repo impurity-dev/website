@@ -1,3 +1,4 @@
+import { BUTLER } from '$lib/kit/butler';
 import { describe, expect, it } from 'vitest';
 import { COLD, createIntrusion, STAGES } from './intrusion';
 
@@ -106,5 +107,17 @@ describe('the way in', () => {
 		expect(text).toMatch(/do not enrol your face/);
 		expect(text).toMatch(/mirror/);
 		expect(text).not.toMatch(/watcher|we can see you|it is awake/i);
+	});
+});
+
+describe('the recruiter’s machine', () => {
+	it('boots the recruiting suite, which finds one candidate who answers no one, and its butler speaks', () => {
+		const text = COLD.map((l) => l.text).join('\n');
+		expect(text).toContain(BUTLER.product.toLowerCase());
+		expect(text).toMatch(/1 match: tyler @ nexus\.grid/);
+		expect(text).toMatch(/0 replies/);
+		const butler = COLD.filter((l) => l.tone === 'butler');
+		expect(butler.length).toBeGreaterThan(0);
+		for (const line of butler) expect(line.text.startsWith(`${BUTLER.name}:`)).toBe(true);
 	});
 });

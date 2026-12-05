@@ -31,6 +31,19 @@ const at = (here: Spot, line: string, visit = freshVisit<Spot>()) =>
 	respond(HALL, here, visit, line);
 
 describe('a place to explore', () => {
+	it('leaves the machine’s own paths to the shell: they are not the place’s', () => {
+		for (const line of [
+			'ls /home',
+			'cat ~tyler/about/profile.txt',
+			'ls /home/tyler',
+			'grep x /etc'
+		])
+			expect(at('hall', line), line).toBeUndefined();
+		// its own spots, and paths of its own, it answers
+		expect(at('hall', 'ls')).toBeDefined();
+		expect(at('hall', `ls /${HALL.id}`)).toBeDefined();
+	});
+
 	it('leaves words it has no use for to whoever asked', () => {
 		expect(at('hall', 'theme nord')).toBeUndefined();
 		expect(at('hall', 'mount /dev/x')).toBeUndefined();

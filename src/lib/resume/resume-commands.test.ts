@@ -24,7 +24,8 @@ const setup = () => {
 		confirm: (question: string, yes: () => void) => confirm.ask(terminal, question, yes)
 	};
 	const confirm = new Confirm();
-	const state = { cwd: 'hub', dir: '/' };
+	// the résumé's shell starts in its owner's home, as on the page
+	const state = { cwd: 'hub', dir: '/home/tyler' };
 	const lab = new Lab(new PipelineSession(7), new SimSession(7));
 	const commands = createResumeCommands(terminal, state, lab, host);
 	const shell = new TerminalManager({ terminal, commands, confirm });
@@ -51,17 +52,20 @@ describe('the résumé shell', () => {
 	it('moves the page as you move about', async () => {
 		const { run, host, state } = setup();
 		await run('cd experience');
-		expect(host.show).toHaveBeenLastCalledWith('/experience');
+		expect(host.show).toHaveBeenLastCalledWith('/home/tyler/experience');
 		await run('cd oracle');
-		expect(state.dir).toBe('/experience/oracle');
+		expect(state.dir).toBe('/home/tyler/experience/oracle');
 		await run('cat role.txt');
-		expect(host.show).toHaveBeenLastCalledWith('/experience/oracle', '/experience/oracle/role.txt');
+		expect(host.show).toHaveBeenLastCalledWith(
+			'/home/tyler/experience/oracle',
+			'/home/tyler/experience/oracle/role.txt'
+		);
 	});
 
 	it('reads and searches the same files as the world', async () => {
 		const { run } = setup();
 		expect(await run('cat experience/*/highlights.log')).toContain('99.99%+');
-		expect(await run('grep kafka /')).toContain('/experience/oracle');
+		expect(await run('grep kafka /')).toContain('/home/tyler/experience/oracle');
 	});
 
 	it('drives the pipeline first, and the platform when named or addressed', async () => {
@@ -145,14 +149,19 @@ describe('the résumé shell', () => {
 });
 
 describe('finding a path on the page', () => {
-	const page = new Set(['/', '/experience', '/experience/oracle', '/skills']);
+	const page = new Set([
+		'/',
+		'/home/tyler/experience',
+		'/home/tyler/experience/oracle',
+		'/home/tyler/skills'
+	]);
 	const find = (path: string) => (page.has(path) ? ({ path } as unknown as Element) : null);
 	const found = (path: string) => (elementFor(path, find) as unknown as { path: string }).path;
 
 	it('takes the element for the path, or the nearest above it', () => {
-		expect(found('/experience/oracle/role.txt')).toBe('/experience/oracle');
-		expect(found('/skills/languages.txt')).toBe('/skills');
-		expect(found('/contact/linkedin.url')).toBe('/');
+		expect(found('/home/tyler/experience/oracle/role.txt')).toBe('/home/tyler/experience/oracle');
+		expect(found('/home/tyler/skills/languages.txt')).toBe('/home/tyler/skills');
+		expect(found('/home/tyler/contact/linkedin.url')).toBe('/');
 		for (const { path } of walk('/', true)) expect(found(path)).toBeDefined();
 	});
 });

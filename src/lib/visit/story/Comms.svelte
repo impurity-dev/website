@@ -1,30 +1,23 @@
 <script lang="ts">
-	import type { Readable } from 'svelte/store';
 	import type { Sends } from '$lib/core/messaging/channels';
 	import type { OpeningCommands } from './messages';
 	import { Portrait } from '$lib/kit/identity/ui';
+	import { ButlerIcon } from '$lib/kit/butler/ui';
 	import { SPEAKERS } from './script';
 	import { story } from './story';
-	import { SWEEP, SWEEP_PERIOD } from '$lib/kit/stealth';
 
 	type Props = {
 		/** Type a command for the visitor (the button, for taps and the hurried). */
 		onrun: (command: string) => void;
 		/** Changes every tick of the game's clock, for the meter. */
-		frames: Readable<number>;
 		/** For putting a tip away. */
 		commands: Sends<OpeningCommands>;
 	};
-	let { onrun, frames, commands }: Props = $props();
+	let { onrun, commands }: Props = $props();
 
 	/** Characters a second as a message comes in. */
 	const TYPE_SPEED = 75;
 
-	/** Where in the eye's sweep we are, for the meter. */
-	const sweep = $derived.by(() => {
-		void $frames;
-		return story.sweepClock;
-	});
 	let typed = $state(0);
 
 	const message = $derived($story.message);
@@ -47,13 +40,6 @@
 		}, 2000 / TYPE_SPEED);
 		return () => clearInterval(timer);
 	});
-
-	const SIGHT = {
-		clear: 'CLEAR: move now',
-		turning: 'IT IS TURNING: wait',
-		sweeping: 'ON YOU: stay down'
-	} as const;
-	const share = (seconds: number) => `${(seconds / SWEEP_PERIOD) * 100}%`;
 </script>
 
 {#if message && speaker}
@@ -75,7 +61,12 @@
 			{/if}
 		</div>
 		<div class="body">
-			{#if message.who !== 'system' && message.who !== 'rig' && message.who !== 'attendant'}
+			{#if message.who === 'butler' || message.who === 'overrun'}
+				<!-- WINSLOW: his icon, the one on the recruiting software's screen -->
+				<div class="butler-face" aria-hidden="true">
+					<ButlerIcon overrun={message.who === 'overrun'} size="2.6rem" />
+				</div>
+			{:else if message.who !== 'system' && message.who !== 'attendant'}
 				<div class="face" aria-hidden="true">
 					<Portrait pupil={2.4} />
 					<svg viewBox="0 0 200 240" class="hood">
@@ -88,17 +79,6 @@
 			<p aria-hidden="true">{message.text.slice(0, typed)}<i class="caret">▌</i></p>
 			<p class="spoken" role="status">{speaker.name}: {message.text}</p>
 		</div>
-		{#if $story.sight && $story.beat === 'approach'}
-			<div class="sweep {$story.sight}">
-				<div class="bar" aria-hidden="true">
-					<span class="safe" style:width={share(SWEEP.clear)}></span>
-					<span class="warn" style:width={share(SWEEP.turning)}></span>
-					<span class="danger" style:width={share(SWEEP.sweeping)}></span>
-					<i style:left={share(sweep)}></i>
-				</div>
-				<strong role="status">{SIGHT[$story.sight]}</strong>
-			</div>
-		{/if}
 		{#if $story.quick}
 			<!-- the fall: the word to type before what is coming lands, and the time draining -->
 			<div class="quick" role="status">
@@ -147,8 +127,20 @@
 	.system {
 		--tone: #ff2a3c;
 	}
-	.rig {
+	.butler {
 		--tone: #4af2a1;
+	}
+	/* WINSLOW with something else's hand in him: red, his words a shade off */
+	.overrun {
+		--tone: #ff2a3c;
+	}
+	.overrun p {
+		color: #ffc9ce;
+	}
+	.butler-face {
+		display: flex;
+		align-items: flex-start;
+		--butler: var(--tone);
 	}
 	@keyframes patch {
 		from {
@@ -252,53 +244,6 @@
 		display: block;
 		height: 100%;
 		background: #ff4d5e;
-	}
-	.sweep {
-		padding: 0 0.7rem 0.55rem;
-	}
-	.bar {
-		position: relative;
-		display: flex;
-		height: 10px;
-	}
-	.bar span {
-		opacity: 0.35;
-	}
-	.safe {
-		background: #4af2a1;
-	}
-	.warn {
-		background: #ffb454;
-	}
-	.danger {
-		background: #ff2a3c;
-	}
-	.clear .safe,
-	.turning .warn,
-	.sweeping .danger {
-		opacity: 1;
-	}
-	.bar i {
-		position: absolute;
-		top: -3px;
-		bottom: -3px;
-		width: 3px;
-		margin-left: -1px;
-		background: #fff;
-	}
-	.sweep strong {
-		display: block;
-		margin-top: 0.35rem;
-		letter-spacing: 0.1em;
-	}
-	.clear strong {
-		color: #4af2a1;
-	}
-	.turning strong {
-		color: #ffb454;
-	}
-	.sweeping strong {
-		color: #ff2a3c;
 	}
 	.run {
 		display: flex;

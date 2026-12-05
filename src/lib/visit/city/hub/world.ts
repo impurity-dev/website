@@ -181,7 +181,9 @@ const norm = (path: string) => {
 };
 
 /** Whether a path is one of the machine's own (not the résumé's). */
-export const OWNED = /^\/(etc|mnt|dev|var|srv|home)(\/|$)/;
+// its own corners of the tree; of /home only the tower puzzle's key (the rest of /home is the
+// machine the visitor broke into: the owner's home and their own, `content/fs.ts`)
+export const OWNED = /^\/(etc|mnt|dev|var|srv)(\/|$)|^\/home\/visitor(\/|$)/;
 export const owns = (path: string) => OWNED.test(norm(path));
 
 export class HubWorld {

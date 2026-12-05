@@ -4,6 +4,189 @@
  */
 export const MUTATIONS = [
 	{
+		name: 'the run’s first word comes in the warp',
+		file: 'src/lib/visit/story/script.ts',
+		find: '\t\t\tat: 5,\n',
+		replace: '\t\t\tat: 1.5,\n',
+		tests: ['src/lib/visit/story']
+	},
+	{
+		name: 'valgrind never frees the safehouse',
+		file: 'src/lib/visit/later/safehouse.ts',
+		find: "if (beat === 'valgrind') this.freeing ??= 0;",
+		replace: "if (beat === 'valgrind') void 0;",
+		tests: ['src/lib/visit/later']
+	},
+	{
+		name: 'the safehouse stays freed for the next visit',
+		file: 'src/lib/visit/later/safehouse.ts',
+		find: '\t\t\tthis.cells.setChaos(0, [0, 0, 0]);\n',
+		replace: '',
+		tests: ['src/lib/visit/later']
+	},
+	{
+		name: 'the run has no words to type',
+		file: 'src/lib/visit/story/script.ts',
+		find: '\t\tquick: [leg.quick],\n',
+		replace: '',
+		tests: ['src/lib/visit/story']
+	},
+	{
+		name: 'skip in the run goes back to the portal',
+		file: 'src/lib/visit/story/script.ts',
+		find: '\t\tafter: leg.seconds ?? FLEE_SECONDS\n',
+		replace: '\t\tafter: leg.seconds ?? FLEE_SECONDS,\n\t\tturn: true\n',
+		tests: ['src/lib/visit/story']
+	},
+	{
+		name: 'the run checks the fall’s words',
+		file: 'src/lib/visit/story/story.ts',
+		find: 'private quicks = () => this.beat()?.quick ?? [];',
+		replace: "private quicks = () => BEATS.find((b) => b.id === 'fall')!.quick ?? [];",
+		tests: ['src/lib/visit/story']
+	},
+	{
+		name: 'WINSLOW is himself all through the chase',
+		file: 'src/lib/visit/story/script.ts',
+		find: "chase2: { who: 'overrun',",
+		replace: "chase2: { who: 'butler',",
+		tests: ['src/lib/visit/story']
+	},
+	{
+		name: 'the recruiting suite finds no candidate',
+		file: 'src/lib/visit/breakin/intrusion.ts',
+		find: "...say('good', '1 match: tyler @ nexus.grid'),",
+		replace: "...say('good', '0 matches'),",
+		tests: ['src/lib/visit/breakin']
+	},
+	{
+		name: 'the city’s machine claims all of /home again',
+		file: 'src/lib/visit/city/hub/world.ts',
+		find: 'export const OWNED = /^\\/(etc|mnt|dev|var|srv)(\\/|$)|^\\/home\\/visitor(\\/|$)/;',
+		replace: 'export const OWNED = /^\\/(etc|mnt|dev|var|srv|home)(\\/|$)/;',
+		tests: ['src/lib/visit/city/hub']
+	},
+	{
+		name: 'a place answers for the machine’s paths',
+		file: 'src/lib/kit/explore/place.ts',
+		find: '\tif (MACHINE_WORDS.includes(name) && args.some(machine)) return undefined;\n',
+		replace: '',
+		tests: ['src/lib/kit/explore']
+	},
+	{
+		name: 'the opening lets you into the owner’s home',
+		file: 'src/lib/visit/story/story.ts',
+		find: '\t\tif (!inOwnerHome(path)) return false;\n',
+		replace: '\t\treturn false;\n',
+		tests: ['src/lib/visit/story']
+	},
+	{
+		name: 'the shell lets you into what is shut',
+		file: 'src/lib/kit/shell/shell-fs.ts',
+		find: 'const shut = (path: string) => host.denied?.(path) ?? false;',
+		replace: 'const shut = (path: string) => false && !!host;',
+		tests: ['src/lib/kit/shell']
+	},
+	{
+		name: 'searching walks into what is shut',
+		file: 'src/lib/kit/shell/shell-fs.ts',
+		find: 'const out = walk(from, all, root).filter(({ path }) => !shut(path));',
+		replace: 'const out = walk(from, all, root);',
+		tests: ['src/lib/kit/shell']
+	},
+	{
+		name: 'cd takes a section by its bare name again',
+		file: 'src/lib/kit/shell/shell-fs.ts',
+		find: "const destination = (input: string | undefined) => at(input ?? '~');",
+		replace:
+			"const destination = (input: string | undefined) =>\n\t\tinput && ['about', 'experience', 'projects', 'skills', 'contact'].includes(input) ? `/home/tyler/${input}` : at(input ?? '~');",
+		tests: ['src/lib/kit/shell']
+	},
+	{
+		name: 'bare cd goes to the root, not home',
+		file: 'src/lib/kit/shell/shell-fs.ts',
+		find: "const destination = (input: string | undefined) => at(input ?? '~');",
+		replace: "const destination = (input: string | undefined) => at(input ?? '/');",
+		tests: ['src/lib/kit/shell']
+	},
+	{
+		name: 'the résumé is at the top of the tree again',
+		file: 'src/lib/content/fs.ts',
+		find: 'export const sectionPath = (id: string) => `${OWNER_HOME}/${id}`;',
+		replace: 'export const sectionPath = (id: string) => `/${id}`;',
+		tests: ['src/lib/content']
+	},
+	{
+		name: 'the owner’s home is somewhere else than the sections',
+		file: 'src/lib/content/fs.ts',
+		find: "if (home !== 'home' || owner !== OWNER || !section) return HUB_ID;",
+		replace: "if (home !== 'home' || !section) return HUB_ID;",
+		tests: ['src/lib/content']
+	},
+	{
+		name: '~ is the root again',
+		file: 'src/lib/content/fs.ts',
+		find: '.replace(/^~(?=\\/|$)/, homePath())',
+		replace: ".replace(/^~(?=\\/|$)/, '/')",
+		tests: ['src/lib/content']
+	},
+	{
+		name: 'your home keeps the guest’s name',
+		file: 'src/lib/content/fs.ts',
+		find: '\tif (home && alias) home.name = alias;',
+		replace: '\tvoid home;',
+		tests: ['src/lib/content']
+	},
+	{
+		name: 'a door is aimed at by its bare name',
+		file: 'src/lib/kit/shell/aim.ts',
+		find: 'if (folder !== OWNER_HOME || !typed) return undefined;',
+		replace: 'if (!typed) return undefined;',
+		tests: ['src/lib/kit/shell']
+	},
+	{
+		name: 'ls never marks where you are',
+		file: 'src/lib/kit/shell/shell-fs.ts',
+		find: "const here = path === sectionPath(state.cwd) ? ' <' : '';",
+		replace: "const here = '';",
+		tests: ['src/lib/kit/shell']
+	},
+	{
+		name: 'a fumbled drill never lets you on',
+		file: 'src/lib/visit/story/story.ts',
+		find: 'if (beat.drill && ++this.fumbled >= 2) {',
+		replace: 'if (beat.drill && ++this.fumbled >= 99) {',
+		tests: ['src/lib/visit/story']
+	},
+	{
+		name: 'fumbles carry over from one drill to the next',
+		file: 'src/lib/visit/story/story.ts',
+		find: '\t\tthis.fumbled = 0;\n',
+		replace: '',
+		tests: ['src/lib/visit/story']
+	},
+	{
+		name: 'the safehouse never turns the head to the jar',
+		file: 'src/lib/visit/later/safehouse.ts',
+		find: "if (what === 'jar') return grown(JAR);",
+		replace: '',
+		tests: ['src/lib/visit/later']
+	},
+	{
+		name: 'the live heap crowds in on the leak, its pointers to it',
+		file: 'src/lib/visit/later/safehouse.ts',
+		find: 'const far = 34 + random() * 46;',
+		replace: 'const far = 4 + random() * 46;',
+		tests: ['src/lib/visit/later']
+	},
+	{
+		name: 'the opening’s glance goes to the arcade even in the safehouse',
+		file: 'src/lib/app/world/manager.ts',
+		find: "if (place === 'arcade' || place === 'safehouse') this.controller.glanceWithin(thing, place);",
+		replace: "if (place === 'arcade') this.controller.glanceWithin(thing, place);",
+		tests: ['src/lib/app/world']
+	},
+	{
 		name: 'a dodge in the fall is silent',
 		file: 'src/lib/app/sound.ts',
 		find: "if (deed?.verb === 'dodge') sound.play('evaded');",
@@ -13,7 +196,7 @@ export const MUTATIONS = [
 	{
 		name: 'the fall never comes at you',
 		file: 'src/lib/visit/story/story.ts',
-		find: '\t\t\t\t\t\tif (beat.quick) this.quickTick();\n',
+		find: '\t\t\t\t\t\tif (beat.quick?.length) this.quickTick();\n',
 		replace: '',
 		tests: ['src/lib/visit/story']
 	},
@@ -952,13 +1135,6 @@ export const MUTATIONS = [
 		find: "\t\t\t\t\tthis.elapsed = 0;\n\t\t\t\t\treturn sight === 'clear'",
 		replace: "\t\t\t\t\treturn sight === 'clear'",
 		tests: ['src/lib/kit/stealth']
-	},
-	{
-		name: 'a move on the approach is never caught',
-		file: 'src/lib/visit/story/story.ts',
-		find: 'if (this.sweep.seen && !unseen && this.catches < MERCY) {',
-		replace: 'if (false) {',
-		tests: ['src/lib/visit/story']
 	},
 	{
 		name: 'skipping does nothing',
@@ -3202,20 +3378,6 @@ export const MUTATIONS = [
 		file: 'src/lib/visit/story/story.ts',
 		find: '\t\tif (this.started) return;\n\t\tthis.hurried = false;',
 		replace: '\t\tif (this.started) return;',
-		tests: ['src/lib/visit/story']
-	},
-	{
-		name: 'cd leaves the tutorial without asking',
-		file: 'src/lib/visit/story/story.ts',
-		find: 'if (!beat || !TUTORIAL.includes(beat)) {',
-		replace: 'if (true) {',
-		tests: ['src/lib/visit/story']
-	},
-	{
-		name: 'cd during the turn is refused',
-		file: 'src/lib/visit/story/story.ts',
-		find: "\t\t\tthis.steps.go('over');\n\t\t\treturn false;",
-		replace: '\t\t\treturn false;',
 		tests: ['src/lib/visit/story']
 	},
 	{

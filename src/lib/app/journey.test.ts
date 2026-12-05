@@ -79,15 +79,14 @@ describe('a first visit', () => {
 		const t = visit();
 		// the opening, as asked
 		t.wait(6);
-		for (let i = 0; i < 90 && t.story.active; i++) {
+		for (let i = 0; i < 240 && t.story.active; i++) {
 			const { command, suggest, beat, choices } = t.story.snapshot();
 			// wander the street, go into the arcade, and come back out: that is what wakes it
 			if (beat === 'roam') t.ask('opening.input', { line: suggest!, unseen: false });
 			if (beat === 'arcade') t.ask('opening.input', { line: 'exit', unseen: false });
 			// in the chase, the first way offered
 			if (choices) t.ask('opening.input', { line: choices[0], unseen: false });
-			if (command && !(command === 'move' && t.story.snapshot().sight !== 'clear'))
-				t.ask('opening.input', { line: command, unseen: false });
+			if (command) t.ask('opening.input', { line: command, unseen: false });
 			t.wait(1);
 		}
 		expect(t.experience.snapshot().scene).toBe('explore');

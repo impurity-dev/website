@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { BUTLER } from '$lib/kit/butler';
+	import { ButlerIcon } from '$lib/kit/butler/ui';
 	import type { Snippet } from 'svelte';
 	import { COLD, createIntrusion, STAGES, type Line } from './intrusion';
 	import { Typewriter } from './typewriter';
@@ -130,7 +132,23 @@
 >
 	<!-- the dark the visitor arrives in: it lifts slowly, and the tube comes on out of it -->
 	<div class="dark" aria-hidden="true"></div>
-	<!-- an old tube monitor on a desk in a dark room: the rig you are breaking in from -->
+	<!-- the desk in the dark: a keyboard, the recruiter's mug going cold, a cable or two -->
+	<div class="desk" aria-hidden="true">
+		<div class="keyboard"></div>
+		<div class="mug">
+			<span class="steam"><i></i><i></i><i></i></span>
+			<svg viewBox="0 0 60 64">
+				<path class="body" d="M6 14h38v34a10 10 0 0 1-10 10H16A10 10 0 0 1 6 48z" />
+				<path class="handle" d="M44 22h4a8 8 0 0 1 0 16h-4" />
+				<ellipse class="coffee" cx="25" cy="15" rx="18" ry="3" />
+				<text x="25" y="33" text-anchor="middle">WORLD'S</text>
+				<text x="25" y="41" text-anchor="middle">BEST</text>
+				<text x="25" y="49" text-anchor="middle">RECRUITER</text>
+			</svg>
+		</div>
+		<div class="cable"></div>
+	</div>
+	<!-- an old tube monitor on the desk in a dark room: the recruiter's machine, WINSLOW's suite on it -->
 	<div class="monitor">
 		<div class="bezel">
 			<div class="screen">
@@ -138,16 +156,25 @@
 					<div class="capture">{@render children()}</div>
 				{/if}
 				<div class="console" class:away={capturing}>
-					<pre class="ascii">{appName}</pre>
+					<!-- the recruiting software, and its butler: his icon, as everywhere he is -->
+					<div class="suite">
+						<ButlerIcon size="2.4rem" />
+						<div>
+							<b>{BUTLER.product.toUpperCase()} <i>{BUTLER.version}</i></b>
+							<pre class="ascii">target: {appName}</pre>
+						</div>
+					</div>
 					<div class="rule"></div>
 					<div class="log" role="log" bind:this={log}>
 						{#each lines as line, i (i)}
-							<div class="line {line.tone}">{line.text}</div>
+							<div class="line {line.tone}">
+								{#if line.tone === 'butler'}<ButlerIcon size="1.05em" />{/if}{line.text}
+							</div>
 						{/each}
 					</div>
 					{#if now.stage !== 'cold' && !now.done}
 						<label class="prompt">
-							<span>{now.secret ? 'password:' : 'nobody@ghost:~$'}</span>
+							<span>{now.secret ? 'password:' : 'recruiter@winslow:~$'}</span>
 							<span class="field">
 								<input
 									bind:this={field}
@@ -177,7 +204,7 @@
 			</div>
 		</div>
 		<div class="chin" aria-hidden="true">
-			<span class="badge">GHOST·RIG <i>4.1</i></span>
+			<span class="badge"><ButlerIcon size="1.3em" /> {BUTLER.name} <i>{BUTLER.version}</i></span>
 			<span class="knobs"><i></i><i></i></span>
 			<span class="led"></span>
 		</div>
@@ -350,6 +377,137 @@
 			opacity: 0.96;
 		}
 	}
+	.suite {
+		display: flex;
+		align-items: center;
+		gap: 0.8rem;
+		--butler: var(--color-hacker-primary-soft);
+	}
+	.suite b {
+		display: block;
+		letter-spacing: 0.18em;
+		font-size: clamp(0.6rem, 2vw, 0.85rem);
+		color: var(--color-hacker-primary-soft);
+		text-shadow: var(--shadow-hacker);
+	}
+	.suite b i {
+		font-style: normal;
+		opacity: 0.6;
+	}
+	.line.butler {
+		display: flex;
+		gap: 0.5em;
+		align-items: baseline;
+		color: #8ff5c4;
+		--butler: #8ff5c4;
+	}
+	.badge {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5em;
+		--butler: #8a8178;
+	}
+	/* the desk the monitor stands on: dark laminate, the screen's green lying on it */
+	.desk {
+		position: absolute;
+		inset: auto 0 0 0;
+		top: calc(50% + (min(68vh, 540px) + 120px) / 2 - 14px);
+		background:
+			radial-gradient(ellipse 45% 60% at 50% 0%, rgb(60 255 160 / 0.1), transparent 70%),
+			linear-gradient(180deg, #17130f 0%, #0c0a08 30%, #050403 100%);
+		border-top: 1px solid rgb(255 255 255 / 0.06);
+	}
+	.keyboard {
+		position: absolute;
+		left: 50%;
+		top: 18%;
+		width: min(60vw, 520px);
+		height: clamp(22px, 5vh, 46px);
+		transform: translateX(-50%) perspective(400px) rotateX(38deg);
+		border-radius: 6px;
+		background:
+			repeating-linear-gradient(90deg, #1f1c18 0 calc(100% / 15 - 2px), #0c0b09 0 calc(100% / 15)),
+			#1f1c18;
+		box-shadow:
+			0 6px 14px rgb(0 0 0 / 0.6),
+			inset 0 1px 0 rgb(255 255 255 / 0.06);
+	}
+	.mug {
+		position: absolute;
+		left: calc(50% + min(47vw, 440px) + 12px);
+		bottom: calc(100% - 26px);
+		width: clamp(44px, 6vw, 72px);
+	}
+	.mug svg {
+		display: block;
+		width: 100%;
+		filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.7));
+	}
+	.mug .body {
+		fill: #141414;
+		stroke: #2c2c2c;
+		stroke-width: 1.5;
+	}
+	.mug .handle {
+		fill: none;
+		stroke: #1d1d1d;
+		stroke-width: 5;
+	}
+	.mug .coffee {
+		fill: #2a160b;
+	}
+	.mug text {
+		fill: #3df59a;
+		font-family: var(--font-mono);
+		font-size: 6.4px;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		opacity: 0.85;
+	}
+	.steam {
+		position: absolute;
+		left: 30%;
+		bottom: 100%;
+		display: flex;
+		gap: 6px;
+	}
+	.steam i {
+		display: block;
+		width: 3px;
+		height: 22px;
+		border-radius: 3px;
+		background: linear-gradient(transparent, rgb(200 220 210 / 0.25), transparent);
+		animation: steam 3.4s ease-in-out infinite;
+	}
+	.steam i:nth-child(2) {
+		animation-delay: 1.1s;
+	}
+	.steam i:nth-child(3) {
+		animation-delay: 2.2s;
+	}
+	@keyframes steam {
+		0% {
+			transform: translateY(6px) scaleY(0.6);
+			opacity: 0;
+		}
+		40% {
+			opacity: 1;
+		}
+		100% {
+			transform: translateY(-14px) translateX(3px) scaleY(1.1);
+			opacity: 0;
+		}
+	}
+	.cable {
+		position: absolute;
+		left: calc(50% - min(47vw, 440px) - 60px);
+		top: 10%;
+		width: 140px;
+		height: 60px;
+		border-top: 3px solid #0e0d0c;
+		border-radius: 50%;
+		transform: rotate(-8deg);
+	}
 	.ascii {
 		color: var(--color-hacker-primary-soft);
 		text-shadow: var(--shadow-hacker);
@@ -465,6 +623,18 @@
 		.knobs {
 			display: none;
 		}
+		/* on a phone the monitor is all there is: the mug, just, at the edge */
+		.keyboard,
+		.cable {
+			display: none;
+		}
+		.mug {
+			left: auto;
+			right: 0.6rem;
+			bottom: auto;
+			top: 0.4rem;
+			width: 40px;
+		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.screen,
@@ -473,6 +643,10 @@
 		}
 		.dark {
 			display: none;
+		}
+		.steam i {
+			animation: none;
+			opacity: 0.5;
 		}
 	}
 	.skip {

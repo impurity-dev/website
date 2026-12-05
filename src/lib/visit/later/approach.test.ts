@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import { seededRandom } from '$lib/test/random';
-import { LAST_COVER } from '$lib/visit/story/script';
 import { PLACES, WARD } from '$lib/visit/city/realm/plan';
 import { plazaOf } from '$lib/visit/city/realm/nav';
 import { coverCells, coverVoxels, DUCK, STATIONS, WRECKS } from './approach';
@@ -14,7 +13,8 @@ const toHub = (p: number[]) => Math.hypot(p[0] - centre[0], p[2] - centre[2]);
 
 describe('the approach', () => {
 	it('has a station for the exposed start and each piece of cover', () => {
-		expect(STATIONS).toHaveLength(LAST_COVER + 1);
+		// the buoy, and a station for each leg of the run along the causeway
+		expect(STATIONS).toHaveLength(4);
 	});
 
 	it('brings you closer with every move, ending short of where you will stand', () => {

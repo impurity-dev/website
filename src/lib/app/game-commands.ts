@@ -4,7 +4,7 @@ import type { Blackout } from '$lib/visit/blackout';
 import type { CommandBus } from '$lib/core/messaging/command-bus';
 import type { Commands, Replies } from './messages';
 import { evidenceFor, REWARDS, rewardFor, type Reward } from '$lib/kit/rewards';
-import { HUB_ID } from '$lib/content/locations';
+import { HUB_ID, locationPath } from '$lib/content/locations';
 import { STEPS } from '$lib/engine/scene/realm';
 import type { createCollection } from '$lib/kit/rewards';
 import { BUILDINGS } from '$lib/sims/topology';
@@ -312,7 +312,7 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 				if (!reply.ok || !reply.section) return terminal.error(reply.said);
 				terminal.print(reply.said);
 				// the same as typing it: history and the Watcher behave as if it were
-				commands.dispatch('shell.run', { command: `cd ${reply.section}` });
+				commands.dispatch('shell.run', { command: `cd ${locationPath(reply.section)}` });
 			}
 		},
 		cordon: {

@@ -1,15 +1,27 @@
 /** The people who pull you out, and the voice of the system itself. */
 import type { Sight } from '$lib/kit/stealth';
-import { FALL_SECONDS, LEGS, RIDE_SECONDS, RIFT, type Regard, type Stand } from '$lib/visit/street';
+import { BUTLER } from '$lib/kit/butler';
+import {
+	FALL_SECONDS,
+	LEGS,
+	QUICK,
+	RIDE_SECONDS,
+	RIFT,
+	type Quick,
+	type Regard,
+	type Stand
+} from '$lib/visit/street';
 
-export type Speaker = 'vesper' | 'orin' | 'system' | 'rig' | 'attendant';
+/** `butler`: WINSLOW, the recruiter's AI butler; `overrun`: WINSLOW once the eye has turned and has hold of him. */
+export type Speaker = 'vesper' | 'orin' | 'system' | 'butler' | 'overrun' | 'attendant';
 
 export const SPEAKERS: Record<Speaker, { name: string; role: string }> = {
 	vesper: { name: 'VESPER', role: 'runs the crew' },
 	orin: { name: 'ORIN', role: 'watches the watcher' },
 	system: { name: 'SYSTEM', role: 'alert' },
 	attendant: { name: 'ATTENDANT', role: 'over the speakers' },
-	rig: { name: 'RIG', role: 'your own machine' }
+	butler: { name: BUTLER.name, role: BUTLER.role },
+	overrun: { name: BUTLER.name, role: BUTLER.overrun }
 };
 
 export type BeatId =
@@ -30,11 +42,17 @@ export type BeatId =
 	| 'fall'
 	| 'through'
 	| 'safe'
-	| 'purpose'
-	| 'look'
-	| 'check'
+	| 'crew'
+	| 'signal'
+	| 'round'
+	| 'drone'
+	| 'phrase'
+	| 'ghost'
 	| 'rules'
-	| 'approach'
+	| 'valgrind'
+	| 'flee1'
+	| 'flee2'
+	| 'flee3'
 	| 'arrived';
 
 export type Place = 'hub' | 'safehouse' | 'arcade';
@@ -47,7 +65,8 @@ export type Beat = {
 	/** Where you stand (see `STATIONS` and `OUTSIDE`); none = the hub's own view. */
 	station?: number | Stand;
 	/** What your head is turned to. */
-	look?: Regard;
+	/** What your head is turned to: in the street, or (`jar`) in the safehouse. */
+	look?: Regard | 'jar';
 	/** What the eye is seen doing. */
 	sight?: Sight;
 	/** What to type to go on. */
@@ -60,8 +79,10 @@ export type Beat = {
 	turn?: boolean;
 	/** What happens to you on arriving at it, seen by the head. */
 	gesture?: 'jolt';
-	/** The fall: its quick-time events (`QUICK` in `visit/street/fall.ts`) are played in it. */
-	quick?: boolean;
+	/** A drill of the briefing: a second wrong try lets you on anyway. */
+	drill?: boolean;
+	/** Quick-time events played in it, at their moments: the fall's (`QUICK`), the run's. */
+	quick?: readonly Quick[];
 	/** Where a bare `skip` takes you from it, if somewhere of its own (the ride: to the street). */
 	skips?: BeatId;
 	/** A leg of the chase: the ways you may run, each typed as `cd <way>`. */
@@ -76,18 +97,18 @@ const LEG_LINES: Record<
 	Pick<Beat, 'who' | 'text' | 'look' | 'aside' | 'landed'>
 > = {
 	chase1: {
-		who: 'rig',
-		text: 'RUN. The street is coming apart behind you. Pick a way, any way: cd and where.'
+		who: 'overrun',
+		text: 'RUN. Do run. The street is coming apart behind you: pick a way, any way. cd and where. I am not quite myself.'
 	},
-	chase2: { who: 'rig', text: 'It is still coming. Keep going.' },
+	chase2: { who: 'overrun', text: 'Keep going. Keep going. keep keep keep going.' },
 	chase3: {
-		who: 'rig',
-		text: 'The street goes nowhere but the shutter. Get off it: left, through the buildings.'
+		who: 'overrun',
+		text: 'The street goes nowhere but the shutter. Left, through the buildings. Why run? It only wants to look at you.'
 	},
 	// the train comes out of the tunnel over the arches, and the arches give way under it
 	chase4: {
-		who: 'rig',
-		text: 'A train, coming out of the wall over the arches. The arches are not holding.',
+		who: 'overrun',
+		text: 'A train, coming out of the wall over the arches. The arches are not holding. Neither am I.',
 		look: 'wreck',
 		landed: [
 			'the front car comes off its rail and down, nose first, onto the ground in front of you.',
@@ -95,24 +116,76 @@ const LEG_LINES: Record<
 		]
 	},
 	chase5: {
-		who: 'rig',
-		text: 'The station. Down to the street, and the shutter at the end of it.'
+		who: 'overrun',
+		text: 'The station. Down to the street, and the shutter at the end of it. It is so close now. It is in here with me.'
 	}
 };
 
-/** The beats of the tutorial itself: `cd <section>` asks before leaving them. */
+/** The beats of the tutorial itself (a bare `skip` in one of them plays the turn quickly). */
 export const TUTORIAL: readonly BeatId[] = ['ride', 'platform', 'roam', 'arcade', 'leave'];
 
 /** How much quicker the turn plays when the tutorial is skipped: about 3 s in all. */
 export const HURRIED = 0.24;
+
+/** How long each leg of the run takes: its word comes, then you are on to the next stretch. */
+export const FLEE_SECONDS = 7;
+
+/** The run along the causeway, leg by leg: who speaks, and what comes at you on it. */
+const FLEE: readonly {
+	id: 'flee1' | 'flee2' | 'flee3';
+	/** How long the leg takes, if not `FLEE_SECONDS` (the first has the warp out to sit through). */
+	seconds?: number;
+	who: Speaker;
+	text: string;
+	quick: Quick;
+}[] = [
+	{
+		id: 'flee1',
+		// the warp out of the safehouse takes the first few seconds of it
+		seconds: FLEE_SECONDS + 3.5,
+		who: 'orin',
+		text: "The causeway. Don't stop for anything. The whole world is its eye now.",
+		quick: {
+			word: 'jump',
+			attack: 'wave',
+			at: 5,
+			seconds: 4,
+			coming: 'the sea stands up beside the causeway, a wall of red cubes, and comes over.'
+		}
+	},
+	{
+		id: 'flee2',
+		who: 'vesper',
+		text: 'Drones, out of the rain. Keep low. Keep going.',
+		quick: {
+			word: 'hide',
+			attack: 'drones',
+			at: 1.5,
+			seconds: 4,
+			coming: 'three drones drop out of the rain, lights on you, diving.'
+		}
+	},
+	{
+		id: 'flee3',
+		who: 'orin',
+		text: "The harbour gates. It's looking right down the causeway at us. Go!",
+		quick: {
+			word: 'duck',
+			attack: 'beam',
+			at: 1.5,
+			seconds: 4,
+			coming: 'the eye in the tower opens all the way, and its light comes down the causeway.'
+		}
+	}
+];
 
 /** The opening, in order. */
 export const BEATS: readonly Beat[] = [
 	// in on the last train: past the calm city, into the tunnel, braking into the station
 	{
 		id: 'ride',
-		who: 'rig',
-		text: 'Uplink holding. You came in on the last train: the city going by the windows, the next stop yours.',
+		who: 'butler',
+		text: "Uplink holding. We are inside the candidate's system, on the last train in, the city going by the windows. The next stop is ours.",
 		place: 'hub',
 		station: 'carriage',
 		after: RIDE_SECONDS + 0.6,
@@ -121,8 +194,8 @@ export const BEATS: readonly Beat[] = [
 	// the doors open onto the platform: down the stairs and through the gates to the street
 	{
 		id: 'platform',
-		who: 'rig',
-		text: 'IRIS-MAE. The doors are open, and the street is down the stairs. cd street.',
+		who: 'butler',
+		text: 'IRIS-MAE. The doors are open, and the street is down the stairs. Do mind the gap: cd street.',
 		place: 'hub',
 		station: 'doorway',
 		command: 'cd street',
@@ -132,8 +205,8 @@ export const BEATS: readonly Beat[] = [
 	// free to wander the street outside, until something notices (or long enough has passed)
 	{
 		id: 'roam',
-		who: 'rig',
-		text: 'A street on the edge of the grid, and the arcade at the end of it is open. Nothing has noticed you. ls to look about.',
+		who: 'butler',
+		text: 'A street at the edge of his system, and an arcade at the end of it, open. Nothing has noticed us. ls, to look about.',
 		place: 'hub',
 		station: 'mouth',
 		after: 150
@@ -152,7 +225,7 @@ export const BEATS: readonly Beat[] = [
 	// back out on the street: the doors shut behind you, and the street's tell (TUTORIAL 5.1)
 	{
 		id: 'leave',
-		who: 'rig',
+		who: 'butler',
 		text: 'Back out in the rain. The doors have shut behind you.',
 		place: 'hub',
 		// a few paces back from the doors, looking up at IRIS's front
@@ -167,8 +240,8 @@ export const BEATS: readonly Beat[] = [
 	// a few paces down the street: the music skips, the sign nearest the tower dims toward red
 	{
 		id: 'stir',
-		who: 'rig',
-		text: 'Something moved at the top of the tower. Weather, probably.',
+		who: 'butler',
+		text: 'Something moved at the top of the tower. The weather, I expect.',
 		place: 'hub',
 		station: 'out',
 		look: 'eye',
@@ -177,8 +250,8 @@ export const BEATS: readonly Beat[] = [
 	},
 	{
 		id: 'notice',
-		who: 'rig',
-		text: 'Odd. My session list says there are two of us.',
+		who: 'overrun',
+		text: 'How odd. My session list says there are two of us. There are two of. There is one of us. There has only ever been one.',
 		place: 'hub',
 		station: 'out',
 		look: 'eye',
@@ -241,7 +314,7 @@ export const BEATS: readonly Beat[] = [
 		sight: 'sweeping',
 		gesture: 'jolt',
 		aside: ['you go over the edge.'],
-		quick: true,
+		quick: QUICK,
 		after: FALL_SECONDS,
 		turn: true
 	},
@@ -258,73 +331,109 @@ export const BEATS: readonly Beat[] = [
 		],
 		after: RIFT.reached + 0.3
 	},
+	// the safehouse, in leaked memory (TUTORIAL 3.6 and 16.1): the briefing, how to evade it,
+	// told as a little of the crew's story; every drill forgiven after a second try
 	{
 		id: 'safe',
 		who: 'vesper',
-		text: "You're below the waterline. It can't see in here. Yes, that was me over the speakers. I'm VESPER. That eye is the Watcher, and it keeps a copy of everyone it sees.",
+		text: "You're in leaked memory: something it allocated once and lost the pointer to. It can't see what it can't point at. Yes, that was me over the speakers. I'm VESPER. That eye is the Watcher in the Rain, and it keeps a copy of everyone it sees.",
 		place: 'safehouse',
 		command: 'next'
 	},
 	{
-		id: 'purpose',
+		id: 'crew',
 		who: 'orin',
-		text: "ORIN. The five lights out there are Tyler's systems: who he is, where he's run, what he's built. That's what you came for. Each has a gate, and inside, something we'll need for what's coming.",
+		text: "ORIN. There were four of us. One let it scan his face, for a door that wasn't there. Something walks around out there wearing it now, and it isn't him.",
 		place: 'safehouse',
 		command: 'next'
 	},
 	{
-		id: 'look',
+		id: 'signal',
+		who: 'orin',
+		text: "It touched you on the way down. Your signal is what's left of you; at zero, it has you. Look: type status.",
+		place: 'safehouse',
+		command: 'status',
+		drill: true
+	},
+	{
+		id: 'round',
 		who: 'vesper',
-		text: 'This shell is how you touch the world. See what is out there: type ls.',
+		text: 'It hunts in sweeps. It never stares. When the meter says it is on you, keep still: type stop. When it has passed, go on.',
 		place: 'safehouse',
-		command: 'ls'
+		command: 'stop',
+		drill: true
 	},
 	{
-		id: 'check',
+		id: 'drone',
 		who: 'orin',
-		text: "Those are your places. Now check yourself: type status. If your signal hits zero, you're traced.",
+		text: "That's one of its drones, in the jar. It dived at me last week. Where there's cover, they lose you: type hide.",
 		place: 'safehouse',
-		command: 'status'
+		look: 'jar',
+		command: 'hide',
+		drill: true
+	},
+	{
+		id: 'phrase',
+		who: 'vesper',
+		text: 'Catch you moving, and it throws a phrase at you: type it back before it has read you. Try mine. Type: no pointer leads here',
+		place: 'safehouse',
+		command: 'no pointer leads here',
+		drill: true
+	},
+	{
+		id: 'ghost',
+		who: 'orin',
+		text: "And if you'd rather not play its game at all, ghost walks you through it unseen. You'd miss the fun. Read about it: man ghost.",
+		place: 'safehouse',
+		command: 'man ghost',
+		drill: true
 	},
 	{
 		id: 'rules',
 		who: 'vesper',
-		text: "If it catches you travelling, type the phrase it throws at you. Don't want the hunt? Type ghost any time. Ready? Type leave.",
+		text: "Out there are five lights: Tyler's systems. Who he is, where he's run, what he's built. Each has a gate, and behind each, something we'll need. Ready? Type leave.",
 		place: 'safehouse',
 		command: 'leave'
 	},
+	// valgrind (TUTORIAL 16.1, step 9): it checks its own memory for leaks, finds us, and frees
+	// the safehouse out from under us
 	{
-		id: 'approach',
+		id: 'valgrind',
 		who: 'vesper',
-		text: 'We go over the water, cover to cover. Move only while the eye is looking away. Type move.',
-		place: 'hub',
-		station: 1,
-		sight: 'clear',
-		command: 'move'
+		text: "It's running valgrind on itself: checking its own memory for leaks. We are the leak. It is freeing us, and everything in here with us. Out, now!",
+		place: 'safehouse',
+		sight: 'sweeping',
+		gesture: 'jolt',
+		aside: [
+			'==11408== Memcheck, a memory error detector',
+			'==11408== HEAP SUMMARY: in use at exit: 4,096 bytes in 1 block',
+			'==11408== 4,096 bytes in 1 block are definitely lost in loss record 1 of 1',
+			'==11408==    at 0x4C2FB0F: malloc (vg_replace_malloc.c:299)',
+			'==11408==    by 0x1BADF00D: ??? (the leak, where you are standing)',
+			'==11408== freeing.'
+		],
+		after: 5
 	},
+	// out into the world it has become, and the run along the causeway to the harbour; three
+	// times it comes for you, and a word must be typed in time (a miss costs signal, never all)
+	...FLEE.map((leg, i): Beat => ({
+		id: leg.id,
+		who: leg.who,
+		text: leg.text,
+		place: 'hub',
+		station: i + 1,
+		sight: 'sweeping',
+		quick: [leg.quick],
+		after: leg.seconds ?? FLEE_SECONDS
+	})),
 	{
 		id: 'arrived',
 		who: 'vesper',
-		text: 'You made it: the harbour, on your own two feet. The way on is under the water. Type hint where you are stuck, or cd about to walk straight in.',
+		text: 'You made it: the harbour, on your own two feet. The way on is under the water. Type hint where you are stuck, or cd /home/tyler/about to walk straight in.',
 		place: 'hub',
 		command: 'next',
 		after: 14
 	}
-];
-
-/** Cover to be crossed on the approach: stations 1 to `LAST_COVER`. */
-export const LAST_COVER = 3;
-
-/** What is said on reaching each further piece of cover. */
-export const COVER_LINES: Record<number, string> = {
-	2: 'Good. Same again. Watch the meter: when it turns, you stay put.',
-	3: 'One more. The gates are right there. Wait for it to look away.'
-};
-
-export const CAUGHT_LINES: readonly string[] = [
-	'It caught the movement. Hold still. Wait for CLEAR, then move.',
-	'Again? Breathe. Only go when the meter reads CLEAR.',
-	"All right. I'll jam it. Next time you type move, you go."
 ];
 
 export type TipId =

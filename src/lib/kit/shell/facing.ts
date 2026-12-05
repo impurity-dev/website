@@ -3,7 +3,7 @@
  * file or directory being named, or somewhere being walked to. The surer the typing, the further
  * the head has come round.
  */
-import { childPath, lookup, realmOf, resolvePath } from '$lib/content/fs';
+import { childPath, lookup, OWNER_HOME, realmOf, resolvePath } from '$lib/content/fs';
 import { HUB_ID } from '$lib/content/locations';
 
 export type Facing = {
@@ -49,8 +49,9 @@ export const facingFor = (
 	if (matches.length !== 1) return undefined;
 	const path = childPath(folder, matches[0].name);
 	const strength = sure(partial.length, matches[0].name.length);
-	// from outside, a place is its door; and there is no turning to where you already are
-	if (folder === '/' && matches[0].kind === 'dir') {
+	// from outside, a place is its door (a section of the owner's home); and there is no turning
+	// to where you already are
+	if (folder === OWNER_HOME && matches[0].kind === 'dir') {
 		const realm = realmOf(path);
 		return realm === cwd || cwd !== HUB_ID ? undefined : { what: realm, strength };
 	}

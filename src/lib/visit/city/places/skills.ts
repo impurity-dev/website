@@ -3,7 +3,7 @@
  * round it a pod for each family of skills, holding one bead for every skill in it.
  */
 import type { SceneContext } from '@babylonjs/lite';
-import { childPath, lookup, type FsDir } from '$lib/content/fs';
+import { childPath, lookup, type FsDir, sectionPath } from '$lib/content/fs';
 import { RESUME, type SkillGroup } from '$lib/content/resume';
 import type { Rgb } from '$lib/content/locations';
 import type { ShaderManager } from '$lib/engine/shaders/manager';
@@ -23,7 +23,7 @@ export const SKILLS_THEME: RealmTheme = {
 	clearColor: [0.002, 0.016, 0.006]
 };
 
-const ROOT = '/skills';
+const ROOT = sectionPath('skills');
 const STRAND: Rgb = [0.02, 0.09, 0.04];
 const RUNG: Rgb = [0.1, 0.5, 0.2];
 const DECK: Rgb = [0.022, 0.05, 0.03];

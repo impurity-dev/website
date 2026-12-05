@@ -40,7 +40,8 @@ export const BEAT_SOUNDS: Partial<Record<string, Effect>> = {
 	seen: 'flood',
 	cliff: 'crack',
 	fall: 'dive',
-	through: 'portal'
+	through: 'portal',
+	valgrind: 'intercept'
 };
 
 /** The music for each mood of the visit (`app/atmosphere.ts`). */

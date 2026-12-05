@@ -229,6 +229,9 @@ const walking = <S extends string, R>(
  * What a line does in a place, standing at `here`; nothing if it is not a word of the place's
  * (it is left to whoever asked).
  */
+/** Words that read the machine's own tree when given one of its paths. */
+const MACHINE_WORDS = ['ls', 'cat', 'tree', 'find', 'grep'];
+
 export const respond = <S extends string, R>(
 	def: PlaceDef<S, R>,
 	here: S,
@@ -245,6 +248,9 @@ export const respond = <S extends string, R>(
 		...more
 	});
 	const fail = (error: string, more: Partial<Response<S, R>> = {}) => say([], { error, ...more });
+	// a path of the machine (`/home`, `~tyler/...`), not one of this place's: the shell's to answer
+	const machine = (w: string) => /^[/~]/.test(w) && !w.startsWith(`/${def.id}`);
+	if (MACHINE_WORDS.includes(name) && args.some(machine)) return undefined;
 	const act = def.acts?.[name];
 	if (act) {
 		const done = act({

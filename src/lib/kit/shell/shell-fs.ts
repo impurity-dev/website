@@ -12,11 +12,12 @@ import {
 	parentPath,
 	realmOf,
 	resolvePath,
+	sectionPath,
 	walk,
 	type FsDir,
 	type FsNode
 } from '$lib/content/fs';
-import { getLocation, HUB_ID, LOCATIONS, locationPath } from '$lib/content/locations';
+import { getLocation, HUB_ID, locationPath } from '$lib/content/locations';
 import type { Command, Terminal } from './terminal';
 import type { NavigationState } from './commands';
 
@@ -53,6 +54,11 @@ export type SystemHost = {
 	 * you are already in.
 	 */
 	leave?: Partial<Record<Exit, () => void>>;
+	/**
+	 * Whether a path may not be read yet (the owner's home, until the opening is over): the
+	 * shell says so as Linux does, `Permission denied`. None: everything may be read.
+	 */
+	denied?: (path: string) => boolean;
 	/**
 	 * The machine the city runs on has paths of its own (`/etc`, `/mnt`, `/dev`, `/var`), apart
 	 * from the résumé's: `ls` and `cat` ask it about those.
@@ -103,19 +109,30 @@ export const createFsCommands = (
 	const entry = (node: FsNode, path: string) => {
 		const name = node.kind === 'dir' ? `${node.name}/` : node.name;
 		if (node.kind !== 'dir' || !node.note) return name;
-		const here = path === `/${state.cwd}` ? ' <' : '';
+		const here = path === sectionPath(state.cwd) ? ' <' : '';
 		return `${name.padEnd(24)} ${node.note}${here}`;
 	};
 
-	/** Where `cd` would go, accepting a destination's bare name from anywhere. */
-	const destination = (input: string | undefined) => {
-		const path = at(input ?? '/');
-		if (find(path) || !input || input.includes('/')) return path;
-		const name = input.toLowerCase();
-		return LOCATIONS.some((l) => l.id === name) ? `/${name}` : path;
+	/** Where `cd` would go: the path it names (no section by its bare name: full paths, owner 2026-12-05), or home. */
+	const destination = (input: string | undefined) => at(input ?? '~');
+
+	/** Whether `path` may not be read yet. */
+	const shut = (path: string) => host.denied?.(path) ?? false;
+	/** What is under `path` to walk, leaving out what may not be read (and saying so). */
+	const walkable = (from: string, all: boolean, said: (path: string) => void) => {
+		const out = walk(from, all, root).filter(({ path }) => !shut(path));
+		const closed = walk(from, true, root).find(({ path }) => shut(path) && !shut(parentPath(path)));
+		if (closed) said(closed.path);
+		return out;
 	};
 
 	const MAN: Record<string, string[]> = {
+		ghost: [
+			'ghost',
+			'Walk unseen: the Watcher cannot challenge you or cost you signal while it is on.',
+			'Type it again to come back. Nothing in the site is behind it either way; you only miss',
+			'the hunt.'
+		],
 		mount: [
 			'mount [<device>] <directory>',
 			'Attach a disk to a directory, so that its files appear there. With one argument,',
@@ -289,6 +306,9 @@ export const createFsCommands = (
 				if (rest.length > 1) return fail('ls: one path at a time');
 				if (rest[0] && host.hub?.owns(rest[0])) return ok(args);
 				if (rest[0] && !find(at(rest[0]))) return fail(`ls: ${rest[0]}: no such file or directory`);
+				const path = rest[0] ? at(rest[0]) : state.dir;
+				if (shut(path))
+					return fail(`ls: cannot open directory '${rest[0] ?? path}': Permission denied`);
 				return ok(args);
 			},
 			run: (args) => {
@@ -320,8 +340,9 @@ export const createFsCommands = (
 									: 'cd: ~/resume: you are already on the plain résumé'
 							);
 				const node = find(destination(args[0]));
-				if (!node) return fail(`cd: no such destination: ${args[0]} (try 'ls')`);
+				if (!node) return fail(`cd: ${args[0]}: no such file or directory (try 'ls')`);
 				if (node.kind === 'file') return fail(`cd: ${args[0]}: not a directory (try 'cat')`);
+				if (shut(destination(args[0]))) return fail(`bash: cd: ${args[0]}: Permission denied`);
 				return ok(args);
 			},
 			run: ([arg]) => {
@@ -359,6 +380,7 @@ export const createFsCommands = (
 					if (!matches.length || !find(matches[0])) return fail(`cat: ${arg}: no such file`);
 					if (matches.some((m) => find(m)!.kind === 'dir'))
 						return fail(`cat: ${arg}: is a directory (try 'ls')`);
+					if (matches.some(shut)) return fail(`cat: ${arg}: Permission denied`);
 				}
 				return ok(args);
 			},
@@ -382,25 +404,30 @@ export const createFsCommands = (
 			parse: (args) => {
 				const { rest } = flags(args);
 				if (rest.length > 1) return fail('tree: one path at a time');
-				return !rest[0] || find(at(rest[0]))?.kind === 'dir'
-					? ok(args)
-					: fail(`tree: ${rest[0]}: not a directory`);
+				if (rest[0] && find(at(rest[0]))?.kind !== 'dir')
+					return fail(`tree: ${rest[0]}: not a directory`);
+				if (shut(rest[0] ? at(rest[0]) : state.dir))
+					return fail(`tree: ${rest[0] ?? state.dir}: Permission denied`);
+				return ok(args);
 			},
 			run: (args) => {
 				const { flags: f, rest } = flags(args);
 				const path = rest[0] ? at(rest[0]) : state.dir;
 				terminal.print(path);
-				const draw = (folder: FsDir, indent: string) => {
+				const draw = (folder: FsDir, here: string, indent: string) => {
 					const shown = folder.children.filter((c) => f.includes('a') || !isHidden(c.name));
 					shown.forEach((child, i) => {
 						const last = i === shown.length - 1;
+						const at = childPath(here, child.name);
+						const closed = child.kind === 'dir' && shut(at);
 						terminal.print(
-							`${indent}${last ? '└─ ' : '├─ '}${child.name}${child.kind === 'dir' ? '/' : ''}`
+							`${indent}${last ? '└─ ' : '├─ '}${child.name}${child.kind === 'dir' ? '/' : ''}${closed ? '  [error opening dir]' : ''}`
 						);
-						if (child.kind === 'dir') draw(child, `${indent}${last ? '   ' : '│  '}`);
+						if (child.kind === 'dir' && !closed)
+							draw(child, at, `${indent}${last ? '   ' : '│  '}`);
 					});
 				};
-				draw(find(path) as FsDir, '');
+				draw(find(path) as FsDir, path, '');
 			}
 		},
 		find: {
@@ -408,9 +435,9 @@ export const createFsCommands = (
 			parse: (args) => (args.length === 1 ? ok(args) : fail('usage: find <name>')),
 			run: ([wanted]) => {
 				const needle = wanted.toLowerCase().replace(/\*/g, '');
-				const matches = walk('/', true, root).filter(({ node }) =>
-					node.name.toLowerCase().includes(needle)
-				);
+				const matches = walkable('/', true, (closed) =>
+					terminal.print(`find: '${closed}': Permission denied`)
+				).filter(({ node }) => node.name.toLowerCase().includes(needle));
 				matches.forEach(({ path, node }) =>
 					terminal.print(node.kind === 'dir' ? `${path}/` : path)
 				);
@@ -424,7 +451,10 @@ export const createFsCommands = (
 				const { rest } = flags(args);
 				if (!rest.length) return fail('usage: grep <text> [path]');
 				const where = rest.length > 1 ? rest.at(-1)! : undefined;
-				return !where || find(at(where)) ? ok(args) : fail(`grep: ${where}: no such directory`);
+				if (where && !find(at(where))) return fail(`grep: ${where}: no such directory`);
+				if (shut(where ? at(where) : state.dir))
+					return fail(`grep: ${where ?? state.dir}: Permission denied`);
+				return ok(args);
 			},
 			run: (args) => {
 				const { rest } = flags(args);
@@ -434,7 +464,12 @@ export const createFsCommands = (
 					.replace(/^["']|["']$/g, '')
 					.toLowerCase();
 				const node = find(where)!;
-				const files = node.kind === 'file' ? [{ path: where, node }] : walk(where, false, root);
+				const files =
+					node.kind === 'file'
+						? [{ path: where, node }]
+						: walkable(where, false, (closed) =>
+								terminal.print(`grep: ${closed}: Permission denied`)
+							);
 				const hits = files.flatMap(({ path, node: f }) =>
 					f.kind === 'file'
 						? f.lines

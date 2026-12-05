@@ -76,9 +76,9 @@
 		</div>
 	</nav>
 
-	<main id="top" data-path="/">
+	<main id="top" data-path="/home/tyler">
 		<header>
-			<div class="who" data-path="/about/profile.txt">
+			<div class="who" data-path="/home/tyler/about/profile.txt">
 				<p class="cmd">whoami</p>
 				<h1>{profile.name}<span class="cursor" aria-hidden="true"></span></h1>
 				<p class="role">{profile.headline}</p>
@@ -137,7 +137,7 @@
 		</section>
 
 		{#if resume.distributed.length}
-			<section id="distributed" data-path="/about/distributed-systems.md">
+			<section id="distributed" data-path="/home/tyler/about/distributed-systems.md">
 				<p class="cmd">cat distributed-systems/*.md</p>
 				<h2>Distributed systems, in production</h2>
 				<ul class="evidence">
@@ -153,7 +153,7 @@
 		{/if}
 
 		{#if resume.expertise.length}
-			<section id="expertise" data-path="/about/expertise.txt">
+			<section id="expertise" data-path="/home/tyler/about/expertise.txt">
 				<p class="cmd">ls core-expertise/</p>
 				<h2>Core expertise</h2>
 				<ul class="expertise">
@@ -165,12 +165,12 @@
 		{/if}
 
 		{#if resume.experience.length}
-			<section id="experience" data-path="/experience">
+			<section id="experience" data-path="/home/tyler/experience">
 				<p class="cmd">git log --career</p>
 				<h2>Experience</h2>
 				<ol class="history">
 					{#each resume.experience as job, i (`${job.company} ${job.period}`)}
-						<li data-path="/experience/{vaults[i]}">
+						<li data-path="/home/tyler/experience/{vaults[i]}">
 							<div class="head">
 								<h3>{job.role} <span>@ {job.company}</span></h3>
 								<p class="when">
@@ -194,12 +194,12 @@
 		{/if}
 
 		{#if resume.projects.length}
-			<section id="projects" data-path="/projects">
+			<section id="projects" data-path="/home/tyler/projects">
 				<p class="cmd">ls -l projects/</p>
 				<h2>Selected projects</h2>
 				<ul class="projects">
 					{#each resume.projects as project (project.name)}
-						<li data-path="/projects/{slug(project.name)}">
+						<li data-path="/home/tyler/projects/{slug(project.name)}">
 							<p class="path">{slug(project.name)}/</p>
 							<h3>{project.name}</h3>
 							<p>{project.description}</p>
@@ -215,12 +215,12 @@
 		{/if}
 
 		{#if resume.skills.length}
-			<section id="skills" data-path="/skills">
+			<section id="skills" data-path="/home/tyler/skills">
 				<p class="cmd">cat skills.yaml</p>
 				<h2>Technical skills</h2>
 				<dl class="skills">
 					{#each resume.skills as group (group.category)}
-						<div data-path="/skills/{slug(group.label)}.txt">
+						<div data-path="/home/tyler/skills/{slug(group.label)}.txt">
 							<dt>{group.category}:</dt>
 							<dd>
 								<ul>
@@ -236,12 +236,12 @@
 		{/if}
 
 		{#if credentials}
-			<section id="credentials" data-path="/about">
+			<section id="credentials" data-path="/home/tyler/about">
 				<p class="cmd">verify --credentials</p>
 				<h2>Credentials</h2>
 				<div class="credentials">
 					{#if resume.education.length}
-						<div data-path="/about/education.txt">
+						<div data-path="/home/tyler/about/education.txt">
 							<h3>Education</h3>
 							<ul>
 								{#each resume.education as entry (`${entry.degree} ${entry.school}`)}
@@ -254,7 +254,7 @@
 						</div>
 					{/if}
 					{#if resume.certifications.length}
-						<div data-path="/about/certifications.txt">
+						<div data-path="/home/tyler/about/certifications.txt">
 							<h3>Certifications</h3>
 							<ul>
 								{#each resume.certifications as entry (entry.name)}
@@ -264,7 +264,7 @@
 						</div>
 					{/if}
 					{#if resume.publications.length}
-						<div data-path="/about/publications.txt">
+						<div data-path="/home/tyler/about/publications.txt">
 							<h3>Publications</h3>
 							<ul>
 								{#each resume.publications as entry (entry.title)}
@@ -277,7 +277,7 @@
 						</div>
 					{/if}
 					{#if resume.awards.length}
-						<div data-path="/about/awards.txt">
+						<div data-path="/home/tyler/about/awards.txt">
 							<h3>Awards</h3>
 							<ul>
 								{#each resume.awards as entry (entry.title)}
@@ -290,7 +290,7 @@
 			</section>
 		{/if}
 
-		<footer data-path="/contact">
+		<footer data-path="/home/tyler/contact">
 			<p class="cmd">./contact --now</p>
 			<div class="calls">
 				{#each resume.contact as contact (contact.label)}

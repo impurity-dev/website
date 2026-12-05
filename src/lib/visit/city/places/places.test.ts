@@ -142,7 +142,7 @@ describe.each(directories)('looking round %s', (dir, layout) => {
 
 describe('reading a file', () => {
 	const layout = layouts.experience;
-	const dir = '/experience/oracle';
+	const dir = '/home/tyler/experience/oracle';
 	const file = `${dir}/role.txt`;
 	const object = layout.props.find((p) => p.path === file)!;
 
@@ -181,7 +181,7 @@ describe('what stands where', () => {
 	it('has a vault for every job, newest nearest, opening from alternate sides', () => {
 		const vaults = vaultPlaces();
 		expect(vaults.map((v) => v.path)).toEqual(
-			jobSlugs(RESUME.experience).map((s) => `/experience/${s}`)
+			jobSlugs(RESUME.experience).map((s) => `/home/tyler/experience/${s}`)
 		);
 		vaults.slice(1).forEach((v, i) => {
 			expect(v.x).toBeGreaterThan(vaults[i].x);
@@ -197,7 +197,7 @@ describe('what stands where', () => {
 		expect(tenure('2018')).toBe(1);
 		const vaults = vaultPlaces();
 		const tablets = (n: number) =>
-			fileVoxels('/experience/oracle/highlights.log', vaults, n).length;
+			fileVoxels('/home/tyler/experience/oracle/highlights.log', vaults, n).length;
 		expect(tablets(3) - tablets(2)).toBe(21);
 	});
 
@@ -228,7 +228,7 @@ describe('PlaceRealm', () => {
 		for (let t = 0; t < seconds; t += 0.1) r.update(0.1);
 	};
 	const labels = (r: ReturnType<typeof realm>) => r.markers().map((m) => m.label);
-	const ORACLE = '/experience/oracle';
+	const ORACLE = '/home/tyler/experience/oracle';
 
 	it('is made larger on the lattice, and everything it says of itself with it', () => {
 		const r = realm();
@@ -266,11 +266,11 @@ describe('PlaceRealm', () => {
 		vi.mocked(updateStorageBuffer).mockClear();
 		r.focus(ORACLE, `${ORACLE}/role.txt`);
 		wait(r, 2);
-		const note = group('/experience/.note') * 4;
+		const note = group('/home/tyler/experience/.note') * 4;
 		expect(last()[note + 1]).toBe(0);
 		expect(last()[group(`${ORACLE}/role.txt`) * 4]).toBeGreaterThan(0.6);
 		expect(last()[group(`${ORACLE}/details.log`) * 4]).toBeLessThan(0.1);
-		r.ping(['/experience/.note']);
+		r.ping(['/home/tyler/experience/.note']);
 		wait(r, 0.2);
 		expect(last()[note + 1]).toBe(1);
 	});
@@ -293,7 +293,7 @@ describe('PlaceRealm', () => {
 	it('walks the view over to where the shell goes', () => {
 		const r = realm();
 		const before = r.rig(0).target;
-		r.focus('/experience/liberty-mutual-2018');
+		r.focus('/home/tyler/experience/liberty-mutual-2018');
 		wait(r, 6);
 		expect(r.rig(0).target[0]).toBeGreaterThan(before[0] + 20);
 	});
@@ -301,7 +301,7 @@ describe('PlaceRealm', () => {
 	it('keeps hidden things out of the world until they are turned up', () => {
 		const r = realm();
 		expect(labels(r)).not.toContain('.note');
-		r.ping(['/experience/.note']);
+		r.ping(['/home/tyler/experience/.note']);
 		wait(r, PING_SECONDS + 1);
 		// found once, it stays found
 		expect(labels(r)).toContain('.note');
@@ -310,10 +310,10 @@ describe('PlaceRealm', () => {
 	it('lights what is pinged for a while, and ignores what belongs elsewhere', () => {
 		const r = realm();
 		r.focus(ORACLE);
-		const far = '/experience/liberty-mutual/highlights.log';
-		r.ping([far, '/skills/languages.txt']);
+		const far = '/home/tyler/experience/liberty-mutual/highlights.log';
+		r.ping([far, '/home/tyler/skills/languages.txt']);
 		expect(r.markers().find((m) => m.path === far)?.state).toBe('pinged');
-		expect(r.markers().some((m) => m.path.startsWith('/skills'))).toBe(false);
+		expect(r.markers().some((m) => m.path.startsWith('/home/tyler/skills'))).toBe(false);
 		wait(r, PING_SECONDS + 1);
 		expect(r.markers().some((m) => m.path === far)).toBe(false);
 	});
@@ -380,8 +380,8 @@ describe('on your own feet in a place', () => {
 		let taken = 0;
 		while (r.step('forward') && taken < 20) taken++;
 		expect(taken).toBe(ROAM / STEP - 1);
-		r.focus('/about', '/about/profile.txt');
-		r.focus('/about');
+		r.focus('/home/tyler/about', '/home/tyler/about/profile.txt');
+		r.focus('/home/tyler/about');
 		at().forEach((v, i) => expect(v).toBeCloseTo(start[i], 0));
 	});
 
@@ -389,7 +389,7 @@ describe('on your own feet in a place', () => {
 		const r = createAboutRealm(createFakeScene(), new ShaderManager(), seededRandom(2));
 		r.setActive(true);
 		let last = r.rig(0).position;
-		r.focus('/about', '/about/awards.txt');
+		r.focus('/home/tyler/about', '/home/tyler/about/awards.txt');
 		for (let t = 0; t < 4; t += 1 / 60) {
 			r.update(1 / 60);
 			const now = r.rig(t).position;
@@ -402,20 +402,20 @@ describe('on your own feet in a place', () => {
 		const r = createExperienceRealm(createFakeScene(), new ShaderManager(), seededRandom(3));
 		r.setActive(true);
 		expect(r.firstPerson).toBe(true);
-		expect(r.locate('/experience/oracle')).toBeDefined();
-		expect(r.locate('/experience/.note')).toBeUndefined();
-		expect(r.locate('/skills')).toBeUndefined();
-		const sight = r.sights().find((s) => s.key === '/experience/oracle')!;
-		expect(sight.command).toBe('cd /experience/oracle');
-		expect(sight.at).toEqual(r.locate('/experience/oracle'));
+		expect(r.locate('/home/tyler/experience/oracle')).toBeDefined();
+		expect(r.locate('/home/tyler/experience/.note')).toBeUndefined();
+		expect(r.locate('/home/tyler/skills')).toBeUndefined();
+		const sight = r.sights().find((s) => s.key === '/home/tyler/experience/oracle')!;
+		expect(sight.command).toBe('cd /home/tyler/experience/oracle');
+		expect(sight.at).toEqual(r.locate('/home/tyler/experience/oracle'));
 		const heat = () => {
 			const table = vi.mocked(updateStorageBuffer).mock.calls.at(-1)![2] as unknown as Float32Array;
 			const n = archiveLayout(seededRandom(3)).props.findIndex(
-				(p) => p.path === '/experience/oracle'
+				(p) => p.path === '/home/tyler/experience/oracle'
 			);
 			return table[(n + 1) * 4];
 		};
-		r.regard('/experience/oracle', 1);
+		r.regard('/home/tyler/experience/oracle', 1);
 		for (let t = 0; t < 2; t += 0.1) r.update(0.1);
 		expect(heat()).toBeGreaterThan(0.6);
 		r.regard(undefined, 0);

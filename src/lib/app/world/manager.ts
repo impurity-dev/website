@@ -42,7 +42,8 @@ export class ViewportManager {
 
 	/** Turn the head to what the opening says is looked at. */
 	private regard = ({ place, thing }: { place: Place; thing: string | undefined }) => {
-		if (place === 'arcade') this.controller.glanceWithin(thing);
+		// in a place of its own (the arcade, the safehouse), the place turns the head itself
+		if (place === 'arcade' || place === 'safehouse') this.controller.glanceWithin(thing, place);
 		else this.controller.direct(thing as Regard | undefined);
 	};
 

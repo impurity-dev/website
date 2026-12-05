@@ -13,7 +13,7 @@ import {
 import type { OpeningEvents, StoryEvents } from './messages';
 import { Watcher } from '$lib/kit/watcher/watcher';
 import { directStory } from './direct';
-import { BEATS, LAST_COVER, TIPS, CAUGHT_LINES } from './script';
+import { BEATS, TIPS, SPEAKERS } from './script';
 import {
 	FALL_SECONDS,
 	LEG_SECONDS,
@@ -26,7 +26,6 @@ import {
 } from '$lib/visit/street';
 import { Story, type StoryFact } from './story';
 import type { ArcadeState as Floor } from '$lib/visit/arcade';
-import { MERCY, sightAt, SWEEP, SWEEP_PERIOD } from '$lib/kit/stealth/sweep';
 
 /** Type a line, and hear what the opening told the world about it. */
 const type = (story: Story, line: string, unseen = false) => {
@@ -71,10 +70,6 @@ const upTo = (story: Story, id: string) => {
 };
 
 describe('the opening', () => {
-	it('has something to say each time you are caught, until the crew covers for you', () => {
-		expect(CAUGHT_LINES).toHaveLength(MERCY);
-	});
-
 	it('begins on the train coming in, then the platform, then down to the street', () => {
 		const story = new Story();
 		const facts: StoryFact[] = [];
@@ -169,38 +164,35 @@ describe('the opening', () => {
 		expect(aside).toMatchObject({ type: 'said', show: true });
 	});
 
-	it('asks before cd takes you out of the tutorial, and yes ends it and goes in', () => {
+	it('refuses cd into the owner’s home anywhere in the opening, as Linux does', () => {
 		for (const [where, line] of [
-			['roam', 'cd about'],
-			['arcade', 'cd ~/skills'],
-			['leave', 'cd /projects']
+			['roam', 'cd /home/tyler/about'],
+			['arcade', 'cd ~tyler/skills'],
+			['leave', 'cd /home/tyler'],
+			['chase2', 'cd /home/tyler/projects'],
+			['safe', 'cd ../tyler/experience']
 		] as const) {
 			const story = new Story();
 			upTo(story, where);
-			const asked = type(story, line);
-			expect(asked.reply).toEqual({ handled: true });
-			const id = line.split('/').pop()!.replace('cd ', '');
-			expect(asked.facts).toContainEqual({
-				type: 'asked',
-				question: expect.stringMatching(new RegExp(`^leave the (street|arcade) for ${id}\\?$`)),
-				then: ['skip tutorial', `cd ${id}`]
-			});
-			// nothing has happened yet: it is only a question
+			const refused = type(story, line);
+			expect(refused.reply, line).toEqual({ handled: true });
+			expect(refused.error).toBe(`bash: cd: ${line.slice(3)}: Permission denied`);
+			expect(refused.lines.join(' ')).toMatch(/'skip tutorial' goes straight there/);
+			// nothing has moved
 			expect(story.snapshot().beat).toBe(where);
-			// what yes types: the tutorial ends, and the shell takes the cd
-			story.command('skip tutorial');
-			expect(story.active).toBe(false);
-			expect(story.command(`cd ${id}`)).toEqual({ handled: false });
+			expect(story.active).toBe(true);
 		}
 	});
 
-	it('lets cd go straight in once the turn has begun', () => {
+	it('takes no bare section name for a way in, and leaves other cds alone', () => {
 		const story = new Story();
-		upTo(story, 'notice');
-		const went = type(story, 'cd experience');
-		expect(went.reply).toEqual({ handled: false });
-		expect(went.facts.some((f) => f.type === 'asked')).toBe(false);
-		expect(story.active).toBe(false);
+		upTo(story, 'roam');
+		// the street's own spots are the street's; a section's bare name is nothing to it
+		expect(type(story, 'cd skills').error).toBeDefined();
+		expect(story.snapshot().beat).toBe('roam');
+		// once the opening is over, the shell has it
+		story.command('skip tutorial');
+		expect(story.command('cd /home/tyler/skills')).toEqual({ handled: false });
 	});
 
 	it('plays the turn quickly on skip in the tutorial, then goes off the edge', () => {
@@ -598,14 +590,13 @@ describe('the opening', () => {
 		expect(story.snapshot().place).toBe('safehouse');
 	});
 
-	it('walks the whole way from the safehouse, over the cover, to the hub', () => {
+	it('walks the whole way from the train, through the safehouse, and runs the causeway to the hub', () => {
 		const story = new Story();
 		const places: string[] = [];
 		story.onFact((f) => {
 			if (f.type === 'stood') places.push(`${f.place}:${f.station ?? '-'}`);
 		});
-		upTo(story, 'approach');
-		for (let i = 0; i < LAST_COVER; i++) story.command('move');
+		upTo(story, 'arrived');
 		expect(story.snapshot()).toMatchObject({ beat: 'arrived', place: 'hub' });
 		expect(story.where().station).toBeUndefined();
 		story.command('next');
@@ -633,17 +624,112 @@ describe('the opening', () => {
 		]);
 	});
 
+	it('briefs you in leaked memory on how to evade it, a drill at a time, VESPER naming it', () => {
+		const story = new Story();
+		upTo(story, 'safe');
+		expect(story.snapshot()).toMatchObject({ place: 'safehouse' });
+		expect(story.snapshot().message?.text).toMatch(/leaked memory/);
+		expect(story.snapshot().message?.text).toMatch(/the Watcher in the Rain/);
+		const order: string[] = [];
+		const looked: unknown[] = [];
+		story.onFact((f) => {
+			if (f.type === 'regarded') looked.push(f.thing);
+		});
+		for (let i = 0; i < 12 && story.snapshot().beat !== 'valgrind'; i++) {
+			order.push(story.snapshot().beat!);
+			const passed = story.command(story.snapshot().command!);
+			// the shell's own commands still run: status, man
+			if (['signal', 'ghost'].includes(order.at(-1)!)) expect(passed).toEqual({ handled: false });
+		}
+		expect(order).toEqual(['safe', 'crew', 'signal', 'round', 'drone', 'phrase', 'ghost', 'rules']);
+		// the drone beat turns your head to the jar it is kept in
+		expect(looked).toContain('jar');
+		// practice can never cost signal
+		expect(BEATS.filter((b) => b.drill).map((b) => b.command)).toEqual([
+			'status',
+			'stop',
+			'hide',
+			'no pointer leads here',
+			'man ghost'
+		]);
+	});
+
+	it('has WINSLOW, the recruiter’s butler, talk you in, and something else talk through him once the eye turns', () => {
+		const by = (id: string) => BEATS.find((b) => b.id === id)!.who;
+		for (const id of ['ride', 'platform', 'roam', 'leave', 'stir'])
+			expect(by(id), id).toBe('butler');
+		for (const id of ['notice', 'chase1', 'chase2', 'chase3', 'chase4', 'chase5'])
+			expect(by(id), id).toBe('overrun');
+		expect(SPEAKERS.butler.name).toBe('WINSLOW');
+		expect(SPEAKERS.overrun.name).toBe('WINSLOW');
+		expect(SPEAKERS.overrun.role).not.toBe(SPEAKERS.butler.role);
+		// nothing in his words names it before the safehouse
+		for (const beat of BEATS.filter((b) => b.who === 'butler' || b.who === 'overrun'))
+			expect(beat.text).not.toMatch(/watcher/i);
+	});
+
+	it('is found by valgrind as you leave: the leak is freed, and out you go', () => {
+		const story = new Story();
+		upTo(story, 'rules');
+		const out = type(story, 'leave');
+		expect(story.snapshot()).toMatchObject({ beat: 'valgrind', place: 'safehouse' });
+		expect(out.lines.join('\n')).toMatch(/definitely lost/);
+		expect(out.facts).toContainEqual({ type: 'acted', gesture: 'jolt' });
+		wait(story, 5.1);
+		expect(story.snapshot()).toMatchObject({ beat: 'flee1', place: 'hub' });
+		expect(story.where().station).toBe(1);
+	});
+
+	it('runs the causeway a leg at a time, something coming at you on each, a word to type', () => {
+		const story = new Story();
+		upTo(story, 'flee1');
+		const facts: StoryFact[] = [];
+		story.onFact((f) => facts.push(f));
+		for (const [id, word, station] of [
+			['flee1', 'jump', 1],
+			['flee2', 'hide', 2],
+			['flee3', 'duck', 3]
+		] as const) {
+			expect(story.snapshot().beat).toBe(id);
+			expect(story.where().station).toBe(station);
+			const leg = BEATS.find((b) => b.id === id)!;
+			const at = leg.quick![0].at + 0.2;
+			wait(story, at);
+			expect(story.snapshot().quick?.word).toBe(word);
+			type(story, word);
+			expect(story.snapshot().quick).toBeUndefined();
+			wait(story, leg.after! - at);
+		}
+		// the first word waits out the warp from the safehouse (about four seconds)
+		expect(BEATS.find((b) => b.id === 'flee1')!.quick![0].at).toBeGreaterThan(4.2);
+		expect(story.snapshot().beat).toBe('arrived');
+		// all three twisted clear of: nothing struck
+		expect(facts.some((f) => f.type === 'advanced' && f.what === 'struck')).toBe(false);
+		expect(facts.filter((f) => f.type === 'acted' && f.deed?.verb === 'dodge')).toHaveLength(3);
+	});
+
+	it('goes straight to the harbour on skip during the run', () => {
+		const story = new Story();
+		upTo(story, 'flee2');
+		story.command('skip');
+		expect(story.active).toBe(false);
+	});
+
 	it('lets real commands run when it asks for them', () => {
 		const story = new Story();
-		upTo(story, 'look');
-		expect(story.command('ls')).toEqual({ handled: false });
-		expect(story.snapshot().beat).toBe('check');
+		upTo(story, 'signal');
+		expect(story.command('status')).toEqual({ handled: false });
+		expect(story.snapshot().beat).toBe('round');
 		expect(story.command('theme nord')).toEqual({ handled: false });
 		expect(type(story, 'cd /')).toMatchObject({
 			reply: { handled: true },
 			error: expect.any(String)
 		});
-		expect(type(story, 'dance').error).toContain("waiting for 'status'");
+		// a drill fumbled twice lets you on anyway
+		const twice = type(story, 'dance');
+		expect(twice.lines.join(' ')).toMatch(/close enough. \(it was 'stop'\)/);
+		expect(story.snapshot().beat).toBe('drone');
+		expect(type(story, 'dance').error).toContain("waiting for 'hide'");
 	});
 
 	it.each(BEATS.map((b) => b.id))('can be skipped at %s', (id) => {
@@ -668,71 +754,12 @@ describe('the opening', () => {
 	});
 });
 
-describe('the approach', () => {
-	it('sweeps: clear, then turning, then on you, and round again', () => {
-		expect(sightAt(0)).toBe('clear');
-		expect(sightAt(SWEEP.clear + 0.1)).toBe('turning');
-		expect(sightAt(SWEEP_PERIOD - 0.1)).toBe('sweeping');
-		expect(sightAt(SWEEP_PERIOD + 0.1)).toBe('clear');
-	});
-
-	it('catches a move while it is looking, and keeps you where you were', () => {
-		const story = new Story();
-		const events = vi.fn();
-		story.on(events);
-		upTo(story, 'approach');
-		wait(story, SWEEP.clear + SWEEP.turning + 0.3);
-		expect(type(story, 'move').error).toBe('it saw you move.');
-		expect(story.snapshot().sight).toBe('clear');
-		expect(story.where().station).toBe(1);
-		expect(events).toHaveBeenCalledWith('caught');
-	});
-
-	it.each([1, 2, 3])('is safe the instant it reads clear again, after %i sweeps', (rounds) => {
-		const story = new Story();
-		upTo(story, 'approach');
-		wait(story, SWEEP_PERIOD * rounds + 0.2);
-		expect(story.snapshot().sight).toBe('clear');
-		story.command('move');
-		expect(story.where().station).toBe(2);
-	});
-
-	it('forgives a move made just as it starts to turn', () => {
-		const story = new Story();
-		upTo(story, 'approach');
-		wait(story, SWEEP.clear + 0.3);
-		expect(story.snapshot().sight).toBe('turning');
-		story.command('move');
-		expect(story.where().station).toBe(2);
-	});
-
-	it('shows mercy after enough catches', () => {
-		const story = new Story();
-		upTo(story, 'approach');
-		for (let i = 0; i < MERCY; i++) {
-			wait(story, SWEEP.clear + SWEEP.turning);
-			story.command('move');
-		}
-		wait(story, SWEEP.clear + SWEEP.turning);
-		story.command('move');
-		expect(story.where().station).toBe(2);
-	});
-
-	it('cannot catch a ghost', () => {
-		const story = new Story();
-		upTo(story, 'approach');
-		wait(story, SWEEP.clear + SWEEP.turning + 0.3);
-		story.command('move', true);
-		expect(story.where().station).toBe(2);
-	});
-});
-
 describe('tips', () => {
 	it('says each once, only after the opening, and then goes quiet', () => {
 		const story = new Story();
 		inStreet(story);
 		story.notify('stirring');
-		expect(story.snapshot().message?.who).toBe('rig');
+		expect(story.snapshot().message?.who).toBe('butler');
 		story.skip();
 		story.notify('stirring');
 		expect(story.snapshot().message).toEqual(TIPS.stirring);
@@ -815,13 +842,19 @@ describe('directStory', () => {
 		expect(story.snapshot().suggest).toBe('take strip');
 	});
 
-	it('can never trace you, and hands over a full signal', () => {
+	it('can never trace you, missing every word of the fall and the run, and hands over a full signal', () => {
 		const { story, watcher } = setup();
-		upTo(story, 'approach');
-		for (let i = 0; i < 30; i++) {
-			wait(story, SWEEP.clear + 0.5);
-			if (story.snapshot().beat === 'approach') story.command('move');
+		upTo(story, 'cliff');
+		story.command('cd shutter');
+		// nothing typed when something comes: every attack lands (the briefing's drills answered)
+		for (let i = 0; i < 160 && story.snapshot().beat !== 'arrived'; i++) {
+			const { command, quick } = story.snapshot();
+			if (command && !quick) story.command(command);
+			else wait(story, 0.5);
 		}
+		expect(story.snapshot().beat).toBe('arrived');
+		expect(watcher.snapshot().integrity).toBeLessThan(100);
+		expect(watcher.snapshot().integrity).toBeGreaterThanOrEqual(40);
 		expect(watcher.snapshot().traced).toBe(false);
 		story.skip();
 		expect(watcher.snapshot()).toMatchObject({ integrity: 100, phase: 'dormant' });

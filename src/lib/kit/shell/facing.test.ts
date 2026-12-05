@@ -3,8 +3,8 @@ import { HUB_ID } from '$lib/content/locations';
 import { facingFor } from './facing';
 
 const places = ['harbour', 'edge', 'experience'];
-const hub = { cwd: HUB_ID, dir: '/', places };
-const archive = { cwd: 'experience', dir: '/experience', places };
+const hub = { cwd: HUB_ID, dir: '/home/tyler', places };
+const archive = { cwd: 'experience', dir: '/home/tyler/experience', places };
 
 describe('what the line being typed is about', () => {
 	it('turns to somewhere being walked to, more surely as it is spelt out', () => {
@@ -22,10 +22,14 @@ describe('what the line being typed is about', () => {
 	});
 
 	it('turns to the file or folder being named, from where the shell stands', () => {
-		expect(facingFor('cat READ', archive)?.what).toBe('/experience/README.txt');
-		expect(facingFor('cd ora', archive)?.what).toBe('/experience/oracle');
-		expect(facingFor('cat oracle/ro', archive)?.what).toBe('/experience/oracle/role.txt');
-		expect(facingFor('ls /experience/oracle/', archive)?.what).toBe('/experience/oracle');
+		expect(facingFor('cat READ', archive)?.what).toBe('/home/tyler/experience/README.txt');
+		expect(facingFor('cd ora', archive)?.what).toBe('/home/tyler/experience/oracle');
+		expect(facingFor('cat oracle/ro', archive)?.what).toBe(
+			'/home/tyler/experience/oracle/role.txt'
+		);
+		expect(facingFor('ls /home/tyler/experience/oracle/', archive)?.what).toBe(
+			'/home/tyler/experience/oracle'
+		);
 	});
 
 	it('from outside, turns to a place’s door; never to where you already are', () => {
@@ -33,10 +37,12 @@ describe('what the line being typed is about', () => {
 		expect(facingFor('cd experience', archive)).toBeUndefined();
 		expect(facingFor('cd ..', archive)).toBeUndefined();
 		expect(facingFor('cd skills', archive)).toBeUndefined();
+		// a door by its full path, from anywhere outside
+		expect(facingFor('cd /home/tyler/ski', { ...hub, dir: '/' })?.what).toBe('skills');
 	});
 
 	it('does not turn to what is hidden until it is being named', () => {
-		expect(facingFor('cat .n', archive)?.what).toBe('/experience/.note');
+		expect(facingFor('cat .n', archive)?.what).toBe('/home/tyler/experience/.note');
 		expect(facingFor('cat n', archive)).toBeUndefined();
 	});
 

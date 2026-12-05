@@ -832,8 +832,8 @@ Each ends in captures at both sizes and stops for the owner's judgement.
 | T7c  | The city coming alive from IRIS, transforming into the evil world (no separate sea), and the chase with `cd`, legs 1, 2 and 5, the shutter giving way                                           | built 2026-12-05, not committed, waiting on the owner |
 | T7d  | More city for the chase: the shotengai, the arches under the tracks, the station and its line, and the falling train (legs 3 and 4); prizes as tools                                            | built 2026-12-05, not committed, waiting on the owner |
 | T7e  | The fall: the cinematic, the typed quick-time events, voxel attacks and damage on a miss, the green portal under you and the green warp                                                         | built 2026-12-05, not committed, waiting on the owner |
-| T7f  | The safehouse in leaked memory, and the briefing (3.6) told there                                                                                                                               |                                                       |
-| T7g  | Valgrind: the safehouse collapses, and the run through the hostile world to the hub                                                                                                             |                                                       |
+| T7f  | The safehouse in leaked memory, and the briefing (3.6) told there                                                                                                                               | built 2026-12-05, not committed, waiting on the owner |
+| T7g  | Valgrind: the safehouse collapses, and the run through the hostile world to the hub                                                                                                             | built 2026-12-05, not committed, waiting on the owner |
 | T8   | Remove what these replace: the water roam, the causeway and the old approach (`shore.ts`, `approach.ts`'s stations), the separate flood; tests, docs, the final journey and a performance trace |                                                       |
 
 **The superseded T7b** (built 2026-12-05, not committed: the sea down the street, the green
@@ -955,6 +955,41 @@ wires`, then `cd stall · lanterns · vending`, then `cd machines · station · 
 - **Open:** the words and lines are drafts (VESPER's: "Don't look down. Things are going to
   come at you. When I say a word, type it. Don't think." and "Green is ours. Through!"). The
   ring's green is pale under the bloom.
+
+### 16.3.5 T7f as built (2026-12-05)
+
+- **The leak** (`visit/later/safehouse.ts`, `HIDEOUT` now THE LEAK, "no pointer leads here"):
+  an island of memory blocks with no walls, each block's header a thin line of our green, two
+  ragged layers under it; round it, at a distance, the live heap, blocks lit blue as they are
+  allocated and dark or red as they are freed, flickering, pointers strung between them and
+  none to the island; stray bytes rising out of the dark. The crew's corner stays: crates, two
+  racks, the table with the hub over it, and ORIN's jar with a drone in it.
+- **The briefing** (3.6, as drafted, the words Claude's): `safe` (VESPER: leaked memory, the
+  speakers were her, the Watcher in the Rain named), `crew` (ORIN: there were four), `signal`
+  (`status`), `round` (`stop`), `drone` (`hide`; the head turns to the jar), `phrase` (type
+  `no pointer leads here`), `ghost` (`man ghost`: read about it rather than switch it on),
+  `rules` (the five lights, `leave`). A drill fumbled twice lets you on; practice cannot cost
+  signal. Then the old approach over the water, until T7g.
+- **Open:** the meter is not shown in `round` and the jar's drone is too small to see; the
+  sweep and the drone diving are told, not shown.
+
+### 16.3.6 T7g as built (2026-12-05)
+
+- **Valgrind** (beat `valgrind`, after `leave` in the safehouse): the Watcher checks its own
+  memory for leaks; valgrind's own output prints in the log (`definitely lost in loss record 1
+of 1 ... by 0x1BADF00D: ??? (the leak, where you are standing)`), VESPER says it is freeing
+  us, and the island comes apart round you (`SafehouseRealm.beat`, `freed`), the warp out
+  finishing it.
+- **The run** (beats `flee1` to `flee3`, replacing the cover-to-cover approach over the water):
+  out in the world the city has become, all red and moving, you run the causeway station to
+  station; on each leg something comes at you and a word must be typed in time, as in the
+  fall: the sea standing up in a wave (`jump`), drones diving out of the rain (`hide`), the
+  eye's light coming down the causeway (`duck`). A miss costs signal, never all of it; the
+  first waits out the warp. Then the harbour, `arrived`, as before.
+- The approach's cover, its sweep meter and `move` are gone from the story and the channel
+  (its stations and cover cells in `visit/later/approach.ts` remain for T8 to clear).
+- **Open:** the wave, the drones' dive and the beam are told in words; the drones and the eye
+  are there, but nothing of the three is drawn coming at you yet.
 
 ### 16.4 Open, for the owner
 

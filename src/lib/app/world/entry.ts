@@ -300,8 +300,8 @@ export class EntryController extends Controller {
 	within = (spot: string) => this.realms.get(ARCADE_ID)?.focus?.(spot);
 
 	/** What the visitor looks at inside the arcade (nothing: back to what the spot is for). */
-	glanceWithin = (thing: string | undefined) =>
-		this.realms.get(ARCADE_ID)?.focus?.('', thing ?? '');
+	glanceWithin = (thing: string | undefined, realm: string = ARCADE_ID) =>
+		this.realms.get(realm)?.focus?.('', thing ?? '');
 
 	/** The shell is looking at a directory (and maybe reading a file in it). */
 	lookAt = ({ dir, file }: { dir: string; file: string | undefined }) => {

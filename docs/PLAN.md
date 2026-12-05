@@ -13,7 +13,9 @@ status reports are in git history.
 2. Nothing is dropped, replaced or postponed without the owner agreeing, asked first.
 3. Reports say done, not done or changed. Nothing is called heard or felt that was only
    measured or seen in a still.
-4. Content is never locked: `cd`, `skip`, `ghost`, `blackout` and `/resume` always work.
+4. Content is never locked: `skip`, `ghost`, `blackout` and `/resume` always work, and `cd` does
+   once the opening is over. (Owner, 2026-12-05: during the opening, `/home/tyler` is
+   `Permission denied`; `skip tutorial` and `/resume` are the ways there.)
 5. Claims about the owner come only from `src/lib/content/`.
 
 ## Where we are (2026-12-05, on `main`; history rewritten locally, not force-pushed)
@@ -53,7 +55,17 @@ status reports are in git history.
   chasm, three typed quick-time events (the city's voxels thrown at you, a tentacle; a miss
   costs signal), then a green portal under you, a voxel ring round a shader-drawn vortex whose
   light falls on the world (`docs/TUTORIAL.md` 16.3.4).
-- **Next: T7f**, the leaked-memory safehouse; then T7g valgrind, T8 cleanup.
+- **T7f built (2026-12-05), not committed, waiting on the owner:** the safehouse is an island
+  of leaked memory in the live heap, and the briefing teaches evading the Watcher in the Rain
+  in eight short beats (`docs/TUTORIAL.md` 16.3.5).
+- **T7g built (2026-12-05), not committed, waiting on the owner:** valgrind finds the leak and
+  frees the safehouse round you; you run the causeway through the hostile world, a typed word
+  on each leg, to the harbour (`docs/TUTORIAL.md` 16.3.6).
+- **Also built (2026-12-05), not committed:** the shell is a Linux tree, the résumé in
+  `/home/tyler`, `Permission denied` until the opening is over, full paths only; the break-in
+  is a recruiter booting WINSLOW's recruiting suite, and WINSLOW, its AI butler (one icon
+  everywhere), is the opening's guide until the eye turns and overruns him.
+- **Next: T8**, cleanup: remove what T7 replaced, then the final journey and a performance trace.
 
 **Done and committed:** the state machines and buses; layout by feature; the one engine the
 city runs on, shown live in the city; the city and the five places as one living lattice;

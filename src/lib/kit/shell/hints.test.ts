@@ -10,7 +10,7 @@ const commands = {
 };
 const source: HintSource = {
 	commands,
-	complete: (line) => complete(line, '/', Object.keys(commands)),
+	complete: (line) => complete(line, '/home/tyler', Object.keys(commands)),
 	words: { theme: () => ['matrix', 'nord'] },
 	idle: "try 'help'"
 };

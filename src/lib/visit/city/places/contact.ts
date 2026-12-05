@@ -3,7 +3,7 @@
  * transmitter mast, broadcasting; every way of reaching you is a beacon at its foot.
  */
 import type { SceneContext } from '@babylonjs/lite';
-import { childPath, lookup, type FsDir } from '$lib/content/fs';
+import { childPath, lookup, type FsDir, sectionPath } from '$lib/content/fs';
 import type { Rgb } from '$lib/content/locations';
 import type { ShaderManager } from '$lib/engine/shaders/manager';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
@@ -20,7 +20,7 @@ export const CONTACT_THEME: RealmTheme = {
 	clearColor: [0.018, 0.022, 0.031]
 };
 
-const ROOT = '/contact';
+const ROOT = sectionPath('contact');
 const STEEL: Rgb = [0.09, 0.11, 0.14];
 const ROCK: Rgb = [0.045, 0.052, 0.065];
 const ICE: Rgb = [0.75, 0.9, 1];

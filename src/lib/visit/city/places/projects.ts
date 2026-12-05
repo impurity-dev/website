@@ -3,7 +3,7 @@
  * and a bay for each project, each with the thing itself standing in it.
  */
 import type { SceneContext } from '@babylonjs/lite';
-import { childPath, lookup, walk, type FsDir } from '$lib/content/fs';
+import { childPath, lookup, walk, type FsDir, sectionPath } from '$lib/content/fs';
 import type { Rgb } from '$lib/content/locations';
 import type { ShaderManager } from '$lib/engine/shaders/manager';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
@@ -20,7 +20,7 @@ export const PROJECTS_THEME: RealmTheme = {
 	clearColor: [0.003, 0.014, 0.019]
 };
 
-const ROOT = '/projects';
+const ROOT = sectionPath('projects');
 const IRON: Rgb = [0.03, 0.042, 0.05];
 const PLATE: Rgb = [0.05, 0.065, 0.075];
 const CYAN: Rgb = [0.1, 0.9, 1];
@@ -312,7 +312,8 @@ export const createProjectsRealm = (
 		theme: PROJECTS_THEME,
 		edge: [0.018, 0.15, 0.18],
 		lamps: layout.props
-			.filter((p) => p.path.split('/').length === 3)
+			// a project's own directory, one below the section's
+			.filter((p) => p.path.split('/').length === ROOT.split('/').length + 1)
 			.map((p) => ({
 				path: p.path,
 				apex: [p.at[0] - 3, 34, p.at[2]],

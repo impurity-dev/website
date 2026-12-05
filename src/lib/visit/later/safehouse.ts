@@ -1,6 +1,6 @@
 /**
- * THE UNDERTOW: the crew's hideout below the waterline. A pumping chamber they have made
- * their own, where nothing the Watcher owns can see in.
+ * THE LEAK: the crew's hideout in leaked memory, an island of blocks the Watcher allocated and
+ * lost the pointer to, so nothing it owns can see in (TUTORIAL 16.1, step 8).
  */
 import { LENS, stride, towards } from '$lib/engine/cameras/head';
 import type { SceneContext } from '@babylonjs/lite';
@@ -30,7 +30,13 @@ export const SAFEHOUSE_THEME: RealmTheme = {
 
 export const ROOM = { halfX: 22, back: 20, front: -22, ceiling: 20 } as const;
 
-const STONE: Rgb = [0.035, 0.04, 0.045];
+/** A block of memory, dark; one deeper in; one live in the heap; one freed; our green; glass. */
+const SLAB: Rgb = [0.04, 0.045, 0.055];
+const DEEP: Rgb = [0.025, 0.03, 0.035];
+const LIVE: Rgb = [0.25, 0.75, 1];
+const FREED: Rgb = [0.35, 0.06, 0.08];
+const OURS: Rgb = [0.15, 1, 0.4];
+const GLASS: Rgb = [0.55, 0.85, 0.85];
 const IRON: Rgb = [0.06, 0.05, 0.045];
 const CRATE: Rgb = [0.075, 0.05, 0.025];
 const TEAL: Rgb = [0.2, 0.85, 0.75];
@@ -43,109 +49,96 @@ export const CREW = [
 	{ name: 'orin', at: [7, 0.7, 2] as Vec3Tuple, glow: TEAL }
 ] as const;
 
+/** Where ORIN keeps the drone he caught: in a jar on the table's edge. */
+export const JAR: Vec3Tuple = [3.4, 2.65, 0.6];
+
+/**
+ * The leak: an island of memory the Watcher allocated once and lost the pointer to, so it
+ * cannot see in. Its floor is the blocks themselves, row on row, each with its header lit in
+ * our green; under it, a few more rows, ragged. Round it, at a distance, the live heap: blocks
+ * being allocated and freed, flickering, pointers strung between them, none of them to here.
+ * On the island the crew have their corner: crates, two racks, the table with the hub turning
+ * over it, and the jar.
+ */
 export const generateSafehouseVoxels = (random: Random = Math.random): Voxel[] => {
-	const { halfX, back, front, ceiling } = ROOM;
 	const voxels: Voxel[] = [];
 	const put = (v: Voxel) => voxels.push(v);
-
-	// floor of flagstones, with water standing in the channels
-	for (let x = -halfX; x <= halfX; x++) {
-		for (let z = front; z <= back; z++) {
-			const channel = Math.abs(Math.abs(x) - 12) < 1.5;
-			put(
-				channel
-					? {
-							p: [x, -0.6, z],
-							s: 1,
-							c: [0.02, 0.09, 0.1],
-							e: 0.25,
-							m: Motion.Pulse,
-							p1: 0.08,
-							p2: z * 0.6
-						}
-					: { p: [x, (random() - 0.5) * 0.16, z], s: 0.97, c: STONE }
-			);
-		}
-	}
-	// walls, rough-laid; the back one has the hatch they will lead you out through
-	for (let y = 1; y <= ceiling; y++) {
-		for (let x = -halfX; x <= halfX; x++) {
-			const hatch = Math.abs(x) <= 3 && y <= 9;
-			if (!hatch) put({ p: [x, y, back + (random() < 0.12 ? -0.5 : 0)], s: 1, c: STONE });
-		}
-		for (let z = front; z < back; z++) {
-			for (const x of [-halfX, halfX]) {
-				put({ p: [x + (random() < 0.12 ? -Math.sign(x) * 0.5 : 0), y, z], s: 1, c: STONE });
-			}
-		}
-	}
-	// the hatch: a lit frame, and the dark water light beyond it
-	for (let y = 1; y <= 10; y++) {
-		for (const x of [-4, 4]) put({ p: [x, y, back - 0.4], s: 0.9, c: IRON });
-		if (y % 2 === 0) put({ p: [-3.4, y, back - 0.8], s: 0.3, c: AMBER, e: 1.4 });
-	}
-	for (let x = -4; x <= 4; x++) put({ p: [x, 10, back - 0.4], s: 0.9, c: IRON });
-	for (let x = -3; x <= 3; x++) {
-		for (let y = 1; y <= 9; y++) {
-			put({
-				p: [x, y, back + 2],
-				s: 0.9,
-				c: [0.12, 0.02, 0.025],
-				e: 0.35,
-				m: Motion.Pulse,
-				p1: 0.2,
-				p2: y * 0.7 + x
-			});
-		}
-	}
-	// ribs across the ceiling, and a grating the red light leaks down through
-	for (let z = front + 4; z <= back; z += 8) {
-		for (let x = -halfX; x <= halfX; x++) {
-			const drop = Math.round((x / halfX) ** 2 * 4);
-			put({ p: [x, ceiling - drop, z], s: [1, 0.8, 1], c: IRON });
-			if (x % 9 === 0 && x !== 0)
-				put({ p: [x, ceiling - drop - 0.9, z], s: [0.8, 0.3, 0.8], c: AMBER, e: 1.5 });
-		}
-	}
-	for (let i = 0; i < 40; i++) {
-		put({
-			p: [(random() - 0.5) * 8, ceiling + 1, (random() - 0.5) * 8],
-			s: [1, 0.3, 1],
-			c: RED,
-			e: 0.7,
-			m: Motion.Blink,
-			p1: 0.15 + random() * 0.3
-		});
-	}
-	// server racks down both walls, working
-	for (const side of [-1, 1]) {
-		for (let bay = 0; bay < 4; bay++) {
-			const z = -12 + bay * 8;
-			for (let y = 1; y <= 11; y++) {
-				for (let dz = -2; dz <= 2; dz++) {
-					put({ p: [side * (halfX - 2), y, z + dz], s: [1.6, 0.9, 0.95], c: IRON });
-					if (random() < 0.16 && y % 2 === 0) {
-						put({
-							p: [side * (halfX - 3), y, z + dz],
-							s: [0.2, 0.25, 0.45],
-							c: random() < 0.8 ? TEAL : AMBER,
-							e: 0.9,
-							m: Motion.Blink,
-							p1: 0.3 + random() * 2.5
-						});
-					}
+	const ISLAND = { x: 17, z0: -21, z1: 17 };
+	const onIsland = (x: number, z: number, shrink = 0) =>
+		Math.hypot(
+			x / (ISLAND.x - shrink),
+			(z - (ISLAND.z0 + ISLAND.z1) / 2) / ((ISLAND.z1 - ISLAND.z0) / 2 - shrink)
+		) <= 1;
+	// the floor: rows of blocks of every length, a header cube lit in our green at each start;
+	// under it, two more layers, each smaller, so it hangs in the dark like a torn-out piece
+	for (const [y, shrink] of [
+		[-0.6, 0],
+		[-1.6, 2.5],
+		[-2.6, 6]
+	] as const) {
+		for (let z = ISLAND.z0; z <= ISLAND.z1; z += 2) {
+			let x = -ISLAND.x;
+			while (x <= ISLAND.x) {
+				const length = 2 + Math.floor(random() * 5);
+				for (let k = 0; k < length && x + k <= ISLAND.x; k++) {
+					if (!onIsland(x + k, z, shrink)) continue;
+					const header = k === 0;
+					put(
+						header
+							? {
+									p: [x + k - 0.25, y, z],
+									s: [0.45, 0.92, 1.85],
+									c: OURS,
+									e: y === -0.6 ? 0.32 : 0.15,
+									m: Motion.Pulse,
+									p1: 0.12,
+									p2: x * 0.3 + z * 0.2
+								}
+							: {
+									p: [x + k, y + (random() - 0.5) * 0.06, z],
+									s: [0.98, 0.9, 1.85],
+									c: y === -0.6 ? SLAB : DEEP
+								}
+					);
 				}
+				x += length;
 			}
 		}
 	}
-	// the table, with the cluster turning above it in light
+	// the live heap all round, at a distance: blocks allocated and freed, the live ones lit and
+	// flickering as they churn
+	const heap: Vec3Tuple[] = [];
+	for (let i = 0; i < 320; i++) {
+		const angle = random() * Math.PI * 2;
+		const far = 34 + random() * 46;
+		const p: Vec3Tuple = [Math.cos(angle) * far, -30 + random() * 75, -2 + Math.sin(angle) * far];
+		const length = 2 + random() * 7;
+		const live = random();
+		heap.push(p);
+		put(
+			live < 0.35
+				? { p, s: [length, 0.9, 1.3], c: LIVE, e: 0.7, m: Motion.Blink, p1: 1.2 + random() * 4 }
+				: live < 0.45
+					? { p, s: [length, 0.9, 1.3], c: FREED, e: 0.25 }
+					: { p, s: [length, 0.9, 1.3], c: SLAB }
+		);
+	}
+	// pointers, strung from block to block of the heap; none of them leads here
+	for (let i = 0; i < 26; i++) {
+		const from = heap[Math.floor(random() * heap.length)];
+		const to = heap[Math.floor(random() * heap.length)];
+		if (Math.hypot(from[0] - to[0], from[2] - to[2]) > 60) continue;
+		polylinePoints(catenary(from, to, 2 + random() * 5, 40), 0.7).forEach((p, k) =>
+			put(k % 9 === 0 ? { p, s: 0.35, c: LIVE, e: 1 } : { p, s: 0.2, c: IRON })
+		);
+	}
+	// the table, with the hub turning over it in light
 	for (let x = -3; x <= 3; x++) {
 		for (let z = -3; z <= 3; z++) {
 			if (Math.hypot(x, z) <= 3.4) put({ p: [x, 2.4, z + 3], s: [1, 0.5, 1], c: IRON });
 		}
 	}
 	for (let y = 0; y <= 2; y++) put({ p: [0, y + 0.6, 3], s: [1.6, 0.9, 1.6], c: IRON });
-	// a model of the hub: the tower and its five
 	for (let y = 0; y < 12; y++) {
 		put({
 			p: [0, 3.2 + y * 0.35, 3],
@@ -173,38 +166,68 @@ export const generateSafehouseVoxels = (random: Random = Math.random): Voxel[] =
 			});
 		}
 	});
-	// crates, cable runs, and the crew
+	// ORIN's jar: glass round a little drone that never stops trying, its eye blinking red
+	const [jx, jy, jz] = JAR;
+	for (let k = 0; k < 14; k++) {
+		const angle = (k / 14) * Math.PI * 2;
+		for (let y = 0; y < 4; y++)
+			put({
+				p: [jx + Math.cos(angle) * 0.55, jy + y * 0.3, jz + Math.sin(angle) * 0.55],
+				s: 0.14,
+				c: GLASS,
+				e: 0.25
+			});
+	}
+	put({ p: [jx, jy + 1.25, jz], s: [1.2, 0.12, 1.2], c: IRON });
+	put({
+		p: [jx, jy + 0.55, jz],
+		s: [0.5, 0.25, 0.35],
+		c: [0.04, 0.04, 0.05],
+		m: Motion.Bob,
+		p1: 0.08,
+		p2: 1.7
+	});
+	put({ p: [jx, jy + 0.55, jz - 0.2], s: 0.12, c: RED, e: 2.5, m: Motion.Blink, p1: 0.6 });
+	// two racks behind them, working, and crates
+	for (const side of [-1, 1]) {
+		for (let y = 1; y <= 9; y++) {
+			for (let dx = -2; dx <= 2; dx++) {
+				put({ p: [side * 11 + dx, y, 13], s: [0.95, 0.9, 1.6], c: IRON });
+				if (random() < 0.18 && y % 2 === 0)
+					put({
+						p: [side * 11 + dx, y, 12],
+						s: [0.45, 0.25, 0.2],
+						c: random() < 0.8 ? TEAL : AMBER,
+						e: 0.9,
+						m: Motion.Blink,
+						p1: 0.3 + random() * 2.5
+					});
+			}
+		}
+	}
 	for (const [cx, cz, tall] of [
 		[-14, -4, 3],
 		[-11, -6, 1],
 		[14, -2, 2],
-		[13, 9, 4],
-		[-15, 12, 2]
+		[13, 7, 3],
+		[-14, 8, 2]
 	]) {
 		for (let y = 0; y < tall; y++) {
 			put({ p: [cx + (random() - 0.5) * 0.5, 1.1 + y * 2, cz], s: 1.9, c: CRATE });
 			put({ p: [cx, 1.1 + y * 2, cz - 1], s: [1.5, 0.2, 0.15], c: AMBER, e: 0.5 });
 		}
 	}
-	for (let i = 0; i < 7; i++) {
-		// only behind the crew, so nothing is ever strung across their faces
-		const from: Vec3Tuple = [-halfX + 1, 13 + random() * 5, 8 + random() * 11];
-		const to: Vec3Tuple = [halfX - 1, 13 + random() * 5, 8 + random() * 11];
-		polylinePoints(catenary(from, to, 3 + random() * 4, 40), 0.55).forEach((p, k) =>
-			put(k % 11 === 0 ? { p, s: 0.4, c: TEAL, e: 1.2 } : { p, s: 0.28, c: IRON })
-		);
-	}
-	// drips
+	// stray bytes drifting up out of the dark round the island
 	voxels.push(
-		...motes(70, random, {
-			minRadius: 12,
-			maxRadius: 20,
-			minY: 0,
-			maxY: ceiling,
-			size: [0.05, 0.12],
-			color: () => TEAL,
-			e: [0.3, 0.7],
-			motion: () => ({ m: Motion.Fall, p1: 3 + random() * 5, p2: ceiling })
+		...motes(90, random, {
+			minRadius: 18,
+			maxRadius: 32,
+			minY: -12,
+			maxY: 24,
+			size: [0.08, 0.18],
+			color: () => (random() < 0.7 ? LIVE : OURS),
+			e: [0.4, 0.9],
+			motion: () => ({ m: Motion.Fall, p1: -(0.8 + random() * 1.6), p2: 36 })
 		})
 	);
 	return voxels;
@@ -215,6 +238,9 @@ export const safehouseRig = (t: number): Pose => ({
 	position: [0, 9.5 + Math.sin(t * 1.5) * 0.06, -20],
 	target: [0, 4.8, 5]
 });
+
+/** How far the island has come apart `t` seconds after valgrind found it: slowly, then fast, never all of it (the warp finishes it). */
+export const freed = (t: number) => Math.min(0.75, 0.75 * Math.min(1, t / 4) ** 2);
 
 /** How far round the head comes to whoever is talking. */
 const ATTEND = 0.55;
@@ -251,6 +277,10 @@ export class SafehouseRealm implements Realm {
 	fov: number | undefined;
 	private readonly cells: PlaceSkin;
 	private speaker: string | undefined;
+	/** Seconds since valgrind found the leak and began freeing it (none: it has not). */
+	private freeing: number | undefined;
+	/** What the story has the head turned to, if anything (the jar). */
+	private looking: string | undefined;
 
 	constructor({
 		scene,
@@ -294,7 +324,13 @@ export class SafehouseRealm implements Realm {
 		return { position: grown(position), target: grown(this.head.target) };
 	};
 
+	/** The story turns the head to something in here (the jar), or lets it be. */
+	focus = (_dir: string, thing?: string) => {
+		this.looking = thing || undefined;
+	};
+
 	locate = (what: string): Vec3Tuple | undefined => {
+		if (what === 'jar') return grown(JAR);
 		const member = CREW.find((m) => m.name === what);
 		return member && grown([member.at[0], member.at[1] + 6, member.at[2]]);
 	};
@@ -333,6 +369,16 @@ export class SafehouseRealm implements Realm {
 	/** Come undone round `focus` (the crew's portal has been walked through), or be made again. */
 	chaos = (amount: number, focus: Vec3Tuple, push = 0) => this.cells.setChaos(amount, focus, push);
 
+	/** The opening is at `beat`: at `valgrind` the leak is found and freed, the island coming apart round you. */
+	beat = (beat: string | undefined) => {
+		if (beat === 'valgrind') this.freeing ??= 0;
+		else if (this.freeing !== undefined) {
+			// out (the warp has the island now), or a fresh visit: made whole again
+			this.freeing = undefined;
+			this.cells.setChaos(0, [0, 0, 0]);
+		}
+	};
+
 	private show = () => {
 		CREW.forEach((member, i) => {
 			const speaking = this.speaker === member.name;
@@ -346,10 +392,18 @@ export class SafehouseRealm implements Realm {
 	update = (dt: number) => {
 		const rest = safehouseRig(0);
 		const member = CREW.find((m) => m.name === this.speaker);
-		const wanted = member
-			? towards(rest, [member.at[0], member.at[1] + 6, member.at[2]], ATTEND)
-			: rest;
+		const wanted =
+			this.looking === 'jar'
+				? towards(rest, JAR, 0.8)
+				: member
+					? towards(rest, [member.at[0], member.at[1] + 6, member.at[2]], ATTEND)
+					: rest;
 		this.head = stride(this.head, wanted, dt, GAIT);
+		// freed: the island comes apart from its edges in, toward where you stand
+		if (this.freeing !== undefined) {
+			this.freeing += dt;
+			this.cells.setChaos(freed(this.freeing), grown([0, 0, 18]), 0);
+		}
 		this.cells.update(dt);
 	};
 

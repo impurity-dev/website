@@ -77,9 +77,11 @@ const alongTo = (stand: Stand): Along =>
 			}
 		: typeof stand === 'number'
 			? {
+					// the run along the causeway (T7g): station to station at a run
 					way: CAUSEWAY,
 					goal: CAUSEWAY.distanceTo((['buoy', 'hull', 'pylon', 'wheel'] as const)[stand]),
-					eyes: EYES
+					eyes: EYES,
+					pace: RUN_PACE
 				}
 			: {
 					way: STREET_WAY,

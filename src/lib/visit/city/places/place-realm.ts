@@ -255,7 +255,8 @@ export class PlaceRealm implements Realm {
 		const { scene, shaders, theme, root, edge, fogScale = 0.85 } = options;
 		this.layout = options;
 		this.scale = options.scale ?? PLACE_SCALE;
-		this.id = root.slice(1);
+		// the section a place is: the last part of its root (`/home/tyler/experience`)
+		this.id = root.split('/').pop()!;
 		// larger, so the same air is thinner by as much
 		this.theme = { ...theme, fogDensity: (theme.fogDensity * fogScale) / this.scale };
 		const { centre, radius, height, floor } = options.patrol;

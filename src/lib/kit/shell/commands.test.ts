@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { HUB_ID, LOCATIONS } from '$lib/content/locations';
+import { HUB_ID, LOCATIONS, locationPath } from '$lib/content/locations';
 import { RESUME } from '$lib/content/resume';
 import { arrivalLines, createCommands, type NavigationState } from './commands';
 import { Confirm } from './confirm';
@@ -10,7 +10,10 @@ import { SERVICES } from '$lib/kit/watcher/services';
 const setup = (cwd = HUB_ID) => {
 	const terminal: Terminal = { print: vi.fn(), error: vi.fn(), input: vi.fn(), clear: vi.fn() };
 	const navigate = vi.fn();
-	const state: NavigationState = { cwd, dir: cwd === HUB_ID ? '/' : `/${cwd}` };
+	const state: NavigationState = {
+		cwd,
+		dir: locationPath(cwd === HUB_ID ? 'hub' : cwd).replace(/^\/$/, '/home/tyler')
+	};
 	const drones = [0, 0, 0, 0];
 	let theme = DEFAULT_THEME;
 	const host = {
@@ -159,7 +162,7 @@ describe('shell commands', () => {
 		await shell.exec('resume');
 		await shell.exec('pwd');
 		expect(printed()).toContain('cancelled.');
-		expect(printed().at(-1)).toBe('/');
+		expect(printed().at(-1)).toBe('/home/tyler');
 		// and a stray y afterwards is not an answer to anything
 		await shell.exec('y');
 		expect(host.resume).not.toHaveBeenCalled();
@@ -176,7 +179,7 @@ describe('shell commands', () => {
 		await shell.exec('y');
 		expect(host.resume).toHaveBeenCalledOnce();
 		// it is a way out, not a place: where you were is where you are
-		expect(state.dir).toBe('/');
+		expect(state.dir).toBe('/home/tyler');
 	});
 
 	it('cd ~/hack is refused here, you are already in the interactive version', async () => {
@@ -188,9 +191,9 @@ describe('shell commands', () => {
 		expect(host.resume).not.toHaveBeenCalled();
 	});
 
-	it('ls lists every destination from the root and marks the one you are in', async () => {
+	it('ls lists every destination in its owner’s home and marks the one you are in', async () => {
 		const { shell, printed } = setup('skills');
-		await shell.exec('ls /');
+		await shell.exec('ls /home/tyler');
 
 		expect(printed()).toHaveLength(LOCATIONS.length - 1);
 		expect(printed().find((line) => line.startsWith('skills/'))).toMatch(/<$/);
@@ -253,7 +256,7 @@ describe('shell commands', () => {
 	it('pwd prints the current path', async () => {
 		const { shell, printed } = setup('projects');
 		await shell.exec('pwd');
-		expect(printed()).toEqual(['/projects']);
+		expect(printed()).toEqual(['/home/tyler/projects']);
 	});
 
 	it('cd travels to a destination', async () => {
@@ -262,7 +265,7 @@ describe('shell commands', () => {
 
 		expect(navigate).toHaveBeenCalledWith({ from: HUB_ID, to: 'experience' });
 		expect(state.cwd).toBe('experience');
-		expect(printed()[0]).toContain('/experience');
+		expect(printed()[0]).toContain('/home/tyler/experience');
 	});
 
 	it.each(['cd', 'cd ..', 'cd ~', 'cd /'])('%s returns to the hub', async (input) => {
@@ -274,9 +277,9 @@ describe('shell commands', () => {
 
 	it('cd to where you already are does not travel', async () => {
 		const { shell, navigate, printed } = setup('contact');
-		await shell.exec('cd contact');
+		await shell.exec('cd /home/tyler/contact');
 		expect(navigate).not.toHaveBeenCalled();
-		expect(printed()[0]).toContain('already at /contact');
+		expect(printed()[0]).toContain('already at /home/tyler/contact');
 	});
 
 	it('cd rejects unknown destinations and extra arguments', async () => {
@@ -284,7 +287,9 @@ describe('shell commands', () => {
 		await shell.exec('cd nowhere');
 		await shell.exec('cd about projects');
 
-		expect(terminal.error).toHaveBeenCalledWith("cd: no such destination: nowhere (try 'ls')");
+		expect(terminal.error).toHaveBeenCalledWith(
+			"cd: nowhere: no such file or directory (try 'ls')"
+		);
 		expect(terminal.error).toHaveBeenCalledWith('cd: too many arguments');
 		expect(navigate).not.toHaveBeenCalled();
 		expect(state.cwd).toBe(HUB_ID);

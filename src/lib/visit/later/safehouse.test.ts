@@ -4,11 +4,14 @@ import { seededRandom } from '$lib/test/random';
 import { createFakeScene } from '$lib/test/lite-mock';
 import { updateStorageBuffer } from '@babylonjs/lite';
 import { armVoxels, figureVoxels } from '$lib/engine/voxels/figure';
+import { Motion } from '$lib/engine/voxels/block';
 import { ShaderManager } from '$lib/engine/shaders/manager';
 import { worldToScreen } from '$lib/engine/scene/framing';
 import {
 	CREW,
 	generateSafehouseVoxels,
+	JAR,
+	freed,
 	ROOM,
 	SAFEHOUSE_SCALE,
 	SafehouseRealm,
@@ -20,13 +23,46 @@ vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
 describe('the safehouse', () => {
 	const voxels = generateSafehouseVoxels(seededRandom(1));
 
-	it('is an enclosed room: floor, walls and ceiling ribs', () => {
-		expect(voxels.some((v) => v.p[1] < 0.2)).toBe(true);
-		for (const x of [-ROOM.halfX, ROOM.halfX]) {
-			expect(voxels.some((v) => v.p[0] === x && v.p[1] > 10)).toBe(true);
-		}
-		expect(voxels.some((v) => v.p[1] >= ROOM.ceiling)).toBe(true);
+	it('is an island of leaked memory: blocks underfoot, each with a header lit green, and no walls', () => {
+		const floor = voxels.filter(
+			(v) => Math.abs(v.p[1] + 0.6) < 0.1 && Math.hypot(v.p[0], v.p[2]) < 15
+		);
+		expect(floor.length).toBeGreaterThan(200);
+		const headers = floor.filter((v) => (v.e ?? 0) > 0.25);
+		expect(headers.length).toBeGreaterThan(floor.length / 8);
+		expect(headers.length).toBeLessThan(floor.length / 2);
+		// open on every side: nothing stands at the old walls' height round it
+		expect(voxels.some((v) => Math.abs(v.p[0]) === ROOM.halfX && v.p[1] > 10)).toBe(false);
 		expect(voxels.length).toBeLessThan(12_000);
+	});
+
+	it('floats in the live heap, blocks churning at a distance, none of its pointers leading here', () => {
+		const heap = voxels.filter((v) => Math.hypot(v.p[0], v.p[2] + 2) > 30);
+		expect(heap.filter((v) => v.m === Motion.Blink).length).toBeGreaterThan(60);
+		// pointers strung between its blocks (their cubes, 0.2 and 0.35 across), none to here
+		const strands = voxels.filter((v) => v.s === 0.2 || v.s === 0.35);
+		expect(strands.length).toBeGreaterThan(100);
+		for (const v of strands) expect(Math.hypot(v.p[0], v.p[2] + 2)).toBeGreaterThan(22);
+	});
+
+	it('keeps ORIN’s drone in a jar, its eye blinking, and turns the head to it when told', () => {
+		const inJar = voxels.filter((v) => Math.hypot(v.p[0] - JAR[0], v.p[2] - JAR[2]) < 0.4);
+		expect(inJar.some((v) => v.m === Motion.Blink && (v.e ?? 0) > 2)).toBe(true);
+		expect(inJar.some((v) => v.m === Motion.Bob)).toBe(true);
+		const realm = new SafehouseRealm({
+			scene: createFakeScene() as never,
+			shaders: new ShaderManager(),
+			random: seededRandom(2)
+		});
+		expect(realm.locate('jar')).toEqual(JAR.map((v) => v * SAFEHOUSE_SCALE));
+		// told to look at it, the head comes round to it
+		const before = realm.rig(0).target;
+		realm.focus('', 'jar');
+		for (let k = 0; k < 60; k++) realm.update(0.1);
+		const after = realm.rig(0).target;
+		const toJar = (p: readonly number[]) =>
+			Math.hypot(...p.map((v, i) => v - JAR[i] * SAFEHOUSE_SCALE));
+		expect(toJar(after)).toBeLessThan(toJar(before));
 	});
 
 	it('has the two of them standing in view, eyes lit', () => {
@@ -147,5 +183,25 @@ describe('the arms of the two', () => {
 		expect(arms()).toEqual([0, 1]);
 		realm.speak(undefined);
 		expect(arms()).toEqual([1, 0]);
+	});
+
+	it('comes apart when valgrind frees it, slowly then fast, and is made whole again after', () => {
+		expect(freed(0)).toBe(0);
+		expect(freed(1)).toBeLessThan(freed(3));
+		expect(freed(10)).toBeLessThan(1);
+		const realm = new SafehouseRealm({
+			scene: createFakeScene() as never,
+			shaders: new ShaderManager(),
+			random: seededRandom(4)
+		});
+		const cells = (realm as unknown as { cells: { setChaos: (a: number) => void } }).cells;
+		const chaos = vi.spyOn(cells, 'setChaos');
+		realm.update(1);
+		expect(chaos).not.toHaveBeenCalled();
+		realm.beat('valgrind');
+		realm.update(2);
+		expect(chaos.mock.calls.at(-1)![0]).toBeCloseTo(freed(2));
+		realm.beat('flee1');
+		expect(chaos.mock.calls.at(-1)![0]).toBe(0);
 	});
 });

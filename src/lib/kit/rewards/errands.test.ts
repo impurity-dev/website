@@ -43,7 +43,7 @@ describe('the errand of each section', () => {
 	it('counts each file once, and only the ones it asked for', () => {
 		const errand = errandFor('experience')!;
 		const [first] = errand.files;
-		expect(progressOf(errand, new Set([first, '/about/profile.txt']))).toMatchObject({
+		expect(progressOf(errand, new Set([first, '/home/tyler/about/profile.txt']))).toMatchObject({
 			done: 1,
 			ready: false
 		});
@@ -104,7 +104,7 @@ describe('the crew and the rewards', () => {
 		const [first, second] = errandFor('experience')!.files;
 		events.emit('world.arrived', { to: 'experience' });
 		expect(said).toEqual([`[ORIN] ${errandFor('experience')!.ask}`]);
-		events.emit('shell.read', { paths: ['/experience/README.txt'] });
+		events.emit('shell.read', { paths: ['/home/tyler/experience/README.txt'] });
 		expect(said).toHaveLength(1);
 		events.emit('shell.read', { paths: [first] });
 		expect(said.at(-1)).toBe('[ORIN] 1 of 2.');

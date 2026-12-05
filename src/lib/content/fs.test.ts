@@ -1,15 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { DESTINATIONS, HUB_ID } from './locations';
 import {
+	buildFs,
 	childPath,
 	complete,
 	FS,
 	glob,
+	homePath,
+	inOwnerHome,
 	jobSlugs,
 	lookup,
+	OWNER_HOME,
 	parentPath,
 	realmOf,
 	resolvePath,
+	sectionPath,
+	setUser,
 	walk
 } from './fs';
 import { RESUME } from './resume';
@@ -21,22 +27,40 @@ const textUnder = (path: string) =>
 		.join('\n');
 
 describe('the file system', () => {
-	it('has a directory for every destination', () => {
-		for (const { id } of DESTINATIONS) expect(lookup(`/${id}`)?.kind).toBe('dir');
+	it('is a Linux machine: the résumé in its owner’s home, a section to a directory, yours beside it', () => {
+		for (const name of ['bin', 'dev', 'etc', 'home', 'mnt', 'tmp', 'usr', 'var'])
+			expect(lookup(`/${name}`)?.kind, name).toBe('dir');
+		expect(OWNER_HOME).toBe('/home/tyler');
+		for (const { id } of DESTINATIONS) {
+			expect(sectionPath(id)).toBe(`/home/tyler/${id}`);
+			expect(lookup(sectionPath(id))?.kind).toBe('dir');
+			// deeper in: nothing of the résumé at the top
+			expect(lookup(`/${id}`)).toBeUndefined();
+		}
+		expect(lookup(homePath())?.kind).toBe('dir');
+		expect(lookup('/etc/passwd')?.kind).toBe('file');
+	});
+
+	it('names your home for your alias, and ~ is it', () => {
+		const root = buildFs();
+		setUser('neon_hound.a0', root);
+		expect(lookup('/home/neon_hound.a0', root)?.kind).toBe('dir');
+		expect(lookup('/home/neon_hound.a0/.crew-notes', root)?.kind).toBe('file');
+		expect(homePath(root)).toBe('/home/neon_hound.a0');
 	});
 
 	it('holds the whole resume, so exploring never loses anything', () => {
 		for (const job of RESUME.experience) {
 			for (const line of [job.company, job.role, ...job.highlights, ...(job.more ?? [])]) {
-				expect(textUnder('/experience')).toContain(line);
+				expect(textUnder('/home/tyler/experience')).toContain(line);
 			}
 		}
 		for (const project of RESUME.projects)
-			expect(textUnder('/projects')).toContain(project.description);
+			expect(textUnder('/home/tyler/projects')).toContain(project.description);
 		for (const item of RESUME.skills.flatMap((g) => g.items))
-			expect(textUnder('/skills')).toContain(item);
-		expect(textUnder('/about')).toContain(RESUME.profile.summary);
-		expect(textUnder('/contact')).toContain(RESUME.contact[0].value);
+			expect(textUnder('/home/tyler/skills')).toContain(item);
+		expect(textUnder('/home/tyler/about')).toContain(RESUME.profile.summary);
+		expect(textUnder('/home/tyler/contact')).toContain(RESUME.contact[0].value);
 	});
 
 	it('gives every job its own directory name, even at the same company', () => {
@@ -66,13 +90,15 @@ describe('the file system', () => {
 
 describe('paths', () => {
 	it.each([
-		['/', 'experience', '/experience'],
-		['/experience', 'oracle', '/experience/oracle'],
-		['/experience/oracle', '..', '/experience'],
-		['/experience/oracle', '../../skills', '/skills'],
-		['/experience', '~', '/'],
-		['/experience', '~/about', '/about'],
-		['/experience', './oracle/', '/experience/oracle'],
+		['/home/tyler', 'experience', '/home/tyler/experience'],
+		['/home/tyler/experience', 'oracle', '/home/tyler/experience/oracle'],
+		['/home/tyler/experience/oracle', '..', '/home/tyler/experience'],
+		['/home/tyler/experience/oracle', '../../skills', '/home/tyler/skills'],
+		['/home/tyler/experience', '~', homePath()],
+		['/', '~tyler', '/home/tyler'],
+		['/home/tyler/experience', '~tyler/about', '/home/tyler/about'],
+		['/', 'home/tyler/skills', '/home/tyler/skills'],
+		['/home/tyler/experience', './oracle/', '/home/tyler/experience/oracle'],
 		['/', '../../..', '/']
 	])('from %s, %s is %s', (cwd, input, path) => {
 		expect(resolvePath(cwd, input)).toBe(path);
@@ -80,15 +106,23 @@ describe('paths', () => {
 
 	it('knows which place a path is in', () => {
 		expect(realmOf('/')).toBe(HUB_ID);
-		expect(realmOf('/experience/oracle/role.txt')).toBe('experience');
-		expect(parentPath('/experience/oracle')).toBe('/experience');
-		expect(childPath('/', 'about')).toBe('/about');
+		expect(realmOf('/home/tyler')).toBe(HUB_ID);
+		expect(realmOf('/etc/passwd')).toBe(HUB_ID);
+		// a section is the owner's: the same name in someone else's home is nowhere special
+		expect(realmOf('/home/guest/skills')).toBe(HUB_ID);
+		expect(inOwnerHome('/home/tyler')).toBe(true);
+		expect(inOwnerHome('/home/tyler/skills/x.txt')).toBe(true);
+		expect(inOwnerHome('/home/tylerx')).toBe(false);
+		expect(inOwnerHome(homePath())).toBe(false);
+		expect(realmOf('/home/tyler/experience/oracle/role.txt')).toBe('experience');
+		expect(parentPath('/home/tyler/experience/oracle')).toBe('/home/tyler/experience');
+		expect(childPath('/home/tyler', 'about')).toBe('/home/tyler/about');
 	});
 
 	it('expands stars, without turning up hidden files', () => {
-		expect(glob('/experience/*/highlights.log')).toHaveLength(RESUME.experience.length);
-		expect(glob('/experience/*').some((p) => p.includes('/.'))).toBe(false);
-		expect(glob('/experience/.*')).toContain('/experience/.note');
+		expect(glob('/home/tyler/experience/*/highlights.log')).toHaveLength(RESUME.experience.length);
+		expect(glob('/home/tyler/experience/*').some((p) => p.includes('/.'))).toBe(false);
+		expect(glob('/home/tyler/experience/.*')).toContain('/home/tyler/experience/.note');
 		expect(glob('/nothing/*')).toEqual([]);
 	});
 });
@@ -102,20 +136,25 @@ describe('tab completion', () => {
 	});
 
 	it('completes paths, adding a slash after a directory', () => {
-		expect(complete('cd exp', '/', commands).line).toBe('cd experience/');
-		expect(complete('cat experience/or', '/', commands).line).toBe('cat experience/oracle/');
-		expect(complete('cat hi', '/experience/oracle', commands).line).toBe('cat highlights.log ');
+		expect(complete('cd exp', '/home/tyler', commands).line).toBe('cd experience/');
+		expect(complete('cat experience/or', '/home/tyler', commands).line).toBe(
+			'cat experience/oracle/'
+		);
+		expect(complete('cd /home/ty', '/', commands).line).toBe('cd /home/tyler/');
+		expect(complete('cat hi', '/home/tyler/experience/oracle', commands).line).toBe(
+			'cat highlights.log '
+		);
 	});
 
 	it('goes as far as the choices agree', () => {
-		const { line, options } = complete('cd lib', '/experience', commands);
+		const { line, options } = complete('cd lib', '/home/tyler/experience', commands);
 		expect(line).toBe('cd liberty-mutual');
 		expect(options).toHaveLength(2);
 	});
 
 	it('offers hidden files only once a dot is typed', () => {
-		expect(complete('cat ', '/experience', commands).options).not.toContain('.note');
-		expect(complete('cat .', '/experience', commands).line).toBe('cat .note ');
+		expect(complete('cat ', '/home/tyler/experience', commands).options).not.toContain('.note');
+		expect(complete('cat .', '/home/tyler/experience', commands).line).toBe('cat .note ');
 	});
 
 	it('leaves what it cannot complete', () => {

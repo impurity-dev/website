@@ -27,7 +27,8 @@ export const FALL = { run: 0.7, off: GATE.s - 3, g: 12, speed: 12, drift: 2 } as
 /** One of the fall's quick-time events: what to type, what comes, from when and for how long. */
 export type Quick = {
 	word: string;
-	attack: 'slab' | 'lash' | 'block';
+	/** What comes: the fall's are `slab`, `lash` and `block` (drawn by the street); others are told. */
+	attack: string;
 	at: number;
 	seconds: number;
 	/** What is seen coming, said as it comes. */

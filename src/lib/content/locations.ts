@@ -59,8 +59,8 @@ export const DESTINATIONS = LOCATIONS.filter((l) => l.id !== HUB_ID);
 /** The crew's hideout: part of the opening only, so it is nowhere you can `cd` to. */
 export const HIDEOUT: Location = {
 	id: 'safehouse',
-	title: 'THE UNDERTOW',
-	tagline: 'it cannot see you here',
+	title: 'THE LEAK',
+	tagline: 'no pointer leads here',
 	// our green (`OURS`): the way in is the crew's portal, and the trip is in its colour
 	accent: [0.15, 1, 0.4]
 };
@@ -68,28 +68,8 @@ export const HIDEOUT: Location = {
 export const getLocation = (id: string): Location | undefined =>
 	id === HIDEOUT.id ? HIDEOUT : LOCATIONS.find((location) => location.id === id);
 
-/**
- * Resolve a `cd` argument against the current location.
- * Accepts `name`, `/name`, `./name`, `~/name`, and `~` / `/` / `..` (back to the hub).
- */
-export const resolveLocation = (
-	input: string | undefined,
-	current: string
-): Location | undefined => {
-	const raw = (input ?? '').trim();
-	if (raw === '' || raw === '~' || raw === '/' || raw === '..' || raw === '~/') {
-		return getLocation(HUB_ID);
-	}
-	if (raw === '.' || raw === './') return getLocation(current);
-	const id = raw
-		.replace(/^(~\/|\.\/|\/)/, '')
-		.replace(/\/$/, '')
-		.toLowerCase();
-	return LOCATIONS.find((location) => location.id === id);
-};
-
-/** `/name` path for display; the hub is `/`. */
-export const locationPath = (id: string) => (id === HUB_ID ? '/' : `/${id}`);
+/** A section's path for display (in the owner's home); the hub is `/`. */
+export const locationPath = (id: string) => (id === HUB_ID ? '/' : `/home/tyler/${id}`);
 
 /** `[r, g, b]` in 0..1 → `#rrggbb`. */
 export const toHex = ([r, g, b]: Rgb) =>

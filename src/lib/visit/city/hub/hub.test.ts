@@ -1,3 +1,4 @@
+import { owns } from './world';
 import { describe, expect, it } from 'vitest';
 import { rising } from '$lib/visit/city/realm';
 import { createHub } from './hub';
@@ -383,5 +384,20 @@ describe('the causeway puzzle', () => {
 		// the way to the tower is shut until it is solved, and says what to do
 		expect(hub.gate('plaza:service-row', 'plaza:tower')).toMatch(/under the water/);
 		expect(hub.gate('plaza:derived-yards', 'plaza:tower')).toMatch(/key/);
+	});
+});
+
+describe('the paths the city’s machine answers for', () => {
+	it('is its own corners, and of /home only the tower puzzle’s key, never the owner’s home or yours', () => {
+		for (const path of [
+			'/etc/fstab',
+			'/mnt/causeway',
+			'/dev/sdb',
+			'/var/log',
+			'/home/visitor/.ssh/id_tower'
+		])
+			expect(owns(path), path).toBe(true);
+		for (const path of ['/home', '/home/tyler', '/home/tyler/skills', '/home/neon_hound.a0', '/'])
+			expect(owns(path), path).toBe(false);
 	});
 });

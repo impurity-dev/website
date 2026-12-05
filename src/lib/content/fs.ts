@@ -1,7 +1,10 @@
 /**
- * The system the visitor is looking into, as a file system: every directory and file is
- * built from the resume, so exploring it can never disagree with the rest of the site. The
- * shell reads it, and the world builds its places from the same paths.
+ * The system the visitor is looking into, as a file system: a plain Linux tree, with the
+ * résumé in its owner's home (`/home/tyler`, a directory per section) and the visitor's own
+ * home beside it (`/home/<alias>`, which `~` means). Every directory and file of the résumé is
+ * built from it, so exploring can never disagree with the rest of the site. The shell reads
+ * it, and the world builds its places from the same paths. (Owner, 2026-12-05: Linux, the
+ * sections deeper in, full paths only; the tree is later the map of the hostile world.)
  */
 import { DESTINATIONS, HUB_ID } from './locations';
 import { RESUME, type Job, type Resume } from './resume';
@@ -62,10 +65,20 @@ export const jobSlugs = (jobs: readonly Job[]) => {
 	});
 };
 
+/** Whose home the résumé is in, and where. */
+export const OWNER = 'tyler';
+export const OWNER_HOME = `/home/${OWNER}`;
+
+/** Where a section of the résumé is: its directory in the owner's home. */
+export const sectionPath = (id: string) => `${OWNER_HOME}/${id}`;
+
+/** The visitor's own home's name until the scan names them. */
+export const GUEST = 'guest';
+
 // Notes the crew left behind. They are about the game, never about the resume's owner.
 const CREW_NOTES = [
 	'ORIN: not everything here is listed. ls -a shows what hides.',
-	'ORIN: there is more than one of these. start in /experience.',
+	`ORIN: there is more than one of these. start in ${OWNER_HOME}/experience.`,
 	'VESPER: the drones are just processes. think about that.'
 ];
 const ARCHIVE_NOTE = [
@@ -155,17 +168,57 @@ export const buildFs = (resume: Resume = RESUME): FsDir => {
 		)
 	};
 
+	const owner = dir(
+		OWNER,
+		DESTINATIONS.map((d) => dir(d.id, sections[d.id] ?? [], d.title))
+	);
+	const guest = dir(GUEST, [file('.crew-notes', CREW_NOTES)]);
+	// the rest of a Linux machine: there, and quiet (the city's own machine has its own
+	// /etc, /mnt, /dev and /var, which the shell asks it about in the city)
 	return dir('', [
-		...DESTINATIONS.map((d) => dir(d.id, sections[d.id] ?? [], d.title)),
-		file('.crew-notes', CREW_NOTES)
+		dir(
+			'bin',
+			['bash', 'cat', 'cd', 'grep', 'ls', 'man'].map((n) => file(n, ['ELF 64-bit LSB executable']))
+		),
+		dir('dev', [file('null', []), file('tty', [])]),
+		dir('etc', [
+			file('hostname', ['nexus']),
+			file('passwd', [
+				'root:x:0:0:root:/root:/bin/bash',
+				`${OWNER}:x:1000:1000::${OWNER_HOME}:/bin/bash`,
+				`${GUEST}:x:1001:1001::/home/${GUEST}:/bin/bash`
+			])
+		]),
+		dir('home', [owner, guest]),
+		dir('mnt', []),
+		dir('tmp', []),
+		dir('usr', [dir('bin', []), dir('share', [])]),
+		dir('var', [dir('log', [])])
 	]);
 };
 
 export const FS = buildFs();
 
-/** The absolute path `input` means when typed in `cwd`. Understands `~`, `.` and `..`. */
+/** The visitor's home in `root`: the one home that is not the owner's. */
+const guestHome = (root: FsDir) => {
+	const home = root.children.find((c) => c.name === 'home') as FsDir | undefined;
+	return home?.children.find((c) => c.name !== OWNER && c.kind === 'dir') as FsDir | undefined;
+};
+
+/** Name the visitor's home for their alias (the scan grants it; a trace renames it). */
+export const setUser = (alias: string, root: FsDir = FS) => {
+	const home = guestHome(root);
+	if (home && alias) home.name = alias;
+};
+
+/** Where `~` is: the visitor's home. */
+export const homePath = (root: FsDir = FS) => `/home/${guestHome(root)?.name ?? GUEST}`;
+
+/** The absolute path `input` means when typed in `cwd`. Understands `~`, `~user`, `.` and `..`. */
 export const resolvePath = (cwd: string, input: string) => {
-	const raw = input.replace(/^~(?=\/|$)/, '/');
+	const raw = input
+		.replace(/^~(?=\/|$)/, homePath())
+		.replace(/^~([a-z][\w-]*)(?=\/|$)/, '/home/$1');
 	const parts = (raw.startsWith('/') ? raw : `${cwd}/${raw}`).split('/');
 	const out: string[] = [];
 	for (const part of parts) {
@@ -181,8 +234,16 @@ export const childPath = (parent: string, name: string) =>
 
 export const parentPath = (path: string) => resolvePath(path, '..');
 
-/** The location a path is inside: its first directory, or the hub. */
-export const realmOf = (path: string) => path.split('/')[1] || HUB_ID;
+/** The location a path is inside: a section of the owner's home, or else the hub. */
+export const realmOf = (path: string) => {
+	const [, home, owner, section] = path.split('/');
+	if (home !== 'home' || owner !== OWNER || !section) return HUB_ID;
+	return DESTINATIONS.some((d) => d.id === section) ? section : HUB_ID;
+};
+
+/** Whether `path` is the owner's home or inside it (refused until the opening is over). */
+export const inOwnerHome = (path: string) =>
+	path === OWNER_HOME || path.startsWith(`${OWNER_HOME}/`);
 
 export const lookup = (path: string, root: FsDir = FS): FsNode | undefined => {
 	let node: FsNode = root;

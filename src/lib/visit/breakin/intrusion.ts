@@ -1,6 +1,8 @@
 /**
- * The way in, before anything is seen: the visitor readies their own rig and breaks into the
- * grid with a handful of commands that read like the real ones.
+ * The way in, before anything is seen (owner, 2026-12-05): the visitor is a recruiter. They
+ * boot their recruiting software, WINSLOW's suite, which finds them one candidate who never
+ * answers a message, and its butler talks them into the candidate's system with a handful of
+ * commands that read like the real ones.
  *
  *   cold → link → recon → loot → login → password → uplink → biometric
  *
@@ -9,8 +11,10 @@
  * `skip` goes straight to the end. Pure: lines in, lines out.
  */
 import { Machine, type StateDef } from '$lib/core/machine';
+import { BUTLER } from '$lib/kit/butler';
 
-export type Tone = 'info' | 'good' | 'warn' | 'bad' | 'note' | 'typed';
+/** `butler`: WINSLOW speaking (his icon beside it on the screen). */
+export type Tone = 'info' | 'good' | 'warn' | 'bad' | 'note' | 'typed' | 'butler';
 export type Line = { text: string; tone: Tone };
 
 export const STAGES = [
@@ -27,14 +31,25 @@ export type Stage = (typeof STAGES)[number];
 
 const say = (tone: Tone, ...texts: string[]): Line[] => texts.map((text) => ({ text, tone }));
 const info = (...t: string[]) => say('info', ...t);
+/** WINSLOW, the recruiter's butler, saying something. */
+const winslow = (...t: string[]) => say('butler', ...t);
 
-/** The boot of the visitor's own machine, before there is anything to type. */
+/** The boot of the recruiting software on the visitor's own machine, before there is anything to type. */
 export const COLD: readonly Line[] = [
-	...info('ghost rig 4.1 :: cold boot', 'disk: unsealed with your key ......... ok'),
+	...info(
+		`${BUTLER.product.toLowerCase()} ${BUTLER.version} :: cold boot`,
+		'licence: enterprise (recruiting) ....... ok'
+	),
 	...info('clock ................................ ok'),
 	...say('warn', 'clock ................................ adjusted by +11408 days. odd.'),
-	...info('tools: ip, nmap, ssh ................. ok'),
-	...say('good', 'you are on your own machine. nobody knows you are here.')
+	...info('sourcing pack: ip, nmap, ssh ......... ok'),
+	...info('talent search: distributed systems, principal, rare'),
+	...say('good', '1 match: tyler @ nexus.grid'),
+	...say('note', 'outreach: 47 messages sent. 0 replies.'),
+	...winslow(
+		`${BUTLER.name}: Good evening. One candidate, and he does not answer recruiters.`,
+		`${BUTLER.name}: Shall we let ourselves in, and read his résumé for ourselves?`
+	)
 ];
 
 /** The files left in the drop, for whoever looks. */
@@ -66,7 +81,7 @@ const dropFile = (line: string) => /^(?:cat|less)\s+(?:\/tmp\/)?(?:drop\/)?(\S+)
 
 const STEPS: Record<Exclude<Stage, 'cold' | 'biometric'>, Step> = {
 	link: {
-		brief: info('step 1: bring up an interface that is not you. (ghost0)'),
+		brief: winslow(`${BUTLER.name}: step one. A face that is not yours: bring up ghost0.`),
 		offer: 'ifup ghost0',
 		take: (line) =>
 			/^(?:sudo\s+)?(?:ifup\s+ghost0|ip\s+link\s+set\s+(?:dev\s+)?ghost0\s+up)$/.test(line)
@@ -80,7 +95,9 @@ const STEPS: Record<Exclude<Stage, 'cold' | 'biometric'>, Step> = {
 				: undefined
 	},
 	recon: {
-		brief: info('step 2: see what the grid leaves open. its name is nexus.grid'),
+		brief: winslow(
+			`${BUTLER.name}: step two. His machine is nexus.grid. Let us see what he leaves open.`
+		),
 		offer: 'nmap nexus.grid',
 		take: (line) =>
 			/^(?:sudo\s+)?nmap(?:\s+-\S+)*\s+nexus(?:\.grid)?$/.test(line)
@@ -97,7 +114,9 @@ const STEPS: Record<Exclude<Stage, 'cold' | 'biometric'>, Step> = {
 				: undefined
 	},
 	loot: {
-		brief: info('step 3: look in the drop. someone is careless. (ls drop, then cat)'),
+		brief: winslow(
+			`${BUTLER.name}: step three. Someone has left a drop open. How careless. ls drop, then cat.`
+		),
 		offer: 'ls drop',
 		take: (line) => {
 			if (/^ls(?:\s+-\w+)?(?:\s+(?:\/tmp\/)?drop\/?)?$/.test(line))
@@ -109,7 +128,7 @@ const STEPS: Record<Exclude<Stage, 'cold' | 'biometric'>, Step> = {
 		}
 	},
 	login: {
-		brief: info('step 4: use the login. ssh to maint at nexus.grid'),
+		brief: winslow(`${BUTLER.name}: step four. A maintenance login: ssh to maint at nexus.grid.`),
 		offer: 'ssh maint@nexus.grid',
 		take: (line) =>
 			/^ssh\s+maint@nexus(?:\.grid)?$/.test(line)
@@ -134,7 +153,9 @@ const STEPS: Record<Exclude<Stage, 'cold' | 'biometric'>, Step> = {
 				: { out: say('bad', 'Permission denied, please try again.') }
 	},
 	uplink: {
-		brief: info('step 5: you are in. attach your uplink, and the city is yours to see.'),
+		brief: winslow(
+			`${BUTLER.name}: step five. We are in. Attach the uplink, and his whole career is ours to read.`
+		),
 		offer: './uplink --attach',
 		take: (line) =>
 			/^(?:sudo\s+)?(?:\.\/)?uplink(?:\s+--attach)?$/.test(line)

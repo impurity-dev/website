@@ -28,7 +28,7 @@
 	import { startClock } from '$lib/app/clock';
 	import { SCENES } from '$lib/app/scenes';
 	const appName = 'kernel://nexus/tk v9.77.105';
-	const { messages, frames } = experience;
+	const { messages } = experience;
 	const { events, commands } = messages;
 	const openResume = () => goto(resolve('/resume'));
 
@@ -152,7 +152,7 @@
 				{#if scene.panel === 'blackout'}
 					<Blackout onleave={leaveScene} {commands} />
 				{:else if scene.panel === 'comms'}
-					<Comms onrun={run} {frames} {commands} />
+					<Comms onrun={run} {commands} />
 				{/if}
 				{#if $story.arcade}
 					<Pocket {...$story.arcade} />
