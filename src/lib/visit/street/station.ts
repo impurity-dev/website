@@ -49,12 +49,21 @@ export const inBore = (u: number, y: number, s: number) =>
 const line = (blocks: Blocks) => {
 	const put = putter(blocks, 0.37, RAIL.y + 4);
 	const [from, to] = [-LINE.behind - 20, LINE.start + 60];
+	// the deck: fine where it is seen up close, coarse out past the calm city (the same top)
 	box(
 		put,
-		[from, to],
+		[from, LINE.near],
 		[RAIL.y - 1.5, RAIL.y + FINE],
 		[RAIL.s - 4.5, RAIL.s + 4.5],
 		Material.Concrete
+	);
+	box(
+		put,
+		[LINE.near, to],
+		[RAIL.y + FINE - 2 * COARSE, RAIL.y + FINE],
+		[RAIL.s - 4.5, RAIL.s + 4.5],
+		Material.Concrete,
+		COARSE
 	);
 	for (const ds of [-2.25, 2.25])
 		box(
@@ -192,7 +201,7 @@ const city = (blocks: Blocks) => {
 			[36, 70]
 		] as const) {
 			let u = LINE.tunnel + 4;
-			while (u < LINE.start + 60) {
+			while (u < LINE.near + 60) {
 				const wide = 12 + Math.floor(random() * 4) * 4.5;
 				const deep = (far - near) * (0.6 + random() * 0.4);
 				const storeys = near < 20 ? 1 + Math.floor(random() * 5) : 4 + Math.floor(random() * 10);
@@ -235,10 +244,59 @@ const city = (blocks: Blocks) => {
 		}
 };
 
+/**
+ * The outskirts the train races in past, from far off to the calm city: blocks facing the line,
+ * coarser than the city's, lit windows here and there, gaps of open ground between them.
+ */
+const outskirts = (blocks: Blocks) => {
+	const random = rng(29);
+	const BIG = COARSE * 2;
+	for (const side of [1, -1] as const) {
+		let u = LINE.near + 64;
+		while (u < LINE.start + 60) {
+			const wide = 18 + random() * 24;
+			// now and then open ground: it is country out here, not all city
+			if (random() < 0.25) {
+				u += wide;
+				continue;
+			}
+			const near = 12 + random() * 22;
+			const top = FLOOR + (2 + Math.floor(random() * 14)) * 9;
+			const seed = random();
+			const put = putter(blocks, seed, top);
+			const face = RAIL.s + side * near;
+			for (let y = FLOOR + BIG / 2, row = 0; y < top; y += BIG, row++)
+				for (let x = u + BIG / 2, col = 0; x < u + wide; x += BIG, col++) {
+					const lit =
+						row % 3 === 1 && col % 2 === 0 && Math.sin(seed * 977 + row * 7.1 + col * 3.3) > 0.4;
+					put(
+						x,
+						y,
+						face,
+						lit ? Material.Warm : row % 3 === 0 ? Material.Stone : Material.Concrete,
+						BIG
+					);
+				}
+			const back = face + side * 18;
+			box(
+				put,
+				[u, u + wide],
+				[top - BIG, top],
+				side > 0 ? [face, back] : [back, face],
+				Material.Roof,
+				BIG,
+				true
+			);
+			u += wide + random() * 10;
+		}
+	}
+};
+
 /** Everything of the line and its station. */
 export const railway = (blocks: Blocks) => {
 	station(blocks);
 	line(blocks);
 	tunnels(blocks);
 	city(blocks);
+	outskirts(blocks);
 };

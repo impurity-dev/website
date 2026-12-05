@@ -4,6 +4,62 @@
  */
 export const MUTATIONS = [
 	{
+		name: 'the city stands on the line out in the country',
+		file: 'src/lib/kit/atlas/index.ts',
+		find: '\treturn Math.min(circle, corridor);',
+		replace: '\treturn circle + corridor * 0;',
+		tests: ['src/lib/kit/atlas']
+	},
+	{
+		name: 'the train starts by the city again',
+		file: 'src/lib/visit/street/layout.ts',
+		find: 'export const LINE = { tunnel: 105, near: 350, start: 1300, behind: 110 } as const;',
+		replace: 'export const LINE = { tunnel: 105, near: 350, start: 290, behind: 110 } as const;',
+		tests: ['src/lib/visit/street/station']
+	},
+	{
+		name: 'the train crawls in',
+		file: 'src/lib/visit/street/train.ts',
+		find: 'export const RIDE = { from: LINE.start - 30, pace: 70, brake: 110 } as const;',
+		replace: 'export const RIDE = { from: LINE.start - 30, pace: 40, brake: 110 } as const;',
+		tests: ['src/lib/visit/street/station']
+	},
+	{
+		name: 'the tunnel is lit all the way',
+		file: 'src/lib/visit/street/train.ts',
+		find: '\treturn Math.max(0, 1 - near / LAMPS.reach) * stutter;',
+		replace: '\treturn stutter;',
+		tests: ['src/lib/visit/street/station']
+	},
+	{
+		name: 'no lamp stutters',
+		file: 'src/lib/visit/street/train.ts',
+		find: 'const stutter = dying && Math.sin(time * 47 + lamp) > 0 ? 0.15 : 1;',
+		replace: 'const stutter = dying && time < 0 ? 0.15 : 1;',
+		tests: ['src/lib/visit/street/station']
+	},
+	{
+		name: 'the street goes dark only in the open, not the tunnel',
+		file: 'src/lib/visit/street/set.ts',
+		find: '? tunnelLightAt(offset, this.time)',
+		replace: '? undefined',
+		tests: ['src/lib/visit/street/set']
+	},
+	{
+		name: 'it whispers the same thing every time',
+		file: 'src/lib/kit/watcher/voice.ts',
+		find: 'export const whisper = (n: number) =>',
+		replace: 'export const whisper = (n: number) => WHISPERS[0] ?? n ? WHISPERS[0] :',
+		tests: ['src/lib/kit/watcher']
+	},
+	{
+		name: 'the HUD speaks plainly again',
+		file: 'src/lib/kit/watcher/status.ts',
+		find: "	exposed: { label: 'IT SEES YOU', risk: 'LOCKED ON' },",
+		replace: "	exposed: { label: 'EXPOSED', risk: 'LOCKED ON' },",
+		tests: ['src/lib/kit/watcher']
+	},
+	{
 		name: 'the run’s first word comes in the warp',
 		file: 'src/lib/visit/story/script.ts',
 		find: '\t\t\tat: 5,\n',

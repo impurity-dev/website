@@ -40,8 +40,12 @@ export const RAIL = { s: 30, y: 15 } as const;
 /** The tunnel the line runs in through the buildings: how far either side of it, how high. */
 export const BORE = { half: 6.75, low: RAIL.y - 1.5, high: RAIL.y + 16.5 } as const;
 
-/** Where the line runs in the open, past the calm city, before its tunnel (`u`, across). */
-export const LINE = { tunnel: 105, start: 290, behind: 110 } as const;
+/**
+ * Where the line runs in the open before its tunnel (`u`, across): from `start`, far out across
+ * the country (T7h: the train comes in from really far away, really fast), past the calm city
+ * (in detail as far as `near`, cheaper further out), into the tunnel at `tunnel`.
+ */
+export const LINE = { tunnel: 105, near: 350, start: 1300, behind: 110 } as const;
 
 /** The fine cube, seen up close (a person is about eight of them tall), and the coarse one. */
 export const FINE = 0.75;

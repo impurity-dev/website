@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EYE_HEIGHT, GROUND, plazaOf } from '$lib/visit/city/realm/nav';
 import { Kind } from '$lib/engine/voxels/lattice';
 import { CAUSEWAY, EYES, FEET, HARBOUR, SHORE, SHORE_IDS, SHORE_LENGTH, shoreCells } from './shore';
-import { allCoverCells, STATIONS } from './approach';
+import { groundCells, wreckCells, STATIONS } from './approach';
 import { seededRandom } from '$lib/test/random';
 
 describe('the causeway outside the city', () => {
@@ -33,7 +33,9 @@ describe('the causeway outside the city', () => {
 		}
 		expect(cells.some((c) => c.kind === Kind.Road)).toBe(true);
 		// and it is drawn, with the rest of what stands on the water
-		const drawn = new Set(allCoverCells(seededRandom(1)).map((c) => c.at.join()));
+		const drawn = new Set(
+			[...wreckCells(seededRandom(1)), ...groundCells()].map((c) => c.at.join())
+		);
 		expect(cells.every((c) => drawn.has(c.at.join()))).toBe(true);
 	});
 

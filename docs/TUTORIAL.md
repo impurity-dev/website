@@ -697,16 +697,16 @@ but the tutorial is built so that a game plugs in without touching the room:
 
 Each ends in captures, and ◆ stops for the owner's judgement.
 
-| Stage | What                                                                                                                                                     | ◆   |
-| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --- |
-| T1    | The street: its cells, stands and walking, the signs as labels with the Noto Sans JP subset, the calm look and its angry look                            | ◆   |
-| T2    | The arcade realm: the room, its spots and things, walking between spots, entering and leaving, its music                                                 | ◆   |
-| T3    | The room's verbs (`look`, `cat`, `use`, `take`, `play`, `inv`) and every thing's lines; looking offers commands                                          | ◆   |
-| T4    | The floor machine and the six lessons, playable end to end by typing and touch, tickets and the visor                                                    |     |
-| T5    | The cabinets' screens (attract loops and demos, CRT look), room sound, the jukebox's seven tracks                                                        | ◆   |
-| T6    | The tells, the subliminal layer (`hidden.ts`, the merch, the hidden parts of the tracks and demos), VESPER's reveal at the rescue                        | ◆   |
-| T7    | From leaving IRIS to the hub: the train in, the city coming alive, the chase, the fall, the leaked-memory safehouse, valgrind (16.3, steps T7a to T7g)   | ◆   |
-| T8    | Remove what T7 replaces (the water roam, the causeway, the old approach, the separate flood), update tests and docs, final journey and performance trace | ◆   |
+| Stage | What                                                                                                                                                     | ◆                                                     |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| T1    | The street: its cells, stands and walking, the signs as labels with the Noto Sans JP subset, the calm look and its angry look                            | ◆                                                     |
+| T2    | The arcade realm: the room, its spots and things, walking between spots, entering and leaving, its music                                                 | ◆                                                     |
+| T3    | The room's verbs (`look`, `cat`, `use`, `take`, `play`, `inv`) and every thing's lines; looking offers commands                                          | ◆                                                     |
+| T4    | The floor machine and the six lessons, playable end to end by typing and touch, tickets and the visor                                                    |                                                       |
+| T5    | The cabinets' screens (attract loops and demos, CRT look), room sound, the jukebox's seven tracks                                                        | ◆                                                     |
+| T6    | The tells, the subliminal layer (`hidden.ts`, the merch, the hidden parts of the tracks and demos), VESPER's reveal at the rescue                        | ◆                                                     |
+| T7    | From leaving IRIS to the hub: the train in, the city coming alive, the chase, the fall, the leaked-memory safehouse, valgrind (16.3, steps T7a to T7g)   | ◆                                                     |
+| T8    | Remove what T7 replaces (the water roam, the causeway, the old approach, the separate flood), update tests and docs, final journey and performance trace | built 2026-12-05, not committed, waiting on the owner |
 
 ## 14. Questions for the owner
 
@@ -834,7 +834,7 @@ Each ends in captures at both sizes and stops for the owner's judgement.
 | T7e  | The fall: the cinematic, the typed quick-time events, voxel attacks and damage on a miss, the green portal under you and the green warp                                                         | built 2026-12-05, not committed, waiting on the owner |
 | T7f  | The safehouse in leaked memory, and the briefing (3.6) told there                                                                                                                               | built 2026-12-05, not committed, waiting on the owner |
 | T7g  | Valgrind: the safehouse collapses, and the run through the hostile world to the hub                                                                                                             | built 2026-12-05, not committed, waiting on the owner |
-| T8   | Remove what these replace: the water roam, the causeway and the old approach (`shore.ts`, `approach.ts`'s stations), the separate flood; tests, docs, the final journey and a performance trace |                                                       |
+| T8   | Remove what these replace: the water roam, the causeway and the old approach (`shore.ts`, `approach.ts`'s stations), the separate flood; tests, docs, the final journey and a performance trace | built 2026-12-05, not committed, waiting on the owner |
 
 **The superseded T7b** (built 2026-12-05, not committed: the sea down the street, the green
 patch of road, the portal standing in the road, the lash, the green warp, VESPER's line) is
@@ -990,6 +990,39 @@ of 1 ... by 0x1BADF00D: ??? (the leak, where you are standing)`), VESPER says it
   (its stations and cover cells in `visit/later/approach.ts` remain for T8 to clear).
 - **Open:** the wave, the drones' dive and the beam are told in words; the drones and the eye
   are there, but nothing of the three is drawn coming at you yet.
+
+### 16.3.7 T8 as built (2026-12-05)
+
+- **The Watcher in the Rain** (owner: named so, more sinister, Lovecraftian; its voice in
+  `kit/watcher/voice.ts`): it whispers when it catches you (a line over the phrase on the
+  challenge, the same for the same phrase), vast and old and guarding what is "his", never
+  saying who it is, so the ending's reveal stays open; the shell's lines as it acts (`SAYS`:
+  "something vast turns over, out in the rain", "it saw you. it has seen you before",
+  "TRACED. it has your name now. it keeps everything it sees"); the HUD's words (SOMETHING
+  STIRS, IT SEES YOU); the challenge head; its name in full in the crew's tips, the manual,
+  the crew's notes and the harbour's line.
+- **Cleanup**: the approach's cover helpers that nothing drew went; its stations, the wrecks
+  and the causeway stay, as the run's way and scenery. The water roam and the flood were gone
+  already.
+- **The final journey**, in the browser, uncut, from Hack in to the harbour: every beat played,
+  the chase, the fall's words and the run's answered. **Performance** on this machine, frames
+  a second read off the top bar every half second: about 60 throughout (lowest: 49 once on the
+  run, 51 in the arcade, 54 on the ride; every part averaged 59.5 or more). Not measured on a
+  weaker GPU (PLAN item 7).
+
+### 16.3.8 T7h as built (2026-12-05)
+
+- **The ride in** (owner: "the train is materialized too close, it's not epic"): it sets off far
+  out across the country (`LINE.start` 1300) and comes in really fast (`RIDE.pace` 70), past
+  coarse outskirts (`station.ts` `outskirts`, open ground between them) and then the calm city,
+  into the tunnel at speed, braking inside it so that it comes out to stop at the platform
+  (about 20 s in all). The street's site takes the line's corridor (`kit/atlas`), so the city's
+  country stands clear of it. About 35,000 more cubes (408,000 in the street).
+- **The tunnel's lamps**: inside it the carriage goes dark but for each lamp flashing by the
+  windows, some of them stuttering like a dying tube (`tunnelLightAt`, `LAMPS`; the town
+  shader's `tunnel` uniform, set by `StreetSet` only while riding).
+- Open: the first seconds of the ride are still under the arrival's build, so the far country
+  is seen only once the build has finished.
 
 ### 16.4 Open, for the owner
 

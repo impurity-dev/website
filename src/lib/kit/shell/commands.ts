@@ -222,7 +222,7 @@ export const createCommands = (
 						'settings volume <0-100>   or: up, down',
 						'settings sound on|off',
 						'settings reset            back to the defaults',
-						"'ghost' stops the Watcher challenging you"
+						"'ghost' stops the Watcher in the Rain challenging you"
 					].forEach((line) => terminal.print(line));
 				}
 			}

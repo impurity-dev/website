@@ -294,7 +294,7 @@ describe('the rest', () => {
 		const { run, errors, host } = setup('/home/tyler/contact');
 		expect((await run('man kill'))[0]).toContain('kill');
 		// the safehouse's drill asks for this one
-		expect((await run('man ghost')).join(' ')).toMatch(/Watcher cannot challenge you/);
+		expect((await run('man ghost')).join(' ')).toMatch(/Watcher in the Rain cannot challenge you/);
 		await run('man toString');
 		expect(errors()[0]).toContain('no entry');
 		await run('open linkedin.url');

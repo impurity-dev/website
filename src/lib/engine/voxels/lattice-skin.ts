@@ -130,6 +130,8 @@ export class LatticeSkin {
 				// the chase's wreck: seconds since the arches gave way (-1: not yet), how far the
 				// train's front car has come down (radians), and where it hangs from (along `u`, and up)
 				{ name: 'wreck', type: 'vec4<f32>', defaultValue: [-1, 0, 0, 0] },
+				// riding through a tunnel: how lit you are by the lamps going by (-1: not in one)
+				{ name: 'tunnel', type: 'f32', defaultValue: -1 },
 				// the street's line: where it begins (x, z) and which way it runs (x, z)
 				{ name: 'streetLine', type: 'vec4<f32>', defaultValue: [0, 0, 1, 0] },
 				// searchlights find the places, not (yet) the city's own cells
@@ -237,6 +239,9 @@ export class LatticeSkin {
 	/** The chase's wreck: seconds since the arches gave way, and the train's front car coming down. */
 	setWreck = (span: number, tilt: number, pivot: readonly [number, number]) =>
 		setShaderUniform(this.material, 'wreck', [span, tilt, ...pivot]);
+
+	/** Riding through a tunnel: how lit by its lamps (0 to 1), or not in one (none). */
+	setTunnel = (light: number | undefined) => setShaderFloat(this.material, 'tunnel', light ?? -1);
 
 	setPower = (power: number) => setShaderFloat(this.material, 'power', power);
 

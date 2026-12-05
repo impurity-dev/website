@@ -65,14 +65,17 @@ status reports are in git history.
   `/home/tyler`, `Permission denied` until the opening is over, full paths only; the break-in
   is a recruiter booting WINSLOW's recruiting suite, and WINSLOW, its AI butler (one icon
   everywhere), is the opening's guide until the eye turns and overruns him.
-- **Next: T8**, cleanup: remove what T7 replaced, then the final journey and a performance trace.
-
-**Done and committed:** the state machines and buses; layout by feature; the one engine the
-city runs on, shown live in the city; the city and the five places as one living lattice;
-five doors and the warp between them; seven Linux puzzles from the harbour to the tower.
-
-**Built and committed, not yet judged:**
-
+- **T7h** (owner, 2026-12-05: "the train is materialized too close, it's not epic"): the ride
+  in redone. The train comes from really far away and really fast, into the tunnel, and arrives
+  inside the station after it; the tunnel's lights flicker as you pass through.
+- **T8 built (2026-12-05), not committed, waiting on the owner:** the Watcher in the Rain named
+  and given its voice; the dead cover helpers removed; the whole opening played uncut in the
+  browser at about 60 frames a second (`docs/TUTORIAL.md` 16.3.7).
+- **T7h built (2026-12-05), not committed:** the train sets off 1,300 out across the country, at
+  70 a second (five times as fast), past coarse outskirts and then the calm city, still at speed
+  into the tunnel, braking inside it to stop at the platform; in the tunnel the carriage is dark
+  but for each lamp flashing by, a few stuttering (`tunnelLightAt`, the town shader's `tunnel`).
+  The atlas keeps the line's corridor clear of the city's country (`Site.corridor`).
 - Quick-time events on the walk, from the eye and the drones.
 - First person in every realm: no hands, one lens, a view the log never moves; typing turns
   your head and locks on; looking offers the command; `step` and `turn`; a light visor.
@@ -109,8 +112,8 @@ five doors and the warp between them; seven Linux puzzles from the harbour to th
 - **The ending:** once the Watcher in the Rain is defeated, it is the owner, Tyler, behind the
   curtain all along. He realises the intruder only wanted to hire him, the music turns
   happy-go-lucky, and he steps out from behind the curtain and hands the recruiter his résumé.
-- Where it goes in the order (the voice pass with the tutorial or the Blackout, the reveal at
-  the end of the Blackout's last wave in the tower) is for the owner to say.
+- The rename and the voice pass are part of T8 (owner, 2026-12-05); the reveal comes at the end
+  of the Blackout's last wave in the tower.
 
 ### Item 4: the Blackout
 

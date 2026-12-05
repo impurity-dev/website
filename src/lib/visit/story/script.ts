@@ -62,7 +62,7 @@ export type Beat = {
 	who: Speaker;
 	text: string;
 	place: Place;
-	/** Where you stand (see `STATIONS` and `OUTSIDE`); none = the hub's own view. */
+	/** Where you stand: a stand of the street, or a station of the causeway (`STATIONS`); none = the hub's own view. */
 	station?: number | Stand;
 	/** What your head is turned to. */
 	/** What your head is turned to: in the street, or (`jar`) in the safehouse. */
@@ -455,16 +455,19 @@ export const TIPS: Record<TipId, { who: Speaker; text: string }> = {
 	},
 	stirring: {
 		who: 'vesper',
-		text: "It's waking. Nothing to do yet. Just know it's looking."
+		text: "It's waking. The rain is how it looks: every drop is an eye. Nothing to do yet. Only know it."
 	},
 	intercept: {
 		who: 'vesper',
 		text: 'There! Type the phrase exactly. You have more time than you think.'
 	},
 	evaded: { who: 'orin', text: 'Clean. Slipping it buys you signal back.' },
-	seen: { who: 'orin', text: 'It clipped you. Lie low and your signal heals.' },
+	seen: {
+		who: 'orin',
+		text: 'It touched you. Lie low and your signal will come back. Most of it.'
+	},
 	traced: {
 		who: 'vesper',
-		text: "It burned your name. We'll make you another. Type ghost if you've had enough of the hunt."
+		text: "It burned your name. It keeps them, you know: every one it takes. We'll make you another. Type ghost if you've had enough of the hunt."
 	}
 };

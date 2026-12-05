@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Explorer, facing, type Response } from '$lib/kit/explore';
 import { LOOKS, SPOTS, STREET, type Spot } from './roam';
-import { ahead, allCoverCells, BUOY } from '$lib/visit/later/approach';
+import { ahead, BUOY, groundCells, wreckCells } from '$lib/visit/later/approach';
 import { LOOK_AT, standAt } from './stands';
 import { streetBlocks, ROAD, STREET_FRAME } from './street';
 import { Material } from '$lib/engine/voxels/town';
@@ -133,7 +133,7 @@ describe('typing out there', () => {
 
 describe('what there is out on the water', () => {
 	const near = (at: number[], reach: number) =>
-		allCoverCells(seededRandom(2)).filter(
+		[...wreckCells(seededRandom(2)), ...groundCells()].filter(
 			(c) => Math.hypot(c.at[0] - at[0], c.at[2] - at[2]) < reach
 		);
 
@@ -169,7 +169,7 @@ describe('where you arrive', () => {
 		expect(y - ROAD).toBeGreaterThan(5);
 		expect(y - ROAD).toBeLessThan(9);
 		// and nothing of ours is drawn there: the green ground starts far out on the water
-		const ours = allCoverCells(seededRandom(2)).filter(
+		const ours = [...wreckCells(seededRandom(2)), ...groundCells()].filter(
 			(c) => c.kind === Kind.Road && Math.hypot(c.at[0] - x, c.at[2] - z) < 60
 		);
 		expect(ours).toEqual([]);

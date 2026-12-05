@@ -20,6 +20,7 @@ import { lightOf, marksAt, type Marks } from './marks';
 import { CLIFF, hole, since, SPAN, streetLine, STRETCHES } from './alive';
 import { LEGS } from './chase';
 import { LASH } from './lash';
+import { tunnelLightAt } from './train';
 import { attackAt, QUICK, riftAt, type Outcome } from './fall';
 import { RiftDisc, riftForm, riftOpen } from './rift';
 import type { Mood } from '$lib/engine/effects/turn';
@@ -236,6 +237,12 @@ export class StreetSet {
 		// carried along `u`; the cube's own x axis (which the shader carries it on) runs the other way
 		const offset = this.train.offset;
 		this.skin.setTrain(offset === undefined ? undefined : -offset);
+		// riding in through the tunnel: its lamps flash by
+		this.skin.setTunnel(
+			this.train.run === 'riding' && offset !== undefined
+				? tunnelLightAt(offset, this.time)
+				: undefined
+		);
 		this.skin.setWreck(this.span === undefined ? -1 : this.span - SPAN.after, this.train.tilt, [
 			WRECK.pivot,
 			TRAIN_FLOOR

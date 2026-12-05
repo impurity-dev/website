@@ -245,6 +245,26 @@ describe('the street coming alive, as it is drawn', () => {
 	}, 60_000);
 });
 
+describe('riding in through the tunnel', () => {
+	it('goes dark, the lamps flashing by, and is lit again once out at the platform', async () => {
+		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+		const light = () =>
+			vi
+				.mocked(setShaderFloat)
+				.mock.calls.filter(([, n]) => n === 'tunnel')
+				.map(([, , v]) => v as number);
+		street.beat('ride');
+		vi.mocked(setShaderFloat).mockClear();
+		for (let t = 0; t < RIDE_SECONDS; t += 0.05) street.update(0.05);
+		const seen = light();
+		// out in the open: none; in the tunnel: dark, and bright as each lamp goes by
+		expect(seen[0]).toBe(-1);
+		expect(seen.some((v) => v === 0)).toBe(true);
+		expect(seen.some((v) => v > 0.5)).toBe(true);
+		expect(seen.at(-1)).toBe(-1);
+	}, 60_000);
+});
+
 describe('the signs from the train', () => {
 	it('shows the screen over your door while you ride, and the street only once you are over it', async () => {
 		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });

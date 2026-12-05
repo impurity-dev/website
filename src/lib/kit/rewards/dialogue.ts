@@ -13,7 +13,7 @@ export const taken = (reward: Reward, held: number): string[] => [
 	`[VESPER] ${reward.name}. In the blackout it ${reward.use}.`,
 	...(held === 1
 		? [
-				'[ORIN] That is what these are for: when the Watcher takes the city down, they are what you fight with. You can fight without them. It is only worse.'
+				'[ORIN] That is what these are for: when the Watcher in the Rain takes the city down, they are what you fight with. You can fight without them. It is only worse.'
 			]
 		: []),
 	held === REWARDS.length

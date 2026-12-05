@@ -129,7 +129,7 @@ export const createFsCommands = (
 	const MAN: Record<string, string[]> = {
 		ghost: [
 			'ghost',
-			'Walk unseen: the Watcher cannot challenge you or cost you signal while it is on.',
+			'Walk unseen: the Watcher in the Rain cannot challenge you or cost you signal while it is on.',
 			'Type it again to come back. Nothing in the site is behind it either way; you only miss',
 			'the hunt.'
 		],
@@ -215,7 +215,7 @@ export const createFsCommands = (
 			'kill <pid | name>',
 			'Stop a process. Drones and services restart after a while.',
 			'In the world: a drone falls, or a service goes dark and traffic reroutes.',
-			'A gate still opens while its service is down. The Watcher notices.'
+			'A gate still opens while its service is down. The Watcher in the Rain notices.'
 		],
 		open: ['open <file.url>', 'Follow a link out of the system.'],
 		fail: [
@@ -522,7 +522,9 @@ export const createFsCommands = (
 			run: (args) => {
 				const target = flags(args).rest[0].toLowerCase();
 				if (target === 'watcher' || target === String(WATCHER_PID)) {
-					terminal.error('kill: watcher: operation not permitted. it felt you try.');
+					terminal.error(
+						'kill: watcher: operation not permitted. it felt you try, and it will remember.'
+					);
 					host.provoke();
 					return;
 				}

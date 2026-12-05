@@ -8,7 +8,7 @@
  */
 import { Blocks, Material, type MaterialId } from '$lib/engine/voxels/town';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { FINE, FLOOR, LINE, RAIL } from './layout';
+import { FINE, FLOOR, HALF, LINE, RAIL } from './layout';
 
 /**
  * Its measures: cars, how long, wide and high (a person's eyes stand well inside), where its
@@ -48,8 +48,11 @@ export const YOUR_DOOR = DOORS[TRAIN.doors.length - 1];
 /** How far it is carried from where it was built when it stands at the station: your door over the street. */
 export const STOP = -YOUR_DOOR;
 
-/** The ride in: where it starts (out past the calm city), its pace, and how far it brakes. */
-export const RIDE = { from: LINE.start - 30, pace: 14, brake: 45 } as const;
+/**
+ * The ride in: where it starts (far out across the country), how fast it comes (really fast),
+ * and how far it brakes (through the tunnel, stopping at the platform as it comes out).
+ */
+export const RIDE = { from: LINE.start - 30, pace: 70, brake: 110 } as const;
 
 const RIDE_CRUISE = (RIDE.from - STOP - RIDE.brake) / RIDE.pace;
 /** How long the ride takes, from the start of the visit's train to standing at the platform. */
@@ -192,6 +195,25 @@ export const train = (blocks: Blocks) => {
 			}
 		}
 	}
+};
+
+/** The tunnel's lamps: how far apart along it (`station.ts` lays one every twelve fine cubes), how far a lamp's light reaches, and the share that stutter. */
+export const LAMPS = { every: 12 * FINE, reach: 2.6, dying: 0.3 } as const;
+
+/**
+ * How lit you are riding in at `offset` (where the train is carried to), `time` seconds in:
+ * none outside the tunnel; inside it dark, but for a flash as each lamp goes by the windows, and
+ * the odd one stuttering, as a dying tube does.
+ */
+export const tunnelLightAt = (offset: number, time: number): number | undefined => {
+	const u = CARRIAGE[0] + (offset - STOP);
+	if (u < HALF || u > LINE.tunnel) return undefined;
+	const lamp = Math.round(u / LAMPS.every);
+	const near = Math.abs(u - lamp * LAMPS.every);
+	const h = Math.sin(lamp * 127.1) * 43758.5;
+	const dying = h - Math.floor(h) < LAMPS.dying;
+	const stutter = dying && Math.sin(time * 47 + lamp) > 0 ? 0.15 : 1;
+	return Math.max(0, 1 - near / LAMPS.reach) * stutter;
 };
 
 /** Where the door you leave by is, at the station: on the platform's side. */

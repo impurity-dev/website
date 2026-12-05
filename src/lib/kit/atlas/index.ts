@@ -12,6 +12,11 @@ export type Site = {
 	away: readonly [number, number];
 	/** The ground it takes: a circle this far along it from the origin, and this wide. */
 	clearing: { along: number; radius: number };
+	/**
+	 * A corridor it takes too, across its way (a railway coming in from far off): this far
+	 * along it, this wide either side, and from and to this far across.
+	 */
+	corridor?: { along: number; half: number; from: number; to: number };
 };
 
 /**
@@ -22,7 +27,10 @@ export const STREET_SITE: Site = {
 	origin: [-1085, 5.6, 300],
 	away: [-624, -8],
 	// wide enough for the elevated line and the calm city along it, which the train comes in past
-	clearing: { along: 105, radius: 400 }
+	clearing: { along: 105, radius: 400 },
+	// and the line itself, coming in from far off across the country (T7h): the street's `RAIL`
+	// is 60 along from here, and the city either side of it reaches 80 out
+	corridor: { along: 60, half: 80, from: 0, to: 1400 }
 };
 
 /** The way a site runs, on the ground: a unit step. */
@@ -32,12 +40,22 @@ export const siteAxis = ({ origin, away }: Site): [number, number] => {
 	return [dx / n, dz / n];
 };
 
-/** How far a point is from a site's ground (0 or less: inside it). */
+/** How far a point is from a site's ground, its circle or its corridor (0 or less: inside it). */
 export const fromSite = (site: Site, x: number, z: number) => {
 	const [ax, az] = siteAxis(site);
 	const [cx, cz] = [
 		site.origin[0] + ax * site.clearing.along,
 		site.origin[2] + az * site.clearing.along
 	];
-	return Math.hypot(x - cx, z - cz) - site.clearing.radius;
+	const circle = Math.hypot(x - cx, z - cz) - site.clearing.radius;
+	const lane = site.corridor;
+	if (!lane) return circle;
+	// in the site's own frame: along its way, and across it (to its right)
+	const [dx, dz] = [x - site.origin[0], z - site.origin[2]];
+	const along = dx * ax + dz * az;
+	const across = dx * -az + dz * ax;
+	const out = [Math.abs(along - lane.along) - lane.half, lane.from - across, across - lane.to];
+	const outside = Math.hypot(...out.map((v) => Math.max(0, v)));
+	const corridor = outside > 0 ? outside : Math.max(...out);
+	return Math.min(circle, corridor);
 };

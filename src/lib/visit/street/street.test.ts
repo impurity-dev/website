@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BLOCK_FILL, Material, type Block } from '$lib/engine/voxels/town';
 import { fromSite, STREET_SITE } from '$lib/kit/atlas';
-import { allCoverCells, STATIONS } from '$lib/visit/later/approach';
+import { groundCells, STATIONS, wreckCells } from '$lib/visit/later/approach';
 import { EYES, standAt, STREET_WAY } from './stands';
 import {
 	ARCADE,
@@ -68,7 +68,7 @@ describe('the street', () => {
 		const sample = blocks.filter((_, i) => i % 40 === 0).map(world);
 		for (const station of STATIONS.slice(1))
 			expect(sample.some((at) => near(at, station.position))).toBe(false);
-		const wrecks = allCoverCells(seededRandom(1)).filter((c) => c.at[1] > 6);
+		const wrecks = [...wreckCells(seededRandom(1)), ...groundCells()].filter((c) => c.at[1] > 6);
 		expect(sample.some((at) => wrecks.some((w) => near(at, w.at)))).toBe(false);
 	});
 

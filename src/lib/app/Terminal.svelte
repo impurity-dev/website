@@ -31,7 +31,7 @@
 	import { hintFor } from '$lib/kit/shell';
 	import { THEMES } from '$lib/kit/shell';
 	import { Challenge } from '$lib/kit/watcher/ui';
-	import { RULES } from '$lib/kit/watcher';
+	import { RULES, SAYS } from '$lib/kit/watcher';
 	import { watcher } from '$lib/kit/watcher';
 	import type { WatcherEvent } from '$lib/kit/watcher';
 	import { getLocation, HUB_ID, locationPath, toHex } from '$lib/content/locations';
@@ -219,7 +219,7 @@
 
 	/** Traced: the old alias is burned, a new one is scanned in, and you wake at the hub. */
 	const burn = () => {
-		terminal.error('TRACED. your alias is burned.');
+		terminal.error(SAYS.traced);
 		burnTimer = setTimeout(async () => {
 			const alias = await verifyIdentity();
 			onidentity?.(alias);
@@ -238,14 +238,14 @@
 	};
 
 	const narrate: Partial<Record<WatcherEvent, () => void>> = {
-		stirring: () => terminal.error('warning: something is stirring.'),
+		stirring: () => terminal.error(SAYS.stirring),
 		intercept: () => {
 			input = '';
 			requestAnimationFrame(focusInput);
 		},
-		evaded: () => terminal.print(`slipped past it. signal +${RULES.reward}`),
-		escaped: () => terminal.print('you get out of its way.'),
-		seen: () => terminal.error(`it saw you. signal -${RULES.damage}`),
+		evaded: () => terminal.print(SAYS.evaded(RULES.reward)),
+		escaped: () => terminal.print(SAYS.escaped),
+		seen: () => terminal.error(SAYS.seen(RULES.damage)),
 		traced: burn
 	};
 	$effect(() => {

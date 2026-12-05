@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Encounter } from './watcher';
+	import { whisper } from './voice';
 	import { normalise } from './rules';
 
 	let {
@@ -14,10 +15,13 @@
 	} = $props();
 
 	const HEADS = {
-		trip: '◉ IT SEES YOU — TYPE TO HIDE',
+		trip: '◉ THE WATCHER IN THE RAIN SEES YOU — TYPE TO HIDE',
 		eye: '◉ CAUGHT IN THE OPEN — TYPE TO HIDE',
 		drone: '▼ DRONE DIVING — TYPE BEFORE IT HITS'
 	} as const;
+	const said = $derived(
+		whisper([...encounter.phrase].reduce((sum, c) => sum + c.charCodeAt(0), 0))
+	);
 	/** A trip is only ever challenged where there is a keyboard. */
 	const buttons = $derived(
 		encounter.source === 'trip' ? [] : [encounter.phrase, ...encounter.also, 'ghost']
@@ -38,6 +42,8 @@
 		<span>{HEADS[encounter.source]}</span>
 		{#if timed}<span>{encounter.remaining.toFixed(1)}s</span>{/if}
 	</div>
+	<!-- what it whispers as it has you: the same words for the same phrase -->
+	<p class="whisper">“{said}”</p>
 	<div class="phrase" role="alert" aria-label="type {encounter.phrase}">
 		<span class="done">{encounter.phrase.slice(0, matched)}</span><span
 			>{encounter.phrase.slice(matched)}</span
@@ -59,6 +65,12 @@
 </div>
 
 <style>
+	.whisper {
+		margin: 0.2rem 0 0.4rem;
+		font-style: italic;
+		color: color-mix(in srgb, var(--term-error) 75%, white);
+		opacity: 0.85;
+	}
 	.challenge {
 		padding: 0.5rem 0.75rem 0.25rem;
 		border-top: 1px solid var(--term-error);

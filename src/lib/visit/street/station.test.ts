@@ -8,6 +8,7 @@ import {
 	GATES,
 	HALF,
 	inBore,
+	LAMPS,
 	LINE,
 	PAVED,
 	PLATFORM,
@@ -24,6 +25,7 @@ import {
 	TRAIN_DECK,
 	TRAIN_FLOOR,
 	TrainRun,
+	tunnelLightAt,
 	WRECK,
 	WRECKED,
 	wreckAt,
@@ -221,5 +223,35 @@ describe('the wreck in the chase', () => {
 		const late = new TrainRun();
 		late.beat('chase5');
 		expect(late.tilt).toBeCloseTo(WRECK.angle);
+	});
+});
+
+describe('the ride in, from far off', () => {
+	it('starts far out across the country, comes in really fast, and brakes in the tunnel to stop at the platform', () => {
+		expect(rideAt(0) - STOP).toBeGreaterThan(1000);
+		// at full speed: a second's run
+		expect(rideAt(1) - rideAt(2)).toBeGreaterThan(60);
+		expect(rideAt(RIDE_SECONDS)).toBeCloseTo(STOP);
+		// still at speed as it goes into the tunnel; slowing only inside it
+		const into = Array.from({ length: 400 }, (_, i) => (i / 400) * RIDE_SECONDS).find(
+			(t) => rideAt(t) - STOP < LINE.tunnel
+		)!;
+		expect(rideAt(into - 0.1) - rideAt(into)).toBeGreaterThan(4);
+		expect(RIDE_SECONDS).toBeLessThan(25);
+	});
+
+	it('goes dark in the tunnel but for each lamp flashing by, some stuttering; nothing of it out in the open', () => {
+		const at = (u: number) => STOP + (u - (YOUR_DOOR + STOP + 2.5));
+		expect(tunnelLightAt(at(LINE.tunnel + 20), 0)).toBeUndefined();
+		expect(tunnelLightAt(at(0), 0)).toBeUndefined();
+		// at a lamp, lit; between lamps, dark
+		expect(tunnelLightAt(at(LAMPS.every * 4), 0.5)).toBeGreaterThan(0);
+		expect(tunnelLightAt(at(LAMPS.every * 4 + LAMPS.every / 2), 0.5)).toBe(0);
+		const lit = Array.from({ length: 11 }, (_, k) => k + 1).map((k) =>
+			[0, 0.01, 0.02, 0.03, 0.05, 0.08].map((t) => tunnelLightAt(at(LAMPS.every * k), t)!)
+		);
+		// a few of the lamps stutter as a dying tube does; most hold
+		expect(lit.some((times) => new Set(times).size > 1)).toBe(true);
+		expect(lit.filter((times) => new Set(times).size === 1).length).toBeGreaterThan(lit.length / 2);
 	});
 });

@@ -257,6 +257,11 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     // the build's front: each cube burns bright along its edges as it comes in, then cools
     col += vec3<f32>(0.45, 0.9, 1.0) * input.vBuilt * (0.3 + seam * 2.4);
 
+    // riding through the tunnel: dark, but for the lamps going by the windows, a flash each
+    let tunnelLight = shaderUniforms.tunnel;
+    if (tunnelLight >= 0.0) {
+        col *= mix(0.18, 1.6, tunnelLight);
+    }
     col = applyFog(col, input.fFogDistance);
     return vec4<f32>(max(col, vec3<f32>(0.0)), 1.0);
 }

@@ -13,11 +13,11 @@ export type HudStatus = {
 	critical: boolean;
 };
 
-const COPY: Record<HudState, { label: string; risk: string }> = {
+export const COPY: Record<HudState, { label: string; risk: string }> = {
 	secure: { label: 'HIDDEN', risk: 'LOW' },
-	noticed: { label: 'ANOMALY', risk: 'RISING' },
+	noticed: { label: 'SOMETHING STIRS', risk: 'RISING' },
 	scanning: { label: 'BEING WATCHED', risk: 'HIGH' },
-	exposed: { label: 'EXPOSED', risk: 'LOCKED ON' },
+	exposed: { label: 'IT SEES YOU', risk: 'LOCKED ON' },
 	traced: { label: 'TRACED', risk: 'BURNED' },
 	ghost: { label: 'GHOST', risk: 'NONE' }
 };

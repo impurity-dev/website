@@ -109,7 +109,7 @@ const wheel: Wreck = (put, side) => {
 
 export const WRECKS: readonly Wreck[] = [hull, pylon, wheel];
 
-/** Something broken just ahead of station `i`, standing out of the sea, to get behind. */
+/** Something broken just ahead of station `i`, standing out of the sea: what you run past on the causeway. */
 export const coverVoxels = (i: number, random: Random): Voxel[] => {
 	const { position, target } = STATIONS[i];
 	const flat = sub3([target[0], position[1], target[2]], position);
@@ -139,12 +139,6 @@ export const coverVoxels = (i: number, random: Random): Voxel[] => {
 	}
 	return voxels;
 };
-
-/** Every piece of cover (the first station is out in the open). */
-export const allCover = (random: Random = Math.random): Voxel[] => [
-	...STATIONS.flatMap((_, i) => (i === 0 ? [] : coverVoxels(i, random))),
-	...buoyVoxels()
-];
 
 /** The relay buoy: a squat float, a mast, and a lamp that blinks to nobody. */
 export const buoyVoxels = (): Voxel[] => {
@@ -192,12 +186,6 @@ export const buoyCells = (): Cell[] => {
 		);
 	return cells.out;
 };
-
-/** All the cover, and the buoy, as cells (the first station is out in the open). */
-export const allCoverCells = (random: Random = Math.random): Cell[] => [
-	...wreckCells(random),
-	...groundCells()
-];
 
 /** What was out on the water before us: the wrecks and the buoy. */
 export const wreckCells = (random: Random = Math.random): Cell[] => [
