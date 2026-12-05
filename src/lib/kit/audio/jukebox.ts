@@ -38,9 +38,14 @@ export type Track = {
 	morse?: string;
 	/** Beats a minute, if not the groove's own. */
 	tempo?: number;
+	/** Samples (at `SAMPLE_RATE`) the four-bar loop holds its breath before it comes round. */
+	tail?: number;
 	/** Notes played one a beat, quiet under the pads, in the last bars of each `GHOST_LOOP`. */
 	ghost?: readonly number[];
 };
+
+/** The rate a track's `tail` is counted in. */
+export const SAMPLE_RATE = 44100;
 
 /** Bars between the hats' Morse, which starts on the first bar of each loop. */
 export const MORSE_LOOP = 32;
@@ -155,7 +160,8 @@ export const JUKEBOX: readonly Track[] = [
 		arp: UP_DOWN,
 		voice: 'pluck',
 		lead: [3, 2, 3, -1, 1, 2, 3, -1, 2, 1, 0, -1, 1, -1, 2, -1],
-		tempo: 114.08
+		tempo: 114.08,
+		tail: 9999
 	},
 	{
 		// low under a bridge in B minor: a broken kick, a lone snare, a pulse and little else
@@ -178,6 +184,14 @@ const trackOf = (n: number) =>
 export const stepOf = (n: number) => {
 	const tempo = trackOf(n).tempo;
 	return tempo ? (STEP * TEMPO) / tempo : STEP;
+};
+
+/** Seconds from sixteenth `step` of track `n` to the next: a step, and its tail after a loop. */
+export const stepAfter = (n: number, step: number) => {
+	const { tail } = trackOf(n);
+	const loop = STEPS_PER_BAR * 4;
+	const ends = (((step + 1) % loop) + loop) % loop === 0;
+	return stepOf(n) + (tail && ends ? tail / SAMPLE_RATE : 0);
 };
 
 /** What sounds on sixteenth `step` of jukebox track `n` (1 to 7). */

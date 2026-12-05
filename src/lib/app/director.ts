@@ -87,6 +87,12 @@ export const createExperience = (parts: ExperienceParts) => {
 			!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 	});
 
+	// nothing in the opening runs against a clock for someone who asked for less motion
+	story.motion(
+		typeof window !== 'undefined' &&
+			!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+	);
+
 	let alias: string | undefined;
 	/** What the next fight starts with. */
 	let carried: readonly RewardId[] = [];

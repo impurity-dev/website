@@ -4,6 +4,15 @@ export { soundMood } from './mood';
 export { type Effect } from './synth';
 export { warpCues, type Cue, type Direction, type Moments } from './warp';
 export { STEPS_PER_BAR, stepEvents, type Scene } from './groove';
-export { EERIE_LINE, JUKEBOX, MORSE_LOOP, stepOf, trackEvents, type Track } from './jukebox';
+export {
+	EERIE_LINE,
+	JUKEBOX,
+	MORSE_LOOP,
+	SAMPLE_RATE,
+	stepAfter,
+	stepOf,
+	trackEvents,
+	type Track
+} from './jukebox';
 export { morseUnits, readMorse } from './morse';
 export { placeSource, tuneNote, type Room, type RoomSource } from './room';

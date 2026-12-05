@@ -117,6 +117,18 @@ fn screenBlock(p: vec2<i32>, at: vec2<f32>, size: f32) -> bool {
     return q.x >= 0.0 && q.y >= 0.0 && q.x < size && q.y < size;
 }
 
+/**
+ * PACKET RUN's lag spikes on the wires: taken together, from above, they outline an eye (a lid
+ * over the top wire, its corners on the middle two, a pupil, a lid under the bottom wire). In
+ * the demo they slide along with the run.
+ */
+fn packetSpike(lane: i32, x: i32, t: f32, demo: f32) -> bool {
+    let shift = select(0, i32(floor(demo * 3.0)), demo >= 0.0);
+    let dx = ((x + shift) % 28 + 28) % 28 - 14;
+    if (lane == 0 || lane == 3) { return dx >= -3 && dx <= 2; }
+    return dx == -7 || dx == 6 || (lane == 2 && (dx == -1 || dx == 0));
+}
+
 /** PACKET RUN: packets race along wires; in the demo, yours weaves between them. */
 fn packetRun(p: vec2<i32>, t: f32, demo: f32) -> vec3<f32> {
     let hot = vec3<f32>(2.2, 0.55, 0.25);
@@ -139,7 +151,10 @@ fn packetRun(p: vec2<i32>, t: f32, demo: f32) -> vec3<f32> {
             let x = 30.0 - fract(t * speed / 32.0 + screenHash(f32(lane * 7 + j)) + f32(j) * 0.5) * 34.0;
             if (screenBlock(p, vec2<f32>(x, f32(y) - 0.5), 2.0)) { return cool; }
         }
-        if (p.y == y + 1) { return vec3<f32>(0.05, 0.18, 0.3); }
+        if (p.y == y + 1) {
+            if (packetSpike(lane, p.x, t, demo)) { return hot * 0.8; }
+            return vec3<f32>(0.05, 0.18, 0.3);
+        }
     }
     // yours, weaving from wire to wire; at the end it is hit, on purpose, and blinks out
     if (demo >= 0.0) {

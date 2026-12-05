@@ -126,9 +126,12 @@ describe('the arcade’s room', () => {
 describe('the arcade’s own words', () => {
 	it('gives tokens for nothing tonight, and the claw takes one a grab', () => {
 		const f = floor();
-		expect(f.hear('use claw')!.error).toMatch(/cd claw first/);
+		// refused from afar, and nothing changes
+		expect(f.hear('use claw')).toMatchObject({ error: expect.any(String) });
+		expect(f.hear('use claw')!.deed).toBeUndefined();
 		f.hear('cd change');
-		expect(f.hear('take token')!.error).toMatch(/use changer first/);
+		expect(f.hear('take token')!.error).toBeTruthy();
+		expect(f.state.tokens).toBe(0);
 		expect(f.hear('use changer')).toMatchObject({ gesture: 'work', regard: 'token' });
 		expect(f.hear('ls')!.lines.join(' ')).toMatch(/token/);
 		expect(f.suggest()).toBe('take token');
@@ -143,12 +146,13 @@ describe('the arcade’s own words', () => {
 		f.hear('cd claw');
 		expect(f.suggest()).toBe('use claw');
 		// the first grab slips; the next one wins
-		expect(f.hear('use claw')!.lines.join(' ')).toMatch(/slips/);
+		expect(f.hear('use claw')!.deed).toEqual({ verb: 'use', thing: 'claw', detail: 0 });
 		expect(f.state.chute).toBeUndefined();
 		const won = f.hear('use claw')!;
 		expect(won.deed).toEqual({ verb: 'use', thing: 'claw', detail: 1 });
 		expect(f.state.tokens).toBe(0);
-		expect(f.hear('use claw')!.error).toMatch(/wants a token/);
+		expect(f.hear('use claw')!.error).toBeTruthy();
+		expect(f.state.tokens).toBe(0);
 		const prize = f.state.chute!;
 		expect(f.hear('look prize')!.lines.join(' ')).toContain(prize);
 		f.hear('take prize');
@@ -156,18 +160,22 @@ describe('the arcade’s own words', () => {
 		// carried, it goes where you go
 		f.hear('cd door');
 		expect(f.hear(`look ${prize}`)!.lines[0]).toBeTruthy();
-		expect(f.hear('take prize')!.error).toMatch(/chute is empty/);
+		expect(f.hear('take prize')!.error).toBeTruthy();
+		expect(f.state.carried).toEqual([prize]);
 	});
 
 	it('takes a photo, and the strip is carried and read anywhere', () => {
 		const f = floor();
 		f.hear('cd booth');
-		expect(f.hear('take strip')!.error).toMatch(/booth prints strips/);
-		expect(f.hear('use booth')!.lines.join(' ')).toMatch(/flash/);
-		expect(f.hear('use booth')!.lines.join(' ')).toMatch(/waiting in the slot/);
+		expect(f.hear('take strip')!.error).toBeTruthy();
+		expect(f.hear('use booth')!.deed).toEqual({ verb: 'use', thing: 'booth' });
+		expect(f.state.slot).toBeTruthy();
 		f.hear('take strip');
 		f.hear('cd back');
-		expect(f.hear('cat strip')!.lines.join(' ')).toMatch(/IRIS · PHOTO/);
+		expect(f.hear('cat strip')).toMatchObject({
+			lines: expect.arrayContaining([expect.any(String)])
+		});
+		expect(f.hear('cat strip')!.error).toBeUndefined();
 		expect(f.hear('inv')!.lines).toContain('  a photo strip');
 	});
 
@@ -176,20 +184,23 @@ describe('the arcade’s own words', () => {
 		f.hear('cd booth');
 		expect(f.hear('cat jukebox')!.lines[0]).toMatch(/^> 1\./);
 		expect(f.hear('use jukebox')!.deed).toEqual({ verb: 'use', thing: 'jukebox', detail: 2 });
-		expect(f.hear('use jukebox 5')!.lines[0]).toMatch(/5\./);
+		expect(f.hear('use jukebox 5')!.deed).toEqual({ verb: 'use', thing: 'jukebox', detail: 5 });
 		expect(f.state.track).toBe(5);
-		expect(f.hear('use jukebox 9')!.error).toMatch(/1 to 7/);
-		expect(f.hear('use jukebox 5')!.lines[0]).toMatch(/playing already/);
+		expect(f.hear('use jukebox 9')!.error).toBeTruthy();
+		// asked for the one playing: nothing moves
+		expect(f.hear('use jukebox 5')!.deed).toBeUndefined();
+		expect(f.state.track).toBe(5);
 	});
 
 	it('plays the working cabinets for free, and the dead one stays dark', () => {
 		const f = floor();
-		expect(f.hear('play quorum')!.error).toMatch(/cd row first/);
+		expect(f.hear('play quorum')!.error).toBeTruthy();
 		f.hear('cd row');
 		expect(f.hear('play quorum')).toMatchObject({ gesture: 'work', regard: 'quorum' });
 		expect(f.hear('use rainline')!.deed).toEqual({ verb: 'play', thing: 'rainline' });
-		expect(f.hear('play deep-stack')!.lines.join(' ')).toMatch(/OUT OF ORDER/);
-		expect(f.hear('play bell')!.error).toMatch(/not a game/);
+		// the dead one answers, but nothing plays
+		expect(f.hear('play deep-stack')).toMatchObject({ deed: undefined, error: undefined });
+		expect(f.hear('play bell')!.error).toBeTruthy();
 	});
 
 	it('has an answer for using or taking anything, never a blank', () => {

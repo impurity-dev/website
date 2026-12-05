@@ -2608,5 +2608,33 @@ export const MUTATIONS = [
 		find: "done: (p) => p.visited.includes('row') || p.helped,",
 		replace: "done: (p) => p.spot === 'row' || p.helped,",
 		tests: ['src/lib/visit/arcade']
+	},
+	{
+		name: 'QUORUM’s clock runs out into a failure',
+		file: 'src/lib/visit/arcade/floor.ts',
+		find: '\t\tthis.endVote();\n\t\tthis.facts.joined = true;',
+		replace: '\t\tthis.endVote();',
+		tests: ['src/lib/visit/arcade', 'src/lib/visit/story']
+	},
+	{
+		name: 'QUORUM’s clock runs under reduced motion',
+		file: 'src/lib/visit/arcade/floor.ts',
+		find: 'left: this.clocked ? QUORUM_SECONDS : undefined',
+		replace: 'left: QUORUM_SECONDS',
+		tests: ['src/lib/visit/arcade', 'src/lib/visit/story']
+	},
+	{
+		name: 'the floor keeps time to itself',
+		file: 'src/lib/visit/arcade/floor.ts',
+		find: '\t\t\tthis.wait((event as { dt: number }).dt);\n\t\t\treturn false;',
+		replace: '\t\t\tthis.wait((event as { dt: number }).dt);\n\t\t\treturn true;',
+		tests: ['src/lib/visit/arcade', 'src/lib/visit/story']
+	},
+	{
+		name: 'the loop holds no breath',
+		file: 'src/lib/kit/audio/jukebox.ts',
+		find: 'return stepOf(n) + (tail && ends ? tail / SAMPLE_RATE : 0);',
+		replace: 'return stepOf(n);',
+		tests: ['src/lib/visit/arcade/hidden']
 	}
 ];
