@@ -1,0 +1,225 @@
+import { describe, expect, it } from 'vitest';
+import { Material } from '$lib/engine/voxels/town';
+import {
+	BORE,
+	DOORS,
+	departAt,
+	FLOOR,
+	GATES,
+	HALF,
+	inBore,
+	LINE,
+	PAVED,
+	PLATFORM,
+	RAIL,
+	RIDE,
+	RIDE_SECONDS,
+	rideAt,
+	STAIRS,
+	STAIRS_FOOT,
+	STEPS,
+	STOP,
+	streetBlocks,
+	TRAIN,
+	TRAIN_DECK,
+	TRAIN_FLOOR,
+	TrainRun,
+	WRECK,
+	WRECKED,
+	wreckAt,
+	YOUR_DOOR
+} from './street';
+import { ridingAt, standAt, STREET_WAY } from './stands';
+
+const blocks = streetBlocks();
+const made = (m: number) => blocks.filter((b) => b.material === m);
+
+describe('the ride in', () => {
+	it('starts out past the calm city, keeps coming, and stops with your door over the street', () => {
+		expect(rideAt(0)).toBe(RIDE.from);
+		// the whole train out in the open at the start, past the tunnel
+		expect(rideAt(0) - (TRAIN.car * TRAIN.cars) / 2).toBeGreaterThan(LINE.tunnel);
+		let last = Infinity;
+		for (let t = 0; t <= RIDE_SECONDS + 1; t += 0.25) {
+			const at = rideAt(t);
+			expect(at).toBeLessThanOrEqual(last);
+			last = at;
+		}
+		expect(rideAt(RIDE_SECONDS)).toBeCloseTo(STOP, 5);
+		expect(YOUR_DOOR + STOP).toBeCloseTo(0, 5);
+		// it brakes: slower at the end than on the way
+		const pace = (t: number) => rideAt(t) - rideAt(t + 0.1);
+		expect(pace(RIDE_SECONDS - 0.5)).toBeLessThan(pace(1) / 3);
+	});
+
+	it('carries your eyes with the train, and leaves you at its door where the way begins', () => {
+		const end = ridingAt(RIDE_SECONDS).position;
+		const still = standAt('carriage').position;
+		for (let i = 0; i < 3; i++) expect(end[i]).toBeCloseTo(still[i], 3);
+		const start = ridingAt(0).position;
+		expect(Math.hypot(start[0] - end[0], start[2] - end[2])).toBeCloseTo(RIDE.from - STOP, 3);
+		expect(STREET_WAY.distanceTo('carriage')).toBe(0);
+	});
+
+	it('pulls out once you have left it, gathering pace, and is gone into the tunnel', () => {
+		expect(departAt(0)).toBe(STOP);
+		expect(departAt(1)).toBe(STOP);
+		expect(departAt(5)!).toBeLessThan(STOP);
+		expect(departAt(60)).toBeUndefined();
+	});
+
+	it('runs beat by beat: in, at the platform with its doors open, away, then by the timetable', () => {
+		const run = new TrainRun();
+		run.beat('ride');
+		run.step(1);
+		expect(run.run).toBe('riding');
+		expect(run.offset).toBeCloseTo(rideAt(1));
+		run.beat('platform');
+		run.step(2);
+		expect([run.run, run.offset, run.doors]).toEqual(['standing', STOP, 1]);
+		run.beat('roam');
+		run.step(0.4);
+		expect(run.run).toBe('departing');
+		expect(run.doors).toBeCloseTo(0.5);
+		for (let t = 0; t < 30; t += 0.1) run.step(0.1);
+		expect(run.run).toBe('running');
+		// skipped off the ride: it is simply gone
+		const skipped = new TrainRun();
+		skipped.beat('ride');
+		skipped.step(3);
+		skipped.beat('roam');
+		expect(skipped.run).toBe('running');
+	});
+});
+
+describe('the station', () => {
+	it('bridges the street a storey up, its platform level with the train’s floor', () => {
+		expect(PLATFORM.top).toBe(TRAIN_DECK);
+		expect(PLATFORM.s1).toBe(RAIL.s - TRAIN.half);
+		const platform = blocks.filter(
+			(b) =>
+				b.material === Material.Stone &&
+				b.at[1] < PLATFORM.top &&
+				b.at[1] > PLATFORM.top - 1.5 &&
+				b.at[2] > PLATFORM.s0 &&
+				b.at[2] < PLATFORM.s1
+		);
+		expect(platform.length).toBeGreaterThan(100);
+		expect(Math.max(...platform.map((b) => Math.abs(b.at[0])))).toBeLessThan(HALF);
+	});
+
+	it('has stairs down the left pavement from the platform to the street, a step at a time', () => {
+		const stone = made(Material.Stone);
+		const middle = (STAIRS.u0 + STAIRS.u1) / 2;
+		// a tread at every step, each lower the further down toward the shut end it is
+		for (let k = 0; k < STEPS; k++) {
+			const y = PLATFORM.top - (k + 0.5) * STAIRS.rise;
+			const s = PLATFORM.s0 - (k + 0.5) * STAIRS.run;
+			const tread = stone.some(
+				(b) =>
+					Math.abs(b.at[0] - middle) < 1.5 &&
+					Math.abs(b.at[1] - y) < STAIRS.rise &&
+					Math.abs(b.at[2] - s) < STAIRS.run
+			);
+			expect(tread, `step ${k}`).toBe(true);
+		}
+		expect(STAIRS_FOOT).toBeGreaterThan(-18);
+		expect(PLATFORM.top - STEPS * STAIRS.rise).toBeLessThanOrEqual(PAVED);
+	});
+
+	it('has ticket gates to go through on the way down, a way between each', () => {
+		const units = made(Material.Metal).filter(
+			(b) =>
+				Math.abs(b.at[2] - GATES.s) < 1.5 && b.at[1] > PLATFORM.top && b.at[1] < PLATFORM.top + 2.5
+		);
+		expect(units.length).toBeGreaterThan(10);
+		const gates = standAt('gates').position;
+		expect(gates[1]).toBeGreaterThan(PLATFORM.top);
+	});
+
+	it('runs the line through the buildings in a lined tunnel, lamps along it, nothing in its bore', () => {
+		const inside = blocks.filter((b) => {
+			// in the tunnels: out in the open, the posts for the wires stand beside it
+			if (!inBore(b.at[0], b.at[1], b.at[2]) || Math.abs(b.at[0]) > LINE.tunnel) return false;
+			return (
+				Math.abs(b.at[2] - RAIL.s) < BORE.half - 1 &&
+				b.at[1] > RAIL.y + 2 &&
+				b.at[1] < BORE.high - 1
+			);
+		});
+		const train = [
+			Material.Train,
+			Material.TrainLit,
+			Material.TrainDoor,
+			Material.TrainSeat,
+			Material.TrainTrim
+		];
+		expect(inside.every((b) => (train as number[]).includes(b.material))).toBe(true);
+		const lamps = made(Material.Cool).filter(
+			(b) => Math.abs(b.at[2] - RAIL.s) > BORE.half - 1 && Math.abs(b.at[0]) > HALF
+		);
+		expect(lamps.length).toBeGreaterThan(10);
+	});
+
+	it('builds the train at a person’s scale: room to stand, a floor to stand on, doors and windows', () => {
+		expect(TRAIN.high).toBeGreaterThan(6.4 + 3);
+		expect(made(Material.TrainDoor).length).toBeGreaterThan(100);
+		expect(made(Material.TrainSeat).length).toBeGreaterThan(100);
+		// open windows at eye height, along the side
+		const eye = TRAIN_DECK + 6.4;
+		const side = blocks.filter(
+			(b) =>
+				Math.abs(b.at[2] - (RAIL.s - TRAIN.half + 0.375)) < 0.2 &&
+				Math.abs(b.at[1] - eye) < 0.4 &&
+				Math.abs(b.at[0]) < 40
+		);
+		expect(side.length).toBeLessThan(80 / 0.75 / 2);
+		expect(FLOOR).toBeLessThan(TRAIN_DECK);
+	});
+});
+
+describe('the wreck in the chase', () => {
+	it('comes in braking, stops, then its front car comes down, slowly then fast', () => {
+		expect(wreckAt(0).offset).toBeCloseTo(WRECK.from);
+		expect(wreckAt(WRECK.arrive).offset).toBeCloseTo(WRECK.offset);
+		expect(wreckAt(WRECK.arrive).angle).toBe(0);
+		const half = wreckAt(WRECK.arrive + WRECK.fall / 2).angle;
+		expect(half).toBeGreaterThan(0);
+		expect(half).toBeLessThan(WRECK.angle / 2);
+		expect(wreckAt(WRECKED + 5).angle).toBeCloseTo(WRECK.angle);
+		// down, its nose is on the ground
+		expect(TRAIN_FLOOR - TRAIN.car * Math.sin(WRECK.angle)).toBeCloseTo(FLOOR);
+		// it stops with its second car over the street, a door at the platform
+		const doors = DOORS.map((d) => d + WRECK.offset);
+		expect(doors.some((d) => Math.abs(d) < HALF - 2)).toBe(true);
+	});
+
+	it('lies there from leg 4 to going over the edge, its doors open; a world built later finds it down', () => {
+		const run = new TrainRun();
+		run.beat('chase3');
+		expect(run.tilt).toBe(0);
+		run.beat('chase4');
+		run.step(0.1);
+		expect(run.run).toBe('wrecking');
+		expect(run.doors).toBe(0);
+		for (let t = 0; t < WRECKED + 1; t += 0.1) run.step(0.1);
+		expect(run.tilt).toBeCloseTo(WRECK.angle);
+		expect(run.offset).toBeCloseTo(WRECK.offset);
+		expect(run.doors).toBe(1);
+		run.beat('cliff');
+		expect(run.tilt).toBeCloseTo(WRECK.angle);
+		// over the edge and into the safehouse: it runs again by the timetable
+		const after = new TrainRun();
+		after.beat('through');
+		after.beat('safe');
+		expect(after.run).toBe('running');
+		expect(after.tilt).toBe(0);
+		// a fresh visit: it runs again, and rides you in
+		run.beat('ride');
+		expect(run.run).toBe('riding');
+		expect(run.tilt).toBe(0);
+		const late = new TrainRun();
+		late.beat('chase5');
+		expect(late.tilt).toBeCloseTo(WRECK.angle);
+	});
+});

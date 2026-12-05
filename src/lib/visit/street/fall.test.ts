@@ -1,0 +1,120 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+
+import * as lite from '@babylonjs/lite';
+import { createFakeScene } from '$lib/test/lite-mock';
+import { undeclaredUniforms } from '$lib/test/shader-uniforms';
+import { ShaderManager } from '$lib/engine/shaders/manager';
+import { Material } from '$lib/engine/voxels/town';
+import {
+	attackAt,
+	FALL,
+	FALL_SECONDS,
+	fallingAt,
+	fallingFeet,
+	HURL_REF,
+	QUICK,
+	RIFT,
+	riftAt,
+	riftGrid
+} from './fall';
+import { CHASE_EDGE } from './chase';
+import { CLIFF } from './alive';
+import { RiftDisc, riftForm, riftOpen } from './rift';
+import { GATE, STREET_FEET, streetBlocks } from './street';
+
+const gap = (a: readonly number[], b: readonly number[]) =>
+	Math.hypot(...a.map((v, i) => v - b[i]));
+
+describe('the fall', () => {
+	it('runs you off the edge past where the shutter was, then down, faster, never a jump', () => {
+		expect(fallingFeet(0)).toEqual([CHASE_EDGE[0], STREET_FEET, CHASE_EDGE[1]]);
+		const off = fallingFeet(FALL.run);
+		expect(off[2]).toBeLessThan(GATE.s);
+		expect(off[2]).toBeGreaterThan(CLIFF.far);
+		let last = fallingAt(0).position;
+		for (let t = 0.05; t < FALL_SECONDS + RIFT.reached; t += 0.05) {
+			const now = fallingAt(t).position;
+			expect(gap(now, last)).toBeLessThan(FALL.speed * 0.05 + 1);
+			last = now;
+		}
+		// down, and looking down
+		const late = fallingAt(FALL_SECONDS);
+		expect(late.position[1]).toBeLessThan(-100);
+		expect(late.target[1]).toBeLessThan(late.position[1]);
+		// still in the chasm, never under the city past it
+		expect(fallingFeet(FALL_SECONDS + RIFT.reached)[2]).toBeGreaterThan(CLIFF.far);
+	});
+
+	it('comes at you three times, one at a time, each with its word and time enough to type it', () => {
+		expect(QUICK).toHaveLength(3);
+		expect(new Set(QUICK.map((q) => q.attack))).toEqual(new Set(['slab', 'lash', 'block']));
+		for (let i = 0; i < QUICK.length; i++) {
+			const q = QUICK[i];
+			expect(q.at).toBeGreaterThan(FALL.run);
+			expect(q.seconds).toBeGreaterThanOrEqual(3);
+			if (i) expect(q.at).toBeGreaterThan(QUICK[i - 1].at + QUICK[i - 1].seconds);
+		}
+		expect(QUICK.at(-1)!.at + QUICK.at(-1)!.seconds).toBeLessThan(FALL_SECONDS);
+	});
+
+	it('flies each attack at you, landing as its time runs out; dodged, it goes past', () => {
+		for (let i = 0; i < QUICK.length; i++) {
+			const q = QUICK[i];
+			const end = q.at + q.seconds;
+			expect(attackAt(i, q.at - 0.1, undefined).shown).toBe(false);
+			const start = attackAt(i, q.at, undefined);
+			const eyes = fallingAt(end).position;
+			expect(start.shown).toBe(true);
+			expect(gap(start.at, fallingAt(q.at).position)).toBeGreaterThan(25);
+			// not dodged: on you
+			expect(gap(attackAt(i, end, undefined).at, eyes)).toBeLessThan(3);
+			expect(attackAt(i, end + 1, { how: 'hit', at: end }).shown).toBe(false);
+			// dodged half way: it lands beside you, and goes on past
+			const at = q.at + q.seconds / 2;
+			const dodged = attackAt(i, at, { how: 'dodge', at });
+			expect(gap(dodged.at, fallingAt(at).position)).toBeGreaterThan(5);
+			expect(attackAt(i, at + 2, { how: 'dodge', at }).shown).toBe(false);
+		}
+	});
+
+	it('opens the portal under you, where the fall takes you', () => {
+		const [, y] = riftGrid();
+		const end = fallingFeet(FALL_SECONDS + RIFT.reached);
+		expect(y).toBeLessThan(end[1] + 6.4);
+		expect(gap(riftAt(), fallingAt(FALL_SECONDS + RIFT.reached).position)).toBeLessThan(
+			RIFT.below + 1
+		);
+		// the light inside opens out after the ring begins, and is gone once you are through
+		expect(riftForm(undefined)).toBe(0);
+		expect(riftForm(0)).toBe(0);
+		expect(riftForm(RIFT.forms)).toBe(1);
+		expect(riftOpen(RIFT.reached)).toBe(RIFT.reached);
+		expect(riftOpen(RIFT.reached + 4)).toBeUndefined();
+	});
+
+	it('builds the portal’s ring and what is thrown out of the street’s own cubes, out of sight till wanted', () => {
+		const blocks = streetBlocks();
+		const ring = blocks.filter((b) => b.material === Material.Portal);
+		expect(ring.length).toBeGreaterThan(150);
+		const [cu, , cs] = riftGrid();
+		for (const b of ring)
+			expect(Math.hypot(b.at[0] - cu, b.at[2] - cs)).toBeGreaterThan(RIFT.radius - 1);
+		const slab = blocks.filter((b) => b.material === Material.Hurl);
+		expect(slab.length).toBeGreaterThan(60);
+		for (const b of slab) expect(Math.abs(b.at[1] - HURL_REF[1])).toBeLessThan(1);
+		// the shader knows where the slab is built
+		const vertex = readFileSync('src/lib/engine/shaders/wgsl/town.vertex.wgsl', 'utf8');
+		expect(Number(/const HURL_Y = (-?[\d.]+);/.exec(vertex)?.[1])).toBe(HURL_REF[1]);
+	}, 60_000);
+
+	it('draws the inside of the portal with a shader given every uniform it reads', () => {
+		vi.mocked(lite.createShaderMaterial).mockClear();
+		const shaders = new ShaderManager();
+		new RiftDisc({ scene: createFakeScene() as never, shaders, at: riftAt() });
+		const options = vi.mocked(lite.createShaderMaterial).mock.calls[0][0];
+		expect(undeclaredUniforms(shaders.get('rift'), options.uniforms)).toEqual([]);
+	});
+});
