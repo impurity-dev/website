@@ -1,10 +1,13 @@
 # 8 ◆ Release
 
-[Plan](../PLAN.md) · [The owner's queue](owner-queue.md)
+[Plan](../PLAN.md)
 
-**State:** not started.
-
-Two non-engineers and one engineer play it and what trips them is fixed; the owner confirms the
-facts under "before release" in the queue.
-
+**State:** ⬜ not started.
 **Done when:** the owner signs off. Nothing is published until asked.
+
+## To do
+
+- [ ] Two non-engineers and one engineer play it.
+- [ ] Fix what trips them.
+- [ ] **Owner:** [confirm facts, permission and host](owner-queue.md#before-release-8).
+- [ ] **Owner:** sign off.

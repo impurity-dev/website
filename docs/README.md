@@ -28,7 +28,9 @@
 
 Where each thing is written:
 
-- **A goal's status and what is left of it:** its file in `plan/`. `PLAN.md` holds one line.
+- **A goal's status and what is left of it:** its file in `plan/`. `PLAN.md` holds one line and what is next.
+  Tasks are checkboxes, open ones first. What the owner must judge is listed only in
+  `plan/owner-queue.md`.
 - **A decision about how things must look or behave:** `DESIGN.md`.
 - **How the code does it:** its doc in `features/`, updated with the code.
 - **A state machine's moves:** `machines/`, updated with the code that changes them.

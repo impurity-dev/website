@@ -2,16 +2,17 @@
 
 [Plan](../PLAN.md)
 
-**State:** built and committed; waiting on the owner's judgement.
-
+**State:** 👀 built; not yet judged.
 **Done when:** tests check states and events, not wording; planted bugs updated; captures at both
 sizes; nothing visible changes.
 
-| Step | What                                                              | State |
-| ---- | ----------------------------------------------------------------- | ----- |
-| 1–3  | One place model, one machine tree, world follows events (6248782) | Done  |
-| —    | Packages by when and where (owner, 2026-12-04)                    | Done  |
-| 4    | `EntryController` split into parts                                | Done  |
-| 5, 6 | Street stands defined once; `StreetSet`; `street.ts` split        | Done  |
+## To do
 
-**Left:** the owner's judgement.
+- [ ] **Owner:** [judge it](owner-queue.md).
+
+## Done
+
+- [x] One place model, one machine tree, world follows events (steps 1–3).
+- [x] Packages by when and where (owner, 2026-12-04).
+- [x] `EntryController` split into parts (step 4).
+- [x] Street stands defined once; `StreetSet`; `street.ts` split (steps 5–6).

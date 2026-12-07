@@ -2,10 +2,28 @@
 
 [Plan](../PLAN.md) · Design: [One living lattice](../DESIGN.md#one-living-lattice)
 
-**State:** in progress: 4 wards built. Started on the owner's "do next"; the
-street's look is not yet explicitly accepted.
-
+**State:** 🔨 4 of 10 wards built. Started on the owner's "do next".
 **Done when:** the owner accepts the street's look; captures of every ward at both sizes.
+
+## To do
+
+In the order a request travels (after the Edge, proposed, not decided).
+
+- [ ] Cache Market captures.
+- [ ] Ledger Quarter (**next**), with the Ledger Archive door.
+- [ ] Canals.
+- [ ] Derived Yards, with its door.
+- [ ] Bridgehead: the Relay door and the bridge.
+- [ ] The tower: stays colossal; the eye hangs on it.
+- [ ] West bank: only looked at until the Blackout.
+- [ ] **Owner:** [judge the looks](owner-queue.md).
+
+## Done
+
+- [x] Harbour (`quay.ts`): warehouses, offices, deck on piles, crane, container yard.
+- [x] Edge (`edge-town.ts`): office tower, bays on brackets, offices at the stand.
+- [x] Service Row (`service-town.ts`): 19-storey stack, gantry, slab, sheds; Platform Works door.
+- [x] Cache Market (`market-town.ts`): market halls, footbridge, awninged stalls.
 
 ## How a ward is done
 
@@ -15,25 +33,3 @@ flowchart LR
 ```
 
 Tests: stand and view clear, doors seen whole, bays never covered, every walk and ride clear.
-
-## Wards, in the order a request travels
-
-The order after the Edge is proposed, not decided by the owner.
-
-| Ward           | State       | Notes                                                                                                                                                                         |
-| -------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Harbour        | Built       | A quay (`quay.ts`): warehouses and offices either side, a deck on piles, a crane, a container yard, lamps and bollards; arrival looks down it to the Registry                 |
-| Edge           | Built       | An office tower, its bays on steel brackets, offices on a deck where the stand is (`edge-town.ts`)                                                                            |
-| Service Row    | Built       | A stack 19 storeys high with the bays on brackets, a slab to its north joined by a gantry, sheds on a deck to its south (`service-town.ts`); the Platform Works door          |
-| Cache Market   | Built       | A market hall with the cache's bays on brackets, a lower hall to its north joined by a footbridge, awninged stalls on a deck to its south (`market-town.ts`); no captures yet |
-| Ledger Quarter | **Next**    | The Ledger Archive door                                                                                                                                                       |
-| Canals         | Not started |                                                                                                                                                                               |
-| Derived Yards  | Not started | The Derived Yards door                                                                                                                                                        |
-| Bridgehead     | Not started | The Relay door, and the bridge                                                                                                                                                |
-| The tower      | Not started | Must stay colossal; the eye hangs on it                                                                                                                                       |
-| West bank      | Not started | Only ever looked at (until the Blackout)                                                                                                                                      |
-
-## For the owner to judge
-
-- The harbour's look, before it is repeated.
-- The Edge's stand: the bays fill much of the view from it, close and overhead.

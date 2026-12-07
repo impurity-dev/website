@@ -1,9 +1,13 @@
 # 2 ◆ Try what is built
 
-[Plan](../PLAN.md) · What to judge: [the owner's queue](owner-queue.md)
+[Plan](../PLAN.md)
 
-**State:** waiting on the owner.
+**State:** ⬜ waiting on the owner.
+**Done when:** the owner accepts the camera and quick-time events or says what to change; planted
+bugs all caught.
 
-The new camera and the quick-time events, tried in a real browser.
+## To do
 
-**Done when:** the owner accepts them or says what to change; planted bugs all caught.
+- [ ] **Owner:** try them in a real browser (`pnpm dev`) and [judge](owner-queue.md).
+- [ ] Make the changes asked for.
+- [ ] `pnpm test:mutations`: all caught.

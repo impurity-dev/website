@@ -13,8 +13,11 @@
   curtain all along. He realises the intruder only wanted to hire him, the music turns
   happy-go-lucky, and he steps out from behind the curtain and hands the recruiter his résumé.
 
-| Part                                    | State                                       |
-| --------------------------------------- | ------------------------------------------- |
-| The name and the voice                  | Built ([T8](01-tutorial.md))                |
-| How it is shown                         | Not rewritten: the eye is drawn as before   |
-| The reveal, at the end of the last wave | Not built; part of [item 4](04-blackout.md) |
+## To do
+
+- [ ] The reveal, at the end of the last wave (part of [item 4](04-blackout.md)).
+- [ ] Redraw how the Watcher is shown: the eye is drawn as before (no goal assigned).
+
+## Done
+
+- [x] The name and the voice ([T8](01-tutorial.md)).

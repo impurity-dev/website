@@ -2,32 +2,25 @@
 
 [Plan](../PLAN.md) · Spec: [TUTORIAL.md](../TUTORIAL.md) · Built: [opening](../features/opening.md)
 
-**State:** every stage built and committed; not yet judged by the owner.
-
+**State:** 👀 built; not yet judged.
 **Done when:** the spec's [Done means](../TUTORIAL.md#11-done-means); the owner judges.
 
-## Stages
+## To do
 
-| Stage | What                                                    | State |
-| ----- | ------------------------------------------------------- | ----- |
-| T1–T6 | Street, IRIS, verbs, lessons, screens, sound, secrets   | Built |
-| T7a   | Leaving IRIS, `stir`, `cd` asking first, skips          | Built |
-| T7b   | The train in and station IRIS-MAE                       | Built |
-| T7c   | The city wakes; the street falls away                   | Built |
-| T7d   | The five-leg chase and prize ways                       | Built |
-| T7e   | The fall and green portal                               | Built |
-| T7f   | Leaked-memory safehouse and briefing                    | Built |
-| T7g   | `valgrind` and the run to the harbour                   | Built |
-| T7h   | A far, fast train; flickering tunnel lamps              | Built |
-| T8    | The Watcher's voice; cleanup; uncut run at about 60 fps | Built |
+- [ ] **Owner:** [judge the opening](owner-queue.md).
+- [ ] **Owner:** run `scripts/subset-jp.mjs` (with 次, は, 前). One test fails until then.
+- [ ] Planted bugs and captures for the 2026-12-07 changes (arcade, doors, music).
+- [ ] `pwd` in a section's place shows the place's own path.
 
-Changed on the way (owner, 2026-12-05): the visitor is a recruiter with WINSLOW as butler; the
-shell is a Linux tree, `/home/tyler` shut during the opening.
+Performance is measured only on the development machine: [item 7](07-screens-and-senses.md).
 
-## Left
+## Done
 
-- The owner's judgement, and [open questions](../TUTORIAL.md#164-open-for-the-owner).
-- The Noto Sans JP subset (with 次, は, 前): the owner runs `scripts/subset-jp.mjs`. **One test
-  fails until then.**
-- `pwd` in a section's place shows the place's own path.
-- Performance measured only on the development machine ([item 7](07-screens-and-senses.md)).
+- [x] T1–T6: street, IRIS, verbs, lessons, screens, sound, secrets.
+- [x] T7a: leaving IRIS, `stir`, `cd` asking first, skips.
+- [x] T7b–c: the train in, station IRIS-MAE, the city waking, the street falling away.
+- [x] T7d–e: the five-leg chase, prize ways, the fall and green portal.
+- [x] T7f–h: safehouse and briefing, `valgrind`, the run to the harbour, the far train.
+- [x] T8: the Watcher's voice; cleanup; uncut run at about 60 fps.
+- [x] Visitor is a recruiter with WINSLOW; Linux tree, `/home/tyler` shut (owner, 2026-12-05).
+- [x] Arcade inside the street's building; voxel doors; one song (2026-12-07).
