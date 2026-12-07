@@ -119,6 +119,44 @@ export const PARTS: readonly Part[] = [
 	}
 ];
 
+/** A move from one chain of the map to another, and what makes it. */
+export type Link = { from: string; to: string; how: string };
+
+/** Where free play begins, and where the fight and the cinematic give you back to. */
+const HARBOUR = 'city:plaza:harbour';
+
+/** What carries the visit into each stretch of the opening, from the end of the one before. */
+const INTO: Record<string, string> = {
+	Street: 'the scan grants an alias: the dive',
+	'The turn': 'something notices',
+	Chase: 'it sees you: run',
+	Fall: 'the shutter at the end of the street',
+	Safehouse: 'through the green portal',
+	'The run': 'valgrind frees the safehouse'
+};
+
+export const LINKS: readonly Link[] = [
+	...PARTS.flatMap((part, i): Link[] =>
+		INTO[part.title]
+			? [{ from: PARTS[i - 1].nodes.at(-1)!.id, to: part.nodes[0].id, how: INTO[part.title] }]
+			: []
+	),
+	{ from: 'beat:arrived', to: HARBOUR, how: 'the opening is over' },
+	...CHAPTERS.map((chapter): Link => ({
+		from: `chapter:${chapter.id}`,
+		to: `city:${chapter.to}`,
+		how: `solving ${chapter.id} opens the way there`
+	})),
+	...LANDMARKS.filter((l) => onFoot(l) && l.section).map((l): Link => ({
+		from: `city:${l.id}`,
+		to: `section:${l.section}`,
+		how: `enter, at the ${l.section} door`
+	})),
+	{ from: HARBOUR, to: 'blackout:door', how: 'blackout, from anywhere in free play' },
+	{ from: 'blackout:review', to: HARBOUR, how: 'leaving the fight' },
+	{ from: 'cinematic', to: HARBOUR, how: 'the cinematic ends' }
+];
+
 /** Every destination in the order of the visit, for back and next. */
 export const ALL: readonly Destination[] = PARTS.flatMap((part) =>
 	part.nodes.flatMap((node) => [node, ...(node.within ?? [])])

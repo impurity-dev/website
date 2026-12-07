@@ -23,6 +23,7 @@
 	import { WatcherOverlay } from '$lib/kit/watcher/ui';
 	import { watcher } from '$lib/kit/watcher';
 	import Chooser from '$lib/app/screens/Chooser.svelte';
+	import Menu from '$lib/app/screens/Menu.svelte';
 	import { RESUME } from '$lib/content/resume';
 	import { experience } from '$lib/app';
 	import { startClock } from '$lib/app/clock';
@@ -283,30 +284,19 @@
 	/>
 {/if}
 
-<!-- a way out to the plain version, and the sound switch, from anywhere in this one -->
+<!-- the volume and the way out to the plain version, from anywhere in this one -->
 {#if $experience.app === 'boot' || (inWorld && !arriving) || (ADMIN && inside)}
-	<div
-		class="corner-controls"
-		class:busy={scene?.crowded || !!$watcher.encounter}
-		class:admin={ADMIN}
-	>
-		{#if ADMIN}
-			<button type="button" aria-haspopup="dialog" onclick={openAdmin}>☰ map</button>
-		{/if}
-		{#if $experience.app === 'boot' || (inWorld && !arriving)}
-			<a href={resolve('/resume')}>View plain résumé ↗</a>
-			<button
-				type="button"
-				aria-pressed={!$soundSettings.muted}
-				onclick={() => {
-					sound.start();
-					sound.configure({ muted: !$soundSettings.muted });
-				}}
-			>
-				sound: {$soundSettings.muted ? 'off' : 'on'}
-			</button>
-		{/if}
-	</div>
+	<Menu
+		volume={$soundSettings.volume}
+		muted={$soundSettings.muted}
+		resume={resolve('/resume')}
+		busy={scene?.crowded || !!$watcher.encounter}
+		onmap={ADMIN ? openAdmin : undefined}
+		onvolume={(volume) => {
+			sound.start();
+			sound.configure(volume ? { volume, muted: false } : { muted: true });
+		}}
+	/>
 {/if}
 {#if mapping && admin}
 	<admin.Map current={current()} onjump={jump} onclose={() => (mapping = false)} />
@@ -328,45 +318,5 @@
 		z-index: 29;
 		overflow: auto;
 		background: #000;
-	}
-	.corner-controls {
-		position: fixed;
-		top: 0.75rem;
-		left: 0.75rem;
-		z-index: 30;
-		display: flex;
-		gap: 0.4rem;
-		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		letter-spacing: 0.08em;
-	}
-	.corner-controls > * {
-		padding: 0.4rem 0.75rem;
-		border: 1px solid rgb(255 255 255 / 0.22);
-		background: rgb(6 4 10 / 0.78);
-		color: #e9e2e6;
-		font: inherit;
-		cursor: pointer;
-	}
-	.corner-controls > *:hover,
-	.corner-controls > *:focus-visible {
-		border-color: #fff;
-		color: #fff;
-	}
-	/* the HUD needs the whole top edge of a narrow screen */
-	@media (max-width: 640px) {
-		/* just above the terminal, however much of its log is showing */
-		.corner-controls {
-			top: auto;
-			bottom: calc(var(--dock-height, 4.5rem) + 0.5rem);
-			transition: bottom 0.25s ease;
-		}
-		.corner-controls.busy {
-			display: none;
-		}
-		/* the map stays within reach even then */
-		.corner-controls.busy.admin {
-			display: flex;
-		}
 	}
 </style>

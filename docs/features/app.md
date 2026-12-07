@@ -16,6 +16,8 @@ flowchart LR
   screen: the server can't see it, so the chooser would flash.
 - The terminal version always starts at the break-in. Only coming back from `/resume` in the same
   visit carries on (the machine lives in memory).
+- Over the visit there is one button, `app/screens/Menu.svelte`: volume (0 mutes), the plain
+  résumé and, with `ADMIN`, the [state map](admin.md).
 - Pages outside the game enter through `app/enter.ts`, which loads the game's code on request.
 - `+page.svelte` draws `$experience.app`; in the world, the scene's entry in `SCENES`.
 

@@ -9,7 +9,7 @@ import { BEATS } from '$lib/visit/story';
 import { verifyIdentity } from '$lib/kit/identity';
 import { scans } from '$lib/kit/identity/verify';
 import { createExperience } from '../director';
-import { ALL, here, type Destination } from './destinations';
+import { ALL, here, LINKS, type Destination } from './destinations';
 
 vi.mock('$lib/core/logging');
 
@@ -76,6 +76,15 @@ describe('the admin map', () => {
 		const ids = ALL.map((d) => d.id);
 		expect(new Set(ids).size).toBe(ids.length);
 		for (const beat of BEATS) expect(ids).toContain(`beat:${beat.id}`);
+	});
+
+	it('draws every move between chains from one real node to another', () => {
+		const ids = ALL.map((d) => d.id);
+		for (const { from, to } of LINKS)
+			expect(ids, `${from} -> ${to}`).toEqual(expect.arrayContaining([from, to]));
+		// into each stretch of the opening, and out of it into the city
+		expect(LINKS).toContainEqual(expect.objectContaining({ from: 'scan', to: 'beat:ride' }));
+		expect(LINKS.map((l) => l.from)).toContain('beat:arrived');
 	});
 
 	it('waits for the 3D world if it is not up yet', () => {
