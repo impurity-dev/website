@@ -7,18 +7,15 @@ The résumé is inside it and never locked.
 
 ```mermaid
 flowchart LR
-  built["1, 1a: done<br/>3: awaiting judgement"] --> now["1b: voxel wards<br/>(now)"] --> two["2: try it"] --> four["4: Blackout"] --> five["5: signs"] --> six["6: lab"] --> seven["7: screens"] --> eight["8: release"]
+  built["1, 1a: done<br/>1b, 3: awaiting judgement"] --> two["2: try it<br/>(next)"] --> four["4: Blackout"] --> five["5: signs"] --> six["6: lab"] --> seven["7: screens"] --> eight["8: release"]
 ```
 
 ## Do next (2026-12-07)
 
 **Owner** (all of it: [the owner's queue](plan/owner-queue.md))
 
-- [ ] Judge the Edge's and Cache Market's stands, and the street's look.
-
-**Build** ([1b](plan/01b-voxel-wards.md))
-
-- [ ] Derived Yards.
+- [ ] Judge the wards ([1b](plan/01b-voxel-wards.md)).
+- [ ] Try what is built ([2](plan/02-try-what-is-built.md)).
 
 ## Goals, in order
 
@@ -28,7 +25,7 @@ flowchart LR
 | ---- | ------------------------------------------------------------------------------------ | --- | ---------------------- |
 | 1 ◆  | [The tutorial](plan/01-tutorial.md)                                                  | ✅  | Nothing                |
 | 1a ◆ | [Clean up the opening](plan/01a-opening-cleanup.md)                                  | ✅  | Nothing                |
-| 1b ◆ | [The city in the new voxel look](plan/01b-voxel-wards.md)                            | 🔨  | 4 of 10 wards          |
+| 1b ◆ | [The city in the new voxel look](plan/01b-voxel-wards.md)                            | 👀  | Judgement              |
 | 2 ◆  | [Try what is built](plan/02-try-what-is-built.md)                                    | ⬜  | Owner tries it         |
 | 3 ◆  | [Finish first person](plan/03-first-person-and-journey.md)                           | 👀  | Judgement              |
 | 3a   | [The journey's content](plan/03-first-person-and-journey.md#3a-the-journeys-content) | ✅  | Nothing                |

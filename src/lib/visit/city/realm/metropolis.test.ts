@@ -15,7 +15,6 @@ import {
 	LATTICE_WARDS,
 	latticeCells,
 	outsideCity,
-	wardCells,
 	wildCells,
 	WILD,
 	cloudCells,
@@ -25,19 +24,16 @@ import {
 } from './spires';
 import { allPodCells } from './pods';
 import { portalCells } from './portals';
+import { TOWNS, townPoints } from './towns';
 import { createAvatar } from './avatar';
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
 
-describe('the wards in the living lattice', () => {
-	it('stand on spires with tendrils to their neighbours, and have no megalith', () => {
+describe('what the lattice grows between the wards', () => {
+	it('is only tendrils, from every ward but the harbour to its neighbours, on the grid', () => {
 		const cells = latticeCells();
-		expect(cells.length).toBeGreaterThan(1000);
-		// one mesh, but still a budget: the thin instances are the cost
-		expect(cells.length).toBeLessThan(900_000);
-		expect(cells.some((c) => c.kind === 2)).toBe(true);
-		expect(LATTICE_WARDS).toContain('edge');
-		// every ward but those in the street's voxel look (1b: the harbour, a quay of `quay.ts`)
+		expect(cells.length).toBeGreaterThan(500);
+		expect(cells.filter((c) => c.kind !== Kind.Tendril)).toEqual([]);
 		expect([...LATTICE_WARDS].sort()).toEqual(
 			PLACES.map((p) => p.id)
 				.filter((id) => id !== 'harbour')
@@ -67,21 +63,22 @@ describe('standing at a landmark', () => {
 
 describe('the tower', () => {
 	it('is the tallest thing in the city, lost in the cloud, and the eye hangs in front of it', () => {
-		const top = (ward: (typeof PLACES)[number]['id']) =>
-			Math.max(...wardCells(ward).map((c) => c.at[1]));
-		expect(top('tower')).toBeGreaterThan(top('edge'));
-		expect(top('tower')).toBeGreaterThan(top('ledger-quarter'));
+		const points = (ward: string) => townPoints(TOWNS.find((t) => t.ward === ward)!);
+		const top = (ward: string) => Math.max(...points(ward).map((p) => p[1]));
+		expect(top('tower')).toBeGreaterThan(420);
+		for (const t of TOWNS)
+			if (t.ward !== 'tower') expect(top('tower')).toBeGreaterThan(top(t.ward) * 2);
 		const eye = towerEye();
 		const [tx, , tz] = placeOf('tower').centre;
-		// west of its spire, on the side the camera looks from, and high enough to be seen
+		// west of it, on the side the camera looks from, and high enough to be seen
 		expect(eye.x).toBeLessThan(tx);
 		expect(eye.z).toBe(tz);
 		expect(eye.y).toBeGreaterThan(100);
 		// nothing of the tower's stone stands where the eye is
-		const inEye = wardCells('tower').filter(
-			(c) => Math.hypot(c.at[0] - eye.x, c.at[1] - eye.y, c.at[2] - eye.z) < eye.radius
+		const inEye = points('tower').filter(
+			(p) => Math.hypot(p[0] - eye.x, p[1] - eye.y, p[2] - eye.z) < eye.radius
 		);
-		expect(inEye.filter((c) => c.kind !== 2)).toEqual([]);
+		expect(inEye).toEqual([]);
 	});
 });
 

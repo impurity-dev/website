@@ -1,167 +1,27 @@
 /**
- * The wards in the living lattice (see docs/DESIGN.md, "One living lattice"): woven spires that
- * climb out of sight, masses adrift above nothing, and tendrils that reach for the next
- * ward along each street. A ward listed here has no megalith; its machines' bays hang on
- * the main spire. Each ward has its own silhouette, so you can tell where you are.
- *
- * The tower is here too; the Watcher's eye hangs in front of it as a drawn object of its
- * own (`towerEye`), not built into the stone.
+ * What the living lattice still grows (see docs/DESIGN.md, "One living lattice"): tendrils that
+ * reach from each ward for its neighbours, and the endless country round the city: spires that
+ * climb out of sight and masses adrift above nothing. The wards themselves are buildings
+ * (`towns.ts`); the Watcher's eye hangs before the tower as a drawn object of its own
+ * (`towerEye`).
  */
 import { rng } from '$lib/engine/shared/rng';
-import {
-	CELL,
-	floating,
-	snap,
-	spire,
-	tendril,
-	type Cell,
-	type FloatShape,
-	type SpireShape
-} from '$lib/engine/voxels/lattice';
+import { CELL, floating, snap, spire, tendril, type Cell } from '$lib/engine/voxels/lattice';
 import type { WardId } from '$lib/sims/topology';
-import { BAY, faceOf, neighbours, PLACES, placeOf } from './plan';
+import { neighbours, PLACES, placeOf } from './plan';
 import { fromSite, STREET_SITE } from '$lib/kit/atlas';
 
-type Slim = Omit<SpireShape, 'x' | 'z' | 'seed' | 'y0'> & { dx: number; dz: number };
-type Float = Omit<FloatShape, 'x' | 'z' | 'seed' | 'y'> & { dx: number; dy: number; dz: number };
-
-type Look = {
-	/** The broad spire the bays hang on; none for a quay. */
-	main?: Omit<SpireShape, 'x' | 'z' | 'seed' | 'y0'>;
-	slim?: Slim[];
-	floats?: Float[];
-	/** Side branches on each tendril. */
-	branches?: number;
-	/**
-	 * Drawn in the street's voxel look (`towns.ts`): its spires and masses give way to buildings;
-	 * only its tendrils, the ways to its neighbours, stay lattice.
-	 */
-	town?: boolean;
-};
-
-/** Nothing climbs higher than this: past the cloud, it is not seen. */
-const TOP = 330;
-const MAIN = 27;
-
-const LOOKS: Partial<Record<WardId, Look>> = {
-	// the harbour is a quay in the street's voxel look: `quay.ts`
-	edge: {
-		town: true,
-		main: { height: TOP, radius: MAIN, lean: [14, -8], bend: 5, ribs: 6 },
-		slim: [
-			{ dx: 8, dz: -44, height: 260, radius: 12, lean: [-18, -24], ribs: 4 },
-			{ dx: 14, dz: 44, height: 240, radius: 12, lean: [16, 22], ribs: 4 }
-		],
-		floats: [{ dx: 30, dy: 170, dz: 0, radius: 15 }],
-		branches: 2
-	},
-	tower: {
-		// the control plane: the one structure that is plainly the biggest, lost in the cloud
-		main: {
-			height: 420,
-			radius: 36,
-			lean: [10, -6],
-			bend: 4,
-			ribs: 8,
-			bulges: { count: 5, amount: 0.1 },
-			core: CELL * 4
-		},
-		slim: [
-			{ dx: 6, dz: -46, height: 320, radius: 14, lean: [-14, -18], ribs: 4 },
-			{ dx: 10, dz: 46, height: 300, radius: 14, lean: [12, 16], ribs: 4 }
-		],
-		floats: [
-			{ dx: 20, dy: 250, dz: 30, radius: 16 },
-			{ dx: 14, dy: 330, dz: -34, radius: 12 }
-		],
-		branches: 2
-	},
-	'service-row': {
-		town: true,
-		main: {
-			height: TOP,
-			radius: MAIN,
-			lean: [6, 10],
-			bend: 6,
-			ribs: 7,
-			bulges: { count: 4, amount: 0.12 }
-		},
-		slim: [
-			{ dx: 14, dz: -50, height: 300, radius: 10, lean: [-10, -14], ribs: 4 },
-			{ dx: 34, dz: -32, height: 220, radius: 8, lean: [-8, -12], ribs: 4 },
-			{ dx: 14, dz: 50, height: 280, radius: 10, lean: [10, 14], ribs: 4 },
-			{ dx: 34, dz: 32, height: 200, radius: 8, lean: [8, 12], ribs: 4 }
-		],
-		branches: 2
-	},
-	'cache-market': {
-		town: true,
-		main: { height: 230, radius: MAIN, lean: [-4, 6], bend: 4, ribs: 5 },
-		slim: [{ dx: 16, dz: 48, height: 180, radius: 10, lean: [10, 12], ribs: 4 }],
-		floats: [
-			{ dx: 26, dy: 120, dz: -36, radius: 13 },
-			{ dx: 40, dy: 170, dz: 10, radius: 16 },
-			{ dx: 20, dy: 210, dz: 40, radius: 11 },
-			{ dx: 52, dy: 100, dz: 44, radius: 9 }
-		],
-		branches: 1
-	},
-	'ledger-quarter': {
-		town: true,
-		main: {
-			height: TOP,
-			radius: MAIN + 6,
-			lean: [0, 0],
-			bend: 2,
-			ribs: 9,
-			bulges: { count: 9, amount: 0.2 }
-		},
-		slim: [
-			{
-				dx: 22,
-				dz: 52,
-				height: 270,
-				radius: 12,
-				lean: [8, 14],
-				ribs: 6,
-				bulges: { count: 6, amount: 0.2 }
-			}
-		],
-		branches: 2
-	},
-	canals: {
-		town: true,
-		main: { height: 190, radius: MAIN + 4, lean: [10, -4], bend: 12, ribs: 5 },
-		slim: [
-			{ dx: 20, dz: -46, height: 120, radius: 10, lean: [14, -8], ribs: 3, bend: 8 },
-			{ dx: 24, dz: 46, height: 110, radius: 10, lean: [14, 8], ribs: 3, bend: 8 }
-		],
-		branches: 4
-	},
-	'derived-yards': {
-		main: { height: 210, radius: MAIN - 4, lean: [8, 8], bend: 5, ribs: 5 },
-		slim: [
-			{ dx: 14, dz: -36, height: 160, radius: 9, lean: [10, -10], ribs: 4 },
-			{ dx: 26, dz: -12, height: 250, radius: 8, lean: [-8, 12], ribs: 4 },
-			{ dx: 20, dz: 20, height: 190, radius: 9, lean: [12, 4], ribs: 4 },
-			{ dx: 32, dz: 44, height: 140, radius: 8, lean: [6, 14], ribs: 3 }
-		],
-		branches: 2
-	},
-	bridgehead: {
-		main: { height: 250, radius: MAIN - 8, lean: [0, 10], bend: 3, ribs: 5 },
-		slim: [
-			{ dx: 6, dz: -50, height: 300, radius: 10, lean: [18, 12], ribs: 4 },
-			{ dx: 6, dz: 50, height: 300, radius: 10, lean: [18, -12], ribs: 4 }
-		],
-		branches: 2
-	},
-	'west-bank': {
-		main: { height: 220, radius: MAIN, lean: [-8, 0], bend: 6, ribs: 6 },
-		slim: [{ dx: 18, dz: -44, height: 160, radius: 10, lean: [-8, -10], ribs: 4 }],
-		floats: [{ dx: 30, dy: 150, dz: 20, radius: 13 }],
-		branches: 1
-	}
+/** How many side branches each ward's tendrils throw out. The harbour, a quay, has none. */
+const BRANCHES: Partial<Record<WardId, number>> = {
+	edge: 2,
+	tower: 2,
+	'service-row': 2,
+	'cache-market': 1,
+	'ledger-quarter': 2,
+	canals: 4,
+	'derived-yards': 2,
+	bridgehead: 2,
+	'west-bank': 1
 };
 
 /** Where the Watcher's eye hangs on the tower: in front of its west face, looking out over the road. */
@@ -170,8 +30,8 @@ export const towerEye = () => {
 	return { x: tx - 40, y: 210, z: tz, radius: 22 };
 };
 
-/** Wards drawn in the new look. */
-export const LATTICE_WARDS: readonly WardId[] = Object.keys(LOOKS) as WardId[];
+/** Wards with ways of their own to grow. */
+export const LATTICE_WARDS: readonly WardId[] = Object.keys(BRANCHES) as WardId[];
 
 const seedOf = (ward: WardId, n: number) => {
 	let h = n * 31;
@@ -188,48 +48,10 @@ export const wardCells = (ward: WardId): Cell[] => {
 };
 
 const buildWardCells = (ward: WardId): Cell[] => {
-	const look = LOOKS[ward];
-	if (!look) return [];
+	const branches = BRANCHES[ward];
+	if (branches === undefined) return [];
 	const [cx, , cz] = placeOf(ward).centre;
-	// the main spire's west wall stands just behind the bays' faces
-	const face = cx - faceOf(ward) + BAY.size * 0.5 + 2;
 	const out: Cell[] = [];
-	if (look.town) {
-		// buildings stand where the spires were (`towns.ts`): only the ways to its neighbours here
-	} else {
-		if (look.main)
-			out.push(
-				...spire({
-					...look.main,
-					x: snap(face + look.main.radius),
-					z: snap(cz),
-					y0: -6,
-					seed: seedOf(ward, 1)
-				})
-			);
-		(look.slim ?? []).forEach((s, i) =>
-			out.push(
-				...spire({
-					...s,
-					x: snap(face + (look.main?.radius ?? 0) + s.dx),
-					z: snap(cz + s.dz),
-					y0: -6,
-					seed: seedOf(ward, 2 + i)
-				})
-			)
-		);
-		(look.floats ?? []).forEach((f, i) =>
-			out.push(
-				...floating({
-					x: face + (look.main?.radius ?? 0) + f.dx,
-					y: f.dy,
-					z: cz + f.dz,
-					radius: f.radius,
-					seed: seedOf(ward, 12 + i)
-				})
-			)
-		);
-	}
 	// a tendril to each neighbour, with branches that wander off it
 	neighbours(ward, false).forEach((other, i) => {
 		const [ox, , oz] = placeOf(other).centre;
@@ -240,7 +62,7 @@ const buildWardCells = (ward: WardId): Cell[] => {
 		const tip: [number, number, number] = [cx + ux * 84, 70 + i * 10, cz + uz * 84];
 		const seed = seedOf(ward, 20 + i);
 		out.push(...tendril({ from: root, to: tip, sag: 16, thickness: 2, seed }));
-		for (let b = 0; b < (look.branches ?? 0); b++) {
+		for (let b = 0; b < branches; b++) {
 			const t = 0.35 + 0.2 * b;
 			const side = b % 2 ? 1 : -1;
 			const at: [number, number, number] = [

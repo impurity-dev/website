@@ -224,7 +224,7 @@ export class CityRealm implements Realm {
 	private lotsDrawn = false;
 	/** The wreckage the opening hides behind, out on the water west of the harbour. */
 	private readonly cover: LatticeSkin;
-	/** The wards in the street's voxel look (`towns.ts`): the harbour's quay, the Edge. */
+	/** Every ward's buildings (`towns.ts`). */
 	private readonly towns: { ward: WardId; skin: LatticeSkin }[];
 	/** The platform and causeway: ground we made, drawn in our colour. */
 	private readonly ground: LatticeSkin;
@@ -777,7 +777,8 @@ export class CityRealm implements Realm {
 		this.marks.setActive(active);
 		this.lots.setActive(active);
 		this.cover.setActive(active && wardsNear(this.here).has('harbour'));
-		for (const t of this.towns) t.skin.setActive(active && wardsNear(this.here).has(t.ward));
+		// every ward's buildings, however far: they are the city's skyline
+		for (const t of this.towns) t.skin.setActive(active);
 		this.ground.setActive(active && wardsNear(this.here).has('harbour'));
 		for (const d of this.districts) d.setActive(active && wardsNear(this.here).has(d.ward));
 		this.roads.forEach((r) => r.skin.setActive(active));
@@ -952,7 +953,6 @@ export class CityRealm implements Realm {
 		this.near = key;
 		// the wreckage is only there to hide behind on the way in
 		this.cover.setActive(this.active && near.has('harbour'));
-		for (const t of this.towns) t.skin.setActive(this.active && near.has(t.ward));
 		this.ground.setActive(this.active && near.has('harbour'));
 		for (const d of this.districts) d.setActive(this.active && near.has(d.ward));
 		const wanted = (skin: LatticeSkin, ...wards: WardId[]) => {

@@ -28,19 +28,23 @@ flowchart LR
 
 ## What is drawn
 
-| Thing              | File                       | Note                                              |
-| ------------------ | -------------------------- | ------------------------------------------------- |
-| New-look wards     | `towns.ts` lists them      | `town` shader; solid to walkers, decks are ground |
-| Building kit       | `engine/voxels/facade.ts`  | Also the street's                                 |
-| Ward parts         | `ward-kit.ts`              | Grid, row, deck, brackets, footbridge, crane      |
-| Old-look wards     | `spires.ts`                | `town` wards keep only their tendrils (ways)      |
-| Section doors      | `portals.ts`               | 5; lit mouths; a click runs `cd`                  |
-| Other machines     | `pods.ts`                  | 42; state from a storage buffer, never rebuilt    |
-| Streets and pulses | `streets.ts`, `pulseCells` | One skin per busy street                          |
-| Rock and shore     | `citadel.ts`               |                                                   |
-| Ceiling            | `cloudCells`               | Masses adrift, no cloud layer                     |
+| Thing              | File                       | Note                                               |
+| ------------------ | -------------------------- | -------------------------------------------------- |
+| Wards              | `towns.ts`, `*-town.ts`    | `town` shader; solid to walkers, decks are ground  |
+| Building kit       | `engine/voxels/facade.ts`  | Also the street's; `farBuilding` is the coarse one |
+| Ward parts         | `ward-kit.ts`              | Grid, row, deck, brackets, footbridge, crane       |
+| Tendrils, country  | `spires.ts`                | Ways between wards; spires only round the city     |
+| Section doors      | `portals.ts`               | 5; lit mouths; a click runs `cd`                   |
+| Other machines     | `pods.ts`                  | 42; state from a storage buffer, never rebuilt     |
+| Streets and pulses | `streets.ts`, `pulseCells` | One skin per busy street                           |
+| Rock and shore     | `citadel.ts`               |                                                    |
+| Ceiling            | `cloudCells`               | Masses adrift, no cloud layer                      |
 
-How to move a ward to the new look is in [plan 1b](../plan/01b-voxel-wards.md#how-a-ward-is-done).
+- Every ward's buildings are drawn however far: they are the skyline.
+- The tower's tiers step back behind the Watcher's eye; a test keeps its stone out of it.
+- Bridgehead builds pylons round the bridge, never the bridge: that stays live, so a cut shows.
+
+How a ward is made is in [plan 1b](../plan/01b-voxel-wards.md#how-a-ward-is-made).
 Check captures at both sizes after moving a landmark, door or building.
 
 ## The journey (`hub/`)

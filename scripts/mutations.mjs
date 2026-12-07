@@ -4,6 +4,62 @@
  */
 export const MUTATIONS = [
 	{
+		name: 'the lattice grows nothing between the wards',
+		file: 'src/lib/visit/city/realm/spires.ts',
+		find: 'neighbours(ward, false).forEach',
+		replace: '[].forEach',
+		tests: ['src/lib/visit/city/realm/metropolis', 'src/lib/visit/city/realm/towns']
+	},
+	{
+		name: 'the Yards have no cranes',
+		file: 'src/lib/visit/city/realm/yard-town.ts',
+		find: '\tcranes(blocks);\n',
+		replace: '',
+		tests: ['src/lib/visit/city/realm/towns']
+	},
+	{
+		name: 'the Yards have no containers',
+		file: 'src/lib/visit/city/realm/yard-town.ts',
+		find: '\tstacks(blocks);\n',
+		replace: '',
+		tests: ['src/lib/visit/city/realm/towns']
+	},
+	{
+		name: 'Bridgehead has no pylons',
+		file: 'src/lib/visit/city/realm/bridge-town.ts',
+		find: '\tpylons(blocks);\n',
+		replace: '',
+		tests: ['src/lib/visit/city/realm/towns']
+	},
+	{
+		name: 'the pylons close on the bridge',
+		file: 'src/lib/visit/city/realm/bridge-town.ts',
+		find: 'half: 16, top',
+		replace: 'half: 0, top',
+		tests: ['src/lib/visit/city/realm/towns']
+	},
+	{
+		name: 'the tower stands over the eye',
+		file: 'src/lib/visit/city/realm/tower-town.ts',
+		find: 'back: 6, half: 27',
+		replace: 'back: -6, half: 27',
+		tests: ['src/lib/visit/city/realm/towns', 'src/lib/visit/city/realm/metropolis']
+	},
+	{
+		name: 'the tower is dressed finely all the way up',
+		file: 'src/lib/visit/city/realm/tower-town.ts',
+		find: '(i ? farBuilding : building)',
+		replace: '(building)',
+		tests: ['src/lib/visit/city/realm/towns']
+	},
+	{
+		name: 'the West Region is lit in neon',
+		file: 'src/lib/visit/city/realm/west-town.ts',
+		find: 'style: { ...styleOf(random, hall.storeys), neon: false,',
+		replace: 'style: { ...styleOf(random, hall.storeys), neon: true,',
+		tests: ['src/lib/visit/city/realm/towns']
+	},
+	{
 		name: 'the channels are decked over',
 		file: 'src/lib/visit/city/realm/canal-town.ts',
 		find: 's1: i ? w.s1 : 12',
@@ -198,13 +254,6 @@ export const MUTATIONS = [
 		file: 'src/lib/visit/city/realm/nav.ts',
 		find: 'const known = plazas.get(ward) ?? TOWN_STANDS[ward];',
 		replace: 'const known = plazas.get(ward);',
-		tests: ['src/lib/visit/city/realm/towns']
-	},
-	{
-		name: 'the Edge keeps its spire under the buildings',
-		file: 'src/lib/visit/city/realm/spires.ts',
-		find: '	if (look.town) {',
-		replace: '	if (false) {',
 		tests: ['src/lib/visit/city/realm/towns']
 	},
 	{
@@ -1889,13 +1938,6 @@ export const MUTATIONS = [
 		find: 'n.ready && !n.cordoned && !silent.has(id) &&',
 		replace: '!n.cordoned &&',
 		tests: ['src/lib/sims/system/orchestrator']
-	},
-	{
-		name: 'the tower is not in the lattice',
-		file: 'src/lib/visit/city/realm/spires.ts',
-		find: '	tower: {\n		// the control plane',
-		replace: '	towerx: {\n		// the control plane',
-		tests: ['src/lib/visit/city/realm/metropolis']
 	},
 	{
 		name: 'the tower’s eye is not drawn',

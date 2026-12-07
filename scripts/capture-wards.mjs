@@ -6,8 +6,10 @@
  *   pnpm build && pnpm preview &
  *   node scripts/capture-wards.mjs <outdir> [steps...]
  *
- * A step is `go:<place>` (walk there and shoot), `look:<ward>` (look from where you stand and
- * shoot) or `pass:<place>` (walk there, no picture). With none, the journey is walked.
+ * A step is `go:<place>` (walk there and shoot), `pass:<place>` (walk there, no picture),
+ * `type:<line>` (type it and shoot, e.g. `type:look tower` or `type:intro`) or `shot:<name>`
+ * (shoot where you are). Pictures are numbered in the order taken. With no steps, the journey
+ * is walked.
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,7 +18,7 @@ import { join, resolve } from 'node:path';
 
 const [outdir, ...asked] = process.argv.slice(2);
 if (!outdir) {
-	console.error('usage: node scripts/capture-wards.mjs <outdir> [go:<place>|look:<ward>...]');
+	console.error('usage: node scripts/capture-wards.mjs <outdir> [go:|pass:|type:|shot:...]');
 	process.exit(1);
 }
 const out = resolve(outdir);
@@ -93,7 +95,9 @@ const size = ([width, height]) =>
 		mobile: false
 	});
 
-const shoot = async (name) => {
+let taken = 0;
+const shoot = async (label) => {
+	const name = `${String(++taken).padStart(2, '0')}-${label.replace(/\W+/g, '-')}`;
 	for (const [width, height] of SIZES) {
 		await size([width, height]);
 		await sleep(2500);
@@ -140,10 +144,10 @@ try {
 
 	for (const step of steps) {
 		const [verb, place] = step.split(':');
-		if (verb === 'look') {
-			await type(`look ${place}`);
-			await sleep(5000);
-			await shoot(`look-${place}`);
+		if (verb === 'shot' || verb === 'type') {
+			if (verb === 'type') await type(place);
+			await sleep(4000);
+			await shoot(place);
 			continue;
 		}
 		await type('skip puzzle');

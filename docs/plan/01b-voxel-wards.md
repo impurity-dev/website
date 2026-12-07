@@ -2,37 +2,35 @@
 
 [Plan](../PLAN.md) · Design: [One living lattice](../DESIGN.md#one-living-lattice)
 
-**State:** 🔨 6 of 10 wards built. Started on the owner's "do next".
+**State:** 👀 all 10 wards built; not yet judged.
 **Done when:** the owner accepts the street's look; captures of every ward at both sizes.
 
 ## To do
 
-In the order a request travels (owner, 2026-12-07).
-
-- [ ] Derived Yards (**next**), with its door.
-- [ ] Bridgehead: the Relay door and the bridge.
-- [ ] The tower: one colossal voxel building (owner, 2026-12-07); the eye hangs on it.
-- [ ] West bank: only looked at until the Blackout.
 - [ ] **Owner:** [judge the looks](owner-queue.md).
 
 ## Done
 
-- [x] Canals (`canal-town.ts`): pumping house, wharf houses, channels and footbridges (2026-12-07).
-- [x] Ledger Quarter (`ledger-town.ts`): banded archive, counting houses; Ledger Archive door (2026-12-07).
-- [x] Cache Market captures; the shared ward kit and capture script (2026-12-07).
 - [x] Harbour (`quay.ts`): warehouses, offices, deck on piles, crane, container yard.
 - [x] Edge (`edge-town.ts`): office tower, bays on brackets, offices at the stand.
 - [x] Service Row (`service-town.ts`): 19-storey stack, gantry, slab, sheds; Platform Works door.
 - [x] Cache Market (`market-town.ts`): market halls, footbridge, awninged stalls.
+- [x] Ledger Quarter (`ledger-town.ts`): banded archive, counting houses; Ledger Archive door.
+- [x] Canals (`canal-town.ts`): pumping house, wharf houses, channels and footbridges.
+- [x] Derived Yards (`yard-town.ts`): works, sheds, containers under two cranes; its door.
+- [x] Bridgehead (`bridge-town.ts`): relay house, masts, pylons round the live bridge; Relay door.
+- [x] Tower (`tower-town.ts`): one stepped building past 420, all voxel (owner, 2026-12-07).
+- [x] West bank (`west-town.ts`): coarse, no neon, only looked at.
+- [x] Every ward drawn however far; the lattice keeps only tendrils and the country round.
+- [x] Captures of every ward at both sizes (2026-12-07).
 
-## How a ward is done
+## How a ward is made
 
 ```mermaid
 flowchart LR
-  cubes["realm/&lt;ward&gt;.ts<br/>pure cubes, engine/voxels/facade.ts"] --> towns["list in towns.ts"] --> spires["mark town in spires.ts"] --> nav["stand and view in nav.ts"] --> prove["tests, captures"]
+  cubes["realm/&lt;ward&gt;-town.ts<br/>pure cubes: facade.ts, ward-kit.ts"] --> towns["list in towns.ts"] --> nav["stand and view in nav.ts"] --> prove["row in towns.test.ts,<br/>captures"]
 ```
 
-- Shared parts are in `realm/ward-kit.ts`; a new ward is a row in `towns.test.ts`'s `SPECS`.
-- Captures: `node scripts/capture-wards.mjs <outdir> [go:|look:|pass:<place>...]`.
+- Captures: `node scripts/capture-wards.mjs <outdir> [go:|pass:|type:|shot:...]`.
 - Tests: stand and view clear, doors seen whole, bays never covered, every walk and ride clear.
-- Long tasks while loading, four wards (2026-12-07): one of 1.3 s, the rest under 0.4 s.
+- Long tasks while loading: one of about 1.2 s, the rest under 0.4 s, with four wards or ten.

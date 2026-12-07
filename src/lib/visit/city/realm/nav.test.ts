@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { Kind } from '$lib/engine/voxels/lattice';
 import { lengthOfLeg, pointAt } from '$lib/kit/waypoints';
 import { allPodCells } from './pods';
 import { portalCells } from './portals';
-import { wardCells } from './spires';
+import { TOWNS, townPoints } from './towns';
 import {
 	allLegs,
 	clear,
@@ -16,7 +15,8 @@ import {
 	secondsFor,
 	SPEED,
 	SUMMIT_HEIGHT,
-	WALKABLE
+	WALKABLE,
+	GROUND
 } from './nav';
 import { BUILDINGS } from '$lib/sims/topology';
 import { placeOf } from './plan';
@@ -115,10 +115,11 @@ describe('where you can go', () => {
 			const k = at.map((v) => Math.floor(v / 4)).join();
 			buckets.set(k, [...(buckets.get(k) ?? []), at]);
 		};
-		for (const ward of WALKABLE)
-			wardCells(ward)
-				.filter((c) => c.kind !== Kind.Tendril)
-				.forEach((c) => put(c.at));
+		for (const town of TOWNS)
+			if (WALKABLE.includes(town.ward))
+				townPoints(town)
+					.filter((at) => at[1] > GROUND)
+					.forEach(put);
 		[...allPodCells(), ...portalCells()].forEach((c) => put(c.at));
 		let nearest = Infinity;
 		for (const leg of allLegs().filter((l) => l.kind !== 'deck')) {

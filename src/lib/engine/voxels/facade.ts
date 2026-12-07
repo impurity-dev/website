@@ -375,3 +375,47 @@ export const building = (blocks: Blocks, b: Building, { floor, face }: Ground) =
 		box(put, [u, u + side * 2.25], [top, top + 1.5], [s, s + 3], Material.Metal);
 	}
 };
+
+/**
+ * A building seen only from far off or far below: the same bulk, its windows and bands in coarse
+ * cubes, none of the fine dressing. About a quarter of the cubes of `building`.
+ */
+export const farBuilding = (blocks: Blocks, b: Building, { floor, face }: Ground) => {
+	const { side, style } = b;
+	const random = rng(Math.floor(b.seed * 1e9));
+	const top = floor + b.storeys * STOREY;
+	const put = putter(blocks, b.seed, top, floor);
+	const cols = Math.floor((b.s1 - b.s0) / COARSE);
+	const lights = new Map<string, MaterialId>();
+	for (let c = 0; c < cols; c++) {
+		const s = b.s0 + (c + 0.5) * COARSE;
+		const window = c > 0 && c < cols - 1 && (c - 1) % 4 < 2;
+		for (let y = floor + COARSE / 2; y < top; y += COARSE) {
+			const up = (y - floor) % STOREY;
+			let material: MaterialId = style.bands && up < COARSE ? Material.Stone : Material.Concrete;
+			if (window && up > 2.25 && up < 7.5) {
+				const key = `${Math.floor((y - floor) / STOREY)}:${Math.floor((c - 1) / 4)}`;
+				if (!lights.has(key)) {
+					const r = random();
+					lights.set(key, r < 0.26 ? Material.Warm : r < 0.36 ? Material.Cool : Material.Glass);
+				}
+				material = lights.get(key)!;
+			}
+			put(side * (face + COARSE / 2), y, s, material, COARSE);
+		}
+	}
+	if (style.neon)
+		for (let y = floor + COARSE / 2; y < top; y += COARSE)
+			put(side * (face - COARSE / 2), y, b.s0 + COARSE / 2, Material.Neon, COARSE);
+	const back = side * (face + b.depth);
+	const sides: [number, number] = [side * face, back];
+	box(put, sides, [floor, top], [b.s0, b.s0 + COARSE], Material.Concrete, COARSE);
+	box(put, sides, [floor, top], [b.s1 - COARSE, b.s1], Material.Concrete, COARSE);
+	box(put, [back - side * COARSE, back], [floor, top], [b.s0, b.s1], Material.Concrete, COARSE);
+	box(put, sides, [top - COARSE, top], [b.s0, b.s1], Material.Roof, COARSE);
+	if (style.antenna) {
+		const [u, s] = [side * (face + b.depth * 0.4), (b.s0 + b.s1) / 2];
+		for (let y = top; y < top + 14; y += COARSE) put(u, y, s, Material.Metal, COARSE);
+		put(u, top + 14, s, Material.Neon, COARSE);
+	}
+};

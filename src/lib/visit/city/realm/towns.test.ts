@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { Material } from '$lib/engine/voxels/town';
-import type { Building } from '$lib/engine/voxels/facade';
+import { COARSE, STOREY, type Building } from '$lib/engine/voxels/facade';
 import type { WardId } from '$lib/sims/topology';
 import { CANAL, CANAL_BUILDINGS, CANAL_STAND } from './canal-town';
+import { BRIDGE, BRIDGE_BUILDINGS, BRIDGE_STAND } from './bridge-town';
 import { EDGE, EDGE_BUILDINGS, EDGE_STAND } from './edge-town';
 import { LEDGER, LEDGER_BUILDINGS, LEDGER_STAND } from './ledger-town';
 import { MARKET, MARKET_BUILDINGS, MARKET_STAND } from './market-town';
 import { blocked, landmark, plazaOf } from './nav';
-import { BUILDINGS, HEIGHTS } from './plan';
+import { BUILDINGS, HEIGHTS, PLACES, placeOf, STREETS } from './plan';
+import { streetCells } from './streets';
+import { towerEye } from './spires';
 import { SERVICE, SERVICE_BUILDINGS, SERVICE_STAND } from './service-town';
+import { TOWER, TOWER_BUILDINGS, TOWER_STAND } from './tower-town';
+import { WEST_BANK, WEST_BUILDINGS, WEST_STAND } from './west-town';
+import { YARD, YARD_BUILDINGS, YARD_STAND } from './yard-town';
 import { wardCells } from './spires';
 import { isTown, TOWNS, townCubes, townPoints } from './towns';
 import { wardGrid } from './ward-kit';
@@ -39,14 +45,8 @@ describe('every ward in the street’s voxel look', () => {
 		}
 	});
 
-	it('has given up its spires but keeps the tendrils to its neighbours; its stand is clear', () => {
-		expect(isTown('edge')).toBe(true);
-		expect(isTown('service-row')).toBe(true);
-		expect(isTown('cache-market')).toBe(true);
-		expect(isTown('ledger-quarter')).toBe(true);
-		expect(isTown('canals')).toBe(true);
-		expect(isTown('derived-yards')).toBe(false);
-		// the harbour had none to keep; the Edge's ways to its neighbours stay lattice
+	it('is every ward, keeping the tendrils to its neighbours; its stand is clear', () => {
+		for (const place of PLACES) expect(isTown(place.id), place.id).toBe(true);
 		expect(wardCells('edge').length).toBeGreaterThan(0);
 		expect(wardCells('edge').every((c) => c.kind === 2 /* Kind.Tendril */)).toBe(true);
 		for (const town of TOWNS) {
@@ -87,6 +87,8 @@ type Spec = {
 	/** How many bays, and how near the ward's old height its roof comes. */
 	bays: number;
 	tall: number;
+	/** Not one great building among lower lit ones: it has checks of its own. */
+	own?: boolean;
 };
 
 const SPECS: Spec[] = [
@@ -137,10 +139,50 @@ const SPECS: Spec[] = [
 		stand: CANAL_STAND,
 		bays: 6,
 		tall: 0.6
+	},
+	{
+		ward: 'derived-yards',
+		buildings: YARD_BUILDINGS,
+		halls: 1,
+		front: YARD.front,
+		stand: YARD_STAND,
+		door: 'projects',
+		bays: 9,
+		tall: 0.6
+	},
+	{
+		ward: 'bridgehead',
+		buildings: BRIDGE_BUILDINGS,
+		halls: 1,
+		front: BRIDGE.front,
+		stand: BRIDGE_STAND,
+		door: 'contact',
+		bays: 3,
+		tall: 0.6
+	},
+	{
+		ward: 'tower',
+		buildings: TOWER_BUILDINGS,
+		halls: TOWER.tiers.length,
+		front: TOWER.front,
+		stand: TOWER_STAND,
+		bays: 3,
+		tall: 0.95,
+		own: true
+	},
+	{
+		ward: 'west-bank',
+		buildings: WEST_BUILDINGS,
+		halls: 1,
+		front: WEST_BANK.front,
+		stand: WEST_STAND,
+		bays: 1,
+		tall: 0.6,
+		own: true
 	}
 ];
 
-describe.each(SPECS)('$ward', ({ ward, buildings, halls, front, stand, door, bays, tall }) => {
+describe.each(SPECS)('$ward', ({ ward, buildings, halls, front, stand, door, bays, tall, own }) => {
 	const town = TOWNS.find((t) => t.ward === ward)!;
 	const blocks = town.blocks();
 	const { on } = wardGrid(ward);
@@ -180,7 +222,7 @@ describe.each(SPECS)('$ward', ({ ward, buildings, halls, front, stand, door, bay
 		for (const bay of mine) expect(Math.abs(bay.at[2] - stand[2])).toBeGreaterThan(bay.size);
 	});
 
-	it('is as solid to the walking map as a spire was; its deck is walked on', () => {
+	it.skipIf(ward === 'west-bank')('is solid to the walking map; its deck is walked on', () => {
 		expect(blocked(town.frame.at([front + 0.4, 30, 5]), 1)).toBe(true);
 		expect(blocked([stand[0], stand[1] + 1.5, stand[2]], 1)).toBe(false);
 	});
@@ -194,18 +236,27 @@ describe.each(SPECS)('$ward', ({ ward, buildings, halls, front, stand, door, bay
 			);
 	});
 
-	it('is one great building among lower ones, lived in, and well under the city’s own tower', () => {
-		const [great] = buildings;
-		const row = buildings.slice(halls);
-		expect(row.length).toBeGreaterThan(2);
-		for (const b of buildings.slice(1)) expect(b.storeys).toBeLessThan(great.storeys);
-		row.forEach((b, i) => i && expect(b.storeys).not.toBe(row[i - 1].storeys));
-		const top = Math.max(...blocks.map((b) => b.at[1]));
-		expect(top).toBeGreaterThan(HEIGHTS[ward] * tall);
-		expect(top).toBeLessThan(HEIGHTS.tower * 0.5);
-		for (const m of [Material.Warm, Material.Cool, Material.Neon, Material.Lantern, Material.Roof])
-			expect(blocks.some((b) => b.material === m)).toBe(true);
-	});
+	it.skipIf(own)(
+		'is one great building among lower ones, lived in, and well under the city’s own tower',
+		() => {
+			const [great] = buildings;
+			const row = buildings.slice(halls);
+			expect(row.length).toBeGreaterThan(2);
+			for (const b of buildings.slice(1)) expect(b.storeys).toBeLessThan(great.storeys);
+			row.forEach((b, i) => i && expect(b.storeys).not.toBe(row[i - 1].storeys));
+			const top = Math.max(...blocks.map((b) => b.at[1]));
+			expect(top).toBeGreaterThan(HEIGHTS[ward] * tall);
+			expect(top).toBeLessThan(HEIGHTS.tower * 0.5);
+			for (const m of [
+				Material.Warm,
+				Material.Cool,
+				Material.Neon,
+				Material.Lantern,
+				Material.Roof
+			])
+				expect(blocks.some((b) => b.material === m)).toBe(true);
+		}
+	);
 });
 
 describe.each([
@@ -254,5 +305,83 @@ describe('the wharves', () => {
 			expect(across.filter((b) => b.at[1] < CANAL.floor)).toEqual([]);
 			expect(across.filter((b) => b.material === Material.Metal).length).toBeGreaterThan(20);
 		}
+	});
+});
+
+describe('the containers and cranes of the Yards', () => {
+	const blocks = TOWNS.find((t) => t.ward === 'derived-yards')!.blocks();
+
+	it('stand in their own yard, beside the works', () => {
+		const yard = blocks.filter((b) => b.at[2] < YARD.yard.s1 && b.at[1] > YARD.floor);
+		expect(yard.filter((b) => b.material === Material.Trim).length).toBeGreaterThan(200);
+	});
+
+	it('are worked by cranes that reach high over them', () => {
+		for (const [u, s] of YARD.cranes)
+			expect(
+				blocks.some(
+					(b) => b.at[1] > YARD.floor + 40 && b.at[0] < u - 20 && Math.abs(b.at[2] - s) < 3
+				)
+			).toBe(true);
+	});
+});
+
+describe('the pylons of Bridgehead', () => {
+	const town = TOWNS.find((t) => t.ward === 'bridgehead')!;
+	const points = townPoints(town);
+
+	it('stand either side of the bridge and over its head', () => {
+		const [cx, , cz] = placeOf('bridgehead').centre;
+		const high = points.filter((p) => p[0] > cx + 40 && p[1] > 110);
+		expect(high.some((p) => p[2] < cz - 10)).toBe(true);
+		expect(high.some((p) => p[2] > cz + 10)).toBe(true);
+		expect(high.some((p) => Math.abs(p[2] - cz) < 2)).toBe(true);
+	});
+
+	it('never cross the bridge, which stays the live street so that a cut shows', () => {
+		const bridge = STREETS.find((s) => s.kind === 'bridge')!;
+		const [cx] = placeOf('bridgehead').centre;
+		const near = points.filter((p) => p[0] > cx + 25 && p[1] > 90);
+		for (const c of streetCells(bridge))
+			expect(near.some((p) => Math.hypot(p[0] - c.at[0], p[1] - c.at[1], p[2] - c.at[2]) < 2)).toBe(
+				false
+			);
+	});
+});
+
+describe('the tower', () => {
+	const town = TOWNS.find((t) => t.ward === 'tower')!;
+
+	it('steps back as it climbs, and is dressed finely only at its foot', () => {
+		const sets = TOWER.tiers.map((t) => [t.back, t.half]);
+		sets.slice(1).forEach(([back, half], i) => {
+			expect(back).toBeGreaterThanOrEqual(sets[i][0]);
+			expect(half).toBeLessThanOrEqual(sets[i][1]);
+		});
+		const foot = TOWER.floor + TOWER.tiers[0].storeys * STOREY + 4;
+		// (the antenna's tip and the brackets aside, nothing fine stands higher)
+		const fine = town
+			.blocks()
+			.filter((b) => b.size < COARSE && b.at[1] > foot && b.at[2] > -TOWER.tiers[0].half);
+		expect(fine).toEqual([]);
+	});
+
+	it('stands back behind the eye', () => {
+		const eye = towerEye();
+		expect(
+			townPoints(town).some(
+				(p) => Math.hypot(p[0] - eye.x, p[1] - eye.y, p[2] - eye.z) < eye.radius
+			)
+		).toBe(false);
+	});
+});
+
+describe('the West Region', () => {
+	const blocks = TOWNS.find((t) => t.ward === 'west-bank')!.blocks();
+
+	it('is quieter than the rest: coarse but for its bay’s brackets, and no neon', () => {
+		expect(blocks.filter((b) => b.size < COARSE && b.material !== Material.Metal)).toEqual([]);
+		expect(blocks.some((b) => b.material === Material.Neon && b.at[1] < 120)).toBe(false);
+		expect(blocks.some((b) => b.material === Material.Warm)).toBe(true);
 	});
 });

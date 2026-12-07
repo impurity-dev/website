@@ -6,12 +6,16 @@
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { packBlocks, type Block, type Frame } from '$lib/engine/voxels/town';
 import type { WardId } from '$lib/sims/topology';
+import { BRIDGE_FRAME, bridgeBlocks } from './bridge-town';
 import { CANAL_FRAME, canalBlocks } from './canal-town';
 import { EDGE_FRAME, edgeBlocks } from './edge-town';
 import { LEDGER_FRAME, ledgerBlocks } from './ledger-town';
 import { MARKET_FRAME, marketBlocks } from './market-town';
 import { QUAY_FRAME, quayBlocks } from './quay';
 import { SERVICE_FRAME, serviceBlocks } from './service-town';
+import { TOWER_FRAME, towerBlocks } from './tower-town';
+import { WEST_FRAME, westBlocks } from './west-town';
+import { YARD_FRAME, yardBlocks } from './yard-town';
 
 export type Town = { ward: WardId; blocks: () => Block[]; frame: Frame };
 
@@ -22,7 +26,11 @@ export const TOWNS: readonly Town[] = [
 	{ ward: 'service-row', blocks: serviceBlocks, frame: SERVICE_FRAME },
 	{ ward: 'cache-market', blocks: marketBlocks, frame: MARKET_FRAME },
 	{ ward: 'ledger-quarter', blocks: ledgerBlocks, frame: LEDGER_FRAME },
-	{ ward: 'canals', blocks: canalBlocks, frame: CANAL_FRAME }
+	{ ward: 'canals', blocks: canalBlocks, frame: CANAL_FRAME },
+	{ ward: 'derived-yards', blocks: yardBlocks, frame: YARD_FRAME },
+	{ ward: 'bridgehead', blocks: bridgeBlocks, frame: BRIDGE_FRAME },
+	{ ward: 'tower', blocks: towerBlocks, frame: TOWER_FRAME },
+	{ ward: 'west-bank', blocks: westBlocks, frame: WEST_FRAME }
 ];
 
 /** Whether a ward is drawn in the new look. */

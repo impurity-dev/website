@@ -10,6 +10,9 @@ Wards ([1b](01b-voxel-wards.md)):
 - [ ] The Edge's and Cache Market's stands: their bays fill much of the view, close and overhead.
 - [ ] The Canals: from the stand its channels and footbridges are behind you. Moving the stand
       means re-laying the ways to its neighbours.
+- [ ] The Yards and Bridgehead: from their stands the containers, cranes and pylons can hardly be
+      seen, or not at all.
+- [ ] The tower's stand: its bays fill the view. The summit: the tower covers much of the left.
 - [ ] The street's look.
 - [x] The order of the wards: as proposed; the tower all voxel (2026-12-07).
 

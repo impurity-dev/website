@@ -14,14 +14,17 @@ import { WARDS, type WardId } from '$lib/sims/topology';
 import { allPodCells } from './pods';
 import { buildingOf, lengthOf, PLACES, placeOf, STREETS, type Street } from './plan';
 import { doorMouth, portalCells } from './portals';
-import { wardCells } from './spires';
 import { createMesh, secondsFor as secondsAt, type Leg, type Mesh } from '$lib/kit/waypoints';
 import { TOWNS, townPoints } from './towns';
+import { BRIDGE_STAND } from './bridge-town';
 import { CANAL_STAND } from './canal-town';
 import { EDGE_STAND } from './edge-town';
 import { LEDGER_STAND } from './ledger-town';
 import { MARKET_STAND } from './market-town';
 import { SERVICE_STAND } from './service-town';
+import { TOWER_STAND } from './tower-town';
+import { WEST_STAND } from './west-town';
+import { YARD_STAND } from './yard-town';
 import { CLEAR, deckPoint } from './streets';
 import { BUILDINGS as SECTION_BUILDINGS } from '$lib/sims/topology';
 
@@ -86,13 +89,9 @@ const solids = (): Grid => {
 		if (there) there.push(c.at);
 		else grid!.set(k, [c.at]);
 	};
-	// the thin tendrils that join the wards are not solid to a body: only the spires, pods and doors are
-	for (const ward of WALKABLE)
-		wardCells(ward)
-			.filter((c) => c.kind !== Kind.Tendril)
-			.forEach(put);
+	// the thin tendrils that join the wards are not solid to a body: only pods, doors and towns are
 	[...allPodCells(), ...portalCells()].forEach(put);
-	// the wards in the street's voxel look: their buildings are as solid as spires (the decks
+	// the wards in the street's voxel look: their buildings are solid (the decks
 	// they stand on are ground: walked on, not round)
 	for (const town of TOWNS)
 		if (WALKABLE.includes(town.ward))
@@ -188,7 +187,11 @@ export const TOWN_LOOKS: Partial<Record<WardId, Vec3Tuple>> = {
 	'service-row': [-228, 40, -17],
 	'cache-market': [-28, 40, -17],
 	'ledger-quarter': [172, 40, -17],
-	canals: [172, 40, -159]
+	canals: [172, 40, -159],
+	'derived-yards': [372, 40, -193],
+	bridgehead: [372, 36, -17],
+	tower: [-234, 60, 176],
+	'west-bank': [572, 40, -17]
 };
 
 /** Where you stand in such a ward, where the search would not find a good place: the Edge's, on its deck. */
@@ -197,7 +200,11 @@ const TOWN_STANDS: Partial<Record<WardId, Vec3Tuple>> = {
 	'service-row': SERVICE_STAND,
 	'cache-market': MARKET_STAND,
 	'ledger-quarter': LEDGER_STAND,
-	canals: CANAL_STAND
+	canals: CANAL_STAND,
+	'derived-yards': YARD_STAND,
+	bridgehead: BRIDGE_STAND,
+	tower: TOWER_STAND,
+	'west-bank': WEST_STAND
 };
 
 const plaza = (ward: WardId): Landmark => {
