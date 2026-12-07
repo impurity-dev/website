@@ -26,6 +26,7 @@ export const directStory = (story: Story, { events, commands }: Channels) => {
 		// from one place of the opening to another: a jump
 		events.on('opening.travelled', (move) => commands.dispatch('world.travel', move)),
 		story.subscribe((snapshot) => {
+			if (!snapshot.beat) sight = undefined;
 			if (snapshot.beat && snapshot.sight !== sight) {
 				sight = snapshot.sight;
 				commands.dispatch('watcher.script', { phase: sight ? EYE_ACTS[sight] : 'dormant' });

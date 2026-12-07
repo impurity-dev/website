@@ -4,7 +4,7 @@ export type { CityCommands, CityEvents, CityReplies } from './messages';
 export { PLACES, BUILDINGS, STREETS, FIRST_VISIT, neighbours } from './plan';
 export { avatar, createAvatar } from './avatar';
 export type { Avatar } from './avatar';
-export { landmarkNames, SUMMIT_HEIGHT } from './nav';
+export { landmarkNames, LANDMARKS, onFoot, SUMMIT_HEIGHT } from './nav';
 export { landmark, route, hops, wayBetween, WAYS } from './nav';
 export { rising, sinkAll, lengthOfWay, TERRAIN } from './terrain';
 export { exposure, type Exposure, type Mark } from './exposure';

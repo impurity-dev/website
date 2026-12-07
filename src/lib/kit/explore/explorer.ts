@@ -54,6 +54,9 @@ export class Explorer<S extends string, R = undefined> implements Part {
 		this.own = change(this.own);
 	};
 
+	/** Stand at a spot without having walked there (the admin map). */
+	put = (spot: S) => void this.machine.send({ type: 'walk', to: spot });
+
 	/** A line worth trying next. */
 	suggest = () => this.def.suggest?.(this.visit, this.spot, this.own);
 

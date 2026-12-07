@@ -289,6 +289,12 @@ export class Walker {
 		return this.stance.is('standing');
 	}
 
+	/** Forget where they were and were asked to be, so the next stand is not walked to. */
+	reset = () => {
+		this.requested = this.station = this.directed = this.ground = this.sent = undefined;
+		this.glide = this.guided = undefined;
+	};
+
 	/** The pose of where they stand now, while standing. */
 	stand = (): Pose | undefined =>
 		this.stance.is('standing') && this.station !== undefined ? standOf(this.station) : undefined;

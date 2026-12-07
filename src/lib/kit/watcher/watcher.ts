@@ -382,6 +382,8 @@ export class Watcher {
 
 	/** After being traced and re-identified: full integrity and a safe period. */
 	restore = () => {
+		// a challenge still open is let go: it would not be dismissed
+		this.phases.send({ type: 'escape' });
 		this.grace = RULES.grace;
 		this.travelling = 0;
 		this.set({ traced: false, integrity: RULES.maxIntegrity });

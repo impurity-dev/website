@@ -8,7 +8,9 @@ Everything with stages runs on one class, `src/lib/core/machine.ts`:
 - the rules live in each state's handlers, per event;
 - a state may hold a child machine: entering starts it, leaving stops it, and events are offered
   to it first;
-- a move or event raised mid-move waits until the move is done.
+- a move or event raised mid-move waits until the move is done;
+- `startAt` begins in a named state without a move; only [the admin map](../features/admin.md)
+  uses it.
 
 | File                                         | Machines                                                                  |
 | -------------------------------------------- | ------------------------------------------------------------------------- |

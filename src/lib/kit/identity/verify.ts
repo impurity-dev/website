@@ -14,7 +14,9 @@ export const scanRequest = writable<ScanRequest | null>(null);
 type ScanInput =
 	| { type: 'request'; alias?: string; random: () => number }
 	/** The scan overlay has finished its sequence. */
-	| { type: 'complete' };
+	| { type: 'complete' }
+	/** Taken off the screen unfinished: whoever was waiting for it hears nothing. */
+	| { type: 'cancel' };
 
 let pending: { promise: Promise<string>; resolve: () => void } | undefined;
 
@@ -50,6 +52,11 @@ export const scans = new Machine<'idle' | 'running', ScanInput>({
 					scanRequest.set(null);
 					finished?.resolve();
 					return 'idle';
+				},
+				cancel: () => {
+					pending = undefined;
+					scanRequest.set(null);
+					return 'idle';
 				}
 			}
 		}
@@ -69,3 +76,5 @@ export const verifyIdentity = (alias?: string, random: () => number = Math.rando
 
 /** Called by the scan overlay once its sequence has finished. */
 export const completeScan = () => void scans.send({ type: 'complete' });
+
+export const cancelScan = () => void scans.send({ type: 'cancel' });

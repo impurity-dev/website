@@ -8,6 +8,7 @@
  * and none can refuse. Named for what happened: `area.happened`.
  */
 import type { Atmosphere, Where } from './atmosphere';
+import type { Target } from './jump';
 import type { EventBus } from '$lib/core/messaging/bus';
 import type { CommandBus } from '$lib/core/messaging/command-bus';
 import type { WorldCommands, WorldEvents } from '$lib/engine/messages';
@@ -26,6 +27,8 @@ import type { ArcadeEvents } from '$lib/visit/arcade';
 
 /** Handled by the director, which alone starts and stops scenes. */
 export type SceneCommands = {
+	/** Start afresh at any point of the visit (the admin map). */
+	'scene.jump': { to: Target };
 	/** Walk up to the last fight with what has been collected. */
 	'scene.blackout': { held: readonly RewardId[] };
 	/** Give up the fight. */

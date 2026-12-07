@@ -241,6 +241,21 @@ export const createHub = ({ ghost = () => false }: { ghost?: () => boolean } = {
 		}
 	};
 
+	/** Everything before chapter `count` done, its ways risen, and that one still to begin. */
+	const advance = (count: number) => {
+		for (const c of CHAPTERS.slice(0, count)) {
+			waves.set(c.way, lengthOfWay(c.way) + TERRAIN.ahead);
+			rising[c.way].revealed = waves.get(c.way)!;
+		}
+		while (index < count) {
+			begin();
+			chapter.send({ type: 'arrived' });
+			if (!CHAPTERS[index + 1]) break;
+			index++;
+			chapter.send({ type: 'next' });
+		}
+	};
+
 	const api = {
 		machine,
 		chapter,
@@ -272,6 +287,18 @@ export const createHub = ({ ghost = () => false }: { ghost?: () => boolean } = {
 			talked.clear();
 			climbed = false;
 			api.start();
+		},
+		/**
+		 * Stand at a landmark as if the journey had led there (the admin map): from a fresh
+		 * start, every crossing on the way is done.
+		 */
+		jump: (node: string) => {
+			api.reset();
+			quietly(() => {
+				advance(CHAPTERS.indexOf(crossings(CHAPTERS[0].from, node).at(-1)!) + 1);
+				api.arrived(node);
+			});
+			said = [];
 		},
 		/** The crew's lines since last asked for. */
 		drain: () => {

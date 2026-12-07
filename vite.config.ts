@@ -1,9 +1,12 @@
 import tailwindcss from '@tailwindcss/vite';
+import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { sveltekit } from '@sveltejs/kit/vite';
 import devtoolsJson from 'vite-plugin-devtools-json';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+	// the admin map (`core/admin.ts`): only where `ADMIN=true` is set
+	define: { __ADMIN__: JSON.stringify(loadEnv(mode, process.cwd(), '').ADMIN === 'true') },
 	plugins: [tailwindcss(), sveltekit(), devtoolsJson()],
 	build: {
 		target: 'esnext'
@@ -36,4 +39,4 @@ export default defineConfig({
 			}
 		]
 	}
-});
+}));

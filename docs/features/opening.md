@@ -43,7 +43,7 @@ flowchart LR
   fills it. `typewriter.ts` types what is run for you.
 - The identity scan plays on the monitor's glass; the dive (`dive.ts`) ends in white, then the
   world is built round you (`engine/effects/build.ts` + `build` chunk).
-- Skip buttons show only with `PUBLIC_SKIP_BUTTONS=true` (`core/skips.ts`); typed words always work.
+- No skip buttons: typed words always work, and [the admin map](admin.md) jumps to any beat.
 
 ## Street (`visit/street/`)
 

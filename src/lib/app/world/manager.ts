@@ -68,6 +68,7 @@ export class ViewportManager {
 		}
 		for (const release of [
 			commands.handle('world.travel', (move) => this.controller.goTo(move)),
+			commands.handle('world.reset', ({ realm }) => this.controller.reset(realm)),
 			commands.handle('world.materialise', () => this.controller.materialise()),
 			commands.handle('world.step', ({ way }) => void this.controller.step(way)),
 			commands.handle('world.turn', ({ way }) => this.controller.turn(way)),

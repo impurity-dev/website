@@ -69,7 +69,13 @@ describe('the app', () => {
 		experience.grant('trinity');
 
 		expect(seen).toEqual(['chooser', 'boot', 'scan', 'world']);
-		expect(experience.snapshot()).toEqual({ app: 'world', scene: 'waiting', alias: 'trinity' });
+		expect(experience.snapshot()).toEqual({
+			app: 'world',
+			scene: 'waiting',
+			visit: 0,
+			breakin: 'cold',
+			alias: 'trinity'
+		});
 	});
 
 	it('carries on, without booting again, when chosen again within a visit', () => {

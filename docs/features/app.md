@@ -56,6 +56,7 @@ flowchart LR
 
 | Message                              | Meaning                                                |
 | ------------------------------------ | ------------------------------------------------------ |
+| `scene.jump`                         | Start afresh anywhere ([admin](admin.md))              |
 | `shell.run`                          | Run a line as if typed                                 |
 | `shell.aimed`                        | A destination is being typed: its door stirs           |
 | `world.travel`                       | Jump (sent by `cd`; never for a click)                 |

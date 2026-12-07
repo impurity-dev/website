@@ -27,6 +27,11 @@
 	import { experience } from '$lib/app';
 	import { startClock } from '$lib/app/clock';
 	import { SCENES } from '$lib/app/scenes';
+	import { ADMIN } from '$lib/core/admin';
+	import { blackout } from '$lib/visit/blackout';
+	import type { Stage } from '$lib/visit/breakin';
+	import type { Destination } from '$lib/app/admin/destinations';
+	import { tick } from 'svelte';
 	const appName = 'kernel://nexus/tk v9.77.105';
 	const { messages } = experience;
 	const { events, commands } = messages;
@@ -39,6 +44,9 @@
 	const scene = $derived($experience.scene ? SCENES[$experience.scene] : undefined);
 	/** The arrival cinematic plays when asked for with `intro`. */
 	const arriving = $derived($experience.scene === 'cinematic');
+	// each on its own, so an effect reading one is not run again by the rest of the snapshot
+	const app = $derived($experience.app);
+	const visit = $derived($experience.visit);
 
 	// Sound belongs to the terminal version only: silent on the chooser, gone on leaving.
 	$effect(() => {
@@ -68,7 +76,8 @@
 	// then through the monitor's glass: the dive covers the screen, and the world is let in behind it
 	let diving = $state<{ alias: string; from: DOMRect | undefined } | undefined>();
 	$effect(() => {
-		if ($experience.app !== 'scan') return;
+		void visit;
+		if (app !== 'scan') return;
 		verifyIdentity().then((alias) => {
 			const from = document.querySelector('.breach .screen')?.getBoundingClientRect();
 			// through the glass: the director moves the visit's mood on, and the sound follows
@@ -90,6 +99,48 @@
 	const mapShown = mapView.shown;
 	const run = (command: string) => commands.dispatch('shell.run', { command });
 	const leaveScene = () => commands.dispatch('scene.leave', {});
+
+	// the admin map: its code is only fetched where it is offered
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	let admin = $state<{ Map: any; here: any } | undefined>();
+	let mapping = $state(false);
+	/** The break-in's stage, for the map. */
+	let stage = $state<Stage>('cold');
+	/** To be typed once a jump has landed. */
+	let landing = $state<string | undefined>();
+	const openAdmin = async () => {
+		const [map, places] = await Promise.all([
+			import('$lib/app/admin/AdminMap.svelte'),
+			import('$lib/app/admin/destinations')
+		]);
+		admin = { Map: map.default, here: places.here };
+		mapping = true;
+	};
+	const jump = (destination: Destination) => {
+		mapping = false;
+		sound.start();
+		diving = undefined;
+		landing = destination.run;
+		commands.dispatch('scene.jump', { to: destination.to });
+	};
+	$effect(() => {
+		if (!landing || $experience.scene !== 'explore') return;
+		const command = landing;
+		landing = undefined;
+		// once the new terminal is listening
+		void tick().then(() => run(command));
+	});
+	const current = () =>
+		admin?.here({
+			app: $experience.app,
+			scene: $experience.scene,
+			stage,
+			beat: $story.beat,
+			cwd: $story.cwd,
+			realm: location,
+			node: avatar.node,
+			fight: blackout.snapshot()
+		});
 
 	let mounted = $state(false);
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -133,6 +184,7 @@
 				intro={arriving}
 				onintroend={() => commands.dispatch('scene.endCinematic', {})}
 				speaker={$story.message?.who}
+				{visit}
 			/>
 			{#if scene}
 				{#if scene.watched}
@@ -178,13 +230,15 @@
 		{/snippet}
 		{#snippet terminal()}
 			{#if inWorld}
-				<Terminal
-					{appName}
-					{messages}
-					username={$experience.alias!}
-					onidentity={experience.grant}
-					onresume={openResume}
-				/>
+				{#key visit}
+					<Terminal
+						{appName}
+						{messages}
+						username={$experience.alias!}
+						onidentity={experience.grant}
+						onresume={openResume}
+					/>
+				{/key}
 			{/if}
 		{/snippet}
 	</Interactive>
@@ -196,25 +250,29 @@
 
 <!-- one boot screen, over whatever is loading beneath it (mounting it twice would restart it) -->
 {#if $experience.app === 'boot' || $experience.app === 'scan'}
-	<div class="boot-cover">
-		<Breach
-			{appName}
-			ondone={experience.booted}
-			capturing={$experience.app === 'scan'}
-			onkey={() => events.emit('intrusion.struck', { sound: 'key' })}
-			onprint={() => events.emit('intrusion.struck', { sound: 'print' })}
-		>
-			{#if $experience.app === 'scan' && $scanRequest}
-				<IdentityScan
-					request={$scanRequest}
-					framed
-					onsound={(name) => events.emit('identity.sounded', { sound: name })}
-					oncaptured={() => events.emit('identity.captured', {})}
-					hold={!worldReady}
-				/>
-			{/if}
-		</Breach>
-	</div>
+	{#key visit}
+		<div class="boot-cover">
+			<Breach
+				at={$experience.breakin}
+				onstage={(now) => (stage = now)}
+				{appName}
+				ondone={experience.booted}
+				capturing={$experience.app === 'scan'}
+				onkey={() => events.emit('intrusion.struck', { sound: 'key' })}
+				onprint={() => events.emit('intrusion.struck', { sound: 'print' })}
+			>
+				{#if $experience.app === 'scan' && $scanRequest}
+					<IdentityScan
+						request={$scanRequest}
+						framed
+						onsound={(name) => events.emit('identity.sounded', { sound: name })}
+						oncaptured={() => events.emit('identity.captured', {})}
+						hold={!worldReady}
+					/>
+				{/if}
+			</Breach>
+		</div>
+	{/key}
 {/if}
 {#if diving}
 	<Dive
@@ -226,20 +284,32 @@
 {/if}
 
 <!-- a way out to the plain version, and the sound switch, from anywhere in this one -->
-{#if $experience.app === 'boot' || (inWorld && !arriving)}
-	<div class="corner-controls" class:busy={scene?.crowded || !!$watcher.encounter}>
-		<a href={resolve('/resume')}>View plain résumé ↗</a>
-		<button
-			type="button"
-			aria-pressed={!$soundSettings.muted}
-			onclick={() => {
-				sound.start();
-				sound.configure({ muted: !$soundSettings.muted });
-			}}
-		>
-			sound: {$soundSettings.muted ? 'off' : 'on'}
-		</button>
+{#if $experience.app === 'boot' || (inWorld && !arriving) || (ADMIN && inside)}
+	<div
+		class="corner-controls"
+		class:busy={scene?.crowded || !!$watcher.encounter}
+		class:admin={ADMIN}
+	>
+		{#if ADMIN}
+			<button type="button" aria-haspopup="dialog" onclick={openAdmin}>☰ map</button>
+		{/if}
+		{#if $experience.app === 'boot' || (inWorld && !arriving)}
+			<a href={resolve('/resume')}>View plain résumé ↗</a>
+			<button
+				type="button"
+				aria-pressed={!$soundSettings.muted}
+				onclick={() => {
+					sound.start();
+					sound.configure({ muted: !$soundSettings.muted });
+				}}
+			>
+				sound: {$soundSettings.muted ? 'off' : 'on'}
+			</button>
+		{/if}
 	</div>
+{/if}
+{#if mapping && admin}
+	<admin.Map current={current()} onjump={jump} onclose={() => (mapping = false)} />
 {/if}
 
 <!-- shared by login and every later "verify identity" -->
@@ -293,6 +363,10 @@
 		}
 		.corner-controls.busy {
 			display: none;
+		}
+		/* the map stays within reach even then */
+		.corner-controls.busy.admin {
+			display: flex;
 		}
 	}
 </style>

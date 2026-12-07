@@ -21,12 +21,21 @@
 		/** Play the arrival cinematic. */
 		intro?: boolean;
 		onintroend?: () => void;
+		/** Changes with a jump, so a cinematic jumped to again plays from the top. */
+		visit?: number;
 		/** Who on the crew channel is talking. */
 		speaker?: string;
 		/** The mood of the visit as the world is built; it hears every change after. */
 		atmosphere?: Atmosphere;
 	};
-	let { messages, atmosphere = 'angry', intro = false, onintroend, speaker }: Props = $props();
+	let {
+		messages,
+		atmosphere = 'angry',
+		intro = false,
+		onintroend,
+		speaker,
+		visit = 0
+	}: Props = $props();
 	const { events, commands } = $derived(messages);
 	let canvas = $state<HTMLCanvasElement>(null!);
 	let manager = $state<ViewportManager | undefined>(undefined);
@@ -48,6 +57,7 @@
 	});
 
 	$effect(() => {
+		void visit;
 		if (!intro) return;
 		if (status === 'failed') {
 			onintroend?.();

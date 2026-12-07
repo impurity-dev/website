@@ -22,7 +22,6 @@
 	{/if}
 	<div class="taps">
 		<button type="button" onclick={() => onrun(vote.phrase)}>{vote.phrase}</button>
-		<button type="button" onclick={() => onrun('skip')}>skip</button>
 	</div>
 	<div class="hint">type it and press enter to join · or skip</div>
 </div>

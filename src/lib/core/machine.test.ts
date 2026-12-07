@@ -33,6 +33,24 @@ const setup = (log: string[] = []) => {
 };
 
 describe('Machine', () => {
+	it('can start part way, entering only that state', () => {
+		const { machine, log } = setup();
+
+		machine.startAt('running');
+
+		expect(machine.state).toBe('running');
+		expect(log).toEqual(['enter:running']);
+		machine.start();
+		expect(machine.state).toBe('running');
+	});
+
+	it('will not start in a state it does not have', () => {
+		const { machine } = setup();
+
+		expect(() => machine.startAt('lost' as Name)).toThrow('no such state: lost');
+		expect(machine.running).toBe(false);
+	});
+
 	it('does nothing until it is started', () => {
 		const { machine, log } = setup();
 

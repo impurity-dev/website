@@ -1,9 +1,8 @@
 <script lang="ts">
-	import { SKIP_BUTTONS } from '$lib/core/skips';
 	import { BUTLER } from '$lib/kit/butler';
 	import { ButlerIcon } from '$lib/kit/butler/ui';
-	import type { Snippet } from 'svelte';
-	import { COLD, createIntrusion, STAGES, type Line } from './intrusion';
+	import { untrack, type Snippet } from 'svelte';
+	import { COLD, createIntrusion, STAGES, type Line, type Stage } from './intrusion';
 	import { Typewriter } from './typewriter';
 
 	type Props = {
@@ -18,10 +17,25 @@
 		onkey?: () => void;
 		/** The machine printing its answer: a tick every few characters. */
 		onprint?: () => void;
+		/** Where to begin (the admin map). */
+		at?: Stage;
+		/** The stage the break-in has got to. */
+		onstage?: (stage: Stage) => void;
 	};
-	let { appName, ondone, children, capturing = false, onkey, onprint }: Props = $props();
+	let {
+		appName,
+		ondone,
+		children,
+		capturing = false,
+		onkey,
+		onprint,
+		at = 'cold',
+		onstage
+	}: Props = $props();
 
-	const way = createIntrusion();
+	// where it begins is fixed once it has: another jump makes it anew
+	const way = createIntrusion(untrack(() => at));
+	$effect(() => onstage?.(now.stage));
 	let lines = $state<Line[]>([]);
 	let now = $state(way.snapshot());
 	let input = $state('');
@@ -53,11 +67,9 @@
 		refresh(byHand);
 		if (window.matchMedia('(pointer: fine)').matches) field?.focus();
 	};
-	const skip = () => {
-		way.skip();
-		refresh();
-		typer.flush();
-	};
+
+	// begun part way: what has been said already is typed out
+	refresh();
 
 	// the screen catches up a frame at a time, ticking with each key
 	$effect(() => {
@@ -202,10 +214,6 @@
 			<span class="led"></span>
 		</div>
 	</div>
-
-	{#if SKIP_BUTTONS && !now.done}
-		<button type="button" class="skip" onclick={skip}>skip the break-in ▸▸</button>
-	{/if}
 </div>
 
 <style>
@@ -527,7 +535,7 @@
 		color: #fff;
 	}
 	/* a narrow screen keeps the corner buttons at its foot: the shell stays clear above them */
-	/* a narrow screen: the tube takes the room between the skip button and the corner buttons */
+	/* and the tube sits a little down from the top */
 	@media (max-width: 640px) {
 		.breach {
 			align-items: flex-start;
@@ -554,14 +562,6 @@
 		.led {
 			animation: none;
 		}
-	}
-	.skip {
-		position: absolute;
-		z-index: 2;
-		right: 1.2rem;
-		top: 1.2rem;
-		color: #6d8578;
-		border-color: rgb(255 255 255 / 0.18);
 	}
 	.meter {
 		height: 2px;

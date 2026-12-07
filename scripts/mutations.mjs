@@ -3977,5 +3977,33 @@ export const MUTATIONS = [
 		find: 'if (below) return say([below]);',
 		replace: '',
 		tests: ['src/lib/kit/explore/place']
+	},
+	{
+		name: 'a machine started part way begins at the start',
+		file: 'src/lib/core/machine.ts',
+		find: 'this.current = state;',
+		replace: 'this.current = this.initial;',
+		tests: ['src/lib/core/machine']
+	},
+	{
+		name: 'a jump into the city leaves the ways behind it shut',
+		file: 'src/lib/visit/city/hub/hub.ts',
+		find: 'advance(CHAPTERS.indexOf(crossings(CHAPTERS[0].from, node).at(-1)!) + 1);',
+		replace: '',
+		tests: ['src/lib/app/admin']
+	},
+	{
+		name: 'a jump leaves what was done before it',
+		file: 'src/lib/app/director.ts',
+		find: "fresh();\n\t\tatmosphere.send({ type: 'hack' });",
+		replace: "atmosphere.send({ type: 'hack' });",
+		tests: ['src/lib/app/admin']
+	},
+	{
+		name: 'a challenge outlives a restore',
+		file: 'src/lib/kit/watcher/watcher.ts',
+		find: "this.phases.send({ type: 'escape' });\n\t\tthis.grace",
+		replace: 'this.grace',
+		tests: ['src/lib/app/admin']
 	}
 ];

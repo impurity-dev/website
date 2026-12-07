@@ -23,9 +23,13 @@ import { mapView, serveMap } from '$lib/sims/topology';
 import { avatar, serveCity } from '$lib/visit/city/realm';
 import { live } from '$lib/sims/system';
 import { createHub, serveHub } from '$lib/visit/city/hub';
+import { cancelScan, generateAlias } from '$lib/kit/identity';
+import type { Stage } from '$lib/visit/breakin';
+import { HIDEOUT, HUB_ID } from '$lib/content/locations';
+import type { Target } from './jump';
 import { directAmbush } from '$lib/visit/city/ambush';
-import { serveRewards, type createCollection, type RewardId } from '$lib/kit/rewards';
-import { directStory, serveOpening, type Story } from '$lib/visit/story';
+import { serveRewards, REWARDS, type createCollection, type RewardId } from '$lib/kit/rewards';
+import { BEATS, directStory, serveOpening, type Story } from '$lib/visit/story';
 import { serveWatcher, type Watcher } from '$lib/kit/watcher';
 import type { Commands, Events, Messaging, Replies } from './messages';
 import { publish } from './publish';
@@ -55,6 +59,10 @@ export type ExperienceSnapshot = {
 	/** The scene being played, once in the world. */
 	scene: Scene | undefined;
 	alias: string | undefined;
+	/** Changes with every jump: whatever holds a visit's leftovers is made anew. */
+	visit: number;
+	/** Where the break-in begins. */
+	breakin: Stage;
 };
 
 export type ExperienceParts = {
@@ -94,6 +102,10 @@ export const createExperience = (parts: ExperienceParts) => {
 	);
 
 	let alias: string | undefined;
+	let visit = 0;
+	let breakin: Stage = 'cold';
+	/** A jump asked for while the 3D world was still on its way. */
+	let pending: Target | undefined;
 	/** What the next fight starts with. */
 	let carried: readonly RewardId[] = [];
 
@@ -181,6 +193,18 @@ export const createExperience = (parts: ExperienceParts) => {
 		states
 	});
 
+	/** Everything a visit has done is forgotten. */
+	const fresh = () => {
+		story.reset();
+		blackout.close();
+		collection.reset();
+		mapView.close();
+		avatar.reset();
+		hub.reset();
+		ambushes.ambush.reset();
+		watcher.restore();
+	};
+
 	const app = new Machine<AppStatus, ExperienceEvent>({
 		id: 'app',
 		initial: 'chooser',
@@ -189,17 +213,15 @@ export const createExperience = (parts: ExperienceParts) => {
 			boot: {
 				to: ['scan', 'chooser'],
 				// a new visit, from the very top
-				enter: () => {
+				enter: (from) => {
 					alias = undefined;
-					world.send({ type: 'down' });
-					story.reset();
-					blackout.close();
-					collection.reset();
-					mapView.close();
-					avatar.reset();
-					hub.reset();
-					ambushes.ambush.reset();
-					watcher.restore();
+					// jumped here, the 3D world stays up behind the break-in
+					if (from) {
+						world.send({ type: 'down' });
+						breakin = 'cold';
+						pending = undefined;
+					}
+					fresh();
 				},
 				on: { booted: () => 'scan', reset: () => 'chooser' }
 			},
@@ -232,13 +254,20 @@ export const createExperience = (parts: ExperienceParts) => {
 	const read = (): ExperienceSnapshot => ({
 		app: app.state,
 		scene: scenes.running ? scenes.state : undefined,
-		alias
+		alias,
+		visit,
+		breakin
 	});
 	let current = read();
 	const subscribers = new Set<(snapshot: ExperienceSnapshot) => void>();
 	const changed = () => {
 		const next = read();
-		if (next.app === current.app && next.scene === current.scene && next.alias === current.alias)
+		if (
+			next.app === current.app &&
+			next.scene === current.scene &&
+			next.alias === current.alias &&
+			next.visit === current.visit
+		)
 			return;
 		current = next;
 		subscribers.forEach((run) => run(next));
@@ -277,6 +306,65 @@ export const createExperience = (parts: ExperienceParts) => {
 	blackout.subscribe(({ phase }) => {
 		if (phase === 'closed') scenes.send({ type: 'fightOver' });
 	});
+
+	/** What must already be so at `target`, and the scene it is played in. */
+	const prime = (target: Exclude<Target, { at: 'breakin' | 'scan' }>): Scene => {
+		if (target.at === 'beat') {
+			story.jump(target.beat, target);
+			return 'opening';
+		}
+		story.jump('over');
+		if (target.at === 'city') {
+			avatar.place(target.node);
+			hub.jump(target.node);
+		}
+		if (target.at === 'cinematic') return 'cinematic';
+		if (target.at !== 'blackout') return 'explore';
+		// armed with everything there is to collect
+		for (const { realm } of REWARDS) collection.skip(realm);
+		carried = collection.held();
+		return 'blackout';
+	};
+
+	const realmOfTarget = (target: Target) => {
+		if (target.at === 'section') return target.section;
+		const safehouse =
+			target.at === 'beat' && BEATS.find((b) => b.id === target.beat)?.place === 'safehouse';
+		return safehouse ? HIDEOUT.id : HUB_ID;
+	};
+
+	const jump = (target: Target) => {
+		const name = alias ?? generateAlias();
+		cancelScan();
+		pending = undefined;
+		app.stop();
+		visit++;
+		commands.dispatch('world.reset', { realm: realmOfTarget(target) });
+		fresh();
+		atmosphere.send({ type: 'hack' });
+		if (target.at === 'breakin' || target.at === 'scan') {
+			breakin = target.at === 'scan' ? 'biometric' : target.stage;
+			app.startAt(target.at === 'scan' ? 'scan' : 'boot');
+		} else {
+			breakin = 'cold';
+			alias = name;
+			story.call(name);
+			if (world.is('up')) {
+				const scene = prime(target);
+				if (target.at !== 'beat') atmosphere.send({ type: 'entered' });
+				scenes.startAt(scene);
+				app.startAt('world');
+				if (target.at === 'blackout' && target.wave !== undefined) blackout.jump(target.wave);
+				events.emit('scene.changed', { from: 'waiting', to: scene });
+			} else {
+				// the world is still on its way: wait for it, then jump
+				pending = target;
+				app.startAt('world');
+			}
+		}
+		changed();
+	};
+	commands.handle('scene.jump', ({ to }) => jump(to));
 
 	commands.handle('scene.blackout', ({ held }) => send({ type: 'blackout', held }));
 	commands.handle('scene.leave', () => send({ type: 'leave' }));
@@ -319,7 +407,8 @@ export const createExperience = (parts: ExperienceParts) => {
 	atmosphere.start();
 	events.on('world.ready', () => {
 		world.send({ type: 'up' });
-		send({ type: 'ready' });
+		if (pending) jump(pending);
+		else send({ type: 'ready' });
 	});
 
 	app.start();

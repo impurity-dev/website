@@ -200,7 +200,8 @@ export type Snapshot = {
 	done: boolean;
 };
 
-export const createIntrusion = () => {
+/** `at`: begin part way in (the admin map), with that step's briefing said. */
+export const createIntrusion = (at: Stage = 'cold') => {
 	let printed: Line[] = [];
 	const seen = new Set<string>();
 	const print = (lines: readonly Line[]) => (printed = [...printed, ...lines]);
@@ -243,7 +244,8 @@ export const createIntrusion = () => {
 	) as Record<Stage, StateDef<Stage, Input>>;
 
 	const machine = new Machine<Stage, Input>({ id: 'intrusion', initial: 'cold', states });
-	machine.start();
+	machine.startAt(at);
+	print(STEPS[at as keyof typeof STEPS]?.brief ?? []);
 
 	return {
 		machine,

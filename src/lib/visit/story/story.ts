@@ -3,8 +3,9 @@ import { MAX_STEP } from '$lib/core/time';
 import { homePath, inOwnerHome, OWNER_HOME, resolvePath } from '$lib/content/fs';
 import type { Sight } from '$lib/kit/stealth';
 import { Explorer, type Deed, type Gesture, type Response } from '$lib/kit/explore';
-import { ArcadeFloor, type Taught, type Tell, type Vote } from '$lib/visit/arcade';
+import { ArcadeFloor, type LessonId, type Taught, type Tell, type Vote } from '$lib/visit/arcade';
 import {
+	LEGS,
 	LEG_SECONDS,
 	legOf,
 	runSeconds,
@@ -367,6 +368,28 @@ export class Story {
 		this.ran = undefined;
 		this.running = undefined;
 		this.steps.start();
+	};
+
+	/**
+	 * Begin at any beat, or over, as if it had been played to (the admin map). What the beat
+	 * takes for granted is set first: in the chase, the way you ran to it.
+	 */
+	jump = (to: Step, within: { spot?: string; lesson?: LessonId } = {}) => {
+		this.reset();
+		this.hurried = false;
+		this.thrown = false;
+		const run = LEGS.findIndex((leg) => leg.id === to);
+		const last = to === 'cliff' ? LEGS.at(-1) : LEGS[run - 1];
+		this.ran = last && Object.keys(last.ways)[0];
+		this.steps.startAt(to);
+		const { spot, lesson } = within;
+		if (to === 'roam' && spot) this.street.put(spot as Parameters<typeof this.street.put>[0]);
+		if (to === 'arcade')
+			this.arcade.jump({ spot: spot as Parameters<ArcadeFloor['jump']>[0]['spot'], lesson });
+		const here = this.exploring();
+		if (!here) return;
+		this.emit({ type: 'stood', place: this.state.place, station: here.spot });
+		this.set({ cwd: this.cwd(), suggest: here.suggest(), arcade: this.pocket() });
 	};
 
 	/** Forget everything, for a fresh visit. */

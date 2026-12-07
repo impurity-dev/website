@@ -1,5 +1,7 @@
 /** What is said to and by the 3D world. */
 export type WorldCommands = {
+	/** Drop any trip or arrival and stand in `realm` at once (the admin map's jumps). */
+	'world.reset': { realm: string };
 	/** Take the camera to a location. Handled by the viewport. */
 	'world.travel': { from: string; to: string };
 	/** Take a short step where you stand, or turn on the spot. Handled by the viewport. */

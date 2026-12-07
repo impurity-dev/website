@@ -166,6 +166,13 @@ export class ArcadeFloor implements Part {
 		return [...this.glimpsed.keys()];
 	}
 
+	/** Begin part way (the admin map): at a spot, with the lessons before `lesson` done. */
+	jump = ({ spot, lesson }: { spot?: Spot; lesson?: LessonId }) => {
+		if (spot) this.room.put(spot);
+		if (!lesson) return;
+		for (const id of LESSON_IDS.slice(0, LESSON_IDS.indexOf(lesson))) this.clear(id, '');
+	};
+
 	start = () => {
 		this.glimpsed = new Map();
 		this.looks = new Map();

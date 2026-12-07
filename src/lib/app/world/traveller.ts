@@ -79,6 +79,13 @@ export class Traveller {
 		this.jump = undefined;
 	};
 
+	/** Give up the trip where it is: nothing queued, and no tunnel left on screen. */
+	abort = (pose: Pose) => {
+		this.jump = undefined;
+		this.queued = undefined;
+		this.wormhole.update(0, NO_WORMHOLE, pose);
+	};
+
 	/** Forget anything queued. */
 	unqueue = () => (this.queued = undefined);
 

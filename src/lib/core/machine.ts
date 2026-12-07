@@ -111,11 +111,19 @@ export class Machine<S extends string, E extends MachineEvent = never> implement
 		};
 	};
 
-	start = () =>
+	start = () => this.startAt(this.initial);
+
+	/**
+	 * Start in a named state rather than the first: what it holds is set up as usual, but no
+	 * move is made, so listeners hear nothing. Like `start`, nothing happens if running.
+	 */
+	startAt = (state: S) =>
 		this.run(() => {
 			if (this.started) return;
+			if (!Object.hasOwn(this.states, state))
+				throw new InvalidTransition(`${this.id}: no such state: ${state}`);
 			this.started = true;
-			this.current = this.initial;
+			this.current = state;
 			this.arrive(undefined);
 		});
 

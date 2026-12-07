@@ -167,6 +167,17 @@ export class Blackout {
 		else this.publish();
 	};
 
+	/** From the door, straight to a wave's briefing, or to the review after them all (the admin map). */
+	jump = (to: number | 'review') => {
+		if (!this.phases.is('door')) return;
+		this.index = to === 'review' ? this.waves.length - 1 : to;
+		this.phases.go('briefing');
+		if (to !== 'review') return;
+		this.phases.go('fight');
+		this.phases.go('cleared');
+		this.phases.go('review');
+	};
+
 	/** Move on from the door, a briefing, a lost wave or a cleared one. */
 	proceed = () => void this.phases.send({ type: 'proceed' });
 

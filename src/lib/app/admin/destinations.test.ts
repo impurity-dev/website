@@ -1,0 +1,169 @@
+import { describe, expect, it, vi } from 'vitest';
+import { Blackout } from '$lib/visit/blackout/game';
+import { createCollection } from '$lib/kit/rewards/collection';
+import { Story } from '$lib/visit/story/story';
+import { Watcher } from '$lib/kit/watcher/watcher';
+import { avatar } from '$lib/visit/city/realm/avatar';
+import { createIntrusion } from '$lib/visit/breakin';
+import { BEATS } from '$lib/visit/story';
+import { verifyIdentity } from '$lib/kit/identity';
+import { scans } from '$lib/kit/identity/verify';
+import { createExperience } from '../director';
+import { ALL, here, type Destination } from './destinations';
+
+vi.mock('$lib/core/logging');
+
+const build = ({ ready = true } = {}) => {
+	const parts = {
+		story: new Story(),
+		blackout: new Blackout(),
+		watcher: new Watcher({ random: () => 0.5 }),
+		collection: createCollection()
+	};
+	const experience = createExperience(parts);
+	const { events, commands } = experience.messages;
+	const reset = vi.fn();
+	commands.handle('world.reset', reset);
+	commands.handle('world.travel', vi.fn());
+	const up = () => events.emit('world.ready', {});
+	experience.choose();
+	experience.booted();
+	experience.grant('neo');
+	if (ready) up();
+	const jump = (to: Destination['to']) => commands.dispatch('scene.jump', { to });
+	const where = (realm = 'hub') => {
+		const { app, scene, breakin } = experience.snapshot();
+		const { beat, cwd } = parts.story.snapshot();
+		return here({
+			app,
+			scene,
+			stage: breakin,
+			beat,
+			cwd,
+			realm,
+			node: avatar.node,
+			fight: parts.blackout.snapshot()
+		});
+	};
+	return { ...parts, experience, jump, where, up, reset };
+};
+
+/** The node a jump should light: a lesson and a journey's chapter light where they put you. */
+const lands = ({ id, to }: Destination) => {
+	if (to.at === 'city') return `city:${to.node}`;
+	if (to.at === 'beat' && to.lesson) return 'beat:arcade/door';
+	if (to.at === 'beat' && !to.spot && to.beat === 'roam') return 'beat:roam/mouth';
+	if (to.at === 'beat' && !to.spot && to.beat === 'arcade') return 'beat:arcade/door';
+	return id;
+};
+
+const check = (world: ReturnType<typeof build>, destination: Destination) => {
+	world.jump(destination.to);
+	const realm = destination.to.at === 'section' ? destination.to.section : 'hub';
+	expect(world.where(realm), destination.id).toBe(lands(destination));
+	// and it goes on living there
+	for (let i = 0; i < 20; i++) world.experience.tick(0.05);
+};
+
+describe('the admin map', () => {
+	it('goes to every destination, forwards then backwards', () => {
+		const world = build();
+		for (const destination of ALL) check(world, destination);
+		for (const destination of [...ALL].reverse()) check(world, destination);
+	});
+
+	it('names each destination once, and has every beat', () => {
+		const ids = ALL.map((d) => d.id);
+		expect(new Set(ids).size).toBe(ids.length);
+		for (const beat of BEATS) expect(ids).toContain(`beat:${beat.id}`);
+	});
+
+	it('waits for the 3D world if it is not up yet', () => {
+		const { experience, jump, story, up } = build({ ready: false });
+		jump({ at: 'beat', beat: 'safe' });
+		expect(experience.snapshot().scene).toBe('waiting');
+		expect(story.snapshot().beat).toBeUndefined();
+		up();
+		expect(story.snapshot().beat).toBe('safe');
+	});
+
+	it('drops an identity scan under way, so nothing waits on it', () => {
+		const { jump } = build();
+		void verifyIdentity();
+		jump({ at: 'city', node: 'plaza:harbour' });
+		expect(scans.state).toBe('idle');
+	});
+
+	it('leaves a fight behind, and arms the next one fully', () => {
+		const { jump, blackout, collection, experience } = build();
+		jump({ at: 'blackout', wave: 1 });
+		expect(blackout.snapshot()).toMatchObject({ phase: 'briefing', wave: 1 });
+		expect(blackout.snapshot().held).toEqual(collection.held());
+		expect(collection.held().length).toBeGreaterThan(0);
+		jump({ at: 'beat', beat: 'ride' });
+		expect(blackout.open).toBe(false);
+		expect(collection.held()).toEqual([]);
+		expect(experience.snapshot().scene).toBe('opening');
+	});
+
+	it('opens every way behind a place in the city, and no further', () => {
+		const { jump, experience } = build();
+		const go = (ward: string) => experience.messages.commands.ask('city.go', { ward });
+		jump({ at: 'city', node: 'plaza:derived-yards' });
+		expect(avatar.node).toBe('plaza:derived-yards');
+		expect(go('harbour')).toMatchObject({ moved: true });
+		jump({ at: 'city', node: 'plaza:edge' });
+		expect(go('derived-yards')).toMatchObject({ refused: true });
+		expect(go('harbour')).toMatchObject({ moved: true });
+	});
+
+	it('jumps out of a challenge from the Watcher', () => {
+		const { jump, watcher } = build();
+		jump({ at: 'city', node: 'plaza:harbour' });
+		// past the quiet spell a jump leaves behind it
+		for (let i = 0; i < 700; i++) watcher.tick(0.1);
+		watcher.ambush({ source: 'eye', phrases: ['hold still'] });
+		for (let i = 0; i < 100 && !watcher.snapshot().encounter; i++) watcher.tick(0.05);
+		expect(watcher.snapshot().encounter).toBeTruthy();
+		jump({ at: 'beat', beat: 'ride' });
+		expect(watcher.snapshot().encounter).toBeFalsy();
+	});
+
+	it('stands where the chase had run to, and offers the ways on', () => {
+		const { jump, story } = build();
+		jump({ at: 'beat', beat: 'chase3' });
+		expect(story.where().station).toMatch(/^run:/);
+		expect(story.snapshot().choices).toBeTruthy();
+	});
+
+	it('does the arcade lessons before the one jumped to', () => {
+		const { jump, story } = build();
+		jump({ at: 'beat', beat: 'arcade', lesson: 'aisle' });
+		expect(story.arcade.lessons.state).toBe('aisle');
+		expect(story.snapshot().arcade).toMatchObject({ learned: 2, tickets: 2 });
+	});
+
+	it('mood follows the jump, back as well as forward', () => {
+		const { jump, experience } = build();
+		jump({ at: 'beat', beat: 'chase1' });
+		expect(experience.atmosphere.state).toBe('angry');
+		jump({ at: 'beat', beat: 'arcade' });
+		expect(experience.atmosphere.state).toBe('calm');
+		expect(experience.atmosphere.where.state).toBe('arcade');
+		jump({ at: 'city', node: 'plaza:harbour' });
+		expect(experience.atmosphere.state).toBe('hunted');
+	});
+
+	it('tells the world which realm to stand in', () => {
+		const { jump, reset } = build();
+		jump({ at: 'beat', beat: 'crew' });
+		expect(reset).toHaveBeenLastCalledWith({ realm: 'safehouse' });
+		jump({ at: 'section', section: 'skills' });
+		expect(reset).toHaveBeenLastCalledWith({ realm: 'skills' });
+	});
+
+	it('begins the break-in part way', () => {
+		const intrusion = createIntrusion('password');
+		expect(intrusion.snapshot()).toMatchObject({ stage: 'password', secret: true });
+	});
+});

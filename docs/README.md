@@ -15,6 +15,7 @@
 | Doc                                          | Covers                                    |
 | -------------------------------------------- | ----------------------------------------- |
 | [app](features/app.md)                       | Ways in, director, machines, messages     |
+| [admin](features/admin.md)                   | The admin map: jump anywhere              |
 | [shell](features/shell.md)                   | Terminal and virtual file system          |
 | [resume](features/resume.md)                 | `/resume` and its two sims                |
 | [opening](features/opening.md)               | Break-in to the harbour                   |

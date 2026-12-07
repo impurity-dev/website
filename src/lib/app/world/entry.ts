@@ -435,6 +435,29 @@ export class EntryController extends Controller {
 		this.advanceArrival(0);
 	};
 
+	/** Drop whatever the camera is doing and stand in `to` at once (the admin map's jumps). */
+	reset = (to: string) => {
+		const realm = this.realms.get(to);
+		if (!realm || !this.camera || !this.current) return;
+		if (this.arrival) {
+			this.hub!.cinematic();
+			this.onIntro(undefined);
+		}
+		this.traveller?.abort(this.camera.pose());
+		this.mode.stop();
+		this.walker.reset();
+		this.mode.start();
+		this.onCover(0, [0, 0, 0]);
+		for (const each of this.realms.values()) each.chaos?.(0, [0, 0, 0], 0);
+		this.show(realm);
+		this.beat(undefined);
+		this.rigTime = 0;
+		this.camera.setFov(realm.fov ?? BASE_FOV);
+		this.camera.resetOrbit();
+		this.camera.setPose(realm.rig(0), 0);
+		this.events.emit('world.arrived', { to });
+	};
+
 	/** A trip through a door is cut short: straight to the last moments of it. */
 	skipJump = () => this.traveller?.skip();
 
