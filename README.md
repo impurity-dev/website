@@ -61,6 +61,6 @@ You can preview the production build with `pnpm preview`.
 
 ## Deploying
 
-Every push to `main` runs `.github/workflows/deploy.yml`: check, lint, test, build, then publish to
-GitHub Pages. The workflow passes the site's path (`/website` for a project site) as `BASE_PATH`.
+A push to any branch runs `.github/workflows/build.yml`: check, lint, test, build. A push to `main`
+runs `deploy.yml`, which calls it and then publishes to GitHub Pages. The build is passed the site's path (`/website` for a project site) as `BASE_PATH`.
 GitHub must have **Settings → Pages → Source** set to **GitHub Actions**.
