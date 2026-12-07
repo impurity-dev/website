@@ -107,6 +107,7 @@ const LOOKS: Partial<Record<WardId, Look>> = {
 		branches: 1
 	},
 	'ledger-quarter': {
+		town: true,
 		main: {
 			height: TOP,
 			radius: MAIN + 6,

@@ -3,6 +3,7 @@ import { Material } from '$lib/engine/voxels/town';
 import type { Building } from '$lib/engine/voxels/facade';
 import type { WardId } from '$lib/sims/topology';
 import { EDGE, EDGE_BUILDINGS, EDGE_STAND } from './edge-town';
+import { LEDGER, LEDGER_BUILDINGS, LEDGER_STAND } from './ledger-town';
 import { MARKET, MARKET_BUILDINGS, MARKET_STAND } from './market-town';
 import { blocked, landmark, plazaOf } from './nav';
 import { BUILDINGS, HEIGHTS } from './plan';
@@ -41,7 +42,8 @@ describe('every ward in the street’s voxel look', () => {
 		expect(isTown('edge')).toBe(true);
 		expect(isTown('service-row')).toBe(true);
 		expect(isTown('cache-market')).toBe(true);
-		expect(isTown('ledger-quarter')).toBe(false);
+		expect(isTown('ledger-quarter')).toBe(true);
+		expect(isTown('canals')).toBe(false);
 		// the harbour had none to keep; the Edge's ways to its neighbours stay lattice
 		expect(wardCells('edge').length).toBeGreaterThan(0);
 		expect(wardCells('edge').every((c) => c.kind === 2 /* Kind.Tendril */)).toBe(true);
@@ -114,6 +116,16 @@ const SPECS: Spec[] = [
 		stand: MARKET_STAND,
 		bays: 3,
 		tall: 0.6
+	},
+	{
+		ward: 'ledger-quarter',
+		buildings: LEDGER_BUILDINGS,
+		halls: 1,
+		front: LEDGER.front,
+		stand: LEDGER_STAND,
+		door: 'experience',
+		bays: 9,
+		tall: 0.8
 	}
 ];
 
@@ -200,5 +212,24 @@ describe.each([
 					b.at[0] > m.front + 12
 			);
 		expect(gap.length).toBeGreaterThan(20);
+	});
+});
+
+describe('the archive', () => {
+	it('is laid course on course: a ledge stands out from its front, again and again', () => {
+		const blocks = TOWNS.find((t) => t.ward === 'ledger-quarter')!.blocks();
+		const ledges = new Set(
+			blocks
+				.filter(
+					(b) =>
+						b.material === Material.Stone &&
+						b.at[0] < LEDGER.front - 1 &&
+						b.at[0] > LEDGER.front - 2 &&
+						b.at[2] > LEDGER.stack.s0 &&
+						b.at[2] < LEDGER.stack.s1
+				)
+				.map((b) => b.at[1])
+		);
+		expect(ledges.size).toBeGreaterThan(6);
 	});
 });

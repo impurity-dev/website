@@ -7,6 +7,7 @@ import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { packBlocks, type Block, type Frame } from '$lib/engine/voxels/town';
 import type { WardId } from '$lib/sims/topology';
 import { EDGE_FRAME, edgeBlocks } from './edge-town';
+import { LEDGER_FRAME, ledgerBlocks } from './ledger-town';
 import { MARKET_FRAME, marketBlocks } from './market-town';
 import { QUAY_FRAME, quayBlocks } from './quay';
 import { SERVICE_FRAME, serviceBlocks } from './service-town';
@@ -18,7 +19,8 @@ export const TOWNS: readonly Town[] = [
 	{ ward: 'harbour', blocks: quayBlocks, frame: QUAY_FRAME },
 	{ ward: 'edge', blocks: edgeBlocks, frame: EDGE_FRAME },
 	{ ward: 'service-row', blocks: serviceBlocks, frame: SERVICE_FRAME },
-	{ ward: 'cache-market', blocks: marketBlocks, frame: MARKET_FRAME }
+	{ ward: 'cache-market', blocks: marketBlocks, frame: MARKET_FRAME },
+	{ ward: 'ledger-quarter', blocks: ledgerBlocks, frame: LEDGER_FRAME }
 ];
 
 /** Whether a ward is drawn in the new look. */

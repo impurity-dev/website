@@ -4,6 +4,27 @@
  */
 export const MUTATIONS = [
 	{
+		name: 'Ledger Quarter’s bays hang on nothing',
+		file: 'src/lib/visit/city/realm/ledger-town.ts',
+		find: '	brackets(blocks);\n',
+		replace: '',
+		tests: ['src/lib/visit/city/realm/towns']
+	},
+	{
+		name: 'the archive is one blank face',
+		file: 'src/lib/visit/city/realm/ledger-town.ts',
+		find: '	courses(blocks);\n',
+		replace: '',
+		tests: ['src/lib/visit/city/realm/towns']
+	},
+	{
+		name: 'the archive stands over its bays',
+		file: 'src/lib/visit/city/realm/ledger-town.ts',
+		find: "front: bayFront('ledger-quarter'),",
+		replace: "front: bayFront('ledger-quarter') - 20,",
+		tests: ['src/lib/visit/city/realm/towns', 'src/lib/visit/city/realm/nav']
+	},
+	{
 		name: 'a hop walked back is not turned about',
 		file: 'src/lib/kit/waypoints/legs.ts',
 		find: '[...legs].reverse().map((leg) => ({ kind: leg.kind, points: [...leg.points].reverse() }));',

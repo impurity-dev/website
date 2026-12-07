@@ -18,6 +18,7 @@ import { wardCells } from './spires';
 import { createMesh, secondsFor as secondsAt, type Leg, type Mesh } from '$lib/kit/waypoints';
 import { TOWNS, townPoints } from './towns';
 import { EDGE_STAND } from './edge-town';
+import { LEDGER_STAND } from './ledger-town';
 import { MARKET_STAND } from './market-town';
 import { SERVICE_STAND } from './service-town';
 import { CLEAR, deckPoint } from './streets';
@@ -184,14 +185,16 @@ export const TOWN_LOOKS: Partial<Record<WardId, Vec3Tuple>> = {
 	harbour: [-444, 30, -6],
 	edge: [-428, 40, -17],
 	'service-row': [-228, 40, -17],
-	'cache-market': [-28, 40, -17]
+	'cache-market': [-28, 40, -17],
+	'ledger-quarter': [172, 40, -17]
 };
 
 /** Where you stand in such a ward, where the search would not find a good place: the Edge's, on its deck. */
 const TOWN_STANDS: Partial<Record<WardId, Vec3Tuple>> = {
 	edge: EDGE_STAND,
 	'service-row': SERVICE_STAND,
-	'cache-market': MARKET_STAND
+	'cache-market': MARKET_STAND,
+	'ledger-quarter': LEDGER_STAND
 };
 
 const plaza = (ward: WardId): Landmark => {
@@ -400,19 +403,24 @@ const climb = (from: Vec3Tuple, to: Vec3Tuple): Vec3Tuple[] => {
  */
 const doorRide = (from: Vec3Tuple, to: Vec3Tuple): Vec3Tuple[] => {
 	let best: Vec3Tuple[] | undefined;
-	for (const out of [0, 8, 14, 20, 26, 32]) {
-		const edge: Vec3Tuple = [from[0] - out, GROUND, from[2] + (to[2] - from[2]) * 0.4];
-		for (const rise of [0.15, 0.4, 0.7]) {
-			const via: Vec3Tuple = [
-				edge[0] + (to[0] - edge[0]) * 0.5,
-				GROUND + (to[1] - GROUND) * rise,
-				edge[2] + (to[2] - edge[2]) * 0.5
-			];
-			const line = out === 0 ? [from, via, to] : [from, edge, via, to];
-			best ??= line;
-			if (clear(line, 2.4)) return line;
+	// a low door is arced up to, over a deck's kerb, only if no flatter way is clear
+	for (const rises of [
+		[0.15, 0.4, 0.7],
+		[1.5, 2.5, 3.5]
+	])
+		for (const out of [0, 8, 14, 20, 26, 32]) {
+			const edge: Vec3Tuple = [from[0] - out, GROUND, from[2] + (to[2] - from[2]) * 0.4];
+			for (const rise of rises) {
+				const via: Vec3Tuple = [
+					edge[0] + (to[0] - edge[0]) * 0.5,
+					GROUND + (to[1] - GROUND) * rise,
+					edge[2] + (to[2] - edge[2]) * 0.5
+				];
+				const line = out === 0 ? [from, via, to] : [from, edge, via, to];
+				best ??= line;
+				if (clear(line, 2.4)) return line;
+			}
 		}
-	}
 	return best!;
 };
 

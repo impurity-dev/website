@@ -18,7 +18,7 @@ flowchart LR
 
 **Build** ([1b](plan/01b-voxel-wards.md))
 
-- [ ] Ledger Quarter.
+- [ ] Canals.
 
 ## Goals, in order
 
@@ -28,7 +28,7 @@ flowchart LR
 | ---- | ------------------------------------------------------------------------------------ | --- | ---------------------- |
 | 1 ◆  | [The tutorial](plan/01-tutorial.md)                                                  | ✅  | Nothing                |
 | 1a ◆ | [Clean up the opening](plan/01a-opening-cleanup.md)                                  | ✅  | Nothing                |
-| 1b ◆ | [The city in the new voxel look](plan/01b-voxel-wards.md)                            | 🔨  | 6 of 10 wards          |
+| 1b ◆ | [The city in the new voxel look](plan/01b-voxel-wards.md)                            | 🔨  | 5 of 10 wards          |
 | 2 ◆  | [Try what is built](plan/02-try-what-is-built.md)                                    | ⬜  | Owner tries it         |
 | 3 ◆  | [Finish first person](plan/03-first-person-and-journey.md)                           | 👀  | Judgement              |
 | 3a   | [The journey's content](plan/03-first-person-and-journey.md#3a-the-journeys-content) | ✅  | Nothing                |
