@@ -28,7 +28,7 @@ export type Cell = {
 };
 
 /**
- * `Portal` is the frame of a door; `Film` is the rippling sheet that fills its mouth. A `Pod`
+ * `Portal` is the frame of a door. A `Pod`
  * is the shell of a machine and `PodCore` its lit heart: both read the machine's state.
  */
 export const Kind = {
@@ -37,7 +37,6 @@ export const Kind = {
 	Tendril: 2,
 	Float: 3,
 	Portal: 4,
-	Film: 5,
 	Pod: 6,
 	PodCore: 7,
 	/** A way between wards: a road, a canal's pipe, a bridge's span. */

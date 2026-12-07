@@ -4,6 +4,7 @@
  * demo for a while (`DEMO_SECONDS`). DEEP STACK stays dark. The shader draws every pixel; this
  * says only where the screens are, which game each is, and when it was played.
  */
+import { WORLD_FRAME, type Frame } from '$lib/engine/voxels/town';
 import {
 	addToScene,
 	createBox,
@@ -36,25 +37,28 @@ export const SCREENS = CABINETS.filter((c) => !('dead' in c && c.dead)).map((c, 
 }));
 
 /** A screen's matrix (Babylon layout): scaled to the screen, just in front of the cabinet. */
-export const screenMatrix = (x: number) =>
-	new Float32Array([
-		SCREEN.width,
-		0,
-		0,
+export const screenMatrix = (x: number, frame: Frame = WORLD_FRAME) => {
+	const [ax, ay, az] = frame.x;
+	const [bx, by, bz] = frame.z;
+	const [w, d] = [SCREEN.width, SCREEN.depth];
+	const at = frame.at([x, SCREEN.middle, ROW_Z - SCREEN.before]);
+	return new Float32Array([
+		ax * w,
+		ay * w,
+		az * w,
 		0,
 		0,
 		SCREEN.height,
 		0,
 		0,
+		bx * d,
+		by * d,
+		bz * d,
 		0,
-		0,
-		SCREEN.depth,
-		0,
-		x,
-		SCREEN.middle,
-		ROW_Z - SCREEN.before,
+		...at,
 		1
 	]);
+};
 
 /** Seconds since a cabinet was played, as the shader takes it (-1: not since you came in). */
 export const playedFor = (now: number, at: number | undefined) =>
@@ -72,7 +76,15 @@ export class CabinetScreens {
 	/** When PACKET RUN shows its eye, once (none: not this visit). */
 	private eyeAt: number | undefined;
 
-	constructor({ scene, shaders }: { scene: SceneContext; shaders: ShaderManager }) {
+	constructor({
+		scene,
+		shaders,
+		frame
+	}: {
+		scene: SceneContext;
+		shaders: ShaderManager;
+		frame?: Frame;
+	}) {
 		this.screens = SCREENS.map(({ id, game, x }) => {
 			const mesh = createBox(scene.surface.engine, { size: 1 });
 			mesh.name = `screen-${id}`;
@@ -91,7 +103,7 @@ export class CabinetScreens {
 				]
 			});
 			mesh.material = material;
-			setThinInstances(mesh, screenMatrix(x), 1);
+			setThinInstances(mesh, screenMatrix(x, frame), 1);
 			addToScene(scene, mesh);
 			this.disposable.addSubscriber(() => removeFromScene(scene, mesh));
 			return { id, mesh, material };

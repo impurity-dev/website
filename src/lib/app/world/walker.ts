@@ -28,9 +28,16 @@ import {
 	type Regard,
 	type Stand as Wading
 } from '$lib/visit/street';
+import {
+	ARCADE_GROUND,
+	arcadeStandAt,
+	isArcadeStand,
+	OUTSIDE,
+	type ArcadeStand
+} from './arcade-ground';
 
-/** A stand: a station of the approach, or a stand of the street. */
-export type Stand = number | Wading;
+/** A stand: a station of the approach, a stand of the street, or a spot in the arcade. */
+export type Stand = number | Wading | ArcadeStand;
 
 /** While the camera rests: following the realm's own view, standing somewhere, or coming home. */
 export type Stance = 'home' | 'standing' | 'returning';
@@ -53,11 +60,13 @@ const BOB = 0.28;
 const HOMEWARD = 8;
 
 /** Where the eyes are at a stand, and what they rest on. */
-export const standOf = (stand: Stand): Pose =>
-	typeof stand === 'number' ? STATIONS[stand] : standAt(stand);
+export const standOf = (stand: Stand): Pose => {
+	if (typeof stand === 'number') return STATIONS[stand];
+	return isArcadeStand(stand) ? arcadeStandAt(stand) : standAt(stand);
+};
 
 /** The ground a stand is on: the street's waypoints, or the causeway's. */
-type Ground = 'street' | 'shore';
+type Ground = 'street' | 'shore' | 'arcade';
 
 /**
  * Where a stand is on its ground (`kit/waypoints`): the waypoint to walk to, the ones to pass on
@@ -81,6 +90,8 @@ const alongTo = (stand: Stand): Along => {
 	// the run along the causeway (T7g): station to station at a run
 	if (typeof stand === 'number')
 		return { ground: 'shore', goal: STATION_IDS[stand], run: true, eyes: EYES };
+	if (isArcadeStand(stand))
+		return { ground: 'arcade', goal: stand.slice('arcade:'.length), eyes: STREET_EYES };
 	// a way of the chase: run from where its leg begins to where it ends, by its own middle
 	if (isRun(stand)) {
 		const { from, to } = runEnds(stand);
@@ -97,7 +108,7 @@ export class Walker {
 	/** Where they have been asked to stand, which holds through a flight. */
 	private requested: Stand | undefined;
 	/** What the story has the head turned to, in the street. */
-	private directed: Regard | undefined;
+	private directed: Regard | Vec3Tuple | undefined;
 	/** The feet, one on each ground, and which of them is the one walking. */
 	private readonly feet: Record<Ground, Traveller>;
 	private ground: Ground | undefined;
@@ -134,7 +145,10 @@ export class Walker {
 			street: createTraveller(
 				groundOf(STREET_LAYOUT, { id: 'street-feet', start: 'carriage', speeds })
 			),
-			shore: createTraveller(groundOf(SHORE_LAYOUT, { id: 'shore-feet', start: 'buoy', speeds }))
+			shore: createTraveller(groundOf(SHORE_LAYOUT, { id: 'shore-feet', start: 'buoy', speeds })),
+			arcade: createTraveller(
+				groundOf(ARCADE_GROUND, { id: 'arcade-feet', start: OUTSIDE, speeds })
+			)
 		};
 		this.stance = new Machine<Stance, StanceInput>({
 			id: 'stance',
@@ -196,12 +210,34 @@ export class Walker {
 							}
 							const stand = standOf(this.station!);
 							const along = alongTo(this.station!);
+							// in and out of the arcade is on foot, through its door
+							if (this.ground === 'arcade' && along.ground === 'street') {
+								const inside = this.feet.arcade;
+								if (inside.node !== OUTSIDE || inside.target !== undefined) {
+									const out: Along = { ground: 'arcade', goal: OUTSIDE, eyes: STREET_EYES };
+									this.walkTo(`arcade:${OUTSIDE}` as Stand, out, delta, () => this.glide!);
+									return;
+								}
+								this.putAt('street', 'door');
+							}
+							if (this.ground === 'street' && along.ground === 'arcade') {
+								const outside = this.feet.street;
+								if (outside.node !== 'door' || outside.target !== undefined) {
+									const to: Along = { ground: 'street', goal: 'door', eyes: STREET_EYES };
+									this.walkTo('door', to, delta, () => this.glide!);
+									return;
+								}
+								this.putAt('arcade', OUTSIDE);
+							}
 							this.walkTo(this.station!, along, delta, (eyes) => {
 								const low: Pose = {
 									position: add3(eyes, [0, ducked && this.station ? -DUCK : 0, 0]),
 									target: stand.target
 								};
-								return this.directed ? towards(low, LOOK_AT[this.directed], DIRECTED) : low;
+								if (!this.directed) return low;
+								const at =
+									typeof this.directed === 'string' ? LOOK_AT[this.directed] : this.directed;
+								return towards(low, at, DIRECTED);
 							});
 						}
 					}
@@ -264,8 +300,8 @@ export class Walker {
 		return true;
 	};
 
-	/** Turn the head to something in the street, as the story directs; nothing lets it be. */
-	direct = (look: Regard | undefined) => (this.directed = look);
+	/** Turn the head to something of the opening's (by name, or where it is); nothing lets it be. */
+	direct = (look: Regard | Vec3Tuple | undefined) => (this.directed = look);
 
 	/**
 	 * Walk for one frame, if there is somewhere to walk (`send` hands the glide to the machine

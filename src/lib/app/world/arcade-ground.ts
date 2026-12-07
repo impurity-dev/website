@@ -1,0 +1,67 @@
+/**
+ * The arcade's spots as ground in the one world: its own table (`visit/arcade`), carried into
+ * the street's building (`arcadeFrame`) and joined to the street at its door, so that the
+ * feet walk in and out through the doorway.
+ */
+import { level } from '$lib/engine/cameras/head';
+import type { Pose } from '$lib/engine/cameras/director';
+import type { Vec3Tuple } from '$lib/engine/shared/math';
+import { layout, type Route } from '$lib/kit/waypoints';
+import {
+	ARCADE_ROUTES,
+	ARCADE_SPOTS,
+	ARCADE_STANDS,
+	ARCADE_THINGS,
+	type ArcadeSpot
+} from '$lib/visit/arcade';
+import { standAt, STREET_EYES, STREET_LAYOUT } from '$lib/visit/street';
+import { arcadeFrame } from '$lib/visit/street/world';
+
+/** A stand inside the arcade: one of its spots. */
+export type ArcadeStand = `arcade:${ArcadeSpot}`;
+
+export const isArcadeStand = (stand: unknown): stand is ArcadeStand =>
+	typeof stand === 'string' && stand.startsWith('arcade:');
+
+/** The waypoint on the street where the arcade's ground is joined to it. */
+export const OUTSIDE = 'outside';
+
+/** The feet's height: the street's own, so that walking in is level. */
+const FEET_Y = STREET_LAYOUT.waypoint('door').at[1];
+
+const floorAt = ([x, , z]: Vec3Tuple): Vec3Tuple => {
+	const [wx, , wz] = arcadeFrame.at([x, 0, z]);
+	return [wx, FEET_Y, wz];
+};
+
+/** Where a thing in the arcade is, in the world (nothing: no such thing). */
+export const arcadeThingAt = (id: string): Vec3Tuple | undefined => {
+	const thing = ARCADE_THINGS.find((t) => t.id === id);
+	return thing && arcadeFrame.at(thing.at);
+};
+
+/** Where the eyes are at a spot, and what they rest on. */
+export const arcadeStandAt = (stand: ArcadeStand): Pose => {
+	const spot = stand.slice('arcade:'.length) as ArcadeSpot;
+	const [x, y, z] = floorAt(ARCADE_STANDS[spot].feet);
+	return level([x, y + STREET_EYES, z], arcadeFrame.at(ARCADE_STANDS[spot].faces));
+};
+
+export const ARCADE_GROUND = layout({
+	waypoints: {
+		...Object.fromEntries(
+			ARCADE_SPOTS.map((spot) => [
+				spot,
+				{
+					at: floorAt(ARCADE_STANDS[spot].feet),
+					look: arcadeFrame.at(ARCADE_STANDS[spot].faces)
+				}
+			])
+		),
+		[OUTSIDE]: { at: STREET_LAYOUT.waypoint('door').at, look: standAt('door').target }
+	},
+	ways: [
+		{ from: OUTSIDE, to: 'door' },
+		...ARCADE_ROUTES.map((route: Route) => ({ ...route, via: route.via?.map(floorAt) }))
+	]
+});

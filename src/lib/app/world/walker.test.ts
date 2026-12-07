@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Pose } from '$lib/engine/cameras/director';
 import { fallingAt, RIDE_SECONDS, ridingAt, runSeconds, runWay, standAt } from '$lib/visit/street';
-import { Walker } from './walker';
+import { arcadeStandAt } from './arcade-ground';
+import { Walker, type Stand } from './walker';
 
 const setup = () => {
 	const step = vi.fn();
@@ -49,6 +50,24 @@ describe('the feet in the opening', () => {
 		expect(Math.hypot(door.position[0] - doorway[0], door.position[2] - doorway[2])).toBeLessThan(
 			0.1
 		);
+	});
+
+	it('walks into the arcade, about it and out again, never jumping', () => {
+		const { walker, frames } = setup();
+		walker.stance.send({ type: 'stand', station: 'door' });
+		let at = frames(1)!.position;
+		const walk = (station: Stand, goal: Pose) => {
+			walker.stance.send({ type: 'stand', station });
+			for (let i = 0; i < 400; i++) {
+				const next = frames(0.05)!.position;
+				expect(Math.hypot(next[0] - at[0], next[2] - at[2]), String(station)).toBeLessThan(2);
+				at = next;
+			}
+			expect(Math.hypot(at[0] - goal.position[0], at[2] - goal.position[2])).toBeLessThan(0.5);
+		};
+		for (const spot of ['arcade:door', 'arcade:claw'] as const) walk(spot, arcadeStandAt(spot));
+		walk('out', standAt('out'));
+		walk('arcade:booth', arcadeStandAt('arcade:booth'));
 	});
 
 	it('stands where asked, then walks between stands, a step at a time', () => {

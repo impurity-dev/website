@@ -132,6 +132,8 @@ export interface Realm<Seen = unknown> {
 	readonly fov?: number;
 	/** Something was done to a thing here (`use claw`, `play quorum`): show it, if it shows. */
 	acted?(deed: { verb: string; thing: string; detail?: number }): void;
+	/** Where the eyes are this frame, for a realm that answers to them (doors, rain indoors). */
+	seenFrom?(eye: Vec3Tuple): void;
 	/** A moment only this realm knows how to show (an arcade's tell, say), by its name. */
 	glimpsed?(what: string): void;
 	/** The opening is at `beat` (none: not running): for what it has done to the place. */

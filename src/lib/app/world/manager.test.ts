@@ -15,6 +15,7 @@ import { CommandBus } from '$lib/core/messaging/command-bus';
 import type { Commands, Events, Messaging, Replies } from '../messages';
 import type { EntryController } from './entry';
 import { ViewportManager } from './manager';
+import { arcadeThingAt } from './arcade-ground';
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
 vi.mock('$lib/core/logging');
@@ -213,7 +214,6 @@ describe('the world and the opening', () => {
 			gesture: vi.fn(),
 			setStation: vi.fn(),
 			direct: vi.fn(),
-			within: vi.fn(),
 			glanceWithin: vi.fn(),
 			beat: vi.fn()
 		};
@@ -234,9 +234,10 @@ describe('the world and the opening', () => {
 		events.emit('opening.regarded', { place: 'hub', thing: 'signs' });
 		expect(controller.direct).toHaveBeenLastCalledWith('signs');
 		events.emit('opening.stood', { place: 'arcade', station: 'claw' });
-		expect(controller.within).toHaveBeenLastCalledWith('claw');
+		expect(controller.setStation).toHaveBeenLastCalledWith('arcade:claw');
 		events.emit('opening.regarded', { place: 'arcade', thing: 'claw' });
-		expect(controller.glanceWithin).toHaveBeenLastCalledWith('claw', 'arcade');
+		// in the arcade, the head turns to where the thing is
+		expect(controller.direct).toHaveBeenLastCalledWith(arcadeThingAt('claw'));
 		// in the safehouse, the safehouse turns the head (to the jar)
 		events.emit('opening.regarded', { place: 'safehouse', thing: 'jar' });
 		expect(controller.glanceWithin).toHaveBeenLastCalledWith('jar', 'safehouse');
@@ -255,8 +256,8 @@ describe('the world and the opening', () => {
 			beat: 'arcade'
 		});
 		expect(controller.beat).toHaveBeenCalledWith('arcade');
-		expect(controller.within).toHaveBeenCalledWith('booth');
-		expect(controller.glanceWithin).toHaveBeenCalledWith('jukebox', 'arcade');
+		expect(controller.setStation).toHaveBeenCalledWith('arcade:booth');
+		expect(controller.direct).toHaveBeenCalledWith(arcadeThingAt('jukebox'));
 		const street = setup({ place: 'hub', station: 'door', regard: undefined, beat: 'leave' });
 		expect(street.controller.beat).toHaveBeenCalledWith('leave');
 		expect(street.controller.setStation).toHaveBeenCalledWith('door');

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { STEPS_PER_BAR, stepEvents } from './groove';
-import { bar, EERIE_LINE, GHOST_LOOP, JUKEBOX, stepOf, trackEvents } from './jukebox';
+import { EERIE_LINE, GHOST_LOOP, JUKEBOX, stepOf, trackEvents } from './jukebox';
+import { barIn, themeAt } from './theme';
 import { STEP } from './groove';
 
 const barOf = (n: number, at = 0) =>
@@ -21,13 +22,16 @@ describe('the jukebox', () => {
 		}
 	});
 
-	it('spells its chords right: minor thirds for minor, major for major, the bass under them', () => {
-		expect(bar('Em')).toEqual({ root: 28, chord: [52, 55, 59] });
-		expect(bar('F#m').chord[1] - bar('F#m').chord[0]).toBe(3);
-		expect(bar('Bb').chord[1] - bar('Bb').chord[0]).toBe(4);
-		for (const name of ['C', 'C#m', 'Ab', 'B'])
-			expect(bar(name).root).toBeLessThan(bar(name).chord[0]);
-		expect(() => bar('H')).toThrow();
+	it('is the one song in chiptune on every track: its chords, its tune, square voices', () => {
+		for (const [i] of JUKEBOX.entries()) {
+			const events = barOf(i + 1);
+			expect(events).toContainEqual({ kind: 'pad', notes: barIn('minor', 0).chord });
+			expect(events).toContainEqual({ kind: 'lead', voice: 'chip', ...themeAt('minor', 0) });
+			for (const e of events) {
+				expect(e.kind).not.toBe('arp');
+				if (e.kind === 'bass') expect(e.chip).toBe(true);
+			}
+		}
 	});
 
 	it('is the arcade’s music, track by track, and loops', () => {

@@ -1,3 +1,4 @@
+import { arcadeThingAt } from './arcade-ground';
 import {
 	disposeEngine,
 	disposeScene,
@@ -37,14 +38,15 @@ export class ViewportManager {
 
 	/** Stand where the opening says: at a spot of the arcade, or a stand of the street or approach. */
 	private stand = ({ place, station }: { place: Place; station: Station | undefined }) => {
-		if (place === 'arcade') this.controller.within(String(station ?? 'door'));
+		if (place === 'arcade') this.controller.setStation(`arcade:${station ?? 'door'}` as Stand);
 		else this.controller.setStation(station as Stand | undefined);
 	};
 
 	/** Turn the head to what the opening says is looked at. */
 	private regard = ({ place, thing }: { place: Place; thing: string | undefined }) => {
-		// in a place of its own (the arcade, the safehouse), the place turns the head itself
-		if (place === 'arcade' || place === 'safehouse') this.controller.glanceWithin(thing, place);
+		// in a place of its own (the safehouse), the place turns the head itself
+		if (place === 'safehouse') this.controller.glanceWithin(thing, place);
+		else if (place === 'arcade') this.controller.direct(thing ? arcadeThingAt(thing) : undefined);
 		else this.controller.direct(thing as Regard | undefined);
 	};
 

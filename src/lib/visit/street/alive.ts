@@ -93,7 +93,7 @@ export const CLIFF = {
 } as const;
 
 /** Where nothing of the city's sea is drawn under the street: it stands over the dark. */
-export const HOLE = { s0: CLIFF.far - 10, s1: ARCADE.s + 60, half: CLIFF.half } as const;
+export const HOLE = { s0: CLIFF.far - 10, s1: ARCADE.s + 92, half: CLIFF.half } as const;
 
 /** A clock this far on: whatever was going to happen has. */
 export const LONG_AGO = 1000;

@@ -20,7 +20,9 @@ flowchart LR
 | Arcade        | `visit/arcade/room.ts`                             |
 
 `Traveller`: `go`, `stop`, `place`, `rate` (hurry, reduced motion), `walked` (steps, bob).
-`app/world/walker.ts` holds the opening's street and causeway travellers.
+`app/world/walker.ts` holds the opening's street, causeway and arcade travellers. The arcade's table
+is carried into the street's building and joined at its door (`arcade-ground.ts`): in and out is on
+foot.
 
 ## The head
 

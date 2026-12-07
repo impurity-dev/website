@@ -446,7 +446,9 @@ export class Story {
 			arcade: undefined
 		});
 		this.regard = beat.look;
-		if (from !== beat.place) this.emit({ type: 'travelled', from, to: beat.place });
+		// the arcade is a building of the city: you walk in and out; only other worlds are jumped to
+		const world = (place: Place) => (place === 'arcade' ? 'hub' : place);
+		if (world(from) !== world(beat.place)) this.emit({ type: 'travelled', from, to: beat.place });
 		this.emit({ type: 'stood', place: beat.place, station: this.station() });
 		this.emit({ type: 'regarded', place: beat.place, thing: beat.look });
 		if (beat.aside) this.emit({ type: 'said', lines: [...beat.aside], show: true });

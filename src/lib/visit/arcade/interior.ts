@@ -9,7 +9,7 @@
  */
 import { personBlocks, type Person } from '$lib/engine/voxels/person';
 import { Blocks, Material, type Block, type MaterialId } from '$lib/engine/voxels/town';
-import { CABINETS, DOORS, ROOM, ROW_Z } from './room';
+import { CABINETS, DOORS, ROOM, ROW_Z, WINDOW } from './room';
 
 const FINE = 0.75;
 const COARSE = 1.5;
@@ -96,21 +96,14 @@ const shell = (blocks: Blocks) => {
 		}
 		for (let x = left + FINE / 2; x < right; x += FINE) {
 			wall(x, back + FINE / 2, y, false);
-			// the front: the doors, a window onto the street, wall between
+			// the front: the doorway and a window, both open to the street itself, wall between
 			const inDoor = Math.abs(x - DOORS.x) < DOORS.half && y < DOORS.high;
-			const window = x > -6 && x < 10 && y > 1.5 && y < 9;
+			const window = x > WINDOW.from && x < WINDOW.to && y > WINDOW.low && y < WINDOW.high;
 			const frame =
 				(Math.abs(Math.abs(x - DOORS.x) - DOORS.half) < FINE && y < DOORS.high + FINE) ||
 				(Math.abs(x - DOORS.x) < DOORS.half && Math.abs(y - DOORS.high) < FINE / 2);
 			if (frame) put(x, y, front - FINE / 2, Material.Neon);
-			else if (inDoor || window)
-				put(
-					x,
-					y,
-					front - FINE / 2,
-					Math.round(x * 3 + y) % 7 === 0 ? Material.Cool : Material.Glass
-				);
-			else wall(x, front - FINE / 2, y, false);
+			else if (!inDoor && !window) wall(x, front - FINE / 2, y, false);
 		}
 	}
 	// the ceiling: dark, with strips of light across it
@@ -208,10 +201,10 @@ const booth = (blocks: Blocks) => {
 /** The change machine and the bench by the window. */
 const change = (blocks: Blocks) => {
 	const put = putter(blocks, 0.75, 7);
-	box(put, [3.5, 6.5], [0, 6.75], [0.75, 2.25], Material.Metal);
-	box(put, [4, 6], [3.75, 5.25], [2.25, 3], Material.Screen);
-	box(put, [4.5, 5.5], [1.5, 2.25], [2.25, 3], Material.Neon);
-	box(put, [-5, 1], [0, 1.5], [0.75, 2.25], Material.Stone);
+	box(put, [-19, -16], [0, 6.75], [0.75, 2.25], Material.Metal);
+	box(put, [-18.5, -16.5], [3.75, 5.25], [2.25, 3], Material.Screen);
+	box(put, [-18, -17], [1.5, 2.25], [2.25, 3], Material.Neon);
+	box(put, [-15, -8], [0, 1.5], [0.75, 2.25], Material.Stone);
 };
 
 /** The prize counter along the front, shelves of prizes behind it, a bell. */

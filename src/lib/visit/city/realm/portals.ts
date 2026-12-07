@@ -1,8 +1,8 @@
 /**
  * The five doors: one for each section of the résumé, each a structure of its own that hangs
- * in front of the building the section lives in. A door is a frame (`Kind.Portal`) round a
- * mouth (`Kind.Film`), a rippling sheet of cells; each takes the colour of the place it opens
- * on, and brightens as it is reached for. Their shapes say what the place is:
+ * in front of the building the section lives in. A door is a frame of cells (`Kind.Portal`)
+ * round a mouth you go through, lit by a `Doorway` sheet (`MOUTHS`); each takes the colour of
+ * the place it opens on, and brightens as it is reached for. Their shapes say what the place is:
  *
  * - about, the Registry: an iris, rings of identity round a still centre;
  * - skills, the Platform Works: three rings, interlocked, each turned from the others;
@@ -30,7 +30,6 @@ type Builder = {
 	/** A point on the door's own plane: `u` across (north-south), `v` up. */
 	at: (u: number, v: number, along: number, kind?: number, depth?: number) => void;
 	ring: (r: number, thick?: number, tilt?: number, from?: number, to?: number) => void;
-	film: (r: number) => void;
 	line: (a: [number, number], b: [number, number], thick?: number, along?: number) => void;
 	block: (u: number, v: number, half: number, along?: number) => void;
 };
@@ -52,16 +51,6 @@ const builder = (cells: Cells, [cx, cy, cz]: Vec3Tuple, seed: number): Builder =
 					at(u * Math.cos(tilt), v, t, Kind.Portal, u * Math.sin(tilt));
 				}
 			}
-		},
-		// the sheet in the mouth: every other cell, so it is a veil and not a wall
-		film: (r) => {
-			const n = Math.ceil(r / CELL);
-			for (let i = -n; i <= n; i++)
-				for (let j = -n; j <= n; j++) {
-					const d = Math.hypot(i, j) * CELL;
-					if (d > r || (i + j) % 2 !== 0) continue;
-					at(i * CELL, j * CELL, d / r, Kind.Film);
-				}
 		},
 		line: (a, b, thick = 1, along = 0) => {
 			const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -90,12 +79,10 @@ const SHAPES: Record<string, (b: Builder, centre: Vec3Tuple) => void> = {
 			const a = (i / 12) * Math.PI * 2;
 			b.line([Math.cos(a) * 8, Math.sin(a) * 8], [Math.cos(a) * 15, Math.sin(a) * 15], 1, i / 12);
 		}
-		b.film(8);
 	},
 	// three rings, each turned from the next, so that they lock
 	skills: (b) => {
 		for (const tilt of [-0.9, 0, 0.9]) b.ring(13, 1, tilt);
-		b.film(9);
 	},
 	// courses of an archive laid one on another either side of a tall mouth
 	experience: (b) => {
@@ -109,7 +96,6 @@ const SHAPES: Record<string, (b: Builder, centre: Vec3Tuple) => void> = {
 		b.line([-half, -high], [-half, high], 3, 0.1);
 		b.line([half, -high], [half, high], 3, 0.9);
 		b.line([-half, high], [half, high], 3, 0.5);
-		b.film(10);
 	},
 	// a ring, and nodes round it that strands reach: a graph with one node open
 	projects: (b) => {
@@ -120,7 +106,6 @@ const SHAPES: Record<string, (b: Builder, centre: Vec3Tuple) => void> = {
 			b.block(u, v, 1, i / 6);
 			b.line([Math.cos(a) * 11, Math.sin(a) * 11], [u, v], 1, i / 6);
 		}
-		b.film(9);
 	},
 	// an arch with piers down into the water, and a deck under it: a bridge to elsewhere
 	contact: (b, centre) => {
@@ -129,8 +114,16 @@ const SHAPES: Record<string, (b: Builder, centre: Vec3Tuple) => void> = {
 		b.line([-16, 0], [-16, -down], 2, 0.1);
 		b.line([16, 0], [16, -down], 2, 0.9);
 		b.line([-16, -8], [16, -8], 1, 0.5);
-		b.film(11);
 	}
+};
+
+/** The opening of each door: half its width and height, and whether it is round. */
+export const MOUTHS: Record<string, { half: readonly [number, number]; round?: boolean }> = {
+	about: { half: [8, 8], round: true },
+	skills: { half: [9, 9], round: true },
+	experience: { half: [9, 22] },
+	projects: { half: [9, 9], round: true },
+	contact: { half: [11, 11], round: true }
 };
 
 /** The middle of a section's door: the point to go through. */

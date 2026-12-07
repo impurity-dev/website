@@ -51,7 +51,9 @@ export const SCENE_OF: Record<Atmosphere, Scene> = {
 	calm: 'calm',
 	uneasy: 'falter',
 	turning: 'falter',
-	angry: 'eerie'
+	angry: 'chase',
+	sheltered: 'eerie',
+	hunted: 'horror'
 };
 
 /**

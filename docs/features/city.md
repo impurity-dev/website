@@ -33,7 +33,7 @@ flowchart LR
 | New-look wards     | `towns.ts` lists them      | `town` shader; solid to walkers, decks are ground |
 | Building kit       | `engine/voxels/facade.ts`  | Also the street's                                 |
 | Old-look wards     | `spires.ts`                | `town` wards keep only their tendrils (ways)      |
-| Section doors      | `portals.ts`               | 5; a click runs `cd`                              |
+| Section doors      | `portals.ts`               | 5; lit mouths; a click runs `cd`                  |
 | Other machines     | `pods.ts`                  | 42; state from a storage buffer, never rebuilt    |
 | Streets and pulses | `streets.ts`, `pulseCells` | One skin per busy street                          |
 | Rock and shore     | `citadel.ts`               |                                                   |

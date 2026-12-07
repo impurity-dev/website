@@ -10,6 +10,8 @@ import { SCENE_LEVELS, STEP, STEPS_PER_BAR, type GrooveEvent, type Scene } from 
 
 /** Seconds of the dive's rush before its light (`FLASH` in `visit/breakin/dive.ts`). */
 export const DIVE_RUSH = 3.6;
+/** Seconds of one pass of the identity scanner (`SWEEP_SECONDS` in `kit/identity`). */
+export const SCAN_PASS = 1.6;
 
 export type Effect =
 	| 'key'
@@ -182,7 +184,7 @@ export const createSynth = (
 		const level = gain(0.22, padTone);
 		return [-7, 6].map((cents) => oscillator('sawtooth', pitch(note), level, cents));
 	});
-	const sub = oscillator('sine', pitch(26), gain(0.22, music));
+	const sub = oscillator('sine', pitch(33), gain(0.22, music));
 	wobble(0.09, 0.7, sub.frequency);
 
 	// ── tension: a thin high cluster, and motors ──
@@ -211,6 +213,10 @@ export const createSynth = (
 	// the calm city's arpeggio: clean and bright, with a little room
 	const pluckTone = filter('lowpass', 5200, 1, gain(0.13, grooveTone));
 	pluckTone.connect(gain(0.3, reverb));
+
+	// the tune's slow voices: far off, mostly echo
+	const airTone = filter('lowpass', 3600, 0.7, gain(0.2, grooveTone));
+	airTone.connect(gain(0.7, reverb));
 
 	// ── a room's own sounds around you: cabinets and rain on the glass (`room.ts`) ──
 	const roomBus = gain(1, master);
@@ -545,18 +551,35 @@ export const createSynth = (
 				tone({ at, type: 'sawtooth', from: 46, to: 28, length: 3.4, level: 0.6, wet: 0.8 });
 				burst({ at, band: 'lowpass', from: 2000, to: 60, length: 2.2, level: 0.4, wet: 0.8 });
 				break;
-			case 'scan':
+			case 'scan': {
+				// a scanner's carriage making one pass: the stepper motor ticking over in a buzz that
+				// speeds up through the middle and slows at each end, as the line on the screen does
+				for (let t = 0.03; t < SCAN_PASS - 0.05;) {
+					const speed = Math.sin((Math.PI * t) / SCAN_PASS);
+					tone({
+						at: at + t,
+						type: 'square',
+						from: 310 + 240 * speed,
+						length: 0.012,
+						attack: 0.001,
+						level: 0.13
+					});
+					burst({ at: at + t, band: 'bandpass', from: 1900, q: 5, length: 0.009, level: 0.3 });
+					t += 0.03 - 0.017 * speed;
+				}
+				// the thin whine of its drive, and the carriage knocking round at the end
 				tone({
 					at,
-					type: 'triangle',
-					from: 500,
-					to: 1500,
-					length: 1.4,
-					attack: 0.2,
-					level: 0.2,
-					wet: 0.4
+					type: 'sawtooth',
+					from: 1180,
+					to: 1320,
+					length: SCAN_PASS,
+					attack: 0.25,
+					level: 0.04
 				});
+				burst({ at: at + SCAN_PASS - 0.05, band: 'lowpass', from: 500, length: 0.05, level: 0.4 });
 				break;
+			}
 			case 'comm':
 				// a radio keying up
 				burst({ at, band: 'bandpass', from: 1800, q: 1.5, length: 0.12, level: 0.2 });
@@ -623,16 +646,23 @@ export const createSynth = (
 				tone({ at, type: 'sine', from: 1320, length: 0.11, level: 0.12 });
 				break;
 			case 'granted':
-				[660, 990, 1320].forEach((hz, i) =>
+				// a door reader letting you in: two hard high beeps from its little speaker,
+				for (const after of [0, 0.13]) {
 					tone({
-						at: at + i * 0.09,
-						type: 'triangle',
-						from: hz,
-						length: 0.22,
-						level: 0.1,
-						wet: 0.35
-					})
-				);
+						at: at + after,
+						type: 'square',
+						from: 2350,
+						length: 0.09,
+						attack: 0.002,
+						level: 0.07
+					});
+					tone({ at: at + after, from: 2350, length: 0.09, attack: 0.002, level: 0.1 });
+				}
+				// then the lock: its bolt thrown back, the buzz of the solenoid holding, and the catch
+				burst({ at: at + 0.34, band: 'bandpass', from: 1500, q: 2, length: 0.05, level: 0.5 });
+				tone({ at: at + 0.34, from: 160, to: 60, length: 0.12, level: 0.4 });
+				tone({ at: at + 0.38, type: 'sawtooth', from: 100, length: 0.55, level: 0.09 });
+				burst({ at: at + 0.95, band: 'bandpass', from: 900, q: 2, length: 0.07, level: 0.3 });
 				break;
 			case 'coin':
 				// three or four tokens, each a bright clink and a ring, tumbling into the tray
@@ -867,13 +897,58 @@ export const createSynth = (
 			case 'bass':
 				tone({
 					at,
-					type: 'sawtooth',
+					type: event.chip ? 'square' : 'sawtooth',
 					from: pitch(event.note),
-					length: STEP * 0.9,
-					level: event.accent ? 0.9 : 0.55,
+					length: STEP * (event.steps ?? 0.9),
+					level: (event.accent ? 0.9 : 0.55) * (event.chip ? 0.6 : 1),
 					into: bassTone
 				});
 				break;
+			case 'lead': {
+				const from = pitch(event.note);
+				const held = STEP * event.steps;
+				if (event.voice === 'saw')
+					tone({
+						at,
+						type: 'sawtooth',
+						from,
+						length: held,
+						attack: 0.02,
+						level: 0.7,
+						into: arpTone
+					});
+				else if (event.voice === 'chip')
+					tone({ at, type: 'square', from, length: held * 0.9, level: 0.55, into: pluckTone });
+				else if (event.voice === 'bell') {
+					tone({ at, from, length: held * 1.6, attack: 0.02, level: 0.8, into: airTone });
+					tone({ at, from: from * 2, length: held, level: 0.25, into: airTone });
+					tone({ at, type: 'triangle', from, length: held, level: 0.4, into: airTone });
+				} else if (event.voice === 'glass')
+					// two sines a hair apart, beating against each other
+					for (const cents of [-9, 9])
+						tone({
+							at,
+							from: from * 2 ** (cents / 1200),
+							length: held * 1.2,
+							attack: 0.2,
+							level: 0.5,
+							into: airTone
+						});
+				else
+					// two saws a quarter tone apart, sagging flat
+					for (const cents of [0, 50])
+						tone({
+							at,
+							type: 'sawtooth',
+							from: from * 2 ** (cents / 1200),
+							to: from * 2 ** ((cents - 70) / 1200),
+							length: held * 1.1,
+							attack: 0.12,
+							level: 0.3,
+							into: airTone
+						});
+				break;
+			}
 			case 'arp':
 				tone({
 					at,
@@ -921,8 +996,8 @@ export const createSynth = (
 							at,
 							type: 'sawtooth',
 							from: pitch(note) * 2 ** (cents / 1200),
-							length: STEP * STEPS_PER_BAR,
-							attack: 0.45,
+							length: STEP * STEPS_PER_BAR * (event.bars ?? 1),
+							attack: 0.45 * (event.bars ?? 1),
 							level: 0.3,
 							into: grooveWash
 						});

@@ -23,7 +23,9 @@ import {
 	putter,
 	rowY,
 	box,
-	type Put
+	type Put,
+	ARCADE_ROOM,
+	ARCADE_WINDOW
 } from './layout';
 
 /** The two rows of buildings, mouth to arcade, with the alley the rail crosses left open. */
@@ -111,7 +113,7 @@ export const behind = (blocks: Blocks) => {
 			[HALF + 50, HALF + 78, 18, 32]
 		] as const) {
 			let s = GATE.s - GATE.deep - 60;
-			while (s < LENGTH + 60) {
+			while (s < LENGTH + 90) {
 				const wide = 18 + Math.floor(random() * 4) * 6;
 				const span: [number, number] = side > 0 ? [near, far] : [-far, -near];
 				const storeys = low + Math.floor(random() * (high - low));
@@ -131,12 +133,19 @@ export const behind = (blocks: Blocks) => {
 	// behind the arcade, facing back down the street, and behind the gate, facing up it: wide
 	// enough to meet both bands at the sides, so nowhere is there a way out for the eye
 	for (let u = -(HALF + 80); u < HALF + 80; u += 24)
-		blockOf([u, u + 24], [LENGTH + 34, LENGTH + 56], 16 + Math.floor(random() * 14), [0, -1]);
+		blockOf([u, u + 24], [LENGTH + 66, LENGTH + 88], 16 + Math.floor(random() * 14), [0, -1]);
 	for (let u = -(HALF + 80); u < HALF + 80; u += 24) {
 		const s = GATE.s - GATE.deep - 40;
 		blockOf([u, u + 24], [s - 22, s], 14 + Math.floor(random() * 14), [0, 1]);
 	}
 };
+
+/** Whether a cube would stand in the arcade's room, which is the arcade's to build. */
+const inRoom = (u: number, y: number, s: number) =>
+	Math.abs(u) < ARCADE_ROOM.half + 0.75 &&
+	y < FLOOR + ARCADE_ROOM.high + 1.5 &&
+	s > ARCADE.s + 1.5 &&
+	s < ARCADE_ROOM.s + ARCADE_ROOM.deep + 1;
 
 /** The arcade's front: lit glass, neon at every floor, a wide way in under a canopy. */
 export const arcade = (blocks: Blocks) => {
@@ -163,6 +172,13 @@ export const arcade = (blocks: Blocks) => {
 				put(u, y, face, Material.Doors);
 				continue;
 			}
+			// the window beside the doors: open through to the room
+			const inWindow =
+				u > ARCADE_WINDOW.from &&
+				u < ARCADE_WINDOW.to &&
+				y > FLOOR + ARCADE_WINDOW.low &&
+				y < FLOOR + ARCADE_WINDOW.high;
+			if (inWindow) continue;
 			const rr = r % STOREY_ROWS;
 			if (edge) put(u, y, face, Material.Neon);
 			else if (rr === 0) put(u, y, face - FINE, Material.Neon);
@@ -186,41 +202,19 @@ export const arcade = (blocks: Blocks) => {
 				);
 	}
 	domeCamera(put);
-	// inside the door: a lit room, cabinets glowing at its back
-	box(
-		put,
-		[-door.half, door.half],
-		[FLOOR, FLOOR + FINE],
-		[ARCADE.s, ARCADE.s + 14],
-		Material.Trim
-	);
-	for (let u = -door.half + 1; u < door.half - 1; u += 3) {
-		box(put, [u, u + 2.25], [FLOOR, FLOOR + 6], [ARCADE.s + 11, ARCADE.s + 13], Material.Trim);
-		box(
-			put,
-			[u + 0.375, u + 1.875],
-			[FLOOR + 3.5, FLOOR + 5.5],
-			[ARCADE.s + 10.25, ARCADE.s + 11],
-			Material.Screen
-		);
-	}
-	box(
-		put,
-		[-door.half, door.half],
-		[FLOOR, FLOOR + door.high + 2],
-		[ARCADE.s + 13, ARCADE.s + 14],
-		Material.Glass
-	);
-	// its body: solid sides and roof
+	// its body: solid sides and roof, hollow where the room is
+	const was = blocks.keepOut;
+	blocks.keepOut = inRoom;
 	box(
 		put,
 		[-ARCADE.half, ARCADE.half],
 		[FLOOR, top],
-		[ARCADE.s + 1, ARCADE.s + 30],
+		[ARCADE.s + 1, ARCADE_ROOM.s + ARCADE_ROOM.deep + 4],
 		Material.Concrete,
 		COARSE,
 		true
 	);
+	blocks.keepOut = was;
 	// a frame on the roof for the big sign
 	for (let u = -12; u <= 12; u += FINE) {
 		put(u, top + 1, face, Material.Metal);

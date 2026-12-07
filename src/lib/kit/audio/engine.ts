@@ -26,8 +26,6 @@ const load = (): SoundSettings => {
 /** Milliseconds between looks at what should sound next, and how far ahead it is booked. */
 const TICK = 200;
 const AHEAD = 0.4;
-/** Seconds the groove keeps playing under its fade once the eye has you. */
-const FADE_OUT = 4;
 
 /**
  * Runs the soundtrack. Browsers only allow sound after the visitor does something, so
@@ -43,11 +41,10 @@ export class SoundEngine {
 	private nextChordAt = 0;
 	private nextSecondAt = 0;
 	private nextBeatAt = 0;
-	private scene: Scene = 'eerie';
-	/** The groove's next sixteenth, its number, and how long it plays on after it ends (fading). */
+	private scene: Scene = 'horror';
+	/** The song's next sixteenth, and its number. */
 	private nextStepAt = 0;
 	private step = 0;
-	private grooveUntil = 0;
 	readonly settings = writable<SoundSettings>(this.current);
 
 	constructor(
@@ -76,7 +73,6 @@ export class SoundEngine {
 		this.nextSecondAt = now + 1;
 		this.nextBeatAt = now;
 		this.nextStepAt = now + 0.1;
-		this.grooveUntil = this.scene === 'eerie' ? 0 : Infinity;
 		this.timer = setInterval(this.tick, TICK);
 		document.addEventListener('visibilitychange', this.onVisibility);
 	};
@@ -125,7 +121,7 @@ export class SoundEngine {
 	private track = 1;
 
 	/**
-	 * What the music is doing: the groove, the groove faltering, or the eerie score; in the
+	 * Which arrangement of the song plays (the song carries on from where it is); in the
 	 * arcade, which of the jukebox's tracks (a new track starts on its downbeat).
 	 */
 	setScene = (scene: Scene, track = 1) => {
@@ -135,19 +131,8 @@ export class SoundEngine {
 			this.nextStepAt = (this.context?.currentTime ?? 0) + 0.15;
 		}
 		if (scene === this.scene) return;
-		const was = this.scene;
 		this.scene = scene;
 		this.synth?.setScene(scene);
-		const now = this.context?.currentTime ?? 0;
-		if (scene === 'eerie') this.grooveUntil = now + FADE_OUT;
-		else {
-			// starting afresh lands on a downbeat; carrying on keeps the bar
-			if (was === 'eerie' && now > this.grooveUntil) {
-				this.step = 0;
-				this.nextStepAt = now + 0.1;
-			}
-			this.grooveUntil = Infinity;
-		}
 	};
 
 	get currentScene() {
@@ -188,25 +173,23 @@ export class SoundEngine {
 			this.nextChordAt = context.currentTime + chordSeconds(mood.tension);
 		}
 		while (this.nextSecondAt < horizon) {
-			// nothing of the score's strays while the groove has the floor
+			// nothing of the score's strays while the song has the floor to itself
 			if (STRAYS[this.scene])
 				for (const event of strays(mood.tension, this.random))
 					synth.stray(event, this.nextSecondAt + this.random());
 			this.nextSecondAt += 1;
 		}
 		this.nextStepAt = Math.max(this.nextStepAt, context.currentTime);
-		// the groove: after it ends it keeps time under its fade, still faltering
-		const playing = this.scene === 'eerie' ? 'falter' : this.scene;
-		while (this.nextStepAt < Math.min(horizon, this.grooveUntil)) {
+		while (this.nextStepAt < horizon) {
 			if (this.step >= this.droppedUntil)
-				for (const event of stepEvents(this.step, playing, this.track))
+				for (const event of stepEvents(this.step, this.scene, this.track))
 					synth.grooveStep(event, this.nextStepAt);
 			for (const source of this.room ?? []) {
 				const note = tuneNote(source, this.step);
 				if (note !== undefined) synth.roomNote(source.id, note, this.nextStepAt);
 			}
 			this.step++;
-			this.nextStepAt += playing === 'arcade' ? stepAfter(this.track, this.step - 1) : STEP;
+			this.nextStepAt += this.scene === 'arcade' ? stepAfter(this.track, this.step - 1) : STEP;
 		}
 		while (mood.heart && this.nextBeatAt < horizon) {
 			synth.heartbeat(this.nextBeatAt, 0.2 + mood.closeness * 0.45);

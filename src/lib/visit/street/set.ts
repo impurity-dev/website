@@ -16,7 +16,7 @@ import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
 import { VoxelManager } from '$lib/engine/voxels/manager';
 import { streetCubes, type Packed } from './cubes';
-import { lightOf, marksAt, type Marks } from './marks';
+import { doorsShut, lightOf, marksAt, type Marks } from './marks';
 import { CLIFF, hole, since, SPAN, streetLine, STRETCHES } from './alive';
 import { LEGS } from './chase';
 import { LASH } from './lash';
@@ -26,6 +26,7 @@ import { RiftDisc, riftForm, riftOpen } from './rift';
 import type { Mood } from '$lib/engine/effects/turn';
 import { standAt } from './stands';
 import {
+	ARCADE,
 	ACROSS,
 	AXIS,
 	HALF,
@@ -80,6 +81,8 @@ export class StreetSet {
 	private falling: number | undefined;
 	private opened: number | undefined;
 	private outcomes: (Outcome | undefined)[] = [];
+	/** How far along the street the eyes are: the arcade's doors open to them. */
+	private along = 0;
 	/** The light inside the portal. */
 	private readonly rift: RiftDisc;
 	private shown = true;
@@ -136,7 +139,6 @@ export class StreetSet {
 		this.train.beat(beat);
 		this.marks = marksAt(beat);
 		// a world built late, or a fresh visit: as it is by now, with nothing to watch happen
-		if (!this.marks.shut) this.shut = 0;
 		if (!this.marks.watched) this.watched = 0;
 		this.wake();
 	};
@@ -204,6 +206,12 @@ export class StreetSet {
 		return { lash, hurl };
 	};
 
+	/** Where the eyes are, in the world. */
+	seenFrom = ([x, , z]: Vec3Tuple) => {
+		const [ox, oz, ax, az] = this.line;
+		this.along = (x - ox) * ax + (z - oz) * az;
+	};
+
 	/** Where no sea is drawn under it: the street stands over the dark (a ledge all along). */
 	hole = () => (this.shown ? hole() : undefined);
 
@@ -211,7 +219,7 @@ export class StreetSet {
 		this.time += dt;
 		const ease = (now: number, on: boolean) =>
 			on ? Math.min(1, now + dt / MARKING) : Math.max(0, now - dt / MARKING);
-		this.shut = ease(this.shut, this.marks.shut);
+		this.shut = ease(this.shut, doorsShut(this.at, this.along));
 		this.watched = ease(this.watched, this.marks.watched);
 		const tick = (clock: number | undefined) => (clock === undefined ? undefined : clock + dt);
 		this.alive = tick(this.alive);
@@ -258,7 +266,8 @@ export class StreetSet {
 	signs = (turn: Turn, building: { elapsed: number; focus: Vec3Tuple } | undefined): HungSign[] => {
 		// behind the street in the chase (the quarter, the wrecked train), its signs are behind walls
 		// (they are drawn over the world, so they would show through)
-		if (this.at === BEHIND) return [];
+		// nor from inside the arcade
+		if (this.at === BEHIND || this.along > ARCADE.s) return [];
 		const { run, offset } = this.train;
 		const aboard = run === 'riding' || run === 'standing';
 		// how far the train is from the station: out past the city, the street is not in sight

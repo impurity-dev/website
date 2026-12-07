@@ -102,6 +102,29 @@ export const feetAt = (stand: StreetStand): Vec3Tuple => streetPoint(STANDS[stan
 /** The arcade's front, closing the street: wide, ten storeys, a lit entrance in its middle. */
 export const ARCADE = { s: LENGTH, half: HALF + 16, storeys: 10, door: { half: 7, high: 12 } };
 
+/**
+ * The room inside the arcade, which is built into this building (by the arcade, in its own
+ * measures): where its front is along the street, how far either side, how high and how deep.
+ */
+export const ARCADE_ROOM = { s: LENGTH + 2.25, half: 24, high: 13.5, deep: 56 } as const;
+
+/**
+ * The window beside the doors, cut through the front and the room's wall alike (across the
+ * street: the room's own x runs the other way).
+ */
+export const ARCADE_WINDOW = { from: 8, to: 15, low: 1.5, high: 9 } as const;
+
+/**
+ * Where the room's own grid stands in the world: its z in from its front, and its x to your
+ * right as you walk in, which is against `ACROSS` (turned, never mirrored: its screens have
+ * writing on them).
+ */
+export const arcadeFrame: Frame = {
+	at: ([x, y, z]) => streetPoint(ARCADE_ROOM.s + z, -x, FLOOR + y),
+	x: [-ACROSS[0], 0, -ACROSS[1]],
+	z: [AXIS[0], 0, AXIS[1]]
+};
+
 /** The dome camera over the arcade's doors: beside their frame, up over the canopy, out from the face (inside the street's walls). */
 export const DOME = {
 	u: ARCADE.door.half + 1.5,

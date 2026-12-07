@@ -5,6 +5,7 @@
  * the tower dims toward red. Each holds steady once it has happened: nothing flickers between.
  * Pure.
  */
+import { ARCADE } from './layout';
 import { LOOK_AT } from './stands';
 import type { Sign } from './signs';
 import { SIGNS } from './signs';
@@ -26,6 +27,23 @@ export const marksAt = (beat: string | undefined): Marks => {
 	const seen = { ...NONE, shut: true, watched: true };
 	if (beat === 'leave') return seen;
 	return { ...seen, stirred: true };
+};
+
+/** The beats in which the arcade can be gone into. */
+const ENTERABLE = ['ride', 'platform', 'roam', 'arcade'];
+
+/** How near its front (along the street) the doors open to you, and how near they stay open. */
+const NEAR = 16;
+const THRESHOLD = 6;
+
+/**
+ * Whether the arcade's doors are shut, with the eyes `along` the street: they open as you come
+ * up to them while it can be gone into, never shut on you, and stay shut once you have left.
+ */
+export const doorsShut = (beat: string | undefined, along: number) => {
+	if (along > ARCADE.s - THRESHOLD) return false;
+	if (!beat || !ENTERABLE.includes(beat)) return true;
+	return along < ARCADE.s - NEAR;
 };
 
 /** The sign hung nearest the tower: the first to dim toward red when something stirs. */

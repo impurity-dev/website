@@ -24,6 +24,9 @@ fn spun(v: vec3<f32>, axis: vec3<f32>, angle: f32) -> vec3<f32> {
 
 // The voxel city: cubes of any size, each of a material. Calm, nothing moves; once the world
 // has turned, the buildings sway a little from the top and tentacles grow out of them.
+// half the width of the arcade's doorway (`ARCADE.door.half`)
+const ARCADE_DOOR_HALF = 7.0;
+
 @vertex
 fn mainVertex(input: VertexInput) -> VertexOutput {
     let time = shaderUniforms.time;
@@ -89,9 +92,20 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     let toward = material > 22.5 && material < 23.5;
     let marks = shaderUniforms.marks;
     let shown = select(1.0, 1.0 - marks.y, away) * select(1.0, marks.y, toward);
-    // the arcade's doors slide shut; the train's slide open at the platform
+    // the arcade's doors are two leaves that run out of the frame into the walls: a cube past
+    // the frame is not drawn at all
+    var tucked = 1.0;
+    if (doors) {
+        let u = streetAt(centre).y;
+        let run = (1.0 - marks.x) * ARCADE_DOOR_HALF * sign(u);
+        centre += across * run;
+        tucked = step(abs(u + run), ARCADE_DOOR_HALF);
+    }
+    // the train's slide open at the platform; open, nothing of them is left (a cube of no
+    // width still shows its sides, as flat squares in the doorway)
     let trainDoor = material > 27.5 && material < 28.5;
-    let sliding = select(1.0, marks.x, doors) * select(1.0, 1.0 - shaderUniforms.strike.y, trainDoor);
+    let sliding = select(1.0, 1.0 - shaderUniforms.strike.y, trainDoor);
+    tucked *= step(0.01, sliding);
 
     // the city's attack: a tentacle out of the wall, carried to where it strikes (along the
     // street in the chase, at you in the fall), out root first, a whip, then back in
@@ -148,7 +162,7 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     // the road's slabs meet: no gap between them for the floor under it to show through
     let road = material > 12.5 && material < 14.5;
     let fill = select(vec3<f32>(1.0), vec3<f32>(1.0 / 0.94, 1.0, 1.0 / 0.94), road);
-    let p = input.position * fill * vec3<f32>(sliding, 1.0, 1.0) * undone.scale * built.scale * grown * running * shown * struck * alive.scale;
+    let p = input.position * fill * vec3<f32>(sliding, 1.0, 1.0) * undone.scale * built.scale * grown * running * shown * tucked * struck * alive.scale;
     let local = axes[0] * p.x + axes[1] * p.y + axes[2] * p.z;
     let normal = normalize(axes[0] * input.normal.x + axes[1] * input.normal.y + axes[2] * input.normal.z);
     let finalPos = vec4<f32>(centre + local, 1.0);

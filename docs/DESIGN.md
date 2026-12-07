@@ -22,6 +22,10 @@ flowchart LR
 - Everything looks alive: light swells through each structure. Cubes never move on their own
   (rejected, 2026-12-03).
 - State shows through per-instance data, never by rebuilding.
+- **One city, one scene (owner, 2026-12-07):** buildings are walked into and out of as they are.
+  The opening jumps only into the safehouse and out of it.
+- **Doorways (owner, 2026-12-07):** a way into another world is a shader portal; every other door
+  is voxels.
 - **Arrival (owner, 2026-12-04):** on the road of a closed street, the world built in front of you.
 - **A proper voxel city (owner, 2026-12-04):**
   - finer cubes up close, each with a chosen **material**, not noise;

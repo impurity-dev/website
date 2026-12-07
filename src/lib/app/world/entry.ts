@@ -1,3 +1,4 @@
+import type { Vec3Tuple } from '$lib/engine/shared/math';
 import type { Mood } from '$lib/engine/effects/turn';
 import type { Step } from '$lib/engine/scene/realm';
 import type { GestureName } from '$lib/engine/cameras/gesture';
@@ -21,10 +22,10 @@ import {
 	createSkillsRealm
 } from '$lib/visit/city/places/world';
 import { CityRealm } from '$lib/visit/city/realm/world';
-import { StreetSet } from '$lib/visit/street/world';
+import { arcadeFrame, StreetSet } from '$lib/visit/street/world';
 import { applyTheme, type Realm } from '$lib/engine/scene/realm';
 import { createSafehouseRealm } from '$lib/visit/later/world';
-import { ARCADE_ID, createArcadeRealm } from '$lib/visit/arcade/world';
+import { ArcadeSet } from '$lib/visit/arcade/world';
 import { LOOK_AT, type Regard } from '$lib/visit/street';
 import type { Pose } from '$lib/engine/cameras/director';
 import { BASE_FOV, INTERCEPT } from '$lib/engine/scene/transition';
@@ -174,7 +175,8 @@ export class EntryController extends Controller {
 		// is animating over this and must not freeze.
 		// the street you arrive in stands in the city's world: made here, handed to the city
 		const street = await StreetSet.create({ scene, shaders });
-		const hub = await CityRealm.create({ scene, shaders, districts: [street] });
+		const arcade = new ArcadeSet({ scene, shaders, frame: arcadeFrame });
+		const hub = await CityRealm.create({ scene, shaders, districts: [street, arcade] });
 		const builds: (() => Realm)[] = [
 			() => hub,
 			() => createAboutRealm(scene, shaders),
@@ -182,8 +184,7 @@ export class EntryController extends Controller {
 			() => createProjectsRealm(scene, shaders),
 			() => createSkillsRealm(scene, shaders),
 			() => createContactRealm(scene, shaders),
-			() => createSafehouseRealm(scene, shaders),
-			() => createArcadeRealm(scene, shaders)
+			() => createSafehouseRealm(scene, shaders)
 		];
 		for (const build of builds) {
 			const realm = build();
@@ -267,7 +268,7 @@ export class EntryController extends Controller {
 	};
 
 	/** Turn the head to something in the street, as the story directs; nothing lets it be. */
-	direct = (look: Regard | undefined) => this.walker.direct(look);
+	direct = (look: Regard | Vec3Tuple | undefined) => this.walker.direct(look);
 
 	/** The street the signal runs along, or (with nothing) none. */
 	setSignal = (from: string | undefined, to: string | undefined) =>
@@ -296,11 +297,8 @@ export class EntryController extends Controller {
 		this.camera?.resetOrbit();
 	};
 
-	/** Where the visitor stands inside the arcade: its realm walks them there. */
-	within = (spot: string) => this.realms.get(ARCADE_ID)?.focus?.(spot);
-
-	/** What the visitor looks at inside the arcade (nothing: back to what the spot is for). */
-	glanceWithin = (thing: string | undefined, realm: string = ARCADE_ID) =>
+	/** What the visitor looks at inside a realm of the opening's (nothing: back as it was). */
+	glanceWithin = (thing: string | undefined, realm: string) =>
 		this.realms.get(realm)?.focus?.('', thing ?? '');
 
 	/** The shell is looking at a directory (and maybe reading a file in it). */
@@ -370,7 +368,8 @@ export class EntryController extends Controller {
 		else {
 			this.rigTime += delta;
 			const walked = this.walker.guide(this.mode.send, delta, snapshot?.phase === 'locked');
-			if (walked) this.camera.setPose(this.headed(walked, delta), 0);
+			// under a roof (the arcade) the head may be turned by hand while standing
+			if (walked) this.camera.setPose(this.headed(walked, delta), this.current.safe ? 1 : 0);
 			// ease the viewer's control (orbit + parallax) back in after landing so the view doesn't pop
 			else
 				this.camera.setPose(
@@ -382,6 +381,7 @@ export class EntryController extends Controller {
 		if (!this.jump) this.camera.setFov(this.current.fov ?? BASE_FOV);
 		this.reach();
 		if (!this.jump) this.builder.step(this.current, delta);
+		this.current.seenFrom?.(this.camera.head().position);
 		this.current.update(held ? delta * INTERCEPT.worldRate : delta);
 		if (snapshot) this.current.watch?.(snapshot, delta);
 		this.hunted(delta, snapshot);
@@ -415,7 +415,7 @@ export class EntryController extends Controller {
 			view: this.view(this.camera!.fov),
 			held: travelling ? undefined : this.head.held(),
 			sights: realm.sights?.(),
-			looking: !travelling && this.camera!.lookedAway && !this.walker.standing,
+			looking: !travelling && this.camera!.lookedAway && (!this.walker.standing || !!realm.safe),
 			regard: (key, strength) => realm.regard?.(key, strength)
 		});
 	};

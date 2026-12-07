@@ -21,7 +21,8 @@ export const SHADERS = [
 	'town',
 	'steam',
 	'cabinet',
-	'rift'
+	'rift',
+	'doorway'
 ] as const;
 export type ShaderName = (typeof SHADERS)[number];
 

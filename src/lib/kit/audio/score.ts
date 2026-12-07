@@ -7,19 +7,19 @@
 export const pitch = (note: number) => 440 * 2 ** ((note - 69) / 12);
 
 /**
- * Chords over a D pedal, each with a note that does not belong: the flat second, the
- * tritone, the major seventh against minor.
+ * Chords over an A pedal (the song's key, `theme.ts`), each with a note that does not belong:
+ * the flat second, the tritone, the major seventh against minor.
  */
 export const CHORDS: readonly (readonly number[])[] = [
-	[38, 45, 50, 53], // D minor, bare
-	[38, 44, 50, 55], // with the tritone
-	[38, 46, 51, 53], // flat second above the pedal
-	[38, 45, 49, 53], // minor with a major seventh
-	[36, 43, 50, 51] // the floor drops
+	[33, 40, 45, 48], // A minor, bare
+	[33, 39, 45, 50], // with the tritone
+	[33, 41, 46, 48], // flat second above the pedal
+	[33, 40, 44, 48], // minor with a major seventh
+	[31, 38, 45, 46] // the floor drops
 ];
 
-/** Notes the bells may strike: D phrygian, plus the tritone. */
-export const BELLS: readonly number[] = [74, 75, 77, 79, 80, 81, 82, 86, 87];
+/** Notes the bells may strike: A phrygian, plus the tritone. */
+export const BELLS: readonly number[] = [69, 70, 72, 74, 75, 76, 77, 81, 82];
 
 /** Seconds a chord holds; it moves sooner when things are tense. */
 export const chordSeconds = (tension: number) => 16 - tension * 9;

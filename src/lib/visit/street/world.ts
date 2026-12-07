@@ -1,2 +1,3 @@
 /** What `street` shows of the 3D world: the street as it is drawn, for the city to stand in it. */
 export { StreetSet } from './set';
+export { arcadeFrame } from './layout';

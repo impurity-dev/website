@@ -70,14 +70,16 @@ describe('the sound of travel', () => {
 });
 
 describe('the music for the mood of the visit', () => {
-	it('grooves while hacking, warps on the dive, brightens in the calm city, falters, then turns eerie', () => {
+	it('grooves while hacking, wonders in the calm city, is eerie in the safehouse and horror after', () => {
 		expect(SCENE_OF).toEqual({
 			hacking: 'groove',
 			diving: 'warp',
 			calm: 'calm',
 			uneasy: 'falter',
 			turning: 'falter',
-			angry: 'eerie'
+			angry: 'chase',
+			sheltered: 'eerie',
+			hunted: 'horror'
 		});
 	});
 

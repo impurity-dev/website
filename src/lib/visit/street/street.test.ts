@@ -29,6 +29,7 @@ import {
 	inPassage,
 	STREET_FRAME
 } from './street';
+import { ARCADE_ROOM } from './layout';
 import { seededRandom } from '$lib/test/random';
 
 const blocks = streetBlocks();
@@ -164,13 +165,23 @@ describe('the street', () => {
 				b.at[1] < FLOOR + ARCADE.door.high - 1
 		);
 		expect(doorway).toEqual([]);
-		// lit neon round it, and a lit room inside
+		// the room inside is the arcade's to build: nothing of the street's stands in it
+		expect(
+			blocks.filter(
+				(b) =>
+					Math.abs(b.at[0]) < ARCADE_ROOM.half &&
+					b.at[1] > FLOOR + 0.5 &&
+					b.at[1] < FLOOR + ARCADE_ROOM.high &&
+					b.at[2] > ARCADE_ROOM.s &&
+					b.at[2] < ARCADE_ROOM.s + ARCADE_ROOM.deep
+			)
+		).toEqual([]);
+		// lit neon round it
 		expect(
 			made(Material.Neon).some(
 				(b) => Math.abs(b.at[0]) < ARCADE.door.half + 1 && b.at[2] < ARCADE.s + 1
 			)
 		).toBe(true);
-		expect(made(Material.Screen).some((b) => b.at[2] > ARCADE.s + 5)).toBe(true);
 	}, 60_000);
 
 	it('has a road under every step, gate to arcade, its top just under the feet', () => {

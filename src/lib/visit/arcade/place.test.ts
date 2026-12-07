@@ -3,7 +3,7 @@ import { Explorer, facing, type Response } from '$lib/kit/explore';
 import { ARCADE } from './place';
 import { FLOOR, type Floor } from './acts';
 import { arcadeBlocks } from './interior';
-import { ROOM, SPOTS, STANDS, THINGS, thingsAt, type Spot } from './room';
+import { ROOM, SPOTS, STANDS, THINGS, thingsAt, type Spot, DOORS, WINDOW } from './room';
 import { Material } from '$lib/engine/voxels/town';
 
 /** The arcade, walked about: `hear` types a line and says what it did. */
@@ -101,18 +101,27 @@ describe('the arcade’s room', () => {
 		}
 	});
 
-	it('is lit by its cabinets, neon and strips, with glass doors to the street', () => {
+	it('is lit by its cabinets, neon and strips, open to the street at its front', () => {
 		const made = (m: number) => blocks.filter((b) => b.material === m).length;
 		expect(made(Material.Screen)).toBeGreaterThan(50);
 		expect(made(Material.Neon)).toBeGreaterThan(300);
 		expect(made(Material.Cool)).toBeGreaterThan(50);
-		expect(made(Material.Glass)).toBeGreaterThan(100);
-		// and closed all round: a wall at every side
+		// the doorway and the window are open: the street itself is seen through them
+		const front = blocks.filter((b) => b.at[2] < ROOM.front && b.at[1] > 0);
+		const holes = [
+			{ from: DOORS.x - DOORS.half + 1, to: DOORS.x + DOORS.half - 1, y: 5 },
+			{ from: WINDOW.from + 1, to: WINDOW.to - 1, y: 5 }
+		];
+		for (const { from, to, y } of holes)
+			expect(
+				front.filter((b) => b.at[0] > from && b.at[0] < to && Math.abs(b.at[1] - y) < 2)
+			).toEqual([]);
+		// and otherwise closed all round: a wall at every side
 		for (const [x, z] of [
 			[ROOM.left - 0.375, 20],
 			[ROOM.right + 0.375, 20],
 			[0, ROOM.back + 0.375],
-			[0, ROOM.front - 0.375]
+			[10, ROOM.front - 0.375]
 		])
 			expect(
 				blocks.some(

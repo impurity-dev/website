@@ -32,7 +32,13 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     // drops close to the lens thin out and shorten so they never read as bars
     let near = smoothstep(2.0, 24.0, distance(center, cam));
     let shape = vec3<f32>(0.15 + 0.85 * near, 0.45 + 0.55 * near, 0.15 + 0.85 * near);
-    let local = input.position * shape * edge * dry;
+    // nothing falls under a roof: `roofAt` is its middle (x, z) and which way it runs, `roofSize`
+    // half its length, half its width and how high it is (no roof: all zero)
+    let rel = center.xz - shaderUniforms.roofAt.xy;
+    let axis = shaderUniforms.roofAt.zw;
+    let roof = shaderUniforms.roofSize;
+    let covered = abs(dot(rel, axis)) < roof.x && abs(dot(rel, vec2<f32>(-axis.y, axis.x))) < roof.y && center.y < roof.z;
+    let local = input.position * shape * edge * dry * select(1.0, 0.0, covered);
     let worldPos = vec4<f32>(center + (finalWorld * vec4<f32>(local, 0.0)).xyz, 1.0);
 
     var out: VertexOutput;

@@ -51,6 +51,13 @@ flowchart LR
 - People: `person.ts`, idling as whole figures.
 - `engine/effects/beam.ts` and `spotlights.ts`: voxels are for the world, not for light.
 
+## Doorways (`engine/scene/doorway.ts`)
+
+A `Doorway` sheet drawn by the `doorway` shader: a passage with true depth, round or square.
+**Only for ways into another world** (the five section doors, `MOUTHS` in `portals.ts`). Other
+doors are voxels. It is not a lattice skin, so the city sets its power for the build and trips
+(`solid` in `metropolis.ts`).
+
 ## Shaders (`engine/shaders/`)
 
 - WGSL only: `wgsl/<name>.{vertex,fragment}.wgsl`, listed in `SHADERS` (`manager.ts`). Shared code

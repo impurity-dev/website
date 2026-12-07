@@ -464,8 +464,8 @@ export const MUTATIONS = [
 	{
 		name: 'the opening’s glance goes to the arcade even in the safehouse',
 		file: 'src/lib/app/world/manager.ts',
-		find: "if (place === 'arcade' || place === 'safehouse') this.controller.glanceWithin(thing, place);",
-		replace: "if (place === 'arcade') this.controller.glanceWithin(thing, place);",
+		find: "if (place === 'safehouse') this.controller.glanceWithin(thing, place);",
+		replace: "if (place === 'never') this.controller.glanceWithin(thing, place);",
 		tests: ['src/lib/app/world']
 	},
 	{
@@ -597,8 +597,8 @@ export const MUTATIONS = [
 	{
 		name: 'the street’s signs show through the walls behind it',
 		file: 'src/lib/visit/street/set.ts',
-		find: '\t\tif (this.at === BEHIND) return [];\n',
-		replace: '',
+		find: 'if (this.at === BEHIND || this.along > ARCADE.s) return [];',
+		replace: 'if (this.along > ARCADE.s) return [];',
 		tests: ['src/lib/visit/street/set']
 	},
 	{
@@ -884,8 +884,8 @@ export const MUTATIONS = [
 	{
 		name: 'the sea is drawn under the calm city past the tunnel',
 		file: 'src/lib/visit/street/alive.ts',
-		find: 'export const HOLE = { s0: CLIFF.far - 10, s1: ARCADE.s + 60, half: CLIFF.half } as const;',
-		replace: 'export const HOLE = { s0: CLIFF.far - 10, s1: ARCADE.s + 60, half: 160 } as const;',
+		find: 'export const HOLE = { s0: CLIFF.far - 10, s1: ARCADE.s + 92, half: CLIFF.half } as const;',
+		replace: 'export const HOLE = { s0: CLIFF.far - 10, s1: ARCADE.s + 92, half: 160 } as const;',
 		tests: ['src/lib/visit/street/alive']
 	},
 	{
@@ -1886,8 +1886,8 @@ export const MUTATIONS = [
 	{
 		name: 'a door has no mouth',
 		file: 'src/lib/visit/city/realm/portals.ts',
-		find: 'if (d > r || (i + j) % 2 !== 0) continue;',
-		replace: 'continue;',
+		find: 'about: { half: [8, 8], round: true },',
+		replace: 'about: { half: [0, 0], round: true },',
 		tests: ['src/lib/visit/city/realm/portals']
 	},
 	{
@@ -3044,10 +3044,10 @@ export const MUTATIONS = [
 		tests: ['src/lib/visit/street/roam']
 	},
 	{
-		name: 'the groove plays on when the eye has you',
+		name: 'no horror after the safehouse',
 		file: 'src/lib/app/sound.ts',
-		find: "	angry: 'eerie'\n};",
-		replace: "	angry: 'groove'\n};",
+		find: "	hunted: 'horror'",
+		replace: "	hunted: 'eerie'",
 		tests: ['src/lib/app/sound']
 	},
 	{
@@ -3060,15 +3060,15 @@ export const MUTATIONS = [
 	{
 		name: 'the groove never falters',
 		file: 'src/lib/kit/audio/groove.ts',
-		find: "return calmEvents(step, scene === 'falter');",
-		replace: 'return calmEvents(step, false);',
+		find: "return wonderEvents(step, scene === 'falter');",
+		replace: 'return wonderEvents(step, false);',
 		tests: ['src/lib/kit/audio/groove']
 	},
 	{
 		name: 'the groove loses its backbeat',
 		file: 'src/lib/kit/audio/groove.ts',
-		find: "		if (at === 4 || at === 12) events.push({ kind: 'snare' });\n		if (at % 2 === 0)",
-		replace: '		if (at % 2 === 0)',
+		find: "	if (at === 4 || at === 12) events.push({ kind: 'snare' });\n	if (at % 2 === 0)",
+		replace: '	if (at % 2 === 0)',
 		tests: ['src/lib/kit/audio/groove']
 	},
 	{
@@ -3193,7 +3193,7 @@ export const MUTATIONS = [
 	{
 		name: 'back from the résumé to a calm world',
 		file: 'src/lib/app/atmosphere.ts',
-		find: "entered: () => 'angry'",
+		find: "entered: () => 'hunted'",
 		replace: "entered: () => 'calm'",
 		tests: ['src/lib/app/atmosphere']
 	},
@@ -3456,16 +3456,44 @@ export const MUTATIONS = [
 	{
 		name: 'every jukebox track is the first',
 		file: 'src/lib/kit/audio/groove.ts',
-		find: "if (scene === 'arcade') return trackEvents(step, track);",
-		replace: "if (scene === 'arcade') return trackEvents(step, 1);",
+		find: 'return trackEvents(step, track);',
+		replace: 'return trackEvents(step, 1);',
 		tests: ['src/lib/kit/audio']
 	},
 	{
-		name: 'minor chords spelled major',
+		name: 'the song’s chords climb over its home',
+		file: 'src/lib/kit/audio/theme.ts',
+		find: 'on ? 45 : 57',
+		replace: '57',
+		tests: ['src/lib/kit/audio/groove']
+	},
+	{
+		name: 'the horror sings in the minor',
+		file: 'src/lib/kit/audio/groove.ts',
+		find: "lead('broken', 'locrian', step, 2, 57)",
+		replace: "lead('broken', 'minor', step, 2, 57)",
+		tests: ['src/lib/kit/audio/groove']
+	},
+	{
+		name: 'the jukebox forgets the tune',
 		file: 'src/lib/kit/audio/jukebox.ts',
-		find: 'chord: [low, low + (minor ? 3 : 4), low + 7]',
-		replace: 'chord: [low, low + 4, low + 7]',
-		tests: ['src/lib/kit/audio']
+		find: "const note = themeAt('minor', step);",
+		replace: "const note = themeAt('minor', -1);",
+		tests: ['src/lib/kit/audio/jukebox']
+	},
+	{
+		name: 'the safehouse is as loud as the chase',
+		file: 'src/lib/app/atmosphere.ts',
+		find: "safe: 'sheltered',",
+		replace: '',
+		tests: ['src/lib/app/atmosphere']
+	},
+	{
+		name: 'the safehouse is never found',
+		file: 'src/lib/app/atmosphere.ts',
+		find: "valgrind: 'hunted',\n	flee1: 'hunted',",
+		replace: '',
+		tests: ['src/lib/app/atmosphere']
 	},
 	{
 		name: 'the room heard from the wrong side',
@@ -3823,5 +3851,40 @@ export const MUTATIONS = [
 		find: 'focus: [x, Math.max(0, y), z]',
 		replace: 'focus: [x, 0, z]',
 		tests: ['src/lib/app/world/builder']
+	},
+	{
+		name: 'a door tucked into the wall is drawn flat',
+		file: 'src/lib/engine/shaders/wgsl/town.vertex.wgsl',
+		find: 'tucked = step(abs(u + run), ARCADE_DOOR_HALF);',
+		replace: 'tucked = 1.0;',
+		tests: ['src/lib/visit/street/doors.test.ts']
+	},
+	{
+		name: 'the arcade doors shut on you in the doorway',
+		file: 'src/lib/visit/street/marks.ts',
+		find: 'if (along > ARCADE.s - THRESHOLD) return false;',
+		replace: '',
+		tests: ['src/lib/visit/street/doors.test.ts']
+	},
+	{
+		name: 'leaving the arcade jumps to the street',
+		file: 'src/lib/app/world/walker.ts',
+		find: "if (this.ground === 'arcade' && along.ground === 'street') {",
+		replace: 'if (false) {',
+		tests: ['src/lib/app/world/walker.test.ts']
+	},
+	{
+		name: 'the arcade room is mirrored into its building',
+		file: 'src/lib/visit/street/layout.ts',
+		find: 'at: ([x, y, z]) => streetPoint(ARCADE_ROOM.s + z, -x, FLOOR + y),',
+		replace: 'at: ([x, y, z]) => streetPoint(ARCADE_ROOM.s + z, x, FLOOR + y),',
+		tests: ['src/lib/app/world/arcade-ground.test.ts']
+	},
+	{
+		name: 'the scanner runs on past its line',
+		file: 'src/lib/kit/audio/synth.ts',
+		find: 'export const SCAN_PASS = 1.6;',
+		replace: 'export const SCAN_PASS = 2.4;',
+		tests: ['src/lib/kit/audio/groove']
 	}
 ];

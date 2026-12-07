@@ -3,7 +3,7 @@
  * music, the world's turning and the dive's warp all follow (they hear `atmosphere.changed`
  * on the event bus, never this machine). It belongs to the director, beside the app's own.
  *
- *   hacking → diving → calm → uneasy → turning → angry
+ *   hacking → diving → calm → uneasy → turning → angry → sheltered → hunted
  *                     calm: street ⇄ arcade (where you are while it is calm; the owner,
  *                     2026-12-04: the mood holds the music, so the arcade's is a state of it)
  *                           arcade: track:1 … track:7 (the jukebox's, as it is asked for)
@@ -14,7 +14,18 @@
 import { Machine, type StateDef } from '$lib/core/machine';
 import type { Mood } from '$lib/engine/effects/turn';
 
-export const MOODS = ['hacking', 'diving', 'calm', 'uneasy', 'turning', 'angry'] as const;
+export const MOODS = [
+	'hacking',
+	'diving',
+	'calm',
+	'uneasy',
+	'turning',
+	'angry',
+	/** In the safehouse, the angry world shut out. */
+	'sheltered',
+	/** Out of it again, for the rest of the visit. */
+	'hunted'
+] as const;
 export type Atmosphere = (typeof MOODS)[number];
 
 export type AtmosphereEvent =
@@ -74,10 +85,27 @@ const OF_BEAT: Record<string, Atmosphere> = {
 	arcade: 'calm',
 	leave: 'calm',
 	stir: 'uneasy',
-	notice: 'turning'
+	notice: 'turning',
+	// the way into the safehouse, and the briefing there
+	through: 'sheltered',
+	safe: 'sheltered',
+	crew: 'sheltered',
+	signal: 'sheltered',
+	round: 'sheltered',
+	drone: 'sheltered',
+	phrase: 'sheltered',
+	ghost: 'sheltered',
+	rules: 'sheltered',
+	// it finds the safehouse, and from then on there is nowhere to be
+	valgrind: 'hunted',
+	flee1: 'hunted',
+	flee2: 'hunted',
+	flee3: 'hunted',
+	arrived: 'hunted'
 };
+/** Any other beat is the chase; the opening over (or skipped), hunted. */
 export const atmosphereOf = (beat: string | undefined): Atmosphere =>
-	beat ? (OF_BEAT[beat] ?? 'angry') : 'angry';
+	beat ? (OF_BEAT[beat] ?? 'angry') : 'hunted';
 
 /** How the world looks in each: being built for the dive and while free it is calm. */
 export const WORLD_MOOD: Record<Atmosphere, Mood> = {
@@ -86,7 +114,9 @@ export const WORLD_MOOD: Record<Atmosphere, Mood> = {
 	calm: 'calm',
 	uneasy: 'calm',
 	turning: 'turning',
-	angry: 'angry'
+	angry: 'angry',
+	sheltered: 'angry',
+	hunted: 'angry'
 };
 
 /** While calm: out in the street, or inside the arcade, and back. */
@@ -132,13 +162,15 @@ export const createAtmosphere = () => {
 			hacking: state('hacking', {
 				dive: () => 'diving',
 				// in the world without having dived: the world as it is, hunted
-				entered: () => 'angry'
+				entered: () => 'hunted'
 			}),
 			diving: state('diving'),
 			calm: { ...state('calm'), child: where },
 			uneasy: state('uneasy'),
 			turning: state('turning'),
-			angry: state('angry')
+			angry: state('angry'),
+			sheltered: state('sheltered'),
+			hunted: state('hunted')
 		}
 	});
 	/** Where the visitor is while it is calm (the child of `calm`), and the jukebox's track. */

@@ -59,12 +59,14 @@ diagram draws the usual way through.
 stateDiagram-v2
   [*] --> hacking
   hacking --> diving : dive
-  hacking --> angry : entered without a dive
+  hacking --> hunted : entered without a dive
   diving --> calm : beat ride
   calm --> uneasy : beat stir
   uneasy --> turning : beat notice
-  turning --> angry : any later beat, or the opening over
-  angry --> hacking : hack
+  turning --> angry : beat seen (the chase)
+  angry --> sheltered : beat through (the safehouse)
+  sheltered --> hunted : beat valgrind, or the opening over
+  hunted --> hacking : hack
 ```
 
 While `calm` it holds **where**, and in the arcade, the **jukebox**:

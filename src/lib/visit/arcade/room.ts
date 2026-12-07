@@ -19,8 +19,10 @@ export type Spot = (typeof SPOTS)[number];
 
 /** The room: its walls, and the height of its ceiling. */
 export const ROOM = { left: -24, right: 24, front: 0, back: 56, ceiling: 13.5 } as const;
-/** The doors in the front wall, out to the street. */
-export const DOORS = { x: -14, half: 4.5, high: 9 } as const;
+/** The doorway in the front wall, out to the street (the street's doors slide across it). */
+export const DOORS = { x: 0, half: 7, high: 12 } as const;
+/** The window onto the street, beside the doorway. */
+export const WINDOW = { from: -15, to: -8, low: 1.5, high: 9 } as const;
 /** How high the eyes are over the floor (as in the street). */
 export const EYES = 7.5;
 
@@ -35,7 +37,7 @@ export type Thing = PlaceThing<Spot> & {
 export const STANDS: Record<Spot, { feet: Vec3Tuple; faces: Vec3Tuple }> = {
 	door: { feet: [DOORS.x, 0, 7], faces: [2, 5, 34] },
 	wall: { feet: [-14, 0, 27], faces: [-24, 7, 27] },
-	change: { feet: [2, 0, 10], faces: [5, 4, 1] },
+	change: { feet: [-12, 0, 10], faces: [-16, 4, 1] },
 	row: { feet: [2, 0, 21], faces: [2, 5, 30] },
 	claw: { feet: [11, 0, 27], faces: [19, 5, 28] },
 	booth: { feet: [6, 0, 42], faces: [6, 5, 54] },
@@ -48,7 +50,7 @@ export const STANDS: Record<Spot, { feet: Vec3Tuple; faces: Vec3Tuple }> = {
  * the way, so some go round: `via`). Each is walkable either way; a spot with no way to another
  * is walked to through the others. Move a spot above, or a turn here, and the walk follows.
  */
-const ROUTES: readonly Route[] = [
+export const ROUTES: readonly Route[] = [
 	{ from: 'door', to: 'change' },
 	{ from: 'change', to: 'counter' },
 	{ from: 'change', to: 'row' },
@@ -90,7 +92,7 @@ export const THINGS: readonly Thing[] = [
 	{
 		id: 'rain',
 		spot: 'door',
-		at: [DOORS.x + 3, 6, 0],
+		at: [-11.5, 6, 0],
 		look: 'it is coming down hard out there. in here it is warm and it smells of ozone and old carpet.',
 		use: 'you put a hand flat to the glass. cold. the rain runs on down past it.',
 		keep: 'it is on the other side of the glass.'
@@ -115,7 +117,7 @@ export const THINGS: readonly Thing[] = [
 	{
 		id: 'changer',
 		spot: 'change',
-		at: [5, 4, 1],
+		at: [-17.5, 4, 1],
 		look: 'a change machine, its slot lit: FREE PLAY TONIGHT.',
 		text: ['FREE PLAY TONIGHT', 'TOKENS FOR PRIZES ONLY'],
 		verb: 'use',
@@ -124,7 +126,7 @@ export const THINGS: readonly Thing[] = [
 	{
 		id: 'token',
 		spot: 'change',
-		at: [5, 3, 2.6],
+		at: [-17.5, 3, 2.6],
 		look: 'a brass token, IRIS stamped on one side, a ring round a dot on the other.',
 		verb: 'take',
 		appears: true
@@ -132,7 +134,7 @@ export const THINGS: readonly Thing[] = [
 	{
 		id: 'bench',
 		spot: 'change',
-		at: [-2, 1.5, 1.5],
+		at: [-11.5, 1.5, 1.5],
 		look: 'a bench along the window. the cushion is still warm, though nobody is sitting on it.',
 		use: 'you sit a moment and watch the rain. then you get up again.',
 		keep: 'it is bolted to the floor.'

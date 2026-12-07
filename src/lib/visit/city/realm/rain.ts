@@ -5,6 +5,7 @@ import {
 	createShaderMaterial,
 	removeFromScene,
 	setShaderFloat,
+	setShaderUniform,
 	setThinInstanceCount,
 	setThinInstances,
 	type Mesh,
@@ -14,6 +15,15 @@ import {
 import { DisposableManager } from '$lib/engine/shared/disposable';
 import type { ShaderManager } from '$lib/engine/shaders/manager';
 import { applyStorm, STORM_UNIFORMS, type StormState } from './storm';
+
+/** Ground the rain does not reach: its middle, which way it runs, how far, and how high. */
+export type Roof = {
+	at: [number, number];
+	axis: [number, number];
+	along: number;
+	across: number;
+	top: number;
+};
 
 export type RainOptions = {
 	count: number;
@@ -109,6 +119,8 @@ export class RainManager {
 					defaultValue: [options.radius, options.height, options.below, options.speed]
 				},
 				{ name: 'rainWind', type: 'vec2<f32>', defaultValue: options.wind },
+				{ name: 'roofAt', type: 'vec4<f32>', defaultValue: [0, 0, 1, 0] },
+				{ name: 'roofSize', type: 'vec4<f32>', defaultValue: [0, 0, 0, 0] },
 				...STORM_UNIFORMS
 			]
 		});
@@ -126,6 +138,14 @@ export class RainManager {
 		this.time += dt;
 		setShaderFloat(this.material, 'time', this.time);
 		applyStorm(this.material, storm);
+	};
+
+	/** Keep it out from under a roof (none: it falls everywhere). */
+	setRoof = (roof: Roof | undefined) => {
+		const at = roof ? [...roof.at, ...roof.axis] : [0, 0, 1, 0];
+		const size = roof ? [roof.along, roof.across, roof.top, 0] : [0, 0, 0, 0];
+		setShaderUniform(this.material, 'roofAt', at);
+		setShaderUniform(this.material, 'roofSize', size);
 	};
 
 	setActive = (active: boolean) => setThinInstanceCount(this.mesh, active ? this.total : 0);

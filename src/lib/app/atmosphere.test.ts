@@ -29,7 +29,27 @@ describe('the mood of the visit', () => {
 			beat('rescue'),
 			beat(undefined)
 		);
-		expect(seen).toEqual(['diving', 'calm', 'uneasy', 'turning', 'angry']);
+		expect(seen).toEqual(['diving', 'calm', 'uneasy', 'turning', 'angry', 'hunted']);
+	});
+
+	it('shelters in the safehouse, and is hunted once it is found', () => {
+		const { seen } = run(
+			{ type: 'dive' },
+			beat('fall'),
+			beat('through'),
+			beat('rules'),
+			beat('valgrind'),
+			beat('flee1'),
+			beat(undefined)
+		);
+		expect(seen).toEqual(['diving', 'angry', 'sheltered', 'hunted']);
+		expect(['safe', 'valgrind', 'flee1'].map(atmosphereOf)).toEqual([
+			'sheltered',
+			'hunted',
+			'hunted'
+		]);
+		expect(WORLD_MOOD.sheltered).toBe('angry');
+		expect(WORLD_MOOD.hunted).toBe('angry');
 	});
 
 	it('holds the dive until the opening has begun on the other side', () => {
@@ -37,8 +57,8 @@ describe('the mood of the visit', () => {
 		expect(machine.state).toBe('diving');
 	});
 
-	it('is angry in a world entered without the dive: back from the résumé, say', () => {
-		expect(run({ type: 'entered' }).machine.state).toBe('angry');
+	it('is hunted in a world entered without the dive: back from the résumé, say', () => {
+		expect(run({ type: 'entered' }).machine.state).toBe('hunted');
 	});
 
 	it('never goes back within a visit, but may skip ahead (the opening skipped)', () => {
@@ -58,7 +78,7 @@ describe('the mood of the visit', () => {
 			'uneasy',
 			'turning',
 			'angry',
-			'angry'
+			'hunted'
 		]);
 		expect(WORLD_MOOD).toMatchObject({
 			diving: 'calm',

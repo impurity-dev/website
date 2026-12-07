@@ -3,7 +3,13 @@ export { ARCADE } from './place';
 export type { ArcadeEvents } from './messages';
 export { HIDDEN, hiddenIn, type Hidden } from './hidden';
 export { TELLS, TELL_DEFS, type Tell } from './tells';
-export { SPOTS as ARCADE_SPOTS, THINGS as ARCADE_THINGS, type Spot as ArcadeSpot } from './room';
+export {
+	SPOTS as ARCADE_SPOTS,
+	THINGS as ARCADE_THINGS,
+	STANDS as ARCADE_STANDS,
+	ROUTES as ARCADE_ROUTES,
+	type Spot as ArcadeSpot
+} from './room';
 export {
 	ArcadeFloor,
 	QUORUM_PHRASE,

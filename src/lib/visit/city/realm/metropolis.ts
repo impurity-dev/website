@@ -40,17 +40,18 @@ import { eyeMood, huntLevel, type WatcherSnapshot } from '$lib/kit/watcher';
 import { CitadelManager, generateCitadelVoxels } from './citadel';
 import type { DoorLight } from './door-light';
 import { OceanManager, type Hole } from './ocean';
-import { BUILT } from '$lib/engine/effects/build';
+import { BUILD, BUILT, builtAt } from '$lib/engine/effects/build';
+import { Doorway } from '$lib/engine/scene/doorway';
 import { BUILDINGS, neighbours, PLACES, placeOf, STREETS, type Street, nearestWard } from './plan';
 import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
-import { DOORS, doorMouth, portalCells } from './portals';
+import { DOORS, doorMouth, MOUTHS, portalCells } from './portals';
 import { pulseCells, pulseHeat, pulsePower, streetCells, wayPower } from './streets';
 import { allPodCells, POD_SLOTS, podWanted } from './pods';
 import { homeOf, SLOTS } from '$lib/sims/system';
 import { allLotCells, lotTargets } from './slots';
 import { COLOSSI, latticeCells, towerEye } from './spires';
 import { SprayManager } from './spray';
-import { RainManager } from './rain';
+import { RainManager, type Roof } from './rain';
 import { createStormState } from './storm';
 import { avatar, type Avatar } from './avatar';
 import type { Cell } from '$lib/engine/voxels/lattice';
@@ -89,6 +90,18 @@ export type District = {
 	skins(): LatticeSkin[];
 	setActive(active: boolean): void;
 	update(dt: number): void;
+	/** Skins built and undone with the city's, but never turned. */
+	steady?(): LatticeSkin[];
+	/** Where the eyes are this frame. */
+	seenFrom?(eye: Vec3Tuple): void;
+	/** Whether the eyes are under its roof: nothing hunts there. */
+	indoors?(): boolean;
+	/** Where no rain falls. */
+	roof?(): Roof;
+	/** Where a thing named at the prompt is, and what can be looked at from here. */
+	locate?(what: string): Vec3Tuple | undefined;
+	sights?(): Sight[];
+	glimpsed?(what: string): void;
 	signs?(turn: Turn, building: { elapsed: number; focus: Vec3Tuple } | undefined): HungSign[];
 	/** The opening is at `beat` (none: not running): for what it has done to the district. */
 	beat?(beat: string | undefined): void;
@@ -179,6 +192,12 @@ export class CityRealm implements Realm {
 	private readonly colossi: LatticeSkin;
 	/** The five doors. */
 	private readonly portals: LatticeSkin;
+	/** The light in each door's mouth, in the order of `DOORS`. */
+	private readonly mouths: Doorway[];
+	/** Whether the eyes are under a district's roof. */
+	private sheltered = false;
+	/** How far the world is broken apart by a trip (0 to 1). */
+	private undone = 0;
 	/** The machines as pods, and what each is doing (a vec4 each; eased, so a change is a fade). */
 	private readonly pods: LatticeSkin;
 	/** The visitor, and the marks of where it can go. */
@@ -319,6 +338,20 @@ export class CityRealm implements Realm {
 			name: 'city-portals',
 			sway: 4
 		});
+		this.mouths = DOORS.map(
+			(section) =>
+				new Doorway({
+					scene,
+					shaders,
+					spec: {
+						at: doorMouth(section),
+						facing: [-1, 0, 0],
+						tint: getLocation(section)?.accent ?? [1, 1, 1],
+						...MOUTHS[section]
+					}
+				})
+		);
+		for (const mouth of this.mouths) this.disposable.add(mouth);
 		this.pods = new LatticeSkin({
 			scene,
 			shaders,
@@ -503,6 +536,8 @@ export class CityRealm implements Realm {
 
 	/** Where something named at the prompt is: a door, or somewhere you can walk to. */
 	locate = (what: string): Vec3Tuple | undefined => {
+		const theirs = this.districts.map((d) => d.locate?.(what)).find((at) => at);
+		if (theirs) return theirs;
 		if (DOORS.includes(what)) return doorMouth(what);
 		const to = findLandmark(what);
 		if (!to) return undefined;
@@ -512,7 +547,12 @@ export class CityRealm implements Realm {
 	};
 
 	/** The doors and the plazas that can be made out from here, and the walk to each. */
-	sights = (): Sight[] =>
+	sights = (): Sight[] => {
+		const theirs = this.districts.flatMap((d) => d.sights?.() ?? []);
+		return theirs.length ? theirs : this.ownSights();
+	};
+
+	private ownSights = (): Sight[] =>
 		LANDMARKS.filter(onFoot)
 			.filter((l) => l.id !== this.body.node && wardsNear(this.here).has(l.ward))
 			.map((l) => ({
@@ -600,10 +640,33 @@ export class CityRealm implements Realm {
 		return this.turn.mood;
 	}
 
+	/** How much of what stands at `at` is there: not before the build reaches it, nor undone. */
+	private solid = (at: Vec3Tuple) =>
+		this.building && this.building.elapsed <= builtAt(this.building.focus, at) + BUILD.pop
+			? 0
+			: Math.max(0, 1 - this.undone);
+
 	chaos = (amount: number, focus: Vec3Tuple, push = 0) => {
-		for (const skin of this.skins()) skin.setChaos(amount, focus, push);
+		this.undone = amount;
+		for (const skin of this.made()) skin.setChaos(amount, focus, push);
 		this.ocean.setChaos(amount, focus, push);
 		this.citadel.setChaos(amount, focus, push);
+	};
+
+	/** Every skin that is built and undone: those that turn, and those that never do. */
+	private made = () => [...this.skins(), ...this.districts.flatMap((d) => d.steady?.() ?? [])];
+
+	/** Nothing of the Watcher's comes in under a roof. */
+	get safe() {
+		return this.sheltered;
+	}
+
+	seenFrom = (eye: Vec3Tuple) => {
+		for (const d of this.districts) d.seenFrom?.(eye);
+	};
+
+	glimpsed = (what: string) => {
+		for (const d of this.districts) d.glimpsed?.(what);
 	};
 
 	/** How far into being built round `building.focus`, or nothing once whole. */
@@ -611,7 +674,7 @@ export class CityRealm implements Realm {
 
 	build = (elapsed: number | undefined, focus: Vec3Tuple) => {
 		this.building = elapsed === undefined ? undefined : { elapsed, focus };
-		for (const skin of this.skins()) skin.setBuild(elapsed ?? BUILT, focus);
+		for (const skin of this.made()) skin.setBuild(elapsed ?? BUILT, focus);
 	};
 
 	fit = (aspect: number) => {
@@ -705,6 +768,7 @@ export class CityRealm implements Realm {
 		this.wild.setActive(active);
 		this.colossi.setActive(active);
 		this.portals.setActive(active);
+		for (const mouth of this.mouths) mouth.setActive(active);
 		this.pods.setActive(active);
 		this.causeway.setActive(active);
 		this.paths.setActive(active);
@@ -810,6 +874,12 @@ export class CityRealm implements Realm {
 		this.wild.update(dt);
 		this.colossi.update(dt);
 		this.portals.update(dt);
+		DOORS.forEach((section, i) => {
+			// dark while its machine is down; brighter as it is reached for
+			const up = this.engine.isUp(SECTION_BUILDINGS[section].machine);
+			const power = up ? 0.75 + (this.reach.get(section) ?? 0) * 0.5 : 0;
+			this.mouths[i].update(dt, power * this.solid(doorMouth(section)));
+		});
 		this.pods.update(dt);
 		this.causeway.update(dt);
 		this.paths.update(dt);
@@ -820,6 +890,8 @@ export class CityRealm implements Realm {
 		for (const t of this.towns) t.skin.update(dt);
 		this.ground.update(dt);
 		for (const d of this.districts) d.update(dt);
+		this.sheltered = this.districts.some((d) => d.indoors?.());
+		this.rain.setRoof(this.districts.map((d) => d.roof?.()).find((r) => r));
 		this.ocean.setHole(this.districts.map((d) => d.hole?.()).find((h) => h));
 		this.turn.step(dt);
 		for (const skin of this.skins()) skin.setTurn(this.turn);

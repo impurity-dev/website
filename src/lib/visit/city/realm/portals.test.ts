@@ -3,7 +3,7 @@ import { Kind } from '$lib/engine/voxels/lattice';
 import { BUILDINGS as SECTION_BUILDINGS } from '$lib/sims/topology';
 import { buildingOf } from './plan';
 import { EYE_HEIGHT, thresholdOf } from './nav';
-import { DOORS, doorCells, doorMouth, portalCells, seedOfDoor, STANDOFF } from './portals';
+import { DOORS, doorCells, doorMouth, MOUTHS, portalCells, seedOfDoor, STANDOFF } from './portals';
 
 describe('the five doors', () => {
 	it('are one for each section, in front of the building it lives in', () => {
@@ -11,7 +11,7 @@ describe('the five doors', () => {
 		for (const section of DOORS) {
 			const bay = buildingOf(SECTION_BUILDINGS[section].machine);
 			const cells = doorCells(section);
-			expect(cells.length, section).toBeGreaterThan(150);
+			expect(cells.length, section).toBeGreaterThan(120);
 			const xs = cells.map((c) => c.at[0]);
 			// hung in front of the bay (to its west), never through it
 			expect(Math.max(...xs), section).toBeLessThan(bay.at[0] - 2);
@@ -19,7 +19,7 @@ describe('the five doors', () => {
 		}
 	});
 
-	it('each have a frame and a mouth, and the shader can tell them apart by their seed', () => {
+	it('each have a frame and a lit mouth, and the shader can tell them apart by their seed', () => {
 		const seeds = new Set<number>();
 		for (const section of DOORS) {
 			const cells = doorCells(section);
@@ -27,10 +27,7 @@ describe('the five doors', () => {
 				cells.some((c) => c.kind === Kind.Portal),
 				section
 			).toBe(true);
-			expect(
-				cells.some((c) => c.kind === Kind.Film),
-				section
-			).toBe(true);
+			expect(Math.min(...MOUTHS[section].half), section).toBeGreaterThanOrEqual(8);
 			expect(new Set(cells.map((c) => c.seed)), section).toEqual(new Set([seedOfDoor(section)]));
 			expect(Math.floor(seedOfDoor(section) * 5), section).toBe(DOORS.indexOf(section));
 			seeds.add(seedOfDoor(section));

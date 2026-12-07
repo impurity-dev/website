@@ -140,7 +140,8 @@ describe('the opening', () => {
 		expect(story.where().station).toBe('door');
 		const inside = type(story, 'cd arcade');
 		expect(story.snapshot()).toMatchObject({ beat: 'arcade', place: 'arcade' });
-		expect(inside.facts).toContainEqual({ type: 'travelled', from: 'hub', to: 'arcade' });
+		// a building of the city: walked into, never jumped to
+		expect(inside.facts.filter((f) => f.type === 'travelled')).toEqual([]);
 		expect(inside.facts).toContainEqual({ type: 'stood', place: 'arcade', station: 'door' });
 		expect(story.steps.path()).toEqual([
 			'story:arcade',
@@ -158,7 +159,7 @@ describe('the opening', () => {
 		const out = type(story, 'cd ..');
 		expect(story.snapshot()).toMatchObject({ beat: 'leave', place: 'hub' });
 		expect(story.where()).toMatchObject({ station: 'out', regard: 'arcade', beat: 'leave' });
-		expect(out.facts).toContainEqual({ type: 'travelled', from: 'arcade', to: 'hub' });
+		expect(out.facts.filter((f) => f.type === 'travelled')).toEqual([]);
 		// the street's tell, noticed on the way out: said once, in the log
 		const aside = out.facts.find((f) => f.type === 'said' && f.lines.length === 2);
 		expect(aside).toMatchObject({ type: 'said', show: true });
@@ -826,7 +827,7 @@ describe('directStory', () => {
 		expect(regarded).toHaveBeenLastCalledWith({ place: 'hub', thing: 'signs' });
 		story.command('cd arcade');
 		story.command('cd arcade');
-		expect(goto).toHaveBeenLastCalledWith({ from: 'hub', to: 'arcade' });
+		expect(goto).not.toHaveBeenCalled();
 		expect(stood).toHaveBeenLastCalledWith({ place: 'arcade', station: 'door' });
 		// what is done in the arcade is told, for the world and the sound to follow
 		const acted = vi.fn();
