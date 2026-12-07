@@ -10,7 +10,9 @@ const config = {
 	kit: {
 		// Plain files, so any static host can serve the site. Both pages are drawn at build
 		// time; the terminal version then runs entirely in the browser.
-		adapter: adapter({ fallback: '404.html' })
+		adapter: adapter({ fallback: '404.html' }),
+		// GitHub Pages serves a project site from /<repo>; the deploy workflow sets this
+		paths: { base: process.env.BASE_PATH ?? '' }
 	},
 	preprocess: [mdsvex({ extensions: ['.svx', '.md'] })],
 	extensions: ['.svelte', '.svx', '.md']

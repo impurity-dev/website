@@ -59,4 +59,8 @@ pnpm build
 
 You can preview the production build with `pnpm preview`.
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+## Deploying
+
+Every push to `main` runs `.github/workflows/deploy.yml`: check, lint, test, build, then publish to
+GitHub Pages. The workflow passes the site's path (`/website` for a project site) as `BASE_PATH`.
+GitHub must have **Settings → Pages → Source** set to **GitHub Actions**.

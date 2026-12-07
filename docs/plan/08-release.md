@@ -5,6 +5,9 @@
 **State:** ⬜ not started.
 **Done when:** the owner signs off. Nothing is published until asked.
 
+**Host:** GitHub Pages. `.github/workflows/deploy.yml` checks, tests and publishes every push to
+`main`.
+
 ## To do
 
 - [ ] Two non-engineers and one engineer play it.

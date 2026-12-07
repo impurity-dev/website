@@ -8,7 +8,7 @@
 | [features/](features/)          | One doc for each feature: how it works, with diagrams. |
 | [TUTORIAL.md](TUTORIAL.md)      | The spec of the opening (plan item 1).                 |
 | [machines/](machines/README.md) | The state machines and their moves, drawn in Mermaid.  |
-| [`../CLAUDE.md`](../CLAUDE.md)  | Commands, layout and the rules across features.        |
+| [`../AGENTS.md`](../AGENTS.md)  | Commands, layout and the rules across features.        |
 
 ## Features
 

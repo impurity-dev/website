@@ -39,4 +39,4 @@ First person and journey ([2](02-try-what-is-built.md), [3](03-first-person-and-
       evidence, the derived projects, combined Liberty Mutual roles, "Principal Engineer 3.5
       years after joining", Rust and Python with no job example.
 - [ ] Permission to describe current Oracle work.
-- [ ] Pick a host.
+- [x] Pick a host: GitHub Pages.

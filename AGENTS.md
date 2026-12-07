@@ -1,4 +1,4 @@
-# CLAUDE.md
+# AGENTS.md
 
 A voxel cyberpunk rendering of the owner's résumé: SvelteKit (Svelte 5 runes, Tailwind v4,
 `hacker-*` theme in `src/routes/layout.css`), a retro terminal over a WebGPU viewport, and a plain
