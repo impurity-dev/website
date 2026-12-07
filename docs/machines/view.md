@@ -1,0 +1,90 @@
+# The view and the terminal
+
+[State machines](README.md) · `app/world/entry.ts`, `app/world/walker.ts`,
+`app/world/lifecycle.ts`, `kit/identity/phases.ts`, `kit/shell/log-view.ts`
+
+## camera
+
+`resting` holds the `stance`.
+
+```mermaid
+stateDiagram-v2
+  [*] --> resting
+  resting --> jumping : a trip sets off
+  resting --> cinematic : the intro plays
+  jumping --> resting : landed
+  jumping --> cinematic : the intro plays
+  cinematic --> resting : over
+```
+
+## stance (the feet in the opening)
+
+```mermaid
+stateDiagram-v2
+  [*] --> home
+  home --> standing : stand somewhere
+  standing --> returning : stand nowhere
+  returning --> standing : stand somewhere
+  returning --> home : walked into the harbour, or nowhere to walk
+```
+
+## viewport (the 3D world's life)
+
+```mermaid
+stateDiagram-v2
+  [*] --> loading
+  loading --> ready : loaded
+  loading --> failed : failed
+  loading --> disposed : dispose
+  ready --> disposed : dispose
+  failed --> disposed : dispose
+  disposed --> [*]
+```
+
+## scan-phase (the scan's overlay)
+
+```mermaid
+stateDiagram-v2
+  [*] --> acquire
+  acquire --> analyze : next
+  analyze --> alias : next
+  alias --> granted : next
+```
+
+## log (how much of the terminal shows)
+
+```mermaid
+stateDiagram-v2
+  [*] --> folded
+  folded --> peeking : short answer or error
+  folded --> open : long answer, toggle, or open
+  folded --> peeking : back from aside
+  folded --> open : back from aside
+  peeking --> peeking : another short answer
+  peeking --> open : long answer, toggle, or open
+  peeking --> folded : expire, acted, fold, close, or aside
+  open --> folded : toggle, fold, close, aside, or acted if not the visitor's choice
+```
+
+A visitor's own `open` or fold wins and holds.
+
+## posture (the head, `engine/cameras/gesture.ts`)
+
+The visual state of the head. Every state may be left for a gesture (`act`) or let go (`clear`);
+time arrives as `tick`; a crouch is held until `release`. What cues a gesture is an event of the
+world (`app/world/cues.ts`: `ls` and the searches sweep, a take leans in, a solved puzzle lifts
+the chin).
+
+```mermaid
+stateDiagram-v2
+  [*] --> still
+  still --> gesture : act
+  gesture --> gesture : act (interrupted)
+  gesture --> still : tick, once it has lasted
+  still --> crouch : act crouch
+  crouch --> rising : release
+  rising --> still : tick, once it is up
+  gesture --> still : clear
+```
+
+`gesture` stands for `take`, `sweep`, `work`, `solved`, `dodge` and `jolt`.

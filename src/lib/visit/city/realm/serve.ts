@@ -50,6 +50,8 @@ export const serveCity = (
 	const off = [
 		// the visitor's footfalls and arrivals: the ward it stands in is the ward it is in
 		body.onStep(() => events.emit('city.step', {})),
+		// each waypoint it leaves, passes and reaches is a fact for whoever follows the visitor
+		body.onWaypoint((at) => events.emit('city.waypoint', at)),
 		body.onArrive((node) => {
 			journey?.arrived(node);
 			// the signal has done its work once you are where it led

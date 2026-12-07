@@ -1,5 +1,5 @@
 /**
- * The wards in the living lattice (see docs/PLAN.md, "Art direction"): woven spires that
+ * The wards in the living lattice (see docs/DESIGN.md, "One living lattice"): woven spires that
  * climb out of sight, masses adrift above nothing, and tendrils that reach for the next
  * ward along each street. A ward listed here has no megalith; its machines' bays hang on
  * the main spire. Each ward has its own silhouette, so you can tell where you are.
@@ -32,6 +32,11 @@ type Look = {
 	floats?: Float[];
 	/** Side branches on each tendril. */
 	branches?: number;
+	/**
+	 * Drawn in the street's voxel look (`towns.ts`): its spires and masses give way to buildings;
+	 * only its tendrils, the ways to its neighbours, stay lattice.
+	 */
+	town?: boolean;
 };
 
 /** Nothing climbs higher than this: past the cloud, it is not seen. */
@@ -39,16 +44,9 @@ const TOP = 330;
 const MAIN = 27;
 
 const LOOKS: Partial<Record<WardId, Look>> = {
-	harbour: {
-		slim: [
-			{ dx: 10, dz: -40, height: 70, radius: 9, lean: [-6, -10], ribs: 4 },
-			{ dx: 20, dz: 10, height: 100, radius: 11, lean: [8, 6], ribs: 4, bend: 5 },
-			{ dx: 6, dz: 46, height: 60, radius: 8, lean: [-4, 8], ribs: 3 }
-		],
-		floats: [{ dx: 30, dy: 70, dz: -18, radius: 12 }],
-		branches: 1
-	},
+	// the harbour is a quay in the street's voxel look: `quay.ts`
 	edge: {
+		town: true,
 		main: { height: TOP, radius: MAIN, lean: [14, -8], bend: 5, ribs: 6 },
 		slim: [
 			{ dx: 8, dz: -44, height: 260, radius: 12, lean: [-18, -24], ribs: 4 },
@@ -79,6 +77,7 @@ const LOOKS: Partial<Record<WardId, Look>> = {
 		branches: 2
 	},
 	'service-row': {
+		town: true,
 		main: {
 			height: TOP,
 			radius: MAIN,
@@ -96,6 +95,7 @@ const LOOKS: Partial<Record<WardId, Look>> = {
 		branches: 2
 	},
 	'cache-market': {
+		town: true,
 		main: { height: 230, radius: MAIN, lean: [-4, 6], bend: 4, ribs: 5 },
 		slim: [{ dx: 16, dz: 48, height: 180, radius: 10, lean: [10, 12], ribs: 4 }],
 		floats: [
@@ -192,38 +192,42 @@ const buildWardCells = (ward: WardId): Cell[] => {
 	// the main spire's west wall stands just behind the bays' faces
 	const face = cx - faceOf(ward) + BAY.size * 0.5 + 2;
 	const out: Cell[] = [];
-	if (look.main)
-		out.push(
-			...spire({
-				...look.main,
-				x: snap(face + look.main.radius),
-				z: snap(cz),
-				y0: -6,
-				seed: seedOf(ward, 1)
-			})
+	if (look.town) {
+		// buildings stand where the spires were (`towns.ts`): only the ways to its neighbours here
+	} else {
+		if (look.main)
+			out.push(
+				...spire({
+					...look.main,
+					x: snap(face + look.main.radius),
+					z: snap(cz),
+					y0: -6,
+					seed: seedOf(ward, 1)
+				})
+			);
+		(look.slim ?? []).forEach((s, i) =>
+			out.push(
+				...spire({
+					...s,
+					x: snap(face + (look.main?.radius ?? 0) + s.dx),
+					z: snap(cz + s.dz),
+					y0: -6,
+					seed: seedOf(ward, 2 + i)
+				})
+			)
 		);
-	(look.slim ?? []).forEach((s, i) =>
-		out.push(
-			...spire({
-				...s,
-				x: snap(face + (look.main?.radius ?? 0) + s.dx),
-				z: snap(cz + s.dz),
-				y0: -6,
-				seed: seedOf(ward, 2 + i)
-			})
-		)
-	);
-	(look.floats ?? []).forEach((f, i) =>
-		out.push(
-			...floating({
-				x: face + (look.main?.radius ?? 0) + f.dx,
-				y: f.dy,
-				z: cz + f.dz,
-				radius: f.radius,
-				seed: seedOf(ward, 12 + i)
-			})
-		)
-	);
+		(look.floats ?? []).forEach((f, i) =>
+			out.push(
+				...floating({
+					x: face + (look.main?.radius ?? 0) + f.dx,
+					y: f.dy,
+					z: cz + f.dz,
+					radius: f.radius,
+					seed: seedOf(ward, 12 + i)
+				})
+			)
+		);
+	}
 	// a tendril to each neighbour, with branches that wander off it
 	neighbours(ward, false).forEach((other, i) => {
 		const [ox, , oz] = placeOf(other).centre;

@@ -79,6 +79,24 @@ describe('the feet in the opening', () => {
 		expect(Math.hypot(there.position[0] - end[0], there.position[2] - end[2])).toBeLessThan(0.1);
 	});
 
+	it('starts a way of the chase where it begins even if the stand before was far from it', () => {
+		const { walker, frames } = setup();
+		walker.stance.send({ type: 'stand', station: 'mouth' });
+		frames(1);
+		walker.stance.send({ type: 'stand', station: 'run:crossing' });
+		const first = frames(0.05)!;
+		const start = runWay('run:crossing').pointOn(0).at;
+		expect(Math.hypot(first.position[0] - start[0], first.position[2] - start[2])).toBeLessThan(2);
+	});
+
+	it('runs a way of the chase from its start when it is the first place asked for', () => {
+		const { walker, frames } = setup();
+		walker.stance.send({ type: 'stand', station: 'run:crossing' });
+		const first = frames(0.05)!;
+		const start = runWay('run:crossing').pointOn(0).at;
+		expect(Math.hypot(first.position[0] - start[0], first.position[2] - start[2])).toBeLessThan(2);
+	});
+
 	it('falls off the edge and down, the eyes where the fall takes them, from its start', () => {
 		const { walker, frames } = setup();
 		walker.stance.send({ type: 'stand', station: 'falling' });

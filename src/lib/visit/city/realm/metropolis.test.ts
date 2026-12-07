@@ -37,7 +37,12 @@ describe('the wards in the living lattice', () => {
 		expect(cells.length).toBeLessThan(900_000);
 		expect(cells.some((c) => c.kind === 2)).toBe(true);
 		expect(LATTICE_WARDS).toContain('edge');
-		expect([...LATTICE_WARDS].sort()).toEqual(PLACES.map((p) => p.id).sort());
+		// every ward but those in the street's voxel look (1b: the harbour, a quay of `quay.ts`)
+		expect([...LATTICE_WARDS].sort()).toEqual(
+			PLACES.map((p) => p.id)
+				.filter((id) => id !== 'harbour')
+				.sort()
+		);
 		expect(cells.filter((c) => c.at.some((v) => v % 1.5 !== 0))).toEqual([]);
 	});
 });

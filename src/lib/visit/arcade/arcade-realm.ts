@@ -20,9 +20,10 @@ import { Turn } from '$lib/engine/effects/turn';
 import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
 import { VoxelManager } from '$lib/engine/voxels/manager';
 import { packBlocks } from '$lib/engine/voxels/town';
+import { createTraveller, groundOf } from '$lib/kit/waypoints';
 import { arcadeBlocks } from './interior';
 import { CabinetScreens } from './screens';
-import { EYES, findThing, SPOTS, STANDS, THINGS, type Spot } from './room';
+import { ARCADE_LAYOUT, EYES, findThing, SPOTS, STANDS, THINGS, type Spot } from './room';
 
 export const ARCADE_ID = 'arcade';
 
@@ -36,8 +37,9 @@ export const ARCADE_THEME: RealmTheme = {
 
 /** The room's own light while calm, which is always: its neon's base colour. */
 const NEON: Rgb = [0.9, 0.3, 1];
-/** Walking pace and how fast the head comes round, indoors. */
-const GAIT = { speed: 11, turn: 1.8 } as const;
+/** How fast the head comes round, indoors, and how fast the feet go (units a second). */
+const GAIT = { speed: 40, turn: 1.8 } as const;
+const FEET = { walk: 11, run: 22, ride: 11 } as const;
 
 /** The pose standing at a spot: the eyes over the feet, looking at what the spot is for. */
 export const standAt = (spot: Spot): Pose => {
@@ -57,6 +59,10 @@ export class ArcadeRealm implements Realm {
 	private readonly screens: CabinetScreens;
 	private spot: Spot = 'door';
 	private head: Pose = standAt('door');
+	/** The feet, on the room's waypoints (`ARCADE_LAYOUT`): they walk where the spots are. */
+	private readonly feet = createTraveller(
+		groundOf(ARCADE_LAYOUT, { id: 'arcade-feet', start: 'door', speeds: FEET })
+	);
 
 	constructor({ scene, shaders }: { scene: SceneContext; shaders: ShaderManager }) {
 		this.skin = new LatticeSkin({
@@ -89,12 +95,25 @@ export class ArcadeRealm implements Realm {
 		if (spot) {
 			if (spot !== this.spot) this.glance = undefined;
 			this.spot = spot;
+			// on foot to it, along the room's ways (turning a corner round the cabinets)
+			this.feet.go(spot);
 		}
 		if (!spot && thing !== undefined) this.glance = thing ? findThing(thing)?.at : undefined;
 	};
 
 	/** Where the visitor stands, looking at what they last looked at, or what the spot is for. */
 	private stand = (): Pose => {
+		// on the way: the eyes over the feet, looking where they go
+		if (this.feet.node !== this.spot) {
+			const [x, z] = [this.feet.at[0], this.feet.at[2]];
+			const eyes: Vec3Tuple = [x, EYES, z];
+			const ahead: Vec3Tuple = [
+				x + Math.sin(this.feet.heading) * 30,
+				EYES,
+				z + Math.cos(this.feet.heading) * 30
+			];
+			return level(eyes, ahead);
+		}
 		const pose = standAt(this.spot);
 		return this.glance ? { position: pose.position, target: this.glance } : pose;
 	};
@@ -144,11 +163,13 @@ export class ArcadeRealm implements Realm {
 		if (active) {
 			this.spot = 'door';
 			this.glance = undefined;
+			this.feet.place('door');
 			this.head = standAt('door');
 		}
 	};
 
 	update = (dt: number) => {
+		this.feet.step(dt);
 		this.head = stride(this.head, this.stand(), dt, GAIT);
 		this.skin.update(dt);
 		this.screens.update(dt);

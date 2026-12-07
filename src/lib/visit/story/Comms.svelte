@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { SKIP_BUTTONS } from '$lib/core/skips';
 	import type { Sends } from '$lib/core/messaging/channels';
 	import type { OpeningCommands } from './messages';
 	import { Portrait } from '$lib/kit/identity/ui';
@@ -49,9 +50,11 @@
 			<b>{speaker.name}</b>
 			<span class="role">{speaker.role}</span>
 			{#if active}
-				<button type="button" class="plain" onclick={() => onrun('skip tutorial')}
-					>skip to the city ▸▸</button
-				>
+				{#if SKIP_BUTTONS}
+					<button type="button" class="plain" onclick={() => onrun('skip tutorial')}
+						>skip to the city ▸▸</button
+					>
+				{/if}
 			{:else}
 				<button
 					type="button"

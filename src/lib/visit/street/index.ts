@@ -17,8 +17,10 @@ export {
 	isRun,
 	LOOK_AT,
 	ridingAt,
+	runEnds,
 	runWay,
 	standAt,
+	STREET_LAYOUT,
 	STREET_WAY,
 	type Regard,
 	type Stand

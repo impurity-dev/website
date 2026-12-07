@@ -15,6 +15,11 @@ import { allPodCells } from './pods';
 import { buildingOf, lengthOf, PLACES, placeOf, STREETS, type Street } from './plan';
 import { doorMouth, portalCells } from './portals';
 import { wardCells } from './spires';
+import { createMesh, secondsFor as secondsAt, type Leg, type Mesh } from '$lib/kit/waypoints';
+import { TOWNS, townPoints } from './towns';
+import { EDGE_STAND } from './edge-town';
+import { MARKET_STAND } from './market-town';
+import { SERVICE_STAND } from './service-town';
 import { CLEAR, deckPoint } from './streets';
 import { BUILDINGS as SECTION_BUILDINGS } from '$lib/sims/topology';
 
@@ -43,8 +48,6 @@ export const REACHABLE_DOORS: readonly string[] = Object.keys(SECTION_BUILDINGS)
 /** How high up the tower its summit is. */
 export const SUMMIT_HEIGHT = 190;
 
-export type LegKind = 'walk' | 'deck' | 'ride';
-export type Leg = { kind: LegKind; points: Vec3Tuple[] };
 export type Landmark = {
 	id: string;
 	/** What it is called, and the other names it answers to, for typing. */
@@ -62,8 +65,6 @@ export type Landmark = {
 const SUMMIT_RADIUS = 78;
 
 const dist3 = (a: Vec3Tuple, b: Vec3Tuple) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-export const lengthOfLeg = (leg: Leg) =>
-	leg.points.slice(1).reduce((n, p, i) => n + dist3(p, leg.points[i]), 0);
 
 // ── what is in the way (so a way can be made to go round it) ─────────────────
 
@@ -89,6 +90,13 @@ const solids = (): Grid => {
 			.filter((c) => c.kind !== Kind.Tendril)
 			.forEach(put);
 	[...allPodCells(), ...portalCells()].forEach(put);
+	// the wards in the street's voxel look: their buildings are as solid as spires (the decks
+	// they stand on are ground: walked on, not round)
+	for (const town of TOWNS)
+		if (WALKABLE.includes(town.ward))
+			townPoints(town)
+				.filter((at) => at[1] > GROUND)
+				.forEach((at) => put({ at } as Cell));
 	return grid;
 };
 
@@ -138,7 +146,7 @@ const plazas = new Map<WardId, Vec3Tuple>();
  * structures (some wards crowd the first place tried, and the search moves it a little round).
  */
 export const plazaOf = (ward: WardId): Vec3Tuple => {
-	const known = plazas.get(ward);
+	const known = plazas.get(ward) ?? TOWN_STANDS[ward];
 	if (known) return known;
 	const [x, , z] = placeOf(ward).centre;
 	let found: Vec3Tuple = [x - 24, GROUND, z - 8];
@@ -167,6 +175,25 @@ const slug = (text: string) =>
 		.replace(/[^a-z0-9]+/g, '-')
 		.replace(/^-|-$/g, '');
 
+/**
+ * Where you look from the stand of a ward in the street's voxel look (`towns.ts`), its spire
+ * gone: the harbour down its quay to the Edge and its door; the Edge from its deck north to its
+ * tower, the bays on its front and the Registry's door.
+ */
+export const TOWN_LOOKS: Partial<Record<WardId, Vec3Tuple>> = {
+	harbour: [-444, 30, -6],
+	edge: [-428, 40, -17],
+	'service-row': [-228, 40, -17],
+	'cache-market': [-28, 40, -17]
+};
+
+/** Where you stand in such a ward, where the search would not find a good place: the Edge's, on its deck. */
+const TOWN_STANDS: Partial<Record<WardId, Vec3Tuple>> = {
+	edge: EDGE_STAND,
+	'service-row': SERVICE_STAND,
+	'cache-market': MARKET_STAND
+};
+
 const plaza = (ward: WardId): Landmark => {
 	const w = WARDS.find((x) => x.id === ward)!;
 	const [x, , z] = placeOf(ward).centre;
@@ -176,8 +203,8 @@ const plaza = (ward: WardId): Landmark => {
 		ward,
 		at: plazaOf(ward),
 		// up the face of the ward's spire, over the water to its north: east, along the road, is
-		// the spire itself, a few paces away
-		look: [x + 6, 60, z - 44],
+		// the spire itself, a few paces away. A ward in the new look has its own (`TOWN_LOOKS`)
+		look: TOWN_LOOKS[ward] ?? [x + 6, 60, z - 44],
 		kind: 'plaza'
 	};
 };
@@ -274,12 +301,18 @@ const deckLine = (street: Street, from: WardId, head = CLEAR + 6): Vec3Tuple[] =
 const rideTo = (ward: WardId, head: Vec3Tuple): Vec3Tuple[] => {
 	const [cx, , cz] = placeOf(ward).centre;
 	const start = plazaOf(ward);
+	// a stand out on a deck (`TOWN_STANDS`) may also keep to its own distance from the centre at
+	// first, instead of being drawn in to the spire's radius, and only then swing out
+	const own = Math.max(24, Math.hypot(start[0] - cx, start[2] - cz));
+	const starts = TOWN_STANDS[ward] && own > 24 ? [24, 32, 40, own] : [24];
 	const [a0, a1] = [
 		Math.atan2(start[2] - cz, start[0] - cx),
 		Math.atan2(head[2] - cz, head[0] - cx)
 	];
 	let best: { line: Vec3Tuple[]; score: number } | undefined;
-	for (const radius of [44, 52, 60, 70, 82, 96, 112, 130, 150]) {
+	for (const [radius, r0] of [44, 52, 60, 70, 82, 96, 112, 130, 150].flatMap((r) =>
+		starts.map((s) => [r, s] as const)
+	)) {
 		for (const side of [1, -1]) {
 			// the sweep from the plaza's side of the spire to the deck's, the long way or the short
 			let sweep = a1 - a0;
@@ -291,7 +324,7 @@ const rideTo = (ward: WardId, head: Vec3Tuple): Vec3Tuple[] => {
 				const t = i / steps;
 				const eased = t * t * (3 - 2 * t);
 				const angle = a0 + sweep * t;
-				const r = 24 + (radius - 24) * Math.min(1, t * 4);
+				const r = r0 + (Math.max(radius, r0) - r0) * Math.min(1, t * 4);
 				line.push([
 					cx + Math.cos(angle) * r,
 					start[1] + (head[1] - start[1]) * eased,
@@ -487,51 +520,27 @@ export const primeLinks = (known: Link[]) => void (memo ??= known);
 /** Every leg, for drawing. */
 export const allLegs = (): Leg[] => LINKS().flatMap((l) => l.legs);
 
-/** The landmarks a route passes through, first to last, or nothing if there is no way. */
-export const hops = (from: string, to: string): string[] | undefined => {
-	if (from === to) return [from];
-	const seen = new Map<string, string[]>([[from, [from]]]);
-	const queue = [from];
-	while (queue.length) {
-		const here = queue.shift()!;
-		for (const link of LINKS()) {
-			const next = link.from === here ? link.to : link.to === here ? link.from : undefined;
-			if (!next || seen.has(next)) continue;
-			seen.set(next, [...seen.get(here)!, next]);
-			queue.push(next);
-		}
-	}
-	return seen.get(to);
-};
+let meshed: Mesh | undefined;
+/** The waypoint mesh of the city's ways (`mesh.ts`), made once from `LINKS()`. */
+export const mesh = (): Mesh => (meshed ??= createMesh(LINKS()));
 
-const reverseLegs = (legs: Leg[]): Leg[] =>
-	[...legs].reverse().map((leg) => ({ kind: leg.kind, points: [...leg.points].reverse() }));
+/** The landmarks a route passes through, first to last, or nothing if there is no way. */
+export const hops = (from: string, to: string): string[] | undefined => mesh().itinerary(from, to);
 
 /** The legs from one landmark to another along the fewest of them, or nothing if there is no way. */
 export const route = (from: string, to: string): Leg[] | undefined => {
-	if (from === to) return [];
-	const seen = new Map<string, Leg[]>([[from, []]]);
-	const queue = [from];
-	while (queue.length) {
-		const here = queue.shift()!;
-		const legs = seen.get(here)!;
-		for (const link of LINKS()) {
-			const next = link.from === here ? link.to : link.to === here ? link.from : undefined;
-			if (!next || seen.has(next)) continue;
-			seen.set(next, [...legs, ...(link.from === here ? link.legs : reverseLegs(link.legs))]);
-			queue.push(next);
-		}
-	}
-	return seen.get(to);
+	const path = mesh().itinerary(from, to);
+	return (
+		path &&
+		mesh()
+			.hopsAlong(path)
+			.flatMap((h) => h.legs)
+	);
 };
 
 /** How long a route takes, in seconds, at a pace. */
 export const secondsFor = (legs: readonly Leg[], running = false) =>
-	legs.reduce(
-		(n, leg) =>
-			n + lengthOfLeg(leg) / (leg.kind === 'ride' ? SPEED.ride : running ? SPEED.run : SPEED.walk),
-		0
-	);
+	secondsAt(legs, SPEED, running);
 
 // ── how it looks: the ways the avatar goes, drawn lightly ────────────────────
 
@@ -563,67 +572,4 @@ export const navCells = (): Cell[] => {
 			}
 	}
 	return cells.out;
-};
-
-/** Where a point is along a way, `d` units from its start, and which way it faces there. */
-export const pointAt = (
-	legs: readonly Leg[],
-	d: number
-): { at: Vec3Tuple; heading: number; kind: LegKind; leg: number; done: boolean } => {
-	let left = Math.max(0, d);
-	for (let l = 0; l < legs.length; l++) {
-		const leg = legs[l];
-		for (let i = 1; i < leg.points.length; i++) {
-			const [a, b] = [leg.points[i - 1], leg.points[i]];
-			const len = dist3(a, b);
-			if (left <= len || (l === legs.length - 1 && i === leg.points.length - 1)) {
-				const t = len ? Math.min(1, left / len) : 1;
-				return {
-					at: lerp(a, b, t),
-					heading: Math.atan2(b[0] - a[0], b[2] - a[2]),
-					kind: leg.kind,
-					leg: l,
-					done: t >= 1 && l === legs.length - 1 && i === leg.points.length - 1
-				};
-			}
-			left -= len;
-		}
-	}
-	const last = legs.at(-1)!.points.at(-1)!;
-	return { at: last, heading: 0, kind: 'walk', leg: legs.length - 1, done: true };
-};
-
-/** The legs from `d` units along a way to its end. */
-export const remaining = (legs: readonly Leg[], d: number): Leg[] => {
-	let left = d;
-	const out: Leg[] = [];
-	for (const leg of legs) {
-		const len = lengthOfLeg(leg);
-		if (left >= len) {
-			left -= len;
-			continue;
-		}
-		if (left <= 0) out.push(leg);
-		else {
-			// cut this leg where `left` falls
-			const points: Vec3Tuple[] = [];
-			let at = left;
-			for (let i = 1; i < leg.points.length; i++) {
-				const [a, b] = [leg.points[i - 1], leg.points[i]];
-				const seg = dist3(a, b);
-				if (points.length) points.push(b);
-				else if (at < seg) points.push(lerp(a, b, at / seg), b);
-				else at -= seg;
-			}
-			out.push({ kind: leg.kind, points });
-		}
-		left = 0;
-	}
-	return out;
-};
-
-/** The legs from the start of a way to `d` units along it. */
-export const upTo = (legs: readonly Leg[], d: number): Leg[] => {
-	const total = legs.reduce((n, leg) => n + lengthOfLeg(leg), 0);
-	return reverseLegs(remaining(reverseLegs([...legs]), total - d));
 };

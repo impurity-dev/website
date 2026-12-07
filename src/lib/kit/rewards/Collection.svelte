@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { SKIP_BUTTONS } from '$lib/core/skips';
 	import { evidenceFor, REWARDS, rewardFor, type Reward } from './rewards';
 	import { collection } from './collection';
 	import { errandFor, progressOf } from './errands';
@@ -58,7 +59,9 @@
 					◇ <b>{waiting.name}</b><span class="goal">: {errand.goal}</span>
 					<em>{errand.done} of {errand.need}</em>
 				</span>
-				<button type="button" onclick={() => onrun('skip reward')}>skip</button>
+				{#if SKIP_BUTTONS}
+					<button type="button" onclick={() => onrun('skip reward')}>skip</button>
+				{/if}
 			</div>
 		{/if}
 		{#if location === 'hub' || $collection.length}

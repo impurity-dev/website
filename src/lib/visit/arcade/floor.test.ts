@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ArcadeFloor, QUORUM_PHRASE, QUORUM_SECONDS, type Taught } from './floor';
+import {
+	ArcadeFloor,
+	NUDGE_SECONDS,
+	QUORUM_PHRASE,
+	QUORUM_SECONDS,
+	STUMBLES,
+	type Taught
+} from './floor';
 import { LESSON_IDS, LESSONS } from './lessons';
 import { tellDef } from './tells';
 import { RESUME } from '$lib/content/resume';
@@ -164,6 +171,66 @@ describe('the arcade’s lessons', () => {
 		// a bare skip is the tutorial's, not the floor's
 		expect(type('skip')).toBe(false);
 		expect(type('skip tutorial')).toBe(false);
+	});
+
+	it('says once, after the first line, that hint is there', () => {
+		const { type, said } = floor();
+		type('ls');
+		type('ls');
+		expect(said.filter((l) => l.includes('type hint for a nudge'))).toHaveLength(1);
+		// asking for one is its own answer
+		const asked = floor();
+		asked.type('hint');
+		asked.type('ls');
+		expect(asked.said.filter((l) => l.includes('type hint for a nudge'))).toHaveLength(1);
+	});
+
+	it('offers the next hint unasked when you go quiet, and again each time, climbing the ladder', () => {
+		const { f, type, said } = floor();
+		const tick = (dt: number) => f.offer({ type: 'tick', dt } as never);
+		type('ls');
+		const before = said.length;
+		tick(NUDGE_SECONDS - 1);
+		expect(said.length).toBe(before);
+		tick(2);
+		expect(said.at(-1)).toMatch(/^hint: /);
+		// typing resets the wait
+		type('ls');
+		const mid = said.length;
+		tick(NUDGE_SECONDS - 1);
+		expect(said.length).toBe(mid);
+		// a second nudge is the next rung, the exact line, from the lesson on offer
+		tick(NUDGE_SECONDS);
+		tick(NUDGE_SECONDS);
+		expect(said.at(-1)).toMatch(/^hint: type: /);
+	});
+
+	it('does not nudge over QUORUM’s vote, nor once every lesson is done', () => {
+		const a = floor();
+		a.f.clocked = false;
+		a.type('cd row');
+		a.type('play quorum');
+		const n = a.said.length;
+		a.f.offer({ type: 'tick', dt: NUDGE_SECONDS * 3 } as never);
+		expect(a.said.length).toBe(n);
+		const b = floor();
+		playAll(b.type);
+		const m = b.said.length;
+		b.f.offer({ type: 'tick', dt: NUDGE_SECONDS * 3 } as never);
+		expect(b.said.length).toBe(m);
+	});
+
+	it('offers a hint unasked after lines the room could not follow, and not for ones it could', () => {
+		const { type, said } = floor();
+		type('ls');
+		const base = said.filter((l) => l.startsWith('hint: ')).length;
+		for (let i = 0; i < STUMBLES - 1; i++) type('use nonsense');
+		expect(said.filter((l) => l.startsWith('hint: ')).length).toBe(base);
+		type('ls');
+		type('use nonsense');
+		expect(said.filter((l) => l.startsWith('hint: ')).length).toBe(base);
+		for (let i = 0; i < STUMBLES; i++) type('use nonsense');
+		expect(said.filter((l) => l.startsWith('hint: ')).length).toBe(base + 1);
 	});
 
 	it('leaves shell words to the shell, but notes them', () => {

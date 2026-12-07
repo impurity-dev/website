@@ -76,3 +76,51 @@ describe('a gesture of the head', () => {
 		expect(b.ahead).toBeCloseTo(a.ahead * REDUCED);
 	});
 });
+
+describe('the head’s posture machine', () => {
+	it('is still, does a gesture when told, and is still again when it is over', () => {
+		const g = new Gesturer();
+		expect(g.machine.state).toBe('still');
+		g.machine.send({ type: 'act', gesture: 'sweep' });
+		expect(g.machine.state).toBe('sweep');
+		expect(g.name).toBe('sweep');
+		g.step(LASTS.sweep + 0.1);
+		expect(g.machine.state).toBe('still');
+		expect(g.name).toBeUndefined();
+	});
+
+	it('is interrupted by another gesture, which begins from its start', () => {
+		const g = new Gesturer();
+		g.start('take');
+		g.step(1);
+		g.start('jolt');
+		expect(g.machine.state).toBe('jolt');
+		const first = g.step(0.01);
+		expect(first.ahead).toBeLessThan(0);
+		expect(Math.abs(first.ahead)).toBeLessThan(0.02);
+	});
+
+	it('holds a crouch until released, then rises out of it to still', () => {
+		const g = new Gesturer();
+		g.start('crouch');
+		g.step(5);
+		expect(g.machine.state).toBe('crouch');
+		g.release();
+		expect(g.machine.state).toBe('rising');
+		expect(g.name).toBeUndefined();
+		g.step(1);
+		expect(g.machine.state).toBe('still');
+		// a release with nothing to rise from does nothing
+		g.release();
+		expect(g.machine.state).toBe('still');
+	});
+
+	it('can be told to stop at once, from any state', () => {
+		for (const name of GESTURES) {
+			const g = new Gesturer();
+			g.start(name);
+			g.clear();
+			expect(g.machine.state, name).toBe('still');
+		}
+	});
+});

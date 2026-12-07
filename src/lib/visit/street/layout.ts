@@ -5,7 +5,7 @@
  */
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { siteAxis, STREET_SITE } from '$lib/kit/atlas';
-import { Blocks, type Frame, type MaterialId } from '$lib/engine/voxels/town';
+import { Blocks, type Frame } from '$lib/engine/voxels/town';
 
 /** Where the street is measured from, in the world (`kit/atlas`): just short of its mouth. */
 export const LANDING: Vec3Tuple = STREET_SITE.origin;
@@ -47,15 +47,18 @@ export const BORE = { half: 6.75, low: RAIL.y - 1.5, high: RAIL.y + 16.5 } as co
  */
 export const LINE = { tunnel: 105, near: 350, start: 1300, behind: 110 } as const;
 
-/** The fine cube, seen up close (a person is about eight of them tall), and the coarse one. */
-export const FINE = 0.75;
+import {
+	COARSE,
+	FINE,
+	STOREY,
+	STOREY_ROWS,
+	box,
+	putter as kitPutter,
+	type Put
+} from '$lib/engine/voxels/facade';
 
-export const COARSE = 1.5;
-
-/** A storey, in fine rows (9.75 units: a door is a little taller than a person). */
-export const STOREY_ROWS = 13;
-
-export const STOREY = STOREY_ROWS * FINE;
+/** The building kit's measures, which the street is laid in. */
+export { COARSE, FINE, STOREY, STOREY_ROWS, box, type Put };
 
 /**
  * A point of the street: `s` along it from its mouth, `u` across it (right is positive), `y`
@@ -126,48 +129,9 @@ export const PAVED = FLOOR + PAVEMENT.high;
 /** The top of the road, a cube over the floor (the sea's floor stays under it). */
 export const ROAD = FLOOR + FINE;
 
-/** A cube on the street's grid: `u` across, `y` up, `s` along. */
-export type Put = (u: number, y: number, s: number, material: MaterialId, size?: number) => void;
-
-export const putter =
-	(blocks: Blocks, seed: number, top: number): Put =>
-	(u, y, s, material, size = FINE) =>
-		blocks.add(u, y, s, size, material, seed, (y - FLOOR) / Math.max(1, top - FLOOR));
+/** Lays cubes on the street's grid, standing on its floor. */
+export const putter = (blocks: Blocks, seed: number, top: number): Put =>
+	kitPutter(blocks, seed, top, FLOOR);
 
 /** The centre of row `r` of fine cubes from the floor up. */
 export const rowY = (r: number) => FLOOR + (r + 0.5) * FINE;
-
-/** Fill a box of cubes, every slot or (`hollow`) only its outside. */
-export const box = (
-	put: Put,
-	[u0, u1]: [number, number],
-	[y0, y1]: [number, number],
-	[s0, s1]: [number, number],
-	material: MaterialId,
-	size = FINE,
-	hollow = false
-) => {
-	const steps = (a: number, b: number) => {
-		const out: number[] = [];
-		const [lo, hi] = a < b ? [a, b] : [b, a];
-		for (let v = lo + size / 2; v < hi + 1e-6; v += size) out.push(v);
-		return out;
-	};
-	const us = steps(u0, u1);
-	const ys = steps(y0, y1);
-	const ss = steps(s0, s1);
-	us.forEach((u, i) =>
-		ys.forEach((y, j) =>
-			ss.forEach((s, k) => {
-				const edge =
-					i === 0 ||
-					i === us.length - 1 ||
-					j === 0 ||
-					j === ys.length - 1 ||
-					k === 0 ||
-					k === ss.length - 1;
-				if (!hollow || edge) put(u, y, s, material, size);
-			})
-		)
-	);
-};

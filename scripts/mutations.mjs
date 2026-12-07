@@ -4,6 +4,232 @@
  */
 export const MUTATIONS = [
 	{
+		name: 'a hop walked back is not turned about',
+		file: 'src/lib/kit/waypoints/legs.ts',
+		find: '[...legs].reverse().map((leg) => ({ kind: leg.kind, points: [...leg.points].reverse() }));',
+		replace: '[...legs].map((leg) => ({ kind: leg.kind, points: [...leg.points] }));',
+		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
+	},
+	{
+		name: 'the mesh searches for the longest way',
+		file: 'src/lib/kit/waypoints/mesh.ts',
+		find: 'const here = queue.shift()!;',
+		replace: 'const here = queue.pop()!;',
+		tests: [
+			'src/lib/kit/waypoints',
+			'src/lib/visit/city/realm/avatar',
+			'src/lib/visit/city/realm/nav'
+		]
+	},
+	{
+		name: 'a waypoint passed on the way is not announced',
+		file: 'src/lib/kit/waypoints/traveller.ts',
+		find: "announce('passed', passed);",
+		replace: '',
+		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
+	},
+	{
+		name: 'the visitor does not go on along the next hop',
+		file: 'src/lib/kit/waypoints/traveller.ts',
+		find: "machine.send({ type: 'pass', into: along(journey[part].from, journey[part].to) });",
+		replace: '',
+		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
+	},
+	{
+		name: 'a way asked for by its waypoints is walked by the fewest hops instead',
+		file: 'src/lib/kit/waypoints/traveller.ts',
+		find: 'const stops = [node, ...via, goal];',
+		replace: 'const stops = [node, goal];',
+		tests: ['src/lib/kit/waypoints', 'src/lib/visit/street/waypoints']
+	},
+	{
+		name: 'hurrying changes nothing: the rate is ignored',
+		file: 'src/lib/kit/waypoints/traveller.ts',
+		find: 'const speed = (riding ? speeds.ride : running ? speeds.run : speeds.walk) * rate;',
+		replace: 'const speed = riding ? speeds.ride : running ? speeds.run : speeds.walk;',
+		tests: ['src/lib/kit/waypoints']
+	},
+	{
+		name: 'a run of the chase starts from wherever you stood, not where it begins',
+		file: 'src/lib/app/world/walker.ts',
+		find: 'else if (from && feet.node !== from) this.putAt(ground, from);',
+		replace: '',
+		tests: ['src/lib/app/world/walker']
+	},
+	{
+		name: 'the way round the end of the arcade’s row goes straight through it',
+		file: 'src/lib/visit/arcade/room.ts',
+		find: "{ from: 'claw', to: 'booth', via: [[12, 0, 36]] },",
+		replace: "{ from: 'row', to: 'booth' },",
+		tests: ['src/lib/visit/arcade/waypoints']
+	},
+	{
+		name: 'a crouch lets go of the head all at once',
+		file: 'src/lib/engine/cameras/gesture.ts',
+		find: "release: () => (name === 'crouch' ? 'rising' : undefined),",
+		replace: "release: () => (name === 'crouch' ? 'still' : undefined),",
+		tests: ['src/lib/engine/cameras/gesture']
+	},
+	{
+		name: 'a gesture cannot be interrupted by another',
+		file: 'src/lib/engine/cameras/gesture.ts',
+		find: 'act: (e) => e.gesture,',
+		replace: "act: (e) => (name === 'still' ? e.gesture : undefined),",
+		tests: ['src/lib/engine/cameras/gesture']
+	},
+	{
+		name: 'ls no longer looks round',
+		file: 'src/lib/app/world/cues.ts',
+		find: "cue({ on: 'shell.pinged', gesture: () => 'sweep' }),",
+		replace: '',
+		tests: ['src/lib/app/world/cues']
+	},
+	{
+		name: 'what is seen no longer jolts the head',
+		file: 'src/lib/app/world/cues.ts',
+		find: "what === 'seen' || what === 'scare'",
+		replace: "what === 'never'",
+		tests: ['src/lib/app/world/cues']
+	},
+	{
+		name: 'Service Row’s bays hang on nothing',
+		file: 'src/lib/visit/city/realm/service-town.ts',
+		find: '	brackets(blocks);\n',
+		replace: '',
+		tests: ['src/lib/visit/city/realm/towns']
+	},
+	{
+		name: 'Service Row’s gantry goes nowhere',
+		file: 'src/lib/visit/city/realm/service-town.ts',
+		find: '	gantry(blocks);\n',
+		replace: '',
+		tests: ['src/lib/visit/city/realm/towns']
+	},
+	{
+		name: 'Service Row’s stack stands over its bays',
+		file: 'src/lib/visit/city/realm/service-town.ts',
+		find: "front: WEST - faceOf('service-row') + BAY.size * 0.5 + 5.5,",
+		replace: "front: WEST - faceOf('service-row') - 8,",
+		tests: [
+			'src/lib/visit/city/realm/towns',
+			'src/lib/visit/city/realm/nav',
+			'src/lib/visit/city/realm/terrain'
+		]
+	},
+	{
+		name: 'Service Row’s sheds close the way east from its stand',
+		file: 'src/lib/visit/city/realm/service-town.ts',
+		find: 'row: { front: 6, s0: 44,',
+		replace: 'row: { front: 6, s0: 30,',
+		tests: ['src/lib/visit/city/realm/nav', 'src/lib/visit/city/realm/terrain']
+	},
+	{
+		name: 'Cache Market’s bays hang on nothing',
+		file: 'src/lib/visit/city/realm/market-town.ts',
+		find: '	brackets(blocks);\n',
+		replace: '',
+		tests: ['src/lib/visit/city/realm/towns']
+	},
+	{
+		name: 'Cache Market’s footbridge goes nowhere',
+		file: 'src/lib/visit/city/realm/market-town.ts',
+		find: '	gantry(blocks);\n',
+		replace: '',
+		tests: ['src/lib/visit/city/realm/towns']
+	},
+	{
+		name: 'Cache Market’s hall stands over its bays',
+		file: 'src/lib/visit/city/realm/market-town.ts',
+		find: "front: WEST - faceOf('cache-market') + BAY.size * 0.5 + 5.5,",
+		replace: "front: WEST - faceOf('cache-market') - 8,",
+		tests: ['src/lib/visit/city/realm/towns', 'src/lib/visit/city/realm/nav']
+	},
+	{
+		name: 'a ride from a deck is drawn in to the spire’s radius first',
+		file: 'src/lib/visit/city/realm/nav.ts',
+		find: '[24, 32, 40, own] : [24]',
+		replace: '[24] : [24]',
+		tests: ['src/lib/visit/city/realm/nav', 'src/lib/visit/city/realm/terrain']
+	},
+	{
+		name: 'the walking map walks round the decks it walks on',
+		file: 'src/lib/visit/city/realm/nav.ts',
+		find: '.filter((at) => at[1] > GROUND)',
+		replace: '.filter((at) => at[1] > -100)',
+		tests: ['src/lib/visit/city/realm/nav', 'src/lib/visit/city/realm/terrain']
+	},
+	{
+		name: 'the Edge’s stand is found by searching again',
+		file: 'src/lib/visit/city/realm/nav.ts',
+		find: 'const known = plazas.get(ward) ?? TOWN_STANDS[ward];',
+		replace: 'const known = plazas.get(ward);',
+		tests: ['src/lib/visit/city/realm/towns']
+	},
+	{
+		name: 'the Edge keeps its spire under the buildings',
+		file: 'src/lib/visit/city/realm/spires.ts',
+		find: '	if (look.town) {',
+		replace: '	if (false) {',
+		tests: ['src/lib/visit/city/realm/towns']
+	},
+	{
+		name: 'the bays hang on nothing',
+		file: 'src/lib/visit/city/realm/edge-town.ts',
+		find: '	brackets(blocks);\n',
+		replace: '',
+		tests: ['src/lib/visit/city/realm/towns']
+	},
+	{
+		name: 'the Edge’s tower stands over its bays',
+		file: 'src/lib/visit/city/realm/edge-town.ts',
+		find: "front: WEST - faceOf('edge') + BAY.size * 0.5 + 5.5,",
+		replace: "front: WEST - faceOf('edge') - 8,",
+		tests: [
+			'src/lib/visit/city/realm/towns',
+			'src/lib/visit/city/realm/nav',
+			'src/lib/visit/city/realm/terrain'
+		]
+	},
+	{
+		name: 'the walking map walks through buildings',
+		file: 'src/lib/visit/city/realm/nav.ts',
+		find: '.filter((at) => at[1] > GROUND)',
+		replace: '.filter(() => false)',
+		tests: [
+			'src/lib/visit/city/realm/towns',
+			'src/lib/visit/city/realm/nav',
+			'src/lib/visit/city/realm/terrain'
+		]
+	},
+	{
+		name: 'the quay crowds the way in',
+		file: 'src/lib/visit/city/realm/quay.ts',
+		find: '\tnorth: 16,',
+		replace: '\tnorth: 5,',
+		tests: ['src/lib/visit/city/realm/quay']
+	},
+	{
+		name: 'the quay is all one height',
+		file: 'src/lib/visit/city/realm/quay.ts',
+		find: 'if (storeys === last) storeys = storeys === 5 ? 3 : storeys + 1;',
+		replace: 'storeys = 3;',
+		tests: ['src/lib/visit/city/realm/quay']
+	},
+	{
+		name: 'the quay is drawn mirrored',
+		file: 'src/lib/visit/city/realm/quay.ts',
+		find: '\tx: [0, 0, -1],',
+		replace: '\tx: [0, 0, 1],',
+		tests: ['src/lib/visit/city/realm/quay']
+	},
+	{
+		name: 'the harbour stares at a wall again',
+		file: 'src/lib/visit/city/realm/nav.ts',
+		find: 'look: TOWN_LOOKS[ward] ?? [x + 6, 60, z - 44],',
+		replace: 'look: [x + 6, 60, z - 44],',
+		tests: ['src/lib/visit/city/realm/quay', 'src/lib/visit/city/realm/towns']
+	},
+	{
 		name: 'the city stands on the line out in the country',
 		file: 'src/lib/kit/atlas/index.ts',
 		find: '\treturn Math.min(circle, corridor);',
@@ -784,8 +1010,8 @@ export const MUTATIONS = [
 	{
 		name: 'a run starts at its goal, not where it begins',
 		file: 'src/lib/app/world/walker.ts',
-		find: 'const before = this.walk ?? { s: from ?? goal, walked: 0 };',
-		replace: 'const before = this.walk ?? { s: goal, walked: 0 };',
+		find: 'if (this.ground !== ground) this.putAt(ground, from ?? goal);',
+		replace: 'if (this.ground !== ground) this.putAt(ground, goal);',
 		tests: ['src/lib/app/world/walker']
 	},
 	{
@@ -1941,7 +2167,7 @@ export const MUTATIONS = [
 	{
 		name: 'a ride can be stopped half way',
 		file: 'src/lib/visit/city/realm/avatar.ts',
-		find: "if (!machine.is('walking') || !target) return false;",
+		find: "if (this.state !== 'walking' || !target) return false;",
 		replace: 'if (!target) return false;',
 		tests: ['src/lib/visit/city/realm/avatar']
 	},
@@ -2292,7 +2518,7 @@ export const MUTATIONS = [
 	{
 		name: 'landmarks passed are forgotten',
 		file: 'src/lib/visit/city/realm/avatar.ts',
-		find: 'if (passed) safe = passed.id;',
+		find: 'safe = passed;',
 		replace: '',
 		tests: ['src/lib/visit/city/realm/avatar']
 	},
@@ -2736,8 +2962,8 @@ export const MUTATIONS = [
 	{
 		name: 'nowhere new can be named while walking',
 		file: 'src/lib/visit/city/realm/avatar.ts',
-		find: 'const between = stranded ?? (target && { from: origin, to: target, legs, travelled });',
-		replace: 'const between = stranded;',
+		find: 'const between = !node && journey.length;',
+		replace: 'const between = 0;',
 		tests: ['src/lib/visit/city/realm/avatar']
 	},
 	{
@@ -2911,8 +3137,8 @@ export const MUTATIONS = [
 	{
 		name: 'the walk home is as slow as it likes',
 		file: 'src/lib/app/world/walker.ts',
-		find: 'this.homePace ??= Math.max(PACE, (CAUSEWAY.length - this.walk.s) / HOMEWARD);',
-		replace: 'this.homePace ??= PACE;',
+		find: '(told.ok ? Math.max(1, told.seconds / HOMEWARD) : 1) *',
+		replace: '(told.ok ? 1 : 1) *',
 		tests: ['src/lib/app/world']
 	},
 	{
@@ -3102,8 +3328,9 @@ export const MUTATIONS = [
 	{
 		name: 'the feet walk the street on the water',
 		file: 'src/lib/app/world/walker.ts',
-		find: '\t\t\t\t\tway: STREET_WAY,\n\t\t\t\t\t// falling never walks',
-		replace: '\t\t\t\t\tway: CAUSEWAY,\n\t\t\t\t\t// falling never walks',
+		find: "return { ground: 'street', goal: stand === 'falling' ? 'mouth' : stand, eyes: STREET_EYES };",
+		replace:
+			"return { ground: 'shore', goal: stand === 'falling' ? 'mouth' : stand, eyes: STREET_EYES };",
 		tests: ['src/lib/app/world']
 	},
 	{

@@ -6,7 +6,8 @@
  * Pure: the city draws what this says.
  */
 import { CELL, Kind, type Cell } from '$lib/engine/voxels/lattice';
-import { lengthOfLeg, route, WAYS, type Leg } from './nav';
+import { lengthOfLeg, type Leg } from '$lib/kit/waypoints';
+import { route, WAYS } from './nav';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 
 export type Tile = { cell: Cell; /** How far along the way, in units. */ d: number };

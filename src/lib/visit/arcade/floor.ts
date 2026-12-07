@@ -27,6 +27,12 @@ export const QUORUM_PHRASE = (() => {
 /** Seconds QUORUM waits for a vote before letting it go (never a failure: it lapses, as a skip). */
 export const QUORUM_SECONDS = 20;
 
+/** Seconds of quiet before the floor offers the lesson's next hint unasked, and again each time. */
+export const NUDGE_SECONDS = 25;
+
+/** Lines in a row the room could not follow before the floor offers a hint unasked. */
+export const STUMBLES = 2;
+
 /** QUORUM waiting for your vote: the phrase, and seconds left (none: no clock, for reduced motion). */
 export type Vote = { phrase: string; left: number | undefined };
 
@@ -76,6 +82,11 @@ export class ArcadeFloor implements Part {
 	private looks = new Map<string, number>();
 	/** Who the visitor is (the scan's alias), for what IRIS prints. */
 	private alias = 'GUEST';
+	/** Seconds since the visitor last typed, and lines in a row the room could not follow. */
+	private quiet = 0;
+	private stumbled = 0;
+	/** Whether the visitor has been told that `hint` is there. */
+	private introduced = false;
 
 	constructor(
 		report: (response: Response<Spot, Floor>) => void,
@@ -161,6 +172,9 @@ export class ArcadeFloor implements Part {
 		this.cleared = new Set();
 		this.facts = { looked: [], played: [], visited: [], asked: [], helped: false, joined: false };
 		this.vote = undefined;
+		this.quiet = 0;
+		this.stumbled = 0;
+		this.introduced = false;
 		this.room.start();
 		this.lessons.start();
 	};
@@ -181,14 +195,18 @@ export class ArcadeFloor implements Part {
 		if (!this.room.machine.running) return false;
 		// time passes for QUORUM's clock, and for everything else as well
 		if (event.type === 'tick') {
-			this.wait((event as { dt: number }).dt);
+			const dt = (event as { dt: number }).dt;
+			this.wait(dt);
+			this.hush(dt);
 			return false;
 		}
 		if (event.type !== 'input') return false;
 		const { line, via } = event as Offered;
 		const [name = '', ...args] = line.trim().toLowerCase().split(/\s+/);
+		this.quiet = 0;
 		const taken = this.hear(name, args, line, via);
 		this.judge();
+		if (!this.introduced && name !== 'hint') this.introduce();
 		return taken;
 	};
 
@@ -244,6 +262,9 @@ export class ArcadeFloor implements Part {
 		if (taken && r && !r.error)
 			this.notice({ name, args, spot: this.room.spot, walked: this.room.spot !== from });
 		if (taken && r) {
+			// a line the room could not follow, again and again: a hint, unasked
+			this.stumbled = r.error ? this.stumbled + 1 : 0;
+			if (this.stumbled >= STUMBLES) this.nudge();
 			if (name === 'look' && r.regard && !r.error) this.note('looked', r.regard);
 			if (r.deed?.verb === 'play') {
 				this.note('played', r.deed.thing);
@@ -302,6 +323,36 @@ export class ArcadeFloor implements Part {
 		}
 		if (moment.name === 'cat' && thing === 'strip')
 			this.teach({ type: 'said', lines: [`printed small along the edge: ${this.alias}`] });
+	};
+
+	/** Said once, after the first line: that `hint` is there, and that the floor will offer one. */
+	private introduce = () => {
+		this.introduced = true;
+		this.teach({
+			type: 'said',
+			lines: [
+				'(stuck? type hint for a nudge, and again for the exact line. go quiet for a while and I will offer one.)'
+			]
+		});
+	};
+
+	/** Time without a line typed: past `NUDGE_SECONDS` the lesson's next hint is offered unasked. */
+	private hush = (dt: number) => {
+		if (this.vote || this.lessons.state === 'done') {
+			this.quiet = 0;
+			return;
+		}
+		this.quiet += dt;
+		if (this.quiet >= NUDGE_SECONDS) this.nudge();
+	};
+
+	/** The lesson's next hint, said unasked (the ladder climbs as it does for `hint`). */
+	private nudge = () => {
+		this.quiet = 0;
+		this.stumbled = 0;
+		const lesson = this.lessons.state;
+		if (lesson === 'done' || this.vote) return;
+		this.teach({ type: 'said', lines: [`hint: ${this.puzzles[lesson].hint()}`] });
 	};
 
 	/** QUORUM's clock: down it runs, and at nothing the vote lapses, as gently as a skip. */

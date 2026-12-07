@@ -31,6 +31,7 @@ import type { ShaderManager } from '$lib/engine/shaders/manager';
 import { VoxelManager } from '$lib/engine/voxels/manager';
 import { lerp3, type Random } from '$lib/engine/voxels/shapes';
 import { groundCells, wreckCells } from '$lib/visit/later/world';
+import { TOWNS, townCubes } from './towns';
 import { OURS, Turn, type Mood } from '$lib/engine/effects/turn';
 import { live, type Live } from '$lib/sims/system';
 import type { Aim } from '$lib/kit/shell';
@@ -204,6 +205,8 @@ export class CityRealm implements Realm {
 	private lotsDrawn = false;
 	/** The wreckage the opening hides behind, out on the water west of the harbour. */
 	private readonly cover: LatticeSkin;
+	/** The wards in the street's voxel look (`towns.ts`): the harbour's quay, the Edge. */
+	private readonly towns: { ward: WardId; skin: LatticeSkin }[];
 	/** The platform and causeway: ground we made, drawn in our colour. */
 	private readonly ground: LatticeSkin;
 	/** How far the world has turned, from the tower out. */
@@ -378,6 +381,20 @@ export class CityRealm implements Realm {
 			name: 'city-cover',
 			sway: 3
 		});
+		this.towns = TOWNS.map((town) => ({
+			ward: town.ward,
+			skin: new LatticeSkin({
+				scene,
+				shaders,
+				voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+				cells: townCubes(town),
+				accent: [1, 0.04, 0.07],
+				calm: [0.25, 0.85, 1],
+				name: `city-town-${town.ward}`,
+				shader: 'town',
+				sway: 4
+			})
+		}));
 		this.ground = new LatticeSkin({
 			scene,
 			shaders,
@@ -433,6 +450,7 @@ export class CityRealm implements Realm {
 			this.marks,
 			this.lots,
 			this.cover,
+			...this.towns.map((t) => t.skin),
 			this.ground,
 			this.rain,
 			...this.districts,
@@ -545,6 +563,7 @@ export class CityRealm implements Realm {
 	/** Every lattice skin of the city: what is undone together and turns together. */
 	private skins = (): LatticeSkin[] => [
 		this.cover,
+		...this.towns.map((t) => t.skin),
 		this.ground,
 		...this.districts.flatMap((d) => d.skins()),
 		this.lattice,
@@ -692,6 +711,7 @@ export class CityRealm implements Realm {
 		this.marks.setActive(active);
 		this.lots.setActive(active);
 		this.cover.setActive(active && wardsNear(this.here).has('harbour'));
+		for (const t of this.towns) t.skin.setActive(active && wardsNear(this.here).has(t.ward));
 		this.ground.setActive(active && wardsNear(this.here).has('harbour'));
 		for (const d of this.districts) d.setActive(active && wardsNear(this.here).has(d.ward));
 		this.roads.forEach((r) => r.skin.setActive(active));
@@ -797,6 +817,7 @@ export class CityRealm implements Realm {
 		this.lots.update(dt);
 		this.showLots(dt);
 		this.cover.update(dt);
+		for (const t of this.towns) t.skin.update(dt);
 		this.ground.update(dt);
 		for (const d of this.districts) d.update(dt);
 		this.ocean.setHole(this.districts.map((d) => d.hole?.()).find((h) => h));
@@ -857,6 +878,7 @@ export class CityRealm implements Realm {
 		this.near = key;
 		// the wreckage is only there to hide behind on the way in
 		this.cover.setActive(this.active && near.has('harbour'));
+		for (const t of this.towns) t.skin.setActive(this.active && near.has(t.ward));
 		this.ground.setActive(this.active && near.has('harbour'));
 		for (const d of this.districts) d.setActive(this.active && near.has(d.ward));
 		const wanted = (skin: LatticeSkin, ...wards: WardId[]) => {

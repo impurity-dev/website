@@ -33,7 +33,7 @@ const STATIC_FILES: Record<string, string[]> = {
 	'/etc/hostname': ['harbour'],
 	'/etc/lift.unit': [
 		'[Unit]',
-		'Description=the lift on Edge: carries you up the spire',
+		'Description=the lift on Edge: carries you up past the tower',
 		'Requires=power.service',
 		'',
 		'[Service]',
@@ -116,7 +116,7 @@ const UNITS: Record<string, UnitDef> = {
 		requires: ['power'],
 		journal: ({ active }) =>
 			active.has('lift')
-				? ['lift: running. the car is at the foot of the spire.']
+				? ['lift: running. the car is at the foot of the tower.']
 				: [
 						'lift: start requested',
 						'lift: Requires=power.service, which is not running',

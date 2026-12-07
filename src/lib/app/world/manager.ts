@@ -14,6 +14,7 @@ import type { Place, Station } from '$lib/visit/story';
 import type { Regard } from '$lib/visit/street';
 import { WORLD_MOOD, type Atmosphere } from '../atmosphere';
 import type { Messaging } from '../messages';
+import { cueHead } from './cues';
 import { createLifecycle } from './lifecycle';
 import { DisposableManager } from '$lib/engine/shared/disposable';
 
@@ -83,22 +84,10 @@ export class ViewportManager {
 			events.on('atmosphere.changed', ({ to }) => this.controller.setMood(WORLD_MOOD[to])),
 			// with no body to be seen, the head is how a typed thing is seen to be done
 			commands.handle('world.gesture', ({ name }) => this.controller.gesture(name)),
-			events.on('rewards.taken', () => this.controller.gesture('take')),
-			events.on('hub.worked', () => this.controller.gesture('work')),
-			events.on('hub.solved', ({ toward }) => {
-				this.controller.gesture('solved');
-				this.controller.glance(toward);
-			}),
-			events.on('watcher.acted', ({ what }) => {
-				if (what === 'evaded' || what === 'escaped') this.controller.gesture('dodge');
-				if (what === 'seen' || what === 'scare') this.controller.gesture('jolt');
-			}),
+			...cueHead(events, controller),
 			events.on('shell.aimed', (aim) => this.controller.aim(aim)),
 			events.on('shell.viewed', (view) => this.controller.lookAt(view)),
-			events.on('shell.pinged', (ping) => {
-				this.controller.ping(ping);
-				this.controller.gesture('sweep');
-			}),
+			events.on('shell.pinged', (ping) => this.controller.ping(ping)),
 			events.on('city.signalled', ({ way }) => this.controller.setSignal(way?.from, way?.to)),
 			events.on('city.viewed', ({ ward, looking }) =>
 				this.controller.cityView(looking ? ward : undefined)

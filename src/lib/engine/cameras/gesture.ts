@@ -3,6 +3,7 @@
  * sweeps to see what is here, ducks, or is jolted. With no body drawn, this is how a typed
  * action is seen to be done. Pure: a name and a time in, a movement of the head out.
  */
+import { Machine, type StateDef } from '$lib/core/machine';
 import type { Pose } from './director';
 import { bearing, looking } from './head';
 import type { Vec3Tuple } from '../shared/math';
@@ -86,42 +87,82 @@ export const moved = (pose: Pose, motion: Motion, height: number): Pose => {
 	return looking(position, yaw + motion.yaw, pitch + motion.pitch, reach);
 };
 
-/** The gesture being made, if any. */
-export class Gesturer {
-	private current: { name: GestureName; time: number } | undefined;
-	/** A crouch on its way back up: how long it has been rising. */
-	private rising: number | undefined;
+/** What the head is doing: nothing, a gesture, or (a crouch let go) getting up out of it. */
+export type Posture = 'still' | GestureName | 'rising';
 
-	get name() {
-		return this.rising === undefined ? this.current?.name : undefined;
+export type PostureInput =
+	/** Do a gesture, whatever was being done. */
+	| { type: 'act'; gesture: GestureName }
+	/** The feet have set off: up out of a crouch. */
+	| { type: 'release' }
+	/** Time passes. */
+	| { type: 'tick'; dt: number }
+	/** Nothing, now. */
+	| { type: 'clear' };
+
+/**
+ * The visual state of the head, a machine: `still`, a state for each gesture, and `rising` out of
+ * a crouch. What moves it is an event (act, release, tick, clear), so anything that happens in
+ * the world can be a cue for one by sending `act`; the pose is sampled from the state and how
+ * long it has lasted.
+ */
+export class Gesturer {
+	readonly machine: Machine<Posture, PostureInput>;
+	/** Seconds in the state now. */
+	private time = 0;
+
+	constructor() {
+		const all: Posture[] = ['still', ...GESTURES, 'rising'];
+		const base = (name: Posture): StateDef<Posture, PostureInput> => ({
+			// anything may be interrupted by a gesture of its own, or let go
+			to: all,
+			enter: () => (this.time = 0),
+			on: {
+				act: (e) => e.gesture,
+				clear: () => (name === 'still' ? undefined : 'still'),
+				release: () => (name === 'crouch' ? 'rising' : undefined),
+				tick: (e) => {
+					this.time += e.dt;
+					if (name === 'still') return;
+					if (name === 'rising') return this.time >= DOWN ? 'still' : undefined;
+					return this.time >= LASTS[name] ? 'still' : undefined;
+				}
+			}
+		});
+		this.machine = new Machine<Posture, PostureInput>({
+			id: 'posture',
+			initial: 'still',
+			states: Object.fromEntries(all.map((name) => [name, base(name)])) as Record<
+				Posture,
+				StateDef<Posture, PostureInput>
+			>
+		});
+		this.machine.start();
 	}
 
-	start = (name: GestureName) => {
-		this.current = { name, time: 0 };
-		this.rising = undefined;
-	};
+	/** The gesture being made, if any (none while getting up out of a crouch). */
+	get name(): GestureName | undefined {
+		const state = this.machine.state;
+		return state === 'still' || state === 'rising' ? undefined : state;
+	}
+
+	start = (gesture: GestureName) => void this.machine.send({ type: 'act', gesture });
 
 	/** The feet have set off: up out of a crouch. */
-	release = () => {
-		if (this.current?.name === 'crouch') this.rising ??= 0;
-	};
+	release = () => void this.machine.send({ type: 'release' });
 
-	clear = () => {
-		this.current = undefined;
-		this.rising = undefined;
-	};
+	clear = () => void this.machine.send({ type: 'clear' });
 
 	step = (dt: number, reduced = false): Motion => {
-		if (!this.current) return STILL;
-		this.current.time += dt;
-		const { name, time } = this.current;
-		let motion = sample(name, time);
-		if (this.rising !== undefined) {
-			this.rising += dt;
-			const left = Math.max(0, 1 - this.rising / DOWN);
-			motion = { ...motion, rise: motion.rise * left, pitch: motion.pitch * left };
-			if (!left) this.clear();
-		} else if (time >= LASTS[name]) this.clear();
+		// the motion is that of the moment before the tick ends it, so a gesture's last frame is seen
+		this.machine.send({ type: 'tick', dt });
+		const state = this.machine.state;
+		let motion = STILL;
+		if (state === 'rising') {
+			const left = Math.max(0, 1 - this.time / DOWN);
+			const down = sample('crouch', DOWN);
+			motion = { ...STILL, rise: down.rise * left, pitch: down.pitch * left };
+		} else if (state !== 'still') motion = sample(state, this.time);
 		if (!reduced) return motion;
 		return Object.fromEntries(
 			Object.entries(motion).map(([key, value]) => [key, value * REDUCED])

@@ -64,7 +64,7 @@ const lift: PuzzleSpec<HubWorld> = {
 				w.seen.has('/etc/lift.unit') ||
 				w.seen.has('status:lift') ||
 				w.seen.has('journal:lift'),
-			say: 'The way on from Edge is up the spire, by the lift. It does not move. Ask the machine why: units are services, and each keeps a log.',
+			say: 'The way on from Edge is up past the tower, by the lift. It does not move. Ask the machine why: units are services, and each keeps a log.',
 			hints: [
 				'systemctl status lift says how the lift is doing.',
 				'cat /var/log/lift.log, or journalctl -u lift, says what it is waiting for.'

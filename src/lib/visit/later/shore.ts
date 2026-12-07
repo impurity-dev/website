@@ -7,6 +7,7 @@
 import { CELL, Cells, Kind, snap, type Cell } from '$lib/engine/voxels/lattice';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { wayThrough } from '$lib/engine/cameras/way';
+import { layout } from '$lib/kit/waypoints';
 
 /** The height of the feet over the sea (the city's own ground), and of the eyes over the feet. */
 export const FEET = 5.6;
@@ -29,6 +30,25 @@ export const SHORE: Record<ShoreId, Vec3Tuple> = {
 /** Walking it, buoy to harbour. */
 export const CAUSEWAY = wayThrough(SHORE_IDS, SHORE);
 export const SHORE_LENGTH = CAUSEWAY.length;
+
+/**
+ * The causeway as waypoints (`kit/waypoints`): the visitor walks it from place to place, a way
+ * between each neighbour. Move a place in `SHORE` and the walk follows.
+ */
+export const SHORE_LAYOUT = layout({
+	waypoints: Object.fromEntries(
+		SHORE_IDS.map((id, i) => {
+			const [at, next] = [SHORE[id], SHORE[SHORE_IDS[Math.min(i + 1, SHORE_IDS.length - 1)]]];
+			// looking on along the way, out to sea at its end
+			const look: Vec3Tuple =
+				i === SHORE_IDS.length - 1
+					? [2 * at[0] - SHORE.wheel[0], at[1], 2 * at[2] - SHORE.wheel[2]]
+					: next;
+			return [id, { at, look }];
+		})
+	) as Record<ShoreId, { at: Vec3Tuple; look: Vec3Tuple }>,
+	ways: SHORE_IDS.slice(1).map((to, i) => ({ from: SHORE_IDS[i], to }))
+});
 
 /** How wide the causeway is, in cells either side of its middle. */
 const HALF = 2;

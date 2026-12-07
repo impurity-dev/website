@@ -12,6 +12,7 @@ import { RESUME } from '$lib/content/resume';
 import { JUKEBOX } from '$lib/kit/audio';
 import { QUORUM_CARD, SAVE_TEXT, SCORE_INITIALS } from './hidden';
 import type { Thing as PlaceThing } from '$lib/kit/explore';
+import { layout, type Route } from '$lib/kit/waypoints';
 
 export const SPOTS = ['door', 'wall', 'change', 'row', 'claw', 'booth', 'counter', 'back'] as const;
 export type Spot = (typeof SPOTS)[number];
@@ -41,6 +42,31 @@ export const STANDS: Record<Spot, { feet: Vec3Tuple; faces: Vec3Tuple }> = {
 	counter: { feet: [16, 0, 10], faces: [16, 4, 1] },
 	back: { feet: [-14, 0, 45], faces: [-14, 6, 56] }
 };
+
+/**
+ * The ways between the spots, as the feet walk them (the row of cabinets and the walls are in
+ * the way, so some go round: `via`). Each is walkable either way; a spot with no way to another
+ * is walked to through the others. Move a spot above, or a turn here, and the walk follows.
+ */
+const ROUTES: readonly Route[] = [
+	{ from: 'door', to: 'change' },
+	{ from: 'change', to: 'counter' },
+	{ from: 'change', to: 'row' },
+	{ from: 'row', to: 'wall' },
+	{ from: 'row', to: 'claw' },
+	// round the end of the row, never through the cabinets
+	{ from: 'claw', to: 'booth', via: [[12, 0, 36]] },
+	{ from: 'wall', to: 'back', via: [[-14, 0, 36]] },
+	{ from: 'booth', to: 'back', via: [[-4, 0, 44]] }
+];
+
+/** The room's spots as waypoints (`kit/waypoints`): where the feet stand, and what the eyes rest on. */
+export const ARCADE_LAYOUT = layout({
+	waypoints: Object.fromEntries(
+		SPOTS.map((s) => [s, { at: STANDS[s].feet, look: STANDS[s].faces }])
+	) as Record<Spot, { at: Vec3Tuple; look: Vec3Tuple }>,
+	ways: ROUTES
+});
 
 /** The cabinets in the row, left to right as you face them. */
 export const CABINETS = [

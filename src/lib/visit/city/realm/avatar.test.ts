@@ -220,3 +220,60 @@ describe('told somewhere else while on the way', () => {
 		twice.at.forEach((v, i) => expect(v).toBeCloseTo(once.at[i], 0));
 	});
 });
+
+describe('the waypoint machine', () => {
+	it('is a place at a waypoint, a hop along the mesh, and a halt part way along one', () => {
+		const a = createAvatar();
+		expect(a.machine.state).toBe('at:plaza:harbour');
+		a.go('service-row');
+		// the first hop of the way
+		expect(a.machine.state).toBe('along:plaza:harbour>plaza:edge');
+		run(a, 3);
+		expect(a.stop()).toBe(true);
+		expect(a.machine.state).toBe('halted:plaza:harbour>plaza:edge');
+		// turned back, it is going along the same hop the other way
+		a.go('harbour');
+		expect(a.machine.state).toBe('along:plaza:edge>plaza:harbour');
+		run(a, 30);
+		expect(a.machine.state).toBe('at:plaza:harbour');
+	});
+
+	it('goes on along each hop in turn, and stands at the waypoint it was for', () => {
+		const a = createAvatar();
+		const seen: string[] = [];
+		a.machine.onChange(({ to }) => seen.push(to));
+		a.go('service-row');
+		run(a, 80);
+		expect(seen.filter((s) => s.startsWith('along:'))).toEqual([
+			'along:plaza:harbour>plaza:edge',
+			'along:plaza:edge>plaza:service-row'
+		]);
+		expect(seen.at(-1)).toBe('at:plaza:service-row');
+	});
+
+	it('tells whoever listens of each waypoint it leaves, passes and reaches', () => {
+		const a = createAvatar();
+		const told: string[] = [];
+		a.onWaypoint(({ kind, node }) => told.push(`${kind} ${node}`));
+		a.go('service-row');
+		run(a, 80);
+		expect(told).toEqual([
+			'departed plaza:harbour',
+			'passed plaza:edge',
+			'arrived plaza:service-row'
+		]);
+	});
+
+	it('is put at any waypoint from anywhere, and can only set off along a hop that exists', () => {
+		const a = createAvatar();
+		a.go('edge');
+		run(a, 2);
+		a.place('plaza:cache-market');
+		expect(a.machine.state).toBe('at:plaza:cache-market');
+		const graph = a.machine.graph();
+		// the harbour has a hop to the edge and none to the service row: no jumping over it
+		expect(graph['at:plaza:harbour']).toContain('along:plaza:harbour>plaza:edge');
+		expect(graph['at:plaza:harbour']).not.toContain('along:plaza:harbour>plaza:service-row');
+		expect(() => a.machine.go('along:plaza:harbour>plaza:service-row')).toThrow(/invalid/);
+	});
+});

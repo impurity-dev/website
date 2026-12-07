@@ -1,0 +1,174 @@
+# The opening
+
+[State machines](README.md) · `visit/breakin/intrusion.ts`, `visit/story/`, `visit/arcade/floor.ts`,
+`kit/explore/explorer.ts`, `kit/puzzle/puzzle.ts`
+
+## intrusion (the break-in)
+
+A stage per thing to type. `skip` goes straight to `biometric` from any stage.
+
+```mermaid
+stateDiagram-v2
+  [*] --> cold
+  cold --> link : boot
+  link --> recon : line works
+  recon --> loot : line works
+  loot --> login : line works
+  login --> password : line works
+  password --> uplink : line works
+  uplink --> biometric : line works
+  cold --> biometric : skip
+  link --> biometric : skip
+  recon --> biometric : skip
+  loot --> biometric : skip
+  login --> biometric : skip
+  password --> biometric : skip
+  biometric --> [*] : the identity scan takes over
+```
+
+## story: the beats, in order
+
+The machine is called `story`; it is the child of the `opening` scene. Each beat moves on by its
+own clock, by the word it asks for, or by the place inside it.
+
+```mermaid
+stateDiagram-v2
+  direction TB
+  state "1. The tutorial" as tutorial {
+    [*] --> ride
+    ride --> platform : arrived
+    platform --> roam : cd street
+    roam --> arcade : cd arcade
+    arcade --> leave : exit
+  }
+  state "2. The turn" as turning {
+    stir --> notice : time
+    notice --> seen : time
+  }
+  state "3. The chase" as chasing {
+    chase1 --> chase2 : a way run
+    chase2 --> chase3 : a way run
+    chase3 --> chase4 : a way run
+    chase4 --> chase5 : a way run
+  }
+  state "4. Off the edge" as edge {
+    cliff --> fall : cd shutter
+    fall --> through : time
+  }
+  state "5. The safehouse" as safehouse {
+    safe --> crew : next
+    crew --> signal : next
+    signal --> round : status
+    round --> drone : stop
+    drone --> phrase : hide
+    phrase --> ghost : the phrase
+    ghost --> rules : man ghost
+    rules --> valgrind : leave
+  }
+  state "6. The run" as running {
+    flee1 --> flee2 : time
+    flee2 --> flee3 : time
+    flee3 --> arrived : time
+  }
+  leave --> stir : time
+  seen --> chase1 : time
+  chase5 --> cliff : a way run
+  through --> safe : time
+  valgrind --> flee1 : time
+  arrived --> over : next or time
+  over --> [*]
+```
+
+Waiting beats time out, so a beat asking for a word also moves on without it where it has a
+clock. A safehouse drill (`signal` to `ghost`) fumbled twice lets you on.
+
+## story: skipping
+
+Every beat may also go to `over` (`skip tutorial`). A bare `skip` goes here:
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  ride --> roam : skip
+  platform --> roam : skip
+  roam --> stir : skip, the turn hurried
+  arcade --> stir : skip, the turn hurried
+  leave --> stir : skip, the turn hurried
+  stir --> through : skip
+  notice --> through : skip
+  seen --> through : skip, or hurried and time
+  chase1 --> through : skip
+  chase2 --> through : skip
+  chase3 --> through : skip
+  chase4 --> through : skip
+  chase5 --> through : skip
+  cliff --> through : skip
+  fall --> through : skip
+  through --> over : skip
+```
+
+From `through` on, a bare `skip` ends the opening. (The machine also allows `ride` and
+`platform` to go to `stir`; a bare `skip` there goes to `roam`.)
+
+## crew (tips after the opening)
+
+```mermaid
+stateDiagram-v2
+  [*] --> quiet
+  quiet --> showing : notify, a tip not yet told
+  showing --> showing : notify, another tip
+  showing --> quiet : time up or dismiss
+```
+
+## Places explored: the street and the arcade room
+
+`Explorer` builds a state per spot; a `walk` moves from any spot to any other. Which words walk
+where is data in the place (`visit/street/roam.ts`, `visit/arcade/place.ts`).
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> mouth
+  mouth --> stall : walk
+  stall --> mouth : walk
+  mouth --> door : walk
+  door --> mouth : walk
+  stall --> door : walk
+  door --> stall : walk
+```
+
+The arcade room's spots, starting at `door`: `door`, `wall`, `change`, `row`, `claw`, `booth`,
+`counter`, `back`, each reachable from every other.
+
+## lessons (the arcade)
+
+The lesson on offer is the first not yet done; done out of turn, a lesson still counts. So any
+state may move to any other; this is the order offered.
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> look
+  look --> scores : check
+  scores --> aisle : check
+  aisle --> quorum : check
+  quorum --> prize : check
+  prize --> booth : check
+  booth --> done : check
+```
+
+## puzzle (the lessons and the city's chapters)
+
+A state per step, then `solved`. Each `check` looks at the world and moves to the first step not
+done, forward or back. The last step is the goal: reaching it solves the puzzle however the
+earlier ones went. `solved` is for good.
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> step1
+  step1 --> step2 : check, 1 done
+  step2 --> step1 : check, 1 undone
+  step1 --> solved : check, goal done, or solve
+  step2 --> solved : check, goal done, or solve
+```

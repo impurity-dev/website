@@ -8,5 +8,6 @@ export { landmarkNames, SUMMIT_HEIGHT } from './nav';
 export { landmark, route, hops, wayBetween, WAYS } from './nav';
 export { rising, sinkAll, lengthOfWay, TERRAIN } from './terrain';
 export { exposure, type Exposure, type Mark } from './exposure';
-export { SPEED, pointAt, lengthOfLeg, type Leg } from './nav';
+export { SPEED } from './nav';
+export { pointAt, lengthOfLeg, type Leg } from '$lib/kit/waypoints';
 export { scenery } from './scenery';

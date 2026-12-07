@@ -1,0 +1,83 @@
+# The city
+
+[Documents](../README.md) · Active goal: [1b, voxel wards](../plan/01b-voxel-wards.md) ·
+States: [machines/city.md](../machines/city.md) · Engine: [city-system.md](city-system.md)
+
+```mermaid
+flowchart LR
+  topo["sims/topology"] --> plan["realm/plan.ts (pure layout)"] --> realm["CityRealm<br/>realm/metropolis.ts"]
+  live["sims/system/live.ts"] -->|"state per frame"| realm
+  nav["realm/nav.ts<br/>landmarks, links"] --> walk["avatar.ts on kit/waypoints"]
+  hub["hub/: journey + puzzles"] -->|"gate, rising ground"| realm
+  ambush["ambush/"] -->|"exposure.ts"| realm
+```
+
+## The realm
+
+- Everything that moves comes from the live engine: dead machines go dark, slow ones glow,
+  leaders wear beacons, a cut bridge breaks.
+- Words: `go`, `walk`, `run`, `stop`, `climb`, `enter`, `look <ward>`, `listen [section]`,
+  `fail`, `repair`, `map`. The east region is walkable (`WALKABLE`); the west is only looked at.
+- `listen` makes the pulses throb on the first street of the way (`city.signalled`).
+- `cd <section>` goes straight in from anywhere (once the opening is over).
+- The tower is colossal, its top lost above: keep views low and looking up, the city well under
+  it, far gate names larger (`labelScale`).
+- `intro` plays the arrival cinematic (`realm/intro.ts`, pure); any key skips; a stalled
+  viewport abandons it so the terminal is never locked out.
+- Heavy scenery is built in a worker (`scenery.ts`, primed by `primeLinks`).
+
+## What is drawn
+
+| Thing              | File                       | Note                                              |
+| ------------------ | -------------------------- | ------------------------------------------------- |
+| New-look wards     | `towns.ts` lists them      | `town` shader; solid to walkers, decks are ground |
+| Building kit       | `engine/voxels/facade.ts`  | Also the street's                                 |
+| Old-look wards     | `spires.ts`                | `town` wards keep only their tendrils (ways)      |
+| Section doors      | `portals.ts`               | 5; a click runs `cd`                              |
+| Other machines     | `pods.ts`                  | 42; state from a storage buffer, never rebuilt    |
+| Streets and pulses | `streets.ts`, `pulseCells` | One skin per busy street                          |
+| Rock and shore     | `citadel.ts`               |                                                   |
+| Ceiling            | `cloudCells`               | Masses adrift, no cloud layer                     |
+
+How to move a ward to the new look is in [plan 1b](../plan/01b-voxel-wards.md#how-a-ward-is-done).
+Check captures at both sizes after moving a landmark, door or building.
+
+## The journey (`hub/`)
+
+```mermaid
+flowchart LR
+  c1["causeway<br/>mount"] --> c2["lift<br/>unit Requires"] --> c3["gateway<br/>ss, curl"] --> c4["ledger<br/>quorum 2 of 3"] --> c5["canal<br/>stuck consumer"] --> c6["yards<br/>replay"] --> c7["tower key<br/>chmod, ssh -i"]
+```
+
+- A puzzle (`kit/puzzle`) states what the world must look like, never the keys. The last step is
+  the goal. `hint` climbs a ladder; `skip puzzle` and `ghost` pass.
+- The puzzle's machine world (`world.ts`) is pure; it uses `/etc /mnt /dev /var`, never résumé
+  paths.
+- A solved way **rises out of the water** (`terrain.ts`): near the walker it stands, behind it
+  sinks. The hub writes `rising`; the city only reads it. It sinks while you wait at a door.
+- `city.go` asks `journey.gate`; `cd` is never gated.
+
+## On the way (`ambush/`)
+
+- Eye on lift, ledger, yards; drones on gateway, canal, keyway. First of each always, then by
+  chance. Only walking is interrupted.
+- Eye: **moving** while it looks is challenged; standing still never is. Drone: dives at once;
+  `hide` works under cover.
+- Lose to the eye: signal and back a landmark. To a drone: signal and a moment reeling. Nothing
+  shuts. Ghosts and the Watcher's safe spell are never challenged.
+
+## Places (`places/`)
+
+Each section is a `PlaceRealm` that **is** its directory: an object per file.
+
+| Section    | File          | Place                                         |
+| ---------- | ------------- | --------------------------------------------- |
+| about      | `about.ts`    | The Cortex                                    |
+| experience | `archive.ts`  | Flooded hall, a vault per job (**the model**) |
+| projects   | `projects.ts` | The Foundry                                   |
+| skills     | `skills.ts`   | The Helix                                     |
+| contact    | `contact.ts`  | The Signal                                    |
+
+- `focus` walks to a file, `ping` lights it, `markers` are labels (`WorldLabels.svelte`);
+  `Record.svelte` shows the file.
+- Labels must stay clear of the crew channel, HUD and terminal.

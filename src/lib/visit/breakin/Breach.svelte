@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { SKIP_BUTTONS } from '$lib/core/skips';
 	import { BUTLER } from '$lib/kit/butler';
 	import { ButlerIcon } from '$lib/kit/butler/ui';
 	import type { Snippet } from 'svelte';
@@ -30,8 +31,12 @@
 	/** How deep in: what little unease the screen shows grows with it. */
 	const depth = $derived(STAGES.indexOf(now.stage) / (STAGES.length - 1));
 
-	/** The dark before anything: the room comes up, then the tube powers on, then the rig boots (s). */
-	const DARK = { lights: 1.4, power: 0.9, boot: 1.7 } as const;
+	/**
+	 * The dark before anything (s, from the start): all black for `black`, then the room comes up
+	 * over `lights` with the glass still dead, the tube powers on at `power` (and its light with
+	 * it), and the rig boots at `boot`.
+	 */
+	const DARK = { black: 0.9, lights: 0.8, power: 1.9, boot: 2.7 } as const;
 
 	/** The screen types what the rig says, and what it runs for you, a key at a time. */
 	const typer = new Typewriter();
@@ -127,80 +132,68 @@
 <div
 	class="breach"
 	style:--depth={depth}
+	style:--dark-black="{DARK.black}s"
 	style:--dark-lights="{DARK.lights}s"
 	style:--dark-power="{DARK.power}s"
 >
 	<!-- the dark the visitor arrives in: it lifts slowly, and the tube comes on out of it -->
 	<div class="dark" aria-hidden="true"></div>
-	<!-- the desk in the dark: a keyboard, the recruiter's mug going cold, a cable or two -->
-	<div class="desk" aria-hidden="true">
-		<div class="keyboard"></div>
-		<div class="mug">
-			<span class="steam"><i></i><i></i><i></i></span>
-			<svg viewBox="0 0 60 64">
-				<path class="body" d="M6 14h38v34a10 10 0 0 1-10 10H16A10 10 0 0 1 6 48z" />
-				<path class="handle" d="M44 22h4a8 8 0 0 1 0 16h-4" />
-				<ellipse class="coffee" cx="25" cy="15" rx="18" ry="3" />
-				<text x="25" y="33" text-anchor="middle">WORLD'S</text>
-				<text x="25" y="41" text-anchor="middle">BEST</text>
-				<text x="25" y="49" text-anchor="middle">RECRUITER</text>
-			</svg>
-		</div>
-		<div class="cable"></div>
-	</div>
-	<!-- an old tube monitor on the desk in a dark room: the recruiter's machine, WINSLOW's suite on it -->
+	<!-- an old tube monitor in a dark room: the recruiter's machine, WINSLOW's suite on it -->
 	<div class="monitor">
 		<div class="bezel">
-			<div class="screen">
-				{#if capturing && children}
-					<div class="capture">{@render children()}</div>
-				{/if}
-				<div class="console" class:away={capturing}>
-					<!-- the recruiting software, and its butler: his icon, as everywhere he is -->
-					<div class="suite">
-						<ButlerIcon size="2.4rem" />
-						<div>
-							<b>{BUTLER.product.toUpperCase()} <i>{BUTLER.version}</i></b>
-							<pre class="ascii">target: {appName}</pre>
-						</div>
-					</div>
-					<div class="rule"></div>
-					<div class="log" role="log" bind:this={log}>
-						{#each lines as line, i (i)}
-							<div class="line {line.tone}">
-								{#if line.tone === 'butler'}<ButlerIcon size="1.05em" />{/if}{line.text}
-							</div>
-						{/each}
-					</div>
-					{#if now.stage !== 'cold' && !now.done}
-						<label class="prompt">
-							<span>{now.secret ? 'password:' : 'recruiter@winslow:~$'}</span>
-							<span class="field">
-								<input
-									bind:this={field}
-									bind:value={input}
-									onkeydown={key}
-									type={now.secret ? 'password' : 'text'}
-									autocomplete="off"
-									autocapitalize="off"
-									spellcheck="false"
-									aria-label="command"
-									placeholder={now.offer}
-								/>
-							</span>
-						</label>
-						<div class="help">
-							{#if now.offer}
-								<button type="button" onclick={() => enter(now.offer!)}>▸ {now.offer}</button>
-							{/if}
-							<span>enter runs it · tab fills it in · hint · help</span>
-						</div>
+			<!-- the glass, dead until the tube powers on -->
+			<div class="tube">
+				<div class="screen">
+					{#if capturing && children}
+						<div class="capture">{@render children()}</div>
 					{/if}
-					<div class="meter" aria-label="access"><div></div></div>
+					<div class="console" class:away={capturing}>
+						<!-- the recruiting software, and its butler: his icon, as everywhere he is -->
+						<div class="suite">
+							<ButlerIcon size="2.4rem" />
+							<div>
+								<b>{BUTLER.product.toUpperCase()} <i>{BUTLER.version}</i></b>
+								<pre class="ascii">target: {appName}</pre>
+							</div>
+						</div>
+						<div class="rule"></div>
+						<div class="log" role="log" bind:this={log}>
+							{#each lines as line, i (i)}
+								<div class="line {line.tone}">
+									{#if line.tone === 'butler'}<ButlerIcon size="1.05em" />{/if}{line.text}
+								</div>
+							{/each}
+						</div>
+						{#if now.stage !== 'cold' && !now.done}
+							<label class="prompt">
+								<span>{now.secret ? 'password:' : 'recruiter@winslow:~$'}</span>
+								<span class="field">
+									<input
+										bind:this={field}
+										bind:value={input}
+										onkeydown={key}
+										type={now.secret ? 'password' : 'text'}
+										autocomplete="off"
+										autocapitalize="off"
+										spellcheck="false"
+										aria-label="command"
+										placeholder={now.offer}
+									/>
+								</span>
+							</label>
+							<div class="help">
+								{#if now.offer}
+									<button type="button" onclick={() => enter(now.offer!)}>▸ {now.offer}</button>
+								{/if}
+								<span>enter runs it · tab fills it in · hint · help</span>
+							</div>
+						{/if}
+						<div class="meter" aria-label="access"><div></div></div>
+					</div>
+					<div class="scanlines" aria-hidden="true"></div>
+					<div class="unease" aria-hidden="true"></div>
+					<div class="glass" aria-hidden="true"></div>
 				</div>
-				<div class="scanlines" aria-hidden="true"></div>
-				<div class="unease" aria-hidden="true"></div>
-				<div class="glass" aria-hidden="true"></div>
 			</div>
 		</div>
 		<div class="chin" aria-hidden="true">
@@ -210,7 +203,7 @@
 		</div>
 	</div>
 
-	{#if !now.done}
+	{#if SKIP_BUTTONS && !now.done}
 		<button type="button" class="skip" onclick={skip}>skip the break-in ▸▸</button>
 	{/if}
 </div>
@@ -252,9 +245,16 @@
 		background: radial-gradient(ellipse at center, #08180f 0%, #031009 60%, #010402 100%);
 		box-shadow:
 			inset 0 0 70px rgb(0 0 0 / 0.95),
-			inset 0 0 14px rgb(0 0 0 / 0.9),
-			0 0 0 3px #0b0a09;
+			inset 0 0 14px rgb(0 0 0 / 0.9);
 		animation: power-on 0.7s ease-out var(--dark-power) both;
+	}
+	/* what the glass is before the tube is on: black, and nothing of the room in it */
+	.tube {
+		position: relative;
+		overflow: hidden;
+		border-radius: 4% / 6%;
+		background: #000;
+		box-shadow: 0 0 0 3px #0b0a09;
 	}
 	.chin {
 		display: flex;
@@ -288,8 +288,23 @@
 		width: 7px;
 		height: 7px;
 		border-radius: 50%;
-		background: #4af2a1;
-		box-shadow: 0 0 8px #4af2a1;
+		/* off (a dead lens) until the tube is: it comes on with it */
+		background: #1d2a24;
+		animation: led-on 0.5s ease-out var(--dark-power) both;
+	}
+	@keyframes led-on {
+		0% {
+			background: #1d2a24;
+			box-shadow: none;
+		}
+		12% {
+			background: #b8ffd9;
+			box-shadow: 0 0 14px #4af2a1;
+		}
+		100% {
+			background: #4af2a1;
+			box-shadow: 0 0 8px #4af2a1;
+		}
 	}
 	.capture {
 		position: absolute;
@@ -333,11 +348,10 @@
 		z-index: 3;
 		background: #000;
 		pointer-events: none;
-		animation: lights-up var(--dark-lights) ease-in both;
+		animation: lights-up var(--dark-lights) ease-in var(--dark-black) both;
 	}
 	@keyframes lights-up {
-		0%,
-		45% {
+		0% {
 			opacity: 1;
 		}
 		100% {
@@ -346,6 +360,12 @@
 	}
 	@keyframes power-on {
 		0% {
+			opacity: 0;
+			transform: scale(1, 0.004);
+			filter: brightness(4);
+		}
+		1% {
+			opacity: 1;
 			transform: scale(1, 0.004);
 			filter: brightness(4);
 		}
@@ -406,107 +426,6 @@
 		align-items: center;
 		gap: 0.5em;
 		--butler: #8a8178;
-	}
-	/* the desk the monitor stands on: dark laminate, the screen's green lying on it */
-	.desk {
-		position: absolute;
-		inset: auto 0 0 0;
-		top: calc(50% + (min(68vh, 540px) + 120px) / 2 - 14px);
-		background:
-			radial-gradient(ellipse 45% 60% at 50% 0%, rgb(60 255 160 / 0.1), transparent 70%),
-			linear-gradient(180deg, #17130f 0%, #0c0a08 30%, #050403 100%);
-		border-top: 1px solid rgb(255 255 255 / 0.06);
-	}
-	.keyboard {
-		position: absolute;
-		left: 50%;
-		top: 18%;
-		width: min(60vw, 520px);
-		height: clamp(22px, 5vh, 46px);
-		transform: translateX(-50%) perspective(400px) rotateX(38deg);
-		border-radius: 6px;
-		background:
-			repeating-linear-gradient(90deg, #1f1c18 0 calc(100% / 15 - 2px), #0c0b09 0 calc(100% / 15)),
-			#1f1c18;
-		box-shadow:
-			0 6px 14px rgb(0 0 0 / 0.6),
-			inset 0 1px 0 rgb(255 255 255 / 0.06);
-	}
-	.mug {
-		position: absolute;
-		left: calc(50% + min(47vw, 440px) + 12px);
-		bottom: calc(100% - 26px);
-		width: clamp(44px, 6vw, 72px);
-	}
-	.mug svg {
-		display: block;
-		width: 100%;
-		filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.7));
-	}
-	.mug .body {
-		fill: #141414;
-		stroke: #2c2c2c;
-		stroke-width: 1.5;
-	}
-	.mug .handle {
-		fill: none;
-		stroke: #1d1d1d;
-		stroke-width: 5;
-	}
-	.mug .coffee {
-		fill: #2a160b;
-	}
-	.mug text {
-		fill: #3df59a;
-		font-family: var(--font-mono);
-		font-size: 6.4px;
-		font-weight: 700;
-		letter-spacing: 0.04em;
-		opacity: 0.85;
-	}
-	.steam {
-		position: absolute;
-		left: 30%;
-		bottom: 100%;
-		display: flex;
-		gap: 6px;
-	}
-	.steam i {
-		display: block;
-		width: 3px;
-		height: 22px;
-		border-radius: 3px;
-		background: linear-gradient(transparent, rgb(200 220 210 / 0.25), transparent);
-		animation: steam 3.4s ease-in-out infinite;
-	}
-	.steam i:nth-child(2) {
-		animation-delay: 1.1s;
-	}
-	.steam i:nth-child(3) {
-		animation-delay: 2.2s;
-	}
-	@keyframes steam {
-		0% {
-			transform: translateY(6px) scaleY(0.6);
-			opacity: 0;
-		}
-		40% {
-			opacity: 1;
-		}
-		100% {
-			transform: translateY(-14px) translateX(3px) scaleY(1.1);
-			opacity: 0;
-		}
-	}
-	.cable {
-		position: absolute;
-		left: calc(50% - min(47vw, 440px) - 60px);
-		top: 10%;
-		width: 140px;
-		height: 60px;
-		border-top: 3px solid #0e0d0c;
-		border-radius: 50%;
-		transform: rotate(-8deg);
 	}
 	.ascii {
 		color: var(--color-hacker-primary-soft);
@@ -623,18 +542,6 @@
 		.knobs {
 			display: none;
 		}
-		/* on a phone the monitor is all there is: the mug, just, at the edge */
-		.keyboard,
-		.cable {
-			display: none;
-		}
-		.mug {
-			left: auto;
-			right: 0.6rem;
-			bottom: auto;
-			top: 0.4rem;
-			width: 40px;
-		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.screen,
@@ -644,9 +551,8 @@
 		.dark {
 			display: none;
 		}
-		.steam i {
+		.led {
 			animation: none;
-			opacity: 0.5;
 		}
 	}
 	.skip {

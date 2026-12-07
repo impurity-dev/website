@@ -53,6 +53,8 @@ export type CityEvents = {
 	'city.viewed': { ward: string; looking: boolean };
 	/** The street the signal runs along, or nothing once it is quiet. */
 	'city.signalled': { way: { from: string; to: string } | undefined };
+	/** The visitor left, passed or reached a waypoint of the city's mesh (`mesh.ts`). */
+	'city.waypoint': { kind: 'departed' | 'passed' | 'arrived'; node: string };
 	/** A footfall, for the sound of it. */
 	'city.step': None;
 };

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Kind } from '$lib/engine/voxels/lattice';
+import { lengthOfLeg, pointAt } from '$lib/kit/waypoints';
 import { allPodCells } from './pods';
 import { portalCells } from './portals';
 import { wardCells } from './spires';
@@ -9,10 +10,8 @@ import {
 	findLandmark,
 	LANDMARKS,
 	landmarkNames,
-	lengthOfLeg,
 	onFoot,
 	plazaOf,
-	pointAt,
 	route,
 	secondsFor,
 	SPEED,

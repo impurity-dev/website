@@ -5,9 +5,10 @@
  */
 import type { Pose } from '$lib/engine/cameras/director';
 import { wayThrough, type Way } from '$lib/engine/cameras/way';
+import { layout, type Route, type Waypoint } from '$lib/kit/waypoints';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import type { LookId } from './roam';
-import { RUNS, type Mark } from './chase';
+import { LEGS, RUNS, type Mark } from './chase';
 import { FALL_SECONDS, fallingAt, RIFT } from './fall';
 import {
 	ARCADE,
@@ -58,20 +59,6 @@ export const isRun = (stand: string): stand is RunStand => stand.startsWith('run
 /** A point given on the street's grid, `[u, y, s]`, in the world. */
 const grid = ([u, y, s]: Vec3Tuple) => streetPoint(s, u, y);
 
-/** Walking between the stands: off the train, down from the station, along the road to the arcade. */
-export const STREET_WAY = wayThrough<(typeof STANDS_IN_ORDER)[number]>(STANDS_IN_ORDER, {
-	carriage: grid(CARRIAGE),
-	doorway: grid(DOORWAY),
-	platform: grid(STATION_FEET.platform),
-	gates: grid(STATION_FEET.gates),
-	stairtop: grid(STATION_FEET.stairtop),
-	stairfoot: grid(STATION_FEET.stairfoot),
-	mouth: feetAt('mouth'),
-	stall: feetAt('stall'),
-	out: feetAt('out'),
-	door: feetAt('door')
-});
-
 /** Where the arcade's big sign is: what you look at down the street. */
 const ARCADE_SIGN = streetPoint(ARCADE.s, 0, FLOOR + ARCADE.door.high + 6);
 
@@ -90,6 +77,23 @@ const FACES: Record<(typeof STANDS_IN_ORDER)[number], Vec3Tuple> = {
 	door: streetPoint(ARCADE.s, 0, FLOOR + 9)
 };
 
+/** Where the feet stand at each stand, in the street's grid. */
+const FEET: Record<(typeof STANDS_IN_ORDER)[number], Vec3Tuple> = {
+	carriage: grid(CARRIAGE),
+	doorway: grid(DOORWAY),
+	platform: grid(STATION_FEET.platform),
+	gates: grid(STATION_FEET.gates),
+	stairtop: grid(STATION_FEET.stairtop),
+	stairfoot: grid(STATION_FEET.stairfoot),
+	mouth: feetAt('mouth'),
+	stall: feetAt('stall'),
+	out: feetAt('out'),
+	door: feetAt('door')
+};
+
+/** The stands in a line, as the road runs: off the train, down from the station, to the arcade. */
+export const STREET_WAY = wayThrough<(typeof STANDS_IN_ORDER)[number]>(STANDS_IN_ORDER, FEET);
+
 /**
  * Where the eyes are `t` seconds into the ride in: in the train by your door, carried along the
  * line with it (`rideAt`), looking out of the windows on the platform's side.
@@ -101,7 +105,7 @@ export const ridingAt = (t: number): Pose => {
 		y,
 		z + ACROSS[1] * along
 	];
-	const [x, y, z] = STREET_WAY.feet.carriage;
+	const [x, y, z] = FEET.carriage;
 	return { position: carry([x, y + EYES, z]), target: carry(FACES.carriage) };
 };
 
@@ -122,6 +126,53 @@ export const RUN_WAYS: Readonly<Record<string, Way<string>>> = Object.fromEntrie
 /** The way a run of the chase takes. */
 export const runWay = (stand: RunStand) => RUN_WAYS[stand.slice(4)];
 
+/**
+ * Where the chase's legs begin and end, in order, each a waypoint: it begins at the `out` stand
+ * (leaving IRIS) and comes out before the barrier. A leg's ways run between its two ends.
+ */
+const ENDS = ['out', 'lane', 'stallside', 'arches', 'trainside', 'barrier'] as const;
+type End = (typeof ENDS)[number];
+/** The waypoint in the middle of a way of the chase, which is two hops through it. */
+const midOf = (word: string): RunStand => `run:${word}`;
+export type StreetId = (typeof STANDS_IN_ORDER)[number] | End | RunStand;
+
+/**
+ * Everything the visitor can stand at in the street as a table (`kit/waypoints`): the stands, the
+ * ends of the chase's legs and the middle of each way between them. Move a stand or a point of a
+ * way (`street.ts`, `chase.ts`) and the walking follows; add a waypoint and its ways here.
+ */
+const streetTable = () => {
+	const waypoints: Record<string, Waypoint> = {};
+	for (const id of STANDS_IN_ORDER) waypoints[id] = { at: FEET[id], look: FACES[id] };
+	const ways: Route[] = STANDS_IN_ORDER.slice(1).map((to, i) => ({ from: STANDS_IN_ORDER[i], to }));
+	// the ends of each leg: the first is the `out` stand, the rest come out where the next begins
+	LEGS.forEach((leg, i) => {
+		const [from, to] = [ENDS[i], ENDS[i + 1]];
+		const [start, end] = [markAt(leg.from), markAt(leg.to)];
+		waypoints[to] ??= { at: end, look: end };
+		waypoints[from] ??= { at: start, look: end };
+		for (const word of [...Object.keys(leg.ways), ...Object.keys(leg.tools ?? {})]) {
+			const marks = RUNS[word];
+			// the way goes from one end through its middle to the other
+			const middle = Math.floor(marks.length / 2);
+			const mid = midOf(word);
+			waypoints[mid] = { at: markAt(marks[middle]), look: markAt(marks[middle + 1]) };
+			ways.push(
+				{ from, to: mid, via: marks.slice(1, middle).map(markAt) },
+				{ from: mid, to, via: marks.slice(middle + 1, -1).map(markAt) }
+			);
+		}
+	});
+	return { waypoints, ways };
+};
+export const STREET_LAYOUT = layout(streetTable());
+
+/** The waypoint a run of the chase comes out at, and where it starts: its leg's two ends. */
+export const runEnds = (stand: RunStand): { from: string; to: string } => {
+	const leg = LEGS.findIndex((l) => stand.slice(4) in l.ways || stand.slice(4) in (l.tools ?? {}));
+	return { from: ENDS[leg], to: ENDS[leg + 1] };
+};
+
 /** Where the eyes are, standing at a stand, and what they rest on. */
 export const standAt = (spot: Stand): Pose => {
 	// falling: where the fall ends, at the portal (the walker follows `fallingAt` there)
@@ -136,7 +187,7 @@ export const standAt = (spot: Stand): Pose => {
 		const ahead = streetPoint(s1 + (s1 - s0) * far, u1 + (u1 - u0) * far, y + EYES);
 		return { position: [x, y + EYES, z], target: ahead };
 	}
-	const [x, y, z] = STREET_WAY.feet[spot];
+	const [x, y, z] = FEET[spot];
 	return { position: [x, y + EYES, z], target: FACES[spot] };
 };
 
