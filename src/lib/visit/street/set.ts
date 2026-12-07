@@ -20,6 +20,7 @@ import { doorsShut, lightOf, marksAt, type Marks } from './marks';
 import { CLIFF, hole, since, SPAN, streetLine, STRETCHES } from './alive';
 import { LEGS } from './chase';
 import { LASH } from './lash';
+import { QUARTER, shotengaiRoof } from './quarter';
 import { tunnelLightAt } from './train';
 import { attackAt, QUICK, riftAt, type Outcome } from './fall';
 import { RiftDisc, riftForm, riftOpen } from './rift';
@@ -81,6 +82,8 @@ export class StreetSet {
 	private falling: number | undefined;
 	private opened: number | undefined;
 	private outcomes: (Outcome | undefined)[] = [];
+	/** How far left or right of the street's middle the eyes are. */
+	private aside = 0;
 	/** How far along the street the eyes are: the arcade's doors open to them. */
 	private along = 0;
 	/** The light inside the portal. */
@@ -210,7 +213,11 @@ export class StreetSet {
 	seenFrom = ([x, , z]: Vec3Tuple) => {
 		const [ox, oz, ax, az] = this.line;
 		this.along = (x - ox) * ax + (z - oz) * az;
+		this.aside = (x - ox) * -az + (z - oz) * ax;
 	};
+
+	/** No rain under the shopping street's glass, for eyes behind the row (else the arcade's). */
+	roof = () => (this.shown && this.aside < QUARTER.u1 ? shotengaiRoof() : undefined);
 
 	/** Where no sea is drawn under it: the street stands over the dark (a ledge all along). */
 	hole = () => (this.shown ? hole() : undefined);

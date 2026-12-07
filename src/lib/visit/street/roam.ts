@@ -108,6 +108,7 @@ const THINGS: readonly Thing<Spot>[] = [
 
 export const STREET: PlaceDef<Spot> = {
 	id: 'street',
+	root: '/mnt/street',
 	spots: SPOTS,
 	start: 'mouth',
 	called: { mouth: 'the shut end of the street', door: "the arcade's door" },

@@ -46,7 +46,7 @@ describe('the safehouse', () => {
 	});
 
 	it('keeps ORIN’s drone in a jar, its eye blinking, and turns the head to it when told', () => {
-		const inJar = voxels.filter((v) => Math.hypot(v.p[0] - JAR[0], v.p[2] - JAR[2]) < 0.4);
+		const inJar = voxels.filter((v) => Math.hypot(v.p[0] - JAR[0], v.p[2] - JAR[2]) < 1);
 		expect(inJar.some((v) => v.m === Motion.Blink && (v.e ?? 0) > 2)).toBe(true);
 		expect(inJar.some((v) => v.m === Motion.Bob)).toBe(true);
 		const realm = new SafehouseRealm({

@@ -31,7 +31,7 @@ describe('the arcade’s floor', () => {
 		f.hear('cd jukebox');
 		expect(f.spot).toBe('booth');
 		expect(f.hear('cd nowhere')!.error).toMatch(/nowhere by that name/);
-		expect(f.hear('pwd')!.lines).toEqual(['/arcade/booth']);
+		expect(f.hear('pwd')!.lines).toEqual(['/mnt/street/arcade/booth']);
 	});
 
 	it('lists the things at a spot, and the other spots', () => {

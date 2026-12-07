@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { shotengaiRoof, SHOTENGAI } from './quarter';
+import { streetPoint } from './layout';
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
 
@@ -284,4 +286,19 @@ describe('the signs from the train', () => {
 		street.update(0.1);
 		expect(ids()).not.toContain('next');
 	}, 60_000);
+});
+
+describe('the shopping street’s roof', () => {
+	it('keeps the rain off its whole floor, and no further than its rows', () => {
+		const roof = shotengaiRoof();
+		const [x, , z] = streetPoint(
+			(SHOTENGAI.s0 + SHOTENGAI.s1) / 2,
+			(SHOTENGAI.u0 + SHOTENGAI.u1) / 2,
+			0
+		);
+		expect(roof.at).toEqual([x, z]);
+		expect(roof.along * 2).toBe(SHOTENGAI.s1 - SHOTENGAI.s0);
+		expect(roof.across * 2).toBe(SHOTENGAI.u1 - SHOTENGAI.u0);
+		expect(roof.top).toBeGreaterThan(SHOTENGAI.roof);
+	});
 });

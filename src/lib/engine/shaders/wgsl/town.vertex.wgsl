@@ -40,7 +40,7 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     let tentacle = material > 10.5 && material < 11.5;
     // a building that twists sways far harder than one that only stands in the change
     let twists = fateOf(seed) >= 0.7;
-    let reach = along * along * shaderUniforms.sway * anger * select(select(0.25, 1.0, twists), 1.0, tentacle);
+    let reach = along * along * shaderUniforms.sway * anger * select(select(0.25, 1.0, twists) * swayAt(centre), 1.0, tentacle);
     centre.x += sin(time * 0.31 + centre.y * 0.012 + seed * 6.2831) * reach;
     centre.z += cos(time * 0.27 + centre.y * 0.010 + seed * 4.1) * reach;
     // tentacles come out as the world turns, root first, the tip last

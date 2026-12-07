@@ -2,17 +2,8 @@
 
 [Plan](../PLAN.md) · Spec: [TUTORIAL.md](../TUTORIAL.md) · Built: [opening](../features/opening.md)
 
-**State:** 👀 built; not yet judged.
+**State:** ✅ done; accepted by the owner 2026-12-07.
 **Done when:** the spec's [Done means](../TUTORIAL.md#11-done-means); the owner judges.
-
-## To do
-
-- [ ] **Owner:** [judge the opening](owner-queue.md).
-- [ ] Captures of the street signs in their new font.
-- [ ] Planted bugs and captures for the 2026-12-07 changes (arcade, doors, music).
-- [ ] `pwd` in a section's place shows the place's own path.
-
-Performance is measured only on the development machine: [item 7](07-screens-and-senses.md).
 
 ## Done
 
@@ -25,3 +16,10 @@ Performance is measured only on the development machine: [item 7](07-screens-and
 - [x] Visitor is a recruiter with WINSLOW; Linux tree, `/home/tyler` shut (owner, 2026-12-05).
 - [x] Arcade inside the street's building; voxel doors; one song (2026-12-07).
 - [x] Japanese font subset for the signs, with its licence (2026-12-07).
+- [x] `pwd` and the prompt in the street and arcade give real paths under `/mnt/street`.
+- [x] Weak spots fixed: rain under the shotengai's roof, walls swaying into the ways, pale portal
+      ring, tiny jar drone, the `round` meter (lost on 2026-12-05), far country during the build.
+- [x] Owner: drafts, route names and pace are final; drawing the told beats is
+      [unscheduled](unscheduled.md).
+- [x] Captures of the whole opening at both sizes; long-task trace (2026-12-07): tasks of up to
+      1.2 s while loading and building the world, one of 58–68 ms at `leave`.

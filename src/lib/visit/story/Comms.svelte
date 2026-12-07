@@ -4,13 +4,13 @@
 	import type { OpeningCommands } from './messages';
 	import { Portrait } from '$lib/kit/identity/ui';
 	import { ButlerIcon } from '$lib/kit/butler/ui';
+	import { SWEEP, SWEEP_PERIOD, sightAt } from '$lib/kit/stealth';
 	import { SPEAKERS } from './script';
 	import { story } from './story';
 
 	type Props = {
 		/** Type a command for the visitor (the button, for taps and the hurried). */
 		onrun: (command: string) => void;
-		/** Changes every tick of the game's clock, for the meter. */
 		/** For putting a tip away. */
 		commands: Sends<OpeningCommands>;
 	};
@@ -25,6 +25,30 @@
 	const serial = $derived($story.serial);
 	const speaker = $derived(message && SPEAKERS[message.who]);
 	const active = $derived($story.beat !== undefined);
+
+	/** The round's drill: where in the eye's sweep its meter is (held on you under reduced motion). */
+	const drilling = $derived($story.beat === 'round');
+	let sweep = $state(0);
+	$effect(() => {
+		if (!drilling) return;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			sweep = SWEEP.clear + SWEEP.turning;
+			return;
+		}
+		const from = performance.now();
+		sweep = 0;
+		const timer = setInterval(
+			() => (sweep = ((performance.now() - from) / 1000) % SWEEP_PERIOD),
+			100
+		);
+		return () => clearInterval(timer);
+	});
+	const SIGHT = {
+		clear: 'CLEAR: move now',
+		turning: 'IT IS TURNING: wait',
+		sweeping: 'ON YOU: keep still'
+	} as const;
+	const share = (seconds: number) => `${(seconds / SWEEP_PERIOD) * 100}%`;
 
 	// each new message types itself in
 	$effect(() => {
@@ -82,6 +106,18 @@
 			<p aria-hidden="true">{message.text.slice(0, typed)}<i class="caret">▌</i></p>
 			<p class="spoken" role="status">{speaker.name}: {message.text}</p>
 		</div>
+		{#if drilling}
+			{@const sight = sightAt(sweep)}
+			<div class="sweep {sight}">
+				<div class="bar" aria-hidden="true">
+					<span class="safe" style:width={share(SWEEP.clear)}></span>
+					<span class="warn" style:width={share(SWEEP.turning)}></span>
+					<span class="danger" style:width={share(SWEEP.sweeping)}></span>
+					<i style:left={share(sweep)}></i>
+				</div>
+				<strong role="status">{SIGHT[sight]}</strong>
+			</div>
+		{/if}
 		{#if $story.quick}
 			<!-- the fall: the word to type before what is coming lands, and the time draining -->
 			<div class="quick" role="status">
@@ -247,6 +283,53 @@
 		display: block;
 		height: 100%;
 		background: #ff4d5e;
+	}
+	.sweep {
+		padding: 0 0.7rem 0.55rem;
+	}
+	.bar {
+		position: relative;
+		display: flex;
+		height: 10px;
+	}
+	.bar span {
+		opacity: 0.35;
+	}
+	.safe {
+		background: #4af2a1;
+	}
+	.warn {
+		background: #ffb454;
+	}
+	.danger {
+		background: #ff2a3c;
+	}
+	.clear .safe,
+	.turning .warn,
+	.sweeping .danger {
+		opacity: 1;
+	}
+	.bar i {
+		position: absolute;
+		top: -3px;
+		bottom: -3px;
+		width: 3px;
+		margin-left: -1px;
+		background: #fff;
+	}
+	.sweep strong {
+		display: block;
+		margin-top: 0.35rem;
+		letter-spacing: 0.1em;
+	}
+	.clear strong {
+		color: #4af2a1;
+	}
+	.turning strong {
+		color: #ffb454;
+	}
+	.sweeping strong {
+		color: #ff2a3c;
 	}
 	.run {
 		display: flex;

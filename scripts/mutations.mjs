@@ -3886,5 +3886,19 @@ export const MUTATIONS = [
 		find: 'export const SCAN_PASS = 1.6;',
 		replace: 'export const SCAN_PASS = 2.4;',
 		tests: ['src/lib/kit/audio/groove']
+	},
+	{
+		name: 'a full path into a place is not known',
+		file: 'src/lib/kit/explore/place.ts',
+		find: 'if (path.startsWith(`${def.root}/`)) return path.slice(def.root.length + 1);',
+		replace: '',
+		tests: ['src/lib/kit/explore/place', 'src/lib/visit/street/roam']
+	},
+	{
+		name: 'the street’s directory cannot be listed from above',
+		file: 'src/lib/kit/explore/place.ts',
+		find: 'if (below) return say([below]);',
+		replace: '',
+		tests: ['src/lib/kit/explore/place']
 	}
 ];

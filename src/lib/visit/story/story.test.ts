@@ -755,6 +755,24 @@ describe('the opening', () => {
 	});
 });
 
+describe('the prompt in a place', () => {
+	it('says what pwd says, on the street and in the arcade, and nothing after', () => {
+		const story = new Story();
+		inStreet(story);
+		expect(story.snapshot().cwd).toBe('/mnt/street/mouth');
+		type(story, 'cd stall');
+		expect(story.snapshot().cwd).toBe('/mnt/street/stall');
+		expect(type(story, 'pwd').lines).toEqual([story.snapshot().cwd]);
+		type(story, 'cd arcade');
+		type(story, 'cd arcade');
+		expect(story.snapshot().cwd).toBe('/mnt/street/arcade/door');
+		type(story, 'cd booth');
+		expect(story.snapshot().cwd).toBe('/mnt/street/arcade/booth');
+		story.skip();
+		expect(story.snapshot().cwd).toBeUndefined();
+	});
+});
+
 describe('tips', () => {
 	it('says each once, only after the opening, and then goes quiet', () => {
 		const story = new Story();

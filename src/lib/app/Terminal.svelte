@@ -497,7 +497,7 @@
 	onfold={() => log.send({ type: 'fold' })}
 	{lines}
 	who="{username}@{appName}"
-	{dir}
+	dir={$story.cwd ?? dir}
 	{theme}
 	{accent}
 	history={typed}

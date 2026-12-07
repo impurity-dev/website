@@ -16,6 +16,11 @@ const ALIVE_LOOSE = 0.35;
 const ALIVE_DECAY = 10.0;
 const STREET_HALF = 11.25;
 const FATE_SALT = 61.73;
+const WAYS_U0 = -58.0;
+const WAYS_U1 = -11.0;
+const WAYS_S0 = 36.0;
+const WAYS_S1 = 80.0;
+const WAYS_SWAY = 0.1;
 const FALL_SPEED = 30.0;
 const FALL_G = 30.0;
 const FALL_GONE = 3.5;
@@ -64,6 +69,13 @@ fn streetAnger(p: vec3<f32>) -> f32 {
 /** A cube's own number, the same every frame. */
 fn cubeHash(centre: vec3<f32>) -> f32 {
     return hash2(vec2<f32>(centre.x + centre.y * 7.13, centre.z - centre.y * 3.71));
+}
+
+/** How much of its sway a building at `p` has: little by the narrow ways behind the street's row. */
+fn swayAt(p: vec3<f32>) -> f32 {
+    let at = streetAt(p);
+    let close = at.y > WAYS_U0 && at.y < WAYS_U1 && at.x > WAYS_S0 && at.x < WAYS_S1;
+    return select(1.0, WAYS_SWAY, close);
 }
 
 struct Alive {

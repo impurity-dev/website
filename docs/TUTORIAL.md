@@ -142,7 +142,7 @@ Seen once, one per lesson at most, escalating, never naming it; each is an event
 - Tests: any order and skips, every thing answers, lessons judged two ways, hidden messages
   decode, nothing names the Watcher, `cd` asks then goes, beats map to mood.
 - A journey from "Hack in" to the city, also skipping at each point.
-- Planted bugs, captures at 1600x900 and 390x780, a long-task trace.
+- Captures at 1600x900 and 390x780, a long-task trace.
 
 ## 12. Later: playable cabinets
 
@@ -182,12 +182,8 @@ Nothing needs an answer; damage has a floor and cannot trace you.
   one.
 - A wrong word lists the ways. Fall events give 4 s.
 
-### 16.4 Open, for the owner
+### 16.4 Settled (owner, 2026-12-07)
 
-- Route names and what each prize does.
-- Pace: choosing time, run length, strike cost.
-- Train ride length; is the tower seen from it?
-- Draft lines: VESPER's at the cliff, fall and safehouse; the prize ways'; the fall's words.
-- Not drawn, only told: the safehouse sweep and drone dive, the run's wave, dive and beam.
-- Weak in captures: shotengai (blur, rain under its roof), tight passages, pale portal, tiny
-  jar drone, meter hidden in `round`, far country hidden by the arrival build.
+- Route names, prizes, pace, train ride and the draft lines are final as built.
+- The beats only told (safehouse sweep and drone dive, the run's wave, dive and beam) are
+  [not scheduled](plan/unscheduled.md).

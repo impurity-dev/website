@@ -28,6 +28,8 @@ import {
 	streetBlocks,
 	TRAIN
 } from './street';
+import { PASSAGES, SHOTENGAI } from './quarter';
+import { WAYS } from './alive';
 
 const chunk = readFileSync('src/lib/engine/shaders/wgsl/chunks/alive.wgsl', 'utf8');
 const constant = (name: string) =>
@@ -65,8 +67,23 @@ describe('the street coming alive', () => {
 		expect(constant('CLIFF_SINK')).toBe(CLIFF.sink);
 		expect(constant('CLIFF_SHALLOW')).toBe(CLIFF.depth[0]);
 		expect(constant('CLIFF_DEEP')).toBe(CLIFF.depth[1]);
+		expect(constant('WAYS_U0')).toBe(WAYS.u0);
+		expect(constant('WAYS_U1')).toBe(WAYS.u1);
+		expect(constant('WAYS_S0')).toBe(WAYS.s0);
+		expect(constant('WAYS_S1')).toBe(WAYS.s1);
+		expect(constant('WAYS_SWAY')).toBe(WAYS.sway);
 		// the fates' thresholds, as `fateOf` draws them
 		expect(chunk).toMatch(/fateOf\(seed\) < 0\.4/);
+	});
+
+	it('holds still the walls of every way behind the row, and of the shopping street', () => {
+		for (const p of PASSAGES) {
+			expect(p.s0).toBeGreaterThan(WAYS.s0);
+			expect(p.s1).toBeLessThan(WAYS.s1);
+		}
+		expect(WAYS.u1).toBeGreaterThanOrEqual(-STREET_HALF);
+		expect(WAYS.u0).toBeLessThan(SHOTENGAI.u0 - 8);
+		expect(WAYS.s0).toBeLessThan(SHOTENGAI.s0);
 	});
 
 	it('wakes at IRIS first, and down the street toward the shut end after', () => {

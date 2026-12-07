@@ -9,7 +9,19 @@
  */
 import { rng } from '$lib/engine/shared/rng';
 import { Blocks, Material, type MaterialId } from '$lib/engine/voxels/town';
-import { box, COARSE, FINE, FLOOR, HALF, putter, RAIL, STREET_FEET, type Put } from './layout';
+import {
+	AXIS,
+	box,
+	COARSE,
+	FINE,
+	FLOOR,
+	HALF,
+	putter,
+	RAIL,
+	STREET_FEET,
+	streetPoint,
+	type Put
+} from './layout';
 
 /** Where the quarter lies: `u` across (left of the street), `s` along. */
 export const QUARTER = { u0: -92, u1: -24, s0: 6, s1: 80 } as const;
@@ -31,6 +43,19 @@ export const inPassage = (u: number, y: number, s: number) =>
 
 /** The covered shopping street: between its rows of shops, under its roof. */
 export const SHOTENGAI = { u0: -48, u1: -36, s0: 40, s1: 76, roof: FLOOR + 12 } as const;
+
+/** The shopping street's roof, as the rain knows it (in the world). */
+export const shotengaiRoof = () => {
+	const { u0, u1, s0, s1, roof } = SHOTENGAI;
+	const [x, , z] = streetPoint((s0 + s1) / 2, (u0 + u1) / 2, 0);
+	return {
+		at: [x, z] as [number, number],
+		axis: AXIS,
+		along: (s1 - s0) / 2,
+		across: (u1 - u0) / 2,
+		top: roof + 2
+	};
+};
 
 /** The arches the line runs on across the quarter: piers this far apart, and how wide either side of the line. */
 export const ARCHES = { u0: QUARTER.u0, u1: -24.75, every: 11.25, half: 4.5 } as const;

@@ -32,6 +32,12 @@ export const ALIVE = {
 	decay: 10
 } as const;
 
+/**
+ * The ways behind the row run close between walls: there the buildings sway only this much of
+ * their reach, so nothing comes into your face. Across (`u0` to `u1`) and along (`s0` to `s1`).
+ */
+export const WAYS = { u0: -58, u1: -11, s0: 36, s1: 80, sway: 0.1 } as const;
+
 /** What happens to a building as the city comes alive under it. */
 export type Fate = 'decay' | 'tentacles' | 'twist';
 

@@ -7,14 +7,14 @@
 
 ## To do
 
-In the order a request travels (after the Edge, proposed, not decided).
+In the order a request travels (owner, 2026-12-07).
 
 - [ ] Cache Market captures.
 - [ ] Ledger Quarter (**next**), with the Ledger Archive door.
 - [ ] Canals.
 - [ ] Derived Yards, with its door.
 - [ ] Bridgehead: the Relay door and the bridge.
-- [ ] The tower: stays colossal; the eye hangs on it.
+- [ ] The tower: one colossal voxel building (owner, 2026-12-07); the eye hangs on it.
 - [ ] West bank: only looked at until the Blackout.
 - [ ] **Owner:** [judge the looks](owner-queue.md).
 
@@ -29,7 +29,7 @@ In the order a request travels (after the Edge, proposed, not decided).
 
 ```mermaid
 flowchart LR
-  cubes["realm/&lt;ward&gt;.ts<br/>pure cubes, engine/voxels/facade.ts"] --> towns["list in towns.ts"] --> spires["mark town in spires.ts"] --> nav["stand and view in nav.ts"] --> prove["tests, planted bugs, captures"]
+  cubes["realm/&lt;ward&gt;.ts<br/>pure cubes, engine/voxels/facade.ts"] --> towns["list in towns.ts"] --> spires["mark town in spires.ts"] --> nav["stand and view in nav.ts"] --> prove["tests, captures"]
 ```
 
 Tests: stand and view clear, doors seen whole, bays never covered, every walk and ride clear.

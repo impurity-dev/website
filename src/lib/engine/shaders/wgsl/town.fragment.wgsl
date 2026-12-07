@@ -181,8 +181,8 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         let bearing = atan2(rel.z, rel.x);
         let run = 0.5 + 0.5 * sin(bearing * 6.0 - time * 5.0 + seed * 6.28);
         let inner = 1.0 - smoothstep(8.0, 11.0, length(rel.xz));
-        base = vec3<f32>(0.02, 0.08, 0.04);
-        glow = OURS_GREEN * (0.35 + 0.9 * run * run + 0.7 * inner);
+        base = vec3<f32>(0.0, 0.035, 0.012);
+        glow = vec3<f32>(0.03, 1.0, 0.28) * (0.15 + 0.55 * run * run + 0.3 * inner);
     }
     // what the city throws: a slab of its road, cracked through with its red
     if (isMaterial(kind, HURL)) {

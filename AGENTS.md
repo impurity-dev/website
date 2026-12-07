@@ -40,7 +40,7 @@ pnpm lint             # prettier + eslint
 pnpm format
 pnpm test             # all, once
 pnpm test:unit        # watch
-pnpm test:mutations   # planted bugs; each must turn a test red
+pnpm test:mutations   # planted bugs; CI only
 pnpm vitest --run path/to/file.test.ts    # or -t "name"
 ```
 
@@ -95,9 +95,25 @@ flowchart LR
 - Rendering is `@babylonjs/lite`, **not** `@babylonjs/core`. WGSL only.
 - `/resume` must work without JavaScript and never load the game.
 
-**Proving it**
+## Workflow: quick checks early, slow ones last
 
-- A new rule gets a test and a planted bug in `scripts/mutations.mjs`. Plant only through
-  `pnpm test:mutations` (it works in a copy); never run pnpm in a copy linking `node_modules`.
-- Anything visible: real captures at 1600x900 and 390x780 (`chrome-headless-shell`,
-  `--mute-audio`).
+```mermaid
+flowchart LR
+  edit["edit + test"] -->|every change| quick["that folder's tests<br/>pnpm check"]
+  quick -->|work finished, once| full["pnpm format, lint, test"]
+  full -->|only if visible| look["captures"]
+  look -->|on push| ci["Actions: check, lint, test,<br/>build, planted bugs"]
+```
+
+| When          | Run                                                                        | Takes   |
+| ------------- | -------------------------------------------------------------------------- | ------- |
+| While editing | `pnpm vitest --run <folder>`, `pnpm check`                                 | seconds |
+| Finished      | `pnpm format`, `pnpm lint`, `pnpm test`                                    | ~2 min  |
+| Visible work  | Captures at 1600x900 and 390x780 (`chrome-headless-shell`, `--mute-audio`) | minutes |
+| CI only       | `pnpm test:mutations`: never locally (owner, 2026-12-07)                   | long    |
+
+- A new rule gets its test with it, and a planted bug in `scripts/mutations.mjs`.
+- Fix a failure at the step that found it before going on.
+- Capture only what changed; replay the whole opening only when a goal closes.
+- Capture from `pnpm build` + `pnpm preview` (restart preview after a build): `pnpm dev` can
+  serve stale styles.

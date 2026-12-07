@@ -6,16 +6,10 @@
 
 Wards ([1b](01b-voxel-wards.md)):
 
-- [ ] The harbour's look, before it is repeated.
+- [x] The harbour's look: accepted; build the rest (2026-12-07).
 - [ ] The Edge's stand: its bays fill much of the view, close and overhead.
 - [ ] The street's look.
-- [ ] The order of the wards after the Edge (proposed, not decided).
-
-Opening ([1](01-tutorial.md), [1a](01a-opening-cleanup.md)):
-
-- [ ] The opening as a whole.
-- [ ] Walking in and out of the arcade; voxel doors and shader portals.
-- [ ] The [open questions](../TUTORIAL.md#164-open-for-the-owner).
+- [x] The order of the wards: as proposed; the tower all voxel (2026-12-07).
 
 First person and journey ([2](02-try-what-is-built.md), [3](03-first-person-and-journey.md)):
 

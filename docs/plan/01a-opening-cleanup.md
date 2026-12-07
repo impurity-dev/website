@@ -2,13 +2,9 @@
 
 [Plan](../PLAN.md)
 
-**State:** 👀 built; not yet judged.
+**State:** ✅ done; accepted by the owner 2026-12-07.
 **Done when:** tests check states and events, not wording; planted bugs updated; captures at both
 sizes; nothing visible changes.
-
-## To do
-
-- [ ] **Owner:** [judge it](owner-queue.md).
 
 ## Done
 

@@ -25,6 +25,8 @@ export type StorySnapshot = {
 	beat: BeatId | undefined;
 	finished: boolean;
 	place: Place;
+	/** While exploring a place, where the prompt says you are: what `pwd` says there. */
+	cwd: string | undefined;
 	/** A line worth trying, where no one word goes on. */
 	suggest: string | undefined;
 	/** What is being said, if anything. */
@@ -192,6 +194,7 @@ const IDLE: StorySnapshot = {
 	beat: undefined,
 	finished: false,
 	place: 'hub',
+	cwd: undefined,
 	suggest: undefined,
 	message: undefined,
 	serial: 0,
@@ -445,6 +448,7 @@ export class Story {
 			sight: beat.sight,
 			arcade: undefined
 		});
+		this.set({ cwd: this.cwd() });
 		this.regard = beat.look;
 		// the arcade is a building of the city: you walk in and out; only other worlds are jumped to
 		const world = (place: Place) => (place === 'arcade' ? 'hub' : place);
@@ -488,6 +492,11 @@ export class Story {
 				? this.arcade
 				: undefined;
 
+	private cwd = () => {
+		const room = this.state.beat === 'arcade' ? this.arcade.room : this.exploring();
+		return room instanceof Explorer ? `${room.def.root}/${room.spot}` : undefined;
+	};
+
 	/** Where you stand: the spot of a place explored, the stretch of cover, or the beat's own. */
 	private station = (): Station | undefined => {
 		const beat = this.beat();
@@ -513,7 +522,7 @@ export class Story {
 			this.emit({ type: 'regarded', place, thing: r.regard });
 		}
 		if (r.gesture || r.deed) this.emit({ type: 'acted', gesture: r.gesture, deed: r.deed });
-		this.set({ suggest: explorer.suggest(), arcade: this.pocket() });
+		this.set({ cwd: this.cwd(), suggest: explorer.suggest(), arcade: this.pocket() });
 		// out of the place (into the arcade, or back to the street), once this line is answered
 		if (r.way) this.steps.send({ type: 'next' });
 	};
@@ -766,6 +775,7 @@ export class Story {
 			beat: undefined,
 			finished: true,
 			place: 'hub',
+			cwd: undefined,
 			suggest: undefined,
 			command: undefined,
 			choices: undefined,

@@ -7,21 +7,18 @@ The résumé is inside it and never locked.
 
 ```mermaid
 flowchart LR
-  built["1, 1a, 3: built,<br/>awaiting judgement"] --> now["1b: voxel wards<br/>(now)"] --> two["2: try it"] --> four["4: Blackout"] --> five["5: signs"] --> six["6: lab"] --> seven["7: screens"] --> eight["8: release"]
+  built["1, 1a: done<br/>3: awaiting judgement"] --> now["1b: voxel wards<br/>(now)"] --> two["2: try it"] --> four["4: Blackout"] --> five["5: signs"] --> six["6: lab"] --> seven["7: screens"] --> eight["8: release"]
 ```
 
 ## Do next (2026-12-07)
 
 **Owner** (all of it: [the owner's queue](plan/owner-queue.md))
 
-- [ ] Judge the harbour's look: six more wards repeat it.
-- [ ] Play the opening, with the new doorways, arcade and music.
+- [ ] Judge the Edge's stand and the street's look.
 
 **Build** ([1b](plan/01b-voxel-wards.md))
 
 - [ ] Cache Market captures.
-- [ ] Captures of the street signs in their new font.
-- [ ] Run `pnpm test:mutations` and take captures for the 2026-12-07 changes.
 - [ ] Ledger Quarter.
 
 ## Goals, in order
@@ -30,8 +27,8 @@ flowchart LR
 
 | #    | Goal                                                                                 |     | Left                   |
 | ---- | ------------------------------------------------------------------------------------ | --- | ---------------------- |
-| 1 ◆  | [The tutorial](plan/01-tutorial.md)                                                  | 👀  | Judgement, `pwd`       |
-| 1a ◆ | [Clean up the opening](plan/01a-opening-cleanup.md)                                  | 👀  | Judgement              |
+| 1 ◆  | [The tutorial](plan/01-tutorial.md)                                                  | ✅  | Nothing                |
+| 1a ◆ | [Clean up the opening](plan/01a-opening-cleanup.md)                                  | ✅  | Nothing                |
 | 1b ◆ | [The city in the new voxel look](plan/01b-voxel-wards.md)                            | 🔨  | 6 of 10 wards          |
 | 2 ◆  | [Try what is built](plan/02-try-what-is-built.md)                                    | ⬜  | Owner tries it         |
 | 3 ◆  | [Finish first person](plan/03-first-person-and-journey.md)                           | 👀  | Judgement              |
@@ -47,8 +44,9 @@ Also: [the story's end](plan/story-end.md) · [not scheduled](plan/unscheduled.m
 
 ## Rules
 
-1. **Done** means shown: a test, a planted bug per new rule (`pnpm test:mutations`), and for
-   anything visible, captures at 1600x900 and 390x780. Docs updated with it.
+1. **Done** means shown: a test, and for anything visible, captures at 1600x900 and 390x780.
+   Docs updated with it. Planted bugs run in GitHub
+   Actions, not locally.
 2. Nothing is dropped, replaced or postponed without asking the owner first.
 3. Reports say done, not done or changed. Never claim heard or felt what was only measured or
    seen in a still.

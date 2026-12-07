@@ -27,7 +27,14 @@ describe('the street', () => {
 		expect(hear('ls')!.lines.join(' ')).toMatch(
 			/jack\.log.*stall\/.*door\/.*vending.*shutter.*IRIS.*no other way out/
 		);
-		expect(hear('pwd')!.lines).toEqual(['/street/mouth']);
+		expect(hear('pwd')!.lines).toEqual(['/mnt/street/mouth']);
+	});
+
+	it('goes into the arcade by its full path, from anywhere on the street', () => {
+		const { street, hear } = out();
+		expect(hear('cd /mnt/street/arcade')).toMatchObject({ walk: 'door' });
+		expect(hear('cd /mnt/street/arcade/booth')).toMatchObject({ way: 'enter' });
+		expect(street.spot).toBe('door');
 	});
 
 	it('is walked about with cd, and each place has something to read when you are at it', () => {

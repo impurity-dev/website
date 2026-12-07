@@ -31,6 +31,9 @@ flowchart LR
   snapshot holds only what screens show.
 - `Comms.svelte` is the crew channel; its button sends `shell.run`.
 
+- A place has a `root` in the machine's tree (`/mnt/street`, `/mnt/street/arcade`): `pwd` and
+  the prompt (`StorySnapshot.cwd`) say it, and `cd`/`ls`/`cat` take its full paths.
+
 ## Break-in (`visit/breakin/`)
 
 - An old tube monitor alone in the dark (no desk, keyboard or mug; owner, 2026-12-06).
@@ -60,6 +63,8 @@ flowchart LR
 - Foreshadowing stays subtle; a test forbids naming the Watcher there.
 - Signs never flicker once the story has changed them.
 - Behind you the street falls away a stretch at a time, never under you.
+- By the narrow ways behind the row buildings barely sway (`WAYS`, mirrored in the shader), and
+  no rain falls under the shotengai's roof.
 - The chase: each leg offers ways, arcade prizes open more; dawdling gets you struck (signal
   only, never below the floor).
 - Portal: voxel rim, shader inside (owner, 2026-12-05).
@@ -69,4 +74,4 @@ flowchart LR
 **Kept as it was until redone.** The crew (VESPER, ORIN) rescue you to THE LEAK (not a `cd`
 destination), drill you on evading the Watcher (practice costs nothing), then `valgrind` finds
 you and you run the causeway (`shore.ts`) to the harbour. Outside the city you only ever stand
-and walk on ground.
+and walk on ground. The `round` drill's meter is in `Comms.svelte`, on `kit/stealth`'s sweep.

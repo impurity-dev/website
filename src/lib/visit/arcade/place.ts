@@ -10,6 +10,7 @@ const OUT = 'you push back out through the doors.';
 
 export const ARCADE: PlaceDef<Spot, Floor> = {
 	id: 'arcade',
+	root: '/mnt/street/arcade',
 	spots: SPOTS,
 	start: 'door',
 	called: { door: 'the doors' },

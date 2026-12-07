@@ -7,6 +7,7 @@ type Spot = 'hall' | 'desk' | 'gate';
 /** A small place to try the rules on: a hall, a desk with a note, a gate out. */
 const HALL: PlaceDef<Spot> = {
 	id: 'hall',
+	root: '/mnt/hall',
 	spots: ['hall', 'desk', 'gate'],
 	start: 'hall',
 	called: { gate: 'the gate' },
@@ -41,7 +42,15 @@ describe('a place to explore', () => {
 			expect(at('hall', line), line).toBeUndefined();
 		// its own spots, and paths of its own, it answers
 		expect(at('hall', 'ls')).toBeDefined();
-		expect(at('hall', `ls /${HALL.id}`)).toBeDefined();
+		expect(at('hall', `ls ${HALL.root}`)).toBeDefined();
+	});
+
+	it('answers to its full paths in the machine’s tree, as pwd gives them', () => {
+		expect(at('hall', 'cd /mnt/hall/desk/')).toMatchObject({ walk: 'desk' });
+		expect(at('desk', 'cd /mnt/hall')).toMatchObject({ walk: 'hall' });
+		expect(at('desk', 'cat /mnt/hall/desk/note.txt')!.lines).toEqual(['meet at noon']);
+		expect(at('desk', 'ls /mnt/hall')!.lines).toEqual(at('desk', 'ls')!.lines);
+		expect(at('hall', 'ls /mnt')!.lines).toEqual(['hall/']);
 	});
 
 	it('leaves words it has no use for to whoever asked', () => {
@@ -107,7 +116,7 @@ describe('a place to explore', () => {
 		expect(here).toMatchObject({ gesture: 'sweep', visit: { listed: true } });
 		expect(at('hall', 'ls desk')!.lines).toEqual(['note.txt', 'lamp']);
 		expect(at('hall', 'ls nowhere')!.error).toMatch(/no such spot/);
-		expect(at('gate', 'pwd')!.lines).toEqual(['/hall/gate']);
+		expect(at('gate', 'pwd')!.lines).toEqual(['/mnt/hall/gate']);
 	});
 
 	it('turns the head to what a half-typed line can only be about', () => {
@@ -161,6 +170,7 @@ describe('a place with state and words of its own', () => {
 	type Lamp = { lit: boolean };
 	const ROOM: PlaceDef<'in', Lamp> = {
 		id: 'room',
+		root: '/mnt/room',
 		spots: ['in'],
 		start: 'in',
 		views: { in: 'a room.' },

@@ -97,7 +97,7 @@ export type District = {
 	/** Whether the eyes are under its roof: nothing hunts there. */
 	indoors?(): boolean;
 	/** Where no rain falls. */
-	roof?(): Roof;
+	roof?(): Roof | undefined;
 	/** Where a thing named at the prompt is, and what can be looked at from here. */
 	locate?(what: string): Vec3Tuple | undefined;
 	sights?(): Sight[];
@@ -674,7 +674,9 @@ export class CityRealm implements Realm {
 
 	build = (elapsed: number | undefined, focus: Vec3Tuple) => {
 		this.building = elapsed === undefined ? undefined : { elapsed, focus };
-		for (const skin of this.made()) skin.setBuild(elapsed ?? BUILT, focus);
+		// the far country is there from the first: it is what you see the world being built against
+		const far: LatticeSkin[] = [this.wild, this.colossi];
+		for (const skin of this.made()) if (!far.includes(skin)) skin.setBuild(elapsed ?? BUILT, focus);
 	};
 
 	fit = (aspect: number) => {

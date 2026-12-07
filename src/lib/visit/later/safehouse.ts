@@ -168,26 +168,38 @@ export const generateSafehouseVoxels = (random: Random = Math.random): Voxel[] =
 	});
 	// ORIN's jar: glass round a little drone that never stops trying, its eye blinking red
 	const [jx, jy, jz] = JAR;
-	for (let k = 0; k < 14; k++) {
-		const angle = (k / 14) * Math.PI * 2;
-		for (let y = 0; y < 4; y++)
-			put({
-				p: [jx + Math.cos(angle) * 0.55, jy + y * 0.3, jz + Math.sin(angle) * 0.55],
-				s: 0.14,
-				c: GLASS,
-				e: 0.25
-			});
-	}
-	put({ p: [jx, jy + 1.25, jz], s: [1.2, 0.12, 1.2], c: IRON });
+	// the glass is only its edges, so the drone is seen through it
+	for (const [dx, dz] of [
+		[-1.25, -1.25],
+		[1.25, -1.25],
+		[-1.25, 1.25],
+		[1.25, 1.25]
+	])
+		for (let y = 0; y < 7; y++)
+			put({ p: [jx + dx, jy + y * 0.38, jz + dz], s: 0.14, c: GLASS, e: 0.5 });
+	put({ p: [jx, jy + 2.7, jz], s: [2.7, 0.22, 2.7], c: IRON });
+	put({ p: [jx, jy, jz], s: [2.7, 0.16, 2.7], c: GLASS, e: 0.25 });
 	put({
-		p: [jx, jy + 0.55, jz],
-		s: [0.5, 0.25, 0.35],
-		c: [0.04, 0.04, 0.05],
+		p: [jx, jy + 1.2, jz],
+		s: [1.3, 0.65, 0.9],
+		c: [0.35, 0.08, 0.08],
+		e: 0.9,
 		m: Motion.Bob,
-		p1: 0.08,
+		p1: 0.16,
 		p2: 1.7
 	});
-	put({ p: [jx, jy + 0.55, jz - 0.2], s: 0.12, c: RED, e: 2.5, m: Motion.Blink, p1: 0.6 });
+	// its two rotors, and the eye on the side that faces you
+	for (const side of [-1, 1])
+		put({
+			p: [jx + side * 0.8, jy + 1.55, jz],
+			s: [0.6, 0.1, 0.25],
+			c: RED,
+			e: 0.8,
+			m: Motion.Bob,
+			p1: 0.16,
+			p2: 1.7
+		});
+	put({ p: [jx, jy + 1.2, jz - 0.55], s: 0.32, c: RED, e: 3, m: Motion.Blink, p1: 0.6 });
 	// two racks behind them, working, and crates
 	for (const side of [-1, 1]) {
 		for (let y = 1; y <= 9; y++) {
@@ -394,7 +406,7 @@ export class SafehouseRealm implements Realm {
 		const member = CREW.find((m) => m.name === this.speaker);
 		const wanted =
 			this.looking === 'jar'
-				? towards(rest, JAR, 0.8)
+				? towards(rest, [JAR[0], JAR[1] + 1.2, JAR[2]], 0.8)
 				: member
 					? towards(rest, [member.at[0], member.at[1] + 6, member.at[2]], ATTEND)
 					: rest;

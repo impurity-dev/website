@@ -74,8 +74,10 @@ export type Way<S extends string> = {
 };
 
 export type PlaceDef<S extends string, R = undefined> = {
-	/** Its name, and the root of `pwd`. */
+	/** Its name. */
 	id: string;
+	/** Where it is in the machine's tree: what `pwd` says, and what its full paths start with. */
+	root: string;
 	spots: readonly S[];
 	start: S;
 	/** How each spot is called in a sentence ("the stall"), if not "the <spot>". */
@@ -232,6 +234,25 @@ const walking = <S extends string, R>(
 /** Words that read the machine's own tree when given one of its paths. */
 const MACHINE_WORDS = ['ls', 'cat', 'tree', 'find', 'grep'];
 
+/** A full path into the place, or back up out of it, as the place's own word for it. */
+const local = <S extends string>(def: AnyPlace<S>, here: S, name: string, word: string) => {
+	const path = word.replace(/(?<=.)\/+$/, '');
+	const walks = name === 'cd' || name === 'go';
+	if (path === def.root) return walks ? def.start : here;
+	if (path.startsWith(`${def.root}/`)) return path.slice(def.root.length + 1);
+	const above = def.root.slice(0, def.root.lastIndexOf('/'));
+	const out = path === above || path.startsWith(`${above}/`);
+	return walks && out && def.ways?.some((w) => w.words.includes('..')) ? '..' : word;
+};
+
+/** What `ls` shows of a directory the place is under (`/mnt`): the next one down. */
+const under = (root: string, word: string) => {
+	const path = word.replace(/\/+$/, '');
+	return path && root.startsWith(`${path}/`)
+		? `${root.slice(path.length + 1).split('/')[0]}/`
+		: undefined;
+};
+
 export const respond = <S extends string, R>(
 	def: PlaceDef<S, R>,
 	here: S,
@@ -239,7 +260,8 @@ export const respond = <S extends string, R>(
 	line: string,
 	state: R = def.initial as R
 ): Response<S, R> | undefined => {
-	const { name, flags, args } = words(line);
+	const { name, flags, args: typed } = words(line);
+	const args = typed.map((w) => local(def, here, name, w));
 	const word = args.at(-1) ?? '';
 	const say = (lines: string[], more: Partial<Response<S, R>> = {}): Response<S, R> => ({
 		lines,
@@ -248,8 +270,10 @@ export const respond = <S extends string, R>(
 		...more
 	});
 	const fail = (error: string, more: Partial<Response<S, R>> = {}) => say([], { error, ...more });
+	const below = name === 'ls' ? under(def.root, word) : undefined;
+	if (below) return say([below]);
 	// a path of the machine (`/home`, `~tyler/...`), not one of this place's: the shell's to answer
-	const machine = (w: string) => /^[/~]/.test(w) && !w.startsWith(`/${def.id}`);
+	const machine = (w: string) => /^[/~]/.test(w);
 	if (MACHINE_WORDS.includes(name) && args.some(machine)) return undefined;
 	const act = def.acts?.[name];
 	if (act) {
@@ -270,7 +294,7 @@ export const respond = <S extends string, R>(
 
 	if (name === 'help') return say([...def.help]);
 	if (def.quit?.words.includes(name)) return say([def.quit.line], { way: 'leave' });
-	if (name === 'pwd') return say([`/${def.id}/${here}`]);
+	if (name === 'pwd') return say([`${def.root}/${here}`]);
 	if (name === 'ls') {
 		const spot = word ? spotNamed(def, word) : here;
 		if (!spot) return fail(`ls: ${word}: no such spot (try ls)`);
@@ -290,7 +314,9 @@ export const respond = <S extends string, R>(
 	}
 	if (name === 'cd' || name === 'go') {
 		if (!word) return walking(def, here, def.start, visit, state);
-		const way = def.ways?.find((w) => w.words.includes(bare(word) || word));
+		const way = def.ways?.find(
+			(w) => w.words.includes(bare(word) || word) || w.words.includes(word.split('/')[0])
+		);
 		if (way)
 			return here === way.from
 				? say([way.line], { way: way.to })
