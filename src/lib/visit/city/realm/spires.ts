@@ -130,6 +130,7 @@ const LOOKS: Partial<Record<WardId, Look>> = {
 		branches: 2
 	},
 	canals: {
+		town: true,
 		main: { height: 190, radius: MAIN + 4, lean: [10, -4], bend: 12, ribs: 5 },
 		slim: [
 			{ dx: 20, dz: -46, height: 120, radius: 10, lean: [14, -8], ribs: 3, bend: 8 },

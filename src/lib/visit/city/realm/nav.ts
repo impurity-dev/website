@@ -17,6 +17,7 @@ import { doorMouth, portalCells } from './portals';
 import { wardCells } from './spires';
 import { createMesh, secondsFor as secondsAt, type Leg, type Mesh } from '$lib/kit/waypoints';
 import { TOWNS, townPoints } from './towns';
+import { CANAL_STAND } from './canal-town';
 import { EDGE_STAND } from './edge-town';
 import { LEDGER_STAND } from './ledger-town';
 import { MARKET_STAND } from './market-town';
@@ -186,7 +187,8 @@ export const TOWN_LOOKS: Partial<Record<WardId, Vec3Tuple>> = {
 	edge: [-428, 40, -17],
 	'service-row': [-228, 40, -17],
 	'cache-market': [-28, 40, -17],
-	'ledger-quarter': [172, 40, -17]
+	'ledger-quarter': [172, 40, -17],
+	canals: [172, 40, -159]
 };
 
 /** Where you stand in such a ward, where the search would not find a good place: the Edge's, on its deck. */
@@ -194,7 +196,8 @@ const TOWN_STANDS: Partial<Record<WardId, Vec3Tuple>> = {
 	edge: EDGE_STAND,
 	'service-row': SERVICE_STAND,
 	'cache-market': MARKET_STAND,
-	'ledger-quarter': LEDGER_STAND
+	'ledger-quarter': LEDGER_STAND,
+	canals: CANAL_STAND
 };
 
 const plaza = (ward: WardId): Landmark => {

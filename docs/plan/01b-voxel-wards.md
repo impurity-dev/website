@@ -2,15 +2,14 @@
 
 [Plan](../PLAN.md) · Design: [One living lattice](../DESIGN.md#one-living-lattice)
 
-**State:** 🔨 5 of 10 wards built. Started on the owner's "do next".
+**State:** 🔨 6 of 10 wards built. Started on the owner's "do next".
 **Done when:** the owner accepts the street's look; captures of every ward at both sizes.
 
 ## To do
 
 In the order a request travels (owner, 2026-12-07).
 
-- [ ] Canals (**next**).
-- [ ] Derived Yards, with its door.
+- [ ] Derived Yards (**next**), with its door.
 - [ ] Bridgehead: the Relay door and the bridge.
 - [ ] The tower: one colossal voxel building (owner, 2026-12-07); the eye hangs on it.
 - [ ] West bank: only looked at until the Blackout.
@@ -18,6 +17,7 @@ In the order a request travels (owner, 2026-12-07).
 
 ## Done
 
+- [x] Canals (`canal-town.ts`): pumping house, wharf houses, channels and footbridges (2026-12-07).
 - [x] Ledger Quarter (`ledger-town.ts`): banded archive, counting houses; Ledger Archive door (2026-12-07).
 - [x] Cache Market captures; the shared ward kit and capture script (2026-12-07).
 - [x] Harbour (`quay.ts`): warehouses, offices, deck on piles, crane, container yard.

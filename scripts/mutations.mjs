@@ -4,6 +4,20 @@
  */
 export const MUTATIONS = [
 	{
+		name: 'the channels are decked over',
+		file: 'src/lib/visit/city/realm/canal-town.ts',
+		find: 's1: i ? w.s1 : 12',
+		replace: 's1: 12',
+		tests: ['src/lib/visit/city/realm/towns']
+	},
+	{
+		name: 'nothing crosses the channels',
+		file: 'src/lib/visit/city/realm/canal-town.ts',
+		find: '	bridges(blocks);\n',
+		replace: '',
+		tests: ['src/lib/visit/city/realm/towns']
+	},
+	{
 		name: 'Ledger Quarter’s bays hang on nothing',
 		file: 'src/lib/visit/city/realm/ledger-town.ts',
 		find: '	brackets(blocks);\n',

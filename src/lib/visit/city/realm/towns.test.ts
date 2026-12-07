@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Material } from '$lib/engine/voxels/town';
 import type { Building } from '$lib/engine/voxels/facade';
 import type { WardId } from '$lib/sims/topology';
+import { CANAL, CANAL_BUILDINGS, CANAL_STAND } from './canal-town';
 import { EDGE, EDGE_BUILDINGS, EDGE_STAND } from './edge-town';
 import { LEDGER, LEDGER_BUILDINGS, LEDGER_STAND } from './ledger-town';
 import { MARKET, MARKET_BUILDINGS, MARKET_STAND } from './market-town';
@@ -43,7 +44,8 @@ describe('every ward in the street’s voxel look', () => {
 		expect(isTown('service-row')).toBe(true);
 		expect(isTown('cache-market')).toBe(true);
 		expect(isTown('ledger-quarter')).toBe(true);
-		expect(isTown('canals')).toBe(false);
+		expect(isTown('canals')).toBe(true);
+		expect(isTown('derived-yards')).toBe(false);
 		// the harbour had none to keep; the Edge's ways to its neighbours stay lattice
 		expect(wardCells('edge').length).toBeGreaterThan(0);
 		expect(wardCells('edge').every((c) => c.kind === 2 /* Kind.Tendril */)).toBe(true);
@@ -126,6 +128,15 @@ const SPECS: Spec[] = [
 		door: 'experience',
 		bays: 9,
 		tall: 0.8
+	},
+	{
+		ward: 'canals',
+		buildings: CANAL_BUILDINGS,
+		halls: 1,
+		front: CANAL.front,
+		stand: CANAL_STAND,
+		bays: 6,
+		tall: 0.6
 	}
 ];
 
@@ -231,5 +242,17 @@ describe('the archive', () => {
 				.map((b) => b.at[1])
 		);
 		expect(ledges.size).toBeGreaterThan(6);
+	});
+});
+
+describe('the wharves', () => {
+	it('have open water between them, each channel crossed by a footbridge', () => {
+		const blocks = TOWNS.find((t) => t.ward === 'canals')!.blocks();
+		for (let i = 1; i < CANAL.wharves.length; i++) {
+			const [lo, hi] = [CANAL.wharves[i].s1 + 4, CANAL.wharves[i - 1].s0 - 1];
+			const across = blocks.filter((b) => b.at[2] > lo && b.at[2] < hi);
+			expect(across.filter((b) => b.at[1] < CANAL.floor)).toEqual([]);
+			expect(across.filter((b) => b.material === Material.Metal).length).toBeGreaterThan(20);
+		}
 	});
 });
