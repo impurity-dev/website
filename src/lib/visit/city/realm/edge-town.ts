@@ -9,31 +9,14 @@
  * carried into the world by `EDGE_FRAME`. Pure.
  */
 import { rng } from '$lib/engine/shared/rng';
-import {
-	box,
-	building,
-	COARSE,
-	FINE,
-	putter,
-	styleOf,
-	type Building
-} from '$lib/engine/voxels/facade';
-import { Blocks, Material, type Block, type Frame } from '$lib/engine/voxels/town';
-import { BAY, BUILDINGS, faceOf, placeOf } from './plan';
+import { building, styleOf, type Building } from '$lib/engine/voxels/facade';
+import { Blocks, type Block } from '$lib/engine/voxels/town';
+import { bayFront, deck, hangBays, lampsBefore, rowOf, wardGrid } from './ward-kit';
 
-const [CX, , CZ] = placeOf('edge').centre;
-/** Where the grid's `u = 0` is: some way west of the ward, so every front is at a `u` over 0. */
-const WEST = 40;
-
-/** The Edge's grid in the world: `u` east, `s` south (`+z`): the world's own axes, moved. */
-export const EDGE_FRAME: Frame = {
-	at: ([u, y, s]) => [CX - WEST + u, y, CZ + s],
-	x: [1, 0, 0],
-	z: [0, 0, 1]
-};
-
-/** Where a world point is on the Edge's grid: `[u, s]`. */
-export const onEdge = (x: number, z: number): [number, number] => [x - CX + WEST, z - CZ];
+const GRID = wardGrid('edge');
+export const EDGE_FRAME = GRID.frame;
+/** Where a world point is on this grid: `[u, s]`. */
+export const onEdge = GRID.on;
 
 /**
  * Its measures: the floor (the feet's ground), the tower's front (the wall the bays are set
@@ -47,7 +30,7 @@ export const EDGE = {
 	 * their centres), who hang off it on brackets; far enough back that the stand before them
 	 * and the causeway's last tiles keep clear of it.
 	 */
-	front: WEST - faceOf('edge') + BAY.size * 0.5 + 5.5,
+	front: bayFront('edge'),
 	tower: { s0: -27, s1: 27, depth: 45, storeys: 15, setback: 11 },
 	row: { front: 6, s0: 33, s1: 84, depth: 24 },
 	/** The deck: before the row's front (the stand is on it) and north to the rock, on piles. */
@@ -79,88 +62,16 @@ export const EDGE_BUILDINGS: readonly Building[] = (() => {
 			}
 		}
 	];
-	let s = row.s0;
-	let last = 0;
-	while (s < row.s1 - 8) {
-		const width = Math.min(row.s1 - s, 12 + Math.floor(random() * 4) * 3);
-		let storeys = 4 + Math.floor(random() * 5);
-		if (storeys === last) storeys = storeys === 8 ? 5 : storeys + 1;
-		last = storeys;
-		out.push({
-			side: 1,
-			s0: s,
-			s1: s + width,
-			storeys,
-			depth: row.depth - Math.floor(random() * 3) * 3,
-			seed: random(),
-			style: styleOf(random, storeys)
-		});
-		s += width;
-	}
+	out.push(...rowOf(random, row, { low: 4, high: 8, again: 5 }));
 	return out;
 })();
 
 /** Where a building's front is, by which it is. */
 const frontOf = (b: Building) => (b === EDGE_BUILDINGS[0] ? EDGE.front : EDGE.row.front);
 
-/** The deck the south row stands on, on piles, with a kerb along its west edge. */
-const deck = (blocks: Blocks) => {
-	const { row, deck: d } = EDGE;
-	const put = putter(blocks, 0.29, d.top, d.piles);
-	const west = row.front - d.before;
-	box(
-		put,
-		[west, row.front + row.depth + 3],
-		[d.top - COARSE, d.top],
-		[d.s0, row.s1 + 3],
-		Material.Stone,
-		COARSE
-	);
-	for (let s = d.s0 + 4; s <= row.s1; s += 9)
-		for (let u = west + 3; u <= row.front + row.depth; u += 9)
-			box(
-				put,
-				[u, u + COARSE],
-				[d.piles, d.top - COARSE],
-				[s, s + COARSE],
-				Material.Concrete,
-				COARSE
-			);
-	// a kerb along its west edge, over the water
-	for (let s = d.s0; s < row.s1 + 3; s += FINE)
-		put(west + FINE / 2, d.top + FINE / 2, s, Material.Stone);
-};
-
-/** A lamp before a front: a pole, an arm out west over the way, a lantern. */
-const lamps = (blocks: Blocks) => {
-	EDGE_BUILDINGS.slice(1).forEach((b, i) => {
-		if (i % 2) return;
-		const put = putter(blocks, b.seed, EDGE.floor + 10, EDGE.floor);
-		const [u, s] = [EDGE.row.front - 2, (b.s0 + b.s1) / 2];
-		for (let y = EDGE.floor; y < EDGE.floor + 9; y += FINE / 2)
-			put(u, y, s, Material.Metal, FINE / 2);
-		for (let d = 0; d < 2.5; d += FINE / 2) put(u - d, EDGE.floor + 9, s, Material.Metal, FINE / 2);
-		put(u - 2.5, EDGE.floor + 9 - FINE, s, Material.Lantern);
-	});
-};
-
-/** The brackets each bay hangs on: steel arms from the tower's front to the bay's back, top and bottom. */
-const brackets = (blocks: Blocks) => {
-	const put = putter(blocks, 0.71, EDGE.floor + 60, EDGE.floor);
-	for (const bay of BUILDINGS.filter((b) => b.ward === 'edge')) {
-		const [u, s] = onEdge(bay.at[0], bay.at[2]);
-		const back = u + bay.size / 2;
-		for (const dy of [-bay.size / 2 + 1, bay.size / 2 - 1])
-			for (const ds of [-bay.size / 2 + 1.5, bay.size / 2 - 1.5])
-				box(
-					put,
-					[back - FINE, EDGE.front],
-					[bay.at[1] + dy, bay.at[1] + dy + FINE],
-					[s + ds, s + ds + FINE],
-					Material.Metal
-				);
-	}
-};
+const brackets = (blocks: Blocks) => hangBays(blocks, 'edge', EDGE.front, EDGE.floor, 0.71);
+const lamps = (blocks: Blocks) =>
+	lampsBefore(blocks, EDGE_BUILDINGS.slice(1), EDGE.row.front, EDGE.floor);
 
 /** Where you stand at the Edge: on the deck before the south row, looking north at the tower. */
 export const EDGE_STAND = EDGE_FRAME.at([EDGE.row.front - 10, EDGE.floor, 36]);
@@ -171,6 +82,8 @@ export const edgeBlocks = (): Block[] => {
 	for (const b of EDGE_BUILDINGS) building(blocks, b, { floor: EDGE.floor, face: frontOf(b) });
 	brackets(blocks);
 	lamps(blocks);
-	deck(blocks);
+	const { row, deck: d } = EDGE;
+	const west = row.front - d.before;
+	deck(blocks, { ...d, west, east: row.front + row.depth, s1: row.s1 }, 0.29);
 	return blocks.out;
 };

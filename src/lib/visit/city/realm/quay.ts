@@ -23,6 +23,7 @@ import {
 } from '$lib/engine/voxels/facade';
 import { Blocks, Material, packBlocks, type Block, type Frame } from '$lib/engine/voxels/town';
 import { placeOf } from './plan';
+import { container, crane } from './ward-kit';
 
 /** The middle of the way through the harbour (the line `u = 0`), in the world. */
 const [CX, , CZ] = placeOf('harbour').centre;
@@ -140,54 +141,6 @@ const lamp = (put: Put, u: number, s: number, side: 1 | -1) => {
 	put(u - side * 2.5, QUAY.floor + high - FINE, s, Material.Lantern);
 };
 
-/** A crane over the water, at the north quay's west end: a lattice tower and a jib reaching out. */
-const crane = (blocks: Blocks) => {
-	const [u, s] = [QUAY.north + 20, QUAY.s0 + 6];
-	const high = 46;
-	const put = putter(blocks, 0.61, QUAY.floor + high + 6, QUAY.floor);
-	// four legs, braced every so often
-	for (const du of [-2.25, 2.25])
-		for (const ds of [-2.25, 2.25])
-			box(
-				put,
-				[u + du, u + du + FINE],
-				[QUAY.floor, QUAY.floor + high],
-				[s + ds, s + ds + FINE],
-				Material.Metal
-			);
-	for (let y = QUAY.floor + 6; y < QUAY.floor + high; y += 6) {
-		box(put, [u - 2.25, u + 3], [y, y + FINE], [s - 2.25, s - 1.5], Material.Awning);
-		box(put, [u - 2.25, u + 3], [y, y + FINE], [s + 2.25, s + 3], Material.Awning);
-	}
-	// the cab, its window lit, and the jib reaching out over the way and back
-	box(
-		put,
-		[u - 3, u + 3.75],
-		[QUAY.floor + high, QUAY.floor + high + 4.5],
-		[s - 3, s + 3.75],
-		Material.Awning
-	);
-	box(
-		put,
-		[u - 3.75, u - 3],
-		[QUAY.floor + high + 1.5, QUAY.floor + high + 3],
-		[s - 1.5, s + 2.25],
-		Material.Warm
-	);
-	box(
-		put,
-		[u - 34, u + 12],
-		[QUAY.floor + high + 4.5, QUAY.floor + high + 6],
-		[s, s + 1.5],
-		Material.Metal
-	);
-	// a cable down from the jib's end, and its hook
-	for (let y = QUAY.floor + 18; y < QUAY.floor + high + 4.5; y += FINE)
-		put(u - 30, y, s + FINE, Material.Trim, FINE / 2);
-	box(put, [u - 31, u - 29], [QUAY.floor + 16, QUAY.floor + 18], [s, s + 1.5], Material.Metal);
-	put(u - 33.5, QUAY.floor + high + 6.5, s + FINE, Material.Neon);
-};
-
 /** The container yard, in the south row's gap: stacks two and three high, each its own colour. */
 const yard = (blocks: Blocks) => {
 	const random = rng(43);
@@ -198,13 +151,7 @@ const yard = (blocks: Blocks) => {
 			for (let k = 0; k < high; k++) {
 				const seed = random();
 				const put = putter(blocks, seed, QUAY.floor + 9, QUAY.floor);
-				const [u, s] = [-(u0 + 2 + row * 3.75), s0 + 1 + col * 7.5];
-				const y = QUAY.floor + k * 3;
-				box(put, [u - 3, u], [y, y + 3], [s, s + 6.75], Material.Awning, FINE, true);
-				// the ribs down its side
-				for (let d = s; d < s + 6.75; d += 1.5)
-					for (let yy = y + FINE / 2; yy < y + 3; yy += FINE)
-						put(u + FINE / 2, yy, d + FINE / 2, Material.Trim);
+				container(put, [-(u0 + 2 + row * 3.75), QUAY.floor + k * 3, s0 + 1 + col * 7.5]);
 			}
 		}
 };
@@ -219,7 +166,8 @@ export const quayBlocks = (): Block[] => {
 		const put = putter(blocks, b.seed, QUAY.floor + 10, QUAY.floor);
 		lamp(put, b.side * (faceOf(b.side) - 1.5), (b.s0 + b.s1) / 2, b.side);
 	});
-	crane(blocks);
+	// over the water at the north quay's west end
+	crane(blocks, [QUAY.north + 20, QUAY.s0 + 6], QUAY.floor);
 	yard(blocks);
 	deck(blocks);
 	return blocks.out;

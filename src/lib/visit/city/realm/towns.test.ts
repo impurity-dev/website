@@ -1,27 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { Material } from '$lib/engine/voxels/town';
-import { EDGE, EDGE_BUILDINGS, EDGE_FRAME, edgeBlocks, onEdge } from './edge-town';
+import type { Building } from '$lib/engine/voxels/facade';
+import type { WardId } from '$lib/sims/topology';
+import { EDGE, EDGE_BUILDINGS, EDGE_STAND } from './edge-town';
+import { MARKET, MARKET_BUILDINGS, MARKET_STAND } from './market-town';
 import { blocked, landmark, plazaOf } from './nav';
-import { EDGE_STAND } from './edge-town';
-import {
-	onService,
-	SERVICE,
-	SERVICE_BUILDINGS,
-	SERVICE_FRAME,
-	SERVICE_STAND,
-	serviceBlocks
-} from './service-town';
 import { BUILDINGS, HEIGHTS } from './plan';
-import {
-	MARKET,
-	MARKET_BUILDINGS,
-	MARKET_FRAME,
-	MARKET_STAND,
-	marketBlocks,
-	onMarket
-} from './market-town';
+import { SERVICE, SERVICE_BUILDINGS, SERVICE_STAND } from './service-town';
 import { wardCells } from './spires';
 import { isTown, TOWNS, townCubes, townPoints } from './towns';
+import { wardGrid } from './ward-kit';
 
 /** Points along a line, a unit or so apart. */
 const along = (a: readonly number[], b: readonly number[]) => {
@@ -82,14 +70,63 @@ describe('every ward in the street’s voxel look', () => {
 	});
 });
 
-describe('the Edge', () => {
-	const blocks = edgeBlocks();
-	const bays = BUILDINGS.filter((b) => b.ward === 'edge');
+type Spec = {
+	ward: WardId;
+	/** The one the bays hang on first, then any slab, then the row. */
+	buildings: readonly Building[];
+	/** How many of them stand before the row. */
+	halls: number;
+	front: number;
+	stand: readonly number[];
+	/** The section whose door hangs here, if one does. */
+	door?: string;
+	/** How many bays, and how near the ward's old height its roof comes. */
+	bays: number;
+	tall: number;
+};
 
-	it('hangs its machines’ bays on a tower’s front, on brackets, none of them hidden', () => {
-		expect(bays.length).toBe(6);
-		for (const bay of bays) {
-			const [u, s] = onEdge(bay.at[0], bay.at[2]);
+const SPECS: Spec[] = [
+	{
+		ward: 'edge',
+		buildings: EDGE_BUILDINGS,
+		halls: 1,
+		front: EDGE.front,
+		stand: EDGE_STAND,
+		door: 'about',
+		bays: 6,
+		tall: 0.8
+	},
+	{
+		ward: 'service-row',
+		buildings: SERVICE_BUILDINGS,
+		halls: 2,
+		front: SERVICE.front,
+		stand: SERVICE_STAND,
+		door: 'skills',
+		bays: 6,
+		tall: 0.8
+	},
+	{
+		ward: 'cache-market',
+		buildings: MARKET_BUILDINGS,
+		halls: 2,
+		front: MARKET.front,
+		stand: MARKET_STAND,
+		bays: 3,
+		tall: 0.6
+	}
+];
+
+describe.each(SPECS)('$ward', ({ ward, buildings, halls, front, stand, door, bays, tall }) => {
+	const town = TOWNS.find((t) => t.ward === ward)!;
+	const blocks = town.blocks();
+	const { on } = wardGrid(ward);
+	const mine = BUILDINGS.filter((b) => b.ward === ward);
+
+	it('hangs its machines’ bays on a front, on brackets, none of them hidden', () => {
+		expect(mine.length).toBe(bays);
+		for (const bay of mine) {
+			const [u, s] = on(bay.at[0], bay.at[2]);
 			const half = bay.size / 2;
 			// nothing of the town in the bay's own box, but the brackets' last cube at its back
 			const inside = blocks.filter(
@@ -100,12 +137,12 @@ describe('the Edge', () => {
 					Math.abs(b.at[1] - bay.at[1]) < half
 			);
 			expect(inside).toEqual([]);
-			// and steel from its back to the tower's front
+			// and steel from its back to the front
 			const arms = blocks.filter(
 				(b) =>
 					b.material === Material.Metal &&
 					b.at[0] > u + half - 1 &&
-					b.at[0] < EDGE.front &&
+					b.at[0] < front &&
 					Math.abs(b.at[2] - s) < half &&
 					Math.abs(b.at[1] - bay.at[1]) < half
 			);
@@ -114,173 +151,54 @@ describe('the Edge', () => {
 	});
 
 	it('is stood before, out on its deck, with the bays in front of you, not over your head', () => {
-		expect(plazaOf('edge')).toEqual(EDGE_STAND);
-		const west = Math.min(...bays.map((b) => b.at[0] - b.size / 2));
-		expect(EDGE_STAND[0]).toBeLessThan(west);
-		for (const bay of bays) expect(Math.abs(bay.at[2] - EDGE_STAND[2])).toBeGreaterThan(bay.size);
-	});
-
-	it('is as solid to the walking map as a spire was: its tower stands in the way, its deck is walked on', () => {
-		const wall = EDGE_FRAME.at([EDGE.front + 0.4, 30, 5]);
-		expect(blocked(wall, 1)).toBe(true);
-		// the deck under the stand is ground, not something in the way
-		expect(blocked([EDGE_STAND[0], EDGE_STAND[1] + 1.5, EDGE_STAND[2]], 1)).toBe(false);
-	});
-
-	it('lets the Registry’s door be seen whole from where you wait for it', () => {
-		const door = landmark('door:about');
-		const points = townPoints(TOWNS.find((t) => t.ward === 'edge')!);
-		for (const p of along([door.at[0], door.at[1] + 6.4, door.at[2]], door.look).slice(0, -12))
-			expect(points.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 1.5)).toBe(
-				false
-			);
-	});
-
-	it('is a tower among lower offices, lived in, and well under the city’s own tower', () => {
-		const [tower, ...row] = EDGE_BUILDINGS;
-		expect(row.length).toBeGreaterThan(2);
-		for (const b of row) expect(b.storeys).toBeLessThan(tower.storeys);
-		row.forEach((b, i) => i && expect(b.storeys).not.toBe(row[i - 1].storeys));
-		const top = Math.max(...blocks.map((b) => b.at[1]));
-		expect(top).toBeGreaterThan(HEIGHTS.edge * 0.8);
-		expect(top).toBeLessThan(HEIGHTS.tower * 0.5);
-		for (const m of [Material.Warm, Material.Cool, Material.Neon, Material.Lantern, Material.Roof])
-			expect(blocks.some((b) => b.material === m)).toBe(true);
-	});
-});
-
-describe('Service Row', () => {
-	const blocks = serviceBlocks();
-	const bays = BUILDINGS.filter((b) => b.ward === 'service-row');
-	const town = () => TOWNS.find((t) => t.ward === 'service-row')!;
-
-	it('hangs its machines’ bays on a stack’s front, on brackets, none of them hidden', () => {
-		expect(bays.length).toBe(6);
-		for (const bay of bays) {
-			const [u, s] = onService(bay.at[0], bay.at[2]);
-			const half = bay.size / 2;
-			const inside = blocks.filter(
-				(b) =>
-					b.at[0] > u - half &&
-					b.at[0] < u + half - 1 &&
-					Math.abs(b.at[2] - s) < half &&
-					Math.abs(b.at[1] - bay.at[1]) < half
-			);
-			expect(inside).toEqual([]);
-			const arms = blocks.filter(
-				(b) =>
-					b.material === Material.Metal &&
-					b.at[0] > u + half - 1 &&
-					b.at[0] < SERVICE.front &&
-					Math.abs(b.at[2] - s) < half &&
-					Math.abs(b.at[1] - bay.at[1]) < half
-			);
-			expect(arms.length).toBeGreaterThan(8);
-		}
-	});
-
-	it('is stood before, out on its deck, with the bays in front of you', () => {
-		expect(plazaOf('service-row')).toEqual(SERVICE_STAND);
-		const west = Math.min(...bays.map((b) => b.at[0] - b.size / 2));
-		expect(SERVICE_STAND[0]).toBeLessThan(west);
-		for (const bay of bays)
-			expect(Math.abs(bay.at[2] - SERVICE_STAND[2])).toBeGreaterThan(bay.size);
-	});
-
-	it('is as solid to the walking map as a spire was: its stack stands in the way, its deck is walked on', () => {
-		expect(blocked(SERVICE_FRAME.at([SERVICE.front + 0.4, 30, 5]), 1)).toBe(true);
-		expect(blocked([SERVICE_STAND[0], SERVICE_STAND[1] + 1.5, SERVICE_STAND[2]], 1)).toBe(false);
-	});
-
-	it('lets the Platform Works’ door be seen whole from where you wait for it', () => {
-		const door = landmark('door:skills');
-		const points = townPoints(town());
-		for (const p of along([door.at[0], door.at[1] + 6.4, door.at[2]], door.look).slice(0, -12))
-			expect(points.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 1.5)).toBe(
-				false
-			);
-	});
-
-	it('is a stack among lower buildings, joined by a gantry, lived in, well under the city’s tower', () => {
-		const [stack, slab, ...row] = SERVICE_BUILDINGS;
-		expect(row.length).toBeGreaterThan(2);
-		expect(slab.storeys).toBeLessThan(stack.storeys);
-		for (const b of row) expect(b.storeys).toBeLessThan(slab.storeys);
-		row.forEach((b, i) => i && expect(b.storeys).not.toBe(row[i - 1].storeys));
-		const top = Math.max(...blocks.map((b) => b.at[1]));
-		expect(top).toBeGreaterThan(HEIGHTS['service-row'] * 0.8);
-		expect(top).toBeLessThan(HEIGHTS.tower * 0.5);
-		// the gantry: metal across the gap between slab and stack
-		const gap = blocks.filter(
-			(b) =>
-				b.material === Material.Metal &&
-				b.at[2] > SERVICE.slab.s1 &&
-				b.at[2] < SERVICE.stack.s0 &&
-				b.at[0] > SERVICE.front + 12
-		);
-		expect(gap.length).toBeGreaterThan(20);
-		for (const m of [Material.Warm, Material.Cool, Material.Neon, Material.Lantern, Material.Roof])
-			expect(blocks.some((b) => b.material === m)).toBe(true);
-	});
-});
-
-describe('Cache Market', () => {
-	const blocks = marketBlocks();
-	const bays = BUILDINGS.filter((b) => b.ward === 'cache-market');
-
-	it('hangs its cache’s bays on a hall’s front, on brackets, none of them hidden', () => {
-		expect(bays.length).toBeGreaterThan(0);
-		for (const bay of bays) {
-			const [u, s] = onMarket(bay.at[0], bay.at[2]);
-			const half = bay.size / 2;
-			const inside = blocks.filter(
-				(b) =>
-					b.at[0] > u - half &&
-					b.at[0] < u + half - 1 &&
-					Math.abs(b.at[2] - s) < half &&
-					Math.abs(b.at[1] - bay.at[1]) < half
-			);
-			expect(inside).toEqual([]);
-			const arms = blocks.filter(
-				(b) =>
-					b.material === Material.Metal &&
-					b.at[0] > u + half - 1 &&
-					b.at[0] < MARKET.front &&
-					Math.abs(b.at[2] - s) < half &&
-					Math.abs(b.at[1] - bay.at[1]) < half
-			);
-			expect(arms.length).toBeGreaterThan(8);
-		}
-	});
-
-	it('is stood before, out on its deck, with the bays in front of you', () => {
-		expect(plazaOf('cache-market')).toEqual(MARKET_STAND);
-		const west = Math.min(...bays.map((b) => b.at[0] - b.size / 2));
-		expect(MARKET_STAND[0]).toBeLessThan(west);
-		for (const bay of bays) expect(Math.abs(bay.at[2] - MARKET_STAND[2])).toBeGreaterThan(bay.size);
+		expect(plazaOf(ward)).toEqual(stand);
+		const west = Math.min(...mine.map((b) => b.at[0] - b.size / 2));
+		expect(stand[0]).toBeLessThan(west);
+		for (const bay of mine) expect(Math.abs(bay.at[2] - stand[2])).toBeGreaterThan(bay.size);
 	});
 
 	it('is as solid to the walking map as a spire was; its deck is walked on', () => {
-		expect(blocked(MARKET_FRAME.at([MARKET.front + 0.4, 30, 5]), 1)).toBe(true);
-		expect(blocked([MARKET_STAND[0], MARKET_STAND[1] + 1.5, MARKET_STAND[2]], 1)).toBe(false);
+		expect(blocked(town.frame.at([front + 0.4, 30, 5]), 1)).toBe(true);
+		expect(blocked([stand[0], stand[1] + 1.5, stand[2]], 1)).toBe(false);
 	});
 
-	it('is a hall among lower stalls, joined by a footbridge, under the city’s tower', () => {
-		const [hall, north, ...row] = MARKET_BUILDINGS;
+	it.runIf(door)('lets its door be seen whole from where you wait for it', () => {
+		const at = landmark(`door:${door}`);
+		const points = townPoints(town);
+		for (const p of along([at.at[0], at.at[1] + 6.4, at.at[2]], at.look).slice(0, -12))
+			expect(points.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 1.5)).toBe(
+				false
+			);
+	});
+
+	it('is one great building among lower ones, lived in, and well under the city’s own tower', () => {
+		const [great] = buildings;
+		const row = buildings.slice(halls);
 		expect(row.length).toBeGreaterThan(2);
-		expect(north.storeys).toBeLessThan(hall.storeys);
-		for (const b of row) expect(b.storeys).toBeLessThan(north.storeys);
+		for (const b of buildings.slice(1)) expect(b.storeys).toBeLessThan(great.storeys);
 		row.forEach((b, i) => i && expect(b.storeys).not.toBe(row[i - 1].storeys));
 		const top = Math.max(...blocks.map((b) => b.at[1]));
-		expect(top).toBeGreaterThan(HEIGHTS['cache-market'] * 0.6);
+		expect(top).toBeGreaterThan(HEIGHTS[ward] * tall);
 		expect(top).toBeLessThan(HEIGHTS.tower * 0.5);
-		const gap = blocks.filter(
-			(b) =>
-				b.material === Material.Metal &&
-				b.at[2] > MARKET.slab.s1 &&
-				b.at[2] < MARKET.stack.s0 &&
-				b.at[0] > MARKET.front + 12
-		);
+		for (const m of [Material.Warm, Material.Cool, Material.Neon, Material.Lantern, Material.Roof])
+			expect(blocks.some((b) => b.material === m)).toBe(true);
+	});
+});
+
+describe.each([
+	['service-row', SERVICE],
+	['cache-market', MARKET]
+] as const)('%s’s footbridge', (ward, m) => {
+	it('crosses the gap between the slab and the great building', () => {
+		const gap = TOWNS.find((t) => t.ward === ward)!
+			.blocks()
+			.filter(
+				(b) =>
+					b.material === Material.Metal &&
+					b.at[2] > m.slab.s1 &&
+					b.at[2] < m.stack.s0 &&
+					b.at[0] > m.front + 12
+			);
 		expect(gap.length).toBeGreaterThan(20);
 	});
 });

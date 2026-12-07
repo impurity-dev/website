@@ -7,7 +7,7 @@
 Wards ([1b](01b-voxel-wards.md)):
 
 - [x] The harbour's look: accepted; build the rest (2026-12-07).
-- [ ] The Edge's stand: its bays fill much of the view, close and overhead.
+- [ ] The Edge's and Cache Market's stands: their bays fill much of the view, close and overhead.
 - [ ] The street's look.
 - [x] The order of the wards: as proposed; the tower all voxel (2026-12-07).
 

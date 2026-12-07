@@ -1,0 +1,160 @@
+/**
+ * Pictures of the city's wards, at both sizes every visible change is checked at. Plays in a
+ * headless Chrome (Playwright's `chrome-headless-shell`, muted) against `pnpm preview`:
+ * through the opening, then on foot from ward to ward, opening each way as it goes.
+ *
+ *   pnpm build && pnpm preview &
+ *   node scripts/capture-wards.mjs <outdir> [steps...]
+ *
+ * A step is `go:<place>` (walk there and shoot), `look:<ward>` (look from where you stand and
+ * shoot) or `pass:<place>` (walk there, no picture). With none, the journey is walked.
+ */
+import { spawn } from 'node:child_process';
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+
+const [outdir, ...asked] = process.argv.slice(2);
+if (!outdir) {
+	console.error('usage: node scripts/capture-wards.mjs <outdir> [go:<place>|look:<ward>...]');
+	process.exit(1);
+}
+const out = resolve(outdir);
+mkdirSync(out, { recursive: true });
+const URL_ = process.env.CAPTURE_URL ?? 'http://localhost:4173/';
+const PORT = 9333;
+const SIZES = [
+	[1600, 900],
+	[390, 780]
+];
+const JOURNEY = [
+	'edge',
+	'service-row',
+	'cache-market',
+	'ledger-quarter',
+	'canals',
+	'derived-yards'
+];
+const steps = asked.length ? asked : JOURNEY.map((w) => `go:${w}`);
+
+const cache = join(homedir(), '.cache/ms-playwright');
+const shell = readdirSync(cache)
+	.filter((d) => d.startsWith('chromium_headless_shell-'))
+	.sort()
+	.at(-1);
+const inner = readdirSync(join(cache, shell)).find((d) => d.startsWith('chrome-'));
+const profile = join(out, '.profile');
+const chrome = spawn(
+	join(cache, shell, inner, 'chrome-headless-shell'),
+	[
+		`--remote-debugging-port=${PORT}`,
+		'--mute-audio',
+		'--enable-unsafe-webgpu',
+		'--enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan',
+		'--use-angle=vulkan',
+		'--disable-vulkan-surface',
+		`--user-data-dir=${profile}`,
+		'about:blank'
+	],
+	{ stdio: 'ignore' }
+);
+
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+let socket;
+let id = 0;
+const waiting = new Map();
+const send = (method, params = {}) =>
+	new Promise((done) => {
+		waiting.set(++id, done);
+		socket.send(JSON.stringify({ id, method, params }));
+	});
+const run = async (expression) =>
+	(await send('Runtime.evaluate', { expression, returnByValue: true })).result?.value;
+
+const type = async (line) => {
+	await run(`[...document.querySelectorAll('input')].at(-1)?.focus()`);
+	await send('Input.insertText', { text: line });
+	for (const kind of ['keyDown', 'keyUp'])
+		await send('Input.dispatchKeyEvent', {
+			type: kind,
+			key: 'Enter',
+			code: 'Enter',
+			windowsVirtualKeyCode: 13,
+			text: kind === 'keyDown' ? '\r' : undefined
+		});
+	await sleep(600);
+};
+
+const size = ([width, height]) =>
+	send('Emulation.setDeviceMetricsOverride', {
+		width,
+		height,
+		deviceScaleFactor: 1,
+		mobile: false
+	});
+
+const shoot = async (name) => {
+	for (const [width, height] of SIZES) {
+		await size([width, height]);
+		await sleep(2500);
+		const { data } = await send('Page.captureScreenshot', { format: 'png' });
+		writeFileSync(join(out, `${name}-${width}x${height}.png`), Buffer.from(data, 'base64'));
+	}
+	await size(SIZES[0]);
+	console.log('shot', name);
+};
+
+const said = () => run('document.body.innerText.slice(-300).replace(/\\n+/g, " | ")');
+
+try {
+	await sleep(1500);
+	const targets = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
+	socket = new WebSocket(targets.find((t) => t.type === 'page').webSocketDebuggerUrl);
+	await new Promise((open) => (socket.onopen = open));
+	socket.onmessage = ({ data }) => {
+		const message = JSON.parse(data);
+		if (message.method === 'Runtime.exceptionThrown')
+			console.log('PAGE', JSON.stringify(message.params).slice(0, 300));
+		waiting.get(message.id)?.(message.result ?? message.error);
+	};
+	await size(SIZES[0]);
+	await send('Runtime.enable');
+	await send('Page.enable');
+	// note every task that holds the page up, to compare builds by
+	await send('Page.addScriptToEvaluateOnNewDocument', {
+		source: `window.__long = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__long.push(Math.round(e.duration)); }).observe({ type: 'longtask', buffered: true });`
+	});
+	await send('Page.navigate', { url: URL_ });
+	await sleep(5000);
+	await run(
+		`[...document.querySelectorAll('button')].find((b) => /hack/i.test(b.innerText))?.click()`
+	);
+	await sleep(7000);
+	await type('skip');
+	await sleep(25000);
+	await type('skip tutorial');
+	await sleep(20000);
+	await type('ghost');
+	console.log('in the city:', await said());
+	console.log('long tasks while loading (ms):', JSON.stringify(await run('window.__long')));
+
+	for (const step of steps) {
+		const [verb, place] = step.split(':');
+		if (verb === 'look') {
+			await type(`look ${place}`);
+			await sleep(5000);
+			await shoot(`look-${place}`);
+			continue;
+		}
+		await type('skip puzzle');
+		await sleep(8000);
+		await type(`run ${place}`);
+		console.log(place, '→', await said());
+		await sleep(30000);
+		if (verb === 'go') await shoot(place);
+	}
+} finally {
+	chrome.kill();
+	await sleep(500);
+	rmSync(profile, { recursive: true, force: true });
+}

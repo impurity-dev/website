@@ -9,32 +9,14 @@
  * the world by `MARKET_FRAME`. Pure.
  */
 import { rng } from '$lib/engine/shared/rng';
-import {
-	box,
-	building,
-	COARSE,
-	FINE,
-	putter,
-	STOREY,
-	styleOf,
-	type Building
-} from '$lib/engine/voxels/facade';
-import { Blocks, Material, type Block, type Frame } from '$lib/engine/voxels/town';
-import { BAY, BUILDINGS, faceOf, placeOf } from './plan';
+import { building, STOREY, styleOf, type Building } from '$lib/engine/voxels/facade';
+import { Blocks, type Block } from '$lib/engine/voxels/town';
+import { bayFront, deck, hangBays, lampsBefore, rowOf, wardGrid, footbridge } from './ward-kit';
 
-const [CX, , CZ] = placeOf('cache-market').centre;
-/** Where the grid's `u = 0` is: some way west of the ward, so every front is at a `u` over 0. */
-const WEST = 40;
-
-/** Cache Market's grid in the world: `u` east, `s` south (`+z`): the world's own axes, moved. */
-export const MARKET_FRAME: Frame = {
-	at: ([u, y, s]) => [CX - WEST + u, y, CZ + s],
-	x: [1, 0, 0],
-	z: [0, 0, 1]
-};
-
-/** Where a world point is on Cache Market's grid: `[u, s]`. */
-export const onMarket = (x: number, z: number): [number, number] => [x - CX + WEST, z - CZ];
+const GRID = wardGrid('cache-market');
+export const MARKET_FRAME = GRID.frame;
+/** Where a world point is on this grid: `[u, s]`. */
+export const onMarket = GRID.on;
 
 /**
  * Its measures: the floor (the feet's ground), the stack's front (the wall the bays are set
@@ -44,7 +26,7 @@ export const onMarket = (x: number, z: number): [number, number] => [x - CX + WE
 export const MARKET = {
 	floor: 5.6,
 	/** The stack's west front: a little behind the bays, who hang off it on brackets. */
-	front: WEST - faceOf('cache-market') + BAY.size * 0.5 + 5.5,
+	front: bayFront('cache-market'),
 	stack: { s0: -27, s1: 27, depth: 45, storeys: 11, setback: 7 },
 	slab: { s0: -66, s1: -39, depth: 30, storeys: 6 },
 	row: { front: 6, s0: 44, s1: 95, depth: 24 },
@@ -89,24 +71,7 @@ export const MARKET_BUILDINGS: readonly Building[] = (() => {
 			style: { ...styleOf(random, slab.storeys), setback: undefined, shop: 'shutter', dish: true }
 		}
 	];
-	let s = row.s0;
-	let last = 0;
-	while (s < row.s1 - 8) {
-		const width = Math.min(row.s1 - s, 12 + Math.floor(random() * 4) * 3);
-		let storeys = 2 + Math.floor(random() * 3);
-		if (storeys === last) storeys = storeys === 4 ? 2 : storeys + 1;
-		last = storeys;
-		out.push({
-			side: 1,
-			s0: s,
-			s1: s + width,
-			storeys,
-			depth: row.depth - Math.floor(random() * 3) * 3,
-			seed: random(),
-			style: { ...styleOf(random, storeys), shop: 'glass' }
-		});
-		s += width;
-	}
+	out.push(...rowOf(random, row, { low: 2, high: 4, again: 2, shop: 'glass' }));
 	return out;
 })();
 
@@ -118,80 +83,20 @@ const frontOf = (b: Building) =>
 			? MARKET.front + 6
 			: MARKET.row.front;
 
-/** The deck the whole ward stands on, on piles, with a kerb along its west edge. */
-const deck = (blocks: Blocks) => {
-	const { row, deck: d } = MARKET;
-	const put = putter(blocks, 0.31, d.top, d.piles);
-	const west = row.front - d.before;
-	box(
-		put,
-		[west, row.front + row.depth + 3],
-		[d.top - COARSE, d.top],
-		[d.s0, row.s1 + 3],
-		Material.Stone,
-		COARSE
-	);
-	for (let s = d.s0 + 4; s <= row.s1; s += 9)
-		for (let u = west + 3; u <= row.front + row.depth; u += 9)
-			box(
-				put,
-				[u, u + COARSE],
-				[d.piles, d.top - COARSE],
-				[s, s + COARSE],
-				Material.Concrete,
-				COARSE
-			);
-	for (let s = d.s0; s < row.s1 + 3; s += FINE)
-		put(west + FINE / 2, d.top + FINE / 2, s, Material.Stone);
-};
-
-/** A lamp before a front: a pole, an arm out west over the way, a lantern. */
-const lamps = (blocks: Blocks) => {
-	MARKET_BUILDINGS.slice(2).forEach((b, i) => {
-		if (i % 2) return;
-		const put = putter(blocks, b.seed, MARKET.floor + 10, MARKET.floor);
-		const [u, s] = [MARKET.row.front - 2, (b.s0 + b.s1) / 2];
-		for (let y = MARKET.floor; y < MARKET.floor + 9; y += FINE / 2)
-			put(u, y, s, Material.Metal, FINE / 2);
-		for (let d = 0; d < 2.5; d += FINE / 2)
-			put(u - d, MARKET.floor + 9, s, Material.Metal, FINE / 2);
-		put(u - 2.5, MARKET.floor + 9 - FINE, s, Material.Lantern);
+const brackets = (blocks: Blocks) =>
+	hangBays(blocks, 'cache-market', MARKET.front, MARKET.floor, 0.73);
+const lamps = (blocks: Blocks) =>
+	lampsBefore(blocks, MARKET_BUILDINGS.slice(2), MARKET.row.front, MARKET.floor);
+/** Across the gap between the slab and the stack. */
+const gantry = (blocks: Blocks) =>
+	footbridge(blocks, {
+		u0: MARKET.front + 12,
+		u1: MARKET.front + 17,
+		y: MARKET.floor + MARKET.gantry * STOREY,
+		s0: MARKET.slab.s1 - 0.5,
+		s1: MARKET.stack.s0 + 0.5,
+		floor: MARKET.floor
 	});
-};
-
-/** The brackets each bay hangs on: steel arms from the stack's front to the bay's back, top and bottom. */
-const brackets = (blocks: Blocks) => {
-	const put = putter(blocks, 0.73, MARKET.floor + 60, MARKET.floor);
-	for (const bay of BUILDINGS.filter((b) => b.ward === 'cache-market')) {
-		const [u, s] = onMarket(bay.at[0], bay.at[2]);
-		const back = u + bay.size / 2;
-		for (const dy of [-bay.size / 2 + 1, bay.size / 2 - 1])
-			for (const ds of [-bay.size / 2 + 1.5, bay.size / 2 - 1.5])
-				box(
-					put,
-					[back - FINE, MARKET.front],
-					[bay.at[1] + dy, bay.at[1] + dy + FINE],
-					[s + ds, s + ds + FINE],
-					Material.Metal
-				);
-	}
-};
-
-/** A footbridge across the gap between the slab and the stack: a floor, rails and a truss under it. */
-const gantry = (blocks: Blocks) => {
-	const { stack, slab, floor, gantry: k } = MARKET;
-	const put = putter(blocks, 0.47, floor + 90, floor);
-	const y = floor + k * STOREY;
-	const [u0, u1] = [MARKET.front + 12, MARKET.front + 17];
-	const [s0, s1] = [slab.s1 - 0.5, stack.s0 + 0.5];
-	box(put, [u0, u1], [y - FINE, y], [s0, s1], Material.Metal);
-	for (const u of [u0, u1 - FINE])
-		box(put, [u, u + FINE], [y, y + 2 * FINE], [s0, s1], Material.Trim);
-	for (let s = s0; s < s1; s += 3) {
-		box(put, [u0, u0 + FINE], [y - 3, y - FINE], [s, s + FINE], Material.Metal);
-		box(put, [u1 - FINE, u1], [y - 3, y - FINE], [s, s + FINE], Material.Metal);
-	}
-};
 
 /** Where you stand in Cache Market: on the deck before the sheds, looking north at the stack. */
 export const MARKET_STAND = MARKET_FRAME.at([MARKET.row.front - 10, MARKET.floor, 36]);
@@ -203,6 +108,8 @@ export const marketBlocks = (): Block[] => {
 	brackets(blocks);
 	gantry(blocks);
 	lamps(blocks);
-	deck(blocks);
+	const { row, deck: d } = MARKET;
+	const west = row.front - d.before;
+	deck(blocks, { ...d, west, east: row.front + row.depth, s1: row.s1 }, 0.31);
 	return blocks.out;
 };

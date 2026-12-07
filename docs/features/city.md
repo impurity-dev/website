@@ -32,6 +32,7 @@ flowchart LR
 | ------------------ | -------------------------- | ------------------------------------------------- |
 | New-look wards     | `towns.ts` lists them      | `town` shader; solid to walkers, decks are ground |
 | Building kit       | `engine/voxels/facade.ts`  | Also the street's                                 |
+| Ward parts         | `ward-kit.ts`              | Grid, row, deck, brackets, footbridge, crane      |
 | Old-look wards     | `spires.ts`                | `town` wards keep only their tendrils (ways)      |
 | Section doors      | `portals.ts`               | 5; lit mouths; a click runs `cd`                  |
 | Other machines     | `pods.ts`                  | 42; state from a storage buffer, never rebuilt    |

@@ -14,11 +14,10 @@ flowchart LR
 
 **Owner** (all of it: [the owner's queue](plan/owner-queue.md))
 
-- [ ] Judge the Edge's stand and the street's look.
+- [ ] Judge the Edge's and Cache Market's stands, and the street's look.
 
 **Build** ([1b](plan/01b-voxel-wards.md))
 
-- [ ] Cache Market captures.
 - [ ] Ledger Quarter.
 
 ## Goals, in order

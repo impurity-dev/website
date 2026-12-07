@@ -108,8 +108,8 @@ export const MUTATIONS = [
 	{
 		name: 'Service Row’s stack stands over its bays',
 		file: 'src/lib/visit/city/realm/service-town.ts',
-		find: "front: WEST - faceOf('service-row') + BAY.size * 0.5 + 5.5,",
-		replace: "front: WEST - faceOf('service-row') - 8,",
+		find: "front: bayFront('service-row'),",
+		replace: "front: bayFront('service-row') - 20,",
 		tests: [
 			'src/lib/visit/city/realm/towns',
 			'src/lib/visit/city/realm/nav',
@@ -140,8 +140,8 @@ export const MUTATIONS = [
 	{
 		name: 'Cache Market’s hall stands over its bays',
 		file: 'src/lib/visit/city/realm/market-town.ts',
-		find: "front: WEST - faceOf('cache-market') + BAY.size * 0.5 + 5.5,",
-		replace: "front: WEST - faceOf('cache-market') - 8,",
+		find: "front: bayFront('cache-market'),",
+		replace: "front: bayFront('cache-market') - 20,",
 		tests: ['src/lib/visit/city/realm/towns', 'src/lib/visit/city/realm/nav']
 	},
 	{
@@ -182,8 +182,8 @@ export const MUTATIONS = [
 	{
 		name: 'the Edge’s tower stands over its bays',
 		file: 'src/lib/visit/city/realm/edge-town.ts',
-		find: "front: WEST - faceOf('edge') + BAY.size * 0.5 + 5.5,",
-		replace: "front: WEST - faceOf('edge') - 8,",
+		find: "front: bayFront('edge'),",
+		replace: "front: bayFront('edge') - 20,",
 		tests: [
 			'src/lib/visit/city/realm/towns',
 			'src/lib/visit/city/realm/nav',
@@ -2159,24 +2159,24 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the visitor arrives before it has got there',
-		file: 'src/lib/visit/city/realm/avatar.ts',
+		file: 'src/lib/kit/waypoints/traveller.ts',
 		find: 'if (where.done || travelled >= total) arrive();',
 		replace: 'if (where.done || travelled >= total * 0.5) arrive();',
-		tests: ['src/lib/visit/city/realm/avatar']
+		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
 	},
 	{
 		name: 'a ride can be stopped half way',
-		file: 'src/lib/visit/city/realm/avatar.ts',
+		file: 'src/lib/kit/waypoints/traveller.ts',
 		find: "if (this.state !== 'walking' || !target) return false;",
 		replace: 'if (!target) return false;',
-		tests: ['src/lib/visit/city/realm/avatar']
+		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
 	},
 	{
 		name: 'the visitor walks backwards',
-		file: 'src/lib/visit/city/realm/nav.ts',
+		file: 'src/lib/kit/waypoints/legs.ts',
 		find: 'heading: Math.atan2(b[0] - a[0], b[2] - a[2]),',
 		replace: 'heading: Math.atan2(a[0] - b[0], a[2] - b[2]),',
-		tests: ['src/lib/visit/city/realm/avatar']
+		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
 	},
 	{
 		name: 'enter goes in at any place',
@@ -2510,17 +2510,17 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a frozen visitor walks on',
-		file: 'src/lib/visit/city/realm/avatar.ts',
+		file: 'src/lib/kit/waypoints/traveller.ts',
 		find: 'if (!target || held) return;',
 		replace: 'if (!target) return;',
-		tests: ['src/lib/visit/city/realm/avatar']
+		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
 	},
 	{
 		name: 'landmarks passed are forgotten',
-		file: 'src/lib/visit/city/realm/avatar.ts',
+		file: 'src/lib/kit/waypoints/traveller.ts',
 		find: 'safe = passed;',
 		replace: '',
-		tests: ['src/lib/visit/city/realm/avatar']
+		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
 	},
 	{
 		name: 'being thrown back is not told to the journey',
@@ -2877,8 +2877,8 @@ export const MUTATIONS = [
 	{
 		name: 'a crouch is never got up from',
 		file: 'src/lib/engine/cameras/gesture.ts',
-		find: "if (this.current?.name === 'crouch') this.rising ??= 0;",
-		replace: '',
+		find: "release: () => (name === 'crouch' ? 'rising' : undefined),",
+		replace: 'release: () => undefined,',
 		tests: ['src/lib/engine/cameras/gesture']
 	},
 	{
@@ -2947,24 +2947,24 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'being seen moves nothing',
-		file: 'src/lib/app/world/manager.ts',
-		find: "if (what === 'seen' || what === 'scare') this.controller.gesture('jolt');",
-		replace: '',
-		tests: ['src/lib/app/world/manager']
+		file: 'src/lib/app/world/cues.ts',
+		find: ": what === 'seen' || what === 'scare'",
+		replace: ": what === 'nothing'",
+		tests: ['src/lib/app/world/cues']
 	},
 	{
 		name: 'solving turns you nowhere',
-		file: 'src/lib/app/world/manager.ts',
-		find: 'this.controller.glance(toward);',
+		file: 'src/lib/app/world/cues.ts',
+		find: 'if (toward) head.glance(toward);',
 		replace: '',
-		tests: ['src/lib/app/world/manager']
+		tests: ['src/lib/app/world/cues']
 	},
 	{
 		name: 'nowhere new can be named while walking',
-		file: 'src/lib/visit/city/realm/avatar.ts',
+		file: 'src/lib/kit/waypoints/traveller.ts',
 		find: 'const between = !node && journey.length;',
 		replace: 'const between = 0;',
-		tests: ['src/lib/visit/city/realm/avatar']
+		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
 	},
 	{
 		name: 'stopping is a way round a shut way',
@@ -3659,8 +3659,8 @@ export const MUTATIONS = [
 	{
 		name: 'the floor keeps time to itself',
 		file: 'src/lib/visit/arcade/floor.ts',
-		find: '\t\t\tthis.wait((event as { dt: number }).dt);\n\t\t\treturn false;',
-		replace: '\t\t\tthis.wait((event as { dt: number }).dt);\n\t\t\treturn true;',
+		find: 'this.hush(dt);\n\t\t\treturn false;',
+		replace: 'this.hush(dt);\n\t\t\treturn true;',
 		tests: ['src/lib/visit/arcade', 'src/lib/visit/story']
 	},
 	{
