@@ -21,11 +21,10 @@ flowchart LR
    over (during it `/home/tyler` is `Permission denied`; owner, 2026-12-05).
 5. Claims about the owner come only from `src/lib/content/`.
 
-## Now (2026-12-05, `main`)
+## Now (2026-12-07, `main`)
 
-- [1b](plan/01b-voxel-wards.md): harbour, Edge, Service Row and Cache Market built, **not
-  committed**. Next: Ledger Quarter.
-- The rewritten history is **not force-pushed** ([owner's queue](plan/owner-queue.md)).
+- [1b](plan/01b-voxel-wards.md): harbour, Edge, Service Row and Cache Market built. Next: Ledger
+  Quarter.
 
 ## Goals, in order
 

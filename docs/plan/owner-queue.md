@@ -5,8 +5,6 @@
 ## To do (only the owner can)
 
 - Run `scripts/subset-jp.mjs` for the Japanese font subset (its download was blocked here).
-- Force-push the rewritten history, if wanted (`main` and `origin/main` have diverged).
-- Decide whether to commit the four new wards ([1b](01b-voxel-wards.md)).
 
 ## To judge
 
