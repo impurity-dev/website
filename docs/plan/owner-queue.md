@@ -2,10 +2,6 @@
 
 [Plan](../PLAN.md) · Everything only the owner can do. Goal files link here.
 
-## Do
-
-- [ ] Run `scripts/subset-jp.mjs` for the Japanese font subset (its download was blocked here).
-
 ## Judge: say "accepted" or what to change
 
 Wards ([1b](01b-voxel-wards.md)):

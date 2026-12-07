@@ -10,9 +10,9 @@
  *   static/fonts/noto-sans-jp-subset.woff2   the font, only those characters, weight 700
  *   static/fonts/noto-sans-jp-subset.txt     the characters it holds (a test reads it)
  *
- * The characters are read from the signs in src/lib/visit/street/street.ts.
+ * The characters are read from the signs in src/lib/visit/street/signs.ts.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import subsetFont from 'subset-font';
 
@@ -23,9 +23,9 @@ if (!source) {
 	process.exit(1);
 }
 
-// every quoted string in the street's file that holds something other than plain ASCII
-const street = readFileSync(`${root}src/lib/visit/street/street.ts`, 'utf8');
-const strings = [...street.matchAll(/'([^'\n]*)'/g)].map((m) => m[1]);
+// every quoted string in the signs' file that holds something other than plain ASCII
+const signs = readFileSync(`${root}src/lib/visit/street/signs.ts`, 'utf8');
+const strings = [...signs.matchAll(/'([^'\n]*)'/g)].map((m) => m[1]);
 const wide = [...new Set(strings.filter((s) => /[^\x20-\x7e]/.test(s)).flatMap((s) => [...s]))];
 // the signs mix in Latin letters and digits, so those come too
 const ascii = Array.from({ length: 0x7f - 0x20 }, (_, i) => String.fromCharCode(0x20 + i));
@@ -35,6 +35,7 @@ const font = await subsetFont(readFileSync(source), characters, {
 	targetFormat: 'woff2',
 	variationAxes: { wght: 700 }
 });
+mkdirSync(`${root}static/fonts`, { recursive: true });
 writeFileSync(`${root}static/fonts/noto-sans-jp-subset.woff2`, font);
 writeFileSync(`${root}static/fonts/noto-sans-jp-subset.txt`, `${characters}\n`);
 console.log(`${characters.length} characters, ${(font.length / 1024).toFixed(1)} KB`);

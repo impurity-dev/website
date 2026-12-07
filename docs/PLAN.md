@@ -14,13 +14,13 @@ flowchart LR
 
 **Owner** (all of it: [the owner's queue](plan/owner-queue.md))
 
-- [ ] Run `scripts/subset-jp.mjs` (one test fails until then).
 - [ ] Judge the harbour's look: six more wards repeat it.
 - [ ] Play the opening, with the new doorways, arcade and music.
 
 **Build** ([1b](plan/01b-voxel-wards.md))
 
 - [ ] Cache Market captures.
+- [ ] Captures of the street signs in their new font.
 - [ ] Run `pnpm test:mutations` and take captures for the 2026-12-07 changes.
 - [ ] Ledger Quarter.
 
@@ -30,7 +30,7 @@ flowchart LR
 
 | #    | Goal                                                                                 |     | Left                   |
 | ---- | ------------------------------------------------------------------------------------ | --- | ---------------------- |
-| 1 ◆  | [The tutorial](plan/01-tutorial.md)                                                  | 👀  | Judgement, font, `pwd` |
+| 1 ◆  | [The tutorial](plan/01-tutorial.md)                                                  | 👀  | Judgement, `pwd`       |
 | 1a ◆ | [Clean up the opening](plan/01a-opening-cleanup.md)                                  | 👀  | Judgement              |
 | 1b ◆ | [The city in the new voxel look](plan/01b-voxel-wards.md)                            | 🔨  | 6 of 10 wards          |
 | 2 ◆  | [Try what is built](plan/02-try-what-is-built.md)                                    | ⬜  | Owner tries it         |

@@ -8,7 +8,7 @@
 ## To do
 
 - [ ] **Owner:** [judge the opening](owner-queue.md).
-- [ ] **Owner:** run `scripts/subset-jp.mjs` (with 次, は, 前). One test fails until then.
+- [ ] Captures of the street signs in their new font.
 - [ ] Planted bugs and captures for the 2026-12-07 changes (arcade, doors, music).
 - [ ] `pwd` in a section's place shows the place's own path.
 
@@ -24,3 +24,4 @@ Performance is measured only on the development machine: [item 7](07-screens-and
 - [x] T8: the Watcher's voice; cleanup; uncut run at about 60 fps.
 - [x] Visitor is a recruiter with WINSLOW; Linux tree, `/home/tyler` shut (owner, 2026-12-05).
 - [x] Arcade inside the street's building; voxel doors; one song (2026-12-07).
+- [x] Japanese font subset for the signs, with its licence (2026-12-07).
