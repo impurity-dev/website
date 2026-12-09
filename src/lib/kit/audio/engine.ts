@@ -114,9 +114,9 @@ export class SoundEngine {
 	};
 
 	/** Play an effect now, or `after` seconds from now. */
-	play = (effect: Effect, after = 0) => {
+	play = (effect: Effect, after = 0, pitch = 1) => {
 		if (!this.current.muted && this.synth && this.context)
-			this.synth.play(effect, this.context.currentTime + after);
+			this.synth.play(effect, this.context.currentTime + after, pitch);
 	};
 
 	/** The groove's step until which it holds its breath (a beat dropped). */

@@ -41,6 +41,12 @@ export type Effect =
 	| 'scan'
 	| 'shutter'
 	| 'comm'
+	/** A transmission coming in: a keyed-up chirp rising. */
+	| 'msgIn'
+	/** A transmission closing: the chirp falling away. */
+	| 'msgOut'
+	/** One syllable of a speaker typing; its pitch is the speaker's own. */
+	| 'blip'
 	| 'step'
 	/** The change machine paying out: tokens clinking into the tray. */
 	| 'coin'
@@ -583,8 +589,36 @@ export class Synth {
 	warp = (direction: Direction, moments: Moments, at = this.context.currentTime) =>
 		this.cued(warpCues(direction, moments, this.random), 0.72, at);
 
-	play = (effect: Effect, at = this.context.currentTime) => {
+	/** `voice` scales the pitch of `blip`; other effects ignore it. */
+	play = (effect: Effect, at = this.context.currentTime, voice = 1) => {
 		switch (effect) {
+			case 'msgIn':
+				// a call buzzing in: two rings of a harsh double tone over a burst of static, then it connects
+				[0, 0.13].forEach((t) => {
+					this.tone({ at: at + t, type: 'square', from: 1480, length: 0.09, level: 0.05 });
+					this.tone({ at: at + t, type: 'square', from: 1318, length: 0.09, level: 0.05 });
+				});
+				this.burst({ at, band: 'bandpass', from: 3000, q: 0.8, length: 0.3, level: 0.12 });
+				this.tone({
+					at: at + 0.32,
+					type: 'square',
+					from: 660,
+					to: 1320,
+					length: 0.08,
+					level: 0.05
+				});
+				break;
+			case 'msgOut':
+				// hung up: a quick falling click and a swipe of noise
+				this.tone({ at, type: 'square', from: 1100, to: 330, length: 0.08, level: 0.05 });
+				this.burst({ at, band: 'bandpass', from: 5000, to: 400, q: 1, length: 0.3, level: 0.14 });
+				break;
+			case 'blip': {
+				const f = 220 * voice * (1 + Math.floor(this.random() * 4) * 0.06);
+				this.tone({ at, type: 'square', from: f, to: f * 0.95, length: 0.045, level: 0.04 });
+				this.burst({ at, band: 'bandpass', from: f * 6, q: 6, length: 0.035, level: 0.12 });
+				break;
+			}
 			case 'key':
 				this.burst({
 					at,

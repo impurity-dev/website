@@ -10,6 +10,8 @@ export type StoryEvents = {
 	'story.beat': { beat: string | undefined };
 	/** The conductor's speaker: its two notes, or a syllable of what is being said. */
 	'conductor.spoke': { sound: 'pa' | 'babble' };
+	/** A transmission on the channel is heard: coming in, going, or a syllable typed (`pitch`: the voice). */
+	'comms.sounded': { kind: 'in' | 'out' | 'blip'; pitch: number };
 };
 
 /** What the opening tells the world as it happens (see `StoryFact`). */
@@ -25,7 +27,11 @@ export type OpeningEvents = {
 	/** On to another place. */
 	'opening.travelled': { from: Place; to: Place };
 	/** In the chase: the ways you may run now, aimed at in the world (none: none now). */
-	'opening.offered': { ways: readonly string[] | undefined };
+	'opening.offered': {
+		ways: readonly string[] | undefined;
+		/** The colours of those pointing down each way. */
+		tones: Readonly<Record<string, readonly string[]>>;
+	};
 	/** How fast the world runs against the clock on the wall (1: as it does; less: slowed). */
 	'opening.paced': { rate: number };
 	/** The turned, as processes: those there are now. */

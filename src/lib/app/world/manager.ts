@@ -78,7 +78,7 @@ export class ViewportManager {
 			events.on('opening.stood', (stood) => this.stand(stood)),
 			events.on('opening.regarded', (regarded) => this.regard(regarded)),
 			// in the chase: the ways on offer are aimed at, and the world slows while you choose
-			events.on('opening.offered', ({ ways }) => this.controller.offer(ways)),
+			events.on('opening.offered', ({ ways, tones }) => this.controller.offer(ways, tones)),
 			events.on('opening.paced', ({ rate }) => this.controller.paced(rate)),
 			events.on('opening.husks', ({ list }) => this.controller.husks(list)),
 			events.on('opening.acted', ({ gesture, deed }) => {

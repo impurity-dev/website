@@ -38,7 +38,9 @@ flowchart LR
 
 - An old tube monitor alone in the dark (no desk, keyboard or mug; owner, 2026-12-06).
 - **WINSLOW**, the recruiting suite's AI butler (`kit/butler`, one icon everywhere), talks them
-  in; at `notice` he is `overrun` (red, glitching).
+  in; the eye corrupts him more at each beat (`corruptionOf`: portrait tears, red flickers), and as
+  his last line at `notice` types he comes apart (`dyingOf`) to a flat line. From `seen` on the
+  Watcher speaks (`見`, not named until the safehouse), and WINSLOW is gone (owner, 2026-12-09).
 - Real-looking commands, a state per stage (`intrusion.ts`). Enter runs the offered line, Tab
   fills it. `typewriter.ts` types what is run for you.
 - The identity scan plays on the monitor's glass. The way in (owner, 2026-12-08): text, waves,
@@ -183,3 +185,29 @@ flowchart LR
 destination), drill you on evading the Watcher (practice costs nothing), then `valgrind` finds
 you and you run the causeway (`shore.ts`) to the harbour. Outside the city you only ever stand
 and walk on ground. The `round` drill's meter is in `Comms.svelte`, on `kit/stealth`'s sweep.
+
+## Push and pull (owner, 2026-12-09)
+
+- A beat may carry `counter`s: other voices that cut in `at` seconds after it starts (the `Story`
+  sets each as a new message; `Comms` queues it).
+- In the run (`stir`, `chase1`-`5`, `cliff`, `fall`) VESPER and ORIN, shown as unmet (`???`, a hooded
+  shape with a burning "?"), tell you the way, and the Watcher counters each time. They are
+  `unmet` until `safe`, where VESPER introduces herself.
+
+```mermaid
+flowchart LR
+  beat["Beat.way / Counter.way"] --> advice["Story.advice: way → speakers"]
+  advice -->|"offered { tones }"| cross["Visor crosshair --tone"]
+  advice --> btn["Comms footer button"]
+  advice --> word["Call: way word underlined"]
+  run["cd <way>"] -->|"Watcher advised it"| lure["strike(true)"]
+  run -->|"Beat.replies[way]"| reply["the other voice answers"]
+```
+
+- **Colour = who points down it** (`designOf(who).accent`): VESPER amber, ORIN cyan, the Watcher
+  red; two voices on one way split the ring. No one pointing: the old red.
+- **The Watcher's way is a lure**: a real way of the leg that the crew did not name. Taking it is
+  the strike (jolt, signal lost, thrown on): it costs, never locks.
+- **chase3 is the split**: VESPER names `shotengai`, ORIN `arches`. Both run; the one you did not
+  follow answers in a line (`Beat.replies`).
+- `advice` clears when you run. Pointing down a way is only data: `Beat.way`, `Counter.way`.

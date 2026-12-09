@@ -204,3 +204,16 @@ describe('the music for the mood of the visit', () => {
 		expect(heard('safe')).toEqual([]);
 	});
 });
+
+describe('the sound of the channel', () => {
+	it('chirps as a transmission opens, falls as it docks, and blips at the speaker’s pitch', () => {
+		const { sound, events, off } = setup();
+		events.emit('comms.sounded', { kind: 'in', pitch: 1.3 });
+		expect(sound.play).toHaveBeenLastCalledWith('msgIn', 0, 1.3);
+		events.emit('comms.sounded', { kind: 'blip', pitch: 0.5 });
+		expect(sound.play).toHaveBeenLastCalledWith('blip', 0, 0.5);
+		events.emit('comms.sounded', { kind: 'out', pitch: 1 });
+		expect(sound.play).toHaveBeenLastCalledWith('msgOut', 0, 1);
+		off();
+	});
+});

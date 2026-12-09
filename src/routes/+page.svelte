@@ -231,6 +231,7 @@
 						onrun={run}
 						{commands}
 						onvoice={(sound) => events.emit('conductor.spoke', { sound })}
+						onsound={({ kind, pitch }) => events.emit('comms.sounded', { kind, pitch })}
 					/>
 				{/if}
 				{#if $story.arcade}

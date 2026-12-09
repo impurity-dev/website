@@ -3,7 +3,6 @@ import type { Atmosphere } from './atmosphere';
 import type { EventBus } from '$lib/core/messaging/bus';
 import type { Events } from './messages';
 import type { Watcher, WatcherEvent } from '$lib/kit/watcher';
-import { story } from '$lib/visit/story';
 import type { SoundEngine } from '$lib/kit/audio';
 import { soundMood } from '$lib/kit/audio';
 import type { Effect, Scene } from '$lib/kit/audio';
@@ -85,7 +84,6 @@ export const directSound = (
 
 	let reaching: string | undefined;
 	let warping: { trip: ReturnType<SoundEngine['warp']>; at: number } | undefined;
-	let said = story.snapshot().serial;
 	/** The train you are on or have just left, while it is heard. */
 	let train: ReturnType<SoundEngine['ride']>;
 	let at: string | undefined;
@@ -115,11 +113,10 @@ export const directSound = (
 			sound.play(made);
 		}),
 		events.on('conductor.spoke', ({ sound: made }) => sound.play(made)),
-		story.subscribe(({ message, serial }) => {
-			// a chirp as someone comes on the channel
-			if (message && serial !== said) sound.play('comm');
-			said = serial;
-		}),
+		// transmissions: a chirp as one opens, a falling one as it docks, a blip in the speaker's voice
+		events.on('comms.sounded', ({ kind, pitch }) =>
+			sound.play(kind === 'in' ? 'msgIn' : kind === 'out' ? 'msgOut' : 'blip', 0, pitch)
+		),
 		watcher.subscribe((snapshot) => sound.setMood(soundMood(snapshot))),
 		events.on('watcher.acted', ({ what }) => {
 			const effect = WATCHER_SOUNDS[what];

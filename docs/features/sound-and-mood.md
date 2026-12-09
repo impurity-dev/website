@@ -50,6 +50,12 @@ subscriptions, no direct calls to the sound engine from pages.
 **After changing levels, render and measure:** `node scripts/render-audio.mjs <outdir>` writes a
 WAV a stage and prints RMS and peak. The RMS above is its output (volume 0.7, 2026-12-08).
 
+## Channel sounds
+
+`msgIn` (two harsh rings over static, then a connect blip) as a call buzzes in, `msgOut` (falling click and a noise swipe) as it goes, `blip` at the
+speaker's pitch (`kit/face/speakers.ts`) every few letters typed. They go `Comms` → `comms.sounded`
+→ `directSound`, so mute and volume apply. `ambush.said` still plays `comm`.
+
 ## The world turning (`engine/effects/turn.ts` + `turn` chunk)
 
 | Mood    | Look                                                    |

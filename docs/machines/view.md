@@ -83,6 +83,31 @@ stateDiagram-v2
   menu --> lowered : away
 ```
 
+## call (one incoming call, `visit/story/transmission.ts`)
+
+Each line is its own call, kept in a `CallStack` (up to three at once, newest at the bottom; a
+fourth sends the oldest away). Time arrives as `tick`. `end` (dismissed, cleared, or pushed out)
+sends a call to `leaving` from anywhere; `skip` shows the rest of the line, then sends it away.
+Once `gone` it is taken out and the calls below slide up.
+
+```mermaid
+stateDiagram-v2
+  [*] --> incoming
+  incoming --> talking : buzzed (0.55 s)
+  talking --> lingering : typed
+  lingering --> leaving : timer out
+  incoming --> leaving : end
+  talking --> leaving : end
+  lingering --> leaving : end, skip
+  leaving --> gone : swiped away (0.35 s)
+```
+
+## expression (a face's emotion, `kit/face/expression.ts`)
+
+Nine emotions, each reachable from any other by `feel`: `calm`, `curious`, `uneasy`, `alarmed`,
+`afraid`, `angry`, `determined`, `relieved`, `glitch`. Blink, glance and mouth are not states: they
+are `FaceLife`, seeded, stepped by time.
+
 ## posture (the head, `engine/cameras/gesture.ts`)
 
 The visual state of the head. Every state may be left for a gesture (`act`) or let go (`clear`);

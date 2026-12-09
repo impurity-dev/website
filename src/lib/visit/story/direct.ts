@@ -1,7 +1,7 @@
 import { EYE_ACTS } from '$lib/kit/stealth';
 import type { Listens, Sends } from '$lib/core/messaging/channels';
 import type { WorldCommands, WorldEvents } from '$lib/engine/messages';
-import type { WatcherCommands, WatcherEvents } from '$lib/kit/watcher';
+import { jeer, type WatcherCommands, type WatcherEvents } from '$lib/kit/watcher';
 import type { OpeningEvents, StoryEvents } from './messages';
 import { HUB_ID } from '$lib/content/locations';
 import type { Story } from './story';
@@ -22,6 +22,7 @@ type Channels = {
 export const directStory = (story: Story, { events, commands }: Channels) => {
 	let sight: Sight | undefined;
 	let visited = false;
+	let hits = 0;
 	const off = [
 		// from one place of the opening to another: a jump
 		events.on('opening.travelled', (move) => commands.dispatch('world.travel', move)),
@@ -47,6 +48,8 @@ export const directStory = (story: Story, { events, commands }: Channels) => {
 			if (event === 'evaded') story.notify('evaded');
 			if (event === 'seen') story.notify('seen');
 			if (event === 'traced') story.notify('traced');
+			// every time it hits you, it laughs or remarks (the crew's tip, if any, comes first)
+			if (event === 'seen' || event === 'scare') story.taunt(jeer(hits++));
 		}),
 		events.on('service.killed', () => story.notify('rerouted')),
 		events.on('world.arrived', ({ to }) => {

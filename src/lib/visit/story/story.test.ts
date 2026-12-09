@@ -447,12 +447,16 @@ describe('the opening', () => {
 		expect(story.snapshot().choices).toEqual(['cd train', 'cd gantry']);
 		expect(JSON.stringify(landed)).toMatch(/nose first/);
 		// the ways are aimed at, and the world slows while you choose
-		expect(landed).toContainEqual({ type: 'offered', ways: ['train', 'gantry'] });
+		expect(landed).toContainEqual({
+			type: 'offered',
+			ways: ['train', 'gantry'],
+			tones: { train: ['#5ccfe6'] }
+		});
 		expect(landed).toContainEqual({ type: 'paced', rate: PACE.choosing });
 		// up the car as it comes down: slowed, so the run takes longer on the wall's clock
 		const up = type(story, 'cd train');
 		expect(up.facts).toContainEqual({ type: 'paced', rate: PACE.wreck });
-		expect(up.facts).toContainEqual({ type: 'offered', ways: undefined });
+		expect(up.facts).toContainEqual({ type: 'offered', ways: undefined, tones: {} });
 		wait(story, runSeconds('train') + 0.1);
 		expect(story.snapshot().beat).toBe('chase4');
 		wait(story, runSeconds('train') / PACE.wreck - runSeconds('train'));
@@ -725,18 +729,123 @@ describe('the opening', () => {
 		]);
 	});
 
-	it('has WINSLOW, the recruiter’s butler, talk you in, and something else talk through him once the eye turns', () => {
+	it('has WINSLOW, the recruiter’s butler, talk you in, and lose him to the eye as it turns', () => {
 		const by = (id: string) => BEATS.find((b) => b.id === id)!.who;
-		for (const id of ['ride', 'platform', 'roam', 'leave', 'stir'])
+		for (const id of ['ride', 'platform', 'roam', 'leave', 'stare', 'stir'])
 			expect(by(id), id).toBe('butler');
-		for (const id of ['notice', 'chase1', 'chase2', 'chase3', 'chase4', 'chase5'])
-			expect(by(id), id).toBe('overrun');
+		// the eye takes him as the street turns, and from then on it is the Watcher that speaks
+		expect(by('notice')).toBe('overrun');
+		for (const id of ['seen', 'turned']) expect(by(id), id).toBe('watcher');
 		expect(SPEAKERS.butler.name).toBe('WINSLOW');
 		expect(SPEAKERS.overrun.name).toBe('WINSLOW');
 		expect(SPEAKERS.overrun.role).not.toBe(SPEAKERS.butler.role);
-		// nothing in his words names it before the safehouse
-		for (const beat of BEATS.filter((b) => b.who === 'butler' || b.who === 'overrun'))
+		// nothing in his words, or the Watcher's, names it before the safehouse
+		for (const beat of BEATS.filter((b) => ['butler', 'overrun', 'watcher'].includes(b.who)))
 			expect(beat.text).not.toMatch(/watcher/i);
+		expect(SPEAKERS.watcher.name).not.toMatch(/watcher/i);
+	});
+
+	it('lets the Watcher jeer when you are hit, but only once in a breath', () => {
+		const story = new Story();
+		upTo(story, 'chase1');
+		const before = story.snapshot().serial;
+		story.taunt('Ha. Ha ha.');
+		expect(story.snapshot().message).toEqual({ who: 'watcher', text: 'Ha. Ha ha.' });
+		expect(story.snapshot().serial).toBe(before + 1);
+		story.taunt('Again.');
+		expect(story.snapshot().message?.text).toBe('Ha. Ha ha.');
+		story.tick(3.2);
+		story.taunt('Again.');
+		expect(story.snapshot().message?.text).toBe('Again.');
+	});
+
+	it('has the crew tell you the way through the run, and the Watcher say the opposite', () => {
+		for (const id of ['chase1', 'chase2', 'chase3', 'chase4', 'chase5']) {
+			const beat = BEATS.find((b) => b.id === id)!;
+			expect(['vesper', 'orin'], id).toContain(beat.who);
+			expect(
+				beat.counter?.some((c) => c.who === 'watcher'),
+				id
+			).toBe(true);
+		}
+	});
+
+	it('only ever points down ways the leg has, the Watcher down one the crew did not', () => {
+		for (const leg of LEGS) {
+			const beat = BEATS.find((b) => b.id === leg.id)!;
+			const told = [beat.way, ...(beat.counter ?? []).map((c) => c.way)].filter(
+				Boolean
+			) as string[];
+			for (const way of [...told, ...Object.keys(beat.replies ?? {})])
+				expect(Object.keys(leg.ways), `${leg.id} ${way}`).toContain(way);
+			const lures = (beat.counter ?? []).filter((c) => c.who === 'watcher' && c.way);
+			for (const lure of lures) expect(lure.way, leg.id).not.toBe(beat.way);
+		}
+	});
+
+	it('has each way pointed down in the colour of who points down it, the Watcher a moment later', () => {
+		const story = new Story();
+		const offers: Record<string, readonly string[]>[] = [];
+		upTo(story, 'chase1');
+		story.onFact((f) => f.type === 'offered' && offers.push(f.tones));
+		expect(story.snapshot().advice).toEqual({ crossing: ['vesper'] });
+		wait(story, 2.5);
+		expect(story.snapshot().advice).toEqual({ crossing: ['vesper'], wires: ['watcher'] });
+		expect(offers.at(-1)).toEqual({ crossing: ['#ffb454'], wires: ['#ff1e3c'] });
+		type(story, 'cd crossing');
+		expect(story.snapshot().advice).toEqual({});
+	});
+
+	it('costs you to take the Watcher’s way, and never locks you out of it', () => {
+		const story = new Story();
+		upTo(story, 'chase1');
+		wait(story, 2.5);
+		const facts: StoryFact[] = [];
+		story.onFact((f) => facts.push(f));
+		const out = type(story, 'cd wires');
+		expect(facts).toContainEqual({ type: 'advanced', what: 'struck' });
+		expect(out.error).toBe('it was a lure.');
+		wait(story, runSeconds('wires') + 0.1);
+		expect(story.snapshot().beat).toBe('chase2');
+		// the crew's way costs nothing
+		const calm = new Story();
+		upTo(calm, 'chase1');
+		wait(calm, 2.5);
+		const quiet: StoryFact[] = [];
+		calm.onFact((f) => quiet.push(f));
+		type(calm, 'cd crossing');
+		expect(quiet).not.toContainEqual({ type: 'advanced', what: 'struck' });
+	});
+
+	it('has VESPER and ORIN disagree once, either way fine, the other answering', () => {
+		for (const [way, other, who] of [
+			['shotengai', 'arches', 'orin'],
+			['arches', 'shotengai', 'vesper']
+		] as const) {
+			const story = new Story();
+			upTo(story, 'chase3');
+			wait(story, 2.1);
+			expect(story.snapshot().advice).toEqual({ shotengai: ['vesper'], arches: ['orin'] });
+			type(story, `cd ${way}`);
+			expect(story.snapshot().message?.who, other).toBe(who);
+			wait(story, runSeconds(way) + 0.1);
+			expect(story.snapshot().beat).toBe('chase4');
+		}
+	});
+
+	it('lets a beat’s second voice cut in once, on the channel, after its moment', () => {
+		const story = new Story();
+		upTo(story, 'chase1');
+		const first = story.snapshot();
+		expect(first.message?.who).toBe('vesper');
+		wait(story, 1);
+		expect(story.snapshot().serial).toBe(first.serial);
+		wait(story, 2);
+		const then = story.snapshot();
+		expect(then.message?.who).toBe('watcher');
+		expect(then.serial).toBe(first.serial + 1);
+		wait(story, 1);
+		expect(story.snapshot().serial).toBe(then.serial);
 	});
 
 	it('is found by valgrind as you leave: the leak is freed, and out you go', () => {
@@ -873,6 +982,20 @@ describe('directStory', () => {
 		directStory(story, { events: bus, commands });
 		return { story, watcher, bus, goto };
 	};
+
+	it('has the Watcher laugh or remark every time you are hit, a different line each time', () => {
+		const { story, watcher } = setup();
+		const said: string[] = [];
+		story.subscribe(({ message }) => {
+			if (message?.who === 'watcher' && said.at(-1) !== message.text) said.push(message.text);
+		});
+		watcher.scare(10, 0);
+		story.tick(3.5);
+		watcher.scare(10, 0);
+		expect(said).toHaveLength(2);
+		expect(said[0]).not.toBe(said[1]);
+		expect(story.snapshot().message?.who).toBe('watcher');
+	});
 
 	it('travels between places and has the eye act its part', () => {
 		const { story, watcher, goto } = setup();

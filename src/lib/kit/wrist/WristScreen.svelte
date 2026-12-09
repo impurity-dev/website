@@ -20,7 +20,7 @@
 
 	const raised = $derived(deck.state !== 'lowered');
 	const last = $derived(deck.lines.at(-1));
-	const overrun = $derived(last?.who === 'overrun');
+	const overrun = $derived(last?.who === 'overrun' || last?.who === 'watcher');
 
 	/** The newest line is the one to be seen. */
 	let log = $state<HTMLElement>();

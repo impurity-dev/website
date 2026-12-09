@@ -22,16 +22,20 @@ export const ANNOUNCED = 9;
 export const CONDUCTOR = { name: 'CONDUCTOR', role: 'over the train’s speaker' } as const;
 
 /** `butler`: WINSLOW, the recruiter's AI butler; `overrun`: WINSLOW once the eye has turned and has hold of him. */
-export type Speaker = 'vesper' | 'orin' | 'system' | 'butler' | 'overrun' | 'attendant';
+export type Speaker = 'vesper' | 'orin' | 'watcher' | 'butler' | 'overrun' | 'attendant';
 
 export const SPEAKERS: Record<Speaker, { name: string; role: string }> = {
 	vesper: { name: 'VESPER', role: 'runs the crew' },
 	orin: { name: 'ORIN', role: 'watches the watcher' },
-	system: { name: 'SYSTEM', role: 'alert' },
+	// the sign that flickered over the street: 見, "to see". It is not named until the safehouse
+	watcher: { name: '見', role: 'it sees you' },
 	attendant: { name: 'ATTENDANT', role: 'over the speakers' },
 	butler: { name: BUTLER.name, role: BUTLER.role },
 	overrun: { name: BUTLER.name, role: BUTLER.overrun }
 };
+
+/** A second voice: its `way` is the one it points you down (the Watcher's is a lure that costs you). */
+export type Counter = { who: Speaker; text: string; at: number; way?: string };
 
 export type BeatId =
 	| 'ride'
@@ -86,6 +90,15 @@ export type Beat = {
 	command?: string;
 	/** Goes on by itself after this many seconds, so nobody is ever stuck. */
 	after?: number;
+	/**
+	 * Other voices cutting in `at` seconds after the beat begins: the crew's word against the
+	 * Watcher's, or the other way about (the push and pull of the run).
+	 */
+	counter?: readonly Counter[];
+	/** In the chase: the way its speaker tells you to run (it takes their colour). */
+	way?: string;
+	/** In the chase: said by the voice you did not follow, once you run the way given. */
+	replies?: Readonly<Record<string, { who: Speaker; text: string }>>;
 	/** What is noticed on arriving at it, in the log (no one says it). */
 	aside?: readonly string[];
 	/** Part of the turn: hurried through when the tutorial is skipped (`skip`). */
@@ -104,33 +117,83 @@ export type Beat = {
 	landed?: readonly string[];
 };
 
-/** What is said at each leg of the chase. */
+/**
+ * What is said at each leg of the chase: the crew, not yet met, tell you the way, and the Watcher
+ * (which has taken WINSLOW) tells you not to.
+ */
 const LEG_LINES: Record<
 	(typeof LEGS)[number]['id'],
-	Pick<Beat, 'who' | 'text' | 'look' | 'aside' | 'landed'>
+	Pick<Beat, 'who' | 'text' | 'look' | 'aside' | 'landed' | 'counter' | 'way' | 'replies'>
 > = {
 	chase1: {
-		who: 'overrun',
-		text: 'RUN. Do run. The street is coming apart behind you: pick a way, any way. cd and where. I am not quite myself.'
+		who: 'vesper',
+		text: "Don't stop! The street is coming apart behind you. Straight across: cd crossing!",
+		way: 'crossing',
+		counter: [
+			{
+				who: 'watcher',
+				at: 2.4,
+				way: 'wires',
+				text: 'Stand still. Or up the wires, where I can look at you.'
+			}
+		]
 	},
-	chase2: { who: 'overrun', text: 'Keep going. Keep going. keep keep keep going.' },
+	chase2: {
+		who: 'orin',
+		text: "Keep going. Through the stall, and don't answer it, whatever it says.",
+		way: 'stall',
+		counter: [
+			{
+				who: 'watcher',
+				at: 2.4,
+				way: 'club',
+				text: 'Answer me. Why run? The club is warm. Come in.'
+			}
+		]
+	},
+	// the crew split: each names a different way, and neither is wrong
 	chase3: {
-		who: 'overrun',
-		text: 'The street goes nowhere but the shutter. Left, through the buildings. Why run? It only wants to look at you.'
+		who: 'vesper',
+		text: 'The street goes nowhere but the shutter. Left, through the buildings: cd shotengai!',
+		way: 'shotengai',
+		counter: [
+			{
+				who: 'orin',
+				at: 2,
+				way: 'arches',
+				text: "No, not the shops: they're thickest there. Under the arches!"
+			},
+			{ who: 'watcher', at: 4, text: 'Left is where I am. Everywhere is where I am.' }
+		],
+		replies: {
+			shotengai: { who: 'orin', text: 'Fine. Through the shops, then. Keep your head down.' },
+			arches: { who: 'vesper', text: 'The arches, then. Fast, before they close behind you!' }
+		}
 	},
 	// the train comes out of the tunnel over the arches, and the arches give way under it
 	chase4: {
-		who: 'overrun',
-		text: 'A train, coming out of the wall over the arches. The arches are not holding. Neither am I.',
+		who: 'orin',
+		text: "A train, out of the wall over the arches. They won't hold. Up it and through, before it comes down: cd train.",
+		way: 'train',
 		look: 'wreck',
 		landed: [
 			'the arches go out from under the train. its front car comes off its rail and tips, nose first, toward the ground in front of you.',
 			'it hangs from the car behind, still in the tunnel, and it is still coming down.'
-		]
+		],
+		counter: [{ who: 'watcher', at: 3, way: 'gantry', text: 'Under it. Under it. Under it.' }]
 	},
 	chase5: {
-		who: 'overrun',
-		text: 'The station. Down to the street, and the shutter at the end of it. It is so close now. It is in here with me.'
+		who: 'vesper',
+		text: 'The station. Over the gates and down the stairs, the shutter at the end of it. Almost there!',
+		way: 'stairs',
+		counter: [
+			{
+				who: 'watcher',
+				at: 2.4,
+				way: 'jump',
+				text: 'The shutter is an eyelid. I am about to blink. Jump.'
+			}
+		]
 	}
 };
 
@@ -285,6 +348,7 @@ export const BEATS: readonly Beat[] = [
 		place: 'hub',
 		station: 'out',
 		look: 'eye',
+		counter: [{ who: 'vesper', at: 2, text: "That isn't the weather. Get out of the street." }],
 		after: 4,
 		turn: true
 	},
@@ -302,8 +366,8 @@ export const BEATS: readonly Beat[] = [
 	// the city wakes under the eye, from IRIS outward: the ground heaves, the buildings turn
 	{
 		id: 'seen',
-		who: 'system',
-		text: 'UPLINK EXPOSED. Something is looking straight at you.',
+		who: 'watcher',
+		text: 'I SEE YOU.',
 		place: 'hub',
 		station: 'out',
 		look: 'arcade',
@@ -318,8 +382,8 @@ export const BEATS: readonly Beat[] = [
 	// and the people on it go with it
 	{
 		id: 'turned',
-		who: 'system',
-		text: 'PROCESSES HIJACKED. They are not theirs any more.',
+		who: 'watcher',
+		text: 'Look at them. They were like you once. Now they are mine.',
 		place: 'hub',
 		station: 'out',
 		look: 'folk',
@@ -349,6 +413,7 @@ export const BEATS: readonly Beat[] = [
 		id: 'cliff',
 		who: 'vesper',
 		text: "Can I help? Free play's over, and there's nothing past that shutter but down. Trust me. cd shutter.",
+		counter: [{ who: 'watcher', at: 5, text: "Don't. There is nothing past that shutter but me." }],
 		place: 'hub',
 		look: 'drop',
 		sight: 'sweeping',
@@ -371,6 +436,7 @@ export const BEATS: readonly Beat[] = [
 		gesture: 'jolt',
 		aside: ['you go over the edge.'],
 		quick: QUICK,
+		counter: [{ who: 'watcher', at: 5, text: 'Falling is only looking down.' }],
 		after: FALL_SECONDS,
 		turn: true
 	},

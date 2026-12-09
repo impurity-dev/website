@@ -46,7 +46,7 @@ export const publish = (events: EventBus<Events>, { watcher, story }: Announcers
 				case 'travelled':
 					return events.emit('opening.travelled', { from: fact.from, to: fact.to });
 				case 'offered':
-					return events.emit('opening.offered', { ways: fact.ways });
+					return events.emit('opening.offered', { ways: fact.ways, tones: fact.tones });
 				case 'paced':
 					return events.emit('opening.paced', { rate: fact.rate });
 				case 'husks':

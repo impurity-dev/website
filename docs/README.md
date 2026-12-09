@@ -26,6 +26,7 @@
 | [city-system](features/city-system.md)       | The distributed system the city runs      |
 | [watcher](features/watcher.md)               | Watcher, identity, rewards, Blackout      |
 | [movement](features/movement.md)             | Waypoints and the first-person head       |
+| [face](features/face.md)                     | Emotions, transmissions, voices           |
 | [wrist](features/wrist.md)                   | Your arms, the wrist deck and its screen  |
 | [rendering](features/rendering.md)           | Babylon Lite, realms, lattice, shaders    |
 | [sound-and-mood](features/sound-and-mood.md) | Music, the visit's mood, the world's turn |

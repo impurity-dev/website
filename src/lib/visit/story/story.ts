@@ -1,6 +1,7 @@
 import { Machine, type Part, type StateDef } from '$lib/core/machine';
 import { MAX_STEP } from '$lib/core/time';
 import { homePath, inOwnerHome, OWNER_HOME, resolvePath } from '$lib/content/fs';
+import { designOf } from '$lib/kit/face';
 import type { Sight } from '$lib/kit/stealth';
 import { Explorer, type Deed, type Gesture, type Response } from '$lib/kit/explore';
 import { ArcadeFloor, type LessonId, type Taught, type Tell, type Vote } from '$lib/visit/arcade';
@@ -20,12 +21,18 @@ import {
 	type Prize
 } from '$lib/visit/street';
 import { ANNOUNCED, BEATS, HURRIED, TIPS, TUTORIAL } from './script';
-import type { Beat, BeatId, Place, Speaker, TipId } from './script';
+import type { Beat, BeatId, Counter, Place, Speaker, TipId } from './script';
+
+/** The least time between the Watcher's jeers. */
+const JEER_GAP = 3;
 
 /** Seconds a tip stays up. */
 const TIP_SECONDS = 12;
 
 export type Message = { who: Speaker; text: string };
+
+/** Who points you down each way of the chase, by its word. */
+export type Advice = Readonly<Record<string, readonly Speaker[]>>;
 
 export type StorySnapshot = {
 	/** The opening is playing; `undefined` beat means it has not begun or is over. */
@@ -46,6 +53,8 @@ export type StorySnapshot = {
 	command: string | undefined;
 	/** In the chase: the ways you may run (`cd <way>`), each a button on touch. */
 	choices: readonly string[] | undefined;
+	/** In the chase: who points down each way, first the one it is to be followed with. */
+	advice: Advice;
 	/** In the fall: the word to type before what is coming lands, and how long is left of how long. */
 	quick: { word: string; left: number; seconds: number } | undefined;
 	sight: Sight | undefined;
@@ -93,7 +102,12 @@ export type StoryFact =
 	| { type: 'noticed'; hidden: string }
 	| { type: 'advanced'; what: StoryEvent }
 	/** In the chase: the ways you may run now, to be aimed at (none: none now). */
-	| { type: 'offered'; ways: readonly string[] | undefined }
+	| {
+			type: 'offered';
+			ways: readonly string[] | undefined;
+			/** The colours of those pointing down each way (the first's is its own). */
+			tones: Readonly<Record<string, readonly string[]>>;
+	  }
 	/** How fast the world runs against the clock on the wall (1: as it does). */
 	| { type: 'paced'; rate: number }
 	/** The turned, as processes: those there are now (none: there are none). */
@@ -229,6 +243,7 @@ const IDLE: StorySnapshot = {
 	announcement: undefined,
 	command: undefined,
 	choices: undefined,
+	advice: {},
 	quick: undefined,
 	sight: undefined,
 	arcade: undefined
@@ -282,6 +297,10 @@ export class Story {
 	private rate = 1;
 	private catches = 0;
 	private tipLeft = 0;
+	/** How many of the beat's other voices have spoken (see `Beat.counter`). */
+	private countered = 0;
+	/** Seconds since the Watcher last jeered, so a burst of hits gets one. */
+	private sinceJeer = Infinity;
 	/** The people the city has turned, from the turn until you are off its edge. */
 	readonly husks = new Processes();
 	private readonly told = new Set<TipId>();
@@ -315,6 +334,8 @@ export class Story {
 						// on the world's clock, which may be slowed
 						if (this.husks.step(Math.min(MAX_STEP, dt) * this.rate)) this.tell();
 						if (beat.announces) this.announce(beat);
+						const due = beat.counter?.[this.countered];
+						if (due && this.elapsed >= due.at) this.counter(due);
 						if (beat.ways) return this.chase(beat, next, Math.min(MAX_STEP, dt));
 						if (beat.quick?.length) this.quickTick();
 						const after = beat.after && beat.after * (this.hurried && beat.turn ? HURRIED : 1);
@@ -497,6 +518,7 @@ export class Story {
 
 	/** Time passes: for the beat being played, or else for the crew's tips. */
 	tick = (dt: number) => {
+		this.sinceJeer += dt;
 		if (!this.steps.send({ type: 'tick', dt })) this.tips.send({ type: 'tick', dt });
 	};
 
@@ -525,8 +547,35 @@ export class Story {
 		if (text !== this.state.announcement) this.set({ announcement: text });
 	};
 
+	/**
+	 * The Watcher laughs or remarks as it hits you: a new line on the channel from it, at most one
+	 * every few seconds, whatever else is being said.
+	 */
+	taunt = (text: string) => {
+		if (this.sinceJeer < JEER_GAP) return;
+		this.sinceJeer = 0;
+		this.set({ message: { who: 'watcher', text }, serial: this.state.serial + 1 });
+	};
+
+	/** One of the beat's other voices cuts in: a new line on the channel, and the way it points to. */
+	private counter = ({ who, text, way }: Counter) => {
+		this.countered++;
+		this.set({
+			message: { who, text },
+			serial: this.state.serial + 1,
+			advice: way ? this.advising(this.state.advice, way, who) : this.state.advice
+		});
+	};
+
+	/** `advice` with `who` added to those pointing down `way`. */
+	private advising = (advice: Advice, way: string, who: Speaker): Advice => ({
+		...advice,
+		[way]: [...new Set([...(advice[way] ?? []), who])]
+	});
+
 	private arrive = (beat: Beat) => {
 		const { id } = beat;
+		this.countered = 0;
 		this.pace(1);
 		this.elapsed = 0;
 		this.running = undefined;
@@ -543,6 +592,7 @@ export class Story {
 			suggest: id === 'roam' ? 'ls' : undefined,
 			command: beat.command,
 			choices: undefined,
+			advice: beat.way ? { [beat.way]: [beat.who] } : {},
 			message: { who: beat.who, text: beat.text },
 			serial: this.state.serial + 1,
 			announcement: undefined,
@@ -746,31 +796,41 @@ export class Story {
 		// what it waited for has happened: now its ways
 		if (waits && !this.state.choices && !this.struck) this.offer(beat);
 		if (!this.clocked || this.elapsed < waits + LEG_SECONDS) return;
-		// they catch you: signal lost (unless the snow globe takes the
-		// eye's attention instead); a moment later you are thrown on
-		if (!this.struck) {
-			this.struck = true;
-			this.pace(1);
-			const spared = this.holds('globe') && !this.thrown;
-			this.thrown ||= spared;
-			if (!spared) this.emit({ type: 'advanced', what: 'struck' });
-			this.emit({
-				type: 'acted',
-				gesture: 'jolt',
-				deed: { verb: 'strike', thing: spared ? 'globe' : 'grab' }
-			});
-			if (spared)
-				this.say([
-					'you throw the snow globe. they stop to look into it, at a little street in the rain,',
-					'and the nearest hand closes a pace short.'
-				]);
-			else
-				this.say(
-					['they are on you. something long and wet closes round you and flings you on.'],
-					'they caught you.'
-				);
-		}
+		// they catch you: signal lost; a moment later you are thrown on
+		if (!this.struck) this.strike();
 		if (this.elapsed >= waits + LEG_SECONDS + STRUCK_SECONDS) this.run(beat, beat.ways![0]);
+	};
+
+	/**
+	 * The city lays hold of you: signal lost (unless the snow globe takes the eye's attention
+	 * instead). `lured`: you went where the Watcher pointed, and it was waiting.
+	 */
+	private strike = (lured = false) => {
+		this.struck = true;
+		this.pace(1);
+		const spared = this.holds('globe') && !this.thrown;
+		this.thrown ||= spared;
+		if (!spared) this.emit({ type: 'advanced', what: 'struck' });
+		this.emit({
+			type: 'acted',
+			gesture: 'jolt',
+			deed: { verb: 'strike', thing: spared ? 'globe' : 'grab' }
+		});
+		if (spared)
+			this.say([
+				'you throw the snow globe. they stop to look into it, at a little street in the rain,',
+				'and the nearest hand closes a pace short.'
+			]);
+		else if (lured)
+			this.say(
+				['you took its word. it was waiting there, and something long and wet flings you on.'],
+				'it was a lure.'
+			);
+		else
+			this.say(
+				['they are on you. something long and wet closes round you and flings you on.'],
+				'they caught you.'
+			);
 	};
 
 	/**
@@ -924,9 +984,14 @@ export class Story {
 			);
 		const tool = legOf(beat.id)?.tools?.[way];
 		if (tool) this.emit({ type: 'said', lines: [tool.used], show: true });
+		// the Watcher's way is a lure: it costs you (a leg that has struck already has cost you)
+		if (this.state.advice[way]?.includes('watcher') && !this.struck) this.strike(true);
+		// the voice you did not follow has a word to say
+		const reply = beat.replies?.[way];
+		if (reply) this.set({ message: reply, serial: this.state.serial + 1 });
 		this.ran = way;
 		this.running = runSeconds(way);
-		this.set({ choices: undefined });
+		this.set({ choices: undefined, advice: {} });
 		this.pace(way === WRECK_WAY ? PACE.wreck : 1);
 		this.emit({ type: 'stood', place: 'hub', station: `run:${way}` });
 		this.emit({ type: 'regarded', place: 'hub', thing: undefined });
@@ -961,6 +1026,7 @@ export class Story {
 			suggest: undefined,
 			command: undefined,
 			choices: undefined,
+			advice: {},
 			sight: undefined,
 			message: undefined,
 			serial: goodbye ? this.state.serial : this.state.serial + 1
@@ -972,12 +1038,21 @@ export class Story {
 	};
 
 	private set = (patch: Partial<StorySnapshot>) => {
-		const offered = this.state.choices;
+		const { choices: offered, advice } = this.state;
 		this.state = { ...this.state, ...patch };
 		this.subscribers.forEach((run) => run(this.state));
-		// the ways on offer are aimed at out in the world
-		if (this.state.choices !== offered)
-			this.emit({ type: 'offered', ways: this.state.choices?.map((c) => c.slice(3)) });
+		// the ways on offer are aimed at out in the world, in the colour of whoever points down them
+		if (this.state.choices !== offered || (this.state.choices && this.state.advice !== advice))
+			this.emit({
+				type: 'offered',
+				ways: this.state.choices?.map((c) => c.slice(3)),
+				tones: Object.fromEntries(
+					Object.entries(this.state.advice).map(([way, who]) => [
+						way,
+						who.map((s) => designOf(s).accent)
+					])
+				)
+			});
 	};
 
 	private emit = (fact: StoryFact) => this.listeners.forEach((listener) => listener(fact));

@@ -132,6 +132,8 @@ export class EntryController extends Controller {
 	private husked: readonly Husk[] = [];
 	/** In the chase: the ways on offer, aimed at with crosshairs. */
 	private offered: readonly string[] | undefined;
+	/** The colours of those pointing down each of them. */
+	private tones: Readonly<Record<string, readonly string[]>> = {};
 	/** How fast the world runs: what the story wants, and where it has eased to. */
 	private pace = { want: 1, now: 1 };
 	/** A look back at those after you: how long into it, and how far round the head is. */
@@ -379,9 +381,13 @@ export class EntryController extends Controller {
 	};
 
 	/** In the chase: the ways on offer now (none: none), each aimed at with a crosshair. */
-	offer = (ways: readonly string[] | undefined) => {
+	offer = (
+		ways: readonly string[] | undefined,
+		tones: Readonly<Record<string, readonly string[]>> = {}
+	) => {
 		if (!ways) this.back.t = undefined;
 		this.offered = ways;
+		this.tones = tones;
 	};
 
 	/** How fast the world should run (1: as the clock on the wall; under reduced motion, always). */
@@ -581,7 +587,7 @@ export class EntryController extends Controller {
 				travelling || realm !== this.hub
 					? []
 					: (this.offered ?? []).flatMap((word) =>
-							WAY_AIMS[word] ? [{ word, at: WAY_AIMS[word] }] : []
+							WAY_AIMS[word] ? [{ word, at: WAY_AIMS[word], tones: this.tones[word] }] : []
 						),
 			shot: travelling || realm !== this.hub ? undefined : this.street?.shot(),
 			targets:

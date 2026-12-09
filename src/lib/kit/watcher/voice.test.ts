@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SAYS, WATCHER_NAME, whisper, WHISPERS } from './voice';
+import { jeer, JEERS, SAYS, WATCHER_NAME, whisper, WHISPERS } from './voice';
 import { COPY as STATUS } from './status';
 
 describe('the Watcher in the Rain, in its own words', () => {
@@ -26,5 +26,17 @@ describe('the Watcher in the Rain, in its own words', () => {
 		expect(SAYS.evaded(3)).toContain('signal +3');
 		expect(STATUS.exposed.label).toBe('IT SEES YOU');
 		expect(STATUS.noticed.label).toBe('SOMETHING STIRS');
+	});
+});
+
+describe('the Watcher’s jeers', () => {
+	it('laughs and remarks, differently each time, round again after the last, never naming itself', () => {
+		expect(new Set(JEERS).size).toBe(JEERS.length);
+		expect(jeer(2)).toBe(jeer(2 + JEERS.length));
+		expect(jeer(-1)).toBe(JEERS.at(-1));
+		// some are laughs and some are remarks
+		expect(JEERS.filter((j) => /\bha/i.test(j) || /hehe/i.test(j)).length).toBeGreaterThan(2);
+		expect(JEERS.filter((j) => !/\bha/i.test(j) && !/hehe/i.test(j)).length).toBeGreaterThan(2);
+		for (const j of JEERS) expect(j).not.toMatch(/watcher/i);
 	});
 });

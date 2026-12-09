@@ -12,13 +12,13 @@ Everything with stages runs on one class, `src/lib/core/machine.ts`:
 - `startAt` begins in a named state without a move; only [the admin map](../features/admin.md)
   uses it.
 
-| File                                         | Machines                                                                  |
-| -------------------------------------------- | ------------------------------------------------------------------------- |
-| [app.md](app.md)                             | app, scenes, world link, mood (with where and jukebox), identity scan     |
-| [opening.md](opening.md)                     | break-in, story beats, crew tips, places explored, arcade lessons, puzzle |
-| [city.md](city.md)                           | hub, chapter, ambush, the eye's sweep, avatar, map                        |
-| [watcher-and-fight.md](watcher-and-fight.md) | the Watcher's round, challenge and presence; the Blackout                 |
-| [view.md](view.md)                           | camera, stance, 3D world's lifecycle, scan phases, terminal log           |
+| File                                         | Machines                                                                                 |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [app.md](app.md)                             | app, scenes, world link, mood (with where and jukebox), identity scan                    |
+| [opening.md](opening.md)                     | break-in, story beats, crew tips, places explored, arcade lessons, puzzle                |
+| [city.md](city.md)                           | hub, chapter, ambush, the eye's sweep, avatar, map                                       |
+| [watcher-and-fight.md](watcher-and-fight.md) | the Watcher's round, challenge and presence; the Blackout                                |
+| [view.md](view.md)                           | camera, stance, 3D world's lifecycle, scan phases, terminal log, wrist, call, expression |
 
 **Keep these true.** When a state or move changes in code, change its diagram with it.
 `Machine.graph()` gives the allowed moves; the diagrams label each with what causes it.

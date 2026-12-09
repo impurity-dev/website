@@ -52,6 +52,25 @@ describe('what is laid over the world', () => {
 		expect(visor.mock.calls.at(-1)![0].lock).toMatchObject({ label: 'arcade:bell', strength: 0.8 });
 	});
 
+	it('colours a way by whoever points down it, two colours where they disagree', () => {
+		const visor = vi.fn();
+		const overlays = new Overlays({ emit: vi.fn() } as never, { markers: vi.fn(), visor });
+		overlays.regard({
+			view,
+			held: undefined,
+			sights: undefined,
+			looking: false,
+			regard: vi.fn(),
+			aims: [
+				{ word: 'a', at: [0, 0, 20], tones: ['#ffb454', '#5ccfe6'] },
+				{ word: 'b', at: [0, 0, 20] }
+			]
+		});
+		const { aims } = visor.mock.calls.at(-1)![0];
+		expect(aims[0].tones).toEqual(['#ffb454', '#5ccfe6']);
+		expect(aims[1].tones).toEqual([]);
+	});
+
 	it('puts a crosshair on every way on offer, at the edge pointing the way if it is out of view', () => {
 		const ahead = aimOf(view, [0, 0, 20], 'cd train', 0.5);
 		expect(ahead).toMatchObject({ x: 50, y: 50, off: false, held: 0.5, label: 'cd train' });

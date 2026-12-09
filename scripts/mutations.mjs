@@ -4,6 +4,41 @@
  */
 export const MUTATIONS = [
 	{
+		name: 'the Watcher jeers at every hit, however close together',
+		file: 'src/lib/visit/story/story.ts',
+		find: 'if (this.sinceJeer < JEER_GAP) return;',
+		replace: '',
+		tests: ['src/lib/visit/story/story.test']
+	},
+	{
+		name: 'the Watcher never counters the crew',
+		file: 'src/lib/visit/story/story.ts',
+		find: 'this.elapsed >= due.at',
+		replace: 'false',
+		tests: ['src/lib/visit/story/story.test']
+	},
+	{
+		name: 'WINSLOW never comes apart',
+		file: 'src/lib/visit/story/emotions.ts',
+		find: 'Math.min(1, typed / length)',
+		replace: '0',
+		tests: ['src/lib/visit/story/transmission']
+	},
+	{
+		name: 'a transmission never swipes away',
+		file: 'src/lib/visit/story/transmission.ts',
+		find: "if (this.age >= this.hold) return 'leaving';",
+		replace: 'if (this.age >= this.hold) return;',
+		tests: ['src/lib/visit/story/transmission']
+	},
+	{
+		name: 'a face never blinks',
+		file: 'src/lib/kit/face/gaze.ts',
+		find: 'blink: this.blinking > 0 ? 0.08 : 1,',
+		replace: 'blink: 1,',
+		tests: ['src/lib/kit/face']
+	},
+	{
 		name: 'the ripples never fade',
 		file: 'src/lib/kit/hexfield/ripples.ts',
 		find: 'if (age < 0 || age >= LIFE) continue;',
@@ -1101,7 +1136,7 @@ export const MUTATIONS = [
 	{
 		name: 'it strikes again every frame it waits',
 		file: 'src/lib/visit/story/story.ts',
-		find: '\t\t\tthis.struck = true;\n',
+		find: '\t\tthis.struck = true;\n',
 		replace: '',
 		tests: ['src/lib/visit/story']
 	},
@@ -1146,6 +1181,27 @@ export const MUTATIONS = [
 		find: "deed: { verb: 'strike', thing: spared ? 'globe' : 'grab' }",
 		replace: "deed: { verb: 'strike', thing: 'grab' }",
 		tests: ['src/lib/visit/story']
+	},
+	{
+		name: 'the Watcher’s way costs nothing',
+		file: 'src/lib/visit/story/story.ts',
+		find: "if (this.state.advice[way]?.includes('watcher') && !this.struck) this.strike(true);",
+		replace: '',
+		tests: ['src/lib/visit/story/story.test']
+	},
+	{
+		name: 'the ways still point down the crew’s colours after you run',
+		file: 'src/lib/visit/story/story.ts',
+		find: 'this.set({ choices: undefined, advice: {} });',
+		replace: 'this.set({ choices: undefined });',
+		tests: ['src/lib/visit/story/story.test']
+	},
+	{
+		name: 'the crew do not answer when you pick a side',
+		file: 'src/lib/visit/story/story.ts',
+		find: 'if (reply) this.set',
+		replace: 'if (false) this.set',
+		tests: ['src/lib/visit/story/story.test']
 	},
 	{
 		name: 'a strike costs nothing',

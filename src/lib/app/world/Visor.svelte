@@ -53,6 +53,9 @@
 			style:left="{aim.x}%"
 			style:top="{aim.y}%"
 			style:--sure={aim.held}
+			style:--tone={aim.tones[0]}
+			style:--also={aim.tones[1]}
+			class:split={aim.tones.length > 1}
 			style:--toward="{Math.atan2(aim.y - 50, aim.x - 50)}rad"
 		>
 			<span class="cross"><i></i><i></i><i></i><i></i></span>
@@ -320,7 +323,7 @@
 	.aim {
 		position: absolute;
 		transform: translate(-50%, -50%);
-		color: #ff5a6e;
+		color: var(--tone, #ff5a6e);
 		transition: opacity 0.2s;
 		--size: calc(3.4rem - var(--sure) * 1.2rem);
 	}
@@ -334,8 +337,15 @@
 		height: var(--size);
 		border: 1px solid currentColor;
 		border-radius: 50%;
-		box-shadow: 0 0 calc(6px + var(--sure) * 14px) rgb(255 60 80 / 0.55);
+		box-shadow: 0 0 calc(6px + var(--sure) * 14px) color-mix(in srgb, currentColor 55%, transparent);
 		animation: aim-breathe 1.2s ease-in-out infinite;
+	}
+	/* two voices pointing down the one way: the ring is half the one's, half the other's */
+	.split .cross {
+		border-color: transparent;
+		background:
+			linear-gradient(#000a, #000a) padding-box,
+			linear-gradient(90deg, var(--tone) 50%, var(--also) 50%) border-box;
 	}
 	.held .cross {
 		color: #fff;

@@ -5,6 +5,8 @@
 	import type { Listens } from '$lib/core/messaging/channels';
 	import type { WatcherEvents } from './messages';
 	import { Portrait } from '$lib/kit/identity/ui';
+	import { Face } from '$lib/kit/face/ui';
+	import type { Emotion } from '$lib/kit/face';
 	import { decode } from './decode';
 	import { RULES } from './rules';
 	import { hudStatus, type HudState } from './status';
@@ -21,6 +23,16 @@
 		exposed: 5.2,
 		traced: 0,
 		ghost: 0
+	};
+
+	/** How you look as it closes in: calm while hidden, afraid when it sees you. */
+	const FEEL: Record<HudState, Emotion> = {
+		secure: 'calm',
+		noticed: 'uneasy',
+		scanning: 'alarmed',
+		exposed: 'afraid',
+		traced: 'glitch',
+		ghost: 'determined'
 	};
 
 	const status = $derived(hudStatus($watcher));
@@ -114,7 +126,7 @@
 
 		<div class="id" aria-hidden="true">
 			<div class="figure alive">
-				<Portrait resolved={status.state !== 'ghost'} pupil={PUPIL[status.state]} />
+				<Face emotion={FEEL[status.state]} seed={11} />
 			</div>
 			{#if status.state === 'exposed' || status.state === 'traced'}
 				<!-- torn copies of the face slip sideways: the picture of you is breaking up -->
@@ -370,8 +382,8 @@
 
 	.id {
 		position: relative;
-		width: 4.6rem;
-		height: 5.5rem;
+		width: 5rem;
+		height: 5rem;
 		flex: none;
 		overflow: hidden;
 		background:
@@ -391,36 +403,12 @@
 		position: absolute;
 		inset: 3px 4px 0;
 	}
-	/* the face is you: it breathes, looks about and blinks */
+	/* the face is you: it breathes, and feels what is happening (see `Face`) */
 	.alive {
-		--glance: 7s;
 		animation: breathe 4.4s ease-in-out infinite;
-	}
-	.alive :global(.eyes),
-	.alive :global(.pupils) {
-		transform-box: view-box;
-		transform-origin: 100px 89px;
-	}
-	.alive :global(.eyes) {
-		animation: lids 5.3s infinite;
-	}
-	.alive :global(.pupils) {
-		animation:
-			glance var(--glance) steps(1) infinite,
-			lids 5.3s infinite;
-	}
-	.noticed .alive {
-		--glance: 3.2s;
-	}
-	.scanning .alive {
-		--glance: 1.8s;
 	}
 	.exposed .alive {
 		animation: tremble 0.18s steps(2) infinite;
-	}
-	.traced .alive,
-	.ghost .alive {
-		--glance: 0s;
 	}
 	@keyframes breathe {
 		50% {
@@ -432,38 +420,6 @@
 			transform: translateX(1px);
 		}
 	}
-	@keyframes lids {
-		0%,
-		93%,
-		97%,
-		100% {
-			scale: 1 1;
-		}
-		95% {
-			scale: 1 0.08;
-		}
-	}
-	@keyframes glance {
-		0% {
-			translate: 0 0;
-		}
-		22% {
-			translate: -4px 0;
-		}
-		41% {
-			translate: 4px -1px;
-		}
-		58% {
-			translate: 0 0;
-		}
-		77% {
-			translate: 3px 1px;
-		}
-		88% {
-			translate: 0 0;
-		}
-	}
-
 	.corner {
 		position: absolute;
 		width: 9px;
@@ -708,8 +664,8 @@
 			font-size: 0.68rem;
 		}
 		.id {
-			width: 3.4rem;
-			height: 4.1rem;
+			width: 3.8rem;
+			height: 3.8rem;
 		}
 	}
 

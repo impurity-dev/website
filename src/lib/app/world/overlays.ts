@@ -26,6 +26,8 @@ export type Aim = {
 	held: number;
 	/** Off the edge of the view: shown at the edge, pointing the way. */
 	off: boolean;
+	/** The colours of those pointing down it (none: no one is; two: they disagree). */
+	tones: readonly string[];
 };
 
 /** A tag on a process that may be killed: where on screen (percent), or at the edge toward it. */
@@ -112,7 +114,14 @@ export const aimOf = (view: View, at: Vec3Tuple, label: string, held: number): A
 	}
 	const pct = (v: number, edge: number) =>
 		Math.round(Math.max(edge, Math.min(100 - edge, (v + 1) * 50)) * 10) / 10;
-	return { x: pct(x, EDGE), y: pct(y, EDGE), label, held: Math.round(held * 20) / 20, off };
+	return {
+		x: pct(x, EDGE),
+		y: pct(y, EDGE),
+		label,
+		held: Math.round(held * 20) / 20,
+		off,
+		tones: []
+	};
 };
 
 /** Where the glove's beam lands on screen (at the edge toward it, off the view). */
@@ -176,7 +185,7 @@ export class Overlays {
 		looking: boolean;
 		regard: (key: string | undefined, strength: number) => void;
 		/** The ways on offer, each where it is aimed. */
-		aims?: readonly { word: string; at: Vec3Tuple }[];
+		aims?: readonly { word: string; at: Vec3Tuple; tones?: readonly string[] }[];
 		/** The processes that may be killed, nearest first. */
 		targets?: readonly { pid: number; chaser: boolean; at: Vec3Tuple }[];
 		/** The glove's beam, while it lasts. */
@@ -228,9 +237,10 @@ export class Overlays {
 		this.visor({
 			heading: (Math.round((yaw * 180) / Math.PI) + 360) % 360,
 			lock,
-			aims: aims.map(({ word, at }) =>
-				aimOf(view, at, `cd ${word}`, held?.what === WAY + word ? held.amount : 0)
-			),
+			aims: aims.map(({ word, at, tones = [] }) => ({
+				...aimOf(view, at, `cd ${word}`, held?.what === WAY + word ? held.amount : 0),
+				tones
+			})),
 			tags: tagsOf(view, targets),
 			beam: shot && beamOf(view, shot)
 		});
