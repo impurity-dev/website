@@ -26,7 +26,7 @@ import { arcadeFrame, StreetSet } from '$lib/visit/street/world';
 import { applyTheme, type Realm } from '$lib/engine/scene/realm';
 import { createSafehouseRealm } from '$lib/visit/later/world';
 import { ArcadeSet } from '$lib/visit/arcade/world';
-import { towards } from '$lib/engine/cameras/head';
+import { bearing, towards } from '$lib/engine/cameras/head';
 import { worldToScreen } from '$lib/engine/scene/framing';
 import { glanceAt, GLANCE_BACK } from './glance';
 import {
@@ -41,6 +41,9 @@ import {
 import { TUTORIAL } from '$lib/visit/story';
 import type { Pose } from '$lib/engine/cameras/director';
 import { BASE_FOV, INTERCEPT } from '$lib/engine/scene/transition';
+import { ViewArms } from '$lib/engine/viewmodel/arms';
+import { ontoCorners } from '$lib/engine/viewmodel/pose';
+import { avatar } from '$lib/visit/city/realm';
 import { services } from '$lib/kit/watcher';
 import { INTRO, introSnapshot, sampleIntro, type IntroFrame } from '$lib/visit/city/realm/world';
 import { Builder } from './builder';
@@ -76,6 +79,12 @@ const PACE_EASE = 0.25;
 /** What the UI lays over the world during the arrival; undefined once it is over. */
 export type IntroListener = (overlay: Pick<IntroFrame, 'veil' | 'caption'> | undefined) => void;
 
+/** Where the wrist deck's screen is on the view (a CSS transform), or nowhere. */
+export type WristListener = (at: string | undefined) => void;
+
+/** The size of the page's element laid onto the deck's screen. */
+const DECK_SIZE = [420, 300] as const;
+
 type Arrival = { elapsed: number; reduced: boolean; onEnd: () => void };
 
 /** What has charge of the camera: the realm's own stand, a flight, or the arrival. */
@@ -104,6 +113,11 @@ export class EntryController extends Controller {
 	private camera: CameraController | undefined;
 	private rendering: RenderingManager | undefined;
 	private hunt: Hunt | undefined;
+	private arms: ViewArms | undefined;
+	private readonly onWrist: WristListener;
+	/** Held up, asked for before the world was built. */
+	private reading = false;
+	private deckAt: string | undefined;
 	private traveller: Traveller | undefined;
 	private readonly realms = new Map<string, Realm>();
 	private current: Realm | undefined;
@@ -174,6 +188,7 @@ export class EntryController extends Controller {
 			onIntro?: IntroListener;
 			onMarkers?: MarkerListener;
 			onVisor?: VisorListener;
+			onWrist?: WristListener;
 			/** What the Watcher is doing right now. */
 			watch?: () => WatcherSnapshot | undefined;
 		}
@@ -181,6 +196,7 @@ export class EntryController extends Controller {
 		super(props);
 		this.onCover = props.onCover ?? (() => {});
 		this.onIntro = props.onIntro ?? (() => {});
+		this.onWrist = props.onWrist ?? (() => {});
 		this.watch = props.watch ?? (() => undefined);
 		this.overlays = new Overlays(this.events, {
 			markers: props.onMarkers ?? (() => {}),
@@ -235,6 +251,9 @@ export class EntryController extends Controller {
 		this.hunt = new Hunt({ scene, shaders });
 		this.disposable.add(this.hunt);
 		this.hush();
+		this.arms = new ViewArms({ scene, shaders });
+		this.arms.raise(this.reading);
+		this.disposable.add(this.arms);
 		this.traveller = new Traveller(
 			{ scene, shaders },
 			{
@@ -447,6 +466,7 @@ export class EntryController extends Controller {
 		services.tick(delta);
 		if (this.arrival) {
 			this.advanceArrival(delta);
+			this.handle(delta);
 			return;
 		}
 		const snapshot = this.watch();
@@ -479,7 +499,34 @@ export class EntryController extends Controller {
 		this.rendering?.setCalm(this.current.calm?.() ?? 0, delta, prefersLessMotion());
 		if (snapshot) this.current.watch?.(snapshot, delta);
 		this.hunted(delta, snapshot);
+		this.handle(delta);
 		this.overlay();
+	};
+
+	/** The wrist deck is to be held up, or let down. */
+	wrist = (up: boolean) => {
+		this.reading = up;
+		this.arms?.raise(up);
+	};
+
+	/** One frame of your own arms, and where that puts the deck's screen. */
+	private handle = (delta: number) => {
+		const camera = this.camera!;
+		const { yaw, pitch } = bearing(camera.pose());
+		const corners = this.arms?.update(delta, {
+			fov: camera.fov,
+			width: this.canvas.clientWidth,
+			height: this.canvas.clientHeight,
+			walked: this.walker.walked + avatar.walked,
+			yaw,
+			pitch,
+			still: prefersLessMotion(),
+			hidden: !!this.arrival || !!this.jump || !!this.traveller?.emerging
+		});
+		const at = corners && ontoCorners(corners, ...DECK_SIZE);
+		if (at === this.deckAt) return;
+		this.deckAt = at;
+		this.onWrist(at);
 	};
 
 	/** One frame of the way into the world, if on it: its tunnel round the head. */
@@ -678,11 +725,13 @@ export class EntryController extends Controller {
 
 	onExit = async () => {
 		this.onCover(0, [0, 0, 0]);
+		this.onWrist(undefined);
 		this.disposable.dispose();
 		this.realms.clear();
 		this.camera = undefined;
 		this.current = undefined;
 		this.hunt = undefined;
+		this.arms = undefined;
 		this.traveller = undefined;
 		this.hub = undefined;
 		if (!this.mode.is('resting')) this.mode.go('resting');

@@ -279,6 +279,25 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 				terminal.print(`you step ${way}.`);
 			}
 		},
+		lookat: {
+			desc: 'bring your wrist deck up: lookat [menu]',
+			parse: (args) =>
+				args.length === 0 || (args.length === 1 && ['menu', 'talk', 'wrist'].includes(args[0]))
+					? ok(args)
+					: { ok: false, error: 'usage: lookat [menu]' },
+			run: ([page]) => {
+				commands.dispatch('wrist.look', { page: page === 'menu' ? 'menu' : 'talk' });
+				terminal.print("you look at your wrist. ('lookaway' lowers it)");
+			}
+		},
+		lookaway: {
+			desc: 'lower your wrist deck',
+			parse: upTo('lookaway', 0, 'lookaway'),
+			run: () => {
+				commands.dispatch('wrist.away', {});
+				terminal.print('you look away.');
+			}
+		},
 		turn: {
 			desc: 'turn your head, or yourself: turn left|right|around',
 			parse: (args) =>

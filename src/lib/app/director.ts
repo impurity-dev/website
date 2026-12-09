@@ -29,8 +29,9 @@ import { HIDEOUT, HUB_ID } from '$lib/content/locations';
 import type { Target } from './jump';
 import { AmbushDirector } from '$lib/visit/city/ambush';
 import { serveRewards, REWARDS, type Collection, type RewardId } from '$lib/kit/rewards';
-import { BEATS, directStory, serveOpening, type Story } from '$lib/visit/story';
+import { BEATS, directStory, serveOpening, SPEAKERS, type Story } from '$lib/visit/story';
 import { serveWatcher, type Watcher } from '$lib/kit/watcher';
+import { serveWrist, WristDeck } from '$lib/kit/wrist';
 import type { Commands, Events, Messaging, Replies } from './messages';
 import { publish } from './publish';
 import { AtmosphereMachine, whereOf } from './atmosphere';
@@ -70,6 +71,8 @@ export type ExperienceParts = {
 	blackout: Blackout;
 	watcher: Watcher;
 	collection: Collection;
+	/** The deck on the visitor's arm. */
+	wrist?: WristDeck;
 	/** An identity scan has the screen: all clocks stop. */
 	scanning?: () => boolean;
 };
@@ -114,6 +117,7 @@ export class Experience {
 	private readonly watcher: Watcher;
 	private readonly collection: Collection;
 	private readonly scanning: () => boolean;
+	private readonly wrist: WristDeck;
 	/** The city's journey: one machine for where the visitor is and what is in the way. */
 	private readonly hub: Hub;
 	/** What can happen to a visitor on the way. */
@@ -131,7 +135,15 @@ export class Experience {
 	private count = 0;
 	private readonly watching = new Set<(frame: number) => void>();
 
-	constructor({ story, blackout, watcher, collection, scanning = () => false }: ExperienceParts) {
+	constructor({
+		story,
+		blackout,
+		watcher,
+		collection,
+		wrist = new WristDeck(),
+		scanning = () => false
+	}: ExperienceParts) {
+		this.wrist = wrist;
 		[this.story, this.blackout, this.watcher, this.collection, this.scanning] = [
 			story,
 			blackout,
@@ -184,6 +196,13 @@ export class Experience {
 		serveCity(commands, events, live, avatar, this.hub);
 		serveHub(commands, events, this.hub);
 		directStory(story, this.messages);
+		serveWrist(commands, events, wrist);
+		// what is said over the channel is kept on the wrist too
+		story.subscribe(({ message, serial }) => {
+			if (!message) return;
+			const { who, text } = message;
+			wrist.hear({ serial, who, name: SPEAKERS[who].name, text });
+		});
 
 		// a scene's machine coming to its end sends the director back to free play
 		story.on((event) => {
@@ -396,6 +415,7 @@ export class Experience {
 		this.hub.reset();
 		this.ambushes.ambush.reset();
 		this.watcher.restore();
+		this.wrist.reset();
 	};
 
 	private read = (): ExperienceSnapshot => ({

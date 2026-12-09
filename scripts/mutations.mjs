@@ -1685,6 +1685,20 @@ export const MUTATIONS = [
 		tests: ['src/lib/app/world']
 	},
 	{
+		name: 'the arms swing together',
+		file: 'src/lib/engine/viewmodel/pose.ts',
+		find: 'deep + way * swing * 0.055',
+		replace: 'deep + swing * 0.055',
+		tests: ['src/lib/engine/viewmodel']
+	},
+	{
+		name: 'the wrist stays up through a trip',
+		file: 'src/lib/kit/wrist/serve.ts',
+		find: "events.on('world.travelling', () => deck.away()),",
+		replace: "events.on('world.travelling', () => {}),",
+		tests: ['src/lib/kit/wrist']
+	},
+	{
 		name: 'a second scan starts over the first',
 		file: 'src/lib/kit/identity/verify.ts',
 		find: '\t\t\t\trequest: () => {},',

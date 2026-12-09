@@ -157,6 +157,8 @@ const HARMLESS = [
 	'play',
 	'map',
 	'look',
+	'lookat',
+	'lookaway',
 	'slots',
 	'jobs',
 	'top',

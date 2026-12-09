@@ -405,6 +405,8 @@
 
 	// the opening walking the visitor counts as acting in the world
 	$effect(() => events.on('opening.stood', () => (walked = true)));
+	// and so does looking at your wrist: the log gets out of its way
+	$effect(() => events.on('wrist.changed', ({ raised }) => void (walked ||= raised)));
 
 	const accent = $derived(theme.accent ?? toHex(getLocation(cwd)?.accent ?? [0.2, 1, 0.4]));
 
@@ -480,6 +482,7 @@
 
 	/** Words some commands expect that are not paths. */
 	const WORDS = {
+		lookat: () => ['menu'],
 		walk: () => landmarkNames(),
 		listen: () => [...SECTIONS],
 		go: () => landmarkNames(),

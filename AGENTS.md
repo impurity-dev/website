@@ -84,7 +84,7 @@ flowchart LR
 - The reader may be a recruiter: keep only what would impress one.
 - Don't invent résumé details (source: `content/`, `resume.pdf`, or the owner). Never add a phone
   number, address or email.
-- First person everywhere, no hands or body.
+- First person everywhere; your arms and the wrist deck on one are all that is seen of you.
 
 **Code**
 

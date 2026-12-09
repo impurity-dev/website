@@ -5,6 +5,9 @@
 	import type { Profile } from '$lib/content/resume';
 	import { gpuStatus, type Gpu, type GpuStatus } from './gpu';
 
+	/** The least time the card stays grey while it checks. */
+	const CHECK_BUFFER_MS = 900;
+
 	type Props = {
 		profile: Profile;
 		/** The visitor picked the interactive version. */
@@ -14,8 +17,16 @@
 
 	/** What going in asks of the machine and the visitor; say so beforehand. */
 	let gpu = $state<GpuStatus | undefined>(undefined);
+	/** Going in waits until every check has answered. */
+	const checking = $derived(gpu === undefined);
 	$effect(() => {
-		void gpuStatus((navigator as Navigator & { gpu?: Gpu }).gpu).then((status) => (gpu = status));
+		// held for a beat, so a fast answer doesn't flicker the card from grey to red
+		const buffer = new Promise((done) => setTimeout(done, CHECK_BUFFER_MS));
+		let live = true;
+		void Promise.all([gpuStatus((navigator as Navigator & { gpu?: Gpu }).gpu), buffer]).then(
+			([status]) => live && (gpu = status)
+		);
+		return () => (live = false);
 	});
 </script>
 
@@ -46,11 +57,29 @@
 			<span class="go">cat resume <span aria-hidden="true">→</span></span>
 		</a>
 
-		<button type="button" class="path hack" onclick={onhack}>
-			<!-- the eye that watches the other version -->
+		<button
+			type="button"
+			class="path hack"
+			class:checking
+			disabled={checking}
+			aria-busy={checking}
+			onclick={onhack}
+		>
+			<!-- a neon wireframe cube with a prompt on its face, over the grid -->
 			<div class="art" aria-hidden="true">
 				<div class="floor"></div>
-				<div class="eye"><div class="iris"><div class="slit"></div></div></div>
+				<svg class="vector" viewBox="0 0 120 120">
+					<g class="frame">
+						<polygon points="60,10 102,35 102,85 60,110 18,85 18,35" />
+						<polyline points="18,35 60,60 102,35" />
+						<line x1="60" y1="60" x2="60" y2="110" />
+					</g>
+					<!-- drawn flat, then sheared onto the cube's left face -->
+					<g class="prompt" transform="matrix(1 0.595 0 1 18 35)">
+						<polyline points="9,17 19,25 9,33" />
+						<line x1="23" y1="35" x2="33" y2="35" />
+					</g>
+				</svg>
 			</div>
 			<span class="tag">The experience</span>
 			<strong>Hack in</strong>
@@ -72,8 +101,28 @@
 					<span class="cramped">Best on a computer.</span>
 				</span>
 			</span>
-			<span class="go">&gt; connect <span class="cursor" aria-hidden="true">▌</span></span>
+			<span class="go">
+				{#if checking}&gt; checking…{:else}&gt; connect <span class="cursor" aria-hidden="true"
+						>▌</span
+					>{/if}
+			</span>
 		</button>
+
+		<!-- not built yet: a card to look at, not to press -->
+		<div class="path soon" aria-disabled="true">
+			<div class="art" aria-hidden="true">
+				<div class="moon"></div>
+				<div class="keep">
+					<div class="tower side"></div>
+					<div class="tower mid"><i></i></div>
+					<div class="tower side"></div>
+				</div>
+			</div>
+			<span class="tag">Coming soon</span>
+			<strong>The Forgotten Keep</strong>
+			<span class="about">The same résumé, told as a quest. Still being forged.</span>
+			<span class="go">&gt; loading<span class="dots" aria-hidden="true">…</span></span>
+		</div>
 	</div>
 
 	<p class="note">Both show the same résumé. You can switch at any time.</p>
@@ -121,7 +170,7 @@
 	}
 	.paths {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 23rem));
+		grid-template-columns: repeat(3, minmax(0, 21rem));
 		gap: 1.4rem;
 		perspective: 1100px;
 	}
@@ -155,13 +204,29 @@
 		border-color: #4af2a1;
 		box-shadow: 0 30px 60px -25px rgb(74 242 161 / 0.55);
 	}
-	.hack {
-		background: linear-gradient(165deg, #17070d, #050306);
-		border-color: rgb(255 42 60 / 0.35);
-		color: #f3dde0;
+	/* --heat runs 0 (grey, checking) to 1 (red, ready); the colours are lerped from it */
+	@property --heat {
+		syntax: '<number>';
+		inherits: true;
+		initial-value: 1;
 	}
-	.hack:hover,
-	.hack:focus-visible {
+	.hack {
+		--heat: 1;
+		--red: calc(var(--heat) * 100%);
+		background: linear-gradient(
+			165deg,
+			color-mix(in srgb, #17070d var(--red), #121212),
+			color-mix(in srgb, #050306 var(--red), #0b0b0b)
+		);
+		border-color: color-mix(in srgb, rgb(255 42 60 / 0.35) var(--red), rgb(140 140 140 / 0.35));
+		color: color-mix(in srgb, #f3dde0 var(--red), #8b8f94);
+		filter: grayscale(calc(1 - var(--heat)));
+		transition:
+			--heat 1.1s ease,
+			box-shadow 0.3s;
+	}
+	.hack:not(:disabled):hover,
+	.hack:not(:disabled):focus-visible {
 		border-color: #ff2a3c;
 		box-shadow: 0 30px 60px -25px rgb(255 42 60 / 0.8);
 	}
@@ -233,6 +298,41 @@
 		border: 1px solid #ffb454;
 	}
 
+	.hack {
+		position: relative;
+	}
+	.hack:disabled {
+		cursor: progress;
+	}
+	.hack:disabled .about,
+	.hack:disabled .art {
+		opacity: 0.55;
+	}
+	.hack .about,
+	.hack .art {
+		transition: opacity 1.1s ease;
+	}
+	.hack.checking {
+		--heat: 0;
+		animation: pulse 1.6s ease-in-out infinite;
+	}
+	/* a soft skeleton shimmer: the whole card breathes, the lines drift */
+	@keyframes pulse {
+		50% {
+			opacity: 0.62;
+		}
+	}
+	.hack.checking .about,
+	.hack.checking .tag,
+	.hack.checking strong {
+		animation: shimmer 1.6s ease-in-out infinite;
+	}
+	@keyframes shimmer {
+		50% {
+			opacity: 0.45;
+		}
+	}
+
 	.hack .art {
 		background: #07020a;
 	}
@@ -257,52 +357,100 @@
 				50% 0;
 		}
 	}
-	.eye {
+	.vector {
 		position: absolute;
 		left: 50%;
-		top: 46%;
-		width: 6.4rem;
-		height: 6.4rem;
-		margin: -3.2rem 0 0 -3.2rem;
-		border: 3px dashed #ff2a3c;
+		top: 50%;
+		width: 8.4rem;
+		height: 8.4rem;
+		margin: -4.2rem 0 0 -4.2rem;
+		fill: none;
+		stroke: #ff2a3c;
+		stroke-width: 1.6;
+		stroke-linejoin: round;
+		stroke-linecap: square;
+		filter: drop-shadow(0 0 5px rgb(255 42 60 / 0.85));
+	}
+	.prompt {
+		stroke: #ffd9a0;
+		stroke-width: 2.4;
+		animation: blink 1.2s steps(1) infinite;
+	}
+	.hack:not(:disabled):hover .vector {
+		filter: drop-shadow(0 0 9px rgb(255 42 60 / 1));
+	}
+	.soon .art {
+		background: #0b0b0b;
+	}
+	.moon {
+		position: absolute;
+		right: 22%;
+		top: 18%;
+		width: 2.2rem;
+		height: 2.2rem;
 		border-radius: 50%;
-		background: radial-gradient(circle, #000 55%, #3a050c);
-		box-shadow: 0 0 30px rgb(255 42 60 / 0.6);
-		display: grid;
-		place-items: center;
+		background: #8b8f94;
+		box-shadow: 0 0 26px rgb(139 143 148 / 0.35);
+		animation: glow 3.2s ease-in-out infinite;
 	}
-	.iris {
-		width: 2.5rem;
-		height: 2.5rem;
-		border-radius: 50%;
-		background: radial-gradient(circle, #ffd9a0, #ff6a10 50%, #8a0410 100%);
-		display: grid;
-		place-items: center;
-		animation: look 6s steps(1) infinite;
+	.keep {
+		position: absolute;
+		left: 50%;
+		bottom: 0;
+		display: flex;
+		align-items: flex-end;
+		transform: translateX(-50%);
 	}
-	.hack:hover .iris {
-		animation: none;
-		transform: scale(1.18);
+	.tower {
+		position: relative;
+		width: 2.8rem;
+		background: #171717;
+		border: 1px solid rgb(140 140 140 / 0.4);
+		border-bottom: 0;
 	}
-	.slit {
-		width: 0.35rem;
-		height: 1.9rem;
-		border-radius: 50%;
-		background: #000;
+	/* battlements, stepped like voxels */
+	.tower::before {
+		content: '';
+		position: absolute;
+		left: -1px;
+		right: -1px;
+		top: -0.5rem;
+		height: 0.5rem;
+		background: repeating-linear-gradient(
+			90deg,
+			rgb(140 140 140 / 0.4) 0 0.5rem,
+			transparent 0 1rem
+		);
 	}
-	@keyframes look {
-		20% {
-			transform: translate(-0.8rem, 0.1rem);
+	.side {
+		height: 4.4rem;
+	}
+	.mid {
+		width: 3.6rem;
+		height: 7rem;
+	}
+	.mid i {
+		position: absolute;
+		left: 50%;
+		top: 1.4rem;
+		width: 0.7rem;
+		height: 1.3rem;
+		margin-left: -0.35rem;
+		background: #8b8f94;
+		box-shadow: 0 0 12px rgb(139 143 148 / 0.4);
+		animation: glow 3.2s ease-in-out infinite 0.8s;
+	}
+	@keyframes glow {
+		50% {
+			opacity: 0.55;
 		}
-		45% {
-			transform: translate(0.75rem, 0.35rem);
-		}
-		70% {
-			transform: translate(0.2rem, -0.5rem);
-		}
-		85% {
-			transform: none;
-		}
+	}
+	.soon .tag,
+	.soon .go {
+		color: #8b8f94;
+	}
+	.dots {
+		animation: glow 1.6s ease-in-out infinite;
 	}
 
 	.tag {
@@ -412,6 +560,29 @@
 		font-size: 0.82rem;
 	}
 
+	/* the résumé sits in the middle of the three; the page keeps it first for readers and tabbing */
+	@media (min-width: 1161px) {
+		.hack {
+			order: 1;
+		}
+		.plain {
+			order: 2;
+		}
+		.soon {
+			order: 3;
+		}
+	}
+	@media (max-width: 1160px) {
+		.paths {
+			grid-template-columns: repeat(2, minmax(0, 23rem));
+		}
+		.soon {
+			grid-column: 1 / -1;
+			justify-self: center;
+			width: min(100%, 23rem);
+			box-sizing: border-box;
+		}
+	}
 	@media (max-width: 760px) {
 		.chooser {
 			justify-content: flex-start;
@@ -426,7 +597,14 @@
 
 	@media (prefers-reduced-motion: reduce) {
 		.floor,
-		.iris,
+		.prompt,
+		.hack.checking,
+		.moon,
+		.mid i,
+		.dots,
+		.hack.checking .about,
+		.hack.checking .tag,
+		.hack.checking strong,
 		.cursor {
 			animation: none;
 		}

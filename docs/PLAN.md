@@ -40,7 +40,7 @@ flowchart LR
 | 7    | [Every screen and sense](plan/07-screens-and-senses.md)                              | ⬜  | 6 checks               |
 | 8 ◆  | [Release](plan/08-release.md)                                                        | ⬜  | Playtests, facts, host |
 
-Also: [the story's end](plan/story-end.md) · [not scheduled](plan/unscheduled.md)
+Also: [the story's end](plan/story-end.md) · [not scheduled](plan/unscheduled.md) · [arms and wrist deck (paused)](plan/wrist-deck.md)
 
 ## Rules
 

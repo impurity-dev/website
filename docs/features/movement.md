@@ -38,7 +38,7 @@ foot.
 
 ## The head
 
-- No hands or body. One lens per screen shape (`LENS`), a fixed tip (`FRAMING`): opening the log
+- No body but your arms ([wrist](wrist.md)). One lens per screen shape (`LENS`), a fixed tip (`FRAMING`): opening the log
   moves nothing. Drag turns the head; typing or setting off faces it ahead.
 - `engine/cameras/head.ts` (pure): turns first, never jumps. Places keep eyes at `EYE`, with short
   `step` words within `ROAM`.

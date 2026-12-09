@@ -1,7 +1,7 @@
 # The view and the terminal
 
 [State machines](README.md) · `app/world/entry.ts`, `app/world/walker.ts`,
-`app/world/lifecycle.ts`, `kit/identity/phases.ts`, `kit/shell/log-view.ts`
+`app/world/lifecycle.ts`, `kit/identity/phases.ts`, `kit/shell/log-view.ts`, `kit/wrist/deck.ts`
 
 ## camera
 
@@ -67,6 +67,21 @@ stateDiagram-v2
 ```
 
 A visitor's own `open` or fold wins and holds.
+
+## wrist (the deck on your arm, `kit/wrist/deck.ts`)
+
+`lookat` brings it up, `lookaway` or Esc lets it down; a trip or an intercept lets it down too.
+
+```mermaid
+stateDiagram-v2
+  [*] --> lowered
+  lowered --> talk : look
+  lowered --> menu : look menu
+  talk --> menu : look menu
+  menu --> talk : look
+  talk --> lowered : away
+  menu --> lowered : away
+```
 
 ## posture (the head, `engine/cameras/gesture.ts`)
 

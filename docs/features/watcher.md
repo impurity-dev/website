@@ -45,7 +45,8 @@ The last of a dive (`DIVE_FREE`) is in the air you stand in.
 
 - `verifyIdentity(alias?)` shows the one shared scan. **The capture is simulated; never use a
   real camera.**
-- It makes its own sounds (`sounds.ts`) and nothing shifts as text arrives.
+- It makes its own sounds (`sounds.ts`), one `scan` for every trip of the line, up or down, until
+  access is granted; nothing shifts as text arrives.
 - The world is built behind the photo: the viewport mounts on `identity.captured` and the scan
   holds still until `world.ready` (at most `HOLD_MOST`).
 

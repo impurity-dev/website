@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { goto, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { directSound } from '$lib/app/sound';
 	import { sound } from '$lib/kit/audio';
@@ -22,11 +22,14 @@
 	import { Hud } from '$lib/kit/watcher/ui';
 	import { WatcherOverlay } from '$lib/kit/watcher/ui';
 	import { watcher } from '$lib/kit/watcher';
+	import { wrist } from '$lib/kit/wrist';
+	import { WristScreen } from '$lib/kit/wrist/ui';
 	import Chooser from '$lib/app/screens/Chooser.svelte';
 	import Menu from '$lib/app/screens/Menu.svelte';
 	import { RESUME } from '$lib/content/resume';
 	import { experience } from '$lib/app';
 	import { startClock } from '$lib/app/clock';
+	import { hackSearch } from '$lib/app/hack-url';
 	import { SCENES } from '$lib/app/scenes';
 	import { ADMIN } from '$lib/core/admin';
 	import { blackout } from '$lib/visit/blackout';
@@ -48,6 +51,18 @@
 	// each on its own, so an effect reading one is not run again by the rest of the snapshot
 	const app = $derived($experience.app);
 	const visit = $derived($experience.visit);
+
+	// the address follows the machine: `/` on the chooser, `?hack=<state>` while hacking
+	$effect(() => {
+		const search = hackSearch(app, $experience.scene);
+		if (window.location.search === search) return;
+		try {
+			// eslint-disable-next-line svelte/no-navigation-without-resolve
+			replaceState(resolve('/') + search, {});
+		} catch {
+			// the router is not up yet; the next change of state sets it
+		}
+	});
 
 	// Sound belongs to the terminal version only: silent on the chooser, gone on leaving.
 	$effect(() => {
@@ -98,6 +113,12 @@
 		};
 	});
 	const mapShown = mapView.shown;
+	/** Where the world has the glass of the wrist deck. */
+	let deckAt = $state<string | undefined>();
+	const setVolume = (volume: number) => {
+		sound.start();
+		sound.configure(volume ? { volume, muted: false } : { muted: true });
+	};
 	const run = (command: string) => commands.dispatch('shell.run', { command });
 	const leaveScene = () => commands.dispatch('scene.leave', {});
 
@@ -185,6 +206,7 @@
 				intro={arriving}
 				onintroend={() => commands.dispatch('scene.endCinematic', {})}
 				speaker={$story.message?.who}
+				onwrist={(at: string | undefined) => (deckAt = at)}
 				{visit}
 			/>
 			{#if scene}
@@ -220,6 +242,19 @@
 				{#if scene.collection && $story.finished}
 					<Collection {location} onrun={run} />
 				{/if}
+			{/if}
+			{#if inWorld && !arriving && !$mapShown}
+				<WristScreen
+					deck={$wrist}
+					at={deckAt}
+					volume={$soundSettings.volume}
+					muted={$soundSettings.muted}
+					resume={resolve('/resume')}
+					onvolume={setVolume}
+					onmap={ADMIN ? openAdmin : undefined}
+					onlook={(page) => commands.dispatch('wrist.look', { page })}
+					onaway={() => commands.dispatch('wrist.away', {})}
+				/>
 			{/if}
 			{#if $mapShown}
 				<CityMap
@@ -299,10 +334,7 @@
 		resume={resolve('/resume')}
 		busy={scene?.crowded || !!$watcher.encounter}
 		onmap={ADMIN ? openAdmin : undefined}
-		onvolume={(volume) => {
-			sound.start();
-			sound.configure(volume ? { volume, muted: false } : { muted: true });
-		}}
+		onvolume={setVolume}
 	/>
 {/if}
 {#if mapping && admin}

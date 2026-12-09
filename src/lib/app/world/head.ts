@@ -1,7 +1,7 @@
 /**
  * The visitor's head: what it turns to as a line is typed (`face`), what it turns to unasked for
  * a while (`glance`), and what it does about the last thing typed (`gesture`). Each frame it
- * takes the pose the scene wants (`rest`) and turns and moves it. No body is drawn: this is
+ * takes the pose the scene wants (`rest`) and turns and moves it. Only your arms are drawn: this is
  * how a typed thing is seen to be done.
  */
 import { towards } from '$lib/engine/cameras/head';

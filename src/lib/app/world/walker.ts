@@ -280,6 +280,11 @@ export class Walker {
 		});
 	}
 
+	/** How far the feet have walked, on all their grounds. */
+	get walked() {
+		return Object.values(this.feet).reduce((all, feet) => all + feet.walked, 0);
+	}
+
 	/** Where they have been asked to stand, if anywhere (it holds through a flight). */
 	get wanted() {
 		return this.requested;

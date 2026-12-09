@@ -10,7 +10,10 @@ flowchart LR
 
 ## First person, played by typing
 
-- The camera is your eyes everywhere. No hands or body.
+- The camera is your eyes everywhere.
+- **Arms and a wrist deck (owner, 2026-12-08):** detailed voxel arms that move as you walk, as in a
+  shooter; no other body. On the left one a screen where your assistant talks to you and the menu
+  also is, brought up and let down by typing. Never named after another game's.
 - One lens per screen shape; the log never moves the view; no lean, zoom or orbit.
 - It moves only for something typed or seen happening to you; turns before walking, never jumps.
 - Typing a name turns you to it; looking at a thing offers what to type.

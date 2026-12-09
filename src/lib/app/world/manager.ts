@@ -85,12 +85,13 @@ export class ViewportManager {
 				if (gesture) this.controller.gesture(gesture);
 				if (deed) this.controller.acted(deed);
 			}),
+			events.on('wrist.changed', ({ raised }) => this.controller.wrist(raised)),
 			events.on('arcade.glimpsed', ({ tell }) => this.controller.glimpsed(tell)),
 			// what the opening has done to a place by now (the street's doors, its camera, its signs)
 			events.on('story.beat', ({ beat }) => this.controller.beat(beat)),
 			// calm until the eye notices you, then turning from the tower out
 			events.on('atmosphere.changed', ({ to }) => this.controller.setMood(WORLD_MOOD[to])),
-			// with no body to be seen, the head is how a typed thing is seen to be done
+			// with no body to be seen but the arms, the head is how a typed thing is seen to be done
 			commands.handle('world.gesture', ({ name }) => this.controller.gesture(name)),
 			...cueHead(events, controller),
 			events.on('shell.aimed', (aim) => this.controller.aim(aim)),

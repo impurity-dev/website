@@ -3,14 +3,9 @@
   where it is offered, the admin map.
 -->
 <script lang="ts">
-	type Props = {
-		/** 0 to 1; muted reads as 0. */
-		volume: number;
-		muted: boolean;
-		resume: string;
-		onvolume: (volume: number) => void;
-		/** Only where the admin map is offered. */
-		onmap?: () => void;
+	import { MenuItems, type MenuProps } from '$lib/kit/menu/ui';
+
+	type Props = MenuProps & {
 		/** Something needs the whole of a narrow screen. */
 		busy?: boolean;
 	};
@@ -18,7 +13,6 @@
 
 	let open = $state(false);
 	let root: HTMLElement;
-	const level = $derived(muted ? 0 : Math.round(volume * 100));
 </script>
 
 <svelte:window
@@ -35,30 +29,17 @@
 	<button type="button" aria-expanded={open} onclick={() => (open = !open)}>☰ menu</button>
 	{#if open}
 		<div class="panel">
-			<label>
-				<span>sound {level ? `${level}%` : 'off'}</span>
-				<input
-					type="range"
-					min="0"
-					max="100"
-					step="5"
-					value={level}
-					aria-label="volume"
-					oninput={(event) => onvolume(event.currentTarget.valueAsNumber / 100)}
-				/>
-			</label>
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved by the caller -->
-			<a href={resume}>View plain résumé ↗</a>
-			{#if onmap}
-				<button
-					type="button"
-					aria-haspopup="dialog"
-					onclick={() => {
+			<MenuItems
+				{volume}
+				{muted}
+				{resume}
+				{onvolume}
+				onmap={onmap &&
+					(() => {
 						open = false;
 						onmap();
-					}}>State map</button
-				>
-			{/if}
+					})}
+			/>
 		</div>
 	{/if}
 </div>
@@ -87,36 +68,19 @@
 		border: 1px solid rgb(255 255 255 / 0.22);
 		background: rgb(6 4 10 / 0.92);
 	}
-	button,
-	a,
-	label {
+	button {
 		padding: 0.4rem 0.75rem;
 		border: 1px solid rgb(255 255 255 / 0.22);
 		background: rgb(6 4 10 / 0.78);
 		color: inherit;
 		font: inherit;
 		text-align: left;
-	}
-	button,
-	a {
 		cursor: pointer;
 	}
 	button:hover,
-	button:focus-visible,
-	a:hover,
-	a:focus-visible {
+	button:focus-visible {
 		border-color: #fff;
 		color: #fff;
-	}
-	label {
-		display: flex;
-		flex-direction: column;
-		gap: 0.35rem;
-	}
-	input {
-		width: 100%;
-		accent-color: #9fe8bd;
-		cursor: pointer;
 	}
 	/* the HUD needs the whole top edge of a narrow screen */
 	@media (max-width: 640px) {

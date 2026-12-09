@@ -20,6 +20,8 @@
 		/** Play the arrival cinematic. */
 		intro?: boolean;
 		onintroend?: () => void;
+		/** Where the wrist deck's screen is on the view, as it moves. */
+		onwrist?: (at: string | undefined) => void;
 		/** Changes with a jump, so a cinematic jumped to again plays from the top. */
 		visit?: number;
 		/** Who on the crew channel is talking. */
@@ -32,6 +34,7 @@
 		atmosphere = 'angry',
 		intro = false,
 		onintroend,
+		onwrist,
 		speaker,
 		visit = 0
 	}: Props = $props();
@@ -184,6 +187,7 @@
 					onIntro: (overlay) => (staging = overlay),
 					onMarkers: (placed) => (markers = placed),
 					onVisor: (visor) => (sees = visor),
+					onWrist: (at) => onwrist?.(at),
 					watch: watcher.snapshot
 				});
 				manager = new ViewportManager({ engine, messages, scene, controller, atmosphere });

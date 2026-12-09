@@ -44,11 +44,8 @@
 			.join('');
 
 	let overlay: HTMLDivElement;
-	/** The scanner sounds each trip of its line across the glass, until the photo is taken. */
-	let humming = true;
-	const pass = () => {
-		if (humming) onsound?.('scan');
-	};
+	/** The scanner sounds each trip of its line across the glass, as long as the line is there. */
+	const pass = () => onsound?.('scan');
 
 	$effect(() => {
 		const { alias, known } = request;
@@ -69,8 +66,6 @@
 		const previous = document.activeElement as HTMLElement | null;
 		overlay.focus();
 
-		humming = true;
-
 		const run = async () => {
 			await sleep(1100);
 			status = 'HOLD STILL';
@@ -80,7 +75,6 @@
 				await sleep(650);
 			}
 			countdown = undefined;
-			humming = false;
 
 			// The "photo": one hard flash, then the frozen capture.
 			onsound?.('shutter');
@@ -142,7 +136,6 @@
 
 		return () => {
 			cancelled = true;
-			humming = false;
 			for (const id of timers) clearTimeout(id);
 		};
 	});

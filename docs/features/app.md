@@ -16,7 +16,14 @@ flowchart LR
   screen: the server can't see it, so the chooser would flash.
 - The Hack in card warns of flashing and sound, and shows the GPU's state (`screens/gpu.ts`:
   green ready, amber software, red none) and the screen's (amber on touch or narrow, by CSS). The
-  card never changes size after load, and never blocks going in.
+  card never changes size after load. Until the GPU check answers (held at least 0.9 s, so it
+  doesn't flicker) the card is grey, disabled and `aria-busy`; then it lerps to red (CSS `--heat`, 1.1 s) and
+  becomes clickable, whatever the answer.
+- On wide screens the résumé card sits in the middle (CSS `order`; it stays first in the page).
+- A third card, The Forgotten Keep (a fantasy version), is "coming soon": grey, dashed, not a link or button. Nothing is built
+  behind it.
+- The address follows the app machine (`app/hack-url.ts`): `/` on the chooser, then
+  `/?hack=boot`, `scan`, `world.<scene>`. `/resume` is its own page.
 - The terminal version always starts at the break-in. Only coming back from `/resume` in the same
   visit carries on (the machine lives in memory).
 - Over the visit there is one button, `app/screens/Menu.svelte`: volume (0 mutes), the plain
