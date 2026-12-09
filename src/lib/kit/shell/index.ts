@@ -8,6 +8,7 @@ export { linkParts } from './links';
 export { LogViewer, PEEK, type LogView } from './log-view';
 export { createFsCommands } from './shell-fs';
 export { type Command, type Line, type Terminal, TerminalManager } from './terminal';
+export { pagePalette, type PagePalette } from './palette';
 export { THEMES, type TerminalTheme, findTheme, loadTheme, saveTheme } from './themes';
 export type { ShellCommands, ShellEvents } from './messages';
 export { facingFor, type Facing } from './facing';

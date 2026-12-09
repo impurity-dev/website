@@ -5,6 +5,8 @@
 	import type { Resume } from '$lib/content/resume';
 	import { goto } from '$app/navigation';
 	import { jobSlugs, slug } from '$lib/content/fs';
+	import { HexField } from '$lib/kit/hexfield/ui';
+	import { loadTheme, pagePalette } from '$lib/kit/shell';
 	import { Cluster } from '$lib/sims/platform/ui';
 	import { Pipeline } from '$lib/sims/pipeline/ui';
 	import ResumeTerminal from './ResumeTerminal.svelte';
@@ -26,6 +28,9 @@
 	const vaults = $derived(jobSlugs(resume.experience));
 	/** The live simulations, driven by their panels and by the terminal alike. */
 	const lab = new Lab();
+	/** The terminal's theme colours the whole page, and is kept between visits. */
+	let theme = $state(loadTheme(typeof window === 'undefined' ? undefined : window.localStorage));
+	const palette = $derived(pagePalette(theme));
 	let active = $state(lab.active);
 	$effect(() => lab.subscribe((id) => (active = id)));
 	const credentials = $derived(
@@ -56,7 +61,14 @@
 </script>
 
 <!-- eslint-disable svelte/no-navigation-without-resolve -- section anchors and external https links -->
-<div class="resume">
+<div
+	class="resume"
+	style:--bg={palette.background}
+	style:--text={palette.text}
+	style:--strong={palette.strong}
+	style:--green={palette.accent}
+>
+	<HexField tint={palette.accent} />
 	<nav>
 		<a class="host" href="#top">{user}@dossier<i>:~$</i></a>
 		<div class="jumps">
@@ -318,7 +330,7 @@
 
 <!-- eslint-enable svelte/no-navigation-without-resolve -->
 
-<ResumeTerminal {lab} {onenter} />
+<ResumeTerminal bind:theme {lab} {onenter} />
 
 <style>
 	:global(html) {
@@ -330,21 +342,35 @@
 		}
 	}
 
+	/* a faint honeycomb of flat-topped hexes in the accent; pure CSS, so it needs no script */
+	.resume::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		/* grey until a ripple lights it green */
+		background: #8b8f94;
+		opacity: 0.1;
+		pointer-events: none;
+		--hex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='27.71'%3E%3Cpath d='M0 13.86 8 0H24L32 13.86H48M0 13.86 8 27.71H24L32 13.86' fill='none' stroke='black'/%3E%3C/svg%3E");
+		mask: var(--hex) 0 0 / 48px 27.71px;
+		-webkit-mask: var(--hex) 0 0 / 48px 27.71px;
+	}
 	.resume {
-		--bg: #070a08;
-		--panel: #0a100c;
-		--line: #1d2b22;
-		--text: #c8d6cc;
-		--dim: #7d9787;
+		/* --bg, --text, --strong and --green come from the chosen terminal theme (inline) */
+		--bg: #000;
+		--text: #86efac;
+		--strong: #bbf7d0;
 		--green: #4af2a1;
+		--panel: color-mix(in srgb, var(--bg), var(--text) 5%);
+		--line: color-mix(in srgb, var(--bg), var(--green) 22%);
+		--dim: color-mix(in srgb, var(--text) 58%, var(--bg));
 		--amber: #ffb454;
 		--cyan: #5ccfe6;
+		isolation: isolate;
 		flex: 1;
-		/* the faint grid of a plotting screen */
-		background:
-			linear-gradient(rgb(74 242 161 / 0.035) 1px, transparent 1px) 0 0 / 100% 28px,
-			linear-gradient(90deg, rgb(74 242 161 / 0.035) 1px, transparent 1px) 0 0 / 28px 100%,
-			var(--bg);
+		position: relative;
+		background: var(--bg);
 		color: var(--text);
 		font-family: 'JetBrains Mono', ui-monospace, monospace;
 		font-size: 0.875rem;
@@ -405,25 +431,25 @@
 		padding: 0.55rem 0.8rem;
 		border: 1px solid var(--line);
 		background: transparent;
-		color: #7d9787;
+		color: var(--dim);
 		font: inherit;
 		font-size: 0.75rem;
 		text-align: left;
 		cursor: pointer;
 	}
 	.labs b {
-		color: #c8d6cc;
+		color: var(--text);
 		font-size: 0.85rem;
 	}
 	.labs button:hover,
 	.labs button[aria-selected='true'] {
-		border-color: #4af2a1;
+		border-color: var(--green);
 	}
 	.labs button[aria-selected='true'] {
-		background: rgb(74 242 161 / 0.08);
+		background: color-mix(in srgb, var(--green) 8%, transparent);
 	}
 	.labs button[aria-selected='true'] b {
-		color: #4af2a1;
+		color: var(--green);
 	}
 	.lead {
 		max-width: 70ch;
@@ -516,14 +542,18 @@
 	}
 	nav .solid:hover,
 	.calls .solid:hover {
-		background: #8dffc8;
+		background: color-mix(in srgb, var(--green) 70%, white);
 		color: var(--bg);
 	}
 
+	/* the page itself: a darker sheet over the honeycomb, so the two read apart */
 	main {
 		max-width: 70rem;
 		margin: 0 auto;
-		padding: 0 clamp(1rem, 4vw, 2rem);
+		padding: 0 clamp(1rem, 4vw, 2rem) 3rem;
+		background: color-mix(in srgb, var(--bg) 84%, transparent);
+		border-inline: 1px solid var(--line);
+		box-shadow: 0 0 40px rgb(0 0 0 / 0.5);
 	}
 	header {
 		display: grid;
@@ -545,7 +575,7 @@
 		font-weight: 700;
 		line-height: 1.15;
 		letter-spacing: -0.04em;
-		color: #f1faf4;
+		color: var(--strong);
 	}
 	.cursor {
 		display: inline-block;
@@ -624,7 +654,7 @@
 		padding-bottom: 0.4rem;
 		border-bottom: 1px dashed var(--line);
 		font-size: 1.3rem;
-		color: #f1faf4;
+		color: var(--strong);
 	}
 	h2::before {
 		content: '## ';
@@ -633,7 +663,7 @@
 	h3 {
 		font-size: 0.95rem;
 		line-height: 1.5;
-		color: #f1faf4;
+		color: var(--strong);
 	}
 
 	.evidence,
@@ -761,7 +791,7 @@
 		color: var(--green);
 	}
 	.added .key {
-		color: #f1faf4;
+		color: var(--strong);
 		font-weight: 700;
 	}
 
@@ -858,6 +888,9 @@
 
 	/* paper: the same document in ink, without the screen furniture */
 	@media print {
+		.resume::before {
+			display: none;
+		}
 		@page {
 			margin: 12mm;
 		}
@@ -869,6 +902,7 @@
 		.resume {
 			padding-bottom: 0;
 			--bg: #fff;
+			--strong: #000;
 			--panel: #fff;
 			--line: #bbb;
 			--text: #111;

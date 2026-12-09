@@ -116,7 +116,7 @@ describe('shell commands', () => {
 	it('settings shows where things stand', async () => {
 		const { shell, printed } = setup();
 		await shell.exec('settings');
-		expect(printed()).toContain('theme ... matrix  (Matrix (default))');
+		expect(printed()).toContain('theme ... nexus  (Nexus (default, follows the world))');
 		expect(printed()).toContain('volume .. 70');
 	});
 
@@ -128,7 +128,7 @@ describe('shell commands', () => {
 		expect(host.theme().id).toBe('catppuccin');
 		expect(host.sound()).toEqual({ muted: true, volume: 0.2 });
 		await shell.exec('settings reset');
-		expect(host.theme().id).toBe('matrix');
+		expect(host.theme().id).toBe('nexus');
 		expect(host.sound()).toEqual({ muted: false, volume: 0.7 });
 	});
 
@@ -241,7 +241,7 @@ describe('shell commands', () => {
 		const { shell, printed } = setup();
 		await shell.exec('theme');
 		expect(printed()).toHaveLength(THEMES.length + 1);
-		expect(printed()[0]).toMatch(/^matrix .*<$/);
+		expect(printed()[0]).toMatch(/^nexus .*<$/);
 	});
 
 	it('theme <name> switches, and rejects unknown names', async () => {

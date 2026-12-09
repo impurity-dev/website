@@ -20,8 +20,10 @@ flowchart LR
   doesn't flicker) the card is grey, disabled and `aria-busy`; then it lerps to red (CSS `--heat`, 1.1 s) and
   becomes clickable, whatever the answer.
 - On wide screens the résumé card sits in the middle (CSS `order`; it stays first in the page).
-- A third card, The Forgotten Keep (a fantasy version), is "coming soon": grey, dashed, not a link or button. Nothing is built
-  behind it.
+- A third card, "Recruiters & Résumés" (a D&D-flavoured version), is "coming soon": a greyed-out
+  button showing two swords as stars alone, like a game's constellations (inline SVG). The card carries the same warnings and GPU/screen status as Hack in (one snippet). A hover, focus
+  or tap draws the lines between the stars (CSS `stroke-dashoffset`) and makes them glow. Nothing is
+  built behind it.
 - The address follows the app machine (`app/hack-url.ts`): `/` on the chooser, then
   `/?hack=boot`, `scan`, `world.<scene>`. `/resume` is its own page.
 - The terminal version always starts at the break-in. Only coming back from `/resume` in the same

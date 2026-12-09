@@ -282,6 +282,25 @@
 </div>
 
 <style>
+	/* the scroll bar wears the terminal's accent: a thin square thumb on a dark rail */
+	.output {
+		scrollbar-width: thin;
+		scrollbar-color: color-mix(in srgb, var(--accent) 55%, transparent) transparent;
+	}
+	.output::-webkit-scrollbar {
+		width: 8px;
+	}
+	.output::-webkit-scrollbar-track {
+		background: color-mix(in srgb, var(--term-bg) 70%, black);
+		border-left: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+	}
+	.output::-webkit-scrollbar-thumb {
+		background: color-mix(in srgb, var(--accent) 50%, transparent);
+		border-radius: 0;
+	}
+	.output::-webkit-scrollbar-thumb:hover {
+		background: var(--accent);
+	}
 	.terminal {
 		background: var(--term-bg);
 		color: var(--term-fg);

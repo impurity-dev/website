@@ -3,6 +3,7 @@
 	import '@fontsource/jetbrains-mono/700.css';
 	import { resolve } from '$app/paths';
 	import type { Profile } from '$lib/content/resume';
+	import { HexField } from '$lib/kit/hexfield/ui';
 	import { gpuStatus, type Gpu, type GpuStatus } from './gpu';
 
 	/** The least time the card stays grey while it checks. */
@@ -14,6 +15,27 @@
 		onhack: () => void;
 	};
 	let { profile, onhack }: Props = $props();
+
+	/** A sword as a constellation: the lines between its stars, and the stars as x, y, size. */
+	const SWORD = {
+		lines: ['M60 6 55 24 56 68', 'M60 6 65 24 64 68', 'M60 6V93.5', 'M44 70H76'],
+		stars: [
+			[60, 6, 2.6],
+			[55, 24, 1.5],
+			[65, 24, 1.5],
+			[60, 40, 1.3],
+			[56, 68, 1.4],
+			[64, 68, 1.4],
+			[44, 70, 2.1],
+			[76, 70, 2.1],
+			[60, 70, 1.7],
+			[60, 82, 1.3],
+			[60, 93.5, 2.3]
+		]
+	} as const;
+
+	/** The Résumé Campaign card: a tap draws its constellation, where there is no hover. */
+	let lit = $state(false);
 
 	/** What going in asks of the machine and the visitor; say so beforehand. */
 	let gpu = $state<GpuStatus | undefined>(undefined);
@@ -30,7 +52,24 @@
 	});
 </script>
 
+{#snippet warnings()}
+	<span class="warnings">
+		<span class="status warn"><b><i aria-hidden="true"></i>Flashing</b>Lights and glitches.</span>
+		<span class="status warn"><b><i aria-hidden="true"></i>Sound</b>On once you connect.</span>
+		<span class="status {gpu?.level}">
+			<b><i aria-hidden="true"></i>GPU</b>{gpu?.text ?? 'Checking…'}
+		</span>
+		<!-- decided by CSS, so it is right from the first paint -->
+		<span class="status screen">
+			<b><i aria-hidden="true"></i>Screen</b>
+			<span class="roomy">Good fit.</span>
+			<span class="cramped">Best on a computer.</span>
+		</span>
+	</span>
+{/snippet}
+
 <main class="chooser">
+	<HexField />
 	<header>
 		<h1>{profile.name}</h1>
 		<p>{profile.headline} // {profile.focus}</p>
@@ -74,6 +113,17 @@
 						<polyline points="18,35 60,60 102,35" />
 						<line x1="60" y1="60" x2="60" y2="110" />
 					</g>
+					<!-- on hover: a smaller cube powers up inside, and light runs the edges -->
+					<g class="core">
+						<polygon points="60,10 102,35 102,85 60,110 18,85 18,35" />
+						<polyline points="18,35 60,60 102,35" />
+						<line x1="60" y1="60" x2="60" y2="110" />
+					</g>
+					<g class="pulse">
+						<polygon pathLength="100" points="60,10 102,35 102,85 60,110 18,85 18,35" />
+						<polyline pathLength="100" points="18,35 60,60 102,35" />
+						<line pathLength="100" x1="60" y1="60" x2="60" y2="110" />
+					</g>
 					<!-- drawn flat, then sheared onto the cube's left face -->
 					<g class="prompt" transform="matrix(1 0.595 0 1 18 35)">
 						<polyline points="9,17 19,25 9,33" />
@@ -82,25 +132,11 @@
 				</svg>
 			</div>
 			<span class="tag">The experience</span>
-			<strong>Hack in</strong>
+			<strong>Hack the résumé</strong>
 			<span class="about">
-				A 3D cyberpunk world you explore from a terminal, while something watches you.
+				The same résumé, built as a 3D cyberpunk world you explore from a terminal.
 			</span>
-			<span class="warnings">
-				<span class="status warn"
-					><b><i aria-hidden="true"></i>Flashing</b>Lights and glitches.</span
-				>
-				<span class="status warn"><b><i aria-hidden="true"></i>Sound</b>On once you connect.</span>
-				<span class="status {gpu?.level}">
-					<b><i aria-hidden="true"></i>GPU</b>{gpu?.text ?? 'Checking…'}
-				</span>
-				<!-- decided by CSS, so it is right from the first paint -->
-				<span class="status screen">
-					<b><i aria-hidden="true"></i>Screen</b>
-					<span class="roomy">Good fit.</span>
-					<span class="cramped">Best on a computer.</span>
-				</span>
-			</span>
+			{@render warnings()}
 			<span class="go">
 				{#if checking}&gt; checking…{:else}&gt; connect <span class="cursor" aria-hidden="true"
 						>▌</span
@@ -108,21 +144,48 @@
 			</span>
 		</button>
 
-		<!-- not built yet: a card to look at, not to press -->
-		<div class="path soon" aria-disabled="true">
+		<!-- not built yet: a card to look at; a click lights its stars -->
+		<button
+			class="path soon"
+			class:lit
+			type="button"
+			aria-pressed={lit}
+			aria-label="Recruiters &amp; Résumés, coming soon: hover or tap to draw the constellation"
+			onclick={() => (lit = !lit)}
+		>
 			<div class="art" aria-hidden="true">
-				<div class="moon"></div>
-				<div class="keep">
-					<div class="tower side"></div>
-					<div class="tower mid"><i></i></div>
-					<div class="tower side"></div>
-				</div>
+				<!-- a star chart: two swords as stars alone; a hover or tap draws the lines between them -->
+				<svg class="stars" viewBox="0 0 120 120">
+					{#each [-42, 42] as turn (turn)}
+						<g transform="rotate({turn} 60 52)">
+							{#each SWORD.lines as d (d)}
+								<path {d} pathLength="1" />
+							{/each}
+							{#each SWORD.stars as [cx, cy, r] (`${cx},${cy}`)}
+								<circle class:big={r > 2} {cx} {cy} {r} />
+							{/each}
+						</g>
+					{/each}
+					<g class="dust">
+						<circle cx="12" cy="20" r="1" />
+						<circle cx="104" cy="14" r="1.2" />
+						<circle cx="108" cy="96" r="1" />
+						<circle cx="10" cy="100" r="1.2" />
+						<circle cx="22" cy="58" r="0.9" />
+						<circle cx="98" cy="54" r="0.9" />
+						<circle cx="36" cy="10" r="0.8" />
+						<circle cx="84" cy="108" r="0.8" />
+					</g>
+				</svg>
 			</div>
 			<span class="tag">Coming soon</span>
-			<strong>The Forgotten Keep</strong>
-			<span class="about">The same résumé, told as a quest. Still being forged.</span>
-			<span class="go">&gt; loading<span class="dots" aria-hidden="true">…</span></span>
-		</div>
+			<strong>Recruiters &amp; Résumés</strong>
+			<span class="about">
+				The same résumé as a tabletop adventure: roll for initiative, level up through every role.
+			</span>
+			{@render warnings()}
+			<span class="go">&gt; rolling a d20<span class="dots" aria-hidden="true">…</span></span>
+		</button>
 	</div>
 
 	<p class="note">Both show the same résumé. You can switch at any time.</p>
@@ -130,6 +193,7 @@
 
 <style>
 	.chooser {
+		isolation: isolate;
 		flex: 1;
 		min-height: 100vh;
 		display: flex;
@@ -139,9 +203,9 @@
 		gap: 1.5rem;
 		padding: 2.5rem 1rem;
 		background:
-			linear-gradient(rgb(74 242 161 / 0.035) 1px, transparent 1px) 0 0 / 100% 28px,
-			linear-gradient(90deg, rgb(74 242 161 / 0.035) 1px, transparent 1px) 0 0 / 28px 100%,
-			#070a08;
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='27.71'%3E%3Cpath d='M0 13.86 8 0H24L32 13.86H48M0 13.86 8 27.71H24L32 13.86' fill='none' stroke='rgb(170,175,180)' stroke-opacity='.08'/%3E%3C/svg%3E")
+				0 0 / 48px 27.71px,
+			#050505;
 		color: #e8f3ec;
 		font-family: var(--font-mono);
 		text-align: center;
@@ -376,69 +440,139 @@
 		stroke-width: 2.4;
 		animation: blink 1.2s steps(1) infinite;
 	}
+	.vector {
+		transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.core,
+	.pulse {
+		opacity: 0;
+		transition: opacity 0.3s;
+	}
+	.core {
+		stroke-width: 1.1;
+		transform: scale(0.42);
+		transform-origin: 60px 60px;
+	}
+	.pulse {
+		stroke: #ffd9a0;
+		stroke-width: 2.2;
+		stroke-dasharray: 14 86;
+	}
+	/* the cube stays as drawn: it floats, its core wakes, light runs its edges, the floor speeds up */
 	.hack:not(:disabled):hover .vector {
+		transform: translateY(-0.4rem);
 		filter: drop-shadow(0 0 9px rgb(255 42 60 / 1));
 	}
+	.hack:not(:disabled):hover .core {
+		opacity: 0.9;
+		animation: wake 1.2s ease-in-out infinite;
+	}
+	.hack:not(:disabled):hover .pulse {
+		opacity: 1;
+	}
+	.hack:not(:disabled):hover .pulse * {
+		animation: run 1.1s linear infinite;
+	}
+	.hack:not(:disabled):hover .prompt {
+		animation-duration: 0.45s;
+	}
+	@keyframes wake {
+		50% {
+			transform: scale(0.55);
+			opacity: 0.5;
+		}
+	}
+	@keyframes run {
+		from {
+			stroke-dashoffset: 0;
+		}
+		to {
+			stroke-dashoffset: -100;
+		}
+	}
+	.hack:not(:disabled):hover .floor {
+		animation-duration: 0.6s;
+	}
+	/* a card of its own: night-blue stone with a gold edge, to be looked at and not pressed */
+	.soon {
+		background: linear-gradient(165deg, #151024, #0a0812);
+		border-color: rgb(214 170 80 / 0.4);
+		color: #d9cfe6;
+		cursor: pointer;
+		/* greyed out: it cannot be entered yet */
+		filter: grayscale(1);
+		opacity: 0.85;
+	}
 	.soon .art {
-		background: #0b0b0b;
+		background:
+			radial-gradient(circle at 50% 55%, rgb(150 150 165 / 0.14), transparent 62%), #0b0b10;
+		border: 1px solid rgb(214 170 80 / 0.22);
 	}
-	.moon {
-		position: absolute;
-		right: 22%;
-		top: 18%;
-		width: 2.2rem;
-		height: 2.2rem;
-		border-radius: 50%;
-		background: #8b8f94;
-		box-shadow: 0 0 26px rgb(139 143 148 / 0.35);
-		animation: glow 3.2s ease-in-out infinite;
-	}
-	.keep {
+	/* a chart of stars alone, like the sky in a game: the lines between them draw on a hover */
+	.stars {
 		position: absolute;
 		left: 50%;
-		bottom: 0;
-		display: flex;
-		align-items: flex-end;
-		transform: translateX(-50%);
+		top: 50%;
+		height: 10.2rem;
+		transform: translate(-50%, -50%);
+		color: #c9c9d6;
+		pointer-events: none;
+		transition: filter 0.5s;
 	}
-	.tower {
-		position: relative;
-		width: 2.8rem;
-		background: #171717;
-		border: 1px solid rgb(140 140 140 / 0.4);
-		border-bottom: 0;
+	.stars circle {
+		fill: currentColor;
+		opacity: 0.55;
+		transition:
+			opacity 0.5s,
+			r 0.5s;
 	}
-	/* battlements, stepped like voxels */
-	.tower::before {
-		content: '';
-		position: absolute;
-		left: -1px;
-		right: -1px;
-		top: -0.5rem;
-		height: 0.5rem;
-		background: repeating-linear-gradient(
-			90deg,
-			rgb(140 140 140 / 0.4) 0 0.5rem,
-			transparent 0 1rem
-		);
+	.stars circle.big {
+		opacity: 0.8;
 	}
-	.side {
-		height: 4.4rem;
+	.stars path {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 0.6;
+		stroke-linecap: round;
+		stroke-dasharray: 1;
+		stroke-dashoffset: 1;
+		opacity: 0;
+		transition:
+			stroke-dashoffset 0.9s ease-out,
+			opacity 0.3s;
 	}
-	.mid {
-		width: 3.6rem;
-		height: 7rem;
+	.soon:hover .stars,
+	.soon:focus-visible .stars,
+	.lit .stars {
+		filter: drop-shadow(0 0 2.5px #fff) drop-shadow(0 0 7px rgb(190 200 255 / 0.6));
 	}
-	.mid i {
-		position: absolute;
-		left: 50%;
-		top: 1.4rem;
-		width: 0.7rem;
-		height: 1.3rem;
-		margin-left: -0.35rem;
-		background: #8b8f94;
-		box-shadow: 0 0 12px rgb(139 143 148 / 0.4);
-		animation: glow 3.2s ease-in-out infinite 0.8s;
+	.soon:hover .stars path,
+	.soon:focus-visible .stars path,
+	.lit .stars path {
+		opacity: 0.9;
+		stroke-dashoffset: 0;
+	}
+	.soon:hover .stars circle,
+	.soon:focus-visible .stars circle,
+	.lit .stars circle {
+		opacity: 1;
+		animation: twinkle 2.6s ease-in-out infinite;
+	}
+	.soon:hover .stars circle.big,
+	.soon:focus-visible .stars circle.big,
+	.lit .stars circle.big {
+		animation-duration: 1.9s;
+	}
+	.dust circle {
+		animation: twinkle 4s ease-in-out infinite;
+	}
+	.dust circle:nth-child(2n) {
+		animation-delay: 1.3s;
+	}
+	@keyframes twinkle {
+		50% {
+			opacity: 0.4;
+		}
 	}
 	@keyframes glow {
 		50% {
@@ -447,7 +581,7 @@
 	}
 	.soon .tag,
 	.soon .go {
-		color: #8b8f94;
+		color: #d6aa50;
 	}
 	.dots {
 		animation: glow 1.6s ease-in-out infinite;
@@ -467,15 +601,19 @@
 	}
 	strong {
 		font-family: var(--font-mono);
-		font-size: 1.75rem;
+		/* a title is one line; about 20 characters fit the card, and it shrinks on a very narrow screen */
+		font-size: clamp(1.1rem, 5.8vw, 1.45rem);
 		font-weight: 600;
 		line-height: 1.15;
+		white-space: nowrap;
 	}
 	.hack strong,
 	.hack .go {
 		font-family: var(--font-mono);
 	}
 	.about {
+		/* three lines on every card, so what follows lines up across them */
+		min-height: 4.5rem;
 		font-size: 0.93rem;
 		line-height: 1.55;
 		opacity: 0.8;
@@ -598,18 +736,20 @@
 	@media (prefers-reduced-motion: reduce) {
 		.floor,
 		.prompt,
+		.core,
+		.pulse *,
 		.hack.checking,
-		.moon,
-		.mid i,
+		.stars circle,
 		.dots,
 		.hack.checking .about,
 		.hack.checking .tag,
 		.hack.checking strong,
 		.cursor {
-			animation: none;
+			animation: none !important;
 		}
 		.path,
-		.sheet {
+		.sheet,
+		.vector {
 			transition: none;
 		}
 	}

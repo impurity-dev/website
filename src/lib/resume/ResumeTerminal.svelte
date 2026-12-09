@@ -4,15 +4,20 @@
 	import { resolve } from '$app/paths';
 	import { TerminalView } from '$lib/kit/shell/ui';
 	import { Confirm, TerminalManager, type Line, type Terminal } from '$lib/kit/shell';
-	import { loadTheme, saveTheme, THEMES } from '$lib/kit/shell';
-	import { hintFor } from '$lib/kit/shell';
+	import { saveTheme, THEMES, type TerminalTheme } from '$lib/kit/shell';
+	import { hintFor, pagePalette } from '$lib/kit/shell';
 	import { complete, OWNER_HOME } from '$lib/content/fs';
 	import { labWords, type Lab } from './lab';
 	import { labFacts } from './lab-facts';
 	import { createResumeCommands, WELCOME } from './resume-commands';
 	import { show, highlight } from './navigate';
 
-	const props: {
+	let {
+		theme = $bindable(),
+		...props
+	}: {
+		/** The page and the terminal wear one theme; the page owns it. */
+		theme: TerminalTheme;
 		lab: Lab;
 		/** Choose the live system, so that its page does not ask again. */
 		onenter: () => Promise<void>;
@@ -24,7 +29,6 @@
 	let input = $state('');
 	let dir = $state('/');
 	let collapsed = $state(true);
-	let theme = $state(loadTheme(typeof window === 'undefined' ? undefined : window.localStorage));
 	/** The prompt only appears once it can actually run something. */
 	let ready = $state(false);
 	onMount(() => void (ready = true));
@@ -115,7 +119,7 @@
 			who="guest@dossier"
 			{dir}
 			{theme}
-			accent={theme.accent ?? '#4af2a1'}
+			accent={pagePalette(theme).accent}
 			history={typed}
 			complete={(line) =>
 				complete(line, shellState.dir, Object.keys(commands), undefined, ['hack'])}

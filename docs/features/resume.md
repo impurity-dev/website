@@ -64,3 +64,12 @@ in UI or output** (tested).
 
 Correctness is the point. After changing a rule, plant the bug (drop the fence, forget the vote)
 and confirm a test goes red.
+
+## Theme
+
+- The terminal's theme colours the whole page: `ResumePage` owns it (`loadTheme`), binds it into
+  `ResumeTerminal`, and sets `--bg`, `--text`, `--strong`, `--green` from `pagePalette(theme)`
+  (`kit/shell/palette.ts`); panel, line and dim colours are mixed from those in CSS. Print stays
+  black on white.
+- **Nexus is the default** (`DEFAULT_THEME`), here and in the game; it has no accent of its own, so
+  the page takes the résumé green. A saved choice wins over the default.

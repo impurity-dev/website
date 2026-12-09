@@ -4,6 +4,13 @@
  */
 export const MUTATIONS = [
 	{
+		name: 'the ripples never fade',
+		file: 'src/lib/kit/hexfield/ripples.ts',
+		find: 'if (age < 0 || age >= LIFE) continue;',
+		replace: 'if (age < 0) continue;',
+		tests: ['src/lib/kit/hexfield']
+	},
+	{
 		name: 'the lattice grows nothing between the wards',
 		file: 'src/lib/visit/city/realm/spires.ts',
 		find: 'neighbours(ward, false).forEach',

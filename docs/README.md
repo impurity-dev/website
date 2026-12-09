@@ -19,6 +19,7 @@
 | [admin](features/admin.md)                   | The admin map: jump anywhere              |
 | [shell](features/shell.md)                   | Terminal and virtual file system          |
 | [resume](features/resume.md)                 | `/resume` and its two sims                |
+| [hexfield](features/hexfield.md)             | Honeycomb background and its ripples      |
 | [opening](features/opening.md)               | Break-in to the harbour                   |
 | [arcade](features/arcade.md)                 | IRIS: lessons, tells, secrets             |
 | [city](features/city.md)                     | City realm, wards, journey, places        |

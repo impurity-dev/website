@@ -31,3 +31,25 @@
 	/* Font */
 	--font-mono: 'JetBrains Mono', 'Fira Code', monospace;
 }
+
+/* The page's own scroll bar: a thin green rail with a square thumb, like the terminal's. */
+html {
+	scrollbar-width: thin;
+	scrollbar-color: #2f5a43 #070a08;
+}
+html::-webkit-scrollbar {
+	width: 10px;
+	background: #070a08;
+}
+html::-webkit-scrollbar-track {
+	background: #070a08;
+	border-left: 1px solid #1d2b22;
+}
+html::-webkit-scrollbar-thumb {
+	background: #2f5a43;
+	border: 2px solid #070a08;
+	border-radius: 0;
+}
+html::-webkit-scrollbar-thumb:hover {
+	background: #4af2a1;
+}

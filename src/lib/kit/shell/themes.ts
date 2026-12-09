@@ -17,24 +17,26 @@ const theme = (
 	[background, foreground, input, prompt, error, accent]: string[]
 ): TerminalTheme => ({ id, name, background, foreground, input, prompt, error, accent });
 
-export const DEFAULT_THEME = theme('matrix', 'Matrix (default)', [
-	'rgba(0, 8, 2, 0.86)',
-	'#00e639',
-	'#b8ffc8',
-	'#00ff41',
-	'#ff4b4b',
-	'#00ff41'
+/** The accent a theme without one takes: the soft green of the résumé. */
+export const FALLBACK_ACCENT = '#4af2a1';
+
+export const DEFAULT_THEME = theme('nexus', 'Nexus (default, follows the world)', [
+	'rgba(0, 0, 0, 0.78)',
+	'#86efac',
+	'#bbf7d0',
+	'#4ade80',
+	'#f87171'
 ]);
 
 export const THEMES: readonly TerminalTheme[] = [
 	DEFAULT_THEME,
-	// the one theme whose header and borders take on the colour of wherever you are
-	theme('nexus', 'Nexus (follows the world)', [
-		'rgba(0, 0, 0, 0.78)',
-		'#86efac',
-		'#bbf7d0',
-		'#4ade80',
-		'#f87171'
+	theme('matrix', 'Matrix', [
+		'rgba(0, 8, 2, 0.86)',
+		'#00e639',
+		'#b8ffc8',
+		'#00ff41',
+		'#ff4b4b',
+		'#00ff41'
 	]),
 	theme('dracula', 'Dracula', ['#282a36', '#f8f8f2', '#f1fa8c', '#50fa7b', '#ff5555', '#bd93f9']),
 	theme('nord', 'Nord', ['#2e3440', '#d8dee9', '#eceff4', '#a3be8c', '#bf616a', '#88c0d0']),
@@ -164,7 +166,7 @@ const ALIASES: Record<string, string> = {
 	tokyonight: 'tokyo-night',
 	onedark: 'one-dark',
 	solarized: 'solarized-dark',
-	default: 'matrix'
+	default: 'nexus'
 };
 
 export const findTheme = (id: string | null | undefined) => {

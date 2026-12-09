@@ -204,7 +204,7 @@ export const createCommands = (
 				if (key === 'reset') {
 					host.setTheme(DEFAULT_THEME);
 					host.setSound({ muted: false, volume: host.defaultVolume });
-					terminal.print('settings restored: matrix theme, sound on');
+					terminal.print('settings restored: nexus theme, sound on');
 				} else if (key === 'themes') {
 					commands.theme.run([]);
 				} else if (key) {

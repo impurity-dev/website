@@ -11,8 +11,8 @@ describe('terminal themes', () => {
 		expect(findTheme('nope')).toBeUndefined();
 	});
 
-	it('starts on matrix, and knows the other names for popular themes', () => {
-		expect(DEFAULT_THEME.id).toBe('matrix');
+	it('starts on nexus, and knows the other names for popular themes', () => {
+		expect(DEFAULT_THEME.id).toBe('nexus');
 		expect(findTheme('default')).toBe(DEFAULT_THEME);
 		for (const name of ['catppuccin', 'catpuccin', 'Mocha', 'catppuccin-mocha']) {
 			expect(findTheme(name)?.name).toBe('Catppuccin Mocha');
