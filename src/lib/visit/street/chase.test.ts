@@ -3,17 +3,7 @@ import { DESTINATIONS } from '$lib/content/locations';
 import { CHASE_EDGE, inWreck, LEG_SECONDS, LEGS, RUN_PACE, RUNS, runSeconds } from './chase';
 import { SPAN } from './alive';
 import { RUN_WAYS, standAt } from './stands';
-import {
-	GATE,
-	HALF,
-	PASSAGES,
-	QUARTER,
-	STANDS,
-	streetPoint,
-	TRAIN,
-	WRECK,
-	WRECKED
-} from './street';
+import { GATE, HALF, PASSAGES, QUARTER, STANDS, streetPoint, TRAIN, WRECK } from './street';
 
 describe('the chase', () => {
 	it('starts where you stand out of IRIS, and each leg starts where the last came out', () => {
@@ -81,8 +71,10 @@ describe('the chase', () => {
 		// it hangs from the car behind at the tunnel's mouth, past where the arches give way
 		expect(WRECK.pivot).toBeGreaterThan(SPAN.u1);
 		expect(nose[0]).toBeGreaterThan(SPAN.u0);
-		// its ways are offered only once it is down
-		expect(LEGS[3].waits).toBeGreaterThan(WRECKED);
+		// its ways are offered as it comes off its rail, once the arches under it are going, so
+		// you run up it as it comes down
+		expect(LEGS[3].waits).toBeLessThan(WRECK.arrive);
+		expect(LEGS[3].waits).toBeGreaterThan(SPAN.after);
 	});
 
 	it('opens a way of its own for each prize that is a tool, and every leg has ways without one', () => {

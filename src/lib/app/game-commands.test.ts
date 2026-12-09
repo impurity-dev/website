@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createExperience } from './director';
+import { Experience } from './director';
 import { Blackout } from '$lib/visit/blackout/game';
 import { Story } from '$lib/visit/story/story';
 import { Watcher } from '$lib/kit/watcher/watcher';
 import { TerminalManager, type Terminal } from '$lib/kit/shell/terminal';
-import { createCollection } from '$lib/kit/rewards/collection';
+import { Collection } from '$lib/kit/rewards/collection';
 import { createGameCommands } from './game-commands';
 import { avatar } from '$lib/visit/city/realm/avatar';
 
@@ -13,11 +13,11 @@ const setup = (location = 'hub') => {
 	const parts = {
 		story: new Story(),
 		watcher: new Watcher(),
-		collection: createCollection(),
+		collection: new Collection(),
 		blackout: new Blackout()
 	};
 	// into the world, with the opening behind us: where the shell is used
-	const experience = createExperience(parts);
+	const experience = new Experience(parts);
 	experience.choose();
 	experience.booted();
 	experience.grant('neo');

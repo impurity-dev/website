@@ -1,13 +1,16 @@
 /** What `street` shows the rest of the app: the street as a place, where you stand in it, and its cubes. No screens, no 3D. */
 export { LOOKS, SPOTS, STREET, type LookId, type Spot } from './roam';
 export { streetCubes } from './cubes';
-export { RIDE_SECONDS } from './train';
+export { HUSKS, isChaser, Processes, type Husk, type HuskState } from './processes';
+export { RIDE_BRAKES, RIDE_SECONDS, WRECK } from './train';
 export { FALL_SECONDS, fallingAt, QUICK, RIFT, type Quick } from './fall';
 export {
 	LEGS,
 	LEG_SECONDS,
 	legOf,
+	PACE,
 	RUN_PACE,
+	WRECK_WAY,
 	runSeconds,
 	STRUCK_SECONDS,
 	type Prize
@@ -16,6 +19,8 @@ export {
 	EYES as STREET_EYES,
 	isRun,
 	LOOK_AT,
+	onFallingCar,
+	WAY_AIMS,
 	ridingAt,
 	runEnds,
 	runWay,

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { shotengaiRoof, SHOTENGAI } from './quarter';
+import { inPassage, inRow, PASSAGES, shotengaiRoof, SHOTENGAI } from './quarter';
+import { RUNS } from './chase';
 import { streetPoint } from './layout';
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
@@ -8,7 +9,8 @@ import {
 	createFakeScene,
 	setShaderFloat,
 	setShaderUniform,
-	setThinInstanceCount
+	setThinInstanceCount,
+	setThinInstances
 } from '$lib/test/lite-mock';
 import { Turn } from '$lib/engine/effects/turn';
 import { BUILD } from '$lib/engine/effects/build';
@@ -19,17 +21,24 @@ import { SIGNS, TRAIN } from './street';
 import { LONG_AGO, SPAN, STRETCHES } from './alive';
 import { TRAIN_FLOOR, WRECK, WRECKED } from './train';
 import { attackAt, QUICK, RIFT, riftAt } from './fall';
-import { AXIS } from './layout';
 import { LEGS } from './chase';
-import { RIDE_SECONDS } from './train';
+import { RIDE, RIDE_SECONDS, STOP } from './train';
+import { RIDE_AIR, RIDE_STAGE } from './set';
+import { LINE } from './layout';
 
 const shaders = { get: () => ({ vertex: '', fragment: '' }) } as unknown as ShaderManager;
 
+import { PACK } from './pack';
+import { standAt } from './stands';
+
 describe('the street as it is drawn', () => {
-	it('is a district the city can be handed: one skin, its ward, where its air is', async () => {
+	it('is a district the city can be handed: its skins, its ward, where its air is', async () => {
 		const street: District = await StreetSet.create({ scene: createFakeScene() as never, shaders });
 		expect(street.ward).toBe('harbour');
-		expect(street.skins()).toHaveLength(1);
+		// the street, the way in to it by rail, the people on your train, the cars below it,
+		// those out in the street, those who stay put there and those who come after you, and what
+		// else moves in it
+		expect(street.skins()).toHaveLength(8);
 		street.setActive(false);
 		expect(
 			vi.mocked(setThinInstanceCount).mock.calls.filter(([, n]) => n === 0).length
@@ -64,6 +73,26 @@ describe('the street as it is drawn', () => {
 		expect(street.signs(calm, { elapsed: BUILD.pop, focus }).length).toBeLessThan(outside.length);
 		const angry = new Turn([0, 0, 0]);
 		expect(street.signs(angry, undefined).every((s) => s.anger === 1)).toBe(true);
+	}, 60_000);
+});
+
+describe('the way in, as it is drawn', () => {
+	it('stages the city and thins the air while you ride in the open, and not in the tunnel', async () => {
+		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+		expect(street.staging()).toBeUndefined();
+		expect(street.air()).toBeUndefined();
+		street.beat('ride');
+		street.update(1);
+		expect(street.staging()).toMatchObject({ shape: RIDE_STAGE.shape, elapsed: 0 });
+		// it goes up by the train's clock, not before
+		street.update(RIDE_STAGE.from + 3);
+		expect(street.staging()!.elapsed).toBeCloseTo(4);
+		expect(street.air()).toBe(RIDE_AIR);
+		const open = (RIDE.from - STOP - LINE.tunnel) / RIDE.pace;
+		street.update(open);
+		expect(street.air()).toBeUndefined();
+		street.beat('platform');
+		expect(street.staging()).toBeUndefined();
 	}, 60_000);
 });
 
@@ -146,22 +175,23 @@ describe('the street coming alive, as it is drawn', () => {
 		expect(last('wreck')[1]).toBeCloseTo(WRECK.angle);
 	}, 60_000);
 
-	it('lashes at you where you stand when the city catches you, and draws it back', async () => {
+	it('sends those who were people after you, and they have you when you are caught', async () => {
 		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
 		street.mood('angry');
-		street.beat('chase2');
+		const eye = standAt('out').position;
+		street.seenFrom(eye);
+		street.beat('turned');
 		street.update(0.1);
-		expect(last('strike')[0]).toBe(-1);
-		street.acted({ verb: 'strike', thing: 'lash', detail: 84 });
+		expect(street.chaser()).toBeUndefined();
+		const away = () => Math.hypot(street.chaser()![0] - eye[0], street.chaser()![2] - eye[2]);
+		street.beat('chase1');
+		street.update(0.1);
+		for (let i = 0; i < 20; i++) street.update(0.1);
+		expect(away()).toBeCloseTo(PACK.near, 0);
+		// the wall no longer lashes in the chase: it is they who take you
+		street.acted({ verb: 'strike', thing: 'grab' });
 		street.update(0.5);
-		expect(last('strike')[0]).toBe(0.5);
-		// carried along the street to where you stand
-		expect(last('lashAt').slice(0, 3)).toEqual([
-			expect.closeTo(AXIS[0] * 84),
-			0,
-			expect.closeTo(AXIS[1] * 84)
-		]);
-		street.update(2);
+		expect(away()).toBeCloseTo(PACK.on, 0);
 		expect(last('strike')[0]).toBe(-1);
 	}, 60_000);
 
@@ -247,6 +277,33 @@ describe('the street coming alive, as it is drawn', () => {
 	}, 60_000);
 });
 
+describe('the crowd, as it is drawn', () => {
+	it('keeps its people to turn on you, and is empty once the opening is over', async () => {
+		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+		const drawn = () => {
+			const call = vi
+				.mocked(setThinInstances)
+				.mock.calls.filter(([mesh]) => (mesh as { name: string }).name === 'crowd')
+				.at(-1)!;
+			const matrices = call[1] as Float32Array;
+			let up = 0;
+			for (let i = 5; i < matrices.length; i += 16) if (matrices[i] !== 0) up++;
+			return up;
+		};
+		street.mood('calm');
+		street.beat('roam');
+		street.update(0.1);
+		expect(drawn()).toBeGreaterThan(1000);
+		street.mood('angry');
+		street.beat('seen');
+		street.update(3);
+		expect(drawn()).toBeGreaterThan(1000);
+		street.beat(undefined);
+		street.update(3);
+		expect(drawn()).toBe(0);
+	}, 60_000);
+});
+
 describe('riding in through the tunnel', () => {
 	it('goes dark, the lamps flashing by, and is lit again once out at the platform', async () => {
 		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
@@ -300,5 +357,18 @@ describe('the shopping street’s roof', () => {
 		expect(roof.along * 2).toBe(SHOTENGAI.s1 - SHOTENGAI.s0);
 		expect(roof.across * 2).toBe(SHOTENGAI.u1 - SHOTENGAI.u0);
 		expect(roof.top).toBeGreaterThan(SHOTENGAI.roof);
+	});
+});
+
+describe('inside the left-hand row', () => {
+	it('keeps the rain off every way through its ground floors and through it to the platform', () => {
+		for (const { s0, s1 } of PASSAGES) {
+			expect(inPassage(-20, 1, (s0 + s1) / 2)).toBe(true);
+			expect(inRow(-20, (s0 + s1) / 2)).toBe(true);
+		}
+		// up inside the building from the service door
+		for (const [u, s] of RUNS.door.slice(3, -2)) expect(inRow(u, s), `${u}, ${s}`).toBe(true);
+		// and none of it out on the street
+		expect(inRow(0, 50)).toBe(false);
 	});
 });

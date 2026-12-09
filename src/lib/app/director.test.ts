@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { seededRandom } from '$lib/test/random';
 import { Blackout } from '$lib/visit/blackout/game';
 import type { Commands } from './messages';
-import { createCollection } from '$lib/kit/rewards/collection';
+import { Collection } from '$lib/kit/rewards/collection';
 import { Story } from '$lib/visit/story/story';
 import { Watcher } from '$lib/kit/watcher/watcher';
-import { createExperience, MAX_STEP } from './director';
+import { Experience, MAX_STEP } from './director';
 import { avatar } from '$lib/visit/city/realm/avatar';
 import type { Scene } from './scenes';
 
@@ -18,10 +18,10 @@ const build = (scanning: () => boolean = () => false) => {
 		story: new Story(),
 		blackout: new Blackout(),
 		watcher: new Watcher({ random: () => 0.5 }),
-		collection: createCollection(),
+		collection: new Collection(),
 		scanning
 	};
-	const experience = createExperience(parts);
+	const experience = new Experience(parts);
 	const { events, commands } = experience.messages;
 	const travel = vi.fn();
 	commands.handle('world.travel', travel);

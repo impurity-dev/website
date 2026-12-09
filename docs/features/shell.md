@@ -10,7 +10,7 @@ flowchart LR
   mgr -->|"Confirm pending"| yn["y/N"]
   mgr --> cmds["createCommands<br/>kit/shell/commands.ts"]
   cmds --> fs["content/fs.ts tree"]
-  cmds -->|SystemHost| host["shell.viewed, shell.pinged,<br/>drones (ps, kill)"]
+  cmds -->|SystemHost| host["shell.viewed, shell.pinged,<br/>processes, drones (ps, kill)"]
   cmds -->|navigate| world["world.travel"]
 ```
 
@@ -35,6 +35,8 @@ flowchart LR
   shared with the manager). Any answer but `y`/`yes` drops it and runs as a command.
 - A new command needs a `man` entry if non-obvious, and a place in the opening's `HARMLESS` or
   `BLOCKED` list.
+- While the city's people are processes (`husk`), the opening takes `kill` and `killall` itself
+  ([opening](opening.md)); `ps` lists them through `SystemHost.processes`.
 
 ## Look and handling
 

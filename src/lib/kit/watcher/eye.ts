@@ -110,6 +110,9 @@ export const packEye = (voxels: readonly EyeVoxel[]) => {
 	return { matrices, count: voxels.length };
 };
 
+/** Seconds a drawn eye takes to form once it is let be seen. */
+const FORMING = 2.5;
+
 export type EyeFrame = {
 	snapshot: WatcherSnapshot | undefined;
 	view: View;
@@ -128,6 +131,8 @@ export class WatcherEye {
 	private time = 0;
 	private current: EyeMood = AT_REST;
 	private visible = false;
+	/** How far a drawn host eye has formed: all of it, unless it has been put away. */
+	private formed = 1;
 
 	constructor({ scene, shaders }: { scene: SceneContext; shaders: ShaderManager }) {
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
@@ -169,14 +174,23 @@ export class WatcherEye {
 		return this.current;
 	}
 
+	/** Put it out of the world altogether; it forms again when next it is let be seen. */
+	hide = () => {
+		this.current = AT_REST;
+		this.formed = 0;
+		this.visible = false;
+		setThinInstanceCount(this.mesh, 0);
+	};
+
 	update = (dt: number, { snapshot, view, host }: EyeFrame): BeamShape | undefined => {
 		this.time += dt;
 		const wanted = eyeMood(snapshot);
 		this.current = easeMood(this.current, wanted, dt);
 		// a drawn host eye hangs in the world all the time, half open at rest
 		const drawn = host?.drawn === true;
+		this.formed = Math.min(1, this.formed + dt / FORMING);
 		const mood = drawn
-			? { ...this.current, assemble: 1, lid: Math.max(this.current.lid, 0.45) }
+			? { ...this.current, assemble: this.formed, lid: Math.max(this.current.lid, 0.45) }
 			: this.current;
 
 		// another host's eye is already in the world, with nothing of ours to draw

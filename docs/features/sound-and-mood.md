@@ -22,21 +22,33 @@ subscriptions, no direct calls to the sound engine from pages.
   arranges it; the dread underneath (`score.ts`) is in A too. New music arranges it as well.
 - `theme.ts`, `score.ts`, `mood.ts`, `groove.ts`, `warp.ts` are pure; `engine.ts` schedules;
   `app/sound.ts` maps events to sounds.
+- `band.ts` is the instruments, `mixer.ts` the desk (kick pump, ping-pong echo, gated snare,
+  chorus, overdrive); `synth.ts` keeps effects, rain, the dread score and the room.
+- The break-in has a shape (`BREAKIN`): intro once, then build, drop, peak, rest. The identity
+  scan holds it back; "granted" drops it on the next bar. The chase is the same drop again.
+- **One beat from the break-in to the chase** (owner, 2026-12-08): never thin it out as things
+  turn. A change lands on a bar line; something worse (`DREAD`) is climbed into, held a beat of
+  silence (the skip as something stirs), and hit. The dive and the arcade's door cut at once.
+- Nothing out of time over a beat: no drone, strays or heartbeat in those scenes.
+- After `valgrind` it is spooky and eerie, not driving (owner, 2026-12-08).
+- The train (`train.ts`, pure cues, played like the warp): the ride with brakes and screech at the
+  moments `app/sound.ts` passes in, and pulling out; both fade if skipped. A held sound needs
+  `release`, or it dies away over its whole length.
 - Starts after a gesture, terminal version only, suspends in hidden tabs; button and `audio`.
 
-| Scene    | When                       | Arrangement                          | RMS   |
-| -------- | -------------------------- | ------------------------------------ | ----- |
-| `groove` | Break-in, scan             | Minor synthwave, saw                 | 0.041 |
-| `warp`   | The dive                   | `groove` fading out                  | —     |
-| `calm`   | Train and street           | Major, half pace, bells              | 0.042 |
-| `falter` | Eye stirs and notices      | Minor, the tune breaking off         | 0.037 |
-| `arcade` | Inside IRIS (`jukebox.ts`) | Chiptune, 7 takes                    | 0.037 |
-| `chase`  | Seen, the run, the fall    | Phrygian, driven                     | 0.047 |
-| `eerie`  | Portal and safehouse       | No drums, quarter pace, glass        | 0.027 |
-| `horror` | `valgrind` on, and after   | Locrian (the fifth a tritone), drone | 0.054 |
+| Scene    | When                       | Arrangement                       | BPM | RMS   |
+| -------- | -------------------------- | --------------------------------- | --- | ----- |
+| `groove` | Break-in, scan             | Dark synthwave, builds and drops  | 118 | 0.094 |
+| `warp`   | The dive                   | `groove` fading out               | 118 | —     |
+| `calm`   | Train and street           | Major bells over a light beat     | 118 | 0.059 |
+| `falter` | Eye stirs and notices      | Same beat in the minor, building  | 118 | 0.098 |
+| `arcade` | Inside IRIS (`jukebox.ts`) | Chiptune, 7 takes                 | 100 | 0.049 |
+| `chase`  | Seen, the run, the fall    | The drop, Phrygian, no let-up     | 136 | 0.094 |
+| `eerie`  | Portal and safehouse       | No drums, quarter pace, glass     | 100 | 0.056 |
+| `horror` | `valgrind` on, and after   | No beat: choir, drone, broken box | 72  | 0.061 |
 
-**After changing levels, render in an `OfflineAudioContext` and measure.** Compare within one
-method: the RMS above is 20 s of each scene at volume 0.7, 2026-12-07.
+**After changing levels, render and measure:** `node scripts/render-audio.mjs <outdir>` writes a
+WAV a stage and prints RMS and peak. The RMS above is its output (volume 0.7, 2026-12-08).
 
 ## The world turning (`engine/effects/turn.ts` + `turn` chunk)
 

@@ -43,5 +43,6 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     col += FLASH_COLOR * flashLight(input.vWorldPos) * (0.1 + edge * 0.5);
 
     col = applyFogScaled(col, input.vFogDistance, shaderUniforms.fogScale);
+    col = applyBanks(col, input.vWorldPos, input.position.xy);
     return vec4<f32>(max(col, vec3<f32>(0.0)), 1.0);
 }

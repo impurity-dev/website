@@ -4,9 +4,15 @@ import {
 	ALIVE,
 	aliveAt,
 	CLIFF,
+	COLLAPSE,
+	collapses,
+	droppedBy,
+	releaseAt,
+	slabOf,
 	FALL,
 	FATE_SALT,
 	fateOf,
+	GLITCH,
 	HOLE,
 	LONG_AGO,
 	since,
@@ -26,7 +32,8 @@ import {
 	RAIL,
 	STANDS,
 	streetBlocks,
-	TRAIN
+	TRAIN,
+	WRECK
 } from './street';
 import { PASSAGES, SHOTENGAI } from './quarter';
 import { WAYS } from './alive';
@@ -48,9 +55,22 @@ describe('the street coming alive', () => {
 		expect(constant('ALIVE_DECAY')).toBe(ALIVE.decay);
 		expect(constant('STREET_HALF')).toBe(STREET_HALF);
 		expect(constant('FATE_SALT')).toBe(FATE_SALT);
+		expect(constant('DISSOLVE')).toBe(ALIVE.dissolve);
+		expect(constant('FLOOR_Y')).toBe(FLOOR);
 		expect(constant('FALL_SPEED')).toBe(FALL.speed);
+		expect(constant('FALL_SLAB')).toBe(FALL.slab);
+		expect(constant('FALL_JITTER')).toBe(FALL.jitter);
+		expect(constant('FALL_RISE')).toBe(FALL.rise);
+		expect(constant('FALL_WARN')).toBe(FALL.warn);
 		expect(constant('FALL_G')).toBe(FALL.g);
 		expect(constant('FALL_GONE')).toBe(FALL.gone);
+		expect(constant('COLLAPSE_OUT')).toBe(COLLAPSE.out);
+		expect(constant('COLLAPSE_LEFT')).toBe(COLLAPSE.left);
+		expect(constant('GLITCH_RATE')).toBe(GLITCH.rate);
+		expect(constant('GLITCH_STEP')).toBe(GLITCH.step);
+		expect(constant('GLITCH_REACH')).toBe(GLITCH.reach);
+		expect(constant('SPAN_SPEED')).toBe(SPAN.speed);
+		expect(constant('SPAN_GONE')).toBe(SPAN.gone);
 		// the first on the city's own clock, the rest on theirs
 		expect(constant('FIRST_FOOT')).toBe(STRETCHES[0].foot);
 		expect(constant('FIRST_TOP')).toBe(STRETCHES[0].top);
@@ -125,6 +145,67 @@ describe('the street coming alive', () => {
 	});
 });
 
+describe('the city overrun', () => {
+	it('drops what falls straight down, a lower cube never after a higher one', () => {
+		for (const jitter of [0, 0.4, 1])
+			for (let y = FLOOR; y < FLOOR + 110; y += 0.75) {
+				const [low, high] = [releaseAt(90, 40, y, jitter), releaseAt(90, 40, y + 0.75, jitter)];
+				expect(high).toBeGreaterThan(low);
+				for (const t of [1, 3, 6])
+					expect(droppedBy(t - low)).toBeGreaterThanOrEqual(droppedBy(t - high));
+			}
+		// the shader moves it no other way: nothing sideways, and its time is its slab's
+		expect(chunk).not.toMatch(/out\.shift/);
+		expect(chunk).toMatch(/slabDelay\(slab, rest\.y\)/);
+	});
+
+	it('judges each cube where it rests, so its numbers are the same every frame', () => {
+		const vertex = readFileSync('src/lib/engine/shaders/wgsl/town.vertex.wgsl', 'utf8');
+		// never where it has swayed to: that gave every swaying cube a new number each frame
+		expect(vertex).toContain('aliveOf(m[3].xyz,');
+		expect(vertex.indexOf('aliveOf(m[3].xyz,')).toBeLessThan(vertex.indexOf('centre.x +='));
+	});
+
+	it('keeps every cube inside one slab, so a column is one column', () => {
+		const half = (n: number) => n / 2 - 1e-6;
+		const split = streetBlocks().filter(
+			({ at: [u, , s], size, material }) =>
+				// (the black hole's debris never collapses: it is already falling)
+				material !== Material.Debris &&
+				[u, s].some((v) => slabOf(v - half(size)) !== slabOf(v + half(size)))
+		);
+		expect(split).toEqual([]);
+	}, 60_000);
+
+	it('brings down the buildings beside it, but none a way runs through or behind', () => {
+		expect(collapses(HALF + 8, COLLAPSE.left + 10)).toBe(true);
+		expect(collapses(-HALF - 8, COLLAPSE.left + 10)).toBe(true);
+		expect(collapses(-HALF - 8, COLLAPSE.left - 10)).toBe(false);
+		const fallen = STRETCHES.flatMap((stretch) => {
+			// every way walked once this stretch has begun to go
+			const from = LEGS.findIndex((l) => l.id === stretch.at);
+			// (the first goes before any leg; the last once they are all run)
+			const later = stretch.at === 'cliff' ? [] : LEGS.slice(Math.max(0, from));
+			return later
+				.flatMap((l) => [
+					...Object.values(l.ways),
+					...Object.values(l.tools ?? {}).map((t) => t.via)
+				])
+				.flat()
+				.filter(
+					([u, s]) =>
+						slabOf(s) >= stretch.foot && slabOf(s) < stretch.top && collapses(slabOf(u), slabOf(s))
+				);
+		});
+		expect(fallen).toEqual([]);
+	});
+
+	it('takes the arches away before the car tips onto where they stood', () => {
+		const last = SPAN.after + (SPAN.u1 - SPAN.u0) / SPAN.speed + 0.1 + SPAN.gone;
+		expect(last).toBeLessThan(WRECK.arrive + 0.3);
+	});
+});
+
 describe('the street falling away behind you', () => {
 	it('goes a stretch at a time, end to end, from IRIS down to the edge, never IRIS itself', () => {
 		expect(STRETCHES[0].top).toBeLessThan(ARCADE.s);
@@ -153,10 +234,11 @@ describe('the street falling away behind you', () => {
 		expect(STRETCHES.at(-2)!.foot).toBeGreaterThan(RAIL.s + TRAIN.half + 1.5);
 	});
 
-	it('ends at a sheer drop past the shutter: the barrier and the edge stand, the building goes', () => {
-		// you stand at the edge before the barrier; the shutter's building is past the cliff
+	it('ends at a sheer drop: the barrier goes with the building, and you stand on the very lip', () => {
+		// near enough the edge to see down past it
 		expect(CHASE_EDGE[1]).toBeGreaterThan(CLIFF.near);
-		expect(GATE.s + 3).toBeGreaterThan(CLIFF.near);
+		expect(CHASE_EDGE[1] - CLIFF.near).toBeLessThan(2);
+		expect(GATE.s + 3).toBeLessThan(CLIFF.near);
 		expect(GATE.s).toBeLessThan(CLIFF.near);
 		expect(CLIFF.back).toBe(GATE.s - GATE.deep);
 		// beyond it the city sinks into a chasm, out of the way of the line and its calm city

@@ -26,49 +26,51 @@ export const STANDOFF = 16;
 /** The seed that tells the shader which door a cell belongs to (it reads `floor(seed * 5)`). */
 export const seedOfDoor = (section: string) => (DOORS.indexOf(section) + 0.5) / DOORS.length;
 
-type Builder = {
-	/** A point on the door's own plane: `u` across (north-south), `v` up. */
-	at: (u: number, v: number, along: number, kind?: number, depth?: number) => void;
-	ring: (r: number, thick?: number, tilt?: number, from?: number, to?: number) => void;
-	line: (a: [number, number], b: [number, number], thick?: number, along?: number) => void;
-	block: (u: number, v: number, half: number, along?: number) => void;
-};
+/** Lays a door's cells on its own plane: points, rings, lines and blocks. */
+class Builder {
+	constructor(
+		private readonly cells: Cells,
+		private readonly centre: Vec3Tuple,
+		private readonly seed: number
+	) {}
 
-const builder = (cells: Cells, [cx, cy, cz]: Vec3Tuple, seed: number): Builder => {
-	const at: Builder['at'] = (u, v, along, kind = Kind.Portal, depth = 0) =>
-		cells.add(cx + depth, cy + v, cz + u, along, seed, kind);
-	return {
-		at,
-		// a ring in the door's plane, optionally turned about the vertical so it interlocks with others
-		ring: (r, thick = 1, tilt = 0, from = 0, to = 1) => {
-			const steps = Math.ceil((2 * Math.PI * r) / (CELL * 0.6));
-			for (let i = 0; i <= steps; i++) {
-				const t = from + ((to - from) * i) / steps;
-				const a = t * Math.PI * 2;
-				for (let k = 0; k < thick; k++) {
-					const rr = r + k * CELL;
-					const [u, v] = [Math.cos(a) * rr, Math.sin(a) * rr];
-					at(u * Math.cos(tilt), v, t, Kind.Portal, u * Math.sin(tilt));
-				}
+	/** A point on the door's own plane: `u` across (north-south), `v` up. */
+	at = (u: number, v: number, along: number, kind: number = Kind.Portal, depth = 0) => {
+		const [cx, cy, cz] = this.centre;
+		this.cells.add(cx + depth, cy + v, cz + u, along, this.seed, kind);
+	};
+
+	/** A ring in the door's plane, optionally turned about the vertical so it interlocks with others. */
+	ring = (r: number, thick = 1, tilt = 0, from = 0, to = 1) => {
+		const steps = Math.ceil((2 * Math.PI * r) / (CELL * 0.6));
+		for (let i = 0; i <= steps; i++) {
+			const t = from + ((to - from) * i) / steps;
+			const a = t * Math.PI * 2;
+			for (let k = 0; k < thick; k++) {
+				const rr = r + k * CELL;
+				const [u, v] = [Math.cos(a) * rr, Math.sin(a) * rr];
+				this.at(u * Math.cos(tilt), v, t, Kind.Portal, u * Math.sin(tilt));
 			}
-		},
-		line: (a, b, thick = 1, along = 0) => {
-			const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-			const steps = Math.ceil(length / (CELL * 0.7));
-			for (let i = 0; i <= steps; i++) {
-				const t = i / steps;
-				for (let k = 0; k < thick; k++)
-					at(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + k * CELL, along || t);
-			}
-		},
-		block: (u, v, half, along = 0) => {
-			for (let i = -half; i <= half; i++)
-				for (let j = -half; j <= half; j++)
-					for (let k = -half; k <= half; k++)
-						at(u + i * CELL, v + j * CELL, along, Kind.Portal, k * CELL);
 		}
 	};
-};
+
+	line = (a: [number, number], b: [number, number], thick = 1, along = 0) => {
+		const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+		const steps = Math.ceil(length / (CELL * 0.7));
+		for (let i = 0; i <= steps; i++) {
+			const t = i / steps;
+			for (let k = 0; k < thick; k++)
+				this.at(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + k * CELL, along || t);
+		}
+	};
+
+	block = (u: number, v: number, half: number, along = 0) => {
+		for (let i = -half; i <= half; i++)
+			for (let j = -half; j <= half; j++)
+				for (let k = -half; k <= half; k++)
+					this.at(u + i * CELL, v + j * CELL, along, Kind.Portal, k * CELL);
+	};
+}
 
 const SHAPES: Record<string, (b: Builder, centre: Vec3Tuple) => void> = {
 	// an iris: two rings, and the spokes between them, round a still centre
@@ -136,7 +138,7 @@ export const doorMouth = (section: string): Vec3Tuple => {
 export const doorCells = (section: string): Cell[] => {
 	const centre = doorMouth(section);
 	const cells = new Cells();
-	SHAPES[section](builder(cells, centre, seedOfDoor(section)), centre);
+	SHAPES[section](new Builder(cells, centre, seedOfDoor(section)), centre);
 	return cells.out;
 };
 

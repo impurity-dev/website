@@ -1,0 +1,165 @@
+/**
+ * The street's people as the city takes them: they stop and stare at you as you come out of the
+ * arcade, twitch as it notices you, then glitch into tentacle people. Pure: figures, and how
+ * each of them is at a given moment.
+ */
+import type { Figure, FigurePart, Joint, Stance } from '$lib/engine/voxels/figures';
+import { J, LEG, type Look, type Person } from '$lib/engine/voxels/person';
+import { Material, type MaterialId } from '$lib/engine/voxels/town';
+import { LEGS } from './chase';
+
+/** The change: how long it takes anyone, and over how long they begin, each in their moment. */
+export const TURNING = { seconds: 1.6, spread: 1.4 } as const;
+
+/** The beats you are chased in: the pack is after you. */
+export const CHASED: readonly string[] = [...LEGS.map((l) => l.id), 'cliff'];
+
+/** The beats in which everyone out is watching you. */
+export const WATCHING: readonly string[] = [
+	'leave',
+	'stare',
+	'stir',
+	'notice',
+	'seen',
+	'turned',
+	...CHASED
+];
+
+/** The beats between being noticed and turning, when a cube of them jumps now and then. */
+export const TWITCHING: readonly string[] = ['stir', 'notice', 'seen'];
+
+/** How far changed someone is `clock` seconds into the turn, and how hard they are glitching. */
+export const turnedAt = (seed: number, clock: number | undefined, steady = false) => {
+	if (clock === undefined) return { turn: 0, glitch: 0 };
+	if (steady) return { turn: 1, glitch: 0 };
+	const k = Math.max(0, Math.min(1, (clock - seed * TURNING.spread) / TURNING.seconds));
+	return { turn: k, glitch: Math.sin(Math.PI * k) };
+};
+
+/** A jolt now and then, before the change. */
+export const twitch = (seed: number, time: number) =>
+	Math.sin(time * 3.1 + seed * 40) > 0.94 ? 0.4 : 0;
+
+/** The tentacles: where each is rooted `[ahead, up, right]` in cubes, which way it hangs, and its rest bend. */
+const TENTACLES = [
+	{ root: [0, 12.5, -2.55], up: -1, rest: [1.2, 0.35, 0.35, 0.3] },
+	{ root: [0, 12.5, 2.55], up: -1, rest: [0.9, 0.4, 0.4, 0.35] },
+	{ root: [-0.5, 13, -1], up: 1, rest: [-0.5, 0.3, 0.55, 0.4] },
+	{ root: [-0.5, 13, 1], up: 1, rest: [0.35, -0.5, -0.5, -0.4] },
+	{ root: [-1.6, 11, -1.5], up: -1, rest: [-1.4, -0.35, -0.4, -0.35] },
+	{ root: [-1.6, 11, 1.5], up: -1, rest: [-1.1, -0.45, -0.35, -0.4] }
+] as const;
+/** Segments to a tentacle, and cubes to a segment. */
+const SEGMENTS = 4;
+const CUBES = 4;
+/** How thick one is at its root, in cubes, and how much it thins with each. */
+const FAT = 1.9;
+const THINNING = 0.09;
+
+/** The parts of a person that are lost to the change: their head and arms. */
+const lost = ({ joint }: FigurePart) =>
+	joint === J.neck ||
+	joint === J.armL ||
+	joint === J.armR ||
+	joint === J.elbowL ||
+	joint === J.elbowR;
+
+/** `figure` with what it will become built in, none of it showing until its stance turns. */
+export const turnedFigure = (figure: Figure, look: Look): Figure => {
+	const size = (LEG / 7) * look.height;
+	const parts: FigurePart[] = figure.parts.map((p) => (lost(p) ? { ...p, form: 'human' } : p));
+	const joints: Joint[] = [...figure.joints];
+	const cube = (
+		[a, u, r]: readonly number[],
+		material: MaterialId,
+		joint: number | undefined,
+		fat = 1
+	) =>
+		parts.push({
+			at: [a * size, u * size, r * size],
+			size: [size * fat, size * fat, size * fat],
+			material,
+			joint,
+			form: 'monster'
+		});
+	// eyes lit, while it is a person and has them on you
+	for (const r of [-0.7, 0.7])
+		parts.push({
+			at: [1.6 * size, 14.4 * size, r * size],
+			size: [0.4 * size, 0.55 * size, 0.7 * size],
+			material: Material.Amber,
+			joint: J.neck,
+			form: 'stare'
+		});
+	// the head, split down the middle, an eye in each half, the dark in between
+	for (const side of [-1, 1]) {
+		for (const a of [-1, 0, 1])
+			for (const u of [13.5, 14.5, 15.5, 16.5])
+				cube([a, u, side * (u > 14 ? 1.9 : 1.1)], Material.Skin, J.neck);
+		cube([1.9, 15.5, side * 1.9], Material.Watching, J.neck);
+	}
+	for (const u of [13.5, 14.5]) cube([0, u, 0], Material.Gloom, J.neck, 1.4);
+	for (const { root, up } of TENTACLES) {
+		const [a, u, r] = root;
+		let parent: number | undefined;
+		for (let s = 0; s < SEGMENTS; s++) {
+			const joint = joints.length;
+			joints.push({
+				pivot: [a * size, (u + up * s * CUBES) * size, r * size],
+				axis: 'pitch',
+				parent
+			});
+			for (let c = 0; c < CUBES; c++) {
+				const n = s * CUBES + c;
+				cube([a, u + up * (n + 0.5), r], Material.Gloom, joint, FAT - n * THINNING);
+			}
+			parent = joint;
+		}
+	}
+	return { ...figure, parts, joints };
+};
+
+/** `angles` with the tentacles writhing at `time`; `reach` (0..1) throws them forward. */
+export const writhe = (
+	figure: Figure,
+	angles: readonly number[] = [],
+	time: number,
+	seed: number,
+	reach = 0
+) => {
+	const first = figure.joints.length - TENTACLES.length * SEGMENTS;
+	const out = Array.from({ length: first }, (_, i) => angles[i] ?? 0);
+	TENTACLES.forEach(({ rest, up }, t) => {
+		for (let s = 0; s < SEGMENTS; s++)
+			out.push(
+				rest[s] +
+					0.35 * Math.sin(time * 3.4 - s * 1.2 + t * 1.9 + seed * 20) +
+					(s === 0 ? reach * 0.8 * (up < 0 ? 1 : -1) : 0)
+			);
+	});
+	return out;
+};
+
+/** The furthest a head comes round to you. */
+const NECK = 1.4;
+
+/**
+ * Someone staying put, turned to look at `eye` (the world), `k` (0..1) of the way: the head
+ * first, and the body after it unless they sit.
+ */
+export const watching = (
+	person: Person,
+	stance: Stance,
+	eye: readonly [x: number, z: number],
+	k: number
+): Stance => {
+	const [fx, fz] = stance.facing;
+	const [dx, dz] = [eye[0] - stance.at[0], eye[1] - stance.at[2]];
+	const off = Math.atan2(fx * dz - fz * dx, fx * dx + fz * dz);
+	const body = person.pose === 'sit' ? 0 : off * Math.max(0, k * 2 - 1);
+	const [c, s] = [Math.cos(body), Math.sin(body)];
+	const angles = [...(stance.angles ?? [])];
+	const neck = Math.max(-NECK, Math.min(NECK, off - body)) * Math.min(1, k * 2);
+	angles[J.neck] = (angles[J.neck] ?? 0) * (1 - k) + neck;
+	return { ...stance, angles, facing: [fx * c - fz * s, fz * c + fx * s] };
+};

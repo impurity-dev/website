@@ -14,7 +14,56 @@ Wards ([1b](01b-voxel-wards.md)):
       seen, or not at all.
 - [ ] The tower's stand: its bays fill the view. The summit: the tower covers much of the left.
 - [ ] The street's look.
+- [ ] The outer wall (asked 2026-12-08): how far off, how high, how deep its tiers step, and
+      whether the harbour end should stay open.
+- [ ] The espresso bar on the street (`cd cafe`): the look, the name CAFFÈ NOTTURNO (made up),
+      the card's words. On a narrow screen WINSLOW's panel covers its name.
 - [x] The order of the wards: as proposed; the tower all voxel (2026-12-07).
+
+The living street ([1c](01c-living-street.md), asked 2026-12-08):
+
+- [ ] In motion, in the browser (only stills and simulation were checked): the rebuilt people and
+      dogs, their gait, turns and pauses; whether walkers crossing before the café bother you.
+- [ ] The mood: dark enough, too dark? The lamps' strength, the train's wash, the flyers' sweep.
+- [ ] The size: is IRIS too far to read from the street's mouth? Chase leg 1 is now about three
+      times as long: its pace.
+- [ ] The dark alley: dark enough, are the eyes noticed, and does the pay-off in the chase read?
+      Should WINSLOW say something about it? (No line was added.)
+- [ ] The other alleys' tenants, and the two notes' words (made up).
+- [ ] Ads (made up): how many, and the trains now every 14 to 22 s (still silent).
+
+The way in by train ([2a](02a-train-arrival.md)):
+
+- [ ] Pace, where the head looks and when, how strong the bend is, how far off the city is.
+- [ ] The train's look, inside and out (outside is only seen as it passes the station).
+- [ ] The glass, the passengers, the traffic and boats, the light.
+- [ ] The voxel clouds and lightning (how big, how often; thunder wanted?), the building the
+      line runs into and its towers, the wider sea (done 2026-12-08).
+- [ ] The new colour (the street and wards share it), the ocean, holograms and the fuller town.
+- [ ] By ear: the train running, the screech, pulling out, the conductor's blips.
+- [ ] The fog: enough? The circuit town: does it read as a computer, and is it enough of it?
+      The far wards were not remade as circuits: should they be?
+- [ ] The hidden pieces of a computer: too hidden, too plain? Wanted in the wards too?
+- [ ] The neon signs. Trains passing later on the timetable are still silent: wanted?
+
+The chase and the city overrun ([1](01-tutorial.md), asked 2026-12-07):
+
+- [ ] Choosing a way: how slow (`PACE.choosing` 0.1, 14 s to choose), the cold vignette and muffled
+      sound, the crosshairs, the head turning as you type.
+- [ ] The people turning on you: the stare, the change, the look back, the lunges, the grab.
+- [ ] Words to rewrite (Claude's drafts): the `stare` and `turned` beats, and the grab's two lines.
+- [ ] Running up the train as it falls (`PACE.wreck` 0.45, the leap onto its nose, the jolt).
+      Leg 4's two lines were reworded to fit (the car is still coming down): keep them?
+- [ ] The collapse (asked 2026-12-08): the fall's weight and timing (`FALL`), the buildings coming
+      down, the screen tearing (`TEAR`), the holes and their tentacles.
+- [ ] The black hole and the shutter going into it. The barrier now falls too, so you can see down.
+- [ ] Killing them: the tags, the beam, the respawn pace and time bought (`HUSKS`, `BOUGHT`). The
+      people's tentacles are 4 segments, not the 5 planned: 5 filled the view.
+- [ ] Words to rewrite (Claude's drafts): VESPER on the glove and processes, the glove rack, the
+      line as the barrier goes.
+- [ ] Paths moved to clear things: the stall way now runs along the stall's front (it went
+      through the cook); `swing` arcs over the awning; `gantry` goes south of the arches; the
+      ticket gates are shorter, and a vending machine moved out of the alley's mouth.
 
 First person and journey ([2](02-try-what-is-built.md), [3](03-first-person-and-journey.md)):
 

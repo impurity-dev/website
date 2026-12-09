@@ -21,66 +21,82 @@ export type PuzzleSpec<W> = { id: string; title: string; steps: readonly Step<W>
 
 type Input = { type: 'check' } | { type: 'solve' };
 
-export const createPuzzle = <W>(spec: PuzzleSpec<W>, world: W) => {
-	const ids = [...spec.steps.map((s) => s.id), 'solved'];
-	/** The last step is the goal: reaching it solves the puzzle however the earlier ones went. */
-	const firstUndone = () =>
-		spec.steps.at(-1)!.done(world)
-			? 'solved'
-			: (spec.steps.find((s) => !s.done(world))?.id ?? 'solved');
-	const states = Object.fromEntries(
-		ids.map((id) => [
-			id,
-			{
-				to: ids.filter((other) => other !== id),
-				on: {
-					// a step may be reached and then undone (unmounting): the puzzle follows the world,
-					// except that solved is for good
-					check: () =>
-						id === 'solved' ? undefined : firstUndone() === id ? undefined : firstUndone(),
-					solve: () => 'solved'
-				}
-			}
-		])
-	);
-	const machine = new Machine<string, Input>({ id: 'puzzle', initial: ids[0], states });
-	const rungs = new Map<string, number>();
-	const listeners = new Set<(step: string) => void>();
-	machine.onChange((c) => listeners.forEach((f) => f(c.to)));
+/** A puzzle about a world of `W`: its machine, its hint ladder, and who is told of its steps. */
+export class Puzzle<W> {
+	readonly machine: Machine<string, Input>;
+	/** How far up its hint ladder each step has been asked. */
+	private readonly rungs = new Map<string, number>();
+	private readonly listeners = new Set<(step: string) => void>();
 
-	const api = {
-		spec,
-		machine,
-		get step() {
-			return machine.state;
-		},
-		get solved() {
-			return machine.state === 'solved';
-		},
-		start: () => {
-			machine.start();
-			machine.send({ type: 'check' });
-		},
-		stop: () => machine.stop(),
-		/** The world changed: see how far it has come. */
-		check: () => void machine.send({ type: 'check' }),
-		/** Leave the puzzle solved (skip, ghost). */
-		solve: () => void machine.send({ type: 'solve' }),
-		/** What the crew has to say about the step in hand. */
-		say: () => spec.steps.find((s) => s.id === machine.state)?.say,
-		/** The next rung of the ladder, staying on the last once it is reached. */
-		hint: (): string => {
-			const step = spec.steps.find((s) => s.id === machine.state);
-			if (!step) return 'nothing is wrong here now.';
-			const n = rungs.get(step.id) ?? 0;
-			rungs.set(step.id, Math.min(step.hints.length - 1, n + 1));
-			return step.hints[n];
-		},
-		onStep: (f: (step: string) => void) => {
-			listeners.add(f);
-			return () => void listeners.delete(f);
-		}
+	constructor(
+		readonly spec: PuzzleSpec<W>,
+		private readonly world: W
+	) {
+		const ids = [...spec.steps.map((s) => s.id), 'solved'];
+		const states = Object.fromEntries(
+			ids.map((id) => [
+				id,
+				{
+					to: ids.filter((other) => other !== id),
+					on: {
+						// a step may be reached and then undone (unmounting): the puzzle follows the world,
+						// except that solved is for good
+						check: () =>
+							id === 'solved'
+								? undefined
+								: this.firstUndone() === id
+									? undefined
+									: this.firstUndone(),
+						solve: () => 'solved'
+					}
+				}
+			])
+		);
+		this.machine = new Machine<string, Input>({ id: 'puzzle', initial: ids[0], states });
+		this.machine.onChange((c) => this.listeners.forEach((f) => f(c.to)));
+	}
+
+	get step() {
+		return this.machine.state;
+	}
+
+	get solved() {
+		return this.machine.state === 'solved';
+	}
+
+	start = () => {
+		this.machine.start();
+		this.machine.send({ type: 'check' });
 	};
-	return api;
-};
-export type Puzzle<W> = ReturnType<typeof createPuzzle<W>>;
+
+	stop = () => this.machine.stop();
+
+	/** The world changed: see how far it has come. */
+	check = () => void this.machine.send({ type: 'check' });
+
+	/** Leave the puzzle solved (skip, ghost). */
+	solve = () => void this.machine.send({ type: 'solve' });
+
+	/** What the crew has to say about the step in hand. */
+	say = () => this.spec.steps.find((s) => s.id === this.machine.state)?.say;
+
+	/** The next rung of the ladder, staying on the last once it is reached. */
+	hint = (): string => {
+		const step = this.spec.steps.find((s) => s.id === this.machine.state);
+		if (!step) return 'nothing is wrong here now.';
+		const n = this.rungs.get(step.id) ?? 0;
+		this.rungs.set(step.id, Math.min(step.hints.length - 1, n + 1));
+		return step.hints[n];
+	};
+
+	onStep = (f: (step: string) => void) => {
+		this.listeners.add(f);
+		return () => void this.listeners.delete(f);
+	};
+
+	/** The last step is the goal: reaching it solves the puzzle however the earlier ones went. */
+	private firstUndone = () =>
+		this.spec.steps.at(-1)!.done(this.world)
+			? 'solved'
+			: (this.spec.steps.find((s) => !s.done(this.world))?.id ?? 'solved');
+}

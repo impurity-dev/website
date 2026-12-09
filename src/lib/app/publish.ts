@@ -45,6 +45,12 @@ export const publish = (events: EventBus<Events>, { watcher, story }: Announcers
 					return events.emit('arcade.noticed', { hidden: fact.hidden });
 				case 'travelled':
 					return events.emit('opening.travelled', { from: fact.from, to: fact.to });
+				case 'offered':
+					return events.emit('opening.offered', { ways: fact.ways });
+				case 'paced':
+					return events.emit('opening.paced', { rate: fact.rate });
+				case 'husks':
+					return events.emit('opening.husks', { list: fact.list });
 			}
 		}),
 		story && beats(story, (beat) => events.emit('story.beat', { beat }))

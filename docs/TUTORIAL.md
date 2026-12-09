@@ -22,13 +22,13 @@ flavour is fiction about the arcade only.
 
 ## 2. Mood by beat
 
-| Beat           | Mood    | Music         | World                        |
-| -------------- | ------- | ------------- | ---------------------------- |
-| street, leave  | calm    | calm city     | still floor, cyan            |
-| arcade         | calm    | jukebox track | never turns                  |
-| stir           | uneasy  | falter        | one sign dims to red, steady |
-| notice         | turning | falter        | the wave                     |
-| seen and after | angry   | eerie         | alive, red                   |
+| Beat            | Mood    | Music          | World                        |
+| --------------- | ------- | -------------- | ---------------------------- |
+| street to stare | calm    | calm city      | still floor, cyan            |
+| arcade          | calm    | jukebox track  | never turns                  |
+| stir            | uneasy  | falter, builds | one sign dims to red, steady |
+| notice          | turning | falter         | the wave                     |
+| seen and after  | angry   | chase          | alive, red                   |
 
 ## 3. The tutorial
 
@@ -154,13 +154,19 @@ Seen once, one per lesson at most, escalating, never naming it; each is an event
 
 ### 16.1 The story
 
-1. A Japanese commuter train, tunnel, elevated station, stairs to the street.
+1. A Tokyo commuter train that builds round you, coming from very far through a small town while
+   the city is built in the distance (owner, 2026-12-07); tunnel, elevated station, stairs to the
+   street.
 2. The closed street and IRIS.
-3. Leaving: doors shut, signs gutter, camera turns, one sign dims.
+3. Leaving: doors shut, signs gutter, camera turns, one sign dims. Everyone on the street stops
+   and stares; as the city wakes they glitch into tentacle people and come after you (owner,
+   2026-12-08).
 4. **No separate sea:** the city's own voxels wake from IRIS outward: heaving ground, buildings
    decaying, twisting, growing tentacles.
-5. The chase, by `cd`. The street falls away behind you.
-6. The shutter gives way: the street was a ledge.
+5. The chase, by `cd`. The street and its buildings collapse behind you, holes open in the road
+   with tentacles in them, and the people are processes to `kill` with the power glove from IRIS
+   (owner, 2026-12-08).
+6. The shutter gives way and falls into a black hole: the street was a ledge.
 7. The fall: typed quick-time events (`dodge`, `kill -9 lash`, `roll`), then a green portal under
    you (voxel ring, shader inside).
 8. The safehouse is memory allocated and never freed: no pointer leads there.
@@ -178,9 +184,11 @@ Nothing needs an answer; damage has a floor and cannot trace you.
 | 4   | The train off its rail   | `train` `gantry`             | `door` (photo strip) |
 | 5   | Platform to the shut end | `stairs` `jump`              | `gates` (token)      |
 
-- 10 s a leg; a strike costs 12 signal (never below 40) and throws you on. The snow globe spares
+- 14 s a leg; a strike costs 12 signal (never below 40) and throws you on. The snow globe spares
   one.
 - A wrong word lists the ways. Fall events give 4 s.
+- `ps`, `kill <pid>`, `killall husk`; a tag over each is the touch button. Killing holds them off
+  and is never required.
 
 ### 16.4 Settled (owner, 2026-12-07)
 

@@ -6,11 +6,11 @@ import type { Commands, Replies } from './messages';
 import { evidenceFor, REWARDS, rewardFor, type Reward } from '$lib/kit/rewards';
 import { HUB_ID, locationPath } from '$lib/content/locations';
 import { STEPS } from '$lib/engine/scene/realm';
-import type { createCollection } from '$lib/kit/rewards';
+import type { Collection } from '$lib/kit/rewards';
 import { BUILDINGS } from '$lib/sims/topology';
 
 export type GameHost = {
-	collection: ReturnType<typeof createCollection>;
+	collection: Collection;
 	blackout: Blackout;
 	/** For asking the director to start and stop scenes, and the features to act. */
 	commands: CommandBus<Commands, Replies>;

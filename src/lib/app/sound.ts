@@ -15,6 +15,8 @@ import {
 	type ArcadeSpot,
 	type Tell
 } from '$lib/visit/arcade';
+import { RIDE_BRAKES, RIDE_SECONDS } from '$lib/visit/street';
+import { DisposableManager } from '$lib/engine/shared/disposable';
 
 const WATCHER_SOUNDS: Partial<Record<WatcherEvent, Effect>> = {
 	stirring: 'stirring',
@@ -35,9 +37,9 @@ export const TELL_SOUNDS: Partial<Record<Tell, Effect>> = {
 
 /** What the street's turning sounds like, beat by beat (`visit/street/alive.ts`). */
 export const BEAT_SOUNDS: Partial<Record<string, Effect>> = {
-	ride: 'rumble',
 	platform: 'chime',
 	seen: 'flood',
+	turned: 'crack',
 	cliff: 'crack',
 	fall: 'dive',
 	through: 'portal',
@@ -75,12 +77,18 @@ export const directSound = (
 		if (event.key === 'Enter') sound.play('enter');
 		else if (event.key.length === 1 || event.key === 'Backspace') sound.play('key');
 	};
+	const disposable = new DisposableManager();
 	window.addEventListener('pointerdown', wake, true);
+	disposable.addSubscriber(() => window.removeEventListener('pointerdown', wake, true));
 	window.addEventListener('keydown', typed, true);
+	disposable.addSubscriber(() => window.removeEventListener('keydown', typed, true));
 
 	let reaching: string | undefined;
 	let warping: { trip: ReturnType<SoundEngine['warp']>; at: number } | undefined;
 	let said = story.snapshot().serial;
+	/** The train you are on or have just left, while it is heard. */
+	let train: ReturnType<SoundEngine['ride']>;
+	let at: string | undefined;
 	/** Where you stand in the arcade, while you are in it. */
 	let spot: ArcadeSpot | undefined;
 	let inside = false;
@@ -100,7 +108,13 @@ export const directSound = (
 		}),
 		// the break-in's rig typing and printing, and the scanner, in step with their screens
 		events.on('intrusion.struck', ({ sound: struck }) => sound.play(struck)),
-		events.on('identity.sounded', ({ sound: made }) => sound.play(made)),
+		events.on('identity.sounded', ({ sound: made }) => {
+			// the music holds back while you are scanned, and drops as you are let in
+			if (made === 'scan') sound.setScanning(true);
+			if (made === 'granted') sound.setScanning(false);
+			sound.play(made);
+		}),
+		events.on('conductor.spoke', ({ sound: made }) => sound.play(made)),
 		story.subscribe(({ message, serial }) => {
 			// a chirp as someone comes on the channel
 			if (message && serial !== said) sound.play('comm');
@@ -127,6 +141,7 @@ export const directSound = (
 			warping = undefined;
 		}),
 		events.on('city.step', () => sound.play('step')),
+		events.on('opening.paced', ({ rate }) => sound.setSlowed(rate < 1)),
 		events.on('opening.stood', ({ place, station }) => {
 			if (place !== 'arcade' || !isSpot(station)) return;
 			spot = station;
@@ -139,10 +154,17 @@ export const directSound = (
 			if (heard) sound.play(heard);
 		}),
 		events.on('arcade.noticed', () => sound.play('noticed')),
-		// a few paces out of the arcade, something stirs: the music skips a beat; then the city
-		// wakes behind you, the shutter gives way, and something green opens as you go off
+		// the city wakes behind you, the shutter gives way, and something green opens as you go off
+		// (the skip as something stirs is the music's own: the breath before the turn)
 		events.on('story.beat', ({ beat }) => {
-			if (beat === 'stir') sound.dropBeat();
+			// the train: heard all the way in, and pulling out once you are off it; skipped off
+			// either, it fades
+			if (beat === 'ride') train = sound.ride({ brake: RIDE_BRAKES, stop: RIDE_SECONDS });
+			else if (beat !== 'platform') {
+				train?.stop(0.6);
+				train = at === 'platform' && beat === 'roam' ? sound.depart() : undefined;
+			}
+			at = beat;
 			const heard = BEAT_SOUNDS[beat ?? ''];
 			if (heard) sound.play(heard);
 		}),
@@ -163,9 +185,6 @@ export const directSound = (
 	];
 	sound.setMood(soundMood(get(watcher)));
 
-	return () => {
-		window.removeEventListener('pointerdown', wake, true);
-		window.removeEventListener('keydown', typed, true);
-		for (const unsubscribe of off) unsubscribe?.();
-	};
+	for (const unsubscribe of off) if (unsubscribe) disposable.addSubscriber(unsubscribe);
+	return disposable.dispose;
 };

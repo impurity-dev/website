@@ -122,22 +122,22 @@ export const MUTATIONS = [
 	{
 		name: 'the visitor does not go on along the next hop',
 		file: 'src/lib/kit/waypoints/traveller.ts',
-		find: "machine.send({ type: 'pass', into: along(journey[part].from, journey[part].to) });",
+		find: "this.machine.send({ type: 'pass', into: along(hop.from, hop.to) });",
 		replace: '',
 		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
 	},
 	{
 		name: 'a way asked for by its waypoints is walked by the fewest hops instead',
 		file: 'src/lib/kit/waypoints/traveller.ts',
-		find: 'const stops = [node, ...via, goal];',
-		replace: 'const stops = [node, goal];',
+		find: 'const stops = [this.standingAt, ...via, goal];',
+		replace: 'const stops = [this.standingAt, goal];',
 		tests: ['src/lib/kit/waypoints', 'src/lib/visit/street/waypoints']
 	},
 	{
 		name: 'hurrying changes nothing: the rate is ignored',
 		file: 'src/lib/kit/waypoints/traveller.ts',
-		find: 'const speed = (riding ? speeds.ride : running ? speeds.run : speeds.walk) * rate;',
-		replace: 'const speed = riding ? speeds.ride : running ? speeds.run : speeds.walk;',
+		find: 'const speed = (riding ? speeds.ride : this.runs ? speeds.run : speeds.walk) * this.rate;',
+		replace: 'const speed = riding ? speeds.ride : this.runs ? speeds.run : speeds.walk;',
 		tests: ['src/lib/kit/waypoints']
 	},
 	{
@@ -286,6 +286,20 @@ export const MUTATIONS = [
 		]
 	},
 	{
+		name: 'the outer wall is bricked across the boats and the bridge',
+		file: 'src/lib/visit/city/realm/rampart.ts',
+		find: 'blocks.keepOut = inGate;',
+		replace: 'blocks.keepOut = undefined;',
+		tests: ['src/lib/visit/city/realm/rampart']
+	},
+	{
+		name: 'a software GPU is called ready',
+		file: 'src/lib/app/screens/gpu.ts',
+		find: 'adapter.info?.isFallbackAdapter ?? adapter.isFallbackAdapter',
+		replace: 'false',
+		tests: ['src/lib/app/screens/gpu']
+	},
+	{
 		name: 'the quay crowds the way in',
 		file: 'src/lib/visit/city/realm/quay.ts',
 		find: '\tnorth: 16,',
@@ -323,8 +337,8 @@ export const MUTATIONS = [
 	{
 		name: 'the train starts by the city again',
 		file: 'src/lib/visit/street/layout.ts',
-		find: 'export const LINE = { tunnel: 105, near: 350, start: 1300, behind: 110 } as const;',
-		replace: 'export const LINE = { tunnel: 105, near: 350, start: 290, behind: 110 } as const;',
+		find: 'export const LINE = { tunnel: 105, start: 2400, behind: 110 } as const;',
+		replace: 'export const LINE = { tunnel: 105, start: 290, behind: 110 } as const;',
 		tests: ['src/lib/visit/street/station']
 	},
 	{
@@ -372,8 +386,8 @@ export const MUTATIONS = [
 	{
 		name: 'the run’s first word comes in the warp',
 		file: 'src/lib/visit/story/script.ts',
-		find: '\t\t\tat: 5,\n',
-		replace: '\t\t\tat: 1.5,\n',
+		find: '\t\t\tat: 5,\n\t\t\tseconds: 4,',
+		replace: '\t\t\tat: 1.5,\n\t\t\tseconds: 4,',
 		tests: ['src/lib/visit/story']
 	},
 	{
@@ -637,6 +651,104 @@ export const MUTATIONS = [
 		tests: ['src/lib/visit/street/fall']
 	},
 	{
+		name: 'the espresso bar’s building lays its shopfront through the room',
+		file: 'src/lib/visit/street/street.ts',
+		find: 'inCafe(u, y, s) || inAlley(u, y, s)',
+		replace: 'inAlley(u, y, s)',
+		tests: ['src/lib/visit/street/street']
+	},
+	{
+		name: 'the street’s animals stay once the city has woken',
+		file: 'src/lib/visit/street/set.ts',
+		find: 'this.alive !== undefined && this.alive > seed * EMPTIES;',
+		replace: 'false;',
+		tests: ['src/lib/visit/street/set']
+	},
+	{
+		name: 'figures are drawn though they should be hidden',
+		file: 'src/lib/engine/voxels/figures.ts',
+		find: 'if (hidden) {',
+		replace: 'if (false) {',
+		tests: ['src/lib/visit/street/set']
+	},
+	{
+		name: 'nobody stops to stare at you',
+		file: 'src/lib/visit/street/crowd.ts',
+		find: "if (due && w.machine.state !== 'staring') w.machine.go('staring');",
+		replace: '',
+		tests: ['src/lib/visit/street/crowd']
+	},
+	{
+		name: 'a turned one comes right onto your way',
+		file: 'src/lib/visit/street/crowd.ts',
+		find: 'u: you.u + Math.sign(w.u - you.u) * LUNGE.clear,',
+		replace: 'u: you.u,',
+		tests: ['src/lib/visit/street/crowd']
+	},
+	{
+		name: 'a person never loses what they were',
+		file: 'src/lib/engine/voxels/figures.ts',
+		find: "(part.form === 'monster') !== (turn ?? 0) >= swapAt(p)",
+		replace: "part.form === 'monster'",
+		tests: ['src/lib/visit/street/turned']
+	},
+	{
+		name: 'the pack is left behind for good',
+		file: 'src/lib/visit/street/pack.ts',
+		find: 'this.length - PACK.far\n',
+		replace: '0\n',
+		tests: ['src/lib/visit/street/pack']
+	},
+	{
+		name: 'the pack never takes you when you are caught',
+		file: 'src/lib/visit/street/set.ts',
+		find: "return thing === 'globe' ? this.pack.hold() : this.pack.take();",
+		replace: 'return;',
+		tests: ['src/lib/visit/street/set']
+	},
+	{
+		name: 'every leg of the chase looks back',
+		file: 'src/lib/visit/story/story.ts',
+		find: 'if (this.clocked && LOOKS_BACK.includes(beat.id))',
+		replace: 'if (this.clocked)',
+		tests: ['src/lib/visit/story/story']
+	},
+	{
+		name: 'the world slows without a sound of it',
+		file: 'src/lib/app/sound.ts',
+		find: 'sound.setSlowed(rate < 1)',
+		replace: 'sound.setSlowed(false)',
+		tests: ['src/lib/app/sound']
+	},
+	{
+		name: 'walkers walk through one another',
+		file: 'src/lib/visit/street/crowd.ts',
+		find: 'if (far >= need) continue;',
+		replace: 'continue;',
+		tests: ['src/lib/visit/street/crowd']
+	},
+	{
+		name: 'walkers snap round on the spot',
+		file: 'src/lib/visit/street/crowd.ts',
+		find: 'w.heading = wrap(w.heading + clamp(off, -TURN * dt, TURN * dt));',
+		replace: 'w.heading = toward;',
+		tests: ['src/lib/visit/street/crowd']
+	},
+	{
+		name: 'the street’s lamps ignore where the eyes are',
+		file: 'src/lib/visit/street/lights.ts',
+		find: '.sort((a, b) => gap(a, eye) - gap(b, eye));',
+		replace: ';',
+		tests: ['src/lib/visit/street/street']
+	},
+	{
+		name: 'an alley is left open to the building behind its walls',
+		file: 'src/lib/visit/street/alleys.ts',
+		find: 'put(at(a.deep - FINE / 2), y, s, wall(a.deep, j, i));',
+		replace: 'void j;',
+		tests: ['src/lib/visit/street/street']
+	},
+	{
 		name: 'the portal never opens in the world',
 		file: 'src/lib/visit/street/set.ts',
 		find: "this.opened = clock(this.opened, 'through');",
@@ -688,8 +800,8 @@ export const MUTATIONS = [
 	{
 		name: 'the buildings fill the ways through to the quarter',
 		file: 'src/lib/visit/street/street.ts',
-		find: 'blocks.keepOut = (u, y, s) => inBore(u, y, s) || inPassage(u, y, s);',
-		replace: 'blocks.keepOut = inBore;',
+		find: 'inPassage(u, y, s) || inCafe(u, y, s)',
+		replace: 'inCafe(u, y, s)',
 		tests: ['src/lib/visit/street/quarter', 'src/lib/visit/street/street']
 	},
 	{
@@ -758,15 +870,15 @@ export const MUTATIONS = [
 	{
 		name: 'the shader lets the arches go at the tunnel’s mouth',
 		file: 'src/lib/engine/shaders/wgsl/chunks/alive.wgsl',
-		find: 'const SPAN_U1 = -29.0;',
-		replace: 'const SPAN_U1 = -24.0;',
+		find: 'const SPAN_U1 = -33.5;',
+		replace: 'const SPAN_U1 = -28.5;',
 		tests: ['src/lib/visit/street/alive']
 	},
 	{
 		name: 'the first stretch never falls in the shader',
 		file: 'src/lib/engine/shaders/wgsl/chunks/alive.wgsl',
-		find: 'const FIRST_FOOT = 124.0;',
-		replace: 'const FIRST_FOOT = 148.0;',
+		find: 'const FIRST_FOOT = 184.0;',
+		replace: 'const FIRST_FOOT = 208.5;',
 		tests: ['src/lib/visit/street/alive']
 	},
 	{
@@ -777,17 +889,17 @@ export const MUTATIONS = [
 		tests: ['src/lib/visit/street/alive']
 	},
 	{
-		name: 'the wreck’s ways are offered before it is down',
+		name: 'the wreck’s ways are offered before the arches go',
 		file: 'src/lib/visit/street/chase.ts',
-		find: 'waits: WRECKED + 0.3,',
-		replace: 'waits: 0.3,',
+		find: 'waits: WRECK.arrive - 0.2,',
+		replace: 'waits: 0.2,',
 		tests: ['src/lib/visit/street/chase']
 	},
 	{
 		name: 'a way into the quarter goes through a wall',
 		file: 'src/lib/visit/street/chase.ts',
-		find: '\t\t\t\t[-9, 49],\n',
-		replace: '\t\t\t\t[-9, 53],\n',
+		find: '[out(-6), 49.5],\n\t\t\t\t[out(-9), 49],',
+		replace: '[out(-6), 53.5],\n\t\t\t\t[out(-9), 53],',
 		tests: ['src/lib/visit/street/chase']
 	},
 	{
@@ -889,18 +1001,11 @@ export const MUTATIONS = [
 		tests: ['src/lib/visit/street/set']
 	},
 	{
-		name: 'the lash strikes nowhere',
-		file: 'src/lib/visit/street/set.ts',
-		find: "if (verb === 'strike' && detail !== undefined) this.lash = { clock: 0, s: detail };",
-		replace: '',
-		tests: ['src/lib/visit/street/set']
-	},
-	{
-		name: 'the lash never goes back in',
-		file: 'src/lib/visit/street/set.ts',
-		find: 'if (this.lash && this.lash.clock > LASH.seconds) this.lash = undefined;',
-		replace: '',
-		tests: ['src/lib/visit/street/set']
+		name: 'the arcade’s doors stay across the way when open',
+		file: 'src/lib/visit/street/glass.ts',
+		find: 'const wide = half * shut;',
+		replace: 'const wide = half;',
+		tests: ['src/lib/visit/street/doors']
 	},
 	{
 		name: 'the sea is drawn under the street',
@@ -961,22 +1066,22 @@ export const MUTATIONS = [
 	{
 		name: 'the city wakes while you are still inside',
 		file: 'src/lib/visit/street/alive.ts',
-		find: "const ASLEEP = ['ride', 'platform', 'roam', 'arcade', 'leave', 'stir', 'notice'];",
+		find: "const ASLEEP = ['ride', 'platform', 'roam', 'arcade', 'leave', 'stare', 'stir', 'notice'];",
 		replace: "const ASLEEP = ['ride', 'platform', 'roam'];",
 		tests: ['src/lib/visit/street/alive']
 	},
 	{
 		name: 'the sea is drawn under the calm city past the tunnel',
 		file: 'src/lib/visit/street/alive.ts',
-		find: 'export const HOLE = { s0: CLIFF.far - 10, s1: ARCADE.s + 92, half: CLIFF.half } as const;',
-		replace: 'export const HOLE = { s0: CLIFF.far - 10, s1: ARCADE.s + 92, half: 160 } as const;',
+		find: 's1: ARCADE.s + 92,\n\thalf: CLIFF.half',
+		replace: 's1: ARCADE.s + 92,\n\thalf: 160',
 		tests: ['src/lib/visit/street/alive']
 	},
 	{
 		name: 'a leg of the chase leads back toward IRIS',
 		file: 'src/lib/visit/street/chase.ts',
-		find: '\t\t\t\t[-1, 94]\n',
-		replace: '\t\t\t\t[-1, 124]\n',
+		find: '[-1, 100]\n',
+		replace: '[-1, 160]\n',
 		tests: ['src/lib/visit/street/chase']
 	},
 	{
@@ -1031,8 +1136,8 @@ export const MUTATIONS = [
 	{
 		name: 'the chase strikes without a lash to see',
 		file: 'src/lib/visit/story/story.ts',
-		find: "deed: { verb: 'strike', thing: 'lash', detail: leg.from[1] }",
-		replace: "deed: { verb: 'strike', thing: 'lash' }",
+		find: "deed: { verb: 'strike', thing: spared ? 'globe' : 'grab' }",
+		replace: "deed: { verb: 'strike', thing: 'grab' }",
 		tests: ['src/lib/visit/story']
 	},
 	{
@@ -1073,8 +1178,8 @@ export const MUTATIONS = [
 	{
 		name: 'the ways stay offered while you run',
 		file: 'src/lib/visit/story/story.ts',
-		find: '\t\tthis.set({ choices: undefined });\n\t\tthis.emit',
-		replace: '\t\tthis.emit',
+		find: '\t\tthis.set({ choices: undefined });\n\t\tthis.pace(',
+		replace: '\t\tthis.pace(',
 		tests: ['src/lib/visit/story']
 	},
 	{
@@ -1370,7 +1475,7 @@ export const MUTATIONS = [
 	{
 		name: 'a reward is taken twice',
 		file: 'src/lib/kit/rewards/collection.ts',
-		find: 'if (!wanted || has(wanted.reward)) return undefined;',
+		find: 'if (!wanted || this.has(wanted.reward)) return undefined;',
 		replace: 'if (!wanted) return undefined;',
 		tests: ['src/lib/kit/rewards', 'src/lib/app/game-commands']
 	},
@@ -1419,14 +1524,14 @@ export const MUTATIONS = [
 	{
 		name: 'forgets the world came up during the scan',
 		file: 'src/lib/app/director.ts',
-		find: "if (world.is('up')) scenes.send({ type: 'ready' });",
+		find: "if (this.world.is('up')) this.scenes.send({ type: 'ready' });",
 		replace: '',
 		tests: ['src/lib/app']
 	},
 	{
 		name: 'the game runs on during an identity scan',
 		file: 'src/lib/app/director.ts',
-		find: 'if (scanning()) return;\n',
+		find: 'if (this.scanning()) return;\n',
 		replace: '',
 		tests: ['src/lib/app']
 	},
@@ -1982,9 +2087,30 @@ export const MUTATIONS = [
 		tests: ['src/lib/engine/scene/transition']
 	},
 	{
+		name: 'the way into the world has no voxel tunnel',
+		file: 'src/lib/app/world/traveller.ts',
+		find: 'this.inbound = { elapsed: 0, realm, lit: false };',
+		replace: 'void 0;',
+		tests: ['src/lib/app/world/entry']
+	},
+	{
+		name: 'it rains in the tunnel',
+		file: 'src/lib/app/world/traveller.ts',
+		find: 'realm.dry?.(!done);',
+		replace: '',
+		tests: ['src/lib/app/world/entry']
+	},
+	{
+		name: 'rain shows over the arcade ceiling',
+		file: 'src/lib/visit/arcade/arcade-set.ts',
+		find: 'ROOM.ceiling + DRY.over',
+		replace: 'ROOM.ceiling',
+		tests: ['src/lib/visit/arcade/arcade-set']
+	},
+	{
 		name: 'a door is an ordinary jump',
 		file: 'src/lib/app/world/traveller.ts',
-		find: 'portal: !stand && !!from.chaos && !!to.chaos',
+		find: 'portal: !!from.chaos && !!to.chaos',
 		replace: 'portal: false',
 		tests: ['src/lib/app/world']
 	},
@@ -2172,6 +2298,13 @@ export const MUTATIONS = [
 		tests: ['src/lib/engine/voxels/wormhole']
 	},
 	{
+		name: 'a dropped beat silences the next jukebox track',
+		file: 'src/lib/kit/audio/engine.ts',
+		find: 'this.droppedUntil = 0;\n',
+		replace: '\n',
+		tests: ['src/lib/kit/audio/engine']
+	},
+	{
 		name: 'the boom comes before the light',
 		file: 'src/lib/kit/audio/warp.ts',
 		find: 'const hit = m.cut;',
@@ -2237,15 +2370,15 @@ export const MUTATIONS = [
 	{
 		name: 'the visitor arrives before it has got there',
 		file: 'src/lib/kit/waypoints/traveller.ts',
-		find: 'if (where.done || travelled >= total) arrive();',
-		replace: 'if (where.done || travelled >= total * 0.5) arrive();',
+		find: 'if (where.done || this.travelled >= this.total) this.arrive();',
+		replace: 'if (where.done || this.travelled >= this.total * 0.5) this.arrive();',
 		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
 	},
 	{
 		name: 'a ride can be stopped half way',
 		file: 'src/lib/kit/waypoints/traveller.ts',
-		find: "if (this.state !== 'walking' || !target) return false;",
-		replace: 'if (!target) return false;',
+		find: "if (this.state !== 'walking' || !this.goal) return false;",
+		replace: 'if (!this.goal) return false;',
 		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
 	},
 	{
@@ -2265,7 +2398,7 @@ export const MUTATIONS = [
 	{
 		name: 'the last step is not the goal of a puzzle',
 		file: 'src/lib/kit/puzzle/puzzle.ts',
-		find: "spec.steps.at(-1)!.done(world)\n			? 'solved'",
+		find: "this.spec.steps.at(-1)!.done(this.world)\n			? 'solved'",
 		replace: "false\n			? 'solved'",
 		tests: ['src/lib/visit/city/hub/hub']
 	},
@@ -2286,8 +2419,8 @@ export const MUTATIONS = [
 	{
 		name: 'skip works when there is nothing to skip',
 		file: 'src/lib/visit/city/hub/hub.ts',
-		find: "if (!c || !chapter.is('here', 'investigating')) return ['there is nothing to skip here.'];",
-		replace: "if (!c) return ['there is nothing to skip here.'];",
+		find: "if (!c || !this.chapter.is('here', 'investigating'))",
+		replace: 'if (!c)',
 		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
@@ -2322,14 +2455,14 @@ export const MUTATIONS = [
 	{
 		name: 'the next chapter never begins',
 		file: 'src/lib/visit/city/hub/hub.ts',
-		find: "next: () => (CHAPTERS[index] ? 'here' : undefined)",
+		find: "next: () => (CHAPTERS[this.index] ? 'here' : undefined)",
 		replace: 'next: () => undefined',
 		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'a way past a shut chapter is not noticed',
 		file: 'src/lib/visit/city/hub/hub.ts',
-		find: 'const shut = crossings(from, to).filter((c) => !opened(c));',
+		find: 'const shut = crossings(from, to).filter((c) => !this.opened(c));',
 		replace: 'const shut = crossings(from, to).filter(() => false);',
 		tests: ['src/lib/visit/city/hub/hub']
 	},
@@ -2441,14 +2574,14 @@ export const MUTATIONS = [
 	{
 		name: 'a building is pointed out every time',
 		file: 'src/lib/visit/city/hub/hub.ts',
-		find: 'if (shown.has(section) || ',
+		find: 'if (this.shown.has(section) || ',
 		replace: 'if (',
 		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'a ghost hears every way it went past rise',
 		file: 'src/lib/visit/city/hub/hub.ts',
-		find: 'if (behind) return;',
+		find: 'if (this.behind) return;',
 		replace: '',
 		tests: ['src/lib/visit/city/hub/hub']
 	},
@@ -2490,7 +2623,7 @@ export const MUTATIONS = [
 	{
 		name: 'the ways have sunk when seen from the summit',
 		file: 'src/lib/visit/city/hub/hub.ts',
-		find: 'for (const way of waves.keys()) rising[way].whole = true;',
+		find: 'for (const way of this.waves.keys()) rising[way].whole = true;',
 		replace: '',
 		tests: ['src/lib/visit/city/hub/hub']
 	},
@@ -2588,14 +2721,14 @@ export const MUTATIONS = [
 	{
 		name: 'a frozen visitor walks on',
 		file: 'src/lib/kit/waypoints/traveller.ts',
-		find: 'if (!target || held) return;',
-		replace: 'if (!target) return;',
+		find: 'if (!this.goal || this.frozen) return;',
+		replace: 'if (!this.goal) return;',
 		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
 	},
 	{
 		name: 'landmarks passed are forgotten',
 		file: 'src/lib/kit/waypoints/traveller.ts',
-		find: 'safe = passed;',
+		find: 'this.lastSafe = passed;',
 		replace: '',
 		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
 	},
@@ -2616,70 +2749,70 @@ export const MUTATIONS = [
 	{
 		name: 'a stretch is noticed from a ride',
 		file: 'src/lib/visit/city/ambush/ambush.ts',
-		find: '!moving() || walker.riding',
-		replace: '!moving()',
+		find: '!this.moving() ||\n\t\t\t\tthis.walker.riding',
+		replace: '!this.moving()',
 		tests: ['src/lib/visit/city/ambush']
 	},
 	{
 		name: 'standing still is seen',
 		file: 'src/lib/visit/city/ambush/ambush.ts',
-		find: 'return here && moving() && sweep.seen ? challenge() : undefined;',
-		replace: 'return here && sweep.seen ? challenge() : undefined;',
+		find: 'return here && this.moving() && this.sweep.seen ? this.challenge() : undefined;',
+		replace: 'return here && this.sweep.seen ? this.challenge() : undefined;',
 		tests: ['src/lib/visit/city/ambush']
 	},
 	{
 		name: 'walking straight in is let by',
 		file: 'src/lib/visit/city/ambush/ambush.ts',
-		find: "while (sweep.sight === 'clear') sweep.sights.send({ type: 'tick', dt: 0.1 });",
+		find: "while (this.sweep.sight === 'clear') this.sweep.sights.send({ type: 'tick', dt: 0.1 });",
 		replace: '',
 		tests: ['src/lib/visit/city/ambush']
 	},
 	{
 		name: 'every stretch is always watched',
 		file: 'src/lib/visit/city/ambush/ambush.ts',
-		find: 'const watched = since === undefined || shouldIntercept(since, random);',
+		find: 'const watched = since === undefined || shouldIntercept(since, this.random);',
 		replace: 'const watched = true;',
 		tests: ['src/lib/visit/city/ambush']
 	},
 	{
 		name: 'a ghost is still hunted on the way',
 		file: 'src/lib/visit/city/ambush/ambush.ts',
-		find: "if (ghost()) machine.send({ type: 'call-off' });\n\t\t\telse",
-		replace: 'if (false) {}\n\t\t\telse',
+		find: "if (this.ghost()) this.machine.send({ type: 'call-off' });\n\t\telse",
+		replace: 'if (false) {}\n\t\telse',
 		tests: ['src/lib/visit/city/ambush']
 	},
 	{
 		name: 'a stretch is warned of in the safe spell',
 		file: 'src/lib/visit/city/ambush/ambush.ts',
-		find: 'if (sheltered()) return;',
+		find: 'if (this.sheltered()) return;',
 		replace: '',
 		tests: ['src/lib/visit/city/ambush']
 	},
 	{
 		name: 'a drone throws you back like the eye',
 		file: 'src/lib/visit/city/ambush/ambush.ts',
-		find: "if (zone!.hunter === 'drone') {",
+		find: "if (this.current!.hunter === 'drone') {",
 		replace: 'if (false) {',
 		tests: ['src/lib/visit/city/ambush']
 	},
 	{
 		name: 'there is always somewhere to hide',
 		file: 'src/lib/visit/city/ambush/ambush.ts',
-		find: "!eye && zone!.cover ? ['hide', 'skip'] : ['skip']",
+		find: "!eye && zone.cover ? ['hide', 'skip'] : ['skip']",
 		replace: "!eye ? ['hide', 'skip'] : ['skip']",
 		tests: ['src/lib/visit/city/ambush']
 	},
 	{
 		name: 'the reeling never ends',
 		file: 'src/lib/visit/city/ambush/ambush.ts',
-		find: 'if (reeling > 0) return;',
+		find: 'if (this.reeling > 0) return;',
 		replace: 'return;',
 		tests: ['src/lib/visit/city/ambush']
 	},
 	{
 		name: 'ambushes ignore less motion',
 		file: 'src/lib/visit/city/ambush/ambush.ts',
-		find: 'timed: !reduced()',
+		find: 'timed: !this.reduced()',
 		replace: 'timed: true',
 		tests: ['src/lib/visit/city/ambush']
 	},
@@ -2721,8 +2854,8 @@ export const MUTATIONS = [
 	{
 		name: 'a skipped reward can be skipped again',
 		file: 'src/lib/kit/rewards/collection.ts',
-		find: 'errand(realm) ? hand(rewardFor(realm)!) : undefined',
-		replace: 'rewardFor(realm) ? hand(rewardFor(realm)!) : undefined',
+		find: 'this.errand(realm) ? this.hand(rewardFor(realm)!) : undefined',
+		replace: 'rewardFor(realm) ? this.hand(rewardFor(realm)!) : undefined',
 		tests: ['src/lib/kit/rewards']
 	},
 	{
@@ -2777,7 +2910,7 @@ export const MUTATIONS = [
 	{
 		name: 'a ward is explained every time',
 		file: 'src/lib/visit/city/hub/hub.ts',
-		find: 'if (talk && !talked.has(ward)) {',
+		find: 'if (talk && !this.talked.has(ward)) {',
 		replace: 'if (talk) {',
 		tests: ['src/lib/visit/city/hub']
 	},
@@ -2859,6 +2992,20 @@ export const MUTATIONS = [
 		replace:
 			'own.position[0] + (own.target[0] - own.position[0]) * inward,\n\t\t\town.position[1],',
 		tests: ['src/lib/visit/city/places']
+	},
+	{
+		name: 'the banks of fog never move on a still view',
+		file: 'src/lib/engine/scene/rendering.ts',
+		find: 'this.scene.fog = { ...this.scene.fog, start: this.bankTime };',
+		replace: 'this.scene.fog.start = this.bankTime;',
+		tests: ['src/lib/engine/scene/rendering.test.ts']
+	},
+	{
+		name: 'a realm keeps the last one’s banks of fog',
+		file: 'src/lib/engine/scene/realm.ts',
+		find: 'scene.fog.end = theme.banks ?? 0;',
+		replace: 'scene.fog.end = theme.banks ?? scene.fog.end;',
+		tests: ['src/lib/engine/scene/realm.test.ts']
 	},
 	{
 		name: 'steps go on for ever',
@@ -3039,7 +3186,7 @@ export const MUTATIONS = [
 	{
 		name: 'nowhere new can be named while walking',
 		file: 'src/lib/kit/waypoints/traveller.ts',
-		find: 'const between = !node && journey.length;',
+		find: 'const between = !this.standingAt && journey.length;',
 		replace: 'const between = 0;',
 		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
 	},
@@ -3095,8 +3242,8 @@ export const MUTATIONS = [
 	{
 		name: 'skip does not get past the break-in',
 		file: 'src/lib/visit/breakin/intrusion.ts',
-		find: "return 'biometric';\n\t\t\t\t\t\t},",
-		replace: 'return undefined;\n\t\t\t\t\t\t},',
+		find: "return 'biometric';\n\t\t\t\t\t\t\t},",
+		replace: 'return undefined;\n\t\t\t\t\t\t\t},',
 		tests: ['src/lib/visit/breakin']
 	},
 	{
@@ -3137,15 +3284,43 @@ export const MUTATIONS = [
 	{
 		name: 'the groove never falters',
 		file: 'src/lib/kit/audio/groove.ts',
-		find: "return wonderEvents(step, scene === 'falter');",
-		replace: 'return wonderEvents(step, false);',
+		find: 'return turnEvents(step);',
+		replace: 'return wonderEvents(step);',
 		tests: ['src/lib/kit/audio/groove']
+	},
+	{
+		name: 'the scan does not hold the music back',
+		file: 'src/lib/kit/audio/groove.ts',
+		find: 'return state.scanning ? scanEvents(step) : grooveEvents(step);',
+		replace: 'return grooveEvents(step);',
+		tests: ['src/lib/kit/audio/groove']
+	},
+	{
+		name: 'the turn lands mid-bar',
+		file: 'src/lib/kit/audio/engine.ts',
+		find: 'if (left < RUN_UP) left += STEPS_PER_BAR;',
+		replace: 'left = 0;',
+		tests: ['src/lib/kit/audio/engine']
+	},
+	{
+		name: 'no breath before something worse',
+		file: 'src/lib/kit/audio/engine.ts',
+		find: 'if (!breath && this.step >= this.droppedUntil)',
+		replace: 'if (this.step >= this.droppedUntil)',
+		tests: ['src/lib/kit/audio/engine']
+	},
+	{
+		name: 'let in, and the music does not drop',
+		file: 'src/lib/kit/audio/engine.ts',
+		find: "if (!scanning && this.scene === 'groove') this.restart(DROP_STEP);",
+		replace: '',
+		tests: ['src/lib/kit/audio/engine']
 	},
 	{
 		name: 'the groove loses its backbeat',
 		file: 'src/lib/kit/audio/groove.ts',
-		find: "	if (at === 4 || at === 12) events.push({ kind: 'snare' });\n	if (at % 2 === 0)",
-		replace: '	if (at % 2 === 0)',
+		find: "if (at === 4 || at === 12) events.push({ kind: 'snare' }, { kind: 'clap' });",
+		replace: "if (at === 4 || at === 12) events.push({ kind: 'clap' });",
 		tests: ['src/lib/kit/audio/groove']
 	},
 	{
@@ -3413,8 +3588,8 @@ export const MUTATIONS = [
 	{
 		name: 'the signs light before the build reaches them',
 		file: 'src/lib/visit/street/set.ts',
-		find: '(!building || building.elapsed > builtAt(building.focus, sign.at) + BUILD.pop) &&',
-		replace: '(true) &&',
+		find: ': builtAt(building.focus, sign.at)) +',
+		replace: ': -1000) +',
 		tests: ['src/lib/visit/street/set']
 	},
 	{
@@ -3427,14 +3602,14 @@ export const MUTATIONS = [
 	{
 		name: 'a short answer opens the whole log',
 		file: 'src/lib/kit/shell/log-view.ts',
-		find: "if (lines > PEEK.lines && chosen !== 'closed') return 'open';",
-		replace: "if (chosen !== 'closed') return 'open';",
+		find: "if (lines > PEEK.lines && this.chosen !== 'closed') return 'open';",
+		replace: "if (this.chosen !== 'closed') return 'open';",
 		tests: ['src/lib/kit/shell/log-view']
 	},
 	{
 		name: 'a log the visitor opened folds when they act',
 		file: 'src/lib/kit/shell/log-view.ts',
-		find: "acted: () => (chosen === 'open' ? undefined : 'folded'),",
+		find: "acted: () => (this.chosen === 'open' ? undefined : 'folded'),",
 		replace: "acted: () => 'folded',",
 		tests: ['src/lib/kit/shell/log-view']
 	},
@@ -3526,8 +3701,8 @@ export const MUTATIONS = [
 	{
 		name: 'the jukebox remembers its track after you leave',
 		file: 'src/lib/app/atmosphere.ts',
-		find: "machine.is('calm') && where.is('arcade') ? Number(jukebox.state.slice(6)) : undefined",
-		replace: 'Number(jukebox.state.slice(6))',
+		find: "this.is('calm') && this.where.is('arcade') ? Number(this.jukebox.state.slice(6)) : undefined",
+		replace: 'Number(this.jukebox.state.slice(6))',
 		tests: ['src/lib/app/atmosphere']
 	},
 	{
@@ -3547,8 +3722,8 @@ export const MUTATIONS = [
 	{
 		name: 'the horror sings in the minor',
 		file: 'src/lib/kit/audio/groove.ts',
-		find: "lead('broken', 'locrian', step, 2, 57)",
-		replace: "lead('broken', 'minor', step, 2, 57)",
+		find: "lead('box', 'locrian', step, 4, 81)",
+		replace: "lead('box', 'minor', step, 4, 81)",
 		tests: ['src/lib/kit/audio/groove']
 	},
 	{
@@ -3708,8 +3883,8 @@ export const MUTATIONS = [
 	{
 		name: 'the opening never hears the alias',
 		file: 'src/lib/app/director.ts',
-		find: 'alias = event.alias;\n\t\t\t\t\t\tstory.call(event.alias);\n\t\t\t\t\t\treturn',
-		replace: 'alias = event.alias;\n\t\t\t\t\t\treturn',
+		find: 'this.alias = event.alias;\n\t\t\t\t\tthis.story.call(event.alias);\n\t\t\t\t\treturn',
+		replace: 'this.alias = event.alias;\n\t\t\t\t\treturn',
 		tests: ['src/lib/app/director']
 	},
 	{
@@ -3774,13 +3949,6 @@ export const MUTATIONS = [
 		find: "if (beat.aside) this.emit({ type: 'said', lines: [...beat.aside], show: true });",
 		replace: '',
 		tests: ['src/lib/visit/story']
-	},
-	{
-		name: 'the music does not skip as something stirs',
-		file: 'src/lib/app/sound.ts',
-		find: "if (beat === 'stir') sound.dropBeat();",
-		replace: '',
-		tests: ['src/lib/app/sound']
 	},
 	{
 		name: 'the street forgets its marks by the turn',
@@ -3883,8 +4051,8 @@ export const MUTATIONS = [
 	{
 		name: 'the buildings fill the tunnel',
 		file: 'src/lib/visit/street/street.ts',
-		find: 'blocks.keepOut = (u, y, s) => inBore(u, y, s) || inPassage(u, y, s);',
-		replace: 'blocks.keepOut = (u, y, s) => inPassage(u, y, s);',
+		find: 'inBore(u, y, s) || inPassage(u, y, s) || ',
+		replace: 'inPassage(u, y, s) || ',
 		tests: ['src/lib/visit/street/station']
 	},
 	{
@@ -3918,8 +4086,8 @@ export const MUTATIONS = [
 	{
 		name: 'the train comes in silent',
 		file: 'src/lib/app/sound.ts',
-		find: "\tride: 'rumble',",
-		replace: '',
+		find: 'train = sound.ride({ brake: RIDE_BRAKES, stop: RIDE_SECONDS });',
+		replace: 'train = undefined;',
 		tests: ['src/lib/app/sound']
 	},
 	{
@@ -3930,10 +4098,10 @@ export const MUTATIONS = [
 		tests: ['src/lib/app/world/builder']
 	},
 	{
-		name: 'a door tucked into the wall is drawn flat',
+		name: 'the train’s open doors are left as flat squares',
 		file: 'src/lib/engine/shaders/wgsl/town.vertex.wgsl',
-		find: 'tucked = step(abs(u + run), ARCADE_DOOR_HALF);',
-		replace: 'tucked = 1.0;',
+		find: 'let tucked = step(0.01, sliding);',
+		replace: 'let tucked = 1.0;',
 		tests: ['src/lib/visit/street/doors.test.ts']
 	},
 	{
@@ -3995,8 +4163,8 @@ export const MUTATIONS = [
 	{
 		name: 'a jump leaves what was done before it',
 		file: 'src/lib/app/director.ts',
-		find: "fresh();\n\t\tatmosphere.send({ type: 'hack' });",
-		replace: "atmosphere.send({ type: 'hack' });",
+		find: "this.fresh();\n\t\tthis.atmosphere.send({ type: 'hack' });",
+		replace: "this.atmosphere.send({ type: 'hack' });",
 		tests: ['src/lib/app/admin']
 	},
 	{
@@ -4005,5 +4173,376 @@ export const MUTATIONS = [
 		find: "this.phases.send({ type: 'escape' });\n\t\tthis.grace",
 		replace: 'this.grace',
 		tests: ['src/lib/app/admin']
+	},
+	{
+		name: 'the city stays quiet after the opening',
+		file: 'src/lib/app/world/entry.ts',
+		find: ".includes(this.at ?? '');",
+		replace: ".includes(this.at ?? 'ride');",
+		tests: ['src/lib/app/world/entry']
+	},
+	{
+		name: 'the eye is there at once when it is let be seen',
+		file: 'src/lib/kit/watcher/eye.ts',
+		find: 'this.formed = 0;',
+		replace: 'this.formed = 1;',
+		tests: ['src/lib/kit/watcher/eye']
+	},
+	{
+		name: 'the line runs dead straight',
+		file: 'src/lib/visit/street/line.ts',
+		find: 'off: BEND.out * Math.sin(a) ** 2,',
+		replace: 'off: 0,',
+		tests: ['src/lib/visit/street/approach']
+	},
+	{
+		name: 'your eyes leave the rails on the bend',
+		file: 'src/lib/visit/street/stands.ts',
+		find: 'const [bu, by, bs] = onLine([u, CARRIAGE[1], CARRIAGE[2] - LEAN * lean]);',
+		replace: 'const [bu, by, bs] = [u, CARRIAGE[1], CARRIAGE[2] - LEAN * lean];',
+		tests: ['src/lib/visit/street/approach']
+	},
+	{
+		name: 'the town hides the city from the window',
+		file: 'src/lib/visit/street/approach.ts',
+		find: 'roof: FLOOR + 15,',
+		replace: 'roof: FLOOR + 40,',
+		tests: ['src/lib/visit/street/approach']
+	},
+	{
+		name: 'the city is built round the train like anything else',
+		file: 'src/lib/visit/street/set.ts',
+		find: 'elapsed: Math.max(0, this.train.clock - RIDE_STAGE.from)',
+		replace: 'elapsed: 1000',
+		tests: ['src/lib/visit/street/set']
+	},
+	{
+		name: 'the air stays thin in the tunnel',
+		file: 'src/lib/visit/street/set.ts',
+		find: 'return CARRIAGE[0] + offset - STOP > LINE.tunnel ? RIDE_AIR : undefined;',
+		replace: 'return RIDE_AIR;',
+		tests: ['src/lib/visit/street/set']
+	},
+	{
+		name: 'a staged build rises as fast as any',
+		file: 'src/lib/engine/effects/build.ts',
+		find: 'const climb = rise * (1 - Math.exp(-up / ease));',
+		replace: 'const climb = BUILD.rise * (1 - Math.exp(-up / ease));',
+		tests: ['src/lib/engine/effects/build']
+	},
+	{
+		name: 'the head has turned before the warp lets you see',
+		file: 'src/lib/visit/street/stands.ts',
+		find: '{ at: 5, round: -80, up: -5, lean: 0 },',
+		replace: '{ at: 3, round: -80, up: -5, lean: 0 },',
+		tests: ['src/lib/app/world/arrival']
+	},
+	{
+		name: 'your own bay is cut by pane edges',
+		file: 'src/lib/visit/street/glass.ts',
+		find: 'const door = yourBay(u + FINE / 2, s) || (inDoor(u + FINE / 2) && s < RAIL.s);',
+		replace: 'const door = inDoor(u + FINE / 2) && s < RAIL.s;',
+		tests: ['src/lib/visit/street/life']
+	},
+	{
+		name: 'the glass stays shut across the open door',
+		file: 'src/lib/visit/street/glass.ts',
+		find: 'const wide = pane.wide * (pane.door ? 1 - open : 1) * grown;',
+		replace: 'const wide = pane.wide * grown;',
+		tests: ['src/lib/visit/street/life']
+	},
+	{
+		name: 'the passengers are left behind by their train',
+		file: 'src/lib/visit/street/passengers.ts',
+		find: 'posedFigure(p), aboard: true',
+		replace: 'posedFigure(p)',
+		tests: ['src/lib/visit/street/life']
+	},
+	{
+		name: 'the seated passengers sink through their benches',
+		file: 'src/lib/visit/street/passengers.ts',
+		find: 'const SEAT = 3;',
+		replace: 'const SEAT = 1;',
+		tests: ['src/lib/visit/street/life']
+	},
+	{
+		name: 'the seated passengers’ feet go through the floor',
+		file: 'src/lib/engine/voxels/person.ts',
+		find: "const shin = pose === 'sit' ? Math.round(seatOf(person) / (C * look.height)) : undefined;",
+		replace: 'const shin = undefined;',
+		tests: ['src/lib/engine/voxels/person']
+	},
+	{
+		name: 'the passengers’ bent legs shear round the bend',
+		file: 'src/lib/engine/shaders/wgsl/town.vertex.wgsl',
+		find: 'turnedBy(axes[1], heading), ',
+		replace: 'axes[1], ',
+		tests: ['src/lib/visit/street/life']
+	},
+	{
+		name: 'the cars stand still',
+		file: 'src/lib/engine/voxels/movers.ts',
+		find: 'const d = (((from + speed * time) % total) + total) % total;',
+		replace: 'const d = from % total;',
+		tests: ['src/lib/visit/street/life']
+	},
+	{
+		name: 'the boats sail through the town',
+		file: 'src/lib/visit/city/realm/traffic.ts',
+		find: '[water(-250, 170), water(-250, 1500)],',
+		replace: '[water(0, 170), water(0, 1500)],',
+		tests: ['src/lib/visit/city/realm/traffic']
+	},
+	{
+		name: 'the boats sit dead on the water',
+		file: 'src/lib/engine/voxels/movers.ts',
+		find: 'z + fz * ahead + fx * right, 1], o + 12);',
+		replace: 'z + fz * ahead + fx * right, 1], o + 12 + 0 * ride);\n\t\t\tout[o + 13] -= ride;',
+		tests: ['src/lib/visit/city/realm/traffic']
+	},
+	{
+		name: 'the town stops after its first rows, bare fields past them',
+		file: 'src/lib/visit/street/approach.ts',
+		find: 'rows: [13, 38, 63, 82, 101, 122, 143, 166, 190]',
+		replace: 'rows: [13, 38]',
+		tests: ['src/lib/visit/street/approach']
+	},
+	{
+		name: 'the town’s holograms stand in the way of the city',
+		file: 'src/lib/visit/street/holograms.ts',
+		find: 'high: 12,',
+		replace: 'high: 40,',
+		tests: ['src/lib/visit/street/approach']
+	},
+	{
+		name: 'the train’s noise dies away before it arrives',
+		file: 'src/lib/kit/audio/train.ts',
+		find: 'release: 0.3,',
+		replace: '',
+		tests: ['src/lib/kit/audio/train']
+	},
+	{
+		name: 'the screech starts before the brakes',
+		file: 'src/lib/kit/audio/train.ts',
+		find: "type: 'triangle',\n\t\t\tat: brake,",
+		replace: "type: 'triangle',\n\t\t\tat: brake - 5,",
+		tests: ['src/lib/kit/audio/train']
+	},
+	{
+		name: 'the conductor never stops talking',
+		file: 'src/lib/visit/story/story.ts',
+		find: 'this.elapsed < said.at + ANNOUNCED',
+		replace: 'this.elapsed < Infinity',
+		tests: ['src/lib/visit/story/story']
+	},
+	{
+		name: 'the tall ones do not grow toward the city',
+		file: 'src/lib/visit/street/approach.ts',
+		find: 'nearness(u) ** 1.5 * 90',
+		replace: '0',
+		tests: ['src/lib/visit/street/approach']
+	},
+	{
+		name: 'one sign is drawn over another',
+		file: 'src/lib/engine/effects/neon.ts',
+		find: 'x += wide + GUTTER;',
+		replace: 'x += wide / 2;',
+		tests: ['src/lib/engine/effects/neon']
+	},
+	{
+		name: 'register zero holds something',
+		file: 'src/lib/visit/street/landmarks.ts',
+		find: 'n === 0 ? 0 : (n * 73 + 43) % 256',
+		replace: '(n * 73 + 43) % 256',
+		tests: ['src/lib/visit/street/landmarks']
+	},
+	{
+		name: 'the quay spells backwards',
+		file: 'src/lib/visit/street/landmarks.ts',
+		find: '>> (7 - bit)) & 1) === 1',
+		replace: '>> bit) & 1) === 1',
+		tests: ['src/lib/visit/street/landmarks']
+	},
+	{
+		name: 'the pipeline lights all at once',
+		file: 'src/lib/visit/street/landmarks.ts',
+		find: 'stage / 5, FLOOR + 9',
+		replace: '0, FLOOR + 9',
+		tests: ['src/lib/visit/street/landmarks']
+	},
+	{
+		name: 'the street’s dressing hangs in the way you walk',
+		file: 'src/lib/visit/street/clearance.ts',
+		find: 'if (y > feet + ROOM.under && y < feet + EYES + ROOM.over) return true;',
+		replace: 'if (y > feet + EYES + ROOM.over) return true;',
+		tests: ['src/lib/visit/street/clearance']
+	},
+	{
+		name: 'the ticket gates run the length of the platform',
+		file: 'src/lib/visit/street/station.ts',
+		find: '	long: 0.75,',
+		replace: '	long: 2.25,',
+		tests: ['src/lib/visit/street/clearance']
+	},
+	{
+		name: 'the wreck on the causeway lies across the way',
+		file: 'src/lib/visit/later/approach.ts',
+		find: 'return cells.out.filter((c) => !inShoreWay(c.at));',
+		replace: 'return cells.out;',
+		tests: ['src/lib/visit/later/clearance']
+	},
+	{
+		name: 'the falling car leaves your feet in the air',
+		file: 'src/lib/visit/street/stands.ts',
+		find: 'const turn = (tilt - WRECK.angle) * k;',
+		replace: 'const turn = 0 * k;',
+		tests: ['src/lib/visit/street/stands']
+	},
+	{
+		name: 'the ways are not aimed at',
+		file: 'src/lib/visit/story/story.ts',
+		find: 'what: `${STREET.id}:way:${fits[0]}`,',
+		replace: 'what: `${STREET.id}:${fits[0]}`,',
+		tests: ['src/lib/visit/story/story']
+	},
+	{
+		name: 'the run up the falling car is on the wall’s clock',
+		file: 'src/lib/visit/story/story.ts',
+		find: 'this.running -= dt * this.rate;',
+		replace: 'this.running -= dt;',
+		tests: ['src/lib/visit/story/story']
+	},
+	{
+		name: 'the world never slows while you choose',
+		file: 'src/lib/visit/story/story.ts',
+		find: '		this.pace(PACE.choosing);\n',
+		replace: '',
+		tests: ['src/lib/visit/story/story']
+	},
+	{
+		name: 'a crosshair off the view is lost',
+		file: 'src/lib/app/world/overlays.ts',
+		find: 'const off = depth <= 0 || Math.abs(x) > 0.94 || Math.abs(y) > 0.9;',
+		replace: 'const off = false;',
+		tests: ['src/lib/app/world/overlays']
+	},
+	{
+		name: 'the drones fly through the city',
+		file: 'src/lib/kit/watcher/flight.ts',
+		find: 'return at[1] >= low ? at : [at[0], low, at[2]];',
+		replace: 'return at;',
+		tests: ['src/lib/kit/watcher/drones']
+	},
+	{
+		name: 'the arches outlast the train coming down on them',
+		file: 'src/lib/visit/street/alive.ts',
+		find: '	speed: 120,',
+		replace: '	speed: 30,',
+		tests: ['src/lib/visit/street/alive']
+	},
+	{
+		name: 'the sea ends at its apron',
+		file: 'src/lib/visit/city/realm/ocean.ts',
+		find: 'export const SKIRT = { scale: 10, reach: 4 } as const;',
+		replace: 'export const SKIRT = { scale: 10, reach: 1 } as const;',
+		tests: ['src/lib/visit/city/realm/ocean']
+	},
+	{
+		name: 'the town is built through the towers',
+		file: 'src/lib/visit/street/approach.ts',
+		find: '!towered(u, u + wide, near, near + 18)',
+		replace: 'true',
+		tests: ['src/lib/visit/street/entrance']
+	},
+	{
+		name: 'lightning never strikes',
+		file: 'src/lib/engine/effects/lightning.ts',
+		find: 'if (random() >= LIGHTNING.odds) return NONE;',
+		replace: 'return NONE;',
+		tests: ['src/lib/engine/effects/lightning']
+	},
+	{
+		name: 'a swaying cube gets new numbers every frame',
+		file: 'src/lib/engine/shaders/wgsl/town.vertex.wgsl',
+		find: 'aliveOf(m[3].xyz, seed,',
+		replace: 'aliveOf(m[3].xyz + vec3<f32>(time), seed,',
+		tests: ['src/lib/visit/street/alive']
+	},
+	{
+		name: 'what is higher falls first, through what is under it',
+		file: 'src/lib/visit/street/alive.ts',
+		find: 'Math.max(0, y - FLOOR) * FALL.rise;',
+		replace: '-Math.max(0, y - FLOOR) * FALL.rise;',
+		tests: ['src/lib/visit/street/alive']
+	},
+	{
+		name: 'a building the chase runs behind comes down',
+		file: 'src/lib/visit/street/alive.ts',
+		find: '(u > 0 || s >= COLLAPSE.left)',
+		replace: 'true',
+		tests: ['src/lib/visit/street/alive']
+	},
+	{
+		name: 'a hole opens under a way that is run',
+		file: 'src/lib/visit/street/holes.ts',
+		find: '{ s: 96, u: -6 },',
+		replace: '{ s: 93, u: -6 },',
+		tests: ['src/lib/visit/street/holes']
+	},
+	{
+		name: 'the black hole never opens',
+		file: 'src/lib/visit/street/void.ts',
+		find: 'Math.min(1, Math.max(0, t / VOID.opens))',
+		replace: '0',
+		tests: ['src/lib/visit/street/holes']
+	},
+	{
+		name: 'the whole pack is there from the start',
+		file: 'src/lib/visit/street/processes.ts',
+		find: 'const late = isChaser(i) && i >= HUSKS.opening;',
+		replace: 'const late = false;',
+		tests: ['src/lib/visit/street/processes']
+	},
+	{
+		name: 'a respawned process keeps its old PID',
+		file: 'src/lib/visit/street/processes.ts',
+		find: 'slot.pid = this.next++;\n\t\t\t\tslot.left',
+		replace: 'slot.left',
+		tests: ['src/lib/visit/street/processes']
+	},
+	{
+		name: 'killall never needs to charge',
+		file: 'src/lib/visit/street/processes.ts',
+		find: 'this.cooling = HUSKS.cooldown;',
+		replace: 'this.cooling = 0;',
+		tests: ['src/lib/visit/street/processes', 'src/lib/visit/story']
+	},
+	{
+		name: 'killing one of the pack buys no time',
+		file: 'src/lib/visit/story/story.ts',
+		find: 'const bought = slots.filter(isChaser).length * BOUGHT;',
+		replace: 'const bought = 0;',
+		tests: ['src/lib/visit/story/story']
+	},
+	{
+		name: 'you are caught with nobody behind you',
+		file: 'src/lib/visit/story/story.ts',
+		find: 'if (!this.struck && !this.husks.chasing())',
+		replace: 'if (false)',
+		tests: ['src/lib/visit/story/story']
+	},
+	{
+		name: 'the processes outlive the street',
+		file: 'src/lib/visit/story/story.ts',
+		find: '} else this.husks.stop();',
+		replace: '}',
+		tests: ['src/lib/visit/story/story']
+	},
+	{
+		name: 'a tag hides under the prompt',
+		file: 'src/lib/app/world/overlays.ts',
+		find: 'const TAG_BAND = [16, 80] as const;',
+		replace: 'const TAG_BAND = [0, 100] as const;',
+		tests: ['src/lib/app/world/overlays']
 	}
 ];

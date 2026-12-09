@@ -229,6 +229,15 @@ export const THINGS: readonly Thing[] = [
 		keep: 'they are working.'
 	},
 	{
+		id: 'glove',
+		spot: 'counter',
+		at: [19.5, 6, 4.9],
+		look: 'power gloves on a rack on the counter: black plates, a lens in each palm holding a blue light.',
+		text: ['ONE EACH. FOR THE WAY OUT.'],
+		verb: 'take',
+		keep: 'one each.'
+	},
+	{
 		id: 'bell',
 		spot: 'counter',
 		at: [13, 3.8, 3],

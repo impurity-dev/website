@@ -29,6 +29,7 @@ import { PlaceSkin } from '$lib/engine/voxels/place-skin';
 import { add3, norm3, scale3, sub3, type Random } from '$lib/engine/voxels/shapes';
 import { surroundings, type Clearing } from '$lib/engine/voxels/surroundings';
 import type { Voxel } from '$lib/engine/voxels/block';
+import { DisposableManager } from '$lib/engine/shared/disposable';
 
 /** The thing that stands for one path. */
 export type Prop = {
@@ -220,6 +221,7 @@ export const placeMarkers = (
 };
 
 export class PlaceRealm implements Realm {
+	private readonly disposable = new DisposableManager();
 	/** World units to one of the place's own. */
 	private readonly scale: number;
 	readonly id: string;
@@ -307,6 +309,9 @@ export class PlaceRealm implements Realm {
 				tint: options.lampTint ?? theme.accent
 			})
 		}));
+		this.disposable.add(this.cells);
+		this.disposable.add(this.beyond);
+		for (const { beam } of this.lamps) this.disposable.add(beam);
 		this.shown = this.goal;
 	}
 
@@ -468,9 +473,5 @@ export class PlaceRealm implements Realm {
 		}
 	};
 
-	dispose = () => {
-		this.cells.dispose();
-		this.beyond.dispose();
-		for (const { beam } of this.lamps) beam.dispose();
-	};
+	dispose = () => this.disposable.dispose();
 }

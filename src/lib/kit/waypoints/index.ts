@@ -14,14 +14,13 @@ export {
 	type LegKind,
 	type Speeds
 } from './legs';
-export { createMesh, type Hop, type Mesh } from './mesh';
+export { Mesh, type Hop } from './mesh';
 export { groundOf, layout, type Layout, type Route, type Table, type Waypoint } from './table';
 export {
-	createTraveller,
+	Traveller,
 	type Ground,
 	type Passage,
 	type Spot,
 	type Stance,
-	type Told,
-	type Traveller
+	type Told
 } from './traveller';

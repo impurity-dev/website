@@ -1,13 +1,13 @@
 import { owns } from './world';
 import { describe, expect, it } from 'vitest';
 import { rising } from '$lib/visit/city/realm';
-import { createHub } from './hub';
+import { Hub } from './hub';
 import { WARD_TALK } from './chapters';
 import { WALKABLE } from '$lib/visit/city/realm/nav';
 import { RESUME } from '$lib/content/resume';
 
 const fresh = (ghost = false) => {
-	const hub = createHub({ ghost: () => ghost });
+	const hub = new Hub({ ghost: () => ghost });
 	hub.reset();
 	hub.welcome();
 	return hub;
@@ -16,7 +16,7 @@ const fresh = (ghost = false) => {
 describe('the causeway puzzle', () => {
 	it('starts with the way under the water, and the crew saying what is wrong', () => {
 		const spoken: string[][] = [];
-		const hub = createHub();
+		const hub = new Hub();
 		hub.onSaid((l) => spoken.push(l));
 		hub.reset();
 		hub.welcome();

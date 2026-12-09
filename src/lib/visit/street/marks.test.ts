@@ -61,10 +61,8 @@ describe('what the opening does to the street', () => {
 		}
 	});
 
-	it('builds doors in the arcade’s way in, and a camera over them with a lens each way', () => {
+	it('builds a camera over the arcade’s doors with a lens each way', () => {
 		const blocks = streetBlocks();
-		const doors = blocks.filter((b) => b.material === Material.Doors);
-		expect(doors.length).toBeGreaterThan(20);
 		const away = blocks.filter((b) => b.material === Material.LensAway);
 		const toward = blocks.filter((b) => b.material === Material.LensToward);
 		expect(away.length).toBeGreaterThan(0);

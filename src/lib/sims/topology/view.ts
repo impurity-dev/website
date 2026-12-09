@@ -1,11 +1,11 @@
-import { readable } from 'svelte/store';
+import { readable, type Readable } from 'svelte/store';
 import { Machine } from '$lib/core/machine';
 
 type ViewInput = { type: 'open' } | { type: 'close' };
 
 /** Whether the map is on screen. It only reads the city; opening it changes nothing in it. */
-export const createMapView = () => {
-	const view = new Machine<'closed' | 'open', ViewInput>({
+export class MapView {
+	readonly view = new Machine<'closed' | 'open', ViewInput>({
 		id: 'map',
 		initial: 'closed',
 		states: {
@@ -13,17 +13,19 @@ export const createMapView = () => {
 			open: { to: ['closed'], on: { close: () => 'closed' } }
 		}
 	});
-	view.start();
-	return {
-		view,
-		open: () => view.send({ type: 'open' }),
-		close: () => view.send({ type: 'close' }),
-		/** Svelte store of "is it open". */
-		shown: readable(false, (set) => {
-			set(view.is('open'));
-			return view.onChange(({ to }) => set(to === 'open'));
-		})
-	};
-};
 
-export const mapView = createMapView();
+	/** Svelte store of "is it open". */
+	readonly shown: Readable<boolean> = readable(false, (set) => {
+		set(this.view.is('open'));
+		return this.view.onChange(({ to }) => set(to === 'open'));
+	});
+
+	constructor() {
+		this.view.start();
+	}
+
+	open = () => this.view.send({ type: 'open' });
+	close = () => this.view.send({ type: 'close' });
+}
+
+export const mapView = new MapView();

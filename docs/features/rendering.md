@@ -38,8 +38,9 @@ flowchart LR
   lunge["lunge to from.exit"] --> wipe["voxel wipe (wipe.ts)"] --> swap["swap realm + theme"] --> burst["burst in from to.entry"] --> settle["to.rig(0)"]
 ```
 
-- About 1.1 s (`transition.ts`). City ↔ place goes through a warp gate (`TRIP`, ~4.2 s,
-  `Realm.chaos`, `wormhole.ts`). Requests mid-jump queue.
+- **Every warp is the voxel tunnel** (owner, 2026-12-08): between realms that can come undone, a
+  warp gate (`TRIP`, ~4.2 s, `Realm.chaos`, `wormhole.ts`); the way in ends in the same tunnel.
+  The 1.1 s wipe is left for less motion. Requests mid-jump queue (`transition.ts`).
 
 ## Blocks and the lattice (`engine/voxels/`)
 
@@ -48,8 +49,50 @@ flowchart LR
 - Layouts stay in their own units; only `PlaceRealm` scales.
 - Everything looks alive: light swells through each structure (`swell-light`). **Cubes don't move
   one by one** (rejected by the owner). No voxel text.
-- People: `person.ts`, idling as whole figures.
+- **Except when overrun** (owner, 2026-12-08): the street collapses without anything passing
+  through anything (`alive` chunk, `alive.ts`):
+  - Judge a cube from where it **rests** (`m[3].xyz`), never where it has swayed to, or its
+    numbers change every frame.
+  - What falls goes **straight down**, a `FALL.slab` square at a time, flickering first; in a
+    column a lower cube never lets go after a higher one. Keep cubes on the 0.75, 1.5 or 3 grid.
+  - Only the buildings no way runs through or behind come down (`collapses`). What stays only
+    dissolves where it stands. The chasm's buildings sink whole.
+  - The shutter alone leaves the vertical: its strips tip back and spiral into the black hole.
+- The picture tears in bursts (`TEAR`, whole screen bands, at most 2 a second); off under reduced
+  motion (`setTear`).
+- People: `person.ts`, all on joints (`figures.ts`); the street's crowd walks them, those who stay put
+  (street, train, IRIS) are held in a pose, still when less motion is asked.
+- Movers (`movers.ts`): cars, boats and small life are boxes placed by the page each frame; a
+  part may `swing` (tails, wings) at its mover's `gait`, and a mover may be hidden.
+- Figures (`figures.ts`): people and dogs are cubes on joints (`pitch` or `yaw`, a knee hung from
+  a hip). Never animate a limb by sliding its cubes: it shears (rejected by the owner).
+- A district may light its own `town` skins: `setLamps` (up to `LAMP_COUNT`, `effects/lamps.ts`)
+  and `dim`, how much of the moon and sky it gives up for them. Without `dim`, no lamp is read.
 - `engine/effects/beam.ts` and `spotlights.ts`: voxels are for the world, not for light.
+- **Glass is not cubes** (owner, 2026-12-07): see-through windows are `effects/glass.ts` panes;
+  `Material.Glass` is shaded as one reflective sheet in the `town` shader.
+- A material over 64 (`ABOARD`) is carried with the train.
+- Signs are `effects/neon.ts`: words drawn once into a mipmapped atlas, lit by the `neon` shader.
+  Its matrices carry data in their spare row: never `m * position`.
+- The `town` shader lays a drifting mist low down.
+- **No rain inside** (owner, 2026-12-08): not in a warp's tunnel (`Realm.dry`), the arcade, the
+  train, the row's buildings or the shotengai. One roof at a time (`District.roof`), judged by a
+  drop's middle: give it a margin.
+- Banks of fog roll through a realm whose theme has `banks` (the city): `applyBanks`
+  (`chunks/fog.wgsl`) marches from the eyes to each surface. Their clock and thickness ride in
+  the scene fog's `start` and `end`; they hold still under reduced motion. A new city surface
+  shader calls it.
+- Steam (`effects/steam.ts`) is alpha-blended wisps: the stall's pot, the espresso machine, the
+  cups on its tables, the alleys' vents.
+- The sea is cubes (`city/realm/ocean.ts`), blue and gently swelling while calm (`CALM_SWELL`).
+  Light is smooth, not cubes: `effects/holograms.ts`.
+- The calm sky is voxel clouds (owner, 2026-12-08), cubes marched in the `sky` shader, fogged
+  only low down so thick air keeps them. Lightning is smooth, not voxels: `effects/lightning.ts`
+  says when (none under reduced motion), the shader draws the fork. No thunder.
+- Past the sea's apron a skirt of wide cubes (`SKIRT`) runs far beyond where the train starts,
+  so its edge is never seen.
+- The `town` shader's colour: six building paints, blue/rose/teal light by face (off once turned),
+  `Ground`, `Leaf` and `Billboard` materials.
 
 ## Doorways (`engine/scene/doorway.ts`)
 

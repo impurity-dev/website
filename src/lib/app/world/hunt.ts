@@ -34,8 +34,21 @@ export class Hunt {
 		for (const part of [this.eye, this.beam, this.drones]) this.disposable.add(part);
 	}
 
+	/** Whether there is nothing yet to hunt you (the opening, before anything stirs). */
+	private calmed = false;
+
+	/** Put the eye, its beam and the drones away altogether, or let them be. */
+	quiet = (quiet: boolean) => {
+		this.calmed = quiet;
+		if (!quiet) return;
+		this.eye.hide();
+		this.beam.set(undefined, 0);
+		this.drones.hide();
+	};
+
 	/** Nothing hunts: the drones out of sight, the eye unlit. */
 	rest = (delta: number, view: View) => {
+		if (this.calmed) return;
 		this.eye.update(delta, { snapshot: undefined, view });
 		this.beam.set(undefined, delta);
 		this.drones.hide();
@@ -60,6 +73,7 @@ export class Hunt {
 			view
 		}: { realm: Realm; hub: boolean; snapshot: WatcherSnapshot | undefined; view: View }
 	) => {
+		if (this.calmed) return;
 		const stare = this.eye.update(delta, { snapshot, view, host: realm.hostEye });
 		const encounter = snapshot?.encounter;
 		// over a watched stretch the eye's light is on the stretch; and a drone is not the eye's doing
@@ -79,7 +93,8 @@ export class Hunt {
 			? [{ at: beam.tip, radius: beam.radius * 1.7, colour: scaleRgb(EYE_LIGHT, beam.power * 1.6) }]
 			: [{ at: [0, 0, 0], radius: 0, colour: [0, 0, 0] }];
 		const patrol = realm.patrol ?? patrolAround(realm.rig(0));
-		spots.push(...this.drones.update(delta, { patrol, snapshot, view, dive }));
+		const air = realm.air?.bind(realm);
+		spots.push(...this.drones.update(delta, { patrol, snapshot, view, dive, air }));
 		realm.light?.(spots);
 	};
 

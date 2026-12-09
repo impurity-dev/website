@@ -16,6 +16,9 @@ export const FLOOR = 0.5;
 /** The feet over the floor (as on the causeway, feet stand a little over what is under them). */
 export const STREET_FEET = FLOOR + 1.1;
 
+/** The eyes over the feet: a person's height, in the street's cubes. */
+export const EYES = 6.4;
+
 /** Which way the street runs: straight away from the harbour. */
 export const AXIS: [number, number] = siteAxis(STREET_SITE);
 
@@ -25,10 +28,16 @@ export const ACROSS: [number, number] = [-AXIS[1], AXIS[0]];
 /** Where the street begins, past the platform's rim, and how long it runs to the arcade's front. */
 export const MOUTH = 30;
 
-export const LENGTH = 150;
+export const LENGTH = 210;
 
 /** Half the street's width, wall to wall: narrow, as these streets are (on the cubes' grid). */
-export const HALF = 11.25;
+export const HALF = 15.75;
+
+/**
+ * How much wider than it first was, each side: what lies behind the left-hand row (the quarter,
+ * its ways) stands that much further out.
+ */
+export const WIDER = HALF - 11.25;
 
 /**
  * Where the elevated line crosses the street, a storey up, near its shut end: it runs through
@@ -41,11 +50,11 @@ export const RAIL = { s: 30, y: 15 } as const;
 export const BORE = { half: 6.75, low: RAIL.y - 1.5, high: RAIL.y + 16.5 } as const;
 
 /**
- * Where the line runs in the open before its tunnel (`u`, across): from `start`, far out across
- * the country (T7h: the train comes in from really far away, really fast), past the calm city
- * (in detail as far as `near`, cheaper further out), into the tunnel at `tunnel`.
+ * Where the line runs in the open before its tunnel (`u`, across): from `start`, very far out
+ * (the owner, 2026-12-07: coming in from very far, the city built in the distance), through a
+ * small town (`approach.ts`), into the tunnel at `tunnel`.
  */
-export const LINE = { tunnel: 105, near: 350, start: 1300, behind: 110 } as const;
+export const LINE = { tunnel: 105, start: 2400, behind: 110 } as const;
 
 import {
 	COARSE,
@@ -59,6 +68,12 @@ import {
 
 /** The building kit's measures, which the street is laid in. */
 export { COARSE, FINE, STOREY, STOREY_ROWS, box, type Put };
+
+/** Where a point of the world is on the street's grid, `[u, y, s]` (what `streetPoint` undoes). */
+export const gridOf = ([x, y, z]: Vec3Tuple): Vec3Tuple => {
+	const [dx, dz] = [x - LANDING[0], z - LANDING[2]];
+	return [dx * ACROSS[0] + dz * ACROSS[1], y, dx * AXIS[0] + dz * AXIS[1] - MOUTH];
+};
 
 /**
  * A point of the street: `s` along it from its mouth, `u` across it (right is positive), `y`
@@ -92,12 +107,25 @@ export const GATE = { s: -18, deep: 15, storeys: 7, shutter: { half: 7.5, high: 
 
 /** The places you stand in the street, as distances along it from its mouth. */
 /** `out`: a few paces down from the arcade's door, where you are when something stirs. */
-export const STANDS = { mouth: 0, stall: 58, out: LENGTH - 32, door: LENGTH - 12 } as const;
+export const STANDS = {
+	mouth: 0,
+	stall: 58,
+	cafe: 82,
+	/** Before the mouths of the first two side alleys. */
+	alley: 112.5,
+	backalley: 136.5,
+	out: LENGTH - 32,
+	door: LENGTH - 12
+} as const;
 
 export type StreetStand = keyof typeof STANDS;
 
+/** The stands off the middle of the road: before the espresso bar you stand back, to take it in. */
+export const STAND_ASIDE: Partial<Record<StreetStand, number>> = { cafe: 1 - WIDER };
+
 /** Where the feet stand at a place in the street. */
-export const feetAt = (stand: StreetStand): Vec3Tuple => streetPoint(STANDS[stand], 0, STREET_FEET);
+export const feetAt = (stand: StreetStand): Vec3Tuple =>
+	streetPoint(STANDS[stand], STAND_ASIDE[stand] ?? 0, STREET_FEET);
 
 /** The arcade's front, closing the street: wide, ten storeys, a lit entrance in its middle. */
 export const ARCADE = { s: LENGTH, half: HALF + 16, storeys: 10, door: { half: 7, high: 12 } };
@@ -135,13 +163,19 @@ export const DOME = {
 /** Vending machines on the pavement: tall boxes with a lit face. */
 export const VENDING: readonly { s: number; side: 1 | -1 }[] = [
 	{ s: 52, side: -1 },
-	{ s: 55, side: -1 },
+	{ s: 59.25, side: -1 },
 	{ s: 46, side: 1 },
 	{ s: 104, side: -1 }
 ];
 
 /** The noodle stall, against the right-hand wall a little way down. */
 export const STALL = { s: 70, side: 1 as const, long: 9 };
+
+/**
+ * The espresso bar, set into the ground floor of a left-hand building, between its pilasters: from
+ * `s` along the street, and how deep its room goes back from the wall.
+ */
+export const CAFE = { s: 76.5, side: -1 as const, long: 15, deep: 4.5, high: 9.75 };
 
 /** The pavement either side: how wide, and how high its top stands over the floor. */
 export const PAVEMENT = { wide: 3, high: 2 * FINE } as const;

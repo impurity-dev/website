@@ -1,14 +1,15 @@
 /**
- * The train on the elevated line: a Japanese commuter train, two cars of silver with a lit band,
- * four doors a side, long benches, straps and poles inside, and a screen over each door. It is
- * the train you arrive on (`rideAt`: in past the calm city, through the tunnel, braking into the
- * station), it leaves once you are down on the street (`departAt`), and after that it comes by
- * now and then (`trainAt`, 40 to 60 seconds apart). Its cubes are built once, centred on the
- * street; the shader carries them along the line. Pure.
+ * The train on the elevated line: a Tokyo commuter train, two cars of silver with the line's
+ * green on its doors and stripe, a dark cab face with its lamps and destination board, bogies,
+ * and gear and a pantograph on the roof; long benches, racks, straps and poles inside, and a
+ * screen over each door. It is the train you arrive on (`rideAt`: in from far off, through the
+ * tunnel, braking into the station), it leaves once you are down on the street (`departAt`), and
+ * after that it comes by now and then (`trainAt`, 40 to 60 seconds apart). Its cubes are built
+ * once, centred on the street; the shader carries them along the line. Pure.
  */
 import { Blocks, Material, type MaterialId } from '$lib/engine/voxels/town';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { FINE, FLOOR, HALF, LINE, RAIL } from './layout';
+import { FINE, FLOOR, HALF, LINE, RAIL, WIDER } from './layout';
 
 /**
  * Its measures: cars, how long, wide and high (a person's eyes stand well inside), where its
@@ -23,7 +24,7 @@ export const TRAIN = {
 	doors: [6, 18, 30, 42],
 	door: 3.75,
 	speed: 48,
-	every: [40, 60],
+	every: [14, 22],
 	first: 14
 } as const;
 
@@ -42,8 +43,11 @@ export const DOORS: readonly number[] = Array.from({ length: TRAIN.cars }, (_, c
 	TRAIN.doors.map((d) => -TRAIN_LENGTH / 2 + c * (TRAIN.car + TRAIN.gap) + d)
 ).flat();
 
-/** The door you stand by on the way in: the front car's last, which stops over the street. */
-export const YOUR_DOOR = DOORS[TRAIN.doors.length - 1];
+/**
+ * The door you stand by on the way in: the second car's first, which stops over the street. The
+ * car ahead of you is seen out of your window as the line bends.
+ */
+export const YOUR_DOOR = DOORS[TRAIN.doors.length];
 
 /** How far it is carried from where it was built when it stands at the station: your door over the street. */
 export const STOP = -YOUR_DOOR;
@@ -55,6 +59,8 @@ export const STOP = -YOUR_DOOR;
 export const RIDE = { from: LINE.start - 30, pace: 70, brake: 110 } as const;
 
 const RIDE_CRUISE = (RIDE.from - STOP - RIDE.brake) / RIDE.pace;
+/** When the brakes go on, seconds into the ride. */
+export const RIDE_BRAKES = RIDE_CRUISE;
 /** How long the ride takes, from the start of the visit's train to standing at the platform. */
 export const RIDE_SECONDS = RIDE_CRUISE + (2 * RIDE.brake) / RIDE.pace;
 
@@ -104,6 +110,24 @@ export const trainAt = (t: number): number | undefined => {
 /** Where you stand inside on the way in, by your door, as the train stands at the station (feet, `[u, y, s]`). */
 export const CARRIAGE: Vec3Tuple = [YOUR_DOOR + STOP + 2.5, TRAIN_DECK + 0.35, RAIL.s - 1.5];
 
+export const inDoor = (u: number) => DOORS.some((d) => Math.abs(u - d) < TRAIN.door / 2);
+
+/**
+ * Your own bay: by your door and on ahead of you to the car's end, one wide window with no pier
+ * to look round (where you look at the city from).
+ */
+export const yourBay = (u: number, s: number) =>
+	s < RAIL.s && u > YOUR_DOOR - 5.25 && u < YOUR_DOOR + 11;
+
+/**
+ * Whether the side `s` is window at `u` along (in the car beginning at `u0`) and `y` up: a band
+ * at eye height between the piers, and the upper half of each door. Glass fills it (`glass.ts`).
+ */
+export const windowAt = (u: number, y: number, s: number, u0: number) =>
+	yourBay(u, s)
+		? y > TRAIN_FLOOR + 3.75 && y < TRAIN_FLOOR + 10.5
+		: y > TRAIN_FLOOR + 4.5 && y < TRAIN_FLOOR + 9.75 && (inDoor(u) || (u - u0) % 6 > 1.5);
+
 /** The train, built centred over the street; the shader carries it along the line. */
 export const train = (blocks: Blocks) => {
 	const seed = 0.43;
@@ -112,21 +136,19 @@ export const train = (blocks: Blocks) => {
 	const [s0, s1] = [RAIL.s - TRAIN.half, RAIL.s + TRAIN.half];
 	const [y0, y1] = [TRAIN_FLOOR, TRAIN_FLOOR + TRAIN.high];
 	const top = y1 - FINE / 2;
-	const inDoor = (u: number) => DOORS.some((d) => Math.abs(u - d) < TRAIN.door / 2);
-	// a window: a band at eye height, between the piers, and the upper half of each door
-	const windowAt = (u: number, y: number, u0: number) =>
-		y > y0 + 4.5 && y < y0 + 9.75 && (inDoor(u) || (u - u0) % 6 > 1.5);
 	for (let c = 0; c < TRAIN.cars; c++) {
 		const u0 = -TRAIN_LENGTH / 2 + c * (TRAIN.car + TRAIN.gap);
 		const u1 = u0 + TRAIN.car;
 		for (let u = u0 + FINE / 2; u < u1; u += FINE) {
-			// the sides: silver, a lit band under the windows, the windows open, the doors their own
-			for (let y = y0 + FINE / 2; y < y1; y += FINE)
+			// the sides: silver, the line's green under the windows and over them, the windows open,
+			// the doors their own; the top row left off, so the roof's edge is rounded
+			for (let y = y0 + FINE / 2; y < y1 - FINE; y += FINE)
 				for (const s of [s0 + FINE / 2, s1 - FINE / 2]) {
-					if (windowAt(u, y, u0)) {
+					if (windowAt(u, y, s, u0)) {
 						// a door's window has a frame round it; elsewhere glass is open air
 						if (
 							inDoor(u) &&
+							!yourBay(u, s) &&
 							Math.abs(
 								Math.abs(u - DOORS.find((d) => Math.abs(u - d) < TRAIN.door / 2)!) - TRAIN.door / 2
 							) < FINE
@@ -134,9 +156,9 @@ export const train = (blocks: Blocks) => {
 							put(u, y, s, Material.TrainDoor);
 						continue;
 					}
-					const band = Math.abs(y - (y0 + 3.4)) < FINE / 2;
+					const band = Math.abs(y - (y0 + 3.4)) < FINE / 2 || Math.abs(y - (y0 + 11.25)) < FINE / 2;
 					const door = inDoor(u) && y < y0 + 10.5;
-					put(u, y, s, door ? Material.TrainDoor : band ? Material.TrainLit : Material.Train);
+					put(u, y, s, door ? Material.TrainDoor : band ? Material.TrainStripe : Material.Train);
 				}
 			// the floor and the roof, a strip of light down the middle of the ceiling
 			for (let s = s0 + FINE * 1.5; s < s1 - FINE; s += FINE) {
@@ -161,29 +183,53 @@ export const train = (blocks: Blocks) => {
 					}
 				}
 		}
-		// the ends: closed, but for the way through, a door a person goes through (the front and back too); lamps either side
-		for (const u of [u0 + FINE / 2, u1 - FINE / 2])
+		// the ends: closed, but for the way through, a door a person goes through (the front and
+		// back too). The train's own two ends are cab faces: dark glass over the stripe, the
+		// destination lit above the way, a pair of lamps low down
+		for (const u of [u0 + FINE / 2, u1 - FINE / 2]) {
+			const cab = (c === 0 && u === u0 + FINE / 2) || (c === TRAIN.cars - 1 && u === u1 - FINE / 2);
 			for (let y = y0 + FINE / 2; y < y1; y += FINE)
 				for (let s = s0 + FINE * 1.5; s < s1 - FINE; s += FINE) {
-					const way = Math.abs(s - RAIL.s) < 1.5 && y < y0 + 10.5;
-					const lamp =
-						(c === 0 && u === u0 + FINE / 2) || (c === TRAIN.cars - 1 && u === u1 - FINE / 2);
-					if (way) continue;
-					put(
-						u,
-						y,
-						s,
-						lamp && y > y0 + 6 && y < y0 + 7.5 && Math.abs(s - RAIL.s) > 2.5
-							? Material.TrainLit
-							: Material.Train
-					);
+					const off = Math.abs(s - RAIL.s);
+					if (off < 1.5 && y < y0 + 10.5) continue;
+					let m: MaterialId = Material.Train;
+					if (cab) {
+						if (y > y0 + 4.5 && y < y1 - 1.5) m = Material.TrainDark;
+						if (Math.abs(y - (y0 + 3.4)) < FINE / 2) m = Material.TrainStripe;
+						if (y > y0 + 10.5 && y < y0 + 12 && off < 2.25) m = Material.TrainLit;
+						if (y > y0 + 1.5 && y < y0 + 3 && off > 2.25 && off < 3.75) m = Material.TrainLit;
+					}
+					put(u, y, s, m);
 				}
+		}
+		// the bogies under each end, and the air conditioners on the roof
+		for (const from of [u0 + 4.5, u1 - 12])
+			for (let u = from + FINE / 2; u < from + 7.5; u += FINE)
+				for (const s of [s0 + FINE * 1.5, s1 - FINE * 1.5])
+					put(u, y0 - FINE / 2, s, Material.TrainDark);
+		for (let u = u0 + 12 + FINE / 2; u < u0 + 27; u += FINE)
+			for (let s = RAIL.s - 2.625; s < RAIL.s + 3; s += FINE)
+				put(u, y1 + FINE / 2, s, Material.TrainDark);
+		// the racks over the benches, and the ad cards under them; none across your own window
+		for (let u = u0 + 3 + FINE / 2; u < u1 - 3; u += FINE) {
+			if (inDoor(u)) continue;
+			for (const [s, inward] of [
+				[s0 + FINE * 1.5, 1],
+				[s1 - FINE * 1.5, -1]
+			] as const) {
+				if (yourBay(u, s)) continue;
+				put(u, y0 + 10.875, s + inward * FINE, Material.TrainTrim, FINE / 2);
+				if (Math.floor((u - u0) / 2.25) % 2 === 0) put(u, y0 + 10.125, s, Material.TrainStripe);
+			}
+		}
 		// a screen over each door, inside, and a pole beside it
 		for (const d of TRAIN.doors) {
 			const u = u0 + d;
 			for (const s of [s0 + FINE * 1.5, s1 - FINE * 1.5]) {
 				put(u - FINE / 2, y0 + 11.25, s, Material.TrainLit);
 				put(u + FINE / 2, y0 + 11.25, s, Material.TrainLit);
+				// but not the one that would stand in your face where you ride
+				if (u === YOUR_DOOR && s < RAIL.s) continue;
 				for (let y = y0 + FINE * 1.5; y < top - FINE; y += FINE)
 					put(
 						u + TRAIN.door / 2 + FINE,
@@ -196,6 +242,22 @@ export const train = (blocks: Blocks) => {
 		}
 	}
 };
+
+/**
+ * How the train comes together round you as you come out of the warp, in its own measures (it is
+ * already running): from your feet along the cars, floor first, each part climbing after.
+ * Mirrored in the `town` vertex shader (a test keeps the numbers equal).
+ */
+export const TRAIN_BUILD = { hold: 0.6, spread: 50, climb: 14 } as const;
+
+/** Where your feet are in the train as its cubes are laid, along it. */
+export const SEAT_U = CARRIAGE[0] - STOP;
+
+/** When a cube of the train at `[u, y]`, as laid, comes in: seconds into the arrival's build. */
+export const trainBuiltAt = (u: number, y: number) =>
+	TRAIN_BUILD.hold +
+	Math.abs(u - SEAT_U) / TRAIN_BUILD.spread +
+	Math.max(0, y - TRAIN_DECK) / TRAIN_BUILD.climb;
 
 /** The tunnel's lamps: how far apart along it (`station.ts` lays one every twelve fine cubes), how far a lamp's light reaches, and the share that stutter. */
 export const LAMPS = { every: 12 * FINE, reach: 2.6, dying: 0.3 } as const;
@@ -228,7 +290,7 @@ export const DOORWAY: Vec3Tuple = [YOUR_DOOR + STOP, TRAIN_DECK + 0.35, PLATFORM
  * hangs from; `angle`: how far it comes down (its nose then on the ground); the seconds it
  * takes to come in, and to fall.
  */
-const WRECK_OFFSET = -25.25;
+const WRECK_OFFSET = -25.25 - WIDER;
 export const WRECK = {
 	offset: WRECK_OFFSET,
 	from: WRECK_OFFSET + 70,

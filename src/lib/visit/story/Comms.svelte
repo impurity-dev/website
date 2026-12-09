@@ -5,6 +5,7 @@
 	import { ButlerIcon } from '$lib/kit/butler/ui';
 	import { SWEEP, SWEEP_PERIOD, sightAt } from '$lib/kit/stealth';
 	import { SPEAKERS } from './script';
+	import Conductor from './Conductor.svelte';
 	import { story } from './story';
 
 	type Props = {
@@ -12,8 +13,10 @@
 		onrun: (command: string) => void;
 		/** For putting a tip away. */
 		commands: Sends<OpeningCommands>;
+		/** The conductor's speaker is to be heard. */
+		onvoice: (sound: 'pa' | 'babble') => void;
 	};
-	let { onrun, commands }: Props = $props();
+	let { onrun, commands, onvoice }: Props = $props();
 
 	/** Characters a second as a message comes in. */
 	const TYPE_SPEED = 75;
@@ -66,84 +69,99 @@
 	});
 </script>
 
-{#if message && speaker}
-	<aside class="comms {message.who}" class:tip={!active} aria-label="crew channel">
-		<div class="head">
-			<span class="live" aria-hidden="true"></span>
-			<b>{speaker.name}</b>
-			<span class="role">{speaker.role}</span>
-			{#if active}{:else}
+<div class="channel" class:announcing={$story.announcement}>
+	{#if $story.announcement}
+		<Conductor text={$story.announcement} {onvoice} />
+	{/if}
+	{#if message && speaker}
+		<aside class="comms {message.who}" class:tip={!active} aria-label="crew channel">
+			<div class="head">
+				<span class="live" aria-hidden="true"></span>
+				<b>{speaker.name}</b>
+				<span class="role">{speaker.role}</span>
+				{#if active}{:else}
+					<button
+						type="button"
+						class="plain"
+						onclick={() => commands.dispatch('opening.dismissTip', {})}>dismiss ✕</button
+					>
+				{/if}
+			</div>
+			<div class="body">
+				{#if message.who === 'butler' || message.who === 'overrun'}
+					<!-- WINSLOW: his icon, the one on the recruiting software's screen -->
+					<div class="butler-face" aria-hidden="true">
+						<ButlerIcon overrun={message.who === 'overrun'} size="2.6rem" />
+					</div>
+				{:else if message.who !== 'system' && message.who !== 'attendant'}
+					<div class="face" aria-hidden="true">
+						<Portrait pupil={2.4} />
+						<svg viewBox="0 0 200 240" class="hood">
+							<path
+								d="M100 6C46 6 28 52 30 108C31 138 24 156 10 176L58 168C48 140 46 120 48 96C52 56 72 40 100 40C128 40 148 56 152 96C154 120 152 140 142 168L190 176C176 156 169 138 170 108C172 52 154 6 100 6Z"
+							/>
+						</svg>
+					</div>
+				{/if}
+				<p aria-hidden="true">{message.text.slice(0, typed)}<i class="caret">▌</i></p>
+				<p class="spoken" role="status">{speaker.name}: {message.text}</p>
+			</div>
+			{#if drilling}
+				{@const sight = sightAt(sweep)}
+				<div class="sweep {sight}">
+					<div class="bar" aria-hidden="true">
+						<span class="safe" style:width={share(SWEEP.clear)}></span>
+						<span class="warn" style:width={share(SWEEP.turning)}></span>
+						<span class="danger" style:width={share(SWEEP.sweeping)}></span>
+						<i style:left={share(sweep)}></i>
+					</div>
+					<strong role="status">{SIGHT[sight]}</strong>
+				</div>
+			{/if}
+			{#if $story.quick}
+				<!-- the fall: the word to type before what is coming lands, and the time draining -->
+				<div class="quick" role="status">
+					<strong>TYPE: {$story.quick.word}</strong>
+					<div class="drain" aria-hidden="true">
+						<span style:width="{($story.quick.left / $story.quick.seconds) * 100}%"></span>
+					</div>
+				</div>
+			{/if}
+			{#if $story.choices}
+				<!-- the chase: a way to run each, or type your own -->
+				<div class="ways">
+					{#each $story.choices as choice (choice)}
+						<button type="button" class="run" onclick={() => onrun(choice)}>&gt; {choice}</button>
+					{/each}
+				</div>
+			{:else if $story.command ?? $story.suggest}
 				<button
 					type="button"
-					class="plain"
-					onclick={() => commands.dispatch('opening.dismissTip', {})}>dismiss ✕</button
+					class="run"
+					onclick={() => onrun(($story.command ?? $story.suggest)!)}
 				>
+					&gt; {$story.command ?? $story.suggest}
+					<span>or type {$story.command ? 'it' : 'your own'}</span>
+				</button>
 			{/if}
-		</div>
-		<div class="body">
-			{#if message.who === 'butler' || message.who === 'overrun'}
-				<!-- WINSLOW: his icon, the one on the recruiting software's screen -->
-				<div class="butler-face" aria-hidden="true">
-					<ButlerIcon overrun={message.who === 'overrun'} size="2.6rem" />
-				</div>
-			{:else if message.who !== 'system' && message.who !== 'attendant'}
-				<div class="face" aria-hidden="true">
-					<Portrait pupil={2.4} />
-					<svg viewBox="0 0 200 240" class="hood">
-						<path
-							d="M100 6C46 6 28 52 30 108C31 138 24 156 10 176L58 168C48 140 46 120 48 96C52 56 72 40 100 40C128 40 148 56 152 96C154 120 152 140 142 168L190 176C176 156 169 138 170 108C172 52 154 6 100 6Z"
-						/>
-					</svg>
-				</div>
-			{/if}
-			<p aria-hidden="true">{message.text.slice(0, typed)}<i class="caret">▌</i></p>
-			<p class="spoken" role="status">{speaker.name}: {message.text}</p>
-		</div>
-		{#if drilling}
-			{@const sight = sightAt(sweep)}
-			<div class="sweep {sight}">
-				<div class="bar" aria-hidden="true">
-					<span class="safe" style:width={share(SWEEP.clear)}></span>
-					<span class="warn" style:width={share(SWEEP.turning)}></span>
-					<span class="danger" style:width={share(SWEEP.sweeping)}></span>
-					<i style:left={share(sweep)}></i>
-				</div>
-				<strong role="status">{SIGHT[sight]}</strong>
-			</div>
-		{/if}
-		{#if $story.quick}
-			<!-- the fall: the word to type before what is coming lands, and the time draining -->
-			<div class="quick" role="status">
-				<strong>TYPE: {$story.quick.word}</strong>
-				<div class="drain" aria-hidden="true">
-					<span style:width="{($story.quick.left / $story.quick.seconds) * 100}%"></span>
-				</div>
-			</div>
-		{/if}
-		{#if $story.choices}
-			<!-- the chase: a way to run each, or type your own -->
-			<div class="ways">
-				{#each $story.choices as choice (choice)}
-					<button type="button" class="run" onclick={() => onrun(choice)}>&gt; {choice}</button>
-				{/each}
-			</div>
-		{:else if $story.command ?? $story.suggest}
-			<button type="button" class="run" onclick={() => onrun(($story.command ?? $story.suggest)!)}>
-				&gt; {$story.command ?? $story.suggest}
-				<span>or type {$story.command ? 'it' : 'your own'}</span>
-			</button>
-		{/if}
-	</aside>
-{/if}
+		</aside>
+	{/if}
+</div>
 
 <style>
-	.comms {
-		--tone: #ffb454;
+	/* the top left: the conductor over the crew, one under the other */
+	.channel {
 		position: absolute;
 		top: 3.6rem;
 		left: 0.75rem;
 		z-index: 12;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
 		width: min(27rem, calc(100% - 1.5rem));
+	}
+	.comms {
+		--tone: #ffb454;
 		border: 1px solid var(--tone);
 		border-left-width: 3px;
 		background: rgb(5 7 9 / 0.9);
@@ -348,9 +366,15 @@
 	}
 	/* narrow screens: the HUD has the top edge */
 	@media (max-width: 760px) {
-		.comms {
+		.channel {
 			top: 7.2rem;
+		}
+		.comms {
 			font-size: 0.74rem;
+		}
+		/* no room for two voices: while the conductor speaks, the crew's words wait */
+		.announcing .comms .body {
+			display: none;
 		}
 		.face {
 			display: none;

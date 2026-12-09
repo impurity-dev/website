@@ -16,11 +16,19 @@ import {
 	PORTAL_TIMING,
 	sampleTransition,
 	TIMING,
+	TRIP,
+	tunnelAt,
+	WARP_FOV,
+	WARP_IN,
 	type TransitionPlan
 } from '$lib/engine/scene/transition';
 import { NO_WORMHOLE, Wormhole } from '$lib/engine/scene/wormhole';
 import type { ShaderManager } from '$lib/engine/shaders/manager';
 import type { Events } from '../messages';
+import { DisposableManager } from '$lib/engine/shared/disposable';
+
+/** The longest step the way in takes in one frame, so a hitch never skips the tunnel. */
+const MAX_STEP = 0.1;
 
 /** What is left of a trip through a door when it is skipped: the last settling in. */
 const SKIPPED_TAIL = 0.25;
@@ -57,9 +65,12 @@ export type TravelHost = {
 };
 
 export class Traveller {
+	private readonly disposable = new DisposableManager();
 	private readonly wormhole: Wormhole;
 	private jump: Jump | undefined;
 	private queued: string | undefined;
+	/** The way into the world: seconds into the tunnel, and the realm waiting at its end. */
+	private inbound: { elapsed: number; realm: Realm; lit: boolean } | undefined;
 
 	constructor(
 		{ scene, shaders }: { scene: SceneContext; shaders: ShaderManager },
@@ -67,12 +78,59 @@ export class Traveller {
 		private readonly events: Announces<Pick<Events, 'world.travelling' | 'world.arrived'>>
 	) {
 		this.wormhole = new Wormhole({ scene, shaders });
+		this.disposable.add(this.wormhole);
 	}
 
 	/** The trip under way, if any. */
 	get trip(): Readonly<Jump> | undefined {
 		return this.jump;
 	}
+
+	/** In the tunnel on the way into the world, with nothing of it shown yet. */
+	get emerging(): boolean {
+		return !!this.inbound && !this.inbound.lit;
+	}
+
+	/**
+	 * The way into the world: only the voxel tunnel, with `realm` at its end. The realm is held
+	 * unmade, not put away: it must go on running (the train you arrive on is already moving).
+	 */
+	warpIn = (realm: Realm) => {
+		if (this.jump || this.inbound) return;
+		this.inbound = { elapsed: 0, realm, lit: false };
+		this.host.hidden();
+	};
+
+	/**
+	 * One frame of the way in, round `pose`: the lens to see it through, and whether the light
+	 * has just filled the view (the realm is shown again, to be built). Nothing when not on it.
+	 */
+	emerge = (delta: number, pose: Pose, fov: number) => {
+		const inbound = this.inbound;
+		if (!inbound) return undefined;
+		inbound.elapsed += Math.min(MAX_STEP, delta);
+		const { elapsed, realm } = inbound;
+		const arrived = !inbound.lit && elapsed >= WARP_IN.cut;
+		if (arrived) inbound.lit = true;
+		else if (!inbound.lit) realm.build?.(0, pose.position);
+		const done = elapsed >= WARP_IN.total;
+		realm.dry?.(!done);
+		const tint = getLocation(realm.id)?.accent ?? realm.theme.accent;
+		const tunnel = tunnelAt(WARP_IN.start + elapsed);
+		this.wormhole.update(delta, done ? NO_WORMHOLE : { ...tunnel, tint }, pose);
+		const settle = Math.max(0, (elapsed - WARP_IN.cut) / (TRIP.total - TRIP.cut));
+		const eased = 1 - (1 - Math.min(1, settle)) ** 3;
+		if (done) this.inbound = undefined;
+		return { fov: done ? fov : WARP_FOV + (fov - WARP_FOV) * eased, arrived };
+	};
+
+	/** Give up the way in: the world is simply there. */
+	private surface = () => {
+		const inbound = this.inbound;
+		if (inbound && !inbound.lit) inbound.realm.build?.(undefined, [0, 0, 0]);
+		inbound?.realm.dry?.(false);
+		this.inbound = undefined;
+	};
 
 	/** Forget the trip (the camera has left it, or is being torn down). */
 	end = () => {
@@ -81,6 +139,7 @@ export class Traveller {
 
 	/** Give up the trip where it is: nothing queued, and no tunnel left on screen. */
 	abort = (pose: Pose) => {
+		this.surface();
 		this.jump = undefined;
 		this.queued = undefined;
 		this.wormhole.update(0, NO_WORMHOLE, pose);
@@ -99,6 +158,8 @@ export class Traveller {
 			return;
 		}
 		if (to === from) return;
+		// asked on the way in: out of the tunnel first
+		this.surface();
 		const pose = camera.head();
 		const stand = to === this.host.hub() ? this.host.standing() : undefined;
 		const plan: TransitionPlan = {
@@ -109,7 +170,7 @@ export class Traveller {
 			lens: { from: from.fov ?? BASE_FOV, to: to.fov ?? BASE_FOV },
 			color: getLocation(to.id)?.accent ?? to.theme.accent,
 			// between realms that can come undone, a door is walked through
-			portal: !stand && !!from.chaos && !!to.chaos && !this.host.reduced(),
+			portal: !!from.chaos && !!to.chaos && !this.host.reduced(),
 			direction: from === this.host.hub() ? 'in' : 'out'
 		};
 		this.host.setOff();
@@ -161,6 +222,8 @@ export class Traveller {
 			if (jump.swapped) jump.to.chaos?.(frame.chaos, plan.entry.position, 0);
 			else if (!jump.hidden) jump.from.chaos?.(frame.chaos, from, frame.push);
 		}
+		// the tunnel is still falling away round us as the new place is shown
+		if (jump.swapped) jump.to.dry?.(!frame.done && !!frame.tunnel?.amount);
 		this.wormhole.update(
 			delta,
 			frame.tunnel ? { ...frame.tunnel, tint: plan.color } : NO_WORMHOLE,
@@ -181,5 +244,5 @@ export class Traveller {
 		return next && next !== (this.host.current()?.id ?? HUB_ID) ? next : undefined;
 	};
 
-	dispose = () => this.wormhole.dispose();
+	dispose = () => this.disposable.dispose();
 }

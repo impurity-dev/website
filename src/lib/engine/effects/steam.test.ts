@@ -34,7 +34,7 @@ describe('steam', () => {
 			options
 		});
 		const material = (plume as unknown as { material: Record<string, unknown> }).material;
-		expect(material).toMatchObject({ blendMode: 'additive', depthWrite: false });
+		expect(material).toMatchObject({ blendMode: 'alpha', depthWrite: false });
 		plume.update(0.5);
 		expect(setShaderFloat).toHaveBeenCalledWith(material, 'time', 0.5);
 		plume.setActive(false);

@@ -12,6 +12,15 @@ import {
 	type Stand
 } from '$lib/visit/street';
 
+/** Something said over the train's speaker: when, in seconds into its beat. */
+export type Announcement = { at: number; text: string };
+
+/** Seconds an announcement stays up. */
+export const ANNOUNCED = 9;
+
+/** Who makes them. */
+export const CONDUCTOR = { name: 'CONDUCTOR', role: 'over the train’s speaker' } as const;
+
 /** `butler`: WINSLOW, the recruiter's AI butler; `overrun`: WINSLOW once the eye has turned and has hold of him. */
 export type Speaker = 'vesper' | 'orin' | 'system' | 'butler' | 'overrun' | 'attendant';
 
@@ -30,9 +39,11 @@ export type BeatId =
 	| 'roam'
 	| 'arcade'
 	| 'leave'
+	| 'stare'
 	| 'stir'
 	| 'notice'
 	| 'seen'
+	| 'turned'
 	| 'chase1'
 	| 'chase2'
 	| 'chase3'
@@ -59,6 +70,8 @@ export type Place = 'hub' | 'safehouse' | 'arcade';
 
 export type Beat = {
 	id: BeatId;
+	/** What the conductor says while it plays. */
+	announces?: readonly Announcement[];
 	who: Speaker;
 	text: string;
 	place: Place;
@@ -111,8 +124,8 @@ const LEG_LINES: Record<
 		text: 'A train, coming out of the wall over the arches. The arches are not holding. Neither am I.',
 		look: 'wreck',
 		landed: [
-			'the front car comes off its rail and down, nose first, onto the ground in front of you.',
-			'it hangs there from the car behind, still in the tunnel. its doors have burst open, all the way up.'
+			'the arches go out from under the train. its front car comes off its rail and tips, nose first, toward the ground in front of you.',
+			'it hangs from the car behind, still in the tunnel, and it is still coming down.'
 		]
 	},
 	chase5: {
@@ -122,7 +135,7 @@ const LEG_LINES: Record<
 };
 
 /** The beats of the tutorial itself (a bare `skip` in one of them plays the turn quickly). */
-export const TUTORIAL: readonly BeatId[] = ['ride', 'platform', 'roam', 'arcade', 'leave'];
+export const TUTORIAL: readonly BeatId[] = ['ride', 'platform', 'roam', 'arcade', 'leave', 'stare'];
 
 /** How much quicker the turn plays when the tutorial is skipped: about 3 s in all. */
 export const HURRIED = 0.24;
@@ -188,6 +201,16 @@ export const BEATS: readonly Beat[] = [
 		text: "Uplink holding. We are inside the candidate's system, on the last train in, the city going by the windows. The next stop is ours.",
 		place: 'hub',
 		station: 'carriage',
+		announces: [
+			{
+				at: 5,
+				text: 'Good evening. This is the last service tonight, calling at IRIS-MAE only.'
+			},
+			{
+				at: 25,
+				text: 'Next stop, IRIS-MAE. IRIS-MAE. For the arcade, please alight here. The doors will open on your side.'
+			}
+		],
 		after: RIDE_SECONDS + 0.6,
 		skips: 'roam'
 	},
@@ -198,6 +221,12 @@ export const BEATS: readonly Beat[] = [
 		text: 'IRIS-MAE. The doors are open, and the street is down the stairs. Do mind the gap: cd street.',
 		place: 'hub',
 		station: 'doorway',
+		announces: [
+			{
+				at: 0.5,
+				text: 'IRIS-MAE. This is IRIS-MAE. The arcade is down the stairs and along the street.'
+			}
+		],
 		command: 'cd street',
 		after: 45,
 		skips: 'roam'
@@ -235,6 +264,17 @@ export const BEATS: readonly Beat[] = [
 			'over the doors, a dome camera. it was looking across the street when you went in. it is looking at you.',
 			'high on the wall, 見 has stopped flickering. it is lit steady now, and not quite the colour it was.'
 		],
+		after: 5
+	},
+	// you turn round: everyone on the street has stopped, and is looking at you
+	{
+		id: 'stare',
+		who: 'butler',
+		text: 'Everyone has stopped walking. I would not meet their eyes.',
+		place: 'hub',
+		station: 'out',
+		look: 'folk',
+		aside: ['down the whole street, nobody moves. every face is turned to you.'],
 		after: 5
 	},
 	// a few paces down the street: the music skips, the sign nearest the tower dims toward red
@@ -275,6 +315,22 @@ export const BEATS: readonly Beat[] = [
 		after: 3.5,
 		turn: true
 	},
+	// and the people on it go with it
+	{
+		id: 'turned',
+		who: 'system',
+		text: 'PROCESSES HIJACKED. They are not theirs any more.',
+		place: 'hub',
+		station: 'out',
+		look: 'folk',
+		sight: 'sweeping',
+		aside: [
+			'their faces stutter, and split. arms go long and keep going.',
+			'every one of them takes a step toward you.'
+		],
+		after: 4.5,
+		turn: true
+	},
 	// the chase: a leg at a time, a way of your choosing each, to the shutter at the shut end
 	...LEGS.map((leg, i): Beat => ({
 		id: leg.id,
@@ -299,7 +355,7 @@ export const BEATS: readonly Beat[] = [
 		command: 'cd shutter',
 		aside: [
 			'the shutter buckles outward and is gone, and the building behind it goes after it.',
-			'past the barrier the street just ends: a sheer drop into the city, and the city is moving.'
+			'the barrier goes with it. at your feet the street just ends: a drop, and far down, a black hole turning.'
 		],
 		after: 14,
 		turn: true

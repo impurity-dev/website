@@ -1,13 +1,16 @@
 /**
- * The street, where a new arrival may wander before anything notices them: three spots to
- * walk to, something to read at each, things to look at, the arcade at one end and a shutter
+ * The street, where a new arrival may wander before anything notices them: a few spots to
+ * walk to, shady alleys off it, something to read at each, things to look at, the arcade at one end and a shutter
  * down across the other, with no way out. A place like any other (`kit/explore`): this
  * is only what is in it.
  */
 import type { PlaceDef, Thing } from '$lib/kit/explore';
 
-export const SPOTS = ['mouth', 'stall', 'door'] as const;
+export const SPOTS = ['mouth', 'stall', 'cafe', 'alley', 'backalley', 'door'] as const;
 export type Spot = (typeof SPOTS)[number];
+
+/** The spots at the side alleys: walked to only by someone who looks for them. */
+const ALLEY_SPOTS: readonly Spot[] = ['alley', 'backalley'];
 
 /** What the head can be turned to in the street: a spot, or a thing seen from anywhere. */
 export const LOOKS = [
@@ -20,7 +23,10 @@ export const LOOKS = [
 	'rail',
 	'shutter',
 	'cook',
+	'barista',
+	'machine',
 	'people',
+	'dogs',
 	'eye'
 ] as const;
 export type LookId = (typeof LOOKS)[number];
@@ -55,6 +61,38 @@ const THINGS: readonly Thing<Spot>[] = [
 		]
 	},
 	{
+		id: 'espresso.txt',
+		spot: 'cafe',
+		aim: 'cafe',
+		look: 'the espresso bar’s card, in a brass stand on the counter.',
+		text: [
+			'CAFFÈ NOTTURNO · SINCE BEFORE THE RAIN',
+			'ristretto · espresso · macchiato · cappuccino · affogato',
+			'pulled once. no retries.'
+		]
+	},
+	{
+		id: 'wall.txt',
+		spot: 'alley',
+		aim: 'alley',
+		look: 'chalk and marker on the brick at the alley’s mouth.',
+		text: [
+			'NO PHOTOS · NO NAMES',
+			'under it, in another hand: it already has yours',
+			'a tally of marks. the last one starts high, and is dragged down to the ground'
+		]
+	},
+	{
+		id: 'notice.txt',
+		spot: 'backalley',
+		aim: 'backalley',
+		look: 'a notice pasted beside the lit back door, curling in the damp.',
+		text: [
+			'REPAIRS · MEMORY, SECOND HAND, TESTED',
+			'knock twice. if the light goes out, do not knock again.'
+		]
+	},
+	{
 		id: 'hours.txt',
 		spot: 'door',
 		aim: 'door',
@@ -84,7 +122,10 @@ const THINGS: readonly Thing<Spot>[] = [
 		look: 'vending machines, lit and humming. a can drops in one. nobody is there.'
 	},
 	{ id: 'wires', look: 'wires slung roof to roof, thick with years of other wires.' },
-	{ id: 'rail', look: 'an elevated rail crosses the far end, over an alley. the line is quiet.' },
+	{
+		id: 'rail',
+		look: 'an elevated rail crosses the far end, a storey up. every little while a train goes over, and its windows light the whole road.'
+	},
 	{
 		id: 'shutter',
 		look: 'a steel shutter rolled down across the end of the street, a barrier striped before it. ROAD CLOSED, in two languages. nobody has opened it in a long time.'
@@ -95,9 +136,24 @@ const THINGS: readonly Thing<Spot>[] = [
 		look: 'the cook ladles broth without looking up. the steam takes the light from every sign.'
 	},
 	{
+		id: 'barista',
+		spot: 'cafe',
+		look: 'the barista knocks out the grounds and levels the next dose, in no hurry at all.'
+	},
+	{
+		id: 'machine',
+		spot: 'cafe',
+		look: 'a brass lever machine, domed and polished, older than anything else in the street.'
+	},
+	{
 		id: 'people',
 		names: ['passers-by', 'crowd'],
-		look: 'a few people out in the rain, under clear umbrellas with lit rims. nobody hurries.'
+		look: 'people going by in the rain, under clear umbrellas with lit rims. nobody meets your eye.'
+	},
+	{
+		id: 'dogs',
+		names: ['dog', 'robot'],
+		look: 'dogs on leads and off them, and two of bare metal. the metal ones keep stopping at the dark alley, and staring in. by the stall, a brown one waits to be noticed.'
 	},
 	{
 		id: 'eye',
@@ -111,16 +167,35 @@ export const STREET: PlaceDef<Spot> = {
 	root: '/mnt/street',
 	spots: SPOTS,
 	start: 'mouth',
-	called: { mouth: 'the shut end of the street', door: "the arcade's door" },
+	called: {
+		mouth: 'the shut end of the street',
+		cafe: 'the espresso bar',
+		alley: 'the alley’s mouth',
+		backalley: 'the back alley',
+		door: "the arcade's door"
+	},
 	views: {
 		mouth:
 			'the shut end of the street: the shutter down behind you, the street running on to the arcade’s light.',
 		stall:
 			'a noodle stall under a striped awning, steam curling off the pot, stools along the counter.',
+		cafe: 'an old Italian espresso bar: dark wood, a marble counter, a brass machine breathing steam under a green awning.',
+		alley:
+			'an alley with no light in it at all. three steps in, there is nothing. your eyes keep trying, and then something far back blinks.',
+		backalley:
+			'a back alley, dripping. at its end a door with a light on behind it, and no handle on this side.',
 		door: 'IRIS’s glass doors, warm light behind them and a jingle leaking out.'
 	},
 	things: THINGS,
-	aliases: { '..': 'mouth', '/': 'mouth', '~': 'mouth', start: 'mouth' },
+	aliases: {
+		'..': 'mouth',
+		'/': 'mouth',
+		'~': 'mouth',
+		start: 'mouth',
+		coffee: 'cafe',
+		caffe: 'cafe',
+		espresso: 'cafe'
+	},
 	ways: [
 		{
 			words: ['arcade', 'iris'],
@@ -149,7 +224,10 @@ export const STREET: PlaceDef<Spot> = {
 		if (!visit.listed && !visit.visited.length) return 'ls';
 		const file = THINGS.find((t) => t.spot === here && t.text);
 		if (here !== 'mouth' && file && !visit.read.includes(file.id)) return `cat ${file.id}`;
-		const next = SPOTS.find((s) => s !== here && s !== 'mouth' && !visit.visited.includes(s));
+		// the alleys are there to be found: never led into
+		const next = SPOTS.find(
+			(s) => s !== here && s !== 'mouth' && !ALLEY_SPOTS.includes(s) && !visit.visited.includes(s)
+		);
 		return next && next !== 'door' ? `cd ${next}` : 'cd arcade';
 	}
 };

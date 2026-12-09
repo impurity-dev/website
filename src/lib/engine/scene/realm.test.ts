@@ -38,6 +38,14 @@ describe('realm helpers', () => {
 		expect(scene.clearColor).toBe(clear);
 		expect(scene.clearColor).toEqual({ r: 0.4, g: 0.5, b: 0.6, a: 1 });
 		expect(scene.fog).toBe(fog);
-		expect(fog).toMatchObject({ density: 0.01, color: [0.1, 0.2, 0.3] });
+		expect(fog).toMatchObject({ density: 0.01, color: [0.1, 0.2, 0.3], end: 0 });
+		applyTheme(scene, {
+			accent: [1, 0, 0],
+			fogColor: [0.1, 0.2, 0.3],
+			fogDensity: 0.01,
+			clearColor: [0.4, 0.5, 0.6],
+			banks: 1
+		});
+		expect(fog.end).toBe(1);
 	});
 });

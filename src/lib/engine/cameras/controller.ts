@@ -9,6 +9,7 @@ import {
 	type Pose
 } from './director';
 import { framed } from './head';
+import { DisposableManager } from '../shared/disposable';
 
 /** Babylon.js UniversalCamera defaults. */
 export const CAMERA_NEAR = 1;
@@ -56,15 +57,26 @@ export class CameraController {
 		return this.drag !== undefined;
 	}
 
+	/** What this attachment to a canvas holds: its listeners, each let go with it. */
+	private attached = new DisposableManager();
+
 	attach = (canvas: HTMLCanvasElement) => {
 		this.detach();
 		this.canvas = canvas;
-		canvas.addEventListener('pointerdown', this.onPointerDown);
-		canvas.addEventListener('pointermove', this.onPointerMove);
-		canvas.addEventListener('pointerup', this.onPointerUp);
-		canvas.addEventListener('pointercancel', this.onPointerUp);
-		canvas.addEventListener('pointerleave', this.onPointerLeave);
-		canvas.addEventListener('wheel', this.onWheel, { passive: false });
+		const listen = <K extends keyof HTMLElementEventMap>(
+			type: K,
+			handler: (event: HTMLElementEventMap[K]) => void,
+			options?: AddEventListenerOptions
+		) => {
+			canvas.addEventListener(type, handler, options);
+			this.attached.addSubscriber(() => canvas.removeEventListener(type, handler));
+		};
+		listen('pointerdown', this.onPointerDown);
+		listen('pointermove', this.onPointerMove);
+		listen('pointerup', this.onPointerUp);
+		listen('pointercancel', this.onPointerUp);
+		listen('pointerleave', this.onPointerLeave);
+		listen('wheel', this.onWheel, { passive: false });
 		canvas.style.cursor = 'grab';
 		canvas.style.touchAction = 'none';
 	};
@@ -206,14 +218,7 @@ export class CameraController {
 	};
 
 	private detach = () => {
-		const canvas = this.canvas;
-		if (!canvas) return;
-		canvas.removeEventListener('pointerdown', this.onPointerDown);
-		canvas.removeEventListener('pointermove', this.onPointerMove);
-		canvas.removeEventListener('pointerup', this.onPointerUp);
-		canvas.removeEventListener('pointercancel', this.onPointerUp);
-		canvas.removeEventListener('pointerleave', this.onPointerLeave);
-		canvas.removeEventListener('wheel', this.onWheel);
+		this.attached.dispose();
 		this.canvas = undefined;
 		this.drag = undefined;
 	};

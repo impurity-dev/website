@@ -36,6 +36,7 @@ flowchart TD
 - A lesson is judged by what was done in the room; done out of turn it counts.
 - The attendant (VESPER, unnamed) gives `hint:` after `NUDGE_SECONDS` quiet or `STUMBLES` lines
   not understood. Never over QUORUM's vote.
+- A rack of power gloves on the counter (`take glove`): used in the chase.
 - Each lesson prints a ticket; tickets buy a pin (`Pocket.svelte` shows them).
 - QUORUM's vote rehearses later challenges: a slow clock (`QUORUM_SECONDS`) that lapses as a
   skip, never a failure.

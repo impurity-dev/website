@@ -5,7 +5,7 @@
  */
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { walkThrough, type LegKind, type Speeds } from './legs';
-import { createMesh, type Mesh } from './mesh';
+import { Mesh } from './mesh';
 import type { Ground } from './traveller';
 
 export type Waypoint = {
@@ -44,7 +44,7 @@ export const layout = <Id extends string>(table: Table<Id>): Layout<Id> => {
 	const ids = Object.keys(table.waypoints) as Id[];
 	const known = new Set<string>(ids);
 	const waypoint = (id: string) => table.waypoints[id as Id];
-	const mesh = createMesh(
+	const mesh = new Mesh(
 		table.ways.map((way) => {
 			for (const end of [way.from, way.to])
 				if (!known.has(end)) throw new Error(`a way runs to '${end}', which is not a waypoint`);

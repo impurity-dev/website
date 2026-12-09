@@ -45,8 +45,6 @@ export const Material = {
 	Cloth: 18,
 	Hair: 19,
 	Brolly: 20,
-	/** The arcade's doors: drawn only once they have shut (`marks.x`), sliding in from the sides. */
-	Doors: 21,
 	/** A dome camera's lens, looking one way until it turns to you (`marks.y`), then the other. */
 	LensAway: 22,
 	LensToward: 23,
@@ -62,9 +60,53 @@ export const Material = {
 	TrainSeat: 29,
 	TrainTrim: 30,
 	/** What the city throws at you in the fall: a slab of it, flung end over end (`hurl`). */
-	Hurl: 31
+	Hurl: 31,
+	/** The train's line colour, and its dark parts (cab glass, wheels, the gear on its roof). */
+	TrainStripe: 32,
+	TrainDark: 33,
+	/** A tail lamp: small, red, steady. */
+	TailLight: 34,
+	/** Paved ground between buildings, with pools of coloured light lying on it. */
+	Ground: 35,
+	/** A tree's crown: green, or in blossom. */
+	Leaf: 36,
+	/** A lit advert, its picture always moving. */
+	Billboard: 37,
+	/** Circuit board: dark substrate, copper traces across it with light running along them. */
+	Board: 38,
+	/** A chip's black package. */
+	Chip: 39,
+	/** Gold: pins and contacts. */
+	Gold: 40,
+	/** A lamp on the clock: lights in its turn, by its seed's place in the cycle. */
+	Clock: 41,
+	/** The espresso bar's: polished dark wood, veined marble, brass, a green awning, a steady lamp. */
+	Wood: 42,
+	Marble: 43,
+	Brass: 44,
+	Canvas: 45,
+	Amber: 46,
+	/** Eyes far back in the dark alley: open now and then, and wide once the world has turned. */
+	Watching: 47,
+	/** The dark that no light reaches. */
+	Void: 48,
+	/** The dark alley's own dark, reaching out: grown like a tentacle once the world has turned. */
+	Gloom: 49,
+	/** A tentacle out of a hole in the road (`visit/street/holes.ts`): it rises and writhes. */
+	Grasp: 50,
+	/** The rim of the black hole under the street (`visit/street/void.ts`): it wheels round it. */
+	Debris: 51
 } as const;
 export type MaterialId = (typeof Material)[keyof typeof Material];
+
+/** Added to a cube's material when it is aboard the train: whatever it is, it is carried with it. */
+export const ABOARD = 64;
+
+/**
+ * Added too for a person who is turning: the first column's `w` is then how hard they glitch,
+ * and the street's heaving and falling leaves them whole.
+ */
+export const FOLK = 128;
 
 export type Block = {
 	/** Centre of the cube. */
@@ -76,6 +118,10 @@ export type Block = {
 	along: number;
 	/** The same for every cube of one building, so it keeps its own tone and time. */
 	seed: number;
+	/** Turned about the upright from its frame's x toward its z (radians): along a curve. */
+	turn?: number;
+	/** Carried with the train, whatever it is made of (`ABOARD`). */
+	aboard?: boolean;
 };
 
 /** A cube is drawn a little smaller than its slot, so the grid shows. */
@@ -103,10 +149,11 @@ export class Blocks {
 	) {
 		// a cube fills a slot of its own size's grid, so its centre is half a step in: a fine
 		// cube's faces then fall on a coarse one's, and cubes laid at half steps land exactly
-		if (this.keepOut?.(x, y, z)) return;
 		const snap = (v: number, o: number) => (Math.floor((v - o) / size + 1e-6) + 0.5) * size + o;
 		const [ox, oy, oz] = this.origin;
 		const [sx, sy, sz] = [snap(x, ox), snap(y, oy), snap(z, oz)];
+		// judged where the cube will stand, not where it was asked for
+		if (this.keepOut?.(sx, sy, sz)) return;
 		const key = `${size}:${sx},${sy},${sz}`;
 		if (this.seen.has(key)) return;
 		this.seen.add(key);
@@ -145,9 +192,20 @@ export const packBlocks = (blocks: readonly Block[], frame: Frame = WORLD_FRAME)
 		const o = i * 16;
 		const size = b.size * BLOCK_FILL;
 		const at = frame.at(b.at);
-		matrices.set([frame.x[0] * size, frame.x[1] * size, frame.x[2] * size, b.along], o);
+		let [x, z] = [frame.x, frame.z];
+		if (b.turn) {
+			const [c, s] = [Math.cos(b.turn), Math.sin(b.turn)];
+			[x, z] = [
+				[x[0] * c + z[0] * s, 0, x[2] * c + z[2] * s],
+				[z[0] * c - x[0] * s, 0, z[2] * c - x[2] * s]
+			];
+		}
+		matrices.set([x[0] * size, x[1] * size, x[2] * size, b.along], o);
 		matrices.set([0, size, 0, b.seed], o + 4);
-		matrices.set([frame.z[0] * size, frame.z[1] * size, frame.z[2] * size, b.material], o + 8);
+		matrices.set(
+			[z[0] * size, z[1] * size, z[2] * size, b.material + (b.aboard ? ABOARD : 0)],
+			o + 8
+		);
 		matrices.set([at[0], at[1], at[2], 1], o + 12);
 	});
 	return { matrices, count: blocks.length };

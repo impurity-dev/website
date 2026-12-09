@@ -6,14 +6,20 @@ import { Explorer, type Deed, type Gesture, type Response } from '$lib/kit/explo
 import { ArcadeFloor, type LessonId, type Taught, type Tell, type Vote } from '$lib/visit/arcade';
 import {
 	LEGS,
+	HUSKS,
+	isChaser,
 	LEG_SECONDS,
+	Processes,
+	type Husk,
 	legOf,
+	PACE,
 	runSeconds,
 	STREET,
 	STRUCK_SECONDS,
+	WRECK_WAY,
 	type Prize
 } from '$lib/visit/street';
-import { BEATS, HURRIED, TIPS, TUTORIAL } from './script';
+import { ANNOUNCED, BEATS, HURRIED, TIPS, TUTORIAL } from './script';
 import type { Beat, BeatId, Place, Speaker, TipId } from './script';
 
 /** Seconds a tip stays up. */
@@ -34,6 +40,8 @@ export type StorySnapshot = {
 	message: Message | undefined;
 	/** Changes with every new thing said. */
 	serial: number;
+	/** What the conductor is saying over the speaker, if anything. */
+	announcement: string | undefined;
 	/** What to type to go on. */
 	command: string | undefined;
 	/** In the chase: the ways you may run (`cd <way>`), each a button on touch. */
@@ -83,7 +91,13 @@ export type StoryFact =
 	/** In the arcade: something too knowing seen, something hidden noticed. */
 	| { type: 'glimpsed'; tell: Tell }
 	| { type: 'noticed'; hidden: string }
-	| { type: 'advanced'; what: StoryEvent };
+	| { type: 'advanced'; what: StoryEvent }
+	/** In the chase: the ways you may run now, to be aimed at (none: none now). */
+	| { type: 'offered'; ways: readonly string[] | undefined }
+	/** How fast the world runs against the clock on the wall (1: as it does). */
+	| { type: 'paced'; rate: number }
+	/** The turned, as processes: those there are now (none: there are none). */
+	| { type: 'husks'; list: readonly Husk[] };
 
 /** Where the opening has you, for whoever comes in late (the world, built after it began). */
 export type Where = {
@@ -92,6 +106,8 @@ export type Where = {
 	regard: string | undefined;
 	/** The beat being played (none: not running, or over). */
 	beat: BeatId | undefined;
+	/** The turned, as processes, if there are any now. */
+	husks: readonly Husk[];
 };
 
 /** Where the opening has got to: at one of its beats, or over. */
@@ -191,6 +207,15 @@ const BLOCKED = [
 	'leave'
 ];
 
+/** The beats in which the city's people are processes: from the turn to the edge. */
+const HUSKED: readonly string[] = ['turned', ...LEGS.map((l) => l.id), 'cliff'];
+/** Seconds each of the pack put down buys; and the least left, once there are none behind you. */
+const BOUGHT = 4;
+const REPRIEVE = 3;
+
+/** The legs of the chase that begin with a look back. */
+const LOOKS_BACK: readonly string[] = ['chase1', 'chase2'];
+
 const IDLE: StorySnapshot = {
 	beat: undefined,
 	finished: false,
@@ -199,6 +224,7 @@ const IDLE: StorySnapshot = {
 	suggest: undefined,
 	message: undefined,
 	serial: 0,
+	announcement: undefined,
 	command: undefined,
 	choices: undefined,
 	quick: undefined,
@@ -250,8 +276,12 @@ export class Story {
 	private readonly quickDone = new Set<number>();
 	/** Whether the chase's legs run against a clock (not under reduced motion). */
 	private clocked = true;
+	/** How fast the world runs now (`PACE`): slowed while you choose a way, and up the falling train. */
+	private rate = 1;
 	private catches = 0;
 	private tipLeft = 0;
+	/** The people the city has turned, from the turn until you are off its edge. */
+	readonly husks = new Processes();
 	private readonly told = new Set<TipId>();
 
 	constructor() {
@@ -280,6 +310,9 @@ export class Story {
 				on: {
 					tick: ({ dt }) => {
 						this.elapsed += Math.min(MAX_STEP, dt);
+						// on the world's clock, which may be slowed
+						if (this.husks.step(Math.min(MAX_STEP, dt) * this.rate)) this.tell();
+						if (beat.announces) this.announce(beat);
 						if (beat.ways) return this.chase(beat, next, Math.min(MAX_STEP, dt));
 						if (beat.quick?.length) this.quickTick();
 						const after = beat.after && beat.after * (this.hurried && beat.turn ? HURRIED : 1);
@@ -354,11 +387,29 @@ export class Story {
 		place: this.state.place,
 		station: this.station(),
 		regard: this.regard,
-		beat: this.active ? this.state.beat : undefined
+		beat: this.active ? this.state.beat : undefined,
+		husks: this.husks.list()
 	});
 
 	/** What a half-typed line is about, in the place being explored, for the head to turn to. */
-	facing = (line: string) => this.exploring()?.facing(line);
+	facing = (line: string) => this.aiming(line) ?? this.exploring()?.facing(line);
+
+	/**
+	 * `cd ` and the start of a way, while the chase offers its ways: the head turns to the one it
+	 * can only be, the surer the more is typed.
+	 */
+	private aiming = (line: string): { what: string; strength: number } | undefined => {
+		const ways = this.state.choices?.map((c) => c.slice(3));
+		const typed = /^\s*cd\s+(\S+)\s*$/.exec(line)?.[1].toLowerCase();
+		if (!ways || !typed || this.running !== undefined) return undefined;
+		const fits = ways.filter((w) => w.startsWith(typed));
+		if (fits.length !== 1) return undefined;
+		return {
+			what: `${STREET.id}:way:${fits[0]}`,
+			// it can only be this way: well round to it at once, all the way as it is finished
+			strength: 0.8 + 0.2 * Math.min(1, typed.length / fits[0].length)
+		};
+	};
 
 	/** Begin, if it has not been. (Its scene starts it too, which comes to the same.) */
 	begin = () => {
@@ -403,7 +454,20 @@ export class Story {
 	};
 
 	/** Tab after `cd ` in the chase: the ways you may run. Nothing: the shell completes it. */
-	complete = (line: string): { line: string; options: string[] } | undefined => {
+	complete = (
+		line: string,
+		nearest: readonly number[] = []
+	): { line: string; options: string[] } | undefined => {
+		const kill = /^kill\s+(\d*)$/.exec(line);
+		if (kill && this.husks.active) {
+			const there = this.husks.list().filter((h) => h.state !== 'dying');
+			// the nearest first, as the world has them
+			const pids = [...nearest, ...there.map((h) => h.pid)].filter((p) =>
+				there.some((h) => h.pid === p)
+			);
+			const fit = pids.find((p) => String(p).startsWith(kill[1]));
+			return fit === undefined ? undefined : { line: `kill ${fit}`, options: [] };
+		}
 		const ways = this.state.choices?.map((c) => c.slice(3));
 		if (!ways || !this.active || !line.startsWith('cd ') || this.running !== undefined) return;
 		const word = line.slice(3);
@@ -417,10 +481,12 @@ export class Story {
 		this.catches = 0;
 		this.tipLeft = 0;
 		this.steps.stop();
+		this.haunt('over');
 		if (this.tips.is('showing')) this.tips.go('quiet');
 		this.regard = undefined;
 		this.ran = undefined;
 		this.running = undefined;
+		this.pace(1);
 		this.set({ ...IDLE, serial: this.state.serial });
 	};
 
@@ -450,14 +516,23 @@ export class Story {
 		if (!this.active) this.tips.send({ type: 'dismiss' });
 	};
 
+	/** The last announcement whose moment has come, for as long as it stays up. */
+	private announce = (beat: Beat) => {
+		const said = beat.announces!.findLast((a) => this.elapsed >= a.at);
+		const text = said && this.elapsed < said.at + ANNOUNCED ? said.text : undefined;
+		if (text !== this.state.announcement) this.set({ announcement: text });
+	};
+
 	private arrive = (beat: Beat) => {
 		const { id } = beat;
+		this.pace(1);
 		this.elapsed = 0;
 		this.running = undefined;
 		this.struck = false;
 		this.quickOpen = undefined;
 		this.quickDone.clear();
 		this.fumbled = 0;
+		this.haunt(id);
 		const from = this.state.place;
 		this.set({
 			beat: id,
@@ -468,6 +543,7 @@ export class Story {
 			choices: undefined,
 			message: { who: beat.who, text: beat.text },
 			serial: this.state.serial + 1,
+			announcement: undefined,
 			sight: beat.sight,
 			arcade: undefined
 		});
@@ -616,6 +692,8 @@ export class Story {
 		const [name = '', ...rest] = line.trim().toLowerCase().split(/\s+/);
 		if (name === 'skip' && rest[0] === 'tutorial') return this.skipping();
 		if (name === 'skip') return this.skipOne(beat);
+		if (this.husks.active && (name === 'kill' || name === 'killall' || name === 'pkill'))
+			return this.killing(beat, name, rest);
 		if (beat.ways && name === 'cd') return this.run(beat, rest.join(' '));
 		// in the fall, a quick-time event open: the word, or anything else (but what is harmless) is a miss
 		if (beat.quick && this.quickOpen !== undefined && !HARMLESS.includes(name)) {
@@ -649,40 +727,45 @@ export class Story {
 	/**
 	 * A leg of the chase, as time passes: a run in hand goes on until you are there, and then
 	 * the next leg; dawdle past `LEG_SECONDS` (never under reduced motion) and the city catches
-	 * you: it lashes at you, signal is lost, and you are thrown on down the first way.
+	 * you: they take hold of you, signal is lost, and you are thrown on down the first way.
 	 */
 	private chase = (beat: Beat, next: Step, dt: number): Step | void => {
 		if (this.running !== undefined) {
-			this.running -= dt;
+			// the run is on the world's clock, which may be slowed
+			this.running -= dt * this.rate;
 			return this.running <= 0 ? next : undefined;
 		}
 		const leg = legOf(beat.id)!;
 		const waits = leg.waits ?? 0;
 		if (this.elapsed < waits) return;
+		// with none of them left behind you, there is nobody to catch you
+		if (!this.struck && !this.husks.chasing())
+			this.elapsed = Math.min(this.elapsed, waits + LEG_SECONDS - REPRIEVE);
 		// what it waited for has happened: now its ways
 		if (waits && !this.state.choices && !this.struck) this.offer(beat);
 		if (!this.clocked || this.elapsed < waits + LEG_SECONDS) return;
-		// it catches you: a lash across your way, signal lost (unless the snow globe takes the
+		// they catch you: signal lost (unless the snow globe takes the
 		// eye's attention instead); a moment later you are thrown on
 		if (!this.struck) {
 			this.struck = true;
+			this.pace(1);
 			const spared = this.holds('globe') && !this.thrown;
 			this.thrown ||= spared;
 			if (!spared) this.emit({ type: 'advanced', what: 'struck' });
 			this.emit({
 				type: 'acted',
 				gesture: 'jolt',
-				deed: { verb: 'strike', thing: 'lash', detail: leg.from[1] }
+				deed: { verb: 'strike', thing: spared ? 'globe' : 'grab' }
 			});
 			if (spared)
 				this.say([
-					'you throw the snow globe. the eye looks into it, at a little street in the rain,',
-					'and the lash comes down a pace short.'
+					'you throw the snow globe. they stop to look into it, at a little street in the rain,',
+					'and the nearest hand closes a pace short.'
 				]);
 			else
 				this.say(
-					['the street comes up at you, and something of it lashes across your way.'],
-					'it caught you.'
+					['they are on you. something long and wet closes round you and flings you on.'],
+					'they caught you.'
 				);
 		}
 		if (this.elapsed >= waits + LEG_SECONDS + STRUCK_SECONDS) this.run(beat, beat.ways![0]);
@@ -754,6 +837,77 @@ export class Story {
 		const lines = [...(beat.landed ?? []), ...noticed];
 		if (lines.length) this.emit({ type: 'said', lines, show: true });
 		this.set({ choices: ways.map((way) => `cd ${way}`) });
+		this.pace(PACE.choosing);
+		// the first choices: a look over your shoulder at what is coming
+		if (this.clocked && LOOKS_BACK.includes(beat.id))
+			this.emit({ type: 'acted', deed: { verb: 'glance', thing: 'pack' } });
+	};
+
+	/** The world runs at `rate` now (never slowed under reduced motion). */
+	private pace = (rate: number) => {
+		const now = this.clocked ? rate : 1;
+		if (now === this.rate) return;
+		this.rate = now;
+		this.emit({ type: 'paced', rate: now });
+	};
+
+	/**
+	 * `kill <pid>` (or `kill husk`, the first behind you) and `killall husk`, while the city's
+	 * people are processes: the glove's beam takes it, and each of the pack put down buys time
+	 * before they can catch you. The line is the story's: the shell never sees it.
+	 */
+	private killing = (beat: Beat, name: string, args: string[]) => {
+		const target = args.filter((a) => !a.startsWith('-')).join(' ');
+		const many = name !== 'kill';
+		if (!target) return this.say([`usage: ${name} ${many ? HUSKS.name : '<pid>'}   (see ps)`]);
+		let slots: number[];
+		/** The PID killed, for one. */
+		let killed: number | undefined;
+		if (many) {
+			if (target !== HUSKS.name) return this.say([], `${name}: ${target}: no process found`);
+			const all = this.husks.killAll();
+			if (!all) return this.say([], 'the glove is still charging. kill them one at a time.');
+			slots = all;
+		} else {
+			const pid =
+				target === HUSKS.name ? this.husks.list().find((h) => h.state === 'running')?.pid : +target;
+			const slot = pid === undefined ? undefined : this.husks.kill(pid);
+			if (slot === undefined) return this.say([], `kill: ${target}: no such process (see ps)`);
+			slots = [slot];
+			killed = pid;
+		}
+		for (const slot of slots)
+			this.emit({ type: 'acted', deed: { verb: 'zap', thing: HUSKS.name, detail: slot } });
+		this.say([
+			many ? `killall: ${slots.length} husks terminated.` : `${HUSKS.name} (${killed}) terminated.`
+		]);
+		const bought = slots.filter(isChaser).length * BOUGHT;
+		if (beat.ways && bought && !this.struck)
+			this.elapsed = Math.max(legOf(beat.id)!.waits ?? 0, this.elapsed - bought);
+		this.tell();
+	};
+
+	/** The processes as they are, told to whoever draws or lists them. */
+	private tell = () => this.emit({ type: 'husks', list: this.husks.list() });
+
+	/** They are there from the turn until you are off the edge. */
+	private haunt = (id: string) => {
+		const there = HUSKED.includes(id);
+		if (there === this.husks.active) return;
+		if (there) {
+			this.husks.start();
+			this.emit({
+				type: 'said',
+				lines: [
+					...(this.arcade.state.carried.includes('glove')
+						? ['the power glove from IRIS hums awake.']
+						: ['[VESPER] you left this on the counter. catch. (a power glove: it hums awake.)']),
+					"[VESPER] they're processes now. ps lists them. kill <pid> puts one down; killall husk, all of them."
+				],
+				show: true
+			});
+		} else this.husks.stop();
+		this.tell();
 	};
 
 	/** `cd <way>` in the chase: off down that way, if it is one from here. */
@@ -771,6 +925,7 @@ export class Story {
 		this.ran = way;
 		this.running = runSeconds(way);
 		this.set({ choices: undefined });
+		this.pace(way === WRECK_WAY ? PACE.wreck : 1);
 		this.emit({ type: 'stood', place: 'hub', station: `run:${way}` });
 		this.emit({ type: 'regarded', place: 'hub', thing: undefined });
 	};
@@ -791,7 +946,9 @@ export class Story {
 	};
 
 	private finished = (from: Step | undefined) => {
+		this.haunt('over');
 		const goodbye = from === 'arrived';
+		this.pace(1);
 		this.tipLeft = 0;
 		if (this.tips.is('showing')) this.tips.go('quiet');
 		this.set({
@@ -813,8 +970,12 @@ export class Story {
 	};
 
 	private set = (patch: Partial<StorySnapshot>) => {
+		const offered = this.state.choices;
 		this.state = { ...this.state, ...patch };
 		this.subscribers.forEach((run) => run(this.state));
+		// the ways on offer are aimed at out in the world
+		if (this.state.choices !== offered)
+			this.emit({ type: 'offered', ways: this.state.choices?.map((c) => c.slice(3)) });
 	};
 
 	private emit = (fact: StoryFact) => this.listeners.forEach((listener) => listener(fact));

@@ -6,7 +6,8 @@ import { introSnapshot } from '$lib/visit/city/realm/intro';
 import { ShaderManager } from '$lib/engine/shaders/manager';
 import { DOWN_SECONDS, DRONE_COUNT, Fleet } from './fleet';
 import { DroneFlock } from './flock';
-import { divePosition, droneState } from './flight';
+import { divePosition, droneState, HULL, overTops } from './flight';
+import { setShaderVector3 } from '@babylonjs/lite';
 import { worldToScreen } from '$lib/engine/scene/framing';
 import type { Patrol } from '$lib/engine/scene/realm';
 import { huntLevel } from './hunt-level';
@@ -102,5 +103,35 @@ describe('DroneFlock', () => {
 		fleet.kill(2);
 		expect(fly(1)).toHaveLength(DRONE_COUNT - 1);
 		expect(fly(DOWN_SECONDS)).toHaveLength(DRONE_COUNT);
+	});
+
+	it('never flies into anything: over whatever stands under it, and a killed one lands on it', () => {
+		const shaders = new ShaderManager();
+		const fleet = new Fleet();
+		const flock = new DroneFlock({ scene: createFakeScene(), shaders, fleet });
+		// a city of towers everywhere, taller than they patrol
+		const air = () => 50;
+		const heights = () =>
+			vi
+				.mocked(setShaderVector3)
+				.mock.calls.filter(([, name]) => name === 'centre')
+				.map(([, , at]) => (at as unknown as number[])[1]);
+		vi.mocked(setShaderVector3).mockClear();
+		for (let t = 0; t < 3; t += 0.1) flock.update(0.1, { patrol, snapshot: undefined, view, air });
+		// every part of every drone, its ring clear of the tops
+		expect(Math.min(...heights())).toBeGreaterThanOrEqual(50 + HULL.over - 1.2);
+		fleet.kill(1);
+		vi.mocked(setShaderVector3).mockClear();
+		for (let t = 0; t < 4; t += 0.1) flock.update(0.1, { patrol, snapshot: undefined, view, air });
+		expect(Math.min(...heights())).toBeGreaterThanOrEqual(50 + 0.6 - 1.2);
+	});
+});
+
+describe('keeping over things', () => {
+	it('lifts a point under the tops over them, and leaves one over them be', () => {
+		const air = (x: number) => (x > 0 ? 30 : 5);
+		expect(overTops([10, 12, 0], air)).toEqual([10, 30 + HULL.over, 0]);
+		expect(overTops([-10, 12, 0], air)).toEqual([-10, 12, 0]);
+		expect(overTops([10, 12, 0], undefined)).toEqual([10, 12, 0]);
 	});
 });

@@ -1,11 +1,8 @@
 import type { Handles } from '$lib/core/messaging/channels';
 import type { MapCommands } from './messages';
-import type { createMapView } from './view';
+import type { MapView } from './view';
 
-export const serveMap = (
-	commands: Handles<MapCommands, Record<never, never>>,
-	map: ReturnType<typeof createMapView>
-) => {
+export const serveMap = (commands: Handles<MapCommands, Record<never, never>>, map: MapView) => {
 	const off = [
 		commands.handle('map.open', () => map.open()),
 		commands.handle('map.close', () => map.close())

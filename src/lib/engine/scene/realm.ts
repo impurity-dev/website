@@ -11,6 +11,8 @@ export type RealmTheme = {
 	accent: Rgb;
 	fogColor: Rgb;
 	fogDensity: number;
+	/** How thick the banks of fog rolling through it are (none: clear). */
+	banks?: number;
 	clearColor: Rgb;
 };
 
@@ -75,9 +77,6 @@ export type HungSign = {
 	wrong?: boolean;
 };
 
-/** A sign where it is on screen: across and down as percentages, its characters' height in pixels. */
-export type PlacedSign = Omit<HungSign, 'at' | 'size'> & { x: number; y: number; px: number };
-
 export type PlacedMarker = Omit<Marker, 'at'> & {
 	x: number;
 	y: number;
@@ -105,6 +104,8 @@ export interface Realm<Seen = unknown> {
 	 * door can be walked through, between it and another that can.
 	 */
 	chaos?(amount: number, focus: Vec3Tuple, push?: number): void;
+	/** Inside a warp's tunnel, where no weather of the realm's may show. */
+	dry?(on: boolean): void;
 	/**
 	 * Be built round `focus` (the feet), `elapsed` seconds in (`engine/effects/build.ts`), or
 	 * (with nothing) be whole: what you see first, arriving.
@@ -138,6 +139,10 @@ export interface Realm<Seen = unknown> {
 	glimpsed?(what: string): void;
 	/** The opening is at `beat` (none: not running): for what it has done to the place. */
 	beat?(beat: string | undefined): void;
+	/** Whether nothing of what hunts you is to be seen yet: the place as it is when no one looks. */
+	quiet?(quiet: boolean): void;
+	/** How calm the sky over it is, 0 to 1 (0 if not said). */
+	calm?(): number;
 	/** Name whoever is talking. */
 	speak?(who: string | undefined): void;
 	/** Told the shape of the screen, for places that frame things differently on a phone. */
@@ -148,12 +153,12 @@ export interface Realm<Seen = unknown> {
 	ping?(paths: readonly string[]): void;
 	/** What can be labelled from where the viewer is. */
 	markers?(): Marker[];
-	/** Signs hung in the world, drawn as words over it. */
-	signs?(): HungSign[];
 	/** Out of the Watcher's reach: no eye, no drones. */
 	readonly safe?: boolean;
 	/** Where the drones work here. */
 	readonly patrol?: Patrol;
+	/** How low something flying at `x, z` may go: the top of whatever stands within `radius`. */
+	air?(x: number, z: number, radius: number): number;
 	/** Searchlights falling on the realm this frame. */
 	light?(spots: readonly Spot[]): void;
 	/** How far the world has turned: calm, turning from the tower out, or angry. */
@@ -195,6 +200,8 @@ export const applyTheme = (scene: SceneContext, theme: RealmTheme) => {
 	Object.assign(scene.clearColor, { r, g, b, a: 1 });
 	if (scene.fog) {
 		scene.fog.density = theme.fogDensity;
+		// the banks of fog ride in `end`, which exp2 fog never reads (`fog.wgsl`)
+		scene.fog.end = theme.banks ?? 0;
 		scene.fog.color[0] = theme.fogColor[0];
 		scene.fog.color[1] = theme.fogColor[1];
 		scene.fog.color[2] = theme.fogColor[2];

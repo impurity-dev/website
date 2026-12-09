@@ -38,9 +38,20 @@ flowchart LR
 | Other machines     | `pods.ts`                  | 42; state from a storage buffer, never rebuilt     |
 | Streets and pulses | `streets.ts`, `pulseCells` | One skin per busy street                           |
 | Rock and shore     | `citadel.ts`               |                                                    |
+| Outer wall         | `rampart.ts`               | Three tiers and bastions round the walked side     |
 | Ceiling            | `cloudCells`               | Masses adrift, no cloud layer                      |
 
 - Every ward's buildings are drawn however far: they are the skyline.
+- The outer wall is open at the harbour's end (the way in). Its gates are cut from the boat lanes
+  and road decks, so a new lane or road opens its own; a test keeps ways and stands clear of it,
+  but `nav` does not route round it. Move a ward and check `RAMPART.line` still holds it.
+- `quiet` (the tutorial's beats): no tendrils or country; `app/world/hunt.ts` shows no eye, beam
+  or drones. The sky follows `calm()`.
+- A `District` may stage the city's build (`staging`) and set the fog (`air`): the train does.
+- Life (`traffic.ts`, `searchlights.ts`): cars on the road decks; boats and shafts of light while
+  calm only. Boat lanes stay clear of wards, the causeway and the town on the way in.
+- The sea is the block ocean throughout (`ocean.ts`): blue and low while calm, with boats and
+  `holograms.ts` over the wards; turned, the full swell.
 - The tower's tiers step back behind the Watcher's eye; a test keeps its stone out of it.
 - Bridgehead builds pylons round the bridge, never the bridge: that stays live, so a cut shows.
 

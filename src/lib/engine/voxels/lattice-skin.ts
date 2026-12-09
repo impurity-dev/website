@@ -16,9 +16,10 @@ import {
 	type ShaderMaterial
 } from '@babylonjs/lite';
 import type { Rgb } from '$lib/content/locations';
-import { applyBuild, buildUniforms } from '../effects/build';
+import { applyBuild, buildUniforms, type BuildShape } from '../effects/build';
 import { applyTurn, turnUniforms, type Turn } from '../effects/turn';
 import { applySpots, spotUniforms, type Spot } from '../effects/spotlights';
+import { packLamps } from '../effects/lamps';
 import type { Vec3Tuple } from '../shared/math';
 import { DisposableManager } from '../shared/disposable';
 import type { ShaderManager } from '../shaders/manager';
@@ -27,6 +28,8 @@ import type { VoxelManager } from './manager';
 
 /** A train this far along is no train at all (the shader hides it). */
 const NO_TRAIN = 1e6;
+/** No train laying the way: everything is there (under `FRONT_NONE` in the `ahead` chunk). */
+const NO_FRONT = -1e6;
 
 /** The portal colours a skin can carry: `tint0..tint4`, each a colour and how reached for it is. */
 export const TINTS = 5;
@@ -47,6 +50,8 @@ export class LatticeSkin {
 	private time = 0;
 	private engine: EngineContext | undefined;
 	private stateBuffer: StorageBuffer | undefined;
+	private lampBuffer: StorageBuffer | undefined;
+	private readonly lampData = packLamps([]);
 
 	constructor({
 		scene,
@@ -89,7 +94,10 @@ export class LatticeSkin {
 			name,
 			...shaders.get(shader),
 			attributes: ['position', 'normal'],
-			storageBuffers: states ? [{ name: 'podState', type: 'array<vec4<f32>>' }] : [],
+			storageBuffers: [
+				...(states ? [{ name: 'podState', type: 'array<vec4<f32>>' } as const] : []),
+				...(shader === 'town' ? [{ name: 'lampLights', type: 'array<vec4<f32>>' } as const] : [])
+			],
 			uniforms: [
 				'view',
 				'viewProjection',
@@ -130,8 +138,14 @@ export class LatticeSkin {
 				// the chase's wreck: seconds since the arches gave way (-1: not yet), how far the
 				// train's front car has come down (radians), and where it hangs from (along `u`, and up)
 				{ name: 'wreck', type: 'vec4<f32>', defaultValue: [-1, 0, 0, 0] },
+				// how far along the street's line the train is, while the way is laid ahead of it
+				{ name: 'front', type: 'f32', defaultValue: NO_FRONT },
 				// riding through a tunnel: how lit you are by the lamps going by (-1: not in one)
 				{ name: 'tunnel', type: 'f32', defaultValue: -1 },
+				// whether the picture of it tears now and then as the city breaks (0 or 1)
+				{ name: 'tear', type: 'f32', defaultValue: 0 },
+				// how much of the moon and sky this skin gives up, its own lamps lighting it instead
+				{ name: 'dim', type: 'f32', defaultValue: 0 },
 				// the street's line: where it begins (x, z) and which way it runs (x, z)
 				{ name: 'streetLine', type: 'vec4<f32>', defaultValue: [0, 0, 1, 0] },
 				// searchlights find the places, not (yet) the city's own cells
@@ -149,6 +163,11 @@ export class LatticeSkin {
 			);
 			setShaderStorageBuffer(this.material, 'podState', this.stateBuffer);
 		}
+		if (shader === 'town') {
+			this.engine = scene.surface.engine;
+			this.lampBuffer = createStorageBuffer(this.engine, this.lampData, `${name}-lamps`);
+			setShaderStorageBuffer(this.material, 'lampLights', this.lampBuffer);
+		}
 		const { matrices, count } = 'matrices' in cells ? cells : packCells(cells);
 		this.total = count;
 		this.shown = count;
@@ -161,6 +180,11 @@ export class LatticeSkin {
 	get count() {
 		return this.total;
 	}
+
+	/** The same cells moved: their matrices again, as many as before (nothing while undrawn). */
+	setPacked = (matrices: Float32Array) => {
+		if (this.visible) setThinInstances(this.mesh, matrices, this.shown);
+	};
 
 	/**
 	 * Put other cells in the skin, up to as many as it was made with room for: for a few things
@@ -178,6 +202,13 @@ export class LatticeSkin {
 		if (this.engine && this.stateBuffer) updateStorageBuffer(this.engine, this.stateBuffer, states);
 	};
 
+	/** Its own lamps this frame, and how much of the night's light it gives up for them. */
+	setLamps = (lamps: readonly Spot[], dim: number) => {
+		setShaderFloat(this.material, 'dim', dim);
+		if (this.engine && this.lampBuffer)
+			updateStorageBuffer(this.engine, this.lampBuffer, packLamps(lamps, this.lampData));
+	};
+
 	/** Searchlights falling on it this frame (only the `place` shader looks for them). */
 	setSpots = (spots: readonly Spot[]) => applySpots(this.material, spots);
 
@@ -193,7 +224,8 @@ export class LatticeSkin {
 	};
 
 	/** How far into the build round `focus` (seconds), or `BUILT` once it is whole. */
-	setBuild = (elapsed: number, focus: Vec3Tuple) => applyBuild(this.material, elapsed, focus);
+	setBuild = (elapsed: number, focus: Vec3Tuple, shape?: BuildShape) =>
+		applyBuild(this.material, elapsed, focus, shape);
 
 	/** Where a train among its cubes is along its rail, or (with nothing) that there is none. */
 	setTrain = (offset: number | undefined) =>
@@ -240,8 +272,14 @@ export class LatticeSkin {
 	setWreck = (span: number, tilt: number, pivot: readonly [number, number]) =>
 		setShaderUniform(this.material, 'wreck', [span, tilt, ...pivot]);
 
+	/** Lay what is along the line only up to ahead of a train at `u` (none: all of it is there). */
+	setFront = (u: number | undefined) => setShaderFloat(this.material, 'front', u ?? NO_FRONT);
+
 	/** Riding through a tunnel: how lit by its lamps (0 to 1), or not in one (none). */
 	setTunnel = (light: number | undefined) => setShaderFloat(this.material, 'tunnel', light ?? -1);
+
+	/** Whether its picture tears in bursts as the city breaks (never when less motion is asked for). */
+	setTear = (on: boolean) => setShaderFloat(this.material, 'tear', on ? 1 : 0);
 
 	setPower = (power: number) => setShaderFloat(this.material, 'power', power);
 

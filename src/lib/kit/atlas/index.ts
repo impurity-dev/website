@@ -28,9 +28,10 @@ export const STREET_SITE: Site = {
 	away: [-624, -8],
 	// wide enough for the elevated line and the calm city along it, which the train comes in past
 	clearing: { along: 105, radius: 400 },
-	// and the line itself, coming in from far off across the country (T7h): the street's `RAIL`
-	// is 60 along from here, and the city either side of it reaches 80 out
-	corridor: { along: 60, half: 80, from: 0, to: 1400 }
+	// and the line itself, coming in from very far off (T7h): the street's `RAIL` is 60 along
+	// from here, it bends 100 further out, and the town reaches 216 toward the city and 132
+	// the other way
+	corridor: { along: 70, half: 235, from: 0, to: 2600 }
 };
 
 /** The way a site runs, on the ground: a unit step. */

@@ -1,5 +1,6 @@
 import type { None } from '$lib/core/messaging/channels';
 import type { Deed, Gesture } from '$lib/kit/explore';
+import type { Husk } from '$lib/visit/street';
 import type { Place } from './script';
 import type { Reply, Station, StoryEvent, Where } from './story';
 
@@ -7,6 +8,8 @@ export type StoryEvents = {
 	'story.advanced': { what: StoryEvent };
 	/** The opening is at another beat (undefined: not running, skipped or over). */
 	'story.beat': { beat: string | undefined };
+	/** The conductor's speaker: its two notes, or a syllable of what is being said. */
+	'conductor.spoke': { sound: 'pa' | 'babble' };
 };
 
 /** What the opening tells the world as it happens (see `StoryFact`). */
@@ -21,6 +24,12 @@ export type OpeningEvents = {
 	'opening.acted': { gesture?: Gesture | 'jolt' | 'dodge'; deed?: Deed };
 	/** On to another place. */
 	'opening.travelled': { from: Place; to: Place };
+	/** In the chase: the ways you may run now, aimed at in the world (none: none now). */
+	'opening.offered': { ways: readonly string[] | undefined };
+	/** How fast the world runs against the clock on the wall (1: as it does; less: slowed). */
+	'opening.paced': { rate: number };
+	/** The turned, as processes: those there are now. */
+	'opening.husks': { list: readonly Husk[] };
 };
 
 export type OpeningCommands = {

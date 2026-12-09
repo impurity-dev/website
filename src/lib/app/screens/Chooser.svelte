@@ -3,6 +3,7 @@
 	import '@fontsource/jetbrains-mono/700.css';
 	import { resolve } from '$app/paths';
 	import type { Profile } from '$lib/content/resume';
+	import { gpuStatus, type Gpu, type GpuStatus } from './gpu';
 
 	type Props = {
 		profile: Profile;
@@ -11,14 +12,10 @@
 	};
 	let { profile, onhack }: Props = $props();
 
-	/** The 3D world needs WebGPU and a keyboard to be at its best; say so beforehand. */
-	let caveat = $state<string | undefined>(undefined);
+	/** What going in asks of the machine and the visitor; say so beforehand. */
+	let gpu = $state<GpuStatus | undefined>(undefined);
 	$effect(() => {
-		if (!('gpu' in navigator)) {
-			caveat = 'This browser has no WebGPU, so the 3D world will not appear.';
-		} else if (window.matchMedia('(pointer: coarse)').matches) {
-			caveat = 'Best on a computer: parts of the 3D world are cramped on small screens.';
-		}
+		void gpuStatus((navigator as Navigator & { gpu?: Gpu }).gpu).then((status) => (gpu = status));
 	});
 </script>
 
@@ -60,8 +57,22 @@
 			<span class="about">
 				A 3D cyberpunk world you explore from a terminal, while something watches you.
 			</span>
+			<span class="warnings">
+				<span class="status warn"
+					><b><i aria-hidden="true"></i>Flashing</b>Lights and glitches.</span
+				>
+				<span class="status warn"><b><i aria-hidden="true"></i>Sound</b>On once you connect.</span>
+				<span class="status {gpu?.level}">
+					<b><i aria-hidden="true"></i>GPU</b>{gpu?.text ?? 'Checking…'}
+				</span>
+				<!-- decided by CSS, so it is right from the first paint -->
+				<span class="status screen">
+					<b><i aria-hidden="true"></i>Screen</b>
+					<span class="roomy">Good fit.</span>
+					<span class="cramped">Best on a computer.</span>
+				</span>
+			</span>
 			<span class="go">&gt; connect <span class="cursor" aria-hidden="true">▌</span></span>
-			{#if caveat}<span class="caveat">{caveat}</span>{/if}
 		</button>
 	</div>
 
@@ -118,8 +129,8 @@
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: 0.55rem;
-		padding: 1.2rem 1.4rem 1.4rem;
+		gap: 0.75rem;
+		padding: 1.4rem;
 		border: 1px solid;
 		border-radius: 2px;
 		font: inherit;
@@ -159,7 +170,6 @@
 		position: relative;
 		align-self: stretch;
 		height: 11rem;
-		margin-bottom: 0.5rem;
 		border-radius: 0;
 		overflow: hidden;
 		perspective: 600px;
@@ -324,7 +334,6 @@
 	}
 	.go {
 		margin-top: auto;
-		padding-top: 0.5rem;
 		font-weight: 700;
 		font-size: 0.92rem;
 	}
@@ -342,10 +351,60 @@
 			opacity: 0;
 		}
 	}
-	.caveat {
-		font-size: 0.78rem;
-		color: #ffc23a;
+	.warnings {
+		align-self: stretch;
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		padding-top: 0.75rem;
+		border-top: 1px solid rgb(255 42 60 / 0.25);
+		font-size: 0.75rem;
 		line-height: 1.45;
+	}
+	.warnings > span {
+		display: grid;
+		grid-template-columns: 6rem 1fr;
+	}
+	.warnings b {
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+	.status {
+		--status: #8b8f94;
+		color: var(--status);
+	}
+	.status.ok,
+	.screen {
+		--status: #4ade80;
+	}
+	.status.warn {
+		--status: #ffc23a;
+	}
+	.status.bad {
+		--status: #ff5b66;
+	}
+	.status i {
+		display: inline-block;
+		width: 0.5rem;
+		height: 0.5rem;
+		margin-right: 0.4rem;
+		border-radius: 50%;
+		background: var(--status);
+		box-shadow: 0 0 8px var(--status);
+	}
+	.cramped {
+		display: none;
+	}
+	@media (pointer: coarse), (max-width: 760px) {
+		.screen {
+			--status: #ffc23a;
+		}
+		.roomy {
+			display: none;
+		}
+		.cramped {
+			display: inline;
+		}
 	}
 	.note {
 		margin: 0;

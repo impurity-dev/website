@@ -2,7 +2,7 @@
 import type { Announces, Listens, Sends } from '$lib/core/messaging/channels';
 import type { Avatar, CityCommands, CityEvents, CityReplies } from '$lib/visit/city/realm';
 import type { WatcherCommands, WatcherEvents, WatcherReplies } from '$lib/kit/watcher';
-import { createAmbush } from './ambush';
+import { Ambushes, type AmbushOptions } from './ambush';
 import type { AmbushEvents } from './messages';
 
 type Channels = {
@@ -10,36 +10,41 @@ type Channels = {
 	commands: Sends<CityCommands & WatcherCommands, CityReplies & WatcherReplies>;
 };
 
-export const directAmbush = (
-	{ events, commands }: Channels,
-	body: Avatar,
-	options: Parameters<typeof createAmbush>[1] = {}
-) => {
-	const ambush = createAmbush(
-		{
-			raise: (challenge) => {
-				const started = !!commands.ask('watcher.ambush', challenge)?.started;
-				if (started) events.emit('ambush.struck', { by: challenge.source });
-				return started;
+/** The ambushes, joined to the world: what they ask for goes over the buses. */
+export class AmbushDirector {
+	readonly ambush: Ambushes;
+	/** Stops hearing how the Watcher's challenges came out. */
+	readonly off: () => void;
+
+	constructor(
+		{ events, commands }: Channels,
+		private readonly body: Avatar,
+		options: AmbushOptions = {}
+	) {
+		this.ambush = new Ambushes(
+			{
+				raise: (challenge) => {
+					const started = !!commands.ask('watcher.ambush', challenge)?.started;
+					if (started) events.emit('ambush.struck', { by: challenge.source });
+					return started;
+				},
+				hold: (on) => void commands.dispatch('city.hold', { on }),
+				knockBack: () => commands.ask('city.knockback', {})?.to,
+				say: (lines) => events.emit('ambush.said', { lines: [...lines] })
 			},
-			hold: (on) => void commands.dispatch('city.hold', { on }),
-			knockBack: () => commands.ask('city.knockback', {})?.to,
-			say: (lines) => events.emit('ambush.said', { lines: [...lines] })
-		},
-		options
-	);
-	const off = events.on('watcher.acted', ({ what }) => {
-		if (what === 'evaded' || what === 'escaped' || what === 'seen') ambush.outcome(what);
-	});
-	return {
-		ambush,
-		/** Time passes. `challenging` is whether the Watcher still has something to be typed. */
-		tick: (dt: number, challenging: () => boolean) => {
-			const going = !body.node && body.state !== 'idle';
-			ambush.tick(dt, { at: body.at, going, riding: body.state === 'riding' });
-			// a challenge given up some other way (ghost typed into it) leaves nothing to wait for
-			if (ambush.machine.is('challenged') && !challenging()) ambush.outcome('dropped');
-		},
-		off
+			options
+		);
+		this.off = events.on('watcher.acted', ({ what }) => {
+			if (what === 'evaded' || what === 'escaped' || what === 'seen') this.ambush.outcome(what);
+		});
+	}
+
+	/** Time passes. `challenging` is whether the Watcher still has something to be typed. */
+	tick = (dt: number, challenging: () => boolean) => {
+		const { ambush, body } = this;
+		const going = !body.node && body.state !== 'idle';
+		ambush.tick(dt, { at: body.at, going, riding: body.state === 'riding' });
+		// a challenge given up some other way (ghost typed into it) leaves nothing to wait for
+		if (ambush.machine.is('challenged') && !challenging()) ambush.outcome('dropped');
 	};
-};
+}

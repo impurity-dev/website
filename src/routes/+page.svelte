@@ -74,7 +74,7 @@
 	});
 
 	// Logging in is an identity check: the scan assigns the alias used from here on.
-	// then through the monitor's glass: the dive covers the screen, and the world is let in behind it
+	// then through the monitor's glass: the dive covers the screen, and ends in the world's voxel tunnel
 	let diving = $state<{ alias: string; from: DOMRect | undefined } | undefined>();
 	$effect(() => {
 		void visit;
@@ -205,7 +205,11 @@
 				{#if scene.panel === 'blackout'}
 					<Blackout onleave={leaveScene} {commands} />
 				{:else if scene.panel === 'comms'}
-					<Comms onrun={run} {commands} />
+					<Comms
+						onrun={run}
+						{commands}
+						onvoice={(sound) => events.emit('conductor.spoke', { sound })}
+					/>
 				{/if}
 				{#if $story.arcade}
 					<Pocket {...$story.arcade} />
@@ -278,8 +282,11 @@
 {#if diving}
 	<Dive
 		from={diving.from}
-		oncovered={() => diving && experience.grant(diving.alias)}
-		onlight={() => commands.dispatch('world.materialise', {})}
+		onwarp={() => {
+			if (!diving) return;
+			experience.grant(diving.alias);
+			commands.dispatch('world.warpIn', {});
+		}}
 		ondone={() => (diving = undefined)}
 	/>
 {/if}

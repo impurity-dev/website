@@ -50,6 +50,20 @@ const setup = () => {
 };
 
 describe('RenderingManager', () => {
+	it('rolls the banks of fog on, as another fog object so it is sent again', () => {
+		const scene = createFakeScene();
+		const rendering = new RenderingManager({ scene: scene as never, shaders: new ShaderManager() });
+		const before = scene.fog as unknown as { start: number; color: number[] };
+		rendering.setCalm(1, 0.5);
+		const after = scene.fog as unknown as typeof before;
+		expect(after).not.toBe(before);
+		expect(after.start).toBe(0.5);
+		expect(after.color).toBe(before.color);
+		// less motion asked for: they hang where they are
+		rendering.setCalm(1, 0.5, true);
+		expect(scene.fog).toBe(after);
+	});
+
 	it('sets the clear colour and EXP2 fog', () => {
 		const { scene } = setup();
 

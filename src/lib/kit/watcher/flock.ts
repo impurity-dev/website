@@ -21,7 +21,7 @@ import type { ShaderManager } from '$lib/engine/shaders/manager';
 import { add3, len3, lerp3, norm3, scale3, sub3 } from '$lib/engine/voxels/shapes';
 import { screenToWorld, searchPoint, type View } from '$lib/engine/scene/framing';
 import { DOWN_SECONDS, DRONE_COUNT, fleet as sharedFleet, type Fleet } from './fleet';
-import { divePosition, droneState } from './flight';
+import { divePosition, droneState, overTops, type Air } from './flight';
 import type { Patrol } from '$lib/engine/scene/realm';
 import { huntLevel } from './hunt-level';
 
@@ -31,6 +31,8 @@ const HUNT_TINT: Rgb = [1, 0.12, 0.1];
 const LAG = 0.55;
 /** Radius of the pool each searchlight lays down. */
 const POOL = 6;
+/** How far into a dive the drone is near enough to be in the air you stand in. */
+const DIVE_FREE = 0.7;
 
 type Part = { mesh: Mesh; material: ShaderMaterial; offset: number };
 
@@ -49,6 +51,8 @@ export type FlockFrame = {
 	view: View;
 	/** One of them is diving at the viewer: how far it has come, 0..1. */
 	dive?: number;
+	/** How low the world lets them fly anywhere (none: they fly where they will). */
+	air?: Air;
 };
 
 /** The Watcher's drones: smooth machines with searchlights, loose in a voxel world. */
@@ -154,7 +158,7 @@ export class DroneFlock {
 	};
 
 	/** Fly them, and return the pools of light they cast. */
-	update = (dt: number, { patrol, snapshot, view, dive }: FlockFrame): Spot[] => {
+	update = (dt: number, { patrol, snapshot, view, dive, air }: FlockFrame): Spot[] => {
 		this.clock += dt;
 		this.fleet.tick(dt);
 		const a = 1 - Math.exp(-dt / LAG);
@@ -171,7 +175,9 @@ export class DroneFlock {
 
 		const spots: Spot[] = [];
 		this.drones.forEach((drone, i) => {
-			const wanted = droneState(i, DRONE_COUNT, this.clock, patrol, this.hunt, quarry);
+			const state = droneState(i, DRONE_COUNT, this.clock, patrol, this.hunt, quarry);
+			// never into anything: over whatever stands under where it is going
+			const wanted = { ...state, position: overTops(state.position, air) };
 			const wasDown = drone.downed;
 			const left = this.fleet.remaining(i);
 			const falling = left > 0;
@@ -180,15 +186,21 @@ export class DroneFlock {
 				drone.position = wanted.position;
 				drone.target = wanted.target;
 			} else if (falling) {
+				// it falls until it lands on whatever is under it, and lies there
 				const fallen = DOWN_SECONDS - left;
-				drone.position = add3(drone.position, [0, -dt * Math.min(30, 4 + fallen * 18), 0]);
+				const down = add3(drone.position, [0, -dt * Math.min(30, 4 + fallen * 18), 0]);
+				drone.position = overTops(down, air, 0.6);
 			} else {
-				drone.position = lerp3(drone.position, wanted.position, a);
+				// on its way there it is kept over things too, rising over them rather than through
+				drone.position = overTops(lerp3(drone.position, wanted.position, a), air);
 				drone.target = lerp3(drone.target, wanted.target, a);
 			}
 
 			const diving = i === 0 && dive !== undefined && !falling;
-			if (diving) drone.position = divePosition(view, dive);
+			// diving: kept over things while far off; the last of it is in the air you stand in
+			if (diving)
+				drone.position =
+					dive < DIVE_FREE ? overTops(divePosition(view, dive), air) : divePosition(view, dive);
 
 			const lean = falling ? this.clock * 5 : Math.sin(this.clock * 1.3 + i) * 0.12;
 			const spin = this.clock * (falling ? 9 : 1.6) + i;

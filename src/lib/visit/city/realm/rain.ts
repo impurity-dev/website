@@ -41,15 +41,15 @@ export type RainOptions = {
 };
 
 export const RAIN: RainOptions = {
-	// steady rain: weather you notice, not a curtain across everything
-	count: 6000,
+	// heavy rain (owner, 2026-12-08)
+	count: 11000,
 	radius: 40,
 	height: 50,
 	below: 16,
 	speed: 38,
 	wind: [-4, 2],
 	thickness: 0.03,
-	length: 1.6
+	length: 2.1
 };
 
 /**

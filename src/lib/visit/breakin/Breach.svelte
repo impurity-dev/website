@@ -2,7 +2,7 @@
 	import { BUTLER } from '$lib/kit/butler';
 	import { ButlerIcon } from '$lib/kit/butler/ui';
 	import { untrack, type Snippet } from 'svelte';
-	import { COLD, createIntrusion, STAGES, type Line, type Stage } from './intrusion';
+	import { COLD, Intrusion, STAGES, type Line, type Stage } from './intrusion';
 	import { Typewriter } from './typewriter';
 
 	type Props = {
@@ -34,7 +34,7 @@
 	}: Props = $props();
 
 	// where it begins is fixed once it has: another jump makes it anew
-	const way = createIntrusion(untrack(() => at));
+	const way = new Intrusion(untrack(() => at));
 	$effect(() => onstage?.(now.stage));
 	let lines = $state<Line[]>([]);
 	let now = $state(way.snapshot());

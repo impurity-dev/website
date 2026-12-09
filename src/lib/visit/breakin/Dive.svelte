@@ -1,17 +1,15 @@
 <script lang="ts">
-	import { COVERED, diveAt, FLASH } from './dive';
+	import { diveAt, HANDOFF } from './dive';
 
 	type Props = {
 		/** Where on the page the monitor's screen is: the tunnel opens out of it. */
 		from: { x: number; y: number; width: number; height: number } | undefined;
-		/** The tunnel has eaten the room: what is behind it may change. */
-		oncovered: () => void;
-		/** The light at the end fills the view: the world may resolve behind the white. */
-		onlight: () => void;
+		/** The squares give way: the world is to be let in, and its voxel tunnel begun. */
+		onwarp: () => void;
 		/** It has thinned away. */
 		ondone: () => void;
 	};
-	let { from, oncovered, onlight, ondone }: Props = $props();
+	let { from, onwarp, ondone }: Props = $props();
 	let canvas = $state<HTMLCanvasElement>();
 
 	// only what every monospace font has: a missing glyph draws as an empty box
@@ -34,8 +32,7 @@
 		let began: number | undefined;
 		let travelled = 0;
 		let last = 0;
-		let covered = false;
-		let lit = false;
+		let warped = false;
 		let frame = 0;
 
 		const draw = (now: number) => {
@@ -45,13 +42,9 @@
 			last = t;
 			const f = diveAt(t, reduced);
 			travelled += f.speed * step;
-			if (!covered && (reduced || t >= COVERED)) {
-				covered = true;
-				oncovered();
-			}
-			if (!lit && (reduced || t >= FLASH)) {
-				lit = true;
-				onlight();
+			if (!warped && (reduced || t >= HANDOFF)) {
+				warped = true;
+				onwarp();
 			}
 			context.clearRect(0, 0, w, h);
 			context.save();
@@ -61,7 +54,7 @@
 			context.beginPath();
 			context.arc(cx, cy, reach, 0, Math.PI * 2);
 			context.clip();
-			context.fillStyle = f.voxel > 0.5 ? '#0b0406' : '#010604';
+			context.fillStyle = f.squares > 0.5 ? '#0b0406' : '#010604';
 			context.fillRect(0, 0, w, h);
 			for (let k = 0; k < RINGS; k++) {
 				// each ring rushes out from the middle, faster as it nears
@@ -79,9 +72,9 @@
 						context.font = `${Math.max(8, r / 9)}px monospace`;
 						context.fillText(GLYPHS[(i * 7 + k * 13 + Math.floor(t * 12)) % GLYPHS.length], px, py);
 					}
-					if (f.voxel > 0.01) {
+					if (f.squares > 0.01) {
 						const size = Math.max(2, r / 10);
-						context.globalAlpha = f.alpha * f.voxel * fade;
+						context.globalAlpha = f.alpha * f.squares * fade;
 						context.strokeStyle = '#ff4a5c';
 						context.fillStyle = (i + k) % 5 === 0 ? '#5a1a22' : '#1c0a0e';
 						context.fillRect(px - size / 2, py - size / 2, size, size);
@@ -103,21 +96,17 @@
 					context.stroke();
 				}
 			}
-			// the light at the far end, growing as it nears until it fills the view
+			// the light at the far end
 			context.globalAlpha = f.alpha;
-			const radius = far * (0.25 + 1.4 * f.light * f.light);
+			const radius = far * 0.25;
 			const glow = context.createRadialGradient(cx, cy, 0, cx, cy, radius);
-			const core = f.light > 0 ? 0.55 + 0.45 * f.light : 0.55;
-			glow.addColorStop(0, `rgba(255,255,255,${core})`);
-			glow.addColorStop(
-				0.25 + 0.5 * f.light,
-				f.voxel > 0.5 ? 'rgba(255,90,100,0.45)' : 'rgba(160,255,200,0.45)'
-			);
+			glow.addColorStop(0, 'rgba(255,255,255,0.55)');
+			glow.addColorStop(0.25, f.squares > 0.5 ? 'rgba(255,90,100,0.45)' : 'rgba(160,255,200,0.45)');
 			glow.addColorStop(1, 'rgba(0,0,0,0)');
 			context.fillStyle = glow;
 			context.fillRect(0, 0, w, h);
 			context.restore();
-			// and then only the white, which lets the world through as it resolves
+			// with less motion: only a white, which lets the world through
 			if (f.white > 0) {
 				context.globalAlpha = f.white;
 				context.fillStyle = '#f4fff8';

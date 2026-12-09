@@ -1,24 +1,30 @@
 /**
- * The street's cubes, packed for the GPU: the most of anything in the world, so built off the
- * main thread where a worker can be made (here and now where not), and only once. Started as
- * early as can be (the click on "Hack in"), so it is ready when the world is built.
+ * The street's cubes, and those of the way in to it, packed for the GPU: the most of anything in
+ * the world, so built off the main thread where a worker can be made (here and now where not),
+ * and only once. Started as early as can be (the click on "Hack in"), so they are ready when the
+ * world is built.
  */
 import { packBlocks } from '$lib/engine/voxels/town';
+import { approachBlocks } from './approach';
 import { streetBlocks, STREET_FRAME } from './street';
 
 export type Packed = { matrices: Float32Array; count: number };
+export type StreetCubes = { street: Packed; approach: Packed };
 
 /** Build them, here. */
-export const buildStreetCubes = (): Packed => packBlocks(streetBlocks(), STREET_FRAME);
+export const buildStreetCubes = (): StreetCubes => ({
+	street: packBlocks(streetBlocks(), STREET_FRAME),
+	approach: packBlocks(approachBlocks(), STREET_FRAME)
+});
 
-let pending: Promise<Packed> | undefined;
+let pending: Promise<StreetCubes> | undefined;
 
 /** Build them in a worker if one can be made, and only once. */
-export const streetCubes = (): Promise<Packed> =>
-	(pending ??= new Promise<Packed>((resolve) => {
+export const streetCubes = (): Promise<StreetCubes> =>
+	(pending ??= new Promise<StreetCubes>((resolve) => {
 		if (typeof Worker === 'undefined') return resolve(buildStreetCubes());
 		const worker = new Worker(new URL('./cubes.worker.ts', import.meta.url), { type: 'module' });
-		worker.onmessage = ({ data }: MessageEvent<Packed>) => {
+		worker.onmessage = ({ data }: MessageEvent<StreetCubes>) => {
 			worker.terminate();
 			resolve(data);
 		};

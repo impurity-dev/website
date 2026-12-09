@@ -122,10 +122,13 @@ const travellerStates = (mesh: Mesh, gait: Machine<Gait, GaitInput>) => {
 	return states;
 };
 
-export const createTraveller = (ground: Ground) => {
-	const { mesh, speeds, start } = ground;
-	const nameOf = (id: string) => ground.called?.(id) ?? id;
-	const gait = new Machine<Gait, GaitInput>({
+const aim = (from: Vec3Tuple, point: Vec3Tuple) =>
+	Math.atan2(point[0] - from[0], point[2] - from[2]);
+
+/** A walker on a ground's waypoint mesh (see the top of this file). */
+export class Traveller {
+	readonly machine: Machine<Spot, Input>;
+	private readonly gait = new Machine<Gait, GaitInput>({
 		id: 'gait',
 		initial: 'walking',
 		states: {
@@ -134,280 +137,282 @@ export const createTraveller = (ground: Ground) => {
 			riding: { to: ['walking'], on: { walk: () => 'walking' } }
 		}
 	});
-	const machine = new Machine<Spot, Input>({
-		id: ground.id,
-		initial: at(start),
-		states: travellerStates(mesh, gait) as Record<Spot, StateDef<Spot, Input>>
-	});
-	machine.start();
+	private readonly mesh: Mesh;
+	private readonly speeds: Speeds;
+	private readonly start: string;
 
-	let node: string | undefined = start;
-	let here: Vec3Tuple = [...ground.waypoint(start).at];
-	const aim = (from: Vec3Tuple, point: Vec3Tuple) =>
-		Math.atan2(point[0] - from[0], point[2] - from[2]);
-	let heading = aim(here, ground.waypoint(start).look);
+	private here: Vec3Tuple;
+	private facing: number;
+	private standingAt: string | undefined;
 	/** The journey: its hops in turn, the legs of them all, and how far along each ends. */
-	let journey: Segment[] = [];
-	let legs: Leg[] = [];
-	let ends: number[] = [];
-	let part = 0;
-	let travelled = 0;
-	let total = 0;
-	let target: string | undefined;
-	let running = false;
+	private journey: Segment[] = [];
+	private legs: Leg[] = [];
+	private ends: number[] = [];
+	private part = 0;
+	private travelled = 0;
+	private total = 0;
+	private goal: string | undefined;
+	private runs = false;
 	/** How much faster than its usual pace it goes (hurrying home, reduced motion). */
-	let rate = 1;
+	rate = 1;
 	/** How far it has walked on its feet in all, for the steps and the bob of the eyes. */
-	let walked = 0;
+	private feet = 0;
 	/** Where it was going, if it stopped between waypoints. */
-	let stranded: { to: string } | undefined;
+	private stranded: { to: string } | undefined;
 	/** Phase of the walk cycle, in radians. */
-	let phase = 0;
-	let sinceStep = 0;
+	private cycle = 0;
+	private sinceStep = 0;
 	/** The last waypoint passed or stood at: where it is put back if it is knocked back. */
-	let safe = start;
+	private lastSafe: string;
 	/** Something has it frozen where it is, on its way or not. */
-	let held = false;
-	const arrivals = new Set<(node: string) => void>();
-	const steps = new Set<() => void>();
-	const watchers = new Set<(at: Passage) => void>();
-	const announce = (kind: Passage['kind'], place: string) => {
-		for (const run of watchers) run({ kind, node: place });
+	private frozen = false;
+	private readonly arrivals = new Set<(node: string) => void>();
+	private readonly steps = new Set<() => void>();
+	private readonly watchers = new Set<(at: Passage) => void>();
+
+	constructor(private readonly ground: Ground) {
+		const { mesh, speeds, start } = ground;
+		[this.mesh, this.speeds, this.start] = [mesh, speeds, start];
+		this.machine = new Machine<Spot, Input>({
+			id: ground.id,
+			initial: at(start),
+			states: travellerStates(mesh, this.gait) as Record<Spot, StateDef<Spot, Input>>
+		});
+		this.machine.start();
+		this.standingAt = start;
+		this.lastSafe = start;
+		this.here = [...ground.waypoint(start).at];
+		this.facing = aim(this.here, ground.waypoint(start).look);
+	}
+
+	get at() {
+		return this.here;
+	}
+	get heading() {
+		return this.facing;
+	}
+	/** The last waypoint it passed or stood at. */
+	get safe() {
+		return this.lastSafe;
+	}
+	/** Where it is going, or was going when it stopped. */
+	get bound() {
+		return this.goal ?? this.stranded?.to;
+	}
+	get held() {
+		return this.frozen;
+	}
+	/** The waypoint it is standing at, or nothing while it is on its way. */
+	get node() {
+		return this.standingAt;
+	}
+	get target() {
+		return this.goal;
+	}
+	get state(): Stance {
+		return this.machine.state.startsWith('along:') ? this.gait.state : 'idle';
+	}
+	get phase() {
+		return this.cycle;
+	}
+	get running() {
+		return this.runs;
+	}
+	/** How fast it is going, 0 (standing) to 1 (running). */
+	get pace() {
+		if (this.state === 'idle' || this.frozen) return 0;
+		return this.state === 'riding' ? 0.3 : this.runs ? 1 : 0.55;
+	}
+	/** How far it has walked on its feet, in all. */
+	get walked() {
+		return this.feet;
+	}
+
+	/** Freeze it where it is, or let it go on. */
+	hold = (on: boolean) => void (this.frozen = on);
+
+	/** Change pace on the way. */
+	setRunning = (run: boolean) => void (this.runs = run);
+
+	/** Turn toward a point. */
+	face = (point: Vec3Tuple) => {
+		this.facing = aim(this.here, point);
 	};
 
-	const face = (point: Vec3Tuple) => {
-		heading = aim(here, point);
+	private nameOf = (id: string) => this.ground.called?.(id) ?? id;
+
+	private announce = (kind: Passage['kind'], place: string) => {
+		for (const run of this.watchers) run({ kind, node: place });
 	};
 
 	/** Lay a journey out: its hops, where each ends along the whole. */
-	const lay = (hops: Segment[]) => {
-		journey = hops;
-		legs = hops.flatMap((h) => h.legs);
+	private lay = (hops: Segment[]) => {
+		this.journey = hops;
+		this.legs = hops.flatMap((h) => h.legs);
 		let run = 0;
-		ends = hops.map((h) => (run += h.length));
-		total = run;
-		travelled = 0;
-		part = 0;
+		this.ends = hops.map((h) => (run += h.length));
+		this.total = run;
+		this.travelled = 0;
+		this.part = 0;
 	};
 
-	const arrive = () => {
-		const done = target!;
-		node = done;
-		safe = done;
-		stranded = undefined;
-		here = [...ground.waypoint(done).at];
-		legs = [];
-		journey = [];
-		target = undefined;
-		machine.send({ type: 'arrive', at: done });
+	private arrive = () => {
+		const done = this.goal!;
+		this.standingAt = done;
+		this.lastSafe = done;
+		this.stranded = undefined;
+		this.here = [...this.ground.waypoint(done).at];
+		this.legs = [];
+		this.journey = [];
+		this.goal = undefined;
+		this.machine.send({ type: 'arrive', at: done });
 		// it stops where it is, looking at what the place is for
-		face(ground.waypoint(done).look);
-		announce('arrived', done);
-		for (const run of arrivals) run(done);
+		this.face(this.ground.waypoint(done).look);
+		this.announce('arrived', done);
+		for (const run of this.arrivals) run(done);
 	};
 
 	/** The hops of a way from one waypoint to another, if there is one. */
-	const hopsBetween = (from: string, to: string): Segment[] | undefined => {
-		const path = mesh.itinerary(from, to);
-		return path && mesh.hopsAlong(path).map((h) => segment(h.from, h.to, h.legs));
+	private hopsBetween = (from: string, to: string): Segment[] | undefined => {
+		const path = this.mesh.itinerary(from, to);
+		return path && this.mesh.hopsAlong(path).map((h) => segment(h.from, h.to, h.legs));
 	};
 
-	return {
-		machine,
-		get at() {
-			return here;
-		},
-		get heading() {
-			return heading;
-		},
-		/** The last waypoint it passed or stood at. */
-		get safe() {
-			return safe;
-		},
-		/** Where it is going, or was going when it stopped. */
-		get bound() {
-			return target ?? stranded?.to;
-		},
-		get held() {
-			return held;
-		},
-		/** Freeze it where it is, or let it go on. */
-		hold: (on: boolean) => void (held = on),
-		/** The waypoint it is standing at, or nothing while it is on its way. */
-		get node() {
-			return node;
-		},
-		get target() {
-			return target;
-		},
-		get state(): Stance {
-			return machine.state.startsWith('along:') ? gait.state : 'idle';
-		},
-		get phase() {
-			return phase;
-		},
-		get running() {
-			return running;
-		},
-		/** How fast it is going, 0 (standing) to 1 (running). */
-		get pace() {
-			if (this.state === 'idle' || held) return 0;
-			return this.state === 'riding' ? 0.3 : running ? 1 : 0.55;
-		},
-
-		/**
-		 * Set off for a waypoint, by name or id. `via` names waypoints to pass on the way, in order,
-		 * for when one of several ways between two places is the one wanted.
-		 */
-		go(where: string, run = false, via: readonly string[] = []): Told {
-			const goal = ground.find(where);
-			if (!goal) return { ok: false, error: `no place called '${where}'` };
-			if (this.state === 'riding') return { ok: false, error: 'wait: you are on a ride' };
-			if (node === goal) return { ok: false, error: `you are already at ${nameOf(goal)}` };
-			let way: Segment[] | undefined;
-			const between = !node && journey.length;
-			if (node) {
-				const stops = [node, ...via, goal];
-				const hops = stops.slice(1).map((to, i) => hopsBetween(stops[i], to));
-				way = hops.every((h) => h) ? hops.flatMap((h) => h!) : undefined;
-			} else if (between) {
-				// on to where it was going, or back to where it came from, whichever is shorter
-				const [first, last] = [journey[0].from, journey[journey.length - 1].to];
-				const gone = journey.slice(0, part + 1).map((h, i) => {
-					const within = i === part ? travelled - (ends[i - 1] ?? 0) : h.length;
-					return within >= h.length ? h : segment(h.from, h.to, upTo(h.legs, within));
-				});
-				const ahead = journey.slice(part).map((h, i) => {
-					if (i) return h;
-					const within = travelled - (ends[part - 1] ?? 0);
-					return segment(h.from, h.to, remaining(h.legs, within));
-				});
-				const [forward, back] = [hopsBetween(last, goal), hopsBetween(first, goal)];
-				const options = [
-					forward ? [...ahead, ...forward] : undefined,
-					back ? [...gone.map(turned).reverse(), ...back] : undefined
-				].filter((hops): hops is Segment[] => !!hops);
-				way = options.sort(
-					(a, b) => a.reduce((n, h) => n + h.length, 0) - b.reduce((n, h) => n + h.length, 0)
-				)[0];
-			}
-			if (!way) return { ok: false, error: `there is no way to ${nameOf(goal)} on foot yet` };
-			const departing = node;
-			lay(way);
-			target = goal;
-			running = run;
-			node = undefined;
-			stranded = undefined;
-			machine.send({ type: 'set-off', into: along(way[0].from, way[0].to) });
-			if (departing) announce('departed', departing);
-			return { ok: true, seconds: secondsFor(legs, speeds, run), to: goal };
-		},
-
-		/** How much faster than its usual pace it goes. */
-		get rate() {
-			return rate;
-		},
-		set rate(by: number) {
-			rate = by;
-		},
-		/** How far it has walked on its feet, in all. */
-		get walked() {
-			return walked;
-		},
-
-		/** Change pace on the way. */
-		setRunning: (run: boolean) => void (running = run),
-
-		/** Stop where it is, if it is on the ground; a ride goes on to its end. */
-		stop(facingOn = false): boolean {
-			if (this.state !== 'walking' || !target) return false;
-			const next = ground.waypoint(target);
-			stranded = { to: target };
-			target = undefined;
-			machine.send({ type: 'halt', into: halted(journey[part].from, journey[part].to) });
-			node = undefined;
-			// something on the way is being watched: keep looking at it, not up at where you were bound
-			if (!facingOn) face(next.look);
-			return true;
-		},
-
-		/** Put it at a waypoint with no walk (carried there). */
-		place(id: string) {
-			node = id;
-			safe = id;
-			held = false;
-			here = [...ground.waypoint(id).at];
-			legs = [];
-			journey = [];
-			target = undefined;
-			stranded = undefined;
-			machine.send({ type: 'place', at: id });
-			face(ground.waypoint(id).look);
-		},
-
-		/** Back to where a visit begins. */
-		reset() {
-			this.place(start);
-		},
-
-		/** Turn toward a point. */
-		face,
-
-		step(dt: number) {
-			if (!target || held) return;
-			const riding = this.state === 'riding';
-			const speed = (riding ? speeds.ride : running ? speeds.run : speeds.walk) * rate;
-			travelled += speed * dt;
-			if (!riding) walked += speed * dt;
-			const where = pointAt(legs, travelled);
-			const moved = Math.hypot(where.at[0] - here[0], where.at[2] - here[2]);
-			here = where.at;
-			// on past a waypoint: the next hop of the journey
-			while (part < journey.length - 1 && travelled >= ends[part]) {
-				const passed = journey[part].to;
-				part++;
-				safe = passed;
-				machine.send({ type: 'pass', into: along(journey[part].from, journey[part].to) });
-				announce('passed', passed);
-			}
-			// it turns to face the way it goes, not all at once
-			if (moved > 0.001) {
-				let turn = where.heading - heading;
-				while (turn > Math.PI) turn -= Math.PI * 2;
-				while (turn < -Math.PI) turn += Math.PI * 2;
-				heading += turn * Math.min(1, dt * 9);
-			}
-			// the gait follows the leg it is on
-			if (where.kind === 'ride') machine.send({ type: 'ride' });
-			else if (riding) machine.send({ type: 'walk' });
-			phase += (speed * dt) / (running ? 2.2 : 1.7);
-			if (where.kind !== 'ride') {
-				sinceStep += speed * dt;
-				const stride = running ? STRIDE.run : STRIDE.walk;
-				if (sinceStep >= stride) {
-					sinceStep -= stride;
-					for (const run of steps) run();
-				}
-			}
-			if (where.done || travelled >= total) arrive();
-		},
-
-		/** Told of every waypoint it sets off from, passes or reaches. Returns what stops listening. */
-		onWaypoint: (run: (at: Passage) => void) => {
-			watchers.add(run);
-			return () => void watchers.delete(run);
-		},
-		/** Told whenever it reaches a waypoint. Returns what stops listening. */
-		onArrive: (run: (node: string) => void) => {
-			arrivals.add(run);
-			return () => void arrivals.delete(run);
-		},
-		/** Told at each footfall. */
-		onStep: (run: () => void) => {
-			steps.add(run);
-			return () => void steps.delete(run);
+	/**
+	 * Set off for a waypoint, by name or id. `via` names waypoints to pass on the way, in order,
+	 * for when one of several ways between two places is the one wanted.
+	 */
+	go = (where: string, run = false, via: readonly string[] = []): Told => {
+		const goal = this.ground.find(where);
+		if (!goal) return { ok: false, error: `no place called '${where}'` };
+		if (this.state === 'riding') return { ok: false, error: 'wait: you are on a ride' };
+		if (this.standingAt === goal)
+			return { ok: false, error: `you are already at ${this.nameOf(goal)}` };
+		const { journey, part, travelled, ends } = this;
+		let way: Segment[] | undefined;
+		const between = !this.standingAt && journey.length;
+		if (this.standingAt) {
+			const stops = [this.standingAt, ...via, goal];
+			const hops = stops.slice(1).map((to, i) => this.hopsBetween(stops[i], to));
+			way = hops.every((h) => h) ? hops.flatMap((h) => h!) : undefined;
+		} else if (between) {
+			// on to where it was going, or back to where it came from, whichever is shorter
+			const [first, last] = [journey[0].from, journey[journey.length - 1].to];
+			const gone = journey.slice(0, part + 1).map((h, i) => {
+				const within = i === part ? travelled - (ends[i - 1] ?? 0) : h.length;
+				return within >= h.length ? h : segment(h.from, h.to, upTo(h.legs, within));
+			});
+			const ahead = journey.slice(part).map((h, i) => {
+				if (i) return h;
+				const within = travelled - (ends[part - 1] ?? 0);
+				return segment(h.from, h.to, remaining(h.legs, within));
+			});
+			const [forward, back] = [this.hopsBetween(last, goal), this.hopsBetween(first, goal)];
+			const options = [
+				forward ? [...ahead, ...forward] : undefined,
+				back ? [...gone.map(turned).reverse(), ...back] : undefined
+			].filter((hops): hops is Segment[] => !!hops);
+			way = options.sort(
+				(a, b) => a.reduce((n, h) => n + h.length, 0) - b.reduce((n, h) => n + h.length, 0)
+			)[0];
 		}
+		if (!way) return { ok: false, error: `there is no way to ${this.nameOf(goal)} on foot yet` };
+		const departing = this.standingAt;
+		this.lay(way);
+		this.goal = goal;
+		this.runs = run;
+		this.standingAt = undefined;
+		this.stranded = undefined;
+		this.machine.send({ type: 'set-off', into: along(way[0].from, way[0].to) });
+		if (departing) this.announce('departed', departing);
+		return { ok: true, seconds: secondsFor(this.legs, this.speeds, run), to: goal };
 	};
-};
 
-export type Traveller = ReturnType<typeof createTraveller>;
+	/** Stop where it is, if it is on the ground; a ride goes on to its end. */
+	stop = (facingOn = false): boolean => {
+		if (this.state !== 'walking' || !this.goal) return false;
+		const next = this.ground.waypoint(this.goal);
+		this.stranded = { to: this.goal };
+		this.goal = undefined;
+		const hop = this.journey[this.part];
+		this.machine.send({ type: 'halt', into: halted(hop.from, hop.to) });
+		this.standingAt = undefined;
+		// something on the way is being watched: keep looking at it, not up at where you were bound
+		if (!facingOn) this.face(next.look);
+		return true;
+	};
+
+	/** Put it at a waypoint with no walk (carried there). */
+	place = (id: string) => {
+		this.standingAt = id;
+		this.lastSafe = id;
+		this.frozen = false;
+		this.here = [...this.ground.waypoint(id).at];
+		this.legs = [];
+		this.journey = [];
+		this.goal = undefined;
+		this.stranded = undefined;
+		this.machine.send({ type: 'place', at: id });
+		this.face(this.ground.waypoint(id).look);
+	};
+
+	/** Back to where a visit begins. */
+	reset = () => this.place(this.start);
+
+	step = (dt: number) => {
+		if (!this.goal || this.frozen) return;
+		const riding = this.state === 'riding';
+		const { speeds } = this;
+		const speed = (riding ? speeds.ride : this.runs ? speeds.run : speeds.walk) * this.rate;
+		this.travelled += speed * dt;
+		if (!riding) this.feet += speed * dt;
+		const where = pointAt(this.legs, this.travelled);
+		const moved = Math.hypot(where.at[0] - this.here[0], where.at[2] - this.here[2]);
+		this.here = where.at;
+		// on past a waypoint: the next hop of the journey
+		while (this.part < this.journey.length - 1 && this.travelled >= this.ends[this.part]) {
+			const passed = this.journey[this.part].to;
+			this.part++;
+			this.lastSafe = passed;
+			const hop = this.journey[this.part];
+			this.machine.send({ type: 'pass', into: along(hop.from, hop.to) });
+			this.announce('passed', passed);
+		}
+		// it turns to face the way it goes, not all at once
+		if (moved > 0.001) {
+			let turn = where.heading - this.facing;
+			while (turn > Math.PI) turn -= Math.PI * 2;
+			while (turn < -Math.PI) turn += Math.PI * 2;
+			this.facing += turn * Math.min(1, dt * 9);
+		}
+		// the gait follows the leg it is on
+		if (where.kind === 'ride') this.machine.send({ type: 'ride' });
+		else if (riding) this.machine.send({ type: 'walk' });
+		this.cycle += (speed * dt) / (this.runs ? 2.2 : 1.7);
+		if (where.kind !== 'ride') {
+			this.sinceStep += speed * dt;
+			const stride = this.runs ? STRIDE.run : STRIDE.walk;
+			if (this.sinceStep >= stride) {
+				this.sinceStep -= stride;
+				for (const run of this.steps) run();
+			}
+		}
+		if (where.done || this.travelled >= this.total) this.arrive();
+	};
+
+	/** Told of every waypoint it sets off from, passes or reaches. Returns what stops listening. */
+	onWaypoint = (run: (at: Passage) => void) => {
+		this.watchers.add(run);
+		return () => void this.watchers.delete(run);
+	};
+	/** Told whenever it reaches a waypoint. Returns what stops listening. */
+	onArrive = (run: (node: string) => void) => {
+		this.arrivals.add(run);
+		return () => void this.arrivals.delete(run);
+	};
+	/** Told at each footfall. */
+	onStep = (run: () => void) => {
+		this.steps.add(run);
+		return () => void this.steps.delete(run);
+	};
+}

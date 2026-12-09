@@ -25,7 +25,7 @@ const UNTOUCHED = ['ride', 'platform', 'roam', 'arcade'];
 export const marksAt = (beat: string | undefined): Marks => {
 	if (!beat || UNTOUCHED.includes(beat)) return NONE;
 	const seen = { ...NONE, shut: true, watched: true };
-	if (beat === 'leave') return seen;
+	if (beat === 'leave' || beat === 'stare') return seen;
 	return { ...seen, stirred: true };
 };
 

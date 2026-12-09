@@ -85,5 +85,6 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     // the heights are lost in the cloud: they give themselves to the fog before they are seen
     let lost = smoothstep(shaderUniforms.ceiling * 0.52, shaderUniforms.ceiling, input.vWorldPos.y) * shaderUniforms.lost;
     col = mix(col, scene.vFogColor.rgb, lost);
+    col = applyBanks(col, input.vWorldPos, input.position.xy);
     return vec4<f32>(max(col, vec3<f32>(0.0)), 1.0);
 }

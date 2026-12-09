@@ -13,16 +13,23 @@ import { FLOOR } from './layout';
 import { train } from './train';
 import { BUILDINGS, building, behind, arcade, gate } from './buildings';
 import { road, pavements, vending, stall, overhead, tentacles, brackets } from './furniture';
+import { cafe, inCafe } from './cafe';
+import { alleys, inAlley, reaching, shadow } from './alleys';
+import { billboards } from './ads';
 import { inBore, railway } from './station';
-import { people } from './people';
 import { lash } from './lash';
 import { hurled, riftRing } from './fall';
 import { inPassage, quarter } from './quarter';
+import { inWay } from './clearance';
+import { grasping } from './holes';
+import { voidRim } from './void';
 
 export * from './layout';
 export * from './train';
 export * from './buildings';
 export * from './furniture';
+export * from './cafe';
+export * from './alleys';
 export * from './signs';
 export * from './people';
 export * from './station';
@@ -34,17 +41,20 @@ export const streetBlocks = (): Block[] => {
 	const blocks = new Blocks([0, FLOOR, 0]);
 	// the line runs through the buildings in tunnels: nothing of theirs in its bore
 	// and the ways to the quarter behind the left-hand row through their ground floors
-	blocks.keepOut = (u, y, s) => inBore(u, y, s) || inPassage(u, y, s);
+	// and nothing of their dressing in the room a walker needs, anywhere a way runs
+	// and the espresso bar's room, in place of its building's shopfront, and the side alleys
+	blocks.keepOut = (u, y, s) =>
+		inBore(u, y, s) || inPassage(u, y, s) || inCafe(u, y, s) || inAlley(u, y, s) || inWay(u, y, s);
+	shadow(blocks);
 	BUILDINGS.forEach((b) => building(blocks, b));
 	blocks.keepOut = inBore;
 	quarter(blocks);
 	blocks.keepOut = undefined;
-	// the people first, among what stands in the street, so a stool never takes a sitter's place
-	people(blocks);
 	// the city's attack, hidden until it strikes, before the road and the lanterns take its slots
 	lash(blocks);
 	hurled(blocks);
 	riftRing(blocks);
+	voidRim(blocks);
 	arcade(blocks);
 	// the train first, so its lit windows keep their slots in its hollow body
 	train(blocks);
@@ -52,14 +62,23 @@ export const streetBlocks = (): Block[] => {
 	pavements(blocks);
 	vending(blocks);
 	stall(blocks);
+	cafe(blocks);
+	alleys(blocks);
+	blocks.keepOut = inWay;
+	billboards(blocks);
 	overhead(blocks);
 	brackets(blocks);
 	tentacles(blocks);
+	reaching(blocks);
+	blocks.keepOut = undefined;
 	gate(blocks);
-	blocks.keepOut = inBore;
+	blocks.keepOut = (u, y, s) => inBore(u, y, s) || inWay(u, y, s);
 	behind(blocks);
 	blocks.keepOut = undefined;
 	// last, so whatever stands in the road keeps its place
 	road(blocks);
-	return blocks.out;
+	// what comes up out of the holes passes through the road, on a grid of its own
+	const below = new Blocks([0, FLOOR, 0]);
+	grasping(below);
+	return [...blocks.out, ...below.out];
 };

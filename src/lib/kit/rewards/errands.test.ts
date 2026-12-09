@@ -4,7 +4,7 @@ import { EventBus } from '$lib/core/messaging/bus';
 import { lookup, realmOf } from '$lib/content/fs';
 import type { WorldEvents } from '$lib/engine/messages';
 import type { ShellEvents } from '$lib/kit/shell';
-import { createCollection } from './collection';
+import { Collection } from './collection';
 import { READY, taken } from './dialogue';
 import { errandFor, progressOf } from './errands';
 import type { RewardCommands, RewardEvents, RewardReplies } from './messages';
@@ -57,7 +57,7 @@ describe('the errand of each section', () => {
 
 describe('taking a reward', () => {
 	it('waits for the errand, and says what is left', () => {
-		const collection = createCollection();
+		const collection = new Collection();
 		collection.reset();
 		const [first, second] = errandFor('experience')!.files;
 		expect(collection.take('experience').todo).toMatch(/highlights of two jobs \(0 of 2\)/);
@@ -72,7 +72,7 @@ describe('taking a reward', () => {
 	});
 
 	it('can always be skipped to, once', () => {
-		const collection = createCollection();
+		const collection = new Collection();
 		collection.reset();
 		expect(collection.skip('experience')?.id).toBe('lens');
 		expect(collection.skip('experience')).toBeUndefined();
@@ -80,7 +80,7 @@ describe('taking a reward', () => {
 	});
 
 	it('forgets what was read with a new visit', () => {
-		const collection = createCollection();
+		const collection = new Collection();
 		collection.note(errandFor('experience')!.files);
 		collection.reset();
 		expect(collection.errand('experience')).toMatchObject({ done: 0 });
@@ -91,7 +91,7 @@ describe('the crew and the rewards', () => {
 	const setup = (busy = () => false) => {
 		const commands = new CommandBus<RewardCommands, RewardReplies>();
 		const events = new EventBus<WorldEvents & ShellEvents & RewardEvents>();
-		const collection = createCollection();
+		const collection = new Collection();
 		collection.reset();
 		const said: string[] = [];
 		events.on('rewards.said', ({ lines }) => said.push(...lines));

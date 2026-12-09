@@ -30,11 +30,16 @@ damage (even mid-challenge), touch devices are never challenged by a trip.
 | `watcher.ts`, `rules.ts`  | Pure rules and tuning; singleton in `store.ts`              |
 | `Hud.svelte`, `status.ts` | Alias, signal, portrait (`kit/identity/Portrait`)           |
 | `eye.ts`, `eye-mood.ts`   | The eye; the hub drives its own (`hostEye`)                 |
-| `flock.ts`, `flight.ts`   | Drones in every realm                                       |
+| `flock.ts`, `flight.ts`   | Drones in every realm; kept over `Realm.air` (`overTops`)   |
 | `fleet.ts`                | Which are down (`ps`, `kill` drops a real one and provokes) |
 | `kit/stealth`             | The eye's round (`Sweep`)                                   |
 
 `WatcherOverlay.svelte` ticks it, paused during scans, arrival and the opening.
+
+Drones never fly into anything (owner, 2026-12-07): the city's realm knows the top of whatever
+stands on each patch (`engine/scene/skyline.ts`, from its towns, spires, pods, doors and the
+street's cubes), and each drone, on patrol, closing in or killed and falling, is kept over it.
+The last of a dive (`DIVE_FREE`) is in the air you stand in.
 
 ## Identity (`kit/identity/`)
 

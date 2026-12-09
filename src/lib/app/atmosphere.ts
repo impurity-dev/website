@@ -84,6 +84,7 @@ const OF_BEAT: Record<string, Atmosphere> = {
 	roam: 'calm',
 	arcade: 'calm',
 	leave: 'calm',
+	stare: 'calm',
 	stir: 'uneasy',
 	notice: 'turning',
 	// the way into the safehouse, and the briefing there
@@ -137,48 +138,52 @@ const createWhere = (jukebox: Machine<Track, AtmosphereEvent>) =>
 		}
 	});
 
-export const createAtmosphere = () => {
-	const jukebox = createJukebox();
-	const where = createWhere(jukebox);
-	const forward = (from: Atmosphere) => (to: Atmosphere) =>
-		MOODS.indexOf(to) > MOODS.indexOf(from) ? to : undefined;
-	const later = (from: Atmosphere) => MOODS.filter((m) => MOODS.indexOf(m) > MOODS.indexOf(from));
-	const state = (name: Atmosphere, extra: StateDef<Atmosphere, AtmosphereEvent>['on'] = {}) => ({
-		to: [...later(name), 'hacking'] as Atmosphere[],
-		on: {
-			hack: () => (name === 'hacking' ? undefined : 'hacking'),
-			beat: ({ beat }: { beat: string | undefined }) => {
-				// the opening ending says nothing while it never began: a fresh dive is still on its way
-				if (!beat && (name === 'hacking' || name === 'diving')) return;
-				return forward(name)(atmosphereOf(beat));
-			},
-			...extra
-		}
-	});
-	const machine = new Machine<Atmosphere, AtmosphereEvent>({
-		id: 'atmosphere',
-		initial: 'hacking',
-		states: {
-			hacking: state('hacking', {
-				dive: () => 'diving',
-				// in the world without having dived: the world as it is, hunted
-				entered: () => 'hunted'
-			}),
-			diving: state('diving'),
-			calm: { ...state('calm'), child: where },
-			uneasy: state('uneasy'),
-			turning: state('turning'),
-			angry: state('angry'),
-			sheltered: state('sheltered'),
-			hunted: state('hunted')
-		}
-	});
-	/** Where the visitor is while it is calm (the child of `calm`), and the jukebox's track. */
-	return Object.assign(machine, {
-		where,
-		jukebox,
-		/** The jukebox's track while in the arcade, else nothing. */
-		track: () =>
-			machine.is('calm') && where.is('arcade') ? Number(jukebox.state.slice(6)) : undefined
-	});
-};
+const forward = (from: Atmosphere) => (to: Atmosphere) =>
+	MOODS.indexOf(to) > MOODS.indexOf(from) ? to : undefined;
+const later = (from: Atmosphere) => MOODS.filter((m) => MOODS.indexOf(m) > MOODS.indexOf(from));
+const state = (name: Atmosphere, extra: StateDef<Atmosphere, AtmosphereEvent>['on'] = {}) => ({
+	to: [...later(name), 'hacking'] as Atmosphere[],
+	on: {
+		hack: () => (name === 'hacking' ? undefined : 'hacking'),
+		beat: ({ beat }: { beat: string | undefined }) => {
+			// the opening ending says nothing while it never began: a fresh dive is still on its way
+			if (!beat && (name === 'hacking' || name === 'diving')) return;
+			return forward(name)(atmosphereOf(beat));
+		},
+		...extra
+	}
+});
+
+/**
+ * The visit's mood as a machine, with where the visitor is while it is calm (the child of `calm`)
+ * and the jukebox's track.
+ */
+export class AtmosphereMachine extends Machine<Atmosphere, AtmosphereEvent> {
+	constructor(
+		readonly jukebox = createJukebox(),
+		readonly where = createWhere(jukebox)
+	) {
+		super({
+			id: 'atmosphere',
+			initial: 'hacking',
+			states: {
+				hacking: state('hacking', {
+					dive: () => 'diving',
+					// in the world without having dived: the world as it is, hunted
+					entered: () => 'hunted'
+				}),
+				diving: state('diving'),
+				calm: { ...state('calm'), child: where },
+				uneasy: state('uneasy'),
+				turning: state('turning'),
+				angry: state('angry'),
+				sheltered: state('sheltered'),
+				hunted: state('hunted')
+			}
+		});
+	}
+
+	/** The jukebox's track while in the arcade, else nothing. */
+	track = () =>
+		this.is('calm') && this.where.is('arcade') ? Number(this.jukebox.state.slice(6)) : undefined;
+}

@@ -141,6 +141,7 @@ describe('the head and what happens', () => {
 		const controller = {
 			...createController(),
 			gesture: vi.fn(),
+			husks: vi.fn(),
 			glance: vi.fn(),
 			ping: vi.fn()
 		};
@@ -212,6 +213,7 @@ describe('the world and the opening', () => {
 		const controller = {
 			...createController(),
 			gesture: vi.fn(),
+			husks: vi.fn(),
 			setStation: vi.fn(),
 			direct: vi.fn(),
 			glanceWithin: vi.fn(),
@@ -253,12 +255,19 @@ describe('the world and the opening', () => {
 			place: 'arcade',
 			station: 'booth',
 			regard: 'jukebox',
-			beat: 'arcade'
+			beat: 'arcade',
+			husks: []
 		});
 		expect(controller.beat).toHaveBeenCalledWith('arcade');
 		expect(controller.setStation).toHaveBeenCalledWith('arcade:booth');
 		expect(controller.direct).toHaveBeenCalledWith(arcadeThingAt('jukebox'));
-		const street = setup({ place: 'hub', station: 'door', regard: undefined, beat: 'leave' });
+		const street = setup({
+			place: 'hub',
+			station: 'door',
+			regard: undefined,
+			beat: 'leave',
+			husks: []
+		});
 		expect(street.controller.beat).toHaveBeenCalledWith('leave');
 		expect(street.controller.setStation).toHaveBeenCalledWith('door');
 		expect(street.controller.direct).toHaveBeenCalledWith(undefined);

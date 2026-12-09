@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
 	atmosphereOf,
-	createAtmosphere,
+	AtmosphereMachine,
 	whereOf,
 	WORLD_MOOD,
 	type AtmosphereEvent
 } from './atmosphere';
 
 const run = (...events: AtmosphereEvent[]) => {
-	const machine = createAtmosphere();
+	const machine = new AtmosphereMachine();
 	const seen: string[] = [];
 	machine.onChange(({ to }) => seen.push(to));
 	machine.start();
@@ -103,7 +103,7 @@ describe('the mood of the visit', () => {
 
 	it('holds the jukebox’s track while in the arcade, and starts it over on going back in', () => {
 		const { machine } = run({ type: 'dive' }, beat('roam'));
-		const mood = machine as ReturnType<typeof createAtmosphere>;
+		const mood = machine as AtmosphereMachine;
 		expect(mood.track()).toBeUndefined();
 		mood.send({ type: 'where', where: 'arcade' });
 		expect(mood.track()).toBe(1);

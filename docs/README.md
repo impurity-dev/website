@@ -1,14 +1,15 @@
 # Documents
 
-| File                            | What it is for                                         |
-| ------------------------------- | ------------------------------------------------------ |
-| [PLAN.md](PLAN.md)              | **Start here.** The rules, where we are, what is next. |
-| [plan/](plan/)                  | One file for each goal: what is built, what is left.   |
-| [DESIGN.md](DESIGN.md)          | The design that binds whatever is built.               |
-| [features/](features/)          | One doc for each feature: how it works, with diagrams. |
-| [TUTORIAL.md](TUTORIAL.md)      | The spec of the opening (plan item 1).                 |
-| [machines/](machines/README.md) | The state machines and their moves, drawn in Mermaid.  |
-| [`../AGENTS.md`](../AGENTS.md)  | Commands, layout and the rules across features.        |
+| File                             | What it is for                                         |
+| -------------------------------- | ------------------------------------------------------ |
+| [PLAN.md](PLAN.md)               | **Start here.** The rules, where we are, what is next. |
+| [plan/](plan/)                   | One file for each goal: what is built, what is left.   |
+| [DESIGN.md](DESIGN.md)           | The design that binds whatever is built.               |
+| [CODEQUALITY.md](CODEQUALITY.md) | How code is written: teardown, classes.                |
+| [features/](features/)           | One doc for each feature: how it works, with diagrams. |
+| [TUTORIAL.md](TUTORIAL.md)       | The spec of the opening (plan item 1).                 |
+| [machines/](machines/README.md)  | The state machines and their moves, drawn in Mermaid.  |
+| [`../AGENTS.md`](../AGENTS.md)   | Commands, layout and the rules across features.        |
 
 ## Features
 

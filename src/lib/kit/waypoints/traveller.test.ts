@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTraveller, groundOf, layout, type Table } from './index';
+import { Traveller, groundOf, layout, type Table } from './index';
 
 /** a ── b ── c in a line, and a second way from b to c round the side (through `d`). */
 const TABLE: Table = {
@@ -18,7 +18,7 @@ const TABLE: Table = {
 };
 const SPEEDS = { walk: 10, run: 20, ride: 10 };
 const make = () =>
-	createTraveller(groundOf(layout(TABLE), { id: 'test', start: 'a', speeds: SPEEDS }));
+	new Traveller(groundOf(layout(TABLE), { id: 'test', start: 'a', speeds: SPEEDS }));
 const run = (t: ReturnType<typeof make>, seconds: number, dt = 1 / 60) => {
 	for (let s = 0; s < seconds; s += dt) t.step(dt);
 };

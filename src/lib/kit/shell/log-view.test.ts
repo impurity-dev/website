@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createLogView, PEEK, peekFor } from './log-view';
+import { LogViewer, PEEK, peekFor } from './log-view';
 
 const log = () => {
-	const l = createLogView();
+	const l = new LogViewer();
 	l.start();
 	return l;
 };

@@ -50,6 +50,20 @@ export const SHORE_LAYOUT = layout({
 	ways: SHORE_IDS.slice(1).map((to, i) => ({ from: SHORE_IDS[i], to }))
 });
 
+/**
+ * Whether a point is in the room a walker needs on the causeway: near enough its middle line,
+ * from the feet to over the eyes (nothing out on the water may stand there).
+ */
+export const inShoreWay = ([x, y, z]: Vec3Tuple, half = 1.8): boolean => {
+	if (y < FEET + 0.3 || y > FEET + EYES + 1.5) return false;
+	return SHORE_IDS.slice(1).some((id, i) => {
+		const [a, b] = [SHORE[SHORE_IDS[i]], SHORE[id]];
+		const [dx, dz] = [b[0] - a[0], b[2] - a[2]];
+		const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz)));
+		return Math.hypot(x - a[0] - dx * t, z - a[2] - dz * t) < half;
+	});
+};
+
 /** How wide the causeway is, in cells either side of its middle. */
 const HALF = 2;
 /** How wide a landing is where the causeway stops at a place. */

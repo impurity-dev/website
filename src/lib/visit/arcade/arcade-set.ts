@@ -9,12 +9,15 @@ import { Turn } from '$lib/engine/effects/turn';
 import type { Sight } from '$lib/engine/scene/realm';
 import type { ShaderManager } from '$lib/engine/shaders/manager';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
+import { FigureSwarm } from '$lib/engine/voxels/figures';
 import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
 import { VoxelManager } from '$lib/engine/voxels/manager';
 import { packBlocks, type Frame } from '$lib/engine/voxels/town';
-import { arcadeBlocks } from './interior';
+import { posedFigure, posedStances } from '$lib/engine/voxels/person';
+import { arcadeBlocks, PEOPLE } from './interior';
 import { ROOM, SPOTS, STANDS, THINGS, findThing, type Spot } from './room';
 import { CabinetScreens } from './screens';
+import { DisposableManager } from '$lib/engine/shared/disposable';
 
 /** The room's own light while calm, which is always: its neon's base colour. */
 const NEON: Rgb = [0.9, 0.3, 1];
@@ -36,12 +39,36 @@ export const spotNear = ([x, , z]: Vec3Tuple): Spot => {
 	return SPOTS.reduce((best, s) => (off(s) < off(best) ? s : best));
 };
 
+/**
+ * How far past its walls, and over its ceiling, no rain falls: only a drop's middle is judged,
+ * so a streak just outside would poke in, and one above would show through the ceiling.
+ */
+const DRY = { side: 1.5, over: 50 } as const;
+
+/** The room, as the rain knows it (in the world). */
+export const roomRoof = (frame: Frame) => {
+	const middle = frame.at([0, 0, (ROOM.front + ROOM.back) / 2]);
+	const top = frame.at([0, ROOM.ceiling + DRY.over, 0])[1];
+	return {
+		at: [middle[0], middle[2]] as [number, number],
+		axis: [frame.z[0], frame.z[2]] as [number, number],
+		along: (ROOM.back - ROOM.front) / 2 + DRY.side,
+		across: ROOM.right + DRY.side,
+		top
+	};
+};
+
 export class ArcadeSet {
 	/** The ward it lies beside: drawn only while that ward is near. */
 	readonly ward = 'harbour';
 	readonly airAt: Vec3Tuple;
+	private readonly disposable = new DisposableManager();
 	private readonly frame: Frame;
 	private readonly skin: LatticeSkin;
+	private readonly people: FigureSwarm;
+	private time = 0;
+	/** Less motion asked for: its people hold still. */
+	private readonly still = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 	private readonly screens: CabinetScreens;
 	private eyes: Vec3Tuple = [0, 0, -1];
 	private shown = false;
@@ -68,16 +95,29 @@ export class ArcadeSet {
 			shader: 'town',
 			sway: 0
 		});
+		this.people = new FigureSwarm({
+			scene,
+			shaders,
+			name: 'arcade-people',
+			figures: PEOPLE.map(posedFigure),
+			stances: posedStances(PEOPLE, frame, 0),
+			accent: NEON,
+			calm: NEON
+		});
 		const calm = new Turn([0, 0, 0]);
 		calm.set('calm');
 		this.skin.setTurn(calm);
+		this.people.skin.setTurn(calm);
 		this.screens = new CabinetScreens({ scene, shaders, frame });
+		this.disposable.add(this.skin);
+		this.disposable.add(this.people);
+		this.disposable.add(this.screens);
 	}
 
 	/** None of its skins turn with the city. */
 	skins = (): LatticeSkin[] => [];
 	/** Built and undone with the city's, but never turned. */
-	steady = (): LatticeSkin[] => [this.skin];
+	steady = (): LatticeSkin[] => [this.skin, this.people.skin];
 
 	seenFrom = (eye: Vec3Tuple) => {
 		this.eyes = inRoomOf(this.frame, eye);
@@ -87,17 +127,7 @@ export class ArcadeSet {
 	indoors = () => isInside(this.eyes);
 
 	/** No rain falls in the room, seen from inside or from the street. */
-	roof = () => {
-		const middle = this.frame.at([0, 0, (ROOM.front + ROOM.back) / 2]);
-		const top = this.frame.at([0, ROOM.ceiling, 0])[1];
-		return {
-			at: [middle[0], middle[2]] as [number, number],
-			axis: [this.frame.z[0], this.frame.z[2]] as [number, number],
-			along: (ROOM.back - ROOM.front) / 2 + 1.5,
-			across: ROOM.right,
-			top
-		};
-	};
+	roof = () => roomRoof(this.frame);
 
 	/** A spot or a thing named at the prompt (`arcade:<name>`), for the head to turn to. */
 	locate = (what: string): Vec3Tuple | undefined => {
@@ -138,6 +168,7 @@ export class ArcadeSet {
 
 	setActive = (active: boolean) => {
 		this.skin.setActive(active);
+		this.people.skin.setActive(active);
 		// told again as the city is: a demo running is not cut short
 		if (active !== this.shown) this.screens.setActive(active);
 		this.shown = active;
@@ -145,11 +176,10 @@ export class ArcadeSet {
 
 	update = (dt: number) => {
 		this.skin.update(dt);
+		this.time += dt;
+		this.people.update(dt, posedStances(PEOPLE, this.frame, this.still ? 0 : this.time));
 		this.screens.update(dt);
 	};
 
-	dispose = () => {
-		this.skin.dispose();
-		this.screens.dispose();
-	};
+	dispose = () => this.disposable.dispose();
 }

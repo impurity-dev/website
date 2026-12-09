@@ -75,6 +75,9 @@ export const createStorageBuffer = vi.fn(() => ({}));
 export const setShaderStorageBuffer = vi.fn();
 export const updateStorageBuffer = vi.fn();
 export const setThinInstances = vi.fn();
+export const createDynamicTexture = vi.fn(() => ({}));
+export const updateDynamicTexture = vi.fn();
+export const setShaderTexture = vi.fn();
 export const setThinInstanceColors = vi.fn();
 export const setThinInstanceCount = vi.fn();
 

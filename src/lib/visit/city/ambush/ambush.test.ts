@@ -6,7 +6,7 @@ import { SWEEP } from '$lib/kit/stealth';
 import type { Ambush } from '$lib/kit/watcher';
 import { timeLimit } from '$lib/kit/watcher/rules';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { APPROACH, createAmbush, DRONE_PHRASES, LINES, STUMBLE } from './ambush';
+import { Ambushes, APPROACH, DRONE_PHRASES, LINES, STUMBLE, type AmbushOptions } from './ambush';
 import { sweepBeam } from './beam';
 import { RADIUS, zones, type Zone } from './zones';
 
@@ -22,14 +22,14 @@ const EYE: Zone = {
 const DRONE: Zone = { ...EYE, id: 'drone:b', way: 'gateway', hunter: 'drone', cover: true };
 
 /** A straight walk along x, with a host that remembers what it was asked. */
-const build = (zone: Zone = EYE, more: Parameters<typeof createAmbush>[1] = {}) => {
+const build = (zone: Zone = EYE, more: AmbushOptions = {}) => {
 	const asked: Ambush[] = [];
 	const said: string[] = [];
 	const holds: boolean[] = [];
 	let knocked = 0;
 	let allow = true;
 	let ghost = false;
-	const ambush = createAmbush(
+	const ambush = new Ambushes(
 		{
 			raise: (challenge) => {
 				if (allow) asked.push(challenge);
@@ -289,7 +289,7 @@ describe('where the stretches are', () => {
 	it('meets the eye and then a drone on foot from the Edge to the market', () => {
 		const body = createAvatar('plaza:edge');
 		const met: string[] = [];
-		const ambush = createAmbush(
+		const ambush = new Ambushes(
 			{
 				raise: ({ source }) => {
 					met.push(source);
@@ -316,7 +316,7 @@ describe('where the stretches are', () => {
 			const { from, to } = WAYS.find((w) => w.id === zone.way)!;
 			const body = createAvatar(from);
 			let noticed: { riding: boolean; short: number } | undefined;
-			const ambush = createAmbush(
+			const ambush = new Ambushes(
 				{ raise: () => false, hold: () => {}, knockBack: () => undefined, say: () => {} },
 				{ zones: () => [zone] }
 			);

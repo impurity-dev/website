@@ -3,8 +3,7 @@
 	import type { Messaging } from '../messages';
 	import { EntryController, type Visor as Sees } from './entry';
 	import Visor from './Visor.svelte';
-	import type { PlacedMarker, PlacedSign } from '$lib/engine/scene/realm';
-	import { StreetSigns } from '$lib/visit/street/ui';
+	import type { PlacedMarker } from '$lib/engine/scene/realm';
 	import { Record } from '$lib/visit/city/places/ui';
 	import { WorldLabels } from '$lib/visit/city/places/ui';
 	import { createEngine, createSceneContext, disposeEngine } from '@babylonjs/lite';
@@ -96,10 +95,10 @@
 
 	/** Labels on the things in view, and the file open for reading. */
 	let markers = $state<PlacedMarker[]>([]);
-	/** The signs hung in the world, where they are on screen. */
-	let signs = $state<PlacedSign[]>([]);
-	let sees = $state<Sees>({ heading: 0, lock: undefined });
+	let sees = $state<Sees>({ heading: 0, lock: undefined, aims: [], tags: [] });
 	let reading = $state<string | undefined>(undefined);
+	/** The world is running slow (choosing a way in the chase). */
+	let slowed = $state(false);
 	/** The colour of the place being looked at. */
 	let tone = $state('#ff2a3c');
 	$effect(() => {
@@ -109,7 +108,9 @@
 			({ to }) => (tone = toHex(getLocation(to)?.accent ?? [1, 0.1, 0.1]))
 		);
 		const offTravel = events.on('world.travelling', () => (reading = undefined));
+		const offPace = events.on('opening.paced', ({ rate }) => (slowed = rate < 1));
 		return () => {
+			offPace?.();
 			offView();
 			offTravel();
 			offLanded();
@@ -182,7 +183,6 @@
 					onCover: (cover, color) => wipe?.draw(cover, color),
 					onIntro: (overlay) => (staging = overlay),
 					onMarkers: (placed) => (markers = placed),
-					onSigns: (placed) => (signs = placed),
 					onVisor: (visor) => (sees = visor),
 					watch: watcher.snapshot
 				});
@@ -215,8 +215,11 @@
 	<canvas class="block h-full w-full" bind:this={canvas}></canvas>
 
 	{#if !intro}
-		<StreetSigns {signs} />
-		<Visor {sees} />
+		<Visor
+			{sees}
+			{slowed}
+			onkill={(pid) => commands.dispatch('shell.run', { command: `kill ${pid}` })}
+		/>
 		<!-- on top of the world, under the wipe between places -->
 		<WorldLabels
 			{markers}

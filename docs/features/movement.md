@@ -19,6 +19,18 @@ flowchart LR
 | Causeway      | `visit/later/shore.ts`                             |
 | Arcade        | `visit/arcade/room.ts`                             |
 
+**Nothing in the way (owner, 2026-12-07).** Each ground has a sweep test that walks every hop
+with a body (knees to just over the eyes) and finds nothing solid: `street/clearance.test.ts`,
+`arcade/clearance.test.ts`, `later/clearance.test.ts`, and the city's own in `nav.test.ts`
+(helper: `test/clearance.ts`).
+
+- The street keeps its dressing (awnings, balconies, wires, tentacles, the city behind) out of
+  the room round every way (`street/clearance.ts`, `inWay`, a `keepOut`). What stands on the
+  ground (gates, counters, people, the quarter) is kept off the ways by where they run.
+- The causeway's wreckage keeps out of its walk (`inShoreWay`).
+- `Blocks.keepOut` is judged at the cube's snapped centre, where it is drawn.
+- A step is no clip: a cube under the knees is walked over.
+
 `Traveller`: `go`, `stop`, `place`, `rate` (hurry, reduced motion), `walked` (steps, bob).
 `app/world/walker.ts` holds the opening's street, causeway and arcade travellers. The arcade's table
 is carried into the street's building and joined at its door (`arcade-ground.ts`): in and out is on
@@ -30,7 +42,8 @@ foot.
   moves nothing. Drag turns the head; typing or setting off faces it ahead.
 - `engine/cameras/head.ts` (pure): turns first, never jumps. Places keep eyes at `EYE`, with short
   `step` words within `ROAM`.
-- **Typing turns** to what the line is about (`kit/shell/facing.ts`, `Realm.regard`).
+- **Typing turns** to what the line is about (`kit/shell/facing.ts`, `Realm.regard`). In the
+  chase, `cd <way>` turns to the way (`Story.facing` → `street:way:<word>` → `WAY_AIMS`).
 - **Looking offers** the command of the nearest sight (`Realm.sights`, Tab takes it).
 - **Actions gesture** (`engine/cameras/gesture.ts`). Which event shows which gesture is the table
   `app/world/cues.ts`: add a row to see another.

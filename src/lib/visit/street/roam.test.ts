@@ -50,6 +50,34 @@ describe('the street', () => {
 		expect(street.path()).toEqual(['street:mouth']);
 	});
 
+	it('has an espresso bar to walk to, by any of its names, with a card to read there', () => {
+		const { street, hear } = out();
+		expect(hear('cat espresso.txt')).toMatchObject({
+			error: expect.stringMatching(/cd cafe/)
+		});
+		for (const name of ['cafe', 'coffee', 'espresso']) {
+			hear('cd mouth');
+			expect(hear(`cd ${name}`), name).toMatchObject({ walk: 'cafe' });
+		}
+		expect(street.spot).toBe('cafe');
+		expect(hear('cat espresso.txt')!.lines.join(' ')).toMatch(/CAFFÈ NOTTURNO/);
+	});
+
+	it('has alleys to look into, with something to read, but never leads you to them', () => {
+		const { street, hear } = out();
+		expect(hear('cd alley')).toMatchObject({ walk: 'alley' });
+		expect(hear('cat wall.txt')!.lines.join(' ')).toMatch(/NO NAMES/);
+		expect(hear('cd backalley')).toMatchObject({ walk: 'backalley' });
+		expect(hear('cat notice.txt')!.lines.join(' ')).toMatch(/knock twice/);
+		const fresh = out();
+		for (let i = 0; i < 12; i++) {
+			const line = fresh.street.suggest()!;
+			expect(line).not.toMatch(/alley/);
+			if (fresh.hear(line)?.way === 'enter') break;
+		}
+		expect(street.spot).toBe('backalley');
+	});
+
 	it('lets you into the arcade once you are at its doors, and not before', () => {
 		const { street, hear } = out();
 		const walked = hear('cd arcade')!;

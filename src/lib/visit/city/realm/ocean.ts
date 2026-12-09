@@ -66,8 +66,17 @@ export const APRON_SCALE = 2;
 const APRON_DEPTH = 7;
 
 /**
- * The inner grid plus a ring of wider voxels out to `APRON_SCALE` times its reach, so
- * the sea runs on until the fog has swallowed it. `size` must divide by `APRON_SCALE`.
+ * Past the apron, a skirt of very wide voxels: each this many apron voxels across, out to
+ * `reach` times the apron's reach. The train comes in from far beyond the city, in thin air.
+ */
+export const SKIRT = { scale: 10, reach: 4 } as const;
+/** Skirt voxels are deeper still: their neighbours stand further apart in the swell. */
+const SKIRT_DEPTH = 14;
+
+/**
+ * The inner grid, a ring of wider voxels out to `APRON_SCALE` times its reach, and the skirt
+ * round that, so the sea runs on until the fog has swallowed it. `size` must divide by
+ * `APRON_SCALE`.
  */
 export const buildOcean = (size: number, spacing: number) => {
 	const inner = buildOceanGrid(size, spacing);
@@ -83,7 +92,20 @@ export const buildOcean = (size: number, spacing: number) => {
 		}
 	}
 
-	const count = inner.count + apron.length / 2;
+	const skirt: number[] = [];
+	const huge = wide * SKIRT.scale;
+	// where the apron ends, in skirt cells (an apron narrower than one is covered by it)
+	const within = Math.floor((size * wide) / huge);
+	const out = within * SKIRT.reach;
+	const middle = (cell: number) => cell * huge + (huge - spacing) / 2;
+	for (let x = -out; x < out; x++) {
+		for (let z = -out; z < out; z++) {
+			if (x >= -within && x < within && z >= -within && z < within) continue;
+			skirt.push(middle(x), middle(z));
+		}
+	}
+
+	const count = inner.count + apron.length / 2 + skirt.length / 2;
 	const matrices = new Float32Array(count * 16);
 	matrices.set(inner.matrices);
 	for (let i = 0; i < apron.length / 2; i++) {
@@ -93,6 +115,15 @@ export const buildOcean = (size: number, spacing: number) => {
 			[apron[i * 2], -(APRON_DEPTH - 1) / 2, apron[i * 2 + 1]],
 			matrices,
 			(inner.count + i) * 16
+		);
+	}
+	for (let i = 0; i < skirt.length / 2; i++) {
+		composeToArray(
+			[huge, SKIRT_DEPTH, huge],
+			[0, 0, 0, 1],
+			[skirt[i * 2], -(SKIRT_DEPTH - 1) / 2, skirt[i * 2 + 1]],
+			matrices,
+			(inner.count + apron.length / 2 + i) * 16
 		);
 	}
 	return { matrices, count };

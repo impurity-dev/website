@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTraveller, groundOf } from '$lib/kit/waypoints';
+import { Traveller, groundOf } from '$lib/kit/waypoints';
 import { ARCADE_LAYOUT, CABINETS, ROW_Z, SPOTS, STANDS } from './room';
 
 describe('the arcade’s waypoints', () => {
@@ -28,7 +28,7 @@ describe('the arcade’s waypoints', () => {
 
 	it('walks round the end of the row to the booth behind it, never straight through', () => {
 		expect(ARCADE_LAYOUT.mesh.itinerary('row', 'booth')).toEqual(['row', 'claw', 'booth']);
-		const feet = createTraveller(
+		const feet = new Traveller(
 			groundOf(ARCADE_LAYOUT, {
 				id: 'arcade-feet',
 				start: 'row',

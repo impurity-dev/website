@@ -1,6 +1,7 @@
 /**
  * The street as it is drawn: its cubes (one skin, the `town` shader), the train over the rail,
- * the steam off the stall and the signs. It stands in the city's world and turns with it, but
+ * the steam off the stall and the
+ * espresso bar, and the signs. It stands in the city's world and turns with it, but
  * the city knows it only as a district it was handed (`District` in `visit/city/realm`): it is
  * made here and given to the city by whoever builds the world.
  */
@@ -15,24 +16,76 @@ import { DisposableManager } from '$lib/engine/shared/disposable';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
 import { VoxelManager } from '$lib/engine/voxels/manager';
-import { streetCubes, type Packed } from './cubes';
+import { streetCubes, type StreetCubes } from './cubes';
+import { bendAt, onLine, turnedBy } from './line';
+import { arcadeDoors, paneMatrices, trainPanes } from './glass';
+import { posedFigure, posedStances } from '$lib/engine/voxels/person';
+import { passengerFigures, PASSENGERS } from './passengers';
+import { PEOPLE } from './people';
+import { townCars } from './traffic';
+import { Crowd, type Walker } from './crowd';
+import { personFigure } from '$lib/engine/voxels/person';
+import { personStance } from './folk';
+import { Pack, PACK } from './pack';
+import { chaserLook } from './chasers';
+import {
+	CHASED,
+	turnedAt,
+	turnedFigure,
+	twitch,
+	TWITCHING,
+	watching,
+	WATCHING,
+	writhe
+} from './turned';
+import { EYES } from './stands';
+import { FigureSwarm, type Figure, type Stance } from '$lib/engine/voxels/figures';
+import { critters } from './critters';
+import { birds, drones, flyingLights, hoverCars } from './sky';
+import { streetHolograms } from './ads';
+import { ALLEYS, DARK, ventOf } from './alleys';
+import { townHolograms } from './holograms';
+import { Holograms } from '$lib/engine/effects/holograms';
+import { PaneGlass } from '$lib/engine/effects/glass';
+import { MoverSwarm } from '$lib/engine/voxels/movers';
+import { NeonSigns } from '$lib/engine/effects/neon';
+import { neonState } from './neon';
+import { lightsAt, STREET_DIM } from './lights';
+import { RAIL, STREET_FRAME, gridOf } from './layout';
 import { doorsShut, lightOf, marksAt, type Marks } from './marks';
-import { CLIFF, hole, since, SPAN, streetLine, STRETCHES } from './alive';
+import {
+	aliveAt,
+	CLIFF,
+	collapses,
+	hole,
+	since,
+	slabOf,
+	SPAN,
+	streetLine,
+	STRETCHES
+} from './alive';
 import { LEGS } from './chase';
 import { LASH } from './lash';
-import { QUARTER, shotengaiRoof } from './quarter';
-import { tunnelLightAt } from './train';
+import { HOLE_SHAPE, overHole } from './holes';
+import { HUSKS, isChaser, type Husk } from './processes';
+import { VoidDisc } from './void-disc';
+import { QUARTER, shotengaiRoof, inRow, rowRoof } from './quarter';
+import { CARRIAGE, TRAIN, TRAIN_LENGTH, trainBuiltAt, tunnelLightAt, YOUR_DOOR } from './train';
+import { STREET_SITE } from '$lib/kit/atlas';
 import { attackAt, QUICK, riftAt, type Outcome } from './fall';
 import { RiftDisc, riftForm, riftOpen } from './rift';
 import type { Mood } from '$lib/engine/effects/turn';
 import { standAt } from './stands';
 import {
 	ARCADE,
-	ACROSS,
 	AXIS,
+	FLOOR,
 	HALF,
+	LINE,
 	SIGNS,
 	STALL_STEAM,
+	CAFE_STEAM,
+	CUP_STEAM,
 	STOP,
 	streetPoint,
 	TRAIN_FLOOR,
@@ -51,6 +104,34 @@ const BEHIND = LEGS[3].id;
 /** Seconds for the doors to slide shut, and for the camera to come round. */
 const MARKING = 0.8;
 
+/** The beats the way in is drawn for: from the ride to stepping off. */
+const ON_THE_WAY: readonly (string | undefined)[] = ['ride', 'platform'];
+
+/** The seconds over which the street empties once the city has woken. */
+const EMPTIES = 2;
+/** Under this a mover is on the ground, not in the air. */
+const LOW = FLOOR + 12;
+
+/** The air while you ride in the open: thin enough to see the city from very far off. */
+export const RIDE_AIR = 0.001;
+
+/**
+ * How the city is built while you watch it from the train, by the train's own clock so that it
+ * goes up as you come to it: `from` seconds into the ride it begins at the harbour and works out
+ * to its far end, the tall ones climbing longest, the last done as the tunnel comes.
+ */
+export const RIDE_STAGE = {
+	from: 6,
+	focus: [STREET_SITE.away[0], FLOOR, STREET_SITE.away[1]] as Vec3Tuple,
+	shape: { hold: 0, travel: 100, reach: 1240, rise: 36, ease: 700, scatter: 3 }
+};
+
+/** Seconds those staying put take to come round to you, and how far back the pack comes from. */
+const STARING = 1.6;
+/** Seconds the glove's beam shows. */
+const BEAM = 0.5;
+const OUT_OF_IRIS = 31;
+
 export class StreetSet {
 	/** The ward it lies beside: drawn only while that ward is near. */
 	readonly ward = 'harbour';
@@ -58,7 +139,38 @@ export class StreetSet {
 	readonly airAt: Vec3Tuple = standAt('mouth').position;
 	private readonly disposable = new DisposableManager();
 	private readonly skin: LatticeSkin;
+	/** The way in by rail, drawn only while you are on it. */
+	private readonly approach: LatticeSkin;
+	/** Who is out in the street, people and dogs: where they are, and how they are drawn. */
+	private readonly folk = new Crowd();
+	private readonly crowd: FigureSwarm;
+	/** Those who stay put: at the stall, the bar, the machines. */
+	private readonly regulars: FigureSwarm;
+	/** What flies over it, and the small life at its feet. */
+	private readonly life: MoverSwarm;
+	private readonly flyers = [...hoverCars(), ...drones()];
+	/** Its adverts of light, and the steam out of the alleys' vents. */
+	private readonly adverts: Holograms;
+	private readonly vents: SteamPlume[];
+	/** The cars on the roads beside it. */
+	private readonly cars: MoverSwarm;
+	/** The people aboard your train, and its windows' glass. */
+	private readonly passengers: FigureSwarm;
+	private readonly glass: PaneGlass;
+	/** The arcade's two doors, of the same glass. */
+	private readonly doorGlass: PaneGlass;
+	private readonly doorData = new Float32Array(2 * 16);
+	/** The holograms over the town on the way in. */
+	private readonly holograms: Holograms;
+	private readonly panes = trainPanes();
+	private readonly paneData = new Float32Array(this.panes.length * 16);
 	private readonly steam: SteamPlume;
+	/** The wisp off the espresso machine. */
+	private readonly crema: SteamPlume;
+	/** And off the cups on its tables. */
+	private readonly cups: SteamPlume[];
+	/** Its signs, as neon. */
+	private readonly neon: NeonSigns;
 	/** How long it has stood: what its train runs to. */
 	private time = 0;
 	/** What has happened to it in the opening, and how far each has got on screen (0..1). */
@@ -70,14 +182,33 @@ export class StreetSet {
 	private turned: Mood = 'angry';
 	/**
 	 * Seconds since each began (undefined: not yet): the city coming alive, each stretch of the
-	 * street falling away, the shutter giving way, and the city lashing at you (and where).
+	 * street falling away, the shutter giving way, and
 	 */
 	private alive: number | undefined;
 	private falls: (number | undefined)[] = STRETCHES.map(() => undefined);
 	private shutter: number | undefined;
 	/** Seconds since the train came out over the arches behind the street (they give way under it). */
 	private span: number | undefined;
-	private lash: { clock: number; s: number } | undefined;
+	/** Seconds since everyone stopped to stare at you, and since they began to change. */
+	private stared: number | undefined;
+	private turning: number | undefined;
+	/** Those who come after you, and how their legs go. */
+	private readonly pack = new Pack();
+	private readonly chaserLooks = Array.from({ length: PACK.many }, (_, i) => chaserLook(i));
+	private readonly chaserFigures = this.chaserLooks.map((look) =>
+		turnedFigure(personFigure(look), look)
+	);
+	private readonly chasers: FigureSwarm;
+	private readonly regularFigures = PEOPLE.map((p) => turnedFigure(posedFigure(p), p.look));
+	/** The turned as processes (none: they are only people changed), each by its slot. */
+	private husked = new Map<number, Husk>();
+	/** Where each of them was last drawn, about its middle. */
+	private readonly bodies = new Map<number, Vec3Tuple>();
+	/** The glove's beam: at what, how long it has left, and which shot it is. */
+	private beam: { to: Vec3Tuple; left: number; id: number } | undefined;
+	private shots = 0;
+	/** Where your eyes are, in the world. */
+	private eye: Vec3Tuple = [0, 0, 0];
 	/** Seconds into the fall, and since the portal began to open under you; how each attack went. */
 	private falling: number | undefined;
 	private opened: number | undefined;
@@ -88,12 +219,20 @@ export class StreetSet {
 	private along = 0;
 	/** The light inside the portal. */
 	private readonly rift: RiftDisc;
+	/** And the black hole far under the end of the street. */
+	private readonly abyss: VoidDisc;
 	private shown = true;
+	/** Less motion asked for: its lights hold steady. */
+	private readonly steadyLight = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
+		.matches;
 	/** Whether the clocks were last set by a beat of the opening (else by the mood alone). */
 	private paced = false;
 	private readonly line = streetLine();
 	/** The train: bringing you in, at the platform, pulling out, then by the timetable. */
 	readonly train = new TrainRun();
+
+	/** Its cubes, for how low something flying over it may go. */
+	private readonly cubes: StreetCubes;
 
 	/** Made once its cubes are packed (off the page, in `cubes.ts`). */
 	static create = async ({ scene, shaders }: { scene: SceneContext; shaders: ShaderManager }) =>
@@ -101,44 +240,280 @@ export class StreetSet {
 
 	private constructor(
 		{ scene, shaders }: { scene: SceneContext; shaders: ShaderManager },
-		cubes: Packed
+		cubes: StreetCubes
 	) {
+		this.cubes = cubes;
 		this.skin = new LatticeSkin({
 			scene,
 			shaders,
 			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
-			cells: cubes,
+			cells: cubes.street,
 			accent: ANGRY,
 			calm: CALM,
 			name: 'street',
 			shader: 'town',
 			sway: 4
 		});
+		this.approach = new LatticeSkin({
+			scene,
+			shaders,
+			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			cells: cubes.approach,
+			accent: ANGRY,
+			calm: CALM,
+			name: 'approach',
+			shader: 'town',
+			sway: 0
+		});
+		// nothing of the street's story reaches it: told once where the line runs
+		this.approach.setMarks([0, 0, -1, -1], [-1, -1, -1, -1], this.line);
+		this.approach.setActive(false);
+		this.passengers = new FigureSwarm({
+			scene,
+			shaders,
+			name: 'passengers',
+			figures: passengerFigures(),
+			stances: posedStances(PASSENGERS, STREET_FRAME, 0),
+			accent: ANGRY,
+			calm: CALM
+		});
+		this.crowd = new FigureSwarm({
+			scene,
+			shaders,
+			name: 'crowd',
+			figures: this.folk.figures,
+			stances: this.folk.stances(),
+			accent: ANGRY,
+			calm: CALM
+		});
+		this.disposable.add(this.crowd);
+		this.regulars = new FigureSwarm({
+			scene,
+			shaders,
+			name: 'regulars',
+			figures: this.regularFigures,
+			stances: posedStances(PEOPLE, STREET_FRAME, 0),
+			accent: ANGRY,
+			calm: CALM
+		});
+		this.disposable.add(this.regulars);
+		this.chasers = new FigureSwarm({
+			scene,
+			shaders,
+			name: 'chasers',
+			figures: this.chaserFigures,
+			stances: this.chaserStances(),
+			accent: ANGRY,
+			calm: CALM
+		});
+		this.chasers.skin.setActive(false);
+		this.disposable.add(this.chasers);
+		this.life = new MoverSwarm({
+			scene,
+			shaders,
+			name: 'street-life',
+			movers: [...this.flyers, ...birds(), ...critters()],
+			accent: ANGRY,
+			calm: CALM
+		});
+		this.disposable.add(this.life);
+		this.adverts = new Holograms({
+			scene,
+			shaders,
+			name: 'street-holograms',
+			holograms: streetHolograms()
+		});
+		this.disposable.add(this.adverts);
+		this.vents = ALLEYS.filter((a) => a !== DARK).map((alley, i) => {
+			const vent = new SteamPlume({
+				scene,
+				shaders,
+				name: `alley-steam-${i}`,
+				options: { ...ventOf(alley), puffs: 14, life: 3.6, rise: 5, size: 2, strength: 0.22 }
+			});
+			this.disposable.add(vent);
+			return vent;
+		});
+		this.cars = new MoverSwarm({
+			scene,
+			shaders,
+			name: 'town-cars',
+			movers: townCars(),
+			accent: ANGRY,
+			calm: CALM
+		});
+		this.cars.skin.setActive(false);
+		this.cars.skin.setMarks([0, 0, -1, -1], [-1, -1, -1, -1], this.line);
+		this.passengers.skin.setMarks([0, 0, -1, -1], [-1, -1, -1, -1], this.line);
+		this.glass = new PaneGlass({ scene, shaders, name: 'train-glass', count: this.panes.length });
+		this.doorGlass = new PaneGlass({ scene, shaders, name: 'arcade-glass', count: 2 });
+		this.disposable.add(this.doorGlass);
+		this.holograms = new Holograms({
+			scene,
+			shaders,
+			name: 'town-holograms',
+			holograms: townHolograms()
+		});
+		this.holograms.setActive(false);
+		this.disposable.add(this.holograms);
+		this.disposable.add(this.passengers);
+		this.disposable.add(this.cars);
+		this.disposable.add(this.glass);
 		this.steam = new SteamPlume({
 			scene,
 			shaders,
 			name: 'stall-steam',
-			options: { ...STALL_STEAM, puffs: 24, life: 3.2, rise: 6, size: 2.2, strength: 0.18 }
+			options: { ...STALL_STEAM, puffs: 46, life: 4.5, rise: 11, size: 2.6, strength: 0.42 }
 		});
+		this.crema = new SteamPlume({
+			scene,
+			shaders,
+			name: 'cafe-steam',
+			options: { ...CAFE_STEAM, puffs: 30, life: 3, rise: 3.6, size: 1.5, strength: 0.34 }
+		});
+		this.disposable.add(this.crema);
+		this.cups = CUP_STEAM.map((cup, i) => {
+			const wisp = new SteamPlume({
+				scene,
+				shaders,
+				name: `cup-steam-${i}`,
+				options: { ...cup, puffs: 22, life: 2.6, rise: 2.8, size: 0.95, strength: 0.24 }
+			});
+			this.disposable.add(wisp);
+			return wisp;
+		});
+		this.neon = new NeonSigns({
+			scene,
+			shaders,
+			name: 'street-signs',
+			signs: SIGNS,
+			font: { family: 'Noto Sans JP Signs', url: '/fonts/noto-sans-jp-subset.woff2' }
+		});
+		this.disposable.add(this.neon);
 		this.rift = new RiftDisc({ scene, shaders, at: riftAt() });
+		this.abyss = new VoidDisc({ scene, shaders });
+		this.disposable.add(this.abyss);
 		this.disposable.add(this.skin);
+		this.disposable.add(this.approach);
 		this.disposable.add(this.steam);
 		this.disposable.add(this.rift);
 	}
 
+	/** The street's cubes as drawn (not the way in, which is drawn only on the way). */
+	solids = () => [this.cubes.street];
+
 	/** Its skins, turned, built and undone with the city's. */
-	skins = (): LatticeSkin[] => [this.skin];
+	skins = (): LatticeSkin[] => [
+		this.skin,
+		this.approach,
+		this.passengers.skin,
+		this.cars.skin,
+		this.crowd.skin,
+		this.regulars.skin,
+		this.chasers.skin,
+		this.life.skin
+	];
+
+	private showApproach = () => {
+		const on = this.shown && ON_THE_WAY.includes(this.at);
+		this.approach.setActive(on);
+		this.cars.skin.setActive(on);
+		this.holograms.setActive(on);
+	};
+
+	/** How far into the world's build it is, for what the page places itself (the glass). */
+	private building: number | undefined;
+	private builtRound: Vec3Tuple = [0, 0, 0];
+
+	build = (elapsed: number | undefined, focus: Vec3Tuple) => {
+		this.building = elapsed;
+		this.builtRound = focus;
+	};
+
+	/** The arcade's doors, as far shut as they are; nothing once their stretch has fallen. */
+	private slideDoors = (dt: number) => {
+		const built =
+			this.building === undefined ? undefined : { elapsed: this.building, focus: this.builtRound };
+		const gone = this.fallen(STREET_FRAME.at([0, FLOOR + ARCADE.door.high / 2, ARCADE.s]));
+		this.doorGlass.place(arcadeDoors(gone ? 0 : this.shut, built, this.doorData));
+		this.doorGlass.update(dt);
+	};
+
+	/** How lit you are by the tunnel's lamps, riding through it (none otherwise). */
+	private tunnelLight = () => {
+		const { run, offset } = this.train;
+		return run === 'riding' && offset !== undefined ? tunnelLightAt(offset, this.time) : undefined;
+	};
+
+	/** The clock those who stay put shift by: stopped when less motion is asked for. */
+	private idle = () => (this.steadyLight ? 0 : this.time);
+
+	/** The people aboard while it is your train, and the glass in its windows while it is whole. */
+	private ride = (dt: number) => {
+		const { run, offset } = this.train;
+		const yours = run === 'riding' || run === 'standing' || run === 'departing';
+		this.passengers.skin.setActive(this.shown && yours);
+		this.glass.setActive(this.shown && run !== 'wrecking' && offset !== undefined);
+		// the town and its cars are laid down ahead of you as you ride into them
+		const front =
+			run === 'riding' && offset !== undefined ? CARRIAGE[0] + offset - STOP : undefined;
+		this.approach.setFront(front);
+		this.cars.skin.setFront(front);
+		this.passengers.skin.setTrain(offset === undefined ? undefined : -offset);
+		const light = this.tunnelLight();
+		this.passengers.skin.setTunnel(light);
+		this.glass.place(
+			paneMatrices(this.panes, offset, this.building, this.train.doors, this.paneData),
+			light === undefined ? 1 : 0.18 + 1.42 * light
+		);
+		this.passengers.update(dt, posedStances(PASSENGERS, STREET_FRAME, this.idle()));
+		this.glass.update(dt);
+		this.cars.update(dt);
+		this.holograms.update(dt);
+	};
+
+	/** While you ride in: how far the city has got, to be watched from here. */
+	staging = () =>
+		this.at === 'ride'
+			? {
+					focus: RIDE_STAGE.focus,
+					shape: RIDE_STAGE.shape,
+					elapsed: Math.max(0, this.train.clock - RIDE_STAGE.from)
+				}
+			: undefined;
+
+	air = () => {
+		const { run, offset } = this.train;
+		if (run !== 'riding' || offset === undefined) return undefined;
+		// thick again once in the tunnel, where the change cannot be seen
+		return CARRIAGE[0] + offset - STOP > LINE.tunnel ? RIDE_AIR : undefined;
+	};
 
 	setActive = (active: boolean) => {
 		this.shown = active;
+		this.showApproach();
 		this.skin.setActive(active);
+		this.crowd.skin.setActive(active);
+		this.regulars.skin.setActive(active);
+		this.chasers.skin.setActive(active && this.pack.running);
+		this.life.skin.setActive(active);
+		this.adverts.setActive(active);
+		for (const vent of this.vents) vent.setActive(active);
+		this.neon.setActive(active);
 		this.rift.setActive(active);
+		this.abyss.setActive(active);
 		this.steam.setActive(active);
+		this.crema.setActive(active);
+		for (const cup of this.cups) cup.setActive(active);
+		this.doorGlass.setActive(active);
 	};
 
 	/** The opening is at `beat`: its doors shut, its camera turns, its signs change, as by then. */
 	beat = (beat: string | undefined) => {
+		this.pack.loose();
 		this.at = beat;
+		this.stared = WATCHING.includes(beat ?? '') ? (this.stared ?? 0) : undefined;
+		this.showApproach();
 		this.train.beat(beat);
 		this.marks = marksAt(beat);
 		// a world built late, or a fresh visit: as it is by now, with nothing to watch happen
@@ -152,9 +527,54 @@ export class StreetSet {
 		this.wake();
 	};
 
-	/** Something done in the opening: the city lashing at you, where you stand along the street; in the fall, an attack dodged or landed. */
-	acted = ({ verb, detail }: { verb: string; thing: string; detail?: number }) => {
-		if (verb === 'strike' && detail !== undefined) this.lash = { clock: 0, s: detail };
+	/** The turned as processes, as they are now. */
+	husks = (list: readonly Husk[]) => {
+		for (const { slot, pid } of list) {
+			const was = this.husked.get(slot);
+			if (isChaser(slot) && this.husked.size && was?.pid !== pid) this.pack.spawn(slot);
+		}
+		this.husked = new Map(list.map((h) => [h.slot, h]));
+	};
+
+	/** The glove's beam while it lasts: where it lands, and which shot it is (for the visor). */
+	shot = (): { at: Vec3Tuple; id: number } | undefined =>
+		this.beam && { at: this.beam.to, id: this.beam.id };
+
+	/** Those that may be killed, each where it is drawn: the nearest first, the pack before the rest. */
+	targets = (): { pid: number; slot: number; at: Vec3Tuple }[] => {
+		const far = ([x, y, z]: Vec3Tuple) =>
+			Math.hypot(x - this.eye[0], y - this.eye[1], z - this.eye[2]);
+		return [...this.husked.values()]
+			.flatMap((h) => {
+				const at = this.bodies.get(h.slot);
+				return h.state === 'running' && at ? [{ pid: h.pid, slot: h.slot, at }] : [];
+			})
+			.sort((a, b) => Number(isChaser(b.slot)) - Number(isChaser(a.slot)) || far(a.at) - far(b.at));
+	};
+
+	/** A person's stance as its process has it: gone while dead, torn as it comes and goes. */
+	private process = (stance: Stance, slot: number): Stance => {
+		const husk = this.husked.get(slot);
+		const gone = this.husked.size > 0 && !husk;
+		const hidden = stance.hidden || gone;
+		if (hidden) this.bodies.delete(slot);
+		else this.bodies.set(slot, [stance.at[0], stance.at[1] + EYES * 0.7, stance.at[2]]);
+		if (!husk || husk.state === 'running') return { ...stance, hidden };
+		// dying, it flickers out
+		const flicker = husk.state === 'dying' && !this.steadyLight && Math.sin(this.time * 43) > 0.2;
+		return { ...stance, hidden: hidden || flicker, glitch: this.steadyLight ? 0 : 1 };
+	};
+
+	/** Something done in the opening: caught in the chase; in the fall, an attack dodged or landed. */
+	acted = ({ verb, thing, detail }: { verb: string; thing: string; detail?: number }) => {
+		// caught in the chase: they have you, or the snow globe has them
+		if (verb === 'strike') return thing === 'globe' ? this.pack.hold() : this.pack.take();
+		if (verb === 'zap' && detail !== undefined) {
+			const to = this.bodies.get(detail);
+			if (to) this.beam = { to, left: BEAM, id: ++this.shots };
+			if (isChaser(detail)) this.pack.push();
+			return;
+		}
 		if ((verb === 'dodge' || verb === 'hit') && detail !== undefined && this.falling !== undefined)
 			this.outcomes[detail] = { how: verb, at: this.falling };
 	};
@@ -176,22 +596,19 @@ export class StreetSet {
 		this.falls = STRETCHES.map((stretch, i) => clock(this.falls[i], stretch.at));
 		this.shutter = clock(this.shutter, 'cliff');
 		this.span = clock(this.span, LEGS[3].id);
-		if (this.alive === undefined) this.lash = undefined;
+		this.turning = clock(this.turning, 'turned');
 		this.falling = clock(this.falling, 'fall');
 		this.opened = clock(this.opened, 'through');
 		if (this.falling === undefined) this.outcomes = [];
 	};
 
 	/**
-	 * What the city is doing to you now: in the chase, its lash along the street where you
-	 * stand; in the fall, whichever attack is coming (the lash reaching for you, or the slab or
+	 * What the city is doing to you now: in the fall, whichever attack is coming (the lash reaching for you, or the slab or
 	 * the block thrown), as `attackAt` has it.
 	 */
 	private attacks = () => {
 		let lash: { clock: number; by: number[] } | undefined;
 		let hurl: { by: number[]; spin: number; size: number } | undefined;
-		if (this.lash)
-			lash = { clock: this.lash.clock, by: [AXIS[0] * this.lash.s, 0, AXIS[1] * this.lash.s] };
 		const t = this.falling;
 		if (t === undefined) return { lash, hurl };
 		QUICK.forEach((quick, i) => {
@@ -209,15 +626,166 @@ export class StreetSet {
 		return { lash, hurl };
 	};
 
+	/** Its lamps, as they are now, round the eyes. */
+	private light = () => {
+		const eye = streetPoint(this.along, this.aside, FLOOR + 8);
+		const lamps = lightsAt({
+			time: this.time,
+			eye,
+			train: this.train.offset,
+			passing: flyingLights(this.flyers, this.time, eye),
+			steady: this.steadyLight
+		});
+		this.skin.setLamps(lamps, STREET_DIM);
+		this.crowd.skin.setLamps(lamps, STREET_DIM);
+		this.regulars.skin.setLamps(lamps, STREET_DIM);
+		this.chasers.skin.setLamps(lamps, STREET_DIM);
+		this.life.skin.setLamps(lamps, STREET_DIM);
+	};
+
+	/**
+	 * Once the city has woken the street empties of animals and machines, each in their own
+	 * moment. Its people stay, to turn on you.
+	 */
+	private gone = (seed: number) => this.alive !== undefined && this.alive > seed * EMPTIES;
+
+	/** Whether someone is not to be drawn: their ground has fallen, or the opening is over. */
+	private left = (seed: number, at: Vec3Tuple) =>
+		this.at === undefined ? this.gone(seed) : this.fallen(at);
+
+	private walkerGone = (w: Walker) =>
+		w.kind === 'person' ? this.left(w.seed, streetPoint(w.s, w.u, FLOOR + 1)) : this.gone(w.seed);
+
+	/** A person's stance, as far as the change has got with them. */
+	private changed = (stance: Stance, figure: Figure, seed: number, reach = 0): Stance => {
+		if (!WATCHING.includes(this.at ?? '')) return stance;
+		const { turn, glitch } = turnedAt(seed, this.turning, this.steadyLight);
+		const jolt = !this.steadyLight && TWITCHING.includes(this.at!) ? twitch(seed, this.time) : 0;
+		return {
+			...stance,
+			angles: writhe(figure, stance.angles, this.idle(), seed, reach),
+			turn,
+			glitch: Math.max(glitch, jolt)
+		};
+	};
+
+	private crowdStances = () => {
+		const stances = this.folk.stances(this.walkerGone);
+		let person = 0;
+		return stances.map((stance, i) => {
+			const w = this.folk.walkers[i];
+			return w?.kind === 'person'
+				? this.process(
+						this.changed(stance, this.folk.figures[i], w.seed, w.speed > 1 ? 1 : 0),
+						HUSKS.chasers + person++
+					)
+				: stance;
+		});
+	};
+
+	private regularStances = () => {
+		const k = this.stared === undefined ? 0 : Math.min(1, this.stared / STARING);
+		return posedStances(PEOPLE, STREET_FRAME, this.idle()).map((stance, i) => {
+			const person = PEOPLE[i];
+			const turned = k ? watching(person, stance, [this.eye[0], this.eye[2]], k) : stance;
+			return this.process(
+				{
+					...this.changed(turned, this.regularFigures[i], person.look.seed),
+					hidden: this.left(person.look.seed, [stance.at[0], FLOOR + 1, stance.at[2]])
+				},
+				HUSKS.chasers + HUSKS.walkers + i
+			);
+		});
+	};
+
+	private chaserStances = (): Stance[] =>
+		this.pack.chasers().map((chaser, i) => {
+			if (!chaser) {
+				this.bodies.delete(i);
+				return { at: [0, 0, 0], facing: [1, 0], hidden: true, turn: 1 };
+			}
+			const look = this.chaserLooks[i];
+			const { angles, lift } = personStance(look, {
+				walked: chaser.walked,
+				speed: PACK.speed,
+				time: this.time,
+				glance: 0
+			});
+			return this.process(
+				{
+					at: chaser.at,
+					facing: chaser.facing,
+					lift,
+					angles: writhe(this.chaserFigures[i], angles, this.time, look.seed, 1),
+					turn: 1,
+					glitch: this.steadyLight ? 0 : chaser.glitch
+				},
+				i
+			);
+		});
+
+	/** Your steps kept for those behind you, and they after you. */
+	private chase = (dt: number) => {
+		const chased = CHASED.includes(this.at ?? '');
+		this.chasers.skin.setActive(this.shown && chased);
+		if (!chased) return this.pack.reset();
+		const feet: Vec3Tuple = [this.eye[0], this.eye[1] - EYES, this.eye[2]];
+		if (!this.pack.running) {
+			// from the start, out of IRIS at your back
+			const behind = streetPoint(this.along + OUT_OF_IRIS, this.aside, feet[1]);
+			this.pack.start(feet, this.at === LEGS[0].id ? behind : undefined);
+		}
+		this.pack.see(feet);
+		this.pack.step(dt);
+		this.chasers.update(dt, this.chaserStances());
+	};
+
+	/** The first of those after you, about its middle (nothing: none are). */
+	chaser = (): Vec3Tuple | undefined => {
+		const at = this.pack.head();
+		return at && [at[0], at[1] + EYES * 0.8, at[2]];
+	};
+
 	/** Where the eyes are, in the world. */
-	seenFrom = ([x, , z]: Vec3Tuple) => {
+	seenFrom = (eye: Vec3Tuple) => {
+		this.eye = eye;
+		const [x, , z] = eye;
 		const [ox, oz, ax, az] = this.line;
 		this.along = (x - ox) * ax + (z - oz) * az;
 		this.aside = (x - ox) * -az + (z - oz) * ax;
 	};
 
-	/** No rain under the shopping street's glass, for eyes behind the row (else the arcade's). */
-	roof = () => (this.shown && this.aside < QUARTER.u1 ? shotengaiRoof() : undefined);
+	/** No rain inside: the train, the row's buildings, under the shopping street's glass (else the arcade's). */
+	roof = () => {
+		if (!this.shown) return undefined;
+		// nor inside the train while you are on it
+		const { run, offset } = this.train;
+		if (
+			(run === 'riding' || run === 'standing') &&
+			offset !== undefined &&
+			ON_THE_WAY.includes(this.at)
+		)
+			return this.trainRoof(offset);
+		const [u, , s] = gridOf(this.eye);
+		if (inRow(u, s)) return rowRoof();
+		return this.aside < QUARTER.u1 ? shotengaiRoof() : undefined;
+	};
+
+	/** The train's own roof, carried to `offset` along the line and turned with it. */
+	private trainRoof = (offset: number) => {
+		const [u, , s] = onLine([offset, 0, RAIL.s]);
+		const [x, , z] = streetPoint(s, u, 0);
+		const [du, , ds] = turnedBy([1, 0, 0], bendAt(offset).heading);
+		const [ax, az] = AXIS;
+		return {
+			at: [x, z] as [number, number],
+			axis: [-az * du + ax * ds, ax * du + az * ds] as [number, number],
+			along: TRAIN_LENGTH / 2,
+			across: TRAIN.half,
+			// over the roof by a streak's length, so none pokes through it
+			top: TRAIN_FLOOR + TRAIN.high + 2
+		};
+	};
 
 	/** Where no sea is drawn under it: the street stands over the dark (a ledge all along). */
 	hole = () => (this.shown ? hole() : undefined);
@@ -235,8 +803,8 @@ export class StreetSet {
 		this.span = tick(this.span);
 		this.falling = tick(this.falling);
 		this.opened = tick(this.opened);
-		if (this.lash) this.lash.clock += dt;
-		if (this.lash && this.lash.clock > LASH.seconds) this.lash = undefined;
+		this.stared = tick(this.stared);
+		this.turning = tick(this.turning);
 		this.train.step(dt);
 		this.skin.setMarks(
 			[this.shut, this.watched, this.alive ?? -1, this.shutter ?? -1],
@@ -246,24 +814,60 @@ export class StreetSet {
 		);
 		const { lash, hurl } = this.attacks();
 		this.skin.setStrike(lash, hurl, this.train.doors);
+		this.slideDoors(dt);
 		const open = riftOpen(this.opened);
 		this.skin.setRift(open, riftAt(), riftForm(open) * 1.4);
+		this.regulars.skin.setRift(open, riftAt(), riftForm(open) * 1.4);
+		this.chasers.skin.setRift(open, riftAt(), riftForm(open) * 1.4);
 		this.rift.update(dt, open);
+		this.abyss.update(dt, this.shutter);
 		// carried along `u`; the cube's own x axis (which the shader carries it on) runs the other way
 		const offset = this.train.offset;
 		this.skin.setTrain(offset === undefined ? undefined : -offset);
 		// riding in through the tunnel: its lamps flash by
-		this.skin.setTunnel(
-			this.train.run === 'riding' && offset !== undefined
-				? tunnelLightAt(offset, this.time)
-				: undefined
-		);
+		this.skin.setTunnel(this.tunnelLight());
 		this.skin.setWreck(this.span === undefined ? -1 : this.span - SPAN.after, this.train.tilt, [
 			WRECK.pivot,
 			TRAIN_FLOOR
 		]);
+		this.light();
+		const tearing = !this.steadyLight && this.alive !== undefined;
+		this.skin.setTear(tearing);
+		for (const { skin } of [this.crowd, this.regulars, this.chasers, this.life])
+			skin.setTear(tearing);
+		for (const { skin } of [this.crowd, this.regulars, this.chasers, this.life])
+			skin.setMarks(
+				[this.shut, this.watched, this.alive ?? -1, this.shutter ?? -1],
+				this.falls.slice(1).map((f) => f ?? -1),
+				this.line
+			);
+		this.folk.watch(
+			WATCHING.includes(this.at ?? '')
+				? { s: this.along, u: this.aside, lunge: CHASED.includes(this.at!) }
+				: undefined
+		);
+		this.folk.step(dt);
+		this.regulars.update(dt, this.regularStances());
+		this.crowd.update(dt, this.crowdStances());
+		this.chase(dt);
+		if (this.beam && (this.beam.left -= dt) <= 0) this.beam = undefined;
+		// what is up in the air stays; what is on the ground goes with the crowd
+		this.life.update(dt, (mover, at) => at[1] < LOW && this.gone(mover.seed));
+		// its adverts of light go out once the city has woken
+		this.adverts.setActive(this.shown && this.alive === undefined);
+		this.adverts.update(dt);
+		for (const vent of this.vents) vent.update(dt);
 		this.skin.update(dt);
+		this.approach.update(dt);
+		this.ride(dt);
+		// no steam hangs over ground that has gone
+		this.steam.setActive(this.shown && !this.fallen(STALL_STEAM.at));
+		this.crema.setActive(this.shown && !this.fallen(CAFE_STEAM.at));
+		this.cups.forEach((cup, i) => cup.setActive(this.shown && !this.fallen(CUP_STEAM[i].at)));
 		this.steam.update(dt);
+		this.crema.update(dt);
+		for (const cup of this.cups) cup.update(dt);
+		this.neon.update(dt);
 	};
 
 	/**
@@ -271,8 +875,7 @@ export class StreetSet {
 	 * only those the build has reached.
 	 */
 	signs = (turn: Turn, building: { elapsed: number; focus: Vec3Tuple } | undefined): HungSign[] => {
-		// behind the street in the chase (the quarter, the wrecked train), its signs are behind walls
-		// (they are drawn over the world, so they would show through)
+		// behind the street in the chase (the quarter, the wrecked train), none are in sight;
 		// nor from inside the arcade
 		if (this.at === BEHIND || this.along > ARCADE.s) return [];
 		const { run, offset } = this.train;
@@ -281,18 +884,44 @@ export class StreetSet {
 		const away = aboard ? (offset ?? STOP) - STOP : 0;
 		return SIGNS.filter(
 			(sign) =>
-				(!building || building.elapsed > builtAt(building.focus, sign.at) + BUILD.pop) &&
+				(!building ||
+					building.elapsed >
+						(sign.on === 'train'
+							? trainBuiltAt(YOUR_DOOR, sign.at[1])
+							: builtAt(building.focus, sign.at)) +
+							BUILD.pop) &&
 				// in the tunnel or out past the city, the street's signs are behind walls
 				(sign.on === 'train' ? aboard : away < SIGHTED) &&
 				// one hung in a stretch of the street that has fallen away has gone with it
 				!this.fallen(sign.at)
 		).map((sign) => {
-			const at: Vec3Tuple =
-				sign.on === 'train'
-					? [sign.at[0] + ACROSS[0] * away, sign.at[1], sign.at[2] + ACROSS[1] * away]
-					: sign.at;
+			const at: Vec3Tuple = sign.on === 'train' ? this.carried(sign.at, away) : sign.at;
 			return { ...sign, at, ...lightOf(sign, this.marks, turn.angerAt(at[0], at[2])) };
 		});
+	};
+
+	/** Hang its signs as they are now: those in sight, each facing as it should. */
+	hang = (turn: Turn, building: { elapsed: number; focus: Vec3Tuple } | undefined) => {
+		const { run, offset } = this.train;
+		const heading =
+			(run === 'riding' || run === 'standing') && offset !== undefined
+				? bendAt(offset - STOP).heading
+				: 0;
+		this.neon.show(
+			this.signs(turn, building).map((sign) => {
+				const own = SIGNS.find((s) => s.id === sign.id);
+				const turned = own?.faces === 'across' ? -Math.PI / 2 : 0;
+				return neonState(sign, own?.on === 'train' ? heading : turned);
+			})
+		);
+	};
+
+	/** A thing in the train, `away` further out along the line than at the station, and round its bend. */
+	private carried = (at: Vec3Tuple, away: number): Vec3Tuple => {
+		const [x, z, ax, az] = this.line;
+		const [dx, dz] = [at[0] - x, at[2] - z];
+		const [u, y, s] = onLine([dz * ax - dx * az + away, at[1], dx * ax + dz * az]);
+		return streetPoint(s, u, y);
 	};
 
 	/**
@@ -302,10 +931,16 @@ export class StreetSet {
 	private fallen = (at: Vec3Tuple) => {
 		const [x, z, ax, az] = this.line;
 		const s = (at[0] - x) * ax + (at[2] - z) * az;
+		const u = (at[0] - x) * -az + (at[2] - z) * ax;
 		// the shutter, its building and what hangs on its face go once it has given way
 		if ((this.shutter ?? -1) > 0.5 && s < CLIFF.near + 1.5) return true;
-		return STRETCHES.some(
-			(stretch, i) => (this.falls[i] ?? -1) > 1 && s >= stretch.foot && s < stretch.top
+		// over a hole that has opened in the road
+		if (overHole(u, s) && (this.alive ?? -1) > aliveAt(s) + HOLE_SHAPE.after + 0.5) return true;
+		return (
+			collapses(slabOf(u), slabOf(s)) &&
+			STRETCHES.some(
+				(stretch, i) => (this.falls[i] ?? -1) > 1 && s >= stretch.foot && s < stretch.top
+			)
 		);
 	};
 

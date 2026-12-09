@@ -74,5 +74,6 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     col = applyFog(col, input.fFogDistance);
     let faded = smoothstep(shaderUniforms.ceiling * 0.52, shaderUniforms.ceiling, input.vWorldPos.y) * shaderUniforms.lost;
     col = mix(col, scene.vFogColor.rgb, faded);
+    col = applyBanks(col, input.vWorldPos, input.position.xy);
     return vec4<f32>(max(col, vec3<f32>(0.0)), 1.0);
 }

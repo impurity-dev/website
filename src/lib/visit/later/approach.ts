@@ -1,5 +1,5 @@
 import type { Pose } from '$lib/engine/cameras/director';
-import { EYES, SHORE, shoreCells, type ShoreId } from './shore';
+import { EYES, inShoreWay, SHORE, shoreCells, type ShoreId } from './shore';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import type { Voxel } from '$lib/engine/voxels/block';
 import { Cells, Kind, type Cell } from '$lib/engine/voxels/lattice';
@@ -169,7 +169,8 @@ export const coverCells = (i: number, random: Random = Math.random): Cell[] => {
 			// the rust of the ribs and keel holds the shape; the loose pieces drift
 			(v.s as number | undefined) !== undefined && (v.s as number) < 0.7 ? Kind.Float : Kind.Rib
 		);
-	return cells.out;
+	// none of it stands in the way you walk past it
+	return cells.out.filter((c) => !inShoreWay(c.at));
 };
 
 /** The buoy as cells of the same lattice. */

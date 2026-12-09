@@ -44,6 +44,7 @@ stateDiagram-v2
   state "2. The turn" as turning {
     stir --> notice : time
     notice --> seen : time
+    seen --> turned : time
   }
   state "3. The chase" as chasing {
     chase1 --> chase2 : a way run
@@ -70,8 +71,9 @@ stateDiagram-v2
     flee2 --> flee3 : time
     flee3 --> arrived : time
   }
-  leave --> stir : time
-  seen --> chase1 : time
+  leave --> stare : time
+  stare --> stir : time
+  turned --> chase1 : time
   chase5 --> cliff : a way run
   through --> safe : time
   valgrind --> flee1 : time
@@ -94,9 +96,11 @@ stateDiagram-v2
   roam --> stir : skip, the turn hurried
   arcade --> stir : skip, the turn hurried
   leave --> stir : skip, the turn hurried
+  stare --> stir : skip, the turn hurried
   stir --> through : skip
   notice --> through : skip
   seen --> through : skip, or hurried and time
+  turned --> through : skip
   chase1 --> through : skip
   chase2 --> through : skip
   chase3 --> through : skip
@@ -135,10 +139,37 @@ stateDiagram-v2
   door --> mouth : walk
   stall --> door : walk
   door --> stall : walk
+  mouth --> cafe : walk
+  cafe --> mouth : walk
+  stall --> cafe : walk
+  cafe --> stall : walk
+  cafe --> door : walk
+  door --> cafe : walk
+  stall --> alley : walk
+  alley --> backalley : walk
+  backalley --> door : walk
 ```
+
+`alley` and `backalley` walk to and from every other spot, like the rest.
 
 The arcade room's spots, starting at `door`: `door`, `wall`, `change`, `row`, `claw`, `booth`,
 `counter`, `back`, each reachable from every other.
+
+## Those on foot in the street (`visit/street/crowd.ts`)
+
+One machine each, moved by the simulation. The dog by the stall starts `pausing` and stays.
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> strolling
+  strolling --> pausing : stop to look
+  pausing --> strolling
+  strolling --> entering : at an alley it visits
+  entering --> lingering
+  lingering --> leaving
+  leaving --> strolling
+```
 
 ## lessons (the arcade)
 
@@ -171,4 +202,35 @@ stateDiagram-v2
   step2 --> step1 : check, 1 undone
   step1 --> solved : check, goal done, or solve
   step2 --> solved : check, goal done, or solve
+```
+
+## crowd: each person on the street
+
+```mermaid
+stateDiagram-v2
+  strolling --> pausing
+  pausing --> strolling
+  strolling --> entering
+  entering --> lingering
+  lingering --> leaving
+  leaving --> strolling
+  strolling --> staring : you come out of IRIS
+  pausing --> staring
+  entering --> staring
+  lingering --> staring
+  leaving --> staring
+  staring --> strolling : the opening no longer watching
+```
+
+## husk: each turned person, as a process (`visit/street/processes.ts`)
+
+One machine each, from the turn to the edge. The pack's later ones start `dead`.
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  dead --> spawning : time, a new PID
+  spawning --> running : time
+  running --> dying : kill
+  dying --> dead : time
 ```

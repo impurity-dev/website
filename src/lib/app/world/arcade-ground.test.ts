@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTraveller, groundOf } from '$lib/kit/waypoints';
+import { Traveller, groundOf } from '$lib/kit/waypoints';
 import { ARCADE_SPOTS, ARCADE_STANDS } from '$lib/visit/arcade';
 import { DOORS, ROOM, WINDOW } from '../../visit/arcade/room';
 import { ARCADE, ARCADE_ROOM, ARCADE_WINDOW } from '../../visit/street/layout';
@@ -37,7 +37,7 @@ describe('the arcade in its building', () => {
 	});
 
 	it('is walked into through the doorway', () => {
-		const feet = createTraveller(
+		const feet = new Traveller(
 			groundOf(ARCADE_GROUND, {
 				id: 'test-feet',
 				start: OUTSIDE,

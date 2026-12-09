@@ -41,33 +41,141 @@ flowchart LR
   in; at `notice` he is `overrun` (red, glitching).
 - Real-looking commands, a state per stage (`intrusion.ts`). Enter runs the offered line, Tab
   fills it. `typewriter.ts` types what is run for you.
-- The identity scan plays on the monitor's glass; the dive (`dive.ts`) ends in white, then the
-  world is built round you (`engine/effects/build.ts` + `build` chunk).
+- The identity scan plays on the monitor's glass. The way in (owner, 2026-12-08): text, waves,
+  squares (`dive.ts`, 2D), then the doors' voxel tunnel (`WARP_IN`, `Traveller.warpIn`), out of
+  whose light the world is built round you (`engine/effects/build.ts` + `build` chunk). The opening
+  starts as the tunnel does. With less motion: a fade from white.
 - No skip buttons: typed words always work, and [the admin map](admin.md) jumps to any beat.
 
 ## Street (`visit/street/`)
 
 | File                                                                 | Holds                                         |
 | -------------------------------------------------------------------- | --------------------------------------------- |
-| `train.ts`, `station.ts`                                             | The ride in and the station IRIS-MAE          |
+| `train.ts`, `station.ts`                                             | The train and the station IRIS-MAE            |
+| `line.ts` + `rail` chunk, `approach.ts`, `traffic.ts`                | The bend, the town on the way in, its cars    |
+| `entrance.ts`                                                        | The building the line runs into, its towers   |
+| `glass.ts`, `passengers.ts`                                          | The train's window panes and its people       |
+| `neon.ts` + `engine/effects/neon.ts`                                 | The signs as neon panels                      |
 | `layout`, `buildings`, `furniture`, `signs`, `street.ts`, `cubes.ts` | The cubes                                     |
+| `cafe.ts`                                                            | The espresso bar                              |
+| `alleys.ts`                                                          | The side alleys, one of them with no light    |
+| `crowd.ts`, `folk.ts`, `people.ts`                                   | Those on foot, and those who stay put         |
+| `critters.ts`, `sky.ts`                                              | What else moves in it, as movers              |
+| `lights.ts`                                                          | Which lamps light it this frame               |
+| `ads.ts`                                                             | Moving billboards and holograms               |
 | `stands.ts`                                                          | Where you stand, the ways, what you look at   |
 | `roam.ts`                                                            | The place to explore                          |
 | `marks.ts`                                                           | What the story has done to it, pure per beat  |
 | `alive.ts` + `alive` chunk                                           | The city waking (numbers tested equal)        |
+| `clearance.ts`                                                       | The room round every way walked               |
 | `quarter.ts`, `chase.ts`, `lash.ts`                                  | The five chase legs                           |
 | `fall.ts`, `rift.ts`                                                 | The fall's quick-time events and the portal   |
 | `world.ts` (`StreetSet`)                                             | Draws it, holds the clocks; a city `District` |
 
 - The street is closed: no sight line out (tested by ray casts).
+- The espresso bar (owner, 2026-12-08: old Italian, belonging to the city; walked to and read,
+  not entered) replaces one building's shopfront (`inCafe`) and takes that building's seed, so it
+  meets the same end. Its stand is off the middle of the road (`STAND_ASIDE`) and its name is the
+  one sign facing across the street (`faces`).
+- **A living street (owner, 2026-12-08):** 31.5 wide, 210 long, moody, and always moving.
+  - What the street grew by is added past the old end; the first stretch's buildings keep their
+    seed, so the ways laid among them stay true. What is behind the left row stands `WIDER` out: a
+    whole number of coarse cubes, or the quarter's blocks snap elsewhere.
+  - **People must move like people (owner, 2026-12-08):** simulated, not looped: they turn no
+    faster than `TURN`, ease round each other, never overlap, pause and look about. Limbs turn
+    whole on joints; the legs are timed to the ground covered (`STRIDE`). All tested over five
+    minutes of the street, with: nothing built walked through, nobody within 4.6 of where you walk.
+  - A lane narrower than two bodies jams: no umbrellas or pauses outside the wide left strip.
+  - Once the city wakes the animals and machines are gone within 2 s; **the people stay and turn on
+    you** (below). Flyers stay.
+  - **The dark alley (`DARK`) foreshadows the chase:** no light reaches it (`Void`), eyes open in
+    it now and then (`Watching`: pale, never red while calm), passers-by hurry past, robot dogs
+    stare in, nobody enters. Once the world turns, black arms (`Gloom`) grow out of it right
+    across the road, over your head as you run.
+  - The other alleys are roofed dead ends; you are never prompted into any of them.
+  - Under reduced motion lamps neither stutter nor breathe (the people still walk).
 - Foreshadowing stays subtle; a test forbids naming the Watcher there.
 - Signs never flicker once the story has changed them.
 - Behind you the street falls away a stretch at a time, never under you.
+- **Holes** (`holes.ts`) open in the road as the city wakes, off every way (tested), a tentacle
+  rising from each; their numbers and places are mirrored in the `alive` chunk.
+- **The black hole** (`void.ts`: debris rim in the street's skin; `void-disc.ts`: shader inside)
+  opens as the shutter goes. The barrier goes too, leaving you on the lip to see down.
 - By the narrow ways behind the row buildings barely sway (`WAYS`, mirrored in the shader), and
   no rain falls under the shotengai's roof.
 - The chase: each leg offers ways, arcade prizes open more; dawdling gets you struck (signal
   only, never below the floor).
+- **The people turn on you (owner, 2026-12-08):** from `leave` everyone stops and stares
+  (`staring` in the crowd's machine; regulars turn head, then body), twitches from `stir`, and
+  glitches into tentacle people at `turned` (`turned.ts`). In the chase those beside you lunge
+  (never nearer than `LUNGE.clear`) and a pack follows your own trail (`pack.ts`), so it needs no
+  paths of its own. The first two legs open with a look back (`app/world/glance.ts`).
+  - Their figures carry both forms; `Stance.turn` swaps cubes and marks them `FOLK` for the `town`
+    shader, which then leaves them out of the street's heaving and falling.
+  - Dawdling is them grabbing you (`thing: 'grab'`; `'globe'` holds them off). The wall's lash is
+    now only the fall's.
+  - Reduced motion: they stare; the change is a clean swap; no look back.
+- **They are processes (owner, 2026-12-08)**, `turned` to `cliff` (`processes.ts`, owned by the
+  story): every turned figure is a `husk` with a PID; killed ones respawn under a new one.
+
+```mermaid
+flowchart LR
+  line["kill pid / killall husk"] --> story["Story.killing"]
+  story -->|"opening.husks"| set["StreetSet: hide, tear, respawn"]
+  story -->|"opening.acted zap"| beam["pack knocked back,<br/>look back, beam"]
+  set -->|targets| tags["Visor tags (tap = kill)<br/>world.targets: Tab"]
+```
+
+- The pack starts at `HUSKS.opening` and grows. Each chaser killed buys time before the grab;
+  with none left they cannot catch you. `cd` never needs a kill.
+- The **power glove**: taken at IRIS's counter, else VESPER hands it over. No hand is ever
+  drawn: only its beam, in the visor (a 3D cone is invisible seen end on).
+- **Choosing a way (owner, 2026-12-07):** while ways are offered the world runs slow
+  (`PACE.choosing`), the view darkens cold (`Visor`) and sound muffles (owner, 2026-12-08: it
+  must be felt), each way has a crosshair (`WAY_AIMS`, the `aims` of the visor; off the
+  view, a chevron at its edge), and typing `cd <word>` turns the head to it. The story owns the
+  pace (`paced` fact → `opening.paced` → `EntryController.paced`, eased); the leg's own clock
+  stays on the wall's time. Never slowed under reduced motion.
+- **Leg 4 (owner, 2026-12-07):** its ways are offered as the train brakes over the arches
+  (`waits`), which glitch away first (`SPAN`). `cd train` runs up the front car **while it tips**,
+  in slow motion (`PACE.wreck`): the feet ride its floor (`onFallingCar`, the shader's turn about
+  the pivot), and the head jolts as it lands. `gantry` goes under the back of the hanging car,
+  up a steel stair south of the arches and through the buildings to the platform; `door` goes
+  under the line inside them.
+- The station: walk the platform between the gates and the train (`CONCOURSE`), and pass the
+  gates between their units (`between`).
 - Portal: voxel rim, shader inside (owner, 2026-12-05).
+
+### The ride in (about 35 s)
+
+```mermaid
+flowchart LR
+  build["train builds round you,<br/>people aboard"] --> town["to the window:<br/>town below"] --> city["city rises far off,<br/>line bends"] --> tunnel["tunnel: back<br/>into the car"] --> stop["IRIS-MAE"]
+```
+
+- The head is scripted (`rideGaze`/`RIDE_LOOKS` in `stands.ts`). The warp hides the first 3 s.
+- The train builds in its own frame (`trainBuiltAt`); the city builds slowly from the harbour
+  (`RIDE_STAGE`), whole before the tunnel. Air is thin only in the open (`RIDE_AIR`).
+- Nothing on the city's side of the line stands as high as your eyes (tested), except by the
+  tunnel mouth: `entrance.ts` (the building the line runs into, relief and setbacks, `TOWERS`
+  rising to it; owner, 2026-12-08: not flat). The backdrop blocks the train comes at have backs of
+  their own (`outward`, `BACK_INSETS`). All in the street's skin, so there from far off.
+- The bend must stay clear of the station, tunnel and wreck (`BEND.from`), under 18°.
+- `approach.ts` is its own skin, drawn on `ride` and `platform` only: packed to its quay
+  (`TOWN.coast`), with trees, adverts and `holograms.ts`.
+- Passengers are jointed people (`engine/voxels/person.ts`) held in a pose, `aboard` (carried like
+  the train), none in your window or way out.
+- Your bay is one pane, so no edge crosses the view. Panes are hidden in the wreck.
+- The town is a computer: processors, memory banks, capacitors, stacked dies, a few houses, on a
+  `Board` ground; behind you they grow taller toward the city.
+- It is laid ahead of the train (`AHEAD`, `ahead` chunk, `LatticeSkin.setFront`): keep `lead` small
+  enough to be seen building.
+- The far city is raised by the train's clock (`RIDE_STAGE`, `StreetSet.staging` →
+  `CityRealm.raise`), not by the arrival's build; a test keeps it unfinished when first looked at.
+- `landmarks.ts` hides a clock tree, register file (x0 dark), five-stage pipeline, systolic array,
+  caches, disk, gates, and "HELLO, WORLD" in ASCII lamps along the quay. Never name them on screen.
+- The conductor: `announces` on a beat (`script.ts`) → `StorySnapshot.announcement` →
+  `Conductor.svelte`; its blips are `conductor.spoke`.
 
 ## After (`visit/later/`)
 

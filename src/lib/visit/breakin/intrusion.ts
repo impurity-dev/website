@@ -201,81 +201,95 @@ export type Snapshot = {
 };
 
 /** `at`: begin part way in (the admin map), with that step's briefing said. */
-export const createIntrusion = (at: Stage = 'cold') => {
-	let printed: Line[] = [];
-	const seen = new Set<string>();
-	const print = (lines: readonly Line[]) => (printed = [...printed, ...lines]);
-	const after = (stage: Stage) => STAGES[STAGES.indexOf(stage) + 1];
+const after = (stage: Stage) => STAGES[STAGES.indexOf(stage) + 1];
 
-	const states = Object.fromEntries(
-		STAGES.map((stage): [Stage, StateDef<Stage, Input>] => {
-			if (stage === 'biometric') return [stage, { to: [] }];
-			const next = after(stage);
-			return [
-				stage,
-				{
-					to: [next, 'biometric'],
-					exit: (to) => {
-						if (to && to !== 'biometric') print(STEPS[to as keyof typeof STEPS]?.brief ?? []);
-					},
-					on: {
-						boot: () => (stage === 'cold' ? next : undefined),
-						skip: () => {
-							print(say('warn', 'skipping ahead. a biometric hash is still required.'));
-							return 'biometric';
+/** The break-in, a stage per thing to type: what is printed, and what is offered next. */
+export class Intrusion {
+	readonly machine: Machine<Stage, Input>;
+	private printed: Line[] = [];
+	private readonly seen = new Set<string>();
+
+	constructor(at: Stage = 'cold') {
+		this.machine = new Machine<Stage, Input>({
+			id: 'intrusion',
+			initial: 'cold',
+			states: this.states()
+		});
+		this.machine.startAt(at);
+		this.print(STEPS[at as keyof typeof STEPS]?.brief ?? []);
+	}
+
+	/** Everything printed since last asked for. */
+	drain = () => {
+		const out = this.printed;
+		this.printed = [];
+		return out;
+	};
+
+	snapshot = (): Snapshot => {
+		const stage = this.machine.state;
+		const step = STEPS[stage as keyof typeof STEPS];
+		return {
+			stage,
+			offer: stage === 'loot' && this.seen.has('ls') ? 'cat drop/creds.bak' : step?.offer,
+			secret: stage === 'password',
+			done: stage === 'biometric'
+		};
+	};
+
+	/** The rig has booted: over to the visitor. */
+	boot = () => void this.machine.send({ type: 'boot' });
+
+	skip = () => void this.machine.send({ type: 'skip' });
+
+	type = (raw: string) => {
+		const line = raw.trim().replace(/\s+/g, ' ');
+		const { machine } = this;
+		if (!line || machine.state === 'biometric') return;
+		this.print(say('typed', machine.state === 'password' ? '********' : `$ ${line}`));
+		if (line === 'skip') return void machine.send({ type: 'skip' });
+		if (machine.state === 'loot' && /^ls\b/.test(line)) this.seen.add('ls');
+		machine.send({ type: 'line', line });
+	};
+
+	private print = (lines: readonly Line[]) => (this.printed = [...this.printed, ...lines]);
+
+	/** A state per stage: each line typed is taken by the stage's step, or answered kindly. */
+	private states = () =>
+		Object.fromEntries(
+			STAGES.map((stage): [Stage, StateDef<Stage, Input>] => {
+				if (stage === 'biometric') return [stage, { to: [] }];
+				const next = after(stage);
+				return [
+					stage,
+					{
+						to: [next, 'biometric'],
+						exit: (to) => {
+							if (to && to !== 'biometric')
+								this.print(STEPS[to as keyof typeof STEPS]?.brief ?? []);
 						},
-						line: ({ line }) => {
-							if (stage === 'cold') return;
-							const [name] = line.split(/\s+/);
-							if (name === 'hint')
-								return void print(info(`try: ${STEPS[stage as keyof typeof STEPS].offer}`));
-							const result = STEPS[stage as keyof typeof STEPS].take(line, seen);
-							if (result) {
-								print(result.out);
-								return result.on ? next : undefined;
+						on: {
+							boot: () => (stage === 'cold' ? next : undefined),
+							skip: () => {
+								this.print(say('warn', 'skipping ahead. a biometric hash is still required.'));
+								return 'biometric';
+							},
+							line: ({ line }) => {
+								if (stage === 'cold') return;
+								const [name] = line.split(/\s+/);
+								if (name === 'hint')
+									return void this.print(info(`try: ${STEPS[stage as keyof typeof STEPS].offer}`));
+								const result = STEPS[stage as keyof typeof STEPS].take(line, this.seen);
+								if (result) {
+									this.print(result.out);
+									return result.on ? next : undefined;
+								}
+								if (ANYWHERE[name]) return void this.print(ANYWHERE[name]);
+								this.print(say('bad', `${name}: not here. (hint, help, or skip)`));
 							}
-							if (ANYWHERE[name]) return void print(ANYWHERE[name]);
-							print(say('bad', `${name}: not here. (hint, help, or skip)`));
 						}
 					}
-				}
-			];
-		})
-	) as Record<Stage, StateDef<Stage, Input>>;
-
-	const machine = new Machine<Stage, Input>({ id: 'intrusion', initial: 'cold', states });
-	machine.startAt(at);
-	print(STEPS[at as keyof typeof STEPS]?.brief ?? []);
-
-	return {
-		machine,
-		/** Everything printed since last asked for. */
-		drain: () => {
-			const out = printed;
-			printed = [];
-			return out;
-		},
-		snapshot: (): Snapshot => {
-			const stage = machine.state;
-			const step = STEPS[stage as keyof typeof STEPS];
-			return {
-				stage,
-				offer: stage === 'loot' && seen.has('ls') ? 'cat drop/creds.bak' : step?.offer,
-				secret: stage === 'password',
-				done: stage === 'biometric'
-			};
-		},
-		/** The rig has booted: over to the visitor. */
-		boot: () => void machine.send({ type: 'boot' }),
-		skip: () => void machine.send({ type: 'skip' }),
-		type: (raw: string) => {
-			const line = raw.trim().replace(/\s+/g, ' ');
-			if (!line || machine.state === 'biometric') return;
-			print(say('typed', machine.state === 'password' ? '********' : `$ ${line}`));
-			if (line === 'skip') return void machine.send({ type: 'skip' });
-			if (machine.state === 'loot' && /^ls\b/.test(line)) seen.add('ls');
-			machine.send({ type: 'line', line });
-		}
-	};
-};
-export type Intrusion = ReturnType<typeof createIntrusion>;
+				];
+			})
+		) as Record<Stage, StateDef<Stage, Input>>;
+}

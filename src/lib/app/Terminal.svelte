@@ -13,7 +13,7 @@
 	import { collection } from '$lib/kit/rewards';
 	import { createGameCommands } from './game-commands';
 	import { hubOwns } from '$lib/visit/city/hub';
-	import { createLogView, type LogView } from '$lib/kit/shell';
+	import { LogViewer, type LogView } from '$lib/kit/shell';
 	import { SECTIONS } from '$lib/sims/topology';
 	import { SPEAKERS } from '$lib/visit/story';
 	import { aimFor, facingFor } from '$lib/kit/shell';
@@ -75,7 +75,7 @@
 	let walked = false;
 
 	/** How much of the log is on show (`kit/shell/log-view.ts`): folded, a peek, or all of it. */
-	const log = createLogView();
+	const log = new LogViewer();
 	let logView = $state<LogView>('folded');
 	let peekTimer: ReturnType<typeof setTimeout> | undefined;
 	log.machine.onChange(({ to }) => {
@@ -115,6 +115,12 @@
 		},
 		ping: (paths) => events.emit('shell.pinged', { paths }),
 		read: (paths) => events.emit('shell.read', { paths }),
+		processes: () =>
+			story.husks.list().map(({ pid, state }) => ({
+				pid,
+				name: 'husk',
+				state: state === 'running' ? 'after you' : state
+			})),
 		drones: fleet.status,
 		serviceNames: SERVICES,
 		restartSeconds: { drone: DOWN_SECONDS, service: RESTART_SECONDS },
@@ -379,6 +385,9 @@
 	$effect(() => events.emit('shell.facing', { what: facingWhat, strength: facingStrength }));
 	/** What is being looked at, offered at the prompt. */
 	let offer = $state<string | undefined>();
+	/** The processes in sight, the nearest first: what Tab after `kill ` takes. */
+	let targets: readonly number[] = [];
+	$effect(() => events.on('world.targets', ({ pids }) => (targets = pids)));
 	$effect(() => events.on('world.regarded', ({ command }) => (offer = command)));
 
 	// Clicking a door out there is the same as typing the way to it.
@@ -482,7 +491,9 @@
 		volume: () => ['up', 'down'],
 		settings: () => ['theme', 'themes', 'volume', 'sound', 'reset'],
 		man: () => Object.keys(commands),
+		killall: () => ['husk'],
 		kill: () => [
+			...story.husks.list().map((h) => String(h.pid)),
 			...fleet.status().map((_, i) => `drone.${i}`),
 			...services.status().map((_, i) => `svc.${SERVICES[i]}`)
 		]
@@ -502,7 +513,7 @@
 	{accent}
 	history={typed}
 	complete={(line) =>
-		story.complete(line) ??
+		story.complete(line, targets) ??
 		complete(line, navigation.dir, Object.keys(commands), undefined, ['resume'])}
 	onenter={command}
 	onoptions={(options) => {

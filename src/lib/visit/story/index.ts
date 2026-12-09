@@ -1,6 +1,6 @@
 /** What `story` shows the rest of the app: the opening's machine, its words and its messages. */
 export { directStory } from './direct';
-export { BEATS, SPEAKERS, type BeatId, type Place } from './script';
+export { BEATS, SPEAKERS, TUTORIAL, type BeatId, type Place } from './script';
 export { Story, story } from './story';
 export type { Reply, Station, StoryFact, Where } from './story';
 export type { OpeningCommands, OpeningEvents, OpeningReplies, StoryEvents } from './messages';

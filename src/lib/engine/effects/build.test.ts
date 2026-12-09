@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BUILD, BUILD_SECONDS, BUILT, builtAt } from './build';
+import { BUILD, BUILD_SECONDS, buildSeconds, BUILT, builtAt } from './build';
 
 const feet = [0, 0, 0] as const;
 const at = (x: number, y: number, z: number) => builtAt([...feet], [x, y, z]);
@@ -35,16 +35,22 @@ describe('the world built round you', () => {
 		expect(BUILT).toBeGreaterThan(1000);
 	});
 
+	it('can be paced slower and wider, for a city watched rising from far off', () => {
+		const slow = { hold: 7, travel: 60, reach: 650, rise: 12, ease: 200 };
+		const up: [number, number, number] = [400, 300, 0];
+		expect(builtAt([...feet], up, slow)).toBeGreaterThan(builtAt([...feet], up) * 3);
+		expect(builtAt([...feet], [5000, 900, 0], slow) + BUILD.pop).toBeLessThan(buildSeconds(slow));
+		expect(buildSeconds()).toBe(BUILD_SECONDS);
+		const chunk = readFileSync('src/lib/engine/shaders/wgsl/chunks/build.wgsl', 'utf8');
+		// the same shape, in the same order
+		expect(chunk).toContain('shape.x + min(dist, shape.z) / shape.y + shape.w');
+	});
+
 	it('is worked out the same way by the shaders', () => {
 		const chunk = readFileSync('src/lib/engine/shaders/wgsl/chunks/build.wgsl', 'utf8');
 		const names = {
 			SPREAD: BUILD.spread,
 			GROUND: BUILD.ground,
-			HOLD: BUILD.hold,
-			TRAVEL: BUILD.travel,
-			REACH: BUILD.reach,
-			RISE: BUILD.rise,
-			EASE: BUILD.ease,
 			RIPPLE: BUILD.ripple,
 			POP: BUILD.pop,
 			GLOW: BUILD.glow

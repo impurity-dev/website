@@ -1,3 +1,4 @@
+import { WARP_IN } from '$lib/engine/scene/transition';
 import { BUILD_SECONDS } from '$lib/engine/effects/build';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeScene } from '$lib/test/lite-mock';
@@ -67,6 +68,7 @@ vi.mock('$lib/engine/scene/rendering', () => ({
 	RenderingManager: vi.fn(
 		class {
 			onRegistered = vi.fn();
+			setCalm = vi.fn();
 			dispose = vi.fn();
 		}
 	)
@@ -254,6 +256,19 @@ describe('EntryController (world)', () => {
 		expect(realm('hub').setActive).toHaveBeenCalledWith(true);
 		for (const id of ['about', 'experience', 'projects', 'skills', 'contact']) {
 			expect(realm(id).setActive).toHaveBeenCalledWith(false);
+		}
+	});
+
+	it('shows only the city until something stirs, and the rest of it from then on', () => {
+		const quiet = vi.fn();
+		Object.assign(realm('hub'), { quiet });
+		for (const beat of ['ride', 'platform', 'roam', 'arcade', 'leave']) {
+			controller.beat(beat);
+			expect(quiet).toHaveBeenLastCalledWith(true);
+		}
+		for (const beat of ['stir', 'notice', undefined]) {
+			controller.beat(beat);
+			expect(quiet).toHaveBeenLastCalledWith(false);
 		}
 	});
 
@@ -445,6 +460,24 @@ describe('EntryController (world)', () => {
 			const calls = hub.build.mock.calls.length;
 			run(1);
 			expect(hub.build.mock.calls).toHaveLength(calls);
+		});
+
+		it('comes in through the voxel tunnel, with the world running but unmade until its light', () => {
+			const hub = stand();
+			hub.build = vi.fn();
+			hub.dry = vi.fn();
+			const ran = vi.spyOn(hub, 'update');
+			ran.mockClear();
+			controller.warpIn();
+			run(WARP_IN.cut - 0.2);
+			expect(new Set(hub.build.mock.calls.map(([t]) => t))).toEqual(new Set([0]));
+			// the train it comes in on does not wait for the tunnel
+			expect(ran).toHaveBeenCalled();
+			// no rain in the tunnel
+			expect(hub.dry).toHaveBeenLastCalledWith(true);
+			run(BUILD_SECONDS + 1);
+			expect(hub.dry).toHaveBeenLastCalledWith(false);
+			expect(hub.build.mock.calls.at(-1)![0]).toBeUndefined();
 		});
 
 		it('turns and steps when told to', () => {

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createTraveller, groundOf, lengthOfLeg } from '$lib/kit/waypoints';
+import { Traveller, groundOf, lengthOfLeg } from '$lib/kit/waypoints';
 import { LEGS, RUNS } from './chase';
 import { RUN_WAYS, runEnds, STANDS_IN_ORDER, STREET_LAYOUT } from './stands';
 
 const walker = (start: string) =>
-	createTraveller(
+	new Traveller(
 		groundOf(STREET_LAYOUT, {
 			id: 'street-feet',
 			start,
@@ -32,6 +32,16 @@ describe('the street’s waypoints', () => {
 		]);
 	});
 
+	it('passes the stall, then the espresso bar, on the way to the arcade', () => {
+		expect(STREET_LAYOUT.mesh.itinerary('stall', 'out')).toEqual([
+			'stall',
+			'cafe',
+			'alley',
+			'backalley',
+			'out'
+		]);
+	});
+
 	it('has a way for every word of the chase, as long as the way it draws', () => {
 		const words = LEGS.flatMap((l) => [...Object.keys(l.ways), ...Object.keys(l.tools ?? {})]);
 		expect(words.length).toBeGreaterThan(10);
@@ -51,7 +61,7 @@ describe('the street’s waypoints', () => {
 			expect(
 				legs.reduce((n, leg) => n + lengthOfLeg(leg), 0),
 				word
-			).toBeGreaterThanOrEqual(ground);
+			).toBeGreaterThanOrEqual(ground - 1e-9);
 			expect(RUNS[word].length).toBeGreaterThan(2);
 		}
 	});

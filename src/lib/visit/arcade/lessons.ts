@@ -163,7 +163,7 @@ export const LESSONS: readonly Lesson[] = [
 			}
 		],
 		cleared:
-			'That is you, on paper. Keep it. That is all six: the counter swaps tickets for something nice.'
+			'That is you, on paper. Keep it. That is all six. Take a glove off the counter before you go: you will want it.'
 	}
 ];
 

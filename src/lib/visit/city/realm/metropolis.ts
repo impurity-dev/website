@@ -19,7 +19,6 @@ import {
 	defaultEntry,
 	defaultExit,
 	type HostEye,
-	type HungSign,
 	type Marker,
 	type Patrol,
 	type Realm,
@@ -32,6 +31,7 @@ import { VoxelManager } from '$lib/engine/voxels/manager';
 import { lerp3, type Random } from '$lib/engine/voxels/shapes';
 import { groundCells, wreckCells } from '$lib/visit/later/world';
 import { TOWNS, townCubes } from './towns';
+import { rampartCubes } from './rampart';
 import { OURS, Turn, type Mood } from '$lib/engine/effects/turn';
 import { live, type Live } from '$lib/sims/system';
 import type { Aim } from '$lib/kit/shell';
@@ -40,10 +40,21 @@ import { eyeMood, huntLevel, type WatcherSnapshot } from '$lib/kit/watcher';
 import { CitadelManager, generateCitadelVoxels } from './citadel';
 import type { DoorLight } from './door-light';
 import { OceanManager, type Hole } from './ocean';
-import { BUILD, BUILT, builtAt } from '$lib/engine/effects/build';
+import { BUILD, BUILT, builtAt, type BuildShape } from '$lib/engine/effects/build';
 import { Doorway } from '$lib/engine/scene/doorway';
-import { BUILDINGS, neighbours, PLACES, placeOf, STREETS, type Street, nearestWard } from './plan';
+import {
+	BUILDINGS,
+	neighbours,
+	PLACES,
+	placeOf,
+	STREETS,
+	type Street,
+	nearestWard,
+	HEIGHTS
+} from './plan';
 import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
+import { CELL } from '$lib/engine/voxels/lattice';
+import { Skyline, type PackedCubes } from '$lib/engine/scene/skyline';
 import { DOORS, doorMouth, MOUTHS, portalCells } from './portals';
 import { pulseCells, pulseHeat, pulsePower, streetCells, wayPower } from './streets';
 import { allPodCells, POD_SLOTS, podWanted } from './pods';
@@ -53,6 +64,12 @@ import { COLOSSI, latticeCells, towerEye } from './spires';
 import { SprayManager } from './spray';
 import { RainManager, type Roof } from './rain';
 import { createStormState } from './storm';
+import { boats, roadCars } from './traffic';
+import { CITY_HOLOGRAMS } from './holograms';
+import { Holograms } from '$lib/engine/effects/holograms';
+import { SEARCHLIGHTS, searchlightsAt } from './searchlights';
+import { Beam } from '$lib/engine/effects/beam';
+import { MoverSwarm } from '$lib/engine/voxels/movers';
 import { avatar, type Avatar } from './avatar';
 import type { Cell } from '$lib/engine/voxels/lattice';
 import {
@@ -72,17 +89,20 @@ export const CITY_THEME: RealmTheme = {
 	accent: [0.2, 0.8, 1],
 	// a dense crimson smog that takes the far sea and the far country alike
 	fogColor: [0.034, 0.01, 0.017],
-	fogDensity: 0.0036,
+	fogDensity: 0.0054,
+	banks: 1,
 	clearColor: [0.008, 0.012, 0.02]
 };
 
 /**
  * A part of the world drawn in the city's but made elsewhere (the street you arrive in): the
  * city shows it while the ward it lies by is near, turns and builds its skins with its own,
- * takes its signs, and judges its air where it says.
+ * has its signs hung, and judges its air where it says.
  */
 /** Where the air is judged when no district says. */
 const HARBOUR_AIR: Vec3Tuple = [-624, 0, -8];
+
+export type Staging = { focus: Vec3Tuple; shape: BuildShape; elapsed: number };
 
 export type District = {
 	readonly ward: WardId;
@@ -102,7 +122,8 @@ export type District = {
 	locate?(what: string): Vec3Tuple | undefined;
 	sights?(): Sight[];
 	glimpsed?(what: string): void;
-	signs?(turn: Turn, building: { elapsed: number; focus: Vec3Tuple } | undefined): HungSign[];
+	/** Hang its signs, red as far as the change has reached each, those the build has got to. */
+	hang?(turn: Turn, building: { elapsed: number; focus: Vec3Tuple } | undefined): void;
 	/** The opening is at `beat` (none: not running): for what it has done to the district. */
 	beat?(beat: string | undefined): void;
 	/** Calm, turning or angry, as the city is. */
@@ -111,12 +132,23 @@ export type District = {
 	acted?(deed: { verb: string; thing: string; detail?: number }): void;
 	/** Where no sea is drawn under it, if it stands over the dark. */
 	hole?(): Hole | undefined;
+	/** Its cubes as they are drawn, for how low something flying over it may go. */
+	solids?(): readonly PackedCubes[];
+	/**
+	 * While the city is watched from it as it is built: where the city rises from, how fast, and
+	 * how far it has got (its own to say, whatever the arrival's build is doing).
+	 */
+	staging?(): Staging | undefined;
+	/** How thick the air is while it is the district's own (a long view), if not the city's. */
+	air?(): number | undefined;
+	/** How far into the world's build (none: whole), for what it places itself. */
+	build?(elapsed: number | undefined, focus: Vec3Tuple): void;
 	dispose(): void;
 };
 
 /** The calm world's air: a wet, dreary haze, lit faintly by the neon it hangs in. */
-const CALM_FOG = [0.03, 0.036, 0.052] as const;
-const CALM_FOG_DENSITY = 0.0075;
+const CALM_FOG = [0.02, 0.034, 0.05] as const;
+const CALM_FOG_DENSITY = 0.0115;
 
 /** How near on screen a click must be to a bay (as a share of the screen's height). */
 const PICK_RADIUS = 0.2;
@@ -196,6 +228,8 @@ export class CityRealm implements Realm {
 	private readonly mouths: Doorway[];
 	/** Whether the eyes are under a district's roof. */
 	private sheltered = false;
+	/** Seen from inside a warp's tunnel: no rain. */
+	private dried = false;
 	/** How far the world is broken apart by a trip (0 to 1). */
 	private undone = 0;
 	/** The machines as pods, and what each is doing (a vec4 each; eased, so a change is a fade). */
@@ -225,9 +259,50 @@ export class CityRealm implements Realm {
 	/** The wreckage the opening hides behind, out on the water west of the harbour. */
 	private readonly cover: LatticeSkin;
 	/** Every ward's buildings (`towns.ts`). */
-	private readonly towns: { ward: WardId; skin: LatticeSkin }[];
+	private readonly towns: { skin: LatticeSkin }[];
 	/** The platform and causeway: ground we made, drawn in our colour. */
 	private readonly ground: LatticeSkin;
+	/** Cars on the roads, boats on the water, and the shafts of light over the roofs. */
+	private readonly cars: MoverSwarm;
+	private readonly boats: MoverSwarm;
+	private readonly searchlights: Beam[];
+	private lightClock = 0;
+	/** The holograms of the calm night. */
+	private readonly holograms: Holograms;
+	/** Whether it is the calm night: boats out, holograms over the roofs. */
+	private afloat = false;
+
+	/** The calm night's things: nothing is out on an angry sea. */
+	private showCalm = () => {
+		this.boats.skin.setActive(this.active && this.afloat);
+		this.holograms.setActive(this.active && this.afloat && this.hologramsLit);
+	};
+
+	/** The boats and the holograms are the calm night's; so are the swinging shafts. */
+	private enliven = (dt: number) => {
+		this.lightClock += dt;
+		const still = this.turn.mood === 'calm';
+		if (still !== this.afloat) {
+			this.afloat = still;
+			this.showCalm();
+		}
+		this.raise();
+		// the holograms are the last thing to come on over a city being built
+		const stage = this.staging();
+		const [tx, , tz] = placeOf('tower').centre;
+		const lit = !stage || this.solid([tx, HEIGHTS.tower / 2, tz]) > 0;
+		if (lit !== this.hologramsLit) {
+			this.hologramsLit = lit;
+			this.showCalm();
+		}
+		this.holograms.update(dt);
+		this.cars.update(dt);
+		this.boats.update(dt);
+		searchlightsAt(this.lightClock).forEach((shaft, i) => {
+			const power = shaft.power * (still ? this.solid(shaft.apex) : 0);
+			this.searchlights[i].set(power > 0 ? { ...shaft, power } : undefined, dt);
+		});
+	};
 	/** How far the world has turned, from the tower out. */
 	private readonly turn = new Turn(placeOf('tower').centre);
 	private readonly scene: SceneContext;
@@ -302,11 +377,12 @@ export class CityRealm implements Realm {
 		});
 		this.spray = new SprayManager({ scene, shaders });
 		this.rain = new RainManager({ scene, shaders });
+		const lattice = latticeCells();
 		this.lattice = new LatticeSkin({
 			scene,
 			shaders,
 			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
-			cells: latticeCells(),
+			cells: lattice,
 			accent: [1, 0.04, 0.07],
 			name: 'city-lattice'
 		});
@@ -414,16 +490,19 @@ export class CityRealm implements Realm {
 			name: 'city-cover',
 			sway: 3
 		});
-		this.towns = TOWNS.map((town) => ({
-			ward: town.ward,
+		this.towns = [
+			...TOWNS.map((town) => ({ name: town.ward, cubes: townCubes(town) })),
+			// the outer wall round the side we walk, made and lit as the wards are
+			{ name: 'rampart', cubes: rampartCubes() }
+		].map(({ name, cubes }) => ({
 			skin: new LatticeSkin({
 				scene,
 				shaders,
 				voxelManager: new VoxelManager({ engine: scene.surface.engine }),
-				cells: townCubes(town),
+				cells: cubes,
 				accent: [1, 0.04, 0.07],
 				calm: [0.25, 0.85, 1],
-				name: `city-town-${town.ward}`,
+				name: `city-town-${name}`,
 				shader: 'town',
 				sway: 4
 			})
@@ -469,7 +548,27 @@ export class CityRealm implements Realm {
 			});
 		}
 
+		// what goes about: cars on the roads, boats on the water, and the lights over the roofs
+		this.cars = new MoverSwarm({ scene, shaders, name: 'city-cars', movers: roadCars(shown) });
+		this.boats = new MoverSwarm({ scene, shaders, name: 'city-boats', movers: boats() });
+		this.searchlights = Array.from(
+			{ length: SEARCHLIGHTS },
+			(_, i) => new Beam({ scene, shaders, name: `searchlight-${i}`, tint: [0.2, 0.8, 1] })
+		);
+
+		this.holograms = new Holograms({
+			scene,
+			shaders,
+			name: 'city-holograms',
+			holograms: CITY_HOLOGRAMS
+		});
+		this.holograms.setActive(false);
+
 		for (const part of [
+			this.holograms,
+			this.cars,
+			this.boats,
+			...this.searchlights,
 			this.citadel,
 			this.ocean,
 			this.spray,
@@ -492,7 +591,25 @@ export class CityRealm implements Realm {
 		])
 			this.disposable.add(part);
 		this.pose = this.wanted();
+		// how low the drones may fly: over every building, spire, pod and door, and the districts
+		for (const town of TOWNS) this.skyline.addPacked(townCubes(town));
+		this.skyline.addPacked(rampartCubes());
+		for (const cells of [lattice, built.wild, built.colossi, portalCells(), allPodCells()])
+			if ('matrices' in cells) this.skyline.addPacked(cells);
+			else
+				this.skyline.addCubes(
+					cells.map((c) => c.at),
+					CELL
+				);
+		for (const district of districts)
+			for (const packed of district.solids?.() ?? []) this.skyline.addPacked(packed);
 	}
+
+	/** The top of whatever stands under a flier anywhere in the city (`radius` round it). */
+	private readonly skyline = new Skyline();
+
+	/** How low something flying at `x, z` may go: over whatever stands within `radius`. */
+	air = (x: number, z: number, radius: number) => this.skyline.topAt(x, z, radius);
 
 	get patrol(): Patrol {
 		const [x, , z] = PLACES.find((p) => p.id === this.here)!.centre;
@@ -597,7 +714,9 @@ export class CityRealm implements Realm {
 		CITY_THEME.fogColor.forEach((angry, i) => {
 			this.scene.fog!.color[i] = CALM_FOG[i] + (angry - CALM_FOG[i]) * anger;
 		});
-		this.scene.fog.density = CALM_FOG_DENSITY + (CITY_THEME.fogDensity - CALM_FOG_DENSITY) * anger;
+		this.scene.fog.density =
+			this.districts.map((d) => d.air?.()).find((a) => a !== undefined) ??
+			CALM_FOG_DENSITY + (CITY_THEME.fogDensity - CALM_FOG_DENSITY) * anger;
 	};
 
 	/** Every lattice skin of the city: what is undone together and turns together. */
@@ -615,6 +734,8 @@ export class CityRealm implements Realm {
 		this.paths,
 		this.marks,
 		this.lots,
+		this.cars.skin,
+		this.boats.skin,
 		...this.roads.map((r) => r.skin),
 		...this.streets.map((s) => s.pulses)
 	];
@@ -640,11 +761,46 @@ export class CityRealm implements Realm {
 		return this.turn.mood;
 	}
 
+	/** The sky is as calm as the air is, where the air is judged. */
+	calm = () => {
+		const [x, , z] = this.districts[0]?.airAt ?? HARBOUR_AIR;
+		return 1 - this.turn.angerAt(x, z);
+	};
+
 	/** How much of what stands at `at` is there: not before the build reaches it, nor undone. */
-	private solid = (at: Vec3Tuple) =>
-		this.building && this.building.elapsed <= builtAt(this.building.focus, at) + BUILD.pop
+	private solid = (at: Vec3Tuple) => {
+		const build = this.staging() ?? this.building;
+		const shape = this.staging()?.shape;
+		return build && build.elapsed <= builtAt(build.focus, at, shape) + BUILD.pop
 			? 0
 			: Math.max(0, 1 - this.undone);
+	};
+
+	/** How a district would have the city built, while it is watched from there. */
+	private staging = () => this.districts.map((d) => d.staging?.()).find((s) => s);
+
+	/** The city itself: what rises as it is staged (not the districts, nor the far country). */
+	private cityProper = () => {
+		const others = new Set([
+			this.wild,
+			this.colossi,
+			...this.districts.flatMap((d) => [...d.skins(), ...(d.steady?.() ?? [])])
+		]);
+		return this.made().filter((skin) => !others.has(skin));
+	};
+
+	private wasStaged = false;
+	private hologramsLit = true;
+
+	/** While staged, the city is as far on as its watcher says; after, as the arrival has it. */
+	private raise = () => {
+		const stage = this.staging();
+		if (!stage && !this.wasStaged) return;
+		this.wasStaged = !!stage;
+		const now = stage ?? this.building;
+		for (const skin of this.cityProper())
+			skin.setBuild(now?.elapsed ?? BUILT, now?.focus ?? [0, 0, 0], stage?.shape);
+	};
 
 	chaos = (amount: number, focus: Vec3Tuple, push = 0) => {
 		this.undone = amount;
@@ -661,6 +817,12 @@ export class CityRealm implements Realm {
 		return this.sheltered;
 	}
 
+	dry = (on: boolean) => {
+		if (on === this.dried) return;
+		this.dried = on;
+		this.rain.setActive(this.active && !on);
+	};
+
 	seenFrom = (eye: Vec3Tuple) => {
 		for (const d of this.districts) d.seenFrom?.(eye);
 	};
@@ -674,9 +836,13 @@ export class CityRealm implements Realm {
 
 	build = (elapsed: number | undefined, focus: Vec3Tuple) => {
 		this.building = elapsed === undefined ? undefined : { elapsed, focus };
+		for (const d of this.districts) d.build?.(elapsed, focus);
 		// the far country is there from the first: it is what you see the world being built against
 		const far: LatticeSkin[] = [this.wild, this.colossi];
-		for (const skin of this.made()) if (!far.includes(skin)) skin.setBuild(elapsed ?? BUILT, focus);
+		// what a district is made of rises round you; a staged city is raised as `raise` has it
+		const staged = new Set(this.staging() ? this.cityProper() : []);
+		for (const skin of this.made())
+			if (!far.includes(skin) && !staged.has(skin)) skin.setBuild(elapsed ?? BUILT, focus);
 	};
 
 	fit = (aspect: number) => {
@@ -691,14 +857,6 @@ export class CityRealm implements Realm {
 	light = (spots: readonly Spot[]) => {
 		this.ocean.setSpots(spots);
 		this.citadel.setSpots(spots);
-	};
-
-	/** The signs of the districts near the camera, red as far as the change has reached each. */
-	signs = (): HungSign[] => {
-		const near = wardsNear(this.here);
-		return this.districts.flatMap((d) =>
-			near.has(d.ward) ? (d.signs?.(this.turn, this.building) ?? []) : []
-		);
 	};
 
 	/** Labels only for the megaliths of this ward and the next: a whole city of names is noise. */
@@ -758,17 +916,32 @@ export class CityRealm implements Realm {
 		}
 	};
 
+	/** Whether only the city is to be seen (`quiet`). */
+	private calmed = false;
+
+	/** The tendrils and the country round: nothing of them while the city is all there is. */
+	private showOmens = () => {
+		for (const skin of [this.lattice, this.wild, this.colossi])
+			skin.setActive(this.active && !this.calmed);
+	};
+
+	quiet = (quiet: boolean) => {
+		this.calmed = quiet;
+		this.showOmens();
+	};
+
 	setActive = (active: boolean) => {
 		// the eye was away while you were: it opens again as you come home
 		if (active && !this.active) this.eye = { lid: 0, stare: 0 };
 		this.active = active;
 		this.citadel.setActive(active);
-		this.ocean.setActive(active);
 		this.spray.setActive(active);
-		this.rain.setActive(active);
-		this.lattice.setActive(active);
-		this.wild.setActive(active);
-		this.colossi.setActive(active);
+		this.rain.setActive(active && !this.dried);
+		this.showOmens();
+		this.cars.skin.setActive(active);
+		this.ocean.setActive(active);
+		this.showCalm();
+		if (!active) for (const light of this.searchlights) light.set(undefined, 0);
 		this.portals.setActive(active);
 		for (const mouth of this.mouths) mouth.setActive(active);
 		this.pods.setActive(active);
@@ -869,6 +1042,8 @@ export class CityRealm implements Realm {
 		const light = this.doorLight();
 		this.ocean.setLight(light);
 		this.citadel.setLight(light);
+		const near = wardsNear(this.here);
+		for (const d of this.districts) if (near.has(d.ward)) d.hang?.(this.turn, this.building);
 		this.ocean.update(dt, this.storm);
 		this.citadel.update(dt, this.storm);
 		this.spray.update(dt, this.storm);
@@ -890,6 +1065,7 @@ export class CityRealm implements Realm {
 		this.lots.update(dt);
 		this.showLots(dt);
 		this.cover.update(dt);
+		this.enliven(dt);
 		for (const t of this.towns) t.skin.update(dt);
 		this.ground.update(dt);
 		for (const d of this.districts) d.update(dt);

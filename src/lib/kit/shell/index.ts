@@ -5,7 +5,7 @@ export { Confirm } from './confirm';
 export { FpsMeter, toneOf } from './fps';
 export { hintFor } from './hints';
 export { linkParts } from './links';
-export { createLogView, PEEK, type LogView } from './log-view';
+export { LogViewer, PEEK, type LogView } from './log-view';
 export { createFsCommands } from './shell-fs';
 export { type Command, type Line, type Terminal, TerminalManager } from './terminal';
 export { THEMES, type TerminalTheme, findTheme, loadTheme, saveTheme } from './themes';

@@ -1,9 +1,20 @@
+import { DisposableManager } from '$lib/engine/shared/disposable';
 import { writable } from 'svelte/store';
 import { soundMood, type SoundMood } from './mood';
 import { chordSeconds, nextChord, strays } from './score';
-import { createSynth, type Effect, type Synth } from './synth';
+import { Synth, type Effect } from './synth';
 import type { Direction, Moments } from './warp';
-import { STEP, STRAYS, stepEvents, type Scene } from './groove';
+import type { RideMoments } from './train';
+import {
+	DREAD,
+	DROP_STEP,
+	STEPS_PER_BAR,
+	STRAYS,
+	stepEvents,
+	stepSeconds,
+	type BandState,
+	type Scene
+} from './groove';
 import { tuneNote, type Room } from './room';
 import { stepAfter } from './jukebox';
 
@@ -24,8 +35,17 @@ const load = (): SoundSettings => {
 };
 
 /** Milliseconds between looks at what should sound next, and how far ahead it is booked. */
-const TICK = 200;
-const AHEAD = 0.4;
+const TICK = 100;
+const AHEAD = 0.8;
+
+/** Scenes cut to and from at once; between any others the change waits for a bar line. */
+const CUTS: readonly Scene[] = ['warp', 'arcade'];
+/** Fewer sixteenths than this to the bar line, and the change waits for the one after. */
+const RUN_UP = 6;
+/** The sixteenths of silence before something worse lands. */
+const BREATH = 4;
+/** Scenes with a beat of their own, or none wanted: no heart out of time with them. */
+const KEEPS_TIME: readonly Scene[] = ['groove', 'warp', 'calm', 'falter', 'chase'];
 
 /**
  * Runs the soundtrack. Browsers only allow sound after the visitor does something, so
@@ -34,7 +54,6 @@ const AHEAD = 0.4;
 export class SoundEngine {
 	private context: AudioContext | undefined;
 	private synth: Synth | undefined;
-	private timer: ReturnType<typeof setInterval> | undefined;
 	private mood: SoundMood = soundMood(undefined);
 	private current: SoundSettings = load();
 	private chord = 0;
@@ -52,6 +71,9 @@ export class SoundEngine {
 		private readonly random: () => number = Math.random
 	) {}
 
+	/** What one run of the sound holds (its clock, its listener, the synth, the context), let go on `stop`. */
+	private session = new DisposableManager();
+
 	get started() {
 		return !!this.synth;
 	}
@@ -62,27 +84,32 @@ export class SoundEngine {
 			return;
 		}
 		if (typeof AudioContext === 'undefined') return;
-		this.context = this.createContext();
-		this.synth = createSynth(this.context, this.context.destination, this.random);
+		const context = (this.context = this.createContext());
+		const synth = (this.synth = new Synth(context, context.destination, this.random));
+		// the synth goes quiet before its context closes
+		this.session.add(synth);
+		this.session.addSubscriber(() => void context.close());
 		this.synth.setMood(this.mood);
 		this.synth.setScene(this.scene, undefined, true);
 		this.synth.setRoom(this.room);
+		this.synth.setSlowed(this.slowed);
 		this.apply();
 		const now = this.context.currentTime;
 		this.nextChordAt = now + chordSeconds(0);
 		this.nextSecondAt = now + 1;
 		this.nextBeatAt = now;
 		this.nextStepAt = now + 0.1;
-		this.timer = setInterval(this.tick, TICK);
+		const timer = setInterval(this.tick, TICK);
+		this.session.addSubscriber(() => clearInterval(timer));
 		document.addEventListener('visibilitychange', this.onVisibility);
+		this.session.addSubscriber(() =>
+			document.removeEventListener('visibilitychange', this.onVisibility)
+		);
 	};
 
 	stop = () => {
 		if (!this.context) return;
-		clearInterval(this.timer);
-		document.removeEventListener('visibilitychange', this.onVisibility);
-		this.synth?.dispose();
-		void this.context.close();
+		this.session.dispose();
 		this.context = this.synth = undefined;
 	};
 
@@ -99,6 +126,15 @@ export class SoundEngine {
 		this.droppedUntil = this.step + 4;
 	};
 
+	/** The world slowed or not: muffled, with a fall in pitch as it begins. */
+	private slowed = false;
+	setSlowed = (slowed: boolean) => {
+		if (slowed === this.slowed) return;
+		this.slowed = slowed;
+		this.synth?.setSlowed(slowed);
+		if (slowed) this.play('drag');
+	};
+
 	/** The room around the visitor (none: not in one). */
 	private room: Room | undefined;
 	setRoom = (room: Room | undefined) => {
@@ -110,6 +146,10 @@ export class SoundEngine {
 	warp = (direction: Direction, moments: Moments) =>
 		this.current.muted ? undefined : this.synth?.warp(direction, moments);
 
+	/** The ride in, and its pulling out: each can be faded with `stop` if left early. */
+	ride = (moments: RideMoments) => (this.current.muted ? undefined : this.synth?.ride(moments));
+	depart = () => (this.current.muted ? undefined : this.synth?.depart());
+
 	setMood = (mood: SoundMood) => {
 		const { tension, heart, closeness } = this.mood;
 		if (mood.tension === tension && mood.heart === heart && mood.closeness === closeness) return;
@@ -117,22 +157,69 @@ export class SoundEngine {
 		this.synth?.setMood(mood);
 	};
 
+	/** What the player is doing that the music answers. */
+	private state: BandState = {};
+
+	/** The break-in's scan holds the music back; let through, it drops. */
+	setScanning = (scanning: boolean) => {
+		if (scanning === !!this.state.scanning) return;
+		this.state = { ...this.state, scanning };
+		if (!scanning && this.scene === 'groove') this.restart(DROP_STEP);
+	};
+
+	/** The song from sixteenth `step`, on its next bar. */
+	private restart = (step: number) => {
+		const left = (STEPS_PER_BAR - (this.step % STEPS_PER_BAR)) % STEPS_PER_BAR;
+		this.nextStepAt += left * stepSeconds(this.scene);
+		this.step = step;
+		// a beat dropped was counted in the old steps
+		this.droppedUntil = 0;
+	};
+
 	/** The jukebox's track, while the scene is the arcade's. */
 	private track = 1;
 
+	/** A change of scene waiting for its bar line. */
+	private pending: { scene: Scene; step: number } | undefined;
+
 	/**
-	 * Which arrangement of the song plays (the song carries on from where it is); in the
-	 * arcade, which of the jukebox's tracks (a new track starts on its downbeat).
+	 * Which arrangement of the song plays; in the arcade, which of the jukebox's tracks (a new
+	 * track starts on its downbeat). A change lands on a bar line, and something worse is climbed
+	 * into and met with a breath of silence; the dive and the arcade's door cut at once.
 	 */
 	setScene = (scene: Scene, track = 1) => {
 		if (scene === 'arcade' && track !== this.track) {
 			this.track = track;
 			this.step = 0;
+			// a beat dropped was counted in the old track's steps
+			this.droppedUntil = 0;
 			this.nextStepAt = (this.context?.currentTime ?? 0) + 0.15;
 		}
-		if (scene === this.scene) return;
+		if (scene === (this.pending?.scene ?? this.scene)) return;
+		this.state = { ...this.state, scanning: false };
+		const synth = this.synth;
+		if (!synth || CUTS.includes(scene) || CUTS.includes(this.scene)) {
+			this.pending = undefined;
+			this.enter(scene);
+			return;
+		}
+		let left = (STEPS_PER_BAR - (this.step % STEPS_PER_BAR)) % STEPS_PER_BAR;
+		if (left < RUN_UP) left += STEPS_PER_BAR;
+		this.pending = { scene, step: this.pending?.step ?? this.step + left };
+		if (DREAD[scene] > DREAD[this.scene]) {
+			const steps = this.pending.step - this.step;
+			synth.grooveStep({ kind: 'riser', steps }, this.nextStepAt, stepSeconds(this.scene));
+		}
+	};
+
+	private enter = (scene: Scene, at?: number) => {
+		// the dive carries the break-in on as it fades; every other scene starts at its start
+		if (scene !== 'warp') {
+			this.step = 0;
+			this.droppedUntil = 0;
+		}
 		this.scene = scene;
-		this.synth?.setScene(scene);
+		this.synth?.setScene(scene, at);
 	};
 
 	get currentScene() {
@@ -179,19 +266,33 @@ export class SoundEngine {
 					synth.stray(event, this.nextSecondAt + this.random());
 			this.nextSecondAt += 1;
 		}
-		this.nextStepAt = Math.max(this.nextStepAt, context.currentTime);
+		// held up (a busy page), the missed sixteenths are skipped: the beat itself never moves
+		while (this.nextStepAt < context.currentTime) {
+			this.nextStepAt += stepSeconds(this.scene);
+			this.step++;
+		}
 		while (this.nextStepAt < horizon) {
-			if (this.step >= this.droppedUntil)
-				for (const event of stepEvents(this.step, this.scene, this.track))
-					synth.grooveStep(event, this.nextStepAt);
+			if (this.pending && this.step >= this.pending.step) {
+				this.enter(this.pending.scene, this.nextStepAt);
+				this.pending = undefined;
+			}
+			const seconds =
+				this.scene === 'arcade' ? stepAfter(this.track, this.step) : stepSeconds(this.scene);
+			const breath =
+				!!this.pending &&
+				DREAD[this.pending.scene] > DREAD[this.scene] &&
+				this.pending.step - this.step <= BREATH;
+			if (!breath && this.step >= this.droppedUntil)
+				for (const event of stepEvents(this.step, this.scene, this.track, this.state))
+					synth.grooveStep(event, this.nextStepAt, seconds);
 			for (const source of this.room ?? []) {
 				const note = tuneNote(source, this.step);
 				if (note !== undefined) synth.roomNote(source.id, note, this.nextStepAt);
 			}
 			this.step++;
-			this.nextStepAt += this.scene === 'arcade' ? stepAfter(this.track, this.step - 1) : STEP;
+			this.nextStepAt += seconds;
 		}
-		while (mood.heart && this.nextBeatAt < horizon) {
+		while (mood.heart && !KEEPS_TIME.includes(this.scene) && this.nextBeatAt < horizon) {
 			synth.heartbeat(this.nextBeatAt, 0.2 + mood.closeness * 0.45);
 			this.nextBeatAt += 60 / mood.heart;
 		}

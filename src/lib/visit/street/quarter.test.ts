@@ -1,3 +1,4 @@
+import { LENGTH, WIDER } from './layout';
 import { describe, expect, it } from 'vitest';
 import { Material } from '$lib/engine/voxels/town';
 import { ARCHES_END, RUNS } from './chase';
@@ -36,7 +37,7 @@ describe('the quarter behind the street', () => {
 		for (const p of PASSAGES) {
 			const middle = (p.s0 + p.s1) / 2;
 			// at head height down its middle, nothing in the way
-			for (let u = -HALF - 1; u > -28; u -= 0.75)
+			for (let u = -HALF - 1; u > -28 - WIDER; u -= 0.75)
 				expect(
 					blocks.some(
 						(b) =>
@@ -48,7 +49,7 @@ describe('the quarter behind the street', () => {
 				).toBe(false);
 			// each goes through one building of the row, short of its back
 			const through = BUILDINGS.find((b) => b.side < 0 && b.s0 <= middle && b.s1 > middle)!;
-			expect(-HALF - through.depth).toBeGreaterThan(-32);
+			expect(-HALF - through.depth).toBeGreaterThan(-32 - WIDER);
 		}
 	});
 
@@ -95,14 +96,14 @@ describe('the quarter behind the street', () => {
 		const points: [number, number][] = [
 			[ARCHES_END[0], ARCHES_END[1]],
 			[(SHOTENGAI.u0 + SHOTENGAI.u1) / 2, 58],
-			[-68, 36]
+			[-68 - WIDER, 36]
 		];
 		for (const [u, s] of points)
 			for (const up of [0, 0.08, 0.16])
 				for (let turn = 0; turn < 360; turn += 3) {
 					const angle = (turn * Math.PI) / 180;
 					let hit = false;
-					for (let d = 1; d < 200 && !hit; d += 0.75)
+					for (let d = 1; d < LENGTH + 90 && !hit; d += 0.75)
 						hit = filled.has(
 							key(u + Math.sin(angle) * d, STREET_FEET + EYES + d * up, s + Math.cos(angle) * d)
 						);

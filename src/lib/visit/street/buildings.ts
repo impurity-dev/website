@@ -3,6 +3,7 @@
  * dressed front, solid sides and a crowded roof; the city behind them; the arcade's lit front at
  * one end and the shuttered building across the other. Pure.
  */
+import { BACK_INSETS, outward } from './entrance';
 import { QUARTER } from './quarter';
 import { rng } from '$lib/engine/shared/rng';
 import { Blocks, Material } from '$lib/engine/voxels/town';
@@ -28,34 +29,42 @@ import {
 	ARCADE_WINDOW
 } from './layout';
 
-/** The two rows of buildings, mouth to arcade, with the alley the rail crosses left open. */
+/** How long the street first was: its rows up to there are laid as they always were. */
+const FIRST_LENGTH = 150;
+
+/**
+ * The two rows of buildings, mouth to arcade. The first stretch keeps its own seed, so the ways
+ * and places laid among it stay true; what the street grew by has another, a row each.
+ */
 export const BUILDINGS: readonly Building[] = (() => {
-	const random = rng(7);
 	const out: Building[] = [];
-	for (const side of [1, -1] as const) {
-		const runs: [number, number][] = [[GATE.s, LENGTH]];
-		for (const [from, to] of runs) {
-			let s = from;
-			let last = 0;
-			while (s < to - 6) {
-				const width = Math.min(to - s, 12 + Math.floor(random() * 4) * 3);
-				// never the same height as the one before it
-				let storeys = 6 + Math.floor(random() * 7);
-				if (storeys === last) storeys = storeys === 12 ? 7 : storeys + 1;
-				last = storeys;
-				out.push({
-					side,
-					s0: s,
-					s1: s + width,
-					storeys,
-					depth: 13.5 + Math.floor(random() * 3) * 3,
-					seed: random(),
-					style: styleOf(random, storeys)
-				});
-				s += width;
-			}
+	const ends = { [1]: GATE.s, [-1]: GATE.s } as Record<1 | -1, number>;
+	const row = (random: () => number, side: 1 | -1, to: number) => {
+		let s = ends[side];
+		// the height of the building before, across the join too
+		let last = out.filter((b) => b.side === side).at(-1)?.storeys ?? 0;
+		while (s < to - 6) {
+			const width = Math.min(to - s, 12 + Math.floor(random() * 4) * 3);
+			// never the same height as the one before it
+			let storeys = 6 + Math.floor(random() * 7);
+			if (storeys === last) storeys = storeys === 12 ? 7 : storeys + 1;
+			last = storeys;
+			out.push({
+				side,
+				s0: s,
+				s1: s + width,
+				storeys,
+				depth: 13.5 + Math.floor(random() * 3) * 3,
+				seed: random(),
+				style: styleOf(random, storeys)
+			});
+			s += width;
 		}
-	}
+		ends[side] = s;
+	};
+	const first = rng(7);
+	for (const side of [1, -1] as const) row(first, side, FIRST_LENGTH);
+	for (const side of [1, -1] as const) row(rng(side > 0 ? 23 : 29), side, LENGTH);
 	return out;
 })();
 
@@ -113,9 +122,13 @@ export const behind = (blocks: Blocks) => {
 			[HALF + 50, HALF + 78, 18, 32]
 		] as const) {
 			let s = GATE.s - GATE.deep - 60;
+			// the outermost on the right is what the train comes at: it has a back of its own
+			const seen = side > 0 && far === HALF + 78;
+			let nth = 0;
 			while (s < LENGTH + 90) {
 				const wide = 18 + Math.floor(random() * 4) * 6;
-				const span: [number, number] = side > 0 ? [near, far] : [-far, -near];
+				const back = seen ? far - BACK_INSETS[nth++ % BACK_INSETS.length] : far;
+				const span: [number, number] = side > 0 ? [near, back] : [-far, -near];
 				const storeys = low + Math.floor(random() * (high - low));
 				const [s0, s1] = [s, s + wide - 3];
 				s += wide;
@@ -123,6 +136,7 @@ export const behind = (blocks: Blocks) => {
 				// behind the street lies, only what is either side of it, facing into it too
 				if (side > 0 || s1 <= QUARTER.s0 || s0 >= QUARTER.s1) {
 					blockOf(span, [s0, s1], storeys, [-side, 0]);
+					if (seen) outward(blocks, back, [s0, s1], FLOOR + storeys * 9, nth * 0.137);
 					continue;
 				}
 				if (s0 < QUARTER.s0) blockOf(span, [s0, QUARTER.s0], storeys, [-side, 1]);
@@ -167,11 +181,8 @@ export const arcade = (blocks: Blocks) => {
 				put(u, y, face - FINE, Material.Neon);
 				continue;
 			}
-			// the doors: open while you might go in, shut behind you once you have left
-			if (inDoor) {
-				put(u, y, face, Material.Doors);
-				continue;
-			}
+			// the doors are panes of glass the page slides (`arcadeDoors` in `glass.ts`)
+			if (inDoor) continue;
 			// the window beside the doors: open through to the room
 			const inWindow =
 				u > ARCADE_WINDOW.from &&

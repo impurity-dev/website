@@ -8,9 +8,10 @@
  * begins; a prize won in IRIS opens a way of its own (`tools`). Points are `[u, s]` on the
  * street's grid, with a lift for the feet over the street's (over a counter, up a stair). Pure.
  */
-import { GATE, RAIL, STANDS, STREET_FEET } from './layout';
-import { STATION_FEET } from './station';
-import { TRAIN, TRAIN_DECK, TRAIN_FLOOR, WRECK, WRECKED } from './train';
+import { GATE, RAIL, STANDS, STREET_FEET, WIDER } from './layout';
+import { GANTRY } from './quarter';
+import { between, CONCOURSE, GATES, STATION_FEET } from './station';
+import { TRAIN, TRAIN_DECK, TRAIN_FLOOR, WRECK } from './train';
 
 /** A point of a way: across, along, and how far the feet are lifted there. */
 export type Mark = readonly [u: number, s: number, lift?: number];
@@ -48,10 +49,19 @@ const UP = STATION_FEET.platform[1] - STREET_FEET;
 export const CHASE_EDGE: Mark = [0, GATE.s + 7];
 
 /** Where leg 3 comes out, in the quarter behind the street: by the arches, under the line. */
-export const ARCHES_END: Mark = [-60, 40];
+export const ARCHES_END: Mark = [-60 - WIDER, 40];
 
-/** On the platform, at the train's door. */
-const PLATFORM: Mark = [-6.5, 22, UP];
+/** Down the lane behind the row: between the buildings' backs and the shops'. */
+const LANE = -30.2 - WIDER;
+
+/** Through the buildings by the station, just short of the line's tunnel: out onto the platform past the gates. */
+const BACKSTAGE = 22.6;
+
+/** A point so far across behind the left-hand row, which moved out as the street widened. */
+const out = (u: number) => u - WIDER;
+
+/** On the platform, at the train's door, between the gates and the train. */
+const PLATFORM: Mark = [between(1), CONCOURSE, UP];
 
 /**
  * A point on the aisle of the wrecked front car, `back` units from its back end toward its
@@ -76,16 +86,16 @@ export const LEGS: readonly Leg[] = [
 		to: [0, 84],
 		ways: {
 			awnings: [
-				[-6.5, 108],
-				[-6.75, 92]
+				[-11, 168],
+				[-11.25, 92]
 			],
 			crossing: [
-				[2.5, 104],
-				[-1, 94]
+				[2.5, 150],
+				[-1, 100]
 			],
 			wires: [
-				[7, 110],
-				[7.25, 92]
+				[11.5, 170],
+				[11.75, 92]
 			]
 		}
 	},
@@ -94,26 +104,29 @@ export const LEGS: readonly Leg[] = [
 		from: [0, 84],
 		to: [-2, 64],
 		ways: {
-			// up and over the noodle stall's counter
+			// along the noodle stall, under the lip of its awning, behind its customers
 			stall: [
-				[5, 80],
-				[7.5, 74, 1.5],
-				[4, 68]
+				[2.25 + WIDER, 79],
+				[2.25 + WIDER, 70],
+				[1, 66]
 			],
 			lanterns: [[-1.5, 76]],
 			// along the left-hand pavement, under the club's sign
 			club: [
-				[-6.5, 78],
-				[-6.75, 68]
+				[-6.5 - WIDER, 78],
+				[-6.75 - WIDER, 68]
 			]
 		},
 		tools: {
 			swing: {
 				needs: 'keychain',
+				// up, over the stall's awning, and down past it
 				via: [
-					[3, 80, 2],
-					[6, 73, 6],
-					[2, 68, 2]
+					[2, 81.5, 3],
+					[4.5 + WIDER, 77, 11.5],
+					[6 + WIDER, 73, 12.5],
+					[4.5 + WIDER, 69, 11.5],
+					[2, 66.5, 3]
 				],
 				offer: "the wires sag low over the stall. your IRIS keychain's neon ring would hook one.",
 				used: "you hook the keychain's ring over a wire and swing, over the stall and down."
@@ -127,27 +140,30 @@ export const LEGS: readonly Leg[] = [
 		ways: {
 			// through the covered way in the buildings, and down the covered shopping street
 			shotengai: [
-				[-9, 65],
-				[-31, 65],
-				[-42, 62],
-				[-42, 44]
+				[out(-9), 65],
+				[out(-31), 65],
+				[out(-42), 62],
+				[out(-42), 44],
+				[out(-43), 37.5]
 			],
 			// through the passage, down the back lane, and along the bars in the arches
 			arches: [
-				[-9, 49],
-				[-29.5, 49],
-				[-29.5, 38],
-				[-50, 37]
+				[out(-6), 49.5],
+				[out(-9), 49],
+				[LANE, 49],
+				[LANE, 38],
+				[out(-50), 37]
 			]
 		},
 		tools: {
 			alley: {
 				needs: 'stickers',
 				via: [
-					[-9, 57],
-					[-29.5, 57],
-					[-42, 52],
-					[-54, 48]
+					[out(-9), 57],
+					[LANE, 57],
+					[out(-42), 52],
+					[out(-54), 49],
+					[out(-58), 47]
 				],
 				offer:
 					'a camera watches the shutter across the narrow alley. you have a sheet of SMILE! stickers.',
@@ -159,33 +175,45 @@ export const LEGS: readonly Leg[] = [
 		id: 'chase4',
 		from: ARCHES_END,
 		to: PLATFORM,
-		// the train comes off its rail and down in front of you first
-		waits: WRECKED + 0.3,
+		// its ways are offered as the train brakes over the arches, which are going: you run up
+		// it as it comes down
+		waits: WRECK.arrive - 0.2,
 		ways: {
 			// in at its nose, up its aisle, through to the second car and out at the platform
 			train: [
-				[-66, 36],
+				[out(-66), 36],
 				inWreck(TRAIN.car - 1.5),
 				inWreck(0.5),
-				[-6.5, RAIL.s, UP],
-				[-6.5, 25, UP]
+				[out(-6.5), RAIL.s, UP],
+				[out(-6.5), 25, UP]
 			],
-			// up the steel stair on the back of the buildings, into the tunnel beside the train
+			// under the back of the hanging car, round to the foot of the steel stair on the backs
+			// of the buildings, up it, and through them to the platform
 			gantry: [
-				[-40, 38],
-				[-28, 37, UP],
-				[-25.5, 24.25, UP],
-				[-11, 24, UP]
+				[out(-40), 37.5],
+				[out(-29), 36.5],
+				[out(-27.5), 30],
+				[out(-28), BACKSTAGE + 0.6],
+				[GANTRY.foot[0] - 1.5, BACKSTAGE + 0.6],
+				[GANTRY.foot[0] - 1.5, GANTRY.foot[1]],
+				[GANTRY.foot[0], GANTRY.foot[1]],
+				[GANTRY.top[0], GANTRY.top[1], UP],
+				[out(-25.5), BACKSTAGE, UP],
+				[out(-11), BACKSTAGE, UP]
 			]
 		},
 		tools: {
 			door: {
 				needs: 'strip',
+				// in at the door, under the line, and up inside the building to the platform
 				via: [
-					[-29, 39],
-					[-20, 33, 6],
-					[-15, 21, UP],
-					[-11, 21, UP]
+					[out(-48), 38.5],
+					[out(-29), 39],
+					[out(-25), 39],
+					[out(-22), 33],
+					[out(-24), BACKSTAGE],
+					[out(-13), BACKSTAGE, UP],
+					[out(-11), BACKSTAGE, UP]
 				],
 				offer:
 					'a service door under the line, a face scanner beside it. you have four frames of your own face.',
@@ -198,18 +226,25 @@ export const LEGS: readonly Leg[] = [
 		from: PLATFORM,
 		to: CHASE_EDGE,
 		ways: {
-			// over the ticket gates and down the stairs
-			stairs: [[-6.75, 21, UP + 1.5], STAIRTOP, STAIRFOOT],
-			// off the platform's edge, down onto the road
+			// over the ticket gates (up onto one and along its top) and down the stairs
+			stairs: [
+				[GATES.units[1], GATES.s + GATES.long + 0.65, UP + 2],
+				[GATES.units[1], GATES.s - GATES.long - 0.35, UP + 2],
+				STAIRTOP,
+				STAIRFOOT
+			],
+			// along the platform, over the fence at its back, and down onto the road
 			jump: [
-				[0, 19.5, UP],
+				[-1.5, CONCOURSE, UP],
+				[0, GATES.s - 0.8, UP + 1.5],
+				[0, GATES.s - 2.6, UP + 2.4],
 				[0, 11, 0]
 			]
 		},
 		tools: {
 			gates: {
 				needs: 'token',
-				via: [[-8.6, 21, UP], STAIRTOP, STAIRFOOT],
+				via: [[between(0), CONCOURSE, UP], [between(0), GATES.s, UP], STAIRTOP, STAIRFOOT],
 				offer: 'the ticket gates are still lit. you have a token.',
 				used: 'you feed the gate a token. it opens for you.'
 			}
@@ -227,11 +262,21 @@ export const RUNS: Readonly<Record<string, readonly Mark[]>> = Object.fromEntrie
 	])
 ]);
 
+/**
+ * How fast the world runs, against the clock on the wall: while you choose a way (slow, so the
+ * moment can be taken in and the ways aimed at), and running up the train as it comes down
+ * (slow enough to see the car tip under you). Never slowed under reduced motion.
+ */
+export const PACE = { choosing: 0.1, wreck: 0.45 } as const;
+
+/** The way up the car as it falls. */
+export const WRECK_WAY = 'train';
+
 /** Running: units a second (walking is 20). */
 export const RUN_PACE = 32;
 
 /** How long a leg waits for a way before the city catches you and throws you on (none under reduced motion). */
-export const LEG_SECONDS = 10;
+export const LEG_SECONDS = 14;
 
 /** When it catches you: how long you stand, struck, before you are thrown on. */
 export const STRUCK_SECONDS = 0.9;

@@ -258,6 +258,11 @@ const take: Act<Spot, Floor> = (ctx) => {
 			});
 		case 'prizes':
 			return trade(state);
+		case 'glove':
+			return taken(
+				['you take a power glove. its lens wakes as it closes round, and settles to a low hum.'],
+				{ ...state, carried: [...state.carried, 'glove'] }
+			);
 		default:
 			return said([thing.keep ?? `you leave the ${thing.id} where it is.`], { regard: thing.id });
 	}

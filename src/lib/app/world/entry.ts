@@ -26,7 +26,19 @@ import { arcadeFrame, StreetSet } from '$lib/visit/street/world';
 import { applyTheme, type Realm } from '$lib/engine/scene/realm';
 import { createSafehouseRealm } from '$lib/visit/later/world';
 import { ArcadeSet } from '$lib/visit/arcade/world';
-import { LOOK_AT, type Regard } from '$lib/visit/street';
+import { towards } from '$lib/engine/cameras/head';
+import { worldToScreen } from '$lib/engine/scene/framing';
+import { glanceAt, GLANCE_BACK } from './glance';
+import {
+	isChaser,
+	LOOK_AT,
+	onFallingCar,
+	WAY_AIMS,
+	WRECK,
+	type Husk,
+	type Regard
+} from '$lib/visit/street';
+import { TUTORIAL } from '$lib/visit/story';
 import type { Pose } from '$lib/engine/cameras/director';
 import { BASE_FOV, INTERCEPT } from '$lib/engine/scene/transition';
 import { services } from '$lib/kit/watcher';
@@ -34,12 +46,12 @@ import { INTRO, introSnapshot, sampleIntro, type IntroFrame } from '$lib/visit/c
 import { Builder } from './builder';
 import { Head } from './head';
 import { Hunt } from './hunt';
-import { Overlays, type MarkerListener, type SignListener, type VisorListener } from './overlays';
+import { Overlays, WAY, type MarkerListener, type VisorListener } from './overlays';
 import { Traveller, type CoverListener } from './traveller';
 import { Walker, type Stance, type StanceInput, type Stand } from './walker';
 
 export type { CoverListener } from './traveller';
-export type { MarkerListener, SignListener, Visor, VisorListener } from './overlays';
+export type { MarkerListener, Visor, VisorListener } from './overlays';
 export type { Stance, Stand } from './walker';
 
 /** Whether the visitor has asked for less motion. */
@@ -58,6 +70,8 @@ const STREET = 'street:';
 const HOVER_STRENGTH = 0.75;
 /** Longest step the arrival takes in one frame, so a hitch never skips a shot. */
 const MAX_INTRO_STEP = 0.1;
+/** Seconds for the world to come most of the way to the pace the story sets (into slow motion and out). */
+const PACE_EASE = 0.25;
 
 /** What the UI lays over the world during the arrival; undefined once it is over. */
 export type IntroListener = (overlay: Pick<IntroFrame, 'veil' | 'caption'> | undefined) => void;
@@ -98,12 +112,26 @@ export class EntryController extends Controller {
 	private typed: Aim | undefined;
 	/** Where the mouse rests over the world. */
 	private pointer: ScreenPoint | undefined;
+	/** The street, for what its train is doing (the feet ride the wrecked car as it comes down). */
+	private street: StreetSet | undefined;
+	/** The turned as processes, as the story has them (kept for a street not yet built). */
+	private husked: readonly Husk[] = [];
+	/** In the chase: the ways on offer, aimed at with crosshairs. */
+	private offered: readonly string[] | undefined;
+	/** How fast the world runs: what the story wants, and where it has eased to. */
+	private pace = { want: 1, now: 1 };
+	/** A look back at those after you: how long into it, and how far round the head is. */
+	private back: { t: number | undefined; now: number } = { t: undefined, now: 0 };
+	/** How far the wrecked car had come down last frame, to feel it land. */
+	private tilt = 0;
 
 	private readonly head = new Head({
 		locate: (what) =>
-			what.startsWith(STREET)
-				? LOOK_AT[what.slice(STREET.length) as Regard]
-				: this.current?.locate?.(what),
+			what.startsWith(WAY)
+				? WAY_AIMS[what.slice(WAY.length)]
+				: what.startsWith(STREET)
+					? LOOK_AT[what.slice(STREET.length) as Regard]
+					: this.current?.locate?.(what),
 		faceAhead: () => this.camera?.faceAhead(),
 		dragging: () => !!this.camera?.dragging,
 		reduced: prefersLessMotion
@@ -114,7 +142,12 @@ export class EntryController extends Controller {
 		rig: () => this.current!.rig(this.rigTime),
 		step: () => this.events.emit('city.step', {}),
 		home: () => (this.rigTime = 0),
-		reduced: prefersLessMotion
+		reduced: prefersLessMotion,
+		// up the wrecked car: where its floor is now, as it comes down
+		onCar: (at) => {
+			const train = this.street?.train;
+			return train?.run === 'wrecking' ? onFallingCar(at, train.tilt) : at;
+		}
 	});
 
 	/** Where the visitor stands while the camera rests: inside `resting`, so only then. */
@@ -140,7 +173,6 @@ export class EntryController extends Controller {
 			onCover?: CoverListener;
 			onIntro?: IntroListener;
 			onMarkers?: MarkerListener;
-			onSigns?: SignListener;
 			onVisor?: VisorListener;
 			/** What the Watcher is doing right now. */
 			watch?: () => WatcherSnapshot | undefined;
@@ -152,7 +184,6 @@ export class EntryController extends Controller {
 		this.watch = props.watch ?? (() => undefined);
 		this.overlays = new Overlays(this.events, {
 			markers: props.onMarkers ?? (() => {}),
-			signs: props.onSigns ?? (() => {}),
 			visor: props.onVisor ?? (() => {})
 		});
 		this.mode.start();
@@ -175,6 +206,8 @@ export class EntryController extends Controller {
 		// is animating over this and must not freeze.
 		// the street you arrive in stands in the city's world: made here, handed to the city
 		const street = await StreetSet.create({ scene, shaders });
+		this.street = street;
+		street.husks(this.husked);
 		const arcade = new ArcadeSet({ scene, shaders, frame: arcadeFrame });
 		const hub = await CityRealm.create({ scene, shaders, districts: [street, arcade] });
 		const builds: (() => Realm)[] = [
@@ -201,6 +234,7 @@ export class EntryController extends Controller {
 
 		this.hunt = new Hunt({ scene, shaders });
 		this.disposable.add(this.hunt);
+		this.hush();
 		this.traveller = new Traveller(
 			{ scene, shaders },
 			{
@@ -238,13 +272,38 @@ export class EntryController extends Controller {
 	};
 
 	/** The line at the prompt is about something (or nothing now): turn to it, or let go. */
-	face = (facing: { what: string | undefined; strength: number }) => this.head.face(facing);
+	face = (facing: { what: string | undefined; strength: number }) => {
+		// typing a way: the eyes are wanted ahead
+		if (facing.what) this.back.t = undefined;
+		this.head.face(facing);
+	};
 
 	/** Do what was typed with the head. */
 	gesture = (name: GestureName) => this.head.gesture(name);
 
 	/** Something done to a thing where you are: the realm shows it, if it shows. */
-	acted = (deed: { verb: string; thing: string; detail?: number }) => this.current?.acted?.(deed);
+	acted = (deed: { verb: string; thing: string; detail?: number }) => {
+		if (deed.verb === 'glance') this.back.t = 0;
+		// grabbed: round at once to what has you
+		if (deed.verb === 'strike' && deed.thing === 'grab') this.back.t = GLANCE_BACK.after;
+		// the glove: a target behind you gets a look back, so the beam is seen to land
+		if (deed.verb === 'zap' && deed.detail !== undefined) this.sight(deed.detail);
+		this.current?.acted?.(deed);
+	};
+
+	/** The turned as processes, as they are now. */
+	husks = (list: readonly Husk[]) => {
+		this.husked = list;
+		this.street?.husks(list);
+	};
+
+	/** Look back at the process in `slot`, if it is behind the head. */
+	private sight = (slot: number) => {
+		const target = this.street?.targets().find((t) => t.slot === slot);
+		if (!target || !this.camera || this.back.t !== undefined) return;
+		const view = this.view(this.camera.fov);
+		if (worldToScreen(view, target.at).depth <= 0) this.back.t = GLANCE_BACK.after;
+	};
 
 	/** A moment the realm you are in shows its own way. */
 	glimpsed = (what: string) => this.current?.glimpsed?.(what);
@@ -267,6 +326,12 @@ export class EntryController extends Controller {
 		this.builder.begin(this.current, [x, y - (this.current?.stature ?? 0) - 1, z]);
 	};
 
+	/** The way into the world: through the voxel tunnel, and the world built at its end. */
+	warpIn = () => {
+		if (prefersLessMotion() || !this.hub || !this.current) return;
+		this.traveller?.warpIn(this.current);
+	};
+
 	/** Turn the head to something in the street, as the story directs; nothing lets it be. */
 	direct = (look: Regard | Vec3Tuple | undefined) => this.walker.direct(look);
 
@@ -278,6 +343,14 @@ export class EntryController extends Controller {
 	beat = (beat: string | undefined) => {
 		this.at = beat;
 		for (const realm of this.realms.values()) realm.beat?.(beat);
+		this.hush();
+	};
+
+	/** Until something stirs there is only the city: nothing of what hunts you is drawn. */
+	private hush = () => {
+		const quiet = (TUTORIAL as readonly string[]).includes(this.at ?? '');
+		for (const realm of this.realms.values()) realm.quiet?.(quiet);
+		this.hunt?.quiet(quiet);
 	};
 
 	/** Calm, turning or angry: the city takes it at once, or when it is built. */
@@ -285,6 +358,15 @@ export class EntryController extends Controller {
 		this.turned = mood;
 		this.hub?.mood?.(mood);
 	};
+
+	/** In the chase: the ways on offer now (none: none), each aimed at with a crosshair. */
+	offer = (ways: readonly string[] | undefined) => {
+		if (!ways) this.back.t = undefined;
+		this.offered = ways;
+	};
+
+	/** How fast the world should run (1: as the clock on the wall; under reduced motion, always). */
+	paced = (rate: number) => (this.pace.want = prefersLessMotion() ? 1 : rate);
 
 	/** Look at a ward of the city from where you stand, or (with nothing) at where you are. */
 	cityView = (ward: string | undefined) => this.hub?.view(ward as never);
@@ -353,9 +435,15 @@ export class EntryController extends Controller {
 
 	onRegistered = () => this.rendering?.onRegistered();
 
-	onUpdate = (delta: number) => {
+	onUpdate = (wall: number) => {
 		if (!this.camera || !this.current) return;
-		this.camera.update(delta);
+		this.camera.update(wall);
+		// the world runs at the story's pace (slowed in the chase); the head turns in real time
+		const pace = this.pace;
+		pace.now += (pace.want - pace.now) * (1 - Math.exp(-wall / PACE_EASE));
+		if (Math.abs(pace.want - pace.now) < 0.002) pace.now = pace.want;
+		const delta = wall * pace.now;
+		this.landed();
 		services.tick(delta);
 		if (this.arrival) {
 			this.advanceArrival(delta);
@@ -364,28 +452,54 @@ export class EntryController extends Controller {
 		const snapshot = this.watch();
 		// time drags while it has you in its sight
 		const held = !!snapshot?.encounter && !!this.jump && !this.jump.swapped;
-		if (this.jump) this.travel(delta, !!snapshot?.encounter);
+		if (this.jump) this.travel(wall, !!snapshot?.encounter);
 		else {
 			this.rigTime += delta;
 			const walked = this.walker.guide(this.mode.send, delta, snapshot?.phase === 'locked');
 			// under a roof (the arcade) the head may be turned by hand while standing
-			if (walked) this.camera.setPose(this.headed(walked, delta), this.current.safe ? 1 : 0);
+			if (walked)
+				this.camera.setPose(
+					this.headed(this.lookingBack(walked, wall), wall),
+					this.current.safe ? 1 : 0
+				);
 			// ease the viewer's control (orbit + parallax) back in after landing so the view doesn't pop
 			else
 				this.camera.setPose(
-					this.headed(this.current.rig(this.rigTime), delta),
+					this.headed(this.current.rig(this.rigTime), wall),
 					Math.min(1, this.rigTime / PARALLAX_EASE_IN)
 				);
 		}
 		this.current.fit?.(this.aspect);
 		if (!this.jump) this.camera.setFov(this.current.fov ?? BASE_FOV);
+		this.emerge(wall);
 		this.reach();
 		if (!this.jump) this.builder.step(this.current, delta);
 		this.current.seenFrom?.(this.camera.head().position);
 		this.current.update(held ? delta * INTERCEPT.worldRate : delta);
+		this.rendering?.setCalm(this.current.calm?.() ?? 0, delta, prefersLessMotion());
 		if (snapshot) this.current.watch?.(snapshot, delta);
 		this.hunted(delta, snapshot);
 		this.overlay();
+	};
+
+	/** One frame of the way into the world, if on it: its tunnel round the head. */
+	private emerge = (wall: number) => {
+		const camera = this.camera!;
+		const way = this.traveller?.emerge(wall, camera.pose(), this.current!.fov ?? BASE_FOV);
+		if (!way) return;
+		camera.setFov(way.fov);
+		if (way.arrived) this.materialise();
+	};
+
+	/** `rest` turned toward those behind you, as far as a look back has got. */
+	private lookingBack = (rest: Pose, wall: number) => {
+		const back = this.back;
+		if (back.t !== undefined) back.t += wall;
+		const want = back.t === undefined || prefersLessMotion() ? 0 : glanceAt(back.t);
+		if (want === undefined) back.t = undefined;
+		back.now += ((want ?? 0) - back.now) * (1 - Math.exp(-wall / 0.08));
+		const at = back.now > 0.001 ? this.street?.chaser() : undefined;
+		return at ? towards(rest, at, back.now) : rest;
 	};
 
 	/** The head's pose this frame, from the pose the scene wants. */
@@ -397,27 +511,50 @@ export class EntryController extends Controller {
 		const realm = this.current!;
 		const view = this.view(this.camera!.fov);
 		const apart = this.jump?.plan.portal && this.jump.elapsed > 0.25 && !this.jump.swapped;
-		if (realm.safe || apart) this.hunt?.rest(delta, view);
+		if (realm.safe || apart || this.traveller?.emerging) this.hunt?.rest(delta, view);
 		else this.hunt?.update(delta, { realm, hub: realm === this.hub, snapshot, view });
 	};
 
-	/** Labels, signs and the visor, for what is shown: nothing while travelling. */
+	/** Labels and the visor, for what is shown: nothing while travelling. */
 	private overlay = () => {
 		const realm = this.current!;
-		const travelling = !!this.jump || !!this.arrival;
+		const travelling = !!this.jump || !!this.arrival || !!this.traveller?.emerging;
 		// nothing to click while on the way in to the hub
 		const quiet = travelling || (this.walker.standing && realm === this.hub);
-		this.overlays.label(this.view(realm.fov ?? BASE_FOV, true), this.canvas.clientHeight, {
-			markers: quiet ? [] : (realm.markers?.() ?? []),
-			signs: travelling ? [] : (realm.signs?.() ?? [])
+		this.overlays.label(this.view(realm.fov ?? BASE_FOV, true), {
+			markers: quiet ? [] : (realm.markers?.() ?? [])
 		});
 		this.overlays.regard({
 			view: this.view(this.camera!.fov),
 			held: travelling ? undefined : this.head.held(),
 			sights: realm.sights?.(),
 			looking: !travelling && this.camera!.lookedAway && (!this.walker.standing || !!realm.safe),
-			regard: (key, strength) => realm.regard?.(key, strength)
+			regard: (key, strength) => realm.regard?.(key, strength),
+			aims:
+				travelling || realm !== this.hub
+					? []
+					: (this.offered ?? []).flatMap((word) =>
+							WAY_AIMS[word] ? [{ word, at: WAY_AIMS[word] }] : []
+						),
+			shot: travelling || realm !== this.hub ? undefined : this.street?.shot(),
+			targets:
+				travelling || realm !== this.hub
+					? []
+					: (this.street?.targets() ?? []).map(({ pid, slot, at }) => ({
+							pid,
+							at,
+							chaser: isChaser(slot)
+						}))
 		});
+	};
+
+	/** The wrecked car hitting the ground: felt, if you are on it or near. */
+	private landed = () => {
+		const train = this.street?.train;
+		const tilt = train?.run === 'wrecking' ? train.tilt : 0;
+		const down = WRECK.angle - 1e-4;
+		if (this.tilt < down && tilt >= down && this.walker.standing) this.head.gesture('jolt');
+		this.tilt = tilt;
 	};
 
 	/** Play the arrival from the top, wherever the camera is now. */

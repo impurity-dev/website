@@ -55,6 +55,27 @@ export const droneState = (
 	};
 };
 
+/** How low the world lets a flier go at `x, z`: the top of whatever stands within `radius`. */
+export type Air = (x: number, z: number, radius: number) => number;
+
+/** A drone's size round its middle (its ring), and how far over anything it keeps. */
+export const HULL = { radius: 2.2, over: 2 } as const;
+
+/**
+ * `at`, kept over whatever stands under a drone there (its ring clear of every roof, spire and
+ * wire): lifted, never moved aside, so it rises over a building rather than going into it.
+ * `over`: how far over the top it keeps (less for one that has fallen and lies there).
+ */
+export const overTops = (
+	at: Vec3Tuple,
+	air: Air | undefined,
+	over: number = HULL.over
+): Vec3Tuple => {
+	if (!air) return at;
+	const low = air(at[0], at[2], HULL.radius) + over;
+	return at[1] >= low ? at : [at[0], low, at[2]];
+};
+
 /** Where on screen a diving drone comes from, and where it ends up: in your face. */
 const DIVE = { from: [0.5, 0.95], to: [0.12, 0.3], far: 34, near: 8 } as const;
 

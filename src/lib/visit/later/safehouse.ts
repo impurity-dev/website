@@ -19,6 +19,7 @@ import { motes, Motion, polylinePoints, catenary, type Random } from '$lib/engin
 import { armVoxels, figureVoxels } from '$lib/engine/voxels/figure';
 import { PlaceSkin } from '$lib/engine/voxels/place-skin';
 import type { Voxel } from '$lib/engine/voxels/block';
+import { DisposableManager } from '$lib/engine/shared/disposable';
 
 export const SAFEHOUSE_THEME: RealmTheme = {
 	// colours every block's edges and circuitry, so it is kept low: lamps do the lighting
@@ -287,6 +288,7 @@ export class SafehouseRealm implements Realm {
 	/** Nothing the Watcher owns gets in here. */
 	readonly safe = true;
 	fov: number | undefined;
+	private readonly disposable = new DisposableManager();
 	private readonly cells: PlaceSkin;
 	private speaker: string | undefined;
 	/** Seconds since valgrind found the leak and began freeing it (none: it has not). */
@@ -323,6 +325,7 @@ export class SafehouseRealm implements Realm {
 			apart: raised,
 			edge: SAFEHOUSE_THEME.accent
 		});
+		this.disposable.add(this.cells);
 		this.show();
 	}
 
@@ -419,7 +422,7 @@ export class SafehouseRealm implements Realm {
 		this.cells.update(dt);
 	};
 
-	dispose = () => this.cells.dispose();
+	dispose = () => this.disposable.dispose();
 }
 
 export const createSafehouseRealm = (

@@ -1,4 +1,5 @@
 import type { ScreenPoint } from './framing';
+import { DisposableManager } from '../shared/disposable';
 
 /** Pixels a press may wander and still count as a click rather than a drag. */
 export const TAP_SLOP = 6;
@@ -44,9 +45,10 @@ export const watchPointer = (canvas: HTMLCanvasElement, { hover, tap, armed }: P
 		pointercancel: () => (press = undefined),
 		pointerleave: () => hover(undefined)
 	};
-	const entries = Object.entries(listeners) as [string, EventListener][];
-	for (const [type, listener] of entries) canvas.addEventListener(type, listener);
-	return () => {
-		for (const [type, listener] of entries) canvas.removeEventListener(type, listener);
-	};
+	const disposable = new DisposableManager();
+	for (const [type, listener] of Object.entries(listeners) as [string, EventListener][]) {
+		canvas.addEventListener(type, listener);
+		disposable.addSubscriber(() => canvas.removeEventListener(type, listener));
+	}
+	return disposable.dispose;
 };

@@ -28,6 +28,8 @@ export type Cue = {
 	length: number;
 	level: number;
 	attack?: number;
+	/** Held at its level and let go over this long at the end (else it falls away from the start). */
+	release?: number;
 	/** How much goes through the echo. */
 	wet?: number;
 	/** -1 (left) .. 1 (right). */

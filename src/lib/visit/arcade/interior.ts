@@ -7,7 +7,7 @@
  *
  * Pure: cubes out, in the room's own units (the floor at 0).
  */
-import { personBlocks, type Person } from '$lib/engine/voxels/person';
+import { dressed, type Person } from '$lib/engine/voxels/person';
 import { Blocks, Material, type Block, type MaterialId } from '$lib/engine/voxels/town';
 import { CABINETS, DOORS, ROOM, ROW_Z, WINDOW } from './room';
 
@@ -221,6 +221,20 @@ const counter = (blocks: Blocks) => {
 		for (let x = 11.5; x < 22; x += 1.5)
 			put(x, y + FINE * 1.5, 0.75, Math.round(x + y) % 3 ? Material.Awning : Material.Warm);
 	}
+	// the rack of power gloves: dark plates, fingers, a lit lens in the palm
+	for (const x of [18.4, 19.5, 20.6]) {
+		for (const [dx, dy] of [
+			[0, 0],
+			[0, 1],
+			[-1, 1],
+			[1, 1],
+			[-1, 2],
+			[0, 2],
+			[1, 2]
+		])
+			put(x + (dx * FINE) / 2, 5.4 + (dy * FINE) / 2, 4.9, Material.Metal, FINE / 2);
+		put(x, 5.4 + FINE / 2, 5.3, Material.Cool, FINE / 2);
+	}
 	// the bell
 	put(13, 4.1, 4.5, Material.Metal, FINE / 2);
 	put(13, 4.4, 4.5, Material.Metal, FINE / 2);
@@ -253,25 +267,38 @@ const back = (blocks: Blocks) => {
 		box(put, [x, x + 1.5], [y, y + 1.5], [54.75, 55.25], Material.Stone);
 };
 
-/** Every cube of the room. */
 /**
  * The people in the arcade: the attendant behind the prize counter, one playing in the row and
- * one at a machine along the wall,
- * one waiting for the photo booth, one reading the scores. Each idles where they are.
+ * one at a machine along the wall, one waiting for the photo booth, one reading the scores. The
+ * city's jointed people, each held in a pose.
  */
 export const PEOPLE: readonly Person[] = [
-	{ at: [17.25, 0, 2.25], faces: 'z+', pose: 'work', seed: 0.173 },
-	{ at: [-6, 0, 27.75], faces: 'z+', pose: 'play', seed: 0.389 },
+	{ at: [17.25, 0, 2.25], faces: [0, 1], pose: 'work', look: dressed(0.173, { head: 'cap' }) },
+	{ at: [-6, 0, 27.75], faces: [0, 1], pose: 'play', look: dressed(0.389, { head: 'hood' }) },
 	// along the right wall, out of the row's sight lines, so every live screen can be seen
-	{ at: [19.5, 0, 40.125], faces: 'x+', pose: 'play', seed: 0.661 },
-	{ at: [13.5, 0, 46.5], faces: 'z+', pose: 'stand', seed: 0.827 },
-	{ at: [-20.25, 0, 23.25], faces: 'x-', pose: 'stand', seed: 0.547 }
+	{
+		at: [19.5, 0, 40.125],
+		faces: [1, 0],
+		pose: 'play',
+		look: dressed(0.661, { head: 'long', height: 0.94 })
+	},
+	{
+		at: [13.5, 0, 46.5],
+		faces: [0, 1],
+		pose: 'phone',
+		look: dressed(0.827, { height: 1.05, carries: 'pack' })
+	},
+	{
+		at: [-20.25, 0, 23.25],
+		faces: [-1, 0],
+		pose: 'stand',
+		look: dressed(0.547, { head: 'long', carries: 'bag' })
+	}
 ];
 
+/** Every cube of the room (not its people, who are drawn on joints). */
 export const arcadeBlocks = (): Block[] => {
 	const blocks = new Blocks();
-	// the people first, so nothing built round them takes their place
-	PEOPLE.forEach((p) => personBlocks(blocks, p));
 	// the row: four cabinets toward the door
 	for (const c of CABINETS) cabinet(blocks, [c.x, ROW_Z], 'front', c.hue, 'dead' in c);
 	// more along the right wall and the back, for the look of a busy room

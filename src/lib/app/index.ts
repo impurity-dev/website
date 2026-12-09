@@ -5,9 +5,9 @@ import { collection } from '$lib/kit/rewards';
 import { scanRequest } from '$lib/kit/identity';
 import { story } from '$lib/visit/story';
 import { watcher } from '$lib/kit/watcher';
-import { createExperience } from './director';
+import { Experience } from './director';
 
-export const experience = createExperience({
+export const experience = new Experience({
 	story,
 	blackout,
 	watcher,

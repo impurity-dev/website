@@ -10,7 +10,7 @@
 import { Machine, type Part, type StateDef } from '$lib/core/machine';
 import { RESUME } from '$lib/content/resume';
 import { Explorer, type Response } from '$lib/kit/explore';
-import { createPuzzle, type Puzzle } from '$lib/kit/puzzle';
+import { Puzzle } from '$lib/kit/puzzle';
 import type { Floor } from './acts';
 import { LESSON_IDS, LESSONS, learned, type LessonId, type Progress } from './lessons';
 import { hiddenIn } from './hidden';
@@ -98,7 +98,7 @@ export class ArcadeFloor implements Part {
 		});
 		const progress = this.progress();
 		this.puzzles = Object.fromEntries(
-			LESSONS.map((lesson) => [lesson.id, createPuzzle(lesson, progress)])
+			LESSONS.map((lesson) => [lesson.id, new Puzzle(lesson, progress)])
 		) as Record<LessonId, Puzzle<Progress>>;
 		for (const lesson of LESSONS)
 			this.puzzles[lesson.id].onStep(() => {

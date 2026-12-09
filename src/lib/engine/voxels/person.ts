@@ -1,122 +1,234 @@
 /**
- * A person, as cubes of the town kit: small cubes (a person is sixteen of them tall), a coat,
- * trousers, a face and hair (each tinted by the person's seed in the `town` shader), in one of
- * a few poses for what they are doing. They idle in the shader: the whole figure sways a
- * little from its feet in its own time, never cube by cube (`town.vertex.wgsl`).
+ * A person, as cubes on joints (`figures.ts`): small cubes, a coat, trousers, a face and hair
+ * (each tinted by the person's seed in the `town` shader). Whoever walks moves the joints
+ * themselves; whoever stays put is held in a pose here, breathing and looking about.
  *
- * Pure: a person in, their cubes added to the blocks.
+ * Pure: a person in, their figure and how it stands out.
  */
 import type { Vec3Tuple } from '../shared/math';
-import { Material, type Blocks, type MaterialId } from './town';
+import type { Figure, FigurePart, Joint, Stance } from './figures';
+import { BLOCK_FILL, Material, type Frame, type MaterialId } from './town';
 
 /** The side of a person's cubes, and how many of them tall a person stands. */
 export const PERSON_CUBE = 0.375;
 export const PERSON_HEIGHT = 16;
 
-/** Which way they face, on the grid's own axes (x across, z along). */
-export type Facing = 'x+' | 'x-' | 'z+' | 'z-';
+const C = PERSON_CUBE;
+
+export type Look = {
+	seed: number;
+	/** How tall, against the usual. */
+	height: number;
+	head: 'hair' | 'long' | 'hood' | 'cap';
+	umbrella: boolean;
+	carries?: 'bag' | 'pack' | 'box' | 'phone' | 'ladle';
+	/** A strip of light down the front of the coat. */
+	lit: boolean;
+};
+
+/** A usual look, with whatever is said of it. */
+export const dressed = (seed: number, dress: Partial<Omit<Look, 'seed'>> = {}): Look => ({
+	seed,
+	height: 1,
+	head: 'hair',
+	umbrella: false,
+	lit: false,
+	...dress
+});
+
+/** The joints of a person, by number. */
+export const J = {
+	hipL: 0,
+	kneeL: 1,
+	hipR: 2,
+	kneeR: 3,
+	armL: 4,
+	elbowL: 5,
+	armR: 6,
+	elbowR: 7,
+	neck: 8
+} as const;
+
+/** How high the hips are, standing, in a person of usual height. */
+export const LEG = 7 * C;
 
 /**
- * What they are doing: standing about, standing under an umbrella, sitting (on a stool `seat`
- * cubes high), working at a counter (arms out to it, a ladle), or playing a cabinet.
+ * A person: `[ahead, up, right]` in cubes, scaled to their height. `shin` is how many cubes
+ * run from the knee to the sole: four to stand on, as many as the seat is high to sit.
  */
-export type Pose = 'stand' | 'umbrella' | 'sit' | 'work' | 'play';
+export const personFigure = (look: Look, shin = 4): Figure => {
+	const size = C * look.height;
+	const parts: FigurePart[] = [];
+	const cube = (a: number, u: number, r: number, material: MaterialId, joint?: number) => {
+		const side = size * BLOCK_FILL;
+		parts.push({
+			at: [a * size, u * size, r * size],
+			size: [side, side, side],
+			material,
+			joint
+		});
+	};
+	const block = (
+		as: readonly number[],
+		[u0, u1]: [number, number],
+		rs: readonly number[],
+		material: MaterialId,
+		joint?: number
+	) => {
+		for (const a of as)
+			for (let u = u0; u <= u1; u++) for (const r of rs) cube(a, u + 0.5, r, material, joint);
+	};
+	const depth = [-0.5, 0.5];
+	const sole = 4 - shin;
+	for (const [r, hip, knee] of [
+		[-1.1, J.hipL, J.kneeL],
+		[1.1, J.hipR, J.kneeR]
+	] as const) {
+		block(depth, [4, 6], [r], Material.Trim, hip);
+		block(depth, [sole + 1, 3], [r], Material.Trim, knee);
+		block([-0.5, 0.5, 1.5], [sole, sole], [r], Material.Metal, knee);
+	}
+	block(depth, [7, 12], [-1.5, -0.5, 0.5, 1.5], Material.Cloth);
+	if (look.lit) for (let u = 8; u <= 11; u++) cube(1.05, u + 0.5, 0, Material.Neon);
+	for (const [r, arm, elbow] of [
+		[-2.55, J.armL, J.elbowL],
+		[2.55, J.armR, J.elbowR]
+	] as const) {
+		block([0], [10, 12], [r], Material.Cloth, arm);
+		block([0], [8, 9], [r], Material.Cloth, elbow);
+		cube(0, 7.5, r, Material.Skin, elbow);
+	}
+	// the head: a face forward, and what is over it
+	const wide = [-1, 0, 1];
+	const top = look.head === 'hood' ? Material.Cloth : Material.Hair;
+	block([-1, 0], [13, 15], wide, top, J.neck);
+	block([1], [13, 14], wide, Material.Skin, J.neck);
+	block([1], [15, 15], wide, top, J.neck);
+	if (look.head === 'long') block([-1], [11, 12], wide, Material.Hair, J.neck);
+	if (look.head === 'cap') block([-1, 0, 1, 2], [16, 16], wide, Material.Awning, J.neck);
+	if (look.carries === 'pack') block([-1.5, -2.5], [8, 11], [-1, 0, 1], Material.Awning);
+	if (look.carries === 'box') {
+		block([-1.6, -2.6, -3.6], [8, 12], [-1.5, -0.5, 0.5, 1.5], Material.Paint);
+		block([-4.3], [10, 10], [-0.5, 0.5], Material.Screen);
+	}
+	if (look.carries === 'bag') block([-0.5, 0.5], [5, 7], [3.4], Material.Awning);
+	// held in the right hand: its screen lit, or hanging into the pot
+	if (look.carries === 'phone') cube(1, 7.5, 2.55, Material.Screen, J.elbowR);
+	if (look.carries === 'ladle')
+		for (const [a, u] of [
+			[-1, 7.5],
+			[-2, 7.5],
+			[-2, 6.5]
+		])
+			cube(a, u, 2.55, Material.Metal, J.elbowR);
+	if (look.umbrella) {
+		for (let u = 10; u <= 18; u++) cube(1.6, u + 0.5, 2.2, Material.Metal);
+		for (let a = -3; a <= 3; a++)
+			for (let r = -3; r <= 3; r++) {
+				const far = Math.hypot(a, r);
+				if (far <= 3.4) cube(a + 0.6, far > 2.5 ? 18.5 : 19.5, r + 1, Material.Brolly);
+			}
+	}
+	const joint = (a: number, u: number, r: number, axis: Joint['axis'], parent?: number): Joint => ({
+		pivot: [a * size, u * size, r * size],
+		axis,
+		parent
+	});
+	return {
+		parts,
+		seed: look.seed,
+		joints: [
+			joint(0, 7, -1.1, 'pitch'),
+			joint(0, 4, -1.1, 'pitch', J.hipL),
+			joint(0, 7, 1.1, 'pitch'),
+			joint(0, 4, 1.1, 'pitch', J.hipR),
+			joint(0, 13, -2.55, 'pitch'),
+			joint(0, 10, -2.55, 'pitch', J.armL),
+			joint(0, 13, 2.55, 'pitch'),
+			joint(0, 10, 2.55, 'pitch', J.armR),
+			joint(0, 13, 0, 'yaw')
+		]
+	};
+};
+
+/**
+ * What someone staying put is doing: standing about, standing under an umbrella, sitting,
+ * working at a counter, playing a cabinet, holding a strap overhead or looking at a phone.
+ */
+export type Pose = 'stand' | 'umbrella' | 'sit' | 'work' | 'play' | 'strap' | 'phone';
 
 export type Person = {
 	/** Where their feet are, on the grid's own axes. */
 	at: Vec3Tuple;
-	faces: Facing;
+	/** The way they face, on the grid's own axes (x across, z along). */
+	faces: readonly [x: number, z: number];
 	pose: Pose;
-	/** Their own: tone, clothes, hair, and when they sway. */
-	seed: number;
-	/** For sitting: how many cubes high the seat is. */
+	/** For sitting: how many cubes high their hips are on the seat. */
 	seat?: number;
+	look: Look;
 };
 
-/** The grid directions of ahead and across (to the right) for each way of facing. */
-const AXES: Record<Facing, { ahead: [number, number]; across: [number, number] }> = {
-	'z+': { ahead: [0, 1], across: [1, 0] },
-	'z-': { ahead: [0, -1], across: [-1, 0] },
-	'x+': { ahead: [1, 0], across: [0, -1] },
-	'x-': { ahead: [-1, 0], across: [0, 1] }
-};
+const seatOf = (person: Person) => (person.seat ?? 8) * C;
 
-/** Add a person's cubes: `a` across, `j` up from the feet, `d` ahead, in cubes. */
-export const personBlocks = (blocks: Blocks, person: Person) => {
-	const { at, faces, pose, seed } = person;
-	const { ahead, across } = AXES[faces];
-	const c = PERSON_CUBE;
-	const put = (a: number, j: number, d: number, material: MaterialId) => {
-		const [u, w] = [(a + 0.5) * c, (d + 0.5) * c];
-		blocks.add(
-			at[0] + across[0] * u + ahead[0] * w,
-			at[1] + (j + 0.5) * c,
-			at[2] + across[1] * u + ahead[1] * w,
-			c,
-			material,
-			seed,
-			j / PERSON_HEIGHT
-		);
+/** The figure of someone in a pose, with what the pose has them hold. */
+export const posedFigure = (person: Person): Figure => {
+	const { pose, look } = person;
+	const held: Look = {
+		...look,
+		umbrella: pose === 'umbrella',
+		carries: pose === 'phone' ? 'phone' : look.carries
 	};
-	const box = (
-		[a0, a1]: [number, number],
-		[j0, j1]: [number, number],
-		[d0, d1]: [number, number],
-		material: MaterialId
-	) => {
-		for (let a = a0; a <= a1; a++)
-			for (let j = j0; j <= j1; j++) for (let d = d0; d <= d1; d++) put(a, j, d, material);
-	};
-
-	// sitting lowers everything above the hips to the seat
-	const sitting = pose === 'sit';
-	const hips = sitting ? (person.seat ?? 8) : 7;
-	if (sitting) {
-		// shins down to the floor in front of the seat, thighs along it
-		box([-2, 1], [0, hips - 2], [2, 2], Material.Trim);
-		box([-2, 1], [0, 0], [3, 3], Material.Trim);
-		box([-2, 1], [hips - 1, hips - 1], [-1, 2], Material.Trim);
-	} else {
-		// shoes, and trousers up to the coat
-		box([-2, 1], [0, 0], [-1, 1], Material.Trim);
-		box([-2, -1], [1, hips - 1], [-1, 0], Material.Trim);
-		box([0, 1], [1, hips - 1], [-1, 0], Material.Trim);
-	}
-	// the coat
-	box([-2, 1], [hips, hips + 5], [-1, 0], Material.Cloth);
-	// the head: a face, hair on top and at the back
-	const head = hips + 6;
-	box([-1, 0], [head, head + 1], [0, 0], Material.Skin);
-	box([-1, 0], [head, head + 2], [-1, -1], Material.Hair);
-	box([-1, 0], [head + 2, head + 2], [0, 0], Material.Hair);
-
-	const reaching = pose === 'work' || pose === 'play' || pose === 'sit';
-	if (reaching) {
-		// both arms out to what is in front of them, hands at the end
-		for (const a of [-3, 2]) {
-			box([a, a], [hips + 2, hips + 5], [0, 0], Material.Cloth);
-			box([a, a], [hips + 2, hips + 2], [1, 2], Material.Cloth);
-			put(a, hips + 2, 3, Material.Skin);
-		}
-		// at a stove, a ladle in the pot
-		if (pose === 'work') box([2, 2], [hips, hips + 1], [4, 4], Material.Metal);
-	} else {
-		// the left arm hanging, a hand at its end
-		box([-3, -3], [hips + 1, hips + 5], [0, 0], Material.Cloth);
-		put(-3, hips, 0, Material.Skin);
-		if (pose === 'umbrella') {
-			// the right arm up to the handle, the shaft, and a clear canopy with a lit rim
-			box([2, 2], [hips + 3, hips + 5], [0, 0], Material.Cloth);
-			box([2, 2], [hips + 3, hips + 3], [1, 1], Material.Skin);
-			box([2, 2], [hips + 3, head + 5], [2, 2], Material.Metal);
-			for (let a = -4; a <= 7; a++)
-				for (let d = -3; d <= 7; d++) {
-					const r = Math.hypot(a - 2, d - 2);
-					if (r <= 5.2) put(a, head + 5 - (r > 4.2 ? 1 : 0), d, Material.Brolly);
-				}
-		} else {
-			box([2, 2], [hips + 1, hips + 5], [0, 0], Material.Cloth);
-			put(2, hips, 0, Material.Skin);
-		}
-	}
+	const shin = pose === 'sit' ? Math.round(seatOf(person) / (C * look.height)) : undefined;
+	return personFigure(held, shin);
 };
+
+/** The joints' turns for a pose `time` seconds on, and how far the body rides up or down. */
+export const posedStance = (person: Person, time: number) => {
+	const { pose, look } = person;
+	const t = time + look.seed * 97;
+	const breath = Math.sin(t * 1.7);
+	const angles: number[] = new Array(Object.keys(J).length).fill(0);
+	// heads wander, but not off the work in their hands
+	if (pose !== 'work' && pose !== 'play' && pose !== 'phone')
+		angles[J.neck] = Math.sin(t * 0.37) * 0.6 * Math.sin(t * 0.11);
+	const arms = (side: 'L' | 'R', shoulder: number, elbow: number) => {
+		angles[J[`arm${side}`]] = shoulder;
+		angles[J[`elbow${side}`]] = elbow;
+	};
+	arms('L', 0.04 * breath, 0.18);
+	arms('R', -0.04 * breath, 0.18);
+	if (pose === 'umbrella') arms('R', 0.5, 1.5);
+	if (pose === 'strap') arms('R', 2.85 + 0.06 * Math.sin(t * 2.3), 0.2);
+	if (pose === 'phone') {
+		arms('L', 0.35, 1.35);
+		arms('R', 0.35, 1.35);
+	}
+	if (pose === 'play') {
+		// both hands to the controls, tapping in turn
+		const tap = Math.sin(t * 9);
+		arms('L', 0.45, 1.1 + 0.15 * Math.max(0, tap));
+		arms('R', 0.45, 1.1 + 0.15 * Math.max(0, -tap));
+	}
+	if (pose === 'work') {
+		// the left hand on the counter, the right stirring
+		arms('L', 0.5, 1.05);
+		arms('R', 0.5 + 0.14 * Math.sin(t * 2.6), 1.05 + 0.12 * Math.cos(t * 2.6));
+	}
+	if (pose !== 'sit') return { angles, lift: breath * 0.025 };
+	// thighs along the seat, shins straight down
+	for (const side of ['L', 'R'] as const) {
+		angles[J[`hip${side}`]] = Math.PI / 2;
+		angles[J[`knee${side}`]] = -Math.PI / 2;
+		arms(side, 0.25, 1.05);
+	}
+	return { angles, lift: seatOf(person) - LEG * look.height + breath * 0.02 };
+};
+
+/** How everyone of `people`, laid on `frame`'s grid, is `time` seconds on. */
+export const posedStances = (people: readonly Person[], frame: Frame, time: number): Stance[] =>
+	people.map((person) => {
+		const [x, y, z] = person.at;
+		const at = frame.at(person.at);
+		const to = frame.at([x + person.faces[0], y, z + person.faces[1]]);
+		return { at, facing: [to[0] - at[0], to[2] - at[2]], ...posedStance(person, time) };
+	});

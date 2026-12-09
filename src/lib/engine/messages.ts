@@ -4,9 +4,9 @@ export type WorldCommands = {
 	'world.reset': { realm: string };
 	/** Take the camera to a location. Handled by the viewport. */
 	'world.travel': { from: string; to: string };
+	/** The way into the world: the voxel tunnel, then the world built round you. */
+	'world.warpIn': Record<string, never>;
 	/** Take a short step where you stand, or turn on the spot. Handled by the viewport. */
-	/** Make the world anew round the camera, out of nothing: the arrival from the dive. */
-	'world.materialise': Record<string, never>;
 	'world.step': { way: 'forward' | 'back' | 'left' | 'right' };
 	'world.turn': { way: 'left' | 'right' | 'around' };
 	/** Do with the head what was just typed. */
@@ -18,6 +18,8 @@ export type WorldEvents = {
 	'world.ready': Record<string, never>;
 	/** The viewer has turned their head onto something: this is the command for it. */
 	'world.regarded': { command: string | undefined };
+	/** The processes in sight that may be killed, by PID, the nearest first. */
+	'world.targets': { pids: readonly number[] };
 	/** A destination was clicked or tapped. */
 	'world.picked': { to: string };
 	/** A cinematic flight to `to` has started. */

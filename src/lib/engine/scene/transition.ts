@@ -62,6 +62,19 @@ export const TRIP = {
 	total: PORTAL_TIMING.out + PORTAL_TIMING.hold + PORTAL_TIMING.in
 } as const;
 
+/** How long the tunnel takes to fall away once the light has filled the view. */
+const TUNNEL_FALL = 0.7;
+
+/**
+ * The way into the world ends in the voxels of a trip through a door: from `start` (a trip
+ * second, the world already gone), `cut` seconds to the light filling the view, `total` in all.
+ */
+export const WARP_IN = {
+	start: TRIP.emptied,
+	cut: TRIP.cut - TRIP.emptied,
+	total: TRIP.cut + TUNNEL_FALL - TRIP.emptied
+} as const;
+
 /**
  * When the Watcher intercepts a jump, time slows between `from` and `until` (just short
  * of the voxel wall) and stays there until you answer.
@@ -162,9 +175,28 @@ const lensOf = ({ lens = { from: BASE_FOV, to: BASE_FOV } }: TransitionPlan) => 
 export const sampleTransition = (plan: TransitionPlan, elapsed: number): TransitionFrame =>
 	plan.portal ? sampleTrip(plan, elapsed) : sampleLunge(plan, elapsed);
 
+/** The voxel tunnel `elapsed` seconds into a trip (`out`: coming out of a place). */
+export const tunnelAt = (elapsed: number, out = false): NonNullable<TransitionFrame['tunnel']> => {
+	const { emptied, formed, lightOn, cut } = TRIP;
+	// the tunnel forms only once the world is gone, so none of it is left to clip through
+	const rise = smoothstep(emptied, formed, elapsed);
+	const fall = smoothstep(cut, cut + TUNNEL_FALL, elapsed);
+	const amount = rise * (1 - fall);
+	const approach =
+		smoothstep(lightOn, cut, elapsed) ** 2 * (1 - smoothstep(cut, cut + 0.5, elapsed));
+	// a flash as the world is gone, and a great one as the light fills the view
+	const bump = (at: number, width: number) => Math.max(0, 1 - Math.abs(elapsed - at) / width);
+	const flare = Math.min(1, bump(emptied, 0.2) * 0.5 + bump(cut, 0.55));
+	// the wall streams faster as the light nears; coming out, the camera falls and tumbles
+	const speed = amount * (50 + 260 * smoothstep(lightOn - 0.4, cut, elapsed));
+	const roll = (out ? 2.6 : 0.5) * elapsed;
+	const twist = out ? 1.6 : 0.5;
+	return { amount, speed, approach, flare, roll, twist };
+};
+
 /** A trip through a door: see `PORTAL_TIMING`. */
 const sampleTrip = (plan: TransitionPlan, elapsed: number): TransitionFrame => {
-	const { gathered, emptied, formed, lightOn, cut, total, settled } = TRIP;
+	const { gathered, emptied, formed, cut, total, settled } = TRIP;
 	const out = plan.direction === 'out';
 	const swapped = elapsed >= cut;
 	const done = elapsed >= total;
@@ -187,20 +219,6 @@ const sampleTrip = (plan: TransitionPlan, elapsed: number): TransitionFrame => {
 		? 1 - smoothstep(cut, settled, elapsed)
 		: smoothstep(0.02, emptied - 0.05, elapsed);
 
-	// the tunnel forms only once the world is gone, so none of it is left to clip through
-	const rise = smoothstep(emptied, formed, elapsed);
-	const fall = smoothstep(cut, cut + 0.7, elapsed);
-	const amount = rise * (1 - fall);
-	const approach =
-		smoothstep(lightOn, cut, elapsed) ** 2 * (1 - smoothstep(cut, cut + 0.5, elapsed));
-	// a flash as the world is gone, and a great one as the light fills the view
-	const bump = (at: number, width: number) => Math.max(0, 1 - Math.abs(elapsed - at) / width);
-	const flare = Math.min(1, bump(emptied, 0.2) * 0.5 + bump(cut, 0.55));
-	// the wall streams faster as the light nears; coming out, the camera falls and tumbles
-	const speed = amount * (50 + 260 * smoothstep(lightOn - 0.4, cut, elapsed));
-	const roll = (out ? 2.6 : 0.5) * elapsed;
-	const twist = out ? 1.6 : 0.5;
-
 	return {
 		pose,
 		fov,
@@ -208,7 +226,7 @@ const sampleTrip = (plan: TransitionPlan, elapsed: number): TransitionFrame => {
 		cover: 0,
 		chaos,
 		push: swapped ? 0 : out ? 1 : 0,
-		tunnel: { amount, speed, approach, flare, roll, twist },
+		tunnel: tunnelAt(elapsed, out),
 		hidden: elapsed >= emptied && !swapped,
 		swapped,
 		done

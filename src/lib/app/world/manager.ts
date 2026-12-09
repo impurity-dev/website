@@ -65,17 +65,22 @@ export class ViewportManager {
 			controller.beat(where.beat);
 			this.stand(where);
 			this.regard({ place: where.place, thing: where.regard });
+			controller.husks(where.husks);
 		}
 		for (const release of [
 			commands.handle('world.travel', (move) => this.controller.goTo(move)),
 			commands.handle('world.reset', ({ realm }) => this.controller.reset(realm)),
-			commands.handle('world.materialise', () => this.controller.materialise()),
+			commands.handle('world.warpIn', () => this.controller.warpIn()),
 			commands.handle('world.step', ({ way }) => void this.controller.step(way)),
 			commands.handle('world.turn', ({ way }) => this.controller.turn(way)),
 			events.on('shell.facing', (facing) => this.controller.face(facing)),
 			// the opening says where you stand and what you look at; the world follows
 			events.on('opening.stood', (stood) => this.stand(stood)),
 			events.on('opening.regarded', (regarded) => this.regard(regarded)),
+			// in the chase: the ways on offer are aimed at, and the world slows while you choose
+			events.on('opening.offered', ({ ways }) => this.controller.offer(ways)),
+			events.on('opening.paced', ({ rate }) => this.controller.paced(rate)),
+			events.on('opening.husks', ({ list }) => this.controller.husks(list)),
 			events.on('opening.acted', ({ gesture, deed }) => {
 				if (gesture) this.controller.gesture(gesture);
 				if (deed) this.controller.acted(deed);

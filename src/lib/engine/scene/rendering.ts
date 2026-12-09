@@ -17,10 +17,13 @@ import {
 	type DirectionalLight,
 	type FogConfig,
 	type HemisphericLight,
+	setShaderFloat,
+	setShaderUniform,
 	type Mesh,
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
+import { strikeAt } from '$lib/engine/effects/lightning';
 import { DisposableManager } from '../shared/disposable';
 import type { ShaderManager } from '../shaders/manager';
 
@@ -64,6 +67,9 @@ export class RenderingManager {
 	private readonly directionalLight: DirectionalLight;
 	private readonly bloom: BloomPostProcessTask;
 	private readonly disposable: DisposableManager;
+	private readonly scene: SceneContext;
+	/** How long the banks of fog have been rolling. */
+	private bankTime = 0;
 
 	/**
 	 * Expects a scene created with `{ defaultRenderTask: false }`: this manager owns the
@@ -73,6 +79,7 @@ export class RenderingManager {
 	constructor({ scene, shaders }: { scene: SceneContext; shaders: ShaderManager }) {
 		const engine = scene.surface.engine;
 		this.disposable = new DisposableManager();
+		this.scene = scene;
 
 		// -----------------------------
 		// BASE ATMOSPHERE (cinematic fog)
@@ -167,7 +174,11 @@ export class RenderingManager {
 				{ name: 'sunPosition', type: 'vec3<f32>', defaultValue: [0, 100, 0] },
 				{ name: 'turbidity', type: 'f32', defaultValue: 8 },
 				{ name: 'luminance', type: 'f32', defaultValue: 1 },
-				{ name: 'skyDistance', type: 'f32', defaultValue: SKYBOX_SIZE / 2 }
+				{ name: 'skyDistance', type: 'f32', defaultValue: SKYBOX_SIZE / 2 },
+				{ name: 'calm', type: 'f32', defaultValue: 0 },
+				{ name: 'time', type: 'f32', defaultValue: 0 },
+				// lightning now: which way (x, z), how bright, and what shapes its fork
+				{ name: 'strike', type: 'vec4<f32>', defaultValue: [1, 0, 0, 0] }
 			],
 			backFaceCulling: false,
 			depthWrite: false
@@ -180,6 +191,37 @@ export class RenderingManager {
 			this.disposable.addSubscriber(() => removeFromScene(scene, entity));
 		}
 	}
+
+	/** How long the sky has been drifting. */
+	private skyTime = 0;
+
+	/**
+	 * How calm the sky is (0 the angry smog, 1 the rainy overcast), `dt` seconds on. `still`:
+	 * no lightning (reduced motion).
+	 */
+	setCalm = (calm: number, dt = 0, still = false) => {
+		this.skyTime += dt;
+		const { bearing, bright, seed } = strikeAt(this.skyTime);
+		setShaderUniform(this.skyMaterial, 'strike', [
+			Math.cos(bearing),
+			Math.sin(bearing),
+			still ? 0 : bright,
+			seed
+		]);
+		setShaderFloat(this.skyMaterial, 'calm', calm);
+		setShaderFloat(this.skyMaterial, 'time', this.skyTime);
+		this.roll(still ? 0 : dt);
+	};
+
+	/**
+	 * Roll the banks of fog on. Their clock rides in the fog's `start`; Lite sends the fog again
+	 * only when the object is another one or the eyes move, so it is replaced, not changed.
+	 */
+	private roll = (dt: number) => {
+		if (!this.scene.fog || !dt) return;
+		this.bankTime += dt;
+		this.scene.fog = { ...this.scene.fog, start: this.bankTime };
+	};
 
 	/** Push bloom settings to the GPU; call once after `registerScene`. */
 	onRegistered = () => this.bloom.updateUniforms();

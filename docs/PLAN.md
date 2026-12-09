@@ -7,7 +7,7 @@ The résumé is inside it and never locked.
 
 ```mermaid
 flowchart LR
-  built["1, 1a: done<br/>1b, 3: awaiting judgement"] --> two["2: try it<br/>(next)"] --> four["4: Blackout"] --> five["5: signs"] --> six["6: lab"] --> seven["7: screens"] --> eight["8: release"]
+  built["1, 1a: done<br/>1b, 1c, 3: awaiting judgement"] --> two["2: try it<br/>(next)"] --> four["4: Blackout"] --> five["5: signs"] --> six["6: lab"] --> seven["7: screens"] --> eight["8: release"]
 ```
 
 ## Do next (2026-12-07)
@@ -15,6 +15,8 @@ flowchart LR
 **Owner** (all of it: [the owner's queue](plan/owner-queue.md))
 
 - [ ] Judge the wards ([1b](plan/01b-voxel-wards.md)).
+- [ ] Judge the living street ([1c](plan/01c-living-street.md)).
+- [ ] Judge the train in ([2a](plan/02a-train-arrival.md)).
 - [ ] Try what is built ([2](plan/02-try-what-is-built.md)).
 
 ## Goals, in order
@@ -26,7 +28,9 @@ flowchart LR
 | 1 ◆  | [The tutorial](plan/01-tutorial.md)                                                  | ✅  | Nothing                |
 | 1a ◆ | [Clean up the opening](plan/01a-opening-cleanup.md)                                  | ✅  | Nothing                |
 | 1b ◆ | [The city in the new voxel look](plan/01b-voxel-wards.md)                            | 👀  | Judgement              |
+| 1c ◆ | [A bigger, living street](plan/01c-living-street.md)                                 | 👀  | Judgement              |
 | 2 ◆  | [Try what is built](plan/02-try-what-is-built.md)                                    | ⬜  | Owner tries it         |
+| 2a ◆ | [The way in by train](plan/02a-train-arrival.md)                                     | 👀  | Judgement              |
 | 3 ◆  | [Finish first person](plan/03-first-person-and-journey.md)                           | 👀  | Judgement              |
 | 3a   | [The journey's content](plan/03-first-person-and-journey.md#3a-the-journeys-content) | ✅  | Nothing                |
 | 3b   | [A new way in](plan/03-first-person-and-journey.md#3b-a-new-way-in)                  | 👀  | Judgement              |

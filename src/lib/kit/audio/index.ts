@@ -1,7 +1,8 @@
 /** What `audio` shows the rest of the app: rules and data. No screens, no 3D. */
 export { DEFAULT_VOLUME, SoundEngine, sound } from './engine';
 export { soundMood } from './mood';
-export { type Effect } from './synth';
+export type { Effect } from './synth';
+export { departCues, rideCues, type RideMoments } from './train';
 export { warpCues, type Cue, type Direction, type Moments } from './warp';
 export { STEPS_PER_BAR, stepEvents, type Scene } from './groove';
 export {

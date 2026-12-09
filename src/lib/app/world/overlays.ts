@@ -1,6 +1,5 @@
 /**
- * What is laid over the world for the page: labels on the realm's things, the street's signs
- * as large as they look from here, and the visor (the way the head points and what it holds,
+ * What is laid over the world for the page: labels on the realm's things, and the visor (the way the head points and what it holds,
  * or the thing looked at, whose command is offered at the prompt). Each is told to the page
  * only when it has changed.
  */
@@ -8,32 +7,75 @@ import type { Events } from '../messages';
 import type { Announces } from '$lib/core/messaging/channels';
 import { bearing } from '$lib/engine/cameras/head';
 import { worldToScreen, type ScreenPoint, type View } from '$lib/engine/scene/framing';
-import type { HungSign, Marker, PlacedMarker, PlacedSign, Sight } from '$lib/engine/scene/realm';
+import type { Marker, PlacedMarker, Sight } from '$lib/engine/scene/realm';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import type { Hold } from './head';
 
-/** Signs further off than this are not drawn: the fog has them. */
-const SIGN_REACH = 320;
-/** Signs smaller than this many pixels are not drawn. */
-const SIGN_SMALLEST = 3;
-/** The tallest a sign's characters are drawn, as a share of the screen's height. */
-const SIGN_LARGEST = 0.05;
 /** How far from the middle of the view something can be and still be what is looked at. */
 const REGARD = 0.35;
 const UPRIGHT = 0.5;
 /** How strongly something merely looked at is lit. */
 export const GLANCE = 0.6;
 
-/** What the visor shows: the way the head points, and what it has hold of. */
+/** A crosshair on a way that may be taken: where on screen (percent), what to type, how surely it is being typed. */
+export type Aim = {
+	x: number;
+	y: number;
+	label: string;
+	/** How far the head has come round to it as it is typed (0: not being typed). */
+	held: number;
+	/** Off the edge of the view: shown at the edge, pointing the way. */
+	off: boolean;
+};
+
+/** A tag on a process that may be killed: where on screen (percent), or at the edge toward it. */
+export type Tag = { x: number; y: number; pid: number; off: boolean };
+
+/** How many tags are shown at once of the pack behind you, and of the others in front. */
+const TAGGED = 3;
+/** Tags keep between these, down the view (percent): clear of the HUD above and the prompt below. */
+const TAG_BAND = [16, 80] as const;
+
+/**
+ * Tags for the processes there are, nearest first: the pack's wherever they are (at the edge, off
+ * the view), the others only where they are seen.
+ */
+export const tagsOf = (
+	view: View,
+	targets: readonly { pid: number; chaser: boolean; at: Vec3Tuple }[]
+): Tag[] => {
+	const tags = targets.map(({ pid, chaser, at }) => {
+		const { x, y, off } = aimOf(view, at, '', 0);
+		return { x, y, pid, off, chaser };
+	});
+	return [
+		...tags.filter((t) => t.chaser).slice(0, TAGGED),
+		...tags.filter((t) => !t.chaser && !t.off).slice(0, TAGGED)
+	].map(({ x, y, pid, off }) => ({
+		x,
+		y: Math.max(TAG_BAND[0], Math.min(TAG_BAND[1], y)),
+		pid,
+		off
+	}));
+};
+
+/** What the visor shows: the way the head points, what it has hold of, and the ways on offer. */
 export type Visor = {
 	/** Degrees round from east, 0..359. */
 	heading: number;
 	/** What is being faced or looked at: where on screen, in percent, and how surely. */
 	lock: { x: number; y: number; label: string; strength: number } | undefined;
+	aims: Aim[];
+	/** The processes tagged now. */
+	tags: Tag[];
+	/** The glove's beam: where on screen it lands (percent), and which shot it is. */
+	beam?: { x: number; y: number; id: number };
 };
 
+/** How a way on offer is named to the head (`street:way:<word>`). */
+export const WAY = 'street:way:';
+
 export type MarkerListener = (markers: PlacedMarker[]) => void;
-export type SignListener = (signs: PlacedSign[]) => void;
 export type VisorListener = (visor: Visor) => void;
 
 /** A point on screen as percent across and down. */
@@ -52,28 +94,31 @@ export const placeMarkers = (markers: readonly Marker[], view: View): PlacedMark
 		};
 	});
 
-/** Signs where they hang on screen, as large as they look from here (none too near or far). */
-export const hangSigns = (signs: readonly HungSign[], view: View, height: number) => {
-	const placed: PlacedSign[] = [];
-	for (const { at, size, ...sign } of signs) {
-		const { at: screen, depth } = worldToScreen(view, at);
-		if (depth < 1 || depth > SIGN_REACH) continue;
-		if (Math.abs(screen[0]) > 1.3 || Math.abs(screen[1]) > 1.3) continue;
-		// a sign right overhead would fill the view: none is drawn taller than a share of it
-		const px = Math.min(
-			Math.round((size / (Math.tan(view.fov / 2) * depth)) * (height / 2)),
-			Math.round(height * SIGN_LARGEST)
-		);
-		if (px < SIGN_SMALLEST) continue;
-		placed.push({
-			...sign,
-			anger: Math.round(sign.anger * 20) / 20,
-			x: percent(screen[0]),
-			y: percent(-screen[1]),
-			px
-		});
+/** How far in from the edge a crosshair off the view is kept, in percent. */
+const EDGE = 6;
+
+/**
+ * A crosshair for a way at `at`: where it is on screen, or, off it (or behind), at the edge of the
+ * view the way it lies, so every way on offer can be seen at once.
+ */
+export const aimOf = (view: View, at: Vec3Tuple, label: string, held: number): Aim => {
+	const { at: screen, depth } = worldToScreen(view, at);
+	// (behind, it is already far off the edge on the side it lies)
+	let [x, y] = [screen[0], -screen[1]];
+	const off = depth <= 0 || Math.abs(x) > 0.94 || Math.abs(y) > 0.9;
+	if (off) {
+		const k = Math.max(Math.abs(x) / 0.94, Math.abs(y) / 0.9, 1e-6);
+		[x, y] = [x / k, y / k];
 	}
-	return placed;
+	const pct = (v: number, edge: number) =>
+		Math.round(Math.max(edge, Math.min(100 - edge, (v + 1) * 50)) * 10) / 10;
+	return { x: pct(x, EDGE), y: pct(y, EDGE), label, held: Math.round(held * 20) / 20, off };
+};
+
+/** Where the glove's beam lands on screen (at the edge toward it, off the view). */
+const beamOf = (view: View, { at, id }: { at: Vec3Tuple; id: number }) => {
+	const { x, y } = aimOf(view, at, '', 0);
+	return { x, y, id };
 };
 
 /** Calls `tell` only when what it is given differs from last time. */
@@ -89,24 +134,24 @@ const onChange = <T>(tell: (value: T) => void) => {
 
 export class Overlays {
 	private readonly markers: (placed: PlacedMarker[]) => void;
-	private readonly signs: (placed: PlacedSign[]) => void;
 	private readonly visor: (visor: Visor) => void;
 	/** The command offered for what is being looked at. */
 	private offered: string | undefined;
 
+	/** The processes last told of. */
+	private pids = '';
+
 	constructor(
-		private readonly events: Announces<Pick<Events, 'world.regarded'>>,
-		listeners: { markers: MarkerListener; signs: SignListener; visor: VisorListener }
+		private readonly events: Announces<Pick<Events, 'world.regarded' | 'world.targets'>>,
+		listeners: { markers: MarkerListener; visor: VisorListener }
 	) {
 		this.markers = onChange(listeners.markers);
-		this.signs = onChange(listeners.signs);
 		this.visor = onChange(listeners.visor);
 	}
 
-	/** Lay the labels and signs of what is shown (nothing while travelling or watching the arrival). */
-	label = (view: View, height: number, shown: { markers: Marker[]; signs: HungSign[] }) => {
+	/** Lay the labels of what is shown (nothing while travelling or watching the arrival). */
+	label = (view: View, shown: { markers: Marker[] }) => {
 		this.markers(placeMarkers(shown.markers, view));
-		this.signs(hangSigns(shown.signs, view, height));
 	};
 
 	/**
@@ -118,7 +163,10 @@ export class Overlays {
 		held,
 		sights,
 		looking,
-		regard
+		regard,
+		aims = [],
+		targets = [],
+		shot
 	}: {
 		view: View;
 		/** What a typed line has the head hold, while at rest. */
@@ -127,6 +175,12 @@ export class Overlays {
 		sights: readonly Sight[] | undefined;
 		looking: boolean;
 		regard: (key: string | undefined, strength: number) => void;
+		/** The ways on offer, each where it is aimed. */
+		aims?: readonly { word: string; at: Vec3Tuple }[];
+		/** The processes that may be killed, nearest first. */
+		targets?: readonly { pid: number; chaser: boolean; at: Vec3Tuple }[];
+		/** The glove's beam, while it lasts. */
+		shot?: { at: Vec3Tuple; id: number };
 	}) => {
 		const onScreen = (point: Vec3Tuple): ScreenPoint | undefined => {
 			const { at, depth } = worldToScreen(view, point);
@@ -141,11 +195,12 @@ export class Overlays {
 		let lock: Visor['lock'];
 		let command: string | undefined;
 		let key: string | undefined;
-		if (held) {
+		// a way on offer being typed is shown by its own crosshair
+		if (held && !held.what.startsWith(WAY)) {
 			const at = onScreen(held.at);
 			if (at) lock = place(at, held.what.split('/').pop()!, held.amount);
 			key = held.what;
-		} else if (looking) {
+		} else if (looking && !held) {
 			let nearest = REGARD;
 			for (const sight of sights ?? []) {
 				const at = onScreen(sight.at);
@@ -164,7 +219,20 @@ export class Overlays {
 			this.offered = command;
 			this.events.emit('world.regarded', { command });
 		}
+		const pids = targets.map((t) => t.pid);
+		if (pids.join() !== this.pids) {
+			this.pids = pids.join();
+			this.events.emit('world.targets', { pids });
+		}
 		const { yaw } = bearing(view.pose);
-		this.visor({ heading: (Math.round((yaw * 180) / Math.PI) + 360) % 360, lock });
+		this.visor({
+			heading: (Math.round((yaw * 180) / Math.PI) + 360) % 360,
+			lock,
+			aims: aims.map(({ word, at }) =>
+				aimOf(view, at, `cd ${word}`, held?.what === WAY + word ? held.amount : 0)
+			),
+			tags: tagsOf(view, targets),
+			beam: shot && beamOf(view, shot)
+		});
 	};
 }

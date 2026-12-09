@@ -1,14 +1,14 @@
 import { BUTLER } from '$lib/kit/butler';
 import { describe, expect, it } from 'vitest';
-import { COLD, createIntrusion, STAGES } from './intrusion';
+import { COLD, Intrusion, STAGES } from './intrusion';
 
 const booted = () => {
-	const way = createIntrusion();
+	const way = new Intrusion();
 	way.boot();
 	way.drain();
 	return way;
 };
-const said = (way: ReturnType<typeof createIntrusion>, line: string) => {
+const said = (way: Intrusion, line: string) => {
 	way.type(line);
 	return way
 		.drain()
@@ -26,7 +26,7 @@ const THROUGH = [
 
 describe('the way in', () => {
 	it('boots the rig, then goes stage by stage to the biometric capture', () => {
-		const way = createIntrusion();
+		const way = new Intrusion();
 		expect(way.snapshot()).toMatchObject({ stage: 'cold', offer: undefined });
 		way.type('ifup ghost0');
 		expect(way.machine.state).toBe('cold');
@@ -81,7 +81,7 @@ describe('the way in', () => {
 	});
 
 	it('never holds anyone up: skip goes straight to the capture, even while booting', () => {
-		for (const way of [createIntrusion(), booted()]) {
+		for (const way of [new Intrusion(), booted()]) {
 			way.skip();
 			expect(way.snapshot().done).toBe(true);
 		}

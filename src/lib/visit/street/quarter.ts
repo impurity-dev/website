@@ -19,12 +19,13 @@ import {
 	putter,
 	RAIL,
 	STREET_FEET,
+	WIDER,
 	streetPoint,
 	type Put
 } from './layout';
 
 /** Where the quarter lies: `u` across (left of the street), `s` along. */
-export const QUARTER = { u0: -92, u1: -24, s0: 6, s1: 80 } as const;
+export const QUARTER = { u0: -92 - WIDER, u1: -24 - WIDER, s0: 6, s1: 80 } as const;
 
 /** The ways through the left-hand row's ground floors, from the street to the quarter: along `s`, and how high. */
 export const PASSAGES: readonly { s0: number; s1: number; name: string }[] = [
@@ -32,7 +33,8 @@ export const PASSAGES: readonly { s0: number; s1: number; name: string }[] = [
 	{ s0: 55.5, s1: 58.5, name: 'alley' },
 	{ s0: 62.5, s1: 67, name: 'shotengai' }
 ];
-const PASSAGE = { high: FLOOR + 9.75, back: -31.5 } as const;
+/** How high, how far back the row's buildings are kept out, and where their lining ends: short of the lane behind. */
+const PASSAGE = { high: FLOOR + 9.75, back: -31.5 - WIDER, lined: -29.25 - WIDER } as const;
 
 /** Inside one of the ways through the row: nothing of its buildings may be laid there. */
 export const inPassage = (u: number, y: number, s: number) =>
@@ -42,7 +44,13 @@ export const inPassage = (u: number, y: number, s: number) =>
 	PASSAGES.some((p) => s > p.s0 && s < p.s1);
 
 /** The covered shopping street: between its rows of shops, under its roof. */
-export const SHOTENGAI = { u0: -48, u1: -36, s0: 40, s1: 76, roof: FLOOR + 12 } as const;
+export const SHOTENGAI = {
+	u0: -48 - WIDER,
+	u1: -36 - WIDER,
+	s0: 40,
+	s1: 76,
+	roof: FLOOR + 12
+} as const;
 
 /** The shopping street's roof, as the rain knows it (in the world). */
 export const shotengaiRoof = () => {
@@ -57,8 +65,29 @@ export const shotengaiRoof = () => {
 	};
 };
 
+/**
+ * Inside the left-hand row, where the chase runs through its buildings: the ways through its
+ * ground floors, and those through it to the platform.
+ */
+export const ROW = { u0: PASSAGE.back, u1: -HALF, s0: 20, s1: 68, high: 50 } as const;
+
+export const inRow = (u: number, s: number) => u > ROW.u0 && u < ROW.u1 && s > ROW.s0 && s < ROW.s1;
+
+/** The row, as the rain knows it (in the world). */
+export const rowRoof = () => {
+	const { u0, u1, s0, s1, high } = ROW;
+	const [x, , z] = streetPoint((s0 + s1) / 2, (u0 + u1) / 2, 0);
+	return {
+		at: [x, z] as [number, number],
+		axis: AXIS,
+		along: (s1 - s0) / 2,
+		across: (u1 - u0) / 2,
+		top: FLOOR + high
+	};
+};
+
 /** The arches the line runs on across the quarter: piers this far apart, and how wide either side of the line. */
-export const ARCHES = { u0: QUARTER.u0, u1: -24.75, every: 11.25, half: 4.5 } as const;
+export const ARCHES = { u0: QUARTER.u0, u1: -24.75 - WIDER, every: 11.25, half: 4.5 } as const;
 
 /** The ground: paving, the shotengai's in stone, the lanes in asphalt. */
 const ground = (blocks: Blocks) => {
@@ -134,7 +163,7 @@ const walls = (blocks: Blocks) => {
 const passages = (blocks: Blocks) => {
 	const put = putter(blocks, 0.66, PASSAGE.high);
 	for (const { s0, s1 } of PASSAGES) {
-		for (let u = PASSAGE.back + FINE / 2; u < -HALF; u += FINE) {
+		for (let u = PASSAGE.lined + FINE / 2; u < -HALF; u += FINE) {
 			for (let y = FLOOR + FINE / 2; y < PASSAGE.high; y += FINE)
 				for (const s of [s0 + FINE / 2, s1 - FINE / 2]) put(u, y, s, Material.Concrete);
 			const lamp = Math.round(u / FINE) % 6 === 0;
@@ -250,35 +279,40 @@ const arches = (blocks: Blocks) => {
 	});
 };
 
-/** The steel stair up the backs of the buildings to the tunnel's mouth, and the gallery along to it. */
+/**
+ * The steel stair up the backs of the buildings on the near side of the line, to a landing at
+ * the level of the platform (`GANTRY`), where a door in the back of the building leads through to
+ * it. Each tread is laid under the line the feet climb, never over it.
+ */
+export const GANTRY = { foot: [-43 - WIDER, 20.6], top: [-27 - WIDER, 20.6] } as const;
 const gantry = (blocks: Blocks) => {
 	const put = putter(blocks, 0.48, RAIL.y + 4);
 	const lift = RAIL.y + 2.6 - STREET_FEET;
-	const [from, to] = [
-		[-40, 38],
-		[-28, 37]
-	] as const;
+	const { foot: from, top: to } = GANTRY;
 	const steps = Math.ceil(lift / 0.75);
 	for (let k = 0; k < steps; k++) {
-		const t = (k + 0.5) / steps;
+		const t = k / steps;
 		const [u, s] = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
-		for (const ds of [-0.75, 0, 0.75]) put(u, FLOOR + t * lift + 0.4, s + ds, Material.Metal, FINE);
+		for (const ds of [-0.75, 0, 0.75])
+			put(u, STREET_FEET + t * lift - 0.35 - FINE / 2, s + ds, Material.Metal, FINE);
 	}
-	// the gallery: along the backs, to the line
-	for (let s = 24; s < 38; s += FINE)
-		for (const u of [-28.5, -27.75, -27]) put(u, FLOOR + lift + 0.4, s, Material.Metal);
+	// the landing, at the top, against the building's back
+	for (let u = to[0]; u < to[0] + 2.5; u += FINE)
+		for (let ds = -0.75; ds <= 2.5; ds += FINE)
+			put(u, STREET_FEET + lift - 0.35 - FINE / 2, to[1] + ds, Material.Metal, FINE);
 };
 
-/** The service door at the back of the buildings, under the line, and the scanner beside it. */
+/** The service door at the back of the buildings, under the line, and the scanner beside it: tall enough to run through. */
 const serviceDoor = (blocks: Blocks) => {
-	const put = putter(blocks, 0.52, FLOOR + 8);
-	const [u, s] = [-27.75 - FINE / 2, 39];
-	for (let y = FLOOR; y < FLOOR + 7.5; y += FINE) {
+	const high = 9;
+	const put = putter(blocks, 0.52, FLOOR + high + 1);
+	const [u, s] = [-27.75 - WIDER - FINE / 2, 39];
+	for (let y = FLOOR; y < FLOOR + high; y += FINE) {
 		put(u, y + FINE / 2, s - 1.5, Material.Trim);
 		put(u, y + FINE / 2, s + 1.5, Material.Trim);
 	}
 	for (let ds = -0.75; ds <= 0.75; ds += FINE)
-		put(u, FLOOR + 7.5 + FINE / 2, s + ds, Material.Trim);
+		put(u, FLOOR + high + FINE / 2, s + ds, Material.Trim);
 	put(u - FINE, FLOOR + 4.5, s + 2.6, Material.Screen);
 };
 

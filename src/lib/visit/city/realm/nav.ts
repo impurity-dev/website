@@ -14,7 +14,7 @@ import { WARDS, type WardId } from '$lib/sims/topology';
 import { allPodCells } from './pods';
 import { buildingOf, lengthOf, PLACES, placeOf, STREETS, type Street } from './plan';
 import { doorMouth, portalCells } from './portals';
-import { createMesh, secondsFor as secondsAt, type Leg, type Mesh } from '$lib/kit/waypoints';
+import { Mesh, secondsFor as secondsAt, type Leg } from '$lib/kit/waypoints';
 import { TOWNS, townPoints } from './towns';
 import { BRIDGE_STAND } from './bridge-town';
 import { CANAL_STAND } from './canal-town';
@@ -540,7 +540,7 @@ export const allLegs = (): Leg[] => LINKS().flatMap((l) => l.legs);
 
 let meshed: Mesh | undefined;
 /** The waypoint mesh of the city's ways (`mesh.ts`), made once from `LINKS()`. */
-export const mesh = (): Mesh => (meshed ??= createMesh(LINKS()));
+export const mesh = (): Mesh => (meshed ??= new Mesh(LINKS()));
 
 /** The landmarks a route passes through, first to last, or nothing if there is no way. */
 export const hops = (from: string, to: string): string[] | undefined => mesh().itinerary(from, to);

@@ -12,7 +12,7 @@ import type { Pose } from '$lib/engine/cameras/director';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { Machine } from '$lib/core/machine';
 import { add3, sub3 } from '$lib/engine/voxels/shapes';
-import { createTraveller, groundOf, type Traveller } from '$lib/kit/waypoints';
+import { Traveller, groundOf } from '$lib/kit/waypoints';
 import { DUCK, STATIONS } from '$lib/visit/later/world';
 import { EYES, SHORE_LAYOUT } from '$lib/visit/later';
 import {
@@ -25,6 +25,7 @@ import {
 	standAt,
 	STREET_EYES,
 	STREET_LAYOUT,
+	WRECK_WAY,
 	type Regard,
 	type Stand as Wading
 } from '$lib/visit/street';
@@ -138,17 +139,17 @@ export class Walker {
 			/** Home again: the realm's own view and the viewer's control take over. */
 			home: () => void;
 			reduced: () => boolean;
+			/** Where a point of the way up the wrecked car is now, carried as it comes down. */
+			onCar?: (at: Vec3Tuple) => Vec3Tuple;
 		}
 	) {
 		const speeds = { walk: PACE, run: RUN_PACE, ride: PACE };
 		this.feet = {
-			street: createTraveller(
+			street: new Traveller(
 				groundOf(STREET_LAYOUT, { id: 'street-feet', start: 'carriage', speeds })
 			),
-			shore: createTraveller(groundOf(SHORE_LAYOUT, { id: 'shore-feet', start: 'buoy', speeds })),
-			arcade: createTraveller(
-				groundOf(ARCADE_GROUND, { id: 'arcade-feet', start: OUTSIDE, speeds })
-			)
+			shore: new Traveller(groundOf(SHORE_LAYOUT, { id: 'shore-feet', start: 'buoy', speeds })),
+			arcade: new Traveller(groundOf(ARCADE_GROUND, { id: 'arcade-feet', start: OUTSIDE, speeds }))
 		};
 		this.stance = new Machine<Stance, StanceInput>({
 			id: 'stance',
@@ -349,7 +350,8 @@ export class Walker {
 		if (stand !== undefined) feet.rate = this.world.reduced() ? 4 : 1;
 		const [moving, before] = [feet.target !== undefined, feet.walked];
 		feet.step(delta);
-		const { at } = feet;
+		// up the wrecked car as it falls: the feet go with its floor
+		const at = stand === `run:${WRECK_WAY}` ? (this.world.onCar?.(feet.at) ?? feet.at) : feet.at;
 		const steps = feet.walked / STRIDE;
 		if (Math.floor(steps) !== Math.floor(before / STRIDE)) this.world.step();
 		const bob = moving && !this.world.reduced() ? Math.abs(Math.sin(steps * Math.PI)) * BOB : 0;

@@ -12,7 +12,7 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     let life = shape.x;
     let t = fract(shaderUniforms.time / life + seed.x);
     let angle = seed.y * 6.2831;
-    let spread = vec3<f32>(cos(angle), 0.0, sin(angle)) * 1.2 * t;
+    let spread = vec3<f32>(cos(angle), 0.0, sin(angle)) * shape.z * 0.5 * t;
     let drift = vec3<f32>(shaderUniforms.steamDrift.x, 0.0, shaderUniforms.steamDrift.y) * t * life;
     // it rises fast off the pot and slows as it cools
     let up = shape.y * (1.0 - (1.0 - t) * (1.0 - t));

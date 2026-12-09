@@ -1,0 +1,134 @@
+/**
+ * What the city has made of its people, as processes: each turned figure is a `husk` with a PID.
+ * Kill one and it glitches apart; a while later another is spawned in its place, under a new PID.
+ * The pack on your heels starts small and keeps growing. Pure and seeded: which figure each slot
+ * is, and where it stands, is the street's business.
+ */
+import { Machine } from '$lib/core/machine';
+import { rng } from '$lib/engine/shared/rng';
+import { PACK } from './pack';
+import { PEOPLE } from './people';
+
+/** The slots, in order: the pack behind you, the people walking, those who stayed put. */
+export const HUSKS = {
+	name: 'husk',
+	first: 400,
+	chasers: PACK.many,
+	walkers: 26,
+	regulars: PEOPLE.length,
+	/** How many of the pack are there at once, and how often one more joins. */
+	opening: 3,
+	every: 2.5,
+	/** Seconds one takes to glitch apart, and to glitch into being; and until the next comes. */
+	dying: 0.7,
+	forming: 0.8,
+	again: [3, 6],
+	/** `killall` needs this long before it will do it again. */
+	cooldown: 10
+} as const;
+
+export type HuskState = 'dead' | 'spawning' | 'running' | 'dying';
+
+/** A husk as it is now (no PID while dead). */
+export type Husk = { slot: number; pid: number; state: HuskState };
+
+export const isChaser = (slot: number) => slot < HUSKS.chasers;
+
+type Slot = { machine: Machine<HuskState>; pid: number; left: number };
+
+export class Processes {
+	private slots: Slot[] = [];
+	private random = rng(1);
+	private next: number = HUSKS.first;
+	private cooling = 0;
+
+	/** Whether there are any: the city has turned its people, and has not been left behind. */
+	get active() {
+		return this.slots.length > 0;
+	}
+
+	start = () => {
+		this.stop();
+		this.random = rng(HUSKS.first);
+		const many = HUSKS.chasers + HUSKS.walkers + HUSKS.regulars;
+		this.slots = Array.from({ length: many }, (_, i) => {
+			const machine = new Machine<HuskState>({
+				id: `husk.${i}`,
+				initial: 'dead',
+				states: {
+					dead: { to: ['spawning'] },
+					spawning: { to: ['running'] },
+					running: { to: ['dying'] },
+					dying: { to: ['dead'] }
+				}
+			});
+			// the rest of the pack comes one at a time
+			const late = isChaser(i) && i >= HUSKS.opening;
+			const slot: Slot = {
+				machine,
+				pid: 0,
+				left: late ? (i - HUSKS.opening + 1) * HUSKS.every : 0
+			};
+			machine.startAt(late ? 'dead' : 'running');
+			if (!late) slot.pid = this.next++;
+			return slot;
+		});
+	};
+
+	stop = () => {
+		for (const { machine } of this.slots) machine.stop();
+		this.slots = [];
+		this.next = HUSKS.first;
+		this.cooling = 0;
+	};
+
+	/** Time passes. True if any of them is now in another state. */
+	step = (dt: number): boolean => {
+		this.cooling = Math.max(0, this.cooling - dt);
+		let changed = false;
+		for (const slot of this.slots) {
+			const { machine } = slot;
+			if (machine.is('running') || (slot.left -= dt) > 0) continue;
+			changed = true;
+			if (machine.is('dead')) {
+				slot.pid = this.next++;
+				slot.left = HUSKS.forming;
+				machine.go('spawning');
+			} else if (machine.is('spawning')) machine.go('running');
+			else {
+				const [soon, late] = HUSKS.again;
+				slot.left = soon + this.random() * (late - soon);
+				machine.go('dead');
+			}
+		}
+		return changed;
+	};
+
+	/** Every one that is there (dying ones too). */
+	list = (): Husk[] =>
+		this.slots.flatMap(({ machine, pid }, slot) =>
+			machine.is('dead') ? [] : [{ slot, pid, state: machine.state }]
+		);
+
+	/** Those of the pack that can still catch you. */
+	chasing = () => this.list().filter((h) => isChaser(h.slot) && h.state !== 'dying').length;
+
+	/** Kill one. Its slot, or nothing if there is no such process to kill. */
+	kill = (pid: number): number | undefined => {
+		const i = this.slots.findIndex((s) => s.pid === pid && s.machine.is('running', 'spawning'));
+		if (i < 0) return undefined;
+		const slot = this.slots[i];
+		// one still forming is finished first, so every move is one the machine knows
+		if (slot.machine.is('spawning')) slot.machine.go('running');
+		slot.left = HUSKS.dying;
+		slot.machine.go('dying');
+		return i;
+	};
+
+	/** `killall`: every one of them at once, unless it has only just been used. */
+	killAll = (): number[] | undefined => {
+		if (this.cooling > 0) return undefined;
+		this.cooling = HUSKS.cooldown;
+		return this.list().flatMap((h) => this.kill(h.pid) ?? []);
+	};
+}

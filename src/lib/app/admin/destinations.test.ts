@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Blackout } from '$lib/visit/blackout/game';
-import { createCollection } from '$lib/kit/rewards/collection';
+import { Collection } from '$lib/kit/rewards/collection';
 import { Story } from '$lib/visit/story/story';
 import { Watcher } from '$lib/kit/watcher/watcher';
 import { avatar } from '$lib/visit/city/realm/avatar';
-import { createIntrusion } from '$lib/visit/breakin';
+import { Intrusion } from '$lib/visit/breakin';
 import { BEATS } from '$lib/visit/story';
 import { verifyIdentity } from '$lib/kit/identity';
 import { scans } from '$lib/kit/identity/verify';
-import { createExperience } from '../director';
+import { Experience } from '../director';
 import { ALL, here, LINKS, type Destination } from './destinations';
 
 vi.mock('$lib/core/logging');
@@ -18,9 +18,9 @@ const build = ({ ready = true } = {}) => {
 		story: new Story(),
 		blackout: new Blackout(),
 		watcher: new Watcher({ random: () => 0.5 }),
-		collection: createCollection()
+		collection: new Collection()
 	};
-	const experience = createExperience(parts);
+	const experience = new Experience(parts);
 	const { events, commands } = experience.messages;
 	const reset = vi.fn();
 	commands.handle('world.reset', reset);
@@ -172,7 +172,7 @@ describe('the admin map', () => {
 	});
 
 	it('begins the break-in part way', () => {
-		const intrusion = createIntrusion('password');
+		const intrusion = new Intrusion('password');
 		expect(intrusion.snapshot()).toMatchObject({ stage: 'password', secret: true });
 	});
 });

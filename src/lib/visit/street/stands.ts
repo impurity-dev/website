@@ -11,7 +11,9 @@ import type { LookId } from './roam';
 import { LEGS, RUNS, type Mark } from './chase';
 import { FALL_SECONDS, fallingAt, RIFT } from './fall';
 import {
+	ALLEYS,
 	ARCADE,
+	CAFE,
 	feetAt,
 	FLOOR,
 	GATE,
@@ -24,13 +26,19 @@ import {
 	CARRIAGE,
 	DOORWAY,
 	STATION_FEET,
-	ACROSS,
 	rideAt,
-	STOP
+	RIDE_SECONDS,
+	STOP,
+	EYES,
+	gridOf,
+	TRAIN,
+	TRAIN_FLOOR,
+	WRECK
 } from './street';
+import { STALL_DOG } from './crowd';
+import { bendAt, onLine, turnedBy } from './line';
 
-/** The eyes over the feet: a person's height, in the street's cubes. */
-export const EYES = 6.4;
+export { EYES } from './layout';
 
 /**
  * Where you can be made to stand in the street: in the train as it stands at the station, at
@@ -46,6 +54,9 @@ export const STANDS_IN_ORDER = [
 	'stairfoot',
 	'mouth',
 	'stall',
+	'cafe',
+	'alley',
+	'backalley',
 	'out',
 	'door'
 ] as const;
@@ -62,10 +73,24 @@ const grid = ([u, y, s]: Vec3Tuple) => streetPoint(s, u, y);
 /** Where the arcade's big sign is: what you look at down the street. */
 const ARCADE_SIGN = streetPoint(ARCADE.s, 0, FLOOR + ARCADE.door.high + 6);
 
-/** What the eyes rest on at each stand: down the street to the arcade, the stall, the doors, back up the street. */
+/** What the eyes rest on in the train as it stands, in `[u, y, s]`, and the way there from the eyes. */
+const FACE_CARRIAGE: Vec3Tuple = [CARRIAGE[0] - 16, CARRIAGE[1] + 6, RAIL.s - 40];
+const FACE_FROM_CARRIAGE: Vec3Tuple = [
+	FACE_CARRIAGE[0] - CARRIAGE[0],
+	FACE_CARRIAGE[1] - CARRIAGE[1] - EYES,
+	FACE_CARRIAGE[2] - CARRIAGE[2]
+];
+
+/** Into a side alley, from before its mouth. */
+function intoAlley(i: number): Vec3Tuple {
+	const { s, side, wide } = ALLEYS[i];
+	return streetPoint(s + wide / 2, side * (HALF + 6), FLOOR + 5.5);
+}
+
+/** What the eyes rest on at each stand: down the street to the arcade, the stall, the espresso bar, the doors, back up the street. */
 const FACES: Record<(typeof STANDS_IN_ORDER)[number], Vec3Tuple> = {
 	// out of the train's windows, the platform side, a little ahead
-	carriage: streetPoint(RAIL.s - 40, CARRIAGE[0] - 16, CARRIAGE[1] + 6),
+	carriage: streetPoint(FACE_CARRIAGE[2], FACE_CARRIAGE[0], FACE_CARRIAGE[1]),
 	doorway: streetPoint(RAIL.s - 40, -6, CARRIAGE[1] + 5),
 	platform: streetPoint(0, -10, FLOOR + 8),
 	gates: streetPoint(0, -9, FLOOR + 6),
@@ -73,6 +98,9 @@ const FACES: Record<(typeof STANDS_IN_ORDER)[number], Vec3Tuple> = {
 	stairfoot: ARCADE_SIGN,
 	mouth: ARCADE_SIGN,
 	stall: streetPoint(STALL.s + STALL.long / 2, STALL.side * (HALF - 3), FLOOR + 6.5),
+	cafe: streetPoint(CAFE.s + CAFE.long / 2, CAFE.side * HALF, FLOOR + 7),
+	alley: intoAlley(0),
+	backalley: intoAlley(1),
 	out: streetPoint(0, 0, FLOOR + 9),
 	door: streetPoint(ARCADE.s, 0, FLOOR + 9)
 };
@@ -87,30 +115,88 @@ const FEET: Record<(typeof STANDS_IN_ORDER)[number], Vec3Tuple> = {
 	stairfoot: grid(STATION_FEET.stairfoot),
 	mouth: feetAt('mouth'),
 	stall: feetAt('stall'),
+	cafe: feetAt('cafe'),
+	alley: feetAt('alley'),
+	backalley: feetAt('backalley'),
 	out: feetAt('out'),
 	door: feetAt('door')
+};
+
+/** Where the way to a stand turns on the way from the one before: along the platform, then through the gates. */
+const VIA: Partial<Record<(typeof STANDS_IN_ORDER)[number], Vec3Tuple[]>> = {
+	gates: [grid([STATION_FEET.gates[0], STATION_FEET.platform[1], STATION_FEET.platform[2]])]
 };
 
 /** The stands in a line, as the road runs: off the train, down from the station, to the arcade. */
 export const STREET_WAY = wayThrough<(typeof STANDS_IN_ORDER)[number]>(STANDS_IN_ORDER, FEET);
 
 /**
+ * What the eyes rest on through the ride, and from when (seconds): which way, as an angle round
+ * from straight out of your window (0) toward the way you are going (90), and how far up.
+ */
+export const RIDE_LOOKS: readonly { at: number; round: number; up: number; lean: number }[] = [
+	// down the length of your car as it comes together round you, and the people in it (the
+	// first two seconds or so are in the warp's voxel tunnel: the ride begins as it does)
+	{ at: 0, round: -80, up: -5, lean: 0 },
+	{ at: 5, round: -80, up: -5, lean: 0 },
+	// to the window: the town going by under it
+	{ at: 7.1, round: 10, up: -14, lean: 1 },
+	{ at: 8.9, round: 28, up: -8, lean: 1 },
+	// ahead and over the roofs: the city being built, far off, swinging as the line bends
+	{ at: 10.9, round: 42, up: 1, lean: 1 },
+	{ at: 29.6, round: 44, up: 2, lean: 1 },
+	// into the tunnel: back in the lit car with the others
+	{ at: 32.8, round: -65, up: -4, lean: 0 },
+	{ at: 33.3, round: -65, up: -4, lean: 0 }
+];
+
+/** How far in from where you stand your face comes to the glass, leaning. */
+const LEAN = 2.4;
+
+/**
+ * The head `t` seconds into the ride, in the train's own `[u, y, s]`: from the eyes to what they
+ * rest on, and how far they have leaned to the window (0 to 1). It ends as you stand looking at
+ * the platform as the train stops.
+ */
+export const rideGaze = (t: number): { look: Vec3Tuple; lean: number } => {
+	const toward = ({ round, up }: { round: number; up: number }): Vec3Tuple => {
+		const [a, b] = [(round * Math.PI) / 180, (up * Math.PI) / 180];
+		return [-40 * Math.sin(a) * Math.cos(b), 40 * Math.sin(b), -40 * Math.cos(a) * Math.cos(b)];
+	};
+	const keys = [
+		...RIDE_LOOKS.map((k) => ({ at: k.at, look: toward(k), lean: k.lean })),
+		{ at: RIDE_SECONDS, look: FACE_FROM_CARRIAGE, lean: 0 }
+	];
+	const next = keys.findIndex((k) => k.at > t);
+	if (next === 0) return keys[0];
+	if (next < 0) return keys[keys.length - 1];
+	const [from, to] = [keys[next - 1], keys[next]];
+	const k = (t - from.at) / (to.at - from.at);
+	const eased = k * k * (3 - 2 * k);
+	const mix = (a: number, b: number) => a + (b - a) * eased;
+	return {
+		look: from.look.map((v, i) => mix(v, to.look[i])) as Vec3Tuple,
+		lean: mix(from.lean, to.lean)
+	};
+};
+
+/**
  * Where the eyes are `t` seconds into the ride in: in the train by your door, carried along the
- * line with it (`rideAt`), looking out of the windows on the platform's side.
+ * line with it and round its bend (`rideAt`, `line.ts`), looking where `rideGaze` has them.
  */
 export const ridingAt = (t: number): Pose => {
-	const along = rideAt(t) - STOP;
-	const carry = ([x, y, z]: Vec3Tuple): Vec3Tuple => [
-		x + ACROSS[0] * along,
-		y,
-		z + ACROSS[1] * along
-	];
-	const [x, y, z] = FEET.carriage;
-	return { position: carry([x, y + EYES, z]), target: carry(FACES.carriage) };
+	const u = CARRIAGE[0] + rideAt(t) - STOP;
+	const { look, lean } = rideGaze(t);
+	const [bu, by, bs] = onLine([u, CARRIAGE[1], CARRIAGE[2] - LEAN * lean]);
+	const [du, dy, ds] = turnedBy(look, bendAt(u).heading);
+	return {
+		position: grid([bu, by + EYES, bs]),
+		target: grid([bu + du, by + EYES + dy, bs + ds])
+	};
 };
 
 /** Down into the drop past the shutter, once it has given way. */
-const DROP = streetPoint(GATE.s - 60, 0, FLOOR - 18);
+const DROP = streetPoint(GATE.s - 30, 0, FLOOR - 78);
 
 /** The feet of a point of the chase. */
 const markAt = ([u, s, lift = 0]: Mark) => streetPoint(s, u, STREET_FEET + lift);
@@ -144,7 +230,11 @@ export type StreetId = (typeof STANDS_IN_ORDER)[number] | End | RunStand;
 const streetTable = () => {
 	const waypoints: Record<string, Waypoint> = {};
 	for (const id of STANDS_IN_ORDER) waypoints[id] = { at: FEET[id], look: FACES[id] };
-	const ways: Route[] = STANDS_IN_ORDER.slice(1).map((to, i) => ({ from: STANDS_IN_ORDER[i], to }));
+	const ways: Route[] = STANDS_IN_ORDER.slice(1).map((to, i) => ({
+		from: STANDS_IN_ORDER[i],
+		to,
+		via: VIA[to]
+	}));
 	// the ends of each leg: the first is the `out` stand, the rest come out where the next begins
 	LEGS.forEach((leg, i) => {
 		const [from, to] = [ENDS[i], ENDS[i + 1]];
@@ -191,13 +281,50 @@ export const standAt = (spot: Stand): Pose => {
 	return { position: [x, y + EYES, z], target: FACES[spot] };
 };
 
+/**
+ * What each way of the chase is aimed at while it is offered (its crosshair, and where the head
+ * turns as it is typed): the middle of its points, at about the height of the eyes.
+ */
+export const WAY_AIMS: Readonly<Record<string, Vec3Tuple>> = Object.fromEntries(
+	Object.entries(RUNS).map(([word, marks]) => {
+		const [x, y, z] = markAt(marks[Math.floor((marks.length - 1) / 2)]);
+		return [word, [x, y + EYES * 0.8, z] as Vec3Tuple];
+	})
+);
+
+/** How far either side of the car its pull on the feet fades in, as you come to it. */
+const ONTO_CAR = 6;
+
+/**
+ * A point of the way up the wrecked car (`run:train`), with the car tipped `tilt` (radians) and
+ * not yet all the way down: carried with it, turned about the end it hangs from (as the `town`
+ * shader turns its cubes), so the feet stay on its floor as it falls. Ground beside it is pulled
+ * up toward it, so you leap onto it rather than walk into the air. Down, it is where the way is.
+ */
+export const onFallingCar = (at: Vec3Tuple, tilt: number): Vec3Tuple => {
+	const [u, y, s] = gridOf(at);
+	const off = Math.abs(s - RAIL.s);
+	if (u > WRECK.pivot || off > TRAIN.half + ONTO_CAR) return at;
+	const k = Math.min(1, (TRAIN.half + ONTO_CAR - off) / ONTO_CAR);
+	const turn = (tilt - WRECK.angle) * k;
+	const [du, dy] = [u - WRECK.pivot, y - TRAIN_FLOOR];
+	return streetPoint(
+		s,
+		WRECK.pivot + du * Math.cos(turn) - dy * Math.sin(turn),
+		TRAIN_FLOOR + du * Math.sin(turn) + dy * Math.cos(turn)
+	);
+};
+
 /** What the head can be turned to in the street: what can be looked at, and the drop. */
-export type Regard = LookId | 'drop' | 'wreck';
+export type Regard = LookId | 'drop' | 'wreck' | 'folk';
 
 /** What the head turns to for each thing that can be looked at in the street. */
 export const LOOK_AT: Record<Regard, Vec3Tuple> = {
 	mouth: FACES.mouth,
 	stall: FACES.stall,
+	cafe: FACES.cafe,
+	alley: FACES.alley,
+	backalley: FACES.backalley,
 	door: FACES.door,
 	arcade: ARCADE_SIGN,
 	signs: streetPoint(100, -HALF, 34),
@@ -207,10 +334,15 @@ export const LOOK_AT: Record<Regard, Vec3Tuple> = {
 	rail: streetPoint(RAIL.s, 0, RAIL.y),
 	shutter: streetPoint(GATE.s, 0, FLOOR + GATE.shutter.high / 2),
 	cook: streetPoint(STALL.s + 3, HALF - 3, FLOOR + 6.5),
-	people: streetPoint(92, 9.75, FLOOR + 6),
+	barista: streetPoint(CAFE.s + 6.4, -(HALF + 3), FLOOR + 6),
+	machine: streetPoint(CAFE.s + 9.75, -(HALF + 1.9), FLOOR + 6),
+	people: streetPoint(92, HALF - 1.5, FLOOR + 6),
+	dogs: grid([STALL_DOG[0], STALL_DOG[1] + 2, STALL_DOG[2]]),
 	// the tower, over the roofs
 	eye: [-200, 270, 176],
 	drop: DROP,
+	// back down the street, at everyone on it
+	folk: streetPoint(140, -2, FLOOR + 7),
 	// the train over the arches behind the street, coming down
 	wreck: streetPoint(RAIL.s, -50, FLOOR + 9)
 };

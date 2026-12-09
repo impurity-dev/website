@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { turnedAbout } from './legs';
-import { createMesh } from './mesh';
+import { Mesh } from './mesh';
 
 const leg = (a: number, b: number) => ({
 	kind: 'walk' as const,
@@ -9,7 +9,7 @@ const leg = (a: number, b: number) => ({
 
 describe('the waypoint mesh', () => {
 	it('walks a hop either way, the legs turned about', () => {
-		const m = createMesh([{ from: 'a', to: 'b', legs: [leg(0, 5), leg(5, 9)] }]);
+		const m = new Mesh([{ from: 'a', to: 'b', legs: [leg(0, 5), leg(5, 9)] }]);
 		expect(m.neighbours('a')).toEqual(['b']);
 		expect(m.neighbours('b')).toEqual(['a']);
 		const back = m.hop('b', 'a')!;
@@ -19,7 +19,7 @@ describe('the waypoint mesh', () => {
 	});
 
 	it('finds the fewest hops, and says so when there is no way', () => {
-		const m = createMesh([
+		const m = new Mesh([
 			{ from: 'a', to: 'b', legs: [] },
 			{ from: 'b', to: 'c', legs: [] },
 			{ from: 'a', to: 'd', legs: [] },

@@ -54,15 +54,20 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     // ---- lightning flash ----
     col += FLASH_COLOR * flashLight(input.vWorldPos) * (0.12 + 0.35 * topness + edge * 0.35);
 
-    // ---- the calm world: dark, flat floor tiles, each outlined in clean light ----
+    // ---- the calm night: the same blocks in deep blue, lighter where they stand up ----
     let anger = angerAt(input.vWorldPos);
     let grid = edgeMask(input.vLocalPos, 0.03);
-    let calmFloor = vec3<f32>(0.006, 0.012, 0.024) * (0.6 + 0.4 * topness)
-        + shaderUniforms.calmAccent.rgb * grid * (0.16 + 0.06 * step(0.9, id));
-    col = mix(calmFloor, col, anger);
+    let rise = smoothstep(-2.4, -0.2, input.vWave);
+    var calmSea = mix(vec3<f32>(0.002, 0.009, 0.032), vec3<f32>(0.006, 0.045, 0.14), rise) * (0.35 + 0.65 * topness);
+    calmSea += vec3<f32>(0.02, 0.16, 0.5) * grid * (0.05 + 0.3 * rise * rise + 0.12 * step(0.94, id));
+    calmSea = wetSheen(calmSea, input.vWorldPos, n, viewDir, time, 0.35);
+    calmSea += doorSpill(input.vWorldPos) * (topness * 0.4 + edge * 0.3)
+        + searchLight(input.vWorldPos) * (0.1 + topness * 0.2 + grid * 0.5);
+    col = mix(calmSea, col, anger);
     // the front of the change burns as it crosses the floor
     col += vec3<f32>(1.0, 0.18, 0.3) * turnEdge(input.vWorldPos) * (0.06 + grid * 1.2);
 
     col = applyFog(col, input.fFogDistance);
+    col = applyBanks(col, input.vWorldPos, input.position.xy);
     return vec4<f32>(max(col, vec3<f32>(0.0)), 1.0);
 }

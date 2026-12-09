@@ -11,8 +11,10 @@ import { LatticeSkin } from './lattice-skin';
 import { latticed, placeTable } from './latticed';
 import { VoxelManager } from './manager';
 import type { Voxel } from './block';
+import { DisposableManager } from '../shared/disposable';
 
 export class PlaceSkin {
+	private readonly disposable = new DisposableManager();
 	private readonly skin: LatticeSkin;
 	private readonly table: Float32Array;
 	private changed = false;
@@ -53,6 +55,7 @@ export class PlaceSkin {
 			shader: 'place',
 			states: table.length / 4
 		});
+		this.disposable.add(this.skin);
 		this.skin.setStates(table);
 	}
 
@@ -84,5 +87,5 @@ export class PlaceSkin {
 		this.skin.update(dt);
 	};
 
-	dispose = () => this.skin.dispose();
+	dispose = () => this.disposable.dispose();
 }

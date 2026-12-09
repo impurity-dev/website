@@ -24,6 +24,7 @@ import {
 	rowY,
 	box
 } from './layout';
+import { inWay } from './clearance';
 import { BUILDINGS } from './buildings';
 import { fateOf } from './alive';
 import { SIGNS } from './signs';
@@ -167,6 +168,14 @@ export const overhead = (blocks: Blocks) => {
 	}
 };
 
+/** Whether a cube of a tentacle at `u`, `y`, `s` would come near anyone's head or shoulders. */
+const brushes = (u: number, y: number, s: number) =>
+	[-1, 0, 1].some((du) =>
+		[-1, 0, 1].some((dy) =>
+			[-1, 0, 1].some((ds) => inWay(u + du * COARSE, y + dy * FINE, s + ds * COARSE))
+		)
+	);
+
 /**
  * Tentacles, grown only once the world has turned: out of the buildings' fronts, reaching
  * across and down into the street. Calm, they are not drawn at all (the shader hides them).
@@ -174,17 +183,35 @@ export const overhead = (blocks: Blocks) => {
 export const tentacles = (blocks: Blocks) =>
 	BUILDINGS.filter((b) => fateOf(b.seed) === 'tentacles').forEach((b) => {
 		const random = rng(Math.floor(b.seed * 1e6));
-		const s = (b.s0 + b.s1) / 2;
-		const y = FLOOR + b.storeys * STOREY * (0.4 + random() * 0.4);
-		const cells = tendril({
-			from: [b.side * HALF, y, s],
-			to: [-b.side * (HALF - 3), FLOOR + 4 + random() * 8, s + (random() - 0.5) * 30],
-			sag: 6,
-			thickness: 1,
-			seed: b.seed
-		});
-		for (const c of cells)
-			blocks.add(c.at[0], c.at[1], c.at[2], COARSE, Material.Tendril, b.seed, c.along);
+		// two of them: one high over the way, one lower
+		for (const [low, high] of [
+			[0.5, 0.8],
+			[0.3, 0.5]
+		]) {
+			const s = b.s0 + (b.s1 - b.s0) * (0.25 + random() * 0.5);
+			const y = FLOOR + b.storeys * STOREY * (low + random() * (high - low));
+			const cells = tendril({
+				from: [b.side * HALF, y, s],
+				to: [
+					-b.side * (random() * (HALF - 3)),
+					FLOOR + 6 + random() * 14,
+					s + (random() - 0.5) * 30
+				],
+				sag: 6,
+				thickness: 1,
+				seed: b.seed
+			});
+			// fattened toward the root: each cell doubled up, and along the street
+			for (const {
+				at: [x, y, z],
+				along
+			} of cells)
+				for (const dy of along < 0.7 ? [0, COARSE] : [0])
+					for (const ds of along < 0.4 ? [0, COARSE] : [0])
+						// well clear of every way, its whole width and a little more
+						if (!brushes(x, y + dy, z + ds))
+							blocks.add(x, y + dy, z + ds, COARSE, Material.Tendril, b.seed, along);
+		}
 	});
 
 /** Metal arms holding each hung sign out from its wall. */

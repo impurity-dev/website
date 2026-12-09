@@ -1,17 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { View } from '$lib/engine/scene/framing';
-import { GLANCE, hangSigns, Overlays, placeMarkers } from './overlays';
+import { aimOf, GLANCE, Overlays, placeMarkers, tagsOf } from './overlays';
 
 const view: View = { pose: { position: [0, 0, 0], target: [0, 0, 10] }, fov: 1, aspect: 1 };
-const sign = (z: number, size = 1) => ({
-	id: 's',
-	text: 'BAR',
-	vertical: false,
-	tone: 'cyan' as const,
-	at: [0, 0, z] as [number, number, number],
-	size,
-	anger: 0
-});
 
 describe('what is laid over the world', () => {
 	it('puts markers where their things are on screen, and hides those behind', () => {
@@ -26,22 +17,11 @@ describe('what is laid over the world', () => {
 		expect(behind).toMatchObject({ shown: false });
 	});
 
-	it('hangs signs as large as they look, never too large, and drops the far and the tiny', () => {
-		const near = hangSigns([sign(2, 5)], view, 900)[0];
-		expect(near.px).toBe(Math.round(900 * 0.05));
-		const far = hangSigns([sign(40)], view, 900)[0];
-		expect(far.px).toBeLessThan(near.px);
-		expect(hangSigns([sign(400)], view, 900)).toEqual([]);
-		expect(hangSigns([sign(300, 0.01)], view, 900)).toEqual([]);
-		expect(hangSigns([sign(-10)], view, 900)).toEqual([]);
-	});
-
 	it('locks on what is held, or offers the command for what is looked at, telling only changes', () => {
 		const emit = vi.fn();
 		const visor = vi.fn();
 		const overlays = new Overlays({ emit } as never, {
 			markers: vi.fn(),
-			signs: vi.fn(),
 			visor
 		});
 		const regard = vi.fn();
@@ -70,5 +50,46 @@ describe('what is laid over the world', () => {
 		expect(regard).toHaveBeenLastCalledWith('arcade:bell', 0.8);
 		expect(emit).toHaveBeenLastCalledWith('world.regarded', { command: undefined });
 		expect(visor.mock.calls.at(-1)![0].lock).toMatchObject({ label: 'arcade:bell', strength: 0.8 });
+	});
+
+	it('puts a crosshair on every way on offer, at the edge pointing the way if it is out of view', () => {
+		const ahead = aimOf(view, [0, 0, 20], 'cd train', 0.5);
+		expect(ahead).toMatchObject({ x: 50, y: 50, off: false, held: 0.5, label: 'cd train' });
+		// off to the right, and behind on the left: kept on the edge, the side it lies
+		const right = aimOf(view, [40, 0, 10], 'cd gantry', 0);
+		expect(right.off).toBe(true);
+		expect(right.x).toBeGreaterThan(90);
+		const behind = aimOf(view, [-5, 0, -20], 'cd door', 0);
+		expect(behind.off).toBe(true);
+		expect(behind.x).toBeLessThan(10);
+		for (const aim of [right, behind]) {
+			expect(aim.x).toBeLessThanOrEqual(94);
+			expect(aim.x).toBeGreaterThanOrEqual(6);
+			expect(aim.y).toBe(50);
+		}
+	});
+});
+
+describe('the tags over processes', () => {
+	const at = (z: number, pid: number, chaser: boolean) => ({
+		pid,
+		chaser,
+		at: [0, 0, z] as [number, number, number]
+	});
+
+	it('shows the pack wherever it is, and the others only where they are seen', () => {
+		const tags = tagsOf(view, [at(-20, 400, true), at(-20, 410, false), at(20, 411, false)]);
+		expect(tags.map((t) => t.pid)).toEqual([400, 411]);
+		expect(tags[0]).toMatchObject({ off: true });
+	});
+
+	it('keeps to a few, clear of the HUD above and the prompt below', () => {
+		const many = Array.from({ length: 8 }, (_, i) => at(-20, 400 + i, true));
+		const tags = tagsOf(view, many);
+		expect(tags).toHaveLength(3);
+		for (const tag of tags) {
+			expect(tag.y).toBeGreaterThanOrEqual(16);
+			expect(tag.y).toBeLessThanOrEqual(80);
+		}
 	});
 });

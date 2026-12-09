@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { FLASH } from '$lib/visit/breakin/dive';
+import { HANDOFF } from '$lib/visit/breakin/dive';
+import { WARP_IN } from '$lib/engine/scene/transition';
 import { SWEEP_SECONDS } from '$lib/kit/identity/sounds';
 import { DIVE_RUSH, SCAN_PASS } from './synth';
-import { SCENE_LEVELS, STRAYS, STEP, STEPS_PER_BAR, stepEvents, TEMPO, type Scene } from './groove';
+
+import {
+	BREAKIN,
+	DROP_STEP,
+	SCENE_LEVELS,
+	sectionOf,
+	STEPS_PER_BAR,
+	STRAYS,
+	stepEvents,
+	TEMPOS,
+	type Scene
+} from './groove';
 import { barIn, MODES, MOTIF, themeAt } from './theme';
 
 const bars = (n: number, scene: Scene, start = 0) =>
@@ -44,62 +56,106 @@ describe('the one song', () => {
 		expect(degrees('calm', 'major', 69)).toEqual(home);
 		expect(degrees('chase', 'phrygian', 69)).toEqual(home);
 		expect(degrees('eerie', 'harmonic', 69)).toEqual(home);
-		expect(degrees('horror', 'locrian', 57)).toEqual(home);
+		expect(degrees('horror', 'locrian', 81)).toEqual(home);
 		const [first, fifth] = tune(16, 'horror');
 		expect(fifth.note - first.note).toBe(6);
 	});
 
 	it('keeps each mood to its own voice and pace', () => {
-		const voices = (scene: Scene) => [...new Set(tune(4, scene).map((e) => e.voice))];
+		const voices = (scene: Scene) => [...new Set(tune(12, scene).map((e) => e.voice))];
 		expect(voices('groove')).toEqual(['saw']);
 		expect(voices('calm')).toEqual(['bell']);
 		expect(voices('arcade')).toEqual(['chip']);
 		expect(voices('eerie')).toEqual(['glass']);
-		expect(voices('horror')).toEqual(['broken']);
+		expect(voices('horror')).toEqual(['box']);
 		expect(tune(4, 'eerie').length).toBeLessThan(tune(4, 'calm').length);
 		expect(tune(4, 'calm').length).toBeLessThan(tune(4, 'chase').length);
 	});
 });
 
 describe('the arrangements', () => {
-	it('is cool in the break-in: an unhurried tempo, a backbeat, a rolling bass under eighths', () => {
-		expect(TEMPO).toBeGreaterThanOrEqual(90);
-		expect(TEMPO).toBeLessThanOrEqual(108);
-		expect(STEP).toBeCloseTo(60 / TEMPO / 4);
-		const steps = bars(1, 'groove');
-		expect(steps.map((s) => s.some((e) => e.kind === 'kick'))).toEqual(
-			Array.from({ length: 16 }, (_, i) => [0, 8, 11].includes(i))
+	it('keeps one pace to the turn, runs faster in the chase and slow in the horror', () => {
+		expect(new Set([TEMPOS.groove, TEMPOS.calm, TEMPOS.falter])).toEqual(new Set([TEMPOS.groove]));
+		expect(TEMPOS.chase).toBeGreaterThan(TEMPOS.groove);
+		expect(TEMPOS.horror).toBeLessThan(80);
+	});
+
+	it('opens the break-in on an impact with no backbeat yet', () => {
+		const intro = bars(BREAKIN.intro, 'groove');
+		expect(intro[0]).toContainEqual({ kind: 'impact' });
+		expect(count(intro, 'snare')).toBe(0);
+		expect(count(intro, 'lead')).toBe(0);
+		expect(count(intro, 'pad')).toBe(BREAKIN.intro);
+	});
+
+	it('builds, then drops: four on the floor, a backbeat, and the tune', () => {
+		const build = bars(BREAKIN.build, 'groove', BREAKIN.intro * STEPS_PER_BAR);
+		expect(count(build, 'riser')).toBe(1);
+		expect(count(build, 'lead')).toBe(0);
+		const drop = bars(1, 'groove', DROP_STEP);
+		expect(drop.map((s) => s.some((e) => e.kind === 'kick'))).toEqual(
+			Array.from({ length: 16 }, (_, i) => i % 4 === 0)
 		);
-		expect(count(steps, 'snare')).toBe(2);
-		expect(count(steps, 'hat')).toBe(8);
-		expect(count(steps, 'bass')).toBe(16);
-		expect(count(steps, 'arp')).toBe(8);
-		// the tune comes every other time round
-		expect(count(bars(4, 'groove', 64), 'lead')).toBe(0);
+		expect(count(drop, 'snare')).toBe(2);
+		expect(count(drop, 'bass')).toBe(16);
+		expect(count(drop, 'lead')).toBeGreaterThan(0);
+	});
+
+	it('goes round build, drop, peak and rest, the intro heard only once', () => {
+		const heard = Array.from({ length: 52 }, (_, bar) => sectionOf(bar).section);
+		expect(heard.filter((s) => s === 'intro')).toHaveLength(BREAKIN.intro);
+		const round = BREAKIN.build + BREAKIN.drop + BREAKIN.rest;
+		expect(heard.slice(4, 4 + round)).toEqual(heard.slice(4 + round, 4 + round * 2));
+		expect([...new Set(heard)]).toEqual(['intro', 'build', 'drop', 'peak', 'rest']);
+	});
+
+	it('holds its breath while you are scanned: a pulse and a climb, no backbeat, no tune', () => {
+		const scan = Array.from({ length: STEPS_PER_BAR * 8 }, (_, i) =>
+			stepEvents(DROP_STEP + i, 'groove', 1, { scanning: true })
+		);
+		expect(count(scan, 'snare') + count(scan, 'hat') + count(scan, 'lead')).toBe(0);
+		expect(count(scan, 'riser')).toBe(4);
+		expect(count(scan, 'kick')).toBe(16);
 	});
 
 	it('plays on under the warp, to be faded out, and the warp’s rush ends as the dive’s light comes', () => {
 		expect(bars(1, 'warp')).toEqual(bars(1, 'groove'));
 		expect(SCENE_LEVELS.warp).toMatchObject({ groove: 0, score: 0, ambience: 0 });
-		expect(DIVE_RUSH).toBe(FLASH);
+		expect(DIVE_RUSH).toBeCloseTo(HANDOFF + WARP_IN.cut);
 	});
 
-	it('wonders on the train: major, no snare, wide chords two bars long', () => {
+	it('wonders on the train: major, a light beat, no snare, wide chords two bars long', () => {
 		const steps = bars(2, 'calm');
 		expect(count(steps, 'snare')).toBe(0);
+		expect(count(steps, 'kick')).toBe(8);
 		expect(steps[0]).toContainEqual({ kind: 'pad', notes: [57, 61, 64, 69], bars: 2 });
 		expect(count(steps, 'pad')).toBe(1);
 		expect(SCENE_LEVELS.calm).toMatchObject({ score: 0, ambience: 0 });
 	});
 
-	it('falters as something notices: minor now, the tune breaking off', () => {
-		expect(bars(2, 'falter')[0]).toContainEqual({
-			kind: 'pad',
-			notes: [57, 60, 64, 69],
-			bars: 2
-		});
-		expect(tune(8, 'falter').length).toBeLessThan(tune(8, 'calm').length);
-		expect(count(bars(2, 'falter'), 'hat')).toBe(0);
+	it('turns without losing the beat, and builds: bass, then backbeat and the tune', () => {
+		const bar = (n: number) => bars(1, 'falter', n * STEPS_PER_BAR);
+		for (let n = 0; n < 8; n++) expect(count(bar(n), 'kick')).toBe(4);
+		expect(count(bar(0), 'bass')).toBeLessThan(count(bar(2), 'bass'));
+		expect(count(bar(2), 'snare')).toBe(0);
+		expect(count(bar(4), 'clap')).toBe(2);
+		expect(count(bar(4), 'lead')).toBeGreaterThan(0);
+		expect(count(bar(5), 'lead')).toBe(0);
+	});
+
+	it('drops at once in the chase, and nothing but the break-in’s drop drives it', () => {
+		const first = bars(1, 'chase');
+		expect(first[0]).toContainEqual({ kind: 'impact' });
+		expect(count(first, 'kick')).toBe(4);
+		expect(count(first, 'clap')).toBe(2);
+		expect(count(first, 'bass')).toBe(16);
+	});
+
+	it('keeps no time in the horror: a choir, a drone, and things that creep in', () => {
+		const steps = bars(16, 'horror');
+		expect(count(steps, 'kick') + count(steps, 'snare') + count(steps, 'hat')).toBe(0);
+		for (const kind of ['choir', 'drone', 'swell', 'scrape', 'shriek'])
+			expect(count(steps, kind)).toBeGreaterThan(0);
 	});
 
 	it('has no drums in the safehouse, and the dread under it', () => {

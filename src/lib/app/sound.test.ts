@@ -5,6 +5,7 @@ import { Watcher } from '$lib/kit/watcher';
 import type { SoundEngine } from '$lib/kit/audio';
 import type { Events } from './messages';
 import { directSound, SCENE_OF } from './sound';
+import { RIDE_BRAKES, RIDE_SECONDS } from '$lib/visit/street';
 
 const setup = () => {
 	vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
@@ -16,7 +17,11 @@ const setup = () => {
 		setScene: vi.fn(),
 		setRoom: vi.fn(),
 		dropBeat: vi.fn(),
-		warp: vi.fn(() => ({ stop }))
+		setScanning: vi.fn(),
+		setSlowed: vi.fn(),
+		warp: vi.fn(() => ({ stop })),
+		ride: vi.fn(() => ({ stop })),
+		depart: vi.fn(() => ({ stop }))
 	} as unknown as SoundEngine;
 	const events = new EventBus<Events>();
 	const off = directSound(sound, new Watcher(), events);
@@ -140,12 +145,12 @@ describe('the music for the mood of the visit', () => {
 		expect(sound.play).toHaveBeenLastCalledWith('noticed');
 	});
 
-	it('skips a beat of the music when something stirs, and only then', () => {
+	it('muffles everything while the world is slowed, and only then', () => {
 		const { sound, events } = setup();
-		events.emit('story.beat', { beat: 'leave' });
-		expect(sound.dropBeat).not.toHaveBeenCalled();
-		events.emit('story.beat', { beat: 'stir' });
-		expect(sound.dropBeat).toHaveBeenCalledOnce();
+		events.emit('opening.paced', { rate: 0.1 });
+		expect(sound.setSlowed).toHaveBeenLastCalledWith(true);
+		events.emit('opening.paced', { rate: 1 });
+		expect(sound.setSlowed).toHaveBeenLastCalledWith(false);
 	});
 
 	it('sounds an attack twisted clear of in the fall', () => {
@@ -164,6 +169,23 @@ describe('the music for the mood of the visit', () => {
 		expect(vi.mocked(sound.play).mock.calls.map(([effect]) => effect)).not.toContain('evaded');
 	});
 
+	it('runs the train in with the ride’s own moments, pulls it out behind you, and fades it if skipped', () => {
+		const { sound, events, stop, off } = setup();
+		events.emit('story.beat', { beat: 'ride' });
+		expect(sound.ride).toHaveBeenCalledWith({ brake: RIDE_BRAKES, stop: RIDE_SECONDS });
+		events.emit('story.beat', { beat: 'platform' });
+		expect(stop).not.toHaveBeenCalled();
+		events.emit('story.beat', { beat: 'roam' });
+		expect(sound.depart).toHaveBeenCalledOnce();
+		vi.mocked(stop).mockClear();
+		events.emit('story.beat', { beat: 'ride' });
+		vi.mocked(stop).mockClear();
+		events.emit('story.beat', { beat: 'stir' });
+		expect(stop).toHaveBeenCalled();
+		expect(sound.depart).toHaveBeenCalledOnce();
+		off();
+	});
+
 	it('sounds the city waking, the shutter giving way and the way out, beat by beat', () => {
 		const { sound, events } = setup();
 		const heard = (beat: string) => {
@@ -171,7 +193,7 @@ describe('the music for the mood of the visit', () => {
 			events.emit('story.beat', { beat });
 			return vi.mocked(sound.play).mock.calls.map(([effect]) => effect);
 		};
-		expect(heard('ride')).toEqual(['rumble']);
+		expect(heard('ride')).toEqual([]);
 		expect(heard('platform')).toEqual(['chime']);
 		expect(heard('notice')).toEqual([]);
 		expect(heard('seen')).toEqual(['flood']);

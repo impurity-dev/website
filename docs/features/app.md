@@ -14,6 +14,9 @@ flowchart LR
 
 - `/` asks every fresh load (`app/screens/Chooser.svelte`). Saved state never picks the first
   screen: the server can't see it, so the chooser would flash.
+- The Hack in card warns of flashing and sound, and shows the GPU's state (`screens/gpu.ts`:
+  green ready, amber software, red none) and the screen's (amber on touch or narrow, by CSS). The
+  card never changes size after load, and never blocks going in.
 - The terminal version always starts at the break-in. Only coming back from `/resume` in the same
   visit carries on (the machine lives in memory).
 - Over the visit there is one button, `app/screens/Menu.svelte`: volume (0 mutes), the plain

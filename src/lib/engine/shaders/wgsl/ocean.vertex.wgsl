@@ -4,16 +4,21 @@
 #include<chaos>
 #include<turn>
 
+// how much of the swell is left on a calm night, and how far down it lies
+const CALM_SWELL = 0.24;
+const CALM_DROP = 1.3;
+
 @vertex
 fn mainVertex(input: VertexInput) -> VertexOutput {
     let time = shaderUniforms.time;
     let finalWorld = instanceWorld(input);
 
     var center = finalWorld * vec4<f32>(0.0, 0.0, 0.0, 1.0);
-    // calm, it is flat ground that does not move; where the world has turned it is the sea
+    // calm, a low slow swell that stays under the quays and hulls; turned, the whole sea
     let anger = angerAt(center.xyz);
-    let sea = oceanSurface(center.xz, time) * anger;
-    center.y += sea.x;
+    let sea = oceanSurface(center.xz, time);
+    let height = mix(sea.x * CALM_SWELL - CALM_DROP, sea.x, anger);
+    center.y += height;
 
     // Water deep inside the walls can never be seen.
     let shore = shoreDistance(center.xz);
@@ -29,8 +34,8 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     let finalPos = center + finalWorld * vec4<f32>(input.position * scale, 0.0);
 
     var out: VertexOutput;
-    out.vWave = sea.x;
-    out.vFoam = exp(-abs(shore - 7.0) * 0.28) * sea.y;
+    out.vWave = height;
+    out.vFoam = exp(-abs(shore - 7.0) * 0.28) * sea.y * anger;
     out.vLocalPos = input.position;
     out.vWorldPos = finalPos.xyz;
     out.vNormal = (finalWorld * vec4<f32>(input.normal, 0.0)).xyz;

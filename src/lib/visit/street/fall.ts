@@ -13,10 +13,9 @@ import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { CHASE_EDGE } from './chase';
 import { rng } from '$lib/engine/shared/rng';
 import { Blocks, Material } from '$lib/engine/voxels/town';
-import { ACROSS, COARSE, FINE, FLOOR, GATE, STREET_FEET, streetPoint } from './layout';
+import { ACROSS, COARSE, FINE, FLOOR, GATE, EYES, STREET_FEET, streetPoint } from './layout';
 
 /** The eyes over the feet (as in `stands.ts`). */
-const EYES = 6.4;
 
 /**
  * The fall's shape: a few strides off the edge (`run`, to `off` along the street), then down,

@@ -27,10 +27,31 @@ flowchart LR
 - **Doorways (owner, 2026-12-07):** a way into another world is a shader portal; every other door
   is voxels.
 - **Arrival (owner, 2026-12-04):** on the road of a closed street, the world built in front of you.
+- **The way in (owner, 2026-12-07):** by a Japanese train that is built as you come out of the warp,
+  from very far off, a cinematic view out of the window: a small town, the city being built in the
+  distance, a bend in the line.
+- **Only the city until something stirs (owner, 2026-12-07):** no eye, drones, tendrils or country.
+- **Alive and cinematic (owner, 2026-12-07):** cars on the roads, boats on the water, people on the
+  train, dynamic light; glass is a real glass material, never cubes standing in for it.
+- **Colour (owner, 2026-12-07):** never grey-washed; colour beyond the neon, in paint and light.
+- **The calm sea (owner, 2026-12-08):** the voxel ocean, in blue, swelling gently; not smooth
+  water. Boats only on water. The town on the way in is full of buildings, no bare ground.
+- **Weather (owner, 2026-12-08):** dark, gloomy, overcast and rainy, after Blade Runner.
+- **Fog and sound on the way in (owner, 2026-12-07):** a foggier world; the train heard running and
+  screeching to its stop; a conductor in a chat box at the top left, with an icon, "speaking" as
+  text with blips (no real voice).
+- **A computer for a town (owner, 2026-12-07):** the way in is structures like circuits, memory and
+  computer architecture, of more varied sizes, materializing in parallel as you arrive.
+- **Built as you come to it (owner, 2026-12-07):** the far city goes up during the ride, never
+  found already standing; the opening look down the car is short.
+- **Hints for a keen eye (owner, 2026-12-07):** computer architecture ideas hidden about the city,
+  not obvious, never named.
+- **Signs are real (owner, 2026-12-07):** neon drawn by a shader on panels in the world, never text
+  laid over the view.
 - **A proper voxel city (owner, 2026-12-04):**
   - finer cubes up close, each with a chosen **material**, not noise;
   - solid, varied, cluttered, lived-in buildings with rooftops and city behind;
-  - the street first, then the wards (item 1b). Text signs stay.
+  - the street first, then the wards (item 1b).
 
 ## The city means the system
 

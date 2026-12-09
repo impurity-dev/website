@@ -29,6 +29,8 @@ export type SystemHost = {
 	ping: (paths: string[]) => void;
 	/** Files of the place the visitor is in have been read. */
 	read?: (paths: string[]) => void;
+	/** Processes of the world's own that are running now: what `ps` lists first. */
+	processes?: () => readonly { pid: number; name: string; state: string }[];
 	/** Seconds each drone has left on the ground (0 = flying). */
 	drones: () => readonly number[];
 	/** Take drone `i` down; false if it already is. */
@@ -214,6 +216,7 @@ export const createFsCommands = (
 		kill: [
 			'kill <pid | name>',
 			'Stop a process. Drones and services restart after a while.',
+			'When the city has made processes of its people: kill <pid>, or killall husk.',
 			'In the world: a drone falls, or a service goes dark and traffic reroutes.',
 			'A gate still opens while its service is down. The Watcher in the Rain notices.'
 		],
@@ -491,6 +494,7 @@ export const createFsCommands = (
 					terminal.print(`${String(pid).padEnd(6)}${name.padEnd(16)}${status}`);
 				terminal.print('PID   PROCESS         STATE');
 				row(WATCHER_PID, 'watcher', host.watching());
+				for (const p of host.processes?.() ?? []) row(p.pid, p.name, p.state);
 				host
 					.drones()
 					.forEach((down, i) =>

@@ -154,7 +154,9 @@ describe('the station', () => {
 			Material.TrainLit,
 			Material.TrainDoor,
 			Material.TrainSeat,
-			Material.TrainTrim
+			Material.TrainTrim,
+			Material.TrainStripe,
+			Material.TrainDark
 		];
 		expect(inside.every((b) => (train as number[]).includes(b.material))).toBe(true);
 		const lamps = made(Material.Cool).filter(
@@ -237,7 +239,9 @@ describe('the ride in, from far off', () => {
 			(t) => rideAt(t) - STOP < LINE.tunnel
 		)!;
 		expect(rideAt(into - 0.1) - rideAt(into)).toBeGreaterThan(4);
-		expect(RIDE_SECONDS).toBeLessThan(25);
+		// long enough to see the city built, short enough to sit through (the owner: about 35 s)
+		expect(RIDE_SECONDS).toBeGreaterThan(32);
+		expect(RIDE_SECONDS).toBeLessThan(38);
 	});
 
 	it('goes dark in the tunnel but for each lamp flashing by, some stuttering; nothing of it out in the open', () => {

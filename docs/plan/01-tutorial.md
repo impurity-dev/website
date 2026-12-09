@@ -23,3 +23,10 @@
       [unscheduled](unscheduled.md).
 - [x] Captures of the whole opening at both sizes; long-task trace (2026-12-07): tasks of up to
       1.2 s while loading and building the world, one of 58–68 ms at `leave`.
+- [x] Owner's sweep (2026-12-07): no way walked clips anything (a test per ground); crosshairs,
+      slow motion and the head turning while a way is chosen; the run up the train while it
+      falls; the overrun glitching instead of dropping through; drones kept over the skyline.
+      To be [judged](owner-queue.md).
+- [x] Owner (2026-12-08): collapse without clipping, screen tearing, holes with tentacles, bigger
+      tentacles, the shutter into a black hole, the turned as processes killed with a power
+      glove. To be [judged](owner-queue.md).

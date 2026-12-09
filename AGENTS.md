@@ -89,6 +89,8 @@ flowchart LR
 **Code**
 
 - Anything with stages is a `core/machine.ts` machine: no loose flags, no other kind of machine.
+- Follow `docs/CODEQUALITY.md`: teardown through `DisposableManager`; things with ways to act on
+  them are classes, never a function returning an object of functions.
 - Change things over the buses (commands to one handler, events to any), not by calling rule
   objects. Only the director starts or stops a scene.
 - Rules are pure and seeded; screens and 3D read them.

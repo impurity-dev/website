@@ -29,7 +29,7 @@ export type SteamOptions = {
 	life: number;
 	rise: number;
 	size: number;
-	/** How bright, laid over what is behind. */
+	/** How much of what is behind each puff hides, at its thickest. */
 	strength: number;
 };
 
@@ -88,7 +88,7 @@ export class SteamPlume {
 				}
 			],
 			needAlphaBlending: true,
-			blendMode: 'additive',
+			blendMode: 'alpha',
 			depthWrite: false,
 			backFaceCulling: false
 		});
