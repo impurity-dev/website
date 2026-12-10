@@ -103,6 +103,29 @@ describe('a fight in the chase', () => {
 		expect(swarm.machine.is('killed')).toBe(true);
 	});
 
+	it('times a block on the wall’s clock, the world standing still, and takes either hand', () => {
+		const block = () => {
+			const fight = new Fight(
+				{ kind: 'block', at: 0, coming: '' },
+				{ pick: () => ({ slot: 1, pid: 5 }), clocked: () => true }
+			);
+			const pass = (seconds: number) => {
+				for (let t = 0; t < seconds - 1e-9; t += 0.05)
+					fight.send({ type: 'tick', dt: 0, wall: 0.05 });
+			};
+			pass(0.05 + FIGHT_SECONDS.block.coming + 0.05);
+			expect(fight.machine.is('open')).toBe(true);
+			return { fight, pass };
+		};
+		const left = block();
+		expect(left.fight.word).toBe('sudo kill 5');
+		left.pass(FIGHT_SECONDS.block.open);
+		expect(left.fight.machine.is('struck')).toBe(true);
+		const hit = block();
+		hit.fight.send({ type: 'smote', slot: 1 });
+		expect(hit.fight.machine.is('killed')).toBe(true);
+	});
+
 	it('is quicker later in the chase: every part, the window too', () => {
 		expect(quicknessOf(0)).toBe(1);
 		expect(quicknessOf(1)).toBeCloseTo(1 - TIGHTER);

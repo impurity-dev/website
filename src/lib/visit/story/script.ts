@@ -119,6 +119,15 @@ export type Beat = {
 	landed?: readonly string[];
 	/** In the chase: those after you coming for you, at their moments (`fight.ts`). */
 	fights?: readonly FightSpec[];
+	/** In the chase: one stands in whichever way you run (`blockOf`), and this is what is seen. */
+	block?: string;
+};
+
+/** The legs of the chase where one stands in your way (owner, 2026-12-10; lines are drafts). */
+const BLOCKING: Partial<Record<(typeof LEGS)[number]['id'], string>> = {
+	chase2: 'one steps out in front of you and opens its arms. it is not going to move.',
+	chase4: 'one drops into the way ahead, lands wrong, and stands up anyway, facing you.',
+	chase6: 'one is already ahead of you. it unfolds across the way until there is no way round.'
 };
 
 /**
@@ -480,6 +489,7 @@ export const BEATS: readonly Beat[] = [
 		sight: 'sweeping',
 		ways: Object.keys(leg.ways),
 		fights: FIGHTS[leg.id],
+		block: BLOCKING[leg.id],
 		turn: true
 	})),
 	// the shutter gives way: the street was a ledge all along. The reveal is the attendant's own

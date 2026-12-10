@@ -5013,5 +5013,33 @@ export const MUTATIONS = [
 		find: 'if (!this.bareKilled) {',
 		replace: 'if (true) {',
 		tests: ['src/lib/visit/story/story']
+	},
+	{
+		name: 'one in your way is timed on the stopped world’s clock',
+		file: 'src/lib/visit/story/fight.ts',
+		find: "this.spec.kind === 'block' ? wall : dt",
+		replace: 'dt',
+		tests: ['src/lib/visit/story/fight']
+	},
+	{
+		name: 'nothing stands in the way',
+		file: 'src/lib/visit/story/story.ts',
+		find: 'this.running <= this.blocking) this.block(beat);',
+		replace: 'this.running <= -1) this.block(beat);',
+		tests: ['src/lib/visit/story/story']
+	},
+	{
+		name: 'the world stays stopped once the way is clear',
+		file: 'src/lib/visit/story/story.ts',
+		find: 'if (this.running !== undefined) this.pace(this.ran === WRECK_WAY',
+		replace: 'if (false) this.pace(this.ran === WRECK_WAY',
+		tests: ['src/lib/visit/story/story']
+	},
+	{
+		name: 'the one in your way runs with the pack',
+		file: 'src/lib/visit/street/pack.ts',
+		find: "if (lunge?.from && lunge.kind === 'blocking')",
+		replace: 'if (false)',
+		tests: ['src/lib/visit/street/pack']
 	}
 ];

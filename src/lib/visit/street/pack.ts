@@ -109,7 +109,7 @@ export class Pack {
 	private lunges = new Map<
 		number,
 		{
-			kind: 'pounce' | 'rush' | 'thrown' | 'perched' | 'dropped';
+			kind: 'pounce' | 'rush' | 'thrown' | 'perched' | 'dropped' | 'blocking';
 			t: number;
 			still: boolean;
 			from?: Vec3Tuple;
@@ -166,6 +166,9 @@ export class Pack {
 	pounce = (slot: number) => void this.lunges.set(slot, { kind: 'pounce', t: 0, still: false });
 	/** The one in place `slot` rushes in, inside your reach. */
 	rush = (slot: number) => void this.lunges.set(slot, { kind: 'rush', t: 0, still: false });
+	/** The one in place `slot` is ahead of you, standing at `spot` in your way. */
+	block = (slot: number, spot: Vec3Tuple) =>
+		void this.lunges.set(slot, { kind: 'blocking', t: 0, still: false, from: spot });
 	/** The one in place `slot` waits crouched at `from` (a ledge), out of the pack, until it drops. */
 	perch = (slot: number, from: Vec3Tuple) =>
 		void this.lunges.set(slot, { kind: 'perched', t: 0, still: false, from });
@@ -249,7 +252,9 @@ export class Pack {
 			const lunge = this.lunges.get(i);
 			if (lunge?.from && (lunge.kind === 'perched' || lunge.kind === 'dropped'))
 				return this.dropping(chaser, lunge.from, lunge.kind === 'perched' ? 0 : lunge.t);
-			return lunge && lunge.kind !== 'perched' && lunge.kind !== 'dropped'
+			if (lunge?.from && lunge.kind === 'blocking')
+				return this.standing(chaser, lunge.from, lunge.t);
+			return lunge && (lunge.kind === 'pounce' || lunge.kind === 'rush' || lunge.kind === 'thrown')
 				? this.leaping(chaser, lunge.kind, lunge.t)
 				: chaser;
 		});
@@ -280,6 +285,19 @@ export class Pack {
 			walked: chaser.walked,
 			// it tears at its edges as it comes: seen against the red city
 			glitch: Math.max(chaser.glitch, kind === 'thrown' ? 1 : POUNCE.torn)
+		};
+	};
+
+	/** `chaser` standing at `spot` facing you, `t` seconds after it glitched into being there. */
+	private standing = (chaser: Chaser, spot: Vec3Tuple, t: number): Chaser => {
+		const you = this.trail.at(-1)!.at;
+		const [dx, dz] = [you[0] - spot[0], you[2] - spot[2]];
+		const far = Math.hypot(dx, dz) || 1;
+		return {
+			at: spot,
+			facing: [dx / far, dz / far],
+			walked: 0,
+			glitch: Math.max(POUNCE.torn, 1 - t / PACK.forming)
 		};
 	};
 

@@ -29,6 +29,7 @@ import { personStance } from './folk';
 import { Pack, PACK } from './pack';
 import { ALLEY, ALLEY_LEDGE } from './alley';
 import { focusOf, SPECTACLES, spectacleAt, spectacleMovers } from './spectacle';
+import { blockOf } from './moves';
 import { chaserLook } from './chasers';
 import {
 	CHASED,
@@ -632,6 +633,11 @@ export class StreetSet {
 		if (verb === 'rush' && detail !== undefined) return this.pack.rush(detail);
 		if (verb === 'punch' && detail !== undefined) return this.pack.throw(detail);
 		if (verb === 'swarm') return this.pack.take();
+		// one in your way: the deed names the way it stands in
+		if (verb === 'block' && detail !== undefined) {
+			const block = blockOf(thing);
+			return block && this.pack.block(detail, block.spot);
+		}
 		if (verb === 'over') {
 			if (thing === 'swarm') return this.pack.loose();
 			return detail === undefined ? undefined : this.pack.land(detail);

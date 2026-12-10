@@ -23,6 +23,7 @@ import {
 	type Husk,
 	legOf,
 	PACE,
+	blockOf,
 	runSeconds,
 	secondsTo,
 	STREET,
@@ -249,8 +250,12 @@ export const BARE_KILL =
 const COMES: Readonly<Record<FightKind, string>> = {
 	pounce: 'pounce',
 	strike: 'rush',
-	swarm: 'swarm'
+	swarm: 'swarm',
+	block: 'block'
 };
+
+/** How fast the world runs with one standing in your way: all but stopped. */
+export const BLOCK_PACE = 0.04;
 
 /** What is said as each kind of fight ends: killed, evaded, spared by the snow globe, or struck. */
 const FIGHT_LINES: Readonly<
@@ -276,6 +281,13 @@ const FIGHT_LINES: Readonly<
 		spared: 'you throw the snow globe. they stop, all of them, to look into it.',
 		struck: 'they are on you, all of them, and the signal tears.',
 		error: 'they had you.'
+	},
+	block: {
+		killed: 'it comes apart, and you run through what is left of it.',
+		evaded: 'you are past it before it can close.',
+		spared: 'you throw the snow globe. it stoops to look, and you go round it.',
+		struck: 'you run into it. it holds on, and something in you tears loose getting free.',
+		error: 'it would not let you by.'
 	}
 };
 
@@ -342,6 +354,8 @@ export class Story {
 	private lured: number | undefined;
 	/** The fights of this leg of the chase. */
 	private fights: Fight[] = [];
+	/** On a run with one to stand in the way: it appears once the run has this long left. */
+	private blocking: number | undefined;
 	/** The snow globe has been thrown (it spares you one strike). */
 	private thrown = false;
 	/** A bare `kill` has been let through once (the Watcher noticed; after it, `sudo` only). */
@@ -666,6 +680,7 @@ export class Story {
 		this.elapsed = 0;
 		this.running = undefined;
 		this.lured = undefined;
+		this.blocking = undefined;
 		this.struck = false;
 		this.quickOpen = undefined;
 		this.quickDone.clear();
@@ -844,7 +859,8 @@ export class Story {
 		// them coming, the bare `pkill`
 		const live = this.fights.filter((f) => f.live).map((f) => f.spec.kind);
 		const many = ['pkill', 'killall'].includes(asked.name);
-		if (!asked.root && ((asked.name === 'kill' && live.length) || (many && live.includes('swarm'))))
+		const sweeps = live.includes('swarm') || live.includes('block');
+		if (!asked.root && ((asked.name === 'kill' && live.length) || (many && sweeps)))
 			return this.killing(beat, asked.name, asked.args);
 		if (beat.ways && name === 'strike') return this.striking(beat);
 		if (this.husks.active && ['kill', 'killall', 'pkill'].includes(asked.name)) {
@@ -911,6 +927,7 @@ export class Story {
 				this.lured = undefined;
 				if (!this.struck) this.strike(true);
 			}
+			if (this.blocking !== undefined && this.running <= this.blocking) this.block(beat);
 			return this.running <= 0 ? next : undefined;
 		}
 		const leg = legOf(beat.id)!;
@@ -1006,6 +1023,14 @@ export class Story {
 		]);
 	};
 
+	/** One of them is in your way: a fight of its own, begun where the run has got to. */
+	private block = (beat: Beat) => {
+		this.blocking = undefined;
+		this.fights.push(
+			this.fight({ kind: 'block', at: 0, coming: beat.block!, slow: BLOCK_PACE }, beat.id)
+		);
+	};
+
 	/** A fight of this leg, told to the world as it goes. */
 	private fight = (spec: FightSpec, id: string): Fight => {
 		// later in the chase, quicker (as the pack is: `quicknessOf`)
@@ -1036,7 +1061,9 @@ export class Story {
 		const lines = FIGHT_LINES[kind];
 		if (to === 'coming') {
 			this.emit({ type: 'said', lines: [fight.spec.coming], show: true });
-			this.emit({ type: 'acted', deed: { verb: COMES[kind], thing: HUSKS.name, detail: slot } });
+			// a block's deed names the way it stands in
+			const thing = kind === 'block' ? this.ran! : HUSKS.name;
+			this.emit({ type: 'acted', deed: { verb: COMES[kind], thing, detail: slot } });
 			// all of them: a look back at what is coming
 			if (kind === 'swarm') this.emit({ type: 'acted', deed: { verb: 'glance', thing: 'pack' } });
 			this.set({ command: fight.word });
@@ -1071,17 +1098,21 @@ export class Story {
 
 	/**
 	 * How fast the world runs with fights on: as the one on wants (full speed; slowed, in an
-	 * ambush); with none on and ways still offered, the slow of choosing again.
+	 * ambush; all but stopped, blocked); with none on, the run's pace again, or if ways are still
+	 * offered, the slow of choosing.
 	 */
 	private paceFights = () => {
 		const live = this.fights.filter((f) => f.live);
 		if (live.length) return this.pace(Math.min(...live.map((f) => f.spec.slow ?? 1)));
-		if (this.running === undefined && this.state.choices) this.pace(PACE.choosing);
+		if (this.running !== undefined) this.pace(this.ran === WRECK_WAY ? PACE.wreck : 1);
+		else if (this.state.choices) this.pace(PACE.choosing);
 	};
 
 	/** `strike`: the right hand, at one in your reach. */
 	private striking = (beat: Beat) => {
-		const fight = this.fights.find((f) => f.spec.kind === 'strike' && f.window && f.fighter);
+		const fight = this.fights.find(
+			(f) => ['strike', 'block'].includes(f.spec.kind) && f.window && f.fighter
+		);
 		if (!fight?.fighter) return this.say([], 'strike: nothing in reach.');
 		const { slot, pid } = fight.fighter;
 		this.husks.kill(pid);
@@ -1235,6 +1266,8 @@ export class Story {
 		if (reply) this.set({ message: reply, serial: this.state.serial + 1 });
 		this.ran = way;
 		this.running = runSeconds(way);
+		const block = beat.block ? blockOf(way) : undefined;
+		this.blocking = block && this.running - block.comes;
 		this.set({ choices: undefined, advice: {} });
 		this.pace(way === WRECK_WAY ? PACE.wreck : 1);
 		this.emit({ type: 'stood', place: 'hub', station: `run:${way}` });

@@ -79,6 +79,11 @@ const HOVER_STRENGTH = 0.75;
 const MAX_INTRO_STEP = 0.1;
 /** Seconds for the world to come most of the way to the pace the story sets (into slow motion and out). */
 const PACE_EASE = 0.25;
+/**
+ * A pace this slow is the world all but stopped (one standing in your way): your own arms keep
+ * real time then, and come down to rest instead of hanging mid-stride across what is ahead.
+ */
+const STOPPED = 0.1;
 
 /** What the UI lays over the world during the arrival; undefined once it is over. */
 export type IntroListener = (overlay: Pick<IntroFrame, 'veil' | 'caption'> | undefined) => void;
@@ -559,7 +564,7 @@ export class EntryController extends Controller {
 		this.rendering?.setCalm(this.current.calm?.() ?? 0, delta, prefersLessMotion());
 		if (snapshot) this.current.watch?.(snapshot, delta);
 		this.hunted(delta, snapshot);
-		this.handle(delta);
+		this.handle(pace.want < STOPPED ? wall : delta);
 		this.overlay();
 	};
 

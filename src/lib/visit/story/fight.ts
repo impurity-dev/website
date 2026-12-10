@@ -14,8 +14,10 @@ import { POUNCE, RUSH } from '$lib/visit/street';
  * The kinds of fight. A pounce: one leaps at you, and `sudo kill <pid>` takes it in the air. A
  * strike: one gets inside your reach, and `strike` (the right hand) throws it back. A swarm: they
  * all come at once, and only `sudo pkill husk` takes them. An ambush is several at once, slowed.
+ * A block: one stands in the way you are running, the world all but stopped; either word takes it,
+ * and it is timed on the wall's clock.
  */
-export type FightKind = 'pounce' | 'strike' | 'swarm';
+export type FightKind = 'pounce' | 'strike' | 'swarm' | 'block';
 
 /**
  * A fight of a leg: its kind, seconds into the leg (on the wall's clock), what is seen as it
@@ -42,14 +44,19 @@ export type Fighter = { slot: number; pid: number };
 export const FIGHT_SECONDS: Readonly<Record<FightKind, { coming: number; open: number }>> = {
 	pounce: { coming: POUNCE.crouch, open: POUNCE.flight },
 	strike: { coming: RUSH.close, open: 1.35 },
-	swarm: { coming: 1, open: 3 }
+	swarm: { coming: 1, open: 3 },
+	block: { coming: 0.3, open: 2 }
 };
+
+/** The kinds the right hand can end: those within its reach. */
+const REACHED: readonly FightKind[] = ['strike', 'block'];
 
 /** What to type to end each kind of fight, for the one it is. */
 const WORDS: Readonly<Record<FightKind, (pid: number) => string>> = {
 	pounce: (pid) => `sudo kill ${pid}`,
 	strike: () => 'strike',
-	swarm: () => 'sudo pkill husk'
+	swarm: () => 'sudo pkill husk',
+	block: (pid) => `sudo kill ${pid}`
 };
 
 export class Fight {
@@ -95,12 +102,9 @@ export class Fight {
 					to: ['open', 'killed', 'evaded'],
 					enter: () => (this.since = 0),
 					on: {
-						tick: ({ dt }) => ((this.since += dt) >= seconds.coming ? 'open' : undefined),
+						tick: (e) => ((this.since += this.passed(e)) >= seconds.coming ? 'open' : undefined),
 						killed: (e) => (this.ends(e) ? 'killed' : undefined),
-						smote: ({ slot }) =>
-							spec.kind === 'strike' && slot === this.fighter?.slot && this.machine.is('open')
-								? 'killed'
-								: undefined,
+						smote: ({ slot }) => (this.smites(slot) ? 'killed' : undefined),
 						left: () => 'evaded'
 					}
 				},
@@ -108,12 +112,9 @@ export class Fight {
 					to: ['killed', 'struck', 'evaded'],
 					enter: () => (this.since = 0),
 					on: {
-						tick: ({ dt }) => ((this.since += dt) >= seconds.open ? 'struck' : undefined),
+						tick: (e) => ((this.since += this.passed(e)) >= seconds.open ? 'struck' : undefined),
 						killed: (e) => (this.ends(e) ? 'killed' : undefined),
-						smote: ({ slot }) =>
-							spec.kind === 'strike' && slot === this.fighter?.slot && this.machine.is('open')
-								? 'killed'
-								: undefined,
+						smote: ({ slot }) => (this.smites(slot) ? 'killed' : undefined),
 						left: () => 'evaded'
 					}
 				},
@@ -145,6 +146,13 @@ export class Fight {
 	/** Whether a kill puts this fight down: a swarm only all at once; the rest, the one it is. */
 	private ends = ({ slot, many }: { slot: number; many?: boolean }) =>
 		this.spec.kind === 'swarm' ? !!many : slot === this.fighter?.slot;
+
+	private smites = (slot: number) =>
+		REACHED.includes(this.spec.kind) && slot === this.fighter?.slot && this.machine.is('open');
+
+	/** The time a tick is to this fight: the world's, but a block's is the wall's (the world stands). */
+	private passed = ({ dt, wall }: { dt: number; wall: number }) =>
+		this.spec.kind === 'block' ? wall : dt;
 
 	send = (event: FightEvent) => this.machine.send(event);
 }

@@ -175,4 +175,21 @@ describe('the pack on your heels', () => {
 		expect(pack.pouncer()).toBeUndefined();
 		expect(pack.chasers()[3]!.at[1]).toBeCloseTo(0);
 	});
+
+	it('stands one in your way, facing you, until its fight is over', () => {
+		const pack = new Pack();
+		pack.start([31, 0, 0], [0, 0, 0]);
+		wait(pack, 2);
+		const spot: [number, number, number] = [37, 0, 0];
+		pack.block(1, spot);
+		wait(pack, 1);
+		expect(pack.chasers()[1]!.at).toEqual(spot);
+		// toward you, back down the way
+		expect(pack.chasers()[1]!.facing[0]).toBeCloseTo(-1);
+		// the head is held on it
+		expect(pack.pouncer()).toEqual(spot);
+		pack.land(1);
+		expect(pack.pouncer()).toBeUndefined();
+		expect(pack.chasers()[1]!.at[0]).toBeLessThan(31);
+	});
 });

@@ -108,6 +108,7 @@ stateDiagram-v2
 | pounce | `sudo kill <pid>` (bare `kill` counts)                 | leaps in an arc, down short of you (`pounce`, `leapOf`); killed, it stops in the air     |
 | strike | `strike` (only in its window; else "nothing in reach") | rushes into your reach (`rush`, `RUSH`); struck, thrown back tearing (`throw`, `THROWN`) |
 | swarm  | `sudo pkill husk` (bare counts; one `kill` does not)   | all close in (`take`); over, `loose`                                                     |
+| block  | `sudo kill <pid>`, `strike` or `pkill`                 | stands ahead of you in your way (`block`); begun mid-run, timed on the wall's clock      |
 
 - An ambush is several fights of one leg at once, each with `slow` (the world at 0.4): never the
   same husk twice (`fighter` skips those coming). With none on, the slow of choosing returns.

@@ -15,6 +15,7 @@ import { Watcher } from '$lib/kit/watcher/watcher';
 import { directStory } from './direct';
 import { BEATS, TIPS, SPEAKERS } from './script';
 import {
+	blockOf,
 	FALL_SECONDS,
 	HUSKS,
 	isChaser,
@@ -29,7 +30,7 @@ import {
 	STRUCK_SECONDS
 } from '$lib/visit/street';
 import { FIGHT_SECONDS } from './fight';
-import { BARE_KILL, Story, type StoryFact } from './story';
+import { BARE_KILL, BLOCK_PACE, Story, type StoryFact } from './story';
 import { ESPRESSO_FACTS, NOODLE_FACTS } from '$lib/visit/street';
 import type { ArcadeState as Floor } from '$lib/visit/arcade';
 
@@ -57,6 +58,16 @@ const elapsedIn = (story: Story) => (story as unknown as { elapsed: number }).el
 
 const wait = (story: Story, seconds: number) => {
 	for (let t = 0; t < seconds; t += 0.1) story.tick(0.1);
+};
+
+/** Run on to the next leg, killing whatever stands in the way. */
+const finish = (story: Story) => {
+	const { beat } = story.snapshot();
+	for (let t = 0; story.snapshot().beat === beat && t < 30; t += 0.1) {
+		const word = story.snapshot().quick?.word;
+		if (word) story.command(word);
+		story.tick(0.1);
+	}
 };
 
 /** Play to the beat named, typing what each asks for. */
@@ -431,7 +442,7 @@ describe('the opening', () => {
 		// you stay where the crossing came out
 		expect(story.where().station).toBe('run:crossing');
 		type(story, 'cd stall');
-		wait(story, runSeconds('stall') + 0.1);
+		finish(story);
 		// off the street, through the buildings
 		expect(story.snapshot()).toMatchObject({
 			beat: 'chase3',
@@ -442,7 +453,7 @@ describe('the opening', () => {
 		// out in the alley: up onto the roofs, and across them
 		expect(story.snapshot()).toMatchObject({ beat: 'chase4', choices: ['cd escape', 'cd pipe'] });
 		type(story, 'cd escape');
-		wait(story, runSeconds('escape') + 0.1);
+		finish(story);
 		expect(story.snapshot()).toMatchObject({ beat: 'chase5', choices: ['cd gap', 'cd ledge'] });
 		type(story, 'cd gap');
 		wait(story, runSeconds('gap') + 0.1);
@@ -469,7 +480,7 @@ describe('the opening', () => {
 		expect(up.facts).toContainEqual({ type: 'offered', ways: undefined, tones: {} });
 		wait(story, runSeconds('train') + 0.1);
 		expect(story.snapshot().beat).toBe('chase6');
-		wait(story, runSeconds('train') / PACE.wreck - runSeconds('train'));
+		finish(story);
 		expect(story.snapshot()).toMatchObject({ beat: 'chase7', choices: ['cd stairs', 'cd jump'] });
 		type(story, 'cd stairs');
 		wait(story, runSeconds('stairs') + 0.1);
@@ -518,7 +529,7 @@ describe('the opening', () => {
 		wait(story, STRUCK_SECONDS);
 		expect(caught()).toHaveLength(1);
 		expect(facts).toContainEqual({ type: 'stood', place: 'hub', station: 'run:stall' });
-		wait(story, runSeconds('stall') + 0.1);
+		finish(story);
 		expect(story.snapshot().beat).toBe('chase3');
 	});
 
@@ -566,7 +577,7 @@ describe('the opening', () => {
 		type(story, 'cd alley');
 		wait(story, runSeconds('alley') + 0.1);
 		type(story, 'cd escape');
-		wait(story, runSeconds('escape') + 0.1);
+		finish(story);
 		// the keychain again, on the roofs: a cable down over the next one
 		expect(story.snapshot().choices).toEqual(['cd gap', 'cd ledge', 'cd cable']);
 		expect(said.join(' ')).toMatch(/neon ring would ride it/);
@@ -574,7 +585,7 @@ describe('the opening', () => {
 		wait(story, runSeconds('cable') + LEGS.find((l) => l.id === 'chase6')!.waits! + 0.1);
 		expect(story.snapshot().choices).toEqual(['cd train', 'cd gantry', 'cd door']);
 		type(story, 'cd door');
-		wait(story, runSeconds('door') + 0.1);
+		finish(story);
 		expect(story.snapshot().choices).toEqual(['cd stairs', 'cd jump', 'cd gates']);
 	});
 
@@ -583,6 +594,61 @@ describe('the opening', () => {
 		upTo(story, 'chase2');
 		expect(story.snapshot().choices).not.toContain('cd swing');
 		expect(type(story, 'cd swing').error).toMatch(/no way to swing/);
+	});
+
+	/** In leg 2, running the stall's way, up to where one stands in it. */
+	const blocked = (reduced = false) => {
+		const story = new Story();
+		story.motion(reduced);
+		upTo(story, 'chase2');
+		const facts: StoryFact[] = [];
+		story.onFact((f) => facts.push(f));
+		type(story, 'cd stall');
+		wait(story, blockOf('stall')!.comes + 0.2);
+		const did = (verb: string) =>
+			facts.filter((f) => f.type === 'acted' && f.deed?.verb === verb).length;
+		const lost = () => facts.filter((f) => f.type === 'advanced' && f.what === 'struck').length;
+		return { story, facts, did, lost };
+	};
+
+	it('puts one in your way partway through the run, and all but stops the world', () => {
+		const { story, facts, did } = blocked();
+		expect(did('block')).toBe(1);
+		expect(facts).toContainEqual({ type: 'paced', rate: BLOCK_PACE });
+		expect(story.snapshot().command).toMatch(/^sudo kill \d+$/);
+		// the run stands still while it does
+		wait(story, 1);
+		expect(story.snapshot().beat).toBe('chase2');
+	});
+
+	it('lets you through once it is killed, by either hand, at the run’s pace again', () => {
+		for (const word of ['sudo', 'bare', 'strike']) {
+			const { story, did, lost, facts } = blocked();
+			wait(story, FIGHT_SECONDS.block.coming);
+			const asked = story.snapshot().command!;
+			facts.length = 0;
+			type(story, word === 'strike' ? 'strike' : word === 'bare' ? asked.slice(5) : asked);
+			expect(facts, word).toContainEqual({ type: 'paced', rate: 1 });
+			wait(story, runSeconds('stall') - blockOf('stall')!.comes);
+			expect(story.snapshot().beat, word).toBe('chase3');
+			expect(lost() + did('hit'), word).toBe(0);
+		}
+	});
+
+	it('costs signal if you do nothing, and you still get through', () => {
+		const { story, lost } = blocked();
+		wait(story, FIGHT_SECONDS.block.coming + FIGHT_SECONDS.block.open);
+		expect(lost()).toBe(1);
+		wait(story, runSeconds('stall'));
+		expect(story.snapshot().beat).toBe('chase3');
+	});
+
+	it('blocks nothing under reduced motion, nor in a leg with none', () => {
+		const calm = blocked(true);
+		expect(calm.did('block')).toBe(0);
+		wait(calm.story, runSeconds('stall'));
+		expect(calm.story.snapshot().beat).toBe('chase3');
+		expect(BEATS.filter((b) => b.block).map((b) => b.id)).toEqual(['chase2', 'chase4', 'chase6']);
 	});
 
 	it('has one of them pounce in the first leg: killed in its window it costs nothing; missed, signal', () => {

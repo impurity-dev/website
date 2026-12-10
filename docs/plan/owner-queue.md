@@ -71,7 +71,8 @@ The chase and the city overrun ([1](01-tutorial.md), asked 2026-12-07):
       poking out of things as you run, gnashing and grabbing with tentacles. Horrifying. (To build.)
 - [x] Killing them: kept (2026-12-10), **but to change**: killing is part of the sequence, not
       optional. `cd` starts the run; partway a husk blocks the way: kill it to get through, or
-      take the hit. (To build.)
+      take the hit. Built 2026-12-10 on legs 2, 4 and 6 (owner: three legs).
+- [ ] Judge the husk in your way: how far off it stands, the 2 s to kill it, its lines.
 - [x] VESPER on the glove and processes: made more horrific (2026-12-10); the barrier's line goes
       with the Watcher's mouth.
 - [x] Paths moved to clear things (fine, 2026-12-10): the stall way now runs along the stall's front (it went

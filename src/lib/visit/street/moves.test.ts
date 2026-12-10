@@ -3,6 +3,9 @@ import { Material } from '$lib/engine/voxels/town';
 import { LEGS, onWreckRoof, RUN_PACE, RUNS } from './chase';
 import { STREET_FEET, streetPoint } from './layout';
 import {
+	BLOCK_LEAD,
+	blockOf,
+	BLOCKS,
 	LEAD,
 	leadOf,
 	LEAP_DOWN,
@@ -50,6 +53,27 @@ const under = (word: string, i: number, near = 0.6) => {
 };
 
 describe('the moves of the chase', () => {
+	it('stands one in every way of legs 2, 4 and 6 that can be blocked, where you are running', () => {
+		const ways = LEGS.filter((l) => ['chase2', 'chase4', 'chase6'].includes(l.id)).flatMap((l) => [
+			...Object.keys(l.ways),
+			...Object.keys(l.tools ?? {})
+		]);
+		// the swing goes over their heads
+		expect(Object.keys(BLOCKS).sort()).toEqual(ways.filter((w) => w !== 'swing').sort());
+		for (const [word, { at: stretch, share }] of Object.entries(BLOCKS)) {
+			expect(movesOf(word)[stretch], word).toBe('run');
+			const { comes, spot } = blockOf(word)!;
+			expect(comes, word).toBeGreaterThan(0);
+			expect(comes, word).toBeLessThan(runSeconds(word) - BLOCK_LEAD);
+			const [a, b] = pointsOf(word).slice(stretch, stretch + 2);
+			spot.forEach((v, i) => expect(v).toBeCloseTo(a[i] + (b[i] - a[i]) * share));
+		}
+		// never on the car while it falls: only once you are off its back end
+		const off = PARKOUR.train.at(-1)!;
+		expect(BLOCKS.train.at).toBeGreaterThanOrEqual(off.at + (off.span ?? 1));
+		expect(blockOf('swing')).toBeUndefined();
+	});
+
 	it('puts each move on a way of the chase, over a thing it names', () => {
 		const words = LEGS.flatMap((leg) => [
 			...Object.keys(leg.ways),

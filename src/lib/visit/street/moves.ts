@@ -134,6 +134,42 @@ export const secondsTo = (word: string, kind: Move['kind']): number | undefined 
 export const runSeconds = (word: string) => stretchSeconds(word).reduce((a, b) => a + b, 0);
 
 /**
+ * Where one of them stands in the way (owner, 2026-12-10: killing is part of the run), on the ways
+ * of legs 2, 4 and 6: `share` of the way along stretch `at`, always one that is run, never a move
+ * or the falling car. A way with none (`swing`) goes over their heads.
+ */
+export const BLOCKS: Readonly<Record<string, { at: number; share: number }>> = {
+	stall: { at: 2, share: 0.7 },
+	lanterns: { at: 1, share: 0.9 },
+	club: { at: 2, share: 0.4 },
+	escape: { at: 3, share: 0.8 },
+	pipe: { at: 3, share: 0.8 },
+	train: { at: 5, share: 0.7 },
+	gantry: { at: 3, share: 0.7 },
+	door: { at: 4, share: 0.7 }
+};
+
+/**
+ * Seconds of the run before you would reach it that it is there. The world takes about
+ * `0.25` of them to slow (the head's easing), so you pull up a few paces short.
+ */
+export const BLOCK_LEAD = 0.55;
+
+/** The one blocking the way named `word`, if any: seconds into the run it appears, and where. */
+export const blockOf = (word: string): { comes: number; spot: Vec3Tuple } | undefined => {
+	const block = BLOCKS[word];
+	if (!block) return undefined;
+	const seconds = stretchSeconds(word);
+	const [a, b] = pointsOf(word).slice(block.at, block.at + 2);
+	const reached =
+		seconds.slice(0, block.at).reduce((x, y) => x + y, 0) + seconds[block.at] * block.share;
+	return {
+		comes: Math.max(0, reached - BLOCK_LEAD),
+		spot: a.map((v, i) => v + (b[i] - v) * block.share) as Vec3Tuple
+	};
+};
+
+/**
  * Which stretch of the way named `word` the feet at `at` are on: the nearest, across the ground,
  * never one before `since` (the way is run forward).
  */
