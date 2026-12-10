@@ -65,29 +65,6 @@ export const CONSTRUCTS: readonly { name: string; build: Construct }[] = [
 		}
 	},
 	{
-		// a globe of services, circled by what it knows of them
-		name: 'service globe',
-		build: ([x, y, z]) => [
-			...ring([x, y + 8, z], 4.2, 'zy', 0.35, lit(0.7)),
-			...ring([x, y + 8, z], 4.2, 'xy', 0.35, lit(0.7)),
-			...ring([x, y + 8, z], 4.2, 'xz', 0.35, lit(0.7)),
-			...ball([x, y + 8, z], 2, 0.5, lit(1.1, { m: Motion.Pulse, p1: 0.2 })),
-			...Array.from({ length: 22 }, (_, i): Voxel => ({
-				p: [
-					x + Math.cos(i * 2.4) * 5.6,
-					y + 8 + Math.sin(i * 1.7) * 3.4,
-					z + Math.sin(i * 2.4) * 5.6
-				],
-				s: 0.55,
-				c: PALE,
-				e: 1.2,
-				m: Motion.Bob,
-				p1: 0.5,
-				p2: 0.6 + (i % 5) * 0.2
-			}))
-		]
-	},
-	{
 		// a run held steady in a gimbal, ready to be played again
 		name: 'replay gimbal',
 		build: ([x, y, z]) => [
@@ -146,6 +123,29 @@ export const CONSTRUCTS: readonly { name: string; build: Construct }[] = [
 				),
 				...strut([x, y + 5, z + 1], [x, y + h + 0.8, z + dz], 0.18, lit(0.5), true)
 			])
+		]
+	},
+	{
+		// a globe of services, circled by what it knows of them
+		name: 'service globe',
+		build: ([x, y, z]) => [
+			...ring([x, y + 8, z], 4.2, 'zy', 0.35, lit(0.7)),
+			...ring([x, y + 8, z], 4.2, 'xy', 0.35, lit(0.7)),
+			...ring([x, y + 8, z], 4.2, 'xz', 0.35, lit(0.7)),
+			...ball([x, y + 8, z], 2, 0.5, lit(1.1, { m: Motion.Pulse, p1: 0.2 })),
+			...Array.from({ length: 22 }, (_, i): Voxel => ({
+				p: [
+					x + Math.cos(i * 2.4) * 5.6,
+					y + 8 + Math.sin(i * 1.7) * 3.4,
+					z + Math.sin(i * 2.4) * 5.6
+				],
+				s: 0.55,
+				c: PALE,
+				e: 1.2,
+				m: Motion.Bob,
+				p1: 0.5,
+				p2: 0.6 + (i % 5) * 0.2
+			}))
 		]
 	}
 ];
@@ -259,11 +259,13 @@ export const foundryLayout = (random: Random = Math.random): PlaceLayout => {
 	dirs.forEach((dir, i) => {
 		const path = childPath(ROOT, dir.name);
 		const { x, z } = bays[i];
+		// names stepped up toward the middle, low at both ends (out of the corner panels' way)
 		const far = Math.abs(i - (dirs.length - 1) / 2) < 1;
+		const end = i === 0 || i === dirs.length - 1;
 		props.push({
 			path,
 			at: [x, 8, z],
-			top: far ? 19.5 : i % 2 ? 18 : 15.5,
+			top: far ? 19.5 : end ? 15.5 : 18,
 			voxels: [
 				...box([x, -0.6, z], [11, 2, 11], 1, { c: IRON }),
 				...ring([x, 1.6, z], 6.4, 'xz', 0.45, lit(0.4, { m: Motion.Pulse, p1: 0.1 })),

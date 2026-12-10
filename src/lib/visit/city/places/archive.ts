@@ -87,6 +87,12 @@ const SLOTS: Record<string, { along: number; deep: number; top: number }> = {
 	'details.log': { along: 5.5, deep: 2, top: 7.5 }
 };
 
+/**
+ * How high a vault's name hangs, by its rank on its wall (nearest first): the second higher than
+ * the first, the third (far down the hall, by the vanishing point) low under them both.
+ */
+const RANK_TOPS = [12.5, 26, 4] as const;
+
 /** Where the object for a path stands: the middle of it, and the height of its top. */
 export const placeOf = (
 	path: string,
@@ -94,10 +100,13 @@ export const placeOf = (
 ): { at: Vec3Tuple; top: number } | undefined => {
 	const vault = vaults.find((v) => v.path === path);
 	if (vault) {
-		// the farther pair are labelled higher, so names down the hall do not stack up
-		// from eye height the far vaults close on one another: each rank's name hangs higher
-		const rank = Math.max(0, vaults.indexOf(vault) - 1);
-		return { at: [vault.x, 8, vault.side * HALL.mouth], top: 12.5 + rank * 6.5 };
+		// down the hall the vaults on one wall line up and close on one another from eye height:
+		// each one's name hangs higher than the nearer one on its wall
+		const rank = Math.floor(vaults.indexOf(vault) / 2);
+		return {
+			at: [vault.x, 8, vault.side * HALL.mouth],
+			top: RANK_TOPS[Math.min(rank, RANK_TOPS.length - 1)]
+		};
 	}
 	const home = vaults.find((v) => v.path === parentPath(path));
 	if (home) {

@@ -91,7 +91,19 @@
 	{
 		"category": "Programming Languages",
 		"label": "Languages",
-		"items": ["Python", "Go", "Rust", "TypeScript", "Java", "Kotlin", "C++", "C#", "JavaScript"]
+		"items": [
+			"Python",
+			"Go",
+			"Rust",
+			"TypeScript",
+			"Java",
+			"Kotlin",
+			"Scala",
+			"C++",
+			"C#",
+			"VB.NET",
+			"JavaScript"
+		]
 	},
 	{
 		"category": "Frameworks",

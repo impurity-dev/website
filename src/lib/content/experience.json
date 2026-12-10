@@ -18,20 +18,24 @@
 	},
 	{
 		"company": "Liberty Mutual",
-		"role": "Principal & Staff Engineer",
-		"period": "2021 - 2024",
+		"role": "Staff Engineer (Solutions)",
+		"period": "2023 - 2024",
 		"highlights": [
-			"Principal Engineer 3.5 years after joining",
 			"Led modernization engagement across 10 agile teams",
-			"Defined the target architecture to replace a monolith"
+			"Defined the target architecture to replace a monolith",
+			"Designed high-performance, multi-region enterprise APIs"
 		],
 		"more": [
-			"Designed high-performance, multi-region enterprise APIs",
 			"Led platform-wide observability strategy to speed up incident diagnosis",
-			"Built AWS privileged access and production support security controls",
-			"Mentored an enterprise platform API DevOps team",
 			"Balanced reliability and scale against cloud cost (FinOps)"
 		]
+	},
+	{
+		"company": "Liberty Mutual",
+		"role": "Principal Engineer",
+		"period": "2021 - 2023",
+		"highlights": ["Mentored an enterprise platform API DevOps team"],
+		"more": ["Built AWS privileged access and production support security controls"]
 	},
 	{
 		"company": "Liberty Mutual",

@@ -149,7 +149,7 @@ describe('tab completion', () => {
 	it('goes as far as the choices agree', () => {
 		const { line, options } = complete('cd lib', '/home/tyler/experience', commands);
 		expect(line).toBe('cd liberty-mutual');
-		expect(options).toHaveLength(2);
+		expect(options).toHaveLength(3);
 	});
 
 	it('offers hidden files only once a dot is typed', () => {

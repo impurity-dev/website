@@ -1,15 +1,9 @@
 [
 	{
-		"name": "Agent Ontology",
-		"org": "Oracle",
-		"description": "An AI platform providing an ontology to support agents.",
-		"tech": ["AI Platform", "Ontology", "Agents"]
-	},
-	{
 		"name": "Ops Knowledge Graph",
 		"org": "Oracle",
-		"description": "Maps service dependencies and system state for AI-driven operations.",
-		"tech": ["AI Ops", "Observability"]
+		"description": "An ontology over service dependencies and system state for AI agents.",
+		"tech": ["Ontology", "Agents", "AI Ops", "Observability"]
 	},
 	{
 		"name": "Execution Harness",
