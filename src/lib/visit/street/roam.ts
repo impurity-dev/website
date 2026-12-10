@@ -93,7 +93,7 @@ const THINGS: readonly Thing<Spot>[] = [
 		aim: 'door',
 		look: 'the hours, on a brass plate by the doors.',
 		text: [
-			'UPTIME · AMUSEMENTS',
+			'FOUR NINES · AMUSEMENTS',
 			HOURS,
 			'scratched into the frame: M. KAY WAS HERE',
 			'under it, deeper: DO NOT LOOK UP'
@@ -101,8 +101,8 @@ const THINGS: readonly Thing<Spot>[] = [
 	},
 	{
 		id: 'arcade',
-		names: ['uptime'],
-		look: 'UPTIME. the whole front is light: cabinets glowing behind the glass, a jingle leaking out.'
+		names: ['nines'],
+		look: 'FOUR NINES. the whole front is light: cabinets glowing behind the glass, a jingle leaking out.'
 	},
 	{
 		id: 'signs',
@@ -181,7 +181,7 @@ export const STREET: PlaceDef<Spot, Fed> = {
 			'an alley with no light in it at all. three steps in, there is nothing. your eyes keep trying, and then something far back blinks.',
 		backalley:
 			'a back alley, dripping. at its end a door with a light on behind it, and no handle on this side.',
-		door: 'UPTIME’s glass doors, warm light behind them and a jingle leaking out.'
+		door: 'FOUR NINES’ glass doors, warm light behind them and a jingle leaking out.'
 	},
 	things: THINGS,
 	aliases: {
@@ -195,7 +195,7 @@ export const STREET: PlaceDef<Spot, Fed> = {
 	},
 	ways: [
 		{
-			words: ['arcade', 'uptime'],
+			words: ['arcade', 'nines'],
 			from: 'door',
 			to: 'enter',
 			line: 'the glass doors slide open. warm air, and music.',
@@ -216,7 +216,7 @@ export const STREET: PlaceDef<Spot, Fed> = {
 		'pwd           where you are              skip tutorial  straight to the city'
 	],
 	notes: [
-		'at the end of the street: the arcade, UPTIME. it is open.',
+		'at the end of the street: the arcade, FOUR NINES. it is open.',
 		'behind you: a shutter down across the street. there is no other way out.'
 	],
 	firstVisit: (_, count) => UNEASE[count - 1],

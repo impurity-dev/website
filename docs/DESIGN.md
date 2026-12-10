@@ -63,12 +63,13 @@ flowchart LR
 
 ## The résumé you are inside (owner, 2026-12-09)
 
-- **Names are the résumé's; the Watcher is only hinted (owner, 2026-12-09).** The arcade is
-  **UPTIME** (99.99%+, ALWAYS OPEN), the station **RESUME-MAE** (レジュメ前). The eye is never a
+- **Names are the résumé's; the Watcher is only hinted (owner, 2026-12-09; names from its
+  reliability work, 2026-12-10).** The arcade is
+  **FOUR NINES** (99.99%+, ALWAYS OPEN), the station **ON-CALL** (オンコール). The eye is never a
   name: a ring round a dot (the arcade's logo, the conductor's cap badge), 見, "these platforms
-  are watched", `iris? uptime 11408 days`.
+  are monitored", `iris? uptime 11408 days`.
 
-- Everything says **a distributed-systems expert**: UPTIME is a small cluster you hack, its
+- Everything says **a distributed-systems expert**: FOUR NINES is a small cluster you hack, its
   tickets are the owner's facts; the noodle stall and the espresso bar stay food and drink but
   their menus, and what eating and drinking there leave you, are résumé.
 - The reward is DevOps-true: a just-in-time sudo grant (`ps`, `kill`, `pkill` as root), carried

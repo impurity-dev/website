@@ -1,5 +1,5 @@
 /**
- * UPTIME's room in voxels, the same kit as the street (`engine/voxels/town.ts`): a carpet that
+ * FOUR NINES' room in voxels, the same kit as the street (`engine/voxels/town.ts`): a carpet that
  * glows under black light, dark walls ringed in neon, a low ceiling of light strips, the
  * glass doors with the street beyond, and everything in it: the cabinet row, more cabinets
  * round the walls, the claw machine, the photo booth, the jukebox, the change machine, the

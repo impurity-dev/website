@@ -1,5 +1,5 @@
 /**
- * Everything in UPTIME that carries a hidden message (docs/TUTORIAL.md 5.2): what it is on the
+ * Everything in FOUR NINES that carries a hidden message (docs/TUTORIAL.md 5.2): what it is on the
  * surface, what it hides, how it is encoded, and a way to decode it from the thing itself, so a
  * test can prove each one is really there. Nothing here is said plainly where a visitor reads
  * in passing; looking twice at a thing (`look` it again) gives its `second` line, a little odder,
@@ -201,7 +201,7 @@ export const HIDDEN: readonly Hidden[] = [
 	{
 		id: 'keychain',
 		thing: 'keychain',
-		surface: 'an UPTIME keychain',
+		surface: 'a FOUR NINES keychain',
 		message: '11408',
 		encoding: 'detail',
 		decode() {
@@ -240,7 +240,7 @@ export const HIDDEN: readonly Hidden[] = [
 	{
 		id: 'shirt',
 		thing: 'shirt',
-		surface: 'an UPTIME t-shirt',
+		surface: 'a FOUR NINES t-shirt',
 		message: 'FACE',
 		encoding: 'detail',
 		decode() {
@@ -264,7 +264,7 @@ export const HIDDEN: readonly Hidden[] = [
 		message: 'WE KEEP COPIES',
 		encoding: 'detail',
 		second:
-			'a stack of prize bags beside them, UPTIME in neon pink. the fine print: ALL PURCHASES KEPT.'
+			'a stack of prize bags beside them, FOUR NINES in neon pink. the fine print: ALL PURCHASES KEPT.'
 	}
 ];
 

@@ -399,7 +399,7 @@ describe('the opening', () => {
 		expect(story.snapshot()).toMatchObject({ beat: 'notice', sight: 'turning' });
 		wait(story, 3.7);
 		expect(story.snapshot()).toMatchObject({ beat: 'seen', sight: 'sweeping' });
-		// the city wakes behind you at UPTIME, and you turn to see it
+		// the city wakes behind you at FOUR NINES, and you turn to see it
 		expect(story.where()).toMatchObject({ station: 'out', regard: 'arcade' });
 		wait(story, 3.6);
 		// and then you see what the people have become
@@ -554,7 +554,7 @@ describe('the opening', () => {
 		expect(looked('chase1', true)).toBe(false);
 	});
 
-	it('opens ways of their own for the prizes you carry out of UPTIME', () => {
+	it('opens ways of their own for the prizes you carry out of FOUR NINES', () => {
 		const story = new Story();
 		upTo(story, 'arcade');
 		for (const line of ['cd change', 'use changer', 'take token']) story.command(line);
@@ -1350,10 +1350,10 @@ describe('the conductor', () => {
 		wait(story, 6);
 		expect(conductor().at(-1)).toContain('last service');
 		wait(story, 21);
-		expect(conductor().at(-1)).toContain('Next stop, RESUME-MAE');
+		expect(conductor().at(-1)).toContain('Next stop, ON-CALL');
 		upTo(story, 'platform');
 		wait(story, 1);
-		expect(conductor().at(-1)).toContain('This is RESUME-MAE');
+		expect(conductor().at(-1)).toContain('This is ON-CALL');
 		expect(conductor()).toHaveLength(3);
 		wait(story, 20);
 		expect(conductor()).toHaveLength(3);

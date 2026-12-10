@@ -36,16 +36,16 @@ subscriptions, no direct calls to the sound engine from pages.
   `release`, or it dies away over its whole length.
 - Starts after a gesture, terminal version only, suspends in hidden tabs; button and `audio`.
 
-| Scene    | When                         | Arrangement                       | BPM | RMS   |
-| -------- | ---------------------------- | --------------------------------- | --- | ----- |
-| `groove` | Break-in, scan               | Dark synthwave, builds and drops  | 118 | 0.094 |
-| `warp`   | The dive                     | `groove` fading out               | 118 | —     |
-| `calm`   | Train and street             | Major bells over a light beat     | 118 | 0.059 |
-| `falter` | Eye stirs and notices        | Same beat in the minor, building  | 118 | 0.098 |
-| `arcade` | Inside UPTIME (`jukebox.ts`) | Chiptune, 7 takes                 | 100 | 0.049 |
-| `chase`  | Seen, the run, the fall      | The drop, Phrygian, no let-up     | 136 | 0.094 |
-| `eerie`  | Portal and safehouse         | No drums, quarter pace, glass     | 100 | 0.056 |
-| `horror` | `valgrind` on, and after     | No beat: choir, drone, broken box | 72  | 0.061 |
+| Scene    | When                             | Arrangement                       | BPM | RMS   |
+| -------- | -------------------------------- | --------------------------------- | --- | ----- |
+| `groove` | Break-in, scan                   | Dark synthwave, builds and drops  | 118 | 0.094 |
+| `warp`   | The dive                         | `groove` fading out               | 118 | —     |
+| `calm`   | Train and street                 | Major bells over a light beat     | 118 | 0.059 |
+| `falter` | Eye stirs and notices            | Same beat in the minor, building  | 118 | 0.098 |
+| `arcade` | Inside FOUR NINES (`jukebox.ts`) | Chiptune, 7 takes                 | 100 | 0.049 |
+| `chase`  | Seen, the run, the fall          | The drop, Phrygian, no let-up     | 136 | 0.094 |
+| `eerie`  | Portal and safehouse             | No drums, quarter pace, glass     | 100 | 0.056 |
+| `horror` | `valgrind` on, and after         | No beat: choir, drone, broken box | 72  | 0.061 |
 
 **After changing levels, render and measure:** `node scripts/render-audio.mjs <outdir>` writes a
 WAV a stage and prints RMS and peak. The RMS above is its output (volume 0.7, 2026-12-08).

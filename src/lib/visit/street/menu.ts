@@ -22,7 +22,7 @@ const skill = (test: RegExp) => RESUME.skills.flatMap((g) => g.items).find((i) =
 
 const LATENCY = metric(/latency/i);
 const RECOVERY = metric(/recovery/i);
-const UPTIME = metric(/availability/i);
+const AVAILABILITY = metric(/availability/i);
 const EVENTS = work(/event/i);
 const GRAPH = work(/reasoned|graph/i);
 const REGIONS = work(/region/i);
@@ -39,11 +39,11 @@ export const ESPRESSO_FACTS = [
 ];
 
 /** The arcade's hours, on the brass plate by its doors: the owner's availability, kept as a promise. */
-export const HOURS = `HOURS: ALWAYS OPEN. ${UPTIME.value} OF THE TIME, AND COUNTING`;
+export const HOURS = `HOURS: ALWAYS OPEN. ${AVAILABILITY.value} OF THE YEAR. THE REST IS NOT DISCUSSED`;
 
 /** The stall's chalked menu: dishes, named for what the owner has built. The last line is the tab (`hidden`). */
 export const NOODLE_MENU = [
-	`NOODLES · OPEN LATE · ${UPTIME.value} OF NIGHTS`,
+	`NOODLES · OPEN LATE · ${AVAILABILITY.value} OF NIGHTS`,
 	`shoyu · miso · black garlic · ${KAFKA.toLowerCase()} broth (event-driven: it never stops simmering)`,
 	`${REGIONS.title}: the same bowl, from any counter`,
 	"on the regulars' board, one tab: 11408 bowls, all paid"

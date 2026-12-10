@@ -214,7 +214,7 @@ stateDiagram-v2
   entering --> lingering
   lingering --> leaving
   leaving --> strolling
-  strolling --> staring : you come out of UPTIME
+  strolling --> staring : you come out of FOUR NINES
   pausing --> staring
   entering --> staring
   lingering --> staring

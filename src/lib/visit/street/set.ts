@@ -808,7 +808,7 @@ export class StreetSet {
 		if (!chased) return this.pack.reset();
 		const feet: Vec3Tuple = [this.eye[0], this.eye[1] - EYES, this.eye[2]];
 		if (!this.pack.running) {
-			// from the start, out of UPTIME at your back
+			// from the start, out of FOUR NINES at your back
 			const behind = streetPoint(this.along + OUT_OF_ARCADE, this.aside, feet[1]);
 			this.pack.start(feet, this.at === LEGS[0].id ? behind : undefined);
 		}

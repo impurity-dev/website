@@ -39,9 +39,9 @@ The way in by train ([2a](02a-train-arrival.md)):
       after the lightning (2026-12-10; to build).
 - [x] The colour, the ocean, holograms and the town: kept (2026-12-10).
 - [x] The train's sounds and the conductor's call: kept (2026-12-10).
-- [ ] The renames (UPTIME, RESUME-MAE, the door plate, the conductor, "these platforms are
-      watched"), 2026-12-10: **need much more work**: they should be about the résumé; the owner
-      doesn't love them yet. Claude to bring options.
+- [x] The renames (2026-12-10): picked the reliability set: the arcade **FOUR NINES**, the
+      station **ON-CALL**, "these platforms are monitored. downtime is not permitted". Built.
+- [ ] Judge the new door plate and conductor lines, and the sign over the doors.
 - [x] The fog and the circuit town: kept (2026-12-10); **to change**: the far wards remade as
       circuits too, bigger, with a lot of variety. (To build.)
 - [x] The hidden pieces of a computer (2026-12-10): **to change**: more visible. (To build.)

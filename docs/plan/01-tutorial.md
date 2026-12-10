@@ -7,13 +7,13 @@
 
 ## Done
 
-- [x] T1–T6: street, UPTIME, verbs, lessons, screens, sound, secrets.
-- [x] UPTIME as the résumé's distributed system: a fact per ticket, the tickets buy a JIT `sudo`
+- [x] T1–T6: street, FOUR NINES, verbs, lessons, screens, sound, secrets.
+- [x] FOUR NINES as the résumé's distributed system: a fact per ticket, the tickets buy a JIT `sudo`
       grant in the glove (no pin); `sudo ps aux`, `sudo kill`, `sudo pkill` with re-auth; the
       stall and bar's résumé menus, `eat`/`drink` teaching `pstree`/`top` (owner, 2026-12-09).
       Captures and the owner's [judgement](owner-queue.md) to come.
-- [x] T7a: leaving UPTIME, `stir`, `cd` asking first, skips.
-- [x] T7b–c: the train in, station RESUME-MAE, the city waking, the street falling away.
+- [x] T7a: leaving FOUR NINES, `stir`, `cd` asking first, skips.
+- [x] T7b–c: the train in, station ON-CALL, the city waking, the street falling away.
 - [x] T7d–e: the five-leg chase, prize ways, the fall and green portal.
 - [x] T7f–h: safehouse and briefing, `valgrind`, the run to the harbour, the far train.
 - [x] T8: the Watcher's voice; cleanup; uncut run at about 60 fps.

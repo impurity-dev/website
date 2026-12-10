@@ -20,11 +20,11 @@ describe('what the opening does to the street', () => {
 
 	it('gutters the arcade’s own signs once its doors shut, steadily', () => {
 		const shut = marksAt('leave');
-		expect(lightOf(sign('uptime'), marksAt('arcade'), 0).lit).toBe(1);
-		const name = lightOf(sign('uptime'), shut, 0);
+		expect(lightOf(sign('nines'), marksAt('arcade'), 0).lit).toBe(1);
+		const name = lightOf(sign('nines'), shut, 0);
 		expect(name.lit).toBeLessThan(0.5);
 		expect(name.flicker).toBeUndefined();
-		expect(lightOf(sign('uptime-jp'), shut, 0).flicker).toBeUndefined();
+		expect(lightOf(sign('nines-jp'), shut, 0).flicker).toBeUndefined();
 		expect(lightOf(sign('open'), shut, 0).lit).toBeLessThan(name.lit);
 		// nothing else gutters
 		expect(lightOf(sign('ramen'), shut, 0).lit).toBe(1);

@@ -1,6 +1,6 @@
-# The arcade (UPTIME)
+# The arcade (FOUR NINES)
 
-**UPTIME is the résumé of a distributed-systems expert, as a small cluster you hack (owner,
+**FOUR NINES is the résumé of a distributed-systems expert, as a small cluster you hack (owner,
 2026-12-09).** Each lesson leaks one fact of the owner's onto its ticket; the tickets buy a
 just-in-time grant of root (`sudo`), carried in the power glove into the chase and beyond.
 
@@ -42,7 +42,7 @@ flowchart TD
 - A lesson is judged by what was done in the room; done out of turn it counts.
 - The attendant (VESPER, unnamed) gives `hint:` after `NUDGE_SECONDS` quiet or `STUMBLES` lines
   not understood. Never over QUORUM's vote.
-- Each lesson prints `UPTIME · TICKET #n · <fact>` (`facts.ts`); skipped ones too. `cat ticket`
+- Each lesson prints `FOUR NINES · TICKET #n · <fact>` (`facts.ts`); skipped ones too. `cat ticket`
   reads the stubs (`Floor.stubs`).
 
 | Lesson | Read as                            | Ticket's fact (from `content/`)      |
@@ -55,7 +55,7 @@ flowchart TD
 | booth  | identity, then privilege           | the current role and company         |
 
 - **The grant:** `use slot` (also `use counter`, `take prizes`, `use attendant`) turns the tickets
-  in as approvals: `[UPTIME-PAM] access request #11408`, then `glove` + `sudo` are carried. With no
+  in as approvals: `[NINES-PAM] access request #11408`, then `glove` + `sudo` are carried. With no
   tickets it is approved anyway; VESPER grants it at the turn if you never came. No pin.
 - The glove rack (`take glove`) gives a glove with a dim lens: no grant loaded.
 - Notices: the corkboard's on-call line, `.runbook` (`ls -a` at the back), DEEP STACK's

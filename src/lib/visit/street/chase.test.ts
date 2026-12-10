@@ -10,7 +10,7 @@ const WRECK_LEG = LEGS.find((l) => l.id === 'chase6')!;
 const WRECKED_TO_EDGE = LEGS.find((l) => l.id === 'chase7')!;
 
 describe('the chase', () => {
-	it('starts where you stand out of UPTIME, and each leg starts where the last came out', () => {
+	it('starts where you stand out of FOUR NINES, and each leg starts where the last came out', () => {
 		expect(LEGS[0].from).toEqual([0, STANDS.out]);
 		for (let i = 1; i < LEGS.length; i++) expect(LEGS[i].from).toEqual(LEGS[i - 1].to);
 		expect(LEGS.at(-1)!.to).toEqual(CHASE_EDGE);

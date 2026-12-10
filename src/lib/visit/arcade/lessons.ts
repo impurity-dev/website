@@ -4,7 +4,7 @@
  * so any way that gets there counts, and the last step is the goal. Each has a hint ladder that
  * ends in the exact line. A lesson done out of turn still counts.
  *
- * UPTIME runs as one small distributed system, every cabinet a node, and each lesson works a part
+ * FOUR NINES runs as one small distributed system, every cabinet a node, and each lesson works a part
  * of it: done, it leaks a ticket printed with a fact of the owner's (`facts.ts`). The tickets are
  * approvals for the counter's grant of root (sudo), carried into the chase in the power glove.
  *
@@ -55,7 +55,7 @@ export const LESSONS: readonly Lesson[] = [
 			{
 				id: 'list',
 				done: (p) => p.listed || p.looked.length > 0,
-				say: 'Welcome to UPTIME. Free play tonight. Every cabinet in here is a node of one system: ls shows what is here.',
+				say: 'Welcome to FOUR NINES. Free play tonight. Every cabinet in here is a node of one system: ls shows what is here.',
 				hints: ['ls shows what is at the spot you are standing at.', 'type: ls']
 			},
 			{

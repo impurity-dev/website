@@ -45,7 +45,7 @@ flowchart LR
 - `sudo pkill <name>` / `sudo killall <name>` take down every drone or service matching it.
 - `ps` shows only your own (`bash`, `glove.sudo`); `sudo ps aux` shows everything. `kill` without
   sudo is `Operation not permitted`. `sudo kill watcher`: not in the sudoers file, and provokes.
-- `SystemHost.sudoer`: false in the opening until UPTIME grants it. `SystemHost.knows`: `pstree`
+- `SystemHost.sudoer`: false in the opening until FOUR NINES grants it. `SystemHost.knows`: `pstree`
   (the noodle stall) and `top` (the espresso bar) are `command not found` until learned. After the
   opening both are always true.
 - `top` in the city is the city's own (`app/game-commands.ts`); during the opening

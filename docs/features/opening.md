@@ -53,7 +53,7 @@ flowchart LR
 
 | File                                                                 | Holds                                         |
 | -------------------------------------------------------------------- | --------------------------------------------- |
-| `train.ts`, `station.ts`                                             | The train and the station RESUME-MAE          |
+| `train.ts`, `station.ts`                                             | The train and the station ON-CALL             |
 | `line.ts` + `rail` chunk, `approach.ts`, `traffic.ts`                | The bend, the town on the way in, its cars    |
 | `entrance.ts`                                                        | The building the line runs into, its towers   |
 | `glass.ts`, `passengers.ts`                                          | The train's window panes and its people       |
@@ -135,7 +135,7 @@ flowchart LR
 
 - The pack starts at `HUSKS.opening` and grows. Each chaser killed buys time before the grab;
   with none left they cannot catch you. `cd` never needs a kill.
-- The **power glove** carries UPTIME's **sudo grant** (owner, 2026-12-09): turned in for at the
+- The **power glove** carries FOUR NINES' **sudo grant** (owner, 2026-12-09): turned in for at the
   counter, else VESPER grants it at `turned`. No hand is ever drawn: only its beam, in the visor
   (a 3D cone is invisible seen end on).
 - `sudo pkill husk` (or `killall`) then re-authenticates for `HUSKS.cooldown` seconds of wall
@@ -198,7 +198,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  build["train builds round you,<br/>people aboard"] --> town["to the window:<br/>town below"] --> city["city rises far off,<br/>line bends"] --> tunnel["tunnel: back<br/>into the car"] --> stop["RESUME-MAE"]
+  build["train builds round you,<br/>people aboard"] --> town["to the window:<br/>town below"] --> city["city rises far off,<br/>line bends"] --> tunnel["tunnel: back<br/>into the car"] --> stop["ON-CALL"]
 ```
 
 - The head is scripted (`rideGaze`/`RIDE_LOOKS` in `stands.ts`). The warp hides the first 3 s.

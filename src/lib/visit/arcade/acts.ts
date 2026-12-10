@@ -55,7 +55,7 @@ export const FLOOR: Floor = {
 /** What the counter's grant puts in what you carry: the glove, and root in it. */
 export const GRANTED = 'sudo';
 
-/** Whether UPTIME's grant is in the glove. */
+/** Whether FOUR NINES' grant is in the glove. */
 export const granted = (state: Floor) => state.carried.includes(GRANTED);
 
 /**
@@ -77,7 +77,7 @@ export const grant = (state: Floor): Outcome<Floor> => {
 			approvals
 				? `you feed ${approvals} ticket${approvals > 1 ? 's' : ''} into the slot. the attendant stamps something without looking.`
 				: 'no tickets? the attendant shrugs and stamps the request anyway.',
-			`  [UPTIME-PAM] access request #${GRANT.request}`,
+			`  [NINES-PAM] access request #${GRANT.request}`,
 			`  approvals: ${approvals}/${LESSONS.length} tickets   approver: ATTENDANT`,
 			`  grant: root via sudo   scope: ${GRANT.scope.slice(0, 3).join(' ')}   window: just in time`,
 			glove
@@ -361,24 +361,24 @@ export const describe = (state: Floor, id: string, reading: boolean): string[] |
 		return reading
 			? state.stubs.map((fact, i) => ticketLine(i + 1, fact))
 			: [
-					`${state.stubs.length} ticket stub${state.stubs.length > 1 ? 's' : ''}, each printed with a line UPTIME should not have known. cat ticket reads them.`
+					`${state.stubs.length} ticket stub${state.stubs.length > 1 ? 's' : ''}, each printed with a line FOUR NINES should not have known. cat ticket reads them.`
 				];
 	if (id === 'glove' && granted(state))
 		return reading
 			? [`/etc/sudoers.d/visitor: visitor ALL=(root) ${GRANT.scope.join(', ')}`]
 			: ['the power glove, its lens burning amber: the grant is loaded. sudo, when you need it.'];
 	if (id === 'token' && (state.tokens || state.tray))
-		return reading ? ['UPTIME', 'ALWAYS OPEN'] : [findThing('token')!.look];
+		return reading ? ['FOUR NINES', 'ALWAYS OPEN'] : [findThing('token')!.look];
 	if (id === 'strip' && (state.slot || state.carried.includes('strip')))
 		return reading
-			? ['four frames of you, blinking.', 'along the bottom: UPTIME · PHOTO']
+			? ['four frames of you, blinking.', 'along the bottom: FOUR NINES · PHOTO']
 			: [findThing('strip')!.look];
 	if (id === 'prize' && state.chute)
 		return [`a ${state.chute}, in the chute. ${prize(state.chute)!.look}`];
 	if (id === 'jukebox' && reading)
 		return TRACKS.map((name, i) => `${i + 1 === state.track ? '>' : ' '} ${i + 1}. ${name}`);
 	const won = state.carried.includes(id) ? prize(id) : undefined;
-	if (won) return reading ? ['a little card: UPTIME · THANK YOU FOR PLAYING'] : [won.look];
+	if (won) return reading ? ['a little card: FOUR NINES · THANK YOU FOR PLAYING'] : [won.look];
 	return undefined;
 };
 

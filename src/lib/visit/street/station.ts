@@ -1,7 +1,7 @@
 /**
  * The elevated line and its station: the line comes in on its viaduct, runs
  * into a tunnel through the blocks behind the street, and out across the street a storey up,
- * where the station bridges it (RESUME-MAE: a platform on the shut end's side, a canopy, ticket
+ * where the station bridges it (ON-CALL: a platform on the shut end's side, a canopy, ticket
  * gates, and stairs down the left-hand pavement to the street); then on into the tunnel on the
  * far side. Pure: cubes on the street's grid.
  */

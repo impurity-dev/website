@@ -1,5 +1,5 @@
 /**
- * The street's moving light: what spills from the café, the stall, UPTIME and the alleys' failing
+ * The street's moving light: what spills from the café, the stall, FOUR NINES and the alleys' failing
  * lamps, the wash of the train's windows as it passes over, and whatever else is going by. Only
  * the nearest to the eyes are lit, as many as the shader takes. Pure.
  */

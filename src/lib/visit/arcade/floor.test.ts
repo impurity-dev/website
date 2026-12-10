@@ -76,7 +76,7 @@ describe('the arcade’s lessons', () => {
 		expect(spoken().at(-1)).toBe(LESSONS.at(-1)!.cleared);
 		// each lesson named once as it comes up, never again once it is done
 		expect(spoken().filter((line) => /high score wall is where/.test(line))).toHaveLength(1);
-		expect(spoken().some((line) => /^Welcome to UPTIME/.test(line))).toBe(false);
+		expect(spoken().some((line) => /^Welcome to FOUR NINES/.test(line))).toBe(false);
 	});
 
 	it('counts a lesson done out of turn', () => {

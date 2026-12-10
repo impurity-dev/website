@@ -1,5 +1,5 @@
 /**
- * `sudo`, as the visitor holds it: a just-in-time grant of root, turned in for at UPTIME's counter
+ * `sudo`, as the visitor holds it: a just-in-time grant of root, turned in for at FOUR NINES' counter
  * and carried in the power glove. Shared by the shell (the city's `ps` and `kill`) and the
  * opening (the chase's husks), so both speak the same words. Pure.
  */
@@ -36,7 +36,7 @@ export const denied = (name: string, target: string) => ({
 /** sudo used before it has been granted. */
 export const NOT_GRANTED = {
 	error: 'visitor is not in the sudoers file.',
-	hint: "(UPTIME's counter takes tickets for access)"
+	hint: "(FOUR NINES' counter takes tickets for access)"
 };
 
 /** What sudo says when asked to touch what watches. */

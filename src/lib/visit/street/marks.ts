@@ -56,7 +56,7 @@ export const NEAREST_TOWER: string = SIGNS.reduce(
 ).id;
 
 /** The arcade's own signs, which gutter when its doors shut. */
-const ARCADE_SIGNS: Record<string, number> = { uptime: 0.35, 'uptime-jp': 0.35, open: 0.08 };
+const ARCADE_SIGNS: Record<string, number> = { nines: 0.35, 'nines-jp': 0.35, open: 0.08 };
 
 /** How a sign is lit by now: how bright (0..1), how red, steady or not, and whether wrong. */
 export type SignLight = {

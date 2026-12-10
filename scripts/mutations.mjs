@@ -1071,7 +1071,7 @@ export const MUTATIONS = [
 		tests: ['src/lib/visit/street/set']
 	},
 	{
-		name: 'the city wakes at the shut end, not at UPTIME',
+		name: 'the city wakes at the shut end, not at FOUR NINES',
 		file: 'src/lib/visit/street/alive.ts',
 		find: 'export const aliveAt = (s: number) => Math.max(0, ALIVE.from - s) / ALIVE.speed;',
 		replace: 'export const aliveAt = (s: number) => Math.max(0, s - GATE.s) / ALIVE.speed;',
@@ -1120,7 +1120,7 @@ export const MUTATIONS = [
 		tests: ['src/lib/visit/street/alive']
 	},
 	{
-		name: 'a leg of the chase leads back toward UPTIME',
+		name: 'a leg of the chase leads back toward FOUR NINES',
 		file: 'src/lib/visit/street/chase.ts',
 		find: '[-1, 100]\n',
 		replace: '[-1, 160]\n',

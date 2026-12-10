@@ -159,7 +159,7 @@
 		log: (shown) => void log.send({ type: 'choose', open: shown }),
 		// the owner's home is shut until the opening is over (owner, 2026-12-05)
 		denied: (path) => story.active && inOwnerHome(path),
-		// sudo is UPTIME's grant, and the street's stall and bar teach their commands; after the
+		// sudo is FOUR NINES' grant, and the street's stall and bar teach their commands; after the
 		// opening everything is yours
 		sudoer: () => !story.active || story.sudoer,
 		knows: (name) => !story.active || story.knows(name),

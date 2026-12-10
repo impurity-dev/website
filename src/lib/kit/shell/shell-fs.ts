@@ -47,7 +47,7 @@ export type SystemHost = {
 	watching: () => string;
 	/** Something loud happened: the Watcher may come to look. */
 	provoke: () => void;
-	/** Whether sudo has been granted yet (UPTIME's counter, in the opening). None: it always has. */
+	/** Whether sudo has been granted yet (FOUR NINES' counter, in the opening). None: it always has. */
 	sudoer?: () => boolean;
 	/** Whether a command the street's stall or bar teaches is known yet. None: all are. */
 	knows?: (name: Learnable) => boolean;
@@ -226,7 +226,7 @@ export const createFsCommands = (
 		],
 		sudo: [
 			'sudo <command>',
-			"Run a command as root. A just-in-time grant from UPTIME's counter, carried in the glove.",
+			"Run a command as root. A just-in-time grant from FOUR NINES' counter, carried in the glove.",
 			`Scope: ${GRANT.scope.join(', ')}. After pkill the window closes, and re-authenticates.`
 		],
 		pkill: [

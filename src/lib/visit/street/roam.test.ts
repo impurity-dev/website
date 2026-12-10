@@ -26,7 +26,7 @@ describe('the street', () => {
 	it('lists what can be made out, and where you are', () => {
 		const { hear } = out();
 		expect(hear('ls')!.lines.join(' ')).toMatch(
-			/jack\.log.*stall\/.*door\/.*vending.*shutter.*UPTIME.*no other way out/
+			/jack\.log.*stall\/.*door\/.*vending.*shutter.*FOUR NINES.*no other way out/
 		);
 		expect(hear('pwd')!.lines).toEqual(['/mnt/street/mouth']);
 	});

@@ -1,5 +1,5 @@
 /**
- * UPTIME, the arcade at the end of the street: one room of spots you walk between, each with
+ * FOUR NINES, the arcade at the end of the street: one room of spots you walk between, each with
  * things to look at. A text adventure in the shell's words: the room is a directory, each spot
  * a directory inside it, each thing a file. Fiction about the arcade, never about the owner;
  * nothing here names what watches, and nothing says plainly that you are watched.
@@ -128,7 +128,7 @@ export const THINGS: readonly Thing[] = [
 		id: 'token',
 		spot: 'change',
 		at: [-17.5, 3, 2.6],
-		look: 'a brass token, UPTIME stamped on one side, a ring round a dot on the other.',
+		look: 'a brass token, FOUR NINES stamped on one side, a ring round a dot on the other.',
 		verb: 'take',
 		appears: true
 	},
@@ -318,11 +318,11 @@ export const THINGS: readonly Thing[] = [
 
 /** What the claw can win, in the order it gives them. */
 export const PRIZES: readonly { id: string; look: string }[] = [
-	{ id: 'keychain', look: 'an UPTIME keychain: a neon ring round a dot, on a little chain.' },
+	{ id: 'keychain', look: 'a FOUR NINES keychain: a neon ring round a dot, on a little chain.' },
 	{ id: 'figure', look: 'a capsule-toy figure: a little cyber-runner, one of a set of six.' },
 	{ id: 'globe', look: 'a snow globe of the street at night, rain instead of snow.' },
 	{ id: 'stickers', look: 'a sheet of SMILE! stickers: cute faces and a little camera.' },
-	{ id: 'shirt', look: 'a t-shirt folded small, UPTIME · ALWAYS OPEN in chrome across it.' }
+	{ id: 'shirt', look: 'a t-shirt folded small, FOUR NINES · ALWAYS OPEN in chrome across it.' }
 ];
 
 /** The jukebox's tracks, by title (their music is `kit/audio/jukebox.ts`). */

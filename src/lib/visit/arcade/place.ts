@@ -1,5 +1,5 @@
 /**
- * UPTIME as a place to explore (`kit/explore`): its spots, the things at each, and the
+ * FOUR NINES as a place to explore (`kit/explore`): its spots, the things at each, and the
  * doors back out to the street (`cd ..` from the doors, or `exit` from anywhere).
  */
 import type { PlaceDef } from '$lib/kit/explore';

@@ -205,7 +205,7 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 				}
 			}
 		},
-		// the arcade's words: in UPTIME the opening answers them; anywhere else there is nothing to work
+		// the arcade's words: in FOUR NINES the opening answers them; anywhere else there is nothing to work
 		use: {
 			desc: 'work a thing (in the arcade): use <thing>',
 			parse: upTo('use', 2, 'use <thing>'),

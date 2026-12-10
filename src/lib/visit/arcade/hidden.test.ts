@@ -10,7 +10,7 @@ import { TELL_DEFS } from './tells';
 const PLAIN =
 	/watcher|watching|watched|we can see you|i see you|we see you|keep copies|keeps copies/i;
 
-describe('what UPTIME hides', () => {
+describe('what FOUR NINES hides', () => {
 	it('really hides each message: decoded from the thing itself, it says what it should', () => {
 		for (const hidden of HIDDEN.filter((h) => h.decode))
 			expect(hidden.decode!().replace(/\s/g, ''), hidden.id).toBe(

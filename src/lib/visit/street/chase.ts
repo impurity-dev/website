@@ -1,12 +1,12 @@
 /**
- * The chase (TUTORIAL 16.2): out of UPTIME, the street coming alive behind you, you run for the
+ * The chase (TUTORIAL 16.2): out of FOUR NINES, the street coming alive behind you, you run for the
  * shut end by typing `cd <way>`. Seven legs: down the street; off it to the left, through the
  * buildings into the quarter behind (the covered shopping street, the arches under the line) to
  * the alley at the foot of a climb; up onto the roofs (`roofs.ts`) and across them; off the last
  * onto the train as it comes off its rail over the arches, up it, through to the station; and down from the
  * station to the barrier before the shutter (`CHASE_EDGE`), where `cd shutter` takes you off
  * the drop (`fall.ts`). Each leg offers a few ways, each its own path, all coming out where the next leg
- * begins; a prize won in UPTIME opens a way of its own (`tools`). Points are `[u, s]` on the
+ * begins; a prize won in FOUR NINES opens a way of its own (`tools`). Points are `[u, s]` on the
  * street's grid, with a lift for the feet over the street's (over a counter, up a stair). Pure.
  */
 import { FLOOR, GATE, RAIL, STANDS, STREET_FEET, WIDER } from './layout';
@@ -18,7 +18,7 @@ import { OFF_CAR, TRAIN, TRAIN_DECK, TRAIN_FLOOR, WRECK } from './train';
 /** A point of a way: across, along, and how far the feet are lifted there. */
 export type Mark = readonly [u: number, s: number, lift?: number];
 
-/** A prize won in UPTIME that opens a way of its own. */
+/** A prize won in FOUR NINES that opens a way of its own. */
 export type Prize = 'keychain' | 'globe' | 'stickers' | 'strip' | 'token';
 
 /** A way only a prize opens: what you must carry, its points, what is noticed and what it does. */
@@ -157,7 +157,8 @@ export const LEGS: readonly Leg[] = [
 					[4.5 + WIDER, 69, 11.5],
 					[2, 66.5, 3]
 				],
-				offer: "the wires sag low over the stall. your UPTIME keychain's neon ring would hook one.",
+				offer:
+					"the wires sag low over the stall. your FOUR NINES keychain's neon ring would hook one.",
 				used: "you hook the keychain's ring over a wire and swing, over the stall and down."
 			}
 		}
@@ -266,7 +267,7 @@ export const LEGS: readonly Leg[] = [
 					[CABLE.to[0] - 1.5, CABLE.to[1] + 1.4, LOW]
 				],
 				offer:
-					"a cable runs from the mast down over the next roof. your UPTIME keychain's neon ring would ride it.",
+					"a cable runs from the mast down over the next roof. your FOUR NINES keychain's neon ring would ride it.",
 				used: 'you hook the ring over the cable and ride it down, over the gap, over the roof beyond.'
 			}
 		}

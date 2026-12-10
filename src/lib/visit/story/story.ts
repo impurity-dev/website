@@ -458,7 +458,7 @@ export class Story {
 		return this.steps.running && !this.steps.is('over');
 	}
 
-	/** Whether UPTIME's grant is in the glove: sudo works. */
+	/** Whether FOUR NINES' grant is in the glove: sudo works. */
 	get sudoer() {
 		return this.arcade.state.carried.includes('sudo');
 	}
@@ -1134,7 +1134,7 @@ export class Story {
 	/** The quick-time events of the beat being played (the fall's, a leg of the run's). */
 	private quicks = () => this.beat()?.quick ?? [];
 
-	/** Whether you carry a prize from UPTIME (a token: any left in your pocket). */
+	/** Whether you carry a prize from FOUR NINES (a token: any left in your pocket). */
 	private holds = (prize: Prize) =>
 		prize === 'token' ? this.arcade.state.tokens > 0 : this.arcade.state.carried.includes(prize);
 
@@ -1228,7 +1228,7 @@ export class Story {
 				lines: [
 					...(granted
 						? [
-								"the power glove from UPTIME hums awake on your hand, and the grant's lens burns amber. root, for now. it is the only thing between you and them."
+								"the power glove from FOUR NINES hums awake on your hand, and the grant's lens burns amber. root, for now. it is the only thing between you and them."
 							]
 						: [
 								'[VESPER] you never turned your tickets in. approved anyway: catch. (a power glove, its lens burning amber: sudo.)'

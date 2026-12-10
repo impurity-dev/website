@@ -112,7 +112,7 @@ describe('the street coming alive, as it is drawn', () => {
 		street.beat('seen');
 		street.update(1);
 		expect(last('marks')[2]).toBeCloseTo(1);
-		// the stretch before UPTIME falls as it wakes, on its clock (the shader is told the rest)
+		// the stretch before FOUR NINES falls as it wakes, on its clock (the shader is told the rest)
 		expect(last('fall')).toEqual([-1, -1, -1, -1]);
 		// the next beat does not hurry a city already waking; the next stretch goes as you leave
 		street.beat('chase1');
@@ -266,7 +266,7 @@ describe('the street coming alive, as it is drawn', () => {
 		const after = street.signs(calm, undefined).map((s) => s.id);
 		expect(before).toContain('station');
 		expect(after).not.toContain('station');
-		expect(after).toContain('uptime');
+		expect(after).toContain('nines');
 		// behind the street, in the quarter and the wrecked train, none are in sight
 		street.beat('chase6');
 		expect(street.signs(calm, undefined)).toEqual([]);
@@ -337,7 +337,7 @@ describe('the signs from the train', () => {
 		for (let t = 0; t < RIDE_SECONDS + 1; t += 0.5) street.update(0.5);
 		expect(ids()).toContain('next');
 		expect(ids()).toContain('station-jp');
-		expect(ids()).toContain('uptime');
+		expect(ids()).toContain('nines');
 		street.beat('platform');
 		street.beat('roam');
 		street.update(0.1);

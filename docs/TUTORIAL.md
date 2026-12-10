@@ -5,7 +5,7 @@
 
 ```mermaid
 flowchart LR
-  train["train in"] --> street["street"] --> iris["UPTIME: the tutorial"] --> leave["leave, stir"] --> alive["city wakes"] --> chase["chase"] --> cliff["cliff, fall"] --> portal["green portal"] --> safe["leaked-memory safehouse"] --> val["valgrind"] --> run["run"] --> hub["hub"]
+  train["train in"] --> street["street"] --> iris["FOUR NINES: the tutorial"] --> leave["leave, stir"] --> alive["city wakes"] --> chase["chase"] --> cliff["cliff, fall"] --> portal["green portal"] --> safe["leaked-memory safehouse"] --> val["valgrind"] --> run["run"] --> hub["hub"]
 ```
 
 ## 1. Aims and limits
@@ -32,7 +32,7 @@ flavour is fiction about the arcade only.
 
 ## 3. The tutorial
 
-**UPTIME** (アップタイム, "ALWAYS OPEN"): the `iris` service seen in the break-in, never explained.
+**FOUR NINES** (フォーナインズ, "ALWAYS OPEN"): the `iris` service seen in the break-in, never explained.
 Its name is on tokens, tickets, strips, bags and receipts.
 
 ### 3.2 The room
@@ -59,7 +59,7 @@ VESPER teaches on purpose, never names the Watcher, and drops the act at the res
 | 6   | Who you are | `whoami`, `pwd`      | strip prints your alias         |
 
 - Any order; each is a puzzle (world state, hint ladder to the exact line) and gives a ticket.
-- **UPTIME is a distributed system you hack (owner, 2026-12-09):** each ticket prints a fact of the
+- **FOUR NINES is a distributed system you hack (owner, 2026-12-09):** each ticket prints a fact of the
   owner's (from `content/`). Skipped lessons still give tickets.
 - Tickets are approvals: `use slot` at the counter turns them in for a just-in-time **sudo**
   grant in the power glove (no tickets: approved anyway). No other prize.
@@ -160,15 +160,15 @@ Seen once, one per lesson at most, escalating, never naming it; each is an event
 1. A Tokyo commuter train that builds round you, coming from very far through a small town while
    the city is built in the distance (owner, 2026-12-07); tunnel, elevated station, stairs to the
    street.
-2. The closed street and UPTIME.
+2. The closed street and FOUR NINES.
 3. Leaving: doors shut, signs gutter, camera turns, one sign dims. Everyone on the street stops
    and stares; as the city wakes they glitch into tentacle people and come after you (owner,
    2026-12-08).
-4. **No separate sea:** the city's own voxels wake from UPTIME outward: heaving ground, buildings
+4. **No separate sea:** the city's own voxels wake from FOUR NINES outward: heaving ground, buildings
    decaying, twisting, growing tentacles.
 5. The chase, by `cd`. The street and its buildings collapse behind you, holes open in the road
    with tentacles in them, and the people are processes to `sudo kill` with the power glove from
-   UPTIME (owner, 2026-12-08; sudo, 2026-12-09).
+   FOUR NINES (owner, 2026-12-08; sudo, 2026-12-09).
 6. The shutter gives way and falls into a black hole: the street was a ledge.
 7. The fall: typed quick-time events (`dodge`, `sudo kill -9 lash`, `roll`), then a green portal under
    you (voxel ring, shader inside).

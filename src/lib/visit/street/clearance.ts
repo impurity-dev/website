@@ -1,6 +1,6 @@
 /**
  * The room a walker needs: round every way walked in the street (down from the station, along
- * it to UPTIME, and every way of the chase), from just over the feet to over the eyes, nothing of
+ * it to FOUR NINES, and every way of the chase), from just over the feet to over the eyes, nothing of
  * the city's dressing may be laid (an awning, a balcony, a wire, a tentacle). What stands on
  * the ground (a counter, a gate, a person) is kept off the ways by where the ways run instead;
  * `clearance.test.ts` walks every hop and finds nothing in the way. Pure.
@@ -19,7 +19,7 @@ type Stretch = { a: Vec3Tuple; b: Vec3Tuple; box: [number, number, number, numbe
 /** A point of a way as `[u, y, s]`, the feet's height over the street's floor. */
 const feetOf = ([u, s, lift = 0]: Mark): Vec3Tuple => [u, STREET_FEET + lift, s];
 
-/** The street's own walk, `[u, y, s]`: off the train, down from the station to UPTIME. */
+/** The street's own walk, `[u, y, s]`: off the train, down from the station to FOUR NINES. */
 const STREET_WALK: Vec3Tuple[] = [
 	CARRIAGE,
 	DOORWAY,

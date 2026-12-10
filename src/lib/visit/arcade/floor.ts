@@ -81,7 +81,7 @@ export class ArcadeFloor implements Part {
 	private glimpsed = new Map<Tell, Lessoned>();
 	/** How often each thing has been looked at. */
 	private looks = new Map<string, number>();
-	/** Who the visitor is (the scan's alias), for what UPTIME prints. */
+	/** Who the visitor is (the scan's alias), for what FOUR NINES prints. */
 	private alias = 'GUEST';
 	/** Seconds since the visitor last typed, and lines in a row the room could not follow. */
 	private quiet = 0;
@@ -157,7 +157,7 @@ export class ArcadeFloor implements Part {
 
 	facing = (line: string) => this.room.facing(line);
 
-	/** The visitor's alias, from the scan: UPTIME knows it. */
+	/** The visitor's alias, from the scan: FOUR NINES knows it. */
 	call = (alias: string) => {
 		this.alias = alias.toUpperCase();
 	};
@@ -194,7 +194,7 @@ export class ArcadeFloor implements Part {
 
 	path = () => [...this.room.path(), ...this.lessons.path()];
 
-	/** UPTIME's grant written into the glove, as if the tickets had been turned in (VESPER's handover). */
+	/** FOUR NINES' grant written into the glove, as if the tickets had been turned in (VESPER's handover). */
 	grant = () => {
 		const outcome = grant(this.room.state);
 		if (outcome.state) this.room.adjust(() => outcome.state!);
@@ -306,7 +306,7 @@ export class ArcadeFloor implements Part {
 
 	/**
 	 * After a line the room took: a tell, if this moment sets one off (once each, at most one
-	 * while a lesson is on offer); a thing looked at again; your name where UPTIME prints it.
+	 * while a lesson is on offer); a thing looked at again; your name where FOUR NINES prints it.
 	 */
 	private notice = (moment: { name: string; args: string[]; spot: Spot; walked: boolean }) => {
 		const lesson = this.lessons.state;
