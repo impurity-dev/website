@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { armVoxels, type ArmVoxel } from './model';
+import { armVoxels, legVoxels, SHIN, THIGH, type ArmVoxel } from './model';
 
 const left = armVoxels('left');
 const right = armVoxels('right');
@@ -49,5 +49,21 @@ describe('the arms as voxels', () => {
 		}
 		const near = left.forearm.filter(({ at }) => at[2] < -45);
 		expect(Math.max(...near.map((v) => v.along))).toBeLessThan(0.15);
+	});
+
+	it('builds the legs hip to toe, each part down its bone, the left the right mirrored', () => {
+		const [l, r] = [legVoxels('left'), legVoxels('right')];
+		const parts = [r.thigh, r.shin, r.boot];
+		// in order, hip to toe
+		const means = parts.map((p) => mean(p, (v) => v.along));
+		expect(means[0]).toBeLessThan(means[1]);
+		expect(means[1]).toBeLessThan(means[2]);
+		expect(Math.max(...r.thigh.map((v) => v.at[2]))).toBeLessThan(THIGH + 2);
+		expect(Math.max(...r.shin.map((v) => v.at[2]))).toBeLessThan(SHIN + 4);
+		expect(l.shin.length).toBe(r.shin.length);
+		// the pocket is on the outside of each
+		expect(mean(r.thigh, (v) => v.at[0])).toBeGreaterThan(0);
+		expect(mean(l.thigh, (v) => v.at[0])).toBeLessThan(0);
+		expect(parts.reduce((n, p) => n + p.length, 0)).toBeLessThan(40_000);
 	});
 });

@@ -1804,6 +1804,69 @@ export const MUTATIONS = [
 		tests: ['src/lib/engine/viewmodel']
 	},
 	{
+		name: 'a move cuts off the one before it at once, before it is seen',
+		file: 'src/lib/engine/viewmodel/legs.ts',
+		find: "if (e.name !== 'fall' && held(name))\n\t\t\t\t\t\treturn void (this.waiting = { name: e.name, seconds });",
+		replace: '',
+		tests: ['src/lib/engine/viewmodel/legs']
+	},
+	{
+		name: 'the fall waits on a vault',
+		file: 'src/lib/engine/viewmodel/legs.ts',
+		find: "if (e.name !== 'fall' && held(name))",
+		replace: 'if (held(name))',
+		tests: ['src/lib/engine/viewmodel/legs']
+	},
+	{
+		name: 'a move asked for too soon is never done',
+		file: 'src/lib/engine/viewmodel/legs.ts',
+		find: 'if (this.waiting && !held(name)) {',
+		replace: 'if (false) {',
+		tests: ['src/lib/engine/viewmodel/legs']
+	},
+	{
+		name: "a move is run through at the chase's pace, in a blink",
+		file: 'src/lib/visit/street/moves.ts',
+		find: 'return (move.seconds * length) / (span.reduce((a, b) => a + b, 0) || 1);',
+		replace: 'return length / RUN_PACE;',
+		tests: ['src/lib/visit/street/moves']
+	},
+	{
+		name: 'the eyes never go to what is coming',
+		file: 'src/lib/visit/street/moves.ts',
+		find: 'weight: 0.5 * smooth(1 - away / LOOK_AHEAD)',
+		replace: 'weight: 0',
+		tests: ['src/lib/visit/street/moves']
+	},
+	{
+		name: 'a drop falls along a straight line',
+		file: 'src/lib/visit/street/moves.ts',
+		find: 'return rise * (q * q - q) + 0.45 * bump(q) * (1 - q);',
+		replace: 'return 0;',
+		tests: ['src/lib/visit/street/moves']
+	},
+	{
+		name: 'a move over several stretches is told on each',
+		file: 'src/lib/app/world/walker.ts',
+		find: '(m) => m.at > this.stretch && m.at <= now',
+		replace: '(m) => now >= m.at && now < m.at + (m.span ?? 1)',
+		tests: ['src/lib/app/world/walker']
+	},
+	{
+		name: 'the feet run through a move at full pace',
+		file: 'src/lib/app/world/walker.ts',
+		find: 'feet.rate = (rates[Math.max(0, this.stretch)] ?? 1) * (reduced ? 4 : 1);',
+		replace: 'feet.rate = reduced ? 4 : 1;',
+		tests: ['src/lib/app/world/walker']
+	},
+	{
+		name: 'an arm act given its own time ignores it',
+		file: 'src/lib/engine/viewmodel/acts.ts',
+		find: 'this.speed = e.seconds ? ARM_LASTS[e.name] / e.seconds : 1;',
+		replace: 'this.speed = 1;',
+		tests: ['src/lib/engine/viewmodel/acts']
+	},
+	{
 		name: 'what the terminal prints never reaches the deck',
 		file: 'src/lib/kit/wrist/serve.ts',
 		find: "events.on('terminal.printed', ({ kind, text }) => deck.echo(kind, text)),",

@@ -1,12 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Pose } from '$lib/engine/cameras/director';
-import { fallingAt, RIDE_SECONDS, ridingAt, runSeconds, runWay, standAt } from '$lib/visit/street';
+import {
+	fallingAt,
+	PARKOUR,
+	RIDE_SECONDS,
+	ridingAt,
+	runSeconds,
+	runWay,
+	standAt
+} from '$lib/visit/street';
 import { arcadeStandAt } from './arcade-ground';
-import { Walker, type Stand } from './walker';
+import { landingDip, Walker, type Stand } from './walker';
 
 const setup = () => {
 	const step = vi.fn();
 	const home = vi.fn();
+	const move = vi.fn();
 	let inHub = true;
 	const rig: Pose = { position: [-600, 30, 0], target: [-500, 30, 0] };
 	const walker = new Walker({
@@ -14,7 +23,8 @@ const setup = () => {
 		rig: () => rig,
 		step,
 		home,
-		reduced: () => false
+		reduced: () => false,
+		move
 	});
 	walker.stance.start();
 	const frames = (seconds: number) => {
@@ -23,7 +33,7 @@ const setup = () => {
 			last = walker.guide(walker.stance.send, 0.05, false) ?? last;
 		return last;
 	};
-	return { walker, step, home, frames, away: () => (inHub = false) };
+	return { walker, step, home, move, frames, away: () => (inHub = false) };
 };
 
 describe('the feet in the opening', () => {
@@ -124,6 +134,63 @@ describe('the feet in the opening', () => {
 		const late = frames(5)!;
 		expect(Math.abs(late.position[1] - fallingAt(5.5).position[1])).toBeLessThan(2);
 		expect(late.position[1]).toBeLessThan(early.position[1] - 20);
+	});
+
+	it('vaults the fence and drops to the road running the jump way, each told once', () => {
+		const { walker, frames, move } = setup();
+		walker.stance.send({ type: 'stand', station: 'run:jump' });
+		frames(runSeconds('jump') + 0.5);
+		expect(move.mock.calls.map(([kind]) => kind)).toEqual(['vault', 'drop']);
+	});
+
+	it('tells a move over several stretches once, with its time, on the swing way', () => {
+		const { walker, frames, move } = setup();
+		walker.stance.send({ type: 'stand', station: 'run:swing' });
+		frames(runSeconds('swing') + 0.5);
+		expect(move.mock.calls).toEqual(PARKOUR.swing.map((m) => [m.kind, m.seconds]));
+	});
+
+	it('slows over the fence for the vault, then drops, the eyes over it and looking ahead', () => {
+		const { walker, move } = setup();
+		walker.stance.send({ type: 'stand', station: 'run:jump' });
+		const told: [string, number][] = [];
+		const eyes: number[] = [];
+		let t = 0;
+		for (; t < runSeconds('jump') + 0.5; t += 1 / 60) {
+			const pose = walker.guide(walker.stance.send, 1 / 60, false) as Pose | undefined;
+			if (pose) eyes.push(pose.position[1]);
+			for (const [kind] of move.mock.calls.slice(told.length)) told.push([kind, t]);
+		}
+		const [[, vaulted], [, dropped]] = told;
+		const [vault] = PARKOUR.jump;
+		expect(told.map(([kind]) => kind)).toEqual(['vault', 'drop']);
+		// the vault takes its own time, not the blink a stretch takes at a run
+		expect(dropped - vaulted).toBeGreaterThan(vault.seconds - 0.05);
+		expect(dropped - vaulted).toBeLessThan(vault.seconds + 0.1);
+		// the drop stays up, then falls: the eyes go higher than the fence top before coming down
+		expect(Math.max(...eyes)).toBeGreaterThan(eyes[0] + 2);
+	});
+
+	it('dips the eyes on landing, quickly down and slowly up', () => {
+		expect(landingDip(-0.1)).toBe(0);
+		expect(landingDip(Infinity)).toBe(0);
+		expect(landingDip(0.08)).toBeLessThan(-0.3);
+		expect(landingDip(0.08)).toBeLessThan(landingDip(0.35));
+		expect(landingDip(0.45)).toBe(0);
+	});
+
+	it('says nothing of moves along a way of the street', () => {
+		const { walker, frames, move } = setup();
+		walker.stance.send({ type: 'stand', station: 'run:crossing' });
+		frames(runSeconds('crossing') + 0.5);
+		expect(move).not.toHaveBeenCalled();
+	});
+
+	it('falls once, off the edge', () => {
+		const { walker, frames, move } = setup();
+		walker.stance.send({ type: 'stand', station: 'falling' });
+		frames(2);
+		expect(move.mock.calls).toEqual([['fall']]);
 	});
 
 	it('walks only in the hub, and goes home when let go from the shut street', () => {

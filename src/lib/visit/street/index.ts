@@ -4,6 +4,20 @@ export { ESPRESSO_FACTS, NOODLE_FACTS, TEACHES, type Fed } from './menu';
 export { streetCubes } from './cubes';
 export { HUSKS, isChaser, Processes, type Husk, type HuskState } from './processes';
 export { RIDE_BRAKES, RIDE_SECONDS, WRECK } from './train';
+export {
+	LANDS,
+	MOVES,
+	moveOn,
+	movesOf,
+	parkourAt,
+	PARKOUR,
+	runSeconds,
+	stretchAt,
+	stretchRates,
+	type Move,
+	type MoveKind,
+	type Parkour
+} from './moves';
 export { FALL_SECONDS, fallingAt, QUICK, RIFT, type Quick } from './fall';
 export {
 	LEGS,
@@ -12,7 +26,6 @@ export {
 	PACE,
 	RUN_PACE,
 	WRECK_WAY,
-	runSeconds,
 	STRUCK_SECONDS,
 	type Prize
 } from './chase';

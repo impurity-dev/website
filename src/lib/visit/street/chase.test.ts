@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DESTINATIONS } from '$lib/content/locations';
-import { CHASE_EDGE, inWreck, LEG_SECONDS, LEGS, RUN_PACE, RUNS, runSeconds } from './chase';
+import { CHASE_EDGE, inWreck, LEG_SECONDS, LEGS, RUN_PACE, RUNS } from './chase';
+import { runSeconds } from './moves';
 import { SPAN } from './alive';
 import { RUN_WAYS, standAt } from './stands';
 import { GATE, HALF, PASSAGES, QUARTER, STANDS, streetPoint, TRAIN, WRECK } from './street';

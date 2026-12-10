@@ -2,7 +2,7 @@
 
 [State machines](README.md) · `app/world/entry.ts`, `app/world/walker.ts`,
 `app/world/lifecycle.ts`, `kit/identity/phases.ts`, `kit/shell/log-view.ts`, `kit/wrist/deck.ts`,
-`engine/viewmodel/presence.ts`, `engine/viewmodel/acts.ts`
+`engine/viewmodel/presence.ts`, `engine/viewmodel/acts.ts`, `engine/viewmodel/legs.ts`
 
 ## camera
 
@@ -86,7 +86,7 @@ stateDiagram-v2
 
 ## arms (your arms coming into view, `engine/viewmodel/presence.ts`)
 
-Shown or hidden every frame by `ViewArms`; `done` when a stage's time is up (at once with less
+Shown or hidden every frame by `ViewBody`; `done` when a stage's time is up (at once with less
 motion). A new visit (`reset`) starts again from `unseen`.
 
 ```mermaid
@@ -123,6 +123,26 @@ stateDiagram-v2
   reel --> still : its time
   reach --> still : its time
   work --> still : its time
+```
+
+The moving acts (`vault`, `leap`, `drop`, `slide`, `climb`) are acted the same way, started by
+`ViewBody` when the legs begin a move, never over an act of something typed.
+
+## leg moves (what your legs do, `engine/viewmodel/legs.ts`)
+
+A move may be given its own time (played to fit). One asked for before the one under way is
+`LEG_HOLD` in waits (the latest wins); `fall` never waits. `clear` (hidden between places) stops it and forgets what waited. Each move is told
+once as it begins (`began`).
+
+```mermaid
+stateDiagram-v2
+  [*] --> still
+  still --> move : move (vault, leap, drop, slide, climb, swing)
+  still --> fall : move fall (off the edge)
+  move --> move : tick, once LEG_HOLD in, a waiting move
+  move --> fall : move fall
+  move --> still : its time, or clear
+  fall --> still : clear
 ```
 
 ## call (one incoming call, `visit/story/transmission.ts`)

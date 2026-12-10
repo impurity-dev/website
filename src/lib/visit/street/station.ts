@@ -35,6 +35,15 @@ export const GATES = {
 	units: [-HALF + 0.75, -HALF + 4.5, -HALF + 8.25]
 } as const;
 
+/** How high a gate stands over the platform. */
+export const GATE_TOP = 2.25;
+
+/**
+ * The fence along the back of the platform: where across it runs from, how high its rows are
+ * laid to, and where its top rail ends up once laid on the grid.
+ */
+export const FENCE = { s: PLATFORM.s0 + FINE / 2, u0: STAIRS.u1, high: 2.5, top: 2 } as const;
+
 /** How far past the gates, toward the train, the platform is open to walk along. */
 export const CONCOURSE = PLATFORM.s1 - 1.15;
 
@@ -148,9 +157,9 @@ const station = (blocks: Blocks) => {
 	for (let u = -HALF + FINE / 2; u < HALF; u += FINE)
 		put(u, top - FINE / 2, s1 - FINE * 1.5, Material.Paint);
 	// a fence along its back, open where the stairs go down
-	for (let u = STAIRS.u1 + FINE / 2; u < HALF; u += FINE)
-		for (let y = top + FINE / 2; y < top + 2.5; y += FINE)
-			put(u, y, s0 + FINE / 2, Material.Metal, FINE / 2);
+	for (let u = FENCE.u0 + FINE / 2; u < HALF; u += FINE)
+		for (let y = top + FINE / 2; y < top + FENCE.high; y += FINE)
+			put(u, y, FENCE.s, Material.Metal, FINE / 2);
 	// the canopy over the platform and the line, pillars, and its lights
 	box(
 		put,
@@ -168,7 +177,7 @@ const station = (blocks: Blocks) => {
 		box(
 			put,
 			[u - 0.375, u + 0.375],
-			[top, top + 2.25],
+			[top, top + GATE_TOP],
 			[GATES.s - GATES.long, GATES.s + GATES.long],
 			Material.Metal
 		);

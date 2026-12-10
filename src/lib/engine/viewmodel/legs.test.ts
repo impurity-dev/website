@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'vitest';
+import {
+	BONES,
+	kneeOf,
+	LEG_HOLD,
+	LEG_LASTS,
+	LEG_MOVES,
+	LegActor,
+	legPose,
+	legSeen,
+	legShown,
+	STANCES,
+	type LegMoveName
+} from './legs';
+import { armsLens } from './pose';
+
+const SIZES = [16 / 9, 390 / 780];
+const at = (name: LegMoveName, share: number, side: 'left' | 'right' = 'right') =>
+	legPose(side, { move: { name, t: LEG_LASTS[name] * share } });
+const seen = (name: LegMoveName, share: number, side: 'left' | 'right' = 'right') =>
+	SIZES.every((aspect) => legSeen(at(name, share, side), armsLens(aspect), aspect));
+const dist = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]));
+
+describe('your legs', () => {
+	it('are out of sight standing, looking ahead, on either shape of view', () => {
+		for (const aspect of SIZES)
+			for (const side of ['left', 'right'] as const)
+				expect(legSeen(legPose(side, {}), armsLens(aspect), aspect)).toBe(false);
+	});
+
+	it('are never drawn standing, nor falling', () => {
+		const body = {};
+		expect(legShown(legPose('right', body), body, armsLens(16 / 9), 16 / 9)).toBe(false);
+		const falling = { move: { name: 'fall' as const, t: 2 } };
+		expect(legShown(legPose('right', falling), falling, armsLens(16 / 9), 16 / 9)).toBe(false);
+	});
+
+	it.each([
+		['vault', 0.45],
+		['leap', 0.4],
+		['drop', 0.65],
+		['slide', 0.5],
+		['climb', 0.25]
+	] as const)('show in a %s', (name, share) => {
+		expect(seen(name, share)).toBe(true);
+		// and are gone again once it is over
+		expect(at(name, 1)).toEqual(legPose('right', {}));
+	});
+
+	it('keeps each bone its length, the knee bent forward', () => {
+		for (const stance of Object.values(STANCES)) {
+			const knee = kneeOf(stance);
+			expect(dist(knee, stance.hip)).toBeCloseTo(BONES.thigh, 4);
+			expect(knee[2]).toBeGreaterThanOrEqual(Math.min(stance.hip[2], stance.foot[2]) - 0.05);
+		}
+		const { thigh, shin } = at('vault', 0.45);
+		expect(dist(thigh.origin, shin.origin)).toBeCloseTo(BONES.thigh, 4);
+	});
+
+	it('vaults with one knee up and the other trailing', () => {
+		const [left, right] = [at('vault', 0.45, 'left'), at('vault', 0.45, 'right')];
+		expect(right.shin.origin[1]).toBeGreaterThan(left.shin.origin[1] + 0.2);
+		expect(left.boot.origin[2]).toBeLessThan(0);
+	});
+
+	it('mirrors the left leg across', () => {
+		const [left, right] = [legPose('left', {}), legPose('right', {})];
+		expect(left.shin.origin[0]).toBeCloseTo(-right.shin.origin[0]);
+		expect(left.shin.origin[1]).toBeCloseTo(right.shin.origin[1]);
+	});
+
+	it('does none of it where less motion is asked for', () => {
+		expect(legPose('right', { move: { name: 'leap', t: 0.3 } }, true)).toEqual(
+			legPose('right', {})
+		);
+	});
+
+	it('is a machine: a move runs its time, can be cut off', () => {
+		const legs = new LegActor();
+		expect(legs.state).toBe('still');
+		expect(legs.began()).toBeUndefined();
+		legs.move('vault');
+		expect(legs.began()).toEqual({ name: 'vault', seconds: LEG_LASTS.vault });
+		expect(legs.began()).toBeUndefined();
+		const now = legs.step(0.1);
+		expect(now?.name).toBe('vault');
+		expect(now?.t).toBeCloseTo(0.1);
+		for (let t = 0; t < LEG_LASTS.vault * LEG_HOLD; t += 0.05) legs.step(0.05);
+		legs.move('drop');
+		expect(legs.state).toBe('drop');
+		expect(legs.began()?.name).toBe('drop');
+		for (let t = 0; t < LEG_LASTS.drop + 0.1; t += 0.05) legs.step(0.05);
+		expect(legs.state).toBe('still');
+		legs.move('fall');
+		legs.clear();
+		expect(legs.state).toBe('still');
+		expect(legs.began()).toBeUndefined();
+		expect(LEG_MOVES).toContain('fall');
+	});
+
+	it('lets a move run far enough to be seen before the next cuts it off', () => {
+		const legs = new LegActor();
+		legs.move('vault');
+		legs.step(0.1);
+		legs.began();
+		legs.move('leap');
+		legs.move('drop');
+		expect(legs.state).toBe('vault');
+		expect(legs.began()).toBeUndefined();
+		let t = 0.1;
+		while (legs.state === 'vault') t += (legs.step(0.02), 0.02);
+		expect(t).toBeGreaterThanOrEqual(LEG_LASTS.vault * LEG_HOLD - 1e-9);
+		expect(t).toBeLessThan(LEG_LASTS.vault * LEG_HOLD + 0.05);
+		// the latest asked for goes next
+		expect(legs.state).toBe('drop');
+		expect(legs.began()?.name).toBe('drop');
+	});
+
+	it('falls at once, whatever was under way; a clear forgets what waited', () => {
+		const legs = new LegActor();
+		legs.move('vault');
+		legs.step(0.05);
+		legs.move('fall');
+		expect(legs.state).toBe('fall');
+		const other = new LegActor();
+		other.move('vault');
+		other.move('leap');
+		other.clear();
+		for (let i = 0; i < 40; i++) other.step(0.05);
+		expect(other.state).toBe('still');
+	});
+
+	it('plays a move given its own time faster or slower to fit, holding for its share', () => {
+		const legs = new LegActor();
+		legs.move('vault', 0.35);
+		expect(legs.began()).toEqual({ name: 'vault', seconds: 0.35 });
+		// half its time is half the vault
+		expect(legs.step(0.175)?.t).toBeCloseTo(LEG_LASTS.vault / 2);
+		legs.step(0.18);
+		expect(legs.state).toBe('still');
+		// a long one holds off the next for its own share
+		legs.move('swing', 2);
+		legs.move('drop');
+		legs.step(2 * LEG_HOLD - 0.1);
+		expect(legs.state).toBe('swing');
+		legs.step(0.2);
+		expect(legs.state).toBe('drop');
+	});
+
+	it('swings under the wire: knees up to it, legs out ahead, down to land', () => {
+		expect(seen('swing', 0.45)).toBe(true);
+		expect(at('swing', 0.45).boot.origin[2]).toBeGreaterThan(at('swing', 0.72).boot.origin[2]);
+		expect(at('swing', 1)).toEqual(legPose('right', {}));
+	});
+});

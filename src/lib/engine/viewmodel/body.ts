@@ -1,8 +1,10 @@
 /**
- * The visitor's arms drawn in front of everything, in the view's own space (the `arms` shader):
+ * The visitor's body drawn in front of everything, in the view's own space (the `arms` shader):
  * the voxels are laid down once, and each frame only the placements are sent, of each arm's
- * forearm and hand. As they come into view they are built in, then the deck powers on
- * (`ArmsPresence`).
+ * forearm and hand and, when they are seen, each leg's thigh, shin and boot. As the arms come
+ * into view they are built in, then the deck powers on (`ArmsPresence`). The arms act on what is
+ * typed (`acts.ts`); legs and arms together move over what is vaulted, leapt, fallen from
+ * (`legs.ts`).
  */
 import {
 	addToScene,
@@ -22,8 +24,9 @@ import { BUILT } from '../effects/build';
 import type { ShaderManager } from '../shaders/manager';
 import { DisposableManager } from '../shared/disposable';
 import { FORM } from './form';
-import { ArmActor, type ArmActName } from './acts';
-import { armVoxels, DETAIL, EMITTER, type ArmVoxel, type Side } from './model';
+import { ArmActor, MOVING_ACTS, type ArmActName } from './acts';
+import { LegActor, legPose, legShown, type LegMoveName, type LegParts } from './legs';
+import { armVoxels, DETAIL, EMITTER, legVoxels, type ArmVoxel, type Side } from './model';
 import { ArmsPresence, type DeckPower } from './presence';
 import {
 	ARM_VOXEL,
@@ -57,6 +60,8 @@ export type ArmsFrame = {
 	/** Which way the head faces. */
 	yaw: number;
 	pitch: number;
+	/** How high the eyes are, in the world. */
+	eye: number;
 	/** Less motion: no swing, breath, trail or build, and the deck is simply there. */
 	still: boolean;
 	/** Nothing of you is drawn on the way between places. */
@@ -192,7 +197,43 @@ class Arm {
 	dispose = () => this.disposable.dispose();
 }
 
-export class ViewArms {
+/** One leg: its thigh, its shin and its boot. */
+class Leg {
+	private readonly disposable = new DisposableManager();
+	private readonly parts: Record<keyof LegParts, Part>;
+
+	constructor(scene: SceneContext, shaders: ShaderManager, side: Side) {
+		const voxels = legVoxels(side);
+		this.parts = {
+			thigh: new Part(scene, shaders, `thigh-${side}`, voxels.thigh),
+			shin: new Part(scene, shaders, `shin-${side}`, voxels.shin),
+			boot: new Part(scene, shaders, `boot-${side}`, voxels.boot)
+		};
+		for (const part of Object.values(this.parts)) this.disposable.add(part);
+	}
+
+	show = (shown: boolean) => {
+		for (const part of Object.values(this.parts)) part.show(shown);
+	};
+
+	place = (pose: LegParts, lens: [number, number]) => {
+		for (const key of ['thigh', 'shin', 'boot'] as const) this.parts[key].place(pose[key], lens);
+	};
+
+	form = (formed: number, length: number, power: number) => {
+		for (const part of Object.values(this.parts)) part.form(formed, length, power);
+	};
+
+	dispose = () => this.disposable.dispose();
+}
+
+/** Units a second up or down the eyes go, falling flat out (and how much is a trip, not a fall). */
+const FALLING = 12;
+const PUT = 3;
+/** Seconds for the sense of rising or falling to take up. */
+const AIR_TAKE_UP = 0.15;
+
+export class ViewBody {
 	private readonly disposable = new DisposableManager();
 	private readonly left: Arm;
 	private readonly right: Arm;
@@ -206,6 +247,11 @@ export class ViewArms {
 	/** The deck lifted to be read: a spring, where and how fast. */
 	private readonly lift = { at: 0, speed: 0, wanted: 0 };
 	private readonly actor = new ArmActor();
+	private readonly legActor = new LegActor();
+	private readonly legs: Record<Side, Leg>;
+	/** How high the eyes were, and how fast they rise (or fall), smoothed. */
+	private eye: number | undefined;
+	private rising = 0;
 	/** Where an aimed act points, on the page (shares of its width and height). */
 	private target: readonly [number, number] = [0.5, 0.45];
 	private flare = 0;
@@ -215,7 +261,34 @@ export class ViewArms {
 		this.disposable.add(this.left);
 		this.right = new Arm(scene, shaders, 'right');
 		this.disposable.add(this.right);
+		this.legs = {
+			left: new Leg(scene, shaders, 'left'),
+			right: new Leg(scene, shaders, 'right')
+		};
+		this.disposable.add(this.legs.left);
+		this.disposable.add(this.legs.right);
 	}
+
+	/** What the legs are doing. */
+	get moving() {
+		return this.legActor.state;
+	}
+
+	/**
+	 * The body moves: legs and arms together over what is vaulted, leapt, dropped from, slid under,
+	 * climbed; falling, the legs hang and the arms are flung up. The arms start their act when
+	 * the legs start the move (which may wait on the one under way), and keep to what they are
+	 * doing if it is of something typed (a shot is not cut off by a leap).
+	 */
+	move = (name: LegMoveName, seconds?: number) => this.legActor.move(name, seconds);
+
+	/** The arms go with a move the legs have just begun. */
+	private follow = (begun: { name: LegMoveName; seconds: number } | undefined) => {
+		if (!begun || begun.name === 'fall') return;
+		const doing = this.actor.state;
+		if (doing === 'still' || (MOVING_ACTS as readonly string[]).includes(doing))
+			this.actor.act(begun.name, undefined, begun.seconds);
+	};
 
 	/** Where the arms are in their coming into view. */
 	get state() {
@@ -242,11 +315,19 @@ export class ViewArms {
 		const { width, height, still, hidden } = frame;
 		this.stride(dt, frame);
 		const forming = this.presence.update(dt, hidden, still);
-		for (const arm of [this.left, this.right])
-			arm.form(forming.formed, forming.length, forming.power);
+		for (const part of [this.left, this.right, this.legs.left, this.legs.right])
+			part.form(forming.formed, forming.length, forming.power);
 		this.left.show(!hidden);
 		this.right.show(!hidden);
-		if (hidden || !width || !height) return undefined;
+		// off between places: whatever the legs were doing is over
+		if (hidden) this.legActor.clear();
+		const going = this.legActor.step(dt);
+		this.follow(this.legActor.began());
+		if (hidden || !width || !height) {
+			this.legs.left.show(false);
+			this.legs.right.show(false);
+			return undefined;
+		}
 		const aspect = width / height;
 		const fov = armsLens(aspect);
 		const move = this.actor.step(dt, still);
@@ -261,13 +342,21 @@ export class ViewArms {
 			time: still ? 0 : this.time,
 			sway: still ? [0, 0] : this.sway,
 			raised: this.lift.at,
-			act: { ...move, aim: pointing(this.target, fov, aspect) }
+			act: { ...move, aim: pointing(this.target, fov, aspect) },
+			air: still || this.legActor.state !== 'fall' ? 0 : this.rising
 		};
 		const t = Math.tan(fov / 2);
 		const lens: [number, number] = [1 / (t * aspect), 1 / t];
 		const left = armPose('left', body);
 		this.left.place(left, lens);
 		this.right.place(armPose('right', body), lens);
+		for (const side of ['left', 'right'] as const) {
+			const legBody = { move: still ? undefined : going };
+			const pose = legPose(side, legBody, still);
+			const seen = legShown(pose, legBody, fov, aspect);
+			this.legs[side].show(seen);
+			if (seen) this.legs[side].place(pose, lens);
+		}
 		const view = { fov, width, height };
 		return {
 			corners: screenCorners(left.forearm, view),
@@ -277,8 +366,14 @@ export class ViewArms {
 		};
 	};
 
-	private stride = (dt: number, { walked, yaw, pitch, still }: ArmsFrame) => {
+	private stride = (dt: number, { walked, yaw, pitch, eye, still }: ArmsFrame) => {
 		this.time += dt;
+		// how fast the eyes rise or fall; a jump of them in a frame is being put somewhere
+		const climbed = this.eye === undefined ? 0 : eye - this.eye;
+		this.eye = eye;
+		const rate = dt > 0 && Math.abs(climbed) < PUT ? climbed / dt / FALLING : 0;
+		const air = Math.max(-1, Math.min(1, rate));
+		this.rising += (air - this.rising) * (1 - Math.exp(-dt / AIR_TAKE_UP));
 		const step = this.walked === undefined ? 0 : Math.max(0, walked - this.walked);
 		this.walked = walked;
 		const speed = dt > 0 ? Math.min(RUNNING, step / dt / WALK) : 0;

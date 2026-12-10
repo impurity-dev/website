@@ -19,6 +19,12 @@ import {
 	fallingAt,
 	isRun,
 	LOOK_AT,
+	LANDS,
+	moveOn,
+	parkourAt,
+	PARKOUR,
+	stretchAt,
+	stretchRates,
 	ridingAt,
 	RUN_PACE,
 	runEnds,
@@ -26,6 +32,7 @@ import {
 	STREET_EYES,
 	STREET_LAYOUT,
 	WRECK_WAY,
+	type MoveKind,
 	type Regard,
 	type Stand as Wading
 } from '$lib/visit/street';
@@ -36,6 +43,9 @@ import {
 	OUTSIDE,
 	type ArcadeStand
 } from './arcade-ground';
+
+/** What the body does as it goes: a move of a way of the chase, or falling off the edge. */
+export type BodyMove = Exclude<MoveKind, 'run'> | 'fall';
 
 /** A stand: a station of the approach, a stand of the street, or a spot in the arcade. */
 export type Stand = number | Wading | ArcadeStand;
@@ -57,6 +67,17 @@ const WADE = { speed: 80, turn: 1.8 } as const;
 const PACE = 20;
 const STRIDE = 6;
 const BOB = 0.28;
+/** Seconds of the feet's steps on a way of the chase (a run covers a stride in a few). */
+const SLICE = 1 / 240;
+/** Seconds the eyes take to come down and up again on landing from a move, and how far down. */
+const LANDING = { seconds: 0.45, down: 0.42 } as const;
+
+/** How far the eyes are down, `t` seconds after landing: quickly down, then slowly up. */
+export const landingDip = (t: number) => {
+	if (!(t >= 0 && t < LANDING.seconds)) return 0;
+	const k = t / LANDING.seconds;
+	return -LANDING.down * Math.sin(Math.PI * Math.sqrt(k)) * (1 - k * 0.3);
+};
 /** The longest the walk home to the harbour takes, however far out you are (skipping, say). */
 const HOMEWARD = 8;
 
@@ -125,6 +146,10 @@ export class Walker {
 	private riding = 0;
 	/** Seconds into the fall, while falling off the edge past the shutter. */
 	private falling = 0;
+	/** Which stretch of the way being run the feet are on. */
+	private stretch = 0;
+	/** Seconds since the feet came down from a move (the eyes dip and come up again). */
+	private landed = Infinity;
 
 	readonly stance: Machine<Stance, StanceInput>;
 
@@ -141,6 +166,8 @@ export class Walker {
 			reduced: () => boolean;
 			/** Where a point of the way up the wrecked car is now, carried as it comes down. */
 			onCar?: (at: Vec3Tuple) => Vec3Tuple;
+			/** The body does something as it goes, taking so long: vaults, leaps, falls. */
+			move?: (move: BodyMove, seconds?: number) => void;
 		}
 	) {
 		const speeds = { walk: PACE, run: RUN_PACE, ride: PACE };
@@ -203,6 +230,7 @@ export class Walker {
 							}
 							// off the edge: the eyes go where the fall takes them
 							if (this.station === 'falling') {
+								if (this.falling === 0) this.world.move?.('fall');
 								this.falling += delta;
 								this.sent = undefined;
 								this.ground = undefined;
@@ -349,24 +377,65 @@ export class Walker {
 			if (this.ground !== ground) this.putAt(ground, from ?? goal);
 			else if (from && feet.node !== from) this.putAt(ground, from);
 			this.sent = stand;
+			this.stretch = -1;
 			feet.go(goal, run, via);
 		}
 		this.ground = ground;
-		if (stand !== undefined) feet.rate = this.world.reduced() ? 4 : 1;
+		const reduced = this.world.reduced();
+		const word = typeof stand === 'string' && isRun(stand) ? stand.slice('run:'.length) : undefined;
 		const [moving, before] = [feet.target !== undefined, feet.walked];
-		feet.step(delta);
+		if (word && moving) {
+			// through a move the feet slow to its time, so the body goes over the thing as they do:
+			// in slices, so the slowing starts where the move does, not a step past it
+			const rates = stretchRates(word);
+			for (let left = delta; left > 1e-9; left -= SLICE) {
+				feet.rate = (rates[Math.max(0, this.stretch)] ?? 1) * (reduced ? 4 : 1);
+				feet.step(Math.min(SLICE, left));
+				this.moving(word, feet.at);
+			}
+		} else {
+			if (stand !== undefined) feet.rate = reduced ? 4 : 1;
+			feet.step(delta);
+		}
+		this.landed += delta;
 		// up the wrecked car as it falls: the feet go with its floor
 		const at = stand === `run:${WRECK_WAY}` ? (this.world.onCar?.(feet.at) ?? feet.at) : feet.at;
 		const steps = feet.walked / STRIDE;
 		if (Math.floor(steps) !== Math.floor(before / STRIDE)) this.world.step();
-		const bob = moving && !this.world.reduced() ? Math.abs(Math.sin(steps * Math.PI)) * BOB : 0;
-		const eyes: Vec3Tuple = [at[0], at[1] + over + bob, at[2]];
+		const parkour =
+			word && moving && !reduced ? parkourAt(word, feet.at, Math.max(0, this.stretch)) : undefined;
+		const bob =
+			moving && !reduced && !parkour?.move ? Math.abs(Math.sin(steps * Math.PI)) * BOB : 0;
+		const dip = reduced ? 0 : landingDip(this.landed);
+		const eyes: Vec3Tuple = [at[0], at[1] + over + bob + (parkour?.lift ?? 0) + dip, at[2]];
 		const [dx, dz] = [Math.sin(feet.heading), Math.cos(feet.heading)];
+		// coming down, the head nods with the knees
+		const ahead: Pose = {
+			position: eyes,
+			target: [eyes[0] + dx * 40, eyes[1] + 1.5 + dip * 12, eyes[2] + dz * 40]
+		};
 		const wanted: Pose = moving
-			? { position: eyes, target: [eyes[0] + dx * 40, eyes[1] + 1.5, eyes[2] + dz * 40] }
+			? parkour?.look && parkour.weight > 0
+				? towards(ahead, parkour.look, parkour.weight)
+				: ahead
 			: there(eyes);
 		this.follow({ ...wanted, position: eyes }, delta);
 		return !moving;
+	};
+
+	/**
+	 * On a way of the chase: on coming to a new stretch of it, a move begun there is told (with
+	 * its time), and one just over lands you.
+	 */
+	private moving = (word: string, at: Vec3Tuple) => {
+		const now = stretchAt(word, at, Math.max(0, this.stretch));
+		if (now === this.stretch) return;
+		const was = this.stretch < 0 ? undefined : moveOn(word, this.stretch);
+		// every move begun since, even on a stretch passed over within one step
+		const begun = (PARKOUR[word] ?? []).filter((m) => m.at > this.stretch && m.at <= now);
+		this.stretch = now;
+		if (was && moveOn(word, now) !== was && LANDS.has(was.kind)) this.landed = 0;
+		for (const move of begun) this.world.move?.(move.kind, move.seconds);
 	};
 
 	/** The eyes are where the feet put them; only the head comes round, never faster than a head does. */

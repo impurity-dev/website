@@ -243,8 +243,14 @@ const deck = (): Solid[] => {
 
 const key = (x: number, y: number, z: number) => ((x + 256) * 512 + (y + 256)) * 512 + (z + 256);
 
-/** The solids as the voxels that can be seen of them: those with a face open to the air. */
-const voxels = (solids: readonly Solid[]): ArmVoxel[] => {
+/**
+ * The solids as the voxels that can be seen of them: those with a face open to the air. `along`
+ * says how far along the limb each is, from where it is first built.
+ */
+const voxels = (
+	solids: readonly Solid[],
+	along: (at: Vec3Tuple) => number = ([, , z]) => (z - ELBOW) / (FINGERTIPS - ELBOW)
+): ArmVoxel[] => {
 	const filled = new Map<number, { cell: Vec3Tuple; at: Vec3Tuple; of: Paint }>();
 	for (const solid of solids) {
 		const [x0, y0, z0] = solid.low.map((v) => Math.floor(v * DETAIL));
@@ -282,7 +288,7 @@ const voxels = (solids: readonly Solid[]): ArmVoxel[] => {
 			colour: of.glow ? of.colour : (of.colour.map((c) => c * grain) as Vec3Tuple),
 			open: Math.max(0, Math.min(1, (26 - round) / 14)),
 			glow: !!of.glow,
-			along: Math.max(0, Math.min(1, (at[2] - ELBOW) / (FINGERTIPS - ELBOW)))
+			along: Math.max(0, Math.min(1, along(at)))
 		});
 	}
 	return out;
@@ -300,5 +306,92 @@ export const armVoxels = (side: Side): ArmParts => {
 	return {
 		forearm: voxels([...sleeve().map(mirror), ...deck()]),
 		hand: voxels(hand().map(mirror))
+	};
+};
+
+/**
+ * The legs, each in three parts from its own joint (`z` down the bone, `y` to the front, the
+ * kneecap's side and the top of the foot; `x` out to the right, as the arms): the thigh from the
+ * hip, the shin from the knee, the boot from the ankle. Seen only in a vault, a leap, a landing.
+ */
+export const THIGH = 60;
+export const SHIN = 58;
+
+export type LegParts = { thigh: ArmVoxel[]; shin: ArmVoxel[]; boot: ArmVoxel[] };
+
+const TROUSER = paint(0.09, 0.1, 0.11);
+const TROUSER_SEAM = paint(0.045, 0.05, 0.058);
+const SOLE = paint(0.03, 0.03, 0.035);
+const LEATHER = paint(0.12, 0.08, 0.06);
+
+/** The thigh of a right leg: cargo trousers, a pocket on the outside, a seam down it. */
+const thigh = (): Solid[] => [
+	cut(
+		limb([0, 0, -6], [0, 0.5, THIGH], 11.5, 9.5, (along, around) =>
+			Math.abs(around) < 0.08 || Math.sin(along * 30 + around) > 0.92 ? TROUSER_SEAM : TROUSER
+		),
+		-14,
+		THIGH
+	),
+	box([8, -5, 22], [12, 5, 40], TROUSER_SEAM, 1.5),
+	box([11, -4, 23], [12.6, 4, 26], STRAP),
+	// a holster strap round it, buckled
+	cut(limb([0, 0, 8], [0, 0, 16], 12, 11.6, STRAP), 10, 14),
+	box([-2, 10.5, 10.5], [2, 12.6, 13.5], BUCKLE)
+];
+
+/** The shin of a right leg: the trousers over the knee, an armoured pad on it, into the boot. */
+const shin = (): Solid[] => [
+	limb([0, 0, -7], [0, 0, 4], 9.8, 9.6, TROUSER),
+	limb([0, 0, 0], [0, 0, SHIN - 8], 9.2, 7.6, (along, around) =>
+		Math.sin(along * 26 + around * 2) > 0.9 ? TROUSER_SEAM : TROUSER
+	),
+	// the knee pad, plated, a lit seam across it
+	box([-6.5, 6, -6], [6.5, 11, 12], PLATE, 3),
+	box([-5, 10.6, 2], [5, 11.6, 3.2], GREEN),
+	box([-6, 6.5, 13], [6, 9, 16], CASE_DARK),
+	// the boot's leg, laced up the shin
+	cut(
+		limb([0, 0, SHIN - 16], [0, 0, SHIN + 2], 8.4, 8.4, (along, around) =>
+			along < 0.08
+				? CYAN
+				: around > 1.1 && around < 2 && Math.sin(along * 40) > 0.4
+					? STITCH
+					: LEATHER
+		),
+		SHIN - 16,
+		SHIN + 2
+	)
+];
+
+/** The boot of a right foot, from the ankle: a heavy sole, a capped toe, its lacing. */
+const boot = (): Solid[] => [
+	limb([0, 0, -3], [0, -1, 4], 8.6, 8.4, LEATHER),
+	box([-6.5, -5, -6], [6.5, 4.5, 20], LEATHER, 3),
+	box([-6, -3, 18], [6, 3.2, 25], PLATE, 3.5),
+	box([-7, -9, -7], [7, -5, 26], SOLE, 3),
+	box([-7.2, -7.4, -7.2], [7.2, -6.8, 26.2], STRAP),
+	// the laces up the top of the foot
+	...[2, 6, 10, 14].map((z) => box([-3.5, 4.2, z], [3.5, 5.2, z + 1.4], STITCH))
+];
+
+/** A solid narrowed across its length (`x`, `y`) by `k`, as long as it was. */
+const slim = (solid: Solid, k: number): Solid => ({
+	low: [solid.low[0] * k, solid.low[1] * k, solid.low[2]],
+	high: [solid.high[0] * k, solid.high[1] * k, solid.high[2]],
+	at: ([x, y, z]) => solid.at([x / k, y / k, z])
+});
+
+/** How much narrower the legs are than they are drawn above: they are seen close, and big. */
+const LEG_SLIM = 0.58;
+
+/** One leg's voxels, in its three parts. The left is the right mirrored. */
+export const legVoxels = (side: Side): LegParts => {
+	const of = (solids: Solid[]) =>
+		solids.map((solid) => slim(side === 'left' ? mirror(solid) : solid, LEG_SLIM));
+	return {
+		thigh: voxels(of(thigh()), ([, , z]) => (z / THIGH) * 0.45),
+		shin: voxels(of(shin()), ([, , z]) => 0.45 + (z / SHIN) * 0.4),
+		boot: voxels(of(boot()), ([, , z]) => 0.85 + ((z + 7) / 33) * 0.15)
 	};
 };

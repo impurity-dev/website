@@ -41,6 +41,8 @@ export type Body = {
 	raised: number;
 	/** What the arms are doing, and where an aimed act points (a direction from the eyes). */
 	act?: { left: ArmMove; right: ArmMove; aim: Vec3Tuple };
+	/** Off the ground: -1 falling hard .. 1 rising fast (0 on the ground). */
+	air?: number;
 };
 
 export const RUNNING = 1.6;
@@ -187,6 +189,19 @@ const acted = ({ forearm, hand }: ArmParts, move: ArmMove, aim: Vec3Tuple): ArmP
 	return { forearm: moved, hand: aimed(origin, bentZ, bentY) };
 };
 
+/** Off the ground: rising, the arms come up a little; falling, they are flung out wide. */
+export const aloft = (side: Side, air: number): ArmMove => {
+	const way = side === 'left' ? -1 : 1;
+	const [fall, rise] = [Math.max(0, -air), Math.max(0, air)];
+	return {
+		shift: [way * 0.16 * fall, 0.12 * fall + 0.05 * rise, -0.04 * fall],
+		turn: [way * 0.7 * fall, 0.25 * fall + 0.2 * rise],
+		aim: 0,
+		face: 0,
+		flex: -0.25 * fall
+	};
+};
+
 export const armPose = (side: Side, body: Body): ArmParts => {
 	let pose = resting(side, body);
 	const raised = ease(Math.max(-0.15, Math.min(1.15, body.raised)));
@@ -194,6 +209,7 @@ export const armPose = (side: Side, body: Body): ArmParts => {
 		const to = reading(side, body);
 		pose = raised === 1 ? to : blend(pose, to, raised);
 	}
+	if (body.air) pose = acted(pose, aloft(side, body.air), [0, 0, 1]);
 	return body.act ? acted(pose, body.act[side], body.act.aim) : pose;
 };
 

@@ -12,7 +12,8 @@ flowchart LR
 
 - The camera is your eyes everywhere.
 - **Arms and a wrist deck (owner, 2026-12-08):** detailed voxel arms that move as you walk, as in a
-  shooter; no other body. On the left one a screen where your assistant talks to you and the menu
+  shooter; legs only when they do something (a vault, a leap, a drop, a slide, a climb; owner,
+  2026-12-09), and the arms go with them. On the left one a screen where your assistant talks to you and the menu
   also is, brought up and let down by typing. Never named after another game's.
 - **They are built in (owner, 2026-12-09):** in the deck's green, not the world's cyan, then the
   deck boots. The deck is small and set into the forearm, showing the terminal and the channel

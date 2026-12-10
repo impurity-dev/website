@@ -1,4 +1,4 @@
-# Your arms and the wrist deck
+# Your body and the wrist deck
 
 [Documents](../README.md) · Design: [first person](../DESIGN.md#first-person-played-by-typing) ·
 States: [machines/view.md](../machines/view.md#wrist-the-deck-on-your-arm-kitwristdeckts)
@@ -8,9 +8,10 @@ flowchart LR
   typed["lookat / lookaway, Esc, click"] -->|"wrist.look, wrist.away"| deck["WristDeck<br/>kit/wrist"]
   term["Terminal.svelte"] -->|terminal.printed| deck
   story["channel messages"] -->|"hear (in the speaker's colour)"| deck
-  deck -->|wrist.changed| arms["ViewArms<br/>engine/viewmodel"]
+  deck -->|wrist.changed| arms["ViewBody<br/>engine/viewmodel"]
   cues["cues.ts, ARM_DEEDS, zap"] -->|"act: fire, spray, strike, guard, reel, reach, work"| arms
   presence["ArmsPresence<br/>forming, booting, on"] --> arms
+  walker["Walker: a move begins<br/>(PARKOUR, visit/street/moves.ts)"] -->|"move + its seconds: vault, leap, drop, swing, fall"| legs["LegActor"] -->|"began: the arms' act"| arms
   arms -->|"matrix3d, power, emitter, shot"| screen["WristScreen + Visor"]
   deck --> screen
 ```
@@ -19,12 +20,14 @@ flowchart LR
 
 | File                           | Holds                                                             |
 | ------------------------------ | ----------------------------------------------------------------- |
-| `engine/viewmodel/model.ts`    | Forearm and hand of each arm as voxels; the bracer, `EMITTER`     |
+| `engine/viewmodel/model.ts`    | Forearm, hand, thigh, shin, boot as voxels; the bracer, `EMITTER` |
 | `engine/viewmodel/pose.ts`     | Own lens, rest, drift, wrist bend, held up, acts; page points     |
 | `engine/viewmodel/acts.ts`     | What the arms do (`ArmActor`, a machine), sampled per arm         |
+| `engine/viewmodel/legs.ts`     | Leg stances, the two-bone knee, `LegActor` (a machine), `legSeen` |
 | `engine/viewmodel/form.ts`     | Build-in and boot timing, mirrored by the shaders                 |
 | `engine/viewmodel/presence.ts` | The arms' machine: `unseen`, `hidden`, `forming`, `booting`, `on` |
-| `engine/viewmodel/arms.ts`     | Four meshes, the walk, the lift spring, the acts per frame        |
+| `engine/viewmodel/body.ts`     | Arm and leg meshes, the walk, the lift spring, acts and moves     |
+| `visit/street/moves.ts`        | `PARKOUR` (moves placed by hand), their time, the eyes' path      |
 | `engine/shaders/wgsl/arms.*`   | View-space placement, own light, the build, lamps, the shot flare |
 | `app/world/cues.ts`            | Which event or deed has the arms do what (`arm`, `ARM_DEEDS`)     |
 | `kit/wrist/`                   | The deck's machine, its feed, messages and screen                 |
@@ -50,7 +53,21 @@ flowchart LR
   jump or being put somewhere swings nothing.
 - Hidden on trips, the warp in and the arrival cinematic. With no 3D world, `lookat` shows the
   screen as a panel.
-- Less motion: no swing, breath, drift, trail or build; acts at `REDUCED`; the deck simply on.
+- Less motion: no swing, breath, drift, trail or build; acts at `REDUCED`; no leg moves; the
+  deck simply on.
+- **Moves** are placed by hand in `PARKOUR`, each over a thing seen ahead (`over`): a ticket
+  gate, the fence, the car's nose, the wire over the stall. Never guessed from how a way rises:
+  a stair is run (owner, 2026-12-10). A move starts right in front of its thing.
+- **A move takes its own `seconds`:** the feet slow to it (`stretchRates`, stepped in slices so
+  the slowing starts where the move does), and the legs and arms are played to fit, so all go
+  over the thing together. `runSeconds` counts it, so the story and the feet agree.
+- The walker tells a move once, with its time. A move waits until the one under way is
+  `LEG_HOLD` (40%) in; the latest asked for goes next; `fall` cuts in at once. The arms start
+  their act when the legs start, unless doing something typed.
+- `swing` (owner, 2026-12-10): the right hand up on the ring, the left out, legs out ahead
+  through the arc.
+- The legs are drawn only while a move is seen (`legShown`): never standing, never falling (the
+  arms are flung out `aloft` instead).
 
 ## Gotchas
 
@@ -66,4 +83,4 @@ flowchart LR
 
 ## Not built
 
-- Legs, and the arms in leaps and falls (plan: phase 2).
+- Fights in the chase legs (plan: phase 3); a gloomier alley (phase 4).

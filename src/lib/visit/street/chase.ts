@@ -10,7 +10,7 @@
  */
 import { GATE, RAIL, STANDS, STREET_FEET, WIDER } from './layout';
 import { GANTRY } from './quarter';
-import { between, CONCOURSE, GATES, STATION_FEET } from './station';
+import { between, CONCOURSE, FENCE, GATE_TOP, GATES, STATION_FEET } from './station';
 import { TRAIN, TRAIN_DECK, TRAIN_FLOOR, WRECK } from './train';
 
 /** A point of a way: across, along, and how far the feet are lifted there. */
@@ -226,19 +226,20 @@ export const LEGS: readonly Leg[] = [
 		from: PLATFORM,
 		to: CHASE_EDGE,
 		ways: {
-			// over the ticket gates (up onto one and along its top) and down the stairs
+			// up to a ticket gate, a vault onto its top, off its far end toward the stairs, and down them
 			stairs: [
-				[GATES.units[1], GATES.s + GATES.long + 0.65, UP + 2],
-				[GATES.units[1], GATES.s - GATES.long - 0.35, UP + 2],
+				[GATES.units[1], GATES.s + GATES.long + 1.15, UP],
+				[GATES.units[1], GATES.s, UP + GATE_TOP],
+				[FENCE.u0 - 0.9, GATES.s - GATES.long - 0.35, UP],
 				STAIRTOP,
 				STAIRFOOT
 			],
-			// along the platform, over the fence at its back, and down onto the road
+			// along the platform to the fence at its back, a vault over it, and the drop to the road
 			jump: [
 				[-1.5, CONCOURSE, UP],
-				[0, GATES.s - 0.8, UP + 1.5],
-				[0, GATES.s - 2.6, UP + 2.4],
-				[0, 11, 0]
+				[0, FENCE.s + 1.45, UP],
+				[0, FENCE.s - 0.25, UP + FENCE.top + 0.15],
+				[0, 13, 0]
 			]
 		},
 		tools: {
@@ -282,13 +283,6 @@ export const LEG_SECONDS = 14;
 export const STRUCK_SECONDS = 0.9;
 
 /** How long the way named `word` takes to run, at a run. */
-export const runSeconds = (word: string) => {
-	const marks = RUNS[word];
-	let length = 0;
-	for (let i = 1; i < marks.length; i++)
-		length += Math.hypot(marks[i][0] - marks[i - 1][0], marks[i][1] - marks[i - 1][1]);
-	return length / RUN_PACE;
-};
 
 /** The leg played at `beat`, if it is one. */
 export const legOf = (beat: string | undefined) => LEGS.find((l) => l.id === beat);

@@ -38,7 +38,13 @@ foot.
 
 ## The head
 
-- No body but your arms ([wrist](wrist.md)). One lens per screen shape (`LENS`), a fixed tip (`FRAMING`): opening the log
+- No body but your arms, and legs in a move ([wrist](wrist.md)); the chase ways' moves come from
+  `visit/street/moves.ts`.
+- **The eyes in a move** (`parkourAt`, pure): running, the next move's thing draws the eyes
+  within `LOOK_AHEAD`; in it, they ride its own path over the feet's straight line (`liftIn`:
+  a vault up early, a leap's arc, a drop that hangs then falls, a slide low) and look where it
+  lands; landing, they dip and come up (`landingDip`). No step bob in a move.
+- Clearance lets a vault's straight line pass the thing it vaults, nothing else. One lens per screen shape (`LENS`), a fixed tip (`FRAMING`): opening the log
   moves nothing. Drag turns the head; typing or setting off faces it ahead.
 - `engine/cameras/head.ts` (pure): turns first, never jumps. Places keep eyes at `EYE`, with short
   `step` words within `ROAM`.

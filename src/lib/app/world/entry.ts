@@ -41,7 +41,7 @@ import {
 import { TUTORIAL } from '$lib/visit/story';
 import type { Pose } from '$lib/engine/cameras/director';
 import { BASE_FOV, INTERCEPT } from '$lib/engine/scene/transition';
-import { ViewArms, type DeckPower } from '$lib/engine/viewmodel/arms';
+import { ViewBody, type DeckPower } from '$lib/engine/viewmodel/body';
 import type { ArmActName } from '$lib/engine/viewmodel/acts';
 import { ARM_DEEDS } from './cues';
 import { ontoCorners } from '$lib/engine/viewmodel/pose';
@@ -115,7 +115,7 @@ export class EntryController extends Controller {
 	private camera: CameraController | undefined;
 	private rendering: RenderingManager | undefined;
 	private hunt: Hunt | undefined;
-	private arms: ViewArms | undefined;
+	private body: ViewBody | undefined;
 	private readonly onWrist: WristListener;
 	/** Held up, asked for before the world was built. */
 	private reading = false;
@@ -170,7 +170,9 @@ export class EntryController extends Controller {
 		onCar: (at) => {
 			const train = this.street?.train;
 			return train?.run === 'wrecking' ? onFallingCar(at, train.tilt) : at;
-		}
+		},
+		// over what is vaulted, leapt, fallen from: legs and arms
+		move: (move, seconds) => this.body?.move(move, seconds)
 	});
 
 	/** Where the visitor stands while the camera rests: inside `resting`, so only then. */
@@ -260,9 +262,9 @@ export class EntryController extends Controller {
 		this.hunt = new Hunt({ scene, shaders });
 		this.disposable.add(this.hunt);
 		this.hush();
-		this.arms = new ViewArms({ scene, shaders });
-		this.arms.raise(this.reading);
-		this.disposable.add(this.arms);
+		this.body = new ViewBody({ scene, shaders });
+		this.body.raise(this.reading);
+		this.disposable.add(this.body);
 		this.traveller = new Traveller(
 			{ scene, shaders },
 			{
@@ -310,7 +312,7 @@ export class EntryController extends Controller {
 	gesture = (name: GestureName) => this.head.gesture(name);
 
 	/** Do something with your arms. */
-	armAct = (name: ArmActName) => this.arms?.act(name);
+	armAct = (name: ArmActName) => this.body?.act(name);
 
 	/** Something done to a thing where you are: the realm shows it, and your arms do it. */
 	acted = (deed: { verb: string; thing: string; detail?: number }) => {
@@ -338,7 +340,7 @@ export class EntryController extends Controller {
 			const seen = worldToScreen(this.view(this.camera.fov), target.at);
 			if (seen.depth > 0) at = [(seen.at[0] + 1) / 2, (1 - seen.at[1]) / 2];
 		}
-		this.arms?.act(this.firing++ ? 'spray' : 'fire', at);
+		this.body?.act(this.firing++ ? 'spray' : 'fire', at);
 	};
 
 	/** The turned as processes, as they are now. */
@@ -541,14 +543,16 @@ export class EntryController extends Controller {
 	/** The wrist deck is to be held up, or let down. */
 	wrist = (up: boolean) => {
 		this.reading = up;
-		this.arms?.raise(up);
+		this.body?.raise(up);
 	};
 
 	/** One frame of your own arms, and where that puts the deck's screen. */
 	private handle = (delta: number) => {
 		const camera = this.camera!;
-		const { yaw, pitch } = bearing(camera.pose());
-		const view = this.arms?.update(delta, {
+		const pose = camera.pose();
+		const { yaw, pitch } = bearing(pose);
+		const view = this.body?.update(delta, {
+			eye: pose.position[1],
 			width: this.canvas.clientWidth,
 			height: this.canvas.clientHeight,
 			walked: this.walker.walked + avatar.walked,
@@ -658,7 +662,7 @@ export class EntryController extends Controller {
 		this.camera.setFov(this.hub.fov ?? BASE_FOV);
 		if (!this.mode.is('cinematic')) this.mode.go('cinematic');
 		// a new visit: your arms are built in whole again once it is over
-		this.arms?.reset();
+		this.body?.reset();
 		this.arrival = { elapsed: 0, reduced, onEnd };
 		this.advanceArrival(0);
 	};
@@ -775,7 +779,7 @@ export class EntryController extends Controller {
 		this.camera = undefined;
 		this.current = undefined;
 		this.hunt = undefined;
-		this.arms = undefined;
+		this.body = undefined;
 		this.traveller = undefined;
 		this.hub = undefined;
 		if (!this.mode.is('resting')) this.mode.go('resting');

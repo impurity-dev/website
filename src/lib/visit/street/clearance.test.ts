@@ -3,10 +3,12 @@ import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { Material } from '$lib/engine/voxels/town';
 import { BODY, clipsOf, type Solid } from '$lib/test/clearance';
 import { SPAN } from './alive';
-import { LEGS } from './chase';
+import { LEGS, RUNS } from './chase';
+import { PARKOUR } from './moves';
 import { inWay } from './clearance';
 import { STREET_LAYOUT } from './stands';
 import { ACROSS, AXIS, EYES, MOUTH, RAIL, streetBlocks, streetPoint, WIDER } from './street';
+import { STREET_FEET } from './layout';
 
 /** Hidden until they strike, or carried by the shader where the way does not run (the train). */
 const AWAY = new Set<number>([
@@ -38,6 +40,21 @@ const toGrid = ([x, y, z]: Vec3Tuple): Vec3Tuple => {
 /** The arches under the line, gone by the time any way of leg 4 is run (`SPAN`). */
 const fallen = ({ at }: Solid) =>
 	Math.abs(at[2] - RAIL.s) < SPAN.half + 0.1 && at[0] > SPAN.u0 && at[0] < SPAN.u1;
+/**
+ * What a vault goes over: the feet are carried on a straight line from its start up to its top,
+ * but the body over it on an arc (`liftIn`), so the thing vaulted (under the top, between the
+ * two) is no clip; nothing else is let pass.
+ */
+const vaulted = (word: string, { at, size }: Solid) =>
+	(PARKOUR[word] ?? [])
+		.filter((m) => m.kind === 'vault')
+		.some((m) => {
+			const [a, b] = [RUNS[word][m.at], RUNS[word][m.at + 1]];
+			const within = (k: 0 | 1, v: number) =>
+				v >= Math.min(a[k], b[k]) - 0.6 && v <= Math.max(a[k], b[k]) + 0.6;
+			const top = STREET_FEET + (b[2] ?? 0);
+			return within(0, at[0]) && within(1, at[2]) && at[1] + size / 2 <= top + 0.5;
+		});
 const LEG4 = new Set([...Object.keys(LEGS[3].ways), ...Object.keys(LEGS[3].tools ?? {})]);
 
 describe('the room to walk the street', () => {
@@ -49,7 +66,8 @@ describe('the room to walk the street', () => {
 			{
 				local: toGrid,
 				skip: (hop, solid) =>
-					[hop.from, hop.to].some((id) => LEG4.has(id.slice(4))) && fallen(solid)
+					([hop.from, hop.to].some((id) => LEG4.has(id.slice(4))) && fallen(solid)) ||
+					[hop.from, hop.to].some((id) => id.startsWith('run:') && vaulted(id.slice(4), solid))
 			}
 		);
 		expect(clips).toEqual([]);

@@ -17,7 +17,29 @@ FPS arms that move as you walk.
       train and the harbour were captured).
 - [ ] Watch the walk in motion: only stills were taken.
 
-- [ ] Phase 2: legs and parkour; the arms in leaps and falls.
+- [x] Phase 2: legs and parkour; the arms in leaps and falls.
+  - Built: `visit/street/moves.ts` (each stretch of a way: run, vault, climb, leap, drop,
+    slide; `MARKED` for the car's leap and the slide under it), the walker telling each move
+    once (`move` in its world) and `fall`; voxel legs (`legVoxels`, thigh/shin/boot, slimmed);
+    `engine/viewmodel/legs.ts` (stances, two-bone knee, `LegActor`); arm acts `vault`, `leap`,
+    `drop`, `slide`, `climb`; `aloft` (arms out wide falling); `ViewArms` is now `ViewBody`
+    (`body.ts`). Tests for each; `pnpm check` clean.
+  - Done 2026-12-10: a move waits until the one under way is `LEG_HOLD` (40%) in, the latest
+    asked going next, `fall` at once; the arms' act starts when the legs' move begins
+    (`LegActor.began`); the drop's arms lifted less. Planted bugs (5), a walker test on `swing`
+    (a drop over several stretches told once), docs (`features/wrist.md`, `movement.md`,
+    `machines/view.md`, `DESIGN.md`). `pnpm format`, `lint`, `check`, `test` clean.
+  - Captured (screencast, 1600x900 and 390x780): `train` (leap), `stairs` (vault then drop: the
+    vault now shows), `jump`, and the fall off the edge. Not captured: `gates` (needs the token).
+  - Seen: the legs show only as knee tops at the bottom edge in a leap, vault or drop; on a
+    phone they are bigger and sit over the arms. For the owner to judge.
+  - Owner (2026-12-10): arms great; the camera to be more cinematic and true in parkour; legs
+    only over something seen ahead. Done: moves placed by hand over real things (`PARKOUR`),
+    each with its own time (the feet slow to it), the eyes on the move's path, looking at the
+    thing ahead and where it lands, a dip on landing; `swing` its own move; stairs are run.
+  - The gantry's slide is gone: nothing low stands on that way (the car hangs 7 m to the side,
+    high at that end). Ask the owner whether to put something there to slide under.
+  - **Checkpoint 2 passed (owner, 2026-12-10: "looks good for now").**
 - [ ] Phase 3: two more chase legs, a fight in every leg (shoot, strike, ambush, swarm).
 - [ ] Phase 4: a refined, gloomier alley and an amped chase.
 - [ ] Owner judges each phase from its captures before the next.
