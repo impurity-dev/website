@@ -1,0 +1,147 @@
+/**
+ * A fight in a leg of the chase (docs/machines/watcher-and-fight.md): one of those after you
+ * comes for you, and the deck can put it down in time. It waits for its moment on the leg's
+ * clock (the wall's), comes (a husk is picked and gets ready; from here it is on the world's
+ * clock, which the story puts back to full speed), and is open for its window: killed in it, it is
+ * over; let the window run out and it has you (signal lost, never below the floor); run on (`cd`)
+ * and you are gone before it lands. Never against a clock under reduced motion: there it is
+ * evaded as it begins. Pure: the story says what it means, the world shows it.
+ */
+import { Machine } from '$lib/core/machine';
+import { POUNCE, RUSH } from '$lib/visit/street';
+
+/**
+ * The kinds of fight. A pounce: one leaps at you, and `sudo kill <pid>` takes it in the air. A
+ * strike: one gets inside your reach, and `strike` (the right hand) throws it back. A swarm: they
+ * all come at once, and only `sudo pkill husk` takes them. An ambush is several at once, slowed.
+ */
+export type FightKind = 'pounce' | 'strike' | 'swarm';
+
+/**
+ * A fight of a leg: its kind, seconds into the leg (on the wall's clock), what is seen as it
+ * comes, and how fast the world runs while it is on (an ambush slows it; else full speed).
+ */
+export type FightSpec = { kind: FightKind; at: number; coming: string; slow?: number };
+
+export type FightState = 'waiting' | 'coming' | 'open' | 'killed' | 'struck' | 'evaded';
+
+export type FightEvent =
+	/** Time passing: on the world's clock (`dt`, which may be slowed) and the wall's. */
+	| { type: 'tick'; dt: number; wall: number }
+	/** One of them killed (by its place among the processes); `many`: all at once (`pkill`). */
+	| { type: 'killed'; slot: number; many?: boolean }
+	/** One in your reach struck with the right hand. */
+	| { type: 'smote'; slot: number }
+	/** You ran on: whatever was coming lands where you were. */
+	| { type: 'left' };
+
+/** The one it is, once picked: its place among the processes, and its PID (what to kill). */
+export type Fighter = { slot: number; pid: number };
+
+/** Seconds each part of a fight takes, by kind: getting ready, then the window. */
+export const FIGHT_SECONDS: Readonly<Record<FightKind, { coming: number; open: number }>> = {
+	pounce: { coming: POUNCE.crouch, open: POUNCE.flight },
+	strike: { coming: RUSH.close, open: 1.6 },
+	swarm: { coming: 1, open: 3.5 }
+};
+
+/** What to type to end each kind of fight, for the one it is. */
+const WORDS: Readonly<Record<FightKind, (pid: number) => string>> = {
+	pounce: (pid) => `sudo kill ${pid}`,
+	strike: () => 'strike',
+	swarm: () => 'sudo pkill husk'
+};
+
+export class Fight {
+	readonly machine: Machine<FightState, FightEvent>;
+	/** Seconds into the leg, on the wall's clock (the world is slowed while ways are offered). */
+	private clock = 0;
+	/** Seconds into what it is doing now. */
+	private since = 0;
+	fighter: Fighter | undefined;
+
+	constructor(
+		readonly spec: FightSpec,
+		private readonly world: {
+			/** The one to come for you now, if any of them can. */
+			pick: () => Fighter | undefined;
+			/** Whether anything runs against a clock (not under reduced motion). */
+			clocked: () => boolean;
+		}
+	) {
+		const seconds = FIGHT_SECONDS[spec.kind];
+		const over = { to: [] as FightState[] };
+		this.machine = new Machine<FightState, FightEvent>({
+			id: `fight:${spec.kind}`,
+			initial: 'waiting',
+			states: {
+				waiting: {
+					to: ['coming', 'evaded'],
+					on: {
+						tick: ({ wall }) => {
+							this.clock += wall;
+							if (this.clock < spec.at) return;
+							if (!this.world.clocked()) return 'evaded';
+							this.fighter = this.world.pick();
+							return this.fighter ? 'coming' : undefined;
+						},
+						left: () => 'evaded'
+					}
+				},
+				coming: {
+					to: ['open', 'killed', 'evaded'],
+					enter: () => (this.since = 0),
+					on: {
+						tick: ({ dt }) => ((this.since += dt) >= seconds.coming ? 'open' : undefined),
+						killed: (e) => (this.ends(e) ? 'killed' : undefined),
+						smote: ({ slot }) =>
+							spec.kind === 'strike' && slot === this.fighter?.slot && this.machine.is('open')
+								? 'killed'
+								: undefined,
+						left: () => 'evaded'
+					}
+				},
+				open: {
+					to: ['killed', 'struck', 'evaded'],
+					enter: () => (this.since = 0),
+					on: {
+						tick: ({ dt }) => ((this.since += dt) >= seconds.open ? 'struck' : undefined),
+						killed: (e) => (this.ends(e) ? 'killed' : undefined),
+						smote: ({ slot }) =>
+							spec.kind === 'strike' && slot === this.fighter?.slot && this.machine.is('open')
+								? 'killed'
+								: undefined,
+						left: () => 'evaded'
+					}
+				},
+				killed: over,
+				struck: over,
+				evaded: over
+			}
+		});
+		this.machine.start();
+	}
+
+	/** Seconds left in its window, and how long the window is (only while open). */
+	get window(): { left: number; seconds: number } | undefined {
+		if (!this.machine.is('open')) return undefined;
+		const { open } = FIGHT_SECONDS[this.spec.kind];
+		return { left: Math.max(0, open - this.since), seconds: open };
+	}
+
+	/** Coming or open: it can still be killed, or still have you. */
+	get live() {
+		return this.machine.is('coming', 'open');
+	}
+
+	/** What to type to put it down. */
+	get word() {
+		return this.fighter ? WORDS[this.spec.kind](this.fighter.pid) : undefined;
+	}
+
+	/** Whether a kill puts this fight down: a swarm only all at once; the rest, the one it is. */
+	private ends = ({ slot, many }: { slot: number; many?: boolean }) =>
+		this.spec.kind === 'swarm' ? !!many : slot === this.fighter?.slot;
+
+	send = (event: FightEvent) => this.machine.send(event);
+}

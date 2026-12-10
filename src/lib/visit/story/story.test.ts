@@ -28,6 +28,7 @@ import {
 	secondsTo,
 	STRUCK_SECONDS
 } from '$lib/visit/street';
+import { FIGHT_SECONDS } from './fight';
 import { Story, type StoryFact } from './story';
 import { ESPRESSO_FACTS, NOODLE_FACTS } from '$lib/visit/street';
 import type { ArcadeState as Floor } from '$lib/visit/arcade';
@@ -497,20 +498,25 @@ describe('the opening', () => {
 		upTo(story, 'chase2');
 		const facts: StoryFact[] = [];
 		story.onFact((f) => facts.push(f));
+		// (the leg's fight has had you by then: only the catch counts here)
+		const caught = () =>
+			facts.filter(
+				(f) => f.type === 'acted' && f.deed?.verb === 'strike' && f.deed.thing === 'grab'
+			);
 		wait(story, LEG_SECONDS - 0.6);
-		expect(facts.some((f) => f.type === 'advanced')).toBe(false);
+		expect(caught()).toHaveLength(0);
+		const lost = facts.filter((f) => f.type === 'advanced').length;
 		wait(story, 0.7);
-		expect(facts).toContainEqual({ type: 'advanced', what: 'struck' });
 		expect(facts).toContainEqual({
 			type: 'acted',
 			gesture: 'jolt',
 			deed: { verb: 'strike', thing: 'grab' }
 		});
-		// it strikes once; you stand struck a moment, then are thrown on down the first way
-		expect(facts.filter((f) => f.type === 'advanced')).toHaveLength(1);
+		// it strikes once, costing signal; you stand struck a moment, then are thrown on down the first way
+		expect(facts.filter((f) => f.type === 'advanced')).toHaveLength(lost + 1);
 		expect(facts.some((f) => f.type === 'stood')).toBe(false);
 		wait(story, STRUCK_SECONDS);
-		expect(facts.filter((f) => f.type === 'advanced')).toHaveLength(1);
+		expect(caught()).toHaveLength(1);
 		expect(facts).toContainEqual({ type: 'stood', place: 'hub', station: 'run:stall' });
 		wait(story, runSeconds('stall') + 0.1);
 		expect(story.snapshot().beat).toBe('chase3');
@@ -579,6 +585,136 @@ describe('the opening', () => {
 		expect(type(story, 'cd swing').error).toMatch(/no way to swing/);
 	});
 
+	it('has one of them pounce in the first leg: killed in its window it costs nothing; missed, signal', () => {
+		const [pounce] = BEATS.find((b) => b.id === 'chase1')!.fights!;
+		const { coming } = FIGHT_SECONDS.pounce;
+		const fightAt = (story: Story) => {
+			upTo(story, 'chase1');
+			const facts: StoryFact[] = [];
+			story.onFact((f) => facts.push(f));
+			wait(story, pounce.at + coming + 0.2);
+			return facts;
+		};
+		const pounced = (facts: StoryFact[]) =>
+			facts.find((f) => f.type === 'acted' && f.deed?.verb === 'pounce');
+		// it comes: the slow of choosing breaks, and the word to put it down is shown, with its PID
+		const killed = new Story();
+		const facts = fightAt(killed);
+		const slot = (pounced(facts) as { deed: { detail: number } }).deed.detail;
+		expect(facts).toContainEqual({ type: 'paced', rate: 1 });
+		const pid = killed.husks.list().find((h) => h.slot === slot)!.pid;
+		expect(killed.snapshot().quick).toMatchObject({ word: `sudo kill ${pid}` });
+		type(killed, `sudo kill ${pid}`);
+		expect(killed.snapshot().quick).toBeUndefined();
+		wait(killed, FIGHT_SECONDS.pounce.open + 0.2);
+		expect(facts.some((f) => f.type === 'advanced')).toBe(false);
+		// the bare kill counts too, in its window
+		const bare = new Story();
+		const bareFacts = fightAt(bare);
+		const bareSlot = (pounced(bareFacts) as { deed: { detail: number } }).deed.detail;
+		type(bare, `kill ${bare.husks.list().find((h) => h.slot === bareSlot)!.pid}`);
+		wait(bare, FIGHT_SECONDS.pounce.open + 0.2);
+		expect(bareFacts.some((f) => f.type === 'advanced')).toBe(false);
+		// let it come: it has you
+		const missed = new Story();
+		const missedFacts = fightAt(missed);
+		wait(missed, FIGHT_SECONDS.pounce.open);
+		expect(missedFacts).toContainEqual({ type: 'advanced', what: 'struck' });
+		expect(missed.snapshot().quick).toBeUndefined();
+		// run on: it comes down where you were, and nothing is lost
+		const ran = new Story();
+		const ranFacts = fightAt(ran);
+		type(ran, 'cd crossing');
+		wait(ran, FIGHT_SECONDS.pounce.open + 0.2);
+		expect(ranFacts.some((f) => f.type === 'advanced')).toBe(false);
+		expect(
+			ranFacts.some(
+				(f) => f.type === 'acted' && f.deed?.verb === 'dodge' && f.deed.thing === 'pounce'
+			)
+		).toBe(true);
+	});
+
+	it('has a fight in every leg of the chase', () => {
+		for (const leg of LEGS) {
+			const fights = BEATS.find((b) => b.id === leg.id)!.fights ?? [];
+			expect(fights.length, leg.id).toBeGreaterThan(0);
+			// each comes after the leg's ways are offered, well inside the time before they catch you
+			for (const f of fights) {
+				expect(f.at, leg.id).toBeGreaterThanOrEqual(leg.waits ?? 0);
+				expect(f.at + FIGHT_SECONDS[f.kind].coming + FIGHT_SECONDS[f.kind].open).toBeLessThan(
+					LEG_SECONDS
+				);
+			}
+		}
+		const kinds = new Set(BEATS.flatMap((b) => b.fights ?? []).map((f) => f.kind));
+		expect(kinds).toEqual(new Set(['pounce', 'strike', 'swarm']));
+		// an ambush: several at once, slowed
+		expect(BEATS.some((b) => (b.fights ?? []).filter((f) => f.slow).length > 1)).toBe(true);
+	});
+
+	it('throws back one in your reach with the right hand, and has nothing to strike otherwise', () => {
+		const [rush] = BEATS.find((b) => b.id === 'chase2')!.fights!;
+		const story = new Story();
+		upTo(story, 'chase2');
+		const facts: StoryFact[] = [];
+		story.onFact((f) => facts.push(f));
+		expect(type(story, 'strike').error).toBe('strike: nothing in reach.');
+		wait(story, rush.at + FIGHT_SECONDS.strike.coming + 0.2);
+		expect(story.snapshot().quick).toMatchObject({ word: 'strike' });
+		type(story, 'strike');
+		expect(facts.some((f) => f.type === 'acted' && f.deed?.verb === 'punch')).toBe(true);
+		wait(story, FIGHT_SECONDS.strike.open + 0.2);
+		expect(facts.some((f) => f.type === 'advanced')).toBe(false);
+	});
+
+	it('takes a swarm only all at once', () => {
+		const [swarm] = BEATS.find((b) => b.id === 'chase5')!.fights!;
+		const swarmed = (word?: string) => {
+			const story = new Story();
+			upTo(story, 'chase5');
+			const facts: StoryFact[] = [];
+			story.onFact((f) => facts.push(f));
+			wait(story, swarm.at + FIGHT_SECONDS.swarm.coming + 0.2);
+			expect(story.snapshot().quick).toMatchObject({ word: 'sudo pkill husk' });
+			if (word === 'one') {
+				const one = story.husks.list().find((h) => isChaser(h.slot) && h.state === 'running')!;
+				type(story, `sudo kill ${one.pid}`);
+			} else if (word) type(story, word);
+			wait(story, FIGHT_SECONDS.swarm.open + 0.2);
+			return facts.some((f) => f.type === 'advanced');
+		};
+		expect(swarmed('sudo pkill husk')).toBe(false);
+		// the bare word counts while they come
+		expect(swarmed('pkill husk')).toBe(false);
+		expect(swarmed('one')).toBe(true);
+		expect(swarmed()).toBe(true);
+	});
+
+	it('comes at you several at once in an ambush, the world slowed, each its own', () => {
+		const story = new Story();
+		upTo(story, 'chase3');
+		const facts: StoryFact[] = [];
+		story.onFact((f) => facts.push(f));
+		wait(story, 2);
+		const coming = facts.filter(
+			(f) => f.type === 'acted' && (f.deed?.verb === 'pounce' || f.deed?.verb === 'rush')
+		) as { deed: { detail: number } }[];
+		expect(coming).toHaveLength(2);
+		expect(coming[0].deed.detail).not.toBe(coming[1].deed.detail);
+		expect(facts).toContainEqual({ type: 'paced', rate: 0.4 });
+	});
+
+	it('never has one pounce under reduced motion', () => {
+		const story = new Story();
+		story.motion(true);
+		upTo(story, 'chase1');
+		const facts: StoryFact[] = [];
+		story.onFact((f) => facts.push(f));
+		wait(story, 10);
+		expect(facts.some((f) => f.type === 'acted' && f.deed?.verb === 'pounce')).toBe(false);
+		expect(story.snapshot().quick).toBeUndefined();
+	});
+
 	it('spares you one strike if you throw the snow globe, and only one', () => {
 		const story = new Story();
 		upTo(story, 'arcade');
@@ -589,12 +725,17 @@ describe('the opening', () => {
 		upTo(story, 'chase1');
 		const facts: StoryFact[] = [];
 		story.onFact((f) => facts.push(f));
-		wait(story, LEG_SECONDS + 0.2);
-		// the lash still comes, but short: no signal lost
-		expect(facts.some((f) => f.type === 'acted' && f.deed?.verb === 'strike')).toBe(true);
+		// the first to come for you is the one leaping at you: it comes down short, no signal lost
+		const [pounce] = BEATS.find((b) => b.id === 'chase1')!.fights!;
+		wait(story, pounce.at + FIGHT_SECONDS.pounce.coming + FIGHT_SECONDS.pounce.open + 0.2);
+		expect(
+			facts.some((f) => f.type === 'acted' && f.deed?.verb === 'dodge' && f.deed.thing === 'pounce')
+		).toBe(true);
 		expect(facts.some((f) => f.type === 'advanced')).toBe(false);
 		expect(JSON.stringify(facts)).toMatch(/snow globe/);
-		wait(story, STRUCK_SECONDS + runSeconds('awnings') + LEG_SECONDS + 0.4);
+		// it is thrown: the next to have you costs you
+		wait(story, LEG_SECONDS);
+		expect(facts.some((f) => f.type === 'acted' && f.deed?.verb === 'strike')).toBe(true);
 		expect(facts).toContainEqual({ type: 'advanced', what: 'struck' });
 	});
 
@@ -1246,13 +1387,15 @@ describe('killing what the city turned', () => {
 		const story = chasing();
 		const facts: StoryFact[] = [];
 		story.onFact((f) => facts.push(f));
+		const caught = () =>
+			facts.some((f) => f.type === 'acted' && f.deed?.verb === 'strike' && f.deed.thing === 'grab');
 		wait(story, LEG_SECONDS - 1);
 		type(story, 'sudo pkill husk');
 		wait(story, 1.5);
-		expect(facts.some((f) => f.type === 'advanced')).toBe(false);
+		expect(caught()).toBe(false);
 		// they spawn again, and left alone they get you
 		wait(story, LEG_SECONDS);
-		expect(facts).toContainEqual({ type: 'advanced', what: 'struck' });
+		expect(caught()).toBe(true);
 	});
 
 	it('fills in the nearest PID on Tab, with sudo before it', () => {

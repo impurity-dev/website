@@ -52,6 +52,8 @@ export const CUES: readonly Cue[] = [
  */
 export const ARM_DEEDS: Readonly<Record<string, (thing: string) => ArmActName | undefined>> = {
 	dodge: () => 'guard',
+	// the right hand, at one in your reach
+	punch: () => 'strike',
 	hit: () => 'reel',
 	strike: (thing) => (thing === 'grab' ? 'reel' : 'guard'),
 	take: () => 'reach',

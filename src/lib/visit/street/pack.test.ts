@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { Pack, PACK } from './pack';
+import { leapOf, Pack, PACK, POUNCE, POUNCE_SECONDS, RUSH, THROWN } from './pack';
 
 const run = (pack: Pack, from: number, to: number) => {
 	for (let x = from; x <= to; x++) {
@@ -63,5 +63,71 @@ describe('the pack on your heels', () => {
 		pack.see(there);
 		expect(pack.head()).toBeUndefined();
 		expect(pack.chasers().every((c) => c === undefined)).toBe(true);
+	});
+
+	it('pounces: crouches, leaps up and at you, and comes down just short of your feet', () => {
+		const pack = new Pack();
+		pack.start([31, 0, 0], [0, 0, 0]);
+		wait(pack, 2);
+		const before = pack.chasers()[0]!.at;
+		pack.pounce(0);
+		wait(pack, POUNCE.crouch * 0.9);
+		expect(pack.chasers()[0]!.at[0]).toBeCloseTo(before[0], 0);
+		wait(pack, POUNCE.flight / 2);
+		const mid = pack.chasers()[0]!.at;
+		expect(mid[1]).toBeGreaterThan(POUNCE.high * 0.5);
+		expect(mid[0]).toBeGreaterThan(before[0] + 1);
+		expect(pack.pouncer()).toEqual(mid);
+		expect(pack.chasers()[0]!.glitch).toBeGreaterThanOrEqual(POUNCE.torn);
+		wait(pack, POUNCE.flight / 2 + 0.1);
+		const down = pack.chasers()[0]!.at;
+		expect(31 - down[0]).toBeCloseTo(POUNCE.short, 0);
+		expect(down[1]).toBeCloseTo(0, 1);
+		expect(leapOf(POUNCE_SECONDS)).toBe(1);
+		// over: back among the rest, glitching into being
+		pack.land(0);
+		expect(pack.pouncer()).toBeUndefined();
+		expect(pack.chasers()[0]!.glitch).toBeGreaterThan(0.9);
+	});
+
+	it('stops a pouncer where it was hit, in the air, as it goes', () => {
+		const pack = new Pack();
+		pack.start([31, 0, 0], [0, 0, 0]);
+		wait(pack, 2);
+		pack.pounce(0);
+		wait(pack, POUNCE.crouch + POUNCE.flight / 2);
+		pack.stop(0);
+		const hit = pack.chasers()[0]!.at;
+		wait(pack, 1);
+		expect(pack.chasers()[0]!.at[1]).toBeCloseTo(hit[1], 6);
+		// the head lets go of it
+		expect(pack.pouncer()).toBeUndefined();
+	});
+
+	it('rushes in to stand in your reach, and is thrown back when struck', () => {
+		const pack = new Pack();
+		pack.start([31, 0, 0], [0, 0, 0]);
+		wait(pack, 2);
+		pack.rush(1);
+		wait(pack, RUSH.close + 0.5);
+		const close = pack.chasers()[1]!.at;
+		expect(Math.hypot(31 - close[0], close[2])).toBeCloseTo(RUSH.reach, 0);
+		pack.throw(1);
+		wait(pack, THROWN.seconds + 0.1);
+		const thrown = pack.chasers()[1]!.at;
+		expect(31 - thrown[0]).toBeGreaterThan(RUSH.reach + THROWN.far * 0.8);
+		expect(pack.chasers()[1]!.glitch).toBe(1);
+	});
+
+	it('comes at you several at once in an ambush', () => {
+		const pack = new Pack();
+		pack.start([31, 0, 0], [0, 0, 0]);
+		wait(pack, 2);
+		pack.pounce(0);
+		pack.rush(2);
+		wait(pack, RUSH.close + 0.1);
+		const [a, b] = [pack.chasers()[0]!.at, pack.chasers()[2]!.at];
+		expect(a[1]).toBeGreaterThan(1);
+		expect(31 - b[0]).toBeLessThan(RUSH.reach + 0.5);
 	});
 });

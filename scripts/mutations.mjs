@@ -4859,5 +4859,61 @@ export const MUTATIONS = [
 		find: 'const weight = SIGHT_WEIGHT * bump(alongStretch(pointsOf(word), stretch, at));',
 		replace: 'const weight = 0;',
 		tests: ['src/lib/visit/street/moves']
+	},
+	{
+		name: 'a pounce runs on past its window and never has you',
+		file: 'src/lib/visit/story/fight.ts',
+		find: "tick: ({ dt }) => ((this.since += dt) >= seconds.open ? 'struck' : undefined),",
+		replace: 'tick: ({ dt }) => void (this.since += dt),',
+		tests: ['src/lib/visit/story/fight']
+	},
+	{
+		name: 'a pounce comes at you under reduced motion',
+		file: 'src/lib/visit/story/fight.ts',
+		find: "if (!this.world.clocked()) return 'evaded';",
+		replace: '',
+		tests: ['src/lib/visit/story/fight', 'src/lib/visit/story/story']
+	},
+	{
+		name: 'killing any of them puts down the one pouncing',
+		file: 'src/lib/visit/story/fight.ts',
+		find: "this.spec.kind === 'swarm' ? !!many : slot === this.fighter?.slot;",
+		replace: "this.spec.kind === 'swarm' ? !!many : true;",
+		tests: ['src/lib/visit/story/fight']
+	},
+	{
+		name: 'a pouncer comes down on top of you',
+		file: 'src/lib/visit/street/pack.ts',
+		find: 'const reach = Math.max(0, far - short) / far;',
+		replace: 'const reach = 1;',
+		tests: ['src/lib/visit/street/pack']
+	},
+	{
+		name: 'one sudo kill ends a swarm',
+		file: 'src/lib/visit/story/fight.ts',
+		find: "this.spec.kind === 'swarm' ? !!many : slot === this.fighter?.slot;",
+		replace: 'slot === this.fighter?.slot;',
+		tests: ['src/lib/visit/story/fight']
+	},
+	{
+		name: 'strike hits nothing, even with one in reach',
+		file: 'src/lib/visit/story/story.ts',
+		find: "const fight = this.fights.find((f) => f.spec.kind === 'strike' && f.window && f.fighter);",
+		replace: 'const fight = undefined as Fight | undefined;',
+		tests: ['src/lib/visit/story/story']
+	},
+	{
+		name: 'an ambush sends the same one twice',
+		file: 'src/lib/visit/story/story.ts',
+		find: ".filter((h) => isChaser(h.slot) && h.state === 'running' && !taken.has(h.slot));",
+		replace: ".filter((h) => isChaser(h.slot) && h.state === 'running');",
+		tests: ['src/lib/visit/story/story']
+	},
+	{
+		name: 'one struck is never thrown back',
+		file: 'src/lib/visit/street/pack.ts',
+		find: "if (this.lunges.get(slot)?.kind === 'rush')",
+		replace: 'if (false)',
+		tests: ['src/lib/visit/street/pack']
 	}
 ];

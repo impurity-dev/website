@@ -30,6 +30,7 @@ import {
 	WRECK_WAY,
 	type Prize
 } from '$lib/visit/street';
+import { Fight, type FightKind, type FightSpec, type FightState } from './fight';
 import { BEATS, HURRIED, TIPS, TUTORIAL } from './script';
 import type { Beat, BeatId, Counter, Place, Speaker, TipId } from './script';
 
@@ -239,6 +240,40 @@ const HUSKED: readonly string[] = ['turned', ...LEGS.map((l) => l.id), 'cliff'];
 const BOUGHT = 4;
 const REPRIEVE = 3;
 
+/** What each kind of fight is seen to do as it comes (a deed of the opening, for the world). */
+const COMES: Readonly<Record<FightKind, string>> = {
+	pounce: 'pounce',
+	strike: 'rush',
+	swarm: 'swarm'
+};
+
+/** What is said as each kind of fight ends: killed, evaded, spared by the snow globe, or struck. */
+const FIGHT_LINES: Readonly<
+	Record<FightKind, Record<'killed' | 'evaded' | 'spared' | 'struck' | 'error', string>>
+> = {
+	pounce: {
+		killed: 'it comes apart in the air.',
+		evaded: 'it comes down where you were.',
+		spared: 'you throw the snow globe. it twists in the air to look, and comes down short.',
+		struck: 'it lands on you, all of it, and the world goes white.',
+		error: 'it had you.'
+	},
+	strike: {
+		killed: 'you hit it with everything. it is thrown back, tearing apart.',
+		evaded: 'its hand closes on the air where you were.',
+		spared: 'you throw the snow globe. its hand opens to catch it instead of you.',
+		struck: 'its hand closes on you, and the world tilts and goes red.',
+		error: 'it had hold of you.'
+	},
+	swarm: {
+		killed: 'the glove sweeps them. they go out together, like a street of lamps.',
+		evaded: 'they close on where you were, on each other.',
+		spared: 'you throw the snow globe. they stop, all of them, to look into it.',
+		struck: 'they are on you, all of them, and the signal tears.',
+		error: 'they had you.'
+	}
+};
+
 /** The legs of the chase that begin with a look back. */
 const LOOKS_BACK: readonly string[] = ['chase1', 'chase2'];
 
@@ -300,6 +335,8 @@ export class Story {
 	private struck = false;
 	/** Seconds left of the run before the lure it was strikes (as its drop begins), if it was one. */
 	private lured: number | undefined;
+	/** The fights of this leg of the chase. */
+	private fights: Fight[] = [];
 	/** The snow globe has been thrown (it spares you one strike). */
 	private thrown = false;
 	/** Wrong tries at the briefing's drill being played. */
@@ -611,6 +648,9 @@ export class Story {
 
 	private arrive = (beat: Beat) => {
 		const { id } = beat;
+		// whatever was coming for you lands where you were
+		for (const fight of this.fights) fight.send({ type: 'left' });
+		this.fights = (beat.fights ?? []).map(this.fight);
 		this.countered = 0;
 		this.announced = 0;
 		this.pace(1);
@@ -791,6 +831,13 @@ export class Story {
 		if (name === 'skip' && rest[0] === 'tutorial') return this.skipping();
 		if (name === 'skip') return this.skipOne(beat);
 		const asked = elevate(line.toLowerCase());
+		// one coming for you: in its window the bare `kill` counts too, as in the fall; and all of
+		// them coming, the bare `pkill`
+		const live = this.fights.filter((f) => f.live).map((f) => f.spec.kind);
+		const many = ['pkill', 'killall'].includes(asked.name);
+		if (!asked.root && ((asked.name === 'kill' && live.length) || (many && live.includes('swarm'))))
+			return this.killing(beat, asked.name, asked.args);
+		if (beat.ways && name === 'strike') return this.striking(beat);
 		if (this.husks.active && ['kill', 'killall', 'pkill'].includes(asked.name)) {
 			if (asked.root) return this.killing(beat, asked.name, asked.args);
 			const target = asked.args.filter((a) => !a.startsWith('-')).join(' ') || 'husk';
@@ -839,6 +886,8 @@ export class Story {
 	 * you: they take hold of you, signal is lost, and you are thrown on down the first way.
 	 */
 	private chase = (beat: Beat, next: Step, dt: number): Step | void => {
+		for (const fight of this.fights) fight.send({ type: 'tick', dt: dt * this.rate, wall: dt });
+		this.windowed();
 		if (this.running !== undefined) {
 			// the run is on the world's clock, which may be slowed
 			this.running -= dt * this.rate;
@@ -940,6 +989,97 @@ export class Story {
 		]);
 	};
 
+	/** A fight of this leg, told to the world as it goes. */
+	private fight = (spec: FightSpec): Fight => {
+		const fight = new Fight(spec, { pick: this.fighter, clocked: () => this.clocked });
+		fight.machine.onChange(({ from, to }) => this.fought(fight, from, to));
+		return fight;
+	};
+
+	/**
+	 * The one to come for you: the first of those behind you (in view as the head comes round),
+	 * any of them else; never one already coming for you (an ambush is several).
+	 */
+	private fighter = () => {
+		const taken = new Set(this.fights.filter((f) => f.live).map((f) => f.fighter?.slot));
+		const running = this.husks
+			.list()
+			.filter((h) => isChaser(h.slot) && h.state === 'running' && !taken.has(h.slot));
+		const one = running.find((h) => h.slot === 0) ?? running[0];
+		return one && { slot: one.slot, pid: one.pid };
+	};
+
+	/** A fight has moved on: what is seen, said and lost. */
+	private fought = (fight: Fight, from: FightState, to: FightState) => {
+		const slot = fight.fighter?.slot;
+		const { kind } = fight.spec;
+		const lines = FIGHT_LINES[kind];
+		if (to === 'coming') {
+			this.emit({ type: 'said', lines: [fight.spec.coming], show: true });
+			this.emit({ type: 'acted', deed: { verb: COMES[kind], thing: HUSKS.name, detail: slot } });
+			// all of them: a look back at what is coming
+			if (kind === 'swarm') this.emit({ type: 'acted', deed: { verb: 'glance', thing: 'pack' } });
+			this.set({ command: fight.word });
+			return this.paceFights();
+		}
+		if (to === 'open') return;
+		const was = from === 'coming' || from === 'open';
+		if (was) {
+			this.emit({ type: 'acted', deed: { verb: 'over', thing: kind, detail: slot } });
+			const other = this.fights.find((f) => f !== fight && f.live);
+			this.set({ quick: undefined, command: other?.word });
+			this.paceFights();
+		}
+		if (to === 'struck') {
+			const spared = this.holds('globe') && !this.thrown;
+			this.thrown ||= spared;
+			this.emit({
+				type: 'acted',
+				gesture: spared ? 'dodge' : 'jolt',
+				deed: { verb: spared ? 'dodge' : 'hit', thing: kind, detail: slot }
+			});
+			if (spared) return this.say([lines.spared]);
+			this.emit({ type: 'advanced', what: 'struck' });
+			return this.say([lines.struck], lines.error);
+		}
+		if (to === 'evaded' && was) {
+			this.emit({ type: 'acted', deed: { verb: 'dodge', thing: kind, detail: slot } });
+			this.say([lines.evaded]);
+		}
+		if (to === 'killed') this.say([lines.killed]);
+	};
+
+	/**
+	 * How fast the world runs with fights on: as the one on wants (full speed; slowed, in an
+	 * ambush); with none on and ways still offered, the slow of choosing again.
+	 */
+	private paceFights = () => {
+		const live = this.fights.filter((f) => f.live);
+		if (live.length) return this.pace(Math.min(...live.map((f) => f.spec.slow ?? 1)));
+		if (this.running === undefined && this.state.choices) this.pace(PACE.choosing);
+	};
+
+	/** `strike`: the right hand, at one in your reach. */
+	private striking = (beat: Beat) => {
+		const fight = this.fights.find((f) => f.spec.kind === 'strike' && f.window && f.fighter);
+		if (!fight?.fighter) return this.say([], 'strike: nothing in reach.');
+		const { slot, pid } = fight.fighter;
+		this.husks.kill(pid);
+		this.emit({ type: 'acted', deed: { verb: 'punch', thing: HUSKS.name, detail: slot } });
+		fight.send({ type: 'smote', slot });
+		if (beat.ways && !this.struck)
+			this.elapsed = Math.max(legOf(beat.id)!.waits ?? 0, this.elapsed - BOUGHT);
+		this.tell();
+	};
+
+	/** The window of whatever is coming for you, for the screen: the word, and the time left to type it. */
+	private windowed = () => {
+		const open = this.fights.find((f) => f.window);
+		const window = open?.window;
+		if (open?.word && window)
+			this.set({ quick: { word: open.word, left: window.left, seconds: window.seconds } });
+	};
+
 	/** The quick-time events of the beat being played (the fall's, a leg of the run's). */
 	private quicks = () => this.beat()?.quick ?? [];
 
@@ -1011,6 +1151,9 @@ export class Story {
 		this.say([
 			many ? `${name}: ${slots.length} husks terminated.` : `${HUSKS.name} (${killed}) terminated.`
 		]);
+		// the one coming for you, if it was among them, is over
+		for (const slot of slots)
+			for (const fight of this.fights) fight.send({ type: 'killed', slot, many });
 		const bought = slots.filter(isChaser).length * BOUGHT;
 		if (beat.ways && bought && !this.struck)
 			this.elapsed = Math.max(legOf(beat.id)!.waits ?? 0, this.elapsed - bought);
@@ -1057,6 +1200,8 @@ export class Story {
 				[`from here: ${ways.map((w) => `cd ${w}`).join(' · ')}`],
 				way ? `no way to ${way} from here.` : 'cd where?'
 			);
+		// off before whatever was coming lands
+		for (const fight of this.fights) fight.send({ type: 'left' });
 		const tool = legOf(beat.id)?.tools?.[way];
 		if (tool) this.emit({ type: 'said', lines: [tool.used], show: true });
 		// the Watcher's way is a lure: it costs you (a leg that has struck already has cost you), as

@@ -579,7 +579,18 @@ export class StreetSet {
 	acted = ({ verb, thing, detail }: { verb: string; thing: string; detail?: number }) => {
 		// caught in the chase: they have you, or the snow globe has them
 		if (verb === 'strike') return thing === 'globe' ? this.pack.hold() : this.pack.take();
+		// a fight: one of them pounces, or rushes into your reach (struck, it is thrown back), or
+		// they all come at once; over, any still coming goes back among the rest
+		if (verb === 'pounce' && detail !== undefined) return this.pack.pounce(detail);
+		if (verb === 'rush' && detail !== undefined) return this.pack.rush(detail);
+		if (verb === 'punch' && detail !== undefined) return this.pack.throw(detail);
+		if (verb === 'swarm') return this.pack.take();
+		if (verb === 'over') {
+			if (thing === 'swarm') return this.pack.loose();
+			return detail === undefined ? undefined : this.pack.land(detail);
+		}
 		if (verb === 'zap' && detail !== undefined) {
+			this.pack.stop(detail);
 			const to = this.bodies.get(detail);
 			if (to && this.volley < VOLLEY_MOST)
 				this.beams.push({ to, wait: this.volley++ * VOLLEY, left: BEAM, id: ++this.shots });
@@ -751,6 +762,12 @@ export class StreetSet {
 		this.pack.see(feet);
 		this.pack.step(dt);
 		this.chasers.update(dt, this.chaserStances());
+	};
+
+	/** The one pouncing on you, about its middle (nothing: none is). */
+	pouncer = (): Vec3Tuple | undefined => {
+		const at = this.pack.pouncer();
+		return at && [at[0], at[1] + EYES * 0.8, at[2]];
 	};
 
 	/** The first of those after you, about its middle (nothing: none are). */

@@ -83,3 +83,33 @@ stateDiagram-v2
   cleared --> closed : leave
   review --> closed : leave
 ```
+
+## A fight in the chase (`visit/story/fight.ts`)
+
+One of those after you comes for you in a leg of the chase (`Beat.fights`, drafts in
+`script.ts` `FIGHTS`). It waits on the leg's wall clock (the world is slowed while ways are
+offered), then runs on the world's, which the story puts back to full speed as it comes.
+
+```mermaid
+stateDiagram-v2
+  [*] --> waiting
+  waiting --> coming : its moment, a husk to pick
+  waiting --> evaded : reduced motion, or cd
+  coming --> open : crouched (POUNCE.crouch)
+  coming --> killed : sudo kill <pid>
+  open --> killed : sudo kill <pid> (bare kill counts)
+  open --> struck : window over (signal lost; the snow globe spares one)
+  coming --> evaded : cd
+  open --> evaded : cd
+```
+
+| Kind   | Word                                                   | The world (`Pack`)                                                                       |
+| ------ | ------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| pounce | `sudo kill <pid>` (bare `kill` counts)                 | leaps in an arc, down short of you (`pounce`, `leapOf`); killed, it stops in the air     |
+| strike | `strike` (only in its window; else "nothing in reach") | rushes into your reach (`rush`, `RUSH`); struck, thrown back tearing (`throw`, `THROWN`) |
+| swarm  | `sudo pkill husk` (bare counts; one `kill` does not)   | all close in (`take`); over, `loose`                                                     |
+
+- An ambush is several fights of one leg at once, each with `slow` (the world at 0.4): never the
+  same husk twice (`fighter` skips those coming). With none on, the slow of choosing returns.
+- The head is held round on one coming (`pouncer`, `POUNCE_HELD`); a swarm turns it with a
+  look back. Every ending tells the world `over`. A kill or strike buys time (`BOUGHT`).

@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import { Fight, FIGHT_SECONDS, type FightSpec } from './fight';
+
+const SPEC: FightSpec = { kind: 'pounce', at: 2, coming: 'one leaps.' };
+const { coming, open } = FIGHT_SECONDS.pounce;
+
+const setup = ({ clocked = true, fighter = true } = {}) => {
+	const fight = new Fight(SPEC, {
+		pick: () => (fighter ? { slot: 3, pid: 4242 } : undefined),
+		clocked: () => clocked
+	});
+	const states: string[] = [];
+	fight.machine.onChange(({ to }) => states.push(to));
+	/** `seconds` passing, on the wall's clock and (slowed `rate`) the world's. */
+	const pass = (seconds: number, rate = 1) => {
+		for (let t = 0; t < seconds - 1e-9; t += 0.05)
+			fight.send({ type: 'tick', dt: 0.05 * rate, wall: 0.05 });
+	};
+	return { fight, states, pass };
+};
+
+describe('a fight in the chase', () => {
+	it('waits for its moment on the wall’s clock, even with the world slowed', () => {
+		const { fight, pass } = setup();
+		pass(SPEC.at - 0.1, 0.1);
+		expect(fight.machine.is('waiting')).toBe(true);
+		pass(0.2, 0.1);
+		expect(fight.machine.is('coming')).toBe(true);
+		expect(fight.word).toBe('sudo kill 4242');
+	});
+
+	it('comes, opens its window, and has you if nothing is done in it', () => {
+		const { fight, states, pass } = setup();
+		pass(SPEC.at + coming + 0.1);
+		expect(fight.machine.is('open')).toBe(true);
+		expect(fight.window!.seconds).toBe(open);
+		expect(fight.window!.left).toBeLessThan(open);
+		pass(open);
+		expect(states).toEqual(['coming', 'open', 'struck']);
+		expect(fight.live).toBe(false);
+		expect(fight.window).toBeUndefined();
+	});
+
+	it('is over once the one coming is killed, in the window or before it opens', () => {
+		const late = setup();
+		late.pass(SPEC.at + coming + 0.5);
+		// another of them killed changes nothing
+		late.fight.send({ type: 'killed', slot: 1 });
+		expect(late.fight.machine.is('open')).toBe(true);
+		late.fight.send({ type: 'killed', slot: 3 });
+		expect(late.states.at(-1)).toBe('killed');
+		const early = setup();
+		early.pass(SPEC.at + 0.1);
+		early.fight.send({ type: 'killed', slot: 3 });
+		expect(early.states).toEqual(['coming', 'killed']);
+	});
+
+	it('is evaded by running on, at any moment, and never locks', () => {
+		for (const at of [0.5, SPEC.at + 0.1, SPEC.at + coming + 0.5]) {
+			const { fight, pass } = setup();
+			pass(at);
+			fight.send({ type: 'left' });
+			expect(fight.machine.is('evaded')).toBe(true);
+		}
+	});
+
+	it('never runs against a clock under reduced motion: evaded as it begins', () => {
+		const { states, pass } = setup({ clocked: false });
+		pass(SPEC.at + 10);
+		expect(states).toEqual(['evaded']);
+	});
+
+	it('waits on while none of them can come for you', () => {
+		const { fight, pass } = setup({ fighter: false });
+		pass(SPEC.at + 10);
+		expect(fight.machine.is('waiting')).toBe(true);
+	});
+
+	it('throws back one in reach only once it is there, and takes a swarm only all at once', () => {
+		const strike = new Fight(
+			{ kind: 'strike', at: 0, coming: '' },
+			{ pick: () => ({ slot: 2, pid: 7 }), clocked: () => true }
+		);
+		strike.send({ type: 'tick', dt: 0.05, wall: 0.05 });
+		expect(strike.word).toBe('strike');
+		// still coming in: nothing to hit yet
+		strike.send({ type: 'smote', slot: 2 });
+		expect(strike.machine.is('coming')).toBe(true);
+		for (let t = 0; t < FIGHT_SECONDS.strike.coming + 0.1; t += 0.05)
+			strike.send({ type: 'tick', dt: 0.05, wall: 0.05 });
+		strike.send({ type: 'smote', slot: 2 });
+		expect(strike.machine.is('killed')).toBe(true);
+		const swarm = new Fight(
+			{ kind: 'swarm', at: 0, coming: '' },
+			{ pick: () => ({ slot: 0, pid: 9 }), clocked: () => true }
+		);
+		swarm.send({ type: 'tick', dt: 0.05, wall: 0.05 });
+		expect(swarm.word).toBe('sudo pkill husk');
+		swarm.send({ type: 'killed', slot: 0 });
+		expect(swarm.live).toBe(true);
+		swarm.send({ type: 'killed', slot: 4, many: true });
+		expect(swarm.machine.is('killed')).toBe(true);
+	});
+});

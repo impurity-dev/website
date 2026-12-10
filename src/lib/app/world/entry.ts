@@ -28,7 +28,7 @@ import { createSafehouseRealm } from '$lib/visit/later/world';
 import { ArcadeSet } from '$lib/visit/arcade/world';
 import { bearing, towards } from '$lib/engine/cameras/head';
 import { worldToScreen } from '$lib/engine/scene/framing';
-import { glanceAt, GLANCE_BACK } from './glance';
+import { glanceAt, GLANCE_BACK, POUNCE_HELD } from './glance';
 import {
 	isChaser,
 	LOOK_AT,
@@ -591,8 +591,11 @@ export class EntryController extends Controller {
 		if (back.t !== undefined) back.t += wall;
 		const want = back.t === undefined || prefersLessMotion() ? 0 : glanceAt(back.t);
 		if (want === undefined) back.t = undefined;
-		back.now += ((want ?? 0) - back.now) * (1 - Math.exp(-wall / 0.08));
-		const at = back.now > 0.001 ? this.street?.chaser() : undefined;
+		// one pouncing on you: the head is held round on it until it is over
+		const pouncer = prefersLessMotion() ? undefined : this.street?.pouncer();
+		const wanted = pouncer ? POUNCE_HELD : (want ?? 0);
+		back.now += (wanted - back.now) * (1 - Math.exp(-wall / 0.08));
+		const at = back.now > 0.001 ? (pouncer ?? this.street?.chaser()) : undefined;
 		return at ? towards(rest, at, back.now) : rest;
 	};
 

@@ -161,6 +161,11 @@ flowchart LR
   stair (`KEPT`); the ledge along the arches (`LEDGE`) holds until leg 7.
   Running across, the head glances down into it on the longer roof stretches (`SIGHTS` in
   `moves.ts`: `pipe`, `ledge`, `cable`, `door`), unless a move holds the eyes more.
+- **Fights (owner, 2026-12-09):** one in every leg (`FIGHTS` in `script.ts`, drafts: 1 pounce,
+  2 strike, 3 ambush, 4 strike, 5 swarm, 6 pounce, 7 ambush then swarm; `fight.ts`, diagram in
+  `machines/watcher-and-fight.md`). Coming, the slow of choosing breaks; in the window the word
+  (`sudo kill <pid>`, `strike`, `sudo pkill husk`) is shown; missed, signal is lost (the snow
+  globe spares one); `cd` evades; under reduced motion none comes.
 - The station: walk the platform between the gates and the train (`CONCOURSE`), and pass the
   gates between their units (`between`).
 - Portal: voxel rim, shader inside (owner, 2026-12-05).

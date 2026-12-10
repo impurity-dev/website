@@ -1,4 +1,5 @@
 /** The people who pull you out, and the voice of the system itself. */
+import type { FightSpec } from './fight';
 import type { Sight } from '$lib/kit/stealth';
 import { BUTLER } from '$lib/kit/butler';
 import {
@@ -116,6 +117,45 @@ export type Beat = {
 	ways?: readonly string[];
 	/** In the chase, said once its ways are offered (when the leg waits for something first). */
 	landed?: readonly string[];
+	/** In the chase: those after you coming for you, at their moments (`fight.ts`). */
+	fights?: readonly FightSpec[];
+};
+
+/**
+ * The fights of the chase, by leg (drafts, owner to judge at checkpoint 3): seconds into the leg,
+ * on the wall's clock, and what is seen as one comes.
+ */
+const FIGHTS: Record<(typeof LEGS)[number]['id'], readonly FightSpec[]> = {
+	chase1: [
+		{
+			kind: 'pounce',
+			at: 1.6,
+			coming: 'one of them drops low behind you, its tag flaring, and leaps.'
+		}
+	],
+	chase2: [
+		{ kind: 'strike', at: 1.8, coming: 'one is through the crowd at the stall, at your shoulder.' }
+	],
+	// an ambush: out of the dark of the alley, more than one at once, the world slowed
+	chase3: [
+		{ kind: 'pounce', at: 1.2, slow: 0.4, coming: 'they come out of the dark between the bins.' },
+		{ kind: 'strike', at: 1.5, slow: 0.4, coming: 'and another, already at your back.' }
+	],
+	chase4: [
+		{
+			kind: 'strike',
+			at: 1.6,
+			coming: 'one comes up the wall after you, hand over hand, reaching.'
+		}
+	],
+	chase5: [{ kind: 'swarm', at: 1.8, coming: 'they pour over the edge of the roof, all of them.' }],
+	chase6: [{ kind: 'pounce', at: 2.2, coming: 'one leaps off the roof after you.' }],
+	// the last: waiting at the gates, then the platform floods
+	chase7: [
+		{ kind: 'pounce', at: 1.2, slow: 0.4, coming: 'they are waiting for you at the gates.' },
+		{ kind: 'strike', at: 1.6, slow: 0.4, coming: 'one is over the gate beside you.' },
+		{ kind: 'swarm', at: 5, coming: 'the platform floods with them.' }
+	]
 };
 
 /**
@@ -437,6 +477,7 @@ export const BEATS: readonly Beat[] = [
 		station: i === 0 ? 'out' : undefined,
 		sight: 'sweeping',
 		ways: Object.keys(leg.ways),
+		fights: FIGHTS[leg.id],
 		turn: true
 	})),
 	// the shutter gives way: the street was a ledge all along. The reveal is the attendant's own

@@ -27,6 +27,31 @@ export const PACK = {
 	forming: 0.8
 } as const;
 
+/**
+ * A pounce (a fight of the chase): one of them stops, crouches `crouch` seconds, then leaps at
+ * you over `flight` seconds, `high` at the top of its arc, coming down `short` of your feet:
+ * the window to kill it in; glitching at least `torn` all the while. On the world's clock.
+ */
+export const POUNCE = { crouch: 0.6, flight: 2.4, high: 4, short: 1.8, torn: 0.6 } as const;
+
+/**
+ * A rush (a fight: one gets inside your reach): it runs at you over `close` seconds and stands
+ * `reach` from you, a little lifted, until it has you or is struck; struck, it is thrown `far`
+ * back over `seconds`, up `high`, tearing apart.
+ */
+export const RUSH = { close: 1.2, reach: 2.2, lift: 0.4 } as const;
+export const THROWN = { far: 9, high: 2.5, seconds: 0.5 } as const;
+
+/** Seconds from a pounce beginning to its landing on you. */
+export const POUNCE_SECONDS = POUNCE.crouch + POUNCE.flight;
+
+/** How far through its leap a pounce is, `t` seconds in (0 crouching, 1 on you). */
+export const leapOf = (t: number) => {
+	const k = Math.max(0, Math.min(1, (t - POUNCE.crouch) / POUNCE.flight));
+	// slow off the ground, faster as it comes
+	return k * k * (2 - k) * 0.5 + k * 0.5;
+};
+
 /** A step is kept once this far from the last; further than `LEAP` at once, you were put there. */
 const STEP = 0.8;
 const LEAP = 15;
@@ -49,6 +74,14 @@ export class Pack {
 	private born: (number | undefined)[] = [];
 	private time = 0;
 	private mode: 'chasing' | 'taking' | 'held' = 'chasing';
+	/**
+	 * Those coming for you by name, not as the pack: leaping (`pounce`), rushing in (`rush`), or
+	 * thrown back by a blow (`thrown`); how long since; whether it was stopped where it was (killed).
+	 */
+	private lunges = new Map<
+		number,
+		{ kind: 'pounce' | 'rush' | 'thrown'; t: number; still: boolean }
+	>();
 
 	get running() {
 		return this.trail.length > 0;
@@ -60,6 +93,7 @@ export class Pack {
 		this.born = [];
 		this.leader = 0;
 		this.mode = 'chasing';
+		this.lunges.clear();
 	};
 
 	/** After you from `here`; `behind` is a place at their backs to come at you from. */
@@ -90,13 +124,37 @@ export class Pack {
 	hold = () => void (this.mode = 'held');
 	/** One of them put down: they fall back, never further than they are ever left. */
 	push = () => void (this.leader = Math.max(this.length - PACK.far, this.leader - PACK.knock));
-	/** The one in place `i` is another now: it glitches into being. */
-	spawn = (i: number) => void (this.born[i] = this.time);
+	/** The one in place `i` is another now: it glitches into being (back on the trail). */
+	spawn = (i: number) => {
+		this.born[i] = this.time;
+		this.lunges.delete(i);
+	};
+	/** The one in place `slot` pounces on you. */
+	pounce = (slot: number) => void this.lunges.set(slot, { kind: 'pounce', t: 0, still: false });
+	/** The one in place `slot` rushes in, inside your reach. */
+	rush = (slot: number) => void this.lunges.set(slot, { kind: 'rush', t: 0, still: false });
+	/** Struck: thrown back from where it stood in your reach. */
+	throw = (slot: number) => {
+		if (this.lunges.get(slot)?.kind === 'rush')
+			this.lunges.set(slot, { kind: 'thrown', t: 0, still: false });
+	};
+	/** It was killed: it hangs where it was hit as it goes. */
+	stop = (slot: number) => {
+		const lunge = this.lunges.get(slot);
+		if (lunge && lunge.kind !== 'thrown') lunge.still = true;
+	};
+	/** Its fight is over (it had you, or you were gone): it glitches back among the rest; one killed goes where it was hit. */
+	land = (slot: number) => {
+		const lunge = this.lunges.get(slot);
+		if (!lunge || lunge.still || lunge.kind === 'thrown') return;
+		this.spawn(slot);
+	};
 	/** On again. */
 	loose = () => void (this.mode = 'chasing');
 
 	step = (dt: number) => {
 		this.time += dt;
+		for (const lunge of this.lunges.values()) if (!lunge.still) lunge.t += dt;
 		if (!this.running) return;
 		const near = { chasing: PACK.near, taking: PACK.on, held: PACK.held }[this.mode];
 		const speed = this.mode === 'taking' ? PACK.pounce : PACK.speed;
@@ -129,13 +187,50 @@ export class Pack {
 			this.born[i] ??= this.time;
 			const { at, facing } = this.at(along);
 			const side = PACK.aside * (i === 0 ? 0 : i % 2 ? 1 : -1);
-			return {
+			const chaser: Chaser = {
 				at: [at[0] - facing[1] * side, at[1], at[2] + facing[0] * side],
 				facing,
 				walked: along,
 				glitch: Math.max(0, 1 - (this.time - this.born[i]) / PACK.forming)
 			};
+			const lunge = this.lunges.get(i);
+			return lunge ? this.leaping(chaser, lunge.kind, lunge.t) : chaser;
 		});
+
+	/**
+	 * `chaser` coming for you, `t` seconds in: leaping up off the trail and coming down short of
+	 * your feet; rushing in to stand in your reach; or thrown back from there.
+	 */
+	private leaping = (chaser: Chaser, kind: 'pounce' | 'rush' | 'thrown', t: number): Chaser => {
+		const you = this.trail.at(-1)!.at;
+		const [dx, dz] = [you[0] - chaser.at[0], you[2] - chaser.at[2]];
+		const far = Math.hypot(dx, dz) || 1;
+		const [ux, uz] = [dx / far, dz / far];
+		const short = kind === 'pounce' ? POUNCE.short : RUSH.reach;
+		const reach = Math.max(0, far - short) / far;
+		const k = kind === 'pounce' ? leapOf(t) : kind === 'rush' ? Math.min(1, t / RUSH.close) : 1;
+		const arc = kind === 'pounce' ? POUNCE.high * 4 * k * (1 - k) : RUSH.lift * k;
+		// thrown: back the way it came, up and down again
+		const q = kind === 'thrown' ? Math.min(1, t / THROWN.seconds) : 0;
+		const back = THROWN.far * (1 - (1 - q) ** 2);
+		return {
+			at: [
+				chaser.at[0] + dx * reach * k - ux * back,
+				chaser.at[1] + (you[1] - chaser.at[1]) * k + arc + THROWN.high * 4 * q * (1 - q),
+				chaser.at[2] + dz * reach * k - uz * back
+			],
+			facing: [ux, uz],
+			walked: chaser.walked,
+			// it tears at its edges as it comes: seen against the red city
+			glitch: Math.max(chaser.glitch, kind === 'thrown' ? 1 : POUNCE.torn)
+		};
+	};
+
+	/** The one pouncing on you, where it is (nothing: none is). */
+	pouncer = (): Vec3Tuple | undefined => {
+		const coming = [...this.lunges].find(([, l]) => !l.still && l.kind !== 'thrown');
+		return coming && this.chasers()[coming[0]]?.at;
+	};
 
 	/** The first of them, for the head to turn to. */
 	head = (): Vec3Tuple | undefined => (this.trail.length < 2 ? undefined : this.at(this.leader).at);
