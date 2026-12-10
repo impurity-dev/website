@@ -119,3 +119,5 @@ flowchart LR
 - Capture only what changed; replay the whole opening only when a goal closes.
 - Capture from `pnpm build` + `pnpm preview` (restart preview after a build): `pnpm dev` can
   serve stale styles.
+- Delete captures once evaluated (frames, contact sheets, browser profiles, scratch scripts'
+  output): never leave them behind in the scratchpad or the repo (owner, 2026-12-10).

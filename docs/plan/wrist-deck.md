@@ -52,8 +52,8 @@ FPS arms that move as you walk.
     the world's scale (a unit is about a quarter metre).
   - Glances down at the pit on the longer roof stretches (`SIGHTS`).
   - Fights: pounce, strike, ambush, swarm; one in every leg (placement a draft).
-  - Left: docs; planted bugs;
-    captures at both sizes; checkpoint 3.
+  - Captured at 1600x900 and 390x780; the chase replayed in the browser from leg 1 to leg 7.
+  - Left: checkpoint 3 with the owner.
 - [ ] Phase 4: a refined, gloomier alley and an amped chase.
 - [ ] Owner judges each phase from its captures before the next.
 
