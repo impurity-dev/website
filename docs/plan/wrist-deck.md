@@ -40,7 +40,7 @@ FPS arms that move as you walk.
   - The gantry's slide is gone: nothing low stands on that way (the car hangs 7 m to the side,
     high at that end). Ask the owner whether to put something there to slide under.
   - **Checkpoint 2 passed (owner, 2026-12-10: "looks good for now").**
-- [ ] Phase 3: two more chase legs, a fight in every leg (shoot, strike, ambush, swarm).
+- [x] Phase 3: two more chase legs, a fight in every leg (shoot, strike, ambush, swarm).
       Plan approved 2026-12-10 (roofs, the train from the roof, fights). **In progress:**
   - Done: phases 1–2 committed; `jump` vaults, then the lure flings you as you drop; the chase is
     seven legs: leg 3 ends in the canyon by the city's wall; leg 4 climbs the tallest roof (fire
@@ -54,7 +54,7 @@ FPS arms that move as you walk.
   - Fights: pounce, strike, ambush, swarm; one in every leg (placement a draft).
   - Captured at 1600x900 and 390x780; the chase replayed in the browser from leg 1 to leg 7.
   - **Checkpoint 3 passed (owner, 2026-12-10: "looks fine").**
-- [ ] Phase 4: a gloomier alley, a dangerous chase, a Mirror's Edge camera. Plan approved
+- [x] Phase 4: a gloomier alley, a dangerous chase, a Mirror's Edge camera. Plan approved
       2026-12-10. **In progress:**
   - Done: the camera leads into a run's corners and turns hard (`leadOf`, `RUNNING`, `FACE_LAG`
     0.25); the lens kicks, landings shake, the visor bleeds red as signal falls; the music builds
@@ -63,7 +63,7 @@ FPS arms that move as you walk.
     roll), more tearing as signal falls, a heartbeat, a husk dropping off a ledge in the alley,
     quicker fights late in the chase; and the alley made properly dark.
   - Captured at 1600x900 and 390x780 (the alley, leg 1 with its fight, hit and moment).
-  - Left: checkpoint 4 with the owner.
+  - **Checkpoint 4 passed (owner, 2026-12-10: "looking much better").**
 - [ ] Owner judges each phase from its captures before the next.
 
 ## Done
