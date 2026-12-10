@@ -20,6 +20,7 @@ import { inBore, railway } from './station';
 import { lash } from './lash';
 import { hurled, riftRing } from './fall';
 import { inPassage, quarter } from './quarter';
+import { roofs } from './roofs';
 import { inWay } from './clearance';
 import { grasping } from './holes';
 import { voidRim } from './void';
@@ -49,6 +50,7 @@ export const streetBlocks = (): Block[] => {
 	BUILDINGS.forEach((b) => building(blocks, b));
 	blocks.keepOut = inBore;
 	quarter(blocks);
+	roofs(blocks);
 	blocks.keepOut = undefined;
 	// the city's attack, hidden until it strikes, before the road and the lanterns take its slots
 	lash(blocks);

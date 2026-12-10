@@ -161,7 +161,7 @@ describe('the street coming alive, as it is drawn', () => {
 		street.update(0.5);
 		expect(last('wreck')[0]).toBe(-1);
 		expect(last('wreck')[1]).toBe(0);
-		street.beat('chase4');
+		street.beat('chase6');
 		street.update(SPAN.after + 0.5);
 		expect(last('wreck')[0]).toBeCloseTo(0.5);
 		street.update(WRECKED);
@@ -268,7 +268,7 @@ describe('the street coming alive, as it is drawn', () => {
 		expect(after).not.toContain('station');
 		expect(after).toContain('uptime');
 		// behind the street, in the quarter and the wrecked train, none are in sight
-		street.beat('chase4');
+		street.beat('chase6');
 		expect(street.signs(calm, undefined)).toEqual([]);
 		street.beat('cliff');
 		// the shutter's own signs went with its building
@@ -367,7 +367,7 @@ describe('inside the left-hand row', () => {
 			expect(inRow(-20, (s0 + s1) / 2)).toBe(true);
 		}
 		// up inside the building from the service door
-		for (const [u, s] of RUNS.door.slice(3, -2)) expect(inRow(u, s), `${u}, ${s}`).toBe(true);
+		for (const [u, s] of RUNS.door.slice(7, -2)) expect(inRow(u, s), `${u}, ${s}`).toBe(true);
 		// and none of it out on the street
 		expect(inRow(0, 50)).toBe(false);
 	});

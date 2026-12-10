@@ -14,13 +14,21 @@ import {
 	fateOf,
 	GLITCH,
 	HOLE,
+	inPit,
+	KEPT,
+	LEDGE,
 	LONG_AGO,
+	onLedge,
+	PIT,
+	suckedAt,
+	suckedBy,
 	since,
 	SPAN,
 	STREET_HALF,
 	STRETCHES
 } from './alive';
-import { CHASE_EDGE, LEGS } from './chase';
+import { CHASE_EDGE, LEGS, RUNS } from './chase';
+import { BREAK_SEED } from './train';
 import { Material } from '$lib/engine/voxels/town';
 import {
 	ARCADE,
@@ -253,5 +261,67 @@ describe('the street falling away behind you', () => {
 		expect(HOLE.half).toBeGreaterThan(HALF);
 		// never under the calm city the train comes in past
 		expect(HOLE.half).toBeLessThan(LINE.tunnel);
+	});
+});
+
+const vertex = readFileSync('src/lib/engine/shaders/wgsl/town.vertex.wgsl', 'utf8');
+const boxes = (name: string) =>
+	[
+		...(
+			new RegExp(`const ${name} = array<vec4<f32>, \\d+>\\((.*)\\);`).exec(chunk)?.[1] ?? ''
+		).matchAll(/vec4<f32>\(([^)]*)\)/g)
+	].map((m) => m[1].split(',').map(Number));
+
+describe('the pit the quarter becomes under the roofs', () => {
+	it('keeps the shader’s numbers the same as its own', () => {
+		expect(constant('PIT_U0')).toBe(PIT.u0);
+		expect(constant('PIT_U1')).toBe(PIT.u1);
+		expect(constant('PIT_S0')).toBe(PIT.s0);
+		expect(constant('PIT_S1')).toBe(PIT.s1);
+		expect(constant('PIT_HIGH')).toBe(PIT.high);
+		expect(constant('PIT_U')).toBe(PIT.middle.u);
+		expect(constant('PIT_S')).toBe(PIT.middle.s);
+		for (const key of ['speed', 'warn', 'yank', 'g', 'gone', 'rise', 'jitter', 'wind'] as const)
+			expect(constant(`PIT_${key.toUpperCase()}`), key).toBe(PIT[key]);
+		expect(boxes('KEPT')).toEqual(KEPT);
+		expect(vector('LEDGE')).toEqual([LEDGE.u0, LEDGE.u1, LEDGE.s0, LEDGE.s1]);
+		expect(Number(/const BREAK_SEED = ([\d.]+);/.exec(vertex)?.[1])).toBe(BREAK_SEED);
+	});
+
+	it('goes from its middle outward, the ledge from the roofs toward the line, each cube yanked down', () => {
+		const near = suckedAt(PIT.middle.u + 2, FLOOR - 0.5, PIT.middle.s, 0);
+		const far = suckedAt(PIT.middle.u + 20, FLOOR - 0.5, PIT.middle.s, 0);
+		expect(far).toBeGreaterThan(near);
+		const ledge = (u: number) => suckedAt(u, FLOOR - 0.5, (LEDGE.s0 + LEDGE.s1) / 2, 0);
+		expect(ledge(LEDGE.u0 + 2)).toBeLessThan(ledge(LEDGE.u1 - 2));
+		expect(suckedBy(PIT.warn)).toBe(0);
+		expect(suckedBy(PIT.warn + 0.5)).toBeGreaterThan(10);
+		// what is high is not the quarter's floor: the roofs, the city's walls
+		expect(inPit(PIT.middle.u, PIT.high + 1, PIT.middle.s)).toBe(false);
+		expect(inPit(PIT.middle.u, FLOOR - 0.5, PIT.middle.s)).toBe(true);
+		// the viaduct is the train's to take; the ground under it is the pit's
+		expect(inPit(PIT.middle.u, RAIL.y, RAIL.s)).toBe(false);
+		expect(inPit(PIT.middle.u, FLOOR - 0.5, RAIL.s)).toBe(true);
+	});
+
+	it('never takes the ground from under a way run once you are up on the roofs, nor the ledge till you have left it', () => {
+		const up = LEGS.findIndex((l) => l.id === 'chase5');
+		for (const leg of LEGS.slice(up))
+			for (const word of [...Object.keys(leg.ways), ...Object.keys(leg.tools ?? {})]) {
+				const marks = RUNS[word];
+				for (let i = 0; i < marks.length - 1; i++)
+					for (let k = 0; k <= 1; k += 0.1) {
+						const [a, b] = [marks[i], marks[i + 1]];
+						const [u, s, lift] = [0, 1, 2].map(
+							(j) => (a[j] ?? 0) + ((b[j] ?? 0) - (a[j] ?? 0)) * k
+						);
+						if (Math.abs(lift) > 0.5) continue;
+						const gone = inPit(u, FLOOR - 0.5, s);
+						expect(
+							!gone || (onLedge(u, s) && leg.id === 'chase6'),
+							`${word} ${i} ${k.toFixed(1)}: ${u.toFixed(1)}, ${s.toFixed(1)}`
+						).toBe(true);
+					}
+			}
 	});
 });

@@ -1,7 +1,7 @@
 import { LENGTH, WIDER } from './layout';
 import { describe, expect, it } from 'vitest';
 import { Material } from '$lib/engine/voxels/town';
-import { ARCHES_END, RUNS } from './chase';
+import { CLIMB_FOOT, RUNS } from './chase';
 import { ARCHES, inPassage, PASSAGES, QUARTER, SHOTENGAI } from './quarter';
 import { EYES } from './stands';
 import { BUILDINGS, FLOOR, HALF, RAIL, STREET_FEET, streetBlocks } from './street';
@@ -94,7 +94,7 @@ describe('the quarter behind the street', () => {
 
 	it('is closed in: from where you run in it, wherever you look level or a little up, a wall is near', () => {
 		const points: [number, number][] = [
-			[ARCHES_END[0], ARCHES_END[1]],
+			[CLIMB_FOOT[0], CLIMB_FOOT[1]],
 			[(SHOTENGAI.u0 + SHOTENGAI.u1) / 2, 58],
 			[-68 - WIDER, 36]
 		];

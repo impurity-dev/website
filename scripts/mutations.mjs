@@ -1867,6 +1867,13 @@ export const MUTATIONS = [
 		tests: ['src/lib/engine/viewmodel/acts']
 	},
 	{
+		name: 'the lure flings you before you have gone over the fence',
+		file: 'src/lib/visit/story/story.ts',
+		find: "const fling = lure ? (secondsTo(way, 'drop') ?? 0) : undefined;",
+		replace: 'const fling = lure ? 0 : undefined;',
+		tests: ['src/lib/visit/story/story.test']
+	},
+	{
 		name: 'what the terminal prints never reaches the deck',
 		file: 'src/lib/kit/wrist/serve.ts',
 		find: "events.on('terminal.printed', ({ kind, text }) => deck.echo(kind, text)),",
@@ -4810,5 +4817,40 @@ export const MUTATIONS = [
 		find: "if (unknown('top')) return;",
 		replace: '',
 		tests: ['src/lib/kit/shell']
+	},
+	{
+		name: 'the falling car never slides back once its roof breaks',
+		file: 'src/lib/visit/street/train.ts',
+		find: 'const along = 0.5 * SLIDE.pull * t * t;',
+		replace: 'const along = 0;',
+		tests: ['src/lib/visit/street/station']
+	},
+	{
+		name: 'the feet stay where the car was as it slides away',
+		file: 'src/lib/visit/street/stands.ts',
+		find: '+ slid[0] * k,',
+		replace: ',',
+		tests: ['src/lib/visit/street/stands']
+	},
+	{
+		name: 'the pit takes the ground from under the steel stair',
+		file: 'src/lib/visit/street/alive.ts',
+		find: '[GANTRY.foot[0] - 3.5, ROW.u0, GANTRY.foot[1] - 4.6, GANTRY.foot[1] + 4]',
+		replace: '[0, 0, 0, 0]',
+		tests: ['src/lib/visit/street/alive']
+	},
+	{
+		name: 'the roof of the falling car never gives way',
+		file: 'src/lib/visit/street/moves.ts',
+		find: "over: 'the aisle, as the roof gives way', breaks: true",
+		replace: "over: 'the aisle, as the roof gives way'",
+		tests: ['src/lib/visit/street/moves']
+	},
+	{
+		name: 'a leap down onto the car looks past it into the pit',
+		file: 'src/lib/visit/street/moves.ts',
+		find: "const down = move.kind === 'leap' && from[1] - land[1] > LEAP_DOWN;",
+		replace: 'const down = false;',
+		tests: ['src/lib/visit/street/moves']
 	}
 ];

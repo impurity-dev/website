@@ -70,7 +70,7 @@ const BOB = 0.28;
 /** Seconds of the feet's steps on a way of the chase (a run covers a stride in a few). */
 const SLICE = 1 / 240;
 /** Seconds the eyes take to come down and up again on landing from a move, and how far down. */
-const LANDING = { seconds: 0.45, down: 0.42 } as const;
+const LANDING = { seconds: 0.45, down: 1.3 } as const;
 
 /** How far the eyes are down, `t` seconds after landing: quickly down, then slowly up. */
 export const landingDip = (t: number) => {
@@ -168,6 +168,8 @@ export class Walker {
 			onCar?: (at: Vec3Tuple) => Vec3Tuple;
 			/** The body does something as it goes, taking so long: vaults, leaps, falls. */
 			move?: (move: BodyMove, seconds?: number) => void;
+			/** What a move lands on gives way under it (the falling car's roof). */
+			gives?: () => void;
 		}
 	) {
 		const speeds = { walk: PACE, run: RUN_PACE, ride: PACE };
@@ -412,7 +414,7 @@ export class Walker {
 		// coming down, the head nods with the knees
 		const ahead: Pose = {
 			position: eyes,
-			target: [eyes[0] + dx * 40, eyes[1] + 1.5 + dip * 12, eyes[2] + dz * 40]
+			target: [eyes[0] + dx * 40, eyes[1] + 1.5 + dip * 6, eyes[2] + dz * 40]
 		};
 		const wanted: Pose = moving
 			? parkour?.look && parkour.weight > 0
@@ -435,7 +437,10 @@ export class Walker {
 		const begun = (PARKOUR[word] ?? []).filter((m) => m.at > this.stretch && m.at <= now);
 		this.stretch = now;
 		if (was && moveOn(word, now) !== was && LANDS.has(was.kind)) this.landed = 0;
-		for (const move of begun) this.world.move?.(move.kind, move.seconds);
+		for (const move of begun) {
+			this.world.move?.(move.kind, move.seconds);
+			if (move.breaks) this.world.gives?.();
+		}
 	};
 
 	/** The eyes are where the feet put them; only the head comes round, never faster than a head does. */

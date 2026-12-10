@@ -41,6 +41,17 @@ FPS arms that move as you walk.
     high at that end). Ask the owner whether to put something there to slide under.
   - **Checkpoint 2 passed (owner, 2026-12-10: "looks good for now").**
 - [ ] Phase 3: two more chase legs, a fight in every leg (shoot, strike, ambush, swarm).
+      Plan approved 2026-12-10 (roofs, the train from the roof, fights). **In progress:**
+  - Done: phases 1–2 committed; `jump` vaults, then the lure flings you as you drop; the chase is
+    seven legs: leg 3 ends in the canyon by the city's wall; leg 4 climbs the tallest roof (fire
+    escape or drainpipe); leg 5 crosses the roofs toward the quarter (gap, ledge, the keychain
+    on a cable); leg 6 starts on the edge roof (owner, 2026-12-10: leap onto the car's roof, it
+    gives way, run up the aisle as the car slides back into the pit, leap off before its end;
+    gantry down the shed and under a fallen girder; door through a roof hatch). Once on the
+    roofs the quarter below is sucked into a pit. New scenery in `visit/street/roofs.ts`; lines are drafts. Camera numbers retuned to
+    the world's scale (a unit is about a quarter metre).
+  - Left: glances down at the pit as you run (`sights`); the fights; docs; planted bugs;
+    captures at both sizes; checkpoint 3.
 - [ ] Phase 4: a refined, gloomier alley and an amped chase.
 - [ ] Owner judges each phase from its captures before the next.
 

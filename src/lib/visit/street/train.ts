@@ -128,11 +128,24 @@ export const windowAt = (u: number, y: number, s: number, u0: number) =>
 		? y > TRAIN_FLOOR + 3.75 && y < TRAIN_FLOOR + 10.5
 		: y > TRAIN_FLOOR + 4.5 && y < TRAIN_FLOOR + 9.75 && (inDoor(u) || (u - u0) % 6 > 1.5);
 
+/**
+ * Where the front car's roof gives way under you as you land on it (leg 6): `back` units from its
+ * back end (the aisle, `half` either side), a ragged patch. Its cubes are laid with their own
+ * seed (`BREAK_SEED`), so the shader drops them into the car once it breaks.
+ */
+export const BREAK = { from: 39.5, to: 44.5, half: 2.6 } as const;
+export const BREAK_SEED = 0.97;
+const breaksAt = (back: number, s: number) => {
+	const b = -back;
+	const ragged = 0.6 * Math.sin(b * 3.1 + s * 1.7);
+	return b > BREAK.from && b < BREAK.to && Math.abs(s - RAIL.s) < BREAK.half + ragged;
+};
+
 /** The train, built centred over the street; the shader carries it along the line. */
 export const train = (blocks: Blocks) => {
 	const seed = 0.43;
-	const put = (u: number, y: number, s: number, m: MaterialId, size = FINE) =>
-		blocks.add(u, y, s, size, m, seed, 0.5);
+	const put = (u: number, y: number, s: number, m: MaterialId, size = FINE, own = seed) =>
+		blocks.add(u, y, s, size, m, own, 0.5);
 	const [s0, s1] = [RAIL.s - TRAIN.half, RAIL.s + TRAIN.half];
 	const [y0, y1] = [TRAIN_FLOOR, TRAIN_FLOOR + TRAIN.high];
 	const top = y1 - FINE / 2;
@@ -160,12 +173,14 @@ export const train = (blocks: Blocks) => {
 					const door = inDoor(u) && y < y0 + 10.5;
 					put(u, y, s, door ? Material.TrainDoor : band ? Material.TrainStripe : Material.Train);
 				}
-			// the floor and the roof, a strip of light down the middle of the ceiling
+			// the floor and the roof, a strip of light down the middle of the ceiling; on the front
+			// car, the patch of roof that gives way under you in the chase is its own
 			for (let s = s0 + FINE * 1.5; s < s1 - FINE; s += FINE) {
 				put(u, y0 + FINE / 2, s, Material.Train);
-				put(u, top, s, Material.Train);
+				put(u, top, s, Material.Train, FINE, c === 0 && breaksAt(u - u1, s) ? BREAK_SEED : seed);
 			}
-			put(u, top - FINE, RAIL.s, Material.TrainLit);
+			const lit = c === 0 && breaksAt(u - u1, RAIL.s) ? BREAK_SEED : seed;
+			put(u, top - FINE, RAIL.s, Material.TrainLit, FINE, lit);
 			// benches along both walls between the doors, and the straps over them
 			if (!inDoor(u) && u - u0 > 2.25 && u1 - u > 2.25)
 				for (const [s, inward] of [
@@ -284,8 +299,9 @@ export const DOORWAY: Vec3Tuple = [YOUR_DOOR + STOP, TRAIN_DECK + 0.35, PLATFORM
 /**
  * The wreck in the chase (TUTORIAL 16.2, leg 4): the train comes out of the wall behind the
  * station toward the open arches, brakes, and stops with its front car over them as the
- * viaduct there gives way; the front car comes off its rail and drops nose first to the ground,
- * hanging from the second at the tunnel's mouth. Its doors burst open, and you run up it.
+ * viaduct there gives way; the front car comes off its rail and drops nose first, hanging from
+ * the second at the tunnel's mouth over the pit the quarter has become. You land on its roof, it
+ * gives way, and as you run up the aisle the car slides back off its coupling into the pit.
  * `offset`: where it stops; `pivot`: the front car's back end along the line (`u`), which it
  * hangs from; `angle`: how far it comes down (its nose then on the ground); the seconds it
  * takes to come in, and to fall.
@@ -300,8 +316,27 @@ export const WRECK = {
 	fall: 1.3
 } as const;
 
-/** Seconds into the wreck that it is down, nose on the ground. */
+/** Seconds into the wreck that it is down, hanging. */
 export const WRECKED = WRECK.arrive + WRECK.fall;
+
+/**
+ * Once its roof breaks under you, the front car slides back off its coupling: down along itself
+ * at `pull` (units a second, squared), tipping further at `tip` (radians a second, squared) up to
+ * `most`; past `free` seconds it is off the coupling and falls (`g`). Where you leap off it, onto
+ * the second car: `back` units from its back end, to `land` past the end it hung from.
+ */
+export const SLIDE = { pull: 4, tip: 0.05, most: 1.2, free: 2.4, g: 30 } as const;
+export const OFF_CAR = { back: 3, land: 5 } as const;
+
+/** The front car `t` seconds after its roof broke (none: not yet): how much further it has tipped, and how far it is carried (`u`, up). */
+export const slideAt = (t: number | undefined): { tip: number; by: [number, number] } => {
+	if (t === undefined || t <= 0) return { tip: 0, by: [0, 0] };
+	const tip = Math.min(SLIDE.most, SLIDE.tip * t * t);
+	const angle = WRECK.angle + tip;
+	const along = 0.5 * SLIDE.pull * t * t;
+	const fallen = t > SLIDE.free ? 0.5 * SLIDE.g * (t - SLIDE.free) ** 2 : 0;
+	return { tip, by: [-along * Math.cos(angle), -along * Math.sin(angle) - fallen] };
+};
 
 /** The wreck `t` seconds in: how far it is carried along the line, and how far its front car has come down (radians). */
 export const wreckAt = (t: number): { offset: number; angle: number } => {
@@ -314,7 +349,7 @@ export const wreckAt = (t: number): { offset: number; angle: number } => {
 };
 
 /** The beats the wreck lies there through: from leg 4 of the chase to going over the edge. */
-const WRECKED_BEATS = ['chase4', 'chase5', 'cliff', 'fall', 'through'];
+const WRECKED_BEATS = ['chase6', 'chase7', 'cliff', 'fall', 'through'];
 
 /** What the train is doing: bringing you in, standing at the station, pulling out, coming by now and then, or wrecked in the chase. */
 export type Run = 'riding' | 'standing' | 'departing' | 'running' | 'wrecking';
@@ -330,18 +365,24 @@ export class TrainRun {
 	run: Run = 'running';
 	/** Seconds into what it is doing. */
 	clock = 0;
+	/** Seconds since the front car's roof broke under you, in the wreck (none: not yet). */
+	broke: number | undefined;
 	/** How far open its doors are, 0 to 1. */
 	doors = 0;
 
 	beat = (beat: string | undefined) => {
 		if (beat && WRECKED_BEATS.includes(beat)) {
-			// it comes off at leg 4; a world that hears of it later finds it down already
-			if (this.run !== 'wrecking')
-				[this.run, this.clock] = ['wrecking', beat === 'chase4' ? 0 : 100];
+			// it comes off at leg 6; a world that hears of it later finds it down already, and gone
+			if (this.run !== 'wrecking') {
+				[this.run, this.clock] = ['wrecking', beat === 'chase6' ? 0 : 100];
+				this.broke = beat === 'chase6' ? undefined : 100;
+			}
+			// not boarded (another way taken): it goes as you leave
+			if (beat !== 'chase6' && this.broke === undefined) this.broke = 0;
 			return;
 		}
 		// past the wreck (a fresh visit, or the opening over): it runs again
-		if (this.run === 'wrecking') [this.run, this.clock] = ['running', 0];
+		if (this.run === 'wrecking') [this.run, this.clock, this.broke] = ['running', 0, undefined];
 		if (beat === 'ride') {
 			if (this.run !== 'riding') [this.run, this.clock] = ['riding', 0];
 		} else if (beat === 'platform') {
@@ -354,8 +395,14 @@ export class TrainRun {
 		}
 	};
 
+	/** You land on the front car's roof, and it gives way: the car begins to slide back. */
+	board = () => {
+		if (this.run === 'wrecking' && this.broke === undefined) this.broke = 0;
+	};
+
 	step = (dt: number) => {
 		this.clock += dt;
+		if (this.broke !== undefined) this.broke += dt;
 		if (this.run === 'departing' && departAt(this.clock) === undefined)
 			[this.run, this.clock] = ['running', 0];
 		// open at the platform; burst open once the wreck is down
@@ -376,6 +423,11 @@ export class TrainRun {
 
 	/** How far its front car has come down (radians; 0 but in the wreck). */
 	get tilt(): number {
-		return this.run === 'wrecking' ? wreckAt(this.clock).angle : 0;
+		return this.run === 'wrecking' ? wreckAt(this.clock).angle + slideAt(this.broke).tip : 0;
+	}
+
+	/** How far its front car is carried off the end it hung from (`u`, up), sliding back. */
+	get slid(): [number, number] {
+		return this.run === 'wrecking' ? slideAt(this.broke).by : [0, 0];
 	}
 }

@@ -20,6 +20,8 @@ export type Move = {
 	seconds: number;
 	/** What it is over, as seen ahead. */
 	over: string;
+	/** What it lands on gives way under it (the falling car's roof). */
+	breaks?: boolean;
 };
 
 /** The moves of each way, by the stretch (from its leg's start) each begins on. The rest is run. */
@@ -32,7 +34,35 @@ export const PARKOUR: Readonly<Record<string, readonly Move[]>> = {
 		{ kind: 'vault', at: 2, seconds: 0.55, over: 'the fence at the back of the platform' },
 		{ kind: 'drop', at: 3, seconds: 0.95, over: 'the road, far below' }
 	],
-	train: [{ kind: 'leap', at: 1, seconds: 0.65, over: 'the nose of the car as it comes down' }],
+	train: [
+		{ kind: 'leap', at: 1, seconds: 0.75, over: 'the roof of the car as it starts to tip' },
+		{ kind: 'drop', at: 2, seconds: 0.4, over: 'the aisle, as the roof gives way', breaks: true },
+		{ kind: 'leap', at: 4, seconds: 0.6, over: 'the gap opening to the second car' }
+	],
+	gantry: [
+		{ kind: 'drop', at: 1, seconds: 0.8, over: 'the roof of the shed below' },
+		{ kind: 'drop', at: 2, seconds: 0.45, over: 'the ground beside the shed' },
+		{ kind: 'slide', at: 13, seconds: 0.7, over: 'the girder fallen across the landing' }
+	],
+	door: [{ kind: 'drop', at: 1, seconds: 0.5, over: 'the stair under the hatch' }],
+	escape: [
+		{ kind: 'climb', at: 7, seconds: 0.9, over: 'the ladder from the top landing' },
+		{ kind: 'vault', at: 8, seconds: 0.45, over: 'the edge of the roof' }
+	],
+	pipe: [
+		{ kind: 'climb', at: 1, seconds: 2.2, over: 'the drainpipe, four storeys' },
+		{ kind: 'vault', at: 2, seconds: 0.45, over: 'the edge of the roof' }
+	],
+	gap: [
+		{ kind: 'vault', at: 1, seconds: 0.45, over: 'the air-conditioning unit' },
+		{ kind: 'leap', at: 2, seconds: 0.85, over: 'the gap, down to the next roof' },
+		{ kind: 'leap', at: 4, seconds: 0.55, over: 'the narrow gap to the third roof' }
+	],
+	ledge: [{ kind: 'drop', at: 1, seconds: 0.7, over: 'the third roof, a storey down' }],
+	cable: [
+		{ kind: 'swing', at: 1, span: 2, seconds: 1.6, over: 'the cable from the mast' },
+		{ kind: 'drop', at: 3, seconds: 0.4, over: 'the third roof' }
+	],
 	swing: [
 		{ kind: 'swing', at: 0, span: 5, seconds: 1.6, over: 'the wire over the noodle stall' },
 		{ kind: 'drop', at: 5, seconds: 0.45, over: 'the street past the stall' }
@@ -76,6 +106,15 @@ export const stretchRates = (word: string): number[] => {
 	return stretchSeconds(word).map((seconds, i) => lengths[i] / RUN_PACE / (seconds || 1));
 };
 
+/** Seconds into a run of the way named `word` before its first move of `kind` begins, if it has one. */
+export const secondsTo = (word: string, kind: Move['kind']): number | undefined => {
+	const move = PARKOUR[word]?.find((m) => m.kind === kind);
+	if (!move) return undefined;
+	return stretchSeconds(word)
+		.slice(0, move.at)
+		.reduce((a, b) => a + b, 0);
+};
+
 /** Seconds to run the way named `word`, moves and all. */
 export const runSeconds = (word: string) => stretchSeconds(word).reduce((a, b) => a + b, 0);
 
@@ -117,8 +156,11 @@ const smooth = (u: number) => {
 	return k * k * (3 - 2 * k);
 };
 
-/** How far ahead (world units) a move is looked at before it begins. */
-export const LOOK_AHEAD = 9;
+/**
+ * How far ahead (world units, about a quarter of a metre each) a move is looked at before it
+ * begins: about a second at a run.
+ */
+export const LOOK_AHEAD = 28;
 
 /**
  * Where the eyes go over a move, `q` of the way through it, above (or below) the straight line
@@ -129,17 +171,17 @@ export const liftIn = (kind: Move['kind'], q: number, rise: number, length: numb
 		// up onto it early, the hands planted, a small hop at the top, then on
 		case 'vault': {
 			const up = 1 - (1 - Math.min(1, q / 0.55)) ** 3;
-			return rise * (up - q) + 0.3 * bump(q);
+			return rise * (up - q) + 0.8 * bump(q);
 		}
 		// an arc, higher the longer it is
 		case 'leap':
-			return Math.min(2.2, 0.5 + 0.12 * length) * 4 * q * (1 - q);
+			return Math.min(5, 1 + 0.15 * length) * 4 * q * (1 - q);
 		// off with a little spring, then falling ever faster
 		case 'drop':
-			return rise * (q * q - q) + 0.45 * bump(q) * (1 - q);
+			return rise * (q * q - q) + 1.2 * bump(q) * (1 - q);
 		// down low under it, and up again
 		case 'slide':
-			return -1.05 * smooth(q / 0.2) * (1 - smooth((q - 0.8) / 0.2));
+			return -3.4 * smooth(q / 0.2) * (1 - smooth((q - 0.8) / 0.2));
 		// the wire's own arc is in the points
 		case 'swing':
 		case 'climb':
@@ -186,7 +228,13 @@ export const parkourAt = (word: string, at: Vec3Tuple, stretch: number): Parkour
 						? 0.45
 						: 0.45 * (1 - smooth((q - 0.6) / 0.4));
 		const land = move.kind === 'swing' ? (points[move.at + span + 1] ?? to) : to;
-		return { stretch, move, q, lift, look: past(from, land), weight };
+		// a leap down onto something (the falling car's roof, a lower roof): at it, not past it
+		const down = move.kind === 'leap' && from[1] - land[1] > LEAP_DOWN;
+		// straight down through something (the car's roof): on along the way it goes next
+		const next = points[move.at + span + 1];
+		const sheer = move.kind === 'drop' && next && Math.hypot(to[0] - from[0], to[2] - from[2]) < 2;
+		const look = down ? land : sheer ? past(land, next) : past(from, land);
+		return { stretch, move, q, lift, look, weight };
 	}
 	// running: the next move's thing draws the eyes as it comes
 	const next = PARKOUR[word]?.find((m) => m.at > stretch);
@@ -199,8 +247,11 @@ export const parkourAt = (word: string, at: Vec3Tuple, stretch: number): Parkour
 	return { stretch, q: 0, lift: 0, look, weight: 0.5 * smooth(1 - away / LOOK_AHEAD) };
 };
 
+/** How far down a leap comes before the eyes stay on where it lands, not past it. */
+export const LEAP_DOWN = 4;
+
 /** How far past where a move comes down the eyes go: never straight down at the feet. */
-export const LOOK_PAST = 3.5;
+export const LOOK_PAST = 12;
 
 /** A point `LOOK_PAST` on past `land`, the way `from` it, on the ground. */
 const past = (from: Vec3Tuple, land: Vec3Tuple): Vec3Tuple => {

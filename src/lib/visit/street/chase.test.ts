@@ -6,6 +6,9 @@ import { SPAN } from './alive';
 import { RUN_WAYS, standAt } from './stands';
 import { GATE, HALF, PASSAGES, QUARTER, STANDS, streetPoint, TRAIN, WRECK } from './street';
 
+const WRECK_LEG = LEGS.find((l) => l.id === 'chase6')!;
+const WRECKED_TO_EDGE = LEGS.find((l) => l.id === 'chase7')!;
+
 describe('the chase', () => {
 	it('starts where you stand out of UPTIME, and each leg starts where the last came out', () => {
 		expect(LEGS[0].from).toEqual([0, STANDS.out]);
@@ -55,7 +58,7 @@ describe('the chase', () => {
 	});
 
 	it('runs down the street toward the shut end, and down from the station to it', () => {
-		for (const leg of [LEGS[0], LEGS[1], LEGS[4]])
+		for (const leg of [LEGS[0], LEGS[1], WRECKED_TO_EDGE])
 			for (const via of Object.values(leg.ways)) {
 				const marks = [leg.from, ...via, leg.to];
 				for (let i = 1; i < marks.length; i++)
@@ -63,19 +66,19 @@ describe('the chase', () => {
 			}
 	});
 
-	it('runs up the wrecked car from its nose on the ground to the platform', () => {
+	it('runs up the wrecked car from the roof by its nose to the platform', () => {
 		const nose = inWreck(TRAIN.car - 1.5);
 		const back = inWreck(0.5);
 		expect(nose[2]).toBeLessThan(2);
 		expect(nose[2]).toBeGreaterThan(-1);
-		expect(back[2]).toBeCloseTo(LEGS[3].to[2]!, 0);
+		expect(back[2]).toBeCloseTo(WRECK_LEG.to[2]!, 0);
 		// it hangs from the car behind at the tunnel's mouth, past where the arches give way
 		expect(WRECK.pivot).toBeGreaterThan(SPAN.u1);
 		expect(nose[0]).toBeGreaterThan(SPAN.u0);
 		// its ways are offered as it comes off its rail, once the arches under it are going, so
 		// you run up it as it comes down
-		expect(LEGS[3].waits).toBeLessThan(WRECK.arrive);
-		expect(LEGS[3].waits).toBeGreaterThan(SPAN.after);
+		expect(WRECK_LEG.waits).toBeLessThan(WRECK.arrive);
+		expect(WRECK_LEG.waits).toBeGreaterThan(SPAN.after);
 	});
 
 	it('opens a way of its own for each prize that is a tool, and every leg has ways without one', () => {
@@ -95,7 +98,8 @@ describe('the chase', () => {
 		expect(RUN_PACE).toBeGreaterThan(20);
 		for (const word of Object.keys(RUNS)) {
 			expect(runSeconds(word)).toBeGreaterThan(0.5);
-			expect(runSeconds(word)).toBeLessThan(4);
+			// the roofs add a way down (owner to judge: was 4)
+			expect(runSeconds(word)).toBeLessThan(6);
 		}
 		expect(LEG_SECONDS).toBeGreaterThanOrEqual(8);
 	});

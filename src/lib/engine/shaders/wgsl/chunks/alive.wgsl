@@ -4,8 +4,9 @@
 // and the buildings beside it collapse a stretch at a time; at the shut end the shutter's building
 // gives way and the city beyond sinks into a chasm; and the arches behind the street give way
 // under the train. Nothing passes through anything: what falls goes straight down, a whole slab
-// at a time, and in any column a lower cube never lets go after a higher one. Needs `marks`,
-// `fall`, `wreck` and `streetLine`.
+// at a time, and in any column a lower cube never lets go after a higher one; but the quarter
+// under the roofs is sucked down into a pit, violently. Needs `marks`, `fall`, `wreck`, `pit` and
+// `streetLine`.
 const ALIVE_FROM = 210.0;
 const ALIVE_SPEED = 12.0;
 const ALIVE_RAMP = 3.0;
@@ -62,6 +63,23 @@ const SHUTTER_AFTER = 0.9;
 const VOID_S = -105.0;
 const VOID_U = 0.0;
 const VOID_Y = -300.0;
+const PIT_U0 = -96.0;
+const PIT_U1 = -36.5;
+const PIT_S0 = 5.0;
+const PIT_S1 = 78.5;
+const PIT_HIGH = 22.5;
+const PIT_U = -62.5;
+const PIT_S = 56.0;
+const PIT_SPEED = 16.0;
+const PIT_WARN = 0.3;
+const PIT_YANK = 8.0;
+const PIT_G = 70.0;
+const PIT_GONE = 1.8;
+const PIT_RISE = 0.02;
+const PIT_JITTER = 0.4;
+const PIT_WIND = 3.0;
+const KEPT = array<vec4<f32>, 5>(vec4<f32>(-97.9, -82.0, 44.5, 65.0), vec4<f32>(-81.0, -65.5, 47.0, 61.0), vec4<f32>(-97.5, -69.0, 35.5, 43.5), vec4<f32>(-71.0, -65.0, 35.5, 40.5), vec4<f32>(-51.0, -36.0, 16.0, 24.6));
+const LEDGE = vec4<f32>(-70.0, -36.5, 35.6, 41.5);
 const HOLE_HALF = 3.0;
 const HOLE_AFTER = 0.8;
 const HOLE_RISE = 2.2;
@@ -119,6 +137,8 @@ struct Alive {
     /** The shutter's: how far its strip has tipped back (radians), and been drawn to the black hole (0 to 1). */
     tip: f32,
     pull: f32,
+    /** Sucked into the quarter's pit: how far drawn in and wound round its middle (0 to 1). */
+    suck: f32,
 };
 
 struct Glitch {
@@ -242,6 +262,54 @@ fn shutterOf(a: Alive, y: f32, t: f32, h: f32, time: f32) -> Alive {
     return out;
 }
 
+/** Whether a cube at `at` (along, across), `y` up, goes into the quarter's pit (`inPit` in `alive.ts`). */
+fn inPit(at: vec2<f32>, y: f32) -> bool {
+    if (at.y <= PIT_U0 || at.y >= PIT_U1 || at.x <= PIT_S0 || at.x >= PIT_S1 || y >= PIT_HIGH) {
+        return false;
+    }
+    // the viaduct and its arches: the train takes those
+    if (abs(at.x - RAIL_S) < SPAN_HALF + 0.1 && y > FLOOR_Y) {
+        return false;
+    }
+    for (var i = 0; i < 5; i++) {
+        let k = KEPT[i];
+        if (at.y > k.x && at.y < k.y && at.x > k.z && at.x < k.w) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/** Whether `at` (along, across) is on the ledge along the arches, which goes last. */
+fn onLedge(at: vec2<f32>) -> bool {
+    return at.y > LEDGE.x && at.y < LEDGE.y && at.x > LEDGE.z && at.x < LEDGE.w;
+}
+
+/**
+ * `a` sucked into the pit, `t` seconds after it let go: it flickers where it stands, then is
+ * yanked down hard, drawn in and wound round the pit's middle, tumbling, and is gone.
+ */
+fn sucked(a: Alive, t: f32, h: f32, time: f32) -> Alive {
+    var out = a;
+    if (t <= 0.0) {
+        return out;
+    }
+    if (t <= PIT_WARN) {
+        let k = t / PIT_WARN;
+        out.scale *= blinkOf(k * 0.8, h, time);
+        out.glitch = max(out.glitch, k);
+        return out;
+    }
+    let k = t - PIT_WARN;
+    out.drop += PIT_YANK * k + 0.5 * PIT_G * k * k;
+    out.suck = clamp(k / PIT_GONE, 0.0, 1.0);
+    out.tip = k * (4.0 + h * 8.0);
+    out.scale *= 1.0 - smoothstep(PIT_GONE * 0.45, PIT_GONE, k);
+    out.glitch = max(out.glitch, 0.85);
+    out.loose = 1.0;
+    return out;
+}
+
 /** How a cube resting at `rest` has moved by now: heaving, dissolving, or fallen. */
 fn aliveOf(rest: vec3<f32>, seed: f32, exempt: bool, time: f32) -> Alive {
     var out: Alive;
@@ -252,6 +320,7 @@ fn aliveOf(rest: vec3<f32>, seed: f32, exempt: bool, time: f32) -> Alive {
     out.loose = 0.0;
     out.tip = 0.0;
     out.pull = 0.0;
+    out.suck = 0.0;
     if (exempt) {
         return out;
     }
@@ -320,6 +389,16 @@ fn aliveOf(rest: vec3<f32>, seed: f32, exempt: bool, time: f32) -> Alive {
         let gone = (span - (SPAN_U1 - at.y) / SPAN_SPEED - h * 0.1) / SPAN_GONE;
         if (gone > 0.0) {
             out = dissolved(out, gone, h, time);
+        }
+    }
+    // up on the roofs, the quarter below is sucked down into a pit, from its middle outward; the
+    // ledge along the arches that the ways down run on goes once you have left it
+    let pit = shaderUniforms.pit;
+    if (pit.x >= 0.0 && inPit(at, rest.y)) {
+        let ledge = onLedge(at);
+        let since = select(pit.x - length(at - vec2<f32>(PIT_S, PIT_U)) / PIT_SPEED, pit.y - (at.y - LEDGE.x) / PIT_SPEED, ledge);
+        if (!ledge || pit.y >= 0.0) {
+            out = sucked(out, since - hash2(slab) * PIT_JITTER - max(rest.y - FLOOR_Y, 0.0) * PIT_RISE, h, time);
         }
     }
     // past the shutter: the building gives way, and the city beyond sinks into the chasm

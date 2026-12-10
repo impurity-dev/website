@@ -166,13 +166,15 @@ export class EntryController extends Controller {
 		step: () => this.events.emit('city.step', {}),
 		home: () => (this.rigTime = 0),
 		reduced: prefersLessMotion,
-		// up the wrecked car: where its floor is now, as it comes down
+		// up the wrecked car: where its floor is now, as it comes down and slides back
 		onCar: (at) => {
 			const train = this.street?.train;
-			return train?.run === 'wrecking' ? onFallingCar(at, train.tilt) : at;
+			return train?.run === 'wrecking' ? onFallingCar(at, train.tilt, train.slid) : at;
 		},
 		// over what is vaulted, leapt, fallen from: legs and arms
-		move: (move, seconds) => this.body?.move(move, seconds)
+		move: (move, seconds) => this.body?.move(move, seconds),
+		// the falling car's roof, landed on: it gives way, and the car begins to slide back
+		gives: () => this.street?.board()
 	});
 
 	/** Where the visitor stands while the camera rests: inside `resting`, so only then. */

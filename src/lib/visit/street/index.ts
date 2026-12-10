@@ -12,6 +12,7 @@ export {
 	parkourAt,
 	PARKOUR,
 	runSeconds,
+	secondsTo,
 	stretchAt,
 	stretchRates,
 	type Move,

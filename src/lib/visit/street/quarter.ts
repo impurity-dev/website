@@ -302,6 +302,25 @@ const gantry = (blocks: Blocks) => {
 			put(u, STREET_FEET + lift - 0.35 - FINE / 2, to[1] + ds, Material.Metal, FINE);
 };
 
+/**
+ * A girder from the arches, fallen across the way from the gantry's landing into the buildings:
+ * across it at `u`, high enough to slide under, not to run under.
+ */
+export const GIRDER = { u: -19.5 - WIDER, s0: 20.2, s1: 25, under: 4 } as const;
+const girder = (blocks: Blocks) => {
+	const feet = RAIL.y + 2.6;
+	const put = putter(blocks, 0.44, feet + GIRDER.under + 2);
+	const low = feet + GIRDER.under;
+	for (let s = GIRDER.s0; s < GIRDER.s1; s += FINE / 2) {
+		// it lies a little askew, one end higher
+		const rise = ((s - GIRDER.s0) / (GIRDER.s1 - GIRDER.s0)) * 0.6;
+		for (const dy of [0, FINE / 2, FINE])
+			put(GIRDER.u, low + rise + dy + FINE / 4, s, Material.Metal, FINE / 2);
+		put(GIRDER.u - FINE / 2, low + rise + FINE / 4, s, Material.Metal, FINE / 2);
+		put(GIRDER.u + FINE / 2, low + rise + FINE + FINE / 4, s, Material.Metal, FINE / 2);
+	}
+};
+
 /** The service door at the back of the buildings, under the line, and the scanner beside it: tall enough to run through. */
 const serviceDoor = (blocks: Blocks) => {
 	const high = 9;
@@ -322,6 +341,7 @@ export const quarter = (blocks: Blocks) => {
 	shotengai(blocks);
 	arches(blocks);
 	gantry(blocks);
+	girder(blocks);
 	serviceDoor(blocks);
 	walls(blocks);
 	ground(blocks);

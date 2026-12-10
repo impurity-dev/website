@@ -23,6 +23,7 @@ import {
 	legOf,
 	PACE,
 	runSeconds,
+	secondsTo,
 	STREET,
 	STRUCK_SECONDS,
 	TEACHES,
@@ -297,6 +298,8 @@ export class Story {
 	private running: number | undefined;
 	/** This leg's lash has struck. */
 	private struck = false;
+	/** Seconds left of the run before the lure it was strikes (as its drop begins), if it was one. */
+	private lured: number | undefined;
 	/** The snow globe has been thrown (it spares you one strike). */
 	private thrown = false;
 	/** Wrong tries at the briefing's drill being played. */
@@ -467,6 +470,7 @@ export class Story {
 		this.thrown = false;
 		this.ran = undefined;
 		this.running = undefined;
+		this.lured = undefined;
 		this.steps.start();
 	};
 
@@ -539,6 +543,7 @@ export class Story {
 		this.regard = undefined;
 		this.ran = undefined;
 		this.running = undefined;
+		this.lured = undefined;
 		this.pace(1);
 		this.set({ ...IDLE, serial: this.state.serial });
 	};
@@ -611,6 +616,7 @@ export class Story {
 		this.pace(1);
 		this.elapsed = 0;
 		this.running = undefined;
+		this.lured = undefined;
 		this.struck = false;
 		this.quickOpen = undefined;
 		this.quickDone.clear();
@@ -836,6 +842,11 @@ export class Story {
 		if (this.running !== undefined) {
 			// the run is on the world's clock, which may be slowed
 			this.running -= dt * this.rate;
+			// a lure lets you set off, and takes you as you go over (down off the fence, say)
+			if (this.lured !== undefined && (this.lured -= dt * this.rate) <= 0) {
+				this.lured = undefined;
+				if (!this.struck) this.strike(true);
+			}
 			return this.running <= 0 ? next : undefined;
 		}
 		const leg = legOf(beat.id)!;
@@ -1048,8 +1059,12 @@ export class Story {
 			);
 		const tool = legOf(beat.id)?.tools?.[way];
 		if (tool) this.emit({ type: 'said', lines: [tool.used], show: true });
-		// the Watcher's way is a lure: it costs you (a leg that has struck already has cost you)
-		if (this.state.advice[way]?.includes('watcher') && !this.struck) this.strike(true);
+		// the Watcher's way is a lure: it costs you (a leg that has struck already has cost you), as
+		// you go down off what you went over, or at once on a way with no drop
+		const lure = this.state.advice[way]?.includes('watcher') && !this.struck;
+		const fling = lure ? (secondsTo(way, 'drop') ?? 0) : undefined;
+		if (fling === 0) this.strike(true);
+		this.lured = fling || undefined;
 		// the voice you did not follow has a word to say
 		const reply = beat.replies?.[way];
 		if (reply) this.set({ message: reply, serial: this.state.serial + 1 });

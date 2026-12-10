@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Material } from '$lib/engine/voxels/town';
-import { inWreck, LEGS, RUN_PACE, RUNS } from './chase';
+import { LEGS, onWreckRoof, RUN_PACE, RUNS } from './chase';
 import { STREET_FEET, streetPoint } from './layout';
 import {
+	LEAP_DOWN,
 	LOOK_AHEAD,
 	LOOK_PAST,
 	liftIn,
@@ -18,7 +19,6 @@ import {
 	stretchSeconds
 } from './moves';
 import { streetBlocks } from './street';
-import { TRAIN } from './train';
 
 /** What stands in the street, `[u, y, s]`, the train aside (it is carried by its shader). */
 const CARRIED = new Set<number>(
@@ -38,7 +38,8 @@ const under = (word: string, i: number, near = 0.6) => {
 		(b) =>
 			Math.abs(b.at[0] - u) <= near + b.size / 2 &&
 			Math.abs(b.at[2] - s) <= near + b.size / 2 &&
-			Math.abs(b.at[1] + b.size / 2 - (feet - 0.35)) <= 0.6
+			// (the ground's cubes stand a little proud of the feet laid on it)
+			Math.abs(b.at[1] + b.size / 2 - (feet - 0.35)) <= 0.8
 	);
 };
 
@@ -88,7 +89,13 @@ describe('the moves of the chase', () => {
 
 	it('leaps onto the nose of the falling car, and swings over the stall', () => {
 		expect(moveOn('train', 1)?.kind).toBe('leap');
-		expect(RUNS.train[2]).toEqual(inWreck(TRAIN.car - 1.5));
+		expect(RUNS.train[2]).toEqual(onWreckRoof(42));
+		// its roof gives way under you, you run up the aisle, and leap off its back end
+		expect(moveOn('train', 2)?.kind).toBe('drop');
+		expect(moveOn('train', 2)?.breaks).toBe(true);
+		expect(PARKOUR.train.filter((m) => m.breaks)).toHaveLength(1);
+		expect(movesOf('train')[3]).toBe('run');
+		expect(moveOn('train', 4)?.kind).toBe('leap');
 		const swing = PARKOUR.swing[0];
 		const arc = RUNS.swing.slice(swing.at, swing.at + (swing.span ?? 1) + 1);
 		const high = arc.reduce((a, b) => ((b[2] ?? 0) > (a[2] ?? 0) ? b : a));
@@ -106,7 +113,7 @@ describe('the moves of the chase', () => {
 	it('runs stairs and the street, and leaves nothing unnamed', () => {
 		expect(movesOf('gantry')).not.toContain('climb');
 		expect(movesOf('door')).not.toContain('climb');
-		expect(movesOf('gantry')).not.toContain('slide');
+		expect(movesOf('gantry')).toContain('slide');
 		expect(new Set(movesOf('awnings'))).toEqual(new Set(['run']));
 		expect(movesOf('stairs')).toEqual(['run', 'vault', 'drop', 'run', 'run', 'run']);
 		expect(movesOf('swing')).toEqual(['swing', 'swing', 'swing', 'swing', 'swing', 'drop']);
@@ -137,7 +144,7 @@ describe('the moves of the chase', () => {
 
 	it('carries the eyes over a move on its own path', () => {
 		// a vault is up early, then on
-		expect(liftIn('vault', 0.3, 2.25, 2)).toBeGreaterThan(0.4);
+		expect(liftIn('vault', 0.3, 2.25, 2)).toBeGreaterThan(1);
 		// a leap arcs over the line, highest in the middle
 		expect(liftIn('leap', 0.5, 0, 7)).toBeGreaterThan(liftIn('leap', 0.2, 0, 7));
 		expect(liftIn('leap', 0, 0, 7)).toBe(0);
@@ -145,7 +152,7 @@ describe('the moves of the chase', () => {
 		expect(liftIn('drop', 0.5, -18, 6)).toBeGreaterThan(4);
 		expect(liftIn('drop', 1, -18, 6)).toBeCloseTo(0);
 		// a slide goes low
-		expect(liftIn('slide', 0.5, 0, 6)).toBeLessThan(-0.9);
+		expect(liftIn('slide', 0.5, 0, 6)).toBeLessThan(-3);
 	});
 
 	it('looks at what is coming before it gets there, and where it lands as it goes', () => {
@@ -159,15 +166,18 @@ describe('the moves of the chase', () => {
 			start[1],
 			start[2] + (from[2] - start[2]) * k
 		];
-		// the start of the way is further from the fence than it is looked ahead
+		// the nearer the fence, the more it holds the eyes; within the look-ahead, from the start
 		const ahead = lengthsOf('jump')
 			.slice(0, vault.at)
 			.reduce((a, b) => a + b, 0);
-		expect(ahead).toBeGreaterThan(LOOK_AHEAD);
+		expect(ahead).toBeLessThan(LOOK_AHEAD);
 		const far = parkourAt('jump', points[0], 0);
 		const near = parkourAt('jump', close, vault.at - 1);
-		expect(far.weight).toBe(0);
-		expect(near.weight).toBeGreaterThan(0.2);
+		expect(far.weight).toBeGreaterThan(0);
+		expect(near.weight).toBeGreaterThan(far.weight);
+		// with nothing left to go over, nothing draws them
+		const last = RUNS.jump.length - 2;
+		expect(parkourAt('jump', points[last], last).weight).toBe(0);
 		expect(near.look).toEqual(points[vault.at + 1]);
 		// over the fence: on its path, looking where it lands
 		const over = parkourAt('jump', points[vault.at], vault.at);
@@ -181,6 +191,18 @@ describe('the moves of the chase', () => {
 		expect(
 			Math.hypot(drop.look![0] - points[vault.at + 2][0], drop.look![2] - points[vault.at + 2][2])
 		).toBeCloseTo(LOOK_PAST);
+		// a leap down onto the falling car's roof: at the roof, where it lands
+		const car = pointsOf('train');
+		const onto = parkourAt('train', car[1], 1);
+		expect(onto.move?.kind).toBe('leap');
+		expect(car[1][1] - car[2][1]).toBeGreaterThan(LEAP_DOWN);
+		expect(onto.look).toEqual(car[2]);
+		// and straight down through its roof: on up the aisle, where it runs next
+		const through = parkourAt('train', car[2], 2);
+		expect(through.move?.breaks).toBe(true);
+		const [ax, az] = [car[4][0] - car[3][0], car[4][2] - car[3][2]];
+		const [lx, lz] = [through.look![0] - car[3][0], through.look![2] - car[3][2]];
+		expect((ax * lx + az * lz) / Math.hypot(ax, az) / Math.hypot(lx, lz)).toBeGreaterThan(0.99);
 	});
 
 	it('knows which stretch the feet are on, and never goes back', () => {

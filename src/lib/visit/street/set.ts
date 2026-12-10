@@ -99,8 +99,8 @@ const CALM: Rgb = [0.25, 0.85, 1];
 const ANGRY: Rgb = [1, 0.04, 0.07];
 /** How far from the station the train is when the street comes into sight: your door at its wall. */
 const SIGHTED = HALF - 4;
-/** The leg of the chase played behind the street: none of its signs are in sight. */
-const BEHIND = LEGS[3].id;
+/** The legs of the chase played behind the street (the roofs, the wreck): none of its signs are in sight. */
+const BEHIND: ReadonlySet<string> = new Set(['chase4', 'chase5', 'chase6']);
 /** Seconds for the doors to slide shut, and for the camera to come round. */
 const MARKING = 0.8;
 
@@ -191,6 +191,9 @@ export class StreetSet {
 	private shutter: number | undefined;
 	/** Seconds since the train came out over the arches behind the street (they give way under it). */
 	private span: number | undefined;
+	/** Seconds since the quarter under the roofs began to go into its pit, and since the ledge along the arches did. */
+	private pit: number | undefined;
+	private ledge: number | undefined;
 	/** Seconds since everyone stopped to stare at you, and since they began to change. */
 	private stared: number | undefined;
 	private turning: number | undefined;
@@ -532,6 +535,9 @@ export class StreetSet {
 	};
 
 	/** The turned as processes, as they are now. */
+	/** You land on the falling car's roof: it gives way, and the car slides back. */
+	board = () => this.train.board();
+
 	husks = (list: readonly Husk[]) => {
 		for (const { slot, pid } of list) {
 			const was = this.husked.get(slot);
@@ -600,7 +606,9 @@ export class StreetSet {
 		this.alive = clock(this.alive, 'seen');
 		this.falls = STRETCHES.map((stretch, i) => clock(this.falls[i], stretch.at));
 		this.shutter = clock(this.shutter, 'cliff');
-		this.span = clock(this.span, LEGS[3].id);
+		this.span = clock(this.span, 'chase6');
+		this.pit = clock(this.pit, 'chase5');
+		this.ledge = clock(this.ledge, 'chase7');
 		this.turning = clock(this.turning, 'turned');
 		this.falling = clock(this.falling, 'fall');
 		this.opened = clock(this.opened, 'through');
@@ -806,6 +814,8 @@ export class StreetSet {
 		this.falls = this.falls.map(tick);
 		this.shutter = tick(this.shutter);
 		this.span = tick(this.span);
+		this.pit = tick(this.pit);
+		this.ledge = tick(this.ledge);
 		this.falling = tick(this.falling);
 		this.opened = tick(this.opened);
 		this.stared = tick(this.stared);
@@ -831,10 +841,14 @@ export class StreetSet {
 		this.skin.setTrain(offset === undefined ? undefined : -offset);
 		// riding in through the tunnel: its lamps flash by
 		this.skin.setTunnel(this.tunnelLight());
-		this.skin.setWreck(this.span === undefined ? -1 : this.span - SPAN.after, this.train.tilt, [
-			WRECK.pivot,
-			TRAIN_FLOOR
-		]);
+		this.skin.setWreck(
+			this.span === undefined ? -1 : this.span - SPAN.after,
+			this.train.tilt,
+			[WRECK.pivot, TRAIN_FLOOR],
+			this.train.slid,
+			this.train.broke
+		);
+		this.skin.setPit(this.pit, this.ledge);
 		this.light();
 		const tearing = !this.steadyLight && this.alive !== undefined;
 		this.skin.setTear(tearing);
@@ -886,7 +900,7 @@ export class StreetSet {
 	signs = (turn: Turn, building: { elapsed: number; focus: Vec3Tuple } | undefined): HungSign[] => {
 		// behind the street in the chase (the quarter, the wrecked train), none are in sight;
 		// nor from inside the arcade
-		if (this.at === BEHIND || this.along > ARCADE.s) return [];
+		if (BEHIND.has(this.at ?? '') || this.along > ARCADE.s) return [];
 		const { run, offset } = this.train;
 		const aboard = run === 'riding' || run === 'standing';
 		// how far the train is from the station: out past the city, the street is not in sight

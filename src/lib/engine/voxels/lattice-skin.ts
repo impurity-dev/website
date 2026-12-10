@@ -138,6 +138,12 @@ export class LatticeSkin {
 				// the chase's wreck: seconds since the arches gave way (-1: not yet), how far the
 				// train's front car has come down (radians), and where it hangs from (along `u`, and up)
 				{ name: 'wreck', type: 'vec4<f32>', defaultValue: [-1, 0, 0, 0] },
+				// the front car sliding back off its coupling: how far it is carried (along `u`, and
+				// up), and seconds since its roof broke under you (-1: not yet)
+				{ name: 'slid', type: 'vec4<f32>', defaultValue: [0, 0, -1, 0] },
+				// the quarter's pit: seconds since its ground began to go, and the ledge left along
+				// the arches (-1: not yet)
+				{ name: 'pit', type: 'vec4<f32>', defaultValue: [-1, -1, 0, 0] },
 				// how far along the street's line the train is, while the way is laid ahead of it
 				{ name: 'front', type: 'f32', defaultValue: NO_FRONT },
 				// riding through a tunnel: how lit you are by the lamps going by (-1: not in one)
@@ -268,9 +274,25 @@ export class LatticeSkin {
 		setShaderUniform(this.material, 'glow', [...at, light]);
 	};
 
-	/** The chase's wreck: seconds since the arches gave way, and the train's front car coming down. */
-	setWreck = (span: number, tilt: number, pivot: readonly [number, number]) =>
+	/**
+	 * The chase's wreck: seconds since the arches gave way, the train's front car coming down,
+	 * how far it is carried off the end it hung from (`u`, up) as it slides back, and seconds
+	 * since its roof broke (none: not yet).
+	 */
+	setWreck = (
+		span: number,
+		tilt: number,
+		pivot: readonly [number, number],
+		slid: readonly [number, number] = [0, 0],
+		broke?: number
+	) => {
 		setShaderUniform(this.material, 'wreck', [span, tilt, ...pivot]);
+		setShaderUniform(this.material, 'slid', [...slid, broke ?? -1, 0]);
+	};
+
+	/** The quarter's pit (seconds since its ground began to go, -1: not yet), and the ledge left along the arches. */
+	setPit = (pit: number | undefined, ledge: number | undefined) =>
+		setShaderUniform(this.material, 'pit', [pit ?? -1, ledge ?? -1, 0, 0]);
 
 	/** Lay what is along the line only up to ahead of a train at `u` (none: all of it is there). */
 	setFront = (u: number | undefined) => setShaderFloat(this.material, 'front', u ?? NO_FRONT);

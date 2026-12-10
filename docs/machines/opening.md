@@ -49,8 +49,8 @@ stateDiagram-v2
   state "3. The chase" as chasing {
     chase1 --> chase2 : a way run
     chase2 --> chase3 : a way run
-    chase3 --> chase4 : a way run
-    chase4 --> chase5 : a way run
+    chase3 --> chase6 : a way run
+    chase6 --> chase7 : a way run
   }
   state "4. Off the edge" as edge {
     cliff --> fall : cd shutter
@@ -74,7 +74,7 @@ stateDiagram-v2
   leave --> stare : time
   stare --> stir : time
   turned --> chase1 : time
-  chase5 --> cliff : a way run
+  chase7 --> cliff : a way run
   through --> safe : time
   valgrind --> flee1 : time
   arrived --> over : next or time
@@ -104,8 +104,8 @@ stateDiagram-v2
   chase1 --> through : skip
   chase2 --> through : skip
   chase3 --> through : skip
-  chase4 --> through : skip
-  chase5 --> through : skip
+  chase6 --> through : skip
+  chase7 --> through : skip
   cliff --> through : skip
   fall --> through : skip
   through --> over : skip

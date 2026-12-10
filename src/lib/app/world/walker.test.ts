@@ -174,7 +174,7 @@ describe('the feet in the opening', () => {
 	it('dips the eyes on landing, quickly down and slowly up', () => {
 		expect(landingDip(-0.1)).toBe(0);
 		expect(landingDip(Infinity)).toBe(0);
-		expect(landingDip(0.08)).toBeLessThan(-0.3);
+		expect(landingDip(0.08)).toBeLessThan(-0.9);
 		expect(landingDip(0.08)).toBeLessThan(landingDip(0.35));
 		expect(landingDip(0.45)).toBe(0);
 	});

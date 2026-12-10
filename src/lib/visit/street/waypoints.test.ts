@@ -78,7 +78,15 @@ describe('the street’s waypoints', () => {
 
 	it('comes out of one leg where the next begins, so the chase is one walk', () => {
 		const feet = walker('out');
-		for (const [i, word] of ['crossing', 'lanterns', 'shotengai', 'train', 'stairs'].entries()) {
+		for (const [i, word] of [
+			'crossing',
+			'lanterns',
+			'shotengai',
+			'escape',
+			'gap',
+			'train',
+			'stairs'
+		].entries()) {
 			const { from, to } = runEnds(`run:${word}`);
 			expect(feet.node, word).toBe(from);
 			feet.go(to, true, [`run:${word}`]);

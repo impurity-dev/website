@@ -147,12 +147,18 @@ flowchart LR
   view, a chevron at its edge), and typing `cd <word>` turns the head to it. The story owns the
   pace (`paced` fact → `opening.paced` → `EntryController.paced`, eased); the leg's own clock
   stays on the wall's time. Never slowed under reduced motion.
-- **Leg 4 (owner, 2026-12-07):** its ways are offered as the train brakes over the arches
-  (`waits`), which glitch away first (`SPAN`). `cd train` runs up the front car **while it tips**,
-  in slow motion (`PACE.wreck`): the feet ride its floor (`onFallingCar`, the shader's turn about
-  the pivot), and the head jolts as it lands. `gantry` goes under the back of the hanging car,
-  up a steel stair south of the arches and through the buildings to the platform; `door` goes
-  under the line inside them.
+- **Leg 6, the wreck (owner, 2026-12-10):** its ways are offered from the edge roof as the train
+  brakes over the arches (`waits`), which glitch away first (`SPAN`). `cd train` leaps onto the
+  front car's roof as it tips; the roof gives way (`BREAK`, the move's `breaks` → `board()`) and
+  you drop into the aisle; the car slides back off its coupling into the pit (`SLIDE`,
+  `slideAt`) as you run up it, and you leap off its back end into the second car (`OFF_CAR`).
+  The feet ride it (`onFallingCar`: turn, then slide; faded out across the leap off). Not
+  boarded, it goes as you leave (leg 7); a later world finds it gone. `gantry`: down the shed,
+  along the ledge, up the steel stair, under the girder. `door`: the roof hatch and the stair.
+- **The pit (owner, 2026-12-10):** once you are on the roofs (leg 5, `look: 'pit'`) the quarter's
+  floor and everything low on it is sucked into the dark from its middle (`PIT`, `inPit`,
+  shader `sucked`): yanked, wound in, tumbling. It keeps the three roofs, the shed and the steel
+  stair (`KEPT`); the ledge along the arches (`LEDGE`) holds until leg 7.
 - The station: walk the platform between the gates and the train (`CONCOURSE`), and pass the
   gates between their units (`between`).
 - Portal: voxel rim, shader inside (owner, 2026-12-05).

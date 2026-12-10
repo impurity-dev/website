@@ -46,16 +46,23 @@ const fallen = ({ at }: Solid) =>
  * two) is no clip; nothing else is let pass.
  */
 const vaulted = (word: string, { at, size }: Solid) =>
-	(PARKOUR[word] ?? [])
-		.filter((m) => m.kind === 'vault')
-		.some((m) => {
-			const [a, b] = [RUNS[word][m.at], RUNS[word][m.at + 1]];
-			const within = (k: 0 | 1, v: number) =>
-				v >= Math.min(a[k], b[k]) - 0.6 && v <= Math.max(a[k], b[k]) + 0.6;
-			const top = STREET_FEET + (b[2] ?? 0);
-			return within(0, at[0]) && within(1, at[2]) && at[1] + size / 2 <= top + 0.5;
-		});
-const LEG4 = new Set([...Object.keys(LEGS[3].ways), ...Object.keys(LEGS[3].tools ?? {})]);
+	(PARKOUR[word] ?? []).some((m) => {
+		const [a, b] = [RUNS[word][m.at], RUNS[word][m.at + (m.span ?? 1)]];
+		const reach = 0.6 + size / 2;
+		const within = (k: 0 | 1, v: number) =>
+			v >= Math.min(a[k], b[k]) - reach && v <= Math.max(a[k], b[k]) + reach;
+		if (!within(0, at[0]) || !within(1, at[2])) return false;
+		const [ya, yb] = [STREET_FEET + (a[2] ?? 0), STREET_FEET + (b[2] ?? 0)];
+		// a slide goes under: what is over the head as it is low
+		if (m.kind === 'slide') return at[1] - size / 2 >= Math.min(ya, yb) + 2;
+		if (m.kind === 'climb') return false;
+		// a swing hangs from what it rides: the cable and its mast, over the head
+		if (m.kind === 'swing' && at[1] - size / 2 >= Math.min(ya, yb) + 4) return true;
+		// a vault, a leap, a drop, a swing goes over: what is under its higher end
+		return at[1] + size / 2 <= Math.max(ya, yb) + 0.5;
+	});
+const WRECK_LEG = LEGS.find((l) => l.id === 'chase6')!;
+const LEG4 = new Set([...Object.keys(WRECK_LEG.ways), ...Object.keys(WRECK_LEG.tools ?? {})]);
 
 describe('the room to walk the street', () => {
 	it('has nothing in the way of the head or body on any hop of the street', () => {

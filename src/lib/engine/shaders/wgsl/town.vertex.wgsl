@@ -39,6 +39,9 @@ fn tipped(v: vec3<f32>, across: vec3<f32>, turn: vec2<f32>) -> vec3<f32> {
 /** Where what the city throws is built, under the street's start, out of sight (`HURL_REF` in `visit/street/fall.ts`). */
 const HURL_Y = -19.5;
 
+/** The seed of the patch of the front car's roof that gives way under you (`BREAK_SEED` in `visit/street/train.ts`). */
+const BREAK_SEED = 0.97;
+
 /** `v` turned about the unit `axis` by `angle`. */
 fn spun(v: vec3<f32>, axis: vec3<f32>, angle: f32) -> vec3<f32> {
     let c = cos(angle);
@@ -103,15 +106,23 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
         axes = mat3x3<f32>(turnedBy(axes[0], heading), turnedBy(axes[1], heading), turnedBy(axes[2], heading));
     }
     // in the chase's wreck, the front car hangs from the one behind and comes down nose first:
-    // it turns about its back end, in the upright plane along the line
+    // it turns about its back end, in the upright plane along the line; once its roof breaks
+    // under you it slides back off its coupling, carried down and away, and the patch of roof
+    // that broke falls in through it
     let wreck = shaderUniforms.wreck;
+    let slid = shaderUniforms.slid;
+    var fallenIn = 1.0;
     let line = shaderUniforms.streetLine;
     let across = vec3<f32>(-line.w, 0.0, line.z);
     if (train && wreck.y > 0.0 && streetAt(centre).y < wreck.z) {
         let turn = vec2<f32>(cos(wreck.y), sin(wreck.y));
         let du = streetAt(centre).y - wreck.z;
         let dy = centre.y - wreck.w;
-        centre += across * (du * turn.x - dy * turn.y - du) + vec3<f32>(0.0, du * turn.y + dy * turn.x - dy, 0.0);
+        centre += across * (du * turn.x - dy * turn.y - du + slid.x) + vec3<f32>(0.0, du * turn.y + dy * turn.x - dy + slid.y, 0.0);
+        if (abs(seed - BREAK_SEED) < 0.005 && slid.z >= 0.0) {
+            centre.y -= 0.5 * 30.0 * slid.z * slid.z;
+            fallenIn = 1.0 - smoothstep(0.25, 0.7, slid.z);
+        }
         axes = mat3x3<f32>(
             tipped(axes[0], across, turn),
             tipped(axes[1], across, turn),
@@ -203,6 +214,13 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
         axes = mat3x3<f32>(spun(axes[0], axle, alive.tip), spun(axes[1], axle, alive.tip), spun(axes[2], axle, alive.tip));
     }
     centre.y += alive.lift * (1.0 - alive.loose) - alive.drop;
+    // sucked into the quarter's pit: drawn in and wound round its middle
+    if (alive.suck > 0.0) {
+        let middle = streetPlace(PIT_S, PIT_U, centre.y);
+        let rel = vec3<f32>(centre.x - middle.x, 0.0, centre.z - middle.z);
+        let wound = spun(rel, vec3<f32>(0.0, 1.0, 0.0), alive.suck * alive.suck * PIT_WIND) * (1.0 - 0.85 * alive.suck);
+        centre = vec3<f32>(middle.x + wound.x, centre.y, middle.z + wound.z);
+    }
     // and are drawn round and in to the black hole
     if (alive.pull > 0.0) {
         let middle = streetPlace(VOID_S, VOID_U, VOID_Y);
@@ -239,7 +257,7 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     // nor between panes of glass: a window is one sheet, not a stack of cubes
     let pane = material > 1.5 && material < 2.5;
     let fill = select(select(vec3<f32>(1.0), vec3<f32>(1.0 / 0.94, 1.0, 1.0 / 0.94), road), vec3<f32>(1.0 / 0.94), pane);
-    let p = input.position * fill * vec3<f32>(sliding, 1.0, 1.0) * undone.scale * built.scale * grown * running * shown * tucked * struck * size;
+    let p = input.position * fill * vec3<f32>(sliding, 1.0, 1.0) * undone.scale * built.scale * grown * running * shown * tucked * struck * fallenIn * size;
     let local = axes[0] * p.x + axes[1] * p.y + axes[2] * p.z;
     let normal = normalize(axes[0] * input.normal.x + axes[1] * input.normal.y + axes[2] * input.normal.z);
     let finalPos = vec4<f32>(centre + local, 1.0);

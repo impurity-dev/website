@@ -201,6 +201,6 @@ describe('how the speakers feel', () => {
 
 	it('shows the Watcher as only looking, and the crew in the run as frightened or set', () => {
 		expect(emotionOf('watcher', 'I SEE YOU.', 'seen')).toBe('angry');
-		expect(emotionOf('vesper', 'x', 'chase4')).toBe('afraid');
+		expect(emotionOf('vesper', 'x', 'chase6')).toBe('afraid');
 	});
 });

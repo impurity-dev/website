@@ -52,6 +52,8 @@ export type BeatId =
 	| 'chase3'
 	| 'chase4'
 	| 'chase5'
+	| 'chase6'
+	| 'chase7'
 	| 'cliff'
 	| 'fall'
 	| 'through'
@@ -169,19 +171,51 @@ const LEG_LINES: Record<
 			arches: { who: 'vesper', text: 'The arches, then. Fast, before they close behind you!' }
 		}
 	},
-	// the train comes out of the tunnel over the arches, and the arches give way under it
+	// up off the ground: they run faster than they climb (drafts, owner to judge)
 	chase4: {
+		who: 'vesper',
+		text: 'They run faster than they climb. Up! The fire escape: cd escape!',
+		way: 'escape',
+		counter: [
+			{
+				who: 'watcher',
+				at: 2.4,
+				way: 'pipe',
+				text: 'Take the pipe. Climb to me. I am at the top of everything.'
+			}
+		]
+	},
+	// across the roofs, the quarter coming apart below (drafts, owner to judge)
+	chase5: {
 		who: 'orin',
-		text: "A train, out of the wall over the arches. They won't hold. Up it and through, before it comes down: cd train.",
+		text: "Across the roofs. Look down if you must, but don't stop. Over the gap: cd gap.",
+		way: 'gap',
+		look: 'pit',
+		aside: [
+			"below you the quarter's floor gives way. the shotengai, its glass roof, the yard: all of it is torn down into the dark."
+		],
+		counter: [
+			{
+				who: 'watcher',
+				at: 2.4,
+				way: 'ledge',
+				text: 'Step down onto the ledge. Lower is closer to me.'
+			}
+		]
+	},
+	// the train comes out of the tunnel over the arches, under your roof, and the arches give way
+	chase6: {
+		who: 'orin',
+		text: "A train, out of the wall over the arches, right under you. They won't hold. Onto it and up it, before it comes down: cd train.",
 		way: 'train',
 		look: 'wreck',
 		landed: [
-			'the arches go out from under the train. its front car comes off its rail and tips, nose first, toward the ground in front of you.',
+			'the arches go out from under the train. its front car comes off its rail and tips, nose first, down past the edge of your roof.',
 			'it hangs from the car behind, still in the tunnel, and it is still coming down.'
 		],
 		counter: [{ who: 'watcher', at: 3, way: 'gantry', text: 'Under it. Under it. Under it.' }]
 	},
-	chase5: {
+	chase7: {
 		who: 'vesper',
 		text: 'The station. Over the gates and down the stairs, the shutter at the end of it. Almost there!',
 		way: 'stairs',

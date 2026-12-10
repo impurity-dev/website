@@ -33,9 +33,11 @@ import {
 	gridOf,
 	TRAIN,
 	TRAIN_FLOOR,
+	OFF_CAR,
 	WRECK
 } from './street';
 import { STALL_DOG } from './crowd';
+import { PIT } from './alive';
 import { bendAt, onLine, turnedBy } from './line';
 
 export { EYES } from './layout';
@@ -216,7 +218,16 @@ export const runWay = (stand: RunStand) => RUN_WAYS[stand.slice(4)];
  * Where the chase's legs begin and end, in order, each a waypoint: it begins at the `out` stand
  * (leaving UPTIME) and comes out before the barrier. A leg's ways run between its two ends.
  */
-const ENDS = ['out', 'lane', 'stallside', 'arches', 'trainside', 'barrier'] as const;
+const ENDS = [
+	'out',
+	'lane',
+	'stallside',
+	'climbfoot',
+	'rooftop',
+	'roofedge',
+	'trainside',
+	'barrier'
+] as const;
 type End = (typeof ENDS)[number];
 /** The waypoint in the middle of a way of the chase, which is two hops through it. */
 const midOf = (word: string): RunStand => `run:${word}`;
@@ -293,30 +304,39 @@ export const WAY_AIMS: Readonly<Record<string, Vec3Tuple>> = Object.fromEntries(
 );
 
 /** How far either side of the car its pull on the feet fades in, as you come to it. */
-const ONTO_CAR = 6;
+const ONTO_CAR = 1.5;
 
 /**
  * A point of the way up the wrecked car (`run:train`), with the car tipped `tilt` (radians) and
- * not yet all the way down: carried with it, turned about the end it hangs from (as the `town`
- * shader turns its cubes), so the feet stay on its floor as it falls. Ground beside it is pulled
- * up toward it, so you leap onto it rather than walk into the air. Down, it is where the way is.
+ * carried `slid` (`u`, up) off the end it hung from: carried with it, turned about that end (as
+ * the `town` shader turns its cubes), so the feet stay on its floor as it falls and slides back.
+ * Ground beside it is pulled up toward it, so you leap onto it rather than walk into the air;
+ * and the leap off its back end onto the second car goes from it to that, still. Down and not
+ * sliding, it is where the way is.
  */
-export const onFallingCar = (at: Vec3Tuple, tilt: number): Vec3Tuple => {
+export const onFallingCar = (
+	at: Vec3Tuple,
+	tilt: number,
+	slid: readonly [number, number] = [0, 0]
+): Vec3Tuple => {
 	const [u, y, s] = gridOf(at);
 	const off = Math.abs(s - RAIL.s);
-	if (u > WRECK.pivot || off > TRAIN.half + ONTO_CAR) return at;
-	const k = Math.min(1, (TRAIN.half + ONTO_CAR - off) / ONTO_CAR);
+	const [from, to] = [WRECK.pivot - OFF_CAR.back, WRECK.pivot + OFF_CAR.land];
+	if (u > to || off > TRAIN.half + ONTO_CAR) return at;
+	const k =
+		Math.min(1, (TRAIN.half + ONTO_CAR - off) / ONTO_CAR) *
+		Math.min(1, Math.max(0, (to - u) / (to - from)));
 	const turn = (tilt - WRECK.angle) * k;
 	const [du, dy] = [u - WRECK.pivot, y - TRAIN_FLOOR];
 	return streetPoint(
 		s,
-		WRECK.pivot + du * Math.cos(turn) - dy * Math.sin(turn),
-		TRAIN_FLOOR + du * Math.sin(turn) + dy * Math.cos(turn)
+		WRECK.pivot + du * Math.cos(turn) - dy * Math.sin(turn) + slid[0] * k,
+		TRAIN_FLOOR + du * Math.sin(turn) + dy * Math.cos(turn) + slid[1] * k
 	);
 };
 
 /** What the head can be turned to in the street: what can be looked at, and the drop. */
-export type Regard = LookId | 'drop' | 'wreck' | 'folk';
+export type Regard = LookId | 'drop' | 'wreck' | 'folk' | 'pit';
 
 /** What the head turns to for each thing that can be looked at in the street. */
 export const LOOK_AT: Record<Regard, Vec3Tuple> = {
@@ -344,5 +364,7 @@ export const LOOK_AT: Record<Regard, Vec3Tuple> = {
 	// back down the street, at everyone on it
 	folk: streetPoint(140, -2, FLOOR + 7),
 	// the train over the arches behind the street, coming down
-	wreck: streetPoint(RAIL.s, -50, FLOOR + 9)
+	wreck: streetPoint(RAIL.s, -50, FLOOR + 9),
+	// from the roofs, down into the pit the quarter is becoming
+	pit: streetPoint(PIT.middle.s, PIT.middle.u, FLOOR - 12)
 };

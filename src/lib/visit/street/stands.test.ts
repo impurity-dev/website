@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { LEGS, RUNS, WRECK_WAY } from './chase';
+import { inWreck, LEGS, onWreckRoof, RUNS, WRECK_WAY } from './chase';
 import { onFallingCar, runWay, WAY_AIMS } from './stands';
-import { gridOf, RAIL, streetPoint, TRAIN_FLOOR, WRECK } from './street';
+import {
+	gridOf,
+	OFF_CAR,
+	RAIL,
+	slideAt,
+	STREET_FEET,
+	streetPoint,
+	TRAIN,
+	TRAIN_FLOOR,
+	WRECK
+} from './street';
 
 describe('the ways of the chase, aimed at', () => {
 	it('aims at every way, each of a leg its own way round from where it begins', () => {
@@ -34,7 +44,8 @@ describe('running up the car as it comes down', () => {
 
 	it('carries the feet with the car: on its floor, higher the less it has come down', () => {
 		// a point on the aisle, half way up the front car
-		const [x, y, z] = along(0.4);
+		const [u0, s0, lift] = inWreck(24);
+		const [x, y, z] = streetPoint(s0, u0, STREET_FEET + (lift ?? 0));
 		const [u, , s] = gridOf([x, y, z]);
 		expect(Math.abs(s - RAIL.s)).toBeLessThan(1);
 		expect(u).toBeLessThan(WRECK.pivot);
@@ -47,10 +58,52 @@ describe('running up the car as it comes down', () => {
 		expect(half[1]).toBeGreaterThan(y);
 	});
 
+	it('carries the feet on its roof as on its floor: up it, the way runs on the roof', () => {
+		const [u0, s0, lift] = onWreckRoof(24);
+		const level = gridOf(onFallingCar(streetPoint(s0, u0, STREET_FEET + (lift ?? 0)), 0));
+		expect(level[1]).toBeCloseTo(TRAIN_FLOOR + TRAIN.high + 0.35, 1);
+		// the leap onto it is from the roof beside it, which does not move
+		const [ru, rs, rl] = RUNS[WRECK_WAY][1];
+		const roof = streetPoint(rs, ru, STREET_FEET + (rl ?? 0));
+		expect(onFallingCar(roof, 0)).toEqual(roof);
+	});
+
 	it('leaves alone the second car, which does not move, and ground well off the car', () => {
 		const inSecond = streetPoint(RAIL.s, WRECK.pivot + 10, TRAIN_FLOOR + 0.9);
 		expect(onFallingCar(inSecond, 0)).toEqual(inSecond);
 		const aside = streetPoint(RAIL.s + 20, -60, 1.6);
 		expect(onFallingCar(aside, 0)).toEqual(aside);
+	});
+
+	it('carries the feet back with the car as it slides, and the leap off it lands on the second car', () => {
+		const slid = slideAt(1.5);
+		const [u0, s0, lift] = inWreck(20);
+		const aisle = streetPoint(s0, u0, STREET_FEET + (lift ?? 0));
+		const tilt = WRECK.angle + slid.tip;
+		const [du, dy] = [
+			gridOf(onFallingCar(aisle, tilt, slid.by))[0] - gridOf(onFallingCar(aisle, tilt))[0],
+			gridOf(onFallingCar(aisle, tilt, slid.by))[1] - gridOf(onFallingCar(aisle, tilt))[1]
+		];
+		expect(du).toBeCloseTo(slid.by[0], 6);
+		expect(dy).toBeCloseTo(slid.by[1], 6);
+		// where the leap off it begins goes with the car; where it lands, in the second, does not
+		const marks = RUNS[WRECK_WAY];
+		const at = (i: number) =>
+			streetPoint(marks[i][1], marks[i][0], STREET_FEET + (marks[i][2] ?? 0));
+		const off = marks.findIndex((m) => m[0] === inWreck(OFF_CAR.back)[0]);
+		expect(off).toBeGreaterThan(0);
+		expect(gridOf(onFallingCar(at(off), tilt, slid.by))[0]).toBeCloseTo(
+			gridOf(onFallingCar(at(off), tilt))[0] + slid.by[0],
+			6
+		);
+		expect(onFallingCar(at(off + 1), tilt, slid.by)).toEqual(at(off + 1));
+		// and between, it goes from one to the other with no jump
+		let last = onFallingCar(at(off), tilt, slid.by);
+		for (let k = 0.05; k <= 1; k += 0.05) {
+			const p = at(off).map((v, i) => v + (at(off + 1)[i] - v) * k) as [number, number, number];
+			const now = onFallingCar(p, tilt, slid.by);
+			expect(Math.hypot(now[0] - last[0], now[1] - last[1], now[2] - last[2])).toBeLessThan(1.5);
+			last = now;
+		}
 	});
 });

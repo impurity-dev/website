@@ -29,7 +29,9 @@ import {
 	WRECK,
 	WRECKED,
 	wreckAt,
-	YOUR_DOOR
+	YOUR_DOOR,
+	OFF_CAR,
+	slideAt
 } from './street';
 import { ridingAt, standAt, STREET_WAY } from './stands';
 
@@ -198,11 +200,11 @@ describe('the wreck in the chase', () => {
 		expect(doors.some((d) => Math.abs(d) < HALF - 2)).toBe(true);
 	});
 
-	it('lies there from leg 4 to going over the edge, its doors open; a world built later finds it down', () => {
+	it('hangs there in leg 6 until its roof breaks under you, then slides back into the pit; a world built later finds it gone', () => {
 		const run = new TrainRun();
 		run.beat('chase3');
 		expect(run.tilt).toBe(0);
-		run.beat('chase4');
+		run.beat('chase6');
 		run.step(0.1);
 		expect(run.run).toBe('wrecking');
 		expect(run.doors).toBe(0);
@@ -210,21 +212,42 @@ describe('the wreck in the chase', () => {
 		expect(run.tilt).toBeCloseTo(WRECK.angle);
 		expect(run.offset).toBeCloseTo(WRECK.offset);
 		expect(run.doors).toBe(1);
-		run.beat('cliff');
-		expect(run.tilt).toBeCloseTo(WRECK.angle);
+		// it hangs there, still, till you land on it
+		for (let t = 0; t < 5; t += 0.1) run.step(0.1);
+		expect(run.slid).toEqual([0, 0]);
+		run.board();
+		run.step(1);
+		// sliding back along itself, down and away from the end it hung from, tipping further
+		const [du, dy] = run.slid;
+		expect(du).toBeLessThan(0);
+		expect(dy).toBeLessThan(0);
+		expect(Math.atan2(-dy, -du)).toBeCloseTo(run.tilt, 6);
+		expect(run.tilt).toBeGreaterThan(WRECK.angle);
+		// faster and faster: by the time you leap off it, a gap you can leap
+		const gap = Math.hypot(...slideAt(1.6).by);
+		expect(gap).toBeGreaterThan(3);
+		expect(gap).toBeLessThan(OFF_CAR.land + OFF_CAR.back);
+		expect(Math.hypot(...slideAt(6).by)).toBeGreaterThan(100);
 		// over the edge and into the safehouse: it runs again by the timetable
 		const after = new TrainRun();
 		after.beat('through');
 		after.beat('safe');
 		expect(after.run).toBe('running');
 		expect(after.tilt).toBe(0);
+		expect(after.slid).toEqual([0, 0]);
 		// a fresh visit: it runs again, and rides you in
 		run.beat('ride');
 		expect(run.run).toBe('riding');
 		expect(run.tilt).toBe(0);
+		// a world built later finds it long gone; one left by another way lets it go as you leave
 		const late = new TrainRun();
-		late.beat('chase5');
-		expect(late.tilt).toBeCloseTo(WRECK.angle);
+		late.beat('chase7');
+		expect(late.slid[1]).toBeLessThan(-1000);
+		const other = new TrainRun();
+		other.beat('chase6');
+		other.step(5);
+		other.beat('chase7');
+		expect(other.broke).toBe(0);
 	});
 });
 
