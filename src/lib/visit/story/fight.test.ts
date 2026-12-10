@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { quicknessOf, TIGHTER } from '$lib/visit/street';
 import { Fight, FIGHT_SECONDS, type FightSpec } from './fight';
 
 const SPEC: FightSpec = { kind: 'pounce', at: 2, coming: 'one leaps.' };
@@ -100,5 +101,25 @@ describe('a fight in the chase', () => {
 		expect(swarm.live).toBe(true);
 		swarm.send({ type: 'killed', slot: 4, many: true });
 		expect(swarm.machine.is('killed')).toBe(true);
+	});
+
+	it('is quicker later in the chase: every part, the window too', () => {
+		expect(quicknessOf(0)).toBe(1);
+		expect(quicknessOf(1)).toBeCloseTo(1 - TIGHTER);
+		const late = new Fight(
+			SPEC,
+			{ pick: () => ({ slot: 3, pid: 4242 }), clocked: () => true },
+			quicknessOf(1)
+		);
+		const states: string[] = [];
+		late.machine.onChange(({ to }) => states.push(to));
+		const tick = (seconds: number) => {
+			for (let t = 0; t < seconds - 1e-9; t += 0.05)
+				late.send({ type: 'tick', dt: 0.05, wall: 0.05 });
+		};
+		tick(SPEC.at + coming * quicknessOf(1) + 0.1);
+		expect(late.window!.seconds).toBeCloseTo(open * quicknessOf(1));
+		tick(open * quicknessOf(1));
+		expect(states).toEqual(['coming', 'open', 'struck']);
 	});
 });

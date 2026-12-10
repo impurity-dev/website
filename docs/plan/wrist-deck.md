@@ -59,9 +59,9 @@ FPS arms that move as you walk.
   - Done: the camera leads into a run's corners and turns hard (`leadOf`, `RUNNING`, `FACE_LAG`
     0.25); the lens kicks, landings shake, the visor bleeds red as signal falls; the music builds
     and hushes over the train leap; the pack presses harder each leg; the alley; the moments.
-  - Not built (ask the owner): a lean into corners (the pose has no roll); more tearing as signal
-    falls (a shader input); a heartbeat (a synth voice); a husk dropping off a ledge behind you in
-    the alley; tighter fight windows late in the chase (the pack's leap is timed to the window).
+  - Owner, 2026-12-10, after the first pass: all built: a lean into a run's turns (the camera's
+    roll), more tearing as signal falls, a heartbeat, a husk dropping off a ledge in the alley,
+    quicker fights late in the chase; and the alley made properly dark.
   - Captured at 1600x900 and 390x780 (the alley, leg 1 with its fight, hit and moment).
   - Left: checkpoint 4 with the owner.
 - [ ] Owner judges each phase from its captures before the next.

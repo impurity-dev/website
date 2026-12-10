@@ -4,7 +4,7 @@ import { TRIP } from '$lib/engine/scene/transition';
 import { Watcher } from '$lib/kit/watcher';
 import type { SoundEngine } from '$lib/kit/audio';
 import type { Events } from './messages';
-import { directSound, driveOf, SCENE_OF } from './sound';
+import { directSound, driveOf, heartbeat, SCENE_OF } from './sound';
 import { RIDE_BRAKES, RIDE_SECONDS } from '$lib/visit/street';
 
 const setup = () => {
@@ -242,6 +242,29 @@ describe('the sound of the channel', () => {
 		expect(sound.setHush).toHaveBeenLastCalledWith(true);
 		vi.advanceTimersByTime(800);
 		expect(sound.setHush).toHaveBeenLastCalledWith(false);
+		vi.useRealTimers();
+	});
+
+	it('beats a heart under it all once signal is low, faster the less is left', () => {
+		vi.useFakeTimers();
+		let signal = 100;
+		const heard = vi.fn();
+		const stop = heartbeat(() => signal, heard);
+		vi.advanceTimersByTime(3000);
+		expect(heard).not.toHaveBeenCalled();
+		signal = 70;
+		vi.advanceTimersByTime(3000);
+		const some = heard.mock.calls.length;
+		expect(some).toBeGreaterThan(1);
+		signal = 40;
+		heard.mockClear();
+		vi.advanceTimersByTime(3000);
+		expect(heard.mock.calls.length).toBeGreaterThan(some);
+		expect(heard).toHaveBeenCalledWith('heart');
+		stop();
+		heard.mockClear();
+		vi.advanceTimersByTime(3000);
+		expect(heard).not.toHaveBeenCalled();
 		vi.useRealTimers();
 	});
 });

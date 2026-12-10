@@ -7,6 +7,7 @@ import type { SoundEngine } from '$lib/kit/audio';
 import { soundMood } from '$lib/kit/audio';
 import type { Effect, Scene } from '$lib/kit/audio';
 import { TRIP } from '$lib/engine/scene/transition';
+import { dangerOf } from './world/danger';
 import {
 	ARCADE_SPOTS,
 	arcadeRoom,
@@ -35,6 +36,21 @@ export const TELL_SOUNDS: Partial<Record<Tell, Effect>> = {
 };
 
 /** What the street's turning sounds like, beat by beat (`visit/street/alive.ts`). */
+/**
+ * The heart: while signal is under `DANGER.from`, a beat each `dangerOf(signal).beat` seconds
+ * (the visor's red pulse, heard). Returns what stops it.
+ */
+export const heartbeat = (signal: () => number, play: (effect: Effect) => void) => {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const next = () => {
+		const { edge, beat } = dangerOf(signal());
+		if (edge > 0) play('heart');
+		timer = setTimeout(next, (edge > 0 ? beat : 0.5) * 1000);
+	};
+	timer = setTimeout(next, 500);
+	return () => clearTimeout(timer);
+};
+
 /** How hard the chase drives in the beat named, 0 (its first leg) to 1 (its last); none outside it. */
 export const driveOf = (beat: string | undefined): number | undefined => {
 	const leg = LEGS.findIndex((l) => l.id === beat);
@@ -103,6 +119,8 @@ export const directSound = (
 	/** Where you stand in the arcade, while you are in it. */
 	let spot: ArcadeSpot | undefined;
 	let inside = false;
+	/** How much signal is left, for the heart. */
+	let signal = 100;
 	/** In the air off the roof: the music out. */
 	let hushed = false;
 	const isSpot = (station: unknown): station is ArcadeSpot =>
@@ -131,7 +149,15 @@ export const directSound = (
 		events.on('comms.sounded', ({ kind, pitch }) =>
 			sound.play(kind === 'in' ? 'msgIn' : kind === 'out' ? 'msgOut' : 'blip', 0, pitch)
 		),
-		watcher.subscribe((snapshot) => sound.setMood(soundMood(snapshot))),
+		watcher.subscribe((snapshot) => {
+			sound.setMood(soundMood(snapshot));
+			signal = snapshot.integrity;
+		}),
+		// your heart under it all as the signal goes, faster the less is left: the red edge, heard
+		heartbeat(
+			() => signal,
+			(beat) => sound.play(beat)
+		),
 		events.on('watcher.acted', ({ what }) => {
 			const effect = WATCHER_SOUNDS[what];
 			if (effect) sound.play(effect);

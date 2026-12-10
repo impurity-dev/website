@@ -1,6 +1,6 @@
 import { framed, LENS } from './head';
 import { describe, expect, it, vi } from 'vitest';
-import { createFreeCamera } from '@babylonjs/lite';
+import { createBankedFreeCamera } from '@babylonjs/lite';
 import { createFakeScene } from '$lib/test/lite-mock';
 import {
 	CAMERA_FAR,
@@ -54,7 +54,10 @@ describe('CameraController', () => {
 		const scene = createFakeScene();
 		const { camera } = new CameraController(scene, START);
 
-		expect(createFreeCamera).toHaveBeenCalledWith({ x: 0, y: 10, z: -40 }, { x: 0, y: 10, z: 0 });
+		expect(createBankedFreeCamera).toHaveBeenCalledWith(
+			{ x: 0, y: 10, z: -40 },
+			{ x: 0, y: 10, z: 0 }
+		);
 		expect(camera.speed).toBe(0);
 		expect(camera.nearPlane).toBe(CAMERA_NEAR);
 		expect(camera.farPlane).toBe(CAMERA_FAR);
@@ -197,5 +200,19 @@ describe('CameraController', () => {
 		]) {
 			expect(canvas.removeEventListener).toHaveBeenCalledWith(type, expect.any(Function));
 		}
+	});
+});
+
+describe('the view rolled', () => {
+	it('keeps up straight up with no roll, and tips it to the right of the way ahead', async () => {
+		const { rolledUp } = await import('./controller');
+		expect(rolledUp([0, 0, 0], [0, 0, 10], 0)).toEqual([0, 1, 0]);
+		// looking along +z, +x is to the right
+		const [x, y, z] = rolledUp([0, 0, 0], [0, 0, 10], 0.1);
+		expect(x).toBeGreaterThan(0);
+		expect(y).toBeCloseTo(Math.cos(0.1));
+		expect(z).toBeCloseTo(0);
+		expect(Math.hypot(x, y, z)).toBeCloseTo(1);
+		expect(rolledUp([0, 0, 0], [0, 0, 10], -0.1)[0]).toBeLessThan(0);
 	});
 });

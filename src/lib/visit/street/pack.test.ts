@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { leapOf, Pack, PACK, POUNCE, POUNCE_SECONDS, pressed, RUSH, THROWN } from './pack';
+import { DROP, leapOf, Pack, PACK, POUNCE, POUNCE_SECONDS, pressed, RUSH, THROWN } from './pack';
 
 const run = (pack: Pack, from: number, to: number) => {
 	for (let x = from; x <= to; x++) {
@@ -150,5 +150,29 @@ describe('the pack on your heels', () => {
 		torn.chasers();
 		wait(torn, 3);
 		expect(torn.chasers()[0]!.glitch).toBeCloseTo(PACK.torn);
+	});
+
+	it('keeps one waiting on a ledge, and drops it in among the rest behind you', () => {
+		const pack = new Pack();
+		pack.start([31, 0, 0], [0, 0, 0]);
+		wait(pack, 2);
+		const ledge: [number, number, number] = [26, 9, 3];
+		pack.perch(3, ledge);
+		wait(pack, 1);
+		expect(pack.chasers()[3]!.at).toEqual(ledge);
+		expect(pack.perched(3)).toBe(true);
+		// the head is not drawn to one that only waits
+		expect(pack.pouncer()).toBeUndefined();
+		pack.drop(3);
+		wait(pack, DROP.seconds / 2);
+		expect(pack.pouncer()).toBeDefined();
+		const falling = pack.chasers()[3]!.at;
+		expect(falling[1]).toBeLessThan(ledge[1]);
+		expect(falling[1]).toBeGreaterThan(0);
+		wait(pack, DROP.seconds);
+		// one of the pack again, on the ground on your trail
+		expect(pack.perched(3)).toBe(false);
+		expect(pack.pouncer()).toBeUndefined();
+		expect(pack.chasers()[3]!.at[1]).toBeCloseTo(0);
 	});
 });

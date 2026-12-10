@@ -56,6 +56,18 @@ export const POUNCE = { crouch: 0.6, flight: 2.4, high: 4, short: 1.8, torn: 0.6
 export const RUSH = { close: 1.2, reach: 2.2, lift: 0.4 } as const;
 export const THROWN = { far: 9, high: 2.5, seconds: 0.5 } as const;
 
+/**
+ * Later in the chase they are quicker: at `pressure` 1 (its last leg) a fight's every part takes
+ * this share less time (the window to type in, and the leap or rush that fills it).
+ */
+export const TIGHTER = 0.2;
+
+/** The share of its time a fight takes at `pressure` (1 at the chase's start). */
+export const quicknessOf = (pressure: number) => 1 - TIGHTER * Math.max(0, Math.min(1, pressure));
+
+/** A husk dropping off a ledge into the pack: seconds it falls. */
+export const DROP = { seconds: 0.7 } as const;
+
 /** Seconds from a pounce beginning to its landing on you. */
 export const POUNCE_SECONDS = POUNCE.crouch + POUNCE.flight;
 
@@ -96,7 +108,12 @@ export class Pack {
 	 */
 	private lunges = new Map<
 		number,
-		{ kind: 'pounce' | 'rush' | 'thrown'; t: number; still: boolean }
+		{
+			kind: 'pounce' | 'rush' | 'thrown' | 'perched' | 'dropped';
+			t: number;
+			still: boolean;
+			from?: Vec3Tuple;
+		}
 	>();
 
 	get running() {
@@ -149,6 +166,17 @@ export class Pack {
 	pounce = (slot: number) => void this.lunges.set(slot, { kind: 'pounce', t: 0, still: false });
 	/** The one in place `slot` rushes in, inside your reach. */
 	rush = (slot: number) => void this.lunges.set(slot, { kind: 'rush', t: 0, still: false });
+	/** The one in place `slot` waits crouched at `from` (a ledge), out of the pack, until it drops. */
+	perch = (slot: number, from: Vec3Tuple) =>
+		void this.lunges.set(slot, { kind: 'perched', t: 0, still: false, from });
+	/** It drops off its ledge, in behind you among the rest. */
+	drop = (slot: number) => {
+		const lunge = this.lunges.get(slot);
+		if (lunge?.kind === 'perched') this.lunges.set(slot, { ...lunge, kind: 'dropped', t: 0 });
+	};
+	/** Whether the one in place `slot` is still waiting on its ledge. */
+	perched = (slot: number) => this.lunges.get(slot)?.kind === 'perched';
+
 	/** Struck: thrown back from where it stood in your reach. */
 	throw = (slot: number) => {
 		if (this.lunges.get(slot)?.kind === 'rush')
@@ -172,7 +200,13 @@ export class Pack {
 
 	step = (dt: number) => {
 		this.time += dt;
-		for (const lunge of this.lunges.values()) if (!lunge.still) lunge.t += dt;
+		// later in the chase, quicker
+		const quick = quicknessOf(this.pressure);
+		for (const [slot, lunge] of this.lunges) {
+			if (!lunge.still) lunge.t += dt / quick;
+			// down off its ledge: one of the pack again
+			if (lunge.kind === 'dropped' && lunge.t >= DROP.seconds) this.lunges.delete(slot);
+		}
 		if (!this.running) return;
 		const now = pressed(this.pressure);
 		const near = { chasing: now.near, taking: PACK.on, held: PACK.held }[this.mode];
@@ -213,7 +247,11 @@ export class Pack {
 				glitch: Math.max(pressed(this.pressure).torn, 1 - (this.time - this.born[i]) / PACK.forming)
 			};
 			const lunge = this.lunges.get(i);
-			return lunge ? this.leaping(chaser, lunge.kind, lunge.t) : chaser;
+			if (lunge?.from && (lunge.kind === 'perched' || lunge.kind === 'dropped'))
+				return this.dropping(chaser, lunge.from, lunge.kind === 'perched' ? 0 : lunge.t);
+			return lunge && lunge.kind !== 'perched' && lunge.kind !== 'dropped'
+				? this.leaping(chaser, lunge.kind, lunge.t)
+				: chaser;
 		});
 
 	/**
@@ -245,9 +283,27 @@ export class Pack {
 		};
 	};
 
+	/** `chaser` on its ledge at `from`, or `t` seconds into dropping off it to its place in the pack. */
+	private dropping = (chaser: Chaser, from: Vec3Tuple, t: number): Chaser => {
+		const k = Math.min(1, t / DROP.seconds);
+		const fall = k * k;
+		return {
+			at: [
+				from[0] + (chaser.at[0] - from[0]) * k,
+				from[1] + (chaser.at[1] - from[1]) * fall,
+				from[2] + (chaser.at[2] - from[2]) * k
+			],
+			facing: chaser.facing,
+			walked: chaser.walked,
+			glitch: Math.max(chaser.glitch, POUNCE.torn)
+		};
+	};
+
 	/** The one pouncing on you, where it is (nothing: none is). */
 	pouncer = (): Vec3Tuple | undefined => {
-		const coming = [...this.lunges].find(([, l]) => !l.still && l.kind !== 'thrown');
+		const coming = [...this.lunges].find(
+			([, l]) => !l.still && l.kind !== 'thrown' && l.kind !== 'perched'
+		);
 		return coming && this.chasers()[coming[0]]?.at;
 	};
 

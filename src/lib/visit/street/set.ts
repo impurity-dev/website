@@ -27,6 +27,7 @@ import { Crowd, type Walker } from './crowd';
 import { personFigure } from '$lib/engine/voxels/person';
 import { personStance } from './folk';
 import { Pack, PACK } from './pack';
+import { ALLEY, ALLEY_LEDGE } from './alley';
 import { focusOf, SPECTACLES, spectacleAt, spectacleMovers } from './spectacle';
 import { chaserLook } from './chasers';
 import {
@@ -63,7 +64,8 @@ import {
 	slabOf,
 	SPAN,
 	streetLine,
-	STRETCHES
+	STRETCHES,
+	tearOf
 } from './alive';
 import { LEGS } from './chase';
 import { LASH } from './lash';
@@ -576,6 +578,10 @@ export class StreetSet {
 		return on && { at: focusOf(on.spectacle, on.t), left: on.spectacle.seconds - on.t, t: on.t };
 	};
 
+	/** How much of your signal is lost (0 to 1): the picture tears the more. */
+	strain = (lost: number) => void (this.strained = lost);
+	private strained = 0;
+
 	/** You land on the falling car's roof: it gives way, and the car slides back. */
 	board = () => this.train.board();
 
@@ -804,6 +810,7 @@ export class StreetSet {
 		const leg = LEGS.findIndex((l) => l.id === this.at);
 		this.pack.press(leg < 0 ? 0 : leg / (LEGS.length - 1));
 		this.pack.see(feet);
+		this.perch(feet);
 		this.pack.step(dt);
 		this.chasers.update(dt, this.chaserStances());
 	};
@@ -812,6 +819,25 @@ export class StreetSet {
 	pouncer = (): Vec3Tuple | undefined => {
 		const at = this.pack.pouncer();
 		return at && [at[0], at[1] + EYES * 0.8, at[2]];
+	};
+
+	/** Whether leg 3's husk has been put on its ledge yet. */
+	private perched = false;
+
+	/**
+	 * Leg 3's alley: one of the pack waits crouched on a ledge over the way, and as you pass under
+	 * it, it drops in behind you.
+	 */
+	private perch = (feet: Vec3Tuple) => {
+		if (this.at !== 'chase3') return void (this.perched = false);
+		const slot = PACK.many - 1;
+		if (!this.perched) {
+			this.pack.perch(slot, streetPoint(ALLEY_LEDGE.s, ALLEY_LEDGE.u, ALLEY_LEDGE.y));
+			this.perched = true;
+		}
+		const [u, , s] = gridOf(feet);
+		const under = Math.abs(u - ALLEY_LEDGE.u) < ALLEY_LEDGE.near && Math.abs(s - ALLEY.s) < 3;
+		if (under && this.pack.perched(slot)) this.pack.drop(slot);
 	};
 
 	/** The first of those after you, about its middle (nothing: none are). */
@@ -911,7 +937,8 @@ export class StreetSet {
 		);
 		this.skin.setPit(this.pit, this.ledge);
 		this.light();
-		const tearing = !this.steadyLight && this.alive !== undefined;
+		// the city breaking tears the picture; the more of your signal it has, the more
+		const tearing = tearOf(!this.steadyLight && this.alive !== undefined, this.strained);
 		this.skin.setTear(tearing);
 		for (const { skin } of [this.crowd, this.regulars, this.chasers, this.life])
 			skin.setTear(tearing);

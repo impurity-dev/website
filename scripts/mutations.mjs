@@ -4964,5 +4964,47 @@ export const MUTATIONS = [
 		find: 'seconds < x.at + x.seconds',
 		replace: 'true',
 		tests: ['src/lib/visit/street/spectacle']
+	},
+	{
+		name: 'the last legs give as long to type as the first',
+		file: 'src/lib/visit/street/pack.ts',
+		find: 'export const quicknessOf = (pressure: number) => 1 - TIGHTER * Math.max(0, Math.min(1, pressure));',
+		replace: 'export const quicknessOf = (pressure: number) => 1 + 0 * pressure;',
+		tests: ['src/lib/visit/story/fight']
+	},
+	{
+		name: 'the picture tears no more however much signal is lost',
+		file: 'src/lib/visit/street/alive.ts',
+		find: 'tearing ? 1 + (TEAR.strained - 1) * Math.max(0, Math.min(1, lost)) : 0;',
+		replace: 'tearing ? 1 : 0;',
+		tests: ['src/lib/visit/street/alive']
+	},
+	{
+		name: 'the heart never beats',
+		file: 'src/lib/app/sound.ts',
+		find: "if (edge > 0) play('heart');",
+		replace: '',
+		tests: ['src/lib/app/sound']
+	},
+	{
+		name: 'the alley is as lit as the street',
+		file: 'src/lib/visit/street/alley.ts',
+		find: '	dark: 0.22,',
+		replace: '	dark: 1,',
+		tests: ['src/lib/visit/street/alley']
+	},
+	{
+		name: 'the husk on the ledge never comes down',
+		file: 'src/lib/visit/street/pack.ts',
+		find: "if (lunge?.kind === 'perched') this.lunges.set(slot, { ...lunge, kind: 'dropped', t: 0 });",
+		replace: '',
+		tests: ['src/lib/visit/street/pack']
+	},
+	{
+		name: 'the head leans out of a turn',
+		file: 'src/lib/app/world/walker.ts',
+		find: 'Math.min(LEAN.most, -turning * LEAN.k)',
+		replace: 'Math.min(LEAN.most, turning * LEAN.k)',
+		tests: ['src/lib/app/world/walker']
 	}
 ];

@@ -27,8 +27,34 @@ export const ALLEY = {
 	over: FLOOR + 9.5
 } as const;
 
+/**
+ * How dark it is (owner, 2026-12-10: "properly dark"): inside `u0` to `u1`, `s0` to `s1`, under
+ * `top`, the light on everything is cut to `dark` (fading in over `soft` at its edges); only what
+ * lights itself (the lamp's tube, the eyes, neon) shows. The `town` shader mirrors the numbers.
+ */
+export const ALLEY_SHADE = {
+	u0: ALLEY.u0 - 4,
+	u1: ALLEY.u1,
+	s0: ALLEY.north - 1,
+	s1: ROOFS.next.s0 + 0.5,
+	top: FLOOR + 26,
+	dark: 0.22,
+	soft: 2.5
+} as const;
+
 /** Where its failing lamp hangs (`u`, `y`, `s`), off the north wall. */
 export const ALLEY_LAMP = { u: -80 - WIDER, y: FLOOR + 8.5, s: ALLEY.north + 0.6 } as const;
+
+/**
+ * The ledge a husk crouches on over the way, on the north wall (`u` along, `y` its top), and how
+ * near under it you come before it drops in behind you.
+ */
+export const ALLEY_LEDGE = {
+	u: -82 - WIDER,
+	y: FLOOR + 10.5,
+	s: ALLEY.north + 0.75,
+	near: 4
+} as const;
 
 /** The doorway the eyes are in: on the south wall, `u` along, `y` of the eyes. */
 export const ALLEY_DOOR = { u: -88 - WIDER, y: FLOOR + 5 } as const;
@@ -153,6 +179,15 @@ export const alley = (blocks: Blocks) => {
 			FINE / 2
 		);
 	}
+
+	// the ledge a husk waits on
+	box(
+		put,
+		[ALLEY_LEDGE.u - 1.5, ALLEY_LEDGE.u + 1.5],
+		[ALLEY_LEDGE.y - FINE, ALLEY_LEDGE.y],
+		[ALLEY.north, ALLEY_LEDGE.s + 0.75],
+		Material.Concrete
+	);
 
 	// the lamp: a tube on a bracket, failing (its light stutters, `lights.ts`)
 	put(ALLEY_LAMP.u, ALLEY_LAMP.y + FINE, ALLEY.north + FINE / 2, Material.Metal, FINE / 2);

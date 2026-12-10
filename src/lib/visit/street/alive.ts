@@ -117,7 +117,19 @@ export const GLITCH = { rate: 14, step: 0.375, reach: 1.4 } as const;
  * burst `long` of that slot, in which some of `bands` bands of the screen are thrown aside by up
  * to `shift` of its width.
  */
-export const TEAR = { rate: 2, chance: 0.4, long: 0.22, bands: 11, shift: 0.09 } as const;
+export const TEAR = {
+	rate: 2,
+	chance: 0.4,
+	long: 0.22,
+	bands: 11,
+	shift: 0.09,
+	/** With all the signal the city can take lost, how many times as often it tears. */
+	strained: 2.2
+} as const;
+
+/** How hard the picture tears (0: not; 1: as the city breaks), with `lost` of your signal gone (0 to 1). */
+export const tearOf = (tearing: boolean, lost: number) =>
+	tearing ? 1 + (TEAR.strained - 1) * Math.max(0, Math.min(1, lost)) : 0;
 
 /**
  * The shutter, as it gives way: its slats (a cube's depth at `s0` to `s1`, `half` either side,

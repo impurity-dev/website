@@ -7,7 +7,7 @@
  * frame it is asked where the eyes are (`guide`); with nowhere to take them it says nothing,
  * and the realm's own view has them.
  */
-import { stride, towards, type Gait } from '$lib/engine/cameras/head';
+import { bearing, stride, towards, turnBetween, type Gait } from '$lib/engine/cameras/head';
 import type { Pose } from '$lib/engine/cameras/director';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { Machine } from '$lib/core/machine';
@@ -64,6 +64,12 @@ export type StanceInput =
 const DIRECTED = 0.92;
 /** How the head comes round while walking from stand to stand. */
 const WADE = { speed: 80, turn: 3.5 } as const;
+/**
+ * Leaning into a turn on a run (owner, 2026-12-10: Mirror's Edge): radians of roll for each
+ * radian a second the view turns, at most `most`, easing in and out over `ease` seconds.
+ */
+export const LEAN = { k: 0.06, most: 0.12, ease: 0.15 } as const;
+
 /** Running a way of the chase: the head comes round hard and settles fast, as a runner's does. */
 const RUNNING = { speed: 80, turn: 7, settle: 0.1 } as const;
 /** Walking: units a second, the length of a step, and how much the eyes rise with it. */
@@ -155,6 +161,8 @@ export class Walker {
 	private landed = Infinity;
 	/** How hard the feet are going now: at a run (on a way of the chase), and the move under way, if any. */
 	rush: { running: boolean; move: MoveKind | undefined } = { running: false, move: undefined };
+	/** How far the head leans into a run's turn now (radians of roll; + to the right). */
+	lean = 0;
 
 	readonly stance: Machine<Stance, StanceInput>;
 
@@ -467,6 +475,11 @@ export class Walker {
 		const moved = sub3(wanted.position, from.position);
 		const carried: Pose = { position: wanted.position, target: add3(from.target, moved) };
 		this.glide = stride(carried, wanted, delta, gait);
+		// on a run, the head leans into the turn (yaw falling: turning right, a lean to the right)
+		const turning = delta > 0 ? turnBetween(bearing(from).yaw, bearing(this.glide).yaw) / delta : 0;
+		const want =
+			gait === RUNNING ? Math.max(-LEAN.most, Math.min(LEAN.most, -turning * LEAN.k)) : 0;
+		this.lean += (want - this.lean) * (1 - Math.exp(-delta / LEAN.ease));
 		this.guided = this.glide;
 	};
 }

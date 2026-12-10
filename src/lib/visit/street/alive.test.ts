@@ -22,6 +22,8 @@ import {
 	PIT,
 	suckedAt,
 	suckedBy,
+	TEAR,
+	tearOf,
 	since,
 	SPAN,
 	STREET_HALF,
@@ -323,5 +325,16 @@ describe('the pit the quarter becomes under the roofs', () => {
 						).toBe(true);
 					}
 			}
+	});
+});
+
+describe('the picture tearing', () => {
+	it('tears only as the city breaks, more often the more of your signal is gone', () => {
+		expect(tearOf(false, 1)).toBe(0);
+		expect(tearOf(true, 0)).toBe(1);
+		expect(tearOf(true, 1)).toBeCloseTo(TEAR.strained);
+		expect(tearOf(true, 0.5)).toBeGreaterThan(1);
+		// the shader's chance of a burst scales with it
+		expect(vertex).toMatch(/TEAR_CHANCE \* shaderUniforms\.tear/);
 	});
 });

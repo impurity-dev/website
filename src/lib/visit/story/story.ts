@@ -15,6 +15,7 @@ import {
 } from '$lib/visit/arcade';
 import {
 	LEGS,
+	quicknessOf,
 	HUSKS,
 	isChaser,
 	LEG_SECONDS,
@@ -650,7 +651,7 @@ export class Story {
 		const { id } = beat;
 		// whatever was coming for you lands where you were
 		for (const fight of this.fights) fight.send({ type: 'left' });
-		this.fights = (beat.fights ?? []).map(this.fight);
+		this.fights = (beat.fights ?? []).map((spec) => this.fight(spec, id));
 		this.countered = 0;
 		this.announced = 0;
 		this.pace(1);
@@ -990,8 +991,11 @@ export class Story {
 	};
 
 	/** A fight of this leg, told to the world as it goes. */
-	private fight = (spec: FightSpec): Fight => {
-		const fight = new Fight(spec, { pick: this.fighter, clocked: () => this.clocked });
+	private fight = (spec: FightSpec, id: string): Fight => {
+		// later in the chase, quicker (as the pack is: `quicknessOf`)
+		const leg = LEGS.findIndex((l) => l.id === id);
+		const quickness = quicknessOf(leg < 0 ? 0 : leg / (LEGS.length - 1));
+		const fight = new Fight(spec, { pick: this.fighter, clocked: () => this.clocked }, quickness);
 		fight.machine.onChange(({ from, to }) => this.fought(fight, from, to));
 		return fight;
 	};

@@ -1,4 +1,9 @@
-import { createFreeCamera, type FreeCamera, type SceneContext, type Vec3 } from '@babylonjs/lite';
+import {
+	createBankedFreeCamera,
+	type BankedFreeCamera,
+	type SceneContext,
+	type Vec3
+} from '@babylonjs/lite';
 import {
 	MAX_ELEVATION,
 	MIN_ELEVATION,
@@ -27,12 +32,30 @@ const toVec3 = ([x, y, z]: readonly number[]): Vec3 => ({ x, y, z });
 const approach = (from: number, to: number, a: number) => from + (to - from) * a;
 
 /**
+ * The up of a view from `position` to `target` rolled by `roll` radians: + tips it to the right
+ * (left-handed: with +z ahead, +x is to the right).
+ */
+export const rolledUp = (
+	position: readonly number[],
+	target: readonly number[],
+	roll: number
+): [number, number, number] => {
+	if (!roll) return [0, 1, 0];
+	const [dx, dz] = [target[0] - position[0], target[2] - position[2]];
+	const flat = Math.hypot(dx, dz) || 1;
+	const [rx, rz] = [dz / flat, -dx / flat];
+	return [rx * Math.sin(roll), Math.cos(roll), rz * Math.sin(roll)];
+};
+
+/**
  * The camera. Realms and transitions decide the base pose; the viewer can drag to
  * orbit around what the base pose looks at and scroll to dolly in and out, and the
  * pointer adds a gentle parallax lean.
  */
 export class CameraController {
-	public readonly camera: FreeCamera;
+	public readonly camera: BankedFreeCamera;
+	/** How far the view is rolled (radians; + tips it to the right): a runner leaning into a turn. */
+	private roll = 0;
 	/** Height the viewer's orbit may not rise above in the current realm. */
 	ceiling = Infinity;
 	/** The camera is the viewer's head: dragging turns it where it stands, and there is no dolly. */
@@ -46,7 +69,7 @@ export class CameraController {
 	private level: Pose | undefined;
 
 	constructor(scene: SceneContext, initial: Pose) {
-		this.camera = createFreeCamera(toVec3(initial.position), toVec3(initial.target));
+		this.camera = createBankedFreeCamera(toVec3(initial.position), toVec3(initial.target));
 		this.camera.speed = 0;
 		this.camera.nearPlane = CAMERA_NEAR;
 		this.camera.farPlane = CAMERA_FAR;
@@ -132,7 +155,11 @@ export class CameraController {
 		const { position, target } = framed(base, this.camera.fov, yaw, pitch);
 		this.camera.position.set(...position);
 		this.camera.target.set(...target);
+		this.camera.upVector.set(...rolledUp(position, target, this.roll));
 	};
+
+	/** Roll the view by `roll` radians (+ tips it to the right), from the next pose on. */
+	setRoll = (roll: number) => void (this.roll = roll);
 
 	/** The viewer has turned their head from where the scene has it. */
 	get lookedAway() {

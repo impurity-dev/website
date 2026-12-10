@@ -20,7 +20,8 @@ const TEAR_SHIFT = 0.09;
 fn tornBy(centre: vec3<f32>, time: f32) -> f32 {
     let slot = time * TEAR_RATE;
     let beat = floor(slot);
-    if (shaderUniforms.tear < 0.5 || shaderUniforms.marks.z < 0.0 || fract(slot) > TEAR_LONG || hash2(vec2<f32>(beat, 3.7)) > TEAR_CHANCE) {
+    // torn more often the harder it tears (`tear`: 0 not; 1 as the city breaks; more as your signal goes)
+    if (shaderUniforms.tear <= 0.0 || shaderUniforms.marks.z < 0.0 || fract(slot) > TEAR_LONG || hash2(vec2<f32>(beat, 3.7)) > TEAR_CHANCE * shaderUniforms.tear) {
         return 0.0;
     }
     let clip = shaderSystem.viewProjection * vec4<f32>(centre, 1.0);

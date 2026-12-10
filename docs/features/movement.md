@@ -47,7 +47,8 @@ foot.
 - **Not floaty (owner, 2026-12-10: Mirror's Edge):** on a run the eyes lead along the way
   (`leadOf`, `LEAD` on: into a corner before it comes) and the head turns hard and settles fast
   (`RUNNING` gait, `stride`'s `settle`); walking turns at 3.5 rad/s; a face or glance comes round
-  in ~0.25 s (`FACE_LAG`). The pose has no roll, so there is no lean into corners.
+  in ~0.25 s (`FACE_LAG`). On a run the head leans into a turn (`LEAN`, the camera's roll:
+  `CameraController.setRoll`, `rolledUp`); never under reduced motion.
 - Clearance lets a vault's straight line pass the thing it vaults, nothing else. One lens per screen shape (`LENS`), a fixed tip (`FRAMING`): opening the log
   moves nothing. Drag turns the head; typing or setting off faces it ahead.
 - `engine/cameras/head.ts` (pure): turns first, never jumps. Places keep eyes at `EYE`, with short

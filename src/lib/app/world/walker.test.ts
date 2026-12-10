@@ -12,7 +12,7 @@ import {
 	standAt
 } from '$lib/visit/street';
 import { arcadeStandAt } from './arcade-ground';
-import { landingDip, Walker, type Stand } from './walker';
+import { landingDip, LEAN, Walker, type Stand } from './walker';
 
 const setup = () => {
 	const step = vi.fn();
@@ -194,6 +194,11 @@ describe('the feet in the opening', () => {
 		const look = unit(pose!.position, pose!.target);
 		const dot = (u: number[], v: number[]) => u[0] * v[0] + u[1] * v[1];
 		expect(dot(look, after)).toBeGreaterThan(dot(look, before));
+		// leaning into it: rolled toward the side it turns to (+x is right of +z ahead)
+		const cross = before[0] * after[1] - before[1] * after[0];
+		expect(Math.abs(walker.lean)).toBeGreaterThan(0.01);
+		expect(Math.abs(walker.lean)).toBeLessThanOrEqual(LEAN.most);
+		expect(Math.sign(walker.lean)).toBe(-Math.sign(cross));
 	});
 
 	it('dips the eyes on landing, quickly down and slowly up', () => {

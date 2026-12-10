@@ -301,7 +301,8 @@ export class LatticeSkin {
 	setTunnel = (light: number | undefined) => setShaderFloat(this.material, 'tunnel', light ?? -1);
 
 	/** Whether its picture tears in bursts as the city breaks (never when less motion is asked for). */
-	setTear = (on: boolean) => setShaderFloat(this.material, 'tear', on ? 1 : 0);
+	/** How hard the picture of it tears (0: not; 1 and over: as the city breaks, more the higher). */
+	setTear = (strength: number) => setShaderFloat(this.material, 'tear', strength);
 
 	setPower = (power: number) => setShaderFloat(this.material, 'power', power);
 

@@ -67,9 +67,12 @@ export class Fight {
 			pick: () => Fighter | undefined;
 			/** Whether anything runs against a clock (not under reduced motion). */
 			clocked: () => boolean;
-		}
+		},
+		/** The share of its usual time each part takes (quicker later in the chase). */
+		private readonly quickness = 1
 	) {
-		const seconds = FIGHT_SECONDS[spec.kind];
+		const usual = FIGHT_SECONDS[spec.kind];
+		const seconds = { coming: usual.coming * quickness, open: usual.open * quickness };
 		const over = { to: [] as FightState[] };
 		this.machine = new Machine<FightState, FightEvent>({
 			id: `fight:${spec.kind}`,
@@ -125,7 +128,7 @@ export class Fight {
 	/** Seconds left in its window, and how long the window is (only while open). */
 	get window(): { left: number; seconds: number } | undefined {
 		if (!this.machine.is('open')) return undefined;
-		const { open } = FIGHT_SECONDS[this.spec.kind];
+		const open = FIGHT_SECONDS[this.spec.kind].open * this.quickness;
 		return { left: Math.max(0, open - this.since), seconds: open };
 	}
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Blocks, Material } from '$lib/engine/voxels/town';
-import { ALLEY, ALLEY_DOOR, ALLEY_LAMP, alley } from './alley';
+import { ALLEY, ALLEY_DOOR, ALLEY_LAMP, ALLEY_SHADE, alley } from './alley';
 import { FIXED_LIGHTS } from './lights';
 import { FLOOR, streetPoint } from './layout';
 
@@ -49,5 +49,32 @@ describe('the chase’s alley', () => {
 		expect(
 			blocks.some((b) => b.material === Material.Void && Math.abs(b.at[0] - ALLEY_DOOR.u) < 2)
 		).toBe(true);
+	});
+});
+
+describe('the chase’s alley, in the dark', () => {
+	it('keeps the shader’s numbers the same as its own', async () => {
+		const { readFileSync } = await import('node:fs');
+		const chunk = readFileSync('src/lib/engine/shaders/wgsl/chunks/alive.wgsl', 'utf8');
+		const number = (name: string) =>
+			Number(new RegExp(`const ${name} = (-?[\\d.]+);`).exec(chunk)?.[1]);
+		const box = new RegExp('const ALLEY_SHADE = vec4<f32>\\(([^)]*)\\);')
+			.exec(chunk)?.[1]
+			.split(',')
+			.map(Number);
+		expect(box).toEqual([ALLEY_SHADE.u0, ALLEY_SHADE.u1, ALLEY_SHADE.s0, ALLEY_SHADE.s1]);
+		expect(number('ALLEY_TOP')).toBe(ALLEY_SHADE.top);
+		expect(number('ALLEY_DARK')).toBe(ALLEY_SHADE.dark);
+		expect(number('ALLEY_SOFT')).toBe(ALLEY_SHADE.soft);
+		const fragment = readFileSync('src/lib/engine/shaders/wgsl/town.fragment.wgsl', 'utf8');
+		expect(fragment).toContain('col *= alleyShade(input.vWorldPos);');
+	});
+
+	it('is dark along the whole way through it', () => {
+		expect(ALLEY_SHADE.u0).toBeLessThanOrEqual(ALLEY.u0);
+		expect(ALLEY_SHADE.u1).toBeGreaterThanOrEqual(ALLEY.u1);
+		expect(ALLEY_SHADE.s0).toBeLessThan(ALLEY.s);
+		expect(ALLEY_SHADE.s1).toBeGreaterThan(ALLEY.s);
+		expect(ALLEY_SHADE.dark).toBeLessThan(0.3);
 	});
 });

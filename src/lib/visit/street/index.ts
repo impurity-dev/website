@@ -3,7 +3,7 @@ export { LOOKS, SPOTS, STREET, type LookId, type Spot } from './roam';
 export { ESPRESSO_FACTS, NOODLE_FACTS, TEACHES, type Fed } from './menu';
 export { streetCubes } from './cubes';
 export { HUSKS, isChaser, Processes, type Husk, type HuskState } from './processes';
-export { POUNCE, POUNCE_SECONDS, RUSH } from './pack';
+export { POUNCE, POUNCE_SECONDS, quicknessOf, RUSH, TIGHTER } from './pack';
 export { RIDE_BRAKES, RIDE_SECONDS, WRECK } from './train';
 export {
 	LANDS,

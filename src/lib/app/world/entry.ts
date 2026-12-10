@@ -30,6 +30,7 @@ import { bearing, towards } from '$lib/engine/cameras/head';
 import { worldToScreen } from '$lib/engine/scene/framing';
 import { glanceAt, GLANCE_BACK, MOMENT_HELD, POUNCE_HELD } from './glance';
 import { easeFov, fovFor } from './rush';
+import { lostOf } from './danger';
 import {
 	isChaser,
 	LOOK_AT,
@@ -517,6 +518,8 @@ export class EntryController extends Controller {
 			return;
 		}
 		const snapshot = this.watch();
+		// the less signal left, the more the picture tears
+		if (snapshot) this.street?.strain(lostOf(snapshot.integrity));
 		// time drags while it has you in its sight
 		const held = !!snapshot?.encounter && !!this.jump && !this.jump.swapped;
 		if (this.jump) this.travel(wall, !!snapshot?.encounter);
@@ -524,6 +527,8 @@ export class EntryController extends Controller {
 			this.rigTime += delta;
 			const walked = this.walker.guide(this.mode.send, delta, snapshot?.phase === 'locked');
 			// under a roof (the arcade) the head may be turned by hand while standing
+			// leaning into a run's turns (never under less motion)
+			this.camera.setRoll(walked && !prefersLessMotion() ? this.walker.lean : 0);
 			if (walked)
 				this.camera.setPose(
 					this.headed(this.lookingBack(walked, wall), wall),

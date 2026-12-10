@@ -113,6 +113,14 @@ export const createFreeCamera = vi.fn((position: Vec3, target: Vec3) => ({
 	nearPlane: 0.1,
 	farPlane: 1000
 }));
+export const createBankedFreeCamera = vi.fn((position: Vec3, target: Vec3) => ({
+	position: fakeVec3(position.x, position.y, position.z),
+	target: fakeVec3(target.x, target.y, target.z),
+	upVector: fakeVec3(0, 1, 0),
+	speed: 2,
+	nearPlane: 0.1,
+	farPlane: 1000
+}));
 export const attachFreeControl = vi.fn(() => vi.fn());
 
 // ---- frame graph ----

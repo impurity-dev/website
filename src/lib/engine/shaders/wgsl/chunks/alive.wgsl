@@ -80,6 +80,10 @@ const PIT_JITTER = 0.4;
 const PIT_WIND = 3.0;
 const KEPT = array<vec4<f32>, 5>(vec4<f32>(-97.9, -82.0, 44.5, 65.0), vec4<f32>(-81.0, -65.5, 47.0, 61.0), vec4<f32>(-97.5, -69.0, 35.5, 43.5), vec4<f32>(-71.0, -65.0, 35.5, 40.5), vec4<f32>(-51.0, -36.0, 16.0, 24.6));
 const LEDGE = vec4<f32>(-70.0, -36.5, 35.6, 41.5);
+const ALLEY_SHADE = vec4<f32>(-97.0, -63.5, 41.5, 48.5);
+const ALLEY_TOP = 26.5;
+const ALLEY_DARK = 0.22;
+const ALLEY_SOFT = 2.5;
 const HOLE_HALF = 3.0;
 const HOLE_AFTER = 0.8;
 const HOLE_RISE = 2.2;
@@ -87,6 +91,15 @@ const HOLE_DEEP = 12.0;
 const HOLE_TALL = 15.0;
 const HOLE_WRITHE = 1.1;
 const HOLES = array<vec2<f32>, 8>(vec2<f32>(198.0, -9.0), vec2<f32>(192.0, 6.0), vec2<f32>(162.0, -6.0), vec2<f32>(147.0, 6.0), vec2<f32>(126.0, -6.0), vec2<f32>(108.0, 6.0), vec2<f32>(96.0, -6.0), vec2<f32>(72.0, -6.0));
+
+/** How much light is left at `p` in the chase's alley (1 outside it; `ALLEY_DARK` deep in it). */
+fn alleyShade(p: vec3<f32>) -> f32 {
+    let at = streetAt(p);
+    let box = ALLEY_SHADE;
+    let inside = min(min(at.y - box.x, box.y - at.y), min(at.x - box.z, box.w - at.x));
+    let deep = smoothstep(0.0, ALLEY_SOFT, inside) * smoothstep(0.0, ALLEY_SOFT, ALLEY_TOP - p.y);
+    return mix(1.0, ALLEY_DARK, deep);
+}
 
 /** A building's fate from its seed: under 0.4 it decays, under 0.7 it grows tentacles, else it twists. */
 fn fateOf(seed: f32) -> f32 {

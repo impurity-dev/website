@@ -87,6 +87,7 @@ vi.mock('$lib/engine/cameras/controller', () => ({
 			faceAhead = vi.fn(() => (this.lookedAway = false));
 			turn = vi.fn(() => (this.lookedAway = true));
 			setFov = vi.fn();
+			setRoll = vi.fn();
 			resetOrbit = vi.fn();
 			setPose = vi.fn((pose: Pose) => (this.current = pose));
 			pose = () => this.current;

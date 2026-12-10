@@ -83,7 +83,9 @@ export type Effect =
 	/** The train's doors: a two-note chime, and the hiss of them opening. */
 	| 'chime'
 	/** Time dragging as the world slows: a long fall in pitch. */
-	| 'drag';
+	| 'drag'
+	/** Your heart, as the signal goes: lub-dub, low and dull. */
+	| 'heart';
 
 /** Seconds a changed level takes to settle. */
 const GLIDE = 0.6;
@@ -1008,6 +1010,12 @@ export class Synth {
 						level: 0.07,
 						wet: 0.8
 					});
+				break;
+			case 'heart':
+				// lub, then a softer dub a beat behind it
+				this.tone({ at, type: 'sine', from: 62, to: 44, length: 0.16, level: 0.32 });
+				this.burst({ at, band: 'lowpass', from: 160, length: 0.06, level: 0.12 });
+				this.tone({ at: at + 0.2, type: 'sine', from: 56, to: 40, length: 0.14, level: 0.22 });
 				break;
 			case 'crack':
 				this.burst({ at, band: 'highpass', from: 3000, length: 0.07, level: 0.9 });

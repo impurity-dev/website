@@ -515,6 +515,8 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         let mist = exp(-max(input.vWorldPos.y, 0.0) / 10.0) * (1.0 - exp(-abs(input.fFogDistance) * 0.014)) * (0.25 + 0.75 * drift);
         col = mix(col, scene.vFogColor.rgb * 2.2, mist * 0.6);
     }
+    // the chase's alley: dark, but for what lights itself
+    col *= alleyShade(input.vWorldPos);
     col = applyFog(col, input.fFogDistance);
     if (!inTrain) {
         col = applyBanks(col, input.vWorldPos, input.position.xy);
