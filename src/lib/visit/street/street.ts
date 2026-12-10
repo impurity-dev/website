@@ -21,6 +21,7 @@ import { lash } from './lash';
 import { hurled, riftRing } from './fall';
 import { inPassage, quarter } from './quarter';
 import { roofs } from './roofs';
+import { alley } from './alley';
 import { inWay } from './clearance';
 import { grasping } from './holes';
 import { voidRim } from './void';
@@ -51,6 +52,7 @@ export const streetBlocks = (): Block[] => {
 	blocks.keepOut = inBore;
 	quarter(blocks);
 	roofs(blocks);
+	alley(blocks);
 	blocks.keepOut = undefined;
 	// the city's attack, hidden until it strikes, before the road and the lanterns take its slots
 	lash(blocks);

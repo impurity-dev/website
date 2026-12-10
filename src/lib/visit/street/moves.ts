@@ -165,6 +165,37 @@ const alongStretch = (points: Vec3Tuple[], i: number, at: Vec3Tuple) => {
 	return Math.max(0, Math.min(1, ((at[0] - a[0]) * dx + (at[2] - a[2]) * dz) / long));
 };
 
+/**
+ * How far ahead along the way the eyes lead on a run (world units: a little under a second), so a
+ * corner is turned into as a runner does, not after it.
+ */
+export const LEAD = 20;
+
+/**
+ * The point `lead` on along the way named `word` from the feet at `at` on stretch `stretch`
+ * (across the ground; its height the way's there). At the way's end, its end.
+ */
+export const leadOf = (word: string, at: Vec3Tuple, stretch: number, lead = LEAD): Vec3Tuple => {
+	const points = pointsOf(word);
+	const flat = (i: number) =>
+		Math.hypot(points[i + 1][0] - points[i][0], points[i + 1][2] - points[i][2]);
+	let i = Math.max(0, Math.min(stretch, points.length - 2));
+	let k = alongStretch(points, i, at);
+	let left = lead;
+	while (i < points.length - 1) {
+		const long = flat(i) || 0;
+		const rest = (1 - k) * long;
+		if (rest >= left && long > 0) {
+			const t = k + left / long;
+			return points[i].map((v, j) => v + (points[i + 1][j] - v) * t) as Vec3Tuple;
+		}
+		left -= rest;
+		i += 1;
+		k = 0;
+	}
+	return points[points.length - 1];
+};
+
 const bump = (u: number) => Math.sin(Math.PI * Math.min(1, Math.max(0, u)));
 const smooth = (u: number) => {
 	const k = Math.min(1, Math.max(0, u));

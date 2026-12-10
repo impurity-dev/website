@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { leapOf, Pack, PACK, POUNCE, POUNCE_SECONDS, RUSH, THROWN } from './pack';
+import { leapOf, Pack, PACK, POUNCE, POUNCE_SECONDS, pressed, RUSH, THROWN } from './pack';
 
 const run = (pack: Pack, from: number, to: number) => {
 	for (let x = from; x <= to; x++) {
@@ -129,5 +129,26 @@ describe('the pack on your heels', () => {
 		const [a, b] = [pack.chasers()[0]!.at, pack.chasers()[2]!.at];
 		expect(a[1]).toBeGreaterThan(1);
 		expect(31 - b[0]).toBeLessThan(RUSH.reach + 0.5);
+	});
+
+	it('presses harder the further the chase goes: nearer, faster, torn', () => {
+		expect(pressed(0)).toEqual({ near: PACK.near, speed: PACK.speed, torn: 0 });
+		expect(pressed(1)).toEqual({ near: PACK.closest, speed: PACK.fastest, torn: PACK.torn });
+		const near = (pressure: number) => {
+			const pack = new Pack();
+			pack.press(pressure);
+			pack.start([31, 0, 0], [0, 0, 0]);
+			wait(pack, 3);
+			return 31 - first(pack)[0];
+		};
+		expect(near(0)).toBeCloseTo(PACK.near);
+		expect(near(1)).toBeCloseTo(PACK.closest);
+		const torn = new Pack();
+		torn.press(1);
+		torn.start([31, 0, 0], [0, 0, 0]);
+		// (each comes into being as it is first seen)
+		torn.chasers();
+		wait(torn, 3);
+		expect(torn.chasers()[0]!.glitch).toBeCloseTo(PACK.torn);
 	});
 });

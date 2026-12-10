@@ -1,12 +1,30 @@
 <script lang="ts">
 	import type { Visor } from './entry';
+	import { dangerOf } from './danger';
 
-	/** What the head has: which way it points, and what it has hold of. */
+	/** What the head has: which way it points, and what it has hold of; and how much signal is left. */
 	let {
 		sees,
 		slowed = false,
+		signal = 100,
 		onkill
-	}: { sees: Visor; slowed?: boolean; onkill: (pid: number) => void } = $props();
+	}: { sees: Visor; slowed?: boolean; signal?: number; onkill: (pid: number) => void } = $props();
+
+	/** The red at the edges as signal is lost, pulsing faster the less is left. */
+	const danger = $derived(dangerOf(signal));
+	/** Hit: signal just fell, a flash of red. */
+	let hit = $state(false);
+	let last = 100;
+	$effect(() => {
+		const now = signal;
+		if (now < last - 0.5) {
+			hit = true;
+			const off = setTimeout(() => (hit = false), 380);
+			last = now;
+			return () => clearTimeout(off);
+		}
+		last = now;
+	});
 
 	const POINTS = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'];
 	/** The marks of the compass tape either side of the way ahead: 15 degrees apart. */
@@ -30,6 +48,14 @@
 <div class="visor" aria-hidden="true">
 	<!-- time dragging: the edges close in, cold -->
 	<div class="slow" class:on={slowed}></div>
+	<!-- signal falling: the edges pulse red; a hit flashes -->
+	<div
+		class="danger"
+		style:--edge={danger.edge}
+		style:--beat="{danger.beat}s"
+		class:on={danger.edge > 0}
+	></div>
+	<div class="hit" class:on={hit}></div>
 	<i class="corner tl"></i>
 	<i class="corner tr"></i>
 	<i class="corner bl"></i>
@@ -204,6 +230,51 @@
 	}
 	.slow.on {
 		opacity: 1;
+	}
+	.danger {
+		position: absolute;
+		inset: 0;
+		background: radial-gradient(
+			ellipse at center,
+			transparent 45%,
+			rgb(140 0 20 / 0.35) 78%,
+			rgb(60 0 8 / 0.9) 100%
+		);
+		box-shadow: inset 0 0 14vmin rgb(255 30 60 / 0.5);
+		opacity: 0;
+		transition: opacity 0.4s ease-out;
+	}
+	.danger.on {
+		opacity: var(--edge);
+		animation: pulse var(--beat) ease-in-out infinite;
+	}
+	@keyframes pulse {
+		0%,
+		100% {
+			opacity: var(--edge);
+		}
+		15% {
+			opacity: calc(var(--edge) * 0.45);
+		}
+		30% {
+			opacity: var(--edge);
+		}
+	}
+	.hit {
+		position: absolute;
+		inset: 0;
+		background: radial-gradient(
+			ellipse at center,
+			rgb(255 40 60 / 0.15) 30%,
+			rgb(200 0 30 / 0.75) 100%
+		);
+		backdrop-filter: blur(3px);
+		opacity: 0;
+		transition: opacity 0.3s ease-out;
+	}
+	.hit.on {
+		opacity: 1;
+		transition: none;
 	}
 	.corner {
 		position: absolute;
@@ -421,7 +492,8 @@
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.cross,
-		.held .cross {
+		.held .cross,
+		.danger.on {
 			animation: none;
 		}
 	}

@@ -27,6 +27,7 @@ import { Crowd, type Walker } from './crowd';
 import { personFigure } from '$lib/engine/voxels/person';
 import { personStance } from './folk';
 import { Pack, PACK } from './pack';
+import { focusOf, SPECTACLES, spectacleAt, spectacleMovers } from './spectacle';
 import { chaserLook } from './chasers';
 import {
 	CHASED,
@@ -151,6 +152,12 @@ export class StreetSet {
 	/** What flies over it, and the small life at its feet. */
 	private readonly life: MoverSwarm;
 	private readonly flyers = [...hoverCars(), ...drones()];
+	/** The chase's cinematic moments (`spectacle.ts`): their movers, and the one playing now. */
+	private readonly momentMovers = spectacleMovers();
+	private readonly moments: MoverSwarm;
+	/** Seconds into this leg on the wall's clock, and the beat it is counted for. */
+	private momentClock = { beat: undefined as string | undefined, seconds: 0 };
+	private moment: ReturnType<typeof spectacleAt>;
 	/** Its adverts of light, and the steam out of the alleys' vents. */
 	private readonly adverts: Holograms;
 	private readonly vents: SteamPlume[];
@@ -324,6 +331,15 @@ export class StreetSet {
 			calm: CALM
 		});
 		this.disposable.add(this.life);
+		this.moments = new MoverSwarm({
+			scene,
+			shaders,
+			name: 'street-moments',
+			movers: this.momentMovers.map((m) => m.mover),
+			accent: ANGRY,
+			calm: CALM
+		});
+		this.disposable.add(this.moments);
 		this.adverts = new Holograms({
 			scene,
 			shaders,
@@ -418,7 +434,8 @@ export class StreetSet {
 		this.crowd.skin,
 		this.regulars.skin,
 		this.chasers.skin,
-		this.life.skin
+		this.life.skin,
+		this.moments.skin
 	];
 
 	private showApproach = () => {
@@ -535,6 +552,30 @@ export class StreetSet {
 	};
 
 	/** The turned as processes, as they are now. */
+	/**
+	 * The chase's moments, on the wall's clock (never slowed): which is playing, its movers drawn
+	 * from where it began, the rest hidden.
+	 */
+	spectate = (wall: number) => {
+		const clock = this.momentClock;
+		if (clock.beat !== this.at) [clock.beat, clock.seconds] = [this.at, 0];
+		clock.seconds += wall;
+		this.moment = this.shown ? spectacleAt(this.at, clock.seconds) : undefined;
+		const on = this.moment;
+		const index = on ? SPECTACLES.indexOf(on.spectacle) : -1;
+		this.moments.skin.setActive(!!on);
+		if (!on) return;
+		this.moments.seek(on.t);
+		const playing = new Set(this.momentMovers.filter((m) => m.index === index).map((m) => m.mover));
+		this.moments.update(0, (mover) => !playing.has(mover));
+	};
+
+	/** The moment playing, where the eyes would go for it, and how long it has left (none: none is). */
+	sight = () => {
+		const on = this.moment;
+		return on && { at: focusOf(on.spectacle, on.t), left: on.spectacle.seconds - on.t, t: on.t };
+	};
+
 	/** You land on the falling car's roof: it gives way, and the car slides back. */
 	board = () => this.train.board();
 
@@ -759,6 +800,9 @@ export class StreetSet {
 			const behind = streetPoint(this.along + OUT_OF_ARCADE, this.aside, feet[1]);
 			this.pack.start(feet, this.at === LEGS[0].id ? behind : undefined);
 		}
+		// the further on, the harder they press
+		const leg = LEGS.findIndex((l) => l.id === this.at);
+		this.pack.press(leg < 0 ? 0 : leg / (LEGS.length - 1));
 		this.pack.see(feet);
 		this.pack.step(dt);
 		this.chasers.update(dt, this.chaserStances());

@@ -62,6 +62,8 @@ export type Gait = {
 	speed: number;
 	/** The fastest the head comes round, radians a second. */
 	turn: number;
+	/** Seconds for the last of a walk or a turn to settle (`SETTLE` unless said). */
+	settle?: number;
 };
 
 /** Seconds for the last of a walk or a turn to settle. */
@@ -71,9 +73,14 @@ const SETTLE = 0.35;
  * One step of the way from where the head is to where it is wanted: it comes round first, and
  * the feet wait while it is facing far from where it will; neither ever jumps.
  */
-export const stride = (from: Pose, goal: Pose, dt: number, { speed, turn }: Gait): Pose => {
+export const stride = (
+	from: Pose,
+	goal: Pose,
+	dt: number,
+	{ speed, turn, settle = SETTLE }: Gait
+): Pose => {
 	const [a, b] = [bearing(from), bearing(goal)];
-	const ease = 1 - Math.exp(-dt / SETTLE);
+	const ease = 1 - Math.exp(-dt / settle);
 	const limit = (value: number, most: number) => Math.max(-most, Math.min(most, value));
 	const swing = turnBetween(a.yaw, b.yaw);
 	const yaw = a.yaw + limit(swing * ease * 1.6, turn * dt);

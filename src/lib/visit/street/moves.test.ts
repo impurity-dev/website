@@ -3,6 +3,8 @@ import { Material } from '$lib/engine/voxels/town';
 import { LEGS, onWreckRoof, RUN_PACE, RUNS } from './chase';
 import { STREET_FEET, streetPoint } from './layout';
 import {
+	LEAD,
+	leadOf,
 	LEAP_DOWN,
 	LOOK_AHEAD,
 	LOOK_PAST,
@@ -238,5 +240,25 @@ describe('the moves of the chase', () => {
 				expect(half.weight).toBeCloseTo(SIGHT_WEIGHT, 1);
 				expect(parkourAt(word, a, sight.at).weight).toBeLessThan(half.weight);
 			}
+	});
+
+	it('leads the eyes on along the way, round a corner before it comes', () => {
+		const points = pointsOf('arches');
+		const flat = (a: number[], b: number[]) => Math.hypot(b[0] - a[0], b[2] - a[2]);
+		// from the start, LEAD on across the ground along the first stretch
+		const first = leadOf('arches', points[0], 0, 1);
+		expect(flat(points[0], first)).toBeCloseTo(1, 6);
+		// short of a corner, the lead is already round it, on the next stretch
+		const lengths = lengthsOf('arches');
+		const i = lengths.findIndex((l, j) => j > 0 && l > LEAD && lengths[j - 1] > 6);
+		const [a, b, c] = [points[i - 1], points[i], points[i + 1]];
+		const k = 1 - 5 / flat(a, b);
+		const near = a.map((v, j) => v + (b[j] - v) * k) as [number, number, number];
+		const lead = leadOf('arches', near, i - 1);
+		const along = [(c[0] - b[0]) / flat(b, c), (c[2] - b[2]) / flat(b, c)];
+		const round = [lead[0] - b[0], lead[2] - b[2]];
+		expect(round[0] * along[0] + round[1] * along[1]).toBeCloseTo(LEAD - 5, 4);
+		// at the end, the end
+		expect(leadOf('arches', points.at(-1)!, points.length - 2)).toEqual(points.at(-1));
 	});
 });

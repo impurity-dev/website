@@ -1,6 +1,7 @@
 import { figureMatrices } from '$lib/engine/voxels/figures';
 import { posedFigure, posedStances } from '$lib/engine/voxels/person';
 import { existsSync, readFileSync } from 'node:fs';
+import { ALLEY_DOOR } from './alley';
 import { describe, expect, it } from 'vitest';
 import { BLOCK_FILL, Material, type Block } from '$lib/engine/voxels/town';
 import { fromSite, STREET_SITE } from '$lib/kit/atlas';
@@ -86,7 +87,11 @@ describe('the street', () => {
 		expect(Math.hypot(ex + 624, ez + 8)).toBeGreaterThan(Math.hypot(mx + 624, mz + 8) + LENGTH - 1);
 		const near = (a: readonly number[], b: readonly number[]) =>
 			Math.hypot(a[0] - b[0], a[2] - b[2]) < 12;
-		const sample = blocks.filter((_, i) => i % 40 === 0).map(world);
+		// (the black hole's debris wheels far below, under the street's end: not standing anywhere)
+		const sample = blocks
+			.filter((b) => b.material !== Material.Debris)
+			.filter((_, i) => i % 40 === 0)
+			.map(world);
 		for (const station of STATIONS.slice(1))
 			expect(sample.some((at) => near(at, station.position))).toBe(false);
 		const wrecks = [...wreckCells(seededRandom(1)), ...groundCells()].filter((c) => c.at[1] > 6);
@@ -503,7 +508,11 @@ describe('the side alleys', () => {
 		const lit = [Material.Warm, Material.Cool, Material.Screen, Material.Neon, Material.Lantern];
 		expect(made(Material.Void).length).toBeGreaterThan(500);
 		expect(blocks.filter((b) => inside(b) && lit.includes(b.material as never))).toEqual([]);
-		expect(made(Material.Watching).every(inside)).toBe(true);
+		// (and the chase's alley has eyes of its own, in its doorway)
+		const doorway = (b: Block) =>
+			Math.abs(b.at[0] - ALLEY_DOOR.u) < 2 && Math.abs(b.at[1] - ALLEY_DOOR.y) < 1.5;
+		expect(made(Material.Watching).every((b) => inside(b) || doorway(b))).toBe(true);
+		expect(made(Material.Watching).filter(doorway).length).toBeGreaterThan(0);
 		const middle = streetPoint(DARK.s + DARK.wide / 2, DARK.side * HALF, FLOOR + 6);
 		for (const light of FIXED_LIGHTS) {
 			const far = Math.hypot(light.at[0] - middle[0], light.at[2] - middle[2]);

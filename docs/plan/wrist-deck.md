@@ -53,8 +53,17 @@ FPS arms that move as you walk.
   - Glances down at the pit on the longer roof stretches (`SIGHTS`).
   - Fights: pounce, strike, ambush, swarm; one in every leg (placement a draft).
   - Captured at 1600x900 and 390x780; the chase replayed in the browser from leg 1 to leg 7.
-  - Left: checkpoint 3 with the owner.
-- [ ] Phase 4: a refined, gloomier alley and an amped chase.
+  - **Checkpoint 3 passed (owner, 2026-12-10: "looks fine").**
+- [ ] Phase 4: a gloomier alley, a dangerous chase, a Mirror's Edge camera. Plan approved
+      2026-12-10. **In progress:**
+  - Done: the camera leads into a run's corners and turns hard (`leadOf`, `RUNNING`, `FACE_LAG`
+    0.25); the lens kicks, landings shake, the visor bleeds red as signal falls; the music builds
+    and hushes over the train leap; the pack presses harder each leg; the alley; the moments.
+  - Not built (ask the owner): a lean into corners (the pose has no roll); more tearing as signal
+    falls (a shader input); a heartbeat (a synth voice); a husk dropping off a ledge behind you in
+    the alley; tighter fight windows late in the chase (the pack's leap is timed to the window).
+  - Captured at 1600x900 and 390x780 (the alley, leg 1 with its fight, hit and moment).
+  - Left: checkpoint 4 with the owner.
 - [ ] Owner judges each phase from its captures before the next.
 
 ## Done

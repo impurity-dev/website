@@ -36,9 +36,9 @@ describe('the street as it is drawn', () => {
 		const street: District = await StreetSet.create({ scene: createFakeScene() as never, shaders });
 		expect(street.ward).toBe('harbour');
 		// the street, the way in to it by rail, the people on your train, the cars below it,
-		// those out in the street, those who stay put there and those who come after you, and what
-		// else moves in it
-		expect(street.skins()).toHaveLength(8);
+		// those out in the street, those who stay put there and those who come after you, what
+		// else moves in it, and the chase's moments
+		expect(street.skins()).toHaveLength(9);
 		street.setActive(false);
 		expect(
 			vi.mocked(setThinInstanceCount).mock.calls.filter(([, n]) => n === 0).length

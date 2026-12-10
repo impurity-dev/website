@@ -13,6 +13,9 @@ export const GLANCE_BACK = {
 /** How far round the head is held on one pouncing on you. */
 export const POUNCE_HELD = 0.85;
 
+/** How far round the head turns to one of the chase's moments (something bursting, flying past). */
+export const MOMENT_HELD = 0.75;
+
 const ease = (k: number) => {
 	const t = Math.max(0, Math.min(1, k));
 	return t * t * (3 - 2 * t);

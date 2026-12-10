@@ -4915,5 +4915,54 @@ export const MUTATIONS = [
 		find: "if (this.lunges.get(slot)?.kind === 'rush')",
 		replace: 'if (false)',
 		tests: ['src/lib/visit/street/pack']
+	},
+	{
+		name: 'the eyes turn a corner of a run only after it',
+		file: 'src/lib/app/world/walker.ts',
+		find: 'leadOf(word, feet.at, Math.max(0, this.stretch))',
+		replace: 'undefined',
+		tests: ['src/lib/app/world/walker']
+	},
+	{
+		name: 'the lens never kicks through the air',
+		file: 'src/lib/app/world/rush.ts',
+		find: '(rush.move && FLUNG.has(rush.move) ? RUSH_FOV.flung : 0)',
+		replace: '0',
+		tests: ['src/lib/app/world/rush']
+	},
+	{
+		name: 'full signal shows a red edge',
+		file: 'src/lib/app/world/danger.ts',
+		find: 'if (lost <= 0) return { edge: 0, beat: DANGER.slow };',
+		replace: '',
+		tests: ['src/lib/app/world/danger']
+	},
+	{
+		name: 'the music plays on in the air off the roof',
+		file: 'src/lib/kit/audio/groove.ts',
+		find: 'if (hush) return [];',
+		replace: '',
+		tests: ['src/lib/kit/audio/groove']
+	},
+	{
+		name: 'the pack never presses harder',
+		file: 'src/lib/visit/street/pack.ts',
+		find: 'const now = pressed(this.pressure);',
+		replace: 'const now = pressed(0);',
+		tests: ['src/lib/visit/street/pack']
+	},
+	{
+		name: 'the alley’s lamp burns steady',
+		file: 'src/lib/visit/street/lights.ts',
+		find: "14, SICKLY, 'stutter'",
+		replace: '14, SICKLY',
+		tests: ['src/lib/visit/street/alley']
+	},
+	{
+		name: 'a moment of the chase never ends',
+		file: 'src/lib/visit/street/spectacle.ts',
+		find: 'seconds < x.at + x.seconds',
+		replace: 'true',
+		tests: ['src/lib/visit/street/spectacle']
 	}
 ];

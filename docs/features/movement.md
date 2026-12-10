@@ -44,6 +44,10 @@ foot.
   within `LOOK_AHEAD`; in it, they ride its own path over the feet's straight line (`liftIn`:
   a vault up early, a leap's arc, a drop that hangs then falls, a slide low) and look where it
   lands; landing, they dip and come up (`landingDip`). No step bob in a move.
+- **Not floaty (owner, 2026-12-10: Mirror's Edge):** on a run the eyes lead along the way
+  (`leadOf`, `LEAD` on: into a corner before it comes) and the head turns hard and settles fast
+  (`RUNNING` gait, `stride`'s `settle`); walking turns at 3.5 rad/s; a face or glance comes round
+  in ~0.25 s (`FACE_LAG`). The pose has no roll, so there is no lean into corners.
 - Clearance lets a vault's straight line pass the thing it vaults, nothing else. One lens per screen shape (`LENS`), a fixed tip (`FRAMING`): opening the log
   moves nothing. Drag turns the head; typing or setting off faces it ahead.
 - `engine/cameras/head.ts` (pure): turns first, never jumps. Places keep eyes at `EYE`, with short

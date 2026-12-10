@@ -4,7 +4,7 @@ import { TRIP } from '$lib/engine/scene/transition';
 import { Watcher } from '$lib/kit/watcher';
 import type { SoundEngine } from '$lib/kit/audio';
 import type { Events } from './messages';
-import { directSound, SCENE_OF } from './sound';
+import { directSound, driveOf, SCENE_OF } from './sound';
 import { RIDE_BRAKES, RIDE_SECONDS } from '$lib/visit/street';
 
 const setup = () => {
@@ -18,6 +18,8 @@ const setup = () => {
 		setRoom: vi.fn(),
 		dropBeat: vi.fn(),
 		setScanning: vi.fn(),
+		setDrive: vi.fn(),
+		setHush: vi.fn(),
 		setSlowed: vi.fn(),
 		warp: vi.fn(() => ({ stop })),
 		ride: vi.fn(() => ({ stop })),
@@ -224,5 +226,22 @@ describe('the sound of the channel', () => {
 		events.emit('comms.sounded', { kind: 'out', pitch: 1 });
 		expect(sound.play).toHaveBeenLastCalledWith('msgOut', 0, 1);
 		off();
+	});
+
+	it('builds the chase leg by leg, and drops out in the air off the roof onto the train', () => {
+		vi.useFakeTimers();
+		const { events, sound } = setup();
+		expect(driveOf('chase1')).toBe(0);
+		expect(driveOf('chase7')).toBe(1);
+		expect(driveOf('roam')).toBeUndefined();
+		events.emit('story.beat', { beat: 'chase4' });
+		expect(sound.setDrive).toHaveBeenLastCalledWith(driveOf('chase4'));
+		events.emit('city.moved', { move: 'leap', seconds: 0.75, way: 'gap' });
+		expect(sound.setHush).not.toHaveBeenCalled();
+		events.emit('city.moved', { move: 'leap', seconds: 0.75, way: 'train' });
+		expect(sound.setHush).toHaveBeenLastCalledWith(true);
+		vi.advanceTimersByTime(800);
+		expect(sound.setHush).toHaveBeenLastCalledWith(false);
+		vi.useRealTimers();
 	});
 });

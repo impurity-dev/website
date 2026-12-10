@@ -8,6 +8,7 @@ import type { Spot } from '$lib/engine/effects/spotlights';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import type { Rgb } from '$lib/content/locations';
 import { ALLEYS, DARK, lampOf } from './alleys';
+import { ALLEY_LAMP } from './alley';
 import { ARCADE, CAFE, FLOOR, HALF, RAIL, STALL, streetPoint, VENDING } from './layout';
 import { TRAIN, TRAIN_FLOOR, TRAIN_LENGTH } from './train';
 
@@ -36,6 +37,8 @@ const SICKLY: Rgb = [0.4, 0.75, 0.5];
 
 /** The lights that stand where they are. */
 export const FIXED_LIGHTS: readonly StreetLight[] = [
+	// the chase's alley: one tube, failing, sickly
+	at(ALLEY_LAMP.s, ALLEY_LAMP.u, ALLEY_LAMP.y - FLOOR - 0.5, 14, SICKLY, 'stutter'),
 	at(CAFE.s + CAFE.long / 2, CAFE.side * (HALF - 2), 7, 18, [0.55, 0.32, 0.12]),
 	at(STALL.s + STALL.long / 2, STALL.side * (HALF - 7), 7, 18, [0.9, 0.42, 0.2]),
 	at(ARCADE.s - 8, 0, 11, 44, CYAN, 'breathe'),

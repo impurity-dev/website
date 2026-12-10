@@ -166,6 +166,17 @@ flowchart LR
   `machines/watcher-and-fight.md`). Coming, the slow of choosing breaks; in the window the word
   (`sudo kill <pid>`, `strike`, `sudo pkill husk`) is shown; missed, signal is lost (the snow
   globe spares one); `cd` evades; under reduced motion none comes.
+- **Danger (owner, 2026-12-10, phase 4):** the lens widens at a run and kicks through the air
+  (`app/world/rush.ts`); a landing shudders (`shake`); the visor's edges pulse red as signal
+  falls and flash on a hit (`danger.ts`, `Visor.svelte`); the chase music builds leg by leg
+  (`driveOf` → `BandState.drive`) and drops out over the leap onto the train (`city.moved` →
+  `hush`); the pack presses nearer and faster each leg (`pressed`). Under reduced motion: no
+  kick, shake or pulse.
+- **The alley (`alley.ts`):** leg 3's shared stretch to the climb, closed in overhead, grimy at its
+  walls, one failing lamp (`ALLEY_LAMP`, stutters), eyes in a dark doorway (`ALLEY_DOOR`).
+- **Moments (`spectacle.ts`, drafts):** a hover car low across the street (leg 1), the stall's sign bursting
+  (2), a hover car close past the roof (5), the canopy lights blowing (7); on the wall's clock;
+  the head turns to each (`lookingBack`, `MOMENT_HELD`) unless a move or a pouncer holds it.
 - The station: walk the platform between the gates and the train (`CONCOURSE`), and pass the
   gates between their units (`between`).
 - Portal: voxel rim, shader inside (owner, 2026-12-05).

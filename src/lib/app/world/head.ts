@@ -11,7 +11,7 @@ import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { len3, sub3 } from '$lib/engine/voxels/shapes';
 
 /** Seconds for the head to come most of the way round to what is being typed. */
-const FACE_LAG = 0.75;
+const FACE_LAG = 0.25;
 /** A move of the feet, in a frame, that brings the head back to the way ahead. */
 const SET_OFF = 0.08;
 /** A turn made unasked: how long it is held, and how far round it comes. */

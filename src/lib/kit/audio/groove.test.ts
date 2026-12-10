@@ -12,6 +12,7 @@ import {
 	STEPS_PER_BAR,
 	STRAYS,
 	stepEvents,
+	DRIVE,
 	TEMPOS,
 	type Scene
 } from './groove';
@@ -180,5 +181,22 @@ describe('the arrangements', () => {
 describe('the scanner', () => {
 	it('is heard for exactly as long as each pass of its line', () => {
 		expect(SCAN_PASS).toBe(SWEEP_SECONDS);
+	});
+});
+
+describe('the chase building leg by leg', () => {
+	const bars = (drive: number, hush = false) =>
+		Array.from({ length: STEPS_PER_BAR * 16 }, (_, i) =>
+			stepEvents(i, 'chase', 1, { drive, hush })
+		).flat();
+	const count = (events: ReturnType<typeof bars>, kind: string) =>
+		events.filter((e) => e.kind === kind).length;
+
+	it('adds to itself as it drives harder, and falls silent in the air', () => {
+		const [low, mid, high] = [0, (DRIVE.full + DRIVE.lead) / 2, 1].map((d) => bars(d));
+		expect(mid.length).toBeGreaterThan(low.length);
+		expect(high.length).toBeGreaterThan(mid.length);
+		expect(count(high, 'kick')).toBeGreaterThan(count(mid, 'kick'));
+		expect(bars(1, true)).toEqual([]);
 	});
 });

@@ -7,7 +7,7 @@
  * frame it is asked where the eyes are (`guide`); with nowhere to take them it says nothing,
  * and the realm's own view has them.
  */
-import { stride, towards } from '$lib/engine/cameras/head';
+import { stride, towards, type Gait } from '$lib/engine/cameras/head';
 import type { Pose } from '$lib/engine/cameras/director';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { Machine } from '$lib/core/machine';
@@ -21,6 +21,7 @@ import {
 	LOOK_AT,
 	LANDS,
 	moveOn,
+	leadOf,
 	parkourAt,
 	PARKOUR,
 	stretchAt,
@@ -62,7 +63,9 @@ export type StanceInput =
 /** How far round the head comes to what the story has it look at. */
 const DIRECTED = 0.92;
 /** How the head comes round while walking from stand to stand. */
-const WADE = { speed: 80, turn: 1.8 } as const;
+const WADE = { speed: 80, turn: 3.5 } as const;
+/** Running a way of the chase: the head comes round hard and settles fast, as a runner's does. */
+const RUNNING = { speed: 80, turn: 7, settle: 0.1 } as const;
 /** Walking: units a second, the length of a step, and how much the eyes rise with it. */
 const PACE = 20;
 const STRIDE = 6;
@@ -150,6 +153,8 @@ export class Walker {
 	private stretch = 0;
 	/** Seconds since the feet came down from a move (the eyes dip and come up again). */
 	private landed = Infinity;
+	/** How hard the feet are going now: at a run (on a way of the chase), and the move under way, if any. */
+	rush: { running: boolean; move: MoveKind | undefined } = { running: false, move: undefined };
 
 	readonly stance: Machine<Stance, StanceInput>;
 
@@ -167,7 +172,9 @@ export class Walker {
 			/** Where a point of the way up the wrecked car is now, carried as it comes down. */
 			onCar?: (at: Vec3Tuple) => Vec3Tuple;
 			/** The body does something as it goes, taking so long: vaults, leaps, falls. */
-			move?: (move: BodyMove, seconds?: number) => void;
+			move?: (move: BodyMove, seconds?: number, way?: string) => void;
+			/** Down from a move, on your feet: felt. */
+			land?: () => void;
 			/** What a move lands on gives way under it (the falling car's roof). */
 			gives?: () => void;
 		}
@@ -406,11 +413,19 @@ export class Walker {
 		if (Math.floor(steps) !== Math.floor(before / STRIDE)) this.world.step();
 		const parkour =
 			word && moving && !reduced ? parkourAt(word, feet.at, Math.max(0, this.stretch)) : undefined;
+		this.rush = { running: !!word && moving, move: parkour?.move?.kind };
 		const bob =
 			moving && !reduced && !parkour?.move ? Math.abs(Math.sin(steps * Math.PI)) * BOB : 0;
 		const dip = reduced ? 0 : landingDip(this.landed);
 		const eyes: Vec3Tuple = [at[0], at[1] + over + bob + (parkour?.lift ?? 0) + dip, at[2]];
-		const [dx, dz] = [Math.sin(feet.heading), Math.cos(feet.heading)];
+		// on a run, toward a point a little way on along the way: into a corner before it comes
+		const lead =
+			word && moving && !reduced ? leadOf(word, feet.at, Math.max(0, this.stretch)) : undefined;
+		const toward = lead && Math.hypot(lead[0] - feet.at[0], lead[2] - feet.at[2]);
+		const [dx, dz] =
+			lead && toward && toward > 1
+				? [(lead[0] - feet.at[0]) / toward, (lead[2] - feet.at[2]) / toward]
+				: [Math.sin(feet.heading), Math.cos(feet.heading)];
 		// coming down, the head nods with the knees
 		const ahead: Pose = {
 			position: eyes,
@@ -421,7 +436,7 @@ export class Walker {
 				? towards(ahead, parkour.look, parkour.weight)
 				: ahead
 			: there(eyes);
-		this.follow({ ...wanted, position: eyes }, delta);
+		this.follow({ ...wanted, position: eyes }, delta, word && moving && !reduced ? RUNNING : WADE);
 		return !moving;
 	};
 
@@ -436,19 +451,22 @@ export class Walker {
 		// every move begun since, even on a stretch passed over within one step
 		const begun = (PARKOUR[word] ?? []).filter((m) => m.at > this.stretch && m.at <= now);
 		this.stretch = now;
-		if (was && moveOn(word, now) !== was && LANDS.has(was.kind)) this.landed = 0;
+		if (was && moveOn(word, now) !== was && LANDS.has(was.kind)) {
+			this.landed = 0;
+			this.world.land?.();
+		}
 		for (const move of begun) {
-			this.world.move?.(move.kind, move.seconds);
+			this.world.move?.(move.kind, move.seconds, word);
 			if (move.breaks) this.world.gives?.();
 		}
 	};
 
 	/** The eyes are where the feet put them; only the head comes round, never faster than a head does. */
-	private follow = (wanted: Pose, delta: number) => {
+	private follow = (wanted: Pose, delta: number, gait: Gait = WADE) => {
 		const from = this.glide ?? wanted;
 		const moved = sub3(wanted.position, from.position);
 		const carried: Pose = { position: wanted.position, target: add3(from.target, moved) };
-		this.glide = stride(carried, wanted, delta, WADE);
+		this.glide = stride(carried, wanted, delta, gait);
 		this.guided = this.glide;
 	};
 }

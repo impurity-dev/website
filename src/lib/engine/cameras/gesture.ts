@@ -8,7 +8,16 @@ import type { Pose } from './director';
 import { bearing, looking } from './head';
 import type { Vec3Tuple } from '../shared/math';
 
-export const GESTURES = ['take', 'sweep', 'work', 'solved', 'dodge', 'jolt', 'crouch'] as const;
+export const GESTURES = [
+	'take',
+	'sweep',
+	'work',
+	'solved',
+	'dodge',
+	'jolt',
+	'shake',
+	'crouch'
+] as const;
 export type GestureName = (typeof GESTURES)[number];
 
 /** A movement of the head: turns in radians, steps as shares of the height of the eyes. */
@@ -24,6 +33,7 @@ export const LASTS: Record<GestureName, number> = {
 	solved: 1.8,
 	dodge: 0.9,
 	jolt: 0.8,
+	shake: 0.35,
 	crouch: Infinity
 };
 /** Seconds to get down into a crouch, and to get up out of it. */
@@ -68,6 +78,16 @@ export const sample = (name: GestureName, t: number): Motion => {
 				ahead: -0.3 * b,
 				yaw: Math.sin(u * 30) * 0.07 * fade,
 				pitch: Math.sin(u * 23) * 0.05 * fade
+			};
+		}
+		// coming down hard: a quick shudder that dies at once, the knees taking it
+		case 'shake': {
+			const fade = (1 - u) ** 3;
+			return {
+				...STILL,
+				rise: -0.06 * b,
+				yaw: Math.sin(u * 47) * 0.025 * fade,
+				pitch: Math.sin(u * 61) * 0.03 * fade - 0.02 * b
 			};
 		}
 	}

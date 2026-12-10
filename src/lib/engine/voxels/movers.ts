@@ -145,6 +145,9 @@ export class MoverSwarm {
 
 	private readonly movers: readonly Mover[];
 
+	/** Their clock set to `time` (seconds since they began), for movers that play once. */
+	seek = (time: number) => void (this.time = time);
+
 	/** They go on, drawn or not; the skin is told each frame while it is drawn. */
 	update = (dt: number, hidden?: (mover: Mover, at: Vec3Tuple) => boolean) => {
 		this.time += dt;

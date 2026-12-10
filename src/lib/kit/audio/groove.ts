@@ -116,7 +116,17 @@ export const sectionOf = (bar: number): { section: Section; into: number } => {
 export type BandState = {
 	/** The break-in's identity scan is running: the music holds its breath. */
 	scanning?: boolean;
+	/** How hard the chase drives, 0 (its first legs) to 1 (its last). */
+	drive?: number;
+	/** In the air off the roof onto the falling train: the music drops out. */
+	hush?: boolean;
 };
+
+/**
+ * Where the chase builds (`drive`): under `full`, the drop alone; from it, the drop and its full
+ * half by turns; from `lead`, everything on it all the time, a lead over it and the kick doubled.
+ */
+export const DRIVE = { full: 0.3, lead: 0.65 } as const;
 
 const wrap = (n: number, size: number) => ((n % size) + size) % size;
 
@@ -264,11 +274,23 @@ const turnEvents = (step: number): GrooveEvent[] => {
 /** Bars of a half of the chase: a drop, then the same with everything on it. */
 const HALF = 8;
 
-/** Hunted: the drop from the first bar, no breakdown, a fill into each half. */
-const chaseEvents = (step: number): GrooveEvent[] => {
+/**
+ * Hunted: the drop from the first bar, no breakdown, a fill into each half; building with the
+ * chase (`drive`), and silent in the air (`hush`).
+ */
+const chaseEvents = (
+	step: number,
+	{ drive = 0.5, hush = false }: BandState = {}
+): GrooveEvent[] => {
+	if (hush) return [];
 	const bar = Math.floor(step / STEPS_PER_BAR);
 	const { at, chord } = place(step, 'phrygian', 1);
-	const events = dropEvents(step, 'phrygian', bar % (HALF * 2) >= HALF);
+	const peak = drive >= DRIVE.lead || (drive >= DRIVE.full && bar % (HALF * 2) >= HALF);
+	const events = dropEvents(step, 'phrygian', peak);
+	if (drive >= DRIVE.lead) {
+		if (at % 4 === 2) events.push({ kind: 'kick', level: 0.55 });
+		if (bar % 2 === 1) events.push(...lead('saw', 'phrygian', step, 1));
+	}
 	if (at === 0) {
 		events.push({ kind: 'pad', notes: chord });
 		if (bar % HALF === 0) events.push({ kind: step === 0 ? 'impact' : 'crash' });
@@ -328,7 +350,7 @@ export const stepEvents = (
 		case 'falter':
 			return turnEvents(step);
 		case 'chase':
-			return chaseEvents(step);
+			return chaseEvents(step, state);
 		case 'eerie':
 			return eerieEvents(step);
 		case 'horror':

@@ -28,7 +28,8 @@ import { createSafehouseRealm } from '$lib/visit/later/world';
 import { ArcadeSet } from '$lib/visit/arcade/world';
 import { bearing, towards } from '$lib/engine/cameras/head';
 import { worldToScreen } from '$lib/engine/scene/framing';
-import { glanceAt, GLANCE_BACK, POUNCE_HELD } from './glance';
+import { glanceAt, GLANCE_BACK, MOMENT_HELD, POUNCE_HELD } from './glance';
+import { easeFov, fovFor } from './rush';
 import {
 	isChaser,
 	LOOK_AT,
@@ -145,6 +146,8 @@ export class EntryController extends Controller {
 	private pace = { want: 1, now: 1 };
 	/** A look back at those after you: how long into it, and how far round the head is. */
 	private back: { t: number | undefined; now: number } = { t: undefined, now: 0 };
+	/** The lens now, easing toward what the run wants. */
+	private lens: number | undefined;
 	/** How far the wrecked car had come down last frame, to feel it land. */
 	private tilt = 0;
 
@@ -172,7 +175,12 @@ export class EntryController extends Controller {
 			return train?.run === 'wrecking' ? onFallingCar(at, train.tilt, train.slid) : at;
 		},
 		// over what is vaulted, leapt, fallen from: legs and arms
-		move: (move, seconds) => this.body?.move(move, seconds),
+		move: (move, seconds, way) => {
+			this.body?.move(move, seconds);
+			this.events.emit('city.moved', { move, seconds, way });
+		},
+		// down hard from a move: a shudder
+		land: () => void (prefersLessMotion() || this.head.gesture('shake')),
 		// the falling car's roof, landed on: it gives way, and the car begins to slide back
 		gives: () => this.street?.board()
 	});
@@ -529,7 +537,15 @@ export class EntryController extends Controller {
 				);
 		}
 		this.current.fit?.(this.aspect);
-		if (!this.jump) this.camera.setFov(this.current.fov ?? BASE_FOV);
+		this.spectacle(wall);
+		if (!this.jump) {
+			// at a run the lens widens, and kicks wider through the air (never under less motion)
+			const base = this.current.fov ?? BASE_FOV;
+			const want =
+				this.walker.standing && !prefersLessMotion() ? fovFor(base, this.walker.rush) : base;
+			this.lens = this.lens === undefined ? want : easeFov(this.lens, want, wall);
+			this.camera.setFov(this.lens);
+		}
 		this.emerge(wall);
 		this.reach();
 		if (!this.jump) this.builder.step(this.current, delta);
@@ -591,11 +607,16 @@ export class EntryController extends Controller {
 		if (back.t !== undefined) back.t += wall;
 		const want = back.t === undefined || prefersLessMotion() ? 0 : glanceAt(back.t);
 		if (want === undefined) back.t = undefined;
-		// one pouncing on you: the head is held round on it until it is over
+		// one pouncing on you: the head is held round on it until it is over; else one of the
+		// chase's moments, while no move holds the eyes
 		const pouncer = prefersLessMotion() ? undefined : this.street?.pouncer();
-		const wanted = pouncer ? POUNCE_HELD : (want ?? 0);
+		const moment =
+			pouncer || prefersLessMotion() || this.walker.rush.move
+				? undefined
+				: this.street?.sight()?.at;
+		const wanted = pouncer ? POUNCE_HELD : moment ? MOMENT_HELD : (want ?? 0);
 		back.now += (wanted - back.now) * (1 - Math.exp(-wall / 0.08));
-		const at = back.now > 0.001 ? (pouncer ?? this.street?.chaser()) : undefined;
+		const at = back.now > 0.001 ? (pouncer ?? moment ?? this.street?.chaser()) : undefined;
 		return at ? towards(rest, at, back.now) : rest;
 	};
 
@@ -644,6 +665,15 @@ export class EntryController extends Controller {
 							chaser: isChaser(slot)
 						}))
 		});
+	};
+
+	/**
+	 * The chase's moments play on the wall's clock (the head turns to them in `lookingBack`).
+	 */
+	private spectacle = (wall: number) => {
+		const street = this.street;
+		if (!street) return;
+		street.spectate(wall);
 	};
 
 	/** The wrecked car hitting the ground: felt, if you are on it or near. */

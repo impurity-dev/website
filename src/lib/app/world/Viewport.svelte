@@ -222,6 +222,7 @@
 		<Visor
 			{sees}
 			{slowed}
+			signal={$watcher.integrity}
 			onkill={(pid) => commands.dispatch('shell.run', { command: `sudo kill ${pid}` })}
 		/>
 		<!-- on top of the world, under the wipe between places -->

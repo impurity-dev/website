@@ -167,6 +167,19 @@ export class SoundEngine {
 		if (!scanning && this.scene === 'groove') this.restart(DROP_STEP);
 	};
 
+	/** How hard the chase drives (0 to 1): the music builds with it. */
+	setDrive = (drive: number) => {
+		if (drive === this.state.drive) return;
+		this.state = { ...this.state, drive };
+	};
+
+	/** In the air off the roof: the music drops out, and comes back on the landing with a hit. */
+	setHush = (hush: boolean) => {
+		if (hush === !!this.state.hush) return;
+		this.state = { ...this.state, hush };
+		if (!hush) this.play('crack');
+	};
+
 	/** The song from sixteenth `step`, on its next bar. */
 	private restart = (step: number) => {
 		const left = (STEPS_PER_BAR - (this.step % STEPS_PER_BAR)) % STEPS_PER_BAR;

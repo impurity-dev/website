@@ -6,6 +6,8 @@ import {
 	RIDE_SECONDS,
 	ridingAt,
 	runSeconds,
+	lengthsOf,
+	pointsOf,
 	runWay,
 	standAt
 } from '$lib/visit/street';
@@ -147,7 +149,7 @@ describe('the feet in the opening', () => {
 		const { walker, frames, move } = setup();
 		walker.stance.send({ type: 'stand', station: 'run:swing' });
 		frames(runSeconds('swing') + 0.5);
-		expect(move.mock.calls).toEqual(PARKOUR.swing.map((m) => [m.kind, m.seconds]));
+		expect(move.mock.calls).toEqual(PARKOUR.swing.map((m) => [m.kind, m.seconds, 'swing']));
 	});
 
 	it('slows over the fence for the vault, then drops, the eyes over it and looking ahead', () => {
@@ -169,6 +171,29 @@ describe('the feet in the opening', () => {
 		expect(dropped - vaulted).toBeLessThan(vault.seconds + 0.1);
 		// the drop stays up, then falls: the eyes go higher than the fence top before coming down
 		expect(Math.max(...eyes)).toBeGreaterThan(eyes[0] + 2);
+	});
+
+	it('turns into a corner of a run before it comes, as a runner does', () => {
+		const { walker } = setup();
+		walker.stance.send({ type: 'stand', station: 'run:arches' });
+		const points = pointsOf('arches');
+		const lengths = lengthsOf('arches');
+		const i = lengths.findIndex((l, j) => j > 0 && l > 15 && lengths[j - 1] > 6);
+		const [a, b, c] = [points[i - 1], points[i], points[i + 1]];
+		const unit = (p: number[], q: number[]) => {
+			const long = Math.hypot(q[0] - p[0], q[2] - p[2]);
+			return [(q[0] - p[0]) / long, (q[2] - p[2]) / long];
+		};
+		const [before, after] = [unit(a, b), unit(b, c)];
+		// run until the feet are at the corner
+		let pose: Pose | undefined;
+		for (let t = 0; t < 10; t += 0.02) {
+			pose = walker.guide(walker.stance.send, 0.02, false) ?? pose;
+			if (pose && Math.hypot(pose.position[0] - b[0], pose.position[2] - b[2]) < 1.5) break;
+		}
+		const look = unit(pose!.position, pose!.target);
+		const dot = (u: number[], v: number[]) => u[0] * v[0] + u[1] * v[1];
+		expect(dot(look, after)).toBeGreaterThan(dot(look, before));
 	});
 
 	it('dips the eyes on landing, quickly down and slowly up', () => {

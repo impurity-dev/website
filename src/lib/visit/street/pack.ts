@@ -24,8 +24,22 @@ export const PACK = {
 	on: 3.5,
 	held: 8,
 	/** Seconds each takes to glitch into being. */
-	forming: 0.8
+	forming: 0.8,
+	/** At the chase's height (`pressure` 1): as near as they come, as fast, and torn at the edges. */
+	closest: 4.5,
+	fastest: 34,
+	torn: 0.3
 } as const;
+
+/** The pack at `pressure` (0, the chase's first leg, to 1, its last): nearer, faster, more torn. */
+export const pressed = (pressure: number) => {
+	const p = Math.max(0, Math.min(1, pressure));
+	return {
+		near: PACK.near + (PACK.closest - PACK.near) * p,
+		speed: PACK.speed + (PACK.fastest - PACK.speed) * p,
+		torn: PACK.torn * p
+	};
+};
 
 /**
  * A pounce (a fight of the chase): one of them stops, crouches `crouch` seconds, then leaps at
@@ -74,6 +88,8 @@ export class Pack {
 	private born: (number | undefined)[] = [];
 	private time = 0;
 	private mode: 'chasing' | 'taking' | 'held' = 'chasing';
+	/** How hard they press, 0 to 1 (the chase's leg). */
+	private pressure = 0;
 	/**
 	 * Those coming for you by name, not as the pack: leaping (`pounce`), rushing in (`rush`), or
 	 * thrown back by a blow (`thrown`); how long since; whether it was stopped where it was (killed).
@@ -149,6 +165,8 @@ export class Pack {
 		if (!lunge || lunge.still || lunge.kind === 'thrown') return;
 		this.spawn(slot);
 	};
+	/** How hard they press now (the chase's leg, 0 to 1). */
+	press = (pressure: number) => void (this.pressure = pressure);
 	/** On again. */
 	loose = () => void (this.mode = 'chasing');
 
@@ -156,8 +174,9 @@ export class Pack {
 		this.time += dt;
 		for (const lunge of this.lunges.values()) if (!lunge.still) lunge.t += dt;
 		if (!this.running) return;
-		const near = { chasing: PACK.near, taking: PACK.on, held: PACK.held }[this.mode];
-		const speed = this.mode === 'taking' ? PACK.pounce : PACK.speed;
+		const now = pressed(this.pressure);
+		const near = { chasing: now.near, taking: PACK.on, held: PACK.held }[this.mode];
+		const speed = this.mode === 'taking' ? PACK.pounce : now.speed;
 		const most = this.length - near;
 		// never run backwards to keep their distance
 		this.leader = Math.max(
@@ -191,7 +210,7 @@ export class Pack {
 				at: [at[0] - facing[1] * side, at[1], at[2] + facing[0] * side],
 				facing,
 				walked: along,
-				glitch: Math.max(0, 1 - (this.time - this.born[i]) / PACK.forming)
+				glitch: Math.max(pressed(this.pressure).torn, 1 - (this.time - this.born[i]) / PACK.forming)
 			};
 			const lunge = this.lunges.get(i);
 			return lunge ? this.leaping(chaser, lunge.kind, lunge.t) : chaser;

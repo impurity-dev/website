@@ -11,7 +11,7 @@ import { Material } from '$lib/engine/voxels/town';
 import { FLOOR, LENGTH, streetPoint } from './layout';
 
 /** A hover car: a hull, a glass cab, lamps fore and aft, a glow underneath. */
-const CAR: readonly Part[] = [
+export const CAR: readonly Part[] = [
 	{ at: [0, 0, 0], size: [6, 1.4, 3], material: Material.Metal },
 	{ at: [-0.4, 1.1, 0], size: [3, 1, 2.6], material: Material.Glass },
 	{ at: [3.05, 0, 0], size: [0.2, 0.7, 2.4], material: Material.Screen },
@@ -20,7 +20,7 @@ const CAR: readonly Part[] = [
 ];
 
 /** A drone, its rotors beating, an advert hung under it. */
-const DRONE: readonly Part[] = [
+export const DRONE: readonly Part[] = [
 	{ at: [0, 0, 0], size: [1.4, 0.5, 1.4], material: Material.Metal },
 	{ at: [0.75, 0, 0], size: [0.15, 0.25, 0.5], material: Material.TailLight },
 	...[-1.1, 1.1].flatMap((right) =>

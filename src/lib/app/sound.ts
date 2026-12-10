@@ -14,7 +14,7 @@ import {
 	type ArcadeSpot,
 	type Tell
 } from '$lib/visit/arcade';
-import { RIDE_BRAKES, RIDE_SECONDS } from '$lib/visit/street';
+import { LEGS, RIDE_BRAKES, RIDE_SECONDS, WRECK_WAY } from '$lib/visit/street';
 import { DisposableManager } from '$lib/engine/shared/disposable';
 
 const WATCHER_SOUNDS: Partial<Record<WatcherEvent, Effect>> = {
@@ -35,6 +35,19 @@ export const TELL_SOUNDS: Partial<Record<Tell, Effect>> = {
 };
 
 /** What the street's turning sounds like, beat by beat (`visit/street/alive.ts`). */
+/** How hard the chase drives in the beat named, 0 (its first leg) to 1 (its last); none outside it. */
+export const driveOf = (beat: string | undefined): number | undefined => {
+	const leg = LEGS.findIndex((l) => l.id === beat);
+	return leg < 0 ? undefined : leg / (LEGS.length - 1);
+};
+
+/** The pack coming for you, heard: one leaping, one rushing in, all of them at once. */
+export const FIGHT_SOUNDS: Partial<Record<string, Effect>> = {
+	pounce: 'swoop',
+	rush: 'grab',
+	swarm: 'flood'
+};
+
 export const BEAT_SOUNDS: Partial<Record<string, Effect>> = {
 	platform: 'chime',
 	seen: 'flood',
@@ -90,6 +103,8 @@ export const directSound = (
 	/** Where you stand in the arcade, while you are in it. */
 	let spot: ArcadeSpot | undefined;
 	let inside = false;
+	/** In the air off the roof: the music out. */
+	let hushed = false;
 	const isSpot = (station: unknown): station is ArcadeSpot =>
 		(ARCADE_SPOTS as readonly unknown[]).includes(station);
 	sound.setScene(SCENE_OF[now]);
@@ -137,6 +152,19 @@ export const directSound = (
 			warping = undefined;
 		}),
 		events.on('city.step', () => sound.play('step')),
+		// off the roof onto the falling train: the music drops out in the air, and hits as you land
+		events.on('city.moved', ({ move, seconds, way }) => {
+			if (way !== WRECK_WAY || move !== 'leap' || hushed) return;
+			hushed = true;
+			sound.setHush(true);
+			setTimeout(
+				() => {
+					sound.setHush(false);
+					hushed = false;
+				},
+				(seconds ?? 0.75) * 1000
+			);
+		}),
 		events.on('opening.paced', ({ rate }) => sound.setSlowed(rate < 1)),
 		events.on('opening.stood', ({ place, station }) => {
 			if (place !== 'arcade' || !isSpot(station)) return;
@@ -161,12 +189,18 @@ export const directSound = (
 				train = at === 'platform' && beat === 'roam' ? sound.depart() : undefined;
 			}
 			at = beat;
+			// the chase builds leg by leg
+			const drive = driveOf(beat);
+			if (drive !== undefined) sound.setDrive(drive);
 			const heard = BEAT_SOUNDS[beat ?? ''];
 			if (heard) sound.play(heard);
 		}),
 		// what is done in the arcade: coins, the claw, the booth's flash, tickets
 		events.on('opening.acted', ({ deed }) => {
 			for (const cue of deed ? deedSounds(deed) : []) sound.play(cue.effect, cue.after);
+			// one of the pack coming for you
+			const coming = deed && FIGHT_SOUNDS[deed.verb];
+			if (coming) sound.play(coming);
 			// in the fall: an attack twisted clear of (a hit is heard as the Watcher's scare)
 			if (deed?.verb === 'dodge') sound.play('evaded');
 			// a bowl or a cup on the street: set down, and the chime of a command learned
