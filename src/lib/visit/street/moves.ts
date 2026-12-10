@@ -8,6 +8,7 @@
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { RUN_PACE, RUNS, type Mark } from './chase';
 import { STREET_FEET, streetPoint } from './layout';
+import { PIT } from './alive';
 
 export const MOVES = ['run', 'vault', 'climb', 'leap', 'drop', 'slide', 'swing'] as const;
 export type MoveKind = (typeof MOVES)[number];
@@ -67,6 +68,20 @@ export const PARKOUR: Readonly<Record<string, readonly Move[]>> = {
 		{ kind: 'swing', at: 0, span: 5, seconds: 1.6, over: 'the wire over the noodle stall' },
 		{ kind: 'drop', at: 5, seconds: 0.45, over: 'the street past the stall' }
 	]
+};
+
+/** A glance down on the way, over the edge at the quarter going into its pit: on stretch `at`, at `look`. */
+export type Sight = { at: number; look: Mark; what: string };
+
+/** How much a glance down turns the head, at most (in the middle of its stretch). */
+export const SIGHT_WEIGHT = 0.6;
+
+/** The glances down of each way across the roofs, by the stretch they are on. */
+export const SIGHTS: Readonly<Record<string, readonly Sight[]>> = {
+	pipe: [{ at: 3, look: [PIT.middle.u, PIT.middle.s, -14], what: 'the shotengai going down' }],
+	ledge: [{ at: 2, look: [-84.5, 30, -14], what: 'the arches, standing over the pit' }],
+	cable: [{ at: 2, look: [-76, 45, -14], what: 'the pit between the roofs, under the cable' }],
+	door: [{ at: 0, look: [-86.5, 30, -10], what: 'the car hanging over the pit' }]
 };
 
 /** The move a stretch is part of, if any, and how far into the move it begins (a share). */
@@ -208,6 +223,15 @@ export type Parkour = {
  * eyes on its own path, looking where it lands.
  */
 export const parkourAt = (word: string, at: Vec3Tuple, stretch: number): Parkour => {
+	const parkour = movingAt(word, at, stretch);
+	// a glance down over the edge, in the middle of its stretch, unless a move holds the eyes more
+	const sight = SIGHTS[word]?.find((s) => s.at === stretch);
+	if (!sight) return parkour;
+	const weight = SIGHT_WEIGHT * bump(alongStretch(pointsOf(word), stretch, at));
+	return weight > parkour.weight ? { ...parkour, look: feet(sight.look), weight } : parkour;
+};
+
+const movingAt = (word: string, at: Vec3Tuple, stretch: number): Parkour => {
 	const points = pointsOf(word);
 	const lengths = lengthsOf(word);
 	const move = moveOn(word, stretch);

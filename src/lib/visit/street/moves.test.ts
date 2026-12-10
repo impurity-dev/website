@@ -14,11 +14,15 @@ import {
 	PARKOUR,
 	pointsOf,
 	runSeconds,
+	SIGHT_WEIGHT,
+	SIGHTS,
 	stretchAt,
 	stretchRates,
 	stretchSeconds
 } from './moves';
 import { streetBlocks } from './street';
+import { inPit } from './alive';
+import { FLOOR } from './layout';
 
 /** What stands in the street, `[u, y, s]`, the train aside (it is carried by its shader). */
 const CARRIED = new Set<number>(
@@ -215,5 +219,24 @@ describe('the moves of the chase', () => {
 		expect(stretchAt('jump', on(0, 0.5))).toBe(0);
 		expect(stretchAt('jump', on(2, 0.5))).toBe(2);
 		expect(stretchAt('jump', on(0, 0.5), 3)).toBe(3);
+	});
+
+	it('glances down over the edge at the pit, on a long enough stretch, more in its middle', () => {
+		expect(Object.keys(SIGHTS).length).toBeGreaterThan(3);
+		for (const [word, sights] of Object.entries(SIGHTS))
+			for (const sight of sights) {
+				const [u, s, lift = 0] = sight.look;
+				// down there, where the quarter is going into its pit
+				expect(inPit(u, FLOOR - 0.5, s), `${word}: ${sight.what}`).toBe(true);
+				const points = pointsOf(word);
+				const [a, b] = [points[sight.at], points[sight.at + 1]];
+				expect(STREET_FEET + lift).toBeLessThan(Math.min(a[1], b[1]) - 10);
+				expect(lengthsOf(word)[sight.at]).toBeGreaterThan(8);
+				const mid = a.map((v, i) => (v + b[i]) / 2) as [number, number, number];
+				const half = parkourAt(word, mid, sight.at);
+				expect(half.look).toEqual(streetPoint(s, u, STREET_FEET + lift));
+				expect(half.weight).toBeCloseTo(SIGHT_WEIGHT, 1);
+				expect(parkourAt(word, a, sight.at).weight).toBeLessThan(half.weight);
+			}
 	});
 });

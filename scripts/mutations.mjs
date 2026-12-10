@@ -4852,5 +4852,12 @@ export const MUTATIONS = [
 		find: "const down = move.kind === 'leap' && from[1] - land[1] > LEAP_DOWN;",
 		replace: 'const down = false;',
 		tests: ['src/lib/visit/street/moves']
+	},
+	{
+		name: 'a glance down never turns the head',
+		file: 'src/lib/visit/street/moves.ts',
+		find: 'const weight = SIGHT_WEIGHT * bump(alongStretch(pointsOf(word), stretch, at));',
+		replace: 'const weight = 0;',
+		tests: ['src/lib/visit/street/moves']
 	}
 ];

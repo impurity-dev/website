@@ -50,7 +50,8 @@ FPS arms that move as you walk.
     gantry down the shed and under a fallen girder; door through a roof hatch). Once on the
     roofs the quarter below is sucked into a pit. New scenery in `visit/street/roofs.ts`; lines are drafts. Camera numbers retuned to
     the world's scale (a unit is about a quarter metre).
-  - Left: glances down at the pit as you run (`sights`); the fights; docs; planted bugs;
+  - Glances down at the pit on the longer roof stretches (`SIGHTS`).
+  - Left: the fights; docs; planted bugs;
     captures at both sizes; checkpoint 3.
 - [ ] Phase 4: a refined, gloomier alley and an amped chase.
 - [ ] Owner judges each phase from its captures before the next.

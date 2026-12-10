@@ -159,6 +159,8 @@ flowchart LR
   floor and everything low on it is sucked into the dark from its middle (`PIT`, `inPit`,
   shader `sucked`): yanked, wound in, tumbling. It keeps the three roofs, the shed and the steel
   stair (`KEPT`); the ledge along the arches (`LEDGE`) holds until leg 7.
+  Running across, the head glances down into it on the longer roof stretches (`SIGHTS` in
+  `moves.ts`: `pipe`, `ledge`, `cable`, `door`), unless a move holds the eyes more.
 - The station: walk the platform between the gates and the train (`CONCOURSE`), and pass the
   gates between their units (`between`).
 - Portal: voxel rim, shader inside (owner, 2026-12-05).
