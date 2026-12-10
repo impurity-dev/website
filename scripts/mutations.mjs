@@ -5006,5 +5006,12 @@ export const MUTATIONS = [
 		find: 'Math.min(LEAN.most, -turning * LEAN.k)',
 		replace: 'Math.min(LEAN.most, turning * LEAN.k)',
 		tests: ['src/lib/app/world/walker']
+	},
+	{
+		name: 'every bare kill goes through',
+		file: 'src/lib/visit/story/story.ts',
+		find: 'if (!this.bareKilled) {',
+		replace: 'if (true) {',
+		tests: ['src/lib/visit/story/story']
 	}
 ];

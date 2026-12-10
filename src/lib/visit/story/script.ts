@@ -406,11 +406,13 @@ export const BEATS: readonly Beat[] = [
 	{
 		id: 'stare',
 		who: 'butler',
-		text: 'Everyone has stopped walking. I would not meet their eyes.',
+		text: 'Everyone has stopped walking. None of them has blinked since. Do not meet their eyes.',
 		place: 'hub',
 		station: 'out',
 		look: 'folk',
-		aside: ['down the whole street, nobody moves. every face is turned to you.'],
+		aside: [
+			'down the whole street, nobody moves. every face is turned to you, and the rain runs into their open eyes.'
+		],
 		after: 5
 	},
 	// a few paces down the street: the music skips, the sign nearest the tower dims toward red
@@ -456,7 +458,7 @@ export const BEATS: readonly Beat[] = [
 	{
 		id: 'turned',
 		who: 'watcher',
-		text: 'Look at them. They were like you once. Now they are mine.',
+		text: 'Look at them. They were like you once. I hollowed them out and kept the shapes. You are next.',
 		place: 'hub',
 		station: 'out',
 		look: 'folk',

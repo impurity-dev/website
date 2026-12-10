@@ -41,8 +41,8 @@ export type Fighter = { slot: number; pid: number };
 /** Seconds each part of a fight takes, by kind: getting ready, then the window. */
 export const FIGHT_SECONDS: Readonly<Record<FightKind, { coming: number; open: number }>> = {
 	pounce: { coming: POUNCE.crouch, open: POUNCE.flight },
-	strike: { coming: RUSH.close, open: 1.6 },
-	swarm: { coming: 1, open: 3.5 }
+	strike: { coming: RUSH.close, open: 1.35 },
+	swarm: { coming: 1, open: 3 }
 };
 
 /** What to type to end each kind of fight, for the one it is. */

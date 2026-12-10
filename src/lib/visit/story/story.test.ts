@@ -29,7 +29,7 @@ import {
 	STRUCK_SECONDS
 } from '$lib/visit/street';
 import { FIGHT_SECONDS } from './fight';
-import { Story, type StoryFact } from './story';
+import { BARE_KILL, Story, type StoryFact } from './story';
 import { ESPRESSO_FACTS, NOODLE_FACTS } from '$lib/visit/street';
 import type { ArcadeState as Floor } from '$lib/visit/arcade';
 
@@ -1329,15 +1329,18 @@ describe('killing what the city turned', () => {
 		expect(lines.join(' ')).toMatch(/sudo pkill husk/);
 	});
 
-	it('refuses a kill without sudo, as Linux does, and kills nothing', () => {
+	it('lets one bare kill through, the Watcher noticing; after that refuses it without sudo, as Linux does', () => {
 		const story = chasing();
-		const { pid } = behind(story)[0];
-		const tried = type(story, `kill ${pid}`);
+		const [first, second] = behind(story);
+		const once = type(story, `kill ${first.pid}`);
+		expect(zapped(once.facts)).toEqual([first.slot]);
+		expect(story.snapshot().message).toEqual({ who: 'watcher', text: BARE_KILL });
+		const tried = type(story, `kill ${second.pid}`);
 		expect(tried.reply.handled).toBe(true);
-		expect(tried.error).toBe(`kill: (${pid}) - Operation not permitted`);
+		expect(tried.error).toBe(`kill: (${second.pid}) - Operation not permitted`);
 		expect(zapped(tried.facts)).toEqual([]);
 		expect(type(story, 'pkill husk').error).toMatch(/Operation not permitted/);
-		expect(story.husks.list().every((h) => h.state !== 'dying')).toBe(true);
+		expect(story.husks.list().find((h) => h.slot === second.slot)?.state).not.toBe('dying');
 	});
 
 	it('kills one by its PID with sudo, with the beam: the shell never sees the line', () => {

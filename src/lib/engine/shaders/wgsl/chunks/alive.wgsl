@@ -22,13 +22,14 @@ const WAYS_S0 = 36.0;
 const WAYS_S1 = 80.0;
 const WAYS_SWAY = 0.1;
 const FLOOR_Y = 0.5;
-const FALL_SPEED = 30.0;
+const FALL_SPEED = 40.0;
 const FALL_SLAB = 3.0;
 const FALL_JITTER = 0.5;
 const FALL_RISE = 0.035;
-const FALL_WARN = 0.45;
-const FALL_G = 30.0;
-const FALL_GONE = 2.2;
+const FALL_WARN = 0.25;
+const FALL_G = 70.0;
+const FALL_YANK = 8.0;
+const FALL_GONE = 1.6;
 const DISSOLVE = 1.6;
 const COLLAPSE_OUT = 35.75;
 const COLLAPSE_LEFT = 80.0;
@@ -221,7 +222,9 @@ fn collapsed(a: Alive, t: f32, h: f32, time: f32) -> Alive {
         out.glitch = max(out.glitch, k);
         return out;
     }
-    out.drop += 0.5 * FALL_G * fallen * fallen;
+    // yanked down hard, tumbling as it goes
+    out.drop += FALL_YANK * fallen + 0.5 * FALL_G * fallen * fallen;
+    out.tip = max(out.tip, fallen * (2.0 + h * 5.0));
     out.scale *= 1.0 - smoothstep(FALL_GONE * 0.55, FALL_GONE, fallen);
     out.glitch = max(out.glitch, 0.6 - smoothstep(0.0, 0.8, fallen) * 0.4);
     out.loose = clamp(fallen * 4.0, 0.0, 1.0);

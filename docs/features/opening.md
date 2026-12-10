@@ -172,15 +172,16 @@ flowchart LR
   (`driveOf` → `BandState.drive`) and drops out over the leap onto the train (`city.moved` →
   `hush`); the pack presses nearer and faster each leg (`pressed`). Under reduced motion: no
   kick, shake or pulse.
-- **Later, worse:** each leg's fights are quicker (`quicknessOf`, the pack's leap with them); the
+- **Later, worse:** each leg's fights are quicker (`quicknessOf`, to 70% by leg 7; the pack's leap with them); the
   picture tears more often as signal goes (`tearOf`); a heart beats under the music below 85%
   signal (`heartbeat`, the `heart` effect).
 - **The alley (`alley.ts`):** leg 3's shared stretch to the climb, closed in overhead, grimy at its
   walls, dark (`ALLEY_SHADE`, the `town` shader's `alleyShade`) but for one failing lamp
   (`ALLEY_LAMP`) and eyes in a doorway (`ALLEY_DOOR`); a husk waits on a ledge (`ALLEY_LEDGE`) and
   drops in behind you as you pass under (`Pack.perch`, `drop`).
-- **Moments (`spectacle.ts`, drafts):** a hover car low across the street (leg 1), the stall's sign bursting
-  (2), a hover car close past the roof (5), the canopy lights blowing (7); on the wall's clock;
+- **Moments (`spectacle.ts`, owner: one a leg):** a hover car low across the street (leg 1), the stall's sign bursting
+  (2), a transformer bursting (3), a drone up the canyon (4), a hover car close past the roof (5),
+  the arches' lamps blowing (6), the canopy lights blowing (7); on the wall's clock;
   the head turns to each (`lookingBack`, `MOMENT_HELD`) unless a move or a pouncer holds it.
 - The station: walk the platform between the gates and the train (`CONCOURSE`), and pass the
   gates between their units (`between`).

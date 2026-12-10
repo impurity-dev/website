@@ -74,6 +74,7 @@ describe('the street coming alive', () => {
 		expect(constant('FALL_WARN')).toBe(FALL.warn);
 		expect(constant('FALL_G')).toBe(FALL.g);
 		expect(constant('FALL_GONE')).toBe(FALL.gone);
+		expect(constant('FALL_YANK')).toBe(FALL.yank);
 		expect(constant('COLLAPSE_OUT')).toBe(COLLAPSE.out);
 		expect(constant('COLLAPSE_LEFT')).toBe(COLLAPSE.left);
 		expect(constant('GLITCH_RATE')).toBe(GLITCH.rate);

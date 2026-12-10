@@ -50,6 +50,23 @@ export const SPECTACLES: readonly Spectacle[] = [
 		where: [HALF - 4, STALL.s + 4, 13]
 	},
 	{
+		kind: 'burst',
+		leg: 'chase3',
+		at: 0.6,
+		seconds: 1.4,
+		what: 'a transformer on the row bursting in sparks',
+		where: [-HALF - 1, 60, 14]
+	},
+	{
+		kind: 'flyby',
+		leg: 'chase4',
+		at: 4.6,
+		seconds: 1.2,
+		what: 'a drone screaming up the canyon past you',
+		from: [-91 - WIDER, 22, 5],
+		to: [-91 - WIDER, 76, 34]
+	},
+	{
 		kind: 'flyby',
 		leg: 'chase5',
 		at: 0.5,
@@ -58,6 +75,14 @@ export const SPECTACLES: readonly Spectacle[] = [
 		from: [-50 - WIDER, 78, 50],
 		to: [-110 - WIDER, 36, 40],
 		car: true
+	},
+	{
+		kind: 'burst',
+		leg: 'chase6',
+		at: 5,
+		seconds: 1.4,
+		what: 'the lamps along the arches blowing out as the train comes down',
+		where: [-55 - WIDER, RAIL.s, RAIL.y + 5]
 	},
 	{
 		kind: 'burst',

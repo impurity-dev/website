@@ -241,6 +241,10 @@ const HUSKED: readonly string[] = ['turned', ...LEGS.map((l) => l.id), 'cliff'];
 const BOUGHT = 4;
 const REPRIEVE = 3;
 
+/** The Watcher, on the first bare `kill` it lets through. */
+export const BARE_KILL =
+	'You killed one of mine without asking. I let you. Next time, ask properly: sudo. I am listening for it.';
+
 /** What each kind of fight is seen to do as it comes (a deed of the opening, for the world). */
 const COMES: Readonly<Record<FightKind, string>> = {
 	pounce: 'pounce',
@@ -340,6 +344,8 @@ export class Story {
 	private fights: Fight[] = [];
 	/** The snow globe has been thrown (it spares you one strike). */
 	private thrown = false;
+	/** A bare `kill` has been let through once (the Watcher noticed; after it, `sudo` only). */
+	private bareKilled = false;
 	/** Wrong tries at the briefing's drill being played. */
 	private fumbled = 0;
 	/** In the fall: the quick-time event open now, and those over. */
@@ -506,6 +512,7 @@ export class Story {
 		if (this.started) return;
 		this.hurried = false;
 		this.thrown = false;
+		this.bareKilled = false;
 		this.ran = undefined;
 		this.running = undefined;
 		this.lured = undefined;
@@ -520,6 +527,7 @@ export class Story {
 		this.reset();
 		this.hurried = false;
 		this.thrown = false;
+		this.bareKilled = false;
 		const run = LEGS.findIndex((leg) => leg.id === to);
 		const last = to === 'cliff' ? LEGS.at(-1) : LEGS[run - 1];
 		this.ran = last && Object.keys(last.ways)[0];
@@ -841,6 +849,12 @@ export class Story {
 		if (beat.ways && name === 'strike') return this.striking(beat);
 		if (this.husks.active && ['kill', 'killall', 'pkill'].includes(asked.name)) {
 			if (asked.root) return this.killing(beat, asked.name, asked.args);
+			// the first bare kill goes through; the Watcher notices, and after that it is sudo or nothing
+			if (!this.bareKilled) {
+				this.bareKilled = true;
+				this.killing(beat, asked.name, asked.args);
+				return this.counter({ who: 'watcher', at: 0, text: BARE_KILL });
+			}
 			const target = asked.args.filter((a) => !a.startsWith('-')).join(' ') || 'husk';
 			const { error, hint } = denied(asked.name, target);
 			// the refusal first, as a shell gives it, then the way to ask
@@ -940,8 +954,10 @@ export class Story {
 			);
 		else
 			this.say(
-				['they are on you. something long and wet closes round you and flings you on.'],
-				'they caught you.'
+				[
+					'they are on you. something long and wet coils round your ribs, squeezes, and hurls you on.'
+				],
+				'they had you.'
 			);
 	};
 
@@ -1181,12 +1197,12 @@ export class Story {
 				lines: [
 					...(granted
 						? [
-								"the power glove from UPTIME hums awake: the grant's lens burns amber. root, for now."
+								"the power glove from UPTIME hums awake on your hand, and the grant's lens burns amber. root, for now. it is the only thing between you and them."
 							]
 						: [
 								'[VESPER] you never turned your tickets in. approved anyway: catch. (a power glove, its lens burning amber: sudo.)'
 							]),
-					"[VESPER] they're processes now. sudo ps aux lists them. sudo kill <pid> puts one down; sudo pkill husk, the lot."
+					"[VESPER] those aren't people any more. they're processes, wearing what's left of them. sudo ps aux lists them. sudo kill <pid> puts one down; sudo pkill husk, the lot. don't let them touch you."
 				],
 				show: true
 			});

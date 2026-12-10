@@ -72,13 +72,15 @@ export const aliveAt = (s: number) => Math.max(0, ALIVE.from - s) / ALIVE.speed;
  * Straight down, and never a lower cube after a higher one: so nothing passes through anything.
  */
 export const FALL = {
-	speed: 30,
+	speed: 40,
 	slab: 3,
 	jitter: 0.5,
 	rise: 0.035,
-	warn: 0.45,
-	g: 30,
-	gone: 2.2
+	warn: 0.25,
+	g: 70,
+	gone: 1.6,
+	/** (owner, 2026-12-10: more violent) yanked down this fast at once, tumbling as it goes */
+	yank: 8
 } as const;
 
 /**
@@ -103,7 +105,8 @@ export const releaseAt = (top: number, s: number, y: number, jitter: number) =>
 	(top - slabOf(s)) / FALL.speed + jitter * FALL.jitter + Math.max(0, y - FLOOR) * FALL.rise;
 
 /** How far down a cube is, `t` seconds after it let go. */
-export const droppedBy = (t: number) => (t <= FALL.warn ? 0 : 0.5 * FALL.g * (t - FALL.warn) ** 2);
+export const droppedBy = (t: number) =>
+	t <= FALL.warn ? 0 : FALL.yank * (t - FALL.warn) + 0.5 * FALL.g * (t - FALL.warn) ** 2;
 
 /**
  * A person turning, trying to hold their form (the shader's `glitchOf`): jolted out of place

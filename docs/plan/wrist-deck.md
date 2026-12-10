@@ -10,12 +10,12 @@ FPS arms that move as you walk.
 
 ## Left to do
 
-- [ ] Run `pnpm test` over the whole tree: the last run was stopped part way.
-- [ ] Owner judges the look and feel (add to [the owner's queue](owner-queue.md) if kept waiting).
-- [ ] Capture `lookat` at 390x780 again: the held-up size changed after the last phone shot of it.
-- [ ] Look at the arms in the arcade, the safehouse, the fall and a section's realm (only the
-      train and the harbour were captured).
-- [ ] Watch the walk in motion: only stills were taken.
+- [ ] Owner judges the drafts left ([the owner's queue](owner-queue.md): ways, lines, run cap,
+      fights, moments).
+- [x] `lookat` at 390x780 (2026-12-10): the deck comes up readable and fits; `lookaway` lowers it.
+- [x] The arms in the arcade, the safehouse, the fall and a section's realm (About): all in
+      place (2026-12-10).
+- [x] The walk in motion (a screencast to the café): the head comes round smoothly, no lag.
 
 - [x] Phase 2: legs and parkour; the arms in leaps and falls.
   - Built: `visit/street/moves.ts` (each stretch of a way: run, vault, climb, leap, drop,

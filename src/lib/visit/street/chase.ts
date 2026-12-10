@@ -383,7 +383,7 @@ export const RUNS: Readonly<Record<string, readonly Mark[]>> = Object.fromEntrie
  * moment can be taken in and the ways aimed at), and running up the train as it comes down
  * (slow enough to see the car tip under you). Never slowed under reduced motion.
  */
-export const PACE = { choosing: 0.1, wreck: 0.45 } as const;
+export const PACE = { choosing: 0.2, wreck: 0.45 } as const;
 
 /** The way up the car as it falls. */
 export const WRECK_WAY = 'train';
@@ -392,7 +392,7 @@ export const WRECK_WAY = 'train';
 export const RUN_PACE = 32;
 
 /** How long a leg waits for a way before the city catches you and throws you on (none under reduced motion). */
-export const LEG_SECONDS = 14;
+export const LEG_SECONDS = 10;
 
 /** When it catches you: how long you stand, struck, before you are thrown on. */
 export const STRUCK_SECONDS = 0.9;
