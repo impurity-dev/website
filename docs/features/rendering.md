@@ -57,7 +57,7 @@ flowchart LR
     column a lower cube never lets go after a higher one. Keep cubes on the 0.75, 1.5 or 3 grid.
   - Only the buildings no way runs through or behind come down (`collapses`). What stays only
     dissolves where it stands. The chasm's buildings sink whole.
-  - The shutter alone leaves the vertical: its strips tip back and spiral into the black hole.
+  - The shutter alone leaves the vertical: its strips tip back and are drawn down into the great mouth.
 - The picture tears in bursts (`TEAR`, whole screen bands, at most 2 a second); off under reduced
   motion (`setTear`).
 - People: `person.ts`, all on joints (`figures.ts`); the street's crowd walks them, those who stay put

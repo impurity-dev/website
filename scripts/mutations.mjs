@@ -5041,5 +5041,26 @@ export const MUTATIONS = [
 		find: "if (lunge?.from && lunge.kind === 'blocking')",
 		replace: 'if (false)',
 		tests: ['src/lib/visit/street/pack']
+	},
+	{
+		name: 'the great mouth lets the shutter by',
+		file: 'src/lib/visit/street/mouth.ts',
+		find: 'smooth(GNASH.chomp - GNASH.closing, GNASH.chomp, since) *',
+		replace: '0 *',
+		tests: ['src/lib/visit/street/mouth']
+	},
+	{
+		name: 'a mouth with its teeth pointing out',
+		file: 'src/lib/visit/street/mouth.ts',
+		find: 'const out = root - long * along * 0.85;',
+		replace: 'const out = root + long * along * 0.85;',
+		tests: ['src/lib/visit/street/mouth']
+	},
+	{
+		name: 'every ring of a mouth bites together',
+		file: 'src/lib/visit/street/mouth.ts',
+		find: 'time * GNASH.rate - ring / RINGS.length;',
+		replace: 'time * GNASH.rate;',
+		tests: ['src/lib/visit/street/mouth']
 	}
 ];

@@ -59,7 +59,8 @@ const WATCHING: f32 = 47.0;
 const VOID: f32 = 48.0;
 const GLOOM: f32 = 49.0;
 const GRASP: f32 = 50.0;
-const DEBRIS: f32 = 51.0;
+const GUM: f32 = 51.0;
+const TOOTH: f32 = 52.0;
 // the lamps beside the line, whose light goes by through the train: how far apart
 const LINE_LAMPS = 44.0;
 // our green: still, steady light (`OURS` in `engine/effects/turn.ts`)
@@ -95,11 +96,19 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         let skin = angry * (0.07 + 0.65 * swell + 0.3 * edgeMask(input.vLocalPos, 0.05)) * (0.6 + 0.4 * max(n.y, abs(n.x)));
         return vec4<f32>(applyFog(skin, input.fFogDistance * 0.3), 1.0);
     }
-    // what wheels round the black hole: dark, lit red on its edges by what it circles, out of
-    // reach of the street's mist
-    if (isMaterial(kind, DEBRIS)) {
-        let lit = angry * edgeMask(input.vLocalPos, 0.1) * (1.9 - input.vAlong) + angry * 0.04;
-        return vec4<f32>(lit, 1.0);
+    // which ring of a mouth (`seedOf` in `mouth.ts`): each deeper one darker, so they read apart
+    let sunk = 1.0 - 0.28 * floor(fract(input.vSeed * 16.0) * 3.0);
+    // a mouth's flesh, wet and dark, throbbing; out of reach of the street's mist
+    if (isMaterial(kind, GUM)) {
+        let throb = 0.5 + 0.5 * sin(time * 2.6 - input.vAlong * 5.0 + seed * 90.0);
+        let flesh = vec3<f32>(0.17, 0.006, 0.025) * (0.45 + 0.55 * abs(n.y)) * (0.75 + 0.45 * throb) * sunk;
+        return vec4<f32>(flesh + angry * edgeMask(input.vLocalPos, 0.08) * 0.3 * (1.0 - input.vAlong), 1.0);
+    }
+    // its teeth: bloody at the root, bone to the point
+    if (isMaterial(kind, TOOTH)) {
+        let bone = mix(vec3<f32>(0.3, 0.04, 0.035), vec3<f32>(0.82, 0.74, 0.55), smoothstep(0.05, 0.55, input.vAlong));
+        let shade = 0.4 + 0.45 * max(n.y, 0.0) + 0.2 * abs(n.x);
+        return vec4<f32>(bone * shade * sunk * (1.0 - 0.2 * edgeMask(input.vLocalPos, 0.06)), 1.0);
     }
     // no moon, lamp or mist reaches it: only the distance
     if (isMaterial(kind, VOID)) {

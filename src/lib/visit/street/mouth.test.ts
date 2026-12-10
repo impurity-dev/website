@@ -1,0 +1,134 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { Blocks, Material } from '$lib/engine/voxels/town';
+import { SHUTTER } from './alive';
+import { FALL_SECONDS, fallingFeet, RIFT } from './fall';
+import { FLOOR, GATE } from './layout';
+import {
+	chompAt,
+	gnashAt,
+	GNASH,
+	GREAT,
+	mouthBlocks,
+	mouthOpen,
+	MOUTHS,
+	RINGS,
+	seedOf,
+	THROAT
+} from './mouth';
+
+const chunk = readFileSync('src/lib/engine/shaders/wgsl/chunks/alive.wgsl', 'utf8');
+const vertex = readFileSync('src/lib/engine/shaders/wgsl/town.vertex.wgsl', 'utf8');
+const constant = (name: string, source = chunk) =>
+	Number(new RegExp(`const ${name} = (-?[\\d.]+);`).exec(source)?.[1]);
+
+const made = () => {
+	const blocks = new Blocks([0, FLOOR, 0]);
+	mouthBlocks(blocks, 0);
+	return blocks.out;
+};
+
+/** How far a cube is from the great mouth's middle, across it. */
+const outOf = ({ at: [u, , s] }: { at: number[] }) => Math.hypot(u - GREAT.at[0], s - GREAT.at[2]);
+
+describe('the Watcher’s mouths', () => {
+	it('keeps the shader’s numbers the same as its own', () => {
+		const list = (name: string) =>
+			[
+				...vertex
+					.split(`const ${name} = array`)[1]
+					.split(';')[0]
+					.matchAll(/vec[34]<f32>\(([^)]*)\)/g)
+			].map(([, inside]) => inside.split(',').map(Number));
+		expect(list('MOUTHS')).toEqual(MOUTHS.map((m) => [...m.at, m.radius]));
+		expect(list('FACING')).toEqual(MOUTHS.map((m) => [...m.facing]));
+		expect(constant('MOUTH_RINGS', vertex)).toBe(RINGS.length);
+		for (const [name, value] of Object.entries(GNASH))
+			expect(constant(`GNASH_${name.toUpperCase()}`, vertex), name).toBe(value);
+		const [u, y, s] = GREAT.at;
+		expect([constant('MOUTH_U'), constant('MOUTH_Y'), constant('MOUTH_S')]).toEqual([u, y, s]);
+	});
+
+	it('are gum and teeth, each cube knowing its mouth and its ring', () => {
+		const cubes = made();
+		expect(cubes.length).toBeGreaterThan(1000);
+		expect(cubes.length).toBeLessThan(12000);
+		expect(new Set(cubes.map((c) => c.material))).toEqual(new Set([Material.Gum, Material.Tooth]));
+		for (const { seed } of cubes) expect(Math.floor(seed * 16)).toBe(0);
+		for (let ring = 0; ring < RINGS.length; ring++)
+			for (const chance of [0, 0.5, 1])
+				expect(Math.floor(((Math.fround(seedOf(2, ring, chance)) * 16) % 1) * RINGS.length)).toBe(
+					ring
+				);
+	});
+
+	it('points its teeth inward, and never bites past its own middle', () => {
+		const teeth = made().filter((c) => c.material === Material.Tooth);
+		const mean = (list: typeof teeth) => list.reduce((sum, c) => sum + outOf(c), 0) / list.length;
+		for (let ring = 0; ring < RINGS.length; ring++) {
+			const own = teeth.filter((c) => Math.floor(((c.seed * 16) % 1) * RINGS.length) === ring);
+			expect(mean(own.filter((c) => c.along > 0.75))).toBeLessThan(
+				mean(own.filter((c) => c.along < 0.25)) - GREAT.radius * 0.05
+			);
+		}
+		expect(Math.min(...teeth.map(outOf))).toBeGreaterThan(GNASH.close * GREAT.radius);
+		// the throat is wider than all the gum rings, so nothing shows through between them
+		expect(THROAT.radius).toBeGreaterThan(RINGS[0].out);
+	});
+
+	it('gnashes every ring, each out of step with the next', () => {
+		const times = Array.from({ length: 500 }, (_, i) => i / 100);
+		for (let ring = 0; ring < RINGS.length; ring++) {
+			const bites = times.map((t) => gnashAt(t, ring));
+			expect(Math.min(...bites)).toBe(0);
+			expect(Math.max(...bites)).toBeGreaterThan(0.99);
+		}
+		expect(times.some((t) => Math.abs(gnashAt(t, 0) - gnashAt(t, 1)) > 0.9)).toBe(true);
+		// no more than a bite a second
+		expect(GNASH.rate).toBeLessThanOrEqual(1);
+	});
+
+	it('bites down on the shutter as it arrives, and opens again', () => {
+		expect(chompAt(0)).toBe(0);
+		expect(chompAt(GNASH.chomp)).toBe(1);
+		expect(chompAt(GNASH.chomp + GNASH.held)).toBe(1);
+		expect(chompAt(1000)).toBe(0);
+		// every slat is down there by then, and not all of them gone
+		const falling =
+			GNASH.chomp - SHUTTER.hold - constant('FALL_WARN') - SHUTTER.high * constant('FALL_RISE');
+		expect(0.5 * constant('FALL_G') * falling ** 2).toBeGreaterThanOrEqual(FLOOR - GREAT.at[1]);
+		expect(GNASH.chomp - GNASH.closing).toBeLessThan(
+			SHUTTER.hold + constant('FALL_WARN') + SHUTTER.gone
+		);
+	});
+});
+
+describe('the great mouth under the street', () => {
+	it('lies far under the fall and the portal', () => {
+		expect(fallingFeet(FALL_SECONDS + RIFT.reached)[1] - RIFT.below).toBeGreaterThan(
+			GREAT.at[1] + 40
+		);
+	});
+
+	it('takes the shutter’s slats, and nothing of its frame', () => {
+		expect(constant('SHUTTER_S0')).toBe(SHUTTER.s0);
+		expect(constant('SHUTTER_S1')).toBe(SHUTTER.s1);
+		expect(constant('SHUTTER_HALF')).toBe(SHUTTER.half);
+		expect(constant('SHUTTER_HIGH')).toBe(SHUTTER.high);
+		expect(constant('SHUTTER_STRIP')).toBe(SHUTTER.strip);
+		expect(constant('SHUTTER_GONE')).toBe(SHUTTER.gone);
+		expect(constant('SHUTTER_HOLD')).toBe(SHUTTER.hold);
+		expect(constant('SHUTTER_AFTER')).toBe(SHUTTER.after);
+		expect(SHUTTER.s1).toBe(GATE.s);
+		// long enough to be seen all the way down into it
+		expect(0.5 * constant('FALL_G') * SHUTTER.gone ** 2).toBeGreaterThanOrEqual(
+			FLOOR - GREAT.at[1]
+		);
+	});
+
+	it('opens as the shutter goes, and not before', () => {
+		expect(mouthOpen(undefined)).toBe(0);
+		expect(mouthOpen(GNASH.opens / 2)).toBeCloseTo(0.5);
+		expect(mouthOpen(1000)).toBe(1);
+	});
+});

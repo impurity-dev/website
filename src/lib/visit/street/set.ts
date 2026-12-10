@@ -72,7 +72,7 @@ import { LEGS } from './chase';
 import { LASH } from './lash';
 import { HOLE_SHAPE, overHole } from './holes';
 import { HUSKS, isChaser, type Husk } from './processes';
-import { VoidDisc } from './void-disc';
+import { Throat } from './throat';
 import { QUARTER, shotengaiRoof, inRow, rowRoof } from './quarter';
 import { CARRIAGE, TRAIN, TRAIN_LENGTH, trainBuiltAt, tunnelLightAt, YOUR_DOOR } from './train';
 import { STREET_SITE } from '$lib/kit/atlas';
@@ -236,8 +236,8 @@ export class StreetSet {
 	private along = 0;
 	/** The light inside the portal. */
 	private readonly rift: RiftDisc;
-	/** And the black hole far under the end of the street. */
-	private readonly abyss: VoidDisc;
+	/** And the throat of the great mouth far under the end of the street. */
+	private readonly throat: Throat;
 	private shown = true;
 	/** Less motion asked for: its lights hold steady. */
 	private readonly steadyLight = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
@@ -417,8 +417,9 @@ export class StreetSet {
 		});
 		this.disposable.add(this.neon);
 		this.rift = new RiftDisc({ scene, shaders, at: riftAt() });
-		this.abyss = new VoidDisc({ scene, shaders });
-		this.disposable.add(this.abyss);
+		this.throat = new Throat({ scene, shaders });
+		this.disposable.add(this.throat);
+		if (this.steadyLight) this.skin.holdStill();
 		this.disposable.add(this.skin);
 		this.disposable.add(this.approach);
 		this.disposable.add(this.steam);
@@ -528,7 +529,7 @@ export class StreetSet {
 		for (const vent of this.vents) vent.setActive(active);
 		this.neon.setActive(active);
 		this.rift.setActive(active);
-		this.abyss.setActive(active);
+		this.throat.setActive(active);
 		this.steam.setActive(active);
 		this.crema.setActive(active);
 		for (const cup of this.cups) cup.setActive(active);
@@ -928,7 +929,7 @@ export class StreetSet {
 		this.regulars.skin.setRift(open, riftAt(), riftForm(open) * 1.4);
 		this.chasers.skin.setRift(open, riftAt(), riftForm(open) * 1.4);
 		this.rift.update(dt, open);
-		this.abyss.update(dt, this.shutter);
+		this.throat.update(this.steadyLight ? 0 : dt, this.shutter);
 		// carried along `u`; the cube's own x axis (which the shader carries it on) runs the other way
 		const offset = this.train.offset;
 		this.skin.setTrain(offset === undefined ? undefined : -offset);

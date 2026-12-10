@@ -1,7 +1,7 @@
 #include<voxel-varyings>
 #include<voxel>
 
-// The black hole under the street (`visit/street/void.ts`): a flat disc lying in its rim of debris.
+// The throat of the great mouth under the street (`visit/street/mouth.ts`): a flat disc behind its teeth.
 @vertex
 fn mainVertex(input: VertexInput) -> VertexOutput {
     let worldPos = instanceWorld(input) * vec4<f32>(input.position, 1.0);

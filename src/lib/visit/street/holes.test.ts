@@ -1,13 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Blocks, Material } from '$lib/engine/voxels/town';
-import { TEAR, SHUTTER, STRETCHES } from './alive';
+import { TEAR, STRETCHES } from './alive';
 import { RUNS } from './chase';
 import { inWay } from './clearance';
-import { FALL_SECONDS, fallingFeet, RIFT } from './fall';
 import { grasping, HOLE_SHAPE, HOLES, overHole } from './holes';
-import { FLOOR, GATE, HALF } from './layout';
-import { VOID, voidOpen, voidRim } from './void';
+import { FLOOR, HALF } from './layout';
 
 const chunk = readFileSync('src/lib/engine/shaders/wgsl/chunks/alive.wgsl', 'utf8');
 const vertex = readFileSync('src/lib/engine/shaders/wgsl/town.vertex.wgsl', 'utf8');
@@ -78,37 +76,5 @@ describe('the holes in the road', () => {
 				for (const ds of [-far, 0, far]) expect(inWay(u + du, y, s + ds)).toBe(false);
 		}
 		expect(tentacles.every((b) => b.material === Material.Grasp)).toBe(true);
-	});
-});
-
-describe('the black hole under the street', () => {
-	it('lies where the shader thinks it does, far under the fall and the portal', () => {
-		expect(constant('VOID_S')).toBe(VOID.s);
-		expect(constant('VOID_U')).toBe(VOID.u);
-		expect(constant('VOID_Y')).toBe(VOID.y);
-		expect(fallingFeet(FALL_SECONDS + RIFT.reached)[1] - RIFT.below).toBeGreaterThan(VOID.y + 40);
-		const rim = made(voidRim);
-		expect(rim.length).toBeGreaterThan(300);
-		expect(rim.every((b) => b.material === Material.Debris)).toBe(true);
-	});
-
-	it('takes the shutter’s slats, and nothing of its frame', () => {
-		expect(constant('SHUTTER_S0')).toBe(SHUTTER.s0);
-		expect(constant('SHUTTER_S1')).toBe(SHUTTER.s1);
-		expect(constant('SHUTTER_HALF')).toBe(SHUTTER.half);
-		expect(constant('SHUTTER_HIGH')).toBe(SHUTTER.high);
-		expect(constant('SHUTTER_STRIP')).toBe(SHUTTER.strip);
-		expect(constant('SHUTTER_GONE')).toBe(SHUTTER.gone);
-		expect(constant('SHUTTER_HOLD')).toBe(SHUTTER.hold);
-		expect(constant('SHUTTER_AFTER')).toBe(SHUTTER.after);
-		expect(SHUTTER.s1).toBe(GATE.s);
-		// long enough to be seen all the way down into it
-		expect(0.5 * constant('FALL_G') * SHUTTER.gone ** 2).toBeGreaterThanOrEqual(FLOOR - VOID.y);
-	});
-
-	it('opens as the shutter goes, and not before', () => {
-		expect(voidOpen(undefined)).toBe(0);
-		expect(voidOpen(VOID.opens / 2)).toBeCloseTo(0.5);
-		expect(voidOpen(1000)).toBe(1);
 	});
 });

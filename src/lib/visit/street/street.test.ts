@@ -87,9 +87,9 @@ describe('the street', () => {
 		expect(Math.hypot(ex + 624, ez + 8)).toBeGreaterThan(Math.hypot(mx + 624, mz + 8) + LENGTH - 1);
 		const near = (a: readonly number[], b: readonly number[]) =>
 			Math.hypot(a[0] - b[0], a[2] - b[2]) < 12;
-		// (the black hole's debris wheels far below, under the street's end: not standing anywhere)
+		// (the great mouth gapes far below, under the street's end: not standing anywhere)
 		const sample = blocks
-			.filter((b) => b.material !== Material.Debris)
+			.filter((b) => b.material !== Material.Gum && b.material !== Material.Tooth)
 			.filter((_, i) => i % 40 === 0)
 			.map(world);
 		for (const station of STATIONS.slice(1))
@@ -182,7 +182,8 @@ describe('the street', () => {
 			Material.Veil,
 			Material.Lash,
 			Material.Grasp,
-			Material.Debris
+			Material.Gum,
+			Material.Tooth
 		];
 		const solid = blocks.filter((b) => !hidden.includes(b.material)).map(world);
 		// down in the street: from where the station's stairs come down to the arcade's door
@@ -261,7 +262,8 @@ describe('the street', () => {
 				b.material === Material.Tendril ||
 				b.material === Material.Gloom ||
 				b.material === Material.Grasp ||
-				b.material === Material.Debris
+				b.material === Material.Gum ||
+				b.material === Material.Tooth
 			)
 				continue;
 			const half = b.size / 2;

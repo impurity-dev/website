@@ -43,6 +43,34 @@ const HURL_Y = -19.5;
 /** The seed of the patch of the front car's roof that gives way under you (`BREAK_SEED` in `visit/street/train.ts`). */
 const BREAK_SEED = 0.97;
 
+// the Watcher's mouths (`visit/street/mouth.ts`, whose numbers these are): each `u, y, s` and
+// radius, and the way it faces on the street's grid
+const MOUTHS = array<vec4<f32>, 1>(vec4<f32>(0.0, -300.0, -105.0, 125.0));
+const FACING = array<vec3<f32>, 1>(vec3<f32>(0.0, 1.0, 0.0));
+const MOUTH_RINGS = 3.0;
+const GNASH_RATE = 0.8;
+const GNASH_FROM = 0.55;
+const GNASH_SHUT = 0.82;
+const GNASH_PART = 0.88;
+const GNASH_CLOSE = 0.2;
+const GNASH_LIFT = 0.12;
+const GNASH_CHOMP = 4.9;
+const GNASH_CLOSING = 0.5;
+const GNASH_HELD = 1.1;
+const GNASH_OPENS = 2.5;
+
+/** How shut ring `ring` of a mouth is, 0 (gaping) to 1. */
+fn gnashOf(time: f32, ring: f32) -> f32 {
+    let k = fract(time * GNASH_RATE - ring / MOUTH_RINGS);
+    return smoothstep(GNASH_FROM, GNASH_SHUT, k) * (1.0 - smoothstep(GNASH_PART, 1.0, k));
+}
+
+/** How shut the great mouth is on the shutter, `since` seconds after it gave way. */
+fn chompOf(since: f32) -> f32 {
+    return smoothstep(GNASH_CHOMP - GNASH_CLOSING, GNASH_CHOMP, since)
+        * (1.0 - smoothstep(GNASH_CHOMP + GNASH_HELD, GNASH_CHOMP + GNASH_HELD + GNASH_CLOSING, since));
+}
+
 /** `v` turned about the unit `axis` by `angle`. */
 fn spun(v: vec3<f32>, axis: vec3<f32>, angle: f32) -> vec3<f32> {
     let c = cos(angle);
@@ -73,9 +101,9 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     let hurled = material > 30.5 && material < 31.5;
     let ring = material > 24.5 && material < 25.5;
     let grasp = material > 49.5 && material < 50.5;
-    let debris = material > 50.5;
+    let maw = material > 50.5;
     // judged where the cube rests, never where it has swayed to: its numbers are the same every frame
-    let alive = aliveOf(m[3].xyz, seed, folk || lash || train || hurled || ring || grasp || debris, time);
+    let alive = aliveOf(m[3].xyz, seed, folk || lash || train || hurled || ring || grasp || maw, time);
 
     var centre = m[3].xyz;
     let anger = streetAnger(centre);
@@ -196,14 +224,26 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
         centre.z += cos(time * 1.7 + along * 6.0 + seed * 23.0) * far;
         struck = step(0.0, open);
     }
-    // the black hole's debris wheels round it, the nearer the faster, once the shutter has gone
-    if (debris) {
-        let middle = streetPlace(VOID_S, VOID_U, VOID_Y);
-        let rel = centre - middle;
-        let turn = time * 9.0 / max(length(rel.xz), 20.0) + seed;
-        centre = middle + spun(rel, vec3<f32>(0.0, 1.0, 0.0), turn);
-        axes = mat3x3<f32>(spun(axes[0], vec3<f32>(0.0, 1.0, 0.0), turn), axes[1], spun(axes[2], vec3<f32>(0.0, 1.0, 0.0), turn));
-        struck = clamp(shaderUniforms.marks.w / 2.5, 0.0, 1.0);
+    // a mouth gnashes: its teeth come in toward the middle and forward, the gums heaving after
+    // them. The great one opens as the shutter goes, and bites down on it
+    if (maw) {
+        let k = seed * 16.0;
+        let i = u32(k);
+        let ring = floor(fract(k) * MOUTH_RINGS);
+        let mouth = MOUTHS[i];
+        let line = shaderUniforms.streetLine;
+        let facing = FACING[i];
+        let n = normalize(vec3<f32>(-line.w, 0.0, line.z) * facing.x + vec3<f32>(0.0, facing.y, 0.0) + vec3<f32>(line.z, 0.0, line.w) * facing.z);
+        let rel = m[3].xyz - streetPlace(mouth.z, mouth.x, mouth.y);
+        let flat = rel - n * dot(rel, n);
+        let inward = -flat / max(length(flat), 0.001);
+        let chomp = select(0.0, chompOf(shaderUniforms.marks.w), i == 0u);
+        let bite = max(gnashOf(time, ring), chomp) * shaderUniforms.gnash;
+        let tooth = material > 51.5;
+        let reach = select(0.25 * (1.0 - along), along, tooth);
+        let heave = select(sin(time * 1.3 + length(flat) * 0.11 + seed * 90.0) * 0.008 * shaderUniforms.gnash, bite * GNASH_LIFT * along, tooth);
+        centre = m[3].xyz + (inward * bite * GNASH_CLOSE * reach + n * heave) * mouth.w;
+        struck = clamp(shaderUniforms.marks.w / GNASH_OPENS, 0.0, 1.0);
     }
     // the shutter's strips tip back about their own middles as they fall
     if (alive.tip > 0.0) {
@@ -222,12 +262,11 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
         let wound = spun(rel, vec3<f32>(0.0, 1.0, 0.0), alive.suck * alive.suck * PIT_WIND) * (1.0 - 0.85 * alive.suck);
         centre = vec3<f32>(middle.x + wound.x, centre.y, middle.z + wound.z);
     }
-    // and are drawn round and in to the black hole
+    // and are drawn in, down the great mouth's middle
     if (alive.pull > 0.0) {
-        let middle = streetPlace(VOID_S, VOID_U, VOID_Y);
-        let rel = vec3<f32>(centre.x - middle.x, 0.0, centre.z - middle.z);
-        let wound = spun(rel, vec3<f32>(0.0, 1.0, 0.0), alive.pull * 4.0) * (1.0 - alive.pull);
-        centre = vec3<f32>(middle.x + wound.x, centre.y, middle.z + wound.z);
+        let middle = streetPlace(MOUTH_S, MOUTH_U, MOUTH_Y);
+        let rel = vec3<f32>(centre.x - middle.x, 0.0, centre.z - middle.z) * (1.0 - alive.pull);
+        centre = vec3<f32>(middle.x + rel.x, centre.y, middle.z + rel.z);
     }
     var size = alive.scale;
     var glitch = alive.glitch;

@@ -61,9 +61,10 @@ const SHUTTER_STRIP = 1.5;
 const SHUTTER_GONE = 4.5;
 const SHUTTER_HOLD = 0.8;
 const SHUTTER_AFTER = 0.9;
-const VOID_S = -105.0;
-const VOID_U = 0.0;
-const VOID_Y = -300.0;
+// the great mouth's middle (`GREAT` in `mouth.ts`)
+const MOUTH_S = -105.0;
+const MOUTH_U = 0.0;
+const MOUTH_Y = -300.0;
 const PIT_U0 = -96.0;
 const PIT_U1 = -36.5;
 const PIT_S0 = 5.0;
@@ -148,7 +149,7 @@ struct Alive {
     glitch: f32,
     /** How far it has let go (0 to 1): it sways no more. */
     loose: f32,
-    /** The shutter's: how far its strip has tipped back (radians), and been drawn to the black hole (0 to 1). */
+    /** The shutter's: how far its strip has tipped back (radians), and been drawn to the great mouth (0 to 1). */
     tip: f32,
     pull: f32,
     /** Sucked into the quarter's pit: how far drawn in and wound round its middle (0 to 1). */
@@ -259,7 +260,7 @@ fn streetPlace(s: f32, u: f32, y: f32) -> vec3<f32> {
 
 /**
  * The shutter's slats, `t` seconds after it gave way: strip by strip from the bottom they tear
- * off, tip back, and fall all the way down into the black hole.
+ * off, tip back, and fall all the way down into the great mouth.
  */
 fn shutterOf(a: Alive, y: f32, t: f32, h: f32, time: f32) -> Alive {
     var out = a;
@@ -269,7 +270,7 @@ fn shutterOf(a: Alive, y: f32, t: f32, h: f32, time: f32) -> Alive {
         return collapsed(out, since, h, time);
     }
     let fallen = since - FALL_WARN;
-    out.drop += min(0.5 * FALL_G * fallen * fallen, y - VOID_Y);
+    out.drop += min(0.5 * FALL_G * fallen * fallen, y - MOUTH_Y);
     out.tip = fallen * 1.1;
     out.pull = smoothstep(0.5, SHUTTER_GONE, fallen);
     out.scale *= 1.0 - smoothstep(SHUTTER_GONE * 0.85, SHUTTER_GONE, fallen);

@@ -15,7 +15,7 @@ import { CHASE_EDGE, LEGS } from './chase';
 import { ARCHES, GANTRY, QUARTER, ROW } from './quarter';
 import { ESCAPE, ROOFS, SHED } from './roofs';
 import { TRAIN } from './train';
-import { VOID } from './void';
+import { GREAT } from './mouth';
 
 /** Along the street, just past the station (its canopy over the line ends a little short of it). */
 const STATION_CLEAR = RAIL.s + TRAIN.half + 11.75;
@@ -136,7 +136,7 @@ export const tearOf = (tearing: boolean, lost: number) =>
 
 /**
  * The shutter, as it gives way: its slats (a cube's depth at `s0` to `s1`, `half` either side,
- * `high` over the floor) come off in strips, tip back, and fall all the way into the black hole
+ * `high` over the floor) come off in strips, tip back, and fall all the way into the Watcher’s mouth
  * (`void.ts`), `gone` seconds after they let go.
  */
 export const SHUTTER = {
@@ -274,7 +274,7 @@ export const suckedBy = (t: number) => {
 
 /** Where nothing of the city's sea is drawn under the street: it stands over the dark. */
 export const HOLE = {
-	s0: VOID.s - VOID.radius * 1.2,
+	s0: GREAT.at[2] - GREAT.radius * 1.2,
 	s1: ARCADE.s + 92,
 	half: CLIFF.half
 } as const;

@@ -22,7 +22,7 @@ export const SHADERS = [
 	'steam',
 	'cabinet',
 	'rift',
-	'void',
+	'throat',
 	'doorway',
 	'glass',
 	'holo',

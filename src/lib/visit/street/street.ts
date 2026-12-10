@@ -24,7 +24,7 @@ import { roofs } from './roofs';
 import { alley } from './alley';
 import { inWay } from './clearance';
 import { grasping } from './holes';
-import { voidRim } from './void';
+import { mouthBlocks, MOUTHS } from './mouth';
 
 export * from './layout';
 export * from './train';
@@ -58,7 +58,7 @@ export const streetBlocks = (): Block[] => {
 	lash(blocks);
 	hurled(blocks);
 	riftRing(blocks);
-	voidRim(blocks);
+	MOUTHS.forEach((_, i) => mouthBlocks(blocks, i));
 	arcade(blocks);
 	// the train first, so its lit windows keep their slots in its hollow body
 	train(blocks);

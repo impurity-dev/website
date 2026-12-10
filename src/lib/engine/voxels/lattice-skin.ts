@@ -150,6 +150,8 @@ export class LatticeSkin {
 				{ name: 'tunnel', type: 'f32', defaultValue: -1 },
 				// whether the picture of it tears now and then as the city breaks (0 or 1)
 				{ name: 'tear', type: 'f32', defaultValue: 0 },
+				// whether the mouths in it bite (0 or 1)
+				{ name: 'gnash', type: 'f32', defaultValue: 1 },
 				// how much of the moon and sky this skin gives up, its own lamps lighting it instead
 				{ name: 'dim', type: 'f32', defaultValue: 0 },
 				// the street's line: where it begins (x, z) and which way it runs (x, z)
@@ -303,6 +305,9 @@ export class LatticeSkin {
 	/** Whether its picture tears in bursts as the city breaks (never when less motion is asked for). */
 	/** How hard the picture of it tears (0: not; 1 and over: as the city breaks, more the higher). */
 	setTear = (strength: number) => setShaderFloat(this.material, 'tear', strength);
+
+	/** Holds its mouths still, for when less motion is asked for. */
+	holdStill = () => setShaderFloat(this.material, 'gnash', 0);
 
 	setPower = (power: number) => setShaderFloat(this.material, 'power', power);
 

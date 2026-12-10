@@ -68,7 +68,10 @@ The chase and the city overrun ([1](01-tutorial.md), asked 2026-12-07):
 - [x] The collapse (2026-12-10): more violent: yanked down harder and faster, tumbling.
 - [x] The black hole (2026-12-10): **to change**: no black hole; the Watcher, a giant gnashing
       mouth the shutter goes into. The Watcher also on the arcade's wall when you turn round, and
-      poking out of things as you run, gnashing and grabbing with tentacles. Horrifying. (To build.)
+      poking out of things as you run, gnashing and grabbing with tentacles. Horrifying. The mouth
+      under the street built 2026-12-10; the arcade's wall and the chase still to build.
+- [ ] Judge the mouth under the street: its size, its teeth, its bite on the shutter, the new
+      lines at the edge and in the fall.
 - [x] Killing them: kept (2026-12-10), **but to change**: killing is part of the sequence, not
       optional. `cd` starts the run; partway a husk blocks the way: kill it to get through, or
       take the hit. Built 2026-12-10 on legs 2, 4 and 6 (owner: three legs).

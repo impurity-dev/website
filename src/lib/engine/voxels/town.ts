@@ -94,8 +94,10 @@ export const Material = {
 	Gloom: 49,
 	/** A tentacle out of a hole in the road (`visit/street/holes.ts`): it rises and writhes. */
 	Grasp: 50,
-	/** The rim of the black hole under the street (`visit/street/void.ts`): it wheels round it. */
-	Debris: 51
+	/** The flesh of one of the Watcher's mouths (`visit/street/mouth.ts`): its gums and lip. */
+	Gum: 51,
+	/** A tooth of one: it bites. */
+	Tooth: 52
 } as const;
 export type MaterialId = (typeof Material)[keyof typeof Material];
 

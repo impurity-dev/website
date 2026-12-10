@@ -498,7 +498,7 @@ export const BEATS: readonly Beat[] = [
 	{
 		id: 'cliff',
 		who: 'vesper',
-		text: "Can I help? Free play's over, and there's nothing past that shutter but down. Trust me. cd shutter.",
+		text: "Can I help? Free play's over, and there's nothing past that shutter but its mouth. Jump anyway. Trust me. cd shutter.",
 		counter: [{ who: 'watcher', at: 5, text: "Don't. There is nothing past that shutter but me." }],
 		place: 'hub',
 		look: 'drop',
@@ -506,7 +506,7 @@ export const BEATS: readonly Beat[] = [
 		command: 'cd shutter',
 		aside: [
 			'the shutter buckles outward and is gone, and the building behind it goes after it.',
-			'the barrier goes with it. at your feet the street just ends: a drop, and far down, a black hole turning.'
+			'the barrier goes with it. at your feet the street just ends. under it, as wide as the sky was, a mouth: ring inside ring of teeth, chewing, waiting for the rest of you.'
 		],
 		after: 14,
 		turn: true
@@ -520,9 +520,11 @@ export const BEATS: readonly Beat[] = [
 		station: 'falling',
 		sight: 'sweeping',
 		gesture: 'jolt',
-		aside: ['you go over the edge.'],
+		aside: ['you go over the edge. below you, it opens wider.'],
 		quick: QUICK,
-		counter: [{ who: 'watcher', at: 5, text: 'Falling is only looking down.' }],
+		counter: [
+			{ who: 'watcher', at: 5, text: 'Come down. I have kept a place for you between my teeth.' }
+		],
 		after: FALL_SECONDS,
 		turn: true
 	},

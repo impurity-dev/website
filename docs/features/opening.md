@@ -71,6 +71,7 @@ flowchart LR
 | `alive.ts` + `alive` chunk                                           | The city waking (numbers tested equal)        |
 | `clearance.ts`                                                       | The room round every way walked               |
 | `quarter.ts`, `chase.ts`, `lash.ts`                                  | The five chase legs                           |
+| `mouth.ts`, `throat.ts`                                              | The Watcher's mouth under the street          |
 | `fall.ts`, `rift.ts`                                                 | The fall's quick-time events and the portal   |
 | `world.ts` (`StreetSet`)                                             | Draws it, holds the clocks; a city `District` |
 
@@ -105,8 +106,11 @@ flowchart LR
 - Behind you the street falls away a stretch at a time, never under you.
 - **Holes** (`holes.ts`) open in the road as the city wakes, off every way (tested), a tentacle
   rising from each; their numbers and places are mirrored in the `alive` chunk.
-- **The black hole** (`void.ts`: debris rim in the street's skin; `void-disc.ts`: shader inside)
-  opens as the shutter goes. The barrier goes too, leaving you on the lip to see down.
+- **The great mouth** (`mouth.ts`: three rings of voxel fangs in gum; `throat.ts`: the shader
+  disc behind them) opens under the end of the street as the shutter goes, and bites down on it
+  (`GNASH.chomp`). The barrier goes too, leaving you on the lip to see down. A mouth is a place,
+  a facing and a radius in `MOUTHS`; its numbers are mirrored in `town.vertex.wgsl` and tested.
+  Still when less motion is asked for.
 - By the narrow ways behind the row buildings barely sway (`WAYS`, mirrored in the shader), and
   no rain falls under the shotengai's roof.
 - The chase: each leg offers ways, arcade prizes open more; dawdling gets you struck (signal

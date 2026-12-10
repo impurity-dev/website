@@ -181,8 +181,9 @@ describe('the city overrun', () => {
 		const half = (n: number) => n / 2 - 1e-6;
 		const split = streetBlocks().filter(
 			({ at: [u, , s], size, material }) =>
-				// (the black hole's debris never collapses: it is already falling)
-				material !== Material.Debris &&
+				// (the mouth never collapses: it is what things collapse into)
+				material !== Material.Gum &&
+				material !== Material.Tooth &&
 				[u, s].some((v) => slabOf(v - half(size)) !== slabOf(v + half(size)))
 		);
 		expect(split).toEqual([]);

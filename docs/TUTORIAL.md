@@ -169,7 +169,7 @@ Seen once, one per lesson at most, escalating, never naming it; each is an event
 5. The chase, by `cd`. The street and its buildings collapse behind you, holes open in the road
    with tentacles in them, and the people are processes to `sudo kill` with the power glove from
    FOUR NINES (owner, 2026-12-08; sudo, 2026-12-09).
-6. The shutter gives way and falls into a black hole: the street was a ledge.
+6. The shutter gives way and falls into the Watcher's mouth: the street was a ledge.
 7. The fall: typed quick-time events (`dodge`, `sudo kill -9 lash`, `roll`), then a green portal under
    you (voxel ring, shader inside).
 8. The safehouse is memory allocated and never freed: no pointer leads there.

@@ -23,7 +23,13 @@ const inQuarter = (u: number, s: number) =>
 describe('the quarter behind the street', () => {
 	it('is reached through the left-hand row’s ground floors: open, lined, and only there', () => {
 		// nothing of a building in a way through, but its lining at its sides and over it
-		const inside = blocks.filter((b) => inPassage(b.at[0], b.at[1], b.at[2]));
+		// (the great mouth gapes far below all of it)
+		const inside = blocks.filter(
+			(b) =>
+				b.material !== Material.Gum &&
+				b.material !== Material.Tooth &&
+				inPassage(b.at[0], b.at[1], b.at[2])
+		);
 		for (const b of inside)
 			// (and the camera over the alley's mouth)
 			expect([
