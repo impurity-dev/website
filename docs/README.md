@@ -21,7 +21,7 @@
 | [resume](features/resume.md)                 | `/resume` and its two sims                |
 | [hexfield](features/hexfield.md)             | Honeycomb background and its ripples      |
 | [opening](features/opening.md)               | Break-in to the harbour                   |
-| [arcade](features/arcade.md)                 | IRIS: lessons, tells, secrets             |
+| [arcade](features/arcade.md)                 | UPTIME: lessons, tells, secrets           |
 | [city](features/city.md)                     | City realm, wards, journey, places        |
 | [city-system](features/city-system.md)       | The distributed system the city runs      |
 | [watcher](features/watcher.md)               | Watcher, identity, rewards, Blackout      |

@@ -1,11 +1,13 @@
 /**
- * What the head does about what happens: each cue is an event of the world and the gesture it is
- * seen as (`engine/cameras/gesture.ts`, a machine of the head's posture). With no body drawn, the
- * head is how a typed thing is seen to be done: `ls` looks round, `take` leans in, a machine
- * command bends to it, a solved puzzle lifts the chin. Add a row to see another event.
+ * What the head and the arms do about what happens: each cue is an event of the world, the
+ * gesture of the head it is seen as (`engine/cameras/gesture.ts`) and what the arms do
+ * (`engine/viewmodel/acts.ts`): `ls` looks round, `take` leans in and reaches, a machine command
+ * bends to it and works the deck, a solved puzzle lifts the chin. Add a row to see another event.
+ * What is done in the opening (its deeds) is in `ARM_DEEDS`.
  */
 import type { EventBus } from '$lib/core/messaging/bus';
 import type { GestureName } from '$lib/engine/cameras/gesture';
+import type { ArmActName } from '$lib/engine/viewmodel/acts';
 import type { Events } from '../messages';
 
 export type Cue<K extends keyof Events = keyof Events> = {
@@ -14,6 +16,8 @@ export type Cue<K extends keyof Events = keyof Events> = {
 	gesture: (payload: Events[K]) => GestureName | undefined;
 	/** Where the head then turns for a moment, unasked. */
 	glance?: (payload: Events[K]) => string | undefined;
+	/** What the arms do about it. */
+	arm?: (payload: Events[K]) => ArmActName | undefined;
 };
 
 const cue = <K extends keyof Events>(c: Cue<K>): Cue => c as unknown as Cue;
@@ -21,8 +25,8 @@ const cue = <K extends keyof Events>(c: Cue<K>): Cue => c as unknown as Cue;
 export const CUES: readonly Cue[] = [
 	// `ls` and the searches: look round at what is here
 	cue({ on: 'shell.pinged', gesture: () => 'sweep' }),
-	cue({ on: 'rewards.taken', gesture: () => 'take' }),
-	cue({ on: 'hub.worked', gesture: () => 'work' }),
+	cue({ on: 'rewards.taken', gesture: () => 'take', arm: () => 'reach' }),
+	cue({ on: 'hub.worked', gesture: () => 'work', arm: () => 'work' }),
 	// the chin comes up, and the head turns to the way that rises
 	cue({ on: 'hub.solved', gesture: () => 'solved', glance: ({ toward }) => toward }),
 	cue({
@@ -32,12 +36,35 @@ export const CUES: readonly Cue[] = [
 				? 'dodge'
 				: what === 'seen' || what === 'scare'
 					? 'jolt'
+					: undefined,
+		arm: ({ what }) =>
+			what === 'evaded' || what === 'escaped'
+				? 'guard'
+				: what === 'seen' || what === 'scare'
+					? 'reel'
 					: undefined
 	})
 ];
 
-/** What the head can be told to do about an event. */
-export type Head = { gesture: (name: GestureName) => void; glance: (what: string) => void };
+/**
+ * What the arms do for a deed of the opening, by its verb (`zap`, the deck firing, is aimed, so
+ * the world does it: `EntryController.acted`).
+ */
+export const ARM_DEEDS: Readonly<Record<string, (thing: string) => ArmActName | undefined>> = {
+	dodge: () => 'guard',
+	hit: () => 'reel',
+	strike: (thing) => (thing === 'grab' ? 'reel' : 'guard'),
+	take: () => 'reach',
+	use: () => 'work',
+	play: () => 'work'
+};
+
+/** What the head (and the arms under it) can be told to do about an event. */
+export type Head = {
+	gesture: (name: GestureName) => void;
+	glance: (what: string) => void;
+	armAct: (name: ArmActName) => void;
+};
 
 /** Listen for every cue and have the head do it. Returns what stops listening. */
 export const cueHead = (events: EventBus<Events>, head: Head, cues: readonly Cue[] = CUES) =>
@@ -47,5 +74,7 @@ export const cueHead = (events: EventBus<Events>, head: Head, cues: readonly Cue
 			if (gesture) head.gesture(gesture);
 			const toward = c.glance?.(payload as never);
 			if (toward) head.glance(toward);
+			const act = c.arm?.(payload as never);
+			if (act) head.armAct(act);
 		})
 	);

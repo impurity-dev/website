@@ -149,6 +149,23 @@ const humanBase = (d: Design): Grid => {
 					g.set(x, y, stubble);
 		g.line(CX - 5, 50, CX, 55, accent);
 		g.line(CX, 55, CX + 5, 50, accent);
+	} else if (d.trait === 'conductor') {
+		// short hair under the cap, a high uniform collar, brass buttons down the front
+		g.poly(
+			[
+				[CX - 11, 27],
+				[CX - 11, 21],
+				[CX + 11, 21],
+				[CX + 11, 27],
+				[CX + 8, 24],
+				[CX - 8, 24]
+			],
+			c(d.hair)
+		);
+		g.rect(CX - 6, 47, 13, 4, cloth);
+		g.rect(CX - 6, 47, 13, 1, c(d.streak));
+		for (const y of [54, 58, 62]) g.set(CX, y, c(d.streak));
+		g.line(CX - 20, 52, CX - 26, 58, c(d.streak));
 	} else {
 		// slicked hair under the hat, a white shirt, lapels and a bow tie
 		g.poly(
@@ -383,6 +400,40 @@ const front = (d: Design, who: string, p: Pose): Grid => {
 		g.rect(CX - 9, 12, 19, 3, c(d.streak));
 		g.rect(CX - 2, 12, 5, 3, c(who === 'overrun' ? '#ff2a3c' : GOLD));
 		g.rect(CX - 1, 13, 3, 1, c(INK));
+	} else if (d.trait === 'conductor') {
+		// the peaked cap: crown, band, a shining peak, and its badge a ring round a dot, lit
+		const cap = c(d.cloth);
+		g.ellipse(CX, 16, 13, 6, cap);
+		g.rect(CX - 12, 16, 25, 5, cap);
+		g.rect(CX - 12, 19, 25, 2, c(d.streak));
+		g.poly(
+			[
+				[CX - 13, 21],
+				[CX + 13, 21],
+				[CX + 10, 24],
+				[CX - 10, 24]
+			],
+			c('#0b0e18')
+		);
+		g.rect(CX - 8, 21, 5, 1, c('#3a4566'));
+		const ring = c(d.accent);
+		for (const [x, y] of [
+			[CX - 1, 12],
+			[CX, 12],
+			[CX + 1, 12],
+			[CX - 2, 13],
+			[CX + 2, 13],
+			[CX - 2, 14],
+			[CX + 2, 14],
+			[CX - 1, 15],
+			[CX, 15],
+			[CX + 1, 15]
+		])
+			g.set(x, y, ring);
+		// the dot: steady, but now and then it is not where it was
+		const looks = Math.sin(clock * 0.7) > 0.93 ? 1 : 0;
+		g.set(CX + looks, 13, ring);
+		g.set(CX + looks, 14, ring);
 	} else {
 		// the robots' bulb on its antenna
 		const on = Math.sin(clock * 4) > -0.2;

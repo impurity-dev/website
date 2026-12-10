@@ -43,7 +43,7 @@ export const QUICK: readonly Quick[] = [
 		coming: 'a slab of the street tears loose and comes at you, end over end.'
 	},
 	{
-		word: 'kill -9 lash',
+		word: 'sudo kill -9 lash',
 		attack: 'lash',
 		at: 6.6,
 		seconds: 4,

@@ -25,7 +25,7 @@ The living street ([1c](01c-living-street.md), asked 2026-12-08):
 - [ ] In motion, in the browser (only stills and simulation were checked): the rebuilt people and
       dogs, their gait, turns and pauses; whether walkers crossing before the café bother you.
 - [ ] The mood: dark enough, too dark? The lamps' strength, the train's wash, the flyers' sweep.
-- [ ] The size: is IRIS too far to read from the street's mouth? Chase leg 1 is now about three
+- [ ] The size: is UPTIME too far to read from the street's mouth? Chase leg 1 is now about three
       times as long: its pace.
 - [ ] The dark alley: dark enough, are the eyes noticed, and does the pay-off in the chase read?
       Should WINSLOW say something about it? (No line was added.)
@@ -40,11 +40,28 @@ The way in by train ([2a](02a-train-arrival.md)):
 - [ ] The voxel clouds and lightning (how big, how often; thunder wanted?), the building the
       line runs into and its towers, the wider sea (done 2026-12-08).
 - [ ] The new colour (the street and wards share it), the ocean, holograms and the fuller town.
-- [ ] By ear: the train running, the screech, pulling out, the conductor's blips.
+- [ ] By ear: the train running, the screech, pulling out. The conductor is now a call with the
+      calls' own blips (its old two-note chime is gone).
+- [ ] The renames (2026-12-09): UPTIME and its signs (アップタイム, the sign now smaller to fit six
+      letters), RESUME-MAE (レジュメ前), the door plate's "99.99%+ OF THE TIME", the conductor's
+      portrait and "these platforms are watched".
 - [ ] The fog: enough? The circuit town: does it read as a computer, and is it enough of it?
       The far wards were not remade as circuits: should they be?
 - [ ] The hidden pieces of a computer: too hidden, too plain? Wanted in the wards too?
 - [ ] The neon signs. Trains passing later on the timetable are still silent: wanted?
+
+UPTIME as the résumé, and sudo ([1](01-tutorial.md), asked 2026-12-09):
+
+- [ ] Words to rewrite (Claude's drafts): VESPER's lesson lines with their distributed-systems
+      clauses; the ticket line; the `[UPTIME-PAM]` grant; the glove's dim and amber lens; VESPER's
+      handover at the turn; the denied and re-authenticating lines.
+- [ ] Which résumé fact on which ticket (`arcade/facts.ts`), and the notices (on-call, runbook,
+      DEEP STACK's migration).
+- [ ] The menus (`street/menu.ts`): kafka broth, the multi-region bowl, the quicker ristretto,
+      the remade shot. Still food enough? Too punny?
+- [ ] `eat` → `pstree`, `drink` → `top`: the right commands? (`watch`, `strace`, `tail -f` were
+      the others.) The eating is only the head's `take` dip and a sound: a steam puff wanted?
+- [ ] The city's `ps` and `kill` now want `sudo` too: keep, or let bare `kill` work in the city?
 
 The chase and the city overrun ([1](01-tutorial.md), asked 2026-12-07):
 

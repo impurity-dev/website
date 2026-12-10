@@ -106,7 +106,7 @@ describe('the street coming alive', () => {
 		expect(WAYS.s0).toBeLessThan(SHOTENGAI.s0);
 	});
 
-	it('wakes at IRIS first, and down the street toward the shut end after', () => {
+	it('wakes at UPTIME first, and down the street toward the shut end after', () => {
 		expect(aliveAt(ARCADE.s)).toBe(0);
 		expect(aliveAt(STANDS.out)).toBeLessThan(aliveAt(STANDS.stall));
 		expect(aliveAt(GATE.s)).toBeGreaterThan(aliveAt(STANDS.mouth));
@@ -207,7 +207,7 @@ describe('the city overrun', () => {
 });
 
 describe('the street falling away behind you', () => {
-	it('goes a stretch at a time, end to end, from IRIS down to the edge, never IRIS itself', () => {
+	it('goes a stretch at a time, end to end, from UPTIME down to the edge, never UPTIME itself', () => {
 		expect(STRETCHES[0].top).toBeLessThan(ARCADE.s);
 		for (let i = 1; i < STRETCHES.length; i++) expect(STRETCHES[i].top).toBe(STRETCHES[i - 1].foot);
 		expect(STRETCHES.at(-1)!.foot).toBeGreaterThan(CHASE_EDGE[1]);

@@ -41,7 +41,9 @@ import {
 import { TUTORIAL } from '$lib/visit/story';
 import type { Pose } from '$lib/engine/cameras/director';
 import { BASE_FOV, INTERCEPT } from '$lib/engine/scene/transition';
-import { ViewArms } from '$lib/engine/viewmodel/arms';
+import { ViewArms, type DeckPower } from '$lib/engine/viewmodel/arms';
+import type { ArmActName } from '$lib/engine/viewmodel/acts';
+import { ARM_DEEDS } from './cues';
 import { ontoCorners } from '$lib/engine/viewmodel/pose';
 import { avatar } from '$lib/visit/city/realm';
 import { services } from '$lib/kit/watcher';
@@ -79,8 +81,8 @@ const PACE_EASE = 0.25;
 /** What the UI lays over the world during the arrival; undefined once it is over. */
 export type IntroListener = (overlay: Pick<IntroFrame, 'veil' | 'caption'> | undefined) => void;
 
-/** Where the wrist deck's screen is on the view (a CSS transform), or nowhere. */
-export type WristListener = (at: string | undefined) => void;
+/** Where the wrist deck's screen is on the view (a CSS transform), or nowhere; and if it is on. */
+export type WristListener = (at: string | undefined, power: DeckPower) => void;
 
 /** The size of the page's element laid onto the deck's screen. */
 const DECK_SIZE = [420, 300] as const;
@@ -117,7 +119,12 @@ export class EntryController extends Controller {
 	private readonly onWrist: WristListener;
 	/** Held up, asked for before the world was built. */
 	private reading = false;
+	/** Shots asked for this frame: more than one is a sweep. */
+	private firing = 0;
+	/** Where the deck's emitter is on the view, in percent. */
+	private emitter: [number, number] = [84, 102];
 	private deckAt: string | undefined;
+	private deckPower: DeckPower = 'off';
 	private traveller: Traveller | undefined;
 	private readonly realms = new Map<string, Realm>();
 	private current: Realm | undefined;
@@ -302,14 +309,36 @@ export class EntryController extends Controller {
 	/** Do what was typed with the head. */
 	gesture = (name: GestureName) => this.head.gesture(name);
 
-	/** Something done to a thing where you are: the realm shows it, if it shows. */
+	/** Do something with your arms. */
+	armAct = (name: ArmActName) => this.arms?.act(name);
+
+	/** Something done to a thing where you are: the realm shows it, and your arms do it. */
 	acted = (deed: { verb: string; thing: string; detail?: number }) => {
 		if (deed.verb === 'glance') this.back.t = 0;
 		// grabbed: round at once to what has you
 		if (deed.verb === 'strike' && deed.thing === 'grab') this.back.t = GLANCE_BACK.after;
-		// the glove: a target behind you gets a look back, so the beam is seen to land
-		if (deed.verb === 'zap' && deed.detail !== undefined) this.sight(deed.detail);
+		// the deck: a target behind you gets a look back, so the shot is seen to land
+		if (deed.verb === 'zap' && deed.detail !== undefined) {
+			this.sight(deed.detail);
+			this.fire(deed.detail);
+		}
+		const act = ARM_DEEDS[deed.verb]?.(deed.thing);
+		if (act) this.armAct(act);
 		this.current?.acted?.(deed);
+	};
+
+	/**
+	 * The deck arm fires at a target: aimed at where it is on the view (ahead, if it is not on
+	 * it); several in one go (`pkill`) sweep the pack.
+	 */
+	private fire = (slot: number) => {
+		const target = this.street?.targets().find((t) => t.slot === slot);
+		let at: [number, number] | undefined;
+		if (target && this.camera) {
+			const seen = worldToScreen(this.view(this.camera.fov), target.at);
+			if (seen.depth > 0) at = [(seen.at[0] + 1) / 2, (1 - seen.at[1]) / 2];
+		}
+		this.arms?.act(this.firing++ ? 'spray' : 'fire', at);
 	};
 
 	/** The turned as processes, as they are now. */
@@ -519,8 +548,7 @@ export class EntryController extends Controller {
 	private handle = (delta: number) => {
 		const camera = this.camera!;
 		const { yaw, pitch } = bearing(camera.pose());
-		const corners = this.arms?.update(delta, {
-			fov: camera.fov,
+		const view = this.arms?.update(delta, {
 			width: this.canvas.clientWidth,
 			height: this.canvas.clientHeight,
 			walked: this.walker.walked + avatar.walked,
@@ -529,10 +557,17 @@ export class EntryController extends Controller {
 			still: prefersLessMotion(),
 			hidden: !!this.arrival || !!this.jump || !!this.traveller?.emerging
 		});
-		const at = corners && ontoCorners(corners, ...DECK_SIZE);
-		if (at === this.deckAt) return;
+		this.firing = 0;
+		if (view) {
+			const [w, h] = [this.canvas.clientWidth, this.canvas.clientHeight];
+			this.emitter = [(view.emitter[0] / w) * 100, (view.emitter[1] / h) * 100];
+		}
+		const at = view && ontoCorners(view.corners, ...DECK_SIZE);
+		const power = view?.power ?? 'off';
+		if (at === this.deckAt && power === this.deckPower) return;
 		this.deckAt = at;
-		this.onWrist(at);
+		this.deckPower = power;
+		this.onWrist(at, power);
 	};
 
 	/** One frame of the way into the world, if on it: its tunnel round the head. */
@@ -589,7 +624,8 @@ export class EntryController extends Controller {
 					: (this.offered ?? []).flatMap((word) =>
 							WAY_AIMS[word] ? [{ word, at: WAY_AIMS[word], tones: this.tones[word] }] : []
 						),
-			shot: travelling || realm !== this.hub ? undefined : this.street?.shot(),
+			shots: travelling || realm !== this.hub ? [] : (this.street?.shot() ?? []),
+			from: this.emitter,
 			targets:
 				travelling || realm !== this.hub
 					? []
@@ -621,6 +657,8 @@ export class EntryController extends Controller {
 		}
 		this.camera.setFov(this.hub.fov ?? BASE_FOV);
 		if (!this.mode.is('cinematic')) this.mode.go('cinematic');
+		// a new visit: your arms are built in whole again once it is over
+		this.arms?.reset();
 		this.arrival = { elapsed: 0, reduced, onEnd };
 		this.advanceArrival(0);
 	};
@@ -731,7 +769,7 @@ export class EntryController extends Controller {
 
 	onExit = async () => {
 		this.onCover(0, [0, 0, 0]);
-		this.onWrist(undefined);
+		this.onWrist(undefined, 'off');
 		this.disposable.dispose();
 		this.realms.clear();
 		this.camera = undefined;

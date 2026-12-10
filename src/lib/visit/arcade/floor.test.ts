@@ -75,8 +75,8 @@ describe('the arcade’s lessons', () => {
 		expect(f.lessons.state).toBe('done');
 		expect(spoken().at(-1)).toBe(LESSONS.at(-1)!.cleared);
 		// each lesson named once as it comes up, never again once it is done
-		expect(spoken().filter((line) => /high score wall is worth/.test(line))).toHaveLength(1);
-		expect(spoken().some((line) => /^Welcome to IRIS/.test(line))).toBe(false);
+		expect(spoken().filter((line) => /high score wall is where/.test(line))).toHaveLength(1);
+		expect(spoken().some((line) => /^Welcome to UPTIME/.test(line))).toBe(false);
 	});
 
 	it('counts a lesson done out of turn', () => {
@@ -95,7 +95,9 @@ describe('the arcade’s lessons', () => {
 		type('cd counter');
 		type('cd row');
 		type('cd door');
-		expect(spoken().filter((line) => /down the row: cd row/.test(line))).toHaveLength(1);
+		expect(
+			spoken().filter((line) => /down the row, all on one event stream/.test(line))
+		).toHaveLength(1);
 	});
 
 	it('wants the machine to do the typing in the aisle', () => {
@@ -239,18 +241,72 @@ describe('the arcade’s lessons', () => {
 		expect(type('theme nord')).toBe(false);
 	});
 
-	it('swaps three tickets for a pin, and gives a joke one to someone with none', () => {
+	it('prints a fact of the owner’s on every ticket, each from the résumé and each its own', () => {
+		const { f, type, taught } = floor();
+		playAll(type);
+		const facts = taught.flatMap((t) => (t.type === 'cleared' ? [t.fact] : []));
+		expect(facts).toHaveLength(6);
+		expect(new Set(facts).size).toBe(6);
+		expect(f.state.stubs).toEqual(facts);
+		// every word is the résumé's own, never typed into the game
+		const true_ = [
+			RESUME.profile.focus,
+			...RESUME.metrics.map((m) => `${m.value} ${m.label}`),
+			...RESUME.distributed.map((d) => `${d.title}: ${d.detail}`),
+			...RESUME.experience.map((j) => `${j.role}, ${j.company}`)
+		];
+		for (const fact of facts) expect(true_).toContain(fact);
+		// the distributed-systems expert is never lost
+		expect(facts.join(' ')).toContain(RESUME.profile.focus);
+		type('cd counter');
+		expect(f.room.facing('cat ticket')).toBeDefined();
+	});
+
+	it('prints the fact on a skipped lesson’s ticket too', () => {
+		const { f, type, taught } = floor();
+		type('skip quorum');
+		const cleared = taught.find((t) => t.type === 'cleared');
+		expect(cleared).toMatchObject({ lesson: 'quorum' });
+		expect(f.state.stubs).toHaveLength(1);
+	});
+
+	it('turns the tickets in at the slot for a grant of root in the glove, with or without tickets', () => {
 		const broke = floor();
 		broke.type('cd counter');
-		broke.type('take prizes');
-		expect(broke.f.state.carried).toContain('paper-ring');
-		const { f, type } = floor();
+		broke.type('use slot');
+		expect(broke.f.state.carried).toEqual(['glove', 'sudo']);
+		expect(broke.said.join('\n')).toMatch(/approvals: 0\/6/);
+		const { f, type, said } = floor();
+		playAll(type);
+		type('cd counter');
+		type('take glove');
+		expect(said.at(-1)).toMatch(/no grant loaded/);
+		type('use slot');
+		expect(f.state.carried.filter((c) => c === 'glove')).toHaveLength(1);
+		expect(f.state.carried).toContain('sudo');
+		expect(f.state.tickets).toBe(0);
+		expect(said.join('\n')).toMatch(/approvals: 6\/6 tickets/);
+		expect(said.join('\n')).toMatch(/access request #11408/);
+		// once is enough
+		type('use slot');
+		expect(said.at(-1)).toMatch(/already/);
+		expect(f.state.carried.filter((c) => c === 'sudo')).toHaveLength(1);
+	});
+
+	it('grants it unasked as well, as VESPER does if you never went to the counter', () => {
+		const { f } = floor();
+		f.grant();
+		expect(f.state.carried).toContain('sudo');
+		f.grant();
+		expect(f.state.carried.filter((c) => c === 'sudo')).toHaveLength(1);
+	});
+
+	it('points to the slot at the bell once all six are done', () => {
+		const { type, spoken } = floor();
 		playAll(type);
 		type('cd counter');
 		type('use bell');
-		type('take prizes');
-		expect(f.state.carried).toContain('pin');
-		expect(f.state.tickets).toBe(3);
+		expect(spoken().at(-1)).toMatch(/use slot/);
 	});
 
 	it('brings the attendant to the bell', () => {

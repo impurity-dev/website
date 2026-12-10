@@ -15,14 +15,12 @@ import {
 /** Something said over the train's speaker: when, in seconds into its beat. */
 export type Announcement = { at: number; text: string };
 
-/** Seconds an announcement stays up. */
-export const ANNOUNCED = 9;
-
-/** Who makes them. */
-export const CONDUCTOR = { name: 'CONDUCTOR', role: 'over the train’s speaker' } as const;
-
-/** `butler`: WINSLOW, the recruiter's AI butler; `overrun`: WINSLOW once the eye has turned and has hold of him. */
-export type Speaker = 'vesper' | 'orin' | 'watcher' | 'butler' | 'overrun' | 'attendant';
+/**
+ * `butler`: WINSLOW, the recruiter's AI butler; `overrun`: WINSLOW once the eye has turned and has
+ * hold of him; `conductor`: the train's, over its speaker, on the way in.
+ */
+export type Speaker =
+	'vesper' | 'orin' | 'watcher' | 'butler' | 'overrun' | 'attendant' | 'conductor';
 
 export const SPEAKERS: Record<Speaker, { name: string; role: string }> = {
 	vesper: { name: 'VESPER', role: 'runs the crew' },
@@ -30,6 +28,7 @@ export const SPEAKERS: Record<Speaker, { name: string; role: string }> = {
 	// the sign that flickered over the street: 見, "to see". It is not named until the safehouse
 	watcher: { name: '見', role: 'it sees you' },
 	attendant: { name: 'ATTENDANT', role: 'over the speakers' },
+	conductor: { name: 'CONDUCTOR', role: 'over the train’s speaker' },
 	butler: { name: BUTLER.name, role: BUTLER.role },
 	overrun: { name: BUTLER.name, role: BUTLER.overrun }
 };
@@ -267,11 +266,11 @@ export const BEATS: readonly Beat[] = [
 		announces: [
 			{
 				at: 5,
-				text: 'Good evening. This is the last service tonight, calling at IRIS-MAE only.'
+				text: 'Good evening. This is the last service tonight, calling at RESUME-MAE only.'
 			},
 			{
 				at: 25,
-				text: 'Next stop, IRIS-MAE. IRIS-MAE. For the arcade, please alight here. The doors will open on your side.'
+				text: 'Next stop, RESUME-MAE. RESUME-MAE. For the arcade, please alight here. The doors will open on your side.'
 			}
 		],
 		after: RIDE_SECONDS + 0.6,
@@ -281,13 +280,13 @@ export const BEATS: readonly Beat[] = [
 	{
 		id: 'platform',
 		who: 'butler',
-		text: 'IRIS-MAE. The doors are open, and the street is down the stairs. Do mind the gap: cd street.',
+		text: 'RESUME-MAE. The doors are open, and the street is down the stairs. Do mind the gap: cd street.',
 		place: 'hub',
 		station: 'doorway',
 		announces: [
 			{
 				at: 0.5,
-				text: 'IRIS-MAE. This is IRIS-MAE. The arcade is down the stairs and along the street.'
+				text: 'RESUME-MAE. This is RESUME-MAE. The arcade is down the stairs and along the street. For your safety, these platforms are watched.'
 			}
 		],
 		command: 'cd street',
@@ -303,12 +302,12 @@ export const BEATS: readonly Beat[] = [
 		station: 'mouth',
 		after: 150
 	},
-	// inside IRIS: the room to walk about in (its lessons come later); going back out is what wakes it
+	// inside UPTIME: the room to walk about in (its lessons come later); going back out is what wakes it
 	{
 		id: 'arcade',
 		// the attendant: VESPER over the speakers, though nobody says so (the first lesson's line)
 		who: 'attendant',
-		text: 'Welcome to IRIS. Free play tonight. Have a look round first: ls shows what is here.',
+		text: 'Welcome to UPTIME. Free play tonight. Every cabinet in here is a node of one system: ls shows what is here.',
 		place: 'arcade',
 		station: 'door',
 		// time enough for the lessons; nobody is kept in here for good
@@ -320,7 +319,7 @@ export const BEATS: readonly Beat[] = [
 		who: 'butler',
 		text: 'Back out in the rain. The doors have shut behind you.',
 		place: 'hub',
-		// a few paces back from the doors, looking up at IRIS's front
+		// a few paces back from the doors, looking up at UPTIME's front
 		station: 'out',
 		look: 'arcade',
 		aside: [
@@ -363,7 +362,7 @@ export const BEATS: readonly Beat[] = [
 		after: 3.5,
 		turn: true
 	},
-	// the city wakes under the eye, from IRIS outward: the ground heaves, the buildings turn
+	// the city wakes under the eye, from UPTIME outward: the ground heaves, the buildings turn
 	{
 		id: 'seen',
 		who: 'watcher',
@@ -373,7 +372,7 @@ export const BEATS: readonly Beat[] = [
 		look: 'arcade',
 		sight: 'sweeping',
 		aside: [
-			"IRIS's front is breathing. under it the street has started to move, like water.",
+			"UPTIME's front is breathing. under it the street has started to move, like water.",
 			'it is coming this way.'
 		],
 		after: 3.5,
@@ -569,7 +568,7 @@ export const TIPS: Record<TipId, { who: Speaker; text: string }> = {
 	},
 	home: {
 		who: 'orin',
-		text: "Back on the water. Try ps. It's a live system: kill a service and watch the traffic."
+		text: "Back on the water. Try sudo ps aux. It's a live system: sudo kill a service and watch the traffic."
 	},
 	rerouted: {
 		who: 'orin',

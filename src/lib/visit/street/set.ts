@@ -128,9 +128,11 @@ export const RIDE_STAGE = {
 
 /** Seconds those staying put take to come round to you, and how far back the pack comes from. */
 const STARING = 1.6;
-/** Seconds the glove's beam shows. */
+/** Seconds the deck's shot shows; how far apart the shots of one sweep leave, and the most drawn. */
 const BEAM = 0.5;
-const OUT_OF_IRIS = 31;
+const VOLLEY = 0.07;
+const VOLLEY_MOST = 6;
+const OUT_OF_ARCADE = 31;
 
 export class StreetSet {
 	/** The ward it lies beside: drawn only while that ward is near. */
@@ -204,9 +206,11 @@ export class StreetSet {
 	private husked = new Map<number, Husk>();
 	/** Where each of them was last drawn, about its middle. */
 	private readonly bodies = new Map<number, Vec3Tuple>();
-	/** The glove's beam: at what, how long it has left, and which shot it is. */
-	private beam: { to: Vec3Tuple; left: number; id: number } | undefined;
+	/** The deck's shots: at what, how long each waits and has left, and which shot it is. */
+	private beams: { to: Vec3Tuple; wait: number; left: number; id: number }[] = [];
 	private shots = 0;
+	/** Shots asked for this frame: a sweep's leave one after another. */
+	private volley = 0;
 	/** Where your eyes are, in the world. */
 	private eye: Vec3Tuple = [0, 0, 0];
 	/** Seconds into the fall, and since the portal began to open under you; how each attack went. */
@@ -536,9 +540,9 @@ export class StreetSet {
 		this.husked = new Map(list.map((h) => [h.slot, h]));
 	};
 
-	/** The glove's beam while it lasts: where it lands, and which shot it is (for the visor). */
-	shot = (): { at: Vec3Tuple; id: number } | undefined =>
-		this.beam && { at: this.beam.to, id: this.beam.id };
+	/** The deck's shots while they last: where each lands, and which it is (for the visor). */
+	shot = (): { at: Vec3Tuple; id: number }[] =>
+		this.beams.filter((b) => b.wait <= 0).map((b) => ({ at: b.to, id: b.id }));
 
 	/** Those that may be killed, each where it is drawn: the nearest first, the pack before the rest. */
 	targets = (): { pid: number; slot: number; at: Vec3Tuple }[] => {
@@ -571,7 +575,8 @@ export class StreetSet {
 		if (verb === 'strike') return thing === 'globe' ? this.pack.hold() : this.pack.take();
 		if (verb === 'zap' && detail !== undefined) {
 			const to = this.bodies.get(detail);
-			if (to) this.beam = { to, left: BEAM, id: ++this.shots };
+			if (to && this.volley < VOLLEY_MOST)
+				this.beams.push({ to, wait: this.volley++ * VOLLEY, left: BEAM, id: ++this.shots });
 			if (isChaser(detail)) this.pack.push();
 			return;
 		}
@@ -731,8 +736,8 @@ export class StreetSet {
 		if (!chased) return this.pack.reset();
 		const feet: Vec3Tuple = [this.eye[0], this.eye[1] - EYES, this.eye[2]];
 		if (!this.pack.running) {
-			// from the start, out of IRIS at your back
-			const behind = streetPoint(this.along + OUT_OF_IRIS, this.aside, feet[1]);
+			// from the start, out of UPTIME at your back
+			const behind = streetPoint(this.along + OUT_OF_ARCADE, this.aside, feet[1]);
 			this.pack.start(feet, this.at === LEGS[0].id ? behind : undefined);
 		}
 		this.pack.see(feet);
@@ -850,7 +855,11 @@ export class StreetSet {
 		this.regulars.update(dt, this.regularStances());
 		this.crowd.update(dt, this.crowdStances());
 		this.chase(dt);
-		if (this.beam && (this.beam.left -= dt) <= 0) this.beam = undefined;
+		this.volley = 0;
+		for (const beam of this.beams)
+			if (beam.wait > 0) beam.wait -= dt;
+			else beam.left -= dt;
+		this.beams = this.beams.filter((b) => b.left > 0);
 		// what is up in the air stays; what is on the ground goes with the crowd
 		this.life.update(dt, (mover, at) => at[1] < LOW && this.gone(mover.seed));
 		// its adverts of light go out once the city has woken

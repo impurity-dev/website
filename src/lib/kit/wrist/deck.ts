@@ -1,6 +1,7 @@
 /**
- * The wrist deck: whether it is held up and which page is on it, and what has been said over the
- * channel, which it keeps. A machine (`lowered`, `talk`, `menu`); knows nothing of the buses.
+ * The wrist deck: whether it is held up and which page is on it, and its feed: what the terminal
+ * has printed and what has been said over the channel, in the order it came. A machine
+ * (`lowered`, `talk`, `menu`): it comes up only when asked. Knows nothing of the buses.
  */
 import { writable } from 'svelte/store';
 import { Machine } from '$lib/core/machine';
@@ -10,23 +11,32 @@ export type WristState = 'lowered' | WristPage;
 
 type Input = { type: 'look'; page: WristPage } | { type: 'away' };
 
+/** A line said over the channel, by whom, in their colour. */
 export type WristLine = {
 	/** Which message of the channel it is, so one is kept once. */
 	serial: number;
 	who: string;
 	name: string;
 	text: string;
+	/** The speaker's colour (a CSS colour). */
+	tone: string;
 };
 
-export type WristSnapshot = { state: WristState; lines: readonly WristLine[] };
+/** What the terminal printed: the line typed, an answer, or an error. */
+export type Printed = 'input' | 'out' | 'error';
 
-/** How much of the channel is kept. */
-export const KEPT = 6;
+/** One line of the feed. */
+export type FeedEntry = ({ kind: 'chat' } & WristLine) | { kind: Printed; text: string };
+
+export type WristSnapshot = { state: WristState; feed: readonly FeedEntry[] };
+
+/** How much of the feed is kept. */
+export const KEPT = 40;
 
 export class WristDeck {
 	private readonly machine: Machine<WristState, Input>;
-	private lines: WristLine[] = [];
-	private readonly store = writable<WristSnapshot>({ state: 'lowered', lines: [] });
+	private feed: FeedEntry[] = [];
+	private readonly store = writable<WristSnapshot>({ state: 'lowered', feed: [] });
 	readonly subscribe = this.store.subscribe;
 
 	constructor() {
@@ -56,19 +66,28 @@ export class WristDeck {
 
 	away = () => void this.machine.send({ type: 'away' });
 
+	/** A line said over the channel: kept once, however often it is told. */
 	hear = (line: WristLine) => {
-		const last = this.lines.at(-1);
-		if (last?.serial === line.serial && last.text === line.text) return;
-		this.lines = [...this.lines, line].slice(-KEPT);
-		this.publish();
+		const heard = this.feed.some(
+			(e) => e.kind === 'chat' && e.serial === line.serial && e.text === line.text
+		);
+		if (!heard) this.add({ kind: 'chat', ...line });
 	};
 
-	/** A new visit: down, and nothing heard. */
+	/** A line the terminal printed. */
+	echo = (kind: Printed, text: string) => this.add({ kind, text });
+
+	/** A new visit: down, and nothing in the feed. */
 	reset = () => {
 		this.away();
-		this.lines = [];
+		this.feed = [];
 		this.publish();
 	};
 
-	private publish = () => this.store.set({ state: this.machine.state, lines: this.lines });
+	private add = (entry: FeedEntry) => {
+		this.feed = [...this.feed, entry].slice(-KEPT);
+		this.publish();
+	};
+
+	private publish = () => this.store.set({ state: this.machine.state, feed: this.feed });
 }

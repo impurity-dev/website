@@ -61,7 +61,7 @@ flowchart LR
 - The picture tears in bursts (`TEAR`, whole screen bands, at most 2 a second); off under reduced
   motion (`setTear`).
 - People: `person.ts`, all on joints (`figures.ts`); the street's crowd walks them, those who stay put
-  (street, train, IRIS) are held in a pose, still when less motion is asked.
+  (street, train, UPTIME) are held in a pose, still when less motion is asked.
 - Movers (`movers.ts`): cars, boats and small life are boxes placed by the page each frame; a
   part may `swing` (tails, wings) at its mover's `gait`, and a mover may be hidden.
 - Figures (`figures.ts`): people and dogs are cubes on joints (`pitch` or `yaw`, a knee hung from

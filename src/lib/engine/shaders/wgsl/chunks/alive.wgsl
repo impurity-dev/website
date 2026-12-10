@@ -1,4 +1,4 @@
-// The street coming alive (`visit/street/alive.ts`, whose numbers these are): from IRIS's front
+// The street coming alive (`visit/street/alive.ts`, whose numbers these are): from UPTIME's front
 // down the street the city wakes: the ground heaves like a sea, each building meets its fate
 // (decays, cubes dissolving; grows tentacles; or twists), and it turns red. Behind you the street
 // and the buildings beside it collapse a stretch at a time; at the shut end the shutter's building

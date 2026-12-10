@@ -80,10 +80,6 @@ export type Effect =
 	| 'portal'
 	/** Something lashing out of the sea: a crack, and the slap of water. */
 	| 'crack'
-	/** The conductor's speaker: the two notes before an announcement. */
-	| 'pa'
-	/** A syllable of speech as text: one letter of someone talking. */
-	| 'babble'
 	/** The train's doors: a two-note chime, and the hiss of them opening. */
 	| 'chime'
 	/** Time dragging as the world slows: a long fall in pitch. */
@@ -1027,17 +1023,6 @@ export class Synth {
 					wet: 0.6
 				});
 				break;
-			case 'pa':
-				this.tone({ at, type: 'sine', from: 659.3, length: 0.5, level: 0.1, wet: 0.5 });
-				this.tone({ at: at + 0.22, type: 'sine', from: 880, length: 0.7, level: 0.1, wet: 0.5 });
-				break;
-			case 'babble': {
-				// a blip at a pitch of its own, through a narrow band: a voice on a small speaker
-				const f = 150 + Math.floor(this.random() * 5) * 28;
-				this.tone({ at, type: 'square', from: f, to: f * 0.92, length: 0.055, level: 0.06 });
-				this.burst({ at, band: 'bandpass', from: f * 5, q: 7, length: 0.05, level: 0.3 });
-				break;
-			}
 			case 'chime':
 				// an original two-note chime, then the doors' hiss
 				this.tone({ at, type: 'sine', from: 1046.5, length: 0.9, level: 0.09, wet: 0.6 });

@@ -2,14 +2,18 @@
  * What can be done with the arcade's things, and what that leaves behind. The change machine
  * drops tokens into its tray; the claw (a token a grab) drops prizes into its chute; the booth
  * prints a strip into its slot; the jukebox goes from track to track; and what you pick up is
- * carried. Nothing here can fail you out of anything: the tokens are free tonight, and the claw
- * always wins on the grab after the first.
+ * carried. The counter takes your tickets as approvals for a just-in-time grant of root (sudo),
+ * written into the power glove. Nothing here can fail you out of anything: the tokens are free
+ * tonight, the claw always wins on the grab after the first, and the grant needs no tickets.
  *
  * Pure: each word is a function from the room's state (`Floor`, plain data) to what is said
  * and the state after (`Outcome`). Something done that others may follow (the world, sound,
  * the music) is told as a `deed`.
  */
 import type { Act, Outcome, Visit } from '$lib/kit/explore';
+import { GRANT } from '$lib/kit/shell';
+import { ticketLine } from './facts';
+import { LESSONS } from './lessons';
 import { CABINETS, findThing, PRIZES, TRACKS, type Spot, type Thing } from './room';
 
 /** What the room holds and what you carry: plain data. */
@@ -29,8 +33,10 @@ export type Floor = {
 	won: number;
 	/** The jukebox's track, 1 to 7. */
 	track: number;
-	/** Tickets from the lessons, for the counter. */
+	/** Tickets from the lessons, for the counter: approvals for the grant. */
 	tickets: number;
+	/** What each ticket printed, in the order they came: a fact of the owner's. */
+	stubs: readonly string[];
 };
 
 export const FLOOR: Floor = {
@@ -42,11 +48,55 @@ export const FLOOR: Floor = {
 	grabs: 0,
 	won: 0,
 	track: 1,
-	tickets: 0
+	tickets: 0,
+	stubs: []
 };
 
-/** What the counter gives for tickets, and how many: a pin; or, with none at all, a joke one. */
-export const TRINKET = { id: 'pin', cost: 3, joke: 'paper-ring' } as const;
+/** What the counter's grant puts in what you carry: the glove, and root in it. */
+export const GRANTED = 'sudo';
+
+/** Whether UPTIME's grant is in the glove. */
+export const granted = (state: Floor) => state.carried.includes(GRANTED);
+
+/**
+ * The tickets over the counter, as approvals for a just-in-time grant of root: written into the
+ * glove (one off the rack if you have none). With no tickets it is approved anyway.
+ */
+export const grant = (state: Floor): Outcome<Floor> => {
+	if (granted(state))
+		return said(
+			['the grant is in the glove already. its lens burns amber: root, when you need it.'],
+			{
+				regard: 'glove'
+			}
+		);
+	const approvals = state.tickets;
+	const glove = state.carried.includes('glove');
+	return said(
+		[
+			approvals
+				? `you feed ${approvals} ticket${approvals > 1 ? 's' : ''} into the slot. the attendant stamps something without looking.`
+				: 'no tickets? the attendant shrugs and stamps the request anyway.',
+			`  [UPTIME-PAM] access request #${GRANT.request}`,
+			`  approvals: ${approvals}/${LESSONS.length} tickets   approver: ATTENDANT`,
+			`  grant: root via sudo   scope: ${GRANT.scope.slice(0, 3).join(' ')}   window: just in time`,
+			glove
+				? '  -> written to the glove. its lens turns from blue to amber.'
+				: '  -> written to a glove off the rack, pushed over the counter. its lens burns amber.',
+			'(sudo <command> runs it as root. man sudo.)'
+		],
+		{
+			state: {
+				...state,
+				tickets: 0,
+				carried: [...state.carried.filter((c) => c !== 'glove'), 'glove', GRANTED]
+			},
+			regard: 'glove',
+			gesture: 'take',
+			deed: { verb: 'take', thing: GRANTED }
+		}
+	);
+};
 
 /** The most tokens the tray holds before it wants emptying. */
 export const TRAY = 3;
@@ -200,7 +250,9 @@ const use: Act<Spot, Floor> = (ctx) => {
 				deed: { verb: 'use', thing: 'bell' }
 			});
 		case 'prizes':
-			return trade(state);
+		case 'slot':
+		case 'attendant':
+			return grant(state);
 		default:
 			return said([thing.use ?? `there is nothing to do with the ${thing.id} but look.`], {
 				regard: thing.id
@@ -257,54 +309,18 @@ const take: Act<Spot, Floor> = (ctx) => {
 				carried: [...state.carried.filter((c) => c !== 'strip'), 'strip']
 			});
 		case 'prizes':
-			return trade(state);
+			return grant(state);
 		case 'glove':
 			return taken(
-				['you take a power glove. its lens wakes as it closes round, and settles to a low hum.'],
+				[
+					'you take a power glove. its lens wakes as it closes round, and settles to a dim blue.',
+					'no grant loaded. the counter takes tickets: use slot.'
+				],
 				{ ...state, carried: [...state.carried, 'glove'] }
 			);
 		default:
 			return said([thing.keep ?? `you leave the ${thing.id} where it is.`], { regard: thing.id });
 	}
-};
-
-/** Tickets over the counter for the trinket; with none at all, a joke one, so nobody leaves empty-handed. */
-const trade = (state: Floor): Outcome<Floor> => {
-	if (state.carried.includes(TRINKET.id))
-		return said(['you have your pin. the shelf is for show now.']);
-	if (state.tickets >= TRINKET.cost)
-		return said(
-			[
-				`you slide ${TRINKET.cost} tickets over the counter. the attendant drops a pin into your hand.`,
-				describe(state, TRINKET.id, false, true)![0]
-			],
-			{
-				state: {
-					...state,
-					tickets: state.tickets - TRINKET.cost,
-					carried: [...state.carried, TRINKET.id]
-				},
-				regard: 'prizes',
-				gesture: 'take',
-				deed: { verb: 'take', thing: TRINKET.id }
-			}
-		);
-	if (!state.tickets && !state.carried.includes(TRINKET.joke))
-		return said(
-			[
-				'no tickets? the attendant twists a stub into a ring and slides it over anyway.',
-				describe(state, TRINKET.joke, false, true)![0]
-			],
-			{
-				state: { ...state, carried: [...state.carried, TRINKET.joke] },
-				regard: 'prizes',
-				gesture: 'take',
-				deed: { verb: 'take', thing: TRINKET.joke }
-			}
-		);
-	return said([
-		`a pin is ${TRINKET.cost} tickets. you have ${state.tickets}. the lessons give them out.`
-	]);
 };
 
 const inv: Act<Spot, Floor> = ({ state }) =>
@@ -315,7 +331,11 @@ const inv: Act<Spot, Floor> = ({ state }) =>
 					'you carry:',
 					...(state.tokens ? [`  ${state.tokens} token${state.tokens > 1 ? 's' : ''}`] : []),
 					...(state.tickets ? [`  ${state.tickets} ticket${state.tickets > 1 ? 's' : ''}`] : []),
-					...state.carried.map((c) => `  ${NAMES[c] ?? `a ${c}`}`)
+					...state.carried
+						.filter((c) => c !== GRANTED)
+						.map(
+							(c) => `  ${NAMES[c] ?? `a ${c}`}${c === 'glove' && granted(state) ? ' [sudo]' : ''}`
+						)
 				]
 	);
 
@@ -332,37 +352,33 @@ export const ACTS: Readonly<Record<string, Act<Spot, Floor>>> = {
 /** What you carry, as said in a list. */
 const NAMES: Record<string, string> = {
 	strip: 'a photo strip',
-	pin: 'an IRIS pin',
-	'paper-ring': 'a paper ring'
+	glove: 'a power glove'
 };
 
-/** How what you carry, or what has turned up, looks (or reads). `bought`: just handed over. */
-export const describe = (
-	state: Floor,
-	id: string,
-	reading: boolean,
-	bought = false
-): string[] | undefined => {
-	if (id === TRINKET.id && (bought || state.carried.includes(id)))
+/** How what you carry, or what has turned up, looks (or reads). */
+export const describe = (state: Floor, id: string, reading: boolean): string[] | undefined => {
+	if ((id === 'ticket' || id === 'tickets') && state.stubs.length)
 		return reading
-			? ['IRIS · ALWAYS OPEN']
-			: ['an IRIS enamel pin: a neon ring round a dot, catching the light.'];
-	if (id === TRINKET.joke && (bought || state.carried.includes(id)))
+			? state.stubs.map((fact, i) => ticketLine(i + 1, fact))
+			: [
+					`${state.stubs.length} ticket stub${state.stubs.length > 1 ? 's' : ''}, each printed with a line UPTIME should not have known. cat ticket reads them.`
+				];
+	if (id === 'glove' && granted(state))
 		return reading
-			? ['IRIS · TRY AGAIN']
-			: ['a ring twisted from a ticket stub. it fits, more or less.'];
+			? [`/etc/sudoers.d/visitor: visitor ALL=(root) ${GRANT.scope.join(', ')}`]
+			: ['the power glove, its lens burning amber: the grant is loaded. sudo, when you need it.'];
 	if (id === 'token' && (state.tokens || state.tray))
-		return reading ? ['IRIS', 'ALWAYS OPEN'] : [findThing('token')!.look];
+		return reading ? ['UPTIME', 'ALWAYS OPEN'] : [findThing('token')!.look];
 	if (id === 'strip' && (state.slot || state.carried.includes('strip')))
 		return reading
-			? ['four frames of you, blinking.', 'along the bottom: IRIS · PHOTO']
+			? ['four frames of you, blinking.', 'along the bottom: UPTIME · PHOTO']
 			: [findThing('strip')!.look];
 	if (id === 'prize' && state.chute)
 		return [`a ${state.chute}, in the chute. ${prize(state.chute)!.look}`];
 	if (id === 'jukebox' && reading)
 		return TRACKS.map((name, i) => `${i + 1 === state.track ? '>' : ' '} ${i + 1}. ${name}`);
 	const won = state.carried.includes(id) ? prize(id) : undefined;
-	if (won) return reading ? ['a little card: IRIS · THANK YOU FOR PLAYING'] : [won.look];
+	if (won) return reading ? ['a little card: UPTIME · THANK YOU FOR PLAYING'] : [won.look];
 	return undefined;
 };
 

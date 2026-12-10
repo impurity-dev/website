@@ -61,8 +61,6 @@ const EFFECTS: readonly Effect[] = [
 	'knit',
 	'portal',
 	'crack',
-	'pa',
-	'babble',
 	'chime',
 	'drag'
 ];

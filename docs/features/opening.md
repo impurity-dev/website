@@ -53,7 +53,7 @@ flowchart LR
 
 | File                                                                 | Holds                                         |
 | -------------------------------------------------------------------- | --------------------------------------------- |
-| `train.ts`, `station.ts`                                             | The train and the station IRIS-MAE            |
+| `train.ts`, `station.ts`                                             | The train and the station RESUME-MAE          |
 | `line.ts` + `rail` chunk, `approach.ts`, `traffic.ts`                | The bend, the town on the way in, its cars    |
 | `entrance.ts`                                                        | The building the line runs into, its towers   |
 | `glass.ts`, `passengers.ts`                                          | The train's window panes and its people       |
@@ -79,6 +79,10 @@ flowchart LR
   not entered) replaces one building's shopfront (`inCafe`) and takes that building's seed, so it
   meets the same end. Its stand is off the middle of the road (`STAND_ASIDE`) and its name is the
   one sign facing across the street (`faces`).
+- **The stall and the bar speak the résumé (owner, 2026-12-09)** (`menu.ts`): menus built from
+  `content/` (tested), still noodles and coffee. `eat` at the stall (or `use cook`) and `drink`
+  at the bar (or `use machine`) print two résumé facts each and teach a command for the visit:
+  `pstree` and `top` (`Story.knows`). Once each; a skip hands both over.
 - **A living street (owner, 2026-12-08):** 31.5 wide, 210 long, moody, and always moving.
   - What the street grew by is added past the old end; the first stretch's buildings keep their
     seed, so the ways laid among them stay true. What is behind the left row stands `WIDER` out: a
@@ -122,16 +126,21 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  line["kill pid / killall husk"] --> story["Story.killing"]
+  line["sudo kill pid / sudo pkill husk"] --> story["Story.killing"]
+  bare["kill without sudo"] -->|"Operation not permitted"| log["the log"]
   story -->|"opening.husks"| set["StreetSet: hide, tear, respawn"]
   story -->|"opening.acted zap"| beam["pack knocked back,<br/>look back, beam"]
-  set -->|targets| tags["Visor tags (tap = kill)<br/>world.targets: Tab"]
+  set -->|targets| tags["Visor tags (tap = sudo kill)<br/>world.targets: Tab"]
 ```
 
 - The pack starts at `HUSKS.opening` and grows. Each chaser killed buys time before the grab;
   with none left they cannot catch you. `cd` never needs a kill.
-- The **power glove**: taken at IRIS's counter, else VESPER hands it over. No hand is ever
-  drawn: only its beam, in the visor (a 3D cone is invisible seen end on).
+- The **power glove** carries UPTIME's **sudo grant** (owner, 2026-12-09): turned in for at the
+  counter, else VESPER grants it at `turned`. No hand is ever drawn: only its beam, in the visor
+  (a 3D cone is invisible seen end on).
+- `sudo pkill husk` (or `killall`) then re-authenticates for `HUSKS.cooldown` seconds of wall
+  clock, not the slowed world's (`Processes.step(dt, real)`). `sudo kill <pid>` is never held.
+- The fall's lash wants `sudo kill -9 lash`; the bare form counts too (4 s to type).
 - **Choosing a way (owner, 2026-12-07):** while ways are offered the world runs slow
   (`PACE.choosing`), the view darkens cold (`Visor`) and sound muffles (owner, 2026-12-08: it
   must be felt), each way has a crosshair (`WAY_AIMS`, the `aims` of the visor; off the
@@ -152,7 +161,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  build["train builds round you,<br/>people aboard"] --> town["to the window:<br/>town below"] --> city["city rises far off,<br/>line bends"] --> tunnel["tunnel: back<br/>into the car"] --> stop["IRIS-MAE"]
+  build["train builds round you,<br/>people aboard"] --> town["to the window:<br/>town below"] --> city["city rises far off,<br/>line bends"] --> tunnel["tunnel: back<br/>into the car"] --> stop["RESUME-MAE"]
 ```
 
 - The head is scripted (`rideGaze`/`RIDE_LOOKS` in `stands.ts`). The warp hides the first 3 s.
@@ -176,8 +185,9 @@ flowchart LR
   `CityRealm.raise`), not by the arrival's build; a test keeps it unfinished when first looked at.
 - `landmarks.ts` hides a clock tree, register file (x0 dark), five-stage pipeline, systolic array,
   caches, disk, gates, and "HELLO, WORLD" in ASCII lamps along the quay. Never name them on screen.
-- The conductor: `announces` on a beat (`script.ts`) → `StorySnapshot.announcement` →
-  `Conductor.svelte`; its blips are `conductor.spoke`.
+- The conductor: `announces` on a beat (`script.ts`) → `Story.announce` sends each once, at its
+  moment, as a `conductor` call (`message`), drawn and voiced by the avatar system
+  ([face](face.md)). There is no separate conductor box.
 
 ## After (`visit/later/`)
 

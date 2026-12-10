@@ -1,5 +1,5 @@
 /**
- * IRIS from inside, drawn in the city: its room is built into the arcade's building on the
+ * UPTIME from inside, drawn in the city: its room is built into the arcade's building on the
  * street (the frame says where), so you walk in and out of it with no change of world. It
  * never turns: the anger lives outside. The feet are walked by whoever hosts the world.
  */

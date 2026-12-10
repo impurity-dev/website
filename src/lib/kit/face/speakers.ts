@@ -9,7 +9,9 @@ export const VOICES: Record<string, Voice> = {
 	overrun: { pitch: 0.5, every: 1 },
 	// low and slow: every syllable lands
 	watcher: { pitch: 0.32, every: 1 },
-	attendant: { pitch: 1.55, every: 3 }
+	attendant: { pitch: 1.55, every: 3 },
+	// a station voice: level, a little low, every third syllable
+	conductor: { pitch: 0.95, every: 3 }
 };
 
 export const DEFAULT_VOICE: Voice = { pitch: 1, every: 2 };

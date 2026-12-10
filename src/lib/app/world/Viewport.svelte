@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { Messaging } from '../messages';
-	import { EntryController, type Visor as Sees } from './entry';
+	import { EntryController, type Visor as Sees, type WristListener } from './entry';
 	import Visor from './Visor.svelte';
 	import type { PlacedMarker } from '$lib/engine/scene/realm';
 	import { Record } from '$lib/visit/city/places/ui';
@@ -20,8 +20,8 @@
 		/** Play the arrival cinematic. */
 		intro?: boolean;
 		onintroend?: () => void;
-		/** Where the wrist deck's screen is on the view, as it moves. */
-		onwrist?: (at: string | undefined) => void;
+		/** Where the wrist deck's screen is on the view, as it moves, and whether it is on. */
+		onwrist?: WristListener;
 		/** Changes with a jump, so a cinematic jumped to again plays from the top. */
 		visit?: number;
 		/** Who on the crew channel is talking. */
@@ -98,7 +98,7 @@
 
 	/** Labels on the things in view, and the file open for reading. */
 	let markers = $state<PlacedMarker[]>([]);
-	let sees = $state<Sees>({ heading: 0, lock: undefined, aims: [], tags: [] });
+	let sees = $state<Sees>({ heading: 0, lock: undefined, aims: [], tags: [], beams: [] });
 	let reading = $state<string | undefined>(undefined);
 	/** The world is running slow (choosing a way in the chase). */
 	let slowed = $state(false);
@@ -187,7 +187,7 @@
 					onIntro: (overlay) => (staging = overlay),
 					onMarkers: (placed) => (markers = placed),
 					onVisor: (visor) => (sees = visor),
-					onWrist: (at) => onwrist?.(at),
+					onWrist: (at, power) => onwrist?.(at, power),
 					watch: watcher.snapshot
 				});
 				manager = new ViewportManager({ engine, messages, scene, controller, atmosphere });
@@ -222,7 +222,7 @@
 		<Visor
 			{sees}
 			{slowed}
-			onkill={(pid) => commands.dispatch('shell.run', { command: `kill ${pid}` })}
+			onkill={(pid) => commands.dispatch('shell.run', { command: `sudo kill ${pid}` })}
 		/>
 		<!-- on top of the world, under the wipe between places -->
 		<WorldLabels

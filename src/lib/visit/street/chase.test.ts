@@ -6,7 +6,7 @@ import { RUN_WAYS, standAt } from './stands';
 import { GATE, HALF, PASSAGES, QUARTER, STANDS, streetPoint, TRAIN, WRECK } from './street';
 
 describe('the chase', () => {
-	it('starts where you stand out of IRIS, and each leg starts where the last came out', () => {
+	it('starts where you stand out of UPTIME, and each leg starts where the last came out', () => {
 		expect(LEGS[0].from).toEqual([0, STANDS.out]);
 		for (let i = 1; i < LEGS.length; i++) expect(LEGS[i].from).toEqual(LEGS[i - 1].to);
 		expect(LEGS.at(-1)!.to).toEqual(CHASE_EDGE);

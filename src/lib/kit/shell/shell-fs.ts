@@ -20,6 +20,7 @@ import {
 import { getLocation, HUB_ID, locationPath } from '$lib/content/locations';
 import type { Command, Terminal } from './terminal';
 import type { NavigationState } from './commands';
+import { denied, GRANT, NOT_GRANTED, notInSudoers, elevate, type Learnable } from './sudo';
 
 /** What the shell can see of, and do to, the running system and the world around it. */
 export type SystemHost = {
@@ -46,6 +47,10 @@ export type SystemHost = {
 	watching: () => string;
 	/** Something loud happened: the Watcher may come to look. */
 	provoke: () => void;
+	/** Whether sudo has been granted yet (UPTIME's counter, in the opening). None: it always has. */
+	sudoer?: () => boolean;
+	/** Whether a command the street's stall or bar teaches is known yet. None: all are. */
+	knows?: (name: Learnable) => boolean;
 	open: (href: string) => void;
 	/** Show the terminal's log, or fold it away; the prompt always stays. */
 	log?: (shown: boolean) => void;
@@ -83,6 +88,8 @@ const exitOf = (arg: string | undefined) => EXIT_PATH.exec(arg ?? '')?.[1] as Ex
 export const WATCHER_PID = 1;
 export const DRONE_PID = 101;
 export const SERVICE_PID = 201;
+/** Your own processes: the shell you type in, the glove, the command running. */
+export const OWN_PID = 7001;
 /** Most lines `grep` prints. */
 const GREP_LIMIT = 24;
 
@@ -212,11 +219,28 @@ export const createFsCommands = (
 			'Search inside every file under a path.',
 			'In the world: matches nearby light up.'
 		],
-		ps: ['ps', 'List what is running, including what is hunting you.'],
+		ps: [
+			'ps   sudo ps aux',
+			'List what is running. Without sudo, only your own; sudo ps aux shows everything,',
+			'including what is hunting you.'
+		],
+		sudo: [
+			'sudo <command>',
+			"Run a command as root. A just-in-time grant from UPTIME's counter, carried in the glove.",
+			`Scope: ${GRANT.scope.join(', ')}. After pkill the window closes, and re-authenticates.`
+		],
+		pkill: [
+			'sudo pkill <name>',
+			'Stop every process of a name at once: sudo pkill husk. The grant needs a moment after.'
+		],
+		pstree: [
+			'pstree',
+			'What is running, as the tree of what started it. Learned over a bowl of noodles.'
+		],
 		kill: [
-			'kill <pid | name>',
-			'Stop a process. Drones and services restart after a while.',
-			'When the city has made processes of its people: kill <pid>, or killall husk.',
+			'sudo kill <pid | name>',
+			'Stop a process (it needs sudo). Drones and services restart after a while.',
+			'When the city has made processes of its people: sudo kill <pid>, or sudo pkill husk.',
 			'In the world: a drone falls, or a service goes dark and traffic reroutes.',
 			'A gate still opens while its service is down. The Watcher in the Rain notices.'
 		],
@@ -267,7 +291,8 @@ export const createFsCommands = (
 		top: [
 			'top',
 			'Every machine, busiest first: its state (ok, slow, cordoned, unheard, DOWN), the messages a second it',
-			'is taking, whether it leads its group, and the job it is making. The pods show the same in the city.'
+			'is taking, whether it leads its group, and the job it is making. The pods show the same in the city.',
+			'Learned over an espresso on the street: there, what is running, busiest first.'
 		],
 		logs: [
 			'logs [machine]',
@@ -296,7 +321,105 @@ export const createFsCommands = (
 		reply.said.forEach((line) => terminal.print(line));
 	};
 
-	return {
+	/** Whether the command now running was asked for with sudo. */
+	let asRoot = false;
+	/** Whether sudo may be used here and now. */
+	const sudoer = () => host.sudoer?.() ?? true;
+
+	/** Every process the shell can see: yours, the world's, the Watcher's drones, the city's services. */
+	const everything = () => [
+		{ pid: WATCHER_PID, name: 'watcher', state: host.watching(), parent: '?' },
+		...(host.processes?.() ?? []).map((p) => ({ ...p, parent: '?' })),
+		...host.drones().map((down, i) => ({
+			pid: DRONE_PID + i,
+			name: `drone.${i}`,
+			state: down > 0 ? `down, restarts in ${Math.ceil(down)}s` : 'flying',
+			parent: 'watcher'
+		})),
+		...host.services().map((down, i) => ({
+			pid: SERVICE_PID + i,
+			name: `svc.${host.serviceNames[i]}`,
+			state: down > 0 ? `down, restarts in ${Math.ceil(down)}s` : 'serving',
+			parent: 'cluster'
+		}))
+	];
+
+	/** Your own processes: the shell, the glove once it holds the grant, and what is running now. */
+	const yours = (running: string) => [
+		{ pid: OWN_PID, name: 'bash', state: 'you' },
+		...(sudoer() ? [{ pid: OWN_PID + 1, name: 'glove.sudo', state: 'armed' }] : []),
+		{ pid: OWN_PID + 2, name: running, state: 'running' }
+	];
+
+	/** A command the street teaches, not learned yet: as a shell says of one it has never heard of. */
+	const unknown = (name: Learnable) => {
+		if (host.knows?.(name) ?? true) return false;
+		terminal.error(`${name}: command not found`);
+		terminal.print(
+			name === 'top' ? '(the espresso bar is open: drink)' : '(the noodle stall is open: eat)'
+		);
+		return true;
+	};
+
+	/** `pkill`/`killall`: every drone or service whose name holds the pattern; the Watcher never. */
+	const killByName = (name: string, pattern: string) => {
+		if (!asRoot) {
+			const { error, hint } = denied(name, pattern);
+			terminal.error(error);
+			terminal.print(hint);
+			return;
+		}
+		if ('watcher'.includes(pattern)) {
+			terminal.error(notInSudoers('watcher'));
+			host.provoke();
+			return;
+		}
+		const drones = host.drones().flatMap((_, i) => (`drone.${i}`.includes(pattern) ? [i] : []));
+		const services = host.serviceNames.flatMap((id, i) =>
+			`svc.${id}`.includes(pattern) ? [i] : []
+		);
+		const killed = [
+			...drones.filter((i) => host.killDrone(i)).map((i) => `drone.${i}`),
+			...services.filter((i) => host.killService(i)).map((i) => `svc.${host.serviceNames[i]}`)
+		];
+		if (!killed.length) {
+			terminal.error(`${name}: ${pattern}: no process found`);
+			return;
+		}
+		terminal.print(
+			`${name}: ${killed.length} terminated: ${killed.join(', ')}. they restart on their own.`
+		);
+		host.provoke();
+	};
+
+	const commands: Record<string, Command> = {
+		sudo: {
+			desc: 'run a command as root: sudo <command>',
+			parse: (args) => {
+				const { name } = elevate(['sudo', ...args].join(' '));
+				if (!name) return fail('usage: sudo <command>');
+				if (!Object.hasOwn(commands, name) || name === 'sudo')
+					return fail(`sudo: ${name}: command not found`);
+				return ok(args);
+			},
+			run: (args) => {
+				if (!sudoer()) {
+					terminal.error(NOT_GRANTED.error);
+					terminal.print(NOT_GRANTED.hint);
+					return;
+				}
+				const { name, args: rest } = elevate(['sudo', ...args].join(' '));
+				const command = commands[name];
+				const parsed = command.parse(rest);
+				if (!parsed.ok) return terminal.error(parsed.error);
+				asRoot = true;
+				try {
+					command.run(rest);
+				} finally {
+					asRoot = false;
+				}
+			}
+		},
 		pwd: {
 			desc: 'print where you are',
 			parse: ok,
@@ -487,48 +610,89 @@ export const createFsCommands = (
 			}
 		},
 		ps: {
-			desc: 'what is running',
+			desc: 'what is running: ps (yours), sudo ps aux (everything)',
 			parse: ok,
 			run: () => {
 				const row = (pid: number, name: string, status: string) =>
 					terminal.print(`${String(pid).padEnd(6)}${name.padEnd(16)}${status}`);
 				terminal.print('PID   PROCESS         STATE');
-				row(WATCHER_PID, 'watcher', host.watching());
-				for (const p of host.processes?.() ?? []) row(p.pid, p.name, p.state);
-				host
-					.drones()
-					.forEach((down, i) =>
-						row(
-							DRONE_PID + i,
-							`drone.${i}`,
-							down > 0 ? `down, restarts in ${Math.ceil(down)}s` : 'flying'
-						)
-					);
-				host
-					.services()
-					.forEach((down, i) =>
-						row(
-							SERVICE_PID + i,
-							`svc.${host.serviceNames[i]}`,
-							down > 0 ? `down, restarts in ${Math.ceil(down)}s` : 'serving'
-						)
-					);
+				if (!asRoot) {
+					for (const p of yours('ps')) row(p.pid, p.name, p.state);
+					terminal.print("(only your own. sudo ps aux shows everyone's)");
+					return;
+				}
+				for (const p of everything()) row(p.pid, p.name, p.state);
 				const place = getLocation(state.cwd);
 				if (state.cwd !== HUB_ID && place) terminal.print(`(you are inside ${place.title})`);
 			}
 		},
+		pstree: {
+			desc: 'what is running, as a tree of what started it',
+			parse: ok,
+			run: () => {
+				if (unknown('pstree')) return;
+				const all = everything();
+				/** One parent and what it started, drawn as pstree draws them. */
+				const branch = (parent: string, children: readonly { pid: number; name: string }[]) =>
+					children.forEach((p, i) => {
+						const last = i === children.length - 1;
+						const head =
+							i === 0
+								? `${parent}─${children.length > 1 ? '┬' : '─'}─`
+								: `${' '.repeat(parent.length + 1)}${last ? '└' : '├'}─`;
+						terminal.print(`${head}${p.name}(${p.pid})`);
+					});
+				for (const parent of new Set(all.map((p) => p.parent)))
+					branch(
+						parent,
+						all.filter((p) => p.parent === parent)
+					);
+				const [shell, ...own] = yours('pstree');
+				branch(`${shell.name}(${shell.pid})`, own);
+			}
+		},
+		top: {
+			desc: 'what is running, busiest first',
+			parse: ok,
+			run: () => {
+				if (unknown('top')) return;
+				const load = (state: string) =>
+					state.startsWith('down')
+						? 0
+						: state === 'after you'
+							? 99.9
+							: state === 'flying'
+								? 12.4
+								: 3.1;
+				const all = everything()
+					.map((p) => ({ ...p, cpu: p.pid === WATCHER_PID ? 100 : load(p.state) }))
+					.sort((a, b) => b.cpu - a.cpu || a.pid - b.pid);
+				terminal.print(`top - ${all.length} tasks, ${all.filter((p) => p.cpu > 0).length} running`);
+				terminal.print('PID   %CPU   PROCESS         STATE');
+				for (const p of all)
+					terminal.print(
+						`${String(p.pid).padEnd(6)}${p.cpu.toFixed(1).padStart(5)}  ${p.name.padEnd(16)}${p.state}`
+					);
+			}
+		},
 		kill: {
-			desc: 'stop a process: kill <pid|name>',
+			desc: 'stop a process: sudo kill <pid|name>',
 			parse: (args) => {
 				const { rest } = flags(args);
-				return rest.length === 1 ? ok(args) : fail('usage: kill <pid | name>   (see ps)');
+				return rest.length === 1
+					? ok(args)
+					: fail('usage: sudo kill <pid | name>   (see sudo ps aux)');
 			},
 			run: (args) => {
 				const target = flags(args).rest[0].toLowerCase();
+				if (!asRoot) {
+					const { error, hint } = denied('kill', target);
+					terminal.error(error);
+					terminal.print(hint);
+					return;
+				}
 				if (target === 'watcher' || target === String(WATCHER_PID)) {
-					terminal.error(
-						'kill: watcher: operation not permitted. it felt you try, and it will remember.'
-					);
+					terminal.error(notInSudoers('watcher'));
 					host.provoke();
 					return;
 				}
@@ -554,7 +718,7 @@ export const createFsCommands = (
 					(_, k) => target === `drone.${k}` || target === String(DRONE_PID + k)
 				);
 				if (i < 0) {
-					terminal.error(`kill: ${target}: no such process (see ps)`);
+					terminal.error(`kill: ${target}: no such process (see sudo ps aux)`);
 					return;
 				}
 				if (!host.killDrone(i)) {
@@ -566,6 +730,24 @@ export const createFsCommands = (
 				);
 				host.provoke();
 			}
+		},
+		pkill: {
+			desc: 'stop every process of a name: sudo pkill <name>',
+			parse: (args) => {
+				const { rest } = flags(args);
+				return rest.length === 1 ? ok(args) : fail('usage: sudo pkill <name>   (see sudo ps aux)');
+			},
+			run: (args) => killByName('pkill', flags(args).rest[0].toLowerCase())
+		},
+		killall: {
+			desc: 'stop every process of a name: sudo killall <name>',
+			parse: (args) => {
+				const { rest } = flags(args);
+				return rest.length === 1
+					? ok(args)
+					: fail('usage: sudo killall <name>   (see sudo ps aux)');
+			},
+			run: (args) => killByName('killall', flags(args).rest[0].toLowerCase())
 		},
 		man: {
 			desc: 'how a command works: man <command>',
@@ -606,4 +788,5 @@ export const createFsCommands = (
 				host.history().forEach((line, i) => terminal.print(`${String(i + 1).padStart(4)}  ${line}`))
 		}
 	};
+	return commands;
 };

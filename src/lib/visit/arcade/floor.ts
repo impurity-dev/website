@@ -11,7 +11,8 @@ import { Machine, type Part, type StateDef } from '$lib/core/machine';
 import { RESUME } from '$lib/content/resume';
 import { Explorer, type Response } from '$lib/kit/explore';
 import { Puzzle } from '$lib/kit/puzzle';
-import type { Floor } from './acts';
+import { grant, type Floor } from './acts';
+import { TICKET_FACTS } from './facts';
 import { LESSON_IDS, LESSONS, learned, type LessonId, type Progress } from './lessons';
 import { hiddenIn } from './hidden';
 import { ARCADE } from './place';
@@ -40,8 +41,8 @@ export type Vote = { phrase: string; left: number | undefined };
 export type Taught =
 	/** The attendant: a lesson on offer, or a step of it. */
 	| { type: 'speak'; say: string }
-	/** A lesson done: the attendant's word, and a ticket. */
-	| { type: 'cleared'; lesson: LessonId; say: string; tickets: number }
+	/** A lesson done: the attendant's word, and a ticket printed with a fact of the owner's. */
+	| { type: 'cleared'; lesson: LessonId; say: string; tickets: number; fact: string }
 	/** Lines of the floor's own (a hint, QUORUM's vote). */
 	| { type: 'said'; lines: string[]; error?: string }
 	/** Something a little too knowing, seen (`tells.ts`). */
@@ -80,7 +81,7 @@ export class ArcadeFloor implements Part {
 	private glimpsed = new Map<Tell, Lessoned>();
 	/** How often each thing has been looked at. */
 	private looks = new Map<string, number>();
-	/** Who the visitor is (the scan's alias), for what IRIS prints. */
+	/** Who the visitor is (the scan's alias), for what UPTIME prints. */
 	private alias = 'GUEST';
 	/** Seconds since the visitor last typed, and lines in a row the room could not follow. */
 	private quiet = 0;
@@ -156,7 +157,7 @@ export class ArcadeFloor implements Part {
 
 	facing = (line: string) => this.room.facing(line);
 
-	/** The visitor's alias, from the scan: IRIS knows it. */
+	/** The visitor's alias, from the scan: UPTIME knows it. */
 	call = (alias: string) => {
 		this.alias = alias.toUpperCase();
 	};
@@ -192,6 +193,12 @@ export class ArcadeFloor implements Part {
 	};
 
 	path = () => [...this.room.path(), ...this.lessons.path()];
+
+	/** UPTIME's grant written into the glove, as if the tickets had been turned in (VESPER's handover). */
+	grant = () => {
+		const outcome = grant(this.room.state);
+		if (outcome.state) this.room.adjust(() => outcome.state!);
+	};
 
 	/** QUORUM's vote, while it waits for one. */
 	get voting(): Vote | undefined {
@@ -299,7 +306,7 @@ export class ArcadeFloor implements Part {
 
 	/**
 	 * After a line the room took: a tell, if this moment sets one off (once each, at most one
-	 * while a lesson is on offer); a thing looked at again; your name where IRIS prints it.
+	 * while a lesson is on offer); a thing looked at again; your name where UPTIME prints it.
 	 */
 	private notice = (moment: { name: string; args: string[]; spot: Spot; walked: boolean }) => {
 		const lesson = this.lessons.state;
@@ -399,9 +406,9 @@ export class ArcadeFloor implements Part {
 		if (lesson !== 'done')
 			return this.say(`Can I help? ${this.puzzles[lesson].say() ?? ''}`.trim());
 		this.say(
-			this.state.tickets >= 3
-				? 'All done? The prizes are on the shelf: take prizes, and hand over three tickets.'
-				: 'Help yourself. Free play all night.'
+			this.state.carried.includes('sudo')
+				? 'Help yourself. Free play all night.'
+				: 'All done? Feed your tickets into the slot: use slot. Access is granted just in time.'
 		);
 	};
 
@@ -420,8 +427,9 @@ export class ArcadeFloor implements Part {
 		if (this.cleared.has(id)) return;
 		this.cleared.add(id);
 		this.puzzles[id].solve();
-		this.room.adjust((s) => ({ ...s, tickets: s.tickets + 1 }));
-		this.teach({ type: 'cleared', lesson: id, say, tickets: this.state.tickets });
+		const fact = TICKET_FACTS[id];
+		this.room.adjust((s) => ({ ...s, tickets: s.tickets + 1, stubs: [...s.stubs, fact] }));
+		this.teach({ type: 'cleared', lesson: id, say, tickets: this.state.stubs.length, fact });
 		this.lessons.send({ type: 'check' });
 	};
 

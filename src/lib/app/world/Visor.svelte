@@ -75,19 +75,17 @@
 	{/if}
 </div>
 
-<!-- the power glove's beam: out of the lower right (no hand is ever seen) to what it takes -->
-{#if sees.beam}
-	{#key sees.beam.id}
-		<div class="shot" aria-hidden="true">
-			<svg viewBox="0 0 100 100" preserveAspectRatio="none">
-				{#each ['glow', 'core'] as layer (layer)}
-					<line class={layer} x1="84" y1="102" x2={sees.beam.x} y2={sees.beam.y} />
-				{/each}
-			</svg>
-			<i style:left="{sees.beam.x}%" style:top="{sees.beam.y}%"></i>
-		</div>
-	{/key}
-{/if}
+<!-- the deck's shot: out of the emitter on your left arm to what it takes -->
+{#each sees.beams as beam (beam.id)}
+	<div class="shot" aria-hidden="true">
+		<svg viewBox="0 0 100 100" preserveAspectRatio="none">
+			{#each ['glow', 'core'] as layer (layer)}
+				<line class={layer} x1={beam.from[0]} y1={beam.from[1]} x2={beam.x} y2={beam.y} />
+			{/each}
+		</svg>
+		<i style:left="{beam.x}%" style:top="{beam.y}%"></i>
+	</div>
+{/each}
 
 <!-- the processes in sight, each under its PID: a tap kills it, as typing it would -->
 <div class="tags">
@@ -121,12 +119,12 @@
 		stroke-linecap: round;
 	}
 	.shot .glow {
-		stroke: rgb(60 220 255 / 0.55);
+		stroke: rgb(74 242 161 / 0.55);
 		stroke-width: 16px;
-		filter: drop-shadow(0 0 10px #3cdcff);
+		filter: drop-shadow(0 0 10px #4af2a1);
 	}
 	.shot .core {
-		stroke: #eaffff;
+		stroke: #eafff4;
 		stroke-width: 4px;
 	}
 	/* where it lands */
@@ -136,7 +134,7 @@
 		height: 7rem;
 		transform: translate(-50%, -50%);
 		border-radius: 50%;
-		background: radial-gradient(circle, #fff 0 8%, rgb(90 235 255 / 0.8) 18%, transparent 65%);
+		background: radial-gradient(circle, #fff 0 8%, rgb(74 242 161 / 0.8) 18%, transparent 65%);
 	}
 	@keyframes shot-fade {
 		40% {

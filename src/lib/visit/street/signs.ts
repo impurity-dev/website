@@ -141,11 +141,12 @@ export const SIGNS: readonly Sign[] = [
 		tone: 'white'
 	},
 	{
-		id: 'iris',
-		text: 'IRIS',
+		id: 'uptime',
+		text: 'UPTIME',
 		vertical: false,
 		at: streetPoint(ARCADE.s - 1, 0, FLOOR + ARCADE.door.high + 9),
-		size: 5,
+		// six letters in the room four had: the same width as before
+		size: 3.4,
 		tone: 'cyan'
 	},
 	{
@@ -176,7 +177,7 @@ export const SIGNS: readonly Sign[] = [
 	// the station's name, on its canopy over the street, and on the screen over your door
 	{
 		id: 'station-jp',
-		text: 'アイリス前',
+		text: 'レジュメ前',
 		vertical: false,
 		at: streetPoint(RAIL.s - TRAIN.half - 3, 0, TRAIN_FLOOR + 13),
 		size: 1.6,
@@ -185,7 +186,7 @@ export const SIGNS: readonly Sign[] = [
 	},
 	{
 		id: 'station',
-		text: 'IRIS-MAE',
+		text: 'RESUME-MAE',
 		vertical: false,
 		at: streetPoint(RAIL.s - TRAIN.half - 3, 0, TRAIN_FLOOR + 11.4),
 		size: 0.8,
@@ -194,7 +195,7 @@ export const SIGNS: readonly Sign[] = [
 	},
 	{
 		id: 'next',
-		text: '次は アイリス前 · NEXT IRIS-MAE',
+		text: '次は レジュメ前 · NEXT RESUME-MAE',
 		vertical: false,
 		at: streetPoint(RAIL.s - TRAIN.half + 1.2, YOUR_DOOR + STOP, TRAIN_FLOOR + 11.25),
 		size: 0.35,
@@ -202,11 +203,11 @@ export const SIGNS: readonly Sign[] = [
 		on: 'train'
 	},
 	{
-		id: 'iris-jp',
-		text: 'アイリス',
+		id: 'uptime-jp',
+		text: 'アップタイム',
 		vertical: true,
 		at: streetPoint(ARCADE.s - 1, -(ARCADE.door.half + 8), FLOOR + 40),
-		size: 5,
+		size: 3.4,
 		tone: 'magenta',
 		flicker: 'now-and-then'
 	}

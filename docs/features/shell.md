@@ -10,7 +10,7 @@ flowchart LR
   mgr -->|"Confirm pending"| yn["y/N"]
   mgr --> cmds["createCommands<br/>kit/shell/commands.ts"]
   cmds --> fs["content/fs.ts tree"]
-  cmds -->|SystemHost| host["shell.viewed, shell.pinged,<br/>processes, drones (ps, kill)"]
+  cmds -->|SystemHost| host["shell.viewed, shell.pinged,<br/>processes, drones (sudo ps, sudo kill)"]
   cmds -->|navigate| world["world.travel"]
 ```
 
@@ -35,8 +35,21 @@ flowchart LR
   shared with the manager). Any answer but `y`/`yes` drops it and runs as a command.
 - A new command needs a `man` entry if non-obvious, and a place in the opening's `HARMLESS` or
   `BLOCKED` list.
-- While the city's people are processes (`husk`), the opening takes `kill` and `killall` itself
-  ([opening](opening.md)); `ps` lists them through `SystemHost.processes`.
+- While the city's people are processes (`husk`), the opening takes `kill`, `pkill` and `killall`
+  itself ([opening](opening.md)); `sudo ps aux` lists them through `SystemHost.processes`.
+
+## sudo, and what the street teaches (owner, 2026-12-09)
+
+- `sudo.ts` (pure, shared with the opening): `elevate` strips `sudo` and its flags; `denied`,
+  `notInSudoers`, `reauth` are the words. `sudo <cmd>` re-runs a command of `shell-fs.ts` as root.
+- `sudo pkill <name>` / `sudo killall <name>` take down every drone or service matching it.
+- `ps` shows only your own (`bash`, `glove.sudo`); `sudo ps aux` shows everything. `kill` without
+  sudo is `Operation not permitted`. `sudo kill watcher`: not in the sudoers file, and provokes.
+- `SystemHost.sudoer`: false in the opening until UPTIME grants it. `SystemHost.knows`: `pstree`
+  (the noodle stall) and `top` (the espresso bar) are `command not found` until learned. After the
+  opening both are always true.
+- `top` in the city is the city's own (`app/game-commands.ts`); during the opening
+  `Terminal.svelte` routes it to the shell's process `top`.
 
 ## Look and handling
 

@@ -5,6 +5,7 @@
  * is only what is in it.
  */
 import type { PlaceDef, Thing } from '$lib/kit/explore';
+import { drink, eat, ESPRESSO_CARD, FED, HOURS, NOODLE_MENU, use, type Fed } from './menu';
 
 export const SPOTS = ['mouth', 'stall', 'cafe', 'alley', 'backalley', 'door'] as const;
 export type Spot = (typeof SPOTS)[number];
@@ -54,22 +55,16 @@ const THINGS: readonly Thing<Spot>[] = [
 		spot: 'stall',
 		aim: 'stall',
 		look: 'the stall’s menu, chalked on a board under the awning.',
-		text: [
-			'NOODLES · OPEN LATE',
-			'shoyu · miso · black garlic',
-			"on the regulars' board, one tab: 11408 bowls, all paid"
-		]
+		text: NOODLE_MENU,
+		verb: 'eat'
 	},
 	{
 		id: 'espresso.txt',
 		spot: 'cafe',
 		aim: 'cafe',
 		look: 'the espresso bar’s card, in a brass stand on the counter.',
-		text: [
-			'CAFFÈ NOTTURNO · SINCE BEFORE THE RAIN',
-			'ristretto · espresso · macchiato · cappuccino · affogato',
-			'pulled once. no retries.'
-		]
+		text: ESPRESSO_CARD,
+		verb: 'drink'
 	},
 	{
 		id: 'wall.txt',
@@ -98,16 +93,16 @@ const THINGS: readonly Thing<Spot>[] = [
 		aim: 'door',
 		look: 'the hours, on a brass plate by the doors.',
 		text: [
-			'IRIS · AMUSEMENTS',
-			'HOURS: ALWAYS OPEN',
+			'UPTIME · AMUSEMENTS',
+			HOURS,
 			'scratched into the frame: M. KAY WAS HERE',
 			'under it, deeper: DO NOT LOOK UP'
 		]
 	},
 	{
 		id: 'arcade',
-		names: ['iris'],
-		look: 'IRIS. the whole front is light: cabinets glowing behind the glass, a jingle leaking out.'
+		names: ['uptime'],
+		look: 'UPTIME. the whole front is light: cabinets glowing behind the glass, a jingle leaking out.'
 	},
 	{
 		id: 'signs',
@@ -133,12 +128,14 @@ const THINGS: readonly Thing<Spot>[] = [
 	{
 		id: 'cook',
 		spot: 'stall',
-		look: 'the cook ladles broth without looking up. the steam takes the light from every sign.'
+		look: 'the cook keeps eight pots going and none of them waits on another. the steam takes the light from every sign.',
+		verb: 'eat'
 	},
 	{
 		id: 'barista',
 		spot: 'cafe',
-		look: 'the barista knocks out the grounds and levels the next dose, in no hurry at all.'
+		look: 'the barista knocks out the grounds and levels the next dose, timing every shot, in no hurry at all.',
+		verb: 'drink'
 	},
 	{
 		id: 'machine',
@@ -162,7 +159,7 @@ const THINGS: readonly Thing<Spot>[] = [
 	}
 ];
 
-export const STREET: PlaceDef<Spot> = {
+export const STREET: PlaceDef<Spot, Fed> = {
 	id: 'street',
 	root: '/mnt/street',
 	spots: SPOTS,
@@ -184,7 +181,7 @@ export const STREET: PlaceDef<Spot> = {
 			'an alley with no light in it at all. three steps in, there is nothing. your eyes keep trying, and then something far back blinks.',
 		backalley:
 			'a back alley, dripping. at its end a door with a light on behind it, and no handle on this side.',
-		door: 'IRIS’s glass doors, warm light behind them and a jingle leaking out.'
+		door: 'UPTIME’s glass doors, warm light behind them and a jingle leaking out.'
 	},
 	things: THINGS,
 	aliases: {
@@ -198,7 +195,7 @@ export const STREET: PlaceDef<Spot> = {
 	},
 	ways: [
 		{
-			words: ['arcade', 'iris'],
+			words: ['arcade', 'uptime'],
 			from: 'door',
 			to: 'enter',
 			line: 'the glass doors slide open. warm air, and music.',
@@ -210,13 +207,16 @@ export const STREET: PlaceDef<Spot> = {
 		error: 'no route: the street is shut at this end. (skip tutorial goes straight to the city)',
 		aim: 'shutter'
 	},
+	initial: FED,
+	acts: { eat, drink, use },
 	help: [
 		'ls            what you can make out      cat <file>   read what is here',
+		'eat           a bowl, at the stall       drink        a cup, at the espresso bar',
 		'cd <place>    walk there                 look <thing> turn your head',
 		'pwd           where you are              skip tutorial  straight to the city'
 	],
 	notes: [
-		'at the end of the street: the arcade, IRIS. it is open.',
+		'at the end of the street: the arcade, UPTIME. it is open.',
 		'behind you: a shutter down across the street. there is no other way out.'
 	],
 	firstVisit: (_, count) => UNEASE[count - 1],

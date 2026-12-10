@@ -4,6 +4,8 @@
  *
  * An arm is in its own space, in voxels, from the wrist: `x` across (the right hand's thumb is on
  * `-x`), `y` out of the back of the hand, `z` toward the fingers. Same handedness as the view.
+ * Each arm is two parts, the forearm and the hand, both from the wrist, so the hand can bend on
+ * its own; the hand is made relaxed, its fingers curled a little toward the palm.
  */
 import type { Vec3Tuple } from '../shared/math';
 
@@ -19,7 +21,16 @@ export type ArmVoxel = {
 	open: number;
 	/** Lit from within. */
 	glow: boolean;
+	/** 0 at the elbow .. 1 at the fingertips: the order it is built in, and lit in. */
+	along: number;
 };
+
+/** The two parts of an arm, each in voxels from the wrist. */
+export type ArmParts = { forearm: ArmVoxel[]; hand: ArmVoxel[] };
+
+/** Where an arm begins and ends along itself, in its units: the elbow, and past the fingertips. */
+export const ELBOW = -52;
+export const FINGERTIPS = 26;
 
 type Paint = { colour: Vec3Tuple; glow?: boolean };
 const paint = (r: number, g: number, b: number, glow = false): Paint => ({
@@ -45,7 +56,6 @@ const GLASS = paint(0.006, 0.03, 0.022);
 const GREEN = paint(0.15, 1.4, 0.7, true);
 const AMBER = paint(1.5, 0.75, 0.1, true);
 const CYAN = paint(0.12, 0.9, 1.4, true);
-const RED = paint(1.4, 0.1, 0.15, true);
 
 /** A solid: whether a voxel's middle is inside it, and what that voxel is. */
 type Solid = {
@@ -65,6 +75,13 @@ const box = (low: Vec3Tuple, high: Vec3Tuple, of: Paint, round = 0): Solid => ({
 		const dz = Math.max(low[2] + round - z, 0, z - (high[2] - round));
 		return Math.hypot(dx, dz) <= round + 1e-6 ? of : undefined;
 	}
+});
+
+/** A solid cut off square across its length, between `from` and `to`: a band, not a capsule. */
+const cut = (solid: Solid, from: number, to: number): Solid => ({
+	low: [solid.low[0], solid.low[1], Math.max(solid.low[2], from)],
+	high: [solid.high[0], solid.high[1], Math.min(solid.high[2], to)],
+	at: (p) => (p[2] < from || p[2] > to ? undefined : solid.at(p))
 });
 
 /**
@@ -98,30 +115,63 @@ const limb = (
 	};
 };
 
-/** Each finger of a right hand, from the thumb's side: where it is across, and how long. */
+/**
+ * Each finger of a right hand, from the thumb's side: where it is across, how long, and how far
+ * it curls at each joint (radians): the little finger most, as a hand at rest.
+ */
 const FINGERS = [
-	{ x: -5.4, long: 1 },
-	{ x: -1.8, long: 1.08 },
-	{ x: 1.8, long: 1 },
-	{ x: 5.4, long: 0.82 }
+	{ x: -5.4, long: 1, curl: 0.3 },
+	{ x: -1.8, long: 1.08, curl: 0.4 },
+	{ x: 1.8, long: 1, curl: 0.5 },
+	{ x: 5.4, long: 0.84, curl: 0.62 }
 ] as const;
 
-/** The sleeve, the glove and the fingers of a right arm; later solids are laid over earlier. */
+/** The sleeve and the glove's cuff of a right arm, up to the wrist. */
+const sleeve = (): Solid[] => [
+	// the coat sleeve, creased as it comes down to the wrist
+	limb([0, -1, ELBOW], [0, 0, -9], 11.5, 8, (along, around) => {
+		const crease = Math.sin(along * 38 + Math.sin(around * 2) * 1.6) > 0.86;
+		return crease || Math.abs(around - 0.5) < 0.09 ? SEAM : COAT;
+	}),
+	// its turned-back cuff, a thread of light round it
+	limb([0, 0, -12], [0, 0, -7], 8.8, 8.6, (along) =>
+		along > 0.35 && along < 0.55 ? CYAN : along > 0.85 ? STITCH : SEAM
+	),
+	// the glove at the wrist, strapped, cut square where the hand's joint takes over
+	cut(limb([0, 0, -7], [0, 0, 0], 6.6, 6.6, GLOVE, 0.75), -8, 0.5),
+	cut(limb([0, 0, -4], [0, 0, -1], 7.2, 7.2, STRAP, 0.78), -4, -1),
+	box([-2, 4, -4.5], [2, 6, -0.5], BUCKLE)
+];
+
+/** One finger from its knuckle: three bones, each turned further toward the palm. */
+const finger = (x: number, long: number, curl: number): Solid[] => {
+	const bones = [6 * long, 3.6 * long, 2.6 * long];
+	const points: Vec3Tuple[] = [[x, 0.4, 13]];
+	let angle = 0.1 + curl * 0.4;
+	for (const bone of bones) {
+		const [px, py, pz] = points.at(-1)!;
+		points.push([
+			px + (x > 4 ? 0.25 : 0),
+			py - Math.sin(angle) * bone,
+			pz + Math.cos(angle) * bone
+		]);
+		angle += curl;
+	}
+	const [knuckle, mid, last, tip] = points;
+	return [
+		limb(knuckle, mid, 1.9, 1.75, (along) => (along > 0.82 ? STITCH : GLOVE)),
+		limb(mid, last, 1.7, 1.5, SKIN),
+		limb(last, tip, 1.5, 1.2, (along, around) => (along > 0.4 && around > 0.5 ? NAIL : SKIN)),
+		// armour on the knuckle
+		box([x - 1.4, 2, 10.5], [x + 1.4, 4, 14], PLATE, 0.8)
+	];
+};
+
+/** The glove and the fingers of a right hand, from the wrist; later solids are laid over earlier. */
 const hand = (): Solid[] => {
 	const solids: Solid[] = [
-		// the coat sleeve, creased as it comes down to the wrist
-		limb([0, -1, -52], [0, 0, -9], 11.5, 8, (along, around) => {
-			const crease = Math.sin(along * 38 + Math.sin(around * 2) * 1.6) > 0.86;
-			return crease || Math.abs(around - 0.5) < 0.09 ? SEAM : COAT;
-		}),
-		// its turned-back cuff, a thread of light round it
-		limb([0, 0, -12], [0, 0, -7], 8.8, 8.6, (along) =>
-			along > 0.35 && along < 0.55 ? CYAN : along > 0.85 ? STITCH : SEAM
-		),
-		// the glove at the wrist, strapped
-		limb([0, 0, -7], [0, 0, 2], 6.6, 6.8, GLOVE, 0.75),
-		limb([0, 0, -4], [0, 0, -1], 7.2, 7.2, STRAP, 0.78),
-		box([-2, 4, -4.5], [2, 6, -0.5], BUCKLE),
+		// the wrist's joint, so the hand bends without a gap
+		limb([0, 0, -2.5], [0, 0, 2.5], 6.5, 6.6, GLOVE, 0.75),
 		// the palm, wider at the knuckles
 		limb([-2.2, 0, 2], [-3.8, 0, 12], 5, 4.4, GLOVE, 0.7),
 		limb([2.2, 0, 2], [3.8, 0, 12], 5, 4.2, GLOVE, 0.7),
@@ -131,25 +181,14 @@ const hand = (): Solid[] => {
 		box([0, 2, 2], [0.6, 3.4, 11], STITCH),
 		box([3.4, 2, 2], [4, 3.4, 11], STITCH)
 	];
-	for (const [i, { x, long }] of FINGERS.entries()) {
-		const knuckle: Vec3Tuple = [x, 0.4, 13];
-		const mid: Vec3Tuple = [x, -0.6, 13 + 6 * long];
-		const last: Vec3Tuple = [x, -3.2, 13 + 9.4 * long];
-		const tip: Vec3Tuple = [x, -6, 13 + 10.4 * long];
-		solids.push(
-			limb(knuckle, mid, 1.9, 1.75, (along) => (along > 0.82 ? STITCH : GLOVE)),
-			limb(mid, last, 1.65, 1.5, SKIN),
-			limb(last, tip, 1.5, 1.2, (along, around) => (along > 0.4 && around > 0.5 ? NAIL : SKIN)),
-			// armour on the knuckle, and a light in the first one's
-			box([x - 1.4, 2, 10.5], [x + 1.4, 4, 14], PLATE, 0.8)
-		);
-		if (i === 0) solids.push(box([x - 0.6, 4, 11.5], [x + 0.6, 4.6, 13], GREEN));
-	}
-	// the thumb, out to the side and in under
+	for (const { x, long, curl } of FINGERS) solids.push(...finger(x, long, curl));
+	// a light in the first knuckle's armour
+	solids.push(box([FINGERS[0].x - 0.6, 4, 11.5], [FINGERS[0].x + 0.6, 4.6, 13], GREEN));
+	// the thumb, out to the side, then in under toward the fingers
 	solids.push(
-		limb([-5, -1, 2], [-9.5, -2.2, 8.5], 3.2, 2.3, GLOVE),
-		limb([-9.5, -2.2, 8.5], [-10.4, -3.6, 13], 2, 1.7, SKIN),
-		limb([-10.4, -3.6, 13], [-10.2, -4.6, 16], 1.7, 1.3, (along, around) =>
+		limb([-5, -1, 2], [-9.2, -2.8, 8], 3.2, 2.3, GLOVE),
+		limb([-9.2, -2.8, 8], [-9.4, -5, 12], 2, 1.7, SKIN),
+		limb([-9.4, -5, 12], [-8.2, -6.8, 14.6], 1.7, 1.3, (along, around) =>
 			along > 0.3 && around > 0.4 ? NAIL : SKIN
 		)
 	);
@@ -157,53 +196,48 @@ const hand = (): Solid[] => {
 };
 
 /** The deck's screen on the left arm: its edges, and the height of its face. */
-export const SCREEN = { x: [-10, 10], y: 14, z: [-41, -13] } as const;
+export const SCREEN = { x: [-7.5, 7.5], y: 11, z: [-36, -15] } as const;
 
-/** The wrist deck, strapped on the back of the left forearm. */
+/** Where the deck's emitter is, on the left arm: what it fires leaves from here. */
+export const EMITTER = [0, 9.6, -8] as const;
+
+/**
+ * The wrist deck: a bracer round the back of the left forearm, its glass set almost flush in a
+ * thin bezel, a row of lamps down one side and an emitter at the hand's end of it.
+ */
 const deck = (): Solid[] => {
 	const [x0, x1] = SCREEN.x;
 	const [z0, z1] = SCREEN.z;
 	const top = SCREEN.y;
 	const solids: Solid[] = [
-		// the straps that hold it round the sleeve
-		limb([0, -0.8, -42], [0, -0.7, -38], 11.9, 11.8, STRAP),
-		limb([0, -0.3, -18], [0, -0.2, -14], 10.2, 10, STRAP),
-		// its body, a darker foot under it
-		box([x0 - 3, 6, z0 - 4], [x1 + 3, 9, z1 + 3], CASE_DARK, 3),
-		box([x0 - 2.5, 9, z0 - 3], [x1 + 2.5, top - 1, z1 + 2.5], CASE, 3),
-		// the screen, and the bezel standing round it
+		// straps either end of it, round the sleeve
+		cut(limb([0, -0.8, -45], [0, -0.7, -36], 11.7, 11.4, STRAP), -41, -38),
+		cut(limb([0, -0.3, -18], [0, -0.2, -10], 10.2, 9.9, STRAP), -15, -12.5),
+		// the bracer's plate, shaped to the arm, and its dark foot
+		box([x0 - 2.2, 6, z0 - 3], [x1 + 2.2, top - 1.4, z1 + 2.5], CASE_DARK, 2.5),
+		box([x0 - 1.6, 7, z0 - 2.4], [x1 + 1.6, top - 0.6, z1 + 1.8], CASE, 2),
+		// the glass, and a thin bezel round it
 		box([x0, top - 1, z0], [x1, top, z1], GLASS),
-		box([x0 - 2, top - 1, z0 - 2], [x0, top + 1, z1 + 2], CASE),
-		box([x1, top - 1, z0 - 2], [x1 + 2, top + 1, z1 + 2], CASE),
-		box([x0, top - 1, z0 - 2], [x1, top + 1, z0], CASE),
-		box([x0, top - 1, z1], [x1, top + 1, z1 + 2], CASE),
-		// a lit line inside the bottom edge
-		box([x1, top + 1, z0 + 2], [x1 + 1, top + 2, z1 - 2], GREEN),
-		// along the thumb's side of it: two knobs and a row of lamps
-		limb([x1 + 3, 10.5, z0 + 5], [x1 + 4, 10.5, z0 + 5], 1.6, 1.4, BRASS),
-		limb([x1 + 3, 10.5, z0 + 11], [x1 + 3.6, 10.5, z0 + 11], 1.1, 1, BRASS),
-		// on the other side: a coil of red cable back to the elbow, and an aerial
-		limb([x0 - 3.5, 8, z1], [x0 - 4.5, 10, z0 + 8], 1.2, 1.2, CABLE),
-		limb([x0 - 4.5, 10, z0 + 8], [x0 - 2, 4, z0 - 9], 1.2, 1.2, CABLE),
-		limb([x0 - 1, 11, z0 - 3], [x0 - 4, 21, z0 - 9], 0.8, 0.7, PLATE),
-		box([x0 - 5, 21, z0 - 10], [x0 - 3, 23, z0 - 8], RED)
+		box([x0 - 1, top - 1, z0 - 1], [x0, top + 0.6, z1 + 1], CASE),
+		box([x1, top - 1, z0 - 1], [x1 + 1, top + 0.6, z1 + 1], CASE),
+		box([x0, top - 1, z0 - 1], [x1, top + 0.6, z0], CASE),
+		box([x0, top - 1, z1], [x1, top + 0.6, z1 + 1], CASE),
+		box([x0 - 1, top + 0.2, z0 - 1], [x1 + 1, top + 0.6, z0 - 0.4], WORN),
+		// the emitter, on the cuff toward the hand: a short barrel, lit at its mouth
+		limb([0, 9.6, -12.5], [0, 9.6, -9.5], 2.1, 1.8, PLATE),
+		limb([0, 9.6, -9.5], [0, 9.6, -8.6], 1.5, 1.5, GREEN),
+		// a short red cable from the plate down to the sleeve
+		limb([x0 - 2, 8, z0 + 2], [x0 - 4, 4, z0 - 6], 0.9, 0.9, CABLE)
 	];
-	for (const [i, of] of [GREEN, AMBER, CYAN].entries())
-		solids.push(box([x1 + 3, 10, z1 - 7 + i * 3], [x1 + 4, 12, z1 - 5.5 + i * 3], of));
-	// grooves cut across the bezel's long edges, its worn lip, and vents in the elbow's end
-	for (let z = z0 + 2; z < z1; z += 4)
-		solids.push(box([x0 - 2, top + 0.5, z], [x0 - 0.5, top + 1.2, z + 1], CASE_DARK));
-	solids.push(
-		box([x0 - 0.6, top + 0.5, z0 - 0.6], [x0, top + 1.2, z1 + 0.6], WORN),
-		box([x0 - 0.6, top + 0.5, z0 - 0.6], [x1, top + 1.2, z0], WORN),
-		box([x0 - 0.6, top + 0.5, z1], [x1, top + 1.2, z1 + 0.6], WORN)
-	);
-	for (let x = x0 + 1; x < x1 - 1; x += 3)
-		solids.push(box([x, top - 1, z0 - 3], [x + 1.4, top - 0.2, z0 - 2], GLASS));
+	// a row of lamps down the thumb's side
+	for (const [i, of] of [GREEN, AMBER, CYAN, GREEN].entries())
+		solids.push(
+			box([x1 + 1.4, top - 1.6, z0 + 3 + i * 4], [x1 + 2.2, top - 0.6, z0 + 4.4 + i * 4], of)
+		);
 	// screws at the corners
-	for (const x of [x0 - 1.5, x1 + 0.5])
-		for (const z of [z0 - 1.5, z1 + 0.5])
-			solids.push(box([x, top + 1, z], [x + 1, top + 2, z + 1], BRASS));
+	for (const x of [x0 - 0.9, x1 - 0.1])
+		for (const z of [z0 - 0.9, z1 - 0.1])
+			solids.push(box([x, top + 0.4, z], [x + 1, top + 1, z + 1], BRASS));
 	return solids;
 };
 
@@ -247,19 +281,24 @@ const voxels = (solids: readonly Solid[]): ArmVoxel[] => {
 			at,
 			colour: of.glow ? of.colour : (of.colour.map((c) => c * grain) as Vec3Tuple),
 			open: Math.max(0, Math.min(1, (26 - round) / 14)),
-			glow: !!of.glow
+			glow: !!of.glow,
+			along: Math.max(0, Math.min(1, (at[2] - ELBOW) / (FINGERTIPS - ELBOW)))
 		});
 	}
 	return out;
 };
 
-/** One arm's voxels. The left is the right mirrored, with the deck on it. */
-export const armVoxels = (side: Side): ArmVoxel[] => {
-	if (side === 'right') return voxels(hand());
-	const mirrored = hand().map((solid): Solid => ({
-		low: [-solid.high[0], solid.low[1], solid.low[2]],
-		high: [-solid.low[0], solid.high[1], solid.high[2]],
-		at: ([x, y, z]) => solid.at([-x, y, z])
-	}));
-	return voxels([...mirrored, ...deck()]);
+const mirror = (solid: Solid): Solid => ({
+	low: [-solid.high[0], solid.low[1], solid.low[2]],
+	high: [-solid.low[0], solid.high[1], solid.high[2]],
+	at: ([x, y, z]) => solid.at([-x, y, z])
+});
+
+/** One arm's voxels, in its two parts. The left is the right mirrored, with the deck on it. */
+export const armVoxels = (side: Side): ArmParts => {
+	if (side === 'right') return { forearm: voxels(sleeve()), hand: voxels(hand()) };
+	return {
+		forearm: voxels([...sleeve().map(mirror), ...deck()]),
+		hand: voxels(hand().map(mirror))
+	};
 };

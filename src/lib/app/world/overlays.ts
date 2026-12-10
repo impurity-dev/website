@@ -70,8 +70,8 @@ export type Visor = {
 	aims: Aim[];
 	/** The processes tagged now. */
 	tags: Tag[];
-	/** The glove's beam: where on screen it lands (percent), and which shot it is. */
-	beam?: { x: number; y: number; id: number };
+	/** The deck's shots: where on screen each lands and leaves from (percent), and which it is. */
+	beams: { x: number; y: number; from: [number, number]; id: number }[];
 };
 
 /** How a way on offer is named to the head (`street:way:<word>`). */
@@ -125,9 +125,9 @@ export const aimOf = (view: View, at: Vec3Tuple, label: string, held: number): A
 };
 
 /** Where the glove's beam lands on screen (at the edge toward it, off the view). */
-const beamOf = (view: View, { at, id }: { at: Vec3Tuple; id: number }) => {
+const beamOf = (view: View, { at, id }: { at: Vec3Tuple; id: number }, from: [number, number]) => {
 	const { x, y } = aimOf(view, at, '', 0);
-	return { x, y, id };
+	return { x, y, id, from: from.map((v) => Math.round(v * 10) / 10) as [number, number] };
 };
 
 /** Calls `tell` only when what it is given differs from last time. */
@@ -175,7 +175,8 @@ export class Overlays {
 		regard,
 		aims = [],
 		targets = [],
-		shot
+		shots = [],
+		from = [84, 102]
 	}: {
 		view: View;
 		/** What a typed line has the head hold, while at rest. */
@@ -188,8 +189,10 @@ export class Overlays {
 		aims?: readonly { word: string; at: Vec3Tuple; tones?: readonly string[] }[];
 		/** The processes that may be killed, nearest first. */
 		targets?: readonly { pid: number; chaser: boolean; at: Vec3Tuple }[];
-		/** The glove's beam, while it lasts. */
-		shot?: { at: Vec3Tuple; id: number };
+		/** The deck's shots, while they last. */
+		shots?: readonly { at: Vec3Tuple; id: number }[];
+		/** Where the deck's emitter is on screen (percent): the shot leaves from it. */
+		from?: [number, number];
 	}) => {
 		const onScreen = (point: Vec3Tuple): ScreenPoint | undefined => {
 			const { at, depth } = worldToScreen(view, point);
@@ -242,7 +245,7 @@ export class Overlays {
 				tones
 			})),
 			tags: tagsOf(view, targets),
-			beam: shot && beamOf(view, shot)
+			beams: shots.map((shot) => beamOf(view, shot, from))
 		});
 	};
 }

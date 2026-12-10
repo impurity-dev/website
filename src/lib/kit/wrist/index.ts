@@ -1,8 +1,8 @@
-/** The wrist deck on the left arm: where your assistant talks to you, and the menu. */
+/** The wrist deck on the left arm: the terminal and the channel as they come, and the menu. */
 import { WristDeck } from './deck';
 
 export { KEPT, WristDeck } from './deck';
-export type { WristLine, WristPage, WristSnapshot, WristState } from './deck';
+export type { FeedEntry, Printed, WristLine, WristPage, WristSnapshot, WristState } from './deck';
 export { serveWrist } from './serve';
 export type { WristCommands, WristEvents } from './messages';
 

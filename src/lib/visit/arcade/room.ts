@@ -1,5 +1,5 @@
 /**
- * IRIS, the arcade at the end of the street: one room of spots you walk between, each with
+ * UPTIME, the arcade at the end of the street: one room of spots you walk between, each with
  * things to look at. A text adventure in the shell's words: the room is a directory, each spot
  * a directory inside it, each thing a file. Fiction about the arcade, never about the owner;
  * nothing here names what watches, and nothing says plainly that you are watched.
@@ -11,6 +11,7 @@ import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { RESUME } from '$lib/content/resume';
 import { JUKEBOX } from '$lib/kit/audio';
 import { QUORUM_CARD, SAVE_TEXT, SCORE_INITIALS } from './hidden';
+import { MIGRATING, ON_CALL, RUNBOOK } from './facts';
 import type { Thing as PlaceThing } from '$lib/kit/explore';
 import { layout, type Route } from '$lib/kit/waypoints';
 
@@ -127,7 +128,7 @@ export const THINGS: readonly Thing[] = [
 		id: 'token',
 		spot: 'change',
 		at: [-17.5, 3, 2.6],
-		look: 'a brass token, IRIS stamped on one side, a ring round a dot on the other.',
+		look: 'a brass token, UPTIME stamped on one side, a ring round a dot on the other.',
 		verb: 'take',
 		appears: true
 	},
@@ -149,7 +150,7 @@ export const THINGS: readonly Thing[] = [
 				: `${c.title}, its screen running its attract loop in big chunky pixels.`,
 		text:
 			'dead' in c
-				? ['OUT OF ORDER. DO NOT UNPLUG.']
+				? ['OUT OF ORDER. DO NOT UNPLUG.', MIGRATING]
 				: [`${c.title}  ·  FREE PLAY`, ...(c.id === 'quorum' ? [QUORUM_CARD] : [])],
 		verb: 'play',
 		keep: 'it is a cabinet the weight of a car.'
@@ -216,24 +217,33 @@ export const THINGS: readonly Thing[] = [
 		id: 'prizes',
 		spot: 'counter',
 		at: [16, 6, 0.8],
-		look: 'shelves of prizes behind the counter: plush, badges, keyrings, all with the same logo.',
-		use: 'they are behind the counter. the counter swaps them for tickets.',
-		keep: 'they are behind the counter. the counter swaps them for tickets.'
+		look: 'shelves of prizes behind the counter: plush, badges, keyrings, all with the same logo. nobody has bought one in years: the tickets go in the slot now.',
+		use: 'they are for show. the tickets go in the slot: use slot.',
+		keep: 'they are for show. the tickets go in the slot: use slot.'
+	},
+	{
+		id: 'slot',
+		names: ['ticket-slot', 'access'],
+		spot: 'counter',
+		at: [14.5, 4, 3],
+		look: 'a ticket slot set into the counter, lit amber, marked ACCESS REQUESTS.',
+		text: ['ACCESS REQUESTS', 'ONE TICKET = ONE APPROVAL', 'GRANTED JUST IN TIME'],
+		verb: 'use',
+		keep: 'it is set into the counter.'
 	},
 	{
 		id: 'attendant',
 		spot: 'counter',
 		at: [17.25, 5.5, 2.25],
-		look: 'the attendant behind the counter, sorting tickets into a tin without counting them.',
-		use: 'they nod without looking up. RING FOR SERVICE, says the bell.',
+		look: 'the attendant behind the counter, stamping access requests without reading them.',
 		keep: 'they are working.'
 	},
 	{
 		id: 'glove',
 		spot: 'counter',
 		at: [19.5, 6, 4.9],
-		look: 'power gloves on a rack on the counter: black plates, a lens in each palm holding a blue light.',
-		text: ['ONE EACH. FOR THE WAY OUT.'],
+		look: 'power gloves on a rack on the counter: black plates, a lens in each palm holding a blue light, waiting for a grant.',
+		text: ['ONE EACH. FOR THE WAY OUT.', 'LOADED AT THE SLOT.'],
 		verb: 'take',
 		keep: 'one each.'
 	},
@@ -263,6 +273,7 @@ export const THINGS: readonly Thing[] = [
 		text: [
 			'LOST: one umbrella, black',
 			'TOURNAMENT NIGHT: every night',
+			ON_CALL,
 			'please do not tap the glass'
 		],
 		verb: 'cat',
@@ -284,6 +295,16 @@ export const THINGS: readonly Thing[] = [
 		hidden: true
 	},
 	{
+		id: '.runbook',
+		spot: 'back',
+		at: [-10.5, 4.5, 56],
+		look: 'a runbook in a plastic sleeve, pinned behind the corkboard where only staff would look.',
+		text: [...RUNBOOK],
+		verb: 'cat',
+		keep: 'it is the staff’s. you put it back.',
+		hidden: true
+	},
+	{
 		id: '.save',
 		spot: 'row',
 		at: [9, 4, ROW_Z],
@@ -297,11 +318,11 @@ export const THINGS: readonly Thing[] = [
 
 /** What the claw can win, in the order it gives them. */
 export const PRIZES: readonly { id: string; look: string }[] = [
-	{ id: 'keychain', look: 'an IRIS keychain: a neon ring round a dot, on a little chain.' },
+	{ id: 'keychain', look: 'an UPTIME keychain: a neon ring round a dot, on a little chain.' },
 	{ id: 'figure', look: 'a capsule-toy figure: a little cyber-runner, one of a set of six.' },
 	{ id: 'globe', look: 'a snow globe of the street at night, rain instead of snow.' },
 	{ id: 'stickers', look: 'a sheet of SMILE! stickers: cute faces and a little camera.' },
-	{ id: 'shirt', look: 'a t-shirt folded small, IRIS · ALWAYS OPEN in chrome across it.' }
+	{ id: 'shirt', look: 'a t-shirt folded small, UPTIME · ALWAYS OPEN in chrome across it.' }
 ];
 
 /** The jukebox's tracks, by title (their music is `kit/audio/jukebox.ts`). */
@@ -315,7 +336,8 @@ export const SPOT_LOOKS: Record<Spot, string> = {
 	row: 'the cabinet aisle: PACKET RUN, QUORUM, RAINLINE, and DEEP STACK, dark.',
 	claw: 'GRAB.EXE, the claw machine, in a pool of its own light.',
 	booth: 'the photo booth, and the jukebox beside it.',
-	counter: 'the prize counter: shelves of prizes, a ticket slot and a bell.',
+	counter:
+		'the prize counter: shelves of prizes, a lit ticket slot marked ACCESS REQUESTS, and a bell.',
 	back: 'the back wall: a staff door, and a corkboard of notices.'
 };
 

@@ -82,8 +82,8 @@ const CREW_NOTES = [
 	'VESPER: the drones are just processes. think about that.'
 ];
 const ARCHIVE_NOTE = [
-	'VESPER: ps lists what is hunting you.',
-	'VESPER: kill takes a drone out of the air. it comes back, and the Watcher in the Rain hears you.'
+	'VESPER: sudo ps aux lists what is hunting you.',
+	'VESPER: sudo kill takes a drone out of the air. it comes back, and the Watcher in the Rain hears you.'
 ];
 const OLD_TRACE = ['ORIN: reading fast? grep searches every record at once. try: grep kafka /'];
 

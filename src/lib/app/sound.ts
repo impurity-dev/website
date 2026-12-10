@@ -112,7 +112,6 @@ export const directSound = (
 			if (made === 'granted') sound.setScanning(false);
 			sound.play(made);
 		}),
-		events.on('conductor.spoke', ({ sound: made }) => sound.play(made)),
 		// transmissions: a chirp as one opens, a falling one as it docks, a blip in the speaker's voice
 		events.on('comms.sounded', ({ kind, pitch }) =>
 			sound.play(kind === 'in' ? 'msgIn' : kind === 'out' ? 'msgOut' : 'blip', 0, pitch)
@@ -170,6 +169,11 @@ export const directSound = (
 			for (const cue of deed ? deedSounds(deed) : []) sound.play(cue.effect, cue.after);
 			// in the fall: an attack twisted clear of (a hit is heard as the Watcher's scare)
 			if (deed?.verb === 'dodge') sound.play('evaded');
+			// a bowl or a cup on the street: set down, and the chime of a command learned
+			if (deed?.verb === 'eat' || deed?.verb === 'drink') {
+				sound.play('pickup');
+				sound.play('cleared', 0.6);
+			}
 		}),
 		events.on('ambush.said', () => sound.play('comm')),
 		events.on('ambush.struck', ({ by }) => {

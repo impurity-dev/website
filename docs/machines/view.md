@@ -1,7 +1,8 @@
 # The view and the terminal
 
 [State machines](README.md) · `app/world/entry.ts`, `app/world/walker.ts`,
-`app/world/lifecycle.ts`, `kit/identity/phases.ts`, `kit/shell/log-view.ts`, `kit/wrist/deck.ts`
+`app/world/lifecycle.ts`, `kit/identity/phases.ts`, `kit/shell/log-view.ts`, `kit/wrist/deck.ts`,
+`engine/viewmodel/presence.ts`, `engine/viewmodel/acts.ts`
 
 ## camera
 
@@ -81,6 +82,47 @@ stateDiagram-v2
   menu --> talk : look
   talk --> lowered : away
   menu --> lowered : away
+```
+
+## arms (your arms coming into view, `engine/viewmodel/presence.ts`)
+
+Shown or hidden every frame by `ViewArms`; `done` when a stage's time is up (at once with less
+motion). A new visit (`reset`) starts again from `unseen`.
+
+```mermaid
+stateDiagram-v2
+  [*] --> unseen
+  unseen --> forming : show (whole build)
+  hidden --> forming : show (quick build)
+  forming --> booting : done
+  booting --> on : done
+  forming --> hidden : hide
+  booting --> hidden : hide
+  on --> hidden : hide
+```
+
+## arm acts (what your arms do, `engine/viewmodel/acts.ts`)
+
+Any act may cut off another (or itself, starting over); each runs its `ARM_LASTS` and is over.
+`clear` stops it at once.
+
+```mermaid
+stateDiagram-v2
+  [*] --> still
+  still --> fire : act fire (a kill)
+  still --> spray : act spray (a pkill)
+  still --> strike : act strike
+  still --> guard : act guard (a dodge)
+  still --> reel : act reel (a hit)
+  still --> reach : act reach (a take)
+  still --> work : act work (a machine)
+  fire --> still : its time
+  spray --> still : its time
+  strike --> still : its time
+  guard --> still : its time
+  reel --> still : its time
+  reach --> still : its time
+  work --> still : its time
 ```
 
 ## call (one incoming call, `visit/story/transmission.ts`)

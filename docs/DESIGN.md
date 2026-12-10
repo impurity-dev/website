@@ -14,6 +14,10 @@ flowchart LR
 - **Arms and a wrist deck (owner, 2026-12-08):** detailed voxel arms that move as you walk, as in a
   shooter; no other body. On the left one a screen where your assistant talks to you and the menu
   also is, brought up and let down by typing. Never named after another game's.
+- **They are built in (owner, 2026-12-09):** in the deck's green, not the world's cyan, then the
+  deck boots. The deck is small and set into the forearm, showing the terminal and the channel
+  (each speaker in their colour); it comes up only when asked. Hands rest low, leading ahead,
+  palms in. The arms do what is typed: `kill` fires from the deck, and they guard, reel, reach.
 - One lens per screen shape; the log never moves the view; no lean, zoom or orbit.
 - It moves only for something typed or seen happening to you; turns before walking, never jumps.
 - Typing a name turns you to it; looking at a thing offers what to type.
@@ -41,8 +45,8 @@ flowchart LR
   water. Boats only on water. The town on the way in is full of buildings, no bare ground.
 - **Weather (owner, 2026-12-08):** dark, gloomy, overcast and rainy, after Blade Runner.
 - **Fog and sound on the way in (owner, 2026-12-07):** a foggier world; the train heard running and
-  screeching to its stop; a conductor in a chat box at the top left, with an icon, "speaking" as
-  text with blips (no real voice).
+  screeching to its stop; the conductor speaks as a call in the avatar stack, like every voice
+  (owner, 2026-12-09), with no real voice.
 - **A computer for a town (owner, 2026-12-07):** the way in is structures like circuits, memory and
   computer architecture, of more varied sizes, materializing in parallel as you arrive.
 - **Built as you come to it (owner, 2026-12-07):** the far city goes up during the ride, never
@@ -55,6 +59,19 @@ flowchart LR
   - finer cubes up close, each with a chosen **material**, not noise;
   - solid, varied, cluttered, lived-in buildings with rooftops and city behind;
   - the street first, then the wards (item 1b).
+
+## The résumé you are inside (owner, 2026-12-09)
+
+- **Names are the résumé's; the Watcher is only hinted (owner, 2026-12-09).** The arcade is
+  **UPTIME** (99.99%+, ALWAYS OPEN), the station **RESUME-MAE** (レジュメ前). The eye is never a
+  name: a ring round a dot (the arcade's logo, the conductor's cap badge), 見, "these platforms
+  are watched", `iris? uptime 11408 days`.
+
+- Everything says **a distributed-systems expert**: UPTIME is a small cluster you hack, its
+  tickets are the owner's facts; the noodle stall and the espresso bar stay food and drink but
+  their menus, and what eating and drinking there leave you, are résumé.
+- The reward is DevOps-true: a just-in-time sudo grant (`ps`, `kill`, `pkill` as root), carried
+  in the power glove. Résumé words only from `content/`.
 
 ## The city means the system
 

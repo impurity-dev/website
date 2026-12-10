@@ -12,3 +12,14 @@ export { pagePalette, type PagePalette } from './palette';
 export { THEMES, type TerminalTheme, findTheme, loadTheme, saveTheme } from './themes';
 export type { ShellCommands, ShellEvents } from './messages';
 export { facingFor, type Facing } from './facing';
+export {
+	denied,
+	elevate,
+	GRANT,
+	LEARNED,
+	NOT_GRANTED,
+	notInSudoers,
+	reauth,
+	type Elevated,
+	type Learnable
+} from './sudo';

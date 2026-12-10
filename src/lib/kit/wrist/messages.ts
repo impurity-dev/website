@@ -1,4 +1,4 @@
-import type { WristPage } from './deck';
+import type { Printed, WristPage } from './deck';
 
 export type WristCommands = {
 	/** Bring the wrist deck up, at a page of it. */
@@ -9,4 +9,6 @@ export type WristCommands = {
 
 export type WristEvents = {
 	'wrist.changed': { raised: boolean };
+	/** A line the terminal printed: the deck keeps it on its feed. */
+	'terminal.printed': { kind: Printed; text: string };
 };

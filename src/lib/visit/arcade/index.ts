@@ -19,5 +19,6 @@ export {
 	type Vote
 } from './floor';
 export { LESSONS, LESSON_IDS, type LessonId } from './lessons';
-export { type Floor as ArcadeState } from './acts';
+export { type Floor as ArcadeState, granted } from './acts';
+export { TICKET_FACTS, ticketLine } from './facts';
 export { arcadeRoom, deedSounds, ATTRACT, type Cue as ArcadeCue } from './sounds';

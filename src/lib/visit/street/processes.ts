@@ -23,7 +23,7 @@ export const HUSKS = {
 	dying: 0.7,
 	forming: 0.8,
 	again: [3, 6],
-	/** `killall` needs this long before it will do it again. */
+	/** `sudo pkill` needs this long before it will do it again (the grant re-authenticates). */
 	cooldown: 10
 } as const;
 
@@ -40,7 +40,12 @@ export class Processes {
 	private slots: Slot[] = [];
 	private random = rng(1);
 	private next: number = HUSKS.first;
-	private cooling = 0;
+	private recharge = 0;
+
+	/** Seconds until `pkill` (sudo's grant) will act again: 0 when it will. */
+	get cooling() {
+		return this.recharge;
+	}
 
 	/** Whether there are any: the city has turned its people, and has not been left behind. */
 	get active() {
@@ -79,12 +84,15 @@ export class Processes {
 		for (const { machine } of this.slots) machine.stop();
 		this.slots = [];
 		this.next = HUSKS.first;
-		this.cooling = 0;
+		this.recharge = 0;
 	};
 
-	/** Time passes. True if any of them is now in another state. */
-	step = (dt: number): boolean => {
-		this.cooling = Math.max(0, this.cooling - dt);
+	/**
+	 * Time passes: `dt` on the world's clock (which may be slowed), `real` on the wall's, which the
+	 * grant's re-authentication keeps, as sudo's timestamp does. True if any is now in another state.
+	 */
+	step = (dt: number, real = dt): boolean => {
+		this.recharge = Math.max(0, this.recharge - real);
 		let changed = false;
 		for (const slot of this.slots) {
 			const { machine } = slot;
@@ -125,10 +133,10 @@ export class Processes {
 		return i;
 	};
 
-	/** `killall`: every one of them at once, unless it has only just been used. */
+	/** `pkill` (or `killall`): every one of them at once, unless it has only just been used. */
 	killAll = (): number[] | undefined => {
-		if (this.cooling > 0) return undefined;
-		this.cooling = HUSKS.cooldown;
+		if (this.recharge > 0) return undefined;
+		this.recharge = HUSKS.cooldown;
 		return this.list().flatMap((h) => this.kill(h.pid) ?? []);
 	};
 }

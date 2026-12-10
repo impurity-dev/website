@@ -31,6 +31,7 @@ import { AmbushDirector } from '$lib/visit/city/ambush';
 import { serveRewards, REWARDS, type Collection, type RewardId } from '$lib/kit/rewards';
 import { BEATS, directStory, serveOpening, SPEAKERS, type Story } from '$lib/visit/story';
 import { serveWatcher, type Watcher } from '$lib/kit/watcher';
+import { designOf } from '$lib/kit/face';
 import { serveWrist, WristDeck } from '$lib/kit/wrist';
 import type { Commands, Events, Messaging, Replies } from './messages';
 import { publish } from './publish';
@@ -201,7 +202,7 @@ export class Experience {
 		story.subscribe(({ message, serial }) => {
 			if (!message) return;
 			const { who, text } = message;
-			wrist.hear({ serial, who, name: SPEAKERS[who].name, text });
+			wrist.hear({ serial, who, name: SPEAKERS[who].name, text, tone: designOf(who).accent });
 		});
 
 		// a scene's machine coming to its end sends the director back to free play

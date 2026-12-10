@@ -4,6 +4,10 @@
  * so any way that gets there counts, and the last step is the goal. Each has a hint ladder that
  * ends in the exact line. A lesson done out of turn still counts.
  *
+ * UPTIME runs as one small distributed system, every cabinet a node, and each lesson works a part
+ * of it: done, it leaks a ticket printed with a fact of the owner's (`facts.ts`). The tickets are
+ * approvals for the counter's grant of root (sudo), carried into the chase in the power glove.
+ *
  * The attendant is VESPER in disguise, getting a new arrival ready for what is coming without
  * saying why. Nothing here names what watches, or says plainly that anyone is watched.
  *
@@ -51,7 +55,7 @@ export const LESSONS: readonly Lesson[] = [
 			{
 				id: 'list',
 				done: (p) => p.listed || p.looked.length > 0,
-				say: 'Welcome to IRIS. Free play tonight. Have a look round first: ls shows what is here.',
+				say: 'Welcome to UPTIME. Free play tonight. Every cabinet in here is a node of one system: ls shows what is here.',
 				hints: ['ls shows what is at the spot you are standing at.', 'type: ls']
 			},
 			{
@@ -61,7 +65,7 @@ export const LESSONS: readonly Lesson[] = [
 				hints: ['look <thing> turns your head to a thing and says what it is.', 'type: look doors']
 			}
 		],
-		cleared: 'Eyes open. Good habit. Here is a ticket for it.'
+		cleared: 'Eyes open. Discovery first, always. Here is a ticket for it.'
 	},
 	{
 		id: 'scores',
@@ -70,7 +74,7 @@ export const LESSONS: readonly Lesson[] = [
 			{
 				id: 'walk',
 				done: (p) => p.visited.includes('wall') || p.read.includes('scores'),
-				say: 'The high score wall is worth a read. Walk over: cd wall.',
+				say: 'The high score wall is where the system keeps its numbers. Walk over: cd wall.',
 				hints: ['cd walks you to another spot.', 'type: cd wall']
 			},
 			{
@@ -80,7 +84,7 @@ export const LESSONS: readonly Lesson[] = [
 				hints: ['cat <thing> reads what is written on it.', 'type: cat scores']
 			}
 		],
-		cleared: 'Some of those names have been up there a long time. Ticket.'
+		cleared: 'Those numbers took years of nights on call. Ticket.'
 	},
 	{
 		id: 'aisle',
@@ -89,7 +93,7 @@ export const LESSONS: readonly Lesson[] = [
 			{
 				id: 'walk',
 				done: (p) => p.visited.includes('row') || p.helped,
-				say: 'The cabinets are down the row: cd row.',
+				say: 'The cabinets are down the row, all on one event stream: cd row.',
 				hints: ['cd row walks you to the cabinets.', 'type: cd row']
 			},
 			{
@@ -111,7 +115,7 @@ export const LESSONS: readonly Lesson[] = [
 			{
 				id: 'walk',
 				done: (p) => p.visited.includes('row') || p.joined,
-				say: 'QUORUM is on the row, waiting for a third vote: cd row.',
+				say: 'QUORUM is on the row: nothing commits until a majority agrees. cd row.',
 				hints: ['cd row walks you to the cabinets.', 'type: cd row']
 			},
 			{
@@ -121,7 +125,8 @@ export const LESSONS: readonly Lesson[] = [
 				hints: ['play quorum, then type the phrase it shows. skip lets it go.', 'type: play quorum']
 			}
 		],
-		cleared: 'That is how it goes out there: something asks, you answer it or you skip it. Ticket.'
+		cleared:
+			'Consensus: something asks, you answer it or you skip it, and the system carries on either way. Ticket.'
 	},
 	{
 		id: 'prize',
@@ -139,11 +144,11 @@ export const LESSONS: readonly Lesson[] = [
 			{
 				id: 'prize',
 				done: holdsPrize,
-				say: 'Now the claw: use it, and take what it drops. It never wins the first go.',
+				say: 'Now the claw: use it, and take what it drops. It never wins the first go: retry.',
 				hints: ['use claw, at the claw. Then take prize.', 'type: cd claw, then use claw']
 			}
 		],
-		cleared: 'A prize. Hold on to it. Ticket.'
+		cleared: 'Failed once, recovered on the retry. Hold on to it. Ticket.'
 	},
 	{
 		id: 'booth',
@@ -163,7 +168,7 @@ export const LESSONS: readonly Lesson[] = [
 			}
 		],
 		cleared:
-			'That is you, on paper. Keep it. That is all six. Take a glove off the counter before you go: you will want it.'
+			'That is you, on paper. Keep it. That is all six. Feed your tickets into the slot at the counter: the glove takes what they buy, and you will want it.'
 	}
 ];
 

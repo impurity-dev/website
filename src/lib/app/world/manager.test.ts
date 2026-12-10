@@ -143,6 +143,7 @@ describe('the head and what happens', () => {
 			gesture: vi.fn(),
 			husks: vi.fn(),
 			glance: vi.fn(),
+			armAct: vi.fn(),
 			ping: vi.fn()
 		};
 		const scene = createFakeScene();
@@ -163,6 +164,8 @@ describe('the head and what happens', () => {
 		expect(made()).toBe('take');
 		events.emit('hub.worked', {});
 		expect(made()).toBe('work');
+		// the arms do it too: a reach for what is taken, the deck worked for a machine
+		expect(controller.armAct.mock.calls.map((c) => c[0])).toEqual(['reach', 'work']);
 		events.emit('hub.solved', { toward: 'edge' });
 		expect(made()).toBe('solved');
 		expect(controller.glance).toHaveBeenCalledWith('edge');

@@ -115,6 +115,8 @@
 	const mapShown = mapView.shown;
 	/** Where the world has the glass of the wrist deck. */
 	let deckAt = $state<string | undefined>();
+	/** Whether the deck the world draws is dark, powering on, or on. */
+	let deckPower = $state<'off' | 'booting' | 'on'>('off');
 	const setVolume = (volume: number) => {
 		sound.start();
 		sound.configure(volume ? { volume, muted: false } : { muted: true });
@@ -206,7 +208,10 @@
 				intro={arriving}
 				onintroend={() => commands.dispatch('scene.endCinematic', {})}
 				speaker={$story.message?.who}
-				onwrist={(at: string | undefined) => (deckAt = at)}
+				onwrist={(at: string | undefined, power: typeof deckPower) => {
+					deckAt = at;
+					deckPower = power;
+				}}
 				{visit}
 			/>
 			{#if scene}
@@ -230,7 +235,6 @@
 					<Comms
 						onrun={run}
 						{commands}
-						onvoice={(sound) => events.emit('conductor.spoke', { sound })}
 						onsound={({ kind, pitch }) => events.emit('comms.sounded', { kind, pitch })}
 					/>
 				{/if}
@@ -248,6 +252,7 @@
 				<WristScreen
 					deck={$wrist}
 					at={deckAt}
+					power={deckPower}
 					volume={$soundSettings.volume}
 					muted={$soundSettings.muted}
 					resume={resolve('/resume')}

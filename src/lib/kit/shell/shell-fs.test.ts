@@ -246,46 +246,106 @@ describe('looking', () => {
 });
 
 describe('processes', () => {
-	it('ps shows the Watcher and its drones', async () => {
+	it('ps shows only your own; sudo ps aux shows the Watcher and its drones', async () => {
 		const { run } = setup();
-		const said = (await run('ps')).join('\n');
+		const mine = (await run('ps')).join('\n');
+		expect(mine).toMatch(/bash/);
+		expect(mine).not.toMatch(/watcher/);
+		expect(mine).toContain('sudo ps aux');
+		const said = (await run('sudo ps aux')).join('\n');
 		expect(said).toMatch(/1\s+watcher\s+searching/);
 		expect(said).toMatch(/104\s+drone\.3\s+flying/);
 	});
 
-	it.each(['kill drone.1', 'kill 102', 'kill -9 102'])('%s takes a drone down', async (line) => {
-		const { run, host } = setup();
-		await run(line);
-		expect(host.killDrone).toHaveBeenCalledWith(1);
-		expect(host.provoke).toHaveBeenCalled();
-		expect((await run('ps')).join('\n')).toMatch(/drone\.1\s+down/);
+	it('refuses to kill without sudo, as Linux does, and says how to ask', async () => {
+		const { run, errors, host } = setup();
+		const said = await run('kill drone.1');
+		expect(errors()[0]).toBe('kill: (drone.1) - Operation not permitted');
+		expect(said.join(' ')).toContain('sudo kill drone.1');
+		expect(host.killDrone).not.toHaveBeenCalled();
 	});
 
-	it.each(['kill svc.skills', 'kill skills', 'kill 204'])(
+	it.each(['sudo kill drone.1', 'sudo kill 102', 'sudo kill -9 102', 'sudo -E kill 102'])(
+		'%s takes a drone down',
+		async (line) => {
+			const { run, host } = setup();
+			await run(line);
+			expect(host.killDrone).toHaveBeenCalledWith(1);
+			expect(host.provoke).toHaveBeenCalled();
+			expect((await run('sudo ps aux')).join('\n')).toMatch(/drone\.1\s+down/);
+		}
+	);
+
+	it.each(['sudo kill svc.skills', 'sudo kill skills', 'sudo kill 204'])(
 		'%s takes a service down, and says the gate still opens',
 		async (line) => {
 			const { run, host } = setup();
 			expect((await run(line)).join('\n')).toContain('still opens');
 			expect(host.killService).toHaveBeenCalledWith(3);
-			expect((await run('ps')).join('\n')).toMatch(/204\s+svc\.skills\s+down/);
+			expect((await run('sudo ps aux')).join('\n')).toMatch(/204\s+svc\.skills\s+down/);
 		}
 	);
 
-	it('cannot kill the Watcher, but it feels you try', async () => {
+	it('cannot kill the Watcher, even as root, but it feels you try', async () => {
 		const { run, errors, host } = setup();
-		await run('kill watcher');
-		expect(errors()[0]).toContain('not permitted');
+		await run('sudo kill watcher');
+		expect(errors()[0]).toBe(
+			'sudo: watcher is not in the sudoers file. This incident will be reported.'
+		);
 		expect(host.provoke).toHaveBeenCalled();
 		expect(host.killDrone).not.toHaveBeenCalled();
 	});
 
 	it('refuses what is not running, or already down', async () => {
 		const { run, errors } = setup();
-		await run('kill 999');
+		await run('sudo kill 999');
 		expect(errors()[0]).toContain('no such process');
-		await run('kill drone.0');
-		await run('kill drone.0');
+		await run('sudo kill drone.0');
+		await run('sudo kill drone.0');
 		expect(errors()[0]).toContain('already down');
+	});
+
+	it('pkill and killall take down every drone or service of a name, as root, never the Watcher', async () => {
+		const { run, errors, host } = setup();
+		await run('pkill drone');
+		expect(errors()[0]).toBe('pkill: (drone) - Operation not permitted');
+		const said = (await run('sudo pkill drone')).join(' ');
+		expect(said).toMatch(/pkill: 4 terminated/);
+		expect(host.killDrone).toHaveBeenCalledTimes(4);
+		await run('sudo killall svc.skills');
+		expect(host.killService).toHaveBeenCalledWith(3);
+		await run('sudo pkill husk');
+		expect(errors()[0]).toBe('pkill: husk: no process found');
+		await run('sudo pkill watcher');
+		expect(errors()[0]).toMatch(/not in the sudoers file/);
+	});
+
+	it('will not sudo before the grant, nor run what is not a command', async () => {
+		const { run, errors, host } = setup();
+		host.sudoer = () => false;
+		const said = await run('sudo kill drone.1');
+		expect(errors()[0]).toBe('visitor is not in the sudoers file.');
+		expect(said.join(' ')).toMatch(/counter/);
+		expect(host.killDrone).not.toHaveBeenCalled();
+		await run('sudo');
+		expect(errors().at(-1)).toBe('usage: sudo <command>');
+		await run('sudo frobnicate');
+		expect(errors().at(-1)).toBe('sudo: frobnicate: command not found');
+	});
+
+	it('draws what is running as a tree, and the busiest first, once they are learned', async () => {
+		const { run, errors, host } = setup();
+		const tree = (await run('pstree')).join('\n');
+		expect(tree).toMatch(/watcher─┬─drone\.0\(101\)/);
+		expect(tree).toMatch(/cluster─┬─svc\./);
+		expect(tree).toMatch(/bash\(7001\)/);
+		const top = await run('top');
+		expect(top[2]).toMatch(/^1\s+100\.0\s+watcher/);
+		host.knows = () => false;
+		await run('top');
+		expect(errors().at(-1)).toBe('top: command not found');
+		await run('pstree');
+		expect(errors().at(-1)).toBe('pstree: command not found');
 	});
 });
 
@@ -293,6 +353,7 @@ describe('the rest', () => {
 	it('man explains, open follows only links, history remembers', async () => {
 		const { run, errors, host } = setup('/home/tyler/contact');
 		expect((await run('man kill'))[0]).toContain('kill');
+		expect((await run('man sudo')).join(' ')).toMatch(/just-in-time grant/);
 		// the safehouse's drill asks for this one
 		expect((await run('man ghost')).join(' ')).toMatch(/Watcher in the Rain cannot challenge you/);
 		await run('man toString');

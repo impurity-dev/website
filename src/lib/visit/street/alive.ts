@@ -1,6 +1,6 @@
 /**
  * The street coming alive (TUTORIAL 16.1, owner 2026-12-05): there is no separate sea. The
- * Watcher is looking, and the city's own voxels come alive under its eye, from IRIS (the eye's
+ * Watcher is looking, and the city's own voxels come alive under its eye, from UPTIME (the eye's
  * all along) outward: the ground heaves and rolls like a sea, each building meets its fate by
  * its seed (it decays, cubes coming loose and falling; it grows tentacles; or it twists), and
  * everything turns red. Behind you as you run, the street falls away a stretch at a time; at its
@@ -19,7 +19,7 @@ import { VOID } from './void';
 /** Along the street, just past the station (its canopy over the line ends a little short of it). */
 const STATION_CLEAR = RAIL.s + TRAIN.half + 11.75;
 
-/** How the city wakes: from IRIS's front, down the street at `speed`, red over `ramp` seconds. */
+/** How the city wakes: from UPTIME's front, down the street at `speed`, red over `ramp` seconds. */
 export const ALIVE = {
 	from: ARCADE.s,
 	speed: 12,
@@ -65,7 +65,7 @@ export const aliveAt = (s: number) => Math.max(0, ALIVE.from - s) / ALIVE.speed;
 /**
  * The street falling away behind you, a stretch at a time: the first as the city wakes, before
  * your eyes; each after as you leave it, from its far end toward you. A stretch's top is the end
- * nearer IRIS. It collapses in square `slab`s: each is reached `speed` units a second, waits a
+ * nearer UPTIME. It collapses in square `slab`s: each is reached `speed` units a second, waits a
  * moment of its own (`jitter`), and lets go higher up later (`rise` seconds a unit), flickers
  * `warn` seconds where it stands, then drops straight down under `g`, gone `gone` seconds after.
  * Straight down, and never a lower cube after a higher one: so nothing passes through anything.
@@ -137,7 +137,7 @@ export const SHUTTER = {
 
 /** Where each stretch runs, `[foot, top]` along the street, and the beat it goes at. */
 export const STRETCHES: readonly { foot: number; top: number; at: string }[] = [
-	// the first while you are still turned to IRIS, watching it wake (its clock is the city's)
+	// the first while you are still turned to UPTIME, watching it wake (its clock is the city's)
 	{ foot: LEGS[0].from[1] + 6, top: ARCADE.s - 1.5, at: 'seen' },
 	{ foot: LEGS[1].from[1] + 6, top: LEGS[0].from[1] + 6, at: LEGS[1].id },
 	{ foot: LEGS[2].from[1] + 6, top: LEGS[1].from[1] + 6, at: LEGS[2].id },

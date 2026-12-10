@@ -17,7 +17,18 @@ FPS arms that move as you walk.
       train and the harbour were captured).
 - [ ] Watch the walk in motion: only stills were taken.
 
+- [ ] Phase 2: legs and parkour; the arms in leaps and falls.
+- [ ] Phase 3: two more chase legs, a fight in every leg (shoot, strike, ambush, swarm).
+- [ ] Phase 4: a refined, gloomier alley and an amped chase.
+- [ ] Owner judges each phase from its captures before the next.
+
 ## Done
+
+- [x] Phase 1 (owner, 2026-12-09): no peek; a small bracer deck mirroring the terminal and the
+      channel in colour; Mirror's Edge rest; arm acts; `kill`/`pkill` fire from the deck.
+
+- [x] Second pass (owner, 2026-12-09): arms built in green, deck boots, messages peek; hands
+      bigger, curled, bent at the wrist, drifting; own lens; forearms rise from below.
 
 - [x] Voxel arms, the deck, its HTML screen (talk and menu), `lookat [menu]` and `lookaway`.
 - [x] `pnpm check` and `pnpm lint` clean; tests and two planted bugs added.

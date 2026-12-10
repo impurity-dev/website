@@ -3,7 +3,7 @@
  * visitor like `Face`; they are finished portraits, so they carry more: hair, clothes and a
  * quirk of their own. Pure data; `Avatar.svelte` draws it.
  */
-export type Trait = 'hood' | 'headphones' | 'butler' | 'robot' | 'creature';
+export type Trait = 'hood' | 'headphones' | 'butler' | 'conductor' | 'robot' | 'creature';
 
 export type Design = {
 	trait: Trait;
@@ -60,6 +60,17 @@ export const DESIGNS: Record<string, Design> = {
 		accent: '#ff2a3c',
 		eye: '#ff2a3c',
 		streak: '#ff2a3c'
+	},
+	// the train's conductor: navy uniform, brass buttons, a peaked cap whose badge is a ring round a dot
+	conductor: {
+		trait: 'conductor',
+		skin: '#e0b896',
+		shade: '#b98f6e',
+		hair: '#2a2420',
+		cloth: '#1b2440',
+		accent: '#8ee05a',
+		eye: '#3a3026',
+		streak: '#d9b45a'
 	},
 	attendant: {
 		trait: 'robot',

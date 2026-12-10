@@ -1,35 +1,51 @@
 <!--
   The screen of the wrist deck: a real piece of the page, laid onto the glass of the deck the
-  world draws on your arm (`at`, a CSS transform). With no world to lay it on, held up it is a
-  panel in the middle.
+  world draws on your arm (`at`, a CSS transform). Dark while the arm is being built, it powers
+  on with the deck (`power`). It shows the feed as it comes: what the terminal prints, and what
+  the channel says in each speaker's colour; small down on your arm, readable held up. With no
+  world to lay it on, held up it is a panel in the middle.
 -->
 <script lang="ts">
 	import { BUTLER } from '$lib/kit/butler';
 	import { ButlerIcon } from '$lib/kit/butler/ui';
 	import { MenuItems, type MenuProps } from '$lib/kit/menu/ui';
-	import type { WristPage, WristSnapshot } from './deck';
+	import type { FeedEntry, WristPage, WristSnapshot } from './deck';
 
 	type Props = MenuProps & {
 		deck: WristSnapshot;
 		/** Where the glass is: a transform for a `wide` by `high` element. */
 		at: string | undefined;
+		/** Whether the deck the world draws is dark, powering on, or on. */
+		power?: 'off' | 'booting' | 'on';
 		onlook: (page: WristPage) => void;
 		onaway: () => void;
 	};
-	let { deck, at, onlook, onaway, ...menu }: Props = $props();
+	let { deck, at, power = 'on', onlook, onaway, ...menu }: Props = $props();
 
 	const raised = $derived(deck.state !== 'lowered');
-	const last = $derived(deck.lines.at(-1));
-	const overrun = $derived(last?.who === 'overrun' || last?.who === 'watcher');
+	const said = $derived(deck.feed.findLast((e) => e.kind === 'chat'));
+	const overrun = $derived(
+		said?.kind === 'chat' && (said.who === 'overrun' || said.who === 'watcher')
+	);
+	/** Down on the arm only the last few fit. */
+	const shown = $derived(raised ? deck.feed : deck.feed.slice(-9));
 
 	/** The newest line is the one to be seen. */
 	let log = $state<HTMLElement>();
 	$effect(() => {
-		void deck.lines;
+		void deck.feed;
 		void deck.state;
 		if (log) log.scrollTop = log.scrollHeight;
 	});
 </script>
+
+{#snippet entry(line: FeedEntry)}
+	{#if line.kind === 'chat'}
+		<p class="chat" style:--who={line.tone}><b>{line.name}</b> {line.text}</p>
+	{:else}
+		<p class={line.kind}>{line.kind === 'input' ? `> ${line.text}` : line.text}</p>
+	{/if}
+{/snippet}
 
 <svelte:window
 	onkeydown={(event) => {
@@ -37,7 +53,7 @@
 	}}
 />
 
-{#if raised || at}
+{#if raised || (at && power !== 'off')}
 	<section
 		class="deck"
 		class:raised
@@ -62,25 +78,34 @@
 			{#if deck.state === 'menu'}
 				<div class="body menu"><MenuItems {...menu} /></div>
 			{:else}
-				<div class="body" bind:this={log}>
-					{#each deck.lines as line, i (i)}
-						<p class:old={i < deck.lines.length - 1}><b>{line.name}</b> {line.text}</p>
+				<div class="body feed" bind:this={log}>
+					{#each shown as line, i (i)}
+						{@render entry(line)}
 					{:else}
-						<p><b>{BUTLER.name}</b> Standing by. Nothing on the channel yet.</p>
+						<p class="chat"><b>{BUTLER.name}</b> Standing by. Nothing yet.</p>
 					{/each}
 				</div>
 			{/if}
 			<footer>'lookaway' or Esc to lower</footer>
+		{:else if power === 'booting'}
+			<div class="boot" aria-hidden="true">
+				<ButlerIcon {overrun} size="5rem" />
+				<span>{BUTLER.name}</span>
+				<small>link up</small>
+			</div>
 		{:else}
 			<button
 				type="button"
-				class="idle"
+				class="lowered"
 				aria-label="look at your wrist deck"
 				onclick={() => onlook('talk')}
 			>
-				<ButlerIcon {overrun} size="9rem" />
-				<span>{last ? last.name : BUTLER.name}</span>
-				<small>lookat</small>
+				<span class="bar"><ButlerIcon {overrun} size="1.6rem" /><b>{BUTLER.name}</b><i></i></span>
+				<span class="feed">
+					{#each shown as line, i (i)}
+						{@render entry(line)}
+					{/each}
+				</span>
 			</button>
 		{/if}
 	</section>
@@ -168,13 +193,6 @@
 	.body p {
 		margin: 0 0 8px;
 	}
-	.body p b {
-		color: var(--tone);
-		letter-spacing: 0.1em;
-	}
-	.old {
-		opacity: 0.55;
-	}
 	.menu {
 		display: flex;
 		flex-direction: column;
@@ -186,21 +204,110 @@
 		font-size: 12px;
 		opacity: 0.7;
 	}
-	.idle {
+	/* the feed: the terminal in its own colours, the channel in each speaker's */
+	.feed p {
+		margin: 0 0 4px;
+		overflow-wrap: anywhere;
+	}
+	.feed .input {
+		color: var(--tone);
+	}
+	.feed .out {
+		color: #b9d6c6;
+	}
+	.feed .error {
+		color: #ff5e6c;
+	}
+	.feed .chat {
+		color: #e8f4ee;
+	}
+	.feed .chat b {
+		color: var(--who, var(--tone));
+		letter-spacing: 0.1em;
+		text-shadow: 0 0 8px var(--who, var(--tone));
+	}
+	/* down on the arm: the last lines, from the bottom up, big enough to see moving */
+	.lowered {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		overflow: hidden;
+		padding: 8px 12px;
+		border: 0;
+		background: transparent;
+		text-align: left;
+		font-size: 17px;
+		line-height: 1.3;
+		--butler: var(--tone);
+	}
+	.lowered .bar {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding-bottom: 4px;
+		border-bottom: 1px solid color-mix(in srgb, var(--tone) 40%, transparent);
+		letter-spacing: 0.2em;
+	}
+	.lowered .bar i {
+		width: 8px;
+		height: 8px;
+		margin-left: auto;
+		border-radius: 50%;
+		background: var(--tone);
+		animation: blink 1.2s steps(1) infinite;
+	}
+	.lowered .feed {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		justify-content: flex-end;
+		overflow: hidden;
+		padding-top: 6px;
+	}
+	/* powering on: a line of light opens to the whole glass, then the butler comes up */
+	.boot {
 		display: flex;
 		flex: 1;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
 		gap: 6px;
-		border: 0;
-		background: transparent;
 		letter-spacing: 0.3em;
-		font-size: 34px;
+		font-size: 30px;
 		--butler: var(--tone);
+		animation: power-on 0.4s ease-out both;
 	}
-	.idle small {
-		font-size: 24px;
+	.boot small {
+		font-size: 18px;
 		opacity: 0.7;
+		animation: blink 0.3s steps(1) infinite;
+	}
+	@keyframes power-on {
+		0% {
+			transform: scale(1, 0.02);
+			filter: brightness(4);
+			opacity: 0.4;
+		}
+		45% {
+			transform: scale(1, 0.02);
+			filter: brightness(3);
+			opacity: 1;
+		}
+		100% {
+			transform: none;
+			filter: none;
+		}
+	}
+	@keyframes blink {
+		50% {
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.boot,
+		.boot small,
+		.lowered .bar i {
+			animation: none;
+		}
 	}
 </style>

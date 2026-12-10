@@ -169,6 +169,15 @@ describe('the music for the mood of the visit', () => {
 		expect(vi.mocked(sound.play).mock.calls.map(([effect]) => effect)).not.toContain('evaded');
 	});
 
+	it('sets a bowl or a cup down on the street, and chimes the command learned', () => {
+		const { sound, events } = setup();
+		for (const verb of ['eat', 'drink']) {
+			vi.mocked(sound.play).mockClear();
+			events.emit('opening.acted', { gesture: 'take', deed: { verb, thing: 'x' } });
+			expect(vi.mocked(sound.play).mock.calls).toEqual([['pickup'], ['cleared', 0.6]]);
+		}
+	});
+
 	it('runs the train in with the ride’s own moments, pulls it out behind you, and fades it if skipped', () => {
 		const { sound, events, stop, off } = setup();
 		events.emit('story.beat', { beat: 'ride' });

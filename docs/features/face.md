@@ -26,7 +26,9 @@ the word in their call): see `opening.md`.
 Characters (`characters.ts` colours, `sprites.ts` drawing): VESPER (hood, undercut with a pink
 streak, amber visor with a sweeping glint), ORIN (headphones, cyan glasses, blinking light,
 stubble), WINSLOW (**top hat**, slicked silver hair, monocle, moustache that moves with his words,
-bow tie), overrun WINSLOW (the same in red, eyes burning), the arcade attendant and the alarm
+bow tie), overrun WINSLOW (the same in red, eyes burning), the **conductor** (navy uniform, brass
+buttons, a peaked cap whose badge is a ring round a dot, its dot now and then out of place), the
+arcade attendant and the alarm
 (screen-faced robots with a blinking bulb and a grille mouth), and **the Watcher** (`watcher`: a
 mass of dark and writhing arms, one great bloodshot eye fixed on you that darts and snaps back,
 six smaller eyes turned to you, a grin of too many teeth that opens as it speaks; it never

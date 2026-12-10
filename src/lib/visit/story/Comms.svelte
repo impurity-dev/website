@@ -7,7 +7,6 @@
 	import { SWEEP, SWEEP_PERIOD, sightAt } from '$lib/kit/stealth';
 	import type { Speaker } from './script';
 	import Call from './Call.svelte';
-	import Conductor from './Conductor.svelte';
 	import { story } from './story';
 	import { CallStack, type TransmissionSound } from './transmission';
 
@@ -16,12 +15,10 @@
 		onrun: (command: string) => void;
 		/** For putting a tip away. */
 		commands: Sends<OpeningCommands>;
-		/** The conductor's speaker is to be heard. */
-		onvoice: (sound: 'pa' | 'babble') => void;
 		/** A call is to be heard: coming in, going, or a syllable typed by `who`. */
 		onsound?: (sound: TransmissionSound & { pitch: number }) => void;
 	};
-	let { onrun, commands, onvoice, onsound = () => {} }: Props = $props();
+	let { onrun, commands, onsound = () => {} }: Props = $props();
 
 	/** Calls stack up, each coming in at the bottom; the story's words feed it. */
 	const calls = new CallStack((sound) => onsound({ ...sound, pitch: voiceOf(sound.who).pitch }));
@@ -94,10 +91,7 @@
 	const share = (seconds: number) => `${(seconds / SWEEP_PERIOD) * 100}%`;
 </script>
 
-<div class="channel" class:announcing={$story.announcement}>
-	{#if $story.announcement}
-		<Conductor text={$story.announcement} {onvoice} />
-	{/if}
+<div class="channel">
 	<!-- new calls come up at the bottom. A call that is leaving closes up as it swipes away, so the
 	     ones below slide up in the same motion, never after it -->
 	<div class="stack">
@@ -165,7 +159,7 @@
 </div>
 
 <style>
-	/* the top left: the conductor over the crew's calls, one under the other */
+	/* the top left: the calls, one under the other, and what to type under them */
 	.channel {
 		position: absolute;
 		top: 3.6rem;
@@ -309,10 +303,6 @@
 		}
 		.footer {
 			font-size: 0.74rem;
-		}
-		/* no room for two voices: while the conductor speaks, the crew's calls wait */
-		.announcing .stack {
-			display: none;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

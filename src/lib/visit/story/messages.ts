@@ -8,8 +8,6 @@ export type StoryEvents = {
 	'story.advanced': { what: StoryEvent };
 	/** The opening is at another beat (undefined: not running, skipped or over). */
 	'story.beat': { beat: string | undefined };
-	/** The conductor's speaker: its two notes, or a syllable of what is being said. */
-	'conductor.spoke': { sound: 'pa' | 'babble' };
 	/** A transmission on the channel is heard: coming in, going, or a syllable typed (`pitch`: the voice). */
 	'comms.sounded': { kind: 'in' | 'out' | 'blip'; pitch: number };
 };

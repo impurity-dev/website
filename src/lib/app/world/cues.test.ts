@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '$lib/core/messaging/bus';
 import type { Events } from '../messages';
-import { CUES, cueHead } from './cues';
+import { ARM_DEEDS, CUES, cueHead } from './cues';
 
 const heard = (cues = CUES) => {
 	const events = new EventBus<Events>();
-	const head = { gesture: vi.fn(), glance: vi.fn() };
+	const head = { gesture: vi.fn(), glance: vi.fn(), armAct: vi.fn() };
 	const off = cueHead(events, head, cues);
 	return { events, head, off };
 };
@@ -17,6 +17,8 @@ describe('what the head does about what happens', () => {
 		events.emit('rewards.taken', { id: 'x' as never });
 		events.emit('hub.worked', {});
 		expect(head.gesture.mock.calls.map((c) => c[0])).toEqual(['sweep', 'take', 'work']);
+		// the right hand reaches for what is taken and works the deck for a machine
+		expect(head.armAct.mock.calls.map((c) => c[0])).toEqual(['reach', 'work']);
 	});
 
 	it('lifts the chin and turns to the way that rises when a puzzle is solved', () => {
@@ -33,9 +35,20 @@ describe('what the head does about what happens', () => {
 		events.emit('watcher.acted', { what: 'scare' });
 		events.emit('watcher.acted', { what: 'seen' });
 		expect(head.gesture.mock.calls.map((c) => c[0])).toEqual(['dodge', 'dodge', 'jolt', 'jolt']);
+		expect(head.armAct.mock.calls.map((c) => c[0])).toEqual(['guard', 'guard', 'reel', 'reel']);
 		head.gesture.mockClear();
 		events.emit('watcher.acted', { what: 'traced' } as never);
 		expect(head.gesture).not.toHaveBeenCalled();
+	});
+
+	it('has the arms guard a dodge, reel from a hit or a grab, reach and work', () => {
+		const act = (verb: string, thing = '') => ARM_DEEDS[verb]?.(thing);
+		expect(act('dodge')).toBe('guard');
+		expect(act('hit')).toBe('reel');
+		expect(act('strike', 'grab')).toBe('reel');
+		expect(act('take')).toBe('reach');
+		expect(act('use')).toBe('work');
+		expect(act('cat')).toBeUndefined();
 	});
 
 	it('stops listening when it is let go, and takes a cue added to the table', () => {

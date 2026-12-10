@@ -324,7 +324,7 @@ describe('the street’s signs', () => {
 			expect(s, sign.id).toBeGreaterThan(GATE.s);
 			expect(s, sign.id).toBeLessThanOrEqual(ARCADE.s);
 		}
-		expect(SIGNS.map((s) => s.text)).toEqual(expect.arrayContaining(['IRIS', 'アイリス']));
+		expect(SIGNS.map((s) => s.text)).toEqual(expect.arrayContaining(['UPTIME', 'アップタイム']));
 		expect(SIGNS.filter((s) => s.flicker === 'odd').map((s) => s.text)).toEqual(['見']);
 	});
 

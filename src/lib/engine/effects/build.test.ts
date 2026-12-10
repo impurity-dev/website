@@ -47,7 +47,9 @@ describe('the world built round you', () => {
 	});
 
 	it('is worked out the same way by the shaders', () => {
-		const chunk = readFileSync('src/lib/engine/shaders/wgsl/chunks/build.wgsl', 'utf8');
+		const chunk = ['build', 'come-in']
+			.map((name) => readFileSync(`src/lib/engine/shaders/wgsl/chunks/${name}.wgsl`, 'utf8'))
+			.join('\n');
 		const names = {
 			SPREAD: BUILD.spread,
 			GROUND: BUILD.ground,

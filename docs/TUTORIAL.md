@@ -5,7 +5,7 @@
 
 ```mermaid
 flowchart LR
-  train["train in"] --> street["street"] --> iris["IRIS: the tutorial"] --> leave["leave, stir"] --> alive["city wakes"] --> chase["chase"] --> cliff["cliff, fall"] --> portal["green portal"] --> safe["leaked-memory safehouse"] --> val["valgrind"] --> run["run"] --> hub["hub"]
+  train["train in"] --> street["street"] --> iris["UPTIME: the tutorial"] --> leave["leave, stir"] --> alive["city wakes"] --> chase["chase"] --> cliff["cliff, fall"] --> portal["green portal"] --> safe["leaked-memory safehouse"] --> val["valgrind"] --> run["run"] --> hub["hub"]
 ```
 
 ## 1. Aims and limits
@@ -32,7 +32,7 @@ flavour is fiction about the arcade only.
 
 ## 3. The tutorial
 
-**IRIS** (アイリス, "ALWAYS OPEN"): the `iris` service seen in the break-in, never explained.
+**UPTIME** (アップタイム, "ALWAYS OPEN"): the `iris` service seen in the break-in, never explained.
 Its name is on tokens, tickets, strips, bags and receipts.
 
 ### 3.2 The room
@@ -59,7 +59,10 @@ VESPER teaches on purpose, never names the Watcher, and drops the act at the res
 | 6   | Who you are | `whoami`, `pwd`      | strip prints your alias         |
 
 - Any order; each is a puzzle (world state, hint ladder to the exact line) and gives a ticket.
-- Skipped lessons still give tickets. Tickets buy only a visor trinket.
+- **UPTIME is a distributed system you hack (owner, 2026-12-09):** each ticket prints a fact of the
+  owner's (from `content/`). Skipped lessons still give tickets.
+- Tickets are approvals: `use slot` at the counter turns them in for a just-in-time **sudo**
+  grant in the power glove (no tickets: approved anyway). No other prize.
 - The counter teaches `ls -a`, `hint`, `man`.
 
 ### 3.5 Skipping
@@ -157,17 +160,17 @@ Seen once, one per lesson at most, escalating, never naming it; each is an event
 1. A Tokyo commuter train that builds round you, coming from very far through a small town while
    the city is built in the distance (owner, 2026-12-07); tunnel, elevated station, stairs to the
    street.
-2. The closed street and IRIS.
+2. The closed street and UPTIME.
 3. Leaving: doors shut, signs gutter, camera turns, one sign dims. Everyone on the street stops
    and stares; as the city wakes they glitch into tentacle people and come after you (owner,
    2026-12-08).
-4. **No separate sea:** the city's own voxels wake from IRIS outward: heaving ground, buildings
+4. **No separate sea:** the city's own voxels wake from UPTIME outward: heaving ground, buildings
    decaying, twisting, growing tentacles.
 5. The chase, by `cd`. The street and its buildings collapse behind you, holes open in the road
-   with tentacles in them, and the people are processes to `kill` with the power glove from IRIS
-   (owner, 2026-12-08).
+   with tentacles in them, and the people are processes to `sudo kill` with the power glove from
+   UPTIME (owner, 2026-12-08; sudo, 2026-12-09).
 6. The shutter gives way and falls into a black hole: the street was a ledge.
-7. The fall: typed quick-time events (`dodge`, `kill -9 lash`, `roll`), then a green portal under
+7. The fall: typed quick-time events (`dodge`, `sudo kill -9 lash`, `roll`), then a green portal under
    you (voxel ring, shader inside).
 8. The safehouse is memory allocated and never freed: no pointer leads there.
 9. `valgrind` finds it; run (`jump`, `hide`, `duck`) to the hub.
@@ -187,8 +190,9 @@ Nothing needs an answer; damage has a floor and cannot trace you.
 - 14 s a leg; a strike costs 12 signal (never below 40) and throws you on. The snow globe spares
   one.
 - A wrong word lists the ways. Fall events give 4 s.
-- `ps`, `kill <pid>`, `killall husk`; a tag over each is the touch button. Killing holds them off
-  and is never required.
+- `sudo ps aux`, `sudo kill <pid>`, `sudo pkill husk` (bare: `Operation not permitted`); a tag
+  over each is the touch button. Killing holds them off and is never required.
+- `pstree` (from a bowl at the noodle stall) and `top` (from the espresso bar) see them too.
 
 ### 16.4 Settled (owner, 2026-12-07)
 

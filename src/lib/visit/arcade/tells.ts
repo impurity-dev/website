@@ -1,5 +1,5 @@
 /**
- * The tells (docs/TUTORIAL.md 5.1): moments in IRIS that are a little too knowing, each seen
+ * The tells (docs/TUTORIAL.md 5.1): moments in UPTIME that are a little too knowing, each seen
  * once in a visit, at most one while a lesson is on offer, growing from easy to miss to hard to
  * miss in the order the lessons bring you to them. Each is told to the world as
  * `arcade.glimpsed`, and the world, the sound and the log answer it. Looking again at what it
@@ -77,7 +77,7 @@ export const TELL_DEFS: readonly TellDef[] = [
 		when: walkedTo('counter'),
 		lines: (alias) => [
 			'the printer on the counter chatters and pushes out a receipt.',
-			`IRIS · ALWAYS OPEN · 1 VISIT · ${alias} · KEPT`,
+			`UPTIME · ALWAYS OPEN · 1 VISIT · ${alias} · KEPT`,
 			'you have not bought anything.'
 		]
 	}

@@ -28,6 +28,7 @@ import {
 	STRUCK_SECONDS
 } from '$lib/visit/street';
 import { Story, type StoryFact } from './story';
+import { ESPRESSO_FACTS, NOODLE_FACTS } from '$lib/visit/street';
 import type { ArcadeState as Floor } from '$lib/visit/arcade';
 
 /** Type a line, and hear what the opening told the world about it. */
@@ -385,7 +386,7 @@ describe('the opening', () => {
 		expect(story.snapshot()).toMatchObject({ beat: 'notice', sight: 'turning' });
 		wait(story, 3.7);
 		expect(story.snapshot()).toMatchObject({ beat: 'seen', sight: 'sweeping' });
-		// the city wakes behind you at IRIS, and you turn to see it
+		// the city wakes behind you at UPTIME, and you turn to see it
 		expect(story.where()).toMatchObject({ station: 'out', regard: 'arcade' });
 		wait(story, 3.6);
 		// and then you see what the people have become
@@ -528,7 +529,7 @@ describe('the opening', () => {
 		expect(looked('chase1', true)).toBe(false);
 	});
 
-	it('opens ways of their own for the prizes you carry out of IRIS', () => {
+	it('opens ways of their own for the prizes you carry out of UPTIME', () => {
 		const story = new Story();
 		upTo(story, 'arcade');
 		for (const line of ['cd change', 'use changer', 'take token']) story.command(line);
@@ -1094,21 +1095,27 @@ describe('the log during the opening', () => {
 });
 
 describe('the conductor', () => {
-	it('speaks up on the way in and at the platform, each time for a while, and not after', () => {
+	it('calls in on the way in and at the platform, once each, like any other voice', () => {
 		const story = new Story();
+		const heard: { who: string; text: string }[] = [];
+		let serial = -1;
+		story.subscribe(({ message, serial: n }) => {
+			if (message && n !== serial) heard.push(message);
+			serial = n;
+		});
 		story.begin();
-		expect(story.snapshot().announcement).toBeUndefined();
+		const conductor = () => heard.filter((m) => m.who === 'conductor').map((m) => m.text);
+		expect(conductor()).toEqual([]);
 		wait(story, 6);
-		expect(story.snapshot().announcement).toContain('last service');
-		wait(story, 12);
-		expect(story.snapshot().announcement).toBeUndefined();
-		wait(story, 9);
-		expect(story.snapshot().announcement).toContain('Next stop, IRIS-MAE');
+		expect(conductor().at(-1)).toContain('last service');
+		wait(story, 21);
+		expect(conductor().at(-1)).toContain('Next stop, RESUME-MAE');
 		upTo(story, 'platform');
 		wait(story, 1);
-		expect(story.snapshot().announcement).toContain('This is IRIS-MAE');
-		story.command('cd street');
-		expect(story.snapshot().announcement).toBeUndefined();
+		expect(conductor().at(-1)).toContain('This is RESUME-MAE');
+		expect(conductor()).toHaveLength(3);
+		wait(story, 20);
+		expect(conductor()).toHaveLength(3);
 	});
 });
 
@@ -1135,44 +1142,69 @@ describe('killing what the city turned', () => {
 		expect(story.where().husks).toEqual([]);
 	});
 
-	it('hands you the glove if you left IRIS without one', () => {
+	it('grants sudo at the turn if you never turned your tickets in, and says how to use it', () => {
 		const story = new Story();
 		const lines: string[] = [];
 		story.onFact((f) => f.type === 'said' && lines.push(...f.lines));
+		expect(story.sudoer).toBe(false);
 		upTo(story, 'turned');
-		expect(lines.join(' ')).toMatch(/you left this on the counter/);
-		expect(lines.join(' ')).toMatch(/kill <pid>/);
+		expect(story.sudoer).toBe(true);
+		expect(lines.join(' ')).toMatch(/never turned your tickets in. approved anyway/);
+		expect(lines.join(' ')).toMatch(/sudo kill <pid>/);
+		expect(lines.join(' ')).toMatch(/sudo pkill husk/);
 	});
 
-	it('kills one by its PID, with the beam: the shell never sees the line', () => {
+	it('refuses a kill without sudo, as Linux does, and kills nothing', () => {
+		const story = chasing();
+		const { pid } = behind(story)[0];
+		const tried = type(story, `kill ${pid}`);
+		expect(tried.reply.handled).toBe(true);
+		expect(tried.error).toBe(`kill: (${pid}) - Operation not permitted`);
+		expect(zapped(tried.facts)).toEqual([]);
+		expect(type(story, 'pkill husk').error).toMatch(/Operation not permitted/);
+		expect(story.husks.list().every((h) => h.state !== 'dying')).toBe(true);
+	});
+
+	it('kills one by its PID with sudo, with the beam: the shell never sees the line', () => {
 		const story = chasing();
 		const { pid, slot } = behind(story)[0];
-		const killed = type(story, `kill -9 ${pid}`);
+		const killed = type(story, `sudo kill -9 ${pid}`);
 		expect(killed.reply.handled).toBe(true);
 		expect(zapped(killed.facts)).toEqual([slot]);
 		expect(story.husks.list().find((h) => h.slot === slot)?.state).toBe('dying');
-		expect(type(story, `kill ${pid}`).error).toMatch(/no such process/);
+		expect(type(story, `sudo kill ${pid}`).error).toMatch(/no such process/);
 	});
 
-	it('kills the first behind you by name, and all of them with killall', () => {
+	it('kills the first behind you by name, and all of them with pkill, then re-authenticates', () => {
 		const story = chasing();
-		expect(zapped(type(story, 'kill husk').facts)).toEqual([behind(story)[0].slot]);
-		const all = type(story, 'killall husk');
+		expect(zapped(type(story, 'sudo kill husk').facts)).toEqual([behind(story)[0].slot]);
+		const all = type(story, 'sudo pkill husk');
 		expect(zapped(all.facts).length).toBeGreaterThan(HUSKS.walkers);
 		expect(story.husks.chasing()).toBe(0);
-		expect(type(story, 'killall husk').error).toMatch(/still charging/);
+		expect(type(story, 'sudo pkill husk').error).toMatch(
+			new RegExp(`JIT window closed. re-authenticating ... ${HUSKS.cooldown}s`)
+		);
+		// killall is still understood, and a single kill is never held back
+		expect(type(story, 'sudo killall husk').error).toMatch(/re-authenticating/);
+		wait(story, HUSKS.cooldown + 0.5);
+		expect(type(story, 'sudo killall husk').error).toBeUndefined();
+	});
+
+	it('leaves sudo ps aux to the shell', () => {
+		const story = chasing();
+		expect(type(story, 'sudo ps aux').reply.handled).toBe(false);
 	});
 
 	it('holds them off: each of the pack put down buys time before they catch you', () => {
 		const story = chasing();
 		wait(story, LEG_SECONDS - 2);
 		const before = elapsedIn(story);
-		type(story, `kill ${behind(story)[0].pid}`);
+		type(story, `sudo kill ${behind(story)[0].pid}`);
 		expect(elapsedIn(story)).toBeLessThan(before - 3);
 		// one who was never after you buys nothing
 		const bystander = story.husks.list().find((h) => !isChaser(h.slot))!;
 		const then = elapsedIn(story);
-		type(story, `kill ${bystander.pid}`);
+		type(story, `sudo kill ${bystander.pid}`);
 		expect(elapsedIn(story)).toBe(then);
 	});
 
@@ -1181,7 +1213,7 @@ describe('killing what the city turned', () => {
 		const facts: StoryFact[] = [];
 		story.onFact((f) => facts.push(f));
 		wait(story, LEG_SECONDS - 1);
-		type(story, 'killall husk');
+		type(story, 'sudo pkill husk');
 		wait(story, 1.5);
 		expect(facts.some((f) => f.type === 'advanced')).toBe(false);
 		// they spawn again, and left alone they get you
@@ -1189,12 +1221,83 @@ describe('killing what the city turned', () => {
 		expect(facts).toContainEqual({ type: 'advanced', what: 'struck' });
 	});
 
-	it('fills in the nearest PID on Tab', () => {
+	it('fills in the nearest PID on Tab, with sudo before it', () => {
 		const story = chasing();
 		const [, second] = behind(story);
-		expect(story.complete('kill ', [second.pid])).toEqual({
-			line: `kill ${second.pid}`,
-			options: []
+		for (const line of ['kill ', 'sudo kill '])
+			expect(story.complete(line, [second.pid])).toEqual({
+				line: `sudo kill ${second.pid}`,
+				options: []
+			});
+		expect(story.complete('sudo pkill h')).toEqual({ line: 'sudo pkill husk', options: [] });
+	});
+});
+
+describe('sudo in the fall', () => {
+	it('lets sudo ps aux through in the fall without a miss', () => {
+		const story = new Story();
+		upTo(story, 'fall');
+		wait(story, QUICK[1].at + 0.2);
+		const looked = type(story, 'sudo ps aux');
+		expect(looked.reply.handled).toBe(false);
+		expect(looked.facts.some((f) => f.type === 'advanced')).toBe(false);
+		expect(story.snapshot().quick?.word).toBe('sudo kill -9 lash');
+	});
+
+	it.each(['sudo kill -9 lash', 'kill -9 lash'])('takes %s for the lash, sudo or not', (line) => {
+		const story = new Story();
+		upTo(story, 'fall');
+		wait(story, QUICK[1].at + 0.2);
+		expect(story.snapshot().quick?.word).toBe('sudo kill -9 lash');
+		const cleared = type(story, line);
+		expect(cleared.facts).toContainEqual({
+			type: 'acted',
+			gesture: 'dodge',
+			deed: { verb: 'dodge', thing: 'lash', detail: 1 }
 		});
+	});
+});
+
+describe('a bowl and a cup on the street', () => {
+	const toStall = (story: Story) => {
+		inStreet(story);
+		type(story, 'cd stall');
+	};
+
+	it('a bowl of noodles gives two facts of the owner’s, and pstree for the rest of the visit', () => {
+		const story = new Story();
+		toStall(story);
+		expect(story.knows('pstree')).toBe(false);
+		const ate = type(story, 'eat');
+		expect(ate.lines.join('\n')).toContain(NOODLE_FACTS[0]);
+		expect(ate.lines.join('\n')).toContain(NOODLE_FACTS[1]);
+		expect(ate.lines.at(-1)).toMatch(/\+ learned: pstree/);
+		expect(ate.facts).toContainEqual({
+			type: 'acted',
+			gesture: 'take',
+			deed: { verb: 'eat', thing: 'noodles' }
+		});
+		expect(story.knows('pstree')).toBe(true);
+		expect(story.knows('top')).toBe(false);
+		// once is a meal: no second helping of facts
+		expect(type(story, 'eat').lines.join(' ')).not.toContain(NOODLE_FACTS[0]);
+	});
+
+	it('an espresso gives two more, and top; and only where they are served', () => {
+		const story = new Story();
+		toStall(story);
+		expect(type(story, 'drink').error).toMatch(/cd cafe/);
+		type(story, 'cd cafe');
+		const drank = type(story, 'use machine');
+		for (const fact of ESPRESSO_FACTS) expect(drank.lines.join('\n')).toContain(fact);
+		expect(story.knows('top')).toBe(true);
+	});
+
+	it('hands both over to someone who skips past the street', () => {
+		const story = new Story();
+		inStreet(story);
+		type(story, 'skip');
+		expect(story.knows('pstree')).toBe(true);
+		expect(story.knows('top')).toBe(true);
 	});
 });

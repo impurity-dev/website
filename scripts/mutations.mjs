@@ -646,8 +646,8 @@ export const MUTATIONS = [
 	{
 		name: 'a harmless command in the fall is a miss',
 		file: 'src/lib/visit/story/story.ts',
-		find: 'if (beat.quick && this.quickOpen !== undefined && !HARMLESS.includes(name)) {',
-		replace: 'if (beat.quick && this.quickOpen !== undefined) {',
+		find: '!HARMLESS.includes(asked.name)',
+		replace: 'true',
 		tests: ['src/lib/visit/story']
 	},
 	{
@@ -1071,7 +1071,7 @@ export const MUTATIONS = [
 		tests: ['src/lib/visit/street/set']
 	},
 	{
-		name: 'the city wakes at the shut end, not at IRIS',
+		name: 'the city wakes at the shut end, not at UPTIME',
 		file: 'src/lib/visit/street/alive.ts',
 		find: 'export const aliveAt = (s: number) => Math.max(0, ALIVE.from - s) / ALIVE.speed;',
 		replace: 'export const aliveAt = (s: number) => Math.max(0, s - GATE.s) / ALIVE.speed;',
@@ -1120,7 +1120,7 @@ export const MUTATIONS = [
 		tests: ['src/lib/visit/street/alive']
 	},
 	{
-		name: 'a leg of the chase leads back toward IRIS',
+		name: 'a leg of the chase leads back toward UPTIME',
 		file: 'src/lib/visit/street/chase.ts',
 		find: '[-1, 100]\n',
 		replace: '[-1, 160]\n',
@@ -1760,6 +1760,62 @@ export const MUTATIONS = [
 		find: "events.on('world.travelling', () => deck.away()),",
 		replace: "events.on('world.travelling', () => {}),",
 		tests: ['src/lib/kit/wrist']
+	},
+	{
+		name: 'the arms are built from the fingertips',
+		file: 'src/lib/engine/viewmodel/form.ts',
+		find: 'along * build + FORM_JITTER',
+		replace: '(1 - along) * build + FORM_JITTER',
+		tests: ['src/lib/engine/viewmodel']
+	},
+	{
+		name: 'the deck is on while the arm is still being built',
+		file: 'src/lib/engine/viewmodel/presence.ts',
+		find: "return { formed: this.since, length: build, power: 0, deck: 'off' };",
+		replace: "return { formed: this.since, length: build, power: 0, deck: 'on' };",
+		tests: ['src/lib/engine/viewmodel']
+	},
+	{
+		name: 'the elbow comes into view',
+		file: 'src/lib/engine/viewmodel/pose.ts',
+		find: '0.62 + way * swing * 0.09',
+		replace: '-0.3 + way * swing * 0.09',
+		tests: ['src/lib/engine/viewmodel']
+	},
+	{
+		name: 'the shot leaves the lower right again',
+		file: 'src/lib/app/world/overlays.ts',
+		find: 'beams: shots.map((shot) => beamOf(view, shot, from))',
+		replace: 'beams: shots.map((shot) => beamOf(view, shot, [84, 102]))',
+		tests: ['src/lib/app/world']
+	},
+	{
+		name: 'the deck fires without aiming',
+		file: 'src/lib/engine/viewmodel/acts.ts',
+		find: 'aim: up,\n',
+		replace: 'aim: 0,\n',
+		tests: ['src/lib/engine/viewmodel']
+	},
+	{
+		name: 'the hands point across at each other',
+		file: 'src/lib/engine/viewmodel/pose.ts',
+		find: '[-way * (tall ? 0.05 : 0.12) - swayX * 0.4',
+		replace: '[-way * (tall ? 0.6 : 0.9) - swayX * 0.4',
+		tests: ['src/lib/engine/viewmodel']
+	},
+	{
+		name: 'what the terminal prints never reaches the deck',
+		file: 'src/lib/kit/wrist/serve.ts',
+		find: "events.on('terminal.printed', ({ kind, text }) => deck.echo(kind, text)),",
+		replace: "events.on('terminal.printed', () => {}),",
+		tests: ['src/lib/kit/wrist']
+	},
+	{
+		name: 'a hit does not throw the arms back',
+		file: 'src/lib/app/world/cues.ts',
+		find: "hit: () => 'reel',",
+		replace: 'hit: () => undefined,',
+		tests: ['src/lib/app/world']
 	},
 	{
 		name: 'a second scan starts over the first',
@@ -3749,7 +3805,7 @@ export const MUTATIONS = [
 	{
 		name: 'a lesson done gives no ticket',
 		file: 'src/lib/visit/arcade/floor.ts',
-		find: 'this.room.adjust((s) => ({ ...s, tickets: s.tickets + 1 }));',
+		find: 'this.room.adjust((s) => ({ ...s, tickets: s.tickets + 1, stubs: [...s.stubs, fact] }));',
 		replace: '',
 		tests: ['src/lib/visit/arcade', 'src/lib/visit/story']
 	},
@@ -4002,7 +4058,7 @@ export const MUTATIONS = [
 	{
 		name: 'skip in the tutorial goes straight to the city',
 		file: 'src/lib/visit/story/story.ts',
-		find: "\t\t\tthis.hurried = true;\n\t\t\tthis.say(['you leave the tutorial there.']);\n\t\t\treturn 'stir';",
+		find: "\t\t\tthis.hurried = true;\n\t\t\tthis.handOver();\n\t\t\tthis.say(['you leave the tutorial there.']);\n\t\t\treturn 'stir';",
 		replace: '\t\t\treturn this.skipping();',
 		tests: ['src/lib/visit/story']
 	},
@@ -4406,10 +4462,10 @@ export const MUTATIONS = [
 		tests: ['src/lib/kit/audio/train']
 	},
 	{
-		name: 'the conductor never stops talking',
+		name: 'the conductor says the same thing over and over',
 		file: 'src/lib/visit/story/story.ts',
-		find: 'this.elapsed < said.at + ANNOUNCED',
-		replace: 'this.elapsed < Infinity',
+		find: 'this.announced++;',
+		replace: '',
 		tests: ['src/lib/visit/story/story']
 	},
 	{
@@ -4588,10 +4644,10 @@ export const MUTATIONS = [
 		tests: ['src/lib/visit/street/processes']
 	},
 	{
-		name: 'killall never needs to charge',
+		name: 'sudo pkill never needs to re-authenticate',
 		file: 'src/lib/visit/street/processes.ts',
-		find: 'this.cooling = HUSKS.cooldown;',
-		replace: 'this.cooling = 0;',
+		find: 'this.recharge = HUSKS.cooldown;',
+		replace: 'this.recharge = 0;',
 		tests: ['src/lib/visit/street/processes', 'src/lib/visit/story']
 	},
 	{
@@ -4621,5 +4677,75 @@ export const MUTATIONS = [
 		find: 'const TAG_BAND = [16, 80] as const;',
 		replace: 'const TAG_BAND = [0, 100] as const;',
 		tests: ['src/lib/app/world/overlays']
+	},
+	{
+		name: 'every line is run as root',
+		file: 'src/lib/kit/shell/sudo.ts',
+		find: "if (words[0]?.toLowerCase() !== 'sudo')",
+		replace: 'if (false)',
+		tests: ['src/lib/kit/shell']
+	},
+	{
+		name: 'kill needs no sudo in the city',
+		file: 'src/lib/kit/shell/shell-fs.ts',
+		find: '				if (!asRoot) {\n					const { error, hint } = denied',
+		replace: '				if (false) {\n					const { error, hint } = denied',
+		tests: ['src/lib/kit/shell']
+	},
+	{
+		name: 'a kill in the chase needs no sudo',
+		file: 'src/lib/visit/story/story.ts',
+		find: 'if (asked.root) return this.killing(beat, asked.name, asked.args);',
+		replace: 'return this.killing(beat, asked.name, asked.args);',
+		tests: ['src/lib/visit/story/story']
+	},
+	{
+		name: 'the counter forgets to grant sudo',
+		file: 'src/lib/visit/arcade/acts.ts',
+		find: "carried: [...state.carried.filter((c) => c !== 'glove'), 'glove', GRANTED]",
+		replace: "carried: [...state.carried.filter((c) => c !== 'glove'), 'glove']",
+		tests: ['src/lib/visit/arcade', 'src/lib/visit/story']
+	},
+	{
+		name: 'VESPER never hands the grant over',
+		file: 'src/lib/visit/story/story.ts',
+		find: 'if (!granted) this.arcade.grant();',
+		replace: '',
+		tests: ['src/lib/visit/story/story']
+	},
+	{
+		name: 'a ticket prints no fact of the owner’s',
+		file: 'src/lib/visit/arcade/floor.ts',
+		find: 'const fact = TICKET_FACTS[id];',
+		replace: "const fact = '';",
+		tests: ['src/lib/visit/arcade']
+	},
+	{
+		name: 'a bowl of noodles teaches nothing',
+		file: 'src/lib/visit/story/story.ts',
+		find: 'if (taught) this.learned.add(taught);',
+		replace: '',
+		tests: ['src/lib/visit/story/story']
+	},
+	{
+		name: 'a skip past the street hands over nothing',
+		file: 'src/lib/visit/story/story.ts',
+		find: 'for (const name of LEARNED) this.learned.add(name);',
+		replace: '',
+		tests: ['src/lib/visit/story/story']
+	},
+	{
+		name: 'the espresso card makes up its own numbers',
+		file: 'src/lib/visit/street/menu.ts',
+		find: '`ristretto · ${LATENCY.value} quicker pull',
+		replace: '`ristretto · 70% quicker pull',
+		tests: ['src/lib/visit/street/menu']
+	},
+	{
+		name: 'top runs before the espresso',
+		file: 'src/lib/kit/shell/shell-fs.ts',
+		find: "if (unknown('top')) return;",
+		replace: '',
+		tests: ['src/lib/kit/shell']
 	}
 ];

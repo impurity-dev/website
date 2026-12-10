@@ -214,7 +214,7 @@ export const runWay = (stand: RunStand) => RUN_WAYS[stand.slice(4)];
 
 /**
  * Where the chase's legs begin and end, in order, each a waypoint: it begins at the `out` stand
- * (leaving IRIS) and comes out before the barrier. A leg's ways run between its two ends.
+ * (leaving UPTIME) and comes out before the barrier. A leg's ways run between its two ends.
  */
 const ENDS = ['out', 'lane', 'stallside', 'arches', 'trainside', 'barrier'] as const;
 type End = (typeof ENDS)[number];

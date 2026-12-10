@@ -254,7 +254,7 @@ const explorable = (id: string): string[] | undefined => {
 		...facts(id),
 		...listing,
 		HOW_TO[id],
-		"also: ls -a, tree, grep, ps ('man' explains). cd .. leaves."
+		"also: ls -a, tree, grep, sudo ps aux ('man' explains). cd .. leaves."
 	];
 };
 

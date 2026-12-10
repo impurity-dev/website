@@ -2,9 +2,17 @@ import { Machine, type Part, type StateDef } from '$lib/core/machine';
 import { MAX_STEP } from '$lib/core/time';
 import { homePath, inOwnerHome, OWNER_HOME, resolvePath } from '$lib/content/fs';
 import { designOf } from '$lib/kit/face';
+import { denied, elevate, LEARNED, reauth, type Learnable } from '$lib/kit/shell';
 import type { Sight } from '$lib/kit/stealth';
 import { Explorer, type Deed, type Gesture, type Response } from '$lib/kit/explore';
-import { ArcadeFloor, type LessonId, type Taught, type Tell, type Vote } from '$lib/visit/arcade';
+import {
+	ArcadeFloor,
+	ticketLine,
+	type LessonId,
+	type Taught,
+	type Tell,
+	type Vote
+} from '$lib/visit/arcade';
 import {
 	LEGS,
 	HUSKS,
@@ -17,10 +25,11 @@ import {
 	runSeconds,
 	STREET,
 	STRUCK_SECONDS,
+	TEACHES,
 	WRECK_WAY,
 	type Prize
 } from '$lib/visit/street';
-import { ANNOUNCED, BEATS, HURRIED, TIPS, TUTORIAL } from './script';
+import { BEATS, HURRIED, TIPS, TUTORIAL } from './script';
 import type { Beat, BeatId, Counter, Place, Speaker, TipId } from './script';
 
 /** The least time between the Watcher's jeers. */
@@ -47,8 +56,6 @@ export type StorySnapshot = {
 	message: Message | undefined;
 	/** Changes with every new thing said. */
 	serial: number;
-	/** What the conductor is saying over the speaker, if anything. */
-	announcement: string | undefined;
 	/** What to type to go on. */
 	command: string | undefined;
 	/** In the chase: the ways you may run (`cd <way>`), each a button on touch. */
@@ -163,6 +170,8 @@ const HARMLESS = [
 	'find',
 	'grep',
 	'ps',
+	'pstree',
+	'top',
 	'man',
 	'history',
 	'inventory',
@@ -240,7 +249,6 @@ const IDLE: StorySnapshot = {
 	suggest: undefined,
 	message: undefined,
 	serial: 0,
-	announcement: undefined,
 	command: undefined,
 	choices: undefined,
 	advice: {},
@@ -263,7 +271,12 @@ export class Story {
 	/** A state for each beat, only running forward, then `over`. */
 	readonly steps: Machine<Step, StoryInput>;
 	/** The street, wandered before anything notices: a child of the first beat. */
-	readonly street = new Explorer(STREET, (r) => this.heard('hub', this.street, r));
+	readonly street = new Explorer(STREET, (r) => {
+		// a bowl at the stall or a cup at the bar teaches its command for the rest of the visit
+		const taught = r.deed && TEACHES[r.deed.verb as keyof typeof TEACHES];
+		if (taught) this.learned.add(taught);
+		this.heard('hub', this.street, r);
+	});
 	/** The arcade, walked about inside it: a child of its beat. */
 	readonly arcade: ArcadeFloor = new ArcadeFloor(
 		(r) => this.heard('arcade', this.arcade, r),
@@ -299,10 +312,14 @@ export class Story {
 	private tipLeft = 0;
 	/** How many of the beat's other voices have spoken (see `Beat.counter`). */
 	private countered = 0;
+	/** How many of the beat's announcements the conductor has made. */
+	private announced = 0;
 	/** Seconds since the Watcher last jeered, so a burst of hits gets one. */
 	private sinceJeer = Infinity;
 	/** The people the city has turned, from the turn until you are off its edge. */
 	readonly husks = new Processes();
+	/** The commands the street's stall and bar have taught (or a skip handed over). */
+	private readonly learned = new Set<Learnable>();
 	private readonly told = new Set<TipId>();
 
 	constructor() {
@@ -332,7 +349,8 @@ export class Story {
 					tick: ({ dt }) => {
 						this.elapsed += Math.min(MAX_STEP, dt);
 						// on the world's clock, which may be slowed
-						if (this.husks.step(Math.min(MAX_STEP, dt) * this.rate)) this.tell();
+						const step = Math.min(MAX_STEP, dt);
+						if (this.husks.step(step * this.rate, step)) this.tell();
 						if (beat.announces) this.announce(beat);
 						const due = beat.counter?.[this.countered];
 						if (due && this.elapsed >= due.at) this.counter(due);
@@ -378,6 +396,14 @@ export class Story {
 	get active() {
 		return this.steps.running && !this.steps.is('over');
 	}
+
+	/** Whether UPTIME's grant is in the glove: sudo works. */
+	get sudoer() {
+		return this.arcade.state.carried.includes('sudo');
+	}
+
+	/** Whether a command the street teaches has been learned. */
+	knows = (name: Learnable) => this.learned.has(name);
 
 	get started() {
 		return this.active || this.state.finished;
@@ -481,7 +507,10 @@ export class Story {
 		line: string,
 		nearest: readonly number[] = []
 	): { line: string; options: string[] } | undefined => {
-		const kill = /^kill\s+(\d*)$/.exec(line);
+		const pkill = /^sudo\s+(pkill|killall)\s+(\S*)$/.exec(line);
+		if (pkill && this.husks.active && HUSKS.name.startsWith(pkill[2]))
+			return { line: `sudo ${pkill[1]} ${HUSKS.name}`, options: [] };
+		const kill = /^(?:sudo\s+)?kill\s+(\d*)$/.exec(line);
 		if (kill && this.husks.active) {
 			const there = this.husks.list().filter((h) => h.state !== 'dying');
 			// the nearest first, as the world has them
@@ -489,7 +518,7 @@ export class Story {
 				there.some((h) => h.pid === p)
 			);
 			const fit = pids.find((p) => String(p).startsWith(kill[1]));
-			return fit === undefined ? undefined : { line: `kill ${fit}`, options: [] };
+			return fit === undefined ? undefined : { line: `sudo kill ${fit}`, options: [] };
 		}
 		const ways = this.state.choices?.map((c) => c.slice(3));
 		if (!ways || !this.active || !line.startsWith('cd ') || this.running !== undefined) return;
@@ -501,6 +530,7 @@ export class Story {
 
 	reset = () => {
 		this.told.clear();
+		this.learned.clear();
 		this.catches = 0;
 		this.tipLeft = 0;
 		this.steps.stop();
@@ -540,11 +570,12 @@ export class Story {
 		if (!this.active) this.tips.send({ type: 'dismiss' });
 	};
 
-	/** The last announcement whose moment has come, for as long as it stays up. */
+	/** The conductor, when an announcement's moment comes: a call like any other voice's. */
 	private announce = (beat: Beat) => {
-		const said = beat.announces!.findLast((a) => this.elapsed >= a.at);
-		const text = said && this.elapsed < said.at + ANNOUNCED ? said.text : undefined;
-		if (text !== this.state.announcement) this.set({ announcement: text });
+		const due = beat.announces![this.announced];
+		if (!due || this.elapsed < due.at) return;
+		this.announced++;
+		this.set({ message: { who: 'conductor', text: due.text }, serial: this.state.serial + 1 });
 	};
 
 	/**
@@ -576,6 +607,7 @@ export class Story {
 	private arrive = (beat: Beat) => {
 		const { id } = beat;
 		this.countered = 0;
+		this.announced = 0;
 		this.pace(1);
 		this.elapsed = 0;
 		this.running = undefined;
@@ -595,7 +627,6 @@ export class Story {
 			advice: beat.way ? { [beat.way]: [beat.who] } : {},
 			message: { who: beat.who, text: beat.text },
 			serial: this.state.serial + 1,
-			announcement: undefined,
 			sight: beat.sight,
 			arcade: undefined
 		});
@@ -686,7 +717,7 @@ export class Story {
 		if (t.type === 'cleared')
 			this.emit({
 				type: 'said',
-				lines: [`a ticket chatters out of the nearest machine. IRIS · ADMIT ONE (${t.tickets})`],
+				lines: ['a ticket chatters out of the nearest machine.', ticketLine(t.tickets, t.fact)],
 				show: true
 			});
 		if (t.type === 'speak' || t.type === 'cleared')
@@ -709,6 +740,8 @@ export class Story {
 					carried: [
 						...(this.arcade.state.tokens ? [`token ×${this.arcade.state.tokens}`] : []),
 						...this.arcade.state.carried
+							.filter((c) => c !== 'sudo')
+							.map((c) => (c === 'glove' && this.sudoer ? 'glove [sudo]' : c))
 					],
 					vote: this.arcade.voting
 				}
@@ -718,8 +751,14 @@ export class Story {
 	private say = (lines: string[], error?: string) =>
 		this.emit({ type: 'said', lines, error, show: false });
 
+	/** What the street teaches, handed over to someone who skips past it: nothing is locked. */
+	private handOver = () => {
+		for (const name of LEARNED) this.learned.add(name);
+	};
+
 	/** Straight to the city's harbour. */
 	private skipping = (): Step => {
+		this.handOver();
 		this.say(['skipping ahead. you are at the harbour.']);
 		return 'over';
 	};
@@ -732,6 +771,7 @@ export class Story {
 		if (beat.skips) return beat.skips;
 		if (TUTORIAL.includes(beat.id)) {
 			this.hurried = true;
+			this.handOver();
 			this.say(['you leave the tutorial there.']);
 			return 'stir';
 		}
@@ -744,13 +784,22 @@ export class Story {
 		const [name = '', ...rest] = line.trim().toLowerCase().split(/\s+/);
 		if (name === 'skip' && rest[0] === 'tutorial') return this.skipping();
 		if (name === 'skip') return this.skipOne(beat);
-		if (this.husks.active && (name === 'kill' || name === 'killall' || name === 'pkill'))
-			return this.killing(beat, name, rest);
+		const asked = elevate(line.toLowerCase());
+		if (this.husks.active && ['kill', 'killall', 'pkill'].includes(asked.name)) {
+			if (asked.root) return this.killing(beat, asked.name, asked.args);
+			const target = asked.args.filter((a) => !a.startsWith('-')).join(' ') || 'husk';
+			const { error, hint } = denied(asked.name, target);
+			// the refusal first, as a shell gives it, then the way to ask
+			this.say([], error);
+			return this.say([hint]);
+		}
 		if (beat.ways && name === 'cd') return this.run(beat, rest.join(' '));
 		// in the fall, a quick-time event open: the word, or anything else (but what is harmless) is a miss
-		if (beat.quick && this.quickOpen !== undefined && !HARMLESS.includes(name)) {
-			const right =
-				line.trim().toLowerCase().split(/\s+/).join(' ') === this.quicks()[this.quickOpen].word;
+		if (beat.quick && this.quickOpen !== undefined && !HARMLESS.includes(asked.name)) {
+			const typed = line.trim().toLowerCase().split(/\s+/).join(' ');
+			const word = this.quicks()[this.quickOpen].word;
+			// `sudo` is the word, but in four seconds the bare command counts too
+			const right = typed === word || `sudo ${typed}` === word;
 			return this.resolve(this.quickOpen, right ? 'dodge' : 'hit');
 		}
 		if (line.trim().toLowerCase().split(/\s+/).join(' ') === beat.command) {
@@ -758,6 +807,8 @@ export class Story {
 			if (HARMLESS.includes(name)) this.emit({ type: 'passed' });
 			return next;
 		}
+		// `sudo` before a harmless word (`sudo ps aux`) is the shell's to run
+		if (name === 'sudo' && HARMLESS.includes(asked.name)) return this.emit({ type: 'passed' });
 		// bare `open` only shows the log; `open <file>` would leave the scene
 		if (HARMLESS.includes(name) || (name === 'open' && !rest.length))
 			return this.emit({ type: 'passed' });
@@ -881,7 +932,7 @@ export class Story {
 	/** The quick-time events of the beat being played (the fall's, a leg of the run's). */
 	private quicks = () => this.beat()?.quick ?? [];
 
-	/** Whether you carry a prize from IRIS (a token: any left in your pocket). */
+	/** Whether you carry a prize from UPTIME (a token: any left in your pocket). */
 	private holds = (prize: Prize) =>
 		prize === 'token' ? this.arcade.state.tokens > 0 : this.arcade.state.carried.includes(prize);
 
@@ -914,34 +965,40 @@ export class Story {
 	};
 
 	/**
-	 * `kill <pid>` (or `kill husk`, the first behind you) and `killall husk`, while the city's
-	 * people are processes: the glove's beam takes it, and each of the pack put down buys time
-	 * before they can catch you. The line is the story's: the shell never sees it.
+	 * `sudo kill <pid>` (or `kill husk`, the first behind you) and `sudo pkill husk` (or
+	 * `killall`), while the city's people are processes: the glove's beam takes it, and each of the
+	 * pack put down buys time before they can catch you. The line is the story's: the shell never
+	 * sees it.
 	 */
 	private killing = (beat: Beat, name: string, args: string[]) => {
 		const target = args.filter((a) => !a.startsWith('-')).join(' ');
 		const many = name !== 'kill';
-		if (!target) return this.say([`usage: ${name} ${many ? HUSKS.name : '<pid>'}   (see ps)`]);
+		if (!target)
+			return this.say([`usage: sudo ${name} ${many ? HUSKS.name : '<pid>'}   (see sudo ps aux)`]);
 		let slots: number[];
 		/** The PID killed, for one. */
 		let killed: number | undefined;
 		if (many) {
 			if (target !== HUSKS.name) return this.say([], `${name}: ${target}: no process found`);
 			const all = this.husks.killAll();
-			if (!all) return this.say([], 'the glove is still charging. kill them one at a time.');
+			if (!all) {
+				this.say([], reauth(this.husks.cooling));
+				return this.say(['sudo kill <pid> still works, one at a time.']);
+			}
 			slots = all;
 		} else {
 			const pid =
 				target === HUSKS.name ? this.husks.list().find((h) => h.state === 'running')?.pid : +target;
 			const slot = pid === undefined ? undefined : this.husks.kill(pid);
-			if (slot === undefined) return this.say([], `kill: ${target}: no such process (see ps)`);
+			if (slot === undefined)
+				return this.say([], `kill: ${target}: no such process (see sudo ps aux)`);
 			slots = [slot];
 			killed = pid;
 		}
 		for (const slot of slots)
 			this.emit({ type: 'acted', deed: { verb: 'zap', thing: HUSKS.name, detail: slot } });
 		this.say([
-			many ? `killall: ${slots.length} husks terminated.` : `${HUSKS.name} (${killed}) terminated.`
+			many ? `${name}: ${slots.length} husks terminated.` : `${HUSKS.name} (${killed}) terminated.`
 		]);
 		const bought = slots.filter(isChaser).length * BOUGHT;
 		if (beat.ways && bought && !this.struck)
@@ -957,14 +1014,21 @@ export class Story {
 		const there = HUSKED.includes(id);
 		if (there === this.husks.active) return;
 		if (there) {
+			// the grant is never locked away: VESPER hands it over if you never went to the counter
+			const granted = this.sudoer;
+			if (!granted) this.arcade.grant();
 			this.husks.start();
 			this.emit({
 				type: 'said',
 				lines: [
-					...(this.arcade.state.carried.includes('glove')
-						? ['the power glove from IRIS hums awake.']
-						: ['[VESPER] you left this on the counter. catch. (a power glove: it hums awake.)']),
-					"[VESPER] they're processes now. ps lists them. kill <pid> puts one down; killall husk, all of them."
+					...(granted
+						? [
+								"the power glove from UPTIME hums awake: the grant's lens burns amber. root, for now."
+							]
+						: [
+								'[VESPER] you never turned your tickets in. approved anyway: catch. (a power glove, its lens burning amber: sudo.)'
+							]),
+					"[VESPER] they're processes now. sudo ps aux lists them. sudo kill <pid> puts one down; sudo pkill husk, the lot."
 				],
 				show: true
 			});

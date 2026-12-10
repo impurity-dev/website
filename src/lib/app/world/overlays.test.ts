@@ -52,6 +52,21 @@ describe('what is laid over the world', () => {
 		expect(visor.mock.calls.at(-1)![0].lock).toMatchObject({ label: 'arcade:bell', strength: 0.8 });
 	});
 
+	it('fires the shot from the deck on your arm to what it takes', () => {
+		const visor = vi.fn();
+		const overlays = new Overlays({ emit: vi.fn() } as never, { markers: vi.fn(), visor });
+		overlays.regard({
+			view,
+			held: undefined,
+			sights: [],
+			looking: false,
+			regard: vi.fn(),
+			shots: [{ at: [0, 0, 20], id: 3 }],
+			from: [31.25, 88.04]
+		});
+		expect(visor.mock.calls.at(-1)![0].beams).toEqual([{ x: 50, y: 50, id: 3, from: [31.3, 88] }]);
+	});
+
 	it('colours a way by whoever points down it, two colours where they disagree', () => {
 		const visor = vi.fn();
 		const overlays = new Overlays({ emit: vi.fn() } as never, { markers: vi.fn(), visor });

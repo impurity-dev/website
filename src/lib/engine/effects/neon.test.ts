@@ -13,7 +13,7 @@ describe('the picture the signs’ words are drawn in', () => {
 
 	it('sets every cell inside it, none over another', () => {
 		const cells = Array.from({ length: 30 }, (_, i) =>
-			cellOf(sign('アイリス前'.slice(0, 1 + (i % 5)), i % 2 === 0))
+			cellOf(sign('レジュメ前'.slice(0, 1 + (i % 5)), i % 2 === 0))
 		);
 		const placed = packCells(cells).map((p, i) => ({ ...p, ...cells[i] }));
 		for (const a of placed) {

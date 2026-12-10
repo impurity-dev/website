@@ -49,10 +49,18 @@
 	let input = $state('');
 
 	let id = 0;
+	const append = (text: string, type: Line['type']) =>
+		(lines = [...lines, { id: id++, text, type }]);
+	/** Into the log, and onto the wrist deck's feed. */
+	const printed = (text: string, type: Line['type']) => {
+		append(text, type);
+		const kind = type === 'stderr' ? 'error' : type === 'input' ? 'input' : 'out';
+		events.emit('terminal.printed', { kind, text });
+	};
 	const terminal: Terminal = {
-		print: (text: string) => (lines = [...lines, { id: id++, text, type: 'stdout' }]),
-		error: (text: string) => (lines = [...lines, { id: id++, text, type: 'stderr' }]),
-		input: (text: string) => (lines = [...lines, { id: id++, text, type: 'input' }]),
+		print: (text: string) => printed(text, 'stdout'),
+		error: (text: string) => printed(text, 'stderr'),
+		input: (text: string) => printed(text, 'input'),
 		clear: () => (lines = [])
 	};
 	// you start in your own home; it is named for your alias once the scan grants one
@@ -151,6 +159,10 @@
 		log: (shown) => void log.send({ type: 'choose', open: shown }),
 		// the owner's home is shut until the opening is over (owner, 2026-12-05)
 		denied: (path) => story.active && inOwnerHome(path),
+		// sudo is UPTIME's grant, and the street's stall and bar teach their commands; after the
+		// opening everything is yours
+		sudoer: () => !story.active || story.sudoer,
+		knows: (name) => !story.active || story.knows(name),
 		hub: {
 			owns: hubOwns,
 			exec: (name, path, long) =>
@@ -168,6 +180,8 @@
 			sound.configure(changes);
 		}
 	});
+	/** The shell's own `top` (what is running), learned on the street: the city's replaces it after. */
+	const processTop = commands.top;
 	Object.assign(
 		commands,
 		createGameCommands(terminal, {
@@ -178,6 +192,12 @@
 			location: () => navigation.cwd
 		})
 	);
+	const cityTop = commands.top;
+	commands.top = {
+		...cityTop,
+		parse: (args) => (story.active ? processTop : cityTop).parse(args),
+		run: (args) => (story.active ? processTop : cityTop).run(args)
+	};
 	// out on the water nothing has been introduced yet: the hub says what it is once you are in
 	if (story.snapshot().finished) arrivalLines(HUB_ID).forEach((line) => terminal.print(line));
 	terminal.print("type 'help' for commands.");
@@ -349,7 +369,8 @@
 			said = serial;
 			// outside this effect, or printing would make it depend on the log it writes
 			queueMicrotask(() => {
-				terminal.print(`[${SPEAKERS[message.who].name}] ${message.text}`);
+				// the deck has it already, in the speaker's colour (`wrist.hear`)
+				append(`[${SPEAKERS[message.who].name}] ${message.text}`, 'stdout');
 				scrollToBottom();
 			});
 		})
@@ -480,6 +501,14 @@
 		];
 	});
 
+	/** Tab after `sudo `: the command to run as root. */
+	const afterSudo = (line: string) => {
+		const word = /^sudo\s+(\S*)$/.exec(line)?.[1];
+		if (word === undefined) return undefined;
+		const done = complete(word, navigation.dir, Object.keys(commands));
+		return { line: `sudo ${done.line}`, options: done.options };
+	};
+
 	/** Words some commands expect that are not paths. */
 	const WORDS = {
 		lookat: () => ['menu'],
@@ -495,6 +524,8 @@
 		settings: () => ['theme', 'themes', 'volume', 'sound', 'reset'],
 		man: () => Object.keys(commands),
 		killall: () => ['husk'],
+		pkill: () => ['husk'],
+		sudo: () => Object.keys(commands),
 		kill: () => [
 			...story.husks.list().map((h) => String(h.pid)),
 			...fleet.status().map((_, i) => `drone.${i}`),
@@ -517,6 +548,7 @@
 	history={typed}
 	complete={(line) =>
 		story.complete(line, targets) ??
+		afterSudo(line) ??
 		complete(line, navigation.dir, Object.keys(commands), undefined, ['resume'])}
 	onenter={command}
 	onoptions={(options) => {
@@ -531,7 +563,7 @@
 			complete: (partial) =>
 				complete(partial, navigation.dir, Object.keys(commands), undefined, ['resume']),
 			words: WORDS,
-			idle: $watcher.encounter ? '' : (offer ?? "try 'help', 'ls' or 'ps'")
+			idle: $watcher.encounter ? '' : (offer ?? "try 'help', 'ls' or 'sudo ps aux'")
 		})}
 	uneasy={$watcher.phase === 'stirring' || $watcher.phase === 'searching'}
 	autofocus

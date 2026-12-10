@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Explorer, facing, type Response } from '$lib/kit/explore';
 import { LOOKS, SPOTS, STREET, type Spot } from './roam';
+import type { Fed } from './menu';
 import { ahead, BUOY, groundCells, wreckCells } from '$lib/visit/later/approach';
 import { LOOK_AT, standAt } from './stands';
 import { streetBlocks, ROAD, STREET_FRAME } from './street';
@@ -11,7 +12,7 @@ import { STATIONS } from '$lib/visit/later/approach';
 
 /** The street, wandered: `hear` types a line and says what it did (nothing: not the street's). */
 const out = () => {
-	let last: Response<Spot> | undefined;
+	let last: Response<Spot, Fed> | undefined;
 	const street = new Explorer(STREET, (r) => (last = r));
 	street.start();
 	const hear = (line: string) => {
@@ -25,7 +26,7 @@ describe('the street', () => {
 	it('lists what can be made out, and where you are', () => {
 		const { hear } = out();
 		expect(hear('ls')!.lines.join(' ')).toMatch(
-			/jack\.log.*stall\/.*door\/.*vending.*shutter.*IRIS.*no other way out/
+			/jack\.log.*stall\/.*door\/.*vending.*shutter.*UPTIME.*no other way out/
 		);
 		expect(hear('pwd')!.lines).toEqual(['/mnt/street/mouth']);
 	});

@@ -1,5 +1,6 @@
 /** What `street` shows the rest of the app: the street as a place, where you stand in it, and its cubes. No screens, no 3D. */
 export { LOOKS, SPOTS, STREET, type LookId, type Spot } from './roam';
+export { ESPRESSO_FACTS, NOODLE_FACTS, TEACHES, type Fed } from './menu';
 export { streetCubes } from './cubes';
 export { HUSKS, isChaser, Processes, type Husk, type HuskState } from './processes';
 export { RIDE_BRAKES, RIDE_SECONDS, WRECK } from './train';
