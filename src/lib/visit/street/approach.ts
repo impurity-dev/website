@@ -11,7 +11,7 @@ import { rng } from '$lib/engine/shared/rng';
 import { Blocks, Material, type Block, type MaterialId } from '$lib/engine/voxels/town';
 import { box, COARSE, FINE, FLOOR, LINE, putter, RAIL, type Put } from './layout';
 import { BEND, onLine, bendAt } from './line';
-import { landmarks, quayLamps, taken } from './landmarks';
+import { landmarks, overlooks, quayLamps, taken } from './landmarks';
 import { ROADS } from './traffic';
 import { towered } from './entrance';
 import { TRAIN } from './train';
@@ -394,22 +394,24 @@ const lowTown = (blocks: Blocks) => {
 				u += wide + 1.5;
 				continue;
 			}
+			// before one of those, only flat packages, so it is seen over them
+			const low = overlooks(u, u + wide, near);
 			if (random() > 0.05) {
 				// squared, so most are low and a few reach the most they may
 				const high = 3 + (top - 3 - size * 2) * random() ** 1.5;
-				structure(putter(blocks, random(), FLOOR + high), {
+				(low ? processor : structure)(putter(blocks, random(), FLOOR + high), {
 					u,
 					wide,
 					near: near + random() * 3,
 					deep: 8 + random() * 5,
-					high: Math.max(size * 2, Math.floor(high / size) * size),
+					high: low ? size * 2 : Math.max(size * 2, Math.floor(high / size) * size),
 					side: -1,
 					size,
 					random
 				});
-			} else tree(blocks, u + wide / 2, RAIL.s - near - 6, random());
+			} else if (!low) tree(blocks, u + wide / 2, RAIL.s - near - 6, random());
 			const gap = 1.5 + Math.floor(random() * 3) * 1.5;
-			if (gap > 3) tree(blocks, u + wide + 1.5, RAIL.s - near - 2, random());
+			if (gap > 3 && !low) tree(blocks, u + wide + 1.5, RAIL.s - near - 2, random());
 			u += wide + gap;
 		}
 	});

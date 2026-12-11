@@ -19,10 +19,9 @@ the station ON-CALL.
 
 **Claude, in order**
 
-- [ ] The train ride in, what is left: the hidden computer parts clearer. (Hands, rocking,
-      passengers, thunder, passing trains, ads coming on, the bridge, tall towers and the circuit
-      skyline: built, to be judged.)
-- [ ] Then: the living street, first-person feel (visor, harder quick-time events, drum and bass),
+- [x] The train ride in: hands, rocking, passengers, thunder, passing trains, ads coming on, the
+      bridge, tall towers, the circuit skyline and clearer computer parts (all to be judged).
+- [ ] Next: the living street, first-person feel (visor, harder quick-time events, drum and bass),
       ward views, FOUR NINES' darker words and eating steam, more horrific drones, places
       redesign, sound pass.
 

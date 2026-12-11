@@ -62,7 +62,8 @@ The way in by train ([2a](02a-train-arrival.md)):
 - [ ] Judge the new door plate and conductor lines, and the sign over the doors.
 - [x] The fog and the circuit town: kept (2026-12-10); **to change**: the far wards remade as
       circuits too, bigger, with a lot of variety. (To build.)
-- [x] The hidden pieces of a computer (2026-12-10): **to change**: more visible. (To build.)
+- [x] The hidden pieces of a computer (2026-12-10): **to change**: more visible. Built.
+- [ ] Judge the computer pieces on their lit, tipped beds: seen enough, or too obvious?
 - [x] The neon signs: kept; passing trains get a sound (2026-12-10; to build).
 
 UPTIME as the résumé, and sudo ([1](01-tutorial.md), asked 2026-12-09):

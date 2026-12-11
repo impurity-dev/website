@@ -255,6 +255,10 @@ flowchart LR
   `CityRealm.raise`), not by the arrival's build; a test keeps it unfinished when first looked at.
 - `landmarks.ts` hides a clock tree, register file (x0 dark), five-stage pipeline, systolic array,
   caches, disk, gates, and "HELLO, WORLD" in ASCII lamps along the quay. Never name them on screen.
+- To be made out from the train (owner, 2026-12-10), each stands on a dark bed rimmed in light,
+  tipped up toward the line (`lifted`), and plots between it and the train are laid flat
+  (`overlooks`). Make a piece of lit materials: unlit ones vanish into the fog. A phone's narrow
+  view catches only their edges.
 - The conductor: `announces` on a beat (`script.ts`) → `Story.announce` sends each once, at its
   moment, as a `conductor` call (`message`), drawn and voiced by the avatar system
   ([face](face.md)). There is no separate conductor box.

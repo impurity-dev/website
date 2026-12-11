@@ -5188,5 +5188,19 @@ export const MUTATIONS = [
 		find: 'kind: PARTS[(n + row * 2) % PARTS.length],',
 		replace: 'kind: PARTS[0],',
 		tests: ['src/lib/visit/city/realm/circuits']
+	},
+	{
+		name: 'the pieces of a computer lie flat',
+		file: 'src/lib/visit/street/landmarks.ts',
+		find: 'export const TIP = 0.3;',
+		replace: 'export const TIP = 0;',
+		tests: ['src/lib/visit/street/landmarks']
+	},
+	{
+		name: 'the view to a piece of a computer is cleared only straight across from it',
+		file: 'src/lib/visit/street/landmarks.ts',
+		find: 'u0 < u[1] + (d[0] - near)',
+		replace: 'u0 < u[1]',
+		tests: ['src/lib/visit/street/landmarks']
 	}
 ];

@@ -20,7 +20,7 @@ From the owner's answers ([queue](owner-queue.md), 2026-12-10):
 - [x] The city's ads come on, with an animation, as the build reaches them (asked 2026-12-11).
 - [x] The far wards remade as circuits, bigger, with a lot of variety: a circuit skyline among
       and behind them, the walked wards unchanged (owner picked, 2026-12-11).
-- [ ] The hidden pieces of a computer more visible.
+- [x] The hidden pieces of a computer more visible: tipped onto lit beds, the view to them cleared.
 - [ ] **Owner:** [judge them](owner-queue.md).
 
 ## Done (2026-12-07)

@@ -1,9 +1,10 @@
 /**
- * Pieces of a computer hidden in the town on the way in (the owner, 2026-12-07: not obvious,
- * for a keen eye): a clock tree, a register file whose first register is always zero, a
- * five-stage pipeline, a systolic array, three caches each bigger and further than the last, a
- * disk with its arm, logic gates, and lamps along the quay that spell in ASCII. Nothing names
- * them. Pure.
+ * Pieces of a computer in the town on the way in, for a keen eye: a clock tree, a register file
+ * whose first register is always zero, a five-stage pipeline, a systolic array, three caches
+ * each bigger and further than the last, a disk with its arm, logic gates, and lamps along the
+ * quay that spell in ASCII. Each stands on a dark bed rimmed in light, tipped up toward the
+ * line, with only low things before it, so it can be made out from the train (the owner,
+ * 2026-12-10: more visible). Nothing names them. Pure.
  */
 import { Blocks, Material, type MaterialId } from '$lib/engine/voxels/town';
 import { box, COARSE, FINE, FLOOR, putter, RAIL, type Put } from './layout';
@@ -34,6 +35,23 @@ export const taken = (u0: number, u1: number, near: number, far: number) =>
 	Object.values(LANDMARKS).some(
 		({ u, d }: Keep) => u0 < u[1] && u1 > u[0] && near < d[1] && far > d[0]
 	);
+
+/** Whether a plot stands between the line and one of them, as the train comes up on it. */
+export const overlooks = (u0: number, u1: number, near: number) =>
+	Object.values(LANDMARKS).some(
+		// the eyes look ahead as well as out, so what is in the way is further back along the line
+		({ u, d }: Keep) => near < d[0] && u0 < u[1] + (d[0] - near) && u1 > u[0]
+	);
+
+/** How much a bed climbs for each step away from the line. */
+export const TIP = 0.3;
+
+/** How high a bed is `out` from the line, in whole cubes. */
+export const lifted = ({ d }: Keep, out: number) => {
+	// by the middle of the row of cubes it falls in, so a bed and what lies on it step as one
+	const row = RAIL.s - (Math.floor((RAIL.s - out) / COARSE) + 0.5) * COARSE;
+	return Math.floor((Math.max(0, row - d[0]) * TIP) / COARSE) * COARSE;
+};
 
 /** The register file: two banks, eight bits to a register, register zero first. */
 export const REGISTERS = { count: 32, bits: 8, apart: 3 } as const;
@@ -148,10 +166,11 @@ const disk = (put: Put) => {
 		for (let y = -15; y <= 15; y += COARSE) {
 			const r = Math.hypot(x, y);
 			if (r > 15) continue;
-			const groove = Math.floor(r / 3) % 2 === 0 ? Material.Metal : Material.Trim;
+			// its rings lit by turns, and the rim of it: the circle has to read from far off
+			const groove = r > 13 || Math.floor(r / 4.5) % 2 === 1 ? Material.Cool : Material.Metal;
 			slab(put, [cu + x, cu + x + COARSE], [cd + y, cd + y + COARSE], [0, 3], groove);
 		}
-	slab(put, [cu - 1.5, cu + 1.5], [cd - 1.5, cd + 1.5], [3, 7.5], Material.Stone);
+	slab(put, [cu - 1.5, cu + 1.5], [cd - 1.5, cd + 1.5], [3, 7.5], Material.Warm);
 	for (let t = 0; t <= 14; t += COARSE)
 		slab(
 			put,
@@ -175,7 +194,7 @@ const gates = (put: Put) => {
 						[x0 + x, x0 + x + COARSE],
 						[mid + y, mid + y + COARSE],
 						[0, 4.5],
-						Material.Stone
+						Material.Warm
 					);
 		// two wires in and one out (a gate NOT has one in)
 		slab(put, [x0 - 4.5, x0], [mid - 3, mid - 1.5], [0, 1.5], Material.Neon);
@@ -204,13 +223,43 @@ export const quayLamps = (put: Put, coast: number, from: number, to: number) => 
 		}
 };
 
+/** The dark bed one stands on, climbing away from the line, and the light round its edge. */
+const bed = (put: Put, keep: Keep) => {
+	const { u, d } = keep;
+	for (let out = d[0]; out < d[1]; out += COARSE) {
+		const top = lifted(keep, out + COARSE / 2);
+		const end = out === d[0] || out + COARSE >= d[1];
+		for (let x = u[0]; x < u[1]; x += COARSE) {
+			const side = x === u[0] || x + COARSE >= u[1];
+			const material = end || side ? Material.Neon : Material.Trim;
+			slab(put, [x, x + COARSE], [out, out + COARSE], [top - COARSE, top], material);
+			// the flanks, down to the ground
+			if (side && top > COARSE)
+				slab(put, [x, x + COARSE], [out, out + COARSE], [0, top - COARSE], Material.Trim);
+		}
+	}
+};
+
 export const landmarks = (blocks: Blocks) => {
+	// laid flat to one side first, then each tipped up with its bed
+	const flat = new Blocks([0, FLOOR, 0]);
+	const piece = putter(flat, 0.53, FLOOR + 12);
+	clocktree(piece);
+	registers(flat);
+	pipeline(flat);
+	systolic(flat);
+	caches(piece);
+	disk(piece);
+	gates(piece);
+	for (const { at, size, material, seed, along } of flat.out) {
+		const [x, y, s] = at;
+		const out = RAIL.s - s;
+		const keep = Object.values(LANDMARKS).find(
+			// a little to spare, for wires that reach past their ground
+			({ u, d }: Keep) => x > u[0] - 6 && x < u[1] + 6 && out > d[0] - 3 && out < d[1] + 3
+		);
+		blocks.add(x, y + (keep ? lifted(keep, out) : 0), s, size, material, seed, along);
+	}
 	const put = putter(blocks, 0.53, FLOOR + 12);
-	clocktree(put);
-	registers(blocks);
-	pipeline(blocks);
-	systolic(blocks);
-	caches(put);
-	disk(put);
-	gates(put);
+	for (const keep of Object.values(LANDMARKS)) bed(put, keep);
 };

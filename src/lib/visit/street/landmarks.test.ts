@@ -5,8 +5,10 @@ import {
 	held,
 	LANDMARKS,
 	landmarks,
+	lifted,
 	MESSAGE,
 	messageBits,
+	overlooks,
 	REGISTERS,
 	taken,
 	type Keep
@@ -32,11 +34,40 @@ describe('the pieces of a computer hidden in the town', () => {
 		}
 	});
 
+	it('are each tipped up toward the line, on a bed rimmed in light', () => {
+		for (const [name, keep] of Object.entries(LANDMARKS)) {
+			const rim = inside(keep).filter((b) => b.material === Material.Neon);
+			const heights = rim.map((b) => b.at[1]);
+			expect(rim.length, name).toBeGreaterThan(6);
+			expect(Math.max(...heights) - Math.min(...heights), name).toBeGreaterThan(1);
+			expect(lifted(keep, keep.d[1]), name).toBeGreaterThan(lifted(keep, keep.d[0]));
+		}
+	});
+
+	it('have only flat things between them and the train', () => {
+		const { u, d } = LANDMARKS.clocktree;
+		expect(overlooks(u[0], u[0] + 9, 13)).toBe(true);
+		// further back along the line, where the eyes are coming from
+		expect(overlooks(u[1] + 20, u[1] + 29, 13)).toBe(true);
+		// not behind it, and not past it
+		expect(overlooks(u[0], u[0] + 9, d[1] + 20)).toBe(false);
+		expect(overlooks(u[1] + 200, u[1] + 209, 13)).toBe(false);
+		const tall = approachBlocks().filter((b) => {
+			const [x, y, s] = b.at;
+			const away = out(s);
+			return x > u[0] + 3 && x < u[1] - 3 && away > 18 && away < d[0] - 3 && y > FLOOR + 8;
+		});
+		expect(tall).toEqual([]);
+	});
+
 	it('keep register zero at zero, and no other', () => {
 		expect(held(0)).toBe(0);
 		for (let n = 1; n < REGISTERS.count; n++) expect(held(n), `x${n}`).toBeGreaterThan(0);
 		const { u, d } = LANDMARKS.registers;
-		const first = inside({ u: [u[0], u[0] + 2], d: [d[0], d[0] + 2] });
+		// over its bed
+		const first = inside({ u: [u[0], u[0] + 2], d: [d[0], d[0] + 2] }).filter(
+			(b) => b.at[1] > FLOOR
+		);
 		expect(first.length).toBeGreaterThan(0);
 		expect(first.every((b) => b.material === Material.Chip)).toBe(true);
 	});
