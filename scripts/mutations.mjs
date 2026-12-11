@@ -5104,5 +5104,82 @@ export const MUTATIONS = [
 		find: 'return step && this.hinted === `${lesson.id}:${step.id}`',
 		replace: 'return step',
 		tests: ['src/lib/visit/arcade/floor']
+	},
+	{
+		name: 'the car still rocks once it has stopped',
+		file: 'src/lib/visit/street/train.ts',
+		find: 'side: speed * ROCK.side *',
+		replace: 'side: ROCK.side *',
+		tests: ['src/lib/visit/street/approach']
+	},
+	{
+		name: 'a passing train is heard every frame it is near',
+		file: 'src/lib/visit/street/train.ts',
+		find: '&& !(Math.abs(before ?? Infinity) < PASS_HEARD);',
+		replace: ';',
+		tests: ['src/lib/visit/street/passengers']
+	},
+	{
+		name: 'thunder rolls as long as the flash lasts',
+		file: 'src/lib/engine/effects/lightning.ts',
+		find: 'strikeAt(before).bright === 0 && ',
+		replace: '',
+		tests: ['src/lib/engine/effects/lightning']
+	},
+	{
+		name: 'the passengers sit like statues while the car rocks',
+		file: 'src/lib/visit/street/passengers.ts',
+		find: 'const by = lean * ',
+		replace: 'const by = 0 * ',
+		tests: ['src/lib/visit/street/passengers']
+	},
+	{
+		name: 'the town’s holograms are on before the town is there',
+		file: 'src/lib/visit/street/holograms.ts',
+		find: 'if (front === undefined) return Infinity;',
+		replace: 'return Infinity;',
+		tests: ['src/lib/visit/street/approach']
+	},
+	{
+		name: 'ads snap on with no ignition',
+		file: 'src/lib/engine/effects/ignite.ts',
+		find: 'if (still || since >= IGNITE.lasts) return ON;',
+		replace: 'return ON;',
+		tests: ['src/lib/engine/effects/ignite']
+	},
+	{
+		name: 'the bridge’s deck lies where the ships hit it',
+		file: 'src/lib/visit/city/realm/waterfront.ts',
+		find: '\tdeck: 26,\n',
+		replace: '\tdeck: 12,\n',
+		tests: ['src/lib/visit/city/realm/waterfront']
+	},
+	{
+		name: 'the bridge’s cables hang straight from head to head',
+		file: 'src/lib/visit/city/realm/waterfront.ts',
+		find: 'return low + (top - low) * k * k;',
+		replace: 'return top;',
+		tests: ['src/lib/visit/city/realm/waterfront']
+	},
+	{
+		name: 'the bridge ends in mid-air',
+		file: 'src/lib/visit/city/realm/waterfront.ts',
+		find: 'return deck + (LANDINGS.ground - deck) * k;',
+		replace: 'return deck;',
+		tests: ['src/lib/visit/city/realm/waterfront']
+	},
+	{
+		name: 'the bridge is built long before the train gets there',
+		file: 'src/lib/visit/street/set.ts',
+		find: '(BRIDGE_AT + AHEAD.lead - (CARRIAGE[0] + offset - STOP)) / RIDE.pace;',
+		replace: '1e3;',
+		tests: ['src/lib/app/world/arrival']
+	},
+	{
+		name: 'the fog banks stay thick all the way in',
+		file: 'src/lib/visit/street/set.ts',
+		find: 'banks = () => (this.air() === undefined ? undefined : RIDE_BANKS);',
+		replace: 'banks = () => undefined;',
+		tests: ['src/lib/visit/street/set']
 	}
 ];

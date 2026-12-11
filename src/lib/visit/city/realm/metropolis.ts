@@ -42,16 +42,7 @@ import type { DoorLight } from './door-light';
 import { OceanManager, type Hole } from './ocean';
 import { BUILD, BUILT, builtAt, type BuildShape } from '$lib/engine/effects/build';
 import { Doorway } from '$lib/engine/scene/doorway';
-import {
-	BUILDINGS,
-	neighbours,
-	PLACES,
-	placeOf,
-	STREETS,
-	type Street,
-	nearestWard,
-	HEIGHTS
-} from './plan';
+import { BUILDINGS, neighbours, PLACES, placeOf, STREETS, type Street, nearestWard } from './plan';
 import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
 import { CELL } from '$lib/engine/voxels/lattice';
 import { Skyline, type PackedCubes } from '$lib/engine/scene/skyline';
@@ -66,6 +57,7 @@ import { RainManager, type Roof } from './rain';
 import { createStormState } from './storm';
 import { boats, roadCars } from './traffic';
 import { CITY_HOLOGRAMS } from './holograms';
+import { WATERFRONT_BUILD, waterfrontCubes } from './waterfront';
 import { Holograms } from '$lib/engine/effects/holograms';
 import { SEARCHLIGHTS, searchlightsAt } from './searchlights';
 import { Beam } from '$lib/engine/effects/beam';
@@ -102,7 +94,13 @@ export const CITY_THEME: RealmTheme = {
 /** Where the air is judged when no district says. */
 const HARBOUR_AIR: Vec3Tuple = [-624, 0, -8];
 
-export type Staging = { focus: Vec3Tuple; shape: BuildShape; elapsed: number };
+export type Staging = {
+	focus: Vec3Tuple;
+	shape: BuildShape;
+	elapsed: number;
+	/** Seconds since the watcher came up on what stands near them (negative: not yet). */
+	beside: number;
+};
 
 export type District = {
 	readonly ward: WardId;
@@ -141,6 +139,8 @@ export type District = {
 	staging?(): Staging | undefined;
 	/** How thick the air is while it is the district's own (a long view), if not the city's. */
 	air?(): number | undefined;
+	/** And how thick the banks of fog are then. */
+	banks?(): number | undefined;
 	/** How far into the world's build (none: whole), for what it places itself. */
 	build?(elapsed: number | undefined, focus: Vec3Tuple): void;
 	dispose(): void;
@@ -275,7 +275,7 @@ export class CityRealm implements Realm {
 	/** The calm night's things: nothing is out on an angry sea. */
 	private showCalm = () => {
 		this.boats.skin.setActive(this.active && this.afloat);
-		this.holograms.setActive(this.active && this.afloat && this.hologramsLit);
+		this.holograms.setActive(this.active && this.afloat);
 	};
 
 	/** The boats and the holograms are the calm night's; so are the swinging shafts. */
@@ -287,14 +287,8 @@ export class CityRealm implements Realm {
 			this.showCalm();
 		}
 		this.raise();
-		// the holograms are the last thing to come on over a city being built
-		const stage = this.staging();
-		const [tx, , tz] = placeOf('tower').centre;
-		const lit = !stage || this.solid([tx, HEIGHTS.tower / 2, tz]) > 0;
-		if (lit !== this.hologramsLit) {
-			this.hologramsLit = lit;
-			this.showCalm();
-		}
+		// each of the city's holograms comes on as the build reaches where it hangs
+		this.holograms.power((i) => this.sinceBuilt(CITY_HOLOGRAMS[i].at));
 		this.holograms.update(dt);
 		this.cars.update(dt);
 		this.boats.update(dt);
@@ -493,7 +487,9 @@ export class CityRealm implements Realm {
 		this.towns = [
 			...TOWNS.map((town) => ({ name: town.ward, cubes: townCubes(town) })),
 			// the outer wall round the side we walk, made and lit as the wards are
-			{ name: 'rampart', cubes: rampartCubes() }
+			{ name: 'rampart', cubes: rampartCubes() },
+			// the bridge and the tall towers the ride in looks at across the water
+			{ name: 'waterfront', cubes: waterfrontCubes() }
 		].map(({ name, cubes }) => ({
 			skin: new LatticeSkin({
 				scene,
@@ -717,6 +713,9 @@ export class CityRealm implements Realm {
 		this.scene.fog.density =
 			this.districts.map((d) => d.air?.()).find((a) => a !== undefined) ??
 			CALM_FOG_DENSITY + (CITY_THEME.fogDensity - CALM_FOG_DENSITY) * anger;
+		// the banks ride in the fog's `end` (`fog.wgsl`)
+		this.scene.fog.end =
+			this.districts.map((d) => d.banks?.()).find((b) => b !== undefined) ?? CITY_THEME.banks!;
 	};
 
 	/** Every lattice skin of the city: what is undone together and turns together. */
@@ -776,6 +775,13 @@ export class CityRealm implements Realm {
 			: Math.max(0, 1 - this.undone);
 	};
 
+	/** Seconds since the build reached `at` (negative: not yet; endless once all is built). */
+	private sinceBuilt = (at: Vec3Tuple) => {
+		const stage = this.staging();
+		const build = stage ?? this.building;
+		return build ? build.elapsed - builtAt(build.focus, at, stage?.shape) - BUILD.pop : Infinity;
+	};
+
 	/** How a district would have the city built, while it is watched from there. */
 	private staging = () => this.districts.map((d) => d.staging?.()).find((s) => s);
 
@@ -790,7 +796,6 @@ export class CityRealm implements Realm {
 	};
 
 	private wasStaged = false;
-	private hologramsLit = true;
 
 	/** While staged, the city is as far on as its watcher says; after, as the arrival has it. */
 	private raise = () => {
@@ -798,9 +803,38 @@ export class CityRealm implements Realm {
 		if (!stage && !this.wasStaged) return;
 		this.wasStaged = !!stage;
 		const now = stage ?? this.building;
-		for (const skin of this.cityProper())
-			skin.setBuild(now?.elapsed ?? BUILT, now?.focus ?? [0, 0, 0], stage?.shape);
+		const ours = new Set(this.ours());
+		const bridge = this.towns.at(-1)!.skin;
+		for (const skin of this.cityProper()) {
+			// the bridge waits for the train to come up on it, then builds out from its near end
+			if (stage && skin === bridge) {
+				skin.setBuild(Math.max(0, stage.beside), WATERFRONT_BUILD.focus, WATERFRONT_BUILD.shape);
+				continue;
+			}
+			// what is there for the game (walked on, mounted, entered) is not part of the view
+			const elapsed = stage && ours.has(skin) ? 0 : (now?.elapsed ?? BUILT);
+			skin.setBuild(elapsed, now?.focus ?? [0, 0, 0], stage?.shape);
+		}
+		for (const mouth of this.mouths) mouth.setActive(this.active && !stage);
 	};
+
+	/**
+	 * The game's own pieces: our green ground and ways, the doors' coloured frames, the pods and
+	 * lots. Seen from far off they are not a city, so the ride in does without them (owner,
+	 * 2026-12-10).
+	 */
+	private ours = (): LatticeSkin[] => [
+		this.causeway,
+		this.paths,
+		this.ground,
+		this.marks,
+		this.portals,
+		this.pods,
+		this.lots,
+		this.lattice,
+		...this.roads.map((r) => r.skin),
+		...this.streets.map((s) => s.pulses)
+	];
 
 	chaos = (amount: number, focus: Vec3Tuple, push = 0) => {
 		this.undone = amount;

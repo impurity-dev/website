@@ -89,6 +89,18 @@ export const personFigure = (look: Look, shin = 4): Figure => {
 		block([-0.5, 0.5, 1.5], [sole, sole], [r], Material.Metal, knee);
 	}
 	block(depth, [7, 12], [-1.5, -0.5, 0.5, 1.5], Material.Cloth);
+	// what makes a figure a person up close: eyes, a collar, a belt, and the coat's skirt
+	const tile = (at: Vec3Tuple, [a, u, r]: Vec3Tuple, material: MaterialId, joint?: number) =>
+		parts.push({
+			at: [at[0] * size, at[1] * size, at[2] * size],
+			size: [a * size, u * size, r * size],
+			material,
+			joint
+		});
+	for (const r of [-0.65, 0.65]) tile([1.5, 14.6, r], [0.15, 0.4, 0.5], Material.Metal, J.neck);
+	tile([1.02, 12.8, 0], [0.2, 0.45, 2.6], Material.Trim);
+	tile([1.02, 7.6, 0], [0.2, 0.5, 3.9], Material.Metal);
+	for (const r of [-1.5, 1.5]) tile([0, 6.6, r], [1.9, 1.1, 0.8], Material.Cloth);
 	if (look.lit) for (let u = 8; u <= 11; u++) cube(1.05, u + 0.5, 0, Material.Neon);
 	for (const [r, arm, elbow] of [
 		[-2.55, J.armL, J.elbowL],

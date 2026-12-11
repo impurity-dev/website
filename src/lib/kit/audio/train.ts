@@ -162,3 +162,49 @@ export const departCues = (): Cue[] => {
 		clack(cues, t, 0.2 * (1 - t / DEPART_SECONDS), gap * 0.14);
 	return cues;
 };
+
+/** How long a train going by the street is heard. */
+export const PASS_SECONDS = 6;
+
+/**
+ * A train going by on the line over the street, from the left (-1) or the right (1): its roar
+ * swelling and falling away, its wheels over the joints crossing from one side to the other.
+ */
+export const passCues = (from: number): Cue[] => {
+	const cues: Cue[] = [];
+	const nearest = PASS_SECONDS * 0.45;
+	for (const [band, low, high, level] of [
+		['lowpass', 160, 640, 0.34],
+		['bandpass', 700, 1700, 0.07]
+	] as const) {
+		cues.push({
+			what: 'burst',
+			at: 0,
+			band,
+			from: low,
+			to: high,
+			length: nearest,
+			attack: nearest * 0.8,
+			level
+		});
+		cues.push({
+			what: 'burst',
+			at: nearest - 0.2,
+			band,
+			from: high,
+			to: low,
+			length: PASS_SECONDS - nearest,
+			attack: 0.2,
+			release: PASS_SECONDS - nearest - 0.4,
+			level
+		});
+	}
+	for (let t = 1.1; t < PASS_SECONDS - 1; t += 0.42) {
+		const near = Math.max(0, 1 - Math.abs(t - nearest) / nearest);
+		const before = cues.length;
+		clack(cues, t, 0.22 * near, 0.11);
+		const pan = from * (1 - (2 * t) / PASS_SECONDS) * 0.8;
+		for (const cue of cues.slice(before)) cue.pan = pan;
+	}
+	return cues;
+};

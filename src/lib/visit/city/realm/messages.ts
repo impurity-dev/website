@@ -57,6 +57,8 @@ export type CityEvents = {
 	'city.waypoint': { kind: 'departed' | 'passed' | 'arrived'; node: string };
 	/** A footfall, for the sound of it. */
 	'city.step': None;
+	/** A train is coming by the street, from the left (-1) or the right (1). */
+	'city.trainPassed': { from: number };
 	/** The body begins a move on a way of the chase (a vault, a leap, a drop), taking so long. */
 	'city.moved': { move: string; seconds?: number; way?: string };
 };

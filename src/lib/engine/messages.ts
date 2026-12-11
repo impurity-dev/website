@@ -25,6 +25,8 @@ export type WorldEvents = {
 	/** A cinematic flight to `to` has started. */
 	/** `portal` is set on a trip through a door: going in, or coming out. */
 	'world.travelling': { to: string; duration: number; portal?: 'in' | 'out' };
+	/** Lightning has struck in the sky overhead: its thunder follows. */
+	'world.lightning': Record<string, never>;
 	/** The camera has arrived at `to`. */
 	'world.arrived': { to: string };
 };

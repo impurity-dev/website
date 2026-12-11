@@ -19,9 +19,9 @@ the station ON-CALL.
 
 **Claude, in order**
 
-- [ ] The train ride in: a look down at your hands at spawn; the car rocking, better passengers;
-      thunder and passing trains heard; taller buildings; a grand bridge with ships under it; the
-      far wards as circuits, the hidden computer parts clearer.
+- [ ] The train ride in, what is left: the far wards as circuits, the hidden computer parts
+      clearer. (Hands, rocking, passengers, thunder, passing trains, ads coming on, the bridge and
+      tall towers: built, to be judged.)
 - [ ] Then: the living street, first-person feel (visor, harder quick-time events, drum and bass),
       ward views, FOUR NINES' darker words and eating steam, more horrific drones, places
       redesign, sound pass.

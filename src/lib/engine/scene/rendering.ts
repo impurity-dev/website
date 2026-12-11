@@ -23,7 +23,7 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import { strikeAt } from '$lib/engine/effects/lightning';
+import { strikeAt, struckBetween } from '$lib/engine/effects/lightning';
 import { DisposableManager } from '../shared/disposable';
 import type { ShaderManager } from '../shaders/manager';
 
@@ -197,9 +197,10 @@ export class RenderingManager {
 
 	/**
 	 * How calm the sky is (0 the angry smog, 1 the rainy overcast), `dt` seconds on. `still`:
-	 * no lightning (reduced motion).
+	 * no lightning (reduced motion). True as a strike begins in a rainy sky.
 	 */
-	setCalm = (calm: number, dt = 0, still = false) => {
+	setCalm = (calm: number, dt = 0, still = false): boolean => {
+		const before = this.skyTime;
 		this.skyTime += dt;
 		const { bearing, bright, seed } = strikeAt(this.skyTime);
 		setShaderUniform(this.skyMaterial, 'strike', [
@@ -211,6 +212,7 @@ export class RenderingManager {
 		setShaderFloat(this.skyMaterial, 'calm', calm);
 		setShaderFloat(this.skyMaterial, 'time', this.skyTime);
 		this.roll(still ? 0 : dt);
+		return !still && calm > 0.5 && struckBetween(before, this.skyTime);
 	};
 
 	/**

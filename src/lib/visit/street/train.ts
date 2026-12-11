@@ -75,6 +75,24 @@ export const rideAt = (t: number): number => {
 	);
 };
 
+/**
+ * How the car rocks: how far it sways to a side and bucks up and down, in units, and how long
+ * from one rail joint to the next (as they are heard, `kit/audio/train.ts`).
+ */
+export const ROCK = { side: 0.22, up: 0.09, joint: 1.15, first: 0.6 } as const;
+
+/** How you are thrown about `t` seconds into the ride: as much as it has speed, still once stood. */
+export const rockAt = (t: number): { side: number; up: number } => {
+	const speed = (rideAt(t) - rideAt(t + 0.05)) / (0.05 * RIDE.pace);
+	const since = (((t - ROCK.first) % ROCK.joint) + ROCK.joint) % ROCK.joint;
+	// over a joint: a knock, rung out before the next
+	const knock = Math.exp(-since * 9) * Math.sin(since * 38);
+	return {
+		side: speed * ROCK.side * (0.7 * Math.sin(t * 2.1) + 0.3 * Math.sin(t * 3.7 + 1)),
+		up: speed * ROCK.up * (0.35 * Math.sin(t * 5.3) + knock)
+	};
+};
+
 /** The doors close behind you, then it pulls out: how long the doors take, and how it gathers pace. */
 export const DEPART = { doors: 1.2, pull: 3 } as const;
 
@@ -106,6 +124,13 @@ export const trainAt = (t: number): number | undefined => {
 	}
 	return undefined;
 };
+
+/** A passing train is heard once it is this near the street. */
+export const PASS_HEARD = 130;
+
+/** Whether a train going by has just come near enough to hear: where it was, and is now. */
+export const passBegins = (before: number | undefined, now: number | undefined) =>
+	now !== undefined && Math.abs(now) < PASS_HEARD && !(Math.abs(before ?? Infinity) < PASS_HEARD);
 
 /** Where you stand inside on the way in, by your door, as the train stands at the station (feet, `[u, y, s]`). */
 export const CARRIAGE: Vec3Tuple = [YOUR_DOOR + STOP + 2.5, TRAIN_DECK + 0.35, RAIL.s - 1.5];

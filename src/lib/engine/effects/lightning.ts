@@ -39,3 +39,7 @@ export const strikeAt = (time: number): Strike => {
 		seed: random() * 100
 	};
 };
+
+/** Whether a strike began between two moments of the sky. */
+export const struckBetween = (before: number, now: number) =>
+	strikeAt(before).bright === 0 && strikeAt(now).bright > 0;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { departCues, DEPART_SECONDS, rideCues } from './train';
+import { departCues, DEPART_SECONDS, rideCues, passCues, PASS_SECONDS } from './train';
 import { PEAK } from './warp';
 
 const moments = { brake: 32, stop: 35.5 };
@@ -38,5 +38,17 @@ describe('the train, heard', () => {
 			expect(cue.length).toBeGreaterThan(cue.release ?? 0);
 		}
 		expect(Math.max(...departCues().map((c) => c.at))).toBeLessThan(DEPART_SECONDS);
+	});
+});
+
+describe('a train going by', () => {
+	it('swells, crosses from the side it comes from, and is over in its time', () => {
+		for (const from of [-1, 1]) {
+			const cues = passCues(from);
+			const knocks = cues.filter((c) => c.pan !== undefined);
+			expect(Math.sign(knocks[0].pan!)).toBe(from);
+			expect(Math.sign(knocks.at(-1)!.pan!)).toBe(-from);
+			for (const cue of cues) expect(cue.at + cue.length).toBeLessThanOrEqual(PASS_SECONDS + 0.5);
+		}
 	});
 });

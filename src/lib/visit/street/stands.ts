@@ -27,6 +27,7 @@ import {
 	DOORWAY,
 	STATION_FEET,
 	rideAt,
+	rockAt,
 	RIDE_SECONDS,
 	STOP,
 	EYES,
@@ -132,6 +133,9 @@ const VIA: Partial<Record<(typeof STANDS_IN_ORDER)[number], Vec3Tuple[]>> = {
 /** The stands in a line, as the road runs: off the train, down from the station, to the arcade. */
 export const STREET_WAY = wayThrough<(typeof STANDS_IN_ORDER)[number]>(STANDS_IN_ORDER, FEET);
 
+/** When you look down at your hands, seconds into the ride: as they come together out of the warp. */
+export const HANDS = { at: 2.8, held: 1.6 } as const;
+
 /**
  * What the eyes rest on through the ride, and from when (seconds): which way, as an angle round
  * from straight out of your window (0) toward the way you are going (90), and how far up.
@@ -140,6 +144,10 @@ export const RIDE_LOOKS: readonly { at: number; round: number; up: number; lean:
 	// down the length of your car as it comes together round you, and the people in it (the
 	// first two seconds or so are in the warp's voxel tunnel: the ride begins as it does)
 	{ at: 0, round: -80, up: -5, lean: 0 },
+	// a look down at your hands, as you find you have them (owner, 2026-12-10)
+	{ at: HANDS.at - 0.4, round: -80, up: -5, lean: 0 },
+	{ at: HANDS.at + 0.4, round: -80, up: -38, lean: 0 },
+	{ at: HANDS.at + HANDS.held, round: -80, up: -38, lean: 0 },
 	{ at: 5, round: -80, up: -5, lean: 0 },
 	// to the window: the town going by under it
 	{ at: 7.1, round: 10, up: -14, lean: 1 },
@@ -189,11 +197,14 @@ export const rideGaze = (t: number): { look: Vec3Tuple; lean: number } => {
 export const ridingAt = (t: number): Pose => {
 	const u = CARRIAGE[0] + rideAt(t) - STOP;
 	const { look, lean } = rideGaze(t);
+	const rock = rockAt(t);
 	const [bu, by, bs] = onLine([u, CARRIAGE[1], CARRIAGE[2] - LEAN * lean]);
 	const [du, dy, ds] = turnedBy(look, bendAt(u).heading);
+	const [su, , ss] = turnedBy([0, 0, rock.side], bendAt(u).heading);
 	return {
-		position: grid([bu, by + EYES, bs]),
-		target: grid([bu + du, by + EYES + dy, bs + ds])
+		position: grid([bu + su, by + EYES + rock.up, bs + ss]),
+		// the eyes give less than the body, so the view tips a little with each lurch
+		target: grid([bu + du + su * 0.3, by + EYES + dy + rock.up * 0.3, bs + ds + ss * 0.3])
 	};
 };
 

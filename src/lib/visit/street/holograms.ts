@@ -5,6 +5,7 @@
  */
 import type { Rgb } from '$lib/content/locations';
 import type { Hologram } from '$lib/engine/effects/holograms';
+import { AHEAD } from './approach';
 import { FLOOR, LINE, RAIL, STREET_FRAME } from './layout';
 import { onLine } from './line';
 
@@ -19,14 +20,33 @@ const TINTS: readonly Rgb[] = [
 /** How far apart along the way, and how high their middles stand. */
 const EVERY = 130;
 
-export const townHolograms = (): Hologram[] => {
-	const hung: Hologram[] = [];
+/** A hologram of the town, and how far along the line it stands. */
+export type TownHologram = Hologram & { along: number };
+
+/** How high their middles stand, and how long after what is under it is up each comes on. */
+const UP = 11;
+const AFTER = 0.2;
+
+/**
+ * Seconds since the town round `h` went up, with the train at `front` (`AHEAD`, which lays it:
+ * midway through its stagger, up to the hologram's middle; negative: not yet). With no train
+ * laying it, it has long been there.
+ */
+export const sinceLaid = (h: TownHologram, front: number | undefined): number => {
+	if (front === undefined) return Infinity;
+	const rise = AHEAD.rise * (1 - Math.exp(-UP / AHEAD.ease));
+	return (AHEAD.lead - (front - h.along)) / AHEAD.pace - AHEAD.stagger / 2 - rise - AFTER;
+};
+
+export const townHolograms = (): TownHologram[] => {
+	const hung: TownHologram[] = [];
 	const { x, z } = STREET_FRAME;
 	for (let u = LINE.tunnel + 90, i = 0; u < LINE.start; u += EVERY, i++) {
 		const d = [36, 62, 112, 150][i % 4];
 		const [bu, , bs] = onLine([u, FLOOR, RAIL.s - d]);
 		hung.push({
-			at: STREET_FRAME.at([bu, FLOOR + 11, bs]),
+			along: u,
+			at: STREET_FRAME.at([bu, FLOOR + UP, bs]),
 			// back up the line toward whoever is coming, and a little toward it
 			facing: [-x[0] + z[0] * 0.7, -x[2] + z[2] * 0.7],
 			wide: 7,

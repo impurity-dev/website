@@ -18,6 +18,7 @@ import type { Rgb } from '$lib/content/locations';
 import type { ShaderManager } from '../shaders/manager';
 import { DisposableManager } from '../shared/disposable';
 import type { Vec3Tuple } from '../shared/math';
+import { ignite, type Lit } from './ignite';
 
 export type Hologram = {
 	/** Its middle. */
@@ -29,15 +30,20 @@ export type Hologram = {
 	tint: Rgb;
 };
 
-/** Each as a matrix: across it, up it and out of it, its colour in the spare row. */
-export const hologramMatrices = (holograms: readonly Hologram[]) => {
+/**
+ * Each as a matrix: across it, up it and out of it, its colour in the spare row. `lit`: how far
+ * each has come on (`ignite.ts`); none given, all are.
+ */
+export const hologramMatrices = (holograms: readonly Hologram[], lit?: readonly Lit[]) => {
 	const matrices = new Float32Array(holograms.length * 16);
 	holograms.forEach(({ at, facing, wide, high, tint }, i) => {
 		const n = Math.hypot(facing[0], facing[1]);
 		const [fx, fz] = [facing[0] / n, facing[1] / n];
-		matrices.set([fx * 0.05, 0, fz * 0.05, tint[0]], i * 16);
-		matrices.set([0, high, 0, tint[1]], i * 16 + 4);
-		matrices.set([-fz * wide, 0, fx * wide, tint[2]], i * 16 + 8);
+		const on = lit?.[i] ?? { wide: 1, high: 1, glow: 1 };
+		const [w, h] = [wide * on.wide, high * on.high];
+		matrices.set([fx * 0.05, 0, fz * 0.05, tint[0] * on.glow], i * 16);
+		matrices.set([0, h, 0, tint[1] * on.glow], i * 16 + 4);
+		matrices.set([-fz * w, 0, fx * w, tint[2] * on.glow], i * 16 + 8);
 		matrices.set([at[0], at[1], at[2], 1], i * 16 + 12);
 	});
 	return matrices;
@@ -48,6 +54,9 @@ export class Holograms {
 	private readonly mesh: Mesh;
 	private readonly material: ShaderMaterial;
 	private readonly count: number;
+	private readonly holograms: readonly Hologram[];
+	private shown = true;
+	private lit = '';
 	private time = 0;
 
 	constructor({
@@ -77,12 +86,29 @@ export class Holograms {
 		});
 		this.mesh.material = this.material;
 		this.count = holograms.length;
+		this.holograms = holograms;
 		setThinInstances(this.mesh, hologramMatrices(holograms), this.count);
 		addToScene(scene, this.mesh);
 		this.disposable.addSubscriber(() => removeFromScene(scene, this.mesh));
 	}
 
-	setActive = (active: boolean) => setThinInstanceCount(this.mesh, active ? this.count : 0);
+	/**
+	 * Bring each on in its own time: `since` says how long ago its moment was (negative: not
+	 * yet). `still`: no ignition, for less motion.
+	 */
+	power = (since: (index: number) => number, still = false) => {
+		const lit = this.holograms.map((_, i) => ignite(since(i), still));
+		const key = lit.map((l) => `${l.wide.toFixed(2)} ${l.high.toFixed(2)} ${l.glow.toFixed(2)}`);
+		if (key.join() === this.lit) return;
+		this.lit = key.join();
+		setThinInstances(this.mesh, hologramMatrices(this.holograms, lit), this.count);
+		if (!this.shown) setThinInstanceCount(this.mesh, 0);
+	};
+
+	setActive = (active: boolean) => {
+		this.shown = active;
+		setThinInstanceCount(this.mesh, active ? this.count : 0);
+	};
 
 	update = (dt: number) => {
 		this.time += dt;

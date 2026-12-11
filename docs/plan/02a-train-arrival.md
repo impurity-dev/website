@@ -2,12 +2,25 @@
 
 [Plan](../PLAN.md) · Design: [DESIGN.md](../DESIGN.md) · How: [opening](../features/opening.md)
 
-**State:** 👀 built; not yet judged.
+**State:** 🔨 the ride judged (2026-12-10): loved, with changes, below.
 **Done when:** the owner accepts the ride, tried moving and by ear.
 
 ## To do
 
-- [ ] **Owner:** [judge it](owner-queue.md).
+From the owner's answers ([queue](owner-queue.md), 2026-12-10):
+
+- [x] A small look down at your hands when you first spawn. (2026-12-11)
+- [x] The car rocks a little. (2026-12-11)
+- [x] The passengers better made, and moving a little. (2026-12-11)
+- [x] Thunder after the lightning. (2026-12-11)
+- [x] Passing trains heard. (2026-12-11)
+- [x] A few taller buildings. (2026-12-11)
+- [x] A grand bridge across the water, with ships going under it; the green bridge and the old
+      green, purple and yellow voxel pieces gone from the distant city. (2026-12-11)
+- [x] The city's ads come on, with an animation, as the build reaches them (asked 2026-12-11).
+- [ ] The far wards remade as circuits, bigger, with a lot of variety.
+- [ ] The hidden pieces of a computer more visible.
+- [ ] **Owner:** [judge them](owner-queue.md).
 
 ## Done (2026-12-07)
 

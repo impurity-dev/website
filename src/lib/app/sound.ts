@@ -51,6 +51,9 @@ export const heartbeat = (signal: () => number, play: (effect: Effect) => void) 
 	return () => clearTimeout(timer);
 };
 
+/** Seconds from a flash to its thunder: it is a way off, never the same way. */
+export const thunderAfter = (random = Math.random) => 0.7 + random() * 1.6;
+
 /** How hard the chase drives in the beat named, 0 (its first leg) to 1 (its last); none outside it. */
 export const driveOf = (beat: string | undefined): number | undefined => {
 	const leg = LEGS.findIndex((l) => l.id === beat);
@@ -178,6 +181,9 @@ export const directSound = (
 			warping = undefined;
 		}),
 		events.on('city.step', () => sound.play('step')),
+		// a strike, and a while after it its thunder; a train going by over the street
+		events.on('world.lightning', () => sound.play('thunder', thunderAfter())),
+		events.on('city.trainPassed', ({ from }) => void sound.passing(from)),
 		// off the roof onto the falling train: the music drops out in the air, and hits as you land
 		events.on('city.moved', ({ move, seconds, way }) => {
 			if (way !== WRECK_WAY || move !== 'leap' || hushed) return;

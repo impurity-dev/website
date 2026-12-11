@@ -20,7 +20,7 @@ import { streetCubes, type StreetCubes } from './cubes';
 import { bendAt, onLine, turnedBy } from './line';
 import { arcadeDoors, paneMatrices, trainPanes } from './glass';
 import { posedFigure, posedStances } from '$lib/engine/voxels/person';
-import { passengerFigures, PASSENGERS } from './passengers';
+import { passengerFigures, passengerStances, PASSENGERS } from './passengers';
 import { PEOPLE } from './people';
 import { townCars } from './traffic';
 import { Crowd, type Walker } from './crowd';
@@ -47,8 +47,10 @@ import { critters } from './critters';
 import { birds, drones, flyingLights, hoverCars } from './sky';
 import { streetHolograms } from './ads';
 import { ALLEYS, DARK, ventOf } from './alleys';
-import { townHolograms } from './holograms';
+import { AHEAD } from './approach';
+import { sinceLaid, townHolograms } from './holograms';
 import { Holograms } from '$lib/engine/effects/holograms';
+import { ignite } from '$lib/engine/effects/ignite';
 import { PaneGlass } from '$lib/engine/effects/glass';
 import { MoverSwarm } from '$lib/engine/voxels/movers';
 import { NeonSigns } from '$lib/engine/effects/neon';
@@ -76,7 +78,18 @@ import { HUSKS, isChaser, type Husk } from './processes';
 import { Throat } from './throat';
 import { burstAt, mouthSeen } from './mouth';
 import { QUARTER, shotengaiRoof, inRow, rowRoof } from './quarter';
-import { CARRIAGE, TRAIN, TRAIN_LENGTH, trainBuiltAt, tunnelLightAt, YOUR_DOOR } from './train';
+import {
+	RIDE,
+	rideAt,
+	CARRIAGE,
+	ROCK,
+	rockAt,
+	TRAIN,
+	TRAIN_LENGTH,
+	trainBuiltAt,
+	tunnelLightAt,
+	YOUR_DOOR
+} from './train';
 import { STREET_SITE } from '$lib/kit/atlas';
 import { attackAt, QUICK, riftAt, type Outcome } from './fall';
 import { RiftDisc, riftForm, riftOpen } from './rift';
@@ -119,7 +132,9 @@ const EMPTIES = 2;
 const LOW = FLOOR + 12;
 
 /** The air while you ride in the open: thin enough to see the city from very far off. */
-export const RIDE_AIR = 0.001;
+export const RIDE_AIR = 0.0006;
+/** And how thick the banks of fog rolling through it are then (the city's own are 1). */
+export const RIDE_BANKS = 0.3;
 
 /**
  * How the city is built while you watch it from the train, by the train's own clock so that it
@@ -131,6 +146,16 @@ export const RIDE_STAGE = {
 	focus: [STREET_SITE.away[0], FLOOR, STREET_SITE.away[1]] as Vec3Tuple,
 	shape: { hold: 0, travel: 100, reach: 1240, rise: 36, ease: 700, scatter: 3 }
 };
+
+/**
+ * How far along the line the bridge over the water crosses (the city draws it): it is built as
+ * the town beside it is, once the train is `AHEAD.lead` short of it.
+ */
+export const BRIDGE_AT = 520;
+
+/** Seconds since the train, `offset` along the line, came up on the bridge (negative: not yet). */
+export const sinceBridge = (offset: number) =>
+	(BRIDGE_AT + AHEAD.lead - (CARRIAGE[0] + offset - STOP)) / RIDE.pace;
 
 /** Seconds those staying put take to come round to you, and how far back the pack comes from. */
 const STARING = 1.6;
@@ -176,6 +201,8 @@ export class StreetSet {
 	private readonly doorData = new Float32Array(2 * 16);
 	/** The holograms over the town on the way in. */
 	private readonly holograms: Holograms;
+	private readonly townAds = townHolograms();
+	private readonly streetAds = streetHolograms();
 	private readonly panes = trainPanes();
 	private readonly paneData = new Float32Array(this.panes.length * 16);
 	private readonly steam: SteamPlume;
@@ -349,7 +376,7 @@ export class StreetSet {
 			scene,
 			shaders,
 			name: 'street-holograms',
-			holograms: streetHolograms()
+			holograms: this.streetAds
 		});
 		this.disposable.add(this.adverts);
 		this.vents = ALLEYS.filter((a) => a !== DARK).map((alley, i) => {
@@ -380,7 +407,7 @@ export class StreetSet {
 			scene,
 			shaders,
 			name: 'town-holograms',
-			holograms: townHolograms()
+			holograms: this.townAds
 		});
 		this.holograms.setActive(false);
 		this.disposable.add(this.holograms);
@@ -460,6 +487,12 @@ export class StreetSet {
 		this.builtRound = focus;
 	};
 
+	/** Seconds since the world's build reached `at` (negative: not yet; endless once built). */
+	private sinceBuilt = (at: Vec3Tuple) =>
+		this.building === undefined
+			? Infinity
+			: this.building - builtAt(this.builtRound, at) - BUILD.pop;
+
 	/** The arcade's doors, as far shut as they are; nothing once their stretch has fallen. */
 	private slideDoors = (dt: number) => {
 		const built =
@@ -496,9 +529,11 @@ export class StreetSet {
 			paneMatrices(this.panes, offset, this.building, this.train.doors, this.paneData),
 			light === undefined ? 1 : 0.18 + 1.42 * light
 		);
-		this.passengers.update(dt, posedStances(PASSENGERS, STREET_FRAME, this.idle()));
+		const rocking = run === 'riding' && !this.steadyLight ? rockAt(this.train.clock).side : 0;
+		this.passengers.update(dt, passengerStances(STREET_FRAME, this.idle(), rocking / ROCK.side));
 		this.glass.update(dt);
 		this.cars.update(dt);
+		this.holograms.power((i) => sinceLaid(this.townAds[i], front), this.steadyLight);
 		this.holograms.update(dt);
 	};
 
@@ -508,7 +543,8 @@ export class StreetSet {
 			? {
 					focus: RIDE_STAGE.focus,
 					shape: RIDE_STAGE.shape,
-					elapsed: Math.max(0, this.train.clock - RIDE_STAGE.from)
+					elapsed: Math.max(0, this.train.clock - RIDE_STAGE.from),
+					beside: sinceBridge(rideAt(this.train.clock))
 				}
 			: undefined;
 
@@ -518,6 +554,9 @@ export class StreetSet {
 		// thick again once in the tunnel, where the change cannot be seen
 		return CARRIAGE[0] + offset - STOP > LINE.tunnel ? RIDE_AIR : undefined;
 	};
+
+	/** Thinner banks too while you ride in the open. */
+	banks = () => (this.air() === undefined ? undefined : RIDE_BANKS);
 
 	setActive = (active: boolean) => {
 		this.shown = active;
@@ -993,6 +1032,7 @@ export class StreetSet {
 		this.life.update(dt, (mover, at) => at[1] < LOW && this.gone(mover.seed));
 		// its adverts of light go out once the city has woken
 		this.adverts.setActive(this.shown && this.alive === undefined);
+		this.adverts.power((i) => this.sinceBuilt(this.streetAds[i].at), this.steadyLight);
 		this.adverts.update(dt);
 		for (const vent of this.vents) vent.update(dt);
 		this.skin.update(dt);
@@ -1020,21 +1060,27 @@ export class StreetSet {
 		const aboard = run === 'riding' || run === 'standing';
 		// how far the train is from the station: out past the city, the street is not in sight
 		const away = aboard ? (offset ?? STOP) - STOP : 0;
+		/** Seconds since the build reached a sign. */
+		const since = (sign: (typeof SIGNS)[number]) =>
+			building
+				? building.elapsed -
+					(sign.on === 'train'
+						? trainBuiltAt(YOUR_DOOR, sign.at[1])
+						: builtAt(building.focus, sign.at)) -
+					BUILD.pop
+				: Infinity;
 		return SIGNS.filter(
 			(sign) =>
-				(!building ||
-					building.elapsed >
-						(sign.on === 'train'
-							? trainBuiltAt(YOUR_DOOR, sign.at[1])
-							: builtAt(building.focus, sign.at)) +
-							BUILD.pop) &&
+				since(sign) > 0 &&
 				// in the tunnel or out past the city, the street's signs are behind walls
 				(sign.on === 'train' ? aboard : away < SIGHTED) &&
 				// one hung in a stretch of the street that has fallen away has gone with it
 				!this.fallen(sign.at)
 		).map((sign) => {
 			const at: Vec3Tuple = sign.on === 'train' ? this.carried(sign.at, away) : sign.at;
-			return { ...sign, at, ...lightOf(sign, this.marks, turn.angerAt(at[0], at[2])) };
+			const hung = { ...sign, at, ...lightOf(sign, this.marks, turn.angerAt(at[0], at[2])) };
+			const { glow } = ignite(since(sign), this.steadyLight);
+			return glow === 1 ? hung : { ...hung, lit: (hung.lit ?? 1) * glow };
 		});
 	};
 

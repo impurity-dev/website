@@ -6,7 +6,7 @@ import { DisposableManager } from '$lib/engine/shared/disposable';
 import { CHORDS, pitch, type ScoreEvent } from './score';
 import type { SoundMood } from './mood';
 import { warpCues, type Cue, type Direction, type Moments } from './warp';
-import { departCues, rideCues, type RideMoments } from './train';
+import { departCues, passCues, rideCues, type RideMoments } from './train';
 import type { Room } from './room';
 import { SCENE_LEVELS, stepSeconds, type GrooveEvent, type Scene } from './groove';
 import { Band } from './band';
@@ -85,7 +85,9 @@ export type Effect =
 	/** Time dragging as the world slows: a long fall in pitch. */
 	| 'drag'
 	/** Your heart, as the signal goes: lub-dub, low and dull. */
-	| 'heart';
+	| 'heart'
+	/** Thunder: a crack far off, then a long roll dying away. */
+	| 'thunder';
 
 /** Seconds a changed level takes to settle. */
 const GLIDE = 0.6;
@@ -247,6 +249,8 @@ export class Synth {
 	ride = (moments: RideMoments) => this.cued(rideCues(moments), 0.9);
 
 	depart = () => this.cued(departCues(), 0.9);
+
+	passing = (from: number) => this.cued(passCues(from), 0.7);
 
 	/** A note of a room source's tune: a thin chiptune blip from where it stands. */
 	roomNote = (id: string, note: number, at: number) =>
@@ -1016,6 +1020,27 @@ export class Synth {
 				this.tone({ at, type: 'sine', from: 62, to: 44, length: 0.16, level: 0.32 });
 				this.burst({ at, band: 'lowpass', from: 160, length: 0.06, level: 0.12 });
 				this.tone({ at: at + 0.2, type: 'sine', from: 56, to: 40, length: 0.14, level: 0.22 });
+				break;
+			case 'thunder':
+				this.burst({ at, band: 'bandpass', from: 700, to: 150, q: 0.7, length: 0.5, level: 0.3 });
+				// the roll: swells that come and go, each lower and weaker
+				[
+					[0.1, 190, 0.55],
+					[0.8, 130, 0.4],
+					[1.7, 95, 0.25]
+				].forEach(([after, from, level]) =>
+					this.burst({
+						at: at + after,
+						band: 'lowpass',
+						from,
+						to: 45,
+						length: 2,
+						attack: 0.25,
+						level,
+						wet: 0.7
+					})
+				);
+				this.tone({ at: at + 0.15, type: 'sine', from: 48, to: 30, length: 2.4, level: 0.2 });
 				break;
 			case 'crack':
 				this.burst({ at, band: 'highpass', from: 3000, length: 0.07, level: 0.9 });

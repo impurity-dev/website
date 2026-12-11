@@ -4,6 +4,16 @@
 
 ## Judge: say "accepted" or what to change
 
+The train in, first changes ([2a](02a-train-arrival.md), built 2026-12-11; moving and by ear):
+
+- [ ] The ads coming on as the city builds: the line, the flash, the stutters.
+- [ ] The bridge and the tall towers; is anything left out there that should not be (the game's
+      green ground, door frames, pods, lots and red tendrils are hidden on the ride).
+- [ ] The look down at your hands as you arrive.
+- [ ] The car rocking: enough, or too much.
+- [ ] The passengers: eyes, collars, belts and coats; swaying and glancing about.
+- [ ] The thunder after the lightning, and the passing trains: not yet heard by anyone.
+
 Typing in the chase, and no more buttons (asked 2026-12-11; built):
 
 - [x] The time to type, accepted (2026-12-11): 16 s to choose (was 10); pounce 3.5 s, strike 3 s, swarm 5 s, the

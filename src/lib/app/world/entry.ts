@@ -32,6 +32,7 @@ import { glanceAt, GLANCE_BACK, MOMENT_HELD, POUNCE_HELD } from './glance';
 import { easeFov, fovFor } from './rush';
 import { lostOf } from './danger';
 import {
+	passBegins,
 	isChaser,
 	LOOK_AT,
 	onFallingCar,
@@ -185,6 +186,8 @@ export class EntryController extends Controller {
 			this.body?.move(move, seconds);
 			this.events.emit('city.moved', { move, seconds, way });
 		},
+		// looking down at your hands: they come up and turn over
+		hands: () => void (prefersLessMotion() || this.armAct('wake')),
 		// down hard from a move: a shudder
 		land: () => void (prefersLessMotion() || this.head.gesture('shake')),
 		// the falling car's roof, landed on: it gives way, and the car begins to slide back
@@ -561,7 +564,9 @@ export class EntryController extends Controller {
 		if (!this.jump) this.builder.step(this.current, delta);
 		this.current.seenFrom?.(this.camera.head().position);
 		this.current.update(held ? delta * INTERCEPT.worldRate : delta);
-		this.rendering?.setCalm(this.current.calm?.() ?? 0, delta, prefersLessMotion());
+		if (this.rendering?.setCalm(this.current.calm?.() ?? 0, delta, prefersLessMotion()))
+			this.events.emit('world.lightning', {});
+		this.hearTrains();
 		if (snapshot) this.current.watch?.(snapshot, delta);
 		this.hunted(delta, snapshot);
 		this.handle(pace.want < STOPPED ? wall : delta);
@@ -572,6 +577,18 @@ export class EntryController extends Controller {
 	wrist = (up: boolean) => {
 		this.reading = up;
 		this.body?.raise(up);
+	};
+
+	/** Where the passing train was last frame, so each is heard once. */
+	private trainWas: number | undefined;
+
+	/** A train going by the street is told of, once, as it comes near. */
+	private hearTrains = () => {
+		const train = this.street?.train;
+		const now = this.current === this.hub && train?.run === 'running' ? train.offset : undefined;
+		if (passBegins(this.trainWas, now))
+			this.events.emit('city.trainPassed', { from: -Math.sign(now!) });
+		this.trainWas = now;
 	};
 
 	/** One frame of your own arms, and where that puts the deck's screen. */

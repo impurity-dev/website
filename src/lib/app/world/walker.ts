@@ -27,6 +27,7 @@ import {
 	stretchAt,
 	stretchRates,
 	ridingAt,
+	HANDS,
 	RUN_PACE,
 	runEnds,
 	standAt,
@@ -181,6 +182,8 @@ export class Walker {
 			onCar?: (at: Vec3Tuple) => Vec3Tuple;
 			/** The body does something as it goes, taking so long: vaults, leaps, falls. */
 			move?: (move: BodyMove, seconds?: number, way?: string) => void;
+			/** On the way in: the moment you look down at your hands. */
+			hands?: () => void;
 			/** Down from a move, on your feet: felt. */
 			land?: () => void;
 			/** What a move lands on gives way under it (the falling car's roof). */
@@ -239,7 +242,9 @@ export class Walker {
 							// on the train coming in: the eyes go where it carries them, and the feet are
 							// at its door on the way, for when you step off
 							if (this.station === 'carriage') {
+								const before = this.riding;
 								this.riding += delta;
+								if (before < HANDS.at && this.riding >= HANDS.at) this.world.hands?.();
 								if (this.sent !== 'carriage') this.putAt('street', 'carriage');
 								this.sent = 'carriage';
 								this.follow(ridingAt(this.riding), delta);

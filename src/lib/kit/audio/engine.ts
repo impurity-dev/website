@@ -149,6 +149,7 @@ export class SoundEngine {
 	/** The ride in, and its pulling out: each can be faded with `stop` if left early. */
 	ride = (moments: RideMoments) => (this.current.muted ? undefined : this.synth?.ride(moments));
 	depart = () => (this.current.muted ? undefined : this.synth?.depart());
+	passing = (from: number) => (this.current.muted ? undefined : this.synth?.passing(from));
 
 	setMood = (mood: SoundMood) => {
 		const { tension, heart, closeness } = this.mood;

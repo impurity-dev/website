@@ -4,10 +4,10 @@ import { BUILD } from '$lib/engine/effects/build';
 import { fromSite, STREET_SITE } from '$lib/kit/atlas';
 import { Material, packBlocks } from '$lib/engine/voxels/town';
 import { AHEAD, approachBlocks, nearness, TOWN } from './approach';
-import { townHolograms } from './holograms';
+import { sinceLaid, townHolograms } from './holograms';
 import { AXIS, FLOOR, LINE, RAIL, STREET_FRAME, streetPoint } from './layout';
 import { BEND, bendAt, onLine, turnedBy } from './line';
-import { EYES, RIDE_LOOKS, rideGaze, ridingAt, standAt } from './stands';
+import { EYES, HANDS, RIDE_LOOKS, rideGaze, ridingAt, standAt } from './stands';
 import {
 	CARRIAGE,
 	DOORS,
@@ -20,7 +20,10 @@ import {
 	TRAIN_DECK,
 	TRAIN_LENGTH,
 	trainBuiltAt,
-	YOUR_DOOR
+	YOUR_DOOR,
+	rideAt,
+	ROCK,
+	rockAt
 } from './train';
 
 const wgsl = (name: string) =>
@@ -225,5 +228,55 @@ describe('the town built like a computer', () => {
 		expect(AHEAD.lead - slowest * AHEAD.pace).toBeGreaterThan(0);
 		const vertex = readFileSync('src/lib/engine/shaders/wgsl/town.vertex.wgsl', 'utf8');
 		expect(vertex).toContain('aheadBuiltOf(shaderUniforms.front - streetAt(centre).y');
+	});
+});
+
+describe('your hands, as you find you have them', () => {
+	it('looks down at them as the ride begins, and up again before the window', () => {
+		const up = (t: number) => rideGaze(t).look[1];
+		expect(up(HANDS.at + HANDS.held / 2)).toBeLessThan(up(1) - 15);
+		expect(up(5)).toBeCloseTo(up(1));
+	});
+});
+
+describe('the car rocking', () => {
+	it('throws you about at speed, a little, and stands still once stopped', () => {
+		const moved = Array.from({ length: 200 }, (_, i) => rockAt(i * 0.05));
+		const side = Math.max(...moved.map((r) => Math.abs(r.side)));
+		const up = Math.max(...moved.map((r) => Math.abs(r.up)));
+		expect(side).toBeGreaterThan(ROCK.side * 0.5);
+		expect(side).toBeLessThanOrEqual(ROCK.side);
+		expect(up).toBeGreaterThan(ROCK.up * 0.2);
+		expect(up).toBeLessThan(ROCK.up * 1.4);
+		expect(rockAt(RIDE_SECONDS + 1).side).toBeCloseTo(0);
+		expect(rockAt(RIDE_SECONDS + 1).up).toBeCloseTo(0);
+	});
+
+	it('moves your eyes with it', () => {
+		const t = Array.from({ length: 100 }, (_, i) => 6 + i * 0.05).find(
+			(at) => Math.abs(rockAt(at).side) > ROCK.side * 0.6
+		)!;
+		const still = rockAt(t);
+		const [u, y] = [CARRIAGE[0] + rideAt(t) - STOP, CARRIAGE[1] + EYES];
+		expect(u).toBeGreaterThan(0);
+		expect(ridingAt(t).position[1]).toBeCloseTo(streetPoint(0, u, y + still.up)[1]);
+	});
+});
+
+describe('the town’s holograms coming on', () => {
+	it('each stays dark until the town is laid there, and comes on while still well ahead', () => {
+		for (const h of townHolograms()) {
+			expect(sinceLaid(h, h.along + AHEAD.lead)).toBeLessThan(0);
+			// how far ahead of the train it is as it comes on
+			const ahead = Array.from({ length: AHEAD.lead }, (_, i) => AHEAD.lead - i).find(
+				(d) => sinceLaid(h, h.along + d) > 0
+			)!;
+			expect(ahead).toBeGreaterThan(90);
+			expect(ahead).toBeLessThan(180);
+		}
+	});
+
+	it('are simply on once no train is laying the town', () => {
+		expect(sinceLaid(townHolograms()[0], undefined)).toBe(Infinity);
 	});
 });

@@ -216,13 +216,28 @@ flowchart LR
 ```
 
 - The head is scripted (`rideGaze`/`RIDE_LOOKS` in `stands.ts`). The warp hides the first 3 s.
+- **Your hands (owner, 2026-12-10):** as they come together the head dips and the arms come up and
+  turn over (`HANDS`, the `wake` arm act). Not under reduced motion.
+- **The car rocks (owner, 2026-12-10):** `rockAt` (`train.ts`) throws the eyes about with speed,
+  knocking over each rail joint, still once stood. The passengers sway and glance about with it
+  (`passengerStances`).
 - The train builds in its own frame (`trainBuiltAt`); the city builds slowly from the harbour
-  (`RIDE_STAGE`), whole before the tunnel. Air is thin only in the open (`RIDE_AIR`).
+  (`RIDE_STAGE`), whole before the tunnel. Air and fog banks are thin only in the open (`RIDE_AIR`,
+  `RIDE_BANKS`; owner, 2026-12-11: far things must be made out).
 - Nothing on the city's side of the line stands as high as your eyes (tested), except by the
   tunnel mouth: `entrance.ts` (the building the line runs into, relief and setbacks, `TOWERS`
   rising to it; owner, 2026-12-08: not flat). The backdrop blocks the train comes at have backs of
   their own (`outward`, `BACK_INSETS`). All in the street's skin, so there from far off.
 - The bend must stay clear of the station, tunnel and wreck (`BEND.from`), under 18°.
+- **Across the water (owner, 2026-12-10: the distant city just a city):** a suspension bridge the
+  ships pass under, ramping down into the town and into a far shore (a bridge goes somewhere;
+  owner, 2026-12-11) with five tall towers. It is built only as the
+  train comes up on it, from the town end outward (`sinceBridge`, `WATERFRONT_BUILD`) (`city/realm/waterfront.ts`). While the ride stages the
+  city, the game's own pieces are not built (`Metropolis.ours`: green ground and ways, door
+  frames, pods, lots, tendrils).
+- **Ads come on as the build reaches them (owner, 2026-12-11)**, never before: a line, a flash,
+  two stutters (`engine/effects/ignite.ts`). The city's holograms by its staged build, the town's
+  as it is laid ahead (`sinceLaid`), the street's holograms and neon signs by the arrival's build.
 - `approach.ts` is its own skin, drawn on `ride` and `platform` only: packed to its quay
   (`TOWN.coast`), with trees, adverts and `holograms.ts`.
 - Passengers are jointed people (`engine/voxels/person.ts`) held in a pose, `aboard` (carried like

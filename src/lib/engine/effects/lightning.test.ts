@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LIGHTNING, strikeAt } from './lightning';
+import { LIGHTNING, strikeAt, struckBetween } from './lightning';
 
 const times = Array.from({ length: 12000 }, (_, i) => i * 0.02);
 
@@ -25,5 +25,21 @@ describe('lightning', () => {
 		);
 		expect(quarters.size).toBe(4);
 		expect(LIGHTNING.lasts).toBeLessThan(LIGHTNING.every);
+	});
+});
+
+describe('hearing it', () => {
+	it('says once when each strike begins', () => {
+		let began = 0;
+		let lit = false;
+		let strikes = 0;
+		for (let t = 0; t < 120; t += 1 / 60) {
+			if (struckBetween(t, t + 1 / 60)) began++;
+			const now = strikeAt(t + 1 / 60).bright > 0;
+			if (now && !lit) strikes++;
+			lit = now;
+		}
+		expect(began).toBe(strikes);
+		expect(began).toBeGreaterThan(10);
 	});
 });

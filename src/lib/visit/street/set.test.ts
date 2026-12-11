@@ -23,7 +23,7 @@ import { TRAIN_FLOOR, WRECK, WRECKED } from './train';
 import { attackAt, QUICK, RIFT, riftAt } from './fall';
 import { LEGS } from './chase';
 import { RIDE, RIDE_SECONDS, STOP } from './train';
-import { RIDE_AIR, RIDE_STAGE } from './set';
+import { RIDE_AIR, RIDE_BANKS, RIDE_STAGE } from './set';
 import { LINE } from './layout';
 
 const shaders = { get: () => ({ vertex: '', fragment: '' }) } as unknown as ShaderManager;
@@ -81,6 +81,7 @@ describe('the way in, as it is drawn', () => {
 		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
 		expect(street.staging()).toBeUndefined();
 		expect(street.air()).toBeUndefined();
+		expect(street.banks()).toBeUndefined();
 		street.beat('ride');
 		street.update(1);
 		expect(street.staging()).toMatchObject({ shape: RIDE_STAGE.shape, elapsed: 0 });
@@ -88,9 +89,14 @@ describe('the way in, as it is drawn', () => {
 		street.update(RIDE_STAGE.from + 3);
 		expect(street.staging()!.elapsed).toBeCloseTo(4);
 		expect(street.air()).toBe(RIDE_AIR);
+		expect(street.banks()).toBe(RIDE_BANKS);
+		// far things are to be made out: most of the light of what stands 700 off gets through
+		expect(Math.exp(-((RIDE_AIR * 700) ** 2))).toBeGreaterThan(0.8);
+		expect(RIDE_BANKS).toBeLessThan(0.5);
 		const open = (RIDE.from - STOP - LINE.tunnel) / RIDE.pace;
 		street.update(open);
 		expect(street.air()).toBeUndefined();
+		expect(street.banks()).toBeUndefined();
 		street.beat('platform');
 		expect(street.staging()).toBeUndefined();
 	}, 60_000);

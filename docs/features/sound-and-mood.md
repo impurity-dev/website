@@ -67,3 +67,10 @@ speaker's pitch (`kit/face/speakers.ts`) every few letters typed. They go `Comms
 - Every `LatticeSkin` and the ocean take `setTurn`; TS and WGSL constants are tested equal.
 - **Our ground stays green** (`OURS`): causeway, rising ways, paths.
 - Not turned yet: rock and shore, eye, drones, beams.
+
+## Thunder and passing trains (owner, 2026-12-10)
+
+- A strike in a rainy sky (`world.lightning`, from `Rendering.setCalm`) is heard as `thunder`
+  0.7 to 2.3 s later (`thunderAfter`). None under reduced motion, which has no lightning.
+- A train going by the street is told once as it nears (`passBegins` → `city.trainPassed`) and
+  heard crossing from its side (`passCues` in `kit/audio/train.ts`).

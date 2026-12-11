@@ -3,9 +3,21 @@ import { BUILD, builtAt } from '$lib/engine/effects/build';
 import { HEIGHTS, placeOf } from '$lib/visit/city/realm/plan';
 import { WARP_IN } from '$lib/engine/scene/transition';
 import { RIDE_LOOKS } from '$lib/visit/street/stands';
-import { RIDE_STAGE } from '$lib/visit/street/set';
+import { BRIDGE_AT, RIDE_STAGE, sinceBridge } from '$lib/visit/street/set';
+import { SPAN_BRIDGE, WATERFRONT_BUILD } from '$lib/visit/city/realm/waterfront';
+import { builtAt as reachedAt } from '$lib/engine/effects/build';
+import { AHEAD } from '$lib/visit/street/approach';
 import { LINE } from '$lib/visit/street/layout';
-import { RIDE, STOP, TRAIN, TRAIN_DECK, TRAIN_LENGTH, trainBuiltAt } from '$lib/visit/street/train';
+import {
+	CARRIAGE,
+	RIDE,
+	rideAt,
+	STOP,
+	TRAIN,
+	TRAIN_DECK,
+	TRAIN_LENGTH,
+	trainBuiltAt
+} from '$lib/visit/street/train';
 
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
 
@@ -21,8 +33,9 @@ describe('coming out of the warp onto the train', () => {
 				trainBuiltAt(-TRAIN_LENGTH / 2, TRAIN_DECK + TRAIN.high),
 				trainBuiltAt(TRAIN_LENGTH / 2, TRAIN_DECK + TRAIN.high)
 			);
-		const turns = RIDE_LOOKS[1].at;
-		expect(RIDE_LOOKS[1].round).toBe(RIDE_LOOKS[0].round);
+		// the last moment the eyes are still down the car (they may dip, to your hands, before it)
+		const away = RIDE_LOOKS.findIndex((k) => k.round !== RIDE_LOOKS[0].round);
+		const turns = RIDE_LOOKS[away - 1].at;
 		// all but the last of it, the far roof
 		expect(turns).toBeGreaterThan(whole - 1);
 	});
@@ -41,5 +54,29 @@ describe('coming out of the warp onto the train', () => {
 		}
 		// the tower is still climbing in the last stretch
 		expect(there('tower', HEIGHTS.tower)).toBeGreaterThan(tunnel - 6);
+	});
+});
+
+describe('the bridge on the way in', () => {
+	const seconds = (t: number) => sinceBridge(rideAt(t));
+	const times = Array.from({ length: 350 }, (_, i) => i * 0.1);
+	const starts = times.find((t) => seconds(t) > 0)!;
+
+	it('is not begun until the town beside it is being laid ahead of the train', () => {
+		expect(BRIDGE_AT).toBe(SPAN_BRIDGE.across);
+		expect(Math.abs(CARRIAGE[0] + rideAt(starts) - STOP - BRIDGE_AT - AHEAD.lead)).toBeLessThan(
+			RIDE.pace * 0.1
+		);
+		// well after the far city has started to rise
+		expect(starts).toBeGreaterThan(RIDE_STAGE.from + 12);
+	});
+
+	it('is whole before the train goes into the tunnel', () => {
+		const tunnel = (RIDE.from - STOP - LINE.tunnel) / RIDE.pace;
+		const { focus, shape } = WATERFRONT_BUILD;
+		const [x, , z] = focus;
+		// the farthest and tallest of it
+		const last = reachedAt(focus, [x - 900, 300, z], shape) + BUILD.pop;
+		expect(starts + last).toBeLessThan(tunnel);
 	});
 });

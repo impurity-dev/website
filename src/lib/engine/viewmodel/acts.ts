@@ -20,7 +20,8 @@ export const ARM_ACTS = [
 	'drop',
 	'slide',
 	'climb',
-	'swing'
+	'swing',
+	'wake'
 ] as const;
 export type ArmActName = (typeof ARM_ACTS)[number];
 
@@ -38,7 +39,8 @@ export const ARM_LASTS: Record<ArmActName, number> = {
 	drop: 1,
 	slide: 0.9,
 	climb: 1,
-	swing: 1.6
+	swing: 1.6,
+	wake: 2.6
 };
 
 /** The acts the arms do as the legs move (a vault, a leap...), not of anything typed. */
@@ -243,6 +245,20 @@ const raw = (name: ArmActName, u: number): ActMove => {
 					flex: 0.6 * bump((v - 0.3) / 0.7)
 				});
 			return { right: reach(u / 0.55), left: reach((u - 0.42) / 0.58) };
+		}
+		// both hands brought up before the eyes, turned over and back, the fingers flexed
+		case 'wake': {
+			const up = held(u, 0.28, 0.72);
+			const turned = Math.sin(clamp01((u - 0.25) / 0.5) * Math.PI * 2) * up;
+			const curl = Math.max(0, Math.sin((u - 0.35) * Math.PI * 7)) * up;
+			const each = (way: number) =>
+				arm({
+					shift: [-way * 0.06 * up, 0.17 * up, 0.02 * up],
+					turn: [-way * (0.25 * up - 0.12 * turned), 0.35 * up],
+					face: clamp01(0.5 * up + 0.5 * turned),
+					flex: 0.5 * curl - 0.15 * up
+				});
+			return { left: each(-1), right: each(1) };
 		}
 		// the right hand up on the ring over the wire, holding on through the arc; the left out
 		// for balance; both down ahead to land
