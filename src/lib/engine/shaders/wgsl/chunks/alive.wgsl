@@ -7,7 +7,7 @@
 // at a time, and in any column a lower cube never lets go after a higher one; but the quarter
 // under the roofs is sucked down into a pit, violently. Needs `marks`, `fall`, `wreck`, `pit` and
 // `streetLine`.
-const ALIVE_FROM = 210.0;
+const ALIVE_FROM = 300.0;
 const ALIVE_SPEED = 12.0;
 const ALIVE_RAMP = 3.0;
 const ALIVE_HEAVE = 0.9;
@@ -36,10 +36,10 @@ const COLLAPSE_LEFT = 80.0;
 const GLITCH_RATE = 14.0;
 const GLITCH_STEP = 0.375;
 const GLITCH_REACH = 1.4;
-const FIRST_FOOT = 184.0;
-const FIRST_TOP = 208.5;
+const FIRST_FOOT = 274.0;
+const FIRST_TOP = 298.5;
 const FALL_FOOT = vec4<f32>(90.0, 70.0, 47.0, -6.0);
-const FALL_TOP = vec4<f32>(184.0, 90.0, 70.0, 47.0);
+const FALL_TOP = vec4<f32>(274.0, 90.0, 70.0, 47.0);
 const SPAN_U0 = -96.5;
 const SPAN_U1 = -33.5;
 const SPAN_HALF = 4.5;
@@ -92,7 +92,7 @@ const HOLE_RISE = 2.2;
 const HOLE_DEEP = 12.0;
 const HOLE_TALL = 15.0;
 const HOLE_WRITHE = 1.1;
-const HOLES = array<vec2<f32>, 8>(vec2<f32>(198.0, -9.0), vec2<f32>(192.0, 6.0), vec2<f32>(162.0, -6.0), vec2<f32>(147.0, 6.0), vec2<f32>(126.0, -6.0), vec2<f32>(108.0, 6.0), vec2<f32>(96.0, -6.0), vec2<f32>(72.0, -6.0));
+const HOLES = array<vec2<f32>, 8>(vec2<f32>(288.0, -9.0), vec2<f32>(282.0, 6.0), vec2<f32>(252.0, -6.0), vec2<f32>(147.0, 6.0), vec2<f32>(126.0, -6.0), vec2<f32>(108.0, 6.0), vec2<f32>(96.0, -6.0), vec2<f32>(72.0, -6.0));
 
 /** How much light is left at `p` in the chase's alley (1 outside it; `ALLEY_DARK` deep in it). */
 fn alleyShade(p: vec3<f32>) -> f32 {

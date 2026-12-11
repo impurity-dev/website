@@ -21,8 +21,8 @@ the station ON-CALL.
 
 - [x] The train ride in: hands, rocking, passengers, thunder, passing trains, ads coming on, the
       bridge, tall towers, the circuit skyline and clearer computer parts (all to be judged).
-- [ ] Next: the living street (darker and the scarier alley built; better people, more ads and
-      a longer street left), first-person feel (visor, harder quick-time events, drum and bass),
+- [ ] Next: the living street (darker, the scarier alley, the ads that look at you and better
+      people built; a longer street left), first-person feel (visor, harder quick-time events, drum and bass),
       ward views, FOUR NINES' darker words and eating steam, more horrific drones, places
       redesign, sound pass.
 

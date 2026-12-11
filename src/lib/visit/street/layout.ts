@@ -28,7 +28,7 @@ export const ACROSS: [number, number] = [-AXIS[1], AXIS[0]];
 /** Where the street begins, past the platform's rim, and how long it runs to the arcade's front. */
 export const MOUTH = 30;
 
-export const LENGTH = 210;
+export const LENGTH = 300;
 
 /** Half the street's width, wall to wall: narrow, as these streets are (on the cubes' grid). */
 export const HALF = 15.75;

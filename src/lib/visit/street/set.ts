@@ -45,7 +45,8 @@ import { EYES } from './stands';
 import { FigureSwarm, type Figure, type Stance } from '$lib/engine/voxels/figures';
 import { critters } from './critters';
 import { birds, drones, flyingLights, hoverCars } from './sky';
-import { streetHolograms } from './ads';
+import { screenState, streetHolograms, streetScreens } from './ads';
+import { Screens } from '$lib/engine/effects/screens';
 import { ALLEYS, DARK, LURK, lurks, ventOf } from './alleys';
 import { AHEAD } from './approach';
 import { sinceLaid, townHolograms } from './holograms';
@@ -190,6 +191,10 @@ export class StreetSet {
 	private moment: ReturnType<typeof spectacleAt>;
 	/** Its adverts of light, and the steam out of the alleys' vents. */
 	private readonly adverts: Holograms;
+	/** The screens on its walls, and how long since they began to look at you. */
+	private readonly screens: Screens;
+	private readonly wallScreens = streetScreens();
+	private onYou: number | undefined;
 	private readonly vents: SteamPlume[];
 	/** The cars on the roads beside it. */
 	private readonly cars: MoverSwarm;
@@ -379,6 +384,13 @@ export class StreetSet {
 			holograms: this.streetAds
 		});
 		this.disposable.add(this.adverts);
+		this.screens = new Screens({
+			scene,
+			shaders,
+			name: 'street-screens',
+			screens: this.wallScreens
+		});
+		this.disposable.add(this.screens);
 		this.vents = ALLEYS.filter((a) => a !== DARK).map((alley, i) => {
 			const vent = new SteamPlume({
 				scene,
@@ -493,6 +505,19 @@ export class StreetSet {
 			? Infinity
 			: this.building - builtAt(this.builtRound, at) - BUILD.pop;
 
+	/** The screens: coming on as they are built, then all turning to you once the street stares. */
+	private watchScreens = (dt: number, tick: (clock: number | undefined) => number | undefined) => {
+		const staring = WATCHING.includes(this.at ?? '') || this.alive !== undefined;
+		this.onYou = staring ? (tick(this.onYou) ?? 0) : undefined;
+		this.screens.set((i) => {
+			const { at } = this.wallScreens[i];
+			const lit = ignite(this.sinceBuilt(at), this.steadyLight);
+			const on = this.fallen(at) ? 0 : lit.high;
+			return screenState(i, on, this.onYou, this.alive, this.steadyLight);
+		});
+		this.screens.update(dt);
+	};
+
 	/** The arcade's doors, as far shut as they are; nothing once their stretch has fallen. */
 	private slideDoors = (dt: number) => {
 		const built =
@@ -579,6 +604,7 @@ export class StreetSet {
 		this.chasers.skin.setActive(active && this.pack.running);
 		this.life.skin.setActive(active);
 		this.adverts.setActive(active);
+		this.screens.setActive(active);
 		for (const vent of this.vents) vent.setActive(active);
 		this.neon.setActive(active);
 		this.rift.setActive(active);
@@ -1047,6 +1073,7 @@ export class StreetSet {
 		this.adverts.setActive(this.shown && this.alive === undefined);
 		this.adverts.power((i) => this.sinceBuilt(this.streetAds[i].at), this.steadyLight);
 		this.adverts.update(dt);
+		this.watchScreens(dt, tick);
 		for (const vent of this.vents) vent.update(dt);
 		this.skin.update(dt);
 		this.approach.update(dt);

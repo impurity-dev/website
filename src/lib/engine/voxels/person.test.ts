@@ -6,6 +6,9 @@ import {
 	PERSON_HEIGHT,
 	posedFigure,
 	posedStances,
+	personFigure,
+	wearOf,
+	WEARS,
 	type Person
 } from './person';
 import { Material, type Frame } from './town';
@@ -58,6 +61,13 @@ describe('a person', () => {
 			expect(many).toBeGreaterThan(0);
 			expect(ahead).toBeGreaterThan(0.5);
 		}
+	});
+
+	it('is one of many up close: everything there is to wear turns up on someone', () => {
+		const seeds = Array.from({ length: 60 }, (_, i) => (i * 0.0173) % 1);
+		expect(new Set(seeds.map(wearOf)).size).toBe(WEARS.length);
+		const shapes = new Set(seeds.map((s) => personFigure(dressed(s)).parts.length));
+		expect(shapes.size).toBeGreaterThan(2);
 	});
 
 	it('holds an umbrella over the head', () => {

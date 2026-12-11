@@ -1,38 +1,69 @@
 /**
  * The street's adverts that are not neon words: framed screens on the buildings, their pictures
- * always moving, and tall holograms standing in the air by the shopfronts and alley mouths. Pure.
+ * always moving, some with someone on them talking; and tall holograms standing in the air by the
+ * shopfronts and alley mouths. Once the horror starts every screen looks at you. Pure.
  */
 import type { Rgb } from '$lib/content/locations';
 import type { Hologram } from '$lib/engine/effects/holograms';
+import type { Screen, ScreenState } from '$lib/engine/effects/screens';
 import { Material, type Blocks } from '$lib/engine/voxels/town';
+import { aliveAt } from './alive';
 import { ALLEYS, DARK } from './alleys';
 import { box, FINE, FLOOR, HALF, putter, STREET_FRAME } from './layout';
 
-/** A screen on a wall: where along the street and which side, how high its foot, and its size. */
-export type Billboard = { s: number; side: 1 | -1; y: number; long: number; high: number };
+/**
+ * A screen on a wall: where along the street and which side, how high its foot, its size, and
+ * whether someone is on it talking.
+ */
+export type Billboard = {
+	s: number;
+	side: 1 | -1;
+	y: number;
+	long: number;
+	high: number;
+	talks: boolean;
+};
 
 const board = (s: number, side: 1 | -1, y: number, long = 6, high = 9): Billboard => ({
 	s,
 	side,
 	y,
 	long,
-	high
+	high,
+	talks: false
 });
+/** One with a presenter on it. */
+const talking = (...at: Parameters<typeof board>): Billboard => ({ ...board(...at), talks: true });
 
 export const BILLBOARDS: readonly Billboard[] = [
 	board(9, -1, 24, 9, 12),
-	board(44, 1, 21),
+	talking(12, 1, 13.5, 7.5, 9),
+	talking(40.5, -1, 13.5, 7.5, 9),
+	board(44, 1, 13.5),
 	board(56, -1, 30, 7.5, 12),
+	talking(64.5, 1, 13.5, 9, 10.5),
 	board(78, 1, 24, 12, 7.5),
-	board(96, -1, 18, 9, 12),
+	talking(84, -1, 13.5, 9, 9),
+	board(96, -1, 13.5, 9, 10.5),
 	board(110, 1, 21, 10.5, 7.5),
 	board(122, -1, 27, 12, 15),
-	board(139.5, 1, 18),
+	talking(124.5, 1, 12, 7.5, 9),
+	talking(139.5, 1, 18),
 	board(150, -1, 18, 9, 6),
+	talking(154.5, 1, 13.5, 10.5, 12),
 	board(163.5, -1, 24, 7.5, 12),
-	board(174, 1, 27, 12, 9),
+	board(171, 1, 13.5, 12, 9),
+	talking(177, -1, 12, 9, 10.5),
 	board(190.5, -1, 21, 9, 13.5),
-	board(198, 1, 18, 7.5, 10.5)
+	talking(198, 1, 18, 7.5, 10.5),
+	board(207, -1, 15, 10.5, 12),
+	talking(216, 1, 13.5, 9, 9),
+	board(228, -1, 27, 12, 9),
+	board(238.5, 1, 21, 9, 12),
+	talking(247.5, -1, 15, 10.5, 10.5),
+	board(259.5, 1, 13.5, 12, 9),
+	talking(268.5, -1, 13.5, 9, 12),
+	board(280.5, 1, 24, 9, 7.5)
 ];
 
 export const billboards = (blocks: Blocks) =>
@@ -86,3 +117,50 @@ export const streetHolograms = (): Hologram[] => [
 		standing(a.s + a.wide / 2, a.side * (HALF - 1.5), a.high + 3.5, 3.5, 5, i + 2)
 	)
 ];
+
+/**
+ * How far a presenter's screen is angled off its wall, toward whoever comes up the street: flat
+ * against it, it is hardly seen.
+ */
+export const ANGLED = 0.75;
+
+/** The screens over the billboards: where each is, out from its picture as far as its angle needs. */
+export const streetScreens = (): Screen[] =>
+	BILLBOARDS.map(({ s, side, y, long, high, talks }, i) => {
+		const { x, z } = STREET_FRAME;
+		const turn = talks ? ANGLED : 0;
+		const [c, n] = [Math.cos(turn), Math.sin(turn)];
+		const out = FINE * 2 + 0.2 + (long / 2) * n;
+		return {
+			at: STREET_FRAME.at([side * (HALF - out), FLOOR + y + high / 2, s + long / 2]),
+			facing: [-side * x[0] * c - z[0] * n, -side * x[2] * c - z[2] * n] as const,
+			wide: long,
+			high,
+			shows: talks ? 'talker' : 'eye',
+			seed: (0.07 + i * 0.317) % 1
+		};
+	});
+
+/** How long the last of them takes to turn to you after the first, and each one its turning. */
+export const SCREENS_TURN = { spread: 1.8, over: 0.35 } as const;
+
+const share = (v: number) => Math.min(1, Math.max(0, v));
+
+/**
+ * How screen `i` is: `watched`, how long since the street began to stare (not yet: undefined),
+ * and `alive`, how long since the city woke. Each turns in its own moment, and goes red as the
+ * waking reaches it. `still`: all at once, for less motion.
+ */
+export const screenState = (
+	i: number,
+	on: number,
+	watched: number | undefined,
+	alive: number | undefined,
+	still = false
+): ScreenState => {
+	const { s } = BILLBOARDS[i];
+	const waits = ((i * 0.618) % 1) * SCREENS_TURN.spread;
+	const look = watched === undefined ? 0 : still ? 1 : share((watched - waits) / SCREENS_TURN.over);
+	const anger = alive === undefined ? 0 : still ? 1 : share(alive - aliveAt(s));
+	return { on, look, anger };
+};

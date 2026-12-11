@@ -7,11 +7,14 @@
 
 ## To do
 
-- [ ] Asked 2026-12-10, what is left: better people, more ads, the street longer (and with it the
-      chase).
 - [ ] **Owner:** [judge it](owner-queue.md).
 
 ## Done
+
+- [x] Longer again (210 → 300), so the first run of the chase is longer; more people and ads.
+
+- [x] More ads, people talking on some; once the street stares they all look at you.
+- [x] Better people: faces, outfits, things to do with their hands.
 
 - [x] Darker still, the lamps brighter; the dark alley scarier: bigger eyes open more, a sound as
       you pass, more arms out of it in the chase.

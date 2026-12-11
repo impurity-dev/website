@@ -45,7 +45,8 @@ import { inWay } from './clearance';
 import { moverAt } from '$lib/engine/voxels/movers';
 import { critters } from './critters';
 import { birds, drones, flyingLights, hoverCars } from './sky';
-import { streetHolograms } from './ads';
+import { BILLBOARDS, SCREENS_TURN, screenState, streetHolograms, streetScreens } from './ads';
+import { screenMatrices } from '$lib/engine/effects/screens';
 import { EYES_IN_THE_DARK, LURK, lurks } from './alleys';
 import { gridOf } from './layout';
 import { LAMP_COUNT } from '$lib/engine/effects/lamps';
@@ -657,5 +658,53 @@ describe('the people in the street', () => {
 		// the cook and the barista
 		expect(PEOPLE.filter((p) => p.pose === 'work')).toHaveLength(2);
 		expect(PEOPLE.filter((p) => p.pose === 'umbrella').length).toBeGreaterThanOrEqual(3);
+	});
+});
+
+describe('the screens on the walls', () => {
+	const screens = streetScreens();
+
+	it('have someone talking on some of them, both sides of the street', () => {
+		const talkers = screens.filter((s) => s.shows === 'talker');
+		expect(talkers.length).toBeGreaterThanOrEqual(6);
+		expect(new Set(BILLBOARDS.filter((b) => b.talks).map((b) => b.side)).size).toBe(2);
+		expect(talkers.length).toBeLessThan(screens.length);
+	});
+
+	it('do not cover one another', () => {
+		for (const [i, a] of BILLBOARDS.entries())
+			for (const b of BILLBOARDS.slice(i + 1)) {
+				if (a.side !== b.side) continue;
+				const apart =
+					a.s + a.long <= b.s || b.s + b.long <= a.s || a.y + a.high <= b.y || b.y + b.high <= a.y;
+				expect(apart, `${a.s} and ${b.s}`).toBe(true);
+			}
+	});
+
+	it('mind their own business until the street stares, then every one looks at you', () => {
+		const all = SCREENS_TURN.spread + SCREENS_TURN.over;
+		screens.forEach((_, i) => {
+			expect(screenState(i, 1, undefined, undefined)).toEqual({ on: 1, look: 0, anger: 0 });
+			expect(screenState(i, 1, all, undefined).look).toBe(1);
+			expect(screenState(i, 1, all, undefined).anger).toBe(0);
+			expect(screenState(i, 1, all, 100).anger).toBe(1);
+		});
+		// not all in the same moment, unless less motion is asked for
+		const midway = screens.map((_, i) => screenState(i, 1, 0.6, undefined).look);
+		expect(new Set(midway).size).toBeGreaterThan(2);
+		expect(screens.every((_, i) => screenState(i, 1, 0, undefined, true).look === 1)).toBe(true);
+	});
+
+	it('show an eye only once they look', () => {
+		const calm = screenMatrices(screens);
+		screens.forEach((screen, i) => {
+			const drawn = calm.subarray(i * 16, i * 16 + 16).some((v) => v !== 0);
+			expect(drawn).toBe(screen.shows === 'talker');
+		});
+		const looking = screenMatrices(
+			screens,
+			screens.map(() => ({ on: 1, look: 1, anger: 0 }))
+		);
+		screens.forEach((_, i) => expect(looking[i * 16 + 15]).toBe(1));
 	});
 });

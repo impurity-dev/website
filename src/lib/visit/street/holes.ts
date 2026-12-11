@@ -10,9 +10,9 @@ import { FINE, FLOOR } from './layout';
 
 /** Each hole's middle: `s` along the street and `u` across it (where four slabs meet). */
 export const HOLES: readonly { s: number; u: number }[] = [
-	{ s: 198, u: -9 },
-	{ s: 192, u: 6 },
-	{ s: 162, u: -6 },
+	{ s: 288, u: -9 },
+	{ s: 282, u: 6 },
+	{ s: 252, u: -6 },
 	{ s: 147, u: 6 },
 	{ s: 126, u: -6 },
 	{ s: 108, u: 6 },

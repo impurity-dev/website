@@ -14,7 +14,7 @@ export const HUSKS = {
 	name: 'husk',
 	first: 400,
 	chasers: PACK.many,
-	walkers: 26,
+	walkers: 38,
 	regulars: PEOPLE.length,
 	/** How many of the pack are there at once, and how often one more joins. */
 	opening: 3,

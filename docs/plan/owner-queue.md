@@ -36,14 +36,18 @@ Wards ([1b](01b-voxel-wards.md), answered 2026-12-10):
 
 The living street ([1c](01c-living-street.md), answered 2026-12-10):
 
-- [x] People and dogs in motion: **better people**: better made and more alive. (To build.)
+- [x] People and dogs in motion: **better people**: better made and more alive. Built.
+- [ ] Judge the people up close (faces, outfits, gestures): enough, or rebuild the bodies finer?
 - [x] The mood: **darker**, the lights carrying more of it. Built.
 - [ ] Judge the darker street, and the alley's eyes, sound (unheard by Claude) and extra arms.
 - [x] The size: **the street longer**, which also lengthens the chase. (To build.)
 - [x] The dark side alley: **scarier**: bigger, more noticeable eyes, a sound, more in the chase.
       Built.
 - [x] The other alleys' tenants and the notes: kept.
-- [x] Ads: **more ads**; trains every 14 to 22 s kept. (To build.)
+- [x] Ads: **more ads**; trains every 14 to 22 s kept. Built, with people talking on some, and
+      all of them looking at you once the horror starts (asked 2026-12-11).
+- [ ] Judge the screens: the presenters, their swivel and grin, the eyes (silent: should they
+      speak aloud?).
 
 The way in by train ([2a](02a-train-arrival.md)):
 

@@ -98,8 +98,8 @@ describe('the chase', () => {
 		expect(RUN_PACE).toBeGreaterThan(20);
 		for (const word of Object.keys(RUNS)) {
 			expect(runSeconds(word)).toBeGreaterThan(0.5);
-			// the roofs add a way down (owner to judge: was 4)
-			expect(runSeconds(word)).toBeLessThan(6);
+			// the roofs add a way down (owner to judge: was 4; the street is 90 longer, so the first run is too)
+			expect(runSeconds(word)).toBeLessThan(8);
 		}
 		// time to read the ways and type one (owner, 2026-12-11: more of it)
 		expect(LEG_SECONDS).toBeGreaterThanOrEqual(15);

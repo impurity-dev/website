@@ -60,13 +60,13 @@ type Zone = {
 
 export const ZONES: Record<ZoneId, Zone> = {
 	// left of you, wide where it can be, giving you room where you cross toward the café
-	left: { from: 38, to: 196, lanes: (s) => [Math.min(0, youAt(s)) - CLEAR, -11.6] },
+	left: { from: 38, to: 286, lanes: (s) => [Math.min(0, youAt(s)) - CLEAR, -11.6] },
 	// right of you, narrow: short of the stall's stools
-	right: { from: 40, to: 198, lanes: () => [CLEAR, 7] },
+	right: { from: 40, to: 288, lanes: () => [CLEAR, 7] },
 	// the right-hand pavement of the long end
-	pavement: { from: 99, to: 182, lanes: () => [11.5, 13.5] },
+	pavement: { from: 99, to: 272, lanes: () => [11.5, 13.5] },
 	// between them, the bike's
-	road: { from: 99, to: 200, lanes: () => [8.9, 9.4] }
+	road: { from: 99, to: 290, lanes: () => [8.9, 9.4] }
 };
 
 export type Walking = 'strolling' | 'pausing' | 'entering' | 'lingering' | 'leaving' | 'staring';
@@ -168,11 +168,12 @@ const cast = (random: () => number): Sort[] => {
 			...more(i)
 		}));
 	return [
-		...people('left', 11, (i) => ({ leads: i === 2 || i === 7, alley: i === 4 ? 2 : undefined })),
-		...people('right', 9),
-		...people('pavement', 6, (i) => ({ alley: i === 1 ? 1 : undefined })),
+		// the robots first: they start nearest the dark alley, which they stop at
 		{ kind: 'robot', zone: 'left', cruise: 3.6 },
 		{ kind: 'robot', zone: 'left', cruise: 4.4 },
+		...people('left', 16, (i) => ({ leads: i === 3 || i === 10, alley: i === 6 ? 2 : undefined })),
+		...people('right', 13),
+		...people('pavement', 9, (i) => ({ alley: i === 2 ? 1 : undefined })),
 		{ kind: 'dog', zone: 'pavement', cruise: 4.8 },
 		{ kind: 'bike', zone: 'road', cruise: 13 }
 	];
@@ -426,7 +427,7 @@ export class Crowd {
 		if (errand && errand.wait <= 0) {
 			const { s, side } = ALLEYS[errand.alley];
 			const mouth = s + ALLEYS[w.errand!.alley].wide / 2 + 0.85;
-			if (Math.abs(w.s - mouth) < 3) {
+			if (Math.abs(w.s - (mouth - w.dir * 3.5)) < 3) {
 				errand.route = [
 					[mouth, side * (HALF - 4.5)],
 					[mouth, side * (HALF + 7)]

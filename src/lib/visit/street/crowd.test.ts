@@ -4,7 +4,7 @@ import { Material, type Block } from '$lib/engine/voxels/town';
 import { DARK } from './alleys';
 import { Crowd, LUNGE, TURN, type Walker } from './crowd';
 import { J, personFigure, type Look } from '$lib/engine/voxels/person';
-import { personStance, STRIDE } from './folk';
+import { gestureAt, personStance, STRIDE } from './folk';
 import { gridOf, HALF, PAVED, streetBlocks } from './street';
 import { STREET_WAY } from './stands';
 
@@ -185,6 +185,21 @@ describe('a person, jointed', () => {
 		// a knee only ever bends one way
 		for (let walked = 0; walked < STRIDE; walked += 0.2)
 			expect(at(walked, 4).angles[J.kneeL]).toBeLessThanOrEqual(1e-9);
+	});
+
+	it('finds things to do with a hand while standing about, but not while walking', () => {
+		const done = new Set<number>();
+		let moved = 0;
+		for (let time = 0; time < 60; time += 0.25) {
+			const gesture = gestureAt(look.seed, time);
+			if (gesture.into === 1) done.add(gesture.which);
+			const still = personStance(look, { walked: 3, speed: 0, time, glance: 0 });
+			const going = personStance(look, { walked: 3, speed: 4, time, glance: 0 });
+			if (Math.abs(still.angles[J.elbowR]) > 0.8) moved++;
+			expect(Math.abs(going.angles[J.elbowR])).toBeLessThan(0.6);
+		}
+		expect(done.size).toBeGreaterThanOrEqual(2);
+		expect(moved).toBeGreaterThan(10);
 	});
 
 	it('turns a whole leg at the hip: nothing of it comes apart', () => {

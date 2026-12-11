@@ -66,7 +66,7 @@ flowchart LR
 | `crowd.ts`, `folk.ts`, `people.ts`                                   | Those on foot, and those who stay put         |
 | `critters.ts`, `sky.ts`                                              | What else moves in it, as movers              |
 | `lights.ts`                                                          | Which lamps light it this frame               |
-| `ads.ts`                                                             | Moving billboards and holograms               |
+| `ads.ts`                                                             | Billboards, their screens, holograms          |
 | `stands.ts`                                                          | Where you stand, the ways, what you look at   |
 | `roam.ts`                                                            | The place to explore                          |
 | `marks.ts`                                                           | What the story has done to it, pure per beat  |
@@ -86,7 +86,7 @@ flowchart LR
   `content/` (tested), still noodles and coffee. `eat` at the stall (or `use cook`) and `drink`
   at the bar (or `use machine`) print two résumé facts each and teach a command for the visit:
   `pstree` and `top` (`Story.knows`). Once each; a skip hands both over.
-- **A living street (owner, 2026-12-08):** 31.5 wide, 210 long, moody, and always moving.
+- **A living street (owner, 2026-12-08):** 31.5 wide, 300 long (the last 90 added 2026-12-11: the first chase run is that much longer; more people and ads fill it), moody, and always moving.
   - What the street grew by is added past the old end; the first stretch's buildings keep their
     seed, so the ways laid among them stay true. What is behind the left row stands `WIDER` out: a
     whole number of coarse cubes, or the quarter's blocks snap elsewhere.
@@ -95,6 +95,14 @@ flowchart LR
     whole on joints; the legs are timed to the ground covered (`STRIDE`). All tested over five
     minutes of the street, with: nothing built walked through, nobody within 4.6 of where you walk.
   - A lane narrower than two bodies jams: no umbrellas or pauses outside the wide left strip.
+  - **Screens (owner, 2026-12-11)** (`streetScreens`, `engine/effects/screens.ts`, the `screen`
+    shader): a presenter talks on the billboards marked `talking`, angled off the wall (`ANGLED`)
+    or it is hardly seen. From the beat the street stares (`WATCHING`), each swivels to you in its
+    own moment: presenters stop and grin, and every other billboard opens one great eye that
+    follows you; red as the waking reaches it (`screenState`). Under reduced motion, all at once.
+  - **Better people (owner, 2026-12-10):** faces, an open coat, and by seed one thing to wear
+    (`WEARS`); standing about they find things to do with a hand (`gestureAt`), and some walk
+    reading from their wrist (`READING`).
   - Once the city wakes the animals and machines are gone within 2 s; **the people stay and turn on
     you** (below). Flyers stay.
   - **Darker (owner, 2026-12-10):** the street gives up most of the sky's light (`STREET_DIM`)

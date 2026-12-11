@@ -10,6 +10,31 @@ import { Material, type MaterialId } from '$lib/engine/voxels/town';
 /** How a body is moving: how far it has walked, how fast, how long it has been, where it looks. */
 export type Motion = { walked: number; speed: number; time: number; glance: number };
 
+/**
+ * What someone standing about does with their hands, each in their own time: looks at their
+ * wrist, scratches their head, talks with a hand, or nothing at all. `[shoulder, elbow]` for
+ * the right arm, and how far into it they are (0 to 1).
+ */
+export const gestureAt = (seed: number, time: number) => {
+	const turn = time * 0.21 + seed * 17;
+	const which = Math.floor(((Math.floor(turn) * 0.618 + seed * 3.7) % 1) * 4);
+	// up in the first fifth of its turn, held, and down again by the end
+	const into = Math.min(1, Math.min(turn % 1, 1 - (turn % 1)) * 5);
+	const fidget = Math.sin(time * 6 + seed * 30);
+	const arm: [number, number] | undefined =
+		which === 0
+			? [0.45, 1.5]
+			: which === 1
+				? [2.1, 2.2 + 0.18 * fidget]
+				: which === 2
+					? [0.55 + 0.2 * Math.sin(time * 2.3 + seed * 9), 1.1 + 0.35 * fidget]
+					: undefined;
+	return { which, into: arm ? into : 0, arm: arm ?? ([0, 0] as [number, number]) };
+};
+
+/** How many walk with their eyes on what is in their hand. */
+export const READING = 0.18;
+
 /** The ground one pair of steps covers: the legs are timed to it, so feet never skate. */
 export const STRIDE = 4.4;
 
@@ -29,8 +54,18 @@ export const personStance = (look: Look, { walked, speed, time, glance }: Motion
 		return [-0.7 * swing * Math.sin(phase + side) + rest, 0.18 + 0.2 * going];
 	};
 	const lift = -(1 - Math.cos(swing * Math.sin(phase))) * LEG * look.height;
+	let left = arm(0, false);
+	let right = arm(Math.PI, look.umbrella);
+	// walking and reading: the left forearm held up before them
+	if ((look.seed * 13.3) % 1 < READING) left = [0.35, 1.45];
+	// standing about, the free hand finds something to do
+	if (!look.umbrella) {
+		const gesture = gestureAt(look.seed, time);
+		const k = gesture.into * (1 - Math.min(1, going * 3));
+		right = right.map((v, i) => v + (gesture.arm[i] - v) * k);
+	}
 	return {
-		angles: [...leg(0), ...leg(Math.PI), ...arm(0, false), ...arm(Math.PI, look.umbrella), glance],
+		angles: [...leg(0), ...leg(Math.PI), ...left, ...right, glance],
 		lift: lift + breath * 0.025 * (1 - going)
 	};
 };

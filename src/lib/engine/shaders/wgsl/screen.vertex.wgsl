@@ -1,0 +1,31 @@
+#include<voxel-varyings>
+#include<voxel>
+
+// A screen on a wall (`engine/effects/screens.ts`): a flat sheet, its size in its matrix's
+// columns; in their spare row who is on it (past 1, an eye), how far it looks at you and how
+// red it has gone. As it looks, it swivels most of the way round to you, coming out from its
+// wall far enough to do it. Where you are, as seen from it, goes over in place of the normal.
+@vertex
+fn mainVertex(input: VertexInput) -> VertexOutput {
+    let m = instanceWorld(input);
+    let look = input.world1.w;
+    let rest = normalize(m[0].xz);
+    let you = normalize(shaderSystem.cameraPosition.xz - m[3].xz);
+    let turned = normalize(mix(rest, you, look * 0.8) + rest * 0.001);
+    let wide = length(m[2].xyz);
+    let across = vec3<f32>(-turned.y, 0.0, turned.x);
+    let swung = abs(turned.x * rest.y - turned.y * rest.x) * wide * 0.5;
+    let middle = m[3].xyz + vec3<f32>(rest.x, 0.0, rest.y) * swung;
+    let forward = vec3<f32>(turned.x, 0.0, turned.y);
+    let world = vec4<f32>(middle + forward * 0.05 * input.position.x + m[1].xyz * input.position.y + across * wide * input.position.z, 1.0);
+    let toward = normalize(shaderSystem.cameraPosition - middle);
+
+    var out: VertexOutput;
+    out.vLocalPos = input.position;
+    out.vWorldPos = world.xyz;
+    out.vNormal = vec3<f32>(dot(toward, across), dot(toward, normalize(m[1].xyz)), 0.0);
+    out.vFogDistance = (shaderSystem.view * world).z;
+    out.vData = vec4<f32>(input.world0.w, input.world1.w, input.world2.w, length(m[1].xyz) / max(length(m[2].xyz), 0.001));
+    out.position = shaderSystem.viewProjection * world;
+    return out;
+}

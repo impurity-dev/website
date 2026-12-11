@@ -29,9 +29,9 @@ export type Mouth = {
 export const MOUTHS: readonly Mouth[] = [
 	{ at: [0, -300, -105], facing: [0, 1, 0], radius: 125 },
 	// over the arcade’s doors, there when you turn round
-	{ at: [0, 22, 198], facing: [0, -0.4, -0.9], radius: 5, breaks: { beat: 'seen', after: 0.4 } },
+	{ at: [0, 22, 286], facing: [0, -0.4, -0.9], radius: 5, breaks: { beat: 'seen', after: 0.4 } },
 	// across the street, dead ahead
-	{ at: [0, 23, 156], facing: [0, -0.4, 0.9], radius: 6, breaks: { beat: 'chase1', after: 0.15 } },
+	{ at: [0, 23, 246], facing: [0, -0.4, 0.9], radius: 6, breaks: { beat: 'chase1', after: 0.15 } },
 	// over the street past the stall
 	{
 		at: [-3, 23, 60],

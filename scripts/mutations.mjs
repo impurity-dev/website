@@ -5216,5 +5216,19 @@ export const MUTATIONS = [
 		find: 'Math.max(scrolled, typedTo - view);',
 		replace: 'scrolled;',
 		tests: ['src/lib/visit/story/transmission']
+	},
+	{
+		name: 'the screens never look at you',
+		file: 'src/lib/visit/street/ads.ts',
+		find: 'watched === undefined ? 0 : still ? 1',
+		replace: 'watched === undefined || watched >= 0 ? 0 : still ? 1',
+		tests: ['src/lib/visit/street/street']
+	},
+	{
+		name: 'nobody does anything with their hands',
+		file: 'src/lib/visit/street/folk.ts',
+		find: 'const k = gesture.into * (1 - Math.min(1, going * 3));',
+		replace: 'const k = 0;',
+		tests: ['src/lib/visit/street/crowd']
 	}
 ];

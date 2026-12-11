@@ -26,6 +26,7 @@ export const SHADERS = [
 	'doorway',
 	'glass',
 	'holo',
+	'screen',
 	'neon',
 	'arms'
 ] as const;

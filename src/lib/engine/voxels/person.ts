@@ -36,6 +36,11 @@ export const dressed = (seed: number, dress: Partial<Omit<Look, 'seed'>> = {}): 
 	...dress
 });
 
+/** What sets one apart up close, besides their head: by their seed. */
+export const WEARS = ['visor', 'mask', 'scarf', 'longcoat', 'pads', 'nothing'] as const;
+export type Wear = (typeof WEARS)[number];
+export const wearOf = (seed: number): Wear => WEARS[Math.floor(((seed * 41.7) % 1) * WEARS.length)];
+
 /** The joints of a person, by number. */
 export const J = {
 	hipL: 0,
@@ -102,6 +107,28 @@ export const personFigure = (look: Look, shin = 4): Figure => {
 	tile([1.02, 7.6, 0], [0.2, 0.5, 3.9], Material.Metal);
 	for (const r of [-1.5, 1.5]) tile([0, 6.6, r], [1.9, 1.1, 0.8], Material.Cloth);
 	if (look.lit) for (let u = 8; u <= 11; u++) cube(1.05, u + 0.5, 0, Material.Neon);
+	// the coat open down the front over a shirt, buttons or a zip on it
+	tile([1.04, 10.4, 0], [0.12, 3.6, 0.7], Material.Metal);
+	for (const r of [-0.55, 0.55]) tile([1.08, 11.6, r], [0.14, 1.8, 0.4], Material.Trim);
+	// a nose and a mouth
+	tile([1.58, 13.95, 0], [0.3, 0.6, 0.4], Material.Skin, J.neck);
+	tile([1.52, 13.35, 0], [0.08, 0.22, 1.1], Material.Trim, J.neck);
+	const wear = wearOf(look.seed);
+	// a lit band over the eyes, or a breather over the mouth with a light on it
+	if (wear === 'visor') {
+		tile([1.68, 14.6, 0], [0.18, 0.7, 2.9], Material.Cool, J.neck);
+		for (const r of [-1.55, 1.55]) tile([0.6, 14.6, r], [1.9, 0.5, 0.2], Material.Metal, J.neck);
+	}
+	if (wear === 'mask') {
+		tile([1.72, 13.5, 0], [0.3, 1.1, 2.2], Material.Metal, J.neck);
+		tile([1.9, 13.5, 0.6], [0.12, 0.35, 0.35], Material.Neon, J.neck);
+	}
+	if (wear === 'scarf') {
+		tile([0.1, 13, 0], [2.7, 0.9, 3.4], Material.Awning);
+		tile([1.35, 11.3, -0.9], [0.3, 2.8, 0.8], Material.Awning);
+	}
+	if (wear === 'pads')
+		for (const r of [-2.2, 2.2]) tile([0, 13.05, r], [2.3, 0.5, 1.7], Material.Metal);
 	for (const [r, arm, elbow] of [
 		[-2.55, J.armL, J.elbowL],
 		[2.55, J.armR, J.elbowR]
@@ -110,6 +137,18 @@ export const personFigure = (look: Look, shin = 4): Figure => {
 		block([0], [8, 9], [r], Material.Cloth, elbow);
 		cube(0, 7.5, r, Material.Skin, elbow);
 	}
+	// a long coat's tails, swinging with each thigh (never on one sitting on them)
+	if (wearOf(look.seed) === 'longcoat' && shin === 4)
+		for (const [r, hip] of [
+			[-1.15, J.hipL],
+			[1.15, J.hipR]
+		] as const)
+			parts.push({
+				at: [0, 4.6 * size, r * size],
+				size: [2.4 * size, 4.4 * size, 1.9 * size],
+				material: Material.Cloth,
+				joint: hip
+			});
 	// the head: a face forward, and what is over it
 	const wide = [-1, 0, 1];
 	const top = look.head === 'hood' ? Material.Cloth : Material.Hair;
