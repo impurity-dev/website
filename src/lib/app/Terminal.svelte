@@ -8,7 +8,7 @@
 	import { landmarkNames } from '$lib/visit/city/realm';
 	import { fleet } from '$lib/kit/watcher';
 	import { DOWN_SECONDS, RESTART_SECONDS, SERVICES, services } from '$lib/kit/watcher';
-	import { story } from '$lib/visit/story';
+	import { offersOf, story } from '$lib/visit/story';
 	import { blackout } from '$lib/visit/blackout';
 	import { collection } from '$lib/kit/rewards';
 	import { createGameCommands } from './game-commands';
@@ -385,6 +385,9 @@
 		})
 	);
 
+	/** What the opening puts on offer now, over the prompt. */
+	const offers = $derived($watcher.encounter || $watcher.traced ? [] : offersOf($story));
+
 	// Reaching for a destination stirs its door out in the world before you go.
 	const reaching = $derived(
 		$watcher.encounter || $watcher.traced || $story.beat ? undefined : aimFor(input, cwd, dir)
@@ -557,13 +560,22 @@
 	}}
 	{meta}
 	offer={$watcher.encounter ? undefined : offer}
+	{offers}
+	ontake={(line) => {
+		// a tap is the machine typing for you, as Tab is
+		input = line;
+		command('tab');
+	}}
+	countdown={$story.quick}
 	hint={(line) =>
 		hintFor(line, {
 			commands,
 			complete: (partial) =>
 				complete(partial, navigation.dir, Object.keys(commands), undefined, ['resume']),
 			words: WORDS,
-			idle: $watcher.encounter ? '' : (offer ?? "try 'help', 'ls' or 'sudo ps aux'")
+			idle: $watcher.encounter
+				? ''
+				: (offers[0]?.command ?? offer ?? "try 'help', 'ls' or 'sudo ps aux'")
 		})}
 	uneasy={$watcher.phase === 'stirring' || $watcher.phase === 'searching'}
 	autofocus

@@ -393,7 +393,7 @@ export const WRECK_WAY = 'train';
 export const RUN_PACE = 32;
 
 /** How long a leg waits for a way before the city catches you and throws you on (none under reduced motion). */
-export const LEG_SECONDS = 10;
+export const LEG_SECONDS = 16;
 
 /** When it catches you: how long you stand, struck, before you are thrown on. */
 export const STRUCK_SECONDS = 0.9;

@@ -233,7 +233,6 @@
 					<Blackout onleave={leaveScene} {commands} />
 				{:else if scene.panel === 'comms'}
 					<Comms
-						onrun={run}
 						{commands}
 						onsound={({ kind, pitch }) => events.emit('comms.sounded', { kind, pitch })}
 					/>
@@ -241,7 +240,7 @@
 				{#if $story.arcade}
 					<Pocket {...$story.arcade} />
 					{#if $story.arcade.vote}
-						<Vote vote={$story.arcade.vote} onrun={run} />
+						<Vote vote={$story.arcade.vote} />
 					{/if}
 				{/if}
 				{#if scene.collection && $story.finished}

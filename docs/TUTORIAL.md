@@ -137,7 +137,7 @@ Seen once, one per lesson at most, escalating, never naming it; each is an event
 - Signs are DOM labels, not voxels, in a Noto Sans JP subset (OFL, `scripts/subset-jp.mjs`,
   game only, under 40 KB).
 - Sound is original and synthesised; hidden parts and tells sit under what hides them.
-- Touch buttons for every line; QUORUM too. Reduced motion: no clocks or ambient motion.
+- Every line wanted is on offer over the prompt, and a tap runs it; QUORUM's too. Reduced motion: no clocks or ambient motion.
 - Every offered line reachable at 375×667. No task over 50 ms while typing; 60 fps.
 
 ## 11. Done means
@@ -187,11 +187,11 @@ Nothing needs an answer; damage has a floor and cannot trace you.
 | 4   | The train off its rail   | `train` `gantry`             | `door` (photo strip) |
 | 5   | Platform to the shut end | `stairs` `jump`              | `gates` (token)      |
 
-- 14 s a leg; a strike costs 12 signal (never below 40) and throws you on. The snow globe spares
+- 16 s a leg; a strike costs 12 signal (never below 40) and throws you on. The snow globe spares
   one.
 - A wrong word lists the ways. Fall events give 4 s.
 - `sudo ps aux`, `sudo kill <pid>`, `sudo pkill husk` (bare: `Operation not permitted`); a tag
-  over each is the touch button. Killing holds them off and is never required.
+  over each can be tapped. Killing holds them off and is never required.
 - `pstree` (from a bowl at the noodle stall) and `top` (from the espresso bar) see them too.
 
 ### 16.4 Settled (owner, 2026-12-07)

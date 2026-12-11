@@ -10,9 +10,10 @@ flowchart LR
   built["1, 1a: done<br/>1b, 1c, 3: awaiting judgement"] --> two["2: try it<br/>(next)"] --> four["4: Blackout"] --> five["5: signs"] --> six["6: lab"] --> seven["7: screens"] --> eight["8: release"]
 ```
 
-## Do next (2026-12-10)
+## Do next (2026-12-11)
 
-**Where we are:** the owner's Watcher changes are built (a husk in the way in legs 2, 4 and 6; the
+**Where we are:** more time to type in the chase, and no command buttons (they glow over the
+prompt, with Tab), both accepted. Before that the owner's Watcher changes were built (a husk in the way in legs 2, 4 and 6; the
 mouth under the street, over the arcade and in each leg), with the arcade renamed FOUR NINES and
 the station ON-CALL.
 

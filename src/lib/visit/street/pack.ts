@@ -46,7 +46,7 @@ export const pressed = (pressure: number) => {
  * you over `flight` seconds, `high` at the top of its arc, coming down `short` of your feet:
  * the window to kill it in; glitching at least `torn` all the while. On the world's clock.
  */
-export const POUNCE = { crouch: 0.6, flight: 2, high: 4, short: 1.8, torn: 0.6 } as const;
+export const POUNCE = { crouch: 0.6, flight: 3.5, high: 4, short: 1.8, torn: 0.6 } as const;
 
 /**
  * A rush (a fight: one gets inside your reach): it runs at you over `close` seconds and stands
@@ -60,7 +60,7 @@ export const THROWN = { far: 9, high: 2.5, seconds: 0.5 } as const;
  * Later in the chase they are quicker: at `pressure` 1 (its last leg) a fight's every part takes
  * this share less time (the window to type in, and the leap or rush that fills it).
  */
-export const TIGHTER = 0.3;
+export const TIGHTER = 0.15;
 
 /** The share of its time a fight takes at `pressure` (1 at the chase's start). */
 export const quicknessOf = (pressure: number) => 1 - TIGHTER * Math.max(0, Math.min(1, pressure));

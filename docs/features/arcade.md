@@ -42,6 +42,8 @@ flowchart TD
 - A lesson is judged by what was done in the room; done out of turn it counts.
 - The attendant (VESPER, unnamed) gives `hint:` after `NUDGE_SECONDS` quiet or `STUMBLES` lines
   not understood. Never over QUORUM's vote.
+- Once a step has had a hint (asked or not), its line glows at the prompt (`LessonStep.line`;
+  owner, 2026-12-11). Playing only the glowing lines finishes all six (tested).
 - Each lesson prints `FOUR NINES · TICKET #n · <fact>` (`facts.ts`); skipped ones too. `cat ticket`
   reads the stubs (`Floor.stubs`).
 

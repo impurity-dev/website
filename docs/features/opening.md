@@ -29,7 +29,9 @@ flowchart LR
 - `visit/story/story.ts` (pure) is a state per beat; words in `script.ts`.
 - It tells, and is never read for positions. A world built late asks `opening.where`. The
   snapshot holds only what screens show.
-- `Comms.svelte` is the crew channel; its button sends `shell.run`.
+- `Comms.svelte` is the crew channel: calls only. **No command buttons** (owner, 2026-12-11):
+  what to type is on offer over the prompt (`offersOf` in `story/offers.ts`,
+  [shell](shell.md#offers)), the arcade's hints and QUORUM's phrase too.
 
 - A place has a `root` in the machine's tree (`/mnt/street`, `/mnt/street/arcade`): `pwd` and
   the prompt (`StorySnapshot.cwd`) say it, and `cd`/`ls`/`cat` take its full paths.
@@ -151,6 +153,8 @@ flowchart LR
 - `sudo pkill husk` (or `killall`) then re-authenticates for `HUSKS.cooldown` seconds of wall
   clock, not the slowed world's (`Processes.step(dt, real)`). `sudo kill <pid>` is never held.
 - The fall's lash wants `sudo kill -9 lash`; the bare form counts too (4 s to type).
+- **Time to type (owner, 2026-12-11: it was too fast):** 16 s to choose a way (`LEG_SECONDS`);
+  windows (`FIGHT_SECONDS`): pounce 3.5 s, strike 3 s, swarm 5 s, block 4 s.
 - **Choosing a way (owner, 2026-12-07):** while ways are offered the world runs slow
   (`PACE.choosing`), the view darkens cold (`Visor`) and sound muffles (owner, 2026-12-08: it
   must be felt), each way has a crosshair (`WAY_AIMS`, the `aims` of the visor; off the
@@ -189,7 +193,7 @@ flowchart LR
   (`driveOf` → `BandState.drive`) and drops out over the leap onto the train (`city.moved` →
   `hush`); the pack presses nearer and faster each leg (`pressed`). Under reduced motion: no
   kick, shake or pulse.
-- **Later, worse:** each leg's fights are quicker (`quicknessOf`, to 70% by leg 7; the pack's leap with them); the
+- **Later, worse:** each leg's fights are quicker (`quicknessOf`, to 85% by leg 7; the pack's leap with them); the
   picture tears more often as signal goes (`tearOf`); a heart beats under the music below 85%
   signal (`heartbeat`, the `heart` effect).
 - **The alley (`alley.ts`):** leg 3's shared stretch to the climb, closed in overhead, grimy at its
@@ -255,7 +259,7 @@ and walk on ground. The `round` drill's meter is in `Comms.svelte`, on `kit/stea
 flowchart LR
   beat["Beat.way / Counter.way"] --> advice["Story.advice: way → speakers"]
   advice -->|"offered { tones }"| cross["Visor crosshair --tone"]
-  advice --> btn["Comms footer button"]
+  advice --> btn["offer over the prompt, with who"]
   advice --> word["Call: way word underlined"]
   run["cd <way>"] -->|"Watcher advised it"| lure["strike(true)"]
   run -->|"Beat.replies[way]"| reply["the other voice answers"]

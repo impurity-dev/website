@@ -5083,5 +5083,26 @@ export const MUTATIONS = [
 		find: 'if (index === 0) return;',
 		replace: 'return;',
 		tests: ['src/lib/visit/street/mouth']
+	},
+	{
+		name: 'Tab never moves past the first offer',
+		file: 'src/lib/kit/shell/offers.ts',
+		find: 'return fits[(fits.indexOf(line) + 1) % fits.length];',
+		replace: 'return fits[0];',
+		tests: ['src/lib/kit/shell/offers']
+	},
+	{
+		name: 'nobody pointing down a way shows at the prompt',
+		file: 'src/lib/visit/story/offers.ts',
+		find: 'return pointing\n',
+		replace: 'return false\n',
+		tests: ['src/lib/visit/story/offers']
+	},
+	{
+		name: 'the arcade lights the line before anyone needs it',
+		file: 'src/lib/visit/arcade/floor.ts',
+		find: 'return step && this.hinted === `${lesson.id}:${step.id}`',
+		replace: 'return step',
+		tests: ['src/lib/visit/arcade/floor']
 	}
 ];

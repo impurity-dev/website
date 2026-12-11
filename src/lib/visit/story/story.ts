@@ -797,7 +797,9 @@ export class Story {
 			});
 		if (t.type === 'cleared')
 			this.emit({ type: 'acted', deed: { verb: 'clear', thing: t.lesson, detail: t.tickets } });
-		this.set({ arcade: this.pocket() });
+		// a hint given, or a step done, changes what is lit up at the prompt
+		const inside = this.state.beat === 'arcade';
+		this.set({ arcade: this.pocket(), ...(inside && { suggest: this.arcade.suggest() }) });
 	};
 
 	/** What the visor shows in the arcade. */

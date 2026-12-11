@@ -4,6 +4,13 @@
 
 ## Judge: say "accepted" or what to change
 
+Typing in the chase, and no more buttons (asked 2026-12-11; built):
+
+- [x] The time to type, accepted (2026-12-11): 16 s to choose (was 10); pounce 3.5 s, strike 3 s, swarm 5 s, the
+      one in your way 4 s. The fall's 4 s are unchanged.
+- [x] The commands over the prompt, accepted (2026-12-11): white and glowing, a voice's colour when it points you
+      there; in the arcade only after a hint.
+
 Wards ([1b](01b-voxel-wards.md), answered 2026-12-10):
 
 - [x] The harbour's look: accepted; build the rest (2026-12-07).

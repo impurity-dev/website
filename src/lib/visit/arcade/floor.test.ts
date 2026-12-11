@@ -175,6 +175,28 @@ describe('the arcade’s lessons', () => {
 		expect(type('skip tutorial')).toBe(false);
 	});
 
+	it('lights up the line only once a hint was needed, and not past that step', () => {
+		const { f, type } = floor();
+		expect(f.suggest()).toBeUndefined();
+		type('hint');
+		expect(f.suggest()).toBe('ls');
+		type('ls');
+		expect(f.suggest()).toBeUndefined();
+		type('hint');
+		expect(f.suggest()).toBe('look doors');
+	});
+
+	it('can be played to the end on nothing but the lines lit up', () => {
+		const { f, type } = floor();
+		f.clocked = false;
+		for (let i = 0; i < 60 && f.lessons.state !== 'done'; i++) {
+			if (f.voting) type(QUORUM_PHRASE);
+			else if (f.suggest()) type(f.suggest()!, 'tab');
+			else type('hint');
+		}
+		expect(f.learned.done).toBe(f.learned.of);
+	});
+
 	it('says once, after the first line, that hint is there', () => {
 		const { type, said } = floor();
 		type('ls');

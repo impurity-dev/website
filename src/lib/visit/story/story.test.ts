@@ -883,7 +883,7 @@ describe('the opening', () => {
 		wait(story, 595);
 		expect(story.snapshot().place).toBe('arcade');
 		// out, the turn, seven legs of the chase run for you, the cliff and over
-		wait(story, 215);
+		wait(story, 260);
 		expect(story.snapshot().place).toBe('safehouse');
 	});
 
@@ -1462,8 +1462,8 @@ describe('killing what the city turned', () => {
 		type(story, 'sudo pkill husk');
 		wait(story, 1.5);
 		expect(caught()).toBe(false);
-		// they spawn again, and left alone they get you
-		wait(story, LEG_SECONDS);
+		// they spawn again (on the slowed world's clock), and left alone they get you
+		wait(story, LEG_SECONDS * 2);
 		expect(caught()).toBe(true);
 	});
 

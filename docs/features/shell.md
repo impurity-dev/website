@@ -51,6 +51,16 @@ flowchart LR
 - `top` in the city is the city's own (`app/game-commands.ts`); during the opening
   `Terminal.svelte` routes it to the shell's process `top`.
 
+## Offers
+
+- Commands to be had now are lines over the prompt, lit up and glowing, never boxed buttons
+  (owner, 2026-12-11). Tap or click runs one (phones have no Tab).
+- Tab (`tabOffer` in `offers.ts`) completes the one that fits; if several, as far as they agree,
+  then each in turn. Nothing fits: Tab is the shell's. The first is also the faint text.
+- An offer takes a speaker's colour and name only when someone points you to it (the chase);
+  else plain white. With a `countdown` the first pulses fast over a red draining bar.
+- A tap counts as Tab did (the arcade's Tab lesson can be done by touch).
+
 ## Look and handling
 
 - `TerminalView.svelte`: log, prompt, history, completion, inline suggestions (`hints.ts`), and

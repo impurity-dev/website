@@ -101,7 +101,8 @@ describe('the chase', () => {
 			// the roofs add a way down (owner to judge: was 4)
 			expect(runSeconds(word)).toBeLessThan(6);
 		}
-		expect(LEG_SECONDS).toBeGreaterThanOrEqual(8);
+		// time to read the ways and type one (owner, 2026-12-11: more of it)
+		expect(LEG_SECONDS).toBeGreaterThanOrEqual(15);
 	});
 
 	it('walks each run from its start to its end', () => {

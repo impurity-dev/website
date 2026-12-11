@@ -86,6 +86,8 @@ export class ArcadeFloor implements Part {
 	/** Seconds since the visitor last typed, and lines in a row the room could not follow. */
 	private quiet = 0;
 	private stumbled = 0;
+	/** The step of a lesson last hinted at: its line is lit up at the prompt. */
+	private hinted: string | undefined;
 	/** Whether the visitor has been told that `hint` is there. */
 	private introduced = false;
 
@@ -152,8 +154,27 @@ export class ArcadeFloor implements Part {
 		return { done: this.cleared.size, of: LESSONS.length };
 	}
 
-	/** A line worth trying next: what waits to be picked up, or the lesson's own last rung. */
-	suggest = () => this.room.suggest();
+	/**
+	 * A line worth lighting up: what waits to be picked up, or, once a hint has been needed for
+	 * the step in hand, the line that does it.
+	 */
+	suggest = () => this.room.suggest() ?? this.wanted()?.line;
+
+	/** The step in hand, if it has been hinted at. */
+	private wanted = () => {
+		const lesson = LESSONS.find((l) => l.id === this.lessons.state);
+		if (!lesson) return undefined;
+		const step = lesson.steps.find((s) => s.id === this.puzzles[lesson.id].step);
+		return step && this.hinted === `${lesson.id}:${step.id}`
+			? { line: step.line(this.progress()) }
+			: undefined;
+	};
+
+	/** The next rung of the lesson's hints; from here on its line is lit up too. */
+	private hint = (lesson: LessonId) => {
+		this.hinted = `${lesson}:${this.puzzles[lesson].step}`;
+		return this.puzzles[lesson].hint();
+	};
 
 	facing = (line: string) => this.room.facing(line);
 
@@ -183,6 +204,7 @@ export class ArcadeFloor implements Part {
 		this.quiet = 0;
 		this.stumbled = 0;
 		this.introduced = false;
+		this.hinted = undefined;
 		this.room.start();
 		this.lessons.start();
 	};
@@ -250,7 +272,7 @@ export class ArcadeFloor implements Part {
 			const lesson = this.lessons.state;
 			this.teach({
 				type: 'said',
-				lines: [lesson === 'done' ? 'nothing left to learn in here.' : this.puzzles[lesson].hint()]
+				lines: [lesson === 'done' ? 'nothing left to learn in here.' : this.hint(lesson)]
 			});
 			return true;
 		}
@@ -366,7 +388,7 @@ export class ArcadeFloor implements Part {
 		this.stumbled = 0;
 		const lesson = this.lessons.state;
 		if (lesson === 'done' || this.vote) return;
-		this.teach({ type: 'said', lines: [`hint: ${this.puzzles[lesson].hint()}`] });
+		this.teach({ type: 'said', lines: [`hint: ${this.hint(lesson)}`] });
 	};
 
 	/** QUORUM's clock: down it runs, and at nothing the vote lapses, as gently as a skip. */

@@ -83,7 +83,7 @@ describe('the pack on your heels', () => {
 		const down = pack.chasers()[0]!.at;
 		expect(31 - down[0]).toBeCloseTo(POUNCE.short, 0);
 		expect(down[1]).toBeCloseTo(0, 1);
-		expect(leapOf(POUNCE_SECONDS)).toBe(1);
+		expect(leapOf(POUNCE_SECONDS)).toBeCloseTo(1);
 		// over: back among the rest, glitching into being
 		pack.land(0);
 		expect(pack.pouncer()).toBeUndefined();
