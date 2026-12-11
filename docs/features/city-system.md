@@ -63,4 +63,4 @@ sequenceDiagram
 - Shell: `top`, `logs`, `trace`, `map`, `cordon`, `uncordon`, `rebalance`, `slots`, `jobs`.
 
 **Not built:** rollout, drain and autoscaler as city services. The lab sims still run on their own
-([plan 6](../plan/06-resume-lab.md)); they share only `raft.ts`, `random.ts`, `clock.ts`.
+([resume-lab](../plan/resume-lab.md)); they share only `raft.ts`, `random.ts`, `clock.ts`.

@@ -24,7 +24,9 @@ Start at `docs/README.md`.
   then short bullets and tables: files, rules, gotchas, what is not built. No narrative or build
   diaries, no restating code, say each thing once, aim under 100 lines.
 - State machines are drawn in `docs/machines/`; change a diagram with its moves.
-- `docs/PLAN.md` indexes goals, each with a file in `docs/plan/` (status and what is left).
+- `docs/PLAN.md` is the board; **one file per feature in `docs/plan/`**, its state (`todo`,
+  `inprogress`, `reviewing`, `done`) in its front matter. A plan is executable: spec, tasks, verify,
+  review. Move its state as work moves and run `pnpm plans` (see `docs/plan/README.md`).
   `docs/DESIGN.md` is the design that binds.
 - **Never drop, swap or postpone a plan item without asking the owner.**
 
@@ -41,6 +43,7 @@ pnpm format
 pnpm test             # all, once
 pnpm test:unit        # watch
 pnpm test:mutations   # planted bugs; CI only
+pnpm plans            # regenerate the board in docs/PLAN.md
 pnpm vitest --run path/to/file.test.ts    # or -t "name"
 ```
 

@@ -1,0 +1,107 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const ROOT = resolve(import.meta.dirname, '../..');
+const SCRIPT = join(ROOT, 'scripts/plans.mjs');
+
+const run = (...args: string[]) => {
+	try {
+		return {
+			code: 0,
+			out: execFileSync('node', [SCRIPT, ...args], {
+				encoding: 'utf8',
+				stdio: ['ignore', 'pipe', 'pipe']
+			})
+		};
+	} catch (error) {
+		const failed = error as { status: number; stderr: string };
+		return { code: failed.status, out: failed.stderr };
+	}
+};
+
+/** A plan with the given state and Review, one open or ticked task. */
+const plan = (status: string, review: string, tick = ' ') => `---
+status: ${status}
+summary: A test plan.
+---
+
+# Test
+
+## Goal
+
+x
+
+## Spec
+
+x
+
+## Tasks
+
+- [${tick}] a step
+
+## Verify
+
+x
+
+## Review
+
+${review}
+`;
+
+const inFolder = (files: Record<string, string>) => {
+	const base = mkdtempSync(join(tmpdir(), 'plans-'));
+	const dir = join(base, 'plan');
+	mkdirSync(dir);
+	writeFileSync(join(base, 'PLAN.md'), '<!-- board:start -->\n<!-- board:end -->\n');
+	for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
+	return { dir, base };
+};
+
+describe('the plan board', () => {
+	it('keeps every real plan sound and the board up to date', () => {
+		const result = run('--check');
+		expect(result.out).toBe('');
+		expect(result.code).toBe(0);
+	});
+
+	it('refuses a bad state, an unfinished review, and a done plan without sign-off', () => {
+		const { dir, base } = inFolder({
+			'a.md': plan('started', 'x'),
+			'b.md': plan('reviewing', 'short', 'x'),
+			'c.md': plan('done', 'x'.repeat(50) + '\n- [ ] Sign-off: open', 'x')
+		});
+		const result = run('--check', dir);
+		rmSync(base, { recursive: true });
+		expect(result.code).toBe(1);
+		expect(result.out).toContain('a.md: status must be one of');
+		expect(result.out).toContain('b.md: reviewing needs its Review written');
+		expect(result.out).toContain('c.md: done needs "- [x] Sign-off"');
+	});
+
+	it('refuses a todo with a ticked task and an open task in a reviewing plan', () => {
+		const review = 'x'.repeat(50) + '\n- [ ] Sign-off: open';
+		const { dir, base } = inFolder({
+			'a.md': plan('todo', '_later_', 'x'),
+			'b.md': plan('reviewing', review, ' ')
+		});
+		const result = run('--check', dir);
+		rmSync(base, { recursive: true });
+		expect(result.out).toContain('a.md: todo, yet a task is ticked');
+		expect(result.out).toContain('b.md: reviewing, yet 1 task(s) are open');
+	});
+
+	it('writes a board that lists each plan under its state, and flags a stale one', () => {
+		const review = 'x'.repeat(50) + '\n- [ ] Sign-off: open';
+		const { dir, base } = inFolder({ 'a.md': plan('reviewing', review, 'x') });
+		const stale = run('--check', dir);
+		const wrote = run(dir);
+		const fresh = run('--check', dir);
+		rmSync(base, { recursive: true });
+		expect(stale.out).toContain('board is out of date');
+		expect(wrote.code).toBe(0);
+		expect(fresh.code).toBe(0);
+	});
+});

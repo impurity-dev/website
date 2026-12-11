@@ -1,6 +1,6 @@
 # The city
 
-[Documents](../README.md) · Active goal: [1b, voxel wards](../plan/01b-voxel-wards.md) ·
+[Documents](../README.md) · Plans: [voxel-wards](../plan/voxel-wards.md), [ward-views](../plan/ward-views.md) ·
 States: [machines/city.md](../machines/city.md) · Engine: [city-system.md](city-system.md)
 
 ```mermaid
@@ -55,7 +55,7 @@ flowchart LR
 - The tower's tiers step back behind the Watcher's eye; a test keeps its stone out of it.
 - Bridgehead builds pylons round the bridge, never the bridge: that stays live, so a cut shows.
 
-How a ward is made is in [plan 1b](../plan/01b-voxel-wards.md#how-a-ward-is-made).
+How a ward is made is in [voxel-wards](../plan/voxel-wards.md#spec).
 Check captures at both sizes after moving a landmark, door or building.
 
 ## The journey (`hub/`)

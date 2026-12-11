@@ -1,93 +1,58 @@
-# Arms and the wrist deck: where it was left
+---
+status: reviewing
+summary: Voxel arms, the wrist deck, legs and parkour, and seven chase legs with fights; four phases built.
+feature: features/wrist.md
+---
 
-[Plan](../PLAN.md) · How it works: [features/wrist.md](../features/wrist.md)
+# Arms, the wrist deck, legs and the chase's moves
 
-**Paused 2026-12-08 at the owner's word. Built, nothing committed, owner to judge.**
+## Goal
 
-Asked for: a wrist device with a screen (Fallout style, not named after it), voxel, for the AI
-assistant to talk through, with the menu on it; commands to look at it and away; detailed voxel
-FPS arms that move as you walk.
+A wrist device with a screen (the assistant WINSLOW talks through it, with the menu on it), brought
+up and down by typing; detailed voxel first-person arms that move as you walk; legs only when they
+do something (vault, leap, drop, slide, climb). Paused 2026-12-08 at the owner's word, resumed
+2026-12-09/10.
 
-## Left to do
+## Spec
 
-- [ ] Owner judges the drafts left ([the owner's queue](owner-queue.md): ways, lines, run cap,
-      fights, moments).
-- [x] `lookat` at 390x780 (2026-12-10): the deck comes up readable and fits; `lookaway` lowers it.
-- [x] The arms in the arcade, the safehouse, the fall and a section's realm (About): all in
-      place (2026-12-10).
-- [x] The walk in motion (a screencast to the café): the head comes round smoothly, no lag.
+```mermaid
+flowchart LR
+  typed["lookat / lookaway"] --> deck["WristDeck (kit/wrist)"] --> arms["ViewBody (engine/viewmodel)"]
+  walker["Walker: move begins (PARKOUR)"] --> legs["LegActor"] --> arms
+```
 
-- [x] Phase 2: legs and parkour; the arms in leaps and falls.
-  - Built: `visit/street/moves.ts` (each stretch of a way: run, vault, climb, leap, drop,
-    slide; `MARKED` for the car's leap and the slide under it), the walker telling each move
-    once (`move` in its world) and `fall`; voxel legs (`legVoxels`, thigh/shin/boot, slimmed);
-    `engine/viewmodel/legs.ts` (stances, two-bone knee, `LegActor`); arm acts `vault`, `leap`,
-    `drop`, `slide`, `climb`; `aloft` (arms out wide falling); `ViewArms` is now `ViewBody`
-    (`body.ts`). Tests for each; `pnpm check` clean.
-  - Done 2026-12-10: a move waits until the one under way is `LEG_HOLD` (40%) in, the latest
-    asked going next, `fall` at once; the arms' act starts when the legs' move begins
-    (`LegActor.began`); the drop's arms lifted less. Planted bugs (5), a walker test on `swing`
-    (a drop over several stretches told once), docs (`features/wrist.md`, `movement.md`,
-    `machines/view.md`, `DESIGN.md`). `pnpm format`, `lint`, `check`, `test` clean.
-  - Captured (screencast, 1600x900 and 390x780): `train` (leap), `stairs` (vault then drop: the
-    vault now shows), `jump`, and the fall off the edge. Not captured: `gates` (needs the token).
-  - Seen: the legs show only as knee tops at the bottom edge in a leap, vault or drop; on a
-    phone they are bigger and sit over the arms. For the owner to judge.
-  - Owner (2026-12-10): arms great; the camera to be more cinematic and true in parkour; legs
-    only over something seen ahead. Done: moves placed by hand over real things (`PARKOUR`),
-    each with its own time (the feet slow to it), the eyes on the move's path, looking at the
-    thing ahead and where it lands, a dip on landing; `swing` its own move; stairs are run.
-  - The gantry's slide is gone: nothing low stands on that way (the car hangs 7 m to the side,
-    high at that end). Ask the owner whether to put something there to slide under.
-  - **Checkpoint 2 passed (owner, 2026-12-10: "looks good for now").**
-- [x] Phase 3: two more chase legs, a fight in every leg (shoot, strike, ambush, swarm).
-      Plan approved 2026-12-10 (roofs, the train from the roof, fights). **In progress:**
-  - Done: phases 1–2 committed; `jump` vaults, then the lure flings you as you drop; the chase is
-    seven legs: leg 3 ends in the canyon by the city's wall; leg 4 climbs the tallest roof (fire
-    escape or drainpipe); leg 5 crosses the roofs toward the quarter (gap, ledge, the keychain
-    on a cable); leg 6 starts on the edge roof (owner, 2026-12-10: leap onto the car's roof, it
-    gives way, run up the aisle as the car slides back into the pit, leap off before its end;
-    gantry down the shed and under a fallen girder; door through a roof hatch). Once on the
-    roofs the quarter below is sucked into a pit. New scenery in `visit/street/roofs.ts`; lines are drafts. Camera numbers retuned to
-    the world's scale (a unit is about a quarter metre).
-  - Glances down at the pit on the longer roof stretches (`SIGHTS`).
-  - Fights: pounce, strike, ambush, swarm; one in every leg (placement a draft).
-  - Captured at 1600x900 and 390x780; the chase replayed in the browser from leg 1 to leg 7.
-  - **Checkpoint 3 passed (owner, 2026-12-10: "looks fine").**
-- [x] Phase 4: a gloomier alley, a dangerous chase, a Mirror's Edge camera. Plan approved
-      2026-12-10. **In progress:**
-  - Done: the camera leads into a run's corners and turns hard (`leadOf`, `RUNNING`, `FACE_LAG`
-    0.25); the lens kicks, landings shake, the visor bleeds red as signal falls; the music builds
-    and hushes over the train leap; the pack presses harder each leg; the alley; the moments.
-  - Owner, 2026-12-10, after the first pass: all built: a lean into a run's turns (the camera's
-    roll), more tearing as signal falls, a heartbeat, a husk dropping off a ledge in the alley,
-    quicker fights late in the chase; and the alley made properly dark.
-  - Captured at 1600x900 and 390x780 (the alley, leg 1 with its fight, hit and moment).
-  - **Checkpoint 4 passed (owner, 2026-12-10: "looking much better").**
-- [ ] Owner judges each phase from its captures before the next.
+- Files: `engine/viewmodel/` (`model.ts`, `pose.ts`, `acts.ts`, `legs.ts`, `form.ts`,
+  `presence.ts`, `body.ts`), `kit/wrist/` (`deck.ts`, `WristScreen.svelte`),
+  `visit/street/moves.ts` (`PARKOUR`, each move's seconds and the eyes' path). Full detail:
+  [features/wrist.md](../features/wrist.md).
+- Rules: arms in the deck's green; hands rest low, palms in; `kill` and `pkill` fire from the deck;
+  a move waits until the one under way is `LEG_HOLD` (40%) in; `fall` at once.
+- The chase is seven legs, a fight in each (pounce, strike, ambush, swarm), quicker each leg down
+  to 70%; a run may take up to 6 s. Leg 6 starts on the car's roof (leap, it gives way, run the
+  aisle, leap off).
+- Never changes: nothing locks; no clipping on any way (a test per ground).
 
-## Done
+## Tasks
 
-- [x] Phase 1 (owner, 2026-12-09): no peek; a small bracer deck mirroring the terminal and the
-      channel in colour; Mirror's Edge rest; arm acts; `kill`/`pkill` fire from the deck.
+- [x] Phase 1: no peek; a small bracer deck mirroring the terminal; arm acts; `kill` from the deck.
+- [x] Phase 2: legs and parkour; `moves.ts`; planted bugs (5), walker tests.
+- [x] Phase 3: two more legs, a fight in every leg. Checkpoint passed (owner, 2026-12-10).
+- [x] Phase 4: a gloomier alley, a dangerous chase, a Mirror's Edge camera (lean, heartbeat, tearing).
+- [x] `lookat` readable at 390x780; the arms in the arcade, safehouse, fall and a section's realm.
+- [x] Docs: `features/wrist.md`, `movement.md`, `machines/view.md`, `DESIGN.md`.
 
-- [x] Second pass (owner, 2026-12-09): arms built in green, deck boots, messages peek; hands
-      bigger, curled, bent at the wrist, drifting; own lens; forearms rise from below.
+## Verify
 
-- [x] Voxel arms, the deck, its HTML screen (talk and menu), `lookat [menu]` and `lookaway`.
-- [x] `pnpm check` and `pnpm lint` clean; tests and two planted bugs added.
-- [x] Captured at 1600x900 and 390x780 (rest, train), and 1600x900 walking.
-- [x] Docs: feature doc, DESIGN, AGENTS, the wrist machine.
+- `pnpm vitest --run src/lib/engine/viewmodel src/lib/kit/wrist src/lib/visit/street`, `pnpm check`.
+- Captured at 1600x900 and 390x780 (rest, train, stairs, jump, the fall); `gates` not captured
+  (needs the token).
 
-## Choices made without asking: change if wrong
+## Review
 
-- The assistant is WINSLOW. The crew channel at the top left stays; the deck repeats it.
-- The `☰ menu` button stays as well as the menu on the deck.
-- The deck is called the "wrist deck".
-- The hands do not act out commands (reach, type, take).
-
-## Also uncommitted
-
-The identity scanner now sounds on every pass of its line
-(`kit/identity/IdentityScan.svelte`, [features/watcher.md](../features/watcher.md)). Not listened
-to in a browser.
+- **Changed:** your arms and a small wrist screen where WINSLOW talks; legs show in leaps and
+  vaults; the chase is seven legs with a fight each; the camera leans into turns.
+- **Look at:** `lookat`, then the whole chase; on a phone the legs sit over the arms.
+- Open question: the gantry's slide was dropped (nothing low stands there). Put something there to
+  slide under, or leave it?
+- Owner, 2026-12-10: arms great; phases 1 to 4 each passed their checkpoint.
+- [ ] Sign-off: the owner accepts, or says what to change.

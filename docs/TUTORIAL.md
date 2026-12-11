@@ -1,6 +1,6 @@
 # Spec: the opening, from the train to the hub
 
-[Plan item 1](plan/01-tutorial.md) (status) · [How it is built](features/opening.md) ·
+[Plan](plan/opening-tutorial.md) (status) · [How it is built](features/opening.md) ·
 [Arcade](features/arcade.md) · [Machines](machines/opening.md)
 
 ```mermaid
@@ -198,4 +198,4 @@ Nothing needs an answer; damage has a floor and cannot trace you.
 
 - Route names, prizes, pace, train ride and the draft lines are final as built.
 - The beats only told (safehouse sweep and drone dive, the run's wave, dive and beam) are
-  [not scheduled](plan/unscheduled.md).
+  [told-beats-drawn](plan/told-beats-drawn.md).

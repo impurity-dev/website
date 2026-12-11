@@ -64,4 +64,4 @@ flowchart TD
 
 Outside the machines, on purpose: the boot script's timing, the waves inside the fight (an
 index), the drone and service outage timers, and the two résumé simulations
-([plan item 6](../plan/06-resume-lab.md)).
+([resume-lab](../plan/resume-lab.md)).

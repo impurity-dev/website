@@ -2,8 +2,8 @@
 
 | File                             | What it is for                                         |
 | -------------------------------- | ------------------------------------------------------ |
-| [PLAN.md](PLAN.md)               | **Start here.** The rules, where we are, what is next. |
-| [plan/](plan/)                   | One file for each goal: what is built, what is left.   |
+| [PLAN.md](PLAN.md)               | **Start here.** The board: every plan by state.        |
+| [plan/](plan/README.md)          | One executable file per feature: spec, tasks, review.  |
 | [DESIGN.md](DESIGN.md)           | The design that binds whatever is built.               |
 | [CODEQUALITY.md](CODEQUALITY.md) | How code is written: teardown, classes.                |
 | [features/](features/)           | One doc for each feature: how it works, with diagrams. |
@@ -33,9 +33,8 @@
 
 Where each thing is written:
 
-- **A goal's status and what is left of it:** its file in `plan/`. `PLAN.md` holds one line and what is next.
-  Tasks are checkboxes, open ones first. What the owner must judge is listed only in
-  `plan/owner-queue.md`.
+- **A feature's status, spec and what is left:** its file in `plan/` (front matter `status`).
+  `PLAN.md` holds the generated board. What the owner must judge is its `## Review`.
 - **A decision about how things must look or behave:** `DESIGN.md`.
 - **How the code does it:** its doc in `features/`, updated with the code.
 - **A state machine's moves:** `machines/`, updated with the code that changes them.
@@ -46,5 +45,7 @@ Every doc:
 - uses short bullets and tables, no narrative;
 - aims under 100 lines (`machines/` may run longer: it is mostly diagrams);
 - says each thing once: status in `plan/`, no build diaries.
+
+Plans follow `plan/README.md`'s template instead (Goal, Spec, Tasks, Verify, Review).
 
 Older plans and status reports are in git history.
