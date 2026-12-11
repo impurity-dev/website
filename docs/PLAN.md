@@ -10,7 +10,20 @@ flowchart LR
   built["1, 1a: done<br/>1b, 1c, 3: awaiting judgement"] --> two["2: try it<br/>(next)"] --> four["4: Blackout"] --> five["5: signs"] --> six["6: lab"] --> seven["7: screens"] --> eight["8: release"]
 ```
 
-## Do next (2026-12-07)
+## Do next (2026-12-10)
+
+**Where we are:** the owner's Watcher changes are built (a husk in the way in legs 2, 4 and 6; the
+mouth under the street, over the arcade and in each leg), with the arcade renamed FOUR NINES and
+the station ON-CALL.
+
+**Claude, in order**
+
+- [ ] The train ride in: a look down at your hands at spawn; the car rocking, better passengers;
+      thunder and passing trains heard; taller buildings; a grand bridge with ships under it; the
+      far wards as circuits, the hidden computer parts clearer.
+- [ ] Then: the living street, first-person feel (visor, harder quick-time events, drum and bass),
+      ward views, FOUR NINES' darker words and eating steam, more horrific drones, places
+      redesign, sound pass.
 
 **Owner** (all of it: [the owner's queue](plan/owner-queue.md))
 
