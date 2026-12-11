@@ -31,6 +31,8 @@
 	/** The terminal's theme colours the whole page, and is kept between visits. */
 	let theme = $state(loadTheme(typeof window === 'undefined' ? undefined : window.localStorage));
 	const palette = $derived(pagePalette(theme));
+	/** The hex light takes the theme's own colours. */
+	const ripple = $derived([...new Set([palette.accent, theme.prompt, theme.input, theme.error])]);
 	let active = $state(lab.active);
 	$effect(() => lab.subscribe((id) => (active = id)));
 	const credentials = $derived(
@@ -68,7 +70,7 @@
 	style:--strong={palette.strong}
 	style:--green={palette.accent}
 >
-	<HexField tint={palette.accent} />
+	<HexField tint={palette.accent} colours={ripple} clickColours={ripple} />
 	<nav>
 		<a class="host" href="#top">{user}@dossier<i>:~$</i></a>
 		<div class="jumps">

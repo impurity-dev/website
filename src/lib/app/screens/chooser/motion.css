@@ -1,0 +1,95 @@
+/*
+ * What the landing page's parts share: the CRT look (scanlines, phosphor grain, a darkened edge, the
+ * colour fringing on text) as custom properties, and the animations that more than one part plays,
+ * so each is written once. Imported by `Chooser.svelte`; the names are prefixed to stay unique.
+ */
+.chooser {
+	--crt-lines: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px);
+	--crt-grain: repeating-linear-gradient(
+		90deg,
+		rgb(255 0 0 / 0.035) 0 1px,
+		rgb(0 255 0 / 0.035) 1px 2px,
+		rgb(0 0 255 / 0.035) 2px 3px
+	);
+	--crt-edge: radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 0.4) 100%);
+	--fringe: 0.7px 0 rgb(255 40 60 / 0.4), -0.7px 0 rgb(40 220 255 / 0.4);
+	--fringe-soft: 0.6px 0 rgb(255 40 60 / 0.28), -0.6px 0 rgb(40 220 255 / 0.28);
+}
+
+/* standing in place, dim and pulsing, until its turn to come on */
+@keyframes chooser-skeleton {
+	50% {
+		opacity: 0.55;
+	}
+}
+
+/* coming on: a few jumpy flickers, then steady */
+@keyframes chooser-flicker {
+	0% {
+		opacity: 0;
+	}
+	8% {
+		opacity: 0.85;
+	}
+	16% {
+		opacity: 0.1;
+	}
+	28% {
+		opacity: 1;
+	}
+	40% {
+		opacity: 0.35;
+	}
+	52% {
+		opacity: 1;
+	}
+	66% {
+		opacity: 0.7;
+	}
+	78% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 1;
+	}
+}
+
+@keyframes chooser-blink {
+	50% {
+		opacity: 0;
+	}
+}
+
+@keyframes chooser-glow {
+	50% {
+		opacity: 0.55;
+	}
+}
+
+/* leaving: a card is wiped away behind the wave's front, the chosen one dives, the text drains */
+@property --cut {
+	syntax: '<percentage>';
+	inherits: false;
+	initial-value: 0%;
+}
+@keyframes chooser-sweep {
+	to {
+		--cut: 108%;
+	}
+}
+@keyframes chooser-dive {
+	70% {
+		opacity: 1;
+	}
+	to {
+		transform: scale(7);
+		opacity: 0;
+	}
+}
+@keyframes chooser-drain {
+	to {
+		opacity: 0;
+		transform: scale(1.1);
+		filter: blur(6px);
+	}
+}

@@ -3,6 +3,7 @@
  * interactive world, where `cd` and `cat` move the page, plus the controls of the live
  * simulations.
  */
+import { OWNER_HOME } from '$lib/content/fs';
 import { createFsCommands } from '$lib/kit/shell';
 import type { NavigationState } from '$lib/kit/shell';
 import type { Command, Terminal } from '$lib/kit/shell';
@@ -20,6 +21,8 @@ export type ResumeHost = {
 	log: (shown: boolean) => void;
 	print: () => void;
 	hack: () => void;
+	/** Go back to the landing page, where the version is chosen. */
+	landing: () => void;
 	/** Ask the visitor to confirm something before it is done. */
 	confirm: (question: string, yes: () => void) => void;
 };
@@ -54,6 +57,12 @@ export const createResumeCommands = (
 	/** The way back to the interactive version: `hack`, and `cd ~/hack`. It asks first. */
 	const leaveForGame = () =>
 		host.confirm('leave this page for the interactive terminal version?', host.hack);
+	/** The way back to the landing page: `cd ..` from the page's top directory. It asks first. */
+	const leaveForLanding = () =>
+		host.confirm('leave this page for the landing page?', () => {
+			terminal.print('back to the landing page ...');
+			host.landing();
+		});
 	const files = createFsCommands(terminal, () => {}, state, {
 		show: host.show,
 		ping: host.ping,
@@ -71,6 +80,14 @@ export const createResumeCommands = (
 		provoke: () => {},
 		leave: { hack: leaveForGame }
 	});
+	/** `cd ..` from the page's own directory (the owner's home) leaves the page; elsewhere it is `cd`. */
+	const leavesPage = (args: string[]) =>
+		args.length === 1 && /^\.\.\/?$/.test(args[0]) && state.dir === OWNER_HOME;
+	const cd: Command = {
+		...files.cd,
+		parse: (args) => (leavesPage(args) ? ok(args) : files.cd.parse(args)),
+		run: (args) => (leavesPage(args) ? leaveForLanding() : files.cd.run(args))
+	};
 	const simple = (desc: string, run: () => void): Command => ({ desc, parse: ok, run });
 
 	const commands: Record<string, Command> = {
@@ -79,6 +96,7 @@ export const createResumeCommands = (
 				terminal.print(`${name.padEnd(11)} ${desc}`);
 		}),
 		...Object.fromEntries(SHARED.map((name) => [name, files[name]])),
+		cd,
 		...createLabCommands(terminal, lab, host.reveal),
 		theme: {
 			desc: 'change colours: theme [name]',

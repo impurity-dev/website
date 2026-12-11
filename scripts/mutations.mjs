@@ -4,6 +4,20 @@
  */
 export const MUTATIONS = [
 	{
+		name: 'cd .. from the résumé page never offers the way back to the landing page',
+		file: 'src/lib/resume/resume-commands.ts',
+		find: 'args.length === 1 && /^\\.\\.\\/?$/.test(args[0]) && state.dir === OWNER_HOME',
+		replace: 'false',
+		tests: ['src/lib/resume/resume-commands.test']
+	},
+	{
+		name: 'the hack command on the landing page chooses the résumé card',
+		file: 'src/lib/app/screens/chooser/chooser-commands.ts',
+		find: "pick('hack', 'hack', 'explore the résumé as a terminal world')",
+		replace: "pick('hack', 'plain', 'explore the résumé as a terminal world')",
+		tests: ['src/lib/app/screens/chooser/chooser-commands.test']
+	},
+	{
 		name: 'the Watcher jeers at every hit, however close together',
 		file: 'src/lib/visit/story/story.ts',
 		find: 'if (this.sinceJeer < JEER_GAP) return;',

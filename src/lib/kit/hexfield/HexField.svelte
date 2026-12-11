@@ -5,13 +5,27 @@
 	page is just the still honeycomb.
 -->
 <script lang="ts">
-	import { HEX, HexRipples, cellAt, hexCentre, viewCells } from './ripples';
+	import { paintCells, type PaintCell } from './draw';
+	import { HexRipples, cellAt, hexCentre, viewCells, type Touch } from './ripples';
 
+	/** Any colour at all, for the flickers. */
+	const RAINBOW = ['#ff2a3c', '#ff9a1f', '#ffd63a', '#2dff6e', '#2ad9ff', '#3a8bff', '#c04aff'];
 	/** How far a cell rises at the crest of the wave, in px. */
-	const LIFT = 1.6;
+	const LIFT = 7;
 
-	/** The colour of the light, as `#rrggbb`: the page's accent. */
-	let { tint = '#4af2a1' }: { tint?: string } = $props();
+	/**
+	 * `tint`: the light's colour, as `#rrggbb`, where a ripple has none of its own. `colours`: what the
+	 * flickers pick from at random; `clickColours`: what a click picks from; without it a click is a true
+	 * red, green and blue ripple (a page with a theme passes its own). */
+	let {
+		tint = '#4af2a1',
+		colours = RAINBOW,
+		clickColours
+	}: {
+		tint?: string;
+		colours?: readonly string[];
+		clickColours?: readonly string[];
+	} = $props();
 
 	let canvas = $state<HTMLCanvasElement>();
 
@@ -22,20 +36,27 @@
 		if (!el || !parent || !ctx) return;
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-		const ripples = new HexRipples(Date.now());
+		const ripples = new HexRipples(Date.now(), colours);
 		const start = performance.now();
-		const half = HEX.radius / 2;
-		const reach = HEX.height / 2;
 		let frame = 0;
 
-		// a click on the bare background (the box itself, not its content) sets off a ripple
-		const click = (e: PointerEvent) => {
-			if (e.target !== parent || e.button !== 0) return;
+		/** Whether the pointer is over an element marked `data-hex-edge`. */
+		const onMarked = (e: PointerEvent) =>
+			e.target instanceof Element && e.target.closest('[data-hex-edge]') !== null;
+		const touch = (x: number, y: number, at: number, how: Touch) => {
 			const box = parent.getBoundingClientRect();
-			ripples.touch(
-				(performance.now() - start) / 1000,
-				cellAt(e.clientX - box.left, e.clientY - box.top)
-			);
+			ripples.touch(at, cellAt(x - box.left, y - box.top), how);
+		};
+		const pick = () =>
+			clickColours
+				? { tint: clickColours[Math.floor(Math.random() * clickColours.length)] }
+				: { rgb: true };
+		const clock = () => (performance.now() - start) / 1000;
+		// a click on the bare background (the box itself, not its content) sets off an rgb ripple; a
+		// click on a marked element makes none: the page plays its own animation
+		const click = (e: PointerEvent) => {
+			if (e.button !== 0) return;
+			if (!onMarked(e) && e.target === parent) touch(e.clientX, e.clientY, clock(), pick());
 		};
 		parent.addEventListener('pointerdown', click);
 
@@ -55,44 +76,21 @@
 			ctx.globalAlpha = 1;
 			ctx.clearRect(0, 0, el.width, el.height);
 			ctx.setTransform(dpr, 0, 0, dpr, box.left * dpr, box.top * dpr);
-			ctx.lineWidth = 1;
-			const lit = ripples.lit(now).map((cell) => ({ ...cell, ...hexCentre(cell) }));
-			// a cell rises by up to LIFT px as the wave passes: shadows first, so no face is covered
-			const outline = (x: number, y: number) => {
-				ctx.beginPath();
-				ctx.moveTo(x - HEX.radius, y);
-				ctx.lineTo(x - half, y - reach);
-				ctx.lineTo(x + half, y - reach);
-				ctx.lineTo(x + HEX.radius, y);
-				ctx.lineTo(x + half, y + reach);
-				ctx.lineTo(x - half, y + reach);
-				ctx.closePath();
-			};
-			for (const { x, y, glow } of lit) {
-				outline(x, y + LIFT * glow);
-				ctx.fillStyle = '#000000';
-				ctx.globalAlpha = glow * 0.4;
-				ctx.fill();
-			}
-			for (const { x, y, glow } of lit) {
-				const top = y - LIFT * glow;
-				outline(x, top);
-				ctx.fillStyle = tint;
-				ctx.globalAlpha = glow * 0.09;
-				ctx.fill();
-				ctx.strokeStyle = tint;
-				ctx.globalAlpha = glow * 0.3;
-				ctx.stroke();
-				// the lit upper edges catch the light; the lower ones stay in shade
-				ctx.beginPath();
-				ctx.moveTo(x - HEX.radius, top);
-				ctx.lineTo(x - half, top - reach);
-				ctx.lineTo(x + half, top - reach);
-				ctx.lineTo(x + HEX.radius, top);
-				ctx.strokeStyle = '#ffffff';
-				ctx.globalAlpha = glow * 0.4;
-				ctx.stroke();
-			}
+			const cells: PaintCell[] = ripples
+				.lit(now)
+				.map(({ glow, height, rise, tint: own, rgb, ...cell }) => {
+					// an rgb cell is the light of its three bands, the brightest at full
+					const top = rgb && Math.max(...rgb);
+					return {
+						...hexCentre(cell),
+						glow,
+						lift: LIFT * rise * height,
+						colour: rgb
+							? `rgb(${rgb.map((c) => Math.round((c / (top || 1)) * 255)).join(' ')})`
+							: (own ?? tint)
+					};
+				});
+			paintCells(ctx, cells);
 		};
 		frame = requestAnimationFrame(draw);
 		return () => {

@@ -21,6 +21,7 @@ const setup = () => {
 		log: vi.fn(),
 		print: vi.fn(),
 		hack: vi.fn(),
+		landing: vi.fn(),
 		confirm: (question: string, yes: () => void) => confirm.ask(terminal, question, yes)
 	};
 	const confirm = new Confirm();
@@ -163,5 +164,32 @@ describe('finding a path on the page', () => {
 		expect(found('/home/tyler/skills/languages.txt')).toBe('/home/tyler/skills');
 		expect(found('/home/tyler/contact/linkedin.url')).toBe('/');
 		for (const { path } of walk('/', true)) expect(found(path)).toBeDefined();
+	});
+
+	it("leaves for the landing page on cd .. from the page's top directory, asking first", async () => {
+		const { run, host, state } = setup();
+		expect(state.dir).toBe('/home/tyler');
+		const asked = await run('cd ..');
+		expect(asked).toMatch(/landing page/);
+		// nothing has happened until it is answered yes
+		expect(host.landing).not.toHaveBeenCalled();
+		expect(state.dir).toBe('/home/tyler');
+		await run('y');
+		expect(host.landing).toHaveBeenCalledTimes(1);
+	});
+
+	it('does not leave if the answer is not yes', async () => {
+		const { run, host } = setup();
+		await run('cd ..');
+		await run('n');
+		expect(host.landing).not.toHaveBeenCalled();
+	});
+
+	it('moves up as usual from deeper down, and leaves only from the top', async () => {
+		const { run, host, state } = setup();
+		await run('cd experience');
+		await run('cd ..');
+		expect(state.dir).toBe('/home/tyler');
+		expect(host.landing).not.toHaveBeenCalled();
 	});
 });

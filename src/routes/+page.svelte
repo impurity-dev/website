@@ -29,7 +29,7 @@
 	import { RESUME } from '$lib/content/resume';
 	import { experience } from '$lib/app';
 	import { startClock } from '$lib/app/clock';
-	import { hackSearch } from '$lib/app/hack-url';
+	import { hackAddress } from '$lib/app/hack-url';
 	import { SCENES } from '$lib/app/scenes';
 	import { ADMIN } from '$lib/core/admin';
 	import { blackout } from '$lib/visit/blackout';
@@ -52,13 +52,13 @@
 	const app = $derived($experience.app);
 	const visit = $derived($experience.visit);
 
-	// the address follows the machine: `/` on the chooser, `?hack=<state>` while hacking
+	// the address follows the machine: `/` on the chooser, `/hack?state=<state>` while hacking
 	$effect(() => {
-		const search = hackSearch(app, $experience.scene);
-		if (window.location.search === search) return;
+		const { path, search } = hackAddress(app, $experience.scene);
+		if (window.location.pathname === path && window.location.search === search) return;
 		try {
 			// eslint-disable-next-line svelte/no-navigation-without-resolve
-			replaceState(resolve('/') + search, {});
+			replaceState(resolve(path) + search, {});
 		} catch {
 			// the router is not up yet; the next change of state sets it
 		}

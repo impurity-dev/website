@@ -12,20 +12,10 @@ flowchart LR
   world <-->|"resume / hack, asks y/N"| resume
 ```
 
-- `/` asks every fresh load (`app/screens/Chooser.svelte`). Saved state never picks the first
-  screen: the server can't see it, so the chooser would flash.
-- The Hack in card warns of flashing and sound, and shows the GPU's state (`screens/gpu.ts`:
-  green ready, amber software, red none) and the screen's (amber on touch or narrow, by CSS). The
-  card never changes size after load. Until the GPU check answers (held at least 0.9 s, so it
-  doesn't flicker) the card is grey, disabled and `aria-busy`; then it lerps to red (CSS `--heat`, 1.1 s) and
-  becomes clickable, whatever the answer.
-- On wide screens the résumé card sits in the middle (CSS `order`; it stays first in the page).
-- A third card, "Recruiters & Résumés" (a D&D-flavoured version), is "coming soon": a greyed-out
-  button showing two swords as stars alone, like a game's constellations (inline SVG). The card carries the same warnings and GPU/screen status as Hack in (one snippet). A hover, focus
-  or tap draws the lines between the stars (CSS `stroke-dashoffset`) and makes them glow. Nothing is
-  built behind it.
+- `/` asks every fresh load, and saved state never picks the first screen: the server can't see it, so
+  the chooser would flash. The chooser is its own feature: [landing](landing.md).
 - The address follows the app machine (`app/hack-url.ts`): `/` on the chooser, then
-  `/?hack=boot`, `scan`, `world.<scene>`. `/resume` is its own page.
+  `/hack?state=boot`, `scan`, `world.<scene>` (`hackAddress`; `/hack` is the same page, a route of its own so the address can be reloaded or shared). `/resume` is its own page, whose top directory is the owner's home: `cd ..` from there asks y/N and returns to the landing page (`resume-commands.ts`).
 - The terminal version always starts at the break-in. Only coming back from `/resume` in the same
   visit carries on (the machine lives in memory).
 - Over the visit there is one button, `app/screens/Menu.svelte`: volume (0 mutes), the plain

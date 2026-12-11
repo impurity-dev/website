@@ -13,23 +13,24 @@
 
 ## Features
 
-| Doc                                          | Covers                                    |
-| -------------------------------------------- | ----------------------------------------- |
-| [app](features/app.md)                       | Ways in, director, machines, messages     |
-| [admin](features/admin.md)                   | The admin map: jump anywhere              |
-| [shell](features/shell.md)                   | Terminal and virtual file system          |
-| [resume](features/resume.md)                 | `/resume` and its two sims                |
-| [hexfield](features/hexfield.md)             | Honeycomb background and its ripples      |
-| [opening](features/opening.md)               | Break-in to the harbour                   |
-| [arcade](features/arcade.md)                 | FOUR NINES: lessons, tells, secrets       |
-| [city](features/city.md)                     | City realm, wards, journey, places        |
-| [city-system](features/city-system.md)       | The distributed system the city runs      |
-| [watcher](features/watcher.md)               | Watcher, identity, rewards, Blackout      |
-| [movement](features/movement.md)             | Waypoints and the first-person head       |
-| [face](features/face.md)                     | Emotions, transmissions, voices           |
-| [wrist](features/wrist.md)                   | Your arms, the wrist deck and its screen  |
-| [rendering](features/rendering.md)           | Babylon Lite, realms, lattice, shaders    |
-| [sound-and-mood](features/sound-and-mood.md) | Music, the visit's mood, the world's turn |
+| Doc                                          | Covers                                     |
+| -------------------------------------------- | ------------------------------------------ |
+| [app](features/app.md)                       | Ways in, director, machines, messages      |
+| [admin](features/admin.md)                   | The admin map: jump anywhere               |
+| [shell](features/shell.md)                   | Terminal and virtual file system           |
+| [resume](features/resume.md)                 | `/resume` and its two sims                 |
+| [hexfield](features/hexfield.md)             | Honeycomb background and its ripples       |
+| [landing](features/landing.md)               | The chooser page: cards, terminal, leaving |
+| [opening](features/opening.md)               | Break-in to the harbour                    |
+| [arcade](features/arcade.md)                 | FOUR NINES: lessons, tells, secrets        |
+| [city](features/city.md)                     | City realm, wards, journey, places         |
+| [city-system](features/city-system.md)       | The distributed system the city runs       |
+| [watcher](features/watcher.md)               | Watcher, identity, rewards, Blackout       |
+| [movement](features/movement.md)             | Waypoints and the first-person head        |
+| [face](features/face.md)                     | Emotions, transmissions, voices            |
+| [wrist](features/wrist.md)                   | Your arms, the wrist deck and its screen   |
+| [rendering](features/rendering.md)           | Babylon Lite, realms, lattice, shaders     |
+| [sound-and-mood](features/sound-and-mood.md) | Music, the visit's mood, the world's turn  |
 
 Where each thing is written:
 

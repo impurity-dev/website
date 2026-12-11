@@ -2,7 +2,7 @@
 
 [Documents](../README.md) · Log states: [machines/view.md](../machines/view.md)
 
-The terminal is the primary UI, shared by the game and `/resume`.
+The terminal is the primary UI, shared by the game, `/resume` and the landing page (whose few commands choose a card: [app](app.md)).
 
 ```mermaid
 flowchart LR

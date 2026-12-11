@@ -63,6 +63,7 @@
 		log: (shown) => (collapsed = !shown),
 		print: () => window.print(),
 		confirm: (question, yes) => confirm.ask(terminal, question, yes),
+		landing: () => void goto(resolve('/')),
 		hack: () => {
 			// chosen first, so the other page never flashes the choice again
 			props.onenter().then(() => goto(resolve('/')));
