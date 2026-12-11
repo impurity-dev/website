@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { cubicOut } from 'svelte/easing';
-	import { prefersReducedMotion, Tween } from 'svelte/motion';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import type { Listens } from '$lib/core/messaging/channels';
 	import type { WatcherEvents } from './messages';
 	import { Portrait } from '$lib/kit/identity/ui';
@@ -14,7 +13,6 @@
 
 	let { alias, events }: { alias: string; events: Listens<WatcherEvents> } = $props();
 
-	const CELLS = 20;
 	/** Alarm widens your eyes. */
 	const PUPIL: Record<HudState, number> = {
 		secure: 2.8,
@@ -36,17 +34,6 @@
 	};
 
 	const status = $derived(hudStatus($watcher));
-	const value = $derived(Math.round($watcher.integrity));
-	const filled = $derived(Math.ceil((value / RULES.maxIntegrity) * CELLS));
-
-	// the number runs to its new value rather than jumping there
-	const counter = new Tween(
-		untrack(() => value),
-		{ duration: 600, easing: cubicOut }
-	);
-	$effect(() => {
-		counter.set(value, prefersReducedMotion.current ? { duration: 0 } : undefined);
-	});
 
 	/** How long a new status takes to come out of the noise. */
 	const DECODE_MS = 450;
@@ -102,25 +89,10 @@
 				<div class="state" aria-hidden="true">{shown}</div>
 			{/key}
 			<div class="spoken" role="status">{label}</div>
-			<div class="signal">
-				<span>SIGNAL</span>
-				<svg class="vitals" viewBox="0 0 120 16" preserveAspectRatio="none" aria-hidden="true">
-					<path d={flat ? 'M0 8H150' : `M0 8${BEATS}`} />
-				</svg>
-				<span class="value">{$watcher.ghost ? '--' : Math.round(counter.current)}</span>
-			</div>
-			<div
-				class="cells"
-				role="meter"
-				aria-label="signal integrity"
-				aria-valuemin="0"
-				aria-valuemax={RULES.maxIntegrity}
-				aria-valuenow={value}
-			>
-				{#each { length: CELLS }, i (i)}
-					<i class:full={!$watcher.ghost && i < filled} style:--i={i}></i>
-				{/each}
-			</div>
+			<!-- your vitals: the pulse quickens as it closes in (the signal itself is on the cursor) -->
+			<svg class="vitals" viewBox="0 0 120 16" preserveAspectRatio="none" aria-hidden="true">
+				<path d={flat ? 'M0 8H150' : `M0 8${BEATS}`} />
+			</svg>
 			<div class="risk">TRACE RISK: {status.risk}</div>
 		</div>
 
@@ -152,8 +124,9 @@
 					<path d="M12 14L88 86M88 14L12 86" />
 				</svg>
 			{/if}
-			<i class="corner tl"></i><i class="corner tr"></i>
-			<i class="corner bl"></i><i class="corner br"></i>
+			<svg class="hexframe" viewBox="0 0 100 100" preserveAspectRatio="none">
+				<polygon points="50,2 96,25 96,75 50,98 4,75 4,25" />
+			</svg>
 		</div>
 	</div>
 
@@ -170,8 +143,9 @@
 	.hud {
 		--tone: #3ef2d0;
 		position: absolute;
-		top: 0.75rem;
-		right: 0.75rem;
+		/* flush with the visor's rail: its top edge is the rail's end */
+		top: 0.35rem;
+		right: 0.35rem;
 		z-index: 5;
 		width: 17.5rem;
 		font-family: var(--font-mono);
@@ -211,7 +185,7 @@
 		--tone: #a79fd0;
 	}
 
-	/* notched corners; the 1px padding over a tinted backing draws the border */
+	/* glass hung from the visor's rail: see-through, a thin border in the state's tone, one notch */
 	.shell {
 		--cut: 14px;
 		position: relative;
@@ -219,17 +193,10 @@
 		gap: 0.6rem;
 		padding: 0.5rem 0.5rem 0.5rem 0.75rem;
 		background:
-			linear-gradient(rgba(6, 4, 10, 0.84), rgba(6, 4, 10, 0.84)) padding-box,
-			var(--tone);
+			linear-gradient(270deg, rgba(4, 12, 16, 0.78), rgba(4, 12, 16, 0.35)) padding-box,
+			color-mix(in srgb, var(--tone) 55%, transparent);
 		border: 1px solid transparent;
-		clip-path: polygon(
-			var(--cut) 0,
-			100% 0,
-			100% calc(100% - var(--cut)),
-			calc(100% - var(--cut)) 100%,
-			0 100%,
-			0 var(--cut)
-		);
+		clip-path: polygon(0 0, 100% 0, 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
 		transition: background 0.3s;
 	}
 
@@ -297,18 +264,6 @@
 			transform: none;
 		}
 	}
-	.signal {
-		gap: 0.35rem;
-		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
-		font-size: 0.6rem;
-		letter-spacing: 0.3em;
-	}
-	.value {
-		font-size: 1rem;
-		letter-spacing: 0;
-	}
 	/* your pulse: it quickens as it closes in */
 	.vitals {
 		--beat: 1.5s;
@@ -347,33 +302,6 @@
 		}
 	}
 
-	.cells {
-		display: flex;
-		gap: 2px;
-		height: 9px;
-	}
-	.cells i {
-		flex: 1;
-		transform: skewX(-18deg);
-		background: color-mix(in srgb, var(--tone) 18%, transparent);
-	}
-	.cells i.full {
-		background: var(--tone);
-		/* a charge keeps running along what is left of the signal */
-		animation: charge 2.6s linear infinite;
-		animation-delay: calc(var(--i) * 0.05s);
-	}
-	@keyframes charge {
-		0%,
-		14%,
-		100% {
-			opacity: 0.72;
-		}
-		6% {
-			opacity: 1;
-			background: color-mix(in srgb, var(--tone) 45%, #fff);
-		}
-	}
 	.risk {
 		font-size: 0.55rem;
 		letter-spacing: 0.2em;
@@ -382,10 +310,12 @@
 
 	.id {
 		position: relative;
-		width: 5rem;
+		width: 4.6rem;
 		height: 5rem;
 		flex: none;
 		overflow: hidden;
+		/* the person in the visor: a hexagonal cameo */
+		clip-path: polygon(50% 0, 98% 25%, 98% 75%, 50% 100%, 2% 75%, 2% 25%);
 		background:
 			repeating-linear-gradient(
 				0deg,
@@ -420,37 +350,17 @@
 			transform: translateX(1px);
 		}
 	}
-	.corner {
+	.hexframe {
 		position: absolute;
-		width: 9px;
-		height: 9px;
-		border: 1px solid var(--tone);
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		fill: none;
+		stroke: var(--tone);
+		stroke-width: 2.5;
+		vector-effect: non-scaling-stroke;
+		filter: drop-shadow(0 0 3px var(--tone));
 	}
-	.tl {
-		top: 0;
-		left: 0;
-		border-right: 0;
-		border-bottom: 0;
-	}
-	.tr {
-		top: 0;
-		right: 0;
-		border-left: 0;
-		border-bottom: 0;
-	}
-	.bl {
-		bottom: 0;
-		left: 0;
-		border-right: 0;
-		border-top: 0;
-	}
-	.br {
-		bottom: 0;
-		right: 0;
-		border-left: 0;
-		border-top: 0;
-	}
-
 	.scanline {
 		position: absolute;
 		left: 0;
@@ -498,31 +408,6 @@
 	}
 	.reticle {
 		transform-origin: 50% 42%;
-	}
-	/* hunting: the sight wanders over you; locked: it clamps down */
-	.corner {
-		animation: seek 3.2s ease-in-out infinite;
-	}
-	.tl {
-		--x: -1;
-		--y: -1;
-	}
-	.tr {
-		--x: 1;
-		--y: -1;
-	}
-	.bl {
-		--x: -1;
-		--y: 1;
-	}
-	.br {
-		--x: 1;
-		--y: 1;
-	}
-	@keyframes seek {
-		50% {
-			translate: calc(var(--x) * -2px) calc(var(--y) * -2px);
-		}
 	}
 	.scanning .reticle {
 		stroke-dasharray: 9 5;
@@ -613,8 +498,7 @@
 			opacity: 0.2;
 		}
 	}
-	.critical .cells i.full,
-	.critical .value {
+	.critical .hexframe {
 		animation: low 1.4s ease-in-out infinite;
 	}
 	@keyframes low {

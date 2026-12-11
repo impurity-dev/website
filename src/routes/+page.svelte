@@ -208,6 +208,7 @@
 				intro={arriving}
 				onintroend={() => commands.dispatch('scene.endCinematic', {})}
 				speaker={$story.message?.who}
+				quick={$story.quick}
 				onwrist={(at: string | undefined, power: typeof deckPower) => {
 					deckAt = at;
 					deckPower = power;

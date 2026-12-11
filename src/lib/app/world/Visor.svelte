@@ -1,14 +1,33 @@
 <script lang="ts">
 	import type { Visor } from './entry';
 	import { dangerOf } from './danger';
+	import { SIGNAL_ARC, TIME_ARC, signalGauge, timeGauge, type EventClock } from './gauge';
 
 	/** What the head has: which way it points, and what it has hold of; and how much signal is left. */
 	let {
 		sees,
 		slowed = false,
 		signal = 100,
+		max = 100,
+		ghost = false,
+		clock,
 		onkill
-	}: { sees: Visor; slowed?: boolean; signal?: number; onkill: (pid: number) => void } = $props();
+	}: {
+		sees: Visor;
+		slowed?: boolean;
+		signal?: number;
+		/** What full signal is. */
+		max?: number;
+		/** Ghost: no signal to lose. */
+		ghost?: boolean;
+		/** The time left of an open event (a quick-time event or a challenge), if one is open. */
+		clock?: EventClock;
+		onkill: (pid: number) => void;
+	} = $props();
+
+	/** The rings round the cursor: signal to its left, an open event's time to its right. */
+	const sig = $derived(signalGauge(signal, max, ghost));
+	const time = $derived(clock ? timeGauge(clock.left, clock.seconds) : undefined);
 
 	/** The red at the edges as signal is lost, pulsing faster the less is left. */
 	const danger = $derived(dangerOf(signal));
@@ -56,17 +75,63 @@
 		class:on={danger.edge > 0}
 	></div>
 	<div class="hit" class:on={hit}></div>
+	<!-- curved glass: the edges bend the light; a scan line drifts down it -->
+	<div class="glass"></div>
+	<div class="sweep"></div>
 	<i class="corner tl"></i>
-	<i class="corner tr"></i>
+	<!-- the rail runs from the compass tape to the status, which hangs from its end -->
+	<i class="rail"></i>
+	<!-- the lower frame rides up with the terminal -->
 	<i class="corner bl"></i>
 	<i class="corner br"></i>
+	<i class="rivet a"></i><i class="rivet b"></i><i class="rivet c"></i><i class="rivet d"></i>
+	<i class="ladder l"></i><i class="ladder r"></i>
+	<span class="cap">VISOR · LINKED</span>
+	<span class="hexes"><b></b><b></b><b></b></span>
 	<div class="tape">
 		{#each tape as mark (mark.at)}
 			<span style:left="{50 + mark.off}%">{mark.text}</span>
 		{/each}
 		<b></b>
 	</div>
-	<div class="reticle" class:held={!!sees.lock}></div>
+	<!-- the cursor, with your signal round its left and an open event's time round its right -->
+	<div class="centre" class:held={!!sees.lock}>
+		<svg viewBox="-50 -50 100 100" aria-hidden="true">
+			<path class="track" d={SIGNAL_ARC} pathLength="100" />
+			<path
+				class="fill"
+				d={SIGNAL_ARC}
+				pathLength="100"
+				stroke-dasharray="{sig.fill * 100} 100"
+				style:stroke={sig.tone}
+			/>
+			<path class="track" d={TIME_ARC} pathLength="100" />
+			{#if time}
+				<path
+					class="fill clock"
+					d={TIME_ARC}
+					pathLength="100"
+					stroke-dasharray="{time.fill * 100} 100"
+					style:stroke={time.tone}
+				/>
+			{/if}
+		</svg>
+		<i class="diamond"></i>
+		<span
+			class="num left"
+			style:color={sig.tone}
+			role="meter"
+			aria-label="signal"
+			aria-valuenow={Math.round(sig.fill * max)}
+			aria-valuemin="0"
+			aria-valuemax={max}
+		>
+			<small>SIG</small>{sig.text}
+		</span>
+		{#if time}
+			<span class="num right" style:color={time.tone}><small>T-</small>{time.text}</span>
+		{/if}
+	</div>
 	{#each sees.aims as aim (aim.label)}
 		<!-- a way that may be run: a crosshair on where it goes, what to type under it -->
 		<div
@@ -281,15 +346,17 @@
 		width: clamp(1.4rem, 4vw, 3rem);
 		height: clamp(1.4rem, 4vw, 3rem);
 		border: 1px solid rgb(127 246 255 / 0.5);
+		/* a chamfered double line, as on a helmet's frame */
+		outline: 1px solid rgb(127 246 255 / 0.18);
+		outline-offset: 3px;
 	}
-	.tl,
-	.tr {
+	.tl {
 		top: 0.35rem;
 		border-bottom: 0;
 	}
 	.bl,
 	.br {
-		bottom: 3.6rem;
+		bottom: calc(var(--dock-height, 3.25rem) + 0.35rem);
 		border-top: 0;
 	}
 	.tl,
@@ -297,10 +364,45 @@
 		left: 0.35rem;
 		border-right: 0;
 	}
-	.tr,
 	.br {
 		right: 0.35rem;
 		border-left: 0;
+	}
+	.glass {
+		position: absolute;
+		inset: 0 0 var(--dock-height, 0px) 0;
+		background: radial-gradient(
+			ellipse at center,
+			transparent 62%,
+			rgb(127 246 255 / 0.05) 84%,
+			rgb(127 246 255 / 0.14) 100%
+		);
+		box-shadow:
+			inset 0 0 5vmin rgb(127 246 255 / 0.1),
+			inset 0 0 0.12rem rgb(127 246 255 / 0.45);
+	}
+	.sweep {
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 0;
+		height: 1px;
+		background: linear-gradient(90deg, transparent, rgb(127 246 255 / 0.5), transparent);
+		opacity: 0.12;
+		animation: sweep 9s linear infinite;
+	}
+	@keyframes sweep {
+		to {
+			transform: translateY(100vh);
+		}
+	}
+	.rail {
+		position: absolute;
+		top: 0.35rem;
+		left: calc(50% + min(10rem, 17vw));
+		right: 0.35rem;
+		height: 1px;
+		background: linear-gradient(90deg, rgb(127 246 255 / 0.5), rgb(127 246 255 / 0.15));
 	}
 	.tape {
 		position: absolute;
@@ -325,7 +427,38 @@
 		height: 0.55rem;
 		background: #7ff6ff;
 	}
-	.reticle {
+	.centre {
+		--ring: 5.5rem;
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		width: var(--ring);
+		height: var(--ring);
+		transform: translate(-50%, -50%);
+	}
+	.centre svg {
+		position: absolute;
+		inset: 0;
+		overflow: visible;
+	}
+	.centre path {
+		fill: none;
+		stroke-linecap: round;
+		vector-effect: non-scaling-stroke;
+	}
+	.centre .track {
+		stroke: rgb(127 246 255 / 0.2);
+		stroke-width: 5px;
+	}
+	.centre .fill {
+		stroke-width: 5px;
+		filter: drop-shadow(0 0 3px currentColor);
+		transition: stroke-dasharray 0.25s ease-out;
+	}
+	.centre .clock {
+		transition: none;
+	}
+	.diamond {
 		position: absolute;
 		left: 50%;
 		top: 50%;
@@ -334,8 +467,104 @@
 		transform: translate(-50%, -50%) rotate(45deg);
 		border: 1px solid rgb(127 246 255 / 0.55);
 	}
-	.reticle.held {
+	.held .diamond {
 		border-color: #7ff6ff;
+	}
+	.num {
+		position: absolute;
+		top: 50%;
+		display: flex;
+		flex-direction: column;
+		font-size: 0.7rem;
+		line-height: 1;
+		letter-spacing: 0.05em;
+		transform: translateY(-50%);
+		text-shadow: 0 0 6px currentColor;
+	}
+	.num small {
+		font-size: 0.45rem;
+		letter-spacing: 0.3em;
+		opacity: 0.7;
+	}
+	.num.left {
+		right: calc(100% + 0.2rem);
+		align-items: flex-end;
+	}
+	.num.right {
+		left: calc(100% + 0.2rem);
+	}
+	/* Samus-style fittings: rivets in the frame's corners, tick ladders down the sides, a hex cluster */
+	.rivet {
+		position: absolute;
+		width: 4px;
+		height: 4px;
+		border-radius: 50%;
+		background: rgb(127 246 255 / 0.55);
+		box-shadow: 0 0 4px rgb(127 246 255 / 0.5);
+	}
+	.rivet.a {
+		top: 0.7rem;
+		left: 0.7rem;
+	}
+	.rivet.b {
+		bottom: calc(var(--dock-height, 3.25rem) + 0.7rem);
+		left: 0.7rem;
+	}
+	.rivet.c {
+		bottom: calc(var(--dock-height, 3.25rem) + 0.7rem);
+		right: 0.7rem;
+	}
+	.rivet.d {
+		top: 0.7rem;
+		right: 0.7rem;
+	}
+	.ladder {
+		position: absolute;
+		top: 28%;
+		bottom: calc(var(--dock-height, 3.25rem) + 18%);
+		width: 0.55rem;
+		background: repeating-linear-gradient(
+			180deg,
+			rgb(127 246 255 / 0.45) 0 1px,
+			transparent 1px 0.6rem
+		);
+		-webkit-mask-image: linear-gradient(180deg, transparent, #000 25%, #000 75%, transparent);
+		mask-image: linear-gradient(180deg, transparent, #000 25%, #000 75%, transparent);
+	}
+	.ladder.l {
+		left: 0.35rem;
+		border-left: 1px solid rgb(127 246 255 / 0.35);
+	}
+	.ladder.r {
+		right: 0.35rem;
+		border-right: 1px solid rgb(127 246 255 / 0.35);
+	}
+	.cap {
+		position: absolute;
+		left: 2.6rem;
+		bottom: calc(var(--dock-height, 3.25rem) + 0.45rem);
+		font-size: 0.5rem;
+		letter-spacing: 0.35em;
+		opacity: 0.5;
+	}
+	.hexes {
+		position: absolute;
+		right: 2.6rem;
+		bottom: calc(var(--dock-height, 3.25rem) + 0.5rem);
+		display: flex;
+		gap: 0.25rem;
+	}
+	.hexes b {
+		width: 0.7rem;
+		height: 0.8rem;
+		background: rgb(127 246 255 / 0.5);
+		clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+	}
+	.hexes b:nth-child(2) {
+		opacity: 0.6;
+	}
+	.hexes b:nth-child(3) {
+		opacity: 0.25;
 	}
 	/* closing in on a thing as the typing grows sure of it */
 	.lock {
@@ -493,6 +722,8 @@
 	@media (prefers-reduced-motion: reduce) {
 		.cross,
 		.held .cross,
+		.sweep,
+		.centre .fill,
 		.danger.on {
 			animation: none;
 		}
@@ -501,8 +732,14 @@
 	@media (max-width: 640px) {
 		.tape,
 		.tl,
-		.tr {
+		.rail,
+		.cap,
+		.hexes,
+		.ladder {
 			display: none;
+		}
+		.centre {
+			--ring: 4.2rem;
 		}
 	}
 </style>

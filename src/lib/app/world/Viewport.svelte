@@ -3,6 +3,7 @@
 	import type { Messaging } from '../messages';
 	import { EntryController, type Visor as Sees, type WristListener } from './entry';
 	import Visor from './Visor.svelte';
+	import { clockOf } from './gauge';
 	import type { PlacedMarker } from '$lib/engine/scene/realm';
 	import { Record } from '$lib/visit/city/places/ui';
 	import { WorldLabels } from '$lib/visit/city/places/ui';
@@ -13,7 +14,7 @@
 	import { logger } from '$lib/core/logging';
 	import { getLocation, locationPath, toHex } from '$lib/content/locations';
 	import { VoxelWipe } from '$lib/engine/scene/wipe';
-	import { watcher } from '$lib/kit/watcher';
+	import { RULES, watcher } from '$lib/kit/watcher';
 	import type { Atmosphere } from '../atmosphere';
 	type Props = {
 		messages: Messaging;
@@ -26,6 +27,8 @@
 		visit?: number;
 		/** Who on the crew channel is talking. */
 		speaker?: string;
+		/** The quick-time event open now, whose time shows on the visor's cursor. */
+		quick?: { left: number; seconds: number };
 		/** The mood of the visit as the world is built; it hears every change after. */
 		atmosphere?: Atmosphere;
 	};
@@ -36,6 +39,7 @@
 		onintroend,
 		onwrist,
 		speaker,
+		quick,
 		visit = 0
 	}: Props = $props();
 	const { events, commands } = $derived(messages);
@@ -223,6 +227,9 @@
 			{sees}
 			{slowed}
 			signal={$watcher.integrity}
+			max={RULES.maxIntegrity}
+			ghost={$watcher.ghost}
+			clock={clockOf(quick, $watcher.encounter)}
 			onkill={(pid) => commands.dispatch('shell.run', { command: `sudo kill ${pid}` })}
 		/>
 		<!-- on top of the world, under the wipe between places -->

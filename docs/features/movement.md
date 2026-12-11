@@ -59,4 +59,11 @@ foot.
 - **Actions gesture** (`engine/cameras/gesture.ts`). Which event shows which gesture is the table
   `app/world/cues.ts`: add a row to see another.
 - Flights start from `CameraController.head()`, never the tipped pose.
-- `app/world/Visor.svelte`: brackets, compass, reticle; takes no clicks.
+- `app/world/Visor.svelte`: curved glass edge, a drifting scan line, chamfered brackets with
+  rivets, side tick ladders, a hex cluster, compass, and the rail that ends in the status
+  (`kit/watcher/Hud.svelte`: you as a hex cameo, flush at its top right). The lower frame rides
+  the terminal's height (`--dock-height`, `Interactive.svelte`); aims stay in whole-view percents.
+  Takes no clicks.
+- The cursor carries two partial rings (`app/world/gauge.ts`, pure): your signal on its left
+  (cyan, amber, red; `--` in ghost) and the time left of an open quick-time event or challenge
+  on its right (`clockOf`). The terminal's own countdown and the challenge bar stay.

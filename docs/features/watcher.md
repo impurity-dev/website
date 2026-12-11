@@ -1,7 +1,7 @@
 # The Watcher, identity, rewards and the Blackout
 
 [Documents](../README.md) · States: [machines/watcher-and-fight.md](../machines/watcher-and-fight.md) ·
-Goal: [4, the Blackout in the city](../plan/04-blackout.md)
+Plans: [blackout](../plan/blackout.md), [story-reveal](../plan/story-reveal.md)
 
 ## A `cd` trip
 
@@ -25,14 +25,14 @@ damage (even mid-challenge), touch devices are never challenged by a trip.
 
 ## Parts
 
-| File                      | Holds                                                       |
-| ------------------------- | ----------------------------------------------------------- |
-| `watcher.ts`, `rules.ts`  | Pure rules and tuning; singleton in `store.ts`              |
-| `Hud.svelte`, `status.ts` | Alias, signal, portrait (`kit/identity/Portrait`)           |
-| `eye.ts`, `eye-mood.ts`   | The eye; the hub drives its own (`hostEye`)                 |
-| `flock.ts`, `flight.ts`   | Drones in every realm; kept over `Realm.air` (`overTops`)   |
-| `fleet.ts`                | Which are down (`ps`, `kill` drops a real one and provokes) |
-| `kit/stealth`             | The eye's round (`Sweep`)                                   |
+| File                      | Holds                                                        |
+| ------------------------- | ------------------------------------------------------------ |
+| `watcher.ts`, `rules.ts`  | Pure rules and tuning; singleton in `store.ts`               |
+| `Hud.svelte`, `status.ts` | Alias, state, vitals, portrait (the signal is on the cursor) |
+| `eye.ts`, `eye-mood.ts`   | The eye; the hub drives its own (`hostEye`)                  |
+| `flock.ts`, `flight.ts`   | Drones in every realm; kept over `Realm.air` (`overTops`)    |
+| `fleet.ts`                | Which are down (`ps`, `kill` drops a real one and provokes)  |
+| `kit/stealth`             | The eye's round (`Sweep`)                                    |
 
 `WatcherOverlay.svelte` ticks it, paused during scans, arrival and the opening.
 
