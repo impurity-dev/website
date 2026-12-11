@@ -25,10 +25,7 @@ describe('the quarter behind the street', () => {
 		// nothing of a building in a way through, but its lining at its sides and over it
 		// (the great mouth gapes far below all of it)
 		const inside = blocks.filter(
-			(b) =>
-				b.material !== Material.Gum &&
-				b.material !== Material.Tooth &&
-				inPassage(b.at[0], b.at[1], b.at[2])
+			(b) => b.material < Material.Gum && inPassage(b.at[0], b.at[1], b.at[2])
 		);
 		for (const b of inside)
 			// (and the camera over the alley's mouth)

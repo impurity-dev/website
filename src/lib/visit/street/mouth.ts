@@ -2,19 +2,114 @@
  * The Watcher's mouths: rings of voxel teeth round a throat, set in a lip of gum, gnashing. The
  * great one lies under the end of the street, where the shutter and the city beyond it fall, and
  * what you are falling toward when the green portal catches you. Its throat is not voxels but a
- * disc drawn by the `throat` shader (`throat.ts`). The town shader moves the teeth, by the numbers
- * here (`MOUTHS` and `GNASH`, mirrored in `town.vertex.wgsl` and tested equal). Pure.
+ * disc drawn by the `throat` shader (`throat.ts`). The rest break out of the city, tentacles
+ * round them: over the arcade's doors as you turn, then one in each leg of the chase, the head
+ * brought round to it. The town shader moves them, by the numbers here (`MOUTHS` and `GNASH`,
+ * mirrored in `town.vertex.wgsl` and tested equal). Pure.
  */
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { rng } from '$lib/engine/shared/rng';
 import { Blocks, Material } from '$lib/engine/voxels/town';
 
 /** A mouth: its middle on the street's grid (`[u, y, s]`), the way it faces, and how wide. */
-export type Mouth = { at: Vec3Tuple; facing: Vec3Tuple; radius: number };
+export type Mouth = {
+	at: Vec3Tuple;
+	facing: Vec3Tuple;
+	radius: number;
+	/** The beat it breaks out in, and how many seconds into it (none: the great one's own way). */
+	breaks?: { beat: string; after: number };
+};
 
-/** Every mouth there is: a cube's seed says which it is part of (`seedOf`). The first is the great one. */
-export const MOUTHS: readonly Mouth[] = [{ at: [0, -300, -105], facing: [0, 1, 0], radius: 125 }];
+/**
+ * Every mouth there is, the great one first, then in the order they break out (a test keeps it):
+ * a cube's seed says which it is part of (`seedOf`), so there can be sixteen. Each stands in open
+ * air in sight of where its leg begins (the city's own twisting buildings swallow anything set
+ * against them). Where they are is a draft for the owner.
+ */
+export const MOUTHS: readonly Mouth[] = [
+	{ at: [0, -300, -105], facing: [0, 1, 0], radius: 125 },
+	// over the arcade’s doors, there when you turn round
+	{ at: [0, 22, 198], facing: [0, -0.4, -0.9], radius: 5, breaks: { beat: 'seen', after: 0.4 } },
+	// across the street, dead ahead
+	{ at: [0, 23, 156], facing: [0, -0.4, 0.9], radius: 6, breaks: { beat: 'chase1', after: 0.15 } },
+	// over the street past the stall
+	{
+		at: [-3, 23, 60],
+		facing: [-0.1, -0.6, 0.8],
+		radius: 5.5,
+		breaks: { beat: 'chase2', after: 0.15 }
+	},
+	// out from behind the left-hand row
+	{
+		at: [-12, 16, 41],
+		facing: [0.4, -0.3, 0.9],
+		radius: 5,
+		breaks: { beat: 'chase3', after: 0.15 }
+	},
+	// high over the canyon, looking down at you climb
+	{
+		at: [-96, 45, 81],
+		facing: [0, -0.7, -0.7],
+		radius: 7.5,
+		breaks: { beat: 'chase4', after: 0.15 }
+	},
+	// in the sky over the roofs
+	{
+		at: [-67, 52, 46],
+		facing: [-0.9, -0.3, 0.4],
+		radius: 6.5,
+		breaks: { beat: 'chase5', after: 0.15 }
+	},
+	// over the arches, where the train comes
+	{
+		at: [-41, 48, 30],
+		facing: [-0.9, -0.3, 0.2],
+		radius: 7,
+		breaks: { beat: 'chase6', after: 0.15 }
+	},
+	// over the end of the street
+	{
+		at: [-1, 34, -7],
+		facing: [-0.3, -0.3, 0.9],
+		radius: 6.5,
+		breaks: { beat: 'chase7', after: 0.15 }
+	}
+];
 export const GREAT = MOUTHS[0];
+
+/**
+ * How long a mouth takes to burst out, and how long the head is brought round to one. As it
+ * does, it shoves the city out from in front of it, so it is seen: everything within `wide` of
+ * its radius (narrowing toward you), as far out as `reach` of it.
+ */
+export const BURST = { out: 0.45, seen: 1.3, stared: 2.8, wide: 2, reach: 4.5 } as const;
+
+/**
+ * Which mouth broke out last, and how many seconds ago, for the shader: `ago` says how long ago
+ * a mouth's moment was (none: it has not come). With none out, mouth 0.
+ */
+export const burstAt = (ago: (breaks: NonNullable<Mouth['breaks']>) => number | undefined) => {
+	let last: [mouth: number, seconds: number] = [0, 0];
+	MOUTHS.forEach(({ breaks }, i) => {
+		const seconds = breaks && ago(breaks);
+		if (seconds !== undefined && seconds >= 0) last = [i, seconds];
+	});
+	return last;
+};
+
+/**
+ * The mouth the head is brought round to, `seconds` into the beat `beat`: its middle on the
+ * street's grid, how long that has left and has run. The arcade's is stared at for longer.
+ */
+export const mouthSeen = (beat: string | undefined, seconds: number) => {
+	for (const { at, breaks } of MOUTHS) {
+		if (!breaks || breaks.beat !== beat) continue;
+		const long = beat === 'seen' ? BURST.stared : BURST.seen;
+		const t = seconds - breaks.after;
+		if (t >= 0 && t < long) return { at, left: long - t, t };
+	}
+	return undefined;
+};
 
 /**
  * How they bite. Each ring `rate` times a second, a third of a bite behind the one outside it:
@@ -32,6 +127,9 @@ export const GNASH = {
 	chomp: 4.9,
 	closing: 0.5,
 	held: 1.1,
+	/** Its tentacles whip from side to side by `writhe` of the radius, and grab forward by `grab`. */
+	writhe: 0.16,
+	grab: 0.14,
 	/** Seconds the great mouth takes to open, as the shutter goes. */
 	opens: 2.5
 } as const;
@@ -67,6 +165,9 @@ export const chompAt = (since: number) =>
 export const mouthOpen = (t: number | undefined) =>
 	t === undefined ? 0 : Math.min(1, Math.max(0, t / GNASH.opens));
 
+/** The tentacles round a mouth that has broken out: how many, how long and how thick (of the radius). */
+export const FEELERS = { count: 6, long: 1.7, thick: 0.16 } as const;
+
 /** The seed of a cube of mouth `mouth`'s ring `ring`: both can be read back from it. */
 export const seedOf = (mouth: number, ring: number, chance: number) =>
 	(mouth + (ring + 0.005 + chance * 0.99) / RINGS.length) / 16;
@@ -100,13 +201,14 @@ export const mouthBlocks = (blocks: Blocks, index: number) => {
 		out: number,
 		forward: number,
 		cube: number,
-		material: typeof Material.Gum | typeof Material.Tooth,
+		material: typeof Material.Gum | typeof Material.Tooth | typeof Material.Feeler,
 		ring: number,
-		along: number
+		along: number,
+		chance = random()
 	) => {
 		const [c, s] = [Math.cos(turn) * out, Math.sin(turn) * out];
 		const p = at.map((v, i) => v + a[i] * c + b[i] * s + n[i] * forward);
-		blocks.add(p[0], p[1], p[2], cube, material, seedOf(index, ring, random()), along);
+		blocks.add(p[0], p[1], p[2], cube, material, seedOf(index, ring, chance), along);
 	};
 	RINGS.forEach((ring, r) => {
 		const root = ring.out * radius;
@@ -160,5 +262,41 @@ export const mouthBlocks = (blocks: Blocks, index: number) => {
 		const out = radius * (1.05 + random() * random() * 0.45);
 		const forward = (random() - 0.5) * (out - radius) * 0.9;
 		lay(random() * Math.PI * 2, out, forward, size * (random() < 0.2 ? 2 : 1), Material.Gum, 0, 1);
+	}
+	if (index === 0) return;
+	// what it has broken out of is behind it: dark flesh, closing it off
+	for (let x = -radius; x <= radius; x += size * 1.4)
+		for (let y = -radius; y <= radius; y += size * 1.4) {
+			const out = Math.hypot(x, y);
+			if (out > radius * 1.05) continue;
+			lay(Math.atan2(y, x), out, -radius * 0.36, size * 1.5, Material.Gum, 2, 1);
+		}
+	// and tentacles out of its lip, curling forward and away; a whole one shares its chance, so it
+	// moves as one
+	for (let i = 0; i < FEELERS.count; i++) {
+		const turn = ((i + random() * 0.5) / FEELERS.count) * Math.PI * 2;
+		const [chance, bend] = [random(), random() - 0.5];
+		const long = FEELERS.long * radius * (0.7 + random() * 0.5);
+		const steps = Math.ceil(long / (size * 0.6));
+		for (let k = 0; k <= steps; k++) {
+			const along = k / steps;
+			const out = radius * 1.05 + long * 0.55 * along;
+			const forward = long * 0.7 * Math.sin(along * 2.2);
+			const sway = turn + bend * along + Math.sin(along * 7 + chance * 6.28) * 0.12;
+			const half = Math.round((FEELERS.thick * radius * (1 - along)) / size);
+			for (let w = -half; w <= half; w++)
+				for (let d = -half; d <= half; d++)
+					if (w * w + d * d <= half * half + 0.5)
+						lay(
+							sway + (w * size) / out,
+							out,
+							forward + d * size,
+							size,
+							Material.Feeler,
+							0,
+							along,
+							chance
+						);
+		}
 	}
 };

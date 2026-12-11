@@ -457,8 +457,8 @@ export const BEATS: readonly Beat[] = [
 		look: 'arcade',
 		sight: 'sweeping',
 		aside: [
-			"FOUR NINES' front is breathing. under it the street has started to move, like water.",
-			'it is coming this way.'
+			"over the doors, FOUR NINES' front splits open. it has teeth, and things reaching out of it.",
+			'under it the street has started to move, like water. it is coming this way.'
 		],
 		after: 3.5,
 		turn: true

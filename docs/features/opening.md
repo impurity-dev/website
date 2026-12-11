@@ -111,6 +111,12 @@ flowchart LR
   (`GNASH.chomp`). The barrier goes too, leaving you on the lip to see down. A mouth is a place,
   a facing and a radius in `MOUTHS`; its numbers are mirrored in `town.vertex.wgsl` and tested.
   Still when less motion is asked for.
+- **Mouths out of the city** (the rest of `MOUTHS`): one over the arcade's doors at `seen`, then
+  one as each leg of the chase begins, with tentacles, the head turned to it (`mouthSeen`, before
+  any other moment). A bursting one shoves the city out from in front of itself (`BURST.wide`,
+  `reach`; the ground stays): heaving buildings hid every spot otherwise.
+  - Place one in open sight of where its leg begins and out of every way (both tested), then look
+    at it in real play: admin-map jumps stand you facing elsewhere.
 - By the narrow ways behind the row buildings barely sway (`WAYS`, mirrored in the shader), and
   no rain falls under the shotengai's roof.
 - The chase: each leg offers ways, arcade prizes open more; dawdling gets you struck (signal

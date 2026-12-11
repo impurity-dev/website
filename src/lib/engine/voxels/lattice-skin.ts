@@ -152,6 +152,8 @@ export class LatticeSkin {
 				{ name: 'tear', type: 'f32', defaultValue: 0 },
 				// whether the mouths in it bite (0 or 1)
 				{ name: 'gnash', type: 'f32', defaultValue: 1 },
+				// which of the mouths in it burst out last, and seconds since
+				{ name: 'burst', type: 'vec4<f32>', defaultValue: [0, 0, 0, 0] },
 				// how much of the moon and sky this skin gives up, its own lamps lighting it instead
 				{ name: 'dim', type: 'f32', defaultValue: 0 },
 				// the street's line: where it begins (x, z) and which way it runs (x, z)
@@ -305,6 +307,10 @@ export class LatticeSkin {
 	/** Whether its picture tears in bursts as the city breaks (never when less motion is asked for). */
 	/** How hard the picture of it tears (0: not; 1 and over: as the city breaks, more the higher). */
 	setTear = (strength: number) => setShaderFloat(this.material, 'tear', strength);
+
+	/** Which of its mouths burst out last, and how long ago: those before it are out, none after. */
+	setBurst = (mouth: number, seconds: number) =>
+		setShaderUniform(this.material, 'burst', [mouth, seconds, 0, 0]);
 
 	/** Holds its mouths still, for when less motion is asked for. */
 	holdStill = () => setShaderFloat(this.material, 'gnash', 0);

@@ -89,7 +89,7 @@ describe('the street', () => {
 			Math.hypot(a[0] - b[0], a[2] - b[2]) < 12;
 		// (the great mouth gapes far below, under the street's end: not standing anywhere)
 		const sample = blocks
-			.filter((b) => b.material !== Material.Gum && b.material !== Material.Tooth)
+			.filter((b) => b.material < Material.Gum)
 			.filter((_, i) => i % 40 === 0)
 			.map(world);
 		for (const station of STATIONS.slice(1))
@@ -183,7 +183,8 @@ describe('the street', () => {
 			Material.Lash,
 			Material.Grasp,
 			Material.Gum,
-			Material.Tooth
+			Material.Tooth,
+			Material.Feeler
 		];
 		const solid = blocks.filter((b) => !hidden.includes(b.material)).map(world);
 		// down in the street: from where the station's stairs come down to the arcade's door
@@ -262,8 +263,7 @@ describe('the street', () => {
 				b.material === Material.Tendril ||
 				b.material === Material.Gloom ||
 				b.material === Material.Grasp ||
-				b.material === Material.Gum ||
-				b.material === Material.Tooth
+				b.material >= Material.Gum
 			)
 				continue;
 			const half = b.size / 2;

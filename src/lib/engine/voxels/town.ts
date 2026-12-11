@@ -97,7 +97,9 @@ export const Material = {
 	/** The flesh of one of the Watcher's mouths (`visit/street/mouth.ts`): its gums and lip. */
 	Gum: 51,
 	/** A tooth of one: it bites. */
-	Tooth: 52
+	Tooth: 52,
+	/** A tentacle round one: it whips and grabs. */
+	Feeler: 53
 } as const;
 export type MaterialId = (typeof Material)[keyof typeof Material];
 

@@ -3,9 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { Blocks, Material } from '$lib/engine/voxels/town';
 import { SHUTTER } from './alive';
 import { FALL_SECONDS, fallingFeet, RIFT } from './fall';
-import { FLOOR, GATE } from './layout';
+import { EYES, FLOOR, GATE, STREET_FEET } from './layout';
+import { LEGS } from './chase';
+import { inWay } from './clearance';
+import { streetBlocks } from './street';
 import {
+	BURST,
+	burstAt,
 	chompAt,
+	mouthSeen,
 	gnashAt,
 	GNASH,
 	GREAT,
@@ -22,9 +28,9 @@ const vertex = readFileSync('src/lib/engine/shaders/wgsl/town.vertex.wgsl', 'utf
 const constant = (name: string, source = chunk) =>
 	Number(new RegExp(`const ${name} = (-?[\\d.]+);`).exec(source)?.[1]);
 
-const made = () => {
+const made = (index = 0) => {
 	const blocks = new Blocks([0, FLOOR, 0]);
-	mouthBlocks(blocks, 0);
+	mouthBlocks(blocks, index);
 	return blocks.out;
 };
 
@@ -38,13 +44,19 @@ describe('the Watcher’s mouths', () => {
 				...vertex
 					.split(`const ${name} = array`)[1]
 					.split(';')[0]
-					.matchAll(/vec[34]<f32>\(([^)]*)\)/g)
+					.matchAll(/vec[34]<f32>\((-?[\d.]+(?:, -?[\d.]+)+)\)/g)
 			].map(([, inside]) => inside.split(',').map(Number));
 		expect(list('MOUTHS')).toEqual(MOUTHS.map((m) => [...m.at, m.radius]));
 		expect(list('FACING')).toEqual(MOUTHS.map((m) => [...m.facing]));
 		expect(constant('MOUTH_RINGS', vertex)).toBe(RINGS.length);
 		for (const [name, value] of Object.entries(GNASH))
 			expect(constant(`GNASH_${name.toUpperCase()}`, vertex), name).toBe(value);
+		expect(constant('BURST_OUT', vertex)).toBe(BURST.out);
+		expect(constant('BURST_WIDE', vertex)).toBe(BURST.wide);
+		expect(constant('BURST_REACH', vertex)).toBe(BURST.reach);
+		// the city is shoved out of the way of whichever burst out last
+		expect(vertex).toContain('centre = shoved(centre);');
+		expect(MOUTHS.length).toBeLessThanOrEqual(16);
 		const [u, y, s] = GREAT.at;
 		expect([constant('MOUTH_U'), constant('MOUTH_Y'), constant('MOUTH_S')]).toEqual([u, y, s]);
 	});
@@ -131,4 +143,92 @@ describe('the great mouth under the street', () => {
 		expect(mouthOpen(GNASH.opens / 2)).toBeCloseTo(0.5);
 		expect(mouthOpen(1000)).toBe(1);
 	});
+});
+
+describe('the mouths that break out of the city', () => {
+	const others = MOUTHS.slice(1);
+
+	it('are over the arcade’s doors first, then one in each leg of the chase, in order', () => {
+		expect(others.map((m) => m.breaks!.beat)).toEqual(['seen', ...LEGS.map((l) => l.id)]);
+	});
+
+	it('burst out one after another, each at its moment', () => {
+		expect(burstAt(() => undefined)).toEqual([0, 0]);
+		// not before its moment in its own beat
+		expect(burstAt(({ beat, after }) => (beat === 'seen' ? 0 - after : undefined))).toEqual([0, 0]);
+		expect(burstAt(({ beat }) => (beat === 'seen' ? 2 : undefined))).toEqual([1, 2]);
+		// the latest that has come is the one growing; those before it are out
+		expect(burstAt(({ beat }) => ({ seen: 90, chase1: 60, chase2: 0.1 })[beat])).toEqual([3, 0.1]);
+	});
+
+	it('turn the head to each for a moment, longest to the one over the arcade', () => {
+		for (const { breaks, at } of others) {
+			const { beat, after } = breaks!;
+			expect(mouthSeen(beat, after + 0.1)?.at).toEqual(at);
+			expect(mouthSeen(beat, after - 0.1)).toBeUndefined();
+			const long = beat === 'seen' ? BURST.stared : BURST.seen;
+			expect(mouthSeen(beat, after + long - 0.1)).toBeDefined();
+			expect(mouthSeen(beat, after + long + 0.1)).toBeUndefined();
+		}
+		expect(BURST.stared).toBeGreaterThan(BURST.seen);
+		expect(mouthSeen('cliff', 0.5)).toBeUndefined();
+	});
+
+	it('break out as their leg begins, before the fight there takes your eyes', () => {
+		for (const { breaks } of others) expect(breaks!.after).toBeLessThan(0.5);
+	});
+
+	it('stand in open sight of where their leg begins, within reach of the eyes', () => {
+		const solid = new Set<string>();
+		const key = (p: number[]) => p.map((v) => Math.floor(v / 1.5)).join();
+		const unseen: number[] = [Material.Tendril, Material.Gloom, Material.Portal, Material.Veil];
+		unseen.push(Material.Lash, Material.Grasp, Material.Hurl);
+		for (const { at, size, material } of streetBlocks()) {
+			if (material >= Material.Gum || unseen.includes(material)) continue;
+			const h = size / 2;
+			for (let u = at[0] - h + 0.1; u < at[0] + h; u += 0.75)
+				for (let y = at[1] - h + 0.1; y < at[1] + h; y += 0.75)
+					for (let s = at[2] - h + 0.1; s < at[2] + h; s += 0.75) solid.add(key([u, y, s]));
+		}
+		for (const { at, breaks } of others) {
+			// the arcade's is seen from where you turn round: the first leg's start
+			const leg = LEGS.find((l) => l.id === breaks!.beat) ?? LEGS[0];
+			const [u, s, lift = 0] = leg.from;
+			const eye = [u, STREET_FEET + lift + EYES, s];
+			expect(Math.hypot(at[0] - u, at[2] - s), breaks!.beat).toBeLessThan(60);
+			let hidden = 0;
+			for (let k = 3; k < 55; k++)
+				if (solid.has(key(eye.map((v, i) => v + (at[i] - v) * (k / 60))))) hidden++;
+			// (a wire or a lantern across the view is nothing)
+			expect(hidden, breaks!.beat).toBeLessThan(4);
+		}
+	}, 60_000);
+
+	it('have tentacles, which the great one has not', () => {
+		expect(made(0).some((c) => c.material === Material.Feeler)).toBe(false);
+		for (let i = 1; i < MOUTHS.length; i++) {
+			const cubes = made(i);
+			expect(cubes.filter((c) => c.material === Material.Feeler).length).toBeGreaterThan(20);
+			for (const { seed } of cubes) expect(Math.floor(seed * 16)).toBe(i);
+		}
+	});
+
+	it('never reach into a way, however they bite and thrash', () => {
+		const into = others.flatMap(({ radius, breaks }, i) => {
+			const sweep = (GNASH.writhe + GNASH.grab) * radius;
+			return made(i + 1)
+				.filter(({ at: [u, y, s], along, material }) => {
+					const far =
+						material === Material.Feeler
+							? sweep * along * along
+							: (GNASH.close + GNASH.lift) * radius * (material === Material.Tooth ? along : 0);
+					return [-far, 0, far].some((du) =>
+						[-far, 0, far].some((dy) => [-far, 0, far].some((ds) => inWay(u + du, y + dy, s + ds)))
+					);
+				})
+				.map((c) => `${breaks!.beat} ${c.at.map((v) => v.toFixed(1))}`);
+		});
+		expect(into.slice(0, 8)).toEqual([]);
+		expect(streetBlocks().some((b) => b.material === Material.Feeler)).toBe(true);
+	}, 60_000);
 });

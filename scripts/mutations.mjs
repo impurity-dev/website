@@ -5062,5 +5062,26 @@ export const MUTATIONS = [
 		find: 'time * GNASH.rate - ring / RINGS.length;',
 		replace: 'time * GNASH.rate;',
 		tests: ['src/lib/visit/street/mouth']
+	},
+	{
+		name: 'no mouth ever breaks out of the city',
+		file: 'src/lib/visit/street/mouth.ts',
+		find: 'if (seconds !== undefined && seconds >= 0) last = [i, seconds];',
+		replace: 'if (false) last = [i, seconds!];',
+		tests: ['src/lib/visit/street/mouth']
+	},
+	{
+		name: 'a mouth breaks out where nobody looks',
+		file: 'src/lib/visit/street/mouth.ts',
+		find: 'if (t >= 0 && t < long) return',
+		replace: 'if (false) return',
+		tests: ['src/lib/visit/street/mouth']
+	},
+	{
+		name: 'the mouths have no tentacles',
+		file: 'src/lib/visit/street/mouth.ts',
+		find: 'if (index === 0) return;',
+		replace: 'return;',
+		tests: ['src/lib/visit/street/mouth']
 	}
 ];

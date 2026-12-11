@@ -182,8 +182,7 @@ describe('the city overrun', () => {
 		const split = streetBlocks().filter(
 			({ at: [u, , s], size, material }) =>
 				// (the mouth never collapses: it is what things collapse into)
-				material !== Material.Gum &&
-				material !== Material.Tooth &&
+				material < Material.Gum &&
 				[u, s].some((v) => slabOf(v - half(size)) !== slabOf(v + half(size)))
 		);
 		expect(split).toEqual([]);

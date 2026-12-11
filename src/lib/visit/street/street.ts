@@ -58,7 +58,6 @@ export const streetBlocks = (): Block[] => {
 	lash(blocks);
 	hurled(blocks);
 	riftRing(blocks);
-	MOUTHS.forEach((_, i) => mouthBlocks(blocks, i));
 	arcade(blocks);
 	// the train first, so its lit windows keep their slots in its hollow body
 	train(blocks);
@@ -84,5 +83,11 @@ export const streetBlocks = (): Block[] => {
 	// what comes up out of the holes passes through the road, on a grid of its own
 	const below = new Blocks([0, FLOOR, 0]);
 	grasping(below);
-	return [...blocks.out, ...below.out];
+	// the mouths break out through whatever stands there, each on a grid of its own
+	const maws = MOUTHS.flatMap((_, i) => {
+		const maw = new Blocks([0, FLOOR, 0]);
+		mouthBlocks(maw, i);
+		return maw.out;
+	});
+	return [...blocks.out, ...below.out, ...maws];
 };

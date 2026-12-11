@@ -58,6 +58,7 @@ import { RAIL, STREET_FRAME, gridOf } from './layout';
 import { doorsShut, lightOf, marksAt, type Marks } from './marks';
 import {
 	aliveAt,
+	LONG_AGO,
 	CLIFF,
 	collapses,
 	hole,
@@ -73,6 +74,7 @@ import { LASH } from './lash';
 import { HOLE_SHAPE, overHole } from './holes';
 import { HUSKS, isChaser, type Husk } from './processes';
 import { Throat } from './throat';
+import { burstAt, mouthSeen } from './mouth';
 import { QUARTER, shotengaiRoof, inRow, rowRoof } from './quarter';
 import { CARRIAGE, TRAIN, TRAIN_LENGTH, trainBuiltAt, tunnelLightAt, YOUR_DOOR } from './train';
 import { STREET_SITE } from '$lib/kit/atlas';
@@ -565,6 +567,7 @@ export class StreetSet {
 		if (clock.beat !== this.at) [clock.beat, clock.seconds] = [this.at, 0];
 		clock.seconds += wall;
 		this.moment = this.shown ? spectacleAt(this.at, clock.seconds) : undefined;
+		this.burst(clock.seconds);
 		const on = this.moment;
 		const index = on ? SPECTACLES.indexOf(on.spectacle) : -1;
 		this.moments.skin.setActive(!!on);
@@ -574,8 +577,25 @@ export class StreetSet {
 		this.moments.update(0, (mover) => !playing.has(mover));
 	};
 
-	/** The moment playing, where the eyes would go for it, and how long it has left (none: none is). */
+	/** Which mouths have broken out, `seconds` into this beat (whole at once under reduced motion). */
+	private burst = (seconds: number) => {
+		const [mouth, ago] = burstAt(({ beat, after }) => {
+			if (beat === this.at) return seconds - after;
+			return since(beat, this.at, this.turned) === undefined ? undefined : LONG_AGO;
+		});
+		this.skin.setBurst(mouth, this.steadyLight ? LONG_AGO : ago);
+	};
+
+	/**
+	 * The mouth breaking out, before any other moment, or the moment playing: where the eyes would
+	 * go for it, and how long it has left (none: neither is).
+	 */
 	sight = () => {
+		const maw = this.shown ? mouthSeen(this.at, this.momentClock.seconds) : undefined;
+		if (maw) {
+			const [u, y, s] = maw.at;
+			return { at: streetPoint(s, u, y), left: maw.left, t: maw.t };
+		}
 		const on = this.moment;
 		return on && { at: focusOf(on.spectacle, on.t), left: on.spectacle.seconds - on.t, t: on.t };
 	};

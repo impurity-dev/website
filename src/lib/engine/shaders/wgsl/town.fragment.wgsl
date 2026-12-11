@@ -61,6 +61,7 @@ const GLOOM: f32 = 49.0;
 const GRASP: f32 = 50.0;
 const GUM: f32 = 51.0;
 const TOOTH: f32 = 52.0;
+const FEELER: f32 = 53.0;
 // the lamps beside the line, whose light goes by through the train: how far apart
 const LINE_LAMPS = 44.0;
 // our green: still, steady light (`OURS` in `engine/effects/turn.ts`)
@@ -91,7 +92,7 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         return vec4<f32>(applyFog(rim, input.fFogDistance * 0.25), 1.0);
     }
     // what comes up out of a hole: wet and dark, its light climbing it in swells
-    if (isMaterial(kind, GRASP)) {
+    if (isMaterial(kind, GRASP) || isMaterial(kind, FEELER)) {
         let swell = pow(0.5 + 0.5 * sin(input.vAlong * 22.0 - time * 3.5 + seed * 40.0), 4.0);
         let skin = angry * (0.07 + 0.65 * swell + 0.3 * edgeMask(input.vLocalPos, 0.05)) * (0.6 + 0.4 * max(n.y, abs(n.x)));
         return vec4<f32>(applyFog(skin, input.fFogDistance * 0.3), 1.0);

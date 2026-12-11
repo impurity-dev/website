@@ -45,8 +45,28 @@ const BREAK_SEED = 0.97;
 
 // the Watcher's mouths (`visit/street/mouth.ts`, whose numbers these are): each `u, y, s` and
 // radius, and the way it faces on the street's grid
-const MOUTHS = array<vec4<f32>, 1>(vec4<f32>(0.0, -300.0, -105.0, 125.0));
-const FACING = array<vec3<f32>, 1>(vec3<f32>(0.0, 1.0, 0.0));
+const MOUTHS = array<vec4<f32>, 9>(
+    vec4<f32>(0.0, -300.0, -105.0, 125.0),
+    vec4<f32>(0.0, 22.0, 198.0, 5.0),
+    vec4<f32>(0.0, 23.0, 156.0, 6.0),
+    vec4<f32>(-3.0, 23.0, 60.0, 5.5),
+    vec4<f32>(-12.0, 16.0, 41.0, 5.0),
+    vec4<f32>(-96.0, 45.0, 81.0, 7.5),
+    vec4<f32>(-67.0, 52.0, 46.0, 6.5),
+    vec4<f32>(-41.0, 48.0, 30.0, 7.0),
+    vec4<f32>(-1.0, 34.0, -7.0, 6.5)
+);
+const FACING = array<vec3<f32>, 9>(
+    vec3<f32>(0.0, 1.0, 0.0),
+    vec3<f32>(0.0, -0.4, -0.9),
+    vec3<f32>(0.0, -0.4, 0.9),
+    vec3<f32>(-0.1, -0.6, 0.8),
+    vec3<f32>(0.4, -0.3, 0.9),
+    vec3<f32>(0.0, -0.7, -0.7),
+    vec3<f32>(-0.9, -0.3, 0.4),
+    vec3<f32>(-0.9, -0.3, 0.2),
+    vec3<f32>(-0.3, -0.3, 0.9)
+);
 const MOUTH_RINGS = 3.0;
 const GNASH_RATE = 0.8;
 const GNASH_FROM = 0.55;
@@ -57,7 +77,43 @@ const GNASH_LIFT = 0.12;
 const GNASH_CHOMP = 4.9;
 const GNASH_CLOSING = 0.5;
 const GNASH_HELD = 1.1;
+const GNASH_WRITHE = 0.16;
+const GNASH_GRAB = 0.14;
+const BURST_OUT = 0.45;
+const BURST_WIDE = 2.0;
+const BURST_REACH = 4.5;
 const GNASH_OPENS = 2.5;
+
+/** The way mouth `i` faces, in the world. */
+fn facingOf(i: u32) -> vec3<f32> {
+    let line = shaderUniforms.streetLine;
+    let f = FACING[i];
+    return normalize(vec3<f32>(-line.w, 0.0, line.z) * f.x + vec3<f32>(0.0, f.y, 0.0) + vec3<f32>(line.z, 0.0, line.w) * f.z);
+}
+
+/** Where a cube of the city at `at` is shoved to by the mouth that last burst out, from in front of it. */
+fn shoved(at: vec3<f32>) -> vec3<f32> {
+    let i = u32(shaderUniforms.burst.x);
+    if (i == 0u) {
+        return at;
+    }
+    let mouth = MOUTHS[i];
+    let n = facingOf(i);
+    let p = at - streetPlace(mouth.z, mouth.x, mouth.y);
+    let ahead = dot(p, n);
+    let reach = mouth.w * BURST_REACH;
+    if (ahead < -mouth.w * 0.6 || ahead > reach) {
+        return at;
+    }
+    let flat = p - n * ahead;
+    let far = length(flat);
+    let wide = mouth.w * BURST_WIDE * (1.0 - 0.5 * max(ahead, 0.0) / reach);
+    if (far >= wide) {
+        return at;
+    }
+    let away = select(vec3<f32>(0.0, 1.0, 0.0), flat / max(far, 0.001), far > 0.1);
+    return at + away * (wide - far) * smoothstep(0.0, BURST_OUT, shaderUniforms.burst.y);
+}
 
 /** How shut ring `ring` of a mouth is, 0 (gaping) to 1. */
 fn gnashOf(time: f32, ring: f32) -> f32 {
@@ -225,25 +281,40 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
         struck = step(0.0, open);
     }
     // a mouth gnashes: its teeth come in toward the middle and forward, the gums heaving after
-    // them. The great one opens as the shutter goes, and bites down on it
+    // them, its tentacles whipping and grabbing. The great one opens as the shutter goes, and bites
+    // down on it; the others burst out in their turn (`burst`: which was last, and how long ago)
     if (maw) {
         let k = seed * 16.0;
         let i = u32(k);
         let ring = floor(fract(k) * MOUTH_RINGS);
         let mouth = MOUTHS[i];
-        let line = shaderUniforms.streetLine;
-        let facing = FACING[i];
-        let n = normalize(vec3<f32>(-line.w, 0.0, line.z) * facing.x + vec3<f32>(0.0, facing.y, 0.0) + vec3<f32>(line.z, 0.0, line.w) * facing.z);
-        let rel = m[3].xyz - streetPlace(mouth.z, mouth.x, mouth.y);
+        let n = facingOf(i);
+        let middle = streetPlace(mouth.z, mouth.x, mouth.y);
+        let rel = m[3].xyz - middle;
         let flat = rel - n * dot(rel, n);
         let inward = -flat / max(length(flat), 0.001);
         let chomp = select(0.0, chompOf(shaderUniforms.marks.w), i == 0u);
         let bite = max(gnashOf(time, ring), chomp) * shaderUniforms.gnash;
-        let tooth = material > 51.5;
+        let tooth = material > 51.5 && material < 52.5;
         let reach = select(0.25 * (1.0 - along), along, tooth);
         let heave = select(sin(time * 1.3 + length(flat) * 0.11 + seed * 90.0) * 0.008 * shaderUniforms.gnash, bite * GNASH_LIFT * along, tooth);
-        centre = m[3].xyz + (inward * bite * GNASH_CLOSE * reach + n * heave) * mouth.w;
-        struck = clamp(shaderUniforms.marks.w / GNASH_OPENS, 0.0, 1.0);
+        var moved = (inward * bite * GNASH_CLOSE * reach + n * heave) * mouth.w;
+        if (material > 52.5) {
+            let phase = fract(k * MOUTH_RINGS) * 40.0;
+            let whip = sin(time * 2.6 + phase - along * 5.0) * GNASH_WRITHE;
+            let grab = sin(time * 1.9 + phase * 1.7) * GNASH_GRAB;
+            moved = (cross(n, inward) * whip + n * grab) * along * along * mouth.w * shaderUniforms.gnash;
+        }
+        var out = clamp(shaderUniforms.marks.w / GNASH_OPENS, 0.0, 1.0);
+        if (i > 0u) {
+            let last = u32(shaderUniforms.burst.x);
+            let since = select(select(0.0, 1.0, i < last), smoothstep(0.0, BURST_OUT, shaderUniforms.burst.y), i == last);
+            out = since;
+        }
+        // one bursting out comes from its middle, back inside what it breaks through
+        let spread = select(1.0, 0.2 + 0.8 * out, i > 0u);
+        centre = middle + (rel + moved) * spread;
+        struck = out;
     }
     // the shutter's strips tip back about their own middles as they fall
     if (alive.tip > 0.0) {
@@ -267,6 +338,11 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
         let middle = streetPlace(MOUTH_S, MOUTH_U, MOUTH_Y);
         let rel = vec3<f32>(centre.x - middle.x, 0.0, centre.z - middle.z) * (1.0 - alive.pull);
         centre = vec3<f32>(middle.x + rel.x, centre.y, middle.z + rel.z);
+    }
+    // the city gets out of a bursting mouth's way (but not the ground under you)
+    let ground = (material > 12.5 && material < 14.5) || (material > 34.5 && material < 35.5) || (material > 36.5 && material < 38.5);
+    if (!maw && !folk && !train && !ground) {
+        centre = shoved(centre);
     }
     var size = alive.scale;
     var glitch = alive.glitch;
