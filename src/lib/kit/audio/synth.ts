@@ -87,7 +87,9 @@ export type Effect =
 	/** Your heart, as the signal goes: lub-dub, low and dull. */
 	| 'heart'
 	/** Thunder: a crack far off, then a long roll dying away. */
-	| 'thunder';
+	| 'thunder'
+	/** Something in the dark: a long wet breath in, and a run of clicks from its throat. */
+	| 'lurk';
 
 /** Seconds a changed level takes to settle. */
 const GLIDE = 0.6;
@@ -1041,6 +1043,31 @@ export class Synth {
 					})
 				);
 				this.tone({ at: at + 0.15, type: 'sine', from: 48, to: 30, length: 2.4, level: 0.2 });
+				break;
+			case 'lurk':
+				this.burst({
+					at,
+					band: 'bandpass',
+					from: 220,
+					to: 520,
+					q: 3,
+					length: 1.5,
+					attack: 0.9,
+					level: 0.22,
+					wet: 0.8
+				});
+				this.tone({ at, type: 'sine', from: 54, to: 38, length: 2.2, attack: 0.7, level: 0.2 });
+				// the clicks, slowing as they go
+				for (const after of [1.45, 1.53, 1.62, 1.74, 1.9, 2.12])
+					this.burst({
+						at: at + after,
+						band: 'bandpass',
+						from: 1500 - after * 400,
+						q: 6,
+						length: 0.035,
+						level: 0.3,
+						wet: 0.7
+					});
 				break;
 			case 'crack':
 				this.burst({ at, band: 'highpass', from: 3000, length: 0.07, level: 0.9 });

@@ -61,6 +61,9 @@ feels, so it is always `angry`).
 - **`Call.svelte`** is one framed call (portrait, name tag, lamp, scanlines, timer); `Comms.svelte`
   stacks them. The drill meter, quick-time bar and run buttons are a separate footer, so they
   stay when the calls go. A tip ending in the story does not end a call: each has its own timer.
+- **A box never grows (owner, 2026-12-11):** four lines of words at most, then it scrolls itself
+  after the typing (`following`); the stack likewise stops above the prompt, kept at the newest.
+  Neither is scrolled by hand. Under reduced motion the words show whole, uncapped.
 - **Hud**: your portrait is a `Face`: `secure` calm, `noticed` uneasy, `scanning` alarmed,
   `exposed` afraid, `traced` glitch, `ghost` determined.
 

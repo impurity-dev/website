@@ -59,6 +59,8 @@ export type CityEvents = {
 	'city.step': None;
 	/** A train is coming by the street, from the left (-1) or the right (1). */
 	'city.trainPassed': { from: number };
+	/** What is in the dark alley makes itself heard, as you come by. */
+	'city.lurked': None;
 	/** The body begins a move on a way of the chase (a vault, a leap, a drop), taking so long. */
 	'city.moved': { move: string; seconds?: number; way?: string };
 };

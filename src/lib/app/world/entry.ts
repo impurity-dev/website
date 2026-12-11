@@ -567,6 +567,8 @@ export class EntryController extends Controller {
 		if (this.rendering?.setCalm(this.current.calm?.() ?? 0, delta, prefersLessMotion()))
 			this.events.emit('world.lightning', {});
 		this.hearTrains();
+		if (this.current === this.hub && this.street?.lurking(delta))
+			this.events.emit('city.lurked', {});
 		if (snapshot) this.current.watch?.(snapshot, delta);
 		this.hunted(delta, snapshot);
 		this.handle(pace.want < STOPPED ? wall : delta);

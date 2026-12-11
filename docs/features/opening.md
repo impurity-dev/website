@@ -97,9 +97,12 @@ flowchart LR
   - A lane narrower than two bodies jams: no umbrellas or pauses outside the wide left strip.
   - Once the city wakes the animals and machines are gone within 2 s; **the people stay and turn on
     you** (below). Flyers stay.
-  - **The dark alley (`DARK`) foreshadows the chase:** no light reaches it (`Void`), eyes open in
-    it now and then (`Watching`: pale, never red while calm), passers-by hurry past, robot dogs
-    stare in, nobody enters. Once the world turns, black arms (`Gloom`) grow out of it right
+  - **Darker (owner, 2026-12-10):** the street gives up most of the sky's light (`STREET_DIM`)
+    and its lamps burn brighter (`LAMP_GAIN`). Seen from the train it keeps `RIDE_DIM`.
+  - **The dark alley (`DARK`) foreshadows the chase:** no light reaches it (`Void`), pairs of eyes
+    of two sizes open in it (`Watching`: pale, never red while calm), some pair nearly always;
+    coming by its mouth you hear it breathe and click (`lurks` → `city.lurked`, the `lurk`
+    effect). Passers-by hurry past, robot dogs stare in, nobody enters. Once the world turns, black arms (`Gloom`) grow out of it right
     across the road, over your head as you run.
   - The other alleys are roofed dead ends; you are never prompted into any of them.
   - Under reduced motion lamps neither stutter nor breathe (the people still walk).

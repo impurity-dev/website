@@ -37,10 +37,11 @@ Wards ([1b](01b-voxel-wards.md), answered 2026-12-10):
 The living street ([1c](01c-living-street.md), answered 2026-12-10):
 
 - [x] People and dogs in motion: **better people**: better made and more alive. (To build.)
-- [x] The mood: **darker**, the lights carrying more of it. (To build.)
+- [x] The mood: **darker**, the lights carrying more of it. Built.
+- [ ] Judge the darker street, and the alley's eyes, sound (unheard by Claude) and extra arms.
 - [x] The size: **the street longer**, which also lengthens the chase. (To build.)
 - [x] The dark side alley: **scarier**: bigger, more noticeable eyes, a sound, more in the chase.
-      (To build.)
+      Built.
 - [x] The other alleys' tenants and the notes: kept.
 - [x] Ads: **more ads**; trains every 14 to 22 s kept. (To build.)
 

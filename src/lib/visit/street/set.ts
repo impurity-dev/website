@@ -46,7 +46,7 @@ import { FigureSwarm, type Figure, type Stance } from '$lib/engine/voxels/figure
 import { critters } from './critters';
 import { birds, drones, flyingLights, hoverCars } from './sky';
 import { streetHolograms } from './ads';
-import { ALLEYS, DARK, ventOf } from './alleys';
+import { ALLEYS, DARK, LURK, lurks, ventOf } from './alleys';
 import { AHEAD } from './approach';
 import { sinceLaid, townHolograms } from './holograms';
 import { Holograms } from '$lib/engine/effects/holograms';
@@ -55,7 +55,7 @@ import { PaneGlass } from '$lib/engine/effects/glass';
 import { MoverSwarm } from '$lib/engine/voxels/movers';
 import { NeonSigns } from '$lib/engine/effects/neon';
 import { neonState } from './neon';
-import { lightsAt, STREET_DIM } from './lights';
+import { lightsAt, RIDE_DIM, STREET_DIM } from './lights';
 import { RAIL, STREET_FRAME, gridOf } from './layout';
 import { doorsShut, lightOf, marksAt, type Marks } from './marks';
 import {
@@ -555,6 +555,18 @@ export class StreetSet {
 		return CARRIAGE[0] + offset - STOP > LINE.tunnel ? RIDE_AIR : undefined;
 	};
 
+	/** Seconds since what is in the dark alley was last heard. */
+	private unheard: number = LURK.again;
+
+	/** Whether it makes itself heard this frame: you are on the street, by its mouth. */
+	lurking = (delta: number) => {
+		this.unheard += delta;
+		const on = this.shown && this.train.run !== 'riding' && Math.abs(this.aside) <= HALF;
+		if (!on || !lurks(this.along, this.unheard)) return false;
+		this.unheard = 0;
+		return true;
+	};
+
 	/** Thinner banks too while you ride in the open. */
 	banks = () => (this.air() === undefined ? undefined : RIDE_BANKS);
 
@@ -773,11 +785,12 @@ export class StreetSet {
 			passing: flyingLights(this.flyers, this.time, eye),
 			steady: this.steadyLight
 		});
-		this.skin.setLamps(lamps, STREET_DIM);
-		this.crowd.skin.setLamps(lamps, STREET_DIM);
-		this.regulars.skin.setLamps(lamps, STREET_DIM);
-		this.chasers.skin.setLamps(lamps, STREET_DIM);
-		this.life.skin.setLamps(lamps, STREET_DIM);
+		const dim = this.air() === undefined ? STREET_DIM : RIDE_DIM;
+		this.skin.setLamps(lamps, dim);
+		this.crowd.skin.setLamps(lamps, dim);
+		this.regulars.skin.setLamps(lamps, dim);
+		this.chasers.skin.setLamps(lamps, dim);
+		this.life.skin.setLamps(lamps, dim);
 	};
 
 	/**

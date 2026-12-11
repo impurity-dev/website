@@ -7,9 +7,14 @@
 
 ## To do
 
+- [ ] Asked 2026-12-10, what is left: better people, more ads, the street longer (and with it the
+      chase).
 - [ ] **Owner:** [judge it](owner-queue.md).
 
 ## Done
+
+- [x] Darker still, the lamps brighter; the dark alley scarier: bigger eyes open more, a sound as
+      you pass, more arms out of it in the chase.
 
 - [x] Longer (150 → 210) and wider (22.5 → 31.5); the quarter behind moved out with it.
 - [x] Four side alleys; two can be walked up to (`cd alley`, `cd backalley`).

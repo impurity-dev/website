@@ -49,6 +49,17 @@
 	/** How tall each call is, so that it can close up as it leaves (see `.slot`). */
 	const heights = $state<Record<number, number>>({});
 
+	/** The calls together never run past the screen: it scrolls itself, kept at the newest. */
+	let stack = $state<HTMLElement>();
+	const tall = $derived($calls.calls.reduce((sum, c) => sum + (heights[c.id] ?? 0), 0));
+	$effect(() => {
+		if (!stack || !tall) return;
+		const list = stack;
+		// once its slot has opened to its height
+		const timer = setTimeout(() => list.scrollTo({ top: list.scrollHeight }), 60);
+		return () => clearTimeout(timer);
+	});
+
 	function dismiss(id: number) {
 		calls.dismiss(id);
 		commands.dispatch('opening.dismissTip', {});
@@ -82,7 +93,7 @@
 <div class="channel">
 	<!-- new calls come up at the bottom. A call that is leaving closes up as it swipes away, so the
 	     ones below slide up in the same motion, never after it -->
-	<div class="stack">
+	<div class="stack" bind:this={stack}>
 		{#each $calls.calls as call (call.id)}
 			{@const gone = call.state === 'leaving'}
 			<div
@@ -122,9 +133,17 @@
 		gap: 0.5rem;
 		width: min(27rem, calc(100% - 1.5rem));
 	}
+	/* down to just over the prompt at most; the padding is room for a call's glow and shadow */
 	.stack {
 		display: flex;
 		flex-direction: column;
+		max-height: calc(100dvh - 13rem);
+		margin: -16px -16px 0;
+		padding: 16px 16px 0;
+		overflow: hidden;
+	}
+	.slot {
+		flex: none;
 	}
 	/* the clip lets a call's glow and shadow show, and, once it is leaving, cuts it off at the slot's
 	   bottom as the slot closes (its swipe goes out sideways, so there is room for that) */
@@ -196,6 +215,9 @@
 	@media (max-width: 760px) {
 		.channel {
 			top: 7.2rem;
+		}
+		.stack {
+			max-height: calc(100dvh - 17rem);
 		}
 		.sweep {
 			font-size: 0.74rem;

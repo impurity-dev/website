@@ -3,7 +3,7 @@
 	import { designOf } from '$lib/kit/face';
 	import { corruptionOf, dyingOf, emotionOf, unmet } from './emotions';
 	import { SPEAKERS, type Speaker } from './script';
-	import { parts, type CallSnapshot } from './transmission';
+	import { following, parts, type CallSnapshot } from './transmission';
 
 	type Props = {
 		call: CallSnapshot;
@@ -26,6 +26,16 @@
 	const seed = $derived([...who].reduce((n, c) => n * 31 + c.charCodeAt(0), 7));
 	/** After the opening the crew's tips can be put away; a beat's words cannot. */
 	const tip = $derived(line.beat === undefined);
+
+	/** The words' own window: it scrolls itself down after the typing, so the box never grows. */
+	let words = $state<HTMLElement>();
+	$effect(() => {
+		if (!call.typed || !words) return;
+		// the caret goes once the last letter is typed: then it is the foot of the words
+		const caret = words.querySelector<HTMLElement>('.caret');
+		const typedTo = caret ? caret.offsetTop + caret.offsetHeight : words.scrollHeight;
+		words.scrollTop = following(words.scrollTop, words.clientHeight, typedTo);
+	});
 </script>
 
 <aside
@@ -52,7 +62,7 @@
 				<button type="button" class="plain" onclick={ondismiss}>dismiss ✕</button>
 			{/if}
 		</div>
-		<p aria-hidden="true">
+		<p class="words" aria-hidden="true" bind:this={words}>
 			<!-- the whole line is always laid out, the untyped rest unseen: the call never changes size -->
 			{#each parts(line.text.slice(0, call.typed), ways) as piece, i (i)}{#if piece.way}<b
 						class="way">{piece.text}</b
@@ -174,7 +184,14 @@
 	}
 	.panel p {
 		margin: 0;
+	}
+	/* four lines at most, whole ones: it scrolls itself to any more (never by hand) */
+	.words {
+		position: relative;
 		min-height: 3.2em;
+		max-height: 6.4em;
+		overflow: hidden;
+		scroll-behavior: smooth;
 	}
 	.rest {
 		visibility: hidden;
@@ -344,9 +361,6 @@
 			width: 5.4rem;
 			height: 5.4rem;
 		}
-		.panel p {
-			min-height: 3.2em;
-		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.codec,
@@ -362,6 +376,10 @@
 		}
 		.leaving {
 			opacity: 0;
+		}
+		/* the words come all at once, so they are all shown rather than scrolled past */
+		.words {
+			max-height: none;
 		}
 	}
 	/* a way being pointed down: picked out in the speaker's colour */

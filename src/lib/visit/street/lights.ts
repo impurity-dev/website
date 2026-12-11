@@ -12,8 +12,15 @@ import { ALLEY_LAMP } from './alley';
 import { ARCADE, CAFE, FLOOR, HALF, RAIL, STALL, streetPoint, VENDING } from './layout';
 import { TRAIN, TRAIN_FLOOR, TRAIN_LENGTH } from './train';
 
-/** How much of the moon and the sky's light the street gives up, for its mood. */
-export const STREET_DIM = 0.62;
+/**
+ * How much of the moon and the sky's light the street gives up, for its mood (the owner,
+ * 2026-12-10: darker, the lights carrying more of it); less while it is only seen from the train.
+ */
+export const STREET_DIM = 0.8;
+export const RIDE_DIM = 0.62;
+
+/** How much brighter its lamps burn for the dark round them. */
+export const LAMP_GAIN = 1.35;
 
 export type StreetLight = Spot & {
 	/** A failing tube stutters; a sign breathes. None: steady. */
@@ -115,7 +122,7 @@ export const lightsAt = ({
 }): Spot[] => {
 	const moving = [...trainLights(train), ...passing];
 	const standing = FIXED_LIGHTS.map((light, i) => {
-		const k = steady ? 1 : strengthAt(light.moves, i, time);
+		const k = LAMP_GAIN * (steady ? 1 : strengthAt(light.moves, i, time));
 		const { at: where, radius, colour } = light;
 		return { at: where, radius, colour: [colour[0] * k, colour[1] * k, colour[2] * k] as Rgb };
 	}).sort((a, b) => gap(a, eye) - gap(b, eye));

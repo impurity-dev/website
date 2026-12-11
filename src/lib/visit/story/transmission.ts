@@ -235,3 +235,10 @@ export class CallStack {
 		this.store.set({ calls });
 	};
 }
+
+/**
+ * How far down a call's words are to be scrolled, from `scrolled`, for the typing (ending
+ * `typedTo` down them) to be seen in a window `view` high. Never back up.
+ */
+export const following = (scrolled: number, view: number, typedTo: number) =>
+	Math.max(scrolled, typedTo - view);

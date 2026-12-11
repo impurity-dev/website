@@ -46,6 +46,7 @@ import { moverAt } from '$lib/engine/voxels/movers';
 import { critters } from './critters';
 import { birds, drones, flyingLights, hoverCars } from './sky';
 import { streetHolograms } from './ads';
+import { EYES_IN_THE_DARK, LURK, lurks } from './alleys';
 import { gridOf } from './layout';
 import { LAMP_COUNT } from '$lib/engine/effects/lamps';
 import { FIXED_LIGHTS, lightsAt, strengthAt, trainLights } from './lights';
@@ -524,6 +525,23 @@ describe('the side alleys', () => {
 		}
 		for (const h of streetHolograms())
 			expect(Math.hypot(h.at[0] - middle[0], h.at[2] - middle[2])).toBeGreaterThan(8);
+	});
+
+	it('is heard as you come by its mouth, and not again for a while', () => {
+		const mouth = DARK.s + DARK.wide / 2;
+		expect(lurks(mouth, LURK.again)).toBe(true);
+		expect(lurks(mouth, LURK.again - 1)).toBe(false);
+		expect(lurks(mouth + LURK.within + 1, LURK.again)).toBe(false);
+	});
+
+	it('has eyes in it of more than one size, all within it', () => {
+		const sizes = new Set(EYES_IN_THE_DARK.map(([, , , size]) => size));
+		expect(sizes.size).toBeGreaterThan(1);
+		for (const [d, along, y, size] of EYES_IN_THE_DARK) {
+			expect(d).toBeLessThan(DARK.deep - 1);
+			expect(along + size * 3).toBeLessThan(DARK.wide);
+			expect(y + size).toBeLessThan(DARK.high);
+		}
 	});
 
 	it('has something in the dark that reaches out over the street once the world turns', () => {

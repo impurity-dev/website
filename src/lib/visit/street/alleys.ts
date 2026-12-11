@@ -152,12 +152,26 @@ const fittings = (put: Put, a: Alley) => {
 	for (let ds = 0.75; ds < 2.25; ds += FINE) put(at(12), PAVED - FINE / 2, s0 + ds, Material.Metal);
 };
 
-/** The pairs of eyes in the dark: how far back, how far along, how high. Each blinks alone. */
-export const EYES_IN_THE_DARK: readonly [d: number, along: number, y: number][] = [
-	[15, 3, 6.5],
-	[18, 6.4, 11],
-	[19.5, 2.2, 14]
+/**
+ * The pairs of eyes in the dark: how far back, how far along, how high, and how big. Each blinks
+ * alone. The biggest is far back and high up: whatever has it is not small.
+ */
+export const EYES_IN_THE_DARK: readonly [d: number, along: number, y: number, size: number][] = [
+	[16.5, 3, 12, 1.5],
+	[8, 1.5, 6, 0.75],
+	[11, 6, 3, 0.75],
+	[13.5, 5.25, 8.25, 0.75],
+	[18, 6, 15.75, 0.75],
+	[19.5, 1.5, 5.25, 0.75],
+	[10, 3.75, 15, 0.75]
 ];
+
+/** How near its mouth you hear it, along the street, and how long before it is heard again. */
+export const LURK = { within: 30, again: 9 } as const;
+
+/** Whether what is in the dark one makes itself heard, `s` along the street, `since` the last. */
+export const lurks = (s: number, since: number) =>
+	since >= LURK.again && Math.abs(s - (DARK.s + DARK.wide / 2)) < LURK.within;
 
 /** Its own: eyes in the dark, a cat's, a robot hound waiting, or a back door with a light on. */
 const tenant = (blocks: Blocks, put: Put, a: Alley) => {
@@ -165,15 +179,15 @@ const tenant = (blocks: Blocks, put: Put, a: Alley) => {
 	const s = a.s + a.wide / 2 + 0.75;
 	const small = FINE / 2;
 	if (a.tenant === 'watching')
-		EYES_IN_THE_DARK.forEach(([d, along, y], i) => {
-			for (const ds of [0, 1.125])
+		EYES_IN_THE_DARK.forEach(([d, along, y, size], i) => {
+			for (const ds of [0, size * 2])
 				blocks.add(
 					at(d),
 					FLOOR + y,
 					a.s + along + ds,
-					small,
+					size,
 					Material.Watching,
-					0.13 + i * 0.29,
+					(0.13 + i * 0.29) % 1,
 					0
 				);
 		});
@@ -247,14 +261,18 @@ export const reaching = (blocks: Blocks) => {
 		[3, 8, 24, 12, 13],
 		[-1.5, 15, 18, -4, 24],
 		[1.5, 4, 6, 7, 3],
-		[0.75, 10, 28, 20, 15]
+		[0.75, 10, 28, 20, 15],
+		[-3.5, 13, 29, -22, 19],
+		[2.5, 16, 31, -14, 26],
+		[3.5, 14, 22, 28, 20],
+		[-2, 3, 8, -9, 2]
 	];
 	arms.forEach(([along, y, out, drift, high], i) => {
 		const cells = tendril({
 			from: [at(DARK.deep - 3), FLOOR + y, mid + along],
 			to: [at(-out), FLOOR + high, mid + drift],
 			sag: i % 2 ? 4 : -3,
-			thickness: 1.4,
+			thickness: 1.7,
 			seed: 0.19 + i * 0.13
 		});
 		for (const c of cells)

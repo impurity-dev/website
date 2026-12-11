@@ -5202,5 +5202,19 @@ export const MUTATIONS = [
 		find: 'u0 < u[1] + (d[0] - near)',
 		replace: 'u0 < u[1]',
 		tests: ['src/lib/visit/street/landmarks']
+	},
+	{
+		name: 'the thing in the dark alley breathes without pause',
+		file: 'src/lib/visit/street/alleys.ts',
+		find: 'since >= LURK.again && ',
+		replace: '',
+		tests: ['src/lib/visit/street/street']
+	},
+	{
+		name: 'a long call is typed on below its box, unseen',
+		file: 'src/lib/visit/story/transmission.ts',
+		find: 'Math.max(scrolled, typedTo - view);',
+		replace: 'scrolled;',
+		tests: ['src/lib/visit/story/transmission']
 	}
 ];

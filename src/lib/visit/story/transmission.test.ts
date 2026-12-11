@@ -10,6 +10,7 @@ import {
 	type Line,
 	type TransmissionSound
 } from './transmission';
+import { following } from './transmission';
 
 const line = (serial: number, text = 'Hello there, friend.', who = 'vesper'): Line => ({
 	who,
@@ -202,5 +203,13 @@ describe('how the speakers feel', () => {
 	it('shows the Watcher as only looking, and the crew in the run as frightened or set', () => {
 		expect(emotionOf('watcher', 'I SEE YOU.', 'seen')).toBe('angry');
 		expect(emotionOf('vesper', 'x', 'chase6')).toBe('afraid');
+	});
+});
+
+describe('a call too long for its box', () => {
+	it('stays put while the typing is in view, then follows it down, never back', () => {
+		expect(following(0, 80, 20)).toBe(0);
+		expect(following(0, 80, 100)).toBe(20);
+		expect(following(40, 80, 100)).toBe(40);
 	});
 });

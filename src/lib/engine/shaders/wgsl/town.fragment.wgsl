@@ -347,12 +347,12 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         base = vec3<f32>(0.06, 0.03, 0.01);
         glow = mix(vec3<f32>(1.0, 0.6, 0.2), vec3<f32>(1.0, 0.1, 0.08), anger) * 1.7;
     }
-    // the eyes: shut, then open a moment (twice, with a blink between), each pair in its own
-    // time; a sickly pale until the change, then wide and red
+    // the eyes: shut, then open a while (with a blink in it), each pair in its own time, so
+    // some pair is nearly always on you; a sickly pale until the change, then wide and red
     if (isMaterial(kind, WATCHING)) {
-        let cycle = fract(time * 0.09 + seed * 3.0);
-        let open = step(cycle, 0.2) * (1.0 - step(0.08, cycle) * step(cycle, 0.1));
-        let lit = mix(vec3<f32>(0.55, 0.75, 0.45) * open * 1.2, vec3<f32>(1.0, 0.04, 0.03) * 3.0, anger);
+        let cycle = fract(time * 0.11 + seed * 3.0);
+        let open = step(cycle, 0.45) * (1.0 - step(0.18, cycle) * step(cycle, 0.2));
+        let lit = mix(vec3<f32>(0.65, 0.95, 0.5) * open * 2.0, vec3<f32>(1.0, 0.04, 0.03) * 3.0, anger);
         return vec4<f32>(applyFog(lit, input.fFogDistance * 0.25), 1.0);
     }
     // trees: leaf green, or one in three in blossom
