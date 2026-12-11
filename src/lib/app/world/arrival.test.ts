@@ -4,7 +4,8 @@ import { HEIGHTS, placeOf } from '$lib/visit/city/realm/plan';
 import { WARP_IN } from '$lib/engine/scene/transition';
 import { RIDE_LOOKS } from '$lib/visit/street/stands';
 import { BRIDGE_AT, RIDE_STAGE, sinceBridge } from '$lib/visit/street/set';
-import { SPAN_BRIDGE, WATERFRONT_BUILD } from '$lib/visit/city/realm/waterfront';
+import { SPAN_BRIDGE, WATERFRONT_BUILD, WATERFRONT_FRAME } from '$lib/visit/city/realm/waterfront';
+import { GIANTS } from '$lib/visit/city/realm/circuits';
 import { builtAt as reachedAt } from '$lib/engine/effects/build';
 import { AHEAD } from '$lib/visit/street/approach';
 import { LINE } from '$lib/visit/street/layout';
@@ -54,6 +55,17 @@ describe('coming out of the warp onto the train', () => {
 		}
 		// the tower is still climbing in the last stretch
 		expect(there('tower', HEIGHTS.tower)).toBeGreaterThan(tunnel - 6);
+	});
+});
+
+describe('the circuit skyline on the way in', () => {
+	it('is all up before the train goes into the tunnel', () => {
+		const tunnel = (RIDE.from - STOP - LINE.tunnel) / RIDE.pace;
+		for (const g of GIANTS) {
+			const at = WATERFRONT_FRAME.at([g.u, g.high, g.s]);
+			const there = RIDE_STAGE.from + builtAt(RIDE_STAGE.focus, at, RIDE_STAGE.shape) + BUILD.pop;
+			expect(there, g.kind).toBeLessThan(tunnel);
+		}
 	});
 });
 

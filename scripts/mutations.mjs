@@ -5181,5 +5181,12 @@ export const MUTATIONS = [
 		find: 'banks = () => (this.air() === undefined ? undefined : RIDE_BANKS);',
 		replace: 'banks = () => undefined;',
 		tests: ['src/lib/visit/street/set']
+	},
+	{
+		name: 'every giant of the circuit skyline is the same part',
+		file: 'src/lib/visit/city/realm/circuits.ts',
+		find: 'kind: PARTS[(n + row * 2) % PARTS.length],',
+		replace: 'kind: PARTS[0],',
+		tests: ['src/lib/visit/city/realm/circuits']
 	}
 ];

@@ -18,7 +18,8 @@ From the owner's answers ([queue](owner-queue.md), 2026-12-10):
 - [x] A grand bridge across the water, with ships going under it; the green bridge and the old
       green, purple and yellow voxel pieces gone from the distant city. (2026-12-11)
 - [x] The city's ads come on, with an animation, as the build reaches them (asked 2026-12-11).
-- [ ] The far wards remade as circuits, bigger, with a lot of variety.
+- [x] The far wards remade as circuits, bigger, with a lot of variety: a circuit skyline among
+      and behind them, the walked wards unchanged (owner picked, 2026-12-11).
 - [ ] The hidden pieces of a computer more visible.
 - [ ] **Owner:** [judge them](owner-queue.md).
 

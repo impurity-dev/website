@@ -6,6 +6,7 @@
 
 The train in, first changes ([2a](02a-train-arrival.md), built 2026-12-11; moving and by ear):
 
+- [ ] The circuit skyline: its size, the variety, the lit outlines.
 - [ ] The ads coming on as the city builds: the line, the flash, the stutters.
 - [ ] The bridge and the tall towers; is anything left out there that should not be (the game's
       green ground, door frames, pods, lots and red tendrils are hidden on the ride).

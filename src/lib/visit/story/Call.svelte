@@ -192,7 +192,16 @@
 		font-size: 0.72rem;
 		letter-spacing: 0.12em;
 	}
+	/* one line, whatever the width: the role gives way, cut short, to the name and the banner */
+	.head > b,
+	.head button {
+		white-space: nowrap;
+	}
 	.role {
+		min-width: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 		color: #7d8a85;
 		letter-spacing: 0.05em;
 	}
@@ -256,6 +265,7 @@
 		animation: blink 0.25s steps(1) infinite;
 	}
 	.banner {
+		flex: none;
 		margin-left: auto;
 		padding: 0 0.35rem;
 		background: var(--tone);

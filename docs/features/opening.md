@@ -235,6 +235,10 @@ flowchart LR
   train comes up on it, from the town end outward (`sinceBridge`, `WATERFRONT_BUILD`) (`city/realm/waterfront.ts`). While the ride stages the
   city, the game's own pieces are not built (`Metropolis.ours`: green ground and ways, door
   frames, pods, lots, tendrils).
+- **The circuit skyline (owner, 2026-12-11)** (`city/realm/circuits.ts`): 24-odd giant parts
+  (processor, memory, capacitor, dies, coil, transistor) beyond the far shore, bigger farther
+  back, outlined in light so their shapes carry through the haze. The walked wards are unchanged.
+  All must be up before the tunnel (tested).
 - **Ads come on as the build reaches them (owner, 2026-12-11)**, never before: a line, a flash,
   two stutters (`engine/effects/ignite.ts`). The city's holograms by its staged build, the town's
   as it is laid ahead (`sinceLaid`), the street's holograms and neon signs by the arrival's build.

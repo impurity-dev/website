@@ -58,6 +58,7 @@ import { createStormState } from './storm';
 import { boats, roadCars } from './traffic';
 import { CITY_HOLOGRAMS } from './holograms';
 import { WATERFRONT_BUILD, waterfrontCubes } from './waterfront';
+import { circuitCubes } from './circuits';
 import { Holograms } from '$lib/engine/effects/holograms';
 import { SEARCHLIGHTS, searchlightsAt } from './searchlights';
 import { Beam } from '$lib/engine/effects/beam';
@@ -488,6 +489,8 @@ export class CityRealm implements Realm {
 			...TOWNS.map((town) => ({ name: town.ward, cubes: townCubes(town) })),
 			// the outer wall round the side we walk, made and lit as the wards are
 			{ name: 'rampart', cubes: rampartCubes() },
+			// the giant parts of a computer that stand beyond them
+			{ name: 'circuits', cubes: circuitCubes() },
 			// the bridge and the tall towers the ride in looks at across the water
 			{ name: 'waterfront', cubes: waterfrontCubes() }
 		].map(({ name, cubes }) => ({
