@@ -75,10 +75,15 @@ flowchart LR
 
 ## On the way (`ambush/`)
 
-- Eye on lift, ledger, yards; drones on gateway, canal, keyway. First of each always, then by
-  chance. Only walking is interrupted.
-- Eye: **moving** while it looks is challenged; standing still never is. Drone: dives at once;
-  `hide` works under cover.
+- Eye on causeway (far half), lift, ledger, yards; drones on gateway, canal, keyway. First of each
+  hunter always, then `CHANCE` 0.7 (never twice running, one sure in `SURE_EVERY` 3). The
+  causeway's is `later`: watched only once some hunter has been met, so the first crossing is clear.
+  Only walking is interrupted.
+- Eye: **moving** while it looks is challenged; standing still never is. It looks away for
+  `CLEAR` 3 s (a walk across a stretch takes about 2.6 s). Drone: dives at once; `hide` works
+  under cover.
+- Answers get `HURRY` (two thirds) of the usual time, for both. These are the walk's own; `cd`
+  trips keep the Watcher's `RULES`, and the opening and districts keep `SWEEP`.
 - Lose to the eye: signal and back a landmark. To a drone: signal and a moment reeling. Nothing
   shuts. Ghosts and the Watcher's safe spell are never challenged.
 

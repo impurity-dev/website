@@ -25,7 +25,7 @@ Suggested order of the unblocked todos: [visor](plan/visor.md), [journey-quick-t
 <!-- prettier-ignore-start -->
 <!-- board:start -->
 
-### To do (17)
+### To do (16)
 
 | Plan | Tasks | Blocked by | Summary |
 | ---- | ----- | ---------- | ------- |
@@ -36,7 +36,6 @@ Suggested order of the unblocked todos: [visor](plan/visor.md), [journey-quick-t
 | [Steam when you eat or drink](plan/eat-drink-steam.md) | 0/4 | - | A puff of steam when you eat or drink at the stall and the bar. |
 | [Sound and spray as ground rises](plan/ground-rise-sound.md) | 0/4 | - | Sound and spray as a solved way rises out of the water. |
 | [More horrific drones](plan/horrific-drones.md) | 0/5 | - | The Watcher's drones become more horrific, keeping their beams and patrols. |
-| [Harder quick-time events on the journey](plan/journey-quick-time.md) | 0/4 | - | The journey's watched stretches come more often and give less time. |
 | [A non-engineer's walk](plan/non-engineer-walk.md) | 0/4 | - | A non-engineer plays the journey before the Blackout is built, to find the tedious or too clever. |
 | [Places redesign](plan/places-redesign.md) | 0/5 | [ward-views](plan/ward-views.md) | Each section's place matches the new look, mixing grown, corrupted and real structures, with the Watcher hunting you. |
 | [Release](plan/release.md) | 0/6 | [blackout](plan/blackout.md), [story-reveal](plan/story-reveal.md), [screens-and-senses](plan/screens-and-senses.md), [resume-lab](plan/resume-lab.md), [city-signs](plan/city-signs.md) | Playtests, confirmed facts, and the owner's sign-off to publish on GitHub Pages. |
@@ -47,9 +46,11 @@ Suggested order of the unblocked todos: [visor](plan/visor.md), [journey-quick-t
 | [Draw the told beats](plan/told-beats-drawn.md) | 0/3 | - | Draw the beats the story only tells: the safehouse sweep, the drone dive, the run's wave, dive and beam. |
 | [Ward views](plan/ward-views.md) | 0/6 | - | Fix the stands and views in five wards, and frame the espresso bar's sign on a phone. |
 
-### In progress (0)
+### In progress (1)
 
-Nothing.
+| Plan | Tasks | Blocked by | Summary |
+| ---- | ----- | ---------- | ------- |
+| [Harder quick-time events on the journey](plan/journey-quick-time.md) | 4/5 | - | The journey's watched stretches come more often and give less time. |
 
 ### Reviewing (owner signs off) (4)
 

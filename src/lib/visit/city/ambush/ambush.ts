@@ -13,7 +13,7 @@
 import { Machine } from '$lib/core/machine';
 import { exposure } from '$lib/visit/city/realm';
 import { Sweep, type Sight } from '$lib/kit/stealth';
-import { shouldIntercept, type Ambush as Challenge } from '$lib/kit/watcher';
+import type { Ambush as Challenge } from '$lib/kit/watcher';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { zones as theZones, type Hunter, type Zone } from './zones';
 
@@ -25,6 +25,25 @@ const AWAY = 6;
 export const STUMBLE = 1.6;
 /** Seconds without moving before you count as standing still. */
 const SETTLED = 0.25;
+
+// How hard the walk is, apart from the `cd` trips, which keep the Watcher's own rules. Was: chance
+// 0.35, every 4th sure, a 4.5 s clear spell, the usual time to answer.
+
+/** The chance a stretch is watched, after the first of its hunter and the one just after. */
+export const CHANCE = 0.7;
+/** A stretch is always watched if the previous `SURE_EVERY - 1` were not. */
+export const SURE_EVERY = 3;
+/** Seconds the eye looks away. */
+export const CLEAR = 3;
+/** A share of the usual time to type the answer, for the eye and the drone's dive alike. */
+export const HURRY = 2 / 3;
+
+/**
+ * Whether the next stretch is watched. `since` counts stretches since the last one that was
+ * (0 on the one just met): never twice running, sure in the end.
+ */
+export const watched = (since: number, random: () => number) =>
+	since === 0 ? false : since >= SURE_EVERY - 1 || random() < CHANCE;
 
 export const DRONE_PHRASES: readonly string[] = [
 	'jam sensor',
@@ -118,7 +137,7 @@ export type AmbushOptions = {
 /** The watched stretches of the city, as the visitor walks into them: a machine, and what it shows. */
 export class Ambushes {
 	readonly machine: Machine<State, Input>;
-	private readonly sweep = new Sweep();
+	private readonly sweep = new Sweep({ clear: CLEAR });
 	/** The stretch in hand. */
 	private current: Zone | undefined;
 	/** Stretches looked over and found quiet, or already dealt with, until you are well away. */
@@ -327,10 +346,12 @@ export class Ambushes {
 				this.walker.riding
 			)
 				continue;
+			// the first crossing is left clear: this one waits until a hunter has been met
+			if (candidate.later && this.met.size === 0) continue;
 			const since = this.met.get(candidate.hunter);
-			const watched = since === undefined || shouldIntercept(since, this.random);
-			this.met.set(candidate.hunter, watched ? 0 : since! + 1);
-			if (!watched) {
+			const caught = since === undefined || watched(since, this.random);
+			this.met.set(candidate.hunter, caught ? 0 : since! + 1);
+			if (!caught) {
 				this.spent.add(candidate.id);
 				continue;
 			}
@@ -355,7 +376,8 @@ export class Ambushes {
 			source: zone.hunter,
 			phrases: eye ? EYE_PHRASES : DRONE_PHRASES,
 			also: !eye && zone.cover ? ['hide', 'skip'] : ['skip'],
-			timed: !this.reduced()
+			timed: !this.reduced(),
+			hurry: HURRY
 		});
 		if (!raised) return;
 		this.host.hold(true);

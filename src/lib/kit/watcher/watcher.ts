@@ -17,6 +17,8 @@ export type Ambush = {
 	also?: readonly string[];
 	/** False where there is no clock: the phrase waits for as long as it takes. */
 	timed?: boolean;
+	/** Where the clock is cut short: a share of the usual time to answer (1 is the usual). */
+	hurry?: number;
 };
 
 export type Encounter = {
@@ -346,11 +348,11 @@ export class Watcher {
 	 * fair to ask (and how often) is for whoever set the ambush; this only refuses where nothing
 	 * may be asked at all. True if the challenge began.
 	 */
-	ambush = ({ source, phrases, also = [], timed = true }: Ambush) => {
+	ambush = ({ source, phrases, also = [], timed = true, hurry = 1 }: Ambush) => {
 		const { ghost, traced, encounter } = this.state;
 		if (ghost || traced || encounter || this.grace > 0) return false;
 		const phrase = this.pickPhrase(phrases);
-		this.lock({ source, also, phrase, limit: timed ? timeLimit(phrase) : Infinity });
+		this.lock({ source, also, phrase, limit: timed ? timeLimit(phrase) * hurry : Infinity });
 		return true;
 	};
 

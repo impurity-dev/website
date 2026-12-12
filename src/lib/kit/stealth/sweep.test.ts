@@ -96,3 +96,15 @@ describe('the eye’s round', () => {
 		expect(sweep.clock).toBeLessThan(0.2);
 	});
 });
+
+describe('a shorter clear spell', () => {
+	it('is looked away for as long as it was told, and turns after', () => {
+		const sweep = new Sweep({ clear: 3 });
+		sweep.start();
+		run(sweep, 2.9);
+		expect(sweep.sight).toBe('clear');
+		run(sweep, 0.2);
+		expect(sweep.sight).toBe('turning');
+		expect(sweep.clock).toBeCloseTo(3.1, 1);
+	});
+});

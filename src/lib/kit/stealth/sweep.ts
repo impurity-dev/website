@@ -35,12 +35,6 @@ export const EYE_ACTS: Record<Sight, ScriptedPhase> = {
 export type SweepEvent = { type: 'tick'; dt: number } | { type: 'reset' };
 
 const NEXT: Record<Sight, Sight> = { clear: 'turning', turning: 'sweeping', sweeping: 'clear' };
-/** Seconds into the round at which each part begins. */
-const STARTS: Record<Sight, number> = {
-	clear: 0,
-	turning: SWEEP.clear,
-	sweeping: SWEEP.clear + SWEEP.turning
-};
 
 /**
  * The eye's round as a machine: clear, then turning, then looking, over and over. A child
@@ -54,7 +48,14 @@ export class Sweep {
 	/** What it was doing just before, for the forgiveness of a move made as it turned. */
 	private before: Sight | undefined;
 
-	constructor() {
+	/** Seconds of each part of this round: the clear spell may be shorter than the usual. */
+	private readonly span: Record<Sight, number>;
+	private readonly starts: Record<Sight, number>;
+
+	/** `clear`: how long it looks away, where the stretch asks for less than the usual spell. */
+	constructor({ clear = SWEEP.clear }: { clear?: number } = {}) {
+		this.span = { ...SWEEP, clear };
+		this.starts = { clear: 0, turning: clear, sweeping: clear + SWEEP.turning };
 		const on = (sight: Sight): StateDef<Sight, SweepEvent> => ({
 			to: [NEXT[sight], 'clear'],
 			enter: (from) => {
@@ -63,8 +64,8 @@ export class Sweep {
 			on: {
 				tick: ({ dt }) => {
 					this.elapsed += Math.min(MAX_STEP, dt);
-					if (this.elapsed < SWEEP[sight]) return;
-					this.elapsed -= SWEEP[sight];
+					if (this.elapsed < this.span[sight]) return;
+					this.elapsed -= this.span[sight];
 					// a long step may carry on into the part after
 					this.sights.send({ type: 'tick', dt: 0 });
 					return NEXT[sight];
@@ -94,7 +95,7 @@ export class Sweep {
 
 	/** Seconds into the whole round, for the meter. */
 	get clock() {
-		return STARTS[this.sights.state] + this.elapsed;
+		return this.starts[this.sights.state] + this.elapsed;
 	}
 
 	/**

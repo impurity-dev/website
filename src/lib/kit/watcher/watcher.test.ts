@@ -309,6 +309,12 @@ describe('an ambush on the way', () => {
 		expect(watcher.answer('go dark')).toBe('evaded');
 	});
 
+	it('gives only the share of the time it is told to hurry to', () => {
+		const { watcher } = setup();
+		watcher.ambush({ ...eye, hurry: 2 / 3 });
+		expect(watcher.snapshot().encounter!.limit).toBeCloseTo((timeLimit('go dark') * 2) / 3);
+	});
+
 	it('waits for as long as it takes where there is no clock', () => {
 		const { watcher, run } = setup();
 		watcher.ambush({ ...eye, timed: false });
