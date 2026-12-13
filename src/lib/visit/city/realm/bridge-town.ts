@@ -18,6 +18,7 @@ import {
 	type Building
 } from '$lib/engine/voxels/facade';
 import { Blocks, Material, type Block } from '$lib/engine/voxels/town';
+import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { bayFront, deck, hangBays, lampsBefore, rowOf, wardGrid } from './ward-kit';
 
 const GRID = wardGrid('bridgehead');
@@ -113,8 +114,27 @@ const brackets = (blocks: Blocks) =>
 const lamps = (blocks: Blocks) =>
 	lampsBefore(blocks, BRIDGE_BUILDINGS.slice(1), BRIDGE.row.front, BRIDGE.floor);
 
-/** Where you stand: on the deck before the row, looking along `-z` at the relay house. */
-export const BRIDGE_STAND = BRIDGE_FRAME.at([BRIDGE.row.front - 10, BRIDGE.floor, 36]);
+/**
+ * Where you stand: on a deck north of the relay house, so the north pylon stands in the view
+ * across the water, close enough to read through the fog (from the row it was ninety paces off).
+ */
+export const BRIDGE_STAND = BRIDGE_FRAME.at([62, BRIDGE.floor, -46]);
+
+/** What the stand looks at: the north pylon's shaft, a little above its foot. */
+export const BRIDGE_LOOK = BRIDGE_FRAME.at([
+	BRIDGE.pylon.u - 6,
+	BRIDGE.floor + 16,
+	-(BRIDGE.pylon.half + 1.5)
+]);
+
+/** The north pylon's lower part and abutment, the corners of the box the stand must hold in view. */
+export const pylonCorners = (): Vec3Tuple[] => {
+	const { pylon, floor } = BRIDGE;
+	const s = -(pylon.half + 1.5);
+	return [pylon.u, pylon.u + 3].flatMap((u) =>
+		[floor, floor + 28].flatMap((y) => [s - 1.5, s + 1.5].map((z) => BRIDGE_FRAME.at([u, y, z])))
+	);
+};
 
 /** Every cube of Bridgehead, on its own grid. */
 export const bridgeBlocks = (): Block[] => {
@@ -127,5 +147,7 @@ export const bridgeBlocks = (): Block[] => {
 	const { row, deck: d } = BRIDGE;
 	const west = row.front - d.before;
 	deck(blocks, { ...d, west, east: row.front + row.depth, s1: row.s1 }, 0.47);
+	// out north of the relay house, where you stand to see the pylon
+	deck(blocks, { ...d, west: 56, east: 70, s0: -58, s1: -40 }, 0.48);
 	return blocks.out;
 };

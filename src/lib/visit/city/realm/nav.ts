@@ -16,7 +16,7 @@ import { buildingOf, lengthOf, PLACES, placeOf, STREETS, type Street } from './p
 import { doorMouth, portalCells } from './portals';
 import { Mesh, secondsFor as secondsAt, type Leg } from '$lib/kit/waypoints';
 import { TOWNS, townPoints } from './towns';
-import { BRIDGE_STAND } from './bridge-town';
+import { BRIDGE_LOOK, BRIDGE_STAND } from './bridge-town';
 import { CANAL_LOOK, CANAL_STAND } from './canal-town';
 import { EDGE_STAND } from './edge-town';
 import { LEDGER_STAND } from './ledger-town';
@@ -24,7 +24,7 @@ import { MARKET_STAND } from './market-town';
 import { SERVICE_STAND } from './service-town';
 import { TOWER_STAND } from './tower-town';
 import { WEST_STAND } from './west-town';
-import { YARD_STAND } from './yard-town';
+import { YARD_LOOK, YARD_STAND } from './yard-town';
 import { CLEAR, deckPoint } from './streets';
 import { BUILDINGS as SECTION_BUILDINGS } from '$lib/sims/topology';
 
@@ -189,8 +189,8 @@ export const TOWN_LOOKS: Partial<Record<WardId, Vec3Tuple>> = {
 	'cache-market': [-28, 22, 0],
 	'ledger-quarter': [172, 40, -17],
 	canals: CANAL_LOOK,
-	'derived-yards': [372, 40, -193],
-	bridgehead: [372, 36, -17],
+	'derived-yards': YARD_LOOK,
+	bridgehead: BRIDGE_LOOK,
 	tower: [-234, 30, 176],
 	'west-bank': [572, 40, -17]
 };
@@ -432,6 +432,23 @@ const doorRide = (from: Vec3Tuple, to: Vec3Tuple): Vec3Tuple[] => {
 				if (clear(line, 2.4)) return line;
 			}
 		}
+	// a stand out past the end of a ward's works, with the works between it and the door (the
+	// Bridgehead's, by its pylon): out and round first, and only then up and across
+	for (const away of [60, 80, 100]) {
+		const [a, b]: Vec3Tuple[] = [
+			[from[0] + 30, from[1], from[2] - 20],
+			[from[0] + 30, from[1], from[2] - away]
+		];
+		for (const rise of [0.15, 0.4, 0.7]) {
+			const via: Vec3Tuple = [
+				b[0] + (to[0] - b[0]) * 0.5,
+				GROUND + (to[1] - GROUND) * rise,
+				b[2] + (to[2] - b[2]) * 0.5
+			];
+			const line = [from, a, b, via, to];
+			if (clear(line, 2.4)) return line;
+		}
+	}
 	return best!;
 };
 

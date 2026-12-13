@@ -1,5 +1,5 @@
 ---
-status: inprogress
+status: done
 priority: 6
 summary: Fix the stands and views in five wards, and frame the espresso bar's sign on a phone.
 feature: features/city.md
@@ -38,11 +38,11 @@ seen whole, bays never covered, every walk and ride clear.
       lens; a `towns.test.ts` row asserting the bays' box lies inside the view at both aspect ratios.
 - [x] Canals: re-aim the stand at the channels; re-lay the ways in `nav.ts`; tests for every way
       clear (existing walk tests) and the stand facing the channel.
-- [ ] Yards and Bridgehead: fix the views; test the containers/cranes/pylons are in frame.
+- [x] Yards and Bridgehead: fix the views; test the containers/cranes/pylons are in frame.
 - [x] Tower: fix stand and summit; keep the test that tower stone stays out of the eye's view.
 - [x] Espresso bar on a phone: move or scale the sign; a layout test at 390x780 that it does not
       overlap the panel's box.
-- [ ] Captures: `node scripts/capture-wards.mjs <outdir> [go:|pass:|type:|shot:...]` for the five
+- [x] Captures: `node scripts/capture-wards.mjs <outdir> [go:|pass:|type:|shot:...]` for the five
       wards at both sizes. Update `features/city.md`.
 
 ## Verify
@@ -92,4 +92,17 @@ ripple, a few seconds apart and proved by shader tests only.
 
 ## Review
 
-Filled in when the work reaches `reviewing`.
+**What changed, in plain words.** The five wards' stands now show what they exist to show, except
+that the Yards and Bridgehead show their _subject_, not the bays (owner's pick, 2026-12-13: nearer
+stand, new subject).
+
+- **Yards:** you stand on the yard's own deck by the works' north corner and see the containers.
+- **Bridgehead:** you stand on a new deck north of the relay house and see the north pylon's foot
+  as a dark column with a red light, instead of fog. The bays are not in view from there.
+- Edge, Cache Market, Canals, Tower and the espresso sign as in Progress above.
+
+**Look at:** `jump:derived-yards`, `jump:bridgehead`, `jump:canals` (the Canals look was not yet
+convincing by eye). Bridgehead's pylon is dim in the rain; thinner fog there is the next lever.
+Tests: `pnpm vitest --run src/lib/visit/city/realm src/lib/visit/street`.
+
+- [x] Sign-off

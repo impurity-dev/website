@@ -5,7 +5,7 @@ import { COARSE, STOREY, type Building } from '$lib/engine/voxels/facade';
 import type { WardId } from '$lib/sims/topology';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { CANAL, CANAL_BUILDINGS, CANAL_STAND, channelCorners } from './canal-town';
-import { BRIDGE, BRIDGE_BUILDINGS, BRIDGE_STAND } from './bridge-town';
+import { BRIDGE, BRIDGE_BUILDINGS, BRIDGE_STAND, pylonCorners } from './bridge-town';
 import { EDGE, EDGE_BUILDINGS, EDGE_STAND } from './edge-town';
 import { LEDGER, LEDGER_BUILDINGS, LEDGER_STAND } from './ledger-town';
 import { MARKET, MARKET_BUILDINGS, MARKET_STAND } from './market-town';
@@ -16,7 +16,7 @@ import { towerEye } from './spires';
 import { SERVICE, SERVICE_BUILDINGS, SERVICE_STAND } from './service-town';
 import { TOWER, TOWER_BUILDINGS, TOWER_STAND } from './tower-town';
 import { WEST_BANK, WEST_BUILDINGS, WEST_STAND } from './west-town';
-import { YARD, YARD_BUILDINGS, YARD_STAND } from './yard-town';
+import { stackCorners, YARD, YARD_BUILDINGS, YARD_STAND } from './yard-town';
 import { wardCells } from './spires';
 import { isTown, TOWNS, townCubes, townPoints } from './towns';
 import { wardGrid } from './ward-kit';
@@ -63,6 +63,26 @@ describe('what each stand is for', () => {
 			}
 		}
 	);
+});
+
+describe('the Yards and Bridgehead stands', () => {
+	it('hold their subject in frame, wide and upright: the near stacks; the north pylon', () => {
+		const subjects = {
+			'derived-yards': stackCorners(),
+			bridgehead: pylonCorners()
+		};
+		for (const [ward, points] of Object.entries(subjects)) {
+			const at = landmark(`plaza:${ward}`);
+			const eye: Vec3Tuple = [at.at[0], at.at[1] + EYE_HEIGHT, at.at[2]];
+			for (const [name, aspect] of SCREENS) {
+				const fov = lensFor(aspect);
+				expect(
+					inFrame(framed(level(eye, at.look), fov), fov, aspect, points),
+					`${ward} ${name}`
+				).toBe(true);
+			}
+		}
+	});
 });
 
 describe('the Canals stand', () => {
@@ -279,7 +299,8 @@ describe.each(SPECS)('$ward', ({ ward, buildings, halls, front, stand, door, bay
 	it('is stood before, out on its deck, with the bays in front of you, not over your head', () => {
 		expect(plazaOf(ward)).toEqual(stand);
 		const west = Math.min(...mine.map((b) => b.at[0] - b.size / 2));
-		expect(stand[0]).toBeLessThan(west);
+		// Bridgehead's stand looks across at its pylon from the south, north of the bays' house
+		if (ward !== 'bridgehead') expect(stand[0]).toBeLessThan(west);
 		for (const bay of mine) expect(Math.abs(bay.at[2] - stand[2])).toBeGreaterThan(bay.size);
 	});
 

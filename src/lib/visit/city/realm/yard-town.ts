@@ -6,6 +6,7 @@
  *
  * Laid on a grid of its own (`ward-kit.ts`): `u` east, `s` along `+z`. Pure.
  */
+import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { rng } from '$lib/engine/shared/rng';
 import { building, putter, styleOf, type Building } from '$lib/engine/voxels/facade';
 import { Blocks, type Block } from '$lib/engine/voxels/town';
@@ -84,8 +85,14 @@ const brackets = (blocks: Blocks) =>
 const lamps = (blocks: Blocks) =>
 	lampsBefore(blocks, YARD_BUILDINGS.slice(1), YARD.row.front, YARD.floor);
 
-/** Where you stand: on the deck before the sheds, looking along `-z` at the works. */
-export const YARD_STAND = YARD_FRAME.at([YARD.row.front - 10, YARD.floor, 36]);
+/**
+ * Where you stand: on the yard's own deck at its near corner, beside the works, so the stacks of
+ * containers and the cranes' feet fill the view (from the sheds the works hid them).
+ */
+export const YARD_STAND = YARD_FRAME.at([-2, YARD.floor, -32]);
+
+/** What the stand looks at: the middle of the stacks, the cranes standing over them. */
+export const YARD_LOOK = YARD_FRAME.at([6, YARD.floor + 4.5, -41.5]);
 
 /** Every cube of Derived Yards, on its own grid. */
 export const yardBlocks = (): Block[] => {
@@ -98,6 +105,14 @@ export const yardBlocks = (): Block[] => {
 	const { row, deck: d, yard } = YARD;
 	const west = row.front - d.before;
 	deck(blocks, { ...d, west, east: row.front + row.depth, s1: row.s1 }, 0.43);
-	deck(blocks, { ...d, west: yard.u0 - 3, east: yard.east, s0: yard.s0, s1: d.s0 - 3 }, 0.44);
+	deck(blocks, { ...d, west: -8, east: yard.east, s0: yard.s0, s1: d.s0 - 3 }, 0.44);
 	return blocks.out;
+};
+
+/** The corners of the stacks' near half: the box the stand must hold in view, wide and upright. */
+export const stackCorners = (): Vec3Tuple[] => {
+	const { floor, yard } = YARD;
+	return [yard.u0, yard.u0 + 7.5].flatMap((u) =>
+		[floor, floor + 9].flatMap((y) => [-52, -45].map((s) => YARD_FRAME.at([u, y, s])))
+	);
 };

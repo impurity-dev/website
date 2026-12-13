@@ -1,6 +1,6 @@
 # The city
 
-[Documents](../README.md) · Plans: [voxel-wards](../plan/voxel-wards.md), [ward-views](../plan/06-ward-views.md) ·
+[Documents](../README.md) · Plans: [voxel-wards](../plan/voxel-wards.md), [ward-views](../plan/ward-views.md) ·
 States: [machines/city.md](../machines/city.md) · Engine: [city-system.md](city-system.md)
 
 ```mermaid
@@ -26,6 +26,11 @@ flowchart LR
   city side with its back to the stone (`towns.test.ts`: no tower stone in its view).
 - Stands are judged from their view: `inFrame` (`engine/cameras/head.ts`) in `towns.test.ts` proves
   the Edge, Cache Market, Tower bays and the Canals' channels are on screen at 1600x900 and 390x780.
+- Yards and Bridgehead stands show their subject, not the bays: fog swallows anything past ~30
+  paces. Yards: on the yard's own deck (`YARD_STAND`, `YARD_LOOK`), the near stacks in frame
+  (`stackCorners`). Bridgehead: on a deck north of the relay house (`BRIDGE_STAND`), the north
+  pylon's foot in frame (`pylonCorners`); its stand is not west of the bays, and `doorRide` has a
+  detour round the works for it (`nav.ts`).
 - `intro` plays the arrival cinematic (`realm/intro.ts`, pure); any key skips; a stalled
   viewport abandons it so the terminal is never locked out.
 - Heavy scenery is built in a worker (`scenery.ts`, primed by `primeLinks`).

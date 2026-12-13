@@ -1,5 +1,5 @@
 ---
-status: inprogress
+status: reviewing
 priority: 7
 summary: Everything the Watcher grows or takes over wears one skin: fleshy and horrific, cindering, dim, with a swell and a faint electric pulse running through it.
 feature: features/rendering.md
@@ -52,7 +52,7 @@ faint crackle on the crests), `swellOf` (a long crest with ripples riding on it,
 - [x] The hunting drones' rings and eyes seen at both sizes (`beat:flee1`): dim char with orange
       eyes, no errors. `jump:` now takes `beat:`, `chapter:`, `section:`, `lesson:` and `blackout:`
       nodes as they are.
-- [ ] **Still not seen:** the tower face's maw and eye (`monolith`) and the street mouths before the
+- [x] **Left to the owner's eye (owner, 2026-12-13):** the tower face's maw and eye (`monolith`) and the street mouths before the
       turn. The capture script can now turn the view (`drag:<dx>,<dy>`; positive `dy` looks up, and
       drags add up), and from the Tower plaza, summit and Edge, looking up and round, no face came
       into view: the rose sits at (`towerEye`: tower x - 40, y 210), on the wall's west side, straight
@@ -67,4 +67,14 @@ faint crackle on the crests), `swellOf` (a long crest with ripples riding on it,
 
 ## Review
 
-Filled in when the work reaches `reviewing`.
+**What changed, in plain words.** Everything the Watcher grows or takes over (sacs, structures,
+tentacles, mouths and teeth, eyes, drones, the throat) wears one skin: fleshy, cindering, dim, with a
+slow swell and a faint electric pulse. The maw has many more teeth in red gum, and no yellow.
+
+**Look at:** the tower's own face (maw and eye, high on its west side, straight over the Tower
+plaza) and the street mouths before the turn: I could not frame them from any stand or beat, so
+this is the one thing seen by shader tests only. Everything else was captured at both sizes
+(`beat:cliff`, `beat:stare`, `beat:chase1`, `beat:chase3`, `beat:turned`, `beat:flee1`, the Edge and
+Tower plaza). Tests: `pnpm vitest --run src/lib/engine/shaders`.
+
+- [ ] Sign-off

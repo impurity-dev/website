@@ -20,19 +20,18 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 <!-- prettier-ignore-start -->
 <!-- board:start -->
 
-### Queue: what is next (20)
+### Queue: what is next (19)
 
 | # | Plan | State | Blocked by |
 | - | ---- | ----- | ---------- |
 | 5 | [Fix: flattened voxels on people near tentacles](plan/05-crowd-flattening.md) | Reviewing (owner signs off) | - |
-| 6 | [Ward views](plan/06-ward-views.md) | In progress | - |
-| 7 | [The Watcher's skin](plan/07-watcher-skin.md) | In progress | - |
-| 8 | [Ward flow: travelling through a ward](plan/08-ward-flow.md) | To do | [ward-views](plan/06-ward-views.md) |
+| 7 | [The Watcher's skin](plan/07-watcher-skin.md) | Reviewing (owner signs off) | - |
+| 8 | [Ward flow: travelling through a ward](plan/08-ward-flow.md) | To do | - |
 | 9 | [More horrific drones](plan/09-horrific-drones.md) | To do | - |
 | 10 | [Draw the told beats](plan/10-told-beats-drawn.md) | To do | - |
 | 11 | [A non-engineer's walk](plan/11-non-engineer-walk.md) | To do | - |
 | 12 | [Journey cinematics: camera, kill animations, pacing](plan/12-journey-cinematics.md) | To do | [horrific-drones](plan/09-horrific-drones.md), [told-beats-drawn](plan/10-told-beats-drawn.md) |
-| 13 | [Places redesign](plan/13-places-redesign.md) | To do | [ward-views](plan/06-ward-views.md) |
+| 13 | [Places redesign](plan/13-places-redesign.md) | To do | - |
 | 14 | [FOUR NINES' darker words](plan/14-arcade-darker-words.md) | To do | - |
 | 15 | [Steam when you eat or drink](plan/15-eat-drink-steam.md) | To do | - |
 | 16 | [The city's remaining signs](plan/16-city-signs.md) | To do | - |
@@ -49,12 +48,12 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
-| 8 | [Ward flow: travelling through a ward](plan/08-ward-flow.md) | 0/8 | [ward-views](plan/06-ward-views.md) | Each ward is a mostly linear route with side branches, résumé structures to enter, events solved by commands, and a themed fight at the end. |
+| 8 | [Ward flow: travelling through a ward](plan/08-ward-flow.md) | 0/8 | - | Each ward is a mostly linear route with side branches, résumé structures to enter, events solved by commands, and a themed fight at the end. |
 | 9 | [More horrific drones](plan/09-horrific-drones.md) | 0/5 | - | The Watcher's drones become more horrific, keeping their beams and patrols. |
 | 10 | [Draw the told beats](plan/10-told-beats-drawn.md) | 0/3 | - | Draw the beats the story only tells: the safehouse sweep, the drone dive, the run's wave, dive and beam. |
 | 11 | [A non-engineer's walk](plan/11-non-engineer-walk.md) | 0/4 | - | A non-engineer plays the journey before the Blackout is built, to find the tedious or too clever. |
 | 12 | [Journey cinematics: camera, kill animations, pacing](plan/12-journey-cinematics.md) | 0/6 | [horrific-drones](plan/09-horrific-drones.md), [told-beats-drawn](plan/10-told-beats-drawn.md) | The journey's camera, cinematics, kill animations and pacing get a pass. |
-| 13 | [Places redesign](plan/13-places-redesign.md) | 0/5 | [ward-views](plan/06-ward-views.md) | Each section's place matches the new look, mixing grown, corrupted and real structures, with the Watcher hunting you. |
+| 13 | [Places redesign](plan/13-places-redesign.md) | 0/5 | - | Each section's place matches the new look, mixing grown, corrupted and real structures, with the Watcher hunting you. |
 | 14 | [FOUR NINES' darker words](plan/14-arcade-darker-words.md) | 0/5 | - | FOUR NINES' words turn darker, toward the chase's horror. |
 | 15 | [Steam when you eat or drink](plan/15-eat-drink-steam.md) | 0/4 | - | A puff of steam when you eat or drink at the stall and the bar. |
 | 16 | [The city's remaining signs](plan/16-city-signs.md) | 0/5 | - | Four more things in the city that mean something in the system: hot key, dead letters, terms and leases, leader change. |
@@ -67,20 +66,18 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 | 23 | [Every screen and sense](plan/23-screens-and-senses.md) | 0/7 | [blackout](plan/21-blackout.md) | Check every scene on phones, a weak GPU, reduced motion, keyboard only, sound, and speed. |
 | 24 | [Release](plan/24-release.md) | 0/6 | [blackout](plan/21-blackout.md), [story-reveal](plan/22-story-reveal.md), [screens-and-senses](plan/23-screens-and-senses.md), [resume-lab](plan/20-resume-lab.md), [city-signs](plan/16-city-signs.md) | Playtests, confirmed facts, and the owner's sign-off to publish on GitHub Pages. |
 
-### In progress (2)
+### In progress (0)
 
-| # | Plan | Tasks | Blocked by | Summary |
-| - | ---- | ----- | ---------- | ------- |
-| 6 | [Ward views](plan/06-ward-views.md) | 4/6 | - | Fix the stands and views in five wards, and frame the espresso bar's sign on a phone. |
-| 7 | [The Watcher's skin](plan/07-watcher-skin.md) | 6/7 | - | Everything the Watcher grows or takes over wears one skin: fleshy and horrific, cindering, dim, with a swell and a faint electric pulse running through it. |
+Nothing.
 
-### Reviewing (owner signs off) (1)
+### Reviewing (owner signs off) (2)
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
 | 5 | [Fix: flattened voxels on people near tentacles](plan/05-crowd-flattening.md) | 3/3 | - | Fix the flattened voxels on the people the tentacles reach. |
+| 7 | [The Watcher's skin](plan/07-watcher-skin.md) | 7/7 | - | Everything the Watcher grows or takes over wears one skin: fleshy and horrific, cindering, dim, with a swell and a faint electric pulse running through it. |
 
-### Done (15)
+### Done (16)
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
@@ -97,6 +94,7 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 | - | [The visor](plan/visor.md) | 9/9 | - | A cooler visor with your status (signal, alias) built into its top right. |
 | - | [The city in the new voxel look](plan/voxel-wards.md) | 3/3 | - | All ten wards of the city built in the voxel look. |
 | - | [Ward palette: the neon goes](plan/ward-palette.md) | 5/5 | - | The neon green, yellow, blue and purple leaves the wards and pods; red stays, and zones read another way. |
+| - | [Ward views](plan/ward-views.md) | 6/6 | - | Fix the stands and views in five wards, and frame the espresso bar's sign on a phone. |
 | - | [The Watcher: an eye in the maw](plan/watcher-maw.md) | 10/10 | - | The Watcher becomes one creature, an eye set in the great maw, drawn rougher and more vector; the street's mouths and the drones follow its look. |
 | - | [Arms, the wrist deck, legs and the chase's moves](plan/wrist-deck.md) | 6/6 | - | Voxel arms, the wrist deck, legs and parkour, and seven chase legs with fights; four phases built. |
 
