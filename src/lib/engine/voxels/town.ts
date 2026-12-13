@@ -101,7 +101,9 @@ export const Material = {
 	/** A tentacle round one: it whips and grabs. */
 	Feeler: 53,
 	/** An eye of one (`visit/street/mouth.ts`): on its lip, and on its tentacles' tips. `along` 0 is the slit, 1 the iris. */
-	Eye: 54
+	Eye: 54,
+	/** (21 is free of the maw's, which takes every id over 50.) The wall burning away round where a bay is fixed to it: charred, embers in the char, a wash of heat out from the bay. `along` 0 at the bay, 1 at the edge of the burn. */
+	Cinder: 21
 } as const;
 export type MaterialId = (typeof Material)[keyof typeof Material];
 

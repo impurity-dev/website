@@ -4,7 +4,7 @@
  * must go round. Pure.
  */
 import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { packBlocks, type Block, type Frame } from '$lib/engine/voxels/town';
+import { Material, packBlocks, type Block, type Frame } from '$lib/engine/voxels/town';
 import type { WardId } from '$lib/sims/topology';
 import { BRIDGE_FRAME, bridgeBlocks } from './bridge-town';
 import { CANAL_FRAME, canalBlocks } from './canal-town';
@@ -55,3 +55,26 @@ export const townCubes = (town: Town) => {
 /** Where each of a ward's cubes is in the world (for what stands in the way). */
 export const townPoints = (town: Town): Vec3Tuple[] =>
 	blocksOf(town).map((b) => town.frame.at(b.at));
+
+const DECK_STEP = 1.5;
+let deckMemo: Set<string> | undefined;
+const deckKey = (x: number, z: number) =>
+	`${Math.round(x / DECK_STEP)},${Math.round(z / DECK_STEP)}`;
+
+/**
+ * Whether a ward's deck is under the point `x, z` (a deck stone's top at the height of a floor,
+ * not a footbridge's): the ground we walk on there is the deck, so the old rising tiles go.
+ */
+export const onDeck = (x: number, z: number): boolean => {
+	if (!deckMemo) {
+		deckMemo = new Set();
+		for (const town of TOWNS) {
+			for (const b of blocksOf(town)) {
+				if (b.material !== Material.Stone || b.size < DECK_STEP - 0.01) continue;
+				const [wx, wy, wz] = town.frame.at(b.at);
+				if (wy + b.size / 2 > 3 && wy + b.size / 2 < 8) deckMemo.add(deckKey(wx, wz));
+			}
+		}
+	}
+	return deckMemo.has(deckKey(x, z));
+};

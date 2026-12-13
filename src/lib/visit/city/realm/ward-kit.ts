@@ -14,6 +14,7 @@ import {
 	type Put,
 	type Style
 } from '$lib/engine/voxels/facade';
+import { rng } from '$lib/engine/shared/rng';
 import { Blocks, Material, type Frame } from '$lib/engine/voxels/town';
 import type { WardId } from '$lib/sims/topology';
 import { BAY, BUILDINGS, faceOf, placeOf } from './plan';
@@ -107,13 +108,101 @@ export const lampsBefore = (
 	});
 };
 
+/**
+ * Where a bay is fixed to its wall (owner, 2026-12-13): not a thing that moves on the wall, but
+ * the wall itself holding it, burning away round it. A cindering area torn through the face (hot
+ * at the bay, cooling outward: `along` runs 0 to 1 from the bay), crust and broken slabs at its
+ * lip, charred cracks running out, the scar the bay is fixed by, bared rebar, and cinders fallen
+ * at the foot. All of it still, laid on the wall's face (`u` under `front`). The shader washes
+ * heat through it (`CINDER` in `town.fragment.wgsl`).
+ */
+export const embedBays = (
+	blocks: Blocks,
+	ward: WardId,
+	front: number,
+	floor: number,
+	seed: number
+) => {
+	const { on } = wardGrid(ward);
+	const random = rng(Math.floor(seed * 1e6) + 11);
+	for (const bay of BUILDINGS.filter((b) => b.ward === ward)) {
+		const [u, s] = on(bay.at[0], bay.at[2]);
+		const y = bay.at[1];
+		const r = bay.size / 2;
+		const reach = r + 4;
+		const back = u + r;
+		const cinder = (at: number, cy: number, cs: number, size: number, d: number) =>
+			blocks.add(at, cy, cs, size, Material.Cinder, seed, Math.min(1, d));
+		// the burn: a ragged patch of the wall, charred through, and a crust round its lip
+		for (let dy = -reach; dy <= reach; dy += COARSE)
+			for (let ds = -reach; ds <= reach; ds += COARSE) {
+				const d = Math.hypot(dy, ds) / reach;
+				if (d >= 0.85 + 0.2 * random()) continue;
+				cinder(front - COARSE / 2, y + dy, s + ds, COARSE, d);
+				if (d > 0.6 && random() < 0.6) cinder(front - COARSE * 1.5, y + dy, s + ds, COARSE, d);
+			}
+		// broken slabs at the lip, each a different depth
+		for (let k = 0; k < 22; k++) {
+			const a = random() * Math.PI * 2;
+			const radius = reach * (0.8 + 0.3 * random());
+			const [dy, ds] = [Math.cos(a) * radius, Math.sin(a) * radius];
+			for (let d = 0; d < 1 + Math.floor(random() * 3); d++)
+				cinder(front - COARSE * 2 - FINE * d, y + dy, s + ds, FINE, radius / reach);
+		}
+		// charred cracks running out from the lip over the wall
+		for (let k = 0; k < 6; k++) {
+			const a = random() * Math.PI * 2;
+			let [cy, cs] = [y + Math.cos(a) * reach, s + Math.sin(a) * reach];
+			const steps = 8 + Math.floor(random() * 10);
+			for (let i = 0; i < steps; i++) {
+				cy += Math.cos(a) * FINE + (random() - 0.5) * FINE;
+				cs += Math.sin(a) * FINE + (random() - 0.5) * FINE;
+				if (cy < floor + FINE) break;
+				cinder(front - FINE / 2, cy, cs, FINE / 2, 0.85 + (i / steps) * 0.15);
+			}
+		}
+		// the scar the bay is fixed by: the wall's own cinder, from the wall to the bay's back
+		for (let k = 0; k < 9; k++) {
+			const [ry, rs] = [y + (random() - 0.5) * r * 1.4, s + (random() - 0.5) * r * 1.4];
+			for (let at = front - FINE; at > back; at -= FINE) cinder(at, ry, rs, FINE, 0.1);
+		}
+		// rebar bared and hanging from the top of the lip
+		for (let k = 0; k < 7; k++) {
+			const ds = (random() - 0.5) * 2 * reach * 0.8;
+			const top = y + Math.sqrt(Math.max(0, reach * reach - ds * ds)) * 0.9;
+			const long = 2 + random() * 4;
+			for (let d = 0; d < long; d += FINE / 2)
+				blocks.add(
+					front - 1 - random() * FINE,
+					top - d,
+					s + ds,
+					FINE / 2,
+					Material.Metal,
+					random(),
+					0.5
+				);
+		}
+		// cinders fallen where the wall meets the deck
+		for (let k = 0; k < 6; k++)
+			cinder(
+				front - 1.5 - random() * 3,
+				floor + FINE / 2,
+				s + (random() - 0.5) * 2 * reach,
+				FINE,
+				0.9
+			);
+	}
+};
+
 /** The brackets each bay hangs on: steel arms from the front to the bay's back, top and bottom. */
 export const hangBays = (
 	blocks: Blocks,
 	ward: WardId,
 	front: number,
 	floor: number,
-	seed: number
+	seed: number,
+	/** Whether each bay is grown into its wall (the quiet West Region, only looked at, is not). */
+	embed = true
 ) => {
 	const { on } = wardGrid(ward);
 	const put = putter(blocks, seed, floor + 60, floor);
@@ -130,6 +219,7 @@ export const hangBays = (
 					Material.Metal
 				);
 	}
+	if (embed) embedBays(blocks, ward, front, floor, seed);
 };
 
 /** A footbridge along `s`: a floor at `y`, rails, and a truss under it. */

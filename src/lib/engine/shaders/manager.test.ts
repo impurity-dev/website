@@ -154,13 +154,16 @@ describe('the Watcher’s maw on the tower', () => {
 		expect(fragmentSource).toMatch(/shut = 1\.0 - clamp\(max\(stare, lid \* 0\.5\), 0\.0, 1\.0\)/);
 	});
 
-	it('draws outlines on black, with none of the old flesh', () => {
+	it('is drawn in the Watcher’s skin', () => {
 		expect(fragmentSource).toContain('fn fangTip(');
 		const face = fragmentSource.slice(
 			fragmentSource.indexOf('fn opticalArray('),
 			fragmentSource.indexOf('@fragment')
 		);
-		expect(face).not.toMatch(/flesh|Stone lids|segMask/);
+		// drawn in the skin, with embers in the teeth and a smouldering throat: no outline-on-black
+		expect(face).toContain('emberOf(');
+		expect(face).toContain('smoulder');
+		expect(face).not.toMatch(/Stone lids|segMask/);
 		// derivatives are not allowed where it is called from (a branch)
 		expect(face).not.toMatch(/fwidth|dpdx|dpdy/);
 	});
@@ -174,20 +177,34 @@ describe('the Watcher’s teeth are not the gum’s colour', () => {
 		return fragmentSource.slice(from, from + 900);
 	};
 
-	it.each<['monolith' | 'watcher' | 'town', string]>([
-		['monolith', 'let toothLight'],
-		['watcher', 'let toothLight'],
-		['town', 'if (isMaterial(kind, TOOTH))']
-	])('%s lights its teeth rust to bone to ember', (name, marker) => {
-		const body = teeth(name, marker);
+	it('watcher lights its teeth rust to bone to ember', () => {
+		const body = teeth('watcher', 'let toothLight');
 		for (const c of ['RUST', 'WARM_WHITE', 'EMBER']) expect(body, c).toContain(c);
 	});
 
-	it('keeps the gum crimson-edged, not bone', () => {
+	it('the tower’s maw has dull bone in veined gum: no outline, no yellow, many teeth', () => {
+		const { fragmentSource } = manager.get('monolith');
+		const from = fragmentSource.indexOf('fn opticalArray');
+		const body = fragmentSource.slice(from, fragmentSource.indexOf('@fragment', from));
+		for (const c of ['bone', 'gum', 'veinsOf', 'BLOOD']) expect(body, c).toContain(c);
+		for (const c of ['WARM_WHITE', 'EMBER_HOT', 'toothLight']) expect(body, c).not.toContain(c);
+		expect(body).not.toMatch(/\bEMBER\b/);
+		// the teeth in the shader are the ones `MAW` defines
+		for (const { teeth } of MAW.rings) expect(fragmentSource).toContain(`${teeth}.0)`);
+		expect(MAW.rings.map((r) => r.teeth)).toEqual([24, 18, 14]);
+	});
+
+	it('town makes its teeth char, a dull pink bone and a blood point, with embers waking in them', () => {
+		const body = teeth('town', 'if (isMaterial(kind, TOOTH))');
+		for (const c of ['charBody', 'bone', 'BLOOD', 'emberOf']) expect(body, c).toContain(c);
+		expect(body).not.toContain('WARM_WHITE');
+	});
+
+	it('keeps the gum in the Watcher’s skin, not bone', () => {
 		const gum = teeth('town', 'if (isMaterial(kind, GUM))').split(
 			'if (isMaterial(kind, TOOTH))'
 		)[0];
-		expect(gum).toContain('angry');
+		expect(gum).toContain('skinOf');
 		expect(gum).not.toContain('WARM_WHITE');
 	});
 });
@@ -211,5 +228,121 @@ describe('the eyes set on the lattice', () => {
 	it('are not the visitor: the avatar branch stops short of them', () => {
 		const { fragmentSource } = manager.get('lattice');
 		expect(fragmentSource).toContain('input.vKind > 13.5 && input.vKind < 15.5');
+	});
+});
+
+describe('the town sway', () => {
+	const { vertexSource } = new ShaderManager().get('town');
+
+	it('roots what stands at the floor: decks and building feet hold still, tentacles do not', () => {
+		expect(vertexSource).toMatch(
+			/rooted = select\(select\(smoothstep\(SWAY_FROM, SWAY_FULL, centre\.y\), 1\.0, tentacle\), 0\.0, cinder\)/
+		);
+		expect(vertexSource).toMatch(/reach = [^;]*\* rooted;/);
+		// the wards' floor is 5.6: a stand on it is well under where the sway begins
+		expect(Number(/SWAY_FROM = ([\d.]+)/.exec(vertexSource)![1])).toBeGreaterThan(5.6 + 4);
+	});
+});
+
+describe('what the Watcher grows wears one skin', () => {
+	const manager = new ShaderManager();
+
+	it('dresses a machine in the skin, never white, but for the leader’s crown', () => {
+		const { fragmentSource } = manager.get('pods');
+		expect(fragmentSource).toContain('fn skinOf(');
+		const body = fragmentSource.slice(fragmentSource.indexOf('fn mainFragment'));
+		expect(body).toContain('skinOf(');
+		// the one warm white left is the crown, the controller
+		expect(body.match(/WARM_WHITE/g)).toBeNull();
+		expect(body).toContain('vec3<f32>(1.0, 0.92, 0.6)');
+	});
+
+	it.each(['lattice', 'town', 'pods', 'monolith', 'watcher', 'throat'] as const)(
+		'%s wears it: char, embers and flesh, with no thin outline lines',
+		(name) => {
+			const { fragmentSource } = manager.get(name);
+			expect(fragmentSource).toContain('fn emberOf(');
+			expect(fragmentSource).toContain('fn charBody(');
+			expect(fragmentSource).toContain('fn veinsOf(');
+		}
+	);
+});
+
+describe('our structures ripple now and then', () => {
+	const manager = new ShaderManager();
+
+	it('runs a smooth ring of size across them, on its own clock, for ours only', () => {
+		const { vertexSource } = manager.get('lattice');
+		expect(vertexSource).toContain('fn rippleOf(');
+		// each stretch has its own source and time, from where it stands
+		expect(vertexSource).toMatch(/zone = floor\(centre\.xz/);
+		expect(Number(/RIPPLE_EVERY = ([\d.]+)/.exec(vertexSource)![1])).toBeGreaterThan(3);
+		// a ring with a front that travels, a swell and no jumping: nothing stepped, blinked or flashed
+		expect(vertexSource).toMatch(/front = age \* RIPPLE_SPEED/);
+		expect(vertexSource).toMatch(/exp\(-band \* band\)/);
+		const ripple = vertexSource.slice(vertexSource.indexOf('fn rippleOf('));
+		expect(ripple.slice(0, ripple.indexOf('\n}\n'))).not.toMatch(/\bround\(|blink|\bstep\(/);
+		expect(vertexSource).toMatch(/swollen = select\(1\.0, ripple\.scale, ours\)/);
+		expect(vertexSource).toMatch(
+			/ours = distance\(shaderUniforms\.calmAccent\.rgb, shaderUniforms\.accent\.rgb\)/
+		);
+	});
+
+	it('washes the ring through in colour, in the ward palette', () => {
+		const { fragmentSource } = manager.get('lattice');
+		const from = fragmentSource.indexOf('our light rippling');
+		const block = fragmentSource.slice(
+			from,
+			fragmentSource.indexOf('// the front of the change', from)
+		);
+		expect(block).toContain('input.vGlitch');
+		expect(block).toMatch(/time \* 2\.0/);
+		expect(block).toContain('SODIUM');
+	});
+
+	it('lays the ground we walk on as the old ground was: dark tiles lit along their edges', () => {
+		const { fragmentSource } = manager.get('town');
+		const from = fragmentSource.indexOf('the ground we walk on');
+		const block = fragmentSource.slice(from, fragmentSource.indexOf('// wet roofs', from));
+		expect(block).toContain('carried');
+		expect(block).toContain('WARM_WHITE');
+		expect(block).toMatch(/input\.vWorldPos\.y < 8\.0/);
+	});
+
+	it('burns the hold of a bay with embers and a wash of heat, in no black and red', () => {
+		const { fragmentSource } = manager.get('town');
+		const from = fragmentSource.indexOf('if (isMaterial(kind, CINDER))');
+		const block = fragmentSource.slice(
+			from,
+			fragmentSource.indexOf('// what comes out of that dark', from)
+		);
+		expect(block).toContain('emberOf(');
+		expect(block).toContain('charBody(');
+		// the wash is the skin's own: heat running out along the hold, in time
+		const { fragmentSource: all } = manager.get('town');
+		expect(all).toContain('fn swellOf(');
+		expect(all).toMatch(/along \* 7\.0 - time \* 1\.1/);
+	});
+});
+
+describe('the Watcher’s skin is dim, fleshy and alive', () => {
+	const { fragmentSource } = new ShaderManager().get('pods');
+
+	it('is kept under a ceiling, mostly flesh, with a swell, ripples and a faint crackle', () => {
+		expect(Number(/DIM = ([\d.]+)/.exec(fragmentSource)![1])).toBeLessThanOrEqual(0.5);
+		// mostly flesh: the patch threshold sits low
+		expect(Number(/flesh = smoothstep\(([\d.]+),/.exec(fragmentSource)![1])).toBeLessThan(0.4);
+		// the sea's way: a long crest with ripples riding on it
+		const swell = fragmentSource.slice(fragmentSource.indexOf('fn swellOf('));
+		expect(swell.slice(0, swell.indexOf('\n}\n'))).toMatch(/crest[\s\S]*ripple/);
+		expect(fragmentSource).toContain('let spark');
+	});
+
+	it('burns the leader’s crown dimly: warm, never a white blaze', () => {
+		const crown =
+			/var crown = vec3<f32>\(1\.0, 0\.92, 0\.6\) \* \(([\d.]+) \+ ([\d.]+) \* flare\)/.exec(
+				fragmentSource
+			)!;
+		expect(Number(crown[1]) + Number(crown[2])).toBeLessThan(1.3);
 	});
 });

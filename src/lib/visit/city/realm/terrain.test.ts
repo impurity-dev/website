@@ -1,3 +1,4 @@
+import { onDeck } from './towns';
 import { describe, expect, it } from 'vitest';
 import { blocked } from './nav';
 import {
@@ -105,5 +106,13 @@ describe('the ground that comes out of the water', () => {
 		// risen, near, and still sunk while it is set aside for a door
 		expect(standing(tiles[0], { revealed: 99, player: 0, whole: true })).toBe(true);
 		expect(standing(tiles[0], { revealed: 99, player: 0, whole: true, aside: true })).toBe(false);
+	});
+});
+
+describe('the ground over a deck', () => {
+	it('is the deck: no way tile lies on a ward’s deck', () => {
+		const tiles = Object.values(wayTiles()).flat();
+		expect(tiles.length).toBeGreaterThan(0);
+		expect(tiles.filter((t) => onDeck(t.cell.at[0], t.cell.at[2]))).toEqual([]);
 	});
 });

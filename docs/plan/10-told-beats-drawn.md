@@ -1,6 +1,6 @@
 ---
 status: todo
-priority: 9
+priority: 10
 summary: Draw the beats the story only tells: the safehouse sweep, the drone dive, the run's wave, dive and beam.
 feature: features/opening.md
 ---

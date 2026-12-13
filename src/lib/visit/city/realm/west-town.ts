@@ -46,7 +46,7 @@ export const WEST_BUILDINGS: readonly Building[] = (() => {
 })();
 
 const brackets = (blocks: Blocks) =>
-	hangBays(blocks, 'west-bank', WEST_BANK.front, WEST_BANK.floor, 0.99);
+	hangBays(blocks, 'west-bank', WEST_BANK.front, WEST_BANK.floor, 0.99, false);
 
 /** Where it is looked from, were anyone there: before the houses. */
 export const WEST_STAND = WEST_FRAME.at([WEST_BANK.row.front - 10, WEST_BANK.floor, 36]);

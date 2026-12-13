@@ -1,4 +1,5 @@
 #include<lattice-varyings>
+#include<watcher-skin>
 #include<palette>
 #include<voxel>
 #include<fog>
@@ -64,6 +65,7 @@ const GUM: f32 = 51.0;
 const TOOTH: f32 = 52.0;
 const FEELER: f32 = 53.0;
 const EYE: f32 = 54.0;
+const CINDER: f32 = 21.0;
 // the lamps beside the line, whose light goes by through the train: how far apart
 const LINE_LAMPS = 44.0;
 // our light: still, steady warm white (`OURS` in `engine/effects/turn.ts`)
@@ -88,16 +90,29 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let calm = shaderUniforms.calmAccent.rgb;
     let angry = shaderUniforms.accent.rgb;
     let accent = mix(calm, angry, anger);
-    // what comes out of that dark: black against the red, only its edges burning
-    if (isMaterial(kind, GLOOM)) {
-        let rim = angry * edgeMask(input.vLocalPos, 0.09) * (0.5 + 0.9 * swellLight(input.vAlong, input.vWorldPos, seed, time));
-        return vec4<f32>(applyFog(rim, input.fFogDistance * 0.25), 1.0);
+    // the hold a bay grows from (owner, 2026-12-13): the city's own wall burning away round it, charred
+    // through, embers waking where the char is thin, and a wash of heat running out from the bay.
+    // `vAlong` is 0 at the bay and 1 at the edge of the burn
+    if (isMaterial(kind, CINDER)) {
+        let rim = edgeMask(input.vLocalPos, 0.08);
+        let fade = 1.0 - smoothstep(0.55, 1.0, input.vAlong);
+        let burning = emberOf(input.vWorldPos, input.vAlong, seed, time, rim) * fade;
+        return vec4<f32>(applyFog(charBody(input.vWorldPos, n) + burning, input.fFogDistance * 0.4), 1.0);
     }
-    // what comes up out of a hole: wet and dark, its light climbing it in swells
-    if (isMaterial(kind, GRASP) || isMaterial(kind, FEELER)) {
-        let swell = pow(0.5 + 0.5 * sin(input.vAlong * 22.0 - time * 3.5 + seed * 40.0), 4.0);
-        let skin = angry * (0.07 + 0.65 * swell + 0.3 * edgeMask(input.vLocalPos, 0.05)) * (0.6 + 0.4 * max(n.y, abs(n.x)));
-        return vec4<f32>(applyFog(skin, input.fFogDistance * 0.3), 1.0);
+    // what the Watcher grows: tentacles, lashes, what comes up out of a hole. One skin, char and flesh,
+    // lit by the wash running up it (no outlines)
+    if (isMaterial(kind, TENDRIL) || isMaterial(kind, LASH) || isMaterial(kind, GRASP) || isMaterial(kind, FEELER)) {
+        let rim = edgeMask(input.vLocalPos, 0.06);
+        let skin = skinOf(input.vWorldPos, n, input.vAlong, seed, time, rim);
+        let crest = swellLight(input.vAlong, input.vWorldPos, seed, time);
+        let grown = skin * (0.7 + 0.8 * crest) * (0.6 + 0.4 * max(n.y, abs(n.x)));
+        return vec4<f32>(applyFog(grown * mix(0.6, 1.0, anger), input.fFogDistance * 0.3), 1.0);
+    }
+    // what comes out of that dark: deep char, a little ember waking in it
+    if (isMaterial(kind, GLOOM)) {
+        let rim = edgeMask(input.vLocalPos, 0.09);
+        let wake = emberOf(input.vWorldPos, input.vAlong, seed, time, rim) * (0.4 + 0.6 * swellLight(input.vAlong, input.vWorldPos, seed, time));
+        return vec4<f32>(applyFog(charBody(input.vWorldPos, n) * 0.5 + wake, input.fFogDistance * 0.25), 1.0);
     }
     // an eye of a mouth: a lit iris ringed in dark with a black slit, closing now and then. Its
     // cube's ring part (see below) says which: 0 the iris, 1 the slit
@@ -106,24 +121,26 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         let edge = edgeMask(input.vLocalPos, 0.1);
         let blink = smoothstep(0.0, 0.03, fract((time + fract(seed * 7.31) * 9.0) / 7.0)) * (1.0 - smoothstep(0.05, 0.08, fract((time + fract(seed * 7.31) * 9.0) / 7.0)));
         let open = 1.0 - blink;
-        let iris = EMBER * (0.5 + edge * 1.8) * open + angry * edge * 0.3;
-        return vec4<f32>(select(iris, vec3<f32>(0.0, 0.0, 0.0) + angry * edge * 0.2 * open, slit), 1.0);
+        let molten = EMBER_HOT * (0.5 + 0.5 * noise3(input.vWorldPos * 0.9 + vec3<f32>(0.0, time * 0.5, 0.0))) * (0.6 + edge * 0.9);
+        let iris = molten * open + charBody(input.vWorldPos, n);
+        return vec4<f32>(select(iris, charBody(input.vWorldPos, n) * 0.4 + emberOf(input.vWorldPos, 0.0, seed, time, edge) * 0.25 * open, slit), 1.0);
     }
     // which ring of a mouth (`seedOf` in `mouth.ts`): each deeper one darker, so they read apart
     let sunk = 1.0 - 0.28 * floor(fract(input.vSeed * 16.0) * 3.0);
-    // a mouth, as the Watcher's face is drawn: dark cells with a lit edge, no flesh. The gum is
-    // black with a faint edge; each ring a little darker than the one outside it
+    // a mouth, as the Watcher's face is drawn: its skin, char and flesh; each ring a little darker
+    // than the one outside it
     if (isMaterial(kind, GUM)) {
         let edge = edgeMask(input.vLocalPos, 0.08);
-        return vec4<f32>(vec3<f32>(0.03, 0.004, 0.008) * sunk + angry * edge * (0.28 + 0.3 * (1.0 - input.vAlong)), 1.0);
+        return vec4<f32>(skinOf(input.vWorldPos, n, input.vAlong, seed, time, edge) * sunk, 1.0);
     }
-    // its teeth, not the gum's colour: rust at the root, bone along them, an ember point, each
-    // ring a step darker. Outlined in that light on dark cells, as the face is drawn
+    // its teeth, not the gum's colour: char at the root, bone along them, an ember point, each ring
+    // a step darker. Bone is the contrast the face keeps
     if (isMaterial(kind, TOOTH)) {
         let edge = edgeMask(input.vLocalPos, 0.1);
-        let light = mix(mix(RUST, WARM_WHITE, smoothstep(0.0, 0.35, input.vAlong)), EMBER, smoothstep(0.82, 1.0, input.vAlong));
-        let body = mix(RUST, WARM_WHITE, smoothstep(0.0, 0.35, input.vAlong)) * 0.24;
-        return vec4<f32>((vec3<f32>(0.03, 0.006, 0.008) + body + light * edge * 1.4) * sunk, 1.0);
+        let bone = vec3<f32>(0.3, 0.21, 0.2) * 0.6 * smoothstep(0.0, 0.35, input.vAlong) * (1.0 - smoothstep(0.7, 1.0, input.vAlong));
+        let point = BLOOD * smoothstep(0.7, 1.0, input.vAlong) * (0.2 + edge * 0.25);
+        let wake = emberOf(input.vWorldPos, input.vAlong, seed, time, edge) * 0.5;
+        return vec4<f32>((charBody(input.vWorldPos, n) + bone + point + wake) * sunk, 1.0);
     }
     // no moon, lamp or mist reaches it: only the distance
     if (isMaterial(kind, VOID)) {
@@ -196,10 +213,6 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         // the change puts them out one by one: each has its own moment
         let gone = step(0.15 + 0.8 * fract(seed * 37.1), anger);
         glow = vec3<f32>(1.0, 0.55, 0.25) * 1.8 * (1.0 - gone);
-    }
-    if (isMaterial(kind, TENDRIL)) {
-        base = vec3<f32>(0.08, 0.02, 0.03);
-        glow = angry * (0.2 + 0.8 * swellLight(input.vAlong, input.vWorldPos, seed, time));
     }
 
     // the train: brushed silver, its doors and stripe the line's green, blue moquette on the
@@ -280,11 +293,6 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         let swirl = 0.5 + 0.5 * sin(p.y * 1.3 + time * 2.2 + sin(p.x * 0.9 + time) * 2.0);
         base = vec3<f32>(0.0);
         glow = mix(OURS_GREEN * 0.8, WARM_WHITE, swirl * swirl * 0.6) * 2.0;
-    }
-    // the lash: what the city grows, red
-    if (isMaterial(kind, LASH)) {
-        base = vec3<f32>(0.08, 0.02, 0.03);
-        glow = angry * (0.4 + 0.8 * swellLight(input.vAlong, input.vWorldPos, seed, time));
     }
     if (isMaterial(kind, TAILLIGHT)) {
         base = vec3<f32>(0.04, 0.0, 0.0);
@@ -422,6 +430,14 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     // the ground and an advert's face have no seams: paving, not a board of squares
     let smoothed = isMaterial(kind, GROUND) || isMaterial(kind, BILLBOARD);
     col *= 1.0 - seam * select(select(0.7, 0.15, road), 0.0, smoothed);
+    // the ground we walk on (owner, 2026-12-13): the old ground's look, a dark tile lit along its
+    // edges with a light carried across it, the old tiles themselves taken out where a deck is
+    if ((isMaterial(kind, STONE) || isMaterial(kind, GROUND)) && n.y > 0.5 && input.vWorldPos.y < 8.0 && anger > 0.0) {
+        let q = input.vWorldPos.xz;
+        let carried = pow(0.5 + 0.5 * sin((q.x + q.y) * 0.3 - time * 1.1), 6.0);
+        let way = WARM_WHITE * 1.4 * (0.05 + seam * 0.5 + 0.45 * carried);
+        col = mix(col, way * 0.8, 0.8 * anger);
+    }
     // wet roofs hold a little of the sky
     if (n.y > 0.5 && !inTrain) {
         let view = normalize(shaderSystem.cameraPosition - input.vWorldPos);

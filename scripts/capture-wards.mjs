@@ -6,10 +6,10 @@
  *   pnpm build && pnpm preview &
  *   node scripts/capture-wards.mjs <outdir> [steps...]
  *
- * A step is `jump:<landmark>` (the admin map takes you to `plaza:<landmark>`, or to any landmark's id, as `jump:summit:tower` and shoots; the
+ * A step is `jump:<landmark>` (the admin map takes you to `plaza:<landmark>`, or to any landmark's id, as `jump:summit:tower`, or to a `beat:`, `chapter:`, `section:`, `lesson:` or `blackout:` node as it is, and shoots; the
  * quick way, and the only one that works now the opening cannot be skipped), `go:<place>` (walk there and shoot), `pass:<place>` (walk there, no picture),
  * `type:<line>` (type it and shoot, e.g. `type:look tower` or `type:intro`) `perf:<name>` (frame time over 300 frames), or `shot:<name>`
- * (shoot where you are). Pictures are numbered in the order taken. With no steps, the journey
+ * (shoot where you are), or `drag:<dx>,<dy>` (drag the view that many px right and down, then shoot), or `list:nodes` (print every State map node id, to pick a `jump:` from). Pictures are numbered in the order taken. With no steps, the journey
  * is walked.
  */
 import { spawn } from 'node:child_process';
@@ -155,7 +155,9 @@ try {
 		if (verb === 'jump') {
 			// `jump:edge` is a plaza; `jump:summit:tower` is any other landmark, by its id
 			const id = step.slice(5);
-			const node = id.startsWith('beat:') ? id : `city:${id.includes(':') ? id : `plaza:${place}`}`;
+			const node = /^(beat|chapter|section|blackout|lesson|breakin):/.test(id)
+				? id
+				: `city:${id.includes(':') ? id : `plaza:${place}`}`;
 			// the admin map: menu, State map, then the landmark's node
 			await run(
 				`[...document.querySelectorAll('button')].find((b) => /menu/i.test(b.innerText))?.click()`
@@ -169,6 +171,47 @@ try {
 			await run(`document.querySelector('[data-node="${node}"]')?.click()`);
 			await sleep(Number(process.env.CAPTURE_WAIT ?? 20000));
 			await shoot(step.slice(5).replace(/:/g, '-'));
+			continue;
+		}
+		if (verb === 'list') {
+			// every node of the admin State map, by id, to pick a `jump:` from
+			await run(
+				`[...document.querySelectorAll('button')].find((b) => /menu/i.test(b.innerText))?.click()`
+			);
+			await sleep(800);
+			await run(
+				`[...document.querySelectorAll('button, a')].find((b) => /state map/i.test(b.innerText))?.click()`
+			);
+			await sleep(1500);
+			console.log(
+				await run(
+					`[...document.querySelectorAll('[data-node]')].map((n) => n.dataset.node).join(' ')`
+				)
+			);
+			continue;
+		}
+		if (verb === 'drag') {
+			// turn the view by dragging the viewport `dx` right and `dy` down in px, then shoot
+			const [dx, dy] = place.split(',').map(Number);
+			const at = { x: 800, y: 450, button: 'left', pointerType: 'mouse' };
+			await send('Input.dispatchMouseEvent', { type: 'mousePressed', clickCount: 1, ...at });
+			for (let i = 1; i <= 10; i++)
+				await send('Input.dispatchMouseEvent', {
+					type: 'mouseMoved',
+					buttons: 1,
+					...at,
+					x: at.x + (dx * i) / 10,
+					y: at.y + (dy * i) / 10
+				});
+			await send('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				clickCount: 1,
+				...at,
+				x: at.x + dx,
+				y: at.y + dy
+			});
+			await sleep(2000);
+			await shoot(`drag-${dx}-${dy}`.replace(/-/g, 'm'));
 			continue;
 		}
 		if (verb === 'perf') {

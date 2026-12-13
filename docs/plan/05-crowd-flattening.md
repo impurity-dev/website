@@ -1,5 +1,5 @@
 ---
-status: todo
+status: reviewing
 priority: 5
 summary: Fix the flattened voxels on the people the tentacles reach.
 feature: features/opening.md
@@ -24,11 +24,20 @@ built.scale * grown * running * shown * tucked * struck * fallenIn * size`) acti
   pure part; the crowd test that nobody walks through built cubes still holds; holes stay clear of
   every way.
 
+## Progress
+
+2026-12-13: **found, owner saw it on the chase's creatures.** A turned person's tentacle
+(`turned.ts`) was cubes 1.9 wide at the root laid one cube apart, so each sank about 90% into the
+next and the stack read as flat slabs. Now each cube sits against the last (`fatAt`, `FAT` 1.5,
+`THINNING` 0.05). Captured `beat:chase1` at both sizes: clean tapering stacks. The person's own cubes
+were always uniform (`turned.test.ts`, "a person’s cubes stay cubes"); the hole's `Grasp` tentacle
+was not the cause.
+
 ## Tasks
 
-- [ ] Reproduce with a capture (both sizes) and name the cause here.
-- [ ] Fix it; a test that fails before and passes after (pure if it can be, else a shader test).
-- [ ] Update `features/opening.md`; a planted bug in `scripts/mutations.mjs`.
+- [x] Reproduce with a capture (both sizes) and name the cause here.
+- [x] Fix it; a test that fails before and passes after (`turned.test.ts`, tentacle cubes end to end).
+- [x] Update `features/opening.md`; planted bugs in `scripts/mutations.mjs`.
 
 ## Verify
 
@@ -36,4 +45,8 @@ built.scale * grown * running * shown * tucked * struck * fallenIn * size`) acti
 
 ## Review
 
-Filled in when the work reaches `reviewing`.
+The flattened look came from the turned people's tentacles: thick cubes laid one cube apart sank into
+each other. They now lie end to end and taper. Look at the chasers: `beat:chase1` in the State map,
+also on a phone. Tested in `turned.test.ts`; planted bug in `scripts/mutations.mjs`.
+
+- [ ] Sign-off

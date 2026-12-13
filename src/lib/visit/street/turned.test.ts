@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { figureMatrices, swapAt, type Stance } from '$lib/engine/voxels/figures';
-import { dressed, personFigure } from '$lib/engine/voxels/person';
-import { FOLK } from '$lib/engine/voxels/town';
+import { dressed, J, personFigure } from '$lib/engine/voxels/person';
+import { FOLK, Material } from '$lib/engine/voxels/town';
 import { turnedAt, turnedFigure, TURNING, watching, writhe } from './turned';
 import { PEOPLE } from './people';
 
@@ -52,6 +52,21 @@ describe('the people turning', () => {
 		expect(turnedAt(1, 0, true)).toEqual({ turn: 1, glitch: 0 });
 	});
 
+	it('lays a tentacle’s cubes end to end, none sunk into the last (else they read as flat slabs)', () => {
+		const chain = figure.parts.filter(
+			(p) => p.form === 'monster' && p.material === Material.Gloom && p.joint !== J.neck
+		);
+		expect(chain.length).toBeGreaterThanOrEqual(6 * 16);
+		for (let i = 1; i < chain.length; i++) {
+			const [a, b] = [chain[i - 1], chain[i]];
+			// the next tentacle starts afresh: only a neighbour in the same one is judged
+			if (Math.abs(a.at[0] - b.at[0]) > 1e-9 || Math.abs(a.at[2] - b.at[2]) > 1e-9) continue;
+			expect(Math.abs(b.at[1] - a.at[1])).toBeGreaterThanOrEqual(
+				(a.size[1] + b.size[1]) / 2 - 1e-9
+			);
+		}
+	});
+
 	it('gives every joint of a tentacle its own bend', () => {
 		expect(writhe(figure, [], 1, 0.3)).toHaveLength(figure.joints.length);
 	});
@@ -66,5 +81,34 @@ describe('the people turning', () => {
 				expect(neck).toBeCloseTo(0);
 			}
 		}
+	});
+});
+
+describe('a person’s cubes stay cubes', () => {
+	const dot = (a: readonly number[], b: readonly number[]) =>
+		a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+	it('keeps every cube’s three axes square to each other, at its own size, however the tentacles writhe', () => {
+		const bad: string[] = [];
+		for (const time of [0, 0.7, 1.9, 3.3, 6.1]) {
+			for (const reach of [0, 0.5, 1]) {
+				const angles = writhe(figure, [], time, 0.37, reach);
+				const out = figureMatrices([figure], [{ ...stance, angles, turn: 1, glitch: 0.5 }]);
+				figure.parts.forEach((part, i) => {
+					const o = i * 16;
+					if (!out[o + 15]) return;
+					const [x, y, z] = [0, 4, 8].map((c) => [out[o + c], out[o + c + 1], out[o + c + 2]]);
+					const [w, h, d] = part.size;
+					const off = (a: number, b: number) => Math.abs(a - b) > 1e-4 * Math.max(1, b);
+					if (off(Math.hypot(...x), w) || off(Math.hypot(...y), h) || off(Math.hypot(...z), d))
+						bad.push(`${i} size t${time} r${reach}`);
+					const square = (a: readonly number[], b: readonly number[], la: number, lb: number) =>
+						Math.abs(dot(a, b)) > 1e-4 * la * lb;
+					if (square(x, y, w, h) || square(y, z, h, d) || square(x, z, w, d))
+						bad.push(`${i} shear t${time} r${reach}`);
+				});
+			}
+		}
+		expect(bad).toEqual([]);
 	});
 });

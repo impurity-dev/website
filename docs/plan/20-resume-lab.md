@@ -1,6 +1,6 @@
 ---
 status: todo
-priority: 19
+priority: 20
 summary: Move the résumé lab's two simulations onto the city's engine and delete the old ones.
 feature: features/resume.md
 ---

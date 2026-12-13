@@ -39,8 +39,8 @@ seen whole, bays never covered, every walk and ride clear.
 - [x] Canals: re-aim the stand at the channels; re-lay the ways in `nav.ts`; tests for every way
       clear (existing walk tests) and the stand facing the channel.
 - [ ] Yards and Bridgehead: fix the views; test the containers/cranes/pylons are in frame.
-- [ ] Tower: fix stand and summit; keep the test that tower stone stays out of the eye's view.
-- [ ] Espresso bar on a phone: move or scale the sign; a layout test at 390x780 that it does not
+- [x] Tower: fix stand and summit; keep the test that tower stone stays out of the eye's view.
+- [x] Espresso bar on a phone: move or scale the sign; a layout test at 390x780 that it does not
       overlap the panel's box.
 - [ ] Captures: `node scripts/capture-wards.mjs <outdir> [go:|pass:|type:|shot:...]` for the five
       wards at both sizes. Update `features/city.md`.
@@ -68,10 +68,27 @@ back, because the head tips only 0.24 rad up) passed a frame test but the captur
 and sky, no containers, no pylons. Distance loses to fog. Before: at the shed stand the yard is
 behind the works and giant pod cubes (the bays) fill the near view. Options: a stand nearer the
 subject with a different subject (the cranes' feet, one pylon), thinner fog at those stands, or
-accept. Tower and the espresso bar sign not started.
+accept.
 
-Cost: the city's route finding went 0.8 s to 2.7 s with the three step-backs kept (longer decks),
-so `vite.config.ts` gives the server tests 20 s.
+Tower done: stand 12 back (`STAND_BACK`), look lowered to the bays (`TOWN_LOOKS`), bays in frame at
+both sizes (test). The summit moved to the tower's city side: from the west ledge a quarter of the
+tower's stone filled the view; now none does (test). Captured and judged by eye. Espresso bar done:
+`FACES.cafe` raised to `FLOOR + 11.5`, so the name's top edge is under the crew channel at 390x780
+(`stands.test.ts`); not captured, the script cannot reach the street's stands. **Left: Yards and
+Bridgehead (owner's decision above), then the doc's captures of those two.**
+
+Owner feedback 2026-12-13, done: (1) the ground in wards moved while the eye did not: deck cubes
+carry `along = 1` at their top, so the town shader gave them the full building sway; sway now fades
+in with height (`SWAY_FROM`), proved by a frame difference (only hands, deck and bays change).
+(2) The white machine pods are now the Watcher's flesh (`watcher-skin.wgsl`), as are the key slots;
+only the leader's crown and a moving slot stay warm white. Cream shapes still seen at Cache Market,
+Ledger and Bridgehead are our own ways (warm white by design), awaiting the owner's word.
+
+Owner feedback, later 2026-12-13, done (see `features/rendering.md`): bays held by a cindering wall
+(`embedBays`, `Cinder`, still and washed by heat), the walkable deck in the old ground's look with the
+old way tiles removed over decks (`onDeck`), and our structures rippling in size and colour
+(`ripple.wgsl`) instead of the first burst, which flashed. Captured and judged by eye except the
+ripple, a few seconds apart and proved by shader tests only.
 
 ## Review
 

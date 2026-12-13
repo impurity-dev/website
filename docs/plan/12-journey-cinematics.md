@@ -1,6 +1,6 @@
 ---
 status: todo
-priority: 11
+priority: 12
 summary: The journey's camera, cinematics, kill animations and pacing get a pass.
 needs: [horrific-drones, told-beats-drawn]
 feature: features/movement.md

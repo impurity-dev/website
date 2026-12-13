@@ -198,4 +198,4 @@ Nothing needs an answer; damage has a floor and cannot trace you.
 
 - Route names, prizes, pace, train ride and the draft lines are final as built.
 - The beats only told (safehouse sweep and drone dive, the run's wave, dive and beam) are
-  [told-beats-drawn](plan/09-told-beats-drawn.md).
+  [told-beats-drawn](plan/10-told-beats-drawn.md).

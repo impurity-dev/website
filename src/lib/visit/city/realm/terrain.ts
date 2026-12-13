@@ -8,6 +8,7 @@
 import { CELL, Kind, type Cell } from '$lib/engine/voxels/lattice';
 import { lengthOfLeg, type Leg } from '$lib/kit/waypoints';
 import { route, WAYS } from './nav';
+import { onDeck } from './towns';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 
 export type Tile = { cell: Cell; /** How far along the way, in units. */ d: number };
@@ -143,8 +144,14 @@ export const sinkAll = () => {
 };
 
 /** The tiles of each shut way, by its id. */
+/** The tiles of each way, but for those on a ward's deck: the deck is the ground there (owner, 2026-12-13). */
 export const wayTiles = (): Record<string, Tile[]> =>
-	Object.fromEntries(WAYS.map((w) => [w.id, tilesFor(route(w.from, w.to) ?? [])]));
+	Object.fromEntries(
+		WAYS.map((w) => [
+			w.id,
+			tilesFor(route(w.from, w.to) ?? []).filter((t) => !onDeck(t.cell.at[0], t.cell.at[2]))
+		])
+	);
 
 /** How long a way is, end to end. */
 export const lengthOfWay = (id: string) => {

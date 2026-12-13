@@ -1,6 +1,6 @@
 ---
 status: todo
-priority: 18
+priority: 19
 summary: Sound and spray as a solved way rises out of the water.
 feature: features/city.md
 ---

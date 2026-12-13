@@ -73,7 +73,7 @@ describe('the Watcher’s face', () => {
 			const small = mawCells({ rings: 1, eye: false });
 			expect(parts(small, MawPart.Iris).length).toBe(0);
 			expect(parts(small, MawPart.Root).length).toBe(0);
-			expect(small.length).toBeLessThan(cells.length / 3);
+			expect(small.length).toBeLessThan(cells.length / 2);
 			expect(Math.min(...small.map((c) => Math.hypot(c.p[0], c.p[1])))).toBeGreaterThanOrEqual(
 				MAW.rings[0].in - MAW.cells.coarse
 			);

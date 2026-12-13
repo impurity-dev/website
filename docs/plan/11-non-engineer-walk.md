@@ -1,6 +1,6 @@
 ---
 status: todo
-priority: 10
+priority: 11
 summary: A non-engineer plays the journey before the Blackout is built, to find the tedious or too clever.
 feature: features/city.md
 ---

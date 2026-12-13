@@ -1,6 +1,6 @@
 ---
 status: todo
-priority: 16
+priority: 17
 summary: Each part of the game gets sound that is great for its own part and emotion, in one spirit.
 feature: features/sound-and-mood.md
 ---

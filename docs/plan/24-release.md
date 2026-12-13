@@ -1,6 +1,6 @@
 ---
 status: todo
-priority: 23
+priority: 24
 summary: Playtests, confirmed facts, and the owner's sign-off to publish on GitHub Pages.
 needs: [blackout, story-reveal, screens-and-senses, resume-lab, city-signs]
 feature: features/app.md

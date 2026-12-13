@@ -13,6 +13,10 @@ const TEAR_LONG = 0.22;
 const TEAR_BANDS = 11.0;
 const TEAR_SHIFT = 0.09;
 
+/** How high (world `y`) things start to sway, and where they sway fully: the wards' floors stand at 5.6. */
+const SWAY_FROM = 14.0;
+const SWAY_FULL = 40.0;
+
 /**
  * How far aside the picture is thrown where `centre` is drawn: in bursts, whole bands of the
  * screen at once, each cube moving with its band (so nothing is moved through anything).
@@ -166,7 +170,12 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     let tentacle = !folk && ((material > 10.5 && material < 11.5) || (material > 48.5 && material < 49.5));
     // a building that twists sways far harder than one that only stands in the change
     let twists = fateOf(seed) >= 0.7;
-    let reach = along * along * shaderUniforms.sway * anger * select(select(0.25, 1.0, twists) * swayAt(centre), 1.0, tentacle) * (1.0 - alive.loose);
+    // nothing you can stand on sways: a deck's cubes count as "all the way up" their own piles, and
+    // a building's foot is rooted, so the sway comes in only well above the floor (tentacles are free)
+    // (and a cinder is the wall's own hold on a bay: it stays where the wall is)
+    let cinder = material > 20.5 && material < 21.5;
+    let rooted = select(select(smoothstep(SWAY_FROM, SWAY_FULL, centre.y), 1.0, tentacle), 0.0, cinder);
+    let reach = along * along * shaderUniforms.sway * anger * select(select(0.25, 1.0, twists) * swayAt(centre), 1.0, tentacle) * (1.0 - alive.loose) * rooted;
     centre.x += sin(time * 0.31 + centre.y * 0.012 + seed * 6.2831) * reach;
     centre.z += cos(time * 0.27 + centre.y * 0.010 + seed * 4.1) * reach;
     // tentacles come out as the world turns, root first, the tip last

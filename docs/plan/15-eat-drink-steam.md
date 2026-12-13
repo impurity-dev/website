@@ -1,6 +1,6 @@
 ---
 status: todo
-priority: 14
+priority: 15
 summary: A puff of steam when you eat or drink at the stall and the bar.
 feature: features/arcade.md
 ---

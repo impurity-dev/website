@@ -191,7 +191,7 @@ export const TOWN_LOOKS: Partial<Record<WardId, Vec3Tuple>> = {
 	canals: CANAL_LOOK,
 	'derived-yards': [372, 40, -193],
 	bridgehead: [372, 36, -17],
-	tower: [-234, 60, 176],
+	tower: [-234, 30, 176],
 	'west-bank': [572, 40, -17]
 };
 
@@ -248,8 +248,8 @@ const door = (section: string): Landmark => {
 };
 
 /**
- * The top of the climb: a ledge high on the tower's west side, over the water, looking back
- * down on the road that was opened to get there.
+ * The top of the climb: a ledge high on the tower's city side, its back to the stone, looking out
+ * over the road that was opened to get there.
  */
 const summit = (): Landmark => {
 	const [x, , z] = placeOf('tower').centre;
@@ -258,7 +258,7 @@ const summit = (): Landmark => {
 		id: 'summit:tower',
 		names: ['summit', 'top'],
 		ward: 'tower',
-		at: [x - SUMMIT_RADIUS, SUMMIT_HEIGHT, z],
+		at: [x + SUMMIT_RADIUS, SUMMIT_HEIGHT, z],
 		look: [road[0], 40, road[2]],
 		kind: 'summit'
 	};

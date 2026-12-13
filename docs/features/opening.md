@@ -81,7 +81,8 @@ flowchart LR
 - The espresso bar (owner, 2026-12-08: old Italian, belonging to the city; walked to and read,
   not entered) replaces one building's shopfront (`inCafe`) and takes that building's seed, so it
   meets the same end. Its stand is off the middle of the road (`STAND_ASIDE`) and its name is the
-  one sign facing across the street (`faces`).
+  one sign facing across the street (`faces`). On a phone its stand looks high enough (`FACES.cafe`)
+  that the name sits under the crew channel (`stands.test.ts`).
 - **The stall and the bar speak the résumé (owner, 2026-12-09)** (`menu.ts`): menus built from
   `content/` (tested), still noodles and coffee. `eat` at the stall (or `use cook`) and `drink`
   at the bar (or `use machine`) print two résumé facts each and teach a command for the visit:
@@ -139,7 +140,7 @@ flowchart LR
   only, never below the floor).
 - **The people turn on you (owner, 2026-12-08):** from `leave` everyone stops and stares
   (`staring` in the crowd's machine; regulars turn head, then body), twitches from `stir`, and
-  glitches into tentacle people at `turned` (`turned.ts`). In the chase those beside you lunge
+  glitches into tentacle people at `turned` (`turned.ts`; a tentacle's cubes lie end to end, never sunk into one another: tested). In the chase those beside you lunge
   (never nearer than `LUNGE.clear`) and a pack follows your own trail (`pack.ts`), so it needs no
   paths of its own. The first two legs open with a look back (`app/world/glance.ts`).
   - Their figures carry both forms; `Stance.turn` swaps cubes and marks them `FOLK` for the `town`

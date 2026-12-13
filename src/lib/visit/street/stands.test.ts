@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { inWreck, LEGS, onWreckRoof, RUNS, WRECK_WAY } from './chase';
-import { onFallingCar, runWay, WAY_AIMS } from './stands';
+import { framed, inFrame, lensFor } from '$lib/engine/cameras/head';
+import { worldToScreen } from '$lib/engine/scene/framing';
+import { LOOK_AT, onFallingCar, runWay, standAt, WAY_AIMS } from './stands';
+import { SIGNS } from './signs';
 import {
 	gridOf,
 	OFF_CAR,
@@ -105,5 +108,22 @@ describe('running up the car as it comes down', () => {
 			expect(Math.hypot(now[0] - last[0], now[1] - last[1], now[2] - last[2])).toBeLessThan(1.5);
 			last = now;
 		}
+	});
+});
+
+describe('the espresso bar on a phone', () => {
+	// the crew channel on a 390x780 screen: it starts 7.2rem down (115px) and a call is about
+	// 170px high (`Comms.svelte`); a screen point's y is -1 at the foot, 1 at the top
+	const PHONE = { aspect: 390 / 780, height: 780, channel: { top: 115, high: 170 } } as const;
+
+	it('hangs its name clear of the crew channel, and keeps the barista and the machine in view', () => {
+		const fov = lensFor(PHONE.aspect);
+		const view = { pose: framed(standAt('cafe'), fov), fov, aspect: PHONE.aspect };
+		const sign = SIGNS.find((s) => s.id === 'caffe')!;
+		const { at, depth } = worldToScreen(view, sign.at);
+		const top = ((1 - (at[1] + sign.size / 2 / depth / Math.tan(fov / 2))) / 2) * PHONE.height;
+		expect(depth).toBeGreaterThan(0);
+		expect(top).toBeGreaterThan(PHONE.channel.top + PHONE.channel.high);
+		expect(inFrame(view.pose, fov, PHONE.aspect, [LOOK_AT.barista, LOOK_AT.machine])).toBe(true);
 	});
 });

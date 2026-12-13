@@ -21,7 +21,11 @@ flowchart LR
 - `listen` makes the pulses throb on the first street of the way (`city.signalled`).
 - `cd <section>` goes straight in from anywhere (once the opening is over).
 - The tower is colossal, its top lost above: keep views low and looking up, the city well under
-  it, far gate names larger (`labelScale`).
+  it, far gate names larger (`labelScale`). Its stand is 12 back along the approach (`STAND_BACK`
+  in `tower-town.ts`) and looks at the bays (`TOWN_LOOKS`); the summit is a ledge on the tower's
+  city side with its back to the stone (`towns.test.ts`: no tower stone in its view).
+- Stands are judged from their view: `inFrame` (`engine/cameras/head.ts`) in `towns.test.ts` proves
+  the Edge, Cache Market, Tower bays and the Canals' channels are on screen at 1600x900 and 390x780.
 - `intro` plays the arrival cinematic (`realm/intro.ts`, pure); any key skips; a stalled
   viewport abandons it so the terminal is never locked out.
 - Heavy scenery is built in a worker (`scenery.ts`, primed by `primeLinks`).

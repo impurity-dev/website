@@ -50,7 +50,7 @@ const bayCorners = (ward: WardId): Vec3Tuple[] =>
 	);
 
 describe('what each stand is for', () => {
-	it.each(['edge', 'cache-market'] as const)(
+	it.each(['edge', 'cache-market', 'tower'] as const)(
 		'shows every bay of %s whole, on a wide screen and an upright one',
 		(ward) => {
 			const at = landmark(`plaza:${ward}`);
@@ -427,6 +427,21 @@ describe('the tower', () => {
 		expect(fine).toEqual([]);
 	});
 
+	it('has a summit that looks out over the city, with none of its own stone in the view', () => {
+		const top = landmark('summit:tower');
+		const stone = townPoints(town);
+		for (const [name, aspect] of SCREENS) {
+			const fov = lensFor(aspect);
+			const pose = framed(level(top.at, top.look), fov);
+			expect(
+				stone.filter((p) => inFrame(pose, fov, aspect, [p])),
+				name
+			).toEqual([]);
+		}
+		// high, and looking down on the city well under it
+		expect(top.at[1]).toBeGreaterThan(top.look[1] + 100);
+	});
+
 	it('stands back behind the eye', () => {
 		const eye = towerEye();
 		expect(
@@ -445,4 +460,41 @@ describe('the West Region', () => {
 		expect(blocks.some((b) => b.material === Material.Neon && b.at[1] < 120)).toBe(false);
 		expect(blocks.some((b) => b.material === Material.Warm)).toBe(true);
 	});
+});
+
+describe('a bay grows out of its wall', () => {
+	const wards = TOWNS.filter(
+		(t) => t.ward !== 'west-bank' && BUILDINGS.some((b) => b.ward === t.ward)
+	);
+
+	it.each(wards.map((t) => t.ward))(
+		'%s: each bay is fixed by a cindering burn in the wall, a scar to the bay, and cinders below',
+		(ward) => {
+			const town = TOWNS.find((t) => t.ward === ward)!;
+			const blocks = town.blocks();
+			const { on } = wardGrid(ward);
+			for (const bay of BUILDINGS.filter((b) => b.ward === ward)) {
+				const [u, s] = on(bay.at[0], bay.at[2]);
+				const near = (b: { at: readonly number[] }, reach: number) =>
+					Math.abs(b.at[2] - s) <= reach && Math.abs(b.at[1] - bay.at[1]) <= reach;
+				const reach = bay.size / 2 + 4;
+				const breach = blocks.filter(
+					(b) => b.material === Material.Cinder && near(b, reach) && b.at[0] > u + bay.size / 2 + 3
+				);
+				const roots = blocks.filter(
+					(b) =>
+						b.material === Material.Cinder &&
+						near(b, bay.size / 2) &&
+						b.at[0] > u + bay.size / 2 &&
+						b.at[0] < u + bay.size / 2 + 6
+				);
+				expect(breach.length, 'burn').toBeGreaterThan(20);
+				expect(roots.length, 'scar').toBeGreaterThan(20);
+				// the burn is on the wall, behind the bay, never in front of it
+				// and it never moves: a cinder is no tentacle
+				expect(blocks.some((b) => b.material === Material.Tendril && near(b, reach))).toBe(false);
+				expect(Math.min(...breach.map((b) => b.at[0]))).toBeGreaterThan(u + bay.size / 2);
+			}
+		}
+	);
 });

@@ -1,6 +1,6 @@
 ---
 status: todo
-priority: 7
+priority: 8
 summary: Each ward is a mostly linear route with side branches, résumé structures to enter, events solved by commands, and a themed fight at the end.
 needs: [ward-views]
 feature: features/city.md

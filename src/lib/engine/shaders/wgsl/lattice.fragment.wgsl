@@ -3,6 +3,7 @@
 #include<voxel>
 #include<fog>
 #include<swell-light>
+#include<watcher-skin>
 #include<turn>
 
 @fragment
@@ -28,6 +29,12 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     col += accent * edge * (0.14 + 0.95 * swell) * ribs * drift;
     // on a crest the whole cube takes the light, a tendril's most of all
     col += accent * (0.035 * (1.0 - input.vAlong) + swell * select(0.07, 0.2, tendril));
+
+    // what the Watcher grew wears its skin once the change has come (the calm world keeps its own)
+    if (input.vKind < 3.5) {
+        let skin = skinOf(input.vWorldPos, n, input.vAlong, input.vSeed, time, edge) * (0.75 + 0.5 * swell);
+        col = mix(col, skin, anger);
+    }
 
     // as the hunt closes a tendril brightens from root to tip, a band of light running to its end,
     // wet where it crests; nothing moves but the light
@@ -65,14 +72,15 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         col = way * (0.05 + edge * 0.5 + 0.45 * carried) * shaderUniforms.power;
     }
 
-    // a slot of keys, in the colour of the shard that holds it, white while it is being moved
+    // a slot of keys, in the Watcher's skin: the shard that holds it told by how hot it burns (brick,
+    // blood, ember), and white only while it is being moved, a flare in the dark
     if (input.vKind > 12.5 && input.vKind < 13.5) {
-        var shard = STEEL;
-        if (input.vAlong > 0.25) { shard = SODIUM; }
-        if (input.vAlong > 0.75) { shard = WARM_WHITE; }
+        var shard = BRICK * 2.2;
+        if (input.vAlong > 0.25) { shard = BLOOD; }
+        if (input.vAlong > 0.75) { shard = EMBER; }
         let moving = input.vSeed > 0.5;
         let flare = 0.6 + 0.4 * sin(time * 7.0);
-        col = shard * (0.25 + edge * 0.9) + select(vec3<f32>(0.0), vec3<f32>(1.0, 0.95, 0.8) * flare * (0.4 + edge), moving);
+        col = charBody(input.vWorldPos, n) + shard * (0.1 + edge * 0.5 + 0.35 * swell) + select(vec3<f32>(0.0), vec3<f32>(1.0, 0.95, 0.8) * flare * (0.4 + edge), moving);
     }
 
     // the visitor: a dark coat edged in its own colour, and a visor that burns
@@ -91,6 +99,13 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         let blink = smoothstep(0.0, 0.02, fract(phase)) * (1.0 - smoothstep(0.03, 0.05, fract(phase)));
         let lit = (1.0 - blink) * (1.0 + 1.5 * shaderUniforms.menace);
         col = select(EMBER * (0.5 + edge * 1.8) * lit + accent * edge * 0.3, accent * edge * 0.3 * lit, slit);
+    }
+
+    // our light rippling: a ring washing through in colour, warm white to amber to rose, never a flash
+    if (input.vGlitch > 0.0) {
+        let hue = 0.5 + 0.5 * sin(dot(input.vWorldPos.xz, vec2<f32>(0.07, 0.05)) - time * 2.0);
+        let tint = mix(mix(WARM_WHITE, SODIUM, hue), vec3<f32>(1.0, 0.45, 0.55), hue * hue);
+        col += tint * input.vGlitch * (0.1 + edge * 1.2);
     }
 
     // the front of the change burns along every edge as it passes

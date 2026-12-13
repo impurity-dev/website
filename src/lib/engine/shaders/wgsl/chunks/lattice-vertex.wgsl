@@ -1,6 +1,7 @@
 #include<lattice-varyings>
 #include<voxel>
 #include<chaos>
+#include<ripple>
 #include<build>
 #include<turn>
 
@@ -46,8 +47,12 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
 
     let undone = undoneOf(centre, shaderUniforms.chaosFocus, shaderUniforms.chaos, shaderUniforms.chaosPush, time, seed);
     centre = undone.pos;
+    // our own structures (the calm and angry light are one) ripple now and then, a ring of size and colour
+    let ours = distance(shaderUniforms.calmAccent.rgb, shaderUniforms.accent.rgb) < 0.01;
+    let ripple = rippleOf(centre, time);
     let built = builtOf(centre);
-    let local = input.position * size * swell * undone.scale * built.scale * grown;
+    let swollen = select(1.0, ripple.scale, ours);
+    let local = input.position * size * swell * undone.scale * built.scale * grown * swollen;
     let finalPos = vec4<f32>(centre + local, 1.0);
 
     var out: VertexOutput;
@@ -58,6 +63,7 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     out.vKind = kind;
     out.vSeed = seed;
     out.vBuilt = built.glow;
+    out.vGlitch = select(0.0, ripple.wave, ours);
     out.fFogDistance = (shaderSystem.view * finalPos).z;
     out.position = shaderSystem.viewProjection * finalPos;
     return out;

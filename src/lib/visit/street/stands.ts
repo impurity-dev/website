@@ -101,7 +101,7 @@ const FACES: Record<(typeof STANDS_IN_ORDER)[number], Vec3Tuple> = {
 	stairfoot: ARCADE_SIGN,
 	mouth: ARCADE_SIGN,
 	stall: streetPoint(STALL.s + STALL.long / 2, STALL.side * (HALF - 3), FLOOR + 6.5),
-	cafe: streetPoint(CAFE.s + CAFE.long / 2, CAFE.side * HALF, FLOOR + 7),
+	cafe: streetPoint(CAFE.s + CAFE.long / 2, CAFE.side * HALF, FLOOR + 11.5),
 	alley: intoAlley(0),
 	backalley: intoAlley(1),
 	out: streetPoint(0, 0, FLOOR + 9),

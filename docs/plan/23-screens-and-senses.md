@@ -1,6 +1,6 @@
 ---
 status: todo
-priority: 22
+priority: 23
 summary: Check every scene on phones, a weak GPU, reduced motion, keyboard only, sound, and speed.
 needs: [blackout]
 feature: features/rendering.md

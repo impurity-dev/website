@@ -19,6 +19,9 @@ export const TOWER_FRAME = GRID.frame;
 const FLOOR = 5.6;
 const FRONT = bayFront('tower');
 
+/** How far back along the approach the stand is, so that the three bays on the front fit the lens. */
+const STAND_BACK = 12;
+
 /**
  * Its measures. `tiers` are the tower from the ground up, each standing on the one below: how
  * many storeys, how far its front is set back from the bays' front, its half width and depth.
@@ -33,7 +36,7 @@ export const TOWER = {
 		{ storeys: 13, back: 12, half: 18, depth: 30 }
 	],
 	row: { front: 6, s0: 42, s1: 81, depth: 24 },
-	deck: { top: 5.6, piles: -8, before: 16, s0: -56 }
+	deck: { top: 5.6, piles: -8, before: 16, s0: -56 - STAND_BACK }
 } as const;
 
 /** The tower's tiers, then the row at its foot. */
@@ -80,7 +83,7 @@ const lamps = (blocks: Blocks) =>
 	lampsBefore(blocks, TOWER_BUILDINGS.slice(TOWER.tiers.length), TOWER.row.front, TOWER.floor);
 
 /** Where you stand: out on the deck, looking along `+z` at the tower. */
-export const TOWER_STAND = TOWER_FRAME.at([TOWER.row.front - 10, TOWER.floor, -44]);
+export const TOWER_STAND = TOWER_FRAME.at([TOWER.row.front - 10, TOWER.floor, -44 - STAND_BACK]);
 
 /** Every cube of the tower and its row, on its own grid. */
 export const towerBlocks = (): Block[] => {

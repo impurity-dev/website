@@ -1,6 +1,6 @@
 ---
 status: todo
-priority: 12
+priority: 13
 summary: Each section's place matches the new look, mixing grown, corrupted and real structures, with the Watcher hunting you.
 needs: [ward-views, ward-palette]
 feature: features/city.md

@@ -5314,5 +5314,19 @@ export const MUTATIONS = [
 		find: 'if (material === Material.Feeler && p[1] < PAVED + FEELER_FLOOR) return;',
 		replace: '',
 		tests: ['src/lib/visit/street/mouth', 'src/lib/visit/street/crowd']
+	},
+	{
+		name: 'a person’s cube is squashed along one axis',
+		file: 'src/lib/engine/voxels/figures.ts',
+		find: 'out.set([z[0] * d, z[1] * d, z[2] * d, material], o + 8);',
+		replace: 'out.set([z[0] * h, z[1] * h, z[2] * h, material], o + 8);',
+		tests: ['src/lib/visit/street/turned']
+	},
+	{
+		name: 'a tentacle’s cubes sink into one another',
+		file: 'src/lib/visit/street/turned.ts',
+		find: 'reach += fat;',
+		replace: 'reach += 1;',
+		tests: ['src/lib/visit/street/turned']
 	}
 ];

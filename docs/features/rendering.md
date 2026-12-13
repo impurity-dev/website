@@ -49,6 +49,30 @@ flowchart LR
 - Layouts stay in their own units; only `PlaceRealm` scales.
 - Everything looks alive: light swells through each structure (`swell-light`). **Cubes don't move
   one by one** (rejected by the owner). No voxel text.
+- **What you stand on holds still** (owner, 2026-12-13): the town shader's sway fades in with
+  height (`SWAY_FROM` 14 to `SWAY_FULL` 40, the wards' floor is 5.6), because a deck's cubes count as
+  "all the way up" their own piles. Tentacles are exempt. Checked by differencing two captures.
+- **The Watcher's skin** (owner, 2026-12-13; `chunks/watcher-skin.wgsl`, plan `plan/07-watcher-skin.md`):
+  everything it grows or takes over (tentacles, sacs, lattice structures, the maw, the eye, the
+  drones, the throat, the cinder holds) is mostly dark wet flesh with veins and ribbing, with
+  patches of char whose embers wake in the thin places. A swell runs through it with ripples
+  riding on it, as the sea's do, and a faint electric thread crackles on the crests. It is never
+  bright (`DIM`). No thin outlines, no steel, no warm light. Warm white is kept for contrast: a
+  leader's crown (dim), a slot being moved, the teeth's bone (dull pinkish-grey in red gum, never yellow; 24, 18 and 14 teeth to a ring, `MAW`). Our own ways stay warm white.
+- **A bay is held by a cindering wall** (owner, 2026-12-13; `embedBays` in `ward-kit.ts`, called by
+  `hangBays`): the wall itself burns away round the bay, charred through, with a crust, broken
+  slabs, cracks, a scar to the bay, bared rebar and cinders at the foot. Material `Cinder` (id 21:
+  every id over 50 is the maw's). **Nothing in it moves** (no tentacles, no sway); the shader
+  washes heat out from the bay over ember-lit char, orange-red, never black and red. The West
+  Region has none.
+- **The ground we walk on is the old ground's look** (owner, 2026-12-13; "the ground we walk on" in
+  `town.fragment.wgsl`): dark tiles lit along their edges with a light carried across, on a ward's
+  deck. The old rising way tiles are taken out wherever a deck is (`onDeck` in `towns.ts`, used by
+  `wayTiles`), so they no longer show through. The ocean is left alone (owner: best look).
+- **Our structures ripple now and then** (`chunks/ripple.wgsl`, in `lattice-vertex`): ours only
+  (calm and angry light the same). Every 7 to 12 s a smooth ring runs out from a source of its own
+  per 120-unit block, swelling the cubes it passes in size and washing them in colour (warm white,
+  amber, rose; `vGlitch` carries it to the fragment). Never a flash, a blink or a jump.
 - **Except when overrun** (owner, 2026-12-08): the street collapses without anything passing
   through anything (`alive` chunk, `alive.ts`):
   - Judge a cube from where it **rests** (`m[3].xyz`), never where it has swayed to, or its

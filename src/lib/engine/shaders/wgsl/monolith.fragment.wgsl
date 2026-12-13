@@ -7,6 +7,7 @@
 #include<storm>
 #include<spotlights>
 #include<fog>
+#include<watcher-skin>
 
 const TAU: f32 = 6.2831853;
 
@@ -30,9 +31,9 @@ const MAW_WIDE: f32 = 0.35;
 const MAW_THROAT: f32 = 0.34;
 const MAW_IRIS: f32 = 0.2;
 fn mawRing(i: i32) -> vec3<f32> {
-    if (i == 0) { return vec3<f32>(1.0, 0.72, 16.0); }
-    if (i == 1) { return vec3<f32>(0.72, 0.5, 12.0); }
-    return vec3<f32>(0.5, 0.34, 9.0);
+    if (i == 0) { return vec3<f32>(1.0, 0.72, 24.0); }
+    if (i == 1) { return vec3<f32>(0.72, 0.5, 18.0); }
+    return vec3<f32>(0.5, 0.34, 14.0);
 }
 
 /** How far in a ring's tooth reaches at `turns` round (0..1), with the jaws `shut` (0 wide .. 1 shut). */
@@ -44,10 +45,11 @@ fn fangTip(i: i32, turns: f32, shut: f32) -> f32 {
 }
 
 /**
- * The face of the tower is the Watcher's maw: three rings of hard-edged fangs round a dark
- * throat with an eye set in it as its pupil. Drawn as outlines on black, not as flesh: a lit
- * edge along each tooth, thin contours in the throat, a ringed iris and its slit. The jaws part
- * on a stare and close as the lid does. `rose` = (facade x, centre y, centre z, radius);
+ * The face of the tower is the Watcher's maw: three rings of fangs round a deep throat with an eye
+ * set in it as its pupil. Drawn in the Watcher's skin (`watcher-skin`), not as vector outlines:
+ * dull bone teeth rooted in veined, swollen gum, a throat of dark blood that deepens toward the eye, a
+ * bloodshot iris and its slit; no outlines and no yellow. The jaws
+ * part on a stare and close as the lid does. `rose` = (facade x, centre y, centre z, radius);
  * `uv` = (z, y) on the facade.
  */
 fn opticalArray(uv: vec2<f32>, time: f32) -> vec4<f32> {
@@ -62,7 +64,7 @@ fn opticalArray(uv: vec2<f32>, time: f32) -> vec4<f32> {
     let stare = shaderUniforms.eyeStare;
     let shut = 1.0 - clamp(max(stare, lid * 0.5), 0.0, 1.0);
     let glow = 0.55 + 0.8 * stare;
-    // a slow arm of light that sweeps the teeth, as the old rings were swept
+    // a slow swell that passes round the teeth
     let sweep = smoothstep(0.85, 1.0, fract(turns - time * 0.11));
 
     var col = vec3<f32>(0.0);
@@ -71,28 +73,30 @@ fn opticalArray(uv: vec2<f32>, time: f32) -> vec4<f32> {
         let tip = fangTip(i, turns, shut);
         // a tooth's flank is steep: widen its line by the slope (no derivatives here: this sits in a branch)
         let slope = (ring.x - ring.y) * (MAW_WIDE + (1.0 - MAW_WIDE) * shut) * 2.0 * ring.z;
-        let width = 0.008 + slope * 0.0012;
+        let width = 0.02 + slope * 0.003;
         let within = step(ring.y - 0.002, r) * step(r, ring.x);
-        // the fang: dark, solid from its root to its tip, outlined in light
+        // the fang: solid from its root to its tip, flesh at the root, then a dull wet bone, a dark point
         let fang = within * step(tip, r);
-        // down a tooth: 0 at its root, 1 at its point. The teeth are not the gum's colour: rust at
-        // the root, bone along them, an ember point; each ring a little darker than the last
         let down = clamp((ring.x - r) / max(ring.x - tip, 0.001), 0.0, 1.0);
-        let toothLight = mix(mix(RUST, WARM_WHITE, smoothstep(0.0, 0.35, down)), EMBER, smoothstep(0.82, 1.0, down));
-        let sunk = 1.0 - 0.22 * f32(i);
-        col += (vec3<f32>(0.03, 0.006, 0.008) + toothLight * 0.07) * fang * sunk;
-        let edge = (1.0 - smoothstep(0.0, 1.0, abs(r - tip) / width)) * within;
-        col += toothLight * edge * glow * (0.8 + 1.6 * sweep) * 1.5 * sunk;
-        // the lip it is rooted in
-        col += CRIMSON * (1.0 - smoothstep(0.0, 0.012, abs(r - ring.x))) * 0.55 * glow;
+        let sunk = 1.0 - 0.18 * f32(i);
+        let p3 = vec3<f32>(uv.x, uv.y, f32(i) * 3.1);
+        // gum: flesh with veins and a slow swell, between and under the teeth
+        let gum = FLESH * 2.2 + veinsOf(p3, ring.x - r, f32(i) * 0.37, time, 0.0) * 0.5;
+        // bone: dull, pinkish-grey, wetter at the root, charred at the point
+        let bone = mix(vec3<f32>(0.2, 0.12, 0.11), vec3<f32>(0.08, 0.04, 0.035), smoothstep(0.3, 1.0, down));
+        let tooth = mix(gum, bone, smoothstep(0.0, 0.25, down));
+        col += (tooth + emberOf(p3, down, f32(i) * 0.37, time, 0.3) * 0.5) * fang * sunk;
+        // between the teeth, the gum shows dark red where it is rooted
+        col += gum * within * (1.0 - fang) * 0.5 * sunk;
+        // the lip it is rooted in: a swollen band of flesh, wet
+        col += (BLOOD * 0.08 + WET * 0.03) * exp(-abs(r - ring.x) * 38.0) * (0.7 + 0.5 * sweep) * glow * within;
     }
 
-    // the throat: black, with a couple of thin contours so it has depth without shading
+    // the throat: deep char that smoulders the nearer it is to the eye
     let throat = 1.0 - smoothstep(MAW_THROAT - 0.004, MAW_THROAT, r);
-    col = mix(col, vec3<f32>(0.004, 0.0, 0.002), throat);
-    col += CRIMSON * throat * 0.22 * (
-        (1.0 - smoothstep(0.0, 0.006, abs(r - 0.29))) + (1.0 - smoothstep(0.0, 0.006, abs(r - 0.245)))
-    );
+    let depth = 1.0 - clamp(r / MAW_THROAT, 0.0, 1.0);
+    let smoulder = noise3(vec3<f32>(rel / rose.w * 7.0, time * 0.4));
+    col = mix(col, FLESH * 0.6 + BLOOD * (0.03 + 0.28 * smoulder * smoulder) * depth * depth * (0.6 + 0.8 * glow), throat);
 
     // the eye: a ringed iris and a slit, wandering until something draws it, staring when it does
     let q = rel / rose.w;
@@ -103,12 +107,13 @@ fn opticalArray(uv: vec2<f32>, time: f32) -> vec4<f32> {
     let d = length(p);
     let radius = MAW_IRIS * (1.0 + 0.1 * stare);
     let iris = (1.0 - smoothstep(radius - 0.01, radius, d)) * throat;
-    col = mix(col, EMBER * 0.5 * (0.5 + 0.5 * glow), iris);
-    col += EMBER * 2.0 * (1.0 - smoothstep(0.0, 0.012, abs(d - radius))) * throat;
+    col = mix(col, BLOOD * 0.45 * (0.5 + 0.5 * glow), iris);
+    // the iris is molten: embers moving in it, and a soft rim
+    col += EMBER_DEEP * (0.3 + 0.9 * noise3(vec3<f32>(p / MAW_IRIS * 3.0, time * 0.6))) * (1.0 - smoothstep(0.0, 0.05, abs(d - radius))) * throat;
     let open = (0.04 + 0.02 * sin(time * 0.7) * sin(time * 1.9)) * (1.0 - 0.55 * stare);
     let slitD = length(vec2<f32>(p.x / open, p.y / (radius * 0.86)));
     col = mix(col, vec3<f32>(0.0), (1.0 - smoothstep(0.9, 1.05, slitD)) * iris);
-    col += CRIMSON * 1.4 * (1.0 - smoothstep(0.0, 0.18, abs(slitD - 1.05))) * iris * glow;
+    col += BLOOD * 0.9 * (1.0 - smoothstep(0.0, 0.25, abs(slitD - 1.05))) * iris * glow;
     return vec4<f32>(col, 1.0);
 }
 
@@ -153,6 +158,9 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         let sensor = opticalArray(input.vWorldPos.zy, time);
         col = mix(col, sensor.rgb, sensor.a);
     }
+
+    // ---- cinders: embers waking in the stone, the wash of heat climbing it ----
+    col += emberOf(input.vWorldPos, input.vWorldPos.y * 0.012, id, time, edge) * 0.55;
 
     // ---- living stone: heaving voxels flush with blood-light ----
     col += CRIMSON * input.vData.w * (0.06 + edge * 0.35);

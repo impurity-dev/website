@@ -53,8 +53,10 @@ const TENTACLES = [
 const SEGMENTS = 4;
 const CUBES = 4;
 /** How thick one is at its root, in cubes, and how much it thins with each. */
-const FAT = 1.9;
-const THINNING = 0.09;
+const FAT = 1.5;
+const THINNING = 0.05;
+/** How thick the `n`th cube of a tentacle is, in cubes. */
+const fatAt = (n: number) => FAT - n * THINNING;
 
 /** The parts of a person that are lost to the change: their head and arms. */
 const lost = ({ joint }: FigurePart) =>
@@ -102,16 +104,19 @@ export const turnedFigure = (figure: Figure, look: Look): Figure => {
 	for (const { root, up } of TENTACLES) {
 		const [a, u, r] = root;
 		let parent: number | undefined;
+		// each cube sits against the last, never inside it: a thick one beside a thin one reads as a slab
+		let reach = 0;
 		for (let s = 0; s < SEGMENTS; s++) {
 			const joint = joints.length;
 			joints.push({
-				pivot: [a * size, (u + up * s * CUBES) * size, r * size],
+				pivot: [a * size, (u + up * reach) * size, r * size],
 				axis: 'pitch',
 				parent
 			});
 			for (let c = 0; c < CUBES; c++) {
-				const n = s * CUBES + c;
-				cube([a, u + up * (n + 0.5), r], Material.Gloom, joint, FAT - n * THINNING);
+				const fat = fatAt(s * CUBES + c);
+				cube([a, u + up * (reach + fat / 2), r], Material.Gloom, joint, fat);
+				reach += fat;
 			}
 			parent = joint;
 		}

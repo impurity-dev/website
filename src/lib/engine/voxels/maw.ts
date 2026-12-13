@@ -37,9 +37,9 @@ export type MawRing = { out: number; in: number; teeth: number };
 export const MAW = {
 	/** Outermost first. Each ring turns the other way and a third of a tooth behind the last. */
 	rings: [
-		{ out: 1, in: 0.72, teeth: 16 },
-		{ out: 0.72, in: 0.5, teeth: 12 },
-		{ out: 0.5, in: 0.34, teeth: 9 }
+		{ out: 1, in: 0.72, teeth: 24 },
+		{ out: 0.72, in: 0.5, teeth: 18 },
+		{ out: 0.5, in: 0.34, teeth: 14 }
 	] as readonly MawRing[],
 	/** The throat's edge, inside the last ring, and the eye in it: iris and slit, in radii. */
 	throat: 0.34,
