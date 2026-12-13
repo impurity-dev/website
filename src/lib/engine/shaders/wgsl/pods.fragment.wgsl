@@ -8,12 +8,9 @@
 // [2n] x = power (0 dead .. 1 running), y = slow (0..1), z = cordoned (0..1), w = out of the fleet's sight (0..1);
 // [2n + 1] x = leads its group (0..1).
 
+// a machine's glow is warm white; the zone it sits in is told by the shape of its pod, not its colour
 fn zoneColour(code: f32) -> vec3<f32> {
-    // a, b, c, and the west region: the colour of each failure domain
-    if (code < 0.17) { return vec3<f32>(0.1, 0.62, 1.0); }
-    if (code < 0.5) { return vec3<f32>(1.0, 0.62, 0.12); }
-    if (code < 0.83) { return vec3<f32>(0.3, 1.0, 0.4); }
-    return vec3<f32>(0.78, 0.5, 1.0);
+    return WARM_WHITE;
 }
 
 @fragment
@@ -57,7 +54,7 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
 
     // a running machine glows in its zone's colour, its heart steadily; a slow one in amber, and uneasily
     let pulse = 0.5 + 0.5 * sin(time * mix(1.6, 5.5, slow) + input.vSeed * 40.0);
-    let tint = mix(zone, vec3<f32>(1.0, 0.62, 0.1), slow);
+    let tint = mix(zone, SODIUM, slow);
     // the heart beats with the machine's own heartbeat to the control plane: a flash, then a slow fade
     let heart = select(0.0, 2.0 + 1.0 * pulse + 3.5 * beat, core);
     // light swells over each shell in its own time; the heart's flash stays the machine's own

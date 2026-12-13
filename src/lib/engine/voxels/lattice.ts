@@ -51,7 +51,9 @@ export const Kind = {
 	Slot: 13,
 	/** The visitor: a hooded figure, and the lit visor in its hood. */
 	Avatar: 14,
-	AvatarVisor: 15
+	AvatarVisor: 15,
+	/** An eye of the Watcher's, set on a tendril or a mass: its iris (`along` 0) and slit (`along` 1). */
+	Eye: 16
 } as const;
 
 /** The lattice slot nearest `v`. */
@@ -181,37 +183,137 @@ export type TendrilShape = {
 	/** Cells either side of the line: 0 is a single strand. */
 	thickness?: number;
 	seed: number;
+	/** Detail that makes it a body, not a line. Every part is off unless asked for. */
+	detail?: TendrilDetail;
 };
+
+export type TendrilDetail = {
+	/** Extra cells either side at the root, falling away fast: a muscle that tapers. */
+	root?: number;
+	/** Strands that twist round the main one near the root (0 to 2). */
+	sinew?: number;
+	/** Spurs hung from the underside, denser near the root: how many along the whole length. */
+	barbs?: number;
+	/** A gap in the skin every this many steps, where the lattice shows dark. 0 for none. */
+	pits?: number;
+	/** The tip curls down and back on itself. */
+	hook?: boolean;
+};
+
+/** Where the hook begins along a tendril, and how far it curls, in cells. */
+const HOOK_FROM = 0.86;
+const HOOK_DROP = 4;
+const HOOK_BACK = 2.5;
 
 /** A strand that leaves one structure and reaches for another, thinning to its tip. */
 export const tendril = (shape: TendrilShape): Cell[] => {
 	const { from, to, seed } = shape;
 	const sag = shape.sag ?? 0;
+	const detail = shape.detail ?? {};
 	const cells = new Cells();
 	const length = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
 	const steps = Math.ceil(length / (CELL * 0.7));
+	const dx = to[2] - from[2];
+	const dz = from[0] - to[0];
+	const norm = Math.hypot(dx, dz) || 1;
+	// the unit sideways, and the unit along the ground
+	const [sx, sz] = [dx / norm, dz / norm];
+	const [fx, fz] = [-sz, sx];
+	const pitEvery = detail.pits ?? 0;
+	const barbEvery = detail.barbs ? Math.max(2, Math.floor(steps / detail.barbs)) : 0;
+	const strands = Math.min(2, detail.sinew ?? 0);
 	for (let i = 0; i <= steps; i++) {
 		const t = i / steps;
-		const x = from[0] + (to[0] - from[0]) * t;
-		const z = from[2] + (to[2] - from[2]) * t;
+		let x = from[0] + (to[0] - from[0]) * t;
+		let z = from[2] + (to[2] - from[2]) * t;
 		// a slow sideways meander, so it reads as grown rather than drawn
 		const meander = Math.sin(t * Math.PI * 3 + seed * 6.28) * CELL * 1.6 * Math.sin(t * Math.PI);
-		const dx = to[2] - from[2];
-		const dz = from[0] - to[0];
-		const norm = Math.hypot(dx, dz) || 1;
-		const y = from[1] + (to[1] - from[1]) * t - sag * Math.sin(t * Math.PI);
-		const wide = Math.round((shape.thickness ?? 0) * (1 - t));
+		let y = from[1] + (to[1] - from[1]) * t - sag * Math.sin(t * Math.PI);
+		if (detail.hook && t > HOOK_FROM) {
+			const u = (t - HOOK_FROM) / (1 - HOOK_FROM);
+			y -= CELL * HOOK_DROP * u * u;
+			x -= fx * CELL * HOOK_BACK * Math.sin(u * Math.PI * 0.5) * u;
+			z -= fz * CELL * HOOK_BACK * Math.sin(u * Math.PI * 0.5) * u;
+		}
+		const wide = Math.round(
+			(shape.thickness ?? 0) * (1 - t) + (detail.root ?? 0) * Math.pow(1 - t, 3)
+		);
+		const pit = pitEvery > 0 && i % pitEvery === 0 && wide > 0;
+		const cx = x + sx * meander;
+		const cz = z + sz * meander;
 		for (let a = -wide; a <= wide; a++)
-			for (let b = -wide; b <= wide; b++)
+			for (let b = -wide; b <= wide; b++) {
+				// a pit takes the skin on the top and flanks, not the core
+				if (pit && Math.max(Math.abs(a), Math.abs(b)) === wide && b >= 0) continue;
+				cells.add(cx + a * CELL * sx, y + b * CELL, cz + a * CELL * sz, t, seed, Kind.Tendril);
+			}
+		// sinew: strands wind round the main one, and let go of it two fifths of the way along
+		if (t < 0.4)
+			for (let k = 0; k < strands; k++) {
+				const turn = t * Math.PI * 7 + (k * Math.PI * 2) / strands + seed * 6.28;
+				const reach = (wide + 1.5) * CELL;
 				cells.add(
-					x + (dx / norm) * meander + a * CELL,
-					y + b * CELL,
-					z + (dz / norm) * meander,
+					cx + Math.cos(turn) * reach * sx,
+					y + Math.sin(turn) * reach,
+					cz + Math.cos(turn) * reach * sz,
 					t,
 					seed,
 					Kind.Tendril
 				);
+			}
+		// barbs: a spur down and back from the underside, longer near the root
+		if (barbEvery > 0 && i > 0 && i < steps && i % barbEvery === 0) {
+			const len = Math.max(1, Math.round((1 - t) * 3));
+			const side = (i / barbEvery) % 2 ? 1 : -1;
+			for (let k = 1; k <= len; k++)
+				cells.add(
+					cx + (sx * side - fx) * k * CELL * 0.5,
+					y - (wide + k) * CELL,
+					cz + (sz * side - fz) * k * CELL * 0.5,
+					t,
+					seed,
+					Kind.Tendril
+				);
+		}
 	}
+	return cells.out;
+};
+
+export type EyeShape = {
+	/** The middle of the eye. */
+	at: Vec3Tuple;
+	/** Which way it looks, along the ground (any length): it is set flat, facing this way. */
+	toward: [number, number];
+};
+
+/** Cells either side of an eye's middle, and the iris's inner and outer reach, in cells. */
+export const EYE = { half: 3, iris: [2.1, 3.4], slit: 2 } as const;
+
+/**
+ * An eye of the Watcher's, flat to the way it looks: a ring of iris round a black slit. The
+ * skin turns its slit toward whoever looks, so the angle it faces (as a part of a turn) rides
+ * in the cells' `seed`.
+ */
+export const eye = ({ at, toward }: EyeShape): Cell[] => {
+	const cells = new Cells();
+	const length = Math.hypot(...toward) || 1;
+	const [nx, nz] = [toward[0] / length, toward[1] / length];
+	const facing = (Math.atan2(nz, nx) / (Math.PI * 2) + 0.5) % 1;
+	const [tx, tz] = [-nz, nx];
+	for (let i = -EYE.half; i <= EYE.half; i++)
+		for (let j = -EYE.half; j <= EYE.half; j++) {
+			const d = Math.hypot(i, j);
+			const slit = i === 0 && Math.abs(j) <= EYE.slit;
+			if (!slit && (d < EYE.iris[0] || d > EYE.iris[1])) continue;
+			cells.add(
+				at[0] + tx * i * CELL,
+				at[1] + j * CELL,
+				at[2] + tz * i * CELL,
+				slit ? 1 : 0,
+				facing,
+				Kind.Eye
+			);
+		}
 	return cells.out;
 };
 

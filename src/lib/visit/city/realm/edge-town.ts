@@ -18,6 +18,9 @@ export const EDGE_FRAME = GRID.frame;
 /** Where a world point is on this grid: `[u, s]`. */
 export const onEdge = GRID.on;
 
+/** How far the stand is stepped back from the row's front, so all the bays fit the lens on a phone. */
+const STAND_BACK = 40;
+
 /**
  * Its measures: the floor (the feet's ground), the tower's front (the wall the bays are set
  * against, where the spire's was), how far it runs north to south and back, and how high; the
@@ -34,7 +37,7 @@ export const EDGE = {
 	tower: { s0: -27, s1: 27, depth: 45, storeys: 15, setback: 11 },
 	row: { front: 6, s0: 33, s1: 84, depth: 24 },
 	/** The deck: before the row's front (the stand is on it) and north to the rock, on piles. */
-	deck: { top: 5.6, piles: -8, before: 16, s0: -14 }
+	deck: { top: 5.6, piles: -8, before: 16 + STAND_BACK, s0: -14 }
 } as const;
 
 /** The tower the bays hang on, and the row to its south, no two neighbours the same height. */
@@ -74,7 +77,7 @@ const lamps = (blocks: Blocks) =>
 	lampsBefore(blocks, EDGE_BUILDINGS.slice(1), EDGE.row.front, EDGE.floor);
 
 /** Where you stand at the Edge: on the deck before the south row, looking north at the tower. */
-export const EDGE_STAND = EDGE_FRAME.at([EDGE.row.front - 10, EDGE.floor, 36]);
+export const EDGE_STAND = EDGE_FRAME.at([EDGE.row.front - 10 - STAND_BACK, EDGE.floor, 36]);
 
 /** Every cube of the Edge, on its own grid. */
 export const edgeBlocks = (): Block[] => {

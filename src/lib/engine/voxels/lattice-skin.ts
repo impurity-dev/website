@@ -108,6 +108,8 @@ export class LatticeSkin {
 				{ name: 'power', type: 'f32', defaultValue: 1 },
 				{ name: 'chaos', type: 'f32', defaultValue: 0 },
 				{ name: 'chaosPush', type: 'f32', defaultValue: 0 },
+				// how hard the hunt closes (0..1): the tendrils brighten along their length, in light only
+				{ name: 'menace', type: 'f32', defaultValue: 0 },
 				{ name: 'chaosFocus', type: 'vec3<f32>', defaultValue: [0, 0, 0] },
 				{ name: 'ceiling', type: 'f32', defaultValue: ceiling },
 				{ name: 'accent', type: 'vec4<f32>', defaultValue: [...accent, 1] },
@@ -314,6 +316,9 @@ export class LatticeSkin {
 
 	/** Holds its mouths still, for when less motion is asked for. */
 	holdStill = () => setShaderFloat(this.material, 'gnash', 0);
+
+	/** How hard the hunt closes, 0 (patrol) to 1: the skin's tendrils turn toward you in light. */
+	setMenace = (menace: number) => setShaderFloat(this.material, 'menace', menace);
 
 	setPower = (power: number) => setShaderFloat(this.material, 'power', power);
 

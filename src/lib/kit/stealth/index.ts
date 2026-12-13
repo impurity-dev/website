@@ -7,5 +7,6 @@ export {
 	SWEEP_PERIOD,
 	Sweep,
 	type Sight,
+	type Timing,
 	sightAt
 } from './sweep';

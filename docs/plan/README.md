@@ -14,7 +14,12 @@ flowchart LR
 
 ## Rules
 
-- The state is `status:` in the front matter, nothing else. After changing it run `pnpm plans`
+- Every plan not yet done has a `priority:` (1 is next; no two share a number; never ahead of a plan
+  it `needs`). The board's **Queue** lists them in that order: what is next is the lowest number
+  not blocked. Insert a plan by renumbering, then run `pnpm plans`; the owner sets the order.
+- An open plan's file is `NN-slug.md` (`03-ward-views.md`), NN its priority; `pnpm plans` renames
+  the files and the links to them. `needs:` names the slug without the number. Done plans lose it.
+- The state is `status:` in the front matter. After changing it run `pnpm plans`
   (rewrites the board in `PLAN.md`); `pnpm plans:check` and `pnpm test` fail on a broken file or a
   stale board.
 - `todo` means the file is ready to implement, not that it is a wish: if the Spec cannot be
@@ -33,6 +38,7 @@ flowchart LR
 ```markdown
 ---
 status: todo
+priority: 12 # where it sits in the queue
 summary: One line for the board.
 needs: [other-slug] # optional: plans that must be done first
 feature: features/city.md # optional: the doc that explains it once built

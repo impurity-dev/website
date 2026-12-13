@@ -3,22 +3,16 @@
 #include<voxel>
 
 const TAU: f32 = 6.2831853;
-const SOCKET: f32 = 0.74;
-
-/** Half-height of the opening between the lids at `x`, for an eye opened `lid` (0..1). */
-fn lidChord(x: f32, lid: f32) -> f32 {
-    return lid * sqrt(max(SOCKET * SOCKET - x * x, 0.0)) * 1.04;
-}
-
 fn turn(v: vec2<f32>, angle: f32) -> vec2<f32> {
     let c = cos(angle);
     let s = sin(angle);
     return vec2<f32>(v.x * c - v.y * s, v.x * s + v.y * c);
 }
 
-// The Watcher: a voxel eye held in whatever space it is looking from. Instance
-// translation is in eye radii; world0.w = part, world1.w = random seed.
-// Parts: 0 ring, 1 socket, 2 iris, 3 pupil, 4 lid, 5 tendril. Its search beam is real light
+// The Watcher's face (`engine/voxels/maw.ts`), a voxel one held in whatever space it is looking
+// from: rings of fangs round a throat, an eye in it. Instance translation is in face radii;
+// world0.w = part, world1.w = random seed.
+// Parts: 0 fang, 1 lip, 2 contour, 3 iris, 4 slit, 5 root. Its search beam is real light
 // (see the beam shader).
 @vertex
 fn mainVertex(input: VertexInput) -> VertexOutput {
@@ -40,23 +34,19 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     var corner = input.position;
 
     if (part == 0) {
-        // two rings turning against each other
-        let outer = step(0.88, length(local.xy));
-        local = vec3<f32>(turn(local.xy, time * mix(-0.35, 0.2, outer)), local.z);
+        // the jaws part as the lid opens and close as it shuts: the teeth slide along their length
+        local = vec3<f32>(local.xy * (1.0 + 0.16 * (lid - 0.5)), local.z);
+        // how far down its tooth this cube is (0 root .. 1 point): `maw.ts` lays it in z
+        data = clamp(m[3].z / 0.04, 0.0, 1.0);
     }
-    if (part == 2 || part == 3) {
+    if (part == 3 || part == 4) {
+        // the eye wanders inside the throat, and the slit narrows as it stares
         local.x += shaderUniforms.gaze.x;
         local.y += shaderUniforms.gaze.y;
-        if (part == 3) {
+        if (part == 4) {
             local.x = shaderUniforms.gaze.x + (m[3].x * shaderUniforms.pupil);
         }
-        visible = step(abs(local.y), lidChord(local.x, lid));
         data = length(m[3].xy);
-    }
-    if (part == 4) {
-        let opening = lidChord(local.x, lid);
-        visible = step(opening, abs(local.y)) * step(lid, 0.985);
-        data = abs(local.y) - opening;
     }
     if (part == 5) {
         let reach = length(local.xy);
@@ -88,7 +78,7 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     out.vWorldPos = worldPos;
     out.vNormal = normal;
     out.vFogDistance = (shaderSystem.view * world4).z;
-    out.vData = vec4<f32>(f32(part), data, seed, atan2(m[3].y, m[3].x));
+    out.vData = vec4<f32>(f32(part), data, seed, length(m[3].xy));
     out.position = shaderSystem.viewProjection * world4;
     return out;
 }

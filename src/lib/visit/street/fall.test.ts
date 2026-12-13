@@ -10,7 +10,17 @@ import { ShaderManager } from '$lib/engine/shaders/manager';
 import { Material } from '$lib/engine/voxels/town';
 import {
 	attackAt,
+	attackCompanions,
+	COMPANION,
+	BODIES,
+	DEBRIS,
 	FALL,
+	FALL_CLEAR,
+	FALL_LEGS,
+	FALL_BODIES,
+	fallingBodies,
+	fallingDebris,
+	legAt,
 	FALL_SECONDS,
 	fallingAt,
 	fallingFeet,
@@ -116,5 +126,61 @@ describe('the fall', () => {
 		new RiftDisc({ scene: createFakeScene() as never, shaders, at: riftAt() });
 		const options = vi.mocked(lite.createShaderMaterial).mock.calls[0][0];
 		expect(undeclaredUniforms(shaders.get('rift'), options.uniforms)).toEqual([]);
+	});
+});
+
+describe('the fall in legs', () => {
+	it('has three legs, each holding one event, in order', () => {
+		expect(FALL_LEGS.map((l) => l.quick)).toEqual([0, 1, 2]);
+		FALL_LEGS.forEach((leg, i) => {
+			expect(leg.from).toBeLessThanOrEqual(QUICK[i].at);
+			if (i) expect(leg.from).toBeGreaterThan(FALL_LEGS[i - 1].from);
+			if (i) expect(leg.from).toBeGreaterThan(QUICK[i - 1].at);
+		});
+		expect(legAt(-1)).toBeUndefined();
+		expect(legAt(FALL_SECONDS)!.id).toBe('maw');
+	});
+
+	it('spins debris the same every time, thicker each leg, never in the eyes', () => {
+		expect(fallingDebris(3)).toEqual(fallingDebris(3));
+		expect(fallingDebris(1).length).toBe(DEBRIS.perLeg[0]);
+		expect(fallingDebris(12).length).toBe(DEBRIS.perLeg[2]);
+		for (let t = 0; t < FALL_SECONDS; t += 0.25) {
+			const eyes = fallingAt(t).position;
+			for (const p of fallingDebris(t))
+				expect(gap(p.at, eyes)).toBeGreaterThanOrEqual(FALL_CLEAR - 1e-6);
+		}
+	});
+
+	it('drops the city’s cars, blocks and people into the maw, within budget, never in the eyes', () => {
+		const count = (k: string) => FALL_BODIES.filter((b) => b.kind === k).length;
+		expect(count('car')).toBe(BODIES.car);
+		expect(count('person')).toBe(BODIES.person);
+		expect(count('block')).toBe(BODIES.block);
+		let most = 0;
+		for (let t = 0; t < FALL_SECONDS + RIFT.reached; t += 0.25) {
+			const bodies = fallingBodies(t);
+			most = Math.max(most, bodies.length);
+			const eyes = fallingAt(t).position;
+			for (const b of bodies) expect(gap(b.at, eyes)).toBeGreaterThanOrEqual(FALL_CLEAR - 1e-6);
+		}
+		expect(most).toBeGreaterThan(5);
+		expect(most).toBeLessThanOrEqual(FALL_BODIES.length);
+		// swallowed: nothing falls once the maw has had it
+		expect(fallingBodies(FALL_SECONDS + 30)).toEqual([]);
+	});
+
+	it('leaves the events’ times as they were', () => {
+		expect(QUICK.map((q) => q.at)).toEqual([1.8, 6.6, 11.4]);
+	});
+
+	it('shows each attack falling beside you, then hands over where it is thrown', () => {
+		QUICK.forEach((q, i) => {
+			expect(attackCompanions(q.at - COMPANION.lead - 0.1)).toEqual([]);
+			const before = attackCompanions(q.at - 0.01);
+			expect(before).toHaveLength(1);
+			expect(gap(before[0].at, attackAt(i, q.at, undefined).at)).toBeLessThan(0.5);
+			expect(attackCompanions(q.at + 0.01)).toEqual([]);
+		});
 	});
 });

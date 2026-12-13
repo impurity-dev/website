@@ -6,37 +6,36 @@
 
 const TAU: f32 = 6.2831853;
 
+// The face as the tower's is drawn: dark cells with a lit edge, no flesh. `tint` is its light
+// (the eye's own crimson; a drone's brightens as the hunt closes).
 @fragment
 fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let time = shaderUniforms.time;
-    let n = normalize(input.vNormal);
-    let edge = edgeMask(input.vLocalPos, 0.06);
+    let edge = edgeMask(input.vLocalPos, 0.08);
     let part = i32(input.vData.x + 0.5);
-    let data = input.vData.y;
+    let reach = input.vData.w;
     let seed = input.vData.z;
-    let stone = livingStone(input.vLocalPos, n, seed, time, 0.01, 0.2);
-    var col = stone;
+    let tint = shaderUniforms.tint;
+    let dark = vec3<f32>(0.03, 0.004, 0.008);
+    var col = dark;
 
     if (part == 0) {
-        // segmented emitters, flickering in clusters as it processes
-        let segment = floor((input.vData.w / TAU + 0.5) * 28.0);
-        let lit = step(0.4, hash2(vec2<f32>(segment, floor(time * 3.0))));
-        col = stone + CRIMSON * (0.18 + lit * 1.1) * (0.6 + edge);
+        // a fang: rust at its root, bone along it, an ember point (the gum and lip are `tint`); the
+        // face's own light (dim on a patrol drone) scales it
+        let along = input.vData.y;
+        let toothLight = mix(mix(RUST, WARM_WHITE, smoothstep(0.0, 0.35, along)), EMBER, smoothstep(0.82, 1.0, along));
+        col = dark + toothLight * (0.06 + edge * 1.4) * clamp(tint.r * 1.2, 0.3, 1.2);
     } else if (part == 1) {
-        col = vec3<f32>(0.006, 0.0, 0.002) + CRIMSON * edge * 0.03;
+        col = dark + tint * edge * 0.6;
     } else if (part == 2) {
-        var flesh = mix(EMBER * 2.4, CRIMSON * 1.1, smoothstep(0.04, 0.32, data));
-        flesh *= 1.0 - 0.75 * smoothstep(0.25, 0.34, data);
-        col = flesh * (1.0 - edge * 0.35);
+        col = tint * 0.35;
     } else if (part == 3) {
-        col = vec3<f32>(0.0);
+        col = mix(vec3<f32>(1.0, 0.32, 0.06), tint, 0.3) * (0.4 + edge * 1.2);
     } else if (part == 4) {
-        // the seam where the lids part burns
-        let seam = 1.0 - smoothstep(0.02, 0.14, data);
-        col = stone + CRIMSON * (seam * 0.9 + edge * 0.1);
+        col = vec3<f32>(0.0) + tint * edge * 0.5;
     } else {
-        let pulse = heartbeat(time * 1.2 - data * 0.9);
-        col = stone + CRIMSON * (edge * 0.12 + pulse * step(0.6, seed) * 0.5);
+        let pulse = heartbeat(time * 1.2 - input.vData.y * 0.9);
+        col = dark + tint * (edge * 0.35 + pulse * step(0.6, seed) * 0.4);
     }
 
     col = applyFogScaled(col, input.vFogDistance, 0.18);

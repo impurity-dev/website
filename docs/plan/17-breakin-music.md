@@ -1,5 +1,6 @@
 ---
 status: todo
+priority: 17
 summary: The break-in plays a drum and bass, hacking track.
 needs: [sound-pass]
 feature: features/sound-and-mood.md

@@ -17,7 +17,7 @@ import { doorMouth, portalCells } from './portals';
 import { Mesh, secondsFor as secondsAt, type Leg } from '$lib/kit/waypoints';
 import { TOWNS, townPoints } from './towns';
 import { BRIDGE_STAND } from './bridge-town';
-import { CANAL_STAND } from './canal-town';
+import { CANAL_LOOK, CANAL_STAND } from './canal-town';
 import { EDGE_STAND } from './edge-town';
 import { LEDGER_STAND } from './ledger-town';
 import { MARKET_STAND } from './market-town';
@@ -179,15 +179,16 @@ const slug = (text: string) =>
 /**
  * Where you look from the stand of a ward in the street's voxel look (`towns.ts`), its spire
  * gone: the harbour down its quay to the Edge and its door; the Edge from its deck north to its
- * tower, the bays on its front and the Registry's door.
+ * tower, the bays on its front and the Registry's door. The Edge and Cache Market look at the middle of
+ * their bays, so that all of them are in frame on a phone (`towns.test.ts`).
  */
 export const TOWN_LOOKS: Partial<Record<WardId, Vec3Tuple>> = {
 	harbour: [-444, 30, -6],
-	edge: [-428, 40, -17],
+	edge: [-428, 32, 0],
 	'service-row': [-228, 40, -17],
-	'cache-market': [-28, 40, -17],
+	'cache-market': [-28, 22, 0],
 	'ledger-quarter': [172, 40, -17],
-	canals: [172, 40, -159],
+	canals: CANAL_LOOK,
 	'derived-yards': [372, 40, -193],
 	bridgehead: [372, 36, -17],
 	tower: [-234, 60, 176],

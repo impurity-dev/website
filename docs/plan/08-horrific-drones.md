@@ -1,5 +1,6 @@
 ---
 status: todo
+priority: 8
 summary: The Watcher's drones become more horrific, keeping their beams and patrols.
 feature: features/watcher.md
 ---

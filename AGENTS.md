@@ -28,6 +28,8 @@ Start at `docs/README.md`.
   `inprogress`, `reviewing`, `done`) in its front matter. A plan is executable: spec, tasks, verify,
   review. Move its state as work moves and run `pnpm plans` (see `docs/plan/README.md`).
   `docs/DESIGN.md` is the design that binds.
+- **Do a whole plan, then hand it over for review** (owner, 2026-12-12): no stopping per task. If you
+  must pause, say what is done and what is left.
 - **Never drop, swap or postpone a plan item without asking the owner.**
 
 ## Commands

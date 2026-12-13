@@ -1,5 +1,6 @@
 ---
 status: todo
+priority: 15
 summary: Four more things in the city that mean something in the system: hot key, dead letters, terms and leases, leader change.
 feature: features/city-system.md
 ---

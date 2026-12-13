@@ -24,11 +24,31 @@ fn gaze(time: f32) -> vec2<f32> {
     return look * vec2<f32>(0.5, 0.34) + tremor;
 }
 
+// The Watcher's maw, as `engine/voxels/maw.ts` defines it (`MAW`, mirrored here and tested):
+// rings of fangs rooted at `out`, reaching toward `in`, this many to a ring.
+const MAW_WIDE: f32 = 0.35;
+const MAW_THROAT: f32 = 0.34;
+const MAW_IRIS: f32 = 0.2;
+fn mawRing(i: i32) -> vec3<f32> {
+    if (i == 0) { return vec3<f32>(1.0, 0.72, 16.0); }
+    if (i == 1) { return vec3<f32>(0.72, 0.5, 12.0); }
+    return vec3<f32>(0.5, 0.34, 9.0);
+}
+
+/** How far in a ring's tooth reaches at `turns` round (0..1), with the jaws `shut` (0 wide .. 1 shut). */
+fn fangTip(i: i32, turns: f32, shut: f32) -> f32 {
+    let ring = mawRing(i);
+    let k = (turns + f32(i) / (ring.z * 3.0)) * ring.z;
+    let tooth = 1.0 - abs(fract(k) * 2.0 - 1.0);
+    return ring.x - (ring.x - ring.y) * tooth * (MAW_WIDE + (1.0 - MAW_WIDE) * shut);
+}
+
 /**
- * The face of the tower is a watching eye: concentric rings of segmented emitters
- * counter-rotating at different speeds, flickering in clusters as they process and
- * swept by a slow radar arm, around a round socket in which a slit-pupilled iris darts
- * about. `rose` = (facade x, centre y, centre z, radius); `uv` = (z, y) on the facade.
+ * The face of the tower is the Watcher's maw: three rings of hard-edged fangs round a dark
+ * throat with an eye set in it as its pupil. Drawn as outlines on black, not as flesh: a lit
+ * edge along each tooth, thin contours in the throat, a ringed iris and its slit. The jaws part
+ * on a stare and close as the lid does. `rose` = (facade x, centre y, centre z, radius);
+ * `uv` = (z, y) on the facade.
  */
 fn opticalArray(uv: vec2<f32>, time: f32) -> vec4<f32> {
     let rose = shaderUniforms.rose;
@@ -37,58 +57,58 @@ fn opticalArray(uv: vec2<f32>, time: f32) -> vec4<f32> {
     if (r > 1.0) {
         return vec4<f32>(0.0);
     }
-    let ang = atan2(rel.y, rel.x) / TAU + 0.5;
-
-    // Segmented emitter rings.
-    let ringF = r * 5.0;
-    let band = floor(ringF);
-    let inBand = fract(ringF);
-    let ringMask = smoothstep(0.1, 0.16, inBand) * (1.0 - smoothstep(0.84, 0.9, inBand));
-    let spin = select(-1.0, 1.0, fract(band * 0.5) < 0.25) * (0.03 + band * 0.025);
-    let segments = 12.0 + band * 8.0;
-    let segA = fract(ang + time * spin) * segments;
-    let segMask = smoothstep(0.08, 0.16, fract(segA)) * (1.0 - smoothstep(0.84, 0.92, fract(segA)));
-    let cluster = hash2(vec2<f32>(floor(segA / 3.0), band + floor(time * 1.3 + band * 0.37) * 7.1));
-    let lit = select(0.12, 1.0, cluster > 0.45);
-    let sweep = smoothstep(0.88, 1.0, fract(ang - time * 0.11));
-
+    let turns = atan2(rel.y, rel.x) / TAU + 0.5;
     let lid = shaderUniforms.eyeLid;
     let stare = shaderUniforms.eyeStare;
-    var col = CRIMSON * ringMask * segMask * lit * (0.5 + sweep * 2.2) * (0.3 + 0.7 * lid);
+    let shut = 1.0 - clamp(max(stare, lid * 0.5), 0.0, 1.0);
+    let glow = 0.55 + 0.8 * stare;
+    // a slow arm of light that sweeps the teeth, as the old rings were swept
+    let sweep = smoothstep(0.85, 1.0, fract(turns - time * 0.11));
 
-    // Black socket the iris moves within.
-    let socket = 1.0 - smoothstep(0.6, 0.62, r);
-    col = mix(col, vec3<f32>(0.006, 0.0, 0.002), socket);
+    var col = vec3<f32>(0.0);
+    for (var i = 0; i < 3; i = i + 1) {
+        let ring = mawRing(i);
+        let tip = fangTip(i, turns, shut);
+        // a tooth's flank is steep: widen its line by the slope (no derivatives here: this sits in a branch)
+        let slope = (ring.x - ring.y) * (MAW_WIDE + (1.0 - MAW_WIDE) * shut) * 2.0 * ring.z;
+        let width = 0.008 + slope * 0.0012;
+        let within = step(ring.y - 0.002, r) * step(r, ring.x);
+        // the fang: dark, solid from its root to its tip, outlined in light
+        let fang = within * step(tip, r);
+        // down a tooth: 0 at its root, 1 at its point. The teeth are not the gum's colour: rust at
+        // the root, bone along them, an ember point; each ring a little darker than the last
+        let down = clamp((ring.x - r) / max(ring.x - tip, 0.001), 0.0, 1.0);
+        let toothLight = mix(mix(RUST, WARM_WHITE, smoothstep(0.0, 0.35, down)), EMBER, smoothstep(0.82, 1.0, down));
+        let sunk = 1.0 - 0.22 * f32(i);
+        col += (vec3<f32>(0.03, 0.006, 0.008) + toothLight * 0.07) * fang * sunk;
+        let edge = (1.0 - smoothstep(0.0, 1.0, abs(r - tip) / width)) * within;
+        col += toothLight * edge * glow * (0.8 + 1.6 * sweep) * 1.5 * sunk;
+        // the lip it is rooted in
+        col += CRIMSON * (1.0 - smoothstep(0.0, 0.012, abs(r - ring.x))) * 0.55 * glow;
+    }
 
-    // Round iris: smooth ember shading with a dark limbal rim.
+    // the throat: black, with a couple of thin contours so it has depth without shading
+    let throat = 1.0 - smoothstep(MAW_THROAT - 0.004, MAW_THROAT, r);
+    col = mix(col, vec3<f32>(0.004, 0.0, 0.002), throat);
+    col += CRIMSON * throat * 0.22 * (
+        (1.0 - smoothstep(0.0, 0.006, abs(r - 0.29))) + (1.0 - smoothstep(0.0, 0.006, abs(r - 0.245)))
+    );
+
+    // the eye: a ringed iris and a slit, wandering until something draws it, staring when it does
     let q = rel / rose.w;
-    // it wanders until something draws its attention, and staring at you beats both
-    let look = mix(gaze(time), shaderUniforms.eyeAim, shaderUniforms.eyeFocus);
-    let p = q - look * (1.0 - stare);
+    var look = mix(gaze(time), shaderUniforms.eyeAim, shaderUniforms.eyeFocus) * 0.4 * (1.0 - stare);
+    let reach = length(look);
+    look *= min(1.0, (MAW_THROAT - MAW_IRIS - 0.02) / max(reach, 0.0001));
+    let p = q - look;
     let d = length(p);
-    let radius = 0.31 + 0.06 * stare;
-    let iris = (1.0 - smoothstep(radius - 0.015, radius, d)) * socket;
-    var flesh = mix(EMBER * 2.2, CRIMSON * 0.9, smoothstep(0.04, radius, d));
-    flesh *= 1.0 - 0.8 * smoothstep(radius - 0.08, radius, d);
-    col = mix(col, flesh, iris);
-
-    // Vertical slit pupil that tightens and flares.
-    let open = (0.045 + 0.025 * sin(time * 0.7) * sin(time * 1.9)) * (1.0 - 0.55 * stare);
-    let slit = length(vec2<f32>(p.x / open, p.y / (radius * 0.86)));
-    col = mix(col, vec3<f32>(0.0), (1.0 - smoothstep(0.9, 1.05, slit)) * socket);
-
-    // A single wet glint.
-    col += vec3<f32>(1.0, 0.85, 0.8) * (1.0 - smoothstep(0.018, 0.04, length(p - vec2<f32>(-0.1, 0.11)))) * iris;
-
-    // Stone lids close over the socket from above and below.
-    let opening = lid * sqrt(max(0.384 - q.x * q.x, 0.0)) * 1.04;
-    let shut = step(opening, abs(q.y)) * socket * step(lid, 0.985);
-    let seam = 1.0 - smoothstep(0.015, 0.07, abs(q.y) - opening);
-    let course = 0.7 + 0.5 * hash2(floor(uv));
-    col = mix(col, vec3<f32>(0.03, 0.016, 0.022) * course + CRIMSON * seam * 0.8, shut);
-
-    // Hard bezel.
-    col += CRIMSON * smoothstep(0.94, 0.97, r) * 0.9;
+    let radius = MAW_IRIS * (1.0 + 0.1 * stare);
+    let iris = (1.0 - smoothstep(radius - 0.01, radius, d)) * throat;
+    col = mix(col, EMBER * 0.5 * (0.5 + 0.5 * glow), iris);
+    col += EMBER * 2.0 * (1.0 - smoothstep(0.0, 0.012, abs(d - radius))) * throat;
+    let open = (0.04 + 0.02 * sin(time * 0.7) * sin(time * 1.9)) * (1.0 - 0.55 * stare);
+    let slitD = length(vec2<f32>(p.x / open, p.y / (radius * 0.86)));
+    col = mix(col, vec3<f32>(0.0), (1.0 - smoothstep(0.9, 1.05, slitD)) * iris);
+    col += CRIMSON * 1.4 * (1.0 - smoothstep(0.0, 0.18, abs(slitD - 1.05))) * iris * glow;
     return vec4<f32>(col, 1.0);
 }
 

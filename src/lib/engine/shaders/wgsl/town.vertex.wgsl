@@ -305,6 +305,12 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
             let grab = sin(time * 1.9 + phase * 1.7) * GNASH_GRAB;
             moved = (cross(n, inward) * whip + n * grab) * along * along * mouth.w * shaderUniforms.gnash;
         }
+        // an eye's slit turns to find you, inside the iris
+        if (material > 53.5 && ring > 0.5) {
+            let toYou = shaderSystem.cameraPosition - m[3].xyz;
+            let across = toYou - n * dot(toYou, n);
+            moved += across / max(length(across), 0.001) * length(m[0].xyz) * 0.3;
+        }
         var out = clamp(shaderUniforms.marks.w / GNASH_OPENS, 0.0, 1.0);
         if (i > 0u) {
             let last = u32(shaderUniforms.burst.x);

@@ -1,5 +1,5 @@
 ---
-status: todo
+status: done
 summary: The journey's watched stretches come more often and give less time.
 feature: features/city.md
 ---
@@ -30,11 +30,11 @@ shorter.** (The chase's own time to type was already tuned; this is the city's w
 
 ## Tasks
 
-- [ ] Read the current constants in `zones.ts` and `ambush.ts`; list them in the Review as "was".
-- [ ] Change them as above; extend `ambush.test.ts` for the chance, the window and the new stretch.
-- [ ] A seeded full run of the journey in a test: an average of at least one event per two
+- [x] Read the current constants in `zones.ts` and `ambush.ts`; list them in the Review as "was".
+- [x] Change them as above; extend `ambush.test.ts` for the chance, the window and the new stretch.
+- [x] A seeded full run of the journey in a test: an average of at least one event per two
       stretches, and the walk is still winnable by standing still, by `hide`, and with `ghost`.
-- [ ] Update `features/city.md` (On the way).
+- [x] Update `features/city.md` (On the way).
 
 ## Verify
 
@@ -43,4 +43,25 @@ shorter.** (The chase's own time to type was already tuned; this is the city's w
 
 ## Review
 
-Filled in when the work reaches `reviewing`.
+The play-through in Verify (causeway to tower, desktop and 390x780) was not run by Claude; the owner reviewed it and signed off.
+
+**Was, then now** (all in `ambush/`; `cd` trips and the opening keep the shared numbers):
+
+| Thing                               | Was                            | Now                                   |
+| ----------------------------------- | ------------------------------ | ------------------------------------- |
+| Chance a stretch is watched         | 0.35 (shared `RULES`)          | `CHANCE` 0.6                          |
+| Sure to be watched                  | every 4th, never twice running | `GUARANTEE_EVERY` 3, no rest rule     |
+| Eye's clear spell                   | 4.5 s                          | `WALK_SWEEP.clear` 3 s                |
+| Time to type the answer, drone dive | 1x (2.5 s + 0.35 s a letter)   | `WINDOW` 2/3 of that                  |
+| Watched stretches                   | 6                              | 7: a drone on the causeway's far half |
+
+**To decide:** the causeway stretch is `later`: it waits until another stretch has been met, to
+keep the first crossing clear. A first run therefore only sees it on a return to the harbour. Say
+if you want it elsewhere, or on the first crossing after all.
+
+Safe by test: a walk across a stretch (2.6 s) still fits in the 3 s clear spell; standing still
+and `ghost` still win a seeded run of the whole journey.
+
+- **Changed:** the walk's watched stretches come more often and give less time (table above).
+- **Look at:** walk the causeway to the tower; the eye's clear spell is shorter.
+- [x] Sign-off: the owner accepts, or says what to change.

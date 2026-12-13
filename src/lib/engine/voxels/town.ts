@@ -99,7 +99,9 @@ export const Material = {
 	/** A tooth of one: it bites. */
 	Tooth: 52,
 	/** A tentacle round one: it whips and grabs. */
-	Feeler: 53
+	Feeler: 53,
+	/** An eye of one (`visit/street/mouth.ts`): on its lip, and on its tentacles' tips. `along` 0 is the slit, 1 the iris. */
+	Eye: 54
 } as const;
 export type MaterialId = (typeof Material)[keyof typeof Material];
 

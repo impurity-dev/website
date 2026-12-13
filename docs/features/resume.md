@@ -1,6 +1,6 @@
 # The résumé page and its lab
 
-[Documents](../README.md) · Plan: [resume-lab](../plan/resume-lab.md)
+[Documents](../README.md) · Plan: [resume-lab](../plan/19-resume-lab.md)
 
 ```mermaid
 flowchart TD

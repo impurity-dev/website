@@ -9,6 +9,9 @@
  */
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { rng } from '$lib/engine/shared/rng';
+import { MAW } from '$lib/engine/voxels/maw';
+import { inWay } from './clearance';
+import { PAVED } from './layout';
 import { Blocks, Material } from '$lib/engine/voxels/town';
 
 /** A mouth: its middle on the street's grid (`[u, y, s]`), the way it faces, and how wide. */
@@ -134,12 +137,19 @@ export const GNASH = {
 	opens: 2.5
 } as const;
 
-/** Its rings, outermost first: where the teeth are rooted, how deep, how long, how thick, how many. */
-export const RINGS = [
-	{ out: 1, deep: 0, long: 0.4, thick: 0.14, teeth: 13 },
-	{ out: 0.68, deep: 0.14, long: 0.28, thick: 0.11, teeth: 10 },
-	{ out: 0.43, deep: 0.28, long: 0.18, thick: 0.08, teeth: 7 }
-] as const;
+/**
+ * Its rings, outermost first: where the teeth are rooted, how deep, how long, how thick, how many.
+ * The rings, their reach and their teeth are the Watcher's face (`MAW`), so the street's mouths and
+ * the tower's read as one creature; only the depth and thickness are the street's own.
+ */
+export const RINGS = MAW.rings.map((ring, i) => ({
+	out: ring.out,
+	deep: [0, 0.14, 0.28][i],
+	// a tooth comes in 0.85 of its length, to the ring's own inner edge when it is shut
+	long: (ring.out - ring.in) / 0.85,
+	thick: [0.14, 0.11, 0.08][i],
+	teeth: ring.teeth
+}));
 
 /** The throat behind the teeth: how wide (past the gums, so nothing shows through), and how deep, as parts of the radius. */
 export const THROAT = { radius: 1.15, deep: 0.4 } as const;
@@ -164,6 +174,16 @@ export const chompAt = (since: number) =>
 /** How far open the great mouth is, `t` seconds after the shutter gave way (0 to 1; none: not yet). */
 export const mouthOpen = (t: number | undefined) =>
 	t === undefined ? 0 : Math.min(1, Math.max(0, t / GNASH.opens));
+
+/**
+ * The eyes of a mouth: how many are set round its lip, how many cubes across each is (an odd
+ * number, so it has a middle), and how far out the lip they sit (of the radius). A tentacle's
+ * tip carries one too.
+ */
+export const EYES_OF = { lip: 5, across: 5, out: 1.16 } as const;
+
+/** How far above the pavement a tentacle's cubes stay. */
+const FEELER_FLOOR = 12;
 
 /** The tentacles round a mouth that has broken out: how many, how long and how thick (of the radius). */
 export const FEELERS = { count: 6, long: 1.7, thick: 0.16 } as const;
@@ -201,13 +221,16 @@ export const mouthBlocks = (blocks: Blocks, index: number) => {
 		out: number,
 		forward: number,
 		cube: number,
-		material: typeof Material.Gum | typeof Material.Tooth | typeof Material.Feeler,
+		material:
+			typeof Material.Gum | typeof Material.Tooth | typeof Material.Feeler | typeof Material.Eye,
 		ring: number,
 		along: number,
 		chance = random()
 	) => {
 		const [c, s] = [Math.cos(turn) * out, Math.sin(turn) * out];
 		const p = at.map((v, i) => v + a[i] * c + b[i] * s + n[i] * forward);
+		// a tentacle's tip never droops down to where people walk or the ways run
+		if (material === Material.Feeler && p[1] < PAVED + FEELER_FLOOR) return;
 		blocks.add(p[0], p[1], p[2], cube, material, seedOf(index, ring, chance), along);
 	};
 	RINGS.forEach((ring, r) => {
@@ -232,8 +255,9 @@ export const mouthBlocks = (blocks: Blocks, index: number) => {
 		// the teeth: solid fangs tapering from the gum in toward the middle and forward, gaps
 		// between them, no two alike
 		for (let i = 0; i < ring.teeth; i++) {
-			const turn = ((i + (r % 2) * 0.5 + (random() - 0.5) * 0.15) / ring.teeth) * Math.PI * 2;
-			const long = ring.long * radius * (i % 2 ? 0.7 : 1) * (0.9 + random() * 0.2);
+			// hard-edged and alike, as the face is: the rough is in the coarse cells, not in jitter
+			const turn = ((i + 0.5 + r / 3) / ring.teeth) * Math.PI * 2;
+			const long = ring.long * radius;
 			const wide = ring.thick * radius;
 			const steps = Math.ceil(long / (size * 0.7));
 			for (let k = 0; k <= steps; k++) {
@@ -263,6 +287,48 @@ export const mouthBlocks = (blocks: Blocks, index: number) => {
 		const forward = (random() - 0.5) * (out - radius) * 0.9;
 		lay(random() * Math.PI * 2, out, forward, size * (random() < 0.2 ? 2 : 1), Material.Gum, 0, 1);
 	}
+	// eyes round the lip: each a ring of iris cubes round a slit, set flat on the mouth's face
+	const watch = rng(311 + index);
+	/** An eye of cubes at `centre`, `facing` out along `n`; `up` is the way its slit runs. */
+	const eye = (turn: number, out: number, forward: number, unit: number, along: number) => {
+		const [c, s] = [Math.cos(turn), Math.sin(turn)];
+		const middle = at.map((v, i) => v + a[i] * c * out + b[i] * s * out + n[i] * forward);
+		// its slit runs along the lip, its width across it
+		const radial: Vec3Tuple = [0, 1, 2].map((i) => a[i] * c + b[i] * s) as Vec3Tuple;
+		const tangent = cross(n, radial);
+		const half = Math.floor(EYES_OF.across / 2);
+		const cubes: { p: number[]; slit: boolean }[] = [];
+		for (let i = -half; i <= half; i++)
+			for (let j = -half; j <= half; j++) {
+				const d = Math.hypot(i, j);
+				if (d > half + 0.4) continue;
+				const slit = i === 0 && Math.abs(j) <= half - 1;
+				// the lid: the outer ring dark, the iris lit, the slit black
+				if (!slit && d < half - 0.6) continue;
+				cubes.push({ p: middle.map((v, k) => v + (tangent[k] * i + radial[k] * j) * unit), slit });
+			}
+		// a tentacle's tip eye droops no lower than the tentacle does, and no eye is let into a way,
+		// however its tentacle whips
+		const sweep = along > 0 ? (GNASH.writhe + GNASH.grab) * radius : 0;
+		const near = (x: number, y: number, z: number) =>
+			[-sweep, 0, sweep].some((du) =>
+				[-sweep, 0, sweep].some((dy) =>
+					[-sweep, 0, sweep].some((ds) => inWay(x + du, y + dy, z + ds))
+				)
+			);
+		if (cubes.some(({ p }) => (along > 0 && p[1] < PAVED + FEELER_FLOOR) || near(p[0], p[1], p[2])))
+			return;
+		for (const { p, slit } of cubes) {
+			// which cube it is rides in the ring part of the seed: 0 the iris, 1 the slit; `along`
+			// is how far out on a tentacle (0 on the lip: still)
+			blocks.add(p[0], p[1], p[2], unit, Material.Eye, seedOf(index, slit ? 1 : 0, watch()), along);
+		}
+	};
+	const phase = watch() * Math.PI * 2;
+	for (let i = 0; i < EYES_OF.lip; i++) {
+		const turn = phase + (i / EYES_OF.lip) * Math.PI * 2;
+		eye(turn, radius * EYES_OF.out, size * 0.5, size * 1.1, 0);
+	}
 	if (index === 0) return;
 	// what it has broken out of is behind it: dark flesh, closing it off
 	for (let x = -radius; x <= radius; x += size * 1.4)
@@ -272,11 +338,12 @@ export const mouthBlocks = (blocks: Blocks, index: number) => {
 			lay(Math.atan2(y, x), out, -radius * 0.36, size * 1.5, Material.Gum, 2, 1);
 		}
 	// and tentacles out of its lip, curling forward and away; a whole one shares its chance, so it
-	// moves as one
+	// moves as one. Their own draws, so changing the rings never moves them
+	const feel = rng(222 + index);
 	for (let i = 0; i < FEELERS.count; i++) {
-		const turn = ((i + random() * 0.5) / FEELERS.count) * Math.PI * 2;
-		const [chance, bend] = [random(), random() - 0.5];
-		const long = FEELERS.long * radius * (0.7 + random() * 0.5);
+		const turn = ((i + feel() * 0.5) / FEELERS.count) * Math.PI * 2;
+		const [chance, bend] = [feel(), feel() - 0.5];
+		const long = FEELERS.long * radius * (0.7 + feel() * 0.5);
 		const steps = Math.ceil(long / (size * 0.6));
 		for (let k = 0; k <= steps; k++) {
 			const along = k / steps;
@@ -298,5 +365,8 @@ export const mouthBlocks = (blocks: Blocks, index: number) => {
 							chance
 						);
 		}
+		// an eye at its tip, looking back at you
+		const tip = turn + bend + Math.sin(7 + chance * 6.28) * 0.12;
+		eye(tip, radius * 1.05 + long * 0.55, long * 0.7 * Math.sin(2.2), size * 1.2, 1);
 	}
 };

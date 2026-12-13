@@ -28,11 +28,13 @@ describe('your legs', () => {
 				expect(legSeen(legPose(side, {}), armsLens(aspect), aspect)).toBe(false);
 	});
 
-	it('are never drawn standing, nor falling', () => {
+	it('are never drawn standing, but are in the fall, on either shape of view', () => {
 		const body = {};
 		expect(legShown(legPose('right', body), body, armsLens(16 / 9), 16 / 9)).toBe(false);
 		const falling = { move: { name: 'fall' as const, t: 2 } };
-		expect(legShown(legPose('right', falling), falling, armsLens(16 / 9), 16 / 9)).toBe(false);
+		for (const aspect of SIZES)
+			for (const side of ['left', 'right'] as const)
+				expect(legShown(legPose(side, falling), falling, armsLens(aspect), aspect)).toBe(true);
 	});
 
 	it.each([

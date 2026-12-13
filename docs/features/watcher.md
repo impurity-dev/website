@@ -1,7 +1,7 @@
 # The Watcher, identity, rewards and the Blackout
 
 [Documents](../README.md) · States: [machines/watcher-and-fight.md](../machines/watcher-and-fight.md) ·
-Plans: [blackout](../plan/blackout.md), [story-reveal](../plan/story-reveal.md)
+Plans: [blackout](../plan/20-blackout.md), [story-reveal](../plan/21-story-reveal.md)
 
 ## A `cd` trip
 
@@ -30,9 +30,17 @@ damage (even mid-challenge), touch devices are never challenged by a trip.
 | `watcher.ts`, `rules.ts`  | Pure rules and tuning; singleton in `store.ts`               |
 | `Hud.svelte`, `status.ts` | Alias, state, vitals, portrait (the signal is on the cursor) |
 | `eye.ts`, `eye-mood.ts`   | The eye; the hub drives its own (`hostEye`)                  |
+| `engine/voxels/maw.ts`    | The shared face: fang rings, throat, eye; tower mirrors it   |
 | `flock.ts`, `flight.ts`   | Drones in every realm; kept over `Realm.air` (`overTops`)    |
 | `fleet.ts`                | Which are down (`ps`, `kill` drops a real one and provokes)  |
 | `kit/stealth`             | The eye's round (`Sweep`)                                    |
+
+The **face** is one thing (`maw.ts`: `MAW`, `jaw`, `fangTip`, `mawCells`): the tower draws it in
+`monolith.fragment.wgsl` (numbers mirrored, tested), as outlines on black, jaws parting on a stare
+and closing with the lid. The street's mouths take its rings and teeth, the HUD/host eye (`eye.ts`) is its voxels
+(`generateEyeVoxels`, shader `watcher`), and each drone is a small one (one ring and the eye,
+`flock.ts`, same shader; its `tint` is dim crimson on patrol, bright when it hunts). Beams stay.
+The old smooth drone shader is gone. [Plan](../plan/watcher-maw.md).
 
 `WatcherOverlay.svelte` ticks it, paused during scans, arrival and the opening.
 

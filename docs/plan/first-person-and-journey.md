@@ -1,5 +1,5 @@
 ---
-status: reviewing
+status: done
 summary: First person everywhere, typed steps, the visor and quick-time events on the walk; try it end to end.
 feature: features/movement.md
 ---
@@ -41,4 +41,4 @@ name turns you to it; looking at a thing offers what to type.
 - **Look at:** the whole run from "Hack in" to a section and back; the camera on a phone.
 - Owner, 2026-12-11: "looks fine for now" covered the wards, street and train; this one's camera
   and quick-time events were not named: please confirm.
-- [ ] Sign-off: the owner accepts, or says what to change.
+- [x] Sign-off: the owner accepts, or says what to change.

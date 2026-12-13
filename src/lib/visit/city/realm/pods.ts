@@ -31,6 +31,31 @@ export const CROWNED: readonly string[] = ['ledger', 'log', 'control'];
 /** The shader tells the zones apart by this (`along`): a, b, c, and the west region. */
 export const ZONE_CODE: Record<Zone, number> = { a: 0, b: 1 / 3, c: 2 / 3, w: 1 };
 
+/**
+ * A zone is told by shape, never by colour: a, b and c wear one, two and three belts round the
+ * pod; the west region wears ribs from pole to pole.
+ */
+export const ZONE_MARK: Record<Zone, string> = { a: 'belt-1', b: 'belt-2', c: 'belt-3', w: 'ribs' };
+
+/** The zone's mark in words, for `look` and `ls`: what to tell the reader of a pod. */
+export const zoneWords = (zone: Zone): string =>
+	({
+		a: 'zone a: one belt round its middle',
+		b: 'zone b: two belts',
+		c: 'zone c: three belts',
+		w: 'the west region: ribs from pole to pole'
+	})[zone];
+
+/** Does the shell cell at (x, y, z) from the pod's centre carry its zone's mark? */
+export const marked = (zone: Zone, x: number, y: number, z: number, ry = 6.6): boolean => {
+	const belts = { a: [0], b: [-0.4, 0.4], c: [-0.6, 0, 0.6], w: [] as number[] }[zone];
+	if (belts.some((f) => Math.abs(y - f * ry) < CELL * 0.5)) return true;
+	if (zone !== 'w') return false;
+	const a = Math.atan2(z, x);
+	const rib = (((a / (Math.PI / 2)) % 1) + 1) % 1;
+	return Math.min(rib, 1 - rib) < 0.07;
+};
+
 /** The seed that tells the shader which machine's state to read. */
 export const seedOfPod = (index: number) => (index + 0.5) / POD_SLOTS;
 
@@ -55,6 +80,9 @@ export const podCells = (b: Building): Cell[] => {
 				const d = Math.hypot(x / rx, (y / ry) * drop, z / rz);
 				if (d > 1.02) continue;
 				if (d > 1 - CELL / 5.2) cells.add(cx + x, cy + y, cz + z, zone, seed, Kind.Pod);
+				// the zone's mark stands proud of the shell
+				else if (d > 1 - CELL / 2.2 && marked(b.zone, x, y, z, ry))
+					cells.add(cx + x * 1.12, cy + y, cz + z * 1.12, zone, seed, Kind.Pod);
 				else if (d < 0.38) cells.add(cx + x, cy + y, cz + z, zone, seed, Kind.PodCore);
 			}
 	// the stalk that holds it to the spire

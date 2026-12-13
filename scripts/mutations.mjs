@@ -67,6 +67,13 @@ export const MUTATIONS = [
 		tests: ['src/lib/visit/city/realm/metropolis', 'src/lib/visit/city/realm/towns']
 	},
 	{
+		name: 'a pod is lit in a failure-domain blue again',
+		file: 'src/lib/engine/shaders/wgsl/pods.fragment.wgsl',
+		find: 'return WARM_WHITE;',
+		replace: 'return vec3<f32>(0.1, 0.62, 1.0);',
+		tests: ['src/lib/engine/shaders/palette']
+	},
+	{
 		name: 'the Yards have no cranes',
 		file: 'src/lib/visit/city/realm/yard-town.ts',
 		find: '\tcranes(blocks);\n',
@@ -683,6 +690,20 @@ export const MUTATIONS = [
 		file: 'src/lib/visit/street/fall.ts',
 		find: "(outcome ? t < end + (outcome.how === 'dodge' ? 0.8 : 0.25) : t < end + 0.25)",
 		replace: 'true',
+		tests: ['src/lib/visit/street/fall']
+	},
+	{
+		name: 'debris spins down through the eyes',
+		file: 'src/lib/visit/street/fall.ts',
+		find: 'if (far >= FALL_CLEAR) return at;',
+		replace: 'return at;',
+		tests: ['src/lib/visit/street/fall']
+	},
+	{
+		name: 'the city’s bodies never reach the maw',
+		file: 'src/lib/visit/street/fall.ts',
+		find: 'if (k < 0 || k >= 1) return undefined;',
+		replace: 'if (k < 0) return undefined;',
 		tests: ['src/lib/visit/street/fall']
 	},
 	{
@@ -2915,6 +2936,20 @@ export const MUTATIONS = [
 		tests: ['src/lib/visit/city/realm/streets']
 	},
 	{
+		name: 'the Edge stand is not stepped back, so its bays fall out of frame',
+		file: 'src/lib/visit/city/realm/edge-town.ts',
+		find: 'const STAND_BACK = 40;',
+		replace: 'const STAND_BACK = 0;',
+		tests: ['src/lib/visit/city/realm/towns']
+	},
+	{
+		name: 'the Canals stand is not stepped back, so its channels fall out of frame',
+		file: 'src/lib/visit/city/realm/canal-town.ts',
+		find: 'const STAND_BACK = 40;',
+		replace: 'const STAND_BACK = 0;',
+		tests: ['src/lib/visit/city/realm/towns']
+	},
+	{
 		name: 'an ambush is sprung in the safe spell',
 		file: 'src/lib/kit/watcher/watcher.ts',
 		find: 'if (ghost || traced || encounter || this.grace > 0) return false;',
@@ -2966,8 +3001,8 @@ export const MUTATIONS = [
 	{
 		name: 'a stretch is noticed from a ride',
 		file: 'src/lib/visit/city/ambush/ambush.ts',
-		find: '!this.moving() ||\n\t\t\t\tthis.walker.riding',
-		replace: '!this.moving()',
+		find: 'this.walker.riding ||',
+		replace: 'false ||',
 		tests: ['src/lib/visit/city/ambush']
 	},
 	{
@@ -2987,8 +3022,22 @@ export const MUTATIONS = [
 	{
 		name: 'every stretch is always watched',
 		file: 'src/lib/visit/city/ambush/ambush.ts',
-		find: 'const watched = since === undefined || shouldIntercept(since, this.random);',
-		replace: 'const watched = true;',
+		find: 'const isWatched = watched(since, this.random);',
+		replace: 'const isWatched = true;',
+		tests: ['src/lib/visit/city/ambush']
+	},
+	{
+		name: 'the first crossing of the causeway is watched',
+		file: 'src/lib/visit/city/ambush/ambush.ts',
+		find: '(candidate.later && this.met.size === 0)',
+		replace: 'false',
+		tests: ['src/lib/visit/city/ambush']
+	},
+	{
+		name: 'the ambush answer window is the usual one',
+		file: 'src/lib/visit/city/ambush/ambush.ts',
+		find: 'export const WINDOW = 2 / 3;',
+		replace: 'export const WINDOW = 1;',
 		tests: ['src/lib/visit/city/ambush']
 	},
 	{
@@ -5244,5 +5293,26 @@ export const MUTATIONS = [
 		find: 'const k = gesture.into * (1 - Math.min(1, going * 3));',
 		replace: 'const k = 0;',
 		tests: ['src/lib/visit/street/crowd']
+	},
+	{
+		name: 'the tower’s face closes its jaws as the lid opens, not as it shuts',
+		file: 'src/lib/engine/shaders/wgsl/monolith.fragment.wgsl',
+		find: 'let shut = 1.0 - clamp(max(stare, lid * 0.5), 0.0, 1.0);',
+		replace: 'let shut = clamp(max(stare, lid * 0.5), 0.0, 1.0);',
+		tests: ['src/lib/engine/shaders/manager']
+	},
+	{
+		name: 'a tendril’s hook curls up instead of down',
+		file: 'src/lib/engine/voxels/lattice.ts',
+		find: 'y -= CELL * HOOK_DROP * u * u;',
+		replace: 'y += CELL * HOOK_DROP * u * u;',
+		tests: ['src/lib/engine/voxels/lattice']
+	},
+	{
+		name: 'the tentacles of a mouth droop to where people walk',
+		file: 'src/lib/visit/street/mouth.ts',
+		find: 'if (material === Material.Feeler && p[1] < PAVED + FEELER_FLOOR) return;',
+		replace: '',
+		tests: ['src/lib/visit/street/mouth', 'src/lib/visit/street/crowd']
 	}
 ];

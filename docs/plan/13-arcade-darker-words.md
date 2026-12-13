@@ -1,5 +1,6 @@
 ---
 status: todo
+priority: 13
 summary: FOUR NINES' words turn darker, toward the chase's horror.
 feature: features/arcade.md
 ---

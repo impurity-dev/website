@@ -1,5 +1,5 @@
 ---
-status: reviewing
+status: done
 summary: A cooler visor with your status (signal, alias) built into its top right.
 feature: features/movement.md
 ---
@@ -102,4 +102,4 @@ flowchart LR
 - Checked: `gauge.test.ts` (4), the full test run, lint, `pnpm check`; captured the city at both
   sizes with the terminal open. **Not captured:** the right ring in an event, the collapsed
   terminal, the red low-signal state.
-- [ ] Sign-off: the owner accepts, or says what to change.
+- [x] Sign-off: the owner accepts, or says what to change.

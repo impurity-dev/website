@@ -1,5 +1,6 @@
 ---
 status: todo
+priority: 21
 summary: The ending: the Watcher is Tyler, who hands the recruiter his résumé.
 needs: [blackout]
 feature: features/watcher.md

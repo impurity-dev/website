@@ -102,3 +102,37 @@ export const level = (eye: Vec3Tuple, to: Vec3Tuple): Pose => {
 	const { yaw, pitch, reach } = bearing({ position: eye, target: to });
 	return looking(eye, yaw, Math.max(CRANE.down, Math.min(CRANE.up, pitch)), reach);
 };
+
+/**
+ * Whether every one of `points` is on screen from `pose`: inside the view `fov` (up and down, in
+ * radians) wide as the screen is (`aspect`, width over height), and in front of the eye.
+ */
+export const inFrame = (
+	{ position, target }: Pose,
+	fov: number,
+	aspect: number,
+	points: readonly Vec3Tuple[]
+) => {
+	const [fx, fy, fz] = [target[0] - position[0], target[1] - position[1], target[2] - position[2]];
+	const reach = Math.hypot(fx, fy, fz) || 1;
+	const forward = [fx / reach, fy / reach, fz / reach];
+	// right is forward turned a quarter round the vertical; up completes the three
+	const flat = Math.hypot(forward[0], forward[2]) || 1;
+	const right = [-forward[2] / flat, 0, forward[0] / flat];
+	const up = [
+		right[1] * forward[2] - right[2] * forward[1],
+		right[2] * forward[0] - right[0] * forward[2],
+		right[0] * forward[1] - right[1] * forward[0]
+	];
+	const tall = Math.tan(fov / 2);
+	const wide = tall * aspect;
+	const dot = (a: readonly number[], b: readonly number[]) =>
+		a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+	return points.every((p) => {
+		const d = [p[0] - position[0], p[1] - position[1], p[2] - position[2]];
+		const depth = dot(d, forward);
+		return (
+			depth > 0 && Math.abs(dot(d, right)) <= wide * depth && Math.abs(dot(d, up)) <= tall * depth
+		);
+	});
+};

@@ -1,5 +1,5 @@
 ---
-status: reviewing
+status: done
 summary: Voxel arms, the wrist deck, legs and parkour, and seven chase legs with fights; four phases built.
 feature: features/wrist.md
 ---
@@ -55,4 +55,4 @@ flowchart LR
 - Open question: the gantry's slide was dropped (nothing low stands there). Put something there to
   slide under, or leave it?
 - Owner, 2026-12-10: arms great; phases 1 to 4 each passed their checkpoint.
-- [ ] Sign-off: the owner accepts, or says what to change.
+- [x] Sign-off: the owner accepts, or says what to change.

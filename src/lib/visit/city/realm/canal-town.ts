@@ -14,6 +14,9 @@ import { bayFront, deck, footbridge, hangBays, lampsBefore, wardGrid } from './w
 const GRID = wardGrid('canals');
 export const CANAL_FRAME = GRID.frame;
 
+/** How far the stand is stepped back from the wharves' front, so both channels' mouths fit a phone. */
+const STAND_BACK = 40;
+
 /**
  * Its measures, as the other wards'. `wharves` are the runs along `s` that stand on decks,
  * nearest the pumping house first: what lies between two of them is a channel.
@@ -28,7 +31,7 @@ export const CANAL = {
 		{ s0: -84, s1: -63, storeys: 4 },
 		{ s0: -114, s1: -93, storeys: 2 }
 	],
-	deck: { top: 5.6, piles: -8, before: 16 }
+	deck: { top: 5.6, piles: -8, before: 16 + STAND_BACK }
 } as const;
 
 /** The pumping house the bays hang on, and the wharf houses. */
@@ -101,8 +104,21 @@ const brackets = (blocks: Blocks) => hangBays(blocks, 'canals', CANAL.front, CAN
 const lamps = (blocks: Blocks) =>
 	lampsBefore(blocks, CANAL_BUILDINGS.slice(1), CANAL.row.front, CANAL.floor);
 
-/** Where you stand: on the first wharf, looking along `+z` at the pumping house. */
-export const CANAL_STAND = CANAL_FRAME.at([CANAL.row.front - 10, CANAL.floor, -36]);
+/** Where you stand: out on the first wharf's deck, looking down `-z` at the channels' mouths. */
+export const CANAL_STAND = CANAL_FRAME.at([CANAL.row.front - 10 - STAND_BACK, CANAL.floor, -33]);
+
+/** What you look at: between the two channels, their mouths either side and the footbridges over. */
+export const CANAL_LOOK = CANAL_FRAME.at([CANAL.row.front + 2, CANAL.floor + STOREY + 2, -78]);
+
+/** The open water of both channels, from the deck's edge to the footbridges: the corners of it. */
+export const channelCorners = () =>
+	CANAL.wharves
+		.slice(1)
+		.flatMap((w, i) =>
+			[CANAL.row.front - 16, CANAL.row.front + 11].flatMap((u) =>
+				[w.s1, CANAL.wharves[i].s0].map((s) => CANAL_FRAME.at([u, CANAL.floor, s]))
+			)
+		);
 
 /** Every cube of the Canals, on its own grid. */
 export const canalBlocks = (): Block[] => {

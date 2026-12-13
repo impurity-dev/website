@@ -12,8 +12,8 @@
  */
 import { Machine } from '$lib/core/machine';
 import { exposure } from '$lib/visit/city/realm';
-import { Sweep, type Sight } from '$lib/kit/stealth';
-import { shouldIntercept, type Ambush as Challenge } from '$lib/kit/watcher';
+import { Sweep, SWEEP, type Sight, type Timing } from '$lib/kit/stealth';
+import type { Ambush as Challenge } from '$lib/kit/watcher';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import { zones as theZones, type Hunter, type Zone } from './zones';
 
@@ -21,6 +21,23 @@ import { zones as theZones, type Hunter, type Zone } from './zones';
 export const APPROACH = 34;
 /** How far past that again you must be before the same stretch can be watched afresh. */
 const AWAY = 6;
+/*
+ * How hard the walk is. Was (shared with `cd` trips): chance 0.35, sure every 4th, never twice
+ * running, eye clear for 4.5 s, answer time and drone dive warning 1x the phrase's time.
+ */
+/** Chance that a stretch is watched, after the first of each hunter (always met). */
+export const CHANCE = 0.6;
+/** A stretch is always watched if the previous `GUARANTEE_EVERY - 1` were not. */
+export const GUARANTEE_EVERY = 3;
+/** The eye's round on the walk: the clear spell cut by a third (was 4.5 s). */
+export const WALK_SWEEP: Timing = { ...SWEEP, clear: 3 };
+/** Share of the usual time to type the answer, and the drone's dive warning (was 1). */
+export const WINDOW = 2 / 3;
+
+/** Whether the stretch after `since` unwatched ones is watched; undefined is the first of its hunter. */
+export const watched = (since: number | undefined, random: () => number) =>
+	since === undefined || since >= GUARANTEE_EVERY - 1 || random() < CHANCE;
+
 /** Seconds of reeling after a drone has had you. */
 export const STUMBLE = 1.6;
 /** Seconds without moving before you count as standing still. */
@@ -118,7 +135,7 @@ export type AmbushOptions = {
 /** The watched stretches of the city, as the visitor walks into them: a machine, and what it shows. */
 export class Ambushes {
 	readonly machine: Machine<State, Input>;
-	private readonly sweep = new Sweep();
+	private readonly sweep = new Sweep(WALK_SWEEP);
 	/** The stretch in hand. */
 	private current: Zone | undefined;
 	/** Stretches looked over and found quiet, or already dealt with, until you are well away. */
@@ -324,13 +341,15 @@ export class Ambushes {
 				away > APPROACH ||
 				this.spent.has(candidate.id) ||
 				!this.moving() ||
-				this.walker.riding
+				this.walker.riding ||
+				// the first crossing is clear: a held-back stretch waits until another has been met
+				(candidate.later && this.met.size === 0)
 			)
 				continue;
 			const since = this.met.get(candidate.hunter);
-			const watched = since === undefined || shouldIntercept(since, this.random);
-			this.met.set(candidate.hunter, watched ? 0 : since! + 1);
-			if (!watched) {
+			const isWatched = watched(since, this.random);
+			this.met.set(candidate.hunter, isWatched ? 0 : since! + 1);
+			if (!isWatched) {
 				this.spent.add(candidate.id);
 				continue;
 			}
@@ -355,7 +374,8 @@ export class Ambushes {
 			source: zone.hunter,
 			phrases: eye ? EYE_PHRASES : DRONE_PHRASES,
 			also: !eye && zone.cover ? ['hide', 'skip'] : ['skip'],
-			timed: !this.reduced()
+			timed: !this.reduced(),
+			window: WINDOW
 		});
 		if (!raised) return;
 		this.host.hold(true);

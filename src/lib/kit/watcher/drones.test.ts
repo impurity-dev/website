@@ -88,7 +88,7 @@ describe('DroneFlock', () => {
 		vi.mocked(createShaderMaterial).mockClear();
 		const { shaders } = setup();
 		for (const [options] of vi.mocked(createShaderMaterial).mock.calls) {
-			const name = options.name!.includes('beam') ? 'beam' : 'drone';
+			const name = options.name!.includes('beam') ? 'beam' : 'watcher';
 			expect(undeclaredUniforms(shaders.get(name), options.uniforms)).toEqual([]);
 		}
 	});
@@ -114,7 +114,7 @@ describe('DroneFlock', () => {
 		const heights = () =>
 			vi
 				.mocked(setShaderVector3)
-				.mock.calls.filter(([, name]) => name === 'centre')
+				.mock.calls.filter(([, name]) => name === 'eyeCentre')
 				.map(([, , at]) => (at as unknown as number[])[1]);
 		vi.mocked(setShaderVector3).mockClear();
 		for (let t = 0; t < 3; t += 0.1) flock.update(0.1, { patrol, snapshot: undefined, view, air });

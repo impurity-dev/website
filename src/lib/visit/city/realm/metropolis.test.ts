@@ -30,10 +30,12 @@ import { createAvatar } from './avatar';
 vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
 
 describe('what the lattice grows between the wards', () => {
-	it('is only tendrils, from every ward but the harbour to its neighbours, on the grid', () => {
+	it('is only tendrils and the eyes on them, from every ward but the harbour to its neighbours, on the grid', () => {
 		const cells = latticeCells();
 		expect(cells.length).toBeGreaterThan(500);
-		expect(cells.filter((c) => c.kind !== Kind.Tendril)).toEqual([]);
+		expect(cells.filter((c) => c.kind !== Kind.Tendril && c.kind !== Kind.Eye)).toEqual([]);
+		// one eye over the tip of each reach
+		expect(cells.some((c) => c.kind === Kind.Eye)).toBe(true);
 		expect([...LATTICE_WARDS].sort()).toEqual(
 			PLACES.map((p) => p.id)
 				.filter((id) => id !== 'harbour')

@@ -92,7 +92,17 @@ import {
 	YOUR_DOOR
 } from './train';
 import { STREET_SITE } from '$lib/kit/atlas';
-import { attackAt, QUICK, riftAt, type Outcome } from './fall';
+import {
+	attackAt,
+	attackCompanions,
+	fallingBodies,
+	fallingDebris,
+	legAt,
+	QUICK,
+	riftAt,
+	type Outcome
+} from './fall';
+import { FallDebris } from '$lib/engine/effects/debris';
 import { RiftDisc, riftForm, riftOpen } from './rift';
 import type { Mood } from '$lib/engine/effects/turn';
 import { standAt } from './stands';
@@ -201,6 +211,8 @@ export class StreetSet {
 	/** The people aboard your train, and its windows' glass. */
 	private readonly passengers: FigureSwarm;
 	private readonly glass: PaneGlass;
+	/** The voxels spinning down round you in the fall, and the city's cars, people and blocks falling with you. */
+	private readonly debris: FallDebris;
 	/** The arcade's two doors, of the same glass. */
 	private readonly doorGlass: PaneGlass;
 	private readonly doorData = new Float32Array(2 * 16);
@@ -415,6 +427,8 @@ export class StreetSet {
 		this.glass = new PaneGlass({ scene, shaders, name: 'train-glass', count: this.panes.length });
 		this.doorGlass = new PaneGlass({ scene, shaders, name: 'arcade-glass', count: 2 });
 		this.disposable.add(this.doorGlass);
+		this.debris = new FallDebris(scene, shaders, 170);
+		this.disposable.add(this.debris);
 		this.holograms = new Holograms({
 			scene,
 			shaders,
@@ -801,6 +815,17 @@ export class StreetSet {
 		return { lash, hurl };
 	};
 
+	/**
+	 * The fall's stream: the swirl round you (its motion frozen under reduced motion) and
+	 * the city's bodies falling with you; nothing outside the fall.
+	 */
+	private fallStream = () => {
+		const t = this.falling;
+		if (t === undefined) return this.debris.place([]);
+		const frozen = this.steadyLight ? (legAt(t)?.from ?? 0) : t;
+		this.debris.place([...fallingDebris(t, frozen), ...fallingBodies(t), ...attackCompanions(t)]);
+	};
+
 	/** Its lamps, as they are now, round the eyes. */
 	private light = () => {
 		const eye = streetPoint(this.along, this.aside, FLOOR + 8);
@@ -1019,6 +1044,7 @@ export class StreetSet {
 			this.falls.slice(1).map((f) => f ?? -1),
 			this.line
 		);
+		this.fallStream();
 		const { lash, hurl } = this.attacks();
 		this.skin.setStrike(lash, hurl, this.train.doors);
 		this.slideDoors(dt);

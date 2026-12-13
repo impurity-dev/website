@@ -1,4 +1,5 @@
 #include<voxel-varyings>
+#include<palette>
 #include<fog>
 #include<hash>
 
@@ -13,13 +14,13 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let view = normalize(shaderSystem.cameraPosition - input.vWorldPos);
     let fresnel = pow(1.0 - abs(dot(normalize(input.vNormal), view)), 3.0);
 
-    var col = vec3<f32>(0.1, 0.22, 0.3);
+    var col = STEEL * 0.28;
     var alpha = 0.07 + fresnel * 0.3;
 
     // two soft bars of reflected light lying aslant, drifting as you move your head
     let lie = (p.x + p.y * 1.4) * 0.28 + (view.x - view.z) * 2.2;
     let bar = pow(0.5 + 0.5 * sin(lie), 18.0) + 0.5 * pow(0.5 + 0.5 * sin(lie * 2.3 + 1.7), 30.0);
-    col = mix(col, vec3<f32>(0.75, 0.9, 1.0), min(bar, 1.0));
+    col = mix(col, WARM_WHITE, min(bar, 1.0));
     alpha += bar * 0.07;
 
     // rain: drops in a loose grid, most caught where they are, some running down with a tail
@@ -31,7 +32,7 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         let at = fract(fine + vec2<f32>(0.0, run)) - vec2<f32>(0.25 + 0.5 * hash2(cell), 0.4);
         let tail = select(1.0, 0.28, h > 0.93 && at.y > 0.0);
         let drop = smoothstep(0.13, 0.04, length(at * vec2<f32>(1.0, 0.65 * tail)));
-        col = mix(col, vec3<f32>(0.8, 0.92, 1.0), drop);
+        col = mix(col, WARM_WHITE, drop);
         alpha += drop * 0.28;
     }
 

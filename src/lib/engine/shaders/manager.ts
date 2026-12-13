@@ -17,7 +17,6 @@ export const SHADERS = [
 	'watcher',
 	'beam',
 	'traffic',
-	'drone',
 	'town',
 	'steam',
 	'cabinet',
@@ -28,7 +27,8 @@ export const SHADERS = [
 	'holo',
 	'screen',
 	'neon',
-	'arms'
+	'arms',
+	'debris'
 ] as const;
 export type ShaderName = (typeof SHADERS)[number];
 

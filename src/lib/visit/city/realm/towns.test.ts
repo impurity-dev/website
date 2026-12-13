@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { framed, inFrame, level, lensFor } from '$lib/engine/cameras/head';
 import { Material } from '$lib/engine/voxels/town';
 import { COARSE, STOREY, type Building } from '$lib/engine/voxels/facade';
 import type { WardId } from '$lib/sims/topology';
-import { CANAL, CANAL_BUILDINGS, CANAL_STAND } from './canal-town';
+import type { Vec3Tuple } from '$lib/engine/shared/math';
+import { CANAL, CANAL_BUILDINGS, CANAL_STAND, channelCorners } from './canal-town';
 import { BRIDGE, BRIDGE_BUILDINGS, BRIDGE_STAND } from './bridge-town';
 import { EDGE, EDGE_BUILDINGS, EDGE_STAND } from './edge-town';
 import { LEDGER, LEDGER_BUILDINGS, LEDGER_STAND } from './ledger-town';
 import { MARKET, MARKET_BUILDINGS, MARKET_STAND } from './market-town';
-import { blocked, landmark, plazaOf } from './nav';
+import { blocked, EYE_HEIGHT, landmark, plazaOf } from './nav';
 import { BUILDINGS, HEIGHTS, PLACES, placeOf, STREETS } from './plan';
 import { streetCells } from './streets';
 import { towerEye } from './spires';
@@ -26,6 +28,58 @@ const along = (a: readonly number[], b: readonly number[]) => {
 		[0, 1, 2].map((i) => a[i] + ((b[i] - a[i]) * k) / n)
 	);
 };
+
+/** The upright phone and the wide desktop the views are judged at. */
+const SCREENS = [
+	['1600x900', 1600 / 900],
+	['390x780', 390 / 780]
+] as const;
+
+/** The eight corners of each bay of a ward: what its stand exists to show. */
+const bayCorners = (ward: WardId): Vec3Tuple[] =>
+	BUILDINGS.filter((b) => b.ward === ward).flatMap((b) =>
+		[-1, 1].flatMap((x) =>
+			[-1, 1].flatMap((y) =>
+				[-1, 1].map((z): Vec3Tuple => [
+					b.at[0] + (x * b.size) / 2,
+					b.at[1] + (y * b.size) / 2,
+					b.at[2] + (z * b.size) / 2
+				])
+			)
+		)
+	);
+
+describe('what each stand is for', () => {
+	it.each(['edge', 'cache-market'] as const)(
+		'shows every bay of %s whole, on a wide screen and an upright one',
+		(ward) => {
+			const at = landmark(`plaza:${ward}`);
+			const eye: Vec3Tuple = [at.at[0], at.at[1] + EYE_HEIGHT, at.at[2]];
+			for (const [name, aspect] of SCREENS) {
+				const fov = lensFor(aspect);
+				expect(inFrame(framed(level(eye, at.look), fov), fov, aspect, bayCorners(ward)), name).toBe(
+					true
+				);
+			}
+		}
+	);
+});
+
+describe('the Canals stand', () => {
+	it('faces the channels: both mouths and what crosses them are in frame, wide and upright', () => {
+		const at = landmark('plaza:canals');
+		expect(at.at).toEqual(CANAL_STAND);
+		const eye: Vec3Tuple = [at.at[0], at.at[1] + EYE_HEIGHT, at.at[2]];
+		// looking the way the channels lie (toward -z), not at the pumping house behind
+		expect(at.look[2]).toBeLessThan(at.at[2]);
+		for (const [name, aspect] of SCREENS) {
+			const fov = lensFor(aspect);
+			expect(inFrame(framed(level(eye, at.look), fov), fov, aspect, channelCorners()), name).toBe(
+				true
+			);
+		}
+	});
+});
 
 describe('every ward in the street’s voxel look', () => {
 	it('is drawn by turning its own grid into the world, never mirroring it, and packed with its data', () => {
@@ -48,10 +102,17 @@ describe('every ward in the street’s voxel look', () => {
 	it('is every ward, keeping the tendrils to its neighbours; its stand is clear', () => {
 		for (const place of PLACES) expect(isTown(place.id), place.id).toBe(true);
 		expect(wardCells('edge').length).toBeGreaterThan(0);
-		expect(wardCells('edge').every((c) => c.kind === 2 /* Kind.Tendril */)).toBe(true);
+		expect(wardCells('edge').every((c) => c.kind === 2 || c.kind === 16 /* Tendril, Eye */)).toBe(
+			true
+		);
 		for (const town of TOWNS) {
 			const at = plazaOf(town.ward);
 			const points = townPoints(town);
+			// the tendrils (barbs, hooks and all) hang high over the streets, never down to walk into,
+			// and a ward's strands stay inside a cell budget
+			const strands = wardCells(town.ward);
+			expect(Math.min(...strands.map((c) => c.at[1]), Infinity), town.ward).toBeGreaterThan(40);
+			expect(strands.length, town.ward).toBeLessThan(30_000);
 			const crowded = points.some(
 				(p) =>
 					Math.hypot(p[0] - at[0], p[2] - at[2]) < 4.5 && p[1] > at[1] + 0.8 && p[1] < at[1] + 8

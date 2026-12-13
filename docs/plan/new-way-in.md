@@ -1,5 +1,5 @@
 ---
-status: reviewing
+status: done
 summary: The break-in, scan, dive and the calm-to-angry turn that open the game.
 feature: features/opening.md
 ---
@@ -33,4 +33,4 @@ system, and the calm sea turning angry. Built 2026-12-03, never judged.
 
 - **Changed:** nothing new this round; the break-in, scan and dive are as built 2026-12-03.
 - **Look at:** page load to the first street; the scan; the dive's turn from calm to angry.
-- [ ] Sign-off: the owner accepts, or says what to change (music is its own plan).
+- [x] Sign-off: the owner accepts, or says what to change (music is its own plan).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bearing, framed, LENS, lensFor, looking, stride, tipFor, towards } from './head';
+import { bearing, framed, inFrame, LENS, lensFor, looking, stride, tipFor, towards } from './head';
 import { LOOK_LIMIT, type Pose } from './director';
 
 const AHEAD: Pose = { position: [0, 8, 0], target: [10, 8, 0] };
@@ -74,5 +74,33 @@ describe('a stride', () => {
 	it('stays put when it is already there', () => {
 		const same = stride(AHEAD, AHEAD, 0.1, GAIT);
 		same.target.forEach((v, i) => expect(v).toBeCloseTo(AHEAD.target[i]));
+	});
+});
+
+describe('what is in frame', () => {
+	const pose: Pose = { position: [0, 0, 0], target: [10, 0, 0] };
+	const fov = 1;
+
+	it('holds what is ahead inside the lens, and not what is behind or far to a side', () => {
+		expect(inFrame(pose, fov, 1, [[20, 0, 0]])).toBe(true);
+		expect(inFrame(pose, fov, 1, [[-20, 0, 0]])).toBe(false);
+		expect(inFrame(pose, fov, 1, [[20, 0, 30]])).toBe(false);
+		expect(inFrame(pose, fov, 1, [[20, 30, 0]])).toBe(false);
+	});
+
+	it('is wider on a wide screen than an upright one, the same up and down', () => {
+		const side: [number, number, number][] = [[20, 0, 15]];
+		expect(inFrame(pose, fov, 16 / 9, side)).toBe(true);
+		expect(inFrame(pose, fov, 0.5, side)).toBe(false);
+		expect(inFrame(pose, fov, 0.5, [[20, 8, 0]])).toBe(true);
+	});
+
+	it('needs every point, not one of them', () => {
+		expect(
+			inFrame(pose, fov, 1, [
+				[20, 0, 0],
+				[20, 0, 30]
+			])
+		).toBe(false);
 	});
 });

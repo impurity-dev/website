@@ -10,7 +10,7 @@
 import { buildScenery, scenery, type Scenery } from './scenery';
 import { LENS, lensFor, level } from '$lib/engine/cameras/head';
 import type { SceneContext } from '@babylonjs/lite';
-import { getLocation, HUB_ID, type Rgb } from '$lib/content/locations';
+import { HUB_ID, type Rgb } from '$lib/content/locations';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
 import type { Pose } from '$lib/engine/cameras/director';
 import type { Spot } from '$lib/engine/effects/spotlights';
@@ -79,7 +79,7 @@ import { exposure, WATCH_GLOW, WATCH_ROOM, watchedCells, type Exposure } from '.
 import { distanceAlong, rising, risenCells, stepRise, wayTiles, type Tile } from './terrain';
 
 export const CITY_THEME: RealmTheme = {
-	accent: [0.2, 0.8, 1],
+	accent: [1, 0.82, 0.6],
 	// a dense crimson smog that takes the far sea and the far country alike
 	fogColor: [0.034, 0.01, 0.017],
 	fogDensity: 0.0054,
@@ -417,7 +417,7 @@ export class CityRealm implements Realm {
 					spec: {
 						at: doorMouth(section),
 						facing: [-1, 0, 0],
-						tint: getLocation(section)?.accent ?? [1, 1, 1],
+						tint: OURS,
 						...MOUTHS[section]
 					}
 				})
@@ -936,6 +936,8 @@ export class CityRealm implements Realm {
 	/** React to what the Watcher is doing: the tower's eye follows it. */
 	watch = (snapshot: WatcherSnapshot, dt: number) => {
 		this.watched = huntLevel(snapshot);
+		this.lattice.setMenace(this.watched);
+		this.wild.setMenace(this.watched);
 		const idle = snapshot.phase === 'dormant' && !snapshot.encounter && !snapshot.traced;
 		const wanted = idle ? { lid: 1, stare: 0 } : eyeMood(snapshot);
 		const a = 1 - Math.exp(-dt / LID_LAG);
@@ -1012,7 +1014,7 @@ export class CityRealm implements Realm {
 			.slice(0, 5)
 			.map(([section, b]) => {
 				const bay = BUILDINGS.find((x) => x.machine === b.machine)!;
-				const [r, g, bl] = getLocation(section)?.accent ?? [1, 1, 1];
+				const [r, g, bl] = OURS;
 				const luma = r * 0.2126 + g * 0.7152 + bl * 0.0722;
 				const shown = this.lit(bay.ward) && this.engine.isUp(bay.machine);
 				const k = shown
@@ -1116,7 +1118,7 @@ export class CityRealm implements Realm {
 		for (const { skin } of this.roads) skin.update(dt);
 		this.portals.setTints(
 			DOORS.map((section) => {
-				const [r, g, b] = getLocation(section)?.accent ?? [1, 1, 1];
+				const [r, g, b] = OURS;
 				const up = this.engine.isUp(SECTION_BUILDINGS[section].machine);
 				return [r, g, b, up ? (this.reach.get(section) ?? 0) : -0.8];
 			})

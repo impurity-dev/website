@@ -66,8 +66,8 @@ flowchart LR
   their act when the legs start, unless doing something typed.
 - `swing` (owner, 2026-12-10): the right hand up on the ring, the left out, legs out ahead
   through the arc.
-- The legs are drawn only while a move is seen (`legShown`): never standing, never falling (the
-  arms are flung out `aloft` instead).
+- The legs are drawn only while a move is seen (`legShown`): never standing. Falling, the boots are
+  out ahead and low in the view, kicking (`tumbling` stance), with the arms flung out `aloft`.
 
 ## Gotchas
 

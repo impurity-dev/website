@@ -18,6 +18,9 @@ export const MARKET_FRAME = GRID.frame;
 /** Where a world point is on this grid: `[u, s]`. */
 export const onMarket = GRID.on;
 
+/** How far the stand is stepped back from the row's front, so all the bays fit the lens on a phone. */
+const STAND_BACK = 36;
+
 /**
  * Its measures: the floor (the feet's ground), the stack's front (the wall the bays are set
  * against, where the spire's was), how far it runs along and back, and how high; the slab to its
@@ -31,7 +34,7 @@ export const MARKET = {
 	slab: { s0: -66, s1: -39, depth: 30, storeys: 6 },
 	row: { front: 6, s0: 44, s1: 95, depth: 24 },
 	/** The deck: before the row's front (the stand is on it) and north to the slab, on piles. */
-	deck: { top: 5.6, piles: -8, before: 16, s0: -14 },
+	deck: { top: 5.6, piles: -8, before: 16 + STAND_BACK, s0: -14 },
 	/** The gantry across the gap between the stack and the slab: the storey it runs at. */
 	gantry: 4
 } as const;
@@ -99,7 +102,7 @@ const gantry = (blocks: Blocks) =>
 	});
 
 /** Where you stand in Cache Market: on the deck before the sheds, looking north at the stack. */
-export const MARKET_STAND = MARKET_FRAME.at([MARKET.row.front - 10, MARKET.floor, 36]);
+export const MARKET_STAND = MARKET_FRAME.at([MARKET.row.front - 10 - STAND_BACK, MARKET.floor, 36]);
 
 /** Every cube of Cache Market, on its own grid. */
 export const marketBlocks = (): Block[] => {

@@ -11,65 +11,91 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 
 ## Do next
 
-1. **Claude:** pick the first unblocked `todo` the owner names, or the first in the list below, and
-   move it to `inprogress` in the same change that starts it.
+1. **Claude:** take the lowest-numbered plan in the **Queue** below that is not blocked, and move it
+   to `inprogress` in the same change that starts it. The owner can renumber at any time.
 2. **Owner:** read each `reviewing` plan's Review and sign off or ask for changes.
-
-Suggested order of the unblocked todos: [visor](plan/visor.md), [journey-quick-time](plan/journey-quick-time.md),
-[ward-views](plan/ward-views.md), [arcade-darker-words](plan/arcade-darker-words.md),
-[eat-drink-steam](plan/eat-drink-steam.md), [horrific-drones](plan/horrific-drones.md),
-[sound-pass](plan/sound-pass.md) (then [breakin-music](plan/breakin-music.md)).
 
 ## Board
 
 <!-- prettier-ignore-start -->
 <!-- board:start -->
 
-### To do (17)
+### Queue: what is next (19)
 
-| Plan | Tasks | Blocked by | Summary |
-| ---- | ----- | ---------- | ------- |
-| [FOUR NINES' darker words](plan/arcade-darker-words.md) | 0/5 | - | FOUR NINES' words turn darker, toward the chase's horror. |
-| [The Blackout in the city](plan/blackout.md) | 0/9 | [non-engineer-walk](plan/non-engineer-walk.md), [places-redesign](plan/places-redesign.md) | The Blackout becomes fault scripts on the real city, in first person, ending in the tower. |
-| [Drum and bass for the break-in](plan/breakin-music.md) | 0/5 | [sound-pass](plan/sound-pass.md) | The break-in plays a drum and bass, hacking track. |
-| [The city's remaining signs](plan/city-signs.md) | 0/5 | - | Four more things in the city that mean something in the system: hot key, dead letters, terms and leases, leader change. |
-| [Steam when you eat or drink](plan/eat-drink-steam.md) | 0/4 | - | A puff of steam when you eat or drink at the stall and the bar. |
-| [Sound and spray as ground rises](plan/ground-rise-sound.md) | 0/4 | - | Sound and spray as a solved way rises out of the water. |
-| [More horrific drones](plan/horrific-drones.md) | 0/5 | - | The Watcher's drones become more horrific, keeping their beams and patrols. |
-| [Harder quick-time events on the journey](plan/journey-quick-time.md) | 0/4 | - | The journey's watched stretches come more often and give less time. |
-| [A non-engineer's walk](plan/non-engineer-walk.md) | 0/4 | - | A non-engineer plays the journey before the Blackout is built, to find the tedious or too clever. |
-| [Places redesign](plan/places-redesign.md) | 0/5 | [ward-views](plan/ward-views.md) | Each section's place matches the new look, mixing grown, corrupted and real structures, with the Watcher hunting you. |
-| [Release](plan/release.md) | 0/6 | [blackout](plan/blackout.md), [story-reveal](plan/story-reveal.md), [screens-and-senses](plan/screens-and-senses.md), [resume-lab](plan/resume-lab.md), [city-signs](plan/city-signs.md) | Playtests, confirmed facts, and the owner's sign-off to publish on GitHub Pages. |
-| [The résumé lab on the engine](plan/resume-lab.md) | 0/6 | - | Move the résumé lab's two simulations onto the city's engine and delete the old ones. |
-| [Every screen and sense](plan/screens-and-senses.md) | 0/7 | [blackout](plan/blackout.md) | Check every scene on phones, a weak GPU, reduced motion, keyboard only, sound, and speed. |
-| [Sound pass](plan/sound-pass.md) | 0/4 | - | Each part of the game gets sound that is great for its own part and emotion, in one spirit. |
-| [The story's end](plan/story-reveal.md) | 0/4 | [blackout](plan/blackout.md) | The ending: the Watcher is Tyler, who hands the recruiter his résumé. |
-| [Draw the told beats](plan/told-beats-drawn.md) | 0/3 | - | Draw the beats the story only tells: the safehouse sweep, the drone dive, the run's wave, dive and beam. |
-| [Ward views](plan/ward-views.md) | 0/6 | - | Fix the stands and views in five wards, and frame the espresso bar's sign on a phone. |
+| # | Plan | State | Blocked by |
+| - | ---- | ----- | ---------- |
+| 5 | [Fix: flattened voxels on people near tentacles](plan/05-crowd-flattening.md) | To do | - |
+| 6 | [Ward views](plan/06-ward-views.md) | In progress | - |
+| 7 | [Ward flow: travelling through a ward](plan/07-ward-flow.md) | To do | [ward-views](plan/06-ward-views.md) |
+| 8 | [More horrific drones](plan/08-horrific-drones.md) | To do | - |
+| 9 | [Draw the told beats](plan/09-told-beats-drawn.md) | To do | - |
+| 10 | [A non-engineer's walk](plan/10-non-engineer-walk.md) | To do | - |
+| 11 | [Journey cinematics: camera, kill animations, pacing](plan/11-journey-cinematics.md) | To do | [horrific-drones](plan/08-horrific-drones.md), [told-beats-drawn](plan/09-told-beats-drawn.md) |
+| 12 | [Places redesign](plan/12-places-redesign.md) | To do | [ward-views](plan/06-ward-views.md) |
+| 13 | [FOUR NINES' darker words](plan/13-arcade-darker-words.md) | To do | - |
+| 14 | [Steam when you eat or drink](plan/14-eat-drink-steam.md) | To do | - |
+| 15 | [The city's remaining signs](plan/15-city-signs.md) | To do | - |
+| 16 | [Sound pass](plan/16-sound-pass.md) | To do | - |
+| 17 | [Drum and bass for the break-in](plan/17-breakin-music.md) | To do | [sound-pass](plan/16-sound-pass.md) |
+| 18 | [Sound and spray as ground rises](plan/18-ground-rise-sound.md) | To do | - |
+| 19 | [The résumé lab on the engine](plan/19-resume-lab.md) | To do | - |
+| 20 | [The Blackout in the city](plan/20-blackout.md) | To do | [non-engineer-walk](plan/10-non-engineer-walk.md), [places-redesign](plan/12-places-redesign.md) |
+| 21 | [The story's end](plan/21-story-reveal.md) | To do | [blackout](plan/20-blackout.md) |
+| 22 | [Every screen and sense](plan/22-screens-and-senses.md) | To do | [blackout](plan/20-blackout.md) |
+| 23 | [Release](plan/23-release.md) | To do | [blackout](plan/20-blackout.md), [story-reveal](plan/21-story-reveal.md), [screens-and-senses](plan/22-screens-and-senses.md), [resume-lab](plan/19-resume-lab.md), [city-signs](plan/15-city-signs.md) |
 
-### In progress (0)
+### To do (18)
+
+| # | Plan | Tasks | Blocked by | Summary |
+| - | ---- | ----- | ---------- | ------- |
+| 5 | [Fix: flattened voxels on people near tentacles](plan/05-crowd-flattening.md) | 0/3 | - | Fix the flattened voxels on the people the tentacles reach. |
+| 7 | [Ward flow: travelling through a ward](plan/07-ward-flow.md) | 0/8 | [ward-views](plan/06-ward-views.md) | Each ward is a mostly linear route with side branches, résumé structures to enter, events solved by commands, and a themed fight at the end. |
+| 8 | [More horrific drones](plan/08-horrific-drones.md) | 0/5 | - | The Watcher's drones become more horrific, keeping their beams and patrols. |
+| 9 | [Draw the told beats](plan/09-told-beats-drawn.md) | 0/3 | - | Draw the beats the story only tells: the safehouse sweep, the drone dive, the run's wave, dive and beam. |
+| 10 | [A non-engineer's walk](plan/10-non-engineer-walk.md) | 0/4 | - | A non-engineer plays the journey before the Blackout is built, to find the tedious or too clever. |
+| 11 | [Journey cinematics: camera, kill animations, pacing](plan/11-journey-cinematics.md) | 0/6 | [horrific-drones](plan/08-horrific-drones.md), [told-beats-drawn](plan/09-told-beats-drawn.md) | The journey's camera, cinematics, kill animations and pacing get a pass. |
+| 12 | [Places redesign](plan/12-places-redesign.md) | 0/5 | [ward-views](plan/06-ward-views.md) | Each section's place matches the new look, mixing grown, corrupted and real structures, with the Watcher hunting you. |
+| 13 | [FOUR NINES' darker words](plan/13-arcade-darker-words.md) | 0/5 | - | FOUR NINES' words turn darker, toward the chase's horror. |
+| 14 | [Steam when you eat or drink](plan/14-eat-drink-steam.md) | 0/4 | - | A puff of steam when you eat or drink at the stall and the bar. |
+| 15 | [The city's remaining signs](plan/15-city-signs.md) | 0/5 | - | Four more things in the city that mean something in the system: hot key, dead letters, terms and leases, leader change. |
+| 16 | [Sound pass](plan/16-sound-pass.md) | 0/4 | - | Each part of the game gets sound that is great for its own part and emotion, in one spirit. |
+| 17 | [Drum and bass for the break-in](plan/17-breakin-music.md) | 0/5 | [sound-pass](plan/16-sound-pass.md) | The break-in plays a drum and bass, hacking track. |
+| 18 | [Sound and spray as ground rises](plan/18-ground-rise-sound.md) | 0/4 | - | Sound and spray as a solved way rises out of the water. |
+| 19 | [The résumé lab on the engine](plan/19-resume-lab.md) | 0/6 | - | Move the résumé lab's two simulations onto the city's engine and delete the old ones. |
+| 20 | [The Blackout in the city](plan/20-blackout.md) | 0/9 | [non-engineer-walk](plan/10-non-engineer-walk.md), [places-redesign](plan/12-places-redesign.md) | The Blackout becomes fault scripts on the real city, in first person, ending in the tower. |
+| 21 | [The story's end](plan/21-story-reveal.md) | 0/4 | [blackout](plan/20-blackout.md) | The ending: the Watcher is Tyler, who hands the recruiter his résumé. |
+| 22 | [Every screen and sense](plan/22-screens-and-senses.md) | 0/7 | [blackout](plan/20-blackout.md) | Check every scene on phones, a weak GPU, reduced motion, keyboard only, sound, and speed. |
+| 23 | [Release](plan/23-release.md) | 0/6 | [blackout](plan/20-blackout.md), [story-reveal](plan/21-story-reveal.md), [screens-and-senses](plan/22-screens-and-senses.md), [resume-lab](plan/19-resume-lab.md), [city-signs](plan/15-city-signs.md) | Playtests, confirmed facts, and the owner's sign-off to publish on GitHub Pages. |
+
+### In progress (1)
+
+| # | Plan | Tasks | Blocked by | Summary |
+| - | ---- | ----- | ---------- | ------- |
+| 6 | [Ward views](plan/06-ward-views.md) | 2/6 | - | Fix the stands and views in five wards, and frame the espresso bar's sign on a phone. |
+
+### Reviewing (owner signs off) (0)
 
 Nothing.
 
-### Reviewing (owner signs off) (4)
+### Done (15)
 
-| Plan | Tasks | Blocked by | Summary |
-| ---- | ----- | ---------- | ------- |
-| [First person and the journey](plan/first-person-and-journey.md) | 2/2 | - | First person everywhere, typed steps, the visor and quick-time events on the walk; try it end to end. |
-| [A new way in (break-in, scan, dive)](plan/new-way-in.md) | 2/2 | - | The break-in, scan, dive and the calm-to-angry turn that open the game. |
-| [The visor](plan/visor.md) | 9/9 | - | A cooler visor with your status (signal, alias) built into its top right. |
-| [Arms, the wrist deck, legs and the chase's moves](plan/wrist-deck.md) | 6/6 | - | Voxel arms, the wrist deck, legs and parkour, and seven chase legs with fights; four phases built. |
-
-### Done (6)
-
-| Plan | Tasks | Blocked by | Summary |
-| ---- | ----- | ---------- | ------- |
-| [The journey's content](plan/journey-content.md) | 2/2 | - | The journey's puzzles, rewards and crew lines, playable from the causeway to the summit. |
-| [A bigger, living street](plan/living-street.md) | 5/5 | - | A longer, darker, living street: people, dogs, ads that watch you, a scary alley. |
-| [Clean up the opening](plan/opening-cleanup.md) | 4/4 | - | The opening's first half tidied: one place model, one machine tree, packages by when and where. |
-| [The tutorial (the opening)](plan/opening-tutorial.md) | 8/8 | - | The opening, street to harbour: FOUR NINES, the chase, the fall, the safehouse, the run. |
-| [The way in by train](plan/train-arrival.md) | 6/6 | - | The way in by Tokyo commuter train through a circuit-board town to the voxel city. |
-| [The city in the new voxel look](plan/voxel-wards.md) | 3/3 | - | All ten wards of the city built in the voxel look. |
+| # | Plan | Tasks | Blocked by | Summary |
+| - | ---- | ----- | ---------- | ------- |
+| - | [First person and the journey](plan/first-person-and-journey.md) | 2/2 | - | First person everywhere, typed steps, the visor and quick-time events on the walk; try it end to end. |
+| - | [The journey's content](plan/journey-content.md) | 2/2 | - | The journey's puzzles, rewards and crew lines, playable from the causeway to the summit. |
+| - | [Harder quick-time events on the journey](plan/journey-quick-time.md) | 4/4 | - | The journey's watched stretches come more often and give less time. |
+| - | [A bigger, living street](plan/living-street.md) | 5/5 | - | A longer, darker, living street: people, dogs, ads that watch you, a scary alley. |
+| - | [A new way in (break-in, scan, dive)](plan/new-way-in.md) | 2/2 | - | The break-in, scan, dive and the calm-to-angry turn that open the game. |
+| - | [Clean up the opening](plan/opening-cleanup.md) | 4/4 | - | The opening's first half tidied: one place model, one machine tree, packages by when and where. |
+| - | [The tutorial (the opening)](plan/opening-tutorial.md) | 8/8 | - | The opening, street to harbour: FOUR NINES, the chase, the fall, the safehouse, the run. |
+| - | [Tendrils: more menace, more detail](plan/tendril-menace.md) | 5/5 | - | The red tendrils turn more menacing and gain detail, no longer flat against the ward look. |
+| - | [The fall: a real fall, in legs](plan/the-fall.md) | 7/7 | - | The fall becomes a real fall in three legs: spinning voxels all round, the city (buildings, cars, people) falling into the maw with you, the dodges as objects in it, and your legs seen. |
+| - | [The way in by train](plan/train-arrival.md) | 6/6 | - | The way in by Tokyo commuter train through a circuit-board town to the voxel city. |
+| - | [The visor](plan/visor.md) | 9/9 | - | A cooler visor with your status (signal, alias) built into its top right. |
+| - | [The city in the new voxel look](plan/voxel-wards.md) | 3/3 | - | All ten wards of the city built in the voxel look. |
+| - | [Ward palette: the neon goes](plan/ward-palette.md) | 5/5 | - | The neon green, yellow, blue and purple leaves the wards and pods; red stays, and zones read another way. |
+| - | [The Watcher: an eye in the maw](plan/watcher-maw.md) | 10/10 | - | The Watcher becomes one creature, an eye set in the great maw, drawn rougher and more vector; the street's mouths and the drones follow its look. |
+| - | [Arms, the wrist deck, legs and the chase's moves](plan/wrist-deck.md) | 6/6 | - | Voxel arms, the wrist deck, legs and parkour, and seven chase legs with fights; four phases built. |
 
 <!-- board:end -->
 <!-- prettier-ignore-end -->

@@ -4,9 +4,20 @@ import { createAvatar } from '$lib/visit/city/realm/avatar';
 import { exposure, WATCH_GLOW, WATCH_ROOM, watchedCells } from '$lib/visit/city/realm/exposure';
 import { SWEEP } from '$lib/kit/stealth';
 import type { Ambush } from '$lib/kit/watcher';
-import { timeLimit } from '$lib/kit/watcher/rules';
+import { RULES, timeLimit } from '$lib/kit/watcher/rules';
 import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { Ambushes, APPROACH, DRONE_PHRASES, LINES, STUMBLE, type AmbushOptions } from './ambush';
+import {
+	Ambushes,
+	APPROACH,
+	CHANCE,
+	DRONE_PHRASES,
+	GUARANTEE_EVERY,
+	LINES,
+	STUMBLE,
+	WALK_SWEEP,
+	WINDOW,
+	type AmbushOptions
+} from './ambush';
 import { sweepBeam } from './beam';
 import { RADIUS, zones, type Zone } from './zones';
 
@@ -17,7 +28,8 @@ const EYE: Zone = {
 	at: [200, 0, 0],
 	radius: RADIUS,
 	line: [],
-	cover: false
+	cover: false,
+	later: false
 };
 const DRONE: Zone = { ...EYE, id: 'drone:b', way: 'gateway', hunter: 'drone', cover: true };
 
@@ -133,7 +145,7 @@ describe('the eye over an open stretch', () => {
 	it('says it has looked away once for each time it does', () => {
 		const t = build();
 		t.walkTo(SHORT);
-		t.wait((SWEEP.clear + SWEEP.turning + SWEEP.sweeping) * 2);
+		t.wait((WALK_SWEEP.clear + WALK_SWEEP.turning + WALK_SWEEP.sweeping) * 2);
 		expect(t.said.filter((line) => line === LINES.away[0])).toHaveLength(2);
 	});
 
@@ -224,11 +236,18 @@ describe('how often', () => {
 		return t.asked.length;
 	};
 
-	it('always the first time, never twice running, and never long without', () => {
+	it('always the first time, mostly after, and never long without', () => {
 		expect(watched(() => 0.99, 1)).toBe(1);
-		expect(watched(() => 0, 2)).toBe(1);
-		expect(watched(() => 0, 4)).toBe(2);
-		expect(watched(() => 0.99, 9)).toBe(3);
+		// lucky or not, every GUARANTEE_EVERY-th is watched at the latest
+		expect(watched(() => 0.99, 3 * GUARANTEE_EVERY)).toBe(3);
+		// the dice: CHANCE of 0.6 watches on a roll of 0.5, and not on 0.7
+		expect(watched(() => 0.5, 6)).toBe(6);
+		expect(watched(() => CHANCE + 0.01, 6)).toBe(2);
+	});
+
+	it('is more often than a cd trip, which is the shared 0.35', () => {
+		expect(CHANCE).toBeGreaterThan(RULES.interceptChance);
+		expect(GUARANTEE_EVERY).toBeLessThan(RULES.guaranteeEvery);
 	});
 
 	it('starts over with a new visit', () => {
@@ -280,8 +299,25 @@ describe('a drone on an open stretch', () => {
 });
 
 describe('where the stretches are', () => {
-	it('leaves the causeway alone, and puts one of each on the road after it', () => {
-		expect(zones().map((z) => z.way)).not.toContain('causeway');
+	it('holds the causeway’s stretch back to its far half, and puts one of each on the road after it', () => {
+		const causeway = zones().find((z) => z.way === 'causeway')!;
+		expect(causeway).toMatchObject({ hunter: 'drone', later: true });
+		const { from, to } = WAYS.find((w) => w.id === 'causeway')!;
+		const body = createAvatar(from);
+		const start = [...body.at];
+		body.go(to.replace('plaza:', ''));
+		let far = 0;
+		while (!body.node) {
+			body.step(0.05);
+			if (Math.hypot(...body.at.map((v, k) => v - causeway.at[k])) < 1) far = 1;
+		}
+		expect(far, 'the stretch is on the walk').toBe(1);
+		expect(Math.hypot(...start.map((v, k) => v - causeway.at[k]))).toBeGreaterThan(RADIUS * 2);
+		expect(
+			zones()
+				.filter((z) => !z.later)
+				.map((z) => z.way)
+		).not.toContain('causeway');
 		expect(zones().find((z) => z.way === 'lift')?.hunter).toBe('eye');
 		expect(zones().find((z) => z.way === 'gateway')?.hunter).toBe('drone');
 	});
@@ -318,7 +354,8 @@ describe('where the stretches are', () => {
 			let noticed: { riding: boolean; short: number } | undefined;
 			const ambush = new Ambushes(
 				{ raise: () => false, hold: () => {}, knockBack: () => undefined, say: () => {} },
-				{ zones: () => [zone] }
+				// walked after another stretch has been met, so the held-back one counts
+				{ zones: () => [{ ...zone, later: false }] }
 			);
 			body.go(to);
 			for (let i = 0; i < 4000 && !body.node && !noticed; i++) {
@@ -389,5 +426,116 @@ describe('the eye’s beam on a stretch', () => {
 		expect(sweepBeam({ ...base, sight: 'sweeping' }, eye)!.power).toBeGreaterThan(
 			sweepBeam({ ...base, sight: 'turning' }, eye)!.power
 		);
+	});
+});
+
+describe('harder than it was', () => {
+	it('gives the eye a clear spell a third shorter than the opening’s', () => {
+		expect(WALK_SWEEP.clear).toBeCloseTo((SWEEP.clear * 2) / 3);
+		expect(WALK_SWEEP.turning).toBe(SWEEP.turning);
+		expect(WALK_SWEEP.sweeping).toBe(SWEEP.sweeping);
+	});
+
+	it('still lets a walk cross a stretch inside one clear spell', () => {
+		expect((RADIUS * 2) / SPEED.walk).toBeLessThan(WALK_SWEEP.clear);
+	});
+
+	it('runs the eye’s round on the walk with the shorter clear spell', () => {
+		const t = build();
+		t.walkTo(SHORT);
+		t.untilClear();
+		let clear = 0;
+		while (t.ambush.snapshot().sight === 'clear') {
+			t.step(false);
+			clear += 0.05;
+		}
+		expect(clear).toBeCloseTo(WALK_SWEEP.clear, 0);
+	});
+
+	it('gives two thirds of the usual time to type the answer, eye or drone', () => {
+		for (const zone of [EYE, DRONE]) {
+			const t = build(zone);
+			t.walkTo(300);
+			expect(t.asked[0].window, zone.id).toBe(WINDOW);
+		}
+		expect(WINDOW).toBeCloseTo(2 / 3);
+	});
+
+	it('holds the causeway’s stretch until another has been met', () => {
+		const stretch: Zone = { ...DRONE, id: 'drone:causeway', way: 'causeway', later: true };
+		const first = build(stretch);
+		first.walkTo(300);
+		expect(first.asked, 'the first crossing is clear').toHaveLength(0);
+		const both = build(EYE, { zones: () => [{ ...EYE, at: [150, 0, 0] as Vec3Tuple }, stretch] });
+		both.walkTo(300);
+		expect(both.asked.map((a) => a.source)).toContain('eye');
+	});
+});
+
+describe('a whole journey, seeded', () => {
+	const order = [
+		'edge',
+		'service-row',
+		'cache-market',
+		'ledger-quarter',
+		'canals',
+		'derived-yards'
+	];
+	/** A small seeded generator, so the run is the same every time. */
+	const seeded = (seed: number) => () => {
+		seed = (seed * 1664525 + 1013904223) >>> 0;
+		return seed / 2 ** 32;
+	};
+	type Style = 'walk' | 'stop' | 'ghost';
+
+	/** Walks the ways in order; `stop` stands still short of an eye that is looking. */
+	const journey = (style: Style, seed: number) => {
+		const body = createAvatar('plaza:harbour');
+		const met: string[] = [];
+		const ambush = new Ambushes(
+			{
+				raise: ({ source }) => {
+					met.push(source);
+					return true;
+				},
+				hold: (on) => body.hold(on),
+				knockBack: () => undefined,
+				say: () => {}
+			},
+			{ random: seeded(seed), ghost: () => style === 'ghost' }
+		);
+		for (const to of order) {
+			body.go(to);
+			for (let i = 0; i < 20000 && !body.node; i++) {
+				const zone = ambush.zone;
+				const shown = ambush.snapshot();
+				// at the edge of the stretch, go only as a clear spell begins
+				const wait =
+					style === 'stop' &&
+					zone?.hunter === 'eye' &&
+					!shown.inside &&
+					Math.hypot(...body.at.map((v, k) => v - zone.at[k])) - zone.radius < 3 &&
+					(shown.sight !== 'clear' || exposure.since > 0.4);
+				if (!wait) body.step(0.05);
+				const going = !wait && !body.node && body.state !== 'idle';
+				ambush.tick(0.05, { at: body.at, going, riding: body.state === 'riding' });
+				if (ambush.machine.is('challenged')) ambush.outcome('evaded');
+			}
+		}
+		return { met, finished: !!body.node };
+	};
+
+	it('meets an event at least every second stretch, and can still be walked to the end', () => {
+		const stretches = zones().length;
+		let total = 0;
+		for (let seed = 1; seed <= 20; seed++) total += journey('walk', seed).met.length;
+		expect(total / 20).toBeGreaterThanOrEqual(stretches / 2);
+	});
+
+	it('is won by standing still for the eye, and a ghost is never challenged', () => {
+		for (let seed = 1; seed <= 5; seed++) {
+			expect(journey('stop', seed).met.filter((m) => m === 'eye')).toHaveLength(0);
+			expect(journey('ghost', seed).met).toHaveLength(0);
+		}
 	});
 });

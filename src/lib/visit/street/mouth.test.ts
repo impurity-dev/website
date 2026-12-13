@@ -13,6 +13,7 @@ import {
 	chompAt,
 	mouthSeen,
 	gnashAt,
+	EYES_OF,
 	GNASH,
 	GREAT,
 	mouthBlocks,
@@ -65,7 +66,9 @@ describe('the Watcher’s mouths', () => {
 		const cubes = made();
 		expect(cubes.length).toBeGreaterThan(1000);
 		expect(cubes.length).toBeLessThan(12000);
-		expect(new Set(cubes.map((c) => c.material))).toEqual(new Set([Material.Gum, Material.Tooth]));
+		expect(new Set(cubes.map((c) => c.material))).toEqual(
+			new Set([Material.Gum, Material.Tooth, Material.Eye])
+		);
 		for (const { seed } of cubes) expect(Math.floor(seed * 16)).toBe(0);
 		for (let ring = 0; ring < RINGS.length; ring++)
 			for (const chance of [0, 0.5, 1])
@@ -204,6 +207,22 @@ describe('the mouths that break out of the city', () => {
 		}
 	}, 60_000);
 
+	it('have eyes: some round the lip, one on each tentacle’s tip, each a lit iris round a slit', () => {
+		for (let i = 0; i < MOUTHS.length; i++) {
+			const eyes = made(i).filter((c) => c.material === Material.Eye);
+			const ring = (c: (typeof eyes)[number]) => Math.floor(((c.seed * 16) % 1) * RINGS.length);
+			expect(eyes.filter((c) => ring(c) === 1).length, `slit ${i}`).toBeGreaterThanOrEqual(
+				EYES_OF.lip
+			);
+			expect(eyes.filter((c) => ring(c) === 0).length, `iris ${i}`).toBeGreaterThan(EYES_OF.lip);
+			for (const c of eyes) expect(Math.floor(c.seed * 16)).toBe(i);
+			// on the lip they are still; only those out on a tentacle move
+			const lip = eyes.filter((c) => c.along === 0);
+			expect(lip.length).toBeGreaterThan(0);
+			expect(eyes.some((c) => c.along > 0)).toBe(i > 0);
+		}
+	});
+
 	it('have tentacles, which the great one has not', () => {
 		expect(made(0).some((c) => c.material === Material.Feeler)).toBe(false);
 		for (let i = 1; i < MOUTHS.length; i++) {
@@ -219,7 +238,7 @@ describe('the mouths that break out of the city', () => {
 			return made(i + 1)
 				.filter(({ at: [u, y, s], along, material }) => {
 					const far =
-						material === Material.Feeler
+						material === Material.Feeler || material === Material.Eye
 							? sweep * along * along
 							: (GNASH.close + GNASH.lift) * radius * (material === Material.Tooth ? along : 0);
 					return [-far, 0, far].some((du) =>

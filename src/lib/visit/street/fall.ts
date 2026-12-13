@@ -189,3 +189,149 @@ export const attackAt = (
 		t >= quick.at && (outcome ? t < end + (outcome.how === 'dodge' ? 0.8 : 0.25) : t < end + 0.25);
 	return { at, spin: (t - quick.at) * 3.1, shown };
 };
+
+/** What is falling with you in a leg of the fall. */
+export type Falling = 'slats' | 'cars' | 'people' | 'blocks' | 'everything';
+
+/**
+ * The fall's legs, one clock: `from` (seconds into the fall), what the city sheds, how hard the
+ * camera tumbles (0 to 1), and which `QUICK` event it holds. The legs run edge, chasm, maw, and
+ * each holds one event, in the events' own order.
+ */
+export const FALL_LEGS: readonly {
+	id: 'edge' | 'chasm' | 'maw';
+	from: number;
+	falling: Falling;
+	tumble: number;
+	quick: number;
+}[] = [
+	{ id: 'edge', from: 0, falling: 'cars', tumble: 0.2, quick: 0 },
+	{ id: 'chasm', from: 5, falling: 'blocks', tumble: 0.5, quick: 1 },
+	{ id: 'maw', from: 10, falling: 'everything', tumble: 0.8, quick: 2 }
+];
+
+/** The leg `t` seconds into the fall is in (`undefined` before it starts). */
+export const legAt = (t: number) => FALL_LEGS.findLast((leg) => t >= leg.from);
+
+/** Nothing falling is ever nearer the eyes than this (the lens's near plane, and some). */
+export const FALL_CLEAR = 4;
+
+/** Spinning voxels round you: how many in each leg (thicker toward the maw), and how far out. */
+export const DEBRIS = { perLeg: [24, 48, 80], inner: 6, outer: 24, high: 70, speed: 26 } as const;
+
+/** A piece of what falls: where it is, how far it has turned, and its size. */
+export type Piece = { at: Vec3Tuple; spin: number; size: number };
+
+/** Pushed out of the eyes' clear space, along the line from the eyes. */
+const clear = (at: Vec3Tuple, eyes: Vec3Tuple): Vec3Tuple => {
+	const d = at.map((v, i) => v - eyes[i]);
+	const far = Math.hypot(...d);
+	if (far >= FALL_CLEAR) return at;
+	const k = FALL_CLEAR / (far || 1);
+	return d.map((v, i) => eyes[i] + (far ? v * k : i === 0 ? FALL_CLEAR : 0)) as Vec3Tuple;
+};
+
+/**
+ * The swirl of voxels spinning down all round you `t` seconds into the fall: a helix that tightens
+ * toward the maw as the fall goes on, each piece seeded by its number. Same every time; none inside
+ * `FALL_CLEAR` of the eyes. `clock` is the swirl's own time (frozen for reduced motion).
+ */
+export const fallingDebris = (t: number, clock = t): Piece[] => {
+	const leg = legAt(t);
+	if (!leg) return [];
+	const n = DEBRIS.perLeg[FALL_LEGS.indexOf(leg)];
+	const eyes = fallingAt(t).position;
+	const tight = 1 - 0.4 * Math.min(1, t / FALL_SECONDS);
+	const pieces: Piece[] = [];
+	for (let i = 0; i < n; i++) {
+		const random = rng(1000 + i);
+		const phase = random() * Math.PI * 2;
+		const turns = 0.6 + random() * 0.8;
+		const reach = (DEBRIS.inner + random() * (DEBRIS.outer - DEBRIS.inner)) * tight;
+		const lane = random() * DEBRIS.high;
+		// they sink past you faster than you fall, wrapping round the column of air
+		const y = DEBRIS.high / 2 - ((lane + clock * DEBRIS.speed) % DEBRIS.high);
+		const angle = phase + clock * turns;
+		pieces.push({
+			at: clear(
+				[eyes[0] + Math.cos(angle) * reach, eyes[1] + y, eyes[2] + Math.sin(angle) * reach],
+				eyes
+			),
+			spin: clock * (1 + random() * 3),
+			size: random() < 0.15 ? 1 : 0.5
+		});
+	}
+	return pieces;
+};
+
+/** What the city sheds into the fall, how many of each at most (the frame budget), and how big. */
+export const BODIES = { car: 6, person: 10, block: 8 } as const;
+export type BodyKind = keyof typeof BODIES;
+const SIZE: Record<BodyKind, number> = { car: 3, person: 1.2, block: 2.2 };
+/** Seconds a body takes from letting go to the maw. */
+const DROP = 9;
+
+/** The maw bodies fall into, in the world. */
+const MAW: Vec3Tuple = [0, -300, -105];
+
+/** One body of the city that falls: what, from where it lets go, and when (seconds into the fall). */
+export type Body = { kind: BodyKind; from: Vec3Tuple; at: number };
+
+/** Every body, seeded: the cars first (leg 1), the blocks (leg 2), the people throughout. */
+export const FALL_BODIES: readonly Body[] = (() => {
+	const random = rng(4242);
+	const out: Body[] = [];
+	const leg = (kind: BodyKind, n: number, from: number, span: number, sRange: [number, number]) => {
+		for (let i = 0; i < n; i++) {
+			const s = sRange[0] + random() * (sRange[1] - sRange[0]);
+			const u = (random() - 0.5) * 8;
+			out.push({
+				kind,
+				from: world([u, STREET_FEET + (kind === 'block' ? random() * 20 : 0), s]),
+				at: from + (i / n) * span
+			});
+		}
+	};
+	leg('car', BODIES.car, 0.2, 4, [FALL.off - 6, FALL.off + 4]);
+	leg('block', BODIES.block, 5, 4.5, [FALL.off - 14, FALL.off - 2]);
+	leg('person', BODIES.person, 1, 12, [FALL.off - 8, FALL.off + 2]);
+	return out;
+})();
+
+/** Where a body is `t` seconds into the fall (accelerating to the maw), or `undefined` if not yet loose or swallowed. */
+export const bodyAt = (body: Body, t: number): Piece | undefined => {
+	const k = (t - body.at) / DROP;
+	if (k < 0 || k >= 1) return undefined;
+	const e = k * k;
+	const eyes = fallingAt(t).position;
+	const at = body.from.map((v, i) => v + (MAW[i] - v) * e) as Vec3Tuple;
+	return { at: clear(at, eyes), spin: t * 1.7 + body.at, size: SIZE[body.kind] };
+};
+
+/** Every body falling `t` seconds into the fall. */
+export const fallingBodies = (t: number): (Piece & { kind: BodyKind })[] =>
+	FALL_BODIES.flatMap((body) => {
+		const piece = bodyAt(body, t);
+		return piece ? [{ ...piece, kind: body.kind }] : [];
+	});
+
+/** How long, before an attack is thrown, its kind is seen falling beside you; and how big each is. */
+export const COMPANION = {
+	lead: 2.2,
+	size: { slab: 3, lash: 1.4, block: 5 } as Record<string, number>
+} as const;
+
+/**
+ * What is about to come at you, falling beside you in the stream: for each attack, a piece of its
+ * kind that drifts down with you until `quick.at`, where it is exactly where the attack starts
+ * (it takes over there, so what comes has been falling beside you all along).
+ */
+export const attackCompanions = (t: number): Piece[] =>
+	QUICK.flatMap((quick, i) => {
+		if (t < quick.at - COMPANION.lead || t >= quick.at) return [];
+		const start = attackAt(i, quick.at, undefined).at;
+		const eyesThen = fallingAt(quick.at).position;
+		const eyes = fallingAt(t).position;
+		const at = start.map((v, k) => v - eyesThen[k] + eyes[k]) as Vec3Tuple;
+		return [{ at, spin: t * 3.1, size: COMPANION.size[quick.attack] ?? 2 }];
+	});

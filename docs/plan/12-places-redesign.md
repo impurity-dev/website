@@ -1,7 +1,8 @@
 ---
 status: todo
+priority: 12
 summary: Each section's place matches the new look, mixing grown, corrupted and real structures, with the Watcher hunting you.
-needs: [ward-views]
+needs: [ward-views, ward-palette]
 feature: features/city.md
 ---
 
@@ -27,8 +28,8 @@ fight it at the end.** (To design, then build.) This also sets up the [Blackout]
 | contact    | `contact.ts`  | The Signal                                    | corrupted: broadcast gone wrong            |
 
 - Look: the same voxel lattice as the wards (`engine/voxels`, `facade.ts`, `PlaceSkin`), with three
-  materials: **grown** (organic taper, soft glow), **corrupted** (offset slabs, glitching columns,
-  green static), **real** (clean facade kit). Each place mixes at least two; a test counts material
+  materials: **grown** (organic taper, dull rust glow), **corrupted** (offset slabs, glitching columns,
+  white static), **real** (clean facade kit). Each place mixes at least two; a test counts material
   kinds per place.
 - Hunt: the Watcher's presence in a place is a hunt machine (a `core/machine.ts` machine, not flags):
   `quiet → sensed → hunting → cornered`, driven by events (`opening`-style bus), with the eye

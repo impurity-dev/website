@@ -82,7 +82,9 @@ export const STANCES = {
 	/** Swung out ahead under the wire, knees a little bent. */
 	fore: right([0.18, -0.72, 0.05], [0.22, -0.7, 1.38], [0, 1, 0.1], [0, 0.5, 1]),
 	/** Hanging as you fall. */
-	dangle: right([0.2, -0.9, 0.1], [0.26, -2.1, 0.55], [0, 0.3, 1], [0, -0.6, 1])
+	dangle: right([0.2, -0.9, 0.1], [0.26, -2.1, 0.55], [0, 0.3, 1], [0, -0.6, 1]),
+	/** In the fall, looking down: the boots out ahead and low in the view, with the wind in them. */
+	tumbling: right([0.18, -0.72, 0.05], [0.2, -0.42, 1.15], [0.35, -0.7, 0.1], [0, 0.3, 1])
 } as const satisfies Record<string, Stance>;
 
 const mirrored = (s: Stance): Stance => {
@@ -119,7 +121,8 @@ const through = (u: number, keys: readonly (readonly [number, Stance])[]): Stanc
 
 /** What each leg does, a right leg's way, `u` of the way into a move (and `t` seconds in). */
 const stances = (name: LegMoveName, u: number, t: number): { left: Stance; right: Stance } => {
-	const { rest, tuck, trail, reaching, crouch, slide, fold, step, fore, dangle } = STANCES;
+	const { rest, tuck, trail, reaching, crouch, slide, fold, step, fore, dangle, tumbling } =
+		STANCES;
 	switch (name) {
 		// the right knee tucks up over it, the left trails
 		case 'vault':
@@ -179,7 +182,7 @@ const stances = (name: LegMoveName, u: number, t: number): { left: Stance; right
 			const k = smooth(t / 0.5);
 			const kick = (phase: number): Stance => {
 				const s = Math.sin(t * 2.6 + phase);
-				return { ...dangle, foot: add(dangle.foot, [0, 0.25 * s, 0.3 * s]) };
+				return { ...tumbling, foot: add(tumbling.foot, [0, 0.1 * s, 0.1 * s]) };
 			};
 			return { right: blendStance(rest, kick(0), k), left: blendStance(rest, kick(2.2), k) };
 		}
@@ -233,11 +236,11 @@ export const legPose = (side: Side, body: LegBody, reduced = false): LegParts =>
 };
 
 /**
- * Whether a leg is drawn: only in a move, and on the view. Never standing or falling: looking
- * down, the legs under the eyes only fill the view.
+ * Whether a leg is drawn: only in a move (the fall's too: the legs hang below the view, kicking),
+ * and on the view. Never standing: looking down, the legs under the eyes only fill the view.
  */
 export const legShown = (leg: LegParts, body: LegBody, fov: number, aspect: number) =>
-	!!body.move && body.move.name !== 'fall' && legSeen(leg, fov, aspect);
+	!!body.move && legSeen(leg, fov, aspect);
 
 /** Whether any of a leg is in front of the eyes and on the view (a lens `fov` high, `aspect` wide). */
 export const legSeen = (leg: LegParts, fov: number, aspect: number): boolean => {

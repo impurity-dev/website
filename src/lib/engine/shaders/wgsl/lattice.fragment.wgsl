@@ -29,6 +29,14 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     // on a crest the whole cube takes the light, a tendril's most of all
     col += accent * (0.035 * (1.0 - input.vAlong) + swell * select(0.07, 0.2, tendril));
 
+    // as the hunt closes a tendril brightens from root to tip, a band of light running to its end,
+    // wet where it crests; nothing moves but the light
+    if (tendril) {
+        let reach = pow(0.5 + 0.5 * sin(input.vAlong * 9.0 - time * 3.2 + input.vSeed * 6.2831), 4.0);
+        col += vec3<f32>(1.0, 0.1, 0.14) * shaderUniforms.menace * (0.1 + 0.9 * reach) * (0.3 + edge * 1.6);
+        col += vec3<f32>(1.0, 0.7, 0.7) * shaderUniforms.menace * reach * reach * edge * 0.5;
+    }
+
     // a door: its own colour, light chasing round its frame, its mouth rippling, brighter as it is reached for
     if (input.vKind > 3.5) {
         let which = u32(clamp(floor(input.vSeed * 5.0), 0.0, 4.0));
@@ -48,9 +56,9 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     if (input.vKind > 7.5 && input.vKind < 10.5) {
         let canal = input.vKind > 8.5 && input.vKind < 9.5;
         let span = input.vKind > 9.5;
-        var way = vec3<f32>(1.0, 0.7, 0.3);
-        if (canal) { way = vec3<f32>(0.1, 0.55, 1.0); }
-        if (span) { way = vec3<f32>(0.78, 0.5, 1.0); }
+        var way = SODIUM;
+        if (canal) { way = STEEL; }
+        if (span) { way = WARM_WHITE; }
         // ground we made ourselves (a skin whose light the turn leaves alone) is lit in our colour
         if (distance(shaderUniforms.calmAccent.rgb, shaderUniforms.accent.rgb) < 0.01) { way = accent * 1.4; }
         let carried = pow(0.5 + 0.5 * sin(input.vAlong * 70.0 - time * 1.1), 6.0);
@@ -59,27 +67,37 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
 
     // a slot of keys, in the colour of the shard that holds it, white while it is being moved
     if (input.vKind > 12.5 && input.vKind < 13.5) {
-        var shard = vec3<f32>(0.1, 0.62, 1.0);
-        if (input.vAlong > 0.25) { shard = vec3<f32>(1.0, 0.62, 0.12); }
-        if (input.vAlong > 0.75) { shard = vec3<f32>(0.3, 1.0, 0.4); }
+        var shard = STEEL;
+        if (input.vAlong > 0.25) { shard = SODIUM; }
+        if (input.vAlong > 0.75) { shard = WARM_WHITE; }
         let moving = input.vSeed > 0.5;
         let flare = 0.6 + 0.4 * sin(time * 7.0);
         col = shard * (0.25 + edge * 0.9) + select(vec3<f32>(0.0), vec3<f32>(1.0, 0.95, 0.8) * flare * (0.4 + edge), moving);
     }
 
     // the visitor: a dark coat edged in its own colour, and a visor that burns
-    if (input.vKind > 13.5) {
+    if (input.vKind > 13.5 && input.vKind < 15.5) {
         let tint = shaderUniforms.tint0.rgb;
         let visor = input.vKind > 14.5;
         col = vec3<f32>(0.03, 0.03, 0.04) + tint * edge * 0.9 + tint * (0.12 + 0.1 * input.vAlong);
         if (visor) { col = mix(tint, vec3<f32>(1.0), 0.6) * 2.4; }
     }
 
+    // an eye of the Watcher's: a lit iris round a black slit, closing now and then, and burning as
+    // the hunt closes. `vAlong` says which cube it is (0 the iris, 1 the slit)
+    if (input.vKind > 15.5) {
+        let slit = input.vAlong > 0.5;
+        let phase = (time + fract(input.vSeed * 53.7) * 11.0) / 8.0;
+        let blink = smoothstep(0.0, 0.02, fract(phase)) * (1.0 - smoothstep(0.03, 0.05, fract(phase)));
+        let lit = (1.0 - blink) * (1.0 + 1.5 * shaderUniforms.menace);
+        col = select(EMBER * (0.5 + edge * 1.8) * lit + accent * edge * 0.3, accent * edge * 0.3 * lit, slit);
+    }
+
     // the front of the change burns along every edge as it passes
     col += vec3<f32>(1.0, 0.18, 0.3) * turnEdge(input.vWorldPos) * (0.08 + edge * 1.4);
 
     // the build's front: each cube burns bright along its edges as it comes in, then cools
-    col += vec3<f32>(0.45, 0.9, 1.0) * input.vBuilt * (0.3 + edge * 2.4);
+    col += WARM_WHITE * input.vBuilt * (0.3 + edge * 2.4);
 
     col = applyFog(col, input.fFogDistance);
     // the heights are lost in the cloud: they give themselves to the fog before they are seen

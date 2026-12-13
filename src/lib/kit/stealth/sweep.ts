@@ -10,7 +10,12 @@ import type { ScriptedPhase } from '$lib/kit/watcher';
 export type Sight = 'clear' | 'turning' | 'sweeping';
 
 /** Seconds of each part of the eye's sweep on the approach. */
-export const SWEEP = { clear: 4.5, turning: 1.4, sweeping: 2.8 } as const;
+export type Timing = {
+	readonly clear: number;
+	readonly turning: number;
+	readonly sweeping: number;
+};
+export const SWEEP: Timing = { clear: 4.5, turning: 1.4, sweeping: 2.8 };
 export const SWEEP_PERIOD = SWEEP.clear + SWEEP.turning + SWEEP.sweeping;
 
 export const sightAt = (clock: number): Sight => {
@@ -35,12 +40,6 @@ export const EYE_ACTS: Record<Sight, ScriptedPhase> = {
 export type SweepEvent = { type: 'tick'; dt: number } | { type: 'reset' };
 
 const NEXT: Record<Sight, Sight> = { clear: 'turning', turning: 'sweeping', sweeping: 'clear' };
-/** Seconds into the round at which each part begins. */
-const STARTS: Record<Sight, number> = {
-	clear: 0,
-	turning: SWEEP.clear,
-	sweeping: SWEEP.clear + SWEEP.turning
-};
 
 /**
  * The eye's round as a machine: clear, then turning, then looking, over and over. A child
@@ -53,8 +52,11 @@ export class Sweep {
 	private elapsed = 0;
 	/** What it was doing just before, for the forgiveness of a move made as it turned. */
 	private before: Sight | undefined;
+	/** Seconds into the round at which each part begins. */
+	private readonly starts: Record<Sight, number>;
 
-	constructor() {
+	constructor(private readonly timing: Timing = SWEEP) {
+		this.starts = { clear: 0, turning: timing.clear, sweeping: timing.clear + timing.turning };
 		const on = (sight: Sight): StateDef<Sight, SweepEvent> => ({
 			to: [NEXT[sight], 'clear'],
 			enter: (from) => {
@@ -63,8 +65,8 @@ export class Sweep {
 			on: {
 				tick: ({ dt }) => {
 					this.elapsed += Math.min(MAX_STEP, dt);
-					if (this.elapsed < SWEEP[sight]) return;
-					this.elapsed -= SWEEP[sight];
+					if (this.elapsed < this.timing[sight]) return;
+					this.elapsed -= this.timing[sight];
 					// a long step may carry on into the part after
 					this.sights.send({ type: 'tick', dt: 0 });
 					return NEXT[sight];
@@ -94,7 +96,7 @@ export class Sweep {
 
 	/** Seconds into the whole round, for the meter. */
 	get clock() {
-		return STARTS[this.sights.state] + this.elapsed;
+		return this.starts[this.sights.state] + this.elapsed;
 	}
 
 	/**

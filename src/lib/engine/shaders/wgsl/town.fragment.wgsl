@@ -1,4 +1,5 @@
 #include<lattice-varyings>
+#include<palette>
 #include<voxel>
 #include<fog>
 #include<hash>
@@ -62,10 +63,11 @@ const GRASP: f32 = 50.0;
 const GUM: f32 = 51.0;
 const TOOTH: f32 = 52.0;
 const FEELER: f32 = 53.0;
+const EYE: f32 = 54.0;
 // the lamps beside the line, whose light goes by through the train: how far apart
 const LINE_LAMPS = 44.0;
-// our green: still, steady light (`OURS` in `engine/effects/turn.ts`)
-const OURS_GREEN = vec3<f32>(0.15, 1.0, 0.4);
+// our light: still, steady warm white (`OURS` in `engine/effects/turn.ts`)
+const OURS_GREEN = WARM_WHITE;
 
 // the point lights a district may set (`engine/effects/lamps.ts`)
 const LAMP_COUNT: u32 = 16u;
@@ -97,19 +99,31 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         let skin = angry * (0.07 + 0.65 * swell + 0.3 * edgeMask(input.vLocalPos, 0.05)) * (0.6 + 0.4 * max(n.y, abs(n.x)));
         return vec4<f32>(applyFog(skin, input.fFogDistance * 0.3), 1.0);
     }
+    // an eye of a mouth: a lit iris ringed in dark with a black slit, closing now and then. Its
+    // cube's ring part (see below) says which: 0 the iris, 1 the slit
+    if (isMaterial(kind, EYE)) {
+        let slit = floor(fract(input.vSeed * 16.0) * 3.0) > 0.5;
+        let edge = edgeMask(input.vLocalPos, 0.1);
+        let blink = smoothstep(0.0, 0.03, fract((time + fract(seed * 7.31) * 9.0) / 7.0)) * (1.0 - smoothstep(0.05, 0.08, fract((time + fract(seed * 7.31) * 9.0) / 7.0)));
+        let open = 1.0 - blink;
+        let iris = EMBER * (0.5 + edge * 1.8) * open + angry * edge * 0.3;
+        return vec4<f32>(select(iris, vec3<f32>(0.0, 0.0, 0.0) + angry * edge * 0.2 * open, slit), 1.0);
+    }
     // which ring of a mouth (`seedOf` in `mouth.ts`): each deeper one darker, so they read apart
     let sunk = 1.0 - 0.28 * floor(fract(input.vSeed * 16.0) * 3.0);
-    // a mouth's flesh, wet and dark, throbbing; out of reach of the street's mist
+    // a mouth, as the Watcher's face is drawn: dark cells with a lit edge, no flesh. The gum is
+    // black with a faint edge; each ring a little darker than the one outside it
     if (isMaterial(kind, GUM)) {
-        let throb = 0.5 + 0.5 * sin(time * 2.6 - input.vAlong * 5.0 + seed * 90.0);
-        let flesh = vec3<f32>(0.17, 0.006, 0.025) * (0.45 + 0.55 * abs(n.y)) * (0.75 + 0.45 * throb) * sunk;
-        return vec4<f32>(flesh + angry * edgeMask(input.vLocalPos, 0.08) * 0.3 * (1.0 - input.vAlong), 1.0);
+        let edge = edgeMask(input.vLocalPos, 0.08);
+        return vec4<f32>(vec3<f32>(0.03, 0.004, 0.008) * sunk + angry * edge * (0.28 + 0.3 * (1.0 - input.vAlong)), 1.0);
     }
-    // its teeth: bloody at the root, bone to the point
+    // its teeth, not the gum's colour: rust at the root, bone along them, an ember point, each
+    // ring a step darker. Outlined in that light on dark cells, as the face is drawn
     if (isMaterial(kind, TOOTH)) {
-        let bone = mix(vec3<f32>(0.3, 0.04, 0.035), vec3<f32>(0.82, 0.74, 0.55), smoothstep(0.05, 0.55, input.vAlong));
-        let shade = 0.4 + 0.45 * max(n.y, 0.0) + 0.2 * abs(n.x);
-        return vec4<f32>(bone * shade * sunk * (1.0 - 0.2 * edgeMask(input.vLocalPos, 0.06)), 1.0);
+        let edge = edgeMask(input.vLocalPos, 0.1);
+        let light = mix(mix(RUST, WARM_WHITE, smoothstep(0.0, 0.35, input.vAlong)), EMBER, smoothstep(0.82, 1.0, input.vAlong));
+        let body = mix(RUST, WARM_WHITE, smoothstep(0.0, 0.35, input.vAlong)) * 0.24;
+        return vec4<f32>((vec3<f32>(0.03, 0.006, 0.008) + body + light * edge * 1.4) * sunk, 1.0);
     }
     // no moon, lamp or mist reaches it: only the distance
     if (isMaterial(kind, VOID)) {
@@ -117,15 +131,15 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     }
     // the dark seam between cubes that makes the grid read
     let seam = edgeMask(input.vLocalPos, 0.06);
-    // each building its own paint (indigo, teal, plum, rust, ochre or sea blue), each cube a
+    // each building its own paint (steel, rust or brick), each cube a
     // whisper off it: still one surface, never noise
     let pick = fract(seed * 13.7);
-    var concrete = vec3<f32>(0.05, 0.05, 0.14);
-    if (pick > 0.17) { concrete = vec3<f32>(0.018, 0.095, 0.105); }
-    if (pick > 0.34) { concrete = vec3<f32>(0.11, 0.032, 0.095); }
-    if (pick > 0.5) { concrete = vec3<f32>(0.14, 0.048, 0.026); }
-    if (pick > 0.67) { concrete = vec3<f32>(0.12, 0.08, 0.018); }
-    if (pick > 0.84) { concrete = vec3<f32>(0.026, 0.066, 0.14); }
+    var concrete = STEEL * 0.12;
+    if (pick > 0.17) { concrete = RUST * 0.3; }
+    if (pick > 0.34) { concrete = BRICK * 0.4; }
+    if (pick > 0.5) { concrete = RUST * 0.38; }
+    if (pick > 0.67) { concrete = STEEL * 0.09; }
+    if (pick > 0.84) { concrete = BRICK * 0.3; }
     let tone = 0.85 + 0.3 * fract(seed * 29.3);
     let grain = 0.94 + 0.12 * hash2(floor(input.vWorldPos.xz * 2.0) + floor(input.vWorldPos.y * 2.0));
 
@@ -135,47 +149,46 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     if (isMaterial(kind, GLASS)) { base = vec3<f32>(0.03, 0.05, 0.08); }
     if (isMaterial(kind, METAL)) { base = vec3<f32>(0.22, 0.24, 0.27); }
     if (isMaterial(kind, TRIM)) { base = vec3<f32>(0.06, 0.06, 0.07); }
-    // roofs: wet slate, blue-black, green copper or old red tile
+    // roofs: wet slate, rust or old red tile
     if (isMaterial(kind, ROOF)) {
         let tile = fract(seed * 19.9);
-        base = vec3<f32>(0.04, 0.07, 0.15);
-        if (tile > 0.4) { base = vec3<f32>(0.03, 0.13, 0.11); }
+        base = STEEL * 0.1;
+        if (tile > 0.4) { base = BRICK * 0.3; }
         if (tile > 0.7) { base = vec3<f32>(0.18, 0.04, 0.05); }
     }
     if (isMaterial(kind, AWNING)) {
-        // its building's colour: magenta, teal or amber, faded
+        // its building's colour: rust, steel or brick, faded
         let pick = fract(seed * 3.7);
-        base = select(select(vec3<f32>(0.42, 0.2, 0.02), vec3<f32>(0.015, 0.25, 0.31), pick < 0.66), vec3<f32>(0.34, 0.025, 0.2), pick < 0.33);
+        base = select(select(RUST, STEEL * 0.3, pick < 0.66), BRICK, pick < 0.33);
         base = mix(base, vec3<f32>(0.3, 0.04, 0.05), anger);
     }
     if (isMaterial(kind, WARM)) {
         base = vec3<f32>(0.05);
         // a lived-in light, the odd one flickering; red once the change has come
         let flicker = select(1.0, 0.6 + 0.4 * step(0.3, fract(sin(time * 3.0 + seed * 91.0) * 43.1)), fract(seed * 71.3) > 0.97);
-        // mostly lamp-warm; here and there a rose room, a screen-blue one, a green one
+        // mostly lamp-warm; here and there a whiter room
         let room = hash3(floor(input.vWorldPos / 3.0) + vec3<f32>(5.0));
         var lamp = vec3<f32>(1.0, 0.55, 0.18);
-        if (room > 0.62) { lamp = vec3<f32>(1.0, 0.28, 0.55); }
-        if (room > 0.76) { lamp = vec3<f32>(0.2, 0.75, 1.0); }
-        if (room > 0.9) { lamp = vec3<f32>(0.3, 1.0, 0.55); }
+        if (room > 0.7) { lamp = WARM_WHITE; }
+        if (room > 0.9) { lamp = SODIUM; }
         glow = mix(lamp, vec3<f32>(1.0, 0.1, 0.08), anger) * 1.25 * flicker;
     }
     if (isMaterial(kind, COOL)) {
         base = vec3<f32>(0.05);
-        glow = mix(vec3<f32>(0.55, 0.85, 1.0), vec3<f32>(0.9, 0.12, 0.15), anger) * 1.05;
+        glow = mix(WARM_WHITE * 0.9, vec3<f32>(0.9, 0.12, 0.15), anger) * 1.05;
     }
     if (isMaterial(kind, SCREEN)) {
         base = vec3<f32>(0.08);
-        glow = mix(vec3<f32>(0.85, 0.95, 1.0), vec3<f32>(1.0, 0.2, 0.2), anger) * 1.4;
+        glow = mix(WARM_WHITE, vec3<f32>(1.0, 0.2, 0.2), anger) * 1.4;
     }
     if (isMaterial(kind, NEON)) {
-        // each building's tubes their own colour: cyan, magenta, violet or amber; red once turned
+        // each building's tubes warm: sodium, ember or white; red once turned
         base = vec3<f32>(0.05);
         let hue = fract(seed * 5.3);
-        var tube = vec3<f32>(0.25, 0.9, 1.0);
-        if (hue > 0.3) { tube = vec3<f32>(1.0, 0.25, 0.85); }
-        if (hue > 0.55) { tube = vec3<f32>(0.6, 0.35, 1.0); }
-        if (hue > 0.8) { tube = vec3<f32>(1.0, 0.65, 0.2); }
+        var tube = SODIUM;
+        if (hue > 0.3) { tube = EMBER; }
+        if (hue > 0.55) { tube = WARM_WHITE; }
+        if (hue > 0.8) { tube = SODIUM * 1.2; }
         glow = mix(tube, angry, anger) * 2.6;
     }
     if (isMaterial(kind, LANTERN)) {
@@ -266,7 +279,7 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         let p = input.vWorldPos;
         let swirl = 0.5 + 0.5 * sin(p.y * 1.3 + time * 2.2 + sin(p.x * 0.9 + time) * 2.0);
         base = vec3<f32>(0.0);
-        glow = mix(OURS_GREEN * 0.8, vec3<f32>(0.7, 1.0, 0.8), swirl * swirl * 0.6) * 2.0;
+        glow = mix(OURS_GREEN * 0.8, WARM_WHITE, swirl * swirl * 0.6) * 2.0;
     }
     // the lash: what the city grows, red
     if (isMaterial(kind, LASH)) {

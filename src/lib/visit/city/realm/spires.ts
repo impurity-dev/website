@@ -6,7 +6,16 @@
  * (`towerEye`).
  */
 import { rng } from '$lib/engine/shared/rng';
-import { CELL, floating, snap, spire, tendril, type Cell } from '$lib/engine/voxels/lattice';
+import {
+	CELL,
+	eye,
+	floating,
+	snap,
+	spire,
+	tendril,
+	type Cell,
+	type TendrilDetail
+} from '$lib/engine/voxels/lattice';
 import type { WardId } from '$lib/sims/topology';
 import { neighbours, PLACES, placeOf } from './plan';
 import { fromSite, STREET_SITE } from '$lib/kit/atlas';
@@ -29,6 +38,18 @@ export const towerEye = () => {
 	const [tx, , tz] = placeOf('tower').centre;
 	return { x: tx - 40, y: 210, z: tz, radius: 22 };
 };
+
+/**
+ * How the strands are built: the ward's own reaches are muscle (thick root, sinew, barbs, pits,
+ * a hooked tip), their branches and the far country's strands lighter, so the cell count grows
+ * where the eye rests and not where the fog takes it.
+ */
+const MAIN_DETAIL: TendrilDetail = { root: 2, sinew: 2, barbs: 7, pits: 4, hook: true };
+const BRANCH_DETAIL: TendrilDetail = { barbs: 3, hook: true };
+const WILD_DETAIL: TendrilDetail = { root: 1, barbs: 4, hook: true };
+
+/** The share of the country's masses and strands that carry an eye, looking at the city. */
+const WILD_EYES = 0.4;
 
 /** Wards with ways of their own to grow. */
 export const LATTICE_WARDS: readonly WardId[] = Object.keys(BRANCHES) as WardId[];
@@ -61,7 +82,14 @@ const buildWardCells = (ward: WardId): Cell[] => {
 		const root: [number, number, number] = [cx + ux * 12, 84 + i * 14, cz + uz * 12];
 		const tip: [number, number, number] = [cx + ux * 84, 70 + i * 10, cz + uz * 84];
 		const seed = seedOf(ward, 20 + i);
-		out.push(...tendril({ from: root, to: tip, sag: 16, thickness: 2, seed }));
+		out.push(...tendril({ from: root, to: tip, sag: 16, thickness: 2, seed, detail: MAIN_DETAIL }));
+		// an eye over the hooked tip, looking back at the ward
+		out.push(
+			...eye({
+				at: [tip[0] - ux * CELL * 2, tip[1] + CELL * 4, tip[2] - uz * CELL * 2],
+				toward: [-ux, -uz]
+			})
+		);
 		for (let b = 0; b < branches; b++) {
 			const t = 0.35 + 0.2 * b;
 			const side = b % 2 ? 1 : -1;
@@ -80,7 +108,8 @@ const buildWardCells = (ward: WardId): Cell[] => {
 					],
 					sag: -8,
 					thickness: 1,
-					seed: seedOf(ward, 30 + i * 4 + b)
+					seed: seedOf(ward, 30 + i * 4 + b),
+					detail: BRANCH_DETAIL
 				})
 			);
 		}
@@ -126,6 +155,8 @@ export const wildCells = (
 	range: { near: number; far: number } = WILD
 ): Cell[] => {
 	const next = rng(seed);
+	// eyes draw from their own stream, so they never move what else stands in the country
+	const watch = rng(seed * 131 + 7);
 	const out: Cell[] = [];
 	const centreX = (CITY.x0 + CITY.x1) / 2;
 	const centreZ = (CITY.z0 + CITY.z1) / 2;
@@ -168,18 +199,40 @@ export const wildCells = (
 		} else if (kind < 0.85) {
 			const y = 50 + next() * 230;
 			stood[stood.length - 1].y = y;
-			out.push(...floating({ x: snap(x), y, z: snap(z), radius: 9 + next() * 18, seed: seedN }));
+			const radius = 9 + next() * 18;
+			out.push(...floating({ x: snap(x), y, z: snap(z), radius, seed: seedN }));
+			// some watch the city from their rim
+			if (watch() < WILD_EYES) {
+				const [dx, dz] = [centreX - x, centreZ - z];
+				const d = Math.hypot(dx, dz) || 1;
+				out.push(
+					...eye({
+						at: [x + (dx / d) * radius * 0.7, y + radius * 0.1, z + (dz / d) * radius * 0.7],
+						toward: [dx, dz]
+					})
+				);
+			}
 		} else {
 			// a strand hanging between here and wherever the haze takes it
 			const angle2 = next() * Math.PI * 2;
 			const reach = 60 + next() * 140;
+			const [fromY, toY] = [60 + next() * 120, 40 + next() * 160];
+			const end: [number, number] = [x + Math.cos(angle2) * reach, z + Math.sin(angle2) * reach];
+			if (watch() < WILD_EYES)
+				out.push(
+					...eye({
+						at: [end[0], toY + CELL * 4, end[1]],
+						toward: [centreX - end[0], centreZ - end[1]]
+					})
+				);
 			out.push(
 				...tendril({
-					from: [x, 60 + next() * 120, z],
-					to: [x + Math.cos(angle2) * reach, 40 + next() * 160, z + Math.sin(angle2) * reach],
+					from: [x, fromY, z],
+					to: [end[0], toY, end[1]],
 					sag: 10 + next() * 40,
 					thickness: 2,
-					seed: seedN
+					seed: seedN,
+					detail: WILD_DETAIL
 				})
 			);
 		}

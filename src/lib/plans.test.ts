@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -23,8 +23,9 @@ const run = (...args: string[]) => {
 };
 
 /** A plan with the given state and Review, one open or ticked task. */
-const plan = (status: string, review: string, tick = ' ') => `---
+const plan = (status: string, review: string, tick = ' ', priority = 1) => `---
 status: ${status}
+priority: ${priority}
 summary: A test plan.
 ---
 
@@ -91,6 +92,34 @@ describe('the plan board', () => {
 		rmSync(base, { recursive: true });
 		expect(result.out).toContain('a.md: todo, yet a task is ticked');
 		expect(result.out).toContain('b.md: reviewing, yet 1 task(s) are open');
+	});
+
+	it('wants a priority on every open plan, none shared, and none ahead of what it needs', () => {
+		const { dir, base } = inFolder({
+			'a.md': plan('todo', '_later_').replace('priority: 1\n', ''),
+			'b.md': plan('todo', '_later_', ' ', 2),
+			'c.md': plan('todo', '_later_', ' ', 2),
+			'd.md': plan('todo', '_later_', ' ', 3).replace('summary:', 'needs: [b]\nsummary:'),
+			'e.md': plan('todo', '_later_', ' ', 1).replace('summary:', 'needs: [b]\nsummary:')
+		});
+		const result = run('--check', dir);
+		rmSync(base, { recursive: true });
+		expect(result.out).toContain('a.md: priority must be a whole number');
+		expect(result.out).toContain('b.md: priority 2 is shared');
+		expect(result.out).toContain('e.md: priority 1 is not after b');
+		expect(result.out).not.toContain('d.md: priority');
+	});
+
+	it('names an open plan by its priority, and renames the file and links to it', () => {
+		const { dir, base } = inFolder({ 'a.md': plan('todo', '_later_', ' ', 4) });
+		const stale = run('--check', dir);
+		run(dir);
+		const fresh = run('--check', dir);
+		const names = readdirSync(dir);
+		rmSync(base, { recursive: true });
+		expect(stale.out).toContain('a.md: should be named 04-a.md');
+		expect(fresh.code).toBe(0);
+		expect(names).toEqual(['04-a.md']);
 	});
 
 	it('writes a board that lists each plan under its state, and flags a stale one', () => {

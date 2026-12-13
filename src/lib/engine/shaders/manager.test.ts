@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { MAW } from '$lib/engine/voxels/maw';
 import { SHADERS, ShaderManager } from './manager';
+
+/** A number as WGSL source has it here: always with a point. */
+const wgslFloat = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 
 /** Module-scope declarations a composed WGSL source introduces. */
 const declarations = (source: string) =>
@@ -119,5 +123,93 @@ describe('light swelling through the lattice', () => {
 		// travelling: the crests move along the run as time passes
 		expect(body).toMatch(/bent \* 18\.8496 - time/);
 		expect(manager.get('place').fragmentSource).toContain('fract(input.vSeed * 0.6180339');
+	});
+
+	it('brightens a tendril as the hunt closes, in light only, and does nothing at patrol', () => {
+		const { vertexSource, fragmentSource } = manager.get('lattice');
+		const from = fragmentSource.indexOf('if (tendril) {');
+		const block = fragmentSource.slice(from, fragmentSource.indexOf('// a door', from));
+		// every term of it is scaled by the hunt, so 0 leaves the colour as it was
+		for (const line of block.split('\n').filter((l) => l.includes('col +='))) {
+			expect(line).toContain('shaderUniforms.menace');
+		}
+		// it runs along the tendril and in time, and never moves a cube
+		expect(block).toMatch(/vAlong \* 9\.0 - time/);
+		expect(vertexSource).not.toContain('menace');
+	});
+});
+
+describe('the Watcher’s maw on the tower', () => {
+	const { fragmentSource } = new ShaderManager().get('monolith');
+
+	it('mirrors the rings and numbers of the shared face', () => {
+		MAW.rings.forEach((ring, i) => {
+			const row = `vec3<f32>(${[ring.out, ring.in, ring.teeth].map(wgslFloat).join(', ')})`;
+			expect(fragmentSource, `ring ${i}`).toContain(row);
+		});
+		expect(fragmentSource).toContain(`MAW_WIDE: f32 = ${wgslFloat(MAW.wide)}`);
+		expect(fragmentSource).toContain(`MAW_THROAT: f32 = ${wgslFloat(MAW.throat)}`);
+		expect(fragmentSource).toContain(`MAW_IRIS: f32 = ${wgslFloat(MAW.iris)}`);
+		// the same jaw as `jaw()`: a stare gapes, half an open lid parts them
+		expect(fragmentSource).toMatch(/shut = 1\.0 - clamp\(max\(stare, lid \* 0\.5\), 0\.0, 1\.0\)/);
+	});
+
+	it('draws outlines on black, with none of the old flesh', () => {
+		expect(fragmentSource).toContain('fn fangTip(');
+		const face = fragmentSource.slice(
+			fragmentSource.indexOf('fn opticalArray('),
+			fragmentSource.indexOf('@fragment')
+		);
+		expect(face).not.toMatch(/flesh|Stone lids|segMask/);
+		// derivatives are not allowed where it is called from (a branch)
+		expect(face).not.toMatch(/fwidth|dpdx|dpdy/);
+	});
+});
+
+describe('the Watcher’s teeth are not the gum’s colour', () => {
+	const manager = new ShaderManager();
+	const teeth = (name: 'monolith' | 'watcher' | 'town', marker: string) => {
+		const { fragmentSource } = manager.get(name);
+		const from = fragmentSource.indexOf(marker);
+		return fragmentSource.slice(from, from + 900);
+	};
+
+	it.each<['monolith' | 'watcher' | 'town', string]>([
+		['monolith', 'let toothLight'],
+		['watcher', 'let toothLight'],
+		['town', 'if (isMaterial(kind, TOOTH))']
+	])('%s lights its teeth rust to bone to ember', (name, marker) => {
+		const body = teeth(name, marker);
+		for (const c of ['RUST', 'WARM_WHITE', 'EMBER']) expect(body, c).toContain(c);
+	});
+
+	it('keeps the gum crimson-edged, not bone', () => {
+		const gum = teeth('town', 'if (isMaterial(kind, GUM))').split(
+			'if (isMaterial(kind, TOOTH))'
+		)[0];
+		expect(gum).toContain('angry');
+		expect(gum).not.toContain('WARM_WHITE');
+	});
+});
+
+describe('the eyes set on the lattice', () => {
+	const manager = new ShaderManager();
+
+	it('burn as the hunt closes, blink, and turn their slit toward you in the vertex shader', () => {
+		const { fragmentSource, vertexSource } = manager.get('lattice');
+		const from = fragmentSource.indexOf('if (input.vKind > 15.5)');
+		const block = fragmentSource.slice(
+			from,
+			fragmentSource.indexOf('// the front of the change', from)
+		);
+		expect(block).toContain('shaderUniforms.menace');
+		expect(block).toContain('blink');
+		expect(vertexSource).toMatch(/kind > 15\.5 && along > 0\.5/);
+		expect(vertexSource).toContain('shaderSystem.cameraPosition');
+	});
+
+	it('are not the visitor: the avatar branch stops short of them', () => {
+		const { fragmentSource } = manager.get('lattice');
+		expect(fragmentSource).toContain('input.vKind > 13.5 && input.vKind < 15.5');
 	});
 });

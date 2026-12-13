@@ -16,6 +16,7 @@ import type { WatcherSnapshot } from './watcher';
 import type { BeamShape } from '$lib/engine/effects/beam';
 import { add3, len3, scale3, sub3 } from '$lib/engine/voxels/shapes';
 import { DisposableManager } from '$lib/engine/shared/disposable';
+import { mawCells, MawPart } from '$lib/engine/voxels/maw';
 import { composeToArray, type Vec3Tuple } from '$lib/engine/shared/math';
 import type { ShaderManager } from '$lib/engine/shaders/manager';
 import {
@@ -32,71 +33,34 @@ import {
 import type { HostEye } from '$lib/engine/scene/realm';
 import { AT_REST, easeMood, eyeMood, type EyeMood } from './eye-mood';
 
-export enum EyePart {
-	Ring = 0,
-	Socket = 1,
-	Iris = 2,
-	Pupil = 3,
-	Lid = 4,
-	Tendril = 5
-}
+/** The parts of the face, as `engine/voxels/maw.ts` makes them (the shader reads these numbers). */
+export const EyePart = MawPart;
 
 export type EyeVoxel = {
-	part: EyePart;
-	/** Eye radii (beam: x = angle fraction, y = spread fraction). */
+	part: MawPart;
+	/** Face radii (beam: x = angle fraction, y = spread fraction). */
 	p: Vec3Tuple;
 	size: number;
 	seed: number;
 };
 
-const STEP = 0.065;
-const IRIS_RADIUS = 0.33;
-const SOCKET_RADIUS = 0.74;
 const TENDRILS = 16;
 
-/** Every block of the eye, in a unit-radius local frame facing +Z. */
-export const generateEyeVoxels = (random: () => number = Math.random): EyeVoxel[] => {
-	const voxels: EyeVoxel[] = [];
-	const add = (part: EyePart, x: number, y: number, z: number, size = STEP * 0.92) =>
-		voxels.push({ part, p: [x, y, z], size, seed: random() });
-
-	const cells = Math.ceil(1 / STEP);
-	for (let i = -cells; i <= cells; i++) {
-		for (let j = -cells; j <= cells; j++) {
-			const [x, y] = [i * STEP, j * STEP];
-			const r = Math.hypot(x, y);
-			if ((r > 0.9 && r <= 1.02) || (r > SOCKET_RADIUS && r <= 0.82)) add(EyePart.Ring, x, y, 0);
-			if (r <= SOCKET_RADIUS) {
-				add(EyePart.Socket, x, y, -0.06);
-				add(EyePart.Lid, x, y, 0.2);
-			}
-		}
-	}
-	// a finer grid for the iris and its slit
-	const fine = STEP * 0.7;
-	const reach = Math.ceil(IRIS_RADIUS / fine);
-	for (let i = -reach; i <= reach; i++) {
-		for (let j = -reach; j <= reach; j++) {
-			const [x, y] = [i * fine, j * fine];
-			if (Math.hypot(x, y) > IRIS_RADIUS) continue;
-			add(EyePart.Iris, x, y, 0.05, fine * 0.95);
-			if (Math.hypot(x / 0.07, y / (IRIS_RADIUS * 0.86)) <= 1) add(EyePart.Pupil, x, y, 0.11, fine);
-		}
-	}
-	// roots reaching out of the rim into whatever it forms from
-	for (let t = 0; t < TENDRILS; t++) {
-		let angle = (t / TENDRILS) * Math.PI * 2 + random() * 0.3;
-		const length = 6 + Math.floor(random() * 9);
-		const bend = (random() - 0.5) * 0.12;
-		for (let k = 0; k < length; k++) {
-			angle += bend;
-			const r = 1.08 + k * 0.085;
-			const thickness = STEP * 1.5 * (1 - (k / length) * 0.7);
-			add(EyePart.Tendril, Math.cos(angle) * r, Math.sin(angle) * r, -k * 0.03, thickness);
-		}
-	}
-	return voxels;
-};
+/**
+ * Every block of the Watcher's face in a unit-radius local frame facing +Z: the shared maw
+ * (rings of fangs, throat, ringed iris and slit), with roots out of its lip. A drone's is the
+ * same with one ring (`rings`) and no roots.
+ */
+export const generateEyeVoxels = (
+	random: () => number = Math.random,
+	options: { rings?: number; roots?: number } = {}
+): EyeVoxel[] =>
+	mawCells({
+		rings: options.rings,
+		roots: options.roots ?? TENDRILS,
+		seed: Math.floor(random() * 1e6) + 1,
+		shut: 0.6
+	});
 
 /** Part and seed ride in the matrix's spare fourth row. */
 export const packEye = (voxels: readonly EyeVoxel[]) => {
@@ -157,7 +121,8 @@ export class WatcherEye {
 				scalar('pupil'),
 				scalar('assemble'),
 				scalar('lid'),
-				scalar('body')
+				scalar('body'),
+				{ name: 'tint', type: 'vec3<f32>' as const, defaultValue: [1, 0.04, 0.07] }
 			]
 		});
 		this.mesh.material = this.material;

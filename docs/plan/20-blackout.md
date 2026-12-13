@@ -1,5 +1,6 @@
 ---
 status: todo
+priority: 20
 summary: The Blackout becomes fault scripts on the real city, in first person, ending in the tower.
 needs: [non-engineer-walk, places-redesign]
 feature: features/watcher.md

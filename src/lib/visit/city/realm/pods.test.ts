@@ -179,3 +179,24 @@ describe('the zone a pod shows', () => {
 		for (const zone of ['a', 'b', 'c', 'w'] as const) expect(decode(ZONE_CODE[zone])).toBe(zone);
 	});
 });
+
+describe('zone marks', () => {
+	it('gives each of the four zones its own shape, and its own words', async () => {
+		const { podCells, PODS, zoneWords } = await import('./pods');
+		const zones = ['a', 'b', 'c', 'w'] as const;
+		const counts = zones.map((z) => {
+			const b = PODS.find((p) => p.zone === z);
+			return b ? podCells(b).length : -1;
+		});
+		expect(counts.every((n) => n > 0)).toBe(true);
+		expect(new Set(zones.map(zoneWords)).size).toBe(4);
+		const { marked } = await import('./pods');
+		const shape = (z: (typeof zones)[number]) => {
+			let out = '';
+			for (let y = -6; y <= 6; y += 1)
+				for (const x of [-4, 0, 4]) out += marked(z, x, y, 0.5) ? 1 : 0;
+			return out;
+		};
+		expect(new Set(zones.map(shape)).size).toBe(4);
+	});
+});
