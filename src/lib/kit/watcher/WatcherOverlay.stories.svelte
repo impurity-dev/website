@@ -1,0 +1,32 @@
+<script module lang="ts">
+	import { defineMeta } from '@storybook/sveltekit';
+	import { storyBus } from '$lib/test/story-bus';
+	import WatcherOverlay from './WatcherOverlay.svelte';
+	import type { WatcherEvents } from './messages';
+	import type { WatcherEvent } from './watcher';
+
+	const EVENTS: WatcherEvent[] = ['stirring', 'searching', 'intercept', 'seen', 'traced', 'scare'];
+	const events = storyBus<WatcherEvents>();
+
+	const { Story } = defineMeta({
+		title: 'kit/WatcherOverlay',
+		component: WatcherOverlay,
+		args: { events }
+	});
+</script>
+
+<Story name="Playground" asChild>
+	<div class="relative h-screen w-full bg-hacker-bg">
+		<WatcherOverlay {events} />
+		<div class="absolute bottom-4 left-4 flex flex-wrap gap-2 font-mono text-sm">
+			{#each EVENTS as what (what)}
+				<button
+					class="rounded-terminal border border-hacker-border px-3 py-1 text-hacker-primary"
+					onclick={() => events.emit('watcher.acted', { what })}
+				>
+					{what}
+				</button>
+			{/each}
+		</div>
+	</div>
+</Story>

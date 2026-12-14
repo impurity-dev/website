@@ -147,3 +147,9 @@ export const stopEngine = vi.fn();
 export const resizeEngine = vi.fn();
 export const disposeScene = vi.fn();
 export const disposeEngine = vi.fn();
+
+// ---- engine and scene creation (for the stage) ----
+export const createEngine = vi.fn(
+	async () => ({ label: 'fake-engine' }) as unknown as EngineContext
+);
+export const createSceneContext = vi.fn(() => createFakeScene());

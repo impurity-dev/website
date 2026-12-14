@@ -1,7 +1,7 @@
 # The Watcher, identity, rewards and the Blackout
 
 [Documents](../README.md) · States: [machines/watcher-and-fight.md](../machines/watcher-and-fight.md) ·
-Plans: [blackout](../plan/21-blackout.md), [story-reveal](../plan/22-story-reveal.md)
+Plans: [blackout](../plan/16-blackout.md), [story-reveal](../plan/17-story-reveal.md)
 
 ## A `cd` trip
 

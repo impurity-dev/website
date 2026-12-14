@@ -45,6 +45,8 @@ pnpm format
 pnpm test             # all, once
 pnpm test:unit        # watch
 pnpm test:mutations   # planted bugs; CI only
+pnpm storybook        # port 6006: screens, and one 3D part alone (docs/features/storybook.md)
+pnpm build-storybook
 pnpm plans            # regenerate the board in docs/PLAN.md
 pnpm vitest --run path/to/file.test.ts    # or -t "name"
 ```

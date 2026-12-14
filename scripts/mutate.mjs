@@ -28,7 +28,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exi
 for (const name of ['src', 'static', '.svelte-kit']) {
 	cpSync(join(root, name), join(copy, name), { recursive: true });
 }
-for (const name of ['package.json', 'tsconfig.json', 'vite.config.ts', 'svelte.config.js']) {
+for (const name of ['package.json', 'tsconfig.json', 'vite.config.ts']) {
 	cpSync(join(root, name), join(copy, name));
 }
 symlinkSync(join(root, 'node_modules'), join(copy, 'node_modules'));

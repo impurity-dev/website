@@ -1,0 +1,21 @@
+<script module lang="ts">
+	import { defineMeta } from '@storybook/sveltekit';
+	import StageView from '$lib/engine/stage/StageView.svelte';
+	import { createSafehouseRealm } from './world';
+
+	const { Story } = defineMeta({
+		title: 'stage/Safehouse',
+		component: StageView,
+		args: {
+			build: ({ scene, shaders }) => createSafehouseRealm(scene, shaders),
+			gameRig: true,
+			whole: true,
+			time: 0
+		},
+		argTypes: { time: { control: { type: 'range', min: 0, max: 8, step: 0.1 } } }
+	});
+</script>
+
+<Story name="Safehouse" />
+<Story name="Building in" args={{ whole: false, time: 1.5 }} />
+<Story name="Free orbit" args={{ gameRig: false }} />

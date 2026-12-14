@@ -27,3 +27,6 @@ test-results
 # Personal: the source resume stays off the repo
 resume.pdf
 resume*.pdf
+
+# Storybook
+storybook-static

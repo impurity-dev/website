@@ -30,6 +30,7 @@ jobs:
       - run: pnpm check
       - run: pnpm lint
       - run: pnpm test
+      - run: pnpm build-storybook
       # says where the site will live: /<repo> for a project site, empty for a custom domain
       - id: pages
         if: inputs.publish

@@ -22,7 +22,10 @@ const walk = (dir: string): string[] =>
 	});
 
 const isCode = (file: string) => /\.(ts|svelte)$/.test(file);
-const isTest = (file: string) => /\.test\.ts$/.test(file) || file.startsWith('lib/test/');
+// stories are tooling (Storybook), read like tests: they sit by what they show
+const isStory = (file: string) => /\.stories\.svelte$/.test(file);
+const isTest = (file: string) =>
+	/\.test\.ts$/.test(file) || file.startsWith('lib/test/') || isStory(file);
 const FILES = walk(SRC)
 	.map((path) => relative(SRC, path))
 	.filter((file) => isCode(file) && !isTest(file));
@@ -222,6 +225,30 @@ describe('the package layout', () => {
 			})
 			.map(({ from, to }) => `${from} -> ${to}`);
 		expect(around).toEqual([]);
+	});
+
+	it('keeps each story to what the folder it sits in may use', () => {
+		const stories = walk(SRC)
+			.map((path) => relative(SRC, path))
+			.filter(isStory);
+		expect(stories.length).toBeGreaterThan(0);
+		const wrong = stories.flatMap((story) =>
+			importsOf(story).flatMap(({ file }) => {
+				if (!file || !isCode(file)) return [];
+				const [mine, theirs] = [layerOf(story), layerOf(file)];
+				if (mine && theirs && mine !== theirs && !USES[mine].includes(theirs))
+					return [`${story} -> ${file}: ${mine} does not use ${theirs}`];
+				const unit = unitOf(file);
+				if (unit && unit !== 'resume' && unitOf(story) !== unit)
+					if (!DOORS.some((door) => file === `lib/${unit}/${door}`))
+						return [`${story} -> ${file}: not through a door of ${unit}`];
+				const [from, to] = [chapterOf(story), chapterOf(file)];
+				if (from && to && from !== to && !(`${from} -> ${to}` in CROSSINGS))
+					return [`${story} -> ${file}: chapter ${from} reaches into ${to}`];
+				return [];
+			})
+		);
+		expect(wrong).toEqual([]);
 	});
 
 	it('keeps screens and the 3D world out of a unit’s rules, and 3D out of its screens', () => {

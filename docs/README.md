@@ -31,6 +31,7 @@
 | [wrist](features/wrist.md)                   | Your arms, the wrist deck and its screen   |
 | [rendering](features/rendering.md)           | Babylon Lite, realms, lattice, shaders     |
 | [sound-and-mood](features/sound-and-mood.md) | Music, the visit's mood, the world's turn  |
+| [storybook](features/storybook.md)           | Every screen and one 3D part alone, live   |
 
 Where each thing is written:
 

@@ -98,7 +98,7 @@ export const cableAt = (u: number): number => {
 	return deck + 1 + (top - deck - 1) * k ** 1.6;
 };
 
-const bridge = (blocks: Blocks) => {
+export const bridge = (blocks: Blocks) => {
 	const {
 		ends: [far, near],
 		across,
@@ -198,7 +198,7 @@ const ramps = (put: Put) => {
 };
 
 /** The quay of the far shore and the blocks on it, with a way through for the road. */
-const shore = (blocks: Blocks) => {
+export const shore = (blocks: Blocks) => {
 	const random = rng(307);
 	const {
 		u: [back, front],
@@ -249,7 +249,7 @@ export const FAR_TOWERS: readonly { u: number; s: number; wide: number; storeys:
 	{ u: -620, s: 860, wide: 21, storeys: 18 }
 ];
 
-const towers = (blocks: Blocks) => {
+export const towers = (blocks: Blocks) => {
 	const random = rng(211);
 	FAR_TOWERS.forEach(({ u, s, wide, storeys }) => {
 		const tower: Building = {

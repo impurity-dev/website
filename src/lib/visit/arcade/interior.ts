@@ -57,7 +57,7 @@ const box = (
 };
 
 /** The shell: carpet, walls, ceiling, the doors and the window onto the street. */
-const shell = (blocks: Blocks) => {
+export const shell = (blocks: Blocks) => {
 	const put = putter(blocks, 0.11);
 	const { left, right, front, back, ceiling } = ROOM;
 	// the carpet: dark, with a pattern that glows under the black light
@@ -115,7 +115,7 @@ const shell = (blocks: Blocks) => {
 };
 
 /** A cabinet: a tall dark box, art down its sides, a screen, a lit marquee, a control panel. */
-const cabinet = (
+export const cabinet = (
 	blocks: Blocks,
 	at: [number, number],
 	facing: 'front' | 'left' | 'right',
@@ -149,7 +149,7 @@ const cabinet = (
 };
 
 /** GRAB.EXE: a glass case full of prizes on a lit base, the claw hanging inside. */
-const claw = (blocks: Blocks) => {
+export const claw = (blocks: Blocks) => {
 	const put = putter(blocks, 0.27, 10);
 	const [x0, x1, z0, z1] = [17, 22, 25.5, 30.5];
 	box(put, [x0, x1], [0, 3], [z0, z1], Material.Metal);
@@ -182,7 +182,7 @@ const claw = (blocks: Blocks) => {
 };
 
 /** The photo booth, its curtain, and the jukebox beside it. */
-const booth = (blocks: Blocks) => {
+export const booth = (blocks: Blocks) => {
 	const put = putter(blocks, 0.58, 10);
 	box(put, [7, 13], [0, 10], [50, 55.5], Material.Concrete, FINE, true);
 	box(put, [7.5, 12.5], [9, 10], [49.25, 50], Material.Neon);
@@ -199,7 +199,7 @@ const booth = (blocks: Blocks) => {
 };
 
 /** The change machine and the bench by the window. */
-const change = (blocks: Blocks) => {
+export const change = (blocks: Blocks) => {
 	const put = putter(blocks, 0.75, 7);
 	box(put, [-19, -16], [0, 6.75], [0.75, 2.25], Material.Metal);
 	box(put, [-18.5, -16.5], [3.75, 5.25], [2.25, 3], Material.Screen);
@@ -208,7 +208,7 @@ const change = (blocks: Blocks) => {
 };
 
 /** The prize counter along the front, shelves of prizes behind it, a bell. */
-const counter = (blocks: Blocks) => {
+export const counter = (blocks: Blocks) => {
 	const put = putter(blocks, 0.19, 9);
 	box(put, [11, 22.5], [0, 3], [3.75, 5.25], Material.Trim);
 	box(put, [11, 22.5], [0.75, 1.5], [5.25, 6], Material.Neon);
@@ -241,7 +241,7 @@ const counter = (blocks: Blocks) => {
 };
 
 /** The high score wall on the left, lit from behind. */
-const scores = (blocks: Blocks) => {
+export const scores = (blocks: Blocks) => {
 	const put = putter(blocks, 0.44, 13);
 	for (let z = 20; z < 34; z += FINE)
 		for (let y = 2; y < 12; y += FINE) {
@@ -252,7 +252,7 @@ const scores = (blocks: Blocks) => {
 };
 
 /** The back: a staff door with no handle, a corkboard of notices. */
-const back = (blocks: Blocks) => {
+export const back = (blocks: Blocks) => {
 	const put = putter(blocks, 0.66, 13);
 	box(put, [-18, -14], [0, 8], [55.25, 56], Material.Metal);
 	box(put, [-18.75, -13.25], [8, 8.75], [55.25, 56], Material.Trim);

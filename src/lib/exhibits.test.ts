@@ -1,0 +1,302 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { SHADERS, type ShaderName } from '$lib/engine/shaders/manager';
+import { ARM_ACTS } from '$lib/engine/viewmodel/acts';
+import { LEG_MOVES } from '$lib/engine/viewmodel/legs';
+import { WEARS, wearOf } from '$lib/engine/voxels/person';
+import type { Exhibit } from '$lib/engine/stage/plinth';
+import { effectExhibits } from '$lib/engine/effects/Effects.exhibits';
+import { sceneExhibits } from '$lib/engine/scene/Scene.exhibits';
+import { armExhibits } from '$lib/engine/viewmodel/Arms.exhibits';
+import { voxelExhibits } from '$lib/engine/voxels/Voxels.exhibits';
+import { watcherExhibits } from '$lib/kit/watcher/Watcher.exhibits';
+import { arcadeExhibits } from '$lib/visit/arcade/Arcade.exhibits';
+import { citadelExhibits } from '$lib/visit/city/realm/Citadel.exhibits';
+import { weatherExhibits } from '$lib/visit/city/realm/Weather.exhibits';
+import { streetExhibits } from '$lib/visit/street/Street.exhibits';
+import { shaderExhibits } from '$lib/engine/shaders/Shaders.exhibits';
+import { arcadeStructures } from '$lib/visit/arcade/Structures.exhibits';
+import { cityStructures } from '$lib/visit/city/realm/Structures.exhibits';
+import { placeStructures } from '$lib/visit/city/places/Structures.exhibits';
+import { laterStructures } from '$lib/visit/later/Structures.exhibits';
+import { streetStructures } from '$lib/visit/street/Structures.exhibits';
+
+/** One list of exhibits, where its code lives and what its stories are called. */
+type Source = {
+	dir: string;
+	/** The exhibits file (`Effects` for `Effects.exhibits.ts`) and the sidebar group of its stories. */
+	base: string;
+	list: string;
+	group: 'exhibits' | 'structures';
+	unit: string;
+	exhibits: readonly Exhibit[];
+};
+
+const SOURCES: readonly Source[] = [
+	{
+		dir: 'src/lib/engine/effects',
+		base: 'Effects',
+		list: 'effectExhibits',
+		group: 'exhibits',
+		unit: 'Effects',
+		exhibits: effectExhibits
+	},
+	{
+		dir: 'src/lib/engine/scene',
+		base: 'Scene',
+		list: 'sceneExhibits',
+		group: 'exhibits',
+		unit: 'Scene',
+		exhibits: sceneExhibits
+	},
+	{
+		dir: 'src/lib/engine/shaders',
+		base: 'Shaders',
+		list: 'shaderExhibits',
+		group: 'exhibits',
+		unit: 'Sky, grid and bolt',
+		exhibits: shaderExhibits
+	},
+	{
+		dir: 'src/lib/engine/viewmodel',
+		base: 'Arms',
+		list: 'armExhibits',
+		group: 'exhibits',
+		unit: 'Arms',
+		exhibits: armExhibits
+	},
+	{
+		dir: 'src/lib/engine/voxels',
+		base: 'Voxels',
+		list: 'voxelExhibits',
+		group: 'exhibits',
+		unit: 'Voxels',
+		exhibits: voxelExhibits
+	},
+	{
+		dir: 'src/lib/kit/watcher',
+		base: 'Watcher',
+		list: 'watcherExhibits',
+		group: 'exhibits',
+		unit: 'Watcher',
+		exhibits: watcherExhibits
+	},
+	{
+		dir: 'src/lib/visit/arcade',
+		base: 'Arcade',
+		list: 'arcadeExhibits',
+		group: 'exhibits',
+		unit: 'Arcade',
+		exhibits: arcadeExhibits
+	},
+	{
+		dir: 'src/lib/visit/city/realm',
+		base: 'Citadel',
+		list: 'citadelExhibits',
+		group: 'exhibits',
+		unit: 'Citadel',
+		exhibits: citadelExhibits
+	},
+	{
+		dir: 'src/lib/visit/city/realm',
+		base: 'Weather',
+		list: 'weatherExhibits',
+		group: 'exhibits',
+		unit: 'Weather',
+		exhibits: weatherExhibits
+	},
+	{
+		dir: 'src/lib/visit/street',
+		base: 'Street',
+		list: 'streetExhibits',
+		group: 'exhibits',
+		unit: 'Street',
+		exhibits: streetExhibits
+	},
+	{
+		dir: 'src/lib/visit/street',
+		base: 'Structures',
+		list: 'streetStructures',
+		group: 'structures',
+		unit: 'Street',
+		exhibits: streetStructures
+	},
+	{
+		dir: 'src/lib/visit/city/realm',
+		base: 'Structures',
+		list: 'cityStructures',
+		group: 'structures',
+		unit: 'City',
+		exhibits: cityStructures
+	},
+	{
+		dir: 'src/lib/visit/city/places',
+		base: 'Structures',
+		list: 'placeStructures',
+		group: 'structures',
+		unit: 'Places',
+		exhibits: placeStructures
+	},
+	{
+		dir: 'src/lib/visit/later',
+		base: 'Structures',
+		list: 'laterStructures',
+		group: 'structures',
+		unit: 'Later',
+		exhibits: laterStructures
+	},
+	{
+		dir: 'src/lib/visit/arcade',
+		base: 'Structures',
+		list: 'arcadeStructures',
+		group: 'structures',
+		unit: 'Arcade',
+		exhibits: arcadeStructures
+	}
+];
+
+const ALL: readonly Exhibit[] = SOURCES.flatMap((source) => source.exhibits);
+const STRUCTURES: readonly Exhibit[] = SOURCES.filter((s) => s.group === 'structures').flatMap(
+	(s) => s.exhibits
+);
+const ids = new Set(ALL.map((e) => e.id));
+
+/**
+ * Where each shader is seen alone (an exhibit id); a new shader fails this until it is placed.
+ * A shader with no exhibit says why.
+ */
+const SEEN: Record<ShaderName, string | { not: string }> = {
+	sky: 'shader-sky',
+	grid: 'shader-grid',
+	bolt: 'shader-bolt',
+	ocean: 'ocean',
+	lattice: 'spire',
+	wormhole: 'wormhole',
+	pods: 'pods',
+	place: 'place-about-scenery',
+	monolith: 'citadel',
+	spray: 'spray',
+	rain: 'rain',
+	town: 'people-stand',
+	watcher: 'eye-locked',
+	beam: 'beam',
+	steam: 'steam',
+	cabinet: 'cabinets',
+	rift: 'rift',
+	throat: 'throat',
+	doorway: 'doorway',
+	glass: 'glass',
+	holo: 'holograms',
+	screen: 'screens',
+	neon: 'neon',
+	arms: 'arm-fire',
+	debris: 'debris',
+	// nothing makes a material from these (grid and bolt are shown anyway); each needs more than
+	// its own uniforms: fog, the storm, spotlights, the city's tide
+	portal: { not: 'no code uses it, and it needs the city around it' },
+	city: { not: 'no code uses it, and it needs the city around it' },
+	traffic: { not: 'no code uses it, and it needs the city around it' }
+};
+
+type StoryLine = { name: string; list: string; id: string };
+type StoryFile = { file: string; title: string; imports: string; lines: StoryLine[] };
+
+/** The story files that should exist: each list's own, and a shaders one for each list that shows a shader. */
+const storyFiles = (): StoryFile[] =>
+	SOURCES.flatMap((source) => {
+		const own: StoryFile = {
+			file: `${source.dir}/${source.base}.stories.svelte`,
+			title: `${source.group}/${source.unit}`,
+			imports: `import { ${source.list} } from './${source.base}.exhibits';`,
+			lines: source.exhibits.map((e) => ({ name: e.title, list: source.list, id: e.id }))
+		};
+		const shown = (Object.entries(SEEN) as [ShaderName, string | { not: string }][]).flatMap(
+			([name, id]) =>
+				typeof id === 'string' && source.exhibits.some((e) => e.id === id)
+					? [{ name, list: source.list, id }]
+					: []
+		);
+		const shaders: StoryFile[] = shown.length
+			? [
+					{
+						...own,
+						file: `${source.dir}/${source.base}.${source.group}.shaders.stories.svelte`,
+						title: `shaders/${source.unit}`,
+						lines: shown
+					}
+				]
+			: [];
+		return [own, ...shaders];
+	});
+
+/**
+ * Storybook reads stories without running them, so each exhibit is named in one by hand. The
+ * files are written from the lists: \`WRITE_STORIES=1 pnpm vitest --run src/lib/exhibits.test.ts\`
+ * rewrites them; without it a stale file fails here.
+ */
+const storyText = ({ title, imports, lines }: StoryFile) => `<script module lang="ts">
+	import { defineMeta } from '@storybook/sveltekit';
+	import { showing } from '$lib/engine/stage/plinth';
+	import StageView from '$lib/engine/stage/StageView.svelte';
+	${imports}
+
+	const { Story } = defineMeta({
+		title: '${title}',
+		component: StageView,
+		args: { gameRig: false, whole: true }
+	});
+</script>
+
+${lines.map((l) => `<Story name=${JSON.stringify(l.name)} args={showing(${l.list}, '${l.id}')} />`).join('\n')}
+`;
+
+/** The \`<Story ... />\` lines of a file, for comparing without the formatter's choices. */
+const storyLines = (text: string) =>
+	[...text.matchAll(/<Story\s+name=("(?:[^"\\]|\\.)*")[\s\S]*?'([^']+)'\)/g)].map(
+		(m) => `${m[1]} ${m[2]}`
+	);
+
+describe('stories', () => {
+	it('are written for every exhibit, structure and shader', () => {
+		for (const story of storyFiles()) {
+			if (process.env.WRITE_STORIES) writeFileSync(story.file, storyText(story));
+			expect(existsSync(story.file), story.file).toBe(true);
+			expect(storyLines(readFileSync(story.file, 'utf8')), story.file).toEqual(
+				storyLines(storyText(story))
+			);
+		}
+	});
+});
+
+describe('structures', () => {
+	it('each is made by a call with no world round it, and makes something', () => {
+		expect(new Set(STRUCTURES.map((e) => e.id)).size).toBe(STRUCTURES.length);
+		for (const exhibit of STRUCTURES) expect(exhibit.size?.(), exhibit.id).toBeGreaterThan(0);
+	}, 60_000);
+});
+
+describe('exhibits', () => {
+	it('have unique ids and titles, and a build each', () => {
+		expect(ids.size).toBe(ALL.length);
+		expect(new Set(ALL.map((e) => e.title)).size).toBe(ALL.length);
+		for (const exhibit of ALL) expect(typeof exhibit.build).toBe('function');
+	});
+
+	it('show every shader, or say why not', () => {
+		expect(Object.keys(SEEN).sort()).toEqual([...SHADERS].sort());
+		for (const seen of Object.values(SEEN))
+			if (typeof seen === 'string') expect(ids.has(seen)).toBe(true);
+	});
+
+	it('show every act, move and pose', () => {
+		for (const act of ARM_ACTS) expect(ids.has(`arm-${act}`)).toBe(true);
+		for (const move of LEG_MOVES) expect(ids.has(`leg-${move}`)).toBe(true);
+		for (const pose of ['stand', 'umbrella', 'sit', 'work', 'play', 'strap', 'phone'])
+			expect(ids.has(`people-${pose}`)).toBe(true);
+	});
+
+	it('find a seed for each thing a person can wear', () => {
+		for (const wear of WEARS)
+			expect(Array.from({ length: 499 }, (_, i) => wearOf(i + 1)).includes(wear)).toBe(true);
+	});
+});

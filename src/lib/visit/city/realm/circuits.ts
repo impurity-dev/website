@@ -230,10 +230,16 @@ export const circuitBlocks = (): Block[] => {
 	if (memo) return memo;
 	const blocks = new Blocks([0, WATER, 0]);
 	const random = rng(409);
-	for (const giant of GIANTS)
-		BUILDS[giant.kind](putter(blocks, random(), giant.high, WATER), giant, random);
+	for (const giant of GIANTS) giantOf(blocks, giant, random);
 	return (memo = blocks.out);
 };
+
+/** One giant part of the skyline, laid by itself on the waterfront's grid. */
+export const giantOf = (blocks: Blocks, giant: Giant, random: () => number) =>
+	BUILDS[giant.kind](putter(blocks, random(), giant.high, WATER), giant, random);
+
+/** The grid's floor the giants stand on. */
+export const CIRCUIT_FLOOR = WATER;
 
 /** Packed for the town shader, in the world. */
 export const circuitCubes = () => packBlocks(circuitBlocks(), WATERFRONT_FRAME);

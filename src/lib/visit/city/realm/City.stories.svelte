@@ -1,0 +1,25 @@
+<script module lang="ts">
+	import { defineMeta } from '@storybook/sveltekit';
+	import StageView from '$lib/engine/stage/StageView.svelte';
+	import { CityRealm } from './metropolis';
+
+	const { Story } = defineMeta({
+		title: 'stage/City',
+		component: StageView,
+		args: {
+			build: ({ scene, shaders }) => CityRealm.create({ scene, shaders }),
+			gameRig: true,
+			whole: true,
+			time: 0,
+			href: '/hack?state=world.explore'
+		},
+		argTypes: { time: { control: { type: 'range', min: 0, max: 8, step: 0.1 } } }
+	});
+</script>
+
+<Story name="City" />
+<Story name="Building in" args={{ whole: false, time: 2 }} />
+<Story
+	name="Free orbit"
+	args={{ gameRig: false, pose: { position: [0, 160, -260], target: [0, 20, 0] } }}
+/>

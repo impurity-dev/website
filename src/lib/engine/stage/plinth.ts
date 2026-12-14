@@ -1,0 +1,99 @@
+/**
+ * A plain dark floor with a grid, so one thing can be looked at out of its realm. An exhibit
+ * is a part on a plinth: the plinth draws the floor, the exhibit's `pieces` draw the thing.
+ */
+import {
+	addToScene,
+	createGridMaterial,
+	createGround,
+	removeFromScene,
+	type SceneContext
+} from '@babylonjs/lite';
+import type { Pose } from '../cameras/director';
+import { DisposableManager } from '../shared/disposable';
+import type { StageBuild, StagePart, StageWorld } from './stage';
+
+/** One thing shown on its own: what a story passes to `StageView`. */
+export type Exhibit = {
+	/** Stable, unique: it names the story and the coverage test. */
+	id: string;
+	title: string;
+	build: StageBuild;
+	/** The part frames itself (its `rig`), so the story rests the camera there. */
+	framed?: boolean;
+	/** For a structure: how many cubes or voxels the function makes (a test: it makes some, alone). */
+	size?: () => number;
+	/** Where the camera rests; the plinth's default looks at the middle from the front. */
+	pose?: Pose;
+};
+
+export const PLINTH_POSE: Pose = { position: [0, 5, -12], target: [0, 2, 0] };
+const FLOOR_SIZE = 80;
+
+/** What an exhibit draws and moves: the plinth adds the floor and passes time on. */
+export type Pieces = {
+	update?: (dt: number) => void;
+	dispose?: () => void;
+	setActive?: (active: boolean) => void;
+};
+
+/** A stage part made of the floor and these pieces. */
+export class Plinth implements StagePart {
+	private readonly disposable = new DisposableManager();
+
+	/** Where the camera rests of its own accord, when the part knows (a structure frames itself). */
+	readonly rig: ((time: number) => Pose) | undefined;
+
+	constructor(
+		scene: SceneContext,
+		private readonly pieces: readonly Pieces[],
+		floor = true,
+		rig?: (time: number) => Pose
+	) {
+		this.rig = rig;
+		this.disposable.addSubscriber(() => pieces.forEach((piece) => piece.dispose?.()));
+		if (!floor) return;
+		const ground = createGround(scene.surface.engine, {
+			width: FLOOR_SIZE,
+			height: FLOOR_SIZE
+		});
+		ground.name = 'plinth';
+		ground.pickable = false;
+		ground.material = createGridMaterial({
+			name: 'plinth',
+			mainColor: [0.01, 0.012, 0.02],
+			lineColor: [0.08, 0.2, 0.25],
+			gridRatio: 1,
+			majorUnitFrequency: 5
+		});
+		addToScene(scene, ground);
+		this.disposable.addSubscriber(() => removeFromScene(scene, ground));
+	}
+
+	setActive = (active: boolean) => this.pieces.forEach((piece) => piece.setActive?.(active));
+	update = (dt: number) => this.pieces.forEach((piece) => piece.update?.(dt));
+	dispose = () => this.disposable.dispose();
+}
+
+/** An exhibit whose build is `pieces` on a plinth. */
+export const onPlinth = (
+	id: string,
+	title: string,
+	make: (world: StageWorld) => Pieces | Pieces[],
+	pose: Pose = PLINTH_POSE
+): Exhibit => ({
+	id,
+	title,
+	pose,
+	build: (world) => {
+		const made = make(world);
+		return new Plinth(world.scene, Array.isArray(made) ? made : [made]);
+	}
+});
+
+/** A story's args for the exhibit `id` of `list`: Storybook reads its stories without running them, so each is named by hand. */
+export const showing = (list: readonly Exhibit[], id: string) => {
+	const exhibit = list.find((e) => e.id === id);
+	if (!exhibit) throw new Error(`no exhibit "${id}"`);
+	return { build: exhibit.build, pose: exhibit.pose, gameRig: exhibit.framed === true };
+};

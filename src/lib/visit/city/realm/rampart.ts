@@ -329,7 +329,7 @@ export const TOWERS: readonly Tower[] = (() => {
 })();
 
 /** A tower of three drums, each narrower, a band of light between, a lit lantern room on top. */
-const tower = (blocks: Blocks, t: Tower) => {
+export const tower = (blocks: Blocks, t: Tower) => {
 	const put = putter(blocks, t.seed, t.high, RAMPART.foot);
 	const random = rng(Math.floor(t.seed * 1e9));
 	const [x, z] = t.at;
@@ -382,14 +382,17 @@ export const rampartBlocks = (): Block[] => {
 	blocks.keepOut = inGate;
 	// the towers first: the first cube in a slot keeps it
 	for (const t of TOWERS) tower(blocks, t);
-	for (const bay of BAYS) {
-		const lay = layOn(putter(blocks, bay.seed, bay.tops[2], RAMPART.foot), bay.run);
-		if (bay.s0 > 0) buttress(lay, bay);
-		bastion(lay, bay);
-		quarters(lay, bay);
-		crest(lay, bay);
-	}
+	for (const bay of BAYS) wallBay(blocks, bay);
 	return blocks.out;
+};
+
+/** One bay of the wall: its buttress, bastion, quarters and crest. */
+export const wallBay = (blocks: Blocks, bay: Bay) => {
+	const lay = layOn(putter(blocks, bay.seed, bay.tops[2], RAMPART.foot), bay.run);
+	if (bay.s0 > 0) buttress(lay, bay);
+	bastion(lay, bay);
+	quarters(lay, bay);
+	crest(lay, bay);
 };
 
 let memo: ReturnType<typeof packBlocks> | undefined;

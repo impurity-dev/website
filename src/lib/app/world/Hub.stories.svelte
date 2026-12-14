@@ -1,0 +1,25 @@
+<script module lang="ts">
+	import { defineMeta } from '@storybook/sveltekit';
+	import StageView from '$lib/engine/stage/StageView.svelte';
+	import type { StageBuild } from '$lib/engine/stage/stage';
+	import { ArcadeSet } from '$lib/visit/arcade/world';
+	import { CityRealm } from '$lib/visit/city/realm/world';
+	import { arcadeFrame, StreetSet } from '$lib/visit/street/world';
+
+	/** The hub as the game builds it (`entry.ts`): the city with the street and the arcade in it. */
+	const hub: StageBuild = async ({ scene, shaders }) => {
+		const street = await StreetSet.create({ scene, shaders });
+		const arcade = new ArcadeSet({ scene, shaders, frame: arcadeFrame });
+		return CityRealm.create({ scene, shaders, districts: [street, arcade] });
+	};
+
+	const { Story } = defineMeta({
+		title: 'stage/Hub',
+		component: StageView,
+		args: { build: hub, gameRig: true, whole: true, time: 0, href: '/hack?state=world.explore' },
+		argTypes: { time: { control: { type: 'range', min: 0, max: 8, step: 0.1 } } }
+	});
+</script>
+
+<Story name="City with street and arcade" />
+<Story name="Building in" args={{ whole: false, time: 2 }} />

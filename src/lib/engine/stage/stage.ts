@@ -1,0 +1,177 @@
+/**
+ * A stage: one part of the world (a realm, a voxel model, a shader) on its own, built the way
+ * the game builds it (`app/world/Viewport.svelte`, `manager.ts`), without the director, the
+ * buses or the rest of the world. Storybook mounts it; so can anything else.
+ *
+ * The engine (the WebGPU device) is made once. A rebuild swaps only the scene: pipelines must
+ * exist when a scene is registered, so a part is never patched in place.
+ */
+import {
+	createEngine,
+	createSceneContext,
+	disposeEngine,
+	disposeScene,
+	onBeforeRender,
+	registerScene,
+	resizeEngine,
+	startEngine,
+	stopEngine,
+	type EngineContext,
+	type SceneContext
+} from '@babylonjs/lite';
+import { CameraController } from '../cameras/controller';
+import type { Pose } from '../cameras/director';
+import { applyTheme, type Realm, type RealmTheme } from '../scene/realm';
+import { RenderingManager } from '../scene/rendering';
+import { ShaderManager } from '../shaders/manager';
+import { DisposableManager } from '../shared/disposable';
+import type { Vec3Tuple } from '../shared/math';
+
+/** What a stage needs of a part: a realm is one, so is a lone model that can update and let go. */
+export type StagePart = Pick<Realm, 'update' | 'dispose'> &
+	Partial<Pick<Realm, 'rig' | 'theme' | 'build' | 'setActive' | 'ceiling' | 'fov'>>;
+
+export type StageWorld = { scene: SceneContext; shaders: ShaderManager };
+
+/** Makes the part; the same `(scene, shaders)` the realm factories already take. */
+export type StageBuild = (world: StageWorld) => StagePart | Promise<StagePart>;
+
+export type StageOptions = {
+	/** Sky, fog and clear colour when the part has no theme of its own. */
+	theme?: RealmTheme;
+	/** Where the camera rests when not on the part's own rig. */
+	pose?: Pose;
+	/** Rest the camera on the part's `rig(t)`, as in the game, when it has one. */
+	gameRig?: boolean;
+	/** Seconds into the build-in (`Realm.build`); nothing: whole. */
+	time?: number;
+	/** Where the build-in is carried from (the feet). */
+	focus?: Vec3Tuple;
+};
+
+const DEFAULT_POSE: Pose = { position: [0, 12, -30], target: [0, 4, 0] };
+const DEFAULT_FOCUS: Vec3Tuple = [0, 0, 0];
+
+type Session = {
+	scene: SceneContext;
+	part: StagePart;
+	camera: CameraController;
+	disposable: DisposableManager;
+};
+
+export class Stage {
+	private engine: EngineContext | undefined;
+	/** The engine while it is being made, so two mounts never make two. */
+	private making: Promise<EngineContext> | undefined;
+	private session: Session | undefined;
+	/** Counts mounts, so a slow one that was overtaken lets itself go. */
+	private generation = 0;
+	private gone = false;
+	private options: StageOptions = {};
+	private rigTime = 0;
+
+	constructor(private readonly canvas: HTMLCanvasElement) {}
+
+	/** Show `build`, replacing what was shown. */
+	mount = async (build: StageBuild, options: StageOptions = {}) => {
+		const mine = ++this.generation;
+		this.options = options;
+		this.rigTime = 0;
+		this.release();
+		this.making ??= createEngine(this.canvas, { msaaSamples: 4 });
+		const engine = await this.making;
+		this.engine = engine;
+		if (this.gone || mine !== this.generation) {
+			if (this.gone) this.disposeEngineOnce();
+			return;
+		}
+		// the rendering manager owns the frame graph, so Lite's default render task is skipped
+		const scene = createSceneContext(engine, { defaultRenderTask: false });
+		const shaders = new ShaderManager();
+		const disposable = new DisposableManager();
+		const rendering = new RenderingManager({ scene, shaders });
+		disposable.add(rendering);
+		const part = await build({ scene, shaders });
+		disposable.add(part);
+		if (this.gone || mine !== this.generation) {
+			disposable.dispose();
+			disposeScene(scene);
+			if (this.gone) this.disposeEngineOnce();
+			return;
+		}
+		part.setActive?.(true);
+		const theme = part.theme ?? options.theme;
+		if (theme) applyTheme(scene, theme);
+		const camera = new CameraController(scene, this.pose(part));
+		camera.ceiling = part.ceiling ?? Infinity;
+		camera.attach(this.canvas);
+		disposable.add(camera);
+		this.session = { scene, part, camera, disposable };
+		this.applyTime(part);
+
+		onBeforeRender(scene, (deltaMs) => this.frame(deltaMs / 1_000));
+		await registerScene(scene);
+		if (this.gone || mine !== this.generation) return;
+		rendering.onRegistered();
+		await startEngine(engine);
+	};
+
+	/** The same part again from its (changed) source: the engine stays, the scene is new. */
+	rebuild = (build: StageBuild, options: StageOptions = this.options) => this.mount(build, options);
+
+	/** Seconds into the build-in, or nothing for whole. */
+	setTime = (time: number | undefined) => {
+		this.options = { ...this.options, time };
+		if (this.session) this.applyTime(this.session.part);
+	};
+
+	/** Rest the camera on the part's own rig, or on the fixed pose. */
+	setGameRig = (gameRig: boolean) => {
+		this.options = { ...this.options, gameRig };
+	};
+
+	resize = () => {
+		if (this.engine && !this.gone) resizeEngine(this.engine);
+	};
+
+	dispose = () => {
+		if (this.gone) return;
+		this.gone = true;
+		this.generation++;
+		this.release();
+		this.disposeEngineOnce();
+	};
+
+	private pose = (part: StagePart): Pose =>
+		this.options.gameRig && part.rig ? part.rig(this.rigTime) : (this.options.pose ?? DEFAULT_POSE);
+
+	private applyTime = (part: StagePart) => {
+		part.build?.(this.options.time, this.options.focus ?? DEFAULT_FOCUS);
+	};
+
+	private frame = (dt: number) => {
+		const session = this.session;
+		if (!session) return;
+		this.rigTime += dt;
+		session.camera.update(dt);
+		session.part.update(dt);
+		session.camera.setPose(this.pose(session.part));
+	};
+
+	/** Let go of the scene shown, keeping the engine. */
+	private release = () => {
+		const session = this.session;
+		if (!session) return;
+		this.session = undefined;
+		if (this.engine) stopEngine(this.engine);
+		session.disposable.dispose();
+		disposeScene(session.scene);
+	};
+
+	private disposeEngineOnce = () => {
+		if (!this.engine) return;
+		disposeEngine(this.engine);
+		this.engine = undefined;
+		this.making = undefined;
+	};
+}
