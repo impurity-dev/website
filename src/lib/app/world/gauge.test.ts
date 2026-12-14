@@ -12,7 +12,11 @@ describe('the cursor rings', () => {
 	});
 
 	it('colours signal by how much is left, and shows no loss in ghost mode', () => {
-		expect(signalGauge(100, 100, false)).toMatchObject({ fill: 1, tone: TONE.fine, text: '100' });
+		expect(signalGauge(100, 100, false)).toMatchObject({
+			fill: 1,
+			tone: TONE.fine,
+			text: '100'
+		});
 		expect(signalGauge(50, 100, false).tone).toBe(TONE.warn);
 		expect(signalGauge(20, 100, false).tone).toBe(TONE.bad);
 		expect(signalGauge(10, 100, true)).toEqual({ fill: 1, tone: TONE.ghost, text: '--' });

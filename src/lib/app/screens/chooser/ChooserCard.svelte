@@ -6,7 +6,7 @@
 	 * dissolve when another card is chosen. What differs from card to card is its `spec` and its art.
 	 */
 	import type { Snippet } from 'svelte';
-	import { HexWave } from '$lib/kit/hexfield/ui';
+	import { HexWave } from '#lib/kit/hexfield/ui';
 	import type { CardSpec } from './cards';
 	import type { CardRegistry } from './registry';
 

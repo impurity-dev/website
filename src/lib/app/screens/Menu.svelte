@@ -3,7 +3,7 @@
   where it is offered, the admin map.
 -->
 <script lang="ts">
-	import { MenuItems, type MenuProps } from '$lib/kit/menu/ui';
+	import { MenuItems, type MenuProps } from '#lib/kit/menu/ui';
 
 	type Props = MenuProps & {
 		/** Something needs the whole of a narrow screen. */

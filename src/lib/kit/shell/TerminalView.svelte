@@ -289,7 +289,8 @@
 						e.stopPropagation();
 						ontake(item.command);
 					}}
-					><i aria-hidden="true">▸</i> <b>{item.command.slice(0, typed)}</b>{item.command.slice(
+					><i aria-hidden="true">▸</i>
+					<b>{item.command.slice(0, typed)}</b>{item.command.slice(
 						typed
 					)}{#if item.by}<small>{item.by}</small>{/if}</button
 				>

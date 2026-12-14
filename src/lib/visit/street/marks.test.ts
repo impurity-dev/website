@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Material } from '$lib/engine/voxels/town';
+import { Material } from '#lib/engine/voxels/town';
 import { lightOf, marksAt, NEAREST_TOWER } from './marks';
 import { LOOK_AT } from './stands';
 import { ARCADE, DOME, SIGNS, streetBlocks } from './street';

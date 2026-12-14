@@ -55,7 +55,11 @@ export class Safety {
 
 	applied = (region: Region, event: OpsEvent, graph: GraphReplica) => {
 		const times = graph.effects.get(event.id)!;
-		this.check('once', times === 1, () => `${event.id} took effect ${times} times in ${region}`);
+		this.check(
+			'once',
+			times === 1,
+			() => `${event.id} took effect ${times} times in ${region}`
+		);
 		if (event.op.kind === 'alert') return;
 		const key = `${region}/${event.op.kind}/${event.entity}/${event.op.kind === 'depends' ? event.op.on : ''}`;
 		const register =

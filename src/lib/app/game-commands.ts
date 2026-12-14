@@ -1,13 +1,13 @@
 /** The shell's words for the city, what is collected in it, and the last fight. */
-import type { Command, Terminal } from '$lib/kit/shell';
-import type { Blackout } from '$lib/visit/blackout';
-import type { CommandBus } from '$lib/core/messaging/command-bus';
+import type { Command, Terminal } from '#lib/kit/shell';
+import type { Blackout } from '#lib/visit/blackout';
+import type { CommandBus } from '#lib/core/messaging/command-bus';
 import type { Commands, Replies } from './messages';
-import { evidenceFor, REWARDS, rewardFor, type Reward } from '$lib/kit/rewards';
-import { HUB_ID, locationPath } from '$lib/content/locations';
-import { STEPS } from '$lib/engine/scene/realm';
-import type { Collection } from '$lib/kit/rewards';
-import { BUILDINGS } from '$lib/sims/topology';
+import { evidenceFor, REWARDS, rewardFor, type Reward } from '#lib/kit/rewards';
+import { HUB_ID, locationPath } from '#lib/content/locations';
+import { STEPS } from '#lib/engine/scene/realm';
+import type { Collection } from '#lib/kit/rewards';
+import { BUILDINGS } from '#lib/sims/topology';
 
 export type GameHost = {
 	collection: Collection;
@@ -98,7 +98,10 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 				parse: (args) =>
 					args.length === 2
 						? ok(args)
-						: { ok: false as const, error: 'usage: systemctl status|start|stop|restart <unit>' },
+						: {
+								ok: false as const,
+								error: 'usage: systemctl status|start|stop|restart <unit>'
+							},
 				run: (args) => exec('systemctl', args)
 			},
 			journalctl: {
@@ -178,14 +181,18 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 			run: () => {
 				const taking = commands.ask('rewards.take', { realm: host.location() });
 				if (taking?.todo) {
-					terminal.error(`take: not yet. ${taking.todo}. ('skip reward' takes it anyway)`);
+					terminal.error(
+						`take: not yet. ${taking.todo}. ('skip reward' takes it anyway)`
+					);
 					return;
 				}
 				const reward = taking?.reward;
 				if (!reward) {
 					const known = rewardFor(host.location());
 					terminal.error(
-						known ? `take: you already have ${known.name}` : 'take: nothing to take here'
+						known
+							? `take: you already have ${known.name}`
+							: 'take: nothing to take here'
 					);
 					return;
 				}
@@ -231,7 +238,8 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 		},
 		go: {
 			desc: 'set off on foot for a ward, a door or the summit: go <place>',
-			parse: (args) => (args.length === 1 ? ok(args) : { ok: false, error: 'usage: go <place>' }),
+			parse: (args) =>
+				args.length === 1 ? ok(args) : { ok: false, error: 'usage: go <place>' },
 			run: ([place]) => {
 				const reply = commands.ask('city.go', { ward: place });
 				tell('go', reply, !!reply?.moved);
@@ -239,7 +247,8 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 		},
 		look: {
 			desc: 'look at a ward from where you stand, the west region too: look <ward>',
-			parse: (args) => (args.length === 1 ? ok(args) : { ok: false, error: 'usage: look <ward>' }),
+			parse: (args) =>
+				args.length === 1 ? ok(args) : { ok: false, error: 'usage: look <ward>' },
 			run: ([ward]) => {
 				const reply = commands.ask('city.look', { ward });
 				if (!reply) terminal.error('look: not now');
@@ -282,7 +291,8 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 		lookat: {
 			desc: 'bring your wrist deck up: lookat [menu]',
 			parse: (args) =>
-				args.length === 0 || (args.length === 1 && ['menu', 'talk', 'wrist'].includes(args[0]))
+				args.length === 0 ||
+				(args.length === 1 && ['menu', 'talk', 'wrist'].includes(args[0]))
 					? ok(args)
 					: { ok: false, error: 'usage: lookat [menu]' },
 			run: ([page]) => {
@@ -356,7 +366,8 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 				const [slot, to] = args.map(Number);
 				const reply = commands.ask('city.rebalance', args.length ? { slot, to } : {});
 				if (!reply) terminal.error('rebalance: not now');
-				else if (reply.ok) terminal.print(`${reply.said}. 'slots' shows how far it has got.`);
+				else if (reply.ok)
+					terminal.print(`${reply.said}. 'slots' shows how far it has got.`);
 				else terminal.error(reply.said);
 			}
 		},
@@ -430,7 +441,8 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 					: ok(args),
 			run: ([arg]) => {
 				if (arg) commands.dispatch('map.close', {});
-				else if (!commands.dispatch('map.open', {})) terminal.print('the map is already open.');
+				else if (!commands.dispatch('map.open', {}))
+					terminal.print('the map is already open.');
 				else terminal.print("the map is open. 'map exit' closes it.");
 			}
 		},
@@ -456,7 +468,8 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 						? `entering the blackout without ${missing} of ${REWARDS.length} rewards. ('blackout exit' leaves)`
 						: "entering the blackout fully equipped. ('blackout exit' leaves)"
 				);
-				if (host.location() !== HUB_ID) terminal.print('your place is kept while you fight.');
+				if (host.location() !== HUB_ID)
+					terminal.print('your place is kept while you fight.');
 			}
 		}
 	};

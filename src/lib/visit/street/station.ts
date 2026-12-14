@@ -5,8 +5,8 @@
  * gates, and stairs down the left-hand pavement to the street); then on into the tunnel on the
  * far side. Pure: cubes on the street's grid.
  */
-import { Blocks, Material } from '$lib/engine/voxels/town';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import { Blocks, Material } from '#lib/engine/voxels/town';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { BORE, box, COARSE, FINE, FLOOR, HALF, LINE, PAVED, putter, RAIL } from './layout';
 import { TRAIN, TRAIN_DECK } from './train';
 import { ARCHES } from './quarter';
@@ -114,7 +114,13 @@ const line = (blocks: Blocks) => {
 		);
 	}
 	// under the station: a girder across the street
-	box(put, [-HALF, HALF], [RAIL.y - 3, RAIL.y - 1.5], [RAIL.s - 4.5, RAIL.s + 4.5], Material.Trim);
+	box(
+		put,
+		[-HALF, HALF],
+		[RAIL.y - 3, RAIL.y - 1.5],
+		[RAIL.s - 4.5, RAIL.s + 4.5],
+		Material.Trim
+	);
 };
 
 /** The tunnels: lined, dark, a lamp every few strides along each wall. */
@@ -136,7 +142,9 @@ const tunnels = (blocks: Blocks) => {
 						u,
 						y,
 						s,
-						lamp && Math.abs(y - (RAIL.y + 7)) < FINE ? Material.Cool : Material.Concrete
+						lamp && Math.abs(y - (RAIL.y + 7)) < FINE
+							? Material.Cool
+							: Material.Concrete
 					);
 			for (let s = RAIL.s - BORE.half + FINE / 2; s < RAIL.s + BORE.half; s += FINE)
 				put(u, BORE.high - FINE / 2, s, Material.Concrete);

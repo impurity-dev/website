@@ -116,7 +116,15 @@ export const warpCues = (
 		}
 	}
 	// the weight under all of it
-	tone({ what: 'tone', at: 0, from: 38, to: 62, length: m.formed + 0.4, attack: 0.4, level: 0.3 });
+	tone({
+		what: 'tone',
+		at: 0,
+		from: 38,
+		to: 62,
+		length: m.formed + 0.4,
+		attack: 0.4,
+		level: 0.3
+	});
 	// the world is gone: a thump
 	tone({
 		what: 'tone',

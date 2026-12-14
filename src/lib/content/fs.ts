@@ -162,7 +162,9 @@ export const buildFs = (resume: Resume = RESUME): FsDir => {
 				...listed('stack.txt', p.tech)
 			])
 		),
-		skills: resume.skills.map((g) => file(`${slug(g.label)}.txt`, [g.category, '', ...g.items])),
+		skills: resume.skills.map((g) =>
+			file(`${slug(g.label)}.txt`, [g.category, '', ...g.items])
+		),
 		contact: resume.contact.map((c) =>
 			file(`${slug(c.label)}.url`, [c.value, ...(c.href ? [c.href] : [])], c.href)
 		)
@@ -178,7 +180,9 @@ export const buildFs = (resume: Resume = RESUME): FsDir => {
 	return dir('', [
 		dir(
 			'bin',
-			['bash', 'cat', 'cd', 'grep', 'ls', 'man'].map((n) => file(n, ['ELF 64-bit LSB executable']))
+			['bash', 'cat', 'cd', 'grep', 'ls', 'man'].map((n) =>
+				file(n, ['ELF 64-bit LSB executable'])
+			)
 		),
 		dir('dev', [file('null', []), file('tty', [])]),
 		dir('etc', [
@@ -260,7 +264,9 @@ export const lookup = (path: string, root: FsDir = FS): FsNode | undefined => {
 export const glob = (pattern: string, root: FsDir = FS): string[] => {
 	let found: { path: string; node: FsNode }[] = [{ path: '/', node: root }];
 	for (const part of pattern.split('/').filter(Boolean)) {
-		const test = new RegExp(`^${part.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`);
+		const test = new RegExp(
+			`^${part.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`
+		);
 		found = found.flatMap(({ path, node }) =>
 			node.kind !== 'dir'
 				? []

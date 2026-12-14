@@ -3,10 +3,10 @@
  * always moving, some with someone on them talking; and tall holograms standing in the air by the
  * shopfronts and alley mouths. Once the horror starts every screen looks at you. Pure.
  */
-import type { Rgb } from '$lib/content/locations';
-import type { Hologram } from '$lib/engine/effects/holograms';
-import type { Screen, ScreenState } from '$lib/engine/effects/screens';
-import { Material, type Blocks } from '$lib/engine/voxels/town';
+import type { Rgb } from '#lib/content/locations';
+import type { Hologram } from '#lib/engine/effects/holograms';
+import type { Screen, ScreenState } from '#lib/engine/effects/screens';
+import { Material, type Blocks } from '#lib/engine/voxels/town';
 import { aliveAt } from './alive';
 import { ALLEYS, DARK } from './alleys';
 import { box, FINE, FLOOR, HALF, putter, STREET_FRAME } from './layout';
@@ -160,7 +160,8 @@ export const screenState = (
 ): ScreenState => {
 	const { s } = BILLBOARDS[i];
 	const waits = ((i * 0.618) % 1) * SCREENS_TURN.spread;
-	const look = watched === undefined ? 0 : still ? 1 : share((watched - waits) / SCREENS_TURN.over);
+	const look =
+		watched === undefined ? 0 : still ? 1 : share((watched - waits) / SCREENS_TURN.over);
 	const anger = alive === undefined ? 0 : still ? 1 : share(alive - aliveAt(s));
 	return { on, look, anger };
 };

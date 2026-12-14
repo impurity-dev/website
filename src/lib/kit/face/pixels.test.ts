@@ -79,7 +79,10 @@ describe('the characters', () => {
 			same(calm, characterFrame('vesper', pose({ gaze: { x: 0, y: 0, blink: 1, mouth: 1 } })))
 		).toBe(false);
 		expect(
-			same(calm, characterFrame('vesper', pose({ gaze: { x: 0, y: 0, blink: 0.08, mouth: 0 } })))
+			same(
+				calm,
+				characterFrame('vesper', pose({ gaze: { x: 0, y: 0, blink: 0.08, mouth: 0 } }))
+			)
 		).toBe(false);
 	});
 

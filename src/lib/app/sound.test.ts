@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { EventBus } from '$lib/core/messaging/bus';
-import { TRIP } from '$lib/engine/scene/transition';
-import { Watcher } from '$lib/kit/watcher';
-import type { SoundEngine } from '$lib/kit/audio';
+import { EventBus } from '#lib/core/messaging/bus';
+import { TRIP } from '#lib/engine/scene/transition';
+import { Watcher } from '#lib/kit/watcher';
+import type { SoundEngine } from '#lib/kit/audio';
 import type { Events } from './messages';
 import { directSound, driveOf, heartbeat, SCENE_OF } from './sound';
-import { RIDE_BRAKES, RIDE_SECONDS } from '$lib/visit/street';
+import { RIDE_BRAKES, RIDE_SECONDS } from '#lib/visit/street';
 
 const setup = () => {
 	vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });

@@ -12,8 +12,8 @@ import {
 	removeFromScene,
 	setFog
 } from '@babylonjs/lite';
-import { createFakeScene } from '$lib/test/lite-mock';
-import { declaredUniforms, referencedFields } from '$lib/test/shader-uniforms';
+import { createFakeScene } from '#lib/test/lite-mock';
+import { declaredUniforms, referencedFields } from '#lib/test/shader-uniforms';
 import { ShaderManager } from '../shaders/manager';
 import {
 	BLOOM,
@@ -24,7 +24,7 @@ import {
 	SKYBOX_SIZE
 } from './rendering';
 
-vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
 const setup = () => {
 	const scene = createFakeScene();
@@ -52,7 +52,10 @@ const setup = () => {
 describe('RenderingManager', () => {
 	it('rolls the banks of fog on, as another fog object so it is sent again', () => {
 		const scene = createFakeScene();
-		const rendering = new RenderingManager({ scene: scene as never, shaders: new ShaderManager() });
+		const rendering = new RenderingManager({
+			scene: scene as never,
+			shaders: new ShaderManager()
+		});
 		const before = scene.fog as unknown as { start: number; color: number[] };
 		rendering.setCalm(1, 0.5);
 		const after = scene.fog as unknown as typeof before;
@@ -150,7 +153,8 @@ describe('RenderingManager', () => {
 		for (const source of [vertexSource, fragmentSource]) {
 			for (const name of referencedFields(source, 'shaderUniforms'))
 				expect(declared).toContain(name);
-			for (const name of referencedFields(source, 'shaderSystem')) expect(declared).toContain(name);
+			for (const name of referencedFields(source, 'shaderSystem'))
+				expect(declared).toContain(name);
 		}
 	});
 
@@ -160,6 +164,8 @@ describe('RenderingManager', () => {
 
 		rendering.dispose();
 
-		expect(vi.mocked(removeFromScene).mock.calls).toEqual(added.map((entity) => [scene, entity]));
+		expect(vi.mocked(removeFromScene).mock.calls).toEqual(
+			added.map((entity) => [scene, entity])
+		);
 	});
 });

@@ -58,7 +58,9 @@ describe('buildResume', () => {
 	});
 
 	it('keeps email addresses and phone numbers off every section but contact', () => {
-		expect(problemsIn({ awards: [{ title: 'me@site.dev' }] })).toContain('email address or phone');
+		expect(problemsIn({ awards: [{ title: 'me@site.dev' }] })).toContain(
+			'email address or phone'
+		);
 		expect(
 			problemsIn({ experience: [{ ...RESUME.experience[0], more: ['call 555-123-4567'] }] })
 		).toContain('email address or phone');

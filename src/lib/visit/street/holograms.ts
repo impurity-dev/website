@@ -3,8 +3,8 @@
  * your eyes (the city is seen over them), turned toward you as you come. Bent with the line.
  * Pure.
  */
-import type { Rgb } from '$lib/content/locations';
-import type { Hologram } from '$lib/engine/effects/holograms';
+import type { Rgb } from '#lib/content/locations';
+import type { Hologram } from '#lib/engine/effects/holograms';
 import { AHEAD } from './approach';
 import { FLOOR, LINE, RAIL, STREET_FRAME } from './layout';
 import { onLine } from './line';

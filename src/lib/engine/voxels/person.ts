@@ -117,7 +117,8 @@ export const personFigure = (look: Look, shin = 4): Figure => {
 	// a lit band over the eyes, or a breather over the mouth with a light on it
 	if (wear === 'visor') {
 		tile([1.68, 14.6, 0], [0.18, 0.7, 2.9], Material.Cool, J.neck);
-		for (const r of [-1.55, 1.55]) tile([0.6, 14.6, r], [1.9, 0.5, 0.2], Material.Metal, J.neck);
+		for (const r of [-1.55, 1.55])
+			tile([0.6, 14.6, r], [1.9, 0.5, 0.2], Material.Metal, J.neck);
 	}
 	if (wear === 'mask') {
 		tile([1.72, 13.5, 0], [0.3, 1.1, 2.2], Material.Metal, J.neck);
@@ -180,7 +181,13 @@ export const personFigure = (look: Look, shin = 4): Figure => {
 				if (far <= 3.4) cube(a + 0.6, far > 2.5 ? 18.5 : 19.5, r + 1, Material.Brolly);
 			}
 	}
-	const joint = (a: number, u: number, r: number, axis: Joint['axis'], parent?: number): Joint => ({
+	const joint = (
+		a: number,
+		u: number,
+		r: number,
+		axis: Joint['axis'],
+		parent?: number
+	): Joint => ({
 		pivot: [a * size, u * size, r * size],
 		axis,
 		parent

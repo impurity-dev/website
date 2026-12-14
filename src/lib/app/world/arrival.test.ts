@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BUILD, builtAt } from '$lib/engine/effects/build';
-import { HEIGHTS, placeOf } from '$lib/visit/city/realm/plan';
-import { WARP_IN } from '$lib/engine/scene/transition';
-import { RIDE_LOOKS } from '$lib/visit/street/stands';
-import { BRIDGE_AT, RIDE_STAGE, sinceBridge } from '$lib/visit/street/set';
-import { SPAN_BRIDGE, WATERFRONT_BUILD, WATERFRONT_FRAME } from '$lib/visit/city/realm/waterfront';
-import { GIANTS } from '$lib/visit/city/realm/circuits';
-import { builtAt as reachedAt } from '$lib/engine/effects/build';
-import { AHEAD } from '$lib/visit/street/approach';
-import { LINE } from '$lib/visit/street/layout';
+import { BUILD, builtAt } from '#lib/engine/effects/build';
+import { HEIGHTS, placeOf } from '#lib/visit/city/realm/plan';
+import { WARP_IN } from '#lib/engine/scene/transition';
+import { RIDE_LOOKS } from '#lib/visit/street/stands';
+import { BRIDGE_AT, RIDE_STAGE, sinceBridge } from '#lib/visit/street/set';
+import { SPAN_BRIDGE, WATERFRONT_BUILD, WATERFRONT_FRAME } from '#lib/visit/city/realm/waterfront';
+import { GIANTS } from '#lib/visit/city/realm/circuits';
+import { builtAt as reachedAt } from '#lib/engine/effects/build';
+import { AHEAD } from '#lib/visit/street/approach';
+import { LINE } from '#lib/visit/street/layout';
 import {
 	CARRIAGE,
 	RIDE,
@@ -18,9 +18,9 @@ import {
 	TRAIN_DECK,
 	TRAIN_LENGTH,
 	trainBuiltAt
-} from '$lib/visit/street/train';
+} from '#lib/visit/street/train';
 
-vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
 describe('coming out of the warp onto the train', () => {
 	// the ride begins as the voxel tunnel does; the world is built from its light
@@ -46,7 +46,11 @@ describe('coming out of the warp onto the train', () => {
 		// how long into the ride a point of the city, so far up, is there
 		const there = (ward: Parameters<typeof placeOf>[0], up: number) => {
 			const [x, , z] = placeOf(ward).centre;
-			return RIDE_STAGE.from + builtAt(RIDE_STAGE.focus, [x, up, z], RIDE_STAGE.shape) + BUILD.pop;
+			return (
+				RIDE_STAGE.from +
+				builtAt(RIDE_STAGE.focus, [x, up, z], RIDE_STAGE.shape) +
+				BUILD.pop
+			);
 		};
 		const looking = RIDE_LOOKS.find((k) => k.round > 40)!.at;
 		for (const ward of ['tower', 'ledger-quarter', 'derived-yards', 'west-bank'] as const) {
@@ -63,7 +67,8 @@ describe('the circuit skyline on the way in', () => {
 		const tunnel = (RIDE.from - STOP - LINE.tunnel) / RIDE.pace;
 		for (const g of GIANTS) {
 			const at = WATERFRONT_FRAME.at([g.u, g.high, g.s]);
-			const there = RIDE_STAGE.from + builtAt(RIDE_STAGE.focus, at, RIDE_STAGE.shape) + BUILD.pop;
+			const there =
+				RIDE_STAGE.from + builtAt(RIDE_STAGE.focus, at, RIDE_STAGE.shape) + BUILD.pop;
 			expect(there, g.kind).toBeLessThan(tunnel);
 		}
 	});

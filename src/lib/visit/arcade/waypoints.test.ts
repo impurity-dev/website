@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Traveller, groundOf } from '$lib/kit/waypoints';
+import { Traveller, groundOf } from '#lib/kit/waypoints';
 import { ARCADE_LAYOUT, CABINETS, ROW_Z, SPOTS, STANDS } from './room';
 
 describe('the arcade’s waypoints', () => {
@@ -19,9 +19,10 @@ describe('the arcade’s waypoints', () => {
 						const [a, b] = [leg.points[i - 1], leg.points[i]];
 						for (let t = 0; t <= 1; t += 0.02) {
 							const [x, z] = [a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t];
-							expect(x >= left && x <= right && Math.abs(z - ROW_Z) < 1.5, `${id}>${next}`).toBe(
-								false
-							);
+							expect(
+								x >= left && x <= right && Math.abs(z - ROW_Z) < 1.5,
+								`${id}>${next}`
+							).toBe(false);
 						}
 					}
 	});

@@ -13,7 +13,7 @@
  *
  * Pure: what has been done in the room in (`Progress`), which lessons are cleared out.
  */
-import type { PuzzleSpec, Step } from '$lib/kit/puzzle';
+import type { PuzzleSpec, Step } from '#lib/kit/puzzle';
 import type { Floor } from './acts';
 import { PRIZES, type Spot } from './room';
 
@@ -74,7 +74,10 @@ export const LESSONS: readonly Lesson[] = [
 				line: () => 'look doors',
 				done: (p) => p.looked.length > 0,
 				say: 'Anything catch your eye? Look at it.',
-				hints: ['look <thing> turns your head to a thing and says what it is.', 'type: look doors']
+				hints: [
+					'look <thing> turns your head to a thing and says what it is.',
+					'type: look doors'
+				]
 			}
 		],
 		cleared: 'Eyes open. Discovery first, always. Here is a ticket for it.'
@@ -140,7 +143,10 @@ export const LESSONS: readonly Lesson[] = [
 				line: at('row', 'play quorum'),
 				done: (p) => p.joined,
 				say: 'QUORUM wants a third vote. Play it, and type what it asks for. Or skip: no shame in that.',
-				hints: ['play quorum, then type the phrase it shows. skip lets it go.', 'type: play quorum']
+				hints: [
+					'play quorum, then type the phrase it shows. skip lets it go.',
+					'type: play quorum'
+				]
 			}
 		],
 		cleared:

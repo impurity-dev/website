@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
 import * as lite from '@babylonjs/lite';
-import { createFakeScene } from '$lib/test/lite-mock';
-import { undeclaredUniforms } from '$lib/test/shader-uniforms';
-import { ShaderManager } from '$lib/engine/shaders/manager';
-import { Material } from '$lib/engine/voxels/town';
+import { createFakeScene } from '#lib/test/lite-mock';
+import { undeclaredUniforms } from '#lib/test/shader-uniforms';
+import { ShaderManager } from '#lib/engine/shaders/manager';
+import { Material } from '#lib/engine/voxels/town';
 import {
 	attackAt,
 	attackCompanions,
@@ -162,7 +162,8 @@ describe('the fall in legs', () => {
 			const bodies = fallingBodies(t);
 			most = Math.max(most, bodies.length);
 			const eyes = fallingAt(t).position;
-			for (const b of bodies) expect(gap(b.at, eyes)).toBeGreaterThanOrEqual(FALL_CLEAR - 1e-6);
+			for (const b of bodies)
+				expect(gap(b.at, eyes)).toBeGreaterThanOrEqual(FALL_CLEAR - 1e-6);
 		}
 		expect(most).toBeGreaterThan(5);
 		expect(most).toBeLessThanOrEqual(FALL_BODIES.length);

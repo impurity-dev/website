@@ -1,4 +1,4 @@
-import { rng } from '$lib/engine/shared/rng';
+import { rng } from '#lib/engine/shared/rng';
 
 /** The honeycomb the CSS background draws: flat-topped hexes, `radius` from centre to corner. */
 export const HEX = { radius: 16, stepX: 24, height: 16 * Math.sqrt(3) } as const;
@@ -183,7 +183,9 @@ export class HexRipples {
 				const key = (cell.col + 4096) * 8192 + cell.row + 4096;
 				bands.forEach((shift, channel) => {
 					// whole rings from this band's crest, each cell a little ahead or behind its neighbours
-					const rings = Math.round(dist + cellLag(cell.col, cell.row, LAG) - (ring + shift));
+					const rings = Math.round(
+						dist + cellLag(cell.col, cell.row, LAG) - (ring + shift)
+					);
 					const level = waveHeight(rings);
 					const height = level * amp;
 					if (!height) return;
@@ -207,7 +209,11 @@ export class HexRipples {
 				});
 			};
 			for (let dq = -reach; dq <= reach; dq++) {
-				for (let dr = Math.max(-reach, -dq - reach); dr <= Math.min(reach, -dq + reach); dr++) {
+				for (
+					let dr = Math.max(-reach, -dq - reach);
+					dr <= Math.min(reach, -dq + reach);
+					dr++
+				) {
 					visit(toCell(q + dq, r + dr), distance(dq, dr));
 				}
 			}

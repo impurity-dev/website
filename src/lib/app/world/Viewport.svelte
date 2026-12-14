@@ -4,17 +4,17 @@
 	import { EntryController, type Visor as Sees, type WristListener } from './entry';
 	import Visor from './Visor.svelte';
 	import { clockOf } from './gauge';
-	import type { PlacedMarker } from '$lib/engine/scene/realm';
-	import { Record } from '$lib/visit/city/places/ui';
-	import { WorldLabels } from '$lib/visit/city/places/ui';
+	import type { PlacedMarker } from '#lib/engine/scene/realm';
+	import { Record } from '#lib/visit/city/places/ui';
+	import { WorldLabels } from '#lib/visit/city/places/ui';
 	import { createEngine, createSceneContext, disposeEngine } from '@babylonjs/lite';
 	import { ViewportManager } from './manager';
 	import { createLifecycle, type Lifecycle } from './lifecycle';
-	import { ShaderManager } from '$lib/engine/shaders/manager';
-	import { logger } from '$lib/core/logging';
-	import { getLocation, locationPath, toHex } from '$lib/content/locations';
-	import { VoxelWipe } from '$lib/engine/scene/wipe';
-	import { RULES, watcher } from '$lib/kit/watcher';
+	import { ShaderManager } from '#lib/engine/shaders/manager';
+	import { logger } from '#lib/core/logging';
+	import { getLocation, locationPath, toHex } from '#lib/content/locations';
+	import { VoxelWipe } from '#lib/engine/scene/wipe';
+	import { RULES, watcher } from '#lib/kit/watcher';
 	import type { Atmosphere } from '../atmosphere';
 	type Props = {
 		messages: Messaging;
@@ -55,7 +55,8 @@
 
 	$effect(() => {
 		// up, or given up: either way nothing more is coming
-		if (status === 'ready' || status === 'failed') untrack(() => events.emit('world.ready', {}));
+		if (status === 'ready' || status === 'failed')
+			untrack(() => events.emit('world.ready', {}));
 	});
 	$effect(() => {
 		const who = speaker;
@@ -88,7 +89,8 @@
 		if (
 			!intro &&
 			routing &&
-			(event instanceof PointerEvent || (event instanceof KeyboardEvent && event.key === 'Escape'))
+			(event instanceof PointerEvent ||
+				(event instanceof KeyboardEvent && event.key === 'Escape'))
 		) {
 			controller?.skipJump();
 			return;

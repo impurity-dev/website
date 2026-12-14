@@ -20,6 +20,16 @@
 		"plans:check": "node scripts/plans.mjs --check",
 		"test": "vitest --run"
 	},
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	},
+	"lint-staged": {
+		"*.{js,ts,svelte}": [
+			"eslint --fix",
+			"prettier --write"
+		],
+		"*": "prettier --write --ignore-unknown"
+	},
 	"devDependencies": {
 		"@eslint/compat": "^2.1.0",
 		"@eslint/js": "^10.0.1",
@@ -39,6 +49,7 @@
 		"eslint-plugin-svelte": "^3.19.0",
 		"globals": "^17.6.0",
 		"husky": "^9.1.7",
+		"lint-staged": "^17.7.0",
 		"mdsvex": "^0.12.7",
 		"prettier": "^3.8.3",
 		"prettier-plugin-svelte": "^3.5.2",

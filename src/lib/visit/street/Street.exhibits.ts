@@ -1,8 +1,8 @@
 /** Street pieces alone: the portal's rift and the great mouth's throat. */
-import type { Pose } from '$lib/engine/cameras/director';
-import { controlsFor, hexOf, rgbOf, type Control } from '$lib/engine/stage/controls';
-import { onPlinth, type Exhibit } from '$lib/engine/stage/plinth';
-import { MoverSwarm } from '$lib/engine/voxels/movers';
+import type { Pose } from '#lib/engine/cameras/director';
+import { controlsFor, hexOf, rgbOf, type Control } from '#lib/engine/stage/controls';
+import { onPlinth, type Exhibit } from '#lib/engine/stage/plinth';
+import { MoverSwarm } from '#lib/engine/voxels/movers';
 import { critters } from './critters';
 import { RIFT } from './fall';
 import { RiftDisc } from './rift';

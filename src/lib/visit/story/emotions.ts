@@ -1,5 +1,5 @@
 /** How each speaker feels at each moment of the opening and after it. Data, for the face. */
-import type { Emotion } from '$lib/kit/face';
+import type { Emotion } from '#lib/kit/face';
 import { BEATS, TIPS, type BeatId, type Speaker } from './script';
 
 export const BEAT_EMOTION: Record<BeatId, Emotion> = {

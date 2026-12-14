@@ -23,12 +23,12 @@ never need to touch the rendering code to change your resume.
 
 - **Add** something by copying an entry and changing it. For example, a new award:
 
-  ```json
-  { "title": "Hackathon Winner", "detail": "2026" }
-  ```
+    ```json
+    { "title": "Hackathon Winner", "detail": "2026" }
+    ```
 
-  A new skill is one more string in a category's `items`; a new category is one more
-  object in `skills.json`.
+    A new skill is one more string in a category's `items`; a new category is one more
+    object in `skills.json`.
 
 - **Order** is what you see: put the strongest, or newest, first.
 - **Hide** an entry without deleting it by adding `"hidden": true`.

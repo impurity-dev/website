@@ -11,9 +11,9 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import { DisposableManager } from '$lib/engine/shared/disposable';
-import { translationToArray } from '$lib/engine/shared/math';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
+import { DisposableManager } from '#lib/engine/shared/disposable';
+import { translationToArray } from '#lib/engine/shared/math';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
 import { CITADEL, footprintUniforms, shelfHeight, shoreDistance } from './citadel';
 import { applyStorm, STORM_UNIFORMS, type StormState } from './storm';
 

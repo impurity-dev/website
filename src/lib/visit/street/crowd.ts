@@ -6,13 +6,13 @@
  * own (`strolling`, `pausing`, `entering`, `lingering`, `leaving`). Seeded and pure: time in,
  * stances out (`engine/voxels/figures.ts` draws them).
  */
-import { Machine } from '$lib/core/machine';
-import { rng } from '$lib/engine/shared/rng';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import type { Figure, FigurePart, Stance } from '$lib/engine/voxels/figures';
-import { Material } from '$lib/engine/voxels/town';
+import { Machine } from '#lib/core/machine';
+import { rng } from '#lib/engine/shared/rng';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Figure, FigurePart, Stance } from '#lib/engine/voxels/figures';
+import { Material } from '#lib/engine/voxels/town';
 import { ALLEYS, DARK } from './alleys';
-import { personFigure, type Look } from '$lib/engine/voxels/person';
+import { personFigure, type Look } from '#lib/engine/voxels/person';
 import { COATS, dogFigure, dogStance, personStance, robotFigure, type Motion } from './folk';
 import {
 	ACROSS,
@@ -171,7 +171,10 @@ const cast = (random: () => number): Sort[] => {
 		// the robots first: they start nearest the dark alley, which they stop at
 		{ kind: 'robot', zone: 'left', cruise: 3.6 },
 		{ kind: 'robot', zone: 'left', cruise: 4.4 },
-		...people('left', 16, (i) => ({ leads: i === 3 || i === 10, alley: i === 6 ? 2 : undefined })),
+		...people('left', 16, (i) => ({
+			leads: i === 3 || i === 10,
+			alley: i === 6 ? 2 : undefined
+		})),
 		...people('right', 13),
 		...people('pavement', 9, (i) => ({ alley: i === 2 ? 1 : undefined })),
 		{ kind: 'dog', zone: 'pavement', cruise: 4.8 },
@@ -295,7 +298,12 @@ export class Crowd {
 	): Walker => {
 		const machine = walking(`${sort.kind}`, 'strolling');
 		machine.start();
-		const radius = { person: sort.look?.umbrella ? 1.3 : 0.85, dog: 1.05, robot: 1.05, bike: 1 };
+		const radius = {
+			person: sort.look?.umbrella ? 1.3 : 0.85,
+			dog: 1.05,
+			robot: 1.05,
+			bike: 1
+		};
 		const heading = dir > 0 ? 0 : Math.PI;
 		return {
 			kind: sort.kind,
@@ -384,7 +392,8 @@ export class Crowd {
 			case 'staring':
 				return this.stare(w);
 			case 'pausing':
-				w.glance = Math.sin(this.time * 0.9 + w.seed * 20) * 0.7 * (w.kind === 'robot' ? 0 : 1);
+				w.glance =
+					Math.sin(this.time * 0.9 + w.seed * 20) * 0.7 * (w.kind === 'robot' ? 0 : 1);
 				if (w.timer <= 0) {
 					machine.go('strolling');
 					w.timer = 8 + random() * 20;
@@ -444,7 +453,8 @@ export class Crowd {
 			machine.go('pausing');
 			return stay;
 		}
-		if (dark < 9 && w.kind === 'person') w.glance = clamp(wrap(-Math.PI / 2 - w.heading), -1, 1);
+		if (dark < 9 && w.kind === 'person')
+			w.glance = clamp(wrap(-Math.PI / 2 - w.heading), -1, 1);
 		if (w.timer <= 0) {
 			// only where there is room to be walked round, and never beside the dark
 			if (w.zone === 'left' && dark > 12) {
@@ -545,7 +555,10 @@ export class Crowd {
 				this.keepIn(b);
 				[ds, du] = [b.s - a.s, b.u - a.u];
 				if (Math.hypot(ds, du) >= need - 1e-3) continue;
-				const along = Math.min(Math.sqrt(Math.max(0, need * need - du * du)) - Math.abs(ds), NUDGE);
+				const along = Math.min(
+					Math.sqrt(Math.max(0, need * need - du * du)) - Math.abs(ds),
+					NUDGE
+				);
 				const way = ds >= 0 ? 1 : -1;
 				a.s -= (way * along * wa) / (wa + wb);
 				b.s += (way * along * wb) / (wa + wb);

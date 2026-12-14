@@ -3,7 +3,7 @@
  * be heated or taken away by writing the table its shader reads; the mesh is never rebuilt.
  */
 import type { SceneContext } from '@babylonjs/lite';
-import type { Rgb } from '$lib/content/locations';
+import type { Rgb } from '#lib/content/locations';
 import type { Spot } from '../effects/spotlights';
 import type { Vec3Tuple } from '../shared/math';
 import type { ShaderManager } from '../shaders/manager';

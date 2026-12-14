@@ -16,7 +16,10 @@ describe('resolveIncludes', () => {
 	});
 
 	it('resolves nested includes', () => {
-		const out = resolveIncludes('#include<fbm>', { fbm: '#include<noise>\nFBM', noise: 'NOISE' });
+		const out = resolveIncludes('#include<fbm>', {
+			fbm: '#include<noise>\nFBM',
+			noise: 'NOISE'
+		});
 		expect(out).toBe('NOISE\nFBM');
 	});
 
@@ -36,7 +39,9 @@ describe('resolveIncludes', () => {
 
 	it('throws on unknown chunks', () => {
 		expect(() => resolveIncludes('#include<missing>', {})).toThrow(ShaderIncludeError);
-		expect(() => resolveIncludes('#include<missing>', {})).toThrow('Unknown shader chunk: missing');
+		expect(() => resolveIncludes('#include<missing>', {})).toThrow(
+			'Unknown shader chunk: missing'
+		);
 	});
 
 	it('throws on include cycles', () => {

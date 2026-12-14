@@ -1,18 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createShaderMaterial } from '@babylonjs/lite';
-import { createFakeScene } from '$lib/test/lite-mock';
-import { undeclaredUniforms } from '$lib/test/shader-uniforms';
-import { introSnapshot } from '$lib/visit/city/realm/intro';
-import { ShaderManager } from '$lib/engine/shaders/manager';
+import { createFakeScene } from '#lib/test/lite-mock';
+import { undeclaredUniforms } from '#lib/test/shader-uniforms';
+import { introSnapshot } from '#lib/visit/city/realm/intro';
+import { ShaderManager } from '#lib/engine/shaders/manager';
 import { DOWN_SECONDS, DRONE_COUNT, Fleet } from './fleet';
 import { DroneFlock } from './flock';
 import { divePosition, droneState, HULL, overTops } from './flight';
 import { setShaderVector3 } from '@babylonjs/lite';
-import { worldToScreen } from '$lib/engine/scene/framing';
-import type { Patrol } from '$lib/engine/scene/realm';
+import { worldToScreen } from '#lib/engine/scene/framing';
+import type { Patrol } from '#lib/engine/scene/realm';
 import { huntLevel } from './hunt-level';
 
-vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
 const patrol: Patrol = { centre: [0, 0, 0], radius: 40, height: 20, floor: 1 };
 const quarry: [number, number, number] = [-60, 12, 0];
@@ -65,7 +65,9 @@ describe('droneState', () => {
 	it('hunts as hard as the Watcher is looking, and not at all for a ghost', () => {
 		expect(huntLevel(undefined)).toBe(0);
 		expect(huntLevel(introSnapshot(undefined))).toBe(0);
-		expect(huntLevel(introSnapshot('searching'))).toBeLessThan(huntLevel(introSnapshot('locked')));
+		expect(huntLevel(introSnapshot('searching'))).toBeLessThan(
+			huntLevel(introSnapshot('locked'))
+		);
 		expect(huntLevel({ ...introSnapshot('locked'), ghost: true })).toBe(0);
 	});
 });
@@ -117,12 +119,14 @@ describe('DroneFlock', () => {
 				.mock.calls.filter(([, name]) => name === 'eyeCentre')
 				.map(([, , at]) => (at as unknown as number[])[1]);
 		vi.mocked(setShaderVector3).mockClear();
-		for (let t = 0; t < 3; t += 0.1) flock.update(0.1, { patrol, snapshot: undefined, view, air });
+		for (let t = 0; t < 3; t += 0.1)
+			flock.update(0.1, { patrol, snapshot: undefined, view, air });
 		// every part of every drone, its ring clear of the tops
 		expect(Math.min(...heights())).toBeGreaterThanOrEqual(50 + HULL.over - 1.2);
 		fleet.kill(1);
 		vi.mocked(setShaderVector3).mockClear();
-		for (let t = 0; t < 4; t += 0.1) flock.update(0.1, { patrol, snapshot: undefined, view, air });
+		for (let t = 0; t < 4; t += 0.1)
+			flock.update(0.1, { patrol, snapshot: undefined, view, air });
 		expect(Math.min(...heights())).toBeGreaterThanOrEqual(50 + 0.6 - 1.2);
 	});
 });

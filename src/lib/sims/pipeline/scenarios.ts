@@ -1,4 +1,4 @@
-import { ScriptRun, type Scripted } from '$lib/sims/viz';
+import { ScriptRun, type Scripted } from '#lib/sims/viz';
 import { brokersOf, consumersOf, NODES, type Pipeline } from './system';
 
 export type Scenario = Scripted<Pipeline>;

@@ -1,7 +1,7 @@
 import { framed, LENS } from './head';
 import { describe, expect, it, vi } from 'vitest';
 import { createBankedFreeCamera } from '@babylonjs/lite';
-import { createFakeScene } from '$lib/test/lite-mock';
+import { createFakeScene } from '#lib/test/lite-mock';
 import {
 	CAMERA_FAR,
 	CAMERA_NEAR,
@@ -12,7 +12,7 @@ import {
 } from './controller';
 import type { Pose } from './director';
 
-vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
 const START: Pose = { position: [0, 10, -40], target: [0, 10, 0] };
 

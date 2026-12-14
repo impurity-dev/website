@@ -102,7 +102,9 @@ describe('the arms', () => {
 				// rolled to show its deck, so seen more end on)
 				const knuckles = seen(hand, [0, 0, 13], width, height);
 				const long = Math.hypot(knuckles[0] - wrist[0], knuckles[1] - wrist[1]);
-				expect(long / Math.min(width, height)).toBeGreaterThan(side === 'right' ? 0.09 : 0.075);
+				expect(long / Math.min(width, height)).toBeGreaterThan(
+					side === 'right' ? 0.09 : 0.075
+				);
 			}
 		}
 	);
@@ -120,14 +122,16 @@ describe('the arms', () => {
 		expect(later.forearm.origin).not.toEqual(still.forearm.origin);
 		// the two arms drift apart, never in step
 		const drift = (side: 'left' | 'right') =>
-			armPose(side, body({ time: 2 })).forearm.origin[1] - armPose(side, body()).forearm.origin[1];
+			armPose(side, body({ time: 2 })).forearm.origin[1] -
+			armPose(side, body()).forearm.origin[1];
 		expect(drift('left')).not.toBeCloseTo(drift('right'), 4);
 	});
 
 	it('swings with the feet, the two against each other', () => {
 		const at = (side: 'left' | 'right', phase: number, pace: number) =>
 			armPose(side, body({ phase, pace })).forearm.origin[2];
-		const swing = (side: 'left' | 'right') => at(side, Math.PI / 2, 1) - at(side, Math.PI / 2, 0);
+		const swing = (side: 'left' | 'right') =>
+			at(side, Math.PI / 2, 1) - at(side, Math.PI / 2, 0);
 		expect(swing('right')).toBeGreaterThan(0.02);
 		expect(swing('left')).toBeLessThan(-0.02);
 		expect(armPose('right', body({ phase: 1 }))).toEqual(armPose('right', body()));
@@ -143,7 +147,11 @@ describe('the arms', () => {
 	it('sets the screen over everything else under it on the deck', () => {
 		const over = armVoxels('left').forearm.filter(
 			({ at: [x, y, z] }) =>
-				x > SCREEN.x[0] && x < SCREEN.x[1] && z > SCREEN.z[0] && z < SCREEN.z[1] && y > SCREEN.y
+				x > SCREEN.x[0] &&
+				x < SCREEN.x[1] &&
+				z > SCREEN.z[0] &&
+				z < SCREEN.z[1] &&
+				y > SCREEN.y
 		);
 		expect(over).toEqual([]);
 		const centre = onArm(armPose('left', body({ raised: 1 })).forearm, [

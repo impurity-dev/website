@@ -93,7 +93,8 @@ describe('losing a zone', () => {
 			city.run(15_000);
 			city.world.killZone(zone);
 			city.run(15_000);
-			for (const shard of [0, 1, 2]) expect(leaderOf(city, shard), `shard ${shard}`).toBeDefined();
+			for (const shard of [0, 1, 2])
+				expect(leaderOf(city, shard), `shard ${shard}`).toBeDefined();
 			const { metrics } = city.env;
 			expect(metrics.served).toBeGreaterThan(metrics.failed * 5);
 			city.world.restoreZone(zone);
@@ -238,11 +239,15 @@ describe('random faults', () => {
 				city.world.at(t, () => {
 					const r = chance();
 					if (r < 0.3) city.world.kill(machines[Math.floor(chance() * machines.length)]);
-					else if (r < 0.45) city.world.restart(machines[Math.floor(chance() * machines.length)]);
-					else if (r < 0.55) city.world.killZone(['a', 'b', 'c'][Math.floor(chance() * 3)] as 'a');
-					else if (r < 0.65) city.world.isolate(['a', 'b', 'c'][Math.floor(chance() * 3)] as 'a');
+					else if (r < 0.45)
+						city.world.restart(machines[Math.floor(chance() * machines.length)]);
+					else if (r < 0.55)
+						city.world.killZone(['a', 'b', 'c'][Math.floor(chance() * 3)] as 'a');
+					else if (r < 0.65)
+						city.world.isolate(['a', 'b', 'c'][Math.floor(chance() * 3)] as 'a');
 					else if (r < 0.72) city.world.cutBridge();
-					else if (r < 0.8) city.world.slow(machines[Math.floor(chance() * machines.length)]);
+					else if (r < 0.8)
+						city.world.slow(machines[Math.floor(chance() * machines.length)]);
 					else if (r < 0.9) city.world.heal();
 					else city.world.repair();
 				});

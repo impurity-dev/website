@@ -4,7 +4,7 @@
  * way it faces and how far each joint has turned; this only places the cubes.
  */
 import type { SceneContext } from '@babylonjs/lite';
-import type { Rgb } from '$lib/content/locations';
+import type { Rgb } from '#lib/content/locations';
 import type { ShaderManager } from '../shaders/manager';
 import { DisposableManager } from '../shared/disposable';
 import type { Vec3Tuple } from '../shared/math';
@@ -131,7 +131,10 @@ export const figureMatrices = (
 		const folk = turn === undefined ? 0 : FOLK;
 		for (const [p, part] of figure.parts.entries()) {
 			const unwatching = part.form === 'stare' && turn === undefined;
-			if (unwatching || (part.form && (part.form === 'monster') !== (turn ?? 0) >= swapAt(p))) {
+			if (
+				unwatching ||
+				(part.form && (part.form === 'monster') !== (turn ?? 0) >= swapAt(p))
+			) {
 				out.fill(0, o, (o += 16));
 				continue;
 			}

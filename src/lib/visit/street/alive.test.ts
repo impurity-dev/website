@@ -31,7 +31,7 @@ import {
 } from './alive';
 import { CHASE_EDGE, LEGS, RUNS } from './chase';
 import { BREAK_SEED } from './train';
-import { Material } from '$lib/engine/voxels/town';
+import { Material } from '#lib/engine/voxels/town';
 import {
 	ARCADE,
 	BUILDINGS,
@@ -160,7 +160,10 @@ describe('the city overrun', () => {
 	it('drops what falls straight down, a lower cube never after a higher one', () => {
 		for (const jitter of [0, 0.4, 1])
 			for (let y = FLOOR; y < FLOOR + 110; y += 0.75) {
-				const [low, high] = [releaseAt(90, 40, y, jitter), releaseAt(90, 40, y + 0.75, jitter)];
+				const [low, high] = [
+					releaseAt(90, 40, y, jitter),
+					releaseAt(90, 40, y + 0.75, jitter)
+				];
 				expect(high).toBeGreaterThan(low);
 				for (const t of [1, 3, 6])
 					expect(droppedBy(t - low)).toBeGreaterThanOrEqual(droppedBy(t - high));
@@ -205,7 +208,9 @@ describe('the city overrun', () => {
 				.flat()
 				.filter(
 					([u, s]) =>
-						slabOf(s) >= stretch.foot && slabOf(s) < stretch.top && collapses(slabOf(u), slabOf(s))
+						slabOf(s) >= stretch.foot &&
+						slabOf(s) < stretch.top &&
+						collapses(slabOf(u), slabOf(s))
 				);
 		});
 		expect(fallen).toEqual([]);
@@ -220,7 +225,8 @@ describe('the city overrun', () => {
 describe('the street falling away behind you', () => {
 	it('goes a stretch at a time, end to end, from FOUR NINES down to the edge, never FOUR NINES itself', () => {
 		expect(STRETCHES[0].top).toBeLessThan(ARCADE.s);
-		for (let i = 1; i < STRETCHES.length; i++) expect(STRETCHES[i].top).toBe(STRETCHES[i - 1].foot);
+		for (let i = 1; i < STRETCHES.length; i++)
+			expect(STRETCHES[i].top).toBe(STRETCHES[i - 1].foot);
 		expect(STRETCHES.at(-1)!.foot).toBeGreaterThan(CHASE_EDGE[1]);
 	});
 

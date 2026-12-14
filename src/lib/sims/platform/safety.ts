@@ -2,7 +2,7 @@
  * What must never happen, checked as the simulation runs. Faults may cost availability;
  * they must never cost any of these.
  */
-import type { Entry, RaftNode } from '$lib/sims/system';
+import type { Entry, RaftNode } from '#lib/sims/system';
 
 export type Invariant = 'one-leader' | 'committed-stays' | 'one-holder' | 'capacity' | 'budget';
 

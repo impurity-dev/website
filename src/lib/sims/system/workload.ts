@@ -82,7 +82,10 @@ export class Workload {
 				priority,
 				op: {
 					kind: 'write',
-					key: this.random() < 0.6 ? 'count:hot' : this.pick(['count:a', 'count:b', 'count:c']),
+					key:
+						this.random() < 0.6
+							? 'count:hot'
+							: this.pick(['count:a', 'count:b', 'count:c']),
 					write: { kind: 'increment', node: client, by: 1 }
 				}
 			};

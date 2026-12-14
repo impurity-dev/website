@@ -11,7 +11,7 @@
  *
  * A machine; what the visitor chose is plain data beside it.
  */
-import { Machine } from '$lib/core/machine';
+import { Machine } from '#lib/core/machine';
 
 export type LogView = 'folded' | 'peeking' | 'open';
 

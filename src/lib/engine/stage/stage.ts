@@ -119,7 +119,8 @@ export class Stage {
 	};
 
 	/** The same part again from its (changed) source: the engine stays, the scene is new. */
-	rebuild = (build: StageBuild, options: StageOptions = this.options) => this.mount(build, options);
+	rebuild = (build: StageBuild, options: StageOptions = this.options) =>
+		this.mount(build, options);
 
 	/** Seconds into the build-in, or nothing for whole. */
 	setTime = (time: number | undefined) => {
@@ -145,7 +146,9 @@ export class Stage {
 	};
 
 	private pose = (part: StagePart): Pose =>
-		this.options.gameRig && part.rig ? part.rig(this.rigTime) : (this.options.pose ?? DEFAULT_POSE);
+		this.options.gameRig && part.rig
+			? part.rig(this.rigTime)
+			: (this.options.pose ?? DEFAULT_POSE);
 
 	private applyTime = (part: StagePart) => {
 		part.build?.(this.options.time, this.options.focus ?? DEFAULT_FOCUS);

@@ -73,7 +73,10 @@ export class Machine<S extends string, E extends MachineEvent = never> implement
 		this.initial = initial;
 		this.states = states;
 		this.current = initial;
-		for (const name of [initial, ...Object.values<StateDef<S, E>>(states).flatMap((s) => s.to)]) {
+		for (const name of [
+			initial,
+			...Object.values<StateDef<S, E>>(states).flatMap((s) => s.to)
+		]) {
 			if (!Object.hasOwn(states, name))
 				throw new InvalidTransition(`${id}: no such state: ${name}`);
 		}
@@ -138,7 +141,9 @@ export class Machine<S extends string, E extends MachineEvent = never> implement
 			this.leave(undefined);
 			this.started = false;
 			this.current = this.initial;
-			this.listeners.forEach((listener) => listener({ machine: this.id, from, to: this.initial }));
+			this.listeners.forEach((listener) =>
+				listener({ machine: this.id, from, to: this.initial })
+			);
 		});
 
 	/** Move now, or once the work in hand is done. Throws if the move is not allowed. */
@@ -181,7 +186,8 @@ export class Machine<S extends string, E extends MachineEvent = never> implement
 	};
 
 	private move = (to: S) => {
-		if (!this.started) throw new InvalidTransition(`${this.id}: not running, cannot go to ${to}`);
+		if (!this.started)
+			throw new InvalidTransition(`${this.id}: not running, cannot go to ${to}`);
 		const from = this.current;
 		if (!this.states[from].to.includes(to)) {
 			throw new InvalidTransition(`${this.id}: invalid transition: ${from} -> ${to}`);

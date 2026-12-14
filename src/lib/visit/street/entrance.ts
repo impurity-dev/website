@@ -4,7 +4,7 @@
  * stepped portal round the tunnel's mouth, two setbacks and a mast, and towers that rise toward
  * it. Part of the street's own cubes, so it is there from far off. Pure.
  */
-import { Blocks, Material, type MaterialId } from '$lib/engine/voxels/town';
+import { Blocks, Material, type MaterialId } from '#lib/engine/voxels/town';
 import { BORE, box, COARSE, FLOOR, HALF, LINE, putter, RAIL, type Put } from './layout';
 
 type Range = [number, number];

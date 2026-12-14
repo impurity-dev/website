@@ -18,7 +18,7 @@ import {
 	stepOf,
 	STEPS_PER_BAR,
 	trackEvents
-} from '$lib/kit/audio';
+} from '#lib/kit/audio';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -124,7 +124,9 @@ export const HIDDEN: readonly Hidden[] = [
 		decode: () => {
 			// how much longer its four bars run than four bars, in samples
 			const loop = STEPS_PER_BAR * 4;
-			const steps = Array.from({ length: loop }, (_, s) => stepAfter(n('Overdrive Heart'), s));
+			const steps = Array.from({ length: loop }, (_, s) =>
+				stepAfter(n('Overdrive Heart'), s)
+			);
 			const extra = steps.reduce((a, b) => a + b, 0) - loop * stepOf(n('Overdrive Heart'));
 			return String(Math.round(extra * SAMPLE_RATE));
 		}
@@ -152,8 +154,7 @@ export const HIDDEN: readonly Hidden[] = [
 		message: 'ICU',
 		encoding: 'morse',
 		decode: () => QUORUM_BLINK,
-		second:
-			'while nobody plays, the third lamp blinks a little rhythm: short short, long short long short, short short long.'
+		second: 'while nobody plays, the third lamp blinks a little rhythm: short short, long short long short, short short long.'
 	},
 	{
 		id: 'quorum-card',
@@ -207,8 +208,7 @@ export const HIDDEN: readonly Hidden[] = [
 		decode() {
 			return digits(this.second!);
 		},
-		second:
-			'a serial on the back of the ring: 11408. the dot in the middle is glossier than the rest.'
+		second: 'a serial on the back of the ring: 11408. the dot in the middle is glossier than the rest.'
 	},
 	{
 		id: 'figure',
@@ -254,8 +254,7 @@ export const HIDDEN: readonly Hidden[] = [
 		surface: 'your photo strip',
 		message: 'WE KEEP COPIES',
 		encoding: 'detail',
-		second:
-			'there are five frames, not four. in the fifth the stool is empty: taken before you sat down.'
+		second: 'there are five frames, not four. in the fifth the stool is empty: taken before you sat down.'
 	},
 	{
 		id: 'prize-bag',
@@ -263,8 +262,7 @@ export const HIDDEN: readonly Hidden[] = [
 		surface: 'the prize bags on the counter',
 		message: 'WE KEEP COPIES',
 		encoding: 'detail',
-		second:
-			'a stack of prize bags beside them, FOUR NINES in neon pink. the fine print: ALL PURCHASES KEPT.'
+		second: 'a stack of prize bags beside them, FOUR NINES in neon pink. the fine print: ALL PURCHASES KEPT.'
 	}
 ];
 

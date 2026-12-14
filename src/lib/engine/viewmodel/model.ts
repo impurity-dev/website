@@ -258,7 +258,11 @@ const voxels = (
 		for (let x = x0; x <= x1; x++)
 			for (let y = y0; y <= y1; y++)
 				for (let z = z0; z <= z1; z++) {
-					const at: Vec3Tuple = [(x - 0.5) / DETAIL, (y - 0.5) / DETAIL, (z - 0.5) / DETAIL];
+					const at: Vec3Tuple = [
+						(x - 0.5) / DETAIL,
+						(y - 0.5) / DETAIL,
+						(z - 0.5) / DETAIL
+					];
 					const of = solid.at(at);
 					if (of) filled.set(key(x, y, z), { cell: [x, y, z], at, of });
 				}

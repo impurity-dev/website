@@ -1,6 +1,6 @@
-import { getLocation, HUB_ID, locationDetails, locationPath } from '$lib/content/locations';
-import { isHidden, jobSlugs, lookup, sectionPath } from '$lib/content/fs';
-import { RESUME } from '$lib/content/resume';
+import { getLocation, HUB_ID, locationDetails, locationPath } from '#lib/content/locations';
+import { isHidden, jobSlugs, lookup, sectionPath } from '#lib/content/fs';
+import { RESUME } from '#lib/content/resume';
 import type { Command, Terminal } from './terminal';
 import { createFsCommands, type SystemHost } from './shell-fs';
 import { DEFAULT_THEME, findTheme, THEMES, type TerminalTheme } from './themes';
@@ -159,7 +159,9 @@ export const createCommands = (
 				if (arg === 'on' || arg === 'off') host.setSound({ muted: arg === 'off' });
 				else if (arg) host.setSound({ muted: false, volume: Number(arg) / 100 });
 				const { muted, volume } = host.sound();
-				terminal.print(`audio ${muted ? 'off' : 'on'} .... volume ${Math.round(volume * 100)}`);
+				terminal.print(
+					`audio ${muted ? 'off' : 'on'} .... volume ${Math.round(volume * 100)}`
+				);
 			}
 		},
 		volume: {
@@ -194,7 +196,10 @@ export const createCommands = (
 				}
 				const target = SETTING_COMMANDS[key];
 				if (!target) {
-					return { ok: false, error: `settings: unknown setting: ${key} (try 'settings')` };
+					return {
+						ok: false,
+						error: `settings: unknown setting: ${key} (try 'settings')`
+					};
 				}
 				// the command that owns the setting checks its value
 				const parsed = commands[target].parse(rest);
@@ -232,7 +237,10 @@ export const createCommands = (
 			parse: ok,
 			run: leaveForResume
 		},
-		...createFsCommands(terminal, navigate, state, { ...host, leave: { resume: leaveForResume } })
+		...createFsCommands(terminal, navigate, state, {
+			...host,
+			leave: { resume: leaveForResume }
+		})
 	};
 	return commands;
 };

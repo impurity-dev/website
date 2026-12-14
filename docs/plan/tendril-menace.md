@@ -19,12 +19,12 @@ Owner, 2026-12-12: **I like the red tentacles; make them look more menacing and 
   the nearer the city); the fog takes the far ones. They are red, smooth and uniform: thin vector
   lines beside the ward's solid voxel facades.
 - Change (detail, as options on `TendrilShape`, each with a test on the pure cells; no new system):
-  - a thicker root and a muscular taper: the base is several cells across and rough, the tip a
-    hooked curl;
-  - sinew: a second and third strand twisting round the main one near the root;
-  - barbs and ribs: short spurs along the underside, denser near the root;
-  - suckers or pits along the length, dark, so there is shadow detail;
-  - a slow pulse down its length in light only (cubes never move on their own: rejected 2026-12-03).
+    - a thicker root and a muscular taper: the base is several cells across and rough, the tip a
+      hooked curl;
+    - sinew: a second and third strand twisting round the main one near the root;
+    - barbs and ribs: short spurs along the underside, denser near the root;
+    - suckers or pits along the length, dark, so there is shadow detail;
+    - a slow pulse down its length in light only (cubes never move on their own: rejected 2026-12-03).
 - Look: dark blood-red with a wet highlight, in the shared palette of [ward-palette](ward-palette.md);
   materials the same voxel kind as the wards (`Material`), so they sit in the ward look.
 - Keep: where they run (`spires.ts`), "only the city until something stirs" (no tendrils in the

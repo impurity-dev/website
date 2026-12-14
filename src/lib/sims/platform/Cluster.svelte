@@ -1,6 +1,6 @@
 <script lang="ts">
 	import '../viz/sim.css';
-	import { sparkline } from '$lib/sims/viz';
+	import { sparkline } from '#lib/sims/viz';
 	import { HISTORY, MACHINES, NODES } from './cluster';
 	import { APP_COLOURS, COLOURS, draw } from './draw';
 	import { nodeAt } from './layout';
@@ -49,7 +49,9 @@
 				if (raft.role === 'leader') {
 					facts.push([
 						'followers at',
-						raft.peers.map((p) => `${p.slice(6)}:${raft.matchIndex.get(p) ?? 0}`).join(' ')
+						raft.peers
+							.map((p) => `${p.slice(6)}:${raft.matchIndex.get(p) ?? 0}`)
+							.join(' ')
 					]);
 				}
 			} else if (cluster.hosts.has(selected)) {
@@ -200,7 +202,12 @@
 
 	const pick = (event: MouseEvent) => {
 		const rect = canvas.getBoundingClientRect();
-		selected = nodeAt(event.clientX - rect.left, event.clientY - rect.top, rect.width, rect.height);
+		selected = nodeAt(
+			event.clientX - rect.left,
+			event.clientY - rect.top,
+			rect.width,
+			rect.height
+		);
 	};
 </script>
 
@@ -280,7 +287,9 @@
 						{#each view.running as instance (instance.name)}
 							<li>
 								<span>{instance.name} <i>{instance.state}</i></span>
-								<button type="button" onclick={() => act(() => session.cluster.hang(instance.name))}
+								<button
+									type="button"
+									onclick={() => act(() => session.cluster.hang(instance.name))}
 									>hang</button
 								>
 							</li>
@@ -295,7 +304,9 @@
 							onclick={() => act(() => session.cluster.kill(selected!))}>crash</button
 						>
 					{:else}
-						<button type="button" onclick={() => act(() => session.cluster.restart(selected!))}
+						<button
+							type="button"
+							onclick={() => act(() => session.cluster.restart(selected!))}
 							>restart</button
 						>
 					{/if}
@@ -304,7 +315,10 @@
 						aria-pressed={view.status.slow}
 						onclick={() =>
 							act(() =>
-								session.cluster.setSlow(selected!, !session.cluster.status.get(selected!)!.slow)
+								session.cluster.setSlow(
+									selected!,
+									!session.cluster.status.get(selected!)!.slow
+								)
 							)}>slow</button
 					>
 					<button
@@ -360,8 +374,13 @@
 								aria-label="scale {app.name} up"
 								onclick={() => session.scale(app.name, app.replicas + 1)}>+</button
 							>
-							<button type="button" onclick={() => session.release(app.name)}>deploy next</button>
-							<button type="button" class="danger" onclick={() => session.release(app.name, true)}
+							<button type="button" onclick={() => session.release(app.name)}
+								>deploy next</button
+							>
+							<button
+								type="button"
+								class="danger"
+								onclick={() => session.release(app.name, true)}
 								>deploy broken</button
 							>
 							<button
@@ -424,7 +443,10 @@
 					></span
 				>
 				<span>commits <b>{view.counters.committed}</b></span>
-				<span>stale writes refused <b>{view.counters.fenced + view.counters.conflicts}</b></span>
+				<span
+					>stale writes refused <b>{view.counters.fenced + view.counters.conflicts}</b
+					></span
+				>
 				<span>restarts <b>{view.counters.restarts}</b></span>
 			</div>
 			<div class="charts">
@@ -434,7 +456,10 @@
 						<span>{chart.label}</span>
 						<svg viewBox="0 0 100 29" preserveAspectRatio="none" aria-hidden="true">
 							{#each chart.series as series, i (i)}
-								<path d={sparkline(series.values, top, HISTORY)} stroke={series.colour} />
+								<path
+									d={sparkline(series.values, top, HISTORY)}
+									stroke={series.colour}
+								/>
 							{/each}
 						</svg>
 					</div>
@@ -472,29 +497,32 @@
 		<summary>what is being simulated</summary>
 		<ul>
 			<li>
-				<b>State store</b>: Raft with randomized elections, log consistency checks, current-term
-				commitment, <b>pre-vote</b> and <b>check-quorum</b>. Term, vote and log survive power loss.
+				<b>State store</b>: Raft with randomized elections, log consistency checks,
+				current-term commitment, <b>pre-vote</b> and <b>check-quorum</b>. Term, vote and log
+				survive power loss.
 			</li>
 			<li>
-				<b>Control plane</b>: desired state is a replicated state machine. Controllers and the
-				scheduler are <b>level-triggered reconciliation loops</b> on their own cached view.
-				<b>Leases</b> pick who acts, epochs <b>fence</b> the rest, and every write carries its preconditions.
+				<b>Control plane</b>: desired state is a replicated state machine. Controllers and
+				the scheduler are <b>level-triggered reconciliation loops</b> on their own cached
+				view.
+				<b>Leases</b> pick who acts, epochs <b>fence</b> the rest, and every write carries its
+				preconditions.
 			</li>
 			<li>
-				<b>Scheduling and healing</b>: capacity filtering and spread scoring, heartbeats, eviction
-				that holds off during mass outages, health checks and crash-loop backoff.
+				<b>Scheduling and healing</b>: capacity filtering and spread scoring, heartbeats,
+				eviction that holds off during mass outages, health checks and crash-loop backoff.
 			</li>
 			<li>
-				<b>Change</b>: rolling updates with surge limits, rollback, disruption budgets, cordon and
-				drain, and load-based autoscaling with a scale-down delay.
+				<b>Change</b>: rolling updates with surge limits, rollback, disruption budgets,
+				cordon and drain, and load-based autoscaling with a scale-down delay.
 			</li>
 			<li>
-				<b>Data plane</b>: agents keep running what they were last told if cut off, and the ingress
-				keeps its last endpoints, so apps outlive the control plane.
+				<b>Data plane</b>: agents keep running what they were last told if cut off, and the
+				ingress keeps its last endpoints, so apps outlive the control plane.
 			</li>
 			<li>
-				It is a teaching model: no disk or clock faults, membership changes or log snapshots, and
-				the ingress and API layer are far simpler than a real one.
+				It is a teaching model: no disk or clock faults, membership changes or log
+				snapshots, and the ingress and API layer are far simpler than a real one.
 			</li>
 		</ul>
 	</details>

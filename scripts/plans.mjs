@@ -49,7 +49,9 @@ export const parse = (text) => {
 
 /** The text under `## <name>` up to the next `## `. */
 export const section = (body, name) => {
-	const found = new RegExp(`^## ${name}\\b.*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm').exec(body);
+	const found = new RegExp(`^## ${name}\\b.*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm').exec(
+		body
+	);
 	return found ? found[1] : undefined;
 };
 
@@ -84,7 +86,8 @@ export const problems = (plans) => {
 			out.push(`${at}: should be named ${fileOf(plan)}: run \`pnpm plans\``);
 		if (!STATES.includes(status)) out.push(`${at}: status must be one of ${STATES.join(', ')}`);
 		if (!plan.meta.summary) out.push(`${at}: summary is missing`);
-		for (const need of needs) if (!slugs.has(need)) out.push(`${at}: needs unknown plan ${need}`);
+		for (const need of needs)
+			if (!slugs.has(need)) out.push(`${at}: needs unknown plan ${need}`);
 		if (status !== 'done') {
 			const priority = Number(plan.meta.priority);
 			if (!Number.isInteger(priority) || priority < 1)
@@ -92,13 +95,20 @@ export const problems = (plans) => {
 			else {
 				if (
 					plans.some(
-						(p) => p !== plan && p.meta.status !== 'done' && Number(p.meta.priority) === priority
+						(p) =>
+							p !== plan &&
+							p.meta.status !== 'done' &&
+							Number(p.meta.priority) === priority
 					)
 				)
 					out.push(`${at}: priority ${priority} is shared with another plan`);
 				for (const need of needs) {
 					const before = plans.find((p) => p.slug === need);
-					if (before && before.meta.status !== 'done' && Number(before.meta.priority) >= priority)
+					if (
+						before &&
+						before.meta.status !== 'done' &&
+						Number(before.meta.priority) >= priority
+					)
 						out.push(
 							`${at}: priority ${priority} is not after ${need} (${before.meta.priority}), which it needs`
 						);
@@ -210,7 +220,8 @@ const renameAll = (dir, plans) => {
 if (import.meta.url === `file://${process.argv[1]}`) {
 	const check = process.argv.includes('--check');
 	const root = resolve(import.meta.dirname, '..');
-	const dir = process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? join(root, 'docs/plan');
+	const dir =
+		process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? join(root, 'docs/plan');
 	let plans = readPlans(dir);
 	if (!check && problems(plans).every((line) => line.includes('should be named'))) {
 		renameAll(dir, plans);

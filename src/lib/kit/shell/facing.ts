@@ -3,8 +3,8 @@
  * file or directory being named, or somewhere being walked to. The surer the typing, the further
  * the head has come round.
  */
-import { childPath, lookup, OWNER_HOME, realmOf, resolvePath } from '$lib/content/fs';
-import { HUB_ID } from '$lib/content/locations';
+import { childPath, lookup, OWNER_HOME, realmOf, resolvePath } from '#lib/content/fs';
+import { HUB_ID } from '#lib/content/locations';
 
 export type Facing = {
 	/** A path, a destination or the name of a landmark: whatever the world can find. */

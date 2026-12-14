@@ -3,12 +3,12 @@
  * boats on the open water round it (ferries lit from end to end, barges, small craft with a
  * lamp). Pure.
  */
-import { rng } from '$lib/engine/shared/rng';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { CELL } from '$lib/engine/voxels/lattice';
-import type { Mover, Part } from '$lib/engine/voxels/movers';
-import { Material } from '$lib/engine/voxels/town';
-import { siteAxis, STREET_SITE } from '$lib/kit/atlas';
+import { rng } from '#lib/engine/shared/rng';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { CELL } from '#lib/engine/voxels/lattice';
+import type { Mover, Part } from '#lib/engine/voxels/movers';
+import { Material } from '#lib/engine/voxels/town';
+import { siteAxis, STREET_SITE } from '#lib/kit/atlas';
 import { lengthOf, type Street } from './plan';
 import { CLEAR, deckPoint } from './streets';
 

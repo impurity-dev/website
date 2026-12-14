@@ -1,5 +1,5 @@
 import { setShaderUniform, type ShaderMaterial, type ShaderUniformDecl } from '@babylonjs/lite';
-import type { Rgb } from '$lib/content/locations';
+import type { Rgb } from '#lib/content/locations';
 import type { Vec3Tuple } from '../shared/math';
 
 /** A pool of light that falls on whatever blocks are inside it. */

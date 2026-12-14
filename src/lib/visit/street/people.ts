@@ -4,7 +4,7 @@
  * under clear umbrellas, two waiting out of the rain. The crowd's jointed people
  * (`engine/voxels/person.ts`), each held in a pose, and none in the way you walk. Pure.
  */
-import { dressed, type Person } from '$lib/engine/voxels/person';
+import { dressed, type Person } from '#lib/engine/voxels/person';
 import { CAFE, HALF, LENGTH, PAVED, ROAD, STALL, VENDING, WIDER } from './layout';
 
 const [EAST, WEST, ON, BACK] = [

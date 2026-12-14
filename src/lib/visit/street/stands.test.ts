@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { inWreck, LEGS, onWreckRoof, RUNS, WRECK_WAY } from './chase';
-import { framed, inFrame, lensFor } from '$lib/engine/cameras/head';
-import { worldToScreen } from '$lib/engine/scene/framing';
+import { framed, inFrame, lensFor } from '#lib/engine/cameras/head';
+import { worldToScreen } from '#lib/engine/scene/framing';
 import { LOOK_AT, onFallingCar, runWay, standAt, WAY_AIMS } from './stands';
 import { SIGNS } from './signs';
 import {
@@ -26,7 +26,10 @@ describe('the ways of the chase, aimed at', () => {
 			for (let i = 0; i < bearings.length; i++)
 				for (let j = i + 1; j < bearings.length; j++) {
 					const apart = Math.abs(
-						Math.atan2(Math.sin(bearings[i] - bearings[j]), Math.cos(bearings[i] - bearings[j]))
+						Math.atan2(
+							Math.sin(bearings[i] - bearings[j]),
+							Math.cos(bearings[i] - bearings[j])
+						)
 					);
 					expect(apart, `${words[i]} ${words[j]}`).toBeGreaterThan(0.05);
 				}
@@ -103,9 +106,15 @@ describe('running up the car as it comes down', () => {
 		// and between, it goes from one to the other with no jump
 		let last = onFallingCar(at(off), tilt, slid.by);
 		for (let k = 0.05; k <= 1; k += 0.05) {
-			const p = at(off).map((v, i) => v + (at(off + 1)[i] - v) * k) as [number, number, number];
+			const p = at(off).map((v, i) => v + (at(off + 1)[i] - v) * k) as [
+				number,
+				number,
+				number
+			];
 			const now = onFallingCar(p, tilt, slid.by);
-			expect(Math.hypot(now[0] - last[0], now[1] - last[1], now[2] - last[2])).toBeLessThan(1.5);
+			expect(Math.hypot(now[0] - last[0], now[1] - last[1], now[2] - last[2])).toBeLessThan(
+				1.5
+			);
 			last = now;
 		}
 	});
@@ -124,6 +133,8 @@ describe('the espresso bar on a phone', () => {
 		const top = ((1 - (at[1] + sign.size / 2 / depth / Math.tan(fov / 2))) / 2) * PHONE.height;
 		expect(depth).toBeGreaterThan(0);
 		expect(top).toBeGreaterThan(PHONE.channel.top + PHONE.channel.high);
-		expect(inFrame(view.pose, fov, PHONE.aspect, [LOOK_AT.barista, LOOK_AT.machine])).toBe(true);
+		expect(inFrame(view.pose, fov, PHONE.aspect, [LOOK_AT.barista, LOOK_AT.machine])).toBe(
+			true
+		);
 	});
 });

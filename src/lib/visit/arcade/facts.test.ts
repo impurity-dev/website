@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RESUME } from '$lib/content/resume';
+import { RESUME } from '#lib/content/resume';
 import { MIGRATING, ON_CALL, RUNBOOK, TICKET_FACTS, ticketLine } from './facts';
 import { LESSON_IDS } from './lessons';
 

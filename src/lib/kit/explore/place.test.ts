@@ -184,7 +184,11 @@ describe('a place with state and words of its own', () => {
 		acts: {
 			use: ({ state, thing }) =>
 				thing?.id === 'lamp'
-					? { lines: ['click.'], state: { lit: !state.lit }, deed: { verb: 'use', thing: 'lamp' } }
+					? {
+							lines: ['click.'],
+							state: { lit: !state.lit },
+							deed: { verb: 'use', thing: 'lamp' }
+						}
 					: { lines: [], error: 'nothing to use.' }
 		},
 		present: (state, id) => id !== 'glow' || state.lit,

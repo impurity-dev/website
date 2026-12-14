@@ -2,9 +2,9 @@
  * The city's holograms: great sheets of moving light hung over its wards, looking out west
  * over the water (the way in, and the way a request comes). Pure.
  */
-import type { Rgb } from '$lib/content/locations';
-import type { Hologram } from '$lib/engine/effects/holograms';
-import type { WardId } from '$lib/sims/topology';
+import type { Rgb } from '#lib/content/locations';
+import type { Hologram } from '#lib/engine/effects/holograms';
+import type { WardId } from '#lib/sims/topology';
 import { HEIGHTS, placeOf } from './plan';
 
 const CYAN: Rgb = [0.1, 0.85, 1];

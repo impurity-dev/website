@@ -4,11 +4,11 @@
  * only when it has changed.
  */
 import type { Events } from '../messages';
-import type { Announces } from '$lib/core/messaging/channels';
-import { bearing } from '$lib/engine/cameras/head';
-import { worldToScreen, type ScreenPoint, type View } from '$lib/engine/scene/framing';
-import type { Marker, PlacedMarker, Sight } from '$lib/engine/scene/realm';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import type { Announces } from '#lib/core/messaging/channels';
+import { bearing } from '#lib/engine/cameras/head';
+import { worldToScreen, type ScreenPoint, type View } from '#lib/engine/scene/framing';
+import type { Marker, PlacedMarker, Sight } from '#lib/engine/scene/realm';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import type { Hold } from './head';
 
 /** How far from the middle of the view something can be and still be what is looked at. */

@@ -52,7 +52,8 @@ describe('the ground that comes out of the water', () => {
 		).toBe(true);
 		// the visitor's own space is not filled: nothing of the city stands where the tiles are
 		expect(
-			tiles.filter((t) => blocked([t.cell.at[0], t.cell.at[1] + 1.5, t.cell.at[2]], 0.9)).length
+			tiles.filter((t) => blocked([t.cell.at[0], t.cell.at[1] + 1.5, t.cell.at[2]], 0.9))
+				.length
 		).toBe(0);
 	});
 
@@ -105,7 +106,9 @@ describe('the ground that comes out of the water', () => {
 		expect(standing(tiles[0], { revealed: 0, player: 0, whole: true })).toBe(false);
 		// risen, near, and still sunk while it is set aside for a door
 		expect(standing(tiles[0], { revealed: 99, player: 0, whole: true })).toBe(true);
-		expect(standing(tiles[0], { revealed: 99, player: 0, whole: true, aside: true })).toBe(false);
+		expect(standing(tiles[0], { revealed: 99, player: 0, whole: true, aside: true })).toBe(
+			false
+		);
 	});
 });
 

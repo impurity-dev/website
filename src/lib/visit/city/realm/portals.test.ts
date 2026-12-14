@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Kind } from '$lib/engine/voxels/lattice';
-import { BUILDINGS as SECTION_BUILDINGS } from '$lib/sims/topology';
+import { Kind } from '#lib/engine/voxels/lattice';
+import { BUILDINGS as SECTION_BUILDINGS } from '#lib/sims/topology';
 import { buildingOf } from './plan';
 import { EYE_HEIGHT, thresholdOf } from './nav';
 import { DOORS, doorCells, doorMouth, MOUTHS, portalCells, seedOfDoor, STANDOFF } from './portals';
@@ -28,7 +28,9 @@ describe('the five doors', () => {
 				section
 			).toBe(true);
 			expect(Math.min(...MOUTHS[section].half), section).toBeGreaterThanOrEqual(8);
-			expect(new Set(cells.map((c) => c.seed)), section).toEqual(new Set([seedOfDoor(section)]));
+			expect(new Set(cells.map((c) => c.seed)), section).toEqual(
+				new Set([seedOfDoor(section)])
+			);
 			expect(Math.floor(seedOfDoor(section) * 5), section).toBe(DOORS.indexOf(section));
 			seeds.add(seedOfDoor(section));
 		}
@@ -82,7 +84,9 @@ describe('the five doors', () => {
 		for (const section of DOORS) {
 			const [x, y, z] = thresholdOf(section);
 			expect(
-				cells.filter((c) => Math.hypot(c.at[0] - x, c.at[1] - (y + EYE_HEIGHT), c.at[2] - z) < 4),
+				cells.filter(
+					(c) => Math.hypot(c.at[0] - x, c.at[1] - (y + EYE_HEIGHT), c.at[2] - z) < 4
+				),
 				section
 			).toEqual([]);
 		}

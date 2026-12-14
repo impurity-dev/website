@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAW } from '$lib/engine/voxels/maw';
+import { MAW } from '#lib/engine/voxels/maw';
 import { SHADERS, ShaderManager } from './manager';
 
 /** A number as WGSL source has it here: always with a point. */
@@ -32,11 +32,14 @@ describe('ShaderManager (bundled WGSL)', () => {
 			expect(fragmentSource).toMatch(/@fragment\s+fn mainFragment\(input: VertexOutput\)/);
 		});
 
-		it.each(['vertex', 'fragment'] as const)('%s stage has no duplicate declarations', (stage) => {
-			const names = declarations(stage === 'vertex' ? vertexSource : fragmentSource);
-			expect(names.length).toBeGreaterThan(0);
-			expect(new Set(names).size).toBe(names.length);
-		});
+		it.each(['vertex', 'fragment'] as const)(
+			'%s stage has no duplicate declarations',
+			(stage) => {
+				const names = declarations(stage === 'vertex' ? vertexSource : fragmentSource);
+				expect(names.length).toBeGreaterThan(0);
+				expect(new Set(names).size).toBe(names.length);
+			}
+		);
 
 		it('only reads varyings that VertexOutput declares', () => {
 			const struct = vertexSource.match(/struct VertexOutput \{([^}]*)\}/)![1];
@@ -54,7 +57,9 @@ describe('ShaderManager (bundled WGSL)', () => {
 
 		it('does not declare anything Lite generates in its prelude', () => {
 			for (const source of [vertexSource, fragmentSource]) {
-				expect(source).not.toMatch(/struct\s+(VertexInput|ShaderUniforms|ShaderSystemUniforms)\b/);
+				expect(source).not.toMatch(
+					/struct\s+(VertexInput|ShaderUniforms|ShaderSystemUniforms)\b/
+				);
 				expect(source).not.toMatch(/@group\(/);
 				expect(source).not.toMatch(/\bvar<uniform>/);
 			}
@@ -151,7 +156,9 @@ describe('the Watcher’s maw on the tower', () => {
 		expect(fragmentSource).toContain(`MAW_THROAT: f32 = ${wgslFloat(MAW.throat)}`);
 		expect(fragmentSource).toContain(`MAW_IRIS: f32 = ${wgslFloat(MAW.iris)}`);
 		// the same jaw as `jaw()`: a stare gapes, half an open lid parts them
-		expect(fragmentSource).toMatch(/shut = 1\.0 - clamp\(max\(stare, lid \* 0\.5\), 0\.0, 1\.0\)/);
+		expect(fragmentSource).toMatch(
+			/shut = 1\.0 - clamp\(max\(stare, lid \* 0\.5\), 0\.0, 1\.0\)/
+		);
 	});
 
 	it('is drawn in the Watcher’s skin', () => {

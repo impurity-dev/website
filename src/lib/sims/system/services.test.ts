@@ -65,7 +65,9 @@ describe('the cache', () => {
 		cache.receive(h.ctx, asked[0].to, { type: 'res', id: ask.id, ok: true, value: '7' });
 		const answers = h.take().filter((s) => s.message.type === 'res');
 		expect(answers).toHaveLength(30);
-		expect(answers.every((a) => a.message.type === 'res' && a.message.value === '7')).toBe(true);
+		expect(answers.every((a) => a.message.type === 'res' && a.message.value === '7')).toBe(
+			true
+		);
 	});
 
 	it('then answers from memory, until the entry expires or the key is invalidated', () => {
@@ -149,7 +151,8 @@ describe('shedding', () => {
 
 	it('never turns away something more important while it lets in something less', () => {
 		for (let load = 0; load <= 1.5; load += 0.01) {
-			if (sheds('critical', load)) expect(sheds('normal', load) && sheds('bulk', load)).toBe(true);
+			if (sheds('critical', load))
+				expect(sheds('normal', load) && sheds('bulk', load)).toBe(true);
 			if (sheds('normal', load)) expect(sheds('bulk', load)).toBe(true);
 		}
 	});
@@ -159,7 +162,8 @@ describe('shedding', () => {
 		const env = new Env();
 		const gateway = new Gateway('gateway-a', env);
 		// fill it up: nothing is answered
-		for (let i = 0; i < GATEWAY.capacity; i++) gateway.receive(h.ctx, 'ingress-a', read(`f${i}`));
+		for (let i = 0; i < GATEWAY.capacity; i++)
+			gateway.receive(h.ctx, 'ingress-a', read(`f${i}`));
 		h.take();
 		gateway.receive(h.ctx, 'ingress-a', read('late-bulk', 'count:x', 'bulk'));
 		expect(h.take()[0].message).toMatchObject({ ok: false, error: 'shed' });
@@ -398,7 +402,9 @@ describe('the log', () => {
 
 	it('will not take or give records unless it leads, and says who does', () => {
 		const { city, send } = probed('registry-a');
-		const follower = city.of('log').find((id) => !city.world.actor<EventLog>(id)!.group.leading)!;
+		const follower = city
+			.of('log')
+			.find((id) => !city.world.actor<EventLog>(id)!.group.leading)!;
 		const leader = city.of('log').find((id) => city.world.actor<EventLog>(id)!.group.leading)!;
 		expect(send(follower, { type: 'produce', event: event('x') })[0]).toMatchObject({
 			type: 'res',
@@ -457,7 +463,10 @@ describe('the ledger', () => {
 		});
 		// a read that accepts an older copy is answered, and marked as possibly behind
 		expect(
-			send(follower, { ...(read('s2', 'count:probe') as object), consistency: 'any' } as Message)[0]
+			send(follower, {
+				...(read('s2', 'count:probe') as object),
+				consistency: 'any'
+			} as Message)[0]
 		).toMatchObject({ ok: true, stale: true });
 	});
 

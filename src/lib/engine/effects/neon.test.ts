@@ -22,7 +22,10 @@ describe('the picture the signs’ words are drawn in', () => {
 			for (const b of placed)
 				if (a !== b)
 					expect(
-						a.x + a.wide <= b.x || b.x + b.wide <= a.x || a.y + a.high <= b.y || b.y + b.high <= a.y
+						a.x + a.wide <= b.x ||
+							b.x + b.wide <= a.x ||
+							a.y + a.high <= b.y ||
+							b.y + b.high <= a.y
 					).toBe(true);
 		}
 	});

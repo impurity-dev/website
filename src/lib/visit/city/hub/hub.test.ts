@@ -1,10 +1,10 @@
 import { owns } from './world';
 import { describe, expect, it } from 'vitest';
-import { rising } from '$lib/visit/city/realm';
+import { rising } from '#lib/visit/city/realm';
 import { Hub } from './hub';
 import { WARD_TALK } from './chapters';
-import { WALKABLE } from '$lib/visit/city/realm/nav';
-import { RESUME } from '$lib/content/resume';
+import { WALKABLE } from '#lib/visit/city/realm/nav';
+import { RESUME } from '#lib/content/resume';
 
 const fresh = (ghost = false) => {
 	const hub = new Hub({ ghost: () => ghost });
@@ -58,7 +58,9 @@ describe('the causeway puzzle', () => {
 		expect(b.exec('mount', ['/nowhere']).error).toMatch(/fstab/);
 		expect(b.chapter.state).toBe('investigating');
 		b.exec('mount', ['/dev/causeway', '/mnt/causeway']);
-		expect(b.exec('mount', ['/dev/causeway', '/mnt/causeway']).error).toMatch(/already mounted/);
+		expect(b.exec('mount', ['/dev/causeway', '/mnt/causeway']).error).toMatch(
+			/already mounted/
+		);
 		expect(b.exec('ls', ['/mnt/causeway']).lines).toContain('tiles.idx');
 	});
 
@@ -123,10 +125,14 @@ describe('the causeway puzzle', () => {
 		hub.exec('mount', ['/mnt/causeway']);
 		hub.departed('plaza:harbour');
 		hub.arrived('plaza:edge');
-		expect(hub.exec('systemctl', ['status', 'lift']).lines.join(' ')).toMatch(/waiting for power/);
+		expect(hub.exec('systemctl', ['status', 'lift']).lines.join(' ')).toMatch(
+			/waiting for power/
+		);
 		expect(hub.exec('journalctl', ['-u', 'lift']).lines.join(' ')).toMatch(/Requires=power/);
 		// starting it without what it needs fails, and says why
-		expect(hub.exec('systemctl', ['start', 'lift']).error).toMatch(/power.service is not running/);
+		expect(hub.exec('systemctl', ['start', 'lift']).error).toMatch(
+			/power.service is not running/
+		);
 		expect(hub.puzzle!.step).toBe('power');
 		expect(hub.exec('systemctl', ['start', 'power']).lines[0]).toMatch(/started power/);
 		expect(hub.puzzle!.step).toBe('lift');
@@ -148,7 +154,9 @@ describe('the causeway puzzle', () => {
 		expect(hub.puzzle!.spec.id).toBe('gateway');
 		expect(hub.exec('curl', ['localhost:8080']).error).toMatch(/refused/);
 		expect(hub.exec('ss', []).lines.join(' ')).toMatch(/9443\s+gateway/);
-		expect(hub.exec('curl', ['http://localhost:9443/']).lines[0]).toMatch(/gangway is lowering/);
+		expect(hub.exec('curl', ['http://localhost:9443/']).lines[0]).toMatch(
+			/gangway is lowering/
+		);
 		expect(hub.chapter.state).toBe('solved');
 		expect(hub.exec('curl', ['elsewhere:80']).error).toMatch(/resolve/);
 	});
@@ -397,7 +405,13 @@ describe('the paths the city’s machine answers for', () => {
 			'/home/visitor/.ssh/id_tower'
 		])
 			expect(owns(path), path).toBe(true);
-		for (const path of ['/home', '/home/tyler', '/home/tyler/skills', '/home/neon_hound.a0', '/'])
+		for (const path of [
+			'/home',
+			'/home/tyler',
+			'/home/tyler/skills',
+			'/home/neon_hound.a0',
+			'/'
+		])
 			expect(owns(path), path).toBe(false);
 	});
 });

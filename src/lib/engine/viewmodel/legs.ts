@@ -11,7 +11,7 @@
  * where they are to be seen, whichever way the head is turned (turned with it, they fill the view
  * from below as you look down).
  */
-import { Machine, type StateDef } from '$lib/core/machine';
+import { Machine, type StateDef } from '#lib/core/machine';
 import type { Vec3Tuple } from '../shared/math';
 import { SHIN, THIGH, type Side } from './model';
 import { ARM_VOXEL, onArm, type ArmPose } from './pose';

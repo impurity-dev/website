@@ -2,8 +2,8 @@
  * For tests: walk every hop of a place's waypoints and find what is in the way of the walker,
  * a body from the knees (a step is no clip) to just over the eyes.
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { lengthOfLeg, pointAt, type Layout } from '$lib/kit/waypoints';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { lengthOfLeg, pointAt, type Layout } from '#lib/kit/waypoints';
 
 /** Something solid: a cube's middle and its side, in the walker's own measures. */
 export type Solid = { at: Vec3Tuple; size: number };
@@ -41,7 +41,8 @@ export const clipsOf = (
 	const near = (x: number, z: number) => {
 		const out: Solid[] = [];
 		for (let i = -1; i <= 1; i++)
-			for (let j = -1; j <= 1; j++) out.push(...(cells.get(key(x + i * CELL, z + j * CELL)) ?? []));
+			for (let j = -1; j <= 1; j++)
+				out.push(...(cells.get(key(x + i * CELL, z + j * CELL)) ?? []));
 		return out;
 	};
 	const seen = new Set<string>();
@@ -64,7 +65,9 @@ export const clipsOf = (
 						s.at[1] - s.size / 2 < y + body.eyes + body.over
 				);
 				if (hit) {
-					clips.push(`${from} > ${to} at ${d.toFixed(2)}: ${hit.at.join(', ')} (${hit.size})`);
+					clips.push(
+						`${from} > ${to} at ${d.toFixed(2)}: ${hit.at.join(', ')} (${hit.size})`
+					);
 					break;
 				}
 			}

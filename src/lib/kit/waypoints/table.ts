@@ -3,7 +3,7 @@
  * what the eyes rest on there, the words it answers to, and the ways between them (the points
  * the feet pass through). `layout` makes the mesh the travellers walk from it. Pure.
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { walkThrough, type LegKind, type Speeds } from './legs';
 import { Mesh } from './mesh';
 import type { Ground } from './traveller';
@@ -47,7 +47,8 @@ export const layout = <Id extends string>(table: Table<Id>): Layout<Id> => {
 	const mesh = new Mesh(
 		table.ways.map((way) => {
 			for (const end of [way.from, way.to])
-				if (!known.has(end)) throw new Error(`a way runs to '${end}', which is not a waypoint`);
+				if (!known.has(end))
+					throw new Error(`a way runs to '${end}', which is not a waypoint`);
 			const points = [waypoint(way.from).at, ...(way.via ?? []), waypoint(way.to).at];
 			return { from: way.from, to: way.to, legs: [walkThrough(points, way.kind)] };
 		})

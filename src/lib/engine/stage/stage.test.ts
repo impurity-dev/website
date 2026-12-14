@@ -9,7 +9,7 @@ import {
 } from '@babylonjs/lite';
 import { Stage, type StagePart } from './stage';
 
-vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
 const canvas = () =>
 	({

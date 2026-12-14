@@ -40,10 +40,14 @@ export const alertsFrom = (history: readonly Sample[]): Alert[] => {
 	if (!now || !before) return [];
 	const out: Alert[] = [];
 	if (now.errorRate > SLO.errors)
-		out.push({ id: 'errors', text: `${Math.round(now.errorRate * 100)}% of requests are failing` });
+		out.push({
+			id: 'errors',
+			text: `${Math.round(now.errorRate * 100)}% of requests are failing`
+		});
 	if (now.p99 > SLO.p99) out.push({ id: 'slow', text: `p99 latency is ${now.p99} ms` });
 	if (now.shed > before.shed) out.push({ id: 'shedding', text: 'work is being turned away' });
-	if (now.breakers > before.breakers) out.push({ id: 'breaker', text: 'a circuit breaker opened' });
+	if (now.breakers > before.breakers)
+		out.push({ id: 'breaker', text: 'a circuit breaker opened' });
 	if (now.deadLetters > before.deadLetters)
 		out.push({ id: 'dead-letters', text: 'a record was set aside as a dead letter' });
 	if (now.stale > before.stale)
@@ -52,6 +56,9 @@ export const alertsFrom = (history: readonly Sample[]): Alert[] => {
 	if (run.length === SLO.backlogSamples && run.every((s) => s.lag > SLO.backlog))
 		out.push({ id: 'backlog', text: `consumers are ${now.lag} records behind` });
 	if (run.length === SLO.backlogSamples && run.every((s) => s.mirrorLag > SLO.backlog))
-		out.push({ id: 'mirror-behind', text: `the other region is ${now.mirrorLag} records behind` });
+		out.push({
+			id: 'mirror-behind',
+			text: `the other region is ${now.mirrorLag} records behind`
+		});
 	return out;
 };

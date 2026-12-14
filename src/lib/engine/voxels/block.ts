@@ -2,7 +2,7 @@
  * A block: what places and figures are composed from, in their own units. Nothing draws one as it
  * is: `latticed` turns them into cells of the lattice.
  */
-import type { Rgb } from '$lib/content/locations';
+import type { Rgb } from '#lib/content/locations';
 import type { Vec3Tuple } from '../shared/math';
 
 /** How a block was meant to move; on the lattice it becomes a way a cell moves (`latticed`). */

@@ -55,7 +55,13 @@ export class SlotMap {
 		if (data.t === 'even') this.even = data.on;
 		else if (data.t === 'move-begin') {
 			if (this.move || this.owners[data.slot] !== data.from) return;
-			this.move = { id: data.id, slot: data.slot, from: data.from, to: data.to, step: 'freeze' };
+			this.move = {
+				id: data.id,
+				slot: data.slot,
+				from: data.from,
+				to: data.to,
+				step: 'freeze'
+			};
 		} else if (data.t === 'move-step') {
 			if (this.move?.id === data.id && NEXT[this.move.step] === data.step)
 				this.move.step = data.step;

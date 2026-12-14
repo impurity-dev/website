@@ -6,7 +6,7 @@
  *
  * Pure: shapes in, cells out. `packCells` makes the thin-instance matrices.
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 
 /**
  * The side of every cell, and the spacing of the lattice: half the sea's 3, so the sea's
@@ -126,7 +126,8 @@ export const spire = (shape: SpireShape): Cell[] => {
 				// the weave: a rib is solid, between ribs the wall is open; the ribs braid
 				const turn = Math.atan2(j, i) / (2 * Math.PI) + 0.5;
 				const braid = 0.12 * Math.sin(level * 0.07 + seed * 9);
-				const phase = (((turn * ribs + level * twist * ribs + braid + seed * 7) % 1) + 1) % 1;
+				const phase =
+					(((turn * ribs + level * twist * ribs + braid + seed * 7) % 1) + 1) % 1;
 				const solid = phase < 0.58;
 				if (!solid && level % 12 !== 0) continue;
 				cells.add(
@@ -162,7 +163,11 @@ export const floating = (shape: FloatShape): Cell[] => {
 	const depth = radius * 0.7;
 	for (let i = -reach; i <= reach; i++)
 		for (let j = -reach; j <= reach; j++)
-			for (let k = -Math.ceil(depth / CELL) - 6; k <= Math.ceil((radius * 0.35) / CELL); k++) {
+			for (
+				let k = -Math.ceil(depth / CELL) - 6;
+				k <= Math.ceil((radius * 0.35) / CELL);
+				k++
+			) {
 				const [px, py, pz] = [i * CELL, k * CELL, j * CELL];
 				// wider above, drawn in to a point below
 				const below = Math.max(0, -py) / depth;
@@ -227,7 +232,8 @@ export const tendril = (shape: TendrilShape): Cell[] => {
 		let x = from[0] + (to[0] - from[0]) * t;
 		let z = from[2] + (to[2] - from[2]) * t;
 		// a slow sideways meander, so it reads as grown rather than drawn
-		const meander = Math.sin(t * Math.PI * 3 + seed * 6.28) * CELL * 1.6 * Math.sin(t * Math.PI);
+		const meander =
+			Math.sin(t * Math.PI * 3 + seed * 6.28) * CELL * 1.6 * Math.sin(t * Math.PI);
 		let y = from[1] + (to[1] - from[1]) * t - sag * Math.sin(t * Math.PI);
 		if (detail.hook && t > HOOK_FROM) {
 			const u = (t - HOOK_FROM) / (1 - HOOK_FROM);
@@ -245,7 +251,14 @@ export const tendril = (shape: TendrilShape): Cell[] => {
 			for (let b = -wide; b <= wide; b++) {
 				// a pit takes the skin on the top and flanks, not the core
 				if (pit && Math.max(Math.abs(a), Math.abs(b)) === wide && b >= 0) continue;
-				cells.add(cx + a * CELL * sx, y + b * CELL, cz + a * CELL * sz, t, seed, Kind.Tendril);
+				cells.add(
+					cx + a * CELL * sx,
+					y + b * CELL,
+					cz + a * CELL * sz,
+					t,
+					seed,
+					Kind.Tendril
+				);
 			}
 		// sinew: strands wind round the main one, and let go of it two fifths of the way along
 		if (t < 0.4)

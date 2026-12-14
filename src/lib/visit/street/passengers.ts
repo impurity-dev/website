@@ -4,7 +4,7 @@
  * carried with it); they stay on it when you get off. None is in your window, in your face or in
  * your way out. Pure.
  */
-import type { Figure } from '$lib/engine/voxels/figures';
+import type { Figure } from '#lib/engine/voxels/figures';
 import {
 	dressed,
 	J,
@@ -13,9 +13,9 @@ import {
 	type Look,
 	type Person,
 	type Pose
-} from '$lib/engine/voxels/person';
-import type { Stance } from '$lib/engine/voxels/figures';
-import type { Frame } from '$lib/engine/voxels/town';
+} from '#lib/engine/voxels/person';
+import type { Stance } from '#lib/engine/voxels/figures';
+import type { Frame } from '#lib/engine/voxels/town';
 import { RAIL } from './layout';
 import { TRAIN, TRAIN_DECK } from './train';
 
@@ -94,7 +94,8 @@ export const passengerStances = (frame: Frame, time: number, sway: number): Stan
 		// a glance about, each in their own time
 		const glance = Math.max(0, Math.sin(time * 0.6 + own * 2.4)) ** 6;
 		angles[J.neck] += time ? glance * (i % 2 ? 0.9 : -0.9) : 0;
-		if (time && person.pose === 'phone') angles[J.elbowR] += 0.12 * Math.max(0, Math.sin(time * 7));
+		if (time && person.pose === 'phone')
+			angles[J.elbowR] += 0.12 * Math.max(0, Math.sin(time * 7));
 		if (time && person.pose === 'sit') angles[J.elbowL] += 0.1 * Math.sin(time * 0.9 + own);
 		if (person.pose === 'strap') angles[J.armR] += 0.12 * lean;
 		if (person.pose === 'strap' || person.pose === 'stand' || person.pose === 'phone') {

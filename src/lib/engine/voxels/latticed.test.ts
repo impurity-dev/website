@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seededRandom } from '$lib/test/random';
+import { seededRandom } from '#lib/test/random';
 import { CELL } from './lattice';
 import { Flow, latticed, PLACE_SCALE, placeTable } from './latticed';
 import { surroundings } from './surroundings';
@@ -63,7 +63,11 @@ describe('a place on the lattice', () => {
 		const at = (x: number) => made.cells.find((c) => Math.abs(c.at[0] - x * PLACE_SCALE) < 2)!;
 		expect(at(0).kind).toBe(at(5).kind);
 		expect(made.palette[at(10).kind][3]).toBeCloseTo(1.5);
-		expect([at(0).along, at(10).along, at(15).along]).toEqual([Flow.still, Flow.flow, Flow.hover]);
+		expect([at(0).along, at(10).along, at(15).along]).toEqual([
+			Flow.still,
+			Flow.flow,
+			Flow.hover
+		]);
 	});
 
 	it('writes the table the shader reads: every group there, then the swatches', () => {

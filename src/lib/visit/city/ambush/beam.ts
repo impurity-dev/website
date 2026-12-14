@@ -1,9 +1,9 @@
 /** Where the eye's beam falls on a watched stretch, for each part of its round. Pure. */
-import { SWEEP } from '$lib/kit/stealth';
-import type { Exposure } from '$lib/visit/city/realm';
-import type { BeamShape } from '$lib/engine/effects/beam';
-import type { Rgb } from '$lib/content/locations';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import { SWEEP } from '#lib/kit/stealth';
+import type { Exposure } from '#lib/visit/city/realm';
+import type { BeamShape } from '#lib/engine/effects/beam';
+import type { Rgb } from '#lib/content/locations';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 
 const RED: Rgb = [1, 0.07, 0.06];
 /** How far off to the side the beam starts as it turns toward the stretch. */

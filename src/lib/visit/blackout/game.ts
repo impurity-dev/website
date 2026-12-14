@@ -7,8 +7,8 @@
  * over, only that wave; after two losses the crew says what to try. Missing rewards make
  * it harder to read, never impossible, and `close` leaves at any moment.
  */
-import { Machine } from '$lib/core/machine';
-import { REWARDS, type RewardId } from '$lib/kit/rewards';
+import { Machine } from '#lib/core/machine';
+import { REWARDS, type RewardId } from '#lib/kit/rewards';
 import type { AnyWave, Gauge, Node } from './wave';
 import { WAVES } from './waves';
 

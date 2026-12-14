@@ -3,7 +3,7 @@
  * in the skin the game draws them in, with the camera framed on them. If a structure cannot be
  * made by a call with no world round it, it is not a unit yet: that is the thing to refactor.
  */
-import type { Rgb } from '$lib/content/locations';
+import type { Rgb } from '#lib/content/locations';
 import type { Pose } from '../cameras/director';
 import type { Vec3Tuple } from '../shared/math';
 import { LatticeSkin } from '../voxels/lattice-skin';

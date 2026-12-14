@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
-	import type { Listens } from '$lib/core/messaging/channels';
+	import type { Listens } from '#lib/core/messaging/channels';
 	import type { WatcherEvents } from './messages';
-	import { Portrait } from '$lib/kit/identity/ui';
-	import { Face } from '$lib/kit/face/ui';
-	import type { Emotion } from '$lib/kit/face';
+	import { Portrait } from '#lib/kit/identity/ui';
+	import { Face } from '#lib/kit/face/ui';
+	import type { Emotion } from '#lib/kit/face';
 	import { decode } from './decode';
 	import { RULES } from './rules';
 	import { hudStatus, type HudState } from './status';

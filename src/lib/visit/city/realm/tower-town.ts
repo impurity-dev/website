@@ -8,9 +8,9 @@
  *
  * Laid on a grid of its own (`ward-kit.ts`): `u` east, `s` along `+z`. Pure.
  */
-import { rng } from '$lib/engine/shared/rng';
-import { building, farBuilding, STOREY, styleOf, type Building } from '$lib/engine/voxels/facade';
-import { Blocks, type Block } from '$lib/engine/voxels/town';
+import { rng } from '#lib/engine/shared/rng';
+import { building, farBuilding, STOREY, styleOf, type Building } from '#lib/engine/voxels/facade';
+import { Blocks, type Block } from '#lib/engine/voxels/town';
 import { bayFront, deck, hangBays, lampsBefore, rowOf, wardGrid } from './ward-kit';
 
 const GRID = wardGrid('tower');

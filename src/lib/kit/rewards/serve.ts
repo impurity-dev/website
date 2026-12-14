@@ -1,6 +1,6 @@
-import type { Announces, Handles, Listens } from '$lib/core/messaging/channels';
-import type { WorldEvents } from '$lib/engine/messages';
-import type { ShellEvents } from '$lib/kit/shell';
+import type { Announces, Handles, Listens } from '#lib/core/messaging/channels';
+import type { WorldEvents } from '#lib/engine/messages';
+import type { ShellEvents } from '#lib/kit/shell';
 import type { Collected } from './collection';
 import { asked, progressed, READY, taken } from './dialogue';
 import type { RewardCommands, RewardEvents, RewardReplies } from './messages';

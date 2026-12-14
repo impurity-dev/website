@@ -1,9 +1,9 @@
-import type { WatcherSnapshot } from '$lib/kit/watcher';
-import { clamp01, type Pose } from '$lib/engine/cameras/director';
-import { level } from '$lib/engine/cameras/head';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import type { WatcherSnapshot } from '#lib/kit/watcher';
+import { clamp01, type Pose } from '#lib/engine/cameras/director';
+import { level } from '#lib/engine/cameras/head';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { EYE_HEIGHT, GROUND, landmark } from './nav';
-import { lerp3 } from '$lib/engine/voxels/shapes';
+import { lerp3 } from '#lib/engine/voxels/shapes';
 
 /**
  * The arrival, seen through your own eyes: one walk in over the water, with no cut in it.

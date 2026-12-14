@@ -47,7 +47,10 @@ describe('quatFromEulerToRef', () => {
 
 describe('composeToArray', () => {
 	it('builds the identity from unit scale, identity rotation and zero translation', () => {
-		expectClose(composeToArray([1, 1, 1], [0, 0, 0, 1], [0, 0, 0], new Float32Array(16)), IDENTITY);
+		expectClose(
+			composeToArray([1, 1, 1], [0, 0, 0, 1], [0, 0, 0], new Float32Array(16)),
+			IDENTITY
+		);
 	});
 
 	it('applies scale, then rotation, then translation', () => {

@@ -50,7 +50,7 @@ const allSources = () => {
 
 /** A module specifier as a file path under src/lib, or undefined (a package). */
 const resolveModule = (from: string, spec: string): string | undefined => {
-	const base = spec.startsWith('$lib/')
+	const base = spec.startsWith('#lib/')
 		? join(LIB, spec.slice(5))
 		: spec.startsWith('.')
 			? resolve(dirname(from), spec)
@@ -84,7 +84,9 @@ const statementOf = (text: string, id: string, title: string): string => {
 	const lines = text.split('\n');
 	const tail = id.slice(id.indexOf('-') + 1);
 	const at = [id, title, tail]
-		.map((s) => lines.findIndex((l) => l.includes(`'${s}'`) || l.includes(`'${s.toLowerCase()}'`)))
+		.map((s) =>
+			lines.findIndex((l) => l.includes(`'${s}'`) || l.includes(`'${s.toLowerCase()}'`))
+		)
 		.find((i) => i >= 0);
 	if (at === undefined) return '';
 	const indent = (l: string) => l.match(/^\t*/)![0].length;
@@ -175,7 +177,12 @@ export const docsOf = (exhibitsFile: string, id: string, title: string): Doc[] =
 	return names.slice(0, 4).map((name) => {
 		const path = imports.get(name)!;
 		const { line, about } = declaration(path, name);
-		return { name, where: `${relative(ROOT, path)}:${line}`, about, usedBy: usedBy(path, name) };
+		return {
+			name,
+			where: `${relative(ROOT, path)}:${line}`,
+			about,
+			usedBy: usedBy(path, name)
+		};
 	});
 };
 
@@ -193,14 +200,16 @@ export const docText = (exhibitsFile: string, id: string, title: string): string
 	return `${here}\n\n${parts.join('\n\n')}`;
 };
 
-/** A file's path as the game imports it (`$lib/...`, no extension). */
+/** A file's path as the game imports it (`#lib/...`, no extension). */
 const asImport = (path: string) =>
-	`$lib/${relative(LIB, path)}`.replace(/\/index\.ts$/, '').replace(/\.ts$/, '');
+	`#lib/${relative(LIB, path)}`.replace(/\/index\.ts$/, '').replace(/\.ts$/, '');
 
 /** Cut the common indent off a block. */
 const dedent = (code: string) => {
 	const lines = code.replace(/\s+$/, '').split('\n');
-	const indent = Math.min(...lines.filter((l) => l.trim()).map((l) => l.match(/^\s*/)![0].length));
+	const indent = Math.min(
+		...lines.filter((l) => l.trim()).map((l) => l.match(/^\s*/)![0].length)
+	);
 	return lines.map((l) => l.slice(indent)).join('\n');
 };
 

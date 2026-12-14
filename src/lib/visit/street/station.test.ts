@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Material } from '$lib/engine/voxels/town';
+import { Material } from '#lib/engine/voxels/town';
 import {
 	BORE,
 	DOORS,
@@ -134,7 +134,9 @@ describe('the station', () => {
 	it('has ticket gates to go through on the way down, a way between each', () => {
 		const units = made(Material.Metal).filter(
 			(b) =>
-				Math.abs(b.at[2] - GATES.s) < 1.5 && b.at[1] > PLATFORM.top && b.at[1] < PLATFORM.top + 2.5
+				Math.abs(b.at[2] - GATES.s) < 1.5 &&
+				b.at[1] > PLATFORM.top &&
+				b.at[1] < PLATFORM.top + 2.5
 		);
 		expect(units.length).toBeGreaterThan(10);
 		const gates = standAt('gates').position;
@@ -279,6 +281,8 @@ describe('the ride in, from far off', () => {
 		);
 		// a few of the lamps stutter as a dying tube does; most hold
 		expect(lit.some((times) => new Set(times).size > 1)).toBe(true);
-		expect(lit.filter((times) => new Set(times).size === 1).length).toBeGreaterThan(lit.length / 2);
+		expect(lit.filter((times) => new Set(times).size === 1).length).toBeGreaterThan(
+			lit.length / 2
+		);
 	});
 });

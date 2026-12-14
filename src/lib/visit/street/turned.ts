@@ -3,9 +3,9 @@
  * arcade, twitch as it notices you, then glitch into tentacle people. Pure: figures, and how
  * each of them is at a given moment.
  */
-import type { Figure, FigurePart, Joint, Stance } from '$lib/engine/voxels/figures';
-import { J, LEG, type Look, type Person } from '$lib/engine/voxels/person';
-import { Material, type MaterialId } from '$lib/engine/voxels/town';
+import type { Figure, FigurePart, Joint, Stance } from '#lib/engine/voxels/figures';
+import { J, LEG, type Look, type Person } from '#lib/engine/voxels/person';
+import { Material, type MaterialId } from '#lib/engine/voxels/town';
 import { LEGS } from './chase';
 
 /** The change: how long it takes anyone, and over how long they begin, each in their moment. */

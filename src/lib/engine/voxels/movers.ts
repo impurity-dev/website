@@ -4,7 +4,7 @@
  * each frame (there are not many), and the `town` shader dresses them like anything else.
  */
 import type { SceneContext } from '@babylonjs/lite';
-import type { Rgb } from '$lib/content/locations';
+import type { Rgb } from '#lib/content/locations';
 import type { ShaderManager } from '../shaders/manager';
 import { DisposableManager } from '../shared/disposable';
 import type { Vec3Tuple } from '../shared/math';
@@ -43,7 +43,9 @@ const marks = (way: readonly Vec3Tuple[]) => {
 	if (!found) {
 		found = [0];
 		for (let i = 1; i < way.length; i++)
-			found.push(found[i - 1] + Math.hypot(way[i][0] - way[i - 1][0], way[i][2] - way[i - 1][2]));
+			found.push(
+				found[i - 1] + Math.hypot(way[i][0] - way[i - 1][0], way[i][2] - way[i - 1][2])
+			);
 		legs.set(way, found);
 	}
 	return found;
@@ -60,7 +62,11 @@ export const moverAt = ({ way, speed, from }: Mover, time: number) => {
 	const long = along[i] - along[i - 1] || 1;
 	const k = (d - along[i - 1]) / long;
 	return {
-		at: [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k] as Vec3Tuple,
+		at: [
+			a[0] + (b[0] - a[0]) * k,
+			a[1] + (b[1] - a[1]) * k,
+			a[2] + (b[2] - a[2]) * k
+		] as Vec3Tuple,
 		heading: [(b[0] - a[0]) / long, (b[2] - a[2]) / long] as const
 	};
 };
@@ -98,7 +104,10 @@ export const moverMatrices = (
 			out.set([fx * size[0], 0, fz * size[0], 0], o);
 			out.set([0, size[1], 0, mover.seed], o + 4);
 			out.set([-fz * size[2], 0, fx * size[2], material], o + 8);
-			out.set([x + fx * ahead - fz * right, y + up + ride, z + fz * ahead + fx * right, 1], o + 12);
+			out.set(
+				[x + fx * ahead - fz * right, y + up + ride, z + fz * ahead + fx * right, 1],
+				o + 12
+			);
 			o += 16;
 		}
 	}

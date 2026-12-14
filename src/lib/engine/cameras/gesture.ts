@@ -3,7 +3,7 @@
  * sweeps to see what is here, ducks, or is jolted. With no body drawn, this is how a typed
  * action is seen to be done. Pure: a name and a time in, a movement of the head out.
  */
-import { Machine, type StateDef } from '$lib/core/machine';
+import { Machine, type StateDef } from '#lib/core/machine';
 import type { Pose } from './director';
 import { bearing, looking } from './head';
 import type { Vec3Tuple } from '../shared/math';

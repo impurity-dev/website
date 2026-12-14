@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Material } from '$lib/engine/voxels/town';
+import { Material } from '#lib/engine/voxels/town';
 import { LEGS, onWreckRoof, RUN_PACE, RUNS } from './chase';
 import { STREET_FEET, streetPoint } from './layout';
 import {
@@ -54,10 +54,9 @@ const under = (word: string, i: number, near = 0.6) => {
 
 describe('the moves of the chase', () => {
 	it('stands one in every way of legs 2, 4 and 6 that can be blocked, where you are running', () => {
-		const ways = LEGS.filter((l) => ['chase2', 'chase4', 'chase6'].includes(l.id)).flatMap((l) => [
-			...Object.keys(l.ways),
-			...Object.keys(l.tools ?? {})
-		]);
+		const ways = LEGS.filter((l) => ['chase2', 'chase4', 'chase6'].includes(l.id)).flatMap(
+			(l) => [...Object.keys(l.ways), ...Object.keys(l.tools ?? {})]
+		);
 		// the swing goes over their heads
 		expect(Object.keys(BLOCKS).sort()).toEqual(ways.filter((w) => w !== 'swing').sort());
 		for (const [word, { at: stretch, share }] of Object.entries(BLOCKS)) {
@@ -105,7 +104,9 @@ describe('the moves of the chase', () => {
 				expect(thing.length, `${word}: nothing to vault`).toBeGreaterThan(0);
 				// set off close to it, not metres short
 				const near = Math.min(
-					...thing.map((b) => Math.hypot(b.at[0] - start.u, b.at[2] - start.s) - b.size / 2)
+					...thing.map(
+						(b) => Math.hypot(b.at[0] - start.u, b.at[2] - start.s) - b.size / 2
+					)
 				);
 				expect(near, `${word}: vaulted from ${near} away`).toBeLessThan(1.7);
 			}
@@ -114,7 +115,10 @@ describe('the moves of the chase', () => {
 	it('comes down from a drop on the ground', () => {
 		for (const [word, moves] of Object.entries(PARKOUR))
 			for (const move of moves.filter((m) => m.kind === 'drop'))
-				expect(under(word, move.at + 1).length, `${word}: lands on nothing`).toBeGreaterThan(0);
+				expect(
+					under(word, move.at + 1).length,
+					`${word}: lands on nothing`
+				).toBeGreaterThan(0);
 	});
 
 	it('leaps onto the nose of the falling car, and swings over the stall', () => {
@@ -159,7 +163,8 @@ describe('the moves of the chase', () => {
 			for (const move of moves) {
 				const span = seconds.slice(move.at, move.at + (move.span ?? 1));
 				expect(span.reduce((a, b) => a + b, 0)).toBeCloseTo(move.seconds, 6);
-				for (let i = move.at; i < move.at + (move.span ?? 1); i++) expect(rates[i]).toBeLessThan(1);
+				for (let i = move.at; i < move.at + (move.span ?? 1); i++)
+					expect(rates[i]).toBeLessThan(1);
 			}
 			expect(runSeconds(word)).toBeCloseTo(
 				seconds.reduce((a, b) => a + b, 0),
@@ -219,7 +224,10 @@ describe('the moves of the chase', () => {
 		expect(beyond).toBeCloseTo(LOOK_PAST);
 		const drop = parkourAt('jump', points[vault.at + 1], vault.at + 1);
 		expect(
-			Math.hypot(drop.look![0] - points[vault.at + 2][0], drop.look![2] - points[vault.at + 2][2])
+			Math.hypot(
+				drop.look![0] - points[vault.at + 2][0],
+				drop.look![2] - points[vault.at + 2][2]
+			)
 		).toBeCloseTo(LOOK_PAST);
 		// a leap down onto the falling car's roof: at the roof, where it lands
 		const car = pointsOf('train');

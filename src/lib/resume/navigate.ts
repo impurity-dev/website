@@ -1,5 +1,5 @@
 /** Taking the page to wherever the shell goes: elements say which path they stand for. */
-import { parentPath } from '$lib/content/fs';
+import { parentPath } from '#lib/content/fs';
 
 const PINGED = 'pinged';
 const PING_MS = 3000;

@@ -7,7 +7,7 @@
  * third, along the arches, and out to its edge as the train comes out over them. Pure: cubes on
  * the street's grid; where the ways go is `chase.ts`.
  */
-import { Blocks, Material } from '$lib/engine/voxels/town';
+import { Blocks, Material } from '#lib/engine/voxels/town';
 import { box, COARSE, FINE, FLOOR, putter, STREET_FEET, WIDER } from './layout';
 
 /** How high a storey of these is. */
@@ -259,10 +259,16 @@ const shed = (blocks: Blocks) => {
 /** Where the ways go through the third: its hatch, the stair's well under it, its east door. */
 const throughC = (u: number, y: number, s: number) => {
 	const top = topOf(ROOFS.edge);
-	if (y > top - COARSE - FINE && inside(u, s, { ...HATCH, u0: HATCH.u0 - 0.1, u1: HATCH.u1 + 0.1 }))
+	if (
+		y > top - COARSE - FINE &&
+		inside(u, s, { ...HATCH, u0: HATCH.u0 - 0.1, u1: HATCH.u1 + 0.1 })
+	)
 		return true;
 	return (
-		Math.abs(u - ROOFS.edge.u1) < COARSE && s > DOOR.s0 - 0.5 && s < DOOR.s1 + 0.5 && y < FLOOR + 9
+		Math.abs(u - ROOFS.edge.u1) < COARSE &&
+		s > DOOR.s0 - 0.5 &&
+		s < DOOR.s1 + 0.5 &&
+		y < FLOOR + 9
 	);
 };
 

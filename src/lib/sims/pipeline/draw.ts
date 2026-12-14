@@ -1,5 +1,5 @@
 /** Draws one moment of the pipeline onto a canvas. */
-import { along, comet, curve, progress, strokeWire, wireKey } from '$lib/sims/viz';
+import { along, comet, curve, progress, strokeWire, wireKey } from '#lib/sims/viz';
 import { LAYOUT, WIRES } from './layout';
 import { REGIONS, SLOTS, TOPICS, PARTITIONS, type Packet } from './model';
 import { NODES, regionOf, type Pipeline } from './system';
@@ -39,7 +39,10 @@ const look = ({ from, to, message }: Packet): { colour: string; size: number } =
 	const bulk = (n: number) => Math.min(6.5, 3.2 + n * 0.35);
 	switch (message.type) {
 		case 'produce':
-			return { colour: mirrored ? COLOURS.lime : COLOURS.cyan, size: bulk(message.batch.length) };
+			return {
+				colour: mirrored ? COLOURS.lime : COLOURS.cyan,
+				size: bulk(message.batch.length)
+			};
 		case 'records':
 			return {
 				colour: mirrored ? COLOURS.lime : COLOURS.violet,
@@ -113,7 +116,9 @@ export const draw = (
 
 	// requests, acknowledgements and idle heartbeats would bury the data, so only the
 	// messages that carry something are drawn
-	const carrying = pipeline.drawn.filter((p) => look(p).size > 2 && progress(p, pipeline.now) <= 1);
+	const carrying = pipeline.drawn.filter(
+		(p) => look(p).size > 2 && progress(p, pipeline.now) <= 1
+	);
 
 	// every connection is drawn, and the ones carrying something right now are brighter
 	const busy = new Set(carrying.map((p) => wireKey(p.from, p.to)));
@@ -161,7 +166,10 @@ export const draw = (
 			const lag = owned.reduce(
 				(n, s) =>
 					n +
-					Math.max(0, pipeline.committedEnd(region, s) - pipeline.groups[region].offsets.get(s)!),
+					Math.max(
+						0,
+						pipeline.committedEnd(region, s) - pipeline.groups[region].offsets.get(s)!
+					),
 				0
 			);
 			detail = `lag ${lag}`;
@@ -212,7 +220,8 @@ export const draw = (
 					const upper = y - h + (small ? 14 : 20) + row * (cellH + 2);
 					const leads = status.up && partition.leader === id;
 					const synced = status.up && partition.inSync.has(id);
-					const tone = !synced && !leads ? COLOURS.red : row ? COLOURS.lime : COLOURS.green;
+					const tone =
+						!synced && !leads ? COLOURS.red : row ? COLOURS.lime : COLOURS.green;
 					g.strokeStyle = g.fillStyle = tone;
 					g.globalAlpha = status.up ? 1 : 0.35;
 					if (leads) g.fillRect(left, upper, cellW, cellH);

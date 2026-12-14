@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DESTINATIONS } from '$lib/content/locations';
+import { DESTINATIONS } from '#lib/content/locations';
 import { CHASE_EDGE, inWreck, LEG_SECONDS, LEGS, RUN_PACE, RUNS } from './chase';
 import { runSeconds } from './moves';
 import { SPAN } from './alive';
@@ -34,12 +34,15 @@ describe('the chase', () => {
 		const inQuarter = (u: number, s: number) =>
 			u > QUARTER.u0 && u < QUARTER.u1 + 1 && s > QUARTER.s0 && s < QUARTER.s1;
 		const throughRow = (u: number, s: number) =>
-			u <= -HALF && u >= QUARTER.u1 - 8 && (PASSAGES.some((p) => s > p.s0 && s < p.s1) || s < 40);
+			u <= -HALF &&
+			u >= QUARTER.u1 - 8 &&
+			(PASSAGES.some((p) => s > p.s0 && s < p.s1) || s < 40);
 		for (const [word, marks] of Object.entries(RUNS))
 			for (const [u, s] of marks)
-				expect(inStreet(u, s) || inQuarter(u, s) || throughRow(u, s), `${word} ${u} ${s}`).toBe(
-					true
-				);
+				expect(
+					inStreet(u, s) || inQuarter(u, s) || throughRow(u, s),
+					`${word} ${u} ${s}`
+				).toBe(true);
 	});
 
 	it('goes into the quarter only through the ways in the row', () => {
@@ -110,6 +113,8 @@ describe('the chase', () => {
 		const [x, , z] = way.pointOn(0).at;
 		const start = streetPoint(STANDS.out, 0, 0);
 		expect([x, z]).toEqual([expect.closeTo(start[0]), expect.closeTo(start[2])]);
-		expect(standAt('run:crossing').position).toEqual(expect.arrayContaining([expect.any(Number)]));
+		expect(standAt('run:crossing').position).toEqual(
+			expect.arrayContaining([expect.any(Number)])
+		);
 	});
 });

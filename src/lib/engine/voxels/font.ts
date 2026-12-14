@@ -1,5 +1,5 @@
 import type { Vec3Tuple } from '../shared/math';
-import { GLYPH_ROWS } from '$lib/content/glyphs';
+import { GLYPH_ROWS } from '#lib/content/glyphs';
 
 /**
  * 5×7 bitmap font for voxel text. Each glyph is 7 rows of 5 columns, top row first;

@@ -3,15 +3,15 @@
  * and a bay for each project, each with the thing itself standing in it.
  */
 import type { SceneContext } from '@babylonjs/lite';
-import { childPath, lookup, walk, type FsDir, sectionPath } from '$lib/content/fs';
-import type { Rgb } from '$lib/content/locations';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import { childPath, lookup, walk, type FsDir, sectionPath } from '#lib/content/fs';
+import type { Rgb } from '#lib/content/locations';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { ball, box, ring, strut } from './blocks';
 import { PlaceRealm, type PlaceLayout, type Prop } from './place-realm';
-import type { RealmTheme } from '$lib/engine/scene/realm';
-import { catenary, motes, Motion, polylinePoints, type Random } from '$lib/engine/voxels/shapes';
-import type { Voxel } from '$lib/engine/voxels/block';
+import type { RealmTheme } from '#lib/engine/scene/realm';
+import { catenary, motes, Motion, polylinePoints, type Random } from '#lib/engine/voxels/shapes';
+import type { Voxel } from '#lib/engine/voxels/block';
 
 export const PROJECTS_THEME: RealmTheme = {
 	accent: [0.1, 0.9, 1],
@@ -72,7 +72,9 @@ export const CONSTRUCTS: readonly { name: string; build: Construct }[] = [
 			...ring([x, y + 8, z], 4, 'xy', 0.4, lit(0.8, { m: Motion.Pulse, p1: 0.2, p2: 1 })),
 			...ring([x, y + 8, z], 3, 'xz', 0.4, lit(1, { m: Motion.Pulse, p1: 0.2, p2: 3 })),
 			...box([x, y + 6.8, z], [3, 3, 3], 0.8, lit(1.5, { m: Motion.Bob, p1: 0.4, p2: 1.2 })),
-			...[-1, 1].flatMap((s) => strut([x, y, z + s * 5], [x, y + 8, z + s * 5], 0.6, { c: PLATE }))
+			...[-1, 1].flatMap((s) =>
+				strut([x, y, z + s * 5], [x, y + 8, z + s * 5], 0.6, { c: PLATE })
+			)
 		]
 	},
 	{
@@ -284,7 +286,12 @@ export const foundryLayout = (random: Random = Math.random): PlaceLayout => {
 						...box([at[0], 2.4, at[2]], [1, 5, 6], 0.62, { c: PALE, e: 0.55 })
 					]
 				: Array.from({ length: Math.max(1, node.lines.length) }, (_, n) =>
-						box([at[0], n * 1.5, at[2]], [3, 2, 4], 0.62, n % 2 ? lit(0.7) : { c: PLATE })
+						box(
+							[at[0], n * 1.5, at[2]],
+							[3, 2, 4],
+							0.62,
+							n % 2 ? lit(0.7) : { c: PLATE }
+						)
 					).flat();
 			props.push({ path: file, at, top: readme ? 7.4 : 7.6, voxels: shape });
 		}

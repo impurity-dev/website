@@ -34,7 +34,9 @@ describe('your legs', () => {
 		const falling = { move: { name: 'fall' as const, t: 2 } };
 		for (const aspect of SIZES)
 			for (const side of ['left', 'right'] as const)
-				expect(legShown(legPose(side, falling), falling, armsLens(aspect), aspect)).toBe(true);
+				expect(legShown(legPose(side, falling), falling, armsLens(aspect), aspect)).toBe(
+					true
+				);
 	});
 
 	it.each([

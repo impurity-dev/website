@@ -34,7 +34,11 @@ describe('the head', () => {
 
 	it('goes the short way round behind', () => {
 		const behind = looking([0, 0, 0], Math.PI - 0.1, 0, 1);
-		const other: [number, number, number] = [Math.cos(-Math.PI + 0.1), 0, Math.sin(-Math.PI + 0.1)];
+		const other: [number, number, number] = [
+			Math.cos(-Math.PI + 0.1),
+			0,
+			Math.sin(-Math.PI + 0.1)
+		];
 		expect(Math.abs(bearing(towards(behind, other, 0.5)).yaw)).toBeCloseTo(Math.PI);
 	});
 });
@@ -53,9 +57,9 @@ describe('a stride', () => {
 		const back: Pose = { position: [200, 8, 0], target: [-10, 8, 0] };
 		for (let i = 0; i < 120; i++) {
 			const next = stride(pose, back, 1 / 60, GAIT);
-			expect(Math.hypot(...next.position.map((v, k) => v - pose.position[k]))).toBeLessThanOrEqual(
-				GAIT.speed / 60 + 1e-6
-			);
+			expect(
+				Math.hypot(...next.position.map((v, k) => v - pose.position[k]))
+			).toBeLessThanOrEqual(GAIT.speed / 60 + 1e-6);
 			const swung = Math.atan2(
 				Math.sin(bearing(next).yaw - bearing(pose).yaw),
 				Math.cos(bearing(next).yaw - bearing(pose).yaw)

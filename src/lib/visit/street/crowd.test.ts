@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { figureMatrices, jointFrames } from '$lib/engine/voxels/figures';
-import { Material, type Block } from '$lib/engine/voxels/town';
+import { figureMatrices, jointFrames } from '#lib/engine/voxels/figures';
+import { Material, type Block } from '#lib/engine/voxels/town';
 import { DARK } from './alleys';
 import { Crowd, LUNGE, TURN, type Walker } from './crowd';
-import { J, personFigure, type Look } from '$lib/engine/voxels/person';
+import { J, personFigure, type Look } from '#lib/engine/voxels/person';
 import { gestureAt, personStance, STRIDE } from './folk';
 import { gridOf, HALF, PAVED, streetBlocks } from './street';
 import { STREET_WAY } from './stands';
@@ -51,7 +51,8 @@ describe('the crowd', () => {
 			for (let i = 0; i < frame.length; i++)
 				for (let j = i + 1; j < frame.length; j++) {
 					const [a, b] = [frame[i], frame[j]];
-					const need = a.w.owner === b.w || b.w.owner === a.w ? 1.9 : a.w.radius + b.w.radius;
+					const need =
+						a.w.owner === b.w || b.w.owner === a.w ? 1.9 : a.w.radius + b.w.radius;
 					worst = Math.max(worst, need - Math.hypot(a.s - b.s, a.u - b.u));
 				}
 		expect(worst).toBeLessThan(0.35);
@@ -72,7 +73,8 @@ describe('the crowd', () => {
 		for (let f = 1; f < frames.length; f++)
 			frames[f].forEach((now, i) => {
 				const was = frames[f - 1][i];
-				if (now.w.kind !== 'bike') most = Math.max(most, Math.hypot(now.s - was.s, now.u - was.u));
+				if (now.w.kind !== 'bike')
+					most = Math.max(most, Math.hypot(now.s - was.s, now.u - was.u));
 			});
 		expect(most).toBeLessThan(1);
 	});
@@ -105,7 +107,8 @@ describe('the crowd', () => {
 		}
 		for (const w of crowd.walkers)
 			for (const p of history(w))
-				if (p.s > DARK.s && p.s < DARK.s + DARK.wide) expect(p.u).toBeGreaterThan(-(HALF - 3));
+				if (p.s > DARK.s && p.s < DARK.s + DARK.wide)
+					expect(p.u).toBeGreaterThan(-(HALF - 3));
 	});
 
 	it('has the robot dogs stop at the dark alley and stare into it', () => {
@@ -124,7 +127,8 @@ describe('the crowd', () => {
 		let nearest = Infinity;
 		for (const frame of frames.filter((_, i) => i % 10 === 0))
 			for (const p of frame)
-				for (const [u, , s] of walk) nearest = Math.min(nearest, Math.hypot(p.u - u, p.s - s));
+				for (const [u, , s] of walk)
+					nearest = Math.min(nearest, Math.hypot(p.u - u, p.s - s));
 		expect(nearest).toBeGreaterThan(4.6);
 	});
 
@@ -149,7 +153,9 @@ describe('the crowd', () => {
 				if (!w.cruise) continue;
 				for (const du of [-1, 0, 1])
 					for (const ds of [-1, 0, 1])
-						for (const b of solid.get(`${Math.floor(u / 3) + du},${Math.floor(s / 3) + ds}`) ?? [])
+						for (const b of solid.get(
+							`${Math.floor(u / 3) + du},${Math.floor(s / 3) + ds}`
+						) ?? [])
 							if (
 								Math.abs(b.at[0] - u) < b.size / 2 + 0.5 &&
 								Math.abs(b.at[2] - s) < b.size / 2 + 0.5

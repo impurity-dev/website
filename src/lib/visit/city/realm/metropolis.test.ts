@@ -1,13 +1,13 @@
-import { bearing, level } from '$lib/engine/cameras/head';
+import { bearing, level } from '#lib/engine/cameras/head';
 import { describe, expect, it, vi } from 'vitest';
-import { CommandBus } from '$lib/core/messaging/command-bus';
-import { EventBus } from '$lib/core/messaging/bus';
-import { Live } from '$lib/sims/system';
+import { CommandBus } from '#lib/core/messaging/command-bus';
+import { EventBus } from '#lib/core/messaging/bus';
+import { Live } from '#lib/sims/system';
 import type { CityCommands, CityEvents, CityReplies } from './messages';
 import { CITY_THEME, moved, SEA, NEAR_STREETS, wardsNear } from './metropolis';
 import { SPEED } from './nav';
 import { pulseCells, SKYWAY, streetCells } from './streets';
-import { Kind } from '$lib/engine/voxels/lattice';
+import { Kind } from '#lib/engine/voxels/lattice';
 import { PLACES, STREETS, lengthOf, placeOf } from './plan';
 import { EYE_HEIGHT, LANDMARKS, onFoot } from './nav';
 import { serveCity } from './serve';
@@ -27,7 +27,7 @@ import { portalCells } from './portals';
 import { TOWNS, townPoints } from './towns';
 import { createAvatar } from './avatar';
 
-vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
 describe('what the lattice grows between the wards', () => {
 	it('is only tendrils and the eyes on them, from every ward but the harbour to its neighbours, on the grid', () => {
@@ -135,7 +135,11 @@ describe('where the visitor stands', () => {
 		const near: string[] = [];
 		for (const spot of LANDMARKS.filter(onFoot)) {
 			const [x, y, z] = spot.at;
-			if (cells.some((c) => Math.hypot(c.at[0] - x, c.at[1] - y - EYE_HEIGHT, c.at[2] - z) < 3))
+			if (
+				cells.some(
+					(c) => Math.hypot(c.at[0] - x, c.at[1] - y - EYE_HEIGHT, c.at[2] - z) < 3
+				)
+			)
 				near.push(spot.id);
 		}
 		expect(near).toEqual([]);
@@ -174,7 +178,10 @@ describe('the city drawn', () => {
 				for (const c of cells) kinds.add(c.kind);
 				// at its own height, give or take the swell it grows with
 				const mean = cells.reduce((n, c) => n + c.at[1], 0) / cells.length;
-				expect(Math.abs(mean - SKYWAY[street.kind]), `${street.from}-${street.to}`).toBeLessThan(5);
+				expect(
+					Math.abs(mean - SKYWAY[street.kind]),
+					`${street.from}-${street.to}`
+				).toBeLessThan(5);
 				// never through a pod or a door
 				const hits = cells.filter((c) => taken.some((t) => near(c.at, t, 1.4)));
 				expect(
@@ -188,7 +195,9 @@ describe('the city drawn', () => {
 			);
 			expect(inSpire).toEqual([]);
 			// roads, canals and the bridge each look their own way
-			expect(kinds.has(Kind.Road) && kinds.has(Kind.Canal) && kinds.has(Kind.Span)).toBe(true);
+			expect(kinds.has(Kind.Road) && kinds.has(Kind.Canal) && kinds.has(Kind.Span)).toBe(
+				true
+			);
 		}
 	);
 
@@ -335,7 +344,9 @@ describe('moving about the city by command', () => {
 		expect(commands.ask('city.pace', { run: true })).toMatchObject({ ok: true });
 		expect(body.running).toBe(true);
 		expect(commands.ask('city.pace', { run: false })!.said).toBe('you walk.');
-		expect(commands.ask('city.pace', { run: true, to: 'nowhere' })).toMatchObject({ ok: false });
+		expect(commands.ask('city.pace', { run: true, to: 'nowhere' })).toMatchObject({
+			ok: false
+		});
 		// into a door, only at one
 		expect(commands.ask('city.enter', {})).toMatchObject({ ok: false });
 		body.place('plaza:edge');
@@ -409,9 +420,9 @@ describe('moving about the city by command', () => {
 		);
 		const logs = commands.ask('city.report', { what: 'logs', machine: 'cache-b' })!.lines;
 		expect(logs.join('\n')).toMatch(/cache-b died/);
-		expect(commands.ask('city.report', { what: 'logs', machine: 'nowhere-z' })!.lines[0]).toMatch(
-			/nothing logged about/
-		);
+		expect(
+			commands.ask('city.report', { what: 'logs', machine: 'nowhere-z' })!.lines[0]
+		).toMatch(/nothing logged about/);
 		const started = commands.ask('city.trace', {})!;
 		expect(started.id).toBeDefined();
 		for (let i = 0; i < 50; i++) engine.step(0.1);

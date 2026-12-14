@@ -41,10 +41,16 @@ const beamControls: readonly Control[] = [
 		on: 'BeamShape.apex[2]',
 		live: true
 	}),
-	classOf.number('tipX', 0, [-15, 15], 'The middle of where it lands: across (before the sway).', {
-		on: 'BeamShape.tip[0]',
-		live: true
-	}),
+	classOf.number(
+		'tipX',
+		0,
+		[-15, 15],
+		'The middle of where it lands: across (before the sway).',
+		{
+			on: 'BeamShape.tip[0]',
+			live: true
+		}
+	),
 	classOf.number('tipY', 0, [0, 30], 'The middle of where it lands: height.', {
 		on: 'BeamShape.tip[1]',
 		live: true
@@ -190,7 +196,9 @@ const glassControls: readonly Control[] = [
 	),
 	showcase.number('height', 3.5, [0.5, 8], 'A pane’s height.', { live: true }),
 	showcase.number('thickness', 0.05, [0.01, 1], 'A pane’s depth.', { live: true }),
-	showcase.number('gap', 1, [0, 4], 'Space between panes, when there are several.', { live: true }),
+	showcase.number('gap', 1, [0, 4], 'Space between panes, when there are several.', {
+		live: true
+	}),
 	showcase.number('raise', 3, [0, 8], 'How high the panes’ middle is.', { live: true })
 ];
 
@@ -246,7 +254,9 @@ const hologramControls: readonly Control[] = [
 	classOf.number('wide', 3, [0.5, 8], 'How wide each is.', { on: 'Hologram.wide' }),
 	classOf.number('high', 4, [0.5, 8], 'How high each is.', { on: 'Hologram.high' }),
 	classOf.color('tintA', hexOf([0.3, 0.8, 1]), 'The left one’s colour.', { on: 'Hologram.tint' }),
-	classOf.color('tintB', hexOf([1, 0.3, 0.4]), 'The right one’s colour.', { on: 'Hologram.tint' }),
+	classOf.color('tintB', hexOf([1, 0.3, 0.4]), 'The right one’s colour.', {
+		on: 'Hologram.tint'
+	}),
 	classOf.number('height', 3, [0, 8], 'How high their middles are.', { on: 'Hologram.at[1]' }),
 	classOf.boolean('still', false, 'No ignition, for less motion.', {
 		on: 'Holograms.power(since, still)',
@@ -273,7 +283,9 @@ const holograms = onPlinth(
 	'holograms',
 	'Holograms',
 	({ scene, shaders }, v) => {
-		const [wide, high, height, apart] = ['wide', 'high', 'height', 'apart'].map((n) => num(v, n));
+		const [wide, high, height, apart] = ['wide', 'high', 'height', 'apart'].map((n) =>
+			num(v, n)
+		);
 		const field = new Holograms({
 			scene,
 			shaders,
@@ -314,9 +326,15 @@ const screenControls: readonly Control[] = [
 	classOf.number('seedLeft', 0.2, [0, 1], 'The left one’s own: who is on it, when they speak.', {
 		on: 'Screen.seed'
 	}),
-	classOf.number('seedRight', 0.7, [0, 1], 'The right one’s own: who is on it, when they speak.', {
-		on: 'Screen.seed'
-	}),
+	classOf.number(
+		'seedRight',
+		0.7,
+		[0, 1],
+		'The right one’s own: who is on it, when they speak.',
+		{
+			on: 'Screen.seed'
+		}
+	),
 	classOf.number('on', 1, [0, 1], 'How far it has come on (dark to whole).', {
 		on: 'ScreenState.on',
 		live: true
@@ -344,7 +362,9 @@ const screens = onPlinth(
 	'screens',
 	'Screens',
 	({ scene, shaders }, v) => {
-		const [wide, high, height, apart] = ['wide', 'high', 'height', 'apart'].map((n) => num(v, n));
+		const [wide, high, height, apart] = ['wide', 'high', 'height', 'apart'].map((n) =>
+			num(v, n)
+		);
 		const shows = (name: string) => String(v[name]) as Screen['shows'];
 		const wall = new Screens({
 			scene,
@@ -411,7 +431,15 @@ const SIGNS = [
 		colour: [0.2, 0.9, 1],
 		flicker: 0
 	},
-	{ id: 'jp', text: 'ラーメン', vertical: true, size: 1.2, x: 6, colour: [1, 0.6, 0.2], flicker: 2 }
+	{
+		id: 'jp',
+		text: 'ラーメン',
+		vertical: true,
+		size: 1.2,
+		x: 6,
+		colour: [1, 0.6, 0.2],
+		flicker: 2
+	}
 ] as const;
 
 const neonControls: readonly Control[] = SIGNS.flatMap((s) => [

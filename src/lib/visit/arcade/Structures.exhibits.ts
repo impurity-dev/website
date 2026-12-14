@@ -1,7 +1,7 @@
 /** The arcade's room, one structure at a time. */
-import type { Exhibit } from '$lib/engine/stage/plinth';
-import { blocksExhibit } from '$lib/engine/stage/structures';
-import { Blocks } from '$lib/engine/voxels/town';
+import type { Exhibit } from '#lib/engine/stage/plinth';
+import { blocksExhibit } from '#lib/engine/stage/structures';
+import { Blocks } from '#lib/engine/voxels/town';
 import {
 	arcadeBlocks,
 	back,
@@ -23,7 +23,9 @@ const piece = (id: string, title: string, lay: (blocks: Blocks) => void) =>
 
 export const arcadeStructures: readonly Exhibit[] = [
 	piece('cabinet', 'a cabinet', (blocks) => cabinet(blocks, [0, 40], 'front', 0.4)),
-	piece('cabinet-dead', 'a dead cabinet', (blocks) => cabinet(blocks, [0, 40], 'front', 0.9, true)),
+	piece('cabinet-dead', 'a dead cabinet', (blocks) =>
+		cabinet(blocks, [0, 40], 'front', 0.9, true)
+	),
 	piece('claw', 'claw machine', claw),
 	piece('booth', 'booth', booth),
 	piece('change', 'change machine', change),

@@ -20,7 +20,7 @@ Not built: Storybook's vitest addon, visual regression, MDX pages.
 
 ## Tasks
 
-- [x] Storybook 11 with `@storybook/sveltekit` and a11y, after upgrading svelte, SvelteKit 3 and adapter-static 4 (config into `vite.config.ts`, `tsconfig.json` extends `$app/tsconfig`, `$lib` kept by `alias`); scripts `storybook`,
+- [x] Storybook 11 with `@storybook/sveltekit` and a11y, after upgrading svelte, SvelteKit 3 and adapter-static 4 (config into `vite.config.ts`, `tsconfig.json` extends `$app/tsconfig`, `#lib` kept by `alias`); scripts `storybook`,
       `build-storybook`; `storybook-static` ignored; telemetry off (`.storybook/main.ts`).
 - [x] `engine/stage/stage.ts` with `stage.test.ts` (mount, rebuild keeps the engine, one engine
       for two mounts, dispose once).

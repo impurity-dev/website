@@ -5,9 +5,9 @@
  * bends to it and works the deck, a solved puzzle lifts the chin. Add a row to see another event.
  * What is done in the opening (its deeds) is in `ARM_DEEDS`.
  */
-import type { EventBus } from '$lib/core/messaging/bus';
-import type { GestureName } from '$lib/engine/cameras/gesture';
-import type { ArmActName } from '$lib/engine/viewmodel/acts';
+import type { EventBus } from '#lib/core/messaging/bus';
+import type { GestureName } from '#lib/engine/cameras/gesture';
+import type { ArmActName } from '#lib/engine/viewmodel/acts';
 import type { Events } from '../messages';
 
 export type Cue<K extends keyof Events = keyof Events> = {

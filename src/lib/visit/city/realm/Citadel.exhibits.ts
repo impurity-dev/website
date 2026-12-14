@@ -1,7 +1,7 @@
 /** The rock every ward stands on, alone: the `monolith` shader. */
-import { controlsFor, type Control } from '$lib/engine/stage/controls';
-import { Plinth, type Exhibit } from '$lib/engine/stage/plinth';
-import type { StageWorld } from '$lib/engine/stage/stage';
+import { controlsFor, type Control } from '#lib/engine/stage/controls';
+import { Plinth, type Exhibit } from '#lib/engine/stage/plinth';
+import type { StageWorld } from '#lib/engine/stage/stage';
 import { CitadelManager, generateCitadelVoxels } from './citadel';
 import { createStormState } from './storm';
 
@@ -52,7 +52,9 @@ const citadel: Exhibit = {
 				{
 					update: (dt) => {
 						time += dt;
-						storm.flash = v.strobe ? Math.max(0, 1 - ((time % 5) / 5) * 6) : Number(v.flash ?? 0);
+						storm.flash = v.strobe
+							? Math.max(0, 1 - ((time % 5) / 5) * 6)
+							: Number(v.flash ?? 0);
 						storm.position = [
 							Number(v.strikeX ?? 0),
 							Number(v.strikeY ?? 200),

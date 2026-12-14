@@ -5,7 +5,7 @@
  * grid of its own (`u` across its street, `y` up, `s` along it), so a street, a quay or a ward
  * places it where it wants. Pure: no two alike, from a seed.
  */
-import { rng } from '$lib/engine/shared/rng';
+import { rng } from '#lib/engine/shared/rng';
 import { Blocks, Material, type MaterialId } from './town';
 
 /** The fine cube, seen up close (a person is about eight of them tall), and the coarse one. */
@@ -179,7 +179,13 @@ export const building = (blocks: Blocks, b: Building, { floor, face }: Ground) =
 				} else {
 					const mullion = (c - 2) % 5 === 0 || rr === 0 || rr === 9;
 					if (mullion) put(u, y, s, Material.Trim);
-					else put(u + side * FINE, y, s, (c + b.storeys) % 3 ? Material.Warm : Material.Cool);
+					else
+						put(
+							u + side * FINE,
+							y,
+							s,
+							(c + b.storeys) % 3 ? Material.Warm : Material.Cool
+						);
 				}
 				continue;
 			}
@@ -392,12 +398,16 @@ export const farBuilding = (blocks: Blocks, b: Building, { floor, face }: Ground
 		const window = c > 0 && c < cols - 1 && (c - 1) % 4 < 2;
 		for (let y = floor + COARSE / 2; y < top; y += COARSE) {
 			const up = (y - floor) % STOREY;
-			let material: MaterialId = style.bands && up < COARSE ? Material.Stone : Material.Concrete;
+			let material: MaterialId =
+				style.bands && up < COARSE ? Material.Stone : Material.Concrete;
 			if (window && up > 2.25 && up < 7.5) {
 				const key = `${Math.floor((y - floor) / STOREY)}:${Math.floor((c - 1) / 4)}`;
 				if (!lights.has(key)) {
 					const r = random();
-					lights.set(key, r < 0.26 ? Material.Warm : r < 0.36 ? Material.Cool : Material.Glass);
+					lights.set(
+						key,
+						r < 0.26 ? Material.Warm : r < 0.36 ? Material.Cool : Material.Glass
+					);
 				}
 				material = lights.get(key)!;
 			}

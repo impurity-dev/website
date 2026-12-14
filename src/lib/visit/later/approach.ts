@@ -1,9 +1,9 @@
-import type { Pose } from '$lib/engine/cameras/director';
+import type { Pose } from '#lib/engine/cameras/director';
 import { EYES, inShoreWay, SHORE, shoreCells, type ShoreId } from './shore';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import type { Voxel } from '$lib/engine/voxels/block';
-import { Cells, Kind, type Cell } from '$lib/engine/voxels/lattice';
-import { add3, Motion, norm3, scale3, sub3, type Random } from '$lib/engine/voxels/shapes';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Voxel } from '#lib/engine/voxels/block';
+import { Cells, Kind, type Cell } from '#lib/engine/voxels/lattice';
+import { add3, Motion, norm3, scale3, sub3, type Random } from '#lib/engine/voxels/shapes';
 
 /** Where the eyes are, standing at a place on the causeway. */
 const eyesAt = (id: ShoreId): Vec3Tuple => {
@@ -147,7 +147,8 @@ export const buoyVoxels = (): Voxel[] => {
 	for (let dx = -3; dx <= 3; dx += 1.5)
 		for (let dz = -3; dz <= 3; dz += 1.5)
 			for (let y = 6; y <= 9; y += 1.5)
-				if (Math.hypot(dx, dz) < 3.6) voxels.push({ p: [x + dx, y, z + dz], s: 1.4, c: RUST });
+				if (Math.hypot(dx, dz) < 3.6)
+					voxels.push({ p: [x + dx, y, z + dz], s: 1.4, c: RUST });
 	for (let y = 10.5; y <= 18; y += 1.5) voxels.push({ p: [x, y, z], s: 0.9, c: WRECK });
 	voxels.push({ p: [x, 19.5, z], s: 1.4, c: EMBER, e: 2, m: Motion.Blink, p1: 0.9 });
 	return voxels;
@@ -167,7 +168,9 @@ export const coverCells = (i: number, random: Random = Math.random): Cell[] => {
 			(v.p[1] - bottom) / Math.max(1, top - bottom),
 			i / 10,
 			// the rust of the ribs and keel holds the shape; the loose pieces drift
-			(v.s as number | undefined) !== undefined && (v.s as number) < 0.7 ? Kind.Float : Kind.Rib
+			(v.s as number | undefined) !== undefined && (v.s as number) < 0.7
+				? Kind.Float
+				: Kind.Rib
 		);
 	// none of it stands in the way you walk past it
 	return cells.out.filter((c) => !inShoreWay(c.at));

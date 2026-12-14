@@ -1,4 +1,4 @@
-import { logger } from '$lib/core/logging';
+import { logger } from '#lib/core/logging';
 
 /** What a command answers with, by command. A command with none just says yes or no. */
 export type Replies<T> = { [K in keyof T]?: unknown };
@@ -39,7 +39,8 @@ export class CommandBus<
 	};
 
 	private run = (command: keyof T, payload: T[keyof T]) => {
-		const handler = this.handlers.get(command) as CommandHandler<T[keyof T], unknown> | undefined;
+		const handler = this.handlers.get(command) as
+			CommandHandler<T[keyof T], unknown> | undefined;
 		if (!handler) {
 			logger.warn(`no handler for ${command.toString()}`);
 			return { accepted: false, answer: undefined };

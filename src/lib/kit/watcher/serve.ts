@@ -1,4 +1,4 @@
-import type { Handles } from '$lib/core/messaging/channels';
+import type { Handles } from '#lib/core/messaging/channels';
 import type { WatcherCommands, WatcherReplies } from './messages';
 import type { Watcher } from './watcher';
 

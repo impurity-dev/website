@@ -3,10 +3,10 @@
  * own measures (`STANDS` in `street.ts` is how far along it each is). The way you walk between
  * them, and the point the head turns to for everything that can be looked at. Pure.
  */
-import type { Pose } from '$lib/engine/cameras/director';
-import { wayThrough, type Way } from '$lib/engine/cameras/way';
-import { layout, type Route, type Waypoint } from '$lib/kit/waypoints';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import type { Pose } from '#lib/engine/cameras/director';
+import { wayThrough, type Way } from '#lib/engine/cameras/way';
+import { layout, type Route, type Waypoint } from '#lib/kit/waypoints';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import type { LookId } from './roam';
 import { LEGS, RUNS, type Mark } from './chase';
 import { FALL_SECONDS, fallingAt, RIFT } from './fall';
@@ -218,7 +218,10 @@ const markAt = ([u, s, lift = 0]: Mark) => streetPoint(s, u, STREET_FEET + lift)
 export const RUN_WAYS: Readonly<Record<string, Way<string>>> = Object.fromEntries(
 	Object.entries(RUNS).map(([word, marks]) => {
 		const ids = marks.map((_, i) => String(i));
-		return [word, wayThrough(ids, Object.fromEntries(marks.map((m, i) => [String(i), markAt(m)])))];
+		return [
+			word,
+			wayThrough(ids, Object.fromEntries(marks.map((m, i) => [String(i), markAt(m)])))
+		];
 	})
 );
 
@@ -281,7 +284,9 @@ export const STREET_LAYOUT = layout(streetTable());
 
 /** The waypoint a run of the chase comes out at, and where it starts: its leg's two ends. */
 export const runEnds = (stand: RunStand): { from: string; to: string } => {
-	const leg = LEGS.findIndex((l) => stand.slice(4) in l.ways || stand.slice(4) in (l.tools ?? {}));
+	const leg = LEGS.findIndex(
+		(l) => stand.slice(4) in l.ways || stand.slice(4) in (l.tools ?? {})
+	);
 	return { from: ENDS[leg], to: ENDS[leg + 1] };
 };
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BUILD_SECONDS } from '$lib/engine/effects/build';
-import type { Realm } from '$lib/engine/scene/realm';
+import { BUILD_SECONDS } from '#lib/engine/effects/build';
+import type { Realm } from '#lib/engine/scene/realm';
 import { Builder } from './builder';
 
 describe('the build on arrival', () => {

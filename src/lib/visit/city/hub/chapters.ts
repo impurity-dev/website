@@ -3,8 +3,8 @@
  * puzzle that stands in its way: the causeway volume is not mounted, the lift needs its power,
  * the gateway answers on a port nobody knocks on.
  */
-import type { WardId } from '$lib/sims/topology';
-import type { PuzzleSpec } from '$lib/kit/puzzle';
+import type { WardId } from '#lib/sims/topology';
+import type { PuzzleSpec } from '#lib/kit/puzzle';
 import type { HubWorld } from './world';
 
 export type Chapter = {
@@ -121,7 +121,8 @@ const ledger: PuzzleSpec<HubWorld> = {
 	steps: [
 		{
 			id: 'look',
-			done: (w: HubWorld) => w.seen.has('/var/log/ledger.log') || w.seen.has('status:ledger@a'),
+			done: (w: HubWorld) =>
+				w.seen.has('/var/log/ledger.log') || w.seen.has('status:ledger@a'),
 			say: 'The Ledger Quarter will not open its doors: the ledger is refusing writes. It keeps three replicas. Read its log.',
 			hints: [
 				'cat /var/log/ledger.log says what the ledger is waiting for.',
@@ -147,7 +148,8 @@ const canal: PuzzleSpec<HubWorld> = {
 	steps: [
 		{
 			id: 'look',
-			done: (w: HubWorld) => w.seen.has('/var/log/canal.log') || w.seen.has('status:consumer'),
+			done: (w: HubWorld) =>
+				w.seen.has('/var/log/canal.log') || w.seen.has('status:consumer'),
 			say: 'The canal is backing up: a long queue of messages, and nothing is taking them off it. Read its log, and ask the consumer how it is doing.',
 			hints: [
 				'cat /var/log/canal.log',
@@ -203,7 +205,9 @@ const keyway: PuzzleSpec<HubWorld> = {
 		{
 			id: 'look',
 			done: (w: HubWorld) =>
-				w.seen.has('/etc/tower.conf') || w.seen.has('/home/visitor/.ssh') || w.ran.has('ssh'),
+				w.seen.has('/etc/tower.conf') ||
+				w.seen.has('/home/visitor/.ssh') ||
+				w.ran.has('ssh'),
 			say: 'The tower is the control plane, and it takes only a key. The door is locked. Find out where the key is kept.',
 			hints: [
 				'cat /etc/tower.conf names the key to use.',
@@ -341,12 +345,10 @@ export const WARD_TALK: Partial<Record<WardId, string>> = {
 		'[ORIN] The Cache Market keeps copies close. One trip per key, or a popular one sends the whole crowd at the ledger.',
 	'ledger-quarter':
 		'[ORIN] The Ledger Quarter: the truth, in shards, each copied across three zones. A write counts when most of the copies have it.',
-	canals:
-		'[ORIN] The canals carry the log. Readers take it at their own pace, and what cannot be read is set aside.',
+	canals: '[ORIN] The canals carry the log. Readers take it at their own pace, and what cannot be read is set aside.',
 	'derived-yards':
 		'[ORIN] The yards build indexes and graphs from the log. Lose one, and you read the log again.',
-	tower:
-		'[ORIN] The tower decides who holds what, and numbers each handing over. Whoever turns up with an old number is refused.',
+	tower: '[ORIN] The tower decides who holds what, and numbers each handing over. Whoever turns up with an old number is refused.',
 	bridgehead:
 		'[VESPER] Bridgehead. Across the water is the other region: slower to reach, and one cut away from being on its own.'
 };

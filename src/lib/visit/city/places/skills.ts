@@ -3,18 +3,18 @@
  * round it a pod for each family of skills, holding one bead for every skill in it.
  */
 import type { SceneContext } from '@babylonjs/lite';
-import { childPath, lookup, type FsDir, sectionPath } from '$lib/content/fs';
-import { RESUME, type SkillGroup } from '$lib/content/resume';
-import type { Rgb } from '$lib/content/locations';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import { childPath, lookup, type FsDir, sectionPath } from '#lib/content/fs';
+import { RESUME, type SkillGroup } from '#lib/content/resume';
+import type { Rgb } from '#lib/content/locations';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { box, ring, strut } from './blocks';
-import { glyphPixels } from '$lib/engine/voxels/font';
+import { glyphPixels } from '#lib/engine/voxels/font';
 import { PlaceRealm, type PlaceLayout, type Prop } from './place-realm';
-import type { RealmTheme } from '$lib/engine/scene/realm';
+import type { RealmTheme } from '#lib/engine/scene/realm';
 import { arcSlots } from './slots';
-import { add3, mixRgb, Motion, radial, scale3, type Random } from '$lib/engine/voxels/shapes';
-import type { Voxel } from '$lib/engine/voxels/block';
+import { add3, mixRgb, Motion, radial, scale3, type Random } from '#lib/engine/voxels/shapes';
+import type { Voxel } from '#lib/engine/voxels/block';
 
 export const SKILLS_THEME: RealmTheme = {
 	accent: [0.22, 1, 0.35],

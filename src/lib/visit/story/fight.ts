@@ -7,8 +7,8 @@
  * and you are gone before it lands. Never against a clock under reduced motion: there it is
  * evaded as it begins. Pure: the story says what it means, the world shows it.
  */
-import { Machine } from '$lib/core/machine';
-import { POUNCE, RUSH } from '$lib/visit/street';
+import { Machine } from '#lib/core/machine';
+import { POUNCE, RUSH } from '#lib/visit/street';
 
 /**
  * The kinds of fight. A pounce: one leaps at you, and `sudo kill <pid>` takes it in the air. A
@@ -102,7 +102,8 @@ export class Fight {
 					to: ['open', 'killed', 'evaded'],
 					enter: () => (this.since = 0),
 					on: {
-						tick: (e) => ((this.since += this.passed(e)) >= seconds.coming ? 'open' : undefined),
+						tick: (e) =>
+							(this.since += this.passed(e)) >= seconds.coming ? 'open' : undefined,
 						killed: (e) => (this.ends(e) ? 'killed' : undefined),
 						smote: ({ slot }) => (this.smites(slot) ? 'killed' : undefined),
 						left: () => 'evaded'
@@ -112,7 +113,8 @@ export class Fight {
 					to: ['killed', 'struck', 'evaded'],
 					enter: () => (this.since = 0),
 					on: {
-						tick: (e) => ((this.since += this.passed(e)) >= seconds.open ? 'struck' : undefined),
+						tick: (e) =>
+							(this.since += this.passed(e)) >= seconds.open ? 'struck' : undefined,
 						killed: (e) => (this.ends(e) ? 'killed' : undefined),
 						smote: ({ slot }) => (this.smites(slot) ? 'killed' : undefined),
 						left: () => 'evaded'

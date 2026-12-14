@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seededRandom } from '$lib/test/random';
+import { seededRandom } from '#lib/test/random';
 import { PEAK, warpCues, type Cue, type Moments } from './warp';
 
 const M: Moments = { gathered: 0.6, emptied: 0.95, formed: 1.5, lightOn: 1.9, cut: 3, total: 4.2 };
@@ -32,7 +32,9 @@ describe('the warp score', () => {
 	it('lands a great low boom exactly as the light fills the view, and nothing is louder', () => {
 		for (const direction of ['in', 'out'] as const) {
 			const list = cues(direction);
-			const boom = tones(list).find((c) => c.at === M.cut && c.level === PEAK && c.from === 72)!;
+			const boom = tones(list).find(
+				(c) => c.at === M.cut && c.level === PEAK && c.from === 72
+			)!;
 			expect(boom).toBeDefined();
 			expect(boom.from).toBeLessThan(120);
 			expect(boom.to).toBeLessThan(30);
@@ -59,7 +61,9 @@ describe('the warp score', () => {
 		expect(wind('in').to!).toBeGreaterThan(wind('in').from);
 		expect(wind('out').to!).toBeLessThan(wind('out').from);
 		const drive = (direction: 'in' | 'out') =>
-			tones(cues(direction)).find((c) => c.type === 'sawtooth' && c.length > 1 && c.at > 0.5)!;
+			tones(cues(direction)).find(
+				(c) => c.type === 'sawtooth' && c.length > 1 && c.at > 0.5
+			)!;
 		expect(drive('in').to!).toBeGreaterThan(drive('in').from);
 		expect(drive('out').to!).toBeLessThan(drive('out').from);
 	});
@@ -93,7 +97,9 @@ describe('the warp score', () => {
 			);
 			expect(building.length).toBeGreaterThan(4);
 			for (const c of building)
-				expect(c.at + c.length, `${c.what} at ${c.at}`).toBeLessThanOrEqual(M.cut - 0.1 + 1e-9);
+				expect(c.at + c.length, `${c.what} at ${c.at}`).toBeLessThanOrEqual(
+					M.cut - 0.1 + 1e-9
+				);
 			for (const c of strikes(cues(direction))) expect(c.at).toBeLessThan(M.cut - 0.2);
 		}
 	});
@@ -108,9 +114,15 @@ describe('the warp score', () => {
 			// layers: a sub, a body, a crash low and high, a chord, a voice, a bell
 			const landing = list.filter((c) => c.at >= M.cut && c.at < M.cut + 0.3);
 			expect(landing.length).toBeGreaterThanOrEqual(18);
-			expect(tones(landing).filter((c) => c.type === 'sawtooth').length).toBeGreaterThanOrEqual(8);
-			expect(bursts(landing).filter((c) => c.band === 'lowpass').length).toBeGreaterThanOrEqual(1);
-			expect(bursts(landing).filter((c) => c.band === 'highpass').length).toBeGreaterThanOrEqual(1);
+			expect(
+				tones(landing).filter((c) => c.type === 'sawtooth').length
+			).toBeGreaterThanOrEqual(8);
+			expect(
+				bursts(landing).filter((c) => c.band === 'lowpass').length
+			).toBeGreaterThanOrEqual(1);
+			expect(
+				bursts(landing).filter((c) => c.band === 'highpass').length
+			).toBeGreaterThanOrEqual(1);
 			// a second hit as the echo comes back
 			expect(tones(list).some((c) => c.at === M.cut + 0.55 && c.to! < 40)).toBe(true);
 			// the whole of it rings on well after the hit

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DESTINATIONS, HUB_ID } from '$lib/content/locations';
+import { DESTINATIONS, HUB_ID } from '#lib/content/locations';
 import { aimFor } from './aim';
 
 describe('aimFor', () => {
@@ -25,7 +25,8 @@ describe('aimFor', () => {
 	});
 
 	it('reaches for every destination', () => {
-		for (const { id } of DESTINATIONS) expect(aimFor(`cd /home/tyler/${id}`, HUB_ID)?.to).toBe(id);
+		for (const { id } of DESTINATIONS)
+			expect(aimFor(`cd /home/tyler/${id}`, HUB_ID)?.to).toBe(id);
 	});
 
 	it('reaches for nothing by its bare name, or otherwise', () => {

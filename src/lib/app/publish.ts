@@ -2,10 +2,10 @@
  * Puts what the rule objects announce onto the event bus. They know nothing of the bus,
  * and nothing else needs to know of them to hear what they did.
  */
-import type { EventBus } from '$lib/core/messaging/bus';
+import type { EventBus } from '#lib/core/messaging/bus';
 import type { Events } from './messages';
-import type { Story } from '$lib/visit/story';
-import type { Watcher } from '$lib/kit/watcher';
+import type { Story } from '#lib/visit/story';
+import type { Watcher } from '#lib/kit/watcher';
 
 export type Announcers = { watcher?: Watcher; story?: Story };
 
@@ -34,9 +34,15 @@ export const publish = (events: EventBus<Events>, { watcher, story }: Announcers
 						show: fact.show
 					});
 				case 'stood':
-					return events.emit('opening.stood', { place: fact.place, station: fact.station });
+					return events.emit('opening.stood', {
+						place: fact.place,
+						station: fact.station
+					});
 				case 'regarded':
-					return events.emit('opening.regarded', { place: fact.place, thing: fact.thing });
+					return events.emit('opening.regarded', {
+						place: fact.place,
+						thing: fact.thing
+					});
 				case 'acted':
 					return events.emit('opening.acted', { gesture: fact.gesture, deed: fact.deed });
 				case 'glimpsed':

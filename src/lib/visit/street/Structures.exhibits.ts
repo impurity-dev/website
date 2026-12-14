@@ -1,7 +1,7 @@
 /** Every voxel structure of the street, one at a time: each is a function of `Blocks`. */
-import { blocksExhibit } from '$lib/engine/stage/structures';
-import type { Exhibit } from '$lib/engine/stage/plinth';
-import { Blocks, type Block } from '$lib/engine/voxels/town';
+import { blocksExhibit } from '#lib/engine/stage/structures';
+import type { Exhibit } from '#lib/engine/stage/plinth';
+import { Blocks, type Block } from '#lib/engine/voxels/town';
 import { billboards } from './ads';
 import { alley } from './alley';
 import { alleys, reaching, shadow } from './alleys';

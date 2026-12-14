@@ -1,4 +1,4 @@
-import type { None } from '$lib/core/messaging/channels';
+import type { None } from '#lib/core/messaging/channels';
 import type { Ambush, Answer, ScriptedPhase, WatcherEvent } from './watcher';
 
 export type WatcherEvents = {

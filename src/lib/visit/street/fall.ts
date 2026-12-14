@@ -8,11 +8,11 @@
  * and you go through. All of it on one clock from the beat `fall`; the camera's way down is
  * `fallingAt`, each attack's flight `attackAt`. Pure.
  */
-import type { Pose } from '$lib/engine/cameras/director';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import type { Pose } from '#lib/engine/cameras/director';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { CHASE_EDGE } from './chase';
-import { rng } from '$lib/engine/shared/rng';
-import { Blocks, Material } from '$lib/engine/voxels/town';
+import { rng } from '#lib/engine/shared/rng';
+import { Blocks, Material } from '#lib/engine/voxels/town';
 import { ACROSS, COARSE, FINE, FLOOR, GATE, EYES, STREET_FEET, streetPoint } from './layout';
 
 /** The eyes over the feet (as in `stands.ts`). */
@@ -54,8 +54,7 @@ export const QUICK: readonly Quick[] = [
 		attack: 'block',
 		at: 11.4,
 		seconds: 4,
-		coming:
-			'above you, a whole block of the building that was behind the shutter, falling faster than you.'
+		coming: 'above you, a whole block of the building that was behind the shutter, falling faster than you.'
 	}
 ];
 
@@ -186,7 +185,8 @@ export const attackAt = (
 		from[2] + (to[2] - from[2]) * f - ACROSS[1] * past
 	];
 	const shown =
-		t >= quick.at && (outcome ? t < end + (outcome.how === 'dodge' ? 0.8 : 0.25) : t < end + 0.25);
+		t >= quick.at &&
+		(outcome ? t < end + (outcome.how === 'dodge' ? 0.8 : 0.25) : t < end + 0.25);
 	return { at, spin: (t - quick.at) * 3.1, shown };
 };
 
@@ -281,7 +281,13 @@ export type Body = { kind: BodyKind; from: Vec3Tuple; at: number };
 export const FALL_BODIES: readonly Body[] = (() => {
 	const random = rng(4242);
 	const out: Body[] = [];
-	const leg = (kind: BodyKind, n: number, from: number, span: number, sRange: [number, number]) => {
+	const leg = (
+		kind: BodyKind,
+		n: number,
+		from: number,
+		span: number,
+		sRange: [number, number]
+	) => {
 		for (let i = 0; i < n; i++) {
 			const s = sRange[0] + random() * (sRange[1] - sRange[0]);
 			const u = (random() - 0.5) * 8;

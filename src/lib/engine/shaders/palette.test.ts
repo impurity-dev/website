@@ -21,8 +21,10 @@ describe('ward palette', () => {
 
 	it('defines the palette in one chunk the ward shaders include', () => {
 		const chunk = read('chunks/palette.wgsl');
-		for (const c of ['WARM_WHITE', 'STEEL', 'RUST', 'BRICK']) expect(chunk).toContain(`const ${c}`);
-		for (const f of [...WARD, 'town.fragment.wgsl']) expect(read(f)).toContain('#include<palette>');
+		for (const c of ['WARM_WHITE', 'STEEL', 'RUST', 'BRICK'])
+			expect(chunk).toContain(`const ${c}`);
+		for (const f of [...WARD, 'town.fragment.wgsl'])
+			expect(read(f)).toContain('#include<palette>');
 		expect(readdirSync(dir).length).toBeGreaterThan(0);
 	});
 });

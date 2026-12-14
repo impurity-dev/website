@@ -1,7 +1,7 @@
 /** The vital signs of the simulation in front, most important first. */
 import type { Lab } from './lab';
-import { REGIONS } from '$lib/sims/pipeline';
-import { TUNING } from '$lib/sims/pipeline';
+import { REGIONS } from '#lib/sims/pipeline';
+import { TUNING } from '#lib/sims/pipeline';
 
 export type Fact = { label: string; value: string; tone?: 'good' | 'warn' | 'bad' };
 
@@ -50,10 +50,20 @@ export const labFacts = (lab: Lab): Fact[] => {
 	return [
 		{
 			label: 'cluster',
-			value: paused ? 'paused' : !leader ? 'no quorum' : cluster.converged ? 'healthy' : 'healing',
+			value: paused
+				? 'paused'
+				: !leader
+					? 'no quorum'
+					: cluster.converged
+						? 'healthy'
+						: 'healing',
 			tone: !leader ? 'bad' : cluster.converged ? 'good' : 'warn'
 		},
-		{ label: 'ready', value: `${running}/${desired}`, tone: running >= desired ? 'good' : 'warn' },
+		{
+			label: 'ready',
+			value: `${running}/${desired}`,
+			tone: running >= desired ? 'good' : 'warn'
+		},
 		{
 			label: 'traffic ok',
 			value: `${(success * 100).toFixed(0)}%`,

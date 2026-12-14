@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { TerminalManager, type Terminal } from '$lib/kit/shell/terminal';
+import { TerminalManager, type Terminal } from '#lib/kit/shell/terminal';
 import { createPipelineCommands, pipelineWords } from './pipeline-commands';
-import { latestTrace, PipelineSession, slowestTrace, traceStages } from '$lib/sims/pipeline';
+import { latestTrace, PipelineSession, slowestTrace, traceStages } from '#lib/sims/pipeline';
 
 const setup = () => {
 	const session = new PipelineSession(7);

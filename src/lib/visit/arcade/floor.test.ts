@@ -9,7 +9,7 @@ import {
 } from './floor';
 import { LESSON_IDS, LESSONS } from './lessons';
 import { tellDef } from './tells';
-import { RESUME } from '$lib/content/resume';
+import { RESUME } from '#lib/content/resume';
 
 /** A floor walked in, with all it taught kept: `type` a line (`via` Tab or history). */
 const floor = () => {

@@ -1,7 +1,7 @@
-import type { Patrol } from '$lib/engine/scene/realm';
-import { screenToWorld, type View } from '$lib/engine/scene/framing';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { add3, lerp3 } from '$lib/engine/voxels/shapes';
+import type { Patrol } from '#lib/engine/scene/realm';
+import { screenToWorld, type View } from '#lib/engine/scene/framing';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { add3, lerp3 } from '#lib/engine/voxels/shapes';
 
 export type DroneState = {
 	position: Vec3Tuple;

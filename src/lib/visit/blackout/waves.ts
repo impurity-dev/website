@@ -134,9 +134,9 @@ const blind = defineWave<Blind>({
 			{ id: 'ledger', label: 'ledger', tone: ok ? 'good' : 'bad', culprit: s.traced }
 		];
 	},
-	hint: (s) => (!s.traced ? 'trace' : !s.breaker ? 'breaker' : !s.rolledBack ? 'rollback' : 'wait'),
-	lesson:
-		'Find the source before touching anything, stop the retries, then fix it. The loudest alarm is usually a victim.',
+	hint: (s) =>
+		!s.traced ? 'trace' : !s.breaker ? 'breaker' : !s.rolledBack ? 'rollback' : 'wait',
+	lesson: 'Find the source before touching anything, stop the retries, then fix it. The loudest alarm is usually a victim.',
 	relates: 'map'
 });
 
@@ -196,7 +196,9 @@ const flood = defineWave<Flood>({
 			when: (s) => !s.shed,
 			run: (s) => {
 				s.shed = true;
-				return { say: 'Analytics is paused. Every worker now serves traffic that matters.' };
+				return {
+					say: 'Analytics is paused. Every worker now serves traffic that matters.'
+				};
 			}
 		},
 		{
@@ -269,7 +271,12 @@ const flood = defineWave<Flood>({
 				calls: ['queue'],
 				critical: true
 			},
-			{ id: 'analytics', label: 'analytics', tone: s.shed ? 'warn' : pressure, calls: ['queue'] },
+			{
+				id: 'analytics',
+				label: 'analytics',
+				tone: s.shed ? 'warn' : pressure,
+				calls: ['queue']
+			},
 			{
 				id: 'queue',
 				label: `queue · ${FLOOD.partitions} partitions`,
@@ -288,8 +295,7 @@ const flood = defineWave<Flood>({
 				: s.consumers < FLOOD.partitions
 					? 'scale'
 					: 'wait',
-	lesson:
-		'Scale up to the real limit, which here is the partition count, and shed what can wait. Never what cannot.',
+	lesson: 'Scale up to the real limit, which here is the partition count, and shed what can wait. Never what cannot.',
 	relates: 'objective'
 });
 
@@ -366,8 +372,7 @@ const split = defineWave<Split>({
 		{
 			id: 'order',
 			label: 'Set a merge rule: newest wins',
-			detail:
-				'By a logical clock, ignoring repeats. Where both sides changed a record, one change is dropped.',
+			detail: 'By a logical clock, ignoring repeats. Where both sides changed a record, one change is dropped.',
 			when: (s) => !s.ordered,
 			run: (s) => {
 				s.ordered = true;
@@ -385,7 +390,9 @@ const split = defineWave<Split>({
 				s.link = true;
 				if (s.ordered) {
 					s.differ = 0;
-					return { say: 'The regions are exchanging what they missed. Prove that they agree.' };
+					return {
+						say: 'The regions are exchanging what they missed. Prove that they agree.'
+					};
 				}
 				s.corrupt = Math.max(40, Math.round(s.differ));
 				s.differ = s.corrupt;
@@ -436,7 +443,11 @@ const split = defineWave<Split>({
 			value: s.ordered ? 'newest wins' : 'none',
 			tone: s.ordered ? 'good' : 'warn'
 		},
-		{ label: 'proven equal', value: s.verified ? 'yes' : 'no', tone: s.verified ? 'good' : 'warn' }
+		{
+			label: 'proven equal',
+			value: s.verified ? 'yes' : 'no',
+			tone: s.verified ? 'good' : 'warn'
+		}
 	],
 	nodes: (s) => {
 		const east: Tone = s.corrupt
@@ -455,7 +466,12 @@ const split = defineWave<Split>({
 				critical: true
 			},
 			{ id: 'west', label: 'west region', tone: s.westDown ? 'bad' : east, critical: true },
-			{ id: 'link', label: 'inter-region link', tone: s.link ? 'good' : 'bad', culprit: !s.link }
+			{
+				id: 'link',
+				label: 'inter-region link',
+				tone: s.link ? 'good' : 'bad',
+				culprit: !s.link
+			}
 		];
 	},
 	hint: (s) => {
@@ -465,8 +481,7 @@ const split = defineWave<Split>({
 		if (!s.link) return 'reconnect';
 		return s.corrupt ? 'rebuild' : 'verify';
 	},
-	lesson:
-		'Stay available on both sides, settle how conflicts resolve before merging, then check the regions agree. Agreeing is not the same as keeping everything: newest-wins drops one of two simultaneous changes, so data that cannot lose one needs a merge that keeps both.',
+	lesson: 'Stay available on both sides, settle how conflicts resolve before merging, then check the regions agree. Agreeing is not the same as keeping everything: newest-wins drops one of two simultaneous changes, so data that cannot lose one needs a merge that keeps both.',
 	relates: 'kit'
 });
 
@@ -555,7 +570,9 @@ const poison = defineWave<Poison>({
 			when: (s) => s.held > 0,
 			run: (s) => {
 				if (!s.fixed)
-					return { say: 'They failed again and went straight back. The reader is not fixed yet.' };
+					return {
+						say: 'They failed again and went straight back. The reader is not fixed yet.'
+					};
 				s.held = 0;
 				return { say: 'Every parked message went through. Nothing was lost.' };
 			}
@@ -593,7 +610,12 @@ const poison = defineWave<Poison>({
 			calls: ['reader'],
 			critical: true
 		},
-		{ id: 'reader', label: 'reader service', tone: s.fixed ? 'good' : 'bad', culprit: !s.fixed },
+		{
+			id: 'reader',
+			label: 'reader service',
+			tone: s.fixed ? 'good' : 'bad',
+			culprit: !s.fixed
+		},
 		{ id: 'parked', label: 'dead letters', tone: s.held ? 'warn' : 'good' }
 	],
 	hint: (s) => {
@@ -602,8 +624,7 @@ const poison = defineWave<Poison>({
 		if (!s.fixed) return 'fix';
 		return s.held ? 'replay' : 'wait';
 	},
-	lesson:
-		'Park what you cannot process, keep the rest moving, fix the reader, then replay. Lose nothing.',
+	lesson: 'Park what you cannot process, keep the rest moving, fix the reader, then replay. Lose nothing.',
 	relates: 'lens'
 });
 

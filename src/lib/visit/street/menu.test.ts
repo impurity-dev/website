@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RESUME } from '$lib/content/resume';
+import { RESUME } from '#lib/content/resume';
 import {
 	ESPRESSO_CARD,
 	ESPRESSO_FACTS,

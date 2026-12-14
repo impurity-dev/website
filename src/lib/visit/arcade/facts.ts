@@ -1,10 +1,10 @@
 /**
  * FOUR NINES runs as a small distributed system, and what it leaks as you work it is the owner's
  * résumé: each lesson's ticket prints one fact, and the room's notices carry a few more. Every
- * word of a fact is read from `$lib/content` (never typed here), so nothing can drift or be
+ * word of a fact is read from `#lib/content` (never typed here), so nothing can drift or be
  * invented. Pure.
  */
-import { RESUME, type DistributedWork } from '$lib/content/resume';
+import { RESUME, type DistributedWork } from '#lib/content/resume';
 import type { LessonId } from './lessons';
 
 const metric = (test: RegExp) =>

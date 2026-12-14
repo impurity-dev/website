@@ -4,7 +4,7 @@
  * and two marble tables out on the pavement. It takes its building's seed, so it meets the same
  * end when the city wakes. Pure: cubes on the street's grid.
  */
-import { Material, type Blocks, type MaterialId } from '$lib/engine/voxels/town';
+import { Material, type Blocks, type MaterialId } from '#lib/engine/voxels/town';
 import { BUILDINGS } from './buildings';
 import { box, CAFE, FINE, FLOOR, HALF, PAVED, putter, streetPoint, type Put } from './layout';
 
@@ -98,7 +98,13 @@ const machine = (put: Put) => {
 		put(at(1.1), PAVED + 5.6, s, Material.Metal);
 		put(at(1.1), PAVED + 6.4, s, Material.Wood);
 	}
-	box(put, [at(1.5), at(2.25)], [PAVED + 5.25, PAVED + 6], [s0 + FINE, s1 - FINE], Material.Brass);
+	box(
+		put,
+		[at(1.5), at(2.25)],
+		[PAVED + 5.25, PAVED + 6],
+		[s0 + FINE, s1 - FINE],
+		Material.Brass
+	);
 	put(at(1.9), PAVED + 6.4, mid, Material.Brass);
 	put(at(1.9), PAVED + 7.1, mid, Material.Amber);
 };
@@ -118,7 +124,8 @@ const front = (put: Put) => {
 		put(at(-FINE / 2), TOP - FINE / 2, s, Material.Brass);
 		// the awning, short so the machine shows under it, its edge hung in scallops
 		const stripe = Math.floor((s - S0) / 1.5) % 2 ? Material.Marble : Material.Canvas;
-		for (let d = 1; d <= 2; d++) put(at(-d * FINE + FINE / 2), fascia + 0.4 - d * 0.35, s, stripe);
+		for (let d = 1; d <= 2; d++)
+			put(at(-d * FINE + FINE / 2), fascia + 0.4 - d * 0.35, s, stripe);
 		if (Math.floor((s - S0) / FINE) % 2 === 0) put(at(-1.125), fascia - 0.75, s, stripe);
 	}
 };

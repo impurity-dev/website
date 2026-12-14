@@ -25,7 +25,10 @@ export class Mesh {
 	constructor(links: readonly Hop[]) {
 		// a waypoint's way on is in the order of the links that touch it, so the old order of search holds
 		for (const link of links)
-			for (const hop of [link, { from: link.to, to: link.from, legs: turnedAbout(link.legs) }]) {
+			for (const hop of [
+				link,
+				{ from: link.to, to: link.from, legs: turnedAbout(link.legs) }
+			]) {
 				this.out.set(hop.from, [...(this.out.get(hop.from) ?? []), hop]);
 				this.byEnds.set(`${hop.from}>${hop.to}`, hop);
 			}

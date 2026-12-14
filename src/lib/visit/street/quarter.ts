@@ -7,8 +7,8 @@
  * with a scanner; and tall city all round, so the eye never gets out. Pure: cubes on the
  * street's grid.
  */
-import { rng } from '$lib/engine/shared/rng';
-import { Blocks, Material, type MaterialId } from '$lib/engine/voxels/town';
+import { rng } from '#lib/engine/shared/rng';
+import { Blocks, Material, type MaterialId } from '#lib/engine/voxels/town';
 import {
 	AXIS,
 	box,
@@ -94,7 +94,8 @@ const ground = (blocks: Blocks) => {
 	const put = putter(blocks, 0.12, FLOOR + 1);
 	for (let u = QUARTER.u0 + COARSE / 2; u < QUARTER.u1; u += COARSE)
 		for (let s = QUARTER.s0 + COARSE / 2; s < QUARTER.s1; s += COARSE) {
-			const covered = u > SHOTENGAI.u0 && u < SHOTENGAI.u1 && s > SHOTENGAI.s0 && s < SHOTENGAI.s1;
+			const covered =
+				u > SHOTENGAI.u0 && u < SHOTENGAI.u1 && s > SHOTENGAI.s0 && s < SHOTENGAI.s1;
 			put(u, FLOOR, s, covered ? Material.Stone : Material.Asphalt, COARSE);
 		}
 };
@@ -208,7 +209,11 @@ const shop = (
 			const pier = s - s0 < 1 || s1 - s < 1;
 			let m: MaterialId = Material.Concrete;
 			if (ground && !pier)
-				m = shutter ? (Math.round(y / FINE) % 2 ? Material.Trim : Material.Awning) : Material.Warm;
+				m = shutter
+					? Math.round(y / FINE) % 2
+						? Material.Trim
+						: Material.Awning
+					: Material.Warm;
 			if (band) m = tone < 0.5 ? Material.Neon : Material.Paint;
 			if (window) m = tone < 0.4 ? Material.Warm : Material.Glass;
 			put(front, y, s, m);
@@ -264,7 +269,8 @@ const arches = (blocks: Blocks) => {
 		for (let u = a + FINE / 2; u < b; u += FINE) {
 			const crown = spring + Math.sqrt(Math.max(0, half * half - (u - mid) ** 2));
 			for (let y = crown; y < deck; y += FINE)
-				for (const s of [sA + FINE / 2, sB - FINE / 2]) put(u, y + FINE / 2, s, Material.Concrete);
+				for (const s of [sA + FINE / 2, sB - FINE / 2])
+					put(u, y + FINE / 2, s, Material.Concrete);
 		}
 		if (i % 2) return;
 		// a bar: its lit back wall, a counter, a lantern, a curtain hung in its doorway

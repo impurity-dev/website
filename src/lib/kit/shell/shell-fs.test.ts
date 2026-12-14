@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { RESUME } from '$lib/content/resume';
-import { homePath, inOwnerHome, lookup, realmOf, type FsDir } from '$lib/content/fs';
-import { DOWN_SECONDS } from '$lib/kit/watcher/fleet';
-import { RESTART_SECONDS, SERVICES } from '$lib/kit/watcher/services';
+import { RESUME } from '#lib/content/resume';
+import { homePath, inOwnerHome, lookup, realmOf, type FsDir } from '#lib/content/fs';
+import { DOWN_SECONDS } from '#lib/kit/watcher/fleet';
+import { RESTART_SECONDS, SERVICES } from '#lib/kit/watcher/services';
 import { createFsCommands, type SystemHost } from './shell-fs';
 import { TerminalManager, type Terminal } from './terminal';
 
@@ -240,7 +240,9 @@ describe('looking', () => {
 		const { run, host } = setup();
 		const said = await run('grep kafka');
 		expect(said.length).toBeGreaterThan(1);
-		expect(said.every((l) => l.toLowerCase().includes('kafka') && !l.includes('/.'))).toBe(true);
+		expect(said.every((l) => l.toLowerCase().includes('kafka') && !l.includes('/.'))).toBe(
+			true
+		);
 		expect(host.ping).toHaveBeenCalled();
 	});
 });
@@ -355,7 +357,9 @@ describe('the rest', () => {
 		expect((await run('man kill'))[0]).toContain('kill');
 		expect((await run('man sudo')).join(' ')).toMatch(/just-in-time grant/);
 		// the safehouse's drill asks for this one
-		expect((await run('man ghost')).join(' ')).toMatch(/Watcher in the Rain cannot challenge you/);
+		expect((await run('man ghost')).join(' ')).toMatch(
+			/Watcher in the Rain cannot challenge you/
+		);
 		await run('man toString');
 		expect(errors()[0]).toContain('no entry');
 		await run('open linkedin.url');

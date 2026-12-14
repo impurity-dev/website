@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
-import { createFakeScene } from '$lib/test/lite-mock';
+import { createFakeScene } from '#lib/test/lite-mock';
 import { chunkMatrices, FallDebris } from './debris';
 import type { ShaderManager } from '../shaders/manager';
 

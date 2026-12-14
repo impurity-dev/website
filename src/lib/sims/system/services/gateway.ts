@@ -124,7 +124,8 @@ export class Gateway implements Actor<Message> {
 		job.to = this.pick(ctx, job);
 		job.tried.add(job.to);
 		const breaker = this.breaker(job.to);
-		if (breaker.openUntil > ctx.now || breaker.fails >= GATEWAY.breakAfter) breaker.probing = true;
+		if (breaker.openUntil > ctx.now || breaker.fails >= GATEWAY.breakAfter)
+			breaker.probing = true;
 		// the same id on every try: whatever is downstream takes a request once
 		this.jobs.add(job.req.id, job, ctx.now + GATEWAY.ask);
 		ctx.send(job.to, job.req);
@@ -140,9 +141,11 @@ export class Gateway implements Actor<Message> {
 				'request',
 				`${this.self} stops sending to ${job.to}: ${breaker.fails} failures in a row`
 			);
-		} else if (breaker.fails >= GATEWAY.breakAfter) breaker.openUntil = ctx.now + GATEWAY.breakFor;
+		} else if (breaker.fails >= GATEWAY.breakAfter)
+			breaker.openUntil = ctx.now + GATEWAY.breakFor;
 		job.tries++;
-		const wait = ctx.random() * Math.min(GATEWAY.backoffCap, GATEWAY.backoffBase * 2 ** job.tries);
+		const wait =
+			ctx.random() * Math.min(GATEWAY.backoffCap, GATEWAY.backoffBase * 2 ** job.tries);
 		if (ctx.now + wait >= job.req.deadline) {
 			ctx.send(job.from, { type: 'res', id: job.req.id, ok: false, error: 'timeout' });
 			return;

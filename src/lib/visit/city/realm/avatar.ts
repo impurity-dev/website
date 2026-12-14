@@ -4,10 +4,10 @@
  * told; it arrives when the way is done. Nothing here draws or reads the keyboard: the city
  * draws it and the shell tells it. To move where it can stand, change `nav.ts`.
  */
-import { Traveller } from '$lib/kit/waypoints';
+import { Traveller } from '#lib/kit/waypoints';
 import { findLandmark, landmark, LANDMARKS, mesh, SPEED } from './nav';
 
-export type { Passage as Waypoint, Spot, Stance, Told } from '$lib/kit/waypoints';
+export type { Passage as Waypoint, Spot, Stance, Told } from '#lib/kit/waypoints';
 
 export const createAvatar = (start = 'plaza:harbour') =>
 	new Traveller({

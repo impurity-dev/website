@@ -4,18 +4,18 @@
  * after what it holds.
  */
 import type { SceneContext } from '@babylonjs/lite';
-import { childPath, lookup, type FsDir, sectionPath } from '$lib/content/fs';
-import type { Rgb } from '$lib/content/locations';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { sdSmoothUnion, voxelize } from '$lib/engine/scene/sdf';
+import { childPath, lookup, type FsDir, sectionPath } from '#lib/content/fs';
+import type { Rgb } from '#lib/content/locations';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { sdSmoothUnion, voxelize } from '#lib/engine/scene/sdf';
 import { ball, box, ring, strut } from './blocks';
 import { PlaceRealm, type PlaceLayout, type Prop } from './place-realm';
-import type { RealmTheme } from '$lib/engine/scene/realm';
+import type { RealmTheme } from '#lib/engine/scene/realm';
 import { arcSlots } from './slots';
-import { figureVoxels } from '$lib/engine/voxels/figure';
-import { bezier, motes, Motion, polylinePoints, type Random } from '$lib/engine/voxels/shapes';
-import type { Voxel } from '$lib/engine/voxels/block';
+import { figureVoxels } from '#lib/engine/voxels/figure';
+import { bezier, motes, Motion, polylinePoints, type Random } from '#lib/engine/voxels/shapes';
+import type { Voxel } from '#lib/engine/voxels/block';
 
 export const ABOUT_THEME: RealmTheme = {
 	accent: [0.62, 0.25, 1],
@@ -103,7 +103,12 @@ const MEMORIES: Record<string, Shape> = {
 			...box([x, y + 0.6 + i * 1.5, z + (i % 2 ? 0.6 : -0.4)], [4, 2, 8], 0.6, {
 				c: i % 2 ? FLESH_LIGHT : TISSUE
 			}),
-			...box([x - 1.4, y + 1.0 + i * 1.5, z + (i % 2 ? 0.6 : -0.4)], [1, 1, 8], 0.55, glow(0.8))
+			...box(
+				[x - 1.4, y + 1.0 + i * 1.5, z + (i % 2 ? 0.6 : -0.4)],
+				[1, 1, 8],
+				0.55,
+				glow(0.8)
+			)
 		]).flat(),
 	// a seal for each
 	'certifications.txt': ([x, y, z], lines) =>
@@ -111,7 +116,13 @@ const MEMORIES: Record<string, Shape> = {
 			const c: Vec3Tuple = [x, y + 3 + i * 3.4, z + (i % 2 ? 1.4 : -1.4)];
 			return [
 				...ring(c, 1.7, 'zy', 0.45, glow(1.1)),
-				...ring(c, 0.8, 'zy', 0.35, { c: PALE, e: 1.4, m: Motion.Pulse, p1: 0.2, p2: i * 2 })
+				...ring(c, 0.8, 'zy', 0.35, {
+					c: PALE,
+					e: 1.4,
+					m: Motion.Pulse,
+					p1: 0.2,
+					p2: i * 2
+				})
 			];
 		}).flat(),
 	// pages, fanned and drifting

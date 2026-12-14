@@ -1,8 +1,8 @@
 /** Small shapes the places are built from. */
-import type { Rgb } from '$lib/content/locations';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { lerp3, len3, Motion, sub3 } from '$lib/engine/voxels/shapes';
-import type { Voxel } from '$lib/engine/voxels/block';
+import type { Rgb } from '#lib/content/locations';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { lerp3, len3, Motion, sub3 } from '#lib/engine/voxels/shapes';
+import type { Voxel } from '#lib/engine/voxels/block';
 
 /** A solid box of blocks, `size` across, standing on `base` (the middle of its floor). */
 export const box = (
@@ -18,7 +18,11 @@ export const box = (
 				// only the outside is ever seen
 				if (i > 0 && i < nx - 1 && j > 0 && j < ny - 1 && k > 0 && k < nz - 1) continue;
 				voxels.push({
-					p: [x + (i - (nx - 1) / 2) * size, y + (j + 0.5) * size, z + (k - (nz - 1) / 2) * size],
+					p: [
+						x + (i - (nx - 1) / 2) * size,
+						y + (j + 0.5) * size,
+						z + (k - (nz - 1) / 2) * size
+					],
 					s: size * 0.96,
 					...extra
 				});
@@ -58,7 +62,11 @@ export const ring = (
 		const angle = (i / count) * Math.PI * 2;
 		const [u, v] = [Math.cos(angle) * radius, Math.sin(angle) * radius];
 		const p: Vec3Tuple =
-			plane === 'xz' ? [x + u, y, z + v] : plane === 'zy' ? [x, y + v, z + u] : [x + u, y + v, z];
+			plane === 'xz'
+				? [x + u, y, z + v]
+				: plane === 'zy'
+					? [x, y + v, z + u]
+					: [x + u, y + v, z];
 		return { p, s: size, ...extra };
 	});
 };
@@ -77,7 +85,11 @@ export const ball = (
 			for (let k = -n; k <= n; k++) {
 				const r = Math.hypot(i, j, k) * size;
 				if (r > radius || r < radius - size * 1.2) continue;
-				voxels.push({ p: [x + i * size, y + j * size, z + k * size], s: size * 0.92, ...extra });
+				voxels.push({
+					p: [x + i * size, y + j * size, z + k * size],
+					s: size * 0.92,
+					...extra
+				});
 			}
 		}
 	}

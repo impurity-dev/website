@@ -12,8 +12,8 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import { DisposableManager } from '$lib/engine/shared/disposable';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
+import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
 import { applyStorm, STORM_UNIFORMS, type StormState } from './storm';
 
 /** Ground the rain does not reach: its middle, which way it runs, how far, and how high. */

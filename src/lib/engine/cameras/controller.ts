@@ -143,7 +143,11 @@ export class CameraController {
 			Math.min(top, position[1] - ly * k * 0.3),
 			position[2] - sz * lx * k * 0.5
 		);
-		this.camera.target.set(target[0] + sx * lx * k, target[1] + ly * k, target[2] + sz * lx * k);
+		this.camera.target.set(
+			target[0] + sx * lx * k,
+			target[1] + ly * k,
+			target[2] + sz * lx * k
+		);
 	};
 
 	/**

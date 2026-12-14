@@ -8,8 +8,8 @@
  * Laid on a grid of its own: `u` across the way (north is `+u`), `s` along it (east), carried
  * into the world by `QUAY_FRAME`. Pure.
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { rng } from '$lib/engine/shared/rng';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { rng } from '#lib/engine/shared/rng';
 import {
 	box,
 	building,
@@ -20,8 +20,8 @@ import {
 	styleOf,
 	type Building,
 	type Put
-} from '$lib/engine/voxels/facade';
-import { Blocks, Material, packBlocks, type Block, type Frame } from '$lib/engine/voxels/town';
+} from '#lib/engine/voxels/facade';
+import { Blocks, Material, packBlocks, type Block, type Frame } from '#lib/engine/voxels/town';
 import { placeOf } from './plan';
 import { container, crane } from './ward-kit';
 

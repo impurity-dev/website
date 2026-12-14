@@ -2,8 +2,8 @@
  * The puff of steam when you eat or drink: it rises from the bowl or cup in your hands, up past
  * your eyes, and is gone in `WHIFF.life` seconds. Pure shape here; `StreetSet` places it.
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import type { SteamOptions } from '$lib/engine/effects/steam';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { SteamOptions } from '#lib/engine/effects/steam';
 
 export const WHIFF = { life: 1.5, strength: 0.4, rise: 2.4, size: 0.9, puffs: 18 } as const;
 

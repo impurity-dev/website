@@ -18,7 +18,7 @@ flowchart TD
 ## The page
 
 - Prerendered, shareable, printable. Works in any browser and without JavaScript, so it never
-  imports Babylon or `$lib/app`. Check the printout after layout changes.
+  imports Babylon or `#lib/app`. Check the printout after layout changes.
 - A hacker's dossier: monospace, square 1px borders, each block headed by the command that would
   print it. No gradients, glass or pill chips.
 - Lead with distributed systems. `distributed.json` claims must trace to the jobs.

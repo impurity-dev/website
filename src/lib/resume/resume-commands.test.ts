@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { walk } from '$lib/content/fs';
-import { Confirm } from '$lib/kit/shell/confirm';
-import { TerminalManager, type Terminal } from '$lib/kit/shell/terminal';
-import { DEFAULT_THEME } from '$lib/kit/shell/themes';
+import { walk } from '#lib/content/fs';
+import { Confirm } from '#lib/kit/shell/confirm';
+import { TerminalManager, type Terminal } from '#lib/kit/shell/terminal';
+import { DEFAULT_THEME } from '#lib/kit/shell/themes';
 import { elementFor } from './navigate';
 import { createResumeCommands } from './resume-commands';
 import { Lab, labWords } from './lab';
-import { PipelineSession } from '$lib/sims/pipeline/session';
-import { SimSession } from '$lib/sims/platform/session';
+import { PipelineSession } from '#lib/sims/pipeline/session';
+import { SimSession } from '#lib/sims/platform/session';
 
 const setup = () => {
 	const terminal: Terminal = { print: vi.fn(), error: vi.fn(), input: vi.fn(), clear: vi.fn() };
@@ -160,7 +160,9 @@ describe('finding a path on the page', () => {
 	const found = (path: string) => (elementFor(path, find) as unknown as { path: string }).path;
 
 	it('takes the element for the path, or the nearest above it', () => {
-		expect(found('/home/tyler/experience/oracle/role.txt')).toBe('/home/tyler/experience/oracle');
+		expect(found('/home/tyler/experience/oracle/role.txt')).toBe(
+			'/home/tyler/experience/oracle'
+		);
 		expect(found('/home/tyler/skills/languages.txt')).toBe('/home/tyler/skills');
 		expect(found('/home/tyler/contact/linkedin.url')).toBe('/');
 		for (const { path } of walk('/', true)) expect(found(path)).toBeDefined();

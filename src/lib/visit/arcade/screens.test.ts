@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
 import {
 	createFakeScene,
 	createShaderMaterial,
 	setShaderFloat,
 	setThinInstanceCount
-} from '$lib/test/lite-mock';
-import { ShaderManager } from '$lib/engine/shaders/manager';
-import { undeclaredUniforms } from '$lib/test/shader-uniforms';
+} from '#lib/test/lite-mock';
+import { ShaderManager } from '#lib/engine/shaders/manager';
+import { undeclaredUniforms } from '#lib/test/shader-uniforms';
 import {
 	CabinetScreens,
 	DEMO_SECONDS,
@@ -93,7 +93,11 @@ describe('the cabinets’ screens', () => {
 		screens.glimpse();
 		vi.mocked(setShaderFloat).mockClear();
 		screens.update(EYE_AFTER + 0.01);
-		expect(setShaderFloat).toHaveBeenCalledWith(materials[0], 'screenEye', expect.closeTo(0.01, 5));
+		expect(setShaderFloat).toHaveBeenCalledWith(
+			materials[0],
+			'screenEye',
+			expect.closeTo(0.01, 5)
+		);
 		expect(setShaderFloat).toHaveBeenCalledWith(materials[1], 'screenEye', -1);
 		const source = new ShaderManager().get('cabinet').fragmentSource;
 		expect(source).toMatch(/EYE_FRAME: f32 = 0\.0\d/);

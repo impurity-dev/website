@@ -1,12 +1,12 @@
 import { get } from 'svelte/store';
 import type { Atmosphere } from './atmosphere';
-import type { EventBus } from '$lib/core/messaging/bus';
+import type { EventBus } from '#lib/core/messaging/bus';
 import type { Events } from './messages';
-import type { Watcher, WatcherEvent } from '$lib/kit/watcher';
-import type { SoundEngine } from '$lib/kit/audio';
-import { soundMood } from '$lib/kit/audio';
-import type { Effect, Scene } from '$lib/kit/audio';
-import { TRIP } from '$lib/engine/scene/transition';
+import type { Watcher, WatcherEvent } from '#lib/kit/watcher';
+import type { SoundEngine } from '#lib/kit/audio';
+import { soundMood } from '#lib/kit/audio';
+import type { Effect, Scene } from '#lib/kit/audio';
+import { TRIP } from '#lib/engine/scene/transition';
 import { dangerOf } from './world/danger';
 import {
 	ARCADE_SPOTS,
@@ -14,9 +14,9 @@ import {
 	deedSounds,
 	type ArcadeSpot,
 	type Tell
-} from '$lib/visit/arcade';
-import { LEGS, RIDE_BRAKES, RIDE_SECONDS, WRECK_WAY } from '$lib/visit/street';
-import { DisposableManager } from '$lib/engine/shared/disposable';
+} from '#lib/visit/arcade';
+import { LEGS, RIDE_BRAKES, RIDE_SECONDS, WRECK_WAY } from '#lib/visit/street';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 
 const WATCHER_SOUNDS: Partial<Record<WatcherEvent, Effect>> = {
 	stirring: 'stirring',

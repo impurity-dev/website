@@ -1,5 +1,5 @@
 /** One running cluster, shared by the panel and the terminal. */
-import { Runner } from '$lib/sims/viz';
+import { Runner } from '#lib/sims/viz';
 import { Cluster, NODES, STORES } from './cluster';
 import { SCENARIOS, ScenarioRun } from './scenarios';
 import type { NodeId } from './types';
@@ -62,7 +62,12 @@ export class SimSession extends Runner {
 		}
 		for (const app of cluster.truth.apps.values()) {
 			if (cluster.broken.has(`${app.name}/${app.version}`)) {
-				cluster.request({ at: cluster.now, kind: 'deploy', app: app.name, version: app.previous! });
+				cluster.request({
+					at: cluster.now,
+					kind: 'deploy',
+					app: app.name,
+					version: app.previous!
+				});
 			}
 		}
 	};

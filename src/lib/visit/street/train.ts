@@ -7,8 +7,8 @@
  * after that it comes by now and then (`trainAt`, 40 to 60 seconds apart). Its cubes are built
  * once, centred on the street; the shader carries them along the line. Pure.
  */
-import { Blocks, Material, type MaterialId } from '$lib/engine/voxels/town';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import { Blocks, Material, type MaterialId } from '#lib/engine/voxels/town';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { FINE, FLOOR, HALF, LINE, RAIL, WIDER } from './layout';
 
 /**
@@ -120,7 +120,8 @@ export const trainAt = (t: number): number | undefined => {
 			return way * ((t - start) * TRAIN.speed - span / 2);
 		}
 		const h = Math.sin(n * 91.7 + 3.1) * 43758.5;
-		start += crossing + TRAIN.every[0] + (h - Math.floor(h)) * (TRAIN.every[1] - TRAIN.every[0]);
+		start +=
+			crossing + TRAIN.every[0] + (h - Math.floor(h)) * (TRAIN.every[1] - TRAIN.every[0]);
 	}
 	return undefined;
 };
@@ -188,21 +189,36 @@ export const train = (blocks: Blocks) => {
 							inDoor(u) &&
 							!yourBay(u, s) &&
 							Math.abs(
-								Math.abs(u - DOORS.find((d) => Math.abs(u - d) < TRAIN.door / 2)!) - TRAIN.door / 2
+								Math.abs(u - DOORS.find((d) => Math.abs(u - d) < TRAIN.door / 2)!) -
+									TRAIN.door / 2
 							) < FINE
 						)
 							put(u, y, s, Material.TrainDoor);
 						continue;
 					}
-					const band = Math.abs(y - (y0 + 3.4)) < FINE / 2 || Math.abs(y - (y0 + 11.25)) < FINE / 2;
+					const band =
+						Math.abs(y - (y0 + 3.4)) < FINE / 2 ||
+						Math.abs(y - (y0 + 11.25)) < FINE / 2;
 					const door = inDoor(u) && y < y0 + 10.5;
-					put(u, y, s, door ? Material.TrainDoor : band ? Material.TrainStripe : Material.Train);
+					put(
+						u,
+						y,
+						s,
+						door ? Material.TrainDoor : band ? Material.TrainStripe : Material.Train
+					);
 				}
 			// the floor and the roof, a strip of light down the middle of the ceiling; on the front
 			// car, the patch of roof that gives way under you in the chase is its own
 			for (let s = s0 + FINE * 1.5; s < s1 - FINE; s += FINE) {
 				put(u, y0 + FINE / 2, s, Material.Train);
-				put(u, top, s, Material.Train, FINE, c === 0 && breaksAt(u - u1, s) ? BREAK_SEED : seed);
+				put(
+					u,
+					top,
+					s,
+					Material.Train,
+					FINE,
+					c === 0 && breaksAt(u - u1, s) ? BREAK_SEED : seed
+				);
 			}
 			const lit = c === 0 && breaksAt(u - u1, RAIL.s) ? BREAK_SEED : seed;
 			put(u, top - FINE, RAIL.s, Material.TrainLit, FINE, lit);
@@ -227,7 +243,8 @@ export const train = (blocks: Blocks) => {
 		// back too). The train's own two ends are cab faces: dark glass over the stripe, the
 		// destination lit above the way, a pair of lamps low down
 		for (const u of [u0 + FINE / 2, u1 - FINE / 2]) {
-			const cab = (c === 0 && u === u0 + FINE / 2) || (c === TRAIN.cars - 1 && u === u1 - FINE / 2);
+			const cab =
+				(c === 0 && u === u0 + FINE / 2) || (c === TRAIN.cars - 1 && u === u1 - FINE / 2);
 			for (let y = y0 + FINE / 2; y < y1; y += FINE)
 				for (let s = s0 + FINE * 1.5; s < s1 - FINE; s += FINE) {
 					const off = Math.abs(s - RAIL.s);
@@ -237,7 +254,8 @@ export const train = (blocks: Blocks) => {
 						if (y > y0 + 4.5 && y < y1 - 1.5) m = Material.TrainDark;
 						if (Math.abs(y - (y0 + 3.4)) < FINE / 2) m = Material.TrainStripe;
 						if (y > y0 + 10.5 && y < y0 + 12 && off < 2.25) m = Material.TrainLit;
-						if (y > y0 + 1.5 && y < y0 + 3 && off > 2.25 && off < 3.75) m = Material.TrainLit;
+						if (y > y0 + 1.5 && y < y0 + 3 && off > 2.25 && off < 3.75)
+							m = Material.TrainLit;
 					}
 					put(u, y, s, m);
 				}
@@ -259,7 +277,8 @@ export const train = (blocks: Blocks) => {
 			] as const) {
 				if (yourBay(u, s)) continue;
 				put(u, y0 + 10.875, s + inward * FINE, Material.TrainTrim, FINE / 2);
-				if (Math.floor((u - u0) / 2.25) % 2 === 0) put(u, y0 + 10.125, s, Material.TrainStripe);
+				if (Math.floor((u - u0) / 2.25) % 2 === 0)
+					put(u, y0 + 10.125, s, Material.TrainStripe);
 			}
 		}
 		// a screen over each door, inside, and a pole beside it

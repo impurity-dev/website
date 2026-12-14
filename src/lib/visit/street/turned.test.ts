@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { figureMatrices, swapAt, type Stance } from '$lib/engine/voxels/figures';
-import { dressed, J, personFigure } from '$lib/engine/voxels/person';
-import { FOLK, Material } from '$lib/engine/voxels/town';
+import { figureMatrices, swapAt, type Stance } from '#lib/engine/voxels/figures';
+import { dressed, J, personFigure } from '#lib/engine/voxels/person';
+import { FOLK, Material } from '#lib/engine/voxels/town';
 import { turnedAt, turnedFigure, TURNING, watching, writhe } from './turned';
 import { PEOPLE } from './people';
 
@@ -97,13 +97,25 @@ describe('a person’s cubes stay cubes', () => {
 				figure.parts.forEach((part, i) => {
 					const o = i * 16;
 					if (!out[o + 15]) return;
-					const [x, y, z] = [0, 4, 8].map((c) => [out[o + c], out[o + c + 1], out[o + c + 2]]);
+					const [x, y, z] = [0, 4, 8].map((c) => [
+						out[o + c],
+						out[o + c + 1],
+						out[o + c + 2]
+					]);
 					const [w, h, d] = part.size;
 					const off = (a: number, b: number) => Math.abs(a - b) > 1e-4 * Math.max(1, b);
-					if (off(Math.hypot(...x), w) || off(Math.hypot(...y), h) || off(Math.hypot(...z), d))
+					if (
+						off(Math.hypot(...x), w) ||
+						off(Math.hypot(...y), h) ||
+						off(Math.hypot(...z), d)
+					)
 						bad.push(`${i} size t${time} r${reach}`);
-					const square = (a: readonly number[], b: readonly number[], la: number, lb: number) =>
-						Math.abs(dot(a, b)) > 1e-4 * la * lb;
+					const square = (
+						a: readonly number[],
+						b: readonly number[],
+						la: number,
+						lb: number
+					) => Math.abs(dot(a, b)) > 1e-4 * la * lb;
 					if (square(x, y, w, h) || square(y, z, h, d) || square(x, z, w, d))
 						bad.push(`${i} shear t${time} r${reach}`);
 				});

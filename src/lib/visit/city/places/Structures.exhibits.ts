@@ -1,7 +1,7 @@
 /** The five places' voxel structures, one at a time: scenery, each prop, each construct and landmark. */
-import type { Exhibit } from '$lib/engine/stage/plinth';
-import { voxelsExhibit } from '$lib/engine/stage/structures';
-import { rng } from '$lib/engine/shared/rng';
+import type { Exhibit } from '#lib/engine/stage/plinth';
+import { voxelsExhibit } from '#lib/engine/stage/structures';
+import { rng } from '#lib/engine/shared/rng';
 import type { PlaceLayout } from './place-realm';
 import { aboutLayout } from './about';
 import { archiveLayout, LANDMARKS } from './archive';

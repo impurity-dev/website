@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { DROP, leapOf, Pack, PACK, POUNCE, POUNCE_SECONDS, pressed, RUSH, THROWN } from './pack';
 
 const run = (pack: Pack, from: number, to: number) => {

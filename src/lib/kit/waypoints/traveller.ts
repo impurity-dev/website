@@ -6,8 +6,8 @@
  * it, and the shell tells it. The city's visitor, the street's, the arcade's and the chase's are
  * all one of these, on a mesh of their own (`table.ts`).
  */
-import { Machine, type StateDef } from '$lib/core/machine';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import { Machine, type StateDef } from '#lib/core/machine';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import {
 	lengthOfLeg,
 	pointAt,
@@ -316,7 +316,8 @@ export class Traveller {
 				(a, b) => a.reduce((n, h) => n + h.length, 0) - b.reduce((n, h) => n + h.length, 0)
 			)[0];
 		}
-		if (!way) return { ok: false, error: `there is no way to ${this.nameOf(goal)} on foot yet` };
+		if (!way)
+			return { ok: false, error: `there is no way to ${this.nameOf(goal)} on foot yet` };
 		const departing = this.standingAt;
 		this.lay(way);
 		this.goal = goal;

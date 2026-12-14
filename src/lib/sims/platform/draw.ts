@@ -1,6 +1,6 @@
 /** Draws one moment of the cluster onto a canvas. */
 import { NODES, type Cluster } from './cluster';
-import { along, comet, curve, progress, strokeWire, wireKey } from '$lib/sims/viz';
+import { along, comet, curve, progress, strokeWire, wireKey } from '#lib/sims/viz';
 import { LAYOUT, WIRES } from './layout';
 import { NODE_CPU, cpuUsed } from './state';
 import type { NodeId, Packet } from './types';
@@ -78,7 +78,8 @@ export const draw = (
 	const carrying = cluster.drawn.filter((p) => shown(p) <= 1);
 	const busy = new Set(carrying.filter((p) => !quiet(p)).map((p) => wireKey(p.from, p.to)));
 	for (const [key, wire] of WIRES) {
-		const open = cluster.reachable(wire.a, wire.b) && cluster.isUp(wire.a) && cluster.isUp(wire.b);
+		const open =
+			cluster.reachable(wire.a, wire.b) && cluster.isUp(wire.a) && cluster.isUp(wire.b);
 		g.globalAlpha = busy.has(key) ? 0.42 : open ? 0.12 : 0.1;
 		g.strokeStyle = open ? COLOURS.green : COLOURS.red;
 		g.setLineDash(open ? [] : [3, 5]);
@@ -129,7 +130,9 @@ export const draw = (
 						: COLOURS.violet;
 			lines.push(`${raft.role === 'follower' ? '' : `${raft.role} `}t${raft.term}`);
 		} else if (tier === 'control') {
-			const held = (['scheduler', 'controllers'] as const).filter((l) => cluster.holder(l) === id);
+			const held = (['scheduler', 'controllers'] as const).filter(
+				(l) => cluster.holder(l) === id
+			);
 			if (held.length) colour = COLOURS.amber;
 			lines.push(...(held.length ? held.map((l) => `★ ${l}`) : ['standby']));
 		} else if (machine) {

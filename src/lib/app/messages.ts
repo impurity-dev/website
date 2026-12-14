@@ -9,22 +9,22 @@
  */
 import type { Atmosphere, Where } from './atmosphere';
 import type { Target } from './jump';
-import type { EventBus } from '$lib/core/messaging/bus';
-import type { CommandBus } from '$lib/core/messaging/command-bus';
-import type { WorldCommands, WorldEvents } from '$lib/engine/messages';
-import type { OpeningCommands, OpeningEvents, OpeningReplies, StoryEvents } from '$lib/visit/story';
-import type { RewardCommands, RewardEvents, RewardId, RewardReplies } from '$lib/kit/rewards';
-import type { ShellCommands, ShellEvents } from '$lib/kit/shell';
-import type { WatcherCommands, WatcherEvents, WatcherReplies } from '$lib/kit/watcher';
-import type { FightCommands, FightReplies } from '$lib/visit/blackout';
-import type { MapCommands } from '$lib/sims/topology';
-import type { CityCommands, CityEvents, CityReplies } from '$lib/visit/city/realm';
-import type { HubCommands, HubEvents, HubReplies } from '$lib/visit/city/hub';
-import type { AmbushEvents } from '$lib/visit/city/ambush';
-import type { IntrusionEvents } from '$lib/visit/breakin';
-import type { IdentityEvents } from '$lib/kit/identity';
-import type { ArcadeEvents } from '$lib/visit/arcade';
-import type { WristCommands, WristEvents } from '$lib/kit/wrist';
+import type { EventBus } from '#lib/core/messaging/bus';
+import type { CommandBus } from '#lib/core/messaging/command-bus';
+import type { WorldCommands, WorldEvents } from '#lib/engine/messages';
+import type { OpeningCommands, OpeningEvents, OpeningReplies, StoryEvents } from '#lib/visit/story';
+import type { RewardCommands, RewardEvents, RewardId, RewardReplies } from '#lib/kit/rewards';
+import type { ShellCommands, ShellEvents } from '#lib/kit/shell';
+import type { WatcherCommands, WatcherEvents, WatcherReplies } from '#lib/kit/watcher';
+import type { FightCommands, FightReplies } from '#lib/visit/blackout';
+import type { MapCommands } from '#lib/sims/topology';
+import type { CityCommands, CityEvents, CityReplies } from '#lib/visit/city/realm';
+import type { HubCommands, HubEvents, HubReplies } from '#lib/visit/city/hub';
+import type { AmbushEvents } from '#lib/visit/city/ambush';
+import type { IntrusionEvents } from '#lib/visit/breakin';
+import type { IdentityEvents } from '#lib/kit/identity';
+import type { ArcadeEvents } from '#lib/visit/arcade';
+import type { WristCommands, WristEvents } from '#lib/kit/wrist';
 
 /** Handled by the director, which alone starts and stops scenes. */
 export type SceneCommands = {

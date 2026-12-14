@@ -1,6 +1,6 @@
 import { LENGTH, WIDER } from './layout';
 import { describe, expect, it } from 'vitest';
-import { Material } from '$lib/engine/voxels/town';
+import { Material } from '#lib/engine/voxels/town';
 import { CLIMB_FOOT, RUNS } from './chase';
 import { ARCHES, inPassage, PASSAGES, QUARTER, SHOTENGAI } from './quarter';
 import { EYES } from './stands';
@@ -15,7 +15,8 @@ for (const b of blocks) {
 	const half = b.size / 2;
 	for (let u = b.at[0] - half + 0.1; u < b.at[0] + half; u += 0.75)
 		for (let y = b.at[1] - half + 0.1; y < b.at[1] + half; y += 0.75)
-			for (let s = b.at[2] - half + 0.1; s < b.at[2] + half; s += 0.75) filled.add(key(u, y, s));
+			for (let s = b.at[2] - half + 0.1; s < b.at[2] + half; s += 0.75)
+				filled.add(key(u, y, s));
 }
 const inQuarter = (u: number, s: number) =>
 	u > QUARTER.u0 && u < QUARTER.u1 && s > QUARTER.s0 && s < QUARTER.s1;
@@ -66,7 +67,8 @@ describe('the quarter behind the street', () => {
 	it('has a covered shopping street: a glass roof over it, lit shops either side', () => {
 		const { u0, u1, s0, s1, roof } = SHOTENGAI;
 		const under = blocks.filter(
-			(b) => b.at[0] > u0 && b.at[0] < u1 && b.at[2] > s0 && b.at[2] < s1 && b.at[1] > roof - 1
+			(b) =>
+				b.at[0] > u0 && b.at[0] < u1 && b.at[2] > s0 && b.at[2] < s1 && b.at[1] > roof - 1
 		);
 		expect(under.filter((b) => b.material === Material.Glass).length).toBeGreaterThan(300);
 		const fronts = blocks.filter(
@@ -108,7 +110,11 @@ describe('the quarter behind the street', () => {
 					let hit = false;
 					for (let d = 1; d < LENGTH + 90 && !hit; d += 0.75)
 						hit = filled.has(
-							key(u + Math.sin(angle) * d, STREET_FEET + EYES + d * up, s + Math.cos(angle) * d)
+							key(
+								u + Math.sin(angle) * d,
+								STREET_FEET + EYES + d * up,
+								s + Math.cos(angle) * d
+							)
 						);
 					expect(hit, `${u}, ${s}: ${turn}°, ${up} up`).toBe(true);
 				}

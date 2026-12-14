@@ -3,7 +3,7 @@ import { inPassage, inRow, PASSAGES, shotengaiRoof, SHOTENGAI } from './quarter'
 import { RUNS } from './chase';
 import { streetPoint } from './layout';
 
-vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
 import {
 	createFakeScene,
@@ -11,11 +11,11 @@ import {
 	setShaderUniform,
 	setThinInstanceCount,
 	setThinInstances
-} from '$lib/test/lite-mock';
-import { Turn } from '$lib/engine/effects/turn';
-import { BUILD } from '$lib/engine/effects/build';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
-import type { District } from '$lib/visit/city/realm/metropolis';
+} from '#lib/test/lite-mock';
+import { Turn } from '#lib/engine/effects/turn';
+import { BUILD } from '#lib/engine/effects/build';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { District } from '#lib/visit/city/realm/metropolis';
 import { StreetSet } from './set';
 import { SIGNS, TRAIN } from './street';
 import { LONG_AGO, SPAN, STRETCHES } from './alive';
@@ -33,7 +33,10 @@ import { standAt } from './stands';
 
 describe('the street as it is drawn', () => {
 	it('is a district the city can be handed: its skins, its ward, where its air is', async () => {
-		const street: District = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+		const street: District = await StreetSet.create({
+			scene: createFakeScene() as never,
+			shaders
+		});
 		expect(street.ward).toBe('harbour');
 		// the street, the way in to it by rail, the people on your train, the cars below it,
 		// those out in the street, those who stay put there and those who come after you, what
@@ -70,7 +73,9 @@ describe('the street as it is drawn', () => {
 		const focus = SIGNS[0].at;
 		expect(street.signs(calm, { elapsed: 0, focus })).toEqual([]);
 		expect(street.signs(calm, { elapsed: 60, focus })).toHaveLength(outside.length);
-		expect(street.signs(calm, { elapsed: BUILD.pop, focus }).length).toBeLessThan(outside.length);
+		expect(street.signs(calm, { elapsed: BUILD.pop, focus }).length).toBeLessThan(
+			outside.length
+		);
 		const angry = new Turn([0, 0, 0]);
 		expect(street.signs(angry, undefined).every((s) => s.anger === 1)).toBe(true);
 	}, 60_000);

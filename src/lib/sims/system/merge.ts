@@ -113,7 +113,8 @@ export const members = (set: SetValue): string[] =>
 		.sort();
 
 export const total = (c: Counter) =>
-	Object.values(c.up).reduce((n, v) => n + v, 0) - Object.values(c.down).reduce((n, v) => n + v, 0);
+	Object.values(c.up).reduce((n, v) => n + v, 0) -
+	Object.values(c.down).reduce((n, v) => n + v, 0);
 
 /** What a datum reads as, for comparing copies and for showing. */
 export const read = (d: Datum): string => {
@@ -147,7 +148,9 @@ export const effect = (write: Write, held?: Datum): Datum => {
 		case 'document': {
 			// the new version follows everything the writer had seen, and counts as one more by it
 			const heldVv =
-				held?.kind === 'document' ? held.siblings.reduce((v, s) => join(v, s.vv), {} as Vv) : {};
+				held?.kind === 'document'
+					? held.siblings.reduce((v, s) => join(v, s.vv), {} as Vv)
+					: {};
 			const vv = {
 				...write.seen,
 				[write.node]: Math.max(write.seen[write.node] ?? 0, heldVv[write.node] ?? 0) + 1

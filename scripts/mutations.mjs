@@ -1403,7 +1403,8 @@ export const MUTATIONS = [
 		name: 'unclean leader election',
 		file: 'src/lib/sims/pipeline/system.ts',
 		find: 'const next = [...partition.inSync].find((b) => this.isUp(b));',
-		replace: 'const next = [...partition.inSync, ...brokersOf(region)].find((b) => this.isUp(b));',
+		replace:
+			'const next = [...partition.inSync, ...brokersOf(region)].find((b) => this.isUp(b));',
 		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
 	},
 	{
@@ -1644,7 +1645,7 @@ export const MUTATIONS = [
 		name: 'a lower layer reaches up',
 		file: 'src/lib/core/logging.ts',
 		find: 'const isDev = import.meta.env.DEV;',
-		replace: "import '$lib/app/messages';\nconst isDev = import.meta.env.DEV;",
+		replace: "import '#lib/app/messages';\nconst isDev = import.meta.env.DEV;",
 		tests: ['src/lib/architecture.test.ts']
 	},
 	{
@@ -1652,14 +1653,14 @@ export const MUTATIONS = [
 		file: 'src/lib/kit/watcher/hunt-level.ts',
 		find: "import type { WatcherSnapshot } from './watcher';",
 		replace:
-			"import type { WatcherSnapshot } from './watcher';\nimport type { Sight } from '$lib/kit/stealth';",
+			"import type { WatcherSnapshot } from './watcher';\nimport type { Sight } from '#lib/kit/stealth';",
 		tests: ['src/lib/architecture.test.ts']
 	},
 	{
 		name: 'an outsider reaches into a feature',
 		file: 'src/lib/app/publish.ts',
-		find: "from '$lib/kit/watcher';",
-		replace: "from '$lib/kit/watcher/watcher';",
+		find: "from '#lib/kit/watcher';",
+		replace: "from '#lib/kit/watcher/watcher';",
 		tests: ['src/lib/architecture.test.ts']
 	},
 	{
@@ -1681,7 +1682,8 @@ export const MUTATIONS = [
 		name: 'the plain résumé loads the game',
 		file: 'src/lib/resume/ResumeTerminal.svelte',
 		find: "import { onMount, untrack } from 'svelte';",
-		replace: "import { onMount, untrack } from 'svelte';\n\timport { experience } from '$lib/app';",
+		replace:
+			"import { onMount, untrack } from 'svelte';\n\timport { experience } from '#lib/app';",
 		tests: ['src/lib/architecture.test.ts']
 	},
 	{
@@ -1963,7 +1965,8 @@ export const MUTATIONS = [
 		name: 'the map opens twice',
 		file: 'src/lib/sims/topology/view.ts',
 		find: "open: { to: ['closed'], on: { close: () => 'closed' } }",
-		replace: "open: { to: ['closed', 'open'], on: { close: () => 'closed', open: () => 'open' } }",
+		replace:
+			"open: { to: ['closed', 'open'], on: { close: () => 'closed', open: () => 'open' } }",
 		tests: ['src/lib/sims/topology']
 	},
 	{
@@ -3823,17 +3826,17 @@ export const MUTATIONS = [
 	{
 		name: 'one chapter reaches into another',
 		file: 'src/lib/visit/arcade/place.ts',
-		find: "import type { PlaceDef } from '$lib/kit/explore';",
+		find: "import type { PlaceDef } from '#lib/kit/explore';",
 		replace:
-			"import type { PlaceDef } from '$lib/kit/explore';\nimport type { Spot as Elsewhere } from '$lib/visit/street';\nexport type Here = Elsewhere;",
+			"import type { PlaceDef } from '#lib/kit/explore';\nimport type { Spot as Elsewhere } from '#lib/visit/street';\nexport type Here = Elsewhere;",
 		tests: ['src/lib/architecture']
 	},
 	{
 		name: 'the kit reaches into the visit',
 		file: 'src/lib/kit/explore/explorer.ts',
-		find: "import { Machine, type Part, type StateDef } from '$lib/core/machine';",
+		find: "import { Machine, type Part, type StateDef } from '#lib/core/machine';",
 		replace:
-			"import { Machine, type Part, type StateDef } from '$lib/core/machine';\nexport { STREET as SOME_PLACE } from '$lib/visit/street';",
+			"import { Machine, type Part, type StateDef } from '#lib/core/machine';\nexport { STREET as SOME_PLACE } from '#lib/visit/street';",
 		tests: ['src/lib/architecture']
 	},
 	{

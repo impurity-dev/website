@@ -69,7 +69,13 @@ export class Cache implements Actor<Message> {
 			const held = this.entries.get(key);
 			if (held && held.expires > ctx.now) {
 				this.env.metrics.cacheHits++;
-				ctx.send(from, { type: 'res', id: message.id, ok: true, value: held.value, vv: held.vv });
+				ctx.send(from, {
+					type: 'res',
+					id: message.id,
+					ok: true,
+					value: held.value,
+					vv: held.vv
+				});
 				return;
 			}
 			this.env.metrics.cacheMisses++;
@@ -91,7 +97,8 @@ export class Cache implements Actor<Message> {
 	private ask = (ctx: Context<Message>, flight: Flight) => {
 		const members = ledgerMembers(this.router.shardOf(flight.key));
 		const to =
-			this.hints.get(this.router.shardOf(flight.key)) ?? members[flight.tries % members.length];
+			this.hints.get(this.router.shardOf(flight.key)) ??
+			members[flight.tries % members.length];
 		const id = `${this.self}/${this.n++}`;
 		this.asked.add(id, flight.key, ctx.now + CACHE.ask);
 		ctx.send(to, {

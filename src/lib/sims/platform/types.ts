@@ -4,14 +4,14 @@
  * instances, and an ingress balancing traffic over the ready ones. Pure and deterministic
  * for a given seed; all times are simulated milliseconds.
  */
-import type { RaftMessage } from '$lib/sims/system';
+import type { RaftMessage } from '#lib/sims/system';
 import type { Command, InstanceReport } from './state';
 
 export type Tier = 'ingress' | 'store' | 'control' | 'node';
 
 export type NodeId = string;
 
-export type { Entry } from '$lib/sims/system';
+export type { Entry } from '#lib/sims/system';
 
 /** What a node agent is told to run. */
 export type Assigned = { name: string; app: string; version: string };
@@ -26,7 +26,11 @@ export type Message =
 	| { type: 'report'; ready: boolean; instances: InstanceReport[] }
 	| { type: 'desired'; revision: number; instances: Assigned[] }
 	| { type: 'endpoints?' }
-	| { type: 'endpoints'; revision: number; byApp: Record<string, { name: string; node: string }[]> }
+	| {
+			type: 'endpoints';
+			revision: number;
+			byApp: Record<string, { name: string; node: string }[]>;
+	  }
 	// a sample of user traffic, only for show
 	| { type: 'traffic'; ok: boolean };
 

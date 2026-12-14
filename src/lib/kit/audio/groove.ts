@@ -177,7 +177,8 @@ const dropEvents = (step: number, mode: Mode, peak: boolean): GrooveEvent[] => {
 	});
 	// the bass rolls, an octave up off the beat
 	events.push({ kind: 'bass', note: root + (at % 4 === 2 ? 12 : 0), accent: at % 4 === 2 });
-	if (peak) events.push({ kind: 'arp', note: tones[ARP_RUN[at]] + 12, level: at % 4 ? 0.55 : 0.8 });
+	if (peak)
+		events.push({ kind: 'arp', note: tones[ARP_RUN[at]] + 12, level: at % 4 ? 0.55 : 0.8 });
 	else if (at % 2 === 0) events.push({ kind: 'arp', note: tones[ARP[at / 2]] });
 	for (const event of lead('saw', mode, step, 1))
 		events.push(peak ? { ...event, octave: true } : event);
@@ -214,7 +215,8 @@ const grooveEvents = (step: number): GrooveEvent[] => {
 		if (into >= 2 || at % 2 === 0)
 			events.push({ kind: 'hat', open: false, level: at % 4 === 2 ? 0.8 : 0.4 });
 		// the bass starts to roll half way
-		if (into >= 2 || at % 2 === 0) events.push({ kind: 'bass', note: root, accent: at % 4 === 0 });
+		if (into >= 2 || at % 2 === 0)
+			events.push({ kind: 'bass', note: root, accent: at % 4 === 0 });
 		if (at % 2 === 0)
 			events.push({ kind: 'arp', note: tones[ARP[at / 2]], bright: 0.5 + into / 6 });
 		if (last) events.push(...fillEvents(at));
@@ -227,7 +229,8 @@ const grooveEvents = (step: number): GrooveEvent[] => {
 		if (at === 0) events.push({ kind: 'bass', note: root, accent: true, steps: 14 });
 		if (at % 4 === 0) events.push({ kind: 'arp', note: tones[ARP[at / 2]] + 12, level: 0.5 });
 		events.push(...lead('saw', 'minor', step, 1));
-		if (into === BREAKIN.rest - 1 && at === 0) events.push({ kind: 'riser', steps: STEPS_PER_BAR });
+		if (into === BREAKIN.rest - 1 && at === 0)
+			events.push({ kind: 'riser', steps: STEPS_PER_BAR });
 	}
 	return events;
 };

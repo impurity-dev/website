@@ -1,4 +1,4 @@
-import { Machine, type StateDef } from '$lib/core/machine';
+import { Machine, type StateDef } from '#lib/core/machine';
 import { CHALLENGES, normalise, RULES, shouldIntercept, timeLimit } from './rules';
 
 export type WatcherPhase = 'dormant' | 'stirring' | 'searching' | 'locked' | 'withdrawing';
@@ -479,7 +479,11 @@ export class Watcher {
 
 	/** A trip has been caught: lock on. */
 	private intercepted = (): WatcherPhase | void => {
-		this.pending = { ...this.pending, kind: 'intercept', appearance: this.state.appearance + 1 };
+		this.pending = {
+			...this.pending,
+			kind: 'intercept',
+			appearance: this.state.appearance + 1
+		};
 		// once locked on, and the challenge is in place to receive it
 		this.phases.send({ type: 'challenge' });
 		if (this.phases.is('locked')) {
@@ -556,7 +560,8 @@ export class Watcher {
 		return this.lastPhrase;
 	};
 
-	private between = ([low, high]: readonly [number, number]) => low + this.random() * (high - low);
+	private between = ([low, high]: readonly [number, number]) =>
+		low + this.random() * (high - low);
 
 	/** Show the changes made, where no new phase is there to carry them. */
 	private commit = () => {

@@ -34,7 +34,7 @@ Unit tests run in Node, which has no WebGPU device, so tests that touch the view
 `@babylonjs/lite` with the test double in `src/lib/test/lite-mock.ts`:
 
 ```ts
-vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 ```
 
 ## Shaders

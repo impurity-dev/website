@@ -4,10 +4,10 @@
  * on it: going from one place to another is walking along it (`CAUSEWAY`, a way like the
  * street's), never drifting over water. Pure.
  */
-import { CELL, Cells, Kind, snap, type Cell } from '$lib/engine/voxels/lattice';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { wayThrough } from '$lib/engine/cameras/way';
-import { layout } from '$lib/kit/waypoints';
+import { CELL, Cells, Kind, snap, type Cell } from '#lib/engine/voxels/lattice';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { wayThrough } from '#lib/engine/cameras/way';
+import { layout } from '#lib/kit/waypoints';
 
 /** The height of the feet over the sea (the city's own ground), and of the eyes over the feet. */
 export const FEET = 5.6;
@@ -59,7 +59,10 @@ export const inShoreWay = ([x, y, z]: Vec3Tuple, half = 1.8): boolean => {
 	return SHORE_IDS.slice(1).some((id, i) => {
 		const [a, b] = [SHORE[SHORE_IDS[i]], SHORE[id]];
 		const [dx, dz] = [b[0] - a[0], b[2] - a[2]];
-		const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz)));
+		const t = Math.max(
+			0,
+			Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz))
+		);
 		return Math.hypot(x - a[0] - dx * t, z - a[2] - dz * t) < half;
 	});
 };

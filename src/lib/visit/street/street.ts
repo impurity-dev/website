@@ -8,7 +8,7 @@
  * else: calm it is cool and still; angry it is red, it sways, its lanterns go out one by one and
  * tentacles grow out of its walls. Pure.
  */
-import { Blocks, type Block } from '$lib/engine/voxels/town';
+import { Blocks, type Block } from '#lib/engine/voxels/town';
 import { FLOOR } from './layout';
 import { train } from './train';
 import { BUILDINGS, building, behind, arcade, gate } from './buildings';
@@ -46,7 +46,11 @@ export const streetBlocks = (): Block[] => {
 	// and nothing of their dressing in the room a walker needs, anywhere a way runs
 	// and the espresso bar's room, in place of its building's shopfront, and the side alleys
 	blocks.keepOut = (u, y, s) =>
-		inBore(u, y, s) || inPassage(u, y, s) || inCafe(u, y, s) || inAlley(u, y, s) || inWay(u, y, s);
+		inBore(u, y, s) ||
+		inPassage(u, y, s) ||
+		inCafe(u, y, s) ||
+		inAlley(u, y, s) ||
+		inWay(u, y, s);
 	shadow(blocks);
 	BUILDINGS.forEach((b) => building(blocks, b));
 	blocks.keepOut = inBore;

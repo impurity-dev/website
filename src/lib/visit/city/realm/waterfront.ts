@@ -7,9 +7,9 @@
  * Laid on a grid beside the street's site: `u` along its way (under 0 toward the city), `s`
  * across it, the way the train comes from. Pure.
  */
-import type { BuildShape } from '$lib/engine/effects/build';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { rng } from '$lib/engine/shared/rng';
+import type { BuildShape } from '#lib/engine/effects/build';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { rng } from '#lib/engine/shared/rng';
 import {
 	box,
 	farBuilding,
@@ -17,9 +17,9 @@ import {
 	styleOf,
 	type Building,
 	type Put
-} from '$lib/engine/voxels/facade';
-import { Blocks, Material, packBlocks, type Block, type Frame } from '$lib/engine/voxels/town';
-import { siteAxis, STREET_SITE } from '$lib/kit/atlas';
+} from '#lib/engine/voxels/facade';
+import { Blocks, Material, packBlocks, type Block, type Frame } from '#lib/engine/voxels/town';
+import { siteAxis, STREET_SITE } from '#lib/kit/atlas';
 import { WATER } from './traffic';
 
 const [AX, AZ] = siteAxis(STREET_SITE);
@@ -110,7 +110,14 @@ export const bridge = (blocks: Blocks) => {
 		pier
 	} = SPAN_BRIDGE;
 	const put = putter(blocks, 0.61, top, WATER);
-	box(put, [far, near], [deck - 1.5, deck], [across - half, across + half], Material.Concrete, 1.5);
+	box(
+		put,
+		[far, near],
+		[deck - 1.5, deck],
+		[across - half, across + half],
+		Material.Concrete,
+		1.5
+	);
 	const sides = [across - half - leg, across + half + leg];
 	for (const s of [across - half, across + half]) {
 		for (let u = far + 3; u < near; u += 6) put(u, deck - 2.25, s, Material.Neon, 0.75);
@@ -121,9 +128,25 @@ export const bridge = (blocks: Blocks) => {
 	}
 	for (const u of pylons) {
 		for (const s of sides)
-			box(put, [u - leg, u + leg], [WATER - 3, top], [s - leg, s + leg], Material.Stone, 1.5, true);
+			box(
+				put,
+				[u - leg, u + leg],
+				[WATER - 3, top],
+				[s - leg, s + leg],
+				Material.Stone,
+				1.5,
+				true
+			);
 		for (const y of [deck - 5, 54, top - 3])
-			box(put, [u - 0.75, u + 0.75], [y, y + 3], [sides[0], sides[1]], Material.Stone, 1.5, true);
+			box(
+				put,
+				[u - 0.75, u + 0.75],
+				[y, y + 3],
+				[sides[0], sides[1]],
+				Material.Stone,
+				1.5,
+				true
+			);
 		for (const s of sides) {
 			for (let y = deck + 4.5; y < top; y += 6) put(u + leg + 0.5, y, s, Material.Neon, 1.5);
 			put(u, top + 1, s, Material.TailLight, 1.5);

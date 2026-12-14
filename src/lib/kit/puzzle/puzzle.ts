@@ -4,7 +4,7 @@
  * has not reached, and ends `solved`. It owns a hint ladder: the crew says what is wrong, `hint`
  * says a little more each time, and the last rung names the command.
  */
-import { Machine } from '$lib/core/machine';
+import { Machine } from '#lib/core/machine';
 
 /** A step of a puzzle about a world of `W`. */
 export type Step<W> = {

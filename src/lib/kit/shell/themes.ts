@@ -65,7 +65,14 @@ export const THEMES: readonly TerminalTheme[] = [
 		'#1f6fad'
 	]),
 	theme('monokai', 'Monokai', ['#272822', '#f8f8f2', '#e6db74', '#a6e22e', '#f92672', '#66d9ef']),
-	theme('one-dark', 'One Dark', ['#282c34', '#abb2bf', '#e5c07b', '#98c379', '#e06c75', '#61afef']),
+	theme('one-dark', 'One Dark', [
+		'#282c34',
+		'#abb2bf',
+		'#e5c07b',
+		'#98c379',
+		'#e06c75',
+		'#61afef'
+	]),
 	theme('tokyo-night', 'Tokyo Night', [
 		'#1a1b26',
 		'#c0caf5',
@@ -114,7 +121,14 @@ export const THEMES: readonly TerminalTheme[] = [
 		'#eb6f92',
 		'#c4a7e7'
 	]),
-	theme('kanagawa', 'Kanagawa', ['#1f1f28', '#dcd7ba', '#e6c384', '#98bb6c', '#ff5d62', '#7e9cd8']),
+	theme('kanagawa', 'Kanagawa', [
+		'#1f1f28',
+		'#dcd7ba',
+		'#e6c384',
+		'#98bb6c',
+		'#ff5d62',
+		'#7e9cd8'
+	]),
 	theme('everforest', 'Everforest', [
 		'#2d353b',
 		'#d3c6aa',
@@ -131,7 +145,14 @@ export const THEMES: readonly TerminalTheme[] = [
 		'#ff7b72',
 		'#58a6ff'
 	]),
-	theme('ayu-dark', 'Ayu Dark', ['#0b0e14', '#bfbdb6', '#ffb454', '#aad94c', '#f07178', '#39bae6']),
+	theme('ayu-dark', 'Ayu Dark', [
+		'#0b0e14',
+		'#bfbdb6',
+		'#ffb454',
+		'#aad94c',
+		'#f07178',
+		'#39bae6'
+	]),
 	theme('ubuntu', 'Ubuntu', ['#300a24', '#eeeeec', '#fce94f', '#8ae234', '#ff6b6b', '#e95420']),
 	theme('synthwave', 'Synthwave 84', [
 		'#262335',

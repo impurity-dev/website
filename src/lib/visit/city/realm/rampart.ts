@@ -6,10 +6,10 @@
  * neighbours the same height, with a bastion tower at every turn. Open at the harbour's end,
  * where you come in; boats and roads pass through gates. Pure: cubes in the world.
  */
-import { box, putter, type Put } from '$lib/engine/voxels/facade';
-import { rng } from '$lib/engine/shared/rng';
-import { Blocks, Material, packBlocks, type Block, type MaterialId } from '$lib/engine/voxels/town';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import { box, putter, type Put } from '#lib/engine/voxels/facade';
+import { rng } from '#lib/engine/shared/rng';
+import { Blocks, Material, packBlocks, type Block, type MaterialId } from '#lib/engine/voxels/town';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { lengthOf, along, STREETS } from './plan';
 import { deckPoint, SKYWAY } from './streets';
 import { LANES } from './traffic';
@@ -239,7 +239,8 @@ const quarters = (lay: Lay, bay: Bay) => {
 		if (c === 0 || r % 3 !== 1 || c % 3 === 0) return Material.Concrete;
 		return lit(random());
 	});
-	for (const s of span(bay.s0, bay.s1, D)) lay(s, top - D * 2.5, tier.d0 - D / 2, Material.Neon, D);
+	for (const s of span(bay.s0, bay.s1, D))
+		lay(s, top - D * 2.5, tier.d0 - D / 2, Material.Neon, D);
 
 	const wide = bay.s1 - bay.s0;
 	const dress = random();
@@ -252,7 +253,8 @@ const quarters = (lay: Lay, bay: Bay) => {
 				const window = yy > y + 3 && yy < y + 7.5 && c > s + 1.5 && c < s + 10.5;
 				lay(c, yy, tier.d0 - 5.25, window ? lit(random() * 0.4) : Material.Awning, D);
 				if (c < s + D || c > s + 12 - D)
-					for (const d of span(tier.d0 - 4.5, tier.d0, D)) lay(c, yy, d, Material.Awning, D);
+					for (const d of span(tier.d0 - 4.5, tier.d0, D))
+						lay(c, yy, d, Material.Awning, D);
 			}
 			for (const d of span(tier.d0 - 6, tier.d0, D)) {
 				lay(c, y + 9.75, d, Material.Roof, D);
@@ -345,7 +347,11 @@ export const tower = (blocks: Blocks, t: Tower) => {
 			across.forEach((a, c) => {
 				const window = r % 3 === 1 && c % 3 === 1;
 				const material =
-					r === ys.length - 1 ? Material.Stone : window ? lit(random()) : Material.Concrete;
+					r === ys.length - 1
+						? Material.Stone
+						: window
+							? lit(random())
+							: Material.Concrete;
 				// the corners are cut, so it reads round
 				if (c === 0 || c === across.length - 1) return;
 				put(x + a, y, z - half + B / 2, material, B);

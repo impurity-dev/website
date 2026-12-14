@@ -1,26 +1,26 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { SHADERS, type ShaderName } from '$lib/engine/shaders/manager';
-import { ARM_ACTS } from '$lib/engine/viewmodel/acts';
-import { LEG_MOVES } from '$lib/engine/viewmodel/legs';
-import { WEARS, wearOf } from '$lib/engine/voxels/person';
-import type { Exhibit } from '$lib/engine/stage/plinth';
-import { codeOf, docText, sectionText } from '$lib/test/exhibit-docs';
-import { effectExhibits } from '$lib/engine/effects/Effects.exhibits';
-import { sceneExhibits } from '$lib/engine/scene/Scene.exhibits';
-import { armExhibits } from '$lib/engine/viewmodel/Arms.exhibits';
-import { voxelExhibits } from '$lib/engine/voxels/Voxels.exhibits';
-import { watcherExhibits } from '$lib/kit/watcher/Watcher.exhibits';
-import { arcadeExhibits } from '$lib/visit/arcade/Arcade.exhibits';
-import { citadelExhibits } from '$lib/visit/city/realm/Citadel.exhibits';
-import { weatherExhibits } from '$lib/visit/city/realm/Weather.exhibits';
-import { streetExhibits } from '$lib/visit/street/Street.exhibits';
-import { shaderExhibits } from '$lib/engine/shaders/Shaders.exhibits';
-import { arcadeStructures } from '$lib/visit/arcade/Structures.exhibits';
-import { cityStructures } from '$lib/visit/city/realm/Structures.exhibits';
-import { placeStructures } from '$lib/visit/city/places/Structures.exhibits';
-import { laterStructures } from '$lib/visit/later/Structures.exhibits';
-import { streetStructures } from '$lib/visit/street/Structures.exhibits';
+import { SHADERS, type ShaderName } from '#lib/engine/shaders/manager';
+import { ARM_ACTS } from '#lib/engine/viewmodel/acts';
+import { LEG_MOVES } from '#lib/engine/viewmodel/legs';
+import { WEARS, wearOf } from '#lib/engine/voxels/person';
+import type { Exhibit } from '#lib/engine/stage/plinth';
+import { codeOf, docText, sectionText } from '#lib/test/exhibit-docs';
+import { effectExhibits } from '#lib/engine/effects/Effects.exhibits';
+import { sceneExhibits } from '#lib/engine/scene/Scene.exhibits';
+import { armExhibits } from '#lib/engine/viewmodel/Arms.exhibits';
+import { voxelExhibits } from '#lib/engine/voxels/Voxels.exhibits';
+import { watcherExhibits } from '#lib/kit/watcher/Watcher.exhibits';
+import { arcadeExhibits } from '#lib/visit/arcade/Arcade.exhibits';
+import { citadelExhibits } from '#lib/visit/city/realm/Citadel.exhibits';
+import { weatherExhibits } from '#lib/visit/city/realm/Weather.exhibits';
+import { streetExhibits } from '#lib/visit/street/Street.exhibits';
+import { shaderExhibits } from '#lib/engine/shaders/Shaders.exhibits';
+import { arcadeStructures } from '#lib/visit/arcade/Structures.exhibits';
+import { cityStructures } from '#lib/visit/city/realm/Structures.exhibits';
+import { placeStructures } from '#lib/visit/city/places/Structures.exhibits';
+import { laterStructures } from '#lib/visit/later/Structures.exhibits';
+import { streetStructures } from '#lib/visit/street/Structures.exhibits';
 
 /** One list of exhibits, where its code lives and what its stories are called. */
 type Source = {
@@ -271,8 +271,8 @@ const esc = (text: string) =>
 
 const storyText = ({ title, imports, lines, about }: StoryFile) => `<script module lang="ts">
 	import { defineMeta } from '@storybook/sveltekit';
-	import { controlsOf, showing } from '$lib/engine/stage/plinth';
-	import StageView from '$lib/engine/stage/StageView.svelte';
+	import { controlsOf, showing } from '#lib/engine/stage/plinth';
+	import StageView from '#lib/engine/stage/StageView.svelte';
 	${imports}
 
 	/** Show the code as written: Storybook's Svelte source step would otherwise blank it. */

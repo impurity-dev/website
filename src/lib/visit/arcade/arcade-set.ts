@@ -4,20 +4,20 @@
  * never turns: the anger lives outside. The feet are walked by whoever hosts the world.
  */
 import type { SceneContext } from '@babylonjs/lite';
-import type { Rgb } from '$lib/content/locations';
-import { Turn } from '$lib/engine/effects/turn';
-import type { Sight } from '$lib/engine/scene/realm';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { FigureSwarm } from '$lib/engine/voxels/figures';
-import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
-import { VoxelManager } from '$lib/engine/voxels/manager';
-import { packBlocks, type Frame } from '$lib/engine/voxels/town';
-import { posedFigure, posedStances } from '$lib/engine/voxels/person';
+import type { Rgb } from '#lib/content/locations';
+import { Turn } from '#lib/engine/effects/turn';
+import type { Sight } from '#lib/engine/scene/realm';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { FigureSwarm } from '#lib/engine/voxels/figures';
+import { LatticeSkin } from '#lib/engine/voxels/lattice-skin';
+import { VoxelManager } from '#lib/engine/voxels/manager';
+import { packBlocks, type Frame } from '#lib/engine/voxels/town';
+import { posedFigure, posedStances } from '#lib/engine/voxels/person';
 import { arcadeBlocks, PEOPLE } from './interior';
 import { ROOM, SPOTS, STANDS, THINGS, findThing, type Spot } from './room';
 import { CabinetScreens } from './screens';
-import { DisposableManager } from '$lib/engine/shared/disposable';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 
 /** The room's own light while calm, which is always: its neon's base colour. */
 const NEON: Rgb = [0.9, 0.3, 1];

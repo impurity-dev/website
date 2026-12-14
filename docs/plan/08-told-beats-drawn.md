@@ -19,12 +19,12 @@ in the world, in first person.
   from `app/publish.ts`) or asks `opening.where` when built late.
 - **Draft: the four beats below are Claude's reading of the owner's one-line list; confirm each
   against `script.ts` and with the owner before building.** Four to draw, each a world effect for the beat, no new beat states:
-  1. **Safehouse sweep:** (`visit/later/safehouse.ts`) a searchlight and a slow drone sweep past the
-     window.
-  2. **Drone dive:** a drone drops at the visitor on the line it is told; ends before the next beat
-     (`visit/later/approach.ts` is the run to the harbour).
-  3. **The run's wave:** a wall of water or signal rolling behind during the causeway run.
-  4. **Dive and beam:** the drone's dive and the eye's beam on the run's last leg.
+    1. **Safehouse sweep:** (`visit/later/safehouse.ts`) a searchlight and a slow drone sweep past the
+       window.
+    2. **Drone dive:** a drone drops at the visitor on the line it is told; ends before the next beat
+       (`visit/later/approach.ts` is the run to the harbour).
+    3. **The run's wave:** a wall of water or signal rolling behind during the causeway run.
+    4. **Dive and beam:** the drone's dive and the eye's beam on the run's last leg.
 - Constraints: `quiet` mode has no eye, beam or drones in the tutorial's other beats; never fly into
   anything (`engine/scene/skyline.ts`); reduced motion shows a still frame; nothing blocks the
   prompt.

@@ -4,7 +4,11 @@ import { denied, elevate, notInSudoers, reauth } from './sudo';
 describe('sudo', () => {
 	it('takes sudo and its own flags off a line, and says whether root was asked for', () => {
 		expect(elevate('sudo kill 412')).toEqual({ root: true, name: 'kill', args: ['412'] });
-		expect(elevate('  sudo -E  pkill husk')).toEqual({ root: true, name: 'pkill', args: ['husk'] });
+		expect(elevate('  sudo -E  pkill husk')).toEqual({
+			root: true,
+			name: 'pkill',
+			args: ['husk']
+		});
 		expect(elevate('kill -9 412')).toEqual({ root: false, name: 'kill', args: ['-9', '412'] });
 		expect(elevate('sudo')).toEqual({ root: true, name: '', args: [] });
 		expect(elevate('')).toEqual({ root: false, name: '', args: [] });

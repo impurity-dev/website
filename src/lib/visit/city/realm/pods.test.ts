@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Kind } from '$lib/engine/voxels/lattice';
-import { BUILDINGS as SECTION_BUILDINGS } from '$lib/sims/topology';
+import { Kind } from '#lib/engine/voxels/lattice';
+import { BUILDINGS as SECTION_BUILDINGS } from '#lib/sims/topology';
 import { BUILDINGS } from './plan';
 import {
 	BUSY,
@@ -104,7 +104,8 @@ describe('the zone a pod shows', () => {
 		// mirrors `zoneColour` in pods.fragment.wgsl
 		const decode = (code: number) =>
 			code < 0.17 ? 'a' : code < 0.5 ? 'b' : code < 0.83 ? 'c' : 'w';
-		for (const zone of ['a', 'b', 'c', 'w'] as const) expect(decode(ZONE_CODE[zone])).toBe(zone);
+		for (const zone of ['a', 'b', 'c', 'w'] as const)
+			expect(decode(ZONE_CODE[zone])).toBe(zone);
 	});
 });
 
@@ -133,9 +134,9 @@ describe('what a pod is told', () => {
 		expect(told({ cordoned: true }).slice(0, 4)).toEqual([1, 0, 1, 0]);
 		expect(told({ unheard: true }).slice(0, 4)).toEqual([1, 0, 0, 1]);
 		// a dead machine is nothing else: it is dead
-		expect(told({ up: false, slow: true, unheard: true, leads: true, job: 0.5, load: 20 })).toEqual(
-			[0.04, 0, 0, 0, 0, 0, 0, 0]
-		);
+		expect(
+			told({ up: false, slow: true, unheard: true, leads: true, job: 0.5, load: 20 })
+		).toEqual([0.04, 0, 0, 0, 0, 0, 0, 0]);
 	});
 
 	it('flashes with each heartbeat and fades until the next, and a silent machine does not flash', () => {
@@ -176,7 +177,8 @@ describe('the zone a pod shows', () => {
 		// mirrors `zoneColour` in pods.fragment.wgsl
 		const decode = (code: number) =>
 			code < 0.17 ? 'a' : code < 0.5 ? 'b' : code < 0.83 ? 'c' : 'w';
-		for (const zone of ['a', 'b', 'c', 'w'] as const) expect(decode(ZONE_CODE[zone])).toBe(zone);
+		for (const zone of ['a', 'b', 'c', 'w'] as const)
+			expect(decode(ZONE_CODE[zone])).toBe(zone);
 	});
 });
 

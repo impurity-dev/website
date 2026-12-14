@@ -21,7 +21,8 @@
 	// raw: a deep proxy of a wire would no longer be that wire
 	let hot = $state.raw<{ node: string } | { link: Link } | undefined>();
 	const touches = (link: Link) =>
-		!!hot && ('link' in hot ? hot.link === link : hot.node === link.from || hot.node === link.to);
+		!!hot &&
+		('link' in hot ? hot.link === link : hot.node === link.from || hot.node === link.to);
 	const lighted = $derived(LINKS.filter(touches));
 	/** The nodes at the ends of the lit wires. */
 	const joined = $derived(new Set(lighted.flatMap((link) => [link.from, link.to])));

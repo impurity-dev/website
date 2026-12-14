@@ -6,10 +6,10 @@
  *
  * Laid on a grid of its own (`ward-kit.ts`): `u` east, `s` along `+z`. Pure.
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { rng } from '$lib/engine/shared/rng';
-import { building, putter, styleOf, type Building } from '$lib/engine/voxels/facade';
-import { Blocks, type Block } from '$lib/engine/voxels/town';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { rng } from '#lib/engine/shared/rng';
+import { building, putter, styleOf, type Building } from '#lib/engine/voxels/facade';
+import { Blocks, type Block } from '#lib/engine/voxels/town';
 import {
 	bayFront,
 	container,

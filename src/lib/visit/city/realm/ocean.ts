@@ -1,4 +1,4 @@
-import { applySpots, spotUniforms, type Spot } from '$lib/engine/effects/spotlights';
+import { applySpots, spotUniforms, type Spot } from '#lib/engine/effects/spotlights';
 import {
 	addToScene,
 	createShaderMaterial,
@@ -11,14 +11,14 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import { DisposableManager } from '$lib/engine/shared/disposable';
-import { composeToArray } from '$lib/engine/shared/math';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
-import type { VoxelManager } from '$lib/engine/voxels/manager';
+import { DisposableManager } from '#lib/engine/shared/disposable';
+import { composeToArray } from '#lib/engine/shared/math';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { VoxelManager } from '#lib/engine/voxels/manager';
 import { footprintUniforms } from './citadel';
 import { applyDoorLight, doorLightUniforms, type DoorLight } from './door-light';
 import { applyStorm, STORM_UNIFORMS, type StormState } from './storm';
-import { applyTurn, turnUniforms, type Turn } from '$lib/engine/effects/turn';
+import { applyTurn, turnUniforms, type Turn } from '#lib/engine/effects/turn';
 
 export type OceanManagerProps = {
 	scene: SceneContext;

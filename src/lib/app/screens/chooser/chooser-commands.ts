@@ -3,7 +3,7 @@
  * what choosing means (`host.choose`); these only say which card a word stands for and what to
  * tell the visitor. Nothing here can lock anything: the résumé card always works.
  */
-import type { Command, Terminal } from '$lib/kit/shell';
+import type { Command, Terminal } from '#lib/kit/shell';
 import { CARDS, type CardName, type Chosen } from './cards';
 
 export type ChooserHost = {
@@ -59,9 +59,15 @@ export const createChooserCommands = (
 		desc: 'list what you can choose',
 		parse: none('ls'),
 		run: () =>
-			CARDS.forEach(({ command, listing }) => terminal.print(`${command.padEnd(8)} ${listing}`))
+			CARDS.forEach(({ command, listing }) =>
+				terminal.print(`${command.padEnd(8)} ${listing}`)
+			)
 	};
-	commands.clear = { desc: 'clear the screen', parse: none('clear'), run: () => terminal.clear() };
+	commands.clear = {
+		desc: 'clear the screen',
+		parse: none('clear'),
+		run: () => terminal.clear()
+	};
 	commands.help = {
 		desc: 'what you can type',
 		parse: none('help'),

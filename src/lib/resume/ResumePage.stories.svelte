@@ -1,6 +1,6 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/sveltekit';
-	import { RESUME } from '$lib/content/resume';
+	import { RESUME } from '#lib/content/resume';
 	import ResumePage from './ResumePage.svelte';
 
 	const { Story } = defineMeta({

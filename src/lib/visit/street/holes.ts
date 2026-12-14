@@ -4,8 +4,8 @@
  * each a square of four slabs of the road, so what falls out of them falls as the street does
  * (`alive.ts`). Pure; the `town` shader mirrors the numbers (a test keeps them equal).
  */
-import { rng } from '$lib/engine/shared/rng';
-import { Blocks, Material } from '$lib/engine/voxels/town';
+import { rng } from '#lib/engine/shared/rng';
+import { Blocks, Material } from '#lib/engine/voxels/town';
 import { FINE, FLOOR } from './layout';
 
 /** Each hole's middle: `s` along the street and `u` across it (where four slabs meet). */

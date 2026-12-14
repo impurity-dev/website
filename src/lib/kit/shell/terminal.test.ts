@@ -84,7 +84,12 @@ describe('TerminalManager.exec', () => {
 
 describe('a question put to the visitor', () => {
 	const setup = () => {
-		const terminal: Terminal = { print: vi.fn(), error: vi.fn(), input: vi.fn(), clear: vi.fn() };
+		const terminal: Terminal = {
+			print: vi.fn(),
+			error: vi.fn(),
+			input: vi.fn(),
+			clear: vi.fn()
+		};
 		const confirm = new Confirm();
 		const echo = {
 			desc: '',

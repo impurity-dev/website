@@ -9,7 +9,7 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import type { Rgb } from '$lib/content/locations';
+import type { Rgb } from '#lib/content/locations';
 import { DisposableManager } from '../shared/disposable';
 import type { Vec3Tuple } from '../shared/math';
 import type { ShaderManager } from '../shaders/manager';

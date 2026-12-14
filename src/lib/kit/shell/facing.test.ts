@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HUB_ID } from '$lib/content/locations';
+import { HUB_ID } from '#lib/content/locations';
 import { facingFor } from './facing';
 
 const places = ['harbour', 'edge', 'experience'];

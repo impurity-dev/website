@@ -11,8 +11,8 @@
  * It only ever goes forward through a visit (a step may be skipped, never retraced), and a
  * new visit starts it again. Pure: events in, a state out.
  */
-import { Machine, type StateDef } from '$lib/core/machine';
-import type { Mood } from '$lib/engine/effects/turn';
+import { Machine, type StateDef } from '#lib/core/machine';
+import type { Mood } from '#lib/engine/effects/turn';
 
 export const MOODS = [
 	'hacking',
@@ -128,12 +128,18 @@ const createWhere = (jukebox: Machine<Track, AtmosphereEvent>) =>
 		states: {
 			street: {
 				to: ['arcade'],
-				on: { where: (e) => (e.type === 'where' && e.where === 'arcade' ? 'arcade' : undefined) }
+				on: {
+					where: (e) =>
+						e.type === 'where' && e.where === 'arcade' ? 'arcade' : undefined
+				}
 			},
 			arcade: {
 				to: ['street'],
 				child: jukebox,
-				on: { where: (e) => (e.type === 'where' && e.where === 'street' ? 'street' : undefined) }
+				on: {
+					where: (e) =>
+						e.type === 'where' && e.where === 'street' ? 'street' : undefined
+				}
 			}
 		}
 	});
@@ -185,5 +191,7 @@ export class AtmosphereMachine extends Machine<Atmosphere, AtmosphereEvent> {
 
 	/** The jukebox's track while in the arcade, else nothing. */
 	track = () =>
-		this.is('calm') && this.where.is('arcade') ? Number(this.jukebox.state.slice(6)) : undefined;
+		this.is('calm') && this.where.is('arcade')
+			? Number(this.jukebox.state.slice(6))
+			: undefined;
 }

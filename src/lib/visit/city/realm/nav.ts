@@ -8,13 +8,13 @@
  * Every ward of the east region can be walked to, every section has a door on foot, and the
  * tower can be climbed. The west region is only ever looked at.
  */
-import { CELL, Cells, Kind, type Cell } from '$lib/engine/voxels/lattice';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { WARDS, type WardId } from '$lib/sims/topology';
+import { CELL, Cells, Kind, type Cell } from '#lib/engine/voxels/lattice';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { WARDS, type WardId } from '#lib/sims/topology';
 import { allPodCells } from './pods';
 import { buildingOf, lengthOf, PLACES, placeOf, STREETS, type Street } from './plan';
 import { doorMouth, portalCells } from './portals';
-import { Mesh, secondsFor as secondsAt, type Leg } from '$lib/kit/waypoints';
+import { Mesh, secondsFor as secondsAt, type Leg } from '#lib/kit/waypoints';
 import { TOWNS, townPoints } from './towns';
 import { BRIDGE_LOOK, BRIDGE_STAND } from './bridge-town';
 import { CANAL_LOOK, CANAL_STAND } from './canal-town';
@@ -26,7 +26,7 @@ import { TOWER_STAND } from './tower-town';
 import { WEST_STAND } from './west-town';
 import { YARD_LOOK, YARD_STAND } from './yard-town';
 import { CLEAR, deckPoint } from './streets';
-import { BUILDINGS as SECTION_BUILDINGS } from '$lib/sims/topology';
+import { BUILDINGS as SECTION_BUILDINGS } from '#lib/sims/topology';
 
 /** Where the avatar's feet are on the rock, and above a deck's cells. */
 export const GROUND = 5.6;

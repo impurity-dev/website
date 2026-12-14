@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Terminal } from '$lib/kit/shell';
+import type { Terminal } from '#lib/kit/shell';
 import { CARDS, type CardName, type Chosen } from './cards';
 import { completeLine, createChooserCommands } from './chooser-commands';
 

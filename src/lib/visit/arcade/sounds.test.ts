@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeSource, tuneNote } from '$lib/kit/audio';
+import { placeSource, tuneNote } from '#lib/kit/audio';
 import { arcadeRoom, ATTRACT, deedSounds } from './sounds';
 import { CABINETS, SPOTS } from './room';
 
@@ -40,7 +40,9 @@ describe('the arcade’s sounds', () => {
 	});
 
 	it('sounds out each deed: coins, the claw and its grab on a win, the booth’s flashes, tickets', () => {
-		expect(deedSounds({ verb: 'use', thing: 'changer' }).map((c) => c.effect)).toEqual(['coin']);
+		expect(deedSounds({ verb: 'use', thing: 'changer' }).map((c) => c.effect)).toEqual([
+			'coin'
+		]);
 		expect(deedSounds({ verb: 'use', thing: 'claw', detail: 0 }).map((c) => c.effect)).toEqual([
 			'claw'
 		]);

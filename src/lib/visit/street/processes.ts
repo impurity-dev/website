@@ -4,8 +4,8 @@
  * The pack on your heels starts small and keeps growing. Pure and seeded: which figure each slot
  * is, and where it stands, is the street's business.
  */
-import { Machine } from '$lib/core/machine';
-import { rng } from '$lib/engine/shared/rng';
+import { Machine } from '#lib/core/machine';
+import { rng } from '#lib/engine/shared/rng';
 import { PACK } from './pack';
 import { PEOPLE } from './people';
 

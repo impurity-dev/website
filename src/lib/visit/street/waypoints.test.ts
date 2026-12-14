@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Traveller, groundOf, lengthOfLeg } from '$lib/kit/waypoints';
+import { Traveller, groundOf, lengthOfLeg } from '#lib/kit/waypoints';
 import { LEGS, RUNS } from './chase';
 import { RUN_WAYS, runEnds, STANDS_IN_ORDER, STREET_LAYOUT } from './stands';
 

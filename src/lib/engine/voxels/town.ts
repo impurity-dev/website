@@ -6,7 +6,7 @@
  *
  * Pure: cubes in, thin-instance matrices out.
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 
 /** What a cube is made of. Mirrored in `town.fragment.wgsl` (a test checks the numbers). */
 export const Material = {

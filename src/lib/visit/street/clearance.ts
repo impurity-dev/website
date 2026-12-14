@@ -5,7 +5,7 @@
  * the ground (a counter, a gate, a person) is kept off the ways by where the ways run instead;
  * `clearance.test.ts` walks every hop and finds nothing in the way. Pure.
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { RUNS, type Mark } from './chase';
 import { EYES, STAND_ASIDE, STANDS, STREET_FEET } from './layout';
 import { STATION_FEET } from './station';

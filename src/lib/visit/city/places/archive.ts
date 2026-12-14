@@ -12,16 +12,16 @@ import {
 	walk,
 	type FsDir,
 	sectionPath
-} from '$lib/content/fs';
-import { RESUME, type Job } from '$lib/content/resume';
-import type { Rgb } from '$lib/content/locations';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+} from '#lib/content/fs';
+import { RESUME, type Job } from '#lib/content/resume';
+import type { Rgb } from '#lib/content/locations';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { ball, box, strut } from './blocks';
 import { PlaceRealm, type PlaceLayout, type Prop } from './place-realm';
-import type { RealmTheme } from '$lib/engine/scene/realm';
-import { catenary, motes, Motion, polylinePoints, type Random } from '$lib/engine/voxels/shapes';
-import type { Voxel } from '$lib/engine/voxels/block';
+import type { RealmTheme } from '#lib/engine/scene/realm';
+import { catenary, motes, Motion, polylinePoints, type Random } from '#lib/engine/voxels/shapes';
+import type { Voxel } from '#lib/engine/voxels/block';
 
 export const EXPERIENCE_THEME: RealmTheme = {
 	accent: [1, 0.62, 0.12],
@@ -275,7 +275,13 @@ export const LANDMARKS: readonly { name: string; tint: Rgb; build: Landmark }[] 
 		build: (x, z) => [
 			...box([x - 2.6, 1, z], [4, 17, 3], 0.9, { c: STONE }),
 			...box([x + 2.2, 1, z], [2, 9, 3], 0.9, { c: STONE }),
-			...strut([x - 0.6, 2, z - 1.6], [x - 0.9, 16, z - 1.6], 0.35, { c: ROSE, e: 1.5 }, true),
+			...strut(
+				[x - 0.6, 2, z - 1.6],
+				[x - 0.9, 16, z - 1.6],
+				0.35,
+				{ c: ROSE, e: 1.5 },
+				true
+			),
 			...(
 				[
 					[3.4, 11, -0.8],
@@ -331,7 +337,9 @@ export const LANDMARKS: readonly { name: string; tint: Rgb; build: Landmark }[] 
 						p2: 0.6 + i * 0.13
 					})
 				),
-				...ties.flatMap(([a, b]) => strut(nodes[a], nodes[b], 0.2, { c: TEAL, e: 0.7 }, true))
+				...ties.flatMap(([a, b]) =>
+					strut(nodes[a], nodes[b], 0.2, { c: TEAL, e: 0.7 }, true)
+				)
 			];
 		}
 	}
@@ -443,7 +451,8 @@ export const hallVoxels = (vaults: readonly Vault[], random: Random): Voxel[] =>
 		for (let z = -wall; z <= wall; z++) {
 			const y = height - 8 + (1 - (z / wall) ** 2) * 14;
 			put([x, y, z], { s: [1.4, 1.3, 1], c: STONE });
-			if (z % 10 === 0 && z !== 0) put([x, y - 1.1, z], { s: [0.7, 0.35, 0.7], c: AMBER, e: 1.3 });
+			if (z % 10 === 0 && z !== 0)
+				put([x, y - 1.1, z], { s: [0.7, 0.35, 0.7], c: AMBER, e: 1.3 });
 		}
 	}
 	for (let i = 0; i < 18; i++) {
@@ -495,12 +504,18 @@ export const archiveLayout = (
 	const props: Prop[] = vaults.map((vault, i) => ({
 		path: vault.path,
 		...placeOf(vault.path, vaults)!,
-		voxels: vaultVoxels(vault, tenure(jobs[i]?.period ?? ''), landmarkFor(i, vaults.length), random)
+		voxels: vaultVoxels(
+			vault,
+			tenure(jobs[i]?.period ?? ''),
+			landmarkFor(i, vaults.length),
+			random
+		)
 	}));
 	for (const { path, node } of walk(ROOT, true)) {
 		if (node.kind !== 'file') continue;
 		const place = placeOf(path, vaults);
-		if (place) props.push({ path, ...place, voxels: fileVoxels(path, vaults, node.lines.length) });
+		if (place)
+			props.push({ path, ...place, voxels: fileVoxels(path, vaults, node.lines.length) });
 	}
 	return {
 		root: ROOT,

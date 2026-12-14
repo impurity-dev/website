@@ -13,12 +13,12 @@ import {
 	type ShaderMaterial
 } from '@babylonjs/lite';
 import type { WatcherSnapshot } from './watcher';
-import type { BeamShape } from '$lib/engine/effects/beam';
-import { add3, len3, scale3, sub3 } from '$lib/engine/voxels/shapes';
-import { DisposableManager } from '$lib/engine/shared/disposable';
-import { mawCells, MawPart } from '$lib/engine/voxels/maw';
-import { composeToArray, type Vec3Tuple } from '$lib/engine/shared/math';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
+import type { BeamShape } from '#lib/engine/effects/beam';
+import { add3, len3, scale3, sub3 } from '#lib/engine/voxels/shapes';
+import { DisposableManager } from '#lib/engine/shared/disposable';
+import { mawCells, MawPart } from '#lib/engine/voxels/maw';
+import { composeToArray, type Vec3Tuple } from '#lib/engine/shared/math';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
 import {
 	EYE_SCALE,
 	IN_YOUR_PATH,
@@ -29,8 +29,8 @@ import {
 	searchPoint,
 	type ScreenPoint,
 	type View
-} from '$lib/engine/scene/framing';
-import type { HostEye } from '$lib/engine/scene/realm';
+} from '#lib/engine/scene/framing';
+import type { HostEye } from '#lib/engine/scene/realm';
 import { AT_REST, easeMood, eyeMood, type EyeMood } from './eye-mood';
 
 /** The parts of the face, as `engine/voxels/maw.ts` makes them (the shader reads these numbers). */
@@ -172,7 +172,8 @@ export class WatcherEye {
 			: PERCHES[(snapshot?.appearance ?? 0) % PERCHES.length];
 		const screen = host?.screen ?? perch;
 		const placement =
-			host?.placement ?? placeEye(view, perch, intercepting ? EYE_SCALE.intercept : EYE_SCALE.idle);
+			host?.placement ??
+			placeEye(view, perch, intercepting ? EYE_SCALE.intercept : EYE_SCALE.idle);
 
 		const look = searchPoint(this.time);
 		// when it stares, the beam falls just short of the lens rather than filling it

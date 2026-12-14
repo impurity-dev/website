@@ -27,8 +27,8 @@ import {
 	type Trace
 } from './model';
 import { Safety } from './safety';
-import { seeded } from '$lib/sims/system';
-import { stillShown } from '$lib/sims/viz';
+import { seeded } from '#lib/sims/system';
+import { stillShown } from '#lib/sims/viz';
 
 export const STEP = 20;
 
@@ -216,7 +216,10 @@ export class Pipeline {
 		east: new GraphReplica(),
 		west: new GraphReplica()
 	};
-	readonly deadLetters: Record<Region, { event: OpsEvent; slot: Slot }[]> = { east: [], west: [] };
+	readonly deadLetters: Record<Region, { event: OpsEvent; slot: Slot }[]> = {
+		east: [],
+		west: []
+	};
 	readonly safety = new Safety();
 	readonly counters: Counters = {
 		produced: 0,
@@ -274,7 +277,11 @@ export class Pipeline {
 					sequence: 0,
 					owed: 0,
 					clock: new Clock(id),
-					outbox: Array.from({ length: PARTITIONS }, () => ({ queue: [], sent: 0, due: 0 }))
+					outbox: Array.from({ length: PARTITIONS }, () => ({
+						queue: [],
+						sent: 0,
+						due: 0
+					}))
 				});
 			}
 			for (const id of consumersOf(region)) this.consumers.set(id, this.freshConsumer());
@@ -326,7 +333,8 @@ export class Pipeline {
 				to,
 				message,
 				sent: this.now,
-				arrives: this.now + base + this.random() * TUNING.jitter + slow * TUNING.slowPenalty,
+				arrives:
+					this.now + base + this.random() * TUNING.jitter + slow * TUNING.slowPenalty,
 				lost: !this.reachable(from, to) || this.random() < this.loss
 			};
 			this.packets.push(packet);
@@ -547,7 +555,11 @@ export class Pipeline {
 				if (!leader) return;
 				// a resend carries the same events, with the same ids
 				box.sent = box.sent || Math.min(TUNING.batch, box.queue.length);
-				this.send(id, leader, { type: 'produce', slot, batch: box.queue.slice(0, box.sent) });
+				this.send(id, leader, {
+					type: 'produce',
+					slot,
+					batch: box.queue.slice(0, box.sent)
+				});
 			});
 		}
 	};
@@ -613,13 +625,21 @@ export class Pipeline {
 		}
 		if (!leading) {
 			if (message.type === 'produce')
-				this.send(id, from, { type: 'produced', slot: message.slot, ids: [], error: 'not-leader' });
+				this.send(id, from, {
+					type: 'produced',
+					slot: message.slot,
+					ids: [],
+					error: 'not-leader'
+				});
 			return;
 		}
 		if (message.type === 'poll') {
 			// readers only ever see what is committed
 			const events = replica.log
-				.slice(message.offset, Math.min(replica.highWatermark, message.offset + TUNING.batch))
+				.slice(
+					message.offset,
+					Math.min(replica.highWatermark, message.offset + TUNING.batch)
+				)
 				.map((r) => r.event);
 			if (events.length)
 				this.send(id, from, {
@@ -725,7 +745,8 @@ export class Pipeline {
 			if (!this.isUp(id)) continue;
 			for (const [slot, replica] of this.brokers.get(id)!) {
 				const partition = this.partitions[region].get(slot)!;
-				if (partition.leader === id || !partition.leader || this.now < replica.followDue) continue;
+				if (partition.leader === id || !partition.leader || this.now < replica.followDue)
+					continue;
 				replica.followDue = this.now + TUNING.followEvery;
 				this.send(id, partition.leader, {
 					type: 'follow',
@@ -751,12 +772,18 @@ export class Pipeline {
 					if (id === leader) continue;
 					const state = replica.copied.get(id);
 					const current =
-						!!state && this.now - state.caughtUp < TUNING.replicaLag && !gone(id) && this.isUp(id);
+						!!state &&
+						this.now - state.caughtUp < TUNING.replicaLag &&
+						!gone(id) &&
+						this.isUp(id);
 					if (partition.inSync.has(id) && !current) {
 						// a new leader gives followers time to find it before judging them
 						if (state ? this.now - state.caughtUp >= TUNING.replicaLag : gone(id)) {
 							partition.inSync.delete(id);
-							this.log('broker', `${region} ${slot}: ${id} leaves the in-sync replicas`);
+							this.log(
+								'broker',
+								`${region} ${slot}: ${id} leaves the in-sync replicas`
+							);
 						}
 					} else if (
 						!partition.inSync.has(id) &&
@@ -764,7 +791,10 @@ export class Pipeline {
 						state!.offset >= replica.highWatermark
 					) {
 						partition.inSync.add(id);
-						this.log('recovery', `${region} ${slot}: ${id} has caught up and is in sync`);
+						this.log(
+							'recovery',
+							`${region} ${slot}: ${id} has caught up and is in sync`
+						);
 					}
 				}
 				this.advance(region, slot);
@@ -804,7 +834,8 @@ export class Pipeline {
 		const alive = consumersOf(region).filter(
 			(id) => this.isUp(id) || this.now - this.status.get(id)!.since <= TUNING.sessionTimeout
 		);
-		const same = alive.length === group.members.size && alive.every((m) => group.members.has(m));
+		const same =
+			alive.length === group.members.size && alive.every((m) => group.members.has(m));
 		if (same) return;
 		const left = [...group.members].filter((m) => !alive.includes(m));
 		const joined = alive.filter((m) => !group.members.has(m));
@@ -887,7 +918,10 @@ export class Pipeline {
 				// set it aside so it cannot hold up everything behind it
 				this.deadLetters[region].push({ event, slot });
 				this.counters.deadLettered++;
-				this.log('data', `${region}: ${event.id} fails ${held.attempts} times: dead-lettered`);
+				this.log(
+					'data',
+					`${region}: ${event.id} fails ${held.attempts} times: dead-lettered`
+				);
 				this.finish(region, id, slot, held);
 				return;
 			}
@@ -923,7 +957,8 @@ export class Pipeline {
 		const held = consumer.held.get(message.slot);
 		if (!held) return;
 		if (message.type === 'records') {
-			if (!held.buffer.length && message.offset === held.offset) held.buffer = [...message.events];
+			if (!held.buffer.length && message.offset === held.offset)
+				held.buffer = [...message.events];
 		} else if (held.busy?.sent && held.buffer[0]?.id === message.id) {
 			this.finish(regionOf(id), id, message.slot, held);
 		}
@@ -964,14 +999,22 @@ export class Pipeline {
 				const leader = this.partitions[region].get(`remote-${p}`)!.leader;
 				flight.sent = this.now;
 				if (leader)
-					this.send(id, leader, { type: 'produce', slot: `remote-${p}`, batch: flight.events });
+					this.send(id, leader, {
+						type: 'produce',
+						slot: `remote-${p}`,
+						batch: flight.events
+					});
 				continue;
 			}
 			if (this.now < mirror.pollDue[p]) continue;
 			mirror.pollDue[p] = this.now + 450;
 			const leader = this.partitions[source].get(`local-${p}`)!.leader;
 			if (leader)
-				this.send(id, leader, { type: 'poll', slot: `local-${p}`, offset: mirror.offsets[p] });
+				this.send(id, leader, {
+					type: 'poll',
+					slot: `local-${p}`,
+					offset: mirror.offsets[p]
+				});
 		}
 	};
 
@@ -1030,14 +1073,19 @@ export class Pipeline {
 	lag = (region: Region) =>
 		SLOTS.reduce(
 			(n, slot) =>
-				n + Math.max(0, this.committedEnd(region, slot) - this.groups[region].offsets.get(slot)!),
+				n +
+				Math.max(
+					0,
+					this.committedEnd(region, slot) - this.groups[region].offsets.get(slot)!
+				),
 			0
 		);
 
 	/** How far the copy into `region` trails the other region's log. */
 	mirrorLag = (region: Region) =>
 		this.mirrors[region].offsets.reduce(
-			(n, offset, p) => n + Math.max(0, this.committedEnd(other(region), `local-${p}`) - offset),
+			(n, offset, p) =>
+				n + Math.max(0, this.committedEnd(other(region), `local-${p}`) - offset),
 			0
 		);
 
@@ -1091,8 +1139,12 @@ export class Pipeline {
 			!this.offline &&
 			// a new leader has not yet relearned what is committed: that is not caught up
 			this.settledLogs &&
-			REGIONS.every((r) => !this.lag(r) && !this.mirrorLag(r) && !this.deadLetters[r].length) &&
-			[...this.consumers.values()].every((c) => [...c.held.values()].every((h) => !h.buffer.length))
+			REGIONS.every(
+				(r) => !this.lag(r) && !this.mirrorLag(r) && !this.deadLetters[r].length
+			) &&
+			[...this.consumers.values()].every((c) =>
+				[...c.held.values()].every((h) => !h.buffer.length)
+			)
 		);
 	}
 
@@ -1124,7 +1176,11 @@ export class Pipeline {
 		return {
 			produced: recent.filter((r) => r.kind === 'produced').length / seconds,
 			applied: (local.length + remote.length) / seconds,
-			local: { p50: quantile(local, 0.5), p95: quantile(local, 0.95), p99: quantile(local, 0.99) },
+			local: {
+				p50: quantile(local, 0.5),
+				p95: quantile(local, 0.95),
+				p99: quantile(local, 0.99)
+			},
 			remote: {
 				p50: quantile(remote, 0.5),
 				p95: quantile(remote, 0.95),
@@ -1139,7 +1195,9 @@ export class Pipeline {
 	/** Records have been arriving faster than they can be applied for a while. */
 	get saturated() {
 		const recent = this.history.slice(-TUNING.backlogSamples);
-		return recent.length === TUNING.backlogSamples && recent.every((s) => s.lag > TUNING.backlog);
+		return (
+			recent.length === TUNING.backlogSamples && recent.every((s) => s.lag > TUNING.backlog)
+		);
 	}
 
 	/** What is wrong right now, as an operator would put it. */

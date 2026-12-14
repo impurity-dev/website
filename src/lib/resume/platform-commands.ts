@@ -1,5 +1,5 @@
 /** Operating the simulated cluster from the shell. */
-import type { Command, Terminal } from '$lib/kit/shell';
+import type { Command, Terminal } from '#lib/kit/shell';
 import {
 	CONTROLS,
 	MACHINES,
@@ -13,7 +13,7 @@ import {
 	readyOf,
 	type Invariant,
 	type SimSession
-} from '$lib/sims/platform';
+} from '#lib/sims/platform';
 
 const ok = (args: string[]) => ({ ok: true as const, args });
 const fail = (error: string) => ({ ok: false as const, error });
@@ -115,7 +115,9 @@ export const createSimCommands = (
 		if (cluster.truth.machines.has(id)) {
 			return `cpu ${cpuUsed(cluster.truth, id)}/${NODE_CPU}  running ${cluster.agents.get(id)!.containers.size}`;
 		}
-		const held = (['scheduler', 'controllers'] as const).filter((l) => cluster.holder(l) === id);
+		const held = (['scheduler', 'controllers'] as const).filter(
+			(l) => cluster.holder(l) === id
+		);
 		return id === 'ingress'
 			? `${(cluster.metrics.success * 100).toFixed(0)}% of requests answered`
 			: held.length
@@ -137,7 +139,14 @@ export const createSimCommands = (
 				);
 			}
 		} else if (kind === 'instances') {
-			row(['INSTANCE', 12], ['NODE', 9], ['PHASE', 11], ['READY', 7], ['RESTARTS', 9], ['VER', 4]);
+			row(
+				['INSTANCE', 12],
+				['NODE', 9],
+				['PHASE', 11],
+				['READY', 7],
+				['RESTARTS', 9],
+				['VER', 4]
+			);
 			for (const i of [...cluster.truth.instances.values()].sort((a, b) =>
 				a.name.localeCompare(b.name)
 			)) {
@@ -160,7 +169,9 @@ export const createSimCommands = (
 		get: {
 			desc: 'list the cluster: get nodes|apps|instances',
 			parse: ([kind = 'nodes', ...rest]) =>
-				KINDS.includes(kind) && !rest.length ? ok([kind]) : fail('usage: get nodes|apps|instances'),
+				KINDS.includes(kind) && !rest.length
+					? ok([kind])
+					: fail('usage: get nodes|apps|instances'),
 			run: ([kind]) => get(kind)
 		},
 		ps: { desc: 'every running instance', parse: ok, run: () => get('instances') },
@@ -178,7 +189,8 @@ export const createSimCommands = (
 					print(`${id}: ${nodeState(id)}`);
 					print(nodeDetail(id));
 					for (const i of session.cluster.truth.instances.values()) {
-						if (i.node === id) print(`  ${i.name}  ${i.phase}${i.ready ? ', ready' : ''}`);
+						if (i.node === id)
+							print(`  ${i.name}  ${i.phase}${i.ready ? ', ready' : ''}`);
 					}
 					return;
 				}
@@ -214,7 +226,8 @@ export const createSimCommands = (
 					const crashing = instancesOf(cluster.truth, app.name).filter(
 						(i) => i.phase === 'CrashLoop'
 					);
-					if (crashing.length) terminal.error(`${app.name}: ${crashing.length} in a crash loop`);
+					if (crashing.length)
+						terminal.error(`${app.name}: ${crashing.length} in a crash loop`);
 				}
 			}
 		},
@@ -222,13 +235,16 @@ export const createSimCommands = (
 			desc: 'break it: kill <node|leader|instance>',
 			parse: (args) => {
 				if (!args.length) return fail('usage: kill <node|leader|instance> ...');
-				const unknown = args.find((a) => !isNode(a) && !session.cluster.truth.instances.has(a));
+				const unknown = args.find(
+					(a) => !isNode(a) && !session.cluster.truth.instances.has(a)
+				);
 				return unknown ? fail(`kill: nothing called ${unknown}`) : ok(args);
 			},
 			run: (args) => {
 				for (const arg of args) {
 					if (!isNode(arg)) {
-						if (session.cluster.hang(arg)) print(`${arg} hangs; its liveness check will find out`);
+						if (session.cluster.hang(arg))
+							print(`${arg} hangs; its liveness check will find out`);
 						else terminal.error(`kill: ${arg} is not running`);
 						continue;
 					}
@@ -280,7 +296,9 @@ export const createSimCommands = (
 		loss: {
 			desc: 'drop messages: loss <0-40>',
 			parse: ([arg]) =>
-				/^\d{1,2}$/.test(arg ?? '') && Number(arg) <= 40 ? ok([arg]) : fail('usage: loss <0-40>'),
+				/^\d{1,2}$/.test(arg ?? '') && Number(arg) <= 40
+					? ok([arg])
+					: fail('usage: loss <0-40>'),
 			run: ([arg]) => {
 				session.cluster.loss = Number(arg) / 100;
 				print(`dropping ${arg}% of messages`);
@@ -290,7 +308,9 @@ export const createSimCommands = (
 		load: {
 			desc: 'traffic to web: load <0-200>',
 			parse: ([arg]) =>
-				/^\d{1,3}$/.test(arg ?? '') && Number(arg) <= 200 ? ok([arg]) : fail('usage: load <0-200>'),
+				/^\d{1,3}$/.test(arg ?? '') && Number(arg) <= 200
+					? ok([arg])
+					: fail('usage: load <0-200>'),
 			run: ([arg]) => {
 				session.cluster.load.web = Number(arg);
 				print(`web now receives ${arg} requests a second`);
@@ -314,7 +334,9 @@ export const createSimCommands = (
 		deploy: {
 			desc: 'roll out a release: deploy <app> [bad]',
 			parse: (args) =>
-				args[1] && args[1] !== 'bad' ? fail('usage: deploy <app> [bad]') : onApp('deploy', args, 1),
+				args[1] && args[1] !== 'bad'
+					? fail('usage: deploy <app> [bad]')
+					: onApp('deploy', args, 1),
 			run: ([app, bad]) => {
 				const version = session.release(app, bad === 'bad');
 				if (!version) return terminal.error(NO_CONTROL);

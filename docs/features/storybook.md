@@ -117,7 +117,7 @@ assert), `addon-themes` (one theme), `addon-links`.
 
 ## Gotchas
 
-- Storybook 11, which needs SvelteKit 3: its config lives in `vite.config.ts` (no `svelte.config.js`). `$lib` is kept by `alias`, deprecated in Kit 3: move to `#lib` some day.
+- Storybook 11, which needs SvelteKit 3: its config lives in `vite.config.ts` (no `svelte.config.js`).
 - Needs a browser with WebGPU; a story that cannot start shows the error over the canvas.
 - Singletons (`watcher`, `story`, `blackout`) are shared by every story on the page; the
   `Blackout` stories reset it in `beforeEach`.

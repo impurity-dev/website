@@ -14,7 +14,11 @@ describe('the dive through the screen', () => {
 	it('turns from falling text, to waves, to squares, in that order', () => {
 		const lead = (t: number) => {
 			const { matrix, wave, squares } = at(t);
-			return matrix >= wave && matrix >= squares ? 'matrix' : wave >= squares ? 'wave' : 'squares';
+			return matrix >= wave && matrix >= squares
+				? 'matrix'
+				: wave >= squares
+					? 'wave'
+					: 'squares';
 		};
 		const seen: string[] = [];
 		for (let t = 0; t < HANDOFF; t += 0.05) if (seen.at(-1) !== lead(t)) seen.push(lead(t));

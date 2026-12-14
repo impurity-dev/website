@@ -65,7 +65,9 @@ export const TELL_DEFS: readonly TellDef[] = [
 		id: 'photo',
 		lesson: 'booth',
 		when: walkedTo('booth'),
-		lines: () => ['behind the half-drawn curtain the booth’s flash goes off. nobody is in there.'],
+		lines: () => [
+			'behind the half-drawn curtain the booth’s flash goes off. nobody is in there.'
+		],
 		after: {
 			thing: 'samples',
 			line: 'the newest strip shows this spot, from inside the booth. nobody in it.'

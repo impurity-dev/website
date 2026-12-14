@@ -4,7 +4,7 @@
  * meander a little, so they read as grown between the spires. One skin each, so a street with an
  * end gone, or a bridge that is cut, can go dark on its own. Pure: shapes in, cells out.
  */
-import { CELL, Cells, Kind, type Cell } from '$lib/engine/voxels/lattice';
+import { CELL, Cells, Kind, type Cell } from '#lib/engine/voxels/lattice';
 import { along, lengthOf, PLACES, type Street } from './plan';
 
 /** Height of each kind of crossing above the water. */

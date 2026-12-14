@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { designOf } from '$lib/kit/face';
+import { designOf } from '#lib/kit/face';
 import { offersOf } from './offers';
 import { Story } from './story';
 
@@ -38,7 +38,13 @@ describe('what the opening offers at the prompt', () => {
 	});
 
 	it('offers the vote QUORUM waits for', () => {
-		const arcade = { tickets: 0, learned: 0, of: 1, carried: [], vote: { phrase: 'aye', left: 5 } };
+		const arcade = {
+			tickets: 0,
+			learned: 0,
+			of: 1,
+			carried: [],
+			vote: { phrase: 'aye', left: 5 }
+		};
 		expect(offersOf({ ...idle, suggest: 'ls', arcade })[0].command).toBe('aye');
 	});
 });

@@ -5,11 +5,11 @@
  * so there is only ever a little ground, and the way back is called up by walking it.
  * Pure: the city draws what this says.
  */
-import { CELL, Kind, type Cell } from '$lib/engine/voxels/lattice';
-import { lengthOfLeg, type Leg } from '$lib/kit/waypoints';
+import { CELL, Kind, type Cell } from '#lib/engine/voxels/lattice';
+import { lengthOfLeg, type Leg } from '#lib/kit/waypoints';
 import { route, WAYS } from './nav';
 import { onDeck } from './towns';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 
 export type Tile = { cell: Cell; /** How far along the way, in units. */ d: number };
 
@@ -86,7 +86,8 @@ export const stepRise = (rise: Float32Array, tiles: readonly Tile[], g: Ground, 
 	const k = dt / TERRAIN.rise;
 	for (let i = 0; i < tiles.length; i++) {
 		const target = standing(tiles[i], g) ? 1 : 0;
-		const next = target > rise[i] ? Math.min(target, rise[i] + k) : Math.max(target, rise[i] - k);
+		const next =
+			target > rise[i] ? Math.min(target, rise[i] + k) : Math.max(target, rise[i] - k);
 		if (next !== rise[i]) moved = true;
 		rise[i] = next;
 	}

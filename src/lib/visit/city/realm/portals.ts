@@ -12,9 +12,9 @@
  *
  * Pure: shapes in, cells out. Every door faces west, down the road the camera looks along.
  */
-import { CELL, Cells, Kind, type Cell } from '$lib/engine/voxels/lattice';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { BUILDINGS as SECTION_BUILDINGS } from '$lib/sims/topology';
+import { CELL, Cells, Kind, type Cell } from '#lib/engine/voxels/lattice';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { BUILDINGS as SECTION_BUILDINGS } from '#lib/sims/topology';
 import { buildingOf } from './plan';
 
 /** The sections that have a door, in the order of their colours (`tint0..tint4`). */
@@ -79,7 +79,12 @@ const SHAPES: Record<string, (b: Builder, centre: Vec3Tuple) => void> = {
 		b.ring(8, 1);
 		for (let i = 0; i < 12; i++) {
 			const a = (i / 12) * Math.PI * 2;
-			b.line([Math.cos(a) * 8, Math.sin(a) * 8], [Math.cos(a) * 15, Math.sin(a) * 15], 1, i / 12);
+			b.line(
+				[Math.cos(a) * 8, Math.sin(a) * 8],
+				[Math.cos(a) * 15, Math.sin(a) * 15],
+				1,
+				i / 12
+			);
 		}
 	},
 	// three rings, each turned from the next, so that they lock

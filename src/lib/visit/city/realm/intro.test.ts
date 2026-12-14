@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DESTINATIONS } from '$lib/content/locations';
+import { DESTINATIONS } from '#lib/content/locations';
 import { BUILDINGS } from './plan';
 import { INTRO, PORTAL_COUNT, sampleIntro } from './intro';
 import { EYE_HEIGHT, GROUND, landmark } from './nav';
-import { bearing, level } from '$lib/engine/cameras/head';
+import { bearing, level } from '#lib/engine/cameras/head';
 
 /** The first thing seen after the arrival: the harbour through the visitor's eyes. */
 const harbour = () => {
@@ -11,7 +11,7 @@ const harbour = () => {
 	return level([at[0], at[1] + EYE_HEIGHT, at[2]], look);
 };
 
-vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
 const frames = Array.from({ length: Math.ceil(INTRO.duration * 30) + 1 }, (_, i) =>
 	sampleIntro(i / 30)
@@ -35,7 +35,8 @@ describe('sampleIntro', () => {
 			// never through a building
 			for (const b of BUILDINGS) {
 				const inside =
-					Math.abs(x - b.at[0]) < b.size / 2 + 2 && Math.abs(z - b.at[2]) < b.size / 2 + 2;
+					Math.abs(x - b.at[0]) < b.size / 2 + 2 &&
+					Math.abs(z - b.at[2]) < b.size / 2 + 2;
 				if (inside) expect(y, b.machine).toBeGreaterThan(b.height);
 			}
 		}
@@ -50,7 +51,9 @@ describe('sampleIntro', () => {
 				Math.sin(bearing(b).yaw - bearing(a).yaw),
 				Math.cos(bearing(b).yaw - bearing(a).yaw)
 			);
-			expect(Math.abs(turn) + Math.abs(bearing(b).pitch - bearing(a).pitch)).toBeLessThan(0.15);
+			expect(Math.abs(turn) + Math.abs(bearing(b).pitch - bearing(a).pitch)).toBeLessThan(
+				0.15
+			);
 		}
 	});
 

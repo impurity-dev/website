@@ -5,7 +5,7 @@
  * for the font so the text is not lit in a fallback that then jumps.
  */
 import { writable } from 'svelte/store';
-import { DisposableManager } from '$lib/engine/shared/disposable';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 
 export const ARRIVAL_STEPS = ['name', 'headline', 'ask', 'plain', 'soon', 'hack'] as const;
 export type ArrivalStep = (typeof ARRIVAL_STEPS)[number];

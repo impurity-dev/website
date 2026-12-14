@@ -101,7 +101,8 @@ export class Pump implements Actor<Message> {
 	receive = (ctx: Context<Message>, from: string, message: Message) => {
 		if (message.type === 'lease') return this.leased(ctx, message);
 		if (message.type === 'records') return this.fetchedRecords(message);
-		if (message.type === 'applied' || message.type === 'shipped') this.acked(ctx, from, message);
+		if (message.type === 'applied' || message.type === 'shipped')
+			this.acked(ctx, from, message);
 	};
 
 	private leased = (ctx: Context<Message>, m: Extract<Message, { type: 'lease' }>) => {

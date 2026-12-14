@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { Explorer, facing, type Response } from '$lib/kit/explore';
+import { Explorer, facing, type Response } from '#lib/kit/explore';
 import { LOOKS, SPOTS, STREET, type Spot } from './roam';
 import type { Fed } from './menu';
-import { ahead, BUOY, groundCells, wreckCells } from '$lib/visit/later/approach';
+import { ahead, BUOY, groundCells, wreckCells } from '#lib/visit/later/approach';
 import { LOOK_AT, standAt } from './stands';
 import { streetBlocks, ROAD, STREET_FRAME } from './street';
-import { Material } from '$lib/engine/voxels/town';
-import { seededRandom } from '$lib/test/random';
-import { Kind } from '$lib/engine/voxels/lattice';
-import { STATIONS } from '$lib/visit/later/approach';
+import { Material } from '#lib/engine/voxels/town';
+import { seededRandom } from '#lib/test/random';
+import { Kind } from '#lib/engine/voxels/lattice';
+import { STATIONS } from '#lib/visit/later/approach';
 
 /** The street, wandered: `hear` types a line and says what it did (nothing: not the street's). */
 const out = () => {
@@ -17,7 +17,9 @@ const out = () => {
 	street.start();
 	const hear = (line: string) => {
 		last = undefined;
-		return street.offer({ type: 'input', line }) ? (last as Response<Spot> | undefined) : undefined;
+		return street.offer({ type: 'input', line })
+			? (last as Response<Spot> | undefined)
+			: undefined;
 	};
 	return { street, hear };
 };

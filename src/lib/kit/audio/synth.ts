@@ -1,4 +1,4 @@
-import { DisposableManager } from '$lib/engine/shared/disposable';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 /**
  * Every sound on the site, made from oscillators and noise at run time. No recordings or
  * samples are used, so there is nothing to license or download.
@@ -165,7 +165,11 @@ export class Synth {
 
 		/** A huge hall's worth of echo: decaying noise as an impulse response. */
 		this.reverb = this.context.createConvolver();
-		this.tail = this.context.createBuffer(2, Math.floor(this.sampleRate * 4.5), this.sampleRate);
+		this.tail = this.context.createBuffer(
+			2,
+			Math.floor(this.sampleRate * 4.5),
+			this.sampleRate
+		);
 		for (let channel = 0; channel < 2; channel++) {
 			const data = this.tail.getChannelData(channel);
 			for (let i = 0; i < data.length; i++)
@@ -371,7 +375,16 @@ export class Synth {
 		into?: AudioNode;
 		wet?: number;
 	}) => {
-		const { at, type = 'sine', from, to, length, level, attack = 0.005, into = this.effects } = o;
+		const {
+			at,
+			type = 'sine',
+			from,
+			to,
+			length,
+			level,
+			attack = 0.005,
+			into = this.effects
+		} = o;
 		const envelope = this.context.createGain();
 		envelope.gain.setValueAtTime(0.0001, at);
 		envelope.gain.exponentialRampToValueAtTime(level, at + attack);
@@ -484,7 +497,15 @@ export class Synth {
 		}
 
 		// the beam firing: a quick low zap dropping into the hum
-		this.tone({ at, type: 'square', from: 720, to: 110, length: 0.14, attack: 0.002, level: 0.07 });
+		this.tone({
+			at,
+			type: 'square',
+			from: 720,
+			to: 110,
+			length: 0.14,
+			attack: 0.002,
+			level: 0.07
+		});
 		this.burst({ at, band: 'bandpass', from: 2400, to: 300, q: 4, length: 0.12, level: 0.12 });
 	};
 
@@ -577,7 +598,8 @@ export class Synth {
 			const { what, at: after, ...rest } = cue;
 			if (what === 'tone')
 				this.tone({ ...(rest as Parameters<typeof this.tone>[0]), at: at + after, into });
-			else this.burst({ ...(rest as Parameters<typeof this.burst>[0]), at: at + after, into });
+			else
+				this.burst({ ...(rest as Parameters<typeof this.burst>[0]), at: at + after, into });
 		}
 		return {
 			/** Fade what is left of it, quickly, because the trip was cut short. */
@@ -599,8 +621,20 @@ export class Synth {
 			case 'msgIn':
 				// a call buzzing in: two rings of a harsh double tone over a burst of static, then it connects
 				[0, 0.13].forEach((t) => {
-					this.tone({ at: at + t, type: 'square', from: 1480, length: 0.09, level: 0.05 });
-					this.tone({ at: at + t, type: 'square', from: 1318, length: 0.09, level: 0.05 });
+					this.tone({
+						at: at + t,
+						type: 'square',
+						from: 1480,
+						length: 0.09,
+						level: 0.05
+					});
+					this.tone({
+						at: at + t,
+						type: 'square',
+						from: 1318,
+						length: 0.09,
+						level: 0.05
+					});
 				});
 				this.burst({ at, band: 'bandpass', from: 3000, q: 0.8, length: 0.3, level: 0.12 });
 				this.tone({
@@ -615,11 +649,26 @@ export class Synth {
 			case 'msgOut':
 				// hung up: a quick falling click and a swipe of noise
 				this.tone({ at, type: 'square', from: 1100, to: 330, length: 0.08, level: 0.05 });
-				this.burst({ at, band: 'bandpass', from: 5000, to: 400, q: 1, length: 0.3, level: 0.14 });
+				this.burst({
+					at,
+					band: 'bandpass',
+					from: 5000,
+					to: 400,
+					q: 1,
+					length: 0.3,
+					level: 0.14
+				});
 				break;
 			case 'blip': {
 				const f = 220 * voice * (1 + Math.floor(this.random() * 4) * 0.06);
-				this.tone({ at, type: 'square', from: f, to: f * 0.95, length: 0.045, level: 0.04 });
+				this.tone({
+					at,
+					type: 'square',
+					from: f,
+					to: f * 0.95,
+					length: 0.045,
+					level: 0.04
+				});
 				this.burst({ at, band: 'bandpass', from: f * 6, q: 6, length: 0.035, level: 0.12 });
 				break;
 			}
@@ -675,7 +724,15 @@ export class Synth {
 				break;
 			case 'arrive':
 				this.tone({ at, from: 110, to: 34, length: 1.4, level: 0.5, wet: 0.5 });
-				this.burst({ at, band: 'lowpass', from: 900, to: 80, length: 0.9, level: 0.25, wet: 0.7 });
+				this.burst({
+					at,
+					band: 'lowpass',
+					from: 900,
+					to: 80,
+					length: 0.9,
+					level: 0.25,
+					wet: 0.7
+				});
 				break;
 			case 'step':
 				// a foot on a deck: a dull tick and a little weight
@@ -690,7 +747,15 @@ export class Synth {
 				this.tone({ at, from: 100, to: 58, length: 0.07, level: 0.07 });
 				break;
 			case 'reach':
-				this.tone({ at, from: 220, to: 440, length: 0.45, level: 0.18, attack: 0.18, wet: 0.8 });
+				this.tone({
+					at,
+					from: 220,
+					to: 440,
+					length: 0.45,
+					level: 0.18,
+					attack: 0.18,
+					wet: 0.8
+				});
 				break;
 			case 'stirring':
 				this.tone({
@@ -731,22 +796,68 @@ export class Synth {
 					attack: 0.7,
 					level: 0.16
 				});
-				this.burst({ at, band: 'bandpass', from: 2600, to: 500, q: 3, length: 1.2, level: 0.25 });
+				this.burst({
+					at,
+					band: 'bandpass',
+					from: 2600,
+					to: 500,
+					q: 3,
+					length: 1.2,
+					level: 0.25
+				});
 				break;
 			case 'evaded':
 				[69, 76, 81].forEach((n, i) =>
-					this.tone({ at: at + i * 0.09, from: pitch(n), length: 0.6, level: 0.12, wet: 0.8 })
+					this.tone({
+						at: at + i * 0.09,
+						from: pitch(n),
+						length: 0.6,
+						level: 0.12,
+						wet: 0.8
+					})
 				);
 				break;
 			case 'seen':
-				this.tone({ at, type: 'square', from: 180, to: 40, length: 0.8, level: 0.35, wet: 0.5 });
-				this.burst({ at, band: 'bandpass', from: 3200, to: 400, q: 2, length: 0.55, level: 0.5 });
+				this.tone({
+					at,
+					type: 'square',
+					from: 180,
+					to: 40,
+					length: 0.8,
+					level: 0.35,
+					wet: 0.5
+				});
+				this.burst({
+					at,
+					band: 'bandpass',
+					from: 3200,
+					to: 400,
+					q: 2,
+					length: 0.55,
+					level: 0.5
+				});
 				break;
 			case 'traced':
 				// the flat line, over something enormous
 				this.tone({ at, from: 988, length: 3.2, attack: 0.02, level: 0.11 });
-				this.tone({ at, type: 'sawtooth', from: 46, to: 28, length: 3.4, level: 0.6, wet: 0.8 });
-				this.burst({ at, band: 'lowpass', from: 2000, to: 60, length: 2.2, level: 0.4, wet: 0.8 });
+				this.tone({
+					at,
+					type: 'sawtooth',
+					from: 46,
+					to: 28,
+					length: 3.4,
+					level: 0.6,
+					wet: 0.8
+				});
+				this.burst({
+					at,
+					band: 'lowpass',
+					from: 2000,
+					to: 60,
+					length: 2.2,
+					level: 0.4,
+					wet: 0.8
+				});
 				break;
 			case 'scan':
 				this.laser(at);
@@ -833,13 +944,39 @@ export class Synth {
 						attack: 0.002,
 						level: 0.07
 					});
-					this.tone({ at: at + after, from: 2350, length: 0.09, attack: 0.002, level: 0.1 });
+					this.tone({
+						at: at + after,
+						from: 2350,
+						length: 0.09,
+						attack: 0.002,
+						level: 0.1
+					});
 				}
 				// then the lock: its bolt thrown back, the buzz of the solenoid holding, and the catch
-				this.burst({ at: at + 0.34, band: 'bandpass', from: 1500, q: 2, length: 0.05, level: 0.5 });
+				this.burst({
+					at: at + 0.34,
+					band: 'bandpass',
+					from: 1500,
+					q: 2,
+					length: 0.05,
+					level: 0.5
+				});
 				this.tone({ at: at + 0.34, from: 160, to: 60, length: 0.12, level: 0.4 });
-				this.tone({ at: at + 0.38, type: 'sawtooth', from: 100, length: 0.55, level: 0.09 });
-				this.burst({ at: at + 0.95, band: 'bandpass', from: 900, q: 2, length: 0.07, level: 0.3 });
+				this.tone({
+					at: at + 0.38,
+					type: 'sawtooth',
+					from: 100,
+					length: 0.55,
+					level: 0.09
+				});
+				this.burst({
+					at: at + 0.95,
+					band: 'bandpass',
+					from: 900,
+					q: 2,
+					length: 0.07,
+					level: 0.3
+				});
 				break;
 			case 'coin':
 				// three or four tokens, each a bright clink and a ring, tumbling into the tray
@@ -871,12 +1008,26 @@ export class Synth {
 					attack: 0.1,
 					level: 0.09
 				});
-				this.tone({ at: at + 1.15, type: 'square', from: 420, to: 180, length: 0.5, level: 0.04 });
+				this.tone({
+					at: at + 1.15,
+					type: 'square',
+					from: 420,
+					to: 180,
+					length: 0.5,
+					level: 0.04
+				});
 				break;
 			case 'grab':
 				// the jaws shut, and up it comes
 				this.burst({ at, band: 'bandpass', from: 2200, q: 3, length: 0.06, level: 0.25 });
-				this.tone({ at: at + 0.1, type: 'square', from: 180, to: 460, length: 0.6, level: 0.04 });
+				this.tone({
+					at: at + 0.1,
+					type: 'square',
+					from: 180,
+					to: 460,
+					length: 0.6,
+					level: 0.04
+				});
 				break;
 			case 'bell':
 				// a counter bell: two inharmonic partials ringing on
@@ -898,7 +1049,13 @@ export class Synth {
 						length: 0.03,
 						level: 0.12
 					});
-				this.burst({ at: at + 0.45, band: 'highpass', from: 2500, length: 0.12, level: 0.14 });
+				this.burst({
+					at: at + 0.45,
+					band: 'highpass',
+					from: 2500,
+					length: 0.12,
+					level: 0.14
+				});
 				break;
 			case 'cleared':
 				// up a bright major arpeggio, as a cabinet does for a new high score
@@ -942,7 +1099,14 @@ export class Synth {
 				this.burst({ at, band: 'lowpass', from: 400, length: 0.03, level: 0.08 });
 				break;
 			case 'hum':
-				this.tone({ at, type: 'sawtooth', from: 98, length: 1.6, attack: 0.4, level: 0.035 });
+				this.tone({
+					at,
+					type: 'sawtooth',
+					from: 98,
+					length: 1.6,
+					attack: 0.4,
+					level: 0.035
+				});
 				this.tone({ at, type: 'sine', from: 196, length: 1.6, attack: 0.4, level: 0.03 });
 				break;
 			case 'noticed':
@@ -958,7 +1122,15 @@ export class Synth {
 				);
 				break;
 			case 'drag':
-				this.tone({ at, type: 'sine', from: 330, to: 55, length: 1.3, level: 0.3, wet: 0.7 });
+				this.tone({
+					at,
+					type: 'sine',
+					from: 330,
+					to: 55,
+					length: 1.3,
+					level: 0.3,
+					wet: 0.7
+				});
 				this.burst({
 					at,
 					band: 'lowpass',
@@ -1021,10 +1193,25 @@ export class Synth {
 				// lub, then a softer dub a beat behind it
 				this.tone({ at, type: 'sine', from: 62, to: 44, length: 0.16, level: 0.32 });
 				this.burst({ at, band: 'lowpass', from: 160, length: 0.06, level: 0.12 });
-				this.tone({ at: at + 0.2, type: 'sine', from: 56, to: 40, length: 0.14, level: 0.22 });
+				this.tone({
+					at: at + 0.2,
+					type: 'sine',
+					from: 56,
+					to: 40,
+					length: 0.14,
+					level: 0.22
+				});
 				break;
 			case 'thunder':
-				this.burst({ at, band: 'bandpass', from: 700, to: 150, q: 0.7, length: 0.5, level: 0.3 });
+				this.burst({
+					at,
+					band: 'bandpass',
+					from: 700,
+					to: 150,
+					q: 0.7,
+					length: 0.5,
+					level: 0.3
+				});
 				// the roll: swells that come and go, each lower and weaker
 				[
 					[0.1, 190, 0.55],
@@ -1042,7 +1229,14 @@ export class Synth {
 						wet: 0.7
 					})
 				);
-				this.tone({ at: at + 0.15, type: 'sine', from: 48, to: 30, length: 2.4, level: 0.2 });
+				this.tone({
+					at: at + 0.15,
+					type: 'sine',
+					from: 48,
+					to: 30,
+					length: 2.4,
+					level: 0.2
+				});
 				break;
 			case 'lurk':
 				this.burst({
@@ -1056,7 +1250,15 @@ export class Synth {
 					level: 0.22,
 					wet: 0.8
 				});
-				this.tone({ at, type: 'sine', from: 54, to: 38, length: 2.2, attack: 0.7, level: 0.2 });
+				this.tone({
+					at,
+					type: 'sine',
+					from: 54,
+					to: 38,
+					length: 2.2,
+					attack: 0.7,
+					level: 0.2
+				});
 				// the clicks, slowing as they go
 				for (const after of [1.45, 1.53, 1.62, 1.74, 1.9, 2.12])
 					this.burst({
@@ -1071,7 +1273,14 @@ export class Synth {
 				break;
 			case 'crack':
 				this.burst({ at, band: 'highpass', from: 3000, length: 0.07, level: 0.9 });
-				this.tone({ at: at + 0.02, type: 'square', from: 140, to: 50, length: 0.35, level: 0.25 });
+				this.tone({
+					at: at + 0.02,
+					type: 'square',
+					from: 140,
+					to: 50,
+					length: 0.35,
+					level: 0.25
+				});
 				this.burst({
 					at: at + 0.12,
 					band: 'bandpass',
@@ -1086,7 +1295,14 @@ export class Synth {
 			case 'chime':
 				// an original two-note chime, then the doors' hiss
 				this.tone({ at, type: 'sine', from: 1046.5, length: 0.9, level: 0.09, wet: 0.6 });
-				this.tone({ at: at + 0.45, type: 'sine', from: 784, length: 1.3, level: 0.09, wet: 0.6 });
+				this.tone({
+					at: at + 0.45,
+					type: 'sine',
+					from: 784,
+					length: 1.3,
+					level: 0.09,
+					wet: 0.6
+				});
 				this.burst({
 					at: at + 0.3,
 					band: 'highpass',

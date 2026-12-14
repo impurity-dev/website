@@ -6,9 +6,9 @@
   world to lay it on, held up it is a panel in the middle.
 -->
 <script lang="ts">
-	import { BUTLER } from '$lib/kit/butler';
-	import { ButlerIcon } from '$lib/kit/butler/ui';
-	import { MenuItems, type MenuProps } from '$lib/kit/menu/ui';
+	import { BUTLER } from '#lib/kit/butler';
+	import { ButlerIcon } from '#lib/kit/butler/ui';
+	import { MenuItems, type MenuProps } from '#lib/kit/menu/ui';
 	import type { FeedEntry, WristPage, WristSnapshot } from './deck';
 
 	type Props = MenuProps & {
@@ -68,7 +68,11 @@
 				<b>{BUTLER.name}</b>
 				<nav>
 					{#each ['talk', 'menu'] as const as page (page)}
-						<button type="button" aria-pressed={deck.state === page} onclick={() => onlook(page)}>
+						<button
+							type="button"
+							aria-pressed={deck.state === page}
+							onclick={() => onlook(page)}
+						>
 							{page}
 						</button>
 					{/each}
@@ -100,7 +104,9 @@
 				aria-label="look at your wrist deck"
 				onclick={() => onlook('talk')}
 			>
-				<span class="bar"><ButlerIcon {overrun} size="1.6rem" /><b>{BUTLER.name}</b><i></i></span>
+				<span class="bar"
+					><ButlerIcon {overrun} size="1.6rem" /><b>{BUTLER.name}</b><i></i></span
+				>
 				<span class="feed">
 					{#each shown as line, i (i)}
 						{@render entry(line)}

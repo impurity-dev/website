@@ -5,17 +5,17 @@
  * tunnel.
  */
 import type { SceneContext } from '@babylonjs/lite';
-import type { Rgb } from '$lib/content/locations';
-import { Beam } from '$lib/engine/effects/beam';
-import type { Spot } from '$lib/engine/effects/spotlights';
-import type { View } from '$lib/engine/scene/framing';
-import { patrolAround, type Realm } from '$lib/engine/scene/realm';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
-import { DisposableManager } from '$lib/engine/shared/disposable';
-import type { WatcherSnapshot } from '$lib/kit/watcher';
-import { DroneFlock, WatcherEye } from '$lib/kit/watcher/world';
-import { sweepBeam } from '$lib/visit/city/ambush';
-import { exposure } from '$lib/visit/city/realm';
+import type { Rgb } from '#lib/content/locations';
+import { Beam } from '#lib/engine/effects/beam';
+import type { Spot } from '#lib/engine/effects/spotlights';
+import type { View } from '#lib/engine/scene/framing';
+import { patrolAround, type Realm } from '#lib/engine/scene/realm';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { WatcherSnapshot } from '#lib/kit/watcher';
+import { DroneFlock, WatcherEye } from '#lib/kit/watcher/world';
+import { sweepBeam } from '#lib/visit/city/ambush';
+import { exposure } from '#lib/visit/city/realm';
 
 const EYE_LIGHT: Rgb = [1, 0.07, 0.06];
 const scaleRgb = ([r, g, b]: Rgb, k: number): Rgb => [r * k, g * k, b * k];
@@ -90,7 +90,13 @@ export class Hunt {
 					: 0.6
 				: undefined;
 		const spots: Spot[] = beam
-			? [{ at: beam.tip, radius: beam.radius * 1.7, colour: scaleRgb(EYE_LIGHT, beam.power * 1.6) }]
+			? [
+					{
+						at: beam.tip,
+						radius: beam.radius * 1.7,
+						colour: scaleRgb(EYE_LIGHT, beam.power * 1.6)
+					}
+				]
 			: [{ at: [0, 0, 0], radius: 0, colour: [0, 0, 0] }];
 		const patrol = realm.patrol ?? patrolAround(realm.rig(0));
 		const air = realm.air?.bind(realm);

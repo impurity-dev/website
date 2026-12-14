@@ -18,11 +18,11 @@ Owner, 2026-12-10: the break-in's music should be **drum and bass, a hacking tra
   Music is synthesised, no samples: `kit/audio/` (`groove.ts` the beat engine, `jukebox.ts` the
   `Track` shape, `score.ts`, `mood.ts` mood from the watcher snapshot, `theme.ts`, `synth.ts`).
 - Add a `Track` (`jukebox.ts`) or a dedicated groove for the break-in:
-  - tempo 172 to 176 bpm (`tempo`), kick on sixteenths `[0, 10]`, snare `[4, 12]` (two-step), hats
-    `sixteenths` with a ghost snare at `[7, 15]`;
-  - bass `rolling` (a sub sine plus a mid reese: two detuned saws through a low-pass), a minor
-    chord loop from `CHORDS`;
-  - a stab or Morse line (`morse`) spelling a word from the visitor's alias, in the open hats.
+    - tempo 172 to 176 bpm (`tempo`), kick on sixteenths `[0, 10]`, snare `[4, 12]` (two-step), hats
+      `sixteenths` with a ghost snare at `[7, 15]`;
+    - bass `rolling` (a sub sine plus a mid reese: two detuned saws through a low-pass), a minor
+      chord loop from `CHORDS`;
+    - a stab or Morse line (`morse`) spelling a word from the visitor's alias, in the open hats.
 - Phases follow the break-in's machine: the scan builds (filter opens, hats only), the dive drops
   the full groove, the calm-to-angry turn adds distortion. Mood goes through `SoundMood`, never by
   calling the audio from the breach screen: the screen publishes events, sound reads them.

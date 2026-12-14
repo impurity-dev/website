@@ -4,8 +4,8 @@
  * `LEAVE_MS`, does what was chosen. Under reduced motion it does it at once.
  */
 import { writable } from 'svelte/store';
-import { Machine } from '$lib/core/machine';
-import { DisposableManager } from '$lib/engine/shared/disposable';
+import { Machine } from '#lib/core/machine';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 import type { CardName } from './cards';
 import type { DissolvePlan } from './dissolve';
 

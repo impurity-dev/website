@@ -4,7 +4,7 @@ import {
 	type ShaderMaterial,
 	type ShaderUniformDecl
 } from '@babylonjs/lite';
-import type { Rgb } from '$lib/content/locations';
+import type { Rgb } from '#lib/content/locations';
 
 /** What the gates are throwing onto the water and the steps before them. */
 export type DoorLight = {

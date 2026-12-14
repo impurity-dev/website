@@ -2,13 +2,13 @@
 	import '@fontsource/jetbrains-mono/400.css';
 	import '@fontsource/jetbrains-mono/700.css';
 	import { resolve } from '$app/paths';
-	import type { Resume } from '$lib/content/resume';
+	import type { Resume } from '#lib/content/resume';
 	import { goto } from '$app/navigation';
-	import { jobSlugs, slug } from '$lib/content/fs';
-	import { HexField } from '$lib/kit/hexfield/ui';
-	import { loadTheme, pagePalette } from '$lib/kit/shell';
-	import { Cluster } from '$lib/sims/platform/ui';
-	import { Pipeline } from '$lib/sims/pipeline/ui';
+	import { jobSlugs, slug } from '#lib/content/fs';
+	import { HexField } from '#lib/kit/hexfield/ui';
+	import { loadTheme, pagePalette } from '#lib/kit/shell';
+	import { Cluster } from '#lib/sims/platform/ui';
+	import { Pipeline } from '#lib/sims/pipeline/ui';
 	import ResumeTerminal from './ResumeTerminal.svelte';
 	import { Lab, LABS } from './lab';
 
@@ -126,9 +126,10 @@
 			<p class="cmd">./lab.sim --break-me</p>
 			<h2>Break a distributed system</h2>
 			<p class="lead">
-				Two live models of the kind of system I build. Crash nodes, split the network, duplicate
-				messages or ship something broken, then watch what happens to the data, consistency,
-				throughput and recovery time, with the safety promises checked as you go.
+				Two live models of the kind of system I build. Crash nodes, split the network,
+				duplicate messages or ship something broken, then watch what happens to the data,
+				consistency, throughput and recovery time, with the safety promises checked as you
+				go.
 			</p>
 			<div class="labs" role="tablist" aria-label="choose a simulation">
 				{#each LABS as one (one.id)}
@@ -261,7 +262,9 @@
 								{#each resume.education as entry (`${entry.degree} ${entry.school}`)}
 									<li>
 										<b>{entry.degree}</b>
-										<span>{joined(entry.focus, entry.school, entry.period)}</span>
+										<span
+											>{joined(entry.focus, entry.school, entry.period)}</span
+										>
 									</li>
 								{/each}
 							</ul>
@@ -272,7 +275,11 @@
 							<h3>Certifications</h3>
 							<ul>
 								{#each resume.certifications as entry (entry.name)}
-									<li><b>{entry.name}</b><span>{joined(entry.issuer, entry.year)}</span></li>
+									<li>
+										<b>{entry.name}</b><span
+											>{joined(entry.issuer, entry.year)}</span
+										>
+									</li>
 								{/each}
 							</ul>
 						</div>
@@ -309,7 +316,12 @@
 			<div class="calls">
 				{#each resume.contact as contact (contact.label)}
 					{#if contact.href}
-						<a class="solid" href={contact.href} target="_blank" rel="noopener noreferrer">
+						<a
+							class="solid"
+							href={contact.href}
+							target="_blank"
+							rel="noopener noreferrer"
+						>
 							{contact.value} ↗
 						</a>
 					{:else}

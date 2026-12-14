@@ -1,5 +1,5 @@
 /** Who is where: the members of each group of machines, and the machines of each service. */
-import { MACHINES, type MachineId, type ServiceId, type Zone } from '$lib/sims/topology';
+import { MACHINES, type MachineId, type ServiceId, type Zone } from '#lib/sims/topology';
 
 export const idsOf = (service: ServiceId) =>
 	MACHINES.filter((m) => m.service === service).map((m) => m.id);

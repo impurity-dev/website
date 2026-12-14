@@ -10,7 +10,7 @@ import {
 	textWidth,
 	wrapText
 } from './font';
-import { hasGlyph } from '$lib/content/glyphs';
+import { hasGlyph } from '#lib/content/glyphs';
 
 describe('glyphs', () => {
 	it('covers letters, digits and common punctuation, case-insensitively', () => {
@@ -98,7 +98,8 @@ describe('layoutText', () => {
 describe('facingBasis', () => {
 	it('reads left-to-right for a viewer on the normal side (left-handed)', () => {
 		// Text facing -Z is read by a camera at -Z looking down +Z, whose right is +X.
-		const close = (a: number[], b: number[]) => a.forEach((v, i) => expect(v).toBeCloseTo(b[i]));
+		const close = (a: number[], b: number[]) =>
+			a.forEach((v, i) => expect(v).toBeCloseTo(b[i]));
 		close(facingBasis([0, 0, -1]).right, [1, 0, 0]);
 		close(facingBasis([1, 0, 0]).right, [0, 0, 1]);
 		expect(facingBasis([0, 0, -1]).up).toEqual([0, 1, 0]);

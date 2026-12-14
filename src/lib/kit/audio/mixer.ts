@@ -1,4 +1,4 @@
-import { DisposableManager } from '$lib/engine/shared/disposable';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 import { STEP } from './groove';
 
 /** How long the bass, pads and arpeggios take to swell back after a kick. */
@@ -193,7 +193,8 @@ export class Mixer {
 			const data = tail.getChannelData(channel);
 			const cut = Math.floor(data.length * 0.8);
 			for (let i = 0; i < data.length; i++) {
-				const shape = i < cut ? 1 - (0.5 * i) / cut : 0.5 * (1 - (i - cut) / (data.length - cut));
+				const shape =
+					i < cut ? 1 - (0.5 * i) / cut : 0.5 * (1 - (i - cut) / (data.length - cut));
 				data[i] = (random() * 2 - 1) * shape;
 			}
 		}

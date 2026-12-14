@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Pose } from '$lib/engine/cameras/director';
+import type { Pose } from '#lib/engine/cameras/director';
 import { Head } from './head';
 
 const rest: Pose = { position: [0, 6, 0], target: [0, 6, 10] };

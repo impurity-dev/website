@@ -18,7 +18,9 @@ describe('the street’s ground in the one world', () => {
 		// far out along the line, inside the corridor; off to the side of it, not
 		expect(fromSite(STREET_SITE, ...at(lane.along, 1200))).toBeLessThan(0);
 		expect(fromSite(STREET_SITE, ...at(lane.along + lane.half - 5, 900))).toBeLessThan(0);
-		expect(fromSite(STREET_SITE, ...at(lane.along + lane.half + 200, 1200))).toBeGreaterThan(150);
+		expect(fromSite(STREET_SITE, ...at(lane.along + lane.half + 200, 1200))).toBeGreaterThan(
+			150
+		);
 		// and past its far end, nothing taken
 		expect(fromSite(STREET_SITE, ...at(lane.along, lane.to + 300))).toBeGreaterThan(250);
 	});

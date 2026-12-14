@@ -4,7 +4,7 @@
  * thrown back by a hit. Pure: a name and a time in, a movement of each arm out. The arms' acts
  * are a machine (`ArmActor`), as the head's gestures are (`engine/cameras/gesture.ts`).
  */
-import { Machine, type StateDef } from '$lib/core/machine';
+import { Machine, type StateDef } from '#lib/core/machine';
 import type { Vec3Tuple } from '../shared/math';
 
 export const ARM_ACTS = [
@@ -98,7 +98,9 @@ export const sample = (name: ArmActName, t: number, reduced = false): ActMove =>
 	if (t < 0 || t >= ARM_LASTS[name]) return STILL;
 	const u = t / ARM_LASTS[name];
 	const move = raw(name, u);
-	return reduced ? { left: scaled(move.left, REDUCED), right: scaled(move.right, REDUCED) } : move;
+	return reduced
+		? { left: scaled(move.left, REDUCED), right: scaled(move.right, REDUCED) }
+		: move;
 };
 
 const raw = (name: ArmActName, u: number): ActMove => {
@@ -201,7 +203,10 @@ const raw = (name: ArmActName, u: number): ActMove => {
 					turn: [-0.3 * plant, -0.6 * plant],
 					flex: 0.9 * plant
 				}),
-				left: arm({ shift: [-0.12 * plant, 0.1 * plant, -0.05 * plant], turn: [-0.5 * plant, 0] })
+				left: arm({
+					shift: [-0.12 * plant, 0.1 * plant, -0.05 * plant],
+					turn: [-0.5 * plant, 0]
+				})
 			};
 		}
 		// both swung up and out, then forward to land
@@ -359,7 +364,10 @@ export class ArmActor {
 		const state = this.machine.state;
 		if (state !== 'fire' && state !== 'spray') return false;
 		const shots = state === 'fire' ? [SHOT_AT] : SPRAY_SHOTS;
-		const [a, b] = [(this.time - dt * this.speed) / ARM_LASTS[state], this.time / ARM_LASTS[state]];
+		const [a, b] = [
+			(this.time - dt * this.speed) / ARM_LASTS[state],
+			this.time / ARM_LASTS[state]
+		];
 		return shots.some((at) => a < at && b >= at);
 	};
 }

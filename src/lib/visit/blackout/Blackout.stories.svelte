@@ -2,7 +2,7 @@
 	import { defineMeta } from '@storybook/sveltekit';
 	import Blackout from './Blackout.svelte';
 	import { blackout } from './game';
-	import type { RewardId } from '$lib/kit/rewards';
+	import type { RewardId } from '#lib/kit/rewards';
 
 	const ALL: RewardId[] = ['objective', 'lens', 'map', 'kit', 'line'];
 

@@ -47,7 +47,11 @@ describe('the audit', () => {
 	it('notices a counter that holds less than was acknowledged', () => {
 		const city = quiet(36);
 		expect(lostCounts(city)).toEqual([]);
-		city.env.audit.record('extra', 'count:hot', { kind: 'increment', node: 'x', by: 1_000_000 });
+		city.env.audit.record('extra', 'count:hot', {
+			kind: 'increment',
+			node: 'x',
+			by: 1_000_000
+		});
 		expect(lostCounts(city)).toHaveLength(1);
 	});
 

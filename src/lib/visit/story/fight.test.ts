@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { quicknessOf, TIGHTER } from '$lib/visit/street';
+import { quicknessOf, TIGHTER } from '#lib/visit/street';
 import { Fight, FIGHT_SECONDS, type FightSpec } from './fight';
 
 const SPEC: FightSpec = { kind: 'pounce', at: 2, coming: 'one leaps.' };

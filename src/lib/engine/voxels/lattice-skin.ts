@@ -15,7 +15,7 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import type { Rgb } from '$lib/content/locations';
+import type { Rgb } from '#lib/content/locations';
 import { applyBuild, buildUniforms, type BuildShape } from '../effects/build';
 import { applyTurn, turnUniforms, type Turn } from '../effects/turn';
 import { applySpots, spotUniforms, type Spot } from '../effects/spotlights';
@@ -96,7 +96,9 @@ export class LatticeSkin {
 			attributes: ['position', 'normal'],
 			storageBuffers: [
 				...(states ? [{ name: 'podState', type: 'array<vec4<f32>>' } as const] : []),
-				...(shader === 'town' ? [{ name: 'lampLights', type: 'array<vec4<f32>>' } as const] : [])
+				...(shader === 'town'
+					? [{ name: 'lampLights', type: 'array<vec4<f32>>' } as const]
+					: [])
 			],
 			uniforms: [
 				'view',
@@ -211,7 +213,8 @@ export class LatticeSkin {
 
 	/** What each thing is doing, a vec4 each (see `pods.fragment.wgsl`). */
 	setStates = (states: Float32Array) => {
-		if (this.engine && this.stateBuffer) updateStorageBuffer(this.engine, this.stateBuffer, states);
+		if (this.engine && this.stateBuffer)
+			updateStorageBuffer(this.engine, this.stateBuffer, states);
 	};
 
 	/** Its own lamps this frame, and how much of the night's light it gives up for them. */

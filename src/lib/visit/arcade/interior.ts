@@ -7,8 +7,8 @@
  *
  * Pure: cubes out, in the room's own units (the floor at 0).
  */
-import { dressed, type Person } from '$lib/engine/voxels/person';
-import { Blocks, Material, type Block, type MaterialId } from '$lib/engine/voxels/town';
+import { dressed, type Person } from '#lib/engine/voxels/person';
+import { Blocks, Material, type Block, type MaterialId } from '#lib/engine/voxels/town';
 import { CABINETS, DOORS, ROOM, ROW_Z, WINDOW } from './room';
 
 const FINE = 0.75;
@@ -247,7 +247,12 @@ export const scores = (blocks: Blocks) => {
 		for (let y = 2; y < 12; y += FINE) {
 			const edge = z < 20.8 || z > 33.2 || y < 2.8 || y > 11.2;
 			const row = Math.round(y / FINE) % 2 === 0;
-			put(ROOM.left + FINE / 2, y, z, edge ? Material.Neon : row ? Material.Cool : Material.Glass);
+			put(
+				ROOM.left + FINE / 2,
+				y,
+				z,
+				edge ? Material.Neon : row ? Material.Cool : Material.Glass
+			);
 		}
 };
 

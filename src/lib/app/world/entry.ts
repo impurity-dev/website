@@ -1,33 +1,33 @@
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import type { Mood } from '$lib/engine/effects/turn';
-import type { Step } from '$lib/engine/scene/realm';
-import type { GestureName } from '$lib/engine/cameras/gesture';
-import { HUB_ID } from '$lib/content/locations';
-import { realmOf } from '$lib/content/fs';
-import { logger } from '$lib/core/logging';
-import { breathe } from '$lib/core/time';
-import { Machine } from '$lib/core/machine';
-import type { WatcherSnapshot } from '$lib/kit/watcher';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Mood } from '#lib/engine/effects/turn';
+import type { Step } from '#lib/engine/scene/realm';
+import type { GestureName } from '#lib/engine/cameras/gesture';
+import { HUB_ID } from '#lib/content/locations';
+import { realmOf } from '#lib/content/fs';
+import { logger } from '#lib/core/logging';
+import { breathe } from '#lib/core/time';
+import { Machine } from '#lib/core/machine';
+import type { WatcherSnapshot } from '#lib/kit/watcher';
 import { Controller, type ControllerProps } from './controller';
-import { CameraController } from '$lib/engine/cameras/controller';
-import { watchPointer } from '$lib/engine/scene/pointer';
-import type { ScreenPoint } from '$lib/engine/scene/framing';
-import type { Aim } from '$lib/kit/shell';
-import { RenderingManager } from '$lib/engine/scene/rendering';
+import { CameraController } from '#lib/engine/cameras/controller';
+import { watchPointer } from '#lib/engine/scene/pointer';
+import type { ScreenPoint } from '#lib/engine/scene/framing';
+import type { Aim } from '#lib/kit/shell';
+import { RenderingManager } from '#lib/engine/scene/rendering';
 import {
 	createAboutRealm,
 	createContactRealm,
 	createExperienceRealm,
 	createProjectsRealm,
 	createSkillsRealm
-} from '$lib/visit/city/places/world';
-import { CityRealm } from '$lib/visit/city/realm/world';
-import { arcadeFrame, StreetSet } from '$lib/visit/street/world';
-import { applyTheme, type Realm } from '$lib/engine/scene/realm';
-import { createSafehouseRealm } from '$lib/visit/later/world';
-import { ArcadeSet } from '$lib/visit/arcade/world';
-import { bearing, towards } from '$lib/engine/cameras/head';
-import { worldToScreen } from '$lib/engine/scene/framing';
+} from '#lib/visit/city/places/world';
+import { CityRealm } from '#lib/visit/city/realm/world';
+import { arcadeFrame, StreetSet } from '#lib/visit/street/world';
+import { applyTheme, type Realm } from '#lib/engine/scene/realm';
+import { createSafehouseRealm } from '#lib/visit/later/world';
+import { ArcadeSet } from '#lib/visit/arcade/world';
+import { bearing, towards } from '#lib/engine/cameras/head';
+import { worldToScreen } from '#lib/engine/scene/framing';
 import { glanceAt, GLANCE_BACK, MOMENT_HELD, POUNCE_HELD } from './glance';
 import { easeFov, fovFor } from './rush';
 import { lostOf } from './danger';
@@ -40,17 +40,17 @@ import {
 	WRECK,
 	type Husk,
 	type Regard
-} from '$lib/visit/street';
-import { TUTORIAL } from '$lib/visit/story';
-import type { Pose } from '$lib/engine/cameras/director';
-import { BASE_FOV, INTERCEPT } from '$lib/engine/scene/transition';
-import { ViewBody, type DeckPower } from '$lib/engine/viewmodel/body';
-import type { ArmActName } from '$lib/engine/viewmodel/acts';
+} from '#lib/visit/street';
+import { TUTORIAL } from '#lib/visit/story';
+import type { Pose } from '#lib/engine/cameras/director';
+import { BASE_FOV, INTERCEPT } from '#lib/engine/scene/transition';
+import { ViewBody, type DeckPower } from '#lib/engine/viewmodel/body';
+import type { ArmActName } from '#lib/engine/viewmodel/acts';
 import { ARM_DEEDS } from './cues';
-import { ontoCorners } from '$lib/engine/viewmodel/pose';
-import { avatar } from '$lib/visit/city/realm';
-import { services } from '$lib/kit/watcher';
-import { INTRO, introSnapshot, sampleIntro, type IntroFrame } from '$lib/visit/city/realm/world';
+import { ontoCorners } from '#lib/engine/viewmodel/pose';
+import { avatar } from '#lib/visit/city/realm';
+import { services } from '#lib/kit/watcher';
+import { INTRO, introSnapshot, sampleIntro, type IntroFrame } from '#lib/visit/city/realm/world';
 import { Builder } from './builder';
 import { Head } from './head';
 import { Hunt } from './hunt';
@@ -485,7 +485,8 @@ export class EntryController extends Controller {
 
 	/** The gate under a point on screen, when the hub is there to be clicked. */
 	private breachAt = (at: ScreenPoint) => {
-		if (!this.camera || this.arrival || this.jump || this.current !== this.hub) return undefined;
+		if (!this.camera || this.arrival || this.jump || this.current !== this.hub)
+			return undefined;
 		if (this.walker.standing) return undefined;
 		return this.hub!.pick(this.view(this.hub!.fov ?? BASE_FOV, true), at);
 	};
@@ -555,7 +556,9 @@ export class EntryController extends Controller {
 			// at a run the lens widens, and kicks wider through the air (never under less motion)
 			const base = this.current.fov ?? BASE_FOV;
 			const want =
-				this.walker.standing && !prefersLessMotion() ? fovFor(base, this.walker.rush) : base;
+				this.walker.standing && !prefersLessMotion()
+					? fovFor(base, this.walker.rush)
+					: base;
 			this.lens = this.lens === undefined ? want : easeFov(this.lens, want, wall);
 			this.camera.setFov(this.lens);
 		}
@@ -587,7 +590,8 @@ export class EntryController extends Controller {
 	/** A train going by the street is told of, once, as it comes near. */
 	private hearTrains = () => {
 		const train = this.street?.train;
-		const now = this.current === this.hub && train?.run === 'running' ? train.offset : undefined;
+		const now =
+			this.current === this.hub && train?.run === 'running' ? train.offset : undefined;
 		if (passBegins(this.trainWas, now))
 			this.events.emit('city.trainPassed', { from: -Math.sign(now!) });
 		this.trainWas = now;
@@ -675,13 +679,16 @@ export class EntryController extends Controller {
 			view: this.view(this.camera!.fov),
 			held: travelling ? undefined : this.head.held(),
 			sights: realm.sights?.(),
-			looking: !travelling && this.camera!.lookedAway && (!this.walker.standing || !!realm.safe),
+			looking:
+				!travelling && this.camera!.lookedAway && (!this.walker.standing || !!realm.safe),
 			regard: (key, strength) => realm.regard?.(key, strength),
 			aims:
 				travelling || realm !== this.hub
 					? []
 					: (this.offered ?? []).flatMap((word) =>
-							WAY_AIMS[word] ? [{ word, at: WAY_AIMS[word], tones: this.tones[word] }] : []
+							WAY_AIMS[word]
+								? [{ word, at: WAY_AIMS[word], tones: this.tones[word] }]
+								: []
 						),
 			shots: travelling || realm !== this.hub ? [] : (this.street?.shot() ?? []),
 			from: this.emitter,

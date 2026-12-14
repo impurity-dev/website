@@ -1,4 +1,4 @@
-import { DisposableManager } from '$lib/engine/shared/disposable';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 import { writable } from 'svelte/store';
 import { soundMood, type SoundMood } from './mood';
 import { chordSeconds, nextChord, strays } from './score';
@@ -27,7 +27,8 @@ const DEFAULTS: SoundSettings = { muted: false, volume: DEFAULT_VOLUME };
 const load = (): SoundSettings => {
 	try {
 		const saved = JSON.parse(globalThis.localStorage?.getItem(SOUND_KEY) ?? 'null');
-		if (typeof saved?.muted === 'boolean' && saved.volume >= 0 && saved.volume <= 1) return saved;
+		if (typeof saved?.muted === 'boolean' && saved.volume >= 0 && saved.volume <= 1)
+			return saved;
 	} catch {
 		// unreadable settings fall back to the defaults
 	}
@@ -153,7 +154,8 @@ export class SoundEngine {
 
 	setMood = (mood: SoundMood) => {
 		const { tension, heart, closeness } = this.mood;
-		if (mood.tension === tension && mood.heart === heart && mood.closeness === closeness) return;
+		if (mood.tension === tension && mood.heart === heart && mood.closeness === closeness)
+			return;
 		this.mood = mood;
 		this.synth?.setMood(mood);
 	};
@@ -291,7 +293,9 @@ export class SoundEngine {
 				this.pending = undefined;
 			}
 			const seconds =
-				this.scene === 'arcade' ? stepAfter(this.track, this.step) : stepSeconds(this.scene);
+				this.scene === 'arcade'
+					? stepAfter(this.track, this.step)
+					: stepSeconds(this.scene);
 			const breath =
 				!!this.pending &&
 				DREAD[this.pending.scene] > DREAD[this.scene] &&

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Blocks, Material } from '$lib/engine/voxels/town';
+import { Blocks, Material } from '#lib/engine/voxels/town';
 import { ALLEY, ALLEY_DOOR, ALLEY_LAMP, ALLEY_SHADE, alley } from './alley';
 import { FIXED_LIGHTS } from './lights';
 import { FLOOR, streetPoint } from './layout';
@@ -35,12 +35,16 @@ describe('the chase’s alley', () => {
 		const low = inside.filter((b) => b.at[1] < ALLEY.over);
 		expect(low.length).toBeGreaterThan(50);
 		for (const b of low)
-			expect(Math.abs(b.at[2] - ALLEY.s) - b.size / 2).toBeGreaterThanOrEqual(ALLEY.clear - 0.4);
+			expect(Math.abs(b.at[2] - ALLEY.s) - b.size / 2).toBeGreaterThanOrEqual(
+				ALLEY.clear - 0.4
+			);
 	});
 
 	it('has one failing lamp, and eyes in a dark doorway', () => {
 		const lamp = streetPoint(ALLEY_LAMP.s, ALLEY_LAMP.u, ALLEY_LAMP.y - 0.5);
-		const lit = FIXED_LIGHTS.filter((l) => Math.hypot(l.at[0] - lamp[0], l.at[2] - lamp[2]) < 2);
+		const lit = FIXED_LIGHTS.filter(
+			(l) => Math.hypot(l.at[0] - lamp[0], l.at[2] - lamp[2]) < 2
+		);
 		expect(lit).toHaveLength(1);
 		expect(lit[0].moves).toBe('stutter');
 		const eyes = blocks.filter((b) => b.material === Material.Watching);

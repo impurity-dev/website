@@ -7,14 +7,14 @@ import {
 	setThinInstances,
 	type Mesh
 } from '@babylonjs/lite';
-import { createFakeScene } from '$lib/test/lite-mock';
-import { seededRandom } from '$lib/test/random';
-import { undeclaredUniforms } from '$lib/test/shader-uniforms';
-import { ShaderManager } from '$lib/engine/shaders/manager';
+import { createFakeScene } from '#lib/test/lite-mock';
+import { seededRandom } from '#lib/test/random';
+import { undeclaredUniforms } from '#lib/test/shader-uniforms';
+import { ShaderManager } from '#lib/engine/shaders/manager';
 import { generateRainStreaks, RAIN, RainManager } from './rain';
 import { createStormState } from './storm';
 
-vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
 describe('generateRainStreaks', () => {
 	const options = { ...RAIN, count: 200 };

@@ -7,12 +7,12 @@
  * brought round to it. The town shader moves them, by the numbers here (`MOUTHS` and `GNASH`,
  * mirrored in `town.vertex.wgsl` and tested equal). Pure.
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { rng } from '$lib/engine/shared/rng';
-import { MAW } from '$lib/engine/voxels/maw';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { rng } from '#lib/engine/shared/rng';
+import { MAW } from '#lib/engine/voxels/maw';
 import { inWay } from './clearance';
 import { PAVED } from './layout';
-import { Blocks, Material } from '$lib/engine/voxels/town';
+import { Blocks, Material } from '#lib/engine/voxels/town';
 
 /** A mouth: its middle on the street's grid (`[u, y, s]`), the way it faces, and how wide. */
 export type Mouth = {
@@ -34,7 +34,12 @@ export const MOUTHS: readonly Mouth[] = [
 	// over the arcade’s doors, there when you turn round
 	{ at: [0, 22, 286], facing: [0, -0.4, -0.9], radius: 5, breaks: { beat: 'seen', after: 0.4 } },
 	// across the street, dead ahead
-	{ at: [0, 23, 246], facing: [0, -0.4, 0.9], radius: 6, breaks: { beat: 'chase1', after: 0.15 } },
+	{
+		at: [0, 23, 246],
+		facing: [0, -0.4, 0.9],
+		radius: 6,
+		breaks: { beat: 'chase1', after: 0.15 }
+	},
 	// over the street past the stall
 	{
 		at: [-3, 23, 60],
@@ -222,7 +227,10 @@ export const mouthBlocks = (blocks: Blocks, index: number) => {
 		forward: number,
 		cube: number,
 		material:
-			typeof Material.Gum | typeof Material.Tooth | typeof Material.Feeler | typeof Material.Eye,
+			| typeof Material.Gum
+			| typeof Material.Tooth
+			| typeof Material.Feeler
+			| typeof Material.Eye,
 		ring: number,
 		along: number,
 		chance = random()
@@ -285,7 +293,15 @@ export const mouthBlocks = (blocks: Blocks, index: number) => {
 	for (let i = 0; i < lumps; i++) {
 		const out = radius * (1.05 + random() * random() * 0.45);
 		const forward = (random() - 0.5) * (out - radius) * 0.9;
-		lay(random() * Math.PI * 2, out, forward, size * (random() < 0.2 ? 2 : 1), Material.Gum, 0, 1);
+		lay(
+			random() * Math.PI * 2,
+			out,
+			forward,
+			size * (random() < 0.2 ? 2 : 1),
+			Material.Gum,
+			0,
+			1
+		);
 	}
 	// eyes round the lip: each a ring of iris cubes round a slit, set flat on the mouth's face
 	const watch = rng(311 + index);
@@ -305,7 +321,10 @@ export const mouthBlocks = (blocks: Blocks, index: number) => {
 				const slit = i === 0 && Math.abs(j) <= half - 1;
 				// the lid: the outer ring dark, the iris lit, the slit black
 				if (!slit && d < half - 0.6) continue;
-				cubes.push({ p: middle.map((v, k) => v + (tangent[k] * i + radial[k] * j) * unit), slit });
+				cubes.push({
+					p: middle.map((v, k) => v + (tangent[k] * i + radial[k] * j) * unit),
+					slit
+				});
 			}
 		// a tentacle's tip eye droops no lower than the tentacle does, and no eye is let into a way,
 		// however its tentacle whips
@@ -316,12 +335,24 @@ export const mouthBlocks = (blocks: Blocks, index: number) => {
 					[-sweep, 0, sweep].some((ds) => inWay(x + du, y + dy, z + ds))
 				)
 			);
-		if (cubes.some(({ p }) => (along > 0 && p[1] < PAVED + FEELER_FLOOR) || near(p[0], p[1], p[2])))
+		if (
+			cubes.some(
+				({ p }) => (along > 0 && p[1] < PAVED + FEELER_FLOOR) || near(p[0], p[1], p[2])
+			)
+		)
 			return;
 		for (const { p, slit } of cubes) {
 			// which cube it is rides in the ring part of the seed: 0 the iris, 1 the slit; `along`
 			// is how far out on a tentacle (0 on the lip: still)
-			blocks.add(p[0], p[1], p[2], unit, Material.Eye, seedOf(index, slit ? 1 : 0, watch()), along);
+			blocks.add(
+				p[0],
+				p[1],
+				p[2],
+				unit,
+				Material.Eye,
+				seedOf(index, slit ? 1 : 0, watch()),
+				along
+			);
 		}
 	};
 	const phase = watch() * Math.PI * 2;

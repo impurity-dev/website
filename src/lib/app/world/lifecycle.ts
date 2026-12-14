@@ -1,4 +1,4 @@
-import { Machine } from '$lib/core/machine';
+import { Machine } from '#lib/core/machine';
 
 /** The 3D world's life: loading, up, given up, or gone. Nothing leaves `disposed`. */
 export type Lifecycle = 'loading' | 'ready' | 'failed' | 'disposed';

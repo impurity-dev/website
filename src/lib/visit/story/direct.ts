@@ -1,11 +1,11 @@
-import { EYE_ACTS } from '$lib/kit/stealth';
-import type { Listens, Sends } from '$lib/core/messaging/channels';
-import type { WorldCommands, WorldEvents } from '$lib/engine/messages';
-import { jeer, type WatcherCommands, type WatcherEvents } from '$lib/kit/watcher';
+import { EYE_ACTS } from '#lib/kit/stealth';
+import type { Listens, Sends } from '#lib/core/messaging/channels';
+import type { WorldCommands, WorldEvents } from '#lib/engine/messages';
+import { jeer, type WatcherCommands, type WatcherEvents } from '#lib/kit/watcher';
 import type { OpeningEvents, StoryEvents } from './messages';
-import { HUB_ID } from '$lib/content/locations';
+import { HUB_ID } from '#lib/content/locations';
 import type { Story } from './story';
-import type { Sight } from '$lib/kit/stealth';
+import type { Sight } from '#lib/kit/stealth';
 
 /** Signal lost to a mistimed move, and the least the opening will ever leave you. */
 const SCARE = { damage: 12, floor: 40 } as const;

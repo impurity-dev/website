@@ -5,9 +5,9 @@
  */
 import { BACK_INSETS, outward } from './entrance';
 import { QUARTER } from './quarter';
-import { rng } from '$lib/engine/shared/rng';
-import { Blocks, Material } from '$lib/engine/voxels/town';
-import { building as facade, styleOf, type Building, type Style } from '$lib/engine/voxels/facade';
+import { rng } from '#lib/engine/shared/rng';
+import { Blocks, Material } from '#lib/engine/voxels/town';
+import { building as facade, styleOf, type Building, type Style } from '#lib/engine/voxels/facade';
 
 export type { Building, Style };
 import {
@@ -94,7 +94,11 @@ export const behind = (blocks: Blocks) => {
 			const floor = row % 6;
 			const window = floor >= 2 && floor <= 4;
 			const material = (col: number) =>
-				window && col % 2 === 1 ? lit(col, row) : floor === 0 ? Material.Stone : Material.Concrete;
+				window && col % 2 === 1
+					? lit(col, row)
+					: floor === 0
+						? Material.Stone
+						: Material.Concrete;
 			if (fu) {
 				let col = 0;
 				const u = fu > 0 ? u1 - COARSE / 2 : u0 + COARSE / 2;
@@ -198,7 +202,9 @@ export const arcade = (blocks: Blocks) => {
 				// tall glass, lit from inside in bands, with a dark mullion every so often
 				const mullion = Math.round(u / FINE) % 6 === 0;
 				const glow =
-					(Math.floor(r / STOREY_ROWS) + Math.round(u / 4.5)) % 3 ? Material.Cool : Material.Warm;
+					(Math.floor(r / STOREY_ROWS) + Math.round(u / 4.5)) % 3
+						? Material.Cool
+						: Material.Warm;
 				put(u, y, face + (mullion ? 0 : FINE), mullion ? Material.Trim : glow);
 			}
 		}
@@ -283,7 +289,13 @@ export const gate = (blocks: Blocks) => {
 					u,
 					y,
 					face,
-					foot ? (stripe ? Material.Paint : Material.Trim) : r % 2 ? Material.Trim : Material.Awning
+					foot
+						? stripe
+							? Material.Paint
+							: Material.Trim
+						: r % 2
+							? Material.Trim
+							: Material.Awning
 				);
 				continue;
 			}

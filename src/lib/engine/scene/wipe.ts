@@ -1,4 +1,4 @@
-import type { Rgb } from '$lib/content/locations';
+import type { Rgb } from '#lib/content/locations';
 
 /** CSS pixels per wipe tile. */
 export const TILE = 30;
@@ -66,7 +66,12 @@ export class VoxelWipe {
 				const age = (cover - threshold) / 0.12;
 				const k = age < 1 ? 2.2 - age * 1.4 : 0.55 + (0.25 * ((x * 7 + y * 13) % 5)) / 4;
 				ctx.fillStyle = shade(color, k);
-				ctx.fillRect(Math.floor(x * w), Math.floor(y * h), Math.ceil(w) - 1, Math.ceil(h) - 1);
+				ctx.fillRect(
+					Math.floor(x * w),
+					Math.floor(y * h),
+					Math.ceil(w) - 1,
+					Math.ceil(h) - 1
+				);
 			}
 		}
 	};

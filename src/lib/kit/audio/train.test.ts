@@ -48,7 +48,8 @@ describe('a train going by', () => {
 			const knocks = cues.filter((c) => c.pan !== undefined);
 			expect(Math.sign(knocks[0].pan!)).toBe(from);
 			expect(Math.sign(knocks.at(-1)!.pan!)).toBe(-from);
-			for (const cue of cues) expect(cue.at + cue.length).toBeLessThanOrEqual(PASS_SECONDS + 0.5);
+			for (const cue of cues)
+				expect(cue.at + cue.length).toBeLessThanOrEqual(PASS_SECONDS + 0.5);
 		}
 	});
 });

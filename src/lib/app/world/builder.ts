@@ -3,9 +3,9 @@
  * from where you stand, then everything rises out of it, bottom up. This keeps the time and
  * tells the realm each frame how far it has got.
  */
-import { BUILD_SECONDS } from '$lib/engine/effects/build';
-import type { Realm } from '$lib/engine/scene/realm';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import { BUILD_SECONDS } from '#lib/engine/effects/build';
+import type { Realm } from '#lib/engine/scene/realm';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 
 /** The longest step taken in one frame, so a hitch never skips the build. */
 const MAX_STEP = 0.1;

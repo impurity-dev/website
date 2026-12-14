@@ -1,5 +1,5 @@
 /** Voxel creatures alone: the lattice's spires, drifts, tendrils and eyes, and people. */
-import type { Rgb } from '$lib/content/locations';
+import type { Rgb } from '#lib/content/locations';
 import { controlsFor, hexOf, rgbOf, type Control, type Values } from '../stage/controls';
 import { onPlinth, type Exhibit } from '../stage/plinth';
 import { FigureSwarm } from './figures';
@@ -202,7 +202,9 @@ const tendrilControls: readonly Control[] = [
 	classOf.number('toX', 16, [-30, 30], 'Where it reaches to: across.', {
 		on: 'TendrilShape.to[0]'
 	}),
-	classOf.number('toY', 14, [0, 40], 'Where it reaches to: height.', { on: 'TendrilShape.to[1]' }),
+	classOf.number('toY', 14, [0, 40], 'Where it reaches to: height.', {
+		on: 'TendrilShape.to[1]'
+	}),
 	classOf.number('sag', 4, [0, 14], 'How far the middle hangs below the straight line.', {
 		on: 'TendrilShape.sag'
 	}),
@@ -265,7 +267,14 @@ export const voxelExhibits: readonly Exhibit[] = [
 	lattice(
 		'drift',
 		'Floating mass',
-		(v) => floating({ x: 0, y: num(v, 'y'), z: 0, radius: num(v, 'radius'), seed: num(v, 'seed') }),
+		(v) =>
+			floating({
+				x: 0,
+				y: num(v, 'y'),
+				z: 0,
+				radius: num(v, 'radius'),
+				seed: num(v, 'seed')
+			}),
 		driftControls,
 		18,
 		'floating'
@@ -307,6 +316,9 @@ export const voxelExhibits: readonly Exhibit[] = [
 	people('people-heads', 'People: heads', 'stand', HEADS),
 	people('people-carrying', 'People: what they carry', 'stand', CARRYING),
 	...POSES.map((pose) =>
-		people(`people-${pose}`, `People: ${pose}`, pose, [dressed(2), dressed(9, { head: 'hood' })])
+		people(`people-${pose}`, `People: ${pose}`, pose, [
+			dressed(2),
+			dressed(9, { head: 'hood' })
+		])
 	)
 ];

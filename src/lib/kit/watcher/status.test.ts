@@ -42,7 +42,9 @@ describe('hudStatus', () => {
 			risk: '1 MISS LEFT'
 		});
 		// what is happening now still comes first
-		expect(hudStatus(snapshot({ integrity: 34, phase: 'searching' })).label).toBe('BEING WATCHED');
+		expect(hudStatus(snapshot({ integrity: 34, phase: 'searching' })).label).toBe(
+			'BEING WATCHED'
+		);
 		expect(hudStatus(snapshot({ integrity: 66 })).critical).toBe(false);
 		expect(hudStatus(snapshot({ integrity: 20, ghost: true })).critical).toBe(false);
 	});

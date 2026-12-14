@@ -1,4 +1,4 @@
-import type { Rgb } from '$lib/content/locations';
+import type { Rgb } from '#lib/content/locations';
 import type { Vec3Tuple } from '../shared/math';
 import { Motion, type Voxel } from './block';
 
@@ -78,7 +78,11 @@ export const figureVoxels = ([x, y, z]: Vec3Tuple, glow: Rgb, arms = true): Voxe
 			if (round > 5) continue;
 			const rim = round >= 4 || v === 25;
 			if (rim) block(u, v, { c: coat, e: 0 });
-			else block(u, v, { p: [x + u * size, y + v * size, z + 0.45], c: [0.006, 0.006, 0.008] });
+			else
+				block(u, v, {
+					p: [x + u * size, y + v * size, z + 0.45],
+					c: [0.006, 0.006, 0.008]
+				});
 		}
 	}
 	// the face below the visor: cheeks, a nose, the line of a mouth
@@ -94,7 +98,11 @@ export const figureVoxels = ([x, y, z]: Vec3Tuple, glow: Rgb, arms = true): Voxe
 		}
 	}
 	for (let u = -2; u <= 2; u++) {
-		block(u, 21, { p: [x + u * size, y + 21 * size, z - 0.1], c: glow, e: u === 0 ? 1.6 : 2.8 });
+		block(u, 21, {
+			p: [x + u * size, y + 21 * size, z - 0.1],
+			c: glow,
+			e: u === 0 ? 1.6 : 2.8
+		});
 	}
 	return voxels;
 };

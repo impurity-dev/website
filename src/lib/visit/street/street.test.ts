@@ -1,11 +1,11 @@
-import { figureMatrices } from '$lib/engine/voxels/figures';
-import { posedFigure, posedStances } from '$lib/engine/voxels/person';
+import { figureMatrices } from '#lib/engine/voxels/figures';
+import { posedFigure, posedStances } from '#lib/engine/voxels/person';
 import { existsSync, readFileSync } from 'node:fs';
 import { ALLEY_DOOR } from './alley';
 import { describe, expect, it } from 'vitest';
-import { BLOCK_FILL, Material, type Block } from '$lib/engine/voxels/town';
-import { fromSite, STREET_SITE } from '$lib/kit/atlas';
-import { groundCells, STATIONS, wreckCells } from '$lib/visit/later/approach';
+import { BLOCK_FILL, Material, type Block } from '#lib/engine/voxels/town';
+import { fromSite, STREET_SITE } from '#lib/kit/atlas';
+import { groundCells, STATIONS, wreckCells } from '#lib/visit/later/approach';
 import { EYES, standAt, STREET_WAY } from './stands';
 import {
 	ARCADE,
@@ -42,18 +42,18 @@ import {
 } from './street';
 import { ARCADE_ROOM } from './layout';
 import { inWay } from './clearance';
-import { moverAt } from '$lib/engine/voxels/movers';
+import { moverAt } from '#lib/engine/voxels/movers';
 import { critters } from './critters';
 import { birds, drones, flyingLights, hoverCars } from './sky';
 import { BILLBOARDS, SCREENS_TURN, screenState, streetHolograms, streetScreens } from './ads';
-import { screenMatrices } from '$lib/engine/effects/screens';
+import { screenMatrices } from '#lib/engine/effects/screens';
 import { EYES_IN_THE_DARK, LURK, lurks } from './alleys';
 import { gridOf } from './layout';
-import { LAMP_COUNT } from '$lib/engine/effects/lamps';
+import { LAMP_COUNT } from '#lib/engine/effects/lamps';
 import { FIXED_LIGHTS, lightsAt, strengthAt, trainLights } from './lights';
 import { TRAIN_FLOOR } from './train';
 import { neonState } from './neon';
-import { seededRandom } from '$lib/test/random';
+import { seededRandom } from '#lib/test/random';
 
 const blocks = streetBlocks();
 /** A cube's place in the world. */
@@ -86,7 +86,9 @@ describe('the street', () => {
 	it('runs from the landing straight away from the city, and stands clear of the water’s wrecks', () => {
 		const [mx, , mz] = STREET_FRAME.at([0, 0, 0]);
 		const [ex, , ez] = STREET_FRAME.at([0, 0, LENGTH]);
-		expect(Math.hypot(ex + 624, ez + 8)).toBeGreaterThan(Math.hypot(mx + 624, mz + 8) + LENGTH - 1);
+		expect(Math.hypot(ex + 624, ez + 8)).toBeGreaterThan(
+			Math.hypot(mx + 624, mz + 8) + LENGTH - 1
+		);
 		const near = (a: readonly number[], b: readonly number[]) =>
 			Math.hypot(a[0] - b[0], a[2] - b[2]) < 12;
 		// (the great mouth gapes far below, under the street's end: not standing anywhere)
@@ -96,7 +98,9 @@ describe('the street', () => {
 			.map(world);
 		for (const station of STATIONS.slice(1))
 			expect(sample.some((at) => near(at, station.position))).toBe(false);
-		const wrecks = [...wreckCells(seededRandom(1)), ...groundCells()].filter((c) => c.at[1] > 6);
+		const wrecks = [...wreckCells(seededRandom(1)), ...groundCells()].filter(
+			(c) => c.at[1] > 6
+		);
 		expect(sample.some((at) => wrecks.some((w) => near(at, w.at)))).toBe(false);
 	});
 
@@ -149,7 +153,13 @@ describe('the street', () => {
 		expect(lit).toBeGreaterThan(2000);
 		expect(made(Material.Glass).length).toBeGreaterThan(lit / 2);
 		expect(made(Material.Cool).length).toBeGreaterThan(500);
-		for (const m of [Material.Trim, Material.Metal, Material.Awning, Material.Roof, Material.Stone])
+		for (const m of [
+			Material.Trim,
+			Material.Metal,
+			Material.Awning,
+			Material.Roof,
+			Material.Stone
+		])
 			expect(made(m).length, String(m)).toBeGreaterThan(500);
 		// on the roofs: something stands over the parapet of most buildings
 		const crowned = BUILDINGS.filter((b) => {
@@ -194,7 +204,9 @@ describe('the street', () => {
 			const { at } = STREET_WAY.pointOn(s);
 			const inTheWay = solid.filter(
 				(c) =>
-					Math.hypot(c[0] - at[0], c[2] - at[2]) < 2.5 && c[1] > at[1] - 0.5 && c[1] < at[1] + 9
+					Math.hypot(c[0] - at[0], c[2] - at[2]) < 2.5 &&
+					c[1] > at[1] - 0.5 &&
+					c[1] < at[1] + 9
 			);
 			expect(inTheWay, `at ${s}`).toEqual([]);
 		}
@@ -240,9 +252,10 @@ describe('the street', () => {
 		);
 		for (let s = GATE.s + 1; s < ARCADE.s; s += FINE)
 			for (const u of [-6, -2, 0.4, 3, 6])
-				expect(road.has(`${Math.floor(u / FINE)},${Math.floor(s / FINE)}`), `${u}, ${s}`).toBe(
-					true
-				);
+				expect(
+					road.has(`${Math.floor(u / FINE)},${Math.floor(s / FINE)}`),
+					`${u}, ${s}`
+				).toBe(true);
 		// over the sea's floor, so the floor never shows through it
 		expect(Math.min(...made(Material.Asphalt).map((b) => b.at[1] - FINE / 2))).toBe(FLOOR);
 		for (const id of ['door', 'stall', 'mouth'] as const) {
@@ -294,7 +307,9 @@ describe('the street', () => {
 					const a = (turn * Math.PI) / 180;
 					let hit = false;
 					for (let d = 1; d < LENGTH + 90 && !hit; d += 0.75)
-						hit = filled.has(key(u + Math.sin(a) * d, eyes + d * up, s + Math.cos(a) * d));
+						hit = filled.has(
+							key(u + Math.sin(a) * d, eyes + d * up, s + Math.cos(a) * d)
+						);
 					expect(hit, `${id}, ${turn}°, ${up} up`).toBe(true);
 				}
 		}
@@ -511,7 +526,13 @@ describe('the side alleys', () => {
 			const d = b.at[0] * DARK.side - HALF;
 			return d > 3 && d < DARK.deep && b.at[2] > DARK.s && b.at[2] < DARK.s + DARK.wide;
 		};
-		const lit = [Material.Warm, Material.Cool, Material.Screen, Material.Neon, Material.Lantern];
+		const lit = [
+			Material.Warm,
+			Material.Cool,
+			Material.Screen,
+			Material.Neon,
+			Material.Lantern
+		];
 		expect(made(Material.Void).length).toBeGreaterThan(500);
 		expect(blocks.filter((b) => inside(b) && lit.includes(b.material as never))).toEqual([]);
 		// (and the chase's alley has eyes of its own, in its doorway)
@@ -591,7 +612,9 @@ describe('the street’s lights', () => {
 	});
 
 	it('stutter in the alleys, and hold steady when less motion is asked for', () => {
-		const levels = new Set(Array.from({ length: 80 }, (_, i) => strengthAt('stutter', 3, i / 11)));
+		const levels = new Set(
+			Array.from({ length: 80 }, (_, i) => strengthAt('stutter', 3, i / 11))
+		);
 		expect(levels.size).toBeGreaterThan(1);
 		const still = (time: number) => lightsAt({ time, eye, steady: true }).map((l) => l.colour);
 		expect(still(0.4)).toEqual(still(7.7));
@@ -676,7 +699,10 @@ describe('the screens on the walls', () => {
 			for (const b of BILLBOARDS.slice(i + 1)) {
 				if (a.side !== b.side) continue;
 				const apart =
-					a.s + a.long <= b.s || b.s + b.long <= a.s || a.y + a.high <= b.y || b.y + b.high <= a.y;
+					a.s + a.long <= b.s ||
+					b.s + b.long <= a.s ||
+					a.y + a.high <= b.y ||
+					b.y + b.high <= a.y;
 				expect(apart, `${a.s} and ${b.s}`).toBe(true);
 			}
 	});
@@ -692,7 +718,9 @@ describe('the screens on the walls', () => {
 		// not all in the same moment, unless less motion is asked for
 		const midway = screens.map((_, i) => screenState(i, 1, 0.6, undefined).look);
 		expect(new Set(midway).size).toBeGreaterThan(2);
-		expect(screens.every((_, i) => screenState(i, 1, 0, undefined, true).look === 1)).toBe(true);
+		expect(screens.every((_, i) => screenState(i, 1, 0, undefined, true).look === 1)).toBe(
+			true
+		);
 	});
 
 	it('show an eye only once they look', () => {

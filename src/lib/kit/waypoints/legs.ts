@@ -3,7 +3,7 @@
  * walked on the ground, along a deck, or ridden. Where you are on a way is a distance along it.
  * Pure geometry: nothing here knows what walks it or what it is in.
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 
 export type LegKind = 'walk' | 'deck' | 'ride';
 export type Leg = { kind: LegKind; points: Vec3Tuple[] };
@@ -36,7 +36,8 @@ export const secondsFor = (legs: readonly Leg[], speeds: Speeds, running = false
 	legs.reduce(
 		(n, leg) =>
 			n +
-			lengthOfLeg(leg) / (leg.kind === 'ride' ? speeds.ride : running ? speeds.run : speeds.walk),
+			lengthOfLeg(leg) /
+				(leg.kind === 'ride' ? speeds.ride : running ? speeds.run : speeds.walk),
 		0
 	);
 
@@ -65,7 +66,13 @@ export const pointAt = (
 		}
 	}
 	const last = legs.at(-1)?.points.at(-1) ?? [0, 0, 0];
-	return { at: [...last], heading: 0, kind: 'walk', leg: Math.max(0, legs.length - 1), done: true };
+	return {
+		at: [...last],
+		heading: 0,
+		kind: 'walk',
+		leg: Math.max(0, legs.length - 1),
+		done: true
+	};
 };
 
 /** The legs from `d` units along a way to its end. */

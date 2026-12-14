@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { SPEED, WAYS } from '$lib/visit/city/realm/nav';
-import { createAvatar } from '$lib/visit/city/realm/avatar';
-import { exposure, WATCH_GLOW, WATCH_ROOM, watchedCells } from '$lib/visit/city/realm/exposure';
-import { SWEEP } from '$lib/kit/stealth';
-import type { Ambush } from '$lib/kit/watcher';
-import { RULES, timeLimit } from '$lib/kit/watcher/rules';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import { SPEED, WAYS } from '#lib/visit/city/realm/nav';
+import { createAvatar } from '#lib/visit/city/realm/avatar';
+import { exposure, WATCH_GLOW, WATCH_ROOM, watchedCells } from '#lib/visit/city/realm/exposure';
+import { SWEEP } from '#lib/kit/stealth';
+import type { Ambush } from '#lib/kit/watcher';
+import { RULES, timeLimit } from '#lib/kit/watcher/rules';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import {
 	Ambushes,
 	APPROACH,
@@ -380,11 +380,14 @@ describe('a watched stretch, marked out', () => {
 			const cells = watchedCells(zone.line);
 			expect(cells.length, zone.id).toBeLessThanOrEqual(WATCH_ROOM);
 			const [first, last] = [zone.line[0].at, zone.line.at(-1)!.at];
-			expect(Math.hypot(last[0] - first[0], last[2] - first[2])).toBeGreaterThan(RADIUS * 1.7);
+			expect(Math.hypot(last[0] - first[0], last[2] - first[2])).toBeGreaterThan(
+				RADIUS * 1.7
+			);
 			// at each end, on each side, a post standing well above the deck
 			for (const end of [first, last]) {
 				const high = cells.filter(
-					(c) => Math.hypot(c.at[0] - end[0], c.at[2] - end[2]) < 7 && c.at[1] > end[1] + 4
+					(c) =>
+						Math.hypot(c.at[0] - end[0], c.at[2] - end[2]) < 7 && c.at[1] > end[1] + 4
 				);
 				expect(high.length, zone.id).toBeGreaterThanOrEqual(2);
 			}
@@ -466,7 +469,9 @@ describe('harder than it was', () => {
 		const first = build(stretch);
 		first.walkTo(300);
 		expect(first.asked, 'the first crossing is clear').toHaveLength(0);
-		const both = build(EYE, { zones: () => [{ ...EYE, at: [150, 0, 0] as Vec3Tuple }, stretch] });
+		const both = build(EYE, {
+			zones: () => [{ ...EYE, at: [150, 0, 0] as Vec3Tuple }, stretch]
+		});
 		both.walkTo(300);
 		expect(both.asked.map((a) => a.source)).toContain('eye');
 	});

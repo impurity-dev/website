@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { Explorer, facing, type Response } from '$lib/kit/explore';
+import { Explorer, facing, type Response } from '#lib/kit/explore';
 import { ARCADE } from './place';
 import { FLOOR, type Floor } from './acts';
 import { arcadeBlocks } from './interior';
 import { ROOM, SPOTS, STANDS, THINGS, thingsAt, type Spot, DOORS, WINDOW } from './room';
-import { Material } from '$lib/engine/voxels/town';
+import { Material } from '#lib/engine/voxels/town';
 
 /** The arcade, walked about: `hear` types a line and says what it did. */
 const floor = () => {
@@ -126,7 +126,10 @@ describe('the arcade’s room', () => {
 			expect(
 				blocks.some(
 					(b) =>
-						Math.abs(b.at[0] - x) < 0.8 && Math.abs(b.at[2] - z) < 0.8 && b.at[1] > 3 && b.at[1] < 4
+						Math.abs(b.at[0] - x) < 0.8 &&
+						Math.abs(b.at[2] - z) < 0.8 &&
+						b.at[1] > 3 &&
+						b.at[1] < 4
 				)
 			).toBe(true);
 	});
@@ -218,9 +221,10 @@ describe('the arcade’s own words', () => {
 			f.hear(`cd ${thing.spot}`);
 			for (const verb of ['use', 'take']) {
 				const reply = f.hear(`${verb} ${thing.id}`)!;
-				expect(reply.lines.length + (reply.error ? 1 : 0), `${verb} ${thing.id}`).toBeGreaterThan(
-					0
-				);
+				expect(
+					reply.lines.length + (reply.error ? 1 : 0),
+					`${verb} ${thing.id}`
+				).toBeGreaterThan(0);
 				expect(reply.error ?? '', `${verb} ${thing.id}`).not.toMatch(/nothing called that/);
 			}
 		}

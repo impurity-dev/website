@@ -9,16 +9,16 @@ import {
 	stopEngine,
 	type EngineContext
 } from '@babylonjs/lite';
-import { createFakeScene } from '$lib/test/lite-mock';
-import { EventBus } from '$lib/core/messaging/bus';
-import { CommandBus } from '$lib/core/messaging/command-bus';
+import { createFakeScene } from '#lib/test/lite-mock';
+import { EventBus } from '#lib/core/messaging/bus';
+import { CommandBus } from '#lib/core/messaging/command-bus';
 import type { Commands, Events, Messaging, Replies } from '../messages';
 import type { EntryController } from './entry';
 import { ViewportManager } from './manager';
 import { arcadeThingAt } from './arcade-ground';
 
-vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
-vi.mock('$lib/core/logging');
+vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('#lib/core/logging');
 
 const createController = (log: string[] = []) =>
 	({
@@ -48,7 +48,10 @@ describe('ViewportManager', () => {
 		log = [];
 		scene = createFakeScene();
 		engine = scene.surface.engine;
-		messages = { events: new EventBus<Events>(), commands: new CommandBus<Commands, Replies>() };
+		messages = {
+			events: new EventBus<Events>(),
+			commands: new CommandBus<Commands, Replies>()
+		};
 		controller = createController(log);
 		manager = new ViewportManager({ scene, engine, messages, controller });
 		vi.mocked(registerScene).mockImplementation(async () => {

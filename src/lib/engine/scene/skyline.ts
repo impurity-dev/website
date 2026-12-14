@@ -3,7 +3,7 @@
  * low something flying over it may go. Coarse (a patch a few units across), and as high as the
  * highest cube on it, so a flier kept over it never goes into anything. Pure.
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 
 /** Cubes as they are packed for drawing: a matrix each, its last column where the cube is. */
 export type PackedCubes = { matrices: Float32Array; count: number };

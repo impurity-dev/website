@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import { MESH_PATH, OUTLINE_PATH, SILHOUETTE_PATH } from '$lib/kit/identity';
+	import { MESH_PATH, OUTLINE_PATH, SILHOUETTE_PATH } from '#lib/kit/identity';
 	import { LOOKS, type Emotion } from './expression';
 	import { FaceLife, type Gaze } from './gaze';
 

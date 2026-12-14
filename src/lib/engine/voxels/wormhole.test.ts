@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createFakeScene } from '$lib/test/lite-mock';
+import { createFakeScene } from '#lib/test/lite-mock';
 import * as lite from '@babylonjs/lite';
-import { ShaderManager } from '$lib/engine/shaders/manager';
-import { undeclaredUniforms } from '$lib/test/shader-uniforms';
+import { ShaderManager } from '#lib/engine/shaders/manager';
+import { undeclaredUniforms } from '#lib/test/shader-uniforms';
 import { axesOf, NO_WORMHOLE, tunnelToWorld, Wormhole } from '../scene/wormhole';
 import { packWormhole, TUNNEL, wormholeCells, WormKind } from './wormhole';
 
-vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
 describe('the wormhole’s cells', () => {
 	const cells = wormholeCells();
@@ -75,10 +75,15 @@ describe('the wormhole in the world', () => {
 		wormhole.update(0.1, NO_WORMHOLE, pose);
 		expect(lite.setThinInstanceCount).not.toHaveBeenCalled();
 		wormhole.update(0.1, { ...NO_WORMHOLE, amount: 1, tint: [1, 0, 0] }, pose);
-		expect(lite.setThinInstanceCount).toHaveBeenLastCalledWith(expect.anything(), wormhole.count);
+		expect(lite.setThinInstanceCount).toHaveBeenLastCalledWith(
+			expect.anything(),
+			wormhole.count
+		);
 		wormhole.update(0.1, NO_WORMHOLE, pose);
 		expect(lite.setThinInstanceCount).toHaveBeenLastCalledWith(expect.anything(), 0);
 		const options = vi.mocked(lite.createShaderMaterial).mock.calls.at(-1)![0];
-		expect(undeclaredUniforms(new ShaderManager().get('wormhole'), options.uniforms)).toEqual([]);
+		expect(undeclaredUniforms(new ShaderManager().get('wormhole'), options.uniforms)).toEqual(
+			[]
+		);
 	});
 });

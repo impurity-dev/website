@@ -106,7 +106,8 @@ describe('the state machine', () => {
 });
 
 describe('the node agent', () => {
-	const wanted = (...names: string[]) => names.map((name) => ({ name, app: 'web', version: 'v1' }));
+	const wanted = (...names: string[]) =>
+		names.map((name) => ({ name, app: 'web', version: 'v1' }));
 
 	it('never lets older orders undo newer ones, as a lagging control plane would', () => {
 		const agent = new Agent();
@@ -351,17 +352,35 @@ describe('chaos', () => {
 					});
 				} else if (roll < 0.92) {
 					const on = chance() < 0.5;
-					cluster.request({ at: cluster.now, kind: 'cordon', node: any(MACHINES), on, drain: on });
+					cluster.request({
+						at: cluster.now,
+						kind: 'cordon',
+						node: any(MACHINES),
+						on,
+						drain: on
+					});
 				} else cluster.load.web = 10 + chance() * 80;
 				cluster.run(100 + chance() * 1500);
 				safe(cluster);
 			}
 			cluster.repair();
 			for (const m of MACHINES)
-				cluster.request({ at: cluster.now, kind: 'cordon', node: m, on: false, drain: false });
+				cluster.request({
+					at: cluster.now,
+					kind: 'cordon',
+					node: m,
+					on: false,
+					drain: false
+				});
 			seconds(cluster, 2);
 			for (const m of MACHINES)
-				cluster.request({ at: cluster.now, kind: 'cordon', node: m, on: false, drain: false });
+				cluster.request({
+					at: cluster.now,
+					kind: 'cordon',
+					node: m,
+					on: false,
+					drain: false
+				});
 			expect(converge(cluster, 150)).toBe(true);
 			safe(cluster);
 			replicasAgree(cluster);

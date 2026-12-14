@@ -12,7 +12,7 @@
  *
  * Both protections can be switched off, to show what they are for.
  */
-import { Clock, compareStamps } from '$lib/sims/system';
+import { Clock, compareStamps } from '#lib/sims/system';
 import type { Health, OpsEvent, Stamp } from './model';
 
 export const ENTITIES = [

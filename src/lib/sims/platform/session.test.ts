@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { TerminalManager, type Terminal } from '$lib/kit/shell/terminal';
-import { createSimCommands, simWords } from '$lib/resume/platform-commands';
+import { TerminalManager, type Terminal } from '#lib/kit/shell/terminal';
+import { createSimCommands, simWords } from '#lib/resume/platform-commands';
 import { SimSession } from './session';
 
 const setup = () => {

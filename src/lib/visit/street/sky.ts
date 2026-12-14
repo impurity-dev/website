@@ -3,11 +3,11 @@
  * adverts slung under them, and a flock of birds wheeling. Boxes that go about as movers do.
  * Pure and seeded.
  */
-import { rng } from '$lib/engine/shared/rng';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import type { Spot } from '$lib/engine/effects/spotlights';
-import { moverAt, type Mover, type Part } from '$lib/engine/voxels/movers';
-import { Material } from '$lib/engine/voxels/town';
+import { rng } from '#lib/engine/shared/rng';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Spot } from '#lib/engine/effects/spotlights';
+import { moverAt, type Mover, type Part } from '#lib/engine/voxels/movers';
+import { Material } from '#lib/engine/voxels/town';
 import { FLOOR, LENGTH, streetPoint } from './layout';
 
 /** A hover car: a hull, a glass cab, lamps fore and aft, a glow underneath. */
@@ -94,7 +94,13 @@ export const drones = (): Mover[] => {
 			const way = lane
 				? line([near, u], [far, u], 24 + i * 1.5)
 				: line([far, u], [near, u], 21 + i * 1.5);
-			return fly(way, 7 + lane * 2, ((i + random() * 0.5) / 3) * (far - near), random(), DRONE);
+			return fly(
+				way,
+				7 + lane * 2,
+				((i + random() * 0.5) / 3) * (far - near),
+				random(),
+				DRONE
+			);
 		})
 	);
 };

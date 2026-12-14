@@ -11,13 +11,13 @@ import {
 	type SceneContext
 } from '@babylonjs/lite';
 import type { EntryController, Stand } from './entry';
-import type { Place, Station } from '$lib/visit/story';
-import type { Regard } from '$lib/visit/street';
+import type { Place, Station } from '#lib/visit/story';
+import type { Regard } from '#lib/visit/street';
 import { WORLD_MOOD, type Atmosphere } from '../atmosphere';
 import type { Messaging } from '../messages';
 import { cueHead } from './cues';
 import { createLifecycle } from './lifecycle';
-import { DisposableManager } from '$lib/engine/shared/disposable';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 
 export type ViewportManagerProps = {
 	scene: SceneContext;
@@ -46,7 +46,8 @@ export class ViewportManager {
 	private regard = ({ place, thing }: { place: Place; thing: string | undefined }) => {
 		// in a place of its own (the safehouse), the place turns the head itself
 		if (place === 'safehouse') this.controller.glanceWithin(thing, place);
-		else if (place === 'arcade') this.controller.direct(thing ? arcadeThingAt(thing) : undefined);
+		else if (place === 'arcade')
+			this.controller.direct(thing ? arcadeThingAt(thing) : undefined);
 		else this.controller.direct(thing as Regard | undefined);
 	};
 

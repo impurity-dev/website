@@ -1,6 +1,6 @@
-import type { Announces, Handles } from '$lib/core/messaging/channels';
-import type { Live } from '$lib/sims/system';
-import { BUILDINGS, compass, findWard, ward, wayTo, wardOf, type WardId } from '$lib/sims/topology';
+import type { Announces, Handles } from '#lib/core/messaging/channels';
+import type { Live } from '#lib/sims/system';
+import { BUILDINGS, compass, findWard, ward, wayTo, wardOf, type WardId } from '#lib/sims/topology';
 import type { CityCommands, CityEvents, CityReplies } from './messages';
 import { nearestWard } from './plan';
 import { exposure } from './exposure';
@@ -81,7 +81,8 @@ export const serveCity = (
 			if (section && !BUILDINGS[section])
 				return { ok: false, said: `listen: no section called '${section}'` };
 			const from = here();
-			if (!goal) return { ok: true, said: 'the signal is quiet: you have been everywhere it led.' };
+			if (!goal)
+				return { ok: true, said: 'the signal is quiet: you have been everywhere it led.' };
 			if (goal === from) {
 				sound(undefined);
 				return {

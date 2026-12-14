@@ -5,7 +5,7 @@
  * slow to it, so the legs, the arms and the eyes go over the thing together. Pure: where the eyes
  * go and what they look at, a stretch at a time.
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { RUN_PACE, RUNS, type Mark } from './chase';
 import { STREET_FEET, streetPoint } from './layout';
 import { PIT } from './alive';
@@ -37,7 +37,13 @@ export const PARKOUR: Readonly<Record<string, readonly Move[]>> = {
 	],
 	train: [
 		{ kind: 'leap', at: 1, seconds: 0.75, over: 'the roof of the car as it starts to tip' },
-		{ kind: 'drop', at: 2, seconds: 0.4, over: 'the aisle, as the roof gives way', breaks: true },
+		{
+			kind: 'drop',
+			at: 2,
+			seconds: 0.4,
+			over: 'the aisle, as the roof gives way',
+			breaks: true
+		},
 		{ kind: 'leap', at: 4, seconds: 0.6, over: 'the gap opening to the second car' }
 	],
 	gantry: [
@@ -306,7 +312,10 @@ const movingAt = (word: string, at: Vec3Tuple, stretch: number): Parkour => {
 		const span = move.span ?? 1;
 		const total = lengths.slice(move.at, move.at + span).reduce((a, b) => a + b, 0) || 1;
 		const before = lengths.slice(move.at, stretch).reduce((a, b) => a + b, 0);
-		const q = Math.min(1, (before + alongStretch(points, stretch, at) * lengths[stretch]) / total);
+		const q = Math.min(
+			1,
+			(before + alongStretch(points, stretch, at) * lengths[stretch]) / total
+		);
 		const [from, to] = [points[move.at], points[move.at + span]];
 		const lift = liftIn(move.kind, q, to[1] - from[1], total);
 		// over it, the eyes go to where you will come down; on the wire, ahead and then down
@@ -323,7 +332,8 @@ const movingAt = (word: string, at: Vec3Tuple, stretch: number): Parkour => {
 		const down = move.kind === 'leap' && from[1] - land[1] > LEAP_DOWN;
 		// straight down through something (the car's roof): on along the way it goes next
 		const next = points[move.at + span + 1];
-		const sheer = move.kind === 'drop' && next && Math.hypot(to[0] - from[0], to[2] - from[2]) < 2;
+		const sheer =
+			move.kind === 'drop' && next && Math.hypot(to[0] - from[0], to[2] - from[2]) < 2;
 		const look = down ? land : sheer ? past(land, next) : past(from, land);
 		return { stretch, move, q, lift, look, weight };
 	}

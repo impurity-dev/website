@@ -1,9 +1,9 @@
 <script lang="ts">
-	import type { Sends } from '$lib/core/messaging/channels';
+	import type { Sends } from '#lib/core/messaging/channels';
 	import type { OpeningCommands } from './messages';
 	import { onMount, untrack } from 'svelte';
-	import { voiceOf } from '$lib/kit/face';
-	import { SWEEP, SWEEP_PERIOD, sightAt } from '$lib/kit/stealth';
+	import { voiceOf } from '#lib/kit/face';
+	import { SWEEP, SWEEP_PERIOD, sightAt } from '#lib/kit/stealth';
 	import Call from './Call.svelte';
 	import { story } from './story';
 	import { CallStack, type TransmissionSound } from './transmission';
@@ -102,7 +102,11 @@
 				style:height={gone ? '0px' : heights[call.id] ? `${heights[call.id]}px` : undefined}
 			>
 				<div class="fit" bind:clientHeight={heights[call.id]}>
-					<Call {call} ways={Object.keys($story.advice)} ondismiss={() => dismiss(call.id)} />
+					<Call
+						{call}
+						ways={Object.keys($story.advice)}
+						ondismiss={() => dismiss(call.id)}
+					/>
 				</div>
 			</div>
 		{/each}

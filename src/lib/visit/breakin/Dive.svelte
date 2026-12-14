@@ -70,7 +70,11 @@
 						context.globalAlpha = f.alpha * f.matrix * fade;
 						context.fillStyle = (i + k) % 7 === 0 ? '#d9ffe9' : '#3cff8f';
 						context.font = `${Math.max(8, r / 9)}px monospace`;
-						context.fillText(GLYPHS[(i * 7 + k * 13 + Math.floor(t * 12)) % GLYPHS.length], px, py);
+						context.fillText(
+							GLYPHS[(i * 7 + k * 13 + Math.floor(t * 12)) % GLYPHS.length],
+							px,
+							py
+						);
 					}
 					if (f.squares > 0.01) {
 						const size = Math.max(2, r / 10);
@@ -88,8 +92,12 @@
 					context.beginPath();
 					for (let i = 0; i <= 96; i++) {
 						const a = (i / 96) * Math.PI * 2;
-						const wobble = 1 + 0.08 * Math.sin(a * 6 + t * 7 + k) * Math.sin(a * 3 - t * 3);
-						const [px, py] = [cx + Math.cos(a) * r * wobble, cy + Math.sin(a) * r * wobble];
+						const wobble =
+							1 + 0.08 * Math.sin(a * 6 + t * 7 + k) * Math.sin(a * 3 - t * 3);
+						const [px, py] = [
+							cx + Math.cos(a) * r * wobble,
+							cy + Math.sin(a) * r * wobble
+						];
 						if (i) context.lineTo(px, py);
 						else context.moveTo(px, py);
 					}
@@ -101,7 +109,10 @@
 			const radius = far * 0.25;
 			const glow = context.createRadialGradient(cx, cy, 0, cx, cy, radius);
 			glow.addColorStop(0, 'rgba(255,255,255,0.55)');
-			glow.addColorStop(0.25, f.squares > 0.5 ? 'rgba(255,90,100,0.45)' : 'rgba(160,255,200,0.45)');
+			glow.addColorStop(
+				0.25,
+				f.squares > 0.5 ? 'rgba(255,90,100,0.45)' : 'rgba(160,255,200,0.45)'
+			);
 			glow.addColorStop(1, 'rgba(0,0,0,0)');
 			context.fillStyle = glow;
 			context.fillRect(0, 0, w, h);

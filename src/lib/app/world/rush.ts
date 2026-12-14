@@ -2,7 +2,7 @@
  * Speed felt in the lens (owner, 2026-12-10: "much more dangerous"): the field of view widens at a
  * run and kicks wider through a leap, a drop or a swing, easing back. Pure.
  */
-import type { MoveKind } from '$lib/visit/street';
+import type { MoveKind } from '#lib/visit/street';
 
 /** How much wider at a run, and through a move flung through the air (shares of the lens); seconds to ease. */
 export const RUSH_FOV = { run: 0.07, flung: 0.12, ease: 0.2 } as const;

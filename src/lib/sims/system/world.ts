@@ -5,7 +5,7 @@
  * bridge to the other region is cut. Pure and deterministic for a seed; all times are
  * simulated milliseconds.
  */
-import { MACHINES, type MachineId, type ServiceId, type Zone } from '$lib/sims/topology';
+import { MACHINES, type MachineId, type ServiceId, type Zone } from '#lib/sims/topology';
 import { Network, type Packet } from './network';
 import { seeded, type Random } from './random';
 

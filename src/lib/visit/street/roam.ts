@@ -4,7 +4,7 @@
  * down across the other, with no way out. A place like any other (`kit/explore`): this
  * is only what is in it.
  */
-import type { PlaceDef, Thing } from '$lib/kit/explore';
+import type { PlaceDef, Thing } from '#lib/kit/explore';
 import { drink, eat, ESPRESSO_CARD, FED, HOURS, NOODLE_MENU, use, type Fed } from './menu';
 
 export const SPOTS = ['mouth', 'stall', 'cafe', 'alley', 'backalley', 'door'] as const;
@@ -48,7 +48,11 @@ const THINGS: readonly Thing<Spot>[] = [
 		spot: 'mouth',
 		aim: 'mouth',
 		look: 'your rig’s log of where the uplink came out.',
-		text: ['uplink opened here.', 'rain temperature: 37.0 C', '(that is the temperature of a body)']
+		text: [
+			'uplink opened here.',
+			'rain temperature: 37.0 C',
+			'(that is the temperature of a body)'
+		]
 	},
 	{
 		id: 'menu.txt',
@@ -172,13 +176,10 @@ export const STREET: PlaceDef<Spot, Fed> = {
 		door: "the arcade's door"
 	},
 	views: {
-		mouth:
-			'the shut end of the street: the shutter down behind you, the street running on to the arcade’s light.',
-		stall:
-			'a noodle stall under a striped awning, steam curling off the pot, stools along the counter.',
+		mouth: 'the shut end of the street: the shutter down behind you, the street running on to the arcade’s light.',
+		stall: 'a noodle stall under a striped awning, steam curling off the pot, stools along the counter.',
 		cafe: 'an old Italian espresso bar: dark wood, a marble counter, a brass machine breathing steam under a green awning.',
-		alley:
-			'an alley with no light in it at all. three steps in, there is nothing. your eyes keep trying, and then something far back blinks.',
+		alley: 'an alley with no light in it at all. three steps in, there is nothing. your eyes keep trying, and then something far back blinks.',
 		backalley:
 			'a back alley, dripping. at its end a door with a light on behind it, and no handle on this side.',
 		door: 'FOUR NINES’ glass doors, warm light behind them and a jingle leaking out.'
@@ -226,7 +227,11 @@ export const STREET: PlaceDef<Spot, Fed> = {
 		if (here !== 'mouth' && file && !visit.read.includes(file.id)) return `cat ${file.id}`;
 		// the alleys are there to be found: never led into
 		const next = SPOTS.find(
-			(s) => s !== here && s !== 'mouth' && !ALLEY_SPOTS.includes(s) && !visit.visited.includes(s)
+			(s) =>
+				s !== here &&
+				s !== 'mouth' &&
+				!ALLEY_SPOTS.includes(s) &&
+				!visit.visited.includes(s)
 		);
 		return next && next !== 'door' ? `cd ${next}` : 'cd arcade';
 	}

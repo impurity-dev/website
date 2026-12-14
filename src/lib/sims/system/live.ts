@@ -2,7 +2,7 @@
  * The one city that runs while someone is playing: the engine, advanced by the frame's time,
  * with the faults the visitor can cause by hand. The 3D city only reads it.
  */
-import { MACHINES, type Zone } from '$lib/sims/topology';
+import { MACHINES, type Zone } from '#lib/sims/topology';
 import { City } from './city';
 import { SHARDS } from './partition';
 import { Control } from './services/control';
@@ -67,7 +67,10 @@ export class Live {
 		const zone = /^zone:?([abc])$/.exec(target)?.[1] as Zone | undefined;
 		if (zone) {
 			world.killZone(zone);
-			return { ok: true, said: `zone ${zone} is lost: every ward is damaged, none destroyed` };
+			return {
+				ok: true,
+				said: `zone ${zone} is lost: every ward is damaged, none destroyed`
+			};
 		}
 		if (MACHINES.some((m) => m.id === target)) {
 			world.kill(target);
@@ -174,7 +177,8 @@ export class Live {
 	/** The city's own log, newest last: all of it, or only what names a machine. */
 	logs = (machine?: string): string[] => {
 		const events = this.city.world.events.filter((e) => !machine || e.text.includes(machine));
-		if (!events.length) return [machine ? `nothing logged about ${machine}` : 'nothing logged yet'];
+		if (!events.length)
+			return [machine ? `nothing logged about ${machine}` : 'nothing logged yet'];
 		return events
 			.slice(-14)
 			.map((e) => `${(e.at / 1000).toFixed(1).padStart(7)}s ${e.kind.padEnd(9)} ${e.text}`);

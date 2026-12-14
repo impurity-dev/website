@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { BUTLER } from '$lib/kit/butler';
-	import { ButlerIcon } from '$lib/kit/butler/ui';
+	import { BUTLER } from '#lib/kit/butler';
+	import { ButlerIcon } from '#lib/kit/butler/ui';
 	import { untrack, type Snippet } from 'svelte';
 	import { COLD, Intrusion, STAGES, type Line, type Stage } from './intrusion';
 	import { Typewriter } from './typewriter';
@@ -79,13 +79,17 @@
 			const dt = Math.min(0.1, (at - last) / 1000);
 			last = at;
 			if (reduced()) typer.flush();
-			const before = lines.length ? lines[lines.length - 1].text.length + lines.length * 1000 : 0;
+			const before = lines.length
+				? lines[lines.length - 1].text.length + lines.length * 1000
+				: 0;
 			const { typed, printed } = typer.step(dt);
 			// a key or two a frame is all an ear can tell apart
 			for (let i = 0; i < Math.min(typed, 2); i++) onkey?.();
 			if (printed) onprint?.();
 			const shown = typer.lines;
-			const after = shown.length ? shown[shown.length - 1].text.length + shown.length * 1000 : 0;
+			const after = shown.length
+				? shown[shown.length - 1].text.length + shown.length * 1000
+				: 0;
 			if (after !== before) {
 				lines = shown;
 				log?.scrollTo({ top: log.scrollHeight });
@@ -172,7 +176,9 @@
 						<div class="log" role="log" bind:this={log}>
 							{#each lines as line, i (i)}
 								<div class="line {line.tone}">
-									{#if line.tone === 'butler'}<ButlerIcon size="1.05em" />{/if}{line.text}
+									{#if line.tone === 'butler'}<ButlerIcon
+											size="1.05em"
+										/>{/if}{line.text}
 								</div>
 							{/each}
 						</div>
@@ -195,7 +201,9 @@
 							</label>
 							<div class="help">
 								{#if now.offer}
-									<button type="button" onclick={() => enter(now.offer!)}>▸ {now.offer}</button>
+									<button type="button" onclick={() => enter(now.offer!)}
+										>▸ {now.offer}</button
+									>
 								{/if}
 								<span>enter runs it · tab fills it in · hint · help</span>
 							</div>
@@ -209,7 +217,9 @@
 			</div>
 		</div>
 		<div class="chin" aria-hidden="true">
-			<span class="badge"><ButlerIcon size="1.3em" /> {BUTLER.name} <i>{BUTLER.version}</i></span>
+			<span class="badge"
+				><ButlerIcon size="1.3em" /> {BUTLER.name} <i>{BUTLER.version}</i></span
+			>
 			<span class="knobs"><i></i><i></i></span>
 			<span class="led"></span>
 		</div>
@@ -340,7 +350,11 @@
 		pointer-events: none;
 	}
 	.scanlines {
-		background: repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / 0.28) 2px 3px);
+		background: repeating-linear-gradient(
+			to bottom,
+			transparent 0 2px,
+			rgb(0 0 0 / 0.28) 2px 3px
+		);
 		mix-blend-mode: multiply;
 	}
 	/* the curve of the glass catching the room */

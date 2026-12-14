@@ -104,7 +104,9 @@ export const locationDetails = (id: string, resume: Resume = RESUME): string[] =
 				),
 				...titled(
 					'EDUCATION',
-					resume.education.map((e) => `  ${joined(e.degree, e.focus, e.school)}  (${e.period})`)
+					resume.education.map(
+						(e) => `  ${joined(e.degree, e.focus, e.school)}  (${e.period})`
+					)
 				),
 				...titled(
 					'CERTIFICATIONS',
@@ -134,7 +136,9 @@ export const locationDetails = (id: string, resume: Resume = RESUME): string[] =
 			return [
 				...titled(
 					'CORE EXPERTISE',
-					resume.expertise.length ? [`  ${resume.expertise.map((e) => e.name).join(' | ')}`] : []
+					resume.expertise.length
+						? [`  ${resume.expertise.map((e) => e.name).join(' | ')}`]
+						: []
 				),
 				...resume.skills.map((g) => `${g.category}: ${g.items.join(', ')}`)
 			];

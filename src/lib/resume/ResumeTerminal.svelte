@@ -2,11 +2,11 @@
 	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { TerminalView } from '$lib/kit/shell/ui';
-	import { Confirm, TerminalManager, type Line, type Terminal } from '$lib/kit/shell';
-	import { saveTheme, THEMES, type TerminalTheme } from '$lib/kit/shell';
-	import { hintFor, pagePalette } from '$lib/kit/shell';
-	import { complete, OWNER_HOME } from '$lib/content/fs';
+	import { TerminalView } from '#lib/kit/shell/ui';
+	import { Confirm, TerminalManager, type Line, type Terminal } from '#lib/kit/shell';
+	import { saveTheme, THEMES, type TerminalTheme } from '#lib/kit/shell';
+	import { hintFor, pagePalette } from '#lib/kit/shell';
+	import { complete, OWNER_HOME } from '#lib/content/fs';
 	import { labWords, type Lab } from './lab';
 	import { labFacts } from './lab-facts';
 	import { createResumeCommands, WELCOME } from './resume-commands';
@@ -134,7 +134,9 @@
 				hintFor(line, {
 					commands,
 					complete: (partial) =>
-						complete(partial, shellState.dir, Object.keys(commands), undefined, ['hack']),
+						complete(partial, shellState.dir, Object.keys(commands), undefined, [
+							'hack'
+						]),
 					words,
 					idle: "try 'ls' or 'status'"
 				})}

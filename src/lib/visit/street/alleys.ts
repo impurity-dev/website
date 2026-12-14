@@ -5,9 +5,9 @@
  * lamp, pipes, bins, a vent and someone or something of their own. Pure: cubes on the street's
  * grid.
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { tendril } from '$lib/engine/voxels/lattice';
-import { Material, type Blocks } from '$lib/engine/voxels/town';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { tendril } from '#lib/engine/voxels/lattice';
+import { Material, type Blocks } from '#lib/engine/voxels/town';
 import { BUILDINGS } from './buildings';
 import { box, COARSE, FINE, FLOOR, HALF, PAVED, putter, streetPoint, type Put } from './layout';
 
@@ -140,7 +140,13 @@ const fittings = (put: Put, a: Alley) => {
 	put(u, y, s, Material.Screen);
 	// two bins by the near wall, lids on
 	for (const d of [3, 5.25]) {
-		box(put, [at(d), at(d + 1.5)], [PAVED, PAVED + 2.25], [s0 + 0.75, s0 + 2.25], Material.Metal);
+		box(
+			put,
+			[at(d), at(d + 1.5)],
+			[PAVED, PAVED + 2.25],
+			[s0 + 0.75, s0 + 2.25],
+			Material.Metal
+		);
 		box(
 			put,
 			[at(d), at(d + 1.5)],
@@ -149,7 +155,8 @@ const fittings = (put: Put, a: Alley) => {
 			Material.Trim
 		);
 	}
-	for (let ds = 0.75; ds < 2.25; ds += FINE) put(at(12), PAVED - FINE / 2, s0 + ds, Material.Metal);
+	for (let ds = 0.75; ds < 2.25; ds += FINE)
+		put(at(12), PAVED - FINE / 2, s0 + ds, Material.Metal);
 };
 
 /**
@@ -209,10 +216,23 @@ const tenant = (blocks: Blocks, put: Put, a: Alley) => {
 			small
 		);
 		for (const ds of [1.5, 1.875]) put(at(5.9), PAVED + 4.1, a.s + ds, Material.Gold, small);
-		box(put, [at(5.25), at(8.25)], [PAVED, PAVED + 3], [a.s + 0.75, a.s + 3], Material.Concrete);
+		box(
+			put,
+			[at(5.25), at(8.25)],
+			[PAVED, PAVED + 3],
+			[a.s + 0.75, a.s + 3],
+			Material.Concrete
+		);
 	}
 	if (a.tenant === 'hound') {
-		box(put, [at(11), at(13)], [PAVED, PAVED + 1.5], [s - 0.75, s + 0.75], Material.Metal, small);
+		box(
+			put,
+			[at(11), at(13)],
+			[PAVED, PAVED + 1.5],
+			[s - 0.75, s + 0.75],
+			Material.Metal,
+			small
+		);
 		box(
 			put,
 			[at(10.5), at(11.6)],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { RaftNode } from '$lib/sims/system';
+import type { RaftNode } from '#lib/sims/system';
 import { Safety } from './safety';
 
 describe('the safety checks themselves', () => {
@@ -24,7 +24,10 @@ describe('the safety checks themselves', () => {
 			'committed-stays',
 			(s: Safety) => [s.committed(1, entry(1, 'c1')), s.committed(1, entry(2, 'c2'))]
 		],
-		['committed-stays', (s: Safety) => [s.committed(1, entry(1, 'c1')), s.elected(leader(2, 'b'))]],
+		[
+			'committed-stays',
+			(s: Safety) => [s.committed(1, entry(1, 'c1')), s.elected(leader(2, 'b'))]
+		],
 		['one-holder', (s: Safety) => [s.granted('l', 1, 'x'), s.granted('l', 1, 'y')]],
 		['capacity', (s: Safety) => [s.check('capacity', false, () => 'over')]]
 	] as const)('notice %s being broken', (invariant, misbehave) => {

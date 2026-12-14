@@ -7,9 +7,9 @@
  *
  * Laid on the waterfront's grid: `u` along the way (under 0 toward the city), `s` across. Pure.
  */
-import { rng } from '$lib/engine/shared/rng';
-import { box, putter, type Put } from '$lib/engine/voxels/facade';
-import { Blocks, Material, packBlocks, type Block, type MaterialId } from '$lib/engine/voxels/town';
+import { rng } from '#lib/engine/shared/rng';
+import { box, putter, type Put } from '#lib/engine/voxels/facade';
+import { Blocks, Material, packBlocks, type Block, type MaterialId } from '#lib/engine/voxels/town';
 import { WATER } from './traffic';
 import { WATERFRONT_FRAME } from './waterfront';
 
@@ -90,7 +90,8 @@ const drum = (
 		for (let ds = -radius; ds <= radius; ds += CUBE) {
 			const out = Math.hypot(du, ds);
 			if (out > radius + 1 || out < radius - CUBE) continue;
-			for (let y = y0 + CUBE / 2; y < y1; y += CUBE) put(u + du, y, s + ds, skin(du, ds, y), CUBE);
+			for (let y = y0 + CUBE / 2; y < y1; y += CUBE)
+				put(u + du, y, s + ds, skin(du, ds, y), CUBE);
 		}
 };
 
@@ -182,7 +183,14 @@ const dies: Build = (put, { u, s, wide, high }, random) => {
 		for (const du of [-half * 0.6, half * 0.6])
 			for (const ds of [-half * 0.6, half * 0.6]) {
 				const ball: Span = [y + CUBE * 2, y + CUBE * 4];
-				box(put, [u + du, u + du + CUBE], ball, [s + ds, s + ds + CUBE], Material.Gold, CUBE);
+				box(
+					put,
+					[u + du, u + du + CUBE],
+					ball,
+					[s + ds, s + ds + CUBE],
+					Material.Gold,
+					CUBE
+				);
 			}
 	}
 };

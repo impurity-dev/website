@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { HUB_ID, LOCATIONS, locationPath } from '$lib/content/locations';
-import { RESUME } from '$lib/content/resume';
+import { HUB_ID, LOCATIONS, locationPath } from '#lib/content/locations';
+import { RESUME } from '#lib/content/resume';
 import { arrivalLines, createCommands, type NavigationState } from './commands';
 import { Confirm } from './confirm';
 import { TerminalManager, type Terminal } from './terminal';
 import { DEFAULT_THEME, THEMES } from './themes';
-import { SERVICES } from '$lib/kit/watcher/services';
+import { SERVICES } from '#lib/kit/watcher/services';
 
 const setup = (cwd = HUB_ID) => {
 	const terminal: Terminal = { print: vi.fn(), error: vi.fn(), input: vi.fn(), clear: vi.fn() };

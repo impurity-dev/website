@@ -119,7 +119,10 @@ export class RaftNode {
 	tick = (ctx: Context) => {
 		if (this.role === 'leader') {
 			if (!this.hasQuorum(ctx.now)) {
-				ctx.log('election', `${this.id} steps down: no word from a majority (check-quorum)`);
+				ctx.log(
+					'election',
+					`${this.id} steps down: no word from a majority (check-quorum)`
+				);
 				this.become('follower', ctx);
 				this.leader = undefined;
 				return;
@@ -190,7 +193,11 @@ export class RaftNode {
 		}
 	};
 
-	private onVoteRequest = (ctx: Context, from: NodeId, m: Extract<Message, { type: 'vote?' }>) => {
+	private onVoteRequest = (
+		ctx: Context,
+		from: NodeId,
+		m: Extract<Message, { type: 'vote?' }>
+	) => {
 		if (!m.pre) this.observe(ctx, m.term);
 		const myLast = this.termAt(this.lastIndex);
 		const upToDate =
@@ -294,7 +301,11 @@ export class RaftNode {
 		ctx.send(this.id, from, { type: 'appended', term: this.term, ok: true, match: matched });
 	};
 
-	private onAppended = (ctx: Context, from: NodeId, m: Extract<Message, { type: 'appended' }>) => {
+	private onAppended = (
+		ctx: Context,
+		from: NodeId,
+		m: Extract<Message, { type: 'appended' }>
+	) => {
 		this.observe(ctx, m.term);
 		if (this.role !== 'leader' || m.term !== this.term) return;
 		this.lastAck.set(from, ctx.now);
@@ -332,6 +343,8 @@ export class RaftNode {
 	leading = (now: number) => this.role === 'leader' && this.hasQuorum(now);
 
 	private hasQuorum = (now: number) =>
-		1 + this.peers.filter((p) => now - (this.lastAck.get(p) ?? now) < RAFT.election[0]).length >=
+		1 +
+			this.peers.filter((p) => now - (this.lastAck.get(p) ?? now) < RAFT.election[0])
+				.length >=
 		this.majority;
 }

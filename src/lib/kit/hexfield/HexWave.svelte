@@ -68,7 +68,12 @@
 				for (let row = view.row0; row < view.row0 + view.rows; row++) {
 					const c = hexCentre({ col, row });
 					const [x, y] = [c.x - ox, c.y - oy];
-					if (x < -HEX.radius || x > w + HEX.radius || y < -HEX.height || y > h + HEX.height)
+					if (
+						x < -HEX.radius ||
+						x > w + HEX.radius ||
+						y < -HEX.height ||
+						y > h + HEX.height
+					)
 						continue;
 					// in from the middle, then the wave's lift on top of the resting light
 					const came = Math.hypot(x - w / 2, y - h / 2) / APPEAR_PX_S;

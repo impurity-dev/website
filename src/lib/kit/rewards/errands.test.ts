@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { CommandBus } from '$lib/core/messaging/command-bus';
-import { EventBus } from '$lib/core/messaging/bus';
-import { lookup, realmOf } from '$lib/content/fs';
-import type { WorldEvents } from '$lib/engine/messages';
-import type { ShellEvents } from '$lib/kit/shell';
+import { CommandBus } from '#lib/core/messaging/command-bus';
+import { EventBus } from '#lib/core/messaging/bus';
+import { lookup, realmOf } from '#lib/content/fs';
+import type { WorldEvents } from '#lib/engine/messages';
+import type { ShellEvents } from '#lib/kit/shell';
 import { Collection } from './collection';
 import { READY, taken } from './dialogue';
 import { errandFor, progressOf } from './errands';
@@ -31,7 +31,9 @@ describe('the errand of each section', () => {
 		expect(errandFor('experience')!.need).toBe(2);
 		expect(errandFor('projects')!.need).toBe(2);
 		expect(errandFor('about')!.need).toBe(2);
-		expect(errandFor('experience')!.files.every((p) => p.endsWith('/highlights.log'))).toBe(true);
+		expect(errandFor('experience')!.files.every((p) => p.endsWith('/highlights.log'))).toBe(
+			true
+		);
 	});
 
 	it('wants the skills that are about distributed systems, not just any', () => {
@@ -43,10 +45,12 @@ describe('the errand of each section', () => {
 	it('counts each file once, and only the ones it asked for', () => {
 		const errand = errandFor('experience')!;
 		const [first] = errand.files;
-		expect(progressOf(errand, new Set([first, '/home/tyler/about/profile.txt']))).toMatchObject({
-			done: 1,
-			ready: false
-		});
+		expect(progressOf(errand, new Set([first, '/home/tyler/about/profile.txt']))).toMatchObject(
+			{
+				done: 1,
+				ready: false
+			}
+		);
 		expect(progressOf(errand, new Set(errand.files))).toMatchObject({ done: 2, ready: true });
 	});
 

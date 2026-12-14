@@ -13,10 +13,10 @@ import {
 	type Building,
 	type Put,
 	type Style
-} from '$lib/engine/voxels/facade';
-import { rng } from '$lib/engine/shared/rng';
-import { Blocks, Material, type Frame } from '$lib/engine/voxels/town';
-import type { WardId } from '$lib/sims/topology';
+} from '#lib/engine/voxels/facade';
+import { rng } from '#lib/engine/shared/rng';
+import { Blocks, Material, type Frame } from '#lib/engine/voxels/town';
+import type { WardId } from '#lib/sims/topology';
 import { BAY, BUILDINGS, faceOf, placeOf } from './plan';
 
 /** Where a ward's grid has its `u = 0`: some way west of the ward, so every front is at a `u` over 0. */
@@ -76,7 +76,14 @@ export const deck = (
 	seed: number
 ) => {
 	const put = putter(blocks, seed, d.top, d.piles);
-	box(put, [d.west, d.east + 3], [d.top - COARSE, d.top], [d.s0, d.s1 + 3], Material.Stone, COARSE);
+	box(
+		put,
+		[d.west, d.east + 3],
+		[d.top - COARSE, d.top],
+		[d.s0, d.s1 + 3],
+		Material.Stone,
+		COARSE
+	);
 	for (let s = d.s0 + 4; s <= d.s1; s += 9)
 		for (let u = d.west + 3; u <= d.east; u += 9)
 			box(
@@ -139,7 +146,8 @@ export const embedBays = (
 				const d = Math.hypot(dy, ds) / reach;
 				if (d >= 0.85 + 0.2 * random()) continue;
 				cinder(front - COARSE / 2, y + dy, s + ds, COARSE, d);
-				if (d > 0.6 && random() < 0.6) cinder(front - COARSE * 1.5, y + dy, s + ds, COARSE, d);
+				if (d > 0.6 && random() < 0.6)
+					cinder(front - COARSE * 1.5, y + dy, s + ds, COARSE, d);
 			}
 		// broken slabs at the lip, each a different depth
 		for (let k = 0; k < 22; k++) {
@@ -271,7 +279,13 @@ export const crane = (blocks: Blocks, [u, s]: [number, number], floor: number, s
 		[s - 1.5, s + 2.25],
 		Material.Warm
 	);
-	box(put, [u - 34, u + 12], [floor + high + 4.5, floor + high + 6], [s, s + 1.5], Material.Metal);
+	box(
+		put,
+		[u - 34, u + 12],
+		[floor + high + 4.5, floor + high + 6],
+		[s, s + 1.5],
+		Material.Metal
+	);
 	// a cable down from the jib's end, and its hook
 	for (let y = floor + 18; y < floor + high + 4.5; y += FINE)
 		put(u - 30, y, s + FINE, Material.Trim, FINE / 2);

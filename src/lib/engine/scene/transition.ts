@@ -1,4 +1,4 @@
-import type { Rgb } from '$lib/content/locations';
+import type { Rgb } from '#lib/content/locations';
 import type { Pose } from '../cameras/director';
 import { clamp01 } from '../cameras/director';
 import { lerp3 } from '../voxels/shapes';

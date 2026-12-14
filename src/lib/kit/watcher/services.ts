@@ -3,7 +3,7 @@
  * can be killed from the prompt and come back on their own. Taking one down never closes
  * its gate: the game must not lock anything away.
  */
-import { DESTINATIONS } from '$lib/content/locations';
+import { DESTINATIONS } from '#lib/content/locations';
 import { Outages } from './outages';
 
 /** Seconds a killed service stays down before the cluster restarts it. */

@@ -12,8 +12,8 @@ export type Operation =
 	| { kind: 'alert' }
 	| { kind: 'depends'; on: string; present: boolean };
 
-export type { Stamp } from '$lib/sims/system';
-import type { Stamp } from '$lib/sims/system';
+export type { Stamp } from '#lib/sims/system';
+import type { Stamp } from '#lib/sims/system';
 
 export type OpsEvent = {
 	/** `producer#sequence`: the idempotency key everywhere. */

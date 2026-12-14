@@ -4,7 +4,7 @@
  * and only once. Started as early as can be (the click on "Hack in"), so they are ready when the
  * world is built.
  */
-import { packBlocks } from '$lib/engine/voxels/town';
+import { packBlocks } from '#lib/engine/voxels/town';
 import { approachBlocks } from './approach';
 import { streetBlocks, STREET_FRAME } from './street';
 
@@ -23,7 +23,9 @@ let pending: Promise<StreetCubes> | undefined;
 export const streetCubes = (): Promise<StreetCubes> =>
 	(pending ??= new Promise<StreetCubes>((resolve) => {
 		if (typeof Worker === 'undefined') return resolve(buildStreetCubes());
-		const worker = new Worker(new URL('./cubes.worker.ts', import.meta.url), { type: 'module' });
+		const worker = new Worker(new URL('./cubes.worker.ts', import.meta.url), {
+			type: 'module'
+		});
 		worker.onmessage = ({ data }: MessageEvent<StreetCubes>) => {
 			worker.terminate();
 			resolve(data);

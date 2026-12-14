@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { EventBus } from '$lib/core/messaging/bus';
+import { EventBus } from '#lib/core/messaging/bus';
 import type { Events } from '../messages';
 import { ARM_DEEDS, CUES, cueHead } from './cues';
 
@@ -34,7 +34,12 @@ describe('what the head does about what happens', () => {
 		events.emit('watcher.acted', { what: 'escaped' });
 		events.emit('watcher.acted', { what: 'scare' });
 		events.emit('watcher.acted', { what: 'seen' });
-		expect(head.gesture.mock.calls.map((c) => c[0])).toEqual(['dodge', 'dodge', 'jolt', 'jolt']);
+		expect(head.gesture.mock.calls.map((c) => c[0])).toEqual([
+			'dodge',
+			'dodge',
+			'jolt',
+			'jolt'
+		]);
 		expect(head.armAct.mock.calls.map((c) => c[0])).toEqual(['guard', 'guard', 'reel', 'reel']);
 		head.gesture.mockClear();
 		events.emit('watcher.acted', { what: 'traced' } as never);

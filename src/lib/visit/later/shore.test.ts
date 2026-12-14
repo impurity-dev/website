@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { EYE_HEIGHT, GROUND, plazaOf } from '$lib/visit/city/realm/nav';
-import { Kind } from '$lib/engine/voxels/lattice';
+import { EYE_HEIGHT, GROUND, plazaOf } from '#lib/visit/city/realm/nav';
+import { Kind } from '#lib/engine/voxels/lattice';
 import { CAUSEWAY, EYES, FEET, HARBOUR, SHORE, SHORE_IDS, SHORE_LENGTH, shoreCells } from './shore';
 import { groundCells, wreckCells, STATIONS } from './approach';
-import { seededRandom } from '$lib/test/random';
+import { seededRandom } from '#lib/test/random';
 
 describe('the causeway outside the city', () => {
 	it('ends at the harbour’s own plaza, at the city’s own height of feet and eyes', () => {

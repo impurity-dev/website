@@ -3,19 +3,19 @@
  * the street's building (`arcadeFrame`) and joined to the street at its door, so that the
  * feet walk in and out through the doorway.
  */
-import { level } from '$lib/engine/cameras/head';
-import type { Pose } from '$lib/engine/cameras/director';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { layout, type Route } from '$lib/kit/waypoints';
+import { level } from '#lib/engine/cameras/head';
+import type { Pose } from '#lib/engine/cameras/director';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { layout, type Route } from '#lib/kit/waypoints';
 import {
 	ARCADE_ROUTES,
 	ARCADE_SPOTS,
 	ARCADE_STANDS,
 	ARCADE_THINGS,
 	type ArcadeSpot
-} from '$lib/visit/arcade';
-import { standAt, STREET_EYES, STREET_LAYOUT } from '$lib/visit/street';
-import { arcadeFrame } from '$lib/visit/street/world';
+} from '#lib/visit/arcade';
+import { standAt, STREET_EYES, STREET_LAYOUT } from '#lib/visit/street';
+import { arcadeFrame } from '#lib/visit/street/world';
 
 /** A stand inside the arcade: one of its spots. */
 export type ArcadeStand = `arcade:${ArcadeSpot}`;

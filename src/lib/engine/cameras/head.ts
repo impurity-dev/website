@@ -22,9 +22,17 @@ export const framed = (pose: Pose, fov: number, yaw = 0, pitch = 0): Pose =>
 
 /** Which way a pose looks: round the vertical (0 = +X), up from level, and how far its target is. */
 export const bearing = ({ position, target }: Pose) => {
-	const [dx, dy, dz] = [target[0] - position[0], target[1] - position[1], target[2] - position[2]];
+	const [dx, dy, dz] = [
+		target[0] - position[0],
+		target[1] - position[1],
+		target[2] - position[2]
+	];
 	const flat = Math.hypot(dx, dz);
-	return { yaw: Math.atan2(dz, dx), pitch: Math.atan2(dy, flat), reach: Math.hypot(flat, dy) || 1 };
+	return {
+		yaw: Math.atan2(dz, dx),
+		pitch: Math.atan2(dy, flat),
+		reach: Math.hypot(flat, dy) || 1
+	};
 };
 
 /** A head at `position` looking along `yaw` and `pitch` at something `reach` away. */
@@ -113,7 +121,11 @@ export const inFrame = (
 	aspect: number,
 	points: readonly Vec3Tuple[]
 ) => {
-	const [fx, fy, fz] = [target[0] - position[0], target[1] - position[1], target[2] - position[2]];
+	const [fx, fy, fz] = [
+		target[0] - position[0],
+		target[1] - position[1],
+		target[2] - position[2]
+	];
 	const reach = Math.hypot(fx, fy, fz) || 1;
 	const forward = [fx / reach, fy / reach, fz / reach];
 	// right is forward turned a quarter round the vertical; up completes the three
@@ -132,7 +144,9 @@ export const inFrame = (
 		const d = [p[0] - position[0], p[1] - position[1], p[2] - position[2]];
 		const depth = dot(d, forward);
 		return (
-			depth > 0 && Math.abs(dot(d, right)) <= wide * depth && Math.abs(dot(d, up)) <= tall * depth
+			depth > 0 &&
+			Math.abs(dot(d, right)) <= wide * depth &&
+			Math.abs(dot(d, up)) <= tall * depth
 		);
 	});
 };

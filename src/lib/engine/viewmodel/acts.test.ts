@@ -30,7 +30,9 @@ describe('what the arms do', () => {
 	it('starts and ends every act at rest', () => {
 		for (const name of ARM_ACTS) {
 			expect(doing(name, 0)[0].forearm.origin, name).toEqual(rest[0].forearm.origin);
-			expect(doing(name, ARM_LASTS[name])[1].forearm.origin, name).toEqual(rest[1].forearm.origin);
+			expect(doing(name, ARM_LASTS[name])[1].forearm.origin, name).toEqual(
+				rest[1].forearm.origin
+			);
 		}
 	});
 
@@ -96,10 +98,14 @@ describe('what the arms do', () => {
 	});
 
 	it('flings both arms out wide falling, and lets them be on the ground', () => {
-		const falling = (['left', 'right'] as const).map((side) => armPose(side, body({ air: -1 })));
+		const falling = (['left', 'right'] as const).map((side) =>
+			armPose(side, body({ air: -1 }))
+		);
 		for (const [i, arm] of falling.entries()) {
 			expect(arm.forearm.origin[1]).toBeGreaterThan(rest[i].forearm.origin[1] + 0.05);
-			expect(Math.abs(arm.forearm.origin[0])).toBeGreaterThan(Math.abs(rest[i].forearm.origin[0]));
+			expect(Math.abs(arm.forearm.origin[0])).toBeGreaterThan(
+				Math.abs(rest[i].forearm.origin[0])
+			);
 		}
 		expect(armPose('left', body({ air: 0 }))).toEqual(rest[0]);
 		expect(Math.hypot(...aloft('right', 0).shift)).toBe(0);
@@ -114,7 +120,9 @@ describe('what the arms do', () => {
 		const actor = new ArmActor();
 		actor.act('vault', undefined, 0.35);
 		const half = actor.step(0.175, false);
-		expect(half.right.shift[2]).toBeCloseTo(sample('vault', ARM_LASTS.vault / 2).right.shift[2]);
+		expect(half.right.shift[2]).toBeCloseTo(
+			sample('vault', ARM_LASTS.vault / 2).right.shift[2]
+		);
 		actor.step(0.2, false);
 		expect(actor.state).toBe('still');
 	});

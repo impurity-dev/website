@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MACHINES, WALKS, WARDS } from '$lib/sims/topology';
+import { MACHINES, WALKS, WARDS } from '#lib/sims/topology';
 import {
 	BAY,
 	faceOf,
@@ -37,7 +37,9 @@ describe('the city plan', () => {
 			const ward = placeOf(b.ward);
 			// on the west face, within its width, and under the top
 			expect(b.at[0]).toBeCloseTo(ward.centre[0] - faceOf(b.ward) - 0.4);
-			expect(Math.abs(b.at[2] - ward.centre[2]) + b.size / 2).toBeLessThanOrEqual(MEGALITH.half);
+			expect(Math.abs(b.at[2] - ward.centre[2]) + b.size / 2).toBeLessThanOrEqual(
+				MEGALITH.half
+			);
 			expect(b.at[1] + b.size / 2).toBeLessThan(ward.height);
 		}
 		for (const a of BUILDINGS)

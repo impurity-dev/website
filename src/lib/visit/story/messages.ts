@@ -1,6 +1,6 @@
-import type { None } from '$lib/core/messaging/channels';
-import type { Deed, Gesture } from '$lib/kit/explore';
-import type { Husk } from '$lib/visit/street';
+import type { None } from '#lib/core/messaging/channels';
+import type { Deed, Gesture } from '#lib/kit/explore';
+import type { Husk } from '#lib/visit/street';
 import type { Place } from './script';
 import type { Reply, Station, StoryEvent, Where } from './story';
 

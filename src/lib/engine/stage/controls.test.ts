@@ -4,7 +4,9 @@ import { argTypesOf, controlsFor, defaultsOf, hexOf, rgbOf } from './controls';
 
 describe('story controls', () => {
 	it('start at their values, and keep the class’s apart from the showcase’s', () => {
-		const a = controlsFor('class').number('power', 1, [0, 1], 'Brightness.', { on: 'Beam.power' });
+		const a = controlsFor('class').number('power', 1, [0, 1], 'Brightness.', {
+			on: 'Beam.power'
+		});
 		const b = controlsFor('showcase').boolean('loop', true, 'Replay.');
 		expect(defaultsOf([a, b])).toEqual({ power: 1, loop: true });
 		const types = argTypesOf('Beam', [a, b]);

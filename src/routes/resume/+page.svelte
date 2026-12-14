@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { ResumePage } from '$lib/resume/ui';
-	import { RESUME } from '$lib/content/resume';
-	import { enterTerminal } from '$lib/app/enter';
+	import { ResumePage } from '#lib/resume/ui';
+	import { RESUME } from '#lib/content/resume';
+	import { enterTerminal } from '#lib/app/enter';
 
 	const { profile } = RESUME;
 </script>

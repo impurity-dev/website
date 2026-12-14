@@ -107,7 +107,12 @@ describe('a document with siblings', () => {
 
 	it('replaces what the writer saw, so a plain update leaves one version', () => {
 		const first = apply(undefined, { kind: 'document', value: 'v1', node: 'a', seen: {} });
-		const second = apply(first, { kind: 'document', value: 'v2', node: 'a', seen: seenBy(first) });
+		const second = apply(first, {
+			kind: 'document',
+			value: 'v2',
+			node: 'a',
+			seen: seenBy(first)
+		});
 		expect(read(second)).toBe('v2');
 	});
 });
@@ -122,7 +127,11 @@ describe('merging', () => {
 			if (pick === 0)
 				out.push({
 					key: 'status:x',
-					write: { kind: 'register', value: `s${i}`, stamp: stamp(Math.floor(random() * 50), node) }
+					write: {
+						kind: 'register',
+						value: `s${i}`,
+						stamp: stamp(Math.floor(random() * 50), node)
+					}
 				});
 			else if (pick === 1)
 				out.push({

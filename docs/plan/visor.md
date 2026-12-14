@@ -19,14 +19,14 @@ into it.** Today the visor is a thin red-edge overlay and the status is the sepa
   viewport when `scene.hud`. Data stays single-sourced: `status.ts` `hudStatus` and the `watcher`
   store; nothing is duplicated.
 - Change: make the HUD **part of the visor's glass**, not a card on top of it.
-  - Visor: a curved-glass edge (radial inner shadow, faint cyan), a thin scan line drifting top to
-    bottom (9 s, 12% opacity), and a **rail** along the top from the compass tape to the top-right
-    corner. The old top-right corner bracket goes; the rail ends in the HUD.
-  - HUD: anchored flush at the visor's top-right (`top/right: 0.35rem`) so its top edge is the
-    rail; a see-through glass backing (gradient from 78% to 35% black-teal) instead of the opaque
-    notched card; a thin border in the state's tone, notched only at bottom-left; the face and
-    signal bar unchanged. State tones (`secure` teal, `noticed` amber, `scanning` orange,
-    `exposed`/`traced` red, `ghost` violet) stay.
+    - Visor: a curved-glass edge (radial inner shadow, faint cyan), a thin scan line drifting top to
+      bottom (9 s, 12% opacity), and a **rail** along the top from the compass tape to the top-right
+      corner. The old top-right corner bracket goes; the rail ends in the HUD.
+    - HUD: anchored flush at the visor's top-right (`top/right: 0.35rem`) so its top edge is the
+      rail; a see-through glass backing (gradient from 78% to 35% black-teal) instead of the opaque
+      notched card; a thin border in the state's tone, notched only at bottom-left; the face and
+      signal bar unchanged. State tones (`secure` teal, `noticed` amber, `scanning` orange,
+      `exposed`/`traced` red, `ghost` violet) stay.
 - The visor **takes no clicks** (`pointer-events: none`) but the kill tags; so does the HUD.
 - Phones (<= 640px): the rail, tape and bracket stay hidden as now; the HUD keeps its small form
   (face and numbers) and never covers the crew channel (top left) or the prompt.
@@ -87,15 +87,15 @@ flowchart LR
 ## Review
 
 - **Changed (round 2):**
-  - The visor's lower frame (corner brackets, rivets, caption, hex cluster) now sits above the
-    terminal and rides up and down with it.
-  - Samus-style fittings: chamfered double-line corners, rivets, tick ladders down both sides, a
-    hex cluster and a `VISOR · LINKED` caption.
-  - Your signal is a partial ring round the left of the centre cursor (cyan, amber, red; `--` in
-    ghost) with its number.
-  - An open quick-time event or challenge drains a matching ring on the right, with seconds left.
-  - The top-right card is now you as a hex cameo with alias, state, trace risk and your heartbeat;
-    the signal bar left it.
+    - The visor's lower frame (corner brackets, rivets, caption, hex cluster) now sits above the
+      terminal and rides up and down with it.
+    - Samus-style fittings: chamfered double-line corners, rivets, tick ladders down both sides, a
+      hex cluster and a `VISOR · LINKED` caption.
+    - Your signal is a partial ring round the left of the centre cursor (cyan, amber, red; `--` in
+      ghost) with its number.
+    - An open quick-time event or challenge drains a matching ring on the right, with seconds left.
+    - The top-right card is now you as a hex cameo with alias, state, trace risk and your heartbeat;
+      the signal bar left it.
 - **Look at:** any scene with the status shown, at both sizes; the terminal collapsed (`` ` ``).
   The right ring only shows during an event, so look in the chase or the fall.
 - Kept on purpose: the terminal's countdown bar and the challenge's own bar (say if they go).

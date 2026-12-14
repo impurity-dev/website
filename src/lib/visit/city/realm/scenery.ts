@@ -4,7 +4,7 @@
  * ways (whose clearance checks take the longest). Off the main thread where workers exist, so
  * the page never freezes while the city is built behind it; here and now where they do not.
  */
-import { packCells } from '$lib/engine/voxels/lattice';
+import { packCells } from '#lib/engine/voxels/lattice';
 import { cloudCells, colossiCells, nearCells, wildCells } from './spires';
 import { LINKS, type Link } from './nav';
 
@@ -24,7 +24,9 @@ let pending: Promise<Scenery> | undefined;
 export const scenery = (): Promise<Scenery> =>
 	(pending ??= new Promise<Scenery>((resolve) => {
 		if (typeof Worker === 'undefined') return resolve(buildScenery());
-		const worker = new Worker(new URL('./scenery.worker.ts', import.meta.url), { type: 'module' });
+		const worker = new Worker(new URL('./scenery.worker.ts', import.meta.url), {
+			type: 'module'
+		});
 		const fallBack = () => {
 			worker.terminate();
 			resolve(buildScenery());

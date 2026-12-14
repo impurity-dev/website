@@ -94,7 +94,10 @@ describe('the visitor in the city', () => {
 
 	it('says why it will not go: no such place, already there, no way yet', () => {
 		const a = createAvatar();
-		expect(a.go('nowhere')).toMatchObject({ ok: false, error: expect.stringMatching(/no place/) });
+		expect(a.go('nowhere')).toMatchObject({
+			ok: false,
+			error: expect.stringMatching(/no place/)
+		});
 		expect(a.go('harbour')).toMatchObject({
 			ok: false,
 			error: expect.stringMatching(/already at/)

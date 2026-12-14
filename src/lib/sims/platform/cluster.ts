@@ -17,9 +17,9 @@ import {
 	schedule,
 	type LoopContext
 } from './controllers';
-import { isRaft, RaftNode, seeded } from '$lib/sims/system';
+import { isRaft, RaftNode, seeded } from '#lib/sims/system';
 import { Safety } from './safety';
-import { stillShown } from '$lib/sims/viz';
+import { stillShown } from '#lib/sims/viz';
 import {
 	apply,
 	floorOf,
@@ -299,7 +299,11 @@ export class Cluster {
 			);
 		} else if (command.kind === 'bind') {
 			const used = cpuUsed(this.truth, command.node);
-			this.safety.check('capacity', used <= NODE_CPU, () => `${command.node} promised ${used} cpu`);
+			this.safety.check(
+				'capacity',
+				used <= NODE_CPU,
+				() => `${command.node} promised ${used} cpu`
+			);
 			this.log('schedule', `scheduled ${command.name} on ${command.node}`);
 		} else if (command.kind === 'unready') {
 			this.noted.delete(`ready/${command.node}`);
@@ -642,7 +646,8 @@ export class Cluster {
 	get running() {
 		return [...this.agents].reduce(
 			(n, [id, agent]) =>
-				n + (this.isUp(id) ? [...agent.containers.values()].filter((c) => c.ready).length : 0),
+				n +
+				(this.isUp(id) ? [...agent.containers.values()].filter((c) => c.ready).length : 0),
 			0
 		);
 	}
@@ -660,7 +665,8 @@ export class Cluster {
 		return [...this.truth.apps.values()].every((app) => {
 			const mine = [...this.truth.instances.values()].filter((i) => i.app === app.name);
 			return (
-				mine.length === app.replicas && mine.every((i) => i.ready && i.version === app.version)
+				mine.length === app.replicas &&
+				mine.every((i) => i.ready && i.version === app.version)
 			);
 		});
 	}

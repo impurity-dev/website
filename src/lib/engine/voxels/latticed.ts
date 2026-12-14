@@ -7,7 +7,7 @@
  *
  * Pure: blocks in, cells out.
  */
-import type { Rgb } from '$lib/content/locations';
+import type { Rgb } from '#lib/content/locations';
 import type { Vec3Tuple } from '../shared/math';
 import { CELL, Cells, type Cell } from './lattice';
 import { Motion, type Voxel } from './block';
@@ -39,7 +39,11 @@ const isDust = (v: Voxel) =>
 	(typeof v.s === 'number' ? v.s : Math.max(...(v.s ?? [1, 1, 1]))) < DUST;
 
 const flowOf = (m: Motion | undefined) =>
-	m === Motion.Bob ? Flow.hover : m === Motion.Pulse || m === Motion.Blink ? Flow.flow : Flow.still;
+	m === Motion.Bob
+		? Flow.hover
+		: m === Motion.Pulse || m === Motion.Blink
+			? Flow.flow
+			: Flow.still;
 
 /** The lattice coordinates a block covers along one axis: at least the one nearest its middle. */
 const span = (centre: number, size: number): number[] => {

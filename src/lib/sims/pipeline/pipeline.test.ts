@@ -287,7 +287,9 @@ describe('two regions', () => {
 		seconds(pipeline, 10);
 		expect(pipeline.graphs.east.size).toBeGreaterThan(applied + 50);
 		expect(pipeline.diverged.length).toBeGreaterThan(0);
-		expect(pipeline.mirrorLag('east') + pipeline.mirrors.east.offsets.length).toBeGreaterThan(0);
+		expect(pipeline.mirrorLag('east') + pipeline.mirrors.east.offsets.length).toBeGreaterThan(
+			0
+		);
 		pipeline.partition(false);
 		correct(pipeline);
 	});

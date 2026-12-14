@@ -1,7 +1,7 @@
 /** The people who pull you out, and the voice of the system itself. */
 import type { FightSpec } from './fight';
-import type { Sight } from '$lib/kit/stealth';
-import { BUTLER } from '$lib/kit/butler';
+import type { Sight } from '#lib/kit/stealth';
+import { BUTLER } from '#lib/kit/butler';
 import {
 	FALL_SECONDS,
 	LEGS,
@@ -11,7 +11,7 @@ import {
 	type Quick,
 	type Regard,
 	type Stand
-} from '$lib/visit/street';
+} from '#lib/visit/street';
 
 /** Something said over the train's speaker: when, in seconds into its beat. */
 export type Announcement = { at: number; text: string };
@@ -143,11 +143,20 @@ const FIGHTS: Record<(typeof LEGS)[number]['id'], readonly FightSpec[]> = {
 		}
 	],
 	chase2: [
-		{ kind: 'strike', at: 1.8, coming: 'one is through the crowd at the stall, at your shoulder.' }
+		{
+			kind: 'strike',
+			at: 1.8,
+			coming: 'one is through the crowd at the stall, at your shoulder.'
+		}
 	],
 	// an ambush: out of the dark of the alley, more than one at once, the world slowed
 	chase3: [
-		{ kind: 'pounce', at: 1.2, slow: 0.4, coming: 'they come out of the dark between the bins.' },
+		{
+			kind: 'pounce',
+			at: 1.2,
+			slow: 0.4,
+			coming: 'they come out of the dark between the bins.'
+		},
 		{ kind: 'strike', at: 1.5, slow: 0.4, coming: 'and another, already at your back.' }
 	],
 	chase4: [
@@ -157,7 +166,9 @@ const FIGHTS: Record<(typeof LEGS)[number]['id'], readonly FightSpec[]> = {
 			coming: 'one comes up the wall after you, hand over hand, reaching.'
 		}
 	],
-	chase5: [{ kind: 'swarm', at: 1.8, coming: 'they pour over the edge of the roof, all of them.' }],
+	chase5: [
+		{ kind: 'swarm', at: 1.8, coming: 'they pour over the edge of the roof, all of them.' }
+	],
 	chase6: [{ kind: 'pounce', at: 2.2, coming: 'one leaps off the roof after you.' }],
 	// the last: waiting at the gates, then the platform floods
 	chase7: [
@@ -499,7 +510,9 @@ export const BEATS: readonly Beat[] = [
 		id: 'cliff',
 		who: 'vesper',
 		text: "Can I help? Free play's over, and there's nothing past that shutter but its mouth. Jump anyway. Trust me. cd shutter.",
-		counter: [{ who: 'watcher', at: 5, text: "Don't. There is nothing past that shutter but me." }],
+		counter: [
+			{ who: 'watcher', at: 5, text: "Don't. There is nothing past that shutter but me." }
+		],
 		place: 'hub',
 		look: 'drop',
 		sight: 'sweeping',
@@ -523,7 +536,11 @@ export const BEATS: readonly Beat[] = [
 		aside: ['you go over the edge. below you, it opens wider.'],
 		quick: QUICK,
 		counter: [
-			{ who: 'watcher', at: 5, text: 'Come down. I have kept a place for you between my teeth.' }
+			{
+				who: 'watcher',
+				at: 5,
+				text: 'Come down. I have kept a place for you between my teeth.'
+			}
 		],
 		after: FALL_SECONDS,
 		turn: true

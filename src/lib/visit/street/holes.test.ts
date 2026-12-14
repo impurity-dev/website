@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { Blocks, Material } from '$lib/engine/voxels/town';
+import { Blocks, Material } from '#lib/engine/voxels/town';
 import { TEAR, STRETCHES } from './alive';
 import { RUNS } from './chase';
 import { inWay } from './clearance';

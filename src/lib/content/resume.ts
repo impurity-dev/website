@@ -1,6 +1,6 @@
 /**
  * Resume content rendered by the world: every realm and every terminal arrival message
- * reads from here. The words themselves live in `$lib/content/*.json`; edit those (see
+ * reads from here. The words themselves live in `#lib/content/*.json`; edit those (see
  * the README there). This module checks them and gives them types.
  */
 import awards from './awards.json';

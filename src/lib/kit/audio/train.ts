@@ -14,7 +14,15 @@ const JOINTS = 1.15;
 /** One bogie over a joint: two knocks, each a click on a thud. */
 const clack = (cues: Cue[], at: number, level: number, apart: number) => {
 	for (const t of [at, at + apart]) {
-		cues.push({ what: 'burst', at: t, band: 'bandpass', from: 1100, q: 2.5, length: 0.07, level });
+		cues.push({
+			what: 'burst',
+			at: t,
+			band: 'bandpass',
+			from: 1100,
+			q: 2.5,
+			length: 0.07,
+			level
+		});
 		cues.push({ what: 'tone', at: t, from: 130, to: 55, length: 0.16, level: level * 0.8 });
 	}
 };

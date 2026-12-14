@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { HANDOFF } from '$lib/visit/breakin/dive';
-import { WARP_IN } from '$lib/engine/scene/transition';
-import { SWEEP_SECONDS } from '$lib/kit/identity/sounds';
+import { HANDOFF } from '#lib/visit/breakin/dive';
+import { WARP_IN } from '#lib/engine/scene/transition';
+import { SWEEP_SECONDS } from '#lib/kit/identity/sounds';
 import { DIVE_RUSH, SCAN_PASS } from './synth';
 
 import {
@@ -76,7 +76,9 @@ describe('the one song', () => {
 
 describe('the arrangements', () => {
 	it('keeps one pace to the turn, runs faster in the chase and slow in the horror', () => {
-		expect(new Set([TEMPOS.groove, TEMPOS.calm, TEMPOS.falter])).toEqual(new Set([TEMPOS.groove]));
+		expect(new Set([TEMPOS.groove, TEMPOS.calm, TEMPOS.falter])).toEqual(
+			new Set([TEMPOS.groove])
+		);
 		expect(TEMPOS.chase).toBeGreaterThan(TEMPOS.groove);
 		expect(TEMPOS.horror).toBeLessThan(80);
 	});

@@ -120,7 +120,9 @@ describe('paths', () => {
 	});
 
 	it('expands stars, without turning up hidden files', () => {
-		expect(glob('/home/tyler/experience/*/highlights.log')).toHaveLength(RESUME.experience.length);
+		expect(glob('/home/tyler/experience/*/highlights.log')).toHaveLength(
+			RESUME.experience.length
+		);
 		expect(glob('/home/tyler/experience/*').some((p) => p.includes('/.'))).toBe(false);
 		expect(glob('/home/tyler/experience/.*')).toContain('/home/tyler/experience/.note');
 		expect(glob('/nothing/*')).toEqual([]);

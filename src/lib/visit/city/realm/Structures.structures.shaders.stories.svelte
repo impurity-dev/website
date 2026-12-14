@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/sveltekit';
-	import { controlsOf, showing } from '$lib/engine/stage/plinth';
-	import StageView from '$lib/engine/stage/StageView.svelte';
+	import { controlsOf, showing } from '#lib/engine/stage/plinth';
+	import StageView from '#lib/engine/stage/StageView.svelte';
 	import { cityStructures } from './Structures.exhibits';
 
 	/** Show the code as written: Storybook's Svelte source step would otherwise blank it. */
@@ -30,12 +30,11 @@
 	parameters={{
 		docs: {
 			description: {
-				story:
-					'Made in `src/lib/visit/city/realm/Structures.exhibits.ts` (id `pods`).\n\n**`allPodCells`**: Every pod, and every crown.\n\n- Where: `src/lib/visit/city/realm/pods.ts:121`\n- Used by: `src/lib/visit/city/realm/metropolis.ts`, `src/lib/visit/city/realm/nav.ts`\n\n**`POD_SLOTS`**: The most machines the shader\u0027s table of states holds (the seed is read as `floor(seed * 64)`).\n\n- Where: `src/lib/visit/city/realm/pods.ts:23`\n- Used by: `src/lib/visit/city/realm/metropolis.ts`'
+				story: 'Made in `src/lib/visit/city/realm/Structures.exhibits.ts` (id `pods`).\n\n**`allPodCells`**: Every pod, and every crown.\n\n- Where: `src/lib/visit/city/realm/pods.ts:121`\n- Used by: `src/lib/visit/city/realm/metropolis.ts`, `src/lib/visit/city/realm/nav.ts`\n\n**`POD_SLOTS`**: The most machines the shader\u0027s table of states holds (the seed is read as `floor(seed * 64)`).\n\n- Where: `src/lib/visit/city/realm/pods.ts:23`\n- Used by: `src/lib/visit/city/realm/metropolis.ts`'
 			},
 			source: {
 				type: 'code',
-				code: 'import { allPodCells } from \u0027$lib/visit/city/realm/pods\u0027;\nimport { POD_SLOTS } from \u0027$lib/visit/city/realm/pods\u0027;\n\ncellsExhibit(\u0027pods\u0027, \u0027Pods\u0027, allPodCells, { shader: \u0027pods\u0027, states: POD_SLOTS * 2 })\n\n// $lib/visit/city/realm/pods\nexport const allPodCells = (): Cell[] => [\n\t...PODS.flatMap(podCells),\n\t...BUILDINGS.flatMap(crownCells)\n];\n\n// $lib/visit/city/realm/pods\nexport const POD_SLOTS = 64;',
+				code: 'import { allPodCells } from \u0027#lib/visit/city/realm/pods\u0027;\nimport { POD_SLOTS } from \u0027#lib/visit/city/realm/pods\u0027;\n\ncellsExhibit(\u0027pods\u0027, \u0027Pods\u0027, allPodCells, { shader: \u0027pods\u0027, states: POD_SLOTS * 2 })\n\n// #lib/visit/city/realm/pods\nexport const allPodCells = (): Cell[] => [\n\t...PODS.flatMap(podCells),\n\t...BUILDINGS.flatMap(crownCells)\n];\n\n// #lib/visit/city/realm/pods\nexport const POD_SLOTS = 64;',
 				transform: keep
 			}
 		}

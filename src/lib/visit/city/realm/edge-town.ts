@@ -8,9 +8,9 @@
  * Laid on a grid of its own: `u` east (the tower's front faces west, to the harbour), `s` south,
  * carried into the world by `EDGE_FRAME`. Pure.
  */
-import { rng } from '$lib/engine/shared/rng';
-import { building, styleOf, type Building } from '$lib/engine/voxels/facade';
-import { Blocks, type Block } from '$lib/engine/voxels/town';
+import { rng } from '#lib/engine/shared/rng';
+import { building, styleOf, type Building } from '#lib/engine/voxels/facade';
+import { Blocks, type Block } from '#lib/engine/voxels/town';
 import { bayFront, deck, hangBays, lampsBefore, rowOf, wardGrid } from './ward-kit';
 
 const GRID = wardGrid('edge');

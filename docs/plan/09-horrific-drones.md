@@ -20,11 +20,11 @@ Owner, 2026-12-10: drones patrolling particular routes: **keep, more horrific, k
   (`engine/scene/skyline.ts`, `overTops`); the last of a dive (`DIVE_FREE`) is in the air you
   stand in.
 - Horror, as concrete changes (pick all; each is a flag in the drone's look data, no new system):
-  - a body that reads as an organ not a machine: a lens that is an eye with a slow lid, a thin
-    cluster of limbs folded under it that unfold when it dives;
-  - the beam flickers with a heartbeat, and a faint whisper at close range (sound: `kit/audio`);
-  - patrol routes keep their lines but the drone **stops and turns** to face you at each end;
-  - on `kill`, it falls twitching, not clean.
+    - a body that reads as an organ not a machine: a lens that is an eye with a slow lid, a thin
+      cluster of limbs folded under it that unfold when it dives;
+    - the beam flickers with a heartbeat, and a faint whisper at close range (sound: `kit/audio`);
+    - patrol routes keep their lines but the drone **stops and turns** to face you at each end;
+    - on `kill`, it falls twitching, not clean.
 - Keep: the beams, patrol routes, that they stay over `Realm.air`, `hide` working under cover,
   `kill` dropping a real one and provoking the rest, and nothing ever locking.
 - Budget: no more than +10% frame time in the street at 1600x900 (measure with the existing trace).

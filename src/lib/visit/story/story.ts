@@ -1,10 +1,10 @@
-import { Machine, type Part, type StateDef } from '$lib/core/machine';
-import { MAX_STEP } from '$lib/core/time';
-import { homePath, inOwnerHome, OWNER_HOME, resolvePath } from '$lib/content/fs';
-import { designOf } from '$lib/kit/face';
-import { denied, elevate, LEARNED, reauth, type Learnable } from '$lib/kit/shell';
-import type { Sight } from '$lib/kit/stealth';
-import { Explorer, type Deed, type Gesture, type Response } from '$lib/kit/explore';
+import { Machine, type Part, type StateDef } from '#lib/core/machine';
+import { MAX_STEP } from '#lib/core/time';
+import { homePath, inOwnerHome, OWNER_HOME, resolvePath } from '#lib/content/fs';
+import { designOf } from '#lib/kit/face';
+import { denied, elevate, LEARNED, reauth, type Learnable } from '#lib/kit/shell';
+import type { Sight } from '#lib/kit/stealth';
+import { Explorer, type Deed, type Gesture, type Response } from '#lib/kit/explore';
 import {
 	ArcadeFloor,
 	ticketLine,
@@ -12,7 +12,7 @@ import {
 	type Taught,
 	type Tell,
 	type Vote
-} from '$lib/visit/arcade';
+} from '#lib/visit/arcade';
 import {
 	LEGS,
 	quicknessOf,
@@ -31,7 +31,7 @@ import {
 	TEACHES,
 	WRECK_WAY,
 	type Prize
-} from '$lib/visit/street';
+} from '#lib/visit/street';
 import { Fight, type FightKind, type FightSpec, type FightState } from './fight';
 import { BEATS, HURRIED, TIPS, TUTORIAL } from './script';
 import type { Beat, BeatId, Counter, Place, Speaker, TipId } from './script';
@@ -417,7 +417,8 @@ export class Story {
 						if (due && this.elapsed >= due.at) this.counter(due);
 						if (beat.ways) return this.chase(beat, next, Math.min(MAX_STEP, dt));
 						if (beat.quick?.length) this.quickTick();
-						const after = beat.after && beat.after * (this.hurried && beat.turn ? HURRIED : 1);
+						const after =
+							beat.after && beat.after * (this.hurried && beat.turn ? HURRIED : 1);
 						// skipped out of the tutorial: the turn, quickly, then off the edge
 						if (after && this.elapsed >= after)
 							return this.hurried && beat.id === 'seen' ? 'through' : next;
@@ -704,7 +705,8 @@ export class Story {
 		this.regard = beat.look;
 		// the arcade is a building of the city: you walk in and out; only other worlds are jumped to
 		const world = (place: Place) => (place === 'arcade' ? 'hub' : place);
-		if (world(from) !== world(beat.place)) this.emit({ type: 'travelled', from, to: beat.place });
+		if (world(from) !== world(beat.place))
+			this.emit({ type: 'travelled', from, to: beat.place });
 		this.emit({ type: 'stood', place: beat.place, station: this.station() });
 		this.emit({ type: 'regarded', place: beat.place, thing: beat.look });
 		if (beat.aside) this.emit({ type: 'said', lines: [...beat.aside], show: true });
@@ -726,7 +728,9 @@ export class Story {
 		if (!inOwnerHome(path)) return false;
 		this.emit({
 			type: 'said',
-			lines: [`(${OWNER_HOME} opens once you are through; 'skip tutorial' goes straight there)`],
+			lines: [
+				`(${OWNER_HOME} opens once you are through; 'skip tutorial' goes straight there)`
+			],
 			error: `bash: cd: ${where}: Permission denied`,
 			show: true
 		});
@@ -781,13 +785,17 @@ export class Story {
 
 	/** What the arcade's floor taught: the attendant speaks, a ticket prints, a lesson's lines. */
 	private taught = (t: Taught) => {
-		if (t.type === 'said') this.emit({ type: 'said', lines: t.lines, error: t.error, show: true });
+		if (t.type === 'said')
+			this.emit({ type: 'said', lines: t.lines, error: t.error, show: true });
 		if (t.type === 'glimpsed') this.emit({ type: 'glimpsed', tell: t.tell });
 		if (t.type === 'noticed') this.emit({ type: 'noticed', hidden: t.hidden });
 		if (t.type === 'cleared')
 			this.emit({
 				type: 'said',
-				lines: ['a ticket chatters out of the nearest machine.', ticketLine(t.tickets, t.fact)],
+				lines: [
+					'a ticket chatters out of the nearest machine.',
+					ticketLine(t.tickets, t.fact)
+				],
 				show: true
 			});
 		if (t.type === 'speak' || t.type === 'cleared')
@@ -796,7 +804,10 @@ export class Story {
 				serial: this.state.serial + 1
 			});
 		if (t.type === 'cleared')
-			this.emit({ type: 'acted', deed: { verb: 'clear', thing: t.lesson, detail: t.tickets } });
+			this.emit({
+				type: 'acted',
+				deed: { verb: 'clear', thing: t.lesson, detail: t.tickets }
+			});
 		// a hint given, or a step done, changes what is lit up at the prompt
 		const inside = this.state.beat === 'arcade';
 		this.set({ arcade: this.pocket(), ...(inside && { suggest: this.arcade.suggest() }) });
@@ -968,7 +979,9 @@ export class Story {
 			]);
 		else if (lured)
 			this.say(
-				['you took its word. it was waiting there, and something long and wet flings you on.'],
+				[
+					'you took its word. it was waiting there, and something long and wet flings you on.'
+				],
 				'it was a lure.'
 			);
 		else
@@ -997,7 +1010,8 @@ export class Story {
 			this.set({ command: quick.word });
 		}
 		const left = quick.at + quick.seconds - this.elapsed;
-		if (left > 0) return this.set({ quick: { word: quick.word, left, seconds: quick.seconds } });
+		if (left > 0)
+			return this.set({ quick: { word: quick.word, left, seconds: quick.seconds } });
 		this.resolve(i, this.clocked ? 'hit' : 'dodge');
 	};
 
@@ -1038,7 +1052,11 @@ export class Story {
 		// later in the chase, quicker (as the pack is: `quicknessOf`)
 		const leg = LEGS.findIndex((l) => l.id === id);
 		const quickness = quicknessOf(leg < 0 ? 0 : leg / (LEGS.length - 1));
-		const fight = new Fight(spec, { pick: this.fighter, clocked: () => this.clocked }, quickness);
+		const fight = new Fight(
+			spec,
+			{ pick: this.fighter, clocked: () => this.clocked },
+			quickness
+		);
 		fight.machine.onChange(({ from, to }) => this.fought(fight, from, to));
 		return fight;
 	};
@@ -1067,7 +1085,8 @@ export class Story {
 			const thing = kind === 'block' ? this.ran! : HUSKS.name;
 			this.emit({ type: 'acted', deed: { verb: COMES[kind], thing, detail: slot } });
 			// all of them: a look back at what is coming
-			if (kind === 'swarm') this.emit({ type: 'acted', deed: { verb: 'glance', thing: 'pack' } });
+			if (kind === 'swarm')
+				this.emit({ type: 'acted', deed: { verb: 'glance', thing: 'pack' } });
 			this.set({ command: fight.word });
 			return this.paceFights();
 		}
@@ -1138,12 +1157,17 @@ export class Story {
 
 	/** Whether you carry a prize from FOUR NINES (a token: any left in your pocket). */
 	private holds = (prize: Prize) =>
-		prize === 'token' ? this.arcade.state.tokens > 0 : this.arcade.state.carried.includes(prize);
+		prize === 'token'
+			? this.arcade.state.tokens > 0
+			: this.arcade.state.carried.includes(prize);
 
 	/** The ways from this leg: its own, and any a prize you carry opens. */
 	private offered = (beat: Beat): string[] => {
 		const tools = Object.entries(legOf(beat.id)?.tools ?? {});
-		return [...beat.ways!, ...tools.filter(([, t]) => this.holds(t.needs)).map(([word]) => word)];
+		return [
+			...beat.ways!,
+			...tools.filter(([, t]) => this.holds(t.needs)).map(([word]) => word)
+		];
 	};
 
 	/** Offer a leg's ways (after what it waited for): what was seen, and what a prize would open. */
@@ -1178,7 +1202,9 @@ export class Story {
 		const target = args.filter((a) => !a.startsWith('-')).join(' ');
 		const many = name !== 'kill';
 		if (!target)
-			return this.say([`usage: sudo ${name} ${many ? HUSKS.name : '<pid>'}   (see sudo ps aux)`]);
+			return this.say([
+				`usage: sudo ${name} ${many ? HUSKS.name : '<pid>'}   (see sudo ps aux)`
+			]);
 		let slots: number[];
 		/** The PID killed, for one. */
 		let killed: number | undefined;
@@ -1192,7 +1218,9 @@ export class Story {
 			slots = all;
 		} else {
 			const pid =
-				target === HUSKS.name ? this.husks.list().find((h) => h.state === 'running')?.pid : +target;
+				target === HUSKS.name
+					? this.husks.list().find((h) => h.state === 'running')?.pid
+					: +target;
 			const slot = pid === undefined ? undefined : this.husks.kill(pid);
 			if (slot === undefined)
 				return this.say([], `kill: ${target}: no such process (see sudo ps aux)`);
@@ -1202,7 +1230,9 @@ export class Story {
 		for (const slot of slots)
 			this.emit({ type: 'acted', deed: { verb: 'zap', thing: HUSKS.name, detail: slot } });
 		this.say([
-			many ? `${name}: ${slots.length} husks terminated.` : `${HUSKS.name} (${killed}) terminated.`
+			many
+				? `${name}: ${slots.length} husks terminated.`
+				: `${HUSKS.name} (${killed}) terminated.`
 		]);
 		// the one coming for you, if it was among them, is over
 		for (const slot of slots)

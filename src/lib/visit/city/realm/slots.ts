@@ -4,9 +4,9 @@
  * the control plane is driving: it freezes where it was, travels, and settles where it lands.
  * Pure: where each lot should be, and the cells of one.
  */
-import { CELL, Cells, Kind, type Cell } from '$lib/engine/voxels/lattice';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { SHARDS, SLOTS } from '$lib/sims/system';
+import { CELL, Cells, Kind, type Cell } from '#lib/engine/voxels/lattice';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { SHARDS, SLOTS } from '#lib/sims/system';
 import { placeOf } from './plan';
 
 type Move = { slot: number; from: number; to: number; step: 'freeze' | 'handoff' | 'release' };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { complete } from '$lib/content/fs';
+import { complete } from '#lib/content/fs';
 import { hintFor, type HintSource } from './hints';
 
 const commands = {

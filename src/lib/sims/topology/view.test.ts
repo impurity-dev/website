@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { get } from 'svelte/store';
-import { CommandBus } from '$lib/core/messaging/command-bus';
+import { CommandBus } from '#lib/core/messaging/command-bus';
 import { MapView } from './view';
 import { serveMap } from './serve';
 import type { MapCommands } from './messages';

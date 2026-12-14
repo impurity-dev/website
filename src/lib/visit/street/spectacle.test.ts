@@ -48,7 +48,8 @@ describe('the chase’s cinematic moments', () => {
 			const own = movers.filter((m) => m.index === i);
 			expect(own.length).toBe(x.kind === 'burst' ? 30 : 1);
 			if (x.kind === 'burst')
-				for (const { mover } of own) expect(mover.way.at(-1)![1]).toBeLessThan(mover.way[0][1]);
+				for (const { mover } of own)
+					expect(mover.way.at(-1)![1]).toBeLessThan(mover.way[0][1]);
 		}
 	});
 });

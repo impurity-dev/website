@@ -217,7 +217,8 @@ class Leg {
 	};
 
 	place = (pose: LegParts, lens: [number, number]) => {
-		for (const key of ['thigh', 'shin', 'boot'] as const) this.parts[key].place(pose[key], lens);
+		for (const key of ['thigh', 'shin', 'boot'] as const)
+			this.parts[key].place(pose[key], lens);
 	};
 
 	form = (formed: number, length: number, power: number) => {
@@ -401,7 +402,8 @@ export class ViewBody {
 			for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 120) {
 				const h = Math.min(left, 1 / 120);
 				const pull =
-					SPRING * SPRING * (spring.wanted - spring.at) - 2 * DAMPING * SPRING * spring.speed;
+					SPRING * SPRING * (spring.wanted - spring.at) -
+					2 * DAMPING * SPRING * spring.speed;
 				spring.speed += pull * h;
 				spring.at += spring.speed * h;
 			}

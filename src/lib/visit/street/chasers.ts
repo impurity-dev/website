@@ -1,5 +1,5 @@
 /** Who the ones after you were: plain looks, no umbrellas or luggage to run with. Pure. */
-import type { Look } from '$lib/engine/voxels/person';
+import type { Look } from '#lib/engine/voxels/person';
 
 const HEADS = ['hair', 'long', 'hood', 'cap'] as const;
 

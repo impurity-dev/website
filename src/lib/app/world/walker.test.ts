@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Pose } from '$lib/engine/cameras/director';
+import type { Pose } from '#lib/engine/cameras/director';
 import {
 	fallingAt,
 	PARKOUR,
@@ -10,7 +10,7 @@ import {
 	pointsOf,
 	runWay,
 	standAt
-} from '$lib/visit/street';
+} from '#lib/visit/street';
 import { arcadeStandAt } from './arcade-ground';
 import { landingDip, LEAN, Walker, type Stand } from './walker';
 
@@ -56,12 +56,14 @@ describe('the feet in the opening', () => {
 		// off the train: a short walk to the door, never a jump
 		walker.stance.send({ type: 'stand', station: 'doorway' });
 		const first = frames(0.05)!;
-		expect(Math.hypot(first.position[0] - stop[0], first.position[2] - stop[2])).toBeLessThan(2);
+		expect(Math.hypot(first.position[0] - stop[0], first.position[2] - stop[2])).toBeLessThan(
+			2
+		);
 		const door = frames(2)!;
 		const doorway = standAt('doorway').position;
-		expect(Math.hypot(door.position[0] - doorway[0], door.position[2] - doorway[2])).toBeLessThan(
-			0.1
-		);
+		expect(
+			Math.hypot(door.position[0] - doorway[0], door.position[2] - doorway[2])
+		).toBeLessThan(0.1);
 	});
 
 	it('walks into the arcade, about it and out again, never jumping', () => {
@@ -72,10 +74,14 @@ describe('the feet in the opening', () => {
 			walker.stance.send({ type: 'stand', station });
 			for (let i = 0; i < 400; i++) {
 				const next = frames(0.05)!.position;
-				expect(Math.hypot(next[0] - at[0], next[2] - at[2]), String(station)).toBeLessThan(2);
+				expect(Math.hypot(next[0] - at[0], next[2] - at[2]), String(station)).toBeLessThan(
+					2
+				);
 				at = next;
 			}
-			expect(Math.hypot(at[0] - goal.position[0], at[2] - goal.position[2])).toBeLessThan(0.5);
+			expect(Math.hypot(at[0] - goal.position[0], at[2] - goal.position[2])).toBeLessThan(
+				0.5
+			);
 		};
 		for (const spot of ['arcade:door', 'arcade:claw'] as const) walk(spot, arcadeStandAt(spot));
 		walk('out', standAt('out'));
@@ -103,11 +109,15 @@ describe('the feet in the opening', () => {
 		// from where you stood, never a jump to the end
 		const first = frames(0.05)!;
 		const start = runWay('run:crossing').pointOn(0).at;
-		expect(Math.hypot(first.position[0] - start[0], first.position[2] - start[2])).toBeLessThan(2);
+		expect(Math.hypot(first.position[0] - start[0], first.position[2] - start[2])).toBeLessThan(
+			2
+		);
 		// there, about as soon as the story says (it waits that long before the next leg)
 		const there = frames(runSeconds('crossing') + 0.1)!;
 		const end = standAt('run:crossing').position;
-		expect(Math.hypot(there.position[0] - end[0], there.position[2] - end[2])).toBeLessThan(0.1);
+		expect(Math.hypot(there.position[0] - end[0], there.position[2] - end[2])).toBeLessThan(
+			0.1
+		);
 	});
 
 	it('starts a way of the chase where it begins even if the stand before was far from it', () => {
@@ -117,7 +127,9 @@ describe('the feet in the opening', () => {
 		walker.stance.send({ type: 'stand', station: 'run:crossing' });
 		const first = frames(0.05)!;
 		const start = runWay('run:crossing').pointOn(0).at;
-		expect(Math.hypot(first.position[0] - start[0], first.position[2] - start[2])).toBeLessThan(2);
+		expect(Math.hypot(first.position[0] - start[0], first.position[2] - start[2])).toBeLessThan(
+			2
+		);
 	});
 
 	it('runs a way of the chase from its start when it is the first place asked for', () => {
@@ -125,7 +137,9 @@ describe('the feet in the opening', () => {
 		walker.stance.send({ type: 'stand', station: 'run:crossing' });
 		const first = frames(0.05)!;
 		const start = runWay('run:crossing').pointOn(0).at;
-		expect(Math.hypot(first.position[0] - start[0], first.position[2] - start[2])).toBeLessThan(2);
+		expect(Math.hypot(first.position[0] - start[0], first.position[2] - start[2])).toBeLessThan(
+			2
+		);
 	});
 
 	it('falls off the edge and down, the eyes where the fall takes them, from its start', () => {

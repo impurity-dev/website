@@ -8,8 +8,8 @@
  * Everything is in a unit-radius frame facing +Z; `mawCells` makes the voxels, and `jaw` and
  * `fangTip` are what the shaders compute the same way.
  */
-import { rng } from '$lib/engine/shared/rng';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import { rng } from '#lib/engine/shared/rng';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 
 export enum MawPart {
 	Fang = 0,
@@ -123,7 +123,13 @@ export const mawCells = (
 		const around = Math.ceil(MAW.throat * 60);
 		for (let a = 0; a < around; a++) {
 			const angle = (a / around) * Math.PI * 2;
-			add(MawPart.Contour, Math.cos(angle) * MAW.throat, Math.sin(angle) * MAW.throat, -0.02, fine);
+			add(
+				MawPart.Contour,
+				Math.cos(angle) * MAW.throat,
+				Math.sin(angle) * MAW.throat,
+				-0.02,
+				fine
+			);
 		}
 		const reach = Math.ceil(MAW.iris / fine);
 		for (let i = -reach; i <= reach; i++)

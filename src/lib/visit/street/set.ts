@@ -6,25 +6,25 @@
  * made here and given to the city by whoever builds the world.
  */
 import type { SceneContext } from '@babylonjs/lite';
-import type { Rgb } from '$lib/content/locations';
-import { BUILD, builtAt } from '$lib/engine/effects/build';
-import { SteamPlume } from '$lib/engine/effects/steam';
-import type { Turn } from '$lib/engine/effects/turn';
-import type { HungSign } from '$lib/engine/scene/realm';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
-import { DisposableManager } from '$lib/engine/shared/disposable';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
-import { VoxelManager } from '$lib/engine/voxels/manager';
+import type { Rgb } from '#lib/content/locations';
+import { BUILD, builtAt } from '#lib/engine/effects/build';
+import { SteamPlume } from '#lib/engine/effects/steam';
+import type { Turn } from '#lib/engine/effects/turn';
+import type { HungSign } from '#lib/engine/scene/realm';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { LatticeSkin } from '#lib/engine/voxels/lattice-skin';
+import { VoxelManager } from '#lib/engine/voxels/manager';
 import { streetCubes, type StreetCubes } from './cubes';
 import { bendAt, onLine, turnedBy } from './line';
 import { arcadeDoors, paneMatrices, trainPanes } from './glass';
-import { posedFigure, posedStances } from '$lib/engine/voxels/person';
+import { posedFigure, posedStances } from '#lib/engine/voxels/person';
 import { passengerFigures, passengerStances, PASSENGERS } from './passengers';
 import { PEOPLE } from './people';
 import { townCars } from './traffic';
 import { Crowd, type Walker } from './crowd';
-import { personFigure } from '$lib/engine/voxels/person';
+import { personFigure } from '#lib/engine/voxels/person';
 import { personStance } from './folk';
 import { Pack, PACK } from './pack';
 import { ALLEY, ALLEY_LEDGE } from './alley';
@@ -43,19 +43,19 @@ import {
 } from './turned';
 import { EYES } from './stands';
 import { Whiff, whiffOptions, WHIFF_BELOW } from './whiff';
-import { FigureSwarm, type Figure, type Stance } from '$lib/engine/voxels/figures';
+import { FigureSwarm, type Figure, type Stance } from '#lib/engine/voxels/figures';
 import { critters } from './critters';
 import { birds, drones, flyingLights, hoverCars } from './sky';
 import { screenState, streetHolograms, streetScreens } from './ads';
-import { Screens } from '$lib/engine/effects/screens';
+import { Screens } from '#lib/engine/effects/screens';
 import { ALLEYS, DARK, LURK, lurks, ventOf } from './alleys';
 import { AHEAD } from './approach';
 import { sinceLaid, townHolograms } from './holograms';
-import { Holograms } from '$lib/engine/effects/holograms';
-import { ignite } from '$lib/engine/effects/ignite';
-import { PaneGlass } from '$lib/engine/effects/glass';
-import { MoverSwarm } from '$lib/engine/voxels/movers';
-import { NeonSigns } from '$lib/engine/effects/neon';
+import { Holograms } from '#lib/engine/effects/holograms';
+import { ignite } from '#lib/engine/effects/ignite';
+import { PaneGlass } from '#lib/engine/effects/glass';
+import { MoverSwarm } from '#lib/engine/voxels/movers';
+import { NeonSigns } from '#lib/engine/effects/neon';
 import { neonState } from './neon';
 import { lightsAt, RIDE_DIM, STREET_DIM } from './lights';
 import { RAIL, STREET_FRAME, gridOf } from './layout';
@@ -92,7 +92,7 @@ import {
 	tunnelLightAt,
 	YOUR_DOOR
 } from './train';
-import { STREET_SITE } from '$lib/kit/atlas';
+import { STREET_SITE } from '#lib/kit/atlas';
 import {
 	attackAt,
 	attackCompanions,
@@ -103,9 +103,9 @@ import {
 	riftAt,
 	type Outcome
 } from './fall';
-import { FallDebris } from '$lib/engine/effects/debris';
+import { FallDebris } from '#lib/engine/effects/debris';
 import { RiftDisc, riftForm, riftOpen } from './rift';
-import type { Mood } from '$lib/engine/effects/turn';
+import type { Mood } from '#lib/engine/effects/turn';
 import { standAt } from './stands';
 import {
 	ARCADE,
@@ -412,7 +412,14 @@ export class StreetSet {
 				scene,
 				shaders,
 				name: `alley-steam-${i}`,
-				options: { ...ventOf(alley), puffs: 14, life: 3.6, rise: 5, size: 2, strength: 0.22 }
+				options: {
+					...ventOf(alley),
+					puffs: 14,
+					life: 3.6,
+					rise: 5,
+					size: 2,
+					strength: 0.22
+				}
 			});
 			this.disposable.add(vent);
 			return vent;
@@ -428,7 +435,12 @@ export class StreetSet {
 		this.cars.skin.setActive(false);
 		this.cars.skin.setMarks([0, 0, -1, -1], [-1, -1, -1, -1], this.line);
 		this.passengers.skin.setMarks([0, 0, -1, -1], [-1, -1, -1, -1], this.line);
-		this.glass = new PaneGlass({ scene, shaders, name: 'train-glass', count: this.panes.length });
+		this.glass = new PaneGlass({
+			scene,
+			shaders,
+			name: 'train-glass',
+			count: this.panes.length
+		});
 		this.doorGlass = new PaneGlass({ scene, shaders, name: 'arcade-glass', count: 2 });
 		this.disposable.add(this.doorGlass);
 		this.debris = new FallDebris(scene, shaders, 170);
@@ -532,7 +544,10 @@ export class StreetSet {
 			: this.building - builtAt(this.builtRound, at) - BUILD.pop;
 
 	/** The screens: coming on as they are built, then all turning to you once the street stares. */
-	private watchScreens = (dt: number, tick: (clock: number | undefined) => number | undefined) => {
+	private watchScreens = (
+		dt: number,
+		tick: (clock: number | undefined) => number | undefined
+	) => {
 		const staring = WATCHING.includes(this.at ?? '') || this.alive !== undefined;
 		this.onYou = staring ? (tick(this.onYou) ?? 0) : undefined;
 		this.screens.set((i) => {
@@ -547,7 +562,9 @@ export class StreetSet {
 	/** The arcade's doors, as far shut as they are; nothing once their stretch has fallen. */
 	private slideDoors = (dt: number) => {
 		const built =
-			this.building === undefined ? undefined : { elapsed: this.building, focus: this.builtRound };
+			this.building === undefined
+				? undefined
+				: { elapsed: this.building, focus: this.builtRound };
 		const gone = this.fallen(STREET_FRAME.at([0, FLOOR + ARCADE.door.high / 2, ARCADE.s]));
 		this.doorGlass.place(arcadeDoors(gone ? 0 : this.shut, built, this.doorData));
 		this.doorGlass.update(dt);
@@ -556,7 +573,9 @@ export class StreetSet {
 	/** How lit you are by the tunnel's lamps, riding through it (none otherwise). */
 	private tunnelLight = () => {
 		const { run, offset } = this.train;
-		return run === 'riding' && offset !== undefined ? tunnelLightAt(offset, this.time) : undefined;
+		return run === 'riding' && offset !== undefined
+			? tunnelLightAt(offset, this.time)
+			: undefined;
 	};
 
 	/** The clock those who stay put shift by: stopped when less motion is asked for. */
@@ -581,7 +600,10 @@ export class StreetSet {
 			light === undefined ? 1 : 0.18 + 1.42 * light
 		);
 		const rocking = run === 'riding' && !this.steadyLight ? rockAt(this.train.clock).side : 0;
-		this.passengers.update(dt, passengerStances(STREET_FRAME, this.idle(), rocking / ROCK.side));
+		this.passengers.update(
+			dt,
+			passengerStances(STREET_FRAME, this.idle(), rocking / ROCK.side)
+		);
 		this.glass.update(dt);
 		this.cars.update(dt);
 		this.holograms.power((i) => sinceLaid(this.townAds[i], front), this.steadyLight);
@@ -676,7 +698,9 @@ export class StreetSet {
 		this.moments.skin.setActive(!!on);
 		if (!on) return;
 		this.moments.seek(on.t);
-		const playing = new Set(this.momentMovers.filter((m) => m.index === index).map((m) => m.mover));
+		const playing = new Set(
+			this.momentMovers.filter((m) => m.index === index).map((m) => m.mover)
+		);
 		this.moments.update(0, (mover) => !playing.has(mover));
 	};
 
@@ -700,7 +724,9 @@ export class StreetSet {
 			return { at: streetPoint(s, u, y), left: maw.left, t: maw.t };
 		}
 		const on = this.moment;
-		return on && { at: focusOf(on.spectacle, on.t), left: on.spectacle.seconds - on.t, t: on.t };
+		return (
+			on && { at: focusOf(on.spectacle, on.t), left: on.spectacle.seconds - on.t, t: on.t }
+		);
 	};
 
 	/** How much of your signal is lost (0 to 1): the picture tears the more. */
@@ -731,7 +757,10 @@ export class StreetSet {
 				const at = this.bodies.get(h.slot);
 				return h.state === 'running' && at ? [{ pid: h.pid, slot: h.slot, at }] : [];
 			})
-			.sort((a, b) => Number(isChaser(b.slot)) - Number(isChaser(a.slot)) || far(a.at) - far(b.at));
+			.sort(
+				(a, b) =>
+					Number(isChaser(b.slot)) - Number(isChaser(a.slot)) || far(a.at) - far(b.at)
+			);
 	};
 
 	/** A person's stance as its process has it: gone while dead, torn as it comes and goes. */
@@ -743,7 +772,8 @@ export class StreetSet {
 		else this.bodies.set(slot, [stance.at[0], stance.at[1] + EYES * 0.7, stance.at[2]]);
 		if (!husk || husk.state === 'running') return { ...stance, hidden };
 		// dying, it flickers out
-		const flicker = husk.state === 'dying' && !this.steadyLight && Math.sin(this.time * 43) > 0.2;
+		const flicker =
+			husk.state === 'dying' && !this.steadyLight && Math.sin(this.time * 43) > 0.2;
 		return { ...stance, hidden: hidden || flicker, glitch: this.steadyLight ? 0 : 1 };
 	};
 
@@ -776,7 +806,11 @@ export class StreetSet {
 			if (isChaser(detail)) this.pack.push();
 			return;
 		}
-		if ((verb === 'dodge' || verb === 'hit') && detail !== undefined && this.falling !== undefined)
+		if (
+			(verb === 'dodge' || verb === 'hit') &&
+			detail !== undefined &&
+			this.falling !== undefined
+		)
 			this.outcomes[detail] = { how: verb, at: this.falling };
 	};
 
@@ -837,7 +871,11 @@ export class StreetSet {
 		const t = this.falling;
 		if (t === undefined) return this.debris.place([]);
 		const frozen = this.steadyLight ? (legAt(t)?.from ?? 0) : t;
-		this.debris.place([...fallingDebris(t, frozen), ...fallingBodies(t), ...attackCompanions(t)]);
+		this.debris.place([
+			...fallingDebris(t, frozen),
+			...fallingBodies(t),
+			...attackCompanions(t)
+		]);
 	};
 
 	/** Its lamps, as they are now, round the eyes. */
@@ -869,13 +907,16 @@ export class StreetSet {
 		this.at === undefined ? this.gone(seed) : this.fallen(at);
 
 	private walkerGone = (w: Walker) =>
-		w.kind === 'person' ? this.left(w.seed, streetPoint(w.s, w.u, FLOOR + 1)) : this.gone(w.seed);
+		w.kind === 'person'
+			? this.left(w.seed, streetPoint(w.s, w.u, FLOOR + 1))
+			: this.gone(w.seed);
 
 	/** A person's stance, as far as the change has got with them. */
 	private changed = (stance: Stance, figure: Figure, seed: number, reach = 0): Stance => {
 		if (!WATCHING.includes(this.at ?? '')) return stance;
 		const { turn, glitch } = turnedAt(seed, this.turning, this.steadyLight);
-		const jolt = !this.steadyLight && TWITCHING.includes(this.at!) ? twitch(seed, this.time) : 0;
+		const jolt =
+			!this.steadyLight && TWITCHING.includes(this.at!) ? twitch(seed, this.time) : 0;
 		return {
 			...stance,
 			angles: writhe(figure, stance.angles, this.idle(), seed, reach),
@@ -1139,7 +1180,10 @@ export class StreetSet {
 	 * Its signs, red as far as the change has reached each; while the world is being built,
 	 * only those the build has reached.
 	 */
-	signs = (turn: Turn, building: { elapsed: number; focus: Vec3Tuple } | undefined): HungSign[] => {
+	signs = (
+		turn: Turn,
+		building: { elapsed: number; focus: Vec3Tuple } | undefined
+	): HungSign[] => {
 		// behind the street in the chase (the quarter, the wrecked train), none are in sight;
 		// nor from inside the arcade
 		if (BEHIND.has(this.at ?? '') || this.along > ARCADE.s) return [];

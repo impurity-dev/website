@@ -635,7 +635,8 @@
 		height: var(--size);
 		border: 1px solid currentColor;
 		border-radius: 50%;
-		box-shadow: 0 0 calc(6px + var(--sure) * 14px) color-mix(in srgb, currentColor 55%, transparent);
+		box-shadow: 0 0 calc(6px + var(--sure) * 14px)
+			color-mix(in srgb, currentColor 55%, transparent);
 		animation: aim-breathe 1.2s ease-in-out infinite;
 	}
 	/* two voices pointing down the one way: the ring is half the one's, half the other's */

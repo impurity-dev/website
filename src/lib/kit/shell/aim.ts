@@ -1,5 +1,5 @@
-import { OWNER_HOME, resolvePath } from '$lib/content/fs';
-import { DESTINATIONS } from '$lib/content/locations';
+import { OWNER_HOME, resolvePath } from '#lib/content/fs';
+import { DESTINATIONS } from '#lib/content/locations';
 
 /** A destination being reached for, and how surely (0..1). */
 export type Aim = { to: string; strength: number };

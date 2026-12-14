@@ -8,13 +8,13 @@
  * breaks when it is cut. The camera stands at one ward at a time, low on the water.
  */
 import { buildScenery, scenery, type Scenery } from './scenery';
-import { LENS, lensFor, level } from '$lib/engine/cameras/head';
+import { LENS, lensFor, level } from '#lib/engine/cameras/head';
 import type { SceneContext } from '@babylonjs/lite';
-import { HUB_ID, type Rgb } from '$lib/content/locations';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import type { Pose } from '$lib/engine/cameras/director';
-import type { Spot } from '$lib/engine/effects/spotlights';
-import { worldToScreen, type ScreenPoint, type View } from '$lib/engine/scene/framing';
+import { HUB_ID, type Rgb } from '#lib/content/locations';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Pose } from '#lib/engine/cameras/director';
+import type { Spot } from '#lib/engine/effects/spotlights';
+import { worldToScreen, type ScreenPoint, type View } from '#lib/engine/scene/framing';
 import {
 	defaultEntry,
 	defaultExit,
@@ -24,32 +24,32 @@ import {
 	type Realm,
 	type Sight,
 	type RealmTheme
-} from '$lib/engine/scene/realm';
-import { DisposableManager } from '$lib/engine/shared/disposable';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
-import { VoxelManager } from '$lib/engine/voxels/manager';
-import { lerp3, type Random } from '$lib/engine/voxels/shapes';
-import { groundCells, wreckCells } from '$lib/visit/later/world';
+} from '#lib/engine/scene/realm';
+import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import { VoxelManager } from '#lib/engine/voxels/manager';
+import { lerp3, type Random } from '#lib/engine/voxels/shapes';
+import { groundCells, wreckCells } from '#lib/visit/later/world';
 import { TOWNS, townCubes } from './towns';
 import { rampartCubes } from './rampart';
-import { OURS, Turn, type Mood } from '$lib/engine/effects/turn';
-import { live, type Live } from '$lib/sims/system';
-import type { Aim } from '$lib/kit/shell';
-import { BUILDINGS as SECTION_BUILDINGS, type WardId } from '$lib/sims/topology';
-import { eyeMood, huntLevel, type WatcherSnapshot } from '$lib/kit/watcher';
+import { OURS, Turn, type Mood } from '#lib/engine/effects/turn';
+import { live, type Live } from '#lib/sims/system';
+import type { Aim } from '#lib/kit/shell';
+import { BUILDINGS as SECTION_BUILDINGS, type WardId } from '#lib/sims/topology';
+import { eyeMood, huntLevel, type WatcherSnapshot } from '#lib/kit/watcher';
 import { CitadelManager, generateCitadelVoxels } from './citadel';
 import type { DoorLight } from './door-light';
 import { OceanManager, type Hole } from './ocean';
-import { BUILD, BUILT, builtAt, type BuildShape } from '$lib/engine/effects/build';
-import { Doorway } from '$lib/engine/scene/doorway';
+import { BUILD, BUILT, builtAt, type BuildShape } from '#lib/engine/effects/build';
+import { Doorway } from '#lib/engine/scene/doorway';
 import { BUILDINGS, neighbours, PLACES, placeOf, STREETS, type Street, nearestWard } from './plan';
-import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
-import { CELL } from '$lib/engine/voxels/lattice';
-import { Skyline, type PackedCubes } from '$lib/engine/scene/skyline';
+import { LatticeSkin } from '#lib/engine/voxels/lattice-skin';
+import { CELL } from '#lib/engine/voxels/lattice';
+import { Skyline, type PackedCubes } from '#lib/engine/scene/skyline';
 import { DOORS, doorMouth, MOUTHS, portalCells } from './portals';
 import { pulseCells, pulseHeat, pulsePower, streetCells, wayPower } from './streets';
 import { allPodCells, POD_SLOTS, podWanted } from './pods';
-import { homeOf, SLOTS } from '$lib/sims/system';
+import { homeOf, SLOTS } from '#lib/sims/system';
 import { allLotCells, lotTargets } from './slots';
 import { COLOSSI, latticeCells, towerEye } from './spires';
 import { SprayManager } from './spray';
@@ -59,12 +59,12 @@ import { boats, roadCars } from './traffic';
 import { CITY_HOLOGRAMS } from './holograms';
 import { WATERFRONT_BUILD, waterfrontCubes } from './waterfront';
 import { circuitCubes } from './circuits';
-import { Holograms } from '$lib/engine/effects/holograms';
+import { Holograms } from '#lib/engine/effects/holograms';
 import { SEARCHLIGHTS, searchlightsAt } from './searchlights';
-import { Beam } from '$lib/engine/effects/beam';
-import { MoverSwarm } from '$lib/engine/voxels/movers';
+import { Beam } from '#lib/engine/effects/beam';
+import { MoverSwarm } from '#lib/engine/voxels/movers';
 import { avatar, type Avatar } from './avatar';
-import type { Cell } from '$lib/engine/voxels/lattice';
+import type { Cell } from '#lib/engine/voxels/lattice';
 import {
 	EYE_HEIGHT,
 	findLandmark,
@@ -243,12 +243,13 @@ export class CityRealm implements Realm {
 	private marked: Exposure['line'] = [];
 	/** The way that rises out of the water, and how far up each of its tiles is. */
 	private readonly causeway: LatticeSkin;
-	private readonly ways: Record<string, { tiles: Tile[]; rise: Float32Array }> = Object.fromEntries(
-		Object.entries(wayTiles()).map(([id, tiles]) => [
-			id,
-			{ tiles, rise: new Float32Array(tiles.length) }
-		])
-	);
+	private readonly ways: Record<string, { tiles: Tile[]; rise: Float32Array }> =
+		Object.fromEntries(
+			Object.entries(wayTiles()).map(([id, tiles]) => [
+				id,
+				{ tiles, rise: new Float32Array(tiles.length) }
+			])
+		);
 	/** The ward the visitor is nearest to. */
 	private nearWard: WardId = 'harbour';
 	private camTime = 0;
@@ -718,7 +719,8 @@ export class CityRealm implements Realm {
 			CALM_FOG_DENSITY + (CITY_THEME.fogDensity - CALM_FOG_DENSITY) * anger;
 		// the banks ride in the fog's `end` (`fog.wgsl`)
 		this.scene.fog.end =
-			this.districts.map((d) => d.banks?.()).find((b) => b !== undefined) ?? CITY_THEME.banks!;
+			this.districts.map((d) => d.banks?.()).find((b) => b !== undefined) ??
+			CITY_THEME.banks!;
 	};
 
 	/** Every lattice skin of the city: what is undone together and turns together. */
@@ -782,7 +784,9 @@ export class CityRealm implements Realm {
 	private sinceBuilt = (at: Vec3Tuple) => {
 		const stage = this.staging();
 		const build = stage ?? this.building;
-		return build ? build.elapsed - builtAt(build.focus, at, stage?.shape) - BUILD.pop : Infinity;
+		return build
+			? build.elapsed - builtAt(build.focus, at, stage?.shape) - BUILD.pop
+			: Infinity;
 	};
 
 	/** How a district would have the city built, while it is watched from there. */
@@ -811,7 +815,11 @@ export class CityRealm implements Realm {
 		for (const skin of this.cityProper()) {
 			// the bridge waits for the train to come up on it, then builds out from its near end
 			if (stage && skin === bridge) {
-				skin.setBuild(Math.max(0, stage.beside), WATERFRONT_BUILD.focus, WATERFRONT_BUILD.shape);
+				skin.setBuild(
+					Math.max(0, stage.beside),
+					WATERFRONT_BUILD.focus,
+					WATERFRONT_BUILD.shape
+				);
 				continue;
 			}
 			// what is there for the game (walked on, mounted, entered) is not part of the view
@@ -1033,7 +1041,8 @@ export class CityRealm implements Realm {
 			// the visitor is only on a way if they are near one of its tiles
 			const along = distanceAlong(way.tiles, this.body.at);
 			const near = way.tiles.some(
-				(t) => Math.hypot(t.cell.at[0] - this.body.at[0], t.cell.at[2] - this.body.at[2]) < 70
+				(t) =>
+					Math.hypot(t.cell.at[0] - this.body.at[0], t.cell.at[2] - this.body.at[2]) < 70
 			);
 			stepRise(way.rise, way.tiles, { ...state, player: near ? along : -1e9 }, dt);
 			cells.push(...risenCells(way.tiles, way.rise));
@@ -1203,7 +1212,9 @@ export class CityRealm implements Realm {
 			wanted.forEach((target, k) => {
 				const at = i * 8 + k;
 				this.podStates[at] =
-					k === 5 || k === 6 ? target : this.podStates[at] + (target - this.podStates[at]) * ease;
+					k === 5 || k === 6
+						? target
+						: this.podStates[at] + (target - this.podStates[at]) * ease;
 			});
 		});
 		this.pods.setStates(this.podStates);

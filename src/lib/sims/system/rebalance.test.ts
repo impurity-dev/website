@@ -111,7 +111,11 @@ describe('moving a slot to another shard', () => {
 			city.world.network.send(city.now, 'registry-a', leaderOf(city, shard)!.self, {
 				type: 'req',
 				id,
-				op: { kind: 'write', key: 'count:hot', write: { kind: 'increment', node: 'probe', by: 1 } },
+				op: {
+					kind: 'write',
+					key: 'count:hot',
+					write: { kind: 'increment', node: 'probe', by: 1 }
+				},
 				priority: 'critical',
 				deadline: city.now + 5000,
 				client: 'probe'
@@ -126,7 +130,9 @@ describe('moving a slot to another shard', () => {
 		settle(city);
 		write(to, 'once-only');
 		city.run(500);
-		expect(heard.filter((m) => m.type === 'res' && m.id === 'once-only' && m.ok)).toHaveLength(2);
+		expect(heard.filter((m) => m.type === 'res' && m.id === 'once-only' && m.ok)).toHaveLength(
+			2
+		);
 		expect(total()).toBe(base + 1);
 	});
 
@@ -209,11 +215,15 @@ describe('moves under random faults', () => {
 			for (let t = 7_000; t < 60_000; t += 2_500) {
 				city.world.at(t, () => {
 					const r = chance();
-					if (r < 0.35) city.moveSlot(Math.floor(chance() * 12), Math.floor(chance() * SHARDS));
+					if (r < 0.35)
+						city.moveSlot(Math.floor(chance() * 12), Math.floor(chance() * SHARDS));
 					else if (r < 0.4) city.evenOut();
-					else if (r < 0.6) city.world.kill(machines[Math.floor(chance() * machines.length)]);
-					else if (r < 0.75) city.world.restart(machines[Math.floor(chance() * machines.length)]);
-					else if (r < 0.85) city.world.isolate(['a', 'b', 'c'][Math.floor(chance() * 3)] as 'a');
+					else if (r < 0.6)
+						city.world.kill(machines[Math.floor(chance() * machines.length)]);
+					else if (r < 0.75)
+						city.world.restart(machines[Math.floor(chance() * machines.length)]);
+					else if (r < 0.85)
+						city.world.isolate(['a', 'b', 'c'][Math.floor(chance() * 3)] as 'a');
 					else city.world.heal();
 				});
 			}

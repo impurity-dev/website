@@ -6,7 +6,7 @@
  * line, with only low things before it, so it can be made out from the train (the owner,
  * 2026-12-10: more visible). Nothing names them. Pure.
  */
-import { Blocks, Material, type MaterialId } from '$lib/engine/voxels/town';
+import { Blocks, Material, type MaterialId } from '#lib/engine/voxels/town';
 import { box, COARSE, FINE, FLOOR, putter, RAIL, type Put } from './layout';
 
 /** A piece of ground kept for one: along the line, and how far out from it toward the city. */

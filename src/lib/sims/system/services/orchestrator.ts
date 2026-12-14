@@ -19,7 +19,7 @@
  * Simplification: a job's work is a delay with nothing in it. What is real is the placing, the
  * fencing and the loss of its machine, not the work.
  */
-import { MACHINES, type MachineId, type ServiceId } from '$lib/sims/topology';
+import { MACHINES, type MachineId, type ServiceId } from '#lib/sims/topology';
 import type { Safety } from '../safety';
 
 export const ORCH = {
@@ -126,7 +126,8 @@ export class Orchestrator {
 			this.safety.check(
 				'stale-fenced',
 				job.epoch === data.epoch && job.node === data.node,
-				() => `${data.node} finished ${data.name} at epoch ${data.epoch}; it is at ${job.epoch}`
+				() =>
+					`${data.node} finished ${data.name} at epoch ${data.epoch}; it is at ${job.epoch}`
 			);
 			job.done = true;
 			this.completed++;
@@ -145,7 +146,9 @@ export class Orchestrator {
 		if (now - since < ORCH.grace) return [];
 		const out: Proposal[] = [];
 		const ids = [...this.nodes.keys()];
-		const silent = new Set(ids.filter((id) => now - (this.beats.get(id) ?? since) > ORCH.grace));
+		const silent = new Set(
+			ids.filter((id) => now - (this.beats.get(id) ?? since) > ORCH.grace)
+		);
 		for (const id of ids) {
 			const node = this.nodes.get(id)!;
 			const ready = !silent.has(id);
@@ -180,7 +183,10 @@ export class Orchestrator {
 		const ok = [...this.nodes]
 			.filter(
 				([id, n]) =>
-					n.ready && !n.cordoned && !silent.has(id) && WORKERS.includes(serviceOf.get(id)!)
+					n.ready &&
+					!n.cordoned &&
+					!silent.has(id) &&
+					WORKERS.includes(serviceOf.get(id)!)
 			)
 			.map(([id]) => id)
 			.sort((a, b) => load(a) - load(b) || a.localeCompare(b));
@@ -197,7 +203,8 @@ export class Orchestrator {
 		if (!CORDONABLE.includes(service))
 			return `${id} holds state or takes part in a quorum: only stateless machines can be cordoned`;
 		const others = [...this.nodes].filter(
-			([other, n]) => other !== id && serviceOf.get(other) === service && n.ready && !n.cordoned
+			([other, n]) =>
+				other !== id && serviceOf.get(other) === service && n.ready && !n.cordoned
 		);
 		return others.length ? undefined : `no other ${service} would be left serving`;
 	};

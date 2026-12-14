@@ -1,5 +1,5 @@
 import { writable } from 'svelte/store';
-import { Machine } from '$lib/core/machine';
+import { Machine } from '#lib/core/machine';
 import { generateAlias } from './alias';
 
 export type ScanRequest = {
@@ -32,9 +32,14 @@ export const scans = new Machine<'idle' | 'running', ScanInput>({
 			to: ['running'],
 			on: {
 				request: ({ alias, random }) => {
-					const request: ScanRequest = { alias: alias ?? generateAlias(random), known: !!alias };
+					const request: ScanRequest = {
+						alias: alias ?? generateAlias(random),
+						known: !!alias
+					};
 					let resolve!: () => void;
-					const promise = new Promise<string>((done) => (resolve = () => done(request.alias)));
+					const promise = new Promise<string>(
+						(done) => (resolve = () => done(request.alias))
+					);
 					pending = { promise, resolve };
 					scanRequest.set(request);
 					return 'running';

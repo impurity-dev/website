@@ -4,8 +4,8 @@
  * door as it slides. A handful of panes, so the page places them each frame (`PaneGlass`).
  * Pure.
  */
-import { BUILD, builtAt } from '$lib/engine/effects/build';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import { BUILD, builtAt } from '#lib/engine/effects/build';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { ARCADE, FINE, FLOOR, RAIL, STREET_FRAME } from './layout';
 import { bendAt, onLine } from './line';
 import { inDoor, TRAIN, TRAIN_FLOOR, TRAIN_LENGTH, trainBuiltAt, windowAt, yourBay } from './train';
@@ -33,7 +33,9 @@ export const trainPanes = (): Pane[] => {
 				const open: number[] = [];
 				for (let y = TRAIN_FLOOR + FINE / 2; y < TRAIN_FLOOR + TRAIN.high; y += FINE)
 					if (windowAt(u, y, s, u0)) open.push(y);
-				return open.length ? ([open[0] - FINE / 2, open.at(-1)! + FINE / 2] as const) : undefined;
+				return open.length
+					? ([open[0] - FINE / 2, open.at(-1)! + FINE / 2] as const)
+					: undefined;
 			};
 			let from: number | undefined;
 			let run: { low: number; high: number; door: boolean } | undefined;
@@ -52,7 +54,10 @@ export const trainPanes = (): Pane[] => {
 				// your own bay is one sheet, door and all, so no edge crosses your view; it goes as
 				// the door beside you opens
 				const door = yourBay(u + FINE / 2, s) || (inDoor(u + FINE / 2) && s < RAIL.s);
-				if (run && (!here || here[0] !== run.low || here[1] !== run.high || door !== run.door))
+				if (
+					run &&
+					(!here || here[0] !== run.low || here[1] !== run.high || door !== run.door)
+				)
 					close(u);
 				if (here && !run) {
 					from = u;
@@ -81,7 +86,9 @@ export const paneMatrices = (
 	panes.forEach((pane, i) => {
 		const [u, y, s] = pane.at;
 		const grown =
-			built === undefined ? 1 : Math.max(0, Math.min(1, (built - trainBuiltAt(u, y)) / BUILD.pop));
+			built === undefined
+				? 1
+				: Math.max(0, Math.min(1, (built - trainBuiltAt(u, y)) / BUILD.pop));
 		const wide = pane.wide * (pane.door ? 1 - open : 1) * grown;
 		const { heading } = bendAt(u + offset);
 		const [bu, , bs] = onLine([u + offset, y, s]);
@@ -119,7 +126,10 @@ export const arcadeDoors = (
 		const [ux, , uz] = STREET_FRAME.at([u + 1, y, ARCADE.s + FINE / 2]);
 		const [ax, az] = [ux - x, uz - z];
 		const grown = built
-			? Math.max(0, Math.min(1, (built.elapsed - builtAt(built.focus, [x, y, z])) / BUILD.pop))
+			? Math.max(
+					0,
+					Math.min(1, (built.elapsed - builtAt(built.focus, [x, y, z])) / BUILD.pop)
+				)
 			: 1;
 		const w = wide * grown;
 		out.set([ax * w, 0, az * w, 0], i * 16);

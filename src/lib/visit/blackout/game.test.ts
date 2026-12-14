@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { RESUME } from '$lib/content/resume';
+import { RESUME } from '#lib/content/resume';
 import { Blackout, MERCY_LOSSES } from './game';
-import { evidenceFor, REWARDS } from '$lib/kit/rewards/rewards';
+import { evidenceFor, REWARDS } from '#lib/kit/rewards/rewards';
 import { capacity, FLOOD, WAVES } from './waves';
 
 const fighting = (wave = 0, held: Parameters<Blackout['enter']>[0] = []) => {
@@ -74,7 +74,9 @@ describe('the lessons the waves teach', () => {
 		const game = fighting(0);
 		play(game, 'restart-all');
 		expect(game.snapshot().darkness).toBeGreaterThanOrEqual(18);
-		expect(game.snapshot().gauges.find((g) => g.label === 'retry flood')!.value).toBe('SURGING');
+		expect(game.snapshot().gauges.find((g) => g.label === 'retry flood')!.value).toBe(
+			'SURGING'
+		);
 	});
 
 	it('a rollback does not hold while callers keep retrying', () => {

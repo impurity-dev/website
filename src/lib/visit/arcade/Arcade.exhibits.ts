@@ -1,7 +1,7 @@
 /** The arcade's cabinet screens alone, each playing its demo. */
-import { controlsFor, type Control } from '$lib/engine/stage/controls';
-import type { Exhibit } from '$lib/engine/stage/plinth';
-import { onPlinth } from '$lib/engine/stage/plinth';
+import { controlsFor, type Control } from '#lib/engine/stage/controls';
+import type { Exhibit } from '#lib/engine/stage/plinth';
+import { onPlinth } from '#lib/engine/stage/plinth';
 import { CabinetScreens, DEMO_SECONDS, SCREENS } from './screens';
 
 const classOf = controlsFor('class');

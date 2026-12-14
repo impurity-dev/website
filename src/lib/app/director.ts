@@ -14,25 +14,25 @@
  * end by itself it says so and the director follows. Others ask with commands and hear
  * what happened as events.
  */
-import { Machine, type StateDef } from '$lib/core/machine';
-import { MAX_STEP } from '$lib/core/time';
-import { EventBus } from '$lib/core/messaging/bus';
-import { CommandBus } from '$lib/core/messaging/command-bus';
-import { serveFight, type Blackout } from '$lib/visit/blackout';
-import { mapView, serveMap } from '$lib/sims/topology';
-import { avatar, serveCity } from '$lib/visit/city/realm';
-import { live } from '$lib/sims/system';
-import { Hub, serveHub } from '$lib/visit/city/hub';
-import { cancelScan, generateAlias } from '$lib/kit/identity';
-import type { Stage } from '$lib/visit/breakin';
-import { HIDEOUT, HUB_ID } from '$lib/content/locations';
+import { Machine, type StateDef } from '#lib/core/machine';
+import { MAX_STEP } from '#lib/core/time';
+import { EventBus } from '#lib/core/messaging/bus';
+import { CommandBus } from '#lib/core/messaging/command-bus';
+import { serveFight, type Blackout } from '#lib/visit/blackout';
+import { mapView, serveMap } from '#lib/sims/topology';
+import { avatar, serveCity } from '#lib/visit/city/realm';
+import { live } from '#lib/sims/system';
+import { Hub, serveHub } from '#lib/visit/city/hub';
+import { cancelScan, generateAlias } from '#lib/kit/identity';
+import type { Stage } from '#lib/visit/breakin';
+import { HIDEOUT, HUB_ID } from '#lib/content/locations';
 import type { Target } from './jump';
-import { AmbushDirector } from '$lib/visit/city/ambush';
-import { serveRewards, REWARDS, type Collection, type RewardId } from '$lib/kit/rewards';
-import { BEATS, directStory, serveOpening, SPEAKERS, type Story } from '$lib/visit/story';
-import { serveWatcher, type Watcher } from '$lib/kit/watcher';
-import { designOf } from '$lib/kit/face';
-import { serveWrist, WristDeck } from '$lib/kit/wrist';
+import { AmbushDirector } from '#lib/visit/city/ambush';
+import { serveRewards, REWARDS, type Collection, type RewardId } from '#lib/kit/rewards';
+import { BEATS, directStory, serveOpening, SPEAKERS, type Story } from '#lib/visit/story';
+import { serveWatcher, type Watcher } from '#lib/kit/watcher';
+import { designOf } from '#lib/kit/face';
+import { serveWrist, WristDeck } from '#lib/kit/wrist';
 import type { Commands, Events, Messaging, Replies } from './messages';
 import { publish } from './publish';
 import { AtmosphereMachine, whereOf } from './atmosphere';
@@ -375,7 +375,12 @@ export class Experience {
 		const { events, commands } = this.messages;
 		const where = () => (atmosphere.is('calm') ? atmosphere.where.state : undefined);
 		atmosphere.onChange(({ from, to }) =>
-			events.emit('atmosphere.changed', { from, to, where: where(), track: atmosphere.track() })
+			events.emit('atmosphere.changed', {
+				from,
+				to,
+				where: where(),
+				track: atmosphere.track()
+			})
 		);
 		// in or out of the arcade while it is calm, or another track on its jukebox: the same mood
 		const sameMood = () => {
@@ -494,7 +499,8 @@ export class Experience {
 				if (target.at !== 'beat') this.atmosphere.send({ type: 'entered' });
 				this.scenes.startAt(scene);
 				this.app.startAt('world');
-				if (target.at === 'blackout' && target.wave !== undefined) this.blackout.jump(target.wave);
+				if (target.at === 'blackout' && target.wave !== undefined)
+					this.blackout.jump(target.wave);
 				this.messages.events.emit('scene.changed', { from: 'waiting', to: scene });
 			} else {
 				// the world is still on its way: wait for it, then jump

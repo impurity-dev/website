@@ -1,4 +1,4 @@
-import type { None } from '$lib/core/messaging/channels';
+import type { None } from '#lib/core/messaging/channels';
 
 export type FightCommands = {
 	/** Move on from the door, a briefing, a lost wave or a cleared one. */

@@ -1,40 +1,40 @@
 <script lang="ts">
 	import { goto, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { directSound } from '$lib/app/sound';
-	import { sound } from '$lib/kit/audio';
-	import { Blackout } from '$lib/visit/blackout/ui';
-	import { Collection } from '$lib/kit/rewards/ui';
-	import { Breach, Dive } from '$lib/visit/breakin/ui';
-	import Interactive from '$lib/app/screens/Interactive.svelte';
-	import { IdentityScan } from '$lib/kit/identity/ui';
-	import { scanRequest, verifyIdentity } from '$lib/kit/identity';
-	import { CityMap } from '$lib/sims/topology/ui';
-	import { live } from '$lib/sims/system';
-	import { mapView } from '$lib/sims/topology';
-	import Terminal from '$lib/app/Terminal.svelte';
-	import { Meter } from '$lib/visit/city/ambush/ui';
-	import { avatar, landmark, scenery } from '$lib/visit/city/realm';
-	import { streetCubes } from '$lib/visit/street';
-	import { Comms } from '$lib/visit/story/ui';
-	import { Pocket, Vote } from '$lib/visit/arcade/ui';
-	import { story } from '$lib/visit/story';
-	import { Hud } from '$lib/kit/watcher/ui';
-	import { WatcherOverlay } from '$lib/kit/watcher/ui';
-	import { watcher } from '$lib/kit/watcher';
-	import { wrist } from '$lib/kit/wrist';
-	import { WristScreen } from '$lib/kit/wrist/ui';
-	import Chooser from '$lib/app/screens/Chooser.svelte';
-	import Menu from '$lib/app/screens/Menu.svelte';
-	import { RESUME } from '$lib/content/resume';
-	import { experience } from '$lib/app';
-	import { startClock } from '$lib/app/clock';
-	import { hackAddress } from '$lib/app/hack-url';
-	import { SCENES } from '$lib/app/scenes';
-	import { ADMIN } from '$lib/core/admin';
-	import { blackout } from '$lib/visit/blackout';
-	import type { Stage } from '$lib/visit/breakin';
-	import type { Destination } from '$lib/app/admin/destinations';
+	import { directSound } from '#lib/app/sound';
+	import { sound } from '#lib/kit/audio';
+	import { Blackout } from '#lib/visit/blackout/ui';
+	import { Collection } from '#lib/kit/rewards/ui';
+	import { Breach, Dive } from '#lib/visit/breakin/ui';
+	import Interactive from '#lib/app/screens/Interactive.svelte';
+	import { IdentityScan } from '#lib/kit/identity/ui';
+	import { scanRequest, verifyIdentity } from '#lib/kit/identity';
+	import { CityMap } from '#lib/sims/topology/ui';
+	import { live } from '#lib/sims/system';
+	import { mapView } from '#lib/sims/topology';
+	import Terminal from '#lib/app/Terminal.svelte';
+	import { Meter } from '#lib/visit/city/ambush/ui';
+	import { avatar, landmark, scenery } from '#lib/visit/city/realm';
+	import { streetCubes } from '#lib/visit/street';
+	import { Comms } from '#lib/visit/story/ui';
+	import { Pocket, Vote } from '#lib/visit/arcade/ui';
+	import { story } from '#lib/visit/story';
+	import { Hud } from '#lib/kit/watcher/ui';
+	import { WatcherOverlay } from '#lib/kit/watcher/ui';
+	import { watcher } from '#lib/kit/watcher';
+	import { wrist } from '#lib/kit/wrist';
+	import { WristScreen } from '#lib/kit/wrist/ui';
+	import Chooser from '#lib/app/screens/Chooser.svelte';
+	import Menu from '#lib/app/screens/Menu.svelte';
+	import { RESUME } from '#lib/content/resume';
+	import { experience } from '#lib/app';
+	import { startClock } from '#lib/app/clock';
+	import { hackAddress } from '#lib/app/hack-url';
+	import { SCENES } from '#lib/app/scenes';
+	import { ADMIN } from '#lib/core/admin';
+	import { blackout } from '#lib/visit/blackout';
+	import type { Stage } from '#lib/visit/breakin';
+	import type { Destination } from '#lib/app/admin/destinations';
 	import { tick } from 'svelte';
 	const appName = 'kernel://nexus/tk v9.77.105';
 	const { messages } = experience;
@@ -134,8 +134,8 @@
 	let landing = $state<string | undefined>();
 	const openAdmin = async () => {
 		const [map, places] = await Promise.all([
-			import('$lib/app/admin/AdminMap.svelte'),
-			import('$lib/app/admin/destinations')
+			import('#lib/app/admin/AdminMap.svelte'),
+			import('#lib/app/admin/destinations')
 		]);
 		admin = { Map: map.default, here: places.here };
 		mapping = true;
@@ -173,7 +173,7 @@
 		// the 3D code is only fetched once someone has asked for it
 		if (!inside) return;
 		(async () => {
-			const mod = await import('$lib/app/world/Viewport.svelte');
+			const mod = await import('#lib/app/world/Viewport.svelte');
 			Viewport = mod.default;
 		})();
 	});

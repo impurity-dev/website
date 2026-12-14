@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { Traveller, groundOf } from '$lib/kit/waypoints';
-import { ARCADE_SPOTS, ARCADE_STANDS } from '$lib/visit/arcade';
+import { Traveller, groundOf } from '#lib/kit/waypoints';
+import { ARCADE_SPOTS, ARCADE_STANDS } from '#lib/visit/arcade';
 import { DOORS, ROOM, WINDOW } from '../../visit/arcade/room';
 import { ARCADE, ARCADE_ROOM, ARCADE_WINDOW } from '../../visit/street/layout';
-import { standAt, STREET_LAYOUT } from '$lib/visit/street';
-import { arcadeFrame } from '$lib/visit/street/world';
+import { standAt, STREET_LAYOUT } from '#lib/visit/street';
+import { arcadeFrame } from '#lib/visit/street/world';
 import { ARCADE_GROUND, arcadeStandAt, OUTSIDE } from './arcade-ground';
 
 describe('the arcade in its building', () => {
@@ -48,7 +48,8 @@ describe('the arcade in its building', () => {
 		feet.go('door');
 		for (let t = 0; t < 20 && feet.node !== 'door'; t += 1 / 60) {
 			feet.step(1 / 60);
-			const across = (feet.at[0] - ox) * arcadeFrame.x[0] + (feet.at[2] - oz) * arcadeFrame.x[2];
+			const across =
+				(feet.at[0] - ox) * arcadeFrame.x[0] + (feet.at[2] - oz) * arcadeFrame.x[2];
 			expect(Math.abs(across)).toBeLessThan(DOORS.half);
 		}
 		expect(feet.node).toBe('door');

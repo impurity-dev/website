@@ -57,9 +57,9 @@ flowchart LR
 - **Signs are real (owner, 2026-12-07):** neon drawn by a shader on panels in the world, never text
   laid over the view.
 - **A proper voxel city (owner, 2026-12-04):**
-  - finer cubes up close, each with a chosen **material**, not noise;
-  - solid, varied, cluttered, lived-in buildings with rooftops and city behind;
-  - the street first, then the wards (item 1b).
+    - finer cubes up close, each with a chosen **material**, not noise;
+    - solid, varied, cluttered, lived-in buildings with rooftops and city behind;
+    - the street first, then the wards (item 1b).
 
 ## The résumé you are inside (owner, 2026-12-09)
 

@@ -46,7 +46,12 @@ export class DissolvePainter {
 			if (out <= 0 || alpha <= 0) continue;
 			ctx.strokeStyle = `rgb(${rgb} / ${alpha.toFixed(3)})`;
 			ctx.lineWidth = 1.5;
-			ctx.strokeRect(box.left - out, box.top - out, box.width + out * 2, box.height + out * 2);
+			ctx.strokeRect(
+				box.left - out,
+				box.top - out,
+				box.width + out * 2,
+				box.height + out * 2
+			);
 		}
 		for (const cell of this.plan.shards) {
 			const p = (now - cell.delay) / CELL_S;

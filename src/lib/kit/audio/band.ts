@@ -267,7 +267,10 @@ export class Band {
 		const cut = this.sweep(at, accent ? 1900 : 1100, 220, 0.2, 7, body);
 		this.voice(chip ? 'square' : 'sawtooth', detuned(hz, -6), cut, at, stop);
 		this.voice('square', detuned(hz, 7), cut, at, stop);
-		const low = this.envelope({ at, length, level: level * 0.7, release: 0.06 }, this.mixer.sub);
+		const low = this.envelope(
+			{ at, length, level: level * 0.7, release: 0.06 },
+			this.mixer.sub
+		);
 		this.voice('sine', hz, low, at, stop);
 	};
 
@@ -349,7 +352,13 @@ export class Band {
 					this.panned(cents / 15, this.mixer.air)
 				);
 				this.voice('sine', detuned(hz, cents), body, at, at + held * 1.8);
-				this.voice('sine', detuned(hz * 3, cents), this.quiet(0.08, body), at, at + held * 1.8);
+				this.voice(
+					'sine',
+					detuned(hz * 3, cents),
+					this.quiet(0.08, body),
+					at,
+					at + held * 1.8
+				);
 			}
 		else this.box(at, hz);
 	};
@@ -358,7 +367,15 @@ export class Band {
 	private box = (at: number, hz: number) => {
 		const off = detuned(hz, (this.random() - 0.5) * 45);
 		const body = this.envelope(
-			{ at, length: 0.02, level: 0.5, attack: 0.002, decay: 0.02, sustain: 0.8, release: 2.4 },
+			{
+				at,
+				length: 0.02,
+				level: 0.5,
+				attack: 0.002,
+				decay: 0.02,
+				sustain: 0.8,
+				release: 2.4
+			},
 			this.panned((this.random() - 0.5) * 0.8, this.mixer.air)
 		);
 		this.voice('sine', off, body, at, at + 3, detuned(off, -30));
@@ -390,7 +407,13 @@ export class Band {
 			waver.gain.value = 14;
 			this.voice('sine', 4.2 + i * 0.6, waver, at, stop);
 			for (const cents of [-8, 8]) {
-				const throat = this.voice('sawtooth', detuned(pitch(note), cents), mouth[0], at, stop);
+				const throat = this.voice(
+					'sawtooth',
+					detuned(pitch(note), cents),
+					mouth[0],
+					at,
+					stop
+				);
 				throat.connect(mouth[1]);
 				waver.connect(throat.detune);
 			}
@@ -400,7 +423,10 @@ export class Band {
 	private drone = (at: number, { note, steps }: Kind<'drone'>) => {
 		const length = this.step * steps;
 		const stop = at + length + 1;
-		const body = this.envelope({ at, length, level: 0.5, attack: 1, release: 0.8 }, this.mixer.sub);
+		const body = this.envelope(
+			{ at, length, level: 0.5, attack: 1, release: 0.8 },
+			this.mixer.sub
+		);
 		const hz = pitch(note);
 		for (const from of [hz, hz + 0.6]) this.voice('sine', from, body, at, stop);
 		// an octave and a tritone up, barely there

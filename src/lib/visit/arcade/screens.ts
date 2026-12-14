@@ -4,7 +4,7 @@
  * demo for a while (`DEMO_SECONDS`). DEEP STACK stays dark. The shader draws every pixel; this
  * says only where the screens are, which game each is, and when it was played.
  */
-import { WORLD_FRAME, type Frame } from '$lib/engine/voxels/town';
+import { WORLD_FRAME, type Frame } from '#lib/engine/voxels/town';
 import {
 	addToScene,
 	createBox,
@@ -17,8 +17,8 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
-import { DisposableManager } from '$lib/engine/shared/disposable';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 import { CABINETS, ROW_Z } from './room';
 
 /** How long a cabinet's demo runs once it is played (the shader's `DEMO_LENGTH`). */

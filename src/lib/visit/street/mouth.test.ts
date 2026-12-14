@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { Blocks, Material } from '$lib/engine/voxels/town';
+import { Blocks, Material } from '#lib/engine/voxels/town';
 import { SHUTTER } from './alive';
 import { FALL_SECONDS, fallingFeet, RIFT } from './fall';
 import { EYES, FLOOR, GATE, STREET_FEET } from './layout';
@@ -72,16 +72,19 @@ describe('the Watcher’s mouths', () => {
 		for (const { seed } of cubes) expect(Math.floor(seed * 16)).toBe(0);
 		for (let ring = 0; ring < RINGS.length; ring++)
 			for (const chance of [0, 0.5, 1])
-				expect(Math.floor(((Math.fround(seedOf(2, ring, chance)) * 16) % 1) * RINGS.length)).toBe(
-					ring
-				);
+				expect(
+					Math.floor(((Math.fround(seedOf(2, ring, chance)) * 16) % 1) * RINGS.length)
+				).toBe(ring);
 	});
 
 	it('points its teeth inward, and never bites past its own middle', () => {
 		const teeth = made().filter((c) => c.material === Material.Tooth);
-		const mean = (list: typeof teeth) => list.reduce((sum, c) => sum + outOf(c), 0) / list.length;
+		const mean = (list: typeof teeth) =>
+			list.reduce((sum, c) => sum + outOf(c), 0) / list.length;
 		for (let ring = 0; ring < RINGS.length; ring++) {
-			const own = teeth.filter((c) => Math.floor(((c.seed * 16) % 1) * RINGS.length) === ring);
+			const own = teeth.filter(
+				(c) => Math.floor(((c.seed * 16) % 1) * RINGS.length) === ring
+			);
 			expect(mean(own.filter((c) => c.along > 0.75))).toBeLessThan(
 				mean(own.filter((c) => c.along < 0.25)) - GREAT.radius * 0.05
 			);
@@ -110,7 +113,10 @@ describe('the Watcher’s mouths', () => {
 		expect(chompAt(1000)).toBe(0);
 		// every slat is down there by then, and not all of them gone
 		const falling =
-			GNASH.chomp - SHUTTER.hold - constant('FALL_WARN') - SHUTTER.high * constant('FALL_RISE');
+			GNASH.chomp -
+			SHUTTER.hold -
+			constant('FALL_WARN') -
+			SHUTTER.high * constant('FALL_RISE');
 		expect(0.5 * constant('FALL_G') * falling ** 2).toBeGreaterThanOrEqual(FLOOR - GREAT.at[1]);
 		expect(GNASH.chomp - GNASH.closing).toBeLessThan(
 			SHUTTER.hold + constant('FALL_WARN') + SHUTTER.gone
@@ -158,10 +164,14 @@ describe('the mouths that break out of the city', () => {
 	it('burst out one after another, each at its moment', () => {
 		expect(burstAt(() => undefined)).toEqual([0, 0]);
 		// not before its moment in its own beat
-		expect(burstAt(({ beat, after }) => (beat === 'seen' ? 0 - after : undefined))).toEqual([0, 0]);
+		expect(burstAt(({ beat, after }) => (beat === 'seen' ? 0 - after : undefined))).toEqual([
+			0, 0
+		]);
 		expect(burstAt(({ beat }) => (beat === 'seen' ? 2 : undefined))).toEqual([1, 2]);
 		// the latest that has come is the one growing; those before it are out
-		expect(burstAt(({ beat }) => ({ seen: 90, chase1: 60, chase2: 0.1 })[beat])).toEqual([3, 0.1]);
+		expect(burstAt(({ beat }) => ({ seen: 90, chase1: 60, chase2: 0.1 })[beat])).toEqual([
+			3, 0.1
+		]);
 	});
 
 	it('turn the head to each for a moment, longest to the one over the arcade', () => {
@@ -191,7 +201,8 @@ describe('the mouths that break out of the city', () => {
 			const h = size / 2;
 			for (let u = at[0] - h + 0.1; u < at[0] + h; u += 0.75)
 				for (let y = at[1] - h + 0.1; y < at[1] + h; y += 0.75)
-					for (let s = at[2] - h + 0.1; s < at[2] + h; s += 0.75) solid.add(key([u, y, s]));
+					for (let s = at[2] - h + 0.1; s < at[2] + h; s += 0.75)
+						solid.add(key([u, y, s]));
 		}
 		for (const { at, breaks } of others) {
 			// the arcade's is seen from where you turn round: the first leg's start
@@ -210,11 +221,14 @@ describe('the mouths that break out of the city', () => {
 	it('have eyes: some round the lip, one on each tentacle’s tip, each a lit iris round a slit', () => {
 		for (let i = 0; i < MOUTHS.length; i++) {
 			const eyes = made(i).filter((c) => c.material === Material.Eye);
-			const ring = (c: (typeof eyes)[number]) => Math.floor(((c.seed * 16) % 1) * RINGS.length);
+			const ring = (c: (typeof eyes)[number]) =>
+				Math.floor(((c.seed * 16) % 1) * RINGS.length);
 			expect(eyes.filter((c) => ring(c) === 1).length, `slit ${i}`).toBeGreaterThanOrEqual(
 				EYES_OF.lip
 			);
-			expect(eyes.filter((c) => ring(c) === 0).length, `iris ${i}`).toBeGreaterThan(EYES_OF.lip);
+			expect(eyes.filter((c) => ring(c) === 0).length, `iris ${i}`).toBeGreaterThan(
+				EYES_OF.lip
+			);
 			for (const c of eyes) expect(Math.floor(c.seed * 16)).toBe(i);
 			// on the lip they are still; only those out on a tentacle move
 			const lip = eyes.filter((c) => c.along === 0);
@@ -240,9 +254,13 @@ describe('the mouths that break out of the city', () => {
 					const far =
 						material === Material.Feeler || material === Material.Eye
 							? sweep * along * along
-							: (GNASH.close + GNASH.lift) * radius * (material === Material.Tooth ? along : 0);
+							: (GNASH.close + GNASH.lift) *
+								radius *
+								(material === Material.Tooth ? along : 0);
 					return [-far, 0, far].some((du) =>
-						[-far, 0, far].some((dy) => [-far, 0, far].some((ds) => inWay(u + du, y + dy, s + ds)))
+						[-far, 0, far].some((dy) =>
+							[-far, 0, far].some((ds) => inWay(u + du, y + dy, s + ds))
+						)
 					);
 				})
 				.map((c) => `${breaks!.beat} ${c.at.map((v) => v.toFixed(1))}`);

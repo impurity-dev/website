@@ -39,7 +39,9 @@ describe('the world built round you', () => {
 		const slow = { hold: 7, travel: 60, reach: 650, rise: 12, ease: 200 };
 		const up: [number, number, number] = [400, 300, 0];
 		expect(builtAt([...feet], up, slow)).toBeGreaterThan(builtAt([...feet], up) * 3);
-		expect(builtAt([...feet], [5000, 900, 0], slow) + BUILD.pop).toBeLessThan(buildSeconds(slow));
+		expect(builtAt([...feet], [5000, 900, 0], slow) + BUILD.pop).toBeLessThan(
+			buildSeconds(slow)
+		);
 		expect(buildSeconds()).toBe(BUILD_SECONDS);
 		const chunk = readFileSync('src/lib/engine/shaders/wgsl/chunks/build.wgsl', 'utf8');
 		// the same shape, in the same order

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { fromSite, STREET_SITE } from '$lib/kit/atlas';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { fromSite, STREET_SITE } from '#lib/kit/atlas';
 import { blocked, LANDMARKS, LINKS } from './nav';
 import { BAYS, GATES, inGate, RAMPART, rampartBlocks, TOWERS } from './rampart';
 import { TOWNS, townPoints } from './towns';
@@ -24,7 +24,9 @@ const nearest = (x: number, y: number, z: number, reach: number) =>
 				.get(`${Math.floor(x / TILE) + i},${Math.floor(z / TILE) + k}`)
 				?.some(
 					(c) =>
-						Math.abs(c[0] - x) < reach && Math.abs(c[1] - y) < reach && Math.abs(c[2] - z) < reach
+						Math.abs(c[0] - x) < reach &&
+						Math.abs(c[1] - y) < reach &&
+						Math.abs(c[2] - z) < reach
 				)
 		)
 	);

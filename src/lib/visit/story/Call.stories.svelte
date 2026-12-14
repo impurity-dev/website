@@ -4,7 +4,12 @@
 	import { SPEAKERS } from './script';
 	import type { CallState } from './transmission';
 
-	const call = (who: string, text: string, state: CallState = 'talking', typed = text.length) => ({
+	const call = (
+		who: string,
+		text: string,
+		state: CallState = 'talking',
+		typed = text.length
+	) => ({
 		id: 1,
 		state,
 		line: { who, text, serial: 1 },

@@ -113,6 +113,14 @@
 	{
 		"category": "Tools",
 		"label": "Tools",
-		"items": ["Git", "GitHub", "Jira", "Datadog", "Apigee", "Bamboo", "Developer Tooling Platforms"]
+		"items": [
+			"Git",
+			"GitHub",
+			"Jira",
+			"Datadog",
+			"Apigee",
+			"Bamboo",
+			"Developer Tooling Platforms"
+		]
 	}
 ]

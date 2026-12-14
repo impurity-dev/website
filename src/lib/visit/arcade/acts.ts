@@ -10,8 +10,8 @@
  * and the state after (`Outcome`). Something done that others may follow (the world, sound,
  * the music) is told as a `deed`.
  */
-import type { Act, Outcome, Visit } from '$lib/kit/explore';
-import { GRANT } from '$lib/kit/shell';
+import type { Act, Outcome, Visit } from '#lib/kit/explore';
+import { GRANT } from '#lib/kit/shell';
 import { ticketLine } from './facts';
 import { LESSONS } from './lessons';
 import { CABINETS, findThing, PRIZES, TRACKS, type Spot, type Thing } from './room';
@@ -156,7 +156,9 @@ const play: Act<Spot, Floor> = ({ here, thing, args }) => {
 	const cabinet = ours(thing);
 	const game = CABINETS.find((c) => c.id === cabinet?.id);
 	if (!cabinet || !game)
-		return refused(`play: ${args[0] ?? '?'}: ${cabinet ? 'not a game' : 'no such game in here'}`);
+		return refused(
+			`play: ${args[0] ?? '?'}: ${cabinet ? 'not a game' : 'no such game in here'}`
+		);
 	if (cabinet.spot !== here) return tooFar('play', cabinet);
 	if ('dead' in game)
 		return said(
@@ -182,7 +184,9 @@ const use: Act<Spot, Floor> = (ctx) => {
 	switch (thing.id) {
 		case 'changer':
 			if (state.tray >= TRAY)
-				return said(['the tray is full of tokens already. take token.'], { regard: 'token' });
+				return said(['the tray is full of tokens already. take token.'], {
+					regard: 'token'
+				});
 			return said(['clunk. a token drops into the tray. free play tonight.'], {
 				state: { ...state, tray: state.tray + 1 },
 				regard: 'token',
@@ -191,9 +195,12 @@ const use: Act<Spot, Floor> = (ctx) => {
 			});
 		case 'claw': {
 			if (!state.tokens)
-				return refused('the claw wants a token. the change machine is by the window: cd change', {
-					regard: 'claw'
-				});
+				return refused(
+					'the claw wants a token. the change machine is by the window: cd change',
+					{
+						regard: 'claw'
+					}
+				);
 			if (state.chute)
 				return said([`take the ${state.chute} from the chute first.`], { regard: 'prize' });
 			const grabs = state.grabs + 1;
@@ -221,7 +228,9 @@ const use: Act<Spot, Floor> = (ctx) => {
 		}
 		case 'booth':
 			if (state.slot)
-				return said(['your strip is waiting in the slot. take strip.'], { regard: 'strip' });
+				return said(['your strip is waiting in the slot. take strip.'], {
+					regard: 'strip'
+				});
 			return said(
 				[
 					'you duck in and draw the curtain. LOOK AT THE LENS.',
@@ -239,7 +248,9 @@ const use: Act<Spot, Floor> = (ctx) => {
 			if (args[1] === undefined) return spin(state, (state.track % TRACKS.length) + 1);
 			const n = Number(args[1]);
 			if (!Number.isInteger(n) || n < 1 || n > TRACKS.length)
-				return refused(`use jukebox: pick a track from 1 to ${TRACKS.length} (cat jukebox)`);
+				return refused(
+					`use jukebox: pick a track from 1 to ${TRACKS.length} (cat jukebox)`
+				);
 			if (n === state.track) return said([`${n}. ${TRACKS[n - 1]} is playing already.`]);
 			return spin(state, n);
 		}
@@ -319,7 +330,9 @@ const take: Act<Spot, Floor> = (ctx) => {
 				{ ...state, carried: [...state.carried, 'glove'] }
 			);
 		default:
-			return said([thing.keep ?? `you leave the ${thing.id} where it is.`], { regard: thing.id });
+			return said([thing.keep ?? `you leave the ${thing.id} where it is.`], {
+				regard: thing.id
+			});
 	}
 };
 
@@ -329,12 +342,17 @@ const inv: Act<Spot, Floor> = ({ state }) =>
 			? ['your pockets are empty.']
 			: [
 					'you carry:',
-					...(state.tokens ? [`  ${state.tokens} token${state.tokens > 1 ? 's' : ''}`] : []),
-					...(state.tickets ? [`  ${state.tickets} ticket${state.tickets > 1 ? 's' : ''}`] : []),
+					...(state.tokens
+						? [`  ${state.tokens} token${state.tokens > 1 ? 's' : ''}`]
+						: []),
+					...(state.tickets
+						? [`  ${state.tickets} ticket${state.tickets > 1 ? 's' : ''}`]
+						: []),
 					...state.carried
 						.filter((c) => c !== GRANTED)
 						.map(
-							(c) => `  ${NAMES[c] ?? `a ${c}`}${c === 'glove' && granted(state) ? ' [sudo]' : ''}`
+							(c) =>
+								`  ${NAMES[c] ?? `a ${c}`}${c === 'glove' && granted(state) ? ' [sudo]' : ''}`
 						)
 				]
 	);
@@ -366,7 +384,9 @@ export const describe = (state: Floor, id: string, reading: boolean): string[] |
 	if (id === 'glove' && granted(state))
 		return reading
 			? [`/etc/sudoers.d/visitor: visitor ALL=(root) ${GRANT.scope.join(', ')}`]
-			: ['the power glove, its lens burning amber: the grant is loaded. sudo, when you need it.'];
+			: [
+					'the power glove, its lens burning amber: the grant is loaded. sudo, when you need it.'
+				];
 	if (id === 'token' && (state.tokens || state.tray))
 		return reading ? ['FOUR NINES', 'ALWAYS OPEN'] : [findThing('token')!.look];
 	if (id === 'strip' && (state.slot || state.carried.includes('strip')))

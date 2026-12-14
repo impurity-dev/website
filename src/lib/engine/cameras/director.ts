@@ -65,7 +65,11 @@ export const LOOK_LIMIT = 1.25;
  * distance to the target is kept.
  */
 export const lookPose = ({ position, target }: Pose, { yaw, pitch }: Orbit): Pose => {
-	const [dx, dy, dz] = [target[0] - position[0], target[1] - position[1], target[2] - position[2]];
+	const [dx, dy, dz] = [
+		target[0] - position[0],
+		target[1] - position[1],
+		target[2] - position[2]
+	];
 	const flat = Math.hypot(dx, dz);
 	const distance = Math.hypot(flat, dy) || 1;
 	const heading = Math.atan2(dz, dx) + yaw;

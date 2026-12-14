@@ -4,11 +4,11 @@
  * takes the pose the scene wants (`rest`) and turns and moves it. Only your arms are drawn: this is
  * how a typed thing is seen to be done.
  */
-import { towards } from '$lib/engine/cameras/head';
-import { Gesturer, moved as gestured, type GestureName } from '$lib/engine/cameras/gesture';
-import type { Pose } from '$lib/engine/cameras/director';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { len3, sub3 } from '$lib/engine/voxels/shapes';
+import { towards } from '#lib/engine/cameras/head';
+import { Gesturer, moved as gestured, type GestureName } from '#lib/engine/cameras/gesture';
+import type { Pose } from '#lib/engine/cameras/director';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { len3, sub3 } from '#lib/engine/voxels/shapes';
 
 /** Seconds for the head to come most of the way round to what is being typed. */
 const FACE_LAG = 0.25;

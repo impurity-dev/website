@@ -39,7 +39,10 @@
 <Story
 	name="With offers"
 	args={{
-		offers: [{ command: 'cd experience' }, { command: 'cat about', tones: ['#ffb347'], by: 'ORIN' }]
+		offers: [
+			{ command: 'cd experience' },
+			{ command: 'cat about', tones: ['#ffb347'], by: 'ORIN' }
+		]
 	}}
 />
 <Story name="Countdown" args={{ countdown: { left: 4, seconds: 10 } }} />

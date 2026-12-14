@@ -7,8 +7,8 @@
  * the walls, clear of the way (`ALLEY.clear` either side of it); all else is over the head. Pure:
  * cubes on the street's grid.
  */
-import { rng } from '$lib/engine/shared/rng';
-import { Material, type Blocks } from '$lib/engine/voxels/town';
+import { rng } from '#lib/engine/shared/rng';
+import { Material, type Blocks } from '#lib/engine/voxels/town';
 import { box, FINE, FLOOR, putter, WIDER } from './layout';
 import { ROOFS } from './roofs';
 
@@ -103,7 +103,13 @@ export const alley = (blocks: Blocks) => {
 			put(u, y + dy, s, Material.Metal, FINE / 2);
 			// a shirt, a sheet, here and there
 			if (random() < 0.12 && y + dy - 1.5 > over)
-				box(put, [u - 0.4, u + 0.4], [y + dy - 1.5, y + dy], [s, s + FINE], Material.Canvas);
+				box(
+					put,
+					[u - 0.4, u + 0.4],
+					[y + dy - 1.5, y + dy],
+					[s, s + FINE],
+					Material.Canvas
+				);
 		}
 	}
 	// AC units hung on the walls above the head, dripping

@@ -32,9 +32,9 @@ describe('a table of waypoints', () => {
 	});
 
 	it('refuses a way to a waypoint that is not there: it is a typo', () => {
-		expect(() => layout({ waypoints: TABLE.waypoints, ways: [{ from: 'a', to: 'z' }] })).toThrow(
-			/'z'/
-		);
+		expect(() =>
+			layout({ waypoints: TABLE.waypoints, ways: [{ from: 'a', to: 'z' }] })
+		).toThrow(/'z'/);
 	});
 
 	it('makes each way a line through the waypoints it names, either way', () => {

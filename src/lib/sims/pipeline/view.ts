@@ -8,7 +8,10 @@ const kindOf = (id: string) => NODES.find((n) => n.id === id)!.kind;
 export const describeNode = (pipeline: Pipeline, id: string): [string, string][] => {
 	const region = regionOf(id);
 	const status = pipeline.status.get(id)!;
-	const state: [string, string] = ['state', !status.up ? 'down' : status.slow ? 'up, slow' : 'up'];
+	const state: [string, string] = [
+		'state',
+		!status.up ? 'down' : status.slow ? 'up, slow' : 'up'
+	];
 	const kind = kindOf(id);
 	if (kind === 'producer') {
 		const producer = pipeline.producers.get(id)!;

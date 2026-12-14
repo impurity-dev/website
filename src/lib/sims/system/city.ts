@@ -3,7 +3,7 @@
  * one clock and one network, with clients arriving at the edge. Pure and deterministic for a
  * seed. This is the one engine that the map, the streets and the last fight are driven by.
  */
-import { MACHINES } from '$lib/sims/topology';
+import { MACHINES } from '#lib/sims/topology';
 import { idsOf, ledgerMembers } from './directory';
 import { lostAcks, lostAdds, lostCounts, owners } from './audit';
 import { alertsFrom, type Alert, type Sample } from './alerts';
@@ -103,7 +103,12 @@ export class City {
 								targets: idsOf('mirror'),
 								// one relay takes the whole bridge; the others wait their turn
 								prefers: m.zone === 'a' ? [0, 1, 2] : [],
-								hand: (records, partition, epoch) => ({ type: 'ship', partition, records, epoch })
+								hand: (records, partition, epoch) => ({
+									type: 'ship',
+									partition,
+									records,
+									epoch
+								})
 							},
 							env
 						)
@@ -136,13 +141,17 @@ export class City {
 					world.install(m.id, new Derived(m.id, env));
 					break;
 				case 'ledger':
-					world.install(m.id, new Ledger(m.id, m.shard!, ledgerMembers(m.shard!), log, env));
+					world.install(
+						m.id,
+						new Ledger(m.id, m.shard!, ledgerMembers(m.shard!), log, env)
+					);
 					break;
 			}
 		}
 		for (const m of MACHINES) world.attach(m.id, new Agent(m.id));
 		for (const m of MACHINES) {
-			const actor = world.actor<Starts & never>(m.id) as unknown as Partial<Starts> | undefined;
+			const actor = world.actor<Starts & never>(m.id) as unknown as
+				Partial<Starts> | undefined;
 			actor?.boot?.(world.contextOf(m.id));
 		}
 		world.network.observe = this.telemetry.note;

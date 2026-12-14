@@ -43,5 +43,10 @@ const LAG: EyeMood = { assemble: 0.55, lid: 0.22, stare: 0.18, beam: 0.35 };
 export const easeMood = (from: EyeMood, to: EyeMood, dt: number): EyeMood => {
 	const step = (key: keyof EyeMood) =>
 		from[key] + (to[key] - from[key]) * (1 - Math.exp(-dt / LAG[key]));
-	return { assemble: step('assemble'), lid: step('lid'), stare: step('stare'), beam: step('beam') };
+	return {
+		assemble: step('assemble'),
+		lid: step('lid'),
+		stare: step('stare'),
+		beam: step('beam')
+	};
 };

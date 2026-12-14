@@ -6,7 +6,7 @@
  *
  * Laid on a grid of its own (`ward-kit.ts`): `u` east, `s` along `+z`. Pure.
  */
-import { rng } from '$lib/engine/shared/rng';
+import { rng } from '#lib/engine/shared/rng';
 import {
 	box,
 	building,
@@ -16,9 +16,9 @@ import {
 	STOREY,
 	styleOf,
 	type Building
-} from '$lib/engine/voxels/facade';
-import { Blocks, Material, type Block } from '$lib/engine/voxels/town';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+} from '#lib/engine/voxels/facade';
+import { Blocks, Material, type Block } from '#lib/engine/voxels/town';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { bayFront, deck, hangBays, lampsBefore, rowOf, wardGrid } from './ward-kit';
 
 const GRID = wardGrid('bridgehead');
@@ -132,14 +132,17 @@ export const pylonCorners = (): Vec3Tuple[] => {
 	const { pylon, floor } = BRIDGE;
 	const s = -(pylon.half + 1.5);
 	return [pylon.u, pylon.u + 3].flatMap((u) =>
-		[floor, floor + 28].flatMap((y) => [s - 1.5, s + 1.5].map((z) => BRIDGE_FRAME.at([u, y, z])))
+		[floor, floor + 28].flatMap((y) =>
+			[s - 1.5, s + 1.5].map((z) => BRIDGE_FRAME.at([u, y, z]))
+		)
 	);
 };
 
 /** Every cube of Bridgehead, on its own grid. */
 export const bridgeBlocks = (): Block[] => {
 	const blocks = new Blocks([0, BRIDGE.floor, 0]);
-	for (const b of BRIDGE_BUILDINGS) building(blocks, b, { floor: BRIDGE.floor, face: frontOf(b) });
+	for (const b of BRIDGE_BUILDINGS)
+		building(blocks, b, { floor: BRIDGE.floor, face: frontOf(b) });
 	brackets(blocks);
 	masts(blocks);
 	pylons(blocks);

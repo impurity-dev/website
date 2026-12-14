@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BODY, clipsOf } from '$lib/test/clearance';
-import { CELL } from '$lib/engine/voxels/lattice';
-import { seededRandom } from '$lib/test/random';
+import { BODY, clipsOf } from '#lib/test/clearance';
+import { CELL } from '#lib/engine/voxels/lattice';
+import { seededRandom } from '#lib/test/random';
 import { groundCells, wreckCells } from './approach';
 import { EYES, SHORE_LAYOUT } from './shore';
 

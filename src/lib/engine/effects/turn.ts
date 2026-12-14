@@ -4,7 +4,7 @@ import {
 	type ShaderMaterial,
 	type ShaderUniformDecl
 } from '@babylonjs/lite';
-import type { Rgb } from '$lib/content/locations';
+import type { Rgb } from '#lib/content/locations';
 
 /**
  * The world turning: a calm world (flat, still ground; clean light) becomes the angry one

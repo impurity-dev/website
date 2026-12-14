@@ -37,7 +37,8 @@ describe('the alerts', () => {
 	});
 
 	it('does not fire for a lag that comes and goes, only for one that stays', () => {
-		const behind = (n: number) => Array.from({ length: n }, () => sample({ lag: SLO.backlog + 1 }));
+		const behind = (n: number) =>
+			Array.from({ length: n }, () => sample({ lag: SLO.backlog + 1 }));
 		expect(ids(behind(SLO.backlogSamples - 1))).toEqual([]);
 		expect(ids(behind(SLO.backlogSamples))).toEqual(['backlog']);
 		const mirror = Array.from({ length: SLO.backlogSamples }, () =>

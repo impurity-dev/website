@@ -65,7 +65,8 @@ describe('the lattice', () => {
 
 		it('swells at the root and still thins to its tip', () => {
 			const cells = detailed({ root: 3 });
-			const width = (c: { at: number[]; along: number }[]) => new Set(c.map((x) => x.at[1])).size;
+			const width = (c: { at: number[]; along: number }[]) =>
+				new Set(c.map((x) => x.at[1])).size;
 			const near = (c: typeof cells) => c.filter((x) => x.along < 0.1);
 			expect(width(near(cells))).toBeGreaterThan(width(near(plain)));
 			expect(cells.filter((c) => c.along > 0.8).length).toBe(
@@ -123,9 +124,9 @@ describe('the lattice', () => {
 			const o = i * 16;
 			expect(matrices[o + 7]).toBeCloseTo(0.25);
 			expect(matrices[o + 3]).toBeCloseTo(cells[i].along);
-			expect([matrices[o], matrices[o + 5], matrices[o + 10]].every((s) => s === matrices[o])).toBe(
-				true
-			);
+			expect(
+				[matrices[o], matrices[o + 5], matrices[o + 10]].every((s) => s === matrices[o])
+			).toBe(true);
 			sizes.add(matrices[o]);
 		}
 		expect(sizes.size).toBe(1);

@@ -4,7 +4,7 @@
  * windows. Things are laid on a straight line (`[u, y, s]`) and bent here. Pure, and mirrored by
  * the `rail` WGSL chunk, which bends the train as it runs (a test keeps the numbers equal).
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { RAIL } from './layout';
 
 /**

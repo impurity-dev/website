@@ -70,7 +70,9 @@ export class FaceLife {
 		};
 
 		this.spoke += dt * (talking ? 11 : 0);
-		const open = talking ? 0.35 + 0.65 * Math.abs(Math.sin(this.spoke + this.random() * 0.4)) : 0;
+		const open = talking
+			? 0.35 + 0.65 * Math.abs(Math.sin(this.spoke + this.random() * 0.4))
+			: 0;
 		this.jaw += (open - this.jaw) * (1 - Math.exp(-dt * 25));
 
 		return {

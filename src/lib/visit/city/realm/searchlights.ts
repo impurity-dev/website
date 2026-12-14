@@ -2,9 +2,9 @@
  * The city's own lights, while it is calm: a few slow shafts swinging over its roofs, in the
  * colours of its signs (never the Watcher's red). Pure: a time in, the shafts out.
  */
-import type { Rgb } from '$lib/content/locations';
-import type { BeamShape } from '$lib/engine/effects/beam';
-import type { WardId } from '$lib/sims/topology';
+import type { Rgb } from '#lib/content/locations';
+import type { BeamShape } from '#lib/engine/effects/beam';
+import type { WardId } from '#lib/sims/topology';
 import { HEIGHTS, placeOf } from './plan';
 
 const FROM: readonly { ward: WardId; tint: Rgb; pace: number }[] = [

@@ -1,6 +1,6 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/sveltekit';
-	import { storyBus } from '$lib/test/story-bus';
+	import { storyBus } from '#lib/test/story-bus';
 	import Hud from './Hud.svelte';
 	import type { WatcherEvents } from './messages';
 	import type { WatcherEvent } from './watcher';

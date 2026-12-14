@@ -3,9 +3,9 @@
  * vending machines, the noodle stall (and where its steam rises), wires and lanterns across,
  * the arms the signs hang from, and the tentacles grown only once the world has turned. Pure.
  */
-import { rng } from '$lib/engine/shared/rng';
-import { tendril } from '$lib/engine/voxels/lattice';
-import { Blocks, Material } from '$lib/engine/voxels/town';
+import { rng } from '#lib/engine/shared/rng';
+import { tendril } from '#lib/engine/voxels/lattice';
+import { Blocks, Material } from '#lib/engine/voxels/town';
 import {
 	FLOOR,
 	LENGTH,
@@ -60,8 +60,15 @@ export const road = (blocks: Blocks) => {
 			const middle = Math.abs(u) < FINE / 2 + 1e-6 && Math.floor((s - GATE.s) / 3) % 2 === 0;
 			const zebra =
 				crossing(s) && Math.abs(u) < edge - 1.5 && Math.floor((u + edge) / 1.5) % 2 === 0;
-			const cover = covers.some(([cs, cu]) => Math.abs(s - cs) < 1.5 && Math.abs(u - cu) < 1.5);
-			put(u, y, s, cover ? Material.Trim : middle || zebra ? Material.Paint : Material.Asphalt);
+			const cover = covers.some(
+				([cs, cu]) => Math.abs(s - cs) < 1.5 && Math.abs(u - cu) < 1.5
+			);
+			put(
+				u,
+				y,
+				s,
+				cover ? Material.Trim : middle || zebra ? Material.Paint : Material.Asphalt
+			);
 		}
 	}
 };
@@ -71,7 +78,8 @@ export const pavements = (blocks: Blocks) => {
 	const put = putter(blocks, 0.13, 1);
 	for (const side of [1, -1] as const)
 		for (const [s0, s1] of [[GATE.s, LENGTH]] as const) {
-			const [u0, u1] = side > 0 ? [HALF - PAVEMENT.wide, HALF] : [-HALF, -HALF + PAVEMENT.wide];
+			const [u0, u1] =
+				side > 0 ? [HALF - PAVEMENT.wide, HALF] : [-HALF, -HALF + PAVEMENT.wide];
 			box(put, [u0, u1], [FLOOR, PAVED], [s0, s1], Material.Stone);
 			const kerb = side > 0 ? u0 : u1 + FINE;
 			box(put, [kerb - FINE, kerb], [FLOOR, PAVED], [s0, s1], Material.Trim);
@@ -123,7 +131,13 @@ export const stall = (blocks: Blocks) => {
 		box(put, [at(7), at(7.75)], [PAVED, PAVED + 7.6], [s, s + FINE], Material.Metal);
 	for (let s = s0 + 1; s < s1; s += 2.5) {
 		box(put, [at(6.75), at(7.5)], [PAVED, PAVED + 2.25], [s, s + FINE], Material.Metal);
-		box(put, [at(6.4), at(7.9)], [PAVED + 2.25, PAVED + 3], [s - 0.375, s + 1.125], Material.Trim);
+		box(
+			put,
+			[at(6.4), at(7.9)],
+			[PAVED + 2.25, PAVED + 3],
+			[s - 0.375, s + 1.125],
+			Material.Trim
+		);
 	}
 	// lanterns under the awning
 	for (let s = s0 + 1; s < s1; s += 3) {
@@ -158,7 +172,8 @@ export const overhead = (blocks: Blocks) => {
 			// a paper lantern of small cubes, two by two and three tall, capped dark at each end
 			for (let dy = 0; dy < 3; dy++)
 				for (const du of [0, thin])
-					for (const ds of [0, thin]) put(u + du, y - dy * thin, s + ds, Material.Lantern, thin);
+					for (const ds of [0, thin])
+						put(u + du, y - dy * thin, s + ds, Material.Lantern, thin);
 			for (const du of [0, thin])
 				for (const ds of [0, thin]) {
 					put(u + du, y + thin, s + ds, Material.Trim, thin);

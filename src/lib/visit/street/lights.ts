@@ -3,10 +3,10 @@
  * lamps, the wash of the train's windows as it passes over, and whatever else is going by. Only
  * the nearest to the eyes are lit, as many as the shader takes. Pure.
  */
-import { LAMP_COUNT } from '$lib/engine/effects/lamps';
-import type { Spot } from '$lib/engine/effects/spotlights';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import type { Rgb } from '$lib/content/locations';
+import { LAMP_COUNT } from '#lib/engine/effects/lamps';
+import type { Spot } from '#lib/engine/effects/spotlights';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Rgb } from '#lib/content/locations';
 import { ALLEYS, DARK, lampOf } from './alleys';
 import { ALLEY_LAMP } from './alley';
 import { ARCADE, CAFE, FLOOR, HALF, RAIL, STALL, streetPoint, VENDING } from './layout';

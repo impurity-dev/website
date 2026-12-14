@@ -5,10 +5,10 @@
  * the head glances at it unless a move or a fight holds the eyes. Drafts for the owner. Pure: what
  * happens where and when, and the movers that show it.
  */
-import { rng } from '$lib/engine/shared/rng';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import type { Mover, Part } from '$lib/engine/voxels/movers';
-import { Material } from '$lib/engine/voxels/town';
+import { rng } from '#lib/engine/shared/rng';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Mover, Part } from '#lib/engine/voxels/movers';
+import { Material } from '#lib/engine/voxels/town';
 import { FLOOR, HALF, RAIL, STALL, STANDS, streetPoint, WIDER } from './layout';
 import { CAR, DRONE } from './sky';
 
@@ -96,7 +96,9 @@ export const SPECTACLES: readonly Spectacle[] = [
 
 /** The moment on in the leg named, `seconds` into it, and how far into it (seconds); if any. */
 export const spectacleAt = (leg: string | undefined, seconds: number) => {
-	const on = SPECTACLES.find((x) => x.leg === leg && seconds >= x.at && seconds < x.at + x.seconds);
+	const on = SPECTACLES.find(
+		(x) => x.leg === leg && seconds >= x.at && seconds < x.at + x.seconds
+	);
 	return on && { spectacle: on, t: seconds - on.at };
 };
 
@@ -125,7 +127,13 @@ export const spectacleMovers = (): { mover: Mover; index: number }[] =>
 			const long = Math.hypot(way[1][0] - way[0][0], way[1][2] - way[0][2]);
 			return [
 				{
-					mover: { way, speed: long / x.seconds, from: 0, seed: 0.37, parts: x.car ? CAR : DRONE },
+					mover: {
+						way,
+						speed: long / x.seconds,
+						from: 0,
+						seed: 0.37,
+						parts: x.car ? CAR : DRONE
+					},
 					index
 				}
 			];

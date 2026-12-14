@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { moverAt, moverMatrices } from '$lib/engine/voxels/movers';
-import { siteAxis, STREET_SITE } from '$lib/kit/atlas';
+import { moverAt, moverMatrices } from '#lib/engine/voxels/movers';
+import { siteAxis, STREET_SITE } from '#lib/kit/atlas';
 import { PLACES, STREETS } from './plan';
 import { searchlightsAt } from './searchlights';
-import { SHORE } from '$lib/visit/later/shore';
+import { SHORE } from '#lib/visit/later/shore';
 import { SKYWAY } from './streets';
 import { boats, LANES, roadCars } from './traffic';
 
@@ -39,7 +39,9 @@ describe('what goes about the city', () => {
 						0,
 						Math.min(1, ((x - from[0]) * dx + (z - from[1]) * dz) / (dx * dx + dz * dz))
 					);
-					expect(Math.hypot(x - from[0] - dx * k, z - from[1] - dz * k)).toBeGreaterThan(50);
+					expect(Math.hypot(x - from[0] - dx * k, z - from[1] - dz * k)).toBeGreaterThan(
+						50
+					);
 				}
 				for (const ward of PLACES)
 					expect(Math.hypot(x - ward.centre[0], z - ward.centre[2])).toBeGreaterThan(90);

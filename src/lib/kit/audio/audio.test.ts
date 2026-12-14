@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { seededRandom } from '$lib/test/random';
-import { introSnapshot } from '$lib/visit/city/realm/intro';
+import { seededRandom } from '#lib/test/random';
+import { introSnapshot } from '#lib/visit/city/realm/intro';
 import { SoundEngine } from './engine';
 import { soundMood } from './mood';
 import { BELLS, CHORDS, chordSeconds, nextChord, odds, pitch, strays } from './score';

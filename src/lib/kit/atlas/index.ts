@@ -2,7 +2,7 @@
  * Where each chapter's ground lies in the one world the city is built in, so that chapters can
  * stand side by side, and keep clear of each other, without knowing each other. Pure data.
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 
 /** A piece of ground a chapter takes. */
 export type Site = {

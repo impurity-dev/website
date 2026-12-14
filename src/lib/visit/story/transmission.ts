@@ -6,8 +6,8 @@
  * as `tick`; what would be heard goes out through `onSound`.
  */
 import { writable } from 'svelte/store';
-import { Machine } from '$lib/core/machine';
-import { voiceOf } from '$lib/kit/face';
+import { Machine } from '#lib/core/machine';
+import { voiceOf } from '#lib/kit/face';
 import type { BeatId } from './script';
 
 /** `beat`: the beat it was said in, for how the speaker felt (none: after the opening). */
@@ -99,7 +99,9 @@ export class Call {
 						skip: () => this.finish(),
 						tick: ({ dt }) => {
 							const length = this.line.text.length;
-							this.typed = this.instant ? length : Math.min(length, this.typed + dt * TYPE_SPEED);
+							this.typed = this.instant
+								? length
+								: Math.min(length, this.typed + dt * TYPE_SPEED);
 							this.blip();
 							if (this.typed >= length) return this.finish();
 						}
@@ -228,7 +230,10 @@ export class CallStack {
 		const calls = this.calls.map((c) => c.snapshot());
 		// only what a screen shows: the state, the typed letters, the whole seconds left
 		const key = calls
-			.map((c) => `${c.id}:${c.state}:${c.typed}:${c.left === undefined ? '' : Math.ceil(c.left)}`)
+			.map(
+				(c) =>
+					`${c.id}:${c.state}:${c.typed}:${c.left === undefined ? '' : Math.ceil(c.left)}`
+			)
 			.join('|');
 		if (key === this.shown) return;
 		this.shown = key;

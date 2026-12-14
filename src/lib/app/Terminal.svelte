@@ -1,22 +1,22 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { Messaging } from './messages';
-	import { TerminalManager, type Line, type Terminal } from '$lib/kit/shell';
-	import { DEFAULT_VOLUME, sound } from '$lib/kit/audio';
-	import { complete, homePath, inOwnerHome, realmOf, setUser } from '$lib/content/fs';
-	import { MACHINES } from '$lib/sims/topology';
-	import { landmarkNames } from '$lib/visit/city/realm';
-	import { fleet } from '$lib/kit/watcher';
-	import { DOWN_SECONDS, RESTART_SECONDS, SERVICES, services } from '$lib/kit/watcher';
-	import { offersOf, story } from '$lib/visit/story';
-	import { blackout } from '$lib/visit/blackout';
-	import { collection } from '$lib/kit/rewards';
+	import { TerminalManager, type Line, type Terminal } from '#lib/kit/shell';
+	import { DEFAULT_VOLUME, sound } from '#lib/kit/audio';
+	import { complete, homePath, inOwnerHome, realmOf, setUser } from '#lib/content/fs';
+	import { MACHINES } from '#lib/sims/topology';
+	import { landmarkNames } from '#lib/visit/city/realm';
+	import { fleet } from '#lib/kit/watcher';
+	import { DOWN_SECONDS, RESTART_SECONDS, SERVICES, services } from '#lib/kit/watcher';
+	import { offersOf, story } from '#lib/visit/story';
+	import { blackout } from '#lib/visit/blackout';
+	import { collection } from '#lib/kit/rewards';
 	import { createGameCommands } from './game-commands';
-	import { hubOwns } from '$lib/visit/city/hub';
-	import { LogViewer, type LogView } from '$lib/kit/shell';
-	import { SECTIONS } from '$lib/sims/topology';
-	import { SPEAKERS } from '$lib/visit/story';
-	import { aimFor, facingFor } from '$lib/kit/shell';
+	import { hubOwns } from '#lib/visit/city/hub';
+	import { LogViewer, type LogView } from '#lib/kit/shell';
+	import { SECTIONS } from '#lib/sims/topology';
+	import { SPEAKERS } from '#lib/visit/story';
+	import { aimFor, facingFor } from '#lib/kit/shell';
 	import {
 		arrivalLines,
 		Confirm,
@@ -24,17 +24,17 @@
 		toneOf,
 		createCommands,
 		type NavigationState
-	} from '$lib/kit/shell';
-	import { loadTheme, saveTheme } from '$lib/kit/shell';
-	import { verifyIdentity } from '$lib/kit/identity';
-	import { TerminalView } from '$lib/kit/shell/ui';
-	import { hintFor } from '$lib/kit/shell';
-	import { THEMES } from '$lib/kit/shell';
-	import { Challenge } from '$lib/kit/watcher/ui';
-	import { RULES, SAYS } from '$lib/kit/watcher';
-	import { watcher } from '$lib/kit/watcher';
-	import type { WatcherEvent } from '$lib/kit/watcher';
-	import { getLocation, HUB_ID, locationPath, toHex } from '$lib/content/locations';
+	} from '#lib/kit/shell';
+	import { loadTheme, saveTheme } from '#lib/kit/shell';
+	import { verifyIdentity } from '#lib/kit/identity';
+	import { TerminalView } from '#lib/kit/shell/ui';
+	import { hintFor } from '#lib/kit/shell';
+	import { THEMES } from '#lib/kit/shell';
+	import { Challenge } from '#lib/kit/watcher/ui';
+	import { RULES, SAYS } from '#lib/kit/watcher';
+	import { watcher } from '#lib/kit/watcher';
+	import type { WatcherEvent } from '#lib/kit/watcher';
+	import { getLocation, HUB_ID, locationPath, toHex } from '#lib/content/locations';
 	type Props = {
 		username: string;
 		appName: string;
@@ -72,7 +72,10 @@
 		const before = homePath();
 		setUser(username);
 		const after = homePath();
-		if (before !== after && (navigation.dir === before || navigation.dir.startsWith(`${before}/`)))
+		if (
+			before !== after &&
+			(navigation.dir === before || navigation.dir.startsWith(`${before}/`))
+		)
 			navigation.dir = dir = after + navigation.dir.slice(before.length);
 	});
 	/** Lines typed this visit, for `history` and the arrow keys. */
@@ -439,7 +442,8 @@
 		const off = [
 			events.on('ambush.struck', () => void log.send({ type: 'aside' })),
 			events.on('watcher.acted', ({ what }) => {
-				if (what === 'evaded' || what === 'escaped' || what === 'seen') log.send({ type: 'back' });
+				if (what === 'evaded' || what === 'escaped' || what === 'seen')
+					log.send({ type: 'back' });
 			})
 		];
 		return () => off.forEach((release) => release());

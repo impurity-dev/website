@@ -156,7 +156,9 @@ describe('the scheduler and the job controller', () => {
 		const jobs = [...view(city).jobs.values()];
 		expect(jobs.length).toBeGreaterThanOrEqual(3);
 		expect(jobs.slice(0, -1).every((j) => j.done)).toBe(true);
-		expect([...view(city).nodes].filter(([id, n]) => !n.ready && id !== leader.self)).toEqual([]);
+		expect([...view(city).nodes].filter(([id, n]) => !n.ready && id !== leader.self)).toEqual(
+			[]
+		);
 		expect(brokenOf(city)).toEqual([]);
 	});
 });
@@ -240,7 +242,8 @@ describe('the orchestrator under random faults', () => {
 					const m = machines[Math.floor(next() * machines.length)];
 					if (x < 0.35) city.world.kill(m);
 					else if (x < 0.55) city.world.restart(m);
-					else if (x < 0.7) city.world.isolate(['a', 'b', 'c'][Math.floor(next() * 3)] as 'a');
+					else if (x < 0.7)
+						city.world.isolate(['a', 'b', 'c'][Math.floor(next() * 3)] as 'a');
 					else if (x < 0.85) city.world.heal();
 					else city.cordon(machines[Math.floor(next() * machines.length)], next() < 0.7);
 				});

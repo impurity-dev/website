@@ -2,24 +2,24 @@
  * THE LEAK: the crew's hideout in leaked memory, an island of blocks the Watcher allocated and
  * lost the pointer to, so nothing it owns can see in (TUTORIAL 16.1, step 8).
  */
-import { LENS, stride, towards } from '$lib/engine/cameras/head';
+import { LENS, stride, towards } from '#lib/engine/cameras/head';
 import type { SceneContext } from '@babylonjs/lite';
-import type { Rgb } from '$lib/content/locations';
-import type { Pose } from '$lib/engine/cameras/director';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
+import type { Rgb } from '#lib/content/locations';
+import type { Pose } from '#lib/engine/cameras/director';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
 import {
 	defaultEntry,
 	pushPose,
 	type Marker,
 	type Realm,
 	type RealmTheme
-} from '$lib/engine/scene/realm';
-import { motes, Motion, polylinePoints, catenary, type Random } from '$lib/engine/voxels/shapes';
-import { armVoxels, figureVoxels } from '$lib/engine/voxels/figure';
-import { PlaceSkin } from '$lib/engine/voxels/place-skin';
-import type { Voxel } from '$lib/engine/voxels/block';
-import { DisposableManager } from '$lib/engine/shared/disposable';
+} from '#lib/engine/scene/realm';
+import { motes, Motion, polylinePoints, catenary, type Random } from '#lib/engine/voxels/shapes';
+import { armVoxels, figureVoxels } from '#lib/engine/voxels/figure';
+import { PlaceSkin } from '#lib/engine/voxels/place-skin';
+import type { Voxel } from '#lib/engine/voxels/block';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 
 export const SAFEHOUSE_THEME: RealmTheme = {
 	// colours every block's edges and circuitry, so it is kept low: lamps do the lighting
@@ -112,13 +112,24 @@ export const generateSafehouseVoxels = (random: Random = Math.random): Voxel[] =
 	for (let i = 0; i < 320; i++) {
 		const angle = random() * Math.PI * 2;
 		const far = 34 + random() * 46;
-		const p: Vec3Tuple = [Math.cos(angle) * far, -30 + random() * 75, -2 + Math.sin(angle) * far];
+		const p: Vec3Tuple = [
+			Math.cos(angle) * far,
+			-30 + random() * 75,
+			-2 + Math.sin(angle) * far
+		];
 		const length = 2 + random() * 7;
 		const live = random();
 		heap.push(p);
 		put(
 			live < 0.35
-				? { p, s: [length, 0.9, 1.3], c: LIVE, e: 0.7, m: Motion.Blink, p1: 1.2 + random() * 4 }
+				? {
+						p,
+						s: [length, 0.9, 1.3],
+						c: LIVE,
+						e: 0.7,
+						m: Motion.Blink,
+						p1: 1.2 + random() * 4
+					}
 				: live < 0.45
 					? { p, s: [length, 0.9, 1.3], c: FREED, e: 0.25 }
 					: { p, s: [length, 0.9, 1.3], c: SLAB }
@@ -382,7 +393,8 @@ export class SafehouseRealm implements Realm {
 	setActive = (active: boolean) => this.cells.setActive(active);
 
 	/** Come undone round `focus` (the crew's portal has been walked through), or be made again. */
-	chaos = (amount: number, focus: Vec3Tuple, push = 0) => this.cells.setChaos(amount, focus, push);
+	chaos = (amount: number, focus: Vec3Tuple, push = 0) =>
+		this.cells.setChaos(amount, focus, push);
 
 	/** The opening is at `beat`: at `valgrind` the leak is found and freed, the island coming apart round you. */
 	beat = (beat: string | undefined) => {

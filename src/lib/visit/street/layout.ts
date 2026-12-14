@@ -3,9 +3,9 @@
  * its grid of cubes (`STREET_FRAME`), its stands, where the arcade, the stall and the vending
  * machines are, and the small tools every part of it is laid with (`putter`, `box`). Pure.
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { siteAxis, STREET_SITE } from '$lib/kit/atlas';
-import { Blocks, type Frame } from '$lib/engine/voxels/town';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { siteAxis, STREET_SITE } from '#lib/kit/atlas';
+import { Blocks, type Frame } from '#lib/engine/voxels/town';
 
 /** Where the street is measured from, in the world (`kit/atlas`): just short of its mouth. */
 export const LANDING: Vec3Tuple = STREET_SITE.origin;
@@ -64,7 +64,7 @@ import {
 	box,
 	putter as kitPutter,
 	type Put
-} from '$lib/engine/voxels/facade';
+} from '#lib/engine/voxels/facade';
 
 /** The building kit's measures, which the street is laid in. */
 export { COARSE, FINE, STOREY, STOREY_ROWS, box, type Put };

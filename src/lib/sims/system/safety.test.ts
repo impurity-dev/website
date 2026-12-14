@@ -22,10 +22,16 @@ describe('the safety checks themselves', () => {
 	});
 
 	it.each([
-		['one-leader', (s: Safety) => [s.elected('g', leader(1, 'a')), s.elected('g', leader(1, 'b'))]],
+		[
+			'one-leader',
+			(s: Safety) => [s.elected('g', leader(1, 'a')), s.elected('g', leader(1, 'b'))]
+		],
 		[
 			'committed-stays',
-			(s: Safety) => [s.committed('g', 1, entry(1, 'c1')), s.committed('g', 1, entry(2, 'c2'))]
+			(s: Safety) => [
+				s.committed('g', 1, entry(1, 'c1')),
+				s.committed('g', 1, entry(2, 'c2'))
+			]
 		],
 		[
 			'committed-stays',

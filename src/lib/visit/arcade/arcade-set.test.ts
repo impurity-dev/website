@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { roomRoof } from './arcade-set';
 import { ROOM } from './room';
 
-vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
 describe('the arcade’s roof', () => {
 	it('keeps the rain off past its walls and well over its ceiling', () => {

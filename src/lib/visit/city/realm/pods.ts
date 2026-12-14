@@ -8,9 +8,9 @@
  *
  * Pure: shapes in, cells out.
  */
-import { CELL, Cells, Kind, type Cell } from '$lib/engine/voxels/lattice';
-import { BUILDINGS as SECTION_BUILDINGS, type Zone } from '$lib/sims/topology';
-import { WORKERS } from '$lib/sims/system';
+import { CELL, Cells, Kind, type Cell } from '#lib/engine/voxels/lattice';
+import { BUILDINGS as SECTION_BUILDINGS, type Zone } from '#lib/sims/topology';
+import { WORKERS } from '#lib/sims/system';
 import { BUILDINGS, type Building } from './plan';
 
 /** The machines that are pods: every one but the five that are doors. */

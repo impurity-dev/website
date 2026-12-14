@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
-import { seededRandom } from '$lib/test/random';
-import { Blackout } from '$lib/visit/blackout/game';
+import { seededRandom } from '#lib/test/random';
+import { Blackout } from '#lib/visit/blackout/game';
 import type { Commands } from './messages';
-import { Collection } from '$lib/kit/rewards/collection';
-import { Story } from '$lib/visit/story/story';
-import { Watcher } from '$lib/kit/watcher/watcher';
+import { Collection } from '#lib/kit/rewards/collection';
+import { Story } from '#lib/visit/story/story';
+import { Watcher } from '#lib/kit/watcher/watcher';
 import { Experience, MAX_STEP } from './director';
-import { avatar } from '$lib/visit/city/realm/avatar';
+import { avatar } from '#lib/visit/city/realm/avatar';
 import type { Scene } from './scenes';
 
-vi.mock('$lib/core/logging');
+vi.mock('#lib/core/logging');
 
 const NOTHING = {} as Record<string, never>;
 
@@ -84,7 +84,11 @@ describe('the app', () => {
 
 		expect(experience.choose()).toBe(false);
 
-		expect(experience.snapshot()).toMatchObject({ app: 'world', scene: 'explore', alias: 'neo' });
+		expect(experience.snapshot()).toMatchObject({
+			app: 'world',
+			scene: 'explore',
+			alias: 'neo'
+		});
 	});
 
 	it('takes a replacement alias without leaving the scene', () => {
@@ -328,7 +332,9 @@ describe('the clock', () => {
 		};
 		const isTick = (list: { mock: { calls: unknown[][] } }[]) =>
 			list.some((spy) =>
-				spy.mock.calls.some(([event]) => (event as { type?: string } | undefined)?.type === 'tick')
+				spy.mock.calls.some(
+					([event]) => (event as { type?: string } | undefined)?.type === 'tick'
+				)
 			);
 		return () => {
 			Object.values(spies).forEach((list) => list.forEach((spy) => spy.mockClear()));

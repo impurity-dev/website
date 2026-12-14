@@ -90,33 +90,33 @@ flowchart LR
   also lifts a 1.5 s puff of steam past your eyes (`whiff.ts`, fired by `StreetSet.acted`; a still
   wisp under reduced motion); a refused or repeated line has no deed, so no puff.
 - **A living street (owner, 2026-12-08):** 31.5 wide, 300 long (the last 90 added 2026-12-11: the first chase run is that much longer; more people and ads fill it), moody, and always moving.
-  - What the street grew by is added past the old end; the first stretch's buildings keep their
-    seed, so the ways laid among them stay true. What is behind the left row stands `WIDER` out: a
-    whole number of coarse cubes, or the quarter's blocks snap elsewhere.
-  - **People must move like people (owner, 2026-12-08):** simulated, not looped: they turn no
-    faster than `TURN`, ease round each other, never overlap, pause and look about. Limbs turn
-    whole on joints; the legs are timed to the ground covered (`STRIDE`). All tested over five
-    minutes of the street, with: nothing built walked through, nobody within 4.6 of where you walk.
-  - A lane narrower than two bodies jams: no umbrellas or pauses outside the wide left strip.
-  - **Screens (owner, 2026-12-11)** (`streetScreens`, `engine/effects/screens.ts`, the `screen`
-    shader): a presenter talks on the billboards marked `talking`, angled off the wall (`ANGLED`)
-    or it is hardly seen. From the beat the street stares (`WATCHING`), each swivels to you in its
-    own moment: presenters stop and grin, and every other billboard opens one great eye that
-    follows you; red as the waking reaches it (`screenState`). Under reduced motion, all at once.
-  - **Better people (owner, 2026-12-10):** faces, an open coat, and by seed one thing to wear
-    (`WEARS`); standing about they find things to do with a hand (`gestureAt`), and some walk
-    reading from their wrist (`READING`).
-  - Once the city wakes the animals and machines are gone within 2 s; **the people stay and turn on
-    you** (below). Flyers stay.
-  - **Darker (owner, 2026-12-10):** the street gives up most of the sky's light (`STREET_DIM`)
-    and its lamps burn brighter (`LAMP_GAIN`). Seen from the train it keeps `RIDE_DIM`.
-  - **The dark alley (`DARK`) foreshadows the chase:** no light reaches it (`Void`), pairs of eyes
-    of two sizes open in it (`Watching`: pale, never red while calm), some pair nearly always;
-    coming by its mouth you hear it breathe and click (`lurks` → `city.lurked`, the `lurk`
-    effect). Passers-by hurry past, robot dogs stare in, nobody enters. Once the world turns, black arms (`Gloom`) grow out of it right
-    across the road, over your head as you run.
-  - The other alleys are roofed dead ends; you are never prompted into any of them.
-  - Under reduced motion lamps neither stutter nor breathe (the people still walk).
+    - What the street grew by is added past the old end; the first stretch's buildings keep their
+      seed, so the ways laid among them stay true. What is behind the left row stands `WIDER` out: a
+      whole number of coarse cubes, or the quarter's blocks snap elsewhere.
+    - **People must move like people (owner, 2026-12-08):** simulated, not looped: they turn no
+      faster than `TURN`, ease round each other, never overlap, pause and look about. Limbs turn
+      whole on joints; the legs are timed to the ground covered (`STRIDE`). All tested over five
+      minutes of the street, with: nothing built walked through, nobody within 4.6 of where you walk.
+    - A lane narrower than two bodies jams: no umbrellas or pauses outside the wide left strip.
+    - **Screens (owner, 2026-12-11)** (`streetScreens`, `engine/effects/screens.ts`, the `screen`
+      shader): a presenter talks on the billboards marked `talking`, angled off the wall (`ANGLED`)
+      or it is hardly seen. From the beat the street stares (`WATCHING`), each swivels to you in its
+      own moment: presenters stop and grin, and every other billboard opens one great eye that
+      follows you; red as the waking reaches it (`screenState`). Under reduced motion, all at once.
+    - **Better people (owner, 2026-12-10):** faces, an open coat, and by seed one thing to wear
+      (`WEARS`); standing about they find things to do with a hand (`gestureAt`), and some walk
+      reading from their wrist (`READING`).
+    - Once the city wakes the animals and machines are gone within 2 s; **the people stay and turn on
+      you** (below). Flyers stay.
+    - **Darker (owner, 2026-12-10):** the street gives up most of the sky's light (`STREET_DIM`)
+      and its lamps burn brighter (`LAMP_GAIN`). Seen from the train it keeps `RIDE_DIM`.
+    - **The dark alley (`DARK`) foreshadows the chase:** no light reaches it (`Void`), pairs of eyes
+      of two sizes open in it (`Watching`: pale, never red while calm), some pair nearly always;
+      coming by its mouth you hear it breathe and click (`lurks` → `city.lurked`, the `lurk`
+      effect). Passers-by hurry past, robot dogs stare in, nobody enters. Once the world turns, black arms (`Gloom`) grow out of it right
+      across the road, over your head as you run.
+    - The other alleys are roofed dead ends; you are never prompted into any of them.
+    - Under reduced motion lamps neither stutter nor breathe (the people still walk).
 - Foreshadowing stays subtle; a test forbids naming the Watcher there.
 - Signs never flicker once the story has changed them.
 - Behind you the street falls away a stretch at a time, never under you.
@@ -134,8 +134,8 @@ flowchart LR
   one as each leg of the chase begins, with tentacles, the head turned to it (`mouthSeen`, before
   any other moment). A mouth's tentacles never droop below `FEELER_FLOOR` over the pavement (tested with the crowd). A bursting one shoves the city out from in front of itself (`BURST.wide`,
   `reach`; the ground stays): heaving buildings hid every spot otherwise.
-  - Place one in open sight of where its leg begins and out of every way (both tested), then look
-    at it in real play: admin-map jumps stand you facing elsewhere.
+    - Place one in open sight of where its leg begins and out of every way (both tested), then look
+      at it in real play: admin-map jumps stand you facing elsewhere.
 - By the narrow ways behind the row buildings barely sway (`WAYS`, mirrored in the shader), and
   no rain falls under the shotengai's roof.
 - The chase: each leg offers ways, arcade prizes open more; dawdling gets you struck (signal
@@ -145,11 +145,11 @@ flowchart LR
   glitches into tentacle people at `turned` (`turned.ts`; a tentacle's cubes lie end to end, never sunk into one another: tested). In the chase those beside you lunge
   (never nearer than `LUNGE.clear`) and a pack follows your own trail (`pack.ts`), so it needs no
   paths of its own. The first two legs open with a look back (`app/world/glance.ts`).
-  - Their figures carry both forms; `Stance.turn` swaps cubes and marks them `FOLK` for the `town`
-    shader, which then leaves them out of the street's heaving and falling.
-  - Dawdling is them grabbing you (`thing: 'grab'`; `'globe'` holds them off). The wall's lash is
-    now only the fall's.
-  - Reduced motion: they stare; the change is a clean swap; no look back.
+    - Their figures carry both forms; `Stance.turn` swaps cubes and marks them `FOLK` for the `town`
+      shader, which then leaves them out of the street's heaving and falling.
+    - Dawdling is them grabbing you (`thing: 'grab'`; `'globe'` holds them off). The wall's lash is
+      now only the fall's.
+    - Reduced motion: they stare; the change is a clean swap; no look back.
 - **They are processes (owner, 2026-12-08)**, `turned` to `cliff` (`processes.ts`, owned by the
   story): every turned figure is a `husk` with a PID; killed ones respawn under a new one.
 

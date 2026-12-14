@@ -10,8 +10,8 @@
  * never holds anyone up: each stage offers the line that goes on, a wrong one says why, and
  * `skip` goes straight to the end. Pure: lines in, lines out.
  */
-import { Machine, type StateDef } from '$lib/core/machine';
-import { BUTLER } from '$lib/kit/butler';
+import { Machine, type StateDef } from '#lib/core/machine';
+import { BUTLER } from '#lib/kit/butler';
 
 /** `butler`: WINSLOW speaking (his icon beside it on the screen). */
 export type Tone = 'info' | 'good' | 'warn' | 'bad' | 'note' | 'typed' | 'butler';
@@ -89,7 +89,10 @@ const STEPS: Record<Exclude<Stage, 'cold' | 'biometric'>, Step> = {
 						on: true,
 						out: [
 							...say('good', 'ghost0: UP  inet 10.66.0.13/16  mac spoofed'),
-							...say('note', 'arp: 10.66.0.13 was last seen 4 s ago. stale entry, probably.')
+							...say(
+								'note',
+								'arp: 10.66.0.13 was last seen 4 s ago. stale entry, probably.'
+							)
 						]
 					}
 				: undefined
@@ -123,12 +126,15 @@ const STEPS: Record<Exclude<Stage, 'cold' | 'biometric'>, Step> = {
 				return { out: info('creds.bak   ops.log') };
 			const name = dropFile(line);
 			if (name === undefined) return undefined;
-			if (!Object.hasOwn(DROP, name)) return { out: say('bad', `cat: ${name}: no such file`) };
+			if (!Object.hasOwn(DROP, name))
+				return { out: say('bad', `cat: ${name}: no such file`) };
 			return { out: DROP[name], on: name === 'creds.bak' };
 		}
 	},
 	login: {
-		brief: winslow(`${BUTLER.name}: step four. A maintenance login: ssh to maint at nexus.grid.`),
+		brief: winslow(
+			`${BUTLER.name}: step four. A maintenance login: ssh to maint at nexus.grid.`
+		),
 		offer: 'ssh maint@nexus.grid',
 		take: (line) =>
 			/^ssh\s+maint@nexus(?:\.grid)?$/.test(line)
@@ -147,7 +153,10 @@ const STEPS: Record<Exclude<Stage, 'cold' | 'biometric'>, Step> = {
 						out: [
 							...say('good', 'Authenticated.'),
 							...info('Last login: today, moments ago, from 10.66.0.13'),
-							...say('note', '  MOTD: maintenance sessions may be mirrored for your safety.')
+							...say(
+								'note',
+								'  MOTD: maintenance sessions may be mirrored for your safety.'
+							)
 						]
 					}
 				: { out: say('bad', 'Permission denied, please try again.') }
@@ -163,7 +172,10 @@ const STEPS: Record<Exclude<Stage, 'cold' | 'biometric'>, Step> = {
 						on: true,
 						out: [
 							...info('uplink: negotiating ... ok'),
-							...say('warn', 'uplink: operator unknown. a biometric hash is required.'),
+							...say(
+								'warn',
+								'uplink: operator unknown. a biometric hash is required.'
+							),
 							...info('uplink: capture will start. look at the camera.')
 						]
 					}
@@ -271,15 +283,25 @@ export class Intrusion {
 						on: {
 							boot: () => (stage === 'cold' ? next : undefined),
 							skip: () => {
-								this.print(say('warn', 'skipping ahead. a biometric hash is still required.'));
+								this.print(
+									say(
+										'warn',
+										'skipping ahead. a biometric hash is still required.'
+									)
+								);
 								return 'biometric';
 							},
 							line: ({ line }) => {
 								if (stage === 'cold') return;
 								const [name] = line.split(/\s+/);
 								if (name === 'hint')
-									return void this.print(info(`try: ${STEPS[stage as keyof typeof STEPS].offer}`));
-								const result = STEPS[stage as keyof typeof STEPS].take(line, this.seen);
+									return void this.print(
+										info(`try: ${STEPS[stage as keyof typeof STEPS].offer}`)
+									);
+								const result = STEPS[stage as keyof typeof STEPS].take(
+									line,
+									this.seen
+								);
 								if (result) {
 									this.print(result.out);
 									return result.on ? next : undefined;

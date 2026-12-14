@@ -44,7 +44,8 @@ export class Agent {
 		if (revision < this.revision) return;
 		this.revision = revision;
 		const keep = new Set(wanted.map((w) => w.name));
-		for (const name of this.containers.keys()) if (!keep.has(name)) this.containers.delete(name);
+		for (const name of this.containers.keys())
+			if (!keep.has(name)) this.containers.delete(name);
 		for (const w of wanted) {
 			if (this.containers.has(w.name)) continue;
 			this.containers.set(w.name, {
@@ -69,13 +70,19 @@ export class Agent {
 				if (crashes(c.app, c.version)) {
 					c.restarts++;
 					c.phase = 'CrashLoop';
-					c.retryAt = now + Math.min(AGENT.backoffCap, AGENT.backoff * 2 ** (c.restarts - 1));
+					c.retryAt =
+						now + Math.min(AGENT.backoffCap, AGENT.backoff * 2 ** (c.restarts - 1));
 				} else Object.assign(c, { phase: 'Running', since: now });
 			} else if (c.hungAt !== undefined) {
 				if (now - c.hungAt >= AGENT.unreadyAfter) c.ready = false;
 				if (now - c.hungAt >= AGENT.killAfter) {
 					c.restarts++;
-					Object.assign(c, { phase: 'Starting', since: now, ready: false, hungAt: undefined });
+					Object.assign(c, {
+						phase: 'Starting',
+						since: now,
+						ready: false,
+						hungAt: undefined
+					});
 				}
 			} else if (now - c.since >= AGENT.readyAfter * startup) c.ready = true;
 		}

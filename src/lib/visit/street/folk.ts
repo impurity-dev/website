@@ -2,10 +2,10 @@
  * How the crowd's people hold themselves as they walk, stand and look about, and what its dogs
  * look like: cubes on joints (`engine/voxels/figures.ts`; a person is `voxels/person.ts`). Pure.
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import type { Figure, FigurePart, Joint } from '$lib/engine/voxels/figures';
-import { LEG, type Look } from '$lib/engine/voxels/person';
-import { Material, type MaterialId } from '$lib/engine/voxels/town';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Figure, FigurePart, Joint } from '#lib/engine/voxels/figures';
+import { LEG, type Look } from '#lib/engine/voxels/person';
+import { Material, type MaterialId } from '#lib/engine/voxels/town';
 
 /** How a body is moving: how far it has walked, how fast, how long it has been, where it looks. */
 export type Motion = { walked: number; speed: number; time: number; glance: number };

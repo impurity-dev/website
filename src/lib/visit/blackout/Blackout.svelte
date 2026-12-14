@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { sound } from '$lib/kit/audio';
-	import { RESUME } from '$lib/content/resume';
+	import { sound } from '#lib/kit/audio';
+	import { RESUME } from '#lib/content/resume';
 	import { blackout } from './game';
-	import type { Sends } from '$lib/core/messaging/channels';
+	import type { Sends } from '#lib/core/messaging/channels';
 	import type { FightCommands, FightReplies } from './messages';
 	import City from './City.svelte';
 	import Services from './Services.svelte';
-	import { evidenceFor, REWARDS } from '$lib/kit/rewards';
+	import { evidenceFor, REWARDS } from '#lib/kit/rewards';
 	import { WAVES } from './waves';
 
 	let {
@@ -76,13 +76,13 @@
 			<div class="panel">
 				<h2>The platform that keeps this city alive is failing.</h2>
 				<p>
-					You are running the incident. Nothing here is typed: choose what to do, and watch what it
-					does. The city and its platform are invented.
+					You are running the incident. Nothing here is typed: choose what to do, and
+					watch what it does. The city and its platform are invented.
 				</p>
 				{#if missing.length === REWARDS.length}
 					<p class="jibe">
-						You skipped straight to the production outage. Bold. We have all worked with someone
-						like you.
+						You skipped straight to the production outage. Bold. We have all worked with
+						someone like you.
 					</p>
 				{/if}
 				{#if missing.length}
@@ -92,7 +92,8 @@
 						{/each}
 					</ul>
 					<p class="small">
-						It can still be won. 'cd' into a section, then 'take', fetches what is missing.
+						It can still be won. 'cd' into a section, then 'take', fetches what is
+						missing.
 					</p>
 				{:else}
 					<p class="good">You brought everything. Someone did their homework.</p>
@@ -105,8 +106,8 @@
 				<h2>{wave.title}</h2>
 				<p>{wave.alarm}</p>
 				<p class="small">
-					There is no countdown, but the city goes on darkening while you think. Lose it and only
-					this wave starts again.
+					There is no countdown, but the city goes on darkening while you think. Lose it
+					and only this wave starts again.
 				</p>
 				<button type="button" class="go" onclick={proceed}>start ▸</button>
 			</div>
@@ -147,7 +148,8 @@
 				</p>
 				{#if missing.length}
 					<p class="jibe">
-						Contributing factor: {missing.length} of {REWARDS.length} districts were never visited.
+						Contributing factor: {missing.length} of {REWARDS.length} districts were never
+						visited.
 						{missing.length === REWARDS.length
 							? 'Root cause of a difficult afternoon: nobody read the résumé.'
 							: ''}
@@ -171,7 +173,12 @@
 				<div class="contacts">
 					{#each RESUME.contact as contact (contact.label)}
 						{#if contact.href}
-							<a class="go" href={contact.href} target="_blank" rel="noopener noreferrer external">
+							<a
+								class="go"
+								href={contact.href}
+								target="_blank"
+								rel="noopener noreferrer external"
+							>
 								open a channel: {contact.label} ↗
 							</a>
 						{:else}
@@ -219,13 +226,20 @@
 					{/each}
 				</div>
 				{#if $blackout.canAsk}
-					<button type="button" class="help" onclick={() => commands.dispatch('fight.ask', {})}
+					<button
+						type="button"
+						class="help"
+						onclick={() => commands.dispatch('fight.ask', {})}
 						>use the Line: ask for help</button
 					>
 				{:else if !has('line') && $blackout.losses < 2}
-					<button type="button" class="help" onclick={() => (forum = true)}>search for help</button>
+					<button type="button" class="help" onclick={() => (forum = true)}
+						>search for help</button
+					>
 					{#if forum}
-						<p class="small">Top result, 2011: "same problem here". Last reply: "nvm, fixed it".</p>
+						<p class="small">
+							Top result, 2011: "same problem here". Last reply: "nvm, fixed it".
+						</p>
 					{/if}
 				{/if}
 			</div>

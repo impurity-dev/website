@@ -1,4 +1,4 @@
-import type { Announces, Handles } from '$lib/core/messaging/channels';
+import type { Announces, Handles } from '#lib/core/messaging/channels';
 import type { HubCommands, HubEvents, HubReplies } from './messages';
 import type { Hub } from './hub';
 

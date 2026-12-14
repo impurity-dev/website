@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { framed, inFrame, level, lensFor } from '$lib/engine/cameras/head';
-import { Material } from '$lib/engine/voxels/town';
-import { COARSE, STOREY, type Building } from '$lib/engine/voxels/facade';
-import type { WardId } from '$lib/sims/topology';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import { framed, inFrame, level, lensFor } from '#lib/engine/cameras/head';
+import { Material } from '#lib/engine/voxels/town';
+import { COARSE, STOREY, type Building } from '#lib/engine/voxels/facade';
+import type { WardId } from '#lib/sims/topology';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { CANAL, CANAL_BUILDINGS, CANAL_STAND, channelCorners } from './canal-town';
 import { BRIDGE, BRIDGE_BUILDINGS, BRIDGE_STAND, pylonCorners } from './bridge-town';
 import { EDGE, EDGE_BUILDINGS, EDGE_STAND } from './edge-town';
@@ -57,9 +57,10 @@ describe('what each stand is for', () => {
 			const eye: Vec3Tuple = [at.at[0], at.at[1] + EYE_HEIGHT, at.at[2]];
 			for (const [name, aspect] of SCREENS) {
 				const fov = lensFor(aspect);
-				expect(inFrame(framed(level(eye, at.look), fov), fov, aspect, bayCorners(ward)), name).toBe(
-					true
-				);
+				expect(
+					inFrame(framed(level(eye, at.look), fov), fov, aspect, bayCorners(ward)),
+					name
+				).toBe(true);
 			}
 		}
 	);
@@ -94,9 +95,10 @@ describe('the Canals stand', () => {
 		expect(at.look[2]).toBeLessThan(at.at[2]);
 		for (const [name, aspect] of SCREENS) {
 			const fov = lensFor(aspect);
-			expect(inFrame(framed(level(eye, at.look), fov), fov, aspect, channelCorners()), name).toBe(
-				true
-			);
+			expect(
+				inFrame(framed(level(eye, at.look), fov), fov, aspect, channelCorners()),
+				name
+			).toBe(true);
 		}
 	});
 });
@@ -122,20 +124,24 @@ describe('every ward in the street’s voxel look', () => {
 	it('is every ward, keeping the tendrils to its neighbours; its stand is clear', () => {
 		for (const place of PLACES) expect(isTown(place.id), place.id).toBe(true);
 		expect(wardCells('edge').length).toBeGreaterThan(0);
-		expect(wardCells('edge').every((c) => c.kind === 2 || c.kind === 16 /* Tendril, Eye */)).toBe(
-			true
-		);
+		expect(
+			wardCells('edge').every((c) => c.kind === 2 || c.kind === 16 /* Tendril, Eye */)
+		).toBe(true);
 		for (const town of TOWNS) {
 			const at = plazaOf(town.ward);
 			const points = townPoints(town);
 			// the tendrils (barbs, hooks and all) hang high over the streets, never down to walk into,
 			// and a ward's strands stay inside a cell budget
 			const strands = wardCells(town.ward);
-			expect(Math.min(...strands.map((c) => c.at[1]), Infinity), town.ward).toBeGreaterThan(40);
+			expect(Math.min(...strands.map((c) => c.at[1]), Infinity), town.ward).toBeGreaterThan(
+				40
+			);
 			expect(strands.length, town.ward).toBeLessThan(30_000);
 			const crowded = points.some(
 				(p) =>
-					Math.hypot(p[0] - at[0], p[2] - at[2]) < 4.5 && p[1] > at[1] + 0.8 && p[1] < at[1] + 8
+					Math.hypot(p[0] - at[0], p[2] - at[2]) < 4.5 &&
+					p[1] > at[1] + 0.8 &&
+					p[1] < at[1] + 8
 			);
 			expect(crowded, town.ward).toBe(false);
 			// and it is not shut in a building: open to the sky over the head
@@ -313,9 +319,9 @@ describe.each(SPECS)('$ward', ({ ward, buildings, halls, front, stand, door, bay
 		const at = landmark(`door:${door}`);
 		const points = townPoints(town);
 		for (const p of along([at.at[0], at.at[1] + 6.4, at.at[2]], at.look).slice(0, -12))
-			expect(points.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 1.5)).toBe(
-				false
-			);
+			expect(
+				points.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 1.5)
+			).toBe(false);
 	});
 
 	it.skipIf(own)(
@@ -402,7 +408,8 @@ describe('the containers and cranes of the Yards', () => {
 		for (const [u, s] of YARD.cranes)
 			expect(
 				blocks.some(
-					(b) => b.at[1] > YARD.floor + 40 && b.at[0] < u - 20 && Math.abs(b.at[2] - s) < 3
+					(b) =>
+						b.at[1] > YARD.floor + 40 && b.at[0] < u - 20 && Math.abs(b.at[2] - s) < 3
 				)
 			).toBe(true);
 	});
@@ -425,9 +432,9 @@ describe('the pylons of Bridgehead', () => {
 		const [cx] = placeOf('bridgehead').centre;
 		const near = points.filter((p) => p[0] > cx + 25 && p[1] > 90);
 		for (const c of streetCells(bridge))
-			expect(near.some((p) => Math.hypot(p[0] - c.at[0], p[1] - c.at[1], p[2] - c.at[2]) < 2)).toBe(
-				false
-			);
+			expect(
+				near.some((p) => Math.hypot(p[0] - c.at[0], p[1] - c.at[1], p[2] - c.at[2]) < 2)
+			).toBe(false);
 	});
 });
 
@@ -500,7 +507,10 @@ describe('a bay grows out of its wall', () => {
 					Math.abs(b.at[2] - s) <= reach && Math.abs(b.at[1] - bay.at[1]) <= reach;
 				const reach = bay.size / 2 + 4;
 				const breach = blocks.filter(
-					(b) => b.material === Material.Cinder && near(b, reach) && b.at[0] > u + bay.size / 2 + 3
+					(b) =>
+						b.material === Material.Cinder &&
+						near(b, reach) &&
+						b.at[0] > u + bay.size / 2 + 3
 				);
 				const roots = blocks.filter(
 					(b) =>
@@ -513,7 +523,9 @@ describe('a bay grows out of its wall', () => {
 				expect(roots.length, 'scar').toBeGreaterThan(20);
 				// the burn is on the wall, behind the bay, never in front of it
 				// and it never moves: a cinder is no tentacle
-				expect(blocks.some((b) => b.material === Material.Tendril && near(b, reach))).toBe(false);
+				expect(blocks.some((b) => b.material === Material.Tendril && near(b, reach))).toBe(
+					false
+				);
 				expect(Math.min(...breach.map((b) => b.at[0]))).toBeGreaterThan(u + bay.size / 2);
 			}
 		}

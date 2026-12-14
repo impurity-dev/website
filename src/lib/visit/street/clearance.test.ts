@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { Material } from '$lib/engine/voxels/town';
-import { BODY, clipsOf, type Solid } from '$lib/test/clearance';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { Material } from '#lib/engine/voxels/town';
+import { BODY, clipsOf, type Solid } from '#lib/test/clearance';
 import { SPAN } from './alive';
 import { LEGS, RUNS } from './chase';
 import { PARKOUR } from './moves';
@@ -74,7 +74,9 @@ describe('the room to walk the street', () => {
 				local: toGrid,
 				skip: (hop, solid) =>
 					([hop.from, hop.to].some((id) => LEG4.has(id.slice(4))) && fallen(solid)) ||
-					[hop.from, hop.to].some((id) => id.startsWith('run:') && vaulted(id.slice(4), solid))
+					[hop.from, hop.to].some(
+						(id) => id.startsWith('run:') && vaulted(id.slice(4), solid)
+					)
 			}
 		);
 		expect(clips).toEqual([]);

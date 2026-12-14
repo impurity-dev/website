@@ -7,7 +7,7 @@
  * the derived yards south of the ledger quarter, and the other region across the water in
  * the far east.
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import {
 	JOURNEY,
 	LINKS,
@@ -22,7 +22,7 @@ import {
 	type Ward,
 	type WardId,
 	type Zone
-} from '$lib/sims/topology';
+} from '#lib/sims/topology';
 
 /** Distance between ward centres: megaliths with open sea between them. */
 export const PITCH = { x: 200, z: 176 } as const;

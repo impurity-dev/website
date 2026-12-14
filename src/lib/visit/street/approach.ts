@@ -7,8 +7,8 @@
  * the tall ones are behind you, and grow taller the nearer you come. Laid beside a straight
  * line, then bent with it (`line.ts`). Pure.
  */
-import { rng } from '$lib/engine/shared/rng';
-import { Blocks, Material, type Block, type MaterialId } from '$lib/engine/voxels/town';
+import { rng } from '#lib/engine/shared/rng';
+import { Blocks, Material, type Block, type MaterialId } from '#lib/engine/voxels/town';
 import { box, COARSE, FINE, FLOOR, LINE, putter, RAIL, type Put } from './layout';
 import { BEND, onLine, bendAt } from './line';
 import { landmarks, overlooks, quayLamps, taken } from './landmarks';
@@ -111,7 +111,13 @@ const ground = (blocks: Blocks) => {
 				Math.abs(Math.abs(d) - 10) < GROUND / 2 ||
 				ROADS.from.some((from) => Math.abs(d + from) < GROUND / 2) ||
 				crossing(u);
-			put(u, FLOOR - GROUND / 2, RAIL.s + d, road ? Material.Asphalt : Material.Board, GROUND);
+			put(
+				u,
+				FLOOR - GROUND / 2,
+				RAIL.s + d,
+				road ? Material.Asphalt : Material.Board,
+				GROUND
+			);
 		}
 	const edge = RAIL.s - TOWN.coast;
 	for (let u = LINE.tunnel; u < LINE.start + TOWN.past; u += FAR)
@@ -162,7 +168,13 @@ const house = (put: Put, { u, wide, near, deep, high, side, size, random }: Plot
 				const yours = x > u + size;
 				const lit = yours && row % 2 === 1 && col % 2 === 1;
 				const board = yours && advert && !fronted && row > 0;
-				put(x, y, s, board ? Material.Billboard : lit ? Material.Warm : Material.Concrete, size);
+				put(
+					x,
+					y,
+					s,
+					board ? Material.Billboard : lit ? Material.Warm : Material.Concrete,
+					size
+				);
 			}
 	}
 	// the roof, stepped in from the front and back toward its ridge: tiled in colour on some
@@ -384,13 +396,18 @@ const lowTown = (blocks: Blocks) => {
 		while (u < LINE.start + TOWN.past) {
 			// now and then a hall far longer than its neighbours
 			const wide =
-				random() < 0.12 ? 24 + Math.floor(random() * 3) * 3 : 6 + Math.floor(random() * 4) * 3;
+				random() < 0.12
+					? 24 + Math.floor(random() * 3) * 3
+					: 6 + Math.floor(random() * 4) * 3;
 			if (crossing(u) || crossing(u + wide) || crossing(u + wide / 2)) {
 				u += GROUND;
 				continue;
 			}
 			// the ground kept for the pieces of a computer (`landmarks.ts`)
-			if (taken(u, u + wide + 3, near, near + 17) || towered(u, u + wide, -near - 16, -near)) {
+			if (
+				taken(u, u + wide + 3, near, near + 17) ||
+				towered(u, u + wide, -near - 16, -near)
+			) {
 				u += wide + 1.5;
 				continue;
 			}
@@ -454,14 +471,21 @@ const furniture = (blocks: Blocks) => {
 	for (let u = LINE.tunnel + 10; u < LINE.start + TOWN.past; u += 24) {
 		box(put, [u, u + FINE], [FLOOR, FLOOR + 13.5], [s, s + FINE], Material.Trim);
 		box(put, [u, u + FINE], [FLOOR + 12.75, FLOOR + 13.5], [s - 1.5, s + 2.25], Material.Trim);
-		for (let x = u + FAR; x < u + 24; x += FAR) put(x, FLOOR + 13.5, s, Material.Trim, FINE / 2);
+		for (let x = u + FAR; x < u + 24; x += FAR)
+			put(x, FLOOR + 13.5, s, Material.Trim, FINE / 2);
 		if (Math.round(u / 24) % 3 === 0)
 			box(put, [u + 3, u + 4.5], [FLOOR, FLOOR + 4.5], [s - 3, s - 1.5], Material.Cool);
 		if (Math.round(u / 24) % 5 === 0) put(u + 9, FLOOR + 5, s - 2, Material.Lantern, COARSE);
 		// a lamp over each road
 		for (const road of ROADS.from) {
 			const kerb = RAIL.s - road + 3.375;
-			box(put, [u + 12, u + 12 + FINE], [FLOOR, FLOOR + 7.5], [kerb, kerb + FINE], Material.Trim);
+			box(
+				put,
+				[u + 12, u + 12 + FINE],
+				[FLOOR, FLOOR + 7.5],
+				[kerb, kerb + FINE],
+				Material.Trim
+			);
 			put(u + 12, FLOOR + 7.875, kerb - FINE, Material.Warm, FINE);
 		}
 	}

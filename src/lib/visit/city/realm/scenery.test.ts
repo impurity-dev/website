@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { packCells } from '$lib/engine/voxels/lattice';
+import { packCells } from '#lib/engine/voxels/lattice';
 import { cloudCells, colossiCells, nearCells, wildCells } from './spires';
 import { LINKS } from './nav';
 import { buildScenery, scenery } from './scenery';

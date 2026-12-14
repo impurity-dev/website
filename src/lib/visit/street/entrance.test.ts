@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Blocks } from '$lib/engine/voxels/town';
+import { Blocks } from '#lib/engine/voxels/town';
 import { approachBlocks } from './approach';
 import { entrance, HOUSE, towered, TOWERS } from './entrance';
 import { FLOOR, RAIL } from './layout';
@@ -15,7 +15,9 @@ const built = () => {
 
 describe('the building the line runs into', () => {
 	it('stands out of its own face: ribs, a portal and setbacks, not a flat wall', () => {
-		const proud = built().filter((b) => b.at[0] > HOUSE.face && Math.abs(b.at[2] - RAIL.s) < 22);
+		const proud = built().filter(
+			(b) => b.at[0] > HOUSE.face && Math.abs(b.at[2] - RAIL.s) < 22
+		);
 		expect(new Set(proud.map((b) => b.at[0])).size).toBeGreaterThan(3);
 		expect(Math.max(...built().map((b) => b.at[1]))).toBeGreaterThan(HOUSE.top + 30);
 		expect(built().filter((b) => inBore(...b.at))).toEqual([]);

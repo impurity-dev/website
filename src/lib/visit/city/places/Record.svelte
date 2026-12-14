@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { linkParts } from '$lib/kit/shell';
-	import { lookup } from '$lib/content/fs';
+	import { linkParts } from '#lib/kit/shell';
+	import { lookup } from '#lib/content/fs';
 
 	type Props = {
 		/** The file being read. */

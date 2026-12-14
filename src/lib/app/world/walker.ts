@@ -7,14 +7,14 @@
  * frame it is asked where the eyes are (`guide`); with nowhere to take them it says nothing,
  * and the realm's own view has them.
  */
-import { bearing, stride, towards, turnBetween, type Gait } from '$lib/engine/cameras/head';
-import type { Pose } from '$lib/engine/cameras/director';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { Machine } from '$lib/core/machine';
-import { add3, sub3 } from '$lib/engine/voxels/shapes';
-import { Traveller, groundOf } from '$lib/kit/waypoints';
-import { DUCK, STATIONS } from '$lib/visit/later/world';
-import { EYES, SHORE_LAYOUT } from '$lib/visit/later';
+import { bearing, stride, towards, turnBetween, type Gait } from '#lib/engine/cameras/head';
+import type { Pose } from '#lib/engine/cameras/director';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { Machine } from '#lib/core/machine';
+import { add3, sub3 } from '#lib/engine/voxels/shapes';
+import { Traveller, groundOf } from '#lib/kit/waypoints';
+import { DUCK, STATIONS } from '#lib/visit/later/world';
+import { EYES, SHORE_LAYOUT } from '#lib/visit/later';
 import {
 	fallingAt,
 	isRun,
@@ -37,7 +37,7 @@ import {
 	type MoveKind,
 	type Regard,
 	type Stand as Wading
-} from '$lib/visit/street';
+} from '#lib/visit/street';
 import {
 	ARCADE_GROUND,
 	arcadeStandAt,
@@ -195,8 +195,12 @@ export class Walker {
 			street: new Traveller(
 				groundOf(STREET_LAYOUT, { id: 'street-feet', start: 'carriage', speeds })
 			),
-			shore: new Traveller(groundOf(SHORE_LAYOUT, { id: 'shore-feet', start: 'buoy', speeds })),
-			arcade: new Traveller(groundOf(ARCADE_GROUND, { id: 'arcade-feet', start: OUTSIDE, speeds }))
+			shore: new Traveller(
+				groundOf(SHORE_LAYOUT, { id: 'shore-feet', start: 'buoy', speeds })
+			),
+			arcade: new Traveller(
+				groundOf(ARCADE_GROUND, { id: 'arcade-feet', start: OUTSIDE, speeds })
+			)
 		};
 		this.stance = new Machine<Stance, StanceInput>({
 			id: 'stance',
@@ -231,8 +235,10 @@ export class Walker {
 					},
 					on: {
 						stand: ({ station }) => {
-							if (station === 'carriage' && this.station !== 'carriage') this.riding = 0;
-							if (station === 'falling' && this.station !== 'falling') this.falling = 0;
+							if (station === 'carriage' && this.station !== 'carriage')
+								this.riding = 0;
+							if (station === 'falling' && this.station !== 'falling')
+								this.falling = 0;
 							this.station = station;
 							return station === undefined ? 'returning' : undefined;
 						},
@@ -244,7 +250,8 @@ export class Walker {
 							if (this.station === 'carriage') {
 								const before = this.riding;
 								this.riding += delta;
-								if (before < HANDS.at && this.riding >= HANDS.at) this.world.hands?.();
+								if (before < HANDS.at && this.riding >= HANDS.at)
+									this.world.hands?.();
 								if (this.sent !== 'carriage') this.putAt('street', 'carriage');
 								this.sent = 'carriage';
 								this.follow(ridingAt(this.riding), delta);
@@ -265,8 +272,17 @@ export class Walker {
 							if (this.ground === 'arcade' && along.ground === 'street') {
 								const inside = this.feet.arcade;
 								if (inside.node !== OUTSIDE || inside.target !== undefined) {
-									const out: Along = { ground: 'arcade', goal: OUTSIDE, eyes: STREET_EYES };
-									this.walkTo(`arcade:${OUTSIDE}` as Stand, out, delta, () => this.glide!);
+									const out: Along = {
+										ground: 'arcade',
+										goal: OUTSIDE,
+										eyes: STREET_EYES
+									};
+									this.walkTo(
+										`arcade:${OUTSIDE}` as Stand,
+										out,
+										delta,
+										() => this.glide!
+									);
 									return;
 								}
 								this.putAt('street', 'door');
@@ -274,7 +290,11 @@ export class Walker {
 							if (this.ground === 'street' && along.ground === 'arcade') {
 								const outside = this.feet.street;
 								if (outside.node !== 'door' || outside.target !== undefined) {
-									const to: Along = { ground: 'street', goal: 'door', eyes: STREET_EYES };
+									const to: Along = {
+										ground: 'street',
+										goal: 'door',
+										eyes: STREET_EYES
+									};
 									this.walkTo('door', to, delta, () => this.glide!);
 									return;
 								}
@@ -282,12 +302,18 @@ export class Walker {
 							}
 							this.walkTo(this.station!, along, delta, (eyes) => {
 								const low: Pose = {
-									position: add3(eyes, [0, ducked && this.station ? -DUCK : 0, 0]),
+									position: add3(eyes, [
+										0,
+										ducked && this.station ? -DUCK : 0,
+										0
+									]),
 									target: stand.target
 								};
 								if (!this.directed) return low;
 								const at =
-									typeof this.directed === 'string' ? LOOK_AT[this.directed] : this.directed;
+									typeof this.directed === 'string'
+										? LOOK_AT[this.directed]
+										: this.directed;
 								return towards(low, at, DIRECTED);
 							});
 						}
@@ -321,7 +347,9 @@ export class Walker {
 									(told.ok ? Math.max(1, told.seconds / HOMEWARD) : 1) *
 									(this.world.reduced() ? 4 : 1);
 							}
-							const arrived = this.walkTo(undefined, HOME, delta, () => this.world.rig());
+							const arrived = this.walkTo(undefined, HOME, delta, () =>
+								this.world.rig()
+							);
 							if (arrived) return 'home';
 						}
 					}
@@ -353,7 +381,9 @@ export class Walker {
 
 	/** The pose of where they stand now, while standing. */
 	stand = (): Pose | undefined =>
-		this.stance.is('standing') && this.station !== undefined ? standOf(this.station) : undefined;
+		this.stance.is('standing') && this.station !== undefined
+			? standOf(this.station)
+			: undefined;
 
 	/** Asked to stand somewhere (or nowhere). True if that is a change. */
 	ask = (station: Stand | undefined) => {
@@ -404,7 +434,8 @@ export class Walker {
 		}
 		this.ground = ground;
 		const reduced = this.world.reduced();
-		const word = typeof stand === 'string' && isRun(stand) ? stand.slice('run:'.length) : undefined;
+		const word =
+			typeof stand === 'string' && isRun(stand) ? stand.slice('run:'.length) : undefined;
 		const [moving, before] = [feet.target !== undefined, feet.walked];
 		if (word && moving) {
 			// through a move the feet slow to its time, so the body goes over the thing as they do:
@@ -421,11 +452,14 @@ export class Walker {
 		}
 		this.landed += delta;
 		// up the wrecked car as it falls: the feet go with its floor
-		const at = stand === `run:${WRECK_WAY}` ? (this.world.onCar?.(feet.at) ?? feet.at) : feet.at;
+		const at =
+			stand === `run:${WRECK_WAY}` ? (this.world.onCar?.(feet.at) ?? feet.at) : feet.at;
 		const steps = feet.walked / STRIDE;
 		if (Math.floor(steps) !== Math.floor(before / STRIDE)) this.world.step();
 		const parkour =
-			word && moving && !reduced ? parkourAt(word, feet.at, Math.max(0, this.stretch)) : undefined;
+			word && moving && !reduced
+				? parkourAt(word, feet.at, Math.max(0, this.stretch))
+				: undefined;
 		this.rush = { running: !!word && moving, move: parkour?.move?.kind };
 		const bob =
 			moving && !reduced && !parkour?.move ? Math.abs(Math.sin(steps * Math.PI)) * BOB : 0;
@@ -433,7 +467,9 @@ export class Walker {
 		const eyes: Vec3Tuple = [at[0], at[1] + over + bob + (parkour?.lift ?? 0) + dip, at[2]];
 		// on a run, toward a point a little way on along the way: into a corner before it comes
 		const lead =
-			word && moving && !reduced ? leadOf(word, feet.at, Math.max(0, this.stretch)) : undefined;
+			word && moving && !reduced
+				? leadOf(word, feet.at, Math.max(0, this.stretch))
+				: undefined;
 		const toward = lead && Math.hypot(lead[0] - feet.at[0], lead[2] - feet.at[2]);
 		const [dx, dz] =
 			lead && toward && toward > 1
@@ -449,7 +485,11 @@ export class Walker {
 				? towards(ahead, parkour.look, parkour.weight)
 				: ahead
 			: there(eyes);
-		this.follow({ ...wanted, position: eyes }, delta, word && moving && !reduced ? RUNNING : WADE);
+		this.follow(
+			{ ...wanted, position: eyes },
+			delta,
+			word && moving && !reduced ? RUNNING : WADE
+		);
 		return !moving;
 	};
 
@@ -481,7 +521,8 @@ export class Walker {
 		const carried: Pose = { position: wanted.position, target: add3(from.target, moved) };
 		this.glide = stride(carried, wanted, delta, gait);
 		// on a run, the head leans into the turn (yaw falling: turning right, a lean to the right)
-		const turning = delta > 0 ? turnBetween(bearing(from).yaw, bearing(this.glide).yaw) / delta : 0;
+		const turning =
+			delta > 0 ? turnBetween(bearing(from).yaw, bearing(this.glide).yaw) / delta : 0;
 		const want =
 			gait === RUNNING ? Math.max(-LEAN.most, Math.min(LEAN.most, -turning * LEAN.k)) : 0;
 		this.lean += (want - this.lean) * (1 - Math.exp(-delta / LEAN.ease));

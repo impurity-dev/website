@@ -8,7 +8,7 @@
  * (a job: the edge, the ledger), a zone is a failure domain (power, network) that runs
  * through every ward. Losing a zone hurts every ward and destroys none.
  */
-import { DESTINATIONS, HUB_ID } from '$lib/content/locations';
+import { DESTINATIONS, HUB_ID } from '#lib/content/locations';
 
 export type Region = 'east' | 'west';
 /** Failure domains. The west region is a single one. */
@@ -190,7 +190,14 @@ export const SERVICES: readonly Service[] = [
 	{ id: 'search', name: 'search', ward: 'derived-yards', kind: 'derived', needs: [] },
 	{ id: 'batch', name: 'batch', ward: 'derived-yards', kind: 'derived', needs: ['log'] },
 	{ id: 'relay', name: 'relay', ward: 'bridgehead', kind: 'stateless', needs: ['mirror'] },
-	{ id: 'control', name: 'control plane', ward: 'tower', kind: 'control', needs: [], quorum: true },
+	{
+		id: 'control',
+		name: 'control plane',
+		ward: 'tower',
+		kind: 'control',
+		needs: [],
+		quorum: true
+	},
 	{ id: 'mirror', name: 'mirror', ward: 'west-bank', kind: 'replica', needs: [] }
 ];
 
@@ -253,7 +260,9 @@ const build = (): Machine[] => {
 		const shards = service.shards ?? 1;
 		for (let shard = 0; shard < shards; shard++) {
 			for (const zone of EAST_ZONES) {
-				const id = service.shards ? `${service.id}-${shard}${zone}` : `${service.id}-${zone}`;
+				const id = service.shards
+					? `${service.id}-${shard}${zone}`
+					: `${service.id}-${zone}`;
 				machines.push({
 					id,
 					service: service.id,
@@ -375,7 +384,9 @@ export const neighbours = (from: WardId, blackout = false): WardId[] =>
 /** A ward by its id or its name, in any case ("the tower" and "tower" both work). */
 export const findWard = (name: string): Ward | undefined => {
 	const wanted = name.toLowerCase().replace(/^the /, '');
-	return WARDS.find((w) => w.id === wanted || w.name.toLowerCase().replace(/^the /, '') === wanted);
+	return WARDS.find(
+		(w) => w.id === wanted || w.name.toLowerCase().replace(/^the /, '') === wanted
+	);
 };
 
 /** The wards to walk through from `from` to `to`, fewest streets first, `from` not included. */

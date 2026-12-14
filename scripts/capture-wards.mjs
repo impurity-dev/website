@@ -167,7 +167,11 @@ try {
 				`[...document.querySelectorAll('button, a')].find((b) => /state map/i.test(b.innerText))?.click()`
 			);
 			await sleep(1500);
-			console.log(place, 'node:', await run(`!!document.querySelector('[data-node="${node}"]')`));
+			console.log(
+				place,
+				'node:',
+				await run(`!!document.querySelector('[data-node="${node}"]')`)
+			);
 			await run(`document.querySelector('[data-node="${node}"]')?.click()`);
 			await sleep(Number(process.env.CAPTURE_WAIT ?? 20000));
 			await shoot(step.slice(5).replace(/:/g, '-'));

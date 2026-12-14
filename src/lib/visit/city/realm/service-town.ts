@@ -9,9 +9,9 @@
  * Laid on a grid of its own: `u` east (the stack's front faces west), `s` south, carried into
  * the world by `SERVICE_FRAME`. Pure.
  */
-import { rng } from '$lib/engine/shared/rng';
-import { building, STOREY, styleOf, type Building } from '$lib/engine/voxels/facade';
-import { Blocks, type Block } from '$lib/engine/voxels/town';
+import { rng } from '#lib/engine/shared/rng';
+import { building, STOREY, styleOf, type Building } from '#lib/engine/voxels/facade';
+import { Blocks, type Block } from '#lib/engine/voxels/town';
 import { bayFront, deck, hangBays, lampsBefore, rowOf, wardGrid, footbridge } from './ward-kit';
 
 const GRID = wardGrid('service-row');
@@ -69,7 +69,12 @@ export const SERVICE_BUILDINGS: readonly Building[] = (() => {
 			storeys: slab.storeys,
 			depth: slab.depth,
 			seed: random(),
-			style: { ...styleOf(random, slab.storeys), setback: undefined, shop: 'shutter', dish: true }
+			style: {
+				...styleOf(random, slab.storeys),
+				setback: undefined,
+				shop: 'shutter',
+				dish: true
+			}
 		}
 	];
 	out.push(...rowOf(random, row, { low: 3, high: 6, again: 4, shop: 'shutter' }));

@@ -4,7 +4,7 @@
 	 * does (`chooser-commands.ts`). It is the same terminal as the résumé's and the world's.
 	 */
 	import { onMount } from 'svelte';
-	import { TerminalView } from '$lib/kit/shell/ui';
+	import { TerminalView } from '#lib/kit/shell/ui';
 	import {
 		loadTheme,
 		pagePalette,
@@ -12,7 +12,7 @@
 		hintFor,
 		type Line,
 		type Terminal
-	} from '$lib/kit/shell';
+	} from '#lib/kit/shell';
 	import type { CardName, Chosen } from './cards';
 	import { completeLine, createChooserCommands, WELCOME } from './chooser-commands';
 

@@ -4,11 +4,11 @@
  * and made when it lands. This keeps the trip; the controller says when one starts and ends.
  */
 import type { SceneContext } from '@babylonjs/lite';
-import { getLocation, HUB_ID, type Rgb } from '$lib/content/locations';
-import type { Announces } from '$lib/core/messaging/channels';
-import type { CameraController } from '$lib/engine/cameras/controller';
-import type { Pose } from '$lib/engine/cameras/director';
-import { pushPose, type Realm } from '$lib/engine/scene/realm';
+import { getLocation, HUB_ID, type Rgb } from '#lib/content/locations';
+import type { Announces } from '#lib/core/messaging/channels';
+import type { CameraController } from '#lib/engine/cameras/controller';
+import type { Pose } from '#lib/engine/cameras/director';
+import { pushPose, type Realm } from '#lib/engine/scene/realm';
 import {
 	advanceElapsed,
 	BASE_FOV,
@@ -21,11 +21,11 @@ import {
 	WARP_FOV,
 	WARP_IN,
 	type TransitionPlan
-} from '$lib/engine/scene/transition';
-import { NO_WORMHOLE, Wormhole } from '$lib/engine/scene/wormhole';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
+} from '#lib/engine/scene/transition';
+import { NO_WORMHOLE, Wormhole } from '#lib/engine/scene/wormhole';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
 import type { Events } from '../messages';
-import { DisposableManager } from '$lib/engine/shared/disposable';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 
 /** The longest step the way in takes in one frame, so a hitch never skips the tunnel. */
 const MAX_STEP = 0.1;

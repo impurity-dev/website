@@ -73,7 +73,8 @@ export class Ledger implements Actor<Message> {
 
 	private resetSlots = () => {
 		this.owned.clear();
-		for (let slot = 0; slot < SLOTS; slot++) if (homeOf(slot) === this.shard) this.owned.add(slot);
+		for (let slot = 0; slot < SLOTS; slot++)
+			if (homeOf(slot) === this.shard) this.owned.add(slot);
 		this.frozen.clear();
 		this.movedTo.clear();
 		this.steps.clear();
@@ -226,7 +227,8 @@ export class Ledger implements Actor<Message> {
 		const { id, slot, step } = m;
 		const done = (at: MoveStep) => ctx.send(m.report, { type: 'moved', id, step: at });
 		if (step === 'freeze' && m.from === this.shard) {
-			if (this.frozen.get(slot)?.id === id || this.steps.has(`drop:${id}`)) return done('freeze');
+			if (this.frozen.get(slot)?.id === id || this.steps.has(`drop:${id}`))
+				return done('freeze');
 			// let what is in flight finish first; the next ask finds it quiet
 			if (this.pending.size > 0 || !this.owned.has(slot)) return;
 			this.freezing.add(slot);
@@ -240,7 +242,9 @@ export class Ledger implements Actor<Message> {
 		if (step === 'handoff' && m.from === this.shard) {
 			if (this.frozen.get(slot)?.id !== id) return;
 			const data: [string, Datum][] = [...this.store].filter(([key]) => slotOf(key) === slot);
-			const ids: [string, string][] = [...this.applied].filter(([, key]) => slotOf(key) === slot);
+			const ids: [string, string][] = [...this.applied].filter(
+				([, key]) => slotOf(key) === slot
+			);
 			for (const member of ledgerMembersOf(m.to))
 				ctx.send(member, {
 					type: 'adopt',
@@ -336,7 +340,9 @@ export class Ledger implements Actor<Message> {
 		let floor = this.floor;
 		while (floor < this.outbox.length && this.acks.has(this.outbox[floor].id)) floor++;
 		if (floor - this.floor >= CHECKPOINT) {
-			this.group.propose(ctx, `cp:${this.group.name}:${floor}`, { floor } satisfies Checkpoint);
+			this.group.propose(ctx, `cp:${this.group.name}:${floor}`, {
+				floor
+			} satisfies Checkpoint);
 		}
 	};
 

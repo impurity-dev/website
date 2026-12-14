@@ -23,7 +23,7 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import { strikeAt, struckBetween } from '$lib/engine/effects/lightning';
+import { strikeAt, struckBetween } from '#lib/engine/effects/lightning';
 import { DisposableManager } from '../shared/disposable';
 import type { ShaderManager } from '../shaders/manager';
 

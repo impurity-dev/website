@@ -2,7 +2,7 @@
  * Sheet and fork lightning in the calm sky: when it strikes, which way it is, and how bright it
  * is now. Seeded by the clock, so it is the same however you got here. The `sky` shader draws it.
  */
-import { rng } from '$lib/engine/shared/rng';
+import { rng } from '#lib/engine/shared/rng';
 
 export const LIGHTNING = {
 	/** Seconds to each chance of a strike, how often one is taken, and how long it lasts. */

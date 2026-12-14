@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { J } from '$lib/engine/voxels/person';
+import { J } from '#lib/engine/voxels/person';
 import { PASSENGERS, passengerStances } from './passengers';
 import { STREET_FRAME } from './layout';
 import { passBegins, PASS_HEARD, trainAt } from './train';
@@ -19,7 +19,10 @@ describe('the people aboard', () => {
 
 	it('look about, each in their own time', () => {
 		const necks = PASSENGERS.map((_, i) => {
-			const turns = Array.from({ length: 120 }, (_, t) => at(1 + t * 0.1, 0)[i].angles![J.neck]);
+			const turns = Array.from(
+				{ length: 120 },
+				(_, t) => at(1 + t * 0.1, 0)[i].angles![J.neck]
+			);
 			return Math.max(...turns) - Math.min(...turns);
 		});
 		for (const turned of necks) expect(turned).toBeGreaterThan(0.4);

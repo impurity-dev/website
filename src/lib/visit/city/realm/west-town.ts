@@ -5,7 +5,7 @@
  *
  * Laid on a grid of its own (`ward-kit.ts`): `u` east, `s` along `+z`. Pure.
  */
-import { rng } from '$lib/engine/shared/rng';
+import { rng } from '#lib/engine/shared/rng';
 import {
 	box,
 	COARSE,
@@ -13,8 +13,8 @@ import {
 	putter,
 	styleOf,
 	type Building
-} from '$lib/engine/voxels/facade';
-import { Blocks, Material, type Block } from '$lib/engine/voxels/town';
+} from '#lib/engine/voxels/facade';
+import { Blocks, Material, type Block } from '#lib/engine/voxels/town';
 import { bayFront, hangBays, rowOf, wardGrid } from './ward-kit';
 
 const GRID = wardGrid('west-bank');
@@ -55,7 +55,9 @@ export const WEST_STAND = WEST_FRAME.at([WEST_BANK.row.front - 10, WEST_BANK.flo
 export const westBlocks = (): Block[] => {
 	const { floor, front, row, hall } = WEST_BANK;
 	const blocks = new Blocks([0, floor, 0]);
-	WEST_BUILDINGS.forEach((b, i) => farBuilding(blocks, b, { floor, face: i ? row.front : front }));
+	WEST_BUILDINGS.forEach((b, i) =>
+		farBuilding(blocks, b, { floor, face: i ? row.front : front })
+	);
 	brackets(blocks);
 	// one slab for them all to stand on
 	box(

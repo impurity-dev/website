@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import shader from '$lib/engine/shaders/wgsl/town.vertex.wgsl?raw';
+import shader from '#lib/engine/shaders/wgsl/town.vertex.wgsl?raw';
 import { ARCADE } from './layout';
 import { arcadeDoors } from './glass';
 import { doorsShut } from './marks';
@@ -15,7 +15,11 @@ describe('the arcade’s doors of glass', () => {
 	/** How wide and high each leaf is drawn. */
 	const leaves = (shut: number, built?: Parameters<typeof arcadeDoors>[1]) => {
 		const m = arcadeDoors(shut, built);
-		return [0, 16].map((o) => [Math.hypot(m[o], m[o + 2]), m[o + 5], ...m.slice(o + 12, o + 15)]);
+		return [0, 16].map((o) => [
+			Math.hypot(m[o], m[o + 2]),
+			m[o + 5],
+			...m.slice(o + 12, o + 15)
+		]);
 	};
 
 	it('meet in the middle once shut, filling the frame', () => {

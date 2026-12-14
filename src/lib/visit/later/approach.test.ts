@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { seededRandom } from '$lib/test/random';
-import { PLACES, WARD } from '$lib/visit/city/realm/plan';
-import { plazaOf } from '$lib/visit/city/realm/nav';
+import { seededRandom } from '#lib/test/random';
+import { PLACES, WARD } from '#lib/visit/city/realm/plan';
+import { plazaOf } from '#lib/visit/city/realm/nav';
 import { coverCells, coverVoxels, DUCK, STATIONS, WRECKS } from './approach';
 
-vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
 /** Where the visitor stands when the approach is over. */
 const harbour = plazaOf('harbour');
@@ -60,7 +60,9 @@ describe('the approach', () => {
 			const flat = (p: number[]) => Math.hypot(p[0] - eye[0], p[2] - eye[2]);
 			expect(cells.filter((c) => flat(c.at) > 22)).toEqual([]);
 			const tilt = Math.atan2(target[1] - eye[1], flat(target));
-			const top = Math.max(...cells.map((c) => Math.atan2(c.at[1] - eye[1], flat(c.at)) - tilt));
+			const top = Math.max(
+				...cells.map((c) => Math.atan2(c.at[1] - eye[1], flat(c.at)) - tilt)
+			);
 			expect(top).toBeGreaterThan(-0.32);
 			expect(top).toBeLessThan(0.02);
 		}

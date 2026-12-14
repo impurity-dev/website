@@ -47,7 +47,13 @@ describe('the Watcher’s face', () => {
 
 		it('is the same every time and has every part', () => {
 			expect(mawCells({ roots: 8 })).toEqual(cells);
-			for (const part of [MawPart.Fang, MawPart.Lip, MawPart.Contour, MawPart.Iris, MawPart.Slit])
+			for (const part of [
+				MawPart.Fang,
+				MawPart.Lip,
+				MawPart.Contour,
+				MawPart.Iris,
+				MawPart.Slit
+			])
 				expect(parts(cells, part).length, MawPart[part]).toBeGreaterThan(0);
 			expect(parts(cells, MawPart.Root).length).toBeGreaterThan(0);
 		});
@@ -74,9 +80,9 @@ describe('the Watcher’s face', () => {
 			expect(parts(small, MawPart.Iris).length).toBe(0);
 			expect(parts(small, MawPart.Root).length).toBe(0);
 			expect(small.length).toBeLessThan(cells.length / 2);
-			expect(Math.min(...small.map((c) => Math.hypot(c.p[0], c.p[1])))).toBeGreaterThanOrEqual(
-				MAW.rings[0].in - MAW.cells.coarse
-			);
+			expect(
+				Math.min(...small.map((c) => Math.hypot(c.p[0], c.p[1])))
+			).toBeGreaterThanOrEqual(MAW.rings[0].in - MAW.cells.coarse);
 		});
 
 		it('draws shut teeth longer than wide-open ones', () => {

@@ -1,4 +1,4 @@
-import type { None } from '$lib/core/messaging/channels';
+import type { None } from '#lib/core/messaging/channels';
 
 export type HubCommands = {
 	/** A command of the machine the city runs on (`mount`, `lsblk`, …), or `ls`/`cat` of its paths. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MACHINES } from '$lib/sims/topology';
+import { MACHINES } from '#lib/sims/topology';
 import { LATENCY, Network } from './network';
 import { STEP, World, type Actor } from './world';
 
@@ -77,7 +77,10 @@ describe('the world', () => {
 		const heard: number[] = [];
 		const ticks = new Map<string, number>();
 		for (const id of ['ingress-a', 'ingress-b']) {
-			w.install(id, { ...echo(heard), tick: () => void ticks.set(id, (ticks.get(id) ?? 0) + 1) });
+			w.install(id, {
+				...echo(heard),
+				tick: () => void ticks.set(id, (ticks.get(id) ?? 0) + 1)
+			});
 		}
 		w.kill('ingress-b');
 		w.network.send(0, 'ingress-a', 'ingress-a', { n: 0 });

@@ -25,5 +25,7 @@ const ease = (k: number) => {
 export const glanceAt = (t: number): number | undefined => {
 	const { after, round, held, back, amount } = GLANCE_BACK;
 	if (t >= after + round + held + back) return undefined;
-	return amount * Math.min(ease((t - after) / round), 1 - ease((t - after - round - held) / back));
+	return (
+		amount * Math.min(ease((t - after) / round), 1 - ease((t - after - round - held) / back))
+	);
 };

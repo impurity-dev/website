@@ -8,8 +8,8 @@
  * drop into the turning city. Pure; the `town` shader mirrors the numbers (`chunks/alive.wgsl`,
  * a test keeps them equal).
  */
-import type { Mood } from '$lib/engine/effects/turn';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import type { Mood } from '#lib/engine/effects/turn';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { ARCADE, AXIS, FLOOR, GATE, HALF, RAIL, streetPoint, WIDER } from './layout';
 import { CHASE_EDGE, LEGS } from './chase';
 import { ARCHES, GANTRY, QUARTER, ROW } from './quarter';

@@ -2,9 +2,9 @@
  * The street's signs as they are lit: each tone's tube, gone red as far as the change has
  * reached it, and which way it faces. Pure.
  */
-import type { Rgb } from '$lib/content/locations';
-import type { NeonState } from '$lib/engine/effects/neon';
-import type { HungSign } from '$lib/engine/scene/realm';
+import type { Rgb } from '#lib/content/locations';
+import type { NeonState } from '#lib/engine/effects/neon';
+import type { HungSign } from '#lib/engine/scene/realm';
 import { STREET_FRAME } from './layout';
 
 /** Each tone as neon: the colour of the tube. Red is only ever the turn's. */

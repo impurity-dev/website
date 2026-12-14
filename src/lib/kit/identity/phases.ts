@@ -1,4 +1,4 @@
-import { Machine } from '$lib/core/machine';
+import { Machine } from '#lib/core/machine';
 
 /** What the scan overlay is doing: looking for the subject, reading them, naming them, done. */
 export type ScanPhase = 'acquire' | 'analyze' | 'alias' | 'granted';

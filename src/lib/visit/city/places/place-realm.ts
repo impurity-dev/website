@@ -4,15 +4,15 @@
  * what can be made out from where you are (`markers`). Each place supplies only its
  * scenery, its objects and where to stand.
  */
-import type { Patrol } from '$lib/engine/scene/realm';
+import type { Patrol } from '#lib/engine/scene/realm';
 import type { SceneContext } from '@babylonjs/lite';
-import { isHidden, lookup, parentPath, type FsDir } from '$lib/content/fs';
-import type { Rgb } from '$lib/content/locations';
-import type { Pose } from '$lib/engine/cameras/director';
-import { Beam } from '$lib/engine/effects/beam';
-import type { Spot } from '$lib/engine/effects/spotlights';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
+import { isHidden, lookup, parentPath, type FsDir } from '#lib/content/fs';
+import type { Rgb } from '#lib/content/locations';
+import type { Pose } from '#lib/engine/cameras/director';
+import { Beam } from '#lib/engine/effects/beam';
+import type { Spot } from '#lib/engine/effects/spotlights';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
 import {
 	pushPose,
 	type Marker,
@@ -20,16 +20,16 @@ import {
 	type RealmTheme,
 	type Sight,
 	type Step
-} from '$lib/engine/scene/realm';
-import { bearing, lensFor, looking, stride } from '$lib/engine/cameras/head';
-import { LatticeSkin } from '$lib/engine/voxels/lattice-skin';
-import { PLACE_SCALE } from '$lib/engine/voxels/latticed';
-import { VoxelManager } from '$lib/engine/voxels/manager';
-import { PlaceSkin } from '$lib/engine/voxels/place-skin';
-import { add3, norm3, scale3, sub3, type Random } from '$lib/engine/voxels/shapes';
-import { surroundings, type Clearing } from '$lib/engine/voxels/surroundings';
-import type { Voxel } from '$lib/engine/voxels/block';
-import { DisposableManager } from '$lib/engine/shared/disposable';
+} from '#lib/engine/scene/realm';
+import { bearing, lensFor, looking, stride } from '#lib/engine/cameras/head';
+import { LatticeSkin } from '#lib/engine/voxels/lattice-skin';
+import { PLACE_SCALE } from '#lib/engine/voxels/latticed';
+import { VoxelManager } from '#lib/engine/voxels/manager';
+import { PlaceSkin } from '#lib/engine/voxels/place-skin';
+import { add3, norm3, scale3, sub3, type Random } from '#lib/engine/voxels/shapes';
+import { surroundings, type Clearing } from '#lib/engine/voxels/surroundings';
+import type { Voxel } from '#lib/engine/voxels/block';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 
 /** The thing that stands for one path. */
 export type Prop = {
@@ -205,7 +205,8 @@ export const placeMarkers = (
 		const prop = layout.props.find((p) => p.path === path);
 		const node = lookup(path);
 		if (!prop || !node) return [];
-		const state = path === dir || path === file ? 'focused' : pinged.has(path) ? 'pinged' : 'idle';
+		const state =
+			path === dir || path === file ? 'focused' : pinged.has(path) ? 'pinged' : 'idle';
 		return [
 			{
 				path,
@@ -274,7 +275,10 @@ export class PlaceRealm implements Realm {
 		options.props.forEach((prop, i) => {
 			if (prop.voxels.length) this.things.set(prop.path, i + 1);
 		});
-		const numbered = options.props.map((prop, i) => ({ hidden: isHidden(nameOf(prop.path)), i }));
+		const numbered = options.props.map((prop, i) => ({
+			hidden: isHidden(nameOf(prop.path)),
+			i
+		}));
 		this.cells = new PlaceSkin({
 			scale: this.scale,
 			scene,
@@ -440,7 +444,13 @@ export class PlaceRealm implements Realm {
 		const a = 1 - Math.exp(-dt / HEAT_LAG);
 		for (const path of this.things.keys()) {
 			const standing =
-				path === this.file ? 0.8 : this.pinged.has(path) ? 0.65 : path === this.dir ? 0.2 : 0;
+				path === this.file
+					? 0.8
+					: this.pinged.has(path)
+						? 0.65
+						: path === this.dir
+							? 0.2
+							: 0;
 			const faced = this.regarded?.path === path ? this.regarded.strength * 0.8 : 0;
 			const wanted = Math.max(standing, faced);
 			const heat = (this.heat.get(path) ?? 0) + (wanted - (this.heat.get(path) ?? 0)) * a;

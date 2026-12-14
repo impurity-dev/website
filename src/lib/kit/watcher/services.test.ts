@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DESTINATIONS } from '$lib/content/locations';
+import { DESTINATIONS } from '#lib/content/locations';
 import { Outages } from './outages';
 import { SERVICES } from './services';
 

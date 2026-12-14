@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Material } from '$lib/engine/voxels/town';
-import { CAUSEWAY, HARBOUR } from '$lib/visit/later';
+import { Material } from '#lib/engine/voxels/town';
+import { CAUSEWAY, HARBOUR } from '#lib/visit/later';
 import { landmark, LINKS } from './nav';
 import { onQuay, QUAY, QUAY_FRAME, quayBlocks, quayCubes, ROWS } from './quay';
 
@@ -59,9 +59,9 @@ describe('the harbour, a quay in the street’s voxel look', () => {
 		const look = landmark('plaza:harbour').look;
 		const sight = along([plaza, look]).filter((p) => onQuay(p[0], p[2])[1] < QUAY.s1 + 4);
 		for (const p of sight)
-			expect(world.some(([x, y, z]) => Math.hypot(x - p[0], y - p[1] - 6.4, z - p[2]) < 1.5)).toBe(
-				false
-			);
+			expect(
+				world.some(([x, y, z]) => Math.hypot(x - p[0], y - p[1] - 6.4, z - p[2]) < 1.5)
+			).toBe(false);
 		const onTheQuay = (p: readonly number[]) =>
 			Math.abs(onQuay(p[0], p[2])[1] - (QUAY.s0 + QUAY.s1) / 2) < 70;
 		const causeway = Array.from(

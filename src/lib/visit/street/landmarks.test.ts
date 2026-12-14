@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Blocks, Material } from '$lib/engine/voxels/town';
+import { Blocks, Material } from '#lib/engine/voxels/town';
 import { approachBlocks, TOWN } from './approach';
 import {
 	held,
@@ -29,7 +29,9 @@ describe('the pieces of a computer hidden in the town', () => {
 		for (const [name, keep] of Object.entries(LANDMARKS)) {
 			expect(inside(keep).length, name).toBeGreaterThan(20);
 			for (const road of ROADS.from)
-				expect(keep.d[1] < road - ROADS.lane || keep.d[0] > road + ROADS.lane, name).toBe(true);
+				expect(keep.d[1] < road - ROADS.lane || keep.d[0] > road + ROADS.lane, name).toBe(
+					true
+				);
 			expect(taken(keep.u[0], keep.u[0] + 1, keep.d[0], keep.d[0] + 1)).toBe(true);
 		}
 	});

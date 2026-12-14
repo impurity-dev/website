@@ -72,7 +72,9 @@ for (const mutation of chosen) {
 		console.log(`caught  ${mutation.name} (${hung ? 'timed out' : `${failed} red`})`);
 	} else {
 		missed++;
-		console.log(`MISSED  ${mutation.name}${run.status !== 0 ? ' (the run broke instead)' : ''}`);
+		console.log(
+			`MISSED  ${mutation.name}${run.status !== 0 ? ' (the run broke instead)' : ''}`
+		);
 	}
 }
 console.log(`\n${chosen.length - missed} of ${chosen.length} planted bugs caught`);

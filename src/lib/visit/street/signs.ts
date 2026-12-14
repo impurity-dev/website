@@ -3,7 +3,7 @@
  * so they are neon panels (`engine/effects/neon.ts`; never voxel text); every character must be in the
  * font subset (a test checks). Fiction about the street, never about the owner. Pure.
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import {
 	FLOOR,
 	HALF,

@@ -24,7 +24,7 @@ import {
 	type ShaderMaterial,
 	type StorageBuffer
 } from '@babylonjs/lite';
-import type { Rgb } from '$lib/content/locations';
+import type { Rgb } from '#lib/content/locations';
 import type { ShaderManager } from '../shaders/manager';
 import { DisposableManager } from '../shared/disposable';
 import type { Vec3Tuple } from '../shared/math';
@@ -161,7 +161,12 @@ export class NeonSigns {
 		places.forEach(({ x, y }, i) => {
 			const { wide, high } = this.cells[i];
 			this.states.set(
-				[x / ATLAS.width, y / ATLAS.height, (x + wide) / ATLAS.width, (y + high) / ATLAS.height],
+				[
+					x / ATLAS.width,
+					y / ATLAS.height,
+					(x + wide) / ATLAS.width,
+					(y + high) / ATLAS.height
+				],
 				i * STRIDE
 			);
 		});
@@ -227,7 +232,10 @@ export class NeonSigns {
 			this.matrices.set([0, h, 0, 0], o + 4);
 			this.matrices.set([state.out[0] * DEPTH, 0, state.out[1] * DEPTH, 0], o + 8);
 			this.matrices.set([...state.at, 1], o + 12);
-			this.states.set([...state.colour, state.lit, state.flicker, i * 0.37, w, h], i * STRIDE + 4);
+			this.states.set(
+				[...state.colour, state.lit, state.flicker, i * 0.37, w, h],
+				i * STRIDE + 4
+			);
 		}
 		updateStorageBuffer(this.engine, this.buffer, this.states);
 		if (this.shown) setThinInstances(this.mesh, this.matrices, this.signs.length);

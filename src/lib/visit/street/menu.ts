@@ -2,11 +2,11 @@
  * The noodle stall and the espresso bar: still a stall and a bar, but their menus speak the
  * owner's résumé, and a quick bowl or a cup there leaves you a fact or two of it and a command
  * kept for the rest of the visit (`pstree` from the noodles, `top` from the espresso). Every
- * résumé word is read from `$lib/content`, never typed here. Pure.
+ * résumé word is read from `#lib/content`, never typed here. Pure.
  */
-import { RESUME, type DistributedWork } from '$lib/content/resume';
-import type { Act, Outcome } from '$lib/kit/explore';
-import type { Learnable } from '$lib/kit/shell';
+import { RESUME, type DistributedWork } from '#lib/content/resume';
+import type { Act, Outcome } from '#lib/kit/explore';
+import type { Learnable } from '#lib/kit/shell';
 import type { Spot } from './roam';
 
 /** What you have had in the street. */

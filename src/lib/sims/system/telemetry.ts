@@ -3,7 +3,7 @@
  * between each pair of wards, how busy each machine is, and the path one traced request took.
  * Only watching: nothing here changes what the machines do. Pure; the caller supplies the time.
  */
-import { machine as machineOf, type MachineId, type WardId } from '$lib/sims/topology';
+import { machine as machineOf, type MachineId, type WardId } from '#lib/sims/topology';
 import type { Message } from './messages';
 
 /** The kinds of message that are the city's work, as against its own upkeep (consensus, heartbeats). */

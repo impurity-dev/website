@@ -1,6 +1,6 @@
 /** What the opening puts on offer at the prompt, from what the story shows now. */
-import { designOf } from '$lib/kit/face';
-import type { Offer } from '$lib/kit/shell';
+import { designOf } from '#lib/kit/face';
+import type { Offer } from '#lib/kit/shell';
 import { unmet } from './emotions';
 import { SPEAKERS, type Speaker } from './script';
 import type { StorySnapshot } from './story';

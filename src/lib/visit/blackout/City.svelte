@@ -21,7 +21,8 @@
 		const windows = [];
 		for (let y = 300 - height + 8; y < 292; y += 11)
 			for (let wx = x + 4; wx < x + width - 5; wx += 8)
-				if (noise(wx * 3.1 + y) < 0.6) windows.push({ x: wx, y, dies: noise(wx + y * 1.7) * 100 });
+				if (noise(wx * 3.1 + y) < 0.6)
+					windows.push({ x: wx, y, dies: noise(wx + y * 1.7) * 100 });
 		return { x, width, height, windows };
 	});
 
@@ -33,7 +34,11 @@
 		<svg viewBox="0 0 1000 300" preserveAspectRatio="xMidYMax slice" class:shake={shake > 0}>
 			<g class="eye" style:opacity={0.15 + (darkness / 100) * 0.7}>
 				<path d="M350 62Q500 {62 - 62 * open} 650 62Q500 {62 + 62 * open} 350 62Z" />
-				<circle cx="500" cy="62" r={Math.min(26, 8 + darkness * 0.22) * Math.min(1, open * 2)} />
+				<circle
+					cx="500"
+					cy="62"
+					r={Math.min(26, 8 + darkness * 0.22) * Math.min(1, open * 2)}
+				/>
 			</g>
 			{#each TOWERS as tower (tower.x)}
 				<rect
@@ -44,7 +49,14 @@
 					height={tower.height}
 				/>
 				{#each tower.windows as w (`${w.x},${w.y}`)}
-					<rect class="window" class:out={w.dies < darkness} x={w.x} y={w.y} width="4" height="5" />
+					<rect
+						class="window"
+						class:out={w.dies < darkness}
+						x={w.x}
+						y={w.y}
+						width="4"
+						height="5"
+					/>
 				{/each}
 			{/each}
 		</svg>

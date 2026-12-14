@@ -1,8 +1,8 @@
 import type { SceneContext } from '@babylonjs/lite';
-import type { EventBus } from '$lib/core/messaging/bus';
+import type { EventBus } from '#lib/core/messaging/bus';
 import type { Events } from '../messages';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
-import { DisposableManager } from '$lib/engine/shared/disposable';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 
 export type ControllerProps = {
 	scene: SceneContext;

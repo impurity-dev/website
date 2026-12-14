@@ -1,27 +1,27 @@
-import { WARP_IN } from '$lib/engine/scene/transition';
-import { BUILD_SECONDS } from '$lib/engine/effects/build';
+import { WARP_IN } from '#lib/engine/scene/transition';
+import { BUILD_SECONDS } from '#lib/engine/effects/build';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakeScene } from '$lib/test/lite-mock';
-import { HUB_ID } from '$lib/content/locations';
-import { EventBus } from '$lib/core/messaging/bus';
+import { createFakeScene } from '#lib/test/lite-mock';
+import { HUB_ID } from '#lib/content/locations';
+import { EventBus } from '#lib/core/messaging/bus';
 import type { Events } from '../messages';
-import type { Pose } from '$lib/engine/cameras/director';
-import { ShaderManager } from '$lib/engine/shaders/manager';
-import type { WatcherSnapshot } from '$lib/kit/watcher/watcher';
-import { INTRO, introSnapshot } from '$lib/visit/city/realm/intro';
+import type { Pose } from '#lib/engine/cameras/director';
+import { ShaderManager } from '#lib/engine/shaders/manager';
+import type { WatcherSnapshot } from '#lib/kit/watcher/watcher';
+import { INTRO, introSnapshot } from '#lib/visit/city/realm/intro';
 import {
 	durationOf,
 	PORTAL_TIMING,
 	TRIP,
 	SWAP_AT,
 	TRANSITION_DURATION
-} from '$lib/engine/scene/transition';
-import { CameraController } from '$lib/engine/cameras/controller';
-import { EYES, FEET, SHORE_LENGTH } from '$lib/visit/later/shore';
+} from '#lib/engine/scene/transition';
+import { CameraController } from '#lib/engine/cameras/controller';
+import { EYES, FEET, SHORE_LENGTH } from '#lib/visit/later/shore';
 import { EntryController, type CoverListener, type IntroListener } from './entry';
 
-vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
-vi.mock('$lib/core/logging');
+vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('#lib/core/logging');
 
 const { realms, fakeRealm } = vi.hoisted(() => {
 	const realms = new Map<string, Record<string, ReturnType<typeof vi.fn> | string | object>>();
@@ -29,7 +29,12 @@ const { realms, fakeRealm } = vi.hoisted(() => {
 		const pose = (x: number) => ({ position: [x, 0, -10], target: [x, 0, 0] });
 		const realm = {
 			id,
-			theme: { accent: [1, 0, 0], fogColor: [0, 0, 0], fogDensity: 0.01, clearColor: [0, 0, 0] },
+			theme: {
+				accent: [1, 0, 0],
+				fogColor: [0, 0, 0],
+				fogDensity: 0.01,
+				clearColor: [0, 0, 0]
+			},
 			rig: vi.fn(() => pose(id.length)),
 			entry: vi.fn(() => pose(100)),
 			exit: vi.fn(() => pose(-100)),
@@ -47,24 +52,24 @@ const { realms, fakeRealm } = vi.hoisted(() => {
 	return { realms, fakeRealm };
 });
 
-vi.mock('$lib/visit/city/realm/metropolis', () => ({
+vi.mock('#lib/visit/city/realm/metropolis', () => ({
 	CityRealm: { create: vi.fn(async () => fakeRealm('hub')) }
 }));
-vi.mock('$lib/visit/city/places/about', () => ({ createAboutRealm: () => fakeRealm('about') }));
-vi.mock('$lib/visit/city/places/archive', () => ({
+vi.mock('#lib/visit/city/places/about', () => ({ createAboutRealm: () => fakeRealm('about') }));
+vi.mock('#lib/visit/city/places/archive', () => ({
 	createExperienceRealm: () => fakeRealm('experience')
 }));
-vi.mock('$lib/visit/city/places/projects', () => ({
+vi.mock('#lib/visit/city/places/projects', () => ({
 	createProjectsRealm: () => fakeRealm('projects')
 }));
-vi.mock('$lib/visit/city/places/skills', () => ({ createSkillsRealm: () => fakeRealm('skills') }));
-vi.mock('$lib/visit/later/safehouse', () => ({
+vi.mock('#lib/visit/city/places/skills', () => ({ createSkillsRealm: () => fakeRealm('skills') }));
+vi.mock('#lib/visit/later/safehouse', () => ({
 	createSafehouseRealm: () => fakeRealm('safehouse')
 }));
-vi.mock('$lib/visit/city/places/contact', () => ({
+vi.mock('#lib/visit/city/places/contact', () => ({
 	createContactRealm: () => fakeRealm('contact')
 }));
-vi.mock('$lib/engine/scene/rendering', () => ({
+vi.mock('#lib/engine/scene/rendering', () => ({
 	RenderingManager: vi.fn(
 		class {
 			onRegistered = vi.fn();
@@ -73,7 +78,7 @@ vi.mock('$lib/engine/scene/rendering', () => ({
 		}
 	)
 }));
-vi.mock('$lib/engine/cameras/controller', () => ({
+vi.mock('#lib/engine/cameras/controller', () => ({
 	CameraController: vi.fn(
 		class {
 			current: Pose = { position: [0, 0, 0], target: [0, 0, 1] };
@@ -383,7 +388,10 @@ describe('EntryController (world)', () => {
 			run(0.1);
 			instance().faceAhead.mockClear();
 			let x = 0;
-			hub.rig.mockImplementation(() => ({ position: [(x += 0.5), 0, 0], target: [x + 10, 0, 0] }));
+			hub.rig.mockImplementation(() => ({
+				position: [(x += 0.5), 0, 0],
+				target: [x + 10, 0, 0]
+			}));
 			run(0.1);
 			expect(instance().faceAhead).toHaveBeenCalled();
 		});
@@ -406,7 +414,11 @@ describe('EntryController (world)', () => {
 		it('glances at something unasked for a while, but the prompt comes first', () => {
 			const hub = stand();
 			hub.locate.mockImplementation(((what: string) =>
-				what === 'edge' ? [0, 0, 10] : what === 'back' ? [-10, 0, -1] : undefined) as never);
+				what === 'edge'
+					? [0, 0, 10]
+					: what === 'back'
+						? [-10, 0, -1]
+						: undefined) as never);
 			controller.glance('edge', 3);
 			run(2.5);
 			expect(instance().pose().target[2]).toBeGreaterThan(4);

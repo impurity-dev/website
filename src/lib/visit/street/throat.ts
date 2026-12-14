@@ -11,8 +11,8 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
-import { DisposableManager } from '$lib/engine/shared/disposable';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 import { FLOOR, streetPoint } from './layout';
 import { GREAT, mouthOpen, THROAT } from './mouth';
 

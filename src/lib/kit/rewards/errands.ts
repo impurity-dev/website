@@ -4,8 +4,8 @@
  * it cannot ask for something that is not there; and nothing is ever gated by it: `cat` reads
  * everything, and `skip reward` hands the reward over.
  */
-import { FS, lookup, sectionPath, slug, walk, type FsDir } from '$lib/content/fs';
-import { RESUME, type Resume } from '$lib/content/resume';
+import { FS, lookup, sectionPath, slug, walk, type FsDir } from '#lib/content/fs';
+import { RESUME, type Resume } from '#lib/content/resume';
 import { rewardFor, type RewardId } from './rewards';
 
 export type Errand = {
@@ -45,7 +45,10 @@ export const errandFor = (
 	switch (reward.id) {
 		case 'objective':
 			return make(
-				[`${sectionPath('about')}/profile.txt`, `${sectionPath('about')}/distributed-systems.md`],
+				[
+					`${sectionPath('about')}/profile.txt`,
+					`${sectionPath('about')}/distributed-systems.md`
+				],
 				2,
 				() => 'read the profile and the distributed systems record',
 				'The Registry gives its Objective to whoever knows what they are looking at. Read who this is, and what they know of distributed systems.'

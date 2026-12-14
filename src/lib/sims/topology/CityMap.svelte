@@ -121,8 +121,9 @@
 	<p class="note">
 		Each dot is a machine, one column per zone. Streets are where requests travel ({Object.values(
 			KINDS
-		).join(' · ')}). A dot that is hollow is a machine that is down, an amber one is slow, a dashed
-		one is cordoned, a faint one has not been heard from, and a ringed one leads its group.
+		).join(' · ')}). A dot that is hollow is a machine that is down, an amber one is slow, a
+		dashed one is cordoned, a faint one has not been heard from, and a ringed one leads its
+		group.
 	</p>
 </div>
 

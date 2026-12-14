@@ -1,6 +1,6 @@
 <script lang="ts">
 	import '../viz/sim.css';
-	import { sparkline } from '$lib/sims/viz';
+	import { sparkline } from '#lib/sims/viz';
 	import { COLOURS, draw, TRAFFIC } from './draw';
 	import { ENTITIES } from './graph';
 	import GraphView from './GraphView.svelte';
@@ -261,7 +261,12 @@
 
 	const pick = (event: MouseEvent) => {
 		const rect = canvas.getBoundingClientRect();
-		selected = nodeAt(event.clientX - rect.left, event.clientY - rect.top, rect.width, rect.height);
+		selected = nodeAt(
+			event.clientX - rect.left,
+			event.clientY - rect.top,
+			rect.width,
+			rect.height
+		);
 	};
 </script>
 
@@ -312,8 +317,8 @@
 
 	{#if view.saturated}
 		<p class="note overload" role="status">
-			Consumers cannot keep up: events are arriving faster than they can be applied, and the backlog
-			is not clearing.
+			Consumers cannot keep up: events are arriving faster than they can be applied, and the
+			backlog is not clearing.
 			{view.rate > 5
 				? `Each service is sending ${view.rate} events a second against a normal 5: turn it down to let them catch up.`
 				: 'Look for whatever is slowing or stopping them.'}
@@ -352,17 +357,21 @@
 							<button
 								type="button"
 								class="danger"
-								onclick={() => act(() => session.pipeline.kill(selected!))}>crash</button
+								onclick={() => act(() => session.pipeline.kill(selected!))}
+								>crash</button
 							>
 						{:else}
-							<button type="button" onclick={() => act(() => session.pipeline.restart(selected!))}
+							<button
+								type="button"
+								onclick={() => act(() => session.pipeline.restart(selected!))}
 								>restart</button
 							>
 						{/if}
 						{#if view.kind === 'consumer' && view.status.up}
 							<button
 								type="button"
-								onclick={() => act(() => session.pipeline.restartConsumer(selected!))}
+								onclick={() =>
+									act(() => session.pipeline.restartConsumer(selected!))}
 								>bounce</button
 							>
 						{/if}
@@ -371,15 +380,18 @@
 							aria-pressed={view.status.slow}
 							onclick={() =>
 								act(() =>
-									session.pipeline.setSlow(selected!, !session.pipeline.status.get(selected!)!.slow)
+									session.pipeline.setSlow(
+										selected!,
+										!session.pipeline.status.get(selected!)!.slow
+									)
 								)}>slow</button
 						>
 					</div>
 				{/if}
 			{:else}
 				<p class="hint">
-					Select a node to see its state and inject a fault. In each broker, six cells are its
-					copies of six partitions: solid ★ leads, outlined is in sync, red is behind.
+					Select a node to see its state and inject a fault. In each broker, six cells are
+					its copies of six partitions: solid ★ leads, outlined is in sync, red is behind.
 				</p>
 			{/if}
 		</div>
@@ -419,8 +431,9 @@
 				class:danger={!view.safeguards[guard]}
 				aria-pressed={!view.safeguards[guard]}
 				onclick={() =>
-					act(() => session.pipeline.setSafeguard(guard, !session.pipeline.safeguards[guard]))}
-				>{guard}: {view.safeguards[guard] ? 'on' : 'OFF'}</button
+					act(() =>
+						session.pipeline.setSafeguard(guard, !session.pipeline.safeguards[guard])
+					)}>{guard}: {view.safeguards[guard] ? 'on' : 'OFF'}</button
 			>
 		{/each}
 		<button type="button" disabled={!view.dead} onclick={() => act(session.pipeline.replay)}
@@ -456,9 +469,10 @@
 			{/each}
 		</div>
 		<p>
-			Fill shows health. Click any entity for its blast radius (violet): if <b>{entity}</b> fails,
-			{[...view.graphs[0].reached].join(', ') || 'nothing else'} would feel it, in east's view. Numbers
-			are alert counts.
+			Fill shows health. Click any entity for its blast radius (violet): if <b>{entity}</b>
+			fails,
+			{[...view.graphs[0].reached].join(', ') || 'nothing else'} would feel it, in east's view.
+			Numbers are alert counts.
 		</p>
 	</section>
 
@@ -473,7 +487,9 @@
 					<span>visible within 1.5s · objective 99%</span>
 				</div>
 				<div>
-					<strong class:bad={view.metrics.burn > 1}>{view.metrics.burn.toFixed(1)}×</strong>
+					<strong class:bad={view.metrics.burn > 1}
+						>{view.metrics.burn.toFixed(1)}×</strong
+					>
 					<span>error budget burn rate</span>
 				</div>
 			</div>
@@ -484,7 +500,8 @@
 						<th>home region</th>
 						<td>{millis(view.metrics.local.p50)}</td>
 						<td>{millis(view.metrics.local.p95)}</td>
-						<td class:bad={view.metrics.local.p99 > TUNING.slo}>{millis(view.metrics.local.p99)}</td
+						<td class:bad={view.metrics.local.p99 > TUNING.slo}
+							>{millis(view.metrics.local.p99)}</td
 						>
 					</tr>
 					<tr>
@@ -501,7 +518,10 @@
 				<span>outbox <b class:bad={view.outbox > 40}>{view.outbox}</b></span>
 				<span>lag <b>{view.lag}</b></span>
 				<span>mirror behind <b>{view.mirrorLag}</b></span>
-				<span>under-replicated <b class:bad={view.underReplicated}>{view.underReplicated}</b></span>
+				<span
+					>under-replicated <b class:bad={view.underReplicated}>{view.underReplicated}</b
+					></span
+				>
 				<span>offline <b class:bad={view.offline}>{view.offline}</b></span>
 				<span>leader elections <b>{view.counters.elections}</b></span>
 				<span>resends refused by log <b>{view.counters.brokerDuplicates}</b></span>
@@ -517,7 +537,10 @@
 						<span>{chart.label}</span>
 						<svg viewBox="0 0 100 29" preserveAspectRatio="none" aria-hidden="true">
 							{#each chart.series as series, i (i)}
-								<path d={sparkline(series.values, top, HISTORY)} stroke={series.colour} />
+								<path
+									d={sparkline(series.values, top, HISTORY)}
+									stroke={series.colour}
+								/>
 							{/each}
 						</svg>
 					</div>
@@ -539,12 +562,20 @@
 
 			<h4 class="spaced">
 				incidents
-				<span>{view.openFor === undefined ? 'none open' : `open ${seconds(view.openFor)}`}</span>
+				<span
+					>{view.openFor === undefined
+						? 'none open'
+						: `open ${seconds(view.openFor)}`}</span
+				>
 			</h4>
 			<ul>
 				{#each view.incidents as incident (incident.start)}
 					<li class:bad={incident.end === undefined}>
-						<b>{incident.end === undefined ? 'OPEN' : seconds(incident.end - incident.start)}</b>
+						<b
+							>{incident.end === undefined
+								? 'OPEN'
+								: seconds(incident.end - incident.start)}</b
+						>
 						at {seconds(incident.start)}: {incident.causes.join(', ')}
 					</li>
 				{:else}
@@ -556,14 +587,18 @@
 				trace
 				<span>
 					{#each ['slowest', 'latest'] as const as which (which)}
-						<button type="button" aria-pressed={traced === which} onclick={() => (traced = which)}
-							>{which}</button
+						<button
+							type="button"
+							aria-pressed={traced === which}
+							onclick={() => (traced = which)}>{which}</button
 						>
 					{/each}
 				</span>
 			</h4>
 			{#if view.trace}
-				<p class="traced">{view.trace.id} · {view.trace.entity} · from {view.trace.origin}</p>
+				<p class="traced">
+					{view.trace.id} · {view.trace.entity} · from {view.trace.origin}
+				</p>
 				<ol class="waterfall">
 					{#each view.stages as stage (stage.label)}
 						<li>
@@ -571,7 +606,10 @@
 							<span class="track">
 								<i
 									style:left="{(stage.from / view.span) * 100}%"
-									style:width="{Math.max(0.8, ((stage.to - stage.from) / view.span) * 100)}%"
+									style:width="{Math.max(
+										0.8,
+										((stage.to - stage.from) / view.span) * 100
+									)}%"
 								></i>
 							</span>
 							<span>{millis(stage.to - stage.from)}</span>
@@ -600,7 +638,9 @@
 				<table>
 					<thead>
 						<tr>
-							<th>partition</th><th>replicas ★ leader · ● in sync · ○ behind</th><th>epoch</th>
+							<th>partition</th><th>replicas ★ leader · ● in sync · ○ behind</th><th
+								>epoch</th
+							>
 							<th>committed</th><th>consumed</th><th>lag</th><th>owner</th>
 						</tr>
 					</thead>
@@ -611,7 +651,11 @@
 								<td>
 									{#each p.replicas as r (r.id)}
 										<span class="replica {r.state}" title="{r.id}: {r.state}"
-											>{r.state === 'leader' ? '★' : r.state === 'sync' ? '●' : '○'}</span
+											>{r.state === 'leader'
+												? '★'
+												: r.state === 'sync'
+													? '●'
+													: '○'}</span
 										>
 									{/each}
 									<span class:bad={!p.leader}>{p.leader ?? 'OFFLINE'}</span>
@@ -645,39 +689,43 @@
 		<summary>what is being simulated, and why it is built this way</summary>
 		<ul>
 			<li>
-				<b>Event log</b>: partitioned and replicated three ways. A write is acknowledged once every
-				<b>in-sync replica</b> has it, with at least two; only an in-sync replica may lead, so the log
-				gives up availability before it gives up data. Followers are repaired by an epoch-based consistency
-				check.
+				<b>Event log</b>: partitioned and replicated three ways. A write is acknowledged
+				once every
+				<b>in-sync replica</b> has it, with at least two; only an in-sync replica may lead, so
+				the log gives up availability before it gives up data. Followers are repaired by an epoch-based
+				consistency check.
 			</li>
 			<li>
-				<b>Delivery</b>: at least once end to end, with <b>idempotency keys</b> at the log and the graph,
-				so the effect is exactly once. Offsets are committed after the work, never before.
+				<b>Delivery</b>: at least once end to end, with <b>idempotency keys</b> at the log and
+				the graph, so the effect is exactly once. Offsets are committed after the work, never
+				before.
 			</li>
 			<li>
-				<b>Consumers</b>: a group with sticky rebalancing, session timeouts, retry with exponential
-				backoff and a <b>dead-letter queue</b> that can be replayed.
+				<b>Consumers</b>: a group with sticky rebalancing, session timeouts, retry with
+				exponential backoff and a <b>dead-letter queue</b> that can be replayed.
 			</li>
 			<li>
 				<b>Two active regions</b>: both take writes through a partition. Graph facts are
-				<b>last-writer-wins registers</b> ordered by <b>hybrid logical clocks</b>, so replicas
-				converge whatever order events arrive in. The price: of two concurrent writes, one is
-				discarded. That is acceptable only because of what is stored: a status or a dependency is a
-				reading, and the newest reading replaces the older. Alert counts are not, so they are
-				applied once by id. Data where no write may be lost (a cart, a balance, a document) needs a
-				merge that keeps both; the city's engine has them.
+				<b>last-writer-wins registers</b> ordered by <b>hybrid logical clocks</b>, so
+				replicas converge whatever order events arrive in. The price: of two concurrent
+				writes, one is discarded. That is acceptable only because of what is stored: a
+				status or a dependency is a reading, and the newest reading replaces the older.
+				Alert counts are not, so they are applied once by id. Data where no write may be
+				lost (a cart, a balance, a document) needs a merge that keeps both; the city's
+				engine has them.
 			</li>
 			<li>
-				<b>Event sourcing</b>: the graphs are views of the log, and can be rebuilt from it after
-				corruption.
+				<b>Event sourcing</b>: the graphs are views of the log, and can be rebuilt from it
+				after corruption.
 			</li>
 			<li>
-				<b>Operations</b>: end-to-end percentiles, a service level objective with its error budget
-				burn rate, consumer and replication lag, per-event traces and timed incidents.
+				<b>Operations</b>: end-to-end percentiles, a service level objective with its error
+				budget burn rate, consumer and replication lag, per-event traces and timed
+				incidents.
 			</li>
 			<li>
-				It is a teaching model: the partition-leader and group coordinators are assumed reliable,
-				and there are no disk faults, log compaction or retention.
+				It is a teaching model: the partition-leader and group coordinators are assumed
+				reliable, and there are no disk faults, log compaction or retention.
 			</li>
 		</ul>
 	</details>

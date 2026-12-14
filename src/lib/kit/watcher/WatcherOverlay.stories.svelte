@@ -1,11 +1,18 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/sveltekit';
-	import { storyBus } from '$lib/test/story-bus';
+	import { storyBus } from '#lib/test/story-bus';
 	import WatcherOverlay from './WatcherOverlay.svelte';
 	import type { WatcherEvents } from './messages';
 	import type { WatcherEvent } from './watcher';
 
-	const EVENTS: WatcherEvent[] = ['stirring', 'searching', 'intercept', 'seen', 'traced', 'scare'];
+	const EVENTS: WatcherEvent[] = [
+		'stirring',
+		'searching',
+		'intercept',
+		'seen',
+		'traced',
+		'scare'
+	];
 	const events = storyBus<WatcherEvents>();
 
 	const { Story } = defineMeta({

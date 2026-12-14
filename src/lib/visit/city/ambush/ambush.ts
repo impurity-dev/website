@@ -10,11 +10,11 @@
  *
  * Nothing here moves or draws anyone: it is told where the visitor is, and asks its host.
  */
-import { Machine } from '$lib/core/machine';
-import { exposure } from '$lib/visit/city/realm';
-import { Sweep, SWEEP, type Sight, type Timing } from '$lib/kit/stealth';
-import type { Ambush as Challenge } from '$lib/kit/watcher';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import { Machine } from '#lib/core/machine';
+import { exposure } from '#lib/visit/city/realm';
+import { Sweep, SWEEP, type Sight, type Timing } from '#lib/kit/stealth';
+import type { Ambush as Challenge } from '#lib/kit/watcher';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { zones as theZones, type Hunter, type Zone } from './zones';
 
 /** How far short of a watched stretch it is noticed. */
@@ -193,12 +193,18 @@ export class Ambushes {
 							if (zone.hunter === 'drone')
 								return here && this.moving() ? this.challenge() : undefined;
 							this.sweep.sights.send({ type: 'tick', dt });
-							if (this.sweep.sight === 'clear' && !this.walker.going && !this.toldAway) {
+							if (
+								this.sweep.sight === 'clear' &&
+								!this.walker.going &&
+								!this.toldAway
+							) {
 								this.toldAway = true;
 								this.host.say(LINES.away);
 							}
 							if (this.sweep.sight !== 'clear') this.toldAway = false;
-							return here && this.moving() && this.sweep.seen ? this.challenge() : undefined;
+							return here && this.moving() && this.sweep.seen
+								? this.challenge()
+								: undefined;
 						},
 						'call-off': () => {
 							this.leave();
@@ -294,7 +300,8 @@ export class Ambushes {
 
 	private publish = (next: Snapshot) => {
 		const before = this.shown;
-		if ((Object.keys(next) as (keyof Snapshot)[]).every((key) => next[key] === before[key])) return;
+		if ((Object.keys(next) as (keyof Snapshot)[]).every((key) => next[key] === before[key]))
+			return;
 		this.shown = next;
 		this.subscribers.forEach((run) => run(next));
 	};
@@ -358,7 +365,8 @@ export class Ambushes {
 			if (candidate.hunter === 'eye') {
 				// it is just turning your way as you come up: walking straight in will not do
 				this.sweep.start();
-				while (this.sweep.sight === 'clear') this.sweep.sights.send({ type: 'tick', dt: 0.1 });
+				while (this.sweep.sight === 'clear')
+					this.sweep.sights.send({ type: 'tick', dt: 0.1 });
 				this.toldAway = false;
 				this.host.say(first ? LINES.eyeFirst : LINES.eye);
 			} else this.host.say(first ? LINES.droneFirst : LINES.drone);

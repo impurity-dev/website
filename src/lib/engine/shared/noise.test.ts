@@ -31,9 +31,9 @@ describe('tileableValueNoise', () => {
 	});
 
 	it('is continuous', () => {
-		expect(Math.abs(tileableValueNoise(3.999999, 2, 8) - tileableValueNoise(4, 2, 8))).toBeLessThan(
-			1e-4
-		);
+		expect(
+			Math.abs(tileableValueNoise(3.999999, 2, 8) - tileableValueNoise(4, 2, 8))
+		).toBeLessThan(1e-4);
 	});
 });
 

@@ -1,5 +1,5 @@
 import { writable } from 'svelte/store';
-import { DisposableManager } from '$lib/engine/shared/disposable';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 import { gpuStatus, type Gpu, type GpuStatus } from './gpu';
 
 /** The least time the card stays unanswered while it checks, so a fast answer does not flicker. */

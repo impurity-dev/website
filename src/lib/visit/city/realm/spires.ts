@@ -5,7 +5,7 @@
  * (`towns.ts`); the Watcher's eye hangs before the tower as a drawn object of its own
  * (`towerEye`).
  */
-import { rng } from '$lib/engine/shared/rng';
+import { rng } from '#lib/engine/shared/rng';
 import {
 	CELL,
 	eye,
@@ -15,10 +15,10 @@ import {
 	tendril,
 	type Cell,
 	type TendrilDetail
-} from '$lib/engine/voxels/lattice';
-import type { WardId } from '$lib/sims/topology';
+} from '#lib/engine/voxels/lattice';
+import type { WardId } from '#lib/sims/topology';
 import { neighbours, PLACES, placeOf } from './plan';
-import { fromSite, STREET_SITE } from '$lib/kit/atlas';
+import { fromSite, STREET_SITE } from '#lib/kit/atlas';
 
 /** How many side branches each ward's tendrils throw out. The harbour, a quay, has none. */
 const BRANCHES: Partial<Record<WardId, number>> = {
@@ -82,7 +82,9 @@ const buildWardCells = (ward: WardId): Cell[] => {
 		const root: [number, number, number] = [cx + ux * 12, 84 + i * 14, cz + uz * 12];
 		const tip: [number, number, number] = [cx + ux * 84, 70 + i * 10, cz + uz * 84];
 		const seed = seedOf(ward, 20 + i);
-		out.push(...tendril({ from: root, to: tip, sag: 16, thickness: 2, seed, detail: MAIN_DETAIL }));
+		out.push(
+			...tendril({ from: root, to: tip, sag: 16, thickness: 2, seed, detail: MAIN_DETAIL })
+		);
 		// an eye over the hooked tip, looking back at the ward
 		out.push(
 			...eye({
@@ -166,8 +168,10 @@ export const wildCells = (
 		const angle = next() * Math.PI * 2;
 		// most stand near, so there is always something in the haze
 		const far = range.near + (range.far - range.near) * next() ** 1.8;
-		const x = centreX + Math.cos(angle) * (CITY.x1 - CITY.x0 + far) * 0.75 + (next() - 0.5) * 200;
-		const z = centreZ + Math.sin(angle) * (CITY.z1 - CITY.z0 + far) * 0.75 + (next() - 0.5) * 200;
+		const x =
+			centreX + Math.cos(angle) * (CITY.x1 - CITY.x0 + far) * 0.75 + (next() - 0.5) * 200;
+		const z =
+			centreZ + Math.sin(angle) * (CITY.z1 - CITY.z0 + far) * 0.75 + (next() - 0.5) * 200;
 		if (outsideCity(x, z) < range.near) continue;
 		// the street you land in is kept clear, leaning tops and all
 		if (fromSite(STREET_SITE, x, z) < STREET_MARGIN) continue;
@@ -207,7 +211,11 @@ export const wildCells = (
 				const d = Math.hypot(dx, dz) || 1;
 				out.push(
 					...eye({
-						at: [x + (dx / d) * radius * 0.7, y + radius * 0.1, z + (dz / d) * radius * 0.7],
+						at: [
+							x + (dx / d) * radius * 0.7,
+							y + radius * 0.1,
+							z + (dz / d) * radius * 0.7
+						],
 						toward: [dx, dz]
 					})
 				);
@@ -217,7 +225,10 @@ export const wildCells = (
 			const angle2 = next() * Math.PI * 2;
 			const reach = 60 + next() * 140;
 			const [fromY, toY] = [60 + next() * 120, 40 + next() * 160];
-			const end: [number, number] = [x + Math.cos(angle2) * reach, z + Math.sin(angle2) * reach];
+			const end: [number, number] = [
+				x + Math.cos(angle2) * reach,
+				z + Math.sin(angle2) * reach
+			];
 			if (watch() < WILD_EYES)
 				out.push(
 					...eye({

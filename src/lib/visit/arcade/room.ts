@@ -7,13 +7,13 @@
  * Pure: where everything is (in the room's own units, the floor at 0, the doors at the front,
  * `z` running in), what it looks like, and what it is for (what is done with it is `acts.ts`).
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import { RESUME } from '$lib/content/resume';
-import { JUKEBOX } from '$lib/kit/audio';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { RESUME } from '#lib/content/resume';
+import { JUKEBOX } from '#lib/kit/audio';
 import { QUORUM_CARD, SAVE_TEXT, SCORE_INITIALS } from './hidden';
 import { MIGRATING, ON_CALL, RUNBOOK } from './facts';
-import type { Thing as PlaceThing } from '$lib/kit/explore';
-import { layout, type Route } from '$lib/kit/waypoints';
+import type { Thing as PlaceThing } from '#lib/kit/explore';
+import { layout, type Route } from '#lib/kit/waypoints';
 
 export const SPOTS = ['door', 'wall', 'change', 'row', 'claw', 'booth', 'counter', 'back'] as const;
 export type Spot = (typeof SPOTS)[number];

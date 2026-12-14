@@ -3,7 +3,7 @@
  * and they follow it, so every way you take is a way they can, with nothing to walk into. Pure:
  * where you stand in, where each of them is out.
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 
 export const PACK = {
 	many: 8,
@@ -247,14 +247,18 @@ export class Pack {
 				at: [at[0] - facing[1] * side, at[1], at[2] + facing[0] * side],
 				facing,
 				walked: along,
-				glitch: Math.max(pressed(this.pressure).torn, 1 - (this.time - this.born[i]) / PACK.forming)
+				glitch: Math.max(
+					pressed(this.pressure).torn,
+					1 - (this.time - this.born[i]) / PACK.forming
+				)
 			};
 			const lunge = this.lunges.get(i);
 			if (lunge?.from && (lunge.kind === 'perched' || lunge.kind === 'dropped'))
 				return this.dropping(chaser, lunge.from, lunge.kind === 'perched' ? 0 : lunge.t);
 			if (lunge?.from && lunge.kind === 'blocking')
 				return this.standing(chaser, lunge.from, lunge.t);
-			return lunge && (lunge.kind === 'pounce' || lunge.kind === 'rush' || lunge.kind === 'thrown')
+			return lunge &&
+				(lunge.kind === 'pounce' || lunge.kind === 'rush' || lunge.kind === 'thrown')
 				? this.leaping(chaser, lunge.kind, lunge.t)
 				: chaser;
 		});
@@ -326,5 +330,6 @@ export class Pack {
 	};
 
 	/** The first of them, for the head to turn to. */
-	head = (): Vec3Tuple | undefined => (this.trail.length < 2 ? undefined : this.at(this.leader).at);
+	head = (): Vec3Tuple | undefined =>
+		this.trail.length < 2 ? undefined : this.at(this.leader).at;
 }

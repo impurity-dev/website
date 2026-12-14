@@ -74,8 +74,7 @@ export const CARDS: readonly CardSpec[] = [
 		goColour: '#ffd63a',
 		tag: 'Coming soon',
 		title: 'Recruiters & Résumés',
-		about:
-			'The same résumé as a tabletop adventure: roll for initiative, level up through every role.',
+		about: 'The same résumé as a tabletop adventure: roll for initiative, level up through every role.',
 		go: '> rolling a d20',
 		mark: 'dots',
 		listing: 'Recruiters & Résumés: coming soon',

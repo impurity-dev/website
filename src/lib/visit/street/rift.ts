@@ -15,9 +15,9 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
-import { DisposableManager } from '$lib/engine/shared/disposable';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { RIFT } from './fall';
 
 /** How wide the light inside is, to the ring's inner edge. */

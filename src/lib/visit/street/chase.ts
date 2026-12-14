@@ -157,8 +157,7 @@ export const LEGS: readonly Leg[] = [
 					[4.5 + WIDER, 69, 11.5],
 					[2, 66.5, 3]
 				],
-				offer:
-					"the wires sag low over the stall. your FOUR NINES keychain's neon ring would hook one.",
+				offer: "the wires sag low over the stall. your FOUR NINES keychain's neon ring would hook one.",
 				used: "you hook the keychain's ring over a wire and swing, over the stall and down."
 			}
 		}
@@ -204,8 +203,7 @@ export const LEGS: readonly Leg[] = [
 					[out(-59), YARD],
 					[out(-90.5), YARD]
 				],
-				offer:
-					'a camera watches the shutter across the narrow alley. you have a sheet of SMILE! stickers.',
+				offer: 'a camera watches the shutter across the narrow alley. you have a sheet of SMILE! stickers.',
 				used: 'a SMILE! sticker over its lens: it sees a cute face, and the shutter lets you by.'
 			}
 		}
@@ -266,8 +264,7 @@ export const LEGS: readonly Leg[] = [
 					[CABLE.to[0] - 1.9, CABLE.to[1] + 2.2, LOW + 2],
 					[CABLE.to[0] - 1.5, CABLE.to[1] + 1.4, LOW]
 				],
-				offer:
-					"a cable runs from the mast down over the next roof. your FOUR NINES keychain's neon ring would ride it.",
+				offer: "a cable runs from the mast down over the next roof. your FOUR NINES keychain's neon ring would ride it.",
 				used: 'you hook the ring over the cable and ride it down, over the gap, over the roof beyond.'
 			}
 		}
@@ -331,8 +328,7 @@ export const LEGS: readonly Leg[] = [
 					[out(-13), BACKSTAGE, UP],
 					[out(-11), BACKSTAGE, UP]
 				],
-				offer:
-					'a hatch in the roof, a face scanner beside it. you have four frames of your own face.',
+				offer: 'a hatch in the roof, a face scanner beside it. you have four frames of your own face.',
 				used: 'you hold the strip up to the scanner. the hatch lets you in as yourself.'
 			}
 		}
@@ -372,7 +368,9 @@ export const LEGS: readonly Leg[] = [
 /** The points of every way, from its leg's start, through its own, to its end. */
 export const RUNS: Readonly<Record<string, readonly Mark[]>> = Object.fromEntries([
 	...LEGS.flatMap((leg) => [
-		...Object.entries(leg.ways).map(([word, via]) => [word, [leg.from, ...via, leg.to]] as const),
+		...Object.entries(leg.ways).map(
+			([word, via]) => [word, [leg.from, ...via, leg.to]] as const
+		),
 		...Object.entries(leg.tools ?? {}).map(
 			([word, tool]) => [word, [leg.from, ...tool.via, leg.to]] as const
 		)

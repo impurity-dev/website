@@ -3,11 +3,11 @@
  * interactive world, where `cd` and `cat` move the page, plus the controls of the live
  * simulations.
  */
-import { OWNER_HOME } from '$lib/content/fs';
-import { createFsCommands } from '$lib/kit/shell';
-import type { NavigationState } from '$lib/kit/shell';
-import type { Command, Terminal } from '$lib/kit/shell';
-import { findTheme, THEMES, type TerminalTheme } from '$lib/kit/shell';
+import { OWNER_HOME } from '#lib/content/fs';
+import { createFsCommands } from '#lib/kit/shell';
+import type { NavigationState } from '#lib/kit/shell';
+import type { Command, Terminal } from '#lib/kit/shell';
+import { findTheme, THEMES, type TerminalTheme } from '#lib/kit/shell';
 import { createLabCommands, type Lab } from './lab';
 
 export type ResumeHost = {

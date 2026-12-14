@@ -17,11 +17,11 @@ import {
 	type ShaderMaterial,
 	type ShaderUniformDecl
 } from '@babylonjs/lite';
-import { applySpots, spotUniforms, type Spot } from '$lib/engine/effects/spotlights';
-import { DisposableManager } from '$lib/engine/shared/disposable';
-import { translationToArray, type Vec3Tuple } from '$lib/engine/shared/math';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
-import { breathe } from '$lib/core/time';
+import { applySpots, spotUniforms, type Spot } from '#lib/engine/effects/spotlights';
+import { DisposableManager } from '#lib/engine/shared/disposable';
+import { translationToArray, type Vec3Tuple } from '#lib/engine/shared/math';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import { breathe } from '#lib/core/time';
 import { applyDoorLight, doorLightUniforms, type DoorLight } from './door-light';
 import { towerEye } from './spires';
 import { MEGALITH, PLACES } from './plan';
@@ -99,7 +99,8 @@ const shelfAround = (f: (typeof C.footprint)[number]): Vec3Tuple[] => {
 			// a column belongs to the footing nearest it, so overlaps are drawn once
 			const nearest = C.footprint.reduce(
 				(best, g) =>
-					Math.hypot(x - g.x, z - g.z) - g.radius < Math.hypot(x - best.x, z - best.z) - best.radius
+					Math.hypot(x - g.x, z - g.z) - g.radius <
+					Math.hypot(x - best.x, z - best.z) - best.radius
 						? g
 						: best,
 				f
@@ -107,7 +108,12 @@ const shelfAround = (f: (typeof C.footprint)[number]): Vec3Tuple[] => {
 			if (nearest !== f) continue;
 			const top = shelfHeight(x, z);
 			if (top === undefined) continue;
-			const lowest = Math.min(level(x + 1, z), level(x - 1, z), level(x, z + 1), level(x, z - 1));
+			const lowest = Math.min(
+				level(x + 1, z),
+				level(x - 1, z),
+				level(x, z + 1),
+				level(x, z - 1)
+			);
 			for (let y = Math.max(foot, Math.min(top, lowest + 1)); y <= top; y++) {
 				voxels.push([x, y, z]);
 			}
@@ -179,7 +185,11 @@ export class CitadelManager {
 				{ name: 'chaos', type: 'f32', defaultValue: 0 },
 				{ name: 'chaosPush', type: 'f32', defaultValue: 0 },
 				{ name: 'chaosFocus', type: 'vec3<f32>', defaultValue: [0, 0, 0] },
-				{ name: 'rose', type: 'vec4<f32>', defaultValue: [eye.x, eye.y, eye.z, eye.radius] },
+				{
+					name: 'rose',
+					type: 'vec4<f32>',
+					defaultValue: [eye.x, eye.y, eye.z, eye.radius]
+				},
 				{ name: 'eyeLid', type: 'f32', defaultValue: 1 },
 				{ name: 'eyeStare', type: 'f32', defaultValue: 0 },
 				{ name: 'eyeAim', type: 'vec2<f32>', defaultValue: [0, 0] },

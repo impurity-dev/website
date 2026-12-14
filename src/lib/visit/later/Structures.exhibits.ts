@@ -1,7 +1,7 @@
 /** The safehouse and the way to it, one structure at a time. */
-import type { Exhibit } from '$lib/engine/stage/plinth';
-import { cellsExhibit, voxelsExhibit } from '$lib/engine/stage/structures';
-import { rng } from '$lib/engine/shared/rng';
+import type { Exhibit } from '#lib/engine/stage/plinth';
+import { cellsExhibit, voxelsExhibit } from '#lib/engine/stage/structures';
+import { rng } from '#lib/engine/shared/rng';
 import { buoyCells, coverVoxels, groundCells, STATIONS, wreckCells } from './approach';
 import { generateSafehouseVoxels, SAFEHOUSE_SCALE } from './safehouse';
 import { shoreCells } from './shore';

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as lite from '@babylonjs/lite';
-import { ShaderManager } from '$lib/engine/shaders/manager';
-import type { HostEye } from '$lib/engine/scene/realm';
-import { createFakeScene } from '$lib/test/lite-mock';
+import { ShaderManager } from '#lib/engine/shaders/manager';
+import type { HostEye } from '#lib/engine/scene/realm';
+import { createFakeScene } from '#lib/test/lite-mock';
 import { WatcherEye } from './eye';
 
-vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
 const host = (drawn: boolean): HostEye => ({
 	placement: {
@@ -32,7 +32,10 @@ const shown = (eye: WatcherEye, h: HostEye | undefined) => {
 
 describe('the Watcher’s eye', () => {
 	const make = () =>
-		new WatcherEye({ scene: createFakeScene() as never, shaders: new ShaderManager() as never });
+		new WatcherEye({
+			scene: createFakeScene() as never,
+			shaders: new ShaderManager() as never
+		});
 
 	it('can be put away altogether, and forms again little by little when let be seen', () => {
 		const eye = make();

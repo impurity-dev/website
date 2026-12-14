@@ -3,7 +3,13 @@
 	import Services from './Services.svelte';
 
 	const nodes = [
-		{ id: 'gateway', label: 'gateway', tone: 'good', calls: ['auth', 'orders'], critical: true },
+		{
+			id: 'gateway',
+			label: 'gateway',
+			tone: 'good',
+			calls: ['auth', 'orders'],
+			critical: true
+		},
 		{ id: 'auth', label: 'auth', tone: 'good', calls: ['db'] },
 		{ id: 'orders', label: 'orders', tone: 'warn', calls: ['db', 'queue'] },
 		{ id: 'queue', label: 'queue', tone: 'bad', culprit: true },

@@ -1,9 +1,9 @@
 /** The Watcher alone: its eye in each mood, and its drones on patrol, hunting and diving. */
-import { Beam } from '$lib/engine/effects/beam';
-import type { Pose } from '$lib/engine/cameras/director';
-import type { View } from '$lib/engine/scene/framing';
-import { controlsFor, type Control, type Values } from '$lib/engine/stage/controls';
-import { onPlinth, type Exhibit } from '$lib/engine/stage/plinth';
+import { Beam } from '#lib/engine/effects/beam';
+import type { Pose } from '#lib/engine/cameras/director';
+import type { View } from '#lib/engine/scene/framing';
+import { controlsFor, type Control, type Values } from '#lib/engine/stage/controls';
+import { onPlinth, type Exhibit } from '#lib/engine/stage/plinth';
 import { Fleet } from './fleet';
 import { WatcherEye } from './eye';
 import { DroneFlock } from './flock';
@@ -124,7 +124,12 @@ const eye = (id: string, title: string, mood: WatcherSnapshot): Exhibit =>
 		title,
 		({ scene, shaders }, v) => {
 			const watcher = new WatcherEye({ scene, shaders });
-			const beam = new Beam({ scene, shaders, name: 'exhibit-eye-beam', tint: [1, 0.12, 0.1] });
+			const beam = new Beam({
+				scene,
+				shaders,
+				name: 'exhibit-eye-beam',
+				tint: [1, 0.12, 0.1]
+			});
 			let time = 0;
 			return {
 				update: (dt) => {
@@ -155,10 +160,15 @@ const eye = (id: string, title: string, mood: WatcherSnapshot): Exhibit =>
 					on: 'update input host.placement.size',
 					live: true
 				}),
-				classOf.boolean('drawn', true, 'The eye is drawn on a host (a screen in the world).', {
-					on: 'update input host.drawn',
-					live: true
-				})
+				classOf.boolean(
+					'drawn',
+					true,
+					'The eye is drawn on a host (a screen in the world).',
+					{
+						on: 'update input host.drawn',
+						live: true
+					}
+				)
 			]
 		}
 	);
@@ -217,7 +227,9 @@ const drones = (
 						},
 						view: VIEW,
 						snapshot: snapshot(v.phase as WatcherPhase),
-						dive: v.autodive ? Math.min(1, (time % LOOP) / (LOOP * 0.7)) : Number(v.dive)
+						dive: v.autodive
+							? Math.min(1, (time % LOOP) / (LOOP * 0.7))
+							: Number(v.dive)
 					});
 				},
 				dispose: flock.dispose

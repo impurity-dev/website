@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DESTINATIONS } from '$lib/content/locations';
+import { DESTINATIONS } from '#lib/content/locations';
 import {
 	BUILDINGS,
 	EAST_ZONES,
@@ -51,7 +51,9 @@ describe('the city as a system', () => {
 		for (const lost of EAST_ZONES) {
 			for (const group of quorums()) {
 				const left = group.members.filter((m) => m.zone !== lost).length;
-				expect(left, `${group.id} without zone ${lost}`).toBeGreaterThan(group.members.length / 2);
+				expect(left, `${group.id} without zone ${lost}`).toBeGreaterThan(
+					group.members.length / 2
+				);
 			}
 		}
 	});

@@ -56,7 +56,8 @@ const humanBase = (d: Design): Grid => {
 		g.ellipse(CX, 31, 19, 24, cloth);
 		for (let y = 7; y < 38; y++)
 			for (let x = 0; x < W; x++)
-				if (inside(CX, 31, 19, 24, x, y) && !inside(CX, 31, 18, 23, x, y)) g.set(x, y, accent);
+				if (inside(CX, 31, 19, 24, x, y) && !inside(CX, 31, 18, 23, x, y))
+					g.set(x, y, accent);
 	}
 	g.poly(
 		[
@@ -279,7 +280,8 @@ const face = (g: Grid, d: Design, p: Pose) => {
 		const grille = c(mix(d.skin, '#ffffff', 0.4));
 		for (let i = 0; i < 5; i++) {
 			const bar =
-				1 + Math.round(gaze.mouth * 4 * (0.5 + 0.5 * Math.abs(Math.sin(clock * 14 + i * 1.7))));
+				1 +
+				Math.round(gaze.mouth * 4 * (0.5 + 0.5 * Math.abs(Math.sin(clock * 14 + i * 1.7))));
 			g.rect(CX - 6 + i * 3, 42 - Math.floor(bar / 2), 2, bar, grille);
 		}
 		return;
@@ -484,7 +486,8 @@ const stranger = (d: Design, clock: number): Grid => {
 	// the fog they stand in, thickening toward the bottom
 	for (let y = 46; y < H; y++)
 		for (let x = 0; x < W; x++)
-			if (((y - 46) / 18) * 16 > BAYER[y % 4][x % 4]) g.set(x, y, c(mix(tone, '#000000', 0.78)));
+			if (((y - 46) / 18) * 16 > BAYER[y % 4][x % 4])
+				g.set(x, y, c(mix(tone, '#000000', 0.78)));
 	// the hoodie: a round hood, and shoulders
 	const cloak = new Grid();
 	const cloth = c('#0a0710');
@@ -533,13 +536,18 @@ const stranger = (d: Design, clock: number): Grid => {
 		[...row].forEach((cell, i) => {
 			if (cell === '#')
 				for (let dy = 0; dy < 3; dy++)
-					for (let dx = 0; dx < 3; dx++) points.push([CX - 7 + i * 3 + dx, 21 + j * 3 + dy]);
+					for (let dx = 0; dx < 3; dx++)
+						points.push([CX - 7 + i * 3 + dx, 21 + j * 3 + dy]);
 		})
 	);
 	glow(g, points, tone, 10);
 	const flicker = Math.sin(clock * 9) > 0.92;
 	for (const [x, y] of points)
-		g.set(x, y, c(flicker ? mix(tone, '#000000', 0.5) : mix(tone, '#ffffff', y < 31 ? 0.55 : 0.3)));
+		g.set(
+			x,
+			y,
+			c(flicker ? mix(tone, '#000000', 0.5) : mix(tone, '#ffffff', y < 31 ? 0.55 : 0.3))
+		);
 	// embers rising out of the dark
 	for (let i = 0; i < 7; i++) {
 		const rise = (clock * (3 + hash(i) * 3) + hash(i + 9) * 40) % 40;
@@ -577,7 +585,13 @@ const creature = (d: Design, p: Pose): Grid => {
 			const sway = Math.sin(t * 5 + clock * 2.2 + i * 1.3) * 4 * t;
 			const x = CX + dirX * (18 + t * length) - dirY * sway;
 			const y = 38 + dirY * (14 + t * length) + dirX * sway;
-			g.ellipse(x, y, 3.2 * (1 - t) + 0.7, 3.2 * (1 - t) + 0.7, c(t > 0.7 ? '#1c0c26' : '#0f0716'));
+			g.ellipse(
+				x,
+				y,
+				3.2 * (1 - t) + 0.7,
+				3.2 * (1 - t) + 0.7,
+				c(t > 0.7 ? '#1c0c26' : '#0f0716')
+			);
 		}
 	}
 	// the body, a little unsteady, its edge eaten with dither
@@ -608,7 +622,11 @@ const creature = (d: Design, p: Pose): Grid => {
 	const ry = Math.max(1, 9.5 * open);
 	for (let y = 0; y < H; y++)
 		for (let x = 0; x < W; x++)
-			if (inside(CX, EY, 20, 14, x, y) && !inside(CX, EY, 16, 10.5, x, y) && (x + y) % 2 === 0)
+			if (
+				inside(CX, EY, 20, 14, x, y) &&
+				!inside(CX, EY, 16, 10.5, x, y) &&
+				(x + y) % 2 === 0
+			)
 				g.set(x, y, c('#4a0a1c'));
 	g.ellipse(CX, EY, 15, ry, (x, y) => {
 		const r = Math.hypot((x - CX) / 15, (y - EY) / ry);
@@ -624,7 +642,11 @@ const creature = (d: Design, p: Pose): Grid => {
 	}
 	// it stares at you, and now and then its eye darts and snaps back
 	const dart =
-		hash(Math.floor(clock * 2.4)) > 0.82 ? (hash(Math.floor(clock * 2.4) + 5) > 0.5 ? 3 : -3) : 0;
+		hash(Math.floor(clock * 2.4)) > 0.82
+			? hash(Math.floor(clock * 2.4) + 5) > 0.5
+				? 3
+				: -3
+			: 0;
 	const ix = CX + dart + Math.round(gaze.x * 1.5);
 	const iris = Math.min(7, Math.max(2, Math.round(ry * 0.75)));
 	g.ellipse(ix, EY, iris, iris, c('#6a0614'));
@@ -665,7 +687,8 @@ const creature = (d: Design, p: Pose): Grid => {
 	// static, red, now and then
 	const step = Math.floor(clock * 12);
 	for (let i = 0; i < 6; i++)
-		if (hash(step * 13 + i) > 0.7) g.set(hash(step + i * 5) * W, hash(step * 3 + i) * H, c(red));
+		if (hash(step * 13 + i) > 0.7)
+			g.set(hash(step + i * 5) * W, hash(step * 3 + i) * H, c(red));
 	return g;
 };
 

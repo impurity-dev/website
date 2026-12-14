@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { EventBus } from '$lib/core/messaging/bus';
-import { CommandBus } from '$lib/core/messaging/command-bus';
+import { EventBus } from '#lib/core/messaging/bus';
+import { CommandBus } from '#lib/core/messaging/command-bus';
 import { KEPT, WristDeck, type FeedEntry } from './deck';
 import { serveWrist } from './serve';
 

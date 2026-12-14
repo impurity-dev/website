@@ -81,7 +81,8 @@ export class Grid {
 			});
 			cuts.sort((a, b) => a - b);
 			for (let i = 0; i + 1 < cuts.length; i += 2)
-				for (let x = Math.round(cuts[i]); x < Math.round(cuts[i + 1]); x++) this.set(x, y, color);
+				for (let x = Math.round(cuts[i]); x < Math.round(cuts[i + 1]); x++)
+					this.set(x, y, color);
 		}
 	};
 
@@ -117,7 +118,10 @@ export class Grid {
 			for (let x = 0; x < W; x++)
 				if (
 					!this.get(x, y) &&
-					(this.get(x - 1, y) || this.get(x + 1, y) || this.get(x, y - 1) || this.get(x, y + 1))
+					(this.get(x - 1, y) ||
+						this.get(x + 1, y) ||
+						this.get(x, y - 1) ||
+						this.get(x, y + 1))
 				)
 					edge.push(y * W + x);
 		for (const i of edge) this.px[i] = color;
@@ -127,7 +131,8 @@ export class Grid {
 	shiftRows = (from: number, to: number, dx: number) => {
 		for (let y = Math.max(0, from); y < Math.min(H, to); y++) {
 			const row = this.px.slice(y * W, (y + 1) * W);
-			for (let x = 0; x < W; x++) this.px[y * W + x] = x - dx >= 0 && x - dx < W ? row[x - dx] : 0;
+			for (let x = 0; x < W; x++)
+				this.px[y * W + x] = x - dx >= 0 && x - dx < W ? row[x - dx] : 0;
 		}
 	};
 

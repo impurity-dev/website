@@ -21,7 +21,9 @@ describe('the circuit skyline', () => {
 		// and each is really built where it says it is, near to as high as it says
 		for (const g of GIANTS) {
 			const mine = blocks.filter(
-				(b) => Math.abs(b.at[0] - g.u) < g.wide / 2 + 8 && Math.abs(b.at[2] - g.s) < g.wide / 2 + 8
+				(b) =>
+					Math.abs(b.at[0] - g.u) < g.wide / 2 + 8 &&
+					Math.abs(b.at[2] - g.s) < g.wide / 2 + 8
 			);
 			expect(mine.length, g.kind).toBeGreaterThan(40);
 			expect(Math.max(...mine.map((b) => b.at[1])), g.kind).toBeGreaterThan(g.high * 0.8);
@@ -47,7 +49,9 @@ describe('the circuit skyline', () => {
 		expect(wards.filter(([x, , z]) => footprint.has(cell(x, z))).length).toBe(0);
 		for (const [a, b] of LANES.map((way) => [way[0], way[1]]))
 			for (let k = 0; k <= 1; k += 0.01)
-				expect(footprint.has(cell(a[0] + (b[0] - a[0]) * k, a[2] + (b[2] - a[2]) * k))).toBe(false);
+				expect(
+					footprint.has(cell(a[0] + (b[0] - a[0]) * k, a[2] + (b[2] - a[2]) * k))
+				).toBe(false);
 	});
 
 	it('stays light enough to draw', () => {

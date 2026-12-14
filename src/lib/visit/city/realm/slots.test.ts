@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Kind } from '$lib/engine/voxels/lattice';
-import { homeOf, SHARDS, SLOTS } from '$lib/sims/system';
+import { Kind } from '#lib/engine/voxels/lattice';
+import { homeOf, SHARDS, SLOTS } from '#lib/sims/system';
 import { allLotCells, lotCells, lotHome, lotTargets } from './slots';
 
 const home = Array.from({ length: SLOTS }, (_, s) => homeOf(s));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seededRandom } from '$lib/test/random';
+import { seededRandom } from '#lib/test/random';
 import {
 	bezier,
 	blockHeight,

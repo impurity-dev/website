@@ -3,7 +3,7 @@
  * it the fight is still winnable, with a deliberately poor substitute. Each one shows the
  * résumé lines behind it, picked from the content, so no claim is written here.
  */
-import { RESUME, type Resume } from '$lib/content/resume';
+import { RESUME, type Resume } from '#lib/content/resume';
 
 export type RewardId = 'objective' | 'lens' | 'map' | 'kit' | 'line';
 

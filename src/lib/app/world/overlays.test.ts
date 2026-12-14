@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { View } from '$lib/engine/scene/framing';
+import type { View } from '#lib/engine/scene/framing';
 import { aimOf, GLANCE, Overlays, placeMarkers, tagsOf } from './overlays';
 
 const view: View = { pose: { position: [0, 0, 0], target: [0, 0, 10] }, fov: 1, aspect: 1 };
@@ -49,7 +49,10 @@ describe('what is laid over the world', () => {
 		});
 		expect(regard).toHaveBeenLastCalledWith('arcade:bell', 0.8);
 		expect(emit).toHaveBeenLastCalledWith('world.regarded', { command: undefined });
-		expect(visor.mock.calls.at(-1)![0].lock).toMatchObject({ label: 'arcade:bell', strength: 0.8 });
+		expect(visor.mock.calls.at(-1)![0].lock).toMatchObject({
+			label: 'arcade:bell',
+			strength: 0.8
+		});
 	});
 
 	it('fires the shot from the deck on your arm to what it takes', () => {
@@ -64,7 +67,9 @@ describe('what is laid over the world', () => {
 			shots: [{ at: [0, 0, 20], id: 3 }],
 			from: [31.25, 88.04]
 		});
-		expect(visor.mock.calls.at(-1)![0].beams).toEqual([{ x: 50, y: 50, id: 3, from: [31.3, 88] }]);
+		expect(visor.mock.calls.at(-1)![0].beams).toEqual([
+			{ x: 50, y: 50, id: 3, from: [31.3, 88] }
+		]);
 	});
 
 	it('colours a way by whoever points down it, two colours where they disagree', () => {

@@ -2,10 +2,10 @@
  * The stretch of a way that is being watched, if the visitor is coming to one: written by whoever
  * runs the ambushes, read by what draws the eye's beam. Pure data, like `rising`.
  */
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import type { Sight } from '$lib/kit/stealth';
-import type { Rgb } from '$lib/content/locations';
-import { CELL, Cells, Kind, type Cell } from '$lib/engine/voxels/lattice';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Sight } from '#lib/kit/stealth';
+import type { Rgb } from '#lib/content/locations';
+import { CELL, Cells, Kind, type Cell } from '#lib/engine/voxels/lattice';
 
 /** A point along a watched stretch, and which way is across it. */
 export type Mark = { at: Vec3Tuple; across: [number, number] };
@@ -48,7 +48,8 @@ export const watchedCells = (line: readonly Mark[]): Cell[] => {
 		for (const side of [-1, 1]) {
 			const [x, z] = [at[0] + across[0] * side * BESIDE, at[2] + across[1] * side * BESIDE];
 			const height = end ? POST : 1;
-			for (let up = 0; up < height; up++) cells.add(x, at[1] + up * CELL, z, 0, 0.5, Kind.Body);
+			for (let up = 0; up < height; up++)
+				cells.add(x, at[1] + up * CELL, z, 0, 0.5, Kind.Body);
 		}
 	});
 	return cells.out;

@@ -7,10 +7,10 @@
  * QUORUM; a line it leaves to the shell (`whoami`) it still notes, and where. It tells its owner
  * what the room said (`report`) and what the attendant says and gives (`teach`).
  */
-import { Machine, type Part, type StateDef } from '$lib/core/machine';
-import { RESUME } from '$lib/content/resume';
-import { Explorer, type Response } from '$lib/kit/explore';
-import { Puzzle } from '$lib/kit/puzzle';
+import { Machine, type Part, type StateDef } from '#lib/core/machine';
+import { RESUME } from '#lib/content/resume';
+import { Explorer, type Response } from '#lib/kit/explore';
+import { Puzzle } from '#lib/kit/puzzle';
 import { grant, type Floor } from './acts';
 import { TICKET_FACTS } from './facts';
 import { LESSON_IDS, LESSONS, learned, type LessonId, type Progress } from './lessons';
@@ -199,7 +199,14 @@ export class ArcadeFloor implements Part {
 		this.glimpsed = new Map();
 		this.looks = new Map();
 		this.cleared = new Set();
-		this.facts = { looked: [], played: [], visited: [], asked: [], helped: false, joined: false };
+		this.facts = {
+			looked: [],
+			played: [],
+			visited: [],
+			asked: [],
+			helped: false,
+			joined: false
+		};
 		this.vote = undefined;
 		this.quiet = 0;
 		this.stumbled = 0;
@@ -307,7 +314,10 @@ export class ArcadeFloor implements Part {
 				if (via) this.facts.helped = true;
 				// QUORUM asks for a third vote, once its lesson is in hand
 				if (r.deed.thing === 'quorum' && !this.facts.joined) {
-					this.vote = { phrase: QUORUM_PHRASE, left: this.clocked ? QUORUM_SECONDS : undefined };
+					this.vote = {
+						phrase: QUORUM_PHRASE,
+						left: this.clocked ? QUORUM_SECONDS : undefined
+					};
 					this.teach({ type: 'voting', vote: this.vote });
 					this.teach({
 						type: 'said',
@@ -349,7 +359,9 @@ export class ArcadeFloor implements Part {
 		if (moment.name === 'look' && thing) {
 			const times = (this.looks.get(thing) ?? 0) + 1;
 			this.looks.set(thing, times);
-			const after = TELL_DEFS.find((t) => this.glimpsed.has(t.id) && t.after?.thing === thing);
+			const after = TELL_DEFS.find(
+				(t) => this.glimpsed.has(t.id) && t.after?.thing === thing
+			);
 			if (after && after !== tell) this.teach({ type: 'said', lines: [after.after!.line] });
 			const hidden = hiddenIn(thing);
 			if (hidden && times === 2) {

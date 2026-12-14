@@ -11,21 +11,21 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import type { Rgb } from '$lib/content/locations';
+import type { Rgb } from '#lib/content/locations';
 import type { WatcherSnapshot } from './watcher';
-import { Beam } from '$lib/engine/effects/beam';
-import type { Spot } from '$lib/engine/effects/spotlights';
-import { DisposableManager } from '$lib/engine/shared/disposable';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
-import { add3, cross3, len3, lerp3, norm3, scale3, sub3 } from '$lib/engine/voxels/shapes';
-import { screenToWorld, searchPoint, type View } from '$lib/engine/scene/framing';
+import { Beam } from '#lib/engine/effects/beam';
+import type { Spot } from '#lib/engine/effects/spotlights';
+import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import { add3, cross3, len3, lerp3, norm3, scale3, sub3 } from '#lib/engine/voxels/shapes';
+import { screenToWorld, searchPoint, type View } from '#lib/engine/scene/framing';
 import { DOWN_SECONDS, DRONE_COUNT, fleet as sharedFleet, type Fleet } from './fleet';
 import { divePosition, droneState, overTops, type Air } from './flight';
-import type { Patrol } from '$lib/engine/scene/realm';
+import type { Patrol } from '#lib/engine/scene/realm';
 import { huntLevel } from './hunt-level';
 import { generateEyeVoxels, packEye } from './eye';
-import { rng } from '$lib/engine/shared/rng';
+import { rng } from '#lib/engine/shared/rng';
 
 const PATROL_TINT: Rgb = [0.55, 0.72, 1];
 const HUNT_TINT: Rgb = [1, 0.12, 0.1];
@@ -110,7 +110,9 @@ export class DroneFlock {
 			});
 			mesh.material = material;
 			// a small one: the first ring of fangs and the eye, no roots
-			const { matrices, count } = packEye(generateEyeVoxels(rng(31 + i), { rings: 1, roots: 0 }));
+			const { matrices, count } = packEye(
+				generateEyeVoxels(rng(31 + i), { rings: 1, roots: 0 })
+			);
 			setThinInstances(mesh, matrices, count);
 			addToScene(scene, mesh);
 			this.disposable.addSubscriber(() => removeFromScene(scene, mesh));
@@ -192,14 +194,18 @@ export class DroneFlock {
 			// diving: kept over things while far off; the last of it is in the air you stand in
 			if (diving)
 				drone.position =
-					dive < DIVE_FREE ? overTops(divePosition(view, dive), air) : divePosition(view, dive);
+					dive < DIVE_FREE
+						? overTops(divePosition(view, dive), air)
+						: divePosition(view, dive);
 
 			// its face turns to what it searches for (down, when it has nothing), and tilts as it falls
 			const toward = sub3(drone.target, drone.position);
 			const look3 = len3(toward) > 0.01 ? norm3(toward) : ([0, -1, 0] as Vec3Tuple);
 			drone.facing = norm3(lerp3(drone.facing, falling ? [0, 1, 0] : look3, a));
 			const around =
-				Math.abs(drone.facing[1]) > 0.95 ? ([1, 0, 0] as Vec3Tuple) : ([0, 1, 0] as Vec3Tuple);
+				Math.abs(drone.facing[1]) > 0.95
+					? ([1, 0, 0] as Vec3Tuple)
+					: ([0, 1, 0] as Vec3Tuple);
 			const right = norm3(cross3(around, drone.facing));
 			const up = cross3(drone.facing, right);
 			const { material } = drone.face;
@@ -226,11 +232,21 @@ export class DroneFlock {
 			const length = Math.min(len3(toward) * (1 - 0.3 * alarm), 60);
 			const tip = add3(lens, scale3(drone.facing, length));
 			drone.beam.set(
-				{ apex: lens, tip, radius: POOL * (0.5 + length / 80), power: 0.3 + alarm * 0.2, tint },
+				{
+					apex: lens,
+					tip,
+					radius: POOL * (0.5 + length / 80),
+					power: 0.3 + alarm * 0.2,
+					tint
+				},
 				dt
 			);
 			const k = 0.55 + alarm * 0.5;
-			spots.push({ at: tip, radius: POOL * 1.3, colour: [tint[0] * k, tint[1] * k, tint[2] * k] });
+			spots.push({
+				at: tip,
+				radius: POOL * 1.3,
+				colour: [tint[0] * k, tint[1] * k, tint[2] * k]
+			});
 		});
 		return spots;
 	};

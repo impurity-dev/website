@@ -4,8 +4,8 @@
  * built once, ahead of `s` 0, and the shader carries it along the street to wherever you are
  * struck (`StreetSet.acted`). Pure.
  */
-import { tendril } from '$lib/engine/voxels/lattice';
-import { Blocks, Material } from '$lib/engine/voxels/town';
+import { tendril } from '#lib/engine/voxels/lattice';
+import { Blocks, Material } from '#lib/engine/voxels/town';
 import { COARSE, FLOOR, HALF } from './layout';
 
 /** Where it comes from and lashes to, ahead of you (toward the shut end, lower `s`), and how long it takes. */

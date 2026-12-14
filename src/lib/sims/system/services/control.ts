@@ -124,7 +124,9 @@ export class Control implements Actor<Message> {
 		else {
 			granted = true;
 			const epoch =
-				held?.holder === ask.who && held.expires > ask.at ? held.epoch : (held?.epoch ?? 0) + 1;
+				held?.holder === ask.who && held.expires > ask.at
+					? held.epoch
+					: (held?.epoch ?? 0) + 1;
 			if (epoch !== held?.epoch) this.env.safety.granted(ask.name, epoch, ask.who);
 			this.leases.set(ask.name, { holder: ask.who, epoch, expires: ask.at + LEASE_TTL });
 		}
@@ -171,7 +173,11 @@ export class Control implements Actor<Message> {
 			return;
 		const next = this.slots.after(m.step);
 		if (next)
-			this.group.propose(ctx, `mvs:${m.id}:${next}`, { t: 'move-step', id: m.id, step: next });
+			this.group.propose(ctx, `mvs:${m.id}:${next}`, {
+				t: 'move-step',
+				id: m.id,
+				step: next
+			});
 		else this.group.propose(ctx, `mve:${m.id}`, { t: 'move-end', id: m.id });
 	};
 

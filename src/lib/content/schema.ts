@@ -107,7 +107,9 @@ const checkString = (
 	if (field.voxel) {
 		const missing = [...new Set(value)].filter((c) => !canDraw(c));
 		if (missing.length)
-			problems.push(`${where}: the 3D font cannot draw ${missing.map((c) => `"${c}"`).join(' ')}`);
+			problems.push(
+				`${where}: the 3D font cannot draw ${missing.map((c) => `"${c}"`).join(' ')}`
+			);
 	}
 	return problems;
 };

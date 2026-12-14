@@ -1,17 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
-import { HUB_ID } from '$lib/content/locations';
-import { publish } from '$lib/app/publish';
-import { EventBus } from '$lib/core/messaging/bus';
-import { CommandBus } from '$lib/core/messaging/command-bus';
-import type { WorldCommands, WorldEvents } from '$lib/engine/messages';
+import { HUB_ID } from '#lib/content/locations';
+import { publish } from '#lib/app/publish';
+import { EventBus } from '#lib/core/messaging/bus';
+import { CommandBus } from '#lib/core/messaging/command-bus';
+import type { WorldCommands, WorldEvents } from '#lib/engine/messages';
 import {
 	serveWatcher,
 	type WatcherCommands,
 	type WatcherEvents,
 	type WatcherReplies
-} from '$lib/kit/watcher';
+} from '#lib/kit/watcher';
 import type { OpeningEvents, StoryEvents } from './messages';
-import { Watcher } from '$lib/kit/watcher/watcher';
+import { Watcher } from '#lib/kit/watcher/watcher';
 import { directStory } from './direct';
 import { BEATS, TIPS, SPEAKERS } from './script';
 import {
@@ -28,11 +28,11 @@ import {
 	runSeconds,
 	secondsTo,
 	STRUCK_SECONDS
-} from '$lib/visit/street';
+} from '#lib/visit/street';
 import { FIGHT_SECONDS } from './fight';
 import { BARE_KILL, BLOCK_PACE, Story, type StoryFact } from './story';
-import { ESPRESSO_FACTS, NOODLE_FACTS } from '$lib/visit/street';
-import type { ArcadeState as Floor } from '$lib/visit/arcade';
+import { ESPRESSO_FACTS, NOODLE_FACTS } from '#lib/visit/street';
+import type { ArcadeState as Floor } from '#lib/visit/arcade';
 
 /** Type a line, and hear what the opening told the world about it. */
 const type = (story: Story, line: string, unseen = false) => {
@@ -325,7 +325,10 @@ describe('the opening', () => {
 		calm.command('cd row');
 		calm.command('play quorum');
 		wait(calm, 60);
-		expect(calm.snapshot().arcade?.vote).toEqual({ phrase: expect.any(String), left: undefined });
+		expect(calm.snapshot().arcade?.vote).toEqual({
+			phrase: expect.any(String),
+			left: undefined
+		});
 	});
 
 	it('tells the world of the arcade’s tells and what is noticed there, and knows the alias', () => {
@@ -451,7 +454,10 @@ describe('the opening', () => {
 		type(story, 'cd shotengai');
 		wait(story, runSeconds('shotengai') + 0.1);
 		// out in the alley: up onto the roofs, and across them
-		expect(story.snapshot()).toMatchObject({ beat: 'chase4', choices: ['cd escape', 'cd pipe'] });
+		expect(story.snapshot()).toMatchObject({
+			beat: 'chase4',
+			choices: ['cd escape', 'cd pipe']
+		});
 		type(story, 'cd escape');
 		finish(story);
 		expect(story.snapshot()).toMatchObject({ beat: 'chase5', choices: ['cd gap', 'cd ledge'] });
@@ -481,7 +487,10 @@ describe('the opening', () => {
 		wait(story, runSeconds('train') + 0.1);
 		expect(story.snapshot().beat).toBe('chase6');
 		finish(story);
-		expect(story.snapshot()).toMatchObject({ beat: 'chase7', choices: ['cd stairs', 'cd jump'] });
+		expect(story.snapshot()).toMatchObject({
+			beat: 'chase7',
+			choices: ['cd stairs', 'cd jump']
+		});
 		type(story, 'cd stairs');
 		wait(story, runSeconds('stairs') + 0.1);
 		// the shutter gives way; VESPER, and over
@@ -559,9 +568,9 @@ describe('the opening', () => {
 		upTo(story, 'arcade');
 		for (const line of ['cd change', 'use changer', 'take token']) story.command(line);
 		// prizes from the claw are luck: given here
-		(story.arcade as unknown as { room: { adjust: (f: (s: Floor) => Floor) => void } }).room.adjust(
-			(s) => ({ ...s, carried: [...s.carried, 'keychain', 'stickers', 'strip'] })
-		);
+		(
+			story.arcade as unknown as { room: { adjust: (f: (s: Floor) => Floor) => void } }
+		).room.adjust((s) => ({ ...s, carried: [...s.carried, 'keychain', 'stickers', 'strip'] }));
 		story.command('exit');
 		const said: string[] = [];
 		story.onFact((f) => {
@@ -648,7 +657,11 @@ describe('the opening', () => {
 		expect(calm.did('block')).toBe(0);
 		wait(calm.story, runSeconds('stall'));
 		expect(calm.story.snapshot().beat).toBe('chase3');
-		expect(BEATS.filter((b) => b.block).map((b) => b.id)).toEqual(['chase2', 'chase4', 'chase6']);
+		expect(BEATS.filter((b) => b.block).map((b) => b.id)).toEqual([
+			'chase2',
+			'chase4',
+			'chase6'
+		]);
 	});
 
 	it('has one of them pounce in the first leg: killed in its window it costs nothing; missed, signal', () => {
@@ -707,9 +720,9 @@ describe('the opening', () => {
 			// each comes after the leg's ways are offered, well inside the time before they catch you
 			for (const f of fights) {
 				expect(f.at, leg.id).toBeGreaterThanOrEqual(leg.waits ?? 0);
-				expect(f.at + FIGHT_SECONDS[f.kind].coming + FIGHT_SECONDS[f.kind].open).toBeLessThan(
-					LEG_SECONDS
-				);
+				expect(
+					f.at + FIGHT_SECONDS[f.kind].coming + FIGHT_SECONDS[f.kind].open
+				).toBeLessThan(LEG_SECONDS);
 			}
 		}
 		const kinds = new Set(BEATS.flatMap((b) => b.fights ?? []).map((f) => f.kind));
@@ -743,7 +756,9 @@ describe('the opening', () => {
 			wait(story, swarm.at + FIGHT_SECONDS.swarm.coming + 0.2);
 			expect(story.snapshot().quick).toMatchObject({ word: 'sudo pkill husk' });
 			if (word === 'one') {
-				const one = story.husks.list().find((h) => isChaser(h.slot) && h.state === 'running')!;
+				const one = story.husks
+					.list()
+					.find((h) => isChaser(h.slot) && h.state === 'running')!;
 				type(story, `sudo kill ${one.pid}`);
 			} else if (word) type(story, word);
 			wait(story, FIGHT_SECONDS.swarm.open + 0.2);
@@ -784,9 +799,9 @@ describe('the opening', () => {
 	it('spares you one strike if you throw the snow globe, and only one', () => {
 		const story = new Story();
 		upTo(story, 'arcade');
-		(story.arcade as unknown as { room: { adjust: (f: (s: Floor) => Floor) => void } }).room.adjust(
-			(s) => ({ ...s, carried: [...s.carried, 'globe'] })
-		);
+		(
+			story.arcade as unknown as { room: { adjust: (f: (s: Floor) => Floor) => void } }
+		).room.adjust((s) => ({ ...s, carried: [...s.carried, 'globe'] }));
 		story.command('exit');
 		upTo(story, 'chase1');
 		const facts: StoryFact[] = [];
@@ -795,7 +810,9 @@ describe('the opening', () => {
 		const [pounce] = BEATS.find((b) => b.id === 'chase1')!.fights!;
 		wait(story, pounce.at + FIGHT_SECONDS.pounce.coming + FIGHT_SECONDS.pounce.open + 0.2);
 		expect(
-			facts.some((f) => f.type === 'acted' && f.deed?.verb === 'dodge' && f.deed.thing === 'pounce')
+			facts.some(
+				(f) => f.type === 'acted' && f.deed?.verb === 'dodge' && f.deed.thing === 'pounce'
+			)
 		).toBe(true);
 		expect(facts.some((f) => f.type === 'advanced')).toBe(false);
 		expect(JSON.stringify(facts)).toMatch(/snow globe/);
@@ -858,7 +875,10 @@ describe('the opening', () => {
 		wait(calm, QUICK[0].at + QUICK[0].seconds + 0.2);
 		expect(facts.some((f) => f.type === 'advanced')).toBe(false);
 		expect(facts).toContainEqual(
-			expect.objectContaining({ type: 'acted', deed: { verb: 'dodge', thing: 'slab', detail: 0 } })
+			expect.objectContaining({
+				type: 'acted',
+				deed: { verb: 'dodge', thing: 'slab', detail: 0 }
+			})
 		);
 	});
 
@@ -939,9 +959,19 @@ describe('the opening', () => {
 			order.push(story.snapshot().beat!);
 			const passed = story.command(story.snapshot().command!);
 			// the shell's own commands still run: status, man
-			if (['signal', 'ghost'].includes(order.at(-1)!)) expect(passed).toEqual({ handled: false });
+			if (['signal', 'ghost'].includes(order.at(-1)!))
+				expect(passed).toEqual({ handled: false });
 		}
-		expect(order).toEqual(['safe', 'crew', 'signal', 'round', 'drone', 'phrase', 'ghost', 'rules']);
+		expect(order).toEqual([
+			'safe',
+			'crew',
+			'signal',
+			'round',
+			'drone',
+			'phrase',
+			'ghost',
+			'rules'
+		]);
 		// the drone beat turns your head to the jar it is kept in
 		expect(looked).toContain('jar');
 		// practice can never cost signal
@@ -1457,7 +1487,9 @@ describe('killing what the city turned', () => {
 		const facts: StoryFact[] = [];
 		story.onFact((f) => facts.push(f));
 		const caught = () =>
-			facts.some((f) => f.type === 'acted' && f.deed?.verb === 'strike' && f.deed.thing === 'grab');
+			facts.some(
+				(f) => f.type === 'acted' && f.deed?.verb === 'strike' && f.deed.thing === 'grab'
+			);
 		wait(story, LEG_SECONDS - 1);
 		type(story, 'sudo pkill husk');
 		wait(story, 1.5);

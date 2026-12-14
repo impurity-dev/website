@@ -1,4 +1,4 @@
-import type { Handles } from '$lib/core/messaging/channels';
+import type { Handles } from '#lib/core/messaging/channels';
 import type { Blackout } from './game';
 import type { FightCommands, FightReplies } from './messages';
 

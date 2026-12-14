@@ -14,7 +14,7 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import type { Rgb } from '$lib/content/locations';
+import type { Rgb } from '#lib/content/locations';
 import type { ShaderManager } from '../shaders/manager';
 import { DisposableManager } from '../shared/disposable';
 import type { Vec3Tuple } from '../shared/math';
@@ -98,7 +98,9 @@ export class Holograms {
 	 */
 	power = (since: (index: number) => number, still = false) => {
 		const lit = this.holograms.map((_, i) => ignite(since(i), still));
-		const key = lit.map((l) => `${l.wide.toFixed(2)} ${l.high.toFixed(2)} ${l.glow.toFixed(2)}`);
+		const key = lit.map(
+			(l) => `${l.wide.toFixed(2)} ${l.high.toFixed(2)} ${l.glow.toFixed(2)}`
+		);
 		if (key.join() === this.lit) return;
 		this.lit = key.join();
 		setThinInstances(this.mesh, hologramMatrices(this.holograms, lit), this.count);

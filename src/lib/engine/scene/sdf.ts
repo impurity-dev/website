@@ -224,7 +224,10 @@ export const sdCapsule = (
 	const px = x - ax,
 		py = y - ay,
 		pz = z - az;
-	const t = Math.max(0, Math.min(1, (px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz)));
+	const t = Math.max(
+		0,
+		Math.min(1, (px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz))
+	);
 	return Math.sqrt((px - t * dx) ** 2 + (py - t * dy) ** 2 + (pz - t * dz) ** 2) - r;
 };
 

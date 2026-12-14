@@ -12,11 +12,11 @@
  * makes the way rise out of the water, and the visitor may then walk it. Nothing here draws:
  * `rising` (city/terrain.ts) says how far each way has come, and the city draws it.
  */
-import { Machine, type StateDef } from '$lib/core/machine';
-import { hops, landmark, lengthOfWay, rising, sinkAll, TERRAIN } from '$lib/visit/city/realm';
-import { BUILDINGS, type WardId } from '$lib/sims/topology';
+import { Machine, type StateDef } from '#lib/core/machine';
+import { hops, landmark, lengthOfWay, rising, sinkAll, TERRAIN } from '#lib/visit/city/realm';
+import { BUILDINGS, type WardId } from '#lib/sims/topology';
 import { CHAPTERS, FINALE, WARD_TALK, type Chapter } from './chapters';
-import { Puzzle } from '$lib/kit/puzzle';
+import { Puzzle } from '#lib/kit/puzzle';
 import { HubWorld, owns, type Reply } from './world';
 
 type ChapterState = 'here' | 'investigating' | 'solved' | 'emerging' | 'crossing' | 'there';
@@ -62,7 +62,8 @@ const crossings = (from: string, to: string): Chapter[] => {
 	for (let i = 1; i < path.length; i++) {
 		const c = CHAPTERS.find(
 			(x) =>
-				(x.from === path[i - 1] && x.to === path[i]) || (x.to === path[i - 1] && x.from === path[i])
+				(x.from === path[i - 1] && x.to === path[i]) ||
+				(x.to === path[i - 1] && x.from === path[i])
 		);
 		if (c) out.push(c);
 	}
@@ -351,7 +352,8 @@ export class Hub {
 		this.quietly(() => {
 			const { world } = this;
 			let reply: Reply;
-			if (name === 'ls') reply = world.ls(args.find((a) => a !== '-l') ?? '/', args.includes('-l'));
+			if (name === 'ls')
+				reply = world.ls(args.find((a) => a !== '-l') ?? '/', args.includes('-l'));
 			else if (name === 'cat') reply = world.cat(args[0] ?? '');
 			else if (name === 'mount') reply = world.mount(args);
 			else if (name === 'umount') reply = world.umount(args);

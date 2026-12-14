@@ -1,12 +1,12 @@
-import { LENS } from '$lib/engine/cameras/head';
+import { LENS } from '#lib/engine/cameras/head';
 import { describe, expect, it, vi } from 'vitest';
-import { seededRandom } from '$lib/test/random';
-import { createFakeScene } from '$lib/test/lite-mock';
+import { seededRandom } from '#lib/test/random';
+import { createFakeScene } from '#lib/test/lite-mock';
 import { updateStorageBuffer } from '@babylonjs/lite';
-import { armVoxels, figureVoxels } from '$lib/engine/voxels/figure';
-import { Motion } from '$lib/engine/voxels/block';
-import { ShaderManager } from '$lib/engine/shaders/manager';
-import { worldToScreen } from '$lib/engine/scene/framing';
+import { armVoxels, figureVoxels } from '#lib/engine/voxels/figure';
+import { Motion } from '#lib/engine/voxels/block';
+import { ShaderManager } from '#lib/engine/shaders/manager';
+import { worldToScreen } from '#lib/engine/scene/framing';
 import {
 	CREW,
 	generateSafehouseVoxels,
@@ -18,7 +18,7 @@ import {
 	safehouseRig
 } from './safehouse';
 
-vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
 describe('the safehouse', () => {
 	const voxels = generateSafehouseVoxels(seededRandom(1));
@@ -79,7 +79,8 @@ describe('the safehouse', () => {
 
 	it('gives a speaker a raised hand', () => {
 		const [{ at, glow }] = CREW;
-		const top = (raised: boolean) => Math.max(...armVoxels(at, glow, raised).map((v) => v.p[1]));
+		const top = (raised: boolean) =>
+			Math.max(...armVoxels(at, glow, raised).map((v) => v.p[1]));
 		expect(top(true)).toBeGreaterThan(top(false));
 	});
 
@@ -175,7 +176,9 @@ describe('the arms of the two', () => {
 		/** Whether VESPER's resting arms, and the raised one, are there. */
 		const arms = () => {
 			realm.update(0.1);
-			const table = vi.mocked(updateStorageBuffer).mock.calls.at(-1)![2] as unknown as Float32Array;
+			const table = vi
+				.mocked(updateStorageBuffer)
+				.mock.calls.at(-1)![2] as unknown as Float32Array;
 			return [table[2 * 4 + 1], table[3 * 4 + 1]];
 		};
 		expect(arms()).toEqual([1, 0]);

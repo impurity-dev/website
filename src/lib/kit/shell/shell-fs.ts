@@ -16,8 +16,8 @@ import {
 	walk,
 	type FsDir,
 	type FsNode
-} from '$lib/content/fs';
-import { getLocation, HUB_ID, locationPath } from '$lib/content/locations';
+} from '#lib/content/fs';
+import { getLocation, HUB_ID, locationPath } from '#lib/content/locations';
 import type { Command, Terminal } from './terminal';
 import type { NavigationState } from './commands';
 import { denied, GRANT, NOT_GRANTED, notInSudoers, elevate, type Learnable } from './sudo';
@@ -130,7 +130,9 @@ export const createFsCommands = (
 	/** What is under `path` to walk, leaving out what may not be read (and saying so). */
 	const walkable = (from: string, all: boolean, said: (path: string) => void) => {
 		const out = walk(from, all, root).filter(({ path }) => !shut(path));
-		const closed = walk(from, true, root).find(({ path }) => shut(path) && !shut(parentPath(path)));
+		const closed = walk(from, true, root).find(
+			({ path }) => shut(path) && !shut(parentPath(path))
+		);
 		if (closed) said(closed.path);
 		return out;
 	};
@@ -179,7 +181,10 @@ export const createFsCommands = (
 			'journalctl -u <unit> reads its log.'
 		],
 		journalctl: ['journalctl -u <unit>', 'Read what a service has written about itself.'],
-		ss: ['ss -tlnp', 'List what is listening for connections, on which port, and which program.'],
+		ss: [
+			'ss -tlnp',
+			'List what is listening for connections, on which port, and which program.'
+		],
 		curl: [
 			'curl <host:port>',
 			'Knock on a port and read the answer. Connection refused means nothing listens there.'
@@ -431,15 +436,19 @@ export const createFsCommands = (
 				const { rest } = flags(args);
 				if (rest.length > 1) return fail('ls: one path at a time');
 				if (rest[0] && host.hub?.owns(rest[0])) return ok(args);
-				if (rest[0] && !find(at(rest[0]))) return fail(`ls: ${rest[0]}: no such file or directory`);
+				if (rest[0] && !find(at(rest[0])))
+					return fail(`ls: ${rest[0]}: no such file or directory`);
 				const path = rest[0] ? at(rest[0]) : state.dir;
 				if (shut(path))
-					return fail(`ls: cannot open directory '${rest[0] ?? path}': Permission denied`);
+					return fail(
+						`ls: cannot open directory '${rest[0] ?? path}': Permission denied`
+					);
 				return ok(args);
 			},
 			run: (args) => {
 				const { flags: f, rest } = flags(args);
-				if (rest[0] && host.hub?.owns(rest[0])) return machine('ls', rest[0], f.includes('l'));
+				if (rest[0] && host.hub?.owns(rest[0]))
+					return machine('ls', rest[0], f.includes('l'));
 				const path = rest[0] ? at(rest[0]) : state.dir;
 				const node = find(path)!;
 				if (node.kind === 'file') {
@@ -447,7 +456,8 @@ export const createFsCommands = (
 					return;
 				}
 				const shown = node.children.filter((c) => f.includes('a') || !isHidden(c.name));
-				for (const child of shown) terminal.print(entry(child, childPath(path, child.name)));
+				for (const child of shown)
+					terminal.print(entry(child, childPath(path, child.name)));
 				if (!shown.length) terminal.print('(empty)');
 				host.ping(shown.map((c) => childPath(path, c.name)));
 			}
@@ -467,8 +477,10 @@ export const createFsCommands = (
 							);
 				const node = find(destination(args[0]));
 				if (!node) return fail(`cd: ${args[0]}: no such file or directory (try 'ls')`);
-				if (node.kind === 'file') return fail(`cd: ${args[0]}: not a directory (try 'cat')`);
-				if (shut(destination(args[0]))) return fail(`bash: cd: ${args[0]}: Permission denied`);
+				if (node.kind === 'file')
+					return fail(`cd: ${args[0]}: not a directory (try 'cat')`);
+				if (shut(destination(args[0])))
+					return fail(`bash: cd: ${args[0]}: Permission denied`);
 				return ok(args);
 			},
 			run: ([arg]) => {
@@ -491,7 +503,9 @@ export const createFsCommands = (
 				// inside a place, say what is here so there is always a next step
 				const folder = find(path) as FsDir;
 				if (path.split('/').length > 2) {
-					const names = folder.children.filter((c) => !isHidden(c.name)).map((c) => c.name);
+					const names = folder.children
+						.filter((c) => !isHidden(c.name))
+						.map((c) => c.name);
 					terminal.print(`${path}: ${names.join('  ')}`);
 				}
 			}
@@ -503,7 +517,8 @@ export const createFsCommands = (
 				if (args.every((arg) => host.hub?.owns(arg))) return ok(args);
 				for (const arg of args) {
 					const matches = expand(arg);
-					if (!matches.length || !find(matches[0])) return fail(`cat: ${arg}: no such file`);
+					if (!matches.length || !find(matches[0]))
+						return fail(`cat: ${arg}: no such file`);
 					if (matches.some((m) => find(m)!.kind === 'dir'))
 						return fail(`cat: ${arg}: is a directory (try 'ls')`);
 					if (matches.some(shut)) return fail(`cat: ${arg}: Permission denied`);
@@ -511,7 +526,8 @@ export const createFsCommands = (
 				return ok(args);
 			},
 			run: (args) => {
-				if (args.every((arg) => host.hub?.owns(arg))) return args.forEach((a) => machine('cat', a));
+				if (args.every((arg) => host.hub?.owns(arg)))
+					return args.forEach((a) => machine('cat', a));
 				const paths = args.flatMap(expand);
 				for (const path of paths) {
 					if (paths.length > 1) terminal.print(`==> ${path} <==`);
@@ -521,7 +537,8 @@ export const createFsCommands = (
 				const here = paths.filter((p) => realmOf(p) === state.cwd);
 				if (here.length) host.read?.(here);
 				// one record opens; several just light up
-				if (here.length === 1 && paths.length === 1) host.show(parentPath(here[0]), here[0]);
+				if (here.length === 1 && paths.length === 1)
+					host.show(parentPath(here[0]), here[0]);
 				else if (here.length) host.ping(here);
 			}
 		},
@@ -541,7 +558,9 @@ export const createFsCommands = (
 				const path = rest[0] ? at(rest[0]) : state.dir;
 				terminal.print(path);
 				const draw = (folder: FsDir, here: string, indent: string) => {
-					const shown = folder.children.filter((c) => f.includes('a') || !isHidden(c.name));
+					const shown = folder.children.filter(
+						(c) => f.includes('a') || !isHidden(c.name)
+					);
 					shown.forEach((child, i) => {
 						const last = i === shown.length - 1;
 						const at = childPath(here, child.name);
@@ -603,8 +622,11 @@ export const createFsCommands = (
 								.map((line) => ({ path, line }))
 						: []
 				);
-				hits.slice(0, GREP_LIMIT).forEach(({ path, line }) => terminal.print(`${path}: ${line}`));
-				if (hits.length > GREP_LIMIT) terminal.print(`... and ${hits.length - GREP_LIMIT} more`);
+				hits.slice(0, GREP_LIMIT).forEach(({ path, line }) =>
+					terminal.print(`${path}: ${line}`)
+				);
+				if (hits.length > GREP_LIMIT)
+					terminal.print(`... and ${hits.length - GREP_LIMIT} more`);
 				if (!hits.length) terminal.print(`no matches under ${where}`);
 				host.ping([...new Set(hits.map((h) => h.path))]);
 			}
@@ -623,7 +645,8 @@ export const createFsCommands = (
 				}
 				for (const p of everything()) row(p.pid, p.name, p.state);
 				const place = getLocation(state.cwd);
-				if (state.cwd !== HUB_ID && place) terminal.print(`(you are inside ${place.title})`);
+				if (state.cwd !== HUB_ID && place)
+					terminal.print(`(you are inside ${place.title})`);
 			}
 		},
 		pstree: {
@@ -633,7 +656,10 @@ export const createFsCommands = (
 				if (unknown('pstree')) return;
 				const all = everything();
 				/** One parent and what it started, drawn as pstree draws them. */
-				const branch = (parent: string, children: readonly { pid: number; name: string }[]) =>
+				const branch = (
+					parent: string,
+					children: readonly { pid: number; name: string }[]
+				) =>
 					children.forEach((p, i) => {
 						const last = i === children.length - 1;
 						const head =
@@ -667,7 +693,9 @@ export const createFsCommands = (
 				const all = everything()
 					.map((p) => ({ ...p, cpu: p.pid === WATCHER_PID ? 100 : load(p.state) }))
 					.sort((a, b) => b.cpu - a.cpu || a.pid - b.pid);
-				terminal.print(`top - ${all.length} tasks, ${all.filter((p) => p.cpu > 0).length} running`);
+				terminal.print(
+					`top - ${all.length} tasks, ${all.filter((p) => p.cpu > 0).length} running`
+				);
 				terminal.print('PID   %CPU   PROCESS         STATE');
 				for (const p of all)
 					terminal.print(
@@ -697,7 +725,10 @@ export const createFsCommands = (
 					return;
 				}
 				const service = host.serviceNames.findIndex(
-					(id, k) => target === `svc.${id}` || target === id || target === String(SERVICE_PID + k)
+					(id, k) =>
+						target === `svc.${id}` ||
+						target === id ||
+						target === String(SERVICE_PID + k)
 				);
 				if (service >= 0) {
 					const name = `svc.${host.serviceNames[service]}`;
@@ -735,7 +766,9 @@ export const createFsCommands = (
 			desc: 'stop every process of a name: sudo pkill <name>',
 			parse: (args) => {
 				const { rest } = flags(args);
-				return rest.length === 1 ? ok(args) : fail('usage: sudo pkill <name>   (see sudo ps aux)');
+				return rest.length === 1
+					? ok(args)
+					: fail('usage: sudo pkill <name>   (see sudo ps aux)');
 			},
 			run: (args) => killByName('pkill', flags(args).rest[0].toLowerCase())
 		},
@@ -753,7 +786,9 @@ export const createFsCommands = (
 			desc: 'how a command works: man <command>',
 			parse: (args) => {
 				if (args.length !== 1) return fail('usage: man <command>');
-				return Object.hasOwn(MAN, args[0]) ? ok(args) : fail(`man: no entry for ${args[0]}`);
+				return Object.hasOwn(MAN, args[0])
+					? ok(args)
+					: fail(`man: no entry for ${args[0]}`);
 			},
 			run: ([name]) => MAN[name].forEach((line) => terminal.print(line))
 		},
@@ -771,7 +806,9 @@ export const createFsCommands = (
 				if (args.length !== 1) return fail('usage: open [file]');
 				const node = find(at(args[0]));
 				if (!node) return fail(`open: ${args[0]}: no such file`);
-				return node.kind === 'file' && node.href ? ok(args) : fail(`open: ${args[0]}: not a link`);
+				return node.kind === 'file' && node.href
+					? ok(args)
+					: fail(`open: ${args[0]}: not a link`);
 			},
 			run: ([arg]) => {
 				if (arg === undefined) return host.log!(true);
@@ -785,7 +822,9 @@ export const createFsCommands = (
 			desc: 'what you have typed',
 			parse: ok,
 			run: () =>
-				host.history().forEach((line, i) => terminal.print(`${String(i + 1).padStart(4)}  ${line}`))
+				host
+					.history()
+					.forEach((line, i) => terminal.print(`${String(i + 1).padStart(4)}  ${line}`))
 		}
 	};
 	return commands;

@@ -20,11 +20,11 @@ shorter.** (The chase's own time to type was already tuned; this is the city's w
   then by chance. The eye challenges **moving**, never standing still; a drone dives at once and
   `hide` works under cover. Lose: signal and back a landmark, or a moment reeling. Nothing shuts.
 - Change, as named constants at the top of `zones.ts`/`ambush.ts`, each with a test:
-  - **More often:** raise the chance after the guaranteed first (`CHANCE`), and add one watched
-    stretch to the causeway's far half (the causeway stays event-free until the walk is learned:
-    keep the first crossing clear).
-  - **Shorter:** cut the clear spell and the answer window by about a third; the drone's dive
-    warning gets shorter by the same. Record the old and new numbers in the Review.
+    - **More often:** raise the chance after the guaranteed first (`CHANCE`), and add one watched
+      stretch to the causeway's far half (the causeway stays event-free until the walk is learned:
+      keep the first crossing clear).
+    - **Shorter:** cut the clear spell and the answer window by about a third; the drone's dive
+      warning gets shorter by the same. Record the old and new numbers in the Review.
 - Never changes: `ghost` and the Watcher's safe spell are never challenged; touch devices are
   never challenged by a trip; nothing locks (`skip`, `cd`, `/resume` work).
 

@@ -31,6 +31,9 @@ describe('the waypoint mesh', () => {
 		expect(m.itinerary('c', 'a')).toEqual(['c', 'b', 'a']);
 		expect(m.itinerary('a', 'a')).toEqual(['a']);
 		expect(m.itinerary('a', 'y')).toBeUndefined();
-		expect(m.hopsAlong(['a', 'b', 'c']).map((h) => `${h.from}>${h.to}`)).toEqual(['a>b', 'b>c']);
+		expect(m.hopsAlong(['a', 'b', 'c']).map((h) => `${h.from}>${h.to}`)).toEqual([
+			'a>b',
+			'b>c'
+		]);
 	});
 });

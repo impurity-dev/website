@@ -28,9 +28,13 @@ describe('the bridge over the water', () => {
 			const near = points.filter(({ world, at }) => {
 				const along = (p: number[]) => {
 					const [ox, , oz] = WATERFRONT_FRAME.at([0, 0, 0]);
-					return (p[0] - ox) * WATERFRONT_FRAME.x[0] + (p[2] - oz) * WATERFRONT_FRAME.x[2];
+					return (
+						(p[0] - ox) * WATERFRONT_FRAME.x[0] + (p[2] - oz) * WATERFRONT_FRAME.x[2]
+					);
 				};
-				return Math.abs(along(world) - along([x, 0, z])) < 12 && Math.abs(at[2] - across) < 20;
+				return (
+					Math.abs(along(world) - along([x, 0, z])) < 12 && Math.abs(at[2] - across) < 20
+				);
 			});
 			expect(near.length).toBeGreaterThan(0);
 			for (const b of near) expect(b.at[1] - b.size / 2).toBeGreaterThan(WATER + tallest + 5);

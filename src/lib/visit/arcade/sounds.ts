@@ -4,26 +4,26 @@
  * louder as you walk up and from the side they stand on; rain beats on the glass of the doors.
  * Pure: a spot in, the room's mix out (`kit/audio/room.ts`); a deed in, its sounds out.
  */
-import { placeSource, type Effect, type Room } from '$lib/kit/audio';
-import type { Deed } from '$lib/kit/explore';
+import { placeSource, type Effect, type Room } from '#lib/kit/audio';
+import type { Deed } from '#lib/kit/explore';
 import { CABINETS, DOORS, ROW_Z, STANDS, type Spot } from './room';
 
 /** Each live cabinet's attract loop, two bars of sixteenths (MIDI notes, -1 a rest). */
 export const ATTRACT: Record<string, readonly number[]> = {
 	// PACKET RUN: a busy run up and down, packets racing along a wire
 	'packet-run': [
-		76, -1, 79, -1, 83, -1, 79, -1, 76, -1, 74, -1, 71, -1, -1, -1, 76, -1, 79, -1, 83, -1, 86, -1,
-		88, -1, -1, -1, -1, -1, -1, -1
+		76, -1, 79, -1, 83, -1, 79, -1, 76, -1, 74, -1, 71, -1, -1, -1, 76, -1, 79, -1, 83, -1, 86,
+		-1, 88, -1, -1, -1, -1, -1, -1, -1
 	],
 	// QUORUM: three notes in agreement, then a fourth that holds out
 	quorum: [
-		72, -1, -1, -1, 76, -1, -1, -1, 79, -1, -1, -1, -1, -1, -1, -1, 72, -1, -1, -1, 76, -1, -1, -1,
-		79, -1, -1, -1, 78, -1, -1, -1
+		72, -1, -1, -1, 76, -1, -1, -1, 79, -1, -1, -1, -1, -1, -1, -1, 72, -1, -1, -1, 76, -1, -1,
+		-1, 79, -1, -1, -1, 78, -1, -1, -1
 	],
 	// RAINLINE: slow high drops, falling
 	rainline: [
-		91, -1, -1, -1, -1, -1, 88, -1, -1, -1, -1, -1, 84, -1, -1, -1, -1, -1, -1, -1, 86, -1, -1, -1,
-		-1, -1, 83, -1, -1, -1, -1, -1
+		91, -1, -1, -1, -1, -1, 88, -1, -1, -1, -1, -1, 84, -1, -1, -1, -1, -1, -1, -1, 86, -1, -1,
+		-1, -1, -1, 83, -1, -1, -1, -1, -1
 	]
 };
 

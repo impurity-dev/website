@@ -1,4 +1,4 @@
-import type { None } from '$lib/core/messaging/channels';
+import type { None } from '#lib/core/messaging/channels';
 
 export type CityCommands = {
 	/** Set off on foot for a ward, a door or the summit. */

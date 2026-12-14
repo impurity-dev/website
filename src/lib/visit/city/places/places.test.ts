@@ -1,14 +1,14 @@
-import { framed, LENS } from '$lib/engine/cameras/head';
+import { framed, LENS } from '#lib/engine/cameras/head';
 import { describe, expect, it, vi } from 'vitest';
 import { setThinInstanceCount, updateStorageBuffer } from '@babylonjs/lite';
-import { createFakeScene } from '$lib/test/lite-mock';
-import { seededRandom } from '$lib/test/random';
-import { jobSlugs, lookup, parentPath, walk } from '$lib/content/fs';
-import { DESTINATIONS, getLocation } from '$lib/content/locations';
-import { RESUME } from '$lib/content/resume';
-import { ShaderManager } from '$lib/engine/shaders/manager';
-import { PLACE_SCALE } from '$lib/engine/voxels/latticed';
-import { worldToScreen } from '$lib/engine/scene/framing';
+import { createFakeScene } from '#lib/test/lite-mock';
+import { seededRandom } from '#lib/test/random';
+import { jobSlugs, lookup, parentPath, walk } from '#lib/content/fs';
+import { DESTINATIONS, getLocation } from '#lib/content/locations';
+import { RESUME } from '#lib/content/resume';
+import { ShaderManager } from '#lib/engine/shaders/manager';
+import { PLACE_SCALE } from '#lib/engine/voxels/latticed';
+import { worldToScreen } from '#lib/engine/scene/framing';
 import { ABOUT_THEME, aboutLayout, brainSdf, createAboutRealm } from './about';
 import {
 	archiveLayout,
@@ -38,7 +38,7 @@ import { CONSTRUCTS, createProjectsRealm, foundryLayout, PROJECTS_THEME } from '
 import { createSkillsRealm, helixLayout, podVoxels, SKILLS_THEME } from './skills';
 import { arcSlots } from './slots';
 
-vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
 const PLACES = {
 	about: { theme: ABOUT_THEME, layout: aboutLayout, create: createAboutRealm },
@@ -154,7 +154,10 @@ describe('reading a file', () => {
 
 	it('puts it left of the middle, out from under the record, on a wide screen only', () => {
 		const at = (aspect: number) =>
-			worldToScreen({ pose: placeView(layout, dir, file, aspect), fov: 0.8, aspect }, object.at).at;
+			worldToScreen(
+				{ pose: placeView(layout, dir, file, aspect), fov: 0.8, aspect },
+				object.at
+			).at;
 		expect(at(16 / 9)[0]).toBeLessThan(-0.1);
 		expect(at(0.5)[0]).toBeCloseTo(0, 0);
 	});
@@ -234,7 +237,9 @@ describe('PlaceRealm', () => {
 		const r = realm();
 		const pose = r.rig(0);
 		const own = layouts.experience;
-		pose.target.forEach((v, i) => expect(v).toBeCloseTo(own.overview.target[i] * PLACE_SCALE, 0));
+		pose.target.forEach((v, i) =>
+			expect(v).toBeCloseTo(own.overview.target[i] * PLACE_SCALE, 0)
+		);
 		const vault = r.markers().find((m) => m.path === ORACLE)!;
 		const prop = own.props.find((p) => p.path === ORACLE)!;
 		expect(vault.at).toEqual([prop.at[0], prop.top, prop.at[2]].map((v) => v * PLACE_SCALE));
@@ -260,7 +265,8 @@ describe('PlaceRealm', () => {
 
 	it('takes a hidden thing’s cells away until it is turned up, and heats what is read', () => {
 		const r = realm();
-		const group = (path: string) => layouts.experience.props.findIndex((p) => p.path === path) + 1;
+		const group = (path: string) =>
+			layouts.experience.props.findIndex((p) => p.path === path) + 1;
 		const last = () =>
 			vi.mocked(updateStorageBuffer).mock.calls.at(-1)![2] as unknown as Float32Array;
 		vi.mocked(updateStorageBuffer).mockClear();
@@ -347,9 +353,15 @@ describe('on your own feet in a place', () => {
 			for (const prop of [undefined, ...layout.props]) {
 				const folder = prop ? parentPath(prop.path) : layout.root;
 				const file = prop && lookup(prop.path)?.kind === 'file' ? prop.path : undefined;
-				const { position } = placeView(layout, file ? folder : (prop?.path ?? folder), file);
+				const { position } = placeView(
+					layout,
+					file ? folder : (prop?.path ?? folder),
+					file
+				);
 				expect(position[1], prop?.path).toBe(EYE);
-				const inside = solid.filter((v) => Math.hypot(...v.p.map((c, i) => c - position[i])) < 1.2);
+				const inside = solid.filter(
+					(v) => Math.hypot(...v.p.map((c, i) => c - position[i])) < 1.2
+				);
 				expect(inside.length, `${layout.root} ${prop?.path}`).toBe(0);
 			}
 		}
@@ -409,7 +421,9 @@ describe('on your own feet in a place', () => {
 		expect(sight.command).toBe('cd /home/tyler/experience/oracle');
 		expect(sight.at).toEqual(r.locate('/home/tyler/experience/oracle'));
 		const heat = () => {
-			const table = vi.mocked(updateStorageBuffer).mock.calls.at(-1)![2] as unknown as Float32Array;
+			const table = vi
+				.mocked(updateStorageBuffer)
+				.mock.calls.at(-1)![2] as unknown as Float32Array;
 			const n = archiveLayout(seededRandom(3)).props.findIndex(
 				(p) => p.path === '/home/tyler/experience/oracle'
 			);

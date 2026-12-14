@@ -75,13 +75,13 @@ flowchart LR
   amber, rose; `vGlitch` carries it to the fragment). Never a flash, a blink or a jump.
 - **Except when overrun** (owner, 2026-12-08): the street collapses without anything passing
   through anything (`alive` chunk, `alive.ts`):
-  - Judge a cube from where it **rests** (`m[3].xyz`), never where it has swayed to, or its
-    numbers change every frame.
-  - What falls goes **straight down**, a `FALL.slab` square at a time, flickering first; in a
-    column a lower cube never lets go after a higher one. Keep cubes on the 0.75, 1.5 or 3 grid.
-  - Only the buildings no way runs through or behind come down (`collapses`). What stays only
-    dissolves where it stands. The chasm's buildings sink whole.
-  - The shutter alone leaves the vertical: its strips tip back and are drawn down into the great mouth.
+    - Judge a cube from where it **rests** (`m[3].xyz`), never where it has swayed to, or its
+      numbers change every frame.
+    - What falls goes **straight down**, a `FALL.slab` square at a time, flickering first; in a
+      column a lower cube never lets go after a higher one. Keep cubes on the 0.75, 1.5 or 3 grid.
+    - Only the buildings no way runs through or behind come down (`collapses`). What stays only
+      dissolves where it stands. The chasm's buildings sink whole.
+    - The shutter alone leaves the vertical: its strips tip back and are drawn down into the great mouth.
 - The picture tears in bursts (`TEAR`, whole screen bands, at most 2 a second); off under reduced
   motion (`setTear`).
 - People: `person.ts`, all on joints (`figures.ts`); the street's crowd walks them, those who stay put
@@ -140,7 +140,7 @@ doors are voxels. It is not a lattice skin, so the city sets its power for the b
 
 - A thin-instanced mesh first synced at count 0 marks its colours uploaded with no data: send
   colours again on show.
-- Tests mock Lite: `vi.mock('@babylonjs/lite', () => import('$lib/test/lite-mock'))`. Arrow-field
+- Tests mock Lite: `vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'))`. Arrow-field
   classes need explicit factories.
 - Generators take an injectable `random` (`seededRandom`).
 - Captures: use `chrome-headless-shell`

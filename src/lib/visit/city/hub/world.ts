@@ -80,7 +80,11 @@ const STATIC_FILES: Record<string, string[]> = {
 		'2    order placed',
 		'... (1280 entries; the index is built from them)'
 	],
-	[KEY]: ['-----BEGIN TOWER KEY-----', '(the key to the control plane)', '-----END TOWER KEY-----'],
+	[KEY]: [
+		'-----BEGIN TOWER KEY-----',
+		'(the key to the control plane)',
+		'-----END TOWER KEY-----'
+	],
 	'/var/log/causeway.log': [
 		'harbour causeway: waiting for tiles',
 		'harbour causeway: the tile index is not there: /mnt/causeway/tiles.idx',
@@ -226,7 +230,9 @@ export class HubWorld {
 	};
 
 	mounted = (device: string, at?: string) =>
-		[...this.mounts].some(([point, dev]) => dev === device && (at === undefined || point === at));
+		[...this.mounts].some(
+			([point, dev]) => dev === device && (at === undefined || point === at)
+		);
 
 	/** What is in a directory, or undefined if it is not one. */
 	private children = (dir: string): string[] | undefined => {
@@ -241,7 +247,14 @@ export class HubWorld {
 		if (path === '/dev') return DEVICES.map((d) => d.path.slice(5));
 		if (path === '/var') return ['log'];
 		if (path === '/var/log')
-			return ['causeway.log', 'lift.log', 'gateway.log', 'ledger.log', 'canal.log', 'orders.log'];
+			return [
+				'causeway.log',
+				'lift.log',
+				'gateway.log',
+				'ledger.log',
+				'canal.log',
+				'orders.log'
+			];
 		if (path === '/mnt') return MOUNT_POINTS.map((p) => p.slice(5));
 		if (MOUNT_POINTS.includes(path)) {
 			const device = this.mounts.get(path);
@@ -261,7 +274,8 @@ export class HubWorld {
 			];
 		if (STATIC_FILES[clean]) return STATIC_FILES[clean];
 		const [, root, point, name] = /^\/(mnt)\/([^/]+)\/([^/]+)$/.exec(clean) ?? [];
-		if (root && this.mounts.get(`/mnt/${point}`) === '/dev/causeway') return CAUSEWAY_FILES[name];
+		if (root && this.mounts.get(`/mnt/${point}`) === '/dev/causeway')
+			return CAUSEWAY_FILES[name];
 		return undefined;
 	};
 
@@ -314,7 +328,10 @@ export class HubWorld {
 			};
 		const clean = norm(path);
 		if (!this.file(clean) && !this.children(clean))
-			return { lines: [], error: `chmod: cannot access '${path}': No such file or directory` };
+			return {
+				lines: [],
+				error: `chmod: cannot access '${path}': No such file or directory`
+			};
 		this.modes.set(clean, mode.slice(-3));
 		this.seen.add(`chmod:${clean}`);
 		return { lines: [`mode of '${path}' changed to ${mode.slice(-3)}`] };
@@ -360,7 +377,10 @@ export class HubWorld {
 			return { lines: [], error: `replay: ${name}: no such log` };
 		const start = from >= 0 ? Number(args[from + 1]) : this.applied;
 		if (!Number.isInteger(start) || start < 0 || start > INDEX.head)
-			return { lines: [], error: `replay: offset must be a whole number from 0 to ${INDEX.head}` };
+			return {
+				lines: [],
+				error: `replay: offset must be a whole number from 0 to ${INDEX.head}`
+			};
 		const count = INDEX.head - start;
 		this.applied = INDEX.head;
 		return {
@@ -424,7 +444,10 @@ export class HubWorld {
 		if (!MOUNT_POINTS.includes(point) && point !== '/')
 			return { lines: [], error: `mount: ${point}: mount point does not exist` };
 		if (this.mounts.has(point))
-			return { lines: [], error: `mount: ${point}: already mounted (${this.mounts.get(point)})` };
+			return {
+				lines: [],
+				error: `mount: ${point}: already mounted (${this.mounts.get(point)})`
+			};
 		if (this.mounted(device))
 			return {
 				lines: [],
@@ -457,9 +480,13 @@ export class HubWorld {
 					`● ${name}.service - ${unit.about}`,
 					`   Active: ${up ? (more?.word ?? 'active (running)') : needs.length ? 'failed (dependency)' : 'inactive (dead)'}`,
 					...(more?.lines ?? []),
-					...(unit.requires.length ? [`   Requires: ${unit.requires.join(', ')}.service`] : []),
+					...(unit.requires.length
+						? [`   Requires: ${unit.requires.join(', ')}.service`]
+						: []),
 					...(needs.length
-						? [`   The unit is waiting for ${needs.join(', ')}.service, which is not running.`]
+						? [
+								`   The unit is waiting for ${needs.join(', ')}.service, which is not running.`
+							]
 						: [])
 				]
 			};
@@ -496,7 +523,9 @@ export class HubWorld {
 			lines: [
 				'State    Local Address:Port    Process',
 				'LISTEN   0.0.0.0:22            sshd',
-				...(this.active.has('gateway') ? [`LISTEN   127.0.0.1:${GATEWAY_PORT}       gateway`] : [])
+				...(this.active.has('gateway')
+					? [`LISTEN   127.0.0.1:${GATEWAY_PORT}       gateway`]
+					: [])
 			]
 		};
 	};

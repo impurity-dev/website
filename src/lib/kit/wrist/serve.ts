@@ -1,7 +1,7 @@
-import type { Announces, Handles, Listens } from '$lib/core/messaging/channels';
-import type { WorldEvents } from '$lib/engine/messages';
-import type { WatcherEvents } from '$lib/kit/watcher';
-import { DisposableManager } from '$lib/engine/shared/disposable';
+import type { Announces, Handles, Listens } from '#lib/core/messaging/channels';
+import type { WorldEvents } from '#lib/engine/messages';
+import type { WatcherEvents } from '#lib/kit/watcher';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 import type { WristDeck } from './deck';
 import type { WristCommands, WristEvents } from './messages';
 

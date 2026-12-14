@@ -3,15 +3,15 @@
  * transmitter mast, broadcasting; every way of reaching you is a beacon at its foot.
  */
 import type { SceneContext } from '@babylonjs/lite';
-import { childPath, lookup, type FsDir, sectionPath } from '$lib/content/fs';
-import type { Rgb } from '$lib/content/locations';
-import type { ShaderManager } from '$lib/engine/shaders/manager';
-import type { Vec3Tuple } from '$lib/engine/shared/math';
+import { childPath, lookup, type FsDir, sectionPath } from '#lib/content/fs';
+import type { Rgb } from '#lib/content/locations';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { ball, box, ring, strut } from './blocks';
 import { PlaceRealm, type PlaceLayout, type Prop } from './place-realm';
-import type { RealmTheme } from '$lib/engine/scene/realm';
-import { motes, Motion, type Random } from '$lib/engine/voxels/shapes';
-import type { Voxel } from '$lib/engine/voxels/block';
+import type { RealmTheme } from '#lib/engine/scene/realm';
+import { motes, Motion, type Random } from '#lib/engine/voxels/shapes';
+import type { Voxel } from '#lib/engine/voxels/block';
 
 export const CONTACT_THEME: RealmTheme = {
 	accent: [0.75, 0.9, 1],
@@ -70,7 +70,12 @@ export const signalScenery = (random: Random): Voxel[] => {
 		}
 	});
 	voxels.push(
-		...ball([MAST.x, MAST.top + 2, 0], 1.8, 0.5, { c: BEACON, e: 2.4, m: Motion.Blink, p1: 0.6 })
+		...ball([MAST.x, MAST.top + 2, 0], 1.8, 0.5, {
+			c: BEACON,
+			e: 2.4,
+			m: Motion.Blink,
+			p1: 0.6
+		})
 	);
 	// what it sends: rings widening away from it
 	for (const height of [26, 40, 54]) {
@@ -137,8 +142,20 @@ export const signalLayout = (random: Random = Math.random): PlaceLayout => {
 				...box([x, -0.4, z], [6, 3, 6], 0.9, { c: STEEL }),
 				...strut([x, 2.4, z], [x, 6, z], 0.6, { c: STEEL }),
 				// a beacon, calling
-				...ball([x, 8, z], 2.1, 0.5, { c: ICE, e: 1.3, m: Motion.Pulse, p1: 0.22, p2: i * 2 }),
-				...ring([x, 8, z], 3.4, 'zy', 0.3, { c: ICE, e: 0.6, m: Motion.Pulse, p1: 0.3, p2: i + 3 }),
+				...ball([x, 8, z], 2.1, 0.5, {
+					c: ICE,
+					e: 1.3,
+					m: Motion.Pulse,
+					p1: 0.22,
+					p2: i * 2
+				}),
+				...ring([x, 8, z], 3.4, 'zy', 0.3, {
+					c: ICE,
+					e: 0.6,
+					m: Motion.Pulse,
+					p1: 0.3,
+					p2: i + 3
+				}),
 				...strut([x + 2, 4, z], [MAST.x - 5, 12, z * 0.3], 0.26, { c: ICE, e: 0.5 }, true)
 			]
 		};

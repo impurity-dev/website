@@ -1,4 +1,4 @@
-import type { Handles } from '$lib/core/messaging/channels';
+import type { Handles } from '#lib/core/messaging/channels';
 import type { MapCommands } from './messages';
 import type { MapView } from './view';
 

@@ -70,7 +70,8 @@
 				{y1}
 				x2={x2 - ((x2 - x1) / length) * 15}
 				y2={y2 - ((y2 - y1) / length) * 15}
-				class:hot={(reached.has(from) || from === selected) && (reached.has(to) || to === selected)}
+				class:hot={(reached.has(from) || from === selected) &&
+					(reached.has(to) || to === selected)}
 				marker-end="url(#arrow-{title})"
 			/>
 		{/each}

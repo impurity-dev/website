@@ -1,5 +1,5 @@
 import { readable, type Readable } from 'svelte/store';
-import { Machine } from '$lib/core/machine';
+import { Machine } from '#lib/core/machine';
 
 type ViewInput = { type: 'open' } | { type: 'close' };
 

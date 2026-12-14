@@ -3,18 +3,18 @@
  * reward, to the summit. Played once by working for everything, and once by skipping and `cd`.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { seededRandom } from '$lib/test/random';
-import { avatar } from '$lib/visit/city/realm/avatar';
-import { Blackout } from '$lib/visit/blackout/game';
-import { Story } from '$lib/visit/story/story';
-import { Collection } from '$lib/kit/rewards/collection';
-import { errandFor } from '$lib/kit/rewards/errands';
-import { REWARDS } from '$lib/kit/rewards/rewards';
-import { Watcher } from '$lib/kit/watcher/watcher';
+import { seededRandom } from '#lib/test/random';
+import { avatar } from '#lib/visit/city/realm/avatar';
+import { Blackout } from '#lib/visit/blackout/game';
+import { Story } from '#lib/visit/story/story';
+import { Collection } from '#lib/kit/rewards/collection';
+import { errandFor } from '#lib/kit/rewards/errands';
+import { REWARDS } from '#lib/kit/rewards/rewards';
+import { Watcher } from '#lib/kit/watcher/watcher';
 import { Experience } from './director';
 import type { Commands, Replies } from './messages';
 
-vi.mock('$lib/core/logging');
+vi.mock('#lib/core/logging');
 
 const visit = () => {
 	const story = new Story();
@@ -71,7 +71,20 @@ const visit = () => {
 			events.emit('shell.read', { paths: errandFor(realm)!.files });
 			ask('rewards.take', { realm });
 		});
-	return { story, watcher, collection, experience, ask, wait, go, work, section, earn, heard, met };
+	return {
+		story,
+		watcher,
+		collection,
+		experience,
+		ask,
+		wait,
+		go,
+		work,
+		section,
+		earn,
+		heard,
+		met
+	};
 };
 
 describe('a first visit', () => {

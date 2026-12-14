@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Listens } from '$lib/core/messaging/channels';
+	import type { Listens } from '#lib/core/messaging/channels';
 	import type { WatcherEvents } from './messages';
 	import { watcher } from './store';
 
@@ -21,7 +21,11 @@
 				: $watcher.phase
 	);
 	const warning = $derived(
-		level === 'stirring' ? 'something is stirring' : level === 'searching' ? 'it is looking' : ''
+		level === 'stirring'
+			? 'something is stirring'
+			: level === 'searching'
+				? 'it is looking'
+				: ''
 	);
 </script>
 
@@ -115,7 +119,11 @@
 	}
 
 	.seen {
-		background: radial-gradient(ellipse at center, rgba(255, 30, 40, 0.35), rgba(120, 0, 8, 0.8));
+		background: radial-gradient(
+			ellipse at center,
+			rgba(255, 30, 40, 0.35),
+			rgba(120, 0, 8, 0.8)
+		);
 		animation: seen 1.1s ease-out forwards;
 	}
 	@keyframes seen {

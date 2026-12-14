@@ -1,5 +1,5 @@
 /** Operating the simulated pipeline from the shell. */
-import type { Command, Terminal } from '$lib/kit/shell';
+import type { Command, Terminal } from '#lib/kit/shell';
 import {
 	ENTITIES,
 	REGIONS,
@@ -15,7 +15,7 @@ import {
 	type Region,
 	type Invariant,
 	type PipelineSession
-} from '$lib/sims/pipeline';
+} from '#lib/sims/pipeline';
 
 const ok = (args: string[]) => ({ ok: true as const, args });
 const fail = (error: string) => ({ ok: false as const, error });
@@ -128,7 +128,11 @@ export const createPipelineCommands = (
 			row(['NODE', 14], ['REGION', 8], ['STATE', 8]);
 			for (const { id } of NODES) {
 				const status = pipeline.status.get(id)!;
-				row([id, 14], [regionOf(id), 8], [status.up ? (status.slow ? 'slow' : 'up') : 'down', 8]);
+				row(
+					[id, 14],
+					[regionOf(id), 8],
+					[status.up ? (status.slow ? 'slow' : 'up') : 'down', 8]
+				);
 			}
 		}
 	};
@@ -161,7 +165,9 @@ export const createPipelineCommands = (
 			const m = pipeline.metrics;
 			const symptoms = pipeline.symptoms();
 			print(symptoms.length ? `DEGRADED: ${symptoms.join(', ')}` : 'healthy');
-			print(`in ${m.produced.toFixed(0)}/s, applied ${m.applied.toFixed(0)}/s across both regions`);
+			print(
+				`in ${m.produced.toFixed(0)}/s, applied ${m.applied.toFixed(0)}/s across both regions`
+			);
 			print(
 				`visible at home: p50 ${m.local.p50}ms  p95 ${m.local.p95}ms  p99 ${m.local.p99}ms; other region p99 ${m.remote.p99}ms`
 			);
@@ -204,7 +210,9 @@ export const createPipelineCommands = (
 					: fail('usage: partition   (splits east from west)'),
 			run: () => {
 				print(
-					session.pipeline.partition(true) ? 'regions split: both stay writable' : 'already split'
+					session.pipeline.partition(true)
+						? 'regions split: both stay writable'
+						: 'already split'
 				);
 				done();
 			}
@@ -240,7 +248,10 @@ export const createPipelineCommands = (
 		}),
 		rebuild: simple('rebuild both graphs from the log', () => {
 			if (session.pipeline.rebuild()) print('both graphs rebuilt from the committed log');
-			else terminal.error('rebuild: a partition is offline, so the log cannot be read in full');
+			else
+				terminal.error(
+					'rebuild: a partition is offline, so the log cannot be read in full'
+				);
 			done();
 		}),
 		safeguard: {

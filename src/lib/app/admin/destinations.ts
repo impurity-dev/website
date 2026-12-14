@@ -1,12 +1,12 @@
 /** Every place and stage of the visit, as the admin map draws them: read from the parts' own data. */
-import { BEATS, type BeatId } from '$lib/visit/story';
-import { STAGES } from '$lib/visit/breakin';
-import { SPOTS as STREET_SPOTS } from '$lib/visit/street';
-import { ARCADE_SPOTS, LESSONS } from '$lib/visit/arcade';
-import { LANDMARKS, onFoot } from '$lib/visit/city/realm';
-import { CHAPTERS } from '$lib/visit/city/hub';
-import { WAVES } from '$lib/visit/blackout';
-import { DESTINATIONS, locationPath } from '$lib/content/locations';
+import { BEATS, type BeatId } from '#lib/visit/story';
+import { STAGES } from '#lib/visit/breakin';
+import { SPOTS as STREET_SPOTS } from '#lib/visit/street';
+import { ARCADE_SPOTS, LESSONS } from '#lib/visit/arcade';
+import { LANDMARKS, onFoot } from '#lib/visit/city/realm';
+import { CHAPTERS } from '#lib/visit/city/hub';
+import { WAVES } from '#lib/visit/blackout';
+import { DESTINATIONS, locationPath } from '#lib/content/locations';
 import type { Target } from '../jump';
 
 export type Destination = {

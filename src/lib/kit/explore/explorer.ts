@@ -4,7 +4,7 @@
  * offered a typed line, it takes it only if the line is a word of the place's, and tells its
  * owner what happened (`report`). Lines it has no use for are left to the beat.
  */
-import { Machine, type Part, type StateDef } from '$lib/core/machine';
+import { Machine, type Part, type StateDef } from '#lib/core/machine';
 import { facing, freshVisit, respond, type PlaceDef, type Response, type Visit } from './place';
 
 type Walk<S extends string> = { type: 'walk'; to: S };

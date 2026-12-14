@@ -59,7 +59,7 @@ const parseImports = (source: string) => [
 const importsOf = (file: string): Import[] =>
 	parseImports(readFileSync(join(SRC, file), 'utf8')).map((found) => {
 		const clean = found.spec.split('?')[0];
-		const path = clean.startsWith('$lib/')
+		const path = clean.startsWith('#lib/')
 			? join(SRC, 'lib', clean.slice(5))
 			: clean.startsWith('.')
 				? join(SRC, dirname(file), clean)

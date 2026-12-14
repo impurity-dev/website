@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seededRandom } from '$lib/test/random';
+import { seededRandom } from '#lib/test/random';
 import { CHALLENGES, RULES, shouldIntercept, timeLimit } from './rules';
 import { Watcher, WATCHER_KEY, type WatcherEvent, type WatcherProps } from './watcher';
 
@@ -117,7 +117,11 @@ describe('Watcher encounters', () => {
 		expect(watcher.snapshot().integrity).toBe(0);
 
 		watcher.restore();
-		expect(watcher.snapshot()).toMatchObject({ traced: false, integrity: 100, phase: 'dormant' });
+		expect(watcher.snapshot()).toMatchObject({
+			traced: false,
+			integrity: 100,
+			phase: 'dormant'
+		});
 		for (let i = 0; i < 12; i++) expect(trip()).toBe(false);
 	});
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lengthOfLeg, pointAt } from '$lib/kit/waypoints';
+import { lengthOfLeg, pointAt } from '#lib/kit/waypoints';
 import { allPodCells } from './pods';
 import { portalCells } from './portals';
 import { TOWNS, townPoints } from './towns';
@@ -18,7 +18,7 @@ import {
 	WALKABLE,
 	GROUND
 } from './nav';
-import { BUILDINGS } from '$lib/sims/topology';
+import { BUILDINGS } from '#lib/sims/topology';
 import { placeOf } from './plan';
 
 describe('where you can go', () => {
@@ -88,9 +88,9 @@ describe('where you can go', () => {
 				legs.forEach((leg, i) => {
 					if (i === 0) return;
 					const [end, start] = [legs[i - 1].points.at(-1)!, leg.points[0]];
-					expect(Math.hypot(end[0] - start[0], end[1] - start[1], end[2] - start[2])).toBeLessThan(
-						14
-					);
+					expect(
+						Math.hypot(end[0] - start[0], end[1] - start[1], end[2] - start[2])
+					).toBeLessThan(14);
 				});
 				expect(secondsFor(legs), `${link} to ${to}`).toBeLessThan(40);
 			}
@@ -133,7 +133,10 @@ describe('where you can go', () => {
 						for (let y = -1; y <= 1; y++)
 							for (let z = -1; z <= 1; z++)
 								for (const c of buckets.get([bx + x, by + y, bz + z].join()) ?? [])
-									nearest = Math.min(nearest, Math.hypot(c[0] - p[0], c[1] - p[1], c[2] - p[2]));
+									nearest = Math.min(
+										nearest,
+										Math.hypot(c[0] - p[0], c[1] - p[1], c[2] - p[2])
+									);
 				}
 			}
 		}

@@ -11,19 +11,20 @@ const h = React.createElement;
 
 /** `code` and **bold** in one line of the words. */
 const inline = (text: string) =>
-	text
-		.split(/(`[^`]+`|\*\*[^*]+\*\*)/g)
-		.map((part, i) =>
-			part.startsWith('`')
-				? h(
-						'code',
-						{ key: i, style: { background: 'rgba(128,128,128,0.2)', padding: '0 3px' } },
-						part.slice(1, -1)
-					)
-				: part.startsWith('**')
-					? h('strong', { key: i }, inline(part.slice(2, -2)))
-					: part
-		);
+	text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g).map((part, i) =>
+		part.startsWith('`')
+			? h(
+					'code',
+					{
+						key: i,
+						style: { background: 'rgba(128,128,128,0.2)', padding: '0 3px' }
+					},
+					part.slice(1, -1)
+				)
+			: part.startsWith('**')
+				? h('strong', { key: i }, inline(part.slice(2, -2)))
+				: part
+	);
 
 /** Paragraphs, and "- " lines as a list. */
 const blocks = (text: string) =>
@@ -38,7 +39,9 @@ const blocks = (text: string) =>
 			: h(
 					'p',
 					{ key: i, style: { margin: '8px 0', lineHeight: 1.5 } },
-					lines.flatMap((l, j) => (j ? [h('br', { key: `b${j}` }), ...inline(l)] : inline(l)))
+					lines.flatMap((l, j) =>
+						j ? [h('br', { key: `b${j}` }), ...inline(l)] : inline(l)
+					)
 				);
 	});
 

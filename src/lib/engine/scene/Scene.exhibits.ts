@@ -13,8 +13,12 @@ const classOf = controlsFor('class');
 const showcase = controlsFor('showcase');
 
 const doorwayControls: readonly Control[] = [
-	classOf.number('atX', 0, [-10, 10], 'Where its middle is: across.', { on: 'DoorwaySpec.at[0]' }),
-	classOf.number('atY', 3.5, [0, 10], 'Where its middle is: height.', { on: 'DoorwaySpec.at[1]' }),
+	classOf.number('atX', 0, [-10, 10], 'Where its middle is: across.', {
+		on: 'DoorwaySpec.at[0]'
+	}),
+	classOf.number('atY', 3.5, [0, 10], 'Where its middle is: height.', {
+		on: 'DoorwaySpec.at[1]'
+	}),
 	classOf.number('atZ', 0, [-10, 10], 'Where its middle is: depth.', { on: 'DoorwaySpec.at[2]' }),
 	classOf.number(
 		'facing',

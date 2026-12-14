@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BUILD } from '$lib/engine/effects/build';
-import { fromSite, STREET_SITE } from '$lib/kit/atlas';
-import { Material, packBlocks } from '$lib/engine/voxels/town';
+import { BUILD } from '#lib/engine/effects/build';
+import { fromSite, STREET_SITE } from '#lib/kit/atlas';
+import { Material, packBlocks } from '#lib/engine/voxels/town';
 import { AHEAD, approachBlocks, nearness, TOWN } from './approach';
 import { sinceLaid, townHolograms } from './holograms';
 import { AXIS, FLOOR, LINE, RAIL, STREET_FRAME, streetPoint } from './layout';
@@ -32,7 +32,8 @@ const blocks = approachBlocks();
 
 describe('the bend in the line', () => {
 	it('is nowhere near the station, never sharp, and swings away from the city and back', () => {
-		for (let u = -200; u <= BEND.from; u += 5) expect(bendAt(u)).toEqual({ off: 0, heading: 0 });
+		for (let u = -200; u <= BEND.from; u += 5)
+			expect(bendAt(u)).toEqual({ off: 0, heading: 0 });
 		expect(BEND.from).toBeGreaterThan(LINE.tunnel + TRAIN_LENGTH);
 		for (let u = BEND.from; u < LINE.start; u += 5) {
 			const { off, heading } = bendAt(u);
@@ -79,8 +80,12 @@ describe('the bend in the line', () => {
 describe('the train coming together round you', () => {
 	it('starts at your feet, floor before roof, and is whole in a few seconds', () => {
 		expect(trainBuiltAt(SEAT_U, TRAIN_DECK)).toBe(TRAIN_BUILD.hold);
-		expect(trainBuiltAt(SEAT_U, TRAIN_DECK)).toBeLessThan(trainBuiltAt(SEAT_U, TRAIN_DECK + 12));
-		expect(trainBuiltAt(SEAT_U, TRAIN_DECK)).toBeLessThan(trainBuiltAt(SEAT_U + 30, TRAIN_DECK));
+		expect(trainBuiltAt(SEAT_U, TRAIN_DECK)).toBeLessThan(
+			trainBuiltAt(SEAT_U, TRAIN_DECK + 12)
+		);
+		expect(trainBuiltAt(SEAT_U, TRAIN_DECK)).toBeLessThan(
+			trainBuiltAt(SEAT_U + 30, TRAIN_DECK)
+		);
 		const last = Math.max(
 			trainBuiltAt(-TRAIN_LENGTH / 2, TRAIN_DECK + TRAIN.high),
 			trainBuiltAt(TRAIN_LENGTH / 2, TRAIN_DECK + TRAIN.high)
@@ -107,7 +112,9 @@ describe('the way in by rail', () => {
 		const inWay = blocks.filter((b) => {
 			const d = b.at[2] - RAIL.s - bendAt(b.at[0]).off;
 			return (
-				Math.abs(d) < TRAIN.half && b.at[1] > RAIL.y + 2 && b.at[1] < RAIL.y + TRAIN.high + 1.5
+				Math.abs(d) < TRAIN.half &&
+				b.at[1] > RAIL.y + 2 &&
+				b.at[1] < RAIL.y + TRAIN.high + 1.5
 			);
 		});
 		expect(inWay).toEqual([]);

@@ -76,7 +76,11 @@ export const nodeLifecycle = ({ now, state, fence, since, propose, note }: LoopC
 		if (now - m.beat <= CONTROL.evictAfter || m.ready) continue;
 		for (const instance of state.instances.values()) {
 			if (instance.node !== m.name) continue;
-			note(`evict/${instance.name}`, 'schedule', `${instance.name} evicted from lost ${m.name}`);
+			note(
+				`evict/${instance.name}`,
+				'schedule',
+				`${instance.name} evicted from lost ${m.name}`
+			);
 			propose(`lost:${instance.name}:${fence.epoch}`, {
 				at: now,
 				kind: 'delete',
@@ -165,7 +169,9 @@ export const drain = ({ now, state, fence, propose, note }: LoopContext) => {
 		const movable = here.find((i) => {
 			const app = state.apps.get(i.app)!;
 			// wait for earlier replacements before taking another
-			const settled = instancesOf(state, app.name).every((o) => o.ready || o.node === machine.name);
+			const settled = instancesOf(state, app.name).every(
+				(o) => o.ready || o.node === machine.name
+			);
 			return settled && (!i.ready || readyOf(state, app.name) - 1 >= floorOf(app));
 		});
 		if (!movable) {
@@ -176,7 +182,11 @@ export const drain = ({ now, state, fence, propose, note }: LoopContext) => {
 			);
 			continue;
 		}
-		note(`move/${movable.name}`, 'schedule', `draining ${machine.name}: evicting ${movable.name}`);
+		note(
+			`move/${movable.name}`,
+			'schedule',
+			`draining ${machine.name}: evicting ${movable.name}`
+		);
 		propose(`drain:${movable.name}:${state.revision >> 3}`, {
 			at: now,
 			kind: 'delete',

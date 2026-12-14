@@ -1,7 +1,7 @@
 /** Joins the ambushes to the world: what they ask for goes over the buses. */
-import type { Announces, Listens, Sends } from '$lib/core/messaging/channels';
-import type { Avatar, CityCommands, CityEvents, CityReplies } from '$lib/visit/city/realm';
-import type { WatcherCommands, WatcherEvents, WatcherReplies } from '$lib/kit/watcher';
+import type { Announces, Listens, Sends } from '#lib/core/messaging/channels';
+import type { Avatar, CityCommands, CityEvents, CityReplies } from '#lib/visit/city/realm';
+import type { WatcherCommands, WatcherEvents, WatcherReplies } from '#lib/kit/watcher';
 import { Ambushes, type AmbushOptions } from './ambush';
 import type { AmbushEvents } from './messages';
 
@@ -35,7 +35,8 @@ export class AmbushDirector {
 			options
 		);
 		this.off = events.on('watcher.acted', ({ what }) => {
-			if (what === 'evaded' || what === 'escaped' || what === 'seen') this.ambush.outcome(what);
+			if (what === 'evaded' || what === 'escaped' || what === 'seen')
+				this.ambush.outcome(what);
 		});
 	}
 

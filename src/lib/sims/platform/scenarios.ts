@@ -167,7 +167,13 @@ export const SCENARIOS: readonly Scenario[] = [
 				at: 0,
 				note: 'A machine is drained for maintenance. Instances move one at a time, never taking an app below its minimum.',
 				run: (c) =>
-					void c.request({ at: c.now, kind: 'cordon', node: busiest(c), on: true, drain: true })
+					void c.request({
+						at: c.now,
+						kind: 'cordon',
+						node: busiest(c),
+						on: true,
+						drain: true
+					})
 			},
 			{
 				at: 18_000,
@@ -177,7 +183,13 @@ export const SCENARIOS: readonly Scenario[] = [
 						.filter((m) => m.unschedulable)
 						.forEach(
 							(m) =>
-								void c.request({ at: c.now, kind: 'cordon', node: m.name, on: false, drain: false })
+								void c.request({
+									at: c.now,
+									kind: 'cordon',
+									node: m.name,
+									on: false,
+									drain: false
+								})
 						)
 			}
 		]

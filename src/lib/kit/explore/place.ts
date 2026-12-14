@@ -356,7 +356,9 @@ export const respond = <S extends string, R>(
 			return fail(`cat: nothing is written on the ${thing.id}.`, { regard });
 		return say([...(told ?? thing.text ?? [])], {
 			regard,
-			visit: visit.read.includes(thing.id) ? visit : { ...visit, read: [...visit.read, thing.id] }
+			visit: visit.read.includes(thing.id)
+				? visit
+				: { ...visit, read: [...visit.read, thing.id] }
 		});
 	}
 	return undefined;

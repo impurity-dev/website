@@ -1,4 +1,4 @@
-import { BUTLER } from '$lib/kit/butler';
+import { BUTLER } from '#lib/kit/butler';
 import { describe, expect, it } from 'vitest';
 import { COLD, Intrusion, STAGES } from './intrusion';
 

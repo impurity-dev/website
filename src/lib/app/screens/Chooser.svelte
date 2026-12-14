@@ -11,8 +11,8 @@
 	import './chooser/motion.css';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import type { Profile } from '$lib/content/resume';
-	import { HexField } from '$lib/kit/hexfield/ui';
+	import type { Profile } from '#lib/content/resume';
+	import { HexField } from '#lib/kit/hexfield/ui';
 	import { Arrival } from './chooser/arrival';
 	import { cardOf } from './chooser/cards';
 	import CardWarnings from './chooser/CardWarnings.svelte';

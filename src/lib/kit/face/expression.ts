@@ -4,7 +4,7 @@
  * (the story's beats, the HUD's states); this unit knows none of them.
  */
 import { writable } from 'svelte/store';
-import { Machine, type StateDef } from '$lib/core/machine';
+import { Machine, type StateDef } from '#lib/core/machine';
 
 export const EMOTIONS = [
 	'calm',
