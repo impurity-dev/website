@@ -65,6 +65,20 @@ flowchart LR
   every id over 50 is the maw's). **Nothing in it moves** (no tentacles, no sway); the shader
   washes heat out from the bay over ember-lit char, orange-red, never black and red. The West
   Region has none.
+
+## Three owners of colour
+
+Owner, 2026-12-14: what we make, what the world is and what the Watcher grows are consistent but
+different (`chunks/palette.wgsl`; `engine/shaders/palette.test.ts` keeps them apart).
+
+| Owner   | Colour                                | Constants                              | Used for                                    |
+| ------- | ------------------------------------- | -------------------------------------- | ------------------------------------------- |
+| Ours    | The one clean warm white, brightest   | `OUR_LIGHT` (= `OURS` in TS)           | Our ground, ways, paths, portal, rise spray |
+| World   | Steel, rust, brick, dim orange lamps  | `STEEL` `RUST` `BRICK` `LAMP` `SODIUM` | Streets, windows, signs, ward decks         |
+| Watcher | Crimson, blood, ember; bone for teeth | `CRIMSON` `BLOOD` `EMBER` `BONE`       | Tendrils, skin, veins, the sea's red spume  |
+
+The world is never brighter than ours and never red; ours is never red.
+
 - **The ground we walk on is the old ground's look** (owner, 2026-12-13; "the ground we walk on" in
   `town.fragment.wgsl`): dark tiles lit along their edges with a light carried across, on a ward's
   deck. The old rising way tiles are taken out wherever a deck is (`onDeck` in `towns.ts`, used by

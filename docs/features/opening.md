@@ -257,7 +257,7 @@ flowchart LR
   ships pass under, ramping down into the town and into a far shore (a bridge goes somewhere;
   owner, 2026-12-11) with five tall towers. It is built only as the
   train comes up on it, from the town end outward (`sinceBridge`, `WATERFRONT_BUILD`) (`city/realm/waterfront.ts`). While the ride stages the
-  city, the game's own pieces are not built (`Metropolis.ours`: green ground and ways, door
+  city, the game's own pieces are not built (`Metropolis.ours`: our ground and ways, door
   frames, pods, lots, tendrils).
 - **The circuit skyline (owner, 2026-12-11)** (`city/realm/circuits.ts`): 24-odd giant parts
   (processor, memory, capacitor, dies, coil, transistor) beyond the far shore, bigger farther

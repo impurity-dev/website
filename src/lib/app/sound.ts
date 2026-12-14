@@ -185,6 +185,7 @@ export const directSound = (
 		events.on('world.lightning', () => sound.play('thunder', thunderAfter())),
 		events.on('city.trainPassed', ({ from }) => void sound.passing(from)),
 		events.on('city.lurked', () => sound.play('lurk')),
+		events.on('city.rose', ({ distance, rise, pan }) => void sound.rose(distance, rise, pan)),
 		// off the roof onto the falling train: the music drops out in the air, and hits as you land
 		events.on('city.moved', ({ move, seconds, way }) => {
 			if (way !== WRECK_WAY || move !== 'leap' || hushed) return;

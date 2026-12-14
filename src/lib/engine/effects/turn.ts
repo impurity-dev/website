@@ -21,7 +21,7 @@ export const ANGRY = 1e6;
 const REACH = 4000;
 /** The calm world's light: clean cyan, not a trace of red. */
 export const TRON: Rgb = [0.1, 0.85, 1];
-/** Our hacks: what we make to stand on inside the angry world, in steady warm white (`WARM_WHITE` in the palette chunk). */
+/** Our hacks: what we make to stand on inside the angry world, in steady warm white (`OUR_LIGHT` in the palette chunk). */
 export const OURS: Rgb = [1, 0.82, 0.6];
 
 const smoothstep = (a: number, b: number, x: number) => {

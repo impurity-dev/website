@@ -68,8 +68,7 @@ const EYE: f32 = 54.0;
 const CINDER: f32 = 21.0;
 // the lamps beside the line, whose light goes by through the train: how far apart
 const LINE_LAMPS = 44.0;
-// our light: still, steady warm white (`OURS` in `engine/effects/turn.ts`)
-const OURS_GREEN = WARM_WHITE;
+// our light: still, steady warm white (`OURS` in `engine/effects/turn.ts`), `OUR_LIGHT` here
 
 // the point lights a district may set (`engine/effects/lamps.ts`)
 const LAMP_COUNT: u32 = 16u;
@@ -186,17 +185,17 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         // mostly lamp-warm; here and there a whiter room
         let room = hash3(floor(input.vWorldPos / 3.0) + vec3<f32>(5.0));
         var lamp = vec3<f32>(1.0, 0.55, 0.18);
-        if (room > 0.7) { lamp = WARM_WHITE; }
+        if (room > 0.7) { lamp = LAMP; }
         if (room > 0.9) { lamp = SODIUM; }
         glow = mix(lamp, vec3<f32>(1.0, 0.1, 0.08), anger) * 1.25 * flicker;
     }
     if (isMaterial(kind, COOL)) {
         base = vec3<f32>(0.05);
-        glow = mix(WARM_WHITE * 0.9, vec3<f32>(0.9, 0.12, 0.15), anger) * 1.05;
+        glow = mix(LAMP * 1.1, BLOOD, anger) * 1.05;
     }
     if (isMaterial(kind, SCREEN)) {
         base = vec3<f32>(0.08);
-        glow = mix(WARM_WHITE, vec3<f32>(1.0, 0.2, 0.2), anger) * 1.4;
+        glow = mix(LAMP * 1.2, CRIMSON, anger) * 1.4;
     }
     if (isMaterial(kind, NEON)) {
         // each building's tubes warm: sodium, ember or white; red once turned
@@ -204,7 +203,7 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         let hue = fract(seed * 5.3);
         var tube = SODIUM;
         if (hue > 0.3) { tube = EMBER; }
-        if (hue > 0.55) { tube = WARM_WHITE; }
+        if (hue > 0.55) { tube = LAMP * 1.3; }
         if (hue > 0.8) { tube = SODIUM * 1.2; }
         glow = mix(tube, angry, anger) * 2.6;
     }
@@ -269,7 +268,7 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     // our ground: green and steady
     if (isMaterial(kind, OURS)) {
         base = vec3<f32>(0.02, 0.07, 0.035);
-        glow = OURS_GREEN * 0.35;
+        glow = OUR_LIGHT * 0.35;
     }
     // the portal: a ring of our green, and a light inside it that turns slowly
     // the portal's ring: green cubes, the light running round it, brightest at its inner edge
@@ -292,7 +291,7 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         let p = input.vWorldPos;
         let swirl = 0.5 + 0.5 * sin(p.y * 1.3 + time * 2.2 + sin(p.x * 0.9 + time) * 2.0);
         base = vec3<f32>(0.0);
-        glow = mix(OURS_GREEN * 0.8, WARM_WHITE, swirl * swirl * 0.6) * 2.0;
+        glow = mix(OUR_LIGHT * 0.8, OUR_LIGHT, swirl * swirl * 0.6) * 2.0;
     }
     if (isMaterial(kind, TAILLIGHT)) {
         base = vec3<f32>(0.04, 0.0, 0.0);
@@ -435,7 +434,7 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     if ((isMaterial(kind, STONE) || isMaterial(kind, GROUND)) && n.y > 0.5 && input.vWorldPos.y < 8.0 && anger > 0.0) {
         let q = input.vWorldPos.xz;
         let carried = pow(0.5 + 0.5 * sin((q.x + q.y) * 0.3 - time * 1.1), 6.0);
-        let way = WARM_WHITE * 1.4 * (0.05 + seam * 0.5 + 0.45 * carried);
+        let way = LAMP * 1.6 * (0.05 + seam * 0.5 + 0.45 * carried);
         col = mix(col, way * 0.8, 0.8 * anger);
     }
     // wet roofs hold a little of the sky
@@ -485,7 +484,7 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         let toward = riftLight.xyz - input.vWorldPos;
         let far = length(toward);
         let facing = max(dot(n, toward / max(far, 0.001)), 0.0) * 0.8 + 0.2;
-        col += OURS_GREEN * riftLight.w * facing * (0.35 + base * 4.0) * 220.0 / (far * far + 120.0);
+        col += OUR_LIGHT * riftLight.w * facing * (0.35 + base * 4.0) * 220.0 / (far * far + 120.0);
     }
 
     // the road is wet: the signs' colours smeared across it, brightest at a low angle and in

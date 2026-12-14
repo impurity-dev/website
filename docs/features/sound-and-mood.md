@@ -65,7 +65,11 @@ speaker's pitch (`kit/face/speakers.ts`) every few letters typed. They go `Comms
 | angry   | Moving sea, swaying structures, tentacles (the default) |
 
 - Every `LatticeSkin` and the ocean take `setTurn`; TS and WGSL constants are tested equal.
-- **Our ground stays green** (`OURS`): causeway, rising ways, paths.
+- **Our ground keeps our light** (`OURS`, warm white): causeway, rising ways, paths. It does not
+  turn; see the three owners of colour in [rendering](rendering.md#three-owners-of-colour).
+- **Ground rising is heard** (`audio/rise.ts`, pure cues): the city tells `city.rose` (distance,
+  rise, pan; at most 4 a second, none for a way already risen on arrival); a low 80 to 200 Hz
+  grind and a short splash, louder nearer, silent past `RISE_RANGE`. `entry.ts` adds the pan.
 - Not turned yet: rock and shore, eye, drones, beams.
 
 ## Thunder and passing trains (owner, 2026-12-10)

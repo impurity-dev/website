@@ -1,5 +1,5 @@
 ---
-status: reviewing
+status: done
 priority: 3
 summary: A puff of steam when you eat or drink at the stall and the bar.
 feature: features/opening.md
@@ -52,4 +52,4 @@ Eating at the stall or drinking at the bar now sends a short puff of steam up pa
 `drink` at `cd cafe`. The street's other steam lost its square patches too (new shader waves).
 Tested in `whiff.test.ts` and `menu.test.ts`; planted bugs in `scripts/mutations.mjs`.
 
-- [ ] Sign-off
+- [x] Sign-off

@@ -186,7 +186,7 @@ describe('the Watcher’s teeth are not the gum’s colour', () => {
 
 	it('watcher lights its teeth rust to bone to ember', () => {
 		const body = teeth('watcher', 'let toothLight');
-		for (const c of ['RUST', 'WARM_WHITE', 'EMBER']) expect(body, c).toContain(c);
+		for (const c of ['RUST', 'BONE', 'EMBER']) expect(body, c).toContain(c);
 	});
 
 	it('the tower’s maw has dull bone in veined gum: no outline, no yellow, many teeth', () => {
@@ -312,7 +312,7 @@ describe('our structures ripple now and then', () => {
 		const from = fragmentSource.indexOf('the ground we walk on');
 		const block = fragmentSource.slice(from, fragmentSource.indexOf('// wet roofs', from));
 		expect(block).toContain('carried');
-		expect(block).toContain('WARM_WHITE');
+		expect(block).toContain('LAMP');
 		expect(block).toMatch(/input\.vWorldPos\.y < 8\.0/);
 	});
 

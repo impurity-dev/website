@@ -26,7 +26,7 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         // a fang: char at its root, bone along it, an ember point (the gum and lip are `tint`); the
         // face's own light (dim on a patrol drone) scales it
         let along = input.vData.y;
-        let toothLight = mix(mix(RUST, WARM_WHITE, smoothstep(0.0, 0.35, along)), EMBER, smoothstep(0.82, 1.0, along));
+        let toothLight = mix(mix(RUST, BONE, smoothstep(0.0, 0.35, along)), EMBER, smoothstep(0.82, 1.0, along));
         col = dark + toothLight * (0.06 + edge * 0.5) * clamp(tint.r * 1.2, 0.3, 1.2) + emberOf(p, along, seed, time, edge) * 0.6;
     } else if (part == 1) {
         col = dark + tint * (0.25 + edge * 0.4) + emberOf(p, 0.5, seed, time, edge) * 0.4;

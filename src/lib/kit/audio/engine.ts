@@ -151,6 +151,8 @@ export class SoundEngine {
 	ride = (moments: RideMoments) => (this.current.muted ? undefined : this.synth?.ride(moments));
 	depart = () => (this.current.muted ? undefined : this.synth?.depart());
 	passing = (from: number) => (this.current.muted ? undefined : this.synth?.passing(from));
+	rose = (distance: number, rise: number, pan: number) =>
+		this.current.muted ? undefined : this.synth?.rose(distance, rise, pan);
 
 	setMood = (mood: SoundMood) => {
 		const { tension, heart, closeness } = this.mood;

@@ -6,6 +6,7 @@ import { DisposableManager } from '#lib/engine/shared/disposable';
 import { CHORDS, pitch, type ScoreEvent } from './score';
 import type { SoundMood } from './mood';
 import { warpCues, type Cue, type Direction, type Moments } from './warp';
+import { riseCues } from './rise';
 import { departCues, passCues, rideCues, type RideMoments } from './train';
 import type { Room } from './room';
 import { SCENE_LEVELS, stepSeconds, type GrooveEvent, type Scene } from './groove';
@@ -257,6 +258,10 @@ export class Synth {
 	depart = () => this.cued(departCues(), 0.9);
 
 	passing = (from: number) => this.cued(passCues(from), 0.7);
+
+	/** Ground coming up out of the water, `distance` units off, panned `pan`. */
+	rose = (distance: number, rise: number, pan: number) =>
+		this.cued(riseCues(distance, rise, pan), 0.8);
 
 	/** A note of a room source's tune: a thin chiptune blip from where it stands. */
 	roomNote = (id: string, note: number, at: number) =>

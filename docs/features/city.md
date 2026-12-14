@@ -54,6 +54,9 @@ flowchart LR
   and menace; amber (sodium) only for a slow machine. No blue, green or purple glow in a ward
   (`engine/shaders/palette.test.ts`). A zone is shown by the shape of its pods (`ZONE_MARK` in
   `pods.ts`: belts for a, b, c; ribs for the west), not by colour. Not yet in `look`/`ls`.
+- **Three owners of colour** (owner, 2026-12-14): see [rendering](rendering.md#three-owners-of-colour).
+- **Ground rising** also throws spray where it comes up (`SprayManager.splash`, a pool of 90 in our
+  light; none under reduced motion) and tells `city.rose` (`riseEvents`, `RiseThrottle` in `terrain.ts`).
 - Every ward's buildings are drawn however far: they are the skyline.
 - **Tendrils are bodies, not lines:** `tendril()` takes a `TendrilDetail` (`engine/voxels/lattice.ts`):
   thick `root`, `sinew` strands round the root, underside `barbs`, `pits` (gaps in the skin, dark

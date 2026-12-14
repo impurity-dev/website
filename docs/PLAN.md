@@ -20,12 +20,11 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 <!-- prettier-ignore-start -->
 <!-- board:start -->
 
-### Queue: what is next (17)
+### Queue: what is next (16)
 
 | # | Plan | State | Blocked by |
 | - | ---- | ----- | ---------- |
-| 3 | [Steam when you eat or drink](plan/03-eat-drink-steam.md) | Reviewing (owner signs off) | - |
-| 4 | [Sound and spray as ground rises](plan/04-ground-rise-sound.md) | To do | - |
+| 4 | [Sound and spray as ground rises](plan/04-ground-rise-sound.md) | Reviewing (owner signs off) | - |
 | 5 | [FOUR NINES' darker words](plan/05-arcade-darker-words.md) | To do | - |
 | 6 | [The city's remaining signs](plan/06-city-signs.md) | To do | - |
 | 7 | [A non-engineer's walk](plan/07-non-engineer-walk.md) | To do | - |
@@ -42,11 +41,10 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 | 18 | [Every screen and sense](plan/18-screens-and-senses.md) | To do | [blackout](plan/16-blackout.md) |
 | 19 | [Release](plan/19-release.md) | To do | [blackout](plan/16-blackout.md), [story-reveal](plan/17-story-reveal.md), [screens-and-senses](plan/18-screens-and-senses.md), [resume-lab](plan/12-resume-lab.md), [city-signs](plan/06-city-signs.md) |
 
-### To do (16)
+### To do (15)
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
-| 4 | [Sound and spray as ground rises](plan/04-ground-rise-sound.md) | 0/4 | - | Sound and spray as a solved way rises out of the water. |
 | 5 | [FOUR NINES' darker words](plan/05-arcade-darker-words.md) | 0/5 | - | FOUR NINES' words turn darker, toward the chase's horror. |
 | 6 | [The city's remaining signs](plan/06-city-signs.md) | 0/5 | - | Four more things in the city that mean something in the system: hot key, dead letters, terms and leases, leader change. |
 | 7 | [A non-engineer's walk](plan/07-non-engineer-walk.md) | 0/4 | - | A non-engineer plays the journey before the Blackout is built, to find the tedious or too clever. |
@@ -71,13 +69,14 @@ Nothing.
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
-| 3 | [Steam when you eat or drink](plan/03-eat-drink-steam.md) | 5/5 | - | A puff of steam when you eat or drink at the stall and the bar. |
+| 4 | [Sound and spray as ground rises](plan/04-ground-rise-sound.md) | 5/5 | - | Sound and spray as a solved way rises out of the water. |
 
-### Done (20)
+### Done (21)
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
 | - | [Fix: flattened voxels on people near tentacles](plan/crowd-flattening.md) | 3/3 | - | Fix the flattened voxels on the people the tentacles reach. |
+| - | [Steam when you eat or drink](plan/eat-drink-steam.md) | 5/5 | - | A puff of steam when you eat or drink at the stall and the bar. |
 | - | [First person and the journey](plan/first-person-and-journey.md) | 2/2 | - | First person everywhere, typed steps, the visor and quick-time events on the walk; try it end to end. |
 | - | [The journey's content](plan/journey-content.md) | 2/2 | - | The journey's puzzles, rewards and crew lines, playable from the causeway to the summit. |
 | - | [Harder quick-time events on the journey](plan/journey-quick-time.md) | 4/4 | - | The journey's watched stretches come more often and give less time. |

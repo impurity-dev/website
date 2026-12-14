@@ -1,8 +1,14 @@
 // Dystopia palette shared across the scene.
 const CRIMSON = vec3<f32>(1.0, 0.04, 0.07);
 const EMBER = vec3<f32>(1.0, 0.32, 0.06);
-// Ward palette: warm white, steel, rust and brick; red only for fault and menace.
-const WARM_WHITE = vec3<f32>(1.0, 0.82, 0.6);
+// Three owners of colour, each its own family (docs/features/rendering.md):
+//   OURS    what we make (our ground, ways, paths, portal): the one clean warm white,
+//           the brightest light in the city. Nothing else uses it. (`OURS` in effects/turn.ts)
+//   WORLD   what the city is: steel, rust, brick and dim lamp-light, never brighter than ours.
+//   WATCHER what it grows: crimson, blood and ember (chunks/watcher-skin.wgsl), and bone.
+const OUR_LIGHT = vec3<f32>(1.0, 0.82, 0.6);
+const LAMP = vec3<f32>(0.78, 0.5, 0.28);
+const BONE = vec3<f32>(0.8, 0.66, 0.58);
 const STEEL = vec3<f32>(0.5, 0.52, 0.56);
 const RUST = vec3<f32>(0.42, 0.16, 0.06);
 const BRICK = vec3<f32>(0.3, 0.1, 0.08);

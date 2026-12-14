@@ -40,7 +40,7 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     // wet where it crests; nothing moves but the light
     if (tendril) {
         let reach = pow(0.5 + 0.5 * sin(input.vAlong * 9.0 - time * 3.2 + input.vSeed * 6.2831), 4.0);
-        col += vec3<f32>(1.0, 0.1, 0.14) * shaderUniforms.menace * (0.1 + 0.9 * reach) * (0.3 + edge * 1.6);
+        col += CRIMSON * shaderUniforms.menace * (0.1 + 0.9 * reach) * (0.3 + edge * 1.6);
         col += vec3<f32>(1.0, 0.7, 0.7) * shaderUniforms.menace * reach * reach * edge * 0.5;
     }
 
@@ -65,7 +65,7 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         let span = input.vKind > 9.5;
         var way = SODIUM;
         if (canal) { way = STEEL; }
-        if (span) { way = WARM_WHITE; }
+        if (span) { way = LAMP * 1.3; }
         // ground we made ourselves (a skin whose light the turn leaves alone) is lit in our colour
         if (distance(shaderUniforms.calmAccent.rgb, shaderUniforms.accent.rgb) < 0.01) { way = accent * 1.4; }
         let carried = pow(0.5 + 0.5 * sin(input.vAlong * 70.0 - time * 1.1), 6.0);
@@ -104,7 +104,7 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     // our light rippling: a ring washing through in colour, warm white to amber to rose, never a flash
     if (input.vGlitch > 0.0) {
         let hue = 0.5 + 0.5 * sin(dot(input.vWorldPos.xz, vec2<f32>(0.07, 0.05)) - time * 2.0);
-        let tint = mix(mix(WARM_WHITE, SODIUM, hue), vec3<f32>(1.0, 0.45, 0.55), hue * hue);
+        let tint = mix(mix(LAMP, SODIUM, hue), vec3<f32>(1.0, 0.45, 0.55), hue * hue);
         col += tint * input.vGlitch * (0.1 + edge * 1.2);
     }
 
@@ -112,7 +112,7 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     col += vec3<f32>(1.0, 0.18, 0.3) * turnEdge(input.vWorldPos) * (0.08 + edge * 1.4);
 
     // the build's front: each cube burns bright along its edges as it comes in, then cools
-    col += WARM_WHITE * input.vBuilt * (0.3 + edge * 2.4);
+    col += LAMP * 1.4 * input.vBuilt * (0.3 + edge * 2.4);
 
     col = applyFog(col, input.fFogDistance);
     // the heights are lost in the cloud: they give themselves to the fog before they are seen

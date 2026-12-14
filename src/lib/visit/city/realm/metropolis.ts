@@ -76,7 +76,17 @@ import {
 	wayBetween
 } from './nav';
 import { exposure, WATCH_GLOW, WATCH_ROOM, watchedCells, type Exposure } from './exposure';
-import { distanceAlong, rising, risenCells, stepRise, wayTiles, type Tile } from './terrain';
+import {
+	distanceAlong,
+	RiseThrottle,
+	riseEvents,
+	rising,
+	risenCells,
+	stepRise,
+	wayTiles,
+	type Rose,
+	type Tile
+} from './terrain';
 
 export const CITY_THEME: RealmTheme = {
 	accent: [1, 0.82, 0.6],
@@ -131,6 +141,8 @@ export type District = {
 	acted?(deed: { verb: string; thing: string; detail?: number }): void;
 	/** Where no sea is drawn under it, if it stands over the dark. */
 	hole?(): Hole | undefined;
+	/** The ground that has come up out of the water since last asked, for its sound. */
+	rose?(): Rose[];
 	/** Its cubes as they are drawn, for how low something flying over it may go. */
 	solids?(): readonly PackedCubes[];
 	/**
@@ -250,6 +262,8 @@ export class CityRealm implements Realm {
 				{ tiles, rise: new Float32Array(tiles.length) }
 			])
 		);
+	private readonly throttle = new RiseThrottle();
+	private roses: Rose[] = [];
 	/** The ward the visitor is nearest to. */
 	private nearWard: WardId = 'harbour';
 	private camTime = 0;
@@ -1036,6 +1050,7 @@ export class CityRealm implements Realm {
 	/** The ways that rise: tiles near the visitor stand, the rest lie under the water. */
 	private stepWay = (dt: number) => {
 		const cells: Cell[] = [];
+		let heard: Rose | undefined;
 		for (const [id, way] of Object.entries(this.ways)) {
 			const state = rising[id];
 			// the visitor is only on a way if they are near one of its tiles
@@ -1044,8 +1059,16 @@ export class CityRealm implements Realm {
 				(t) =>
 					Math.hypot(t.cell.at[0] - this.body.at[0], t.cell.at[2] - this.body.at[2]) < 70
 			);
+			const before = Float32Array.from(way.rise);
 			stepRise(way.rise, way.tiles, { ...state, player: near ? along : -1e9 }, dt);
+			const rose = riseEvents(id, way.tiles, before, way.rise, this.body.at);
+			if (rose && (!heard || rose.distance < heard.distance)) heard = rose;
 			cells.push(...risenCells(way.tiles, way.rise));
+		}
+		if (this.throttle.allow(dt, !!heard) && heard) {
+			this.roses.push(heard);
+			const still = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+			this.spray.splash(heard.at, heard.rise, still);
 		}
 		this.causeway.setCells(cells);
 	};
@@ -1261,6 +1284,8 @@ export class CityRealm implements Realm {
 		const bare = (id: WardId) => !BUILDINGS.some((b) => b.ward === id);
 		return (bare(street.from) || upIn(street.from)) && (bare(street.to) || upIn(street.to));
 	};
+
+	rose = () => this.roses.splice(0);
 
 	dispose = () => this.disposable.dispose();
 }

@@ -63,4 +63,6 @@ export type CityEvents = {
 	'city.lurked': None;
 	/** The body begins a move on a way of the chase (a vault, a leap, a drop), taking so long. */
 	'city.moved': { move: string; seconds?: number; way?: string };
+	/** A stretch of a solved way has come up out of the water: its distance, how far up (0 to 1), and which side (-1 left to 1 right). */
+	'city.rose': { way: string; distance: number; rise: number; pan: number };
 };

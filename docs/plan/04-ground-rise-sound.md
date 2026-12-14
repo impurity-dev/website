@@ -1,5 +1,5 @@
 ---
-status: todo
+status: reviewing
 priority: 4
 summary: Sound and spray as a solved way rises out of the water.
 feature: features/city.md
@@ -25,10 +25,13 @@ and felt: rushing water, stone grinding, spray.
 
 ## Tasks
 
-- [ ] `terrain.ts`: pure `riseEvents(prev, next)` returning crossings; unit test (throttle, distance).
-- [ ] Publish `city.rose` through the city's bus messages (`realm/messages.ts`).
-- [ ] Sound voice in `kit/audio` and spray scaling in `spray.ts`; level and gain tests.
-- [ ] Update `features/city.md`.
+- [x] `terrain.ts`: pure `riseEvents` returning the nearest crossing, `RiseThrottle` (4 a second); unit tests.
+- [x] Publish `city.rose` through the city's bus messages (`realm/messages.ts`); `entry.ts` adds the pan.
+- [x] Sound voice (`kit/audio/rise.ts`) and ground spray (`spray.ts` `splash`); level and pan tests.
+- [x] Three owners of colour (owner, 2026-12-14): `OUR_LIGHT`, `LAMP`, `BONE` in `chunks/palette.wgsl`;
+      world's warm whites became lamp-light, ours is the only warm white, the Watcher's reds read
+      `CRIMSON`/`BLOOD`; `palette.test.ts` keeps the owners apart.
+- [x] Update `features/city.md`, `rendering.md`, `sound-and-mood.md`, `opening.md`.
 
 ## Verify
 
@@ -37,4 +40,16 @@ and felt: rushing water, stone grinding, spray.
 
 ## Review
 
-Filled in when the work reaches `reviewing`.
+**What changed.** When a solved way rises out of the water you now hear stone grinding low and a
+splash, louder the closer it is and on the side it comes from, and spray is thrown where it
+breaks the surface (none if you asked for less motion, none for a way already risen). The city also
+has three colours with one owner each: what we make is the one clean warm white, the brightest
+light; the world is steel, rust, brick and dim orange lamps (its former warm whites are now
+lamp-light); the Watcher is crimson, blood and ember, with bone for its teeth. A test keeps them
+apart.
+
+**Look at (build with `ADMIN=true`; ☰ menu → State map → City journey → `causeway`; for the
+Watcher's red, City waypoints → `tower`):** a way rising beside a street (white ground against orange lamps), a tendril
+(red), and the spray colour. **Listen:** walk a solved way, near and far. Captures not yet taken.
+
+- [ ] Sign-off

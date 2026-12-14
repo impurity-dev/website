@@ -2,6 +2,7 @@
 export { DEFAULT_VOLUME, SoundEngine, sound } from './engine';
 export { soundMood } from './mood';
 export type { Effect } from './synth';
+export { riseBearing } from './rise';
 export { departCues, rideCues, type RideMoments } from './train';
 export { warpCues, type Cue, type Direction, type Moments } from './warp';
 export { STEPS_PER_BAR, stepEvents, type Scene } from './groove';

@@ -159,3 +159,46 @@ export const lengthOfWay = (id: string) => {
 	const w = WAYS.find((x) => x.id === id);
 	return (route(w!.from, w!.to) ?? []).reduce((n, l) => n + lengthOfLeg(l), 0);
 };
+
+/** Ground that rises is heard and sprayed only within this many units of the visitor. */
+export const RISE_HEARD = { range: 60, perSecond: 4, threshold: 0.5, arrival: 0.5 } as const;
+
+/** A stretch of a way has come up out of the water: how far from the visitor, and how far up (0 to 1). */
+export type Rose = { way: string; distance: number; rise: number; at: [number, number] };
+
+/**
+ * The tiles of a way that crossed `RISE_HEARD.threshold` going up between two frames, as the one
+ * nearest the visitor (or none). Pure. If more than `RISE_HEARD.arrival` of the way crossed at
+ * once it was already risen on arrival, or put there whole, and makes no sound.
+ */
+export const riseEvents = (
+	way: string,
+	tiles: readonly Tile[],
+	prev: Float32Array,
+	next: Float32Array,
+	visitor: Vec3Tuple
+): Rose | undefined => {
+	let crossed = 0;
+	let best: Rose | undefined;
+	for (let i = 0; i < tiles.length; i++) {
+		if (!(prev[i] < RISE_HEARD.threshold && next[i] >= RISE_HEARD.threshold)) continue;
+		crossed++;
+		const [x, , z] = tiles[i].cell.at;
+		const distance = Math.hypot(x - visitor[0], z - visitor[2]);
+		if (!best || distance < best.distance) best = { way, distance, rise: next[i], at: [x, z] };
+	}
+	if (crossed > tiles.length * RISE_HEARD.arrival) return undefined;
+	return best && best.distance <= RISE_HEARD.range ? best : undefined;
+};
+
+/** Lets at most `RISE_HEARD.perSecond` crossings through each second. */
+export class RiseThrottle {
+	private wait = 0;
+	/** Time passes; whether a crossing may be told now. */
+	allow = (dt: number, crossing: boolean) => {
+		this.wait = Math.max(0, this.wait - dt);
+		if (!crossing || this.wait > 0) return false;
+		this.wait = 1 / RISE_HEARD.perSecond;
+		return true;
+	};
+}

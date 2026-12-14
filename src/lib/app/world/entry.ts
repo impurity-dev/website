@@ -27,6 +27,7 @@ import { applyTheme, type Realm } from '#lib/engine/scene/realm';
 import { createSafehouseRealm } from '#lib/visit/later/world';
 import { ArcadeSet } from '#lib/visit/arcade/world';
 import { bearing, towards } from '#lib/engine/cameras/head';
+import { riseBearing } from '#lib/kit/audio';
 import { worldToScreen } from '#lib/engine/scene/framing';
 import { glanceAt, GLANCE_BACK, MOMENT_HELD, POUNCE_HELD } from './glance';
 import { easeFov, fovFor } from './rush';
@@ -570,6 +571,7 @@ export class EntryController extends Controller {
 		if (this.rendering?.setCalm(this.current.calm?.() ?? 0, delta, prefersLessMotion()))
 			this.events.emit('world.lightning', {});
 		this.hearTrains();
+		this.hearGround();
 		if (this.current === this.hub && this.street?.lurking(delta))
 			this.events.emit('city.lurked', {});
 		if (snapshot) this.current.watch?.(snapshot, delta);
@@ -595,6 +597,21 @@ export class EntryController extends Controller {
 		if (passBegins(this.trainWas, now))
 			this.events.emit('city.trainPassed', { from: -Math.sign(now!) });
 		this.trainWas = now;
+	};
+
+	/** Ground coming up out of the water, told with the side it is on. */
+	private hearGround = () => {
+		if (this.current !== this.hub || !this.camera) return;
+		for (const rose of this.hub?.rose?.() ?? []) {
+			const { yaw } = bearing(this.camera.pose());
+			const pan = riseBearing([avatar.at[0], avatar.at[2]], yaw, rose.at);
+			this.events.emit('city.rose', {
+				way: rose.way,
+				distance: rose.distance,
+				rise: rose.rise,
+				pan
+			});
+		}
 	};
 
 	/** One frame of your own arms, and where that puts the deck's screen. */

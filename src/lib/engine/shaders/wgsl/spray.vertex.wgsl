@@ -21,7 +21,8 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     let age = life * period;
     let launch = oceanSurface(emitter.xz, time - age);
     // only crashing crests throw spray
-    let energy = smoothstep(1.6, 4.2, launch.x);
+    // ground coming up throws spray whatever the sea is doing (`ground`: 1 for that pool, 0 for the sea's)
+    let energy = max(smoothstep(1.6, 4.2, launch.x), shaderUniforms.ground);
 
     let upSpeed = (5.0 + seed * 9.0) * energy;
     let outSpeed = 0.8 + lane * 3.2;
@@ -39,7 +40,7 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     out.vWorldPos = worldPos.xyz;
     out.vNormal = input.normal;
     out.vFogDistance = (shaderSystem.view * worldPos).z;
-    out.vData = vec4<f32>(energy, life, seed, 0.0);
+    out.vData = vec4<f32>(energy, life, seed, shaderUniforms.ground);
     out.position = shaderSystem.viewProjection * worldPos;
     return out;
 }
