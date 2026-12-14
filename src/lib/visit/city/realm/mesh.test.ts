@@ -1,7 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { hops, LANDMARKS, LINKS, mesh, route } from './nav';
 
 describe('the city’s mesh', () => {
+	// the mesh is built once and shared: its cost is not a test's
+	beforeAll(() => {
+		mesh();
+	});
+
 	it(
 		'has a hop each way for every link, between landmarks that exist',
 		{ tags: ['integration'] },

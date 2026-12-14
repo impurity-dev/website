@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { inPassage, inRow, PASSAGES, shotengaiRoof, SHOTENGAI } from './quarter';
 import { RUNS } from './chase';
 import { streetPoint } from './layout';
@@ -30,6 +30,11 @@ const shaders = { get: () => ({ vertex: '', fragment: '' }) } as unknown as Shad
 
 import { PACK } from './pack';
 import { standAt } from './stands';
+
+// the street's cubes are built once and shared: that cost is not a test's
+beforeAll(async () => {
+	await StreetSet.create({ scene: createFakeScene() as never, shaders });
+});
 
 describe('the street as it is drawn', () => {
 	it(

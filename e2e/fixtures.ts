@@ -48,7 +48,20 @@ export class Visit {
 	}
 }
 
+/** Console errors a machine without WebGPU is allowed to make: the world gives up and says so. */
+const EXPECTED = /webgpu|navigator\.gpu|gpu adapter|requestadapter|failed to load resource/i;
+
 export const test = base.extend<{ visit: Visit }>({
-	visit: async ({ page }, use) => use(new Visit(page))
+	// a spec fails on any uncaught exception or console error the page makes, not only on what it asserts
+	visit: async ({ page }, use) => {
+		const errors: string[] = [];
+		page.on('pageerror', (error) => errors.push(`uncaught: ${error.message}`));
+		page.on('console', (message) => {
+			if (message.type() === 'error' && !EXPECTED.test(message.text()))
+				errors.push(`console.error: ${message.text()}`);
+		});
+		await use(new Visit(page));
+		expect(errors, 'errors the page made').toEqual([]);
+	}
 });
 export { expect };

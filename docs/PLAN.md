@@ -68,7 +68,7 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
-| 20 | [Playwright](plan/20-playwright.md) | 8/10 | - | Playwright: jump specs through the state machine, and a full playthrough; unit/integration split. |
+| 20 | [Playwright](plan/20-playwright.md) | 8/11 | - | Playwright: jump specs through the state machine, and a full playthrough; unit/integration split. |
 
 ### Reviewing (owner signs off) (1)
 

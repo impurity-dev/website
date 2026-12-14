@@ -634,7 +634,8 @@
 					{/each}
 				</span>
 			</h4>
-			<div class="scroll">
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<div class="scroll" role="region" tabindex="0" aria-label="partitions of {tableRegion}">
 				<table>
 					<thead>
 						<tr>

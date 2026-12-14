@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { lengthOfLeg, pointAt } from '#lib/kit/waypoints';
 import { allPodCells } from './pods';
 import { portalCells } from './portals';
@@ -9,6 +9,7 @@ import {
 	findLandmark,
 	LANDMARKS,
 	landmarkNames,
+	mesh,
 	onFoot,
 	plazaOf,
 	route,
@@ -22,6 +23,12 @@ import { BUILDINGS } from '#lib/sims/topology';
 import { placeOf } from './plan';
 
 describe('where you can go', () => {
+	// the mesh and its first route are built once and shared: that cost is not a test's
+	beforeAll(() => {
+		mesh();
+		route('plaza:harbour', 'door:about');
+	});
+
 	it('knows a ward, a door and its building by name, however it is typed', () => {
 		expect(findLandmark('edge')?.id).toBe('plaza:edge');
 		expect(findLandmark('Service Row')?.id).toBe('plaza:service-row');

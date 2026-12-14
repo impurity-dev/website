@@ -1,6 +1,6 @@
 import { WARP_IN } from '#lib/engine/scene/transition';
 import { BUILD_SECONDS } from '#lib/engine/effects/build';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeScene } from '#lib/test/lite-mock';
 import { HUB_ID } from '#lib/content/locations';
 import { EventBus } from '#lib/core/messaging/bus';
@@ -139,6 +139,23 @@ describe('EntryController (world)', () => {
 			watch: () => snapshot
 		});
 		await controller.onEnter();
+	});
+
+	// the world's code loads on the first entry and is shared: that cost is not a test's
+	beforeAll(async () => {
+		const warm = new EntryController({
+			scene: createFakeScene(),
+			canvas,
+			shaders: new ShaderManager(),
+			events: new EventBus<Events>(),
+			onCover: vi.fn<CoverListener>(),
+			onIntro: vi.fn<IntroListener>(),
+			watch: () => undefined
+		});
+		await warm.onEnter();
+		await warm.onExit();
+		realms.clear();
+		pointers.clear();
 	});
 
 	/** Run the update loop for `seconds` in small steps. */

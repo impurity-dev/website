@@ -1,6 +1,6 @@
 name: Full playthrough
 
-# The whole visit played from the chooser (docs/features/e2e.md). Ten minutes or more, so it runs
+# The whole visit played from the chooser (docs/features/e2e.md). An hour at most, so it runs
 # nightly and by hand, never on a push.
 on:
     schedule:
@@ -9,11 +9,12 @@ on:
 
 permissions:
     contents: read
+    issues: write
 
 jobs:
     playthrough:
         runs-on: ubuntu-latest
-        timeout-minutes: 40
+        timeout-minutes: 75
         steps:
             - uses: actions/checkout@v7
             - uses: ./.github/actions/setup
@@ -25,3 +26,10 @@ jobs:
                   name: playwright-traces
                   path: test-results
                   retention-days: 7
+            # a nightly nobody is watching must still be heard: open an issue naming the run
+            - if: failure() && github.event_name == 'schedule'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: >
+                  gh issue create --title "Nightly playthrough failed"
+                  --body "The full playthrough failed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

@@ -1,0 +1,31 @@
+name: Security
+
+# Weekly and on demand: dependencies with known holes, and CodeQL over the code.
+on:
+    schedule:
+        - cron: '41 4 * * 1'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    audit:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+            - uses: ./.github/actions/setup
+            # what ships: dev tools are not the site
+            - run: pnpm audit --prod --audit-level=high
+
+    codeql:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            security-events: write
+        steps:
+            - uses: actions/checkout@v7
+            - uses: github/codeql-action/init@v4
+              with:
+                  languages: javascript-typescript
+            - uses: github/codeql-action/analyze@v4

@@ -34,6 +34,16 @@ flowchart LR
 - Tests cost their first load: the first untagged test of a file may pay for building the world's
   code (about 3 s in `set.test.ts`). Do not tag it for that.
 
+## Guards (scripts)
+
+| Script                    | Fails when                                                                                                                         | Where      |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `scripts/slow-tests.mjs`  | an untagged unit test takes over 2.5 s (`pnpm check:slow report.json`)                                                             | CI `unit`  |
+| `scripts/check-build.mjs` | the build holds the test hook, `/resume` loads over 200 KB gzipped of JS, or holds an email, phone or address (`pnpm check:build`) | CI `build` |
+| `content/leaks.test.ts`   | any content JSON holds an email, phone number or address                                                                           | Unit       |
+
+Weekly: `security.yml` (`pnpm audit --prod`, CodeQL) and Dependabot (`.github/dependabot.yml`).
+
 ## CI (`.github/workflows/build.yml`)
 
 - `check` (svelte-check, whole-repo lint, plans), `unit`, `integration`, `e2e` and `build` are

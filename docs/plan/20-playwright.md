@@ -31,6 +31,12 @@ Not built: screenshots, other browsers, mobile size, walking the city's puzzle c
       `e2e-full.yml` nightly.
 - [x] Pre-commit hook lints staged files only; the whole-repo lint is CI's.
 - [x] Docs: `features/e2e.md`, `features/testing.md`, `docs/README.md`, `AGENTS.md`.
+- [ ] Hardening (owner, 2026-12-14: do all): page errors fail specs; axe on `/` and `/resume`; the
+      no email, phone or address rule as a test (`content/leaks.ts`); `mobile` project at 390x780;
+      `scripts/check-build.mjs` (no hook in the build, `/resume` size); `scripts/slow-tests.mjs` in
+      the `unit` job; `smoke` project run after deploy; weekly `security.yml` and Dependabot; the
+      nightly opens an issue on failure. Left out on purpose: coverage thresholds, visual
+      regression, Lighthouse.
 - [ ] Whole playthrough run once end to end from `/` (opening, sections, Blackout) and timed.
 - [ ] `pnpm test:integration` green and its times looked at.
 

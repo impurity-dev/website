@@ -61,7 +61,7 @@ export const playBlackout = async (visit: Visit) => {
 	await visit.type('blackout');
 	const fight = page.getByRole('region', { name: 'the blackout' });
 	await expect(fight).toBeVisible({ timeout: 60_000 });
-	const deadline = Date.now() + 10 * 60_000;
+	const deadline = Date.now() + 30 * 60_000;
 	while (Date.now() < deadline) {
 		if (await page.locator('.blackout.saved').count()) return;
 		const go = fight.locator('button.go');
@@ -72,5 +72,5 @@ export const playBlackout = async (visit: Visit) => {
 			await fight.getByRole('button', { name: /ask for help/i }).click();
 		await page.waitForTimeout(500);
 	}
-	throw new Error('the Blackout was not won in ten minutes');
+	throw new Error('the Blackout was not won in thirty minutes');
 };

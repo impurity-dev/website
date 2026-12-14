@@ -36,6 +36,16 @@ story:arcade`) and on terminal text, never on pixels: there is no WebGPU in CI, 
 - **Blackout:** `blackout`, then `button.go`, the crew's hinted choice, or "ask for help"
   (the Line, held once every reward is taken) until `.blackout.saved`. About 10 minutes.
 
+## Guards the specs carry
+
+- **Page errors fail a spec:** `fixtures.ts` collects `pageerror` and `console.error` (except what a
+  machine with no WebGPU says: `EXPECTED`) and asserts none after the test.
+- `a11y.spec.ts`: axe on `/` and `/resume`, no serious or critical violation.
+- `resume.spec.ts` and `content/leaks.test.ts` share `content/leaks.ts`: no email, phone or address.
+- The `mobile` project runs the jump specs at 390x780 with touch (not `destinations`).
+- The `smoke` project (`e2e/smoke`) runs against a deployed site: `E2E_BASE_URL=https://… pnpm e2e:smoke`.
+  `deploy.yml` runs it after each deploy, so a wrong `BASE_PATH` is caught.
+
 ## Commands and CI
 
 | Command         | Runs                       | Where                               |
@@ -45,6 +55,7 @@ story:arcade`) and on terminal text, never on pixels: there is no WebGPU in CI, 
 | `pnpm e2e:ui`   | Playwright's UI            | Locally                             |
 
 - First time: `pnpm exec playwright install chromium`. Launch args include `--mute-audio`.
+- A failed nightly opens an issue (`e2e-full.yml`).
 - Traces are kept on failure (`test-results/`, ignored); delete them once read.
 
 ## Gotchas

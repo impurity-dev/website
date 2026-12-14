@@ -34,7 +34,9 @@ jobs:
         steps:
             - uses: actions/checkout@v7
             - uses: ./.github/actions/setup
-            - run: pnpm test
+            - run: pnpm test --reporter=default --reporter=json --outputFile.json=unit.json
+            # a unit test over 2.5 s belongs under `integration` (docs/features/testing.md)
+            - run: pnpm check:slow unit.json
 
     # sweeps and long simulations (`{ tags: ['integration'] }`)
     integration:
@@ -74,6 +76,8 @@ jobs:
             - run: pnpm build
               env:
                   BASE_PATH: ${{ steps.pages.outputs.base_path }}
+            # no test hook in the site, /resume stays light and holds no email, phone or address
+            - run: pnpm check:build
             - if: inputs.publish
               uses: actions/upload-pages-artifact@v5
               with:

@@ -217,9 +217,13 @@
 		>
 	</button>
 
-	<!-- OUTPUT (ONLY SCROLL AREA) -->
+	<!-- OUTPUT (ONLY SCROLL AREA): focusable, so a keyboard can scroll it -->
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div
 		id="terminal-output"
+		role="log"
+		tabindex="0"
+		aria-label="terminal output"
 		bind:this={container}
 		class="output min-h-0 space-y-1 overflow-y-auto px-3"
 		class:collapsed={!open}

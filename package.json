@@ -21,8 +21,11 @@
 		"test": "vitest --run --tags-filter='!integration'",
 		"test:changed": "vitest --run --changed --tags-filter='!integration'",
 		"test:integration": "vitest --run --tags-filter=integration",
+		"check:build": "node scripts/check-build.mjs",
+		"check:slow": "node scripts/slow-tests.mjs",
 		"verify": "pnpm format && pnpm lint && pnpm check && pnpm plans:check && pnpm test && pnpm test:integration && pnpm e2e",
-		"e2e": "playwright test --project fast",
+		"e2e": "playwright test --project fast --project mobile",
+		"e2e:smoke": "playwright test --project smoke",
 		"e2e:full": "playwright test --project full",
 		"e2e:ui": "playwright test --ui"
 	},
@@ -37,6 +40,7 @@
 		"*": "prettier --write --ignore-unknown"
 	},
 	"devDependencies": {
+		"@axe-core/playwright": "^4.14.1",
 		"@eslint/compat": "^2.1.0",
 		"@eslint/js": "^10.0.1",
 		"@playwright/test": "^1.66.0",

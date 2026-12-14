@@ -81,7 +81,7 @@
 				role="button"
 				tabindex="0"
 				aria-pressed={selected === entity}
-				aria-label="{entity}: {statuses[entity]}, {alerts[entity] ?? 0} alerts"
+				aria-label="{entity} {alerts[entity] ?? 0} alerts, {statuses[entity]}"
 				onclick={() => onselect(entity)}
 				onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onselect(entity)}
 			>
@@ -97,7 +97,8 @@
 					class:selected={selected === entity}
 					style:--health={COLOUR[statuses[entity]]}
 				/>
-				<text {x} y={y + 24}>{entity}</text>
+				<!-- the space ends the name for a reader of the page's text: "gateway" then "5", not "gateway5" -->
+				<text {x} y={y + 24}>{entity + ' '}</text>
 				{#if alerts[entity]}
 					<text x={x + 12} y={y - 8} class="count">{alerts[entity]}</text>
 				{/if}
