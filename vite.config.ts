@@ -8,7 +8,11 @@ import adapter from '@sveltejs/adapter-static';
 
 export default defineConfig(({ mode }) => ({
 	// the admin map (`core/admin.ts`): only where `ADMIN=true` is set
-	define: { __ADMIN__: JSON.stringify(loadEnv(mode, process.cwd(), '').ADMIN === 'true') },
+	define: {
+		__ADMIN__: JSON.stringify(loadEnv(mode, process.cwd(), '').ADMIN === 'true'),
+		// browser tests reach the experience through the page (`core/e2e.ts`)
+		__E2E__: JSON.stringify(loadEnv(mode, process.cwd(), '').E2E === 'true')
+	},
 	plugins: [
 		tailwindcss(),
 		// SvelteKit 3 reads its config here, not from `svelte.config.js`
@@ -36,6 +40,17 @@ export default defineConfig(({ mode }) => ({
 	},
 	test: {
 		expect: { requireAssertions: true },
+		// A unit test is short. One that sweeps whole maps, many seeds or minutes of a simulated
+		// city is tagged `integration` (`{ tags: ['integration'] }`) and runs under
+		// `pnpm test:integration`, not `pnpm test` (docs/features/testing.md).
+		tags: [
+			{
+				name: 'integration',
+				description:
+					'Sweeps or long simulations: out of `pnpm test`, in `pnpm test:integration`',
+				timeout: 120_000
+			}
+		],
 		clearMocks: true,
 		unstubGlobals: true,
 		unstubEnvs: true,
@@ -54,7 +69,9 @@ export default defineConfig(({ mode }) => ({
 					name: 'server',
 					environment: 'node',
 					// the city's whole-map route finding is the first thing many tests ask for
-					testTimeout: 20_000,
+					testTimeout: 10_000,
+					// the first test of a file may be the one that loads the world's code
+					hookTimeout: 30_000,
 					include: ['src/**/*.{test,spec}.{js,ts}'],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
 				}

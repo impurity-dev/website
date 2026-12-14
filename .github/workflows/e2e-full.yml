@@ -1,0 +1,27 @@
+name: Full playthrough
+
+# The whole visit played from the chooser (docs/features/e2e.md). Ten minutes or more, so it runs
+# nightly and by hand, never on a push.
+on:
+    schedule:
+        - cron: '17 3 * * *'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    playthrough:
+        runs-on: ubuntu-latest
+        timeout-minutes: 40
+        steps:
+            - uses: actions/checkout@v7
+            - uses: ./.github/actions/setup
+            - run: pnpm exec playwright install --with-deps chromium
+            - run: pnpm e2e:full
+            - if: failure()
+              uses: actions/upload-artifact@v5
+              with:
+                  name: playwright-traces
+                  path: test-results
+                  retention-days: 7

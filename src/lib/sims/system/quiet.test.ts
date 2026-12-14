@@ -3,7 +3,7 @@ import { disagreements } from './audit';
 import { City } from './city';
 
 describe('forty quiet minutes', () => {
-	it('raise no alert at all, and every copy agrees at the end', () => {
+	it('raise no alert at all, and every copy agrees at the end', { tags: ['integration'] }, () => {
 		const city = new City(21);
 		const seen = new Set<string>();
 		for (let tenSeconds = 0; tenSeconds < 240; tenSeconds++) {
@@ -19,5 +19,5 @@ describe('forty quiet minutes', () => {
 		expect(
 			disagreements(city, [...city.of('graph'), ...city.of('search'), ...city.of('mirror')])
 		).toEqual([]);
-	}, 240_000);
+	});
 });

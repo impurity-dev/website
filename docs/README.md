@@ -32,6 +32,8 @@
 | [rendering](features/rendering.md)           | Babylon Lite, realms, lattice, shaders     |
 | [sound-and-mood](features/sound-and-mood.md) | Music, the visit's mood, the world's turn  |
 | [storybook](features/storybook.md)           | Every screen and one 3D part alone, live   |
+| [testing](features/testing.md)               | Unit vs integration tests, CI jobs         |
+| [e2e](features/e2e.md)                       | Playwright: jump specs and the playthrough |
 
 Where each thing is written:
 

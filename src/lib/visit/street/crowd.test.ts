@@ -132,7 +132,7 @@ describe('the crowd', () => {
 		expect(nearest).toBeGreaterThan(4.6);
 	});
 
-	it('walks through nothing that is built', () => {
+	it('walks through nothing that is built', { tags: ['integration'] }, () => {
 		const solid = new Map<string, Block[]>();
 		for (const b of streetBlocks()) {
 			if (

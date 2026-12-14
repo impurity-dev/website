@@ -15,21 +15,57 @@ permissions:
     contents: read
     pages: read
 
+# Each job is its own runner, so they run side by side: the run takes as long as the slowest.
+# A called run (deploy.yml) passes only if every job here passes.
 jobs:
+    # whole-repo sweeps: the pre-commit hook lints only what is staged
+    check:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+            - uses: ./.github/actions/setup
+            - run: pnpm check
+            - run: pnpm lint
+            - run: pnpm plans:check
+
+    # short tests: what the pre-commit hook runs
+    unit:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+            - uses: ./.github/actions/setup
+            - run: pnpm test
+
+    # sweeps and long simulations (`{ tags: ['integration'] }`)
+    integration:
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@v7
+            - uses: ./.github/actions/setup
+            - run: pnpm test:integration
+
+    # the browser jump specs against a test build (docs/features/e2e.md)
+    e2e:
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v7
+            - uses: ./.github/actions/setup
+            - run: pnpm exec playwright install --with-deps chromium
+            - run: pnpm e2e
+            - if: failure()
+              uses: actions/upload-artifact@v5
+              with:
+                  name: playwright-traces
+                  path: test-results
+                  retention-days: 7
+
     build:
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v7
-            # the pnpm version comes from package.json's packageManager
-            - uses: pnpm/action-setup@v6
-            - uses: actions/setup-node@v7
-              with:
-                  node-version: 26
-                  cache: pnpm
-            - run: pnpm install --frozen-lockfile
-            - run: pnpm check
-            - run: pnpm lint
-            - run: pnpm test
+            - uses: ./.github/actions/setup
             - run: pnpm build-storybook
             # says where the site will live: /<repo> for a project site, empty for a custom domain
             - id: pages

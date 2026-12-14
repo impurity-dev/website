@@ -61,15 +61,19 @@ describe('what the opening does to the street', () => {
 		}
 	});
 
-	it('builds a camera over the arcade’s doors with a lens each way', () => {
-		const blocks = streetBlocks();
-		const away = blocks.filter((b) => b.material === Material.LensAway);
-		const toward = blocks.filter((b) => b.material === Material.LensToward);
-		expect(away.length).toBeGreaterThan(0);
-		expect(toward.length).toBe(away.length);
-		// the lens that turns to you faces down the street; the other across it
-		for (const b of toward) expect(b.at[2]).toBeLessThan(DOME.s);
-		for (const b of away) expect(b.at[0]).toBeLessThan(DOME.u);
-		expect(DOME.y).toBeGreaterThan(ARCADE.door.high);
-	});
+	it(
+		'builds a camera over the arcade’s doors with a lens each way',
+		{ tags: ['integration'] },
+		() => {
+			const blocks = streetBlocks();
+			const away = blocks.filter((b) => b.material === Material.LensAway);
+			const toward = blocks.filter((b) => b.material === Material.LensToward);
+			expect(away.length).toBeGreaterThan(0);
+			expect(toward.length).toBe(away.length);
+			// the lens that turns to you faces down the street; the other across it
+			for (const b of toward) expect(b.at[2]).toBeLessThan(DOME.s);
+			for (const b of away) expect(b.at[0]).toBeLessThan(DOME.u);
+			expect(DOME.y).toBeGreaterThan(ARCADE.door.high);
+		}
+	);
 });

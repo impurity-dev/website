@@ -25,23 +25,27 @@ describe('the picture', () => {
 		expect(nodeAt(2, 2, 900, 600)).toBeUndefined();
 	});
 
-	it('only ever sends traffic between nodes that have a line drawn between them', () => {
-		const strays = new Set<string>();
-		let seen = 0;
-		for (const [i, scenario] of SCENARIOS.entries()) {
-			const pipeline = new Pipeline(i + 1);
-			pipeline.run(5000);
-			const playing = new ScenarioRun(scenario, pipeline);
-			for (let t = 0; t < 20_000; t += 60) {
-				pipeline.run(60);
-				playing.tick();
-				for (const p of pipeline.packets) {
-					seen++;
-					if (!WIRES.has(wireKey(p.from, p.to))) strays.add(`${p.from} -> ${p.to}`);
+	it(
+		'only ever sends traffic between nodes that have a line drawn between them',
+		{ tags: ['integration'] },
+		() => {
+			const strays = new Set<string>();
+			let seen = 0;
+			for (const [i, scenario] of SCENARIOS.entries()) {
+				const pipeline = new Pipeline(i + 1);
+				pipeline.run(5000);
+				const playing = new ScenarioRun(scenario, pipeline);
+				for (let t = 0; t < 20_000; t += 60) {
+					pipeline.run(60);
+					playing.tick();
+					for (const p of pipeline.packets) {
+						seen++;
+						if (!WIRES.has(wireKey(p.from, p.to))) strays.add(`${p.from} -> ${p.to}`);
+					}
 				}
 			}
+			expect(seen).toBeGreaterThan(10_000);
+			expect([...strays]).toEqual([]);
 		}
-		expect(seen).toBeGreaterThan(10_000);
-		expect([...strays]).toEqual([]);
-	});
+	);
 });

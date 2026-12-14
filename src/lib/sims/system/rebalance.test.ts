@@ -60,21 +60,25 @@ describe('moving a slot to another shard', () => {
 		expect(problems(city)).toEqual([]);
 	});
 
-	it('keeps serving the whole time: callers are sent on, and nothing acknowledged is lost', () => {
-		const city = new City(5);
-		city.run(15_000);
-		const failedBefore = city.env.metrics.failed;
-		const servedBefore = city.env.metrics.served;
-		city.moveSlot(slot, to);
-		settle(city);
-		city.run(10_000);
-		expect(city.env.metrics.served - servedBefore).toBeGreaterThan(150);
-		expect(city.env.metrics.failed - failedBefore).toBeLessThan(
-			(city.env.metrics.served - servedBefore) * 0.02
-		);
-		quiesce(city);
-		expect(problems(city)).toEqual([]);
-	});
+	it(
+		'keeps serving the whole time: callers are sent on, and nothing acknowledged is lost',
+		{ tags: ['integration'] },
+		() => {
+			const city = new City(5);
+			city.run(15_000);
+			const failedBefore = city.env.metrics.failed;
+			const servedBefore = city.env.metrics.served;
+			city.moveSlot(slot, to);
+			settle(city);
+			city.run(10_000);
+			expect(city.env.metrics.served - servedBefore).toBeGreaterThan(150);
+			expect(city.env.metrics.failed - failedBefore).toBeLessThan(
+				(city.env.metrics.served - servedBefore) * 0.02
+			);
+			quiesce(city);
+			expect(problems(city)).toEqual([]);
+		}
+	);
 
 	it('answers a caller who comes to the old shard with where it went', () => {
 		const city = new City(5);
@@ -147,17 +151,21 @@ describe('moving a slot to another shard', () => {
 		expect(city.moveSlot(slot, to)).toMatchObject({ ok: false });
 	});
 
-	it('goes on when the old shard loses its leader in the middle, and loses nothing', () => {
-		const city = new City(8);
-		city.run(15_000);
-		city.moveSlot(slot, to);
-		city.run(400);
-		city.world.kill(leaderOf(city, from)!.self);
-		settle(city);
-		expect(city.slotOwners()[slot]).toEqual([to]);
-		quiesce(city, 60_000);
-		expect(problems(city)).toEqual([]);
-	});
+	it(
+		'goes on when the old shard loses its leader in the middle, and loses nothing',
+		{ tags: ['integration'] },
+		() => {
+			const city = new City(8);
+			city.run(15_000);
+			city.moveSlot(slot, to);
+			city.run(400);
+			city.world.kill(leaderOf(city, from)!.self);
+			settle(city);
+			expect(city.slotOwners()[slot]).toEqual([to]);
+			quiesce(city, 60_000);
+			expect(problems(city)).toEqual([]);
+		}
+	);
 
 	it('goes on when the new shard loses its leader in the middle', () => {
 		const city = new City(9);
@@ -203,11 +211,11 @@ describe('evening out', () => {
 		expect(city.controlView()!.slots.even).toBe(false);
 		quiesce(city);
 		expect(problems(city)).toEqual([]);
-	}, 120_000);
+	});
 });
 
 describe('moves under random faults', () => {
-	it('never break a promise, whatever the seed', () => {
+	it('never break a promise, whatever the seed', { tags: ['integration'] }, () => {
 		for (let seed = 1; seed <= 8; seed++) {
 			const city = new City(seed * 41);
 			const chance = seeded(seed * 313);
@@ -236,5 +244,5 @@ describe('moves under random faults', () => {
 				`seed ${seed}`
 			).toEqual([]);
 		}
-	}, 300_000);
+	});
 });

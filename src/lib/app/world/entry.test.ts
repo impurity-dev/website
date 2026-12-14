@@ -159,25 +159,35 @@ describe('EntryController (world)', () => {
 		pointer('pointerup');
 	};
 
-	it('opens the door being typed, and lets go when the typing stops', () => {
-		controller.aim({ to: 'skills', strength: 0.5 });
-		run(0.1);
-		expect(realm('hub').aim).toHaveBeenLastCalledWith({ to: 'skills', strength: 0.5 });
-		controller.aim({ to: undefined, strength: 0 });
-		run(0.1);
-		expect(realm('hub').aim).toHaveBeenLastCalledWith(undefined);
-	});
+	it(
+		'opens the door being typed, and lets go when the typing stops',
+		{ tags: ['integration'] },
+		() => {
+			controller.aim({ to: 'skills', strength: 0.5 });
+			run(0.1);
+			expect(realm('hub').aim).toHaveBeenLastCalledWith({ to: 'skills', strength: 0.5 });
+			controller.aim({ to: undefined, strength: 0 });
+			run(0.1);
+			expect(realm('hub').aim).toHaveBeenLastCalledWith(undefined);
+		}
+	);
 
-	it('puts the door under the mouse ahead of the one being typed', () => {
-		realm('hub').pick.mockReturnValue('about');
-		controller.aim({ to: 'skills', strength: 1 });
-		pointer('pointermove');
-		run(0.1);
-		expect(realm('hub').aim).toHaveBeenLastCalledWith(expect.objectContaining({ to: 'about' }));
-		expect(canvas.style.cursor).toBe('pointer');
-	});
+	it(
+		'puts the door under the mouse ahead of the one being typed',
+		{ tags: ['integration'] },
+		() => {
+			realm('hub').pick.mockReturnValue('about');
+			controller.aim({ to: 'skills', strength: 1 });
+			pointer('pointermove');
+			run(0.1);
+			expect(realm('hub').aim).toHaveBeenLastCalledWith(
+				expect.objectContaining({ to: 'about' })
+			);
+			expect(canvas.style.cursor).toBe('pointer');
+		}
+	);
 
-	it('asks the terminal to travel when a door is clicked', () => {
+	it('asks the terminal to travel when a door is clicked', { tags: ['integration'] }, () => {
 		const pick = vi.fn();
 		bus.on('world.picked', pick);
 		click();
@@ -187,77 +197,90 @@ describe('EntryController (world)', () => {
 		expect(pick).toHaveBeenCalledWith({ to: 'about' });
 	});
 
-	it('takes no clicks during a jump, away from the hub or during the arrival', () => {
-		const pick = vi.fn();
-		bus.on('world.picked', pick);
-		realm('hub').pick.mockReturnValue('about');
-		controller.goTo({ from: HUB_ID, to: 'skills' });
-		click();
-		run(TRANSITION_DURATION + 0.1);
-		click();
-		controller.goTo({ from: 'skills', to: HUB_ID });
-		run(TRANSITION_DURATION + 0.1);
-		controller.playIntro();
-		pointer('pointerdown');
-		// the same tap skips the arrival before it is released
-		controller.skipIntro();
-		pointer('pointerup');
-		expect(pick).not.toHaveBeenCalled();
-	});
+	it(
+		'takes no clicks during a jump, away from the hub or during the arrival',
+		{ tags: ['integration'] },
+		() => {
+			const pick = vi.fn();
+			bus.on('world.picked', pick);
+			realm('hub').pick.mockReturnValue('about');
+			controller.goTo({ from: HUB_ID, to: 'skills' });
+			click();
+			run(TRANSITION_DURATION + 0.1);
+			click();
+			controller.goTo({ from: 'skills', to: HUB_ID });
+			run(TRANSITION_DURATION + 0.1);
+			controller.playIntro();
+			pointer('pointerdown');
+			// the same tap skips the arrival before it is released
+			controller.skipIntro();
+			pointer('pointerup');
+			expect(pick).not.toHaveBeenCalled();
+		}
+	);
 
-	it('walks through a door between realms that can come undone: it unmakes the old, remakes the new', () => {
-		const [hub, about] = [realm('hub'), realm('about')];
-		Object.assign(hub, { chaos: vi.fn() });
-		Object.assign(about, { chaos: vi.fn() });
-		const arrived = vi.fn();
-		bus.on('world.arrived', arrived);
-		controller.goTo({ from: HUB_ID, to: 'about' });
-		run(TRIP.emptied - 0.1);
-		expect(hub.setActive).not.toHaveBeenCalledWith(false);
-		run(0.3);
-		// the world is gone: the realm is put away, and the next is not yet shown
-		expect(hub.setActive).toHaveBeenCalledWith(false);
-		expect(about.setActive).not.toHaveBeenCalledWith(true);
-		run(TRIP.cut - TRIP.emptied);
-		expect(about.setActive).toHaveBeenCalledWith(true);
-		run(0.2);
-		// the trip is not over yet: a door takes its time
-		expect(arrived).not.toHaveBeenCalled();
-		run(durationOf(PORTAL_TIMING));
-		expect(arrived).toHaveBeenCalledOnce();
-		const amounts = (fn: ReturnType<typeof vi.fn>) => fn.mock.calls.map(([a]) => a as number);
-		expect(Math.max(...amounts(hub.chaos))).toBeGreaterThan(0.9);
-		// the old world is put away once it is gone, and the new one shown only when the light fills the view
-		expect(hub.setActive).toHaveBeenCalledWith(false);
-		expect(Math.max(...amounts(about.chaos))).toBeGreaterThan(0.9);
-		// both are left whole
-		expect(amounts(hub.chaos).at(-1)).toBe(0);
-		expect(amounts(about.chaos).at(-1)).toBe(0);
-	});
+	it(
+		'walks through a door between realms that can come undone: it unmakes the old, remakes the new',
+		{ tags: ['integration'] },
+		() => {
+			const [hub, about] = [realm('hub'), realm('about')];
+			Object.assign(hub, { chaos: vi.fn() });
+			Object.assign(about, { chaos: vi.fn() });
+			const arrived = vi.fn();
+			bus.on('world.arrived', arrived);
+			controller.goTo({ from: HUB_ID, to: 'about' });
+			run(TRIP.emptied - 0.1);
+			expect(hub.setActive).not.toHaveBeenCalledWith(false);
+			run(0.3);
+			// the world is gone: the realm is put away, and the next is not yet shown
+			expect(hub.setActive).toHaveBeenCalledWith(false);
+			expect(about.setActive).not.toHaveBeenCalledWith(true);
+			run(TRIP.cut - TRIP.emptied);
+			expect(about.setActive).toHaveBeenCalledWith(true);
+			run(0.2);
+			// the trip is not over yet: a door takes its time
+			expect(arrived).not.toHaveBeenCalled();
+			run(durationOf(PORTAL_TIMING));
+			expect(arrived).toHaveBeenCalledOnce();
+			const amounts = (fn: ReturnType<typeof vi.fn>) =>
+				fn.mock.calls.map(([a]) => a as number);
+			expect(Math.max(...amounts(hub.chaos))).toBeGreaterThan(0.9);
+			// the old world is put away once it is gone, and the new one shown only when the light fills the view
+			expect(hub.setActive).toHaveBeenCalledWith(false);
+			expect(Math.max(...amounts(about.chaos))).toBeGreaterThan(0.9);
+			// both are left whole
+			expect(amounts(hub.chaos).at(-1)).toBe(0);
+			expect(amounts(about.chaos).at(-1)).toBe(0);
+		}
+	);
 
-	it('can be cut short: a trip through a door goes to the end of the arrival, and an ordinary jump is left alone', () => {
-		const [hub, about] = [realm('hub'), realm('about')];
-		Object.assign(hub, { chaos: vi.fn() });
-		Object.assign(about, { chaos: vi.fn() });
-		const arrived = vi.fn();
-		bus.on('world.arrived', arrived);
-		controller.goTo({ from: HUB_ID, to: 'about' });
-		run(0.5);
-		controller.skipJump();
-		run(0.6);
-		expect(arrived).toHaveBeenCalledOnce();
-		// a jump that is not through a door has nothing to skip
-		delete (hub as { chaos?: unknown }).chaos;
-		controller.goTo({ from: 'about', to: HUB_ID });
-		run(0.3);
-		controller.skipJump();
-		run(0.3);
-		expect(arrived).toHaveBeenCalledOnce();
-		run(TRANSITION_DURATION);
-		expect(arrived).toHaveBeenCalledTimes(2);
-	});
+	it(
+		'can be cut short: a trip through a door goes to the end of the arrival, and an ordinary jump is left alone',
+		{ tags: ['integration'] },
+		() => {
+			const [hub, about] = [realm('hub'), realm('about')];
+			Object.assign(hub, { chaos: vi.fn() });
+			Object.assign(about, { chaos: vi.fn() });
+			const arrived = vi.fn();
+			bus.on('world.arrived', arrived);
+			controller.goTo({ from: HUB_ID, to: 'about' });
+			run(0.5);
+			controller.skipJump();
+			run(0.6);
+			expect(arrived).toHaveBeenCalledOnce();
+			// a jump that is not through a door has nothing to skip
+			delete (hub as { chaos?: unknown }).chaos;
+			controller.goTo({ from: 'about', to: HUB_ID });
+			run(0.3);
+			controller.skipJump();
+			run(0.3);
+			expect(arrived).toHaveBeenCalledOnce();
+			run(TRANSITION_DURATION);
+			expect(arrived).toHaveBeenCalledTimes(2);
+		}
+	);
 
-	it('starts in the hub with every other realm hidden', () => {
+	it('starts in the hub with every other realm hidden', { tags: ['integration'] }, () => {
 		expect(controller.location).toBe(HUB_ID);
 		expect(realm('hub').setActive).toHaveBeenCalledWith(true);
 		for (const id of ['about', 'experience', 'projects', 'skills', 'contact']) {
@@ -265,69 +288,81 @@ describe('EntryController (world)', () => {
 		}
 	});
 
-	it('shows only the city until something stirs, and the rest of it from then on', () => {
-		const quiet = vi.fn();
-		Object.assign(realm('hub'), { quiet });
-		for (const beat of ['ride', 'platform', 'roam', 'arcade', 'leave']) {
-			controller.beat(beat);
-			expect(quiet).toHaveBeenLastCalledWith(true);
+	it(
+		'shows only the city until something stirs, and the rest of it from then on',
+		{ tags: ['integration'] },
+		() => {
+			const quiet = vi.fn();
+			Object.assign(realm('hub'), { quiet });
+			for (const beat of ['ride', 'platform', 'roam', 'arcade', 'leave']) {
+				controller.beat(beat);
+				expect(quiet).toHaveBeenLastCalledWith(true);
+			}
+			for (const beat of ['stir', 'notice', undefined]) {
+				controller.beat(beat);
+				expect(quiet).toHaveBeenLastCalledWith(false);
+			}
 		}
-		for (const beat of ['stir', 'notice', undefined]) {
-			controller.beat(beat);
-			expect(quiet).toHaveBeenLastCalledWith(false);
-		}
-	});
+	);
 
-	it('only updates the active realm', () => {
+	it('only updates the active realm', { tags: ['integration'] }, () => {
 		run(0.1);
 		expect(realm('hub').update).toHaveBeenCalled();
 		expect(realm('skills').update).not.toHaveBeenCalled();
 	});
 
-	it('jumps: announces, covers the screen, swaps realms behind the wall, then lands', () => {
-		const travel = vi.fn();
-		const arrived = vi.fn();
-		bus.on('world.travelling', travel);
-		bus.on('world.arrived', arrived);
+	it(
+		'jumps: announces, covers the screen, swaps realms behind the wall, then lands',
+		{ tags: ['integration'] },
+		() => {
+			const travel = vi.fn();
+			const arrived = vi.fn();
+			bus.on('world.travelling', travel);
+			bus.on('world.arrived', arrived);
 
-		controller.goTo({ from: HUB_ID, to: 'skills' });
-		expect(travel).toHaveBeenCalledWith({ to: 'skills', duration: TRANSITION_DURATION });
-		expect(realm('hub').exit).toHaveBeenCalledWith('skills', expect.anything());
-		expect(realm('skills').entry).toHaveBeenCalledWith(HUB_ID);
+			controller.goTo({ from: HUB_ID, to: 'skills' });
+			expect(travel).toHaveBeenCalledWith({ to: 'skills', duration: TRANSITION_DURATION });
+			expect(realm('hub').exit).toHaveBeenCalledWith('skills', expect.anything());
+			expect(realm('skills').entry).toHaveBeenCalledWith(HUB_ID);
 
-		run(SWAP_AT * 0.5);
-		expect(controller.location).toBe(HUB_ID);
+			run(SWAP_AT * 0.5);
+			expect(controller.location).toBe(HUB_ID);
 
-		run(SWAP_AT * 0.6);
-		expect(controller.location).toBe('skills');
-		expect(realm('hub').setActive).toHaveBeenLastCalledWith(false);
-		expect(realm('skills').setActive).toHaveBeenLastCalledWith(true);
-		expect(Math.max(...onCover.mock.calls.map(([c]) => c as number))).toBe(1);
-		expect(arrived).not.toHaveBeenCalled();
+			run(SWAP_AT * 0.6);
+			expect(controller.location).toBe('skills');
+			expect(realm('hub').setActive).toHaveBeenLastCalledWith(false);
+			expect(realm('skills').setActive).toHaveBeenLastCalledWith(true);
+			expect(Math.max(...onCover.mock.calls.map(([c]) => c as number))).toBe(1);
+			expect(arrived).not.toHaveBeenCalled();
 
-		run(TRANSITION_DURATION);
-		expect(arrived).toHaveBeenCalledWith({ to: 'skills' });
-		expect(onCover).toHaveBeenLastCalledWith(0, expect.anything());
-	});
+			run(TRANSITION_DURATION);
+			expect(arrived).toHaveBeenCalledWith({ to: 'skills' });
+			expect(onCover).toHaveBeenLastCalledWith(0, expect.anything());
+		}
+	);
 
-	it('re-skins the atmosphere when the realm swaps', () => {
+	it('re-skins the atmosphere when the realm swaps', { tags: ['integration'] }, () => {
 		controller.goTo({ from: HUB_ID, to: 'about' });
 		run(TRANSITION_DURATION + 0.1);
 		expect(scene.fog!.density).toBe(0.01);
 	});
 
-	it('queues a destination requested mid-jump and runs it after landing', () => {
-		const arrived = vi.fn();
-		bus.on('world.arrived', arrived);
-		controller.goTo({ from: HUB_ID, to: 'skills' });
-		run(0.2);
-		controller.goTo({ from: 'skills', to: 'contact' });
+	it(
+		'queues a destination requested mid-jump and runs it after landing',
+		{ tags: ['integration'] },
+		() => {
+			const arrived = vi.fn();
+			bus.on('world.arrived', arrived);
+			controller.goTo({ from: HUB_ID, to: 'skills' });
+			run(0.2);
+			controller.goTo({ from: 'skills', to: 'contact' });
 
-		run(TRANSITION_DURATION * 2 + 0.2);
+			run(TRANSITION_DURATION * 2 + 0.2);
 
-		expect(arrived.mock.calls.map(([e]) => e.to)).toEqual(['skills', 'contact']);
-		expect(controller.location).toBe('contact');
-	});
+			expect(arrived.mock.calls.map(([e]) => e.to)).toEqual(['skills', 'contact']);
+			expect(controller.location).toBe('contact');
+		}
+	);
 
 	describe('the head', () => {
 		/** The hub's eyes at the origin looking east, with something to its south. */
@@ -350,40 +385,48 @@ describe('EntryController (world)', () => {
 		};
 		const instance = () => vi.mocked(CameraController).mock.instances.at(-1) as never as Head;
 
-		it('comes round slowly to what is being typed, as far as the typing is sure', () => {
-			const hub = stand();
-			controller.face({ what: 'edge', strength: 0.5 });
-			run(0.1);
-			const early = instance().pose().target[2];
-			run(6);
-			const late = instance().pose().target[2];
-			expect(early).toBeGreaterThan(0);
-			expect(early).toBeLessThan(late / 2);
-			// half sure: half way round
-			expect(Math.atan2(late, instance().pose().target[0])).toBeCloseTo(Math.PI / 4, 1);
-			expect(hub.regard.mock.calls.at(-1)![0]).toBe('edge');
-			controller.face({ what: undefined, strength: 0 });
-			run(8);
-			expect(instance().pose().target[2]).toBeCloseTo(0, 0);
-			expect(hub.regard.mock.calls.at(-1)).toEqual([undefined, 0]);
-		});
+		it(
+			'comes round slowly to what is being typed, as far as the typing is sure',
+			{ tags: ['integration'] },
+			() => {
+				const hub = stand();
+				controller.face({ what: 'edge', strength: 0.5 });
+				run(0.1);
+				const early = instance().pose().target[2];
+				run(6);
+				const late = instance().pose().target[2];
+				expect(early).toBeGreaterThan(0);
+				expect(early).toBeLessThan(late / 2);
+				// half sure: half way round
+				expect(Math.atan2(late, instance().pose().target[0])).toBeCloseTo(Math.PI / 4, 1);
+				expect(hub.regard.mock.calls.at(-1)![0]).toBe('edge');
+				controller.face({ what: undefined, strength: 0 });
+				run(8);
+				expect(instance().pose().target[2]).toBeCloseTo(0, 0);
+				expect(hub.regard.mock.calls.at(-1)).toEqual([undefined, 0]);
+			}
+		);
 
-		it('offers the command for what the viewer turns it onto, and takes it back', () => {
-			const hub = stand();
-			const offered: (string | undefined)[] = [];
-			bus.on('world.regarded', ({ command }) => offered.push(command));
-			run(0.1);
-			expect(offered).toEqual([]);
-			instance().lookedAway = true;
-			run(0.1);
-			expect(offered).toEqual(['go about']);
-			expect(hub.regard.mock.calls.at(-1)![0]).toBe('/about');
-			instance().lookedAway = false;
-			run(0.1);
-			expect(offered).toEqual(['go about', undefined]);
-		});
+		it(
+			'offers the command for what the viewer turns it onto, and takes it back',
+			{ tags: ['integration'] },
+			() => {
+				const hub = stand();
+				const offered: (string | undefined)[] = [];
+				bus.on('world.regarded', ({ command }) => offered.push(command));
+				run(0.1);
+				expect(offered).toEqual([]);
+				instance().lookedAway = true;
+				run(0.1);
+				expect(offered).toEqual(['go about']);
+				expect(hub.regard.mock.calls.at(-1)![0]).toBe('/about');
+				instance().lookedAway = false;
+				run(0.1);
+				expect(offered).toEqual(['go about', undefined]);
+			}
+		);
 
-		it('looks ahead again as soon as the feet set off', () => {
+		it('looks ahead again as soon as the feet set off', { tags: ['integration'] }, () => {
 			const hub = stand();
 			run(0.1);
 			instance().faceAhead.mockClear();
@@ -396,104 +439,127 @@ describe('EntryController (world)', () => {
 			expect(instance().faceAhead).toHaveBeenCalled();
 		});
 
-		it('does with the head what was typed, and gets up when the feet set off', () => {
-			stand().stature = 6 as never;
-			run(0.1);
-			controller.gesture('crouch');
-			run(1);
-			expect(instance().pose().position[1]).toBeCloseTo(-0.42 * 6, 1);
-			let x = 0;
-			realm('hub').rig.mockImplementation(() => ({
-				position: [(x += 0.5), 0, 0],
-				target: [x + 10, 0, 0]
-			}));
-			run(1);
-			expect(instance().pose().position[1]).toBeCloseTo(0, 1);
-		});
-
-		it('glances at something unasked for a while, but the prompt comes first', () => {
-			const hub = stand();
-			hub.locate.mockImplementation(((what: string) =>
-				what === 'edge'
-					? [0, 0, 10]
-					: what === 'back'
-						? [-10, 0, -1]
-						: undefined) as never);
-			controller.glance('edge', 3);
-			run(2.5);
-			expect(instance().pose().target[2]).toBeGreaterThan(4);
-			controller.face({ what: 'back', strength: 1 });
-			run(0.4);
-			expect(hub.regard.mock.calls.at(-1)![0]).toBe('back');
-			controller.face({ what: undefined, strength: 0 });
-			controller.glance('edge', 0.2);
-			run(8);
-			expect(instance().pose().target[2]).toBeCloseTo(0, 0);
-		});
-
-		it('walks the causeway into the harbour, on its ground, at a walker’s pace, and in time', () => {
-			stand();
-			controller.setStation(1);
-			run(1);
-			controller.setStation(undefined);
-			const at = () => instance().pose().position;
-			let before = [...at()];
-			let fastest = 0;
-			let steps = 0;
-			bus.on('city.step', () => steps++);
-			for (let i = 0; i < 60 * 9 && controller.stance.is('returning'); i++) {
-				controller.onUpdate(1 / 60);
-				if (!controller.stance.is('returning')) break;
-				// never lifted off the causeway: eyes at a walker's height over it, give or take a step
-				expect(at()[1]).toBeGreaterThan(FEET + EYES - 0.01);
-				expect(at()[1]).toBeLessThan(FEET + EYES + 0.5);
-				fastest = Math.max(fastest, Math.hypot(...at().map((v, k) => v - before[k])) * 60);
-				before = [...at()];
+		it(
+			'does with the head what was typed, and gets up when the feet set off',
+			{ tags: ['integration'] },
+			() => {
+				stand().stature = 6 as never;
+				run(0.1);
+				controller.gesture('crouch');
+				run(1);
+				expect(instance().pose().position[1]).toBeCloseTo(-0.42 * 6, 1);
+				let x = 0;
+				realm('hub').rig.mockImplementation(() => ({
+					position: [(x += 0.5), 0, 0],
+					target: [x + 10, 0, 0]
+				}));
+				run(1);
+				expect(instance().pose().position[1]).toBeCloseTo(0, 1);
 			}
-			expect(controller.stance.state).toBe('home');
-			expect(fastest).toBeLessThan(SHORE_LENGTH / 8 + 2);
-			expect(steps).toBeGreaterThan(10);
-		});
+		);
 
-		it('builds the world round the feet, from nothing to whole, and then lets it be', () => {
-			const hub = stand();
-			hub.build = vi.fn();
-			controller.materialise();
-			run(0.05);
-			const [first, focus] = hub.build.mock.calls[0];
-			expect(first).toBe(0);
-			// round the feet, on the floor
-			expect((focus as number[])[1]).toBe(0);
-			run(BUILD_SECONDS + 1);
-			const times = hub.build.mock.calls.map(([t]) => t as number | undefined);
-			const going = times.filter((t): t is number => t !== undefined);
-			going.slice(1).forEach((t, i) => expect(t).toBeGreaterThanOrEqual(going[i]));
-			// whole at the end
-			expect(times.at(-1)).toBeUndefined();
-			const calls = hub.build.mock.calls.length;
-			run(1);
-			expect(hub.build.mock.calls).toHaveLength(calls);
-		});
+		it(
+			'glances at something unasked for a while, but the prompt comes first',
+			{ tags: ['integration'] },
+			() => {
+				const hub = stand();
+				hub.locate.mockImplementation(((what: string) =>
+					what === 'edge'
+						? [0, 0, 10]
+						: what === 'back'
+							? [-10, 0, -1]
+							: undefined) as never);
+				controller.glance('edge', 3);
+				run(2.5);
+				expect(instance().pose().target[2]).toBeGreaterThan(4);
+				controller.face({ what: 'back', strength: 1 });
+				run(0.4);
+				expect(hub.regard.mock.calls.at(-1)![0]).toBe('back');
+				controller.face({ what: undefined, strength: 0 });
+				controller.glance('edge', 0.2);
+				run(8);
+				expect(instance().pose().target[2]).toBeCloseTo(0, 0);
+			}
+		);
 
-		it('comes in through the voxel tunnel, with the world running but unmade until its light', () => {
-			const hub = stand();
-			hub.build = vi.fn();
-			hub.dry = vi.fn();
-			const ran = vi.spyOn(hub, 'update');
-			ran.mockClear();
-			controller.warpIn();
-			run(WARP_IN.cut - 0.2);
-			expect(new Set(hub.build.mock.calls.map(([t]) => t))).toEqual(new Set([0]));
-			// the train it comes in on does not wait for the tunnel
-			expect(ran).toHaveBeenCalled();
-			// no rain in the tunnel
-			expect(hub.dry).toHaveBeenLastCalledWith(true);
-			run(BUILD_SECONDS + 1);
-			expect(hub.dry).toHaveBeenLastCalledWith(false);
-			expect(hub.build.mock.calls.at(-1)![0]).toBeUndefined();
-		});
+		it(
+			'walks the causeway into the harbour, on its ground, at a walker’s pace, and in time',
+			{ tags: ['integration'] },
+			() => {
+				stand();
+				controller.setStation(1);
+				run(1);
+				controller.setStation(undefined);
+				const at = () => instance().pose().position;
+				let before = [...at()];
+				let fastest = 0;
+				let steps = 0;
+				bus.on('city.step', () => steps++);
+				for (let i = 0; i < 60 * 9 && controller.stance.is('returning'); i++) {
+					controller.onUpdate(1 / 60);
+					if (!controller.stance.is('returning')) break;
+					// never lifted off the causeway: eyes at a walker's height over it, give or take a step
+					expect(at()[1]).toBeGreaterThan(FEET + EYES - 0.01);
+					expect(at()[1]).toBeLessThan(FEET + EYES + 0.5);
+					fastest = Math.max(
+						fastest,
+						Math.hypot(...at().map((v, k) => v - before[k])) * 60
+					);
+					before = [...at()];
+				}
+				expect(controller.stance.state).toBe('home');
+				expect(fastest).toBeLessThan(SHORE_LENGTH / 8 + 2);
+				expect(steps).toBeGreaterThan(10);
+			}
+		);
 
-		it('turns and steps when told to', () => {
+		it(
+			'builds the world round the feet, from nothing to whole, and then lets it be',
+			{ tags: ['integration'] },
+			() => {
+				const hub = stand();
+				hub.build = vi.fn();
+				controller.materialise();
+				run(0.05);
+				const [first, focus] = hub.build.mock.calls[0];
+				expect(first).toBe(0);
+				// round the feet, on the floor
+				expect((focus as number[])[1]).toBe(0);
+				run(BUILD_SECONDS + 1);
+				const times = hub.build.mock.calls.map(([t]) => t as number | undefined);
+				const going = times.filter((t): t is number => t !== undefined);
+				going.slice(1).forEach((t, i) => expect(t).toBeGreaterThanOrEqual(going[i]));
+				// whole at the end
+				expect(times.at(-1)).toBeUndefined();
+				const calls = hub.build.mock.calls.length;
+				run(1);
+				expect(hub.build.mock.calls).toHaveLength(calls);
+			}
+		);
+
+		it(
+			'comes in through the voxel tunnel, with the world running but unmade until its light',
+			{ tags: ['integration'] },
+			() => {
+				const hub = stand();
+				hub.build = vi.fn();
+				hub.dry = vi.fn();
+				const ran = vi.spyOn(hub, 'update');
+				ran.mockClear();
+				controller.warpIn();
+				run(WARP_IN.cut - 0.2);
+				expect(new Set(hub.build.mock.calls.map(([t]) => t))).toEqual(new Set([0]));
+				// the train it comes in on does not wait for the tunnel
+				expect(ran).toHaveBeenCalled();
+				// no rain in the tunnel
+				expect(hub.dry).toHaveBeenLastCalledWith(true);
+				run(BUILD_SECONDS + 1);
+				expect(hub.dry).toHaveBeenLastCalledWith(false);
+				expect(hub.build.mock.calls.at(-1)![0]).toBeUndefined();
+			}
+		);
+
+		it('turns and steps when told to', { tags: ['integration'] }, () => {
 			const hub = stand();
 			controller.turn('around');
 			expect(instance().turn).toHaveBeenCalledWith(Math.PI);
@@ -502,43 +568,55 @@ describe('EntryController (world)', () => {
 		});
 	});
 
-	it('ignores unknown destinations and jumps to where you already are', () => {
-		const travel = vi.fn();
-		bus.on('world.travelling', travel);
-		controller.goTo({ from: HUB_ID, to: 'nowhere' });
-		controller.goTo({ from: HUB_ID, to: HUB_ID });
-		expect(travel).not.toHaveBeenCalled();
-	});
+	it(
+		'ignores unknown destinations and jumps to where you already are',
+		{ tags: ['integration'] },
+		() => {
+			const travel = vi.fn();
+			bus.on('world.travelling', travel);
+			controller.goTo({ from: HUB_ID, to: 'nowhere' });
+			controller.goTo({ from: HUB_ID, to: HUB_ID });
+			expect(travel).not.toHaveBeenCalled();
+		}
+	);
 
-	it('slows a jump the Watcher intercepts until it is answered', () => {
-		const phrase = 'go dark';
-		snapshot = {
-			...introSnapshot('locked'),
-			encounter: { source: 'trip', also: [], phrase, limit: 5, remaining: 5, lead: 0 }
-		};
-		controller.goTo({ from: HUB_ID, to: 'skills' });
-		run(4);
-		expect(controller.location).toBe(HUB_ID);
+	it(
+		'slows a jump the Watcher intercepts until it is answered',
+		{ tags: ['integration'] },
+		() => {
+			const phrase = 'go dark';
+			snapshot = {
+				...introSnapshot('locked'),
+				encounter: { source: 'trip', also: [], phrase, limit: 5, remaining: 5, lead: 0 }
+			};
+			controller.goTo({ from: HUB_ID, to: 'skills' });
+			run(4);
+			expect(controller.location).toBe(HUB_ID);
 
-		snapshot = undefined;
-		run(TRANSITION_DURATION);
-		expect(controller.location).toBe('skills');
-	});
+			snapshot = undefined;
+			run(TRANSITION_DURATION);
+			expect(controller.location).toBe('skills');
+		}
+	);
 
-	it('plays the arrival, striking lightning, then releases the hub', () => {
-		const onEnd = vi.fn();
-		controller.playIntro({ onEnd });
-		run(INTRO.duration - 1);
-		expect(onEnd).not.toHaveBeenCalled();
-		expect(realm('hub').strike).toHaveBeenCalledTimes(INTRO.strikes.length);
+	it(
+		'plays the arrival, striking lightning, then releases the hub',
+		{ tags: ['integration'] },
+		() => {
+			const onEnd = vi.fn();
+			controller.playIntro({ onEnd });
+			run(INTRO.duration - 1);
+			expect(onEnd).not.toHaveBeenCalled();
+			expect(realm('hub').strike).toHaveBeenCalledTimes(INTRO.strikes.length);
 
-		run(1.2);
-		expect(onEnd).toHaveBeenCalledOnce();
-		expect(realm('hub').cinematic).toHaveBeenLastCalledWith();
-		expect(onIntro).toHaveBeenLastCalledWith(undefined);
-	});
+			run(1.2);
+			expect(onEnd).toHaveBeenCalledOnce();
+			expect(realm('hub').cinematic).toHaveBeenLastCalledWith();
+			expect(onIntro).toHaveBeenLastCalledWith(undefined);
+		}
+	);
 
-	it('can skip the arrival, and travelling skips it too', () => {
+	it('can skip the arrival, and travelling skips it too', { tags: ['integration'] }, () => {
 		const onEnd = vi.fn();
 		controller.playIntro({ onEnd });
 		controller.skipIntro();
@@ -547,14 +625,14 @@ describe('EntryController (world)', () => {
 		expect(onEnd).toHaveBeenCalledTimes(2);
 	});
 
-	it('brings you home before replaying the arrival', () => {
+	it('brings you home before replaying the arrival', { tags: ['integration'] }, () => {
 		controller.goTo({ from: HUB_ID, to: 'skills' });
 		run(TRANSITION_DURATION + 0.1);
 		controller.playIntro();
 		expect(controller.location).toBe(HUB_ID);
 	});
 
-	it('keeps one thing in charge of the camera at a time', () => {
+	it('keeps one thing in charge of the camera at a time', { tags: ['integration'] }, () => {
 		const modes: string[] = [];
 		controller.mode.onChange(({ to }) => modes.push(to));
 
@@ -569,7 +647,7 @@ describe('EntryController (world)', () => {
 		expect(modes).toEqual(['jumping', 'resting', 'jumping', 'cinematic', 'resting']);
 	});
 
-	it('does not finish a flight that the arrival cut short', () => {
+	it('does not finish a flight that the arrival cut short', { tags: ['integration'] }, () => {
 		const arrived = vi.fn();
 		bus.on('world.arrived', arrived);
 		controller.goTo({ from: HUB_ID, to: 'skills' });
@@ -582,42 +660,50 @@ describe('EntryController (world)', () => {
 	});
 
 	describe('on the approach', () => {
-		it('stands where it is asked, instead of following the hub’s own view', () => {
-			controller.setStation(0);
-			expect(controller.mode.path()).toEqual(['camera:resting', 'stance:standing']);
-			const poses = vi.mocked(CameraController).mock.instances[0].setPose as ReturnType<
-				typeof vi.fn
-			>;
-			poses.mockClear();
+		it(
+			'stands where it is asked, instead of following the hub’s own view',
+			{ tags: ['integration'] },
+			() => {
+				controller.setStation(0);
+				expect(controller.mode.path()).toEqual(['camera:resting', 'stance:standing']);
+				const poses = vi.mocked(CameraController).mock.instances[0].setPose as ReturnType<
+					typeof vi.fn
+				>;
+				poses.mockClear();
 
-			run(0.5);
+				run(0.5);
 
-			// gliding takes hold of the camera outright; the hub's view would ease it in
-			expect(poses.mock.calls.length).toBeGreaterThan(0);
-			expect(poses.mock.calls.every(([, hold]) => hold === 0)).toBe(true);
-		});
+				// gliding takes hold of the camera outright; the hub's view would ease it in
+				expect(poses.mock.calls.length).toBeGreaterThan(0);
+				expect(poses.mock.calls.every(([, hold]) => hold === 0)).toBe(true);
+			}
+		);
 
-		it('comes home to the hub’s own view once let go, and not before', () => {
-			controller.setStation(1);
-			run(0.2);
+		it(
+			'comes home to the hub’s own view once let go, and not before',
+			{ tags: ['integration'] },
+			() => {
+				controller.setStation(1);
+				run(0.2);
 
-			controller.setStation(undefined);
-			expect(controller.stance.state).toBe('returning');
-			realm('hub').rig.mockClear();
-			run(0.2);
-			expect(controller.stance.state).toBe('returning');
+				controller.setStation(undefined);
+				expect(controller.stance.state).toBe('returning');
+				realm('hub').rig.mockClear();
+				run(0.2);
+				expect(controller.stance.state).toBe('returning');
 
-			run(8);
-			expect(controller.stance.state).toBe('home');
-			const poses = vi.mocked(CameraController).mock.instances[0].setPose as ReturnType<
-				typeof vi.fn
-			>;
-			poses.mockClear();
-			run(2);
-			expect(poses.mock.calls.at(-1)?.[1]).toBe(1);
-		});
+				run(8);
+				expect(controller.stance.state).toBe('home');
+				const poses = vi.mocked(CameraController).mock.instances[0].setPose as ReturnType<
+					typeof vi.fn
+				>;
+				poses.mockClear();
+				run(2);
+				expect(poses.mock.calls.at(-1)?.[1]).toBe(1);
+			}
+		);
 
-		it('takes no clicks on the gates while standing', () => {
+		it('takes no clicks on the gates while standing', { tags: ['integration'] }, () => {
 			const pick = vi.fn();
 			bus.on('world.picked', pick);
 			realm('hub').pick.mockReturnValue('about');
@@ -628,25 +714,33 @@ describe('EntryController (world)', () => {
 			expect(pick).not.toHaveBeenCalled();
 		});
 
-		it('is not there during a flight, and is where it should be after', () => {
-			controller.setStation(2);
-			controller.goTo({ from: HUB_ID, to: 'skills' });
-			expect(controller.mode.path()).toEqual(['camera:jumping']);
+		it(
+			'is not there during a flight, and is where it should be after',
+			{ tags: ['integration'] },
+			() => {
+				controller.setStation(2);
+				controller.goTo({ from: HUB_ID, to: 'skills' });
+				expect(controller.mode.path()).toEqual(['camera:jumping']);
 
-			run(TRANSITION_DURATION + 0.1);
+				run(TRANSITION_DURATION + 0.1);
 
-			expect(controller.mode.path()).toEqual(['camera:resting', 'stance:standing']);
-		});
+				expect(controller.mode.path()).toEqual(['camera:resting', 'stance:standing']);
+			}
+		);
 
-		it('is asked once while away and stands there on getting back', () => {
-			controller.goTo({ from: HUB_ID, to: 'skills' });
-			controller.setStation(1);
-			expect(controller.mode.path()).toEqual(['camera:jumping']);
+		it(
+			'is asked once while away and stands there on getting back',
+			{ tags: ['integration'] },
+			() => {
+				controller.goTo({ from: HUB_ID, to: 'skills' });
+				controller.setStation(1);
+				expect(controller.mode.path()).toEqual(['camera:jumping']);
 
-			run(TRANSITION_DURATION + 0.1);
+				run(TRANSITION_DURATION + 0.1);
 
-			expect(controller.stance.state).toBe('standing');
-		});
+				expect(controller.stance.state).toBe('standing');
+			}
+		);
 	});
 
 	it('disposes every realm on exit and clears the wipe', async () => {

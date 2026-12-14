@@ -121,44 +121,49 @@ describe('every ward in the street’s voxel look', () => {
 		}
 	});
 
-	it('is every ward, keeping the tendrils to its neighbours; its stand is clear', () => {
-		for (const place of PLACES) expect(isTown(place.id), place.id).toBe(true);
-		expect(wardCells('edge').length).toBeGreaterThan(0);
-		expect(
-			wardCells('edge').every((c) => c.kind === 2 || c.kind === 16 /* Tendril, Eye */)
-		).toBe(true);
-		for (const town of TOWNS) {
-			const at = plazaOf(town.ward);
-			const points = townPoints(town);
-			// the tendrils (barbs, hooks and all) hang high over the streets, never down to walk into,
-			// and a ward's strands stay inside a cell budget
-			const strands = wardCells(town.ward);
-			expect(Math.min(...strands.map((c) => c.at[1]), Infinity), town.ward).toBeGreaterThan(
-				40
-			);
-			expect(strands.length, town.ward).toBeLessThan(30_000);
-			const crowded = points.some(
-				(p) =>
-					Math.hypot(p[0] - at[0], p[2] - at[2]) < 4.5 &&
-					p[1] > at[1] + 0.8 &&
-					p[1] < at[1] + 8
-			);
-			expect(crowded, town.ward).toBe(false);
-			// and it is not shut in a building: open to the sky over the head
-			const roofed = points.some(
-				(p) => Math.hypot(p[0] - at[0], p[2] - at[2]) < 2 && p[1] > at[1] + 8
-			);
-			expect(roofed, town.ward).toBe(false);
-			// and what it looks at from there is not hidden by any of it
-			const look = landmark(`plaza:${town.ward}`).look;
-			const sight = along([at[0], at[1] + 6.4, at[2]], look).slice(4, 60);
-			for (const p of sight)
+	it(
+		'is every ward, keeping the tendrils to its neighbours; its stand is clear',
+		{ tags: ['integration'] },
+		() => {
+			for (const place of PLACES) expect(isTown(place.id), place.id).toBe(true);
+			expect(wardCells('edge').length).toBeGreaterThan(0);
+			expect(
+				wardCells('edge').every((c) => c.kind === 2 || c.kind === 16 /* Tendril, Eye */)
+			).toBe(true);
+			for (const town of TOWNS) {
+				const at = plazaOf(town.ward);
+				const points = townPoints(town);
+				// the tendrils (barbs, hooks and all) hang high over the streets, never down to walk into,
+				// and a ward's strands stay inside a cell budget
+				const strands = wardCells(town.ward);
 				expect(
-					points.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 1.5),
+					Math.min(...strands.map((c) => c.at[1]), Infinity),
 					town.ward
-				).toBe(false);
+				).toBeGreaterThan(40);
+				expect(strands.length, town.ward).toBeLessThan(30_000);
+				const crowded = points.some(
+					(p) =>
+						Math.hypot(p[0] - at[0], p[2] - at[2]) < 4.5 &&
+						p[1] > at[1] + 0.8 &&
+						p[1] < at[1] + 8
+				);
+				expect(crowded, town.ward).toBe(false);
+				// and it is not shut in a building: open to the sky over the head
+				const roofed = points.some(
+					(p) => Math.hypot(p[0] - at[0], p[2] - at[2]) < 2 && p[1] > at[1] + 8
+				);
+				expect(roofed, town.ward).toBe(false);
+				// and what it looks at from there is not hidden by any of it
+				const look = landmark(`plaza:${town.ward}`).look;
+				const sight = along([at[0], at[1] + 6.4, at[2]], look).slice(4, 60);
+				for (const p of sight)
+					expect(
+						points.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 1.5),
+						town.ward
+					).toBe(false);
+			}
 		}
-	});
+	);
 });
 
 type Spec = {

@@ -12,13 +12,19 @@
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
-		"test:unit": "vitest",
+		"test:unit": "vitest --tags-filter='!integration'",
 		"test:mutations": "node scripts/mutate.mjs",
 		"plans": "node scripts/plans.mjs",
 		"storybook": "storybook dev -p 6006",
 		"build-storybook": "storybook build",
 		"plans:check": "node scripts/plans.mjs --check",
-		"test": "vitest --run"
+		"test": "vitest --run --tags-filter='!integration'",
+		"test:changed": "vitest --run --changed --tags-filter='!integration'",
+		"test:integration": "vitest --run --tags-filter=integration",
+		"verify": "pnpm format && pnpm lint && pnpm check && pnpm plans:check && pnpm test && pnpm test:integration && pnpm e2e",
+		"e2e": "playwright test --project fast",
+		"e2e:full": "playwright test --project full",
+		"e2e:ui": "playwright test --ui"
 	},
 	"imports": {
 		"#lib/*": "./src/lib/*"
@@ -33,6 +39,7 @@
 	"devDependencies": {
 		"@eslint/compat": "^2.1.0",
 		"@eslint/js": "^10.0.1",
+		"@playwright/test": "^1.66.0",
 		"@storybook/addon-a11y": "^11.0.5",
 		"@storybook/addon-docs": "^11.0.5",
 		"@storybook/sveltekit": "^11.0.5",

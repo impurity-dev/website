@@ -32,21 +32,25 @@ import { PACK } from './pack';
 import { standAt } from './stands';
 
 describe('the street as it is drawn', () => {
-	it('is a district the city can be handed: its skins, its ward, where its air is', async () => {
-		const street: District = await StreetSet.create({
-			scene: createFakeScene() as never,
-			shaders
-		});
-		expect(street.ward).toBe('harbour');
-		// the street, the way in to it by rail, the people on your train, the cars below it,
-		// those out in the street, those who stay put there and those who come after you, what
-		// else moves in it, and the chase's moments
-		expect(street.skins()).toHaveLength(9);
-		street.setActive(false);
-		expect(
-			vi.mocked(setThinInstanceCount).mock.calls.filter(([, n]) => n === 0).length
-		).toBeGreaterThanOrEqual(2);
-	}, 60_000);
+	it(
+		'is a district the city can be handed: its skins, its ward, where its air is',
+		{ tags: ['integration'] },
+		async () => {
+			const street: District = await StreetSet.create({
+				scene: createFakeScene() as never,
+				shaders
+			});
+			expect(street.ward).toBe('harbour');
+			// the street, the way in to it by rail, the people on your train, the cars below it,
+			// those out in the street, those who stay put there and those who come after you, what
+			// else moves in it, and the chase's moments
+			expect(street.skins()).toHaveLength(9);
+			street.setActive(false);
+			expect(
+				vi.mocked(setThinInstanceCount).mock.calls.filter(([, n]) => n === 0).length
+			).toBeGreaterThanOrEqual(2);
+		}
+	);
 
 	it('runs its train by its own clock', async () => {
 		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
@@ -59,7 +63,7 @@ describe('the street as it is drawn', () => {
 		expect(train()).toBe(1e6);
 		street.update(TRAIN.first);
 		expect(train()).toBeLessThan(1e5);
-	}, 60_000);
+	});
 
 	it('lights its signs as the build reaches them, red as far as the change has', async () => {
 		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
@@ -78,7 +82,7 @@ describe('the street as it is drawn', () => {
 		);
 		const angry = new Turn([0, 0, 0]);
 		expect(street.signs(angry, undefined).every((s) => s.anger === 1)).toBe(true);
-	}, 60_000);
+	});
 });
 
 describe('the way in, as it is drawn', () => {
@@ -104,7 +108,7 @@ describe('the way in, as it is drawn', () => {
 		expect(street.banks()).toBeUndefined();
 		street.beat('platform');
 		expect(street.staging()).toBeUndefined();
-	}, 60_000);
+	});
 });
 
 describe('the street coming alive, as it is drawn', () => {
@@ -132,7 +136,7 @@ describe('the street coming alive, as it is drawn', () => {
 		street.beat('chase2');
 		street.update(0.5);
 		expect(last('fall')).toEqual([expect.closeTo(0.5), -1, -1, -1]);
-	}, 60_000);
+	});
 
 	it('lets each stretch fall as you leave it, and the shutter give way at the cliff', async () => {
 		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
@@ -153,7 +157,7 @@ describe('the street coming alive, as it is drawn', () => {
 		expect(last('fall')[3]).toBeCloseTo(0.25);
 		expect(last('marks')[3]).toBeCloseTo(0.25);
 		expect(STRETCHES[4].at).toBe('cliff');
-	}, 60_000);
+	});
 
 	it('built late, finds it all as far on as it should be', async () => {
 		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
@@ -163,7 +167,7 @@ describe('the street coming alive, as it is drawn', () => {
 		expect(last('marks')[2]).toBeGreaterThan(LONG_AGO - 1);
 		expect(last('fall')).toEqual([expect.closeTo(LONG_AGO + 0.1), expect.closeTo(0.1), -1, -1]);
 		expect(LEGS[2].id).toBe('chase3');
-	}, 60_000);
+	});
 
 	it('lets the arches give way under the train in leg 4, and its front car come down', async () => {
 		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
@@ -184,7 +188,7 @@ describe('the street coming alive, as it is drawn', () => {
 		street.beat('cliff');
 		street.update(0.1);
 		expect(last('wreck')[1]).toBeCloseTo(WRECK.angle);
-	}, 60_000);
+	});
 
 	it('sends those who were people after you, and they have you when you are caught', async () => {
 		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
@@ -204,7 +208,7 @@ describe('the street coming alive, as it is drawn', () => {
 		street.update(0.5);
 		expect(away()).toBeCloseTo(PACK.on, 0);
 		expect(last('strike')[0]).toBe(-1);
-	}, 60_000);
+	});
 
 	it('throws the street at you in the fall, as each attack goes, and opens the portal under you', async () => {
 		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
@@ -241,7 +245,7 @@ describe('the street coming alive, as it is drawn', () => {
 		// and closes behind you once you are through
 		street.update(5);
 		expect(last('rift')[0]).toBe(-1);
-	}, 60_000);
+	});
 
 	it('has gone once the opening is over in an angry world, and stands again for a new visit', async () => {
 		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
@@ -257,14 +261,14 @@ describe('the street coming alive, as it is drawn', () => {
 		street.update(0.1);
 		expect(last('marks')[2]).toBe(-1);
 		expect(last('fall')).toEqual([-1, -1, -1, -1]);
-	}, 60_000);
+	});
 
 	it('keeps the city’s sea from under it while it is drawn, and only then', async () => {
 		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
 		expect(street.hole()).toBeDefined();
 		street.setActive(false);
 		expect(street.hole()).toBeUndefined();
-	}, 60_000);
+	});
 
 	it('takes down a sign hung in a stretch that has fallen, and keeps the ones on the walls', async () => {
 		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
@@ -285,7 +289,7 @@ describe('the street coming alive, as it is drawn', () => {
 		// the shutter's own signs went with its building
 		expect(before).toContain('no-exit');
 		expect(after).not.toContain('no-exit');
-	}, 60_000);
+	});
 });
 
 describe('the crowd, as it is drawn', () => {
@@ -312,48 +316,56 @@ describe('the crowd, as it is drawn', () => {
 		street.beat(undefined);
 		street.update(3);
 		expect(drawn()).toBe(0);
-	}, 60_000);
+	});
 });
 
 describe('riding in through the tunnel', () => {
-	it('goes dark, the lamps flashing by, and is lit again once out at the platform', async () => {
-		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
-		const light = () =>
-			vi
-				.mocked(setShaderFloat)
-				.mock.calls.filter(([, n]) => n === 'tunnel')
-				.map(([, , v]) => v as number);
-		street.beat('ride');
-		vi.mocked(setShaderFloat).mockClear();
-		for (let t = 0; t < RIDE_SECONDS; t += 0.05) street.update(0.05);
-		const seen = light();
-		// out in the open: none; in the tunnel: dark, and bright as each lamp goes by
-		expect(seen[0]).toBe(-1);
-		expect(seen.some((v) => v === 0)).toBe(true);
-		expect(seen.some((v) => v > 0.5)).toBe(true);
-		expect(seen.at(-1)).toBe(-1);
-	}, 60_000);
+	it(
+		'goes dark, the lamps flashing by, and is lit again once out at the platform',
+		{ tags: ['integration'] },
+		async () => {
+			const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+			const light = () =>
+				vi
+					.mocked(setShaderFloat)
+					.mock.calls.filter(([, n]) => n === 'tunnel')
+					.map(([, , v]) => v as number);
+			street.beat('ride');
+			vi.mocked(setShaderFloat).mockClear();
+			for (let t = 0; t < RIDE_SECONDS; t += 0.05) street.update(0.05);
+			const seen = light();
+			// out in the open: none; in the tunnel: dark, and bright as each lamp goes by
+			expect(seen[0]).toBe(-1);
+			expect(seen.some((v) => v === 0)).toBe(true);
+			expect(seen.some((v) => v > 0.5)).toBe(true);
+			expect(seen.at(-1)).toBe(-1);
+		}
+	);
 });
 
 describe('the signs from the train', () => {
-	it('shows the screen over your door while you ride, and the street only once you are over it', async () => {
-		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
-		const calm = new Turn([0, 0, 0]);
-		calm.set('calm');
-		street.beat('ride');
-		street.update(1);
-		const ids = () => street.signs(calm, undefined).map((s) => s.id);
-		// out past the city: only the train's own screen
-		expect(ids()).toEqual(['next']);
-		for (let t = 0; t < RIDE_SECONDS + 1; t += 0.5) street.update(0.5);
-		expect(ids()).toContain('next');
-		expect(ids()).toContain('station-jp');
-		expect(ids()).toContain('nines');
-		street.beat('platform');
-		street.beat('roam');
-		street.update(0.1);
-		expect(ids()).not.toContain('next');
-	}, 60_000);
+	it(
+		'shows the screen over your door while you ride, and the street only once you are over it',
+		{ tags: ['integration'] },
+		async () => {
+			const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+			const calm = new Turn([0, 0, 0]);
+			calm.set('calm');
+			street.beat('ride');
+			street.update(1);
+			const ids = () => street.signs(calm, undefined).map((s) => s.id);
+			// out past the city: only the train's own screen
+			expect(ids()).toEqual(['next']);
+			for (let t = 0; t < RIDE_SECONDS + 1; t += 0.5) street.update(0.5);
+			expect(ids()).toContain('next');
+			expect(ids()).toContain('station-jp');
+			expect(ids()).toContain('nines');
+			street.beat('platform');
+			street.beat('roam');
+			street.update(0.1);
+			expect(ids()).not.toContain('next');
+		}
+	);
 });
 
 describe('the shopping street’s roof', () => {

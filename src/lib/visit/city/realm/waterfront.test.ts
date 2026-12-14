@@ -111,11 +111,15 @@ describe('the towers on the far shore', () => {
 		expect(Math.max(...tops)).toBeGreaterThan(top * 3);
 	});
 
-	it('run into none of the city’s wards, and neither does the bridge', () => {
-		const city = TOWNS.flatMap(townPoints);
-		const cell = (x: number, z: number) => `${Math.round(x / 6)},${Math.round(z / 6)}`;
-		const taken = new Set(city.map(([x, , z]) => cell(x, z)));
-		const hits = points.filter(({ world }) => taken.has(cell(world[0], world[2])));
-		expect(hits.length).toBe(0);
-	});
+	it(
+		'run into none of the city’s wards, and neither does the bridge',
+		{ tags: ['integration'] },
+		() => {
+			const city = TOWNS.flatMap(townPoints);
+			const cell = (x: number, z: number) => `${Math.round(x / 6)},${Math.round(z / 6)}`;
+			const taken = new Set(city.map(([x, , z]) => cell(x, z)));
+			const hits = points.filter(({ world }) => taken.has(cell(world[0], world[2])));
+			expect(hits.length).toBe(0);
+		}
+	);
 });

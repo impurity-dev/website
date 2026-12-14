@@ -85,27 +85,35 @@ describe('the tower', () => {
 });
 
 describe('the country round the city', () => {
-	it('is always the same, stands all round and never inside the city, within a budget', () => {
-		const wild = wildCells();
-		expect(wildCells().length).toBe(wild.length);
-		expect(wild.length).toBeGreaterThan(50_000);
-		expect(wild.length).toBeLessThan(400_000);
-		expect(wild.filter((c) => outsideCity(c.at[0], c.at[2]) < WILD.near - 90)).toEqual([]);
-		// all four quarters have something standing in them
-		const quarter = (c: { at: number[] }) => `${c.at[0] > -100}${c.at[2] > 0}`;
-		expect(new Set(wild.map(quarter)).size).toBe(4);
-	});
+	it(
+		'is always the same, stands all round and never inside the city, within a budget',
+		{ tags: ['integration'] },
+		() => {
+			const wild = wildCells();
+			expect(wildCells().length).toBe(wild.length);
+			expect(wild.length).toBeGreaterThan(50_000);
+			expect(wild.length).toBeLessThan(400_000);
+			expect(wild.filter((c) => outsideCity(c.at[0], c.at[2]) < WILD.near - 90)).toEqual([]);
+			// all four quarters have something standing in them
+			const quarter = (c: { at: number[] }) => `${c.at[0] > -100}${c.at[2] > 0}`;
+			expect(new Set(wild.map(quarter)).size).toBe(4);
+		}
+	);
 
-	it('has colossi that dwarf the wards, and a near haze close round the city', () => {
-		const giants = colossiCells();
-		expect(colossiCells().length).toBe(giants.length);
-		expect(giants.length).toBeLessThan(700_000);
-		expect(giants.filter((c) => c.at[1] > 600).length).toBeGreaterThan(0);
-		expect(giants.filter((c) => outsideCity(c.at[0], c.at[2]) < 20)).toEqual([]);
-		const near = nearCells();
-		expect(near.length).toBeGreaterThan(5_000);
-		expect(near.filter((c) => outsideCity(c.at[0], c.at[2]) < 40 - 90)).toEqual([]);
-	});
+	it(
+		'has colossi that dwarf the wards, and a near haze close round the city',
+		{ tags: ['integration'] },
+		() => {
+			const giants = colossiCells();
+			expect(colossiCells().length).toBe(giants.length);
+			expect(giants.length).toBeLessThan(700_000);
+			expect(giants.filter((c) => c.at[1] > 600).length).toBeGreaterThan(0);
+			expect(giants.filter((c) => outsideCity(c.at[0], c.at[2]) < 20)).toEqual([]);
+			const near = nearCells();
+			expect(near.length).toBeGreaterThan(5_000);
+			expect(near.filter((c) => outsideCity(c.at[0], c.at[2]) < 40 - 90)).toEqual([]);
+		}
+	);
 
 	it('has a ceiling of adrift masses, high above the spires, within a budget, and never over the city’s own streets', () => {
 		const clouds = cloudCells();
@@ -123,28 +131,32 @@ describe('the country round the city', () => {
 });
 
 describe('where the visitor stands', () => {
-	it('has nothing in the eyes at any landmark that can be walked to', () => {
-		const cells = [
-			...latticeCells(),
-			...wildCells(),
-			...nearCells(),
-			...colossiCells(),
-			...portalCells(),
-			...allPodCells()
-		].filter((c) => c.kind !== Kind.Tendril);
-		const near: string[] = [];
-		for (const spot of LANDMARKS.filter(onFoot)) {
-			const [x, y, z] = spot.at;
-			if (
-				cells.some(
-					(c) => Math.hypot(c.at[0] - x, c.at[1] - y - EYE_HEIGHT, c.at[2] - z) < 3
+	it(
+		'has nothing in the eyes at any landmark that can be walked to',
+		{ tags: ['integration'] },
+		() => {
+			const cells = [
+				...latticeCells(),
+				...wildCells(),
+				...nearCells(),
+				...colossiCells(),
+				...portalCells(),
+				...allPodCells()
+			].filter((c) => c.kind !== Kind.Tendril);
+			const near: string[] = [];
+			for (const spot of LANDMARKS.filter(onFoot)) {
+				const [x, y, z] = spot.at;
+				if (
+					cells.some(
+						(c) => Math.hypot(c.at[0] - x, c.at[1] - y - EYE_HEIGHT, c.at[2] - z) < 3
+					)
 				)
-			)
-				near.push(spot.id);
+					near.push(spot.id);
+			}
+			expect(near).toEqual([]);
+			// well over a million cells against every landmark: slow on a busy machine
 		}
-		expect(near).toEqual([]);
-		// well over a million cells against every landmark: slow on a busy machine
-	}, 30_000);
+	);
 });
 
 describe('the wards drawn', () => {
@@ -166,7 +178,7 @@ describe('the city drawn', () => {
 	// every cell of every street against every pod and door: slow beside the rest of the suite
 	it(
 		'carries every street over the water at the height of its kind, and clear of the pods and doors',
-		{ timeout: 20_000 },
+		{ tags: ['integration'] },
 		() => {
 			const kinds = new Set<number>();
 			const near = (a: number[], b: number[], r: number) =>
@@ -386,52 +398,60 @@ describe('moving about the city by command', () => {
 		expect(engine.bridgeCut).toBe(false);
 	});
 
-	it('cordons, moves slots and reports what the control plane has decided', () => {
-		const { commands, engine } = setup();
-		for (let i = 0; i < 40; i++) engine.step(0.1);
-		for (let i = 0; i < 400; i++) engine.step(0.1);
-		expect(commands.ask('city.cordon', { machine: 'platform-a', on: true })).toMatchObject({
-			ok: true
-		});
-		expect(commands.ask('city.cordon', { machine: 'ledger-0a', on: true })).toMatchObject({
-			ok: false
-		});
-		expect(commands.ask('city.rebalance', { slot: 0, to: 1 })).toMatchObject({ ok: true });
-		for (let i = 0; i < 200; i++) engine.step(0.1);
-		expect(commands.ask('city.report', { what: 'slots' })!.lines.join('\n')).toMatch(
-			/shard 1: slots .*0/
-		);
-		expect(commands.ask('city.report', { what: 'jobs' })!.lines.length).toBeGreaterThan(0);
-		expect(engine.city.isCordoned('platform-a')).toBe(true);
-	});
+	it(
+		'cordons, moves slots and reports what the control plane has decided',
+		{ tags: ['integration'] },
+		() => {
+			const { commands, engine } = setup();
+			for (let i = 0; i < 40; i++) engine.step(0.1);
+			for (let i = 0; i < 400; i++) engine.step(0.1);
+			expect(commands.ask('city.cordon', { machine: 'platform-a', on: true })).toMatchObject({
+				ok: true
+			});
+			expect(commands.ask('city.cordon', { machine: 'ledger-0a', on: true })).toMatchObject({
+				ok: false
+			});
+			expect(commands.ask('city.rebalance', { slot: 0, to: 1 })).toMatchObject({ ok: true });
+			for (let i = 0; i < 200; i++) engine.step(0.1);
+			expect(commands.ask('city.report', { what: 'slots' })!.lines.join('\n')).toMatch(
+				/shard 1: slots .*0/
+			);
+			expect(commands.ask('city.report', { what: 'jobs' })!.lines.length).toBeGreaterThan(0);
+			expect(engine.city.isCordoned('platform-a')).toBe(true);
+		}
+	);
 
-	it('says what every machine is doing, what the log holds, and follows a request hop by hop', () => {
-		const { commands, engine } = setup();
-		for (let i = 0; i < 600; i++) engine.step(0.1);
-		const top = commands.ask('city.report', { what: 'top' })!.lines;
-		expect(top[0]).toMatch(/^(\d+) machines, \1 up/);
-		const total = Number(/^(\d+)/.exec(top[0])![1]);
-		expect(total).toBeGreaterThan(40);
-		expect(top.length).toBe(18);
-		commands.ask('city.fail', { target: 'cache-b' });
-		for (let i = 0; i < 80; i++) engine.step(0.1);
-		expect(commands.ask('city.report', { what: 'top' })!.lines.join('\n')).toMatch(
-			new RegExp(`${total - 1} up`)
-		);
-		const logs = commands.ask('city.report', { what: 'logs', machine: 'cache-b' })!.lines;
-		expect(logs.join('\n')).toMatch(/cache-b died/);
-		expect(
-			commands.ask('city.report', { what: 'logs', machine: 'nowhere-z' })!.lines[0]
-		).toMatch(/nothing logged about/);
-		const started = commands.ask('city.trace', {})!;
-		expect(started.id).toBeDefined();
-		for (let i = 0; i < 50; i++) engine.step(0.1);
-		const traced = commands.ask('city.trace', { id: started.id })!;
-		expect(traced.done).toBe(true);
-		expect(traced.lines.length).toBeGreaterThan(5);
-		expect(traced.lines[0]).toMatch(/ingress-\w asks gateway-\w/);
-		expect(commands.ask('city.trace', { id: 'nope' })!.lines[0]).toMatch(/no such request/);
-	});
+	it(
+		'says what every machine is doing, what the log holds, and follows a request hop by hop',
+		{ tags: ['integration'] },
+		() => {
+			const { commands, engine } = setup();
+			for (let i = 0; i < 600; i++) engine.step(0.1);
+			const top = commands.ask('city.report', { what: 'top' })!.lines;
+			expect(top[0]).toMatch(/^(\d+) machines, \1 up/);
+			const total = Number(/^(\d+)/.exec(top[0])![1]);
+			expect(total).toBeGreaterThan(40);
+			expect(top.length).toBe(18);
+			commands.ask('city.fail', { target: 'cache-b' });
+			for (let i = 0; i < 80; i++) engine.step(0.1);
+			expect(commands.ask('city.report', { what: 'top' })!.lines.join('\n')).toMatch(
+				new RegExp(`${total - 1} up`)
+			);
+			const logs = commands.ask('city.report', { what: 'logs', machine: 'cache-b' })!.lines;
+			expect(logs.join('\n')).toMatch(/cache-b died/);
+			expect(
+				commands.ask('city.report', { what: 'logs', machine: 'nowhere-z' })!.lines[0]
+			).toMatch(/nothing logged about/);
+			const started = commands.ask('city.trace', {})!;
+			expect(started.id).toBeDefined();
+			for (let i = 0; i < 50; i++) engine.step(0.1);
+			const traced = commands.ask('city.trace', { id: started.id })!;
+			expect(traced.done).toBe(true);
+			expect(traced.lines.length).toBeGreaterThan(5);
+			expect(traced.lines[0]).toMatch(/ingress-\w asks gateway-\w/);
+			expect(commands.ask('city.trace', { id: 'nope' })!.lines[0]).toMatch(/no such request/);
+		}
+	);
 
 	it('reports each machine’s health for the map, leaders included', () => {
 		const { commands, engine } = setup();

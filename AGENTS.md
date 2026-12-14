@@ -42,8 +42,12 @@ pnpm build
 pnpm check            # svelte-check
 pnpm lint             # prettier + eslint
 pnpm format
-pnpm test             # all, once
-pnpm test:unit        # watch
+pnpm test             # unit tests, once: short, run constantly (docs/features/testing.md)
+pnpm test:changed     # unit tests of what changed
+pnpm test:integration # tagged integration: sweeps, long sims; verification and CI
+pnpm verify           # work finished: format, lint, check, plans, test, integration, e2e
+pnpm test:unit        # unit, watch
+pnpm e2e              # Playwright jump specs; e2e:full plays the whole visit (docs/features/e2e.md)
 pnpm test:mutations   # planted bugs; CI only
 pnpm storybook        # port 6006: screens, and one 3D part alone (docs/features/storybook.md)
 pnpm build-storybook
@@ -51,11 +55,12 @@ pnpm plans            # regenerate the board in docs/PLAN.md
 pnpm vitest --run path/to/file.test.ts    # or -t "name"
 ```
 
-A husky pre-commit hook (`.husky/pre-commit`, installed by `pnpm install`) first auto-fixes staged files (`lint-staged`: eslint --fix, prettier --write), then runs `check`, `lint`,
-`plans:check` and `test`; fix the failure, don't bypass it with `--no-verify`.
+A husky pre-commit hook (`.husky/pre-commit`, installed by `pnpm install`) first auto-fixes staged files (`lint-staged`: eslint --fix, prettier --write), then runs `check`,
+`plans:check` and `test` (the whole-repo `lint` is CI's); fix the failure, don't bypass it with `--no-verify`.
 
 Vitest (`vite.config.ts`): `server` (Node) and `client` (`*.svelte.test.ts`) projects; every test
-must assert.
+must assert. **A unit test is short** (about 2 s at most): a sweep or long simulation is tagged
+`{ tags: ['integration'] }` in place and runs under `pnpm test:integration`, never with a long timeout.
 
 ## Layout of `src/lib` (`architecture.test.ts` enforces it)
 
@@ -111,18 +116,18 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  edit["edit + test"] -->|every change| quick["that folder's tests<br/>pnpm check"]
-  quick -->|work finished, once| full["pnpm format, lint, test"]
+  edit["edit + test"] -->|every change| quick["unit tests: that folder's<br/>pnpm check"]
+  quick -->|work finished, once| full["pnpm verify:<br/>+ integration, browser jumps"]
   full -->|only if visible| look["captures"]
-  look -->|on push| ci["Actions: check, lint, test,<br/>build, planted bugs"]
+  look -->|on push| ci["Actions: parallel jobs,<br/>planted bugs, nightly playthrough"]
 ```
 
 | When          | Run                                                                        | Takes   |
 | ------------- | -------------------------------------------------------------------------- | ------- |
-| While editing | `pnpm vitest --run <folder>`, `pnpm check`                                 | seconds |
-| Finished      | `pnpm format`, `pnpm lint`, `pnpm test`                                    | ~2 min  |
+| While editing | `pnpm vitest --run <folder>`, `pnpm test:changed`, `pnpm check`            | seconds |
+| Finished      | `pnpm verify` (format, lint, check, plans, unit, integration, e2e)         | minutes |
 | Visible work  | Captures at 1600x900 and 390x780 (`chrome-headless-shell`, `--mute-audio`) | minutes |
-| CI only       | `pnpm test:mutations`: never locally (owner, 2026-12-07)                   | long    |
+| CI only       | `pnpm test:mutations` (never locally, owner 2026-12-07), `pnpm e2e:full`   | long    |
 
 - A new rule gets its test with it, and a planted bug in `scripts/mutations.mjs`.
 - Fix a failure at the step that found it before going on.

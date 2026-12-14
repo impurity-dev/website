@@ -1,6 +1,6 @@
 {
 	"extends": "$app/tsconfig",
-	"include": ["src", "vite.config.ts"],
+	"include": ["src", "e2e", "vite.config.ts", "playwright.config.ts"],
 	"exclude": ["build", ".storybook"],
 	"compilerOptions": {
 		"rewriteRelativeImportExtensions": true,

@@ -127,7 +127,7 @@ describe('a healthy pipeline', () => {
 		expect(pipeline.incidents).toEqual([]);
 	});
 
-	it('raises no false alarms however long it runs', () => {
+	it('raises no false alarms however long it runs', { tags: ['integration'] }, () => {
 		for (const seed of [2, 3, 11]) {
 			const pipeline = new Pipeline(seed);
 			// whatever opens while the pipeline is still filling is not what is tested here
@@ -137,23 +137,27 @@ describe('a healthy pipeline', () => {
 			expect(pipeline.incidents, `seed ${seed}`).toEqual([]);
 			safe(pipeline);
 		}
-	}, 60_000);
-
-	it('says its consumers are saturated only when they really are behind', () => {
-		const pipeline = settled(3);
-		pipeline.rate = 6;
-		for (let i = 0; i < 600; i++) {
-			seconds(pipeline, 1);
-			expect(pipeline.saturated, `rate 6, ${i}s`).toBe(false);
-		}
-		pipeline.rate = 8;
-		seconds(pipeline, 40);
-		expect(pipeline.saturated).toBe(true);
-		expect(pipeline.symptoms()).toContain('consumers saturated');
-		pipeline.rate = 5;
-		seconds(pipeline, 120);
-		expect(pipeline.saturated).toBe(false);
 	});
+
+	it(
+		'says its consumers are saturated only when they really are behind',
+		{ tags: ['integration'] },
+		() => {
+			const pipeline = settled(3);
+			pipeline.rate = 6;
+			for (let i = 0; i < 600; i++) {
+				seconds(pipeline, 1);
+				expect(pipeline.saturated, `rate 6, ${i}s`).toBe(false);
+			}
+			pipeline.rate = 8;
+			seconds(pipeline, 40);
+			expect(pipeline.saturated).toBe(true);
+			expect(pipeline.symptoms()).toContain('consumers saturated');
+			pipeline.rate = 5;
+			seconds(pipeline, 120);
+			expect(pipeline.saturated).toBe(false);
+		}
+	);
 
 	it('does raise the alarm when sent more than its consumers can take', () => {
 		const pipeline = settled(3);
@@ -192,19 +196,23 @@ describe('the replicated log', () => {
 		correct(pipeline);
 	});
 
-	it('never goes offline for the loss of any one broker, whenever it happens', () => {
-		for (let seed = 1; seed <= 12; seed++) {
-			for (const lost of [...brokersOf('east'), ...brokersOf('west')]) {
-				const pipeline = new Pipeline(seed);
-				pipeline.run(3000 + seed * 137);
-				pipeline.kill(lost);
-				for (let t = 0; t < 4000; t += 100) {
-					pipeline.run(100);
-					expect(pipeline.offline, `seed ${seed}, ${lost}, +${t}ms`).toBe(0);
+	it(
+		'never goes offline for the loss of any one broker, whenever it happens',
+		{ tags: ['integration'] },
+		() => {
+			for (let seed = 1; seed <= 12; seed++) {
+				for (const lost of [...brokersOf('east'), ...brokersOf('west')]) {
+					const pipeline = new Pipeline(seed);
+					pipeline.run(3000 + seed * 137);
+					pipeline.kill(lost);
+					for (let t = 0; t < 4000; t += 100) {
+						pipeline.run(100);
+						expect(pipeline.offline, `seed ${seed}, ${lost}, +${t}ms`).toBe(0);
+					}
 				}
 			}
 		}
-	});
+	);
 
 	it('refuses writes rather than keep a single copy', () => {
 		const pipeline = settled();

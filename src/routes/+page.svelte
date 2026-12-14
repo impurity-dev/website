@@ -32,6 +32,7 @@
 	import { hackAddress } from '#lib/app/hack-url';
 	import { SCENES } from '#lib/app/scenes';
 	import { ADMIN } from '#lib/core/admin';
+	import { E2E } from '#lib/core/e2e';
 	import { blackout } from '#lib/visit/blackout';
 	import type { Stage } from '#lib/visit/breakin';
 	import type { Destination } from '#lib/app/admin/destinations';
@@ -51,6 +52,13 @@
 	// each on its own, so an effect reading one is not run again by the rest of the snapshot
 	const app = $derived($experience.app);
 	const visit = $derived($experience.visit);
+
+	// a test build hands the experience to the browser tests; stripped from every other build
+	$effect(() => {
+		if (!E2E) return;
+		window.__experience = experience;
+		void import('#lib/app/admin/destinations').then(({ ALL }) => (window.__destinations = ALL));
+	});
 
 	// the address follows the machine: `/` on the chooser, `/hack?state=<state>` while hacking
 	$effect(() => {

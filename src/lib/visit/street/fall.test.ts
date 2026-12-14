@@ -105,20 +105,24 @@ describe('the fall', () => {
 		expect(riftOpen(RIFT.reached + 4)).toBeUndefined();
 	});
 
-	it('builds the portal’s ring and what is thrown out of the street’s own cubes, out of sight till wanted', () => {
-		const blocks = streetBlocks();
-		const ring = blocks.filter((b) => b.material === Material.Portal);
-		expect(ring.length).toBeGreaterThan(150);
-		const [cu, , cs] = riftGrid();
-		for (const b of ring)
-			expect(Math.hypot(b.at[0] - cu, b.at[2] - cs)).toBeGreaterThan(RIFT.radius - 1);
-		const slab = blocks.filter((b) => b.material === Material.Hurl);
-		expect(slab.length).toBeGreaterThan(60);
-		for (const b of slab) expect(Math.abs(b.at[1] - HURL_REF[1])).toBeLessThan(1);
-		// the shader knows where the slab is built
-		const vertex = readFileSync('src/lib/engine/shaders/wgsl/town.vertex.wgsl', 'utf8');
-		expect(Number(/const HURL_Y = (-?[\d.]+);/.exec(vertex)?.[1])).toBe(HURL_REF[1]);
-	}, 60_000);
+	it(
+		'builds the portal’s ring and what is thrown out of the street’s own cubes, out of sight till wanted',
+		{ tags: ['integration'] },
+		() => {
+			const blocks = streetBlocks();
+			const ring = blocks.filter((b) => b.material === Material.Portal);
+			expect(ring.length).toBeGreaterThan(150);
+			const [cu, , cs] = riftGrid();
+			for (const b of ring)
+				expect(Math.hypot(b.at[0] - cu, b.at[2] - cs)).toBeGreaterThan(RIFT.radius - 1);
+			const slab = blocks.filter((b) => b.material === Material.Hurl);
+			expect(slab.length).toBeGreaterThan(60);
+			for (const b of slab) expect(Math.abs(b.at[1] - HURL_REF[1])).toBeLessThan(1);
+			// the shader knows where the slab is built
+			const vertex = readFileSync('src/lib/engine/shaders/wgsl/town.vertex.wgsl', 'utf8');
+			expect(Number(/const HURL_Y = (-?[\d.]+);/.exec(vertex)?.[1])).toBe(HURL_REF[1]);
+		}
+	);
 
 	it('draws the inside of the portal with a shader given every uniform it reads', () => {
 		vi.mocked(lite.createShaderMaterial).mockClear();

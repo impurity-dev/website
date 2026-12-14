@@ -9,13 +9,17 @@ const view = (city: City) => city.controlView()!.orchestrator;
 const brokenOf = (city: City) => [...city.env.safety.broken].map(([k, v]) => `${k}: ${v}`);
 
 describe('node agents and the node lifecycle controller', () => {
-	it('keep every machine Ready in a healthy city, and raise no alert', () => {
-		const city = new City(3);
-		city.run(60_000);
-		expect([...view(city).nodes].filter(([, n]) => !n.ready || n.cordoned)).toEqual([]);
-		expect(city.alerts).toEqual([]);
-		expect(brokenOf(city)).toEqual([]);
-	});
+	it(
+		'keep every machine Ready in a healthy city, and raise no alert',
+		{ tags: ['integration'] },
+		() => {
+			const city = new City(3);
+			city.run(60_000);
+			expect([...view(city).nodes].filter(([, n]) => !n.ready || n.cordoned)).toEqual([]);
+			expect(city.alerts).toEqual([]);
+			expect(brokenOf(city)).toEqual([]);
+		}
+	);
 
 	it('mark a silent machine NotReady after the grace, and Ready when it speaks again', () => {
 		const city = new City(3);
@@ -52,19 +56,23 @@ describe('node agents and the node lifecycle controller', () => {
 const zoneOfMachine = (id: string) => id.slice(-1) as 'a' | 'b' | 'c';
 
 describe('the scheduler and the job controller', () => {
-	it('make a job every period, place each on a worker, and see each done once', () => {
-		const city = new City(3);
-		city.run(85_000);
-		const jobs = [...view(city).jobs.values()];
-		expect(jobs.length).toBeGreaterThanOrEqual(3);
-		expect(jobs.slice(0, -1).every((j) => j.done)).toBe(true);
-		const workers = jobs.map((j) => j.node);
-		expect(workers.every((w) => w && /^(consumers|batch)-/.test(w))).toBe(true);
-		// they take turns rather than always landing on one machine
-		expect(new Set(workers).size).toBeGreaterThan(1);
-		expect(view(city).completed).toBeGreaterThanOrEqual(jobs.length - 1);
-		expect(brokenOf(city)).toEqual([]);
-	});
+	it(
+		'make a job every period, place each on a worker, and see each done once',
+		{ tags: ['integration'] },
+		() => {
+			const city = new City(3);
+			city.run(85_000);
+			const jobs = [...view(city).jobs.values()];
+			expect(jobs.length).toBeGreaterThanOrEqual(3);
+			expect(jobs.slice(0, -1).every((j) => j.done)).toBe(true);
+			const workers = jobs.map((j) => j.node);
+			expect(workers.every((w) => w && /^(consumers|batch)-/.test(w))).toBe(true);
+			// they take turns rather than always landing on one machine
+			expect(new Set(workers).size).toBeGreaterThan(1);
+			expect(view(city).completed).toBeGreaterThanOrEqual(jobs.length - 1);
+			expect(brokenOf(city)).toEqual([]);
+		}
+	);
 
 	it('place a job again, under a new epoch, when its machine is lost, and finish it', () => {
 		const city = new City(6);
@@ -229,43 +237,51 @@ describe('cordoning', () => {
 });
 
 describe('the orchestrator under random faults', () => {
-	it('never breaks a promise, and never places a job on a machine it knows is not ready', () => {
-		for (let seed = 1; seed <= 6; seed++) {
-			const city = new City(seed * 17);
-			city.workload.rate = 8;
-			let r = seed * 101;
-			const next = () => (r = (r * 48271) % 2147483647) / 2147483647;
-			const machines = city.world.machines;
-			for (let t = 6_000; t < 60_000; t += 4_000)
-				city.world.at(t, () => {
-					const x = next();
-					const m = machines[Math.floor(next() * machines.length)];
-					if (x < 0.35) city.world.kill(m);
-					else if (x < 0.55) city.world.restart(m);
-					else if (x < 0.7)
-						city.world.isolate(['a', 'b', 'c'][Math.floor(next() * 3)] as 'a');
-					else if (x < 0.85) city.world.heal();
-					else city.cordon(machines[Math.floor(next() * machines.length)], next() < 0.7);
-				});
-			city.run(60_000);
-			city.workload.rate = 0;
-			city.world.repair();
-			city.run(60_000);
-			expect(brokenOf(city), `seed ${seed}`).toEqual([]);
-			// after repair everything is Ready again, and every job but the newest is finished
-			const orch = view(city);
-			expect(
-				[...orch.nodes].filter(([, n]) => !n.ready).map(([id]) => id),
-				`seed ${seed}`
-			).toEqual([]);
-			const jobs = [...orch.jobs.values()];
-			expect(
-				jobs
-					.slice(0, -1)
-					.filter((j) => !j.done)
-					.map((j) => j.name),
-				`seed ${seed}`
-			).toEqual([]);
+	it(
+		'never breaks a promise, and never places a job on a machine it knows is not ready',
+		{ tags: ['integration'] },
+		() => {
+			for (let seed = 1; seed <= 6; seed++) {
+				const city = new City(seed * 17);
+				city.workload.rate = 8;
+				let r = seed * 101;
+				const next = () => (r = (r * 48271) % 2147483647) / 2147483647;
+				const machines = city.world.machines;
+				for (let t = 6_000; t < 60_000; t += 4_000)
+					city.world.at(t, () => {
+						const x = next();
+						const m = machines[Math.floor(next() * machines.length)];
+						if (x < 0.35) city.world.kill(m);
+						else if (x < 0.55) city.world.restart(m);
+						else if (x < 0.7)
+							city.world.isolate(['a', 'b', 'c'][Math.floor(next() * 3)] as 'a');
+						else if (x < 0.85) city.world.heal();
+						else
+							city.cordon(
+								machines[Math.floor(next() * machines.length)],
+								next() < 0.7
+							);
+					});
+				city.run(60_000);
+				city.workload.rate = 0;
+				city.world.repair();
+				city.run(60_000);
+				expect(brokenOf(city), `seed ${seed}`).toEqual([]);
+				// after repair everything is Ready again, and every job but the newest is finished
+				const orch = view(city);
+				expect(
+					[...orch.nodes].filter(([, n]) => !n.ready).map(([id]) => id),
+					`seed ${seed}`
+				).toEqual([]);
+				const jobs = [...orch.jobs.values()];
+				expect(
+					jobs
+						.slice(0, -1)
+						.filter((j) => !j.done)
+						.map((j) => j.name),
+					`seed ${seed}`
+				).toEqual([]);
+			}
 		}
-	}, 240_000);
+	);
 });

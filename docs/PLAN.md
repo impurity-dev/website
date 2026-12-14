@@ -20,7 +20,7 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 <!-- prettier-ignore-start -->
 <!-- board:start -->
 
-### Queue: what is next (17)
+### Queue: what is next (18)
 
 | # | Plan | State | Blocked by |
 | - | ---- | ----- | ---------- |
@@ -41,6 +41,7 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 | 17 | [The story's end](plan/17-story-reveal.md) | To do | [blackout](plan/16-blackout.md) |
 | 18 | [Every screen and sense](plan/18-screens-and-senses.md) | To do | [blackout](plan/16-blackout.md) |
 | 19 | [Release](plan/19-release.md) | To do | [blackout](plan/16-blackout.md), [story-reveal](plan/17-story-reveal.md), [screens-and-senses](plan/18-screens-and-senses.md), [resume-lab](plan/12-resume-lab.md), [city-signs](plan/06-city-signs.md) |
+| 20 | [Playwright](plan/20-playwright.md) | In progress | - |
 
 ### To do (16)
 
@@ -63,9 +64,11 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 | 18 | [Every screen and sense](plan/18-screens-and-senses.md) | 0/7 | [blackout](plan/16-blackout.md) | Check every scene on phones, a weak GPU, reduced motion, keyboard only, sound, and speed. |
 | 19 | [Release](plan/19-release.md) | 0/6 | [blackout](plan/16-blackout.md), [story-reveal](plan/17-story-reveal.md), [screens-and-senses](plan/18-screens-and-senses.md), [resume-lab](plan/12-resume-lab.md), [city-signs](plan/06-city-signs.md) | Playtests, confirmed facts, and the owner's sign-off to publish on GitHub Pages. |
 
-### In progress (0)
+### In progress (1)
 
-Nothing.
+| # | Plan | Tasks | Blocked by | Summary |
+| - | ---- | ----- | ---------- | ------- |
+| 20 | [Playwright](plan/20-playwright.md) | 8/10 | - | Playwright: jump specs through the state machine, and a full playthrough; unit/integration split. |
 
 ### Reviewing (owner signs off) (1)
 

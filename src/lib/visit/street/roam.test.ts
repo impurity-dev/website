@@ -196,20 +196,24 @@ describe('what there is out on the water', () => {
 });
 
 describe('where you arrive', () => {
-	it('is the road at the shut end of the street: no platform, the road under your feet', () => {
-		const [x, y, z] = standAt('mouth').position;
-		const road = streetBlocks()
-			.filter((b) => b.material === Material.Asphalt || b.material === Material.Paint)
-			.map((b) => STREET_FRAME.at(b.at));
-		const under = road.filter((at) => Math.hypot(at[0] - x, at[2] - z) < 1);
-		expect(under.length).toBeGreaterThan(0);
-		// the eyes a person's height over the road's top
-		expect(y - ROAD).toBeGreaterThan(5);
-		expect(y - ROAD).toBeLessThan(9);
-		// and nothing of ours is drawn there: the green ground starts far out on the water
-		const ours = [...wreckCells(seededRandom(2)), ...groundCells()].filter(
-			(c) => c.kind === Kind.Road && Math.hypot(c.at[0] - x, c.at[2] - z) < 60
-		);
-		expect(ours).toEqual([]);
-	});
+	it(
+		'is the road at the shut end of the street: no platform, the road under your feet',
+		{ tags: ['integration'] },
+		() => {
+			const [x, y, z] = standAt('mouth').position;
+			const road = streetBlocks()
+				.filter((b) => b.material === Material.Asphalt || b.material === Material.Paint)
+				.map((b) => STREET_FRAME.at(b.at));
+			const under = road.filter((at) => Math.hypot(at[0] - x, at[2] - z) < 1);
+			expect(under.length).toBeGreaterThan(0);
+			// the eyes a person's height over the road's top
+			expect(y - ROAD).toBeGreaterThan(5);
+			expect(y - ROAD).toBeLessThan(9);
+			// and nothing of ours is drawn there: the green ground starts far out on the water
+			const ours = [...wreckCells(seededRandom(2)), ...groundCells()].filter(
+				(c) => c.kind === Kind.Road && Math.hypot(c.at[0] - x, c.at[2] - z) < 60
+			);
+			expect(ours).toEqual([]);
+		}
+	);
 });

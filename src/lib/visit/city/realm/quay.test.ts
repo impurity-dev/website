@@ -52,30 +52,34 @@ describe('the harbour, a quay in the street’s voxel look', () => {
 		expect(Math.max(...world.map((p) => p[1]))).toBeLessThan(80);
 	});
 
-	it('keeps the way in clear: the causeway’s end, the stand, and the walk on to the Edge', () => {
-		const plaza = landmark('plaza:harbour').at;
-		expect(crowds(plaza, 8)).toBe(false);
-		// and looking down it from there, to the Edge, nothing of it in the way
-		const look = landmark('plaza:harbour').look;
-		const sight = along([plaza, look]).filter((p) => onQuay(p[0], p[2])[1] < QUAY.s1 + 4);
-		for (const p of sight)
-			expect(
-				world.some(([x, y, z]) => Math.hypot(x - p[0], y - p[1] - 6.4, z - p[2]) < 1.5)
-			).toBe(false);
-		const onTheQuay = (p: readonly number[]) =>
-			Math.abs(onQuay(p[0], p[2])[1] - (QUAY.s0 + QUAY.s1) / 2) < 70;
-		const causeway = Array.from(
-			{ length: Math.ceil(CAUSEWAY.length) },
-			(_, s) => CAUSEWAY.pointOn(s).at
-		).filter(onTheQuay);
-		expect(causeway.length).toBeGreaterThan(10);
-		for (const p of causeway) expect(crowds(p, 4)).toBe(false);
-		const walk = LINKS().find((l) => l.from === 'plaza:harbour' && l.to === 'plaza:edge')!;
-		const legs = along(walk.legs.flatMap((l) => l.points)).filter(onTheQuay);
-		expect(legs.length).toBeGreaterThan(10);
-		for (const p of legs) expect(crowds(p, 4)).toBe(false);
-		expect(HARBOUR[1]).toBe(QUAY.floor);
-	});
+	it(
+		'keeps the way in clear: the causeway’s end, the stand, and the walk on to the Edge',
+		{ tags: ['integration'] },
+		() => {
+			const plaza = landmark('plaza:harbour').at;
+			expect(crowds(plaza, 8)).toBe(false);
+			// and looking down it from there, to the Edge, nothing of it in the way
+			const look = landmark('plaza:harbour').look;
+			const sight = along([plaza, look]).filter((p) => onQuay(p[0], p[2])[1] < QUAY.s1 + 4);
+			for (const p of sight)
+				expect(
+					world.some(([x, y, z]) => Math.hypot(x - p[0], y - p[1] - 6.4, z - p[2]) < 1.5)
+				).toBe(false);
+			const onTheQuay = (p: readonly number[]) =>
+				Math.abs(onQuay(p[0], p[2])[1] - (QUAY.s0 + QUAY.s1) / 2) < 70;
+			const causeway = Array.from(
+				{ length: Math.ceil(CAUSEWAY.length) },
+				(_, s) => CAUSEWAY.pointOn(s).at
+			).filter(onTheQuay);
+			expect(causeway.length).toBeGreaterThan(10);
+			for (const p of causeway) expect(crowds(p, 4)).toBe(false);
+			const walk = LINKS().find((l) => l.from === 'plaza:harbour' && l.to === 'plaza:edge')!;
+			const legs = along(walk.legs.flatMap((l) => l.points)).filter(onTheQuay);
+			expect(legs.length).toBeGreaterThan(10);
+			for (const p of legs) expect(crowds(p, 4)).toBe(false);
+			expect(HARBOUR[1]).toBe(QUAY.floor);
+		}
+	);
 
 	it('is carried into the world by a turn, not a mirror, and packed with its data', () => {
 		const [x, z] = [QUAY_FRAME.x, QUAY_FRAME.z];

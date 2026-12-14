@@ -22,40 +22,46 @@ const inQuarter = (u: number, s: number) =>
 	u > QUARTER.u0 && u < QUARTER.u1 && s > QUARTER.s0 && s < QUARTER.s1;
 
 describe('the quarter behind the street', () => {
-	it('is reached through the left-hand row’s ground floors: open, lined, and only there', () => {
-		// nothing of a building in a way through, but its lining at its sides and over it
-		// (the great mouth gapes far below all of it)
-		const inside = blocks.filter(
-			(b) => b.material < Material.Gum && inPassage(b.at[0], b.at[1], b.at[2])
-		);
-		for (const b of inside)
-			// (and the camera over the alley's mouth)
-			expect([
-				Material.Concrete,
-				Material.Stone,
-				Material.Asphalt,
-				Material.Cool,
-				Material.Metal,
-				Material.Screen
-			]).toContain(b.material);
-		for (const p of PASSAGES) {
-			const middle = (p.s0 + p.s1) / 2;
-			// at head height down its middle, nothing in the way
-			for (let u = -HALF - 1; u > -28 - WIDER; u -= 0.75)
-				expect(
-					blocks.some(
-						(b) =>
-							Math.abs(b.at[0] - u) < b.size / 2 + 0.3 &&
-							Math.abs(b.at[1] - (FLOOR + 4)) < b.size / 2 + 0.3 &&
-							Math.abs(b.at[2] - middle) < b.size / 2 + 0.3
-					),
-					`${p.name} at ${u}`
-				).toBe(false);
-			// each goes through one building of the row, short of its back
-			const through = BUILDINGS.find((b) => b.side < 0 && b.s0 <= middle && b.s1 > middle)!;
-			expect(-HALF - through.depth).toBeGreaterThan(-32 - WIDER);
+	it(
+		'is reached through the left-hand row’s ground floors: open, lined, and only there',
+		{ tags: ['integration'] },
+		() => {
+			// nothing of a building in a way through, but its lining at its sides and over it
+			// (the great mouth gapes far below all of it)
+			const inside = blocks.filter(
+				(b) => b.material < Material.Gum && inPassage(b.at[0], b.at[1], b.at[2])
+			);
+			for (const b of inside)
+				// (and the camera over the alley's mouth)
+				expect([
+					Material.Concrete,
+					Material.Stone,
+					Material.Asphalt,
+					Material.Cool,
+					Material.Metal,
+					Material.Screen
+				]).toContain(b.material);
+			for (const p of PASSAGES) {
+				const middle = (p.s0 + p.s1) / 2;
+				// at head height down its middle, nothing in the way
+				for (let u = -HALF - 1; u > -28 - WIDER; u -= 0.75)
+					expect(
+						blocks.some(
+							(b) =>
+								Math.abs(b.at[0] - u) < b.size / 2 + 0.3 &&
+								Math.abs(b.at[1] - (FLOOR + 4)) < b.size / 2 + 0.3 &&
+								Math.abs(b.at[2] - middle) < b.size / 2 + 0.3
+						),
+						`${p.name} at ${u}`
+					).toBe(false);
+				// each goes through one building of the row, short of its back
+				const through = BUILDINGS.find(
+					(b) => b.side < 0 && b.s0 <= middle && b.s1 > middle
+				)!;
+				expect(-HALF - through.depth).toBeGreaterThan(-32 - WIDER);
+			}
 		}
-	});
+	);
 
 	it('has ground under every step of the chase in it', () => {
 		for (const [word, marks] of Object.entries(RUNS))

@@ -32,21 +32,25 @@ const problems = (city: City) => [
 ];
 
 describe('a healthy city', () => {
-	it('serves everyone, turns nothing away, raises no alert, and every copy agrees', () => {
-		const city = new City(3);
-		city.run(60_000);
-		const { metrics } = city.env;
-		expect(metrics.served).toBeGreaterThan(1000);
-		expect(metrics.failed).toBe(0);
-		expect(metrics.limited).toBe(0);
-		expect(metrics.shed.critical + metrics.shed.normal + metrics.shed.bulk).toBe(0);
-		expect(metrics.quantile(0.99)).toBeLessThan(400);
-		expect(city.alerts).toEqual([]);
-		quiesce(city);
-		expect(problems(city)).toEqual([]);
-		// the whole pipeline moved: a write reached the ledger, the log, the graph and the other region
-		expect(ledgerFacts(city).get('count:hot')).toBeDefined();
-	});
+	it(
+		'serves everyone, turns nothing away, raises no alert, and every copy agrees',
+		{ tags: ['integration'] },
+		() => {
+			const city = new City(3);
+			city.run(60_000);
+			const { metrics } = city.env;
+			expect(metrics.served).toBeGreaterThan(1000);
+			expect(metrics.failed).toBe(0);
+			expect(metrics.limited).toBe(0);
+			expect(metrics.shed.critical + metrics.shed.normal + metrics.shed.bulk).toBe(0);
+			expect(metrics.quantile(0.99)).toBeLessThan(400);
+			expect(city.alerts).toEqual([]);
+			quiesce(city);
+			expect(problems(city)).toEqual([]);
+			// the whole pipeline moved: a write reached the ledger, the log, the graph and the other region
+			expect(ledgerFacts(city).get('count:hot')).toBeDefined();
+		}
+	);
 
 	it('is the same city twice for one seed', () => {
 		const run = (seed: number) => {
@@ -137,23 +141,27 @@ describe('the other region', () => {
 });
 
 describe('too much work', () => {
-	it('turns away the least important work first and keeps the most important flowing', () => {
-		const city = new City(10);
-		city.run(10_000);
-		city.workload.rate = 700;
-		city.run(15_000);
-		const { metrics } = city.env;
-		const shed = metrics.shed;
-		const limited = metrics.limited;
-		expect(shed.bulk + limited).toBeGreaterThan(0);
-		expect(shed.bulk).toBeGreaterThanOrEqual(shed.normal);
-		expect(shed.normal).toBeGreaterThanOrEqual(shed.critical);
-		const rate = (p: 'critical' | 'bulk') => metrics.errorRate(p);
-		expect(rate('critical')).toBeLessThanOrEqual(rate('bulk'));
-		expect([...city.env.safety.broken]).toEqual([]);
-		quiesce(city, 60_000);
-		expect(problems(city)).toEqual([]);
-	});
+	it(
+		'turns away the least important work first and keeps the most important flowing',
+		{ tags: ['integration'] },
+		() => {
+			const city = new City(10);
+			city.run(10_000);
+			city.workload.rate = 700;
+			city.run(15_000);
+			const { metrics } = city.env;
+			const shed = metrics.shed;
+			const limited = metrics.limited;
+			expect(shed.bulk + limited).toBeGreaterThan(0);
+			expect(shed.bulk).toBeGreaterThanOrEqual(shed.normal);
+			expect(shed.normal).toBeGreaterThanOrEqual(shed.critical);
+			const rate = (p: 'critical' | 'bulk') => metrics.errorRate(p);
+			expect(rate('critical')).toBeLessThanOrEqual(rate('bulk'));
+			expect([...city.env.safety.broken]).toEqual([]);
+			quiesce(city, 60_000);
+			expect(problems(city)).toEqual([]);
+		}
+	);
 });
 
 describe('a hot key', () => {
@@ -229,7 +237,7 @@ describe('writes at the same time from different places', () => {
 });
 
 describe('random faults', () => {
-	it('never break a promise, whatever the seed', () => {
+	it('never break a promise, whatever the seed', { tags: ['integration'] }, () => {
 		for (let seed = 1; seed <= 12; seed++) {
 			const city = new City(seed * 31);
 			const chance = seeded(seed * 977);
@@ -259,5 +267,5 @@ describe('random faults', () => {
 			);
 			expect(wrong, `seed ${seed}`).toEqual([]);
 		}
-	}, 120_000);
+	});
 });

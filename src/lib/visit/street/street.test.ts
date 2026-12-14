@@ -123,58 +123,66 @@ describe('the street', () => {
 		expect(new Set(styles.map((s) => s.window)).size).toBeGreaterThan(1);
 	});
 
-	it('has solid fronts: every slot of every building’s front is filled, windows and all', () => {
-		const key = (side: number, y: number, s: number) =>
-			`${side}:${Math.round(y / FINE)}:${Math.round(s / FINE)}`;
-		const filled = new Set(
-			blocks
-				.filter((b) => Math.abs(b.at[0]) > HALF - 0.1 && Math.abs(b.at[0]) < HALF + 4)
-				.map((b) => key(Math.sign(b.at[0]), b.at[1], b.at[2]))
-		);
-		for (const b of BUILDINGS) {
-			const top = FLOOR + b.storeys * STOREY;
-			for (let s = b.s0 + FINE / 2; s < b.s1 - FINE; s += FINE)
-				for (let y = FLOOR + FINE / 2; y < top - FINE; y += FINE)
-					// but where the line runs through them in its tunnel, the ways through to the quarter,
-					// the doors a way of the chase runs through, and the espresso bar's open front
-					if (
-						!inBore(b.side * HALF, y, s) &&
-						!inPassage(b.side * HALF, y, s) &&
-						!inCafe(b.side * HALF, y, s) &&
-						!inAlley(b.side * HALF, y, s) &&
-						!inWay(b.side * HALF, y, s)
-					)
-						expect(filled.has(key(b.side, y, s)), `${b.side} ${s} ${y}`).toBe(true);
-		}
-	});
-
-	it('has windows, most dark and some lit warm or cool, and things on the walls and roofs', () => {
-		const lit = made(Material.Warm).length + made(Material.Cool).length;
-		expect(lit).toBeGreaterThan(2000);
-		expect(made(Material.Glass).length).toBeGreaterThan(lit / 2);
-		expect(made(Material.Cool).length).toBeGreaterThan(500);
-		for (const m of [
-			Material.Trim,
-			Material.Metal,
-			Material.Awning,
-			Material.Roof,
-			Material.Stone
-		])
-			expect(made(m).length, String(m)).toBeGreaterThan(500);
-		// on the roofs: something stands over the parapet of most buildings
-		const crowned = BUILDINGS.filter((b) => {
-			const top = FLOOR + b.storeys * STOREY;
-			return blocks.some(
-				(c) =>
-					c.at[1] > top + 2.5 &&
-					c.at[2] > b.s0 &&
-					c.at[2] < b.s1 &&
-					Math.sign(c.at[0]) === b.side &&
-					Math.abs(c.at[0]) < HALF + b.depth
+	it(
+		'has solid fronts: every slot of every building’s front is filled, windows and all',
+		{ tags: ['integration'] },
+		() => {
+			const key = (side: number, y: number, s: number) =>
+				`${side}:${Math.round(y / FINE)}:${Math.round(s / FINE)}`;
+			const filled = new Set(
+				blocks
+					.filter((b) => Math.abs(b.at[0]) > HALF - 0.1 && Math.abs(b.at[0]) < HALF + 4)
+					.map((b) => key(Math.sign(b.at[0]), b.at[1], b.at[2]))
 			);
-		});
-		expect(crowned.length).toBeGreaterThan(BUILDINGS.length / 2);
-	});
+			for (const b of BUILDINGS) {
+				const top = FLOOR + b.storeys * STOREY;
+				for (let s = b.s0 + FINE / 2; s < b.s1 - FINE; s += FINE)
+					for (let y = FLOOR + FINE / 2; y < top - FINE; y += FINE)
+						// but where the line runs through them in its tunnel, the ways through to the quarter,
+						// the doors a way of the chase runs through, and the espresso bar's open front
+						if (
+							!inBore(b.side * HALF, y, s) &&
+							!inPassage(b.side * HALF, y, s) &&
+							!inCafe(b.side * HALF, y, s) &&
+							!inAlley(b.side * HALF, y, s) &&
+							!inWay(b.side * HALF, y, s)
+						)
+							expect(filled.has(key(b.side, y, s)), `${b.side} ${s} ${y}`).toBe(true);
+			}
+		}
+	);
+
+	it(
+		'has windows, most dark and some lit warm or cool, and things on the walls and roofs',
+		{ tags: ['integration'] },
+		() => {
+			const lit = made(Material.Warm).length + made(Material.Cool).length;
+			expect(lit).toBeGreaterThan(2000);
+			expect(made(Material.Glass).length).toBeGreaterThan(lit / 2);
+			expect(made(Material.Cool).length).toBeGreaterThan(500);
+			for (const m of [
+				Material.Trim,
+				Material.Metal,
+				Material.Awning,
+				Material.Roof,
+				Material.Stone
+			])
+				expect(made(m).length, String(m)).toBeGreaterThan(500);
+			// on the roofs: something stands over the parapet of most buildings
+			const crowned = BUILDINGS.filter((b) => {
+				const top = FLOOR + b.storeys * STOREY;
+				return blocks.some(
+					(c) =>
+						c.at[1] > top + 2.5 &&
+						c.at[2] > b.s0 &&
+						c.at[2] < b.s1 &&
+						Math.sign(c.at[0]) === b.side &&
+						Math.abs(c.at[0]) < HALF + b.depth
+				);
+			});
+			expect(crowned.length).toBeGreaterThan(BUILDINGS.length / 2);
+		}
+	);
 
 	it('has more city behind it, taller, so the view never ends in nothing', () => {
 		for (const side of [1, -1]) {
@@ -185,59 +193,63 @@ describe('the street', () => {
 		expect(blocks.some((b) => b.at[2] > LENGTH + 33 && b.at[1] > 100)).toBe(true);
 	});
 
-	it('leaves the way clear: nothing in the eyes from the door to the shut end, and the door open', () => {
-		// tentacles, the portal and the lash are hidden until the turn and the fall
-		const hidden: number[] = [
-			Material.Tendril,
-			Material.Gloom,
-			Material.Portal,
-			Material.Veil,
-			Material.Lash,
-			Material.Grasp,
-			Material.Gum,
-			Material.Tooth,
-			Material.Feeler
-		];
-		const solid = blocks.filter((b) => !hidden.includes(b.material)).map(world);
-		// down in the street: from where the station's stairs come down to the arcade's door
-		for (let s = STREET_WAY.distanceTo('mouth'); s <= STREET_WAY.length; s += 1) {
-			const { at } = STREET_WAY.pointOn(s);
-			const inTheWay = solid.filter(
-				(c) =>
-					Math.hypot(c[0] - at[0], c[2] - at[2]) < 2.5 &&
-					c[1] > at[1] - 0.5 &&
-					c[1] < at[1] + 9
-			);
-			expect(inTheWay, `at ${s}`).toEqual([]);
-		}
-		// its doors are glass the page slides (`glass.ts`), never cubes
-		const doorway = blocks.filter(
-			(b) =>
-				b.at[2] > ARCADE.s - 0.5 &&
-				b.at[2] < ARCADE.s + 1.5 &&
-				Math.abs(b.at[0]) < ARCADE.door.half - 1 &&
-				b.at[1] > FLOOR + 1 &&
-				b.at[1] < FLOOR + ARCADE.door.high - 1
-		);
-		expect(doorway).toEqual([]);
-		// the room inside is the arcade's to build: nothing of the street's stands in it
-		expect(
-			blocks.filter(
+	it(
+		'leaves the way clear: nothing in the eyes from the door to the shut end, and the door open',
+		{ tags: ['integration'] },
+		() => {
+			// tentacles, the portal and the lash are hidden until the turn and the fall
+			const hidden: number[] = [
+				Material.Tendril,
+				Material.Gloom,
+				Material.Portal,
+				Material.Veil,
+				Material.Lash,
+				Material.Grasp,
+				Material.Gum,
+				Material.Tooth,
+				Material.Feeler
+			];
+			const solid = blocks.filter((b) => !hidden.includes(b.material)).map(world);
+			// down in the street: from where the station's stairs come down to the arcade's door
+			for (let s = STREET_WAY.distanceTo('mouth'); s <= STREET_WAY.length; s += 1) {
+				const { at } = STREET_WAY.pointOn(s);
+				const inTheWay = solid.filter(
+					(c) =>
+						Math.hypot(c[0] - at[0], c[2] - at[2]) < 2.5 &&
+						c[1] > at[1] - 0.5 &&
+						c[1] < at[1] + 9
+				);
+				expect(inTheWay, `at ${s}`).toEqual([]);
+			}
+			// its doors are glass the page slides (`glass.ts`), never cubes
+			const doorway = blocks.filter(
 				(b) =>
-					Math.abs(b.at[0]) < ARCADE_ROOM.half &&
-					b.at[1] > FLOOR + 0.5 &&
-					b.at[1] < FLOOR + ARCADE_ROOM.high &&
-					b.at[2] > ARCADE_ROOM.s &&
-					b.at[2] < ARCADE_ROOM.s + ARCADE_ROOM.deep
-			)
-		).toEqual([]);
-		// lit neon round it
-		expect(
-			made(Material.Neon).some(
-				(b) => Math.abs(b.at[0]) < ARCADE.door.half + 1 && b.at[2] < ARCADE.s + 1
-			)
-		).toBe(true);
-	}, 60_000);
+					b.at[2] > ARCADE.s - 0.5 &&
+					b.at[2] < ARCADE.s + 1.5 &&
+					Math.abs(b.at[0]) < ARCADE.door.half - 1 &&
+					b.at[1] > FLOOR + 1 &&
+					b.at[1] < FLOOR + ARCADE.door.high - 1
+			);
+			expect(doorway).toEqual([]);
+			// the room inside is the arcade's to build: nothing of the street's stands in it
+			expect(
+				blocks.filter(
+					(b) =>
+						Math.abs(b.at[0]) < ARCADE_ROOM.half &&
+						b.at[1] > FLOOR + 0.5 &&
+						b.at[1] < FLOOR + ARCADE_ROOM.high &&
+						b.at[2] > ARCADE_ROOM.s &&
+						b.at[2] < ARCADE_ROOM.s + ARCADE_ROOM.deep
+				)
+			).toEqual([]);
+			// lit neon round it
+			expect(
+				made(Material.Neon).some(
+					(b) => Math.abs(b.at[0]) < ARCADE.door.half + 1 && b.at[2] < ARCADE.s + 1
+				)
+			).toBe(true);
+		}
+	);
 
 	it('has a road under every step, gate to arcade, its top just under the feet', () => {
 		const road = new Set(
@@ -268,56 +280,60 @@ describe('the street', () => {
 		expect(vertex).toContain(`1.0 / ${BLOCK_FILL}`);
 	});
 
-	it('is closed in: from every stand, wherever you look level or a little up, a wall is near', () => {
-		// what stands where, in cells of the coarse grid of the street's own frame
-		const key = (u: number, y: number, s: number) =>
-			`${Math.floor(u / 1.5)},${Math.floor(y / 1.5)},${Math.floor(s / 1.5)}`;
-		const filled = new Set<string>();
-		for (const b of blocks) {
-			if (
-				b.material === Material.Tendril ||
-				b.material === Material.Gloom ||
-				b.material === Material.Grasp ||
-				b.material >= Material.Gum
-			)
-				continue;
-			const half = b.size / 2;
-			for (let u = b.at[0] - half + 0.1; u < b.at[0] + half; u += 0.75)
-				for (let y = b.at[1] - half + 0.1; y < b.at[1] + half; y += 0.75)
-					for (let s = b.at[2] - half + 0.1; s < b.at[2] + half; s += 0.75)
-						filled.add(key(u, y, s));
-		}
-		// the arcade's way in is no hole: its glass doors, and its room behind them
-		for (let u = -ARCADE.door.half; u <= ARCADE.door.half; u += 0.75)
-			for (let y = FLOOR; y < FLOOR + ARCADE.door.high; y += 0.75)
-				filled.add(key(u, y, ARCADE.s + FINE / 2));
-		const [ox, , oz] = STREET_FRAME.at([0, 0, 0]);
-		const local = ([x, , z]: number[]) => {
-			const [dx, dz] = [x - ox, z - oz];
-			return {
-				u: dx * STREET_FRAME.x[0] + dz * STREET_FRAME.x[2],
-				s: dx * STREET_FRAME.z[0] + dz * STREET_FRAME.z[2]
+	it(
+		'is closed in: from every stand, wherever you look level or a little up, a wall is near',
+		{ tags: ['integration'] },
+		() => {
+			// what stands where, in cells of the coarse grid of the street's own frame
+			const key = (u: number, y: number, s: number) =>
+				`${Math.floor(u / 1.5)},${Math.floor(y / 1.5)},${Math.floor(s / 1.5)}`;
+			const filled = new Set<string>();
+			for (const b of blocks) {
+				if (
+					b.material === Material.Tendril ||
+					b.material === Material.Gloom ||
+					b.material === Material.Grasp ||
+					b.material >= Material.Gum
+				)
+					continue;
+				const half = b.size / 2;
+				for (let u = b.at[0] - half + 0.1; u < b.at[0] + half; u += 0.75)
+					for (let y = b.at[1] - half + 0.1; y < b.at[1] + half; y += 0.75)
+						for (let s = b.at[2] - half + 0.1; s < b.at[2] + half; s += 0.75)
+							filled.add(key(u, y, s));
+			}
+			// the arcade's way in is no hole: its glass doors, and its room behind them
+			for (let u = -ARCADE.door.half; u <= ARCADE.door.half; u += 0.75)
+				for (let y = FLOOR; y < FLOOR + ARCADE.door.high; y += 0.75)
+					filled.add(key(u, y, ARCADE.s + FINE / 2));
+			const [ox, , oz] = STREET_FRAME.at([0, 0, 0]);
+			const local = ([x, , z]: number[]) => {
+				const [dx, dz] = [x - ox, z - oz];
+				return {
+					u: dx * STREET_FRAME.x[0] + dz * STREET_FRAME.x[2],
+					s: dx * STREET_FRAME.z[0] + dz * STREET_FRAME.z[2]
+				};
 			};
-		};
-		for (const id of ['mouth', 'stall', 'alley', 'backalley', 'door'] as const) {
-			const { u, s } = local(STREET_WAY.feet[id]);
-			const eyes = standAt(id).position[1];
-			for (const up of [0, 0.08, 0.16])
-				for (let turn = 0; turn < 360; turn += 3) {
-					const a = (turn * Math.PI) / 180;
-					let hit = false;
-					for (let d = 1; d < LENGTH + 90 && !hit; d += 0.75)
-						hit = filled.has(
-							key(u + Math.sin(a) * d, eyes + d * up, s + Math.cos(a) * d)
-						);
-					expect(hit, `${id}, ${turn}°, ${up} up`).toBe(true);
-				}
+			for (const id of ['mouth', 'stall', 'alley', 'backalley', 'door'] as const) {
+				const { u, s } = local(STREET_WAY.feet[id]);
+				const eyes = standAt(id).position[1];
+				for (const up of [0, 0.08, 0.16])
+					for (let turn = 0; turn < 360; turn += 3) {
+						const a = (turn * Math.PI) / 180;
+						let hit = false;
+						for (let d = 1; d < LENGTH + 90 && !hit; d += 0.75)
+							hit = filled.has(
+								key(u + Math.sin(a) * d, eyes + d * up, s + Math.cos(a) * d)
+							);
+						expect(hit, `${id}, ${turn}°, ${up} up`).toBe(true);
+					}
+			}
+			// and turned round at the start, the street is shut a few strides behind you
+			const { u, s } = local(STREET_WAY.feet.mouth);
+			const back = Array.from({ length: 40 }, (_, d) => key(u, STREET_FEET + 4, s - d));
+			expect(back.some((k) => filled.has(k))).toBe(true);
 		}
-		// and turned round at the start, the street is shut a few strides behind you
-		const { u, s } = local(STREET_WAY.feet.mouth);
-		const back = Array.from({ length: 40 }, (_, d) => key(u, STREET_FEET + 4, s - d));
-		expect(back.some((k) => filled.has(k))).toBe(true);
-	});
+	);
 
 	it('grows tentacles into the street, to be shown only once the world has turned', () => {
 		const tentacles = made(Material.Tendril);
@@ -450,22 +466,26 @@ describe('the espresso bar', () => {
 		expect(strays).toEqual([]);
 	});
 
-	it('is closed at the back, the sides and overhead: no way to see into the building', () => {
-		const filled = new Set(blocks.map((b) => b.at.join()));
-		const there = (d: number, y: number, s: number) =>
-			filled.has([CAFE.side * (HALF + d), y, s].join());
-		const half = FINE / 2;
-		for (let y = PAVED + half; y < FLOOR + CAFE.high; y += FINE) {
-			for (let s = s0 + half; s < s1; s += FINE)
-				expect(there(CAFE.deep - half, y, s), `back ${y} ${s}`).toBe(true);
+	it(
+		'is closed at the back, the sides and overhead: no way to see into the building',
+		{ tags: ['integration'] },
+		() => {
+			const filled = new Set(blocks.map((b) => b.at.join()));
+			const there = (d: number, y: number, s: number) =>
+				filled.has([CAFE.side * (HALF + d), y, s].join());
+			const half = FINE / 2;
+			for (let y = PAVED + half; y < FLOOR + CAFE.high; y += FINE) {
+				for (let s = s0 + half; s < s1; s += FINE)
+					expect(there(CAFE.deep - half, y, s), `back ${y} ${s}`).toBe(true);
+				for (let d = half; d < CAFE.deep; d += FINE)
+					for (const s of [s0 + half, s1 - half])
+						expect(there(d, y, s), `side ${d} ${y} ${s}`).toBe(true);
+			}
 			for (let d = half; d < CAFE.deep; d += FINE)
-				for (const s of [s0 + half, s1 - half])
-					expect(there(d, y, s), `side ${d} ${y} ${s}`).toBe(true);
+				for (let s = s0 + half; s < s1; s += FINE)
+					expect(there(d, FLOOR + CAFE.high - half, s), `ceiling ${d} ${s}`).toBe(true);
 		}
-		for (let d = half; d < CAFE.deep; d += FINE)
-			for (let s = s0 + half; s < s1; s += FINE)
-				expect(there(d, FLOOR + CAFE.high - half, s), `ceiling ${d} ${s}`).toBe(true);
-	});
+	);
 
 	it('has its name flat on the front, facing across to whoever stands before it', () => {
 		const sign = SIGNS.find((s) => s.id === 'caffe')!;

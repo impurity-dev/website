@@ -306,7 +306,7 @@ const storyLines = (text: string) =>
 	);
 
 describe('stories', () => {
-	it('are written for every exhibit, structure and shader', () => {
+	it('are written for every exhibit, structure and shader', { tags: ['integration'] }, () => {
 		for (const story of storyFiles()) {
 			if (process.env.WRITE_STORIES) writeFileSync(story.file, storyText(story));
 			expect(existsSync(story.file), story.file).toBe(true);
@@ -318,10 +318,15 @@ describe('stories', () => {
 });
 
 describe('structures', () => {
-	it('each is made by a call with no world round it, and makes something', () => {
-		expect(new Set(STRUCTURES.map((e) => e.id)).size).toBe(STRUCTURES.length);
-		for (const exhibit of STRUCTURES) expect(exhibit.size?.(), exhibit.id).toBeGreaterThan(0);
-	}, 60_000);
+	it(
+		'each is made by a call with no world round it, and makes something',
+		{ tags: ['integration'] },
+		() => {
+			expect(new Set(STRUCTURES.map((e) => e.id)).size).toBe(STRUCTURES.length);
+			for (const exhibit of STRUCTURES)
+				expect(exhibit.size?.(), exhibit.id).toBeGreaterThan(0);
+		}
+	);
 });
 
 describe('exhibits', () => {

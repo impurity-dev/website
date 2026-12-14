@@ -60,7 +60,7 @@ describe('the outer wall', () => {
 		}
 	});
 
-	it('blocks no way and no stand', () => {
+	it('blocks no way and no stand', { tags: ['integration'] }, () => {
 		for (const { at } of Object.values(LANDMARKS))
 			expect(nearest(at[0], at[1] + 4, at[2], 6)).toBe(false);
 		for (const link of LINKS())

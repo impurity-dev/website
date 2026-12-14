@@ -1,0 +1,58 @@
+# Browser tests (Playwright)
+
+[Documents](../README.md) · Plan: [playwright](../plan/20-playwright.md) · [testing](testing.md) · Jumps: [admin](admin.md)
+
+```mermaid
+flowchart LR
+  spec["spec"] --> fx["fixtures.ts: Visit"]
+  fx -->|"scene.jump {Target}"| dir["director → machines"]
+  fx -->|"expect.poll(path)"| dir
+  full["playthrough.spec.ts"] -->|"types the offered line"| term["the real prompt"] --> dir
+```
+
+- **The hook:** `pnpm build --mode test` reads `.env.test` (`ADMIN=true`, `E2E=true`).
+  `core/e2e.ts` (`E2E`, from `__E2E__`) lets `+page.svelte` set `window.__experience` and
+  `window.__destinations` (the admin map's nodes). Absent from every other build.
+- Runs against `pnpm preview` on 4173 (never `pnpm dev`: stale styles). `playwright.config.ts`
+  builds it itself; two projects, `fast` and `full`.
+- **Assert on the machines** (`experience.app.path()`, e.g. `app:world → scenes:opening →
+story:arcade`) and on terminal text, never on pixels: there is no WebGPU in CI, and the world
+  giving up still emits `world.ready`, so the machines advance.
+
+| File                           | Holds                                                                          |
+| ------------------------------ | ------------------------------------------------------------------------------ |
+| `e2e/fixtures.ts`              | `Visit`: `enter`, `jump(Target)`, `where`, `expectPath`, `type`                |
+| `e2e/jump/*.spec.ts`           | Chooser, `/resume` without JS, address, never-lock rules, every admin-map node |
+| `e2e/full/play.ts`             | Moves: `playOpening`, `collectRewards`, `playBlackout`                         |
+| `e2e/full/playthrough.spec.ts` | One test, chooser to the Blackout's review                                     |
+
+## The playthrough
+
+- **Opening:** reads what the prompt offers (the break-in's placeholder, then the terminal's first
+  `.offer`) and types it until the scene is `explore`. Nothing is jumped to. Fails after 90 s on one
+  path with nothing offered.
+- **City:** free play, so it types `ghost`, then `cd /home/tyler/<section>` and `take` for each of
+  the five sections.
+- **Blackout:** `blackout`, then `button.go`, the crew's hinted choice, or "ask for help"
+  (the Line, held once every reward is taken) until `.blackout.saved`. About 10 minutes.
+
+## Commands and CI
+
+| Command         | Runs                       | Where                               |
+| --------------- | -------------------------- | ----------------------------------- |
+| `pnpm e2e`      | `fast`: jump specs, ~1 min | `build.yml` job `e2e`, every push   |
+| `pnpm e2e:full` | `full`: the playthrough    | `e2e-full.yml`, nightly and by hand |
+| `pnpm e2e:ui`   | Playwright's UI            | Locally                             |
+
+- First time: `pnpm exec playwright install chromium`. Launch args include `--mute-audio`.
+- Traces are kept on failure (`test-results/`, ignored); delete them once read.
+
+## Gotchas
+
+- A jump target must be a `Target` (`app/jump.ts`): `{ at: 'beat', beat }` only takes a beat id, not `over`;
+  after the opening use `{ at: 'section' }` or `{ at: 'city' }`.
+- The hook is set in an `$effect`: prerender has no `window`.
+- Run the fast suite alone: it and the playthrough share port 4173.
+
+**Not built:** canvas screenshots and visual regression, other browsers, the 390x780 viewport,
+puzzles' own steps (the city's chapters are not walked; sections are reached with `cd`).

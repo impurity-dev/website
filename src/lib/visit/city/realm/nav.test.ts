@@ -34,23 +34,27 @@ describe('where you can go', () => {
 		);
 	});
 
-	it('has a way from every walkable landmark to every other, and back the same length', () => {
-		const ids = LANDMARKS.filter(onFoot).map((l) => l.id);
-		for (const a of ids)
-			for (const b of ids) {
-				const there = route(a, b);
-				expect(there, `${a} to ${b}`).toBeDefined();
-				const back = route(b, a)!;
-				const [l1, l2] = [there!, back].map((legs) =>
-					legs.reduce((n, leg) => n + lengthOfLeg(leg), 0)
-				);
-				expect(Math.abs(l1 - l2)).toBeLessThan(0.01);
-			}
-		expect(route('plaza:edge', 'plaza:edge')).toEqual([]);
-		// the other region is only ever looked at
-		expect(route('plaza:edge', 'plaza:west-bank')).toBeUndefined();
-		expect(landmarkNames()).not.toContain('west-bank');
-	});
+	it(
+		'has a way from every walkable landmark to every other, and back the same length',
+		{ tags: ['integration'] },
+		() => {
+			const ids = LANDMARKS.filter(onFoot).map((l) => l.id);
+			for (const a of ids)
+				for (const b of ids) {
+					const there = route(a, b);
+					expect(there, `${a} to ${b}`).toBeDefined();
+					const back = route(b, a)!;
+					const [l1, l2] = [there!, back].map((legs) =>
+						legs.reduce((n, leg) => n + lengthOfLeg(leg), 0)
+					);
+					expect(Math.abs(l1 - l2)).toBeLessThan(0.01);
+				}
+			expect(route('plaza:edge', 'plaza:edge')).toEqual([]);
+			// the other region is only ever looked at
+			expect(route('plaza:edge', 'plaza:west-bank')).toBeUndefined();
+			expect(landmarkNames()).not.toContain('west-bank');
+		}
+	);
 
 	it('has a door on foot for every section', () => {
 		for (const section of Object.keys(BUILDINGS)) {
