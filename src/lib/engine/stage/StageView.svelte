@@ -6,6 +6,8 @@
 	import StageCanvas from './StageCanvas.svelte';
 	import type { Pose } from '../cameras/director';
 	import type { RealmTheme } from '../scene/realm';
+	import { untrack } from 'svelte';
+	import type { Control, Values } from './controls';
 	import type { StageBuild } from './stage';
 
 	type Props = {
@@ -19,8 +21,37 @@
 		theme?: RealmTheme;
 		/** Where the game shows this part (its path), for the look in place: the dev server's. */
 		href?: string;
+		/** What the story can change about the part; the rest of the props are their values. */
+		controls?: readonly Control[];
 	};
-	let { build, gameRig = true, whole = true, time = 0, pose, theme, href }: Props = $props();
+	let {
+		build,
+		gameRig = true,
+		whole = true,
+		time = 0,
+		pose,
+		theme,
+		href,
+		controls = [],
+		...rest
+	}: Props & Record<string, unknown> = $props();
+
+	/** What the controls are now: the part reads it as it runs (the live ones), or is built from it. */
+	const values: Values = {};
+	const valueOf = (c: Control) => (rest[c.name] ?? c.value) as Values[string];
+	// a live control is read each frame, so a change needs no new part
+	$effect(() => {
+		for (const c of controls) if (c.live) values[c.name] = valueOf(c);
+	});
+	// the others are what the part is made of: a change makes it again
+	const made = $derived.by((): StageBuild => {
+		const fixed = controls.filter((c) => !c.live).map((c) => [c.name, valueOf(c)] as const);
+		return untrack(() => {
+			for (const c of controls) values[c.name] = valueOf(c);
+			for (const [name, value] of fixed) values[name] = value;
+			return (world) => build(world, values);
+		});
+	});
 
 	/** The game, as `pnpm dev` serves it: Storybook is another origin. */
 	const GAME = 'http://localhost:5173';
@@ -29,7 +60,7 @@
 </script>
 
 <div class="relative h-screen w-full bg-black">
-	<StageCanvas {build} {options} />
+	<StageCanvas build={made} {options} />
 	{#if href}
 		<button
 			type="button"

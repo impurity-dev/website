@@ -9,6 +9,7 @@ import {
 	createShaderMaterial,
 	removeFromScene,
 	setShaderFloat,
+	setShaderUniform,
 	setThinInstanceCount,
 	setThinInstances,
 	type Mesh,
@@ -54,6 +55,7 @@ export class SteamPlume {
 	private readonly material: ShaderMaterial;
 	private readonly total: number;
 	private time = 0;
+	private readonly options: SteamOptions;
 
 	constructor({
 		scene,
@@ -66,6 +68,7 @@ export class SteamPlume {
 		name: string;
 		options: SteamOptions;
 	}) {
+		this.options = options;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = name;
 		this.mesh.pickable = false;
@@ -103,6 +106,17 @@ export class SteamPlume {
 	update = (dt: number) => {
 		this.time += dt;
 		setShaderFloat(this.material, 'time', this.time);
+	};
+
+	/** Move where it rises from, and how thick it is (a whiff that follows the eyes, and fades). */
+	place = (at: Vec3Tuple, strength = this.options.strength) => {
+		setShaderUniform(this.material, 'steamAt', at);
+		setShaderUniform(this.material, 'steamShape', [
+			this.options.life,
+			this.options.rise,
+			this.options.size,
+			strength
+		]);
 	};
 
 	setActive = (active: boolean) => setThinInstanceCount(this.mesh, active ? this.total : 0);

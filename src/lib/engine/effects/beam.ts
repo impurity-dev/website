@@ -48,7 +48,7 @@ export class Beam {
 			height: 1,
 			diameterTop: 0,
 			diameterBottom: 2,
-			tessellation: 40
+			tessellation: 128
 		});
 		mesh.name = name;
 		mesh.pickable = false;

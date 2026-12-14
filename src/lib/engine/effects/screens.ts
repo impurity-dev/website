@@ -97,7 +97,7 @@ export class Screens {
 			...shaders.get('screen'),
 			attributes: ['position', 'normal'],
 			uniforms: ['view', 'viewProjection', 'cameraPosition', { name: 'time', type: 'f32' }],
-			backFaceCulling: true
+			backFaceCulling: false
 		});
 		this.mesh.material = this.material;
 		setThinInstances(this.mesh, screenMatrices(screens), screens.length);

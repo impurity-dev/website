@@ -1,8 +1,8 @@
 ---
-status: todo
+status: reviewing
 priority: 3
 summary: A puff of steam when you eat or drink at the stall and the bar.
-feature: features/arcade.md
+feature: features/opening.md
 ---
 
 # Steam when you eat or drink
@@ -34,11 +34,11 @@ flowchart LR
 
 ## Tasks
 
-- [ ] Find where `eat`/`drink` publish their deed (`menu.ts`) and add the deed kind if missing.
-- [ ] The world listens (`visit/street/world.ts`) and spawns the burst; a pure `steam(t)` shape
-      (opacity, height) with a unit test.
-- [ ] Test: one deed gives one burst; none for a refused line; none under reduced motion drift.
-- [ ] Update `features/arcade.md` and `features/opening.md` (the stall and the bar).
+- [x] The deed already exists (`menu.ts` `fed`): tested in `menu.test.ts` (one for the first bowl and cup; none for a repeat or refusal).
+- [x] `StreetSet.acted` fires one `Whiff` (`whiff.ts`, pure shape and tests); `SteamPlume.place` moves the plume to the eyes.
+- [x] Test: one fire gives one whiff that ends; still wisp under reduced motion.
+- [x] Updated `features/opening.md`; planted bugs in `scripts/mutations.mjs`.
+- [x] Seen live by the owner (2026-12-14): square artifacts in the steam found, fixed (grid-free waves in `steam.fragment.wgsl`, near fade). No scripted captures.
 
 ## Verify
 
@@ -47,4 +47,9 @@ flowchart LR
 
 ## Review
 
-Filled in when the work reaches `reviewing`.
+Eating at the stall or drinking at the bar now sends a short puff of steam up past your eyes
+(1.5 s; a still wisp with reduced motion). Look at it in the street after `eat` at `cd stall` and
+`drink` at `cd cafe`. The street's other steam lost its square patches too (new shader waves).
+Tested in `whiff.test.ts` and `menu.test.ts`; planted bugs in `scripts/mutations.mjs`.
+
+- [ ] Sign-off

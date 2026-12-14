@@ -11,6 +11,7 @@ import {
 } from '@babylonjs/lite';
 import type { Pose } from '../cameras/director';
 import { DisposableManager } from '../shared/disposable';
+import { argTypesOf, defaultsOf, type Control, type Values } from './controls';
 import type { StageBuild, StagePart, StageWorld } from './stage';
 
 /** One thing shown on its own: what a story passes to `StageView`. */
@@ -25,6 +26,10 @@ export type Exhibit = {
 	size?: () => number;
 	/** Where the camera rests; the plinth's default looks at the middle from the front. */
 	pose?: Pose;
+	/** The class or function on show: its controls are its variables. */
+	thing?: string;
+	/** What a story can change about it: the thing's own, and the showcase's, kept apart. */
+	controls?: readonly Control[];
 };
 
 export const PLINTH_POSE: Pose = { position: [0, 5, -12], target: [0, 2, 0] };
@@ -79,14 +84,16 @@ export class Plinth implements StagePart {
 export const onPlinth = (
 	id: string,
 	title: string,
-	make: (world: StageWorld) => Pieces | Pieces[],
-	pose: Pose = PLINTH_POSE
+	make: (world: StageWorld, values: Values) => Pieces | Pieces[],
+	pose: Pose = PLINTH_POSE,
+	shows?: { thing: string; controls: readonly Control[] }
 ): Exhibit => ({
 	id,
 	title,
 	pose,
-	build: (world) => {
-		const made = make(world);
+	...shows,
+	build: (world, values = defaultsOf(shows?.controls)) => {
+		const made = make(world, values);
 		return new Plinth(world.scene, Array.isArray(made) ? made : [made]);
 	}
 });
@@ -95,5 +102,18 @@ export const onPlinth = (
 export const showing = (list: readonly Exhibit[], id: string) => {
 	const exhibit = list.find((e) => e.id === id);
 	if (!exhibit) throw new Error(`no exhibit "${id}"`);
-	return { build: exhibit.build, pose: exhibit.pose, gameRig: exhibit.framed === true };
+	return {
+		build: exhibit.build,
+		pose: exhibit.pose,
+		gameRig: exhibit.framed === true,
+		controls: exhibit.controls,
+		...defaultsOf(exhibit.controls)
+	};
+};
+
+/** A story's `argTypes` for the exhibit `id` of `list`: one control for each thing it can change. */
+export const controlsOf = (list: readonly Exhibit[], id: string) => {
+	const exhibit = list.find((e) => e.id === id);
+	if (!exhibit) throw new Error(`no exhibit "${id}"`);
+	return argTypesOf(exhibit.thing, exhibit.controls);
 };

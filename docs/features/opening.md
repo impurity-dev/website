@@ -86,7 +86,9 @@ flowchart LR
 - **The stall and the bar speak the résumé (owner, 2026-12-09)** (`menu.ts`): menus built from
   `content/` (tested), still noodles and coffee. `eat` at the stall (or `use cook`) and `drink`
   at the bar (or `use machine`) print two résumé facts each and teach a command for the visit:
-  `pstree` and `top` (`Story.knows`). Once each; a skip hands both over.
+  `pstree` and `top` (`Story.knows`). Once each; a skip hands both over. Each deed (`eat`, `drink`)
+  also lifts a 1.5 s puff of steam past your eyes (`whiff.ts`, fired by `StreetSet.acted`; a still
+  wisp under reduced motion); a refused or repeated line has no deed, so no puff.
 - **A living street (owner, 2026-12-08):** 31.5 wide, 300 long (the last 90 added 2026-12-11: the first chase run is that much longer; more people and ads fill it), moody, and always moving.
   - What the street grew by is added past the old end; the first stretch's buildings keep their
     seed, so the ways laid among them stay true. What is behind the left row stands `WIDER` out: a

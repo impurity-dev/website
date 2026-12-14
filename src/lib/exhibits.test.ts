@@ -5,6 +5,7 @@ import { ARM_ACTS } from '$lib/engine/viewmodel/acts';
 import { LEG_MOVES } from '$lib/engine/viewmodel/legs';
 import { WEARS, wearOf } from '$lib/engine/voxels/person';
 import type { Exhibit } from '$lib/engine/stage/plinth';
+import { codeOf, docText, sectionText } from '$lib/test/exhibit-docs';
 import { effectExhibits } from '$lib/engine/effects/Effects.exhibits';
 import { sceneExhibits } from '$lib/engine/scene/Scene.exhibits';
 import { armExhibits } from '$lib/engine/viewmodel/Arms.exhibits';
@@ -198,8 +199,14 @@ const SEEN: Record<ShaderName, string | { not: string }> = {
 	traffic: { not: 'no code uses it, and it needs the city around it' }
 };
 
-type StoryLine = { name: string; list: string; id: string };
-type StoryFile = { file: string; title: string; imports: string; lines: StoryLine[] };
+type StoryLine = { name: string; list: string; id: string; docs?: string; code?: string };
+type StoryFile = {
+	file: string;
+	title: string;
+	imports: string;
+	lines: StoryLine[];
+	about?: string;
+};
 
 /** The story files that should exist: each list's own, and a shaders one for each list that shows a shader. */
 const storyFiles = (): StoryFile[] =>
@@ -207,13 +214,32 @@ const storyFiles = (): StoryFile[] =>
 		const own: StoryFile = {
 			file: `${source.dir}/${source.base}.stories.svelte`,
 			title: `${source.group}/${source.unit}`,
+			about: sectionText(
+				`${source.dir}/${source.base}.exhibits.ts`,
+				source.exhibits.map((e) => e.title),
+				false
+			),
 			imports: `import { ${source.list} } from './${source.base}.exhibits';`,
-			lines: source.exhibits.map((e) => ({ name: e.title, list: source.list, id: e.id }))
+			lines: source.exhibits.map((e) => ({
+				name: e.title,
+				list: source.list,
+				id: e.id,
+				docs: docText(`${source.dir}/${source.base}.exhibits.ts`, e.id, e.title),
+				code: codeOf(`${source.dir}/${source.base}.exhibits.ts`, e.id, e.title)
+			}))
 		};
 		const shown = (Object.entries(SEEN) as [ShaderName, string | { not: string }][]).flatMap(
 			([name, id]) =>
 				typeof id === 'string' && source.exhibits.some((e) => e.id === id)
-					? [{ name, list: source.list, id }]
+					? [
+							{
+								name,
+								list: source.list,
+								id,
+								docs: docText(`${source.dir}/${source.base}.exhibits.ts`, id, name),
+								code: codeOf(`${source.dir}/${source.base}.exhibits.ts`, id, name)
+							}
+						]
 					: []
 		);
 		const shaders: StoryFile[] = shown.length
@@ -222,6 +248,11 @@ const storyFiles = (): StoryFile[] =>
 						...own,
 						file: `${source.dir}/${source.base}.${source.group}.shaders.stories.svelte`,
 						title: `shaders/${source.unit}`,
+						about: sectionText(
+							`${source.dir}/${source.base}.exhibits.ts`,
+							shown.map((l) => l.name),
+							true
+						),
 						lines: shown
 					}
 				]
@@ -234,20 +265,38 @@ const storyFiles = (): StoryFile[] =>
  * files are written from the lists: \`WRITE_STORIES=1 pnpm vitest --run src/lib/exhibits.test.ts\`
  * rewrites them; without it a stale file fails here.
  */
-const storyText = ({ title, imports, lines }: StoryFile) => `<script module lang="ts">
+/** A string as source text safe inside a story file (no quotes or tags to end it early). */
+const esc = (text: string) =>
+	JSON.stringify(text).replace(/'/g, '\\u0027').replace(/</g, '\\u003c');
+
+const storyText = ({ title, imports, lines, about }: StoryFile) => `<script module lang="ts">
 	import { defineMeta } from '@storybook/sveltekit';
-	import { showing } from '$lib/engine/stage/plinth';
+	import { controlsOf, showing } from '$lib/engine/stage/plinth';
 	import StageView from '$lib/engine/stage/StageView.svelte';
 	${imports}
+
+	/** Show the code as written: Storybook's Svelte source step would otherwise blank it. */
+	const keep = (code: string) => code;
 
 	const { Story } = defineMeta({
 		title: '${title}',
 		component: StageView,
+		tags: ['autodocs'],
+		parameters: { docs: { description: { component: ${esc(about ?? '')} } } },
 		args: { gameRig: false, whole: true }
 	});
 </script>
 
-${lines.map((l) => `<Story name=${JSON.stringify(l.name)} args={showing(${l.list}, '${l.id}')} />`).join('\n')}
+${lines
+	.map(
+		(l) => `<Story
+	name=${JSON.stringify(l.name)}
+	args={showing(${l.list}, '${l.id}')}
+	argTypes={controlsOf(${l.list}, '${l.id}')}
+	parameters={{ docs: { description: { story: ${esc(l.docs ?? '')} }, source: { type: 'code', code: ${esc(l.code ?? '')}, transform: keep } } }}
+/>`
+	)
+	.join('\n')}
 `;
 
 /** The \`<Story ... />\` lines of a file, for comparing without the formatter's choices. */
@@ -280,6 +329,20 @@ describe('exhibits', () => {
 		expect(ids.size).toBe(ALL.length);
 		expect(new Set(ALL.map((e) => e.title)).size).toBe(ALL.length);
 		for (const exhibit of ALL) expect(typeof exhibit.build).toBe('function');
+	});
+
+	it('can be controlled: each says what it shows and whose every control is', () => {
+		// the sky is drawn by the stage behind everything: it has no variables
+		for (const exhibit of ALL.filter((e) => e.id !== 'shader-sky')) {
+			const names = (exhibit.controls ?? []).map((c) => c.name);
+			expect(exhibit.thing, exhibit.id).toBeTruthy();
+			expect(names.length, exhibit.id).toBeGreaterThan(0);
+			expect(new Set(names).size, exhibit.id).toBe(names.length);
+			for (const c of exhibit.controls ?? []) {
+				expect(c.doc, `${exhibit.id}.${c.name}`).not.toBe('');
+				if (c.owner === 'class') expect(c.on, `${exhibit.id}.${c.name}`).toBeTruthy();
+			}
+		}
 	});
 
 	it('show every shader, or say why not', () => {

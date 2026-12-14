@@ -42,6 +42,7 @@ import {
 	writhe
 } from './turned';
 import { EYES } from './stands';
+import { Whiff, whiffOptions, WHIFF_BELOW } from './whiff';
 import { FigureSwarm, type Figure, type Stance } from '$lib/engine/voxels/figures';
 import { critters } from './critters';
 import { birds, drones, flyingLights, hoverCars } from './sky';
@@ -227,6 +228,9 @@ export class StreetSet {
 	private readonly crema: SteamPlume;
 	/** And off the cups on its tables. */
 	private readonly cups: SteamPlume[];
+	/** The puff off the bowl or cup you eat or drink from, rising past your eyes. */
+	private readonly whiff = new Whiff();
+	private readonly whiffPlume: SteamPlume;
 	/** Its signs, as neon. */
 	private readonly neon: NeonSigns;
 	/** How long it has stood: what its train runs to. */
@@ -463,6 +467,14 @@ export class StreetSet {
 			this.disposable.add(wisp);
 			return wisp;
 		});
+		this.whiffPlume = new SteamPlume({
+			scene,
+			shaders,
+			name: 'whiff-steam',
+			options: whiffOptions([0, 0, 0], this.steadyLight)
+		});
+		this.whiffPlume.setActive(false);
+		this.disposable.add(this.whiffPlume);
 		this.neon = new NeonSigns({
 			scene,
 			shaders,
@@ -737,6 +749,8 @@ export class StreetSet {
 
 	/** Something done in the opening: caught in the chase; in the fall, an attack dodged or landed. */
 	acted = ({ verb, thing, detail }: { verb: string; thing: string; detail?: number }) => {
+		// a bowl or a cup in your hands: the steam rises past your eyes
+		if (verb === 'eat' || verb === 'drink') return this.whiff.fire();
 		// caught in the chase: they have you, or the snow globe has them
 		if (verb === 'strike') return thing === 'globe' ? this.pack.hold() : this.pack.take();
 		// a fight: one of them pounces, or rushes into your reach (struck, it is thrown back), or
@@ -1111,6 +1125,13 @@ export class StreetSet {
 		this.steam.update(dt);
 		this.crema.update(dt);
 		for (const cup of this.cups) cup.update(dt);
+		this.whiff.update(dt);
+		this.whiffPlume.setActive(this.shown && this.whiff.live);
+		if (this.whiff.live) {
+			const [x, y, z] = this.eye;
+			this.whiffPlume.place([x, y - WHIFF_BELOW, z], this.whiff.thickness);
+			this.whiffPlume.update(dt);
+		}
 		this.neon.update(dt);
 	};
 

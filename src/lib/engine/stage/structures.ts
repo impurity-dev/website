@@ -13,7 +13,19 @@ import { PlaceSkin } from '../voxels/place-skin';
 import type { Voxel } from '../voxels/block';
 import type { Cell } from '../voxels/lattice';
 import { packBlocks, WORLD_FRAME, type Block, type Frame } from '../voxels/town';
+import { controlsFor, hexOf, rgbOf, type Control } from './controls';
 import { Plinth, type Exhibit } from './plinth';
+
+const classOf = controlsFor('class');
+
+/**
+ * A structure is a function of nothing but its own cubes: it has no variables of its own to
+ * change. What is drawn on it, the skin, has, and those are what these controls are.
+ */
+const accent = (): Control =>
+	classOf.color('accent', hexOf(ACCENT), 'The colour the skin burns in.', {
+		on: 'LatticeSkin constructor { accent }'
+	});
 
 const ACCENT: Rgb = [1, 0.04, 0.07];
 
@@ -52,7 +64,14 @@ export const blocksExhibit = (
 	title,
 	framed: true,
 	size: () => make().length,
-	build: ({ scene, shaders }) => {
+	thing: 'LatticeSkin',
+	controls: [
+		accent(),
+		classOf.number('sway', 0, [0, 2], 'How far the skin sways, as in the wind.', {
+			on: 'LatticeSkin constructor { sway }'
+		})
+	],
+	build: ({ scene, shaders }, v = {}) => {
 		const blocks = make();
 		const cells = packBlocks(blocks, frame);
 		const skin = new LatticeSkin({
@@ -60,10 +79,10 @@ export const blocksExhibit = (
 			shaders,
 			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
 			cells,
-			accent: ACCENT,
+			accent: rgbOf(v.accent ?? hexOf(ACCENT)),
 			name: `exhibit-${id}`,
 			shader: 'town',
-			sway: 0
+			sway: Number(v.sway ?? 0)
 		});
 		const pose = frameOf(blocks.map((b) => frame.at(b.at)));
 		return new Plinth(scene, [skin], false, () => pose);
@@ -81,18 +100,27 @@ export const voxelsExhibit = (
 	title,
 	framed: true,
 	size: () => make().length,
-	build: ({ scene, shaders }) => {
+	thing: 'PlaceSkin',
+	controls: [
+		classOf.color('edge', hexOf(edge), 'The colour of each voxel’s edge.', {
+			on: 'PlaceSkin constructor { edge }'
+		}),
+		classOf.number('scale', scale ?? PLACE_SCALE, [0.05, 2], 'How big one voxel is drawn.', {
+			on: 'PlaceSkin constructor { scale }'
+		})
+	],
+	build: ({ scene, shaders }, v = {}) => {
 		const voxels = make();
 		const skin = new PlaceSkin({
 			scene,
 			shaders,
 			name: `exhibit-${id}`,
 			groups: [voxels],
-			edge,
-			scale
+			edge: rgbOf(v.edge ?? hexOf(edge)),
+			scale: Number(v.scale ?? scale ?? PLACE_SCALE)
 		});
 		skin.setGroup(0, 0, true);
-		const grown = scale ?? PLACE_SCALE;
+		const grown = Number(v.scale ?? scale ?? PLACE_SCALE);
 		const pose = frameOf(voxels.map((v) => v.p.map((c) => c * grown) as Vec3Tuple));
 		return new Plinth(scene, [skin], false, () => pose);
 	}
@@ -109,16 +137,30 @@ export const cellsExhibit = (
 	title,
 	framed: true,
 	size: () => make().length,
-	build: ({ scene, shaders }) => {
+	thing: 'LatticeSkin',
+	controls: [
+		accent(),
+		classOf.select(
+			'shader',
+			skin.shader ?? 'lattice',
+			['lattice', 'pods'],
+			'Which shader draws the cells.',
+			{
+				on: 'LatticeSkin constructor { shader }'
+			}
+		)
+	],
+	build: ({ scene, shaders }, v = {}) => {
 		const cells = make();
 		const lattice = new LatticeSkin({
 			scene,
 			shaders,
 			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
 			cells,
-			accent: ACCENT,
+			accent: rgbOf(v.accent ?? hexOf(ACCENT)),
 			name: `exhibit-${id}`,
-			...skin
+			...skin,
+			shader: (v.shader ?? skin.shader ?? 'lattice') as 'lattice' | 'pods'
 		});
 		const pose = frameOf(cells.map((c) => c.at));
 		return new Plinth(scene, [lattice], false, () => pose);

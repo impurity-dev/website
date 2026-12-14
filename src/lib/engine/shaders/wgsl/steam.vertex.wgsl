@@ -28,7 +28,7 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     out.vWorldPos = worldPos.xyz;
     out.vNormal = input.normal;
     out.vFogDistance = (viewM * worldPos).z;
-    out.vData = vec4<f32>(t, seed.z, 0.0, 0.0);
+    out.vData = vec4<f32>(t, seed.z, seed.y, 0.0);
     out.position = shaderSystem.viewProjection * worldPos;
     return out;
 }

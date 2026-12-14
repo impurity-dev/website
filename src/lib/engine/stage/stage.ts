@@ -26,6 +26,7 @@ import { RenderingManager } from '../scene/rendering';
 import { ShaderManager } from '../shaders/manager';
 import { DisposableManager } from '../shared/disposable';
 import type { Vec3Tuple } from '../shared/math';
+import type { Values } from './controls';
 
 /** What a stage needs of a part: a realm is one, so is a lone model that can update and let go. */
 export type StagePart = Pick<Realm, 'update' | 'dispose'> &
@@ -34,7 +35,8 @@ export type StagePart = Pick<Realm, 'update' | 'dispose'> &
 export type StageWorld = { scene: SceneContext; shaders: ShaderManager };
 
 /** Makes the part; the same `(scene, shaders)` the realm factories already take. */
-export type StageBuild = (world: StageWorld) => StagePart | Promise<StagePart>;
+/** `values`: what the story's controls are now (a part reads them as it runs; see `controls.ts`). */
+export type StageBuild = (world: StageWorld, values?: Values) => StagePart | Promise<StagePart>;
 
 export type StageOptions = {
 	/** Sky, fog and clear colour when the part has no theme of its own. */

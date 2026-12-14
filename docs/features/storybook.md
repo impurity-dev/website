@@ -71,6 +71,44 @@ flowchart LR
 - Shader stories sit beside their owner (`X.exhibits.shaders.stories.svelte`), not in one gallery:
   a unit may only be reached through its door (`architecture.test.ts`).
 
+## Docs under each story
+
+A section's Docs page opens with what the section is (its exhibits file's header and the list of
+its stories); each story then has its own description and a Source tab. The Source tab shows the
+code that builds the exhibit and the imports it needs (how the game's class is used), not
+`<StageView ...>` (`source.type: 'code'` also stops the "incomplete snippet" warning). Each story's
+description (`tags: ['autodocs']`): where the exhibit is made,
+and for each class or function it reaches for, its doc comment, `file:line`, and the files that
+import it (the game's own use). `lib/test/exhibit-docs.ts` reads these from the source;
+`exhibits.test.ts` writes them with the stories (`WRITE_STORIES=1`). Rules:
+
+- Write the doc comment over the class; it is what Storybook shows. No comment, "no description yet".
+- Staleness is not a test failure: rewrite after moving a class. A template id (`arm-${act}`) names
+  no line, so the file's capitalised imports are listed instead.
+- Not covered: stories of Svelte screens (`Avatar`, `Terminal`...), which have no exhibits list.
+
+An **About** panel (`.storybook/manager.ts`, beside Controls and Code) shows the same words for the
+story being viewed, so they are read next to the part: Storybook itself gives a Docs page only to a
+whole stories file, never to one story.
+
+## Controls
+
+An exhibit with `controls` (`engine/stage/controls.ts`, given to `onPlinth` with the `thing` shown)
+gets one Storybook control for each variable of that thing, in two groups that never mix:
+
+| Group                              | Is                                                                                              |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `On the class: Beam`               | A variable of the class itself; the description says where (`BeamShape.power`)                  |
+| `Showcase only (not on the class)` | What only the story does to show it: a loop, the layout of panes, the stage's `time`, `gameRig` |
+
+- A `live` control is read every frame (a part reads `values.x` as it runs). Others are things a
+  constructor takes: changing one makes the part again.
+- `showing` gives the args, `controlsOf` the `argTypes` (the generated stories call both).
+- Every exhibit has controls (`exhibits.test.ts` checks it; only the sky, which is the stage's
+  own backdrop, has none). A structure is a function of nothing but its own cubes, so its
+  controls are those of the skin it is drawn in (`LatticeSkin`, `PlaceSkin`): the colour, the sway,
+  the voxel size. A control of another class than the thing shown names it (`of`).
+
 ## Addons
 
 `addon-a11y` and `addon-docs` are installed. Controls, actions, viewport, backgrounds and measure
@@ -86,5 +124,5 @@ assert), `addon-themes` (one theme), `addon-links`.
 
 ## Not built
 
-Controls on exhibits (sliders for uniforms); `portal`, `city`, `traffic` shaders; Storybook's vitest
+`portal`, `city`, `traffic` shaders; Storybook's vitest
 addon; visual regression; MDX pages.

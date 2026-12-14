@@ -1,5 +1,5 @@
 ---
-status: reviewing
+status: done
 priority: 2
 summary: Fix the flattened voxels on the people the tentacles reach.
 feature: features/opening.md
@@ -49,4 +49,4 @@ The flattened look came from the turned people's tentacles: thick cubes laid one
 each other. They now lie end to end and taper. Look at the chasers: `beat:chase1` in the State map,
 also on a phone. Tested in `turned.test.ts`; planted bug in `scripts/mutations.mjs`.
 
-- [ ] Sign-off
+- [x] Sign-off

@@ -5328,5 +5328,19 @@ export const MUTATIONS = [
 		find: 'reach += fat;',
 		replace: 'reach += 1;',
 		tests: ['src/lib/visit/street/turned']
+	},
+	{
+		name: 'a whiff of steam never ends',
+		file: 'src/lib/visit/street/whiff.ts',
+		find: 'return this.since < WHIFF.life;',
+		replace: 'return true;',
+		tests: ['src/lib/visit/street/whiff']
+	},
+	{
+		name: 'a second bowl at the stall gives another whiff',
+		file: 'src/lib/visit/street/menu.ts',
+		find: 'if (state.ate)\n\t\treturn { lines: [',
+		replace: 'if (false)\n\t\treturn { lines: [',
+		tests: ['src/lib/visit/street/menu']
 	}
 ];
