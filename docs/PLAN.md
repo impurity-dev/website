@@ -20,7 +20,7 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 <!-- prettier-ignore-start -->
 <!-- board:start -->
 
-### Queue: what is next (18)
+### Queue: what is next (17)
 
 | # | Plan | State | Blocked by |
 | - | ---- | ----- | ---------- |
@@ -41,7 +41,6 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 | 17 | [The story's end](plan/17-story-reveal.md) | To do | [blackout](plan/16-blackout.md) |
 | 18 | [Every screen and sense](plan/18-screens-and-senses.md) | To do | [blackout](plan/16-blackout.md) |
 | 19 | [Release](plan/19-release.md) | To do | [blackout](plan/16-blackout.md), [story-reveal](plan/17-story-reveal.md), [screens-and-senses](plan/18-screens-and-senses.md), [resume-lab](plan/12-resume-lab.md), [city-signs](plan/06-city-signs.md) |
-| 20 | [Playwright](plan/20-playwright.md) | In progress | - |
 
 ### To do (16)
 
@@ -64,11 +63,9 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 | 18 | [Every screen and sense](plan/18-screens-and-senses.md) | 0/7 | [blackout](plan/16-blackout.md) | Check every scene on phones, a weak GPU, reduced motion, keyboard only, sound, and speed. |
 | 19 | [Release](plan/19-release.md) | 0/6 | [blackout](plan/16-blackout.md), [story-reveal](plan/17-story-reveal.md), [screens-and-senses](plan/18-screens-and-senses.md), [resume-lab](plan/12-resume-lab.md), [city-signs](plan/06-city-signs.md) | Playtests, confirmed facts, and the owner's sign-off to publish on GitHub Pages. |
 
-### In progress (1)
+### In progress (0)
 
-| # | Plan | Tasks | Blocked by | Summary |
-| - | ---- | ----- | ---------- | ------- |
-| 20 | [Playwright](plan/20-playwright.md) | 8/11 | - | Playwright: jump specs through the state machine, and a full playthrough; unit/integration split. |
+Nothing.
 
 ### Reviewing (owner signs off) (1)
 
@@ -76,7 +73,7 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 | - | ---- | ----- | ---------- | ------- |
 | 3 | [Steam when you eat or drink](plan/03-eat-drink-steam.md) | 5/5 | - | A puff of steam when you eat or drink at the stall and the bar. |
 
-### Done (19)
+### Done (20)
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
@@ -88,6 +85,7 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 | - | [A new way in (break-in, scan, dive)](plan/new-way-in.md) | 2/2 | - | The break-in, scan, dive and the calm-to-angry turn that open the game. |
 | - | [Clean up the opening](plan/opening-cleanup.md) | 4/4 | - | The opening's first half tidied: one place model, one machine tree, packages by when and where. |
 | - | [The tutorial (the opening)](plan/opening-tutorial.md) | 8/8 | - | The opening, street to harbour: FOUR NINES, the chase, the fall, the safehouse, the run. |
+| - | [Playwright](plan/playwright.md) | 11/11 | - | Playwright: jump specs through the state machine, and a full playthrough; unit/integration split. |
 | - | [Storybook](plan/storybook.md) | 12/12 | - | Storybook for every Svelte screen, and a Stage that shows one 3D part alone, live. |
 | - | [Tendrils: more menace, more detail](plan/tendril-menace.md) | 5/5 | - | The red tendrils turn more menacing and gain detail, no longer flat against the ward look. |
 | - | [The fall: a real fall, in legs](plan/the-fall.md) | 7/7 | - | The fall becomes a real fall in three legs: spinning voxels all round, the city (buildings, cars, people) falling into the maw with you, the dodges as objects in it, and your legs seen. |

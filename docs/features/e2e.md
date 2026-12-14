@@ -1,6 +1,6 @@
 # Browser tests (Playwright)
 
-[Documents](../README.md) · Plan: [playwright](../plan/20-playwright.md) · [testing](testing.md) · Jumps: [admin](admin.md)
+[Documents](../README.md) · Plan: [playwright](../plan/playwright.md) · [testing](testing.md) · Jumps: [admin](admin.md)
 
 ```mermaid
 flowchart LR
