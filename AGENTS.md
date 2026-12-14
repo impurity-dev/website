@@ -51,6 +51,9 @@ pnpm plans            # regenerate the board in docs/PLAN.md
 pnpm vitest --run path/to/file.test.ts    # or -t "name"
 ```
 
+A husky pre-commit hook (`.husky/pre-commit`, installed by `pnpm install`) runs `check`, `lint`,
+`plans:check` and `test`; fix the failure, don't bypass it with `--no-verify`.
+
 Vitest (`vite.config.ts`): `server` (Node) and `client` (`*.svelte.test.ts`) projects; every test
 must assert.
 
