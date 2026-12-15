@@ -30,7 +30,7 @@ Pipelines must exist at registration: build everything first, toggle afterwards.
 
 ## Frame cost (`engine/perf/`)
 
-**Ctrl+Alt+P** in the world toggles a readout (`app/world/PerfOverlay.svelte`): fps, backing size,
+**Ctrl+Alt+P** in the world (admin builds only) toggles a readout (`app/world/PerfOverlay.svelte`): fps, backing size,
 draw calls, frame mean / p95 / worst, the GPU's frame and each frame-graph pass (Lite's
 `timestamp-query` timers; they overlap, so passes do not sum to the frame), and the CPU by part
 (`FramePerf.time` in `EntryController.onUpdate`). Knobs switch a cost off to see it by difference:

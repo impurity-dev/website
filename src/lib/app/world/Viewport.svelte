@@ -4,6 +4,7 @@
 	import { EntryController, type Visor as Sees, type WristListener } from './entry';
 	import Visor from './Visor.svelte';
 	import PerfOverlay from './PerfOverlay.svelte';
+	import { ADMIN } from '#lib/core/admin';
 	import type { FramePerf } from '#lib/engine/perf/frame-perf';
 	import { clockOf } from './gauge';
 	import type { PlacedMarker } from '#lib/engine/scene/realm';
@@ -85,10 +86,11 @@
 		);
 	});
 
-	/** The frame cost readout is up (Ctrl+Alt+P). */
+	/** The frame cost readout is up (Ctrl+Alt+P, only where the admin map is on). */
 	let measuring = $state<FramePerf | undefined>(undefined);
 	const measure = (event: KeyboardEvent) => {
-		if (!(event.ctrlKey && event.altKey && event.code === 'KeyP') || !controller) return;
+		if (!ADMIN || !(event.ctrlKey && event.altKey && event.code === 'KeyP') || !controller)
+			return;
 		event.preventDefault();
 		controller.perf.toggle();
 		measuring = controller.perf.on ? controller.perf : undefined;
