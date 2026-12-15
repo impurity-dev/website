@@ -65,7 +65,9 @@ export const granted = (state: Floor) => state.carried.includes(GRANTED);
 export const grant = (state: Floor): Outcome<Floor> => {
 	if (granted(state))
 		return said(
-			['the grant is in the glove already. its lens burns amber: root, when you need it.'],
+			[
+				'the grant is in the glove already. its lens burns amber: root, when it comes for you.'
+			],
 			{
 				regard: 'glove'
 			}
@@ -75,13 +77,13 @@ export const grant = (state: Floor): Outcome<Floor> => {
 	return said(
 		[
 			approvals
-				? `you feed ${approvals} ticket${approvals > 1 ? 's' : ''} into the slot. the attendant stamps something without looking.`
-				: 'no tickets? the attendant shrugs and stamps the request anyway.',
+				? `you feed ${approvals} ticket${approvals > 1 ? 's' : ''} into the slot. the attendant stamps it without looking up.`
+				: 'no tickets? the attendant stamps the request anyway. it was always going to.',
 			`  [NINES-PAM] access request #${GRANT.request}`,
 			`  approvals: ${approvals}/${LESSONS.length} tickets   approver: ATTENDANT`,
 			`  grant: root via sudo   scope: ${GRANT.scope.slice(0, 3).join(' ')}   window: just in time`,
 			glove
-				? '  -> written to the glove. its lens turns from blue to amber.'
+				? '  -> written to the glove. its lens turns from blue to amber, slowly.'
 				: '  -> written to a glove off the rack, pushed over the counter. its lens burns amber.',
 			'(sudo <command> runs it as root. man sudo.)'
 		],
@@ -104,16 +106,16 @@ export const TRAY = 3;
 /** What each working cabinet shows while its demo runs (their screens come later). */
 const DEMOS: Record<string, readonly string[]> = {
 	'packet-run': [
-		'PACKET RUN wakes up: a packet of light dodges lag spikes down a neon lane, faster and faster.',
-		'the demo loses on purpose at level 3, and starts over.'
+		'PACKET RUN wakes up: a packet of light dodges lag spikes down a neon lane, faster and faster, with nowhere to land.',
+		'the demo loses at level 3, as if told to, and starts over.'
 	],
 	quorum: [
 		'QUORUM lights up: three lamps that must agree before the gate opens.',
-		'in the demo two agree, the third holds out, and the gate stays shut. then all three, and it opens.'
+		'in the demo two agree, the third holds out, and the gate stays shut. then all three, and it opens. nobody was at the controls.'
 	],
 	rainline: [
 		'RAINLINE roars: a racer on wet neon streets, the city smearing past.',
-		'the demo car takes every corner perfectly. there is another car in its mirror the whole way.'
+		'the demo car takes every corner perfectly. there is another car in its mirror the whole way, never closer.'
 	]
 };
 
@@ -162,7 +164,9 @@ const play: Act<Spot, Floor> = ({ here, thing, args }) => {
 	if (cabinet.spot !== here) return tooFar('play', cabinet);
 	if ('dead' in game)
 		return said(
-			['DEEP STACK stays dark. the note taped across it says: OUT OF ORDER. DO NOT UNPLUG.'],
+			[
+				'DEEP STACK stays dark. the note taped across it says: OUT OF ORDER. DO NOT UNPLUG. something inside still ticks.'
+			],
 			{ regard: game.id }
 		);
 	return said([...DEMOS[game.id]], {
@@ -172,13 +176,37 @@ const play: Act<Spot, Floor> = ({ here, thing, args }) => {
 	});
 };
 
+/** What is said as the loop is told something (its state is the world's, drawn from the deed). */
+const RACE = {
+	kill: 'you pull the leader’s plug. the halo goes out. the others slow, and wait to be told who they are.',
+	partition:
+		'the loop splits, three and two. neither side can see the other. both go on running, sure of themselves.',
+	heal: 'the cut closes. the small side learns what the large one decided, and what it ran for nothing.',
+	retry: 'the lap is run again from the line. the first one is not spoken of.'
+} as const;
+export type Race = keyof typeof RACE;
+export const RACES = Object.keys(RACE) as Race[];
+
+const race = (word: string | undefined): Outcome<Floor> => {
+	const verb = RACES.find((r) => r === word);
+	if (!verb)
+		return refused(`use track: ${word ?? '?'}: say one of ${RACES.join(', ')}`, {
+			regard: 'track'
+		});
+	return said([RACE[verb]], {
+		regard: 'track',
+		gesture: 'work',
+		deed: { verb: 'use', thing: 'track', detail: RACES.indexOf(verb) }
+	});
+};
+
 const use: Act<Spot, Floor> = (ctx) => {
 	const { here, state, args } = ctx;
 	const thing = ours(ctx.thing);
 	const id = args[0] ?? '';
 	if (thing && isCabinet(thing.id)) return play(ctx);
 	if (!thing && state.carried.includes(id))
-		return said([`you turn the ${id} over in your hands. it is yours now.`]);
+		return said([`you turn the ${id} over in your hands. it was waiting for you.`]);
 	if (!thing) return refused(`use: ${id || '?'}: nothing called that in here (try ls)`);
 	if (thing.spot !== here) return tooFar('use', thing);
 	switch (thing.id) {
@@ -187,12 +215,15 @@ const use: Act<Spot, Floor> = (ctx) => {
 				return said(['the tray is full of tokens already. take token.'], {
 					regard: 'token'
 				});
-			return said(['clunk. a token drops into the tray. free play tonight.'], {
-				state: { ...state, tray: state.tray + 1 },
-				regard: 'token',
-				gesture: 'work',
-				deed: { verb: 'use', thing: 'changer' }
-			});
+			return said(
+				['clunk. a token drops into the tray. free play tonight. no one counts them.'],
+				{
+					state: { ...state, tray: state.tray + 1 },
+					regard: 'token',
+					gesture: 'work',
+					deed: { verb: 'use', thing: 'changer' }
+				}
+			);
 		case 'claw': {
 			if (!state.tokens)
 				return refused(
@@ -207,7 +238,9 @@ const use: Act<Spot, Floor> = (ctx) => {
 			// the first grab slips; every one after holds
 			if (grabs === 1)
 				return said(
-					['the claw drops, closes, lifts ... and the prize slips out at the very top.'],
+					[
+						'the claw drops, closes, lifts ... and lets go at the very top, as if on purpose.'
+					],
 					{
 						state: { ...state, tokens: state.tokens - 1, grabs },
 						regard: 'claw',
@@ -217,7 +250,10 @@ const use: Act<Spot, Floor> = (ctx) => {
 				);
 			const chute = PRIZES[state.won % PRIZES.length].id;
 			return said(
-				['the claw drops, closes, lifts, and holds.', `a ${chute} tumbles into the chute.`],
+				[
+					'the claw drops, closes, lifts, and holds. it does not let go again.',
+					`a ${chute} tumbles into the chute.`
+				],
 				{
 					state: { ...state, tokens: state.tokens - 1, grabs, chute, won: state.won + 1 },
 					regard: 'prize',
@@ -234,8 +270,8 @@ const use: Act<Spot, Floor> = (ctx) => {
 			return said(
 				[
 					'you duck in and draw the curtain. LOOK AT THE LENS.',
-					'flash. flash. flash. flash.',
-					'outside, a strip slides into the slot.'
+					'flash. flash. flash. flash. it stops one short of what you expect.',
+					'outside, a strip slides into the slot, still warm.'
 				],
 				{
 					state: { ...state, slot: true },
@@ -254,8 +290,10 @@ const use: Act<Spot, Floor> = (ctx) => {
 			if (n === state.track) return said([`${n}. ${TRACKS[n - 1]} is playing already.`]);
 			return spin(state, n);
 		}
+		case 'track':
+			return race(args[1]);
 		case 'bell':
-			return said(['ding.'], {
+			return said(['ding. nothing answers. then, far off, something does.'], {
 				regard: 'bell',
 				gesture: 'work',
 				deed: { verb: 'use', thing: 'bell' }
@@ -324,7 +362,7 @@ const take: Act<Spot, Floor> = (ctx) => {
 		case 'glove':
 			return taken(
 				[
-					'you take a power glove. its lens wakes as it closes round, and settles to a dim blue.',
+					'you take a power glove. its lens wakes as it closes round, and settles to a dim blue, like an eye.',
 					'no grant loaded. the counter takes tickets: use slot.'
 				],
 				{ ...state, carried: [...state.carried, 'glove'] }
@@ -339,7 +377,7 @@ const take: Act<Spot, Floor> = (ctx) => {
 const inv: Act<Spot, Floor> = ({ state }) =>
 	said(
 		!state.tokens && !state.tickets && !state.carried.length
-			? ['your pockets are empty.']
+			? ['your pockets are empty. they were checked.']
 			: [
 					'you carry:',
 					...(state.tokens
@@ -379,13 +417,13 @@ export const describe = (state: Floor, id: string, reading: boolean): string[] |
 		return reading
 			? state.stubs.map((fact, i) => ticketLine(i + 1, fact))
 			: [
-					`${state.stubs.length} ticket stub${state.stubs.length > 1 ? 's' : ''}, each printed with a line FOUR NINES should not have known. cat ticket reads them.`
+					`${state.stubs.length} ticket stub${state.stubs.length > 1 ? 's' : ''}, each printed with a line FOUR NINES should not have known, and was glad to. cat ticket reads them.`
 				];
 	if (id === 'glove' && granted(state))
 		return reading
 			? [`/etc/sudoers.d/visitor: visitor ALL=(root) ${GRANT.scope.join(', ')}`]
 			: [
-					'the power glove, its lens burning amber: the grant is loaded. sudo, when you need it.'
+					'the power glove, its lens burning amber: the grant is loaded. sudo, when it comes.'
 				];
 	if (id === 'token' && (state.tokens || state.tray))
 		return reading ? ['FOUR NINES', 'ALWAYS OPEN'] : [findThing('token')!.look];

@@ -4,6 +4,35 @@
  */
 export const MUTATIONS = [
 	{
+		name: 'the arcade’s gallery hangs down into the eyes’ band, where the routes would run',
+		file: 'src/lib/visit/arcade/structure.ts',
+		find: 'low: 9,',
+		replace: 'low: 5,',
+		tests: ['src/lib/visit/arcade/structure.test']
+	},
+	{
+		name: 'the claw reaches down through the floor of its case',
+		file: 'src/lib/visit/arcade/motion.ts',
+		find: 'y: at(CLAW.rail - 1.2, CLAW.floor, down),',
+		replace: 'y: at(CLAW.rail - 1.2, CLAW.floor - 3, down),',
+		tests: ['src/lib/visit/arcade/motion.test']
+	},
+	{
+		name: 'a kart lap commits with one kart across the line instead of a quorum',
+		file: 'src/lib/visit/arcade/track.ts',
+		find: 'export const COMMIT = 3;',
+		replace: 'export const COMMIT = 1;',
+		tests: ['src/lib/visit/arcade/track.test']
+	},
+	{
+		name: 'a kart that never leaves the leader’s side commits laps from the cut-off minority',
+		file: 'src/lib/visit/arcade/track.ts',
+		find: 'const crew = this.karts.filter((k) => k.alive && k.side === side);\n\t\tif (crew.length < COMMIT) return;',
+		replace:
+			'const crew = this.karts.filter((k) => k.alive);\n\t\tif (crew.length < COMMIT) return;',
+		tests: ['src/lib/visit/arcade/track.test']
+	},
+	{
 		name: 'cd .. from the résumé page never offers the way back to the landing page',
 		file: 'src/lib/resume/resume-commands.ts',
 		find: 'args.length === 1 && /^\\.\\.\\/?$/.test(args[0]) && state.dir === OWNER_HOME',

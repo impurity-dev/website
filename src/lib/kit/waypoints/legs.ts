@@ -41,6 +41,35 @@ export const secondsFor = (legs: readonly Leg[], speeds: Speeds, running = false
 		0
 	);
 
+/** How far either side of a corner the heading is turned gradually, in units. */
+export const BLEND = 1.4;
+
+const headingOf = (a: Vec3Tuple, b: Vec3Tuple) => Math.atan2(b[0] - a[0], b[2] - a[2]);
+const angleLerp = (a: number, b: number, t: number) => {
+	let d = b - a;
+	while (d > Math.PI) d -= Math.PI * 2;
+	while (d < -Math.PI) d += Math.PI * 2;
+	return a + d * t;
+};
+
+/**
+ * The way the walker faces `left` units into the segment ending at point `i`: the segment's own
+ * heading, turned smoothly through a corner over `BLEND` either side of it, so a pivot is never a
+ * jolt. The position is unchanged.
+ */
+const blendedHeading = (points: readonly Vec3Tuple[], i: number, left: number, len: number) => {
+	const own = headingOf(points[i - 1], points[i]);
+	if (i > 1 && left < BLEND) {
+		const was = headingOf(points[i - 2], points[i - 1]);
+		return angleLerp(was, own, 0.5 + (0.5 * left) / BLEND);
+	}
+	if (i < points.length - 1 && len - left < BLEND) {
+		const next = headingOf(points[i], points[i + 1]);
+		return angleLerp(own, next, 0.5 - (0.5 * (len - left)) / BLEND);
+	}
+	return own;
+};
+
 /** Where a point is along a way, `d` units from its start, and which way it faces there. */
 export const pointAt = (
 	legs: readonly Leg[],
@@ -56,7 +85,7 @@ export const pointAt = (
 				const t = len ? Math.min(1, left / len) : 1;
 				return {
 					at: lerp(a, b, t),
-					heading: Math.atan2(b[0] - a[0], b[2] - a[2]),
+					heading: blendedHeading(leg.points, i, left, len),
 					kind: leg.kind,
 					leg: l,
 					done: t >= 1 && l === legs.length - 1 && i === leg.points.length - 1

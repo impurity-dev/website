@@ -53,6 +53,7 @@ const EFFECTS: readonly Effect[] = [
 	'cleared',
 	'needle',
 	'cabinet',
+	'confetti',
 	'pickup',
 	'tick',
 	'hum',

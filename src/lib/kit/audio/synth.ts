@@ -63,6 +63,8 @@ export type Effect =
 	| 'cleared'
 	/** A jukebox's needle dropping. */
 	| 'needle'
+	/** A kart makes a lap: a pop of the cannons, then a fanfare over a rain of paper. */
+	| 'confetti'
 	/** A cabinet starting a game: a quick chiptune run. */
 	| 'cabinet'
 	/** Something small picked up. */
@@ -1074,6 +1076,35 @@ export class Synth {
 						wet: 0.2
 					})
 				);
+				break;
+			case 'confetti':
+				// two cannons popping, a rising brass fanfare, and paper falling as a hiss
+				for (const side of [0, 0.035])
+					this.burst({
+						at: at + side,
+						band: 'lowpass',
+						from: 900,
+						length: 0.09,
+						level: 0.3
+					});
+				[67, 72, 76, 79, 84].forEach((note, i) =>
+					this.tone({
+						at: at + 0.08 + i * 0.06,
+						type: 'sawtooth',
+						from: pitch(note),
+						length: i === 4 ? 0.5 : 0.12,
+						level: 0.07,
+						wet: 0.3
+					})
+				);
+				for (let i = 0; i < 14; i++)
+					this.burst({
+						at: at + 0.15 + this.random() * 1.2,
+						band: 'highpass',
+						from: 5200,
+						length: 0.04,
+						level: 0.05
+					});
 				break;
 			case 'needle':
 				// the arm comes down: a thump, and the crackle of the groove

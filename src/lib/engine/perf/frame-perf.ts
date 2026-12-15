@@ -1,0 +1,178 @@
+/**
+ * Where a frame's time goes, read from Lite's own GPU timers (WebGPU `timestamp-query`) and the
+ * page's clock. Off until asked for: nothing is measured, and no timer is installed, until
+ * `toggle`. See `docs/features/rendering.md` ("Frame cost").
+ */
+import {
+	getRenderTaskGpuTimings,
+	isGpuTimingSupported,
+	resizeSurface,
+	setGpuTimingEnabled,
+	setRenderTaskGpuTimingEnabled,
+	type EngineContext,
+	type SurfaceContext
+} from '@babylonjs/lite';
+import { Machine } from '#lib/core/machine';
+import { Rolling } from './rolling';
+
+/** What the profiler reads from the GPU: Lite's, or a stand-in in a test. */
+export type GpuTiming = {
+	supported: () => boolean;
+	enable: (on: boolean) => void;
+	/** The last measured frame's GPU time, in ms (0 before the first readback). */
+	frameMs: () => number;
+	tasks: () => readonly { name: string; durationMs: number }[];
+	drawCalls: () => number;
+	/** The canvas's backing size, in pixels. */
+	pixels: () => [number, number];
+};
+
+export const liteTiming = (engine: EngineContext): GpuTiming => ({
+	supported: () => isGpuTimingSupported(engine),
+	enable: (on) => {
+		setGpuTimingEnabled(engine, on);
+		void setRenderTaskGpuTimingEnabled(engine, on);
+	},
+	frameMs: () => engine.gpuFrameTimeMs,
+	tasks: () => getRenderTaskGpuTimings(engine).tasks,
+	drawCalls: () => engine.drawCallCount,
+	pixels: () => [engine.surfaces[0].canvas.width, engine.surfaces[0].canvas.height]
+});
+
+/** A knob that draws at one pixel to the page's (off), whatever the display's scale, or at the display's. */
+export const pixelCap = (surface: SurfaceContext) => (off: boolean) => {
+	surface.maxDevicePixelRatio = off ? 1 : Infinity;
+	resizeSurface(surface);
+};
+
+type PerfState = 'off' | 'on';
+type PerfEvent = { type: 'toggle' };
+
+export type Reading = { mean: number; p95: number; max: number };
+
+export type PerfReport = {
+	on: boolean;
+	supported: boolean;
+	fps: number;
+	/** Wall time between frames: what the eye sees. */
+	frame: Reading;
+	/** The GPU's part of it. */
+	gpu: Reading;
+	/** Each pass of the frame graph on the GPU (they can overlap, so they do not sum to `gpu`). */
+	tasks: { name: string; ms: number }[];
+	/** The page's own work by part, in ms of CPU. */
+	sections: { name: string; ms: number }[];
+	drawCalls: number;
+	pixels: [number, number];
+	knobs: { name: string; off: boolean }[];
+};
+
+const reading = (r: Rolling): Reading => ({ mean: r.mean, p95: r.p95, max: r.max });
+
+/** A thing to switch off to see what it cost: the frame's numbers before and after tell. */
+type Knob = { off: boolean; apply: (off: boolean) => void };
+
+export class FramePerf {
+	private readonly state: Machine<PerfState, PerfEvent>;
+	private readonly frames = new Rolling();
+	private readonly gpu = new Rolling();
+	private readonly tasks = new Map<string, Rolling>();
+	private readonly sections = new Map<string, Rolling>();
+	/** This frame's CPU time by part so far (a part may be timed more than once). */
+	private readonly spent = new Map<string, number>();
+	private readonly knobs = new Map<string, Knob>();
+	private drawCalls = 0;
+
+	constructor(private readonly timing: GpuTiming) {
+		this.state = new Machine<PerfState, PerfEvent>({
+			id: 'perf',
+			initial: 'off',
+			states: {
+				off: { to: ['on'], on: { toggle: () => 'on' } },
+				on: {
+					to: ['off'],
+					on: { toggle: () => 'off' },
+					enter: this.begin,
+					exit: () => this.timing.enable(false)
+				}
+			}
+		});
+		this.state.start();
+	}
+
+	get on() {
+		return this.state.is('on');
+	}
+
+	toggle = () => this.state.send({ type: 'toggle' });
+
+	/** Start measuring, forgetting what was read. */
+	private begin = () => {
+		this.timing.enable(true);
+		for (const rolling of [this.frames, this.gpu]) rolling.clear();
+		this.tasks.clear();
+		this.sections.clear();
+		this.spent.clear();
+	};
+
+	/** Run `work`, adding its CPU time to the part `name` for this frame. Free while off. */
+	time = <T>(name: string, work: () => T): T => {
+		if (!this.on) return work();
+		const began = performance.now();
+		try {
+			return work();
+		} finally {
+			this.spent.set(name, (this.spent.get(name) ?? 0) + performance.now() - began);
+		}
+	};
+
+	/** A thing that can be switched off while measuring; it starts on. */
+	knob = (name: string, apply: (off: boolean) => void) => {
+		this.knobs.set(name, { off: false, apply });
+	};
+
+	flip = (name: string) => {
+		const knob = this.knobs.get(name);
+		if (!knob) return;
+		knob.off = !knob.off;
+		knob.apply(knob.off);
+		this.frames.clear();
+		this.gpu.clear();
+	};
+
+	/** The frame has been run, `wall` seconds after the one before. */
+	tick = (wall: number) => {
+		if (!this.on) return;
+		this.frames.push(wall * 1_000);
+		this.gpu.push(this.timing.frameMs());
+		this.drawCalls = this.timing.drawCalls();
+		for (const { name, durationMs } of this.timing.tasks())
+			this.of(this.tasks, name).push(durationMs);
+		for (const [name, ms] of this.spent) this.of(this.sections, name).push(ms);
+		this.spent.clear();
+	};
+
+	private of = (table: Map<string, Rolling>, name: string) => {
+		let rolling = table.get(name);
+		if (!rolling) table.set(name, (rolling = new Rolling()));
+		return rolling;
+	};
+
+	report = (): PerfReport => ({
+		on: this.on,
+		supported: this.timing.supported(),
+		fps: this.frames.mean ? 1_000 / this.frames.mean : 0,
+		frame: reading(this.frames),
+		gpu: reading(this.gpu),
+		tasks: [...this.tasks].map(([name, r]) => ({ name, ms: r.mean })),
+		sections: [...this.sections]
+			.map(([name, r]) => ({ name, ms: r.mean }))
+			.sort((a, b) => b.ms - a.ms),
+		drawCalls: this.drawCalls,
+		pixels: this.timing.pixels(),
+		knobs: [...this.knobs].map(([name, { off }]) => ({ name, off }))
+	});
+
+	/** Leave `off`, so a timer installed is taken out. */
+	dispose = () => this.state.stop();
+}

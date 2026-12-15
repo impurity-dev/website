@@ -56,6 +56,8 @@ export type StorySnapshot = {
 	cwd: string | undefined;
 	/** A line worth trying, where no one word goes on. */
 	suggest: string | undefined;
+	/** While exploring a place: every word it answers to (the terminal offers no others). */
+	words: readonly string[] | undefined;
 	/** What is being said, if anything. */
 	message: Message | undefined;
 	/** Changes with every new thing said. */
@@ -300,6 +302,7 @@ const IDLE: StorySnapshot = {
 	place: 'hub',
 	cwd: undefined,
 	suggest: undefined,
+	words: undefined,
 	message: undefined,
 	serial: 0,
 	command: undefined,
@@ -554,7 +557,12 @@ export class Story {
 		const here = this.exploring();
 		if (!here) return;
 		this.emit({ type: 'stood', place: this.state.place, station: here.spot });
-		this.set({ cwd: this.cwd(), suggest: here.suggest(), arcade: this.pocket() });
+		this.set({
+			cwd: this.cwd(),
+			suggest: here.suggest(),
+			words: this.wordsHere(),
+			arcade: this.pocket()
+		});
 	};
 
 	/** Forget everything, for a fresh visit. */
@@ -701,7 +709,7 @@ export class Story {
 			sight: beat.sight,
 			arcade: undefined
 		});
-		this.set({ cwd: this.cwd() });
+		this.set({ cwd: this.cwd(), words: this.wordsHere() });
 		this.regard = beat.look;
 		// the arcade is a building of the city: you walk in and out; only other worlds are jumped to
 		const world = (place: Place) => (place === 'arcade' ? 'hub' : place);
@@ -748,6 +756,12 @@ export class Story {
 				? this.arcade
 				: undefined;
 
+	/** The words the place being explored answers to (none while it is not one). */
+	private wordsHere = () => {
+		const room = this.state.beat === 'arcade' ? this.arcade.room : this.exploring();
+		return room instanceof Explorer ? room.words() : undefined;
+	};
+
 	private cwd = () => {
 		const room = this.state.beat === 'arcade' ? this.arcade.room : this.exploring();
 		return room instanceof Explorer ? `${room.def.root}/${room.spot}` : undefined;
@@ -778,7 +792,12 @@ export class Story {
 			this.emit({ type: 'regarded', place, thing: r.regard });
 		}
 		if (r.gesture || r.deed) this.emit({ type: 'acted', gesture: r.gesture, deed: r.deed });
-		this.set({ cwd: this.cwd(), suggest: explorer.suggest(), arcade: this.pocket() });
+		this.set({
+			cwd: this.cwd(),
+			suggest: explorer.suggest(),
+			words: this.wordsHere(),
+			arcade: this.pocket()
+		});
 		// out of the place (into the arcade, or back to the street), once this line is answered
 		if (r.way) this.steps.send({ type: 'next' });
 	};
@@ -1333,6 +1352,7 @@ export class Story {
 			place: 'hub',
 			cwd: undefined,
 			suggest: undefined,
+			words: undefined,
 			command: undefined,
 			choices: undefined,
 			advice: {},

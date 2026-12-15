@@ -3,6 +3,8 @@
 	import type { Messaging } from '../messages';
 	import { EntryController, type Visor as Sees, type WristListener } from './entry';
 	import Visor from './Visor.svelte';
+	import PerfOverlay from './PerfOverlay.svelte';
+	import type { FramePerf } from '#lib/engine/perf/frame-perf';
 	import { clockOf } from './gauge';
 	import type { PlacedMarker } from '#lib/engine/scene/realm';
 	import { Record } from '#lib/visit/city/places/ui';
@@ -82,6 +84,15 @@
 			})
 		);
 	});
+
+	/** The frame cost readout is up (Ctrl+Alt+P). */
+	let measuring = $state<FramePerf | undefined>(undefined);
+	const measure = (event: KeyboardEvent) => {
+		if (!(event.ctrlKey && event.altKey && event.code === 'KeyP') || !controller) return;
+		event.preventDefault();
+		controller.perf.toggle();
+		measuring = controller.perf.on ? controller.perf : undefined;
+	};
 
 	// any key or tap skips; nothing underneath should see it
 	const skip = (event: Event) => {
@@ -217,12 +228,15 @@
 	});
 </script>
 
-<svelte:window onkeydowncapture={skip} />
+<svelte:window onkeydowncapture={skip} onkeydown={measure} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <!-- clip, not hidden: focusing a label near the edge must never scroll the world -->
 <div class="relative h-full w-full overflow-clip" onpointerdown={skip}>
 	<canvas class="block h-full w-full" bind:this={canvas}></canvas>
+	{#if measuring}
+		<PerfOverlay perf={measuring} />
+	{/if}
 
 	{#if !intro}
 		<Visor

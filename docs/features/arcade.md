@@ -65,7 +65,85 @@ flowchart TD
 - QUORUM's vote rehearses later challenges: a slow clock (`QUORUM_SECONDS`) that lapses as a
   skip, never a failure.
 
+## The back hall: the kart loop
+
+```mermaid
+flowchart LR
+  gallery["spot gokarts<br/>use track kill | partition | heal | retry"] -->|"deed use track n"| set["ArcadeSet.acted"]
+  set --> track["Track (track.ts): 5 nodes, quorum 3"]
+  track -->|"snapshot"| karts["Karts (karts.ts, kart shader)"]
+  track -->|"headlamps"| lamps["lamps + glass over the window"]
+```
+
+- Behind the back wall at `HALL.z` (56) the room goes on to z 152, and is wider than the room before
+  it (`HALL.half` 30; the building is carved to match). The hall is a pit `HALL.pit` (5) below the
+  floor: **the sea stands at the street's own level, so a deeper pit would be under water** (owner,
+  2026-12-14). `ROOM.back` and `ARCADE_ROOM.deep` are 152 together; the street's rear blocks stand
+  just behind it, inside the ground the atlas keeps (`buildings.ts`, tested).
+- The **course** (`course.ts`) is a **figure of eight with a bridge**: over 225 units a lap, a
+  ramp up to a level deck 8.8 over the floor at the crossing and down again, the other way running
+  under it; karts run at about 40 a second and tip to the slope. Five karts, seen from the
+  `gokarts` spot.
+- **Racing rave:** at `gokarts` the jukebox switches to its driving track (`RACING_TRACK`) with the hall's
+  racing tune (`RACE_TUNE`) over it, and the hall's lamps strobe on the beat in turning colours
+  (`lights.ts`). Everything of the arcade's is drawn indoors: no fog, mist or banks (`setIndoors`).
+- **Road and ground:** the road is asphalt with white edge and centre lines, a chequered start and
+  rumble strips; the ground round it is pale stone. The floor under the bridge is painted from the road
+  on the ground only (`nearestGround`), so there it is one road; the way over is a road of its own on
+  the deck. The walls carry ribs, banners, boards, a chequered far wall and a start gantry (`walls()`).
+- **Scoreboard** (`scoreboard.ts`, `board` shader): hung over the crossing, each kart's laps, who
+  leads or is down or cut off, what the cluster is doing, and the laps agreed.
+- **Confetti** (`confetti.ts`): a kart making a lap fires a cannon each side of the line and the
+  room hears it (`arcade.lapped`, effect `confetti`); a lap is the line crossed in the run of
+  things, never a jump (`madeLap`: a heal puts them on, no confetti).
+- **Consensus karts** (`track.ts`, drawn in `docs/machines/opening.md`): one leader; a lap commits
+  only when 3 karts on the leader's side cross the line; `kill` the leader (an election runs
+  `ELECTION_SECONDS`), `partition` into 3 and 2 (the two never commit), `heal`, `retry`.
+- The `Track` lives in `ArcadeSet` (a world part, no bus): the gokarts spot's words are `use track <word>`
+  (not `kill`, which is the shell's), told as a deed. Optional: gates no lesson, ticket or grant.
+- The hall is a **pit** (`HALL.pit` below the floor): you stand on a deck over it at the opening in
+  the back wall (`gokarts`, head tipped down to take the whole loop in), behind a glass rail
+  (`RAIL`). A stair down the right wall is chained off. A crowd on the infield and a referee at
+  the line (`PEOPLE`), and a driver sat in each kart (`karts.ts` `driversAt`).
+- The STAFF ONLY door stays shut (and says so, `signs.ts`).
+
+## Walking, signs, glass, machines
+
+- **Walkways** (`walkways.ts`): every pair of spots has one direct way, found over the room's own
+  solids (A*, pulled straight, corners rounded) and walked with the heading blended through any
+  corner (`legs.ts` `BLEND`). No stops on the way, no sharp turn (tested).
+- **Signs** (`signs.ts`, neon panels): HIGH SCORES, PINBALL, PRIZES, CHANGE, GRAB.EXE, PHOTO, GO KARTS
+  and STAFF ONLY on the door. **Glass** (`panes.ts`): a pane over every screen, the claw's case, the
+  score wall and each pinball playfield, and the deck's rail.
+- **Machines** (`interior.ts`): five upright styles (`STYLES`: width, art, marquee, controls, crown),
+  three pinball tables on the right wall (spot `pinball`), a ranked high score wall.
+
+## Structure, theme, motion
+
+```mermaid
+flowchart LR
+  theme["theme.ts: cyan, pink, amber, violet"] --> lamps["lights.ts"] & signs["signs.ts"] & karts["karts.ts"]
+  theme -. "ARC_* in palette.wgsl" .-> shader["town / glass shaders, indoors"]
+  structure["structure.ts: vault, columns, bays, halo, gallery, spiral"] --> room["arcadeBlocks()"]
+  motion["motion.ts: claw, balls, flippers, mirror ball"] --> moving["ArcadeSet.moving skin, every frame"]
+```
+
+- **One palette** (`theme.ts`): nothing in the room picks a colour of its own. Indoor cube neon takes the
+  four by its seed (`TUBE` seeds in `structure.ts`: the shader picks by `fract(seed * 5.3)`).
+- **Structure** stays inside `ROOM` (the carve and closure tests are unchanged). The gallery (`GALLERY`,
+  floor at y 9) is above the route band (A* stops at 8.3): nothing walks there. The spiral stair is
+  chained off at its foot (thing `upstairs`, spot `back`); two people stand up there behind a pane.
+- **Machines:** `STYLES[].shape` gives each cabinet a silhouette of its own (tower, racer, stack, gunner,
+  dance pad), `pinball(..., variant)` three tables. The booth (arched crest, photo strip), counter (scalloped canopy) and change machine (hopper, coin tray) each add a feature of their own.
+- **Motion:** `movers(time)` returns a fixed `MOVERS` cubes the `moving` skin is told each frame (claw
+  loop, balls, flippers, mirror ball). Pure and tested; reduced motion holds time at 0.
+
 ## Look, sound, secrets
+
+- **Light:** `ArcadeSet` sets its own lamps every frame from a pool (`lights.ts`: cabinets that breathe,
+  flickering pinball lamps, a sweeping searchlight, the line's flare on each committed lap, a
+  headlamp per running kart), the `LAMP_COUNT` nearest the eyes, with `ROOM_DIM`; the glass is one calm `PaneGlass` (no rain).
+  Metal faces looking up take a lamp's wet gleam in `town`: the hall's lane shines.
 
 - Cabinet screens: `cabinet` shader (`screens.ts`). Room sound: `kit/audio/room.ts`, mixed per
   spot. Jukebox: 7 tracks (`kit/audio/jukebox.ts`), the track held by the mood machine.

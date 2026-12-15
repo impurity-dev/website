@@ -28,7 +28,7 @@
 	import { loadTheme, saveTheme } from '#lib/kit/shell';
 	import { verifyIdentity } from '#lib/kit/identity';
 	import { TerminalView } from '#lib/kit/shell/ui';
-	import { hintFor } from '#lib/kit/shell';
+	import { availableCommands, hintFor } from '#lib/kit/shell';
 	import { THEMES } from '#lib/kit/shell';
 	import { Challenge } from '#lib/kit/watcher/ui';
 	import { RULES, SAYS } from '#lib/kit/watcher';
@@ -508,11 +508,18 @@
 		];
 	});
 
+	/**
+	 * The commands on offer now. While a place is explored (the street, the arcade) its machine says
+	 * which words it answers to (`StorySnapshot.words`) and nothing else is suggested; the ones that
+	 * never lock (`skip`, `ghost`, `blackout`, `resume`, `help`) are always there.
+	 */
+	const offerable = $derived(availableCommands(commands, $story.words));
+
 	/** Tab after `sudo `: the command to run as root. */
 	const afterSudo = (line: string) => {
 		const word = /^sudo\s+(\S*)$/.exec(line)?.[1];
 		if (word === undefined) return undefined;
-		const done = complete(word, navigation.dir, Object.keys(commands));
+		const done = complete(word, navigation.dir, Object.keys(offerable));
 		return { line: `sudo ${done.line}`, options: done.options };
 	};
 
@@ -556,7 +563,7 @@
 	complete={(line) =>
 		story.complete(line, targets) ??
 		afterSudo(line) ??
-		complete(line, navigation.dir, Object.keys(commands), undefined, ['resume'])}
+		complete(line, navigation.dir, Object.keys(offerable), undefined, ['resume'])}
 	onenter={command}
 	onoptions={(options) => {
 		terminal.print(options.join('  '));
@@ -573,9 +580,9 @@
 	countdown={$story.quick}
 	hint={(line) =>
 		hintFor(line, {
-			commands,
+			commands: offerable,
 			complete: (partial) =>
-				complete(partial, navigation.dir, Object.keys(commands), undefined, ['resume']),
+				complete(partial, navigation.dir, Object.keys(offerable), undefined, ['resume']),
 			words: WORDS,
 			idle: $watcher.encounter
 				? ''

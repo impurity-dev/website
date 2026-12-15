@@ -95,9 +95,9 @@ describe('the arcade’s lessons', () => {
 		type('cd counter');
 		type('cd row');
 		type('cd door');
-		expect(
-			spoken().filter((line) => /down the row, all on one event stream/.test(line))
-		).toHaveLength(1);
+		expect(spoken().filter((line) => /down the row, lit for no one/.test(line))).toHaveLength(
+			1
+		);
 	});
 
 	it('wants the machine to do the typing in the aisle', () => {

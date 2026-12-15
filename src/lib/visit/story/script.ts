@@ -401,7 +401,7 @@ export const BEATS: readonly Beat[] = [
 		id: 'arcade',
 		// the attendant: VESPER over the speakers, though nobody says so (the first lesson's line)
 		who: 'attendant',
-		text: 'Welcome to FOUR NINES. Free play tonight. Every cabinet in here is a node of one system: ls shows what is here.',
+		text: 'Welcome to FOUR NINES. Free play tonight. Every cabinet hums on the one wire, and it hears you: ls shows what is here.',
 		place: 'arcade',
 		station: 'door',
 		// time enough for the lessons; nobody is kept in here for good

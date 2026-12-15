@@ -56,3 +56,19 @@ export const hintFor = (
 	}
 	return { ghost, about: command.desc, options: matches.slice(0, SHOWN) };
 };
+
+/** The words that never lock anything, whatever place is being explored. */
+export const ALWAYS = ['help', 'skip', 'ghost', 'blackout', 'resume', 'man'] as const;
+
+/**
+ * The commands on offer now: all of them, or while a place is explored (its machine publishes the
+ * words it answers to) only those, with the ones that never lock.
+ */
+export const availableCommands = <T>(
+	commands: Readonly<Record<string, T>>,
+	words: readonly string[] | undefined
+): Record<string, T> => {
+	if (!words) return { ...commands };
+	const allowed = new Set<string>([...words, ...ALWAYS]);
+	return Object.fromEntries(Object.entries(commands).filter(([name]) => allowed.has(name)));
+};

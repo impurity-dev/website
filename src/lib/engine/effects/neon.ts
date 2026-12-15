@@ -142,7 +142,8 @@ export class NeonSigns {
 		shaders,
 		name,
 		signs,
-		font
+		font,
+		indoors = false
 	}: {
 		scene: SceneContext;
 		shaders: ShaderManager;
@@ -150,6 +151,8 @@ export class NeonSigns {
 		signs: readonly NeonSign[];
 		/** The face they are lettered in, and where it is fetched from. */
 		font: { family: string; url: string };
+		/** Under a roof: no fog or banks on it. */
+		indoors?: boolean;
 	}) {
 		this.engine = scene.surface.engine;
 		this.cells = signs.map(cellOf);
@@ -177,7 +180,12 @@ export class NeonSigns {
 			name,
 			...shaders.get('neon'),
 			attributes: ['position', 'normal'],
-			uniforms: ['view', 'viewProjection', { name: 'time', type: 'f32' }],
+			uniforms: [
+				'view',
+				'viewProjection',
+				{ name: 'time', type: 'f32' },
+				{ name: 'clear', type: 'f32', defaultValue: indoors ? 1 : 0 }
+			],
 			samplers: ['atlas'],
 			storageBuffers: [{ name: 'signState', type: 'array<vec4<f32>>' }],
 			backFaceCulling: true

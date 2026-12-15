@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { placeSource, tuneNote } from '#lib/kit/audio';
-import { arcadeRoom, ATTRACT, deedSounds } from './sounds';
+import { JUKEBOX } from '#lib/kit/audio';
+import { arcadeRoom, ATTRACT, deedSounds, RACE_TUNE, RACING_TRACK } from './sounds';
 import { CABINETS, SPOTS } from './room';
 
 const source = (spot: (typeof SPOTS)[number], id: string) =>
@@ -57,5 +58,16 @@ describe('the arcade’s sounds', () => {
 		expect(deedSounds({ verb: 'play', thing: 'quorum' })[0].effect).toBe('cabinet');
 		expect(deedSounds({ verb: 'use', thing: 'jukebox', detail: 2 })[0].effect).toBe('needle');
 		expect(deedSounds({ verb: 'look', thing: 'doors' })).toEqual([]);
+	});
+
+	it('plays racing music at the karts: all of it there, a faint thump elsewhere, and the driving track', () => {
+		const at = source('gokarts', 'race');
+		const away = source('row', 'race');
+		expect(at.gain).toBeGreaterThan(0.5);
+		expect(away.gain).toBeLessThan(at.gain * 0.3);
+		expect(RACE_TUNE).toHaveLength(32);
+		expect(RACE_TUNE.filter((n) => n >= 0).length).toBeGreaterThan(24);
+		expect(JUKEBOX[RACING_TRACK].title).toBe('Echo Park 2084');
+		expect(JUKEBOX[RACING_TRACK].kicks).toEqual([0, 4, 8, 12]);
 	});
 });

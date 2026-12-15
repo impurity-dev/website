@@ -160,6 +160,7 @@ export class LatticeSkin {
 				{ name: 'burst', type: 'vec4<f32>', defaultValue: [0, 0, 0, 0] },
 				// how much of the moon and sky this skin gives up, its own lamps lighting it instead
 				{ name: 'dim', type: 'f32', defaultValue: 0 },
+				{ name: 'clear', type: 'f32', defaultValue: 0 },
 				// the street's line: where it begins (x, z) and which way it runs (x, z)
 				{ name: 'streetLine', type: 'vec4<f32>', defaultValue: [0, 0, 1, 0] },
 				// searchlights find the places, not (yet) the city's own cells
@@ -216,6 +217,9 @@ export class LatticeSkin {
 		if (this.engine && this.stateBuffer)
 			updateStorageBuffer(this.engine, this.stateBuffer, states);
 	};
+
+	/** Under a roof, out of the weather: 1 takes the fog, the mist and the banks off it. */
+	setIndoors = (indoors: number) => setShaderFloat(this.material, 'clear', indoors);
 
 	/** Its own lamps this frame, and how much of the night's light it gives up for them. */
 	setLamps = (lamps: readonly Spot[], dim: number) => {

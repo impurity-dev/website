@@ -4,7 +4,7 @@
  * louder as you walk up and from the side they stand on; rain beats on the glass of the doors.
  * Pure: a spot in, the room's mix out (`kit/audio/room.ts`); a deed in, its sounds out.
  */
-import { placeSource, type Effect, type Room } from '#lib/kit/audio';
+import { JUKEBOX, placeSource, type Effect, type Room } from '#lib/kit/audio';
 import type { Deed } from '#lib/kit/explore';
 import { CABINETS, DOORS, ROW_Z, STANDS, type Spot } from './room';
 
@@ -27,8 +27,17 @@ export const ATTRACT: Record<string, readonly number[]> = {
 	]
 };
 
+/** The racing music: a driving, rolling eighth-note bass with a bright call over it, two bars. */
+export const RACE_TUNE: readonly number[] = [
+	45, 57, 45, 57, 45, 57, 45, 69, 45, 57, 45, 57, 48, 60, 52, 64, 43, 55, 43, 55, 43, 55, 43, 67,
+	43, 55, 43, 55, 47, 59, 50, 62
+];
+
+/** The track of the jukebox that drives (four on the floor, a rolling bass): what plays at the karts. */
+export const RACING_TRACK = JUKEBOX.findIndex((t) => t.title === 'Echo Park 2084');
+
 /** The level of the room's sources, as heard right up close. */
-const LEVEL = { cabinet: 0.55, rain: 0.5 };
+const LEVEL = { cabinet: 0.55, rain: 0.5, race: 0.75 };
 
 /** The arcade around someone standing at `spot`. */
 export const arcadeRoom = (spot: Spot): Room => {
@@ -38,8 +47,16 @@ export const arcadeRoom = (spot: Spot): Room => {
 		return { id: c.id, gain: gain * LEVEL.cabinet, pan, sound: { tune: ATTRACT[c.id] } };
 	});
 	const glass = placeSource(feet, faces, [DOORS.x, 5, 0], 8);
+	// the track hall's racing music: all of it at the karts, a faint thump through the wall elsewhere
+	const race = placeSource(feet, faces, [0, 4, 100], 40);
 	return [
 		...cabinets,
+		{
+			id: 'race',
+			gain: race.gain * LEVEL.race * (spot === 'gokarts' ? 1 : 0.18),
+			pan: race.pan,
+			sound: { tune: RACE_TUNE }
+		},
 		{ id: 'rain', gain: glass.gain * LEVEL.rain, pan: glass.pan, sound: 'rain' as const }
 	];
 };
@@ -74,6 +91,9 @@ export const deedSounds = (deed: Deed): Cue[] => {
 					];
 				case 'bell':
 					return [now('bell')];
+				// the loop told something: kill, partition, heal, retry
+				case 'track':
+					return [now(['claw', 'needle', 'cleared', 'coin'][deed.detail ?? 0] as Effect)];
 				case 'jukebox':
 					return [now('needle')];
 			}

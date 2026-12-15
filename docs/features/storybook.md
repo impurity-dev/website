@@ -68,7 +68,7 @@ flowchart LR
 - A new shader fails the test until `SEEN` places it. `portal`, `city` and `traffic` are in
   `SHADERS`, used by no code, and need the city round them: not shown. `grid` and `bolt` are, plainly.
 - Arms hang off the camera and the wormhole is round it, so those exhibits keep it still.
-- Shader stories sit beside their owner (`X.exhibits.shaders.stories.svelte`), not in one gallery:
+- Shader stories sit beside their owner (`X.exhibits.shaders.stories.svelte`), not in one gokarts:
   a unit may only be reached through its door (`architecture.test.ts`).
 
 ## Docs under each story

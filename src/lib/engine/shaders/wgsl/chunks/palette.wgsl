@@ -13,6 +13,12 @@ const STEEL = vec3<f32>(0.5, 0.52, 0.56);
 const RUST = vec3<f32>(0.42, 0.16, 0.06);
 const BRICK = vec3<f32>(0.3, 0.1, 0.08);
 const SODIUM = vec3<f32>(0.95, 0.42, 0.12);
+//   ARCADE  the arcade's own neon, indoors only (`visit/arcade/theme.ts` is its twin): cyan, magenta,
+//           amber and violet on dark. Never the Watcher's reds, never the street's sodium.
+const ARC_CYAN = vec3<f32>(0.2, 0.9, 1.0);
+const ARC_PINK = vec3<f32>(1.0, 0.25, 0.65);
+const ARC_AMBER = vec3<f32>(1.0, 0.62, 0.15);
+const ARC_VIOLET = vec3<f32>(0.75, 0.4, 1.0);
 
 /** Double "lub-dub" heartbeat envelope for phase `t` (one beat per unit). */
 fn heartbeat(t: f32) -> f32 {

@@ -1,5 +1,5 @@
 ---
-status: reviewing
+status: done
 priority: 4
 summary: Sound and spray as a solved way rises out of the water.
 feature: features/city.md
@@ -52,4 +52,4 @@ apart.
 Watcher's red, City waypoints → `tower`):** a way rising beside a street (white ground against orange lamps), a tendril
 (red), and the spray colour. **Listen:** walk a solved way, near and far. Captures not yet taken.
 
-- [ ] Sign-off
+- [x] Sign-off

@@ -3,7 +3,7 @@ export { type Aim, aimFor } from './aim';
 export { type NavigationState, arrivalLines, createCommands } from './commands';
 export { Confirm } from './confirm';
 export { FpsMeter, toneOf } from './fps';
-export { hintFor } from './hints';
+export { ALWAYS, availableCommands, hintFor } from './hints';
 export { linkParts } from './links';
 export { LogViewer, PEEK, type LogView } from './log-view';
 export { tabOffer, type Countdown, type Offer } from './offers';

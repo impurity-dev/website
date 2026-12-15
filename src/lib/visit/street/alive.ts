@@ -10,7 +10,7 @@
  */
 import type { Mood } from '#lib/engine/effects/turn';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { ARCADE, AXIS, FLOOR, GATE, HALF, RAIL, streetPoint, WIDER } from './layout';
+import { ARCADE, ARCADE_ROOM, AXIS, FLOOR, GATE, HALF, RAIL, streetPoint, WIDER } from './layout';
 import { CHASE_EDGE, LEGS } from './chase';
 import { ARCHES, GANTRY, QUARTER, ROW } from './quarter';
 import { ESCAPE, ROOFS, SHED } from './roofs';
@@ -275,8 +275,9 @@ export const suckedBy = (t: number) => {
 /** Where nothing of the city's sea is drawn under the street: it stands over the dark. */
 export const HOLE = {
 	s0: GREAT.at[2] - GREAT.radius * 1.2,
-	s1: ARCADE.s + 92,
-	half: CLIFF.half
+	// past the arcade's back, the track hall's pit under the sea's level, which is as wide as the hall
+	s1: ARCADE_ROOM.s + ARCADE_ROOM.deep + 6,
+	half: Math.max(CLIFF.half, ARCADE_ROOM.hall.half + 4)
 } as const;
 
 /** A clock this far on: whatever was going to happen has. */

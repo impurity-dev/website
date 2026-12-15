@@ -3,7 +3,7 @@
  * the street's building (`arcadeFrame`) and joined to the street at its door, so that the
  * feet walk in and out through the doorway.
  */
-import { level } from '#lib/engine/cameras/head';
+import { bearing, level, looking } from '#lib/engine/cameras/head';
 import type { Pose } from '#lib/engine/cameras/director';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { layout, type Route } from '#lib/kit/waypoints';
@@ -44,7 +44,14 @@ export const arcadeThingAt = (id: string): Vec3Tuple | undefined => {
 export const arcadeStandAt = (stand: ArcadeStand): Pose => {
 	const spot = stand.slice('arcade:'.length) as ArcadeSpot;
 	const [x, y, z] = floorAt(ARCADE_STANDS[spot].feet);
-	return level([x, y + STREET_EYES, z], arcadeFrame.at(ARCADE_STANDS[spot].faces));
+	const eye: Vec3Tuple = [x, y + STREET_EYES, z];
+	const target = arcadeFrame.at(ARCADE_STANDS[spot].faces);
+	// from the deck over the track the head is tipped right down, to take the whole loop in
+	if (spot === 'gokarts') {
+		const { yaw, pitch, reach } = bearing({ position: eye, target });
+		return looking(eye, yaw, Math.max(-0.75, pitch), reach);
+	}
+	return level(eye, target);
 };
 
 export const ARCADE_GROUND = layout({

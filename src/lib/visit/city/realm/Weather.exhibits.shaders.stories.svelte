@@ -47,7 +47,7 @@
 	parameters={{
 		docs: {
 			description: {
-				story: 'Made in `src/lib/visit/city/realm/Weather.exhibits.ts` (id `spray`).\n\n**`SprayManager`**: no description yet.\n\n- Where: `src/lib/visit/city/realm/spray.ts:61`\n- Used by: `src/lib/visit/city/realm/metropolis.ts`'
+				story: 'Made in `src/lib/visit/city/realm/Weather.exhibits.ts` (id `spray`).\n\n**`SprayManager`**: no description yet.\n\n- Where: `src/lib/visit/city/realm/spray.ts:88`\n- Used by: `src/lib/visit/city/realm/metropolis.ts`'
 			},
 			source: {
 				type: 'code',

@@ -54,8 +54,8 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         col += colour * 0.16 * lit;
     }
     // neon carries through the murk further than anything it hangs on
-    col = applyFogScaled(col, input.vFogDistance, 0.6);
+    col = applyFogScaled(col, input.vFogDistance, 0.6 * (1.0 - 0.95 * shaderUniforms.clear));
     // signs glow through it a good way
-    col = mix(col, applyBanks(col, input.vWorldPos, input.position.xy), 0.55);
+    col = mix(col, applyBanks(col, input.vWorldPos, input.position.xy), 0.55 * (1.0 - shaderUniforms.clear));
     return vec4<f32>(col, 1.0);
 }

@@ -30,7 +30,7 @@
 	parameters={{
 		docs: {
 			description: {
-				story: 'Made in `src/lib/engine/viewmodel/Arms.exhibits.ts` (id `arm-fire`).\n\n**`ViewBody`**: The visitor\u0027s body drawn in front of everything, in the view\u0027s own space (the `arms` shader): the voxels are laid down once, and each frame only the placements are sent, of each arm\u0027s forearm and hand and, when they are seen, each leg\u0027s thigh, shin and boot. As the arms come into view they are built in, then the deck powers on (`ArmsPresence`). The arms act on what is typed (`acts.ts`); legs and arms together move over what is vaulted, leapt, fallen from (`legs.ts`).\n\n- Where: `src/lib/engine/viewmodel/body.ts:236`\n- Used by: `src/lib/app/world/entry.ts`'
+				story: 'Made in `src/lib/engine/viewmodel/Arms.exhibits.ts` (id `arm-fire`).\n\n**`ViewBody`**: The visitor\u0027s body drawn in front of everything, in the view\u0027s own space (the `arms` shader): the voxels are laid down once, and each frame only the placements are sent, of each arm\u0027s forearm and hand and, when they are seen, each leg\u0027s thigh, shin and boot. As the arms come into view they are built in, then the deck powers on (`ArmsPresence`). The arms act on what is typed (`acts.ts`); legs and arms together move over what is vaulted, leapt, fallen from (`legs.ts`).\n\n- Where: `src/lib/engine/viewmodel/body.ts:237`\n- Used by: `src/lib/app/world/entry.ts`'
 			},
 			source: {
 				type: 'code',

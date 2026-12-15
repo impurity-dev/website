@@ -13,6 +13,7 @@ import { CameraController } from '#lib/engine/cameras/controller';
 import { watchPointer } from '#lib/engine/scene/pointer';
 import type { ScreenPoint } from '#lib/engine/scene/framing';
 import type { Aim } from '#lib/kit/shell';
+import { FramePerf, liteTiming, pixelCap } from '#lib/engine/perf/frame-perf';
 import { RenderingManager } from '#lib/engine/scene/rendering';
 import {
 	createAboutRealm,
@@ -123,6 +124,8 @@ export class EntryController extends Controller {
 	private arrival: Arrival | undefined;
 	private camera: CameraController | undefined;
 	private rendering: RenderingManager | undefined;
+	/** What a frame costs, when asked to be measured (`FramePerf`). */
+	readonly perf: FramePerf;
 	private hunt: Hunt | undefined;
 	private body: ViewBody | undefined;
 	private readonly onWrist: WristListener;
@@ -225,6 +228,8 @@ export class EntryController extends Controller {
 		}
 	) {
 		super(props);
+		this.perf = new FramePerf(liteTiming(props.scene.surface.engine));
+		this.disposable.add(this.perf);
 		this.onCover = props.onCover ?? (() => {});
 		this.onIntro = props.onIntro ?? (() => {});
 		this.onWrist = props.onWrist ?? (() => {});
@@ -248,6 +253,9 @@ export class EntryController extends Controller {
 		const { scene, canvas, shaders } = this;
 		this.rendering = new RenderingManager({ scene, shaders });
 		this.disposable.add(this.rendering);
+		// the things to switch off to see what they cost: the frame's numbers before and after tell
+		this.perf.knob('banks', (off) => this.rendering?.setBanks(!off));
+		this.perf.knob('pixels', pixelCap(scene.surface));
 
 		// Each realm is built in one go, so let the page paint between them: the identity scan
 		// is animating over this and must not freeze.
@@ -255,7 +263,12 @@ export class EntryController extends Controller {
 		const street = await StreetSet.create({ scene, shaders });
 		this.street = street;
 		street.husks(this.husked);
-		const arcade = new ArcadeSet({ scene, shaders, frame: arcadeFrame });
+		const arcade = new ArcadeSet({
+			scene,
+			shaders,
+			frame: arcadeFrame,
+			onLap: (lap) => this.events.emit('arcade.lapped', lap)
+		});
 		const hub = await CityRealm.create({ scene, shaders, districts: [street, arcade] });
 		const builds: (() => Realm)[] = [
 			() => hub,
@@ -514,14 +527,15 @@ export class EntryController extends Controller {
 
 	onUpdate = (wall: number) => {
 		if (!this.camera || !this.current) return;
-		this.camera.update(wall);
+		this.perf.tick(wall);
+		this.perf.time('camera', () => this.camera!.update(wall));
 		// the world runs at the story's pace (slowed in the chase); the head turns in real time
 		const pace = this.pace;
 		pace.now += (pace.want - pace.now) * (1 - Math.exp(-wall / PACE_EASE));
 		if (Math.abs(pace.want - pace.now) < 0.002) pace.now = pace.want;
 		const delta = wall * pace.now;
 		this.landed();
-		services.tick(delta);
+		this.perf.time('services', () => services.tick(delta));
 		if (this.arrival) {
 			this.advanceArrival(delta);
 			this.handle(delta);
@@ -567,7 +581,8 @@ export class EntryController extends Controller {
 		this.reach();
 		if (!this.jump) this.builder.step(this.current, delta);
 		this.current.seenFrom?.(this.camera.head().position);
-		this.current.update(held ? delta * INTERCEPT.worldRate : delta);
+		const world = this.current;
+		this.perf.time('world', () => world.update(held ? delta * INTERCEPT.worldRate : delta));
 		if (this.rendering?.setCalm(this.current.calm?.() ?? 0, delta, prefersLessMotion()))
 			this.events.emit('world.lightning', {});
 		this.hearTrains();
@@ -575,8 +590,8 @@ export class EntryController extends Controller {
 		if (this.current === this.hub && this.street?.lurking(delta))
 			this.events.emit('city.lurked', {});
 		if (snapshot) this.current.watch?.(snapshot, delta);
-		this.hunted(delta, snapshot);
-		this.handle(pace.want < STOPPED ? wall : delta);
+		this.perf.time('hunt', () => this.hunted(delta, snapshot));
+		this.perf.time('arms', () => this.handle(pace.want < STOPPED ? wall : delta));
 		this.overlay();
 	};
 

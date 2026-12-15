@@ -10,9 +10,12 @@ import {
 	change,
 	claw,
 	counter,
+	pinball,
 	scores,
-	shell
+	shell,
+	STYLES
 } from './interior';
+import { structure } from './structure';
 
 const piece = (id: string, title: string, lay: (blocks: Blocks) => void) =>
 	blocksExhibit(`arcade-${id}`, `Arcade: ${title}`, () => {
@@ -26,6 +29,19 @@ export const arcadeStructures: readonly Exhibit[] = [
 	piece('cabinet-dead', 'a dead cabinet', (blocks) =>
 		cabinet(blocks, [0, 40], 'front', 0.9, true)
 	),
+	// each shape of cabinet on its own
+	...STYLES.map((style, i) =>
+		piece(`cabinet-${style.shape}`, `a ${style.shape} cabinet`, (blocks) =>
+			cabinet(blocks, [0, 40], 'front', 0.15 + i * 0.2, false, style)
+		)
+	),
+	// each pinball table, and the architecture
+	...[0, 1, 2].map((i) =>
+		piece(`pinball-${i}`, `pinball table ${i + 1}`, (blocks) =>
+			pinball(blocks, [0, 40], 'left', 0.05 + i * 0.3, i)
+		)
+	),
+	piece('structure', 'vault, columns, bays, halo, gallery and spiral stair', structure),
 	piece('claw', 'claw machine', claw),
 	piece('booth', 'booth', booth),
 	piece('change', 'change machine', change),

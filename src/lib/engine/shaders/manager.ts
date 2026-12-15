@@ -28,7 +28,10 @@ export const SHADERS = [
 	'screen',
 	'neon',
 	'arms',
-	'debris'
+	'debris',
+	'kart',
+	'confetti',
+	'board'
 ] as const;
 export type ShaderName = (typeof SHADERS)[number];
 

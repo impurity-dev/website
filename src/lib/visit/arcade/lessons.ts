@@ -66,21 +66,21 @@ export const LESSONS: readonly Lesson[] = [
 				id: 'list',
 				line: () => 'ls',
 				done: (p) => p.listed || p.looked.length > 0,
-				say: 'Welcome to FOUR NINES. Free play tonight. Every cabinet in here is a node of one system: ls shows what is here.',
+				say: 'Welcome to FOUR NINES. Free play tonight. Every cabinet hums on the one wire, and it hears you: ls shows what is here.',
 				hints: ['ls shows what is at the spot you are standing at.', 'type: ls']
 			},
 			{
 				id: 'look',
 				line: () => 'look doors',
 				done: (p) => p.looked.length > 0,
-				say: 'Anything catch your eye? Look at it.',
+				say: 'Something here looked back at you. Look at it.',
 				hints: [
 					'look <thing> turns your head to a thing and says what it is.',
 					'type: look doors'
 				]
 			}
 		],
-		cleared: 'Eyes open. Discovery first, always. Here is a ticket for it.'
+		cleared: 'Eyes open. Keep them that way. Ticket.'
 	},
 	{
 		id: 'scores',
@@ -90,7 +90,7 @@ export const LESSONS: readonly Lesson[] = [
 				id: 'walk',
 				line: () => 'cd wall',
 				done: (p) => p.visited.includes('wall') || p.read.includes('scores'),
-				say: 'The high score wall is where the system keeps its numbers. Walk over: cd wall.',
+				say: 'The high score wall is where it keeps its numbers. Every name stops short. Walk over: cd wall.',
 				hints: ['cd walks you to another spot.', 'type: cd wall']
 			},
 			{
@@ -101,7 +101,7 @@ export const LESSONS: readonly Lesson[] = [
 				hints: ['cat <thing> reads what is written on it.', 'type: cat scores']
 			}
 		],
-		cleared: 'Those numbers took years of nights on call. Ticket.'
+		cleared: 'Years of nights on call, and the board still has room. Ticket.'
 	},
 	{
 		id: 'aisle',
@@ -111,7 +111,7 @@ export const LESSONS: readonly Lesson[] = [
 				id: 'walk',
 				line: () => 'cd row',
 				done: (p) => p.visited.includes('row') || p.helped,
-				say: 'The cabinets are down the row, all on one event stream: cd row.',
+				say: 'The cabinets wait down the row, lit for no one: cd row.',
 				hints: ['cd row walks you to the cabinets.', 'type: cd row']
 			},
 			{
@@ -125,7 +125,7 @@ export const LESSONS: readonly Lesson[] = [
 				]
 			}
 		],
-		cleared: 'Lazy fingers are fast fingers. You never know when you will need them. Ticket.'
+		cleared: 'Lazy fingers are fast fingers. You will want speed soon. Ticket.'
 	},
 	{
 		id: 'quorum',
@@ -135,14 +135,14 @@ export const LESSONS: readonly Lesson[] = [
 				id: 'walk',
 				line: () => 'cd row',
 				done: (p) => p.visited.includes('row') || p.joined,
-				say: 'QUORUM is on the row: nothing commits until a majority agrees. cd row.',
+				say: 'QUORUM is on the row: nothing happens until most of us agree. cd row.',
 				hints: ['cd row walks you to the cabinets.', 'type: cd row']
 			},
 			{
 				id: 'join',
 				line: at('row', 'play quorum'),
 				done: (p) => p.joined,
-				say: 'QUORUM wants a third vote. Play it, and type what it asks for. Or skip: no shame in that.',
+				say: 'QUORUM is a vote short, and it has waited a long time. Play it, and type what it asks for. Or skip: it will not mind.',
 				hints: [
 					'play quorum, then type the phrase it shows. skip lets it go.',
 					'type: play quorum'
@@ -150,7 +150,7 @@ export const LESSONS: readonly Lesson[] = [
 			}
 		],
 		cleared:
-			'Consensus: something asks, you answer it or you skip it, and the system carries on either way. Ticket.'
+			'Something asks, you answer or you skip, and the system carries on either way. It will not forget. Ticket.'
 	},
 	{
 		id: 'prize',
@@ -160,7 +160,7 @@ export const LESSONS: readonly Lesson[] = [
 				id: 'token',
 				line: at('change', 'use changer'),
 				done: (p) => p.floor.tokens > 0 || holdsPrize(p) || !!p.floor.chute,
-				say: 'The claw wants tokens, and the change machine gives them away tonight: cd change.',
+				say: 'The claw wants tokens, and the change machine gives them away tonight, no questions: cd change.',
 				hints: [
 					'use the change machine, then take what it drops.',
 					'type: cd change, then use changer, then take token'
@@ -174,7 +174,7 @@ export const LESSONS: readonly Lesson[] = [
 				hints: ['use claw, at the claw. Then take prize.', 'type: cd claw, then use claw']
 			}
 		],
-		cleared: 'Failed once, recovered on the retry. Hold on to it. Ticket.'
+		cleared: 'Failed once, and it let you try again. Hold on to that. Ticket.'
 	},
 	{
 		id: 'booth',
@@ -184,7 +184,7 @@ export const LESSONS: readonly Lesson[] = [
 				id: 'whoami',
 				line: at('booth', 'whoami'),
 				done: (p) => p.asked.includes('whoami@booth'),
-				say: 'Last one. Step into the photo booth and ask who you are: whoami.',
+				say: 'Last one. Step into the photo booth and ask who you are: whoami. Answer slowly.',
 				hints: ['cd booth, then ask the shell who you are.', 'type: cd booth, then whoami']
 			},
 			{
@@ -196,7 +196,7 @@ export const LESSONS: readonly Lesson[] = [
 			}
 		],
 		cleared:
-			'That is you, on paper. Keep it. That is all six. Feed your tickets into the slot at the counter: the glove takes what they buy, and you will want it.'
+			'That is you, on paper, four frames. Keep it. That is all six. Feed your tickets into the slot at the counter: the glove takes what they buy, and you will want it.'
 	}
 ];
 

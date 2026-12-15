@@ -192,6 +192,9 @@ const SEEN: Record<ShaderName, string | { not: string }> = {
 	neon: 'neon',
 	arms: 'arm-fire',
 	debris: 'debris',
+	kart: 'karts',
+	confetti: 'confetti',
+	board: 'scoreboard',
 	// nothing makes a material from these (grid and bolt are shown anyway); each needs more than
 	// its own uniforms: fog, the storm, spotlights, the city's tide
 	portal: { not: 'no code uses it, and it needs the city around it' },

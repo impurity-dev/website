@@ -75,9 +75,9 @@ export const eat: Act<Spot, Fed> = ({ here, state }) => {
 		return { lines: ['you have had your bowl. the cook is already ladling the next.'] };
 	return fed(
 		[
-			'the cook slides a bowl over without a word. you eat standing, quick, in the steam.',
+			'the cook slides a bowl over without a word. you eat standing, quick, in the steam. the cook does not breathe.',
 			...NOODLE_FACTS.map((f) => `  ${f}`),
-			'the strands run back, each to the one before it, all the way to the pot.',
+			'the strands run back, each to the one before it, all the way down into the pot.',
 			learned('pstree')
 		],
 		{ ...state, ate: true },
@@ -90,12 +90,16 @@ export const drink: Act<Spot, Fed> = ({ here, state }) => {
 	if (here !== 'cafe')
 		return { lines: [], error: 'drink: nothing to drink here. the espresso bar: cd cafe' };
 	if (state.drank)
-		return { lines: ['your cup is empty. the barista is already levelling the next dose.'] };
+		return {
+			lines: [
+				'your cup is empty. the barista is already levelling the next dose, for whoever is next.'
+			]
+		};
 	return fed(
 		[
 			'the barista pulls a ristretto and sets it on the marble. you take it in one, at the counter.',
 			...ESPRESSO_FACTS.map((f) => `  ${f}`),
-			'the street sharpens. you can tell what is busiest, at a glance.',
+			'the street sharpens. you can tell what is busiest, at a glance, and what is not moving.',
 			learned('top')
 		],
 		{ ...state, drank: true },

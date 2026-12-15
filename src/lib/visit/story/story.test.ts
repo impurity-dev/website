@@ -182,6 +182,30 @@ describe('the opening', () => {
 		expect(aside).toMatchObject({ type: 'said', show: true });
 	});
 
+	it('publishes the words each place answers to, and none once you are out of it', () => {
+		const story = new Story();
+		inStreet(story);
+		expect(story.snapshot().words).toEqual(
+			expect.arrayContaining(['cd', 'ls', 'eat', 'drink'])
+		);
+		expect(story.snapshot().words).not.toContain('play');
+		story.command('cd arcade');
+		story.command('cd arcade');
+		expect(story.snapshot().beat).toBe('arcade');
+		expect(story.snapshot().words).toEqual(
+			expect.arrayContaining(['use', 'play', 'take', 'cd'])
+		);
+		expect(story.snapshot().words).not.toContain('eat');
+		story.command('cd ..');
+		story.command('cd ..');
+		// out of it: no place's words, and nothing left over to suggest
+		expect(story.snapshot()).toMatchObject({
+			beat: 'leave',
+			words: undefined,
+			suggest: undefined
+		});
+	});
+
 	it('refuses cd into the owner’s home anywhere in the opening, as Linux does', () => {
 		for (const [where, line] of [
 			['roam', 'cd /home/tyler/about'],

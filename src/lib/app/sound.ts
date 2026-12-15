@@ -12,6 +12,7 @@ import {
 	ARCADE_SPOTS,
 	arcadeRoom,
 	deedSounds,
+	RACING_TRACK,
 	type ArcadeSpot,
 	type Tell
 } from '#lib/visit/arcade';
@@ -122,6 +123,8 @@ export const directSound = (
 	/** Where you stand in the arcade, while you are in it. */
 	let spot: ArcadeSpot | undefined;
 	let inside = false;
+	/** The jukebox's own track, which the racing music takes the place of at the karts. */
+	let jukebox = 0;
 	/** How much signal is left, for the heart. */
 	let signal = 100;
 	/** In the air off the roof: the music out. */
@@ -133,7 +136,8 @@ export const directSound = (
 		// the music follows the mood of the visit; the dive has its own rush as well
 		events.on('atmosphere.changed', ({ to, where, track }) => {
 			inside = to === 'calm' && where === 'arcade';
-			if (inside) sound.setScene('arcade', track);
+			jukebox = track ?? 0;
+			if (inside) sound.setScene('arcade', spot === 'gokarts' ? RACING_TRACK : track);
 			else sound.setScene(SCENE_OF[to]);
 			// the arcade's cabinets and the rain on its glass, round where you stand in it
 			if (!inside) spot = undefined;
@@ -202,8 +206,13 @@ export const directSound = (
 		events.on('opening.paced', ({ rate }) => sound.setSlowed(rate < 1)),
 		events.on('opening.stood', ({ place, station }) => {
 			if (place !== 'arcade' || !isSpot(station)) return;
+			const was = spot;
 			spot = station;
-			if (inside) sound.setRoom(arcadeRoom(station));
+			if (!inside) return;
+			sound.setRoom(arcadeRoom(station));
+			// at the karts the music is racing music; away from them the jukebox's own comes back
+			if (station === 'gokarts') sound.setScene('arcade', RACING_TRACK);
+			else if (was === 'gokarts') sound.setScene('arcade', jukebox);
 		}),
 		// the arcade's tells, heard: a dropped beat, a tick, a hum, a shutter, a printer
 		events.on('arcade.glimpsed', ({ tell }) => {
@@ -212,6 +221,10 @@ export const directSound = (
 			if (heard) sound.play(heard);
 		}),
 		events.on('arcade.noticed', () => sound.play('noticed')),
+		// a kart made a lap: the cannons, and the fanfare (only heard in the arcade)
+		events.on('arcade.lapped', () => {
+			if (inside) sound.play('confetti');
+		}),
 		// the city wakes behind you, the shutter gives way, and something green opens as you go off
 		// (the skip as something stirs is the music's own: the breath before the turn)
 		events.on('story.beat', ({ beat }) => {

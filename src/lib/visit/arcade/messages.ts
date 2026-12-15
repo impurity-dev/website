@@ -6,4 +6,6 @@ export type ArcadeEvents = {
 	'arcade.glimpsed': { tell: Tell };
 	/** Something hidden was noticed by looking twice (`hidden.ts`). */
 	'arcade.noticed': { hidden: string };
+	/** A kart made a lap: confetti shoots at the line, and the room cheers (the sound answers). */
+	'arcade.lapped': { kart: number };
 };

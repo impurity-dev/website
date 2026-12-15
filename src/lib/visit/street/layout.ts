@@ -134,7 +134,14 @@ export const ARCADE = { s: LENGTH, half: HALF + 16, storeys: 10, door: { half: 7
  * The room inside the arcade, which is built into this building (by the arcade, in its own
  * measures): where its front is along the street, how far either side, how high and how deep.
  */
-export const ARCADE_ROOM = { s: LENGTH + 2.25, half: 24, high: 13.5, deep: 56 } as const;
+export const ARCADE_ROOM = {
+	s: LENGTH + 2.25,
+	half: 24,
+	high: 13.5,
+	deep: 152,
+	/** The track hall behind the front room: where it begins along the room, and how wide it is. */
+	hall: { from: 56, half: 30 }
+} as const;
 
 /**
  * The window beside the doors, cut through the front and the room's wall alike (across the

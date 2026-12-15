@@ -204,6 +204,22 @@ describe('the arcade’s own words', () => {
 		expect(f.state.track).toBe(5);
 	});
 
+	it('tells the loop to kill, partition, heal or retry, from the gokarts spot, and nothing else', () => {
+		const f = floor();
+		f.hear('cd gokarts');
+		expect(f.spot).toBe('gokarts');
+		expect(f.hear('cat track')!.lines.join(' ')).toMatch(/use track kill/);
+		for (const [i, word] of ['kill', 'partition', 'heal', 'retry'].entries())
+			expect(f.hear(`use track ${word}`)!.deed).toEqual({
+				verb: 'use',
+				thing: 'track',
+				detail: i
+			});
+		expect(f.hear('use track fly')!.error).toMatch(/say one of/);
+		f.hear('cd door');
+		expect(f.hear('use track kill')!.error).toMatch(/too far/);
+	});
+
 	it('plays the working cabinets for free, and the dead one stays dark', () => {
 		const f = floor();
 		expect(f.hear('play quorum')!.error).toBeTruthy();

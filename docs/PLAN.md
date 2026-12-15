@@ -20,12 +20,12 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 <!-- prettier-ignore-start -->
 <!-- board:start -->
 
-### Queue: what is next (16)
+### Queue: what is next (17)
 
 | # | Plan | State | Blocked by |
 | - | ---- | ----- | ---------- |
-| 4 | [Sound and spray as ground rises](plan/04-ground-rise-sound.md) | Reviewing (owner signs off) | - |
-| 5 | [FOUR NINES' darker words](plan/05-arcade-darker-words.md) | To do | - |
+| 1 | [Frame budget](plan/01-frame-budget.md) | In progress | - |
+| 5 | [FOUR NINES' darker words](plan/05-arcade-darker-words.md) | In progress | - |
 | 6 | [The city's remaining signs](plan/06-city-signs.md) | To do | - |
 | 7 | [A non-engineer's walk](plan/07-non-engineer-walk.md) | To do | - |
 | 8 | [Draw the told beats](plan/08-told-beats-drawn.md) | To do | - |
@@ -40,12 +40,12 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 | 17 | [The story's end](plan/17-story-reveal.md) | To do | [blackout](plan/16-blackout.md) |
 | 18 | [Every screen and sense](plan/18-screens-and-senses.md) | To do | [blackout](plan/16-blackout.md) |
 | 19 | [Release](plan/19-release.md) | To do | [blackout](plan/16-blackout.md), [story-reveal](plan/17-story-reveal.md), [screens-and-senses](plan/18-screens-and-senses.md), [resume-lab](plan/12-resume-lab.md), [city-signs](plan/06-city-signs.md) |
+| 20 | [The arcade upgraded](plan/20-arcade-upgrade.md) | In progress | - |
 
-### To do (15)
+### To do (14)
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
-| 5 | [FOUR NINES' darker words](plan/05-arcade-darker-words.md) | 0/5 | - | FOUR NINES' words turn darker, toward the chase's horror. |
 | 6 | [The city's remaining signs](plan/06-city-signs.md) | 0/5 | - | Four more things in the city that mean something in the system: hot key, dead letters, terms and leases, leader change. |
 | 7 | [A non-engineer's walk](plan/07-non-engineer-walk.md) | 0/4 | - | A non-engineer plays the journey before the Blackout is built, to find the tedious or too clever. |
 | 8 | [Draw the told beats](plan/08-told-beats-drawn.md) | 0/3 | - | Draw the beats the story only tells: the safehouse sweep, the drone dive, the run's wave, dive and beam. |
@@ -61,23 +61,26 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 | 18 | [Every screen and sense](plan/18-screens-and-senses.md) | 0/7 | [blackout](plan/16-blackout.md) | Check every scene on phones, a weak GPU, reduced motion, keyboard only, sound, and speed. |
 | 19 | [Release](plan/19-release.md) | 0/6 | [blackout](plan/16-blackout.md), [story-reveal](plan/17-story-reveal.md), [screens-and-senses](plan/18-screens-and-senses.md), [resume-lab](plan/12-resume-lab.md), [city-signs](plan/06-city-signs.md) | Playtests, confirmed facts, and the owner's sign-off to publish on GitHub Pages. |
 
-### In progress (0)
-
-Nothing.
-
-### Reviewing (owner signs off) (1)
+### In progress (3)
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
-| 4 | [Sound and spray as ground rises](plan/04-ground-rise-sound.md) | 5/5 | - | Sound and spray as a solved way rises out of the water. |
+| 1 | [Frame budget](plan/01-frame-budget.md) | 1/8 | - | Find where a frame's time goes in the chase and the arcade, then fix it at the root, not with a lower resolution. |
+| 5 | [FOUR NINES' darker words](plan/05-arcade-darker-words.md) | 5/5 | - | FOUR NINES turns darker in words and richer to look at, with a back-room kart track. |
+| 20 | [The arcade upgraded](plan/20-arcade-upgrade.md) | 6/7 | - | The arcade gets structure (vault, columns, bays, an unreachable gallery), moving machines and one palette. |
 
-### Done (21)
+### Reviewing (owner signs off) (0)
+
+Nothing.
+
+### Done (22)
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
 | - | [Fix: flattened voxels on people near tentacles](plan/crowd-flattening.md) | 3/3 | - | Fix the flattened voxels on the people the tentacles reach. |
 | - | [Steam when you eat or drink](plan/eat-drink-steam.md) | 5/5 | - | A puff of steam when you eat or drink at the stall and the bar. |
 | - | [First person and the journey](plan/first-person-and-journey.md) | 2/2 | - | First person everywhere, typed steps, the visor and quick-time events on the walk; try it end to end. |
+| - | [Sound and spray as ground rises](plan/ground-rise-sound.md) | 5/5 | - | Sound and spray as a solved way rises out of the water. |
 | - | [The journey's content](plan/journey-content.md) | 2/2 | - | The journey's puzzles, rewards and crew lines, playable from the causeway to the summit. |
 | - | [Harder quick-time events on the journey](plan/journey-quick-time.md) | 4/4 | - | The journey's watched stretches come more often and give less time. |
 | - | [A bigger, living street](plan/living-street.md) | 5/5 | - | A longer, darker, living street: people, dogs, ads that watch you, a scary alley. |

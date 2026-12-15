@@ -20,14 +20,16 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     // two soft bars of reflected light lying aslant, drifting as you move your head
     let lie = (p.x + p.y * 1.4) * 0.28 + (view.x - view.z) * 2.2;
     let bar = pow(0.5 + 0.5 * sin(lie), 18.0) + 0.5 * pow(0.5 + 0.5 * sin(lie * 2.3 + 1.7), 30.0);
-    col = mix(col, LAMP, min(bar, 1.0));
+    // a calm pane is the arcade's: its bars are cyan and magenta, not the street's amber
+    let bars = select(LAMP, mix(ARC_CYAN, ARC_PINK, 0.5 + 0.5 * sin(lie * 0.5)), shaderUniforms.calm > 0.5);
+    col = mix(col, bars, min(bar, 1.0));
     alpha += bar * 0.07;
 
     // rain: drops in a loose grid, most caught where they are, some running down with a tail
     let fine = vec2<f32>(p.x * 8.0, p.y * 5.0);
     let cell = floor(fine);
     let h = hash2(cell + vec2<f32>(7.3, 1.9));
-    if (h > 0.8) {
+    if (h > 0.8 && shaderUniforms.calm < 0.5) {
         let run = select(0.0, time * (0.5 + h), h > 0.93);
         let at = fract(fine + vec2<f32>(0.0, run)) - vec2<f32>(0.25 + 0.5 * hash2(cell), 0.4);
         let tail = select(1.0, 0.28, h > 0.93 && at.y > 0.0);
@@ -43,7 +45,10 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         alpha = 0.95;
     }
     col *= shaderUniforms.lit;
-    col = applyFog(col, input.vFogDistance);
-    col = applyBanks(col, input.vWorldPos, input.position.xy);
+    // a calm pane is indoors: no fog, no banks
+    col = applyFog(col, input.vFogDistance * (1.0 - 0.95 * shaderUniforms.calm));
+    if (shaderUniforms.calm < 0.5) {
+        col = applyBanks(col, input.vWorldPos, input.position.xy);
+    }
     return vec4<f32>(col, clamp(alpha, 0.0, 1.0));
 }

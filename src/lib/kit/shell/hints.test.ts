@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { complete } from '#lib/content/fs';
-import { hintFor, type HintSource } from './hints';
+import { ALWAYS, availableCommands, hintFor, type HintSource } from './hints';
 
 const commands = {
 	cd: { desc: 'travel: cd <path>' },
@@ -46,5 +46,19 @@ describe('hintFor', () => {
 	it('says when there is no such command', () => {
 		expect(hint('dance').about).toContain('no such command');
 		expect(hint('constructor x').about).toContain('no such command');
+	});
+});
+
+describe('availableCommands', () => {
+	it('offers everything while no place is explored', () => {
+		expect(Object.keys(availableCommands(commands, undefined))).toEqual(Object.keys(commands));
+	});
+
+	it('offers only the words of the place explored, and the ones that never lock', () => {
+		const all = { ...commands, ...Object.fromEntries(ALWAYS.map((w) => [w, { desc: w }])) };
+		const offered = Object.keys(availableCommands(all, ['cd']));
+		expect(offered).toEqual(expect.arrayContaining(['cd', ...ALWAYS]));
+		expect(offered).not.toContain('cat');
+		expect(offered).not.toContain('theme');
 	});
 });

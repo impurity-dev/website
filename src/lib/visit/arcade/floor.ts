@@ -261,7 +261,9 @@ export class ArcadeFloor implements Part {
 				this.facts.joined = true;
 				this.teach({
 					type: 'said',
-					lines: ['the third lamp lights. the gate opens. QUORUM: AGREED.']
+					lines: [
+						'the third lamp lights. the gate opens. QUORUM: AGREED. it was not your vote it wanted.'
+					]
 				});
 				return true;
 			}
@@ -279,7 +281,11 @@ export class ArcadeFloor implements Part {
 			const lesson = this.lessons.state;
 			this.teach({
 				type: 'said',
-				lines: [lesson === 'done' ? 'nothing left to learn in here.' : this.hint(lesson)]
+				lines: [
+					lesson === 'done'
+						? 'nothing left to learn in here. it knows.'
+						: this.hint(lesson)
+				]
 			});
 			return true;
 		}
@@ -293,7 +299,7 @@ export class ArcadeFloor implements Part {
 				this.teach({ type: 'said', lines: [], error: `skip: ${args[0]}: no such lesson` });
 				return true;
 			}
-			this.clear(id, 'Fine. Ticket anyway.');
+			this.clear(id, 'Fine. Ticket anyway. It will keep.');
 			return true;
 		}
 		this.answered = undefined;
@@ -322,7 +328,7 @@ export class ArcadeFloor implements Part {
 					this.teach({
 						type: 'said',
 						lines: [
-							'QUORUM: two lamps agree. the third waits for you.',
+							'QUORUM: two lamps agree. the third has waited for you.',
 							`type the vote to join: ${QUORUM_PHRASE}`,
 							'(or skip)'
 						]
@@ -441,7 +447,7 @@ export class ArcadeFloor implements Part {
 			return this.say(`Can I help? ${this.puzzles[lesson].say() ?? ''}`.trim());
 		this.say(
 			this.state.carried.includes('sudo')
-				? 'Help yourself. Free play all night.'
+				? 'Help yourself. Free play all night. All night.'
 				: 'All done? Feed your tickets into the slot: use slot. Access is granted just in time.'
 		);
 	};

@@ -5,6 +5,9 @@
  */
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
+import { PaneGlass } from '#lib/engine/effects/glass';
+import { NeonSigns } from '#lib/engine/effects/neon';
+import type { Spot as Lamp } from '#lib/engine/effects/spotlights';
 import { Turn } from '#lib/engine/effects/turn';
 import type { Sight } from '#lib/engine/scene/realm';
 import type { ShaderManager } from '#lib/engine/shaders/manager';
@@ -15,12 +18,28 @@ import { VoxelManager } from '#lib/engine/voxels/manager';
 import { packBlocks, type Frame } from '#lib/engine/voxels/town';
 import { posedFigure, posedStances } from '#lib/engine/voxels/person';
 import { arcadeBlocks, PEOPLE } from './interior';
-import { ROOM, SPOTS, STANDS, THINGS, findThing, type Spot } from './room';
+import { HALL, RAIL, ROOM, SPOTS, STANDS, THINGS, findThing, type Spot } from './room';
+import { driversAt, DRIVERS, Karts } from './karts';
+import { lampsAt } from './lights';
+import { movers } from './motion';
+import { WASH } from './theme';
+import { Track } from './track';
+import { Confetti } from './confetti';
+import { Scoreboard } from './scoreboard';
+import { WIDTH, middleAt } from './course';
+import { NEON_SIGNS, signStates } from './signs';
+import { PANES, paneMatrices } from './panes';
 import { CabinetScreens } from './screens';
 import { DisposableManager } from '#lib/engine/shared/disposable';
 
 /** The room's own light while calm, which is always: its neon's base colour. */
-const NEON: Rgb = [0.9, 0.3, 1];
+const NEON: Rgb = WASH;
+
+/** How much of the night's light the room gives up for its own lamps: it is indoors. */
+export const ROOM_DIM = 0.45;
+
+/** The glass rail along the deck over the track, in the room's measures: middle and size. */
+export const HALL_GLASS = RAIL;
 
 /** A point of the world in the room's own measures (the frame's axes are at right angles). */
 export const inRoomOf = (frame: Frame, [x, y, z]: Vec3Tuple): Vec3Tuple => {
@@ -53,7 +72,7 @@ export const roomRoof = (frame: Frame) => {
 		at: [middle[0], middle[2]] as [number, number],
 		axis: [frame.z[0], frame.z[2]] as [number, number],
 		along: (ROOM.back - ROOM.front) / 2 + DRY.side,
-		across: ROOM.right + DRY.side,
+		across: HALL.half + DRY.side,
 		top
 	};
 };
@@ -70,17 +89,31 @@ export class ArcadeSet {
 	/** Less motion asked for: its people hold still. */
 	private readonly still = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 	private readonly screens: CabinetScreens;
+	private readonly karts: Karts;
+	private readonly confetti: Confetti;
+	private readonly board: Scoreboard;
+	private readonly drivers: FigureSwarm;
+	private readonly glass: PaneGlass;
+	private readonly neon: NeonSigns;
+	private flash = 0;
+	private committed = 0;
+	/** The loop in the back hall: its cluster is told what is done in the gokarts spot. */
+	private readonly moving: LatticeSkin;
+	readonly track = new Track();
 	private eyes: Vec3Tuple = [0, 0, -1];
 	private shown = false;
 
 	constructor({
 		scene,
 		shaders,
-		frame
+		frame,
+		onLap
 	}: {
 		scene: SceneContext;
 		shaders: ShaderManager;
 		frame: Frame;
+		/** Told as a kart makes a lap (the sound answers it). */
+		onLap?: (lap: { kart: number }) => void;
 	}) {
 		this.frame = frame;
 		this.airAt = frame.at([0, 0, 0]);
@@ -92,6 +125,18 @@ export class ArcadeSet {
 			accent: NEON,
 			calm: NEON,
 			name: 'arcade-room',
+			shader: 'town',
+			sway: 0
+		});
+		// what moves in it (the claw, the pinballs' balls, the mirror ball): cubes put right every frame
+		this.moving = new LatticeSkin({
+			scene,
+			shaders,
+			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			cells: packBlocks(movers(0), frame),
+			accent: NEON,
+			calm: NEON,
+			name: 'arcade-moving',
 			shader: 'town',
 			sway: 0
 		});
@@ -107,9 +152,47 @@ export class ArcadeSet {
 		const calm = new Turn([0, 0, 0]);
 		calm.set('calm');
 		this.skin.setTurn(calm);
+		// under a roof: no fog on it, no mist, no banks
+		for (const indoors of [this.skin, this.moving, this.people.skin]) indoors.setIndoors(1);
+		this.moving.setTurn(calm);
 		this.people.skin.setTurn(calm);
 		this.screens = new CabinetScreens({ scene, shaders, frame });
+		this.confetti = new Confetti(scene, shaders, frame.at([0, -HALL.pit, 0])[1]);
+		this.board = new Scoreboard(scene, shaders, frame);
+		this.karts = new Karts(scene, shaders, frame, (lap) => {
+			this.cannons();
+			onLap?.(lap);
+		});
+		this.disposable.add(this.confetti);
+		this.disposable.add(this.board);
+		this.glass = new PaneGlass({ scene, shaders, name: 'arcade-glass', count: PANES.length });
+		this.glass.setCalm(true);
+		this.drivers = new FigureSwarm({
+			scene,
+			shaders,
+			name: 'arcade-drivers',
+			figures: DRIVERS.map(posedFigure),
+			stances: posedStances(driversAt(this.track.snapshot()), frame, 0),
+			accent: NEON,
+			calm: NEON
+		});
+		this.drivers.skin.setTurn(calm);
+		this.drivers.skin.setIndoors(1);
+		this.neon = new NeonSigns({
+			scene,
+			shaders,
+			name: 'arcade-signs',
+			signs: NEON_SIGNS,
+			font: { family: 'Noto Sans JP Signs', url: '/fonts/noto-sans-jp-subset.woff2' },
+			indoors: true
+		});
+		this.neon.show(signStates(frame));
+		this.disposable.add(this.neon);
+		this.disposable.add(this.drivers);
+		this.disposable.add(this.karts);
+		this.disposable.add(this.glass);
 		this.disposable.add(this.skin);
+		this.disposable.add(this.moving);
 		this.disposable.add(this.people);
 		this.disposable.add(this.screens);
 	}
@@ -117,7 +200,7 @@ export class ArcadeSet {
 	/** None of its skins turn with the city. */
 	skins = (): LatticeSkin[] => [];
 	/** Built and undone with the city's, but never turned. */
-	steady = (): LatticeSkin[] => [this.skin, this.people.skin];
+	steady = (): LatticeSkin[] => [this.skin, this.moving, this.people.skin, this.drivers.skin];
 
 	seenFrom = (eye: Vec3Tuple) => {
 		this.eyes = inRoomOf(this.frame, eye);
@@ -157,8 +240,12 @@ export class ArcadeSet {
 	};
 
 	/** A cabinet played runs its demo on its screen. */
-	acted = ({ verb, thing }: { verb: string; thing: string }) => {
+	acted = ({ verb, thing, detail }: { verb: string; thing: string; detail?: number }) => {
 		if (verb === 'play') this.screens.play(thing);
+		if (verb === 'use' && thing === 'track') {
+			const word = (['kill', 'partition', 'heal', 'retry'] as const)[detail ?? -1];
+			if (word) this.track[word]();
+		}
 	};
 
 	/** The demo's tell: an eye, for a frame, on PACKET RUN. */
@@ -169,12 +256,69 @@ export class ArcadeSet {
 	setActive = (active: boolean) => {
 		this.skin.setActive(active);
 		this.people.skin.setActive(active);
+		this.drivers.skin.setActive(active);
+		this.karts.setActive(active);
+		this.confetti.setActive(active);
+		this.board.setActive(active);
+		this.glass.setActive(active);
+		this.neon.setActive(active);
+		if (active) this.glass.place(paneMatrices(this.frame), 1);
 		// told again as the city is: a demo running is not cut short
 		if (active !== this.shown) this.screens.setActive(active);
 		this.shown = active;
 	};
 
+	/** A kart made a lap: a cannon each side of the line fires paper up, across the lane. */
+	private cannons = () => {
+		const { at, forward } = middleAt(0);
+		const side: [number, number] = [forward[1], -forward[0]];
+		const world = (v: readonly [number, number]): [number, number] => [
+			v[0] * this.frame.x[0] + v[1] * this.frame.z[0],
+			v[0] * this.frame.x[2] + v[1] * this.frame.z[2]
+		];
+		for (const sign of [1, -1]) {
+			const off = sign * (WIDTH / 2 + 1.6);
+			const from = this.frame.at([
+				at[0] + side[0] * off,
+				-HALL.pit + 0.8,
+				at[1] + side[1] * off
+			]);
+			this.confetti.fire(from, world([-side[0] * sign, -side[1] * sign]));
+		}
+	};
+
+	/** The room's lamps this frame: the sixteen of its pool nearest the eyes, in the world. */
+	lamps = (): Lamp[] =>
+		lampsAt(this.time, this.track.snapshot(), this.flash, this.eyes).map((l) => ({
+			...l,
+			at: this.frame.at(l.at)
+		}));
+
 	update = (dt: number) => {
+		this.track.tick(dt);
+		// a lap committed flares the line, and the flare falls away
+		const committed = this.track.snapshot().committed;
+		if (committed !== this.committed) this.flash = 1;
+		this.committed = committed;
+		this.flash = Math.max(0, this.flash - dt * 1.4);
+		this.karts.show(this.track.snapshot());
+		this.board.show(this.track.snapshot());
+		this.board.update(dt);
+		this.confetti.update(dt);
+		this.karts.update(dt);
+		this.glass.update(dt);
+		this.neon.update(dt);
+		const lamps = this.lamps();
+		this.skin.setLamps(lamps, ROOM_DIM);
+		this.people.skin.setLamps(lamps, ROOM_DIM);
+		this.moving.setLamps(lamps, ROOM_DIM);
+		this.moving.setPacked(packBlocks(movers(this.still ? 0 : this.time), this.frame).matrices);
+		this.moving.update(dt);
+		this.drivers.skin.setLamps(lamps, ROOM_DIM);
+		this.drivers.update(
+			dt,
+			posedStances(driversAt(this.track.snapshot()), this.frame, this.still ? 0 : this.time)
+		);
 		this.skin.update(dt);
 		this.time += dt;
 		this.people.update(dt, posedStances(PEOPLE, this.frame, this.still ? 0 : this.time));

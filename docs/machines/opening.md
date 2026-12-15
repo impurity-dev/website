@@ -152,8 +152,33 @@ stateDiagram-v2
 
 `alley` and `backalley` walk to and from every other spot, like the rest.
 
+**Available commands are state** (owner, 2026-12-14): while a place is explored (`roam`'s street,
+`arcade`) its explorer machine says which words it answers to (`Explorer.words()`: `help pwd ls cd go
+cat look`, its own verbs and its way out), the story publishes them as `StorySnapshot.words`, and the
+terminal offers (hint, Tab) only those, plus the ones that never lock (`ALWAYS`: `help skip ghost
+blackout resume man`). In every other beat `words` is `undefined` (nothing narrowed) and `suggest`
+is cleared on arrival, so leaving the arcade leaves no `cd stall` behind.
+
 The arcade room's spots, starting at `door`: `door`, `wall`, `change`, `row`, `claw`, `booth`,
-`counter`, `back`, each reachable from every other.
+`counter`, `back`, `gokarts`, each reachable from every other.
+
+## The kart track (`visit/arcade/track.ts`)
+
+Five karts, one leader; a lap commits only when 3 karts on the leader's side cross the line. Time
+arrives as `tick`.
+
+```mermaid
+stateDiagram-v2
+  [*] --> steady
+  steady --> electing : kill leader
+  steady --> partitioned : partition
+  electing --> steady : quorum elects a leader
+  electing --> electing : kill
+  electing --> partitioned : partition
+  partitioned --> healing : heal
+  healing --> steady : healed
+  healing --> partitioned : partition
+```
 
 ## Those on foot in the street (`visit/street/crowd.ts`)
 

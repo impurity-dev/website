@@ -321,7 +321,7 @@ describe('the street', () => {
 					for (let turn = 0; turn < 360; turn += 3) {
 						const a = (turn * Math.PI) / 180;
 						let hit = false;
-						for (let d = 1; d < LENGTH + 90 && !hit; d += 0.75)
+						for (let d = 1; d < LENGTH + 230 && !hit; d += 0.75)
 							hit = filled.has(
 								key(u + Math.sin(a) * d, eyes + d * up, s + Math.cos(a) * d)
 							);

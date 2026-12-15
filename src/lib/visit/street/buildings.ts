@@ -129,7 +129,7 @@ export const behind = (blocks: Blocks) => {
 			// the outermost on the right is what the train comes at: it has a back of its own
 			const seen = side > 0 && far === HALF + 78;
 			let nth = 0;
-			while (s < LENGTH + 90) {
+			while (s < LENGTH + 130) {
 				const wide = 18 + Math.floor(random() * 4) * 6;
 				const back = seen ? far - BACK_INSETS[nth++ % BACK_INSETS.length] : far;
 				const span: [number, number] = side > 0 ? [near, back] : [-far, -near];
@@ -151,7 +151,7 @@ export const behind = (blocks: Blocks) => {
 	// behind the arcade, facing back down the street, and behind the gate, facing up it: wide
 	// enough to meet both bands at the sides, so nowhere is there a way out for the eye
 	for (let u = -(HALF + 80); u < HALF + 80; u += 24)
-		blockOf([u, u + 24], [LENGTH + 66, LENGTH + 88], 16 + Math.floor(random() * 14), [0, -1]);
+		blockOf([u, u + 24], [LENGTH + 159, LENGTH + 163], 16 + Math.floor(random() * 14), [0, -1]);
 	for (let u = -(HALF + 80); u < HALF + 80; u += 24) {
 		const s = GATE.s - GATE.deep - 40;
 		blockOf([u, u + 24], [s - 22, s], 14 + Math.floor(random() * 14), [0, 1]);
@@ -160,7 +160,9 @@ export const behind = (blocks: Blocks) => {
 
 /** Whether a cube would stand in the arcade's room, which is the arcade's to build. */
 const inRoom = (u: number, y: number, s: number) =>
-	Math.abs(u) < ARCADE_ROOM.half + 0.75 &&
+	Math.abs(u) <
+		(s > ARCADE_ROOM.s + ARCADE_ROOM.hall.from ? ARCADE_ROOM.hall.half : ARCADE_ROOM.half) +
+			0.75 &&
 	y < FLOOR + ARCADE_ROOM.high + 1.5 &&
 	s > ARCADE.s + 1.5 &&
 	s < ARCADE_ROOM.s + ARCADE_ROOM.deep + 1;

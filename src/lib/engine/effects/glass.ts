@@ -49,7 +49,8 @@ export class PaneGlass {
 				'viewProjection',
 				'cameraPosition',
 				{ name: 'time', type: 'f32' },
-				{ name: 'lit', type: 'f32', defaultValue: 1 }
+				{ name: 'lit', type: 'f32', defaultValue: 1 },
+				{ name: 'calm', type: 'f32', defaultValue: 0 }
 			],
 			needAlphaBlending: true,
 			blendMode: 'alpha',
@@ -65,6 +66,9 @@ export class PaneGlass {
 	}
 
 	private readonly count: number;
+
+	/** Indoors there is no rain: a calm pane (1) is clear but for the lamps' reflection. */
+	setCalm = (calm: boolean) => setShaderFloat(this.material, 'calm', calm ? 1 : 0);
 
 	/** Put the panes where `matrices` says, `lit` as brightly as what is round them. */
 	place = (matrices: Float32Array, lit = 1) => {

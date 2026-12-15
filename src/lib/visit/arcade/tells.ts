@@ -36,15 +36,15 @@ export const TELL_DEFS: readonly TellDef[] = [
 		id: 'scores',
 		lesson: 'scores',
 		when: (m) => m.name === 'cat' && m.args[0] === 'scores',
-		lines: (alias) => [`0. ${alias}  9999  30 FEB`, 'the top row flickers out.'],
+		lines: (alias) => [`0. ${alias}  9999  30 FEB`, 'the top row flickers out, as if read.'],
 		after: { thing: 'scores', line: 'there is a blank row at the very top.' }
 	},
 	{
 		id: 'demo',
 		lesson: 'aisle',
 		when: (m) => m.name === 'play' && m.args[0] === 'packet-run',
-		lines: () => ['the picture jumps, once.'],
-		after: { thing: 'packet-run', line: 'it runs clean now.' }
+		lines: () => ['the picture jumps, once, like a blink.'],
+		after: { thing: 'packet-run', line: 'it runs clean now. too clean.' }
 	},
 	{
 		id: 'quorum',

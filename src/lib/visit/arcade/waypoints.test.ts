@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Traveller, groundOf } from '#lib/kit/waypoints';
-import { ARCADE_LAYOUT, CABINETS, ROW_Z, SPOTS, STANDS } from './room';
+import { CABINETS, ROW_Z, SPOTS, STANDS } from './room';
+import { ARCADE_LAYOUT } from './walkways';
 
 describe('the arcade’s waypoints', () => {
 	it('stand where the spots are, each reachable from the doors', () => {
@@ -27,8 +28,9 @@ describe('the arcade’s waypoints', () => {
 					}
 	});
 
-	it('walks round the end of the row to the booth behind it, never straight through', () => {
-		expect(ARCADE_LAYOUT.mesh.itinerary('row', 'booth')).toEqual(['row', 'claw', 'booth']);
+	it('walks round the end of the row to the booth behind it in one way, never straight through', () => {
+		// one direct way, round the end of the row, not a string of stops with a turn at each
+		expect(ARCADE_LAYOUT.mesh.itinerary('row', 'booth')).toEqual(['row', 'booth']);
 		const feet = new Traveller(
 			groundOf(ARCADE_LAYOUT, {
 				id: 'arcade-feet',
@@ -43,5 +45,22 @@ describe('the arcade’s waypoints', () => {
 			expect(x >= -8 && x <= 11 && Math.abs(z - ROW_Z) < 1.5).toBe(false);
 		}
 		expect(feet.node).toBe('booth');
+	});
+
+	it('turn gently: no sharp corner anywhere on any way', () => {
+		for (const id of ARCADE_LAYOUT.mesh.waypoints)
+			for (const next of ARCADE_LAYOUT.mesh.neighbours(id)) {
+				const points = ARCADE_LAYOUT.mesh.hop(id, next)!.legs.flatMap((l) => l.points);
+				for (let i = 1; i < points.length - 1; i++) {
+					const [a, b, c] = [points[i - 1], points[i], points[i + 1]];
+					const turn = Math.abs(
+						Math.atan2(c[0] - b[0], c[2] - b[2]) - Math.atan2(b[0] - a[0], b[2] - a[2])
+					);
+					expect(
+						Math.min(turn, Math.PI * 2 - turn),
+						`${id}>${next} at ${i}`
+					).toBeLessThan(0.9);
+				}
+			}
 	});
 });

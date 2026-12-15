@@ -30,7 +30,7 @@
 	parameters={{
 		docs: {
 			description: {
-				story: 'Made in `src/lib/visit/street/Street.exhibits.ts` (id `rift`).\n\n**`RIFT`**: The portal: how long it takes to open, and when (into the beat `through`) you reach it.\n\n- Where: `src/lib/visit/street/fall.ts:66`\n- Used by: `src/lib/visit/street/rift.ts`, `src/lib/visit/street/stands.ts`\n\n**`RiftDisc`**: The inside of the green portal under you in the fall: not voxels but light, a disc drawn by the `rift` shader, lying in the ring of voxels the street\u0027s own cubes make round it. It opens out from its middle as the ring locks together.\n\n- Where: `src/lib/visit/street/rift.ts:43`\n- Used by: `src/lib/visit/street/set.ts`'
+				story: 'Made in `src/lib/visit/street/Street.exhibits.ts` (id `rift`).\n\n**`RIFT`**: The portal: how long it takes to open, and when (into the beat `through`) you reach it.\n\n- Where: `src/lib/visit/street/fall.ts:65`\n- Used by: `src/lib/visit/street/rift.ts`, `src/lib/visit/street/stands.ts`\n\n**`RiftDisc`**: The inside of the green portal under you in the fall: not voxels but light, a disc drawn by the `rift` shader, lying in the ring of voxels the street\u0027s own cubes make round it. It opens out from its middle as the ring locks together.\n\n- Where: `src/lib/visit/street/rift.ts:43`\n- Used by: `src/lib/visit/street/set.ts`'
 			},
 			source: {
 				type: 'code',

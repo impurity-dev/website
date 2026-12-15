@@ -187,15 +187,17 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         var lamp = vec3<f32>(1.0, 0.55, 0.18);
         if (room > 0.7) { lamp = LAMP; }
         if (room > 0.9) { lamp = SODIUM; }
+        // indoors the lit things are the arcade's amber or magenta
+        if (shaderUniforms.clear > 0.5) { lamp = select(ARC_AMBER, ARC_PINK, room > 0.5); }
         glow = mix(lamp, vec3<f32>(1.0, 0.1, 0.08), anger) * 1.25 * flicker;
     }
     if (isMaterial(kind, COOL)) {
         base = vec3<f32>(0.05);
-        glow = mix(LAMP * 1.1, BLOOD, anger) * 1.05;
+        glow = mix(select(LAMP * 1.1, ARC_CYAN, shaderUniforms.clear > 0.5), BLOOD, anger) * 1.05;
     }
     if (isMaterial(kind, SCREEN)) {
         base = vec3<f32>(0.08);
-        glow = mix(LAMP * 1.2, CRIMSON, anger) * 1.4;
+        glow = mix(select(LAMP * 1.2, ARC_CYAN * 1.1, shaderUniforms.clear > 0.5), CRIMSON, anger) * 1.4;
     }
     if (isMaterial(kind, NEON)) {
         // each building's tubes warm: sodium, ember or white; red once turned
@@ -205,6 +207,13 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         if (hue > 0.3) { tube = EMBER; }
         if (hue > 0.55) { tube = LAMP * 1.3; }
         if (hue > 0.8) { tube = SODIUM * 1.2; }
+        // indoors (the arcade) the tubes take the arcade's four, by the cube's own seed
+        if (shaderUniforms.clear > 0.5) {
+            tube = ARC_CYAN;
+            if (hue > 0.25) { tube = ARC_PINK; }
+            if (hue > 0.5) { tube = ARC_VIOLET; }
+            if (hue > 0.75) { tube = ARC_AMBER; }
+        }
         glow = mix(tube, angry, anger) * 2.6;
     }
     if (isMaterial(kind, LANTERN)) {
@@ -514,7 +523,7 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
             if (far >= lamp.w) { continue; }
             let fall = 1.0 - far / lamp.w;
             let facing = max(dot(n, toward / max(far, 0.001)), 0.0) * 0.85 + 0.15;
-            let wet = select(0.0, 0.17, road && n.y > 0.5);
+            let wet = select(0.0, 0.17, (road || isMaterial(kind, METAL)) && n.y > 0.5);
             col += lampLights[i * 2u + 1u].rgb * fall * fall * (facing * (0.09 + base * 3.4) + wet) * (1.0 - seam * 0.5) * (1.0 - anger);
         }
     }
@@ -551,12 +560,12 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     if (!inTrain) {
         let drift = noise3(vec3<f32>(input.vWorldPos.xz * 0.025 + vec2<f32>(time * 0.05, time * 0.03), 8.1));
         let mist = exp(-max(input.vWorldPos.y, 0.0) / 10.0) * (1.0 - exp(-abs(input.fFogDistance) * 0.014)) * (0.25 + 0.75 * drift);
-        col = mix(col, scene.vFogColor.rgb * 2.2, mist * 0.6);
+        col = mix(col, scene.vFogColor.rgb * 2.2, mist * 0.6 * (1.0 - shaderUniforms.clear));
     }
     // the chase's alley: dark, but for what lights itself
     col *= alleyShade(input.vWorldPos);
-    col = applyFog(col, input.fFogDistance);
-    if (!inTrain) {
+    col = applyFog(col, input.fFogDistance * (1.0 - 0.95 * shaderUniforms.clear));
+    if (!inTrain && shaderUniforms.clear < 0.5) {
         col = applyBanks(col, input.vWorldPos, input.position.xy);
     }
     return vec4<f32>(max(col, vec3<f32>(0.0)), 1.0);

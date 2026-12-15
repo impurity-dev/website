@@ -8,18 +8,59 @@
  * `z` running in), what it looks like, and what it is for (what is done with it is `acts.ts`).
  */
 import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { courseAt, HALL_HALF, heightAt, middleAt } from './course';
 import { RESUME } from '#lib/content/resume';
 import { JUKEBOX } from '#lib/kit/audio';
 import { QUORUM_CARD, SAVE_TEXT, SCORE_INITIALS } from './hidden';
 import { MIGRATING, ON_CALL, RUNBOOK } from './facts';
 import type { Thing as PlaceThing } from '#lib/kit/explore';
-import { layout, type Route } from '#lib/kit/waypoints';
 
-export const SPOTS = ['door', 'wall', 'change', 'row', 'claw', 'booth', 'counter', 'back'] as const;
+export const SPOTS = [
+	'door',
+	'wall',
+	'change',
+	'row',
+	'claw',
+	'booth',
+	'counter',
+	'back',
+	'pinball',
+	'gokarts'
+] as const;
 export type Spot = (typeof SPOTS)[number];
 
 /** The room: its walls, and the height of its ceiling. */
-export const ROOM = { left: -24, right: 24, front: 0, back: 56, ceiling: 13.5 } as const;
+export const ROOM = { left: -24, right: 24, front: 0, back: 152, ceiling: 13.5 } as const;
+/**
+ * Where the arcade's floor ends and the track hall begins: the hall is a pit `PIT` below the
+ * arcade's floor, seen from a deck at the opening in the wall (`opening`), behind a glass rail;
+ * a catwalk runs along the wall to a stair down the right side that no one may take.
+ */
+export const HALL = {
+	z: 56,
+	/** How far the track's floor lies under the arcade's. */
+	pit: 5,
+	/** Half the hall's width: it is wider than the room before it. */
+	half: HALL_HALF,
+	/** The opening in the wall onto the deck. */
+	opening: { from: -6, to: 6, high: 11.5 },
+	/** The deck: the floor you stand on over the pit, how far out it reaches, and its rail. */
+	deck: { from: -6, to: 30, out: 5 },
+	/** The stair down along the right wall, and the width of a step. */
+	stair: { x: [27.5, 30], tread: 1.25 }
+} as const;
+/** The glass rail along the deck's edge, as a pane: where its middle is, and its size. */
+export const RAIL = {
+	at: [11, 1.3, HALL.z + HALL.deck.out - 0.2] as Vec3Tuple,
+	width: 34,
+	height: 2.6,
+	thick: 0.2
+} as const;
+/** Where on the course a kart is, in the room's measures, on the floor of the pit. */
+export const loopAt = (progress: number, lane = 0): Vec3Tuple => {
+	const { at } = courseAt(progress, lane);
+	return [at[0], -HALL.pit + heightAt(progress), at[1]];
+};
 /** The doorway in the front wall, out to the street (the street's doors slide across it). */
 export const DOORS = { x: 0, half: 7, high: 12 } as const;
 /** The window onto the street, beside the doorway. */
@@ -43,33 +84,10 @@ export const STANDS: Record<Spot, { feet: Vec3Tuple; faces: Vec3Tuple }> = {
 	claw: { feet: [11, 0, 27], faces: [19, 5, 28] },
 	booth: { feet: [6, 0, 42], faces: [6, 5, 54] },
 	counter: { feet: [16, 0, 10], faces: [16, 4, 1] },
-	back: { feet: [-14, 0, 45], faces: [-14, 6, 56] }
+	back: { feet: [-14, 0, 45], faces: [-14, 6, 56] },
+	pinball: { feet: [12, 0, 16.5], faces: [19.5, 4, 16.5] },
+	gokarts: { feet: [0, 0, 58.6], faces: [0, -HALL.pit, 108] }
 };
-
-/**
- * The ways between the spots, as the feet walk them (the row of cabinets and the walls are in
- * the way, so some go round: `via`). Each is walkable either way; a spot with no way to another
- * is walked to through the others. Move a spot above, or a turn here, and the walk follows.
- */
-export const ROUTES: readonly Route[] = [
-	{ from: 'door', to: 'change' },
-	{ from: 'change', to: 'counter' },
-	{ from: 'change', to: 'row' },
-	{ from: 'row', to: 'wall' },
-	{ from: 'row', to: 'claw' },
-	// round the end of the row, never through the cabinets
-	{ from: 'claw', to: 'booth', via: [[12, 0, 36]] },
-	{ from: 'wall', to: 'back', via: [[-14, 0, 36]] },
-	{ from: 'booth', to: 'back', via: [[-4, 0, 44]] }
-];
-
-/** The room's spots as waypoints (`kit/waypoints`): where the feet stand, and what the eyes rest on. */
-export const ARCADE_LAYOUT = layout({
-	waypoints: Object.fromEntries(
-		SPOTS.map((s) => [s, { at: STANDS[s].feet, look: STANDS[s].faces }])
-	) as Record<Spot, { at: Vec3Tuple; look: Vec3Tuple }>,
-	ways: ROUTES
-});
 
 /** The cabinets in the row, left to right as you face them. */
 export const CABINETS = [
@@ -87,14 +105,14 @@ export const THINGS: readonly Thing[] = [
 		spot: 'door',
 		at: [DOORS.x, 5, 0],
 		look: 'glass doors, rain running down them, the street’s signs bleeding through in smears of colour.',
-		use: 'they slide open as you step up, and shut again as you step back. cd .. goes out.',
+		use: 'they slide open as you step up, and shut again behind you. cd .. goes out, if it lets you.',
 		keep: 'they are doors.'
 	},
 	{
 		id: 'rain',
 		spot: 'door',
 		at: [-11.5, 6, 0],
-		look: 'it is coming down hard out there. in here it is warm and it smells of ozone and old carpet.',
+		look: 'it is coming down hard out there. in here it is warm and it smells of ozone and something recently left.',
 		use: 'you put a hand flat to the glass. cold. the rain runs on down past it.',
 		keep: 'it is on the other side of the glass.'
 	},
@@ -102,7 +120,7 @@ export const THINGS: readonly Thing[] = [
 		id: 'scores',
 		spot: 'wall',
 		at: [-23.5, 7, 27],
-		look: 'a tall board of high scores, lit from behind. the names go back a long way.',
+		look: 'a tall board of high scores, lit from behind. the names go back a long way, and none of them finish.',
 		// the owner's headline numbers, kept as an arcade keeps its records
 		text: [
 			'HIGH SCORES',
@@ -136,7 +154,7 @@ export const THINGS: readonly Thing[] = [
 		id: 'bench',
 		spot: 'change',
 		at: [-11.5, 1.5, 1.5],
-		look: 'a bench along the window. the cushion is still warm, though nobody is sitting on it.',
+		look: 'a bench along the window. the cushion is still warm, though nobody has sat on it.',
 		use: 'you sit a moment and watch the rain. then you get up again.',
 		keep: 'it is bolted to the floor.'
 	},
@@ -159,15 +177,15 @@ export const THINGS: readonly Thing[] = [
 		id: 'players',
 		spot: 'row',
 		at: [-6, 5.5, 27.75],
-		look: 'two players: one hunched at PACKET RUN, one at a machine down the right wall, faces lit by the screens. neither looks round.',
-		use: 'you watch over a shoulder for a while. they do not seem to mind.',
+		look: 'two players: one hunched at PACKET RUN, one at a machine down the right wall, faces lit by the screens. neither will look round.',
+		use: 'you watch over a shoulder for a while. they do not turn round.',
 		keep: 'they are busy.'
 	},
 	{
 		id: 'claw',
 		spot: 'claw',
 		at: [19, 5, 28],
-		look: 'GRAB.EXE, a claw machine stuffed with prizes. the claw hangs perfectly still.',
+		look: 'GRAB.EXE, a claw machine stuffed with prizes. the claw hangs perfectly still, pointed at you.',
 		text: ['GRAB.EXE', 'ONE TOKEN A GRAB', 'EVERY PLAY A WINNER*', '*terms apply'],
 		verb: 'use',
 		keep: 'the prizes are behind glass. that is what the claw is for.'
@@ -193,15 +211,15 @@ export const THINGS: readonly Thing[] = [
 		id: 'samples',
 		spot: 'booth',
 		at: [13.2, 6, 51],
-		look: 'sample strips pinned beside the booth: strangers mid-blink, mid-laugh, one pulling a face.',
-		use: 'you straighten one. the pin is loose.',
+		look: 'sample strips pinned beside the booth: strangers mid-blink, mid-laugh, one with no face at all.',
+		use: 'you straighten one. the pin is loose. the face turns back.',
 		keep: 'they are the booth’s, pinned up for show.'
 	},
 	{
 		id: 'strip',
 		spot: 'booth',
 		at: [11.5, 4.8, 49.6],
-		look: 'a photo strip, still warm from the printer.',
+		look: 'a photo strip, still warm, and wet at the edges.',
 		verb: 'take',
 		appears: true
 	},
@@ -235,7 +253,7 @@ export const THINGS: readonly Thing[] = [
 		id: 'attendant',
 		spot: 'counter',
 		at: [17.25, 5.5, 2.25],
-		look: 'the attendant behind the counter, stamping access requests without reading them.',
+		look: 'the attendant behind the counter, stamping access requests without reading them, or blinking.',
 		keep: 'they are working.'
 	},
 	{
@@ -255,6 +273,77 @@ export const THINGS: readonly Thing[] = [
 		text: ['RING FOR SERVICE'],
 		verb: 'use',
 		keep: 'it is screwed to the counter.'
+	},
+	{
+		id: 'pinball',
+		names: ['pinballs', 'tables', 'flippers'],
+		spot: 'pinball',
+		at: [19.5, 4, 16.5],
+		look: 'three pinball tables in a row, glass tops lit from under, a ball already running on the middle one. nobody is playing it.',
+		use: 'you pull a plunger. the ball goes up, round, and down, and does not come back by the way it went.',
+		keep: 'they are the weight of a car, and bolted to the floor.'
+	},
+	{
+		id: 'glass',
+		names: ['rail', 'window'],
+		spot: 'gokarts',
+		at: [9, 2, HALL.z + HALL.deck.out],
+		look: 'a glass rail along the edge of a deck, nine paces over a track. the hall is lit for a race.',
+		use: 'you put your palm to it. cold, and it hums a little in time with something below.',
+		keep: 'it is glass, and it is not yours.'
+	},
+	{
+		id: 'crowd',
+		names: ['stands', 'people'],
+		spot: 'gokarts',
+		at: [-28.3, -HALL.pit + 3, 108],
+		look: 'a crowd on the infield, faces turned up to the lap, none of them cheering.',
+		use: 'they do not look round. their faces follow the karts, and the count.',
+		keep: 'they are busy.'
+	},
+	{
+		id: 'ref',
+		names: ['referee', 'marshal'],
+		spot: 'gokarts',
+		at: [middleAt(0).at[0], -HALL.pit + 3, middleAt(0).at[1] + 7],
+		look: 'a referee at the line in black and white stripes, flag held high. the flag has not come down.',
+		use: 'the flag stays up until three karts cross together. then it drops, and rises again.',
+		keep: 'it is the referee’s.'
+	},
+	{
+		id: 'upstairs',
+		names: ['upstairs', 'gallery', 'lounge', 'spiral'],
+		spot: 'back',
+		at: [-21.2, 6, 50.6],
+		look: 'a spiral stair in the corner, chained at its foot, climbing to a gallery over the back wall. the lounge behind it is lit, warm. someone up there moves across the windows, and does not look down.',
+		use: 'you put a hand on the chain. it is cold, and exactly as taut as the one below the track. whoever is up there stops moving.',
+		keep: 'staff only. the stair has no other way up.'
+	},
+	{
+		id: 'stairs',
+		names: ['stair', 'steps'],
+		spot: 'gokarts',
+		at: [28.7, -HALL.pit / 2, 68],
+		look: 'a stair down the right wall to the track. a chain across the top: STAFF AND DRIVERS ONLY.',
+		use: 'you put a foot on the first step. the chain, and the dark below it, say no.',
+		keep: 'it is a stair.'
+	},
+	{
+		id: 'track',
+		names: ['karts', 'race'],
+		spot: 'gokarts',
+		at: [0, -HALL.pit + 2, 108],
+		look: 'five karts on a lit loop, one with a halo: the leader. a lap counts only when three of them cross the line together.',
+		text: [
+			'FOUR NINES · THE LOOP',
+			'a lap counts when 3 of 5 agree.',
+			'use track kill        pull the leader’s plug',
+			'use track partition   cut the pack in two',
+			'use track heal        let them rejoin',
+			'use track retry       run the lap again'
+		],
+		use: 'use track <kill | partition | heal | retry>. the loop does what it is told, and then it remembers.',
+		keep: 'it is a track. it is bolted to the floor.'
 	},
 	{
 		id: 'staff-door',
@@ -338,7 +427,11 @@ export const SPOT_LOOKS: Record<Spot, string> = {
 	booth: 'the photo booth, and the jukebox beside it.',
 	counter:
 		'the prize counter: shelves of prizes, a lit ticket slot marked ACCESS REQUESTS, and a bell.',
-	back: 'the back wall: a staff door, and a corkboard of notices.'
+	back: 'the back wall: a staff door, and a corkboard of notices.',
+	pinball:
+		'three pinball tables along the right wall, their glass lit from under, their backboxes lit above.',
+	gokarts:
+		'a deck high over the track hall: the whole course below, five karts with drivers, a crowd, a referee at the line, and a stair down you may not take.'
 };
 
 /** The things always at a spot, not hidden (what is only there some of the time is not). */

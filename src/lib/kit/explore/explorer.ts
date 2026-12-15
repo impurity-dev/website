@@ -7,6 +7,9 @@
 import { Machine, type Part, type StateDef } from '#lib/core/machine';
 import { facing, freshVisit, respond, type PlaceDef, type Response, type Visit } from './place';
 
+/** What every place explored answers to. */
+export const EXPLORER_WORDS = ['help', 'pwd', 'ls', 'cd', 'go', 'cat', 'look'] as const;
+
 type Walk<S extends string> = { type: 'walk'; to: S };
 
 /** The events an explorer is offered: a typed line (anything else is not its business). */
@@ -56,6 +59,18 @@ export class Explorer<S extends string, R = undefined> implements Part {
 
 	/** Stand at a spot without having walked there (the admin map). */
 	put = (spot: S) => void this.machine.send({ type: 'walk', to: spot });
+
+	/**
+	 * The words the place answers to now: its own (`acts`, the way out) and the explorer's (`ls`,
+	 * `cd`, `cat`, `look`, `pwd`, `help`). What the terminal may offer while it is explored.
+	 */
+	words = (): string[] => [
+		...new Set([
+			...EXPLORER_WORDS,
+			...Object.keys(this.def.acts ?? {}),
+			...(this.def.quit?.words ?? [])
+		])
+	];
 
 	/** A line worth trying next. */
 	suggest = () => this.def.suggest?.(this.visit, this.spot, this.own);

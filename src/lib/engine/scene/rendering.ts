@@ -223,6 +223,30 @@ export class RenderingManager {
 		if (!this.scene.fog || !dt) return;
 		this.bankTime += dt;
 		this.scene.fog = { ...this.scene.fog, start: this.bankTime };
+		this.shape();
+	};
+
+	/** Whether the banks are drawn: only the frame profiler switches them off, to see what they cost. */
+	private banksOn = true;
+	/** The thickness the theme gave them while they are off. */
+	private held = 0;
+
+	/** The banks of fog on or off; on again they are as thick as the place's theme says. */
+	setBanks = (on: boolean) => {
+		this.banksOn = on;
+		this.shape();
+	};
+
+	private shape = () => {
+		const fog = this.scene.fog;
+		if (!fog) return;
+		if (this.banksOn) {
+			if (fog.end === 0 && this.held) this.scene.fog = { ...fog, end: this.held };
+			this.held = 0;
+			return;
+		}
+		if (fog.end > 0) this.held = fog.end;
+		this.scene.fog = { ...fog, end: 0 };
 	};
 
 	/** Push bloom settings to the GPU; call once after `registerScene`. */

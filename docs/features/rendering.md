@@ -28,6 +28,18 @@ Pipelines must exist at registration: build everything first, toggle afterwards.
 | `Hunt`      | Eye, beam, drones                 |
 | `Overlays`  | Labels, signs, visor              |
 
+## Frame cost (`engine/perf/`)
+
+**Ctrl+Alt+P** in the world toggles a readout (`app/world/PerfOverlay.svelte`): fps, backing size,
+draw calls, frame mean / p95 / worst, the GPU's frame and each frame-graph pass (Lite's
+`timestamp-query` timers; they overlap, so passes do not sum to the frame), and the CPU by part
+(`FramePerf.time` in `EntryController.onUpdate`). Knobs switch a cost off to see it by difference:
+`banks` (`RenderingManager.setBanks`) and `pixels` (`pixelCap`: one pixel to the page's).
+
+- Off, nothing is measured and no timer is installed (`FramePerf` is a two-state machine).
+- GPU timers arrive a frame or two late: for where time goes, not for gating a frame.
+- Add a part to the CPU list by wrapping it in `perf.time('name', …)`; add a knob with `perf.knob`.
+
 ## Realms and jumps
 
 - One `Realm` per location (`engine/scene/realm.ts`), all at the origin; **only the active one is
@@ -71,11 +83,12 @@ flowchart LR
 Owner, 2026-12-14: what we make, what the world is and what the Watcher grows are consistent but
 different (`chunks/palette.wgsl`; `engine/shaders/palette.test.ts` keeps them apart).
 
-| Owner   | Colour                                | Constants                              | Used for                                    |
-| ------- | ------------------------------------- | -------------------------------------- | ------------------------------------------- |
-| Ours    | The one clean warm white, brightest   | `OUR_LIGHT` (= `OURS` in TS)           | Our ground, ways, paths, portal, rise spray |
-| World   | Steel, rust, brick, dim orange lamps  | `STEEL` `RUST` `BRICK` `LAMP` `SODIUM` | Streets, windows, signs, ward decks         |
-| Watcher | Crimson, blood, ember; bone for teeth | `CRIMSON` `BLOOD` `EMBER` `BONE`       | Tendrils, skin, veins, the sea's red spume  |
+| Owner   | Colour                                | Constants                                      | Used for                                                                            |
+| ------- | ------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Ours    | The one clean warm white, brightest   | `OUR_LIGHT` (= `OURS` in TS)                   | Our ground, ways, paths, portal, rise spray                                         |
+| World   | Steel, rust, brick, dim orange lamps  | `STEEL` `RUST` `BRICK` `LAMP` `SODIUM`         | Streets, windows, signs, ward decks                                                 |
+| Watcher | Crimson, blood, ember; bone for teeth | `CRIMSON` `BLOOD` `EMBER` `BONE`               | Tendrils, skin, veins, the sea's red spume                                          |
+| Arcade  | Cyan, magenta, amber, violet on dark  | `ARC_CYAN` `ARC_PINK` `ARC_AMBER` `ARC_VIOLET` | Indoors only (`clear` > 0.5), the arcade's neon and glass (`visit/arcade/theme.ts`) |
 
 The world is never brighter than ours and never red; ours is never red.
 
@@ -107,6 +120,7 @@ The world is never brighter than ours and never red; ours is never red.
 - A district may light its own `town` skins: `setLamps` (up to `LAMP_COUNT`, `effects/lamps.ts`)
   and `dim`, how much of the moon and sky it gives up for them. Without `dim`, no lamp is read.
 - `engine/effects/beam.ts` and `spotlights.ts`: voxels are for the world, not for light.
+- The arcade lights itself (`lampPool`/`lampsAt` in `lights.ts`, kart headlamps; `visit/arcade/arcade-set.ts`); `PaneGlass.setCalm` turns the pane's rain off indoors.
 - **Glass is not cubes** (owner, 2026-12-07): see-through windows are `effects/glass.ts` panes;
   `Material.Glass` is shaded as one reflective sheet in the `town` shader.
 - A material over 64 (`ABOARD`) is carried with the train.
