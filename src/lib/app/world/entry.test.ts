@@ -19,7 +19,7 @@ import {
 import { CameraController } from '#lib/engine/cameras/controller';
 import { EYES, FEET, SHORE_LENGTH } from '#lib/visit/later/shore';
 import { Settings } from '#lib/core/settings';
-import { EntryController, type CoverListener, type IntroListener } from './entry';
+import { EntryController, SYSTEMS, type CoverListener, type IntroListener } from './entry';
 import { describeIntegration, integration } from '#lib/test/integration';
 
 vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
@@ -180,6 +180,26 @@ describe('EntryController (world)', () => {
 		pointer('pointerdown');
 		pointer('pointerup');
 	};
+
+	it('runs the frame as one ordered list of systems', () => {
+		expect(controller.systems()).toEqual([...SYSTEMS]);
+		// each reads what the ones before it left: the pace is set before anything uses the step
+		const at = (name: (typeof SYSTEMS)[number]) => SYSTEMS.indexOf(name);
+		expect(at('camera')).toBeLessThan(at('pace'));
+		expect(at('pace')).toBeLessThan(at('world'));
+		expect(at('watch')).toBeLessThan(at('rig'));
+		expect(at('world')).toBeLessThan(at('hunt'));
+		expect(at('hunt')).toBeLessThan(at('arms'));
+		expect(at('arms')).toBeLessThan(at('overlay'));
+	});
+
+	it('takes a stalled frame as a short step', () => {
+		realm('hub').update.mockClear();
+		controller.onUpdate(30);
+		const [[step]] = realm('hub').update.mock.calls;
+		expect(step as unknown as number).toBeLessThanOrEqual(0.1);
+		expect(step as unknown as number).toBeGreaterThan(0);
+	});
 
 	integration('opens the door being typed, and lets go when the typing stops', () => {
 		controller.aim({ to: 'skills', strength: 0.5 });

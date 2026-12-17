@@ -6,6 +6,7 @@ import { Collection } from '#lib/kit/rewards/collection';
 import { Story } from '#lib/visit/story/story';
 import { Watcher } from '#lib/kit/watcher/watcher';
 import { Experience, MAX_STEP } from './director';
+import { FIXED_STEP } from '#lib/core/game-loop';
 import { avatar } from '#lib/visit/city/metropolis/avatar';
 import type { Stage } from './stages';
 
@@ -383,14 +384,31 @@ describe('the clock', () => {
 		expect(ticked()).toEqual([]);
 	});
 
-	it('takes only a short step after a stall', () => {
+	it('takes no more than a short step in all after a stall', () => {
 		const t = build();
 		t.play();
 		const spy = vi.spyOn(t.watcher, 'tick');
 
 		t.experience.tick(30);
 
-		expect(spy).toHaveBeenCalledWith(MAX_STEP);
+		const total = spy.mock.calls.reduce((sum, [dt]) => sum + dt, 0);
+		expect(total).toBeGreaterThan(0);
+		expect(total).toBeLessThanOrEqual(MAX_STEP + 1e-9);
+	});
+
+	it('steps the visit in the same fixed steps at any frame rate', () => {
+		const t = build();
+		t.play();
+		const spy = vi.spyOn(t.watcher, 'tick');
+
+		for (let i = 0; i < 12; i++) t.experience.tick(0.05);
+		const slow = spy.mock.calls.map(([dt]) => dt);
+		spy.mockClear();
+		for (let i = 0; i < 60; i++) t.experience.tick(0.01);
+		const fast = spy.mock.calls.map(([dt]) => dt);
+
+		expect(new Set([...slow, ...fast])).toEqual(new Set([FIXED_STEP]));
+		expect(Math.abs(slow.length - fast.length)).toBeLessThanOrEqual(1);
 	});
 
 	it('says each time it has ticked', () => {

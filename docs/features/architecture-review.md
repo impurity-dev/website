@@ -12,7 +12,7 @@ Line links, checked against the source on 2026-12-17. Findings only; nothing her
 | CityRealm       | atmosphere (fog, lanterns, searchlights), watch (eye, lid), rig (poses), markers (sights, pick)                                                                                      | `metropolis.test.ts`, `towns.test.ts` |
 | Story           | content tables (`story.ts` 40-340) to `lines.ts`; chase and quick-time to `chase.ts`; tips to `tips.ts`                                                                              | `story.test.ts`, `fight.test.ts`      |
 | StreetSet       | ride and bridge staging, fight effects, lamps                                                                                                                                        | `street-set.test.ts`                  |
-| EntryController | intro and arrival, jump, parallax; `onUpdate` ([entry.ts:556](../../src/lib/app/world/entry.ts#L556)) to a system list                                                               | `entry.test.ts`                       |
+| EntryController | intro and arrival, jump, parallax (`onUpdate` is already a system list: [app.md](app.md#the-frame))                                                                                  | `entry.test.ts`                       |
 | shell-fs        | one factory of ~18 commands to nav, proc, misc ([shell-fs.ts:96](../../src/lib/kit/shell/shell-fs.ts#L96) helpers)                                                                   | `shell-fs.test.ts` (371 lines)        |
 | arcade interior | structure, cabinets, props, people                                                                                                                                                   | none: add a block-count test first    |
 
@@ -106,3 +106,10 @@ table) beside `wave-spec.ts`; `serve*` and `build*` already matched their meanin
 
 Left over: by a plain text search, 68 of 800 planted bugs in `scripts/mutations.mjs` no longer find their
 text or name a missing file (`app/screens/gpu.ts`, `visit/street/void.ts`); CI's run decides.
+
+## Why not an ECS
+
+Asked 2026-12-17, answered no. The actors are few and different (realms, the Watcher, arms,
+portals), so there is little component data to query; the cost is on the GPU; and state already
+lives in machines and buses. The frame is an ordered `UpdateList` and realms are capabilities
+instead ([app.md](app.md#the-frame)). Revisit for hundreds of CPU-simulated agents in one realm.

@@ -18,12 +18,33 @@ import { worldToScreen, type ScreenPoint, type View } from '#lib/engine/scene/fr
 import {
 	defaultEntry,
 	defaultExit,
+	type Actable,
+	type Aged,
+	type Beatable,
+	type Buildable,
+	type Dryable,
+	type Fitting,
+	type Framed,
+	type Glimpsing,
 	type HostEye,
+	type Hosting,
+	type Locatable,
+	type Marked,
 	type Marker,
+	type Moody,
 	type Patrol,
-	type Realm,
+	type Patrolled,
+	type Quiet,
+	type RealmCore,
+	type RealmTheme,
+	type Safe,
+	type Seeing,
 	type Sight,
-	type RealmTheme
+	type Sighted,
+	type Skied,
+	type Threatened,
+	type Warpable,
+	type Watching
 } from '#lib/engine/scene/realm';
 import { DisposableManager } from '#lib/engine/shared/disposable';
 import type { ShaderManager } from '#lib/engine/shaders/manager';
@@ -46,6 +67,7 @@ import { TOWNS, lanternsOf, townCubes } from '#lib/visit/city/metropolis/wards/t
 import { LAMP_COUNT } from '#lib/engine/effects/lamps';
 import { rampartCubes } from '#lib/visit/city/metropolis/skyline/rampart';
 import { OURS, Turn, type Mood } from '#lib/engine/effects/turn';
+import { UpdateList } from '#lib/core/tickable';
 import { Machine } from '#lib/core/machine';
 import type { Era } from '#lib/engine/scene/realm';
 import { live, type Live } from '#lib/sims/system';
@@ -214,6 +236,9 @@ const LOT_EASE = 0.6;
 /** Records the other region may be behind by before its pod looks uneasy. */
 const MIRROR_BEHIND = 80;
 const REACH_LAG = 0.18;
+/** The sections a door opens to, and where each door's mouth is (both fixed, so made once). */
+const SECTIONS = Object.keys(SECTION_BUILDINGS);
+const MOUTH_AT = DOORS.map((section) => doorMouth(section));
 
 /** The sea: its voxels are this far apart, over this many cells each way from the centre. */
 export const SEA = { spacing: 3, size: 290 } as const;
@@ -222,7 +247,7 @@ export const SEA = { spacing: 3, size: 290 } as const;
 export const NEAR_STREETS = 2;
 
 /** The wards within `hops` streets of `from`, the west region included. */
-export const wardsNear = (from: WardId, hops = NEAR_STREETS): Set<WardId> => {
+const walkWards = (from: WardId, hops: number): Set<WardId> => {
 	const seen = new Set<WardId>([from]);
 	let edge: WardId[] = [from];
 	for (let i = 0; i < hops; i++) {
@@ -230,6 +255,19 @@ export const wardsNear = (from: WardId, hops = NEAR_STREETS): Set<WardId> => {
 		edge.forEach((id) => seen.add(id));
 	}
 	return seen;
+};
+
+const NEAR_OF = new Map<WardId, ReadonlySet<WardId>>();
+
+/**
+ * The wards within `hops` streets of one. The usual reach is asked for every frame and changes
+ * only with the ward, so it is worked out once per ward and the same set handed back.
+ */
+export const wardsNear = (from: WardId, hops = NEAR_STREETS): ReadonlySet<WardId> => {
+	if (hops !== NEAR_STREETS) return walkWards(from, hops);
+	let set = NEAR_OF.get(from);
+	if (!set) NEAR_OF.set(from, (set = walkWards(from, hops)));
+	return set;
 };
 
 /** What the city is made from. */
@@ -251,7 +289,31 @@ const DEFAULTS = {
 	districts: [] as readonly District[]
 } satisfies Partial<CityRealmProps>;
 
-export class CityRealm implements Realm {
+export class CityRealm
+	implements
+		RealmCore,
+		Warpable,
+		Dryable,
+		Buildable,
+		Framed,
+		Fitting,
+		Seeing,
+		Locatable,
+		Sighted,
+		Marked,
+		Actable,
+		Glimpsing,
+		Threatened,
+		Beatable,
+		Quiet,
+		Skied,
+		Safe,
+		Hosting,
+		Patrolled,
+		Moody,
+		Aged,
+		Watching<WatcherSnapshot>
+{
 	readonly id = HUB_ID;
 	readonly theme = CITY_THEME;
 	readonly ceiling = 260;
@@ -704,6 +766,7 @@ export class CityRealm implements Realm {
 				);
 		for (const district of districts)
 			for (const packed of district.solids?.() ?? []) this.skyline.addPacked(packed);
+		this.registerSystems();
 	}
 
 	/** The top of whatever stands under a flier anywhere in the city (`radius` round it). */
@@ -1234,7 +1297,7 @@ export class CityRealm implements Realm {
 	private stepWay = (dt: number) => {
 		const cells: Cell[] = [];
 		let heard: Rose | undefined;
-		for (const [id, way] of Object.entries(this.ways)) {
+		for (const { id, way, before } of this.wayList) {
 			const state = rising[id];
 			// the visitor is only on a way if they are near one of its tiles
 			const along = distanceAlong(way.tiles, this.body.at);
@@ -1242,7 +1305,7 @@ export class CityRealm implements Realm {
 				(t) =>
 					Math.hypot(t.cell.at[0] - this.body.at[0], t.cell.at[2] - this.body.at[2]) < 70
 			);
-			const before = Float32Array.from(way.rise);
+			before.set(way.rise);
 			stepRise(way.rise, way.tiles, { ...state, player: near ? along : -1e9 }, dt);
 			const rose = riseEvents(id, way.tiles, before, way.rise, this.body.at);
 			if (rose && (!heard || rose.distance < heard.distance)) heard = rose;
@@ -1266,10 +1329,102 @@ export class CityRealm implements Realm {
 		this.marks.update(dt);
 	};
 
+	/** Run the city's systems, in the order they were registered. */
 	update = (dt: number) => {
-		if (!this.active) return;
-		this.engine.step(dt);
-		// the visitor goes where it was told, and the camera follows
+		if (this.active) this.list.update(dt);
+	};
+
+	/** The city's systems of a frame; each is one thing the city does in time. */
+	private readonly list = new UpdateList();
+
+	/** The names of the city's systems, in the order they run. */
+	systems = () => this.list.names();
+
+	/** The ways, each with the buffer its rise is copied to before it moves (made once). */
+	private readonly wayList = Object.entries(this.ways).map(([id, way]) => ({
+		id,
+		way,
+		before: new Float32Array(way.rise.length)
+	}));
+
+	/** What the doors' mouths are lit with, rewritten every frame. */
+	private readonly doorTints: [number, number, number, number][] = DOORS.map(() => [0, 0, 0, 0]);
+
+	/** The skins that turn with the city, listed once they are all built. */
+	private turnSkins: readonly LatticeSkin[] | undefined;
+
+	/** For each street, the machines of the caches at its ends: a hot key there thickens its pulses. */
+	private cachesOf: string[][] = [];
+
+	/**
+	 * Register everything the city does each frame, in the order it must: the world's own state
+	 * first, then the visitor and what follows them, then each skin and effect, then what is told
+	 * of the machines. A skin or effect adds itself here; nothing else lists them.
+	 */
+	private registerSystems = () => {
+		const { add } = this.list;
+		let order = 0;
+		const system = (name: string, run: (dt: number) => void) => add(name, run, order++);
+		const storm = () => this.storm;
+		this.cachesOf = this.streets.map(({ street }) =>
+			BUILDINGS.filter(
+				(b) => b.service === 'cache' && (b.ward === street.from || b.ward === street.to)
+			).map((b) => b.machine)
+		);
+
+		system('engine', (dt) => this.engine.step(dt));
+		system('visitor', this.follow);
+		system('ways', this.stepWay);
+		system('reach', this.easeReach);
+		system('doorLight', () => {
+			const light = this.doorLight();
+			this.ocean.setLight(light);
+			this.citadel.setLight(light);
+		});
+		system('hang', () => {
+			const near = wardsNear(this.here);
+			for (const d of this.districts)
+				if (near.has(d.ward)) d.hang?.(this.turn, this.building);
+		});
+		system('ocean', (dt) => this.ocean.update(dt, storm()));
+		system('citadel', (dt) => this.citadel.update(dt, storm()));
+		system('spray', (dt) => this.spray.update(dt, storm()));
+		system('rain', (dt) => this.rain.update(dt, storm()));
+		system('lattice', (dt) => this.lattice.update(dt));
+		system('wild', (dt) => this.wild.update(dt));
+		system('colossi', (dt) => this.colossi.update(dt));
+		system('portals', (dt) => this.portals.update(dt));
+		system('mouths', this.lightMouths);
+		system('pods', (dt) => this.pods.update(dt));
+		system('lanterns', this.lightLanterns);
+		system('causeway', (dt) => this.causeway.update(dt));
+		system('paths', (dt) => this.paths.update(dt));
+		system('watched', this.markStretch);
+		system('lots', (dt) => this.lots.update(dt));
+		system('lotMoves', this.showLots);
+		system('cover', (dt) => this.cover.update(dt));
+		system('life', this.enliven);
+		system('told', this.drawTold);
+		system('towns', (dt) => this.towns.forEach((t) => t.skin.update(dt)));
+		system('ground', (dt) => this.ground.update(dt));
+		system('districts', (dt) => this.districts.forEach((d) => d.update(dt)));
+		system('shelter', this.shelter);
+		system('turn', this.turnTheSkins);
+		system('fog', () => this.tintFog());
+		system('roads', (dt) => this.roads.forEach(({ skin }) => skin.update(dt)));
+		system('portalTints', this.tintPortals);
+		system('cull', () => this.cull());
+		system('pulses', (dt) =>
+			this.streets.forEach(({ pulses }) => !this.far.has(pulses) && pulses.update(dt))
+		);
+		system('clock', (dt) => (this.clock += dt));
+		system('podStates', this.showPods);
+		system('pulsePower', this.powerPulses);
+		system('roadPower', this.powerRoads);
+	};
+
+	/** The visitor goes where it was told, and the camera follows. */
+	private follow = (dt: number) => {
 		this.camTime += dt;
 		this.body.step(dt);
 		this.nearWard = nearestWard(this.body.at);
@@ -1282,10 +1437,12 @@ export class CityRealm implements Realm {
 			position: wanted.position,
 			target: lerp3(this.pose.target, wanted.target, k)
 		};
-		this.stepWay(dt);
-		// the section being reached for lights up
+	};
+
+	/** The section being reached for lights up. */
+	private easeReach = (dt: number) => {
 		const a = 1 - Math.exp(-dt / REACH_LAG);
-		for (const section of Object.keys(SECTION_BUILDINGS)) {
+		for (const section of SECTIONS) {
 			const target = this.aimed?.to === section ? this.aimed.strength : 0;
 			const before = this.reach.get(section) ?? 0;
 			this.reach.set(
@@ -1293,60 +1450,60 @@ export class CityRealm implements Realm {
 				Math.abs(target - before) < 0.002 ? target : before + (target - before) * a
 			);
 		}
-		const light = this.doorLight();
-		this.ocean.setLight(light);
-		this.citadel.setLight(light);
-		const near = wardsNear(this.here);
-		for (const d of this.districts) if (near.has(d.ward)) d.hang?.(this.turn, this.building);
-		this.ocean.update(dt, this.storm);
-		this.citadel.update(dt, this.storm);
-		this.spray.update(dt, this.storm);
-		this.rain.update(dt, this.storm);
-		this.lattice.update(dt);
-		this.wild.update(dt);
-		this.colossi.update(dt);
-		this.portals.update(dt);
+	};
+
+	/** Dark while a door's machine is down; brighter as it is reached for. */
+	private lightMouths = (dt: number) => {
 		DOORS.forEach((section, i) => {
-			// dark while its machine is down; brighter as it is reached for
 			const up = this.engine.isUp(SECTION_BUILDINGS[section].machine);
 			const power = up ? 0.75 + (this.reach.get(section) ?? 0) * 0.5 : 0;
-			this.mouths[i].update(dt, power * this.solid(doorMouth(section)));
+			this.mouths[i].update(dt, power * this.solid(MOUTH_AT[i]));
 		});
-		this.pods.update(dt);
-		this.lightLanterns(dt);
-		this.causeway.update(dt);
-		this.paths.update(dt);
-		this.markStretch(dt);
-		this.lots.update(dt);
-		this.showLots(dt);
-		this.cover.update(dt);
-		this.enliven(dt);
-		this.drawTold(dt);
-		for (const t of this.towns) t.skin.update(dt);
-		this.ground.update(dt);
-		for (const d of this.districts) d.update(dt);
-		this.sheltered = this.districts.some((d) => d.indoors?.());
-		this.rain.setRoof(this.districts.map((d) => d.roof?.()).find((r) => r));
-		this.ocean.setHole(this.districts.map((d) => d.hole?.()).find((h) => h));
+	};
+
+	/** Under a district's roof there is no rain, and the sea has a hole where it says. */
+	private shelter = () => {
+		let roof: Roof | undefined;
+		let hole: ReturnType<NonNullable<District['hole']>>;
+		let sheltered = false;
+		for (const d of this.districts) {
+			sheltered ||= !!d.indoors?.();
+			roof ||= d.roof?.();
+			hole ||= d.hole?.();
+		}
+		this.sheltered = sheltered;
+		this.rain.setRoof(roof);
+		this.ocean.setHole(hole);
+	};
+
+	private turnTheSkins = (dt: number) => {
 		this.turn.step(dt);
-		for (const skin of this.skins()) skin.setTurn(this.turn);
+		this.turnSkins ??= this.skins();
+		for (const skin of this.turnSkins) skin.setTurn(this.turn);
 		this.ocean.setTurn(this.turn);
-		this.tintFog();
-		for (const { skin } of this.roads) skin.update(dt);
-		this.portals.setTints(
-			DOORS.map((section) => {
-				const [r, g, b] = OURS;
-				const up = this.engine.isUp(SECTION_BUILDINGS[section].machine);
-				return [r, g, b, up ? (this.reach.get(section) ?? 0) : -0.8];
-			})
-		);
-		this.cull();
-		this.streets.forEach(({ pulses }) => !this.far.has(pulses) && pulses.update(dt));
-		this.clock += dt;
-		this.showPods(dt);
+	};
+
+	private tintPortals = () => {
+		const [r, g, b] = OURS;
+		DOORS.forEach((section, i) => {
+			const up = this.engine.isUp(SECTION_BUILDINGS[section].machine);
+			const tint = this.doorTints[i];
+			[tint[0], tint[1], tint[2], tint[3]] = [
+				r,
+				g,
+				b,
+				up ? (this.reach.get(section) ?? 0) : -0.8
+			];
+		});
+		this.portals.setTints(this.doorTints);
+	};
+
+	/** Each street's pulses, by how much runs along it and how well it fares. */
+	private powerPulses = () => {
 		const { city } = this.engine;
-		const lag = Math.max(0, ...city.of('graph').map((id) => city.lag(id)));
-		for (const { street, pulses } of this.streets) {
+		let lag = 0;
+		for (const id of city.of('graph')) lag = Math.max(lag, city.lag(id));
+		this.streets.forEach(({ street, pulses }, i) => {
 			const [a, b] = [street.from, street.to];
 			const rate = city.telemetry.rate(a, b, city.now);
 			const cut = street.kind === 'bridge' && this.engine.bridgeCut;
@@ -1357,14 +1514,10 @@ export class CityRealm implements Realm {
 					(a === this.signalled.to && b === this.signalled.from));
 			const failures = city.telemetry.failures(a, b, city.now);
 			// a hot key at a cache thickens the pulses of the ways that reach its ward
-			const hot = this.calmed
-				? 0
-				: Math.max(
-						0,
-						...BUILDINGS.filter(
-							(b2) => b2.service === 'cache' && (b2.ward === a || b2.ward === b)
-						).map((b2) => this.engine.vitals.hotKey(b2.machine))
-					);
+			let hot = 0;
+			if (!this.calmed)
+				for (const machine of this.cachesOf[i])
+					hot = Math.max(hot, this.engine.vitals.hotKey(machine));
 			pulses.setPower(
 				pulsePower({
 					alive: !cut && this.streetAlive(street),
@@ -1373,7 +1526,11 @@ export class CityRealm implements Realm {
 					time: this.clock
 				})
 			);
-		}
+		});
+	};
+
+	private powerRoads = () => {
+		const { city } = this.engine;
 		for (const { street, skin } of this.roads) {
 			const rate = city.telemetry.rate(street.from, street.to, city.now);
 			skin.setPower(

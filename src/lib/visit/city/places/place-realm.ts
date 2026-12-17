@@ -16,10 +16,21 @@ import type { ShaderManager } from '#lib/engine/shaders/manager';
 import {
 	pushPose,
 	type Marker,
-	type Realm,
+	type Focusable,
+	type Fitting,
+	type Framed,
+	type Locatable,
+	type Marked,
+	type Patrolled,
+	type Pingable,
+	type RealmCore,
 	type RealmTheme,
+	type Regarding,
 	type Sight,
-	type Step
+	type Sighted,
+	type Steppable,
+	type Step,
+	type Warpable
 } from '#lib/engine/scene/realm';
 import { bearing, lensFor, looking, stride } from '#lib/engine/cameras/head';
 import { LatticeSkin } from '#lib/engine/voxels/lattice-skin';
@@ -236,7 +247,21 @@ export const placeMarkers = (
 	});
 };
 
-export class PlaceRealm implements Realm {
+export class PlaceRealm
+	implements
+		RealmCore,
+		Warpable,
+		Framed,
+		Fitting,
+		Locatable,
+		Regarding,
+		Sighted,
+		Marked,
+		Steppable,
+		Focusable,
+		Pingable,
+		Patrolled
+{
 	private readonly disposable = new DisposableManager();
 	/** World units to one of the place's own. */
 	private readonly scale: number;

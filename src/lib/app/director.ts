@@ -16,6 +16,7 @@
  */
 import { Machine, type StateDef } from '#lib/core/machine';
 import { MAX_STEP } from '#lib/core/time';
+import { FIXED_STEP, GameLoop } from '#lib/core/game-loop';
 import { EventBus } from '#lib/core/messaging/bus';
 import { CommandBus } from '#lib/core/messaging/command-bus';
 import { serveFight, type Blackout } from '#lib/visit/blackout';
@@ -138,6 +139,8 @@ export class Experience {
 	private readonly subscribers = new Set<(snapshot: ExperienceSnapshot) => void>();
 	/** Counts ticks, for meters that read a clock directly. */
 	private count = 0;
+	/** The visit's clock: its simulations step at a fixed rate, whatever the frame rate. */
+	private readonly loop = new GameLoop({ fixedStep: FIXED_STEP });
 	private readonly watching = new Set<(frame: number) => void>();
 
 	/** What the visitor asked of the page: the one copy, handed to the screens and the world. */
@@ -182,6 +185,7 @@ export class Experience {
 			initial: 'chooser',
 			states: this.appStates()
 		});
+		this.loop.fixed.add('visit', (dt) => void this.send({ type: 'tick', dt }));
 		this.current = this.read();
 		this.frames = {
 			subscribe: (run) => {
@@ -263,9 +267,10 @@ export class Experience {
 	grant = (name: string) => void this.send({ type: 'granted', alias: name });
 	reset = () => void this.send({ type: 'reset' });
 
-	tick = (dt: number) => {
+	/** The page's clock: a frame of `wall` seconds. The visit runs on in fixed steps of it. */
+	tick = (wall: number) => {
 		if (this.scanning()) return;
-		this.send({ type: 'tick', dt: Math.max(0, dt) });
+		this.loop.advance(wall);
 		this.count++;
 		this.watching.forEach((run) => run(this.count));
 	};
@@ -280,8 +285,8 @@ export class Experience {
 		const { watcher } = this;
 		this.hub.tick(dt);
 		this.story.tick(dt);
-		watcher.tick(Math.min(MAX_STEP, dt));
-		this.ambushes.tick(Math.min(MAX_STEP, dt), () => !!watcher.snapshot().encounter);
+		watcher.tick(dt);
+		this.ambushes.tick(dt, () => !!watcher.snapshot().encounter);
 	};
 
 	private stageStates = (): Record<Stage, StateDef<Stage, ExperienceEvent>> => {

@@ -16,17 +16,19 @@ import type { ScreenPoint } from '#lib/engine/scene/framing';
 import type { Aim } from '#lib/kit/shell';
 import { FramePerf, liteTiming, pixelCap } from '#lib/engine/perf/frame-perf';
 import { RenderingManager } from '#lib/engine/scene/rendering';
-import {
-	createAboutRealm,
-	createContactRealm,
-	createExperienceRealm,
-	createProjectsRealm,
-	createSkillsRealm
-} from '#lib/visit/city/places/world';
 import { CityRealm } from '#lib/visit/city/metropolis/world';
 import { arcadeFrame, StreetSet } from '#lib/visit/street/world';
-import { applyTheme, type Realm } from '#lib/engine/scene/realm';
-import { createSafehouseRealm } from '#lib/visit/later/world';
+import {
+	applyTheme,
+	isBeatable,
+	isFocusable,
+	isPingable,
+	isQuiet,
+	isSpeaker,
+	isWarpable,
+	type Realm
+} from '#lib/engine/scene/realm';
+import { buildRealm, REALMS, type Fought } from './realms';
 import { ArcadeSet } from '#lib/visit/arcade/world';
 import { bearing, towards } from '#lib/engine/cameras/head';
 import { riseBearing } from '#lib/kit/audio';
@@ -68,6 +70,7 @@ import { Overlays, WAY, type MarkerListener, type VisorListener } from './overla
 import { Traveller, type CoverListener } from './traveller';
 import { Walker, type Stance, type StanceInput, type Stand } from './walker';
 import { withDefaults, type Resolved } from '#lib/core/props';
+import { GameLoop } from '#lib/core/game-loop';
 
 export type { CoverListener } from './traveller';
 export type { MarkerListener, Visor, VisorListener } from './overlays';
@@ -84,6 +87,35 @@ const STREET = 'street:';
 const HOVER_STRENGTH = 0.75;
 /** Longest step the arrival takes in one frame, so a hitch never skips a shot. */
 const MAX_INTRO_STEP = 0.1;
+
+/**
+ * The systems of a frame, in the order they run: each reads what the ones before it left
+ * (`pace` the world's step, `watch` the Watcher). A test pins it. While the arrival plays only
+ * `camera`, `pace`, `landed`, `services`, `arrival` and `arms` run.
+ */
+export const SYSTEMS = [
+	'camera',
+	'pace',
+	'landed',
+	'services',
+	'arrival',
+	'watch',
+	'rig',
+	'fit',
+	'spectacle',
+	'lens',
+	'emerge',
+	'pointer',
+	'builder',
+	'eyes',
+	'world',
+	'sky',
+	'hearing',
+	'realmWatch',
+	'hunt',
+	'arms',
+	'overlay'
+] as const;
 /** Seconds for the world to come most of the way to the pace the story sets (into slow motion and out). */
 const PACE_EASE = 0.25;
 /** Seconds the head takes to come round to what is behind it, and back (never a snap). */
@@ -149,6 +181,8 @@ export class EntryController extends Controller {
 	private rendering: RenderingManager | undefined;
 	/** What a frame costs, when asked to be measured (`FramePerf`). */
 	readonly perf: FramePerf;
+	/** The frame: its clamp, and its systems in the order `SYSTEMS` gives. */
+	private readonly loop: GameLoop;
 	private hunt: Hunt | undefined;
 	private body: ViewBody | undefined;
 	/** Held up, asked for before the world was built. */
@@ -254,6 +288,8 @@ export class EntryController extends Controller {
 		this.props = withDefaults(props, DEFAULTS);
 		this.perf = new FramePerf(liteTiming(props.scene.surface.engine));
 		this.disposable.add(this.perf);
+		this.loop = new GameLoop({ time: this.perf.time });
+		this.registerSystems();
 		this.overlays = new Overlays(this.events, {
 			markers: this.props.onMarkers,
 			visor: this.props.onVisor
@@ -296,29 +332,23 @@ export class EntryController extends Controller {
 			districts: [street, arcade],
 			settings: this.settings
 		});
-		const fought =
-			(place: string) => (r: { won: boolean; signal: number; landmarks: number }) =>
-				this.events.emit('place.fought', { place, ...r });
-		const builds: (() => Realm)[] = [
-			() => hub,
-			() => createAboutRealm(scene, shaders, undefined, fought('about')),
-			() => createExperienceRealm(scene, shaders, undefined, fought('experience')),
-			() => createProjectsRealm(scene, shaders, undefined, fought('projects')),
-			() => createSkillsRealm(scene, shaders, undefined, fought('skills')),
-			() => createContactRealm(scene, shaders, undefined, fought('contact')),
-			() => createSafehouseRealm(scene, shaders, this.settings)
-		];
-		for (const build of builds) {
-			const realm = build();
+		this.realms.set(hub.id, hub);
+		this.disposable.add(hub);
+		hub.setActive(true);
+		await breathe();
+		const fought = (place: string) => (r: Fought) =>
+			this.events.emit('place.fought', { place, ...r });
+		for (const def of REALMS) {
+			const realm = buildRealm(def, { scene, shaders, settings: this.settings }, fought);
 			this.realms.set(realm.id, realm);
 			this.disposable.add(realm);
-			realm.setActive(realm === hub);
+			realm.setActive(false);
 			await breathe();
 		}
 		this.hub = hub;
 		hub.mood?.(this.turned);
 		hub.era?.(eraAt(this.at));
-		for (const realm of this.realms.values()) realm.beat?.(this.at);
+		for (const realm of this.realms.values()) if (isBeatable(realm)) realm.beat(this.at);
 		this.current = hub;
 		applyTheme(scene, hub.theme);
 
@@ -465,14 +495,14 @@ export class EntryController extends Controller {
 	beat = (beat: string | undefined) => {
 		this.at = beat;
 		this.hub?.era?.(eraAt(beat));
-		for (const realm of this.realms.values()) realm.beat?.(beat);
+		for (const realm of this.realms.values()) if (isBeatable(realm)) realm.beat(beat);
 		this.hush();
 	};
 
 	/** Until something stirs there is only the city: nothing of what hunts you is drawn. */
 	private hush = () => {
 		const quiet = (TUTORIAL as readonly string[]).includes(this.at ?? '');
-		for (const realm of this.realms.values()) realm.quiet?.(quiet);
+		for (const realm of this.realms.values()) if (isQuiet(realm)) realm.quiet(quiet);
 		this.hunt?.quiet(quiet);
 	};
 
@@ -507,22 +537,25 @@ export class EntryController extends Controller {
 	};
 
 	/** What the visitor looks at inside a realm of the opening's (nothing: back as it was). */
-	glanceWithin = (thing: string | undefined, realm: string) =>
-		this.realms.get(realm)?.focus?.('', thing ?? '');
+	glanceWithin = (thing: string | undefined, realm: string) => {
+		const place = this.realms.get(realm);
+		if (place && isFocusable(place)) place.focus('', thing ?? '');
+	};
 
 	/** The shell is looking at a directory (and maybe reading a file in it). */
 	lookAt = ({ dir, file }: { dir: string; file: string | undefined }) => {
-		this.realms.get(realmOf(dir))?.focus?.(dir, file);
+		const place = this.realms.get(realmOf(dir));
+		if (place && isFocusable(place)) place.focus(dir, file);
 	};
 
 	/** The shell picked these out. */
 	ping = ({ paths }: { paths: string[] }) => {
-		for (const realm of this.realms.values()) realm.ping?.(paths);
+		for (const realm of this.realms.values()) if (isPingable(realm)) realm.ping(paths);
 	};
 
 	/** The crew member talking right now, for places they stand in. */
 	speak = (who: string | undefined) => {
-		for (const realm of this.realms.values()) realm.speak?.(who);
+		for (const realm of this.realms.values()) if (isSpeaker(realm)) realm.speak(who);
 	};
 
 	/** The terminal is reaching for a destination, or has stopped. */
@@ -563,77 +596,153 @@ export class EntryController extends Controller {
 
 	onRegistered = () => this.rendering?.onRegistered();
 
+	/**
+	 * One frame, from Babylon: what the profiler sees is the page's own time; the systems get it
+	 * clamped by the loop (`SYSTEMS` is the order they run in).
+	 */
 	onUpdate = (wall: number) => {
 		if (!this.camera || !this.current) return;
 		this.perf.tick(wall);
-		this.perf.time('camera', () => this.camera!.update(wall));
-		// the world runs at the story's pace (slowed in the chase); the head turns in real time
+		this.loop.advance(wall);
+	};
+
+	/** The names of the frame's systems, in the order they run. */
+	systems = () => this.loop.frame.names();
+
+	/**
+	 * What this frame's systems share, so a later one reads what an earlier one worked out.
+	 * Whether the arrival is playing is fixed at the frame's start: it may end during it.
+	 */
+	private readonly frame: {
+		delta: number;
+		arriving: boolean;
+		snapshot: WatcherSnapshot | undefined;
+		held: boolean;
+	} = { delta: 0, arriving: false, snapshot: undefined, held: false };
+
+	/** Add each system of the frame (`SYSTEMS` lists them in order); a gate skips one this frame. */
+	private registerSystems = () => {
+		const { add } = this.loop.frame;
+		const playing = () => !this.frame.arriving;
+		const walking = () => !this.frame.arriving && !this.jump;
+		const run: Record<(typeof SYSTEMS)[number], [(wall: number) => void, (() => boolean)?]> = {
+			camera: [(wall) => this.camera!.update(wall)],
+			pace: [this.keepPace],
+			landed: [this.landed],
+			services: [() => services.tick(this.frame.delta)],
+			arrival: [() => this.advanceArrival(this.frame.delta), () => this.frame.arriving],
+			watch: [this.noticeWatcher, playing],
+			rig: [this.steer, playing],
+			fit: [() => this.current!.fit?.(this.aspect), playing],
+			spectacle: [this.spectacle, playing],
+			lens: [this.stretch, walking],
+			emerge: [this.emerge, playing],
+			pointer: [this.reach, playing],
+			builder: [() => this.builder.step(this.current, this.frame.delta), walking],
+			eyes: [this.lookFrom, playing],
+			world: [this.runWorld, playing],
+			sky: [this.runSky, playing],
+			hearing: [this.hear, playing],
+			realmWatch: [this.runRealmWatch, playing],
+			hunt: [this.runHunt, playing],
+			arms: [(wall) => this.handle(this.armTime(wall))],
+			overlay: [this.overlay, playing]
+		};
+		SYSTEMS.forEach((name, i) => add(name, run[name][0], i, run[name][1]));
+	};
+
+	/** The world runs at the story's pace (slowed in the chase); the head turns in real time. */
+	private keepPace = (wall: number) => {
 		const pace = this.pace;
 		pace.now += (pace.want - pace.now) * (1 - Math.exp(-wall / PACE_EASE));
 		if (Math.abs(pace.want - pace.now) < 0.002) pace.now = pace.want;
-		const delta = wall * pace.now;
-		this.landed();
-		this.perf.time('services', () => services.tick(delta));
-		if (this.arrival) {
-			this.advanceArrival(delta);
-			this.handle(delta);
+		this.frame.delta = wall * pace.now;
+		this.frame.arriving = !!this.arrival;
+	};
+
+	/** What the Watcher is doing: the picture tears as signal goes, and time drags in its sight. */
+	private noticeWatcher = () => {
+		const snapshot = this.props.watch();
+		this.frame.snapshot = snapshot;
+		if (snapshot) this.street?.strain(lostOf(snapshot.integrity));
+		this.frame.held = !!snapshot?.encounter && !!this.jump && !this.jump.swapped;
+	};
+
+	/** Where the camera goes: on a trip, or walking, or resting on the realm's own rig. */
+	private steer = (wall: number) => {
+		const { delta, snapshot } = this.frame;
+		const camera = this.camera!;
+		if (this.jump) {
+			this.travel(wall, !!snapshot?.encounter);
 			return;
 		}
-		const snapshot = this.props.watch();
-		// the less signal left, the more the picture tears
-		if (snapshot) this.street?.strain(lostOf(snapshot.integrity));
-		// time drags while it has you in its sight
-		const held = !!snapshot?.encounter && !!this.jump && !this.jump.swapped;
-		if (this.jump) this.travel(wall, !!snapshot?.encounter);
-		else {
-			this.rigTime += delta;
-			const walked = this.walker.guide(this.mode.send, delta, snapshot?.phase === 'locked');
-			// under a roof (the arcade) the head may be turned by hand while standing
-			// leaning into a run's turns (never under less motion)
-			this.camera.setRoll(walked && !this.settings.reducedMotion ? this.walker.lean : 0);
-			if (walked)
-				this.camera.setPose(
-					this.headed(this.lookingBack(walked, wall), wall),
-					this.current.safe ? 1 : 0
-				);
-			// ease the viewer's control (orbit + parallax) back in after landing so the view doesn't pop
-			else
-				this.camera.setPose(
-					this.headed(this.current.rig(this.rigTime), wall),
-					Math.min(1, this.rigTime / PARALLAX_EASE_IN)
-				);
-		}
-		this.current.fit?.(this.aspect);
-		this.spectacle(wall);
-		if (!this.jump) {
-			// at a run the lens widens, and kicks wider through the air (never under less motion)
-			const base = this.current.fov ?? BASE_FOV;
-			const want =
-				this.walker.standing && !this.settings.reducedMotion
-					? fovFor(base, this.walker.rush)
-					: base;
-			this.lens = this.lens === undefined ? want : easeFov(this.lens, want, wall);
-			this.camera.setFov(this.lens);
-		}
-		this.emerge(wall);
-		this.reach();
-		if (!this.jump) this.builder.step(this.current, delta);
-		const head = this.camera.head();
-		this.current.seenFrom?.(head.position, head.target);
-		const world = this.current;
-		this.perf.time('world', () => world.update(held ? delta * INTERCEPT.worldRate : delta));
-		this.rendering?.setSky(!this.current.noSky?.());
-		if (this.rendering?.setCalm(this.current.calm?.() ?? 0, delta, this.settings.reducedMotion))
+		this.rigTime += delta;
+		const walked = this.walker.guide(this.mode.send, delta, snapshot?.phase === 'locked');
+		// under a roof (the arcade) the head may be turned by hand while standing
+		// leaning into a run's turns (never under less motion)
+		camera.setRoll(walked && !this.settings.reducedMotion ? this.walker.lean : 0);
+		if (walked)
+			camera.setPose(
+				this.headed(this.lookingBack(walked, wall), wall),
+				this.current!.safe ? 1 : 0
+			);
+		// ease the viewer's control (orbit + parallax) back in after landing so the view doesn't pop
+		else
+			camera.setPose(
+				this.headed(this.current!.rig(this.rigTime), wall),
+				Math.min(1, this.rigTime / PARALLAX_EASE_IN)
+			);
+	};
+
+	/** At a run the lens widens, and kicks wider through the air (never under less motion). */
+	private stretch = (wall: number) => {
+		const base = this.current!.fov ?? BASE_FOV;
+		const want =
+			this.walker.standing && !this.settings.reducedMotion
+				? fovFor(base, this.walker.rush)
+				: base;
+		this.lens = this.lens === undefined ? want : easeFov(this.lens, want, wall);
+		this.camera!.setFov(this.lens);
+	};
+
+	/** Tell the realm where the eyes are. */
+	private lookFrom = () => {
+		const head = this.camera!.head();
+		this.current!.seenFrom?.(head.position, head.target);
+	};
+
+	private runWorld = () => {
+		const { delta, held } = this.frame;
+		this.current!.update(held ? delta * INTERCEPT.worldRate : delta);
+	};
+
+	private runSky = () => {
+		const { delta } = this.frame;
+		this.rendering?.setSky(!this.current!.noSky?.());
+		if (
+			this.rendering?.setCalm(this.current!.calm?.() ?? 0, delta, this.settings.reducedMotion)
+		)
 			this.events.emit('world.lightning', {});
+	};
+
+	/** What is heard of the world: trains going by, ground rising, the eye lurking. */
+	private hear = () => {
 		this.hearTrains();
 		this.hearGround();
-		if (this.current === this.hub && this.street?.lurking(delta))
+		if (this.current === this.hub && this.street?.lurking(this.frame.delta))
 			this.events.emit('city.lurked', {});
-		if (snapshot) this.current.watch?.(snapshot, delta);
-		this.perf.time('hunt', () => this.hunted(delta, snapshot));
-		this.perf.time('arms', () => this.handle(pace.want < STOPPED ? wall : delta));
-		this.overlay();
 	};
+
+	private runRealmWatch = () => {
+		const { snapshot, delta } = this.frame;
+		if (snapshot) this.current!.watch?.(snapshot, delta);
+	};
+
+	private runHunt = () => this.hunted(this.frame.delta, this.frame.snapshot);
+
+	/** Arms move on the world's clock, unless it is stopped: then on the wall's. */
+	private armTime = (wall: number) =>
+		!this.frame.arriving && this.pace.want < STOPPED ? wall : this.frame.delta;
 
 	/** The wrist deck is to be held up, or let down. */
 	wrist = (up: boolean) => {
@@ -823,7 +932,7 @@ export class EntryController extends Controller {
 		this.walker.reset();
 		this.mode.start();
 		this.props.onCover(0, [0, 0, 0]);
-		for (const each of this.realms.values()) each.chaos?.(0, [0, 0, 0], 0);
+		for (const each of this.realms.values()) if (isWarpable(each)) each.chaos(0, [0, 0, 0], 0);
 		this.show(realm);
 		this.beat(undefined);
 		this.rigTime = 0;

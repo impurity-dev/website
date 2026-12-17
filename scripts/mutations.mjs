@@ -5658,5 +5658,26 @@ export const MUTATIONS = [
 		replace:
 			'{ this.current = to; throw new InvalidTransition(`${this.id}: invalid transition: ${from} -> ${to}`); }',
 		tests: ['src/lib/core/machine.property.test']
+	},
+	{
+		name: 'the frame’s systems run last first',
+		file: 'src/lib/core/tickable.ts',
+		find: 'a.priority - b.priority || a.seq - b.seq',
+		replace: 'b.priority - a.priority || a.seq - b.seq',
+		tests: ['src/lib/core/tickable.test']
+	},
+	{
+		name: 'a stalled frame is taken whole instead of as a short step',
+		file: 'src/lib/core/game-loop.ts',
+		find: 'Math.min(this.maxStep, Math.max(0, wall))',
+		replace: 'Math.max(0, wall)',
+		tests: ['src/lib/core/game-loop.test']
+	},
+	{
+		name: 'a system that throws stops the rest of the frame',
+		file: 'src/lib/core/tickable.ts',
+		find: 'logger.error(`system "${entry.name}" failed`, error);',
+		replace: 'throw error;',
+		tests: ['src/lib/core/tickable.test']
 	}
 ];

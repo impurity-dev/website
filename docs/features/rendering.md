@@ -33,12 +33,12 @@ Pipelines must exist at registration: build everything first, toggle afterwards.
 **Ctrl+Alt+P** in the world (admin builds only) toggles a readout (`app/world/PerfOverlay.svelte`): fps, backing size,
 draw calls, frame mean / p95 / worst, the GPU's frame and each frame-graph pass (Lite's
 `timestamp-query` timers; they overlap, so passes do not sum to the frame), and the CPU by part
-(`FramePerf.time` in `EntryController.onUpdate`). Knobs switch a cost off to see it by difference:
+(`FramePerf.time` wraps each system of the frame's `UpdateList`). Knobs switch a cost off to see it by difference:
 `banks` (`RenderingManager.setBanks`) and `pixels` (`pixelCap`: one pixel to the page's).
 
 - Off, nothing is measured and no timer is installed (`FramePerf` is a two-state machine).
 - GPU timers arrive a frame or two late: for where time goes, not for gating a frame.
-- Add a part to the CPU list by wrapping it in `perf.time('name', …)`; add a knob with `perf.knob`.
+- Each system of the frame is timed under its name (`app/world/entry.ts` `SYSTEMS`); a part of one system, wrap it in `perf.time('name', …)`. Add a knob with `perf.knob`.
 
 ## Realms and jumps
 

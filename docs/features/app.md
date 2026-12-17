@@ -32,8 +32,52 @@ flowchart LR
   the director follows.
 - What a stage shows is data (`app/stages.ts`), never recomputed from flags in a component.
 - **One clock** (`app/clock.ts` → `experience.tick`) stops during an identity scan. Components do
-  not tick game objects; meters read the `frames` store.
+  not tick game objects; meters read the `frames` store. What runs each frame: [The frame](#the-frame).
 - `createExperience` takes its parts, so tests build a fresh one.
+
+## The frame
+
+```mermaid
+flowchart LR
+  raf["clock.ts rAF"] --> exp["Experience.tick(wall)"] --> gl1["GameLoop<br/>clamp, fixed steps"]
+  gl1 --> fx["fixed: 'visit'<br/>the stage machine's tick:<br/>story, watcher, ambush"]
+  bj["Babylon onBeforeRender"] --> mgr["manager.ts"] --> ent["EntryController.onUpdate(wall)"] --> gl2["GameLoop<br/>clamp"]
+  gl2 --> sys["frame: SYSTEMS, in order<br/>camera, pace, ... world, arms, overlay"]
+  sys --> cr["'world': CityRealm.update<br/>UpdateList of 39 systems"]
+  stg["Stage (lone preview)"] --> gl3["GameLoop: rig, camera, part, pose"]
+```
+
+- **One contract** (`core/tickable.ts`): `Tickable { update(dt) }`; an `UpdateList` runs named
+  systems by priority (equal ones in the order added), each timed by `perf.time`, a thrower
+  logged and the rest still run; `enable(name, false)` switches one off to profile it.
+- **`GameLoop`** (`core/game-loop.ts`): wall time clamped to `MAX_STEP` (0.1 s) for every loop; its
+  `fixed` list steps in whole `FIXED_STEP` (1/60 s) from what has built up, its `frame` list once
+  with the clamped step; fixed first. Three loops share the class, each fed by its own source:
+  the page's clock (`Experience`, fixed `'visit'` system), Babylon's render loop
+  (`EntryController`, frame only), and a lone `Stage` preview.
+- **The simulations are fixed-step**: the whole stage machine gets its `tick` event at 1/60 s, so
+  story, Watcher and ambushes do not depend on the frame rate. Draw-side easing stays on the
+  frame's step. A stall costs at most `MAX_STEP`: the rest is lost, as before.
+- **Entry systems** (`SYSTEMS` in `entry.ts`, pinned by a test): each reads what the earlier ones
+  left in `frame` (`pace` sets the world's step, `watch` the snapshot). `arriving` is fixed at
+  the frame's start; while it plays only `camera, pace, landed, services, arrival, arms` run.
+- **City systems** (`CityRealm.registerSystems`): each skin and effect is one named system;
+  `systems()` lists them. A new effect adds a line there. What changes only with the ward
+  (`wardsNear`), the doors' tints and the turned skins are cached, not rebuilt per frame.
+- **Not ECS** (owner asked, 2026-12-17): few heterogeneous actors, the cost is on the GPU, and
+  state lives in machines and buses. Revisit only for hundreds of CPU-simulated agents in one
+  realm, as a typed-array store in that realm's `sims/`, not an app-wide world.
+
+## Realms
+
+- `Realm` (`engine/scene/realm.ts`) is `RealmCore` (id, theme, rig, entry, exit, setActive,
+  update, dispose) plus any of the **capabilities**, one small interface each (`Beatable`,
+  `Quiet`, `Pingable`, `Speaker`, `Focusable`, `Warpable`, `Sighted`, `Framed`, `Patrolled`, ...).
+  A realm declares its own with `implements RealmCore, Beatable, ...`; the controller asks with a
+  guard (`isBeatable(realm)`) before it broadcasts.
+- **`REALMS`** (`app/world/realms.ts`) lists every realm but the city: `{ id, create }`, built in
+  order by `EntryController.onEnter`, each told its fights as `place.fought` of its own id. A
+  new place is one row and its own file; a test checks every section and the hideout has one.
 
 ## Machines (`core/machine.ts`)
 

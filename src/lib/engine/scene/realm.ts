@@ -88,10 +88,10 @@ export type PlacedMarker = Omit<Marker, 'at'> & {
 };
 
 /**
- * A self-contained world the camera can travel to. Only one is active at a time. `Seen` is
- * whatever is watching it; the engine only passes it along.
+ * What every realm is: a self-contained world the camera can travel to. Only one is active at a
+ * time. All else a realm can do is a capability below, declared with `implements`.
  */
-export interface Realm<Seen = unknown> {
+export interface RealmCore {
 	readonly id: string;
 	readonly theme: RealmTheme;
 	/** Where the camera rests, `t` seconds after arriving. */
@@ -102,79 +102,207 @@ export interface Realm<Seen = unknown> {
 	exit(to: string, current: Pose): Pose;
 	/** Show/hide everything in the realm (GPU resources stay alive). */
 	setActive(active: boolean): void;
-	/**
-	 * Come undone (0 whole, 1 gone), carried round `focus`: a realm that can do this is one a
-	 * door can be walked through, between it and another that can.
-	 */
-	chaos?(amount: number, focus: Vec3Tuple, push?: number): void;
-	/** Inside a warp's tunnel, where no weather of the realm's may show. */
-	dry?(on: boolean): void;
-	/**
-	 * Be built round `focus` (the feet), `elapsed` seconds in (`engine/effects/build.ts`), or
-	 * (with nothing) be whole: what you see first, arriving.
-	 */
-	build?(elapsed: number | undefined, focus: Vec3Tuple): void;
 	update(dt: number): void;
 	dispose(): void;
+}
+
+/**
+ * Capabilities: what a realm may add to `RealmCore`, each one small thing. A realm declares the
+ * ones it has (`implements RealmCore, Beatable`); the controller asks with a guard (`isBeatable`)
+ * before it calls. A new capability is a new interface here, and joins `Capabilities`.
+ */
+
+/**
+ * Come undone (0 whole, 1 gone), carried round `focus`: a realm that can do this is one a
+ * door can be walked through, between it and another that can.
+ */
+export interface Warpable {
+	chaos(amount: number, focus: Vec3Tuple, push?: number): void;
+}
+
+/** Inside a warp's tunnel, where no weather of the realm's may show. */
+export interface Dryable {
+	dry(on: boolean): void;
+}
+
+/**
+ * Be built round `focus` (the feet), `elapsed` seconds in (`engine/effects/build.ts`), or
+ * (with nothing) be whole: what you see first, arriving.
+ */
+export interface Buildable {
+	build(elapsed: number | undefined, focus: Vec3Tuple): void;
+}
+
+/** How the camera is held here. */
+export interface Framed {
 	/** Highest the camera may be orbited to (the underside of a ceiling). */
 	readonly ceiling?: number;
-	/** Set where the realm has an eye of its own for the Watcher to use. */
-	readonly hostEye?: HostEye;
 	/** The camera is the visitor's head: dragging turns it in place, and nothing is dollied. */
 	readonly firstPerson?: boolean;
 	/** How high the visitor's eyes are over the ground here, in world units: gestures are measured in it. */
 	readonly stature?: number;
-	/** Where something named at the prompt is, if it is here: the head turns to it. */
-	locate?(what: string): Vec3Tuple | undefined;
-	/** Light up what is being faced or looked at, this strongly (0..1); nothing to let go. */
-	regard?(what: string | undefined, strength: number): void;
-	/** What can be looked at from here, and the command each stands for. */
-	sights?(): Sight[];
-	/** Take a short step where you stand; false if this place has no room for it. */
-	step?(way: Step): boolean;
 	/** A wider (or narrower) lens than usual, in radians up and down. */
 	readonly fov?: number;
-	/** Something was done to a thing here (`use claw`, `play quorum`): show it, if it shows. */
-	acted?(deed: { verb: string; thing: string; detail?: number }): void;
-	/** Where the eyes are this frame, for a realm that answers to them (doors, rain indoors). */
-	seenFrom?(eye: Vec3Tuple, target?: Vec3Tuple): void;
-	/** A moment only this realm knows how to show (an arcade's tell, say), by its name. */
-	glimpsed?(what: string): void;
-	/** A quick-time event opens with `attack` coming (`wave`, `drones`, `beam`): draw it. */
-	threatened?(attack: string): void;
-	/** The opening is at `beat` (none: not running): for what it has done to the place. */
-	beat?(beat: string | undefined): void;
-	/** Whether nothing of what hunts you is to be seen yet: the place as it is when no one looks. */
-	quiet?(quiet: boolean): void;
-	/** How calm the sky over it is, 0 to 1 (0 if not said). */
+}
+
+/** Told the shape of the screen, for places that frame things differently on a phone. */
+export interface Fitting {
+	fit(aspect: number): void;
+}
+
+/** Where the eyes are this frame, for a realm that answers to them (doors, rain indoors). */
+export interface Seeing {
+	seenFrom(eye: Vec3Tuple, target?: Vec3Tuple): void;
+}
+
+/** Where something named at the prompt is, if it is here: the head turns to it. */
+export interface Locatable {
+	locate(what: string): Vec3Tuple | undefined;
+}
+
+/** Light up what is being faced or looked at, this strongly (0..1); nothing to let go. */
+export interface Regarding {
+	regard(what: string | undefined, strength: number): void;
+}
+
+/** What can be looked at from here, and the command each stands for. */
+export interface Sighted {
+	sights(): Sight[];
+}
+
+/** What can be labelled from where the viewer is. */
+export interface Marked {
+	markers(): Marker[];
+}
+
+/** Take a short step where you stand; false if this place has no room for it. */
+export interface Steppable {
+	step(way: Step): boolean;
+}
+
+/** Something was done to a thing here (`use claw`, `play quorum`): show it, if it shows. */
+export interface Actable {
+	acted(deed: { verb: string; thing: string; detail?: number }): void;
+}
+
+/** A moment only this realm knows how to show (an arcade's tell, say), by its name. */
+export interface Glimpsing {
+	glimpsed(what: string): void;
+}
+
+/** A quick-time event opens with `attack` coming (`wave`, `drones`, `beam`): draw it. */
+export interface Threatened {
+	threatened(attack: string): void;
+}
+
+/** The opening is at `beat` (none: not running): for what it has done to the place. */
+export interface Beatable {
+	beat(beat: string | undefined): void;
+}
+
+/** Whether nothing of what hunts you is to be seen yet: the place as it is when no one looks. */
+export interface Quiet {
+	quiet(quiet: boolean): void;
+}
+
+/** The sky over it: how calm, and whether none shows at all just now (a fall into the dark). */
+export interface Skied {
+	/** How calm the sky is, 0 to 1 (0 if not said). */
 	calm?(): number;
-	/** Whether it shows no sky at all just now (a fall into the dark). */
 	noSky?(): boolean;
-	/** Name whoever is talking. */
-	speak?(who: string | undefined): void;
-	/** Told the shape of the screen, for places that frame things differently on a phone. */
-	fit?(aspect: number): void;
-	/** Turn to a directory here, opening a file in it if one is being read. */
-	focus?(dir: string, file?: string): void;
-	/** Light up whatever stands for these paths. */
-	ping?(paths: readonly string[]): void;
-	/** What can be labelled from where the viewer is. */
-	markers?(): Marker[];
-	/** Out of the Watcher's reach: no eye, no drones. */
-	readonly safe?: boolean;
-	/** Where the drones work here. */
-	readonly patrol?: Patrol;
+}
+
+/** Name whoever is talking. */
+export interface Speaker {
+	speak(who: string | undefined): void;
+}
+
+/** Turn to a directory here, opening a file in it if one is being read. */
+export interface Focusable {
+	focus(dir: string, file?: string): void;
+}
+
+/** Light up whatever stands for these paths. */
+export interface Pingable {
+	ping(paths: readonly string[]): void;
+}
+
+/** Out of the Watcher's reach: no eye, no drones. */
+export interface Safe {
+	readonly safe: boolean;
+}
+
+/** Set where the realm has an eye of its own for the Watcher to use. */
+export interface Hosting {
+	readonly hostEye: HostEye | undefined;
+}
+
+/** Where the drones work here, and what they fly over and are lit by. */
+export interface Patrolled {
+	readonly patrol: Patrol;
 	/** How low something flying at `x, z` may go: the top of whatever stands within `radius`. */
 	air?(x: number, z: number, radius: number): number;
 	/** Searchlights falling on the realm this frame. */
 	light?(spots: readonly Spot[]): void;
-	/** How far the world has turned: calm, turning from the tower out, or angry. */
-	mood?(mood: Mood): void;
-	/** Which city stands (the far country and tendrils are of the necropolis only). */
-	era?(era: Era): void;
-	/** React to what the Watcher is doing. */
-	watch?(snapshot: Seen, dt: number): void;
 }
+
+/** How far the world has turned: calm, turning from the tower out, or angry. */
+export interface Moody {
+	mood(mood: Mood): void;
+}
+
+/** Which city stands (the far country and tendrils are of the necropolis only). */
+export interface Aged {
+	era(era: Era): void;
+}
+
+/** React to what the Watcher is doing. `Seen` is whatever watches; the engine only passes it along. */
+export interface Watching<Seen = unknown> {
+	watch(snapshot: Seen, dt: number): void;
+}
+
+/** Every capability, for a realm held by the controller, which may have any of them. */
+export type Capabilities<Seen = unknown> = Warpable &
+	Dryable &
+	Buildable &
+	Framed &
+	Fitting &
+	Seeing &
+	Locatable &
+	Regarding &
+	Sighted &
+	Marked &
+	Steppable &
+	Actable &
+	Glimpsing &
+	Threatened &
+	Beatable &
+	Quiet &
+	Skied &
+	Speaker &
+	Focusable &
+	Pingable &
+	Safe &
+	Hosting &
+	Patrolled &
+	Moody &
+	Aged &
+	Watching<Seen>;
+
+/** A realm as the controller holds it: the core, and whichever capabilities it has. */
+export type Realm<Seen = unknown> = RealmCore & Partial<Capabilities<Seen>>;
+
+const can =
+	<C extends object>(hook: string) =>
+	(realm: object): realm is C =>
+		typeof (realm as Record<string, unknown>)[hook] === 'function';
+
+export const isBeatable = can<Beatable>('beat');
+export const isQuiet = can<Quiet>('quiet');
+export const isPingable = can<Pingable>('ping');
+export const isSpeaker = can<Speaker>('speak');
+export const isFocusable = can<Focusable>('focus');
+export const isWarpable = can<Warpable>('chaos');
 
 /** Push a pose `distance` along its own view direction (negative = backwards). */
 export const pushPose = (pose: Pose, distance: number): Pose => {

@@ -20,40 +20,41 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 <!-- prettier-ignore-start -->
 <!-- board:start -->
 
-### Queue: what is next (8)
+### Queue: what is next (9)
 
 | # | Plan | State | Blocked by |
 | - | ---- | ----- | ---------- |
-| 2 | [Game loop and realm registry](plan/02-game-loop.md) | To do | - |
-| 3 | [Composition root, scopes and lifecycle](plan/03-composition-root.md) | To do | [game-loop](plan/02-game-loop.md) |
-| 4 | [Split the god classes](plan/04-split-god-classes.md) | To do | [game-loop](plan/02-game-loop.md) |
+| 3 | [Composition root, scopes and lifecycle](plan/03-composition-root.md) | To do | - |
+| 4 | [Split the god classes](plan/04-split-god-classes.md) | To do | - |
 | 5 | [Rule gaps](plan/05-rule-gaps.md) | To do | - |
 | 6 | [Docs and tooling hygiene](plan/06-docs-hygiene.md) | To do | - |
 | 7 | [Constructor props](plan/07-constructor-props.md) | To do | - |
 | 8 | [Loading](plan/08-loading.md) | To do | [constructor-props](plan/07-constructor-props.md) |
-| 9 | [Validation and property tests](plan/09-validation.md) | Reviewing | - |
+| 9 | [Review of the scripts](plan/09-scripts-review.md) | To do | - |
+| 10 | [Fewer string-keyed maps](plan/10-typed-maps.md) | To do | [split-god-classes](plan/04-split-god-classes.md) |
+| 11 | [No eslint disables](plan/11-no-lint-disables.md) | To do | - |
 
-### To do (7)
+### To do (9)
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
-| 2 | [Game loop and realm registry](plan/02-game-loop.md) | 0/7 | - | One tick contract and ordered system list for the frame, and a realm registry in place of the hand-written list. |
-| 3 | [Composition root, scopes and lifecycle](plan/03-composition-root.md) | 0/9 | [game-loop](plan/02-game-loop.md) | Scoped container and lifecycle helpers (`own`, optional decorators) in core; build the module singletons once in a composition root so a test or a second world gets its own. |
-| 4 | [Split the god classes](plan/04-split-god-classes.md) | 0/3 | [game-loop](plan/02-game-loop.md) | Split Synth, shell-fs, Story, CityRealm, StreetSet and the arcade interior into collaborators along named seams. |
+| 3 | [Composition root, scopes and lifecycle](plan/03-composition-root.md) | 0/14 | - | Scoped container and lifecycle helpers (`own`, optional decorators) in core; build the module singletons once in a composition root so a test or a second world gets its own; classes take proper game-development names. |
+| 4 | [Split the god classes](plan/04-split-god-classes.md) | 0/3 | - | Split Synth, shell-fs, Story, CityRealm, StreetSet and the arcade interior into collaborators along named seams. |
 | 5 | [Rule gaps](plan/05-rule-gaps.md) | 0/6 | - | Bring the code in line with CODEQUALITY.md: hand teardown, factories of functions, loose flags, casts and dead exports. |
 | 6 | [Docs and tooling hygiene](plan/06-docs-hygiene.md) | 0/6 | - | Fix dead plan links, drop unused scripts and generated bulk, and give the big untested files a test. |
 | 7 | [Constructor props](plan/07-constructor-props.md) | 0/3 | - | Every constructor takes one `private readonly props: ClassProps`; ambient reads come in through services. |
 | 8 | [Loading](plan/08-loading.md) | 0/5 | [constructor-props](plan/07-constructor-props.md) | One top-level loading state that loads the app's assets at the start; a `Loadable` interface for what a component must still wait on; a rescan for other shared interfaces. |
+| 9 | [Review of the scripts](plan/09-scripts-review.md) | 0/8 | - | Review all eleven scripts for purpose, use, tests, failure behaviour and docs; fix or drop what does not hold. |
+| 10 | [Fewer string-keyed maps](plan/10-typed-maps.md) | 0/9 | [split-god-classes](plan/04-split-god-classes.md) | Replace loose Map<string, X> and Record<string, X> tables with small classes that say what they hold, and stop exposing raw maps. |
+| 11 | [No eslint disables](plan/11-no-lint-disables.md) | 0/7 | - | Remove all 13 eslint-disable comments by fixing what each one hides, and forbid new ones. |
 
 ### In progress (0)
 
 Nothing.
 
-### Reviewing (1)
+### Reviewing (0)
 
-| # | Plan | Tasks | Blocked by | Summary |
-| - | ---- | ----- | ---------- | ------- |
-| 9 | [Validation and property tests](plan/09-validation.md) | 17/17 | - | Property tests (fast-check) for the pure rules, plus dead-code, content, size, visual, motion, link and dependency checks. |
+Nothing.
 
 ### Done (0)
 

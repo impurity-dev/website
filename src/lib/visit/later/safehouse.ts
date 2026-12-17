@@ -12,8 +12,17 @@ import {
 	defaultEntry,
 	pushPose,
 	type Marker,
-	type Realm,
-	type RealmTheme
+	type Beatable,
+	type Focusable,
+	type Fitting,
+	type Framed,
+	type Locatable,
+	type Marked,
+	type RealmCore,
+	type RealmTheme,
+	type Safe,
+	type Speaker,
+	type Warpable
 } from '#lib/engine/scene/realm';
 import { motes, Motion, polylinePoints, catenary, type Random } from '#lib/engine/voxels/shapes';
 import { armVoxels, figureVoxels } from '#lib/engine/voxels/figure-voxels';
@@ -304,7 +313,19 @@ export type SafehouseRealmProps = {
 
 const DEFAULTS = { random: Math.random as Random } satisfies Partial<SafehouseRealmProps>;
 
-export class SafehouseRealm implements Realm {
+export class SafehouseRealm
+	implements
+		RealmCore,
+		Warpable,
+		Framed,
+		Fitting,
+		Locatable,
+		Marked,
+		Beatable,
+		Speaker,
+		Focusable,
+		Safe
+{
 	readonly id = 'safehouse';
 	// larger on the lattice, so the same air is thinner by as much
 	readonly theme: RealmTheme = {

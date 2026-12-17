@@ -19,6 +19,7 @@ import {
 	type EngineContext,
 	type SceneContext
 } from '@babylonjs/lite';
+import { GameLoop } from '#lib/core/game-loop';
 import { CameraController } from '#lib/engine/cameras/controller';
 import type { Pose } from '#lib/engine/cameras/director';
 import { applyTheme, type Realm, type RealmTheme } from '#lib/engine/scene/realm';
@@ -111,7 +112,7 @@ export class Stage {
 		this.session = { scene, part, camera, disposable };
 		this.applyTime(part);
 
-		onBeforeRender(scene, (deltaMs) => this.frame(deltaMs / 1_000));
+		onBeforeRender(scene, (deltaMs) => this.loop.advance(deltaMs / 1_000));
 		await registerScene(scene);
 		if (this.gone || mine !== this.generation) return;
 		rendering.onRegistered();
@@ -154,14 +155,23 @@ export class Stage {
 		part.build?.(this.options.time, this.options.focus ?? DEFAULT_FOCUS);
 	};
 
-	private frame = (dt: number) => {
-		const session = this.session;
-		if (!session) return;
-		this.rigTime += dt;
-		session.camera.update(dt);
-		session.part.update(dt);
-		session.camera.setPose(this.pose(session.part));
-	};
+	/** A lone preview's frame: the same contract as the world's, with a short list of systems. */
+	private readonly loop = this.makeLoop();
+
+	private makeLoop() {
+		const loop = new GameLoop();
+		const live = () => !!this.session;
+		loop.frame.add('rig', (dt) => (this.rigTime += dt), 0, live);
+		loop.frame.add('camera', (dt) => this.session!.camera.update(dt), 10, live);
+		loop.frame.add('part', (dt) => this.session!.part.update(dt), 20, live);
+		loop.frame.add(
+			'pose',
+			() => this.session!.camera.setPose(this.pose(this.session!.part)),
+			30,
+			live
+		);
+		return loop;
+	}
 
 	/** Let go of the scene shown, keeping the engine. */
 	private release = () => {
