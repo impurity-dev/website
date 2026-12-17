@@ -20,14 +20,27 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 <!-- prettier-ignore-start -->
 <!-- board:start -->
 
-### Queue: what is next (0)
+### Queue: what is next (6)
 
 | # | Plan | State | Blocked by |
 | - | ---- | ----- | ---------- |
+| 1 | [Shared helpers](plan/01-shared-helpers.md) | To do | - |
+| 2 | [Game loop and realm registry](plan/02-game-loop.md) | To do | - |
+| 3 | [Composition root, scopes and lifecycle](plan/03-composition-root.md) | To do | [game-loop](plan/02-game-loop.md) |
+| 4 | [Split the god classes](plan/04-split-god-classes.md) | To do | [game-loop](plan/02-game-loop.md) |
+| 5 | [Rule gaps](plan/05-rule-gaps.md) | To do | - |
+| 6 | [Docs and tooling hygiene](plan/06-docs-hygiene.md) | To do | - |
 
-### To do (0)
+### To do (6)
 
-Nothing.
+| # | Plan | Tasks | Blocked by | Summary |
+| - | ---- | ----- | ---------- | ------- |
+| 1 | [Shared helpers](plan/01-shared-helpers.md) | 0/5 | - | One home for the helpers copied across files: shell results, ease and clamp, wrap, seeds, reduced motion. |
+| 2 | [Game loop and realm registry](plan/02-game-loop.md) | 0/7 | - | One tick contract and ordered system list for the frame, and a realm registry in place of the hand-written list. |
+| 3 | [Composition root, scopes and lifecycle](plan/03-composition-root.md) | 0/9 | [game-loop](plan/02-game-loop.md) | Scoped container and lifecycle helpers (`own`, optional decorators) in core; build the module singletons once in a composition root so a test or a second world gets its own. |
+| 4 | [Split the god classes](plan/04-split-god-classes.md) | 0/3 | [game-loop](plan/02-game-loop.md) | Split Synth, shell-fs, Story, CityRealm, StreetSet and the arcade interior into collaborators along named seams. |
+| 5 | [Rule gaps](plan/05-rule-gaps.md) | 0/6 | - | Bring the code in line with CODEQUALITY.md: hand teardown, factories of functions, loose flags, casts and dead exports. |
+| 6 | [Docs and tooling hygiene](plan/06-docs-hygiene.md) | 0/6 | - | Fix dead plan links, drop unused scripts and generated bulk, and give the big untested files a test. |
 
 ### In progress (0)
 

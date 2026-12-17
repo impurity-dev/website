@@ -35,7 +35,7 @@ flowchart LR
   adds tasks and sets the status back to `inprogress`; it does not make a new file.
 - The Review is a quick read: what changed in words a non-engineer reads, what to look at,
   and where. It does not retell the build.
-- Aim under 100 lines. How a built thing works belongs in `docs/features/`, updated in the same
+- A plan may run to 500 lines (owner, 2026-12-17); say what the work needs, no more. How a built thing works belongs in `docs/features/`, updated in the same
   change; the plan links to it.
 
 ## The template

@@ -1,15 +1,16 @@
 # Documents
 
-| File                             | What it is for                                         |
-| -------------------------------- | ------------------------------------------------------ |
-| [PLAN.md](PLAN.md)               | **Start here.** The board: every plan by state.        |
-| [plan/](plan/README.md)          | One executable file per feature: spec, tasks, review.  |
-| [DESIGN.md](DESIGN.md)           | The design that binds whatever is built.               |
-| [CODEQUALITY.md](CODEQUALITY.md) | How code is written: teardown, classes.                |
-| [features/](features/)           | One doc for each feature: how it works, with diagrams. |
-| [TUTORIAL.md](TUTORIAL.md)       | The spec of the opening (plan item 1).                 |
-| [machines/](machines/README.md)  | The state machines and their moves, drawn in Mermaid.  |
-| [`../AGENTS.md`](../AGENTS.md)   | Commands, layout and the rules across features.        |
+| File                             | What it is for                                          |
+| -------------------------------- | ------------------------------------------------------- |
+| [PLAN.md](PLAN.md)               | **Start here.** The board: every plan by state.         |
+| [plan/](plan/README.md)          | One executable file per feature: spec, tasks, review.   |
+| [DESIGN.md](DESIGN.md)           | The design that binds whatever is built.                |
+| [CODEQUALITY.md](CODEQUALITY.md) | How code is written: teardown, classes.                 |
+| [QUALITY.md](QUALITY.md)         | The quality review: findings, diagrams, proposed plans. |
+| [features/](features/)           | One doc for each feature: how it works, with diagrams.  |
+| [TUTORIAL.md](TUTORIAL.md)       | The spec of the opening (plan item 1).                  |
+| [machines/](machines/README.md)  | The state machines and their moves, drawn in Mermaid.   |
+| [`../AGENTS.md`](../AGENTS.md)   | Commands, layout and the rules across features.         |
 
 **Terms** (owner, 2026-12-15): a _scene_ is only the Babylon scene (`engine/scene/`). The app has
 _stages_ (`app/stages.ts`), the sound has _arrangements_, the break-in has _steps_. A state is
@@ -19,27 +20,28 @@ named by its **path**: machine and state, pair after pair, joined by `:`
 
 ## Features
 
-| Doc                                          | Covers                                     |
-| -------------------------------------------- | ------------------------------------------ |
-| [app](features/app.md)                       | Ways in, director, machines, messages      |
-| [admin](features/admin.md)                   | The admin map: jump anywhere               |
-| [shell](features/shell.md)                   | Terminal and virtual file system           |
-| [resume](features/resume.md)                 | `/resume` and its two sims                 |
-| [hexfield](features/hexfield.md)             | Honeycomb background and its ripples       |
-| [landing](features/landing.md)               | The chooser page: cards, terminal, leaving |
-| [opening](features/opening.md)               | Break-in to the harbour                    |
-| [arcade](features/arcade.md)                 | FOUR NINES: lessons, tells, secrets        |
-| [city](features/city.md)                     | City realm, wards, journey, places         |
-| [city-system](features/city-system.md)       | The distributed system the city runs       |
-| [watcher](features/watcher.md)               | Watcher, identity, rewards, Blackout       |
-| [movement](features/movement.md)             | Waypoints and the first-person head        |
-| [face](features/face.md)                     | Emotions, transmissions, voices            |
-| [wrist](features/wrist.md)                   | Your arms, the wrist deck and its screen   |
-| [rendering](features/rendering.md)           | Babylon Lite, realms, lattice, shaders     |
-| [sound-and-mood](features/sound-and-mood.md) | Music, the visit's mood, the world's turn  |
-| [storybook](features/storybook.md)           | Every screen and one 3D part alone, live   |
-| [testing](features/testing.md)               | Unit vs integration tests, CI jobs         |
-| [e2e](features/e2e.md)                       | Playwright: jump specs and the playthrough |
+| Doc                                                    | Covers                                     |
+| ------------------------------------------------------ | ------------------------------------------ |
+| [app](features/app.md)                                 | Ways in, director, machines, messages      |
+| [admin](features/admin.md)                             | The admin map: jump anywhere               |
+| [architecture-review](features/architecture-review.md) | Quality review evidence, with line links   |
+| [shell](features/shell.md)                             | Terminal and virtual file system           |
+| [resume](features/resume.md)                           | `/resume` and its two sims                 |
+| [hexfield](features/hexfield.md)                       | Honeycomb background and its ripples       |
+| [landing](features/landing.md)                         | The chooser page: cards, terminal, leaving |
+| [opening](features/opening.md)                         | Break-in to the harbour                    |
+| [arcade](features/arcade.md)                           | FOUR NINES: lessons, tells, secrets        |
+| [city](features/city.md)                               | City realm, wards, journey, places         |
+| [city-system](features/city-system.md)                 | The distributed system the city runs       |
+| [watcher](features/watcher.md)                         | Watcher, identity, rewards, Blackout       |
+| [movement](features/movement.md)                       | Waypoints and the first-person head        |
+| [face](features/face.md)                               | Emotions, transmissions, voices            |
+| [wrist](features/wrist.md)                             | Your arms, the wrist deck and its screen   |
+| [rendering](features/rendering.md)                     | Babylon Lite, realms, lattice, shaders     |
+| [sound-and-mood](features/sound-and-mood.md)           | Music, the visit's mood, the world's turn  |
+| [storybook](features/storybook.md)                     | Every screen and one 3D part alone, live   |
+| [testing](features/testing.md)                         | Unit vs integration tests, CI jobs         |
+| [e2e](features/e2e.md)                                 | Playwright: jump specs and the playthrough |
 
 Where each thing is written:
 
