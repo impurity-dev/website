@@ -17,6 +17,7 @@ import { FALL_START, PART } from '#lib/visit/street/plunge';
 import { arcadeStandAt } from './arcade-ground';
 import { landingDip, LEAN, Walker, type Stand } from './walker';
 import { Settings } from '#lib/core/settings';
+import { integration } from '#lib/test/integration';
 
 const setup = () => {
 	const step = vi.fn();
@@ -267,9 +268,8 @@ describe('the feet in the opening', () => {
 		expect(walker.wanted).toBe('door');
 	});
 
-	it(
+	integration(
 		'never snaps the view on any way of the chase: turn, speed of turn and its change stay bounded',
-		{ tags: ['integration'] },
 		() => {
 			for (const word of Object.keys(PARKOUR)) {
 				const { walker } = setup();

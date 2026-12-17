@@ -38,7 +38,7 @@ jobs:
             # a unit test over 2.5 s belongs under `integration` (docs/features/testing.md)
             - run: pnpm check:slow unit.json
 
-    # sweeps and long simulations (`{ tags: ['integration'] }`)
+    # sweeps and long simulations (`integration()`)
     integration:
         runs-on: ubuntu-latest
         timeout-minutes: 30

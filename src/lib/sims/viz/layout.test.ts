@@ -5,6 +5,7 @@ import { pipelineLook, platformLook } from './draw';
 import { nodeAt, PIPELINE, PLATFORM, type Layout } from './layout';
 import { LabSession } from './session';
 import { wireKey } from './wires';
+import { describeIntegration, integration } from '#lib/test/integration';
 
 const inFrame = (layout: Layout) => {
 	const boxes = [...layout.places.values()];
@@ -47,15 +48,14 @@ describe('the pictures', () => {
 	});
 });
 
-describe('traffic', () => {
+describeIntegration('traffic', () => {
 	const views = [
 		['pipeline', PIPELINE, pipelineLook],
 		['platform', PLATFORM, platformLook]
 	] as const;
 	for (const [lab, layout, look] of views)
-		it(
+		integration(
 			`in the ${lab} view only ever travels between machines that have a line drawn between them`,
-			{ tags: ['integration'] },
 			() => {
 				const strays = new Set<string>();
 				let seen = 0;

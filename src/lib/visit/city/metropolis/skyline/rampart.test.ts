@@ -4,6 +4,7 @@ import { fromSite, STREET_SITE } from '#lib/kit/atlas';
 import { blocked, LANDMARKS, LINKS } from '#lib/visit/city/metropolis/nav';
 import { BAYS, GATES, inGate, RAMPART, rampartBlocks, TOWERS } from './rampart';
 import { TOWNS, townPoints } from '#lib/visit/city/metropolis/wards/towns';
+import { integration } from '#lib/test/integration';
 
 const blocks = rampartBlocks();
 
@@ -60,7 +61,7 @@ describe('the outer wall', () => {
 		}
 	});
 
-	it('blocks no way and no stand', { tags: ['integration'] }, () => {
+	integration('blocks no way and no stand', () => {
 		for (const { at } of Object.values(LANDMARKS))
 			expect(nearest(at[0], at[1] + 4, at[2], 6)).toBe(false);
 		for (const link of LINKS())

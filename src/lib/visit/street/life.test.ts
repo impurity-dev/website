@@ -21,6 +21,7 @@ import {
 	yourBay,
 	TRAIN_LENGTH
 } from '#lib/visit/street/ways/train';
+import { integration } from '#lib/test/integration';
 
 describe('the glass in the train’s windows', () => {
 	const panes = trainPanes();
@@ -152,7 +153,7 @@ describe('the cars in the town on the way in', () => {
 		expect(moverMatrices(cars, 3)).toHaveLength(cars.length * cars[0].parts.length * 16);
 	});
 
-	it('meet no house, pole or lamp on the road', { tags: ['integration'] }, () => {
+	integration('meet no house, pole or lamp on the road', () => {
 		const inRoad = approachBlocks().filter((b) => {
 			const off = fromLine(b.at);
 			return (

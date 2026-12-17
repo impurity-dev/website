@@ -52,6 +52,7 @@ import {
 } from './street';
 import { PASSAGES, SHOTENGAI } from './quarter';
 import { WAYS } from './alive';
+import { integration } from '#lib/test/integration';
 
 const fragment = readFileSync('src/lib/engine/shaders/wgsl/town.fragment.wgsl', 'utf8');
 const chunk = readFileSync('src/lib/engine/shaders/wgsl/chunks/alive.wgsl', 'utf8');
@@ -165,22 +166,16 @@ describe('the street coming alive', () => {
 		expect(fateOf(0.5)).toBe(fateOf(0.5));
 	});
 
-	it(
-		'grows tentacles only out of the buildings whose fate it is',
-		{ tags: ['integration'] },
-		() => {
-			const grown = new Set(
-				streetBlocks()
-					.filter((b) => b.material === Material.Tendril && b.seed !== DUCK.seed)
-					.map((b) => b.seed)
-			);
-			const fated = BUILDINGS.filter((b) => fateOf(b.seed) === 'tentacles').map(
-				(b) => b.seed
-			);
-			expect(grown.size).toBeGreaterThan(0);
-			expect([...grown].sort()).toEqual([...fated].sort());
-		}
-	);
+	integration('grows tentacles only out of the buildings whose fate it is', () => {
+		const grown = new Set(
+			streetBlocks()
+				.filter((b) => b.material === Material.Tendril && b.seed !== DUCK.seed)
+				.map((b) => b.seed)
+		);
+		const fated = BUILDINGS.filter((b) => fateOf(b.seed) === 'tentacles').map((b) => b.seed);
+		expect(grown.size).toBeGreaterThan(0);
+		expect([...grown].sort()).toEqual([...fated].sort());
+	});
 
 	it('is asleep until the eye has seen you, and every clock begins at its own beat', () => {
 		for (const beat of ['ride', 'platform', 'roam', 'arcade', 'leave', 'stir', 'notice'])
@@ -220,20 +215,16 @@ describe('the city overrun', () => {
 		expect(vertex.indexOf('aliveOf(m[3].xyz,')).toBeLessThan(vertex.indexOf('centre.x +='));
 	});
 
-	it(
-		'keeps every cube inside one slab, so a column is one column',
-		{ tags: ['integration'] },
-		() => {
-			const half = (n: number) => n / 2 - 1e-6;
-			const split = streetBlocks().filter(
-				({ at: [u, , s], size, material }) =>
-					// (the mouth never collapses: it is what things collapse into)
-					material < Material.Gum &&
-					[u, s].some((v) => slabOf(v - half(size)) !== slabOf(v + half(size)))
-			);
-			expect(split).toEqual([]);
-		}
-	);
+	integration('keeps every cube inside one slab, so a column is one column', () => {
+		const half = (n: number) => n / 2 - 1e-6;
+		const split = streetBlocks().filter(
+			({ at: [u, , s], size, material }) =>
+				// (the mouth never collapses: it is what things collapse into)
+				material < Material.Gum &&
+				[u, s].some((v) => slabOf(v - half(size)) !== slabOf(v + half(size)))
+		);
+		expect(split).toEqual([]);
+	});
 
 	it('brings down the buildings beside it, but none a way runs through or behind', () => {
 		expect(collapses(HALF + 8, COLLAPSE.left + 10)).toBe(true);

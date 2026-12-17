@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LabSession } from './session';
+import { integration } from '#lib/test/integration';
 
 describe('LabSession', () => {
 	it('is already serving everything when first seen', () => {
@@ -24,23 +25,18 @@ describe('LabSession', () => {
 		expect(session.city.now - start).toBe(1000);
 	});
 
-	it(
-		'only releases forward, and rolls back to what ran before',
-		{ tags: ['integration'] },
-		() => {
-			const session = new LabSession(7);
-			expect(session.release('web')).toBe('v2');
-			session.advance(40_000);
-			expect(session.rollback('web')).toBe('v1');
-			session.advance(40_000);
-			// forward again, never reusing a number that has been out
-			expect(session.release('web')).toBe('v3');
-		}
-	);
+	integration('only releases forward, and rolls back to what ran before', () => {
+		const session = new LabSession(7);
+		expect(session.release('web')).toBe('v2');
+		session.advance(40_000);
+		expect(session.rollback('web')).toBe('v1');
+		session.advance(40_000);
+		// forward again, never reusing a number that has been out
+		expect(session.release('web')).toBe('v3');
+	});
 
-	it(
+	integration(
 		'repairs a bad release, a drained machine and a cut bridge along with everything else',
-		{ tags: ['integration'] },
 		() => {
 			const session = new LabSession(7);
 			const { city } = session;
@@ -67,9 +63,8 @@ describe('LabSession', () => {
 		expect(session.play('nonsense')).toBe(false);
 	});
 
-	it(
+	integration(
 		'puts right the damage done with a safeguard off, by rebuilding from the log',
-		{ tags: ['integration'] },
 		() => {
 			const session = new LabSession(7);
 			session.play('no-safeguards');
@@ -81,7 +76,7 @@ describe('LabSession', () => {
 		}
 	);
 
-	it('times an incident from the first alert to recovery', { tags: ['integration'] }, () => {
+	integration('times an incident from the first alert to recovery', () => {
 		const session = new LabSession(7);
 		session.play('poison');
 		const step = (ms: number) => {

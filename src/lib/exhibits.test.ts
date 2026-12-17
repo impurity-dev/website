@@ -21,6 +21,7 @@ import { cityStructures } from '#lib/visit/city/metropolis/Structures.exhibits';
 import { placeStructures } from '#lib/visit/city/places/Structures.exhibits';
 import { laterStructures } from '#lib/visit/later/Structures.exhibits';
 import { streetStructures } from '#lib/visit/street/Structures.exhibits';
+import { describeIntegration, integration } from '#lib/test/integration';
 
 /** One list of exhibits, where its code lives and what its stories are called. */
 type Source = {
@@ -308,8 +309,8 @@ const storyLines = (text: string) =>
 		(m) => `${m[1]} ${m[2]}`
 	);
 
-describe('stories', () => {
-	it('are written for every exhibit, structure and shader', { tags: ['integration'] }, () => {
+describeIntegration('stories', () => {
+	integration('are written for every exhibit, structure and shader', () => {
 		for (const story of storyFiles()) {
 			if (process.env.WRITE_STORIES) writeFileSync(story.file, storyText(story));
 			expect(existsSync(story.file), story.file).toBe(true);
@@ -320,16 +321,11 @@ describe('stories', () => {
 	});
 });
 
-describe('structures', () => {
-	it(
-		'each is made by a call with no world round it, and makes something',
-		{ tags: ['integration'] },
-		() => {
-			expect(new Set(STRUCTURES.map((e) => e.id)).size).toBe(STRUCTURES.length);
-			for (const exhibit of STRUCTURES)
-				expect(exhibit.size?.(), exhibit.id).toBeGreaterThan(0);
-		}
-	);
+describeIntegration('structures', () => {
+	integration('each is made by a call with no world round it, and makes something', () => {
+		expect(new Set(STRUCTURES.map((e) => e.id)).size).toBe(STRUCTURES.length);
+		for (const exhibit of STRUCTURES) expect(exhibit.size?.(), exhibit.id).toBeGreaterThan(0);
+	});
 });
 
 describe('exhibits', () => {

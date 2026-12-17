@@ -3,11 +3,11 @@ import { Material } from '#lib/engine/voxels/town';
 import { BREACH } from '#lib/visit/street/alive';
 import { FLOOR, GATE, streetBlocks } from '#lib/visit/street/street';
 import { ALLEY } from '#lib/visit/street/plunge';
+import { integration } from '#lib/test/integration';
 
 describe('the alley behind the shutter', () => {
-	it(
+	integration(
 		'is a clear corridor through the gate’s body and the city beyond, floored and roofed',
-		{ tags: ['integration'] },
 		() => {
 			const blocks = streetBlocks();
 			const inside = blocks.filter(

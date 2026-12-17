@@ -58,7 +58,7 @@ A husky pre-commit hook (`.husky/pre-commit`, installed by `pnpm install`) first
 
 Vitest (`vite.config.ts`): `server` (Node) and `client` (`*.svelte.test.ts`) projects; every test
 must assert. **A unit test is short** (about 2 s at most): a sweep or long simulation is tagged
-`{ tags: ['integration'] }` in place and runs under `pnpm test:integration`, never with a long timeout.
+`integration()` (`#lib/test/integration`) and runs under `pnpm test:integration`, never with a long timeout.
 
 ## Layout of `src/lib` (`architecture.test.ts` enforces it)
 

@@ -14,6 +14,7 @@ import { Safety } from './safety';
 import { idsOf } from './directory';
 import { WORKERS } from './services/orchestrator';
 import { MACHINES } from '#lib/sims/topology';
+import { describeIntegration, integration } from '#lib/test/integration';
 
 const WORKER_IDS = MACHINES.filter((m) => WORKERS.includes(m.service)).map((m) => m.id);
 
@@ -344,9 +345,9 @@ describe('planned change', () => {
 	});
 });
 
-describe('every scenario for the apps', () => {
+describeIntegration('every scenario for the apps', () => {
 	for (const { id } of SCENARIOS.filter((s) => s.lab === 'platform'))
-		it(`${id} stays safe and the apps recover`, { tags: ['integration'] }, () => {
+		integration(`${id} stays safe and the apps recover`, () => {
 			const city = settled(3);
 			expect(play(city, id).done).toBe(true);
 			expect(city.world.network.faulty).toBe(false);
@@ -356,45 +357,39 @@ describe('every scenario for the apps', () => {
 		});
 });
 
-describe('chaos', () => {
+describeIntegration('chaos', () => {
 	// crashes, cuts, slowness, loss, releases and drains, thick and fast
 	for (const seed of Array.from({ length: 8 }, (_, i) => i + 1))
-		it(
-			`seed ${seed}: no promise breaks, and the apps converge afterwards`,
-			{ tags: ['integration'] },
-			() => {
-				const city = settled(seed);
-				const chance = seeded(seed * 977);
-				const any = <T>(items: readonly T[]) => items[Math.floor(chance() * items.length)];
-				const all = city.world.machines;
-				for (let round = 0; round < 90; round++) {
-					const roll = chance();
-					if (roll < 0.22) city.world.kill(any(chance() < 0.4 ? idsOf('control') : all));
-					else if (roll < 0.46) city.world.restart(any(all));
-					else if (roll < 0.58)
-						city.world.network.island(all.filter(() => chance() < 0.2));
-					else if (roll < 0.68) city.world.heal();
-					else if (roll < 0.74) city.world.slow(any(all), chance() < 0.7);
-					else if (roll < 0.79) {
-						city.world.network.loss = chance() * 0.2;
-						city.world.network.stretch = 1 + chance() * 2;
-					} else if (roll < 0.86)
-						city.release(any(['web', 'api']), any(['v1', 'v2', 'v3']));
-					else if (roll < 0.92) {
-						if (chance() < 0.5) city.drain(any(WORKER_IDS));
-						else city.cordon(any(WORKER_IDS), false);
-					} else city.env.load.web = 10 + chance() * 80;
-					city.run(100 + chance() * 1500);
-					safe(city);
-				}
-				city.world.repair();
-				city.env.load.web = 24;
-				for (let i = 0; i < 3; i++) {
-					for (const id of WORKER_IDS) city.cordon(id, false);
-					seconds(city, 1);
-				}
-				expect(converge(city, 150)).toBe(true);
+		integration(`seed ${seed}: no promise breaks, and the apps converge afterwards`, () => {
+			const city = settled(seed);
+			const chance = seeded(seed * 977);
+			const any = <T>(items: readonly T[]) => items[Math.floor(chance() * items.length)];
+			const all = city.world.machines;
+			for (let round = 0; round < 90; round++) {
+				const roll = chance();
+				if (roll < 0.22) city.world.kill(any(chance() < 0.4 ? idsOf('control') : all));
+				else if (roll < 0.46) city.world.restart(any(all));
+				else if (roll < 0.58) city.world.network.island(all.filter(() => chance() < 0.2));
+				else if (roll < 0.68) city.world.heal();
+				else if (roll < 0.74) city.world.slow(any(all), chance() < 0.7);
+				else if (roll < 0.79) {
+					city.world.network.loss = chance() * 0.2;
+					city.world.network.stretch = 1 + chance() * 2;
+				} else if (roll < 0.86) city.release(any(['web', 'api']), any(['v1', 'v2', 'v3']));
+				else if (roll < 0.92) {
+					if (chance() < 0.5) city.drain(any(WORKER_IDS));
+					else city.cordon(any(WORKER_IDS), false);
+				} else city.env.load.web = 10 + chance() * 80;
+				city.run(100 + chance() * 1500);
 				safe(city);
 			}
-		);
+			city.world.repair();
+			city.env.load.web = 24;
+			for (let i = 0; i < 3; i++) {
+				for (const id of WORKER_IDS) city.cordon(id, false);
+				seconds(city, 1);
+			}
+			expect(converge(city, 150)).toBe(true);
+			safe(city);
+		});
 });

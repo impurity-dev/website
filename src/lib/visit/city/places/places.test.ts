@@ -37,6 +37,7 @@ import {
 import { CONSTRUCTS, createProjectsRealm, foundryLayout, PROJECTS_THEME } from './projects';
 import { createSkillsRealm, helixLayout, podVoxels, SKILLS_THEME } from './skills';
 import { arcSlots } from './slots';
+import { integration } from '#lib/test/integration';
 
 vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
@@ -233,26 +234,20 @@ describe('PlaceRealm', () => {
 	const labels = (r: ReturnType<typeof realm>) => r.markers().map((m) => m.label);
 	const ORACLE = '/home/tyler/experience/oracle';
 
-	it(
-		'is made larger on the lattice, and everything it says of itself with it',
-		{ tags: ['integration'] },
-		() => {
-			const r = realm();
-			const pose = r.rig(0);
-			const own = layouts.experience;
-			pose.target.forEach((v, i) =>
-				expect(v).toBeCloseTo(own.overview.target[i] * PLACE_SCALE, 0)
-			);
-			const vault = r.markers().find((m) => m.path === ORACLE)!;
-			const prop = own.props.find((p) => p.path === ORACLE)!;
-			expect(vault.at).toEqual(
-				[prop.at[0], prop.top, prop.at[2]].map((v) => v * PLACE_SCALE)
-			);
-			expect(r.theme.fogDensity).toBeLessThan(EXPERIENCE_THEME.fogDensity / 2);
-			expect(r.patrol.floor).toBeCloseTo(0);
-			expect(r.ceiling).toBeCloseTo((HALL.height - 4) * PLACE_SCALE);
-		}
-	);
+	integration('is made larger on the lattice, and everything it says of itself with it', () => {
+		const r = realm();
+		const pose = r.rig(0);
+		const own = layouts.experience;
+		pose.target.forEach((v, i) =>
+			expect(v).toBeCloseTo(own.overview.target[i] * PLACE_SCALE, 0)
+		);
+		const vault = r.markers().find((m) => m.path === ORACLE)!;
+		const prop = own.props.find((p) => p.path === ORACLE)!;
+		expect(vault.at).toEqual([prop.at[0], prop.top, prop.at[2]].map((v) => v * PLACE_SCALE));
+		expect(r.theme.fogDensity).toBeLessThan(EXPERIENCE_THEME.fogDensity / 2);
+		expect(r.patrol.floor).toBeCloseTo(0);
+		expect(r.ceiling).toBeCloseTo((HALL.height - 4) * PLACE_SCALE);
+	});
 
 	it.each(Object.values(layouts).map((l) => [l.root, l] as const))(
 		'%s keeps what grows round it clear of every stand and object',
@@ -269,9 +264,8 @@ describe('PlaceRealm', () => {
 		}
 	);
 
-	it(
+	integration(
 		'takes a hidden thing’s cells away until it is turned up, and heats what is read',
-		{ tags: ['integration'] },
 		() => {
 			const r = realm();
 			const group = (path: string) =>
@@ -297,20 +291,16 @@ describe('PlaceRealm', () => {
 		expect(r.markers().length).toBeGreaterThan(0);
 	});
 
-	it(
-		'labels the vaults from the way in, and the files once inside one',
-		{ tags: ['integration'] },
-		() => {
-			const r = realm();
-			expect(labels(r)).toContain('oracle/');
-			expect(labels(r)).not.toContain('highlights.log');
-			r.focus(ORACLE);
-			expect(labels(r)).toEqual(['oracle/', 'role.txt', 'highlights.log', 'details.log']);
-			expect(r.markers()[0].state).toBe('focused');
-		}
-	);
+	integration('labels the vaults from the way in, and the files once inside one', () => {
+		const r = realm();
+		expect(labels(r)).toContain('oracle/');
+		expect(labels(r)).not.toContain('highlights.log');
+		r.focus(ORACLE);
+		expect(labels(r)).toEqual(['oracle/', 'role.txt', 'highlights.log', 'details.log']);
+		expect(r.markers()[0].state).toBe('focused');
+	});
 
-	it('walks the view over to where the shell goes', { tags: ['integration'] }, () => {
+	integration('walks the view over to where the shell goes', () => {
 		const r = realm();
 		const before = r.rig(0).target;
 		r.focus('/home/tyler/experience/liberty-mutual-2018');
@@ -318,35 +308,27 @@ describe('PlaceRealm', () => {
 		expect(r.rig(0).target[0]).toBeGreaterThan(before[0] + 20);
 	});
 
-	it(
-		'keeps hidden things out of the world until they are turned up',
-		{ tags: ['integration'] },
-		() => {
-			const r = realm();
-			expect(labels(r)).not.toContain('.note');
-			r.ping(['/home/tyler/experience/.note']);
-			wait(r, PING_SECONDS + 1);
-			// found once, it stays found
-			expect(labels(r)).toContain('.note');
-		}
-	);
+	integration('keeps hidden things out of the world until they are turned up', () => {
+		const r = realm();
+		expect(labels(r)).not.toContain('.note');
+		r.ping(['/home/tyler/experience/.note']);
+		wait(r, PING_SECONDS + 1);
+		// found once, it stays found
+		expect(labels(r)).toContain('.note');
+	});
 
-	it(
-		'lights what is pinged for a while, and ignores what belongs elsewhere',
-		{ tags: ['integration'] },
-		() => {
-			const r = realm();
-			r.focus(ORACLE);
-			const far = '/home/tyler/experience/liberty-mutual/highlights.log';
-			r.ping([far, '/home/tyler/skills/languages.txt']);
-			expect(r.markers().find((m) => m.path === far)?.state).toBe('pinged');
-			expect(r.markers().some((m) => m.path.startsWith('/home/tyler/skills'))).toBe(false);
-			wait(r, PING_SECONDS + 1);
-			expect(r.markers().some((m) => m.path === far)).toBe(false);
-		}
-	);
+	integration('lights what is pinged for a while, and ignores what belongs elsewhere', () => {
+		const r = realm();
+		r.focus(ORACLE);
+		const far = '/home/tyler/experience/liberty-mutual/highlights.log';
+		r.ping([far, '/home/tyler/skills/languages.txt']);
+		expect(r.markers().find((m) => m.path === far)?.state).toBe('pinged');
+		expect(r.markers().some((m) => m.path.startsWith('/home/tyler/skills'))).toBe(false);
+		wait(r, PING_SECONDS + 1);
+		expect(r.markers().some((m) => m.path === far)).toBe(false);
+	});
 
-	it('hides everything when it is not the place you are in', { tags: ['integration'] }, () => {
+	integration('hides everything when it is not the place you are in', () => {
 		const r = realm();
 		vi.mocked(setThinInstanceCount).mockClear();
 		r.setActive(false);
@@ -432,38 +414,30 @@ describe('on your own feet in a place', () => {
 		}
 	});
 
-	it(
-		'can find what is named, light it when faced, and offer it when looked at',
-		{ tags: ['integration'] },
-		() => {
-			const r = createExperienceRealm(
-				createFakeScene(),
-				new ShaderManager(),
-				seededRandom(3)
+	integration('can find what is named, light it when faced, and offer it when looked at', () => {
+		const r = createExperienceRealm(createFakeScene(), new ShaderManager(), seededRandom(3));
+		r.setActive(true);
+		expect(r.firstPerson).toBe(true);
+		expect(r.locate('/home/tyler/experience/oracle')).toBeDefined();
+		expect(r.locate('/home/tyler/experience/.note')).toBeUndefined();
+		expect(r.locate('/home/tyler/skills')).toBeUndefined();
+		const sight = r.sights().find((s) => s.key === '/home/tyler/experience/oracle')!;
+		expect(sight.command).toBe('cd /home/tyler/experience/oracle');
+		expect(sight.at).toEqual(r.locate('/home/tyler/experience/oracle'));
+		const heat = () => {
+			const table = vi
+				.mocked(updateStorageBuffer)
+				.mock.calls.at(-1)![2] as unknown as Float32Array;
+			const n = archiveLayout(seededRandom(3)).props.findIndex(
+				(p) => p.path === '/home/tyler/experience/oracle'
 			);
-			r.setActive(true);
-			expect(r.firstPerson).toBe(true);
-			expect(r.locate('/home/tyler/experience/oracle')).toBeDefined();
-			expect(r.locate('/home/tyler/experience/.note')).toBeUndefined();
-			expect(r.locate('/home/tyler/skills')).toBeUndefined();
-			const sight = r.sights().find((s) => s.key === '/home/tyler/experience/oracle')!;
-			expect(sight.command).toBe('cd /home/tyler/experience/oracle');
-			expect(sight.at).toEqual(r.locate('/home/tyler/experience/oracle'));
-			const heat = () => {
-				const table = vi
-					.mocked(updateStorageBuffer)
-					.mock.calls.at(-1)![2] as unknown as Float32Array;
-				const n = archiveLayout(seededRandom(3)).props.findIndex(
-					(p) => p.path === '/home/tyler/experience/oracle'
-				);
-				return table[(n + 1) * 4];
-			};
-			r.regard('/home/tyler/experience/oracle', 1);
-			for (let t = 0; t < 2; t += 0.1) r.update(0.1);
-			expect(heat()).toBeGreaterThan(0.6);
-			r.regard(undefined, 0);
-			for (let t = 0; t < 2; t += 0.1) r.update(0.1);
-			expect(heat()).toBeLessThan(0.1);
-		}
-	);
+			return table[(n + 1) * 4];
+		};
+		r.regard('/home/tyler/experience/oracle', 1);
+		for (let t = 0; t < 2; t += 0.1) r.update(0.1);
+		expect(heat()).toBeGreaterThan(0.6);
+		r.regard(undefined, 0);
+		for (let t = 0; t < 2; t += 0.1) r.update(0.1);
+		expect(heat()).toBeLessThan(0.1);
+	});
 });

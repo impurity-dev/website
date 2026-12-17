@@ -32,6 +32,7 @@ import { PACK } from './pack';
 import { SPECTACLES } from '#lib/visit/street/fx/spectacle';
 import { standAt } from '#lib/visit/street/buildings/stands';
 import { Settings } from '#lib/core/settings';
+import { describeIntegration, integration } from '#lib/test/integration';
 
 // the street's cubes are built once and shared: that cost is not a test's
 beforeAll(async () => {
@@ -43,9 +44,8 @@ beforeAll(async () => {
 });
 
 describe('the street as it is drawn', () => {
-	it(
+	integration(
 		'is a district the city can be handed: its skins, its ward, where its air is',
-		{ tags: ['integration'] },
 		async () => {
 			const street: District = await StreetSet.create({
 				scene: createFakeScene() as never,
@@ -401,10 +401,9 @@ describe('the crowd, as it is drawn', () => {
 	});
 });
 
-describe('riding in through the tunnel', () => {
-	it(
+describeIntegration('riding in through the tunnel', () => {
+	integration(
 		'goes dark, the lamps flashing by, and is lit again once out at the platform',
-		{ tags: ['integration'] },
 		async () => {
 			const street = await StreetSet.create({
 				scene: createFakeScene() as never,
@@ -429,10 +428,9 @@ describe('riding in through the tunnel', () => {
 	);
 });
 
-describe('the signs from the train', () => {
-	it(
+describeIntegration('the signs from the train', () => {
+	integration(
 		'shows the screen over your door while you ride, and the street only once you are over it',
-		{ tags: ['integration'] },
 		async () => {
 			const street = await StreetSet.create({
 				scene: createFakeScene() as never,

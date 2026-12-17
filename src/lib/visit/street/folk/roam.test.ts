@@ -9,6 +9,7 @@ import { Material } from '#lib/engine/voxels/town';
 import { seededRandom } from '#lib/test/random';
 import { Kind } from '#lib/engine/voxels/lattice';
 import { STATIONS } from '#lib/visit/later/approach';
+import { describeIntegration, integration } from '#lib/test/integration';
 
 /** The street, wandered: `hear` types a line and says what it did (nothing: not the street's). */
 const out = () => {
@@ -195,10 +196,9 @@ describe('what there is out on the water', () => {
 	});
 });
 
-describe('where you arrive', () => {
-	it(
+describeIntegration('where you arrive', () => {
+	integration(
 		'is the road at the shut end of the street: no platform, the road under your feet',
-		{ tags: ['integration'] },
 		() => {
 			const [x, y, z] = standAt('mouth').position;
 			const road = streetBlocks()

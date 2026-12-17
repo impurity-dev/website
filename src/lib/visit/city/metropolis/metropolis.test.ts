@@ -26,6 +26,7 @@ import { allPodCells } from './pods';
 import { portalCells } from './portals';
 import { TOWNS, townPoints } from '#lib/visit/city/metropolis/wards/towns';
 import { createAvatar } from './avatar';
+import { describeIntegration, integration } from '#lib/test/integration';
 
 vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
@@ -85,9 +86,8 @@ describe('the tower', () => {
 });
 
 describe('the country round the city', () => {
-	it(
+	integration(
 		'is always the same, stands all round and never inside the city, within a budget',
-		{ tags: ['integration'] },
 		() => {
 			const wild = wildCells();
 			expect(wildCells().length).toBe(wild.length);
@@ -100,20 +100,16 @@ describe('the country round the city', () => {
 		}
 	);
 
-	it(
-		'has colossi that dwarf the wards, and a near haze close round the city',
-		{ tags: ['integration'] },
-		() => {
-			const giants = colossiCells();
-			expect(colossiCells().length).toBe(giants.length);
-			expect(giants.length).toBeLessThan(700_000);
-			expect(giants.filter((c) => c.at[1] > 600).length).toBeGreaterThan(0);
-			expect(giants.filter((c) => outsideCity(c.at[0], c.at[2]) < 20)).toEqual([]);
-			const near = nearCells();
-			expect(near.length).toBeGreaterThan(5_000);
-			expect(near.filter((c) => outsideCity(c.at[0], c.at[2]) < 40 - 90)).toEqual([]);
-		}
-	);
+	integration('has colossi that dwarf the wards, and a near haze close round the city', () => {
+		const giants = colossiCells();
+		expect(colossiCells().length).toBe(giants.length);
+		expect(giants.length).toBeLessThan(700_000);
+		expect(giants.filter((c) => c.at[1] > 600).length).toBeGreaterThan(0);
+		expect(giants.filter((c) => outsideCity(c.at[0], c.at[2]) < 20)).toEqual([]);
+		const near = nearCells();
+		expect(near.length).toBeGreaterThan(5_000);
+		expect(near.filter((c) => outsideCity(c.at[0], c.at[2]) < 40 - 90)).toEqual([]);
+	});
 
 	it('has a ceiling of adrift masses, high above the spires, within a budget, and never over the city’s own streets', () => {
 		const clouds = cloudCells();
@@ -130,33 +126,29 @@ describe('the country round the city', () => {
 	});
 });
 
-describe('where the visitor stands', () => {
-	it(
-		'has nothing in the eyes at any landmark that can be walked to',
-		{ tags: ['integration'] },
-		() => {
-			const cells = [
-				...latticeCells(),
-				...wildCells(),
-				...nearCells(),
-				...colossiCells(),
-				...portalCells(),
-				...allPodCells()
-			].filter((c) => c.kind !== Kind.Tendril);
-			const near: string[] = [];
-			for (const spot of LANDMARKS.filter(onFoot)) {
-				const [x, y, z] = spot.at;
-				if (
-					cells.some(
-						(c) => Math.hypot(c.at[0] - x, c.at[1] - y - EYE_HEIGHT, c.at[2] - z) < 3
-					)
+describeIntegration('where the visitor stands', () => {
+	integration('has nothing in the eyes at any landmark that can be walked to', () => {
+		const cells = [
+			...latticeCells(),
+			...wildCells(),
+			...nearCells(),
+			...colossiCells(),
+			...portalCells(),
+			...allPodCells()
+		].filter((c) => c.kind !== Kind.Tendril);
+		const near: string[] = [];
+		for (const spot of LANDMARKS.filter(onFoot)) {
+			const [x, y, z] = spot.at;
+			if (
+				cells.some(
+					(c) => Math.hypot(c.at[0] - x, c.at[1] - y - EYE_HEIGHT, c.at[2] - z) < 3
 				)
-					near.push(spot.id);
-			}
-			expect(near).toEqual([]);
-			// well over a million cells against every landmark: slow on a busy machine
+			)
+				near.push(spot.id);
 		}
-	);
+		expect(near).toEqual([]);
+		// well over a million cells against every landmark: slow on a busy machine
+	});
 });
 
 describe('the wards drawn', () => {
@@ -176,9 +168,8 @@ describe('the wards drawn', () => {
 
 describe('the city drawn', () => {
 	// every cell of every street against every pod and door: slow beside the rest of the suite
-	it(
+	integration(
 		'carries every street over the water at the height of its kind, and clear of the pods and doors',
-		{ tags: ['integration'] },
 		() => {
 			const kinds = new Set<number>();
 			const near = (a: number[], b: number[], r: number) =>
@@ -438,32 +429,27 @@ describe('moving about the city by command', () => {
 		expect(engine.bridgeCut).toBe(false);
 	});
 
-	it(
-		'cordons, moves slots and reports what the control plane has decided',
-		{ tags: ['integration'] },
-		() => {
-			const { commands, engine } = setup();
-			for (let i = 0; i < 40; i++) engine.step(0.1);
-			for (let i = 0; i < 400; i++) engine.step(0.1);
-			expect(commands.ask('city.cordon', { machine: 'platform-a', on: true })).toMatchObject({
-				ok: true
-			});
-			expect(commands.ask('city.cordon', { machine: 'ledger-0a', on: true })).toMatchObject({
-				ok: false
-			});
-			expect(commands.ask('city.rebalance', { slot: 0, to: 1 })).toMatchObject({ ok: true });
-			for (let i = 0; i < 200; i++) engine.step(0.1);
-			expect(commands.ask('city.report', { what: 'slots' })!.lines.join('\n')).toMatch(
-				/shard 1: slots .*0/
-			);
-			expect(commands.ask('city.report', { what: 'jobs' })!.lines.length).toBeGreaterThan(0);
-			expect(engine.city.isCordoned('platform-a')).toBe(true);
-		}
-	);
+	integration('cordons, moves slots and reports what the control plane has decided', () => {
+		const { commands, engine } = setup();
+		for (let i = 0; i < 40; i++) engine.step(0.1);
+		for (let i = 0; i < 400; i++) engine.step(0.1);
+		expect(commands.ask('city.cordon', { machine: 'platform-a', on: true })).toMatchObject({
+			ok: true
+		});
+		expect(commands.ask('city.cordon', { machine: 'ledger-0a', on: true })).toMatchObject({
+			ok: false
+		});
+		expect(commands.ask('city.rebalance', { slot: 0, to: 1 })).toMatchObject({ ok: true });
+		for (let i = 0; i < 200; i++) engine.step(0.1);
+		expect(commands.ask('city.report', { what: 'slots' })!.lines.join('\n')).toMatch(
+			/shard 1: slots .*0/
+		);
+		expect(commands.ask('city.report', { what: 'jobs' })!.lines.length).toBeGreaterThan(0);
+		expect(engine.city.isCordoned('platform-a')).toBe(true);
+	});
 
-	it(
+	integration(
 		'says what every machine is doing, what the log holds, and follows a request hop by hop',
-		{ tags: ['integration'] },
 		() => {
 			const { commands, engine } = setup();
 			for (let i = 0; i < 600; i++) engine.step(0.1);

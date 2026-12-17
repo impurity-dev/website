@@ -7,6 +7,7 @@ import { J, personFigure, type Look } from '#lib/engine/voxels/person';
 import { gestureAt, personStance, STRIDE } from './folk';
 import { gridOf, HALF, PAVED, streetBlocks } from '#lib/visit/street/street';
 import { STREET_WAY } from '#lib/visit/street/buildings/stands';
+import { integration } from '#lib/test/integration';
 
 const STEP = 0.05;
 
@@ -132,7 +133,7 @@ describe('the crowd', () => {
 		expect(nearest).toBeGreaterThan(4.6);
 	});
 
-	it('walks through nothing that is built', { tags: ['integration'] }, () => {
+	integration('walks through nothing that is built', () => {
 		const solid = new Map<string, Block[]>();
 		for (const b of streetBlocks()) {
 			if (

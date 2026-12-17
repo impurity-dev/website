@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { TerminalManager, type Terminal } from '#lib/kit/shell/terminal';
 import { createSimCommands, simWords } from './platform-commands';
 import { LabSession } from '#lib/sims/viz';
+import { integration } from '#lib/test/integration';
 
 const setup = () => {
 	const session = new LabSession(7);
@@ -49,7 +50,7 @@ describe('operating the apps from the shell', () => {
 		expect(await run(`describe ${name}`)).toContain('1 restarts');
 	});
 
-	it('scales, releases, drains and reports', { tags: ['integration'] }, async () => {
+	integration('scales, releases, drains and reports', async () => {
 		const { session, run } = setup();
 		await run('scale jobs 4');
 		await run('deploy api');

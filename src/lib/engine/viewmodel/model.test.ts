@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { armVoxels, legVoxels, SHIN, THIGH, type ArmVoxel } from './model';
+import { integration } from '#lib/test/integration';
 
 const left = armVoxels('left');
 const right = armVoxels('right');
@@ -39,21 +40,17 @@ describe('the arms as voxels', () => {
 		expect(lowest(4, 7)).toBeLessThan(lowest(-7, -4));
 	});
 
-	it(
-		'knows how far along the arm each voxel is, elbow to fingertips',
-		{ tags: ['integration'] },
-		() => {
-			for (const { forearm, hand } of [left, right]) {
-				for (const { along } of [...forearm, ...hand]) {
-					expect(along).toBeGreaterThanOrEqual(0);
-					expect(along).toBeLessThanOrEqual(1);
-				}
-				expect(mean(forearm, (v) => v.along)).toBeLessThan(mean(hand, (v) => v.along));
+	integration('knows how far along the arm each voxel is, elbow to fingertips', () => {
+		for (const { forearm, hand } of [left, right]) {
+			for (const { along } of [...forearm, ...hand]) {
+				expect(along).toBeGreaterThanOrEqual(0);
+				expect(along).toBeLessThanOrEqual(1);
 			}
-			const near = left.forearm.filter(({ at }) => at[2] < -45);
-			expect(Math.max(...near.map((v) => v.along))).toBeLessThan(0.15);
+			expect(mean(forearm, (v) => v.along)).toBeLessThan(mean(hand, (v) => v.along));
 		}
-	);
+		const near = left.forearm.filter(({ at }) => at[2] < -45);
+		expect(Math.max(...near.map((v) => v.along))).toBeLessThan(0.15);
+	});
 
 	it('builds the legs hip to toe, each part down its bone, the left the right mirrored', () => {
 		const [l, r] = [legVoxels('left'), legVoxels('right')];

@@ -3,6 +3,7 @@ import { Material } from '#lib/engine/voxels/town';
 import { CAUSEWAY, HARBOUR } from '#lib/visit/later';
 import { landmark, LINKS } from './nav';
 import { onQuay, QUAY, QUAY_FRAME, quayBlocks, quayCubes, ROWS } from './quay';
+import { integration } from '#lib/test/integration';
 
 const blocks = quayBlocks();
 const world = blocks.map((b) => QUAY_FRAME.at(b.at));
@@ -52,9 +53,8 @@ describe('the harbour, a quay in the street’s voxel look', () => {
 		expect(Math.max(...world.map((p) => p[1]))).toBeLessThan(80);
 	});
 
-	it(
+	integration(
 		'keeps the way in clear: the causeway’s end, the stand, and the walk on to the Edge',
-		{ tags: ['integration'] },
 		() => {
 			const plaza = landmark('plaza:harbour').at;
 			expect(crowds(plaza, 8)).toBe(false);

@@ -40,17 +40,9 @@ export default defineConfig(({ mode }) => ({
 	},
 	test: {
 		expect: { requireAssertions: true },
-		// A unit test is short. One that sweeps whole maps, many seeds or minutes of a simulated
-		// city is tagged `integration` (`{ tags: ['integration'] }`) and runs under
-		// `pnpm test:integration`, not `pnpm test` (docs/features/testing.md).
-		tags: [
-			{
-				name: 'integration',
-				description:
-					'Sweeps or long simulations: out of `pnpm test`, in `pnpm test:integration`',
-				timeout: 120_000
-			}
-		],
+		// A unit test is short. A sweep or minutes of a simulated city is registered with
+		// `integration()` (`#lib/test/integration`) and only exists under `pnpm test:integration`
+		// (`INTEGRATION=1`), so `pnpm test` never reports it skipped (docs/features/testing.md).
 		clearMocks: true,
 		unstubGlobals: true,
 		unstubEnvs: true,
@@ -73,7 +65,11 @@ export default defineConfig(({ mode }) => ({
 					// the first test of a file may be the one that loads the world's code
 					hookTimeout: 30_000,
 					include: ['src/**/*.{test,spec}.{js,ts}'],
-					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
+					exclude: [
+						'src/**/*.svelte.{test,spec}.{js,ts}',
+						// files that are only sweeps: not loaded by `pnpm test`
+						...(process.env.INTEGRATION === '1' ? [] : ['src/**/*.integration.test.ts'])
+					]
 				}
 			}
 		]

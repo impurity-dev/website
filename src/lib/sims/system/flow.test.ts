@@ -11,6 +11,7 @@ import { Network } from './network';
 import { seeded } from './random';
 import { SCENARIOS, ScenarioRun } from './scenarios';
 import type { Pump } from './services/pump';
+import { describeIntegration, integration } from '#lib/test/integration';
 
 const quiesce = (city: City, ms = 40_000) => {
 	city.workload.rate = 0;
@@ -35,26 +36,22 @@ const problems = (city: City) => [
 ];
 
 describe('a healthy flow', () => {
-	it(
-		'carries each write to the log, the graph and the other region, in time',
-		{ tags: ['integration'] },
-		() => {
-			const city = new City(4);
-			city.run(25_000);
-			const done = city.env.journeys.recent.filter((j) => j.mirror !== undefined);
-			expect(done.length).toBeGreaterThan(100);
-			for (const j of done) {
-				expect(j.acked!).toBeGreaterThanOrEqual(j.born);
-				expect(j.logged!).toBeGreaterThanOrEqual(j.acked!);
-				expect(j.graph!).toBeGreaterThanOrEqual(j.logged!);
-			}
-			const slow = done.filter((j) => j.graph! - j.born > 1500);
-			expect(slow.length / done.length).toBeLessThan(0.02);
-			expect(city.alerts).toEqual([]);
-			quiesce(city);
-			expect(problems(city)).toEqual([]);
+	integration('carries each write to the log, the graph and the other region, in time', () => {
+		const city = new City(4);
+		city.run(25_000);
+		const done = city.env.journeys.recent.filter((j) => j.mirror !== undefined);
+		expect(done.length).toBeGreaterThan(100);
+		for (const j of done) {
+			expect(j.acked!).toBeGreaterThanOrEqual(j.born);
+			expect(j.logged!).toBeGreaterThanOrEqual(j.acked!);
+			expect(j.graph!).toBeGreaterThanOrEqual(j.logged!);
 		}
-	);
+		const slow = done.filter((j) => j.graph! - j.born > 1500);
+		expect(slow.length / done.length).toBeLessThan(0.02);
+		expect(city.alerts).toEqual([]);
+		quiesce(city);
+		expect(problems(city)).toEqual([]);
+	});
 
 	it('holds the promises about drained stores while it runs', () => {
 		const city = new City(5);
@@ -83,9 +80,8 @@ describe('consumers', () => {
 		for (const id of city.of('graph')) expect(city.derived(id)!.doubled).toBe(0);
 	});
 
-	it(
+	integration(
 		'set aside what they cannot parse, keep going, and read it again once fixed',
-		{ tags: ['integration'] },
 		() => {
 			const city = new City(7);
 			city.workload.poison = 0.1;
@@ -209,9 +205,9 @@ describe('the network’s dials', () => {
 	});
 });
 
-describe('every scenario for the data', () => {
+describeIntegration('every scenario for the data', () => {
 	for (const scenario of SCENARIOS.filter((s) => s.lab === 'pipeline'))
-		it(`${scenario.id} ends safe, drained and converged`, { tags: ['integration'] }, () => {
+		integration(`${scenario.id} ends safe, drained and converged`, () => {
 			const city = new City(3);
 			city.run(15_000);
 			const playing = new ScenarioRun(scenario, city);
@@ -230,11 +226,10 @@ describe('every scenario for the data', () => {
 		});
 });
 
-describe('chaos', () => {
+describeIntegration('chaos', () => {
 	for (const seed of Array.from({ length: 8 }, (_, i) => i + 1))
-		it(
+		integration(
 			`seed ${seed}: nothing acknowledged is lost or applied twice, and the stores agree afterwards`,
-			{ tags: ['integration'] },
 			() => {
 				const city = new City(seed * 17);
 				const chance = seeded(seed * 313);

@@ -3,6 +3,7 @@ import { Material } from '#lib/engine/voxels/town';
 import { lightOf, marksAt, NEAREST_TOWER } from './marks';
 import { LOOK_AT } from '#lib/visit/street/buildings/stands';
 import { ARCADE, DOME, SIGNS, streetBlocks } from '#lib/visit/street/street';
+import { integration } from '#lib/test/integration';
 
 const sign = (id: string) => SIGNS.find((s) => s.id === id)!;
 
@@ -61,19 +62,15 @@ describe('what the opening does to the street', () => {
 		}
 	});
 
-	it(
-		'builds a camera over the arcade’s doors with a lens each way',
-		{ tags: ['integration'] },
-		() => {
-			const blocks = streetBlocks();
-			const away = blocks.filter((b) => b.material === Material.LensAway);
-			const toward = blocks.filter((b) => b.material === Material.LensToward);
-			expect(away.length).toBeGreaterThan(0);
-			expect(toward.length).toBe(away.length);
-			// the lens that turns to you faces down the street; the other across it
-			for (const b of toward) expect(b.at[2]).toBeLessThan(DOME.s);
-			for (const b of away) expect(b.at[0]).toBeLessThan(DOME.u);
-			expect(DOME.y).toBeGreaterThan(ARCADE.door.high);
-		}
-	);
+	integration('builds a camera over the arcade’s doors with a lens each way', () => {
+		const blocks = streetBlocks();
+		const away = blocks.filter((b) => b.material === Material.LensAway);
+		const toward = blocks.filter((b) => b.material === Material.LensToward);
+		expect(away.length).toBeGreaterThan(0);
+		expect(toward.length).toBe(away.length);
+		// the lens that turns to you faces down the street; the other across it
+		for (const b of toward) expect(b.at[2]).toBeLessThan(DOME.s);
+		for (const b of away) expect(b.at[0]).toBeLessThan(DOME.u);
+		expect(DOME.y).toBeGreaterThan(ARCADE.door.high);
+	});
 });

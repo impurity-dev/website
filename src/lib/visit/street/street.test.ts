@@ -61,6 +61,7 @@ import { FIXED_LIGHTS, lightsAt, strengthAt, trainLights } from '#lib/visit/stre
 import { TRAIN_FLOOR } from '#lib/visit/street/ways/train';
 import { neonState } from '#lib/visit/street/signage/neon';
 import { seededRandom } from '#lib/test/random';
+import { integration } from '#lib/test/integration';
 
 const blocks = streetBlocks();
 /** A cube's place in the world. */
@@ -130,9 +131,8 @@ describe('the street', () => {
 		expect(new Set(styles.map((s) => s.window)).size).toBeGreaterThan(1);
 	});
 
-	it(
+	integration(
 		'has solid fronts: every slot of every building’s front is filled, windows and all',
-		{ tags: ['integration'] },
 		() => {
 			const key = (side: number, y: number, s: number) =>
 				`${side}:${Math.round(y / FINE)}:${Math.round(s / FINE)}`;
@@ -159,9 +159,8 @@ describe('the street', () => {
 		}
 	);
 
-	it(
+	integration(
 		'has windows, most dark and some lit warm or cool, and things on the walls and roofs',
-		{ tags: ['integration'] },
 		() => {
 			const lit = made(Material.Warm).length + made(Material.Cool).length;
 			expect(lit).toBeGreaterThan(2000);
@@ -200,9 +199,8 @@ describe('the street', () => {
 		expect(blocks.some((b) => b.at[2] > LENGTH + 33 && b.at[1] > 100)).toBe(true);
 	});
 
-	it(
+	integration(
 		'leaves the way clear: nothing in the eyes from the door to the shut end, and the door open',
-		{ tags: ['integration'] },
 		() => {
 			// tentacles, the portal and the lash are hidden until the turn and the fall
 			const hidden: number[] = [
@@ -287,9 +285,8 @@ describe('the street', () => {
 		expect(vertex).toContain(`1.0 / ${BLOCK_FILL}`);
 	});
 
-	it(
+	integration(
 		'is closed in: from every stand, wherever you look level or a little up, a wall is near',
-		{ tags: ['integration'] },
 		() => {
 			// what stands where, in cells of the coarse grid of the street's own frame
 			const key = (u: number, y: number, s: number) =>
@@ -474,9 +471,8 @@ describe('the espresso bar', () => {
 		expect(strays).toEqual([]);
 	});
 
-	it(
+	integration(
 		'is closed at the back, the sides and overhead: no way to see into the building',
-		{ tags: ['integration'] },
 		() => {
 			const filled = new Set(blocks.map((b) => b.at.join()));
 			const there = (d: number, y: number, s: number) =>

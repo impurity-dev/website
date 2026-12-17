@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { City } from './city';
 import { Vitals, STUCK } from './vitals';
+import { integration } from '#lib/test/integration';
 
 const cacheOf = (city: City) => city.of('cache')[0];
 
@@ -33,9 +34,8 @@ describe('the signs the city shows', () => {
 		expect(signs.hotKey(cacheOf(city))).toBe(0);
 	});
 
-	it(
+	integration(
 		'keep the partitions flowing while the city is well, and stuck when no pump holds a lease',
-		{ tags: ['integration'] },
 		() => {
 			const city = new City(7);
 			const signs = new Vitals(city);

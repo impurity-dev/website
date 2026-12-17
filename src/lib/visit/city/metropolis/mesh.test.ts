@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { hops, LANDMARKS, LINKS, mesh, route } from './nav';
+import { integration } from '#lib/test/integration';
 
 describe('the city’s mesh', () => {
 	// the mesh is built once and shared: its cost is not a test's
@@ -7,18 +8,14 @@ describe('the city’s mesh', () => {
 		mesh();
 	});
 
-	it(
-		'has a hop each way for every link, between landmarks that exist',
-		{ tags: ['integration'] },
-		() => {
-			const ids = new Set(LANDMARKS.map((l) => l.id));
-			for (const link of LINKS()) {
-				expect(ids.has(link.from) && ids.has(link.to)).toBe(true);
-				expect(mesh().hop(link.from, link.to)).toBeDefined();
-				expect(mesh().hop(link.to, link.from)).toBeDefined();
-			}
+	integration('has a hop each way for every link, between landmarks that exist', () => {
+		const ids = new Set(LANDMARKS.map((l) => l.id));
+		for (const link of LINKS()) {
+			expect(ids.has(link.from) && ids.has(link.to)).toBe(true);
+			expect(mesh().hop(link.from, link.to)).toBeDefined();
+			expect(mesh().hop(link.to, link.from)).toBeDefined();
 		}
-	);
+	});
 
 	it('joins each hop’s ends: a way’s legs are one unbroken line', () => {
 		for (const id of mesh().waypoints)

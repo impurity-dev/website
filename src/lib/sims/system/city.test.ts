@@ -3,6 +3,7 @@ import { disagreements, ledgerFacts, lostAcks, lostAdds, lostCounts } from './au
 import { City } from './city';
 import { seeded } from './random';
 import { Ledger } from './services/ledger';
+import { describeIntegration, integration } from '#lib/test/integration';
 
 /** Stop the clients, undo every fault, and give everything time to catch up. */
 const quiesce = (city: City, ms = 40_000) => {
@@ -32,9 +33,8 @@ const problems = (city: City) => [
 ];
 
 describe('a healthy city', () => {
-	it(
+	integration(
 		'serves everyone, turns nothing away, raises no alert, and every copy agrees',
-		{ tags: ['integration'] },
 		() => {
 			const city = new City(3);
 			city.run(60_000);
@@ -140,10 +140,9 @@ describe('the other region', () => {
 	});
 });
 
-describe('too much work', () => {
-	it(
+describeIntegration('too much work', () => {
+	integration(
 		'turns away the least important work first and keeps the most important flowing',
-		{ tags: ['integration'] },
 		() => {
 			const city = new City(10);
 			city.run(10_000);
@@ -236,8 +235,8 @@ describe('writes at the same time from different places', () => {
 	});
 });
 
-describe('random faults', () => {
-	it('never break a promise, whatever the seed', { tags: ['integration'] }, () => {
+describeIntegration('random faults', () => {
+	integration('never break a promise, whatever the seed', () => {
 		for (let seed = 1; seed <= 12; seed++) {
 			const city = new City(seed * 31);
 			const chance = seeded(seed * 977);

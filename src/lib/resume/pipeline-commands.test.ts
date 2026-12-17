@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { TerminalManager, type Terminal } from '#lib/kit/shell/terminal';
 import { createPipelineCommands, pipelineWords } from './pipeline-commands';
 import { latestJourney, LabSession, slowestJourney, stagesOf } from '#lib/sims/viz';
+import { integration } from '#lib/test/integration';
 
 const setup = () => {
 	const session = new LabSession(7);
@@ -32,7 +33,7 @@ describe('operating the pipeline from the shell', () => {
 			expect(await run(`describe ${id}`)).toContain(id);
 	});
 
-	it('breaks things and reports what happened', { tags: ['integration'] }, async () => {
+	integration('breaks things and reports what happened', async () => {
 		const { session, run, reveal } = setup();
 		await run('kill log-a');
 		expect(reveal).toHaveBeenCalled();
@@ -50,29 +51,25 @@ describe('operating the pipeline from the shell', () => {
 		expect(await run('diff')).toContain('hold');
 	});
 
-	it(
-		'turns the dials, and recovers with replay, rebuild and repair',
-		{ tags: ['integration'] },
-		async () => {
-			const { session, run } = setup();
-			for (const line of ['loss 10', 'duplicate 20', 'latency 200', 'rate 40', 'poison 10'])
-				await run(line);
-			const { city } = session;
-			const net = city.world.network;
-			expect([net.loss, net.duplication, net.delay, city.workload.rate]).toEqual([
-				0.1, 0.2, 200, 40
-			]);
-			session.advance(20_000);
-			expect(await run('replay')).toMatch(/replayed [1-9]\d* dead-lettered/);
-			expect(await run('rebuild')).toContain('rebuilt');
-			await run('safeguard idempotency off');
-			expect(city.env.safeguards.idempotency).toBe(false);
-			await run('repair');
-			expect(city.env.safeguards.idempotency).toBe(true);
-			expect(net.loss).toBe(0);
-			expect(city.workload.poison).toBe(0);
-		}
-	);
+	integration('turns the dials, and recovers with replay, rebuild and repair', async () => {
+		const { session, run } = setup();
+		for (const line of ['loss 10', 'duplicate 20', 'latency 200', 'rate 40', 'poison 10'])
+			await run(line);
+		const { city } = session;
+		const net = city.world.network;
+		expect([net.loss, net.duplication, net.delay, city.workload.rate]).toEqual([
+			0.1, 0.2, 200, 40
+		]);
+		session.advance(20_000);
+		expect(await run('replay')).toMatch(/replayed [1-9]\d* dead-lettered/);
+		expect(await run('rebuild')).toContain('rebuilt');
+		await run('safeguard idempotency off');
+		expect(city.env.safeguards.idempotency).toBe(false);
+		await run('repair');
+		expect(city.env.safeguards.idempotency).toBe(true);
+		expect(net.loss).toBe(0);
+		expect(city.workload.poison).toBe(0);
+	});
 
 	it('follows a write through every hop and shows a blast radius', async () => {
 		const { session, run } = setup();

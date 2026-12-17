@@ -5,6 +5,7 @@ import { CLIMB_FOOT, RUNS } from '#lib/visit/street/ways/chase';
 import { ARCHES, inPassage, PASSAGES, QUARTER, SHOTENGAI } from './quarter';
 import { EYES } from '#lib/visit/street/buildings/stands';
 import { BUILDINGS, FLOOR, HALF, RAIL, STREET_FEET, streetBlocks } from './street';
+import { integration } from '#lib/test/integration';
 
 const blocks = streetBlocks();
 const key = (u: number, y: number, s: number) =>
@@ -22,9 +23,8 @@ const inQuarter = (u: number, s: number) =>
 	u > QUARTER.u0 && u < QUARTER.u1 && s > QUARTER.s0 && s < QUARTER.s1;
 
 describe('the quarter behind the street', () => {
-	it(
+	integration(
 		'is reached through the left-hand row’s ground floors: open, lined, and only there',
-		{ tags: ['integration'] },
 		() => {
 			// nothing of a building in a way through, but its lining at its sides and over it
 			// (the great mouth gapes far below all of it)

@@ -4,22 +4,19 @@ import type { Message } from './messages';
 import { Agent } from './services/agent';
 import { Control } from './services/control';
 import { ORCH } from './services/orchestrator';
+import { describeIntegration, integration } from '#lib/test/integration';
 
 const view = (city: City) => city.controlView()!.orchestrator;
 const brokenOf = (city: City) => [...city.env.safety.broken].map(([k, v]) => `${k}: ${v}`);
 
 describe('node agents and the node lifecycle controller', () => {
-	it(
-		'keep every machine Ready in a healthy city, and raise no alert',
-		{ tags: ['integration'] },
-		() => {
-			const city = new City(3);
-			city.run(60_000);
-			expect([...view(city).nodes].filter(([, n]) => !n.ready || n.cordoned)).toEqual([]);
-			expect(city.alerts).toEqual([]);
-			expect(brokenOf(city)).toEqual([]);
-		}
-	);
+	integration('keep every machine Ready in a healthy city, and raise no alert', () => {
+		const city = new City(3);
+		city.run(60_000);
+		expect([...view(city).nodes].filter(([, n]) => !n.ready || n.cordoned)).toEqual([]);
+		expect(city.alerts).toEqual([]);
+		expect(brokenOf(city)).toEqual([]);
+	});
 
 	it('mark a silent machine NotReady after the grace, and Ready when it speaks again', () => {
 		const city = new City(3);
@@ -56,23 +53,19 @@ describe('node agents and the node lifecycle controller', () => {
 const zoneOfMachine = (id: string) => id.slice(-1) as 'a' | 'b' | 'c';
 
 describe('the scheduler and the job controller', () => {
-	it(
-		'make a job every period, place each on a worker, and see each done once',
-		{ tags: ['integration'] },
-		() => {
-			const city = new City(3);
-			city.run(85_000);
-			const jobs = [...view(city).jobs.values()];
-			expect(jobs.length).toBeGreaterThanOrEqual(3);
-			expect(jobs.slice(0, -1).every((j) => j.done)).toBe(true);
-			const workers = jobs.map((j) => j.node);
-			expect(workers.every((w) => w && /^(consumers|batch)-/.test(w))).toBe(true);
-			// they take turns rather than always landing on one machine
-			expect(new Set(workers).size).toBeGreaterThan(1);
-			expect(view(city).completed).toBeGreaterThanOrEqual(jobs.length - 1);
-			expect(brokenOf(city)).toEqual([]);
-		}
-	);
+	integration('make a job every period, place each on a worker, and see each done once', () => {
+		const city = new City(3);
+		city.run(85_000);
+		const jobs = [...view(city).jobs.values()];
+		expect(jobs.length).toBeGreaterThanOrEqual(3);
+		expect(jobs.slice(0, -1).every((j) => j.done)).toBe(true);
+		const workers = jobs.map((j) => j.node);
+		expect(workers.every((w) => w && /^(consumers|batch)-/.test(w))).toBe(true);
+		// they take turns rather than always landing on one machine
+		expect(new Set(workers).size).toBeGreaterThan(1);
+		expect(view(city).completed).toBeGreaterThanOrEqual(jobs.length - 1);
+		expect(brokenOf(city)).toEqual([]);
+	});
 
 	it('place a job again, under a new epoch, when its machine is lost, and finish it', () => {
 		const city = new City(6);
@@ -236,10 +229,9 @@ describe('cordoning', () => {
 	});
 });
 
-describe('the orchestrator under random faults', () => {
-	it(
+describeIntegration('the orchestrator under random faults', () => {
+	integration(
 		'never breaks a promise, and never places a job on a machine it knows is not ready',
-		{ tags: ['integration'] },
 		() => {
 			for (let seed = 1; seed <= 6; seed++) {
 				const city = new City(seed * 17);

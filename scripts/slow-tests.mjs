@@ -1,6 +1,6 @@
 /**
  * Fails when a unit test is slow: a test over a second belongs under `integration`
- * (`{ tags: ['integration'] }`), see docs/features/testing.md. Reads vitest's json report.
+ * (`integration()`), see docs/features/testing.md. Reads vitest's json report.
  * usage: node scripts/slow-tests.mjs <report.json> [limit in ms]
  */
 import { readFileSync } from 'node:fs';
@@ -19,7 +19,7 @@ const slow = report.testResults.flatMap((suite) =>
 );
 if (slow.length) {
 	console.error(
-		`${slow.length} unit test(s) over ${limit} ms: tag them { tags: ['integration'] } or make them smaller\n${slow.join('\n')}`
+		`${slow.length} unit test(s) over ${limit} ms: make them integration() tests or make them smaller\n${slow.join('\n')}`
 	);
 	process.exit(1);
 }

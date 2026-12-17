@@ -34,6 +34,7 @@ import { ALLEY, FALL_START, holdAt, LEG_SECONDS } from '#lib/visit/street/plunge
 import { CLIFF } from '#lib/visit/street/alive';
 import { RiftDisc, riftForm, riftOpen } from './rift';
 import { GATE, STREET_FEET, streetBlocks } from '#lib/visit/street/street';
+import { integration } from '#lib/test/integration';
 
 const gap = (a: readonly number[], b: readonly number[]) =>
 	Math.hypot(...a.map((v, i) => v - b[i]));
@@ -108,9 +109,8 @@ describe('the fall', () => {
 		expect(riftOpen(RIFT.reached + 4)).toBeUndefined();
 	});
 
-	it(
+	integration(
 		'builds the portal’s ring and what is thrown out of the street’s own cubes, out of sight till wanted',
-		{ tags: ['integration'] },
 		() => {
 			const blocks = streetBlocks();
 			const ring = blocks.filter((b) => b.material === Material.Portal);

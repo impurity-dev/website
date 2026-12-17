@@ -21,6 +21,7 @@ import {
 } from './nav';
 import { BUILDINGS } from '#lib/sims/topology';
 import { placeOf } from './plan';
+import { integration } from '#lib/test/integration';
 
 describe('where you can go', () => {
 	// the mesh and its first route are built once and shared: that cost is not a test's
@@ -41,9 +42,8 @@ describe('where you can go', () => {
 		);
 	});
 
-	it(
+	integration(
 		'has a way from every walkable landmark to every other, and back the same length',
-		{ tags: ['integration'] },
 		() => {
 			const ids = LANDMARKS.filter(onFoot).map((l) => l.id);
 			for (const a of ids)

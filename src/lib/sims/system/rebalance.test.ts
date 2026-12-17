@@ -5,6 +5,7 @@ import type { Message } from './messages';
 import { homeOf, SHARDS, slotOf } from './partition';
 import { seeded } from './random';
 import { Ledger } from './services/ledger';
+import { describeIntegration, integration } from '#lib/test/integration';
 
 const quiesce = (city: City, ms = 40_000) => {
 	city.workload.rate = 0;
@@ -60,9 +61,8 @@ describe('moving a slot to another shard', () => {
 		expect(problems(city)).toEqual([]);
 	});
 
-	it(
+	integration(
 		'keeps serving the whole time: callers are sent on, and nothing acknowledged is lost',
-		{ tags: ['integration'] },
 		() => {
 			const city = new City(5);
 			city.run(15_000);
@@ -151,9 +151,8 @@ describe('moving a slot to another shard', () => {
 		expect(city.moveSlot(slot, to)).toMatchObject({ ok: false });
 	});
 
-	it(
+	integration(
 		'goes on when the old shard loses its leader in the middle, and loses nothing',
-		{ tags: ['integration'] },
 		() => {
 			const city = new City(8);
 			city.run(15_000);
@@ -216,8 +215,8 @@ describe('evening out', () => {
 	});
 });
 
-describe('moves under random faults', () => {
-	it('never break a promise, whatever the seed', { tags: ['integration'] }, () => {
+describeIntegration('moves under random faults', () => {
+	integration('never break a promise, whatever the seed', () => {
 		for (let seed = 1; seed <= 8; seed++) {
 			const city = new City(seed * 41);
 			const chance = seeded(seed * 313);

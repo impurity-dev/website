@@ -23,6 +23,7 @@ import {
 	seedOf,
 	THROAT
 } from './mouth';
+import { integration } from '#lib/test/integration';
 
 const chunk = readFileSync('src/lib/engine/shaders/wgsl/chunks/alive.wgsl', 'utf8');
 const vertex = readFileSync('src/lib/engine/shaders/wgsl/town.vertex.wgsl', 'utf8');
@@ -196,41 +197,32 @@ describe('the mouths that break out of the city', () => {
 		for (const { breaks } of others) expect(breaks!.after).toBeLessThan(0.5);
 	});
 
-	it(
-		'stand in open sight of where their leg begins, within reach of the eyes',
-		{ tags: ['integration'] },
-		() => {
-			const solid = new Set<string>();
-			const key = (p: number[]) => p.map((v) => Math.floor(v / 1.5)).join();
-			const unseen: number[] = [
-				Material.Tendril,
-				Material.Gloom,
-				Material.Portal,
-				Material.Veil
-			];
-			unseen.push(Material.Lash, Material.Grasp, Material.Hurl);
-			for (const { at, size, material } of streetBlocks()) {
-				if (material >= Material.Gum || unseen.includes(material)) continue;
-				const h = size / 2;
-				for (let u = at[0] - h + 0.1; u < at[0] + h; u += 0.75)
-					for (let y = at[1] - h + 0.1; y < at[1] + h; y += 0.75)
-						for (let s = at[2] - h + 0.1; s < at[2] + h; s += 0.75)
-							solid.add(key([u, y, s]));
-			}
-			for (const { at, breaks } of others) {
-				// the arcade's is seen from where you turn round: the first leg's start
-				const leg = LEGS.find((l) => l.id === breaks!.beat) ?? LEGS[0];
-				const [u, s, lift = 0] = leg.from;
-				const eye = [u, STREET_FEET + lift + EYES, s];
-				expect(Math.hypot(at[0] - u, at[2] - s), breaks!.beat).toBeLessThan(60);
-				let hidden = 0;
-				for (let k = 3; k < 55; k++)
-					if (solid.has(key(eye.map((v, i) => v + (at[i] - v) * (k / 60))))) hidden++;
-				// (a wire or a lantern across the view is nothing)
-				expect(hidden, breaks!.beat).toBeLessThan(4);
-			}
+	integration('stand in open sight of where their leg begins, within reach of the eyes', () => {
+		const solid = new Set<string>();
+		const key = (p: number[]) => p.map((v) => Math.floor(v / 1.5)).join();
+		const unseen: number[] = [Material.Tendril, Material.Gloom, Material.Portal, Material.Veil];
+		unseen.push(Material.Lash, Material.Grasp, Material.Hurl);
+		for (const { at, size, material } of streetBlocks()) {
+			if (material >= Material.Gum || unseen.includes(material)) continue;
+			const h = size / 2;
+			for (let u = at[0] - h + 0.1; u < at[0] + h; u += 0.75)
+				for (let y = at[1] - h + 0.1; y < at[1] + h; y += 0.75)
+					for (let s = at[2] - h + 0.1; s < at[2] + h; s += 0.75)
+						solid.add(key([u, y, s]));
 		}
-	);
+		for (const { at, breaks } of others) {
+			// the arcade's is seen from where you turn round: the first leg's start
+			const leg = LEGS.find((l) => l.id === breaks!.beat) ?? LEGS[0];
+			const [u, s, lift = 0] = leg.from;
+			const eye = [u, STREET_FEET + lift + EYES, s];
+			expect(Math.hypot(at[0] - u, at[2] - s), breaks!.beat).toBeLessThan(60);
+			let hidden = 0;
+			for (let k = 3; k < 55; k++)
+				if (solid.has(key(eye.map((v, i) => v + (at[i] - v) * (k / 60))))) hidden++;
+			// (a wire or a lantern across the view is nothing)
+			expect(hidden, breaks!.beat).toBeLessThan(4);
+		}
+	});
 
 	it('have eyes: some round the lip, one on each tentacle’s tip, each a lit iris round a slit', () => {
 		for (let i = 0; i < MOUTHS.length; i++) {
@@ -260,7 +252,7 @@ describe('the mouths that break out of the city', () => {
 		}
 	});
 
-	it('never reach into a way, however they bite and thrash', { tags: ['integration'] }, () => {
+	integration('never reach into a way, however they bite and thrash', () => {
 		const into = others.flatMap(({ radius, breaks }, i) => {
 			const sweep = (GNASH.writhe + GNASH.grab) * radius;
 			return made(i + 1)
