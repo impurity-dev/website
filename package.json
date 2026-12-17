@@ -80,7 +80,7 @@
 		"vitest": "^4.1.8"
 	},
 	"dependencies": {
-		"@babylonjs/lite": "^1.42.0",
+		"@babylonjs/lite": "^1.45.0",
 		"@fontsource/jetbrains-mono": "^5.2.8"
 	},
 	"packageManager": "pnpm@12.23.0"
