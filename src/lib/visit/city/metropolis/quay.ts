@@ -8,7 +8,6 @@
  * Laid on a grid of its own: `u` across the way (north is `+u`), `s` along it (east), carried
  * into the world by `QUAY_FRAME`. Pure.
  */
-import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { rng } from '#lib/engine/shared/rng';
 import {
 	box,
@@ -16,7 +15,6 @@ import {
 	COARSE,
 	FINE,
 	putter,
-	STOREY_ROWS,
 	styleOf,
 	type Building,
 	type Put
@@ -177,9 +175,3 @@ let memo: ReturnType<typeof packBlocks> | undefined;
 
 /** The quay's cubes, packed for the town shader, in the world. */
 export const quayCubes = () => (memo ??= packBlocks(quayBlocks(), QUAY_FRAME));
-
-/** A cube of the quay, in the world. */
-export const quayWorld = (b: Block): Vec3Tuple => QUAY_FRAME.at(b.at);
-
-/** Rows of fine cubes a storey holds (re-exported for the tests' reckoning of heights). */
-export { STOREY_ROWS };

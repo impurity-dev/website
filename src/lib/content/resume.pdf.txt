@@ -1,0 +1,381 @@
+Contact
+
+Top Skills
+Continuous Integration and
+Continuous Delivery (CI/CD)
+Test-Driven Development
+NgRx
+
+Languages
+English (Native or Bilingual)
+Japanese (Elementary)
+
+Certifications
+Oracle Cloud Infrastructure 2025
+Certified AI Foundations Associate
+Create Image Captioning Models
+Transformer Models and BERT
+Model
+Oracle Cloud Infrastructure 2025
+Certified Developer Professional
+
+Honors-Awards
+Eagle Scout
+Deans List Fall 2014
+Deans List Spring 2017
+Dean's List Fall 2017
+Deans List Spring 2018
+
+Publications
+T. Kokoszka, H. Pham, B. Sullivan,
+T. Butkiewicz, "AR-ChUM:
+Augmented Reality Chart Update
+Mashup", IEEE/MTS OCEANS'18
+Charleston, Oct. 2018.
+
+Tyler Kokoszka
+
+Senior AI Platform Engineer @ Oracle OCI | Building Scalable
+Cloud & AI Infrastructure | Distributed Systems, Ontology, AI & Data
+Infrastructure | Rust • Python • TS/JS • Java • Kubernetes • MultiCloud | MS @ GaTech
+
+Summary
+I’m a Senior AI Platform Software Engineer focused on designing
+and operating large-scale, AI-first distributed systems. At Oracle
+Cloud Infrastructure (OCI), I work on the Ticketing System
+(OTS), a globally distributed, mission-critical platform powering
+enterprise support operations across regions and processing
+millions of requests daily. My work sits at the core of cloud
+platform architecture, distributed systems design, and operational
+intelligence at scale. I design systems that go beyond reliability
+and performance—toward structured operational reasoning
+and AI-ready infrastructure. This includes integrating OKG
+(Operational Knowledge Graph) concepts into platform architecture
+to model system dependencies, operational state, and crossservice relationships, enabling deeper observability and laying
+the foundation for agent-driven and AI-assisted operations. I build
+high-throughput backend and platform systems using Java and
+Go, deployed on Kubernetes and OCI-native infrastructure, with
+heavy use of Kafka-based event-driven architectures for largescale workflow orchestration and system decoupling. I also design
+execution harness frameworks for distributed systems—enabling
+controlled, observable, and replayable workflows that improve
+operational safety, debugging, and production reliability. My focus
+areas: • AI-first platform and infrastructure design • Distributed
+systems and event-driven architecture • Operational Knowledge
+Graphs (OKG) for system intelligence • Execution harness design
+for distributed workflows • Cloud-scale backend engineering and
+performance optimization • SRE, observability, and reliability
+engineering I specialize in building systems where AI, infrastructure,
+and large-scale production engineering converge—particularly in
+platforms that require both high reliability and structured operational
+reasoning.
+
+Page 1 of 9
+
+Experience
+Oracle
+Senior Platform Software Engineer
+
+September 2024 - Present (2 years 3 months)
+Senior Platform Software Engineer at Oracle working on Oracle Cloud
+Infrastructure’s (OCI) Ticketing System (OTS), a globally distributed, missioncritical platform supporting enterprise customer support operations across
+multiple regions and processing millions of requests per day. Work focuses on
+AI-first platform architecture, OKG (Operational Knowledge Graph) integration,
+distributed systems design, and large-scale operational reliability engineering.
+• Designed and integrated OKG (Operational Knowledge Graph) into platform
+architecture to model service dependencies, operational context, and system
+state, enabling improved observability, reasoning, and foundation for AI-driven
+operational intelligence
+• Built and scaled AI-first, cloud-native backend systems supporting highthroughput ticketing and workflow orchestration across globally distributed
+regions
+• Developed high-performance microservices using Java and Go, deployed on
+Kubernetes and OCI-native infrastructure
+• Architected event-driven systems using Kafka for large-scale messaging,
+workflow orchestration, and decoupled distributed system design
+• Designed execution harness frameworks enabling controlled, observable,
+and replayable distributed workflows for production-grade system reliability
+• Improved system reliability to 99.99%+ availability and reduced API latency
+by 30–50%, while improving incident response workflows and reducing MTTR
+by 25%+
+
+Liberty Mutual Insurance
+6 years 5 months
+
+Solutions/Staff Engineer
+
+November 2022 - September 2024 (1 year 11 months)
+Boston, Massachuset
+ons Engineer supporting enterprise platform initiatives at
+LMIG, focusing on translating business requirements into scalable technical
+architectures across API platforms, enterprise integrations, and distributed
+systems. Acted as a technical bridge between engineering, product, and
+
+Page 2 of 9
+
+external stakeholders, driving platform strategy, reliability, and cost-aware
+system design.
+• Define and communicate technical strategy for enterprise platform features,
+translating business requirements into scalable system architectures and
+execution plans
+• Drive early-stage system design and technical discovery, identifying
+architectural constraints, integration blockers, and cross-team dependencies to
+shape implementation strategy
+• Mentor and guide an enterprise platform API DevOps team, fostering an
+iterative, ownership-driven engineering culture focused on delivery velocity and
+operational excellence
+• Lead platform-wide observability and monitoring strategy, improving incident
+detection and reducing mean time-to-diagnosis (MTTD) across legacy and
+modern systems
+• Design and implement high-performance, multi-region enterprise APIs,
+ensuring low latency, resilience, and reliability across distributed environments
+• Partner with external engineering teams to drive architecture alignment,
+service reuse, and cross-org standardization of platform capabilities
+• Prioritize and execute technical debt reduction, architectural improvements,
+and engineering spikes to improve long-term system scalability and
+maintainability
+• Evaluate and optimize FinOps and cost efficiency metrics, influencing
+architecture decisions to balance performance, reliability, and infrastructure
+cost at scale
+
+Principal Software Engineer
+
+October 2021 - November 2022 (1 year 2 months)
+Principal Engineer supporting enterprise RMIS modernization initiatives,
+focused on transforming legacy claims systems into scalable, cloud-aligned
+platform capabilities. Worked across multiple agile teams to influence
+architecture, drive modernization strategy, strengthen security posture, and
+coordinate cross-organizational delivery efforts.
+• Led technical engagement across 10 agile teams, guiding modernization
+of legacy RMIS capabilities into a more scalable and consistent claims
+experience platform
+
+Page 3 of 9
+
+• Defined target architecture and contributed to the technical roadmap for
+evolving a monolithic legacy portal into a reusable, framework-agnostic
+enterprise platform
+• Facilitated cross-organizational alignment between engineering teams,
+enabling reuse of shared capabilities and improving delivery coordination
+across multiple initiatives
+• Designed and implemented AWS privileged access and production support
+security controls, improving operational security and supporting compliance
+requirements in production environments
+• Partnered with agile teams to embed security-by-design practices, including
+threat modeling, security reviews, and integration of automated security testing
+into delivery pipelines
+• Evaluated buy vs build strategies for cloud migration initiatives, applying
+structured tradeoff analysis across cost, security, scalability, and long-term
+maintainability
+
+Senior Software Engineer
+
+September 2020 - October 2021 (1 year 2 months)
+Senior Software Engineer focused on modernizing enterprise claims platforms
+and improving digital experiences for at-risk populations. Worked closely with
+engineering, product, and architecture teams to drive cloud adoption, service
+decomposition, platform reusability, and engineering best practices across
+multiple agile teams.
+• Served as technical lead for a distributed agile team building customer-facing
+claims solutions supporting injured workers and other at-risk populations
+• Guided the evolution of legacy applications from monolithic architectures
+to microservices and micro-frontends, improving scalability, deployment
+independence, and team autonomy
+• Designed and developed shared platform libraries and reusable engineering
+frameworks, reducing duplication and accelerating delivery across
+collaborating teams
+• Mentored engineers on architecture, security, testing strategies, CI/CD
+pipelines, AWS, and Spring-based application development, helping establish
+engineering best practices across teams
+• Performed architectural assessments of existing systems and developed
+incremental modernization roadmaps, enabling teams to migrate toward
+target-state architectures with reduced delivery risk
+
+Page 4 of 9
+
+• Partnered with product owners and business stakeholders during planning
+and discovery efforts, providing technical guidance, system context, and
+implementation tradeoff analysis to support roadmap decisions
+• Collaborated across engineering teams to improve platform consistency,
+development workflows, and operational readiness throughout modernization
+initiatives
+
+Software Engineer
+
+April 2020 - September 2020 (6 months)
+Software Engineer focused on building and modernizing customer-facing web
+platforms within Liberty Mutual's Global Risk Solutions (GRS) organization.
+Contributed to enterprise portal development, front-end architecture, platform
+standardization, developer enablement, and cloud modernization initiatives
+supporting large-scale digital transformation efforts.
+• Collaborated with architects and platform teams to research emerging
+technologies, develop proof-of-concepts, remove delivery blockers, and
+contribute to the architecture of the GRS NI Portal platform
+• Contributed to the successful launch of the GRS NI Portal, delivering a
+unified digital experience for Liberty Mutual's voluntary benefits customers and
+supporting enterprise digital transformation initiatives
+• Served as lead maintainer of the GRS NI Pattern Library, building and
+governing reusable UI components using Angular and Storybook to ensure
+design consistency, accessibility, and user experience standards across
+applications
+• Re-architected and migrated the Liberty Materials Handling website using
+Gatsby, React, and AWS, reducing annual hosting costs by approximately
+$50,000 while improving maintainability and deployment efficiency
+• Developed and maintained micro-frontend applications utilizing Angular,
+Angular Elements, NGRX, and AWS services, enabling scalable and reusable
+front-end capabilities across multiple business applications
+• Facilitated engineering knowledge-sharing through recurring Architecture
+Office Hours, helping teams adopt new technologies, modern development
+practices, and front-end architecture patterns
+• Modernized CI/CD pipelines through the development of reusable Bamboo
+Specs libraries, standardizing build, deployment, code quality, security
+scanning, and OpenAPI integration workflows across teams
+
+Page 5 of 9
+
+• Partnered with engineering teams to improve development workflows,
+platform consistency, and adoption of modern software engineering practices
+throughout the organization
+
+Associate Software Engineer
+
+April 2019 - April 2020 (1 year 1 month)
+Associate Software Engineer contributing to Liberty Mutual's digital
+transformation initiatives through modern web application development,
+platform engineering, CI/CD automation, and cloud enablement. Worked
+closely with architecture and platform teams to improve developer productivity,
+standardize customer experiences, and accelerate delivery of cloud-native
+applications.
+• Modernized CI/CD pipelines, automated testing workflows, and accessibility
+validation processes, improving application quality and deployment reliability
+across development teams
+• Designed and delivered reusable npm libraries and shared UI packages,
+helping standardize user experience and improve consistency across multiple
+customer-facing applications
+• Implemented and maintained OAuth2 authentication and authorization
+flows using PingFederate, supporting secure customer login and identity
+management experiences
+• Contributed to the successful launch of Liberty Mutual's CSO Web Portal,
+supporting digital self-service capabilities for the involuntary market with
+projected adoption of 30,000+ users
+• Served as administrator and maintainer of a shared Angular component
+library utilized across more than 20 micro-frontend applications, improving UI
+consistency and accelerating development efforts
+• Partnered with architecture runway teams to develop proofs of concept,
+mentor application teams, and build shared platform capabilities that reduced
+development effort for micro-frontends and AWS-based services
+• Developed reusable AWS CDK constructs and Node.js platform libraries
+that encapsulated infrastructure complexity, reduced compliance risks, and
+accelerated the delivery of cloud-native applications
+• Participated in an immersive engineering engagement with Pivotal Labs,
+strengthening expertise in Test-Driven Development (TDD), pair programming,
+and Extreme Programming (XP) practices, and subsequently helped share
+those practices across engineering teams within the organization
+
+Technology Associate
+Page 6 of 9
+
+May 2018 - April 2019 (1 year)
+Technology Associate supporting Liberty Mutual's digital transformation
+initiatives through modern web development, cloud adoption, CI/CD
+automation, and software engineering best practices. Contributed to enterprise
+web platforms while developing expertise in modern front-end architectures,
+agile delivery, testing, and secure application development.
+• Contributed to the development of a microservices-based enterprise web
+platform, helping establish scalable and maintainable application architectures
+across multiple collaborating teams
+• Developed modern customer-facing user experiences using Angular and
+micro-frontend architecture patterns, enabling faster feature delivery and
+improved application modularity
+• Presented emerging technologies, engineering practices, and architectural
+concepts to development teams, promoting knowledge sharing and continuous
+learning
+• Delivered software using Agile and Scrum methodologies, participating in
+iterative planning, development, testing, and release cycles
+• Applied Test-Driven Development (TDD) practices to improve code quality,
+reduce defects, and support long-term maintainability
+• Designed and maintained Bamboo CI/CD pipelines, automated testing
+workflows, and deployment environments, improving engineering productivity
+and release consistency
+• Implemented secure development practices and adhered to organizational
+cybersecurity standards to ensure the delivery of reliable and compliant
+applications
+• Pursued ongoing technical development through professional training
+programs, engineering workshops, and technology-focused learning initiatives
+
+UNH InterOperability Lab
+Senior Software Developer and G.Fast Technician
+August 2017 - May 2018 (10 months)
+
+• Pitched and designed features to further improve the test engine's usability
+and further automate processes.
+• Researched and taught modern frameworks such as ReactJS, Redux, and
+SonarQube to further improve our database web application and provide an
+effective development environment.
+
+Page 7 of 9
+
+• Managed Jira backlog, bugs, and assigned tickets priorities to ensure the
+development focus was on paramount tickets.
+• Mentored newly hired employees to ensure their development on the test
+engine was effective and proper.
+• Implemented NUnit for unit testing in the application to reduce bugs and
+improve the quality of software written.
+
+Liberty Mutual Insurance
+Software Engineer Intern
+
+May 2017 - August 2017 (4 months)
+• Developed a modern CI/CD web application called Devtools Release utilizing
+ReactJS, Redux, Springboot, and Postgres to enable developers to quickly
+request deployments and product owners to easily accept deployments.
+• Led bi-weekly project demo's to stakeholders and leveraged feedback to
+adhere to their requests and needs.
+• Utilized API's to integrate Devtools Release with Bamboo, Crowd, and Slack
+to create easily used automation options for deployments.
+• Underwent frequent code reviews with experienced software developers to
+receive feedback on development practices and implementations.
+• Adhered to Liberty Mutual's audit and compliance requirements to ensure
+deployments were responsibly launched and logged.
+
+UNH InterOperability Lab
+Software Developer and Test Technician
+October 2015 - May 2017 (1 year 8 months)
+
+• Developed an automated test engine with WPF/VB.NET to test upcoming
+technologies against industry protocols for G.Fast and DSL.
+• Tested G.Fast technologies for and with customers to help troubleshoot
+hardware and detect defective design that does not adhere to the broadband
+world forum protocols.
+• Developed the G.Fast ID-337 certification test suite to allow customers the
+ability to accurately test their devices and certify the passing devices.
+• Spearheaded the development of a large-scale, long-term application with
+modern technologies to reduce bugs and improve effectiveness of the test
+engine.
+• Implemented utilities for customers and test technicians to ease the
+broadband development and defect identification processes.
+
+Page 8 of 9
+
+BEAM Interactive
+High School Intern
+
+April 2014 - May 2014 (2 months)
+• Learned about the software development process to get a clear
+understanding on how software is created safely, properly, and effectively
+• Researched basic object-oriented concepts to understand fundamentals of
+programming design and methodologies
+• Conversed with industry professionals about their responsibilities and role in
+the company to strengthen communication skills
+
+Education
+Georgia Institute of Technology
+Master of Science - MS, Computer Science, Specializing in Interactive
+Intelligence · (December 2020 - August 2023)
+
+University of New Hampshire
+Bachelor's degree, Computer Science · (August 2014 - June 2018)
+
+·
+
+Page 9 of 9
+
+

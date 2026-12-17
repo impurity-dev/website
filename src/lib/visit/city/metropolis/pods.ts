@@ -39,12 +39,6 @@ export const CROWNED: readonly string[] = ['ledger', 'log', 'control'];
 /** The shader tells the zones apart by this (`along`): a, b, c, and the west region. */
 export const ZONE_CODE: Record<Zone, number> = { a: 0, b: 1 / 3, c: 2 / 3, w: 1 };
 
-/**
- * A zone is told by shape, never by colour: a, b and c wear one, two and three belts round the
- * pod; the west region wears ribs from pole to pole.
- */
-export const ZONE_MARK: Record<Zone, string> = { a: 'belt-1', b: 'belt-2', c: 'belt-3', w: 'ribs' };
-
 /** The zone's mark in words, for `look` and `ls`: what to tell the reader of a pod. */
 export const zoneWords = (zone: Zone): string =>
 	({

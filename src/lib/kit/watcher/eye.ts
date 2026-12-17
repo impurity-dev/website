@@ -33,9 +33,6 @@ import {
 import type { HostEye } from '#lib/engine/scene/realm';
 import { AT_REST, easeMood, eyeMood, type EyeMood } from './eye-mood';
 
-/** The parts of the face, as `engine/voxels/maw.ts` makes them (the shader reads these numbers). */
-export const EyePart = MawPart;
-
 export type EyeVoxel = {
 	part: MawPart;
 	/** Face radii (beam: x = angle fraction, y = spread fraction). */

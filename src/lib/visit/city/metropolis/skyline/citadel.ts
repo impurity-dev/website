@@ -62,9 +62,6 @@ const clampUnit = (v: number) => Math.min(1, Math.max(0, v));
 export const shoreDistance = (x: number, z: number) =>
 	Math.min(...C.footprint.map((f) => Math.hypot(x - f.x, z - f.z) - f.radius));
 
-/** Roots are not drawn here: the footings are many and none is the root of the rest. */
-export const rootStrength = () => 0;
-
 /** Height of the top block of the rock in the column at (x, z), if any rock is there. */
 export const shelfHeight = (x: number, z: number): number | undefined => {
 	const { top, terrace, fall, foot, reach } = C.shelf;
@@ -77,24 +74,6 @@ export const shelfHeight = (x: number, z: number): number | undefined => {
 	const level = Math.min(top, Math.floor(height + 1e-6));
 	return level >= foot ? level : undefined;
 };
-
-/** The extent of the ground the rock covers. */
-export const CITADEL_BOUNDS = (() => {
-	const xs = C.footprint.map((f) => [
-		f.x - f.radius - C.shelf.reach,
-		f.x + f.radius + C.shelf.reach
-	]);
-	const zs = C.footprint.map((f) => [
-		f.z - f.radius - C.shelf.reach,
-		f.z + f.radius + C.shelf.reach
-	]);
-	return {
-		minX: Math.floor(Math.min(...xs.flat())),
-		maxX: Math.ceil(Math.max(...xs.flat())),
-		minZ: Math.floor(Math.min(...zs.flat())),
-		maxZ: Math.ceil(Math.max(...zs.flat()))
-	};
-})();
 
 /** The visible blocks of the rock around one footing, skipping what is inside a structure. */
 const shelfAround = (f: (typeof C.footprint)[number]): Vec3Tuple[] => {

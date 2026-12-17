@@ -1,11 +1,18 @@
 version: 2
 updates:
+    # one pull request a week for each kind, not one per package
     - package-ecosystem: npm
       directory: /
       schedule:
           interval: weekly
       open-pull-requests-limit: 5
+      groups:
+          npm:
+              patterns: ['*']
     - package-ecosystem: github-actions
       directory: /
       schedule:
           interval: weekly
+      groups:
+          actions:
+              patterns: ['*']

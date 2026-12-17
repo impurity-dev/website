@@ -59,9 +59,6 @@ export const ALLEY_LEDGE = {
 /** The doorway the eyes are in: on the south wall, `u` along, `y` of the eyes. */
 export const ALLEY_DOOR = { u: -88 - WIDER, y: FLOOR + 5 } as const;
 
-/** Whether `s` is clear of the way, low down. */
-export const besideWay = (s: number, half = 0) => Math.abs(s - ALLEY.s) - half >= ALLEY.clear;
-
 export const alley = (blocks: Blocks) => {
 	const put = putter(blocks, 0.71, FLOOR + 30);
 	const random = rng(4471);

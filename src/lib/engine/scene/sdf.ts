@@ -282,47 +282,6 @@ export const sdOctahedron = (x: number, y: number, z: number, s: number): SDF =>
 	return (Math.abs(x) + Math.abs(y) + Math.abs(z) - s) * 0.57735;
 };
 
-/**
- * Square-base pyramid with base at y=0 and tip at y=h.
- * Base spans -1..+1 in X and Z — scale via {@link sdScale} to resize.
- *
- * Why this formula:
- * Like a cone but with square cross-section. We fold to the positive
- * quadrant then measure distance to the slanted planar face.
- * The fold + project + combine pattern matches the box formula but
- * applied to a diagonal face rather than an axis-aligned one.
- *
- * @param x - Sample point X
- * @param y - Sample point Y
- * @param z - Sample point Z
- * @param h - Height (tip at y=h, base at y=0 spanning ±1 in X/Z)
- * @returns Signed distance to the pyramid surface
- *
- * @example
- * // A rooftop pyramid, base 6×6, height 4, sitting at y=10
- * sdScale((x, y, z) => sdPyramid(x, y, z, 4/6), x, y - 10, z, 6);
- */
-export const sdPyramid = (x: number, y: number, z: number, h: number): SDF => {
-	let px = Math.abs(x),
-		pz = Math.abs(z);
-	if (pz > px) {
-		[px, pz] = [pz, px];
-	}
-	px -= 0.5;
-	pz -= 0.5;
-
-	const qx = pz * h - y * 0.5;
-	const qy = pz * 0.5 + y * h;
-	const qz = px;
-	const s = Math.max(-qx, 0);
-
-	const d1 = Math.sqrt(Math.max(qx, 0) ** 2 + qy ** 2 + qz ** 2);
-	const d2 = Math.sqrt(s ** 2 + qy ** 2);
-	const d3 = Math.sqrt(qz ** 2 + Math.max(-y, 0) ** 2);
-
-	return Math.sqrt(Math.min(d1, d2, d3)) * Math.sign(Math.max(qy, -y));
-};
-
 // ─── Combinators ──────────────────────────────────────────────────────────────
 //
 // Because every SDF returns a consistent float, shapes compose with

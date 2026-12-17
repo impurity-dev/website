@@ -157,12 +157,6 @@ export const platformAt = (i: number, t: number): Vec3Tuple => {
 	return [leg.low[0], leg.low[1] - PLATFORM.speed * (t - leg.start - PART.air), leg.low[2]];
 };
 
-/** The part `t` seconds into the beat is in (or none: before the first, or after the last). */
-export const partOf = (t: number): number | undefined => {
-	const i = Math.floor((t - FALL_START) / LEG_SECONDS);
-	return i >= 0 && i < 3 ? i : undefined;
-};
-
 /** The moment in the beat that part `i`'s fight begins (you are at the top of its platform). */
 export const holdAt = (i: number) => FALL_START + i * LEG_SECONDS + PART.air + PART.run;
 

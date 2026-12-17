@@ -309,11 +309,8 @@ const ENDS = [
 	'trainside',
 	'barrier'
 ] as const;
-type End = (typeof ENDS)[number];
 /** The waypoint in the middle of a way of the chase, which is two hops through it. */
 const midOf = (word: string): RunStand => `run:${word}`;
-export type StreetId = (typeof STANDS_IN_ORDER)[number] | End | RunStand;
-
 /**
  * Everything the visitor can stand at in the street as a table (`kit/waypoints`): the stands, the
  * ends of the chase's legs and the middle of each way between them. Move a stand or a point of a

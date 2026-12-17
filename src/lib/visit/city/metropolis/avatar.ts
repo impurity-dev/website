@@ -7,8 +7,6 @@
 import { Traveller } from '#lib/kit/waypoints';
 import { findLandmark, landmark, LANDMARKS, mesh, SPEED } from './nav';
 
-export type { Passage as Waypoint, Spot, Stance, Told } from '#lib/kit/waypoints';
-
 export const createAvatar = (start = 'plaza:harbour') =>
 	new Traveller({
 		id: 'avatar',

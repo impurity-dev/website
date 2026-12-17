@@ -4,7 +4,7 @@
  * leaves or while it flies, or if the far end has died; a slow machine slows everything it
  * sends or receives. Deterministic for a given random source.
  */
-import { service, machine as machineOf, type MachineId, type Zone } from '#lib/sims/topology';
+import { machine as machineOf, type MachineId, type Zone } from '#lib/sims/topology';
 import type { Random } from './random';
 
 export const LATENCY = {
@@ -189,6 +189,3 @@ export class Network<M> {
 		);
 	}
 }
-
-/** Which service a machine runs: the alerts and the map speak in services. */
-export const serviceOf = (id: MachineId) => service(machineOf(id).service);

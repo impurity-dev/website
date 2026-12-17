@@ -27,9 +27,6 @@ export const sightAt = (clock: number): Sight => {
 /** Seconds into the turn that a move still counts as made while it was looking away. */
 export const REACTION_GRACE = 0.6;
 
-/** After this many catches the crew covers for you: nobody gets stuck. */
-export const MERCY = 3;
-
 /** What the eye is seen doing in the world, for each part of its round. */
 export const EYE_ACTS: Record<Sight, ScriptedPhase> = {
 	clear: 'dormant',

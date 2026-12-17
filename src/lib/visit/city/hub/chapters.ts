@@ -357,6 +357,3 @@ export const FINALE: string[] = [
 	'[ORIN] The eye has the control plane, and you are close enough to take it back.',
 	"[VESPER] 'blackout' when you are ready. Or read on: 'cd' goes anywhere."
 ];
-
-export const chapterFor = (from: string, to: string) =>
-	CHAPTERS.find((c) => c.from === from && c.to === to);

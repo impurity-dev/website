@@ -44,6 +44,13 @@ story:arcade`) and on terminal text, never on pixels: there is no WebGPU in CI, 
   machine with no WebGPU says: `EXPECTED`) and asserts none after the test.
 - `a11y.spec.ts`: axe on `/` and `/resume`, no serious or critical violation.
 - `resume.spec.ts` and `content/leaks.test.ts` share `content/leaks.ts`: no email, phone or address.
+- `visual.spec.ts`: screenshots of `/resume`, the chooser (its canvas hidden) and the terminal's log at
+  1600x900 and 390x780, 2% of pixels allowed to differ. Baselines are in `e2e/jump/visual.spec.ts-snapshots`
+  and change only with `pnpm exec playwright test visual --update-snapshots=all`, in a change the owner
+  reads. They are made on Linux and the font is the machine's: a CI diff from a different font is
+  a baseline to remake, not a bug.
+- `motion.spec.ts`: with `reducedMotion: 'reduce'` the chooser has no endless animation, leaving it is at
+  once (under 2 s), and the opening skip, a door and the prompt still work.
 - The `mobile` project runs the jump specs at 390x780 with touch (not `destinations`).
 - The `smoke` project (`e2e/smoke`) runs against a deployed site: `E2E_BASE_URL=https://… pnpm e2e:smoke`.
   `deploy.yml` runs it after each deploy, so a wrong `BASE_PATH` is caught.
@@ -67,5 +74,5 @@ story:arcade`) and on terminal text, never on pixels: there is no WebGPU in CI, 
 - The hook is set in an `$effect`: prerender has no `window`.
 - Run the fast suite alone: it and the playthrough share port 4173.
 
-**Not built:** canvas screenshots and visual regression, other browsers, the 390x780 viewport,
+**Not built:** canvas screenshots, the camera's shake under reduced motion (the viewport has no GPU in CI), other browsers,
 puzzles' own steps (the city's chapters are not walked; sections are reached with `cd`).

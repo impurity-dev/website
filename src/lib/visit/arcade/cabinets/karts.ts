@@ -153,9 +153,6 @@ export const driversAt = (snap: Snapshot): Person[] =>
 		};
 	});
 
-/** The floor of the pit, where the crowd and the referee stand. */
-export const PIT_FLOOR = -HALL.pit;
-
 export class Karts {
 	private readonly disposable = new DisposableManager();
 	private readonly karts: { mesh: Mesh; material: ShaderMaterial }[];

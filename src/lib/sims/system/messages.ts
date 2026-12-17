@@ -4,8 +4,6 @@ import type { RaftMessage } from './raft';
 import type { Assigned, InstanceReport } from './services/fleet';
 
 export type Priority = 'critical' | 'normal' | 'bulk';
-export const PRIORITIES: readonly Priority[] = ['critical', 'normal', 'bulk'];
-
 /** What a client asks of the system. */
 export type Op = { kind: 'read'; key: string } | { kind: 'write'; key: string; write: Write };
 
@@ -130,5 +128,3 @@ export type Message =
 
 /** The steps of moving a slot: stop writes, hand the data over, let go. */
 export type MoveStep = 'freeze' | 'handoff' | 'release';
-
-export type Kind = Message['type'];

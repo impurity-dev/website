@@ -8,7 +8,7 @@
  * `z` running in), what it looks like, and what it is for (what is done with it is `acts.ts`).
  */
 import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { courseAt, HALL_HALF, heightAt, middleAt } from '#lib/visit/arcade/cabinets/course';
+import { HALL_HALF, middleAt } from '#lib/visit/arcade/cabinets/course';
 import { RESUME } from '#lib/content/resume';
 import { JUKEBOX } from '#lib/kit/audio';
 import { QUORUM_CARD, SAVE_TEXT, SCORE_INITIALS } from '#lib/visit/arcade/hidden';
@@ -56,11 +56,6 @@ export const RAIL = {
 	height: 2.6,
 	thick: 0.2
 } as const;
-/** Where on the course a kart is, in the room's measures, on the floor of the pit. */
-export const loopAt = (progress: number, lane = 0): Vec3Tuple => {
-	const { at } = courseAt(progress, lane);
-	return [at[0], -HALL.pit + heightAt(progress), at[1]];
-};
 /** The doorway in the front wall, out to the street (the street's doors slide across it). */
 export const DOORS = { x: 0, half: 7, high: 12 } as const;
 /** The window onto the street, beside the doorway. */

@@ -39,21 +39,6 @@ type ChapterEvent =
 type HubState = 'arriving' | 'chapter' | 'at-door' | 'finale';
 type HubEvent = { type: 'begin' } | { type: 'arrive'; node: string } | { type: 'depart' };
 
-/** The commands of the machine's own shell. */
-export const WORDS = [
-	'mount',
-	'umount',
-	'lsblk',
-	'df',
-	'systemctl',
-	'journalctl',
-	'ss',
-	'curl',
-	'chmod',
-	'ssh',
-	'replay'
-] as const;
-
 export type Told = { lines: string[]; error?: string; said?: string[] };
 
 /** Where an arrival takes the hub: a door, the summit, or on along the road. */

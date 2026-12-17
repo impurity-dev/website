@@ -29,11 +29,6 @@ export type RaftMessage =
 	  }
 	| { type: 'appended'; term: number; ok: boolean; match: number };
 
-const RAFT_TYPES = new Set(['vote?', 'vote', 'append', 'appended']);
-/** Whether a message is Raft's, for an actor that hears other things as well. */
-export const isRaft = (message: { type: string }): message is RaftMessage =>
-	RAFT_TYPES.has(message.type);
-
 /** What a node can do: say something, and tell what happened. */
 export type RaftContext = {
 	now: number;

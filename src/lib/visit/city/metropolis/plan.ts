@@ -9,7 +9,6 @@
  */
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import {
-	JOURNEY,
 	LINKS,
 	neighbours,
 	MACHINES,
@@ -194,8 +193,5 @@ export const nearestWard = (at: readonly number[]): WardId =>
 			? p
 			: best
 	).id;
-
-/** The first visit's order, from the harbour in. */
-export const FIRST_VISIT: readonly WardId[] = JOURNEY;
 
 export { neighbours };

@@ -5643,5 +5643,20 @@ export const MUTATIONS = [
 		replace:
 			'export const smoothstep = (a: number, b: number, x: number) => (x - a) / (b - a);',
 		tests: ['src/lib/engine/shared/ease.test']
+	},
+	{
+		name: 'cd goes into the owner’s home before the opening is over',
+		file: 'src/lib/kit/shell/shell-fs.ts',
+		find: 'if (shut(destination(args[0])))\n\t\t\t\t\treturn fail(`bash: cd:',
+		replace: 'if (false && shut(destination(args[0])))\n\t\t\t\t\treturn fail(`bash: cd:',
+		tests: ['src/lib/kit/shell/commands.property.test']
+	},
+	{
+		name: 'a move a machine refuses still changes its state',
+		file: 'src/lib/core/machine.ts',
+		find: 'throw new InvalidTransition(`${this.id}: invalid transition: ${from} -> ${to}`);',
+		replace:
+			'{ this.current = to; throw new InvalidTransition(`${this.id}: invalid transition: ${from} -> ${to}`); }',
+		tests: ['src/lib/core/machine.property.test']
 	}
 ];

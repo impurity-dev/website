@@ -7,9 +7,9 @@ import { BACK_INSETS, outward } from '#lib/visit/street/entrance';
 import { QUARTER } from '#lib/visit/street/quarter';
 import { rng } from '#lib/engine/shared/rng';
 import { Blocks, Material } from '#lib/engine/voxels/town';
-import { building as facade, styleOf, type Building, type Style } from '#lib/engine/voxels/facade';
+import { building as facade, styleOf, type Building } from '#lib/engine/voxels/facade';
 
-export type { Building, Style };
+export type { Building };
 import {
 	FLOOR,
 	LENGTH,

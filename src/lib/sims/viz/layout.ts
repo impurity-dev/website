@@ -1,5 +1,5 @@
 /** Where everything sits in each picture, as fractions of its width and height. */
-import { LINKS, MACHINES, quorums, service } from '#lib/sims/topology';
+import { LINKS, MACHINES, quorums } from '#lib/sims/topology';
 import { wireSet } from './wires';
 
 /** Centre, and half width and height, of a node's box. */
@@ -95,5 +95,3 @@ export const nodeAt = (layout: Layout, x: number, y: number, width: number, heig
 	}
 	return undefined;
 };
-
-export const nameOf = (id: string) => service(MACHINES.find((m) => m.id === id)!.service).name;

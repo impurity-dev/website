@@ -11,8 +11,6 @@ import type { Random } from '#lib/engine/voxels/shapes';
 import { strut } from './blocks';
 
 export type Material = NonNullable<Voxel['kind']>;
-export const MATERIALS: readonly Material[] = ['real', 'grown', 'corrupted'];
-
 const STATIC: Rgb = [0.92, 0.96, 1];
 const RUST: Rgb = [0.34, 0.1, 0.04];
 const GLOW: Rgb = [1, 0.34, 0.1];

@@ -1,0 +1,37 @@
+// Dead code and unused dependencies (plan 09, docs/features/testing.md). `pnpm lint` runs it.
+// Anything knip reports is deleted, or listed here with the reason it stays.
+{
+	"$schema": "https://unpkg.com/knip@6/schema.json",
+	"entry": [
+		"src/routes/**/+*.{ts,svelte}",
+		"src/**/*.worker.ts",
+		"src/**/*.stories.svelte",
+		"src/**/*.exhibits.ts",
+		"src/**/*.test.ts",
+		"scripts/*.mjs",
+		"e2e/**/*.ts"
+	],
+	"project": ["src/**/*.{ts,svelte}", "scripts/**", "e2e/**"],
+	// an export used in its own file is not dead
+	"ignoreExportsUsedInFile": true,
+	// a unit's index.ts is its public face (AGENTS.md): what it offers is not "unused" until asked
+	"ignoreIssues": {
+		"src/lib/**/index.ts": ["exports", "types"]
+	},
+	"ignore": [
+		// the page half of render-audio.mjs, loaded by URL inside the browser it starts
+		"scripts/audition-page.js",
+		// the unit's required index.ts: its screens are imported from hexfield/ui
+		"src/lib/kit/hexfield/index.ts"
+	],
+	// poppler, on the owner's machine: scripts/extract-resume.mjs, run only when resume.pdf changes
+	"ignoreBinaries": ["pdftotext"],
+	"ignoreDependencies": [
+		// read by `@import` and `@plugin` in layout.css, which knip does not follow
+		"tailwindcss",
+		"@tailwindcss/forms",
+		"@tailwindcss/typography",
+		// Storybook's manager panel is written in React, which Storybook itself brings
+		"react"
+	]
+}

@@ -15,8 +15,6 @@ import { bayFront, deck, hangBays, lampsBefore, rowOf, wardGrid, footbridge } fr
 
 const GRID = wardGrid('cache-market');
 export const MARKET_FRAME = GRID.frame;
-/** Where a world point is on this grid: `[u, s]`. */
-export const onMarket = GRID.on;
 
 /** How far the stand is stepped back from the row's front, so all the bays fit the lens on a phone. */
 const STAND_BACK = 36;

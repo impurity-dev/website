@@ -42,6 +42,36 @@ flowchart LR
   `<Unit>.exhibits.ts` or `Structures.exhibits.ts`.
 - `src/lib/test/` is the one folder outside the layers: shared mocks (`lite-mock.ts`) for tests only.
 
+## Properties
+
+A rule that holds "for any input" is a property (`fast-check`), not a hand-rolled seed sweep. Use one
+for a pure rule with a short statement; a whole system over time stays a seeded simulation.
+
+- `property(name, [arbitraries], predicate)` from `#lib/test/property`: 100 cases, no config of its
+  own, the predicate uses `expect`. `propertyIntegration` is 2000 cases, registered like
+  `integration()`; a property over about 2 s is one. Generators of a game type sit beside its test.
+- **Seed:** `PROPERTY_SEED`, fixed locally (a green test stays green), set to the run id in CI
+  (`build.yml` prints it). A failure prints the seed and the shrunk case; replay with
+  `PROPERTY_SEED=<seed> pnpm vitest --run <file>`. A bug a property finds gets a plain example test
+  of the shrunk case beside it.
+- Held today (`*.property.test.ts`): the shell (any line runs, nothing prints `undefined`, `cd` into the
+  owner's home is `Permission denied` until the opening is over), `Machine` (any moves end in a declared
+  state, a refused move changes nothing, run to completion), `parsePath`/`pathOf`, `rng`, `withDefaults`,
+  the walking map (`blocked`; routes clear of everything: integration), the stages (any order of asking
+  keeps one part running, and `skip tutorial` plus the ways out reach free play).
+
+## Every check
+
+| Check                    | Guards                                                                                                                                                                          | Command            | Runs            |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | --------------- |
+| `knip` (`knip.jsonc`)    | dead files, exports, unused dependencies; ignores carry a reason                                                                                                                | `pnpm lint`        | CI `check`      |
+| `content/source.test.ts` | content has no empty text, ordered periods, no contact detail in source, employers, titles and years as `resume.pdf` says (`resume.pdf.txt`, from `scripts/extract-resume.mjs`) | `pnpm test`        | Unit            |
+| `check-build.mjs` caps   | whole build gzipped JS and its largest file (set 2026-12-17, ~10% over); `/resume` 200 KB                                                                                       | `pnpm check:build` | CI `build`      |
+| `visual.spec.ts`         | `/resume`, chooser, terminal log at both sizes (baselines in `e2e/jump/visual.spec.ts-snapshots`)                                                                               | `pnpm e2e`         | CI `e2e`        |
+| `motion.spec.ts`         | reduced motion: still chooser, instant leave, skip, door, prompt                                                                                                                | `pnpm e2e`         | CI `e2e`        |
+| `check-links.mjs`        | external links answer; a warning, never red                                                                                                                                     | `pnpm check:links` | CI `build`      |
+| `pnpm audit --prod`      | known holes in what ships (high or critical fail)                                                                                                                               | CI step            | `check`, weekly |
+
 ## Guards (scripts)
 
 | Script                    | Fails when                                                                                                                         | Where      |
@@ -50,7 +80,7 @@ flowchart LR
 | `scripts/check-build.mjs` | the build holds the test hook, `/resume` loads over 200 KB gzipped of JS, or holds an email, phone or address (`pnpm check:build`) | CI `build` |
 | `content/leaks.test.ts`   | any content JSON holds an email, phone number or address                                                                           | Unit       |
 
-Weekly: `security.yml` (`pnpm audit --prod`, CodeQL) and Dependabot (`.github/dependabot.yml`).
+Weekly: `security.yml` (`pnpm audit --prod`, CodeQL) and Dependabot (`.github/dependabot.yml`, one grouped pull request each for npm and Actions).
 
 ## CI (`.github/workflows/build.yml`)
 

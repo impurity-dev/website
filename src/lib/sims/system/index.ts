@@ -1,12 +1,12 @@
 /** What `system` shows the rest of the app: rules and data. No screens, no 3D. */
-export { RaftNode, RAFT, isRaft } from './raft';
+export { RaftNode, RAFT } from './raft';
 export type { Entry, RaftContext, RaftHooks, RaftMessage, Role } from './raft';
 export { seeded } from './random';
 export type { Random } from './random';
 export { Network, LATENCY } from './network';
 export { Cluster, STEP } from './cluster';
 export type { Actor, Context, EventKind, LogEvent } from './cluster';
-export { Clock, compareStamps } from './clock';
+export { compareStamps } from './clock';
 export type { Stamp } from './clock';
 export { City } from './city';
 export { SCENARIOS, ScenarioRun, busiest } from './scenarios';

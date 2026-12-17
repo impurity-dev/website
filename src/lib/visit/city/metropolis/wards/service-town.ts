@@ -16,8 +16,6 @@ import { bayFront, deck, hangBays, lampsBefore, rowOf, wardGrid, footbridge } fr
 
 const GRID = wardGrid('service-row');
 export const SERVICE_FRAME = GRID.frame;
-/** Where a world point is on this grid: `[u, s]`. */
-export const onService = GRID.on;
 
 /**
  * Its measures: the floor (the feet's ground), the stack's front (the wall the bays are set

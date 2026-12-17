@@ -59,9 +59,6 @@ export const sweepShaft = (phase: number): BeamShape => {
 	};
 };
 
-/** The drone out on the sweep, slow, a lamp at the head of the light. */
-export const sweepDrone = (phase: number): Vec3Tuple => [mix(-24, 24, phase) * 1.5, 22, 30];
-
 /**
  * A drone's dive at the viewer in the safehouse: down from the back corner and on, stopping a
  * room short of the eyes (the head is at [0, 9.5, -20]). The dive is the lamp's light, red.

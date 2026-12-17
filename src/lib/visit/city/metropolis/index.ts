@@ -1,7 +1,7 @@
 /** What `city` shows the rest of the app: rules and data. No screens, no 3D. */
 export { serveCity } from './serve';
 export type { CityCommands, CityEvents, CityReplies } from './messages';
-export { PLACES, BUILDINGS, STREETS, FIRST_VISIT, neighbours } from './plan';
+export { PLACES, BUILDINGS, STREETS, neighbours } from './plan';
 export { avatar, createAvatar } from './avatar';
 export type { Avatar } from './avatar';
 export { landmarkNames, LANDMARKS, onFoot, SUMMIT_HEIGHT } from './nav';

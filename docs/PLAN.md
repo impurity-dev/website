@@ -31,7 +31,7 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 | 6 | [Docs and tooling hygiene](plan/06-docs-hygiene.md) | To do | - |
 | 7 | [Constructor props](plan/07-constructor-props.md) | To do | - |
 | 8 | [Loading](plan/08-loading.md) | To do | [constructor-props](plan/07-constructor-props.md) |
-| 9 | [Package consistency](plan/09-package-consistency.md) | Reviewing | - |
+| 9 | [Validation and property tests](plan/09-validation.md) | Reviewing | - |
 
 ### To do (7)
 
@@ -53,7 +53,7 @@ Nothing.
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
-| 9 | [Package consistency](plan/09-package-consistency.md) | 8/8 | - | One shape for every unit, one import style, one vocabulary; split the three flat folders by theme. |
+| 9 | [Validation and property tests](plan/09-validation.md) | 17/17 | - | Property tests (fast-check) for the pure rules, plus dead-code, content, size, visual, motion, link and dependency checks. |
 
 ### Done (0)
 
