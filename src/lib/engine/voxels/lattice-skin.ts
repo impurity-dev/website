@@ -16,13 +16,13 @@ import {
 	type ShaderMaterial
 } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
-import { applyBuild, buildUniforms, type BuildShape } from '../effects/build';
-import { applyTurn, turnUniforms, type Turn } from '../effects/turn';
-import { applySpots, spotUniforms, type Spot } from '../effects/spotlights';
-import { packLamps } from '../effects/lamps';
-import type { Vec3Tuple } from '../shared/math';
-import { DisposableManager } from '../shared/disposable';
-import type { ShaderManager } from '../shaders/manager';
+import { applyBuild, buildUniforms, type BuildShape } from '#lib/engine/effects/build';
+import { applyTurn, turnUniforms, type Turn } from '#lib/engine/effects/turn';
+import { applySpots, spotUniforms, type Spot } from '#lib/engine/effects/spotlights';
+import { packLamps } from '#lib/engine/effects/lamps';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
 import { packCells, type Cell } from './lattice';
 import type { VoxelManager } from './manager';
 

@@ -19,7 +19,7 @@ import {
 } from '@babylonjs/lite';
 import type { ShaderManager } from '#lib/engine/shaders/manager';
 import { DisposableManager } from '#lib/engine/shared/disposable';
-import { CABINETS, ROW_Z } from './room';
+import { CABINETS, ROW_Z } from '#lib/visit/arcade/room/room';
 
 /** How long a cabinet's demo runs once it is played (the shader's `DEMO_LENGTH`). */
 export const DEMO_SECONDS = 9;

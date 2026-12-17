@@ -4,7 +4,7 @@
 	import StageView from '#lib/engine/stage/StageView.svelte';
 	import type { StageBuild } from '#lib/engine/stage/stage';
 	import { ArcadeSet } from '#lib/visit/arcade/world';
-	import { CityRealm } from '#lib/visit/city/realm/world';
+	import { CityRealm } from '#lib/visit/city/metropolis/world';
 	import { arcadeFrame, StreetSet } from '#lib/visit/street/world';
 
 	/** The hub as the game builds it (`entry.ts`): the city with the street and the arcade in it. */

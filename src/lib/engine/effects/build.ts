@@ -4,7 +4,7 @@ import {
 	type ShaderMaterial,
 	type ShaderUniformDecl
 } from '@babylonjs/lite';
-import type { Vec3Tuple } from '../shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 
 /**
  * The world built round you as you arrive: the ground spreads out from your feet, then every

@@ -12,12 +12,12 @@ import { armExhibits } from '#lib/engine/viewmodel/Arms.exhibits';
 import { voxelExhibits } from '#lib/engine/voxels/Voxels.exhibits';
 import { watcherExhibits } from '#lib/kit/watcher/Watcher.exhibits';
 import { arcadeExhibits } from '#lib/visit/arcade/Arcade.exhibits';
-import { citadelExhibits } from '#lib/visit/city/realm/Citadel.exhibits';
-import { weatherExhibits } from '#lib/visit/city/realm/Weather.exhibits';
+import { citadelExhibits } from '#lib/visit/city/metropolis/Citadel.exhibits';
+import { weatherExhibits } from '#lib/visit/city/metropolis/Weather.exhibits';
 import { streetExhibits } from '#lib/visit/street/Street.exhibits';
 import { shaderExhibits } from '#lib/engine/shaders/Shaders.exhibits';
 import { arcadeStructures } from '#lib/visit/arcade/Structures.exhibits';
-import { cityStructures } from '#lib/visit/city/realm/Structures.exhibits';
+import { cityStructures } from '#lib/visit/city/metropolis/Structures.exhibits';
 import { placeStructures } from '#lib/visit/city/places/Structures.exhibits';
 import { laterStructures } from '#lib/visit/later/Structures.exhibits';
 import { streetStructures } from '#lib/visit/street/Structures.exhibits';
@@ -91,7 +91,7 @@ const SOURCES: readonly Source[] = [
 		exhibits: arcadeExhibits
 	},
 	{
-		dir: 'src/lib/visit/city/realm',
+		dir: 'src/lib/visit/city/metropolis',
 		base: 'Citadel',
 		list: 'citadelExhibits',
 		group: 'exhibits',
@@ -99,7 +99,7 @@ const SOURCES: readonly Source[] = [
 		exhibits: citadelExhibits
 	},
 	{
-		dir: 'src/lib/visit/city/realm',
+		dir: 'src/lib/visit/city/metropolis',
 		base: 'Weather',
 		list: 'weatherExhibits',
 		group: 'exhibits',
@@ -123,7 +123,7 @@ const SOURCES: readonly Source[] = [
 		exhibits: streetStructures
 	},
 	{
-		dir: 'src/lib/visit/city/realm',
+		dir: 'src/lib/visit/city/metropolis',
 		base: 'Structures',
 		list: 'cityStructures',
 		group: 'structures',

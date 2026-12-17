@@ -5,8 +5,8 @@
  *
  * Pure: a person in, their figure and how it stands out.
  */
-import type { Vec3Tuple } from '../shared/math';
-import type { Figure, FigurePart, Joint, Stance } from './figures';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Figure, FigurePart, Joint, Stance } from './jointed-figures';
 import { BLOCK_FILL, Material, type Frame, type MaterialId } from './town';
 
 /** The side of a person's cubes, and how many of them tall a person stands. */

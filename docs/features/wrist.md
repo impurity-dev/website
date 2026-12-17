@@ -11,7 +11,7 @@ flowchart LR
   deck -->|wrist.changed| arms["ViewBody<br/>engine/viewmodel"]
   cues["cues.ts, ARM_DEEDS, zap"] -->|"act: fire, spray, strike, guard, reel, reach, work"| arms
   presence["ArmsPresence<br/>forming, booting, on"] --> arms
-  walker["Walker: a move begins<br/>(PARKOUR, visit/street/moves.ts)"] -->|"move + its seconds: vault, leap, drop, swing, fall"| legs["LegActor"] -->|"began: the arms' act"| arms
+  walker["Walker: a move begins<br/>(PARKOUR, visit/street/ways/moves.ts)"] -->|"move + its seconds: vault, leap, drop, swing, fall"| legs["LegActor"] -->|"began: the arms' act"| arms
   arms -->|"matrix3d, power, emitter, shot"| screen["WristScreen + Visor"]
   deck --> screen
 ```
@@ -27,7 +27,7 @@ flowchart LR
 | `engine/viewmodel/form.ts`     | Build-in and boot timing, mirrored by the shaders                 |
 | `engine/viewmodel/presence.ts` | The arms' machine: `unseen`, `hidden`, `forming`, `booting`, `on` |
 | `engine/viewmodel/body.ts`     | Arm and leg meshes, the walk, the lift spring, acts and moves     |
-| `visit/street/moves.ts`        | `PARKOUR` (moves placed by hand), their time, the eyes' path      |
+| `visit/street/ways/moves.ts`   | `PARKOUR` (moves placed by hand), their time, the eyes' path      |
 | `engine/shaders/wgsl/arms.*`   | View-space placement, own light, the build, lamps, the shot flare |
 | `app/world/cues.ts`            | Which event or deed has the arms do what (`arm`, `ARM_DEEDS`)     |
 | `kit/wrist/`                   | The deck's machine, its feed, messages and screen                 |

@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { moverAt, moverMatrices } from '#lib/engine/voxels/movers';
 import { ABOARD, FOLK, Material } from '#lib/engine/voxels/town';
 import { approachBlocks } from './approach';
-import { paneMatrices, trainPanes } from './glass';
+import { paneMatrices, trainPanes } from '#lib/visit/street/fx/glass';
 import { FINE, FLOOR, RAIL, STREET_FRAME, streetPoint } from './layout';
-import { bendAt } from './line';
-import { figureMatrices } from '#lib/engine/voxels/figures';
+import { bendAt } from '#lib/visit/street/ways/line';
+import { figureMatrices } from '#lib/engine/voxels/jointed-figures';
 import { J, posedStances, posedFigure } from '#lib/engine/voxels/person';
-import { passengerFigures, PASSENGERS } from './passengers';
-import { ROADS, townCars } from './traffic';
+import { passengerFigures, PASSENGERS } from '#lib/visit/street/folk/passengers';
+import { ROADS, townCars } from '#lib/visit/street/ways/traffic';
 import {
 	CARRIAGE,
 	SEAT_U,
@@ -20,7 +20,7 @@ import {
 	YOUR_DOOR,
 	yourBay,
 	TRAIN_LENGTH
-} from './train';
+} from '#lib/visit/street/ways/train';
 
 describe('the glass in the train’s windows', () => {
 	const panes = trainPanes();

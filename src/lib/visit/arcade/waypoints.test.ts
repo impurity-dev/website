@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Traveller, groundOf } from '#lib/kit/waypoints';
-import { CABINETS, ROW_Z, SPOTS, STANDS } from './room';
-import { ARCADE_LAYOUT } from './walkways';
+import { CABINETS, ROW_Z, SPOTS, STANDS } from '#lib/visit/arcade/room/room';
+import { ARCADE_LAYOUT } from '#lib/visit/arcade/room/walkways';
 
 describe('the arcade’s waypoints', () => {
 	it('stand where the spots are, each reachable from the doors', () => {

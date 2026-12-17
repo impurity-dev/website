@@ -1,6 +1,6 @@
 # The opening
 
-[State machines](README.md) · `visit/breakin/intrusion.ts`, `visit/story/`, `visit/arcade/floor.ts`,
+[State machines](README.md) · `visit/breakin/intrusion.ts`, `visit/story/`, `visit/arcade/room/floor.ts`,
 `kit/explore/explorer.ts`, `kit/puzzle/puzzle.ts`
 
 ## intrusion (the break-in)
@@ -127,7 +127,7 @@ stateDiagram-v2
 ## Places explored: the street and the arcade room
 
 `Explorer` builds a state per spot; a `walk` moves from any spot to any other. Which words walk
-where is data in the place (`visit/street/roam.ts`, `visit/arcade/place.ts`).
+where is data in the place (`visit/street/folk/roam.ts`, `visit/arcade/room/place.ts`).
 
 ```mermaid
 stateDiagram-v2
@@ -162,7 +162,7 @@ is cleared on arrival, so leaving the arcade leaves no `cd stall` behind.
 The arcade room's spots, starting at `door`: `door`, `wall`, `change`, `row`, `claw`, `booth`,
 `counter`, `back`, `gokarts`, each reachable from every other.
 
-## The kart track (`visit/arcade/track.ts`)
+## The kart track (`visit/arcade/cabinets/track.ts`)
 
 Five karts, one leader; a lap commits only when 3 karts on the leader's side cross the line. Time
 arrives as `tick`.
@@ -180,7 +180,7 @@ stateDiagram-v2
   healing --> partitioned : partition
 ```
 
-## Those on foot in the street (`visit/street/crowd.ts`)
+## Those on foot in the street (`visit/street/folk/crowd.ts`)
 
 One machine each, moved by the simulation. The dog by the stall starts `pausing` and stays.
 

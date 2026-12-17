@@ -30,7 +30,7 @@
 	parameters={{
 		docs: {
 			description: {
-				story: 'Made in `src/lib/engine/voxels/Voxels.exhibits.ts` (id `spire`).\n\n**`spire`**: A woven spire: a hollow tower that narrows as it climbs but never closes, woven from ribs that wind round it, swelling and wandering in a slow S. Taller than the camera can see.\n\n- Where: `src/lib/engine/voxels/lattice.ts:103`\n- Used by: `src/lib/engine/voxels/surroundings.ts`, `src/lib/visit/city/realm/spires.ts`'
+				story: 'Made in `src/lib/engine/voxels/Voxels.exhibits.ts` (id `spire`).\n\n**`spire`**: A woven spire: a hollow tower that narrows as it climbs but never closes, woven from ribs that wind round it, swelling and wandering in a slow S. Taller than the camera can see.\n\n- Where: `src/lib/engine/voxels/lattice.ts:103`\n- Used by: `src/lib/engine/voxels/surroundings.ts`, `src/lib/visit/city/metropolis/skyline/spires.ts`'
 			},
 			source: {
 				type: 'code',
@@ -47,7 +47,7 @@
 	parameters={{
 		docs: {
 			description: {
-				story: 'Made in `src/lib/engine/voxels/Voxels.exhibits.ts` (id `drift`).\n\n**`floating`**: A mass adrift above nothing: a flattened hollow shell that tapers to a drip below, with a gap under it. Held up by nothing, as in a space that need not be real.\n\n- Where: `src/lib/engine/voxels/lattice.ts:159`\n- Used by: `src/lib/engine/voxels/surroundings.ts`, `src/lib/visit/city/realm/spires.ts`'
+				story: 'Made in `src/lib/engine/voxels/Voxels.exhibits.ts` (id `drift`).\n\n**`floating`**: A mass adrift above nothing: a flattened hollow shell that tapers to a drip below, with a gap under it. Held up by nothing, as in a space that need not be real.\n\n- Where: `src/lib/engine/voxels/lattice.ts:159`\n- Used by: `src/lib/engine/voxels/surroundings.ts`, `src/lib/visit/city/metropolis/skyline/spires.ts`'
 			},
 			source: {
 				type: 'code',
@@ -64,7 +64,7 @@
 	parameters={{
 		docs: {
 			description: {
-				story: 'Made in `src/lib/engine/voxels/Voxels.exhibits.ts` (id `tendril`).\n\n**`tendril`**: A strand that leaves one structure and reaches for another, thinning to its tip.\n\n- Where: `src/lib/engine/voxels/lattice.ts:214`\n- Used by: `src/lib/engine/voxels/surroundings.ts`, `src/lib/visit/city/realm/spires.ts`, `src/lib/visit/street/alleys.ts`, `src/lib/visit/street/furniture.ts`, `src/lib/visit/street/lash.ts`'
+				story: 'Made in `src/lib/engine/voxels/Voxels.exhibits.ts` (id `tendril`).\n\n**`tendril`**: A strand that leaves one structure and reaches for another, thinning to its tip.\n\n- Where: `src/lib/engine/voxels/lattice.ts:214`\n- Used by: `src/lib/engine/voxels/surroundings.ts`, `src/lib/visit/city/metropolis/skyline/spires.ts`, `src/lib/visit/street/buildings/side-alleys.ts`, `src/lib/visit/street/buildings/furniture.ts`, `src/lib/visit/street/fx/lash.ts`'
 			},
 			source: {
 				type: 'code',
@@ -81,7 +81,7 @@
 	parameters={{
 		docs: {
 			description: {
-				story: 'Made in `src/lib/engine/voxels/Voxels.exhibits.ts` (id `lattice-eye`).\n\n**`eye`**: An eye of the Watcher\u0027s, flat to the way it looks: a ring of iris round a black slit. The skin turns its slit toward whoever looks, so the angle it faces (as a part of a turn) rides in the cells\u0027 `seed`.\n\n- Where: `src/lib/engine/voxels/lattice.ts:310`\n- Used by: `src/lib/visit/city/realm/spires.ts`'
+				story: 'Made in `src/lib/engine/voxels/Voxels.exhibits.ts` (id `lattice-eye`).\n\n**`eye`**: An eye of the Watcher\u0027s, flat to the way it looks: a ring of iris round a black slit. The skin turns its slit toward whoever looks, so the angle it faces (as a part of a turn) rides in the cells\u0027 `seed`.\n\n- Where: `src/lib/engine/voxels/lattice.ts:310`\n- Used by: `src/lib/visit/city/metropolis/skyline/spires.ts`'
 			},
 			source: {
 				type: 'code',

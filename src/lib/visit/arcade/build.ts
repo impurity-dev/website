@@ -1,6 +1,6 @@
 /** The arcade's cube kit, shared by the builders: sizes, a seeded `put`, and `box`. */
 import { Blocks, type MaterialId } from '#lib/engine/voxels/town';
-import { ROOM } from './room';
+import { ROOM } from '#lib/visit/arcade/room/room';
 
 export const FINE = 0.75;
 export const COARSE = 1.5;

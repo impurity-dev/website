@@ -14,7 +14,7 @@ import { chordSeconds, nextChord, strays } from '/src/lib/kit/audio/score.ts';
 import { stepAfter } from '/src/lib/kit/audio/jukebox.ts';
 import { LOCALES, streetRoom } from '/src/lib/visit/street/sounds.ts';
 import { arcadeRoom } from '/src/lib/visit/arcade/sounds.ts';
-import { SPOTS } from '/src/lib/visit/arcade/room.ts';
+import { SPOTS } from '/src/lib/visit/arcade/room/room.ts';
 
 export const STAGES = [
 	{ name: '01-breakin', scene: 'groove', seconds: 80 },

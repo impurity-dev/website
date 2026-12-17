@@ -15,9 +15,9 @@ import {
 	type ShaderMaterial
 } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
-import type { ShaderManager } from '../shaders/manager';
-import { DisposableManager } from '../shared/disposable';
-import type { Vec3Tuple } from '../shared/math';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { ignite, type Lit } from './ignite';
 
 export type Hologram = {

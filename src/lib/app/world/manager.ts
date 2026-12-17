@@ -13,8 +13,8 @@ import {
 import type { EntryController, Stand } from './entry';
 import type { Place, Station } from '#lib/visit/story';
 import type { Regard } from '#lib/visit/street';
-import { WORLD_MOOD, type Atmosphere } from '../atmosphere';
-import type { Messaging } from '../messages';
+import { WORLD_MOOD, type Atmosphere } from '#lib/app/atmosphere';
+import type { Messaging } from '#lib/app/messages';
 import { cueHead } from './cues';
 import { createLifecycle } from './lifecycle';
 import { DisposableManager } from '#lib/engine/shared/disposable';

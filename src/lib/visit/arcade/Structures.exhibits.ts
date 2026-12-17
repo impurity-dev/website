@@ -14,8 +14,8 @@ import {
 	scores,
 	shell,
 	STYLES
-} from './interior';
-import { structure } from './structure';
+} from '#lib/visit/arcade/room/interior';
+import { structure } from '#lib/visit/arcade/room/structure';
 
 const piece = (id: string, title: string, lay: (blocks: Blocks) => void) =>
 	blocksExhibit(`arcade-${id}`, `Arcade: ${title}`, () => {

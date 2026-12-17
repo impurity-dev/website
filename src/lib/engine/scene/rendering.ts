@@ -24,8 +24,8 @@ import {
 	type ShaderMaterial
 } from '@babylonjs/lite';
 import { strikeAt, struckBetween } from '#lib/engine/effects/lightning';
-import { DisposableManager } from '../shared/disposable';
-import type { ShaderManager } from '../shaders/manager';
+import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
 
 /** Babylon's `Scene.FOGMODE_EXP2`. */
 export const FOGMODE_EXP2 = 2;

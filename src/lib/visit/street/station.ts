@@ -8,9 +8,9 @@
 import { Blocks, Material } from '#lib/engine/voxels/town';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { BORE, box, COARSE, FINE, FLOOR, HALF, LINE, PAVED, putter, RAIL } from './layout';
-import { LAMPS, TRAIN, TRAIN_DECK } from './train';
+import { LAMPS, TRAIN, TRAIN_DECK } from '#lib/visit/street/ways/train';
 import { ARCHES } from './quarter';
-import { BEND } from './line';
+import { BEND } from '#lib/visit/street/ways/line';
 import { entrance } from './entrance';
 
 /** The platform: on the near side of the line, bridging the street, its top level with the train's floor. */

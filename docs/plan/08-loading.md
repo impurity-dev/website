@@ -17,15 +17,15 @@ other interfaces like it.
 
 ## What loads today
 
-| What                                                                    | Where                                                                          | Waited on by                           |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------- |
-| `JetBrains Mono` 400 and 700 (`document.fonts.load`, 600 ms cap)        | `app/screens/chooser/arrival.ts:58`                                            | the chooser's arrival                  |
-| The sign face (`FontFace.load`)                                         | `engine/effects/neon.ts:212`                                                   | the street's signs                     |
-| WebGPU adapter                                                          | `app/screens/chooser/gpu.ts` via `GpuCheck`                                    | the chooser's hack card                |
-| The game's code (`import('#lib/app/world/Viewport.svelte')`, `./index`) | `routes/+page.svelte:193`, `app/enter.ts:6`                                    | the page; `/resume` must never load it |
-| The engine (`createEngine`)                                             | `app/world/Viewport.svelte:198`, `engine/stage/stage.ts:83`                    | the viewport                           |
-| Street cubes, scenery, citadel voxels (memoised promises)               | `visit/street/cubes.ts:23`, `visit/city/realm/scenery.ts:24`, `citadel.ts:129` | `StreetSet.create`, `CityRealm.create` |
-| The world is up (`world.ready`, `worldReady`)                           | `routes/+page.svelte:201`, `app/world/manager.ts:123`                          | the identity scan's `hold`             |
+| What                                                                    | Where                                                                                       | Waited on by                           |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `JetBrains Mono` 400 and 700 (`document.fonts.load`, 600 ms cap)        | `app/screens/chooser/arrival.ts:58`                                                         | the chooser's arrival                  |
+| The sign face (`FontFace.load`)                                         | `engine/effects/neon.ts:212`                                                                | the street's signs                     |
+| WebGPU adapter                                                          | `app/screens/chooser/gpu.ts` via `GpuCheck`                                                 | the chooser's hack card                |
+| The game's code (`import('#lib/app/world/Viewport.svelte')`, `./index`) | `routes/+page.svelte:193`, `app/enter.ts:6`                                                 | the page; `/resume` must never load it |
+| The engine (`createEngine`)                                             | `app/world/Viewport.svelte:198`, `engine/stage/stage.ts:83`                                 | the viewport                           |
+| Street cubes, scenery, citadel voxels (memoised promises)               | `visit/street/cubes.ts:23`, `visit/city/metropolis/scenery.ts:24`, `skyline/citadel.ts:129` | `StreetSet.create`, `CityRealm.create` |
+| The world is up (`world.ready`, `worldReady`)                           | `routes/+page.svelte:201`, `app/world/manager.ts:123`                                       | the identity scan's `hold`             |
 
 ## Spec
 

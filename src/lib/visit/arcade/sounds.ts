@@ -14,7 +14,7 @@ import {
 	type RoomSource
 } from '#lib/kit/audio';
 import type { Deed } from '#lib/kit/explore';
-import { CABINETS, DOORS, ROW_Z, STANDS, type Spot } from './room';
+import { CABINETS, DOORS, ROW_Z, STANDS, type Spot } from '#lib/visit/arcade/room/room';
 
 /** Each live cabinet's attract loop, two bars of sixteenths (MIDI notes, -1 a rest). */
 export const ATTRACT: Record<string, readonly number[]> = {

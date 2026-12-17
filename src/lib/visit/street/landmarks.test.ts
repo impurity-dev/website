@@ -14,7 +14,7 @@ import {
 	type Keep
 } from './landmarks';
 import { FLOOR, RAIL } from './layout';
-import { ROADS } from './traffic';
+import { ROADS } from '#lib/visit/street/ways/traffic';
 
 const alone = new Blocks([0, FLOOR, 0]);
 landmarks(alone);

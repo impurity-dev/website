@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import shader from '#lib/engine/shaders/wgsl/town.vertex.wgsl?raw';
 import { ARCADE } from './layout';
-import { arcadeDoors } from './glass';
-import { doorsShut } from './marks';
+import { arcadeDoors } from '#lib/visit/street/fx/glass';
+import { doorsShut } from '#lib/visit/street/ways/marks';
 
 describe('the train’s doors in the town shader', () => {
 	it('draw nothing once open', () => {

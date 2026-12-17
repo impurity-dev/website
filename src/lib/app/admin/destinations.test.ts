@@ -3,7 +3,7 @@ import { Blackout } from '#lib/visit/blackout/game';
 import { Collection } from '#lib/kit/rewards/collection';
 import { Story } from '#lib/visit/story/story';
 import { Watcher } from '#lib/kit/watcher/watcher';
-import { avatar } from '#lib/visit/city/realm/avatar';
+import { avatar } from '#lib/visit/city/metropolis/avatar';
 import { Intrusion } from '#lib/visit/breakin';
 import { BEATS } from '#lib/visit/story';
 import { verifyIdentity } from '#lib/kit/identity';

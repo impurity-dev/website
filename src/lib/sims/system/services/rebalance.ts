@@ -12,8 +12,8 @@
  * Callers are never told ahead: asked about a slot that has gone, a shard answers "moved, try
  * there". Writes to a slot in the middle of a move are told to wait (`busy`), never lost.
  */
-import { homeOf, SHARDS, SLOTS } from '../partition';
-import type { MoveStep } from '../messages';
+import { homeOf, SHARDS, SLOTS } from '#lib/sims/system/partition';
+import type { MoveStep } from '#lib/sims/system/messages';
 
 export type Move = { id: string; slot: number; from: number; to: number; step: MoveStep };
 

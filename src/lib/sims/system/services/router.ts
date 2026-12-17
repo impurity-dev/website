@@ -3,7 +3,7 @@
  * only when a shard says "moved, try there": nobody tells callers ahead, so a caller that
  * is behind is simply sent on, as a client of a sharded database is.
  */
-import { homeOf, slotOf } from '../partition';
+import { homeOf, slotOf } from '#lib/sims/system/partition';
 
 export class Router {
 	private readonly told = new Map<number, number>();

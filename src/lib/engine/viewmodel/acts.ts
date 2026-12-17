@@ -5,8 +5,8 @@
  * are a machine (`ArmActor`), as the head's gestures are (`engine/cameras/gesture.ts`).
  */
 import { Machine, type StateDef } from '#lib/core/machine';
-import type { Vec3Tuple } from '../shared/math';
-import { clamp01, smooth } from '../shared/ease';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { clamp01, smooth } from '#lib/engine/shared/ease';
 
 export const ARM_ACTS = [
 	'fire',

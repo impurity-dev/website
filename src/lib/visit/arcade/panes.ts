@@ -6,9 +6,9 @@
  */
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import type { Frame } from '#lib/engine/voxels/town';
-import { PINBALLS, PINBALL } from './interior';
-import { GALLERY } from './structure';
-import { CABINETS, RAIL, ROW_Z } from './room';
+import { PINBALLS, PINBALL } from '#lib/visit/arcade/room/interior';
+import { GALLERY } from '#lib/visit/arcade/room/structure';
+import { CABINETS, RAIL, ROW_Z } from '#lib/visit/arcade/room/room';
 import { SCREEN } from './screens';
 
 export type Pane = {

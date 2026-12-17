@@ -19,13 +19,13 @@ import {
 	type EngineContext,
 	type SceneContext
 } from '@babylonjs/lite';
-import { CameraController } from '../cameras/controller';
-import type { Pose } from '../cameras/director';
-import { applyTheme, type Realm, type RealmTheme } from '../scene/realm';
-import { RenderingManager } from '../scene/rendering';
-import { ShaderManager } from '../shaders/manager';
-import { DisposableManager } from '../shared/disposable';
-import type { Vec3Tuple } from '../shared/math';
+import { CameraController } from '#lib/engine/cameras/controller';
+import type { Pose } from '#lib/engine/cameras/director';
+import { applyTheme, type Realm, type RealmTheme } from '#lib/engine/scene/realm';
+import { RenderingManager } from '#lib/engine/scene/rendering';
+import { ShaderManager } from '#lib/engine/shaders/manager';
+import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import type { Values } from './controls';
 
 /** What a stage needs of a part: a realm is one, so is a lone model that can update and let go. */

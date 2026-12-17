@@ -5,10 +5,10 @@
  * same id if no answer comes: the ledger takes a repeated id once, so retrying is safe. When
  * a write has taken effect the caches are told to forget the key.
  */
-import type { Env } from '../env';
-import { idsOf, ledgerMembers, nearestFirst, zoneOf } from '../directory';
-import type { Message } from '../messages';
-import type { Actor, Context } from '../world';
+import type { Env } from '#lib/sims/system/env';
+import { idsOf, ledgerMembers, nearestFirst, zoneOf } from '#lib/sims/system/directory';
+import type { Message } from '#lib/sims/system/messages';
+import type { Actor, Context } from '#lib/sims/system/cluster';
 import { Calls } from './calls';
 import { Router } from './router';
 

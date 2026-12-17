@@ -4,7 +4,7 @@
   on offer at the prompt.
 -->
 <script lang="ts">
-	import { QUORUM_SECONDS, type Vote } from './floor';
+	import { QUORUM_SECONDS, type Vote } from '#lib/visit/arcade/room/floor';
 
 	let { vote }: { vote: Vote } = $props();
 

@@ -3,9 +3,9 @@ import type { Pose } from '#lib/engine/cameras/director';
 import { controlsFor, hexOf, rgbOf, type Control } from '#lib/engine/stage/controls';
 import { onPlinth, type Exhibit } from '#lib/engine/stage/plinth';
 import { MoverSwarm } from '#lib/engine/voxels/movers';
-import { critters } from './critters';
-import { RIFT } from './fall';
-import { RiftDisc } from './rift';
+import { critters } from '#lib/visit/street/folk/critters';
+import { RIFT } from '#lib/visit/street/fx/fall';
+import { RiftDisc } from '#lib/visit/street/fx/rift';
 import { Throat, throatMatrix } from './throat';
 
 const LOOP = 10;

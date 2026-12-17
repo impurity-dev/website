@@ -9,7 +9,7 @@
  */
 import { Machine } from '#lib/core/machine';
 import { REWARDS, type RewardId } from '#lib/kit/rewards';
-import type { AnyWave, Gauge, Node } from './wave';
+import type { AnyWave, Gauge, Node } from './wave-spec';
 import { WAVES } from './waves';
 
 export type Phase = 'closed' | 'door' | 'briefing' | 'fight' | 'lost' | 'cleared' | 'review';

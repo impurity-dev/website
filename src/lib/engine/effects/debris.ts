@@ -14,9 +14,9 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import type { ShaderManager } from '../shaders/manager';
-import { DisposableManager } from '../shared/disposable';
-import type { Vec3Tuple } from '../shared/math';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 
 /** A cube to draw: its middle, how far it has turned, and its edge. */
 export type Chunk = { at: Vec3Tuple; spin: number; size: number };

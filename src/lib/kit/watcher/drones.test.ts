@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createShaderMaterial } from '@babylonjs/lite';
 import { createFakeScene } from '#lib/test/lite-mock';
 import { undeclaredUniforms } from '#lib/test/shader-uniforms';
-import { introSnapshot } from '#lib/visit/city/realm/intro';
+import { introSnapshot } from '#lib/visit/city/metropolis/intro';
 import { ShaderManager } from '#lib/engine/shaders/manager';
 import { DOWN_SECONDS, DRONE_COUNT, Fleet } from './fleet';
 import { DroneFlock } from './flock';

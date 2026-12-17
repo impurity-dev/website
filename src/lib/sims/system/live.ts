@@ -8,7 +8,7 @@ import { SHARDS } from './partition';
 import { Control } from './services/control';
 import { EventLog } from './services/log';
 import { Ledger } from './services/ledger';
-import { Signs } from './signs';
+import { Vitals } from './vitals';
 
 /** Simulated time runs at this many times the clock on the wall. */
 const SPEED = 1;
@@ -22,7 +22,7 @@ export type Fault = { ok: true; said: string } | { ok: false; error: string };
 
 export class Live {
 	private engine: City | undefined;
-	private watched: Signs | undefined;
+	private watched: Vitals | undefined;
 	private readonly seed: number;
 
 	constructor(seed = Math.floor(Math.random() * 1e6)) {
@@ -35,8 +35,8 @@ export class Live {
 	}
 
 	/** What the city shows of itself beyond its machines: hot keys, partitions, terms. */
-	get signs(): Signs {
-		return (this.watched ??= new Signs(this.city));
+	get vitals(): Vitals {
+		return (this.watched ??= new Vitals(this.city));
 	}
 
 	get started() {
@@ -46,7 +46,7 @@ export class Live {
 	/** Advance by a frame's time. */
 	step = (seconds: number) => {
 		this.city.run(Math.min(seconds, MAX_FRAME) * 1000 * SPEED);
-		this.signs.watch();
+		this.vitals.watch();
 	};
 
 	/** Send this share of the reads (0 to 1) to one key; 0 for the usual spread. */

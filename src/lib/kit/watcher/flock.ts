@@ -25,7 +25,7 @@ import { divePosition, droneState, overTops, type Air } from './flight';
 import type { Patrol } from '#lib/engine/scene/realm';
 import { huntLevel } from './hunt-level';
 import { beamFlicker, nearness, rounds, slowLid, twitch, unfold } from './horror';
-import { generateEyeVoxels, packEye } from './eye';
+import { buildEyeVoxels, packEye } from './eye';
 import { LIMB } from '#lib/engine/voxels/maw';
 import { rng } from '#lib/engine/shared/rng';
 
@@ -118,7 +118,7 @@ export class DroneFlock {
 			mesh.material = material;
 			// a small one: the first ring of fangs and the eye, and limbs folded under it
 			const { matrices, count } = packEye(
-				generateEyeVoxels(rng(31 + i), { rings: 1, roots: 0, limbs: LIMB.count })
+				buildEyeVoxels(rng(31 + i), { rings: 1, roots: 0, limbs: LIMB.count })
 			);
 			setThinInstances(mesh, matrices, count);
 			addToScene(scene, mesh);

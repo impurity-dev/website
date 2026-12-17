@@ -2,10 +2,10 @@
  * The registry resolves who someone is: it reads their profile, through a cache. It holds
  * nothing of its own, so any registry will do; it stays in its zone while it can.
  */
-import type { Env } from '../env';
-import { nearestFirst, zoneOf } from '../directory';
-import type { Message } from '../messages';
-import type { Actor, Context } from '../world';
+import type { Env } from '#lib/sims/system/env';
+import { nearestFirst, zoneOf } from '#lib/sims/system/directory';
+import type { Message } from '#lib/sims/system/messages';
+import type { Actor, Context } from '#lib/sims/system/cluster';
 import { Calls } from './calls';
 
 const ASK = 450;

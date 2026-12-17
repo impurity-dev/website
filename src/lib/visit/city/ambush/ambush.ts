@@ -11,7 +11,7 @@
  * Nothing here moves or draws anyone: it is told where the visitor is, and asks its host.
  */
 import { Machine } from '#lib/core/machine';
-import { exposure } from '#lib/visit/city/realm';
+import { exposure } from '#lib/visit/city/metropolis/index';
 import { Sweep, SWEEP, type Sight, type Timing } from '#lib/kit/stealth';
 import type { Ambush as Challenge } from '#lib/kit/watcher';
 import type { Vec3Tuple } from '#lib/engine/shared/math';

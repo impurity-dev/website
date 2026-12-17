@@ -4,7 +4,7 @@
  * crossing is for learning to walk. Pure data, worked out from the walking map the first time it
  * is asked for.
  */
-import { lengthOfLeg, pointAt, route, WAYS, type Mark } from '#lib/visit/city/realm';
+import { lengthOfLeg, pointAt, route, WAYS, type Mark } from '#lib/visit/city/metropolis/index';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 
 export type Hunter = 'eye' | 'drone';

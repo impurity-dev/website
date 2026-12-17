@@ -4,7 +4,7 @@
  * messages. Every tempting mistake does what it does in real life, and every one can be
  * recovered from. The city's platform is fictional.
  */
-import { defineWave, type AnyWave, type Tone } from './wave';
+import { defineWave, type AnyWave, type Tone } from './wave-spec';
 
 // ── 1. Blind: a cascading failure ───────────────────────────────────────────
 

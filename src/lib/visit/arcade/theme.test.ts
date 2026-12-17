@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { lampPool } from './lights';
-import { TINTS } from './karts';
+import { TINTS } from '#lib/visit/arcade/cabinets/karts';
 import { SIGNS } from './signs';
 import { glow, THEME } from './theme';
-import { STYLES } from './interior';
-import { Track } from './track';
+import { STYLES } from '#lib/visit/arcade/room/interior';
+import { Track } from '#lib/visit/arcade/cabinets/track';
 
 const key = (c: readonly number[]) => c.map((v) => v.toFixed(2)).join(',');
 

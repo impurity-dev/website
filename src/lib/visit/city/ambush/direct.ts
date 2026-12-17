@@ -1,6 +1,11 @@
 /** Joins the ambushes to the world: what they ask for goes over the buses. */
 import type { Announces, Listens, Sends } from '#lib/core/messaging/channels';
-import type { Avatar, CityCommands, CityEvents, CityReplies } from '#lib/visit/city/realm';
+import type {
+	Avatar,
+	CityCommands,
+	CityEvents,
+	CityReplies
+} from '#lib/visit/city/metropolis/index';
 import type { WatcherCommands, WatcherEvents, WatcherReplies } from '#lib/kit/watcher';
 import { Ambushes, type AmbushesProps } from './ambush';
 import type { AmbushEvents } from './messages';

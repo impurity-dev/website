@@ -3,11 +3,11 @@ import { BEATS, type BeatId } from '#lib/visit/story';
 import { STEPS } from '#lib/visit/breakin';
 import { SPOTS as STREET_SPOTS } from '#lib/visit/street';
 import { ARCADE_SPOTS, LESSONS } from '#lib/visit/arcade';
-import { LANDMARKS, onFoot } from '#lib/visit/city/realm';
+import { LANDMARKS, onFoot } from '#lib/visit/city/metropolis/index';
 import { CHAPTERS } from '#lib/visit/city/hub';
 import { WAVES } from '#lib/visit/blackout';
 import { DESTINATIONS, locationPath } from '#lib/content/locations';
-import type { Target } from '../jump';
+import type { Target } from '#lib/app/jump';
 
 /**
  * A node's id is the path of its state in the machine tree (`core/machine.ts`): machine id and state,

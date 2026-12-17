@@ -4,10 +4,18 @@ import { BUILD } from '#lib/engine/effects/build';
 import { fromSite, STREET_SITE } from '#lib/kit/atlas';
 import { Material, packBlocks } from '#lib/engine/voxels/town';
 import { AHEAD, approachBlocks, nearness, TOWN } from './approach';
-import { sinceLaid, townHolograms } from './holograms';
+import { sinceLaid, townHolograms } from '#lib/visit/street/signage/holograms';
 import { AXIS, FLOOR, LINE, RAIL, STREET_FRAME, streetPoint } from './layout';
-import { BEND, bendAt, onLine, turnedBy } from './line';
-import { EYES, HANDS, RIDE_LOOKS, rideGaze, ridingAt, standAt, welcomeLook } from './stands';
+import { BEND, bendAt, onLine, turnedBy } from '#lib/visit/street/ways/line';
+import {
+	EYES,
+	HANDS,
+	RIDE_LOOKS,
+	rideGaze,
+	ridingAt,
+	standAt,
+	welcomeLook
+} from '#lib/visit/street/buildings/stands';
 import {
 	CARRIAGE,
 	DOORS,
@@ -24,7 +32,7 @@ import {
 	rideAt,
 	ROCK,
 	rockAt
-} from './train';
+} from '#lib/visit/street/ways/train';
 
 const wgsl = (name: string) =>
 	readFileSync(`src/lib/engine/shaders/wgsl/chunks/${name}.wgsl`, 'utf8');

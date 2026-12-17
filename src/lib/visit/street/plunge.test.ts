@@ -18,7 +18,7 @@ import {
 	plungeRoll,
 	PLUNGE_SECONDS
 } from './plunge';
-import { stages } from './stages';
+import { stages } from './plunge-stages';
 import { GATE, streetPoint } from './layout';
 
 const gap = (a: readonly number[], b: readonly number[]) =>

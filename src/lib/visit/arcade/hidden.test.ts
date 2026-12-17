@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { morseUnits, readMorse, stepOf, STEPS_PER_BAR, trackEvents, JUKEBOX } from '#lib/kit/audio';
 import { ShaderManager } from '#lib/engine/shaders/manager';
 import { HIDDEN, hiddenIn, QUORUM_BLINK, QUORUM_CARD, RAINLINE_SCORES, SAVE_TEXT } from './hidden';
-import { LESSONS } from './lessons';
-import { PRIZES, THINGS } from './room';
+import { LESSONS } from '#lib/visit/arcade/cabinets/lessons';
+import { PRIZES, THINGS } from '#lib/visit/arcade/room/room';
 import { TELL_DEFS } from './tells';
 
 /** What would say it plainly: the vocabulary in plain words, or the Watcher named. */

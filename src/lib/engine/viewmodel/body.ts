@@ -20,9 +20,9 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import { BUILT } from '../effects/build';
-import type { ShaderManager } from '../shaders/manager';
-import { DisposableManager } from '../shared/disposable';
+import { BUILT } from '#lib/engine/effects/build';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 import { FORM } from './form';
 import { ArmActor, MOVING_ACTS, type ArmActName } from './acts';
 import { LegActor, legPose, legShown, type LegMoveName, type LegParts } from './legs';

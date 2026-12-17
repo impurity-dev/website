@@ -116,7 +116,7 @@ stateDiagram-v2
 - The head is held round on one coming (`pouncer`, `POUNCE_HELD`); a swarm turns it with a
   look back. Every ending tells the world `over`. A kill or strike buys time (`BOUGHT`).
 
-## The wrecked car (`visit/street/train.ts` `TrainRun.phase`)
+## The wrecked car (`visit/street/ways/train.ts` `TrainRun.phase`)
 
 ```mermaid
 stateDiagram-v2

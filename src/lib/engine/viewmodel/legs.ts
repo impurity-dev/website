@@ -12,10 +12,10 @@
  * from below as you look down).
  */
 import { Machine, type StateDef } from '#lib/core/machine';
-import type { Vec3Tuple } from '../shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { SHIN, THIGH, type Side } from './model';
 import { ARM_VOXEL, onArm, type ArmPose } from './pose';
-import { clamp01, smooth } from '../shared/ease';
+import { clamp01, smooth } from '#lib/engine/shared/ease';
 
 export const LEG_MOVES = ['vault', 'leap', 'drop', 'slide', 'climb', 'swing', 'fall'] as const;
 export type LegMoveName = (typeof LEG_MOVES)[number];

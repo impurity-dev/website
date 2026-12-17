@@ -61,10 +61,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the arcade’s gallery hangs down into the eyes’ band, where the routes would run',
-		file: 'src/lib/visit/arcade/structure.ts',
+		file: 'src/lib/visit/arcade/room/structure.ts',
 		find: 'low: 9,',
 		replace: 'low: 5,',
-		tests: ['src/lib/visit/arcade/structure.test']
+		tests: ['src/lib/visit/arcade/room/structure.test']
 	},
 	{
 		name: 'the claw reaches down through the floor of its case',
@@ -75,18 +75,18 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a kart lap commits with one kart across the line instead of a quorum',
-		file: 'src/lib/visit/arcade/track.ts',
+		file: 'src/lib/visit/arcade/cabinets/track.ts',
 		find: 'export const COMMIT = 3;',
 		replace: 'export const COMMIT = 1;',
-		tests: ['src/lib/visit/arcade/track.test']
+		tests: ['src/lib/visit/arcade/cabinets/track.test']
 	},
 	{
 		name: 'a kart that never leaves the leader’s side commits laps from the cut-off minority',
-		file: 'src/lib/visit/arcade/track.ts',
+		file: 'src/lib/visit/arcade/cabinets/track.ts',
 		find: 'const crew = this.karts.filter((k) => k.alive && k.side === side);\n\t\tif (crew.length < COMMIT) return;',
 		replace:
 			'const crew = this.karts.filter((k) => k.alive);\n\t\tif (crew.length < COMMIT) return;',
-		tests: ['src/lib/visit/arcade/track.test']
+		tests: ['src/lib/visit/arcade/cabinets/track.test']
 	},
 	{
 		name: 'cd .. from the résumé page never offers the way back to the landing page',
@@ -146,10 +146,13 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the lattice grows nothing between the wards',
-		file: 'src/lib/visit/city/realm/spires.ts',
+		file: 'src/lib/visit/city/metropolis/skyline/spires.ts',
 		find: 'neighbours(ward, false).forEach',
 		replace: '[].forEach',
-		tests: ['src/lib/visit/city/realm/metropolis', 'src/lib/visit/city/realm/towns']
+		tests: [
+			'src/lib/visit/city/metropolis/metropolis',
+			'src/lib/visit/city/metropolis/wards/towns'
+		]
 	},
 	{
 		name: 'a pod is lit in a failure-domain blue again',
@@ -160,94 +163,97 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the Yards have no cranes',
-		file: 'src/lib/visit/city/realm/yard-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/yard-town.ts',
 		find: '\tcranes(blocks);\n',
 		replace: '',
-		tests: ['src/lib/visit/city/realm/towns']
+		tests: ['src/lib/visit/city/metropolis/wards/towns']
 	},
 	{
 		name: 'the Yards have no containers',
-		file: 'src/lib/visit/city/realm/yard-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/yard-town.ts',
 		find: '\tstacks(blocks);\n',
 		replace: '',
-		tests: ['src/lib/visit/city/realm/towns']
+		tests: ['src/lib/visit/city/metropolis/wards/towns']
 	},
 	{
 		name: 'Bridgehead has no pylons',
-		file: 'src/lib/visit/city/realm/bridge-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/bridge-town.ts',
 		find: '\tpylons(blocks);\n',
 		replace: '',
-		tests: ['src/lib/visit/city/realm/towns']
+		tests: ['src/lib/visit/city/metropolis/wards/towns']
 	},
 	{
 		name: 'the pylons close on the bridge',
-		file: 'src/lib/visit/city/realm/bridge-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/bridge-town.ts',
 		find: 'half: 16, top',
 		replace: 'half: 0, top',
-		tests: ['src/lib/visit/city/realm/towns']
+		tests: ['src/lib/visit/city/metropolis/wards/towns']
 	},
 	{
 		name: 'the tower stands over the eye',
-		file: 'src/lib/visit/city/realm/tower-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/tower-town.ts',
 		find: 'back: 6, half: 27',
 		replace: 'back: -6, half: 27',
-		tests: ['src/lib/visit/city/realm/towns', 'src/lib/visit/city/realm/metropolis']
+		tests: [
+			'src/lib/visit/city/metropolis/wards/towns',
+			'src/lib/visit/city/metropolis/metropolis'
+		]
 	},
 	{
 		name: 'the tower is dressed finely all the way up',
-		file: 'src/lib/visit/city/realm/tower-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/tower-town.ts',
 		find: '(i ? farBuilding : building)',
 		replace: '(building)',
-		tests: ['src/lib/visit/city/realm/towns']
+		tests: ['src/lib/visit/city/metropolis/wards/towns']
 	},
 	{
 		name: 'the West Region is lit in neon',
-		file: 'src/lib/visit/city/realm/west-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/west-town.ts',
 		find: 'style: { ...styleOf(random, hall.storeys), neon: false,',
 		replace: 'style: { ...styleOf(random, hall.storeys), neon: true,',
-		tests: ['src/lib/visit/city/realm/towns']
+		tests: ['src/lib/visit/city/metropolis/wards/towns']
 	},
 	{
 		name: 'the channels are decked over',
-		file: 'src/lib/visit/city/realm/canal-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/canal-town.ts',
 		find: 's1: i ? w.s1 : 12',
 		replace: 's1: 12',
-		tests: ['src/lib/visit/city/realm/towns']
+		tests: ['src/lib/visit/city/metropolis/wards/towns']
 	},
 	{
 		name: 'nothing crosses the channels',
-		file: 'src/lib/visit/city/realm/canal-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/canal-town.ts',
 		find: '	bridges(blocks);\n',
 		replace: '',
-		tests: ['src/lib/visit/city/realm/towns']
+		tests: ['src/lib/visit/city/metropolis/wards/towns']
 	},
 	{
 		name: 'Ledger Quarter’s bays hang on nothing',
-		file: 'src/lib/visit/city/realm/ledger-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/ledger-town.ts',
 		find: '	brackets(blocks);\n',
 		replace: '',
-		tests: ['src/lib/visit/city/realm/towns']
+		tests: ['src/lib/visit/city/metropolis/wards/towns']
 	},
 	{
 		name: 'the archive is one blank face',
-		file: 'src/lib/visit/city/realm/ledger-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/ledger-town.ts',
 		find: '	courses(blocks);\n',
 		replace: '',
-		tests: ['src/lib/visit/city/realm/towns']
+		tests: ['src/lib/visit/city/metropolis/wards/towns']
 	},
 	{
 		name: 'the archive stands over its bays',
-		file: 'src/lib/visit/city/realm/ledger-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/ledger-town.ts',
 		find: "front: bayFront('ledger-quarter'),",
 		replace: "front: bayFront('ledger-quarter') - 20,",
-		tests: ['src/lib/visit/city/realm/towns', 'src/lib/visit/city/realm/nav']
+		tests: ['src/lib/visit/city/metropolis/wards/towns', 'src/lib/visit/city/metropolis/nav']
 	},
 	{
 		name: 'a hop walked back is not turned about',
 		file: 'src/lib/kit/waypoints/legs.ts',
 		find: '[...legs].reverse().map((leg) => ({ kind: leg.kind, points: [...leg.points].reverse() }));',
 		replace: '[...legs].map((leg) => ({ kind: leg.kind, points: [...leg.points] }));',
-		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
+		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/metropolis/avatar']
 	},
 	{
 		name: 'the mesh searches for the longest way',
@@ -256,8 +262,8 @@ export const MUTATIONS = [
 		replace: 'const here = queue.pop()!;',
 		tests: [
 			'src/lib/kit/waypoints',
-			'src/lib/visit/city/realm/avatar',
-			'src/lib/visit/city/realm/nav'
+			'src/lib/visit/city/metropolis/avatar',
+			'src/lib/visit/city/metropolis/nav'
 		]
 	},
 	{
@@ -265,14 +271,14 @@ export const MUTATIONS = [
 		file: 'src/lib/kit/waypoints/traveller.ts',
 		find: "announce('passed', passed);",
 		replace: '',
-		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
+		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/metropolis/avatar']
 	},
 	{
 		name: 'the visitor does not go on along the next hop',
 		file: 'src/lib/kit/waypoints/traveller.ts',
 		find: "this.machine.send({ type: 'pass', into: along(hop.from, hop.to) });",
 		replace: '',
-		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
+		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/metropolis/avatar']
 	},
 	{
 		name: 'a way asked for by its waypoints is walked by the fewest hops instead',
@@ -297,7 +303,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the way round the end of the arcade’s row goes straight through it',
-		file: 'src/lib/visit/arcade/room.ts',
+		file: 'src/lib/visit/arcade/room/room.ts',
 		find: "{ from: 'claw', to: 'booth', via: [[12, 0, 36]] },",
 		replace: "{ from: 'row', to: 'booth' },",
 		tests: ['src/lib/visit/arcade/waypoints']
@@ -332,113 +338,113 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'Service Row’s bays hang on nothing',
-		file: 'src/lib/visit/city/realm/service-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/service-town.ts',
 		find: '	brackets(blocks);\n',
 		replace: '',
-		tests: ['src/lib/visit/city/realm/towns']
+		tests: ['src/lib/visit/city/metropolis/wards/towns']
 	},
 	{
 		name: 'Service Row’s gantry goes nowhere',
-		file: 'src/lib/visit/city/realm/service-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/service-town.ts',
 		find: '	gantry(blocks);\n',
 		replace: '',
-		tests: ['src/lib/visit/city/realm/towns']
+		tests: ['src/lib/visit/city/metropolis/wards/towns']
 	},
 	{
 		name: 'Service Row’s stack stands over its bays',
-		file: 'src/lib/visit/city/realm/service-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/service-town.ts',
 		find: "front: bayFront('service-row'),",
 		replace: "front: bayFront('service-row') - 20,",
 		tests: [
-			'src/lib/visit/city/realm/towns',
-			'src/lib/visit/city/realm/nav',
-			'src/lib/visit/city/realm/terrain'
+			'src/lib/visit/city/metropolis/wards/towns',
+			'src/lib/visit/city/metropolis/nav',
+			'src/lib/visit/city/metropolis/terrain'
 		]
 	},
 	{
 		name: 'Service Row’s sheds close the way east from its stand',
-		file: 'src/lib/visit/city/realm/service-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/service-town.ts',
 		find: 'row: { front: 6, s0: 44,',
 		replace: 'row: { front: 6, s0: 30,',
-		tests: ['src/lib/visit/city/realm/nav', 'src/lib/visit/city/realm/terrain']
+		tests: ['src/lib/visit/city/metropolis/nav', 'src/lib/visit/city/metropolis/terrain']
 	},
 	{
 		name: 'Cache Market’s bays hang on nothing',
-		file: 'src/lib/visit/city/realm/market-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/market-town.ts',
 		find: '	brackets(blocks);\n',
 		replace: '',
-		tests: ['src/lib/visit/city/realm/towns']
+		tests: ['src/lib/visit/city/metropolis/wards/towns']
 	},
 	{
 		name: 'Cache Market’s footbridge goes nowhere',
-		file: 'src/lib/visit/city/realm/market-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/market-town.ts',
 		find: '	gantry(blocks);\n',
 		replace: '',
-		tests: ['src/lib/visit/city/realm/towns']
+		tests: ['src/lib/visit/city/metropolis/wards/towns']
 	},
 	{
 		name: 'Cache Market’s hall stands over its bays',
-		file: 'src/lib/visit/city/realm/market-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/market-town.ts',
 		find: "front: bayFront('cache-market'),",
 		replace: "front: bayFront('cache-market') - 20,",
-		tests: ['src/lib/visit/city/realm/towns', 'src/lib/visit/city/realm/nav']
+		tests: ['src/lib/visit/city/metropolis/wards/towns', 'src/lib/visit/city/metropolis/nav']
 	},
 	{
 		name: 'a ride from a deck is drawn in to the spire’s radius first',
-		file: 'src/lib/visit/city/realm/nav.ts',
+		file: 'src/lib/visit/city/metropolis/nav.ts',
 		find: '[24, 32, 40, own] : [24]',
 		replace: '[24] : [24]',
-		tests: ['src/lib/visit/city/realm/nav', 'src/lib/visit/city/realm/terrain']
+		tests: ['src/lib/visit/city/metropolis/nav', 'src/lib/visit/city/metropolis/terrain']
 	},
 	{
 		name: 'the walking map walks round the decks it walks on',
-		file: 'src/lib/visit/city/realm/nav.ts',
+		file: 'src/lib/visit/city/metropolis/nav.ts',
 		find: '.filter((at) => at[1] > GROUND)',
 		replace: '.filter((at) => at[1] > -100)',
-		tests: ['src/lib/visit/city/realm/nav', 'src/lib/visit/city/realm/terrain']
+		tests: ['src/lib/visit/city/metropolis/nav', 'src/lib/visit/city/metropolis/terrain']
 	},
 	{
 		name: 'the Edge’s stand is found by searching again',
-		file: 'src/lib/visit/city/realm/nav.ts',
+		file: 'src/lib/visit/city/metropolis/nav.ts',
 		find: 'const known = plazas.get(ward) ?? TOWN_STANDS[ward];',
 		replace: 'const known = plazas.get(ward);',
-		tests: ['src/lib/visit/city/realm/towns']
+		tests: ['src/lib/visit/city/metropolis/wards/towns']
 	},
 	{
 		name: 'the bays hang on nothing',
-		file: 'src/lib/visit/city/realm/edge-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/edge-town.ts',
 		find: '	brackets(blocks);\n',
 		replace: '',
-		tests: ['src/lib/visit/city/realm/towns']
+		tests: ['src/lib/visit/city/metropolis/wards/towns']
 	},
 	{
 		name: 'the Edge’s tower stands over its bays',
-		file: 'src/lib/visit/city/realm/edge-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/edge-town.ts',
 		find: "front: bayFront('edge'),",
 		replace: "front: bayFront('edge') - 20,",
 		tests: [
-			'src/lib/visit/city/realm/towns',
-			'src/lib/visit/city/realm/nav',
-			'src/lib/visit/city/realm/terrain'
+			'src/lib/visit/city/metropolis/wards/towns',
+			'src/lib/visit/city/metropolis/nav',
+			'src/lib/visit/city/metropolis/terrain'
 		]
 	},
 	{
 		name: 'the walking map walks through buildings',
-		file: 'src/lib/visit/city/realm/nav.ts',
+		file: 'src/lib/visit/city/metropolis/nav.ts',
 		find: '.filter((at) => at[1] > GROUND)',
 		replace: '.filter(() => false)',
 		tests: [
-			'src/lib/visit/city/realm/towns',
-			'src/lib/visit/city/realm/nav',
-			'src/lib/visit/city/realm/terrain'
+			'src/lib/visit/city/metropolis/wards/towns',
+			'src/lib/visit/city/metropolis/nav',
+			'src/lib/visit/city/metropolis/terrain'
 		]
 	},
 	{
 		name: 'the outer wall is bricked across the boats and the bridge',
-		file: 'src/lib/visit/city/realm/rampart.ts',
+		file: 'src/lib/visit/city/metropolis/skyline/rampart.ts',
 		find: 'blocks.keepOut = inGate;',
 		replace: 'blocks.keepOut = undefined;',
-		tests: ['src/lib/visit/city/realm/rampart']
+		tests: ['src/lib/visit/city/metropolis/skyline/rampart']
 	},
 	{
 		name: 'a software GPU is called ready',
@@ -449,31 +455,31 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the quay crowds the way in',
-		file: 'src/lib/visit/city/realm/quay.ts',
+		file: 'src/lib/visit/city/metropolis/quay.ts',
 		find: '\tnorth: 16,',
 		replace: '\tnorth: 5,',
-		tests: ['src/lib/visit/city/realm/quay']
+		tests: ['src/lib/visit/city/metropolis/quay']
 	},
 	{
 		name: 'the quay is all one height',
-		file: 'src/lib/visit/city/realm/quay.ts',
+		file: 'src/lib/visit/city/metropolis/quay.ts',
 		find: 'if (storeys === last) storeys = storeys === 5 ? 3 : storeys + 1;',
 		replace: 'storeys = 3;',
-		tests: ['src/lib/visit/city/realm/quay']
+		tests: ['src/lib/visit/city/metropolis/quay']
 	},
 	{
 		name: 'the quay is drawn mirrored',
-		file: 'src/lib/visit/city/realm/quay.ts',
+		file: 'src/lib/visit/city/metropolis/quay.ts',
 		find: '\tx: [0, 0, -1],',
 		replace: '\tx: [0, 0, 1],',
-		tests: ['src/lib/visit/city/realm/quay']
+		tests: ['src/lib/visit/city/metropolis/quay']
 	},
 	{
 		name: 'the harbour stares at a wall again',
-		file: 'src/lib/visit/city/realm/nav.ts',
+		file: 'src/lib/visit/city/metropolis/nav.ts',
 		find: 'look: TOWN_LOOKS[ward] ?? [x + 6, 60, z - 44],',
 		replace: 'look: [x + 6, 60, z - 44],',
-		tests: ['src/lib/visit/city/realm/quay', 'src/lib/visit/city/realm/towns']
+		tests: ['src/lib/visit/city/metropolis/quay', 'src/lib/visit/city/metropolis/wards/towns']
 	},
 	{
 		name: 'the city stands on the line out in the country',
@@ -491,31 +497,31 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the train crawls in',
-		file: 'src/lib/visit/street/train.ts',
+		file: 'src/lib/visit/street/ways/train.ts',
 		find: 'export const RIDE = { from: LINE.start - 30, pace: 70, brake: 110 } as const;',
 		replace: 'export const RIDE = { from: LINE.start - 30, pace: 40, brake: 110 } as const;',
 		tests: ['src/lib/visit/street/station']
 	},
 	{
 		name: 'the tunnel is lit all the way',
-		file: 'src/lib/visit/street/train.ts',
+		file: 'src/lib/visit/street/ways/train.ts',
 		find: '\treturn Math.max(0, 1 - near / LAMPS.reach) * stutter;',
 		replace: '\treturn stutter;',
 		tests: ['src/lib/visit/street/station']
 	},
 	{
 		name: 'no lamp stutters',
-		file: 'src/lib/visit/street/train.ts',
+		file: 'src/lib/visit/street/ways/train.ts',
 		find: 'const stutter = dying && Math.sin(time * 47 + lamp) > 0 ? 0.15 : 1;',
 		replace: 'const stutter = dying && time < 0 ? 0.15 : 1;',
 		tests: ['src/lib/visit/street/station']
 	},
 	{
 		name: 'the street goes dark only in the open, not the tunnel',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: '? tunnelLightAt(offset, this.time)',
 		replace: '? undefined',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'it whispers the same thing every time',
@@ -589,7 +595,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the city’s machine claims all of /home again',
-		file: 'src/lib/visit/city/hub/world.ts',
+		file: 'src/lib/visit/city/hub/box.ts',
 		find: 'export const OWNED = /^\\/(etc|mnt|dev|var|srv)(\\/|$)|^\\/home\\/visitor(\\/|$)/;',
 		replace: 'export const OWNED = /^\\/(etc|mnt|dev|var|srv|home)(\\/|$)/;',
 		tests: ['src/lib/visit/city/hub']
@@ -772,52 +778,52 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the attack lands beside you when you do nothing',
-		file: 'src/lib/visit/street/fall.ts',
+		file: 'src/lib/visit/street/fx/fall.ts',
 		find: "const miss = outcome?.how === 'dodge' ? 7 : 0;",
 		replace: 'const miss = 7;',
-		tests: ['src/lib/visit/street/fall']
+		tests: ['src/lib/visit/street/fx/fall']
 	},
 	{
 		name: 'a dodged attack hangs in the air',
-		file: 'src/lib/visit/street/fall.ts',
+		file: 'src/lib/visit/street/fx/fall.ts',
 		find: "(outcome ? t < end + (outcome.how === 'dodge' ? 0.8 : 0.25) : t < end + 0.25)",
 		replace: 'true',
-		tests: ['src/lib/visit/street/fall']
+		tests: ['src/lib/visit/street/fx/fall']
 	},
 	{
 		name: 'debris spins down through the eyes',
-		file: 'src/lib/visit/street/fall.ts',
+		file: 'src/lib/visit/street/fx/fall.ts',
 		find: 'if (far >= FALL_CLEAR) return at;',
 		replace: 'return at;',
-		tests: ['src/lib/visit/street/fall']
+		tests: ['src/lib/visit/street/fx/fall']
 	},
 	{
 		name: 'the city’s bodies never reach the maw',
-		file: 'src/lib/visit/street/fall.ts',
+		file: 'src/lib/visit/street/fx/fall.ts',
 		find: 'if (k < 0 || k >= 1) return undefined;',
 		replace: 'if (k < 0) return undefined;',
-		tests: ['src/lib/visit/street/fall']
+		tests: ['src/lib/visit/street/fx/fall']
 	},
 	{
 		name: 'the fall jumps',
-		file: 'src/lib/visit/street/fall.ts',
+		file: 'src/lib/visit/street/fx/fall.ts',
 		find: 'if (t <= fast) return 0.5 * FALL.g * t * t;',
 		replace: 'if (t <= fast) return 5 + 0.5 * FALL.g * t * t;',
-		tests: ['src/lib/visit/street/fall']
+		tests: ['src/lib/visit/street/fx/fall']
 	},
 	{
 		name: 'the portal opens away from where you fall',
-		file: 'src/lib/visit/street/fall.ts',
+		file: 'src/lib/visit/street/fx/fall.ts',
 		find: 'return [u, y - RIFT.below + EYES, s];',
 		replace: 'return [u + 30, y - RIFT.below + EYES, s];',
-		tests: ['src/lib/visit/street/fall']
+		tests: ['src/lib/visit/street/fx/fall']
 	},
 	{
 		name: 'the shader throws the slab from somewhere else',
 		file: 'src/lib/engine/shaders/wgsl/town.vertex.wgsl',
 		find: 'const HURL_Y = -19.5;',
 		replace: 'const HURL_Y = -9.5;',
-		tests: ['src/lib/visit/street/fall']
+		tests: ['src/lib/visit/street/fx/fall']
 	},
 	{
 		name: 'the espresso bar’s building lays its shopfront through the room',
@@ -828,38 +834,38 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the street’s animals stay once the city has woken',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: 'this.alive !== undefined && this.alive > seed * EMPTIES;',
 		replace: 'false;',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'figures are drawn though they should be hidden',
-		file: 'src/lib/engine/voxels/figures.ts',
+		file: 'src/lib/engine/voxels/jointed-figures.ts',
 		find: 'if (hidden) {',
 		replace: 'if (false) {',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'nobody stops to stare at you',
-		file: 'src/lib/visit/street/crowd.ts',
+		file: 'src/lib/visit/street/folk/crowd.ts',
 		find: "if (due && w.machine.state !== 'staring') w.machine.go('staring');",
 		replace: '',
-		tests: ['src/lib/visit/street/crowd']
+		tests: ['src/lib/visit/street/folk/crowd']
 	},
 	{
 		name: 'a turned one comes right onto your way',
-		file: 'src/lib/visit/street/crowd.ts',
+		file: 'src/lib/visit/street/folk/crowd.ts',
 		find: 'u: you.u + Math.sign(w.u - you.u) * LUNGE.clear,',
 		replace: 'u: you.u,',
-		tests: ['src/lib/visit/street/crowd']
+		tests: ['src/lib/visit/street/folk/crowd']
 	},
 	{
 		name: 'a person never loses what they were',
-		file: 'src/lib/engine/voxels/figures.ts',
+		file: 'src/lib/engine/voxels/jointed-figures.ts',
 		find: "(part.form === 'monster') !== (turn ?? 0) >= swapAt(p)",
 		replace: "part.form === 'monster'",
-		tests: ['src/lib/visit/street/turned']
+		tests: ['src/lib/visit/street/folk/turned']
 	},
 	{
 		name: 'the pack is left behind for good',
@@ -870,10 +876,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the pack never takes you when you are caught',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: "return thing === 'globe' ? this.pack.hold() : this.pack.take();",
 		replace: 'return;',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'every leg of the chase looks back',
@@ -891,66 +897,66 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'walkers walk through one another',
-		file: 'src/lib/visit/street/crowd.ts',
+		file: 'src/lib/visit/street/folk/crowd.ts',
 		find: 'if (far >= need) continue;',
 		replace: 'continue;',
-		tests: ['src/lib/visit/street/crowd']
+		tests: ['src/lib/visit/street/folk/crowd']
 	},
 	{
 		name: 'walkers snap round on the spot',
-		file: 'src/lib/visit/street/crowd.ts',
+		file: 'src/lib/visit/street/folk/crowd.ts',
 		find: 'w.heading = wrap(w.heading + clamp(off, -TURN * dt, TURN * dt));',
 		replace: 'w.heading = toward;',
-		tests: ['src/lib/visit/street/crowd']
+		tests: ['src/lib/visit/street/folk/crowd']
 	},
 	{
 		name: 'the street’s lamps ignore where the eyes are',
-		file: 'src/lib/visit/street/lights.ts',
+		file: 'src/lib/visit/street/signage/lights.ts',
 		find: '.sort((a, b) => gap(a, eye) - gap(b, eye));',
 		replace: ';',
 		tests: ['src/lib/visit/street/street']
 	},
 	{
 		name: 'an alley is left open to the building behind its walls',
-		file: 'src/lib/visit/street/alleys.ts',
+		file: 'src/lib/visit/street/buildings/side-alleys.ts',
 		find: 'put(at(a.deep - FINE / 2), y, s, wall(a.deep, j, i));',
 		replace: 'void j;',
 		tests: ['src/lib/visit/street/street']
 	},
 	{
 		name: 'the portal never opens in the world',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: "this.opened = clock(this.opened, 'through');",
 		replace: 'this.opened = undefined;',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'the portal never closes behind you',
-		file: 'src/lib/visit/street/rift.ts',
+		file: 'src/lib/visit/street/fx/rift.ts',
 		find: 't === undefined || t > RIFT.reached + 3 ? undefined : t;',
 		replace: 't;',
-		tests: ['src/lib/visit/street/fall', 'src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/fx/fall', 'src/lib/visit/street/street-set']
 	},
 	{
 		name: 'the portal lights nothing',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: 'this.skin.setRift(open, riftAt(), riftForm(open) * 1.4);',
 		replace: 'this.skin.setRift(open, riftAt(), 0);',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'the world forgets how an attack went',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: '\t\t\tthis.outcomes[detail] = { how: verb, at: this.falling };',
 		replace: '\t\t\tvoid detail;',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'the block from above is no bigger than the slab',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: "size: quick.attack === 'block' ? 2.6 : 1",
 		replace: 'size: 1',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'the feet stay at the edge in the fall',
@@ -961,10 +967,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the street’s signs show through the walls behind it',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: 'if (this.at === BEHIND || this.along > ARCADE.s) return [];',
 		replace: 'if (this.along > ARCADE.s) return [];',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'the buildings fill the ways through to the quarter',
@@ -996,45 +1002,45 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the wreck never comes down',
-		file: 'src/lib/visit/street/train.ts',
+		file: 'src/lib/visit/street/ways/train.ts',
 		find: 'return { offset, angle: WRECK.angle * falling * falling };',
 		replace: 'return { offset, angle: 0 };',
-		tests: ['src/lib/visit/street/station', 'src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/station', 'src/lib/visit/street/street-set']
 	},
 	{
 		name: 'the wreck comes down all at once',
-		file: 'src/lib/visit/street/train.ts',
+		file: 'src/lib/visit/street/ways/train.ts',
 		find: 'return { offset, angle: WRECK.angle * falling * falling };',
 		replace: 'return { offset, angle: WRECK.angle * Math.sign(falling) };',
 		tests: ['src/lib/visit/street/station']
 	},
 	{
 		name: 'the wreck’s nose stops short of the ground',
-		file: 'src/lib/visit/street/train.ts',
+		file: 'src/lib/visit/street/ways/train.ts',
 		find: 'angle: Math.asin((TRAIN_FLOOR - FLOOR) / TRAIN.car),',
 		replace: 'angle: Math.asin((TRAIN_FLOOR - FLOOR) / TRAIN.car) * 0.8,',
-		tests: ['src/lib/visit/street/station', 'src/lib/visit/street/chase']
+		tests: ['src/lib/visit/street/station', 'src/lib/visit/street/ways/chase']
 	},
 	{
 		name: 'a world built later finds the wreck still coming',
-		file: 'src/lib/visit/street/train.ts',
+		file: 'src/lib/visit/street/ways/train.ts',
 		find: "[this.run, this.clock] = ['wrecking', beat === 'chase4' ? 0 : 100];",
 		replace: "[this.run, this.clock] = ['wrecking', 0];",
 		tests: ['src/lib/visit/street/station']
 	},
 	{
 		name: 'the wreck stays for the next visit',
-		file: 'src/lib/visit/street/train.ts',
+		file: 'src/lib/visit/street/ways/train.ts',
 		find: "if (this.run === 'wrecking') [this.run, this.clock] = ['running', 0];",
 		replace: '',
 		tests: ['src/lib/visit/street/station']
 	},
 	{
 		name: 'the arches never give way',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: 'this.span = clock(this.span, LEGS[3].id);',
 		replace: 'this.span = undefined;',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'the shader lets the arches go at the tunnel’s mouth',
@@ -1059,17 +1065,17 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the wreck’s ways are offered before the arches go',
-		file: 'src/lib/visit/street/chase.ts',
+		file: 'src/lib/visit/street/ways/chase.ts',
 		find: 'waits: WRECK.arrive - 0.2,',
 		replace: 'waits: 0.2,',
-		tests: ['src/lib/visit/street/chase']
+		tests: ['src/lib/visit/street/ways/chase']
 	},
 	{
 		name: 'a way into the quarter goes through a wall',
-		file: 'src/lib/visit/street/chase.ts',
+		file: 'src/lib/visit/street/ways/chase.ts',
 		find: '[out(-6), 49.5],\n\t\t\t\t[out(-9), 49],',
 		replace: '[out(-6), 53.5],\n\t\t\t\t[out(-9), 53],',
-		tests: ['src/lib/visit/street/chase']
+		tests: ['src/lib/visit/street/ways/chase']
 	},
 	{
 		name: 'every prize opens its way, carried or not',
@@ -1143,59 +1149,59 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the city never wakes',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: "this.alive = clock(this.alive, 'seen');",
 		replace: 'this.alive = undefined;',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'the next beat hurries a city already waking',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: 'return by === undefined ? undefined : keep ? (now ?? by) : by;',
 		replace: 'return by;',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'a beat after the mood leaves every clock long done',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: 'const keep = this.paced && this.at !== undefined;',
 		replace: 'const keep = true;',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'the shutter never gives way',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: "this.shutter = clock(this.shutter, 'cliff');",
 		replace: 'this.shutter = undefined;',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'the arcade’s doors stay across the way when open',
-		file: 'src/lib/visit/street/glass.ts',
+		file: 'src/lib/visit/street/fx/glass.ts',
 		find: 'const wide = half * shut;',
 		replace: 'const wide = half;',
 		tests: ['src/lib/visit/street/doors']
 	},
 	{
 		name: 'the sea is drawn under the street',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: 'hole = () => (this.shown ? hole() : undefined);',
 		replace: 'hole = () => undefined;',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'a hole in the sea where the street is not drawn',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: 'hole = () => (this.shown ? hole() : undefined);',
 		replace: 'hole = () => hole();',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'signs hang in the air where the street has fallen',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: '				!this.fallen(sign.at)',
 		replace: '				true',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'the city wakes at the shut end, not at FOUR NINES',
@@ -1248,17 +1254,17 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a leg of the chase leads back toward FOUR NINES',
-		file: 'src/lib/visit/street/chase.ts',
+		file: 'src/lib/visit/street/ways/chase.ts',
 		find: '[-1, 100]\n',
 		replace: '[-1, 160]\n',
-		tests: ['src/lib/visit/street/chase']
+		tests: ['src/lib/visit/street/ways/chase']
 	},
 	{
 		name: 'a leg starts somewhere the last did not come out',
-		file: 'src/lib/visit/street/chase.ts',
+		file: 'src/lib/visit/street/ways/chase.ts',
 		find: '\t\tfrom: [-2, 64],',
 		replace: '\t\tfrom: [-2, 60],',
-		tests: ['src/lib/visit/street/chase']
+		tests: ['src/lib/visit/street/ways/chase']
 	},
 	{
 		name: 'it strikes again every frame it waits',
@@ -1272,14 +1278,14 @@ export const MUTATIONS = [
 		file: 'src/lib/visit/street/alive.ts',
 		find: "at: 'seen' },",
 		replace: "at: 'chase1' },",
-		tests: ['src/lib/visit/street/alive', 'src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/alive', 'src/lib/visit/street/street-set']
 	},
 	{
 		name: 'the shutter’s signs hang in the air once it has gone',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: 'if ((this.shutter ?? -1) > 0.5 && s < CLIFF.near + 1.5) return true;',
 		replace: '',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'the chase never catches you',
@@ -1780,6 +1786,13 @@ export const MUTATIONS = [
 		tests: ['src/lib/architecture.test.ts']
 	},
 	{
+		name: 'a unit’s starter is not shown by its index, so the director cannot reach it',
+		file: 'src/lib/kit/rewards/index.ts',
+		find: "export { serveRewards } from './serve';",
+		replace: '',
+		tests: ['src/lib/architecture.test.ts']
+	},
+	{
 		name: 'a feature’s rules bring in a screen',
 		file: 'src/lib/kit/watcher/index.ts',
 		find: "export { huntLevel } from './hunt-level';",
@@ -1979,24 +1992,24 @@ export const MUTATIONS = [
 	},
 	{
 		name: "a move is run through at the chase's pace, in a blink",
-		file: 'src/lib/visit/street/moves.ts',
+		file: 'src/lib/visit/street/ways/moves.ts',
 		find: 'return (move.seconds * length) / (span.reduce((a, b) => a + b, 0) || 1);',
 		replace: 'return length / RUN_PACE;',
-		tests: ['src/lib/visit/street/moves']
+		tests: ['src/lib/visit/street/ways/moves']
 	},
 	{
 		name: 'the eyes never go to what is coming',
-		file: 'src/lib/visit/street/moves.ts',
+		file: 'src/lib/visit/street/ways/moves.ts',
 		find: 'weight: 0.5 * smooth(1 - away / LOOK_AHEAD)',
 		replace: 'weight: 0',
-		tests: ['src/lib/visit/street/moves']
+		tests: ['src/lib/visit/street/ways/moves']
 	},
 	{
 		name: 'a drop falls along a straight line',
-		file: 'src/lib/visit/street/moves.ts',
+		file: 'src/lib/visit/street/ways/moves.ts',
 		find: 'return rise * (q * q - q) + 0.45 * bump(q) * (1 - q);',
 		replace: 'return 0;',
-		tests: ['src/lib/visit/street/moves']
+		tests: ['src/lib/visit/street/ways/moves']
 	},
 	{
 		name: 'a move over several stretches is told on each',
@@ -2111,21 +2124,21 @@ export const MUTATIONS = [
 		file: 'src/lib/sims/system/network.ts',
 		find: 'if (pa.zone !== pb.zone && (this.isolated.has(pa.zone) || this.isolated.has(pb.zone)))\n\t\t\treturn false;',
 		replace: '',
-		tests: ['src/lib/sims/system/world']
+		tests: ['src/lib/sims/system/cluster']
 	},
 	{
 		name: 'a message to a dead machine is delivered',
 		file: 'src/lib/sims/system/network.ts',
 		find: 'return due.filter((p) => !p.lost && this.isUp(p.to) && this.reachable(p.from, p.to));',
 		replace: 'return due.filter((p) => !p.lost);',
-		tests: ['src/lib/sims/system/world']
+		tests: ['src/lib/sims/system/cluster']
 	},
 	{
 		name: 'a crash keeps what was in memory',
-		file: 'src/lib/sims/system/world.ts',
+		file: 'src/lib/sims/system/cluster.ts',
 		find: 'this.actors.get(id)?.restart?.(this.contextOf(id));',
 		replace: '',
-		tests: ['src/lib/sims/system/world']
+		tests: ['src/lib/sims/system/cluster']
 	},
 	{
 		name: 'a write is acknowledged before it is committed',
@@ -2410,31 +2423,31 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the visitor waits inside a door',
-		file: 'src/lib/visit/city/realm/nav.ts',
+		file: 'src/lib/visit/city/metropolis/nav.ts',
 		find: 'return [x - BACK_FROM_DOOR, y - 10, z];',
 		replace: 'return [x, y - 10, z];',
-		tests: ['src/lib/visit/city/realm/portals', 'src/lib/visit/city/realm/metropolis']
+		tests: ['src/lib/visit/city/metropolis/portals', 'src/lib/visit/city/metropolis/metropolis']
 	},
 	{
 		name: 'two doors take the same colour',
-		file: 'src/lib/visit/city/realm/portals.ts',
+		file: 'src/lib/visit/city/metropolis/portals.ts',
 		find: 'export const seedOfDoor = (section: string) => (DOORS.indexOf(section) + 0.5) / DOORS.length;',
 		replace: 'export const seedOfDoor = (section: string) => 0.1;',
-		tests: ['src/lib/visit/city/realm/portals']
+		tests: ['src/lib/visit/city/metropolis/portals']
 	},
 	{
 		name: 'a door has no mouth',
-		file: 'src/lib/visit/city/realm/portals.ts',
+		file: 'src/lib/visit/city/metropolis/portals.ts',
 		find: 'about: { half: [8, 8], round: true },',
 		replace: 'about: { half: [0, 0], round: true },',
-		tests: ['src/lib/visit/city/realm/portals']
+		tests: ['src/lib/visit/city/metropolis/portals']
 	},
 	{
 		name: 'a door hangs inside its building',
-		file: 'src/lib/visit/city/realm/portals.ts',
+		file: 'src/lib/visit/city/metropolis/portals.ts',
 		find: 'export const STANDOFF = 16;',
 		replace: 'export const STANDOFF = -6;',
-		tests: ['src/lib/visit/city/realm/portals']
+		tests: ['src/lib/visit/city/metropolis/portals']
 	},
 	{
 		name: 'the world never comes undone going through a door',
@@ -2515,25 +2528,25 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a pod ignores whether its machine is up',
-		file: 'src/lib/visit/city/realm/pods.ts',
+		file: 'src/lib/visit/city/metropolis/pods.ts',
 		find: 'm.up && m.lit ? 1 : 0.04,',
 		replace: 'm.lit ? 1 : 0.04,',
-		tests: ['src/lib/visit/city/realm/pods']
+		tests: ['src/lib/visit/city/metropolis/pods']
 	},
 	{
 		name: 'two machines share a pod’s state',
-		file: 'src/lib/visit/city/realm/pods.ts',
+		file: 'src/lib/visit/city/metropolis/pods.ts',
 		find: 'export const seedOfPod = (index: number) => (index + 0.5) / POD_SLOTS;',
 		replace:
 			'export const seedOfPod = (index: number) => (Math.floor(index / 2) + 0.5) / POD_SLOTS;',
-		tests: ['src/lib/visit/city/realm/pods']
+		tests: ['src/lib/visit/city/metropolis/pods']
 	},
 	{
 		name: 'a door is also a pod',
-		file: 'src/lib/visit/city/realm/pods.ts',
+		file: 'src/lib/visit/city/metropolis/pods.ts',
 		find: 'return BUILDINGS.filter((b) => !doors.includes(b.machine));',
 		replace: 'return BUILDINGS.filter((b) => b.machine.length > 0);',
-		tests: ['src/lib/visit/city/realm/pods']
+		tests: ['src/lib/visit/city/metropolis/pods']
 	},
 	{
 		name: 'the pods’ table of states is never sent',
@@ -2558,17 +2571,17 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the clouds sink to the rooftops',
-		file: 'src/lib/visit/city/realm/spires.ts',
+		file: 'src/lib/visit/city/metropolis/skyline/spires.ts',
 		find: 'y: 300 + next() * 240,',
 		replace: 'y: 60 + next() * 100,',
-		tests: ['src/lib/visit/city/realm/metropolis']
+		tests: ['src/lib/visit/city/metropolis/metropolis']
 	},
 	{
 		name: 'a way runs through a ward’s spire',
-		file: 'src/lib/visit/city/realm/streets.ts',
+		file: 'src/lib/visit/city/metropolis/wards/streets.ts',
 		find: 'export const CLEAR = 30;',
 		replace: 'export const CLEAR = 0;',
-		tests: ['src/lib/visit/city/realm/metropolis']
+		tests: ['src/lib/visit/city/metropolis/metropolis']
 	},
 	{
 		name: 'skipping a trip through a door does nothing',
@@ -2579,31 +2592,31 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a street shows no traffic however busy',
-		file: 'src/lib/visit/city/realm/streets.ts',
+		file: 'src/lib/visit/city/metropolis/wards/streets.ts',
 		find: ': 0.3 + 0.7 * Math.min(1, m.rate / BUSIEST);',
 		replace: ': 0.3;',
-		tests: ['src/lib/visit/city/realm/streets']
+		tests: ['src/lib/visit/city/metropolis/wards/streets']
 	},
 	{
 		name: 'a refusal does not heat a street',
-		file: 'src/lib/visit/city/realm/streets.ts',
+		file: 'src/lib/visit/city/metropolis/wards/streets.ts',
 		find: 'Math.min(0.6, m.failures * 0.25)',
 		replace: '0',
-		tests: ['src/lib/visit/city/realm/streets']
+		tests: ['src/lib/visit/city/metropolis/wards/streets']
 	},
 	{
 		name: 'the heartbeat never fades',
-		file: 'src/lib/visit/city/realm/pods.ts',
+		file: 'src/lib/visit/city/metropolis/pods.ts',
 		find: 'm.up ? Math.max(0, 1 - m.sinceBeat / 0.9) ** 2 : 0,',
 		replace: 'm.up ? 1 : 0,',
-		tests: ['src/lib/visit/city/realm/pods']
+		tests: ['src/lib/visit/city/metropolis/pods']
 	},
 	{
 		name: 'a moving slot stays where it was',
-		file: 'src/lib/visit/city/realm/slots.ts',
+		file: 'src/lib/visit/city/metropolis/slots.ts',
 		find: 'targets[move.slot] = at as Vec3Tuple;',
 		replace: '',
-		tests: ['src/lib/visit/city/realm/slots']
+		tests: ['src/lib/visit/city/metropolis/slots']
 	},
 	{
 		name: 'traffic is counted in the wrong wards',
@@ -2624,7 +2637,7 @@ export const MUTATIONS = [
 		file: 'src/lib/sims/system/live.ts',
 		find: 'state: !this.isUp(m.id)',
 		replace: 'state: false',
-		tests: ['src/lib/visit/city/realm/metropolis']
+		tests: ['src/lib/visit/city/metropolis/metropolis']
 	},
 	{
 		name: 'the world is drawn in coming out instead of thrown away',
@@ -2747,38 +2760,38 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the ways ignore the pods and doors',
-		file: 'src/lib/visit/city/realm/nav.ts',
+		file: 'src/lib/visit/city/metropolis/nav.ts',
 		find: '[...allPodCells(), ...portalCells()].forEach(put);',
 		replace: '',
-		tests: ['src/lib/visit/city/realm/nav']
+		tests: ['src/lib/visit/city/metropolis/nav']
 	},
 	{
 		name: 'the visitor arrives before it has got there',
 		file: 'src/lib/kit/waypoints/traveller.ts',
 		find: 'if (where.done || this.travelled >= this.total) this.arrive();',
 		replace: 'if (where.done || this.travelled >= this.total * 0.5) this.arrive();',
-		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
+		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/metropolis/avatar']
 	},
 	{
 		name: 'a ride can be stopped half way',
 		file: 'src/lib/kit/waypoints/traveller.ts',
 		find: "if (this.state !== 'walking' || !this.goal) return false;",
 		replace: 'if (!this.goal) return false;',
-		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
+		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/metropolis/avatar']
 	},
 	{
 		name: 'the visitor walks backwards',
 		file: 'src/lib/kit/waypoints/legs.ts',
 		find: 'heading: Math.atan2(b[0] - a[0], b[2] - a[2]),',
 		replace: 'heading: Math.atan2(a[0] - b[0], a[2] - b[2]),',
-		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
+		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/metropolis/avatar']
 	},
 	{
 		name: 'enter goes in at any place',
-		file: 'src/lib/visit/city/realm/serve.ts',
+		file: 'src/lib/visit/city/metropolis/serve.ts',
 		find: "return there?.kind === 'door'",
 		replace: 'return there',
-		tests: ['src/lib/visit/city/realm/metropolis']
+		tests: ['src/lib/visit/city/metropolis/metropolis']
 	},
 	{
 		name: 'the last step is not the goal of a puzzle',
@@ -2810,17 +2823,17 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'every tile of the way stands at once',
-		file: 'src/lib/visit/city/realm/terrain.ts',
+		file: 'src/lib/visit/city/metropolis/terrain.ts',
 		find: '(g.whole || (tile.d >= g.player - TERRAIN.behind && tile.d <= g.player + TERRAIN.ahead))',
 		replace: 'true',
-		tests: ['src/lib/visit/city/realm/terrain']
+		tests: ['src/lib/visit/city/metropolis/terrain']
 	},
 	{
 		name: 'a tile rises the instant it is called',
-		file: 'src/lib/visit/city/realm/terrain.ts',
+		file: 'src/lib/visit/city/metropolis/terrain.ts',
 		find: 'const k = dt / TERRAIN.rise;',
 		replace: 'const k = 1;',
-		tests: ['src/lib/visit/city/realm/terrain']
+		tests: ['src/lib/visit/city/metropolis/terrain']
 	},
 	{
 		name: 'the head turns the camera round its target in first person',
@@ -2832,10 +2845,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the journey is never told the visitor has arrived',
-		file: 'src/lib/visit/city/realm/serve.ts',
+		file: 'src/lib/visit/city/metropolis/serve.ts',
 		find: 'journey?.arrived(node);',
 		replace: '',
-		tests: ['src/lib/visit/city/realm/metropolis']
+		tests: ['src/lib/visit/city/metropolis/metropolis']
 	},
 	{
 		name: 'the next chapter never begins',
@@ -2853,14 +2866,14 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'any port answers a knock',
-		file: 'src/lib/visit/city/hub/world.ts',
+		file: 'src/lib/visit/city/hub/box.ts',
 		find: "if (port === GATEWAY_PORT && this.active.has('gateway')) {",
 		replace: "if (this.active.has('gateway')) {",
 		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'a unit starts without what it requires',
-		file: 'src/lib/visit/city/hub/world.ts',
+		file: 'src/lib/visit/city/hub/box.ts',
 		find: 'if (missing.length)',
 		replace: 'if (false)',
 		tests: ['src/lib/visit/city/hub/hub']
@@ -2875,58 +2888,58 @@ export const MUTATIONS = [
 	{
 		name: 'the canal is eased with the relay still running',
 		file: 'src/lib/visit/city/hub/chapters.ts',
-		find: "done: (w: HubWorld) => !w.stuck && !w.active.has('producer'),",
-		replace: 'done: (w: HubWorld) => !w.stuck,',
+		find: "done: (w: HubBox) => !w.stuck && !w.active.has('producer'),",
+		replace: 'done: (w: HubBox) => !w.stuck,',
 		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'a restart does not unstick the consumer',
-		file: 'src/lib/visit/city/hub/world.ts',
+		file: 'src/lib/visit/city/hub/box.ts',
 		find: "if (verb === 'restart' && name === 'consumer') this.stuck = false;",
 		replace: '',
 		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'a replay does not bring the index to the head',
-		file: 'src/lib/visit/city/hub/world.ts',
+		file: 'src/lib/visit/city/hub/box.ts',
 		find: 'this.applied = INDEX.head;',
 		replace: 'this.applied = start;',
 		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'a key anyone can read is accepted',
-		file: 'src/lib/visit/city/hub/world.ts',
+		file: 'src/lib/visit/city/hub/box.ts',
 		find: "if (mode !== '600' && mode !== '400')",
 		replace: 'if (false)',
 		tests: ['src/lib/visit/city/hub/hub']
 	},
 	{
 		name: 'wards are packed on top of each other',
-		file: 'src/lib/visit/city/realm/plan.ts',
+		file: 'src/lib/visit/city/metropolis/plan.ts',
 		find: 'export const PITCH = { x: 200, z: 176 } as const;',
 		replace: 'export const PITCH = { x: 40, z: 176 } as const;',
-		tests: ['src/lib/visit/city/realm/plan']
+		tests: ['src/lib/visit/city/metropolis/plan']
 	},
 	{
 		name: 'a machine is drawn in the wrong zone colour',
-		file: 'src/lib/visit/city/realm/pods.ts',
+		file: 'src/lib/visit/city/metropolis/pods.ts',
 		find: 'b: 1 / 3,',
 		replace: 'b: 0.9,',
-		tests: ['src/lib/visit/city/realm/pods']
+		tests: ['src/lib/visit/city/metropolis/pods']
 	},
 	{
 		name: 'losing a zone loses nothing',
 		file: 'src/lib/sims/system/live.ts',
 		find: 'world.killZone(zone);',
 		replace: '',
-		tests: ['src/lib/visit/city/realm/metropolis']
+		tests: ['src/lib/visit/city/metropolis/metropolis']
 	},
 	{
 		name: 'one frame can run the city for ever',
 		file: 'src/lib/sims/system/live.ts',
 		find: 'const MAX_FRAME = 0.1;',
 		replace: 'const MAX_FRAME = 100;',
-		tests: ['src/lib/visit/city/realm/metropolis']
+		tests: ['src/lib/visit/city/metropolis/metropolis']
 	},
 	{
 		name: 'the fight can start during the opening',
@@ -2972,31 +2985,31 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the tower can be climbed from anywhere',
-		file: 'src/lib/visit/city/realm/serve.ts',
+		file: 'src/lib/visit/city/metropolis/serve.ts',
 		find: "if (body.node !== 'plaza:tower')",
 		replace: 'if (!body)',
-		tests: ['src/lib/visit/city/realm/metropolis']
+		tests: ['src/lib/visit/city/metropolis/metropolis']
 	},
 	{
 		name: 'the signal never goes quiet',
-		file: 'src/lib/visit/city/realm/serve.ts',
+		file: 'src/lib/visit/city/metropolis/serve.ts',
 		find: 'if (signal && landmark(node).ward === signal.to) sound(undefined);',
 		replace: '',
-		tests: ['src/lib/visit/city/realm/metropolis']
+		tests: ['src/lib/visit/city/metropolis/metropolis']
 	},
 	{
 		name: 'the signal runs along the last street, not the first',
-		file: 'src/lib/visit/city/realm/serve.ts',
+		file: 'src/lib/visit/city/metropolis/serve.ts',
 		find: 'const to = wayTo(from, goal)![0];',
 		replace: 'const to = wayTo(from, goal)!.at(-1)!;',
-		tests: ['src/lib/visit/city/realm/metropolis']
+		tests: ['src/lib/visit/city/metropolis/metropolis']
 	},
 	{
 		name: 'the ground stays up in front of a door',
-		file: 'src/lib/visit/city/realm/terrain.ts',
+		file: 'src/lib/visit/city/metropolis/terrain.ts',
 		find: '!g.aside &&',
 		replace: '',
-		tests: ['src/lib/visit/city/realm/terrain']
+		tests: ['src/lib/visit/city/metropolis/terrain']
 	},
 	{
 		name: 'waiting at a door sinks nothing',
@@ -3077,24 +3090,24 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the pulses of a dead way still burn',
-		file: 'src/lib/visit/city/realm/streets.ts',
+		file: 'src/lib/visit/city/metropolis/wards/streets.ts',
 		find: 'm.alive ? 3 + 4 * m.heat : 0.03',
 		replace: '3 + 4 * m.heat',
-		tests: ['src/lib/visit/city/realm/streets']
+		tests: ['src/lib/visit/city/metropolis/wards/streets']
 	},
 	{
 		name: 'the Edge stand is not stepped back, so its bays fall out of frame',
-		file: 'src/lib/visit/city/realm/edge-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/edge-town.ts',
 		find: 'const STAND_BACK = 40;',
 		replace: 'const STAND_BACK = 0;',
-		tests: ['src/lib/visit/city/realm/towns']
+		tests: ['src/lib/visit/city/metropolis/wards/towns']
 	},
 	{
 		name: 'the Canals stand is not stepped back, so its channels fall out of frame',
-		file: 'src/lib/visit/city/realm/canal-town.ts',
+		file: 'src/lib/visit/city/metropolis/wards/canal-town.ts',
 		find: 'const STAND_BACK = 40;',
 		replace: 'const STAND_BACK = 0;',
-		tests: ['src/lib/visit/city/realm/towns']
+		tests: ['src/lib/visit/city/metropolis/wards/towns']
 	},
 	{
 		name: 'an ambush is sprung in the safe spell',
@@ -3122,28 +3135,28 @@ export const MUTATIONS = [
 		file: 'src/lib/kit/waypoints/traveller.ts',
 		find: 'if (!this.goal || this.frozen) return;',
 		replace: 'if (!this.goal) return;',
-		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
+		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/metropolis/avatar']
 	},
 	{
 		name: 'landmarks passed are forgotten',
 		file: 'src/lib/kit/waypoints/traveller.ts',
 		find: 'this.lastSafe = passed;',
 		replace: '',
-		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
+		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/metropolis/avatar']
 	},
 	{
 		name: 'being thrown back is not told to the journey',
-		file: 'src/lib/visit/city/realm/serve.ts',
+		file: 'src/lib/visit/city/metropolis/serve.ts',
 		find: 'journey?.arrived(back.id);',
 		replace: '',
-		tests: ['src/lib/visit/city/realm/metropolis']
+		tests: ['src/lib/visit/city/metropolis/metropolis']
 	},
 	{
 		name: 'the eyes swing across the city when moved',
-		file: 'src/lib/visit/city/realm/metropolis.ts',
+		file: 'src/lib/visit/city/metropolis/metropolis.ts',
 		find: 'to[2] - from[2]) > MOVED;',
 		replace: 'to[2] - from[2]) > 1000;',
-		tests: ['src/lib/visit/city/realm/metropolis']
+		tests: ['src/lib/visit/city/metropolis/metropolis']
 	},
 	{
 		name: 'a stretch is noticed from a ride',
@@ -3245,7 +3258,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a watched stretch has no posts',
-		file: 'src/lib/visit/city/realm/exposure.ts',
+		file: 'src/lib/visit/city/metropolis/exposure.ts',
 		find: 'const height = end ? POST : 1;',
 		replace: 'const height = 1;',
 		tests: ['src/lib/visit/city/ambush']
@@ -3446,7 +3459,7 @@ export const MUTATIONS = [
 		file: 'src/lib/engine/cameras/head.ts',
 		find: 'Math.max(CRANE.down, Math.min(CRANE.up, pitch))',
 		replace: 'pitch',
-		tests: ['src/lib/visit/city/realm/metropolis']
+		tests: ['src/lib/visit/city/metropolis/metropolis']
 	},
 	{
 		name: 'looking is measured to a thing’s name, not the thing',
@@ -3577,10 +3590,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the intro is flown from above',
-		file: 'src/lib/visit/city/realm/intro.ts',
+		file: 'src/lib/visit/city/metropolis/intro.ts',
 		find: 'const EYES = GROUND + EYE_HEIGHT;',
 		replace: 'const EYES = GROUND + EYE_HEIGHT + 20;',
-		tests: ['src/lib/visit/city/realm/intro']
+		tests: ['src/lib/visit/city/metropolis/intro']
 	},
 	{
 		name: 'being seen moves nothing',
@@ -3601,21 +3614,21 @@ export const MUTATIONS = [
 		file: 'src/lib/kit/waypoints/traveller.ts',
 		find: 'const between = !this.standingAt && journey.length;',
 		replace: 'const between = 0;',
-		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/realm/avatar']
+		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/metropolis/avatar']
 	},
 	{
 		name: 'stopping is a way round a shut way',
-		file: 'src/lib/visit/city/realm/serve.ts',
+		file: 'src/lib/visit/city/metropolis/serve.ts',
 		find: 'journey?.gate(body.node ?? body.safe, goal.id);',
 		replace: 'journey?.gate(body.node, goal.id);',
-		tests: ['src/lib/visit/city/realm/metropolis']
+		tests: ['src/lib/visit/city/metropolis/metropolis']
 	},
 	{
 		name: 'a shut way out can be taken',
 		file: 'src/lib/kit/explore/place.ts',
 		find: 'if (def.shut?.test.test(word))',
 		replace: 'if (false)',
-		tests: ['src/lib/kit/explore', 'src/lib/visit/street/roam']
+		tests: ['src/lib/kit/explore', 'src/lib/visit/street/folk/roam']
 	},
 	{
 		name: 'the doors never open',
@@ -3629,14 +3642,14 @@ export const MUTATIONS = [
 		file: 'src/lib/kit/explore/place.ts',
 		find: 'if (thing.spot && thing.spot !== here)',
 		replace: 'if (false)',
-		tests: ['src/lib/kit/explore', 'src/lib/visit/street/roam']
+		tests: ['src/lib/kit/explore', 'src/lib/visit/street/folk/roam']
 	},
 	{
 		name: 'the place never walks you',
 		file: 'src/lib/kit/explore/explorer.ts',
 		find: "if (response.walk) this.machine.send({ type: 'walk', to: response.walk });",
 		replace: '',
-		tests: ['src/lib/kit/explore', 'src/lib/visit/street/roam']
+		tests: ['src/lib/kit/explore', 'src/lib/visit/street/folk/roam']
 	},
 	{
 		name: 'being found moves you back',
@@ -3678,7 +3691,7 @@ export const MUTATIONS = [
 		file: 'src/lib/visit/later/approach.ts',
 		find: '...buoyCells()',
 		replace: '',
-		tests: ['src/lib/visit/street/roam']
+		tests: ['src/lib/visit/street/folk/roam']
 	},
 	{
 		name: 'no horror after the safehouse',
@@ -3937,7 +3950,7 @@ export const MUTATIONS = [
 		file: 'src/lib/visit/street/street.ts',
 		find: '\troad(blocks);',
 		replace: '',
-		tests: ['src/lib/visit/street/street', 'src/lib/visit/street/roam']
+		tests: ['src/lib/visit/street/street', 'src/lib/visit/street/folk/roam']
 	},
 	{
 		name: 'everything rises at once, ground and all',
@@ -3958,18 +3971,18 @@ export const MUTATIONS = [
 		file: 'src/lib/kit/explore/place.ts',
 		find: 'regard: def.shut.aim,',
 		replace: 'regard: undefined,',
-		tests: ['src/lib/kit/explore', 'src/lib/visit/street/roam']
+		tests: ['src/lib/kit/explore', 'src/lib/visit/street/folk/roam']
 	},
 	{
 		name: 'the train never comes',
-		file: 'src/lib/visit/street/train.ts',
+		file: 'src/lib/visit/street/ways/train.ts',
 		find: 'if (t < start + crossing) {',
 		replace: 'if (t < start) {',
 		tests: ['src/lib/visit/street/street']
 	},
 	{
 		name: 'the train always runs the same way',
-		file: 'src/lib/visit/street/train.ts',
+		file: 'src/lib/visit/street/ways/train.ts',
 		find: 'const way = n % 2 ? -1 : 1;',
 		replace: 'const way = 1;',
 		tests: ['src/lib/visit/street/street']
@@ -3997,7 +4010,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'one chapter reaches into another',
-		file: 'src/lib/visit/arcade/place.ts',
+		file: 'src/lib/visit/arcade/room/place.ts',
 		find: "import type { PlaceDef } from '#lib/kit/explore';",
 		replace:
 			"import type { PlaceDef } from '#lib/kit/explore';\nimport type { Spot as Elsewhere } from '#lib/visit/street';\nexport type Here = Elsewhere;",
@@ -4013,7 +4026,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a street stand is measured off the road',
-		file: 'src/lib/visit/street/stands.ts',
+		file: 'src/lib/visit/street/buildings/stands.ts',
 		find: 'return { position: [x, y + EYES, z], target: FACES[spot] };',
 		replace: 'return { position: [x, y + EYES + 3, z], target: FACES[spot] };',
 		tests: ['src/lib/visit/street', 'src/lib/app/world']
@@ -4028,10 +4041,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the signs light before the build reaches them',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: ': builtAt(building.focus, sign.at)) +',
 		replace: ': -1000) +',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'the city grows into the street',
@@ -4098,28 +4111,28 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a demo typed out by hand counts as the machine’s help',
-		file: 'src/lib/visit/arcade/floor.ts',
+		file: 'src/lib/visit/arcade/room/floor.ts',
 		find: 'if (via) this.facts.helped = true;',
 		replace: 'this.facts.helped = true;',
 		tests: ['src/lib/visit/arcade']
 	},
 	{
 		name: 'QUORUM takes any vote',
-		file: 'src/lib/visit/arcade/floor.ts',
+		file: 'src/lib/visit/arcade/room/floor.ts',
 		find: 'if (line.trim().toLowerCase() === QUORUM_PHRASE) {',
 		replace: 'if (line.trim().length) {',
 		tests: ['src/lib/visit/arcade']
 	},
 	{
 		name: 'a lesson done gives no ticket',
-		file: 'src/lib/visit/arcade/floor.ts',
+		file: 'src/lib/visit/arcade/room/floor.ts',
 		find: 'this.room.adjust((s) => ({ ...s, tickets: s.tickets + 1, stubs: [...s.stubs, fact] }));',
 		replace: '',
 		tests: ['src/lib/visit/arcade', 'src/lib/visit/story']
 	},
 	{
 		name: 'a lesson done out of turn does not count',
-		file: 'src/lib/visit/arcade/floor.ts',
+		file: 'src/lib/visit/arcade/room/floor.ts',
 		find: 'if (!this.cleared.has(lesson.id) && learned(lesson, progress))',
 		replace:
 			'if (!this.cleared.has(lesson.id) && this.lessons.is(lesson.id) && learned(lesson, progress))',
@@ -4127,7 +4140,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the attendant repeats a lesson already done',
-		file: 'src/lib/visit/arcade/floor.ts',
+		file: 'src/lib/visit/arcade/room/floor.ts',
 		find: 'puzzle.machine.running &&',
 		replace: '',
 		tests: ['src/lib/visit/arcade']
@@ -4232,42 +4245,42 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a tell shown before its lesson',
-		file: 'src/lib/visit/arcade/floor.ts',
+		file: 'src/lib/visit/arcade/room/floor.ts',
 		find: 'order.indexOf(lesson) >= order.indexOf(t.lesson) &&',
 		replace: '',
 		tests: ['src/lib/visit/arcade']
 	},
 	{
 		name: 'two tells in one lesson',
-		file: 'src/lib/visit/arcade/floor.ts',
+		file: 'src/lib/visit/arcade/room/floor.ts',
 		find: "const quiet = lesson === 'done' || ![...this.glimpsed.values()].includes(lesson);",
 		replace: 'const quiet = true;',
 		tests: ['src/lib/visit/arcade']
 	},
 	{
 		name: 'a tell seen again and again',
-		file: 'src/lib/visit/arcade/floor.ts',
+		file: 'src/lib/visit/arcade/room/floor.ts',
 		find: '(t) =>\n\t\t\t\t!this.glimpsed.has(t.id) &&',
 		replace: '(t) =>',
 		tests: ['src/lib/visit/arcade']
 	},
 	{
 		name: 'the second look repeats',
-		file: 'src/lib/visit/arcade/floor.ts',
+		file: 'src/lib/visit/arcade/room/floor.ts',
 		find: 'if (hidden && times === 2) {',
 		replace: 'if (hidden && times >= 2) {',
 		tests: ['src/lib/visit/arcade']
 	},
 	{
 		name: 'tells and notes carry over to a new visit',
-		file: 'src/lib/visit/arcade/floor.ts',
+		file: 'src/lib/visit/arcade/room/floor.ts',
 		find: 'this.glimpsed = new Map();',
 		replace: '',
 		tests: ['src/lib/visit/arcade']
 	},
 	{
 		name: 'the strip forgets your name',
-		file: 'src/lib/visit/arcade/floor.ts',
+		file: 'src/lib/visit/arcade/room/floor.ts',
 		find: 'this.alias = alias.toUpperCase();',
 		replace: '',
 		tests: ['src/lib/visit/arcade', 'src/lib/visit/story']
@@ -4330,28 +4343,28 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the attendant asks again for a walk already made',
-		file: 'src/lib/visit/arcade/lessons.ts',
+		file: 'src/lib/visit/arcade/cabinets/lessons.ts',
 		find: "done: (p) => p.visited.includes('row') || p.helped,",
 		replace: "done: (p) => p.spot === 'row' || p.helped,",
 		tests: ['src/lib/visit/arcade']
 	},
 	{
 		name: 'QUORUM’s clock runs out into a failure',
-		file: 'src/lib/visit/arcade/floor.ts',
+		file: 'src/lib/visit/arcade/room/floor.ts',
 		find: '\t\tthis.endVote();\n\t\tthis.facts.joined = true;',
 		replace: '\t\tthis.endVote();',
 		tests: ['src/lib/visit/arcade', 'src/lib/visit/story']
 	},
 	{
 		name: 'QUORUM’s clock runs under reduced motion',
-		file: 'src/lib/visit/arcade/floor.ts',
+		file: 'src/lib/visit/arcade/room/floor.ts',
 		find: 'left: this.clocked ? QUORUM_SECONDS : undefined',
 		replace: 'left: QUORUM_SECONDS',
 		tests: ['src/lib/visit/arcade', 'src/lib/visit/story']
 	},
 	{
 		name: 'the floor keeps time to itself',
-		file: 'src/lib/visit/arcade/floor.ts',
+		file: 'src/lib/visit/arcade/room/floor.ts',
 		find: 'this.hush(dt);\n\t\t\treturn false;',
 		replace: 'this.hush(dt);\n\t\t\treturn true;',
 		tests: ['src/lib/visit/arcade', 'src/lib/visit/story']
@@ -4393,38 +4406,38 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the street forgets its marks by the turn',
-		file: 'src/lib/visit/street/marks.ts',
+		file: 'src/lib/visit/street/ways/marks.ts',
 		find: 'return { ...seen, stirred: true };',
 		replace: 'return seen;',
-		tests: ['src/lib/visit/street/marks']
+		tests: ['src/lib/visit/street/ways/marks']
 	},
 	{
 		name: '見 keeps flickering once watched',
-		file: 'src/lib/visit/street/marks.ts',
+		file: 'src/lib/visit/street/ways/marks.ts',
 		find: '\t\tlight.flicker = undefined;\n\t\tlight.wrong = true;',
 		replace: '\t\tlight.wrong = true;',
-		tests: ['src/lib/visit/street/marks']
+		tests: ['src/lib/visit/street/ways/marks']
 	},
 	{
 		name: 'a reddened sign flickers',
-		file: 'src/lib/visit/street/marks.ts',
+		file: 'src/lib/visit/street/ways/marks.ts',
 		find: 'if (light.anger > 0) light.flicker = undefined;',
 		replace: '',
-		tests: ['src/lib/visit/street/marks']
+		tests: ['src/lib/visit/street/ways/marks']
 	},
 	{
 		name: 'every sign dims as it stirs',
-		file: 'src/lib/visit/street/marks.ts',
+		file: 'src/lib/visit/street/ways/marks.ts',
 		find: 'if (marks.stirred && sign.id === NEAREST_TOWER) {',
 		replace: 'if (marks.stirred) {',
-		tests: ['src/lib/visit/street/marks']
+		tests: ['src/lib/visit/street/ways/marks']
 	},
 	{
 		name: 'the arcade’s signs never gutter',
-		file: 'src/lib/visit/street/marks.ts',
+		file: 'src/lib/visit/street/ways/marks.ts',
 		find: 'if (marks.shut && sign.id in ARCADE_SIGNS) {',
 		replace: 'if (false) {',
-		tests: ['src/lib/visit/street/marks']
+		tests: ['src/lib/visit/street/ways/marks']
 	},
 	{
 		name: 'the world never hears the beat',
@@ -4435,14 +4448,14 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'skip tutorial only skips the vote',
-		file: 'src/lib/visit/arcade/floor.ts',
+		file: 'src/lib/visit/arcade/room/floor.ts',
 		find: "if (name === 'skip' && args[0] !== 'tutorial') {",
 		replace: "if (name === 'skip') {",
 		tests: ['src/lib/visit/arcade', 'src/lib/visit/story']
 	},
 	{
 		name: 'tentacles grow out of buildings that sink',
-		file: 'src/lib/visit/street/furniture.ts',
+		file: 'src/lib/visit/street/buildings/furniture.ts',
 		find: "BUILDINGS.filter((b) => fateOf(b.seed) === 'tentacles').forEach((b) => {",
 		replace: 'BUILDINGS.filter((_, i) => i % 2 === 0).forEach((b) => {',
 		tests: ['src/lib/visit/street/alive']
@@ -4463,28 +4476,28 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the train never brakes into the station',
-		file: 'src/lib/visit/street/train.ts',
+		file: 'src/lib/visit/street/ways/train.ts',
 		find: '(RIDE.pace * into - (RIDE.pace ** 2 * into ** 2) / (4 * RIDE.brake))',
 		replace: '(RIDE.pace * into)',
 		tests: ['src/lib/visit/street/station']
 	},
 	{
 		name: 'the doors stay shut at the platform',
-		file: 'src/lib/visit/street/train.ts',
+		file: 'src/lib/visit/street/ways/train.ts',
 		find: "this.run === 'standing' || (this.run === 'wrecking' && this.clock > WRECKED) ? 1 : 0;",
 		replace: "this.run === 'wrecking' && this.clock > WRECKED ? 1 : 0;",
 		tests: ['src/lib/visit/street/station']
 	},
 	{
 		name: 'skipping the ride leaves the train pulling out of nowhere',
-		file: 'src/lib/visit/street/train.ts',
+		file: 'src/lib/visit/street/ways/train.ts',
 		find: "\t\t} else if (this.run === 'standing') {",
 		replace: "\t\t} else if (this.run === 'standing' || this.run === 'riding') {",
 		tests: ['src/lib/visit/street/station']
 	},
 	{
 		name: 'the train never leaves',
-		file: 'src/lib/visit/street/train.ts',
+		file: 'src/lib/visit/street/ways/train.ts',
 		find: 'return at < -(LINE.behind + TRAIN_LENGTH) ? undefined : at;',
 		replace: 'return at;',
 		tests: ['src/lib/visit/street/station']
@@ -4498,10 +4511,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the street’s signs show through the tunnel',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: "(sign.on === 'train' ? aboard : away < SIGHTED)",
 		replace: "(sign.on === 'train' ? aboard : true)",
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'skipping the ride runs the turn',
@@ -4547,7 +4560,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the arcade doors shut on you in the doorway',
-		file: 'src/lib/visit/street/marks.ts',
+		file: 'src/lib/visit/street/ways/marks.ts',
 		find: 'if (along > ARCADE.s - THRESHOLD) return false;',
 		replace: '',
 		tests: ['src/lib/visit/street/doors.test.ts']
@@ -4578,7 +4591,7 @@ export const MUTATIONS = [
 		file: 'src/lib/kit/explore/place.ts',
 		find: 'if (path.startsWith(`${def.root}/`)) return path.slice(def.root.length + 1);',
 		replace: '',
-		tests: ['src/lib/kit/explore/place', 'src/lib/visit/street/roam']
+		tests: ['src/lib/kit/explore/place', 'src/lib/visit/street/folk/roam']
 	},
 	{
 		name: 'the street’s directory cannot be listed from above',
@@ -4631,14 +4644,14 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the line runs dead straight',
-		file: 'src/lib/visit/street/line.ts',
+		file: 'src/lib/visit/street/ways/line.ts',
 		find: 'off: BEND.out * Math.sin(a) ** 2,',
 		replace: 'off: 0,',
 		tests: ['src/lib/visit/street/approach']
 	},
 	{
 		name: 'your eyes leave the rails on the bend',
-		file: 'src/lib/visit/street/stands.ts',
+		file: 'src/lib/visit/street/buildings/stands.ts',
 		find: 'const [bu, by, bs] = onLine([u, CARRIAGE[1], CARRIAGE[2] - LEAN * lean]);',
 		replace: 'const [bu, by, bs] = [u, CARRIAGE[1], CARRIAGE[2] - LEAN * lean];',
 		tests: ['src/lib/visit/street/approach']
@@ -4652,17 +4665,17 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the city is built round the train like anything else',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: 'elapsed: Math.max(0, this.train.clock - RIDE_STAGE.from)',
 		replace: 'elapsed: 1000',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'the air stays thin in the tunnel',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: 'return CARRIAGE[0] + offset - STOP > LINE.tunnel ? RIDE_AIR : undefined;',
 		replace: 'return RIDE_AIR;',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'a staged build rises as fast as any',
@@ -4673,35 +4686,35 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the head has turned before the warp lets you see',
-		file: 'src/lib/visit/street/stands.ts',
+		file: 'src/lib/visit/street/buildings/stands.ts',
 		find: '{ at: 5, round: -80, up: -5, lean: 0 },',
 		replace: '{ at: 3, round: -80, up: -5, lean: 0 },',
 		tests: ['src/lib/app/world/arrival']
 	},
 	{
 		name: 'your own bay is cut by pane edges',
-		file: 'src/lib/visit/street/glass.ts',
+		file: 'src/lib/visit/street/fx/glass.ts',
 		find: 'const door = yourBay(u + FINE / 2, s) || (inDoor(u + FINE / 2) && s < RAIL.s);',
 		replace: 'const door = inDoor(u + FINE / 2) && s < RAIL.s;',
 		tests: ['src/lib/visit/street/life']
 	},
 	{
 		name: 'the glass stays shut across the open door',
-		file: 'src/lib/visit/street/glass.ts',
+		file: 'src/lib/visit/street/fx/glass.ts',
 		find: 'const wide = pane.wide * (pane.door ? 1 - open : 1) * grown;',
 		replace: 'const wide = pane.wide * grown;',
 		tests: ['src/lib/visit/street/life']
 	},
 	{
 		name: 'the passengers are left behind by their train',
-		file: 'src/lib/visit/street/passengers.ts',
+		file: 'src/lib/visit/street/folk/passengers.ts',
 		find: 'posedFigure(p), aboard: true',
 		replace: 'posedFigure(p)',
 		tests: ['src/lib/visit/street/life']
 	},
 	{
 		name: 'the seated passengers sink through their benches',
-		file: 'src/lib/visit/street/passengers.ts',
+		file: 'src/lib/visit/street/folk/passengers.ts',
 		find: 'const SEAT = 3;',
 		replace: 'const SEAT = 1;',
 		tests: ['src/lib/visit/street/life']
@@ -4729,17 +4742,17 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the boats sail through the town',
-		file: 'src/lib/visit/city/realm/traffic.ts',
+		file: 'src/lib/visit/city/metropolis/traffic.ts',
 		find: '[water(-250, 170), water(-250, 1500)],',
 		replace: '[water(0, 170), water(0, 1500)],',
-		tests: ['src/lib/visit/city/realm/traffic']
+		tests: ['src/lib/visit/city/metropolis/traffic']
 	},
 	{
 		name: 'the boats sit dead on the water',
 		file: 'src/lib/engine/voxels/movers.ts',
 		find: 'z + fz * ahead + fx * right, 1], o + 12);',
 		replace: 'z + fz * ahead + fx * right, 1], o + 12 + 0 * ride);\n\t\t\tout[o + 13] -= ride;',
-		tests: ['src/lib/visit/city/realm/traffic']
+		tests: ['src/lib/visit/city/metropolis/traffic']
 	},
 	{
 		name: 'the town stops after its first rows, bare fields past them',
@@ -4750,7 +4763,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the town’s holograms stand in the way of the city',
-		file: 'src/lib/visit/street/holograms.ts',
+		file: 'src/lib/visit/street/signage/holograms.ts',
 		find: 'high: 12,',
 		replace: 'high: 40,',
 		tests: ['src/lib/visit/street/approach']
@@ -4834,10 +4847,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the falling car leaves your feet in the air',
-		file: 'src/lib/visit/street/stands.ts',
+		file: 'src/lib/visit/street/buildings/stands.ts',
 		find: 'const turn = (tilt - WRECK.angle) * k;',
 		replace: 'const turn = 0 * k;',
-		tests: ['src/lib/visit/street/stands']
+		tests: ['src/lib/visit/street/buildings/stands']
 	},
 	{
 		name: 'the ways are not aimed at',
@@ -4883,10 +4896,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the sea ends at its apron',
-		file: 'src/lib/visit/city/realm/ocean.ts',
+		file: 'src/lib/visit/city/metropolis/weather/ocean.ts',
 		find: 'export const SKIRT = { scale: 10, reach: 4 } as const;',
 		replace: 'export const SKIRT = { scale: 10, reach: 1 } as const;',
-		tests: ['src/lib/visit/city/realm/ocean']
+		tests: ['src/lib/visit/city/metropolis/weather/ocean']
 	},
 	{
 		name: 'the town is built through the towers',
@@ -5023,7 +5036,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a ticket prints no fact of the owner’s',
-		file: 'src/lib/visit/arcade/floor.ts',
+		file: 'src/lib/visit/arcade/room/floor.ts',
 		find: 'const fact = TICKET_FACTS[id];',
 		replace: "const fact = '';",
 		tests: ['src/lib/visit/arcade']
@@ -5044,10 +5057,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the espresso card makes up its own numbers',
-		file: 'src/lib/visit/street/menu.ts',
+		file: 'src/lib/visit/street/buildings/stall-menus.ts',
 		find: '`ristretto · ${LATENCY.value} quicker pull',
 		replace: '`ristretto · 70% quicker pull',
-		tests: ['src/lib/visit/street/menu']
+		tests: ['src/lib/visit/street/buildings/stall-menus']
 	},
 	{
 		name: 'top runs before the espresso',
@@ -5058,17 +5071,17 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the falling car never slides back once its roof breaks',
-		file: 'src/lib/visit/street/train.ts',
+		file: 'src/lib/visit/street/ways/train.ts',
 		find: 'const along = 0.5 * SLIDE.pull * t * t;',
 		replace: 'const along = 0;',
 		tests: ['src/lib/visit/street/station']
 	},
 	{
 		name: 'the feet stay where the car was as it slides away',
-		file: 'src/lib/visit/street/stands.ts',
+		file: 'src/lib/visit/street/buildings/stands.ts',
 		find: '+ slid[0] * k,',
 		replace: ',',
-		tests: ['src/lib/visit/street/stands']
+		tests: ['src/lib/visit/street/buildings/stands']
 	},
 	{
 		name: 'the pit takes the ground from under the steel stair',
@@ -5079,24 +5092,24 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the roof of the falling car never gives way',
-		file: 'src/lib/visit/street/moves.ts',
+		file: 'src/lib/visit/street/ways/moves.ts',
 		find: "over: 'the aisle, as the roof gives way', breaks: true",
 		replace: "over: 'the aisle, as the roof gives way'",
-		tests: ['src/lib/visit/street/moves']
+		tests: ['src/lib/visit/street/ways/moves']
 	},
 	{
 		name: 'a leap down onto the car looks past it into the pit',
-		file: 'src/lib/visit/street/moves.ts',
+		file: 'src/lib/visit/street/ways/moves.ts',
 		find: "const down = move.kind === 'leap' && from[1] - land[1] > LEAP_DOWN;",
 		replace: 'const down = false;',
-		tests: ['src/lib/visit/street/moves']
+		tests: ['src/lib/visit/street/ways/moves']
 	},
 	{
 		name: 'a glance down never turns the head',
-		file: 'src/lib/visit/street/moves.ts',
+		file: 'src/lib/visit/street/ways/moves.ts',
 		find: 'const weight = SIGHT_WEIGHT * bump(alongStretch(pointsOf(word), stretch, at));',
 		replace: 'const weight = 0;',
-		tests: ['src/lib/visit/street/moves']
+		tests: ['src/lib/visit/street/ways/moves']
 	},
 	{
 		name: 'a pounce runs on past its window and never has you',
@@ -5191,17 +5204,17 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the alley’s lamp burns steady',
-		file: 'src/lib/visit/street/lights.ts',
+		file: 'src/lib/visit/street/signage/lights.ts',
 		find: "14, SICKLY, 'stutter'",
 		replace: '14, SICKLY',
-		tests: ['src/lib/visit/street/alley']
+		tests: ['src/lib/visit/street/buildings/chase-alley']
 	},
 	{
 		name: 'a moment of the chase never ends',
-		file: 'src/lib/visit/street/spectacle.ts',
+		file: 'src/lib/visit/street/fx/spectacle.ts',
 		find: 'seconds < x.at + x.seconds',
 		replace: 'true',
-		tests: ['src/lib/visit/street/spectacle']
+		tests: ['src/lib/visit/street/fx/spectacle']
 	},
 	{
 		name: 'the last legs give as long to type as the first',
@@ -5226,10 +5239,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the alley is as lit as the street',
-		file: 'src/lib/visit/street/alley.ts',
+		file: 'src/lib/visit/street/buildings/chase-alley.ts',
 		find: '	dark: 0.22,',
 		replace: '	dark: 1,',
-		tests: ['src/lib/visit/street/alley']
+		tests: ['src/lib/visit/street/buildings/chase-alley']
 	},
 	{
 		name: 'the husk on the ledge never comes down',
@@ -5338,24 +5351,24 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the arcade lights the line before anyone needs it',
-		file: 'src/lib/visit/arcade/floor.ts',
+		file: 'src/lib/visit/arcade/room/floor.ts',
 		find: 'return step && this.hinted === `${lesson.id}:${step.id}`',
 		replace: 'return step',
-		tests: ['src/lib/visit/arcade/floor']
+		tests: ['src/lib/visit/arcade/room/floor']
 	},
 	{
 		name: 'the car still rocks once it has stopped',
-		file: 'src/lib/visit/street/train.ts',
+		file: 'src/lib/visit/street/ways/train.ts',
 		find: 'side: speed * ROCK.side *',
 		replace: 'side: ROCK.side *',
 		tests: ['src/lib/visit/street/approach']
 	},
 	{
 		name: 'a passing train is heard every frame it is near',
-		file: 'src/lib/visit/street/train.ts',
+		file: 'src/lib/visit/street/ways/train.ts',
 		find: '&& !(Math.abs(before ?? Infinity) < PASS_HEARD);',
 		replace: ';',
-		tests: ['src/lib/visit/street/passengers']
+		tests: ['src/lib/visit/street/folk/passengers']
 	},
 	{
 		name: 'thunder rolls as long as the flash lasts',
@@ -5366,14 +5379,14 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the passengers sit like statues while the car rocks',
-		file: 'src/lib/visit/street/passengers.ts',
+		file: 'src/lib/visit/street/folk/passengers.ts',
 		find: 'const by = lean * ',
 		replace: 'const by = 0 * ',
-		tests: ['src/lib/visit/street/passengers']
+		tests: ['src/lib/visit/street/folk/passengers']
 	},
 	{
 		name: 'the town’s holograms are on before the town is there',
-		file: 'src/lib/visit/street/holograms.ts',
+		file: 'src/lib/visit/street/signage/holograms.ts',
 		find: 'if (front === undefined) return Infinity;',
 		replace: 'return Infinity;',
 		tests: ['src/lib/visit/street/approach']
@@ -5387,45 +5400,45 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the bridge’s deck lies where the ships hit it',
-		file: 'src/lib/visit/city/realm/waterfront.ts',
+		file: 'src/lib/visit/city/metropolis/skyline/waterfront.ts',
 		find: '\tdeck: 26,\n',
 		replace: '\tdeck: 12,\n',
-		tests: ['src/lib/visit/city/realm/waterfront']
+		tests: ['src/lib/visit/city/metropolis/skyline/waterfront']
 	},
 	{
 		name: 'the bridge’s cables hang straight from head to head',
-		file: 'src/lib/visit/city/realm/waterfront.ts',
+		file: 'src/lib/visit/city/metropolis/skyline/waterfront.ts',
 		find: 'return low + (top - low) * k * k;',
 		replace: 'return top;',
-		tests: ['src/lib/visit/city/realm/waterfront']
+		tests: ['src/lib/visit/city/metropolis/skyline/waterfront']
 	},
 	{
 		name: 'the bridge ends in mid-air',
-		file: 'src/lib/visit/city/realm/waterfront.ts',
+		file: 'src/lib/visit/city/metropolis/skyline/waterfront.ts',
 		find: 'return deck + (LANDINGS.ground - deck) * k;',
 		replace: 'return deck;',
-		tests: ['src/lib/visit/city/realm/waterfront']
+		tests: ['src/lib/visit/city/metropolis/skyline/waterfront']
 	},
 	{
 		name: 'the bridge is built long before the train gets there',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: '(BRIDGE_AT + AHEAD.lead - (CARRIAGE[0] + offset - STOP)) / RIDE.pace;',
 		replace: '1e3;',
 		tests: ['src/lib/app/world/arrival']
 	},
 	{
 		name: 'the fog banks stay thick all the way in',
-		file: 'src/lib/visit/street/set.ts',
+		file: 'src/lib/visit/street/street-set.ts',
 		find: 'banks = () => (this.air() === undefined ? undefined : RIDE_BANKS);',
 		replace: 'banks = () => undefined;',
-		tests: ['src/lib/visit/street/set']
+		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'every giant of the circuit skyline is the same part',
-		file: 'src/lib/visit/city/realm/circuits.ts',
+		file: 'src/lib/visit/city/metropolis/circuits.ts',
 		find: 'kind: PARTS[(n + row * 2) % PARTS.length],',
 		replace: 'kind: PARTS[0],',
-		tests: ['src/lib/visit/city/realm/circuits']
+		tests: ['src/lib/visit/city/metropolis/circuits']
 	},
 	{
 		name: 'the pieces of a computer lie flat',
@@ -5443,7 +5456,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the thing in the dark alley breathes without pause',
-		file: 'src/lib/visit/street/alleys.ts',
+		file: 'src/lib/visit/street/buildings/side-alleys.ts',
 		find: 'since >= LURK.again && ',
 		replace: '',
 		tests: ['src/lib/visit/street/street']
@@ -5457,17 +5470,17 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the screens never look at you',
-		file: 'src/lib/visit/street/ads.ts',
+		file: 'src/lib/visit/street/signage/ads.ts',
 		find: 'watched === undefined ? 0 : still ? 1',
 		replace: 'watched === undefined || watched >= 0 ? 0 : still ? 1',
 		tests: ['src/lib/visit/street/street']
 	},
 	{
 		name: 'nobody does anything with their hands',
-		file: 'src/lib/visit/street/folk.ts',
+		file: 'src/lib/visit/street/folk/folk.ts',
 		find: 'const k = gesture.into * (1 - Math.min(1, going * 3));',
 		replace: 'const k = 0;',
-		tests: ['src/lib/visit/street/crowd']
+		tests: ['src/lib/visit/street/folk/crowd']
 	},
 	{
 		name: 'the tower’s face closes its jaws as the lid opens, not as it shuts',
@@ -5488,84 +5501,84 @@ export const MUTATIONS = [
 		file: 'src/lib/visit/street/mouth.ts',
 		find: 'if (material === Material.Feeler && p[1] < PAVED + FEELER_FLOOR) return;',
 		replace: '',
-		tests: ['src/lib/visit/street/mouth', 'src/lib/visit/street/crowd']
+		tests: ['src/lib/visit/street/mouth', 'src/lib/visit/street/folk/crowd']
 	},
 	{
 		name: 'a person’s cube is squashed along one axis',
-		file: 'src/lib/engine/voxels/figures.ts',
+		file: 'src/lib/engine/voxels/jointed-figures.ts',
 		find: 'out.set([z[0] * d, z[1] * d, z[2] * d, material], o + 8);',
 		replace: 'out.set([z[0] * h, z[1] * h, z[2] * h, material], o + 8);',
-		tests: ['src/lib/visit/street/turned']
+		tests: ['src/lib/visit/street/folk/turned']
 	},
 	{
 		name: 'a tentacle’s cubes sink into one another',
-		file: 'src/lib/visit/street/turned.ts',
+		file: 'src/lib/visit/street/folk/turned.ts',
 		find: 'reach += fat;',
 		replace: 'reach += 1;',
-		tests: ['src/lib/visit/street/turned']
+		tests: ['src/lib/visit/street/folk/turned']
 	},
 	{
 		name: 'a whiff of steam never ends',
-		file: 'src/lib/visit/street/whiff.ts',
+		file: 'src/lib/visit/street/fx/whiff.ts',
 		find: 'return this.since < WHIFF.life;',
 		replace: 'return true;',
-		tests: ['src/lib/visit/street/whiff']
+		tests: ['src/lib/visit/street/fx/whiff']
 	},
 	{
 		name: 'a second bowl at the stall gives another whiff',
-		file: 'src/lib/visit/street/menu.ts',
+		file: 'src/lib/visit/street/buildings/stall-menus.ts',
 		find: 'if (state.ate)\n\t\treturn { lines: [',
 		replace: 'if (false)\n\t\treturn { lines: [',
-		tests: ['src/lib/visit/street/menu']
+		tests: ['src/lib/visit/street/buildings/stall-menus']
 	},
 	{
 		name: 'a cache shows a hot key at the usual spread of reads',
-		file: 'src/lib/sims/system/signs.ts',
+		file: 'src/lib/sims/system/vitals.ts',
 		find: 'export const HOT_FROM = 0.4;',
 		replace: 'export const HOT_FROM = 0;',
-		tests: ['src/lib/sims/system/signs.test']
+		tests: ['src/lib/sims/system/vitals.test']
 	},
 	{
 		name: 'the flash of a new leader never fades',
-		file: 'src/lib/sims/system/signs.ts',
+		file: 'src/lib/sims/system/vitals.ts',
 		find: 'return Math.max(0, 1 - (this.city.now - at) / FLASH);',
 		replace: 'return 1;',
-		tests: ['src/lib/sims/system/signs.test']
+		tests: ['src/lib/sims/system/vitals.test']
 	},
 	{
 		name: 'a partition is never called stuck',
-		file: 'src/lib/sims/system/signs.ts',
+		file: 'src/lib/sims/system/vitals.ts',
 		find: 'return { depth, stuck: depth >= STUCK };',
 		replace: 'return { depth, stuck: false };',
-		tests: ['src/lib/sims/system/signs.test']
+		tests: ['src/lib/sims/system/vitals.test']
 	},
 	{
 		name: 'the tower’s term ring ticks on every frame’s term, not only a new one',
-		file: 'src/lib/sims/system/signs.ts',
+		file: 'src/lib/sims/system/vitals.ts',
 		find: 'if (term > this.termSeen && this.watching) this.termAt = now;',
 		replace: 'if (this.watching) this.termAt = now;',
-		tests: ['src/lib/sims/system/signs.test']
+		tests: ['src/lib/sims/system/vitals.test']
 	},
 	{
 		name: 'the city tells its ward at the waypoint it set off from, not only where it stands',
-		file: 'src/lib/visit/city/realm/serve.ts',
+		file: 'src/lib/visit/city/metropolis/serve.ts',
 		find: "if (at.kind !== 'departed')",
 		replace: 'if (at.kind)',
-		tests: ['src/lib/visit/city/realm/metropolis.test']
+		tests: ['src/lib/visit/city/metropolis/metropolis.test']
 	},
 	{
 		name: 'a visitor put at a waypoint is in no ward that anyone is told of',
 		file: 'src/lib/kit/waypoints/traveller.ts',
 		find: "if (tell) this.announce('placed', id);",
 		replace: '',
-		tests: ['src/lib/visit/city/realm/metropolis.test']
+		tests: ['src/lib/visit/city/metropolis/metropolis.test']
 	},
 	{
 		name: 'a stuck barge keeps going',
-		file: 'src/lib/visit/city/realm/traffic.ts',
+		file: 'src/lib/visit/city/metropolis/traffic.ts',
 		find: 'const speed = stuck ? 0 : BARGE_SPEED',
 		replace: 'const speed = BARGE_SPEED',
-		tests: ['src/lib/visit/city/realm/traffic.test']
+		tests: ['src/lib/visit/city/metropolis/traffic.test']
 	},
 	{
 		name: 'the pack is made in view again',
@@ -5583,7 +5596,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the roof gives way before the one that follows leaps on',
-		file: 'src/lib/visit/street/train.ts',
+		file: 'src/lib/visit/street/ways/train.ts',
 		find: "return down < 0 ? 'falling' : down < CAR.landing ? 'landing' : 'monster';",
 		replace: "return down < 0 ? 'falling' : 'collapse';",
 		tests: ['src/lib/visit/street/station']
@@ -5607,7 +5620,7 @@ export const MUTATIONS = [
 		file: 'src/lib/visit/street/plunge.ts',
 		find: '	last: 4.9,',
 		replace: '	last: 1.0,',
-		tests: ['src/lib/visit/street/breach', 'src/lib/visit/street/plunge']
+		tests: ['src/lib/visit/street/fx/breach', 'src/lib/visit/street/plunge']
 	},
 	{
 		name: 'the platform never gives you time to climb it',

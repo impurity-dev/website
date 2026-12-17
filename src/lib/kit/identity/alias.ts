@@ -40,7 +40,7 @@ const pick = <T>(items: readonly T[], random: () => number) =>
 	items[Math.floor(random() * items.length)];
 
 /** A hacker handle such as `hollow_moth.3f`. No spaces, so it sits cleanly in the prompt. */
-export const generateAlias = (random: () => number = Math.random) => {
+export const buildAlias = (random: () => number = Math.random) => {
 	const tag = Math.floor(random() * 256)
 		.toString(16)
 		.padStart(2, '0');

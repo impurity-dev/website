@@ -1,9 +1,9 @@
 import { LENGTH, WIDER } from './layout';
 import { describe, expect, it } from 'vitest';
 import { Material } from '#lib/engine/voxels/town';
-import { CLIMB_FOOT, RUNS } from './chase';
+import { CLIMB_FOOT, RUNS } from '#lib/visit/street/ways/chase';
 import { ARCHES, inPassage, PASSAGES, QUARTER, SHOTENGAI } from './quarter';
-import { EYES } from './stands';
+import { EYES } from '#lib/visit/street/buildings/stands';
 import { BUILDINGS, FLOOR, HALF, RAIL, STREET_FEET, streetBlocks } from './street';
 
 const blocks = streetBlocks();

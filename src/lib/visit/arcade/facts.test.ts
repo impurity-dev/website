@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RESUME } from '#lib/content/resume';
 import { MIGRATING, ON_CALL, RUNBOOK, TICKET_FACTS, ticketLine } from './facts';
-import { LESSON_IDS } from './lessons';
+import { LESSON_IDS } from '#lib/visit/arcade/cabinets/lessons';
 
 describe('what FOUR NINES leaks of the résumé', () => {
 	it('has a fact for every lesson, the distributed-systems expert among them', () => {

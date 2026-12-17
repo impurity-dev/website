@@ -10,35 +10,43 @@
  */
 import { Blocks, type Block } from '#lib/engine/voxels/town';
 import { FLOOR } from './layout';
-import { train } from './train';
-import { BUILDINGS, building, behind, arcade, gate } from './buildings';
-import { road, pavements, vending, stall, overhead, tentacles, brackets } from './furniture';
-import { cafe, inCafe } from './cafe';
-import { alleys, inAlley, reaching, shadow } from './alleys';
-import { billboards } from './ads';
+import { train } from '#lib/visit/street/ways/train';
+import { BUILDINGS, building, behind, arcade, gate } from '#lib/visit/street/buildings/buildings';
+import {
+	road,
+	pavements,
+	vending,
+	stall,
+	overhead,
+	tentacles,
+	brackets
+} from '#lib/visit/street/buildings/furniture';
+import { cafe, inCafe } from '#lib/visit/street/buildings/cafe';
+import { alleys, inAlley, reaching, shadow } from '#lib/visit/street/buildings/side-alleys';
+import { billboards } from '#lib/visit/street/signage/ads';
 import { inBore, railway } from './station';
-import { lash } from './lash';
-import { hurled, riftRing } from './fall';
+import { lash } from '#lib/visit/street/fx/lash';
+import { hurled, riftRing } from '#lib/visit/street/fx/fall';
 import { inPassage, quarter } from './quarter';
-import { roofs } from './roofs';
-import { alley } from './alley';
+import { roofs } from '#lib/visit/street/buildings/roofs';
+import { alley } from '#lib/visit/street/buildings/chase-alley';
 import { inWay } from './clearance';
 import { grasping } from './holes';
 import { duck } from './duck';
 import { mouthBlocks, MOUTHS } from './mouth';
-import { breach, inBreach } from './breach';
+import { breach, inBreach } from '#lib/visit/street/fx/breach';
 
 export * from './layout';
-export * from './train';
-export * from './buildings';
-export * from './furniture';
-export * from './cafe';
-export * from './alleys';
-export * from './signs';
-export * from './people';
+export * from '#lib/visit/street/ways/train';
+export * from '#lib/visit/street/buildings/buildings';
+export * from '#lib/visit/street/buildings/furniture';
+export * from '#lib/visit/street/buildings/cafe';
+export * from '#lib/visit/street/buildings/side-alleys';
+export * from '#lib/visit/street/signage/signs';
+export * from '#lib/visit/street/folk/people';
 export * from './station';
 export * from './quarter';
-export * from './breach';
+export * from '#lib/visit/street/fx/breach';
 
 /** The whole street as cubes on its own grid (see `STREET_FRAME`). */
 export const streetBlocks = (): Block[] => {

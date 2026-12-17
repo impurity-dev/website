@@ -5,10 +5,10 @@
  * from the control plane it carries on as it was told last; a machine that lost power comes
  * back knowing nothing until it is told.
  */
-import { idsOf } from '../directory';
-import type { Env } from '../env';
-import type { Message } from '../messages';
-import type { Actor, Context } from '../world';
+import { idsOf } from '#lib/sims/system/directory';
+import type { Env } from '#lib/sims/system/env';
+import type { Message } from '#lib/sims/system/messages';
+import type { Actor, Context } from '#lib/sims/system/cluster';
 import { Containers } from './containers';
 import { ORCH } from './orchestrator';
 

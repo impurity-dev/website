@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { SPEED, WAYS } from '#lib/visit/city/realm/nav';
-import { createAvatar } from '#lib/visit/city/realm/avatar';
-import { exposure, WATCH_GLOW, WATCH_ROOM, watchedCells } from '#lib/visit/city/realm/exposure';
+import { SPEED, WAYS } from '#lib/visit/city/metropolis/nav';
+import { createAvatar } from '#lib/visit/city/metropolis/avatar';
+import {
+	exposure,
+	WATCH_GLOW,
+	WATCH_ROOM,
+	watchedCells
+} from '#lib/visit/city/metropolis/exposure';
 import { SWEEP } from '#lib/kit/stealth';
 import type { Ambush } from '#lib/kit/watcher';
 import { RULES, timeLimit } from '#lib/kit/watcher/rules';

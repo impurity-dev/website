@@ -14,8 +14,8 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import type { ShaderManager } from '../shaders/manager';
-import { DisposableManager } from '../shared/disposable';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 
 export class PaneGlass {
 	private readonly disposable = new DisposableManager();

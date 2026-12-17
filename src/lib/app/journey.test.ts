@@ -4,7 +4,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { seededRandom } from '#lib/test/random';
-import { avatar } from '#lib/visit/city/realm/avatar';
+import { avatar } from '#lib/visit/city/metropolis/avatar';
 import { Blackout } from '#lib/visit/blackout/game';
 import { Story } from '#lib/visit/story/story';
 import { Collection } from '#lib/kit/rewards/collection';

@@ -6,7 +6,7 @@
 import { Machine, type StateDef } from '#lib/core/machine';
 import type { Pose } from './director';
 import { bearing, looking } from './head';
-import type { Vec3Tuple } from '../shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 
 export const GESTURES = [
 	'take',

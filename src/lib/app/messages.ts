@@ -18,10 +18,16 @@ import type { ShellCommands, ShellEvents } from '#lib/kit/shell';
 import type { WatcherCommands, WatcherEvents, WatcherReplies } from '#lib/kit/watcher';
 import type { FightCommands, FightReplies } from '#lib/visit/blackout';
 import type { MapCommands } from '#lib/sims/topology';
-import type { CityCommands, CityEvents, CityReplies } from '#lib/visit/city/realm';
-import type { HubCommands, HubEvents, HubReplies } from '#lib/visit/city/hub';
-import type { AmbushEvents } from '#lib/visit/city/ambush';
-import type { PlaceEvents } from '#lib/visit/city/places/world';
+import type {
+	AmbushEvents,
+	CityCommands,
+	CityEvents,
+	CityReplies,
+	HubCommands,
+	HubEvents,
+	HubReplies,
+	PlaceEvents
+} from '#lib/visit/city';
 import type { IntrusionEvents } from '#lib/visit/breakin';
 import type { IdentityEvents } from '#lib/kit/identity';
 import type { ArcadeEvents } from '#lib/visit/arcade';

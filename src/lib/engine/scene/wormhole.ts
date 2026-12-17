@@ -12,12 +12,12 @@ import {
 	type ShaderMaterial
 } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
-import type { Pose } from '../cameras/director';
-import { DisposableManager } from '../shared/disposable';
-import type { Vec3Tuple } from '../shared/math';
-import type { ShaderManager } from '../shaders/manager';
-import { packWormhole, wormholeCells } from '../voxels/wormhole';
-import { add3, cross3, norm3, scale3, sub3 } from '../voxels/shapes';
+import type { Pose } from '#lib/engine/cameras/director';
+import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
+import { packWormhole, wormholeCells } from '#lib/engine/voxels/wormhole';
+import { add3, cross3, norm3, scale3, sub3 } from '#lib/engine/voxels/shapes';
 
 /** What the wormhole is doing this frame. */
 export type WormState = {

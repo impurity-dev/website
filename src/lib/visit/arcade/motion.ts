@@ -7,8 +7,8 @@
 import { Material, type Block, type MaterialId } from '#lib/engine/voxels/town';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { FINE } from './build';
-import { PINBALL, PINBALLS } from './interior';
-import { HALO, TUBE } from './structure';
+import { PINBALL, PINBALLS } from '#lib/visit/arcade/room/interior';
+import { HALO, TUBE } from '#lib/visit/arcade/room/structure';
 
 /** The claw's case, and its loop: seconds a round, and where it rests. */
 export const CLAW = {

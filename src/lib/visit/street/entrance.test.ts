@@ -4,7 +4,7 @@ import { approachBlocks } from './approach';
 import { entrance, HOUSE, towered, TOWERS, WELCOME, WELCOME_FACE, welcomeLamps } from './entrance';
 import { FLOOR, RAIL } from './layout';
 import { inBore } from './station';
-import { ROADS } from './traffic';
+import { ROADS } from '#lib/visit/street/ways/traffic';
 
 const built = () => {
 	const blocks = new Blocks([0, FLOOR, 0]);

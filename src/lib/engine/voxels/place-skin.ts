@@ -4,14 +4,14 @@
  */
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
-import type { Spot } from '../effects/spotlights';
-import type { Vec3Tuple } from '../shared/math';
-import type { ShaderManager } from '../shaders/manager';
+import type { Spot } from '#lib/engine/effects/spotlights';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { ShaderManager } from '#lib/engine/shaders/manager';
 import { LatticeSkin } from './lattice-skin';
 import { latticed, placeTable } from './latticed';
 import { VoxelManager } from './manager';
 import type { Voxel } from './block';
-import { DisposableManager } from '../shared/disposable';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 
 export class PlaceSkin {
 	private readonly disposable = new DisposableManager();

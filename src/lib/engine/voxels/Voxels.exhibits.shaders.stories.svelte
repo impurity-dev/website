@@ -30,7 +30,7 @@
 	parameters={{
 		docs: {
 			description: {
-				story: 'Made in `src/lib/engine/voxels/Voxels.exhibits.ts` (id `spire`).\n\n**`spire`**: A woven spire: a hollow tower that narrows as it climbs but never closes, woven from ribs that wind round it, swelling and wandering in a slow S. Taller than the camera can see.\n\n- Where: `src/lib/engine/voxels/lattice.ts:103`\n- Used by: `src/lib/engine/voxels/surroundings.ts`, `src/lib/visit/city/realm/spires.ts`'
+				story: 'Made in `src/lib/engine/voxels/Voxels.exhibits.ts` (id `spire`).\n\n**`spire`**: A woven spire: a hollow tower that narrows as it climbs but never closes, woven from ribs that wind round it, swelling and wandering in a slow S. Taller than the camera can see.\n\n- Where: `src/lib/engine/voxels/lattice.ts:103`\n- Used by: `src/lib/engine/voxels/surroundings.ts`, `src/lib/visit/city/metropolis/skyline/spires.ts`'
 			},
 			source: {
 				type: 'code',

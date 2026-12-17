@@ -4,8 +4,8 @@
 	 * (`whole`, `time`, `gameRig`) turned into the stage's options. Drag to orbit, scroll to dolly.
 	 */
 	import StageCanvas from './StageCanvas.svelte';
-	import type { Pose } from '../cameras/director';
-	import type { RealmTheme } from '../scene/realm';
+	import type { Pose } from '#lib/engine/cameras/director';
+	import type { RealmTheme } from '#lib/engine/scene/realm';
 	import { untrack } from 'svelte';
 	import type { Control, Values } from './controls';
 	import type { StageBuild } from './stage';

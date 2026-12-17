@@ -1,7 +1,7 @@
 import type { Rgb } from '#lib/content/locations';
-import type { Pose } from '../cameras/director';
-import { clamp01, smoothstep } from '../shared/ease';
-import { lerp3 } from '../voxels/shapes';
+import type { Pose } from '#lib/engine/cameras/director';
+import { clamp01, smoothstep } from '#lib/engine/shared/ease';
+import { lerp3 } from '#lib/engine/voxels/shapes';
 
 /**
  * A realm-to-realm jump, fast and violent:

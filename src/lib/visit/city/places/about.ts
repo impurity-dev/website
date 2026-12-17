@@ -14,7 +14,7 @@ import { ball, box, ring, strut } from './blocks';
 import { PlaceRealm, type PlaceLayout, type Prop, type PlaceOptions } from './place-realm';
 import type { RealmTheme } from '#lib/engine/scene/realm';
 import { arcSlots } from './slots';
-import { figureVoxels } from '#lib/engine/voxels/figure';
+import { figureVoxels } from '#lib/engine/voxels/figure-voxels';
 import { bezier, motes, Motion, polylinePoints, type Random } from '#lib/engine/voxels/shapes';
 import type { Voxel } from '#lib/engine/voxels/block';
 

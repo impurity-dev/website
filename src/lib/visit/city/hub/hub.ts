@@ -13,11 +13,18 @@
  * `rising` (city/terrain.ts) says how far each way has come, and the city draws it.
  */
 import { Machine, type StateDef } from '#lib/core/machine';
-import { hops, landmark, lengthOfWay, rising, sinkAll, TERRAIN } from '#lib/visit/city/realm';
+import {
+	hops,
+	landmark,
+	lengthOfWay,
+	rising,
+	sinkAll,
+	TERRAIN
+} from '#lib/visit/city/metropolis/index';
 import { BUILDINGS, type WardId } from '#lib/sims/topology';
 import { CHAPTERS, FINALE, WARD_TALK, type Chapter } from './chapters';
 import { Puzzle } from '#lib/kit/puzzle';
-import { HubWorld, owns, type Reply } from './world';
+import { HubBox, owns, type Reply } from './box';
 
 type ChapterState = 'here' | 'investigating' | 'solved' | 'emerging' | 'crossing' | 'there';
 type ChapterEvent =
@@ -72,13 +79,13 @@ const crossings = (from: string, to: string): Chapter[] => {
 
 /** The city's journey: the hub's machine and the chapter in hand beside it (see the top). */
 export class Hub {
-	readonly world = new HubWorld();
+	readonly world = new HubBox();
 	readonly chapter: Machine<ChapterState, ChapterEvent>;
 	readonly machine: Machine<HubState, HubEvent>;
 	readonly owns = owns;
 	private readonly ghost: () => boolean;
 	private index = 0;
-	private current_: Puzzle<HubWorld> | undefined;
+	private current_: Puzzle<HubBox> | undefined;
 	/** The ways that have been opened, and how far each one's wave has come. */
 	private readonly waves = new Map<string, number>();
 	private said: string[] = [];

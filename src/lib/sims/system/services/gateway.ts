@@ -10,10 +10,10 @@
  * - **Shedding by priority.** When too much is in flight it turns away the least important
  *   work first (bulk, then normal) and critical work last.
  */
-import type { Env } from '../env';
-import { nearestFirst, zoneOf } from '../directory';
-import type { Message, Priority } from '../messages';
-import type { Actor, Context } from '../world';
+import type { Env } from '#lib/sims/system/env';
+import { nearestFirst, zoneOf } from '#lib/sims/system/directory';
+import type { Message, Priority } from '#lib/sims/system/messages';
+import type { Actor, Context } from '#lib/sims/system/cluster';
 import { Calls } from './calls';
 
 export const GATEWAY = {

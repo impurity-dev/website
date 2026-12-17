@@ -1,11 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BUILD, builtAt } from '#lib/engine/effects/build';
-import { HEIGHTS, placeOf } from '#lib/visit/city/realm/plan';
+import { HEIGHTS, placeOf } from '#lib/visit/city/metropolis/plan';
 import { WARP_IN } from '#lib/engine/scene/transition';
-import { RIDE_LOOKS } from '#lib/visit/street/stands';
-import { BRIDGE_AT, RIDE_STAGE, sinceBridge } from '#lib/visit/street/set';
-import { SPAN_BRIDGE, WATERFRONT_BUILD, WATERFRONT_FRAME } from '#lib/visit/city/realm/waterfront';
-import { GIANTS } from '#lib/visit/city/realm/circuits';
+import { RIDE_LOOKS } from '#lib/visit/street/buildings/stands';
+import { BRIDGE_AT, RIDE_STAGE, sinceBridge } from '#lib/visit/street/street-set';
+import {
+	SPAN_BRIDGE,
+	WATERFRONT_BUILD,
+	WATERFRONT_FRAME
+} from '#lib/visit/city/metropolis/skyline/waterfront';
+import { GIANTS } from '#lib/visit/city/metropolis/circuits';
 import { builtAt as reachedAt } from '#lib/engine/effects/build';
 import { AHEAD } from '#lib/visit/street/approach';
 import { LINE } from '#lib/visit/street/layout';
@@ -18,7 +22,7 @@ import {
 	TRAIN_DECK,
 	TRAIN_LENGTH,
 	trainBuiltAt
-} from '#lib/visit/street/train';
+} from '#lib/visit/street/ways/train';
 
 vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 

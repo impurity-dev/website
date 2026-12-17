@@ -5,9 +5,9 @@ States: [machines/city.md](../machines/city.md) · Engine: [city-system.md](city
 
 ```mermaid
 flowchart LR
-  topo["sims/topology"] --> plan["realm/plan.ts (pure layout)"] --> realm["CityRealm<br/>realm/metropolis.ts"]
+  topo["sims/topology"] --> plan["metropolis/plan.ts (pure layout)"] --> realm["CityRealm<br/>metropolis/metropolis.ts"]
   live["sims/system/live.ts"] -->|"state per frame"| realm
-  nav["realm/nav.ts<br/>landmarks, links"] --> walk["avatar.ts on kit/waypoints"]
+  nav["metropolis/nav.ts<br/>landmarks, links"] --> walk["avatar.ts on kit/waypoints"]
   hub["hub/: journey + puzzles"] -->|"gate, rising ground"| realm
   ambush["ambush/"] -->|"exposure.ts"| realm
 ```
@@ -36,7 +36,7 @@ flowchart LR
   (`stackCorners`). Bridgehead: on a deck north of the relay house (`BRIDGE_STAND`), the north
   pylon's foot in frame (`pylonCorners`); its stand is not west of the bays, and `doorRide` has a
   detour round the works for it (`nav.ts`).
-- `intro` plays the arrival cinematic (`realm/intro.ts`, pure); any key skips; a stalled
+- `intro` plays the arrival cinematic (`metropolis/intro.ts`, pure); any key skips; a stalled
   viewport abandons it so the terminal is never locked out.
 - Heavy scenery is built in a worker (`scenery.ts`, primed by `primeLinks`).
 
@@ -50,7 +50,7 @@ flowchart LR
 | Tendrils, country  | `spires.ts`                | Ways between wards; spires only round the city     |
 | Section doors      | `portals.ts`               | 5; lit mouths; a click runs `cd`                   |
 | Other machines     | `pods.ts`                  | 42; state from a storage buffer, never rebuilt     |
-| Signs              | `sims/system/signs.ts`     | Hot key, barges, term rings, new crown: see below  |
+| Vitals             | `sims/system/vitals.ts`    | Hot key, barges, term rings, new crown: see below  |
 | Streets and pulses | `streets.ts`, `pulseCells` | One skin per busy street                           |
 | Rock and shore     | `citadel.ts`               |                                                    |
 | Outer wall         | `rampart.ts`               | Three tiers and bastions round the walked side     |
@@ -87,7 +87,7 @@ flowchart LR
   point lights on the towns (`lanternsOf`, `LANTERN`). Out one by one as the world turns.
 - Life (`traffic.ts`, `searchlights.ts`): cars on the road decks; boats and shafts of light while
   calm only. Boat lanes stay clear of wards, the causeway and the town on the way in.
-- **Signs** (`Live.signs`, read each frame; none while `quiet`, each false unless the state is real):
+- **Vitals** (`Live.vitals`, read each frame; none while `quiet`, each false unless the state is real):
   a hot key (`Cache.hottest`: one key over 40% of lately-read keys; `Live.skew(share)` makes one)
   heats that cache's pod and thickens the pulses of the ways at its ward; the log's barges
   (`BargeFleet` in `traffic.ts`, canals and outbox) are one a partition, slowing as its slowest
@@ -113,7 +113,7 @@ flowchart LR
 
 - A puzzle (`kit/puzzle`) states what the world must look like, never the keys. The last step is
   the goal. `hint` climbs a ladder; `skip puzzle` and `ghost` pass.
-- The puzzle's machine world (`world.ts`) is pure; it uses `/etc /mnt /dev /var`, never résumé
+- The puzzle's machine (`box.ts`) is pure; it uses `/etc /mnt /dev /var`, never résumé
   paths.
 - A solved way **rises out of the water** (`terrain.ts`): near the walker it stands, behind it
   sinks. The hub writes `rising`; the city only reads it. It sinks while you wait at a door.
@@ -144,7 +144,7 @@ Each section is a `PlaceRealm` that **is** its directory: an object per file.
 | skills     | `skills.ts`   | The Helix                                     |
 | contact    | `contact.ts`  | The Signal                                    |
 
-- `focus` walks to a file, `ping` lights it, `markers` are labels (`WorldLabels.svelte`);
+- `focus` walks to a file, `ping` lights it, `markers` are labels (`PlaceLabels.svelte`);
   `Record.svelte` shows the file.
 - Labels must stay clear of the crew channel, HUD and terminal.
 - **Made of three things** (`material.ts`, a `kind` on every cube; a test counts them): _real_ (the

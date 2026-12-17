@@ -26,14 +26,14 @@ import { SLOTS } from './partition';
 import { EventLog } from './services/log';
 import { Platform } from './services/platform';
 import { Registry } from './services/registry';
-import { STEP, World } from './world';
+import { STEP, Cluster } from './cluster';
 
 const ZONE_ORDER = { a: 0, b: 1, c: 2, w: 0 } as const;
 
-type Starts = { boot: (ctx: ReturnType<World<Message>['contextOf']>) => void };
+type Starts = { boot: (ctx: ReturnType<Cluster<Message>['contextOf']>) => void };
 
 export class City {
-	readonly world: World<Message>;
+	readonly world: Cluster<Message>;
 	readonly env = new Env();
 	readonly workload: Workload;
 	/** What the machines' talk shows: traffic between wards, load, and the path of a followed request. */
@@ -48,7 +48,7 @@ export class City {
 	private samples = 0;
 
 	constructor(seed = 1) {
-		this.world = new World<Message>(seed);
+		this.world = new Cluster<Message>(seed);
 		this.workload = new Workload(this.world.random);
 		const { world, env } = this;
 		const control = idsOf('control');
@@ -335,7 +335,7 @@ export class City {
 
 	private ask = (
 		id: string | undefined,
-		run: (c: Control, ctx: ReturnType<World<Message>['contextOf']>) => Said
+		run: (c: Control, ctx: ReturnType<Cluster<Message>['contextOf']>) => Said
 	): Said => {
 		const leader = this.controlLeader();
 		if (!leader) return { ok: false, said: 'the control plane has no leader' };
@@ -484,5 +484,5 @@ export class City {
 	slotOwners = () => owners(this);
 	readonly slotCount = SLOTS;
 
-	of = (service: Parameters<World<Message>['of']>[0]) => this.world.of(service);
+	of = (service: Parameters<Cluster<Message>['of']>[0]) => this.world.of(service);
 }

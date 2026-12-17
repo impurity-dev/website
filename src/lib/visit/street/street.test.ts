@@ -1,13 +1,13 @@
-import { figureMatrices } from '#lib/engine/voxels/figures';
+import { figureMatrices } from '#lib/engine/voxels/jointed-figures';
 import { posedFigure, posedStances } from '#lib/engine/voxels/person';
 import { existsSync, readFileSync } from 'node:fs';
-import { ALLEY_DOOR } from './alley';
+import { ALLEY_DOOR } from '#lib/visit/street/buildings/chase-alley';
 import { describe, expect, it } from 'vitest';
 import { ATLAS, cellOf, packCells } from '#lib/engine/effects/neon';
 import { BLOCK_FILL, Material, type Block } from '#lib/engine/voxels/town';
 import { fromSite, STREET_SITE } from '#lib/kit/atlas';
 import { groundCells, STATIONS, wreckCells } from '#lib/visit/later/approach';
-import { EYES, standAt, STREET_WAY } from './stands';
+import { EYES, standAt, STREET_WAY } from '#lib/visit/street/buildings/stands';
 import {
 	ARCADE,
 	BUILDINGS,
@@ -44,16 +44,22 @@ import {
 import { ARCADE_ROOM } from './layout';
 import { inWay } from './clearance';
 import { moverAt } from '#lib/engine/voxels/movers';
-import { critters } from './critters';
+import { critters } from '#lib/visit/street/folk/critters';
 import { birds, drones, flyingLights, hoverCars } from './sky';
-import { BILLBOARDS, SCREENS_TURN, screenState, streetHolograms, streetScreens } from './ads';
+import {
+	BILLBOARDS,
+	SCREENS_TURN,
+	screenState,
+	streetHolograms,
+	streetScreens
+} from '#lib/visit/street/signage/ads';
 import { screenMatrices } from '#lib/engine/effects/screens';
-import { EYES_IN_THE_DARK, LURK, lurks } from './alleys';
+import { EYES_IN_THE_DARK, LURK, lurks } from '#lib/visit/street/buildings/side-alleys';
 import { gridOf } from './layout';
 import { LAMP_COUNT } from '#lib/engine/effects/lamps';
-import { FIXED_LIGHTS, lightsAt, strengthAt, trainLights } from './lights';
-import { TRAIN_FLOOR } from './train';
-import { neonState } from './neon';
+import { FIXED_LIGHTS, lightsAt, strengthAt, trainLights } from '#lib/visit/street/signage/lights';
+import { TRAIN_FLOOR } from '#lib/visit/street/ways/train';
+import { neonState } from '#lib/visit/street/signage/neon';
 import { seededRandom } from '#lib/test/random';
 
 const blocks = streetBlocks();

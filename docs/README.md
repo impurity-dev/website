@@ -18,6 +18,14 @@ named by its **path**: machine and state, pair after pair, joined by `:`
 (`app:world:stages:opening`). Two cities (owner, 2026-12-17): the **metropolis** is the nice one
 (train, street), the **necropolis** the turned one rebuilt in the safehouse (`era`, `app/world/era.ts`).
 
+**Words in the code** (owner, 2026-12-17): a _unit_ is a folder of `kit`, `sims` or `visit`, seen
+through its `index.ts`, `ui.ts` and `world.ts`; its sub-folders are _groups_, part of the unit. A
+_realm_ is a Babylon scene a chapter hands the engine (`engine/scene/realm.ts`); a _set_ is the 3D
+set of one place (`StreetSet`, `ArcadeSet`); `world.ts` and `app/world/` are the only "world" files.
+`create*` makes an object, `build*` returns data, `serve*` starts a unit for the director. A
+plural file holds the table, the singular the one thing; a file named like another unit's only
+shares the word if it is the engine's (`engine/effects/holograms.ts`, used by the others).
+
 ## Features
 
 | Doc                                                    | Covers                                     |

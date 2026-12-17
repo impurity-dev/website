@@ -5,12 +5,12 @@
  * holds a lease here and presents its epoch with everything it does, so work from a holder
  * that has been replaced is refused: it is fenced.
  */
-import type { Message } from '../messages';
-import type { Env } from '../env';
-import { Group } from '../group';
-import { ledgerMembers } from '../directory';
-import { SHARDS, SLOTS } from '../partition';
-import type { Actor, Context } from '../world';
+import type { Message } from '#lib/sims/system/messages';
+import type { Env } from '#lib/sims/system/env';
+import { Group } from '#lib/sims/system/group';
+import { ledgerMembers } from '#lib/sims/system/directory';
+import { SHARDS, SLOTS } from '#lib/sims/system/partition';
+import type { Actor, Context } from '#lib/sims/system/cluster';
 import type { InstanceReport } from './fleet';
 import { Orchestrator, type OrchEntry } from './orchestrator';
 import { SlotMap, type MapEntry } from './rebalance';

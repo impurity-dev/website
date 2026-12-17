@@ -8,10 +8,10 @@ import type { Spot as Lamp } from '#lib/engine/effects/spotlights';
 import { LAMP_COUNT } from '#lib/engine/effects/lamps';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { AMBER, CYAN, PINK, VIOLET, glow } from './theme';
-import { middleAt } from './course';
-import { kartRoom, roleOf, ROLES, TINTS } from './karts';
-import { CABINETS, ROW_Z } from './room';
-import type { Snapshot } from './track';
+import { middleAt } from '#lib/visit/arcade/cabinets/course';
+import { kartRoom, roleOf, ROLES, TINTS } from '#lib/visit/arcade/cabinets/karts';
+import { CABINETS, ROW_Z } from '#lib/visit/arcade/room/room';
+import type { Snapshot } from '#lib/visit/arcade/cabinets/track';
 
 export { glow };
 

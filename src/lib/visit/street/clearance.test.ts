@@ -3,10 +3,10 @@ import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { Material } from '#lib/engine/voxels/town';
 import { BODY, clipsOf, type Solid } from '#lib/test/clearance';
 import { SPAN } from './alive';
-import { LEGS, RUNS } from './chase';
-import { PARKOUR } from './moves';
+import { LEGS, RUNS } from '#lib/visit/street/ways/chase';
+import { PARKOUR } from '#lib/visit/street/ways/moves';
 import { inWay } from './clearance';
-import { STREET_LAYOUT } from './stands';
+import { STREET_LAYOUT } from '#lib/visit/street/buildings/stands';
 import { ACROSS, AXIS, EYES, MOUTH, RAIL, streetBlocks, streetPoint, WIDER } from './street';
 import { STREET_FEET } from './layout';
 

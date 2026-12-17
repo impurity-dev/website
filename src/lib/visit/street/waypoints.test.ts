@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { Traveller, groundOf, lengthOfLeg } from '#lib/kit/waypoints';
-import { LEGS, RUNS } from './chase';
-import { RUN_WAYS, runEnds, STANDS_IN_ORDER, STREET_LAYOUT } from './stands';
+import { LEGS, RUNS } from '#lib/visit/street/ways/chase';
+import {
+	RUN_WAYS,
+	runEnds,
+	STANDS_IN_ORDER,
+	STREET_LAYOUT
+} from '#lib/visit/street/buildings/stands';
 
 const walker = (start: string) =>
 	new Traveller(

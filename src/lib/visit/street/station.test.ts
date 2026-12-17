@@ -37,7 +37,7 @@ import {
 	OFF_CAR,
 	slideAt
 } from './street';
-import { ridingAt, standAt, STREET_WAY } from './stands';
+import { ridingAt, standAt, STREET_WAY } from '#lib/visit/street/buildings/stands';
 
 const blocks = streetBlocks();
 const made = (m: number) => blocks.filter((b) => b.material === m);

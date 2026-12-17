@@ -5,7 +5,7 @@ import {
 	type ShaderUniformDecl
 } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
-import { smoothstep } from '../shared/ease';
+import { smoothstep } from '#lib/engine/shared/ease';
 
 /**
  * The world turning: a calm world (flat, still ground; clean light) becomes the angry one

@@ -59,7 +59,7 @@ flowchart LR
   chapter or realm (its parts). Dropping a visit scope leaves the app scope alone.
 
 **Singletons to move:** `story` (`visit/story/story.ts:1474`), `avatar`
-(`visit/city/realm/avatar.ts:24`), `sound` (`kit/audio/engine.ts:349`), `fleet`, `services`,
+(`visit/city/metropolis/avatar.ts:24`), `sound` (`kit/audio/engine.ts:349`), `fleet`, `services`,
 `watcher` (`kit/watcher/*.ts:18,14,9`), `collection` (`kit/rewards/collection.ts:95`), `wrist`
 (`kit/wrist/index.ts:10`), `blackout` (`visit/blackout/game.ts:296`), `live`
 (`sims/system/live.ts:219`), `mapView` (`sims/topology/view.ts:31`), `scans`
@@ -71,8 +71,8 @@ flowchart LR
 - Svelte reads services from `setContext` / `getContext` (a typed key per token); no screen imports
   a singleton. `architecture.test.ts` gains a rule: no exported instance of a class outside
   `app/index.ts`.
-- Memo globals that back the avatar (`visit/city/realm/nav.ts:78,551,559`) become a lazily built
-  `CityMap` the avatar owns. Pure memos of constants (`ambush/zones.ts:72`, `rampart.ts:404`) may
+- Memo globals that back the avatar (`visit/city/metropolis/nav.ts:78,551,559`) become a lazily built
+  `CityMap` the avatar owns. Pure memos of constants (`ambush/zones.ts:72`, `skyline/rampart.ts:404`) may
   stay; say so in the file.
 - Not built: no DI framework, no change to the buses or machines, no ECS.
 

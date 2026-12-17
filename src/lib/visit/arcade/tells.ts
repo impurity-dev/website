@@ -8,8 +8,8 @@
  * Never named, never plain: nothing says what watches, or that anyone is watched.
  * Pure: a moment in, whether it sets a tell off and what is said.
  */
-import type { LessonId } from './lessons';
-import type { Spot } from './room';
+import type { LessonId } from '#lib/visit/arcade/cabinets/lessons';
+import type { Spot } from '#lib/visit/arcade/room/room';
 
 export const TELLS = ['scores', 'demo', 'quorum', 'claw', 'photo', 'receipt'] as const;
 export type Tell = (typeof TELLS)[number];

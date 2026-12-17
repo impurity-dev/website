@@ -30,7 +30,7 @@ DEFAULTS>`. `?` stays only where absent means something (`storage`, `onLap`). Do
   `Doorway`, `Wormhole`, `VoxelManager`, `FigureSwarm`, effects, cameras, `ViewBody`, `FramePerf`,
   `ShaderManager`), `kit/` (`Traveller`, `Puzzle`, `FaceLife`, `Sweep`, watcher parts), `visit/`
   (`AmbushDirector`, `Ambush`, city realm parts, arcade, street, `Intrusion`, `Blackout`), `sims/`
-  (all services, `World`, `City`, `LabSession`), `app/world` (`Traveller`, `Overlays`), `Machine`.
+  (all services, `Cluster` (was `World`), `City`, `LabSession`), `app/world` (`Traveller`, `Overlays`), `Machine`.
 - Still reading the environment directly: `localStorage` (themes, sound), `sessionStorage`
   (`kit/watcher/store.ts`), `document.fonts`; move behind `Settings` or a storage service.
 - Not built: no change to behaviour.

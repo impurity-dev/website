@@ -11,11 +11,11 @@
  * malformed is tried a few times with a growing wait, then set aside as a dead letter, so one
  * bad record cannot stop all the good ones behind it.
  */
-import type { Env } from '../env';
-import { idsOf } from '../directory';
-import type { LogRecord, Message } from '../messages';
-import { PARTITIONS } from '../partition';
-import type { Actor, Context } from '../world';
+import type { Env } from '#lib/sims/system/env';
+import { idsOf } from '#lib/sims/system/directory';
+import type { LogRecord, Message } from '#lib/sims/system/messages';
+import { PARTITIONS } from '#lib/sims/system/partition';
+import type { Actor, Context } from '#lib/sims/system/cluster';
 import { LEASE_TTL } from './control';
 
 export const PUMP = {

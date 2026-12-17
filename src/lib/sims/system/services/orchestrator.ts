@@ -20,7 +20,7 @@
  * fencing and the loss of its machine, not the work.
  */
 import { MACHINES, type MachineId, type ServiceId } from '#lib/sims/topology';
-import type { Safety } from '../safety';
+import type { Safety } from '#lib/sims/system/safety';
 import {
 	Fleet,
 	isFleetEntry,

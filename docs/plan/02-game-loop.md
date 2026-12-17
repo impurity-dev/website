@@ -36,7 +36,7 @@ flowchart LR
 - `EntryController.onUpdate` (`app/world/entry.ts:556`) becomes a list of systems (camera, pace,
   services, arrival, walker, fov, builder, hearing, hunt, arms, overlay). Order today is the
   contract: a test pins it.
-- `CityRealm.update` (`visit/city/realm/metropolis.ts:1264`) registers each skin and effect itself
+- `CityRealm.update` (`visit/city/metropolis/metropolis.ts:1264`) registers each skin and effect itself
   (ocean, citadel, spray, rain, lattice, portals, pods, ...); also fixes the per-frame allocations at
   `metropolis.ts:1324,1325,1332,1343,1387` (cache what changes only with the ward).
 - Realm registry: `REALMS: RealmDef[]` (`id`, `ward`, `create`) replacing `builds` at

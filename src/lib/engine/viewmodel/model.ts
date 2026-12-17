@@ -7,7 +7,7 @@
  * Each arm is two parts, the forearm and the hand, both from the wrist, so the hand can bend on
  * its own; the hand is made relaxed, its fingers curled a little toward the palm.
  */
-import type { Vec3Tuple } from '../shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 
 export type Side = 'left' | 'right';
 

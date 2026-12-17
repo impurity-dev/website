@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Material, WORLD_FRAME } from '#lib/engine/voxels/town';
-import { arcadeBlocks, PINBALL, PINBALLS, STYLES } from './interior';
-import { BRIDGE, nearestGround, WIDTH } from './course';
+import { arcadeBlocks, PINBALL, PINBALLS, STYLES } from '#lib/visit/arcade/room/interior';
+import { BRIDGE, nearestGround, WIDTH } from '#lib/visit/arcade/cabinets/course';
 import { PANES, paneMatrices } from './panes';
-import { HALL, ROOM, STANDS, THINGS } from './room';
+import { HALL, ROOM, STANDS, THINGS } from '#lib/visit/arcade/room/room';
 import { NEON_SIGNS, SIGNS, signStates } from './signs';
 
 describe('what there is to look at', () => {

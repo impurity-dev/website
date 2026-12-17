@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Traveller, groundOf } from '#lib/kit/waypoints';
 import { ARCADE_SPOTS, ARCADE_STANDS } from '#lib/visit/arcade';
-import { DOORS, ROOM, WINDOW } from '../../visit/arcade/room';
+import { DOORS, ROOM, WINDOW } from '#lib/visit/arcade/room/room';
 import { ARCADE, ARCADE_ROOM, ARCADE_WINDOW } from '../../visit/street/layout';
 import { standAt, STREET_LAYOUT } from '#lib/visit/street';
 import { arcadeFrame } from '#lib/visit/street/world';

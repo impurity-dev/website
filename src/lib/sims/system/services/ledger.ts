@@ -9,13 +9,13 @@
  * what happened and the message saying so can never disagree. The leader relays the outbox
  * to the event log at least once; the log drops repeats.
  */
-import { apply as applyWrite, merge, read, seenBy, type Datum } from '../merge';
-import type { LedgerEvent, Message, MoveStep } from '../messages';
-import { homeOf, slotOf, SLOTS } from '../partition';
-import type { Env } from '../env';
-import { Group } from '../group';
-import { ledgerMembers as ledgerMembersOf } from '../directory';
-import type { Actor, Context } from '../world';
+import { apply as applyWrite, merge, read, seenBy, type Datum } from '#lib/sims/system/merge';
+import type { LedgerEvent, Message, MoveStep } from '#lib/sims/system/messages';
+import { homeOf, slotOf, SLOTS } from '#lib/sims/system/partition';
+import type { Env } from '#lib/sims/system/env';
+import { Group } from '#lib/sims/system/group';
+import { ledgerMembers as ledgerMembersOf } from '#lib/sims/system/directory';
+import type { Actor, Context } from '#lib/sims/system/cluster';
 
 const OUTBOX_RETRY = 800;
 const IN_FLIGHT = 12;

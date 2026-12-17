@@ -9,10 +9,8 @@ A voxel cyberpunk rendering of the owner's résumé: SvelteKit (Svelte 5 runes, 
 This file is loaded into every session. It holds only commands, the layout, and rules that apply
 across features. **Target: under 150 lines.**
 
-- How a feature works goes in its doc under `docs/features/`, not here.
-- Before adding a line, ask: would a mistake follow in unrelated work without it? If not, it
-  belongs in a feature doc.
-- Don't record what the code or git history already says. Replace stale lines; don't append.
+- How a feature works goes in its doc under `docs/features/`, not here. Before adding a line, ask:
+  would a mistake follow in unrelated work without it? Replace stale lines; don't append.
 
 ## Docs
 
@@ -27,8 +25,8 @@ Start at `docs/README.md`.
 - `docs/PLAN.md` is the board; **one file per feature in `docs/plan/`**, its state (`todo`,
   `inprogress`, `reviewing`, `done`) in its front matter. A plan is executable: spec, tasks, verify,
   review. Move its state as work moves and run `pnpm plans` (see `docs/plan/README.md`).
-  Every plan has a number (`NN-slug.md`); `pnpm plans` keeps it, never strip it. **A finished plan's file is deleted** (owner, 2026-12-15): put
-  what outlives it in its `features/` doc, no `done/` folder.
+  Every plan has a number (`NN-slug.md`); `pnpm plans` keeps it, never strip it. **A finished
+  plan's file is deleted** (owner, 2026-12-15): what outlives it goes in its `features/` doc.
   `docs/DESIGN.md` is the design that binds.
 - **Do a whole plan, then hand it over for review** (owner, 2026-12-12): no stopping per task. If you
   must pause, say what is done and what is left.
@@ -42,8 +40,7 @@ Package manager is **pnpm**, never bun or npm.
 pnpm dev              # port 5173
 pnpm build
 pnpm check            # svelte-check
-pnpm lint             # prettier + eslint
-pnpm format
+pnpm lint             # prettier + eslint (pnpm format fixes)
 pnpm test             # unit tests, once: short, run constantly (docs/features/testing.md)
 pnpm test:changed     # unit tests of what changed
 pnpm test:integration # tagged integration: sweeps, long sims; verification and CI
@@ -51,8 +48,7 @@ pnpm verify           # work finished: format, lint, check, plans, test, integra
 pnpm test:unit        # unit, watch
 pnpm e2e              # Playwright jump specs; e2e:full plays the whole visit (docs/features/e2e.md)
 pnpm test:mutations   # planted bugs; CI only
-pnpm storybook        # port 6006: screens, and one 3D part alone (docs/features/storybook.md)
-pnpm build-storybook
+pnpm storybook        # port 6006 (docs/features/storybook.md); build-storybook builds it
 pnpm plans            # regenerate the board in docs/PLAN.md
 pnpm vitest --run path/to/file.test.ts    # or -t "name"
 ```
@@ -79,7 +75,7 @@ flowchart LR
 | `core/`    | State machine, buses, logging                                                             |
 | `content/` | Résumé words (JSON), checks, locations, virtual file system, glyphs                       |
 | `engine/`  | Shared 3D; knows no game part                                                             |
-| `sims/`    | `system` (city engine), `topology`, `pipeline`, `platform`, `viz`                         |
+| `sims/`    | `system` (city engine), `topology`, `viz` (the pipeline and platform sims)                |
 | `kit/`     | Game parts shared by chapters (`waypoints`, `shell`, `explore`, `watcher`, …)             |
 | `visit/`   | A folder per chapter: `breakin`, `story`, `street`, `arcade`, `later`, `city`, `blackout` |
 | `resume/`  | Plain résumé page and its terminal                                                        |
@@ -87,7 +83,13 @@ flowchart LR
 
 - `resume` never imports `engine` or `visit`. Nothing imports `app`: pass things in.
 - Each folder of `kit`, `sims`, `visit` (and each part of `city`) is a unit: no cycles; from
-  outside import only `x` (rules, data), `x/ui` (screens) or `x/world` (Babylon).
+  outside import only the files `x/index.ts` (rules, data), `x/ui.ts` (screens) or `x/world.ts`
+  (Babylon). Every unit has an `index.ts`; its other role files are `serve.ts` (shown by `index`),
+  `messages.ts` and `stages.ts` (a machine). Sub-folders are groups, one deep, never imported from
+  outside; `engine/shared` has no `index.ts` (import the file). `*.worker.ts` keeps its suffix.
+- Imports are `#lib/...`; `./x` only inside one folder, never `../` (ESLint). Words: a _realm_ is
+  a scene a chapter hands the engine, a _set_ the 3D set of one place, `world.ts` only the role
+  file; `create*` makes an object, `build*` returns data, `serve*` starts a unit.
 - A chapter never imports another except the `CROSSINGS` in the test. A new one needs a reason and
   the owner's say.
 
@@ -124,14 +126,6 @@ flowchart LR
 - `/resume` must work without JavaScript and never load the game.
 
 ## Workflow: quick checks early, slow ones last
-
-```mermaid
-flowchart LR
-  edit["edit + test"] -->|every change| quick["unit tests: that folder's<br/>pnpm check"]
-  quick -->|work finished, once| full["pnpm verify:<br/>+ integration, browser jumps"]
-  full -->|only if visible| look["captures"]
-  look -->|on push| ci["Actions: parallel jobs,<br/>planted bugs, nightly playthrough"]
-```
 
 | When          | Run                                                                        | Takes   |
 | ------------- | -------------------------------------------------------------------------- | ------- |

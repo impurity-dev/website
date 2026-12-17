@@ -12,10 +12,10 @@ import type { Mood } from '#lib/engine/effects/turn';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { ARCADE, ARCADE_ROOM, AXIS, FLOOR, GATE, HALF, RAIL, streetPoint, WIDER } from './layout';
 import { ALLEY } from './plunge';
-import { CHASE_EDGE, LEGS } from './chase';
+import { CHASE_EDGE, LEGS } from '#lib/visit/street/ways/chase';
 import { ARCHES, GANTRY, QUARTER, ROW } from './quarter';
-import { ESCAPE, ROOFS, SHED } from './roofs';
-import { TRAIN } from './train';
+import { ESCAPE, ROOFS, SHED } from '#lib/visit/street/buildings/roofs';
+import { TRAIN } from '#lib/visit/street/ways/train';
 import { GREAT } from './mouth';
 
 /** Along the street, just past the station (its canopy over the line ends a little short of it). */

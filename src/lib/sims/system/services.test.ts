@@ -14,7 +14,7 @@ import { GATEWAY, Gateway, sheds } from './services/gateway';
 import { EDGE, Ingress } from './services/ingress';
 import { EventLog } from './services/log';
 import { Platform } from './services/platform';
-import type { Context } from './world';
+import type { Context } from './cluster';
 
 type Sent = { to: string; message: Message };
 

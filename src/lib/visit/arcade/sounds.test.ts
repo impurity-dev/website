@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BEDS, MACHINE_CEILING, placeSource, tuneNote } from '#lib/kit/audio';
 import { JUKEBOX } from '#lib/kit/audio';
 import { arcadeRoom, ATTRACT, deedSounds, RACE_TUNE, RACING_TRACK, SOFT } from './sounds';
-import { CABINETS, SPOTS } from './room';
+import { CABINETS, SPOTS } from '#lib/visit/arcade/room/room';
 
 const source = (spot: (typeof SPOTS)[number], id: string) =>
 	arcadeRoom(spot).find((s) => s.id === id)!;

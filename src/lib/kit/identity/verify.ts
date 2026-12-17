@@ -1,6 +1,6 @@
 import { writable } from 'svelte/store';
 import { Machine } from '#lib/core/machine';
-import { generateAlias } from './alias';
+import { buildAlias } from './alias';
 
 export type ScanRequest = {
 	alias: string;
@@ -33,7 +33,7 @@ export const scans = new Machine<'idle' | 'running', ScanInput>({
 			on: {
 				request: ({ alias, random }) => {
 					const request: ScanRequest = {
-						alias: alias ?? generateAlias(random),
+						alias: alias ?? buildAlias(random),
 						known: !!alias
 					};
 					let resolve!: () => void;

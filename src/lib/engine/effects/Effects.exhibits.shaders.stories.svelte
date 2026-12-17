@@ -30,7 +30,7 @@
 	parameters={{
 		docs: {
 			description: {
-				story: 'Made in `src/lib/engine/effects/Effects.exhibits.ts` (id `beam`).\n\n**`Beam`**: A smooth, see-through cone of light that adds itself over whatever is behind it.\n\n- Where: `src/lib/engine/effects/beam.ts:31`\n- Used by: `src/lib/app/world/hunt.ts`, `src/lib/kit/watcher/flock.ts`, `src/lib/visit/city/places/place-realm.ts`, `src/lib/visit/city/realm/metropolis.ts`'
+				story: 'Made in `src/lib/engine/effects/Effects.exhibits.ts` (id `beam`).\n\n**`Beam`**: A smooth, see-through cone of light that adds itself over whatever is behind it.\n\n- Where: `src/lib/engine/effects/beam.ts:31`\n- Used by: `src/lib/app/world/hunt.ts`, `src/lib/kit/watcher/flock.ts`, `src/lib/visit/city/places/place-realm.ts`, `src/lib/visit/city/metropolis/metropolis.ts`'
 			},
 			source: {
 				type: 'code',
@@ -47,7 +47,7 @@
 	parameters={{
 		docs: {
 			description: {
-				story: 'Made in `src/lib/engine/effects/Effects.exhibits.ts` (id `steam`).\n\n**`SteamPlume`**: A plume of steam: soft puffs that rise from a point, drift, swell and fade, over and over. Not voxels (they are for the world): each puff is a flat soft disc turned to the eyes, laid over what is behind it. The shader moves every puff; this only says where and how.\n\n- Where: `src/lib/engine/effects/steam.ts:52`\n- Used by: `src/lib/visit/street/set.ts`'
+				story: 'Made in `src/lib/engine/effects/Effects.exhibits.ts` (id `steam`).\n\n**`SteamPlume`**: A plume of steam: soft puffs that rise from a point, drift, swell and fade, over and over. Not voxels (they are for the world): each puff is a flat soft disc turned to the eyes, laid over what is behind it. The shader moves every puff; this only says where and how.\n\n- Where: `src/lib/engine/effects/steam.ts:52`\n- Used by: `src/lib/visit/street/street-set.ts`'
 			},
 			source: {
 				type: 'code',
@@ -64,7 +64,7 @@
 	parameters={{
 		docs: {
 			description: {
-				story: 'Made in `src/lib/engine/effects/Effects.exhibits.ts` (id `glass`).\n\n**`PaneGlass`**: Panes of window glass, see-through, placed by the page (a handful of them: the windows of a train). Not voxels: glass is one smooth sheet.\n\n- Where: `src/lib/engine/effects/glass.ts:20`\n- Used by: `src/lib/visit/arcade/arcade-set.ts`, `src/lib/visit/street/set.ts`'
+				story: 'Made in `src/lib/engine/effects/Effects.exhibits.ts` (id `glass`).\n\n**`PaneGlass`**: Panes of window glass, see-through, placed by the page (a handful of them: the windows of a train). Not voxels: glass is one smooth sheet.\n\n- Where: `src/lib/engine/effects/glass.ts:20`\n- Used by: `src/lib/visit/arcade/arcade-set.ts`, `src/lib/visit/street/street-set.ts`'
 			},
 			source: {
 				type: 'code',
@@ -81,7 +81,7 @@
 	parameters={{
 		docs: {
 			description: {
-				story: 'Made in `src/lib/engine/effects/Effects.exhibits.ts` (id `holograms`).\n\n**`Holograms`**: Holograms: sheets of moving light hung in the air, each in its colour, added over whatever is behind. Not blocks (they are light); the `holo` shader draws what is on them.\n\n- Where: `src/lib/engine/effects/holograms.ts:52`\n- Used by: `src/lib/visit/city/realm/metropolis.ts`, `src/lib/visit/street/set.ts`'
+				story: 'Made in `src/lib/engine/effects/Effects.exhibits.ts` (id `holograms`).\n\n**`Holograms`**: Holograms: sheets of moving light hung in the air, each in its colour, added over whatever is behind. Not blocks (they are light); the `holo` shader draws what is on them.\n\n- Where: `src/lib/engine/effects/holograms.ts:52`\n- Used by: `src/lib/visit/city/metropolis/metropolis.ts`, `src/lib/visit/street/street-set.ts`'
 			},
 			source: {
 				type: 'code',
@@ -98,7 +98,7 @@
 	parameters={{
 		docs: {
 			description: {
-				story: 'Made in `src/lib/engine/effects/Effects.exhibits.ts` (id `screens`).\n\n**`Screens`**: Lit screens on walls with someone on them: a presenter talking, until it stops and looks at you. Flat sheets (the `screen` shader draws what is on them, in coarse square pixels, as voxel as the wall behind). A screen of an `eye` shows nothing until it looks, and then one great eye.\n\n- Where: `src/lib/engine/effects/screens.ts:71`\n- Used by: `src/lib/visit/street/set.ts`'
+				story: 'Made in `src/lib/engine/effects/Effects.exhibits.ts` (id `screens`).\n\n**`Screens`**: Lit screens on walls with someone on them: a presenter talking, until it stops and looks at you. Flat sheets (the `screen` shader draws what is on them, in coarse square pixels, as voxel as the wall behind). A screen of an `eye` shows nothing until it looks, and then one great eye.\n\n- Where: `src/lib/engine/effects/screens.ts:71`\n- Used by: `src/lib/visit/street/street-set.ts`'
 			},
 			source: {
 				type: 'code',
@@ -115,7 +115,7 @@
 	parameters={{
 		docs: {
 			description: {
-				story: 'Made in `src/lib/engine/effects/Effects.exhibits.ts` (id `neon`).\n\n**`NeonSigns`**: Neon signs hung in the world: a panel each, its words drawn once into one picture (the browser\u0027s own text, so any script reads) and lit by the `neon` shader as glass tubes with a glow round them. Not blocks: no voxel text.\n\n- Where: `src/lib/engine/effects/neon.ts:124`\n- Used by: `src/lib/visit/arcade/arcade-set.ts`, `src/lib/visit/street/set.ts`'
+				story: 'Made in `src/lib/engine/effects/Effects.exhibits.ts` (id `neon`).\n\n**`NeonSigns`**: Neon signs hung in the world: a panel each, its words drawn once into one picture (the browser\u0027s own text, so any script reads) and lit by the `neon` shader as glass tubes with a glow round them. Not blocks: no voxel text.\n\n- Where: `src/lib/engine/effects/neon.ts:124`\n- Used by: `src/lib/visit/arcade/arcade-set.ts`, `src/lib/visit/street/street-set.ts`'
 			},
 			source: {
 				type: 'code',
@@ -132,7 +132,7 @@
 	parameters={{
 		docs: {
 			description: {
-				story: 'Made in `src/lib/engine/effects/Effects.exhibits.ts` (id `debris`).\n\n**`FallDebris`**: Pieces of what falls with you (the fall\u0027s swirl of voxels and the city\u0027s cars, people and blocks): plain cubes, each placed, turned and sized by the page every frame. A handful at most, so the matrices are rebuilt on the CPU.\n\n- Where: `src/lib/engine/effects/debris.ts:71`\n- Used by: `src/lib/visit/street/set.ts`'
+				story: 'Made in `src/lib/engine/effects/Effects.exhibits.ts` (id `debris`).\n\n**`FallDebris`**: Pieces of what falls with you (the fall\u0027s swirl of voxels and the city\u0027s cars, people and blocks): plain cubes, each placed, turned and sized by the page every frame. A handful at most, so the matrices are rebuilt on the CPU.\n\n- Where: `src/lib/engine/effects/debris.ts:71`\n- Used by: `src/lib/visit/street/street-set.ts`'
 			},
 			source: {
 				type: 'code',

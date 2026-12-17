@@ -1,6 +1,6 @@
-import type { Pose } from '../cameras/director';
-import type { Vec3Tuple } from '../shared/math';
-import { add3, lerp3, norm3, scale3, sub3 } from '../voxels/shapes';
+import type { Pose } from '#lib/engine/cameras/director';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { add3, lerp3, norm3, scale3, sub3 } from '#lib/engine/voxels/shapes';
 
 /** A place on screen: -1..1 from left to right and bottom to top. */
 export type ScreenPoint = [number, number];

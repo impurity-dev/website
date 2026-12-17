@@ -3,7 +3,7 @@
  * or the thing looked at, whose command is offered at the prompt). Each is told to the page
  * only when it has changed.
  */
-import type { Events } from '../messages';
+import type { Events } from '#lib/app/messages';
 import type { Announces } from '#lib/core/messaging/channels';
 import { bearing } from '#lib/engine/cameras/head';
 import { worldToScreen, type ScreenPoint, type View } from '#lib/engine/scene/framing';

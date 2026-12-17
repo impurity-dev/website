@@ -5,7 +5,7 @@
  * invented. Pure.
  */
 import { RESUME, type DistributedWork } from '#lib/content/resume';
-import type { LessonId } from './lessons';
+import type { LessonId } from '#lib/visit/arcade/cabinets/lessons';
 
 const metric = (test: RegExp) =>
 	RESUME.metrics.find((m) => test.test(m.label)) ?? RESUME.metrics[0];

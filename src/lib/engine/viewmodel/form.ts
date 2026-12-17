@@ -4,7 +4,7 @@
  * powers on, its lamps lit one by one up the arm. Pure, and mirrored by the `arms` shaders (a
  * test keeps the numbers equal).
  */
-import { BUILD } from '../effects/build';
+import { BUILD } from '#lib/engine/effects/build';
 
 /** How long each part takes, in seconds: the first time in a visit, and each time after. */
 export const FORM = {

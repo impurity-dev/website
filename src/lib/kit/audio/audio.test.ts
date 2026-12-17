@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seededRandom } from '#lib/test/random';
-import { introSnapshot } from '#lib/visit/city/realm/intro';
+import { introSnapshot } from '#lib/visit/city/metropolis/intro';
 import { SoundEngine } from './engine';
 import { soundMood } from './mood';
 import { BEDS } from './beds';

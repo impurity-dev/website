@@ -1,5 +1,5 @@
-import type { Vec3Tuple } from '../shared/math';
-import { clamp01 } from '../shared/ease';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { clamp01 } from '#lib/engine/shared/ease';
 
 /** Where the camera is and what it looks at. */
 export type Pose = { position: Vec3Tuple; target: Vec3Tuple };

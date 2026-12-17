@@ -9,11 +9,11 @@
  *   it is served, marked as stale, while the ledger is tried again.
  * - **Dying with its memory.** Nothing here is the only copy.
  */
-import type { Env } from '../env';
-import { ledgerMembers } from '../directory';
-import type { Vv } from '../merge';
-import type { Message } from '../messages';
-import type { Actor, Context } from '../world';
+import type { Env } from '#lib/sims/system/env';
+import { ledgerMembers } from '#lib/sims/system/directory';
+import type { Vv } from '#lib/sims/system/merge';
+import type { Message } from '#lib/sims/system/messages';
+import type { Actor, Context } from '#lib/sims/system/cluster';
 import { Calls } from './calls';
 import { Router } from './router';
 

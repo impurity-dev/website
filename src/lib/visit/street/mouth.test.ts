@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Blocks, Material } from '#lib/engine/voxels/town';
 import { SHUTTER } from './alive';
-import { FALL_SECONDS, fallingFeet, RIFT } from './fall';
+import { FALL_SECONDS, fallingFeet, RIFT } from '#lib/visit/street/fx/fall';
 import { EYES, FLOOR, GATE, STREET_FEET } from './layout';
-import { LEGS } from './chase';
+import { LEGS } from '#lib/visit/street/ways/chase';
 import { inWay } from './clearance';
 import { streetBlocks } from './street';
 import {

@@ -8,7 +8,7 @@
 import type { EventBus } from '#lib/core/messaging/bus';
 import type { GestureName } from '#lib/engine/cameras/gesture';
 import type { ArmActName } from '#lib/engine/viewmodel/acts';
-import type { Events } from '../messages';
+import type { Events } from '#lib/app/messages';
 
 export type Cue<K extends keyof Events = keyof Events> = {
 	on: K;

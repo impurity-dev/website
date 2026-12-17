@@ -9,8 +9,8 @@ import {
 	removeFromScene,
 	type SceneContext
 } from '@babylonjs/lite';
-import type { Pose } from '../cameras/director';
-import { DisposableManager } from '../shared/disposable';
+import type { Pose } from '#lib/engine/cameras/director';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 import { argTypesOf, defaultsOf, type Control, type Values } from './controls';
 import type { StageBuild, StagePart, StageWorld } from './stage';
 

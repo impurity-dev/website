@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Crowd } from './crowd';
+import { Crowd } from '#lib/visit/street/folk/crowd';
 import { HUSKS, isChaser, Processes } from './processes';
 
 const started = () => {

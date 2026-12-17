@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { Settings } from '#lib/core/settings';
 	import { untrack } from 'svelte';
-	import type { Messaging } from '../messages';
-	import type { Mount } from '../admin/graph';
+	import type { Messaging } from '#lib/app/messages';
+	import type { Mount } from '#lib/app/admin/graph';
 	import { EntryController, type Visor as Sees, type WristListener } from './entry';
 	import Visor from './Visor.svelte';
 	import PerfOverlay from './PerfOverlay.svelte';
@@ -11,7 +11,7 @@
 	import { clockOf } from './gauge';
 	import type { PlacedMarker } from '#lib/engine/scene/realm';
 	import { Record } from '#lib/visit/city/places/ui';
-	import { WorldLabels } from '#lib/visit/city/places/ui';
+	import { PlaceLabels } from '#lib/visit/city/places/ui';
 	import { createEngine, createSceneContext, disposeEngine } from '@babylonjs/lite';
 	import { ViewportManager } from './manager';
 	import { createLifecycle, type Lifecycle } from './lifecycle';
@@ -20,7 +20,7 @@
 	import { getLocation, locationPath, toHex } from '#lib/content/locations';
 	import { VoxelWipe } from '#lib/engine/scene/wipe';
 	import { RULES, watcher } from '#lib/kit/watcher';
-	import type { Atmosphere } from '../atmosphere';
+	import type { Atmosphere } from '#lib/app/atmosphere';
 	type Props = {
 		messages: Messaging;
 		/** What the visitor asked of the page. */
@@ -261,7 +261,7 @@
 			onkill={(pid) => commands.dispatch('shell.run', { command: `sudo kill ${pid}` })}
 		/>
 		<!-- on top of the world, under the wipe between places -->
-		<WorldLabels
+		<PlaceLabels
 			{markers}
 			{tone}
 			onrun={(command) => commands.dispatch('shell.run', { command })}

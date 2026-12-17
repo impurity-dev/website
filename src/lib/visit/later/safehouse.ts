@@ -16,7 +16,7 @@ import {
 	type RealmTheme
 } from '#lib/engine/scene/realm';
 import { motes, Motion, polylinePoints, catenary, type Random } from '#lib/engine/voxels/shapes';
-import { armVoxels, figureVoxels } from '#lib/engine/voxels/figure';
+import { armVoxels, figureVoxels } from '#lib/engine/voxels/figure-voxels';
 import { PlaceSkin } from '#lib/engine/voxels/place-skin';
 import type { Voxel } from '#lib/engine/voxels/block';
 import { DisposableManager } from '#lib/engine/shared/disposable';
@@ -65,7 +65,7 @@ export const JAR: Vec3Tuple = [3.4, 2.65, 0.6];
  * On the island the crew have their corner: crates, two racks, the table with the hub turning
  * over it, and the jar.
  */
-export const generateSafehouseVoxels = (random: Random = Math.random): Voxel[] => {
+export const buildSafehouseVoxels = (random: Random = Math.random): Voxel[] => {
 	const voxels: Voxel[] = [];
 	const put = (v: Voxel) => voxels.push(v);
 	const ISLAND = { x: 17, z0: -21, z1: 17 };
@@ -328,7 +328,7 @@ export class SafehouseRealm implements Realm {
 	constructor(private readonly props: SafehouseRealmProps) {
 		const { scene, shaders, random } = withDefaults(props, DEFAULTS);
 		const groups = [
-			generateSafehouseVoxels(random),
+			buildSafehouseVoxels(random),
 			...CREW.flatMap((m) => [
 				figureVoxels(m.at, m.glow, false),
 				armVoxels(m.at, m.glow, false),

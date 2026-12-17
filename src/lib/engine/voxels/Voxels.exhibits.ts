@@ -2,7 +2,7 @@
 import type { Rgb } from '#lib/content/locations';
 import { controlsFor, hexOf, rgbOf, type Control, type Values } from '../stage/controls';
 import { onPlinth, type Exhibit } from '../stage/plinth';
-import { FigureSwarm } from './figures';
+import { FigureSwarm } from './jointed-figures';
 import { eye, floating, spire, tendril, type Cell } from './lattice';
 import { LatticeSkin } from './lattice-skin';
 import { VoxelManager } from './manager';

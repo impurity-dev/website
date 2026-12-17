@@ -8,7 +8,8 @@
 <script lang="ts">
 	import { BUTLER } from '#lib/kit/butler';
 	import { ButlerIcon } from '#lib/kit/butler/ui';
-	import { MenuItems, type MenuProps } from '#lib/kit/menu/ui';
+	import { MenuItems } from '#lib/kit/menu/ui';
+	import type { MenuProps } from '#lib/kit/menu';
 	import type { FeedEntry, WristPage, WristSnapshot } from './deck';
 
 	type Props = MenuProps & {

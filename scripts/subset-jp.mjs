@@ -10,7 +10,7 @@
  *   static/fonts/noto-sans-jp-subset.woff2   the font, only those characters, weight 700
  *   static/fonts/noto-sans-jp-subset.txt     the characters it holds (a test reads it)
  *
- * The characters are read from the signs in src/lib/visit/street/signs.ts.
+ * The characters are read from the signs in src/lib/visit/street/signage/signs.ts.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +24,7 @@ if (!source) {
 }
 
 // every quoted string in the signs' file that holds something other than plain ASCII
-const signs = readFileSync(`${root}src/lib/visit/street/signs.ts`, 'utf8');
+const signs = readFileSync(`${root}src/lib/visit/street/signage/signs.ts`, 'utf8');
 const strings = [...signs.matchAll(/'([^'\n]*)'/g)].map((m) => m[1]);
 const wide = [...new Set(strings.filter((s) => /[^\x20-\x7e]/.test(s)).flatMap((s) => [...s]))];
 // the signs mix in Latin letters and digits, so those come too

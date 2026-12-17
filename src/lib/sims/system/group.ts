@@ -5,7 +5,7 @@
 import { RaftNode, type Entry, type RaftContext } from './raft';
 import type { Message } from './messages';
 import type { Safety } from './safety';
-import type { Context } from './world';
+import type { Context } from './cluster';
 
 export type GroupHooks = {
 	committed: (index: number, entry: Entry) => void;

@@ -24,7 +24,7 @@ import {
 } from '#lib/engine/scene/transition';
 import { NO_WORMHOLE, Wormhole } from '#lib/engine/scene/wormhole';
 import type { ShaderManager } from '#lib/engine/shaders/manager';
-import type { Events } from '../messages';
+import type { Events } from '#lib/app/messages';
 import { DisposableManager } from '#lib/engine/shared/disposable';
 import type { Settings } from '#lib/core/settings';
 

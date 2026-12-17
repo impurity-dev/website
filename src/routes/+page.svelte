@@ -14,7 +14,7 @@
 	import { mapView } from '#lib/sims/topology';
 	import Terminal from '#lib/app/Terminal.svelte';
 	import { Meter } from '#lib/visit/city/ambush/ui';
-	import { avatar, landmark, scenery } from '#lib/visit/city/realm';
+	import { avatar, landmark, scenery } from '#lib/visit/city/metropolis';
 	import { streetCubes } from '#lib/visit/street';
 	import { Comms } from '#lib/visit/story/ui';
 	import { Pocket, Vote } from '#lib/visit/arcade/ui';

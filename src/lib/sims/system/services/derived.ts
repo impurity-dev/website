@@ -6,11 +6,11 @@
  * only in memory: lose it, and the next record it is offered tells the sender where to start
  * again.
  */
-import type { Env } from '../env';
-import { compareStamps } from '../clock';
-import { merge, read, type Datum } from '../merge';
-import type { LogRecord, Message } from '../messages';
-import type { Actor, Context } from '../world';
+import type { Env } from '#lib/sims/system/env';
+import { compareStamps } from '#lib/sims/system/clock';
+import { merge, read, type Datum } from '#lib/sims/system/merge';
+import type { LogRecord, Message } from '#lib/sims/system/messages';
+import type { Actor, Context } from '#lib/sims/system/cluster';
 import type { Pump } from './pump';
 import { MACHINES } from '#lib/sims/topology';
 

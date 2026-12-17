@@ -14,7 +14,7 @@ import {
 	type Pose
 } from './director';
 import { framed } from './head';
-import { DisposableManager } from '../shared/disposable';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 
 /** Babylon.js UniversalCamera defaults. */
 export const CAMERA_NEAR = 1;

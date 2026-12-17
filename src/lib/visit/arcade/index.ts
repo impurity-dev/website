@@ -1,6 +1,6 @@
 /** What `arcade` shows the rest of the app: rules and data. No screens, no 3D. */
-export { ARCADE } from './place';
-export { ROUTES as ARCADE_ROUTES } from './walkways';
+export { ARCADE } from '#lib/visit/arcade/room/place';
+export { ROUTES as ARCADE_ROUTES } from '#lib/visit/arcade/room/walkways';
 export type { ArcadeEvents } from './messages';
 export { HIDDEN, hiddenIn, type Hidden } from './hidden';
 export { TELLS, TELL_DEFS, type Tell } from './tells';
@@ -9,7 +9,7 @@ export {
 	THINGS as ARCADE_THINGS,
 	STANDS as ARCADE_STANDS,
 	type Spot as ArcadeSpot
-} from './room';
+} from '#lib/visit/arcade/room/room';
 export {
 	ArcadeFloor,
 	QUORUM_PHRASE,
@@ -17,8 +17,8 @@ export {
 	type Offered,
 	type Taught,
 	type Vote
-} from './floor';
-export { LESSONS, LESSON_IDS, type LessonId } from './lessons';
+} from '#lib/visit/arcade/room/floor';
+export { LESSONS, LESSON_IDS, type LessonId } from '#lib/visit/arcade/cabinets/lessons';
 export { type Floor as ArcadeState, granted } from './acts';
 export { TICKET_FACTS, ticketLine } from './facts';
 export {

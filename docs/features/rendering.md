@@ -111,11 +111,11 @@ The world is never brighter than ours and never red; ours is never red.
     - The shutter alone leaves the vertical: its strips tip back and are drawn down into the great mouth.
 - The picture tears in bursts (`TEAR`, whole screen bands, at most 2 a second); off under reduced
   motion (`setTear`).
-- People: `person.ts`, all on joints (`figures.ts`); the street's crowd walks them, those who stay put
+- People: `person.ts`, all on joints (`jointed-figures.ts`); the street's crowd walks them, those who stay put
   (street, train, FOUR NINES) are held in a pose, still when less motion is asked.
 - Movers (`movers.ts`): cars, boats and small life are boxes placed by the page each frame; a
   part may `swing` (tails, wings) at its mover's `gait`, and a mover may be hidden.
-- Figures (`figures.ts`): people and dogs are cubes on joints (`pitch` or `yaw`, a knee hung from
+- Figures (`jointed-figures.ts`): people and dogs are cubes on joints (`pitch` or `yaw`, a knee hung from
   a hip). Never animate a limb by sliding its cubes: it shears (rejected by the owner).
 - A district may light its own `town` skins: `setLamps` (up to `LAMP_COUNT`, `effects/lamps.ts`)
   and `dim`, how much of the moon and sky it gives up for them. Without `dim`, no lamp is read.
@@ -136,7 +136,7 @@ The world is never brighter than ours and never red; ours is never red.
   shader calls it.
 - Steam (`effects/steam.ts`) is alpha-blended wisps: the stall's pot, the espresso machine, the
   cups on its tables, the alleys' vents.
-- The sea is cubes (`city/realm/ocean.ts`), blue and gently swelling while calm (`CALM_SWELL`).
+- The sea is cubes (`city/metropolis/weather/ocean.ts`), blue and gently swelling while calm (`CALM_SWELL`).
   Light is smooth, not cubes: `effects/holograms.ts`.
 - The calm sky is voxel clouds (owner, 2026-12-08), cubes marched in the `sky` shader, fogged
   only low down so thick air keeps them. Lightning is smooth, not voxels: `effects/lightning.ts`

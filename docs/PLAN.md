@@ -24,7 +24,6 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 
 | # | Plan | State | Blocked by |
 | - | ---- | ----- | ---------- |
-| 1 | [Shared helpers](plan/01-shared-helpers.md) | Reviewing | - |
 | 2 | [Game loop and realm registry](plan/02-game-loop.md) | To do | - |
 | 3 | [Composition root, scopes and lifecycle](plan/03-composition-root.md) | To do | [game-loop](plan/02-game-loop.md) |
 | 4 | [Split the god classes](plan/04-split-god-classes.md) | To do | [game-loop](plan/02-game-loop.md) |
@@ -32,6 +31,7 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 | 6 | [Docs and tooling hygiene](plan/06-docs-hygiene.md) | To do | - |
 | 7 | [Constructor props](plan/07-constructor-props.md) | To do | - |
 | 8 | [Loading](plan/08-loading.md) | To do | [constructor-props](plan/07-constructor-props.md) |
+| 9 | [Package consistency](plan/09-package-consistency.md) | Reviewing | - |
 
 ### To do (7)
 
@@ -53,7 +53,7 @@ Nothing.
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
-| 1 | [Shared helpers](plan/01-shared-helpers.md) | 5/5 | - | One home for the helpers copied across files: shell results, ease and clamp, wrap, seeds, reduced motion. |
+| 9 | [Package consistency](plan/09-package-consistency.md) | 8/8 | - | One shape for every unit, one import style, one vocabulary; split the three flat folders by theme. |
 
 ### Done (0)
 

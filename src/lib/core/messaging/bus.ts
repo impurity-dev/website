@@ -1,4 +1,4 @@
-import { logger } from '../logging';
+import { logger } from '#lib/core/logging';
 
 export type TypedListener<T, K extends keyof T> = (payload: T[K]) => void;
 

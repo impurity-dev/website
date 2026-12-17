@@ -5,11 +5,11 @@
  * the three partitions share one consensus group, so order is total across them; a real
  * system gives each partition its own leader.
  */
-import type { LedgerEvent, LogRecord, Message } from '../messages';
-import type { Env } from '../env';
-import { Group } from '../group';
-import { PARTITIONS, partitionOf } from '../partition';
-import type { Actor, Context } from '../world';
+import type { LedgerEvent, LogRecord, Message } from '#lib/sims/system/messages';
+import type { Env } from '#lib/sims/system/env';
+import { Group } from '#lib/sims/system/group';
+import { PARTITIONS, partitionOf } from '#lib/sims/system/partition';
+import type { Actor, Context } from '#lib/sims/system/cluster';
 
 const PAGE = 24;
 

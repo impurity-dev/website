@@ -3,7 +3,7 @@
  * of screen, a view that stays put whatever the page lays over it, turned and walked only because
  * something was typed (or the viewer drags to look about). Pure: poses in, poses out.
  */
-import type { Vec3Tuple } from '../shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { LOOK_LIMIT, lookPose, type Pose } from './director';
 
 /** The one lens, up and down in radians, for a wide screen and for an upright one. */

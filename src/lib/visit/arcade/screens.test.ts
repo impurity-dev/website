@@ -20,7 +20,7 @@ import {
 	SCREENS,
 	screenMatrix
 } from './screens';
-import { CABINETS, ROW_Z } from './room';
+import { CABINETS, ROW_Z } from '#lib/visit/arcade/room/room';
 
 const make = () => {
 	const screens = new CabinetScreens({

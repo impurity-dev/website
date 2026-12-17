@@ -12,12 +12,12 @@ flowchart LR
 
 **To move where something stands or how it is reached, edit its table, nothing else.**
 
-| Ground        | Table                                              |
-| ------------- | -------------------------------------------------- |
-| City          | `visit/city/realm/nav.ts`                          |
-| Street, chase | `visit/street/stands.ts` (`chase.ts` holds points) |
-| Causeway      | `visit/later/shore.ts`                             |
-| Arcade        | `visit/arcade/room.ts`                             |
+| Ground        | Table                                                        |
+| ------------- | ------------------------------------------------------------ |
+| City          | `visit/city/metropolis/nav.ts`                               |
+| Street, chase | `visit/street/buildings/stands.ts` (`chase.ts` holds points) |
+| Causeway      | `visit/later/shore.ts`                                       |
+| Arcade        | `visit/arcade/room/room.ts`                                  |
 
 **Nothing in the way (owner, 2026-12-07).** Each ground has a sweep test that walks every hop
 with a body (knees to just over the eyes) and finds nothing solid: `street/clearance.test.ts`,
@@ -39,7 +39,7 @@ foot.
 ## The head
 
 - No body but your arms, and legs in a move ([wrist](wrist.md)); the chase ways' moves come from
-  `visit/street/moves.ts`.
+  `visit/street/ways/moves.ts`.
 - **The eyes in a move** (`parkourAt`, pure): running, the next move's thing draws the eyes
   within `LOOK_AHEAD`; in it, they ride its own path over the feet's straight line (`liftIn`:
   a vault up early, a leap's arc, a drop that hangs then falls, a slide low) and look where it

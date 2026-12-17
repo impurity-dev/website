@@ -32,7 +32,13 @@ flowchart LR
   and sorting by duration; a test over 1 s is tagged.
 - `scripts/mutate.mjs` runs files without the filter, so a planted bug may be caught by either tier.
 - Tests cost their first load: the first untagged test of a file may pay for building the world's
-  code (about 3 s in `set.test.ts`). Do not tag it for that.
+  code (about 3 s in `street-set.test.ts`). Do not tag it for that.
+
+## Where tests and fixtures live
+
+- A test sits beside its code (`x.test.ts`), a story beside what it shows, a fixture as
+  `<Unit>.exhibits.ts` or `Structures.exhibits.ts`.
+- `src/lib/test/` is the one folder outside the layers: shared mocks (`lite-mock.ts`) for tests only.
 
 ## Guards (scripts)
 

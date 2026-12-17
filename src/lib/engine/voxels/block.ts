@@ -3,7 +3,7 @@
  * is: `latticed` turns them into cells of the lattice.
  */
 import type { Rgb } from '#lib/content/locations';
-import type { Vec3Tuple } from '../shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 
 /** How a block was meant to move; on the lattice it becomes a way a cell moves (`latticed`). */
 export enum Motion {

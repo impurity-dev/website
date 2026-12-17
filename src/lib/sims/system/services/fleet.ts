@@ -20,7 +20,7 @@
  * it is ready, and how a release or a loss moves it.
  */
 import type { MachineId } from '#lib/sims/topology';
-import type { Safety } from '../safety';
+import type { Safety } from '#lib/sims/system/safety';
 
 export const NODE_CPU = 8;
 

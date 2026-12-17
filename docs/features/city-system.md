@@ -15,7 +15,7 @@ flowchart LR
   control["control<br/>Raft: leases with epochs"] -.-> log
 ```
 
-`sims/system/`: 47 machines of `sims/topology` on one clock (`world.ts`, 10 ms) and one network
+`sims/system/`: 47 machines of `sims/topology` on one clock (`cluster.ts`, 10 ms) and one network
 (`network.ts`: zones, regions, isolation, a cuttable bridge, slow machines, loss). Pure and
 seeded: `new City(seed)`, `city.run(ms)`. Faults: `world.kill/killZone/isolate/cutBridge/slow/repair`.
 

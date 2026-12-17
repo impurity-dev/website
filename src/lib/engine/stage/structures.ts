@@ -4,15 +4,15 @@
  * made by a call with no world round it, it is not a unit yet: that is the thing to refactor.
  */
 import type { Rgb } from '#lib/content/locations';
-import type { Pose } from '../cameras/director';
-import type { Vec3Tuple } from '../shared/math';
-import { LatticeSkin } from '../voxels/lattice-skin';
-import { VoxelManager } from '../voxels/manager';
-import { PLACE_SCALE } from '../voxels/latticed';
-import { PlaceSkin } from '../voxels/place-skin';
-import type { Voxel } from '../voxels/block';
-import type { Cell } from '../voxels/lattice';
-import { packBlocks, WORLD_FRAME, type Block, type Frame } from '../voxels/town';
+import type { Pose } from '#lib/engine/cameras/director';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { LatticeSkin } from '#lib/engine/voxels/lattice-skin';
+import { VoxelManager } from '#lib/engine/voxels/manager';
+import { PLACE_SCALE } from '#lib/engine/voxels/latticed';
+import { PlaceSkin } from '#lib/engine/voxels/place-skin';
+import type { Voxel } from '#lib/engine/voxels/block';
+import type { Cell } from '#lib/engine/voxels/lattice';
+import { packBlocks, WORLD_FRAME, type Block, type Frame } from '#lib/engine/voxels/town';
 import { controlsFor, hexOf, rgbOf, type Control } from './controls';
 import { Plinth, type Exhibit } from './plinth';
 

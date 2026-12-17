@@ -5,7 +5,7 @@
  */
 import type { WardId } from '#lib/sims/topology';
 import type { PuzzleSpec } from '#lib/kit/puzzle';
-import type { HubWorld } from './world';
+import type { HubBox } from './box';
 
 export type Chapter = {
 	id: string;
@@ -15,20 +15,20 @@ export type Chapter = {
 	to: string;
 	/** What the crew says on arriving at the gap. */
 	intro: string[];
-	puzzle: PuzzleSpec<HubWorld>;
+	puzzle: PuzzleSpec<HubBox>;
 	/** What it says when it is fixed, as the way rises. */
 	solved: string[];
 	/** What it says when the visitor gets to the end of it, if anything. */
 	arrived?: string[];
 };
 
-const causeway: PuzzleSpec<HubWorld> = {
+const causeway: PuzzleSpec<HubBox> = {
 	id: 'causeway',
 	title: 'the causeway',
 	steps: [
 		{
 			id: 'look',
-			done: (w: HubWorld) =>
+			done: (w: HubBox) =>
 				w.seen.has('/var/log/causeway.log') ||
 				w.seen.has('/etc/fstab') ||
 				w.ran.has('lsblk') ||
@@ -42,7 +42,7 @@ const causeway: PuzzleSpec<HubWorld> = {
 		},
 		{
 			id: 'mount',
-			done: (w: HubWorld) => w.mounted('/dev/causeway', '/mnt/causeway'),
+			done: (w: HubBox) => w.mounted('/dev/causeway', '/mnt/causeway'),
 			say: 'The causeway has no tiles to rise: its volume is not mounted. The disks are in /dev, and the machine remembers where each belongs.',
 			hints: [
 				'lsblk lists the disks and where they are mounted. /etc/fstab says where each should go.',
@@ -53,13 +53,13 @@ const causeway: PuzzleSpec<HubWorld> = {
 	]
 };
 
-const lift: PuzzleSpec<HubWorld> = {
+const lift: PuzzleSpec<HubBox> = {
 	id: 'lift',
 	title: 'the lift',
 	steps: [
 		{
 			id: 'look',
-			done: (w: HubWorld) =>
+			done: (w: HubBox) =>
 				w.seen.has('/var/log/lift.log') ||
 				w.seen.has('/etc/lift.unit') ||
 				w.seen.has('status:lift') ||
@@ -72,7 +72,7 @@ const lift: PuzzleSpec<HubWorld> = {
 		},
 		{
 			id: 'power',
-			done: (w: HubWorld) => w.active.has('power'),
+			done: (w: HubBox) => w.active.has('power'),
 			say: 'The lift will not start without something under it. A unit that Requires another cannot run before it.',
 			hints: [
 				'Look at what the lift requires: cat /etc/lift.unit.',
@@ -82,20 +82,20 @@ const lift: PuzzleSpec<HubWorld> = {
 		},
 		{
 			id: 'lift',
-			done: (w: HubWorld) => w.active.has('lift'),
+			done: (w: HubBox) => w.active.has('lift'),
 			say: 'Power is up. Now the lift will start.',
 			hints: ['Start the lift now that what it needs is running.', 'systemctl start lift']
 		}
 	]
 };
 
-const gateway: PuzzleSpec<HubWorld> = {
+const gateway: PuzzleSpec<HubBox> = {
 	id: 'gateway',
 	title: 'the gateway',
 	steps: [
 		{
 			id: 'look',
-			done: (w: HubWorld) => w.seen.has('/var/log/gateway.log') || w.ran.has('ss'),
+			done: (w: HubBox) => w.seen.has('/var/log/gateway.log') || w.ran.has('ss'),
 			say: 'The gangway to the Cache Market opens when the gateway answers. It keeps knocking and nothing answers. Read its log.',
 			hints: [
 				'cat /var/log/gateway.log says where the market keeps knocking.',
@@ -104,7 +104,7 @@ const gateway: PuzzleSpec<HubWorld> = {
 		},
 		{
 			id: 'knock',
-			done: (w: HubWorld) => w.answered.has(9443),
+			done: (w: HubBox) => w.answered.has(9443),
 			say: 'The market knocks on the wrong port. Find the port the gateway really listens on, and knock there yourself.',
 			hints: [
 				'ss -tlnp shows the gateway and its port.',
@@ -115,14 +115,13 @@ const gateway: PuzzleSpec<HubWorld> = {
 	]
 };
 
-const ledger: PuzzleSpec<HubWorld> = {
+const ledger: PuzzleSpec<HubBox> = {
 	id: 'ledger',
 	title: 'the ledger',
 	steps: [
 		{
 			id: 'look',
-			done: (w: HubWorld) =>
-				w.seen.has('/var/log/ledger.log') || w.seen.has('status:ledger@a'),
+			done: (w: HubBox) => w.seen.has('/var/log/ledger.log') || w.seen.has('status:ledger@a'),
 			say: 'The Ledger Quarter will not open its doors: the ledger is refusing writes. It keeps three replicas. Read its log.',
 			hints: [
 				'cat /var/log/ledger.log says what the ledger is waiting for.',
@@ -131,7 +130,7 @@ const ledger: PuzzleSpec<HubWorld> = {
 		},
 		{
 			id: 'majority',
-			done: (w: HubWorld) => w.quorum() >= 2,
+			done: (w: HubBox) => w.quorum() >= 2,
 			say: 'Three replicas, and not one is up. A write is accepted only when a majority of them has it.',
 			hints: [
 				'A majority of three is two. You do not need all of them.',
@@ -142,14 +141,13 @@ const ledger: PuzzleSpec<HubWorld> = {
 	]
 };
 
-const canal: PuzzleSpec<HubWorld> = {
+const canal: PuzzleSpec<HubBox> = {
 	id: 'canal',
 	title: 'the canal',
 	steps: [
 		{
 			id: 'look',
-			done: (w: HubWorld) =>
-				w.seen.has('/var/log/canal.log') || w.seen.has('status:consumer'),
+			done: (w: HubBox) => w.seen.has('/var/log/canal.log') || w.seen.has('status:consumer'),
 			say: 'The canal is backing up: a long queue of messages, and nothing is taking them off it. Read its log, and ask the consumer how it is doing.',
 			hints: [
 				'cat /var/log/canal.log',
@@ -158,7 +156,7 @@ const canal: PuzzleSpec<HubWorld> = {
 		},
 		{
 			id: 'stop',
-			done: (w: HubWorld) => !w.stuck && !w.active.has('producer'),
+			done: (w: HubBox) => !w.stuck && !w.active.has('producer'),
 			say: 'The consumer is stuck on one message, and the relay keeps adding more behind it. Restarting the consumer alone will not catch up: it drains slower than the relay fills. Ease the pressure first.',
 			hints: [
 				'Stop what is filling the canal, then restart what is stuck.',
@@ -168,26 +166,26 @@ const canal: PuzzleSpec<HubWorld> = {
 		},
 		{
 			id: 'drain',
-			done: (w: HubWorld) => !w.stuck && !w.active.has('producer') && w.backlog < 1,
+			done: (w: HubBox) => !w.stuck && !w.active.has('producer') && w.backlog < 1,
 			say: 'The consumer is moving again. Let it drain the backlog; do not start the relay until it has.',
 			hints: ['Wait, and look: systemctl status consumer.']
 		}
 	]
 };
 
-const yards: PuzzleSpec<HubWorld> = {
+const yards: PuzzleSpec<HubBox> = {
 	id: 'yards',
 	title: 'the yards',
 	steps: [
 		{
 			id: 'look',
-			done: (w: HubWorld) => w.seen.has('/srv/index.meta'),
+			done: (w: HubBox) => w.seen.has('/srv/index.meta'),
 			say: 'The yards keep an index, built from a log of orders. It has fallen behind: what it shows is old. See how far.',
 			hints: ['cat /srv/index.meta says how far the index has read, and where the log ends.']
 		},
 		{
 			id: 'replay',
-			done: (w: HubWorld) => w.applied >= 1280,
+			done: (w: HubBox) => w.applied >= 1280,
 			say: 'The index is a view of the log. To catch it up you replay the log from where it stopped, in order.',
 			hints: [
 				'man replay',
@@ -198,13 +196,13 @@ const yards: PuzzleSpec<HubWorld> = {
 	]
 };
 
-const keyway: PuzzleSpec<HubWorld> = {
+const keyway: PuzzleSpec<HubBox> = {
 	id: 'keyway',
 	title: 'the key',
 	steps: [
 		{
 			id: 'look',
-			done: (w: HubWorld) =>
+			done: (w: HubBox) =>
 				w.seen.has('/etc/tower.conf') ||
 				w.seen.has('/home/visitor/.ssh') ||
 				w.ran.has('ssh'),
@@ -216,7 +214,7 @@ const keyway: PuzzleSpec<HubWorld> = {
 		},
 		{
 			id: 'mode',
-			done: (w: HubWorld) =>
+			done: (w: HubBox) =>
 				['600', '400'].includes(w.modes.get('/home/visitor/.ssh/id_tower') ?? ''),
 			say: 'A private key that anyone can read is not a key: ssh ignores it. Only its owner should be able to.',
 			hints: [
@@ -227,7 +225,7 @@ const keyway: PuzzleSpec<HubWorld> = {
 		},
 		{
 			id: 'ssh',
-			done: (w: HubWorld) => w.seen.has('ssh:tower'),
+			done: (w: HubBox) => w.seen.has('ssh:tower'),
 			say: 'The key is private now. Use it.',
 			hints: ['ssh -i <the key> tower', 'ssh -i /home/visitor/.ssh/id_tower tower']
 		}

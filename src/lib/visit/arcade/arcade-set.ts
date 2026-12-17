@@ -12,21 +12,30 @@ import { Turn } from '#lib/engine/effects/turn';
 import type { Sight } from '#lib/engine/scene/realm';
 import type { ShaderManager } from '#lib/engine/shaders/manager';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { FigureSwarm } from '#lib/engine/voxels/figures';
+import { FigureSwarm } from '#lib/engine/voxels/jointed-figures';
 import { LatticeSkin } from '#lib/engine/voxels/lattice-skin';
 import { VoxelManager } from '#lib/engine/voxels/manager';
 import { packBlocks, type Frame } from '#lib/engine/voxels/town';
 import { posedFigure, posedStances } from '#lib/engine/voxels/person';
-import { arcadeBlocks, PEOPLE } from './interior';
-import { HALL, RAIL, ROOM, SPOTS, STANDS, THINGS, findThing, type Spot } from './room';
-import { driversAt, DRIVERS, Karts } from './karts';
+import { arcadeBlocks, PEOPLE } from '#lib/visit/arcade/room/interior';
+import {
+	HALL,
+	RAIL,
+	ROOM,
+	SPOTS,
+	STANDS,
+	THINGS,
+	findThing,
+	type Spot
+} from '#lib/visit/arcade/room/room';
+import { driversAt, DRIVERS, Karts } from '#lib/visit/arcade/cabinets/karts';
 import { lampsAt } from './lights';
 import { movers } from './motion';
 import { WASH } from './theme';
-import { Track } from './track';
+import { Track } from '#lib/visit/arcade/cabinets/track';
 import { Confetti } from './confetti';
-import { Scoreboard } from './scoreboard';
-import { WIDTH, middleAt } from './course';
+import { Scoreboard } from '#lib/visit/arcade/cabinets/scoreboard';
+import { WIDTH, middleAt } from '#lib/visit/arcade/cabinets/course';
 import { NEON_SIGNS, signStates } from './signs';
 import { PANES, paneMatrices } from './panes';
 import { CabinetScreens } from './screens';

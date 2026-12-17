@@ -4,13 +4,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { seededRandom } from '#lib/test/random';
 import { createFakeScene } from '#lib/test/lite-mock';
 import { updateStorageBuffer } from '@babylonjs/lite';
-import { armVoxels, figureVoxels } from '#lib/engine/voxels/figure';
+import { armVoxels, figureVoxels } from '#lib/engine/voxels/figure-voxels';
 import { Motion } from '#lib/engine/voxels/block';
 import { ShaderManager } from '#lib/engine/shaders/manager';
 import { worldToScreen } from '#lib/engine/scene/framing';
 import {
 	CREW,
-	generateSafehouseVoxels,
+	buildSafehouseVoxels,
 	JAR,
 	freed,
 	ROOM,
@@ -22,7 +22,7 @@ import {
 vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
 describe('the safehouse', () => {
-	const voxels = generateSafehouseVoxels(seededRandom(1));
+	const voxels = buildSafehouseVoxels(seededRandom(1));
 
 	it('is an island of leaked memory: blocks underfoot, each with a header lit green, and no walls', () => {
 		const floor = voxels.filter(

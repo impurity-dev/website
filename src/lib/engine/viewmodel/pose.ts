@@ -5,7 +5,7 @@
  * to be read; and whatever they are doing (`acts.ts`) on top. Pure: what the body is doing in,
  * two placements out for each arm (the forearm, and the hand bent at the wrist).
  */
-import type { Vec3Tuple } from '../shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import type { ArmMove } from './acts';
 import { SCREEN, type Side } from './model';
 

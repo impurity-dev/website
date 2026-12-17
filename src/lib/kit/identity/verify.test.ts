@@ -1,20 +1,20 @@
 import { get } from 'svelte/store';
 import { describe, expect, it } from 'vitest';
 import { seededRandom } from '#lib/test/random';
-import { generateAlias } from './alias';
+import { buildAlias } from './alias';
 import { completeScan, scanRequest, scans, verifyIdentity } from './verify';
 
-describe('generateAlias', () => {
+describe('buildAlias', () => {
 	it('builds a handle with no spaces', () => {
 		const random = seededRandom(7);
 		for (let i = 0; i < 50; i++) {
-			expect(generateAlias(random)).toMatch(/^[a-z]+_[a-z]+\.[0-9a-f]{2}$/);
+			expect(buildAlias(random)).toMatch(/^[a-z]+_[a-z]+\.[0-9a-f]{2}$/);
 		}
 	});
 
 	it('stays in range at the extremes of random', () => {
-		expect(generateAlias(() => 0)).toBe('null_wraith.00');
-		expect(generateAlias(() => 0.999999)).toBe('glitch_signal.ff');
+		expect(buildAlias(() => 0)).toBe('null_wraith.00');
+		expect(buildAlias(() => 0.999999)).toBe('glitch_signal.ff');
 	});
 });
 

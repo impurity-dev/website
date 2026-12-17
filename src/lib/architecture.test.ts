@@ -282,6 +282,89 @@ describe('the package layout', () => {
 	});
 });
 
+describe('the shape of a unit', () => {
+	const UNITS = [
+		...new Set(
+			FILES.flatMap((file) => {
+				const unit = unitOf(file);
+				return unit && unit !== 'resume' ? [unit] : [];
+			})
+		)
+	].sort();
+	const filesOf = (unit: string) => FILES.filter((file) => unitOf(file) === unit);
+	const has = (unit: string, name: string) => FILES.includes(`lib/${unit}/${name}`);
+	/** The files a unit names for a role; nothing else in its root is called by these names. */
+	const ROLES = ['index.ts', 'ui.ts', 'world.ts', 'serve.ts', 'messages.ts', 'stages.ts'];
+
+	it('is read', () => {
+		expect(UNITS.length).toBeGreaterThan(25);
+	});
+
+	it('has an index.ts, its one front door for rules and data', () => {
+		expect(UNITS.filter((unit) => !has(unit, 'index.ts'))).toEqual([]);
+	});
+
+	it('has a ui.ts exactly when it has screens, a world.ts exactly when it has 3D', () => {
+		const wrong = UNITS.flatMap((unit) => {
+			const files = filesOf(unit);
+			const screens = files.some((file) => file.endsWith('.svelte'));
+			const threeD = files.some(
+				(file) =>
+					!file.endsWith('.svelte') &&
+					!/\/(index|ui|world)\.ts$/.test(file) &&
+					reach(file, () => true).some(usesBabylon)
+			);
+			return [
+				...(screens !== has(unit, 'ui.ts')
+					? [`${unit}: screens ${screens}, ui.ts ${!screens}`]
+					: []),
+				...(threeD !== has(unit, 'world.ts')
+					? [`${unit}: 3D ${threeD}, world.ts ${!threeD}`]
+					: [])
+			];
+		});
+		expect(wrong).toEqual([]);
+	});
+
+	it('shows its serve.ts through its index, and has stages.ts only for a machine', () => {
+		const wrong = UNITS.flatMap((unit) => [
+			...(has(unit, 'serve.ts') &&
+			!importsOf(`lib/${unit}/index.ts`).some((i) => i.file === `lib/${unit}/serve.ts`)
+				? [`${unit}: serve.ts is not shown by index.ts`]
+				: []),
+			...(has(unit, 'stages.ts') &&
+			!importsOf(`lib/${unit}/stages.ts`).some((i) => i.file?.startsWith('lib/core/machine'))
+				? [`${unit}: stages.ts holds no machine`]
+				: [])
+		]);
+		expect(wrong).toEqual([]);
+	});
+
+	it('groups its files one folder deep, and a group is no unit of its own', () => {
+		// a group (`visit/street/folk/`) is part of its unit: it is never reached from outside
+		// (only the doors are, above), and holds no groups of its own
+		const deep = FILES.filter((file) => {
+			const unit = unitOf(file);
+			return (
+				unit && unit !== 'resume' && file.slice(`lib/${unit}/`.length).split('/').length > 2
+			);
+		});
+		expect(deep).toEqual([]);
+	});
+
+	it('keeps the role names for the role', () => {
+		// a role file lives in a unit's root: `x/ui.ts`, never `x/sub/ui.ts`
+		const stray = FILES.filter(
+			(file) =>
+				ROLES.includes(file.split('/').at(-1) ?? '') &&
+				unitOf(file) &&
+				unitOf(file) !== 'resume' &&
+				dirname(file) !== `lib/${unitOf(file)}`
+		);
+		expect(stray).toEqual([]);
+	});
+});
+
 describe('the words for states', () => {
 	// owner, 2026-12-15: a scene is only the Babylon scene (`engine/scene/`); the app's are
 	// stages, the sound's are arrangements

@@ -4,10 +4,10 @@ import type { Exhibit } from '#lib/engine/stage/plinth';
 import { onPlinth } from '#lib/engine/stage/plinth';
 import { WORLD_FRAME } from '#lib/engine/voxels/town';
 import { Confetti } from './confetti';
-import { Karts } from './karts';
-import { Scoreboard } from './scoreboard';
+import { Karts } from '#lib/visit/arcade/cabinets/karts';
+import { Scoreboard } from '#lib/visit/arcade/cabinets/scoreboard';
 import { CabinetScreens, DEMO_SECONDS, SCREENS } from './screens';
-import { Track } from './track';
+import { Track } from '#lib/visit/arcade/cabinets/track';
 
 const classOf = controlsFor('class');
 const showcase = controlsFor('showcase');

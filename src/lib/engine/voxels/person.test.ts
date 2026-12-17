@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { figureMatrices } from './figures';
+import { figureMatrices } from './jointed-figures';
 import {
 	dressed,
 	PERSON_CUBE,

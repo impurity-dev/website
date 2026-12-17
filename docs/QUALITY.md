@@ -49,13 +49,13 @@ flowchart LR
 
 ## 3. God classes
 
-| Class                                                       | Lines | Mixed in it                                                 |
-| ----------------------------------------------------------- | ----- | ----------------------------------------------------------- |
-| [Synth](../src/lib/kit/audio/synth.ts#L124)                 | ~1480 | voices, rooms, music; a 45-case `play` switch               |
-| [CityRealm](../src/lib/visit/city/realm/metropolis.ts#L227) | ~1270 | fog, lanterns, eye, camera poses, markers, picking, weather |
-| [Story](../src/lib/visit/story/story.ts#L341)               | ~1130 | script, fights, quick-time, tips, taunts, ~15 counters      |
-| [StreetSet](../src/lib/visit/street/set.ts#L195)            | ~1200 | mood, ride and bridge staging, fight effects, lamps         |
-| [EntryController](../src/lib/app/world/entry.ts#L118)       | ~800  | camera, walker, travel, perf, realm switching               |
+| Class                                                            | Lines | Mixed in it                                                 |
+| ---------------------------------------------------------------- | ----- | ----------------------------------------------------------- |
+| [Synth](../src/lib/kit/audio/synth.ts#L124)                      | ~1480 | voices, rooms, music; a 45-case `play` switch               |
+| [CityRealm](../src/lib/visit/city/metropolis/metropolis.ts#L227) | ~1270 | fog, lanterns, eye, camera poses, markers, picking, weather |
+| [Story](../src/lib/visit/story/story.ts#L341)                    | ~1130 | script, fights, quick-time, tips, taunts, ~15 counters      |
+| [StreetSet](../src/lib/visit/street/street-set.ts#L195)          | ~1200 | mood, ride and bridge staging, fight effects, lamps         |
+| [EntryController](../src/lib/app/world/entry.ts#L118)            | ~800  | camera, walker, travel, perf, realm switching               |
 
 Seams and tests per class: [architecture-review.md](features/architecture-review.md#god-classes).
 

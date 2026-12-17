@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Settings } from '#lib/core/settings';
 	import './sim.css';
-	import { INVARIANTS, SCENARIOS, Signs, type Invariant } from '#lib/sims/system';
+	import { INVARIANTS, SCENARIOS, Vitals, type Invariant } from '#lib/sims/system';
 	import { LINKS, MACHINES, SERVICES } from '#lib/sims/topology';
 	import { COLOURS, drawPipeline, PIPELINE_TRAFFIC } from './draw';
 	import {
@@ -89,7 +89,7 @@
 			mirrorLag,
 			dead: city.deadLetters,
 			doubled: graphs.reduce((n, id) => n + (city.derived(id)?.doubled ?? 0), 0),
-			partitions: new Signs(city).partitions(),
+			partitions: new Vitals(city).partitions(),
 			incidents: session.incidents
 				.slice(-4)
 				.reverse()

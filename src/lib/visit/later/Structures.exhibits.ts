@@ -3,11 +3,11 @@ import type { Exhibit } from '#lib/engine/stage/plinth';
 import { cellsExhibit, voxelsExhibit } from '#lib/engine/stage/structures';
 import { rng } from '#lib/engine/shared/rng';
 import { buoyCells, coverVoxels, groundCells, STATIONS, wreckCells } from './approach';
-import { generateSafehouseVoxels, SAFEHOUSE_SCALE } from './safehouse';
+import { buildSafehouseVoxels, SAFEHOUSE_SCALE } from './safehouse';
 import { shoreCells } from './shore';
 
 export const laterStructures: readonly Exhibit[] = [
-	voxelsExhibit('safehouse-room', 'Safehouse: the room', () => generateSafehouseVoxels(rng(3)), {
+	voxelsExhibit('safehouse-room', 'Safehouse: the room', () => buildSafehouseVoxels(rng(3)), {
 		scale: SAFEHOUSE_SCALE
 	}),
 	cellsExhibit('shore-ground', 'Shore: the ground', groundCells),

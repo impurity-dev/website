@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Material } from '#lib/engine/voxels/town';
 import { ballAt, clawAt, CLAW, flipAt, movers, MOVERS } from './motion';
-import { PINBALL, PINBALLS } from './interior';
-import { ROOM } from './room';
+import { PINBALL, PINBALLS } from '#lib/visit/arcade/room/interior';
+import { ROOM } from '#lib/visit/arcade/room/room';
 
 describe('what moves in the arcade', () => {
 	it('is always the same number of cubes, all in the room', () => {

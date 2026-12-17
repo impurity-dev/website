@@ -13,8 +13,15 @@
 import type { Act, Outcome, Visit } from '#lib/kit/explore';
 import { GRANT } from '#lib/kit/shell';
 import { ticketLine } from './facts';
-import { LESSONS } from './lessons';
-import { CABINETS, findThing, PRIZES, TRACKS, type Spot, type Thing } from './room';
+import { LESSONS } from '#lib/visit/arcade/cabinets/lessons';
+import {
+	CABINETS,
+	findThing,
+	PRIZES,
+	TRACKS,
+	type Spot,
+	type Thing
+} from '#lib/visit/arcade/room/room';
 
 /** What the room holds and what you carry: plain data. */
 export type Floor = {

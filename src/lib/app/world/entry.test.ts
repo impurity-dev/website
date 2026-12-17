@@ -8,7 +8,7 @@ import type { Events } from '../messages';
 import type { Pose } from '#lib/engine/cameras/director';
 import { ShaderManager } from '#lib/engine/shaders/manager';
 import type { WatcherSnapshot } from '#lib/kit/watcher/watcher';
-import { INTRO, introSnapshot } from '#lib/visit/city/realm/intro';
+import { INTRO, introSnapshot } from '#lib/visit/city/metropolis/intro';
 import {
 	durationOf,
 	PORTAL_TIMING,
@@ -53,7 +53,7 @@ const { realms, fakeRealm } = vi.hoisted(() => {
 	return { realms, fakeRealm };
 });
 
-vi.mock('#lib/visit/city/realm/metropolis', () => ({
+vi.mock('#lib/visit/city/metropolis/metropolis', () => ({
 	CityRealm: { create: vi.fn(async () => fakeRealm('hub')) }
 }));
 vi.mock('#lib/visit/city/places/about', () => ({ createAboutRealm: () => fakeRealm('about') }));

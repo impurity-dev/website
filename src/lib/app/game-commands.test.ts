@@ -6,7 +6,7 @@ import { Watcher } from '#lib/kit/watcher/watcher';
 import { TerminalManager, type Terminal } from '#lib/kit/shell/terminal';
 import { Collection } from '#lib/kit/rewards/collection';
 import { createGameCommands } from './game-commands';
-import { avatar } from '#lib/visit/city/realm/avatar';
+import { avatar } from '#lib/visit/city/metropolis/avatar';
 
 const setup = (location = 'hub') => {
 	const terminal: Terminal = { print: vi.fn(), error: vi.fn(), input: vi.fn(), clear: vi.fn() };

@@ -30,7 +30,7 @@
 	parameters={{
 		docs: {
 			description: {
-				story: 'Made in `src/lib/engine/scene/Scene.exhibits.ts` (id `doorway`).\n\n**`Doorway`**: The light in a doorway you can go through: a sheet drawn by the `doorway` shader, a passage with depth to it. Only ways in have one; a door that cannot be gone through is voxels.\n\n- Where: `src/lib/engine/scene/doorway.ts:37`\n- Used by: `src/lib/visit/city/realm/metropolis.ts`'
+				story: 'Made in `src/lib/engine/scene/Scene.exhibits.ts` (id `doorway`).\n\n**`Doorway`**: The light in a doorway you can go through: a sheet drawn by the `doorway` shader, a passage with depth to it. Only ways in have one; a door that cannot be gone through is voxels.\n\n- Where: `src/lib/engine/scene/doorway.ts:37`\n- Used by: `src/lib/visit/city/metropolis/metropolis.ts`'
 			},
 			source: {
 				type: 'code',

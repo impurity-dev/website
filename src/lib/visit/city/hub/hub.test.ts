@@ -1,9 +1,9 @@
-import { owns } from './world';
+import { owns } from './box';
 import { describe, expect, it } from 'vitest';
-import { rising } from '#lib/visit/city/realm';
+import { rising } from '#lib/visit/city/metropolis/index';
 import { Hub } from './hub';
 import { WARD_TALK } from './chapters';
-import { WALKABLE } from '#lib/visit/city/realm/nav';
+import { WALKABLE } from '#lib/visit/city/metropolis/nav';
 import { RESUME } from '#lib/content/resume';
 
 const fresh = (ghost = false) => {

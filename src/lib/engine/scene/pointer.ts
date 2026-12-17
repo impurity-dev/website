@@ -1,5 +1,5 @@
 import type { ScreenPoint } from './framing';
-import { DisposableManager } from '../shared/disposable';
+import { DisposableManager } from '#lib/engine/shared/disposable';
 
 /** Pixels a press may wander and still count as a click rather than a drag. */
 export const TAP_SLOP = 6;

@@ -24,12 +24,12 @@ the biggest untested files should have a safety net before they are split
   `.claude/worktrees/journey-quick-time/` is local stale state, outside the repo: tell the owner.
 - **Dependencies:** `vitest-browser-svelte` has no import; check `vite.config.ts` browser project
   before removing it.
-- **Generated stories:** `visit/city/realm/Structures.stories.svelte` is 544 KB (places' 264 KB) and
+- **Generated stories:** `visit/city/metropolis/Structures.stories.svelte` is 544 KB (places' 264 KB) and
   embeds shader source that goes stale. Find how they are generated; generate at build, or document
   the command that refreshes them in `docs/features/storybook.md`.
-- **Tests first, for plan `split-god-classes`:** `visit/arcade/interior.ts` (block counts per
+- **Tests first, for plan `split-god-classes`:** `visit/arcade/room/interior.ts` (block counts per
   builder), and a smoke test for the largest untested files in `visit/street` (29 files without a
-  sibling test), `visit/city/realm` (21) and `visit/arcade` (16): list them by size and cover the
+  sibling test), `visit/city/metropolis` (21) and `visit/arcade` (16): list them by size and cover the
   top ten with a short unit test each (every test must assert, about 2 s at most).
 - **Guard:** a check that every relative link in `docs/**/*.md` resolves (extend `scripts/plans.mjs`
   or `architecture.test.ts`), so a deleted plan cannot leave one behind again.

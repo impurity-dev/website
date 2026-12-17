@@ -35,6 +35,21 @@ export default defineConfig(
 		}
 	},
 	{
+		// one import style: `#lib/...`, relative only inside one folder (`./x`)
+		files: ['src/lib/**/*.{ts,svelte}'],
+		ignores: ['**/*.test.ts', '**/*.stories.svelte', '**/*.exhibits.ts', 'src/lib/test/**'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{ group: ['../*'], message: 'Import from #lib/... (relative only as ./x).' }
+					]
+				}
+			]
+		}
+	},
+	{
 		// Override or add rule settings here, such as:
 		// 'svelte/button-has-type': 'error'
 		rules: {}

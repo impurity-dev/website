@@ -22,7 +22,7 @@ The review found a short list of real breaks and a large pile of dead exports
   `engine/shaders/Shaders.exhibits.ts:71` is a story fixture: leave it, note why.
 - **Loose flags:** judge each as local state or a machine: `app/sound.ts:156` `hushed`,
   `app/screens/chooser/arrival.ts:77` `gone`, `gpu-check.ts:28,34`, `kit/shell/shell-fs.ts:330`
-  `asRoot`, `visit/city/realm/terrain.ts:85` `moved`. A flag that has stages becomes a
+  `asRoot`, `visit/city/metropolis/terrain.ts:85` `moved`. A flag that has stages becomes a
   `core/machine.ts` machine and a diagram in `docs/machines/`; a plain local stays and the
   decision goes in this file.
 - **Casts:** `app/world/cues.ts:23`, `app/admin/live.ts:17,19`, `core/machine.ts:187,202`: narrow
@@ -30,7 +30,7 @@ The review found a short list of real breaks and a large pile of dead exports
 - **Dead exports:** 724 of 2712 exports are used by no other production file, 74 by nothing. Delete
   the 74; for the rest, un-export what only its own file or a test uses (a test imports the module,
   or the code is tested through its caller). Worst files first: `engine/scene/sdf.ts`,
-  `visit/street/alive.ts`, `train.ts`, `visit/city/realm/pods.ts`, `visit/street/fall.ts`.
+  `visit/street/alive.ts`, `ways/train.ts`, `visit/city/metropolis/pods.ts`, `visit/street/fx/fall.ts`.
 - **Guard:** an `architecture.test.ts` check that a new export nothing imports fails (an
   allow-list for `index.ts` doors).
 - Not built: nothing is deleted that a story or e2e spec uses; check `*.stories.svelte` and `e2e/`

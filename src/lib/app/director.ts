@@ -20,15 +20,15 @@ import { EventBus } from '#lib/core/messaging/bus';
 import { CommandBus } from '#lib/core/messaging/command-bus';
 import { serveFight, type Blackout } from '#lib/visit/blackout';
 import { mapView, serveMap } from '#lib/sims/topology';
-import { avatar, serveCity } from '#lib/visit/city/realm';
+import { avatar, serveCity } from '#lib/visit/city/metropolis/index';
 import { live } from '#lib/sims/system';
 import { Hub, serveHub } from '#lib/visit/city/hub';
-import { cancelScan, generateAlias } from '#lib/kit/identity';
+import { cancelScan, buildAlias } from '#lib/kit/identity';
 import { Intrusion, type Stage as BreakinStage } from '#lib/visit/breakin';
 import { HIDEOUT, HUB_ID } from '#lib/content/locations';
 import type { Target } from './jump';
 import { AmbushDirector } from '#lib/visit/city/ambush';
-import { FIGHT_FLOOR } from '#lib/visit/city/places/world';
+import { FIGHT_FLOOR } from '#lib/visit/city/places';
 import { serveRewards, REWARDS, type Collection, type RewardId } from '#lib/kit/rewards';
 import { BEATS, directStory, serveOpening, SPEAKERS, type Story } from '#lib/visit/story';
 import { serveWatcher, type Watcher } from '#lib/kit/watcher';
@@ -535,7 +535,7 @@ export class Experience {
 	};
 
 	private jump = (target: Target) => {
-		const name = this.alias ?? generateAlias();
+		const name = this.alias ?? buildAlias();
 		cancelScan();
 		this.pending = undefined;
 		this.app.stop();

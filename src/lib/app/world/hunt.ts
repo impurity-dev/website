@@ -15,7 +15,7 @@ import { DisposableManager } from '#lib/engine/shared/disposable';
 import type { WatcherSnapshot } from '#lib/kit/watcher';
 import { DroneFlock, WatcherEye } from '#lib/kit/watcher/world';
 import { sweepBeam } from '#lib/visit/city/ambush';
-import { exposure } from '#lib/visit/city/realm';
+import { exposure } from '#lib/visit/city/metropolis/index';
 
 const EYE_LIGHT: Rgb = [1, 0.07, 0.06];
 const scaleRgb = ([r, g, b]: Rgb, k: number): Rgb => [r * k, g * k, b * k];

@@ -39,7 +39,7 @@ damage (even mid-challenge), touch devices are never challenged by a trip.
 The **face** is one thing (`maw.ts`: `MAW`, `jaw`, `fangTip`, `mawCells`): the tower draws it in
 `monolith.fragment.wgsl` (numbers mirrored, tested), as outlines on black, jaws parting on a stare
 and closing with the lid. The street's mouths take its rings and teeth, the HUD/host eye (`eye.ts`) is its voxels
-(`generateEyeVoxels`, shader `watcher`), and each drone is a small one (one ring and the eye,
+(`buildEyeVoxels`, shader `watcher`), and each drone is a small one (one ring and the eye,
 `flock.ts`, same shader; its `tint` is dim crimson on patrol, bright when it hunts). Beams stay.
 The old smooth drone shader is gone.
 
@@ -91,7 +91,7 @@ messages (`waves.ts`, pure `game.ts`; its own small model).
 
 ## Overrun creatures (the chase)
 
-- **Look.** Tentacles and eyes vary per creature (`variety(seed)` in `visit/street/turned.ts`:
+- **Look.** Tentacles and eyes vary per creature (`variety(seed)` in `visit/street/folk/turned.ts`:
   count, thickness, curl, pale tips, up to `EYES_MOST` extra eyes). Overrun cubes show slow
   ripples and a heartbeat in dim flesh (`town.fragment.wgsl`, `RIPPLE`), never above 3 Hz
   (`FLICKER_MOST`); the banded red and white tear is gone, `GLITCH.rate` is 3.

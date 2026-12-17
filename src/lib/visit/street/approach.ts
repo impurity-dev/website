@@ -10,11 +10,11 @@
 import { rng } from '#lib/engine/shared/rng';
 import { Blocks, Material, type Block, type MaterialId } from '#lib/engine/voxels/town';
 import { box, COARSE, FINE, FLOOR, LINE, putter, RAIL, type Put } from './layout';
-import { BEND, onLine, bendAt } from './line';
+import { BEND, onLine, bendAt } from '#lib/visit/street/ways/line';
 import { landmarks, overlooks, quayLamps, taken } from './landmarks';
-import { ROADS } from './traffic';
+import { ROADS } from '#lib/visit/street/ways/traffic';
 import { towered } from './entrance';
-import { TRAIN } from './train';
+import { TRAIN } from '#lib/visit/street/ways/train';
 
 /**
  * The town: how far past the line's end it goes; how far toward the city its quay is, and how

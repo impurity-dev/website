@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Node } from './wave';
+	import type { Node } from './wave-spec';
 
 	type Props = {
 		nodes: Node[];

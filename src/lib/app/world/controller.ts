@@ -1,7 +1,7 @@
 import type { SceneContext } from '@babylonjs/lite';
 import type { Settings } from '#lib/core/settings';
 import type { EventBus } from '#lib/core/messaging/bus';
-import type { Events } from '../messages';
+import type { Events } from '#lib/app/messages';
 import type { ShaderManager } from '#lib/engine/shaders/manager';
 import { DisposableManager } from '#lib/engine/shared/disposable';
 

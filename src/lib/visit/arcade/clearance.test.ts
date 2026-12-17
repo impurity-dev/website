@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BODY, clipsOf } from '#lib/test/clearance';
-import { arcadeBlocks } from './interior';
-import { EYES } from './room';
-import { ARCADE_LAYOUT } from './walkways';
+import { arcadeBlocks } from '#lib/visit/arcade/room/interior';
+import { EYES } from '#lib/visit/arcade/room/room';
+import { ARCADE_LAYOUT } from '#lib/visit/arcade/room/walkways';
 
 describe('the room to walk FOUR NINES', () => {
 	it('has nothing in the way of the head or body between any two spots', () => {

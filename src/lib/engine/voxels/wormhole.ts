@@ -5,7 +5,7 @@
  * its end. Pure: the shader moves them; `packWormhole` makes the thin-instance matrices.
  */
 import { CELL } from './lattice';
-import { rng } from '../shared/rng';
+import { rng } from '#lib/engine/shared/rng';
 
 /** How long the tunnel is, and where the light at its end stands, ahead of the camera. */
 export const TUNNEL = {

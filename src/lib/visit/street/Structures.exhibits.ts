@@ -2,25 +2,33 @@
 import { blocksExhibit } from '#lib/engine/stage/structures';
 import type { Exhibit } from '#lib/engine/stage/plinth';
 import { Blocks, type Block } from '#lib/engine/voxels/town';
-import { billboards } from './ads';
-import { alley } from './alley';
-import { alleys, reaching, shadow } from './alleys';
+import { billboards } from '#lib/visit/street/signage/ads';
+import { alley } from '#lib/visit/street/buildings/chase-alley';
+import { alleys, reaching, shadow } from '#lib/visit/street/buildings/side-alleys';
 import { approachBlocks } from './approach';
-import { arcade, behind, building, BUILDINGS, gate } from './buildings';
-import { cafe } from './cafe';
+import { arcade, behind, building, BUILDINGS, gate } from '#lib/visit/street/buildings/buildings';
+import { cafe } from '#lib/visit/street/buildings/cafe';
 import { entrance } from './entrance';
-import { hurled, riftRing } from './fall';
-import { brackets, overhead, pavements, road, stall, tentacles, vending } from './furniture';
+import { hurled, riftRing } from '#lib/visit/street/fx/fall';
+import {
+	brackets,
+	overhead,
+	pavements,
+	road,
+	stall,
+	tentacles,
+	vending
+} from '#lib/visit/street/buildings/furniture';
 import { grasping } from './holes';
 import { landmarks } from './landmarks';
 import { FLOOR, STREET_FRAME } from './layout';
-import { lash } from './lash';
+import { lash } from '#lib/visit/street/fx/lash';
 import { mouthBlocks, MOUTHS } from './mouth';
 import { quarter } from './quarter';
-import { roofs } from './roofs';
+import { roofs } from '#lib/visit/street/buildings/roofs';
 import { railway } from './station';
 import { streetBlocks } from './street';
-import { train } from './train';
+import { train } from '#lib/visit/street/ways/train';
 
 /** One piece of the street, laid on the street's grid by itself. */
 const piece = (id: string, title: string, lay: (blocks: Blocks) => void): Exhibit =>

@@ -1,7 +1,7 @@
 # The city
 
 [State machines](README.md) · `visit/city/hub/hub.ts`, `visit/city/ambush/ambush.ts`,
-`kit/stealth/sweep.ts`, `visit/city/realm/avatar.ts`, `sims/topology/view.ts`
+`kit/stealth/sweep.ts`, `visit/city/metropolis/avatar.ts`, `sims/topology/view.ts`
 
 ## hub (where the journey is)
 
@@ -121,7 +121,7 @@ stateDiagram-v2
 
 The machine is `Traveller` (`kit/waypoints/traveller.ts`), the same for the city, the street, the
 chase, the causeway and the arcade, each on a mesh made from its own table of waypoints
-(`table.ts`; the city's from its links in `visit/city/realm/nav.ts`). Its states are places on the mesh: a state for each waypoint (`at:<id>`), each hop between two (`along:<a>><b>`) and a halt
+(`table.ts`; the city's from its links in `visit/city/metropolis/nav.ts`). Its states are places on the mesh: a state for each waypoint (`at:<id>`), each hop between two (`along:<a>><b>`) and a halt
 part way along one (`halted:<a>><b>`). Shown here for the harbour, the edge and the service row;
 the others are the same.
 

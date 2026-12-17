@@ -5,7 +5,7 @@
 	import { DEFAULT_VOLUME, sound } from '#lib/kit/audio';
 	import { complete, homePath, inOwnerHome, realmOf, setUser } from '#lib/content/fs';
 	import { MACHINES } from '#lib/sims/topology';
-	import { landmarkNames } from '#lib/visit/city/realm';
+	import { landmarkNames } from '#lib/visit/city/metropolis/index';
 	import { fleet } from '#lib/kit/watcher';
 	import { DOWN_SECONDS, RESTART_SECONDS, SERVICES, services } from '#lib/kit/watcher';
 	import { offersOf, story } from '#lib/visit/story';

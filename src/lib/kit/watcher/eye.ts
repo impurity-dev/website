@@ -51,7 +51,7 @@ const TENDRILS = 16;
  * (rings of fangs, throat, ringed iris and slit), with roots out of its lip. A drone's is the
  * same with one ring (`rings`), no roots and `limbs` folded under it.
  */
-export const generateEyeVoxels = (
+export const buildEyeVoxels = (
 	random: () => number = Math.random,
 	options: { rings?: number; roots?: number; limbs?: number } = {}
 ): EyeVoxel[] =>
@@ -130,7 +130,7 @@ export class WatcherEye {
 		});
 		this.mesh.material = this.material;
 
-		const { matrices, count } = packEye(generateEyeVoxels());
+		const { matrices, count } = packEye(buildEyeVoxels());
 		this.total = count;
 		setThinInstances(this.mesh, matrices, count);
 		addToScene(scene, this.mesh);

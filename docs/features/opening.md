@@ -62,7 +62,7 @@ flowchart LR
 | `neon.ts` + `engine/effects/neon.ts`                                 | The signs as neon panels                        |
 | `layout`, `buildings`, `furniture`, `signs`, `street.ts`, `cubes.ts` | The cubes                                       |
 | `cafe.ts`                                                            | The espresso bar                                |
-| `alleys.ts`                                                          | The side alleys, one of them with no light      |
+| `side-alleys.ts`                                                     | The side alleys, one of them with no light      |
 | `crowd.ts`, `folk.ts`, `people.ts`                                   | Those on foot, and those who stay put           |
 | `critters.ts`, `sky.ts`                                              | What else moves in it, as movers                |
 | `lights.ts`                                                          | Which lamps light it this frame                 |
@@ -75,7 +75,7 @@ flowchart LR
 | `quarter.ts`, `chase.ts`, `lash.ts`                                  | The five chase legs                             |
 | `mouth.ts`, `throat.ts`                                              | The Watcher's mouth under the street            |
 | `fall.ts`, `rift.ts`                                                 | The fall's legs, events, debris, bodies, portal |
-| `world.ts` (`StreetSet`)                                             | Draws it, holds the clocks; a city `District`   |
+| `street-set.ts` (`StreetSet`)                                        | Draws it, holds the clocks; a city `District`   |
 
 - The street is closed: no sight line out (tested by ray casts).
 - The espresso bar (owner, 2026-12-08: old Italian, belonging to the city; walked to and read,
@@ -224,7 +224,7 @@ flowchart LR
 - **Later, worse:** each leg's fights are quicker (`quicknessOf`, to 85% by leg 7; the pack's leap with them); the
   picture tears more often as signal goes (`tearOf`); a heart beats under the music below 85%
   signal (`heartbeat`, the `heart` effect).
-- **The alley (`alley.ts`):** leg 3's shared stretch to the climb, closed in overhead, grimy at its
+- **The alley (`chase-alley.ts`):** leg 3's shared stretch to the climb, closed in overhead, grimy at its
   walls, dark (`ALLEY_SHADE`, the `town` shader's `alleyShade`) but for one failing lamp
   (`ALLEY_LAMP`) and eyes in a doorway (`ALLEY_DOOR`); a husk waits on a ledge (`ALLEY_LEDGE`) and
   drops in behind you as you pass under (`Pack.perch`, `drop`).
@@ -270,10 +270,10 @@ flowchart LR
 - **Across the water (owner, 2026-12-10: the distant city just a city):** a suspension bridge the
   ships pass under, ramping down into the town and into a far shore (a bridge goes somewhere;
   owner, 2026-12-11) with five tall towers. It is built only as the
-  train comes up on it, from the town end outward (`sinceBridge`, `WATERFRONT_BUILD`) (`city/realm/waterfront.ts`). While the ride stages the
+  train comes up on it, from the town end outward (`sinceBridge`, `WATERFRONT_BUILD`) (`city/metropolis/skyline/waterfront.ts`). While the ride stages the
   city, the game's own pieces are not built (`Metropolis.ours`: our ground and ways, door
   frames, pods, lots, tendrils).
-- **The circuit skyline (owner, 2026-12-11)** (`city/realm/circuits.ts`): 24-odd giant parts
+- **The circuit skyline (owner, 2026-12-11)** (`city/metropolis/circuits.ts`): 24-odd giant parts
   (processor, memory, capacitor, dies, coil, transistor) beyond the far shore, bigger farther
   back, outlined in light so their shapes carry through the haze. The walked wards are unchanged.
   All must be up before the tunnel (tested).
@@ -370,7 +370,7 @@ flowchart LR
   (`plungeRoll`), then fall.
 - **Three parts** (`PART`, `LEG_SECONDS`): fall `air` onto a platform that falls slower than you,
   run up it, hold its top while a `QUICK` attack comes (the word is the fight), leap for a green
-  portal that sinks away (`friendlyAt`). Platforms and portals are movers (`stages.ts`), drawn by
+  portal that sinks away (`friendlyAt`). Platforms and portals are movers (`plunge-stages.ts`), drawn by
   one swarm (`street-plunge`); each platform runs a different way (`LEG_DIRS`) so the fall stays in
   the chasm. The body moves with it (`plungeMove`: fall, climb, leap).
 - **No sky** while falling (`noSky`, `Rendering.setSky`).

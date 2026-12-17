@@ -4,7 +4,7 @@
  * stand in, the mix out; the engine crossfades between mixes. The arcade's own is `arcadeRoom`.
  */
 import { BEDS, type BedId, type Room } from '#lib/kit/audio';
-import { isRun } from './stands';
+import { isRun } from '#lib/visit/street/buildings/stands';
 
 /** The places of the walk with a sound of their own. */
 export const LOCALES = [

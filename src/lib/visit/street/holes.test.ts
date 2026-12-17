@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Blocks, Material } from '#lib/engine/voxels/town';
 import { TEAR, STRETCHES } from './alive';
-import { RUNS } from './chase';
+import { RUNS } from '#lib/visit/street/ways/chase';
 import { inWay } from './clearance';
 import { grasping, HOLE_SHAPE, HOLES, overHole } from './holes';
 import { FLOOR, HALF } from './layout';

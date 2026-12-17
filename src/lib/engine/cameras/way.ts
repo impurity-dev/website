@@ -3,7 +3,7 @@
  * feet are is a distance along it; walking is that distance going toward a place's, never
  * faster than a walker goes. Pure.
  */
-import type { Vec3Tuple } from '../shared/math';
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 
 export type Way<Id extends string> = {
 	/** The places along it, in order. */

@@ -7,7 +7,7 @@ import { realmOf } from '#lib/content/fs';
 import { logger } from '#lib/core/logging';
 import { breathe } from '#lib/core/time';
 import { Machine } from '#lib/core/machine';
-import type { Mount } from '../admin/graph';
+import type { Mount } from '#lib/app/admin/graph';
 import type { WatcherSnapshot } from '#lib/kit/watcher';
 import { Controller, type ControllerProps } from './controller';
 import { CameraController } from '#lib/engine/cameras/controller';
@@ -23,7 +23,7 @@ import {
 	createProjectsRealm,
 	createSkillsRealm
 } from '#lib/visit/city/places/world';
-import { CityRealm } from '#lib/visit/city/realm/world';
+import { CityRealm } from '#lib/visit/city/metropolis/world';
 import { arcadeFrame, StreetSet } from '#lib/visit/street/world';
 import { applyTheme, type Realm } from '#lib/engine/scene/realm';
 import { createSafehouseRealm } from '#lib/visit/later/world';
@@ -52,9 +52,14 @@ import { ViewBody, type DeckPower } from '#lib/engine/viewmodel/body';
 import type { ArmActName } from '#lib/engine/viewmodel/acts';
 import { ARM_DEEDS } from './cues';
 import { ontoCorners } from '#lib/engine/viewmodel/pose';
-import { avatar } from '#lib/visit/city/realm';
+import { avatar } from '#lib/visit/city/metropolis/index';
 import { services } from '#lib/kit/watcher';
-import { INTRO, introSnapshot, sampleIntro, type IntroFrame } from '#lib/visit/city/realm/world';
+import {
+	INTRO,
+	introSnapshot,
+	sampleIntro,
+	type IntroFrame
+} from '#lib/visit/city/metropolis/world';
 import { Builder } from './builder';
 import { Head } from './head';
 import { Hunt } from './hunt';

@@ -6,10 +6,10 @@
  * `clearance.test.ts` walks every hop and finds nothing in the way. Pure.
  */
 import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { RUNS, type Mark } from './chase';
+import { RUNS, type Mark } from '#lib/visit/street/ways/chase';
 import { EYES, STAND_ASIDE, STANDS, STREET_FEET } from './layout';
 import { STATION_FEET } from './station';
-import { CARRIAGE, DOORWAY } from './train';
+import { CARRIAGE, DOORWAY } from '#lib/visit/street/ways/train';
 
 /** How far from the line walked a cube's middle must be, and how far over the eyes and under the feet. */
 export const ROOM = { half: 1.4, over: 2, under: -0.1 } as const;

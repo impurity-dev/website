@@ -4,7 +4,7 @@
  * each after a trip a quick one. Time arrives a frame at a time; what the shaders need comes out.
  */
 import { Machine } from '#lib/core/machine';
-import { BUILT } from '../effects/build';
+import { BUILT } from '#lib/engine/effects/build';
 import { FORM, formSeconds, powerAt, type FormPace } from './form';
 
 export type Presence = 'unseen' | 'hidden' | 'forming' | 'booting' | 'on';

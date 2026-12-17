@@ -34,8 +34,8 @@ import {
 	STREET_HALF,
 	STRETCHES
 } from './alive';
-import { CHASE_EDGE, LEGS, RUNS } from './chase';
-import { BREAK_SEED } from './train';
+import { CHASE_EDGE, LEGS, RUNS } from '#lib/visit/street/ways/chase';
+import { BREAK_SEED } from '#lib/visit/street/ways/train';
 import { Material } from '#lib/engine/voxels/town';
 import {
 	ARCADE,

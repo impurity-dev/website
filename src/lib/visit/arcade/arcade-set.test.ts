@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { LAMP_COUNT } from '#lib/engine/effects/lamps';
 import { clearOf, HALL_GLASS, roomRoof, shelterOf } from './arcade-set';
 import { lampPool, lampsAt } from './lights';
-import { HALL, ROOM } from './room';
-import { Track } from './track';
+import { HALL, ROOM } from '#lib/visit/arcade/room/room';
+import { Track } from '#lib/visit/arcade/cabinets/track';
 
 vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 

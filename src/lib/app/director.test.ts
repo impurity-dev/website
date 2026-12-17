@@ -6,7 +6,7 @@ import { Collection } from '#lib/kit/rewards/collection';
 import { Story } from '#lib/visit/story/story';
 import { Watcher } from '#lib/kit/watcher/watcher';
 import { Experience, MAX_STEP } from './director';
-import { avatar } from '#lib/visit/city/realm/avatar';
+import { avatar } from '#lib/visit/city/metropolis/avatar';
 import type { Stage } from './stages';
 
 vi.mock('#lib/core/logging');
