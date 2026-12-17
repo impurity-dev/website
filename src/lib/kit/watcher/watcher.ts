@@ -1,5 +1,7 @@
 import { Machine, type StateDef } from '#lib/core/machine';
 import { CHALLENGES, normalise, RULES, shouldIntercept, timeLimit } from './rules';
+import { Settings } from '#lib/core/settings';
+import { withDefaults, type Resolved } from '#lib/core/props';
 
 export type WatcherPhase = 'dormant' | 'stirring' | 'searching' | 'locked' | 'withdrawing';
 
@@ -91,9 +93,11 @@ type Saved = { integrity: number; ghost: boolean; since: number };
 export type WatcherProps = {
 	random?: () => number;
 	storage?: Pick<Storage, 'getItem' | 'setItem'>;
-	/** False where timed typing is unfair (touch keyboards): no interceptions. */
-	canChallenge?: () => boolean;
+	/** What the visitor asked of the page: timed typing on a touch screen is unfair. */
+	settings?: Settings;
 };
+
+const DEFAULTS = { random: Math.random } satisfies Partial<WatcherProps>;
 
 export const WATCHER_KEY = 'watcher';
 
@@ -114,9 +118,7 @@ export class Watcher {
 	readonly trial: Machine<Trial, WatchInput>;
 	/** Challenges and damage are switched off in `ghost`. */
 	readonly presence: Machine<Presence, GhostInput>;
-	private readonly random: () => number;
-	private readonly storage: WatcherProps['storage'];
-	private readonly canChallenge: () => boolean;
+	private readonly props: Resolved<WatcherProps, typeof DEFAULTS>;
 	private readonly subscribers = new Set<(snapshot: WatcherSnapshot) => void>();
 	private readonly listeners = new Set<(event: WatcherEvent) => void>();
 
@@ -146,10 +148,8 @@ export class Watcher {
 	/** Things to announce once the machine has got where it is going. */
 	private later: WatcherEvent[] = [];
 
-	constructor({ random = Math.random, storage, canChallenge = () => true }: WatcherProps = {}) {
-		this.random = random;
-		this.storage = storage;
-		this.canChallenge = canChallenge;
+	constructor(props: WatcherProps = {}) {
+		this.props = withDefaults(props, DEFAULTS);
 		this.load();
 
 		const arrived = (phase: WatcherPhase) => () => this.arrived(phase);
@@ -331,8 +331,8 @@ export class Watcher {
 		if (busy) return false;
 		// moving shakes off an idle sighting
 		if (this.state.phase !== 'dormant') this.dismiss();
-		if (this.state.ghost || this.grace > 0 || !this.canChallenge()) return false;
-		if (!shouldIntercept(this.since, this.random)) {
+		if (this.state.ghost || this.grace > 0 || this.props.settings?.coarsePointer) return false;
+		if (!shouldIntercept(this.since, this.props.random)) {
 			this.since++;
 			this.save();
 			return false;
@@ -556,12 +556,13 @@ export class Watcher {
 	private pickPhrase = (from: readonly string[]) => {
 		const fresh = from.filter((c) => c !== this.lastPhrase);
 		const options = fresh.length ? fresh : from;
-		this.lastPhrase = options[Math.floor(this.random() * options.length) % options.length];
+		this.lastPhrase =
+			options[Math.floor(this.props.random() * options.length) % options.length];
 		return this.lastPhrase;
 	};
 
 	private between = ([low, high]: readonly [number, number]) =>
-		low + this.random() * (high - low);
+		low + this.props.random() * (high - low);
 
 	/** Show the changes made, where no new phase is there to carry them. */
 	private commit = () => {
@@ -594,12 +595,14 @@ export class Watcher {
 	private save = () => {
 		const { integrity, ghost } = this.state;
 		const saved: Saved = { integrity, ghost, since: this.since };
-		this.storage?.setItem(WATCHER_KEY, JSON.stringify(saved));
+		this.props.storage?.setItem(WATCHER_KEY, JSON.stringify(saved));
 	};
 
 	private load = () => {
 		try {
-			const saved = JSON.parse(this.storage?.getItem(WATCHER_KEY) ?? 'null') as Saved | null;
+			const saved = JSON.parse(
+				this.props.storage?.getItem(WATCHER_KEY) ?? 'null'
+			) as Saved | null;
 			if (!saved) return;
 			const integrity = Number(saved.integrity);
 			if (integrity > 0 && integrity <= RULES.maxIntegrity) this.state.integrity = integrity;

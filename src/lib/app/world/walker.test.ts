@@ -16,6 +16,7 @@ import { MAX_TURN, TURN_ACCEL } from '#lib/engine/cameras/chase';
 import { FALL_START, PART } from '#lib/visit/street/plunge';
 import { arcadeStandAt } from './arcade-ground';
 import { landingDip, LEAN, Walker, type Stand } from './walker';
+import { Settings } from '#lib/core/settings';
 
 const setup = () => {
 	const step = vi.fn();
@@ -28,7 +29,7 @@ const setup = () => {
 		rig: () => rig,
 		step,
 		home,
-		reduced: () => false,
+		settings: new Settings({ matches: () => false }),
 		move
 	});
 	walker.stance.start();

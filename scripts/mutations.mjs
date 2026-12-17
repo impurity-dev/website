@@ -5622,5 +5622,13 @@ export const MUTATIONS = [
 		find: "return at >= 0 && at < SAFEHOUSE_FROM ? 'metropolis' : 'necropolis';",
 		replace: "return 'necropolis';",
 		tests: ['src/lib/app/world/era']
+	},
+	{
+		name: 'the shared ease lets a value run past its ends: smoothstep is not held to 0..1',
+		file: 'src/lib/engine/shared/ease.ts',
+		find: 'export const smoothstep = (a: number, b: number, x: number) => smooth((x - a) / (b - a));',
+		replace:
+			'export const smoothstep = (a: number, b: number, x: number) => (x - a) / (b - a);',
+		tests: ['src/lib/engine/shared/ease.test']
 	}
 ];

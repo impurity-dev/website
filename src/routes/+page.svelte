@@ -214,13 +214,14 @@
 <svelte:head><title>{RESUME.profile.name} · {RESUME.profile.headline}</title></svelte:head>
 
 {#if !inside}
-	<Chooser profile={RESUME.profile} onhack={hackIn} />
+	<Chooser settings={experience.settings} profile={RESUME.profile} onhack={hackIn} />
 {:else if mounted}
 	<!-- the world loads behind the boot and the identity scan, ready for the arrival -->
 	<Interactive terminalHidden={arriving}>
 		{#snippet viewport()}
 			<Viewport
 				{messages}
+				settings={experience.settings}
 				atmosphere={experience.atmosphere.state}
 				intro={arriving}
 				onintroend={() => commands.dispatch('stage.endCinematic', {})}
@@ -239,7 +240,7 @@
 				{/if}
 				<!-- after the overlay, so it stays readable while you are being watched -->
 				{#if spec.hud}
-					<Hud {events} alias={$experience.alias!} />
+					<Hud settings={experience.settings} {events} alias={$experience.alias!} />
 				{/if}
 				{#if $experience.stage === 'explore' && location === 'hub'}
 					<Meter
@@ -252,6 +253,7 @@
 					<Blackout onleave={leaveStage} {commands} />
 				{:else if spec.panel === 'comms'}
 					<Comms
+						settings={experience.settings}
 						{commands}
 						onsound={({ kind, pitch }) => events.emit('comms.sounded', { kind, pitch })}
 					/>
@@ -296,6 +298,7 @@
 			{#if inWorld}
 				{#key visit}
 					<Terminal
+						settings={experience.settings}
 						{appName}
 						{messages}
 						username={$experience.alias!}
@@ -317,6 +320,7 @@
 	{#key visit}
 		<div class="boot-cover">
 			<Breach
+				settings={experience.settings}
 				at={$experience.breakin}
 				onstage={(now) => (stage = now)}
 				{appName}
@@ -341,6 +345,7 @@
 {/if}
 {#if diving}
 	<Dive
+		settings={experience.settings}
 		from={diving.from}
 		onwarp={() => {
 			if (!diving) return;

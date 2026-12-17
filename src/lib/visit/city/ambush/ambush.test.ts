@@ -16,10 +16,11 @@ import {
 	STUMBLE,
 	WALK_SWEEP,
 	WINDOW,
-	type AmbushOptions
+	type AmbushesProps
 } from './ambush';
 import { sweepBeam } from './beam';
 import { RADIUS, zones, type Zone } from './zones';
+import { Settings } from '#lib/core/settings';
 
 const EYE: Zone = {
 	id: 'eye:a',
@@ -34,7 +35,7 @@ const EYE: Zone = {
 const DRONE: Zone = { ...EYE, id: 'drone:b', way: 'gateway', hunter: 'drone', cover: true };
 
 /** A straight walk along x, with a host that remembers what it was asked. */
-const build = (zone: Zone = EYE, more: AmbushOptions = {}) => {
+const build = (zone: Zone = EYE, more: AmbushesProps = {}) => {
 	const asked: Ambush[] = [];
 	const said: string[] = [];
 	const holds: boolean[] = [];
@@ -177,7 +178,7 @@ describe('the eye over an open stretch', () => {
 	});
 
 	it('has no clock where less motion is asked for', () => {
-		const t = build(EYE, { reduced: () => true });
+		const t = build(EYE, { settings: new Settings({ matches: () => true }) });
 		t.walkTo(300);
 		expect(t.asked[0].timed).toBe(false);
 	});

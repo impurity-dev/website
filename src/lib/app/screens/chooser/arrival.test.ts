@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 import { Arrival, ARRIVAL_DELAYS_MS, ARRIVAL_STEPS } from './arrival';
+import { Settings } from '#lib/core/settings';
 
 const options = {
 	fontsReady: () => Promise.resolve(),
@@ -8,7 +9,7 @@ const options = {
 		run();
 		return () => {};
 	},
-	reducedMotion: () => false
+	settings: new Settings({ matches: () => false })
 };
 const litSteps = (arrival: Arrival) => ARRIVAL_STEPS.filter((step) => get(arrival)[step]);
 
@@ -39,7 +40,10 @@ describe('the landing page arriving', () => {
 	});
 
 	it('lights everything at once under reduced motion', async () => {
-		const arrival = new Arrival({ ...options, reducedMotion: () => true });
+		const arrival = new Arrival({
+			...options,
+			settings: new Settings({ matches: () => true })
+		});
 		arrival.start();
 		await vi.advanceTimersByTimeAsync(0);
 		expect(litSteps(arrival)).toEqual([...ARRIVAL_STEPS]);

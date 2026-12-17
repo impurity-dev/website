@@ -1,17 +1,20 @@
 <script lang="ts">
+	import type { Settings } from '#lib/core/settings';
 	import { onMount, untrack } from 'svelte';
 	import { MESH_PATH, OUTLINE_PATH, SILHOUETTE_PATH } from '#lib/kit/identity';
 	import { LOOKS, type Emotion } from './expression';
 	import { FaceLife, type Gaze } from './gaze';
 
 	type Props = {
+		/** What the visitor asked of the page. */
+		settings: Settings;
 		emotion?: Emotion;
 		/** The mouth works and the eyes keep coming back to you. */
 		talking?: boolean;
 		/** Makes one face blink and glance differently from another. */
 		seed?: number;
 	};
-	let { emotion = 'calm', talking = false, seed = 1 }: Props = $props();
+	let { emotion = 'calm', talking = false, seed = 1, settings }: Props = $props();
 
 	const look = $derived(LOOKS[emotion]);
 	const life = new FaceLife(untrack(() => seed));
@@ -21,7 +24,7 @@
 	let tremble = $state(0);
 
 	onMount(() => {
-		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		if (settings.reducedMotion) return;
 		let frame = 0;
 		let last = performance.now();
 		const tick = (now: number) => {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Settings } from '#lib/core/settings';
 	/**
 	 * The landing page: the visitor chooses how to look around. This only wires it together: three
 	 * cards (`chooser/`), a terminal that chooses them too, and the classes that run it. Each card
@@ -32,13 +33,18 @@
 		profile: Profile;
 		/** The visitor picked the interactive version. */
 		onhack: () => void;
+		/** What the visitor asked of the page. */
+		settings: Settings;
 	};
-	let { profile, onhack }: Props = $props();
+	let { profile, onhack, settings }: Props = $props();
 
 	const registry = new CardRegistry();
-	const arrival = new Arrival();
+	// the settings are one service for the page's life, not a value to follow
+	// svelte-ignore state_referenced_locally
+	const arrival = new Arrival({ settings });
 	const check = new GpuCheck();
-	const departure = new Departure();
+	// svelte-ignore state_referenced_locally
+	const departure = new Departure({ settings });
 	const choice = new Choice(departure, check, registry, {
 		plain: () => void goto(resolve('/resume')),
 		hack: () => onhack()
@@ -85,7 +91,7 @@
 </svelte:head>
 
 <main class="chooser" class:leaving={$departure.leaving} bind:this={room}>
-	<HexField />
+	<HexField {settings} />
 	<header>
 		<NeonText as="h1" lit={$arrival.name} leaving={$departure.leaving}>{profile.name}</NeonText>
 		<NeonText as="p" lit={$arrival.headline} leaving={$departure.leaving}>
@@ -99,6 +105,7 @@
 
 	<div class="paths">
 		<ChooserCard
+			{settings}
 			spec={cardOf('plain')}
 			{registry}
 			grid={room}
@@ -113,6 +120,7 @@
 		</ChooserCard>
 
 		<ChooserCard
+			{settings}
 			spec={cardOf('hack')}
 			{registry}
 			grid={room}
@@ -129,6 +137,7 @@
 
 		<!-- not built yet: to look at and hover, never to press -->
 		<ChooserCard
+			{settings}
 			spec={cardOf('soon')}
 			{registry}
 			grid={room}

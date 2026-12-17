@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Settings } from '#lib/core/settings';
 	import { untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import type { Listens } from '#lib/core/messaging/channels';
@@ -11,7 +12,11 @@
 	import { hudStatus, type HudState } from './status';
 	import { watcher } from './store';
 
-	let { alias, events }: { alias: string; events: Listens<WatcherEvents> } = $props();
+	let {
+		alias,
+		events,
+		settings
+	}: { alias: string; events: Listens<WatcherEvents>; settings: Settings } = $props();
 
 	/** Alarm widens your eyes. */
 	const PUPIL: Record<HudState, number> = {
@@ -98,7 +103,7 @@
 
 		<div class="id" aria-hidden="true">
 			<div class="figure alive">
-				<Face emotion={FEEL[status.state]} seed={11} />
+				<Face {settings} emotion={FEEL[status.state]} seed={11} />
 			</div>
 			{#if status.state === 'exposed' || status.state === 'traced'}
 				<!-- torn copies of the face slip sideways: the picture of you is breaking up -->

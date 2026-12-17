@@ -22,6 +22,8 @@ import type { Voxel } from '#lib/engine/voxels/block';
 import { DisposableManager } from '#lib/engine/shared/disposable';
 import { Beam, type BeamShape } from '#lib/engine/effects/beam';
 import { TOLD_BY_BEAT, diveShaft, sweepShaft, toldPhase, type Told } from './told';
+import type { Settings } from '#lib/core/settings';
+import { withDefaults } from '#lib/core/props';
 
 export const SAFEHOUSE_THEME: RealmTheme = {
 	// colours every block's edges and circuitry, so it is kept low: lamps do the lighting
@@ -30,8 +32,6 @@ export const SAFEHOUSE_THEME: RealmTheme = {
 	fogDensity: 0.022,
 	clearColor: [0.003, 0.009, 0.011]
 };
-
-const stillWanted = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 export const ROOM = { halfX: 22, back: 20, front: -22, ceiling: 20 } as const;
 
@@ -293,6 +293,17 @@ const groupOf = (member: number) => ({
 /** Screens narrower than this step back and look wider, to keep both of them in shot. */
 const NARROW = 1;
 
+/** What the safehouse is made from. */
+export type SafehouseRealmProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	random?: Random;
+	/** What the visitor asked of the page. */
+	settings: Settings;
+};
+
+const DEFAULTS = { random: Math.random as Random } satisfies Partial<SafehouseRealmProps>;
+
 export class SafehouseRealm implements Realm {
 	readonly id = 'safehouse';
 	// larger on the lattice, so the same air is thinner by as much
@@ -314,15 +325,8 @@ export class SafehouseRealm implements Realm {
 	private told: { kind: Told; seconds: number } | undefined;
 	private readonly lamp: Beam;
 
-	constructor({
-		scene,
-		shaders,
-		random = Math.random
-	}: {
-		scene: SceneContext;
-		shaders: ShaderManager;
-		random?: Random;
-	}) {
+	constructor(private readonly props: SafehouseRealmProps) {
+		const { scene, shaders, random } = withDefaults(props, DEFAULTS);
 		const groups = [
 			generateSafehouseVoxels(random),
 			...CREW.flatMap((m) => [
@@ -457,7 +461,7 @@ export class SafehouseRealm implements Realm {
 			if (phase === undefined) this.told = undefined;
 			else {
 				// a still frame, held for as long as it lasts, for those who ask for less motion
-				const shown = stillWanted() ? 0.5 : phase;
+				const shown = this.props.settings.reducedMotion ? 0.5 : phase;
 				const raw =
 					told.kind === 'sweep'
 						? sweepShaft(shown)
@@ -479,5 +483,6 @@ export class SafehouseRealm implements Realm {
 export const createSafehouseRealm = (
 	scene: SceneContext,
 	shaders: ShaderManager,
+	settings: Settings,
 	random?: Random
-) => new SafehouseRealm({ scene, shaders, random });
+) => new SafehouseRealm({ scene, shaders, random, settings });

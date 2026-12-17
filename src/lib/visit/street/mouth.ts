@@ -13,6 +13,7 @@ import { MAW } from '#lib/engine/voxels/maw';
 import { inWay } from './clearance';
 import { PAVED } from './layout';
 import { Blocks, Material } from '#lib/engine/voxels/town';
+import { smoothstep as smooth } from '#lib/engine/shared/ease';
 
 /** A mouth: its middle on the street's grid (`[u, y, s]`), the way it faces, and how wide. */
 export type Mouth = {
@@ -159,11 +160,6 @@ export const RINGS = MAW.rings.map((ring, i) => ({
 
 /** The throat behind the teeth: how wide (past the gums, so nothing shows through), and how deep, as parts of the radius. */
 export const THROAT = { radius: 1.15, deep: 0.4 } as const;
-
-const smooth = (a: number, b: number, x: number) => {
-	const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
-	return k * k * (3 - 2 * k);
-};
 
 /** How shut ring `ring` is at `time`, 0 (gaping) to 1. */
 export const gnashAt = (time: number, ring: number) => {

@@ -7,10 +7,12 @@
 	with the page's own. With reduced motion it does nothing.
 -->
 <script lang="ts">
+	import type { Settings } from '#lib/core/settings';
 	import { paintCells, type PaintCell } from './draw';
 	import { HEX, cellLag, hexCentre, viewCells, waveHeight } from './ripples';
 
-	let { tint, grid }: { tint: string; grid?: HTMLElement } = $props();
+	let { tint, grid, settings }: { tint: string; grid?: HTMLElement; settings: Settings } =
+		$props();
 
 	/** Seconds a wave takes down the box, up and down, then the next follows at once. */
 	const SWEEP = 1.7;
@@ -33,7 +35,7 @@
 		const host = el?.parentElement;
 		const ctx = el?.getContext('2d');
 		if (!el || !host || !ctx || !grid) return;
-		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		if (settings.reducedMotion) return;
 
 		let frame = 0;
 		let start = 0;

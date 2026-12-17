@@ -2,7 +2,7 @@
 import type { Announces, Listens, Sends } from '#lib/core/messaging/channels';
 import type { Avatar, CityCommands, CityEvents, CityReplies } from '#lib/visit/city/realm';
 import type { WatcherCommands, WatcherEvents, WatcherReplies } from '#lib/kit/watcher';
-import { Ambushes, type AmbushOptions } from './ambush';
+import { Ambushes, type AmbushesProps } from './ambush';
 import type { AmbushEvents } from './messages';
 
 type Channels = {
@@ -19,7 +19,7 @@ export class AmbushDirector {
 	constructor(
 		{ events, commands }: Channels,
 		private readonly body: Avatar,
-		options: AmbushOptions = {}
+		options: AmbushesProps = {}
 	) {
 		this.ambush = new Ambushes(
 			{

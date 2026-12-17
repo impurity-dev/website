@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Settings } from '#lib/core/settings';
 	import { Avatar } from '#lib/kit/face/ui';
 	import { designOf } from '#lib/kit/face';
 	import { corruptionOf, dyingOf, emotionOf, unmet } from './emotions';
@@ -6,13 +7,15 @@
 	import { following, parts, type CallSnapshot } from './transmission';
 
 	type Props = {
+		/** What the visitor asked of the page. */
+		settings: Settings;
 		call: CallSnapshot;
 		/** The ways of the chase now pointed down: said, they are picked out. */
 		ways?: readonly string[];
 		/** Put this call away (the visitor's dismiss). */
 		ondismiss: () => void;
 	};
-	let { call, ways = [], ondismiss }: Props = $props();
+	let { call, ways = [], ondismiss, settings }: Props = $props();
 
 	const line = $derived(call.line);
 	const who = $derived(line.who as Speaker);
@@ -46,7 +49,16 @@
 >
 	<div class="portrait" aria-hidden="true">
 		<div class="screen">
-			<Avatar {who} {emotion} {talking} {seed} unknown={stranger} {corruption} {dying} />
+			<Avatar
+				{settings}
+				{who}
+				{emotion}
+				{talking}
+				{seed}
+				unknown={stranger}
+				{corruption}
+				{dying}
+			/>
 		</div>
 		<div class="static"></div>
 		<div class="scan"></div>

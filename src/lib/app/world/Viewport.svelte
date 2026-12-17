@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Settings } from '#lib/core/settings';
 	import { untrack } from 'svelte';
 	import type { Messaging } from '../messages';
 	import type { Mount } from '../admin/graph';
@@ -22,6 +23,8 @@
 	import type { Atmosphere } from '../atmosphere';
 	type Props = {
 		messages: Messaging;
+		/** What the visitor asked of the page. */
+		settings: Settings;
 		/** Play the arrival cinematic. */
 		intro?: boolean;
 		onintroend?: () => void;
@@ -40,6 +43,7 @@
 	};
 	let {
 		messages,
+		settings,
 		atmosphere = 'angry',
 		intro = false,
 		onintroend,
@@ -84,7 +88,7 @@
 		}
 		untrack(() =>
 			controller?.playIntro({
-				reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+				reduced: settings.reducedMotion,
 				onEnd: () => onintroend?.()
 			})
 		);
@@ -206,6 +210,7 @@
 					scene,
 					shaders,
 					events: messages.events,
+					settings,
 					onCover: (cover, color) => wipe?.draw(cover, color),
 					onIntro: (overlay) => (staging = overlay),
 					onMarkers: (placed) => (markers = placed),

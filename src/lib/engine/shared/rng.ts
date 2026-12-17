@@ -9,3 +9,6 @@ export const rng = (seed: number) => {
 		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 	};
 };
+
+/** The generator seed of anything with a `seed` in 0..1, told apart from its siblings by `salt`. */
+export const seedOf = (entity: { seed: number }, salt = 0) => Math.floor(entity.seed * 1e9) + salt;

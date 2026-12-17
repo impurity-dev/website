@@ -8,6 +8,7 @@ import { Machine } from '#lib/core/machine';
 import { DisposableManager } from '#lib/engine/shared/disposable';
 import type { CardName } from './cards';
 import type { DissolvePlan } from './dissolve';
+import type { Settings } from '#lib/core/settings';
 
 /** How long the sequence lasts before the choice is made. */
 export const LEAVE_MS = 800;
@@ -16,6 +17,12 @@ export type DepartureState = {
 	leaving: boolean;
 	chosen: CardName | undefined;
 	plan: DissolvePlan | undefined;
+};
+
+/** What the departure needs. */
+export type DepartureProps = {
+	/** What the visitor asked of the page. */
+	settings: Settings;
 };
 
 export class Departure {
@@ -33,10 +40,7 @@ export class Departure {
 	/** A store of whether it is leaving, which card was chosen, and what the dissolve is to be. */
 	readonly subscribe = this.state.subscribe;
 
-	constructor(
-		private readonly reducedMotion: () => boolean = () =>
-			window.matchMedia('(prefers-reduced-motion: reduce)').matches
-	) {
+	constructor(private readonly props: DepartureProps) {
 		this.machine.start();
 		this.disposable.addSubscriber(this.machine.stop);
 	}
@@ -47,7 +51,7 @@ export class Departure {
 	 */
 	begin = (card: CardName, prepare: () => DissolvePlan, go: () => void) => {
 		if (this.machine.is('leaving')) return;
-		if (this.reducedMotion()) return go();
+		if (this.props.settings.reducedMotion) return go();
 		this.state.set({ leaving: true, chosen: card, plan: prepare() });
 		this.machine.go('leaving');
 		const timer = setTimeout(go, LEAVE_MS);

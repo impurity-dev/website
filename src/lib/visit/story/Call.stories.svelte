@@ -29,6 +29,11 @@
 	});
 </script>
 
+<script lang="ts">
+	import { Settings } from '#lib/core/settings';
+	const settings = new Settings();
+</script>
+
 <Story name="Vesper" />
 <Story name="Incoming" args={{ call: call('orin', 'It saw you.', 'incoming', 0) }} />
 <Story
@@ -41,7 +46,12 @@
 	<div class="grid gap-6 p-6">
 		{#each Object.keys(SPEAKERS) as who (who)}
 			<div class="relative h-48">
-				<Call call={call(who, `This is ${who} speaking.`)} ways={[]} ondismiss={() => {}} />
+				<Call
+					{settings}
+					call={call(who, `This is ${who} speaking.`)}
+					ways={[]}
+					ondismiss={() => {}}
+				/>
 			</div>
 		{/each}
 	</div>

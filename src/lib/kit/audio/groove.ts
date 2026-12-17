@@ -15,6 +15,7 @@
 import { trackEvents } from './jukebox';
 import { morseUnits } from './morse';
 import { barIn, themeAt, type Mode } from './theme';
+import { wrap } from '#lib/engine/shared/ease';
 
 /** What the soundtrack is doing. */
 export type Arrangement =
@@ -146,8 +147,6 @@ export const hackMorse = (alias: string | undefined) => {
  * half by turns; from `lead`, everything on it all the time, a lead over it and the kick doubled.
  */
 export const DRIVE = { full: 0.3, lead: 0.65 } as const;
-
-const wrap = (n: number, size: number) => ((n % size) + size) % size;
 
 /**
  * Where `step` falls when each chord holds `stretch` bars: the sixteenth within the chord, the

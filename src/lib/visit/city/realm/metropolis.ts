@@ -102,6 +102,8 @@ import {
 	type Rose,
 	type Tile
 } from './terrain';
+import type { Settings } from '#lib/core/settings';
+import { withDefaults } from '#lib/core/props';
 
 export const CITY_THEME: RealmTheme = {
 	accent: [1, 0.82, 0.6],
@@ -223,6 +225,25 @@ export const wardsNear = (from: WardId, hops = NEAR_STREETS): Set<WardId> => {
 	}
 	return seen;
 };
+
+/** What the city is made from. */
+export type CityRealmProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	random?: Random;
+	engine?: Live;
+	body?: Avatar;
+	districts?: readonly District[];
+	/** What the visitor asked of the page. */
+	settings: Settings;
+};
+
+const DEFAULTS = {
+	random: Math.random as Random,
+	engine: live as Live,
+	body: avatar as Avatar,
+	districts: [] as readonly District[]
+} satisfies Partial<CityRealmProps>;
 
 export class CityRealm implements Realm {
 	readonly id = HUB_ID;
@@ -393,38 +414,18 @@ export class CityRealm implements Realm {
 	private active = false;
 
 	/** The city takes a few seconds to build: this lets the page paint while it does. */
-	static create = async (props: {
-		scene: SceneContext;
-		shaders: ShaderManager;
-		random?: Random;
-		engine?: Live;
-		body?: Avatar;
-		districts?: readonly District[];
-	}) => {
+	static create = async (props: CityRealmProps) => {
 		const [stone, built] = await Promise.all([generateCitadelVoxels(), scenery()]);
 		primeLinks(built.links);
 		return new CityRealm(props, stone, built);
 	};
 
 	private constructor(
-		{
-			scene,
-			shaders,
-			random = Math.random,
-			engine = live,
-			body = avatar,
-			districts = []
-		}: {
-			scene: SceneContext;
-			shaders: ShaderManager;
-			random?: Random;
-			engine?: Live;
-			body?: Avatar;
-			districts?: readonly District[];
-		},
+		private readonly props: CityRealmProps,
 		stone: { matrices: Float32Array; count: number },
 		built: Scenery = buildScenery()
 	) {
+		const { scene, shaders, random, engine, body, districts } = withDefaults(props, DEFAULTS);
 		this.engine = engine;
 		this.body = body;
 		this.districts = districts;
@@ -1015,9 +1016,7 @@ export class CityRealm implements Realm {
 			if (phase === undefined) this.told = undefined;
 			else {
 				// reduced motion: one still frame, held while it lasts
-				const shown = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-					? 0.5
-					: phase;
+				const shown = this.props.settings.reducedMotion ? 0.5 : phase;
 				const along: Along = { eye: this.seen, ahead: aheadOf(this.seen, HARBOUR_AT) };
 				if (told.kind === 'wave') cells = waveCells(shown, along);
 				else if (told.kind === 'drones') {
@@ -1245,7 +1244,7 @@ export class CityRealm implements Realm {
 		}
 		if (this.throttle.allow(dt, !!heard) && heard) {
 			this.roses.push(heard);
-			const still = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+			const still = this.props.settings.reducedMotion;
 			this.spray.splash(heard.at, heard.rise, still);
 		}
 		this.causeway.setCells(cells);

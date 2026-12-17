@@ -16,6 +16,8 @@ import { Sweep, SWEEP, type Sight, type Timing } from '#lib/kit/stealth';
 import type { Ambush as Challenge } from '#lib/kit/watcher';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { zones as theZones, type Hunter, type Zone } from './zones';
+import { Settings } from '#lib/core/settings';
+import { withDefaults, type Resolved } from '#lib/core/props';
 
 /** How far short of a watched stretch it is noticed. */
 export const APPROACH = 34;
@@ -122,15 +124,23 @@ const IDLE: Snapshot = {
 const distance = (a: Vec3Tuple, b: Vec3Tuple) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 /** What an ambush may be told of the world beyond its host. */
-export type AmbushOptions = {
+export type AmbushesProps = {
 	ghost?: () => boolean;
-	/** Less motion asked for: no clock. */
-	reduced?: () => boolean;
+	/** What the visitor asked of the page: less motion means no clock. */
+	settings?: Settings;
 	/** The Watcher is leaving the visitor be: no stretch is worth warning of. */
 	sheltered?: () => boolean;
 	random?: () => number;
 	zones?: () => readonly Zone[];
 };
+
+const DEFAULTS = {
+	ghost: () => false,
+	settings: new Settings({ matches: () => false }),
+	sheltered: () => false,
+	random: Math.random,
+	zones: theZones
+} satisfies Partial<AmbushesProps>;
 
 /** The watched stretches of the city, as the visitor walks into them: a machine, and what it shows. */
 export class Ambushes {
@@ -149,29 +159,13 @@ export class Ambushes {
 	private reeling = 0;
 	private shown = IDLE;
 	private readonly subscribers = new Set<(s: Snapshot) => void>();
-	private readonly ghost: () => boolean;
-	private readonly reduced: () => boolean;
-	private readonly sheltered: () => boolean;
-	private readonly random: () => number;
-	private readonly zones: () => readonly Zone[];
+	private readonly props: Resolved<AmbushesProps, typeof DEFAULTS>;
 
 	constructor(
 		private readonly host: Host,
-		{
-			ghost = () => false,
-			reduced = () => false,
-			sheltered = () => false,
-			random = Math.random,
-			zones = theZones
-		}: AmbushOptions = {}
+		props: AmbushesProps = {}
 	) {
-		[this.ghost, this.reduced, this.sheltered, this.random, this.zones] = [
-			ghost,
-			reduced,
-			sheltered,
-			random,
-			zones
-		];
+		this.props = withDefaults(props, DEFAULTS);
 		this.machine = new Machine<State, Input>({
 			id: 'ambush',
 			initial: 'quiet',
@@ -277,7 +271,7 @@ export class Ambushes {
 		this.still = distance(next.at, this.walker.at) > 0.05 ? 0 : this.still + dt;
 		this.walker = { ...next, at: [...next.at] };
 		// a ghost is not hunted: whatever was in hand is dropped
-		if (this.ghost()) this.machine.send({ type: 'call-off' });
+		if (this.props.ghost()) this.machine.send({ type: 'call-off' });
 		else this.machine.send({ type: 'tick', dt });
 		this.show(this.machine.state);
 	};
@@ -339,8 +333,8 @@ export class Ambushes {
 
 	/** Is there a stretch just ahead that is to be watched this time? */
 	private notice = (): State | void => {
-		if (this.sheltered()) return;
-		for (const candidate of this.zones()) {
+		if (this.props.sheltered()) return;
+		for (const candidate of this.props.zones()) {
 			const away = distance(this.walker.at, candidate.at) - candidate.radius;
 			if (away > APPROACH + AWAY) this.spent.delete(candidate.id);
 			if (
@@ -354,7 +348,7 @@ export class Ambushes {
 			)
 				continue;
 			const since = this.met.get(candidate.hunter);
-			const isWatched = watched(since, this.random);
+			const isWatched = watched(since, this.props.random);
 			this.met.set(candidate.hunter, isWatched ? 0 : since! + 1);
 			if (!isWatched) {
 				this.spent.add(candidate.id);
@@ -382,7 +376,7 @@ export class Ambushes {
 			source: zone.hunter,
 			phrases: eye ? EYE_PHRASES : DRONE_PHRASES,
 			also: !eye && zone.cover ? ['hide', 'skip'] : ['skip'],
-			timed: !this.reduced(),
+			timed: !this.props.settings.reducedMotion,
 			window: WINDOW
 		});
 		if (!raised) return;

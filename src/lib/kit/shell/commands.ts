@@ -4,6 +4,7 @@ import { RESUME } from '#lib/content/resume';
 import type { Command, Terminal } from './terminal';
 import { createFsCommands, type SystemHost } from './shell-fs';
 import { DEFAULT_THEME, findTheme, THEMES, type TerminalTheme } from './themes';
+import { ok } from './result';
 
 export type NavigationState = {
 	/** Location id the user is at (or flying to). */
@@ -39,8 +40,6 @@ const SETTING_COMMANDS: Record<string, 'theme' | 'volume' | 'audio'> = Object.as
 	Object.create(null),
 	{ theme: 'theme', volume: 'volume', sound: 'audio' }
 );
-
-const ok = (args: string[]) => ({ ok: true as const, args });
 
 /**
  * The shell's built-in commands. `cd` updates `state.cwd` and asks the world to

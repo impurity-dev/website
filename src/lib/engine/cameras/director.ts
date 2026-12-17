@@ -1,9 +1,8 @@
 import type { Vec3Tuple } from '../shared/math';
+import { clamp01 } from '../shared/ease';
 
 /** Where the camera is and what it looks at. */
 export type Pose = { position: Vec3Tuple; target: Vec3Tuple };
-
-export const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
 /** Slow out, fast through the middle, slow in. */
 export const easeInOutCubic = (t: number) => {

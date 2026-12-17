@@ -5,6 +5,7 @@
 	page is just the still honeycomb.
 -->
 <script lang="ts">
+	import type { Settings } from '#lib/core/settings';
 	import { paintCells, type PaintCell } from './draw';
 	import { HexRipples, cellAt, hexCentre, viewCells, type Touch } from './ripples';
 
@@ -20,8 +21,10 @@
 	let {
 		tint = '#4af2a1',
 		colours = RAINBOW,
-		clickColours
+		clickColours,
+		settings
 	}: {
+		settings: Settings;
 		tint?: string;
 		colours?: readonly string[];
 		clickColours?: readonly string[];
@@ -34,7 +37,7 @@
 		const parent = el?.parentElement;
 		const ctx = el?.getContext('2d');
 		if (!el || !parent || !ctx) return;
-		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		if (settings.reducedMotion) return;
 
 		const ripples = new HexRipples(Date.now(), colours);
 		const start = performance.now();

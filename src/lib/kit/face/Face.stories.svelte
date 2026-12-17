@@ -11,6 +11,11 @@
 	});
 </script>
 
+<script lang="ts">
+	import { Settings } from '#lib/core/settings';
+	const settings = new Settings();
+</script>
+
 <Story name="Calm" />
 <Story name="Talking" args={{ talking: true, emotion: 'curious' }} />
 <Story name="Afraid" args={{ emotion: 'afraid' }} />
@@ -20,7 +25,7 @@
 	<div class="grid grid-cols-3 gap-4 p-6">
 		{#each EMOTIONS as emotion (emotion)}
 			<figure class="w-40 text-center text-hacker-text-dim">
-				<Face {emotion} seed={EMOTIONS.indexOf(emotion) + 1} />
+				<Face {settings} {emotion} seed={EMOTIONS.indexOf(emotion) + 1} />
 				<figcaption>{emotion}</figcaption>
 			</figure>
 		{/each}

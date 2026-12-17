@@ -6,6 +6,8 @@
  */
 import { writable } from 'svelte/store';
 import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { Settings } from '#lib/core/settings';
+import { withDefaults, type Resolved } from '#lib/core/props';
 
 export const ARRIVAL_STEPS = ['name', 'headline', 'ask', 'plain', 'soon', 'hack'] as const;
 export type ArrivalStep = (typeof ARRIVAL_STEPS)[number];
@@ -23,15 +25,30 @@ export const ARRIVAL_DELAYS_MS: Record<ArrivalStep, number> = {
 /** The longest the start waits for the font before going ahead without it. */
 const FONT_WAIT_MS = 600;
 
-export type ArrivalOptions = {
+export type ArrivalProps = {
 	delays?: Record<ArrivalStep, number>;
 	fontWaitMs?: number;
 	/** Resolves when the page's font is in. */
 	fontsReady?: () => Promise<unknown>;
 	/** Run something at the next frame; the way to cancel it. */
 	nextFrame?: (run: () => void) => () => void;
-	reducedMotion?: () => boolean;
+	/** What the visitor asked of the page. */
+	settings: Settings;
 };
+
+const DEFAULTS = {
+	delays: ARRIVAL_DELAYS_MS,
+	fontWaitMs: FONT_WAIT_MS,
+	fontsReady: () =>
+		Promise.all([
+			document.fonts.load('400 1em "JetBrains Mono"'),
+			document.fonts.load('700 1em "JetBrains Mono"')
+		]),
+	nextFrame: (run: () => void) => {
+		const frame = requestAnimationFrame(run);
+		return () => cancelAnimationFrame(frame);
+	}
+} satisfies Partial<ArrivalProps>;
 
 const lit = (value: boolean): Record<ArrivalStep, boolean> =>
 	Object.fromEntries(ARRIVAL_STEPS.map((step) => [step, value])) as Record<ArrivalStep, boolean>;
@@ -42,32 +59,11 @@ export class Arrival {
 	/** A store of which parts are lit. */
 	readonly subscribe = this.shown.subscribe;
 
-	private readonly delays: Record<ArrivalStep, number>;
-	private readonly fontWaitMs: number;
-	private readonly fontsReady: () => Promise<unknown>;
-	private readonly nextFrame: (run: () => void) => () => void;
-	private readonly reducedMotion: () => boolean;
+	private readonly props: Resolved<ArrivalProps, typeof DEFAULTS>;
 	private started = false;
 
-	constructor(options: ArrivalOptions = {}) {
-		this.delays = options.delays ?? ARRIVAL_DELAYS_MS;
-		this.fontWaitMs = options.fontWaitMs ?? FONT_WAIT_MS;
-		this.fontsReady =
-			options.fontsReady ??
-			(() =>
-				Promise.all([
-					document.fonts.load('400 1em "JetBrains Mono"'),
-					document.fonts.load('700 1em "JetBrains Mono"')
-				]));
-		this.nextFrame =
-			options.nextFrame ??
-			((run) => {
-				const frame = requestAnimationFrame(run);
-				return () => cancelAnimationFrame(frame);
-			});
-		this.reducedMotion =
-			options.reducedMotion ??
-			(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+	constructor(props: ArrivalProps) {
+		this.props = withDefaults(props, DEFAULTS);
 	}
 
 	/** The page is up: wait for the font (a moment at most), then bring each part on in its turn. */
@@ -77,22 +73,22 @@ export class Arrival {
 		let gone = false;
 		this.disposable.addSubscriber(() => (gone = true));
 		let timeout: ReturnType<typeof setTimeout>;
-		const patience = new Promise((done) => (timeout = setTimeout(done, this.fontWaitMs)));
+		const patience = new Promise((done) => (timeout = setTimeout(done, this.props.fontWaitMs)));
 		this.disposable.addSubscriber(() => clearTimeout(timeout));
-		void Promise.race([this.fontsReady().catch(() => undefined), patience]).then(() => {
+		void Promise.race([this.props.fontsReady().catch(() => undefined), patience]).then(() => {
 			if (gone) return;
-			this.disposable.addSubscriber(this.nextFrame(() => this.bringOn()));
+			this.disposable.addSubscriber(this.props.nextFrame(() => this.bringOn()));
 		});
 	};
 
 	/** Light every part: at once under reduced motion, else each after its own delay. */
 	private bringOn() {
-		if (this.reducedMotion()) return this.shown.set(lit(true));
+		if (this.props.settings.reducedMotion) return this.shown.set(lit(true));
 		for (const step of ARRIVAL_STEPS) {
 			const light = () => this.shown.update((now) => ({ ...now, [step]: true }));
-			if (this.delays[step] === 0) light();
+			if (this.props.delays[step] === 0) light();
 			else {
-				const timer = setTimeout(light, this.delays[step]);
+				const timer = setTimeout(light, this.props.delays[step]);
 				this.disposable.addSubscriber(() => clearTimeout(timer));
 			}
 		}

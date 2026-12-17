@@ -18,6 +18,7 @@ import {
 } from '#lib/engine/scene/transition';
 import { CameraController } from '#lib/engine/cameras/controller';
 import { EYES, FEET, SHORE_LENGTH } from '#lib/visit/later/shore';
+import { Settings } from '#lib/core/settings';
 import { EntryController, type CoverListener, type IntroListener } from './entry';
 
 vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
@@ -134,6 +135,7 @@ describe('EntryController (world)', () => {
 			scene,
 			canvas,
 			shaders: new ShaderManager(),
+			settings: new Settings({ matches: () => false }),
 			events: bus,
 			onCover,
 			onIntro,
@@ -148,6 +150,7 @@ describe('EntryController (world)', () => {
 			scene: createFakeScene(),
 			canvas,
 			shaders: new ShaderManager(),
+			settings: new Settings({ matches: () => false }),
 			events: new EventBus<Events>(),
 			onCover: vi.fn<CoverListener>(),
 			onIntro: vi.fn<IntroListener>(),

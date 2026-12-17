@@ -25,9 +25,14 @@
 	});
 </script>
 
+<script lang="ts">
+	import { Settings } from '#lib/core/settings';
+	const settings = new Settings();
+</script>
+
 <Story name="Playground" asChild>
 	<div class="relative h-screen w-full bg-hacker-bg">
-		<Hud alias="ghost_017" {events} />
+		<Hud {settings} alias="ghost_017" {events} />
 		<div class="absolute bottom-4 left-4 flex flex-wrap gap-2 font-mono text-sm">
 			{#each EVENTS as what (what)}
 				<button

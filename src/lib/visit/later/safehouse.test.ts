@@ -1,4 +1,5 @@
 import { LENS } from '#lib/engine/cameras/head';
+import { Settings } from '#lib/core/settings';
 import { describe, expect, it, vi } from 'vitest';
 import { seededRandom } from '#lib/test/random';
 import { createFakeScene } from '#lib/test/lite-mock';
@@ -50,6 +51,7 @@ describe('the safehouse', () => {
 		expect(inJar.some((v) => v.m === Motion.Blink && (v.e ?? 0) > 2)).toBe(true);
 		expect(inJar.some((v) => v.m === Motion.Bob)).toBe(true);
 		const realm = new SafehouseRealm({
+			settings: new Settings(),
 			scene: createFakeScene() as never,
 			shaders: new ShaderManager(),
 			random: seededRandom(2)
@@ -86,6 +88,7 @@ describe('the safehouse', () => {
 
 	it('names them, marks who is talking, and widens its view on a narrow screen', () => {
 		const realm = new SafehouseRealm({
+			settings: new Settings(),
 			scene: createFakeScene(),
 			shaders: new ShaderManager(),
 			random: seededRandom(2)
@@ -111,6 +114,7 @@ describe('the safehouse', () => {
 
 	it('can come undone, so the crew’s portal is walked through as a door is', () => {
 		const realm = new SafehouseRealm({
+			settings: new Settings(),
 			scene: createFakeScene(),
 			shaders: new ShaderManager(),
 			random: seededRandom(2)
@@ -121,6 +125,7 @@ describe('the safehouse', () => {
 
 	it('is stood in, not circled: the head comes round to whoever is talking, and back', () => {
 		const realm = new SafehouseRealm({
+			settings: new Settings(),
 			scene: createFakeScene(),
 			shaders: new ShaderManager(),
 			random: seededRandom(2)
@@ -143,6 +148,7 @@ describe('the safehouse', () => {
 
 	it('puts the names where the crew channel cannot cover them', () => {
 		const realm = new SafehouseRealm({
+			settings: new Settings(),
 			scene: createFakeScene(),
 			shaders: new ShaderManager(),
 			random: seededRandom(2)
@@ -169,6 +175,7 @@ describe('the safehouse', () => {
 describe('the arms of the two', () => {
 	it('raises the speaker’s and puts the resting one away, and back', () => {
 		const realm = new SafehouseRealm({
+			settings: new Settings(),
 			scene: createFakeScene(),
 			shaders: new ShaderManager(),
 			random: seededRandom(2)
@@ -193,6 +200,7 @@ describe('the arms of the two', () => {
 		expect(freed(1)).toBeLessThan(freed(3));
 		expect(freed(10)).toBeLessThan(1);
 		const realm = new SafehouseRealm({
+			settings: new Settings(),
 			scene: createFakeScene() as never,
 			shaders: new ShaderManager(),
 			random: seededRandom(4)
@@ -210,6 +218,7 @@ describe('the arms of the two', () => {
 
 	it('draws the sweep once as its beat begins, and a skip mid-beat leaves no light behind', () => {
 		const realm = new SafehouseRealm({
+			settings: new Settings(),
 			scene: createFakeScene() as never,
 			shaders: new ShaderManager(),
 			random: seededRandom(3)

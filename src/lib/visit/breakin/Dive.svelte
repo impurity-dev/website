@@ -1,7 +1,10 @@
 <script lang="ts">
+	import type { Settings } from '#lib/core/settings';
 	import { diveAt, HANDOFF } from './dive';
 
 	type Props = {
+		/** What the visitor asked of the page. */
+		settings: Settings;
 		/** Where on the page the monitor's screen is: the tunnel opens out of it. */
 		from: { x: number; y: number; width: number; height: number } | undefined;
 		/** The squares give way: the world is to be let in, and its voxel tunnel begun. */
@@ -9,7 +12,7 @@
 		/** It has thinned away. */
 		ondone: () => void;
 	};
-	let { from, onwarp, ondone }: Props = $props();
+	let { from, onwarp, ondone, settings }: Props = $props();
 	let canvas = $state<HTMLCanvasElement>();
 
 	// only what every monospace font has: a missing glyph draws as an empty box
@@ -19,7 +22,7 @@
 	$effect(() => {
 		const context = canvas?.getContext('2d');
 		if (!canvas || !context) return;
-		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const reduced = settings.reducedMotion;
 		const scale = Math.min(2, window.devicePixelRatio || 1);
 		const [w, h] = [window.innerWidth, window.innerHeight];
 		canvas.width = w * scale;

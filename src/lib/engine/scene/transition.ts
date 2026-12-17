@@ -1,6 +1,6 @@
 import type { Rgb } from '#lib/content/locations';
 import type { Pose } from '../cameras/director';
-import { clamp01 } from '../cameras/director';
+import { clamp01, smoothstep } from '../shared/ease';
 import { lerp3 } from '../voxels/shapes';
 
 /**
@@ -153,10 +153,6 @@ export type TransitionFrame = {
 
 const easeIn = (t: number) => t * t * t;
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
-const smoothstep = (a: number, b: number, x: number) => {
-	const t = clamp01((x - a) / (b - a));
-	return t * t * (3 - 2 * t);
-};
 
 const lerpPose = (a: Pose, b: Pose, t: number): Pose => ({
 	position: lerp3(a.position, b.position, t),

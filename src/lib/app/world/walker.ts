@@ -56,6 +56,7 @@ import {
 	OUTSIDE,
 	type ArcadeStand
 } from './arcade-ground';
+import type { Settings } from '#lib/core/settings';
 
 /** What the body does as it goes: a move of a way of the chase, or falling off the edge. */
 export type BodyMove = Exclude<MoveKind, 'run'> | 'fall';
@@ -148,6 +149,30 @@ const alongTo = (stand: Stand): Along => {
 };
 const HOME: Along = { ground: 'shore', goal: 'harbour', eyes: EYES };
 
+/** What the Walker needs of the world around it. */
+export type WalkerProps = {
+	/** Whether the hub's world is the one shown (the feet only walk there). */
+	inHub: () => boolean;
+	/** The realm's own view, to walk home into. */
+	rig: () => Pose;
+	/** A foot came down. */
+	step: () => void;
+	/** Home again: the realm's own view and the viewer's control take over. */
+	home: () => void;
+	/** What the visitor asked of the page. */
+	settings: Settings;
+	/** Where a point of the way up the wrecked car is now, carried as it comes down. */
+	onCar?: (at: Vec3Tuple) => Vec3Tuple;
+	/** The body does something as it goes, taking so long: vaults, leaps, falls. */
+	move?: (move: BodyMove, seconds?: number, way?: string) => void;
+	/** On the way in: the moment you look down at your hands. */
+	hands?: () => void;
+	/** Down from a move, on your feet: felt. */
+	land?: () => void;
+	/** What a move lands on gives way under it (the falling car's roof). */
+	gives?: () => void;
+};
+
 export class Walker {
 	/** Where they are standing; none = the hub's own view. */
 	private station: Stand | undefined;
@@ -194,29 +219,7 @@ export class Walker {
 
 	readonly stance: Machine<Stance, StanceInput>;
 
-	constructor(
-		private readonly world: {
-			/** Whether the hub's world is the one shown (the feet only walk there). */
-			inHub: () => boolean;
-			/** The realm's own view, to walk home into. */
-			rig: () => Pose;
-			/** A foot came down. */
-			step: () => void;
-			/** Home again: the realm's own view and the viewer's control take over. */
-			home: () => void;
-			reduced: () => boolean;
-			/** Where a point of the way up the wrecked car is now, carried as it comes down. */
-			onCar?: (at: Vec3Tuple) => Vec3Tuple;
-			/** The body does something as it goes, taking so long: vaults, leaps, falls. */
-			move?: (move: BodyMove, seconds?: number, way?: string) => void;
-			/** On the way in: the moment you look down at your hands. */
-			hands?: () => void;
-			/** Down from a move, on your feet: felt. */
-			land?: () => void;
-			/** What a move lands on gives way under it (the falling car's roof). */
-			gives?: () => void;
-		}
-	) {
+	constructor(private readonly props: WalkerProps) {
 		const speeds = { walk: PACE, run: RUN_PACE, ride: PACE };
 		this.feet = {
 			street: new Traveller(
@@ -238,7 +241,7 @@ export class Walker {
 					enter: (from) => {
 						if (!from) return;
 						this.glide = undefined;
-						this.world.home();
+						this.props.home();
 					},
 					on: {
 						stand: ({ station }) => {
@@ -272,14 +275,14 @@ export class Walker {
 						},
 						// ducking while it looks
 						glide: ({ delta, ducked }) => {
-							if (!this.world.inHub()) return;
+							if (!this.props.inHub()) return;
 							// on the train coming in: the eyes go where it carries them, and the feet are
 							// at its door on the way, for when you step off
 							if (this.station === 'carriage') {
 								const before = this.riding;
 								this.riding += delta;
 								if (before < HANDS.at && this.riding >= HANDS.at)
-									this.world.hands?.();
+									this.props.hands?.();
 								if (this.sent !== 'carriage') this.putAt('street', 'carriage');
 								this.sent = 'carriage';
 								this.follow(ridingAt(this.riding), delta);
@@ -293,7 +296,7 @@ export class Walker {
 								if (move !== this.plunged) {
 									this.plunged = move;
 									if (move)
-										this.world.move?.(
+										this.props.move?.(
 											move,
 											move === 'leap' ? PART.jump : undefined
 										);
@@ -302,7 +305,9 @@ export class Walker {
 								this.ground = undefined;
 								this.follow(fallingAt(this.falling), delta);
 								// rocking on the edge
-								this.lean = this.world.reduced() ? 0 : fallingRoll(this.falling);
+								this.lean = this.props.settings.reducedMotion
+									? 0
+									: fallingRoll(this.falling);
 								return;
 							}
 							const stand = standOf(this.station!);
@@ -373,7 +378,7 @@ export class Walker {
 						},
 						// on along the way into the harbour, where the city's own view takes over
 						glide: ({ delta }) => {
-							if (!this.world.inHub()) return;
+							if (!this.props.inHub()) return;
 							if (!this.glide || !this.ground) return 'home';
 							// only the causeway leads home: the street is shut in
 							if (this.ground !== 'shore') return 'home';
@@ -384,10 +389,10 @@ export class Walker {
 								const told = feet.go(HOME.goal);
 								feet.rate =
 									(told.ok ? Math.max(1, told.seconds / HOMEWARD) : 1) *
-									(this.world.reduced() ? 4 : 1);
+									(this.props.settings.reducedMotion ? 4 : 1);
 							}
 							const arrived = this.walkTo(undefined, HOME, delta, () =>
-								this.world.rig()
+								this.props.rig()
 							);
 							if (arrived) return 'home';
 						}
@@ -472,7 +477,7 @@ export class Walker {
 			feet.go(goal, run, via);
 		}
 		this.ground = ground;
-		const reduced = this.world.reduced();
+		const reduced = this.props.settings.reducedMotion;
 		const word =
 			typeof stand === 'string' && isRun(stand) ? stand.slice('run:'.length) : undefined;
 		const [moving, before] = [feet.target !== undefined, feet.walked];
@@ -492,9 +497,9 @@ export class Walker {
 		this.landed += delta;
 		// up the wrecked car as it falls: the feet go with its floor
 		const at =
-			stand === `run:${WRECK_WAY}` ? (this.world.onCar?.(feet.at) ?? feet.at) : feet.at;
+			stand === `run:${WRECK_WAY}` ? (this.props.onCar?.(feet.at) ?? feet.at) : feet.at;
 		const steps = feet.walked / STRIDE;
-		if (Math.floor(steps) !== Math.floor(before / STRIDE)) this.world.step();
+		if (Math.floor(steps) !== Math.floor(before / STRIDE)) this.props.step();
 		const parkour =
 			word && moving && !reduced
 				? parkourAt(word, feet.at, Math.max(0, this.stretch))
@@ -559,11 +564,11 @@ export class Walker {
 		this.stretch = now;
 		if (was && moveOn(word, now) !== was && LANDS.has(was.kind)) {
 			this.landed = 0;
-			this.world.land?.();
+			this.props.land?.();
 		}
 		for (const move of begun) {
-			this.world.move?.(move.kind, move.seconds, word);
-			if (move.breaks) this.world.gives?.();
+			this.props.move?.(move.kind, move.seconds, word);
+			if (move.breaks) this.props.gives?.();
 		}
 	};
 

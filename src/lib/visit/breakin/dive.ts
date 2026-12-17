@@ -1,3 +1,4 @@
+import { smoothstep as smooth } from '#lib/engine/shared/ease';
 /**
  * The way through the screen: the monitor opens into a tunnel that eats the room; the tunnel
  * turns from falling text, to waves, to flat squares, and then thins away onto the voxel tunnel
@@ -28,10 +29,6 @@ export type DiveFrame = {
 	done: boolean;
 };
 
-const smooth = (a: number, b: number, t: number) => {
-	const x = Math.max(0, Math.min(1, (t - a) / (b - a)));
-	return x * x * (3 - 2 * x);
-};
 /** Up from `a` to `b`, held, and down from `c` to `d`. */
 const band = (a: number, b: number, c: number, d: number, t: number) =>
 	smooth(a, b, t) * (1 - smooth(c, d, t));

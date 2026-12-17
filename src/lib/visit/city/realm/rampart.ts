@@ -7,7 +7,7 @@
  * where you come in; boats and roads pass through gates. Pure: cubes in the world.
  */
 import { box, putter, type Put } from '#lib/engine/voxels/facade';
-import { rng } from '#lib/engine/shared/rng';
+import { rng, seedOf } from '#lib/engine/shared/rng';
 import { Blocks, Material, packBlocks, type Block, type MaterialId } from '#lib/engine/voxels/town';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { lengthOf, along, STREETS } from './plan';
@@ -206,7 +206,7 @@ const rail = (lay: Lay, { s0, s1 }: Bay, d: number, y: number) => {
 const bastion = (lay: Lay, bay: Bay) => {
 	const [top] = bay.tops;
 	const tier = RAMPART.tiers[0];
-	const random = rng(Math.floor(bay.seed * 1e9));
+	const random = rng(seedOf(bay));
 	const arches = new Map<number, MaterialId>();
 	shell(lay, bay, tier, RAMPART.foot, top, (c, _, y) => {
 		const column = (c - 1) % 4;
@@ -233,7 +233,7 @@ const bastion = (lay: Lay, bay: Bay) => {
 const quarters = (lay: Lay, bay: Bay) => {
 	const [y0, top] = bay.tops;
 	const tier = RAMPART.tiers[1];
-	const random = rng(Math.floor(bay.seed * 1e9) + 1);
+	const random = rng(seedOf(bay, 1));
 	shell(lay, bay, tier, y0, top, (c, r, y) => {
 		if (y > top - B) return Material.Stone;
 		if (c === 0 || r % 3 !== 1 || c % 3 === 0) return Material.Concrete;
@@ -277,7 +277,7 @@ const quarters = (lay: Lay, bay: Bay) => {
 const crest = (lay: Lay, bay: Bay) => {
 	const [, y0, top] = bay.tops;
 	const tier = RAMPART.tiers[2];
-	const random = rng(Math.floor(bay.seed * 1e9) + 2);
+	const random = rng(seedOf(bay, 2));
 	shell(lay, bay, tier, y0, top, (c, r) =>
 		c % 4 === 2 && r % 3 !== 0 ? lit(random() * 0.8) : Material.Concrete
 	);
@@ -333,7 +333,7 @@ export const TOWERS: readonly Tower[] = (() => {
 /** A tower of three drums, each narrower, a band of light between, a lit lantern room on top. */
 export const tower = (blocks: Blocks, t: Tower) => {
 	const put = putter(blocks, t.seed, t.high, RAMPART.foot);
-	const random = rng(Math.floor(t.seed * 1e9));
+	const random = rng(seedOf(t));
 	const [x, z] = t.at;
 	const drums = [
 		{ half: 21, y0: RAMPART.foot, y1: 27 },

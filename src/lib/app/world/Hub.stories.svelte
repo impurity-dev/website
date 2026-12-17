@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { Settings } from '#lib/core/settings';
 	import { defineMeta } from '@storybook/sveltekit';
 	import StageView from '#lib/engine/stage/StageView.svelte';
 	import type { StageBuild } from '#lib/engine/stage/stage';
@@ -8,11 +9,12 @@
 
 	/** The hub as the game builds it (`entry.ts`): the city with the street and the arcade in it. */
 	const hub: StageBuild = async ({ scene, shaders }) => {
-		const street = await StreetSet.create({ scene, shaders });
-		const arcade = new ArcadeSet({ scene, shaders, frame: arcadeFrame });
-		return CityRealm.create({ scene, shaders, districts: [street, arcade] });
+		const street = await StreetSet.create({ scene, shaders, settings });
+		const arcade = new ArcadeSet({ scene, shaders, settings, frame: arcadeFrame });
+		return CityRealm.create({ scene, shaders, settings, districts: [street, arcade] });
 	};
 
+	const settings = new Settings();
 	const { Story } = defineMeta({
 		title: 'stage/Hub',
 		component: StageView,

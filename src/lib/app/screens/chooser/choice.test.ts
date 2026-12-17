@@ -6,6 +6,7 @@ import { Departure, LEAVE_MS } from './departure';
 import type { Box } from './dissolve';
 import { GpuCheck } from './gpu-check';
 import { CardRegistry } from './registry';
+import { Settings } from '#lib/core/settings';
 
 const box = (left: number): Box => ({
 	left,
@@ -29,7 +30,7 @@ const setup = () => {
 	const registry = new CardRegistry();
 	const cards = { hack: element(0), plain: element(150), soon: element(300) };
 	for (const name of Object.keys(cards) as CardName[]) registry.add(name, cards[name].el);
-	const departure = new Departure(() => false);
+	const departure = new Departure({ settings: new Settings({ matches: () => false }) });
 	const check = new GpuCheck(() => undefined, 900);
 	const goes = { plain: vi.fn(), hack: vi.fn() };
 	const choice = new Choice(departure, check, registry, goes);

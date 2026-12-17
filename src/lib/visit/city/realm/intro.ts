@@ -1,5 +1,6 @@
 import type { WatcherSnapshot } from '#lib/kit/watcher';
-import { clamp01, type Pose } from '#lib/engine/cameras/director';
+import type { Pose } from '#lib/engine/cameras/director';
+import { clamp01, smoothstep as smooth } from '#lib/engine/shared/ease';
 import { level } from '#lib/engine/cameras/head';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { EYE_HEIGHT, GROUND, landmark } from './nav';
@@ -54,11 +55,6 @@ export type IntroFrame = {
 const home = (): Pose => {
 	const { at, look } = landmark('plaza:harbour');
 	return level([at[0], at[1] + EYE_HEIGHT, at[2]], look);
-};
-
-const smooth = (a: number, b: number, x: number) => {
-	const t = clamp01((x - a) / (b - a));
-	return t * t * (3 - 2 * t);
 };
 
 /** Where the head is at a moment: its feet over the water, and what it is turned to. */

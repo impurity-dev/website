@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Settings } from '#lib/core/settings';
 	import { onMount, untrack } from 'svelte';
 	import { LOOKS, type Emotion } from './expression';
 	import { FaceLife, type Gaze } from './gaze';
@@ -18,6 +19,8 @@
 		corruption?: number;
 		/** 0 to 1: how far they have come apart. */
 		dying?: number;
+		/** What the visitor asked of the page. */
+		settings: Settings;
 	};
 	let {
 		who,
@@ -26,7 +29,8 @@
 		seed = 1,
 		unknown = false,
 		corruption = 0,
-		dying = 0
+		dying = 0,
+		settings
 	}: Props = $props();
 
 	/** Pixel art moves in steps: twelve frames a second. */
@@ -50,7 +54,7 @@
 
 	onMount(() => {
 		draw();
-		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		if (settings.reducedMotion) return;
 		const timer = setInterval(() => {
 			clock += 1 / FPS;
 			gaze = life.step(1 / FPS, LOOKS[emotion].restless, talking);

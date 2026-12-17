@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { seededRandom } from '#lib/test/random';
 import { CHALLENGES, RULES, shouldIntercept, timeLimit } from './rules';
 import { Watcher, WATCHER_KEY, type WatcherEvent, type WatcherProps } from './watcher';
+import { Settings } from '#lib/core/settings';
 
 const memory = (initial: Record<string, string> = {}) => {
 	const data = new Map(Object.entries(initial));
@@ -153,7 +154,9 @@ describe('Watcher encounters', () => {
 	});
 
 	it('never challenges where typing against the clock is unfair', () => {
-		const { trip } = setup({ canChallenge: () => false });
+		const { trip } = setup({
+			settings: new Settings({ matches: (q) => q.includes('coarse') })
+		});
 		for (let i = 0; i < 12; i++) expect(trip()).toBe(false);
 	});
 });
@@ -340,7 +343,9 @@ describe('an ambush on the way', () => {
 	});
 
 	it('is asked on a screen with no keyboard too: its answers can be tapped', () => {
-		const { watcher } = setup({ canChallenge: () => false });
+		const { watcher } = setup({
+			settings: new Settings({ matches: (q) => q.includes('coarse') })
+		});
 		expect(watcher.ambush(eye)).toBe(true);
 	});
 });

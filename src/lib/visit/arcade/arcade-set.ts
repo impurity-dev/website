@@ -31,6 +31,7 @@ import { NEON_SIGNS, signStates } from './signs';
 import { PANES, paneMatrices } from './panes';
 import { CabinetScreens } from './screens';
 import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { Settings } from '#lib/core/settings';
 
 /** The room's own light while calm, which is always: its neon's base colour. */
 const NEON: Rgb = WASH;
@@ -93,6 +94,17 @@ export const roomRoof = (frame: Frame) => {
 	};
 };
 
+/** What the arcade is made from. */
+export type ArcadeSetProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	frame: Frame;
+	/** What the visitor asked of the page. */
+	settings: Settings;
+	/** Told as a kart makes a lap (the sound answers it). */
+	onLap?: (lap: { kart: number }) => void;
+};
+
 export class ArcadeSet {
 	/** The ward it lies beside: drawn only while that ward is near. */
 	readonly ward = 'harbour';
@@ -103,7 +115,7 @@ export class ArcadeSet {
 	private readonly people: FigureSwarm;
 	private time = 0;
 	/** Less motion asked for: its people hold still. */
-	private readonly still = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+	private readonly still: boolean;
 	private readonly screens: CabinetScreens;
 	private readonly karts: Karts;
 	private readonly confetti: Confetti;
@@ -119,19 +131,10 @@ export class ArcadeSet {
 	private eyes: Vec3Tuple = [0, 0, -1];
 	private shown = false;
 
-	constructor({
-		scene,
-		shaders,
-		frame,
-		onLap
-	}: {
-		scene: SceneContext;
-		shaders: ShaderManager;
-		frame: Frame;
-		/** Told as a kart makes a lap (the sound answers it). */
-		onLap?: (lap: { kart: number }) => void;
-	}) {
+	constructor(private readonly props: ArcadeSetProps) {
+		const { scene, shaders, frame, onLap } = props;
 		this.frame = frame;
+		this.still = props.settings.reducedMotion;
 		this.airAt = frame.at([0, 0, 0]);
 		this.skin = new LatticeSkin({
 			scene,

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Settings } from '#lib/core/settings';
 	import type { Sends } from '#lib/core/messaging/channels';
 	import type { OpeningCommands } from './messages';
 	import { onMount, untrack } from 'svelte';
@@ -9,16 +10,18 @@
 	import { CallStack, type TransmissionSound } from './transmission';
 
 	type Props = {
+		/** What the visitor asked of the page. */
+		settings: Settings;
 		/** For putting a tip away. */
 		commands: Sends<OpeningCommands>;
 		/** A call is to be heard: coming in, going, or a syllable typed by `who`. */
 		onsound?: (sound: TransmissionSound & { pitch: number }) => void;
 	};
-	let { commands, onsound = () => {} }: Props = $props();
+	let { commands, onsound = () => {}, settings }: Props = $props();
 
 	/** Calls stack up, each coming in at the bottom; the story's words feed it. */
 	const calls = new CallStack((sound) => onsound({ ...sound, pitch: voiceOf(sound.who).pitch }));
-	const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const reduced = () => settings.reducedMotion;
 
 	onMount(() => {
 		calls.instant = reduced();
@@ -70,7 +73,7 @@
 	let sweep = $state(0);
 	$effect(() => {
 		if (!drilling) return;
-		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		if (settings.reducedMotion) {
 			sweep = SWEEP.clear + SWEEP.turning;
 			return;
 		}
@@ -104,6 +107,7 @@
 				<div class="fit" bind:clientHeight={heights[call.id]}>
 					<Call
 						{call}
+						{settings}
 						ways={Object.keys($story.advice)}
 						ondismiss={() => dismiss(call.id)}
 					/>

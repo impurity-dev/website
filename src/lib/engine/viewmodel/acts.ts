@@ -6,6 +6,7 @@
  */
 import { Machine, type StateDef } from '#lib/core/machine';
 import type { Vec3Tuple } from '../shared/math';
+import { clamp01, smooth } from '../shared/ease';
 
 export const ARM_ACTS = [
 	'fire',
@@ -72,11 +73,6 @@ const STILL: ActMove = { left: STILL_ARM, right: STILL_ARM };
 /** What is left of a movement where less motion is asked for. */
 export const REDUCED = 0.3;
 
-const clamp01 = (u: number) => Math.min(1, Math.max(0, u));
-const smooth = (u: number) => {
-	const k = clamp01(u);
-	return k * k * (3 - 2 * k);
-};
 /** Out and back, from 0 through 1 to 0. */
 const bump = (u: number) => Math.sin(Math.PI * clamp01(u));
 /** Up by `rise`, held, and down from `fall` (shares of the act). */

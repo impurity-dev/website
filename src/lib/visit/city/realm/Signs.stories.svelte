@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { Settings } from '#lib/core/settings';
 	import { defineMeta } from '@storybook/sveltekit';
 	import StageView from '#lib/engine/stage/StageView.svelte';
 	import { live, PARTITIONS } from '#lib/sims/system';
@@ -17,11 +18,12 @@
 		target: at as [number, number, number]
 	});
 
+	const settings = new Settings();
 	const { Story } = defineMeta({
 		title: 'stage/City signs',
 		component: StageView,
 		args: {
-			build: ({ scene, shaders }) => CityRealm.create({ scene, shaders }),
+			build: ({ scene, shaders }) => CityRealm.create({ scene, shaders, settings }),
 			gameRig: false,
 			whole: true,
 			href: '/hack?state=app:world:stages:explore'
@@ -43,7 +45,7 @@
 	args={{
 		build: ({ scene, shaders }) => {
 			play(15);
-			return CityRealm.create({ scene, shaders });
+			return CityRealm.create({ scene, shaders, settings });
 		},
 		pose: near(rings, [-45, 18, -45])
 	}}
@@ -59,7 +61,7 @@
 			play(4);
 			live.repair();
 			play(3);
-			return CityRealm.create({ scene, shaders });
+			return CityRealm.create({ scene, shaders, settings });
 		},
 		pose: near(rings, [-45, 18, -45])
 	}}
@@ -72,7 +74,7 @@
 		build: ({ scene, shaders }) => {
 			live.skew(0.9);
 			play(20);
-			return CityRealm.create({ scene, shaders });
+			return CityRealm.create({ scene, shaders, settings });
 		},
 		pose: near(cache, [-60, 10, -30])
 	}}
@@ -86,7 +88,7 @@
 			play(12);
 			live.fail('control');
 			play(40);
-			return CityRealm.create({ scene, shaders });
+			return CityRealm.create({ scene, shaders, settings });
 		},
 		pose: near(barge, [0, 150, -1])
 	}}

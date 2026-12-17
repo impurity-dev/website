@@ -12,9 +12,15 @@
 	});
 </script>
 
+<script lang="ts">
+	import { Settings } from '#lib/core/settings';
+	const settings = new Settings();
+</script>
+
 <Story name="Listening" asChild>
 	<div class="relative h-screen w-full bg-hacker-bg">
 		<Comms
+			{settings}
 			commands={{ dispatch: () => {}, ask: () => Promise.resolve(undefined) } as never}
 			onsound={() => {}}
 		/>

@@ -5,7 +5,7 @@
  * grid of its own (`u` across its street, `y` up, `s` along it), so a street, a quay or a ward
  * places it where it wants. Pure: no two alike, from a seed.
  */
-import { rng } from '#lib/engine/shared/rng';
+import { rng, seedOf } from '#lib/engine/shared/rng';
 import { Blocks, Material, type MaterialId } from './town';
 
 /** The fine cube, seen up close (a person is about eight of them tall), and the coarse one. */
@@ -126,7 +126,7 @@ export const styleOf = (random: () => number, storeys: number): Style => {
 export const building = (blocks: Blocks, b: Building, { floor, face }: Ground) => {
 	const rowY = (r: number) => floor + (r + 0.5) * FINE;
 	const { side, style } = b;
-	const random = rng(Math.floor(b.seed * 1e9));
+	const random = rng(seedOf(b));
 	const rows = b.storeys * STOREY_ROWS;
 	const top = floor + rows * FINE;
 	const put = putter(blocks, b.seed, top, floor);
@@ -388,7 +388,7 @@ export const building = (blocks: Blocks, b: Building, { floor, face }: Ground) =
  */
 export const farBuilding = (blocks: Blocks, b: Building, { floor, face }: Ground) => {
 	const { side, style } = b;
-	const random = rng(Math.floor(b.seed * 1e9));
+	const random = rng(seedOf(b));
 	const top = floor + b.storeys * STOREY;
 	const put = putter(blocks, b.seed, top, floor);
 	const cols = Math.floor((b.s1 - b.s0) / COARSE);

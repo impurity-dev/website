@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Settings } from '#lib/core/settings';
 	/**
 	 * One card of the landing page: a link, a button or a card that is only to look at, wearing the
 	 * look all three share. At rest the three are the same neutral colours (only hovering or focusing
@@ -29,6 +30,8 @@
 		art: Snippet;
 		/** What sits between its text and its last line. */
 		children?: Snippet;
+		/** What the visitor asked of the page. */
+		settings: Settings;
 	};
 	let {
 		spec,
@@ -42,7 +45,8 @@
 		chosen,
 		waiting = false,
 		art,
-		children
+		children,
+		settings
 	}: Props = $props();
 
 	let element = $state<HTMLElement>();
@@ -90,7 +94,7 @@
 	{...attributes}
 	{onclick}
 >
-	<HexWave tint={spec.tint} {grid} />
+	<HexWave {settings} tint={spec.tint} {grid} />
 	<div class="art" aria-hidden="true">{@render art()}</div>
 	<span class="tag">{spec.tag}</span>
 	<strong>{spec.title}</strong>

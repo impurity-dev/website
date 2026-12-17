@@ -11,8 +11,18 @@
 	});
 </script>
 
+<script lang="ts">
+	import { Settings } from '#lib/core/settings';
+	const settings = new Settings();
+</script>
+
 <Story name="Shell" asChild>
 	<div class="relative h-screen w-full bg-hacker-bg">
-		<Terminal username="ghost_017" appName="WINSLOW" messages={experience.messages} />
+		<Terminal
+			{settings}
+			username="ghost_017"
+			appName="WINSLOW"
+			messages={experience.messages}
+		/>
 	</div>
 </Story>

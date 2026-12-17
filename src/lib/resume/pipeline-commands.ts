@@ -19,9 +19,7 @@ import {
 	stagesOf,
 	type LabSession
 } from '#lib/sims/viz';
-
-const ok = (args: string[]) => ({ ok: true as const, args });
-const fail = (error: string) => ({ ok: false as const, error });
+import { fail, ok } from '#lib/kit/shell';
 
 const KINDS = ['nodes', 'partitions', 'groups'];
 const SAFEGUARDS = ['idempotency', 'ordering'] as const;

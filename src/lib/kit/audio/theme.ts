@@ -1,3 +1,4 @@
+import { wrap } from '#lib/engine/shared/ease';
 /**
  * The one song of the whole world: a tune and four chords in A, original to this project.
  * Every mood of the visit, the jukebox's tracks included, is an arrangement of it: the same
@@ -25,8 +26,6 @@ export const MOTIF: readonly (number | undefined)[] = [
 	...[3, _, 7, _, _, 6, 5, _],
 	...[4, _, _, _, 1, _, _, _]
 ];
-
-const wrap = (n: number, size: number) => ((n % size) + size) % size;
 
 /** The MIDI note of degree `d` of `mode`, counting from the A at `base`. */
 export const degree = (mode: Mode, d: number, base: number) =>

@@ -130,6 +130,7 @@ import {
 	TrainRun,
 	WRECK
 } from './street';
+import type { Settings } from '#lib/core/settings';
 
 /** The street's own light while calm: the neon and the wash on its lower walls. */
 const CALM: Rgb = [0.25, 0.85, 1];
@@ -191,6 +192,14 @@ const BEAM = 0.5;
 const VOLLEY = 0.07;
 const VOLLEY_MOST = 6;
 const OUT_OF_ARCADE = 31;
+
+/** What the street is made from. */
+type StreetSetProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	/** What the visitor asked of the page. */
+	settings: Settings;
+};
 
 export class StreetSet {
 	/** The ward it lies beside: drawn only while that ward is near. */
@@ -315,8 +324,7 @@ export class StreetSet {
 	private readonly throat: Throat;
 	private shown = true;
 	/** Less motion asked for: its lights hold steady. */
-	private readonly steadyLight = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
-		.matches;
+	private readonly steadyLight: boolean;
 	/** Whether the clocks were last set by a beat of the opening (else by the mood alone). */
 	private paced = false;
 	private readonly line = streetLine();
@@ -327,13 +335,14 @@ export class StreetSet {
 	private readonly cubes: StreetCubes;
 
 	/** Made once its cubes are packed (off the page, in `cubes.ts`). */
-	static create = async ({ scene, shaders }: { scene: SceneContext; shaders: ShaderManager }) =>
-		new StreetSet({ scene, shaders }, await streetCubes());
+	static create = async (parts: StreetSetProps) => new StreetSet(parts, await streetCubes());
 
 	private constructor(
-		{ scene, shaders }: { scene: SceneContext; shaders: ShaderManager },
+		private readonly props: StreetSetProps,
 		cubes: StreetCubes
 	) {
+		const { scene, shaders } = props;
+		this.steadyLight = props.settings.reducedMotion;
 		this.cubes = cubes;
 		this.skin = new LatticeSkin({
 			scene,

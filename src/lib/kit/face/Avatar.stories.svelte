@@ -18,6 +18,11 @@
 	});
 </script>
 
+<script lang="ts">
+	import { Settings } from '#lib/core/settings';
+	const settings = new Settings();
+</script>
+
 <Story name="Vesper" />
 <Story name="Talking" args={{ who: 'orin', talking: true }} />
 <Story name="Unknown" args={{ unknown: true }} />
@@ -28,7 +33,7 @@
 	<div class="grid grid-cols-3 gap-4 p-6">
 		{#each WHO as who (who)}
 			<figure class="w-40 text-center text-hacker-text-dim">
-				<Avatar {who} />
+				<Avatar {settings} {who} />
 				<figcaption>{who}</figcaption>
 			</figure>
 		{/each}

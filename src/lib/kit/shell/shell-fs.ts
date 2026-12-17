@@ -21,6 +21,7 @@ import { getLocation, HUB_ID, locationPath } from '#lib/content/locations';
 import type { Command, Terminal } from './terminal';
 import type { NavigationState } from './commands';
 import { denied, GRANT, NOT_GRANTED, notInSudoers, elevate, type Learnable } from './sudo';
+import { fail, flags, ok } from './result';
 
 /** What the shell can see of, and do to, the running system and the world around it. */
 export type SystemHost = {
@@ -92,15 +93,6 @@ export const SERVICE_PID = 201;
 export const OWN_PID = 7001;
 /** Most lines `grep` prints. */
 const GREP_LIMIT = 24;
-
-const ok = (args: string[]) => ({ ok: true as const, args });
-const fail = (error: string) => ({ ok: false as const, error });
-
-/** Split `-a` style flags from the rest. */
-const flags = (args: string[]) => ({
-	flags: args.filter((a) => a.startsWith('-')).join(''),
-	rest: args.filter((a) => !a.startsWith('-'))
-});
 
 export const createFsCommands = (
 	terminal: Terminal,

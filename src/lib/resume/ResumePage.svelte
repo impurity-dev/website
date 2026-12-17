@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Settings } from '#lib/core/settings';
 	import '@fontsource/jetbrains-mono/400.css';
 	import '@fontsource/jetbrains-mono/700.css';
 	import { resolve } from '$app/paths';
@@ -13,8 +14,11 @@
 
 	let {
 		resume,
-		onenter
+		onenter,
+		settings
 	}: {
+		/** What the visitor asked of the page. */
+		settings: Settings;
 		resume: Resume;
 		/** Choose the live system, handed over by the route: the page does not know the game. */
 		onenter: () => Promise<void>;
@@ -69,7 +73,7 @@
 	style:--strong={palette.strong}
 	style:--green={palette.accent}
 >
-	<HexField tint={palette.accent} colours={ripple} clickColours={ripple} />
+	<HexField {settings} tint={palette.accent} colours={ripple} clickColours={ripple} />
 	<nav>
 		<a class="host" href="#top">{user}@dossier<i>:~$</i></a>
 		<div class="jumps">
@@ -144,9 +148,9 @@
 				{/each}
 			</div>
 			{#if active === 'pipeline'}
-				<PipelineView session={lab.session} />
+				<PipelineView {settings} session={lab.session} />
 			{:else}
-				<PlatformView session={lab.session} />
+				<PlatformView {settings} session={lab.session} />
 			{/if}
 		</section>
 

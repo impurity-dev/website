@@ -65,7 +65,7 @@ by a test; the 74 marked unused anywhere are the ones to delete.
 | reduced-motion `matchMedia` | TypeScript: [director.ts:93](../../src/lib/app/director.ts#L93), [entry.ts:73](../../src/lib/app/world/entry.ts#L73), [arrival.ts:70](../../src/lib/app/screens/chooser/arrival.ts#L70), [departure.ts:38](../../src/lib/app/screens/chooser/departure.ts#L38), [metropolis.ts:1018](../../src/lib/visit/city/realm/metropolis.ts#L1018), [:1248](../../src/lib/visit/city/realm/metropolis.ts#L1248), [arcade-set.ts:106](../../src/lib/visit/arcade/arcade-set.ts#L106), [set.ts:318](../../src/lib/visit/street/set.ts#L318), [safehouse.ts:34](../../src/lib/visit/later/safehouse.ts#L34). Svelte: another 11 (`Comms`, `Breach`, `Dive`, `Face`, `Avatar`, `HexField`, `HexWave`, `PipelineView`, `PlatformView`, `Viewport`) |
 
 Home for each: `engine/shared` for ease and seed (kit and visit may import it), `kit/shell/result.ts` for
-`ok`, `fail`, `flags`, `core` for one `prefersLessMotion()`.
+`ok`, `fail`, `flags`, `core` for one `Settings` (reduced motion), passed in.
 
 ## Per-frame allocation
 

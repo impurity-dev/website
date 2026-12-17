@@ -5,6 +5,7 @@ import {
 	type ShaderUniformDecl
 } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
+import { smoothstep } from '../shared/ease';
 
 /**
  * The world turning: a calm world (flat, still ground; clean light) becomes the angry one
@@ -23,11 +24,6 @@ const REACH = 4000;
 export const TRON: Rgb = [0.1, 0.85, 1];
 /** Our hacks: what we make to stand on inside the angry world, in steady warm white (`OUR_LIGHT` in the palette chunk). */
 export const OURS: Rgb = [1, 0.82, 0.6];
-
-const smoothstep = (a: number, b: number, x: number) => {
-	const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
-	return t * t * (3 - 2 * t);
-};
 
 /** How far the angry world has reached at a point, `front` out from `origin`: 0 calm, 1 turned. */
 export const angerAt = (front: number, origin: readonly number[], x: number, z: number) =>

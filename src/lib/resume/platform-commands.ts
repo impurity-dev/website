@@ -3,9 +3,7 @@ import type { Command, Terminal } from '#lib/kit/shell';
 import { APPS, INVARIANTS, NODE_CPU, SCENARIOS, WORKERS, type Invariant } from '#lib/sims/system';
 import { MACHINES } from '#lib/sims/topology';
 import type { LabSession } from '#lib/sims/viz';
-
-const ok = (args: string[]) => ({ ok: true as const, args });
-const fail = (error: string) => ({ ok: false as const, error });
+import { fail, ok } from '#lib/kit/shell';
 
 const APP_NAMES = APPS.map((a) => a.name);
 const KINDS = ['nodes', 'apps', 'instances'];

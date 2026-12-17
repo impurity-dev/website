@@ -41,6 +41,7 @@ import { partMachines } from './admin/parts';
 import { AtmosphereMachine, whereOf } from './atmosphere';
 import { Ear } from './ear';
 import type { Stage } from './stages';
+import { Settings } from '#lib/core/settings';
 
 export type AppStatus = 'chooser' | 'boot' | 'scan' | 'world';
 
@@ -80,17 +81,14 @@ export type ExperienceParts = {
 	wrist?: WristDeck;
 	/** An identity scan has the screen: all clocks stop. */
 	scanning?: () => boolean;
+	/** What the visitor asked of the page; passed on to everything that needs it. */
+	settings?: Settings;
 };
 
 export { MAX_STEP };
 
 /** Where free play can be left for. */
 const PLAY: readonly Stage[] = ['blackout', 'cinematic'];
-
-/** Whether the visitor asked for less motion. */
-const lessMotion = () =>
-	typeof window !== 'undefined' &&
-	!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * The director: the app's machine (chooser, boot, scan, world), the stages in the world, the
@@ -142,15 +140,20 @@ export class Experience {
 	private count = 0;
 	private readonly watching = new Set<(frame: number) => void>();
 
+	/** What the visitor asked of the page: the one copy, handed to the screens and the world. */
+	readonly settings: Settings;
+
 	constructor({
 		story,
 		blackout,
 		watcher,
 		collection,
 		wrist = new WristDeck(),
-		scanning = () => false
+		scanning = () => false,
+		settings = new Settings()
 	}: ExperienceParts) {
 		this.wrist = wrist;
+		this.settings = settings;
 		[this.story, this.blackout, this.watcher, this.collection, this.scanning] = [
 			story,
 			blackout,
@@ -164,10 +167,10 @@ export class Experience {
 		this.ambushes = new AmbushDirector(this.messages, avatar, {
 			ghost: () => watcher.snapshot().ghost,
 			sheltered: () => watcher.sheltered,
-			reduced: lessMotion
+			settings
 		});
 		// nothing in the opening runs against a clock for someone who asked for less motion
-		story.motion(lessMotion());
+		story.motion(settings.reducedMotion);
 
 		this.stages = new Machine<Stage, ExperienceEvent>({
 			id: 'stages',

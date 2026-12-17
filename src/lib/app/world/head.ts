@@ -9,6 +9,7 @@ import { Gesturer, moved as gestured, type GestureName } from '#lib/engine/camer
 import type { Pose } from '#lib/engine/cameras/director';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { len3, sub3 } from '#lib/engine/voxels/shapes';
+import type { Settings } from '#lib/core/settings';
 
 /** Seconds for the head to come most of the way round to what is being typed. */
 const FACE_LAG = 0.25;
@@ -21,6 +22,18 @@ const GLANCE_STRENGTH = 0.85;
 /** What the head has hold of: a thing, where it is, and how far round the head has come. */
 export type Hold = { what: string; at: Vec3Tuple; amount: number };
 
+/** What the Head needs of the world around it. */
+export type HeadProps = {
+	/** Where a named thing is, in the realm being looked about. */
+	locate: (what: string) => Vec3Tuple | undefined;
+	/** Something was typed about, or the feet set off: the eyes go back to the way ahead. */
+	faceAhead: () => void;
+	/** The viewer is turning the head themselves. */
+	dragging: () => boolean;
+	/** What the visitor asked of the page. */
+	settings: Settings;
+};
+
 export class Head {
 	/** What the prompt is about, and how sure the typing is. */
 	private facing: { what: string; strength: number } | undefined;
@@ -31,21 +44,11 @@ export class Head {
 	private stood: Vec3Tuple | undefined;
 	private readonly gesturer = new Gesturer();
 
-	constructor(
-		private readonly world: {
-			/** Where a named thing is, in the realm being looked about. */
-			locate: (what: string) => Vec3Tuple | undefined;
-			/** Something was typed about, or the feet set off: the eyes go back to the way ahead. */
-			faceAhead: () => void;
-			/** The viewer is turning the head themselves. */
-			dragging: () => boolean;
-			reduced: () => boolean;
-		}
-	) {}
+	constructor(private readonly props: HeadProps) {}
 
 	/** The line at the prompt is about something (or nothing now): turn to it, or let go. */
 	face = ({ what, strength }: { what: string | undefined; strength: number }) => {
-		if (what && what !== this.facing?.what) this.world.faceAhead();
+		if (what && what !== this.facing?.what) this.props.faceAhead();
 		this.facing = what ? { what, strength } : undefined;
 	};
 
@@ -70,14 +73,14 @@ export class Head {
 	pose = (rest: Pose, delta: number, stature: number): Pose => {
 		// setting off somewhere puts the eyes back on the way
 		const moved = this.stood && len3(sub3(rest.position, this.stood)) > SET_OFF;
-		if (moved && !this.world.dragging()) this.world.faceAhead();
+		if (moved && !this.props.dragging()) this.props.faceAhead();
 		if (moved) this.gesturer.release();
 		if (this.glanced && (this.glanced.left -= delta) <= 0) this.glanced = undefined;
 		const wanted =
 			this.facing ?? (this.glanced && { what: this.glanced.what, strength: GLANCE_STRENGTH });
 		this.stood = [...rest.position];
-		const at = wanted && this.world.locate(wanted.what);
-		const k = 1 - Math.exp(-delta / (this.world.reduced() ? 0.05 : FACE_LAG));
+		const at = wanted && this.props.locate(wanted.what);
+		const k = 1 - Math.exp(-delta / (this.props.settings.reducedMotion ? 0.05 : FACE_LAG));
 		if (wanted && at) {
 			const before = this.faced?.what === wanted.what ? this.faced.amount : 0;
 			this.faced = { what: wanted.what, at, amount: before + (wanted.strength - before) * k };
@@ -86,6 +89,10 @@ export class Head {
 			this.faced = amount < 0.01 ? undefined : { ...this.faced, amount };
 		}
 		const turned = this.faced ? towards(rest, this.faced.at, this.faced.amount) : rest;
-		return gestured(turned, this.gesturer.step(delta, this.world.reduced()), stature);
+		return gestured(
+			turned,
+			this.gesturer.step(delta, this.props.settings.reducedMotion),
+			stature
+		);
 	};
 }

@@ -9,6 +9,7 @@
  */
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { GATE, STREET_FEET } from './layout';
+import { clamp01, smooth } from '#lib/engine/shared/ease';
 
 /** How fast the fall settles to (units a second), how fast it gets there, and its drift toward the maw. */
 export const SPEED = { fall: 12, g: 12, drift: 2 } as const;
@@ -54,12 +55,6 @@ export const FRIENDLY = { ahead: 22, below: 12, sink: 9, before: 0.7, after: 0.9
 export const PLUNGE_SECONDS = FALL_START + 3 * LEG_SECONDS;
 
 export type Phase = 'alley' | 'teeter' | 'air' | 'run' | 'hold' | 'jump' | 'free';
-
-const smooth = (k: number) => {
-	const t = Math.min(1, Math.max(0, k));
-	return t * t * (3 - 2 * t);
-};
-const clamp01 = (k: number) => Math.min(1, Math.max(0, k));
 
 /** How far the feet have fallen `t` seconds after leaving rest. */
 const fallen = (t: number) => {

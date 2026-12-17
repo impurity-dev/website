@@ -62,15 +62,11 @@ import { eraAt } from './era';
 import { Overlays, WAY, type MarkerListener, type VisorListener } from './overlays';
 import { Traveller, type CoverListener } from './traveller';
 import { Walker, type Stance, type StanceInput, type Stand } from './walker';
+import { withDefaults, type Resolved } from '#lib/core/props';
 
 export type { CoverListener } from './traveller';
 export type { MarkerListener, Visor, VisorListener } from './overlays';
 export type { Stance, Stand } from './walker';
-
-/** Whether the visitor has asked for less motion. */
-const prefersLessMotion = () =>
-	typeof window !== 'undefined' &&
-	!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** Seconds after landing for pointer-parallax to fade back in. */
 const PARALLAX_EASE_IN = 0.8;
@@ -115,10 +111,27 @@ type CameraInput = StanceInput;
  * the opening (`Walker`), the arrival's build (`Builder`), trips between realms (`Traveller`),
  * the eye and the drones (`Hunt`), and what is laid over the world for the page (`Overlays`).
  */
+export type EntryControllerProps = ControllerProps & {
+	onCover?: CoverListener;
+	onIntro?: IntroListener;
+	onMarkers?: MarkerListener;
+	onVisor?: VisorListener;
+	onWrist?: WristListener;
+	/** What the Watcher is doing right now. */
+	watch?: () => WatcherSnapshot | undefined;
+};
+
+const DEFAULTS = {
+	onCover: (() => {}) as CoverListener,
+	onIntro: (() => {}) as IntroListener,
+	onMarkers: (() => {}) as MarkerListener,
+	onVisor: (() => {}) as VisorListener,
+	onWrist: (() => {}) as WristListener,
+	watch: (): WatcherSnapshot | undefined => undefined
+} satisfies Partial<EntryControllerProps>;
+
 export class EntryController extends Controller {
-	private readonly onCover: CoverListener;
-	private readonly onIntro: IntroListener;
-	private readonly watch: () => WatcherSnapshot | undefined;
+	private readonly props: Resolved<EntryControllerProps, typeof DEFAULTS>;
 	private readonly overlays: Overlays;
 	private readonly builder = new Builder();
 	private hub: CityRealm | undefined;
@@ -133,7 +146,6 @@ export class EntryController extends Controller {
 	readonly perf: FramePerf;
 	private hunt: Hunt | undefined;
 	private body: ViewBody | undefined;
-	private readonly onWrist: WristListener;
 	/** Held up, asked for before the world was built. */
 	private reading = false;
 	/** Shots asked for this frame: more than one is a sweep. */
@@ -176,7 +188,7 @@ export class EntryController extends Controller {
 					: this.current?.locate?.(what),
 		faceAhead: () => this.camera?.faceAhead(),
 		dragging: () => !!this.camera?.dragging,
-		reduced: prefersLessMotion
+		settings: this.settings
 	});
 
 	private readonly walker = new Walker({
@@ -184,7 +196,7 @@ export class EntryController extends Controller {
 		rig: () => this.current!.rig(this.rigTime),
 		step: () => this.events.emit('city.step', {}),
 		home: () => (this.rigTime = 0),
-		reduced: prefersLessMotion,
+		settings: this.settings,
 		// up the wrecked car: where its floor is now, as it comes down and slides back
 		onCar: (at) => {
 			const train = this.street?.train;
@@ -197,9 +209,9 @@ export class EntryController extends Controller {
 			this.events.emit('city.moved', { move, seconds, way });
 		},
 		// looking down at your hands: they come up and turn over
-		hands: () => void (prefersLessMotion() || this.armAct('wake')),
+		hands: () => void (this.settings.reducedMotion || this.armAct('wake')),
 		// down hard from a move: a shudder
-		land: () => void (prefersLessMotion() || this.head.gesture('shake')),
+		land: () => void (this.settings.reducedMotion || this.head.gesture('shake')),
 		// the falling car's roof, landed on: it gives way, and the car begins to slide back
 		gives: () => this.street?.board()
 	});
@@ -232,27 +244,14 @@ export class EntryController extends Controller {
 		}
 	});
 
-	constructor(
-		props: ControllerProps & {
-			onCover?: CoverListener;
-			onIntro?: IntroListener;
-			onMarkers?: MarkerListener;
-			onVisor?: VisorListener;
-			onWrist?: WristListener;
-			/** What the Watcher is doing right now. */
-			watch?: () => WatcherSnapshot | undefined;
-		}
-	) {
+	constructor(props: EntryControllerProps) {
 		super(props);
+		this.props = withDefaults(props, DEFAULTS);
 		this.perf = new FramePerf(liteTiming(props.scene.surface.engine));
 		this.disposable.add(this.perf);
-		this.onCover = props.onCover ?? (() => {});
-		this.onIntro = props.onIntro ?? (() => {});
-		this.onWrist = props.onWrist ?? (() => {});
-		this.watch = props.watch ?? (() => undefined);
 		this.overlays = new Overlays(this.events, {
-			markers: props.onMarkers ?? (() => {}),
-			visor: props.onVisor ?? (() => {})
+			markers: this.props.onMarkers,
+			visor: this.props.onVisor
 		});
 		this.mode.start();
 	}
@@ -276,16 +275,22 @@ export class EntryController extends Controller {
 		// Each realm is built in one go, so let the page paint between them: the identity scan
 		// is animating over this and must not freeze.
 		// the street you arrive in stands in the city's world: made here, handed to the city
-		const street = await StreetSet.create({ scene, shaders });
+		const street = await StreetSet.create({ scene, shaders, settings: this.settings });
 		this.street = street;
 		street.husks(this.husked);
 		const arcade = new ArcadeSet({
 			scene,
 			shaders,
 			frame: arcadeFrame,
+			settings: this.settings,
 			onLap: (lap) => this.events.emit('arcade.lapped', lap)
 		});
-		const hub = await CityRealm.create({ scene, shaders, districts: [street, arcade] });
+		const hub = await CityRealm.create({
+			scene,
+			shaders,
+			districts: [street, arcade],
+			settings: this.settings
+		});
 		const fought =
 			(place: string) => (r: { won: boolean; signal: number; landmarks: number }) =>
 				this.events.emit('place.fought', { place, ...r });
@@ -296,7 +301,7 @@ export class EntryController extends Controller {
 			() => createProjectsRealm(scene, shaders, undefined, fought('projects')),
 			() => createSkillsRealm(scene, shaders, undefined, fought('skills')),
 			() => createContactRealm(scene, shaders, undefined, fought('contact')),
-			() => createSafehouseRealm(scene, shaders)
+			() => createSafehouseRealm(scene, shaders, this.settings)
 		];
 		for (const build of builds) {
 			const realm = build();
@@ -337,8 +342,8 @@ export class EntryController extends Controller {
 					this.rigTime = 0;
 					this.camera!.resetOrbit();
 				},
-				cover: this.onCover,
-				reduced: prefersLessMotion
+				cover: this.props.onCover,
+				settings: this.settings
 			},
 			this.events
 		);
@@ -432,7 +437,7 @@ export class EntryController extends Controller {
 	 * everything rises out of it, bottom up (`engine/effects/build.ts`).
 	 */
 	materialise = () => {
-		if (prefersLessMotion() || !this.hub || !this.camera) return;
+		if (this.settings.reducedMotion || !this.hub || !this.camera) return;
 		// round the feet, which are a person's height under the eyes
 		const [x, y, z] = this.camera.pose().position;
 		this.builder.begin(this.current, [x, y - (this.current?.stature ?? 0) - 1, z]);
@@ -440,7 +445,7 @@ export class EntryController extends Controller {
 
 	/** The way into the world: through the voxel tunnel, and the world built at its end. */
 	warpIn = () => {
-		if (prefersLessMotion() || !this.hub || !this.current) return;
+		if (this.settings.reducedMotion || !this.hub || !this.current) return;
 		this.traveller?.warpIn(this.current);
 	};
 
@@ -483,7 +488,7 @@ export class EntryController extends Controller {
 	};
 
 	/** How fast the world should run (1: as the clock on the wall; under reduced motion, always). */
-	paced = (rate: number) => (this.pace.want = prefersLessMotion() ? 1 : rate);
+	paced = (rate: number) => (this.pace.want = this.settings.reducedMotion ? 1 : rate);
 
 	/** Look at a ward of the city from where you stand, or (with nothing) at where you are. */
 	cityView = (ward: string | undefined) => this.hub?.view(ward as never);
@@ -569,7 +574,7 @@ export class EntryController extends Controller {
 			this.handle(delta);
 			return;
 		}
-		const snapshot = this.watch();
+		const snapshot = this.props.watch();
 		// the less signal left, the more the picture tears
 		if (snapshot) this.street?.strain(lostOf(snapshot.integrity));
 		// time drags while it has you in its sight
@@ -580,7 +585,7 @@ export class EntryController extends Controller {
 			const walked = this.walker.guide(this.mode.send, delta, snapshot?.phase === 'locked');
 			// under a roof (the arcade) the head may be turned by hand while standing
 			// leaning into a run's turns (never under less motion)
-			this.camera.setRoll(walked && !prefersLessMotion() ? this.walker.lean : 0);
+			this.camera.setRoll(walked && !this.settings.reducedMotion ? this.walker.lean : 0);
 			if (walked)
 				this.camera.setPose(
 					this.headed(this.lookingBack(walked, wall), wall),
@@ -599,7 +604,7 @@ export class EntryController extends Controller {
 			// at a run the lens widens, and kicks wider through the air (never under less motion)
 			const base = this.current.fov ?? BASE_FOV;
 			const want =
-				this.walker.standing && !prefersLessMotion()
+				this.walker.standing && !this.settings.reducedMotion
 					? fovFor(base, this.walker.rush)
 					: base;
 			this.lens = this.lens === undefined ? want : easeFov(this.lens, want, wall);
@@ -613,7 +618,7 @@ export class EntryController extends Controller {
 		const world = this.current;
 		this.perf.time('world', () => world.update(held ? delta * INTERCEPT.worldRate : delta));
 		this.rendering?.setSky(!this.current.noSky?.());
-		if (this.rendering?.setCalm(this.current.calm?.() ?? 0, delta, prefersLessMotion()))
+		if (this.rendering?.setCalm(this.current.calm?.() ?? 0, delta, this.settings.reducedMotion))
 			this.events.emit('world.lightning', {});
 		this.hearTrains();
 		this.hearGround();
@@ -671,7 +676,7 @@ export class EntryController extends Controller {
 			walked: this.walker.walked + avatar.walked,
 			yaw,
 			pitch,
-			still: prefersLessMotion(),
+			still: this.settings.reducedMotion,
 			hidden: !!this.arrival || !!this.jump || !!this.traveller?.emerging
 		});
 		this.firing = 0;
@@ -684,7 +689,7 @@ export class EntryController extends Controller {
 		if (at === this.deckAt && power === this.deckPower) return;
 		this.deckAt = at;
 		this.deckPower = power;
-		this.onWrist(at, power);
+		this.props.onWrist(at, power);
 	};
 
 	/** One frame of the way into the world, if on it: its tunnel round the head. */
@@ -700,13 +705,13 @@ export class EntryController extends Controller {
 	private lookingBack = (rest: Pose, wall: number) => {
 		const back = this.back;
 		if (back.t !== undefined) back.t += wall;
-		const want = back.t === undefined || prefersLessMotion() ? 0 : glanceAt(back.t);
+		const want = back.t === undefined || this.settings.reducedMotion ? 0 : glanceAt(back.t);
 		if (want === undefined) back.t = undefined;
 		// one pouncing on you: the head is held round on it until it is over; else one of the
 		// chase's moments, while no move holds the eyes
-		const pouncer = prefersLessMotion() ? undefined : this.street?.pouncer();
+		const pouncer = this.settings.reducedMotion ? undefined : this.street?.pouncer();
 		const moment =
-			pouncer || prefersLessMotion() || this.walker.rush.move
+			pouncer || this.settings.reducedMotion || this.walker.rush.move
 				? undefined
 				: this.street?.sight()?.at;
 		const wanted = pouncer ? POUNCE_HELD : moment ? MOMENT_HELD : (want ?? 0);
@@ -787,7 +792,7 @@ export class EntryController extends Controller {
 	playIntro = ({ reduced = false, onEnd = () => {} } = {}) => {
 		if (!this.hub || !this.camera || !this.current) return;
 		this.traveller?.unqueue();
-		this.onCover(0, [0, 0, 0]);
+		this.props.onCover(0, [0, 0, 0]);
 		if (this.current !== this.hub) {
 			this.show(this.hub);
 			this.events.emit('world.arrived', { to: this.hub.id });
@@ -806,13 +811,13 @@ export class EntryController extends Controller {
 		if (!realm || !this.camera || !this.current) return;
 		if (this.arrival) {
 			this.hub!.cinematic();
-			this.onIntro(undefined);
+			this.props.onIntro(undefined);
 		}
 		this.traveller?.abort(this.camera.pose());
 		this.mode.stop();
 		this.walker.reset();
 		this.mode.start();
-		this.onCover(0, [0, 0, 0]);
+		this.props.onCover(0, [0, 0, 0]);
 		for (const each of this.realms.values()) each.chaos?.(0, [0, 0, 0], 0);
 		this.show(realm);
 		this.beat(undefined);
@@ -848,7 +853,7 @@ export class EntryController extends Controller {
 			view: this.view(this.hub!.fov ?? BASE_FOV)
 		});
 		if (frame.done) this.endArrival();
-		else this.onIntro({ veil: frame.veil, caption: frame.caption });
+		else this.props.onIntro({ veil: frame.veil, caption: frame.caption });
 	};
 
 	private endArrival = () => {
@@ -858,7 +863,7 @@ export class EntryController extends Controller {
 		this.rigTime = 0;
 		this.camera!.resetOrbit();
 		this.camera!.setPose(this.hub!.rig(0), 0);
-		this.onIntro(undefined);
+		this.props.onIntro(undefined);
 		onEnd();
 	};
 
@@ -905,8 +910,8 @@ export class EntryController extends Controller {
 	};
 
 	onExit = async () => {
-		this.onCover(0, [0, 0, 0]);
-		this.onWrist(undefined, 'off');
+		this.props.onCover(0, [0, 0, 0]);
+		this.props.onWrist(undefined, 'off');
 		this.disposable.dispose();
 		this.realms.clear();
 		this.camera = undefined;

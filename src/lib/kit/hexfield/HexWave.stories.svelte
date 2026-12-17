@@ -10,9 +10,14 @@
 	});
 </script>
 
+<script lang="ts">
+	import { Settings } from '#lib/core/settings';
+	const settings = new Settings();
+</script>
+
 <Story name="Green" asChild>
-	<div class="relative h-screen w-full bg-hacker-bg"><HexWave tint="#4af2a1" /></div>
+	<div class="relative h-screen w-full bg-hacker-bg"><HexWave {settings} tint="#4af2a1" /></div>
 </Story>
 <Story name="Red" asChild>
-	<div class="relative h-screen w-full bg-hacker-bg"><HexWave tint="#ff2a3c" /></div>
+	<div class="relative h-screen w-full bg-hacker-bg"><HexWave {settings} tint="#ff2a3c" /></div>
 </Story>

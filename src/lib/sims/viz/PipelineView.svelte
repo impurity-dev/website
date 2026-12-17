@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Settings } from '#lib/core/settings';
 	import './sim.css';
 	import { INVARIANTS, SCENARIOS, Signs, type Invariant } from '#lib/sims/system';
 	import { LINKS, MACHINES, SERVICES } from '#lib/sims/topology';
@@ -18,7 +19,7 @@
 	import { sparkline } from './chart';
 	import type { LabSession } from './session';
 
-	let { session }: { session: LabSession } = $props();
+	let { session, settings }: { session: LabSession; settings: Settings } = $props();
 
 	/** Longest step in one frame, so a hidden tab does not fast-forward on return. */
 	const MAX_FRAME = 100;
@@ -223,7 +224,7 @@
 		let last: number | undefined;
 		let onScreen = true;
 		// it starts still for anyone who asks for less motion; the play button is theirs
-		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) session.paused = true;
+		if (settings.reducedMotion) session.paused = true;
 
 		const tick = (now: number) => {
 			const dt = last === undefined ? 0 : Math.min(MAX_FRAME, now - last);

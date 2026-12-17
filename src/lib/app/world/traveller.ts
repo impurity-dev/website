@@ -26,6 +26,7 @@ import { NO_WORMHOLE, Wormhole } from '#lib/engine/scene/wormhole';
 import type { ShaderManager } from '#lib/engine/shaders/manager';
 import type { Events } from '../messages';
 import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { Settings } from '#lib/core/settings';
 
 /** The longest step the way in takes in one frame, so a hitch never skips the tunnel. */
 const MAX_STEP = 0.1;
@@ -61,7 +62,8 @@ export type TravelHost = {
 	setOff: () => void;
 	land: () => void;
 	cover: CoverListener;
-	reduced: () => boolean;
+	/** What the visitor asked of the page. */
+	settings: Settings;
 };
 
 export class Traveller {
@@ -170,7 +172,7 @@ export class Traveller {
 			lens: { from: from.fov ?? BASE_FOV, to: to.fov ?? BASE_FOV },
 			color: getLocation(to.id)?.accent ?? to.theme.accent,
 			// between realms that can come undone, a door is walked through
-			portal: !!from.chaos && !!to.chaos && !this.host.reduced(),
+			portal: !!from.chaos && !!to.chaos && !this.host.settings.reducedMotion,
 			direction: from === this.host.hub() ? 'in' : 'out'
 		};
 		this.host.setOff();

@@ -31,10 +31,15 @@ const shaders = { get: () => ({ vertex: '', fragment: '' }) } as unknown as Shad
 import { PACK } from './pack';
 import { SPECTACLES } from './spectacle';
 import { standAt } from './stands';
+import { Settings } from '#lib/core/settings';
 
 // the street's cubes are built once and shared: that cost is not a test's
 beforeAll(async () => {
-	await StreetSet.create({ scene: createFakeScene() as never, shaders });
+	await StreetSet.create({
+		scene: createFakeScene() as never,
+		shaders,
+		settings: new Settings()
+	});
 });
 
 describe('the street as it is drawn', () => {
@@ -44,7 +49,8 @@ describe('the street as it is drawn', () => {
 		async () => {
 			const street: District = await StreetSet.create({
 				scene: createFakeScene() as never,
-				shaders
+				shaders,
+				settings: new Settings()
 			});
 			expect(street.ward).toBe('harbour');
 			// the street, the way in to it by rail, the people on your train, the cars below it,
@@ -59,7 +65,11 @@ describe('the street as it is drawn', () => {
 	);
 
 	it('plays no spectacle over a fight, and plays on once it is over', async () => {
-		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+		const street = await StreetSet.create({
+			scene: createFakeScene() as never,
+			shaders,
+			settings: new Settings()
+		});
 		const first = SPECTACLES.find((x) => x.leg === 'chase4')!;
 		street.beat(first.leg);
 		street.spectate(0);
@@ -73,7 +83,11 @@ describe('the street as it is drawn', () => {
 	});
 
 	it('runs its train by its own clock', async () => {
-		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+		const street = await StreetSet.create({
+			scene: createFakeScene() as never,
+			shaders,
+			settings: new Settings()
+		});
 		const train = () =>
 			vi
 				.mocked(setShaderFloat)
@@ -86,7 +100,11 @@ describe('the street as it is drawn', () => {
 	});
 
 	it('lights its signs as the build reaches them, red as far as the change has', async () => {
-		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+		const street = await StreetSet.create({
+			scene: createFakeScene() as never,
+			shaders,
+			settings: new Settings()
+		});
 		const calm = new Turn([0, 0, 0]);
 		calm.set('calm');
 		const all = street.signs(calm, undefined);
@@ -107,7 +125,11 @@ describe('the street as it is drawn', () => {
 
 describe('the way in, as it is drawn', () => {
 	it('stages the city and thins the air while you ride in the open, and not in the tunnel', async () => {
-		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+		const street = await StreetSet.create({
+			scene: createFakeScene() as never,
+			shaders,
+			settings: new Settings()
+		});
 		expect(street.staging()).toBeUndefined();
 		expect(street.air()).toBeUndefined();
 		expect(street.banks()).toBeUndefined();
@@ -139,7 +161,11 @@ describe('the street coming alive, as it is drawn', () => {
 			.at(-1)?.[2] as number[];
 
 	it('sleeps until the eye has seen you, then wakes at its own pace', async () => {
-		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+		const street = await StreetSet.create({
+			scene: createFakeScene() as never,
+			shaders,
+			settings: new Settings()
+		});
 		street.mood('calm');
 		street.beat('notice');
 		street.update(1);
@@ -159,7 +185,11 @@ describe('the street coming alive, as it is drawn', () => {
 	});
 
 	it('lets each stretch fall as you leave it, and the shutter give way at the cliff', async () => {
-		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+		const street = await StreetSet.create({
+			scene: createFakeScene() as never,
+			shaders,
+			settings: new Settings()
+		});
 		street.mood('angry');
 		for (const leg of LEGS) {
 			street.beat(leg.id);
@@ -180,7 +210,11 @@ describe('the street coming alive, as it is drawn', () => {
 	});
 
 	it('built late, finds it all as far on as it should be', async () => {
-		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+		const street = await StreetSet.create({
+			scene: createFakeScene() as never,
+			shaders,
+			settings: new Settings()
+		});
 		street.mood('angry');
 		street.beat('chase3');
 		street.update(0.1);
@@ -190,7 +224,11 @@ describe('the street coming alive, as it is drawn', () => {
 	});
 
 	it('lets the arches give way under the train in leg 4, and its front car come down', async () => {
-		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+		const street = await StreetSet.create({
+			scene: createFakeScene() as never,
+			shaders,
+			settings: new Settings()
+		});
 		street.mood('angry');
 		street.beat('chase3');
 		street.update(0.5);
@@ -211,7 +249,11 @@ describe('the street coming alive, as it is drawn', () => {
 	});
 
 	it('sends those who were people after you, and they have you when you are caught', async () => {
-		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+		const street = await StreetSet.create({
+			scene: createFakeScene() as never,
+			shaders,
+			settings: new Settings()
+		});
 		street.mood('angry');
 		const eye = standAt('out').position;
 		street.seenFrom(eye);
@@ -231,7 +273,11 @@ describe('the street coming alive, as it is drawn', () => {
 	});
 
 	it('throws the street at you in the fall, as each attack goes, and opens the portal under you', async () => {
-		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+		const street = await StreetSet.create({
+			scene: createFakeScene() as never,
+			shaders,
+			settings: new Settings()
+		});
 		street.mood('angry');
 		street.beat('cliff');
 		street.beat('fall');
@@ -268,7 +314,11 @@ describe('the street coming alive, as it is drawn', () => {
 	});
 
 	it('has gone once the opening is over in an angry world, and stands again for a new visit', async () => {
-		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+		const street = await StreetSet.create({
+			scene: createFakeScene() as never,
+			shaders,
+			settings: new Settings()
+		});
 		street.mood('turning');
 		street.beat('seen');
 		street.beat(undefined);
@@ -284,14 +334,22 @@ describe('the street coming alive, as it is drawn', () => {
 	});
 
 	it('keeps the city’s sea from under it while it is drawn, and only then', async () => {
-		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+		const street = await StreetSet.create({
+			scene: createFakeScene() as never,
+			shaders,
+			settings: new Settings()
+		});
 		expect(street.hole()).toBeDefined();
 		street.setActive(false);
 		expect(street.hole()).toBeUndefined();
 	});
 
 	it('takes down a sign hung in a stretch that has fallen, and keeps the ones on the walls', async () => {
-		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+		const street = await StreetSet.create({
+			scene: createFakeScene() as never,
+			shaders,
+			settings: new Settings()
+		});
 		const calm = new Turn([0, 0, 0]);
 		street.mood('angry');
 		street.beat('seen');
@@ -314,7 +372,11 @@ describe('the street coming alive, as it is drawn', () => {
 
 describe('the crowd, as it is drawn', () => {
 	it('keeps its people to turn on you, and is empty once the opening is over', async () => {
-		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+		const street = await StreetSet.create({
+			scene: createFakeScene() as never,
+			shaders,
+			settings: new Settings()
+		});
 		const drawn = () => {
 			const call = vi
 				.mocked(setThinInstances)
@@ -344,7 +406,11 @@ describe('riding in through the tunnel', () => {
 		'goes dark, the lamps flashing by, and is lit again once out at the platform',
 		{ tags: ['integration'] },
 		async () => {
-			const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+			const street = await StreetSet.create({
+				scene: createFakeScene() as never,
+				shaders,
+				settings: new Settings()
+			});
 			const light = () =>
 				vi
 					.mocked(setShaderFloat)
@@ -368,7 +434,11 @@ describe('the signs from the train', () => {
 		'shows the screen over your door while you ride, and the street only once you are over it',
 		{ tags: ['integration'] },
 		async () => {
-			const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+			const street = await StreetSet.create({
+				scene: createFakeScene() as never,
+				shaders,
+				settings: new Settings()
+			});
 			const calm = new Turn([0, 0, 0]);
 			calm.set('calm');
 			street.beat('ride');

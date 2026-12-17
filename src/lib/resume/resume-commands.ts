@@ -9,6 +9,7 @@ import type { NavigationState } from '#lib/kit/shell';
 import type { Command, Terminal } from '#lib/kit/shell';
 import { findTheme, THEMES, type TerminalTheme } from '#lib/kit/shell';
 import { createLabCommands, type Lab } from './lab';
+import { ok } from '#lib/kit/shell';
 
 export type ResumeHost = {
 	show: (dir: string, file?: string) => void;
@@ -31,8 +32,6 @@ export const WELCOME = [
 	'this page is a file system: ls, cd experience, cat */highlights.log, grep kafka /',
 	"two live systems to break: scenario region-partition, kill broker-e1, status, trace. 'help' for all."
 ];
-
-const ok = (args: string[]) => ({ ok: true as const, args });
 
 /** Exploring commands that mean the same on a page as in the world. */
 const SHARED = [

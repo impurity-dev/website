@@ -6,6 +6,7 @@ import { scanRequest } from '#lib/kit/identity';
 import { story } from '#lib/visit/story';
 import { watcher } from '#lib/kit/watcher';
 import { wrist } from '#lib/kit/wrist';
+import { Settings } from '#lib/core/settings';
 import { Experience } from './director';
 
 export const experience = new Experience({
@@ -14,5 +15,6 @@ export const experience = new Experience({
 	watcher,
 	collection,
 	wrist,
-	scanning: () => !!get(scanRequest)
+	scanning: () => !!get(scanRequest),
+	settings: new Settings()
 });

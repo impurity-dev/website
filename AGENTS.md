@@ -114,6 +114,11 @@ flowchart LR
   them are classes, never a function returning an object of functions.
 - Change things over the buses (commands to one handler, events to any), not by calling rule
   objects. Only the director starts or stops a stage.
+- What the visitor asked of the page (reduced motion) is `core/settings.ts` `Settings`, made once
+  at the root and passed in; nothing reads `matchMedia` itself.
+- A class's constructor takes one `private readonly props: ClassProps` (the type named for the
+  class); anything service-like (settings, storage) is a member of an object passed in, never a
+  `() => T` closure prop (plan 07 converts the rest).
 - Rules are pure and seeded; screens and 3D read them.
 - Rendering is `@babylonjs/lite`, **not** `@babylonjs/core`. WGSL only.
 - `/resume` must work without JavaScript and never load the game.

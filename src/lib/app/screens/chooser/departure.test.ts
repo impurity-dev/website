@@ -3,6 +3,7 @@ import { get } from 'svelte/store';
 import type { CardName } from './cards';
 import { Departure, LEAVE_MS } from './departure';
 import { DissolvePlan, type Box } from './dissolve';
+import { Settings } from '#lib/core/settings';
 
 const box = (left: number): Box => ({
 	left,
@@ -26,7 +27,7 @@ describe('leaving the landing page', () => {
 	afterEach(() => vi.useRealTimers());
 
 	it('rests until a card is chosen, then runs the sequence and does what was chosen after it', () => {
-		const departure = new Departure(() => false);
+		const departure = new Departure({ settings: new Settings({ matches: () => false }) });
 		expect(get(departure)).toEqual({ leaving: false, chosen: undefined, plan: undefined });
 		const go = vi.fn();
 		const made = plan();
@@ -39,7 +40,7 @@ describe('leaving the landing page', () => {
 	});
 
 	it('leaves only once: a second choice while leaving is ignored', () => {
-		const departure = new Departure(() => false);
+		const departure = new Departure({ settings: new Settings({ matches: () => false }) });
 		const [first, second, prepare] = [vi.fn(), vi.fn(), vi.fn(plan)];
 		departure.begin('plain', plan, first);
 		departure.begin('hack', prepare, second);
@@ -51,7 +52,7 @@ describe('leaving the landing page', () => {
 	});
 
 	it('under reduced motion does it at once, with no sequence', () => {
-		const departure = new Departure(() => true);
+		const departure = new Departure({ settings: new Settings({ matches: () => true }) });
 		const [go, prepare] = [vi.fn(), vi.fn(plan)];
 		departure.begin('hack', prepare, go);
 		expect(go).toHaveBeenCalledTimes(1);
@@ -60,7 +61,7 @@ describe('leaving the landing page', () => {
 	});
 
 	it('does not do what was chosen if the page is gone first', () => {
-		const departure = new Departure(() => false);
+		const departure = new Departure({ settings: new Settings({ matches: () => false }) });
 		const go = vi.fn();
 		departure.begin('plain', plan, go);
 		departure.dispose();

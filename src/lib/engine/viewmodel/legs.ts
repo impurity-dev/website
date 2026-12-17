@@ -15,6 +15,7 @@ import { Machine, type StateDef } from '#lib/core/machine';
 import type { Vec3Tuple } from '../shared/math';
 import { SHIN, THIGH, type Side } from './model';
 import { ARM_VOXEL, onArm, type ArmPose } from './pose';
+import { clamp01, smooth } from '../shared/ease';
 
 export const LEG_MOVES = ['vault', 'leap', 'drop', 'slide', 'climb', 'swing', 'fall'] as const;
 export type LegMoveName = (typeof LEG_MOVES)[number];
@@ -118,11 +119,6 @@ const blendStance = (a: Stance, b: Stance, t: number): Stance => ({
 	top: a.top || b.top ? unit(mix(topOf(a), topOf(b), t)) : undefined
 });
 
-const clamp01 = (u: number) => Math.min(1, Math.max(0, u));
-const smooth = (u: number) => {
-	const k = clamp01(u);
-	return k * k * (3 - 2 * k);
-};
 /** Up by `rise`, held, and down from `fall` (shares of the move). */
 const held = (u: number, rise: number, fall: number) =>
 	Math.min(smooth(u / rise), 1 - smooth((u - fall) / (1 - fall)));

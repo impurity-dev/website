@@ -27,6 +27,7 @@ const INK = '#07060c';
 const WHITE = '#f3f1ee';
 const GOLD = '#d9b45a';
 
+/** A stateless sine hash of one number, not a seeded sequence: `rng` cannot stand in for it. */
 const hash = (n: number) => Math.abs(Math.sin(n * 127.1) * 43758.5453) % 1;
 const inside = (cx: number, cy: number, rx: number, ry: number, x: number, y: number) =>
 	((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;

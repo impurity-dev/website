@@ -14,8 +14,13 @@
 	});
 </script>
 
+<script lang="ts">
+	import { Settings } from '#lib/core/settings';
+	const settings = new Settings();
+</script>
+
 <Story name="The whole world" asChild>
 	<div class="relative h-screen w-full">
-		<Viewport messages={experience.messages} />
+		<Viewport {settings} messages={experience.messages} />
 	</div>
 </Story>

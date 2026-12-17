@@ -35,6 +35,7 @@
 	import { watcher } from '#lib/kit/watcher';
 	import type { WatcherEvent } from '#lib/kit/watcher';
 	import { getLocation, HUB_ID, locationPath, toHex } from '#lib/content/locations';
+	import type { Settings } from '#lib/core/settings';
 	type Props = {
 		username: string;
 		appName: string;
@@ -42,8 +43,10 @@
 		/** A burned alias has been replaced. */
 		onidentity?: (alias: string) => void;
 		onresume?: () => void;
+		/** What the visitor asked of the page. */
+		settings: Settings;
 	};
-	let { username, appName, messages, onidentity, onresume }: Props = $props();
+	let { username, appName, messages, onidentity, onresume, settings }: Props = $props();
 	const { events, commands: dispatcher } = $derived(messages);
 	let lines = $state<Line[]>([]);
 	let input = $state('');
@@ -384,7 +387,7 @@
 			if (watcher.snapshot().encounter || watcher.snapshot().traced) return false;
 			input = '';
 			run(command);
-			if (window.matchMedia('(pointer: fine)').matches) requestAnimationFrame(focusInput);
+			if (settings.finePointer) requestAnimationFrame(focusInput);
 		})
 	);
 
@@ -424,7 +427,7 @@
 			input = '';
 			run(`cd ${locationPath(to)}`);
 			// a touch screen would throw up its keyboard
-			if (window.matchMedia('(pointer: fine)').matches) requestAnimationFrame(focusInput);
+			if (settings.finePointer) requestAnimationFrame(focusInput);
 		})
 	);
 

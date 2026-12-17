@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Settings } from '#lib/core/settings';
 	import { BUTLER } from '#lib/kit/butler';
 	import { ButlerIcon } from '#lib/kit/butler/ui';
 	import { untrack, type Snippet } from 'svelte';
@@ -21,6 +22,8 @@
 		at?: Stage;
 		/** The stage the break-in has got to. */
 		onstage?: (stage: Stage) => void;
+		/** What the visitor asked of the page. */
+		settings: Settings;
 	};
 	let {
 		appName,
@@ -30,7 +33,8 @@
 		onkey,
 		onprint,
 		at = 'cold',
-		onstage
+		onstage,
+		settings
 	}: Props = $props();
 
 	// where it begins is fixed once it has: another jump makes it anew
@@ -54,7 +58,7 @@
 
 	/** The screen types what the rig says, and what it runs for you, a key at a time. */
 	const typer = new Typewriter();
-	const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const reduced = () => settings.reducedMotion;
 
 	/** `byHand`: the visitor typed the command themselves, so its echo is already done. */
 	const refresh = (byHand = false) => {
@@ -65,7 +69,7 @@
 		input = '';
 		way.type(line);
 		refresh(byHand);
-		if (window.matchMedia('(pointer: fine)').matches) field?.focus();
+		if (settings.finePointer) field?.focus();
 	};
 
 	// begun part way: what has been said already is typed out
@@ -122,7 +126,7 @@
 				way.boot();
 				// the boot has been shown: what the first stage says follows it
 				refresh();
-				if (window.matchMedia('(pointer: fine)').matches) field?.focus();
+				if (settings.finePointer) field?.focus();
 			},
 			reduced() ? 60 : 380
 		);
