@@ -23,6 +23,8 @@ export class Workload {
 	writes = 0.3;
 	/** Share of writes marked as malformed for the consumers. */
 	poison = 0;
+	/** Share of reads that all go to one key (0 for the usual spread): a hot key. */
+	skew = 0;
 	private n = 0;
 	private tag = 0;
 	/** The versions of a profile the clients last saw. */
@@ -63,13 +65,15 @@ export class Workload {
 		if (this.random() >= this.writes) {
 			const r = this.random();
 			const key =
-				r < 0.5
-					? this.pick(HOT)
-					: r < 0.7
-						? this.pick(CARTS)
-						: r < 0.85
-							? this.pick(PROFILES)
-							: this.pick(STATUSES);
+				this.skew > 0 && this.random() < this.skew
+					? 'count:hot'
+					: r < 0.5
+						? this.pick(HOT)
+						: r < 0.7
+							? this.pick(CARTS)
+							: r < 0.85
+								? this.pick(PROFILES)
+								: this.pick(STATUSES);
 			return { id: `r${this.n++}`, client, priority, op: { kind: 'read', key } };
 		}
 		const kind = this.random();

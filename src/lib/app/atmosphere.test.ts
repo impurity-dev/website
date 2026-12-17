@@ -92,7 +92,7 @@ describe('the mood of the visit', () => {
 		const { machine } = run({ type: 'dive' }, beat('roam'));
 		expect(machine.path()).toEqual(['atmosphere:calm', 'where:street']);
 		machine.send({ type: 'where', where: whereOf('arcade') });
-		expect(machine.path()).toEqual(['atmosphere:calm', 'where:arcade', 'jukebox:track:1']);
+		expect(machine.path()).toEqual(['atmosphere:calm', 'where:arcade', 'jukebox:1']);
 		// still calm in there: the same mood, somewhere else
 		machine.send(beat('arcade'));
 		expect(machine.state).toBe('calm');
@@ -108,7 +108,7 @@ describe('the mood of the visit', () => {
 		mood.send({ type: 'where', where: 'arcade' });
 		expect(mood.track()).toBe(1);
 		mood.send({ type: 'track', n: 4 });
-		expect(mood.path()).toEqual(['atmosphere:calm', 'where:arcade', 'jukebox:track:4']);
+		expect(mood.path()).toEqual(['atmosphere:calm', 'where:arcade', 'jukebox:4']);
 		mood.send({ type: 'track', n: 9 });
 		expect(mood.track()).toBe(4);
 		mood.send({ type: 'where', where: 'street' });

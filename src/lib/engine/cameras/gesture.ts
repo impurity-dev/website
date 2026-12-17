@@ -16,7 +16,14 @@ export const GESTURES = [
 	'dodge',
 	'jolt',
 	'shake',
-	'crouch'
+	'crouch',
+	// framed moments of the journey: how the head meets a beat, never a jump, none under less motion
+	'rise',
+	'dive',
+	'stare',
+	'first',
+	'tower',
+	'kill'
 ] as const;
 export type GestureName = (typeof GESTURES)[number];
 
@@ -34,8 +41,17 @@ export const LASTS: Record<GestureName, number> = {
 	dodge: 0.9,
 	jolt: 0.8,
 	shake: 0.35,
-	crouch: Infinity
+	crouch: Infinity,
+	rise: 2.4,
+	dive: 1.3,
+	stare: 2.6,
+	first: 2,
+	tower: 3,
+	kill: 1.6
 };
+
+/** The framed moments of the journey (a lift rising, a drone's dive, an eye turning, a ward's first sight, the tower). */
+export const FRAMED: readonly GestureName[] = ['rise', 'dive', 'stare', 'first', 'tower', 'kill'];
 /** Seconds to get down into a crouch, and to get up out of it. */
 const DOWN = 0.35;
 /** What is left of a movement where less motion is asked for. */
@@ -80,6 +96,24 @@ export const sample = (name: GestureName, t: number): Motion => {
 				pitch: Math.sin(u * 23) * 0.05 * fade
 			};
 		}
+		// a lift rising: the chin comes up with it, the eyes a little higher
+		case 'rise':
+			return { ...STILL, pitch: 0.18 * b, rise: 0.06 * b };
+		// a drone coming down on you: down and in, as from a blow about to land
+		case 'dive':
+			return { ...STILL, pitch: -0.2 * b, rise: -0.18 * b, ahead: -0.1 * b };
+		// an eye turning to you: the head slowly turns to meet it and holds
+		case 'stare':
+			return { ...STILL, yaw: 0.22 * b, pitch: 0.08 * b };
+		// a ward in sight for the first time: a step in, the chin up
+		case 'first':
+			return { ...STILL, ahead: 0.15 * b, pitch: 0.12 * b };
+		// the tower: a long look up it
+		case 'tower':
+			return { ...STILL, pitch: 0.32 * b, rise: 0.04 * b };
+		// a kill: the head holds on it, a slow tip down to watch it fall, then lets go
+		case 'kill':
+			return { ...STILL, pitch: -0.14 * b, yaw: 0.06 * b, ahead: 0.04 * b };
 		// coming down hard: a quick shudder that dies at once, the knees taking it
 		case 'shake': {
 			const fade = (1 - u) ** 3;
@@ -184,6 +218,8 @@ export class Gesturer {
 			motion = { ...STILL, rise: down.rise * left, pitch: down.pitch * left };
 		} else if (state !== 'still') motion = sample(state, this.time);
 		if (!reduced) return motion;
+		// a framed moment is not made under less motion
+		if (state !== 'still' && state !== 'rising' && FRAMED.includes(state)) return STILL;
 		return Object.fromEntries(
 			Object.entries(motion).map(([key, value]) => [key, value * REDUCED])
 		) as Motion;

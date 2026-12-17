@@ -2,7 +2,6 @@ import type { Announces, Handles } from '#lib/core/messaging/channels';
 import type { Live } from '#lib/sims/system';
 import { BUILDINGS, compass, findWard, ward, wayTo, wardOf, type WardId } from '#lib/sims/topology';
 import type { CityCommands, CityEvents, CityReplies } from './messages';
-import { nearestWard } from './plan';
 import { exposure } from './exposure';
 import { avatar as theAvatar, type Avatar } from './avatar';
 import { findLandmark, landmark, onFoot } from './nav';
@@ -21,8 +20,8 @@ export const serveCity = (
 		next: () => WardId | undefined;
 	}
 ) => {
-	/** The ward the visitor is in, or nearest to while on the way. */
-	const here = () => (body.node ? landmark(body.node).ward : nearestWard(body.at));
+	/** The ward of the last waypoint the visitor stood at or passed: never read from where the body is. */
+	const here = () => landmark(body.node ?? body.safe).ward;
 	/** The street the signal runs along, while one is being listened to. */
 	let signal: { from: WardId; to: WardId } | undefined;
 	const sound = (next: typeof signal) => {
@@ -51,7 +50,12 @@ export const serveCity = (
 		// the visitor's footfalls and arrivals: the ward it stands in is the ward it is in
 		body.onStep(() => events.emit('city.step', {})),
 		// each waypoint it leaves, passes and reaches is a fact for whoever follows the visitor
-		body.onWaypoint((at) => events.emit('city.waypoint', at)),
+		body.onWaypoint((at) => {
+			events.emit('city.waypoint', at);
+			// standing at it, not setting off from it: the ward it is in is told, once a waypoint
+			if (at.kind !== 'departed')
+				events.emit('city.stood', { ward: landmark(at.node).ward, node: at.node });
+		}),
 		body.onArrive((node) => {
 			journey?.arrived(node);
 			// the signal has done its work once you are where it led

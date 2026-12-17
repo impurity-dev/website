@@ -35,4 +35,6 @@ export type Voxel = {
 	p2?: number;
 	/** Lettering: places have none now, and a test holds them to it. */
 	rigid?: boolean;
+	/** What it is made as (not drawn differently by itself): `real` facade, `grown`, or `corrupted`. */
+	kind?: 'real' | 'grown' | 'corrupted';
 };

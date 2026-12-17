@@ -2,6 +2,7 @@
  * THE HELIX: what the code is made of. A double helix climbing out of a pool of code, and
  * round it a pod for each family of skills, holding one bead for every skill in it.
  */
+import { made } from './material';
 import type { SceneContext } from '@babylonjs/lite';
 import { childPath, lookup, type FsDir, sectionPath } from '#lib/content/fs';
 import { RESUME, type SkillGroup } from '#lib/content/resume';
@@ -10,7 +11,7 @@ import type { ShaderManager } from '#lib/engine/shaders/manager';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { box, ring, strut } from './blocks';
 import { glyphPixels } from '#lib/engine/voxels/font';
-import { PlaceRealm, type PlaceLayout, type Prop } from './place-realm';
+import { PlaceRealm, type PlaceLayout, type Prop, type PlaceOptions } from './place-realm';
 import type { RealmTheme } from '#lib/engine/scene/realm';
 import { arcSlots } from './slots';
 import { add3, mixRgb, Motion, radial, scale3, type Random } from '#lib/engine/voxels/shapes';
@@ -161,12 +162,12 @@ export const helixLayout = (
 			path: childPath(ROOT, file.name),
 			at: [x, base + 5, z],
 			top: base + 11,
-			voxels: podVoxels([x, base, z], groups[i]?.items.length ?? 6)
+			voxels: made('real', podVoxels([x, base, z], groups[i]?.items.length ?? 6))
 		};
 	});
 	return {
 		root: ROOT,
-		scenery: helixScenery(props, random),
+		scenery: made('grown', helixScenery(props, random)),
 		props,
 		overview: { position: [-54, 21, 0], target: [16, 8, 0] }
 	};
@@ -175,11 +176,13 @@ export const helixLayout = (
 export const createSkillsRealm = (
 	scene: SceneContext,
 	shaders: ShaderManager,
-	random: Random = Math.random
+	random: Random = Math.random,
+	onFight?: PlaceOptions['onFight']
 ) => {
 	const layout = helixLayout(random);
 	return new PlaceRealm({
 		...layout,
+		onFight,
 		scene,
 		shaders,
 		theme: SKILLS_THEME,

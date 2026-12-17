@@ -4,7 +4,15 @@
  * louder as you walk up and from the side they stand on; rain beats on the glass of the doors.
  * Pure: a spot in, the room's mix out (`kit/audio/room.ts`); a deed in, its sounds out.
  */
-import { JUKEBOX, placeSource, type Effect, type Room } from '#lib/kit/audio';
+import {
+	BEDS,
+	JUKEBOX,
+	placeSource,
+	type BedId,
+	type Effect,
+	type Room,
+	type RoomSource
+} from '#lib/kit/audio';
 import type { Deed } from '#lib/kit/explore';
 import { CABINETS, DOORS, ROW_Z, STANDS, type Spot } from './room';
 
@@ -36,6 +44,30 @@ export const RACE_TUNE: readonly number[] = [
 /** The track of the jukebox that drives (four on the floor, a rolling bass): what plays at the karts. */
 export const RACING_TRACK = JUKEBOX.findIndex((t) => t.title === 'Echo Park 2084');
 
+/**
+ * The machines that hum softly where they stand, each a bed (`kit/audio/machines.ts`) heard only
+ * close to (`near` is short): the live cabinets, the dead one's failing supply, the changer, the
+ * claw, the booth, the counter and the pinball.
+ */
+export const SOFT: readonly {
+	id: string;
+	machine: BedId;
+	at: readonly [number, number, number];
+}[] = [
+	{ id: 'packet-run:soft', machine: 'fan', at: [-6, 5, ROW_Z] },
+	{ id: 'quorum:soft', machine: 'relay', at: [-1, 5, ROW_Z] },
+	{ id: 'rainline:soft', machine: 'drip', at: [4, 5, ROW_Z] },
+	{ id: 'deep-stack:soft', machine: 'failing', at: [9, 5, ROW_Z] },
+	{ id: 'changer:soft', machine: 'hopper', at: [-16, 4, 1] },
+	{ id: 'claw:soft', machine: 'crt', at: [19, 5, 28] },
+	{ id: 'booth:soft', machine: 'capacitor', at: [6, 5, 54] },
+	{ id: 'counter:soft', machine: 'printer', at: [16, 4, 1] },
+	{ id: 'pinball:soft', machine: 'solenoid', at: [19.5, 4, 16.5] }
+];
+
+/** How near a soft machine must be to be heard at full. */
+const SOFT_NEAR = 3;
+
 /** The level of the room's sources, as heard right up close. */
 const LEVEL = { cabinet: 0.55, rain: 0.5, race: 0.75 };
 
@@ -49,7 +81,29 @@ export const arcadeRoom = (spot: Spot): Room => {
 	const glass = placeSource(feet, faces, [DOORS.x, 5, 0], 8);
 	// the track hall's racing music: all of it at the karts, a faint thump through the wall elsewhere
 	const race = placeSource(feet, faces, [0, 4, 100], 40);
+	// the hall is always going: its buzz, and the traffic through the doors; the kart hall's engines
+	const hall = placeSource(feet, faces, [0, 5, 30], 70);
+	const street = placeSource(feet, faces, [DOORS.x, 5, 0], 10);
+	const engines = placeSource(feet, faces, [0, 4, 100], 40);
+	const bed = (
+		id: string,
+		name: BedId,
+		at: { gain: number; pan: number },
+		scale = 1
+	): RoomSource => ({
+		id,
+		gain: at.gain * BEDS[name].level * scale,
+		pan: at.pan,
+		sound: { bed: name }
+	});
+	const soft = SOFT.map(({ id, machine, at }) =>
+		bed(id, machine, placeSource(feet, faces, at, SOFT_NEAR))
+	);
 	return [
+		bed('hall', 'hall', { gain: hall.gain, pan: hall.pan * 0.3 }),
+		bed('leak', 'traffic', street, 0.8),
+		bed('engines', 'karts', engines, spot === 'gokarts' ? 1 : 0.25),
+		...soft,
 		...cabinets,
 		{
 			id: 'race',

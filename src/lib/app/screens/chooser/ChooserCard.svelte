@@ -254,7 +254,7 @@
 		animation: chooser-glow 1.6s ease-in-out infinite;
 	}
 
-	/* a click: the chosen card dives at the screen, the others are wiped away behind the wave's front */
+	/* a click: the chosen card pulses in place, the others are wiped away behind the wave's front */
 	.path.departing {
 		filter: none;
 	}

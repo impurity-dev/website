@@ -3,6 +3,7 @@ import { posedFigure, posedStances } from '#lib/engine/voxels/person';
 import { existsSync, readFileSync } from 'node:fs';
 import { ALLEY_DOOR } from './alley';
 import { describe, expect, it } from 'vitest';
+import { ATLAS, cellOf, packCells } from '#lib/engine/effects/neon';
 import { BLOCK_FILL, Material, type Block } from '#lib/engine/voxels/town';
 import { fromSite, STREET_SITE } from '#lib/kit/atlas';
 import { groundCells, STATIONS, wreckCells } from '#lib/visit/later/approach';
@@ -359,7 +360,8 @@ describe('the street’s signs', () => {
 		expect(japanese.length).toBeGreaterThan(4);
 		expect(SIGNS.length - japanese.length).toBeGreaterThan(2);
 		const [ox, , oz] = STREET_FRAME.at([0, 0, 0]);
-		for (const sign of SIGNS) {
+		// (the welcome tower's are out on the line, for the train)
+		for (const sign of SIGNS.filter((s) => s.on !== 'ride')) {
 			const s = (sign.at[0] - ox) * STREET_FRAME.z[0] + (sign.at[2] - oz) * STREET_FRAME.z[2];
 			expect(s, sign.id).toBeGreaterThan(GATE.s);
 			expect(s, sign.id).toBeLessThanOrEqual(ARCADE.s);
@@ -727,17 +729,17 @@ describe('the screens on the walls', () => {
 			}
 	});
 
-	it('mind their own business until the street stares, then every one looks at you', () => {
-		const all = SCREENS_TURN.spread + SCREENS_TURN.over;
+	it('mind their own business until the street stares, then every one goes wrong together', () => {
+		const all = SCREENS_TURN.over;
 		screens.forEach((_, i) => {
 			expect(screenState(i, 1, undefined, undefined)).toEqual({ on: 1, look: 0, anger: 0 });
 			expect(screenState(i, 1, all, undefined).look).toBe(1);
 			expect(screenState(i, 1, all, undefined).anger).toBe(0);
 			expect(screenState(i, 1, all, 100).anger).toBe(1);
 		});
-		// not all in the same moment, unless less motion is asked for
-		const midway = screens.map((_, i) => screenState(i, 1, 0.6, undefined).look);
-		expect(new Set(midway).size).toBeGreaterThan(2);
+		// all in the same moment
+		const midway = screens.map((_, i) => screenState(i, 1, 0.1, undefined).look);
+		expect(new Set(midway).size).toBe(1);
 		expect(screens.every((_, i) => screenState(i, 1, 0, undefined, true).look === 1)).toBe(
 			true
 		);
@@ -754,5 +756,16 @@ describe('the screens on the walls', () => {
 			screens.map(() => ({ on: 1, look: 1, anger: 0 }))
 		);
 		screens.forEach((_, i) => expect(looking[i * 16 + 15]).toBe(1));
+	});
+});
+
+describe('the street’s signs, lettered in one picture', () => {
+	it('all fit in it: a sign set down past its edge shows no words', () => {
+		const cells = SIGNS.map(cellOf);
+		const at = packCells(cells);
+		at.forEach((p, i) => {
+			expect(p.x + cells[i].wide, SIGNS[i].id).toBeLessThanOrEqual(ATLAS.width);
+			expect(p.y + cells[i].high, SIGNS[i].id).toBeLessThanOrEqual(ATLAS.height);
+		});
 	});
 });

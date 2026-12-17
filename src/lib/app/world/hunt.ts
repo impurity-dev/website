@@ -27,7 +27,21 @@ export class Hunt {
 	private readonly beam: Beam;
 	private readonly drones: DroneFlock;
 
-	constructor({ scene, shaders }: { scene: SceneContext; shaders: ShaderManager }) {
+	/** How near the drones are, in tenths, as last told. */
+	private told = 0;
+	private readonly onNear: (level: number) => void;
+
+	constructor({
+		scene,
+		shaders,
+		onNear = () => {}
+	}: {
+		scene: SceneContext;
+		shaders: ShaderManager;
+		/** The drones' nearness changed (tenths, 0..10). */
+		onNear?: (level: number) => void;
+	}) {
+		this.onNear = onNear;
 		this.eye = new WatcherEye({ scene, shaders });
 		this.beam = new Beam({ scene, shaders, name: 'eye-beam', tint: EYE_LIGHT });
 		this.drones = new DroneFlock({ scene, shaders });
@@ -44,6 +58,7 @@ export class Hunt {
 		this.eye.hide();
 		this.beam.set(undefined, 0);
 		this.drones.hide();
+		this.tell();
 	};
 
 	/** Nothing hunts: the drones out of sight, the eye unlit. */
@@ -52,10 +67,14 @@ export class Hunt {
 		this.eye.update(delta, { snapshot: undefined, view });
 		this.beam.set(undefined, delta);
 		this.drones.hide();
+		this.tell();
 	};
 
 	/** The drones are put away (a realm left behind). */
-	hide = () => this.drones.hide();
+	hide = () => {
+		this.drones.hide();
+		this.tell();
+	};
 
 	/** The drones start their patrol afresh (a realm come to). */
 	relocate = () => this.drones.relocate();
@@ -102,6 +121,14 @@ export class Hunt {
 		const air = realm.air?.bind(realm);
 		spots.push(...this.drones.update(delta, { patrol, snapshot, view, dive, air }));
 		realm.light?.(spots);
+		this.tell();
+	};
+
+	private tell = () => {
+		const level = Math.round(this.drones.nearness * 10);
+		if (level === this.told) return;
+		this.told = level;
+		this.onNear(level);
 	};
 
 	dispose = () => this.disposable.dispose();

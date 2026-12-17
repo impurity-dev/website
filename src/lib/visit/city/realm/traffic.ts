@@ -141,3 +141,86 @@ export const boats = (): Mover[] => {
 		}));
 	});
 };
+
+// ── barges of the log: one for each partition, and one for each dead letter ──────────────
+
+/** Most dead letters that are drawn, each a moored barge. */
+export const ASIDE = 4;
+/** How fast a partition's barge goes with nothing behind it, in units a second. */
+export const BARGE_SPEED = 9;
+
+/** A barge's boxes with its lamp last: warm while it moves, red when it is stuck or set aside. */
+const barge = (red: boolean): readonly Part[] => [
+	...BARGE.slice(0, 5),
+	{ at: [-13, 11, 0], size: [3.4, 3.4, 3.4], material: red ? Material.TailLight : Material.Warm },
+	...BARGE.slice(5)
+];
+const [BARGE_OK, BARGE_RED] = [barge(false), barge(true)];
+
+/** The ways barges keep to: the canals and the outbox, up on their decks beside the road's lane. */
+export const bargeWays = (streets: readonly Street[]): Vec3Tuple[][] =>
+	streets
+		.filter((s) => s.kind === 'canal' || s.kind === 'outbox')
+		.map((street) => {
+			const total = lengthOf(street.path);
+			const points: Vec3Tuple[] = [];
+			for (let d = CLEAR + 4; d <= total - CLEAR - 4; d += 8) {
+				const {
+					at: [x, y, z],
+					across: [nx, nz]
+				} = deckPoint(street, d);
+				points.push([x + nx * LANE, y + CELL * 0.6, z + nz * LANE]);
+			}
+			return points;
+		})
+		.filter((points) => points.length > 3);
+
+/**
+ * The log's barges on the canals: one for each partition, slowing as its readers fall behind and
+ * standing still with a red lamp when it is stuck, and one moored for each record set aside as a
+ * dead letter (never more than `ASIDE`). The fleet only reads what it is told: it moves its own
+ * movers, which the swarm draws.
+ */
+export class BargeFleet {
+	readonly movers: Mover[];
+	private readonly partitions: number;
+
+	constructor(ways: readonly (readonly Vec3Tuple[])[], partitions: number) {
+		this.partitions = partitions;
+		const random = rng(71);
+		const make = (way: readonly Vec3Tuple[], at: number, parts: readonly Part[]): Mover => ({
+			way,
+			speed: 0,
+			from: at * lengthOf(way),
+			seed: random(),
+			parts
+		});
+		const at = (i: number) => ways[i % ways.length];
+		this.movers = [
+			...Array.from({ length: partitions }, (_, p) =>
+				make(at(p), (p + 0.5) / (partitions + 1), BARGE_OK)
+			),
+			...Array.from({ length: ASIDE }, (_, k) => make(at(k + 1), 0.15 + 0.2 * k, BARGE_RED))
+		];
+	}
+
+	/** Whether a mover is one of the set-aside ones that is not wanted now. */
+	hidden = (aside: number) => (mover: Mover) => {
+		const i = this.movers.indexOf(mover);
+		return i >= this.partitions && i - this.partitions >= aside;
+	};
+
+	/** Go on by `dt` seconds, given how each partition is and how many letters are set aside. */
+	step = (dt: number, partitions: readonly { depth: number; stuck: boolean }[], stuckAt = 8) => {
+		partitions.forEach(({ depth, stuck }, p) => {
+			const mover = this.movers[p];
+			if (!mover) return;
+			const speed = stuck ? 0 : BARGE_SPEED * Math.max(0.25, 1 - depth / stuckAt);
+			mover.from += speed * dt;
+			mover.parts = stuck ? BARGE_RED : BARGE_OK;
+		});
+	};
+
+	/** Is partition `p`'s barge standing, with its red lamp lit? */
+	lamp = (p: number) => this.movers[p].parts === BARGE_RED;
+}

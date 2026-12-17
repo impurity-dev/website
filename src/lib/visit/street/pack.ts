@@ -4,6 +4,7 @@
  * where you stand in, where each of them is out.
  */
 import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { inView } from '#lib/engine/cameras/head';
 
 export const PACK = {
 	many: 8,
@@ -23,8 +24,6 @@ export const PACK = {
 	/** On top of you, and held off by the snow globe. */
 	on: 3.5,
 	held: 8,
-	/** Seconds each takes to glitch into being. */
-	forming: 0.8,
 	/** At the chase's height (`pressure` 1): as near as they come, as fast, and torn at the edges. */
 	closest: 4.5,
 	fastest: 34,
@@ -65,6 +64,25 @@ export const TIGHTER = 0.15;
 /** The share of its time a fight takes at `pressure` (1 at the chase's start). */
 export const quicknessOf = (pressure: number) => 1 - TIGHTER * Math.max(0, Math.min(1, pressure));
 
+/**
+ * One in your way comes from at least `back` beyond its spot, and far enough off (`fog`) to be lost
+ * in the haze, and walks in at `speed`. Nothing of the pack ever appears in view: it is shown only
+ * once it is out of it, or beyond the fog.
+ */
+export const ENTER = { back: 28, speed: 24, fog: 70 } as const;
+
+/**
+ * The one in the wrecked car (a fight): it slides back and forth along the aisle behind you,
+ * `period` seconds a pass, between `far` and `near` of you; it can be shot only within `reach`.
+ * Pure: where it is, and whether it is in reach, `t` seconds in.
+ */
+export const SLIDER = { period: 2.4, near: 2.6, far: 11, reach: 5 } as const;
+export const slideDistance = (t: number) =>
+	SLIDER.near +
+	(SLIDER.far - SLIDER.near) *
+		(0.5 + 0.5 * Math.cos((2 * Math.PI * Math.max(0, t)) / SLIDER.period));
+export const slideInReach = (t: number) => slideDistance(t) <= SLIDER.reach;
+
 /** A husk dropping off a ledge into the pack: seconds it falls. */
 export const DROP = { seconds: 0.7 } as const;
 
@@ -97,7 +115,10 @@ export class Pack {
 	private trail: { at: Vec3Tuple; along: number }[] = [];
 	/** How far along the trail the first of them is. */
 	private leader = 0;
-	private born: (number | undefined)[] = [];
+	/** Which of them have been shown (one comes into being only out of view, then moves in). */
+	private shown: boolean[] = [];
+	/** Where the head is and looks, to keep what is made out of its view. */
+	private view: { eyes: Vec3Tuple; target: Vec3Tuple } | undefined;
 	private time = 0;
 	private mode: 'chasing' | 'taking' | 'held' = 'chasing';
 	/** How hard they press, 0 to 1 (the chase's leg). */
@@ -109,10 +130,12 @@ export class Pack {
 	private lunges = new Map<
 		number,
 		{
-			kind: 'pounce' | 'rush' | 'thrown' | 'perched' | 'dropped' | 'blocking';
+			kind: 'pounce' | 'rush' | 'thrown' | 'perched' | 'dropped' | 'blocking' | 'sliding';
 			t: number;
 			still: boolean;
 			from?: Vec3Tuple;
+			/** How far beyond `from` it sets out (one in your way). */
+			back?: number;
 		}
 	>();
 
@@ -123,7 +146,7 @@ export class Pack {
 	/** Nobody, and nowhere been. */
 	reset = () => {
 		this.trail = [];
-		this.born = [];
+		this.shown = [];
 		this.leader = 0;
 		this.mode = 'chasing';
 		this.lunges.clear();
@@ -157,18 +180,26 @@ export class Pack {
 	hold = () => void (this.mode = 'held');
 	/** One of them put down: they fall back, never further than they are ever left. */
 	push = () => void (this.leader = Math.max(this.length - PACK.far, this.leader - PACK.knock));
-	/** The one in place `i` is another now: it glitches into being (back on the trail). */
+	/** The one in place `i` is another now: it comes into being out of view, back on the trail. */
 	spawn = (i: number) => {
-		this.born[i] = this.time;
+		this.shown[i] = false;
 		this.lunges.delete(i);
 	};
+	/** Where the head is and looks now. */
+	watch = (eyes: Vec3Tuple, target: Vec3Tuple) => void (this.view = { eyes, target });
 	/** The one in place `slot` pounces on you. */
 	pounce = (slot: number) => void this.lunges.set(slot, { kind: 'pounce', t: 0, still: false });
+	/** The one in place `slot` slides about the car behind you, into your reach and out. */
+	slide = (slot: number) => void this.lunges.set(slot, { kind: 'sliding', t: 0, still: false });
 	/** The one in place `slot` rushes in, inside your reach. */
 	rush = (slot: number) => void this.lunges.set(slot, { kind: 'rush', t: 0, still: false });
 	/** The one in place `slot` is ahead of you, standing at `spot` in your way. */
-	block = (slot: number, spot: Vec3Tuple) =>
-		void this.lunges.set(slot, { kind: 'blocking', t: 0, still: false, from: spot });
+	block = (slot: number, spot: Vec3Tuple) => {
+		const back = this.view
+			? Math.max(ENTER.back, ENTER.fog - apart(this.view.eyes, spot) + 4)
+			: ENTER.back;
+		this.lunges.set(slot, { kind: 'blocking', t: 0, still: false, from: spot, back });
+	};
 	/** The one in place `slot` waits crouched at `from` (a ledge), out of the pack, until it drops. */
 	perch = (slot: number, from: Vec3Tuple) =>
 		void this.lunges.set(slot, { kind: 'perched', t: 0, still: false, from });
@@ -188,9 +219,9 @@ export class Pack {
 	/** It was killed: it hangs where it was hit as it goes. */
 	stop = (slot: number) => {
 		const lunge = this.lunges.get(slot);
-		if (lunge && lunge.kind !== 'thrown') lunge.still = true;
+		if (lunge && lunge.kind !== 'thrown' && lunge.kind !== 'sliding') lunge.still = true;
 	};
-	/** Its fight is over (it had you, or you were gone): it glitches back among the rest; one killed goes where it was hit. */
+	/** Its fight is over (it had you, or you were gone): it comes back among the rest, out of view; one killed goes where it was hit. */
 	land = (slot: number) => {
 		const lunge = this.lunges.get(slot);
 		if (!lunge || lunge.still || lunge.kind === 'thrown') return;
@@ -206,7 +237,9 @@ export class Pack {
 		// later in the chase, quicker
 		const quick = quicknessOf(this.pressure);
 		for (const [slot, lunge] of this.lunges) {
-			if (!lunge.still) lunge.t += dt / quick;
+			// one in your way waits, unseen, until it is out of view and can walk in
+			const waiting = lunge.kind === 'blocking' && !this.shown[slot];
+			if (!lunge.still && !waiting) lunge.t += dt / quick;
 			// down off its ledge: one of the pack again
 			if (lunge.kind === 'dropped' && lunge.t >= DROP.seconds) this.lunges.delete(slot);
 		}
@@ -240,27 +273,36 @@ export class Pack {
 		Array.from({ length: PACK.many }, (_, i) => {
 			const along = this.leader - i * PACK.apart;
 			if (this.trail.length < 2 || along < 0) return undefined;
-			this.born[i] ??= this.time;
 			const { at, facing } = this.at(along);
 			const side = PACK.aside * (i === 0 ? 0 : i % 2 ? 1 : -1);
 			const chaser: Chaser = {
 				at: [at[0] - facing[1] * side, at[1], at[2] + facing[0] * side],
 				facing,
 				walked: along,
-				glitch: Math.max(
-					pressed(this.pressure).torn,
-					1 - (this.time - this.born[i]) / PACK.forming
-				)
+				glitch: pressed(this.pressure).torn
 			};
 			const lunge = this.lunges.get(i);
-			if (lunge?.from && (lunge.kind === 'perched' || lunge.kind === 'dropped'))
-				return this.dropping(chaser, lunge.from, lunge.kind === 'perched' ? 0 : lunge.t);
-			if (lunge?.from && lunge.kind === 'blocking')
-				return this.standing(chaser, lunge.from, lunge.t);
-			return lunge &&
-				(lunge.kind === 'pounce' || lunge.kind === 'rush' || lunge.kind === 'thrown')
-				? this.leaping(chaser, lunge.kind, lunge.t)
-				: chaser;
+			const placed =
+				lunge?.from && (lunge.kind === 'perched' || lunge.kind === 'dropped')
+					? this.dropping(chaser, lunge.from, lunge.kind === 'perched' ? 0 : lunge.t)
+					: lunge?.from && lunge.kind === 'blocking'
+						? this.standing(chaser, lunge.from, lunge.t, lunge.back ?? ENTER.back)
+						: lunge?.kind === 'sliding'
+							? this.sliding(chaser, lunge.t)
+							: lunge &&
+								  (lunge.kind === 'pounce' ||
+										lunge.kind === 'rush' ||
+										lunge.kind === 'thrown')
+								? this.leaping(chaser, lunge.kind, lunge.t)
+								: chaser;
+			// never made in view: one not yet shown waits (moving on) until it is out of it
+			if (!this.shown[i]) {
+				const { eyes, target } = this.view ?? {};
+				const lost = eyes && apart(eyes, placed.at) > ENTER.fog;
+				if (eyes && target && !lost && inView(eyes, target, placed.at)) return undefined;
+				this.shown[i] = true;
+			}
+			return placed;
 		});
 
 	/**
@@ -292,16 +334,32 @@ export class Pack {
 		};
 	};
 
-	/** `chaser` standing at `spot` facing you, `t` seconds after it glitched into being there. */
-	private standing = (chaser: Chaser, spot: Vec3Tuple, t: number): Chaser => {
+	/** `chaser` sliding back and forth along the way behind you, `t` seconds in. */
+	private sliding = (chaser: Chaser, t: number): Chaser => {
+		const you = this.trail.at(-1)!.at;
+		const [dx, dz] = [chaser.at[0] - you[0], chaser.at[2] - you[2]];
+		const far = Math.hypot(dx, dz) || 1;
+		const d = slideDistance(t);
+		return {
+			at: [you[0] + (dx / far) * d, you[1], you[2] + (dz / far) * d],
+			facing: [-dx / far, -dz / far],
+			walked: t * PACK.speed,
+			glitch: POUNCE.torn
+		};
+	};
+
+	/** `chaser` walking in from beyond `spot` to stand there facing you, `t` seconds after it set out. */
+	private standing = (chaser: Chaser, spot: Vec3Tuple, t: number, distance: number): Chaser => {
 		const you = this.trail.at(-1)!.at;
 		const [dx, dz] = [you[0] - spot[0], you[2] - spot[2]];
 		const far = Math.hypot(dx, dz) || 1;
+		const k = Math.min(1, (t * ENTER.speed) / distance);
+		const back = distance * (1 - k);
 		return {
-			at: spot,
+			at: [spot[0] - (dx / far) * back, spot[1], spot[2] - (dz / far) * back],
 			facing: [dx / far, dz / far],
-			walked: 0,
-			glitch: Math.max(POUNCE.torn, 1 - t / PACK.forming)
+			walked: k < 1 ? t * PACK.speed : 0,
+			glitch: POUNCE.torn
 		};
 	};
 

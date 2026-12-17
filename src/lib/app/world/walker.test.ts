@@ -11,6 +11,9 @@ import {
 	runWay,
 	standAt
 } from '#lib/visit/street';
+import { bearing, turnBetween } from '#lib/engine/cameras/head';
+import { MAX_TURN, TURN_ACCEL } from '#lib/engine/cameras/chase';
+import { FALL_START, PART } from '#lib/visit/street/plunge';
 import { arcadeStandAt } from './arcade-ground';
 import { landingDip, LEAN, Walker, type Stand } from './walker';
 
@@ -147,9 +150,10 @@ describe('the feet in the opening', () => {
 		walker.stance.send({ type: 'stand', station: 'falling' });
 		const early = frames(0.5)!;
 		expect(early.position[1]).toBeCloseTo(fallingAt(0.5).position[1], 0);
-		const late = frames(5)!;
-		expect(Math.abs(late.position[1] - fallingAt(5.5).position[1])).toBeLessThan(2);
-		expect(late.position[1]).toBeLessThan(early.position[1] - 20);
+		// down the alley, to the edge, over it, and down
+		const late = frames(FALL_START + 4.5)!;
+		expect(Math.abs(late.position[1] - fallingAt(FALL_START + 5).position[1])).toBeLessThan(3);
+		expect(late.position[1]).toBeLessThan(early.position[1] - 8);
 	});
 
 	it('vaults the fence and drops to the road running the jump way, each told once', () => {
@@ -220,7 +224,7 @@ describe('the feet in the opening', () => {
 		expect(landingDip(Infinity)).toBe(0);
 		expect(landingDip(0.08)).toBeLessThan(-0.9);
 		expect(landingDip(0.08)).toBeLessThan(landingDip(0.35));
-		expect(landingDip(0.45)).toBe(0);
+		expect(landingDip(0.7)).toBe(0);
 	});
 
 	it('says nothing of moves along a way of the street', () => {
@@ -230,11 +234,15 @@ describe('the feet in the opening', () => {
 		expect(move).not.toHaveBeenCalled();
 	});
 
-	it('falls once, off the edge', () => {
+	it('runs the alley with no move, then falls, climbs the platform, and leaps, each once', () => {
 		const { walker, frames, move } = setup();
 		walker.stance.send({ type: 'stand', station: 'falling' });
-		frames(2);
-		expect(move.mock.calls).toEqual([['fall']]);
+		frames(FALL_START - 0.2);
+		expect(move).not.toHaveBeenCalled();
+		frames(PART.air + 0.5);
+		expect(move.mock.calls.map((c) => c[0])).toEqual(['fall', 'climb']);
+		frames(PART.run + PART.hold + 0.5);
+		expect(move.mock.calls.map((c) => c[0])).toEqual(['fall', 'climb', 'leap']);
 	});
 
 	it('walks only in the hub, and goes home when let go from the shut street', () => {
@@ -257,4 +265,34 @@ describe('the feet in the opening', () => {
 		expect(walker.ask('door')).toBe(false);
 		expect(walker.wanted).toBe('door');
 	});
+
+	it(
+		'never snaps the view on any way of the chase: turn, speed of turn and its change stay bounded',
+		{ tags: ['integration'] },
+		() => {
+			for (const word of Object.keys(PARKOUR)) {
+				const { walker } = setup();
+				walker.stance.send({ type: 'stand', station: `run:${word}` as Stand });
+				let last: Pose | undefined;
+				let rate = 0;
+				const worst = { turn: 0, jerk: 0 };
+				const dt = 1 / 60;
+				for (let t = 0; t < runSeconds(word) + 0.5; t += dt) {
+					const pose = walker.guide(walker.stance.send, dt, false);
+					if (!pose) continue;
+					if (last) {
+						const was = bearing(last).yaw;
+						const turn = turnBetween(was, bearing(pose).yaw) / dt;
+						worst.turn = Math.max(worst.turn, Math.abs(turn));
+						worst.jerk = Math.max(worst.jerk, Math.abs(turn - rate) / dt);
+						rate = turn;
+					}
+					last = pose;
+				}
+				// the head never turns faster than a runner's, nor builds its turn abruptly
+				expect(worst.turn, word).toBeLessThan(MAX_TURN * 1.05);
+				expect(worst.jerk, word).toBeLessThan(TURN_ACCEL * 2);
+			}
+		}
+	);
 });

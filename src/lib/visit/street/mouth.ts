@@ -3,7 +3,7 @@
  * great one lies under the end of the street, where the shutter and the city beyond it fall, and
  * what you are falling toward when the green portal catches you. Its throat is not voxels but a
  * disc drawn by the `throat` shader (`throat.ts`). The rest break out of the city, tentacles
- * round them: over the arcade's doors as you turn, then one in each leg of the chase, the head
+ * round them: over the arcade's doors as you turn, then one in each later leg of the chase (the first has none, so the one over the arcade is the only one there), the head
  * brought round to it. The town shader moves them, by the numbers here (`MOUTHS` and `GNASH`,
  * mirrored in `town.vertex.wgsl` and tested equal). Pure.
  */
@@ -33,13 +33,6 @@ export const MOUTHS: readonly Mouth[] = [
 	{ at: [0, -300, -105], facing: [0, 1, 0], radius: 125 },
 	// over the arcade’s doors, there when you turn round
 	{ at: [0, 22, 286], facing: [0, -0.4, -0.9], radius: 5, breaks: { beat: 'seen', after: 0.4 } },
-	// across the street, dead ahead
-	{
-		at: [0, 23, 246],
-		facing: [0, -0.4, 0.9],
-		radius: 6,
-		breaks: { beat: 'chase1', after: 0.15 }
-	},
 	// over the street past the stall
 	{
 		at: [-3, 23, 60],
@@ -63,7 +56,7 @@ export const MOUTHS: readonly Mouth[] = [
 	},
 	// in the sky over the roofs
 	{
-		at: [-67, 52, 46],
+		at: [-67, 55, 46],
 		facing: [-0.9, -0.3, 0.4],
 		radius: 6.5,
 		breaks: { beat: 'chase5', after: 0.15 }
@@ -90,7 +83,15 @@ export const GREAT = MOUTHS[0];
  * does, it shoves the city out from in front of it, so it is seen: everything within `wide` of
  * its radius (narrowing toward you), as far out as `reach` of it.
  */
-export const BURST = { out: 0.45, seen: 1.3, stared: 2.8, wide: 2, reach: 4.5 } as const;
+export const BURST = {
+	out: 0.6,
+	seen: 1.3,
+	stared: 2.8,
+	wide: 3,
+	reach: 6,
+	stagger: 0.5,
+	pull: 0.3
+} as const;
 
 /**
  * Which mouth broke out last, and how many seconds ago, for the shader: `ago` says how long ago

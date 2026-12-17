@@ -54,7 +54,12 @@ export type CityEvents = {
 	/** The street the signal runs along, or nothing once it is quiet. */
 	'city.signalled': { way: { from: string; to: string } | undefined };
 	/** The visitor left, passed or reached a waypoint of the city's mesh (`mesh.ts`). */
-	'city.waypoint': { kind: 'departed' | 'passed' | 'arrived'; node: string };
+	'city.waypoint': { kind: 'departed' | 'passed' | 'arrived' | 'placed'; node: string };
+	/**
+	 * The visitor stands at a waypoint of the city (passed, reached or put there), and so in its
+	 * ward: the one place the ward is told, for whatever follows it (the sound's beds).
+	 */
+	'city.stood': { ward: string; node: string };
 	/** A footfall, for the sound of it. */
 	'city.step': None;
 	/** A train is coming by the street, from the left (-1) or the right (1). */
@@ -63,6 +68,8 @@ export type CityEvents = {
 	'city.lurked': None;
 	/** The body begins a move on a way of the chase (a vault, a leap, a drop), taking so long. */
 	'city.moved': { move: string; seconds?: number; way?: string };
+	/** Something big goes off in the city (a tentacle felled, a drone blown), heard as an explosion. */
+	'city.blast': None;
 	/** A stretch of a solved way has come up out of the water: its distance, how far up (0 to 1), and which side (-1 left to 1 right). */
 	'city.rose': { way: string; distance: number; rise: number; pan: number };
 };

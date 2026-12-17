@@ -102,7 +102,7 @@ describe('a first visit', () => {
 			if (command) t.ask('opening.input', { line: command, unseen: false });
 			t.wait(1);
 		}
-		expect(t.experience.snapshot().scene).toBe('explore');
+		expect(t.experience.snapshot().stage).toBe('explore');
 		expect(avatar.node).toBe('plaza:harbour');
 		expect(t.heard.join(' ')).toMatch(/causeway is not up/);
 		// long enough for the quiet spell after the opening to be over

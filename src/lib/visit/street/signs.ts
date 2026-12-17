@@ -17,6 +17,7 @@ import {
 	CAFE
 } from './layout';
 import { STOP, TRAIN, TRAIN_FLOOR, YOUR_DOOR } from './train';
+import { WELCOME_FACE } from './entrance';
 
 /** A sign's colour while calm (the turn makes them all red). */
 export type SignTone = 'cyan' | 'magenta' | 'amber' | 'white' | 'blue';
@@ -38,7 +39,7 @@ export type Sign = {
 	/** Hung off a wall: where, so that arms can hold it. */
 	hung?: { s: number; side: 1 | -1; y: number };
 	/** Where it hangs: in the street, at the station (seen only once the train is near), or on the train (carried with it). */
-	on?: 'station' | 'train';
+	on?: 'station' | 'train' | 'ride';
 };
 
 /** A sign hung off a wall, standing out into the street, at `s` along it and `y` up. */
@@ -202,6 +203,25 @@ export const SIGNS: readonly Sign[] = [
 		tone: 'amber',
 		on: 'train'
 	},
+	// the welcome tower, on the way in: seen from the train only, facing it as it comes
+	...(
+		[
+			['welcome-to', 'WELCOME TO', 3.6, 'white', 0],
+			['welcome', 'THE PANOPTICON', 7.6, 'cyan', 1],
+			['welcome-sub', 'WE HAVE BEEN EXPECTING YOU', 3.4, 'amber', 2]
+		] as const
+	).map(([id, text, size, tone, line]): Sign => ({
+		id,
+		text,
+		vertical: false,
+		at: [
+			...streetPoint(WELCOME_FACE.s, WELCOME_FACE.u + 2, FLOOR + WELCOME_FACE.lines[line])
+		] as Vec3Tuple,
+		size,
+		tone,
+		faces: 'across',
+		on: 'ride'
+	})),
 	{
 		id: 'nines-jp',
 		text: 'フォーナインズ',

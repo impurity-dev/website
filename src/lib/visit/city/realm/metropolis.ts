@@ -30,9 +30,24 @@ import type { ShaderManager } from '#lib/engine/shaders/manager';
 import { VoxelManager } from '#lib/engine/voxels/manager';
 import { lerp3, type Random } from '#lib/engine/voxels/shapes';
 import { groundCells, wreckCells } from '#lib/visit/later/world';
-import { TOWNS, townCubes } from './towns';
+import {
+	HARBOUR as HARBOUR_AT,
+	TOLD_BY_ATTACK,
+	aheadOf,
+	droneCells,
+	droneShafts,
+	eyeShaft,
+	toldPhase,
+	waveCells,
+	type Along,
+	type Told
+} from '#lib/visit/later';
+import { TOWNS, lanternsOf, townCubes } from './towns';
+import { LAMP_COUNT } from '#lib/engine/effects/lamps';
 import { rampartCubes } from './rampart';
 import { OURS, Turn, type Mood } from '#lib/engine/effects/turn';
+import { Machine } from '#lib/core/machine';
+import type { Era } from '#lib/engine/scene/realm';
 import { live, type Live } from '#lib/sims/system';
 import type { Aim } from '#lib/kit/shell';
 import { BUILDINGS as SECTION_BUILDINGS, type WardId } from '#lib/sims/topology';
@@ -48,20 +63,20 @@ import { CELL } from '#lib/engine/voxels/lattice';
 import { Skyline, type PackedCubes } from '#lib/engine/scene/skyline';
 import { DOORS, doorMouth, MOUTHS, portalCells } from './portals';
 import { pulseCells, pulseHeat, pulsePower, streetCells, wayPower } from './streets';
-import { allPodCells, POD_SLOTS, podWanted } from './pods';
-import { homeOf, SLOTS } from '#lib/sims/system';
+import { allPodCells, POD_SLOTS, POD_STRIDE, podWanted, ringWanted, SIGN_SLOT } from './pods';
+import { homeOf, PARTITIONS, SLOTS, STUCK } from '#lib/sims/system';
 import { allLotCells, lotTargets } from './slots';
 import { COLOSSI, latticeCells, towerEye } from './spires';
 import { SprayManager } from './spray';
 import { RainManager, type Roof } from './rain';
 import { createStormState } from './storm';
-import { boats, roadCars } from './traffic';
+import { ASIDE, BargeFleet, bargeWays, boats, roadCars } from './traffic';
 import { CITY_HOLOGRAMS } from './holograms';
 import { WATERFRONT_BUILD, waterfrontCubes } from './waterfront';
 import { circuitCubes } from './circuits';
 import { Holograms } from '#lib/engine/effects/holograms';
 import { SEARCHLIGHTS, searchlightsAt } from './searchlights';
-import { Beam } from '#lib/engine/effects/beam';
+import { Beam, type BeamShape } from '#lib/engine/effects/beam';
 import { MoverSwarm } from '#lib/engine/voxels/movers';
 import { avatar, type Avatar } from './avatar';
 import type { Cell } from '#lib/engine/voxels/lattice';
@@ -105,6 +120,14 @@ export const CITY_THEME: RealmTheme = {
 /** Where the air is judged when no district says. */
 const HARBOUR_AIR: Vec3Tuple = [-624, 0, -8];
 
+/** How far a lantern lights what is round it, the farthest from the eyes that one is lit, and its colour. */
+const LANTERN = { reach: 20, far: 120, dim: 0.12, colour: [1, 0.55, 0.2] } as const satisfies {
+	reach: number;
+	far: number;
+	dim: number;
+	colour: Rgb;
+};
+
 export type Staging = {
 	focus: Vec3Tuple;
 	shape: BuildShape;
@@ -122,7 +145,9 @@ export type District = {
 	/** Skins built and undone with the city's, but never turned. */
 	steady?(): LatticeSkin[];
 	/** Where the eyes are this frame. */
-	seenFrom?(eye: Vec3Tuple): void;
+	seenFrom?(eye: Vec3Tuple, target?: Vec3Tuple): void;
+	/** No sky at all (the street's fall). */
+	noSky?(): boolean;
 	/** Whether the eyes are under its roof: nothing hunts there. */
 	indoors?(): boolean;
 	/** Where no rain falls. */
@@ -137,6 +162,7 @@ export type District = {
 	beat?(beat: string | undefined): void;
 	/** Calm, turning or angry, as the city is. */
 	mood?(mood: Mood): void;
+	era?(era: Era): void;
 	/** Something done in the opening, for the district to show (the city lashing at you). */
 	acted?(deed: { verb: string; thing: string; detail?: number }): void;
 	/** Where no sea is drawn under it, if it stands over the dark. */
@@ -202,8 +228,8 @@ export class CityRealm implements Realm {
 	readonly id = HUB_ID;
 	readonly theme = CITY_THEME;
 	readonly ceiling = 260;
-	/** The tower's eye is the Watcher's, drawn in front of the tower. */
-	readonly hostEye: HostEye = (() => {
+	/** The tower's eye is the Watcher's, drawn in front of the tower: the necropolis's, not the metropolis's. */
+	private readonly towerHost: HostEye = (() => {
 		// eslint-disable-next-line @typescript-eslint/no-this-alias
 		const self = this;
 		const eye = towerEye();
@@ -222,6 +248,9 @@ export class CityRealm implements Realm {
 			drawn: true
 		};
 	})();
+	get hostEye(): HostEye | undefined {
+		return this.standing.is('necropolis') ? this.towerHost : undefined;
+	}
 	fov: number | undefined = LENS.wide;
 
 	private readonly disposable = new DisposableManager();
@@ -235,6 +264,18 @@ export class CityRealm implements Realm {
 	private readonly lattice: LatticeSkin;
 	private readonly wild: LatticeSkin;
 	private readonly colossi: LatticeSkin;
+	/**
+	 * Which city stands. The tendrils and the far country are the necropolis's: the metropolis
+	 * has none, and the swap is made while the safehouse is shown, so the warp back finds it built.
+	 */
+	private readonly standing = new Machine<Era, { type: Era }>({
+		id: 'era',
+		initial: 'metropolis',
+		states: {
+			metropolis: { to: ['necropolis'], on: { necropolis: () => 'necropolis' } },
+			necropolis: { to: ['metropolis'], on: { metropolis: () => 'metropolis' } }
+		}
+	});
 	/** The five doors. */
 	private readonly portals: LatticeSkin;
 	/** The light in each door's mouth, in the order of `DOORS`. */
@@ -252,6 +293,12 @@ export class CityRealm implements Realm {
 	private readonly paths: LatticeSkin;
 	/** The rails and posts round a watched stretch, and which stretch they are round. */
 	private readonly marks: LatticeSkin;
+	/** The attack the causeway's run is drawing (the wave, the drones, the eye's beam), and how long since it began. */
+	private told: { kind: Told; seconds: number } | undefined;
+	private readonly toldSkin: LatticeSkin;
+	private readonly toldBeams: Beam[];
+	/** Where the eyes were last, for what comes at them. */
+	private seen: Vec3Tuple = [0, 0, 0];
 	private marked: Exposure['line'] = [];
 	/** The way that rises out of the water, and how far up each of its tiles is. */
 	private readonly causeway: LatticeSkin;
@@ -267,7 +314,7 @@ export class CityRealm implements Realm {
 	/** The ward the visitor is nearest to. */
 	private nearWard: WardId = 'harbour';
 	private camTime = 0;
-	private readonly podStates = new Float32Array(POD_SLOTS * 8);
+	private readonly podStates = new Float32Array(POD_SLOTS * POD_STRIDE);
 	/** The slots of keys as lots, on the shard that holds each. */
 	private readonly lots: LatticeSkin;
 	private readonly lotAt: Vec3Tuple[] = [];
@@ -281,6 +328,9 @@ export class CityRealm implements Realm {
 	/** Cars on the roads, boats on the water, and the shafts of light over the roofs. */
 	private readonly cars: MoverSwarm;
 	private readonly boats: MoverSwarm;
+	/** The log's barges on the canals: a state of the log, drawn only while the city is shown. */
+	private readonly barges: MoverSwarm;
+	private readonly fleet: BargeFleet;
 	private readonly searchlights: Beam[];
 	private lightClock = 0;
 	/** The holograms of the calm night. */
@@ -308,6 +358,9 @@ export class CityRealm implements Realm {
 		this.holograms.update(dt);
 		this.cars.update(dt);
 		this.boats.update(dt);
+		const { signs } = this.engine;
+		this.fleet.step(dt, signs.partitions(), STUCK);
+		this.barges.update(dt, this.fleet.hidden(Math.min(ASIDE, signs.deadLetters())));
 		searchlightsAt(this.lightClock).forEach((shaft, i) => {
 			const power = shaft.power * (still ? this.solid(shaft.apex) : 0);
 			this.searchlights[i].set(power > 0 ? { ...shaft, power } : undefined, dt);
@@ -446,7 +499,7 @@ export class CityRealm implements Realm {
 			accent: [1, 0.04, 0.07],
 			name: 'city-pods',
 			shader: 'pods',
-			states: POD_SLOTS * 2
+			states: POD_SLOTS * 3
 		});
 		this.podStates.fill(0);
 		const owners = Array.from({ length: SLOTS }, (_, slot) => homeOf(slot));
@@ -491,6 +544,20 @@ export class CityRealm implements Realm {
 			sway: 0,
 			room: WATCH_ROOM
 		});
+		this.toldSkin = new LatticeSkin({
+			scene,
+			shaders,
+			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			cells: [],
+			accent: [1, 0.04, 0.07],
+			name: 'city-told',
+			sway: 2,
+			room: 700
+		});
+		this.toldBeams = Array.from(
+			{ length: 3 },
+			(_, i) => new Beam({ scene, shaders, name: `city-told-${i}`, tint: [1, 0.1, 0.08] })
+		);
 		this.cover = new LatticeSkin({
 			scene,
 			shaders,
@@ -565,6 +632,13 @@ export class CityRealm implements Realm {
 		// what goes about: cars on the roads, boats on the water, and the lights over the roofs
 		this.cars = new MoverSwarm({ scene, shaders, name: 'city-cars', movers: roadCars(shown) });
 		this.boats = new MoverSwarm({ scene, shaders, name: 'city-boats', movers: boats() });
+		this.fleet = new BargeFleet(bargeWays(shown), PARTITIONS);
+		this.barges = new MoverSwarm({
+			scene,
+			shaders,
+			name: 'city-barges',
+			movers: this.fleet.movers
+		});
 		this.searchlights = Array.from(
 			{ length: SEARCHLIGHTS },
 			(_, i) => new Beam({ scene, shaders, name: `searchlight-${i}`, tint: [0.2, 0.8, 1] })
@@ -582,6 +656,7 @@ export class CityRealm implements Realm {
 			this.holograms,
 			this.cars,
 			this.boats,
+			this.barges,
 			...this.searchlights,
 			this.citadel,
 			this.ocean,
@@ -596,6 +671,8 @@ export class CityRealm implements Realm {
 			this.marks,
 			this.lots,
 			this.cover,
+			this.toldSkin,
+			...this.toldBeams,
 			...this.towns.map((t) => t.skin),
 			this.ground,
 			this.rain,
@@ -604,6 +681,9 @@ export class CityRealm implements Realm {
 			...this.streets.map((s) => s.pulses)
 		])
 			this.disposable.add(part);
+		this.standing.start();
+		this.citadel.setNecropolis(false);
+		this.disposable.addSubscriber(() => void this.standing.stop());
 		this.pose = this.wanted();
 		// how low the drones may fly: over every building, spire, pod and door, and the districts
 		for (const town of TOWNS) this.skyline.addPacked(townCubes(town));
@@ -754,6 +834,7 @@ export class CityRealm implements Realm {
 		this.lots,
 		this.cars.skin,
 		this.boats.skin,
+		this.barges.skin,
 		...this.roads.map((r) => r.skin),
 		...this.streets.map((s) => s.pulses)
 	];
@@ -772,12 +853,25 @@ export class CityRealm implements Realm {
 	};
 
 	beat = (beat: string | undefined) => {
+		// a skip, or the next leg, leaves none of the last one's attack behind
+		this.told = undefined;
 		for (const d of this.districts) d.beat?.(beat);
+	};
+
+	/** The metropolis stands, or the necropolis that replaces it: set while unseen. */
+	era = (era: Era) => {
+		this.standing.send({ type: era });
+		this.citadel.setNecropolis(this.standing.is('necropolis'));
+		this.showOurs();
+		this.showOmens();
 	};
 
 	get turned(): Mood {
 		return this.turn.mood;
 	}
+
+	/** No sky while any part of it says so: the fall into the dark. */
+	noSky = () => this.districts.some((d) => d.noSky?.());
 
 	/** The sky is as calm as the air is, where the air is judged. */
 	calm = () => {
@@ -805,6 +899,27 @@ export class CityRealm implements Realm {
 
 	/** How a district would have the city built, while it is watched from there. */
 	private staging = () => this.districts.map((d) => d.staging?.()).find((s) => s);
+
+	private readonly lanterns: readonly Vec3Tuple[] = TOWNS.flatMap(lanternsOf);
+	private lanternClock = 0;
+
+	/** The lanterns nearest the eyes (those the build has reached) light what is round them. */
+	private lightLanterns = (dt: number) => {
+		this.lanternClock += dt;
+		if (this.lanternClock < 0.1) return;
+		this.lanternClock = 0;
+		const [ex, ey, ez] = this.pose.position;
+		const near: { at: Vec3Tuple; d: number }[] = [];
+		for (const at of this.lanterns) {
+			const d = (at[0] - ex) ** 2 + (at[1] - ey) ** 2 + (at[2] - ez) ** 2;
+			if (d < LANTERN.far ** 2 && this.sinceBuilt(at) > 0) near.push({ at, d });
+		}
+		near.sort((a, b) => a.d - b.d);
+		const lamps: Spot[] = near
+			.slice(0, LAMP_COUNT)
+			.map(({ at }) => ({ at, radius: LANTERN.reach, colour: LANTERN.colour }));
+		for (const t of this.towns) t.skin.setLamps(lamps, lamps.length ? LANTERN.dim : 0);
+	};
 
 	/** The city itself: what rises as it is staged (not the districts, nor the far country). */
 	private cityProper = () => {
@@ -840,7 +955,8 @@ export class CityRealm implements Realm {
 			const elapsed = stage && ours.has(skin) ? 0 : (now?.elapsed ?? BUILT);
 			skin.setBuild(elapsed, now?.focus ?? [0, 0, 0], stage?.shape);
 		}
-		for (const mouth of this.mouths) mouth.setActive(this.active && !stage);
+		for (const mouth of this.mouths)
+			mouth.setActive(this.active && !stage && this.standing.is('necropolis'));
 	};
 
 	/**
@@ -882,8 +998,47 @@ export class CityRealm implements Realm {
 		this.rain.setActive(this.active && !on);
 	};
 
-	seenFrom = (eye: Vec3Tuple) => {
-		for (const d of this.districts) d.seenFrom?.(eye);
+	/** A quick-time event opens on the causeway: draw what is coming, once. */
+	threatened = (attack: string) => {
+		const kind = TOLD_BY_ATTACK[attack];
+		this.told = kind && { kind, seconds: 0 };
+	};
+
+	/** What the causeway run is being hit with, this frame: cells and lamps, none once it is over. */
+	private drawTold = (dt: number) => {
+		const lamps: (BeamShape | undefined)[] = [undefined, undefined, undefined];
+		let cells: Cell[] = [];
+		const told = this.told;
+		if (told) {
+			told.seconds += dt;
+			const phase = toldPhase(told.kind, told.seconds);
+			if (phase === undefined) this.told = undefined;
+			else {
+				// reduced motion: one still frame, held while it lasts
+				const shown = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+					? 0.5
+					: phase;
+				const along: Along = { eye: this.seen, ahead: aheadOf(this.seen, HARBOUR_AT) };
+				if (told.kind === 'wave') cells = waveCells(shown, along);
+				else if (told.kind === 'drones') {
+					cells = droneCells(shown, along);
+					droneShafts(shown, along).forEach((s, i) => (lamps[i] = s));
+				} else lamps[0] = eyeShaft(shown, along, this.towerAt());
+			}
+		}
+		if (cells.length || this.shownCells) this.toldSkin.setCells(cells);
+		this.shownCells = cells.length;
+		this.toldBeams.forEach((beam, i) => beam.set(lamps[i], dt));
+	};
+	private shownCells = 0;
+	private towerAt = (): Vec3Tuple => {
+		const { x, y, z } = towerEye();
+		return [x, y, z];
+	};
+
+	seenFrom = (eye: Vec3Tuple, target?: Vec3Tuple) => {
+		this.seen = eye;
+		for (const d of this.districts) d.seenFrom?.(eye, target);
 	};
 
 	glimpsed = (what: string) => {
@@ -980,44 +1135,67 @@ export class CityRealm implements Realm {
 	/** Whether only the city is to be seen (`quiet`). */
 	private calmed = false;
 
+	/**
+	 * What the game walks and reads the city by (its ground and ways, the doors, the pods, lots,
+	 * and the wrecks and buoy on the water) is the necropolis's: the metropolis is only a view.
+	 */
+	private showOurs = () => {
+		const mine = this.active && this.standing.is('necropolis');
+		// the rock every ward stands on, and the tower, are the necropolis's floor and landmark
+		this.citadel.setActive(mine);
+		const harbour = mine && wardsNear(this.here).has('harbour');
+		this.cover.setActive(harbour);
+		this.ground.setActive(harbour);
+		for (const skin of [
+			this.portals,
+			this.pods,
+			this.causeway,
+			this.paths,
+			this.marks,
+			this.lots
+		])
+			skin.setActive(mine);
+		for (const mouth of this.mouths) mouth.setActive(mine && !this.staging());
+		this.roads.forEach((r) => r.skin.setActive(mine));
+		this.streets.forEach(({ pulses }) => pulses.setActive(mine && !this.far.has(pulses)));
+	};
+
 	/** The tendrils and the country round: nothing of them while the city is all there is. */
 	private showOmens = () => {
-		for (const skin of [this.lattice, this.wild, this.colossi])
-			skin.setActive(this.active && !this.calmed);
+		const shown = this.active && !this.calmed && this.standing.is('necropolis');
+		for (const skin of [this.lattice, this.wild, this.colossi]) skin.setActive(shown);
 	};
+
+	/** The log's barges: the city's own signs, none of them while only the city is shown. */
+	private showSigns = () => this.barges.skin.setActive(this.active && !this.calmed);
 
 	quiet = (quiet: boolean) => {
 		this.calmed = quiet;
 		this.showOmens();
+		this.showSigns();
 	};
 
 	setActive = (active: boolean) => {
 		// the eye was away while you were: it opens again as you come home
 		if (active && !this.active) this.eye = { lid: 0, stare: 0 };
 		this.active = active;
-		this.citadel.setActive(active);
 		this.spray.setActive(active);
 		this.rain.setActive(active && !this.dried);
 		this.showOmens();
 		this.cars.skin.setActive(active);
+		this.showSigns();
 		this.ocean.setActive(active);
 		this.showCalm();
-		if (!active) for (const light of this.searchlights) light.set(undefined, 0);
-		this.portals.setActive(active);
-		for (const mouth of this.mouths) mouth.setActive(active);
-		this.pods.setActive(active);
-		this.causeway.setActive(active);
-		this.paths.setActive(active);
-		this.marks.setActive(active);
-		this.lots.setActive(active);
-		this.cover.setActive(active && wardsNear(this.here).has('harbour'));
+		if (!active) {
+			for (const light of [...this.searchlights, ...this.toldBeams]) light.set(undefined, 0);
+			this.told = undefined;
+		}
+		this.toldSkin.setActive(active);
 		// every ward's buildings, however far: they are the city's skyline
 		for (const t of this.towns) t.skin.setActive(active);
-		this.ground.setActive(active && wardsNear(this.here).has('harbour'));
 		for (const d of this.districts) d.setActive(active && wardsNear(this.here).has(d.ward));
-		this.roads.forEach((r) => r.skin.setActive(active));
 		this.near = '';
-		this.streets.forEach(({ pulses }) => pulses.setActive(active && !this.far.has(pulses)));
+		this.showOurs();
 		this.staged = undefined;
 		this.aimed = undefined;
 		this.reach.clear();
@@ -1130,6 +1308,7 @@ export class CityRealm implements Realm {
 			this.mouths[i].update(dt, power * this.solid(doorMouth(section)));
 		});
 		this.pods.update(dt);
+		this.lightLanterns(dt);
 		this.causeway.update(dt);
 		this.paths.update(dt);
 		this.markStretch(dt);
@@ -1137,6 +1316,7 @@ export class CityRealm implements Realm {
 		this.showLots(dt);
 		this.cover.update(dt);
 		this.enliven(dt);
+		this.drawTold(dt);
 		for (const t of this.towns) t.skin.update(dt);
 		this.ground.update(dt);
 		for (const d of this.districts) d.update(dt);
@@ -1171,10 +1351,19 @@ export class CityRealm implements Realm {
 				((a === this.signalled.from && b === this.signalled.to) ||
 					(a === this.signalled.to && b === this.signalled.from));
 			const failures = city.telemetry.failures(a, b, city.now);
+			// a hot key at a cache thickens the pulses of the ways that reach its ward
+			const hot = this.calmed
+				? 0
+				: Math.max(
+						0,
+						...BUILDINGS.filter(
+							(b2) => b2.service === 'cache' && (b2.ward === a || b2.ward === b)
+						).map((b2) => this.engine.signs.hotKey(b2.machine))
+					);
 			pulses.setPower(
 				pulsePower({
 					alive: !cut && this.streetAlive(street),
-					heat: pulseHeat({ rate, failures, lag: canal ? lag : 0 }),
+					heat: pulseHeat({ rate, failures, lag: canal ? lag : 0, hot }),
 					signalled,
 					time: this.clock
 				})
@@ -1199,15 +1388,14 @@ export class CityRealm implements Realm {
 		if (key === this.near) return;
 		this.near = key;
 		// the wreckage is only there to hide behind on the way in
-		this.cover.setActive(this.active && near.has('harbour'));
-		this.ground.setActive(this.active && near.has('harbour'));
+		this.showOurs();
 		for (const d of this.districts) d.setActive(this.active && near.has(d.ward));
 		const wanted = (skin: LatticeSkin, ...wards: WardId[]) => {
 			const drawn = wards.some((w) => near.has(w));
 			if (drawn === !this.far.has(skin)) return;
 			if (drawn) this.far.delete(skin);
 			else this.far.add(skin);
-			skin.setActive(drawn);
+			skin.setActive(drawn && this.active && this.standing.is('necropolis'));
 		};
 		for (const { street, pulses } of this.streets) wanted(pulses, street.from, street.to);
 	};
@@ -1217,6 +1405,7 @@ export class CityRealm implements Realm {
 		const ease = 1 - Math.exp(-dt / POD_EASE);
 		const { city } = this.engine;
 		const nodes = city.controlView()?.orchestrator.nodes;
+		const { signs } = this.engine;
 		BUILDINGS.forEach((building, i) => {
 			const { machine, ward } = building;
 			const behind = building.service === 'mirror' && city.lag(machine) > MIRROR_BEHIND;
@@ -1229,19 +1418,32 @@ export class CityRealm implements Realm {
 				leads: this.engine.isLeader(machine),
 				sinceBeat: city.sinceBeat(machine),
 				job: city.jobOn(machine)?.progress ?? 0,
-				load: city.telemetry.load(machine, city.now)
+				load: city.telemetry.load(machine, city.now),
+				hot: this.calmed ? 0 : signs.hotKey(machine),
+				crowned: this.calmed ? 0 : signs.crowned(machine)
 			});
-			// two entries for each machine; a heartbeat and a job's progress are shown as they are
-			wanted.forEach((target, k) => {
-				const at = i * 8 + k;
-				this.podStates[at] =
-					k === 5 || k === 6
-						? target
-						: this.podStates[at] + (target - this.podStates[at]) * ease;
-			});
+			this.tell(i, wanted, ease);
 		});
+		const { term, epoch, led } = signs.control();
+		this.tell(
+			SIGN_SLOT,
+			this.calmed
+				? ringWanted({ term: 0, epoch: 0, led: false, flash: 0 })
+				: ringWanted({ term, epoch, led, flash: signs.newTerm() }),
+			ease
+		);
 		this.pods.setStates(this.podStates);
 	};
+
+	/** Set a slot's numbers. A heartbeat, a job's progress and a crown's flash are shown as they are; the rest ease. */
+	private tell = (slot: number, wanted: number[], ease: number) =>
+		wanted.forEach((target, k) => {
+			const at = slot * POD_STRIDE + k;
+			this.podStates[at] =
+				k === 5 || k === 6 || k === 9
+					? target
+					: this.podStates[at] + (target - this.podStates[at]) * ease;
+		});
 
 	/** Where the eye looks: toward the ward with the most machines in trouble, if any. */
 	gaze = (): [number, number] => {
@@ -1291,4 +1493,5 @@ export class CityRealm implements Realm {
 }
 
 /** A street that is one of the shut ways: it rises out of the water instead of being drawn. */
-const isCauseway = (street: Street) => !!wayBetween(`plaza:${street.from}`, `plaza:${street.to}`);
+export const isCauseway = (street: Street) =>
+	!!wayBetween(`plaza:${street.from}`, `plaza:${street.to}`);

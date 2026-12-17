@@ -4,7 +4,7 @@
 
 ## watcher (its round)
 
-`script` is a scene having it act a part, with no game consequences. `locked` holds the `trial`.
+`script` is a stage having it act a part, with no game consequences. `locked` holds the `trial`.
 
 ```mermaid
 stateDiagram-v2
@@ -56,7 +56,7 @@ stateDiagram-v2
 
 ## The Blackout
 
-`fight`, the child of the `blackout` scene. `blackout` walks up to the door afresh from any
+`fight`, the child of the `blackout` stage. `blackout` walks up to the door afresh from any
 state; `leave` or `depart` closes it from any open one.
 
 ```mermaid
@@ -109,8 +109,24 @@ stateDiagram-v2
 | strike | `strike` (only in its window; else "nothing in reach") | rushes into your reach (`rush`, `RUSH`); struck, thrown back tearing (`throw`, `THROWN`) |
 | swarm  | `sudo pkill husk` (bare counts; one `kill` does not)   | all close in (`take`); over, `loose`                                                     |
 | block  | `sudo kill <pid>`, `strike` or `pkill`                 | stands ahead of you in your way (`block`); begun mid-run, timed on the wall's clock      |
+| slide  | `sudo kill <pid>`, only in reach, `HITS` (3) times     | slides along the car behind you (`slide`, `SLIDER`); begun as the car's roof gives way   |
 
 - An ambush is several fights of one leg at once, each with `slow` (the world at 0.4): never the
   same husk twice (`fighter` skips those coming). With none on, the slow of choosing returns.
 - The head is held round on one coming (`pouncer`, `POUNCE_HELD`); a swarm turns it with a
   look back. Every ending tells the world `over`. A kill or strike buys time (`BOUGHT`).
+
+## The wrecked car (`visit/street/train.ts` `TrainRun.phase`)
+
+```mermaid
+stateDiagram-v2
+  [*] --> falling
+  falling --> landing : the car is down (WRECKED)
+  landing --> monster : CAR.landing, you are on the roof
+  monster --> collapse : you drop (board): the roof gives way, the slide begins
+  collapse --> inside : CAR.collapse
+  inside --> climb : CAR.inside
+  climb --> [*] : you leap off its end (leave): look back, LOOK_BACK
+```
+
+The `slide` fight (story: begins as the drop ends) runs through `inside`.

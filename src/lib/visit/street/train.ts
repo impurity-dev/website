@@ -56,7 +56,7 @@ export const STOP = -YOUR_DOOR;
  * The ride in: where it starts (far out across the country), how fast it comes (really fast),
  * and how far it brakes (through the tunnel, stopping at the platform as it comes out).
  */
-export const RIDE = { from: LINE.start - 30, pace: 70, brake: 110 } as const;
+export const RIDE = { from: LINE.start - 30, pace: 70, brake: 155 } as const;
 
 const RIDE_CRUISE = (RIDE.from - STOP - RIDE.brake) / RIDE.pace;
 /** When the brakes go on, seconds into the ride. */
@@ -79,7 +79,14 @@ export const rideAt = (t: number): number => {
  * How the car rocks: how far it sways to a side and bucks up and down, in units, and how long
  * from one rail joint to the next (as they are heard, `kit/audio/train.ts`).
  */
-export const ROCK = { side: 0.22, up: 0.09, joint: 1.15, first: 0.6 } as const;
+export const ROCK = {
+	side: 0.22,
+	up: 0.09,
+	joint: 1.15,
+	first: 0.6,
+	judder: 0.07,
+	dive: 0.16
+} as const;
 
 /** How you are thrown about `t` seconds into the ride: as much as it has speed, still once stood. */
 export const rockAt = (t: number): { side: number; up: number } => {
@@ -87,9 +94,20 @@ export const rockAt = (t: number): { side: number; up: number } => {
 	const since = (((t - ROCK.first) % ROCK.joint) + ROCK.joint) % ROCK.joint;
 	// over a joint: a knock, rung out before the next
 	const knock = Math.exp(-since * 9) * Math.sin(since * 38);
+	// braking: the car shudders on the grinding wheels, more as it bites, and the nose dips as it
+	// slows hard, easing level as it stands
+	const braked = Math.min(1, Math.max(0, (t - RIDE_CRUISE) / ((2 * RIDE.brake) / RIDE.pace)));
+	const bite = Math.min(1, braked * 5) * Math.min(1, speed * 5);
+	const shudder = 0.6 * Math.sin(t * 41) + 0.4 * Math.sin(t * 67 + 2);
+	const dive = ROCK.dive * Math.sin(Math.PI * braked ** 1.5);
 	return {
-		side: speed * ROCK.side * (0.7 * Math.sin(t * 2.1) + 0.3 * Math.sin(t * 3.7 + 1)),
-		up: speed * ROCK.up * (0.35 * Math.sin(t * 5.3) + knock)
+		side:
+			speed * ROCK.side * (0.7 * Math.sin(t * 2.1) + 0.3 * Math.sin(t * 3.7 + 1)) +
+			bite * ROCK.judder * Math.sin(t * 59 + 1),
+		up:
+			speed * ROCK.up * (0.35 * Math.sin(t * 5.3) + knock) +
+			bite * ROCK.judder * shudder -
+			dive
 	};
 };
 
@@ -318,8 +336,9 @@ export const trainBuiltAt = (u: number, y: number) =>
 	Math.abs(u - SEAT_U) / TRAIN_BUILD.spread +
 	Math.max(0, y - TRAIN_DECK) / TRAIN_BUILD.climb;
 
-/** The tunnel's lamps: how far apart along it (`station.ts` lays one every twelve fine cubes), how far a lamp's light reaches, and the share that stutter. */
-export const LAMPS = { every: 12 * FINE, reach: 2.6, dying: 0.3 } as const;
+/** The tunnel's lamps: how many fine cubes apart along it (`station.ts` lays one each), how far a lamp's light reaches, and the share that stutter. */
+export const LAMPS = { lamps: 8, reach: 2.6, dying: 0.4 } as const;
+export const LAMP_EVERY = LAMPS.lamps * FINE;
 
 /**
  * How lit you are riding in at `offset` (where the train is carried to), `time` seconds in:
@@ -329,8 +348,8 @@ export const LAMPS = { every: 12 * FINE, reach: 2.6, dying: 0.3 } as const;
 export const tunnelLightAt = (offset: number, time: number): number | undefined => {
 	const u = CARRIAGE[0] + (offset - STOP);
 	if (u < HALF || u > LINE.tunnel) return undefined;
-	const lamp = Math.round(u / LAMPS.every);
-	const near = Math.abs(u - lamp * LAMPS.every);
+	const lamp = Math.round(u / LAMP_EVERY);
+	const near = Math.abs(u - lamp * LAMP_EVERY);
 	const h = Math.sin(lamp * 127.1) * 43758.5;
 	const dying = h - Math.floor(h) < LAMPS.dying;
 	const stutter = dying && Math.sin(time * 47 + lamp) > 0 ? 0.15 : 1;
@@ -370,6 +389,10 @@ export const WRECKED = WRECK.arrive + WRECK.fall;
  * the second car: `back` units from its back end, to `land` past the end it hung from.
  */
 export const SLIDE = { pull: 4, tip: 0.05, most: 1.2, free: 2.4, g: 30 } as const;
+/** It juddering as it slides: units of travel it catches and lets go by, how fast, how soon it builds. */
+export const JUDDER = { amount: 0.35, rate: 11, build: 1.2 } as const;
+/** Seconds the head is held round on the car after you leap off it. */
+export const LOOK_BACK = 3.2;
 export const OFF_CAR = { back: 3, land: 5 } as const;
 
 /** The front car `t` seconds after its roof broke (none: not yet): how much further it has tipped, and how far it is carried (`u`, up). */
@@ -377,7 +400,13 @@ export const slideAt = (t: number | undefined): { tip: number; by: [number, numb
 	if (t === undefined || t <= 0) return { tip: 0, by: [0, 0] };
 	const tip = Math.min(SLIDE.most, SLIDE.tip * t * t);
 	const angle = WRECK.angle + tip;
-	const along = 0.5 * SLIDE.pull * t * t;
+	// catching on its coupling and letting go: a judder that builds as it goes
+	const judder =
+		JUDDER.amount *
+		Math.min(1, t / JUDDER.build) *
+		Math.sin(t * JUDDER.rate) *
+		(0.6 + 0.4 * Math.sin(t * JUDDER.rate * 0.37));
+	const along = 0.5 * SLIDE.pull * t * t + judder;
 	const fallen = t > SLIDE.free ? 0.5 * SLIDE.g * (t - SLIDE.free) ** 2 : 0;
 	return { tip, by: [-along * Math.cos(angle), -along * Math.sin(angle) - fallen] };
 };
@@ -398,6 +427,16 @@ const WRECKED_BEATS = ['chase6', 'chase7', 'cliff', 'fall', 'through'];
 /** What the train is doing: bringing you in, standing at the station, pulling out, coming by now and then, or wrecked in the chase. */
 export type Run = 'riding' | 'standing' | 'departing' | 'running' | 'wrecking';
 
+/**
+ * The wreck in the chase, in the order it plays: the car comes down (`falling`), you land on its
+ * roof (`landing`), the one that follows leaps on (`monster`), the roof gives way into the car
+ * (`collapse`), you are inside (`inside`, where the fight is), then up it and off (`climb`).
+ */
+export const CAR_PHASES = ['falling', 'landing', 'monster', 'collapse', 'inside', 'climb'] as const;
+export type CarPhase = (typeof CAR_PHASES)[number];
+/** Seconds on the roof before the monster leaps on; the collapse's length; being inside before the climb. */
+export const CAR = { landing: 0.8, collapse: 1.4, inside: 4 } as const;
+
 /** Seconds the doors take to slide open or shut. */
 const DOORS_MOVE = 0.8;
 
@@ -411,6 +450,8 @@ export class TrainRun {
 	clock = 0;
 	/** Seconds since the front car's roof broke under you, in the wreck (none: not yet). */
 	broke: number | undefined;
+	/** Seconds since you leapt off the wrecked car (none: not yet). */
+	left: number | undefined;
 	/** How far open its doors are, 0 to 1. */
 	doors = 0;
 
@@ -420,13 +461,15 @@ export class TrainRun {
 			if (this.run !== 'wrecking') {
 				[this.run, this.clock] = ['wrecking', beat === 'chase6' ? 0 : 100];
 				this.broke = beat === 'chase6' ? undefined : 100;
+				this.left = undefined;
 			}
 			// not boarded (another way taken): it goes as you leave
 			if (beat !== 'chase6' && this.broke === undefined) this.broke = 0;
 			return;
 		}
 		// past the wreck (a fresh visit, or the opening over): it runs again
-		if (this.run === 'wrecking') [this.run, this.clock, this.broke] = ['running', 0, undefined];
+		if (this.run === 'wrecking')
+			[this.run, this.clock, this.broke, this.left] = ['running', 0, undefined, undefined];
 		if (beat === 'ride') {
 			if (this.run !== 'riding') [this.run, this.clock] = ['riding', 0];
 		} else if (beat === 'platform') {
@@ -444,9 +487,16 @@ export class TrainRun {
 		if (this.run === 'wrecking' && this.broke === undefined) this.broke = 0;
 	};
 
+	/** You leap off the car's back end: the head is held round on it as it goes. */
+	leave = () => {
+		if (this.run === 'wrecking' && this.broke !== undefined && this.left === undefined)
+			this.left = 0;
+	};
+
 	step = (dt: number) => {
 		this.clock += dt;
 		if (this.broke !== undefined) this.broke += dt;
+		if (this.left !== undefined) this.left += dt;
 		if (this.run === 'departing' && departAt(this.clock) === undefined)
 			[this.run, this.clock] = ['running', 0];
 		// open at the platform; burst open once the wreck is down
@@ -463,6 +513,20 @@ export class TrainRun {
 		if (this.run === 'departing') return departAt(this.clock);
 		if (this.run === 'wrecking') return wreckAt(this.clock).offset;
 		return trainAt(this.clock);
+	}
+
+	/** Where the wreck is in its order (nothing but `falling` is before the car is down). */
+	get phase(): CarPhase | undefined {
+		if (this.run !== 'wrecking') return undefined;
+		if (this.broke === undefined) {
+			const down = this.clock - WRECKED;
+			return down < 0 ? 'falling' : down < CAR.landing ? 'landing' : 'monster';
+		}
+		return this.broke < CAR.collapse
+			? 'collapse'
+			: this.broke < CAR.inside
+				? 'inside'
+				: 'climb';
 	}
 
 	/** How far its front car has come down (radians; 0 but in the wreck). */

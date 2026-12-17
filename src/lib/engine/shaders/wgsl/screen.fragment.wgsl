@@ -28,9 +28,12 @@ fn oval(p: vec2<f32>, at: vec2<f32>, r: vec2<f32>) -> bool {
 @fragment
 fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let time = shaderUniforms.time;
-    let own = fract(input.vData.x);
-    let eyeOnly = input.vData.x >= 1.0;
     let look = steps(input.vData.y);
+    // once it goes wrong every screen on the street shows the same picture, flickering and
+    // jumping in the same instants: one thing wearing them all
+    let wrong = look > 0.0;
+    let own = select(fract(input.vData.x), 0.37, wrong);
+    let eyeOnly = input.vData.x >= 1.0 && !wrong;
     let anger = steps(input.vData.z);
     let tall = input.vData.w;
     // across and up from its middle, in halves of its shorter side, a pixel at a time
@@ -38,11 +41,20 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let sheet = vec2<f32>(input.vLocalPos.z, input.vLocalPos.y * tall) * 2.0 / fit;
     // a tube's glass bulges: the picture is bowed out toward its corners (still cut into pixels)
     let bow = sheet / max(vec2<f32>(1.0, tall / fit), vec2<f32>(0.001));
-    let raw = sheet * (1.0 + 0.05 * dot(bow, bow));
+    var raw = sheet * (1.0 + 0.05 * dot(bow, bow));
+    // the same stutter on all of them: now and then the picture jumps sideways, a band of it
+    // tears further, and for a frame it drops out
+    let tick = floor(time * 11.0);
+    let jump = step(0.55, chance(tick)) * look;
+    let tear = step(0.8, chance(tick * 1.7 + 3.0)) * step(abs(fract(sheet.y * 0.35 + chance(tick + 5.0)) - 0.5), 0.12) * look;
+    raw.x += (jump * (chance(tick + 9.0) - 0.5) * 0.5 + tear * 0.45);
+    raw.y += jump * step(0.7, chance(tick + 2.0)) * 0.25;
+    let dropout = step(0.93, chance(tick * 0.5 + 7.0)) * look;
     // how much of a pixel one screen pixel covers: the lines between them go before they shimmer
-    let foot = fwidth(raw.x * PIXELS * 0.5);
+    let foot = fwidth(sheet.x * PIXELS * 0.5);
     let p = (floor(raw * PIXELS * 0.5) + 0.5) / (PIXELS * 0.5);
-    let gaze = clamp(floor(input.vNormal.xy * 1.6 * 4.0 + 0.5) / 4.0, vec2<f32>(-1.0), vec2<f32>(1.0)) * look;
+    // it stares straight out of the glass, whoever is looking
+    let gaze = vec2<f32>(0.0);
     let hue = 0.5 + 0.5 * cos(vec3<f32>(0.0, 2.1, 4.2) + own * 40.0);
     var col = vec3<f32>(0.0);
 
@@ -152,7 +164,11 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let vignette = 1.0 - 0.45 * pow(max(abs(edge.x), abs(edge.y) * 0.9), 4.0);
     col = (col * scan * mask + vec3<f32>(bar) * near) * hum * vignette;
     // the glass: a little of the bright parts bleeds into the dark around
-    col += col * col * 0.35;
+    col += col * col * 0.2;
+    col = mix(col, col * vec3<f32>(0.2, 0.05, 0.05), dropout);
+    // no channel clips: past a knee each rolls off toward a ceiling instead of flatlining at 1
+    let over = max(col - vec3<f32>(0.7), vec3<f32>(0.0));
+    col = min(col, vec3<f32>(0.7)) + vec3<f32>(0.28) * (vec3<f32>(1.0) - exp(-over * 3.5));
     // far off, a screen pixel covers several of these: settle to the screen's own average rather
     // than let a different one win each frame as the head moves (shimmer)
     col = mix(col, vec3<f32>(0.1, 0.09, 0.1) + col * 0.25, smoothstep(0.6, 1.6, foot));

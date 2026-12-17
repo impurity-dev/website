@@ -8,7 +8,7 @@
 import { Blocks, Material } from '#lib/engine/voxels/town';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { BORE, box, COARSE, FINE, FLOOR, HALF, LINE, PAVED, putter, RAIL } from './layout';
-import { TRAIN, TRAIN_DECK } from './train';
+import { LAMPS, TRAIN, TRAIN_DECK } from './train';
 import { ARCHES } from './quarter';
 import { BEND } from './line';
 import { entrance } from './entrance';
@@ -135,7 +135,7 @@ const tunnels = (blocks: Blocks) => {
 		[-LINE.behind - 20, ARCHES.u0]
 	] as const) {
 		for (let u = from + FINE / 2; u < to; u += FINE) {
-			const lamp = Math.round(u / FINE) % 12 === 0;
+			const lamp = Math.round(u / FINE) % LAMPS.lamps === 0;
 			for (let y = BORE.low + FINE / 2; y < BORE.high; y += FINE)
 				for (const s of [RAIL.s - BORE.half + FINE / 2, RAIL.s + BORE.half - FINE / 2])
 					put(

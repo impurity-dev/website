@@ -2,7 +2,7 @@
 	import { BUTLER } from '#lib/kit/butler';
 	import { ButlerIcon } from '#lib/kit/butler/ui';
 	import { untrack, type Snippet } from 'svelte';
-	import { COLD, Intrusion, STAGES, type Line, type Stage } from './intrusion';
+	import { COLD, Intrusion, STEPS, type Line, type Stage } from './intrusion';
 	import { Typewriter } from './typewriter';
 
 	type Props = {
@@ -43,7 +43,7 @@
 	let log = $state<HTMLDivElement>();
 
 	/** How deep in: what little unease the screen shows grows with it. */
-	const depth = $derived(STAGES.indexOf(now.stage) / (STAGES.length - 1));
+	const depth = $derived(STEPS.indexOf(now.stage) / (STEPS.length - 1));
 
 	/**
 	 * The dark before anything (s, from the start): all black for `black`, then the room comes up

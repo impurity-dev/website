@@ -30,6 +30,32 @@ export type Part = {
 	offer?(event: never): boolean;
 	/** Where this part is, outermost first. */
 	path?(): string[];
+	/** Told by the parent that starts it which of its states holds it: where its path begins. */
+	adopt?(parent: Parent): void;
+};
+
+/** The state of a machine that holds a part: enough to name every state of that part. */
+export type Parent = {
+	readonly id: string;
+	readonly state: string;
+	statePath(state: string): string;
+};
+
+/** One step of a path: a machine and the state it is in. */
+export type PathStep = { machine: string; state: string };
+
+/** The path as one key, `app:world:stages:opening`: a machine id, then its state, then the next. */
+export const pathOf = (steps: readonly string[]) => steps.join(':');
+
+/** The key's steps again. Throws when a machine has no state after it. */
+export const parsePath = (path: string): PathStep[] => {
+	const words = path.split(':');
+	if (words.length % 2 || words.some((word) => !word))
+		throw new Error(`not a state path (machine:state pairs): ${path}`);
+	return Array.from({ length: words.length / 2 }, (_, i) => ({
+		machine: words[2 * i],
+		state: words[2 * i + 1]
+	}));
 };
 
 export type Handlers<S extends string, E extends MachineEvent> = {
@@ -57,6 +83,12 @@ export type MachineSpec<S extends string, E extends MachineEvent> = {
 };
 
 export class InvalidTransition extends Error {}
+
+/** Every machine that is running, so the admin map can read where each one is. */
+const active = new Set<Machine<string, never>>();
+
+/** The machines running now. */
+export const runningMachines = (): readonly Machine<string, never>[] => [...active];
 
 export class Machine<S extends string, E extends MachineEvent = never> implements Part {
 	readonly id: string;
@@ -107,6 +139,32 @@ export class Machine<S extends string, E extends MachineEvent = never> implement
 			? [`${this.id}:${this.current}`, ...(this.states[this.current].child?.path?.() ?? [])]
 			: [];
 
+	private parent: Parent | undefined;
+
+	adopt = (parent: Parent) => {
+		this.parent = parent;
+	};
+
+	/** The path of one of this machine's states, from the root: `app:world:stages:opening`. */
+	statePath = (state: string): string => {
+		if (!Object.hasOwn(this.states, state))
+			throw new InvalidTransition(`${this.id}: no such state: ${state}`);
+		const own = `${this.id}:${state}`;
+		return this.parent ? `${this.parent.statePath(this.parent.state)}:${own}` : own;
+	};
+
+	/** The path of the current state. */
+	get here(): string {
+		return this.statePath(this.current);
+	}
+
+	/** Who holds this machine and in which state: handed to a child as it starts. */
+	private asParent = (): Parent => ({
+		id: this.id,
+		state: this.current,
+		statePath: this.statePath
+	});
+
 	onChange = (listener: (change: Change<S>) => void) => {
 		this.listeners.add(listener);
 		return () => {
@@ -126,6 +184,7 @@ export class Machine<S extends string, E extends MachineEvent = never> implement
 			if (!Object.hasOwn(this.states, state))
 				throw new InvalidTransition(`${this.id}: no such state: ${state}`);
 			this.started = true;
+			active.add(this as unknown as Machine<string, never>);
 			this.current = state;
 			this.arrive(undefined);
 		});
@@ -140,10 +199,28 @@ export class Machine<S extends string, E extends MachineEvent = never> implement
 			const from = this.current;
 			this.leave(undefined);
 			this.started = false;
+			active.delete(this as unknown as Machine<string, never>);
 			this.current = this.initial;
 			this.listeners.forEach((listener) =>
 				listener({ machine: this.id, from, to: this.initial })
 			);
+		});
+
+	/**
+	 * Move to `to` whatever the allowed moves say: only the admin map, to stand where the reader
+	 * points. Leaving and entering are done as usual, so what a state holds is started and stopped.
+	 */
+	force = (to: S) =>
+		this.run(() => {
+			if (!this.started)
+				throw new InvalidTransition(`${this.id}: not running, cannot force ${to}`);
+			if (!Object.hasOwn(this.states, to))
+				throw new InvalidTransition(`${this.id}: no such state: ${to}`);
+			const from = this.current;
+			this.leave(to);
+			this.current = to;
+			this.arrive(from);
+			this.listeners.forEach((listener) => listener({ machine: this.id, from, to }));
 		});
 
 	/** Move now, or once the work in hand is done. Throws if the move is not allowed. */
@@ -202,6 +279,7 @@ export class Machine<S extends string, E extends MachineEvent = never> implement
 	private arrive = (from: S | undefined) => {
 		const def = this.states[this.current];
 		def.enter?.(from);
+		def.child?.adopt?.(this.asParent());
 		def.child?.start?.();
 	};
 

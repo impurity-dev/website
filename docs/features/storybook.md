@@ -1,6 +1,6 @@
 # Storybook
 
-[Documents](../README.md) · Plan: [storybook](../plan/storybook.md) · See also [rendering](rendering.md)
+[Documents](../README.md) · Plan: storybook · See also [rendering](rendering.md)
 
 Change one thing on its own, see it at once, then see it in the game. `pnpm storybook` (port 6006);
 `pnpm build-storybook` builds it (CI).

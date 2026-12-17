@@ -100,7 +100,7 @@
 	let theme = $state(loadTheme(typeof window === 'undefined' ? undefined : window.localStorage));
 	const navigate = (move: { from: string; to: string }) => {
 		// going somewhere else ends any fight
-		dispatcher.dispatch('scene.depart', {});
+		dispatcher.dispatch('stage.depart', {});
 		// asked first, so the jump already knows if it is being intercepted
 		dispatcher.dispatch('watcher.travel', {});
 		dispatcher.dispatch('world.travel', move);
@@ -118,7 +118,7 @@
 		},
 		vitals: () => ({ ...watcher.snapshot(), maxIntegrity: RULES.maxIntegrity }),
 		setGhost: (on) => void dispatcher.dispatch('watcher.ghost', { on }),
-		intro: () => void dispatcher.dispatch('scene.cinematic', {}),
+		intro: () => void dispatcher.dispatch('stage.cinematic', {}),
 		show: (path, file) => {
 			// something to look at in the world: the log gets out of the way of it
 			showing = file !== undefined || realmOf(path) !== HUB_ID;
@@ -338,7 +338,7 @@
 		else if (asking && confirm.answer(line) === 'other') terminal.print('cancelled.');
 		const [name] = line.trim().split(/\s+/);
 		// 'cd' to where the shell already is still means: leave the fight and go there
-		if (name === 'cd' && blackout.open) dispatcher.dispatch('scene.leave', {});
+		if (name === 'cd' && blackout.open) dispatcher.dispatch('stage.leave', {});
 		// the fight is watched in the world, not in the log
 		if (name === 'blackout' && blackout.open) showing = true;
 		if (lines.slice(before).some((l) => l.type === 'stderr')) sound.play('error');

@@ -62,5 +62,44 @@ sequenceDiagram
 - `telemetry.ts`: message rates and the hops of a traced request (`city.trace()`).
 - Shell: `top`, `logs`, `trace`, `map`, `cordon`, `uncordon`, `rebalance`, `slots`, `jobs`.
 
-**Not built:** rollout, drain and autoscaler as city services. The lab sims still run on their own
-([resume-lab](../plan/12-resume-lab.md)); they share only `raft.ts`, `random.ts`, `clock.ts`.
+## The apps (`services/fleet.ts`, `containers.ts`, `serving.ts`)
+
+What the city runs for its users: `web`, `api`, `jobs`. Wanted state (version, replicas) and
+placement (instance → worker, ready or not) are entries in the control plane's log, so every
+member agrees and a new leader carries on. The leader's loops are level-triggered and ask again
+if a step did not land.
+
+```mermaid
+flowchart LR
+  leader["control leader<br/>plan() every 500 ms"] -->|"app-deploy, app-scale,<br/>inst-new, inst-bind, inst-drop"| log["control log (Raft)"]
+  log --> fleet["Fleet (every member)"]
+  agent["agent beside each worker<br/>containers"] -->|"beat + what it runs"| leader
+  leader -->|"orders: revision + instances"| agent
+  fleet -.->|"ready instances"| edge["serving: edge balances traffic"]
+```
+
+- **Loops**: rollout (surge 1, never below `minAvailable`), scheduler (fits CPU, spreads an app),
+  drain (one at a time within the same minimums), autoscaler (out at once, in after 15 s low),
+  eviction (silent over 9 s; held when most workers are silent at once).
+- **Workers** are the `consumers` and `batch` machines (8 CPU each); jobs and instances share them.
+- An agent never lets older orders undo newer (`revision` = the leader's commit index). A hung
+  instance fails readiness, then is restarted; a crashing version backs off, doubling to 12 s.
+- `inst-state` entries carry what agents report, so ready counts are committed and a planned
+  removal is refused at apply (`budget`), the same on every member. `capacity` is checked at bind.
+- `serving.ts` is **counted traffic, not sent through the request path**: the apps' own load
+  (`env.load`), 11 requests a second an instance, one retry elsewhere.
+- Shell: `get`, `scale`, `deploy`, `rollback`, `drain` in the lab ([resume](resume.md)).
+
+## What is built from the log, and what is shown
+
+- `derived.ts` offers three protections that can be switched off (`env.safeguards`): refusing a
+  repeated offset (`idempotency`) and merging registers by clock (`ordering`). Off, `applied-once`
+  and `monotonic` break; `city.rebuild()` reads the log again and puts it right.
+- A record the consumers cannot parse is retried, then set aside (`city.deadLetters`);
+  `city.replay()` marks them fixed and rebuilds. The pump asks each store where it has got to every
+  2 s even with nothing to send, so a store that lost its place is taught the log again.
+- `env.journeys` follows each write: accepted, in the ledger, in the log, in the graph, in the
+  west copy. `network` has dials: `loss`, `duplication` (only the data's path: never requests or consensus), `delay`,
+  `wideDelay`, `stretch`; `city.splitRegions(cut)` is the bridge.
+- `complete` and `converge` are checked only once the stores have caught up and nothing new is on
+  its way, so a busy city rarely reaches them; tests quiesce first.

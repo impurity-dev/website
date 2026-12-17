@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { figureMatrices, swapAt, type Stance } from '#lib/engine/voxels/figures';
 import { dressed, J, personFigure } from '#lib/engine/voxels/person';
 import { FOLK, Material } from '#lib/engine/voxels/town';
-import { turnedAt, turnedFigure, TURNING, watching, writhe } from './turned';
+import { EYES_MOST, turnedAt, turnedFigure, TURNING, variety, watching, writhe } from './turned';
 import { PEOPLE } from './people';
 
 const look = dressed(0.4);
@@ -54,9 +54,12 @@ describe('the people turning', () => {
 
 	it('lays a tentacle’s cubes end to end, none sunk into the last (else they read as flat slabs)', () => {
 		const chain = figure.parts.filter(
-			(p) => p.form === 'monster' && p.material === Material.Gloom && p.joint !== J.neck
+			(p) =>
+				p.form === 'monster' &&
+				(p.material === Material.Gloom || p.material === Material.Skin) &&
+				p.joint !== J.neck
 		);
-		expect(chain.length).toBeGreaterThanOrEqual(6 * 16);
+		expect(chain.length).toBeGreaterThanOrEqual(4 * 16);
 		for (let i = 1; i < chain.length; i++) {
 			const [a, b] = [chain[i - 1], chain[i]];
 			// the next tentacle starts afresh: only a neighbour in the same one is judged
@@ -122,5 +125,35 @@ describe('a person’s cubes stay cubes', () => {
 			}
 		}
 		expect(bad).toEqual([]);
+	});
+});
+
+describe('no two of them alike', () => {
+	const seeds = Array.from({ length: 24 }, (_, i) => (i * 0.618034 + 0.13) % 1);
+
+	it('varies by seed, always the same for one, within bounds', () => {
+		for (const seed of seeds) {
+			const v = variety(seed);
+			expect(variety(seed)).toEqual(v);
+			expect(v.count).toBeGreaterThanOrEqual(4);
+			expect(v.count).toBeLessThanOrEqual(6);
+			expect(v.eyes).toBeGreaterThanOrEqual(1);
+			expect(v.eyes).toBeLessThanOrEqual(EYES_MOST);
+			expect(v.fat).toBeGreaterThan(1);
+			expect(v.curl).toBeGreaterThan(0.5);
+		}
+		expect(new Set(seeds.map((s) => JSON.stringify(variety(s)))).size).toBeGreaterThan(12);
+	});
+
+	it('builds each its own tentacles and eyes, the same joints for all, the eyes capped', () => {
+		const made = seeds.map((seed) => {
+			const l = dressed(seed);
+			const f = turnedFigure(personFigure(l), { ...l, seed });
+			return { f, eyes: f.parts.filter((p) => p.material === Material.Watching).length };
+		});
+		expect(new Set(made.map((m) => m.f.parts.length)).size).toBeGreaterThan(5);
+		expect(new Set(made.map((m) => m.f.joints.length)).size).toBe(1);
+		// the head's two, and no more than its own few
+		for (const m of made) expect(m.eyes).toBeLessThanOrEqual(2 + EYES_MOST);
 	});
 });

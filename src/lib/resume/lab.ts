@@ -1,23 +1,22 @@
 /**
- * The two live simulations on the résumé page, and which one is in front. The shell's
- * commands drive that one; naming something that only the other has brings it forward.
+ * The live lab on the résumé page: one city, looked at two ways. The shell's commands drive
+ * the view in front; naming something that only the other has brings it forward.
  */
 import type { Command, Terminal } from '#lib/kit/shell';
+import { LabSession } from '#lib/sims/viz';
 import { createPipelineCommands, pipelineWords } from './pipeline-commands';
-import { PipelineSession } from '#lib/sims/pipeline';
 import { createSimCommands, simWords } from './platform-commands';
-import { SimSession } from '#lib/sims/platform';
 
 export const LABS = [
 	{
 		id: 'pipeline',
 		title: 'event pipeline',
-		about: 'replicated log · idempotent consumers · two active regions · graph · SLOs'
+		about: 'sharded ledger · replicated log · idempotent stores · two regions · SLOs'
 	},
 	{
 		id: 'platform',
 		title: 'platform orchestrator',
-		about: 'consensus · scheduling · leases and fencing · rollouts · self-healing'
+		about: 'consensus · scheduling · rollouts · drains · autoscaling · self-healing'
 	}
 ] as const;
 
@@ -28,10 +27,8 @@ export class Lab {
 	active: LabId = 'pipeline';
 	private readonly followers = new Set<(active: LabId) => void>();
 
-	constructor(
-		readonly pipeline = new PipelineSession(),
-		readonly platform = new SimSession()
-	) {}
+	/** The one city, which both views and the shell look at. */
+	constructor(readonly session = new LabSession()) {}
 
 	subscribe = (run: (active: LabId) => void) => {
 		this.followers.add(run);
@@ -46,11 +43,6 @@ export class Lab {
 		this.active = id;
 		this.followers.forEach((run) => run(id));
 	};
-
-	/** The one in front: only it is on the page, so only it runs by itself. */
-	get session() {
-		return this[this.active];
-	}
 }
 
 export const createLabCommands = (
@@ -63,8 +55,8 @@ export const createLabCommands = (
 		reveal();
 	};
 	const sets: Record<LabId, Record<string, Command>> = {
-		pipeline: createPipelineCommands(terminal, lab.pipeline, bring('pipeline')),
-		platform: createSimCommands(terminal, lab.platform, bring('platform'))
+		pipeline: createPipelineCommands(terminal, lab.session, bring('pipeline')),
+		platform: createSimCommands(terminal, lab.session, bring('platform'))
 	};
 	const names = new Set(Object.values(sets).flatMap(Object.keys));
 
@@ -96,7 +88,7 @@ export const createLabCommands = (
 
 	return {
 		lab: {
-			desc: 'switch simulation: lab [pipeline|platform]',
+			desc: 'switch view: lab [pipeline|platform]',
 			parse: (args) =>
 				args.length > 1 || (args[0] && !LABS.some((l) => l.id === args[0]))
 					? { ok: false, error: 'usage: lab [pipeline|platform]' }
@@ -117,9 +109,9 @@ export const createLabCommands = (
 	};
 };
 
-/** Words each simulation command takes, for completion hints. */
+/** Words each command takes, for completion hints. */
 export const labWords = (lab: Lab): Record<string, () => readonly string[]> => {
-	const sets = { pipeline: pipelineWords(), platform: simWords(lab.platform) };
+	const sets = { pipeline: pipelineWords(), platform: simWords(lab.session) };
 	const names = new Set(Object.values(sets).flatMap(Object.keys));
 	return {
 		lab: () => LABS.map((l) => l.id),

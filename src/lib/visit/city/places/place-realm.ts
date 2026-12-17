@@ -30,6 +30,7 @@ import { add3, norm3, scale3, sub3, type Random } from '#lib/engine/voxels/shape
 import { surroundings, type Clearing } from '#lib/engine/voxels/surroundings';
 import type { Voxel } from '#lib/engine/voxels/block';
 import { DisposableManager } from '#lib/engine/shared/disposable';
+import { Fight, FIGHT, Hunt, type Phase } from './hunt';
 
 /** The thing that stands for one path. */
 export type Prop = {
@@ -78,7 +79,21 @@ export type PlaceOptions = PlaceLayout & {
 	fogScale?: number;
 	/** For what grows round the place; the same each visit unless a test says otherwise. */
 	random?: Random;
+	/** The end fight is over: won (no reward), or lost (what it costs: signal, and a landmark). */
+	onFight?: (result: FightResult) => void;
 };
+
+export type FightResult = { won: boolean; signal: number; landmarks: number };
+
+/** Where the Watcher corners you: the last of the place's own directories (the Archive's core). */
+export const finaleOf = (layout: PlaceLayout): string | undefined =>
+	layout.props
+		.filter((p) => parentPath(p.path) === layout.root && !isHidden(nameOf(p.path)))
+		.sort(
+			(a, b) =>
+				Number(lookup(a.path)?.kind === 'dir') - Number(lookup(b.path)?.kind === 'dir')
+		)
+		.at(-1)?.path;
 
 /** Seconds a ping stays lit. */
 export const PING_SECONDS = 7;
@@ -239,6 +254,11 @@ export class PlaceRealm implements Realm {
 	private readonly pinged = new Map<string, number>();
 	/** Hidden files that have been turned up. */
 	private readonly found = new Set<string>();
+	/** Landmarks a lost fight has taken, for this visit: their cubes only, never the files or the way. */
+	private readonly lost = new Set<string>();
+	get landmarksLost() {
+		return this.lost.size;
+	}
 	private dir: string;
 	private file: string | undefined;
 	private shown: Pose;
@@ -247,6 +267,17 @@ export class PlaceRealm implements Realm {
 	/** What is being faced or looked at, and how strongly. */
 	private regarded: { path: string; strength: number } | undefined;
 	readonly firstPerson = true;
+	/** The Watcher in the place, and the fight where it corners you. */
+	private readonly hunt = new Hunt();
+	private readonly fight = new Fight();
+	private readonly onFight: PlaceOptions['onFight'];
+	private readonly finale: string | undefined;
+	get hunted(): Phase {
+		return this.hunt.phase;
+	}
+	get fighting() {
+		return this.fight.state;
+	}
 	get stature() {
 		return EYE * this.scale;
 	}
@@ -257,6 +288,8 @@ export class PlaceRealm implements Realm {
 	constructor(options: PlaceOptions) {
 		const { scene, shaders, theme, root, edge, fogScale = 0.85 } = options;
 		this.layout = options;
+		this.onFight = options.onFight;
+		this.finale = finaleOf(options);
 		this.scale = options.scale ?? PLACE_SCALE;
 		// the section a place is: the last part of its root (`/home/tyler/experience`)
 		this.id = root.split('/').pop()!;
@@ -381,12 +414,33 @@ export class PlaceRealm implements Realm {
 	focus = (dir: string, file?: string) => {
 		// walking to something else starts from where the place has you
 		if (dir !== this.dir || file !== this.file) this.roamed = [0, 0];
+		const moved = dir !== this.dir;
 		this.dir = dir;
 		this.file = file;
 		if (file && isHidden(nameOf(file))) this.reveal(file);
+		// what is typed is the move, if the eye is waiting for one; else it is how it hunts
+		if (file) {
+			this.fight.typed('cat');
+			this.hunt.read();
+		} else if (moved) this.fight.typed('cd');
+		this.cornering();
+	};
+
+	/** `hide`: out of its sight, it loses you a little. */
+	hide = () => this.hunt.hid();
+
+	/** Reaching the last place corners you; the fight begins there. */
+	private cornering = () => {
+		const at = this.finale;
+		if (!at || !(this.dir === at || this.file?.startsWith(`${at}/`))) return;
+		if (this.hunt.phase === 'quiet' || this.hunt.phase === 'cornered') return;
+		this.hunt.cornered();
+		this.fight.begin();
 	};
 
 	ping = (paths: readonly string[]) => {
+		this.fight.typed('ls');
+		this.hunt.listed();
 		for (const path of paths) {
 			if (!this.layout.props.some((p) => p.path === path)) continue;
 			if (isHidden(nameOf(path))) this.reveal(path);
@@ -403,7 +457,11 @@ export class PlaceRealm implements Realm {
 	};
 
 	private show = (path: string) =>
-		this.cells.setGroup(this.things.get(path)!, this.heat.get(path) ?? 0, this.present(path));
+		this.cells.setGroup(
+			this.things.get(path)!,
+			this.heat.get(path) ?? 0,
+			this.present(path) && !this.lost.has(path)
+		);
 
 	markers = (): Marker[] =>
 		placeMarkers(this.layout, {
@@ -420,6 +478,9 @@ export class PlaceRealm implements Realm {
 		this.beyond.setActive(active);
 		if (active) this.shown = this.goal;
 		else {
+			this.hunt.left();
+			this.fight.reset();
+			this.lost.clear();
 			this.roamed = [0, 0];
 			this.regarded = undefined;
 			this.pinged.clear();
@@ -437,6 +498,9 @@ export class PlaceRealm implements Realm {
 
 	update = (dt: number) => {
 		this.shown = stride(this.shown, this.goal, dt, GAIT);
+		this.hunt.tick(dt);
+		if (this.fight.live) this.fight.tick(dt);
+		this.settle();
 		for (const [path, left] of this.pinged) {
 			if (left - dt > 0) this.pinged.set(path, left - dt);
 			else this.pinged.delete(path);
@@ -483,5 +547,27 @@ export class PlaceRealm implements Realm {
 		}
 	};
 
-	dispose = () => this.disposable.dispose();
+	/** The fight is over: tell the one who asked, let the Watcher go, and be ready for the next. */
+	private settle = () => {
+		const state = this.fight.state;
+		if (state !== 'won' && state !== 'lost') return;
+		const won = state === 'won';
+		if (!won && this.finale) {
+			this.lost.add(this.finale);
+			this.show(this.finale);
+		}
+		this.onFight?.({
+			won,
+			signal: won ? 0 : FIGHT.loss.signal,
+			landmarks: won ? 0 : FIGHT.loss.landmarks
+		});
+		this.fight.reset();
+		this.hunt.over();
+	};
+
+	dispose = () => {
+		this.hunt.dispose();
+		this.fight.dispose();
+		this.disposable.dispose();
+	};
 }

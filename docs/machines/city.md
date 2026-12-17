@@ -18,6 +18,56 @@ stateDiagram-v2
   finale --> atdoor : arrive at a door
 ```
 
+## era (which city stands)
+
+`Metropolis.era`, set by `eraAt(beat)`: the metropolis up to the first safehouse beat, else the necropolis.
+
+```mermaid
+stateDiagram-v2
+  [*] --> metropolis
+  metropolis --> necropolis : the safehouse beat
+  necropolis --> metropolis : back to the train (a jump or a new visit)
+```
+
+## hunt and fight (the Watcher in a place)
+
+`places/hunt.ts`, one `Hunt` and one `Fight` per `PlaceRealm`. A listing (`ls`, a ping) is sensed, a
+read (`cat`) while sensed is hunting, `hide` goes back to sensed, the place's last directory (the
+Archive's oldest vault, by the sealed core) corners you and begins the fight.
+
+```mermaid
+stateDiagram-v2
+  [*] --> quiet
+  quiet --> sensed : listed
+  sensed --> hunting : read
+  sensed --> quiet : time, or left
+  hunting --> sensed : hid, or time
+  hunting --> quiet : left
+  sensed --> cornered : at the end
+  hunting --> cornered : at the end
+  cornered --> sensed : the fight is over
+  cornered --> quiet : left
+```
+
+The fight: `cat` parries its beam, `cd` grounds a tendril, `ls` seals the core, each in the time the
+eye gives (`FIGHT.window`). A wrong word or a missed turn is a strike; three lose it: signal
+(`watcher.scare`, never under `FIGHT_FLOOR`) and the end's landmark for the visit, never a file or a
+command. Winning gives nothing.
+
+```mermaid
+stateDiagram-v2
+  [*] --> idle
+  idle --> parry : begin
+  parry --> ground : cat
+  ground --> seal : cd
+  seal --> won : ls
+  parry --> lost : third strike
+  ground --> lost : third strike
+  seal --> lost : third strike
+  won --> idle : reset
+  lost --> idle : reset
+```
+
 ## chapter (the crossing in hand, beside the hub)
 
 `investigating` holds the chapter's [puzzle](opening.md#puzzle-the-lessons-and-the-citys-chapters).
@@ -99,7 +149,19 @@ stateDiagram-v2
 
 Inside every `along:` state runs the gait, `walking` and `riding` (`ride` and `walk`, by the leg
 it is on). A ride cannot be left half way. It tells whoever listens of each waypoint it leaves,
-passes and reaches (`onWaypoint`, `city.waypoint`).
+passes, reaches or is put at (`onWaypoint`, `city.waypoint`).
+
+**The ward is told at every waypoint stood at** (owner, 2026-12-16): the city's serve turns each
+`passed`, `arrived` and `placed` into `city.stood { ward, node }` (never `departed`, never a new
+visit's `reset`); the sound's locale machine reads it, and no state reads where the body is.
+
+```mermaid
+flowchart LR
+  walk["go, run, enter, knockback, jump"] --> t["Traveller: at / along"]
+  t -->|"passed, arrived, placed"| wp["city.waypoint"] --> stood["city.stood { ward, node }"]
+  stood --> loc["app/locale.ts: ward → city bed"]
+  stood -.->|"next: per-ward beds"| dir["sound director (plan 12)"]
+```
 
 ## map
 

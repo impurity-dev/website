@@ -7,7 +7,7 @@ import { Story } from '#lib/visit/story/story';
 import { Watcher } from '#lib/kit/watcher/watcher';
 import { Experience, MAX_STEP } from './director';
 import { avatar } from '#lib/visit/city/realm/avatar';
-import type { Scene } from './scenes';
+import type { Stage } from './stages';
 
 vi.mock('#lib/core/logging');
 
@@ -29,7 +29,7 @@ const build = (scanning: () => boolean = () => false) => {
 	commands.handle('shell.run', shell);
 	const ask = <K extends keyof Commands>(command: K, payload: Commands[K]) =>
 		commands.dispatch(command, payload);
-	const scene = () => experience.snapshot().scene;
+	const stage = () => experience.snapshot().stage;
 	const enter = () => {
 		experience.choose();
 		experience.booted();
@@ -42,10 +42,10 @@ const build = (scanning: () => boolean = () => false) => {
 		ready();
 		parts.story.skip();
 	};
-	return { ...parts, experience, events, ask, travel, shell, scene, enter, ready, play };
+	return { ...parts, experience, events, ask, travel, shell, stage, enter, ready, play };
 };
 
-/** How many of the scenes' own machines are mid-way through something. */
+/** How many of the stages' own machines are mid-way through something. */
 const busy = ({ story, blackout }: ReturnType<typeof build>) =>
 	[story.active, blackout.open].filter(Boolean).length;
 
@@ -71,7 +71,7 @@ describe('the app', () => {
 		expect(seen).toEqual(['chooser', 'boot', 'scan', 'world']);
 		expect(experience.snapshot()).toEqual({
 			app: 'world',
-			scene: 'waiting',
+			stage: 'waiting',
 			visit: 0,
 			breakin: 'cold',
 			alias: 'trinity'
@@ -86,31 +86,31 @@ describe('the app', () => {
 
 		expect(experience.snapshot()).toMatchObject({
 			app: 'world',
-			scene: 'explore',
+			stage: 'explore',
 			alias: 'neo'
 		});
 	});
 
-	it('takes a replacement alias without leaving the scene', () => {
-		const { experience, play, ask, scene } = build();
+	it('takes a replacement alias without leaving the stage', () => {
+		const { experience, play, ask, stage } = build();
 		play();
-		ask('scene.blackout', { held: [] });
+		ask('stage.blackout', { held: [] });
 
 		experience.grant('morpheus');
 
 		expect(experience.snapshot().alias).toBe('morpheus');
-		expect(scene()).toBe('blackout');
+		expect(stage()).toBe('blackout');
 	});
 
 	it('clears everything away on reset, and the next visit starts from the top', () => {
 		const t = build();
 		t.play();
 		t.collection.skip('experience');
-		t.ask('scene.blackout', { held: [] });
+		t.ask('stage.blackout', { held: [] });
 
 		t.experience.reset();
 
-		expect(t.experience.snapshot()).toMatchObject({ app: 'chooser', scene: undefined });
+		expect(t.experience.snapshot()).toMatchObject({ app: 'chooser', stage: undefined });
 		expect(busy(t)).toBe(0);
 		expect(t.experience.choose()).toBe(true);
 		expect(t.story.started).toBe(false);
@@ -118,17 +118,17 @@ describe('the app', () => {
 		expect(t.experience.snapshot().alias).toBeUndefined();
 	});
 
-	it('refuses every scene outside the world', () => {
+	it('refuses every stage outside the world', () => {
 		const { ask, experience, blackout } = build();
 		experience.choose();
 
-		expect(ask('scene.blackout', { held: [] })).toBe(false);
-		expect(ask('scene.cinematic', NOTHING)).toBe(false);
+		expect(ask('stage.blackout', { held: [] })).toBe(false);
+		expect(ask('stage.cinematic', NOTHING)).toBe(false);
 		expect(blackout.open).toBe(false);
 	});
 });
 
-describe('the scenes', () => {
+describe('the stages', () => {
 	it('start the opening once the world is up, even if it was up first', () => {
 		const early = build();
 		early.experience.choose();
@@ -136,13 +136,13 @@ describe('the scenes', () => {
 		early.ready();
 		expect(early.story.started).toBe(false);
 		early.experience.grant('neo');
-		expect(early.scene()).toBe('opening');
+		expect(early.stage()).toBe('opening');
 
 		const late = build();
 		late.enter();
-		expect(late.scene()).toBe('waiting');
+		expect(late.stage()).toBe('waiting');
 		late.ready();
-		expect(late.scene()).toBe('opening');
+		expect(late.stage()).toBe('opening');
 		// the opening begins on the train coming in
 		expect(late.story.snapshot().beat).toBe('ride');
 	});
@@ -154,7 +154,7 @@ describe('the scenes', () => {
 
 		t.enter();
 
-		expect(t.scene()).toBe('waiting');
+		expect(t.stage()).toBe('waiting');
 	});
 
 	it('keep the opening to itself until it is skipped or played out', () => {
@@ -162,30 +162,30 @@ describe('the scenes', () => {
 		t.enter();
 		t.ready();
 
-		expect(t.ask('scene.blackout', { held: [] })).toBe(false);
-		expect(t.ask('scene.cinematic', NOTHING)).toBe(false);
-		t.ask('scene.depart', NOTHING);
-		expect(t.scene()).toBe('opening');
+		expect(t.ask('stage.blackout', { held: [] })).toBe(false);
+		expect(t.ask('stage.cinematic', NOTHING)).toBe(false);
+		t.ask('stage.depart', NOTHING);
+		expect(t.stage()).toBe('opening');
 
 		t.story.command('skip tutorial');
 
-		expect(t.scene()).toBe('explore');
+		expect(t.stage()).toBe('explore');
 	});
 
 	it('move between the fight, the arrival and free play, never running two at once', () => {
 		const t = build();
 		t.play();
-		const step = (expected: Scene, running: number) => {
-			expect(t.scene()).toBe(expected);
+		const step = (expected: Stage, running: number) => {
+			expect(t.stage()).toBe(expected);
 			expect(busy(t)).toBe(running);
 		};
 
-		t.ask('scene.blackout', { held: ['lens'] });
+		t.ask('stage.blackout', { held: ['lens'] });
 		step('blackout', 1);
 		expect(t.blackout.snapshot()).toMatchObject({ phase: 'door', held: ['lens'] });
-		t.ask('scene.cinematic', NOTHING);
+		t.ask('stage.cinematic', NOTHING);
 		step('cinematic', 0);
-		t.ask('scene.endCinematic', NOTHING);
+		t.ask('stage.endCinematic', NOTHING);
 		step('explore', 0);
 	});
 
@@ -193,13 +193,13 @@ describe('the scenes', () => {
 		const t = build();
 		t.play();
 
-		t.ask('scene.blackout', { held: [] });
-		t.ask('scene.depart', NOTHING);
-		expect(t.scene()).toBe('explore');
+		t.ask('stage.blackout', { held: [] });
+		t.ask('stage.depart', NOTHING);
+		expect(t.stage()).toBe('explore');
 
-		t.ask('scene.blackout', { held: [] });
-		t.ask('scene.leave', NOTHING);
-		expect(t.scene()).toBe('explore');
+		t.ask('stage.blackout', { held: [] });
+		t.ask('stage.leave', NOTHING);
+		expect(t.stage()).toBe('explore');
 		expect(t.travel).not.toHaveBeenCalled();
 	});
 
@@ -207,18 +207,18 @@ describe('the scenes', () => {
 		const t = build();
 		t.play();
 
-		t.ask('scene.blackout', { held: [] });
+		t.ask('stage.blackout', { held: [] });
 		t.experience.app.send({ type: 'fightOver' });
-		expect(t.scene()).toBe('blackout');
+		expect(t.stage()).toBe('blackout');
 	});
 
-	it('shows the fight closed to everything watching it when the scene moves on', () => {
+	it('shows the fight closed to everything watching it when the stage moves on', () => {
 		const t = build();
 		t.play();
-		t.ask('scene.blackout', { held: [] });
+		t.ask('stage.blackout', { held: [] });
 		expect(t.blackout.snapshot().phase).toBe('door');
 
-		t.ask('scene.cinematic', NOTHING);
+		t.ask('stage.cinematic', NOTHING);
 
 		expect(t.blackout.snapshot().phase).toBe('closed');
 	});
@@ -227,20 +227,20 @@ describe('the scenes', () => {
 		const t = build();
 		t.play();
 
-		t.ask('scene.blackout', { held: [] });
+		t.ask('stage.blackout', { held: [] });
 		t.blackout.close();
-		expect(t.scene()).toBe('explore');
+		expect(t.stage()).toBe('explore');
 	});
 
 	it('go back to the door of the fight when it is asked for again', () => {
 		const t = build();
 		t.play();
-		t.ask('scene.blackout', { held: [] });
+		t.ask('stage.blackout', { held: [] });
 		t.blackout.proceed();
 
-		t.ask('scene.blackout', { held: ['kit'] });
+		t.ask('stage.blackout', { held: ['kit'] });
 
-		expect(t.scene()).toBe('blackout');
+		expect(t.stage()).toBe('blackout');
 		expect(t.blackout.snapshot()).toMatchObject({ phase: 'door', held: ['kit'] });
 	});
 
@@ -249,7 +249,7 @@ describe('the scenes', () => {
 		t.play();
 		t.watcher.provoke();
 
-		t.ask('scene.cinematic', NOTHING);
+		t.ask('stage.cinematic', NOTHING);
 
 		expect(t.watcher.snapshot().phase).toBe('dormant');
 	});
@@ -257,7 +257,7 @@ describe('the scenes', () => {
 	it('announce each change', () => {
 		const t = build();
 		const changes = vi.fn();
-		t.events.on('scene.changed', changes);
+		t.events.on('stage.changed', changes);
 
 		t.play();
 
@@ -267,18 +267,18 @@ describe('the scenes', () => {
 	it('can be read as one stack of machines', () => {
 		const t = build();
 		t.play();
-		expect(t.experience.app.path()).toEqual(['app:world', 'scenes:explore']);
+		expect(t.experience.app.path()).toEqual(['app:world', 'stages:explore']);
 
-		t.ask('scene.blackout', { held: [] });
+		t.ask('stage.blackout', { held: [] });
 
-		expect(t.experience.app.path()).toEqual(['app:world', 'scenes:blackout', 'fight:door']);
+		expect(t.experience.app.path()).toEqual(['app:world', 'stages:blackout', 'fight:door']);
 	});
 
 	it('each have a way back to free play', () => {
-		const graph = build().experience.scenes.graph();
-		for (const start of Object.keys(graph) as Scene[]) {
-			const reached = new Set<Scene>([start]);
-			for (const scene of reached) graph[scene].forEach((next) => reached.add(next));
+		const graph = build().experience.stages.graph();
+		for (const start of Object.keys(graph) as Stage[]) {
+			const reached = new Set<Stage>([start]);
+			for (const stage of reached) graph[stage].forEach((next) => reached.add(next));
 			expect([...reached], start).toContain('explore');
 		}
 	});
@@ -291,24 +291,24 @@ describe('the scenes', () => {
 		const moves = [
 			() => t.ready(),
 			() => t.story.command('skip'),
-			() => t.ask('scene.blackout', { held: [] }),
-			() => t.ask('scene.leave', NOTHING),
-			() => t.ask('scene.depart', NOTHING),
-			() => t.ask('scene.cinematic', NOTHING),
-			() => t.ask('scene.endCinematic', NOTHING),
+			() => t.ask('stage.blackout', { held: [] }),
+			() => t.ask('stage.leave', NOTHING),
+			() => t.ask('stage.depart', NOTHING),
+			() => t.ask('stage.cinematic', NOTHING),
+			() => t.ask('stage.endCinematic', NOTHING),
 			() => t.blackout.proceed(),
 			() => t.blackout.close(),
 			() => t.experience.tick(random()),
 			() => t.watcher.travel()
 		];
-		const visited = new Set<Scene>([t.scene()!]);
+		const visited = new Set<Stage>([t.stage()!]);
 		for (let i = 0; i < 4000; i++) {
 			pick(moves)();
-			const scene = t.scene()!;
-			visited.add(scene);
-			expect([t.story.active, t.blackout.open], `after ${i} moves, in ${scene}`).toEqual([
-				scene === 'opening',
-				scene === 'blackout'
+			const stage = t.stage()!;
+			visited.add(stage);
+			expect([t.story.active, t.blackout.open], `after ${i} moves, in ${stage}`).toEqual([
+				stage === 'opening',
+				stage === 'blackout'
 			]);
 		}
 		expect([...visited].sort()).toEqual(
@@ -320,7 +320,7 @@ describe('the scenes', () => {
 describe('the clock', () => {
 	/** Which parts get time when one tick is given, by watching where it is passed. */
 	const watch = (t: ReturnType<typeof build>) => {
-		/** A part is given time when its machine is sent it, or offered it by its scene. */
+		/** A part is given time when its machine is sent it, or offered it by its stage. */
 		const given = (machine: { send: unknown; offer: unknown }) => [
 			vi.spyOn(machine as { send: (e: never) => boolean }, 'send'),
 			vi.spyOn(machine as { offer: (e: never) => boolean }, 'offer')
@@ -348,13 +348,13 @@ describe('the clock', () => {
 		};
 	};
 
-	// each scene gives time to its own machine, as its child, and to nothing else
-	it('reaches only what each scene runs', () => {
+	// each stage gives time to its own machine, as its child, and to nothing else
+	it('reaches only what each stage runs', () => {
 		const t = build();
 		const ticked = watch(t);
-		const check = (scene: Scene, runs: string[]) => {
-			expect(t.scene()).toBe(scene);
-			expect(ticked(), scene).toEqual(runs.sort());
+		const check = (stage: Stage, runs: string[]) => {
+			expect(t.stage()).toBe(stage);
+			expect(ticked(), stage).toEqual(runs.sort());
 		};
 
 		t.enter();
@@ -363,9 +363,9 @@ describe('the clock', () => {
 		check('opening', ['story']);
 		t.story.skip();
 		check('explore', ['story', 'watcher']);
-		t.ask('scene.blackout', { held: [] });
+		t.ask('stage.blackout', { held: [] });
 		check('blackout', ['fight']);
-		t.ask('scene.cinematic', NOTHING);
+		t.ask('stage.cinematic', NOTHING);
 		check('cinematic', []);
 	});
 

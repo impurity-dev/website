@@ -5,7 +5,7 @@ import { EventBus } from '#lib/core/messaging/bus';
 import { Live } from '#lib/sims/system';
 import type { CityCommands, CityEvents, CityReplies } from './messages';
 import { CITY_THEME, moved, SEA, NEAR_STREETS, wardsNear } from './metropolis';
-import { SPEED } from './nav';
+import { SPEED, mesh } from './nav';
 import { pulseCells, SKYWAY, streetCells } from './streets';
 import { Kind } from '#lib/engine/voxels/lattice';
 import { PLACES, STREETS, lengthOf, placeOf } from './plan';
@@ -234,7 +234,7 @@ describe('moving about the city by command', () => {
 		events.on('city.signalled', ({ way }) => signals.push(way));
 		const body = createAvatar();
 		serveCity(commands, events, engine, body);
-		return { commands, engine, seen, signals, body };
+		return { commands, engine, events, seen, signals, body };
 	};
 	const walk = (body: ReturnType<typeof createAvatar>) => {
 		for (let t = 0; t < 60; t += 0.05) body.step(0.05);
@@ -250,6 +250,46 @@ describe('moving about the city by command', () => {
 		walk(body);
 		expect(body.node).toBe('plaza:edge');
 		expect(commands.ask('city.go', { ward: 'edge' })).toMatchObject({ moved: false });
+	});
+
+	it('tells each ward it reaches by name, once a waypoint, and not on setting off', () => {
+		const { commands, events, body } = setup();
+		const stood: CityEvents['city.stood'][] = [];
+		events.on('city.stood', (e) => stood.push(e));
+		commands.ask('city.go', { ward: 'edge' });
+		expect(stood).toEqual([]);
+		walk(body);
+		expect(stood).toEqual([{ ward: 'edge', node: 'plaza:edge' }]);
+		commands.ask('city.go', { ward: 'service-row' });
+		walk(body);
+		expect(stood.map((s) => s.ward)).toEqual(['edge', 'service-row']);
+	});
+
+	it('tells the ward of a visitor put at a waypoint with no walk, but not of a new visit’s start', () => {
+		const { commands, events, body } = setup();
+		const stood: CityEvents['city.stood'][] = [];
+		events.on('city.stood', (e) => stood.push(e));
+		body.place('plaza:tower');
+		expect(stood).toEqual([{ ward: 'tower', node: 'plaza:tower' }]);
+		commands.ask('city.knockback', {});
+		expect(stood).toHaveLength(2);
+		body.reset();
+		expect(stood).toHaveLength(2);
+	});
+
+	it('knows its ward from the last waypoint, not from where the body is', () => {
+		const { commands, body, seen } = setup();
+		body.place('plaza:edge');
+		commands.ask('city.go', { ward: 'service-row' });
+		for (let t = 0; t < 0.5; t += 0.05) body.step(0.05);
+		expect(body.node).toBeUndefined();
+		// the ward you are in is the last waypoint's: looking at it is not looking away
+		commands.ask('city.look', { ward: 'edge' });
+		expect(seen.at(-1)).toEqual({ ward: 'edge', looking: false });
+	});
+
+	it('has a landmark, so a ward, for every waypoint of the city’s mesh', () => {
+		for (const id of mesh().waypoints) expect(LANDMARKS.some((l) => l.id === id)).toBe(true);
 	});
 
 	it('climbs only from the foot of the tower', () => {

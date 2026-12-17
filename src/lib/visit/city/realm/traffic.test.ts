@@ -5,7 +5,7 @@ import { PLACES, STREETS } from './plan';
 import { searchlightsAt } from './searchlights';
 import { SHORE } from '#lib/visit/later/shore';
 import { SKYWAY } from './streets';
-import { boats, LANES, roadCars } from './traffic';
+import { ASIDE, BargeFleet, bargeWays, BARGE_SPEED, boats, LANES, roadCars } from './traffic';
 
 const POINTS = Object.values(SHORE).map(([x, , z]): [number, number] => [x, z]);
 const CAUSEWAY_LEGS = POINTS.slice(1).map((to, i) => [POINTS[i], to] as const);
@@ -69,5 +69,54 @@ describe('what goes about the city', () => {
 			const [r, g, b] = shaft.tint!;
 			expect(r < 0.8 || g > 0.25 || b > 0.5).toBe(true);
 		});
+	});
+});
+
+describe('the log’s barges', () => {
+	const fleet = () => new BargeFleet(bargeWays(STREETS), 3);
+	const flowing = [0, 1, 2].map(() => ({ depth: 0, stuck: false }));
+
+	it('keep to the canals, one for each partition and room for the dead letters', () => {
+		expect(bargeWays(STREETS).length).toBeGreaterThan(0);
+		expect(fleet().movers).toHaveLength(3 + ASIDE);
+	});
+
+	it('go while the partition flows, slow as readers fall behind, and stand still with a red lamp when stuck', () => {
+		const f = fleet();
+		const before = f.movers[0].from;
+		f.step(1, flowing);
+		expect(f.movers[0].from - before).toBeCloseTo(BARGE_SPEED);
+		expect(f.lamp(0)).toBe(false);
+		const slow = f.movers[0].from;
+		f.step(1, [{ depth: 4, stuck: false }, flowing[1], flowing[2]]);
+		expect(f.movers[0].from - slow).toBeLessThan(BARGE_SPEED);
+		const stuck = f.movers[0].from;
+		const others = f.movers[1].from;
+		f.step(5, [{ depth: 9, stuck: true }, flowing[1], flowing[2]]);
+		expect(f.movers[0].from).toBe(stuck);
+		expect(f.movers[1].from).toBeGreaterThan(others);
+		expect(f.lamp(0)).toBe(true);
+		expect(f.lamp(1)).toBe(false);
+		// freed, it goes and its lamp is out
+		f.step(1, flowing);
+		expect(f.lamp(0)).toBe(false);
+	});
+
+	it('moor one barge for each dead letter, and none when there is none', () => {
+		const f = fleet();
+		const shown = (aside: number) => f.movers.filter((m) => !f.hidden(aside)(m)).length;
+		expect(shown(0)).toBe(3);
+		expect(shown(2)).toBe(5);
+		expect(shown(ASIDE)).toBe(3 + ASIDE);
+		const aside = f.movers[3].from;
+		f.step(3, flowing);
+		expect(f.movers[3].from).toBe(aside);
+	});
+
+	it('keep the same number of boxes lit or red, so the swarm can draw them', () => {
+		const f = fleet();
+		const count = f.movers[0].parts.length;
+		f.step(1, [{ depth: 9, stuck: true }, flowing[1], flowing[2]]);
+		expect(f.movers[0].parts).toHaveLength(count);
 	});
 });

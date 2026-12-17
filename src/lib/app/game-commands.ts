@@ -12,7 +12,7 @@ import { BUILDINGS } from '#lib/sims/topology';
 export type GameHost = {
 	collection: Collection;
 	blackout: Blackout;
-	/** For asking the director to start and stop scenes, and the features to act. */
+	/** For asking the director to start and stop stages, and the features to act. */
 	commands: CommandBus<Commands, Replies>;
 	/** The location the shell is in. */
 	location: () => string;
@@ -454,11 +454,11 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 					: ok(args),
 			run: ([arg]) => {
 				if (arg) {
-					if (blackout.open) commands.dispatch('scene.leave', {});
+					if (blackout.open) commands.dispatch('stage.leave', {});
 					terminal.print('you step back from the fight.');
 					return;
 				}
-				if (!commands.dispatch('scene.blackout', { held: collection.held() })) {
+				if (!commands.dispatch('stage.blackout', { held: collection.held() })) {
 					terminal.error('blackout: not now');
 					return;
 				}

@@ -12,6 +12,9 @@ import {
 } from '/src/lib/kit/audio/groove.ts';
 import { chordSeconds, nextChord, strays } from '/src/lib/kit/audio/score.ts';
 import { stepAfter } from '/src/lib/kit/audio/jukebox.ts';
+import { LOCALES, streetRoom } from '/src/lib/visit/street/sounds.ts';
+import { arcadeRoom } from '/src/lib/visit/arcade/sounds.ts';
+import { SPOTS } from '/src/lib/visit/arcade/room.ts';
 
 export const STAGES = [
 	{ name: '01-breakin', scene: 'groove', seconds: 80 },
@@ -35,6 +38,33 @@ export const STAGES = [
 	{ name: '09-safehouse-to-horror', scene: 'eerie', seconds: 30, then: [[10, 'horror']] }
 ];
 
+// the beds of each place, alone (the arcade at each of its spots), and each family of big sounds
+// one after another, three seconds apart
+STAGES.push(
+	...LOCALES.map((locale) => ({
+		name: `10-locale-${locale}`,
+		scene: 'calm',
+		seconds: 8,
+		room: streetRoom(locale)
+	})),
+	...SPOTS.map((spot) => ({
+		name: `11-arcade-${spot}`,
+		scene: 'arcade',
+		seconds: 8,
+		room: arcadeRoom(spot)
+	})),
+	...[
+		['explosion', ['crack', 'flood', 'blast']],
+		['attack', ['swoop', 'grab', 'intercept', 'seen']],
+		['glitch', ['error', 'traced', 'glitch']]
+	].map(([family, effects]) => ({
+		name: `12-big-${family}`,
+		scene: 'calm',
+		seconds: 3 * effects.length + 3,
+		effects
+	}))
+);
+
 const RATE = 44100;
 const VOLUME = 0.7;
 
@@ -51,14 +81,22 @@ const render = async ({
 	track = 1,
 	tension = 0,
 	scanUntil = 0,
-	then: changes = []
+	then: changes = [],
+	room,
+	effects
 }) => {
 	const random = seeded(7);
 	const context = new OfflineAudioContext(2, RATE * seconds, RATE);
 	const synth = new Synth(context, context.destination, random);
 	synth.setVolume(VOLUME);
 	synth.setMood({ tension, heart: 0, closeness: tension }, 0);
-	synth.setScene(scene, 0, true);
+	if (room || effects) {
+		// no music: only the room's own sound, or the effects one by one
+		synth.setRoom(room, 0);
+		effects?.forEach((effect, i) => synth.play(effect, 0.5 + i * 3));
+		return context.startRendering();
+	}
+	synth.setArrangement(scene, 0, true);
 	let chord = 0;
 	for (let at = chordSeconds(tension); at < seconds; at += chordSeconds(tension))
 		synth.setChord((chord = nextChord(chord, random)), at);
@@ -83,7 +121,7 @@ const render = async ({
 			if (left === 0 && at >= when) {
 				scene = to;
 				step = 0;
-				synth.setScene(scene, at);
+				synth.setArrangement(scene, at);
 				next.shift();
 			} else if (landing >= when) {
 				if (left === STEPS_PER_BAR - 1)

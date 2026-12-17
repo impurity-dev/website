@@ -51,7 +51,7 @@ type Feel = { type: 'feel'; emotion: Emotion };
 
 /** A face's emotion: any emotion can follow any other. */
 export class Expression {
-	private readonly machine: Machine<Emotion, Feel>;
+	readonly machine: Machine<Emotion, Feel>;
 	private readonly store = writable<Emotion>('calm');
 	readonly subscribe = this.store.subscribe;
 

@@ -4,6 +4,7 @@
  * The pack on your heels starts small and keeps growing. Pure and seeded: which figure each slot
  * is, and where it stands, is the street's business.
  */
+import { KILL_SECONDS } from './kill';
 import { Machine } from '#lib/core/machine';
 import { rng } from '#lib/engine/shared/rng';
 import { PACK } from './pack';
@@ -20,7 +21,7 @@ export const HUSKS = {
 	opening: 3,
 	every: 2.5,
 	/** Seconds one takes to glitch apart, and to glitch into being; and until the next comes. */
-	dying: 0.7,
+	dying: KILL_SECONDS,
 	forming: 0.8,
 	again: [3, 6],
 	/** `sudo pkill` needs this long before it will do it again (the grant re-authenticates). */

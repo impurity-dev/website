@@ -3,7 +3,7 @@ import { CHALLENGES, normalise, RULES, shouldIntercept, timeLimit } from './rule
 
 export type WatcherPhase = 'dormant' | 'stirring' | 'searching' | 'locked' | 'withdrawing';
 
-/** What a scripted scene may have it be seen doing. */
+/** What a scripted stage may have it be seen doing. */
 export type ScriptedPhase = Extract<WatcherPhase, 'dormant' | 'searching' | 'locked'>;
 
 /** What has caught you: a trip being taken, the eye on an open stretch, or a drone. */
@@ -63,7 +63,7 @@ export type Answer = 'evaded' | 'escaped' | 'rejected' | 'ghosted';
 /** What the Watcher understands. */
 export type WatchInput =
 	| { type: 'tick'; dt: number }
-	/** A scene has it act a part. */
+	/** A stage has it act a part. */
 	| { type: 'script'; phase: ScriptedPhase }
 	| { type: 'provoke' }
 	/** Send it away. A challenge or a trace cannot be dismissed. */
@@ -108,7 +108,7 @@ export const WATCHER_KEY = 'watcher';
  * at all is a third, beside them (`presence`).
  */
 export class Watcher {
-	/** Its round, which a scene may also have it act, and which can always be sent away. */
+	/** Its round, which a stage may also have it act, and which can always be sent away. */
 	readonly phases: Machine<WatcherPhase, WatchInput>;
 	/** The challenge, a child of `locked`: it lives only while it is locked on. */
 	readonly trial: Machine<Trial, WatchInput>;
@@ -281,7 +281,7 @@ export class Watcher {
 
 	/**
 	 * Act a part for a scripted scene: set what it is seen doing, with no game consequences.
-	 * The game clock should be paused while a scene is running.
+	 * The game clock should be paused while a stage is running.
 	 */
 	script = (phase: ScriptedPhase) => {
 		if (this.state.traced) return;
@@ -465,7 +465,7 @@ export class Watcher {
 		return 'stirring';
 	};
 
-	/** A scene has it act `phase`. */
+	/** A stage has it act `phase`. */
 	private scripted = (phase: ScriptedPhase): WatcherPhase | void => {
 		this.pending = {
 			...this.pending,

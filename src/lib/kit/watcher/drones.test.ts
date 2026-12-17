@@ -11,6 +11,7 @@ import { setShaderVector3 } from '@babylonjs/lite';
 import { worldToScreen } from '#lib/engine/scene/framing';
 import type { Patrol } from '#lib/engine/scene/realm';
 import { huntLevel } from './hunt-level';
+import { beamFlicker, nearness, rounds, slowLid, twitch, unfold } from './horror';
 
 vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
@@ -137,5 +138,89 @@ describe('keeping over things', () => {
 		expect(overTops([10, 12, 0], air)).toEqual([10, 30 + HULL.over, 0]);
 		expect(overTops([-10, 12, 0], air)).toEqual([-10, 12, 0]);
 		expect(overTops([10, 12, 0], undefined)).toEqual([10, 12, 0]);
+	});
+});
+
+describe('what makes a drone horrible', () => {
+	it('beats its beam like a heart, never out and never past full, faster as it hunts', () => {
+		const lights = Array.from({ length: 400 }, (_, i) => beamFlicker(i * 0.05, 0, 1));
+		expect(Math.min(...lights)).toBeGreaterThanOrEqual(0.45);
+		expect(Math.max(...lights)).toBeLessThanOrEqual(1);
+		expect(Math.max(...lights) - Math.min(...lights)).toBeGreaterThan(0.4);
+		const beats = (alarm: number) => {
+			let n = 0;
+			let last = 0;
+			for (let t = 0; t < 20; t += 0.02) {
+				const v = beamFlicker(t, alarm, 0);
+				if (v > 0.9 && last <= 0.9) n++;
+				last = v;
+			}
+			return n;
+		};
+		expect(beats(1)).toBeGreaterThan(beats(0));
+	});
+
+	it('draws its eye slowly shut and up again, and keeps it open when it hunts', () => {
+		const lids = Array.from({ length: 800 }, (_, i) => slowLid(i * 0.05, 2));
+		expect(Math.min(...lids)).toBeLessThan(0.2);
+		expect(Math.max(...lids)).toBeGreaterThan(0.6);
+		expect(unfold(0, false)).toBe(0);
+		expect(unfold(1, false)).toBeGreaterThan(unfold(0.5, false));
+		expect(unfold(0, true)).toBe(1);
+	});
+
+	it('stops each round to look at you, and the rounds still lie inside its air and over the tops', () => {
+		const air = () => 40;
+		for (let i = 0; i < DRONE_COUNT; i++) {
+			let stood = 0;
+			let last = -1;
+			for (let t = 0; t < 120; t += 0.1) {
+				const { time, glance } = rounds(i, t);
+				expect(time).toBeGreaterThanOrEqual(last);
+				if (time === last) stood++;
+				last = time;
+				expect(glance).toBeGreaterThanOrEqual(0);
+				expect(glance).toBeLessThanOrEqual(1);
+				const { position } = droneState(i, DRONE_COUNT, time, patrol, 0, quarry);
+				expect(Math.hypot(position[0], position[2])).toBeLessThanOrEqual(
+					patrol.radius + 1e-6
+				);
+				expect(overTops(position, air)[1]).toBeGreaterThanOrEqual(40 + HULL.over);
+			}
+			expect(stood).toBeGreaterThan(5);
+			expect(rounds(i, 1000).glance).toBeGreaterThanOrEqual(0);
+		}
+		expect(Math.max(...Array.from({ length: 300 }, (_, i) => rounds(0, i * 0.1).glance))).toBe(
+			1
+		);
+	});
+
+	it('falls jerking, wildly at first, and heard only when one is near', () => {
+		expect(twitch(0)).toBe(1);
+		expect(twitch(0.2)).toBeGreaterThan(twitch(10) - 1e-9);
+		expect(twitch(-1)).toBe(0);
+		expect(nearness(60)).toBe(0);
+		expect(nearness(Infinity)).toBe(0);
+		expect(nearness(5)).toBe(1);
+		expect(nearness(20)).toBeGreaterThan(nearness(30));
+	});
+
+	it('tells how near the nearest drone in the air is, and none when they are away', () => {
+		const flock = new DroneFlock({
+			scene: createFakeScene(),
+			shaders: new ShaderManager(),
+			fleet: new Fleet()
+		});
+		for (let t = 0; t < 2; t += 0.1) flock.update(0.1, { patrol, snapshot: undefined, view });
+		const near = flock.nearness;
+		expect(near).toBeGreaterThanOrEqual(0);
+		flock.hide();
+		expect(flock.nearness).toBe(0);
+	});
+
+	it('keeps the same count down when killed, whatever it twitches', () => {
+		const fleet = new Fleet();
+		fleet.kill(3);
+		expect(fleet.status().filter((left) => left > 0)).toHaveLength(1);
 	});
 });

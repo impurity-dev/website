@@ -48,6 +48,22 @@ export const inRoomOf = (frame: Frame, [x, y, z]: Vec3Tuple): Vec3Tuple => {
 	return [dx * frame.x[0] + dz * frame.x[2], y - oy, dx * frame.z[0] + dz * frame.z[2]];
 };
 
+/**
+ * How far under the room's roof a point is, 0 to 1: its air is clear (no fog) only once you are
+ * in or at its doors; from the street, far off, it is seen through the street's fog as the rest is.
+ */
+export const shelterOf = ([x, , z]: Vec3Tuple) => {
+	const d = Math.hypot(
+		Math.max(ROOM.left - x, 0, x - ROOM.right),
+		Math.max(ROOM.front - z, 0, z - ROOM.back)
+	);
+	const t = Math.min(Math.max((d - 6) / 40, 0), 1);
+	return 1 - t * t * (3 - 2 * t);
+};
+
+/** The skins' `clear`: above one half is indoors (its palette); the fog thins as it rises to 1. */
+export const clearOf = (shelter: number) => 0.51 + 0.49 * shelter;
+
 /** Whether a point (in the room's measures) is inside the room. */
 export const isInside = ([x, y, z]: Vec3Tuple) =>
 	x > ROOM.left && x < ROOM.right && z > ROOM.front && z < ROOM.back && y < ROOM.ceiling;
@@ -153,7 +169,8 @@ export class ArcadeSet {
 		calm.set('calm');
 		this.skin.setTurn(calm);
 		// under a roof: no fog on it, no mist, no banks
-		for (const indoors of [this.skin, this.moving, this.people.skin]) indoors.setIndoors(1);
+		for (const indoors of [this.skin, this.moving, this.people.skin])
+			indoors.setIndoors(clearOf(0));
 		this.moving.setTurn(calm);
 		this.people.skin.setTurn(calm);
 		this.screens = new CabinetScreens({ scene, shaders, frame });
@@ -177,7 +194,7 @@ export class ArcadeSet {
 			calm: NEON
 		});
 		this.drivers.skin.setTurn(calm);
-		this.drivers.skin.setIndoors(1);
+		this.drivers.skin.setIndoors(clearOf(0));
 		this.neon = new NeonSigns({
 			scene,
 			shaders,
@@ -186,6 +203,7 @@ export class ArcadeSet {
 			font: { family: 'Noto Sans JP Signs', url: '/fonts/noto-sans-jp-subset.woff2' },
 			indoors: true
 		});
+		this.neon.setIndoors(clearOf(0));
 		this.neon.show(signStates(frame));
 		this.disposable.add(this.neon);
 		this.disposable.add(this.drivers);
@@ -308,6 +326,10 @@ export class ArcadeSet {
 		this.karts.update(dt);
 		this.glass.update(dt);
 		this.neon.update(dt);
+		const clear = clearOf(shelterOf(this.eyes));
+		for (const s of [this.skin, this.moving, this.people.skin, this.drivers.skin])
+			s.setIndoors(clear);
+		this.neon.setIndoors(clear);
 		const lamps = this.lamps();
 		this.skin.setLamps(lamps, ROOM_DIM);
 		this.people.skin.setLamps(lamps, ROOM_DIM);

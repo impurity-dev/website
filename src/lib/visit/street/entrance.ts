@@ -4,6 +4,7 @@
  * stepped portal round the tunnel's mouth, two setbacks and a mast, and towers that rise toward
  * it. Part of the street's own cubes, so it is there from far off. Pure.
  */
+import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { Blocks, Material, type MaterialId } from '#lib/engine/voxels/town';
 import { BORE, box, COARSE, FLOOR, HALF, LINE, putter, RAIL, type Put } from './layout';
 
@@ -39,9 +40,54 @@ export const TOWERS: readonly { u: Range; d: Range; high: number }[] = [
 	{ u: [192, 204], d: [18, 30], high: 39 }
 ];
 
+/**
+ * The tower that welcomes you (owner, 2026-12-17): well out along the line, so it is seen long
+ * before the tunnel, on the city's side, broad and tall, with its sign across the face the train
+ * comes at (`u1`). The eyes follow it up as it comes (`welcomeLook`, `stands.ts`).
+ */
+export const WELCOME = { u: [220, 248], d: [-110, -62], high: 140 } as const satisfies {
+	u: Range;
+	d: Range;
+	high: number;
+};
+
+/**
+ * The billboard on it (owner, 2026-12-17): a wide board standing `jut` out from the tower's face on
+ * arms, over its top, wider than the tower so that its words can be read from far out, with small
+ * lamps along its foot shining up the face the train comes at.
+ */
+export const WELCOME_FACE = {
+	/** How far the board stands out from the tower, and how thick it is. */
+	jut: 14,
+	thick: 1.5,
+	/** The face of the board toward the train, the middle of it across the line, how far it spreads. */
+	u: WELCOME.u[1] + 14 + 1.5,
+	s: RAIL.s + (-148 - 40) / 2,
+	board: { d: [-148, -40], up: [93, 133] },
+	/** Where the arms leave the tower (off the line): inside its width, three of them. */
+	arms: [-104, -86, -68],
+	/** Up from the floor: the line above the title, the title, the line under it. */
+	lines: [125, 113, 100],
+	/** Where the eyes go: the title, a little over it, so the top of the tower is in view. */
+	look: 122,
+	/** How many lamps along the foot of the board, how high their light climbs and how wide it lands. */
+	lamps: { count: 7, climb: 30, radius: 7 }
+} as const;
+
+/** Where each lamp at the foot of the board is (`[u, y, s]` on the street's grid). */
+export const welcomeLamps = (): Vec3Tuple[] => {
+	const { d, up } = WELCOME_FACE.board;
+	const { count } = WELCOME_FACE.lamps;
+	return Array.from({ length: count }, (_, i) => [
+		WELCOME_FACE.u + 1,
+		FLOOR + up[0] - 2.25,
+		RAIL.s + d[0] + ((d[1] - d[0]) * (i + 0.5)) / count
+	]);
+};
+
 /** Whether ground from `u0` to `u1` along, `d0` to `d1` off the line, is a tower's. */
 export const towered = (u0: number, u1: number, d0: number, d1: number) =>
-	TOWERS.some(({ u, d }) => u0 < u[1] && u1 > u[0] && d0 < d[1] && d1 > d[0]);
+	[...TOWERS, WELCOME].some(({ u, d }) => u0 < u[1] && u1 > u[0] && d0 < d[1] && d1 > d[0]);
 
 /** What a wall's cube is: floors of windows between piers, some lit, by where it is. */
 const wall = (along: number, y: number): MaterialId => {
@@ -214,4 +260,41 @@ const tower = (blocks: Blocks, { u, d, high }: (typeof TOWERS)[number], seed: nu
 export const entrance = (blocks: Blocks) => {
 	house(blocks);
 	TOWERS.forEach((each, i) => tower(blocks, each, 0.07 + i * 0.1));
+	tower(blocks, WELCOME, 0.43);
+	// the billboard: a dark board standing out from the face on arms, a lamp at its foot to each part
+	const put = putter(blocks, 0.43, FLOOR + WELCOME.high);
+	const { board, jut, thick, arms } = WELCOME_FACE;
+	const [front, back] = [WELCOME.u[1] + jut, WELCOME.u[1] + jut + thick];
+	const [low, high] = [FLOOR + board.up[0], FLOOR + board.up[1]];
+	box(
+		put,
+		[front, back],
+		[low, high],
+		[RAIL.s + board.d[0], RAIL.s + board.d[1]],
+		Material.Trim,
+		COARSE
+	);
+	// arms across the gap, a rail along its foot and head, so that it stands clear of the wall
+	for (const d of arms)
+		for (const y of [low, high - COARSE])
+			box(
+				put,
+				[WELCOME.u[1], front],
+				[y, y + COARSE],
+				[RAIL.s + d, RAIL.s + d + COARSE],
+				Material.Trim,
+				COARSE
+			);
+	// the lamps: a housing on a post, a lit bulb in it
+	for (const [u, y, s] of welcomeLamps()) {
+		box(
+			put,
+			[u - COARSE, u + COARSE],
+			[y - COARSE, y + COARSE],
+			[s - COARSE, s + COARSE],
+			Material.Trim,
+			COARSE
+		);
+		put(u, y + COARSE * 1.5, s, Material.Neon, COARSE);
+	}
 };

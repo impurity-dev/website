@@ -3,7 +3,8 @@
  * One pump holds one lease per partition (from the control plane, which runs on the
  * consensus store), reads that partition from the log, and hands each record to each target
  * one at a time, marked with its lease epoch. A target says where it needs to go on from, so
- * a target that lost its memory is simply taught the log again from the start (replay), and
+ * a target that lost its memory is simply taught the log again from the start (replay) (it is
+ * asked where it has got to now and then, even when there is nothing to hand over), and
  * a target refuses anything from an epoch that has passed (fencing).
  *
  * A record the pump cannot hand over is not lost: the log keeps it. A record that is
@@ -26,7 +27,9 @@ export const PUMP = {
 	window: 24,
 	batch: 16,
 	attempts: 3,
-	backoff: 350
+	backoff: 350,
+	/** With nothing to hand over, how often a target is asked where it has got to. */
+	probe: 2000
 } as const;
 
 export type PumpConfig = {
@@ -47,6 +50,7 @@ export class Pump implements Actor<Message> {
 	private readonly asking = new Map<number, number>();
 	private readonly cursor = new Map<string, number>();
 	private readonly sent = new Map<string, number>();
+	private readonly probed = new Map<string, number>();
 	private readonly window = new Map<number, Map<number, LogRecord>>();
 	private readonly fetched = new Map<number, Fetch>();
 	private readonly tries = new Map<string, { n: number; retryAt: number }>();
@@ -68,6 +72,7 @@ export class Pump implements Actor<Message> {
 		this.asking.clear();
 		this.cursor.clear();
 		this.sent.clear();
+		this.probed.clear();
 		this.window.clear();
 		this.fetched.clear();
 		this.tries.clear();
@@ -195,10 +200,16 @@ export class Pump implements Actor<Message> {
 		for (let offset = at; batch.length < PUMP.batch; offset++) {
 			const record = window.get(offset);
 			if (!record) break;
-			if (record.event.poison && !this.setAside(ctx, p, record)) break;
+			if (record.event.poison && !this.env.fixed && !this.setAside(ctx, p, record)) break;
 			batch.push(record);
 		}
-		if (!batch.length) return;
+		if (!batch.length) {
+			// nothing to give: ask anyway now and then, for a target may have lost its place
+			if (ctx.now - (this.probed.get(key) ?? -Infinity) < PUMP.probe) return;
+			this.probed.set(key, ctx.now);
+			ctx.send(target, this.config.hand([], p, held.epoch, this.self));
+			return;
+		}
 		this.sent.set(key, ctx.now);
 		ctx.send(target, this.config.hand(batch, p, held.epoch, this.self));
 	};

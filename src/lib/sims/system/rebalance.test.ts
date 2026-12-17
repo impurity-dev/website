@@ -174,6 +174,8 @@ describe('moving a slot to another shard', () => {
 		city.run(1500);
 		city.world.kill(leaderOf(city, to)!.self);
 		settle(city);
+		// the shard elects a new leader before anyone can say it serves the slot
+		city.run(5_000);
 		expect(city.slotOwners()[slot]).toEqual([to]);
 		quiesce(city, 60_000);
 		expect(problems(city)).toEqual([]);

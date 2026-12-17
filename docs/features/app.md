@@ -15,22 +15,22 @@ flowchart LR
 - `/` asks every fresh load, and saved state never picks the first screen: the server can't see it, so
   the chooser would flash. The chooser is its own feature: [landing](landing.md).
 - The address follows the app machine (`app/hack-url.ts`): `/` on the chooser, then
-  `/hack?state=boot`, `scan`, `world.<scene>` (`hackAddress`; `/hack` is the same page, a route of its own so the address can be reloaded or shared). `/resume` is its own page, whose top directory is the owner's home: `cd ..` from there asks y/N and returns to the landing page (`resume-commands.ts`).
+  `/hack?state=boot`, `scan`, `world.<stage>` (`hackAddress`; `/hack` is the same page, a route of its own so the address can be reloaded or shared). `/resume` is its own page, whose top directory is the owner's home: `cd ..` from there asks y/N and returns to the landing page (`resume-commands.ts`).
 - The terminal version always starts at the break-in. Only coming back from `/resume` in the same
   visit carries on (the machine lives in memory).
 - Over the visit there is one button, `app/screens/Menu.svelte`: volume (0 mutes), the plain
   résumé and, with `ADMIN`, the [state map](admin.md).
 - Pages outside the game enter through `app/enter.ts`, which loads the game's code on request.
-- `+page.svelte` draws `$experience.app`; in the world, the scene's entry in `SCENES`.
+- `+page.svelte` draws `$experience.app`; in the world, the stage's entry in `STAGES`.
 
 ## The director
 
-`app/director.ts` is the machine of machines. Each scene's machine is its child, so
-`experience.app.path()` reads like `app:world → scenes:opening → story:arcade → arcade:claw`.
+`app/director.ts` is the machine of machines. Each stage's machine is its child, so
+`experience.app.path()` reads like `app:world → stages:opening → story:arcade → arcade:claw`.
 
-- **Only the director starts or stops a scene** (`scene.*` commands). A scene may end itself and
+- **Only the director starts or stops a stage** (`stage.*` commands). A stage may end itself and
   the director follows.
-- What a scene shows is data (`app/scenes.ts`), never recomputed from flags in a component.
+- What a stage shows is data (`app/stages.ts`), never recomputed from flags in a component.
 - **One clock** (`app/clock.ts` → `experience.tick`) stops during an identity scan. Components do
   not tick game objects; meters read the `frames` store.
 - `createExperience` takes its parts, so tests build a fresh one.
@@ -60,7 +60,7 @@ flowchart LR
 
 | Message                              | Meaning                                                |
 | ------------------------------------ | ------------------------------------------------------ |
-| `scene.jump`                         | Start afresh anywhere ([admin](admin.md))              |
+| `stage.jump`                         | Start afresh anywhere ([admin](admin.md))              |
 | `shell.run`                          | Run a line as if typed                                 |
 | `shell.aimed`                        | A destination is being typed: its door stirs           |
 | `world.travel`                       | Jump (sent by `cd`; never for a click)                 |

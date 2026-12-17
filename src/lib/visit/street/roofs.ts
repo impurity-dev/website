@@ -44,8 +44,18 @@ export const SHED = {
  * at each storey, from `s0` to `s1`, and the flights between them side by side, the inner lane
  * against the wall and the outer beyond it, so no flight runs over another.
  */
-export const ESCAPE = { face: ROOFS.climbed.u0, out: -1, deep: 3.4, s0: 48.5, s1: 59.5 } as const;
-export const LANES = { inner: ESCAPE.face - 1.3, outer: ESCAPE.face - 2.4 } as const;
+export const FLIGHT = 2.4;
+export const ESCAPE = {
+	face: ROOFS.climbed.u0,
+	out: -1,
+	deep: FLIGHT * 2,
+	s0: 48.5,
+	s1: 59.5
+} as const;
+export const LANES = {
+	inner: ESCAPE.face - FLIGHT * 0.6,
+	outer: ESCAPE.face - FLIGHT * 1.4
+} as const;
 
 /** The drainpipe, at the climbed one's corner by the canyon's mouth. */
 export const PIPE = { u: ROOFS.climbed.u0 - FINE / 2, s: ROOFS.climbed.s0 - FINE / 2 } as const;
@@ -153,7 +163,7 @@ const escape = (blocks: Blocks) => {
 	for (let floor = 0; floor < climbed.storeys - 1; floor++) {
 		const [ya, yb] = [FLOOR + floor * STOREY, FLOOR + (floor + 1) * STOREY];
 		const [sa, sb] = floor % 2 ? [s1 - 3, s0 + 3] : [floor ? s0 + 3 : s0 + 0.5, s1 - 3];
-		const [da, db] = floor % 2 ? [0, 1.7] : [1.7, deep - FINE / 2];
+		const [da, db] = floor % 2 ? [0, FLIGHT] : [FLIGHT, deep - FINE / 2];
 		const steps = Math.ceil((yb - ya) / 0.75);
 		for (let k = 0; k < steps; k++) {
 			const t = k / steps;

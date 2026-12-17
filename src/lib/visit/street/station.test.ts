@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { Material } from '#lib/engine/voxels/town';
 import {
 	BORE,
+	CAR,
+	LOOK_BACK,
+	SLIDE,
+	CAR_PHASES,
 	DOORS,
 	departAt,
 	FLOOR,
 	GATES,
 	HALF,
 	inBore,
-	LAMPS,
+	LAMP_EVERY,
 	LINE,
 	PAVED,
 	PLATFORM,
@@ -274,15 +278,61 @@ describe('the ride in, from far off', () => {
 		expect(tunnelLightAt(at(LINE.tunnel + 20), 0)).toBeUndefined();
 		expect(tunnelLightAt(at(0), 0)).toBeUndefined();
 		// at a lamp, lit; between lamps, dark
-		expect(tunnelLightAt(at(LAMPS.every * 4), 0.5)).toBeGreaterThan(0);
-		expect(tunnelLightAt(at(LAMPS.every * 4 + LAMPS.every / 2), 0.5)).toBe(0);
+		expect(tunnelLightAt(at(LAMP_EVERY * 4), 0.5)).toBeGreaterThan(0);
+		expect(tunnelLightAt(at(LAMP_EVERY * 4 + LAMP_EVERY / 2), 0.5)).toBe(0);
 		const lit = Array.from({ length: 11 }, (_, k) => k + 1).map((k) =>
-			[0, 0.01, 0.02, 0.03, 0.05, 0.08].map((t) => tunnelLightAt(at(LAMPS.every * k), t)!)
+			[0, 0.01, 0.02, 0.03, 0.05, 0.08].map((t) => tunnelLightAt(at(LAMP_EVERY * k), t)!)
 		);
 		// a few of the lamps stutter as a dying tube does; most hold
 		expect(lit.some((times) => new Set(times).size > 1)).toBe(true);
 		expect(lit.filter((times) => new Set(times).size === 1).length).toBeGreaterThan(
 			lit.length / 2
 		);
+	});
+});
+
+describe('the wreck in its order', () => {
+	it('falls, takes you on its roof, has one leap on, gives way, then is climbed, never out of order', () => {
+		const run = new TrainRun();
+		run.beat('chase6');
+		const seen: (string | undefined)[] = [];
+		for (let t = 0; t < 12; t += 0.05) {
+			run.step(0.05);
+			// you drop through its roof once the one that follows has leapt on
+			if (run.phase === 'monster' && t > WRECKED + CAR.landing + 1) run.board();
+			if (seen.at(-1) !== run.phase) seen.push(run.phase);
+		}
+		expect(seen).toEqual([...CAR_PHASES]);
+		expect(new TrainRun().phase).toBeUndefined();
+	});
+});
+
+describe('the car sliding back, and being left', () => {
+	it('judders as it goes yet never jumps, and its slide only speeds up', () => {
+		let last = slideAt(0.01).by[0];
+		for (let t = 0.02; t < SLIDE.free; t += 1 / 60) {
+			const now = slideAt(t).by[0];
+			expect(Math.abs(now - last)).toBeLessThan(0.5);
+			last = now;
+		}
+		// over a second the slide has gone further than over the one before it
+		expect(Math.abs(slideAt(2).by[0] - slideAt(1).by[0])).toBeGreaterThan(
+			Math.abs(slideAt(1).by[0] - slideAt(0).by[0])
+		);
+		// and it does not run backward
+		for (let t = 0.5; t < SLIDE.free; t += 0.5)
+			expect(slideAt(t + 0.5).by[0]).toBeLessThan(slideAt(t).by[0] + 0.4);
+	});
+
+	it('is looked back at only once left after it has given way', () => {
+		const run = new TrainRun();
+		run.beat('chase6');
+		run.leave();
+		expect(run.left).toBeUndefined();
+		run.board();
+		run.leave();
+		run.step(1);
+		expect(run.left).toBeCloseTo(1);
+		expect(LOOK_BACK).toBeGreaterThan(1);
 	});
 });

@@ -192,6 +192,17 @@ export class RenderingManager {
 		}
 	}
 
+	/** Whether the skybox is in the scene (it is taken out for a fall, so only the dark is behind you). */
+	private skyOn = true;
+
+	/** The sky in the scene or out of it. */
+	setSky = (on: boolean) => {
+		if (on === this.skyOn) return;
+		this.skyOn = on;
+		if (on) addToScene(this.scene, this.skybox);
+		else removeFromScene(this.scene, this.skybox);
+	};
+
 	/** How long the sky has been drifting. */
 	private skyTime = 0;
 

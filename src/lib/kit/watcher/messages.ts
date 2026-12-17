@@ -5,6 +5,8 @@ export type WatcherEvents = {
 	'watcher.acted': { what: WatcherEvent };
 	/** One of the cluster's services was killed from the prompt. */
 	'service.killed': { index: number };
+	/** How near the nearest drone is to the viewer, in tenths (0 none .. 10 beside them). */
+	'drones.near': { level: number };
 };
 
 export type WatcherCommands = {

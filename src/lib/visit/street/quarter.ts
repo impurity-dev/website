@@ -143,6 +143,9 @@ const tower = (
 	box(put, [u0, u1], [top - COARSE, top], [s0, s1], Material.Roof, COARSE, true);
 };
 
+/** How far the city's wall stands back from the quarter's edge: room for the wide fire escape in the canyon. */
+export const WALL_BACK = 2.4;
+
 /** The city closing the quarter in: a wall of it to the far side, the line boring through it. */
 const walls = (blocks: Blocks) => {
 	const random = rng(31);
@@ -151,7 +154,7 @@ const walls = (blocks: Blocks) => {
 		tower(
 			blocks,
 			random(),
-			[QUARTER.u0 - 20, QUARTER.u0],
+			[QUARTER.u0 - 20 - WALL_BACK, QUARTER.u0 - WALL_BACK],
 			[s, s + wide],
 			14 + Math.floor(random() * 12),
 			[[1, 0]]

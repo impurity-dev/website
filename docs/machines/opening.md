@@ -28,7 +28,7 @@ stateDiagram-v2
 
 ## story: the beats, in order
 
-The machine is called `story`; it is the child of the `opening` scene. Each beat moves on by its
+The machine is called `story`; it is the child of the `opening` stage. Each beat moves on by its
 own clock, by the word it asks for, or by the place inside it.
 
 ```mermaid

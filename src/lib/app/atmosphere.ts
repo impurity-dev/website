@@ -6,7 +6,7 @@
  *   hacking → diving → calm → uneasy → turning → angry → sheltered → hunted
  *                     calm: street ⇄ arcade (where you are while it is calm; the owner,
  *                     2026-12-04: the mood holds the music, so the arcade's is a state of it)
- *                           arcade: track:1 … track:7 (the jukebox's, as it is asked for)
+ *                           arcade: 1 … 7 (the jukebox's, as it is asked for)
  *
  * It only ever goes forward through a visit (a step may be skipped, never retraced), and a
  * new visit starts it again. Pure: events in, a state out.
@@ -44,14 +44,14 @@ export type AtmosphereEvent =
 
 /** How many tracks the jukebox has. */
 export const TRACK_COUNT = 7;
-export type Track = `track:${number}`;
+export type Track = `${number}`;
 
 /** Inside the arcade: the jukebox's track, as asked for; it starts on the first. */
 const createJukebox = () => {
-	const tracks = Array.from({ length: TRACK_COUNT }, (_, i): Track => `track:${i + 1}`);
+	const tracks = Array.from({ length: TRACK_COUNT }, (_, i): Track => `${i + 1}`);
 	return new Machine<Track, AtmosphereEvent>({
 		id: 'jukebox',
-		initial: 'track:1',
+		initial: '1',
 		states: Object.fromEntries(
 			tracks.map((track): [Track, StateDef<Track, AtmosphereEvent>] => [
 				track,
@@ -60,7 +60,7 @@ const createJukebox = () => {
 					on: {
 						track: (e) => {
 							if (e.type !== 'track' || e.n < 1 || e.n > TRACK_COUNT) return;
-							const to: Track = `track:${e.n}`;
+							const to: Track = `${e.n}`;
 							return to === track ? undefined : to;
 						}
 					}
@@ -191,7 +191,5 @@ export class AtmosphereMachine extends Machine<Atmosphere, AtmosphereEvent> {
 
 	/** The jukebox's track while in the arcade, else nothing. */
 	track = () =>
-		this.is('calm') && this.where.is('arcade')
-			? Number(this.jukebox.state.slice(6))
-			: undefined;
+		this.is('calm') && this.where.is('arcade') ? Number(this.jukebox.state) : undefined;
 }

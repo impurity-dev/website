@@ -74,6 +74,7 @@ vi.mock('#lib/engine/scene/rendering', () => ({
 		class {
 			onRegistered = vi.fn();
 			setCalm = vi.fn();
+			setSky = vi.fn();
 			dispose = vi.fn();
 		}
 	)
@@ -321,6 +322,19 @@ describe('EntryController (world)', () => {
 			}
 		}
 	);
+
+	it('has the metropolis stand until the safehouse, and the necropolis from it on', () => {
+		const era = vi.fn();
+		Object.assign(realm('hub'), { era });
+		controller.beat('ride');
+		expect(era).toHaveBeenLastCalledWith('metropolis');
+		controller.beat('through');
+		expect(era).toHaveBeenLastCalledWith('metropolis');
+		controller.beat('safe');
+		expect(era).toHaveBeenLastCalledWith('necropolis');
+		controller.beat(undefined);
+		expect(era).toHaveBeenLastCalledWith('necropolis');
+	});
 
 	it('only updates the active realm', { tags: ['integration'] }, () => {
 		run(0.1);

@@ -17,6 +17,7 @@ describe('how a way shows its traffic', () => {
 	it('runs the pulses hotter with traffic, with refusals, and with a backlog on a canal', () => {
 		const calm = pulseHeat({ rate: 0, failures: 0, lag: 0 });
 		expect(pulseHeat({ rate: BUSIEST, failures: 0, lag: 0 })).toBeGreaterThan(calm);
+		expect(pulseHeat({ rate: 0, failures: 0, lag: 0, hot: 1 })).toBeGreaterThan(calm);
 		expect(pulseHeat({ rate: 0, failures: 2, lag: 0 })).toBeGreaterThan(calm);
 		expect(pulseHeat({ rate: 0, failures: 0, lag: 400 })).toBeGreaterThan(calm);
 		expect(pulseHeat({ rate: 99, failures: 99, lag: 9999 })).toBe(1);

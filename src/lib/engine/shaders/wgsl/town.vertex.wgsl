@@ -49,21 +49,19 @@ const BREAK_SEED = 0.97;
 
 // the Watcher's mouths (`visit/street/mouth.ts`, whose numbers these are): each `u, y, s` and
 // radius, and the way it faces on the street's grid
-const MOUTHS = array<vec4<f32>, 9>(
+const MOUTHS = array<vec4<f32>, 8>(
     vec4<f32>(0.0, -300.0, -105.0, 125.0),
     vec4<f32>(0.0, 22.0, 286.0, 5.0),
-    vec4<f32>(0.0, 23.0, 246.0, 6.0),
     vec4<f32>(-3.0, 23.0, 60.0, 5.5),
     vec4<f32>(-12.0, 16.0, 41.0, 5.0),
     vec4<f32>(-96.0, 45.0, 81.0, 7.5),
-    vec4<f32>(-67.0, 52.0, 46.0, 6.5),
+    vec4<f32>(-67.0, 55.0, 46.0, 6.5),
     vec4<f32>(-41.0, 48.0, 30.0, 7.0),
     vec4<f32>(-1.0, 34.0, -7.0, 6.5)
 );
-const FACING = array<vec3<f32>, 9>(
+const FACING = array<vec3<f32>, 8>(
     vec3<f32>(0.0, 1.0, 0.0),
     vec3<f32>(0.0, -0.4, -0.9),
-    vec3<f32>(0.0, -0.4, 0.9),
     vec3<f32>(-0.1, -0.6, 0.8),
     vec3<f32>(0.4, -0.3, 0.9),
     vec3<f32>(0.0, -0.7, -0.7),
@@ -83,9 +81,11 @@ const GNASH_CLOSING = 0.5;
 const GNASH_HELD = 1.1;
 const GNASH_WRITHE = 0.16;
 const GNASH_GRAB = 0.14;
-const BURST_OUT = 0.45;
-const BURST_WIDE = 2.0;
-const BURST_REACH = 4.5;
+const BURST_OUT = 0.6;
+const BURST_WIDE = 3.0;
+const BURST_REACH = 6.0;
+const BURST_STAGGER = 0.5;
+const BURST_PULL = 0.3;
 const GNASH_OPENS = 2.5;
 
 /** The way mouth `i` faces, in the world. */
@@ -116,7 +116,14 @@ fn shoved(at: vec3<f32>) -> vec3<f32> {
         return at;
     }
     let away = select(vec3<f32>(0.0, 1.0, 0.0), flat / max(far, 0.001), far > 0.1);
-    return at + away * (wide - far) * smoothstep(0.0, BURST_OUT, shaderUniforms.burst.y);
+    // the ring goes out in a wave from its middle: each cube waits its turn, drawn in toward the
+    // rim a moment first, then shoved, the roof over it buckling with it
+    let wait = BURST_STAGGER * far / wide;
+    let t = shaderUniforms.burst.y - wait;
+    let pull = -0.18 * smoothstep(0.0, BURST_PULL, t + BURST_PULL) * (1.0 - smoothstep(0.0, BURST_PULL, t));
+    let shove = smoothstep(0.0, BURST_OUT, t);
+    let buckle = vec3<f32>(0.0, 1.0, 0.0) * sin(shove * 3.14159) * 0.35 * (wide - far);
+    return at + away * (wide - far) * (shove + pull) + buckle;
 }
 
 /** How shut ring `ring` of a mouth is, 0 (gaping) to 1. */

@@ -4,7 +4,9 @@ import { TRIP } from '#lib/engine/scene/transition';
 import { Watcher } from '#lib/kit/watcher';
 import type { SoundEngine } from '#lib/kit/audio';
 import type { Events } from './messages';
-import { directSound, driveOf, heartbeat, SCENE_OF } from './sound';
+import { directSound, driveOf, heartbeat } from './sound';
+import { ARRANGEMENT, situationOf } from './ear';
+import { MOODS } from './atmosphere';
 import { RIDE_BRAKES, RIDE_SECONDS } from '#lib/visit/street';
 
 const setup = () => {
@@ -14,10 +16,11 @@ const setup = () => {
 		start: vi.fn(),
 		play: vi.fn(),
 		setMood: vi.fn(),
-		setScene: vi.fn(),
+		setArrangement: vi.fn(),
 		setRoom: vi.fn(),
 		dropBeat: vi.fn(),
 		setScanning: vi.fn(),
+		setAlias: vi.fn(),
 		setDrive: vi.fn(),
 		setHush: vi.fn(),
 		setSlowed: vi.fn(),
@@ -78,7 +81,7 @@ describe('the sound of travel', () => {
 
 describe('the music for the mood of the visit', () => {
 	it('grooves while hacking, wonders in the calm city, is eerie in the safehouse and horror after', () => {
-		expect(SCENE_OF).toEqual({
+		expect(Object.fromEntries(MOODS.map((m) => [m, ARRANGEMENT[situationOf(m)]]))).toEqual({
 			hacking: 'groove',
 			diving: 'warp',
 			calm: 'calm',
@@ -93,10 +96,10 @@ describe('the music for the mood of the visit', () => {
 	it('follows the mood on the bus, and plays the rush of the dive as it begins', () => {
 		const { sound, events } = setup();
 		events.emit('atmosphere.changed', { from: 'hacking', to: 'diving' });
-		expect(sound.setScene).toHaveBeenLastCalledWith('warp');
+		expect(sound.setArrangement).toHaveBeenLastCalledWith('warp');
 		expect(sound.play).toHaveBeenCalledWith('dive');
 		events.emit('atmosphere.changed', { from: 'diving', to: 'calm' });
-		expect(sound.setScene).toHaveBeenLastCalledWith('calm');
+		expect(sound.setArrangement).toHaveBeenLastCalledWith('calm');
 		expect(sound.play).toHaveBeenCalledTimes(1);
 	});
 
@@ -108,21 +111,78 @@ describe('the music for the mood of the visit', () => {
 		expect(sound.play).toHaveBeenCalledWith('shutter');
 	});
 
+	it('gives the break-in’s hats the alias as it is granted, and leaves the groove when skipped', () => {
+		const { sound, events } = setup();
+		events.emit('identity.sounded', { sound: 'granted', alias: 'hollow_moth.3f' });
+		expect(sound.setAlias).toHaveBeenCalledWith('hollow_moth.3f');
+		events.emit('atmosphere.changed', { from: 'hacking', to: 'calm' });
+		expect(sound.setArrangement).toHaveBeenLastCalledWith('calm');
+	});
+
 	it('plays the jukebox’s track and the room round where you stand in the arcade, and stops outside', () => {
 		const { sound, events } = setup();
 		events.emit('atmosphere.changed', { from: 'calm', to: 'calm', where: 'arcade', track: 3 });
-		expect(sound.setScene).toHaveBeenLastCalledWith('arcade', 3);
+		expect(sound.setArrangement).toHaveBeenLastCalledWith('arcade', 3);
 		const room = vi.mocked(sound.setRoom);
 		expect(room.mock.lastCall?.[0]?.length).toBeGreaterThan(0);
 		events.emit('opening.stood', { place: 'arcade', station: 'row' });
 		const row = room.mock.lastCall?.[0];
 		events.emit('opening.stood', { place: 'arcade', station: 'booth' });
 		expect(room.mock.lastCall?.[0]).not.toEqual(row);
+		// out in the street the arcade's mix gives way to the street's own bed
 		events.emit('atmosphere.changed', { from: 'calm', to: 'calm', where: 'street' });
-		expect(room).toHaveBeenLastCalledWith(undefined);
+		const street = room.mock.lastCall?.[0];
+		expect(street?.length).toBeGreaterThan(0);
+		expect(street?.every((s) => typeof s.sound === 'object' && 'bed' in s.sound)).toBe(true);
 		// standing somewhere in the arcade's terms while outside it turns nothing on
 		events.emit('opening.stood', { place: 'arcade', station: 'row' });
 		expect(room).toHaveBeenLastCalledWith(undefined);
+	});
+
+	it('sounds the blows: a kill’s bolt and husk, a punch, a hit, a sweep rippling to one blast', () => {
+		const { sound, events } = setup();
+		const deed = (verb: string, thing = 'husk') =>
+			events.emit('opening.acted', { deed: { verb, thing, detail: 0 } });
+		deed('zap');
+		expect(sound.play).toHaveBeenCalledWith('zap', 0);
+		expect(sound.play).toHaveBeenCalledWith('husk', 0.12);
+		deed('punch');
+		expect(sound.play).toHaveBeenCalledWith('punch', 0);
+		deed('hit', 'pounce');
+		expect(sound.play).toHaveBeenCalledWith('hit', 0);
+		expect(sound.play).toHaveBeenCalledWith('glitch', 0.08);
+		// the signal lost to the city's grab is the same; thrown as the snow globe it is nothing
+		vi.mocked(sound.play).mockClear();
+		deed('strike', 'globe');
+		expect(sound.play).not.toHaveBeenCalled();
+		deed('strike', 'grab');
+		expect(sound.play).toHaveBeenCalledWith('hit', 0);
+	});
+
+	it('ripples a pkill: a zap a husk in one go, each held back a little, and a blast over the lot', () => {
+		const { sound, events } = setup();
+		const deed = (verb: string) =>
+			events.emit('opening.acted', { deed: { verb, thing: 'husk', detail: 0 } });
+		for (let i = 0; i < 4; i++) deed('zap');
+		const zaps = vi.mocked(sound.play).mock.calls.filter(([effect]) => effect === 'zap');
+		const afters = zaps.map(([, after]) => after as number);
+		expect(afters).toHaveLength(4);
+		[0, 0.07, 0.14, 0.21].forEach((want, i) => expect(afters[i]).toBeCloseTo(want, 5));
+		expect(sound.play).toHaveBeenCalledWith('blast', expect.any(Number));
+	});
+
+	it('changes the bed as you walk the street, and plays the big sounds', () => {
+		const { sound, events } = setup();
+		const room = vi.mocked(sound.setRoom);
+		events.emit('atmosphere.changed', { from: 'diving', to: 'calm', where: 'street' });
+		events.emit('opening.stood', { place: 'hub', station: 'platform' });
+		const station = room.mock.lastCall?.[0];
+		events.emit('opening.stood', { place: 'hub', station: 'backalley' });
+		expect(room.mock.lastCall?.[0]).not.toEqual(station);
+		events.emit('city.blast', {});
+		expect(sound.play).toHaveBeenLastCalledWith('blast');
+		events.emit('stage.changed', { from: 'explore', to: 'blackout' });
+		expect(sound.play).toHaveBeenLastCalledWith('glitch');
 	});
 
 	it('plays what is done in the arcade, each sound at its moment', () => {

@@ -9,7 +9,7 @@ import { BEATS } from '#lib/visit/story';
 import { verifyIdentity } from '#lib/kit/identity';
 import { scans } from '#lib/kit/identity/verify';
 import { Experience } from '../director';
-import { ALL, here, LINKS, type Destination } from './destinations';
+import { ALL, here, keys, LINKS, type Destination } from './destinations';
 
 vi.mock('#lib/core/logging');
 
@@ -30,14 +30,14 @@ const build = ({ ready = true } = {}) => {
 	experience.booted();
 	experience.grant('neo');
 	if (ready) up();
-	const jump = (to: Destination['to']) => commands.dispatch('scene.jump', { to });
+	const jump = (to: Destination['to']) => commands.dispatch('stage.jump', { to });
 	const where = (realm = 'hub') => {
-		const { app, scene, breakin } = experience.snapshot();
+		const { app, stage, breakin } = experience.snapshot();
 		const { beat, cwd } = parts.story.snapshot();
 		return here({
 			app,
-			scene,
-			stage: breakin,
+			stage,
+			breakin,
 			beat,
 			cwd,
 			realm,
@@ -50,10 +50,10 @@ const build = ({ ready = true } = {}) => {
 
 /** The node a jump should light: a lesson and a journey's chapter light where they put you. */
 const lands = ({ id, to }: Destination) => {
-	if (to.at === 'city') return `city:${to.node}`;
-	if (to.at === 'beat' && to.lesson) return 'beat:arcade/door';
-	if (to.at === 'beat' && !to.spot && to.beat === 'roam') return 'beat:roam/mouth';
-	if (to.at === 'beat' && !to.spot && to.beat === 'arcade') return 'beat:arcade/door';
+	if (to.at === 'city') return keys.city(to.node);
+	if (to.at === 'beat' && to.lesson) return keys.spot('arcade', 'door');
+	if (to.at === 'beat' && !to.spot && to.beat === 'roam') return keys.spot('roam', 'mouth');
+	if (to.at === 'beat' && !to.spot && to.beat === 'arcade') return keys.spot('arcade', 'door');
 	return id;
 };
 
@@ -75,7 +75,7 @@ describe('the admin map', () => {
 	it('names each destination once, and has every beat', () => {
 		const ids = ALL.map((d) => d.id);
 		expect(new Set(ids).size).toBe(ids.length);
-		for (const beat of BEATS) expect(ids).toContain(`beat:${beat.id}`);
+		for (const beat of BEATS) expect(ids).toContain(keys.beat(beat.id));
 	});
 
 	it('draws every move between chains from one real node to another', () => {
@@ -83,14 +83,16 @@ describe('the admin map', () => {
 		for (const { from, to } of LINKS)
 			expect(ids, `${from} -> ${to}`).toEqual(expect.arrayContaining([from, to]));
 		// into each stretch of the opening, and out of it into the city
-		expect(LINKS).toContainEqual(expect.objectContaining({ from: 'scan', to: 'beat:ride' }));
-		expect(LINKS.map((l) => l.from)).toContain('beat:arrived');
+		expect(LINKS).toContainEqual(
+			expect.objectContaining({ from: keys.scan, to: keys.beat('ride') })
+		);
+		expect(LINKS.map((l) => l.from)).toContain(keys.beat('arrived'));
 	});
 
 	it('waits for the 3D world if it is not up yet', () => {
 		const { experience, jump, story, up } = build({ ready: false });
 		jump({ at: 'beat', beat: 'safe' });
-		expect(experience.snapshot().scene).toBe('waiting');
+		expect(experience.snapshot().stage).toBe('waiting');
 		expect(story.snapshot().beat).toBeUndefined();
 		up();
 		expect(story.snapshot().beat).toBe('safe');
@@ -112,7 +114,7 @@ describe('the admin map', () => {
 		jump({ at: 'beat', beat: 'ride' });
 		expect(blackout.open).toBe(false);
 		expect(collection.held()).toEqual([]);
-		expect(experience.snapshot().scene).toBe('opening');
+		expect(experience.snapshot().stage).toBe('opening');
 	});
 
 	it('opens every way behind a place in the city, and no further', () => {
@@ -142,6 +144,12 @@ describe('the admin map', () => {
 		const { jump, story } = build();
 		jump({ at: 'beat', beat: 'chase3' });
 		expect(story.where().station).toMatch(/^run:/);
+		// what is on you comes first (the leg's fights are required); then its ways
+		for (let i = 0; i < 300 && !story.snapshot().choices; i++) {
+			const { command } = story.snapshot();
+			if (command) story.command(command);
+			story.tick(0.1);
+		}
 		expect(story.snapshot().choices).toBeTruthy();
 	});
 

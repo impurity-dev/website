@@ -7,6 +7,7 @@ import { realmOf } from '#lib/content/fs';
 import { logger } from '#lib/core/logging';
 import { breathe } from '#lib/core/time';
 import { Machine } from '#lib/core/machine';
+import type { Mount } from '../admin/graph';
 import type { WatcherSnapshot } from '#lib/kit/watcher';
 import { Controller, type ControllerProps } from './controller';
 import { CameraController } from '#lib/engine/cameras/controller';
@@ -40,6 +41,7 @@ import {
 	onFallingCar,
 	WAY_AIMS,
 	WRECK,
+	WRECK_WAY,
 	type Husk,
 	type Regard
 } from '#lib/visit/street';
@@ -56,6 +58,7 @@ import { INTRO, introSnapshot, sampleIntro, type IntroFrame } from '#lib/visit/c
 import { Builder } from './builder';
 import { Head } from './head';
 import { Hunt } from './hunt';
+import { eraAt } from './era';
 import { Overlays, WAY, type MarkerListener, type VisorListener } from './overlays';
 import { Traveller, type CoverListener } from './traveller';
 import { Walker, type Stance, type StanceInput, type Stand } from './walker';
@@ -82,6 +85,8 @@ const HOVER_STRENGTH = 0.75;
 const MAX_INTRO_STEP = 0.1;
 /** Seconds for the world to come most of the way to the pace the story sets (into slow motion and out). */
 const PACE_EASE = 0.25;
+/** Seconds the head takes to come round to what is behind it, and back (never a snap). */
+const BACK_EASE = 0.65;
 /**
  * A pace this slow is the world all but stopped (one standing in your way): your own arms keep
  * real time then, and come down to rest instead of hanging mid-stride across what is ahead.
@@ -188,6 +193,7 @@ export class EntryController extends Controller {
 		// over what is vaulted, leapt, fallen from: legs and arms
 		move: (move, seconds, way) => {
 			this.body?.move(move, seconds);
+			if (way === WRECK_WAY && move === 'leap') this.street?.leaveCar();
 			this.events.emit('city.moved', { move, seconds, way });
 		},
 		// looking down at your hands: they come up and turn over
@@ -200,6 +206,16 @@ export class EntryController extends Controller {
 
 	/** Where the visitor stands while the camera rests: inside `resting`, so only then. */
 	readonly stance: Machine<Stance, StanceInput> = this.walker.stance;
+
+	/** The machines of the 3D world and the state that holds each, for the admin map. */
+	machines = (): Mount[] => [
+		{ under: '', machine: this.mode },
+		{ under: 'camera:resting', machine: this.stance },
+		...Object.values(this.walker.feet).map((feet): Mount => ({
+			under: '',
+			machine: feet.machine
+		}))
+	];
 
 	readonly mode = new Machine<CameraMode, CameraInput>({
 		id: 'camera',
@@ -270,13 +286,16 @@ export class EntryController extends Controller {
 			onLap: (lap) => this.events.emit('arcade.lapped', lap)
 		});
 		const hub = await CityRealm.create({ scene, shaders, districts: [street, arcade] });
+		const fought =
+			(place: string) => (r: { won: boolean; signal: number; landmarks: number }) =>
+				this.events.emit('place.fought', { place, ...r });
 		const builds: (() => Realm)[] = [
 			() => hub,
-			() => createAboutRealm(scene, shaders),
-			() => createExperienceRealm(scene, shaders),
-			() => createProjectsRealm(scene, shaders),
-			() => createSkillsRealm(scene, shaders),
-			() => createContactRealm(scene, shaders),
+			() => createAboutRealm(scene, shaders, undefined, fought('about')),
+			() => createExperienceRealm(scene, shaders, undefined, fought('experience')),
+			() => createProjectsRealm(scene, shaders, undefined, fought('projects')),
+			() => createSkillsRealm(scene, shaders, undefined, fought('skills')),
+			() => createContactRealm(scene, shaders, undefined, fought('contact')),
 			() => createSafehouseRealm(scene, shaders)
 		];
 		for (const build of builds) {
@@ -288,11 +307,16 @@ export class EntryController extends Controller {
 		}
 		this.hub = hub;
 		hub.mood?.(this.turned);
+		hub.era?.(eraAt(this.at));
 		for (const realm of this.realms.values()) realm.beat?.(this.at);
 		this.current = hub;
 		applyTheme(scene, hub.theme);
 
-		this.hunt = new Hunt({ scene, shaders });
+		this.hunt = new Hunt({
+			scene,
+			shaders,
+			onNear: (level) => this.events.emit('drones.near', { level })
+		});
 		this.disposable.add(this.hunt);
 		this.hush();
 		this.body = new ViewBody({ scene, shaders });
@@ -393,6 +417,9 @@ export class EntryController extends Controller {
 	/** A moment the realm you are in shows its own way. */
 	glimpsed = (what: string) => this.current?.glimpsed?.(what);
 
+	/** What a quick-time event has coming (`wave`, `drones`, `beam`): the realm draws it, if it can. */
+	threatened = (attack: string) => this.current?.threatened?.(attack);
+
 	/** Turn to something for a few seconds, unasked: unless something is being typed. */
 	glance = (what: string, seconds?: number) => this.head.glance(what, seconds);
 
@@ -427,6 +454,7 @@ export class EntryController extends Controller {
 	/** The opening is at `beat`: every realm takes it at once, or when it is built. */
 	beat = (beat: string | undefined) => {
 		this.at = beat;
+		this.hub?.era?.(eraAt(beat));
 		for (const realm of this.realms.values()) realm.beat?.(beat);
 		this.hush();
 	};
@@ -580,9 +608,11 @@ export class EntryController extends Controller {
 		this.emerge(wall);
 		this.reach();
 		if (!this.jump) this.builder.step(this.current, delta);
-		this.current.seenFrom?.(this.camera.head().position);
+		const head = this.camera.head();
+		this.current.seenFrom?.(head.position, head.target);
 		const world = this.current;
 		this.perf.time('world', () => world.update(held ? delta * INTERCEPT.worldRate : delta));
+		this.rendering?.setSky(!this.current.noSky?.());
 		if (this.rendering?.setCalm(this.current.calm?.() ?? 0, delta, prefersLessMotion()))
 			this.events.emit('world.lightning', {});
 		this.hearTrains();
@@ -680,7 +710,7 @@ export class EntryController extends Controller {
 				? undefined
 				: this.street?.sight()?.at;
 		const wanted = pouncer ? POUNCE_HELD : moment ? MOMENT_HELD : (want ?? 0);
-		back.now += (wanted - back.now) * (1 - Math.exp(-wall / 0.08));
+		back.now += (wanted - back.now) * (1 - Math.exp(-wall / BACK_EASE));
 		const at = back.now > 0.001 ? (pouncer ?? moment ?? this.street?.chaser()) : undefined;
 		return at ? towards(rest, at, back.now) : rest;
 	};

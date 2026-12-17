@@ -52,6 +52,21 @@ export const townCubes = (town: Town) => {
 	return out;
 };
 
+const lanternMemo = new Map<WardId, Vec3Tuple[]>();
+
+/** Where each of a ward's lanterns hangs, in the world: the lights it lights the street with. */
+export const lanternsOf = (town: Town): Vec3Tuple[] => {
+	let out = lanternMemo.get(town.ward);
+	if (!out)
+		lanternMemo.set(
+			town.ward,
+			(out = blocksOf(town)
+				.filter((b) => b.material === Material.Lantern)
+				.map((b) => town.frame.at(b.at)))
+		);
+	return out;
+};
+
 /** Where each of a ward's cubes is in the world (for what stands in the way). */
 export const townPoints = (town: Town): Vec3Tuple[] =>
 	blocksOf(town).map((b) => town.frame.at(b.at));

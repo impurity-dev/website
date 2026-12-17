@@ -15,9 +15,9 @@ stateDiagram-v2
   world --> chooser : reset
 ```
 
-Entering `boot` starts a new visit: everything is reset. `world` holds `scenes`.
+Entering `boot` starts a new visit: everything is reset. `world` holds `stages`.
 
-## scenes
+## stages
 
 ```mermaid
 stateDiagram-v2
@@ -36,7 +36,7 @@ stateDiagram-v2
   cinematic --> blackout : blackout
 ```
 
-Only the director starts or stops a scene; others ask with a `scene.*` command.
+Only the director starts or stops a stage; others ask with a `stage.*` command.
 
 ## world-link
 
@@ -78,8 +78,50 @@ stateDiagram-v2
   arcade --> street : where street
 ```
 
-The jukebox has a state for each of its 7 tracks (`track:1` to `track:7`); `track n` moves from
+The jukebox has a state for each of its 7 tracks (`1` to `7`); `track n` moves from
 any one to any other. It starts on the first each time you come in.
+
+## ear (what the visit sounds like)
+
+Held by the director (`app/ear.ts`), run while the sound listens; it never calls the sound. A state
+per sound situation, each with its arrangement (`ARRANGEMENT`); any state may move to any other on
+`mood`. Around it the `Ear` keeps the arcade spot and track, the chase's drive and the hush, owns
+the locale below, and tells `onConfig` listeners the one `Config` (arrangement, track, room, drive,
+hush) when it changes. The engine lands an arrangement change on a bar line.
+
+```mermaid
+stateDiagram-v2
+  [*] --> breakin
+  breakin --> dive : hacking → diving
+  dive --> street : calm, out
+  street --> arcade : where arcade
+  arcade --> street : where street
+  street --> uneasy : stir
+  uneasy --> turning : notice
+  turning --> chase : seen
+  chase --> sheltered : through
+  sheltered --> city : valgrind
+```
+
+## locale (the bed under your feet)
+
+Held by the ear (`app/locale.ts`), told `stood` (where you stand) and `mood`; it never calls
+the sound. Whoever hears `onChange` plays `streetRoom(state)` (`visit/street/sounds.ts`). Any state
+may move to any other.
+
+```mermaid
+stateDiagram-v2
+  [*] --> quiet
+  quiet --> street : calm, out of the arcade
+  street --> station : stand carriage … stairtop
+  street --> cafe : stand cafe
+  street --> passage : stand alley, backalley
+  street --> run : stand run:*
+  run --> roof : run:train, falling
+  street --> safehouse : sheltered
+  safehouse --> city : hunted
+  street --> quiet : arcade, hacking, diving
+```
 
 ## scan (identity)
 

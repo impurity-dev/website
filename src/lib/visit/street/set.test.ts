@@ -29,6 +29,7 @@ import { LINE } from './layout';
 const shaders = { get: () => ({ vertex: '', fragment: '' }) } as unknown as ShaderManager;
 
 import { PACK } from './pack';
+import { SPECTACLES } from './spectacle';
 import { standAt } from './stands';
 
 // the street's cubes are built once and shared: that cost is not a test's
@@ -49,13 +50,27 @@ describe('the street as it is drawn', () => {
 			// the street, the way in to it by rail, the people on your train, the cars below it,
 			// those out in the street, those who stay put there and those who come after you, what
 			// else moves in it, and the chase's moments
-			expect(street.skins()).toHaveLength(9);
+			expect(street.skins()).toHaveLength(10);
 			street.setActive(false);
 			expect(
 				vi.mocked(setThinInstanceCount).mock.calls.filter(([, n]) => n === 0).length
 			).toBeGreaterThanOrEqual(2);
 		}
 	);
+
+	it('plays no spectacle over a fight, and plays on once it is over', async () => {
+		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
+		const first = SPECTACLES.find((x) => x.leg === 'chase4')!;
+		street.beat(first.leg);
+		street.spectate(0);
+		// a fight on: the moment's time passes unplayed
+		street.acted({ verb: 'pounce', thing: 'husk', detail: 0 });
+		street.spectate(first.at + 0.2);
+		expect(street.sight()?.at).toBeUndefined();
+		street.acted({ verb: 'over', thing: 'pounce', detail: 0 });
+		street.spectate(0.1);
+		expect(street.sight()?.at).toBeDefined();
+	});
 
 	it('runs its train by its own clock', async () => {
 		const street = await StreetSet.create({ scene: createFakeScene() as never, shaders });
@@ -76,7 +91,7 @@ describe('the street as it is drawn', () => {
 		calm.set('calm');
 		const all = street.signs(calm, undefined);
 		// the screen over the train's door is only there while you ride it
-		const outside = SIGNS.filter((s) => s.on !== 'train');
+		const outside = SIGNS.filter((s) => s.on !== 'train' && s.on !== 'ride');
 		expect(all).toHaveLength(outside.length);
 		expect(all.every((s) => s.anger === 0)).toBe(true);
 		const focus = SIGNS[0].at;
@@ -359,8 +374,9 @@ describe('the signs from the train', () => {
 			street.beat('ride');
 			street.update(1);
 			const ids = () => street.signs(calm, undefined).map((s) => s.id);
-			// out past the city: only the train's own screen
-			expect(ids()).toEqual(['next']);
+			// out past the city: only the train's own screen, and the tower that welcomes you
+			expect(ids().filter((id) => !id.startsWith('welcome'))).toEqual(['next']);
+			expect(ids().filter((id) => id.startsWith('welcome'))).toHaveLength(3);
 			for (let t = 0; t < RIDE_SECONDS + 1; t += 0.5) street.update(0.5);
 			expect(ids()).toContain('next');
 			expect(ids()).toContain('station-jp');
@@ -369,6 +385,7 @@ describe('the signs from the train', () => {
 			street.beat('roam');
 			street.update(0.1);
 			expect(ids()).not.toContain('next');
+			expect(ids().some((id) => id.startsWith('welcome'))).toBe(false);
 		}
 	);
 });

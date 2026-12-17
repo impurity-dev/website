@@ -30,7 +30,7 @@ export const playOpening = async (visit: Visit) => {
 			path = now;
 			since = Date.now();
 		}
-		if (/scenes:explore/.test(now)) return;
+		if (/stages:explore/.test(now)) return;
 		const line = await offered(page);
 		if (line) {
 			await visit.type(line);

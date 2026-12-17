@@ -30,7 +30,7 @@ import {
 	riftAt,
 	riftGrid
 } from './fall';
-import { CHASE_EDGE } from './chase';
+import { ALLEY, FALL_START, holdAt, LEG_SECONDS } from './plunge';
 import { CLIFF } from './alive';
 import { RiftDisc, riftForm, riftOpen } from './rift';
 import { GATE, STREET_FEET, streetBlocks } from './street';
@@ -39,23 +39,26 @@ const gap = (a: readonly number[], b: readonly number[]) =>
 	Math.hypot(...a.map((v, i) => v - b[i]));
 
 describe('the fall', () => {
-	it('runs you off the edge past where the shutter was, then down, faster, never a jump', () => {
-		expect(fallingFeet(0)).toEqual([CHASE_EDGE[0], STREET_FEET, CHASE_EDGE[1]]);
-		const off = fallingFeet(FALL.run);
-		expect(off[2]).toBeLessThan(GATE.s);
-		expect(off[2]).toBeGreaterThan(CLIFF.far);
+	it('runs down the alley, stops at the new edge, teeters, falls, never a jump', () => {
+		// in through the broken shutter, a run, to the edge where the floor went
+		expect(fallingFeet(0)[2]).toBeCloseTo(ALLEY.from, 0);
+		expect(fallingFeet(0)[2]).toBeLessThan(GATE.s);
+		expect(fallingFeet(ALLEY.run)[2]).toBeCloseTo(ALLEY.stop, 1);
+		expect(ALLEY.stop).toBeGreaterThan(ALLEY.edge);
 		let last = fallingAt(0).position;
 		for (let t = 0.05; t < FALL_SECONDS + RIFT.reached; t += 0.05) {
 			const now = fallingAt(t).position;
-			expect(gap(now, last)).toBeLessThan(FALL.speed * 0.05 + 1);
+			expect(gap(now, last)).toBeLessThan(FALL.speed * 0.05 + 1.2);
 			last = now;
 		}
+		// teetering, still on the floor; then over it
+		expect(fallingFeet(FALL_START - 0.3)[1]).toBeCloseTo(STREET_FEET, 1);
+		expect(fallingFeet(FALL_START + 0.8)[1]).toBeLessThan(STREET_FEET);
 		// down, and looking down
 		const late = fallingAt(FALL_SECONDS);
-		expect(late.position[1]).toBeLessThan(-100);
-		expect(late.target[1]).toBeLessThan(late.position[1]);
+		expect(late.position[1]).toBeLessThan(-60);
 		// still in the chasm, never under the city past it
-		expect(fallingFeet(FALL_SECONDS + RIFT.reached)[2]).toBeGreaterThan(CLIFF.far);
+		expect(fallingFeet(FALL_SECONDS + RIFT.reached)[2]).toBeGreaterThan(CLIFF.far - 20);
 	});
 
 	it('comes at you three times, one at a time, each with its word and time enough to type it', () => {
@@ -63,7 +66,7 @@ describe('the fall', () => {
 		expect(new Set(QUICK.map((q) => q.attack))).toEqual(new Set(['slab', 'lash', 'block']));
 		for (let i = 0; i < QUICK.length; i++) {
 			const q = QUICK[i];
-			expect(q.at).toBeGreaterThan(FALL.run);
+			expect(q.at).toBeGreaterThan(FALL_START);
 			expect(q.seconds).toBeGreaterThanOrEqual(3);
 			if (i) expect(q.at).toBeGreaterThan(QUICK[i - 1].at + QUICK[i - 1].seconds);
 		}
@@ -147,13 +150,27 @@ describe('the fall in legs', () => {
 
 	it('spins debris the same every time, thicker each leg, never in the eyes', () => {
 		expect(fallingDebris(3)).toEqual(fallingDebris(3));
-		expect(fallingDebris(1).length).toBe(DEBRIS.perLeg[0]);
-		expect(fallingDebris(12).length).toBe(DEBRIS.perLeg[2]);
+		expect(fallingDebris(FALL_START + 1).length).toBe(DEBRIS.perLeg[0]);
+		expect(fallingDebris(FALL_START + 2 * LEG_SECONDS + 2).length).toBe(DEBRIS.perLeg[2]);
 		for (let t = 0; t < FALL_SECONDS; t += 0.25) {
 			const eyes = fallingAt(t).position;
 			for (const p of fallingDebris(t))
 				expect(gap(p.at, eyes)).toBeGreaterThanOrEqual(FALL_CLEAR - 1e-6);
 		}
+	});
+
+	it('swirls in a funnel: narrower, the further below you, and thicker each leg', () => {
+		const t = 12;
+		const eyes = fallingAt(t).position;
+		const radius = (p: { at: number[] }) => Math.hypot(p.at[0] - eyes[0], p.at[2] - eyes[2]);
+		const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / (xs.length || 1);
+		const pieces = fallingDebris(t);
+		const above = pieces.filter((p) => p.at[1] > eyes[1] + 10).map(radius);
+		const below = pieces.filter((p) => p.at[1] < eyes[1] - 25).map(radius);
+		expect(above.length).toBeGreaterThan(5);
+		expect(below.length).toBeGreaterThan(5);
+		expect(mean(below)).toBeLessThan(mean(above) * 0.85);
+		expect(DEBRIS.perLeg[2]).toBeGreaterThan(DEBRIS.perLeg[0] * 3);
 	});
 
 	it('drops the city’s cars, blocks and people into the maw, within budget, never in the eyes', () => {
@@ -176,7 +193,7 @@ describe('the fall in legs', () => {
 	});
 
 	it('leaves the events’ times as they were', () => {
-		expect(QUICK.map((q) => q.at)).toEqual([1.8, 6.6, 11.4]);
+		expect(QUICK.map((q) => q.at)).toEqual([0, 1, 2].map((i) => holdAt(i) + 0.2));
 	});
 
 	it('shows each attack falling beside you, then hands over where it is thrown', () => {

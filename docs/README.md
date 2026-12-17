@@ -11,6 +11,12 @@
 | [machines/](machines/README.md)  | The state machines and their moves, drawn in Mermaid.  |
 | [`../AGENTS.md`](../AGENTS.md)   | Commands, layout and the rules across features.        |
 
+**Terms** (owner, 2026-12-15): a _scene_ is only the Babylon scene (`engine/scene/`). The app has
+_stages_ (`app/stages.ts`), the sound has _arrangements_, the break-in has _steps_. A state is
+named by its **path**: machine and state, pair after pair, joined by `:`
+(`app:world:stages:opening`). Two cities (owner, 2026-12-17): the **metropolis** is the nice one
+(train, street), the **necropolis** the turned one rebuilt in the safehouse (`era`, `app/world/era.ts`).
+
 ## Features
 
 | Doc                                          | Covers                                     |

@@ -30,12 +30,13 @@
 	import { experience } from '#lib/app';
 	import { startClock } from '#lib/app/clock';
 	import { hackAddress } from '#lib/app/hack-url';
-	import { SCENES } from '#lib/app/scenes';
+	import { STAGES } from '#lib/app/stages';
 	import { ADMIN } from '#lib/core/admin';
 	import { E2E } from '#lib/core/e2e';
 	import { blackout } from '#lib/visit/blackout';
 	import type { Stage } from '#lib/visit/breakin';
 	import type { Destination } from '#lib/app/admin/destinations';
+	import type { Mount } from '#lib/app/admin/graph';
 	import { tick } from 'svelte';
 	const appName = 'kernel://nexus/tk v9.77.105';
 	const { messages } = experience;
@@ -45,10 +46,10 @@
 	/** False until the visitor picks the terminal version on this load. */
 	const inside = $derived($experience.app !== 'chooser');
 	const inWorld = $derived($experience.app === 'world');
-	/** What is on screen is the scene's to say. */
-	const scene = $derived($experience.scene ? SCENES[$experience.scene] : undefined);
+	/** What is on screen is the stage's to say. */
+	const spec = $derived($experience.stage ? STAGES[$experience.stage] : undefined);
 	/** The arrival cinematic plays when asked for with `intro`. */
-	const arriving = $derived($experience.scene === 'cinematic');
+	const arriving = $derived($experience.stage === 'cinematic');
 	// each on its own, so an effect reading one is not run again by the rest of the snapshot
 	const app = $derived($experience.app);
 	const visit = $derived($experience.visit);
@@ -62,7 +63,7 @@
 
 	// the address follows the machine: `/` on the chooser, `/hack?state=<state>` while hacking
 	$effect(() => {
-		const { path, search } = hackAddress(app, $experience.scene);
+		const { path, search } = hackAddress(app, $experience.stage);
 		if (window.location.pathname === path && window.location.search === search) return;
 		try {
 			// eslint-disable-next-line svelte/no-navigation-without-resolve
@@ -75,7 +76,13 @@
 	// Sound belongs to the terminal version only: silent on the chooser, gone on leaving.
 	$effect(() => {
 		if (!inside) return;
-		const off = directSound(sound, watcher, events, experience.atmosphere.state);
+		const off = directSound(
+			sound,
+			watcher,
+			events,
+			experience.atmosphere.state,
+			experience.ear
+		);
 		return () => {
 			off();
 			sound.stop();
@@ -105,7 +112,7 @@
 		verifyIdentity().then((alias) => {
 			const from = document.querySelector('.breach .screen')?.getBoundingClientRect();
 			// through the glass: the director moves the visit's mood on, and the sound follows
-			commands.dispatch('scene.dive', {});
+			commands.dispatch('stage.dive', {});
 			diving = { alias, from };
 		});
 	});
@@ -130,12 +137,14 @@
 		sound.configure(volume ? { volume, muted: false } : { muted: true });
 	};
 	const run = (command: string) => commands.dispatch('shell.run', { command });
-	const leaveScene = () => commands.dispatch('scene.leave', {});
+	const leaveStage = () => commands.dispatch('stage.leave', {});
 
 	// the admin map: its code is only fetched where it is offered
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	let admin = $state<{ Map: any; here: any } | undefined>();
 	let mapping = $state(false);
+	/** The 3D world's own machines, once it is built. */
+	let worldMachines = $state.raw<Mount[]>([]);
 	/** The break-in's stage, for the map. */
 	let stage = $state<Stage>('cold');
 	/** To be typed once a jump has landed. */
@@ -153,10 +162,10 @@
 		sound.start();
 		diving = undefined;
 		landing = destination.run;
-		commands.dispatch('scene.jump', { to: destination.to });
+		commands.dispatch('stage.jump', { to: destination.to });
 	};
 	$effect(() => {
-		if (!landing || $experience.scene !== 'explore') return;
+		if (!landing || $experience.stage !== 'explore') return;
 		const command = landing;
 		landing = undefined;
 		// once the new terminal is listening
@@ -165,8 +174,8 @@
 	const current = () =>
 		admin?.here({
 			app: $experience.app,
-			scene: $experience.scene,
-			stage,
+			stage: $experience.stage,
+			breakin: stage,
 			beat: $story.beat,
 			cwd: $story.cwd,
 			realm: location,
@@ -214,33 +223,34 @@
 				{messages}
 				atmosphere={experience.atmosphere.state}
 				intro={arriving}
-				onintroend={() => commands.dispatch('scene.endCinematic', {})}
+				onintroend={() => commands.dispatch('stage.endCinematic', {})}
 				speaker={$story.message?.who}
 				quick={$story.quick}
+				onmachines={(machines: Mount[]) => (worldMachines = machines)}
 				onwrist={(at: string | undefined, power: typeof deckPower) => {
 					deckAt = at;
 					deckPower = power;
 				}}
 				{visit}
 			/>
-			{#if scene}
-				{#if scene.watched}
+			{#if spec}
+				{#if spec.watched}
 					<WatcherOverlay {events} />
 				{/if}
 				<!-- after the overlay, so it stays readable while you are being watched -->
-				{#if scene.hud}
+				{#if spec.hud}
 					<Hud {events} alias={$experience.alias!} />
 				{/if}
-				{#if $experience.scene === 'explore' && location === 'hub'}
+				{#if $experience.stage === 'explore' && location === 'hub'}
 					<Meter
 						ambush={experience.ambush}
 						bound={() => (avatar.bound ? landmark(avatar.bound).names[0] : undefined)}
 						onrun={run}
 					/>
 				{/if}
-				{#if scene.panel === 'blackout'}
-					<Blackout onleave={leaveScene} {commands} />
-				{:else if scene.panel === 'comms'}
+				{#if spec.panel === 'blackout'}
+					<Blackout onleave={leaveStage} {commands} />
+				{:else if spec.panel === 'comms'}
 					<Comms
 						{commands}
 						onsound={({ kind, pitch }) => events.emit('comms.sounded', { kind, pitch })}
@@ -252,7 +262,7 @@
 						<Vote vote={$story.arcade.vote} />
 					{/if}
 				{/if}
-				{#if scene.collection && $story.finished}
+				{#if spec.collection && $story.finished}
 					<Collection {location} onrun={run} />
 				{/if}
 			{/if}
@@ -319,7 +329,8 @@
 					<IdentityScan
 						request={$scanRequest}
 						framed
-						onsound={(name) => events.emit('identity.sounded', { sound: name })}
+						onsound={(name, alias) =>
+							events.emit('identity.sounded', { sound: name, alias })}
 						oncaptured={() => events.emit('identity.captured', {})}
 						hold={!worldReady}
 					/>
@@ -346,20 +357,25 @@
 		volume={$soundSettings.volume}
 		muted={$soundSettings.muted}
 		resume={resolve('/resume')}
-		busy={scene?.crowded || !!$watcher.encounter}
+		busy={spec?.crowded || !!$watcher.encounter}
 		onmap={ADMIN ? openAdmin : undefined}
 		onvolume={setVolume}
 	/>
 {/if}
 {#if mapping && admin}
-	<admin.Map current={current()} onjump={jump} onclose={() => (mapping = false)} />
+	<admin.Map
+		machines={[...experience.machines(), ...worldMachines]}
+		current={current()}
+		onjump={jump}
+		onclose={() => (mapping = false)}
+	/>
 {/if}
 
 <!-- shared by login and every later "verify identity" -->
 {#if inside && $scanRequest && $experience.app !== 'scan'}
 	<IdentityScan
 		request={$scanRequest}
-		onsound={(name) => events.emit('identity.sounded', { sound: name })}
+		onsound={(name, alias) => events.emit('identity.sounded', { sound: name, alias })}
 	/>
 {/if}
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Synth, type Effect } from './synth';
-import type { GrooveEvent, Scene } from './groove';
+import type { GrooveEvent, Arrangement } from './groove';
 
 /**
  * A stand-in for the Web Audio graph: every node and parameter takes whatever is asked of it
@@ -65,7 +65,7 @@ const EFFECTS: readonly Effect[] = [
 	'chime',
 	'drag'
 ];
-const SCENES: readonly Scene[] = [
+const ARRANGEMENTS: readonly Arrangement[] = [
 	'groove',
 	'warp',
 	'calm',
@@ -89,9 +89,10 @@ describe('the synth', () => {
 		const { context, calls } = fakeContext();
 		const synth = new Synth(context, context.destination, () => 0.5);
 		for (const effect of EFFECTS) synth.play(effect, 1);
-		for (const scene of SCENES) synth.setScene(scene, 1);
+		for (const arrangement of ARRANGEMENTS) synth.setArrangement(arrangement, 1);
 		for (const event of GROOVE) synth.grooveStep(event, 1);
 		synth.setMood({ tension: 0.5, closeness: 0.5 } as never, 1);
+		synth.setWhisper(0.8, 1);
 		synth.setChord(1, 1);
 		synth.heartbeat(1, 0.5);
 		synth.setRoom(undefined, 1);

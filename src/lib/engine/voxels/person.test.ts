@@ -85,3 +85,31 @@ describe('a person', () => {
 		expect(top(cubes({ pose: 'sit', seat: 3 }))).toBeLessThan(top(cubes({})));
 	});
 });
+
+describe('a person digitised', () => {
+	const whole: Person = {
+		at: [0.1, 0, 0.1],
+		faces: [0, 1],
+		pose: 'stand',
+		look: dressed(0.5)
+	} as never;
+	const drawn = (digital: number) => {
+		const figure = posedFigure(whole);
+		const stances = posedStances([whole], FRAME, 0).map((s) => ({ ...s, digital }));
+		const m = figureMatrices([figure], stances);
+		const live = figure.parts.map((_, i) => i).filter((i) => m[i * 16 + 15] !== 0);
+		return { m, live };
+	};
+
+	it('keeps every cube at none, snaps the rest to a coarse grid, and has none left at all', () => {
+		const [none, some, all] = [drawn(0), drawn(0.5), drawn(1)];
+		expect(none.live.length).toBeGreaterThan(some.live.length);
+		expect(some.live.length).toBeGreaterThan(0);
+		expect(all.live).toHaveLength(0);
+		for (const i of some.live) {
+			const [x, y, z] = [12, 13, 14].map((k) => some.m[i * 16 + k]);
+			for (const v of [x, y, z])
+				expect(Math.abs(v / 0.375 - Math.round(v / 0.375))).toBeLessThan(0.02);
+		}
+	});
+});

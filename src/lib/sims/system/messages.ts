@@ -1,6 +1,7 @@
 /** Everything the machines of the city say to each other. */
 import type { Datum, Vv, Write } from './merge';
 import type { RaftMessage } from './raft';
+import type { Assigned, InstanceReport } from './services/fleet';
 
 export type Priority = 'critical' | 'normal' | 'bulk';
 export const PRIORITIES: readonly Priority[] = ['critical', 'normal', 'bulk'];
@@ -115,8 +116,16 @@ export type Message =
 			report: string;
 	  }
 	// the node agents and the orchestrator
-	| { type: 'beat'; node: string }
-	| { type: 'orders'; leader: string; cordoned: boolean; jobs: { name: string; epoch: number }[] }
+	| { type: 'beat'; node: string; instances?: InstanceReport[] }
+	| {
+			type: 'orders';
+			leader: string;
+			cordoned: boolean;
+			jobs: { name: string; epoch: number }[];
+			/** The newest state this was drawn from: older orders never undo newer ones. */
+			revision: number;
+			instances: Assigned[];
+	  }
 	| { type: 'job-done'; name: string; epoch: number; node: string };
 
 /** The steps of moving a slot: stop writes, hand the data over, let go. */

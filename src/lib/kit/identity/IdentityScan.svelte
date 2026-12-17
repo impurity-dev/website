@@ -16,7 +16,7 @@
 		/** Inside something (the monitor of the break-in) rather than over the whole page. */
 		framed?: boolean;
 		/** The scanner's sounds, in step with what it shows. */
-		onsound?: (sound: ScanSound) => void;
+		onsound?: (sound: ScanSound, alias?: string) => void;
 		/** The photo has been taken: the frame is still for a moment, a good time for heavy work. */
 		oncaptured?: () => void;
 		/** Something heavy is being done behind: hold still on the capture until it is (a while at most). */
@@ -67,12 +67,12 @@
 		overlay.focus();
 
 		const run = async () => {
-			await sleep(1100);
+			await sleep(450);
 			status = 'HOLD STILL';
 			for (const n of [3, 2, 1]) {
 				countdown = n;
 				onsound?.('beep');
-				await sleep(650);
+				await sleep(550);
 			}
 			countdown = undefined;
 
@@ -82,7 +82,7 @@
 			phases.send({ type: 'next' });
 			status = 'IMAGE CAPTURED';
 			oncaptured?.();
-			await sleep(1300);
+			await sleep(700);
 			flashing = false;
 			// the world is being made behind: nothing here moves while it is, so its pauses never show
 			let held = false;
@@ -92,7 +92,7 @@
 				await sleep(100);
 			}
 			// and its first frames, which are slow too
-			if (held) await sleep(500);
+			if (held) await sleep(250);
 
 			status = known ? 'RE-VERIFYING SUBJECT' : 'SCANNING IDENTITY';
 			for (const line of [
@@ -107,28 +107,28 @@
 			].filter(Boolean)) {
 				// printed out a few characters at a time, chattering as it goes
 				readouts = [...readouts, ''];
-				for (let shown = 0; shown < line.length; shown += 2) {
-					readouts[readouts.length - 1] = line.slice(0, shown + 2);
+				for (let shown = 0; shown < line.length; shown += 4) {
+					readouts[readouts.length - 1] = line.slice(0, shown + 4);
 					onsound?.('print');
-					await sleep(24);
+					await sleep(18);
 				}
-				await sleep(Math.max(120, 520 - (line.length / 2) * 24));
+				await sleep(90);
 			}
 
 			phases.send({ type: 'next' });
 			status = known ? 'SUBJECT RECOGNIZED' : 'ASSIGNING ALIAS';
-			for (let solved = 0; solved <= alias.length; solved += 0.5) {
+			for (let solved = 0; solved <= alias.length; solved += 1) {
 				decoded = scramble(alias, solved);
-				if (solved % 1 === 0) onsound?.('print');
-				await sleep(55);
+				onsound?.('print');
+				await sleep(40);
 			}
 			decoded = alias;
-			await sleep(700);
+			await sleep(350);
 
 			phases.send({ type: 'next' });
 			status = 'ACCESS GRANTED';
-			onsound?.('granted');
-			await sleep(1500);
+			onsound?.('granted', alias);
+			await sleep(1000);
 			previous?.focus?.();
 			completeScan();
 		};

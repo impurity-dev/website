@@ -18,7 +18,8 @@ import type { Rgb } from '#lib/content/locations';
 import type { ShaderManager } from '#lib/engine/shaders/manager';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { ball, box, strut } from './blocks';
-import { PlaceRealm, type PlaceLayout, type Prop } from './place-realm';
+import { flooded, made, roots } from './material';
+import { PlaceRealm, type PlaceLayout, type Prop, type PlaceOptions } from './place-realm';
 import type { RealmTheme } from '#lib/engine/scene/realm';
 import { catenary, motes, Motion, polylinePoints, type Random } from '#lib/engine/voxels/shapes';
 import type { Voxel } from '#lib/engine/voxels/block';
@@ -501,13 +502,20 @@ export const archiveLayout = (
 	jobs: readonly Job[] = RESUME.experience
 ): PlaceLayout & { vaults: Vault[] } => {
 	const vaults = vaultPlaces();
+	const end = hallEnd(vaults);
 	const props: Prop[] = vaults.map((vault, i) => ({
 		path: vault.path,
 		...placeOf(vault.path, vaults)!,
-		voxels: vaultVoxels(
-			vault,
-			tenure(jobs[i]?.period ?? ''),
-			landmarkFor(i, vaults.length),
+		// the flood has taken the deeper ones: real at the way in, corrupted, then grown at the core
+		voxels: flooded(
+			vaultVoxels(
+				vault,
+				tenure(jobs[i]?.period ?? ''),
+				landmarkFor(i, vaults.length),
+				random
+			),
+			HALL.start,
+			end,
 			random
 		)
 	}));
@@ -515,12 +523,26 @@ export const archiveLayout = (
 		if (node.kind !== 'file') continue;
 		const place = placeOf(path, vaults);
 		if (place)
-			props.push({ path, ...place, voxels: fileVoxels(path, vaults, node.lines.length) });
+			props.push({
+				path,
+				...place,
+				voxels: made('real', fileVoxels(path, vaults, node.lines.length))
+			});
 	}
 	return {
 		root: ROOT,
 		vaults,
-		scenery: hallVoxels(vaults, random),
+		scenery: [
+			...flooded(hallVoxels(vaults, random), HALL.start, end, random),
+			// roots through the oldest vaults, to the core
+			...roots(
+				[HALL.start + (end - HALL.start) * 0.72, 0, -HALL.wall + 3],
+				[end - 6, 0, HALL.wall - 3],
+				7,
+				HALL.height - 6,
+				random
+			)
+		],
 		props,
 		overview: { position: [-44, 15, 0], target: [28, 7, 0] },
 		dirView: (prop) => {
@@ -537,11 +559,13 @@ export const archiveLayout = (
 export const createExperienceRealm = (
 	scene: SceneContext,
 	shaders: ShaderManager,
-	random: Random = Math.random
+	random: Random = Math.random,
+	onFight?: PlaceOptions['onFight']
 ) => {
 	const layout = archiveLayout(random);
 	return new PlaceRealm({
 		...layout,
+		onFight,
 		scene,
 		shaders,
 		theme: EXPERIENCE_THEME,

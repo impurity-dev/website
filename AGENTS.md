@@ -27,6 +27,8 @@ Start at `docs/README.md`.
 - `docs/PLAN.md` is the board; **one file per feature in `docs/plan/`**, its state (`todo`,
   `inprogress`, `reviewing`, `done`) in its front matter. A plan is executable: spec, tasks, verify,
   review. Move its state as work moves and run `pnpm plans` (see `docs/plan/README.md`).
+  Every plan has a number (`NN-slug.md`); `pnpm plans` keeps it, never strip it. **A finished plan's file is deleted** (owner, 2026-12-15): put
+  what outlives it in its `features/` doc, no `done/` folder.
   `docs/DESIGN.md` is the design that binds.
 - **Do a whole plan, then hand it over for review** (owner, 2026-12-12): no stopping per task. If you
   must pause, say what is done and what is left.
@@ -99,15 +101,19 @@ flowchart LR
 - The reader may be a recruiter: keep only what would impress one.
 - Don't invent résumé details (source: `content/`, `resume.pdf`, or the owner). Never add a phone
   number, address or email.
+- **Pointing the owner at something to see:** say "☰ menu → State map → group X → button Y" (as the map
+  shows them, `app/admin/destinations.ts`), never a node id like `beat:flee1`.
 - First person everywhere; your arms and the wrist deck on one are all that is seen of you.
 
 **Code**
 
+- A _scene_ is only the Babylon scene; a state is named by its path `app:world:stages:opening`
+  (`docs/README.md` Terms).
 - Anything with stages is a `core/machine.ts` machine: no loose flags, no other kind of machine.
 - Follow `docs/CODEQUALITY.md`: teardown through `DisposableManager`; things with ways to act on
   them are classes, never a function returning an object of functions.
 - Change things over the buses (commands to one handler, events to any), not by calling rule
-  objects. Only the director starts or stops a scene.
+  objects. Only the director starts or stops a stage.
 - Rules are pure and seeded; screens and 3D read them.
 - Rendering is `@babylonjs/lite`, **not** `@babylonjs/core`. WGSL only.
 - `/resume` must work without JavaScript and never load the game.
@@ -134,5 +140,6 @@ flowchart LR
 - Capture only what changed; replay the whole opening only when a goal closes.
 - Capture from `pnpm build` + `pnpm preview` (restart preview after a build): `pnpm dev` can
   serve stale styles.
-- Delete captures once evaluated (frames, contact sheets, browser profiles, scratch scripts'
-  output): never leave them behind in the scratchpad or the repo (owner, 2026-12-10).
+- **Clean up before you stop** (owner, 2026-12-10, 2026-12-15): delete captures, scratch scripts and
+  their output, `test-results/`, background-task logs and any preview server you started. Leave
+  nothing in the scratchpad, `/tmp` or the repo.

@@ -1,17 +1,19 @@
 # The résumé page and its lab
 
-[Documents](../README.md) · Plan: [resume-lab](../plan/12-resume-lab.md)
+[Documents](../README.md) · The engine: [city-system](city-system.md)
 
 ```mermaid
 flowchart TD
   content["content/*.json"] --> page["ResumePage.svelte (/resume)"]
   content --> game["the game's realms"]
   page --> term["ResumeTerminal + resume-commands.ts"]
-  page --> lab["lab.ts (one sim shown at a time)"]
-  lab --> pipe["sims/pipeline"]
-  lab --> plat["sims/platform"]
-  pipe --> viz["sims/viz"]
-  plat --> viz
+  page --> lab["lab.ts (one city, two views)"]
+  lab --> session["sims/viz LabSession"]
+  session --> city["sims/system City"]
+  lab --> pipe["PipelineView"]
+  lab --> plat["PlatformView"]
+  pipe --> session
+  plat --> session
   term -->|"drives, brings forward"| lab
 ```
 
@@ -25,45 +27,39 @@ flowchart TD
 - `cd`/`cat` scroll to `data-path` elements (`navigate.ts`): mark every new block.
 - Content rules: [`content/README.md`](../../src/lib/content/README.md).
 
-## Shared viz (`sims/viz/`)
+## The lab (`sims/viz/`, `lab.ts`)
 
-`runner.ts` (real-time pacing), `scenario.ts`, `chart.ts`, `sim.css`, and `wires.ts`, which
-defines each curve once for both the line and its traffic. `lab-facts.ts` feeds the top bar.
+One `City` ([city-system](city-system.md)) runs under `/resume`; **two views** read it, so a fault
+made in one is seen in the other. Nothing here has rules of its own: it asks the engine.
 
-## Pipeline sim (`sims/pipeline/`)
+| File                                     | Holds                                                                         |
+| ---------------------------------------- | ----------------------------------------------------------------------------- |
+| `session.ts`                             | `LabSession`: the city, warm-up, play/repair, incidents, messages being drawn |
+| `facts.ts`                               | Reading: machine facts, write journeys, the SLO, blast radius                 |
+| `layout.ts`, `draw.ts`                   | Where each machine sits, and one frame of each view                           |
+| `PipelineView`, `PlatformView`           | The panels (`viz/ui`); `GraphView` is the services' dependency picture        |
+| `runner.ts`, `wires.ts`, `chart.ts`      | Real-time pacing; a wire is defined once and carries its traffic              |
+| `resume/lab.ts`                          | Which view is in front; merges the two command sets by name                   |
+| `resume/{pipeline,platform}-commands.ts` | The shell's verbs for each view; `lab-facts.ts` feeds the top bar             |
 
-```mermaid
-flowchart LR
-  subgraph region["each of two regions"]
-    p["producer + outbox"] --> log["replicated partitioned log<br/>ISR, high watermark"]
-    log --> c["consumer group<br/>at least once, DLQ"]
-    c --> g["graph replica<br/>LWW on hybrid clocks"]
-  end
-  log <-->|mirror| other["other region's log"]
-```
+- **Pipeline view**: ledger, log, consumers, graph and search stores, the copy in the west. A
+  write's **journey** (`env.journeys`) gives the SLO (visible in the graph within 1.5 s, 99%), the
+  percentiles and the trace. Dials: loss, duplicates, latency, bridge latency, poison, rate.
+  Switches: cut the bridge, safeguards off (`idempotency`, `ordering`), fix + replay, rebuild.
+- **Platform view**: three control machines, the edge, six workers running `web`, `api`, `jobs`.
+  Scale, deploy (good or broken), roll back, cordon, drain, hang an instance, cut a machine off.
+- Scenarios live in the engine (`sims/system/scenarios.ts`), each tagged for its view; a scenario
+  starts from a mended city (`LabSession.play`), and `repair` also rolls back a bad release,
+  uncordons, mends the bridge and rebuilds stores damaged with a safeguard off.
+- Capacity is the engine's: about 20 requests a second is healthy. The panel reads alerts
+  (`city.alerts`), never a dial; don't hide them.
+- **Never name the product the platform view is modelled on**, its tools or `etcd` in UI or output
+  (tested in `platform-commands.test.ts`).
+- Correctness is the point. After changing a rule, plant the bug (drop the fence, forget the vote,
+  turn a safeguard off) and confirm a test goes red; the planted ones are in `scripts/mutations.mjs`.
 
-- `system.ts` runs it, `safety.ts` checks its promises live. Coordinators are assumed reliable.
-- Capacity is limited: 5 events/s per service is healthy, about 7 misses the SLO, from 8 the
-  backlog grows. Those alerts are real; don't hide them. The page reads `Pipeline.saturated`
-  (the backlog), never the dial.
-
-## Cluster sim (`sims/platform/`)
-
-A container orchestrator modelled on Kubernetes. **Never name that product, its tools or `etcd`
-in UI or output** (tested).
-
-| File             | Holds                                                                 |
-| ---------------- | --------------------------------------------------------------------- |
-| `raft.ts`        | State store: pre-vote, check-quorum, current-term commit              |
-| `state.ts`       | Replicated state machine; preconditions and lease fences              |
-| `controllers.ts` | Level-triggered scheduler, node lifecycle, rollout, drain, autoscaler |
-| `agent.ts`       | Per-machine runtime                                                   |
-| `cluster.ts`     | Network, control-plane hosts (stale caches), ingress, faults          |
-| `safety.ts`      | Live invariants                                                       |
-| `session.ts`     | Shared by `Cluster.svelte` and the terminal                           |
-
-Correctness is the point. After changing a rule, plant the bug (drop the fence, forget the vote)
-and confirm a test goes red.
+**Not built:** a graph of what the services _say_ about themselves (the dependency picture is the
+topology's `LINKS` and live health); the old lab's per-region alert counts.
 
 ## Theme
 

@@ -212,6 +212,7 @@ export class Ledger implements Actor<Message> {
 		const datum = applyWrite(this.store.get(key), write);
 		this.store.set(key, datum);
 		this.outbox.push({ id, key, write, datum, at, poison });
+		this.env.journeys.reached(id, 'acked', this.ctx?.now ?? at);
 		const from = this.pending.get(id);
 		if (from && this.ctx) {
 			this.pending.delete(id);

@@ -20,7 +20,9 @@ export enum MawPart {
 	Iris = 3,
 	Slit = 4,
 	/** A root reaching out of the lip into whatever the face forms from. */
-	Root = 5
+	Root = 5,
+	/** A jointed limb a drone keeps folded under its face, out when it hunts. */
+	Limb = 6
 }
 
 export type MawCell = {
@@ -76,6 +78,18 @@ export const fangTip = (ringIndex: number, angle: number, shut: number) => {
 	return ring.out - (ring.out - ring.in) * tooth(ring, angle, turn) * reach;
 };
 
+/** Limbs on a drone, each this many cells long, and how far they pull in when folded (of their reach). */
+export const LIMB = { count: 6, length: 9, folded: 0.3 } as const;
+
+/**
+ * Where a limb cell at `p` (as `mawCells` lays it, fully out) is with its limbs `unfold`ed
+ * (0 folded .. 1 out): drawn in under the rim, behind the face, and the shader does the same.
+ */
+export const limbPosition = (p: Vec3Tuple, unfold: number): Vec3Tuple => {
+	const k = LIMB.folded + (1 - LIMB.folded) * Math.max(0, Math.min(1, unfold));
+	return [p[0] * k, p[1] * k, -0.1 + (p[2] + 0.1) * k];
+};
+
 const snapTo = (v: number, step: number) => Math.round(v / step) * step;
 
 /**
@@ -83,9 +97,23 @@ const snapTo = (v: number, step: number) => Math.round(v / step) * step;
  * ring and the eye. `seed` makes the roots and each cell's own number; the rest is the same every time.
  */
 export const mawCells = (
-	options: { rings?: number; eye?: boolean; roots?: number; seed?: number; shut?: number } = {}
+	options: {
+		rings?: number;
+		eye?: boolean;
+		roots?: number;
+		limbs?: number;
+		seed?: number;
+		shut?: number;
+	} = {}
 ): MawCell[] => {
-	const { rings = MAW.rings.length, eye = true, roots = 0, seed = 1, shut = 0.6 } = options;
+	const {
+		rings = MAW.rings.length,
+		eye = true,
+		roots = 0,
+		limbs = 0,
+		seed = 1,
+		shut = 0.6
+	} = options;
 	const next = rng(seed);
 	const out: MawCell[] = [];
 	const seen = new Set<string>();
@@ -153,6 +181,21 @@ export const mawCells = (
 			const dist = MAW.rings[0].out + 0.06 + k * 0.08;
 			const size = coarse * (1 - (k / length) * 0.6);
 			add(MawPart.Root, Math.cos(angle) * dist, Math.sin(angle) * dist, -k * 0.03, size);
+		}
+	}
+	// limbs: out from the lip, bending twice at the joints, back behind the face (folded by the shader)
+	for (let l = 0; l < limbs; l++) {
+		const base = (l / limbs) * Math.PI * 2 + 0.3;
+		for (let k = 0; k < LIMB.length; k++) {
+			const bend = base + (k > 3 ? 0.35 : k > 1 ? -0.2 : 0);
+			const dist = MAW.rings[0].out * 0.8 + k * 0.1;
+			add(
+				MawPart.Limb,
+				Math.cos(bend) * dist,
+				Math.sin(bend) * dist,
+				-0.1 - k * 0.025,
+				coarse * (1 - (k / LIMB.length) * 0.5)
+			);
 		}
 	}
 	return out;

@@ -1,12 +1,15 @@
 /**
- * The node agent: one beside every machine. It tells the control plane it is alive, does what
- * the leader's orders say (take part or stand aside; run a job), and tells it when a job is
- * done, naming the epoch it was given. Cut off from the control plane it carries on as it
- * was told last; a machine that lost power comes back knowing nothing until it is told.
+ * The node agent: one beside every machine. It tells the control plane it is alive (and what
+ * it is running), does what the leader's orders say (take part or stand aside; run a job; run
+ * these instances), and tells it when a job is done, naming the epoch it was given. Cut off
+ * from the control plane it carries on as it was told last; a machine that lost power comes
+ * back knowing nothing until it is told.
  */
 import { idsOf } from '../directory';
+import type { Env } from '../env';
 import type { Message } from '../messages';
 import type { Actor, Context } from '../world';
+import { Containers } from './containers';
 import { ORCH } from './orchestrator';
 
 type Running = { epoch: number; doneAt: number; startedAt: number };
@@ -16,23 +19,39 @@ export class Agent implements Actor<Message> {
 	/** When this machine last told the control plane it was alive. */
 	lastBeat = -Infinity;
 	readonly running = new Map<string, Running>();
+	/** The apps' instances this machine runs. */
+	readonly containers = new Containers();
 	private beatAt = 0;
 	private readonly control = idsOf('control');
 
-	constructor(readonly self: string) {}
+	constructor(
+		readonly self: string,
+		private readonly env?: Env,
+		private readonly slow: () => boolean = () => false
+	) {}
 
 	restart = () => {
 		this.cordoned = false;
 		this.running.clear();
+		this.containers.reset();
 		this.beatAt = 0;
 		this.lastBeat = -Infinity;
 	};
 
 	tick = (ctx: Context<Message>) => {
+		const broken = this.env?.broken;
+		const restarts = this.containers.tick(
+			ctx.now,
+			(app, version) => broken?.has(`${app}/${version}`) ?? false,
+			this.slow() ? 3 : 1
+		);
+		if (this.env) this.env.metrics.restarts += restarts;
 		if (ctx.now - this.beatAt >= ORCH.beat) {
 			this.beatAt = ctx.now;
 			this.lastBeat = ctx.now;
-			for (const to of this.control) ctx.send(to, { type: 'beat', node: this.self });
+			const instances = this.containers.report();
+			for (const to of this.control)
+				ctx.send(to, { type: 'beat', node: this.self, instances });
 		}
 		for (const [name, job] of this.running) {
 			if (ctx.now < job.doneAt) continue;
@@ -53,6 +72,7 @@ export class Agent implements Actor<Message> {
 	receive = (ctx: Context<Message>, _from: string, message: Message) => {
 		if (message.type !== 'orders') return;
 		this.cordoned = message.cordoned;
+		this.containers.sync(ctx.now, message.revision, message.instances);
 		const wanted = new Map(message.jobs.map((j) => [j.name, j.epoch]));
 		for (const [name, job] of this.running)
 			if (wanted.get(name) !== job.epoch) this.running.delete(name);

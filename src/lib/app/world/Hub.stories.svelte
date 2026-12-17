@@ -21,7 +21,7 @@
 			gameRig: true,
 			whole: true,
 			time: 0,
-			href: '/hack?state=world.explore'
+			href: '/hack?state=app:world:stages:explore'
 		},
 		argTypes: { time: { control: { type: 'range', min: 0, max: 8, step: 0.1 } } }
 	});

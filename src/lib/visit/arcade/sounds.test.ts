@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { placeSource, tuneNote } from '#lib/kit/audio';
+import { BEDS, MACHINE_CEILING, placeSource, tuneNote } from '#lib/kit/audio';
 import { JUKEBOX } from '#lib/kit/audio';
-import { arcadeRoom, ATTRACT, deedSounds, RACE_TUNE, RACING_TRACK } from './sounds';
+import { arcadeRoom, ATTRACT, deedSounds, RACE_TUNE, RACING_TRACK, SOFT } from './sounds';
 import { CABINETS, SPOTS } from './room';
 
 const source = (spot: (typeof SPOTS)[number], id: string) =>
@@ -38,6 +38,28 @@ describe('the arcade’s sounds', () => {
 		expect(tuneNote(quorum, 0)).toBe(72);
 		expect(tuneNote(quorum, 1)).toBeUndefined();
 		expect(tuneNote(source('row', 'rain'), 0)).toBeUndefined();
+	});
+
+	it('always has a bed going wherever you stand, and the machines hum only close to', () => {
+		for (const spot of SPOTS) {
+			const room = arcadeRoom(spot);
+			expect(source(spot, 'hall').gain).toBeGreaterThan(0);
+			for (const s of room)
+				if (typeof s.sound === 'object' && 'bed' in s.sound)
+					expect(s.gain).toBeLessThanOrEqual(BEDS[s.sound.bed].level);
+		}
+		// a soft machine: at its side it is heard, across the hall it is nearly nothing
+		expect(source('change', 'changer:soft').gain).toBeGreaterThan(
+			source('claw', 'changer:soft').gain * 3
+		);
+		for (const { id } of SOFT)
+			expect(source('row', id).gain).toBeLessThanOrEqual(MACHINE_CEILING);
+		// the dead cabinet still has its failing supply, but no tune
+		expect(tuneNote(source('row', 'deep-stack:soft'), 0)).toBeUndefined();
+		// the karts' engines are loud at the karts and faint elsewhere
+		expect(source('gokarts', 'engines').gain).toBeGreaterThan(
+			source('door', 'engines').gain * 2
+		);
 	});
 
 	it('sounds out each deed: coins, the claw and its grab on a win, the booth’s flashes, tickets', () => {

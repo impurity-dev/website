@@ -1,4 +1,7 @@
 import type { Mood } from '../effects/turn';
+
+/** Which city stands: the nice one (`metropolis`), or the turned one built in the safehouse (`necropolis`). */
+export type Era = 'metropolis' | 'necropolis';
 import type { Vec3Tuple } from '../shared/math';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
@@ -134,15 +137,19 @@ export interface Realm<Seen = unknown> {
 	/** Something was done to a thing here (`use claw`, `play quorum`): show it, if it shows. */
 	acted?(deed: { verb: string; thing: string; detail?: number }): void;
 	/** Where the eyes are this frame, for a realm that answers to them (doors, rain indoors). */
-	seenFrom?(eye: Vec3Tuple): void;
+	seenFrom?(eye: Vec3Tuple, target?: Vec3Tuple): void;
 	/** A moment only this realm knows how to show (an arcade's tell, say), by its name. */
 	glimpsed?(what: string): void;
+	/** A quick-time event opens with `attack` coming (`wave`, `drones`, `beam`): draw it. */
+	threatened?(attack: string): void;
 	/** The opening is at `beat` (none: not running): for what it has done to the place. */
 	beat?(beat: string | undefined): void;
 	/** Whether nothing of what hunts you is to be seen yet: the place as it is when no one looks. */
 	quiet?(quiet: boolean): void;
 	/** How calm the sky over it is, 0 to 1 (0 if not said). */
 	calm?(): number;
+	/** Whether it shows no sky at all just now (a fall into the dark). */
+	noSky?(): boolean;
 	/** Name whoever is talking. */
 	speak?(who: string | undefined): void;
 	/** Told the shape of the screen, for places that frame things differently on a phone. */
@@ -163,6 +170,8 @@ export interface Realm<Seen = unknown> {
 	light?(spots: readonly Spot[]): void;
 	/** How far the world has turned: calm, turning from the tower out, or angry. */
 	mood?(mood: Mood): void;
+	/** Which city stands (the far country and tendrils are of the necropolis only). */
+	era?(era: Era): void;
 	/** React to what the Watcher is doing. */
 	watch?(snapshot: Seen, dt: number): void;
 }

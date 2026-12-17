@@ -182,7 +182,7 @@ describe('the head and what happens', () => {
 			expect(made(), what).toBe(name);
 		}
 		const count = controller.gesture.mock.calls.length;
-		events.emit('watcher.acted', { what: 'stirring' });
+		events.emit('watcher.acted', { what: 'searching' });
 		expect(controller.gesture.mock.calls).toHaveLength(count);
 	});
 });

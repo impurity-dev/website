@@ -1,6 +1,6 @@
 import { BUTLER } from '#lib/kit/butler';
 import { describe, expect, it } from 'vitest';
-import { COLD, Intrusion, STAGES } from './intrusion';
+import { COLD, Intrusion, STEPS } from './intrusion';
 
 const booted = () => {
 	const way = new Intrusion();
@@ -36,7 +36,7 @@ describe('the way in', () => {
 			way.type(line);
 			seen.push(way.machine.state);
 		}
-		expect(seen).toEqual(STAGES.slice(1));
+		expect(seen).toEqual(STEPS.slice(1));
 		expect(way.snapshot()).toMatchObject({ done: true, offer: undefined });
 		expect(
 			way

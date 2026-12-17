@@ -49,15 +49,16 @@ const TENDRILS = 16;
 /**
  * Every block of the Watcher's face in a unit-radius local frame facing +Z: the shared maw
  * (rings of fangs, throat, ringed iris and slit), with roots out of its lip. A drone's is the
- * same with one ring (`rings`) and no roots.
+ * same with one ring (`rings`), no roots and `limbs` folded under it.
  */
 export const generateEyeVoxels = (
 	random: () => number = Math.random,
-	options: { rings?: number; roots?: number } = {}
+	options: { rings?: number; roots?: number; limbs?: number } = {}
 ): EyeVoxel[] =>
 	mawCells({
 		rings: options.rings,
 		roots: options.roots ?? TENDRILS,
+		limbs: options.limbs,
 		seed: Math.floor(random() * 1e6) + 1,
 		shut: 0.6
 	});
@@ -122,6 +123,8 @@ export class WatcherEye {
 				scalar('assemble'),
 				scalar('lid'),
 				scalar('body'),
+				scalar('unfold'),
+				scalar('twitch'),
 				{ name: 'tint', type: 'vec3<f32>' as const, defaultValue: [1, 0.04, 0.07] }
 			]
 		});

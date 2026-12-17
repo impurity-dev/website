@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fangTip, jaw, MAW, mawCells, MawPart, tooth } from './maw';
+import { fangTip, jaw, LIMB, limbPosition, MAW, mawCells, MawPart, tooth } from './maw';
 
 const parts = <T extends { part: MawPart }>(cells: T[], part: MawPart) =>
 	cells.filter((c) => c.part === part);
@@ -88,6 +88,31 @@ describe('the Watcher’s face', () => {
 		it('draws shut teeth longer than wide-open ones', () => {
 			const length = (shut: number) => parts(mawCells({ shut }), MawPart.Fang).length;
 			expect(length(1)).toBeGreaterThan(length(0));
+		});
+	});
+
+	describe('limbs', () => {
+		const limbed = mawCells({ rings: 1, limbs: LIMB.count });
+		const limbs = parts(limbed, MawPart.Limb);
+
+		it('are left out unless asked for, and are laid the same every time', () => {
+			expect(parts(mawCells({ rings: 1 }), MawPart.Limb)).toHaveLength(0);
+			expect(limbs).toHaveLength(LIMB.count * LIMB.length);
+			expect(mawCells({ rings: 1, limbs: LIMB.count })).toEqual(limbed);
+		});
+
+		it('fold in under the rim, and reach out past it when they unfold', () => {
+			const bound = MAW.rings[0].out + MAW.cells.coarse;
+			for (const { p } of limbs) {
+				expect(Math.hypot(...limbPosition(p, 0).slice(0, 2))).toBeLessThanOrEqual(bound);
+				expect(Math.hypot(...limbPosition(p, 0).slice(0, 2))).toBeLessThan(
+					Math.hypot(...limbPosition(p, 1).slice(0, 2))
+				);
+				expect(limbPosition(p, 1)).toEqual(p);
+			}
+			expect(Math.max(...limbs.map((c) => Math.hypot(c.p[0], c.p[1])))).toBeGreaterThan(
+				bound
+			);
 		});
 	});
 });

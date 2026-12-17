@@ -97,6 +97,7 @@ export class EventLog implements Actor<Message> {
 		if (!id || !event) return;
 		const partition = this.partitions[partitionOf(event.key)];
 		partition.push({ offset: partition.length, event });
+		this.env.journeys.reached(event.id, 'logged', this.ctx?.now ?? event.at);
 		const from = this.pending.get(id);
 		if (from && this.ctx) {
 			this.pending.delete(id);

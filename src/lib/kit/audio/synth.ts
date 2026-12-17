@@ -9,7 +9,9 @@ import { warpCues, type Cue, type Direction, type Moments } from './warp';
 import { riseCues } from './rise';
 import { departCues, passCues, rideCues, type RideMoments } from './train';
 import type { Room } from './room';
-import { SCENE_LEVELS, stepSeconds, type GrooveEvent, type Scene } from './groove';
+import { BEDS, type BedId } from './beds';
+import { EFFECT_FAMILY, familyParts, type Family } from './family';
+import { ARRANGEMENT_LEVELS, stepSeconds, type GrooveEvent, type Arrangement } from './groove';
 import { Band } from './band';
 import { Mixer } from './mixer';
 
@@ -20,6 +22,8 @@ export const SCAN_PASS = 1.6;
 
 export type Effect =
 	| 'key'
+	/** A computer coming on: relay clunk, fan and hum swelling, drive chirps, a ready beep. */
+	| 'boot'
 	/** The dive into the grid: a rush rising to a bright bloom as the light fills the view. */
 	| 'dive'
 	/** The scanner counting down. */
@@ -92,12 +96,24 @@ export type Effect =
 	/** Thunder: a crack far off, then a long roll dying away. */
 	| 'thunder'
 	/** Something in the dark: a long wet breath in, and a run of clicks from its throat. */
-	| 'lurk';
+	| 'lurk'
+	/** Something big going off: the explosion family at its largest. */
+	| 'blast'
+	/** A signal breaking up: the glitch family. */
+	| 'glitch'
+	/** `sudo kill`: the glove fires, a bright bolt that cracks. */
+	| 'zap'
+	/** A husk coming apart: a small explosion. */
+	| 'husk'
+	/** The right hand's `strike`: a hard thud. */
+	| 'punch'
+	/** Being hit: an impact, and the signal dropping. */
+	| 'hit';
 
 /** Seconds a changed level takes to settle. */
 const GLIDE = 0.6;
 
-/** The band's level in a scene at full: set by measuring (`scripts/render-audio.mjs`). */
+/** The band's level in a arrangement at full: set by measuring (`scripts/render-audio.mjs`). */
 const BAND = 0.34;
 
 /** The cut of the filter everything goes through, open and muffled. */
@@ -131,6 +147,8 @@ export class Synth {
 	private readonly strings: GainNode;
 	private readonly stringTone: BiquadFilterNode;
 	private readonly motors: GainNode;
+	/** A drone's whisper at close range: breathy noise, loud only when one is right beside you. */
+	private readonly whisper: GainNode;
 	private readonly motorTone: BiquadFilterNode;
 	private readonly rotors: OscillatorNode[];
 	private readonly mixer: Mixer;
@@ -140,6 +158,8 @@ export class Synth {
 	private readonly roomRain: GainNode;
 	private readonly patter: GainNode;
 	private readonly roomVoices: Map<string, { level: GainNode; pan: StereoPannerNode }>;
+	/** The room sources whose bed is already built and running. */
+	private readonly bedsBuilt: Set<string>;
 
 	constructor(
 		private readonly context: BaseAudioContext,
@@ -238,6 +258,13 @@ export class Synth {
 		);
 		this.wobble(23, 0.07, this.motors.gain);
 		this.wobble(0.31, 240, this.motorTone.frequency);
+		this.whisper = this.gain(0, this.ambience);
+		const breath = this.gain(0.5, this.whisper);
+		this.loopNoise(
+			this.filter('bandpass', 3100, 5, this.filter('highpass', 1800, 0.7, breath))
+		);
+		this.wobble(0.45, 0.35, breath.gain);
+		this.wobble(3.7, 380, this.filter('peaking', 2400, 2, breath).frequency);
 
 		// ── the band: the song's instruments, at their own desk ──
 		this.mixer = new Mixer(this.context, this.master, this.reverb, this.random);
@@ -253,6 +280,7 @@ export class Synth {
 		this.loopNoise(this.filter('bandpass', 2600, 0.8, this.patter));
 		this.wobble(7.3, 0.04, this.patter.gain);
 		this.roomVoices = new Map<string, { level: GainNode; pan: StereoPannerNode }>();
+		this.bedsBuilt = new Set<string>();
 	}
 
 	ride = (moments: RideMoments) => this.cued(rideCues(moments), 0.9);
@@ -344,6 +372,33 @@ export class Synth {
 		return voice;
 	};
 
+	/** A bed's layers, running for good into a source's own level (built once, the first time it is heard). */
+	private buildBed = (id: string, bed: BedId, into: AudioNode) => {
+		if (this.bedsBuilt.has(id)) return;
+		this.bedsBuilt.add(id);
+		const spec = BEDS[bed];
+		const gate = this.gain(1, into);
+		if (spec.pulse) {
+			gate.gain.value = 1 - spec.pulse.depth / 2;
+			this.wobble(spec.pulse.rate, spec.pulse.depth / 2, gate.gain);
+		}
+		if (spec.noise) {
+			const { band, hz, q, level } = spec.noise;
+			this.loopNoise(this.filter(band, hz, q, this.gain(level, gate)));
+		}
+		for (const { type, hz, level, detune } of spec.tones ?? [])
+			this.oscillator(type, hz, this.gain(level, gate), detune);
+	};
+
+	/** One use of a family of big sounds (`family.ts`). */
+	private family = (family: Family, size: number, at: number) => {
+		for (const part of familyParts(family, size, this.random())) {
+			if (part.kind === 'tone')
+				this.tone({ ...part, at: at + part.after, into: this.effects });
+			else this.burst({ ...part, band: part.band, at: at + part.after });
+		}
+	};
+
 	/** Everything muffled, as if under water, while the world is slowed. */
 	setSlowed = (slowed: boolean, at = this.context.currentTime) =>
 		this.muffle.frequency.setTargetAtTime(slowed ? MUFFLED : OPEN, at, slowed ? 0.12 : 0.05);
@@ -359,6 +414,8 @@ export class Synth {
 				continue;
 			}
 			const voice = this.roomVoice(source.id);
+			if (typeof source.sound === 'object' && 'bed' in source.sound)
+				this.buildBed(source.id, source.sound.bed, voice.level);
 			voice.level.gain.setTargetAtTime(source.gain, at, GLIDE);
 			voice.pan.pan.setTargetAtTime(source.pan, at, GLIDE);
 			heard.add(source.id);
@@ -624,7 +681,55 @@ export class Synth {
 
 	/** `voice` scales the pitch of `blip`; other effects ignore it. */
 	play = (effect: Effect, at = this.context.currentTime, voice = 1) => {
+		// a big sound is its family's signature, with whatever is its own over it
+		const kin = EFFECT_FAMILY[effect];
+		if (kin) this.family(kin.family, kin.size, at);
 		switch (effect) {
+			case 'blast':
+			case 'glitch':
+				break;
+			case 'zap':
+				// the bolt: a bright falling whine and a dry crackle
+				this.tone({ at, type: 'square', from: 2400, to: 320, length: 0.2, level: 0.12 });
+				this.burst({ at, band: 'highpass', from: 5000, length: 0.12, level: 0.22 });
+				break;
+			case 'husk':
+				// something hollow breaking: crackling, then shards
+				this.burst({
+					at,
+					band: 'bandpass',
+					from: 1100,
+					to: 220,
+					q: 1.4,
+					length: 0.45,
+					level: 0.3,
+					wet: 0.4
+				});
+				for (const after of [0.08, 0.14, 0.23])
+					this.burst({
+						at: at + after,
+						band: 'highpass',
+						from: 3500,
+						length: 0.03,
+						level: 0.16
+					});
+				break;
+			case 'punch':
+				this.tone({ at, type: 'sine', from: 150, to: 48, length: 0.25, level: 0.45 });
+				this.burst({ at, band: 'lowpass', from: 1800, length: 0.08, level: 0.4 });
+				break;
+			case 'hit':
+				this.tone({ at, type: 'sine', from: 95, to: 32, length: 0.6, level: 0.5 });
+				this.burst({
+					at,
+					band: 'lowpass',
+					from: 900,
+					to: 120,
+					length: 0.5,
+					level: 0.35,
+					wet: 0.4
+				});
+				break;
 			case 'msgIn':
 				// a call buzzing in: two rings of a harsh double tone over a burst of static, then it connects
 				[0, 0.13].forEach((t) => {
@@ -866,8 +971,65 @@ export class Synth {
 					wet: 0.8
 				});
 				break;
+			case 'boot':
+				this.burst({ at, band: 'bandpass', from: 700, q: 3, length: 0.05, level: 0.35 });
+				this.tone({ at, from: 120, to: 55, length: 0.1, level: 0.3 });
+				// the supply hum swelling, and the fan spinning up behind it
+				this.tone({
+					at: at + 0.08,
+					type: 'sawtooth',
+					from: 50,
+					to: 60,
+					length: 1.4,
+					attack: 0.9,
+					level: 0.06
+				});
+				this.burst({
+					at: at + 0.1,
+					band: 'bandpass',
+					from: 300,
+					to: 1400,
+					q: 0.8,
+					length: 1.2,
+					attack: 0.8,
+					level: 0.08
+				});
+				// the drive seeking: a few quick chirps
+				[0.6, 0.72, 0.8, 0.98].forEach((after, i) =>
+					this.tone({
+						at: at + after,
+						type: 'square',
+						from: 900 + i * 260,
+						length: 0.03,
+						level: 0.03
+					})
+				);
+				// ready
+				this.tone({ at: at + 1.25, from: 880, length: 0.09, level: 0.1 });
+				this.tone({ at: at + 1.36, from: 1320, length: 0.14, level: 0.1 });
+				break;
 			case 'scan':
 				this.laser(at);
+				// and the zap of it: quick falling electric chirps with a crackle, all along the pass
+				for (let t = 0.04; t < SCAN_PASS - 0.1; t += 0.09 + this.random() * 0.13) {
+					const hz = 1800 + this.random() * 2600;
+					this.tone({
+						at: at + t,
+						type: 'sawtooth',
+						from: hz,
+						to: hz * 0.3,
+						length: 0.06,
+						attack: 0.002,
+						level: 0.045
+					});
+					this.burst({
+						at: at + t,
+						band: 'highpass',
+						from: 5000,
+						length: 0.03,
+						level: 0.05
+					});
+				}
 				break;
 			case 'comm':
 				// a radio keying up
@@ -941,6 +1103,25 @@ export class Synth {
 				this.tone({ at, type: 'sine', from: 1320, length: 0.11, level: 0.12 });
 				break;
 			case 'granted':
+				// the success chime: a bright rising major arpeggio, as the scan turns green
+				[523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => {
+					this.tone({
+						at: at + i * 0.09,
+						type: 'triangle',
+						from: hz,
+						length: i === 3 ? 0.7 : 0.25,
+						attack: 0.005,
+						level: 0.16
+					});
+					this.tone({
+						at: at + i * 0.09,
+						type: 'sine',
+						from: hz * 2,
+						length: 0.4,
+						attack: 0.005,
+						level: 0.05
+					});
+				});
 				// a door reader letting you in: two hard high beeps from its little speaker,
 				for (const after of [0, 0.13]) {
 					this.tone({
@@ -1369,11 +1550,15 @@ export class Synth {
 	grooveStep = (event: GrooveEvent, at: number, step?: number) => this.band.play(event, at, step);
 
 	/** Bring in, thin out or end the groove, and give the eerie score its room. */
-	setScene = (scene: Scene, at = this.context.currentTime, instantly = false) => {
-		const levels = SCENE_LEVELS[scene];
+	setArrangement = (
+		arrangement: Arrangement,
+		at = this.context.currentTime,
+		instantly = false
+	) => {
+		const levels = ARRANGEMENT_LEVELS[arrangement];
 		const open = 600 + 15400 * levels.brightness ** 2;
-		this.mixer.setTempo(stepSeconds(scene), at);
-		// starting up: begin where the scene is, with nothing faded in or out
+		this.mixer.setTempo(stepSeconds(arrangement), at);
+		// starting up: begin where the arrangement is, with nothing faded in or out
 		if (instantly) {
 			this.mixer.setLevel(levels.groove * BAND, at, 0);
 			this.mixer.setTone(open, at, 0);
@@ -1385,7 +1570,7 @@ export class Synth {
 		// in quickly, out slowly
 		this.mixer.setLevel(levels.groove * BAND, at, levels.groove ? 0.05 : 1.2);
 		// the score gets out of the groove's way at once, and comes back slowly
-		const back = scene === 'groove' ? 0.08 : 1.5;
+		const back = arrangement === 'groove' ? 0.08 : 1.5;
 		this.music.gain.setTargetAtTime(levels.score * 0.2, at, back);
 		this.scoreWet.gain.setTargetAtTime(levels.score, at, back);
 		this.ambience.gain.setTargetAtTime(levels.ambience * 0.24, at, back);
@@ -1397,6 +1582,10 @@ export class Synth {
 		this.tone({ at, from: 68, to: 38, length: 0.2, level });
 		this.tone({ at: at + 0.2, from: 58, to: 34, length: 0.18, level: level * 0.7 });
 	};
+
+	/** A drone's whisper, 0 (none) .. 1 (right beside you). */
+	setWhisper = (level: number, at = this.context.currentTime) =>
+		this.whisper.gain.setTargetAtTime(level * level * 0.09, at, GLIDE);
 
 	setChord = (index: number, at = this.context.currentTime) => {
 		CHORDS[index].forEach((note, i) =>

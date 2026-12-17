@@ -157,3 +157,15 @@ describe('your legs', () => {
 		expect(at('swing', 1)).toEqual(legPose('right', {}));
 	});
 });
+
+describe('the boots in the fall', () => {
+	it('point their toes away, down toward the maw, with their tops up to you, never turned over', () => {
+		for (const side of ['left', 'right'] as const)
+			for (let t = 0; t < 12; t += 0.25) {
+				const { boot } = legPose(side, { move: { name: 'fall', t } });
+				// toes away from the eyes (the maw), the top of the foot up, the sole under it
+				expect(boot.z[2], `${side} toe at ${t}`).toBeGreaterThan(0.5);
+				expect(boot.y[1], `${side} top at ${t}`).toBeGreaterThan(0.3);
+			}
+	});
+});

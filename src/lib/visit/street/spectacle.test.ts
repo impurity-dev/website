@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { LEGS } from './chase';
 import { focusOf, SPECTACLES, spectacleAt, spectacleMovers } from './spectacle';
-import { STREET_FEET, streetPoint } from './layout';
+import { GATE, STREET_FEET, streetPoint } from './layout';
+import { SHUTTER } from './alive';
+
+/** The moments of the chase's legs (the cliff's are the shutter being smashed). */
+const CHASE = SPECTACLES.filter((x) => x.leg !== 'cliff');
 
 describe('the chase’s cinematic moments', () => {
 	it('are sprinkled: at most one a leg, in legs of the chase, never more than a few seconds', () => {
-		const legs = SPECTACLES.map((x) => x.leg);
+		const legs = CHASE.map((x) => x.leg);
 		expect(new Set(legs).size).toBe(legs.length);
 		expect(legs.length).toBeGreaterThanOrEqual(3);
 		expect(legs.length).toBeLessThanOrEqual(LEGS.length);
-		for (const x of SPECTACLES) {
+		for (const x of CHASE) {
 			expect(LEGS.map((l) => l.id)).toContain(x.leg);
 			expect(x.seconds).toBeLessThan(2.5);
 			expect(x.what.length).toBeGreaterThan(10);
@@ -28,7 +32,7 @@ describe('the chase’s cinematic moments', () => {
 	});
 
 	it('happens in view: within reach of the eyes from where the leg begins', () => {
-		for (const x of SPECTACLES) {
+		for (const x of CHASE) {
 			const leg = LEGS.find((l) => l.id === x.leg)!;
 			const [u, s, lift = 0] = leg.from;
 			const eyes = streetPoint(s, u, STREET_FEET + lift);
@@ -51,5 +55,20 @@ describe('the chase’s cinematic moments', () => {
 				for (const { mover } of own)
 					expect(mover.way.at(-1)![1]).toBeLessThan(mover.way[0][1]);
 		}
+	});
+
+	it('smashes the shutter: something flies in and arrives as it holds, then it bursts', () => {
+		const [fly, burst] = SPECTACLES.filter((x) => x.leg === 'cliff');
+		expect(fly.kind).toBe('flyby');
+		expect(burst.kind).toBe('burst');
+		expect(fly.at + fly.seconds).toBeCloseTo(SHUTTER.hold);
+		expect(burst.at).toBeCloseTo(SHUTTER.hold);
+		// one at a time, never overlapping
+		expect(spectacleAt('cliff', 0.5)?.spectacle).toBe(fly);
+		expect(spectacleAt('cliff', SHUTTER.hold + 0.2)?.spectacle).toBe(burst);
+		// it ends at the shutter
+		const [x, , z] = focusOf(fly, fly.seconds);
+		const shutter = streetPoint(GATE.s, 0, STREET_FEET);
+		expect(Math.hypot(x - shutter[0], z - shutter[2])).toBeLessThan(2);
 	});
 });

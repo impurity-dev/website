@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LAMP_COUNT } from '#lib/engine/effects/lamps';
-import { HALL_GLASS, roomRoof } from './arcade-set';
+import { clearOf, HALL_GLASS, roomRoof, shelterOf } from './arcade-set';
 import { lampPool, lampsAt } from './lights';
 import { HALL, ROOM } from './room';
 import { Track } from './track';
@@ -65,5 +65,21 @@ describe('the arcade’s light and glass', () => {
 		// across a beat each lamp swings between bright and dim
 		const radii = Array.from({ length: 20 }, (_, i) => inHall(i * 0.025)[0].radius);
 		expect(Math.max(...radii)).toBeGreaterThan(Math.min(...radii) * 2);
+	});
+});
+
+describe('the arcade’s air', () => {
+	it('is clear inside, and the street’s fog from far off', () => {
+		const mid = (ROOM.left + ROOM.right) / 2;
+		expect(shelterOf([mid, 5, (ROOM.front + ROOM.back) / 2])).toBe(1);
+		expect(shelterOf([mid, 5, ROOM.front - 120])).toBe(0);
+		const near = shelterOf([mid, 5, ROOM.front - 20]);
+		expect(near).toBeGreaterThan(0);
+		expect(near).toBeLessThan(1);
+	});
+
+	it('keeps the arcade’s palette (above one half) at every distance', () => {
+		expect(clearOf(0)).toBeGreaterThan(0.5);
+		expect(clearOf(1)).toBe(1);
 	});
 });

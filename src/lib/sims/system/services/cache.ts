@@ -19,6 +19,9 @@ import { Router } from './router';
 
 export const CACHE = { ttl: 5000, jitter: 0.4, ask: 350, tries: 4 } as const;
 
+/** How long a read counts for, to halve, when telling which key is taking the reads. */
+export const HEAT_HALF_LIFE = 4000;
+
 type Entry = { value: string; vv: Vv | undefined; expires: number };
 type Flight = {
 	key: string;
@@ -34,6 +37,8 @@ export class Cache implements Actor<Message> {
 	private readonly asked = new Calls<string>();
 	private readonly hints = new Map<number, string>();
 	private readonly router = new Router();
+	/** Reads each key has taken lately, each fading with `HEAT_HALF_LIFE`. */
+	private readonly heat = new Map<string, { n: number; at: number }>();
 	private n = 0;
 
 	constructor(
@@ -47,6 +52,24 @@ export class Cache implements Actor<Message> {
 		this.asked.clear();
 		this.hints.clear();
 		this.router.clear();
+		this.heat.clear();
+	};
+
+	/** The key taking the most reads, its share of all lately, and how many that is in all. */
+	hottest = (now: number): { key: string | undefined; share: number; total: number } => {
+		let [key, top, total] = [undefined as string | undefined, 0, 0];
+		for (const [k, h] of this.heat) {
+			const n = h.n * 0.5 ** ((now - h.at) / HEAT_HALF_LIFE);
+			total += n;
+			if (n > top) [key, top] = [k, n];
+		}
+		return { key, share: total ? top / total : 0, total };
+	};
+
+	private warm = (key: string, now: number) => {
+		const h = this.heat.get(key);
+		const n = h ? h.n * 0.5 ** ((now - h.at) / HEAT_HALF_LIFE) : 0;
+		this.heat.set(key, { n: n + 1, at: now });
 	};
 
 	tick = (ctx: Context<Message>) => {
@@ -66,6 +89,7 @@ export class Cache implements Actor<Message> {
 		}
 		if (message.type === 'req' && message.op.kind === 'read') {
 			const { key } = message.op;
+			this.warm(key, ctx.now);
 			const held = this.entries.get(key);
 			if (held && held.expires > ctx.now) {
 				this.env.metrics.cacheHits++;

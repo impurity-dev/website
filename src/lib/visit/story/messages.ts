@@ -34,6 +34,8 @@ export type OpeningEvents = {
 	'opening.paced': { rate: number };
 	/** The turned, as processes: those there are now. */
 	'opening.husks': { list: readonly Husk[] };
+	/** A quick-time event opens, and the world draws what is coming. */
+	'opening.threatened': { attack: string; seconds: number };
 };
 
 export type OpeningCommands = {

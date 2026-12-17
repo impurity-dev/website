@@ -116,10 +116,13 @@ export const wayPower = (m: { alive: boolean; cut: boolean; rate: number }) =>
 	!m.alive || m.cut ? 0.04 : 0.3 + 0.7 * Math.min(1, m.rate / BUSIEST);
 
 /** How hot the pulses on a way run: with the traffic, and flaring when it is being refused. */
-export const pulseHeat = (m: { rate: number; failures: number; lag: number }) =>
+export const pulseHeat = (m: { rate: number; failures: number; lag: number; hot?: number }) =>
 	Math.min(
 		1,
-		(m.rate / BUSIEST) * 0.7 + Math.min(0.6, m.failures * 0.25) + Math.min(0.5, m.lag / 600)
+		(m.rate / BUSIEST) * 0.7 +
+			Math.min(0.6, m.failures * 0.25) +
+			Math.min(0.5, m.lag / 600) +
+			(m.hot ?? 0) * 0.5
 	);
 
 /** How far apart the pulses of a way stand: a whole number of cells. */

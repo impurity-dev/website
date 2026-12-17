@@ -218,7 +218,7 @@ describe('Watcher persistence', () => {
 			expect(watcher.snapshot().encounter).toBeDefined();
 		});
 
-		it('ends a challenge when a scene takes over, whichever part it acts', () => {
+		it('ends a challenge when a stage takes over, whichever part it acts', () => {
 			const watcher = lockedOn();
 
 			watcher.script('locked');
@@ -227,7 +227,7 @@ describe('Watcher persistence', () => {
 			expect(watcher.phases.path()).toEqual(['watcher:locked', 'trial:free']);
 		});
 
-		it('shows a scene’s part in the same update as its phase', () => {
+		it('shows a stage’s part in the same update as its phase', () => {
 			const watcher = new Watcher({ random: () => 0.5 });
 			const seen: string[] = [];
 			watcher.subscribe(({ phase, kind, appearance }) =>

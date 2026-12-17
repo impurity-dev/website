@@ -91,3 +91,21 @@ describe('sampleIntro', () => {
 		expect(sampleIntro(INTRO.reducedDuration, true)).toMatchObject({ done: true, veil: 0 });
 	});
 });
+
+describe('the pacing of the arrival', () => {
+	it('never goes longer than a few seconds without something new to see or read', () => {
+		const MAX_DEAD = 3;
+		const moments = [
+			0,
+			...INTRO.beats,
+			INTRO.eyeOpens,
+			...INTRO.eyeFinds,
+			INTRO.eyeLoses,
+			INTRO.duck,
+			INTRO.firstPortal,
+			INTRO.duration
+		].sort((a, b) => a - b);
+		const gaps = moments.slice(1).map((m, i) => m - moments[i]);
+		expect(Math.max(...gaps)).toBeLessThanOrEqual(MAX_DEAD);
+	});
+});

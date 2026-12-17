@@ -146,3 +146,41 @@ describe('a fight in the chase', () => {
 		expect(states).toEqual(['coming', 'open', 'struck']);
 	});
 });
+
+describe('one sliding in the wrecked car', () => {
+	const slide = () => {
+		const fight = new Fight(
+			{ kind: 'slide', at: 0, coming: 'it slides.' },
+			{ pick: () => ({ slot: 2, pid: 77 }), clocked: () => true }
+		);
+		const pass = (seconds: number) => {
+			for (let t = 0; t < seconds - 1e-9; t += 0.05)
+				fight.send({ type: 'tick', dt: 0.05, wall: 0.05 });
+		};
+		return { fight, pass };
+	};
+
+	it('can be shot only while it is in reach, and one shot puts it down', () => {
+		const { fight, pass } = slide();
+		pass(FIGHT_SECONDS.slide.coming + 0.2);
+		expect(fight.machine.is('open')).toBe(true);
+		const shots: string[] = [];
+		// over several passes of it, taking a shot every tenth of a second
+		for (let t = 0; t < 12 && shots.at(-1) !== 'hit'; t += 0.1) {
+			pass(0.1);
+			shots.push(fight.shoot());
+		}
+		// shot out of reach, lost; in reach, it is hit
+		expect(shots).toContain('miss');
+		expect(shots.at(-1)).toBe('hit');
+		expect(fight.inReach).toBe(true);
+	});
+
+	it('is out of reach as it comes, and only a kill of the last ends it', () => {
+		const { fight, pass } = slide();
+		pass(0.1);
+		expect(fight.shoot()).toBe('miss');
+		fight.send({ type: 'killed', slot: 2 });
+		expect(fight.live).toBe(false);
+	});
+});

@@ -1,20 +1,20 @@
 /**
- * A look over the shoulder: the head comes round to something behind and goes back, on the
+ * A look over the shoulder, shot like a camera move (owner, 2026-12-17: not a whirl): the head eases round to something behind and goes back, on the
  * clock on the wall (the world may be slowed). Pure: how far round it is, moment by moment.
  */
 export const GLANCE_BACK = {
 	after: 0.5,
-	round: 0.45,
-	held: 0.8,
-	back: 0.45,
-	amount: 0.96
+	round: 1.7,
+	held: 1.4,
+	back: 1.7,
+	amount: 0.55
 } as const;
 
 /** How far round the head is held on one pouncing on you. */
-export const POUNCE_HELD = 0.85;
+export const POUNCE_HELD = 0.6;
 
 /** How far round the head turns to one of the chase's moments (something bursting, flying past). */
-export const MOMENT_HELD = 0.75;
+export const MOMENT_HELD = 0.4;
 
 const ease = (k: number) => {
 	const t = Math.max(0, Math.min(1, k));

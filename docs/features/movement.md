@@ -67,3 +67,22 @@ foot.
 - The cursor carries two partial rings (`app/world/gauge.ts`, pure): your signal on its left
   (cyan, amber, red; `--` in ghost) and the time left of an open quick-time event or challenge
   on its right (`clockOf`). The terminal's own countdown and the challenge bar stay.
+
+## The chase camera (`engine/cameras/chase.ts`, `app/world/walker.ts`)
+
+- **Never snapped.** `Spring` carries the lift through every move; `Ramp` limits how fast a move's
+  look weight changes (>= 0.4 s); `limitedTurn` caps the head's turn (`MAX_TURN`) and how fast the
+  turn builds (`TURN_ACCEL`). The look-back (`BACK_EASE` in `entry.ts`), `GLANCE_BACK`, `LANDING`
+  and `RUNNING.settle` are slower for it. `walker.test.ts` sweeps every way for snaps.
+- **Treads.** Rungs and stairs bob the eyes by `TREAD`; going down, the head tips down.
+- **Nothing appears in view.** `inView` (`head.ts`) and `Pack`: one is shown only once out of
+  view (or beyond `ENTER.fog`); one in your way walks in from beyond its spot.
+- **Framed moments** are gestures (`FRAMED` in `gesture.ts`: `rise`, `dive`, `stare`, `first`,
+  `tower`), wired in `cues.ts`; none under less motion.
+- **The wrecked car** (`TrainRun.phase`, `CAR_PHASES`): you land on the roof and run along it
+  (`ROOF_DWELL`), the one that follows leaps on, the roof gives way, the car judders and slides
+  back faster (`JUDDER`, `SLIDE`) while the `slide` fight is on; you leap off the back end and the
+  head looks back at it (`LOOK_BACK`).
+- **A kill** (`service.killed`) holds the head on it for a beat (`kill` gesture), then lets go; the arrival has no gap over 3 s (`intro.test.ts`).
+- **Not built:** cuts for beats (the old `told-beats-drawn` has none left to draw); a kill's pause
+  in the chase fights; feet pointing the wrong way in the shutter fall (needs a look).

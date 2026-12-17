@@ -11,7 +11,9 @@
 import { CELL, Cells, Kind, type Cell } from '#lib/engine/voxels/lattice';
 import { BUILDINGS as SECTION_BUILDINGS, type Zone } from '#lib/sims/topology';
 import { WORKERS } from '#lib/sims/system';
+import { STOREY } from '#lib/engine/voxels/facade';
 import { BUILDINGS, type Building } from './plan';
+import { TOWER, TOWER_FRAME } from './tower-town';
 
 /** The machines that are pods: every one but the five that are doors. */
 export const PODS: readonly Building[] = (() => {
@@ -21,6 +23,12 @@ export const PODS: readonly Building[] = (() => {
 
 /** The most machines the shader's table of states holds (the seed is read as `floor(seed * 64)`). */
 export const POD_SLOTS = 64;
+
+/** The table's last slot is the city's own: the control tower's rings, not a machine. */
+export const SIGN_SLOT = POD_SLOTS - 1;
+
+/** Numbers each slot holds: three vec4s, read by the shader as `slot * 3 + n`. */
+export const POD_STRIDE = 12;
 
 /** A machine's slot in the table of states the shader reads: its place among all the machines. */
 export const slotOfMachine = (machine: string) => BUILDINGS.findIndex((b) => b.machine === machine);
@@ -117,10 +125,45 @@ export const crownCells = (b: Building): Cell[] => {
 	return cells.out;
 };
 
-/** Every pod, and every crown. */
+/**
+ * The tower's two rings, set round it at the top of its first and its second tier (clear of the
+ * wall by a little): the shader lights `RING` segments of the first to the control plane's term
+ * and of the second to its lease epoch. `along` is how far round the ring the cell is.
+ */
+export const ringCells = (): Cell[] => {
+	const [a, b] = [TOWER.tiers[0], TOWER.tiers[1]];
+	const out: Cell[] = [];
+	[
+		{ kind: Kind.Term, storeys: a.storeys },
+		{ kind: Kind.Lease, storeys: a.storeys + b.storeys }
+	].forEach(({ kind, storeys }) => {
+		const y = TOWER.floor + storeys * STOREY + CELL * 2;
+		const [s0, s1, u0, u1] = [
+			-a.half - 4,
+			a.half + 4,
+			TOWER.front - 4,
+			TOWER.front + a.depth + 4
+		];
+		const sides: [number, number][] = [];
+		for (let s = s0; s <= s1; s += CELL) sides.push([u0, s]);
+		for (let u = u0 + CELL; u <= u1; u += CELL) sides.push([u, s1]);
+		for (let s = s1 - CELL; s >= s0; s -= CELL) sides.push([u1, s]);
+		for (let u = u1 - CELL; u > u0; u -= CELL) sides.push([u, s0]);
+		const cells = new Cells();
+		sides.forEach(([u, s], i) => {
+			const [x, , z] = TOWER_FRAME.at([u, y, s]);
+			cells.add(x, y, z, i / sides.length, seedOfPod(SIGN_SLOT), kind);
+		});
+		out.push(...cells.out);
+	});
+	return out;
+};
+
+/** Every pod, every crown, and the tower's rings. */
 export const allPodCells = (): Cell[] => [
 	...PODS.flatMap(podCells),
-	...BUILDINGS.flatMap(crownCells)
+	...BUILDINGS.flatMap(crownCells),
+	...ringCells()
 ];
 
 /**
@@ -163,14 +206,19 @@ export type PodFacts = {
 	job: number;
 	/** Messages a second it is taking, lately. */
 	load: number;
+	/** How hot the hottest key it serves is, 0 to 1 (a cache). */
+	hot: number;
+	/** 1 as it takes the lead, fading to 0. */
+	crowned: number;
 };
 
 /** Messages a second at which a machine counts as at its busiest. */
 export const BUSY = 14;
 
 /**
- * The eight numbers a pod is told: power, slow, cordoned, out of sight; then whether it leads,
- * how fresh its heartbeat is (1 as it beats, fading), the job's progress, and how busy it is.
+ * The twelve numbers a pod is told: power, slow, cordoned, out of sight; then whether it leads,
+ * how fresh its heartbeat is (1 as it beats, fading), the job's progress, and how busy it is;
+ * then how hot its hottest key is and the flash of a new crown, and two spare.
  */
 export const podWanted = (m: PodFacts): number[] => [
 	m.up && m.lit ? 1 : 0.04,
@@ -180,5 +228,23 @@ export const podWanted = (m: PodFacts): number[] => [
 	m.up && m.leads ? 1 : 0,
 	m.up ? Math.max(0, 1 - m.sinceBeat / 0.9) ** 2 : 0,
 	m.up ? m.job : 0,
-	m.up ? Math.min(1, m.load / BUSY) : 0
+	m.up ? Math.min(1, m.load / BUSY) : 0,
+	m.up ? m.hot : 0,
+	m.up && m.leads ? m.crowned : 0,
+	0,
+	0
 ];
+
+/** Segments in each of the tower's rings; past this many terms the ring starts again. */
+export const RING = 24;
+
+/** What the tower's rings are told: terms and epochs lit (as a share of the ring), a new term's flash. */
+export const ringWanted = (s: {
+	term: number;
+	epoch: number;
+	flash: number;
+	led: boolean;
+}): number[] => {
+	const lit = (n: number) => (n <= 0 ? 0 : (((n - 1) % RING) + 1) / RING);
+	return [lit(s.term), s.flash, lit(s.epoch), s.led ? 1 : 0, 0, 0, 0, 0, 0, 0, 0, 0];
+};

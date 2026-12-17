@@ -13,19 +13,19 @@ export class Visit {
 		await this.expectPath(/app:boot/);
 	}
 
-	/** Enter, then ask the director for `to` (`scene.jump`), as the admin map does. */
+	/** Enter, then ask the director for `to` (`stage.jump`), as the admin map does. */
 	async jump(to: Target) {
 		await this.page.waitForFunction(() => !!window.__experience);
 		await this.page.evaluate((target) => {
-			window.__experience!.messages.commands.dispatch('scene.jump', { to: target });
+			window.__experience!.messages.commands.dispatch('stage.jump', { to: target });
 		}, to);
 	}
 
-	/** The machines' path now, e.g. `app:world → scenes:opening → story:arcade`. */
+	/** The machines' path now, e.g. `app:world → stages:opening → story:arcade`. */
 	where = () =>
 		this.page.evaluate(() => {
-			const e = window.__experience!;
-			return e.app.path().join(' → ');
+			// a page still loading has no experience yet
+			return window.__experience?.app.path().join(' → ') ?? '';
 		});
 
 	async expectPath(pattern: RegExp, timeout = 15_000) {

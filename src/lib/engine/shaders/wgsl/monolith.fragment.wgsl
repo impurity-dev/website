@@ -126,49 +126,51 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let id = hash2(cell.xz + vec2<f32>(cell.y * 17.0, cell.y * 3.0));
     let column = hash2(vec2<f32>(cell.x * 3.1 + cell.z * 7.7, 9.0));
     let side = 1.0 - step(0.5, abs(n.y));
+    // the metropolis has none of the necropolis's red: no veins, slits, cinders or maw
+    let hot = shaderUniforms.necro;
 
     // ---- wet black stone over living circuitry ----
-    var col = livingStone(input.vLocalPos, n, id, time, 0.015, 0.25);
+    var col = livingStone(input.vLocalPos, n, id, time, 0.015 * hot, 0.25 * hot);
     let sunDir = normalize(vec3<f32>(-0.3, 1.0, -0.2));
     let viewDir = normalize(shaderSystem.cameraPosition - input.vWorldPos);
     let spec = pow(max(dot(reflect(-sunDir, n), viewDir), 0.0), 40.0);
     col += vec3<f32>(0.5, 0.35, 0.4) * spec * 0.12;
     col -= edge * 0.01;
     // a pale lit edge, stronger with height, so the silhouette stands off the city behind
-    col += vec3<f32>(0.6, 0.2, 0.22) * edge * (0.12 + 0.3 * smoothstep(6.0, 90.0, input.vWorldPos.y));
+    col += vec3<f32>(0.6, 0.2, 0.22) * hot * edge * (0.12 + 0.3 * smoothstep(6.0, 90.0, input.vWorldPos.y));
     // faces turning away from the viewer catch the storm's light: it draws the outline
     let turned = pow(1.0 - clamp(abs(dot(n, viewDir)), 0.0, 1.0), 2.0);
-    col += vec3<f32>(0.2, 0.055, 0.075) * turned;
+    col += vec3<f32>(0.2, 0.055, 0.075) * hot * turned;
 
     // ---- veins: crimson columns that pulse upward with a heartbeat ----
     let vein = step(0.92, column) * side;
     let beat = heartbeat(time * 0.8 - cell.y * 0.03);
-    col += CRIMSON * vein * (0.06 + beat * 1.5) * (0.5 + edge);
+    col += CRIMSON * hot * vein * (0.06 + beat * 1.5) * (0.5 + edge);
 
     // ---- slit windows: someone, or something, still working inside ----
     let slit = step(0.972, hash2(cell.xz * 1.7 + vec2<f32>(cell.y * 0.63, 4.0))) * side;
-    if (slit > 0.5 && input.vWorldPos.y > 8.0 && abs(input.vLocalPos.y) < 0.36) {
+    if (hot > 0.5 && slit > 0.5 && input.vWorldPos.y > 8.0 && abs(input.vLocalPos.y) < 0.36) {
         let flicker = 0.75 + 0.25 * sin(time * 2.0 + id * 20.0);
         col = mix(col, mix(CRIMSON, EMBER, id) * 1.4 * flicker, 0.8);
     }
 
     // ---- the face of the tower: the eye ----
     let rose = shaderUniforms.rose;
-    if (n.x < -0.5 && abs(input.vWorldPos.x - rose.x) < 1.2) {
+    if (hot > 0.5 && n.x < -0.5 && abs(input.vWorldPos.x - rose.x) < 1.2) {
         let sensor = opticalArray(input.vWorldPos.zy, time);
         col = mix(col, sensor.rgb, sensor.a);
     }
 
     // ---- cinders: embers waking in the stone, the wash of heat climbing it ----
-    col += emberOf(input.vWorldPos, input.vWorldPos.y * 0.012, id, time, edge) * 0.55;
+    col += emberOf(input.vWorldPos, input.vWorldPos.y * 0.012, id, time, edge) * hot * 0.55;
 
     // ---- living stone: heaving voxels flush with blood-light ----
-    col += CRIMSON * input.vData.w * (0.06 + edge * 0.35);
+    col += CRIMSON * hot * input.vData.w * (0.06 + edge * 0.35);
 
     // ---- the sea's mark: soaked, foaming stone that the tide keeps uncovering ----
     let above = input.vWorldPos.y - input.vTide.x;
     if (above < 3.4) {
-        col = tideline(col, input.vWorldPos, n, viewDir, above, input.vTide.y, edge, time);
+        col = tideline(col, input.vWorldPos, n, viewDir, above, input.vTide.y, edge * hot, time);
     }
     // the doors light their own stairs
     if (input.vWorldPos.y < 7.0) {

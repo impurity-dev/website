@@ -258,15 +258,22 @@ export class Band {
 	};
 
 	// ── the tuned ──
-	private bass = (at: number, { note, accent, steps, chip }: Kind<'bass'>) => {
+	private bass = (at: number, { note, accent, steps, chip, reese }: Kind<'bass'>) => {
 		const length = this.step * (steps ?? 0.8);
 		const hz = pitch(note);
 		const level = (accent ? 0.8 : 0.55) * (chip ? 0.55 : 1);
 		const stop = at + length + 0.2;
 		const body = this.envelope({ at, length, level, release: 0.06 }, this.mixer.bass);
-		const cut = this.sweep(at, accent ? 1900 : 1100, 220, 0.2, 7, body);
-		this.voice(chip ? 'square' : 'sawtooth', detuned(hz, -6), cut, at, stop);
-		this.voice('square', detuned(hz, 7), cut, at, stop);
+		if (reese !== undefined) {
+			// two saws far apart beat against each other, the filter closing on every note
+			const cut = this.sweep(at, 900 + reese * 900, 160, 0.3, 4 + reese * 4, body);
+			this.voice('sawtooth', detuned(hz, -14), cut, at, stop);
+			this.voice('sawtooth', detuned(hz, 14), cut, at, stop);
+		} else {
+			const cut = this.sweep(at, accent ? 1900 : 1100, 220, 0.2, 7, body);
+			this.voice(chip ? 'square' : 'sawtooth', detuned(hz, -6), cut, at, stop);
+			this.voice('square', detuned(hz, 7), cut, at, stop);
+		}
 		const low = this.envelope(
 			{ at, length, level: level * 0.7, release: 0.06 },
 			this.mixer.sub

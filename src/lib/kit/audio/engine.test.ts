@@ -31,11 +31,11 @@ describe('a dropped beat', () => {
 			}
 		};
 		engine.start();
-		engine.setScene('calm');
+		engine.setArrangement('calm');
 		play(60);
 		engine.dropBeat();
 		grooveStep.mockClear();
-		engine.setScene('arcade', 3);
+		engine.setArrangement('arcade', 3);
 		play(5);
 		expect(grooveStep).toHaveBeenCalled();
 		engine.stop();
@@ -56,11 +56,12 @@ describe('the scan', () => {
 			}
 		};
 		engine.start();
-		engine.setScene('groove');
+		engine.setArrangement('horror');
+		engine.setArrangement('groove');
 		engine.setScanning(true);
 		grooveStep.mockClear();
 		play(5);
-		const began = grooveStep.mock.calls[0][1];
+		const began = grooveStep.mock.calls.find(([event]) => event.kind === 'pad')![1];
 		engine.setScanning(false);
 		grooveStep.mockClear();
 		play(3);
@@ -87,13 +88,13 @@ describe('the turn', () => {
 			}
 		};
 		engine.start();
-		engine.setScene('calm');
+		engine.setArrangement('calm');
 		play(0.1);
 		grooveStep.mockClear();
 		play(5);
-		const began = grooveStep.mock.calls[0][1];
+		const began = grooveStep.mock.calls.find(([event]) => event.kind === 'pad')![1];
 		grooveStep.mockClear();
-		engine.setScene('falter');
+		engine.setArrangement('falter');
 		play(5);
 		const calls = grooveStep.mock.calls as [{ kind: string }, number][];
 		expect(calls[0][0].kind).toBe('riser');

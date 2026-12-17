@@ -1,11 +1,11 @@
 # Browser tests (Playwright)
 
-[Documents](../README.md) · Plan: [playwright](../plan/playwright.md) · [testing](testing.md) · Jumps: [admin](admin.md)
+[Documents](../README.md) · Plan: playwright · [testing](testing.md) · Jumps: [admin](admin.md)
 
 ```mermaid
 flowchart LR
   spec["spec"] --> fx["fixtures.ts: Visit"]
-  fx -->|"scene.jump {Target}"| dir["director → machines"]
+  fx -->|"stage.jump {Target}"| dir["director → machines"]
   fx -->|"expect.poll(path)"| dir
   full["playthrough.spec.ts"] -->|"types the offered line"| term["the real prompt"] --> dir
 ```
@@ -15,7 +15,9 @@ flowchart LR
   `window.__destinations` (the admin map's nodes). Absent from every other build.
 - Runs against `pnpm preview` on 4173 (never `pnpm dev`: stale styles). `playwright.config.ts`
   builds it itself; two projects, `fast` and `full`.
-- **Assert on the machines** (`experience.app.path()`, e.g. `app:world → scenes:opening →
+- **Gotcha:** the config reuses whatever already listens on 4173. A plain `pnpm preview` there (a
+  non-test build, no `window.__experience`) fails every jump spec with `reading 'app'`: stop it first.
+- **Assert on the machines** (`experience.app.path()`, e.g. `app:world → stages:opening →
 story:arcade`) and on terminal text, never on pixels: there is no WebGPU in CI, and the world
   giving up still emits `world.ready`, so the machines advance.
 
@@ -29,7 +31,7 @@ story:arcade`) and on terminal text, never on pixels: there is no WebGPU in CI, 
 ## The playthrough
 
 - **Opening:** reads what the prompt offers (the break-in's placeholder, then the terminal's first
-  `.offer`) and types it until the scene is `explore`. Nothing is jumped to. Fails after 90 s on one
+  `.offer`) and types it until the stage is `explore`. Nothing is jumped to. Fails after 90 s on one
   path with nothing offered.
 - **City:** free play, so it types `ghost`, then `cd /home/tyler/<section>` and `take` for each of
   the five sections.

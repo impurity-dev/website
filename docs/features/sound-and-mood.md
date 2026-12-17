@@ -6,30 +6,42 @@
 
 ```mermaid
 flowchart LR
-  in["app state, scene.dive, story.beat"] --> mood["app/atmosphere.ts<br/>hacking → diving → calm → uneasy → turning → angry → sheltered → hunted"]
-  mood -->|atmosphere.changed| music["music: SCENE_OF"]
+  in["app state, stage.dive, story.beat"] --> mood["app/atmosphere.ts<br/>hacking → diving → calm → uneasy → turning → angry → sheltered → hunted"]
+  mood -->|atmosphere.changed| music["music: app/ear.ts"]
   mood -->|atmosphere.changed| world["world: WORLD_MOOD"]
 ```
 
 Only forward within a visit. Anything that follows the mood listens for the event; no store
 subscriptions, no direct calls to the sound engine from pages.
 
+**The ear** (`app/ear.ts`, [machine](../machines/app.md#ear-what-the-visit-sounds-like)) turns the
+mood, the arcade spot, the chase leg and the hush into one `Config`; `directSound` applies what
+moved. It replaced the `ARRANGEMENT_OF` table and the loose flags. Nodes that reach it:
+`atmosphere.changed`, `opening.stood`, `city.stood`, `story.beat` (chase legs), `city.moved` (hush
+off the roof). One-shots (`BEAT_SOUNDS`, `BLOW_SOUNDS`, …) stay tables in `app/sound.ts`.
+
 ## Sound (`kit/audio/`)
 
 - **All synthesised and original** (`synth.ts`). Keep it so, or record each file's source and
   licence. The old `static/*.mp3` are unused, licence unknown.
-- **One song** (`theme.ts`): a four-bar tune over four chords in A. Every scene and jukebox track
+- **One song** (`theme.ts`): a four-bar tune over four chords in A. Every arrangement and jukebox track
   arranges it; the dread underneath (`score.ts`) is in A too. New music arranges it as well.
 - `theme.ts`, `score.ts`, `mood.ts`, `groove.ts`, `warp.ts` are pure; `engine.ts` schedules;
   `app/sound.ts` maps events to sounds.
 - `band.ts` is the instruments, `mixer.ts` the desk (kick pump, ping-pong echo, gated snare,
   chorus, overdrive); `synth.ts` keeps effects, rain, the dread score and the room.
-- The break-in has a shape (`BREAKIN`): intro once, then build, drop, peak, rest. The identity
-  scan holds it back; "granted" drops it on the next bar. The chase is the same drop again.
-- **One beat from the break-in to the chase** (owner, 2026-12-08): never thin it out as things
+- The break-in is **drum and bass, a hacking track** (owner, 2026-12-10), 174 bpm, and has a shape
+  (`BREAKIN`): intro once, then build, drop, peak, rest. The drop is the two-step (kick `[0, 10]`,
+  snare `[4, 12]`, ghost snare `[7, 15]`, every-sixteenth hats) over a rolling reese bass (`bass`
+  event with `reese`: two detuned saws, grittier at the peak). The open hats tap the visitor's alias
+  in Morse (`hackMorse`; the alias comes on `identity.sounded` as "granted", `setAlias`). The identity
+  scan holds it back; "granted" drops it on the next bar; `skip` leaves it with the mood. The
+  chase keeps the older four-on-the-floor drop (`dropEvents`) at 136, so it no longer shares the
+  break-in's beat.
+- **One beat from the train to the chase** (owner, 2026-12-08): never thin it out as things
   turn. A change lands on a bar line; something worse (`DREAD`) is climbed into, held a beat of
   silence (the skip as something stirs), and hit. The dive and the arcade's door cut at once.
-- Nothing out of time over a beat: no drone, strays or heartbeat in those scenes.
+- Nothing out of time over a beat: no drone, strays or heartbeat in those arrangements.
 - After `valgrind` it is spooky and eerie, not driving (owner, 2026-12-08).
 - The train (`train.ts`, pure cues, played like the warp): the ride with brakes and screech at the
   moments `app/sound.ts` passes in, and pulling out; both fade if skipped. A held sound needs
@@ -38,17 +50,78 @@ subscriptions, no direct calls to the sound engine from pages.
 
 | Scene    | When                             | Arrangement                                                                           | BPM | RMS   |
 | -------- | -------------------------------- | ------------------------------------------------------------------------------------- | --- | ----- |
-| `groove` | Break-in, scan                   | Dark synthwave, builds and drops                                                      | 118 | 0.094 |
-| `warp`   | The dive                         | `groove` fading out                                                                   | 118 | —     |
+| `groove` | Break-in, scan                   | Drum and bass: two-step, reese bass, builds and drops                                 | 174 | 0.094 |
+| `warp`   | The dive                         | `groove` fading out                                                                   | 174 | —     |
 | `calm`   | Train and street                 | Major bells over a light beat                                                         | 118 | 0.059 |
 | `falter` | Eye stirs and notices            | Same beat in the minor, building                                                      | 118 | 0.098 |
-| `arcade` | Inside FOUR NINES (`jukebox.ts`) | Chiptune, 7 takes (`use track` words reuse the claw, needle, jingle and coin effects) | 100 | 0.049 |
+| `arcade` | Inside FOUR NINES (`jukebox.ts`) | Chiptune, 7 takes (`use track` words reuse the claw, needle, jingle and coin effects) | 100 | 0.060 |
 | `chase`  | Seen, the run, the fall          | The drop, Phrygian, no let-up                                                         | 136 | 0.094 |
 | `eerie`  | Portal and safehouse             | No drums, quarter pace, glass                                                         | 100 | 0.056 |
 | `horror` | `valgrind` on, and after         | No beat: choir, drone, broken box                                                     | 72  | 0.061 |
 
+## Part briefs (drafts for the owner to edit)
+
+One spirit (the one song in A, synthesised), a voice and an emotion per part. A part with no arrangement
+of its own rides one of the table's arrangements and is told apart by its effects and ambience.
+
+| Part                 | Emotion               | Pulse and palette                                                       | Scene · trigger                              |
+| -------------------- | --------------------- | ----------------------------------------------------------------------- | -------------------------------------------- |
+| Break-in             | urgency, hacking      | drum and bass, 174 bpm, reese, alias in Morse on the hats               | `groove`, `warp` · hacking, diving           |
+| Train in             | awe, distance         | light beat, wide major bells, brakes and screech                        | `calm` · `train.ts` cues                     |
+| Street               | wet, neon, unease     | `calm` under rain, thunder, passing trains                              | `calm` · calm, where street                  |
+| Arcade               | warm, then wrong      | chiptune, 7 takes; cabinets and rain through the glass                  | `arcade` · calm, where arcade                |
+| Chase                | dread, speed          | 136 bpm, Phrygian, heartbeat from signal                                | `falter` → `chase` · uneasy to angry         |
+| Safehouse            | held breath           | no drums, quarter pace, glass, dread score                              | `eerie` · sheltered                          |
+| City                 | scale, loneliness     | ground rising (`rise.ts`), wide and sparse                              | `horror` · hunted, with `city.*` events      |
+| Places               | each its own          | per place: effects and ambience only, no new arrangement                | the arrangement of the mood it is visited in |
+| Blackout and the end | collapse, then relief | [blackout](../plan/18-blackout.md), [story](../plan/19-story-reveal.md) | their plans                                  |
+
 **After changing levels, render and measure:** `node scripts/render-audio.mjs <outdir>` writes a
 WAV a stage and prints RMS and peak. The RMS above is its output (volume 0.7, 2026-12-08).
+
+## Locales: the bed under your feet (owner, 2026-12-15)
+
+```mermaid
+flowchart LR
+  stood["opening.stood, atmosphere.changed"] --> m["app/locale.ts<br/>machine"]
+  m -->|onChange| room["streetRoom(locale)<br/>visit/street/sounds.ts"]
+  room --> synth["Synth.setRoom: a bed a source,<br/>crossfaded over GLIDE"]
+  arcade["arcadeRoom(spot)"] --> synth
+```
+
+- A **bed** (`kit/audio/beds.ts`, machines in `machines.ts`) is a looped layer of filtered noise,
+  held tones and an optional pulse, built once per source id and kept running; only its level
+  moves. A bed shared by two places has one voice (`bed:<id>`), so it carries across the step.
+- Something is always going: the arcade's hall, the street's tubes and crowd, the station's PA,
+  the passages' muffle and drip, the roof's wind, the safehouse's hush, the city's low chord.
+
+| Locale      | Where                                | Beds                          |
+| ----------- | ------------------------------------ | ----------------------------- |
+| `station`   | carriage to the stair top            | station, traffic              |
+| `street`    | below the stairs, stall, door        | street, traffic               |
+| `cafe`      | the espresso bar                     | street, fan, hopper           |
+| `passage`   | alley and back alley                 | passage, drip, street         |
+| `run`       | the chase's legs                     | street, wind                  |
+| `roof`      | the train's roof, the fall           | wind                          |
+| `safehouse` | sheltered                            | hush, drip                    |
+| `city`      | hunted                               | towers, wind                  |
+| arcade      | per spot, `arcadeRoom` (`arcade.md`) | hall, engines, leak, machines |
+
+## Families: one sound for one kind of big thing
+
+`kit/audio/family.ts` (pure). Every use is the family's signature, a `size` and a seeded drift of
+at most 3 per cent; an effect in `EFFECT_FAMILY` gets the signature as a layer under its own voice.
+
+| Family      | Signature                                           | Effects                               |
+| ----------- | --------------------------------------------------- | ------------------------------------- |
+| `explosion` | 64 Hz sine thump falling to 28, lowpass noise, roll | `blast`, `crack`, `flood`, `confetti` |
+| `attack`    | rising 5 kHz noise crack, 260 Hz saw falling        | `swoop`, `grab`, `intercept`, `seen`  |
+| `glitch`    | three square ticks at 1840, 920, 2760 Hz            | `error`, `traced`, `glitch`           |
+
+- `blast` is heard on `city.blast` (nothing emits it yet: a tentacle kill or a drone blast is to);
+  `glitch` as the blackout stage begins.
+- Render each with `node scripts/render-audio.mjs <dir> 10-locale 11-arcade 12-big`
+  (2026-12-15: every locale and arcade spot rms 0.05 to 0.074, big sounds peak under 0.9).
 
 ## Channel sounds
 

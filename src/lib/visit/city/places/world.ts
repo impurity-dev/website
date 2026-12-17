@@ -4,3 +4,5 @@ export { createExperienceRealm } from './archive';
 export { createContactRealm } from './contact';
 export { createProjectsRealm } from './projects';
 export { createSkillsRealm } from './skills';
+export type { PlaceEvents } from './messages';
+export const FIGHT_FLOOR = 10;

@@ -8,7 +8,7 @@
  * evaded as it begins. Pure: the story says what it means, the world shows it.
  */
 import { Machine } from '#lib/core/machine';
-import { POUNCE, RUSH } from '#lib/visit/street';
+import { POUNCE, RUSH, slideInReach } from '#lib/visit/street';
 
 /**
  * The kinds of fight. A pounce: one leaps at you, and `sudo kill <pid>` takes it in the air. A
@@ -17,7 +17,15 @@ import { POUNCE, RUSH } from '#lib/visit/street';
  * A block: one stands in the way you are running, the world all but stopped; either word takes it,
  * and it is timed on the wall's clock.
  */
-export type FightKind = 'pounce' | 'strike' | 'swarm' | 'block';
+export type FightKind = 'pounce' | 'strike' | 'swarm' | 'block' | 'slide';
+
+/**
+ * A slide (the wrecked car): one slides back and forth along the aisle behind you, and
+ * `sudo kill <pid>` shoots it only while it is in reach (a shot out of reach is lost: the car is
+ * no worse for it, and nothing locks). One shot kills it; there are `SLIDERS` of them, one after
+ * another, each a different one (owner, 2026-12-17: not three hits on the one).
+ */
+export const SLIDERS = 3;
 
 /**
  * A fight of a leg: its kind, seconds into the leg (on the wall's clock), what is seen as it
@@ -45,7 +53,8 @@ export const FIGHT_SECONDS: Readonly<Record<FightKind, { coming: number; open: n
 	pounce: { coming: POUNCE.crouch, open: POUNCE.flight },
 	strike: { coming: RUSH.close, open: 3 },
 	swarm: { coming: 1, open: 5 },
-	block: { coming: 0.3, open: 4 }
+	block: { coming: 0.3, open: 4 },
+	slide: { coming: 0.4, open: 14 }
 };
 
 /** The kinds the right hand can end: those within its reach. */
@@ -56,7 +65,8 @@ const WORDS: Readonly<Record<FightKind, (pid: number) => string>> = {
 	pounce: (pid) => `sudo kill ${pid}`,
 	strike: () => 'strike',
 	swarm: () => 'sudo pkill husk',
-	block: (pid) => `sudo kill ${pid}`
+	block: (pid) => `sudo kill ${pid}`,
+	slide: (pid) => `sudo kill ${pid}`
 };
 
 export class Fight {
@@ -144,6 +154,17 @@ export class Fight {
 	get word() {
 		return this.fighter ? WORDS[this.spec.kind](this.fighter.pid) : undefined;
 	}
+
+	/** Whether the one sliding is in reach now (a slide, once open). */
+	get inReach() {
+		if (this.spec.kind !== 'slide' || !this.machine.is('open')) return false;
+		const usual = FIGHT_SECONDS.slide;
+		// it began sliding as it came: the world's clock, `quickness` shorter
+		return slideInReach(usual.coming + this.since / this.quickness);
+	}
+
+	/** A shot at a slide: lost out of reach, or it hits and puts it down. */
+	shoot = (): 'miss' | 'hit' => (this.inReach ? 'hit' : 'miss');
 
 	/** Whether a kill puts this fight down: a swarm only all at once; the rest, the one it is. */
 	private ends = ({ slot, many }: { slot: number; many?: boolean }) =>

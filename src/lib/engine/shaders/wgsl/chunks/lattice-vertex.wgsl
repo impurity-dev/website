@@ -24,11 +24,11 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
         along * along * shaderUniforms.sway + select(0.0, 1.0, kind > 1.5) * along * shaderUniforms.sway * 0.6,
         0.6,
         kind > 3.5
-    ) * select(anger, 1.0, kind > 3.5) * select(1.0, 0.0, kind > 15.5);
+    ) * select(anger, 1.0, kind > 3.5) * select(1.0, 0.0, kind > 15.5 && kind < 16.5);
     centre.x += sin(time * 0.31 + centre.y * 0.012 + seed * 6.2831) * reach;
     centre.z += cos(time * 0.27 + centre.y * 0.010 + seed * 4.1) * reach;
     // an eye holds still, and its slit turns to find whoever looks (`seed` is the way it faces)
-    if (kind > 15.5 && along > 0.5) {
+    if (kind > 15.5 && kind < 16.5 && along > 0.5) {
         let way = (seed - 0.5) * 6.2831853;
         let across = vec3<f32>(-sin(way), 0.0, cos(way));
         let toYou = shaderSystem.cameraPosition - centre;

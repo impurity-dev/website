@@ -40,6 +40,7 @@ import {
 import { STALL_DOG } from './crowd';
 import { PIT } from './alive';
 import { bendAt, onLine, turnedBy } from './line';
+import { WELCOME_FACE } from './entrance';
 
 export { EYES } from './layout';
 
@@ -137,6 +138,38 @@ export const STREET_WAY = wayThrough<(typeof STANDS_IN_ORDER)[number]>(STANDS_IN
 export const HANDS = { at: 2.8, held: 1.6 } as const;
 
 /**
+ * Seconds into the ride when the welcome tower's top shows over the roofs, and the moments the
+ * eyes are held on it until it is abeam.
+ */
+const WELCOME_SEEN = 26.8;
+const WELCOME_TIMES = Array.from({ length: 8 }, (_, i) => WELCOME_SEEN + i * 0.5);
+
+/** Where the eyes are, in the line's own frame, `t` seconds in, leaning to the window. */
+const eyesAt = (t: number): Vec3Tuple => {
+	const u = CARRIAGE[0] + rideAt(t) - STOP;
+	return onLine([u, CARRIAGE[1] + EYES, CARRIAGE[2] - LEAN]);
+};
+
+/**
+ * Round and up (degrees, as `RIDE_LOOKS` has them) to look at the top of the welcome tower from
+ * the eyes `t` seconds in: its face, the middle of it, where it tops out. Pure geometry, so the
+ * tower may be moved and the look follows.
+ */
+export const welcomeLook = (t: number): { round: number; up: number } => {
+	const eyes = eyesAt(t);
+	const top: Vec3Tuple = [WELCOME_FACE.u, FLOOR + WELCOME_FACE.look, WELCOME_FACE.s];
+	const heading = bendAt(CARRIAGE[0] + rideAt(t) - STOP).heading;
+	const [fu, fy, fs] = turnedBy([top[0] - eyes[0], top[1] - eyes[1], top[2] - eyes[2]], -heading);
+	return {
+		round: (Math.atan2(-fu, -fs) * 180) / Math.PI,
+		up: Math.min(60, (Math.atan2(fy, Math.hypot(fu, fs)) * 180) / Math.PI)
+	};
+};
+
+/** How far in from where you stand your face comes to the glass, leaning. */
+const LEAN = 2.4;
+
+/**
  * What the eyes rest on through the ride, and from when (seconds): which way, as an angle round
  * from straight out of your window (0) toward the way you are going (90), and how far up.
  */
@@ -154,14 +187,43 @@ export const RIDE_LOOKS: readonly { at: number; round: number; up: number; lean:
 	{ at: 8.9, round: 28, up: -8, lean: 1 },
 	// ahead and over the roofs: the city being built, far off, swinging as the line bends
 	{ at: 10.9, round: 42, up: 1, lean: 1 },
-	{ at: 29.6, round: 44, up: 2, lean: 1 },
-	// into the tunnel: back in the lit car with the others
-	{ at: 32.8, round: -65, up: -4, lean: 0 },
-	{ at: 33.3, round: -65, up: -4, lean: 0 }
+	// drawn round, a little at a time, toward where the tower will stand: it is not swung to at once
+	...[18, 20, 22, 24, 26].map((at) => ({ at, round: welcomeLook(at).round, up: 2, lean: 1 })),
+	// the welcome tower, as it comes up over the roofs: the eyes go to its top and follow it up
+	// and round as the train runs by (`welcomeLook`; owner, 2026-12-17: further out, and not early)
+	...WELCOME_TIMES.map((at, i, all) => ({
+		at,
+		...welcomeLook(at),
+		lean: i === all.length - 1 ? 0.6 : 1
+	})),
+	// into the tunnel: back in the lit car with the others, looking back as before
+	{ at: 32.75, round: -65, up: -4, lean: 0 },
+	{ at: 33.25, round: -65, up: -4, lean: 0 }
 ];
 
 /** How far in from where you stand your face comes to the glass, leaning. */
-const LEAN = 2.4;
+
+/**
+ * A value between two keys at `x` (0 to 1), its pace carried through each key rather than
+ * stopping there (a monotone cubic: never overshoots, holds where the keys hold). `v` and `t` are
+ * the keys either side of the two, and when they are.
+ */
+const smooth = (v: number[], t: number[], x: number) => {
+	const slope = (a: number, b: number) => (t[b] === t[a] ? 0 : (v[b] - v[a]) / (t[b] - t[a]));
+	const pace = (a: number, b: number, c: number) => {
+		const [p, q] = [slope(a, b), slope(b, c)];
+		return p * q <= 0 ? 0 : (2 * p * q) / (p + q);
+	};
+	const h = t[2] - t[1];
+	const [m1, m2] = [pace(0, 1, 2), pace(1, 2, 3)];
+	const [x2, x3] = [x * x, x * x * x];
+	return (
+		(2 * x3 - 3 * x2 + 1) * v[1] +
+		(x3 - 2 * x2 + x) * h * m1 +
+		(-2 * x3 + 3 * x2) * v[2] +
+		(x3 - x2) * h * m2
+	);
+};
 
 /**
  * The head `t` seconds into the ride, in the train's own `[u, y, s]`: from the eyes to what they
@@ -181,12 +243,17 @@ export const rideGaze = (t: number): { look: Vec3Tuple; lean: number } => {
 	if (next === 0) return keys[0];
 	if (next < 0) return keys[keys.length - 1];
 	const [from, to] = [keys[next - 1], keys[next]];
-	const k = (t - from.at) / (to.at - from.at);
-	const eased = k * k * (3 - 2 * k);
-	const mix = (a: number, b: number) => a + (b - a) * eased;
+	const at = (i: number) => keys[Math.min(Math.max(i, 0), keys.length - 1)];
+	const x = (t - from.at) / (to.at - from.at);
+	const along = (pick: (k: (typeof keys)[number]) => number) =>
+		smooth(
+			[pick(at(next - 2)), pick(from), pick(to), pick(at(next + 1))],
+			[at(next - 2).at, from.at, to.at, at(next + 1).at],
+			x
+		);
 	return {
-		look: from.look.map((v, i) => mix(v, to.look[i])) as Vec3Tuple,
-		lean: mix(from.lean, to.lean)
+		look: [0, 1, 2].map((i) => along((k) => k.look[i])) as Vec3Tuple,
+		lean: along((k) => k.lean)
 	};
 };
 

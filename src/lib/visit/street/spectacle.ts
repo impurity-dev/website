@@ -1,6 +1,6 @@
 /**
  * Cinematic moments of the chase (owner, 2026-12-10: "things explode or change or zoom by us and
- * we look at it; not too much, sprinkled in"): about one a leg, on its clock (the wall's: never
+ * we look at it; not too much, sprinkled in"; owner 2026-12-17, fewer, and never over a fight): on its clock (the wall's: never
  * slowed with the world), each a flyer screaming past close or something bursting into cubes;
  * the head glances at it unless a move or a fight holds the eyes. Drafts for the owner. Pure: what
  * happens where and when, and the movers that show it.
@@ -9,7 +9,8 @@ import { rng } from '#lib/engine/shared/rng';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import type { Mover, Part } from '#lib/engine/voxels/movers';
 import { Material } from '#lib/engine/voxels/town';
-import { FLOOR, HALF, RAIL, STALL, STANDS, streetPoint, WIDER } from './layout';
+import { SHUTTER } from './alive';
+import { FLOOR, GATE, RAIL, STANDS, streetPoint, WIDER } from './layout';
 import { CAR, DRONE } from './sky';
 
 /** A point on the street's grid: across, along, up (over the floor). */
@@ -42,22 +43,6 @@ export const SPECTACLES: readonly Spectacle[] = [
 		car: true
 	},
 	{
-		kind: 'burst',
-		leg: 'chase2',
-		at: 5.5,
-		seconds: 1.6,
-		what: 'the sign over the stall bursting',
-		where: [HALF - 4, STALL.s + 4, 13]
-	},
-	{
-		kind: 'burst',
-		leg: 'chase3',
-		at: 0.6,
-		seconds: 1.4,
-		what: 'a transformer on the row bursting in sparks',
-		where: [-HALF - 1, 60, 14]
-	},
-	{
 		kind: 'flyby',
 		leg: 'chase4',
 		at: 4.6,
@@ -67,16 +52,6 @@ export const SPECTACLES: readonly Spectacle[] = [
 		to: [-91 - WIDER, 76, 34]
 	},
 	{
-		kind: 'flyby',
-		leg: 'chase5',
-		at: 0.5,
-		seconds: 1.3,
-		what: 'a hover car, out of control, close past the roof',
-		from: [-50 - WIDER, 78, 50],
-		to: [-110 - WIDER, 36, 40],
-		car: true
-	},
-	{
 		kind: 'burst',
 		leg: 'chase6',
 		at: 5,
@@ -84,13 +59,25 @@ export const SPECTACLES: readonly Spectacle[] = [
 		what: 'the lamps along the arches blowing out as the train comes down',
 		where: [-55 - WIDER, RAIL.s, RAIL.y + 5]
 	},
+	// the shutter is smashed (owner, 2026-12-17): something flies in low and goes through it, as
+	// it holds (`SHUTTER.hold`), and the slats go in a burst
+	{
+		kind: 'flyby',
+		leg: 'cliff',
+		at: 0.2,
+		seconds: SHUTTER.hold - 0.2,
+		what: 'a hover car, out of control, coming in low and fast, straight at the shutter',
+		from: [-55, GATE.s + 60, 32],
+		to: [0, GATE.s + 0.5, 5],
+		car: true
+	},
 	{
 		kind: 'burst',
-		leg: 'chase7',
-		at: 0.4,
+		leg: 'cliff',
+		at: SHUTTER.hold,
 		seconds: 1.4,
-		what: 'the canopy lights over the platform blowing out',
-		where: [-4, RAIL.s + 6, RAIL.y + 11]
+		what: 'the shutter bursting inward under it',
+		where: [0, GATE.s, 5]
 	}
 ];
 

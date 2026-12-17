@@ -46,6 +46,12 @@ describe('what the head does about what happens', () => {
 		expect(head.gesture).not.toHaveBeenCalled();
 	});
 
+	it('holds the head on a drone for a beat when it is killed', () => {
+		const { events, head } = heard();
+		events.emit('service.killed', { index: 0 });
+		expect(head.gesture).toHaveBeenCalledWith('kill');
+	});
+
 	it('has the arms guard a dodge, reel from a hit or a grab, reach and work', () => {
 		const act = (verb: string, thing = '') => ARM_DEEDS[verb]?.(thing);
 		expect(act('dodge')).toBe('guard');
@@ -64,5 +70,25 @@ describe('what the head does about what happens', () => {
 		const extra = heard([{ on: 'city.step', gesture: () => 'work' } as never]);
 		extra.events.emit('city.step', {});
 		expect(extra.head.gesture).toHaveBeenCalledWith('work');
+	});
+});
+
+describe('the framed moments of the journey', () => {
+	it('each event picks its framing: a way rising, a drone diving, an eye turning, a ward, the tower', () => {
+		const { events, head } = heard();
+		events.emit('city.rose', { way: 'a', distance: 0, rise: 1, pan: 0 });
+		events.emit('city.rose', { way: 'a', distance: 4, rise: 1, pan: 0 });
+		events.emit('watcher.acted', { what: 'intercept' });
+		events.emit('watcher.acted', { what: 'stirring' });
+		events.emit('city.waypoint', { kind: 'arrived', node: 'ward:ledger' });
+		events.emit('city.waypoint', { kind: 'passed', node: 'ward:ledger' });
+		events.emit('city.waypoint', { kind: 'arrived', node: 'tower:top' });
+		expect(head.gesture.mock.calls.map((c) => c[0])).toEqual([
+			'rise',
+			'dive',
+			'stare',
+			'first',
+			'tower'
+		]);
 	});
 });

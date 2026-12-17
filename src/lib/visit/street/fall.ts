@@ -10,10 +10,19 @@
  */
 import type { Pose } from '#lib/engine/cameras/director';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { CHASE_EDGE } from './chase';
+import {
+	ALLEY,
+	FALL_START,
+	holdAt,
+	LEG_SECONDS,
+	PLUNGE_SECONDS,
+	plungeFeet,
+	plungeLook,
+	plungeRoll
+} from './plunge';
 import { rng } from '#lib/engine/shared/rng';
 import { Blocks, Material } from '#lib/engine/voxels/town';
-import { ACROSS, COARSE, FINE, FLOOR, GATE, EYES, STREET_FEET, streetPoint } from './layout';
+import { ACROSS, COARSE, FINE, FLOOR, EYES, STREET_FEET, streetPoint } from './layout';
 
 /** The eyes over the feet (as in `stands.ts`). */
 
@@ -21,12 +30,12 @@ import { ACROSS, COARSE, FINE, FLOOR, GATE, EYES, STREET_FEET, streetPoint } fro
  * The fall's shape: a few strides off the edge (`run`, to `off` along the street), then down,
  * gathering speed (`g`) to a steady `speed`, drifting on (`drift`) toward the far side.
  */
-export const FALL = { run: 0.7, off: GATE.s - 3, g: 12, speed: 12, drift: 2 } as const;
+export const FALL = { off: ALLEY.stop - 3, g: 12, speed: 12, drift: 2 } as const;
 
 /** One of the fall's quick-time events: what to type, what comes, from when and for how long. */
 export type Quick = {
 	word: string;
-	/** What comes: the fall's are `slab`, `lash` and `block` (drawn by the street); others are told. */
+	/** What comes: the fall's are `slab`, `lash` and `block` (drawn by the street), and `wave`, `drones` and `beam` by the causeway (`later/told`). */
 	attack: string;
 	at: number;
 	seconds: number;
@@ -38,59 +47,49 @@ export const QUICK: readonly Quick[] = [
 	{
 		word: 'dodge',
 		attack: 'slab',
-		at: 1.8,
-		seconds: 4,
-		coming: 'a slab of the street tears loose and comes at you, end over end.'
+		at: holdAt(0) + 0.2,
+		seconds: 3,
+		coming: 'you land on a slab of the street and run up it. at the top a piece of it tears loose and comes at you, end over end.'
 	},
 	{
 		word: 'sudo kill -9 lash',
 		attack: 'lash',
-		at: 6.6,
-		seconds: 4,
-		coming: 'the chasm wall grows a tentacle, and it reaches for you.'
+		at: holdAt(1) + 0.2,
+		seconds: 3,
+		coming: 'you land on a girder and run up it. the chasm wall grows a tentacle, and it reaches for you.'
 	},
 	{
 		word: 'roll',
 		attack: 'block',
-		at: 11.4,
-		seconds: 4,
-		coming: 'above you, a whole block of the building that was behind the shutter, falling faster than you.'
+		at: holdAt(2) + 0.2,
+		seconds: 3,
+		coming: 'you land on a block of the building that was behind the shutter and run up it. above you, another, falling faster than you.'
 	}
 ];
 
 /** Seconds of the beat `fall`: the last attack, and a moment after. */
-export const FALL_SECONDS = 16;
+export const FALL_SECONDS = PLUNGE_SECONDS;
 
 /** The portal: how long it takes to open, and when (into the beat `through`) you reach it. */
 export const RIFT = { forms: 1.4, reached: 2.6, radius: 9, below: 9 } as const;
 
-/** How far down the feet have fallen `t` seconds after leaving the edge. */
-const dropAt = (t: number) => {
-	const fast = FALL.speed / FALL.g;
-	if (t <= fast) return 0.5 * FALL.g * t * t;
-	return 0.5 * FALL.g * fast * fast + FALL.speed * (t - fast);
-};
-
-/** Where the feet are `t` seconds into the fall, in `[u, y, s]` on the street's grid. */
-export const fallingFeet = (t: number): Vec3Tuple => {
-	const [u, edge] = CHASE_EDGE;
-	if (t <= FALL.run) return [u, STREET_FEET, edge + (FALL.off - edge) * (t / FALL.run)];
-	const down = t - FALL.run;
-	return [u, STREET_FEET - dropAt(down), FALL.off - FALL.drift * down];
-};
+/** Where the feet are `t` seconds into the fall, in `[u, y, s]` on the street's grid (`plunge.ts`). */
+export const fallingFeet = (t: number): Vec3Tuple => plungeFeet(t).feet;
 
 /** A point of the street's grid, `[u, y, s]`, in the world. */
 const world = ([u, y, s]: Vec3Tuple): Vec3Tuple => streetPoint(s, u, y);
 
-/** Where the eyes are `t` seconds into the fall (across both beats, `fall` and `through`), and what they look at: on, and down. */
+/** Where the eyes are `t` seconds into the fall (across both beats, `fall` and `through`), and what they look at. */
 export const fallingAt = (t: number): Pose => {
-	const [u, y, s] = fallingFeet(t);
-	const down = Math.min(1, Math.max(0, (t - FALL.run) / 1.5));
-	return {
-		position: world([u, y + EYES, s]),
-		target: world([u, y + EYES - 10 - 22 * down, s - 30 + 18 * down])
-	};
+	const { feet, phase } = plungeFeet(t);
+	// running, the eyes rise and fall with each stride
+	const bob = phase === 'alley' || phase === 'run' ? 0.25 * Math.abs(Math.sin(t * 9)) : 0;
+	const eyes: Vec3Tuple = [feet[0], feet[1] + EYES + bob, feet[2]];
+	return { position: world(eyes), target: world(plungeLook(t, eyes)) };
 };
+
+/** How far the head rolls `t` seconds into the fall (the teeter). */
+export const fallingRoll = (t: number): number => plungeRoll(t);
 
 /** Where the portal opens, on the street's grid: under you, where you will be when you reach it. */
 export const riftGrid = (): Vec3Tuple => {
@@ -205,9 +204,9 @@ export const FALL_LEGS: readonly {
 	tumble: number;
 	quick: number;
 }[] = [
-	{ id: 'edge', from: 0, falling: 'cars', tumble: 0.2, quick: 0 },
-	{ id: 'chasm', from: 5, falling: 'blocks', tumble: 0.5, quick: 1 },
-	{ id: 'maw', from: 10, falling: 'everything', tumble: 0.8, quick: 2 }
+	{ id: 'edge', from: FALL_START, falling: 'cars', tumble: 0.2, quick: 0 },
+	{ id: 'chasm', from: FALL_START + LEG_SECONDS, falling: 'blocks', tumble: 0.5, quick: 1 },
+	{ id: 'maw', from: FALL_START + 2 * LEG_SECONDS, falling: 'everything', tumble: 0.8, quick: 2 }
 ];
 
 /** The leg `t` seconds into the fall is in (`undefined` before it starts). */
@@ -217,7 +216,16 @@ export const legAt = (t: number) => FALL_LEGS.findLast((leg) => t >= leg.from);
 export const FALL_CLEAR = 4;
 
 /** Spinning voxels round you: how many in each leg (thicker toward the maw), and how far out. */
-export const DEBRIS = { perLeg: [24, 48, 80], inner: 6, outer: 24, high: 70, speed: 26 } as const;
+export const DEBRIS = {
+	perLeg: [40, 90, 150],
+	inner: 6,
+	outer: 24,
+	high: 70,
+	speed: 26,
+	/** The vortex: the funnel's narrowest share of its width (down below you), and turns of twist top to bottom. */
+	funnel: 0.3,
+	twist: 1.5
+} as const;
 
 /** A piece of what falls: where it is, how far it has turned, and its size. */
 export type Piece = { at: Vec3Tuple; spin: number; size: number };
@@ -247,11 +255,17 @@ export const fallingDebris = (t: number, clock = t): Piece[] => {
 		const random = rng(1000 + i);
 		const phase = random() * Math.PI * 2;
 		const turns = 0.6 + random() * 0.8;
-		const reach = (DEBRIS.inner + random() * (DEBRIS.outer - DEBRIS.inner)) * tight;
 		const lane = random() * DEBRIS.high;
 		// they sink past you faster than you fall, wrapping round the column of air
 		const y = DEBRIS.high / 2 - ((lane + clock * DEBRIS.speed) % DEBRIS.high);
-		const angle = phase + clock * turns;
+		// a funnel: narrowing as it goes down toward the maw, twisting tighter and faster the lower
+		const depth = Math.max(0, -y / (DEBRIS.high / 2));
+		const funnel = 1 - (1 - DEBRIS.funnel) * depth;
+		const reach = (DEBRIS.inner + random() * (DEBRIS.outer - DEBRIS.inner)) * tight * funnel;
+		const angle =
+			phase +
+			clock * turns * (1 + depth * 1.5) +
+			(y / DEBRIS.high) * DEBRIS.twist * Math.PI * 2;
 		pieces.push({
 			at: clear(
 				[eyes[0] + Math.cos(angle) * reach, eyes[1] + y, eyes[2] + Math.sin(angle) * reach],
@@ -298,9 +312,9 @@ export const FALL_BODIES: readonly Body[] = (() => {
 			});
 		}
 	};
-	leg('car', BODIES.car, 0.2, 4, [FALL.off - 6, FALL.off + 4]);
-	leg('block', BODIES.block, 5, 4.5, [FALL.off - 14, FALL.off - 2]);
-	leg('person', BODIES.person, 1, 12, [FALL.off - 8, FALL.off + 2]);
+	leg('car', BODIES.car, FALL_START + 0.2, 4, [FALL.off - 6, FALL.off + 4]);
+	leg('block', BODIES.block, FALL_START + LEG_SECONDS, 4.5, [FALL.off - 14, FALL.off - 2]);
+	leg('person', BODIES.person, FALL_START + 1, 3 * LEG_SECONDS - 4, [FALL.off - 8, FALL.off + 2]);
 	return out;
 })();
 

@@ -46,7 +46,7 @@ type Gait = 'walking' | 'riding';
 type GaitInput = { type: 'ride' } | { type: 'walk' };
 
 /** Something that happened at a waypoint, for whatever listens (the city's events, the sound). */
-export type Passage = { kind: 'departed' | 'passed' | 'arrived'; node: string };
+export type Passage = { kind: 'departed' | 'passed' | 'arrived' | 'placed'; node: string };
 
 /** What it is called while idle, walking or riding: what is drawn by. */
 export type Stance = 'idle' | 'walking' | 'riding';
@@ -125,10 +125,9 @@ const travellerStates = (mesh: Mesh, gait: Machine<Gait, GaitInput>) => {
 const aim = (from: Vec3Tuple, point: Vec3Tuple) =>
 	Math.atan2(point[0] - from[0], point[2] - from[2]);
 
-/** A walker on a ground's waypoint mesh (see the top of this file). */
-export class Traveller {
-	readonly machine: Machine<Spot, Input>;
-	private readonly gait = new Machine<Gait, GaitInput>({
+/** Inside every `along:` state of a walker: on its feet, or carried. */
+export const createGait = () =>
+	new Machine<Gait, GaitInput>({
 		id: 'gait',
 		initial: 'walking',
 		states: {
@@ -137,6 +136,11 @@ export class Traveller {
 			riding: { to: ['walking'], on: { walk: () => 'walking' } }
 		}
 	});
+
+/** A walker on a ground's waypoint mesh (see the top of this file). */
+export class Traveller {
+	readonly machine: Machine<Spot, Input>;
+	private readonly gait = createGait();
 	private readonly mesh: Mesh;
 	private readonly speeds: Speeds;
 	private readonly start: string;
@@ -343,8 +347,8 @@ export class Traveller {
 		return true;
 	};
 
-	/** Put it at a waypoint with no walk (carried there). */
-	place = (id: string) => {
+	/** Put it at a waypoint with no walk (carried there); `tell` is false for a new visit's start. */
+	place = (id: string, tell = true) => {
 		this.standingAt = id;
 		this.lastSafe = id;
 		this.frozen = false;
@@ -355,10 +359,11 @@ export class Traveller {
 		this.stranded = undefined;
 		this.machine.send({ type: 'place', at: id });
 		this.face(this.ground.waypoint(id).look);
+		if (tell) this.announce('placed', id);
 	};
 
 	/** Back to where a visit begins. */
-	reset = () => this.place(this.start);
+	reset = () => this.place(this.start, false);
 
 	step = (dt: number) => {
 		if (!this.goal || this.frozen) return;

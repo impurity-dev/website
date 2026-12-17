@@ -33,7 +33,7 @@ const FALL_GONE = 1.6;
 const DISSOLVE = 1.6;
 const COLLAPSE_OUT = 35.75;
 const COLLAPSE_LEFT = 80.0;
-const GLITCH_RATE = 14.0;
+const GLITCH_RATE = 3.0;
 const GLITCH_STEP = 0.375;
 const GLITCH_REACH = 1.4;
 const FIRST_FOOT = 274.0;
@@ -51,6 +51,7 @@ const CLIFF_BACK = -33.0;
 const CLIFF_FAR = -73.0;
 const CLIFF_HALF = 100.0;
 const CLIFF_SINK = 6.0;
+const CLIFF_AT = 11.3;
 const CLIFF_SHALLOW = 160.0;
 const CLIFF_DEEP = 320.0;
 const SHUTTER_S0 = -18.75;
@@ -59,8 +60,18 @@ const SHUTTER_HALF = 7.5;
 const SHUTTER_HIGH = 10.5;
 const SHUTTER_STRIP = 1.5;
 const SHUTTER_GONE = 4.5;
-const SHUTTER_HOLD = 0.8;
-const SHUTTER_AFTER = 0.9;
+const SHUTTER_HOLD = 1.1;
+const SHUTTER_CAP = 6.1;
+const SHUTTER_AFTER = 10.2;
+const BREACH_S0 = -20.5;
+const BREACH_END = -68.0;
+const BREACH_EDGE = -55.0;
+const BREACH_HALF = 7.0;
+const BREACH_FLOOR = 0.5;
+const BREACH_DROP = 1.5;
+const BREACH_LAST = 4.9;
+const BREACH_FAR = 10.0;
+const BREACH_NEAR = 30.0;
 // the great mouth's middle (`GREAT` in `mouth.ts`)
 const MOUTH_S = -105.0;
 const MOUTH_U = 0.0;
@@ -80,7 +91,7 @@ const PIT_GONE = 1.8;
 const PIT_RISE = 0.02;
 const PIT_JITTER = 0.4;
 const PIT_WIND = 3.0;
-const KEPT = array<vec4<f32>, 5>(vec4<f32>(-97.9, -82.0, 44.5, 65.0), vec4<f32>(-81.0, -65.5, 47.0, 61.0), vec4<f32>(-97.5, -69.0, 35.5, 43.5), vec4<f32>(-71.0, -65.0, 35.5, 40.5), vec4<f32>(-51.0, -36.0, 16.0, 24.6));
+const KEPT = array<vec4<f32>, 5>(vec4<f32>(-99.3, -82.0, 44.5, 65.0), vec4<f32>(-81.0, -65.5, 47.0, 61.0), vec4<f32>(-97.5, -69.0, 35.5, 43.5), vec4<f32>(-71.0, -65.0, 35.5, 40.5), vec4<f32>(-51.0, -36.0, 16.0, 24.6));
 const LEDGE = vec4<f32>(-70.0, -36.5, 35.6, 41.5);
 const ALLEY_SHADE = vec4<f32>(-97.0, -63.5, 41.5, 48.5);
 const ALLEY_TOP = 26.5;
@@ -422,14 +433,21 @@ fn aliveOf(rest: vec3<f32>, seed: f32, exempt: bool, time: f32) -> Alive {
     let shutter = shaderUniforms.marks.w;
     if (shutter >= 0.0 && slab.x < CLIFF_NEAR && slab.x > CLIFF_FAR && abs(slab.y) < CLIFF_HALF) {
         let slat = at.x > SHUTTER_S0 && at.x < SHUTTER_S1 && abs(at.y) < SHUTTER_HALF && rest.y < FLOOR_Y + SHUTTER_HIGH;
-        if (slat) {
+        // the floor of the alley behind it: beyond its edge from the far end in, then from the edge back
+        let breach = rest.y < FLOOR_Y + BREACH_FLOOR && at.x < BREACH_S0 && at.x > BREACH_END && abs(at.y) < BREACH_HALF + 0.1;
+        let gone = shutter - SHUTTER_CAP;
+        if (breach) {
+            let first = BREACH_DROP + (at.x - BREACH_END) / BREACH_FAR;
+            let second = BREACH_LAST + (at.x - BREACH_EDGE) / BREACH_NEAR;
+            out = collapsed(out, gone - select(second, first, at.x < BREACH_EDGE), h, time);
+        } else if (slat) {
             out = shutterOf(out, rest.y, shutter - SHUTTER_HOLD, h, time);
         } else if (slab.x > CLIFF_BACK) {
             // the building waits for the shutter to be gone, then follows it down
             out = collapsed(out, shutter - SHUTTER_HOLD - SHUTTER_AFTER - slabDelay(slab, rest.y), h, time);
         } else {
             // the city beyond sinks, each building whole, gathering speed
-            let sunk = clamp((shutter - fract(seed * 13.7) * 1.5) / CLIFF_SINK, 0.0, 1.0);
+            let sunk = clamp((shutter - CLIFF_AT - fract(seed * 13.7) * 1.5) / CLIFF_SINK, 0.0, 1.0);
             out.drop += mix(CLIFF_SHALLOW, CLIFF_DEEP, fract(seed * 7.3)) * sunk * sunk;
             out.glitch = max(out.glitch, sunk * (1.0 - sunk) * 0.6);
             // and is swallowed

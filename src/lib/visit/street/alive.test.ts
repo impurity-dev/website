@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs';
+import { DUCK } from './duck';
 import { describe, expect, it } from 'vitest';
 import {
 	ALIVE,
 	aliveAt,
+	BREACH,
 	CLIFF,
+	SHUTTER,
 	COLLAPSE,
 	collapses,
 	droppedBy,
@@ -12,7 +15,9 @@ import {
 	FALL,
 	FATE_SALT,
 	fateOf,
+	FLICKER_MOST,
 	GLITCH,
+	RIPPLE,
 	HOLE,
 	inPit,
 	KEPT,
@@ -48,11 +53,25 @@ import {
 import { PASSAGES, SHOTENGAI } from './quarter';
 import { WAYS } from './alive';
 
+const fragment = readFileSync('src/lib/engine/shaders/wgsl/town.fragment.wgsl', 'utf8');
 const chunk = readFileSync('src/lib/engine/shaders/wgsl/chunks/alive.wgsl', 'utf8');
 const constant = (name: string) =>
 	Number(new RegExp(`const ${name} = (-?[\\d.]+);`).exec(chunk)?.[1]);
+const inFragment = (name: string) =>
+	Number(new RegExp(`const ${name}: f32 = (-?[\\d.]+);`).exec(fragment)?.[1]);
 const vector = (name: string) =>
 	new RegExp(`const ${name} = vec4<f32>\\(([^)]*)\\);`).exec(chunk)?.[1].split(',').map(Number);
+
+describe('the overrun look', () => {
+	it('ripples and pulses slowly, never strobing, and has no banded red and white tear', () => {
+		// a cycle a second; the beat two bumps a cycle; the jolts of a cube the same or slower
+		expect(Math.max(RIPPLE.hz, RIPPLE.heart * 2, GLITCH.rate)).toBeLessThanOrEqual(
+			FLICKER_MOST
+		);
+		expect(fragment).not.toContain('vec3<f32>(0.9, 0.95, 1.0), band');
+		expect(fragment).not.toContain('floor(time * 14.0)');
+	});
+});
 
 describe('the street coming alive', () => {
 	it('keeps the shader’s numbers the same as its own', () => {
@@ -78,6 +97,8 @@ describe('the street coming alive', () => {
 		expect(constant('COLLAPSE_OUT')).toBe(COLLAPSE.out);
 		expect(constant('COLLAPSE_LEFT')).toBe(COLLAPSE.left);
 		expect(constant('GLITCH_RATE')).toBe(GLITCH.rate);
+		expect(inFragment('RIPPLE_HZ')).toBe(RIPPLE.hz);
+		expect(inFragment('HEART_HZ')).toBe(RIPPLE.heart);
 		expect(constant('GLITCH_STEP')).toBe(GLITCH.step);
 		expect(constant('GLITCH_REACH')).toBe(GLITCH.reach);
 		expect(constant('SPAN_SPEED')).toBe(SPAN.speed);
@@ -96,6 +117,19 @@ describe('the street coming alive', () => {
 		expect(constant('CLIFF_FAR')).toBe(CLIFF.far);
 		expect(constant('CLIFF_HALF')).toBe(CLIFF.half);
 		expect(constant('CLIFF_SINK')).toBe(CLIFF.sink);
+		expect(constant('CLIFF_AT')).toBe(CLIFF.at);
+		expect(constant('SHUTTER_HOLD')).toBe(SHUTTER.hold);
+		expect(constant('SHUTTER_CAP')).toBe(SHUTTER.cap);
+		expect(constant('SHUTTER_AFTER')).toBeCloseTo(SHUTTER.after);
+		expect(constant('BREACH_S0')).toBe(BREACH.s0);
+		expect(constant('BREACH_END')).toBe(BREACH.end);
+		expect(constant('BREACH_EDGE')).toBe(BREACH.edge);
+		expect(constant('BREACH_HALF')).toBe(BREACH.half);
+		expect(constant('BREACH_FLOOR')).toBe(BREACH.floor);
+		expect(constant('BREACH_DROP')).toBe(BREACH.drop);
+		expect(constant('BREACH_LAST')).toBe(BREACH.last);
+		expect(constant('BREACH_FAR')).toBe(BREACH.frontFar);
+		expect(constant('BREACH_NEAR')).toBe(BREACH.frontNear);
 		expect(constant('CLIFF_SHALLOW')).toBe(CLIFF.depth[0]);
 		expect(constant('CLIFF_DEEP')).toBe(CLIFF.depth[1]);
 		expect(constant('WAYS_U0')).toBe(WAYS.u0);
@@ -137,7 +171,7 @@ describe('the street coming alive', () => {
 		() => {
 			const grown = new Set(
 				streetBlocks()
-					.filter((b) => b.material === Material.Tendril)
+					.filter((b) => b.material === Material.Tendril && b.seed !== DUCK.seed)
 					.map((b) => b.seed)
 			);
 			const fated = BUILDINGS.filter((b) => fateOf(b.seed) === 'tentacles').map(

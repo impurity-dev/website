@@ -21,6 +21,14 @@
  */
 import { MACHINES, type MachineId, type ServiceId } from '#lib/sims/topology';
 import type { Safety } from '../safety';
+import {
+	Fleet,
+	isFleetEntry,
+	type FleetEntry,
+	type InstanceReport,
+	type Planning,
+	type Worker
+} from './fleet';
 
 export const ORCH = {
 	/** Silence after which a machine is NotReady. */
@@ -39,15 +47,16 @@ export const WORKERS: readonly ServiceId[] = ['consumers', 'batch'];
 /** The machines an operator may take out of service: they hold nothing. */
 export const CORDONABLE: readonly ServiceId[] = ['ingress', 'registry', 'gateway', 'platform'];
 
-export type NodeState = { ready: boolean; cordoned: boolean };
+export type NodeState = { ready: boolean; cordoned: boolean; draining: boolean };
 export type JobState = { name: string; node?: MachineId; epoch: number; done: boolean };
 
 export type OrchEntry =
 	| { t: 'node'; id: MachineId; ready: boolean }
-	| { t: 'cordon'; id: MachineId; on: boolean }
+	| { t: 'cordon'; id: MachineId; on: boolean; drain?: boolean }
 	| { t: 'job-new'; name: string }
 	| { t: 'job-assign'; name: string; node: MachineId; epoch: number }
-	| { t: 'job-done'; name: string; node: MachineId; epoch: number };
+	| { t: 'job-done'; name: string; node: MachineId; epoch: number }
+	| FleetEntry;
 
 export type Proposal = { id: string; data: OrchEntry };
 
@@ -62,14 +71,19 @@ export class Orchestrator {
 	/** The leader's own hearing: nothing replicated. */
 	private readonly beats = new Map<MachineId, number>();
 	private readonly asked = new Map<string, number>();
+	/** The apps and where their instances run. */
+	readonly fleet: Fleet;
 
 	constructor(private readonly safety: Safety) {
+		this.fleet = new Fleet(safety);
 		this.reset();
 	}
 
 	reset = () => {
 		this.nodes.clear();
-		for (const m of MACHINES) this.nodes.set(m.id, { ready: true, cordoned: false });
+		for (const m of MACHINES)
+			this.nodes.set(m.id, { ready: true, cordoned: false, draining: false });
+		this.fleet.reset();
 		this.jobs.clear();
 		this.beats.clear();
 		this.asked.clear();
@@ -81,16 +95,25 @@ export class Orchestrator {
 	forgetHearing = () => {
 		this.beats.clear();
 		this.asked.clear();
+		this.fleet.forgetHearing();
 	};
 
-	heard = (node: MachineId, now: number) => void this.beats.set(node, now);
+	heard = (node: MachineId, now: number, instances: readonly InstanceReport[] = []) => {
+		this.beats.set(node, now);
+		this.fleet.heard(node, instances);
+	};
+
+	/** How long a machine has been silent to this leader. */
+	silence = (node: MachineId, now: number, since: number) =>
+		now - (this.beats.get(node) ?? since);
 
 	/** What a machine should be doing, as committed. */
 	ordersFor = (node: MachineId) => ({
 		cordoned: this.nodes.get(node)?.cordoned ?? false,
 		jobs: [...this.jobs.values()]
 			.filter((j) => !j.done && j.node === node)
-			.map((j) => ({ name: j.name, epoch: j.epoch }))
+			.map((j) => ({ name: j.name, epoch: j.epoch })),
+		instances: this.fleet.assigned(node)
 	});
 
 	/** Whether a completion is from the holder of the job as it now stands. */
@@ -99,13 +122,24 @@ export class Orchestrator {
 		return !!job && !job.done && job.node === node && job.epoch === epoch;
 	};
 
+	/** The machines that run apps, as the loops see them. */
+	private workers = (): Map<MachineId, Worker> =>
+		new Map([...this.nodes].filter(([id]) => WORKERS.includes(serviceOf.get(id)!)));
+
 	apply = (data: OrchEntry) => {
+		if (isFleetEntry(data)) return this.fleet.apply(data, this.nodes);
 		if (data.t === 'node') {
 			const n = this.nodes.get(data.id);
-			if (n) n.ready = data.ready;
+			if (n) {
+				n.ready = data.ready;
+				this.fleet.nodeReady(data.id, data.ready);
+			}
 		} else if (data.t === 'cordon') {
 			const n = this.nodes.get(data.id);
-			if (n) n.cordoned = data.on;
+			if (n) {
+				n.cordoned = data.on;
+				n.draining = data.on && !!data.drain;
+			}
 		} else if (data.t === 'job-new') {
 			if (this.jobs.has(data.name)) return;
 			this.jobs.set(data.name, { name: data.name, epoch: 0, done: false });
@@ -142,7 +176,11 @@ export class Orchestrator {
 	};
 
 	/** What the leader asks to have committed next; level-triggered, so asking twice does no harm. */
-	plan = (now: number, since: number): Proposal[] => {
+	plan = (
+		now: number,
+		since: number,
+		env?: Pick<Planning, 'random' | 'load' | 'note'>
+	): Proposal[] => {
 		if (now - since < ORCH.grace) return [];
 		const out: Proposal[] = [];
 		const ids = [...this.nodes.keys()];
@@ -157,6 +195,15 @@ export class Orchestrator {
 		}
 		// most of the fleet silent at once: more likely this leader's own trouble, so move nothing
 		if (silent.size > ids.length / 2) return out;
+		if (env)
+			for (const p of this.fleet.plan({
+				...env,
+				now,
+				workers: this.workers(),
+				silence: (id) => this.silence(id, now, since),
+				once: (key) => this.once(key, now)
+			}))
+				out.push(p);
 		const index = Math.floor(now / ORCH.jobEvery);
 		const name = `compact/${index}`;
 		if (index >= 1 && !this.jobs.has(name) && this.once(`new/${name}`, now))
@@ -200,12 +247,21 @@ export class Orchestrator {
 	mayCordon = (id: MachineId): string | undefined => {
 		const service = serviceOf.get(id);
 		if (!service) return `no machine called '${id}'`;
-		if (!CORDONABLE.includes(service))
+		const worker = WORKERS.includes(service);
+		if (!CORDONABLE.includes(service) && !worker)
 			return `${id} holds state or takes part in a quorum: only stateless machines can be cordoned`;
+		// a worker's work can go to any other worker
 		const others = [...this.nodes].filter(
 			([other, n]) =>
-				other !== id && serviceOf.get(other) === service && n.ready && !n.cordoned
+				other !== id &&
+				(worker
+					? WORKERS.includes(serviceOf.get(other)!)
+					: serviceOf.get(other) === service) &&
+				n.ready &&
+				!n.cordoned
 		);
-		return others.length ? undefined : `no other ${service} would be left serving`;
+		return others.length
+			? undefined
+			: `no other ${worker ? 'worker' : service} would be left serving`;
 	};
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { InvalidTransition, Machine } from './machine';
+import { InvalidTransition, Machine, parsePath, pathOf } from './machine';
 
 type Name = 'idle' | 'running' | 'stopped';
 type Event = { type: 'poke' } | { type: 'finish'; code: number };
@@ -286,5 +286,38 @@ describe('a machine of machines', () => {
 		outer.go('closed');
 
 		expect(heard).toEqual(['two>one']);
+	});
+});
+
+describe('state paths', () => {
+	const inner = new Machine<'a' | 'b'>({
+		id: 'inner',
+		initial: 'a',
+		states: { a: { to: ['b'] }, b: { to: ['a'] } }
+	});
+	const outer = new Machine<'x' | 'y'>({
+		id: 'outer',
+		initial: 'x',
+		states: { x: { to: ['y'] }, y: { to: ['x'], child: inner } }
+	});
+
+	it('names a state from the root once its machine has been started inside another', () => {
+		expect(outer.statePath('x')).toBe('outer:x');
+		outer.start();
+		outer.go('y');
+		expect(inner.statePath('b')).toBe('outer:y:inner:b');
+		expect(inner.here).toBe('outer:y:inner:a');
+		expect(pathOf(outer.path())).toBe('outer:y:inner:a');
+		outer.stop();
+	});
+
+	it('reads a path back into machine and state pairs, and refuses a broken one', () => {
+		expect(parsePath('outer:y:inner:b')).toEqual([
+			{ machine: 'outer', state: 'y' },
+			{ machine: 'inner', state: 'b' }
+		]);
+		expect(() => parsePath('outer:y:inner')).toThrow();
+		expect(() => parsePath('outer::inner:b')).toThrow();
+		expect(() => inner.statePath('nope')).toThrow(InvalidTransition);
 	});
 });

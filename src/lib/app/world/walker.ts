@@ -7,7 +7,15 @@
  * frame it is asked where the eyes are (`guide`); with nowhere to take them it says nothing,
  * and the realm's own view has them.
  */
-import { bearing, stride, towards, turnBetween, type Gait } from '#lib/engine/cameras/head';
+import {
+	bearing,
+	looking,
+	stride,
+	towards,
+	turnBetween,
+	type Gait
+} from '#lib/engine/cameras/head';
+import { limitedTurn, MAX_TURN, Ramp, Spring } from '#lib/engine/cameras/chase';
 import type { Pose } from '#lib/engine/cameras/director';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { Machine } from '#lib/core/machine';
@@ -17,6 +25,9 @@ import { DUCK, STATIONS } from '#lib/visit/later/world';
 import { EYES, SHORE_LAYOUT } from '#lib/visit/later';
 import {
 	fallingAt,
+	fallingRoll,
+	PART,
+	plungeMove,
 	isRun,
 	LOOK_AT,
 	LANDS,
@@ -72,7 +83,7 @@ const WADE = { speed: 80, turn: 3.5 } as const;
 export const LEAN = { k: 0.06, most: 0.12, ease: 0.15 } as const;
 
 /** Running a way of the chase: the head comes round hard and settles fast, as a runner's does. */
-const RUNNING = { speed: 80, turn: 7, settle: 0.1 } as const;
+const RUNNING = { speed: 80, turn: MAX_TURN, settle: 0.35 } as const;
 /** Walking: units a second, the length of a step, and how much the eyes rise with it. */
 const PACE = 20;
 const STRIDE = 6;
@@ -80,7 +91,10 @@ const BOB = 0.28;
 /** Seconds of the feet's steps on a way of the chase (a run covers a stride in a few). */
 const SLICE = 1 / 240;
 /** Seconds the eyes take to come down and up again on landing from a move, and how far down. */
-const LANDING = { seconds: 0.45, down: 1.3 } as const;
+/** The height of a tread of a stair or a rung, and how far the eyes bob with each. */
+const TREAD = 0.75;
+const TREAD_BOB = 0.16;
+const LANDING = { seconds: 0.7, down: 1.3 } as const;
 
 /** How far the eyes are down, `t` seconds after landing: quickly down, then slowly up. */
 export const landingDip = (t: number) => {
@@ -142,7 +156,7 @@ export class Walker {
 	/** What the story has the head turned to, in the street. */
 	private directed: Regard | Vec3Tuple | undefined;
 	/** The feet, one on each ground, and which of them is the one walking. */
-	private readonly feet: Record<Ground, Traveller>;
+	readonly feet: Record<Ground, Traveller>;
 	private ground: Ground | undefined;
 	/** The stand the feet were last sent to, so they are sent once. */
 	private sent: Stand | undefined;
@@ -156,10 +170,23 @@ export class Walker {
 	private riding = 0;
 	/** Seconds into the fall, while falling off the edge past the shutter. */
 	private falling = 0;
+	/** The move the body is in during the fall (`plungeMove`). */
+	private plunged: ReturnType<typeof plungeMove>;
 	/** Which stretch of the way being run the feet are on. */
 	private stretch = 0;
 	/** Seconds since the feet came down from a move (the eyes dip and come up again). */
 	private landed = Infinity;
+	/** How far a move's look draws the eyes, ramped so a move's start or end never snaps them. */
+	private readonly drawn = new Ramp();
+	/** What the last move looked at, kept while its weight ramps back out. */
+	private looked: Vec3Tuple | undefined;
+	/** How far a move has lifted the eyes, carried through every change of move. */
+	private readonly raised = new Spring(0, 0.2);
+	/** The feet's height last frame, and how fast they rise (a spring: stairs ease in and out). */
+	private height = 0;
+	private readonly climbing = new Spring(0, 0.25);
+	/** How fast the head turned last frame (radians a second), so its turning can only build. */
+	private turned = 0;
 	/** How hard the feet are going now: at a run (on a way of the chase), and the move under way, if any. */
 	rush: { running: boolean; move: MoveKind | undefined } = { running: false, move: undefined };
 	/** How far the head leans into a run's turn now (radians of roll; + to the right). */
@@ -217,7 +244,8 @@ export class Walker {
 						stand: ({ station }) => {
 							this.station = station;
 							if (station === 'carriage') this.riding = 0;
-							if (station === 'falling') this.falling = 0;
+							if (station === 'falling')
+								[this.falling, this.plunged] = [0, undefined];
 							return station === undefined ? undefined : 'standing';
 						}
 					}
@@ -238,7 +266,7 @@ export class Walker {
 							if (station === 'carriage' && this.station !== 'carriage')
 								this.riding = 0;
 							if (station === 'falling' && this.station !== 'falling')
-								this.falling = 0;
+								[this.falling, this.plunged] = [0, undefined];
 							this.station = station;
 							return station === undefined ? 'returning' : undefined;
 						},
@@ -259,11 +287,22 @@ export class Walker {
 							}
 							// off the edge: the eyes go where the fall takes them
 							if (this.station === 'falling') {
-								if (this.falling === 0) this.world.move?.('fall');
 								this.falling += delta;
+								// the body does what the part of the fall asks: runs, climbs, leaps, falls
+								const move = plungeMove(this.falling);
+								if (move !== this.plunged) {
+									this.plunged = move;
+									if (move)
+										this.world.move?.(
+											move,
+											move === 'leap' ? PART.jump : undefined
+										);
+								}
 								this.sent = undefined;
 								this.ground = undefined;
 								this.follow(fallingAt(this.falling), delta);
+								// rocking on the edge
+								this.lean = this.world.reduced() ? 0 : fallingRoll(this.falling);
 								return;
 							}
 							const stand = standOf(this.station!);
@@ -461,10 +500,22 @@ export class Walker {
 				? parkourAt(word, feet.at, Math.max(0, this.stretch))
 				: undefined;
 		this.rush = { running: !!word && moving, move: parkour?.move?.kind };
-		const bob =
-			moving && !reduced && !parkour?.move ? Math.abs(Math.sin(steps * Math.PI)) * BOB : 0;
+		// up or down stairs and rungs: the eyes rise with each tread, easing in, never snapped
+		const rise = (at[1] - this.height) / (delta || 1);
+		this.height = at[1];
+		const vertical = this.climbing.step(delta > 0 ? rise : 0, delta);
+		const treading =
+			moving &&
+			!reduced &&
+			(parkour?.move?.kind === 'climb' || (!parkour?.move && Math.abs(vertical) > 3));
+		const bob = treading
+			? Math.abs(Math.sin((feet.walked / TREAD) * Math.PI)) * TREAD_BOB
+			: moving && !reduced && !parkour?.move
+				? Math.abs(Math.sin(steps * Math.PI)) * BOB
+				: 0;
 		const dip = reduced ? 0 : landingDip(this.landed);
-		const eyes: Vec3Tuple = [at[0], at[1] + over + bob + (parkour?.lift ?? 0) + dip, at[2]];
+		const lift = this.raised.step(reduced ? 0 : (parkour?.lift ?? 0), delta);
+		const eyes: Vec3Tuple = [at[0], at[1] + over + bob + lift + dip, at[2]];
 		// on a run, toward a point a little way on along the way: into a corner before it comes
 		const lead =
 			word && moving && !reduced
@@ -478,11 +529,13 @@ export class Walker {
 		// coming down, the head nods with the knees
 		const ahead: Pose = {
 			position: eyes,
-			target: [eyes[0] + dx * 40, eyes[1] + 1.5 + dip * 6, eyes[2] + dz * 40]
+			target: [eyes[0] + dx * 40, eyes[1] + 1.5 + dip * 6 + this.pitched(), eyes[2] + dz * 40]
 		};
+		if (parkour?.look) this.looked = parkour.look;
+		const drawn = this.drawn.step(parkour?.look ? parkour.weight : 0, delta);
 		const wanted: Pose = moving
-			? parkour?.look && parkour.weight > 0
-				? towards(ahead, parkour.look, parkour.weight)
+			? this.looked && drawn > 0
+				? towards(ahead, this.looked, drawn)
 				: ahead
 			: there(eyes);
 		this.follow(
@@ -514,12 +567,25 @@ export class Walker {
 		}
 	};
 
+	/** Going down stairs the head tips down, up them a little up: from how fast the feet rise. */
+	private pitched = () => Math.max(-6, Math.min(2, this.climbing.value * 0.4));
+
+	/** `to` with the head's turning allowed to build and fade only so fast, never to snap. */
+	private eased = (from: Pose, to: Pose, delta: number): Pose => {
+		if (!(delta > 0)) return to;
+		const [a, b] = [bearing(from), bearing(to)];
+		const rate = limitedTurn(this.turned, turnBetween(a.yaw, b.yaw) / delta, delta);
+		this.turned = rate;
+		return looking(to.position, a.yaw + rate * delta, b.pitch, b.reach);
+	};
+
 	/** The eyes are where the feet put them; only the head comes round, never faster than a head does. */
 	private follow = (wanted: Pose, delta: number, gait: Gait = WADE) => {
 		const from = this.glide ?? wanted;
 		const moved = sub3(wanted.position, from.position);
 		const carried: Pose = { position: wanted.position, target: add3(from.target, moved) };
-		this.glide = stride(carried, wanted, delta, gait);
+		const strode = stride(carried, wanted, delta, gait);
+		this.glide = this.eased(carried, strode, delta);
 		// on a run, the head leans into the turn (yaw falling: turning right, a lean to the right)
 		const turning =
 			delta > 0 ? turnBetween(bearing(from).yaw, bearing(this.glide).yaw) / delta : 0;

@@ -11,6 +11,7 @@ import { Group } from '../group';
 import { ledgerMembers } from '../directory';
 import { SHARDS, SLOTS } from '../partition';
 import type { Actor, Context } from '../world';
+import type { InstanceReport } from './fleet';
 import { Orchestrator, type OrchEntry } from './orchestrator';
 import { SlotMap, type MapEntry } from './rebalance';
 
@@ -36,6 +37,7 @@ export class Control implements Actor<Message> {
 	private since = 0;
 	private wasLeading = false;
 	private lastPlan = 0;
+	private readonly noted = new Set<string>();
 
 	constructor(
 		readonly self: string,
@@ -70,6 +72,7 @@ export class Control implements Actor<Message> {
 		this.ctx = ctx;
 		this.leases.clear();
 		this.pending.clear();
+		this.noted.clear();
 		this.orchestrator.reset();
 		this.slots.reset();
 		this.wasLeading = false;
@@ -79,7 +82,7 @@ export class Control implements Actor<Message> {
 	receive = (ctx: Context<Message>, from: string, message: Message) => {
 		this.ctx = ctx;
 		if (this.group.receive(ctx, from, message)) return;
-		if (message.type === 'beat') return this.beat(ctx, from, message.node);
+		if (message.type === 'beat') return this.beat(ctx, from, message.node, message.instances);
 		if (message.type === 'job-done') return this.finished(ctx, message);
 		if (message.type === 'moved') return this.landed(ctx, message);
 		if (message.type !== 'lease?') return;
@@ -145,10 +148,20 @@ export class Control implements Actor<Message> {
 
 	// ── the orchestrator and the rebalancer ──────────────────────────────────
 
-	private beat = (ctx: Context<Message>, from: string, node: string) => {
-		this.orchestrator.heard(node, ctx.now);
+	private beat = (
+		ctx: Context<Message>,
+		from: string,
+		node: string,
+		instances: InstanceReport[] | undefined
+	) => {
+		this.orchestrator.heard(node, ctx.now, instances);
 		if (!this.group.leadingNow(ctx.now)) return;
-		ctx.send(from, { type: 'orders', leader: this.self, ...this.orchestrator.ordersFor(node) });
+		ctx.send(from, {
+			type: 'orders',
+			leader: this.self,
+			revision: this.group.node.commitIndex,
+			...this.orchestrator.ordersFor(node)
+		});
 	};
 
 	private finished = (ctx: Context<Message>, m: Extract<Message, { type: 'job-done' }>) => {
@@ -182,7 +195,15 @@ export class Control implements Actor<Message> {
 	};
 
 	private plan = (ctx: Context<Message>) => {
-		for (const p of this.orchestrator.plan(ctx.now, this.since))
+		for (const p of this.orchestrator.plan(ctx.now, this.since, {
+			random: ctx.random,
+			load: this.env.load,
+			note: (key, kind, text) => {
+				if (this.noted.has(key)) return;
+				this.noted.add(key);
+				ctx.log(kind, text);
+			}
+		}))
 			this.group.propose(ctx, p.id, p.data);
 		const { move } = this.slots;
 		if (move) {
@@ -211,16 +232,47 @@ export class Control implements Actor<Message> {
 	// ── what an operator can ask (served by the leader) ──────────────────────
 
 	/** Take a stateless machine out of service, or put it back. */
-	cordon = (ctx: Context<Message>, id: string, on: boolean): Said => {
+	cordon = (ctx: Context<Message>, id: string, on: boolean, drain = false): Said => {
 		if (!this.group.leadingNow(ctx.now))
 			return { ok: false, said: 'the control plane has no leader' };
 		const why = on ? this.orchestrator.mayCordon(id) : undefined;
 		if (why) return { ok: false, said: why };
-		this.group.propose(ctx, `cd:${id}:${on}:${ctx.now}`, { t: 'cordon', id, on });
+		this.group.propose(ctx, `cd:${id}:${on}:${ctx.now}`, { t: 'cordon', id, on, drain });
 		return {
 			ok: true,
-			said: on ? `${id} is being taken out of service` : `${id} is being put back`
+			said: on
+				? drain
+					? `${id} is being drained`
+					: `${id} is being taken out of service`
+				: `${id} is being put back`
 		};
+	};
+
+	/** Roll an app out to another version (or back to the last). */
+	release = (ctx: Context<Message>, app: string, version: string): Said => {
+		if (!this.group.leadingNow(ctx.now))
+			return { ok: false, said: 'the control plane has no leader' };
+		const held = this.orchestrator.fleet.apps.get(app);
+		if (!held) return { ok: false, said: `no app called '${app}'` };
+		if (held.version === version) return { ok: false, said: `${app} is already at ${version}` };
+		this.group.propose(ctx, `dp:${app}:${version}:${ctx.now}`, {
+			t: 'app-deploy',
+			app,
+			version
+		});
+		ctx.log('rollout', `rolling out ${app} ${version}`);
+		return { ok: true, said: `rolling out ${app} ${version}` };
+	};
+
+	/** Set how many of an app should run. */
+	scale = (ctx: Context<Message>, app: string, replicas: number): Said => {
+		if (!this.group.leadingNow(ctx.now))
+			return { ok: false, said: 'the control plane has no leader' };
+		if (!this.orchestrator.fleet.apps.has(app))
+			return { ok: false, said: `no app called '${app}'` };
+		const n = Math.max(0, Math.min(16, Math.round(replicas)));
+		this.group.propose(ctx, `sc:${app}:${n}:${ctx.now}`, { t: 'app-scale', app, replicas: n });
+		return { ok: true, said: `${app} is being scaled to ${n}` };
 	};
 
 	/** Move one slot to another shard. */

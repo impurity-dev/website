@@ -54,7 +54,7 @@ export const BORE = { half: 6.75, low: RAIL.y - 1.5, high: RAIL.y + 16.5 } as co
  * (the owner, 2026-12-07: coming in from very far, the city built in the distance), through a
  * small town (`approach.ts`), into the tunnel at `tunnel`.
  */
-export const LINE = { tunnel: 105, start: 2400, behind: 110 } as const;
+export const LINE = { tunnel: 150, start: 2400, behind: 110 } as const;
 
 import {
 	COARSE,

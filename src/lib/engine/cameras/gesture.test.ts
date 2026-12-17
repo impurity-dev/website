@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bearing } from './head';
-import { Gesturer, GESTURES, LASTS, moved, REDUCED, sample } from './gesture';
+import { FRAMED, Gesturer, GESTURES, LASTS, moved, REDUCED, sample } from './gesture';
 import type { Pose } from './director';
 
 const AHEAD: Pose = { position: [0, 8, 0], target: [10, 8, 0] };
@@ -122,5 +122,22 @@ describe('the head’s posture machine', () => {
 			g.clear();
 			expect(g.machine.state, name).toBe('still');
 		}
+	});
+});
+
+describe('the framed moments', () => {
+	it('are each their own, and are not made at all under less motion', () => {
+		for (const name of FRAMED) {
+			const g = new Gesturer();
+			g.start(name);
+			expect(size(run(g, LASTS[name] / 2, true)), name).toBe(0);
+			const h = new Gesturer();
+			h.start(name);
+			expect(size(run(h, LASTS[name] / 2)), name).toBeGreaterThan(0.05);
+		}
+		expect(sample('rise', LASTS.rise / 2).pitch).toBeGreaterThan(0.1);
+		expect(sample('dive', LASTS.dive / 2).pitch).toBeLessThan(-0.1);
+		expect(sample('stare', LASTS.stare / 2).yaw).toBeGreaterThan(0.1);
+		expect(sample('tower', LASTS.tower / 2).pitch).toBeGreaterThan(0.2);
 	});
 });

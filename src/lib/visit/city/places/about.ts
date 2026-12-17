@@ -3,6 +3,7 @@
  * above it, and wired down from it a memory for every record in `/about`, each shaped
  * after what it holds.
  */
+import { made } from './material';
 import type { SceneContext } from '@babylonjs/lite';
 import { childPath, lookup, type FsDir, sectionPath } from '#lib/content/fs';
 import type { Rgb } from '#lib/content/locations';
@@ -10,7 +11,7 @@ import type { ShaderManager } from '#lib/engine/shaders/manager';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { sdSmoothUnion, voxelize } from '#lib/engine/scene/sdf';
 import { ball, box, ring, strut } from './blocks';
-import { PlaceRealm, type PlaceLayout, type Prop } from './place-realm';
+import { PlaceRealm, type PlaceLayout, type Prop, type PlaceOptions } from './place-realm';
 import type { RealmTheme } from '#lib/engine/scene/realm';
 import { arcSlots } from './slots';
 import { figureVoxels } from '#lib/engine/voxels/figure';
@@ -244,9 +245,12 @@ export const aboutLayout = (random: Random = Math.random): PlaceLayout => {
 			at: [x, base + 5, z],
 			top: base + 11.5,
 			voxels: [
-				...box([x, base - 1.2, z], [7, 2, 7], 0.9, { c: TISSUE }),
-				...ring([x, base + 0.7, z], 3.6, 'xz', 0.35, glow(0.45)),
-				...shape([x, base + 0.8, z], lines)
+				// the plinth is built, what stands on it grew
+				...made('real', box([x, base - 1.2, z], [7, 2, 7], 0.9, { c: TISSUE })),
+				...made('grown', [
+					...ring([x, base + 0.7, z], 3.6, 'xz', 0.35, glow(0.45)),
+					...shape([x, base + 0.8, z], lines)
+				])
 			]
 		};
 	});
@@ -254,7 +258,7 @@ export const aboutLayout = (random: Random = Math.random): PlaceLayout => {
 		root: ROOT,
 		// its memories are the finest things in any place: more cells to a unit than elsewhere
 		scale: 3.5,
-		scenery: aboutScenery(props, random),
+		scenery: made('grown', aboutScenery(props, random)),
 		props,
 		overview: { position: [-50, 20, 0], target: [14, 8, 0] }
 	};
@@ -263,11 +267,13 @@ export const aboutLayout = (random: Random = Math.random): PlaceLayout => {
 export const createAboutRealm = (
 	scene: SceneContext,
 	shaders: ShaderManager,
-	random: Random = Math.random
+	random: Random = Math.random,
+	onFight?: PlaceOptions['onFight']
 ) => {
 	const layout = aboutLayout(random);
 	return new PlaceRealm({
 		...layout,
+		onFight,
 		scene,
 		shaders,
 		theme: ABOUT_THEME,

@@ -2,7 +2,7 @@
  * The soundtrack: the one song (`theme.ts`), arranged for each mood of the visit. Pure: a
  * step in, what sounds on it out.
  *
- *   groove  the break-in: dark synthwave that builds and drops; held while you are scanned
+ *   groove  the break-in: drum and bass, a hacking track; builds and drops, held while you are scanned
  *   warp    the dive: the groove fading under the rush
  *   calm    the train and the street: the tune in A major on bells, over a light steady beat
  *   falter  something notices: the same beat turned minor, building bar by bar
@@ -13,10 +13,12 @@
  */
 
 import { trackEvents } from './jukebox';
+import { morseUnits } from './morse';
 import { barIn, themeAt, type Mode } from './theme';
 
 /** What the soundtrack is doing. */
-export type Scene = 'groove' | 'warp' | 'calm' | 'falter' | 'chase' | 'eerie' | 'horror' | 'arcade';
+export type Arrangement =
+	'groove' | 'warp' | 'calm' | 'falter' | 'chase' | 'eerie' | 'horror' | 'arcade';
 
 export const TEMPO = 100;
 /** Seconds a sixteenth note lasts. */
@@ -24,12 +26,13 @@ export const STEP = 60 / TEMPO / 4;
 export const STEPS_PER_BAR = 16;
 
 /**
- * Beats a minute in each scene. One pace from the break-in to the turn, so they join without a
- * seam; the chase faster; the horror slow. The jukebox keeps `TEMPO` and its tracks' own.
+ * Beats a minute in each arrangement. The break-in is drum and bass (owner, 2026-12-10); the train
+ * to the turn keep one pace, so they join without a seam; the chase faster; the horror slow. The
+ * jukebox keeps `TEMPO` and its tracks' own.
  */
-export const TEMPOS: Record<Scene, number> = {
-	groove: 118,
-	warp: 118,
+export const TEMPOS: Record<Arrangement, number> = {
+	groove: 174,
+	warp: 174,
 	calm: 118,
 	falter: 118,
 	chase: 136,
@@ -37,11 +40,11 @@ export const TEMPOS: Record<Scene, number> = {
 	horror: 72,
 	arcade: TEMPO
 };
-/** Seconds a sixteenth lasts in `scene`. */
-export const stepSeconds = (scene: Scene) => 60 / TEMPOS[scene] / 4;
+/** Seconds a sixteenth lasts in `arrangement`. */
+export const stepSeconds = (arrangement: Arrangement) => 60 / TEMPOS[arrangement] / 4;
 
-/** How bad each scene is: going up is announced, and lands with a hit. */
-export const DREAD: Record<Scene, number> = {
+/** How bad each arrangement is: going up is announced, and lands with a hit. */
+export const DREAD: Record<Arrangement, number> = {
 	groove: 0,
 	warp: 0,
 	arcade: 0,
@@ -75,7 +78,15 @@ export type GrooveEvent =
 	/** A climb lasting `steps` sixteenths, into whatever comes next. */
 	| { kind: 'riser'; steps: number }
 	| { kind: 'hat'; open: boolean; level: number }
-	| { kind: 'bass'; note: number; accent: boolean; steps?: number; chip?: boolean }
+	/** `reese`: two detuned saws through a low-pass instead of the square, 0..1 how gritty. */
+	| {
+			kind: 'bass';
+			note: number;
+			accent: boolean;
+			steps?: number;
+			chip?: boolean;
+			reese?: number;
+	  }
 	| { kind: 'arp'; note: number; level?: number; bright?: number }
 	/** The tune itself. */
 	| { kind: 'lead'; voice: Voice; note: number; steps: number; octave?: boolean }
@@ -114,12 +125,20 @@ export const sectionOf = (bar: number): { section: Section; into: number } => {
 
 /** What the player is doing that the music answers. */
 export type BandState = {
-	/** The break-in's identity scan is running: the music holds its breath. */
+	/** The break-in's identity scan is running: the music is a machine booting, soft. */
 	scanning?: boolean;
 	/** How hard the chase drives, 0 (its first legs) to 1 (its last). */
 	drive?: number;
 	/** In the air off the roof onto the falling train: the music drops out. */
 	hush?: boolean;
+	/** The visitor's alias, which the break-in's open hats tap in Morse. */
+	alias?: string;
+};
+
+/** The words the break-in's hats tap for `alias` (letters and digits only), if any. */
+export const hackMorse = (alias: string | undefined) => {
+	const words = alias?.replace(/[^a-z0-9]+/gi, ' ').trim();
+	return words ? morseUnits(words) : undefined;
 };
 
 /**
@@ -152,15 +171,13 @@ const lead = (voice: Voice, mode: Mode, step: number, stretch: number, base?: nu
 	return note ? [{ kind: 'lead', voice, ...note } as const] : [];
 };
 
-/** The scan: a pulse like a heart, a thin arpeggio, and something climbing. */
+/** The scan: a machine coming up. A low hum of pad, a soft pulse, a thin arpeggio; no climb, no heart. */
 const scanEvents = (step: number): GrooveEvent[] => {
 	const { at, root, chord, tones } = place(step, 'minor', 1);
 	const events: GrooveEvent[] = [];
-	if (at === 0 || at === 3) events.push({ kind: 'kick' });
-	if (at % 2 === 0) events.push({ kind: 'bass', note: root, accent: at % 8 === 0 });
-	if (at % 4 === 2) events.push({ kind: 'arp', note: tones[ARP[at / 2]] + 12, level: 0.5 });
-	if (at === 0) events.push({ kind: 'pad', notes: chord, bright: 0.6 });
-	if (step % (STEPS_PER_BAR * 2) === 0) events.push({ kind: 'riser', steps: STEPS_PER_BAR * 2 });
+	if (at % 8 === 0) events.push({ kind: 'bass', note: root, accent: false });
+	if (at % 4 === 2) events.push({ kind: 'arp', note: tones[ARP[at / 2]] + 12, level: 0.35 });
+	if (at === 0) events.push({ kind: 'pad', notes: chord, bright: 0.45 });
 	return events;
 };
 
@@ -192,42 +209,79 @@ const fillEvents = (at: number): GrooveEvent[] => {
 	return at >= 12 ? [{ kind: 'tom', note: 52 - (at - 12) * 3 }] : [];
 };
 
-/** The break-in: dark synthwave that builds and drops (`BREAKIN`). */
-const grooveEvents = (step: number): GrooveEvent[] => {
+/** The two-step: kick on the first and the third of the bar's beats, snare on its second and fourth. */
+export const TWO_STEP = { kicks: [0, 10], snares: [4, 12], ghosts: [7, 15] } as const;
+
+/**
+ * The break-in: drum and bass, a hacking track (`BREAKIN`). The intro eases in on a sub and a
+ * soft hat, the build brings the two-step and a climb, the drop is the full groove (a rolling
+ * reese bass, a ghost snare, the tune), the peak adds grit and the arpeggio, and the open hats
+ * tap the visitor's alias in Morse.
+ */
+const grooveEvents = (step: number, alias?: string): GrooveEvent[] => {
 	const { at, root, chord, tones } = place(step, 'minor', 1);
 	const { section, into } = sectionOf(Math.floor(step / STEPS_PER_BAR));
 	const full = section === 'drop' || section === 'peak';
 	const events: GrooveEvent[] = [];
 	const bright = section === 'intro' ? 0.35 + into * 0.15 : section === 'rest' ? 0.6 : 1;
 	if (at === 0) events.push({ kind: 'pad', notes: [...chord, chord[0] + 12], bright });
+	const kick = (TWO_STEP.kicks as readonly number[]).includes(at);
+	const snare = (TWO_STEP.snares as readonly number[]).includes(at);
 
 	if (section === 'intro') {
-		if (step === 0) events.push({ kind: 'impact' });
-		if (into >= 2 && at % 8 === 0) events.push({ kind: 'kick' });
-		if (at % 2 === 0) {
-			events.push({ kind: 'bass', note: root, accent: at % 4 === 0 });
-			events.push({ kind: 'arp', note: tones[ARP[at / 2]], level: 0.7, bright });
-		}
+		// no hit to open: the machine has just come on (the `boot` sound), and the music eases in
+		if (at === 0) events.push({ kind: 'bass', note: root, accent: false, steps: 14 });
+		if (into >= 2 && at === 0) events.push({ kind: 'kick' });
+		if (at % 2 === 0 && (into >= 1 || at % 4 === 0))
+			events.push({ kind: 'hat', open: false, level: at % 4 === 2 ? 0.45 : 0.25 });
+		if (at % 4 === 2 && into >= 2)
+			events.push({ kind: 'arp', note: tones[ARP[at / 2]] + 12, level: 0.4, bright });
 	} else if (section === 'build') {
 		const last = into === BREAKIN.build - 1;
-		if (at % 4 === 0 && !(last && at >= 8)) events.push({ kind: 'kick' });
-		if (into >= 2 && !last && (at === 4 || at === 12)) events.push({ kind: 'snare' });
+		if (kick && into >= 1 && !(last && at >= 8)) events.push({ kind: 'kick' });
+		if (snare && into >= 2 && !last) events.push({ kind: 'snare' });
 		if (into >= 2 || at % 2 === 0)
-			events.push({ kind: 'hat', open: false, level: at % 4 === 2 ? 0.8 : 0.4 });
-		// the bass starts to roll half way
-		if (into >= 2 || at % 2 === 0)
-			events.push({ kind: 'bass', note: root, accent: at % 4 === 0 });
-		if (at % 2 === 0)
+			events.push({ kind: 'hat', open: false, level: at % 4 === 2 ? 0.7 : 0.35 });
+		if (at === 0 || (into >= 2 && at === 10))
+			events.push({ kind: 'bass', note: root, accent: true, steps: at === 0 ? 9 : 4 });
+		if (at % 2 === 0 && into >= 1)
 			events.push({ kind: 'arp', note: tones[ARP[at / 2]], bright: 0.5 + into / 6 });
 		if (last) events.push(...fillEvents(at));
 	} else if (full) {
+		const peak = section === 'peak';
 		if (into === 0 && at === 0)
-			events.push(section === 'drop' ? { kind: 'impact' } : { kind: 'crash' });
-		events.push(...dropEvents(step, 'minor', section === 'peak'));
+			events.push(peak ? { kind: 'crash' } : { kind: 'impact' }, { kind: 'kick' });
+		else if (kick) events.push({ kind: 'kick' });
+		if (snare) events.push({ kind: 'snare' }, ...(peak ? [{ kind: 'clap' } as const] : []));
+		if ((TWO_STEP.ghosts as readonly number[]).includes(at))
+			events.push({ kind: 'snare', level: 0.22 });
+		// every sixteenth, the open ones tapping the alias where there is one
+		const morse = hackMorse(alias);
+		const heard =
+			(section === 'peak' ? BREAKIN.drop / 2 : 0) * STEPS_PER_BAR + into * STEPS_PER_BAR + at;
+		const open =
+			morse && heard < morse.length + STEPS_PER_BAR
+				? (morse[heard] ?? false)
+				: at === 6 || at === 14;
+		events.push({ kind: 'hat', open, level: open ? 0.8 : at % 2 ? 0.3 : 0.5 });
+		// the reese rolls with the kicks: long on the downbeat, short on the second, a flick up at the end
+		const grit = peak ? 1 : 0.5;
+		if (at === 0)
+			events.push({ kind: 'bass', note: root, accent: true, steps: 9, reese: grit });
+		if (at === 10)
+			events.push({ kind: 'bass', note: root, accent: false, steps: 4, reese: grit });
+		if (at === 14)
+			events.push({ kind: 'bass', note: root + 12, accent: true, steps: 2, reese: grit });
+		if (peak)
+			events.push({ kind: 'arp', note: tones[ARP_RUN[at]] + 12, level: at % 4 ? 0.45 : 0.7 });
+		else if (at % 2 === 0) events.push({ kind: 'arp', note: tones[ARP[at / 2]], level: 0.7 });
+		for (const event of lead('saw', 'minor', step, 1))
+			events.push(peak ? { ...event, octave: true } : event);
 	} else {
-		// the breakdown: the tune alone over the chords, then the climb back
+		// the breakdown: the tune alone over the sub, a hat ticking, then the climb back
 		if (at === 0) events.push({ kind: 'bass', note: root, accent: true, steps: 14 });
 		if (at % 4 === 0) events.push({ kind: 'arp', note: tones[ARP[at / 2]] + 12, level: 0.5 });
+		if (at % 4 === 2) events.push({ kind: 'hat', open: false, level: 0.3 });
 		events.push(...lead('saw', 'minor', step, 1));
 		if (into === BREAKIN.rest - 1 && at === 0)
 			events.push({ kind: 'riser', steps: STEPS_PER_BAR });
@@ -336,16 +390,16 @@ const horrorEvents = (step: number): GrooveEvent[] => {
 };
 
 /**
- * What sounds on sixteenth `step` of the piece (counting from its start), in `scene`; in the
+ * What sounds on sixteenth `step` of the piece (counting from its start), in `arrangement`; in the
  * arcade, on jukebox track `track` (`jukebox.ts`).
  */
 export const stepEvents = (
 	step: number,
-	scene: Scene,
+	arrangement: Arrangement,
 	track = 1,
 	state: BandState = {}
 ): GrooveEvent[] => {
-	switch (scene) {
+	switch (arrangement) {
 		case 'arcade':
 			return trackEvents(step, track);
 		case 'calm':
@@ -360,14 +414,14 @@ export const stepEvents = (
 			return horrorEvents(step);
 		// the dive: the groove plays on while it fades
 		case 'groove':
-			return state.scanning ? scanEvents(step) : grooveEvents(step);
+			return state.scanning ? scanEvents(step) : grooveEvents(step, state.alias);
 		case 'warp':
-			return grooveEvents(step);
+			return grooveEvents(step, state.alias);
 	}
 };
 
-/** Whether the score's stray sounds (bells, swells, whispers, thunder) may play in a scene. */
-export const STRAYS: Record<Scene, boolean> = {
+/** Whether the score's stray sounds (bells, swells, whispers, thunder) may play in a arrangement. */
+export const STRAYS: Record<Arrangement, boolean> = {
 	groove: false,
 	warp: false,
 	calm: false,
@@ -378,9 +432,9 @@ export const STRAYS: Record<Scene, boolean> = {
 	arcade: false
 };
 
-/** What a scene does to the levels: the groove's, the eerie score's, and how open the sound is. */
-export const SCENE_LEVELS: Record<
-	Scene,
+/** What a arrangement does to the levels: the groove's, the eerie score's, and how open the sound is. */
+export const ARRANGEMENT_LEVELS: Record<
+	Arrangement,
 	{ groove: number; score: number; ambience: number; brightness: number }
 > = {
 	// nothing of the eerie score or the city's rain and wind while you are breaking in
@@ -393,5 +447,5 @@ export const SCENE_LEVELS: Record<
 	eerie: { groove: 0.6, score: 0.35, ambience: 0.35, brightness: 0.5 },
 	horror: { groove: 0.65, score: 0.55, ambience: 0.7, brightness: 0.75 },
 	// indoors: the jukebox, warm and close, and the rain only through the glass
-	arcade: { groove: 0.65, score: 0, ambience: 0.15, brightness: 0.85 }
+	arcade: { groove: 0.8, score: 0, ambience: 0.15, brightness: 0.85 }
 };

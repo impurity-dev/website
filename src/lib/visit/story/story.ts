@@ -32,7 +32,7 @@ import {
 	WRECK_WAY,
 	type Prize
 } from '#lib/visit/street';
-import { Fight, type FightKind, type FightSpec, type FightState } from './fight';
+import { Fight, SLIDERS, type FightKind, type FightSpec, type FightState } from './fight';
 import { BEATS, HURRIED, TIPS, TUTORIAL } from './script';
 import type { Beat, BeatId, Counter, Place, Speaker, TipId } from './script';
 
@@ -123,6 +123,8 @@ export type StoryFact =
 	  }
 	/** How fast the world runs against the clock on the wall (1: as it does). */
 	| { type: 'paced'; rate: number }
+	/** A quick-time event opens: what is coming (`wave`, `drones`, `beam`: drawn by the world), and for how long. */
+	| { type: 'threatened'; attack: string; seconds: number }
 	/** The turned, as processes: those there are now (none: there are none). */
 	| { type: 'husks'; list: readonly Husk[] };
 
@@ -242,6 +244,8 @@ const BLOCKED = [
 const HUSKED: readonly string[] = ['turned', ...LEGS.map((l) => l.id), 'cliff'];
 /** Seconds each of the pack put down buys; and the least left, once there are none behind you. */
 const BOUGHT = 4;
+/** Seconds (the world's) between one of the car's sliders going down and the next coming. */
+const SLIDER_GAP = 1.4;
 const REPRIEVE = 3;
 
 /** The Watcher, on the first bare `kill` it lets through. */
@@ -253,8 +257,12 @@ const COMES: Readonly<Record<FightKind, string>> = {
 	pounce: 'pounce',
 	strike: 'rush',
 	swarm: 'swarm',
-	block: 'block'
+	block: 'block',
+	slide: 'slide'
 };
+
+/** Seconds after the roof's drop begins that the one sliding in the car comes. */
+const SLIDE_AFTER = 0.4;
 
 /** How fast the world runs with one standing in your way: all but stopped. */
 export const BLOCK_PACE = 0.04;
@@ -290,11 +298,18 @@ const FIGHT_LINES: Readonly<
 		spared: 'you throw the snow globe. it stoops to look, and you go round it.',
 		struck: 'you run into it. it holds on, and something in you tears loose getting free.',
 		error: 'it would not let you by.'
+	},
+	slide: {
+		killed: 'the last shot takes it. it comes apart, and the car keeps sliding.',
+		evaded: 'you are up the aisle and gone before it can come back.',
+		spared: 'you throw the snow globe. it stops sliding to look into it.',
+		struck: 'it slides in on you, all of it, and the car shudders and goes red.',
+		error: 'it had you in the car.'
 	}
 };
 
-/** The legs of the chase that begin with a look back. */
-const LOOKS_BACK: readonly string[] = ['chase1', 'chase2'];
+/** The legs of the chase that begin with a look back (not the first: the eyes stay ahead). */
+const LOOKS_BACK: readonly string[] = ['chase2'];
 
 const IDLE: StorySnapshot = {
 	beat: undefined,
@@ -359,6 +374,11 @@ export class Story {
 	private fights: Fight[] = [];
 	/** On a run with one to stand in the way: it appears once the run has this long left. */
 	private blocking: number | undefined;
+	/** On the wrecked car's way: the one that follows slides in once the run has this long left (its roof has given way). */
+	private sliding: number | undefined;
+	/** How many of the car's sliders are down, and how long until the next comes (none: not coming). */
+	private slain = 0;
+	private nextSlider: number | undefined;
 	/** The snow globe has been thrown (it spares you one strike). */
 	private thrown = false;
 	/** A bare `kill` has been let through once (the Watcher noticed; after it, `sudo` only). */
@@ -690,6 +710,9 @@ export class Story {
 		this.running = undefined;
 		this.lured = undefined;
 		this.blocking = undefined;
+		this.sliding = undefined;
+		this.slain = 0;
+		this.nextSlider = undefined;
 		this.struck = false;
 		this.quickOpen = undefined;
 		this.quickDone.clear();
@@ -720,7 +743,7 @@ export class Story {
 		if (beat.aside) this.emit({ type: 'said', lines: [...beat.aside], show: true });
 		if (beat.gesture) this.emit({ type: 'acted', gesture: beat.gesture });
 		// a leg of the chase offers its ways now, unless it waits for something first (the wreck)
-		if (beat.ways && !legOf(id)?.waits) this.offer(beat);
+		if (beat.ways && !legOf(id)?.waits && !beat.fights?.length) this.offer(beat);
 		this.set({ arcade: this.pocket() });
 	};
 
@@ -949,17 +972,32 @@ export class Story {
 	 * you: they take hold of you, signal is lost, and you are thrown on down the first way.
 	 */
 	private chase = (beat: Beat, next: Step, dt: number): Step | void => {
-		for (const fight of this.fights) fight.send({ type: 'tick', dt: dt * this.rate, wall: dt });
+		// one at a time: a fight waits its turn until the one before it is over (no overlaps)
+		let engaged = false;
+		for (const fight of this.fights) {
+			if (!engaged) fight.send({ type: 'tick', dt: dt * this.rate, wall: dt });
+			engaged ||= fight.machine.is('waiting', 'coming', 'open');
+		}
+		// the city does not close in while there is something to do about it
+		if (this.running === undefined && engaged)
+			this.elapsed = Math.max(0, this.elapsed - Math.min(MAX_STEP, dt));
 		this.windowed();
+		if (this.nextSlider !== undefined && (this.nextSlider -= dt * this.rate) <= 0)
+			this.slide(beat);
 		if (this.running !== undefined) {
-			// the run is on the world's clock, which may be slowed
-			this.running -= dt * this.rate;
+			// the run is on the world's clock, which may be slowed; the car does not let you off
+			// until all three that come up its aisle are down
+			const held =
+				this.nextSlider !== undefined ||
+				this.fights.some((f) => f.live && f.spec.kind === 'slide');
+			if (!held || this.running > 0.3) this.running -= dt * this.rate;
 			// a lure lets you set off, and takes you as you go over (down off the fence, say)
 			if (this.lured !== undefined && (this.lured -= dt * this.rate) <= 0) {
 				this.lured = undefined;
 				if (!this.struck) this.strike(true);
 			}
 			if (this.blocking !== undefined && this.running <= this.blocking) this.block(beat);
+			if (this.sliding !== undefined && this.running <= this.sliding) this.slide(beat);
 			return this.running <= 0 ? next : undefined;
 		}
 		const leg = legOf(beat.id)!;
@@ -970,6 +1008,8 @@ export class Story {
 			this.elapsed = Math.min(this.elapsed, waits + LEG_SECONDS - REPRIEVE);
 		// what it waited for has happened: now its ways
 		if (waits && !this.state.choices && !this.struck) this.offer(beat);
+		// a leg with fights offers its ways once they are done with
+		if (!waits && !this.state.choices && !this.struck && !engaged) this.offer(beat);
 		if (!this.clocked || this.elapsed < waits + LEG_SECONDS) return;
 		// they catch you: signal lost; a moment later you are thrown on
 		if (!this.struck) this.strike();
@@ -1026,6 +1066,7 @@ export class Story {
 		if (this.quickOpen === undefined) {
 			this.quickOpen = i;
 			this.emit({ type: 'said', lines: [quick.coming], show: true });
+			this.emit({ type: 'threatened', attack: quick.attack, seconds: quick.seconds });
 			this.set({ command: quick.word });
 		}
 		const left = quick.at + quick.seconds - this.elapsed;
@@ -1061,8 +1102,27 @@ export class Story {
 	/** One of them is in your way: a fight of its own, begun where the run has got to. */
 	private block = (beat: Beat) => {
 		this.blocking = undefined;
+		this.sliding = undefined;
 		this.fights.push(
 			this.fight({ kind: 'block', at: 0, coming: beat.block!, slow: BLOCK_PACE }, beat.id)
+		);
+	};
+
+	/** The one that landed on the wrecked car's roof comes after you down its aisle: a fight of its own. */
+	private slide = (beat: Beat) => {
+		this.sliding = undefined;
+		this.nextSlider = undefined;
+		this.fights.push(
+			this.fight(
+				{
+					kind: 'slide',
+					at: 0,
+					coming: this.slain
+						? 'another is coming up the aisle, sliding in on you.'
+						: 'the one that landed on the roof came through with it. it is sliding up the aisle at you, and back.'
+				},
+				beat.id
+			)
 		);
 	};
 
@@ -1106,7 +1166,11 @@ export class Story {
 			// all of them: a look back at what is coming
 			if (kind === 'swarm')
 				this.emit({ type: 'acted', deed: { verb: 'glance', thing: 'pack' } });
-			this.set({ command: fight.word });
+			// it is on you: the one thing to do is put it down (the ways come back when it is over)
+			this.set({
+				command: fight.word,
+				choices: kind === 'block' || kind === 'slide' ? this.state.choices : undefined
+			});
 			return this.paceFights();
 		}
 		if (to === 'open') return;
@@ -1134,6 +1198,9 @@ export class Story {
 			this.say([lines.evaded]);
 		}
 		if (to === 'killed') this.say([lines.killed]);
+		// the car sends three, one after another
+		if (to === 'killed' && kind === 'slide' && ++this.slain < SLIDERS)
+			this.nextSlider = SLIDER_GAP;
 	};
 
 	/**
@@ -1240,6 +1307,15 @@ export class Story {
 				target === HUSKS.name
 					? this.husks.list().find((h) => h.state === 'running')?.pid
 					: +target;
+			// one sliding in the car is shot only in reach (one shot puts it down)
+			const sliding = this.fights.find(
+				(f) => f.spec.kind === 'slide' && f.live && f.fighter?.pid === pid
+			);
+			const shot = sliding?.shoot();
+			if (shot === 'miss')
+				return this.say([
+					'the shot goes wide: it is out of reach. wait for it to slide in.'
+				]);
 			const slot = pid === undefined ? undefined : this.husks.kill(pid);
 			if (slot === undefined)
 				return this.say([], `kill: ${target}: no such process (see sudo ps aux)`);
@@ -1295,6 +1371,11 @@ export class Story {
 	/** `cd <way>` in the chase: off down that way, if it is one from here. */
 	private run = (beat: Beat, way: string) => {
 		if (this.running !== undefined) return this.say(['you are already running.']);
+		// one on you: it is that or nothing (running only gets you hit)
+		const on = this.fights.find(
+			(f) => f.live && f.spec.kind !== 'block' && f.spec.kind !== 'slide'
+		);
+		if (on?.word) return this.say([`it is on you. there is no running from it: ${on.word}`]);
 		const ways = this.state.choices?.map((c) => c.slice(3));
 		if (!ways) return this.say(['not yet.']);
 		if (!ways.includes(way))
@@ -1319,6 +1400,9 @@ export class Story {
 		this.running = runSeconds(way);
 		const block = beat.block ? blockOf(way) : undefined;
 		this.blocking = block && this.running - block.comes;
+		// the car's roof gives way (its drop ends): the one that landed on it comes after you
+		const gave = way === WRECK_WAY ? secondsTo(way, 'drop') : undefined;
+		this.sliding = gave === undefined ? undefined : this.running - gave - SLIDE_AFTER;
 		this.set({ choices: undefined, advice: {} });
 		this.pace(way === WRECK_WAY ? PACE.wreck : 1);
 		this.emit({ type: 'stood', place: 'hub', station: `run:${way}` });

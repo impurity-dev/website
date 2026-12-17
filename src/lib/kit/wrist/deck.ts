@@ -34,7 +34,7 @@ export type WristSnapshot = { state: WristState; feed: readonly FeedEntry[] };
 export const KEPT = 40;
 
 export class WristDeck {
-	private readonly machine: Machine<WristState, Input>;
+	readonly machine: Machine<WristState, Input>;
 	private feed: FeedEntry[] = [];
 	private readonly store = writable<WristSnapshot>({ state: 'lowered', feed: [] });
 	readonly subscribe = this.store.subscribe;

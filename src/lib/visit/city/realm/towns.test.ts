@@ -18,7 +18,7 @@ import { TOWER, TOWER_BUILDINGS, TOWER_STAND } from './tower-town';
 import { WEST_BANK, WEST_BUILDINGS, WEST_STAND } from './west-town';
 import { stackCorners, YARD, YARD_BUILDINGS, YARD_STAND } from './yard-town';
 import { wardCells } from './spires';
-import { isTown, TOWNS, townCubes, townPoints } from './towns';
+import { isTown, lanternsOf, TOWNS, townCubes, townPoints } from './towns';
 import { wardGrid } from './ward-kit';
 
 /** Points along a line, a unit or so apart. */
@@ -535,4 +535,12 @@ describe('a bay grows out of its wall', () => {
 			}
 		}
 	);
+});
+
+describe('the lanterns that light the city', () => {
+	it('hang in the wards, each at a point of the world, for the street to be lit by', () => {
+		const lanterns = TOWNS.flatMap(lanternsOf);
+		expect(lanterns.length).toBeGreaterThan(20);
+		for (const at of lanterns) expect(at.every(Number.isFinite)).toBe(true);
+	});
 });

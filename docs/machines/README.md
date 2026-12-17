@@ -9,16 +9,20 @@ Everything with stages runs on one class, `src/lib/core/machine.ts`:
 - a state may hold a child machine: entering starts it, leaving stops it, and events are offered
   to it first;
 - a move or event raised mid-move waits until the move is done;
-- `startAt` begins in a named state without a move; only [the admin map](../features/admin.md)
-  uses it.
+- `startAt` begins in a named state without a move, and `force` moves to any state whatever the
+  allowed moves say; only [the admin map](../features/admin.md) uses them.
 
 | File                                         | Machines                                                                                 |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| [app.md](app.md)                             | app, scenes, world link, mood (with where and jukebox), identity scan                    |
+| [app.md](app.md)                             | app, stages, world link, mood (with where and jukebox), ear, locale, identity scan       |
 | [opening.md](opening.md)                     | break-in, story beats, crew tips, places explored, arcade lessons, puzzle                |
 | [city.md](city.md)                           | hub, chapter, ambush, the eye's sweep, avatar, map                                       |
 | [watcher-and-fight.md](watcher-and-fight.md) | the Watcher's round, challenge and presence; the Blackout                                |
 | [view.md](view.md)                           | camera, stance, 3D world's lifecycle, scan phases, terminal log, wrist, call, expression |
+
+A state's **path** is its ancestors' machine ids and states, pair after pair, joined by `:`
+(`app:world:stages:opening`); `Machine.statePath` and `parsePath` in `core/machine.ts`. A state name
+never holds a `:`.
 
 **Keep these true.** When a state or move changes in code, change its diagram with it.
 `Machine.graph()` gives the allowed moves; the diagrams label each with what causes it.
@@ -30,9 +34,9 @@ part ticked or owned by something else, not a child in the machine sense.
 
 ```mermaid
 flowchart TD
-  app["app"] -->|"in world"| scenes["scenes"]
-  scenes -->|"in opening"| story["story (a state per beat)"]
-  scenes -->|"in blackout"| fight["fight"]
+  app["app"] -->|"in world"| stages["stages"]
+  stages -->|"in opening"| story["story (a state per beat)"]
+  stages -->|"in blackout"| fight["fight"]
   story -->|"in roam"| street["street (a state per spot)"]
   story -->|"in arcade"| floor["arcade floor"]
   floor --> room["arcade room (a state per spot)"]
@@ -63,5 +67,5 @@ flowchart TD
 ```
 
 Outside the machines, on purpose: the boot script's timing, the waves inside the fight (an
-index), the drone and service outage timers, and the two résumé simulations
-([resume-lab](../plan/12-resume-lab.md)).
+index), the drone and service outage timers, and the city engine's own loops (the résumé lab reads
+it: [city-system](../features/city-system.md)).

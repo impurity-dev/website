@@ -131,8 +131,10 @@ const BLOCKING: Partial<Record<(typeof LEGS)[number]['id'], string>> = {
 };
 
 /**
- * The fights of the chase, by leg (drafts, owner to judge at checkpoint 3): seconds into the leg,
- * on the wall's clock, and what is seen as one comes.
+ * The fights of the chase, by leg (drafts, owner to judge at checkpoint 3): seconds after the
+ * leg begins (or the fight before it is over: they come one at a time, owner 2026-12-17), on the
+ * wall's clock, and what is seen as one comes. Each is required: its ways are offered once it is
+ * done with.
  */
 const FIGHTS: Record<(typeof LEGS)[number]['id'], readonly FightSpec[]> = {
 	chase1: [
@@ -157,7 +159,7 @@ const FIGHTS: Record<(typeof LEGS)[number]['id'], readonly FightSpec[]> = {
 			slow: 0.4,
 			coming: 'they come out of the dark between the bins.'
 		},
-		{ kind: 'strike', at: 1.5, slow: 0.4, coming: 'and another, already at your back.' }
+		{ kind: 'strike', at: 0.6, slow: 0.4, coming: 'and another, already at your back.' }
 	],
 	chase4: [
 		{
@@ -169,12 +171,13 @@ const FIGHTS: Record<(typeof LEGS)[number]['id'], readonly FightSpec[]> = {
 	chase5: [
 		{ kind: 'swarm', at: 1.8, coming: 'they pour over the edge of the roof, all of them.' }
 	],
-	chase6: [{ kind: 'pounce', at: 2.2, coming: 'one leaps off the roof after you.' }],
+	// the car's own fight begins once its roof gives way (`story.ts` `slide`)
+	chase6: [],
 	// the last: waiting at the gates, then the platform floods
 	chase7: [
 		{ kind: 'pounce', at: 1.2, slow: 0.4, coming: 'they are waiting for you at the gates.' },
-		{ kind: 'strike', at: 1.6, slow: 0.4, coming: 'one is over the gate beside you.' },
-		{ kind: 'swarm', at: 5, coming: 'the platform floods with them.' }
+		{ kind: 'strike', at: 0.8, slow: 0.4, coming: 'one is over the gate beside you.' },
+		{ kind: 'swarm', at: 2, coming: 'the platform floods with them.' }
 	]
 };
 
@@ -439,11 +442,11 @@ export const BEATS: readonly Beat[] = [
 	{
 		id: 'stir',
 		who: 'butler',
-		text: 'Something moved at the top of the tower. The weather, I expect.',
+		text: 'The beacon on the tower has just come on. A fault in the lamp, I expect.',
 		place: 'hub',
 		station: 'out',
 		look: 'eye',
-		counter: [{ who: 'vesper', at: 2, text: "That isn't the weather. Get out of the street." }],
+		counter: [{ who: 'vesper', at: 2, text: "That isn't a lamp. Get out of the street." }],
 		after: 4,
 		turn: true
 	},
@@ -514,12 +517,12 @@ export const BEATS: readonly Beat[] = [
 			{ who: 'watcher', at: 5, text: "Don't. There is nothing past that shutter but me." }
 		],
 		place: 'hub',
-		look: 'drop',
+		look: 'shutter',
 		sight: 'sweeping',
 		command: 'cd shutter',
 		aside: [
-			'the shutter buckles outward and is gone, and the building behind it goes after it.',
-			'the barrier goes with it. at your feet the street just ends. under it, as wide as the sky was, a mouth: ring inside ring of teeth, chewing, waiting for the rest of you.'
+			'something comes in low out of the red and goes through the shutter. it tears away strip by strip, and behind it there is a long dark alley.',
+			'the alley goes on past where you can see. at the end of it, somewhere, the street stops.'
 		],
 		after: 14,
 		turn: true
@@ -533,7 +536,10 @@ export const BEATS: readonly Beat[] = [
 		station: 'falling',
 		sight: 'sweeping',
 		gesture: 'jolt',
-		aside: ['you go over the edge. below you, it opens wider.'],
+		aside: [
+			'you run. the alley closes round you, and ahead of you the floor lets go a slab at a time.',
+			'you stop at the edge. it rocks under you, and then it is gone. below, as wide as the sky was, a mouth: ring inside ring of teeth, chewing.'
+		],
 		quick: QUICK,
 		counter: [
 			{

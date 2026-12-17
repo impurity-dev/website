@@ -11,6 +11,10 @@
 
 // Each material's colour, lit by a moon from above and the city's glow from below. The numbers
 // are `Material` in `engine/voxels/town.ts` (a test keeps them equal).
+/** Overrun ripples (a cycle a second) and heartbeat (a cycle a second and a fifth): never above 3 Hz. */
+const RIPPLE_HZ: f32 = 1.0;
+const HEART_HZ: f32 = 1.2;
+
 const CONCRETE: f32 = 0.0;
 const STONE: f32 = 1.0;
 const GLASS: f32 = 2.0;
@@ -92,7 +96,7 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     // the hold a bay grows from (owner, 2026-12-13): the city's own wall burning away round it, charred
     // through, embers waking where the char is thin, and a wash of heat running out from the bay.
     // `vAlong` is 0 at the bay and 1 at the edge of the burn
-    if (isMaterial(kind, CINDER)) {
+    if (isMaterial(kind, CINDER) && anger > 0.5) {
         let rim = edgeMask(input.vLocalPos, 0.08);
         let fade = 1.0 - smoothstep(0.55, 1.0, input.vAlong);
         let burning = emberOf(input.vWorldPos, input.vAlong, seed, time, rim) * fade;
@@ -220,7 +224,12 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         base = vec3<f32>(0.06, 0.03, 0.02);
         // the change puts them out one by one: each has its own moment
         let gone = step(0.15 + 0.8 * fract(seed * 37.1), anger);
-        glow = vec3<f32>(1.0, 0.55, 0.25) * 1.8 * (1.0 - gone);
+        // lit from inside: a white-hot filament at the heart of each face, warm paper round it, and
+        // a slow gutter of the flame, each lantern out of step with the rest
+        let heart = 1.0 - smoothstep(0.05, 0.5, length(input.vLocalPos * (1.0 - abs(n))));
+        let gutter = 0.88 + 0.12 * sin(time * 5.0 + seed * 61.0) * sin(time * 2.3 + seed * 17.0);
+        let flame = mix(vec3<f32>(1.0, 0.5, 0.18), vec3<f32>(1.0, 0.9, 0.62), heart);
+        glow = flame * (2.4 + 1.6 * heart) * gutter * (1.0 - gone);
     }
 
     // the train: brushed silver, its doors and stripe the line's green, blue moquette on the
@@ -543,29 +552,34 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     // the build's front: each cube burns bright along its edges as it comes in, then cools
     col += vec3<f32>(0.45, 0.9, 1.0) * input.vBuilt * (0.3 + seam * 2.4);
 
-    // overrun: a glitching cube's edges burn the Watcher's red, torn in bands that stutter
+    // overrun: slow ripples roll through what is overrun, and a heartbeat swells it, in dim flesh
     let glitch = input.vGlitch;
     if (glitch > 0.0) {
-        let band = step(0.6, hash2(vec2<f32>(floor(input.vWorldPos.y * 3.0), floor(time * 14.0) + seed * 9.1)));
-        let torn = mix(vec3<f32>(1.0, 0.06, 0.1), vec3<f32>(0.9, 0.95, 1.0), band * step(0.5, glitch));
-        col = mix(col, torn * (0.35 + seam * 2.6), glitch * (0.35 + 0.5 * band));
+        let wave = 0.5 + 0.5 * sin(6.28318 * (RIPPLE_HZ * time - dot(input.vWorldPos, vec3<f32>(0.11, 0.17, 0.11))) + seed * 6.28318);
+        // two soft beats a cycle, at most `2 * HEART_HZ` a second
+        let phase = fract(time * HEART_HZ);
+        let heart = pow(0.5 + 0.5 * sin(6.28318 * 2.0 * phase - 1.5708), 6.0) * (1.0 - 0.45 * step(0.5, phase));
+        let flesh = vec3<f32>(0.46, 0.05, 0.07);
+        col = mix(col, flesh * (0.3 + 0.5 * wave + 0.7 * heart) * (0.4 + seam * 1.6), glitch * 0.65);
     }
 
+    // under a roof (the arcade, `clear` 0.5 to 1): the air thins as the eyes come in; 0.5 is outside it
+    let roofed = clamp((shaderUniforms.clear - 0.5) * 2.0, 0.0, 1.0);
     // riding through the tunnel: dark, but for the lamps going by the windows, a flash each
     let tunnelLight = shaderUniforms.tunnel;
     if (tunnelLight >= 0.0) {
-        col *= mix(0.18, 1.6, tunnelLight);
+        col *= mix(0.06, 2.0, tunnelLight);
     }
     // mist lying in the low places, thicker the further off, drifting
     if (!inTrain) {
         let drift = noise3(vec3<f32>(input.vWorldPos.xz * 0.025 + vec2<f32>(time * 0.05, time * 0.03), 8.1));
         let mist = exp(-max(input.vWorldPos.y, 0.0) / 10.0) * (1.0 - exp(-abs(input.fFogDistance) * 0.014)) * (0.25 + 0.75 * drift);
-        col = mix(col, scene.vFogColor.rgb * 2.2, mist * 0.6 * (1.0 - shaderUniforms.clear));
+        col = mix(col, scene.vFogColor.rgb * 2.2, mist * 0.6 * (1.0 - roofed));
     }
     // the chase's alley: dark, but for what lights itself
     col *= alleyShade(input.vWorldPos);
-    col = applyFog(col, input.fFogDistance * (1.0 - 0.95 * shaderUniforms.clear));
-    if (!inTrain && shaderUniforms.clear < 0.5) {
+    col = applyFog(col, input.fFogDistance * (1.0 - 0.95 * roofed));
+    if (!inTrain && roofed < 0.5) {
         col = applyBanks(col, input.vWorldPos, input.position.xy);
     }
     return vec4<f32>(max(col, vec3<f32>(0.0)), 1.0);

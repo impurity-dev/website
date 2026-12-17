@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { bearing, framed, inFrame, LENS, lensFor, looking, stride, tipFor, towards } from './head';
+import {
+	bearing,
+	framed,
+	inFrame,
+	inView,
+	LENS,
+	lensFor,
+	looking,
+	stride,
+	tipFor,
+	towards
+} from './head';
 import { LOOK_LIMIT, type Pose } from './director';
 
 const AHEAD: Pose = { position: [0, 8, 0], target: [10, 8, 0] };
@@ -106,5 +117,16 @@ describe('what is in frame', () => {
 				[20, 0, 30]
 			])
 		).toBe(false);
+	});
+});
+
+describe('what is in view', () => {
+	it('is ahead and to the sides within the view, not behind', () => {
+		const eyes: [number, number, number] = [0, 8, 0];
+		const target: [number, number, number] = [10, 8, 0];
+		expect(inView(eyes, target, [30, 8, 0])).toBe(true);
+		expect(inView(eyes, target, [10, 8, 10], 0)).toBe(true);
+		expect(inView(eyes, target, [-30, 8, 0])).toBe(false);
+		expect(inView(eyes, target, [-5, 8, 40])).toBe(false);
 	});
 });

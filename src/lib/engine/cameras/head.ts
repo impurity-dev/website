@@ -150,3 +150,24 @@ export const inFrame = (
 		);
 	});
 };
+
+/** Half the width of the widest view, in radians: a point outside it, plus `margin`, is behind you. */
+export const VIEW_HALF = 1.1;
+
+/**
+ * Whether `point` is in view of a head at `eyes` looking at `target`, with `margin` radians of
+ * slack all round: so anything made or moved only where this is false is never seen to appear.
+ */
+export const inView = (
+	eyes: Vec3Tuple,
+	target: Vec3Tuple,
+	point: Vec3Tuple,
+	margin = 0.25
+): boolean => {
+	const d = (a: Vec3Tuple, b: Vec3Tuple) => [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+	const [f, p] = [d(eyes, target), d(eyes, point)];
+	const [fl, pl] = [Math.hypot(f[0], f[1], f[2]), Math.hypot(p[0], p[1], p[2])];
+	if (!fl || !pl) return true;
+	const cos = (f[0] * p[0] + f[1] * p[1] + f[2] * p[2]) / (fl * pl);
+	return Math.acos(Math.max(-1, Math.min(1, cos))) < VIEW_HALF + margin;
+};

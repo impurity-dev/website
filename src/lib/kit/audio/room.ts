@@ -4,11 +4,14 @@
  * cabinet's attract loop, as MIDI notes, -1 a rest) or rain on glass. Whoever knows the room
  * works out the mix for where you stand; the engine only plays it. Pure.
  */
+import type { BedId } from './beds';
+
 export type RoomSource = {
 	id: string;
 	gain: number;
 	pan: number;
-	sound: { tune: readonly number[] } | 'rain';
+	/** A tune on the sixteenths, rain on glass, or a bed that is always going (`beds.ts`). */
+	sound: { tune: readonly number[] } | { bed: BedId } | 'rain';
 };
 export type Room = readonly RoomSource[];
 
@@ -37,7 +40,7 @@ export const placeSource = (
 
 /** Which note a source's tune plays on sixteenth `step`, if any. */
 export const tuneNote = (source: RoomSource, step: number): number | undefined => {
-	if (source.sound === 'rain') return undefined;
+	if (source.sound === 'rain' || !('tune' in source.sound)) return undefined;
 	const { tune } = source.sound;
 	const note = tune[((step % tune.length) + tune.length) % tune.length];
 	return note >= 0 ? note : undefined;

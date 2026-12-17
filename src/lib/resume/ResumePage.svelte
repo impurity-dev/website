@@ -7,8 +7,7 @@
 	import { jobSlugs, slug } from '#lib/content/fs';
 	import { HexField } from '#lib/kit/hexfield/ui';
 	import { loadTheme, pagePalette } from '#lib/kit/shell';
-	import { Cluster } from '#lib/sims/platform/ui';
-	import { Pipeline } from '#lib/sims/pipeline/ui';
+	import { PipelineView, PlatformView } from '#lib/sims/viz/ui';
 	import ResumeTerminal from './ResumeTerminal.svelte';
 	import { Lab, LABS } from './lab';
 
@@ -145,9 +144,9 @@
 				{/each}
 			</div>
 			{#if active === 'pipeline'}
-				<Pipeline session={lab.pipeline} />
+				<PipelineView session={lab.session} />
 			{:else}
-				<Cluster session={lab.platform} />
+				<PlatformView session={lab.session} />
 			{/if}
 		</section>
 

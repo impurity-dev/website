@@ -7,10 +7,12 @@
  * again.
  */
 import type { Env } from '../env';
+import { compareStamps } from '../clock';
 import { merge, read, type Datum } from '../merge';
 import type { LogRecord, Message } from '../messages';
 import type { Actor, Context } from '../world';
 import type { Pump } from './pump';
+import { MACHINES } from '#lib/sims/topology';
 
 export class Derived implements Actor<Message> {
 	readonly facts = new Map<string, Datum>();
@@ -54,9 +56,14 @@ export class Derived implements Actor<Message> {
 		this.fence.set(partition, epoch);
 		let next = this.next.get(partition) ?? 0;
 		for (const record of records) {
+			if (record.offset < next) {
+				// offered again: with the protection off it takes effect again, the harm it does
+				if (!this.env.safeguards.idempotency) this.take(record, ctx.now);
+				continue;
+			}
 			// only the next record in the log's order, never one that leaves a gap
 			if (record.offset !== next) break;
-			this.take(record);
+			this.take(record, ctx.now);
 			this.env.safety.check(
 				'in-order',
 				record.offset === next,
@@ -74,9 +81,14 @@ export class Derived implements Actor<Message> {
 		reply(next);
 	};
 
-	private take = ({ event }: LogRecord) => {
-		// a malformed fact is passed over, not applied
-		if (event.poison) return;
+	/** How many facts have taken effect more than once here. */
+	get doubled() {
+		return [...this.effects.values()].filter((n) => n > 1).length;
+	}
+
+	private take = ({ event }: LogRecord, now: number) => {
+		// a malformed fact is passed over, not applied (until the consumers are fixed)
+		if (event.poison && !this.env.fixed) return;
 		const n = (this.effects.get(event.id) ?? 0) + 1;
 		this.effects.set(event.id, n);
 		this.env.safety.check(
@@ -85,8 +97,20 @@ export class Derived implements Actor<Message> {
 			() => `${this.self} applied ${event.id} ${n} times`
 		);
 		const held = this.facts.get(event.key);
-		// merged, not replayed: the same answer in any order, however often it arrives
-		this.facts.set(event.key, held ? merge(held, event.datum) : event.datum);
+		// merged, not replayed: the same answer in any order, however often it arrives. With
+		// ordering off a reading simply replaces what is held, whichever is newer.
+		const replace = !this.env.safeguards.ordering && event.datum.kind === 'register';
+		const next = held && !replace ? merge(held, event.datum) : event.datum;
+		this.facts.set(event.key, next);
+		if (held?.kind === 'register' && next.kind === 'register')
+			this.env.safety.check(
+				'monotonic',
+				compareStamps(next.stamp, held.stamp) >= 0,
+				() => `${this.self}: ${event.key} went back to an older reading`
+			);
+		const service = MACHINES.find((m) => m.id === this.self)?.service;
+		if (service === 'graph' || service === 'mirror')
+			this.env.journeys.reached(event.id, service, now);
 	};
 }
 
@@ -97,7 +121,7 @@ export class Derived implements Actor<Message> {
 export class Batch implements Actor<Message> {
 	constructor(
 		readonly derived: Derived,
-		private readonly pump: Pump
+		readonly pump: Pump
 	) {}
 
 	restart = (ctx: Context<Message>) => {

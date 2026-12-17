@@ -2,13 +2,14 @@
  * THE FOUNDRY: where things were built. A forge floor split by channels of molten metal,
  * and a bay for each project, each with the thing itself standing in it.
  */
+import { corrupted, made } from './material';
 import type { SceneContext } from '@babylonjs/lite';
 import { childPath, lookup, walk, type FsDir, sectionPath } from '#lib/content/fs';
 import type { Rgb } from '#lib/content/locations';
 import type { ShaderManager } from '#lib/engine/shaders/manager';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { ball, box, ring, strut } from './blocks';
-import { PlaceRealm, type PlaceLayout, type Prop } from './place-realm';
+import { PlaceRealm, type PlaceLayout, type Prop, type PlaceOptions } from './place-realm';
 import type { RealmTheme } from '#lib/engine/scene/realm';
 import { catenary, motes, Motion, polylinePoints, type Random } from '#lib/engine/voxels/shapes';
 import type { Voxel } from '#lib/engine/voxels/block';
@@ -269,9 +270,14 @@ export const foundryLayout = (random: Random = Math.random): PlaceLayout => {
 			at: [x, 8, z],
 			top: far ? 19.5 : end ? 15.5 : 18,
 			voxels: [
-				...box([x, -0.6, z], [11, 2, 11], 1, { c: IRON }),
-				...ring([x, 1.6, z], 6.4, 'xz', 0.45, lit(0.4, { m: Motion.Pulse, p1: 0.1 })),
-				...CONSTRUCTS[i % CONSTRUCTS.length].build([x, 1.6, z])
+				...made('real', [
+					...box([x, -0.6, z], [11, 2, 11], 1, { c: IRON }),
+					...ring([x, 1.6, z], 6.4, 'xz', 0.45, lit(0.4, { m: Motion.Pulse, p1: 0.1 }))
+				]),
+				// real machines, built; the last one has gone wrong
+				...(i === dirs.length - 1
+					? corrupted(CONSTRUCTS[i % CONSTRUCTS.length].build([x, 1.6, z]), random)
+					: made('real', CONSTRUCTS[i % CONSTRUCTS.length].build([x, 1.6, z])))
 			]
 		});
 		for (const { path: file, node } of walk(path, true)) {
@@ -293,12 +299,12 @@ export const foundryLayout = (random: Random = Math.random): PlaceLayout => {
 							n % 2 ? lit(0.7) : { c: PLATE }
 						)
 					).flat();
-			props.push({ path: file, at, top: readme ? 7.4 : 7.6, voxels: shape });
+			props.push({ path: file, at, top: readme ? 7.4 : 7.6, voxels: made('real', shape) });
 		}
 	});
 	return {
 		root: ROOT,
-		scenery: foundryScenery(bays, random),
+		scenery: made('real', foundryScenery(bays, random)),
 		props,
 		overview: { position: [-52, 21, 0], target: [24, 7, 0] },
 		dirView: ({ at: [x, , z] }) => ({
@@ -311,11 +317,13 @@ export const foundryLayout = (random: Random = Math.random): PlaceLayout => {
 export const createProjectsRealm = (
 	scene: SceneContext,
 	shaders: ShaderManager,
-	random: Random = Math.random
+	random: Random = Math.random,
+	onFight?: PlaceOptions['onFight']
 ) => {
 	const layout = foundryLayout(random);
 	return new PlaceRealm({
 		...layout,
+		onFight,
 		scene,
 		shaders,
 		theme: PROJECTS_THEME,

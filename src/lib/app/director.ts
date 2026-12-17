@@ -2,15 +2,15 @@
  * The machine of machines that runs the experience.
  *
  *   app: chooser → boot → scan → world
- *                                  └ scenes: waiting · opening · explore ·
+ *                                  └ stages: waiting · opening · explore ·
  *                                            blackout · cinematic
  *                                      opening ─ the story's machine (a state per beat)
  *                                                  └ cover ─ the eye's round
  *                                      blackout ─ the fight's machine
  *
- * Each scene's own machine is its child: entering the scene starts it, leaving stops it,
- * and the events the scene receives (`tick`, `leave`...) reach it first. Only
- * this starts and stops scenes, so two can never run at once; when a child comes to its
+ * Each stage's own machine is its child: entering the stage starts it, leaving stops it,
+ * and the events the stage receives (`tick`, `leave`...) reach it first. Only
+ * this starts and stops stages, so two can never run at once; when a child comes to its
  * end by itself it says so and the director follows. Others ask with commands and hear
  * what happened as events.
  */
@@ -24,10 +24,11 @@ import { avatar, serveCity } from '#lib/visit/city/realm';
 import { live } from '#lib/sims/system';
 import { Hub, serveHub } from '#lib/visit/city/hub';
 import { cancelScan, generateAlias } from '#lib/kit/identity';
-import type { Stage } from '#lib/visit/breakin';
+import { Intrusion, type Stage as BreakinStage } from '#lib/visit/breakin';
 import { HIDEOUT, HUB_ID } from '#lib/content/locations';
 import type { Target } from './jump';
 import { AmbushDirector } from '#lib/visit/city/ambush';
+import { FIGHT_FLOOR } from '#lib/visit/city/places/world';
 import { serveRewards, REWARDS, type Collection, type RewardId } from '#lib/kit/rewards';
 import { BEATS, directStory, serveOpening, SPEAKERS, type Story } from '#lib/visit/story';
 import { serveWatcher, type Watcher } from '#lib/kit/watcher';
@@ -35,8 +36,11 @@ import { designOf } from '#lib/kit/face';
 import { serveWrist, WristDeck } from '#lib/kit/wrist';
 import type { Commands, Events, Messaging, Replies } from './messages';
 import { publish } from './publish';
+import type { Mount } from './admin/graph';
+import { partMachines } from './admin/parts';
 import { AtmosphereMachine, whereOf } from './atmosphere';
-import type { Scene } from './scenes';
+import { Ear } from './ear';
+import type { Stage } from './stages';
 
 export type AppStatus = 'chooser' | 'boot' | 'scan' | 'world';
 
@@ -52,19 +56,19 @@ export type ExperienceEvent =
 	| { type: 'depart' }
 	| { type: 'cinematic' }
 	| { type: 'cinematicEnd' }
-	// a scene's own machine saying it has come to its end
+	// a stage's own machine saying it has come to its end
 	| { type: 'storyOver' }
 	| { type: 'fightOver' };
 
 export type ExperienceSnapshot = {
 	app: AppStatus;
-	/** The scene being played, once in the world. */
-	scene: Scene | undefined;
+	/** The stage being played, once in the world. */
+	stage: Stage | undefined;
 	alias: string | undefined;
 	/** Changes with every jump: whatever holds a visit's leftovers is made anew. */
 	visit: number;
 	/** Where the break-in begins. */
-	breakin: Stage;
+	breakin: BreakinStage;
 };
 
 export type ExperienceParts = {
@@ -81,7 +85,7 @@ export type ExperienceParts = {
 export { MAX_STEP };
 
 /** Where free play can be left for. */
-const PLAY: readonly Scene[] = ['blackout', 'cinematic'];
+const PLAY: readonly Stage[] = ['blackout', 'cinematic'];
 
 /** Whether the visitor asked for less motion. */
 const lessMotion = () =>
@@ -89,8 +93,8 @@ const lessMotion = () =>
 	!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * The director: the app's machine (chooser, boot, scan, world), the scenes in the world, the
- * mood of the visit, and the buses everything talks over. Only it starts or stops a scene.
+ * The director: the app's machine (chooser, boot, scan, world), the stages in the world, the
+ * mood of the visit, and the buses everything talks over. Only it starts or stops a stage.
  */
 export class Experience {
 	readonly messages: Messaging = {
@@ -106,10 +110,12 @@ export class Experience {
 			up: { to: ['down'], on: { down: () => 'down' } }
 		}
 	});
-	readonly scenes: Machine<Scene, ExperienceEvent>;
+	readonly stages: Machine<Stage, ExperienceEvent>;
 	readonly app: Machine<AppStatus, ExperienceEvent>;
 	/** The mood of the visit: started by a new visit, moved on by the dive and the opening's beats. */
 	readonly atmosphere = new AtmosphereMachine();
+	/** What the visit sounds like (`app/ear.ts`): runs while the sound listens. */
+	readonly ear = new Ear();
 	/** A store that changes every tick. */
 	readonly frames: { subscribe: (run: (frame: number) => void) => () => void };
 
@@ -125,7 +131,7 @@ export class Experience {
 	private readonly ambushes: AmbushDirector;
 	private alias: string | undefined;
 	private visit = 0;
-	private breakin: Stage = 'cold';
+	private breakin: BreakinStage = 'cold';
 	/** A jump asked for while the 3D world was still on its way. */
 	private pending: Target | undefined;
 	/** What the next fight starts with. */
@@ -163,10 +169,10 @@ export class Experience {
 		// nothing in the opening runs against a clock for someone who asked for less motion
 		story.motion(lessMotion());
 
-		this.scenes = new Machine<Scene, ExperienceEvent>({
-			id: 'scenes',
+		this.stages = new Machine<Stage, ExperienceEvent>({
+			id: 'stages',
 			initial: 'waiting',
-			states: this.sceneStates()
+			states: this.stageStates()
 		});
 		this.app = new Machine<AppStatus, ExperienceEvent>({
 			id: 'app',
@@ -182,9 +188,9 @@ export class Experience {
 			}
 		};
 
-		this.scenes.onChange(({ from, to }) => {
+		this.stages.onChange(({ from, to }) => {
 			this.changed();
-			events.emit('scene.changed', { from, to });
+			events.emit('stage.changed', { from, to });
 		});
 
 		publish(events, { watcher, story });
@@ -205,22 +211,26 @@ export class Experience {
 			wrist.hear({ serial, who, name: SPEAKERS[who].name, text, tone: designOf(who).accent });
 		});
 
-		// a scene's machine coming to its end sends the director back to free play
+		// a stage's machine coming to its end sends the director back to free play
 		story.on((event) => {
 			if (event === 'finished') this.send({ type: 'storyOver' });
 		});
 		blackout.subscribe(({ phase }) => {
-			if (phase === 'closed') this.scenes.send({ type: 'fightOver' });
+			if (phase === 'closed') this.stages.send({ type: 'fightOver' });
 		});
 
-		commands.handle('scene.jump', ({ to }) => this.jump(to));
-		commands.handle('scene.blackout', ({ held }) => this.send({ type: 'blackout', held }));
-		commands.handle('scene.leave', () => this.send({ type: 'leave' }));
-		commands.handle('scene.depart', () => this.send({ type: 'depart' }));
-		commands.handle('scene.cinematic', () => this.send({ type: 'cinematic' }));
-		commands.handle('scene.endCinematic', () => this.send({ type: 'cinematicEnd' }));
+		commands.handle('stage.jump', ({ to }) => this.jump(to));
+		commands.handle('stage.blackout', ({ held }) => this.send({ type: 'blackout', held }));
+		commands.handle('stage.leave', () => this.send({ type: 'leave' }));
+		commands.handle('stage.depart', () => this.send({ type: 'depart' }));
+		commands.handle('stage.cinematic', () => this.send({ type: 'cinematic' }));
+		commands.handle('stage.endCinematic', () => this.send({ type: 'cinematicEnd' }));
 
 		this.mood();
+		// losing the end fight of a place costs signal, never below the floor, and never the place
+		events.on('place.fought', ({ signal }) => {
+			if (signal) commands.dispatch('watcher.scare', { damage: signal, floor: FIGHT_FLOOR });
+		});
 		events.on('world.ready', () => {
 			this.world.send({ type: 'up' });
 			if (this.pending) this.jump(this.pending);
@@ -257,7 +267,7 @@ export class Experience {
 		this.watching.forEach((run) => run(this.count));
 	};
 
-	private fight = ({ held }: { held: readonly RewardId[] }): Scene => {
+	private fight = ({ held }: { held: readonly RewardId[] }): Stage => {
 		this.carried = held;
 		return 'blackout';
 	};
@@ -271,15 +281,15 @@ export class Experience {
 		this.ambushes.tick(Math.min(MAX_STEP, dt), () => !!watcher.snapshot().encounter);
 	};
 
-	private sceneStates = (): Record<Scene, StateDef<Scene, ExperienceEvent>> => {
-		const cinematic = (): Scene => 'cinematic';
+	private stageStates = (): Record<Stage, StateDef<Stage, ExperienceEvent>> => {
+		const cinematic = (): Stage => 'cinematic';
 		const { story, blackout, watcher, hub } = this;
 		return {
 			waiting: {
 				to: ['opening', 'explore', ...PLAY],
 				// the world may have come up while the identity scan still had the screen
 				enter: () => {
-					if (this.world.is('up')) this.scenes.send({ type: 'ready' });
+					if (this.world.is('up')) this.stages.send({ type: 'ready' });
 				},
 				on: {
 					tick: this.passing,
@@ -309,7 +319,7 @@ export class Experience {
 			blackout: {
 				to: ['explore', 'cinematic'],
 				child: blackout.phases,
-				enter: () => void this.scenes.send({ type: 'blackout', held: this.carried }),
+				enter: () => void this.stages.send({ type: 'blackout', held: this.carried }),
 				on: {
 					cinematic,
 					fightOver: () => (blackout.open ? undefined : 'explore')
@@ -357,7 +367,7 @@ export class Experience {
 		},
 		world: {
 			to: ['chooser'],
-			child: this.scenes,
+			child: this.stages,
 			on: {
 				// a burned alias has been replaced
 				granted: (event) => {
@@ -368,6 +378,49 @@ export class Experience {
 			}
 		}
 	});
+
+	/**
+	 * Every machine the visit runs and the state that holds it, for the admin map: a machine
+	 * mounted under a state is a child of it.
+	 */
+	machines = (): Mount[] => (this.mounts ??= this.mountAll());
+
+	private mounts: Mount[] | undefined;
+
+	/** The break-in lives in its screen: a fresh one, set down again, shows its moves. */
+	private standInIntrusion = () => {
+		const { machine } = new Intrusion();
+		machine.stop();
+		return machine;
+	};
+
+	private mountAll = (): Mount[] => {
+		const opening = 'app:world:stages:opening:story';
+		const explore = 'app:world:stages:explore';
+		return [
+			{ under: '', machine: this.app },
+			{ under: 'app:boot', machine: this.standInIntrusion(), standIn: true },
+			{ under: 'app:world', machine: this.stages },
+			{ under: 'app:world:stages:opening', machine: this.story.steps },
+			{ under: `${opening}:roam`, machine: this.story.street.machine },
+			{ under: `${opening}:arcade`, machine: this.story.arcade.room.machine },
+			{ under: `${opening}:arcade`, machine: this.story.arcade.lessons },
+			{ under: 'app:world:stages:blackout', machine: this.blackout.phases },
+			{ under: explore, machine: this.hub.machine },
+			{ under: `${explore}:hub:chapter`, machine: this.hub.chapter },
+			{ under: '', machine: this.world },
+			{ under: '', machine: this.watcher.phases },
+			{ under: 'watcher:locked', machine: this.watcher.trial },
+			{ under: '', machine: this.watcher.presence },
+			{ under: '', machine: this.wrist.machine },
+			{ under: '', machine: this.ambushes.ambush.machine },
+			{ under: '', machine: this.atmosphere },
+			{ under: 'atmosphere:calm', machine: this.atmosphere.where },
+			{ under: 'atmosphere:calm:where:arcade', machine: this.atmosphere.jukebox },
+			{ under: '', machine: this.ear.machine },
+			...partMachines()
+		];
+	};
 
 	/** The mood follows the visit: its machine, and what is told of it. */
 	private mood = () => {
@@ -403,7 +456,7 @@ export class Experience {
 			if (to === 'boot') atmosphere.send({ type: 'hack' });
 			if (to === 'world') atmosphere.send({ type: 'entered' });
 		});
-		commands.handle('scene.dive', () => atmosphere.send({ type: 'dive' }));
+		commands.handle('stage.dive', () => atmosphere.send({ type: 'dive' }));
 		events.on('story.beat', ({ beat }) => {
 			atmosphere.send({ type: 'beat', beat });
 			atmosphere.send({ type: 'where', where: whereOf(beat) });
@@ -426,7 +479,7 @@ export class Experience {
 
 	private read = (): ExperienceSnapshot => ({
 		app: this.app.state,
-		scene: this.scenes.running ? this.scenes.state : undefined,
+		stage: this.stages.running ? this.stages.state : undefined,
 		alias: this.alias,
 		visit: this.visit,
 		breakin: this.breakin
@@ -437,7 +490,7 @@ export class Experience {
 		const current = this.current;
 		if (
 			next.app === current.app &&
-			next.scene === current.scene &&
+			next.stage === current.stage &&
 			next.alias === current.alias &&
 			next.visit === current.visit
 		)
@@ -452,8 +505,8 @@ export class Experience {
 		return handled;
 	};
 
-	/** What must already be so at `target`, and the scene it is played in. */
-	private prime = (target: Exclude<Target, { at: 'breakin' | 'scan' }>): Scene => {
+	/** What must already be so at `target`, and the stage it is played in. */
+	private prime = (target: Exclude<Target, { at: 'breakin' | 'scan' }>): Stage => {
 		if (target.at === 'beat') {
 			this.story.jump(target.beat, target);
 			return 'opening';
@@ -495,13 +548,13 @@ export class Experience {
 			this.alias = name;
 			this.story.call(name);
 			if (this.world.is('up')) {
-				const scene = this.prime(target);
+				const stage = this.prime(target);
 				if (target.at !== 'beat') this.atmosphere.send({ type: 'entered' });
-				this.scenes.startAt(scene);
+				this.stages.startAt(stage);
 				this.app.startAt('world');
 				if (target.at === 'blackout' && target.wave !== undefined)
 					this.blackout.jump(target.wave);
-				this.messages.events.emit('scene.changed', { from: 'waiting', to: scene });
+				this.messages.events.emit('stage.changed', { from: 'waiting', to: stage });
 			} else {
 				// the world is still on its way: wait for it, then jump
 				this.pending = target;

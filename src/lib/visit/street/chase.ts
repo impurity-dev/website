@@ -68,6 +68,9 @@ export const ROOF_TOP: Mark = [-85.5 - WIDER, 57, HIGH];
 /** Where leg 5 comes out: the edge of the third's roof, over the arches, the line below. */
 export const ROOF_EDGE: Mark = [-70 - WIDER, 37.7, LOW];
 
+/** Where on the wrecked car's roof (`back` from its back end) you run to before it gives way. */
+const ROOF_DWELL = 28;
+
 /** The lift of the feet on a landing of the fire escape, `floor` storeys up. */
 const landing = (floor: number) => FLOOR + floor * STOREY + 0.35 - STREET_FEET;
 
@@ -122,8 +125,11 @@ export const LEGS: readonly Leg[] = [
 				[2.5, 240],
 				[-1, 100]
 			],
+			// along the right-hand pavement, under the tentacle slung over it (`duck.ts`)
 			wires: [
-				[11.5, 260],
+				[11.5, 258],
+				[11.6, 246],
+				[11.6, 232],
 				[11.75, 92]
 			]
 		}
@@ -283,7 +289,9 @@ export const LEGS: readonly Leg[] = [
 			train: [
 				[out(-70.3), 37.3, LOW],
 				onWreckRoof(42),
-				inWreck(41),
+				// along the roof: the one that follows leaps on, and only then does it give way
+				onWreckRoof(ROOF_DWELL),
+				inWreck(ROOF_DWELL - 1),
 				inWreck(OFF_CAR.back),
 				[WRECK.pivot + OFF_CAR.land, RAIL.s, UP],
 				[out(-6.5), RAIL.s, UP],

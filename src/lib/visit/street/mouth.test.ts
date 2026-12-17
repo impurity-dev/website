@@ -55,6 +55,10 @@ describe('the Watcher’s mouths', () => {
 		expect(constant('BURST_OUT', vertex)).toBe(BURST.out);
 		expect(constant('BURST_WIDE', vertex)).toBe(BURST.wide);
 		expect(constant('BURST_REACH', vertex)).toBe(BURST.reach);
+		expect(constant('BURST_STAGGER', vertex)).toBe(BURST.stagger);
+		expect(constant('BURST_PULL', vertex)).toBe(BURST.pull);
+		// the whole wave is done while the head is still round on it
+		expect(BURST.stagger + BURST.out).toBeLessThan(BURST.seen);
 		// the city is shoved out of the way of whichever burst out last
 		expect(vertex).toContain('centre = shoved(centre);');
 		expect(MOUTHS.length).toBeLessThanOrEqual(16);
@@ -157,8 +161,11 @@ describe('the great mouth under the street', () => {
 describe('the mouths that break out of the city', () => {
 	const others = MOUTHS.slice(1);
 
-	it('are over the arcade’s doors first, then one in each leg of the chase, in order', () => {
-		expect(others.map((m) => m.breaks!.beat)).toEqual(['seen', ...LEGS.map((l) => l.id)]);
+	it('are over the arcade’s doors first, then one in each leg of the chase after the first, in order', () => {
+		expect(others.map((m) => m.breaks!.beat)).toEqual([
+			'seen',
+			...LEGS.slice(1).map((l) => l.id)
+		]);
 	});
 
 	it('burst out one after another, each at its moment', () => {
@@ -169,9 +176,7 @@ describe('the mouths that break out of the city', () => {
 		]);
 		expect(burstAt(({ beat }) => (beat === 'seen' ? 2 : undefined))).toEqual([1, 2]);
 		// the latest that has come is the one growing; those before it are out
-		expect(burstAt(({ beat }) => ({ seen: 90, chase1: 60, chase2: 0.1 })[beat])).toEqual([
-			3, 0.1
-		]);
+		expect(burstAt(({ beat }) => ({ seen: 90, chase2: 0.1 })[beat])).toEqual([2, 0.1]);
 	});
 
 	it('turn the head to each for a moment, longest to the one over the arcade', () => {

@@ -11,6 +11,7 @@
 import type { Mood } from '#lib/engine/effects/turn';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { ARCADE, ARCADE_ROOM, AXIS, FLOOR, GATE, HALF, RAIL, streetPoint, WIDER } from './layout';
+import { ALLEY } from './plunge';
 import { CHASE_EDGE, LEGS } from './chase';
 import { ARCHES, GANTRY, QUARTER, ROW } from './quarter';
 import { ESCAPE, ROOFS, SHED } from './roofs';
@@ -113,7 +114,12 @@ export const droppedBy = (t: number) =>
  * `rate` times a second, by whole steps of `step`, as far as `reach`. The city itself only
  * blinks at that rate, where it stands.
  */
-export const GLITCH = { rate: 14, step: 0.375, reach: 1.4 } as const;
+export const GLITCH = { rate: 3, step: 0.375, reach: 1.4 } as const;
+
+/** The overrun's ripples and heartbeat (`town.fragment.wgsl`): cycles a second; the beat is two bumps a cycle. */
+export const RIPPLE = { hz: 1, heart: 1.2 } as const;
+/** The most a surface may change in brightness a second (no strobing). */
+export const FLICKER_MOST = 3;
 
 /**
  * The picture tearing as the city breaks: `rate` times a second there is a chance (`chance`) of a
@@ -146,9 +152,31 @@ export const SHUTTER = {
 	high: GATE.shutter.high,
 	strip: 1.5,
 	gone: 4.5,
-	/** Seconds it holds while your head comes round to it, and the building waits after it. */
-	hold: 0.8,
-	after: 0.9
+	/**
+	 * Seconds it holds while the one that smashes it flies in, and the building waits after it: not
+	 * until you have run the alley behind it (`ALLEY`) and the floor under you goes. Its clock
+	 * stops at `cap` while you wait to go in, and runs on with the fall's.
+	 */
+	hold: 1.1,
+	cap: 6.1,
+	after: Number((6.1 + ALLEY.last + 0.3 - 1.1).toFixed(2))
+} as const;
+
+/**
+ * The alley behind the shutter (`breach.ts`, `plunge.ts`): its floor, as the shader knows it. The
+ * floor beyond `edge` goes first, from the far end in (`frontFar`), from `drop` seconds into the
+ * fall; the rest, from the edge back, at `last` (`frontNear`); cubes under `floor` over the floor.
+ */
+export const BREACH = {
+	s0: ALLEY.from - 1,
+	end: ALLEY.end,
+	edge: ALLEY.edge,
+	half: ALLEY.half,
+	floor: 0.5,
+	drop: ALLEY.drop,
+	last: ALLEY.last,
+	frontFar: ALLEY.frontFar,
+	frontNear: ALLEY.frontNear
 } as const;
 
 /** Where each stretch runs, `[foot, top]` along the street, and the beat it goes at. */
@@ -187,6 +215,8 @@ export const CLIFF = {
 	near: GATE.s + 6,
 	back: GATE.s - GATE.deep,
 	far: GATE.s - GATE.deep - 40,
+	/** Seconds on the shutter's clock that the city beyond begins to sink: as you fall. */
+	at: 6.1 + ALLEY.last + 0.3,
 	half: 100,
 	sink: 6,
 	depth: [160, 320]

@@ -53,7 +53,10 @@ export const Kind = {
 	Avatar: 14,
 	AvatarVisor: 15,
 	/** An eye of the Watcher's, set on a tendril or a mass: its iris (`along` 0) and slit (`along` 1). */
-	Eye: 16
+	Eye: 16,
+	/** A ring on the control tower, one segment lit for each term, and another for each lease epoch. */
+	Term: 17,
+	Lease: 18
 } as const;
 
 /** The lattice slot nearest `v`. */

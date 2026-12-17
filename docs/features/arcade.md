@@ -146,7 +146,10 @@ flowchart LR
   Metal faces looking up take a lamp's wet gleam in `town`: the hall's lane shines.
 
 - Cabinet screens: `cabinet` shader (`screens.ts`). Room sound: `kit/audio/room.ts`, mixed per
-  spot. Jukebox: 7 tracks (`kit/audio/jukebox.ts`), the track held by the mood machine.
+  spot by `arcadeRoom` (`sounds.ts`): the hall's bed always going, the kart engines at the karts,
+  the street's traffic through the doors, and a **soft machine** by each cabinet, the changer, claw,
+  booth, counter and pinball (`SOFT`: `kit/audio/machines.ts`, heard only within about 3 units, never
+  over `MACHINE_CEILING`; the dead DEEP STACK has a failing supply, no tune). Jukebox: 7 tracks (`kit/audio/jukebox.ts`), the track held by the mood machine.
 - **Tells:** seen once each, at most one while a lesson is offered, never before their lesson.
 - **Hidden messages** (`hidden.ts`): each decodes from the thing itself; tests prove it does and
   that nothing says it plainly. A second look gives a `second` line.

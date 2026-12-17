@@ -5,18 +5,12 @@ import type { Events } from './messages';
 import type { Watcher, WatcherEvent } from '#lib/kit/watcher';
 import type { SoundEngine } from '#lib/kit/audio';
 import { soundMood } from '#lib/kit/audio';
-import type { Effect, Scene } from '#lib/kit/audio';
+import type { Effect } from '#lib/kit/audio';
 import { TRIP } from '#lib/engine/scene/transition';
 import { dangerOf } from './world/danger';
-import {
-	ARCADE_SPOTS,
-	arcadeRoom,
-	deedSounds,
-	RACING_TRACK,
-	type ArcadeSpot,
-	type Tell
-} from '#lib/visit/arcade';
-import { LEGS, RIDE_BRAKES, RIDE_SECONDS, WRECK_WAY } from '#lib/visit/street';
+import { deedSounds, type Tell } from '#lib/visit/arcade';
+import { RIDE_BRAKES, RIDE_SECONDS, WRECK_WAY } from '#lib/visit/street';
+import { Ear, driveOf } from './ear';
 import { DisposableManager } from '#lib/engine/shared/disposable';
 
 const WATCHER_SOUNDS: Partial<Record<WatcherEvent, Effect>> = {
@@ -55,11 +49,7 @@ export const heartbeat = (signal: () => number, play: (effect: Effect) => void) 
 /** Seconds from a flash to its thunder: it is a way off, never the same way. */
 export const thunderAfter = (random = Math.random) => 0.7 + random() * 1.6;
 
-/** How hard the chase drives in the beat named, 0 (its first leg) to 1 (its last); none outside it. */
-export const driveOf = (beat: string | undefined): number | undefined => {
-	const leg = LEGS.findIndex((l) => l.id === beat);
-	return leg < 0 ? undefined : leg / (LEGS.length - 1);
-};
+export { driveOf };
 
 /** The pack coming for you, heard: one leaping, one rushing in, all of them at once. */
 export const FIGHT_SOUNDS: Partial<Record<string, Effect>> = {
@@ -67,6 +57,33 @@ export const FIGHT_SOUNDS: Partial<Record<string, Effect>> = {
 	rush: 'grab',
 	swarm: 'flood'
 };
+
+/**
+ * What the blows of the fights sound like, by the deed that told them: `sudo kill` (a bolt, and
+ * the husk coming apart), the right hand's strike, and being hit (the impact, then the signal
+ * breaking up). A strike thrown as the snow globe is only the dodge.
+ */
+export const BLOW_SOUNDS: Partial<Record<string, readonly { effect: Effect; after: number }[]>> = {
+	zap: [
+		{ effect: 'zap', after: 0 },
+		{ effect: 'husk', after: 0.12 }
+	],
+	punch: [
+		{ effect: 'punch', after: 0 },
+		{ effect: 'husk', after: 0.1 }
+	],
+	hit: [
+		{ effect: 'hit', after: 0 },
+		{ effect: 'glitch', after: 0.08 }
+	],
+	strike: [
+		{ effect: 'hit', after: 0 },
+		{ effect: 'glitch', after: 0.08 }
+	]
+};
+
+/** A `pkill` tells one zap a husk, all at once: the nth within this long is held back so they ripple. */
+export const RIPPLE = { within: 60, gap: 0.07, most: 0.5 } as const;
 
 export const BEAT_SOUNDS: Partial<Record<string, Effect>> = {
 	platform: 'chime',
@@ -78,18 +95,6 @@ export const BEAT_SOUNDS: Partial<Record<string, Effect>> = {
 	valgrind: 'intercept'
 };
 
-/** The music for each mood of the visit (`app/atmosphere.ts`). */
-export const SCENE_OF: Record<Atmosphere, Scene> = {
-	hacking: 'groove',
-	diving: 'warp',
-	calm: 'calm',
-	uneasy: 'falter',
-	turning: 'falter',
-	angry: 'chase',
-	sheltered: 'eerie',
-	hunted: 'horror'
-};
-
 /**
  * Plays the world: listens to the mood of the visit, the Watcher, the terminal, travel, the
  * break-in's rig and identity scans, all on the event bus. Returns the unsubscribe.
@@ -99,7 +104,9 @@ export const directSound = (
 	watcher: Watcher,
 	events: EventBus<Events>,
 	/** The mood of the visit when this starts listening (it hears every change after). */
-	now: Atmosphere = 'hacking'
+	now: Atmosphere = 'hacking',
+	/** What the visit sounds like, as a machine (`app/ear.ts`); the director's own when it is shown. */
+	ear: Ear = new Ear()
 ) => {
 	// any gesture may be the first one the browser will accept
 	const wake = () => sound.start();
@@ -120,33 +127,43 @@ export const directSound = (
 	/** The train you are on or have just left, while it is heard. */
 	let train: ReturnType<SoundEngine['ride']>;
 	let at: string | undefined;
-	/** Where you stand in the arcade, while you are in it. */
-	let spot: ArcadeSpot | undefined;
-	let inside = false;
-	/** The jukebox's own track, which the racing music takes the place of at the karts. */
-	let jukebox = 0;
 	/** How much signal is left, for the heart. */
 	let signal = 100;
+	/** When the last bolt of a `kill` was heard, and how many have followed it closely. */
+	let zappedAt = -Infinity;
+	let rippled = 0;
+	// the mood, the place and the chase decide one configuration (`app/ear.ts`); apply what moved
+	disposable.addSubscriber(
+		ear.onConfig((config, before) => {
+			if (
+				!before ||
+				config.arrangement !== before.arrangement ||
+				config.track !== before.track
+			) {
+				if (config.track === undefined) sound.setArrangement(config.arrangement);
+				else sound.setArrangement(config.arrangement, config.track);
+			}
+			if (!before || JSON.stringify(config.room) !== JSON.stringify(before.room))
+				sound.setRoom(config.room);
+			if (config.drive !== undefined && config.drive !== before?.drive)
+				sound.setDrive(config.drive);
+			if (config.hush !== (before?.hush ?? false)) sound.setHush(config.hush);
+		})
+	);
+	ear.start(now);
+	disposable.addSubscriber(ear.stop);
 	/** In the air off the roof: the music out. */
 	let hushed = false;
-	const isSpot = (station: unknown): station is ArcadeSpot =>
-		(ARCADE_SPOTS as readonly unknown[]).includes(station);
-	sound.setScene(SCENE_OF[now]);
 	const off = [
 		// the music follows the mood of the visit; the dive has its own rush as well
 		events.on('atmosphere.changed', ({ to, where, track }) => {
-			inside = to === 'calm' && where === 'arcade';
-			jukebox = track ?? 0;
-			if (inside) sound.setScene('arcade', spot === 'gokarts' ? RACING_TRACK : track);
-			else sound.setScene(SCENE_OF[to]);
-			// the arcade's cabinets and the rain on its glass, round where you stand in it
-			if (!inside) spot = undefined;
-			sound.setRoom(inside ? arcadeRoom(spot ?? 'door') : undefined);
+			ear.send({ type: 'mood', mood: to, where, track });
 			if (to === 'diving') sound.play('dive');
 		}),
 		// the break-in's rig typing and printing, and the scanner, in step with their screens
 		events.on('intrusion.struck', ({ sound: struck }) => sound.play(struck)),
-		events.on('identity.sounded', ({ sound: made }) => {
+		events.on('identity.sounded', ({ sound: made, alias }) => {
+			if (alias) sound.setAlias(alias);
 			// the music holds back while you are scanned, and drops as you are let in
 			if (made === 'scan') sound.setScanning(true);
 			if (made === 'granted') sound.setScanning(false);
@@ -189,31 +206,30 @@ export const directSound = (
 		events.on('world.lightning', () => sound.play('thunder', thunderAfter())),
 		events.on('city.trainPassed', ({ from }) => void sound.passing(from)),
 		events.on('city.lurked', () => sound.play('lurk')),
+		events.on('city.blast', () => sound.play('blast')),
+		// the last fight: the signal breaks up as it begins
+		events.on('stage.changed', ({ to }) => {
+			if (to === 'blackout') sound.play('glitch');
+		}),
 		events.on('city.rose', ({ distance, rise, pan }) => void sound.rose(distance, rise, pan)),
 		// off the roof onto the falling train: the music drops out in the air, and hits as you land
 		events.on('city.moved', ({ move, seconds, way }) => {
 			if (way !== WRECK_WAY || move !== 'leap' || hushed) return;
 			hushed = true;
-			sound.setHush(true);
+			ear.send({ type: 'hush', hush: true });
 			setTimeout(
 				() => {
-					sound.setHush(false);
+					ear.send({ type: 'hush', hush: false });
 					hushed = false;
 				},
 				(seconds ?? 0.75) * 1000
 			);
 		}),
 		events.on('opening.paced', ({ rate }) => sound.setSlowed(rate < 1)),
-		events.on('opening.stood', ({ place, station }) => {
-			if (place !== 'arcade' || !isSpot(station)) return;
-			const was = spot;
-			spot = station;
-			if (!inside) return;
-			sound.setRoom(arcadeRoom(station));
-			// at the karts the music is racing music; away from them the jukebox's own comes back
-			if (station === 'gokarts') sound.setScene('arcade', RACING_TRACK);
-			else if (was === 'gokarts') sound.setScene('arcade', jukebox);
-		}),
+		events.on('city.stood', ({ ward }) => ear.send({ type: 'ward', ward })),
+		events.on('opening.stood', ({ place, station }) =>
+			ear.send({ type: 'stood', place, station })
+		),
 		// the arcade's tells, heard: a dropped beat, a tick, a hum, a shutter, a printer
 		events.on('arcade.glimpsed', ({ tell }) => {
 			if (tell === 'demo') sound.dropBeat();
@@ -223,7 +239,7 @@ export const directSound = (
 		events.on('arcade.noticed', () => sound.play('noticed')),
 		// a kart made a lap: the cannons, and the fanfare (only heard in the arcade)
 		events.on('arcade.lapped', () => {
-			if (inside) sound.play('confetti');
+			if (ear.state === 'arcade') sound.play('confetti');
 		}),
 		// the city wakes behind you, the shutter gives way, and something green opens as you go off
 		// (the skip as something stirs is the music's own: the breath before the turn)
@@ -237,8 +253,7 @@ export const directSound = (
 			}
 			at = beat;
 			// the chase builds leg by leg
-			const drive = driveOf(beat);
-			if (drive !== undefined) sound.setDrive(drive);
+			ear.send({ type: 'beat', beat });
 			const heard = BEAT_SOUNDS[beat ?? ''];
 			if (heard) sound.play(heard);
 		}),
@@ -248,6 +263,16 @@ export const directSound = (
 			// one of the pack coming for you
 			const coming = deed && FIGHT_SOUNDS[deed.verb];
 			if (coming) sound.play(coming);
+			// the blows: a kill's bolt (a sweep of them ripples, ending in one big blast), a punch, a hit
+			const blow = deed && BLOW_SOUNDS[deed.verb];
+			if (blow && !(deed.verb === 'strike' && deed.thing === 'globe')) {
+				const now = performance.now();
+				rippled = deed.verb === 'zap' && now - zappedAt < RIPPLE.within ? rippled + 1 : 0;
+				if (deed.verb === 'zap') zappedAt = now;
+				const late = Math.min(RIPPLE.most, rippled * RIPPLE.gap);
+				for (const cue of blow) sound.play(cue.effect, cue.after + late);
+				if (rippled === 2) sound.play('blast', late + 0.15);
+			}
 			// in the fall: an attack twisted clear of (a hit is heard as the Watcher's scare)
 			if (deed?.verb === 'dodge') sound.play('evaded');
 			// a bowl or a cup on the street: set down, and the chime of a command learned
@@ -256,6 +281,7 @@ export const directSound = (
 				sound.play('cleared', 0.6);
 			}
 		}),
+		events.on('drones.near', ({ level }) => sound.setWhisper(level / 10)),
 		events.on('ambush.said', () => sound.play('comm')),
 		events.on('ambush.struck', ({ by }) => {
 			if (by === 'drone') sound.play('swoop');

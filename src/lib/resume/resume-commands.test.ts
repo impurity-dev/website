@@ -6,8 +6,7 @@ import { DEFAULT_THEME } from '#lib/kit/shell/themes';
 import { elementFor } from './navigate';
 import { createResumeCommands } from './resume-commands';
 import { Lab, labWords } from './lab';
-import { PipelineSession } from '#lib/sims/pipeline/session';
-import { SimSession } from '#lib/sims/platform/session';
+import { LabSession } from '#lib/sims/viz';
 
 const setup = () => {
 	const terminal: Terminal = { print: vi.fn(), error: vi.fn(), input: vi.fn(), clear: vi.fn() };
@@ -27,7 +26,7 @@ const setup = () => {
 	const confirm = new Confirm();
 	// the résumé's shell starts in its owner's home, as on the page
 	const state = { cwd: 'hub', dir: '/home/tyler' };
-	const lab = new Lab(new PipelineSession(7), new SimSession(7));
+	const lab = new Lab(new LabSession(7));
 	const commands = createResumeCommands(terminal, state, lab, host);
 	const shell = new TerminalManager({ terminal, commands, confirm });
 	const run = async (line: string) => {
@@ -71,15 +70,16 @@ describe('the résumé shell', () => {
 
 	it('drives the pipeline first, and the platform when named or addressed', async () => {
 		const { run, lab } = setup();
+		const { city } = lab.session;
 		expect(lab.active).toBe('pipeline');
-		expect(await run('get nodes')).toContain('broker-e1');
-		await run('kill broker-e1');
-		expect(lab.pipeline.pipeline.isUp('broker-e1')).toBe(false);
-		// only the platform has a node-2, so that is the one meant
-		await run('kill node-2');
+		expect(await run('get nodes')).toContain('mirror-w');
+		await run('kill log-a');
+		expect(city.world.isUp('log-a')).toBe(false);
+		// only the platform has a leader, so that is the one meant
+		await run('kill leader');
 		expect(lab.active).toBe('platform');
-		expect(lab.platform.cluster.isUp('node-2')).toBe(false);
-		expect(await run('get nodes')).toContain('store-1');
+		expect(city.controlLeader()).toBeUndefined();
+		expect(await run('get nodes')).toContain('control-a');
 		await run('trace');
 		expect(lab.active).toBe('pipeline');
 		await run('lab platform');
@@ -88,16 +88,17 @@ describe('the résumé shell', () => {
 
 	it('plays either system’s scenarios, and shares the words that mean the same', async () => {
 		const { run, lab, terminal } = setup();
+		const { city } = lab.session;
 		await run('scenario bad-rollout');
 		expect(lab.active).toBe('platform');
 		await run('scenario region-partition');
 		expect(lab.active).toBe('pipeline');
-		expect(lab.pipeline.pipeline.partitioned).toBe(true);
+		expect(city.world.network.bridgeCut).toBe(true);
 		await run('heal');
-		expect(lab.pipeline.pipeline.partitioned).toBe(false);
+		expect(city.world.network.bridgeCut).toBe(false);
 		expect(await run('status')).toContain('SLO');
 		await run('lab platform');
-		expect(await run('status')).toContain('state store');
+		expect(await run('status')).toContain('control plane');
 		await run('kill mars');
 		expect(terminal.error).toHaveBeenCalled();
 		expect(lab.active).toBe('platform');
@@ -106,10 +107,10 @@ describe('the résumé shell', () => {
 	it('hints with the words of whichever system the command belongs to', () => {
 		const { lab, commands } = setup();
 		const words = labWords(lab);
-		expect(words.kill()).toContain('broker-w2');
-		expect(words.drain()).toContain('node-3');
+		expect(words.kill()).toContain('mirror-w');
+		expect(words.drain()).toContain('batch-b');
 		lab.show('platform');
-		expect(words.kill()).toContain('store-2');
+		expect(words.kill()).toContain('control-b');
 		expect(words.safeguard()).toContain('ordering');
 		expect(commands.kill.desc).toContain('break it');
 	});

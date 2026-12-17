@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -68,22 +68,20 @@ describe('the plan board', () => {
 		expect(result.code).toBe(0);
 	});
 
-	it('refuses a bad state, an unfinished review, and a done plan without sign-off', () => {
+	it('refuses a bad state, and an unfinished review', () => {
 		const { dir, base } = inFolder({
 			'a.md': plan('started', 'x'),
-			'b.md': plan('reviewing', 'short', 'x'),
-			'c.md': plan('done', 'x'.repeat(50) + '\n- [ ] Sign-off: open', 'x')
+			'b.md': plan('reviewing', 'short', 'x')
 		});
 		const result = run('--check', dir);
 		rmSync(base, { recursive: true });
 		expect(result.code).toBe(1);
 		expect(result.out).toContain('a.md: status must be one of');
 		expect(result.out).toContain('b.md: reviewing needs its Review written');
-		expect(result.out).toContain('c.md: done needs "- [x] Sign-off"');
 	});
 
 	it('refuses a todo with a ticked task and an open task in a reviewing plan', () => {
-		const review = 'x'.repeat(50) + '\n- [ ] Sign-off: open';
+		const review = 'x'.repeat(50) + '';
 		const { dir, base } = inFolder({
 			'a.md': plan('todo', '_later_', 'x'),
 			'b.md': plan('reviewing', review, ' ')
@@ -94,7 +92,7 @@ describe('the plan board', () => {
 		expect(result.out).toContain('b.md: reviewing, yet 1 task(s) are open');
 	});
 
-	it('wants a priority on every open plan, none shared, and none ahead of what it needs', () => {
+	it('wants a priority on every plan, none shared within a state, and none ahead of what it needs', () => {
 		const { dir, base } = inFolder({
 			'a.md': plan('todo', '_later_').replace('priority: 1\n', ''),
 			'b.md': plan('todo', '_later_', ' ', 2),
@@ -110,6 +108,42 @@ describe('the plan board', () => {
 		expect(result.out).not.toContain('d.md: priority');
 	});
 
+	it('numbers a done plan too, files it in done/, and lets an open and a done plan share a number', () => {
+		const review = 'x'.repeat(50) + '';
+		const { dir, base } = inFolder({
+			'a.md': plan('done', review, 'x', 3),
+			'b.md': plan('todo', '_later_', ' ', 3),
+			'c.md': plan('done', review, 'x', 3),
+			'd.md': plan('done', review, 'x').replace('priority: 1\n', '')
+		});
+		const result = run('--check', dir);
+		run(dir);
+		rmSync(base, { recursive: true });
+		expect(result.out).toContain('a.md: should be named done/03-a.md');
+		expect(result.out).toContain('a.md: priority 3 is shared with another done plan');
+		expect(result.out).toContain('d.md: priority must be a whole number');
+		expect(result.out).not.toContain('b.md: priority');
+	});
+
+	it('moves a plan into done/ with its links still reaching their targets', () => {
+		const review = 'x'.repeat(50) + '';
+		const body =
+			plan('done', review, 'x', 2) + '\nSee [other](other.md) and [doc](../DESIGN.md).\n';
+		const { dir, base } = inFolder({
+			'a.md': body,
+			'other.md': plan('todo', '_later_', ' ', 4)
+		});
+		run(dir);
+		const moved = readFileSync(join(dir, 'done/02-a.md'), 'utf8');
+		const names = readdirSync(dir);
+		const fresh = run('--check', dir);
+		rmSync(base, { recursive: true });
+		expect(names).toEqual(['04-other.md', 'done']);
+		expect(moved).toContain('[other](../04-other.md)');
+		expect(moved).toContain('[doc](../../DESIGN.md)');
+		expect(fresh.code).toBe(0);
+	});
+
 	it('names an open plan by its priority, and renames the file and links to it', () => {
 		const { dir, base } = inFolder({ 'a.md': plan('todo', '_later_', ' ', 4) });
 		const stale = run('--check', dir);
@@ -123,7 +157,7 @@ describe('the plan board', () => {
 	});
 
 	it('writes a board that lists each plan under its state, and flags a stale one', () => {
-		const review = 'x'.repeat(50) + '\n- [ ] Sign-off: open';
+		const review = 'x'.repeat(50) + '';
 		const { dir, base } = inFolder({ 'a.md': plan('reviewing', review, 'x') });
 		const stale = run('--check', dir);
 		const wrote = run(dir);

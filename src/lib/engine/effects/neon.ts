@@ -55,7 +55,7 @@ export type NeonState = {
 /** A character's height in the picture, and the clear edge round each sign's cell. */
 const EM = 96;
 const GUTTER = 32;
-export const ATLAS = { width: 2048, height: 2048 } as const;
+export const ATLAS = { width: 2048, height: 3072 } as const;
 /** How thick a sign's box is. */
 const DEPTH = 0.45;
 
@@ -204,6 +204,9 @@ export class NeonSigns {
 	}
 
 	private readonly signs: readonly NeonSign[];
+
+	/** How far under a roof the signs are, 0.5 to 1 (as the skins' `clear`): fog and banks fade out as it rises. */
+	setIndoors = (clear: number) => setShaderFloat(this.material, 'clear', clear);
 
 	/** Draw the words, once the face to draw them in has come. */
 	private letter = async (

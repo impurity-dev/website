@@ -32,6 +32,25 @@ export type Packet<M> = {
 
 export type Status = { up: boolean; slow: boolean };
 
+/**
+ * What a network that repeats messages repeats: the data's path, which is built to be offered
+ * twice (the outbox, the log's readers, the stores, the bridge). The requests and consensus
+ * groups' own talk are left alone: a request path that retries without waiting would answer
+ * each copy with a new round of its own, and the storm would feed itself.
+ */
+const REPEATED = new Set([
+	'produce',
+	'produced',
+	'records',
+	'apply',
+	'applied',
+	'ship',
+	'shipped',
+	'fetch'
+]);
+const isRepeated = (message: unknown) =>
+	REPEATED.has((message as { type?: string } | null)?.type ?? '');
+
 export type Place = { zone: Zone; region: 'east' | 'west' };
 
 /** Where a machine is, for latency and for faults. */
@@ -53,6 +72,11 @@ export class Network<M> {
 	loss = 0;
 	/** Everything takes this many times as long. */
 	stretch = 1;
+	/** Chance a message of the data's path arrives twice. */
+	duplication = 0;
+	/** Milliseconds added to every hop, and to those between regions besides. */
+	delay = 0;
+	wideDelay = 0;
 	private seq = 0;
 
 	constructor(
@@ -84,24 +108,37 @@ export class Network<M> {
 					? LATENCY.region
 					: LATENCY.zone;
 		const slow = [a, b].filter((id) => this.status.get(id)?.slow).length;
-		return (base + this.random() * LATENCY.jitter) * this.stretch + slow * LATENCY.slowPenalty;
+		const extra = this.delay + (pa.region !== pb.region ? this.wideDelay : 0);
+		return (
+			(base + this.random() * LATENCY.jitter) * this.stretch +
+			extra +
+			slow * LATENCY.slowPenalty
+		);
 	};
 
 	/** Told of every message sent, for those who only watch. */
 	observe: ((now: number, from: MachineId, to: MachineId, message: M) => void) | undefined;
+	/** Told of every packet as it is sent, with its flight, for those who draw it. */
+	watch: ((packet: Packet<M>) => void) | undefined;
 
 	send = (now: number, from: MachineId, to: MachineId, message: M) => {
 		if (!this.isUp(from)) return;
 		this.observe?.(now, from, to, message);
-		this.packets.push({
-			from,
-			to,
-			message,
-			sent: now,
-			arrives: now + this.latency(from, to),
-			seq: this.seq++,
-			lost: !this.reachable(from, to) || this.random() < this.loss
-		});
+		const copies =
+			this.duplication > 0 && isRepeated(message) && this.random() < this.duplication ? 2 : 1;
+		for (let copy = 0; copy < copies; copy++) {
+			const packet: Packet<M> = {
+				from,
+				to,
+				message,
+				sent: now,
+				arrives: now + this.latency(from, to),
+				seq: this.seq++,
+				lost: !this.reachable(from, to) || this.random() < this.loss
+			};
+			this.packets.push(packet);
+			this.watch?.(packet);
+		}
 	};
 
 	/** Messages due by `now`, in the order they arrive; those lost on the way are dropped. */
@@ -121,6 +158,10 @@ export class Network<M> {
 
 	/** Cut `zone` off from the other zones. */
 	isolate = (zone: Zone) => void this.isolated.add(zone);
+	/** The machines cut off from all the others. */
+	get cutOff(): MachineId[] {
+		return [...this.islands];
+	}
 	/** Cut some machines off from all the others. */
 	island = (ids: readonly MachineId[]) => {
 		this.islands.clear();
@@ -140,6 +181,9 @@ export class Network<M> {
 			this.islands.size > 0 ||
 			this.bridgeCut ||
 			this.loss > 0 ||
+			this.duplication > 0 ||
+			this.delay > 0 ||
+			this.wideDelay > 0 ||
 			this.stretch !== 1 ||
 			[...this.status.values()].some((s) => !s.up || s.slow)
 		);

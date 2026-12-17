@@ -207,4 +207,32 @@ describe('the arms of the two', () => {
 		realm.beat('flee1');
 		expect(chaos.mock.calls.at(-1)![0]).toBe(0);
 	});
+
+	it('draws the sweep once as its beat begins, and a skip mid-beat leaves no light behind', () => {
+		const realm = new SafehouseRealm({
+			scene: createFakeScene() as never,
+			shaders: new ShaderManager(),
+			random: seededRandom(3)
+		});
+		const set = vi.spyOn((realm as unknown as { lamp: { set: () => void } }).lamp, 'set');
+		const power = () =>
+			(set.mock.lastCall as unknown as [{ power: number } | undefined])[0]?.power;
+		realm.update(0.1);
+		expect(power()).toBeUndefined();
+		realm.beat('round');
+		realm.update(3);
+		expect(power()).toBeGreaterThan(0.3);
+		// the same beat again does not begin it again
+		realm.beat('round');
+		realm.update(4);
+		expect(power()).toBeUndefined();
+		realm.beat('drone');
+		realm.update(1.5);
+		expect(power()).toBeGreaterThan(0);
+		// skipped: the beat is gone and so is the light
+		realm.beat(undefined);
+		realm.update(0.1);
+		expect(power()).toBeUndefined();
+		realm.dispose();
+	});
 });

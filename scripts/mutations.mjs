@@ -4,6 +4,62 @@
  */
 export const MUTATIONS = [
 	{
+		name: 'the signs’ picture is too short for them all, so the last are set down off it and show no words',
+		file: 'src/lib/engine/effects/neon.ts',
+		find: 'export const ATLAS = { width: 2048, height: 3072 } as const;',
+		replace: 'export const ATLAS = { width: 2048, height: 2048 } as const;',
+		tests: ['src/lib/visit/street/street.test']
+	},
+	{
+		name: 'a third strike does not lose the end fight of a place',
+		file: 'src/lib/visit/city/places/hunt.ts',
+		find: "return ++this.strikes >= FIGHT.strikes ? 'lost' : to;",
+		replace: "return ++this.strikes >= FIGHT.strikes + 99 ? 'lost' : to;",
+		tests: ['src/lib/visit/city/places/hunt.test']
+	},
+	{
+		name: 'the Archive is real all the way to its core: the flood takes nothing',
+		file: 'src/lib/visit/city/places/material.ts',
+		find: "flood < 0.35 ? 'real' : flood < 0.7 ? 'corrupted' : 'grown';",
+		replace: "'real';",
+		tests: ['src/lib/visit/city/places/material.test']
+	},
+	{
+		name: 'a drone’s limbs, folded, hang out past the rim of its face',
+		file: 'src/lib/engine/voxels/maw.ts',
+		find: 'export const LIMB = { count: 6, length: 9, folded: 0.3 } as const;',
+		replace: 'export const LIMB = { count: 6, length: 9, folded: 0.9 } as const;',
+		tests: ['src/lib/engine/voxels/maw.test']
+	},
+	{
+		name: 'a drone’s beam can go out between beats',
+		file: 'src/lib/kit/watcher/horror.ts',
+		find: '0.45 + 0.55 * heartbeat(',
+		replace: '0 + 1 * heartbeat(',
+		tests: ['src/lib/kit/watcher/drones.test']
+	},
+	{
+		name: 'a drone never stops on its round to look at you',
+		file: 'src/lib/kit/watcher/horror.ts',
+		find: 'time: cycle * run + Math.min(phase, run),',
+		replace: 'time: clock,',
+		tests: ['src/lib/kit/watcher/drones.test']
+	},
+	{
+		name: 'the causeway’s wave goes on after its quick-time event is over',
+		file: 'src/lib/visit/later/told.ts',
+		find: '\twave: 4,',
+		replace: '\twave: 9,',
+		tests: ['src/lib/visit/later/told.test']
+	},
+	{
+		name: 'a drone dives right into the visitor’s eyes',
+		file: 'src/lib/visit/later/told.ts',
+		find: 'mix(34 + i * 6, 7, dive), mix(side, side * 0.3, dive), mix(34, 2, dive)',
+		replace: 'mix(34 + i * 6, 0, dive), mix(side, 0, dive), mix(34, 0, dive)',
+		tests: ['src/lib/visit/later/told.test']
+	},
+	{
 		name: 'the arcade’s gallery hangs down into the eyes’ band, where the routes would run',
 		file: 'src/lib/visit/arcade/structure.ts',
 		find: 'low: 9,',
@@ -657,6 +713,13 @@ export const MUTATIONS = [
 		find: "if (place === 'safehouse') this.controller.glanceWithin(thing, place);",
 		replace: "if (place === 'never') this.controller.glanceWithin(thing, place);",
 		tests: ['src/lib/app/world']
+	},
+	{
+		name: 'the chase never builds with its legs',
+		file: 'src/lib/app/ear.ts',
+		find: 'if (drive !== undefined) this.drive = drive;',
+		replace: '',
+		tests: ['src/lib/app/ear']
 	},
 	{
 		name: 'a dodge in the fall is silent',
@@ -1335,200 +1398,189 @@ export const MUTATIONS = [
 		file: 'src/lib/sims/system/raft.ts',
 		find: 'Object.assign(this, disk);',
 		replace: 'Object.assign(this, disk);\n\t\tthis.votedFor = undefined;',
-		tests: ['src/lib/sims/system/raft', 'src/lib/sims/platform']
+		tests: ['src/lib/sims/system/raft', 'src/lib/sims/system/fleet']
 	},
 	{
 		name: 'quorum of two in five',
 		file: 'src/lib/sims/system/raft.ts',
 		find: 'return Math.floor((this.peers.length + 1) / 2) + 1;',
 		replace: 'return 2;',
-		tests: ['src/lib/sims/system/raft', 'src/lib/sims/platform']
+		tests: ['src/lib/sims/system/raft', 'src/lib/sims/system/fleet']
 	},
 	{
 		name: 'votes for a stale log',
 		file: 'src/lib/sims/system/raft.ts',
 		find: 'granted = m.term === this.term && free && upToDate;',
 		replace: 'granted = m.term === this.term && free;',
-		tests: ['src/lib/sims/system/raft', 'src/lib/sims/platform']
+		tests: ['src/lib/sims/system/raft', 'src/lib/sims/system/fleet']
 	},
 	{
 		name: 'commits old terms by counting (figure 8)',
 		file: 'src/lib/sims/system/raft.ts',
 		find: 'if (this.termAt(n) !== this.term) break;',
 		replace: '',
-		tests: ['src/lib/sims/system/raft', 'src/lib/sims/platform']
+		tests: ['src/lib/sims/system/raft', 'src/lib/sims/system/fleet']
 	},
 	{
 		name: 'no pre-vote',
 		file: 'src/lib/sims/system/raft.ts',
 		find: 'if (ctx.now >= this.electionDue) this.campaign(ctx, true);',
 		replace: 'if (ctx.now >= this.electionDue) this.campaign(ctx, false);',
-		tests: ['src/lib/sims/system/raft', 'src/lib/sims/platform']
+		tests: ['src/lib/sims/system/raft', 'src/lib/sims/system/fleet']
 	},
 	{
 		name: 'no check-quorum',
 		file: 'src/lib/sims/system/raft.ts',
 		find: 'if (!this.hasQuorum(ctx.now)) {',
 		replace: 'if (false) {',
-		tests: ['src/lib/sims/system/raft', 'src/lib/sims/platform']
+		tests: ['src/lib/sims/system/raft', 'src/lib/sims/system/fleet']
 	},
 	{
 		name: 'no idempotent propose',
 		file: 'src/lib/sims/system/raft.ts',
 		find: 'if (existing >= 0) return existing + 1;',
 		replace: '',
-		tests: ['src/lib/sims/system/raft', 'src/lib/sims/platform']
-	},
-	{
-		name: 'no lease fencing',
-		file: 'src/lib/sims/platform/state.ts',
-		find: "if ('fence' in command && command.fence && !holds(state, command.fence)) return 'fenced';",
-		replace: '',
-		tests: ['src/lib/sims/platform/sim.test.ts', 'src/lib/sims/system/raft.test.ts']
+		tests: ['src/lib/sims/system/raft', 'src/lib/sims/system/fleet']
 	},
 	{
 		name: 'no capacity check',
-		file: 'src/lib/sims/platform/state.ts',
-		find: "if (cpuUsed(state, command.node) + state.apps.get(instance.app)!.cpu > NODE_CPU)\n\t\t\t\treturn 'refused';",
+		file: 'src/lib/sims/system/services/fleet.ts',
+		find: 'if (this.cpuUsed(data.node) + this.apps.get(i.app)!.cpu > NODE_CPU) return;',
 		replace: '',
-		tests: ['src/lib/sims/platform/sim.test.ts', 'src/lib/sims/system/raft.test.ts']
+		tests: ['src/lib/sims/system/fleet.test.ts']
 	},
 	{
 		name: 'no disruption budget',
-		file: 'src/lib/sims/platform/state.ts',
-		find: "if (command.planned && instance.ready && readyOf(state, app.name) - 1 < floorOf(app))\n\t\t\t\treturn 'refused';",
+		file: 'src/lib/sims/system/services/fleet.ts',
+		find: 'if (data.planned && i.ready && before - 1 < floorOf(app)) return;',
 		replace: '',
-		tests: ['src/lib/sims/platform/sim.test.ts', 'src/lib/sims/system/raft.test.ts']
+		tests: ['src/lib/sims/system/fleet.test.ts']
+	},
+	{
+		name: 'a machine that is not ready is given work',
+		file: 'src/lib/sims/system/services/fleet.ts',
+		find: 'if (!i || i.node || !node?.ready || node.cordoned) return;',
+		replace: 'if (!i || i.node) return;',
+		tests: ['src/lib/sims/system/fleet.test.ts']
 	},
 	{
 		name: 'agent obeys stale orders',
-		file: 'src/lib/sims/platform/agent.ts',
+		file: 'src/lib/sims/system/services/containers.ts',
 		find: 'if (revision < this.revision) return;',
 		replace: '',
-		tests: ['src/lib/sims/platform/sim.test.ts', 'src/lib/sims/system/raft.test.ts']
+		tests: ['src/lib/sims/system/fleet.test.ts']
 	},
 	{
 		name: 'evicts during a mass outage',
-		file: 'src/lib/sims/platform/controllers.ts',
-		find: 'if (silent.length > machines.length / 2) {',
+		file: 'src/lib/sims/system/services/fleet.ts',
+		find: 'if (silent.length > p.workers.size / 2) {',
 		replace: 'if (false) {',
-		tests: ['src/lib/sims/platform/sim.test.ts', 'src/lib/sims/system/raft.test.ts']
+		tests: ['src/lib/sims/system/fleet.test.ts']
+	},
+	{
+		name: 'a rollout ignores the surge limit',
+		file: 'src/lib/sims/system/services/fleet.ts',
+		find: 'const room = app.replicas + (old.length ? FLEET.surge : 0) - all.length;',
+		replace: 'const room = app.replicas + (old.length ? 99 : 0) - all.length;',
+		tests: ['src/lib/sims/system/fleet.test.ts']
+	},
+	{
+		name: 'scale-down without waiting',
+		file: 'src/lib/sims/system/services/fleet.ts',
+		find: 'p.now - this.low.get(app.name)! >= FLEET.scaleDownAfter',
+		replace: 'true',
+		tests: ['src/lib/sims/system/fleet.test.ts']
+	},
+	{
+		name: 'a drain ignores the budget',
+		file: 'src/lib/sims/system/services/fleet.ts',
+		find: 'return settled && (!i.ready || this.readyOf(app.name) - 1 >= floorOf(app));',
+		replace: 'return true;',
+		tests: ['src/lib/sims/system/fleet.test.ts']
 	},
 	{
 		name: 'lease taken while held',
-		file: 'src/lib/sims/platform/state.ts',
-		find: "if (!mine && lease.holder && command.at - lease.renewed < LEASE_TTL) return 'refused';",
-		replace: '',
-		tests: ['src/lib/sims/platform/sim.test.ts', 'src/lib/sims/system/raft.test.ts']
+		file: 'src/lib/sims/system/services/control.ts',
+		find: 'if (held && held.expires > ask.at && held.holder !== ask.who) granted = false;',
+		replace: 'if (false) granted = false;',
+		tests: ['src/lib/sims/system/services.test.ts', 'src/lib/sims/system/fleet.test.ts']
 	},
 	{
-		name: 'forgets vote after crash',
-		file: 'src/lib/sims/system/raft.ts',
-		find: 'Object.assign(this, disk);',
-		replace: 'Object.assign(this, disk);\n\t\tthis.votedFor = undefined;',
-		tests: ['src/lib/sims/platform/sim.test.ts', 'src/lib/sims/system/raft.test.ts']
-	},
-	{
-		name: 'unclean leader election',
-		file: 'src/lib/sims/pipeline/system.ts',
-		find: 'const next = [...partition.inSync].find((b) => this.isUp(b));',
-		replace:
-			'const next = [...partition.inSync, ...brokersOf(region)].find((b) => this.isUp(b));',
-		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
-	},
-	{
-		name: 'ack before replication',
-		file: 'src/lib/sims/pipeline/system.ts',
-		find: 'const mark = Math.min(...held);',
-		replace: 'const mark = replica.log.length;',
-		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
-	},
-	{
-		name: 'one copy is enough',
-		file: 'src/lib/sims/pipeline/system.ts',
-		find: 'minInSync: 2,',
-		replace: 'minInSync: 1,',
-		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
-	},
-	{
-		name: 'no broker dedupe',
-		file: 'src/lib/sims/pipeline/system.ts',
-		find: 'if (this.safeguards.idempotency && replica.ids.has(event.id)) {',
-		replace: 'if (false) {',
-		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
-	},
-	{
-		name: 'no sink dedupe',
-		file: 'src/lib/sims/pipeline/graph.ts',
-		find: "if (safeguards.idempotency && this.seen.has(event.id)) return 'duplicate';",
-		replace: '',
-		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
+		name: 'no store dedupe',
+		file: 'src/lib/sims/system/services/derived.ts',
+		find: 'if (!this.env.safeguards.idempotency) this.take(record, ctx.now);',
+		replace: 'this.take(record, ctx.now);',
+		tests: ['src/lib/sims/system/flow.test.ts']
 	},
 	{
 		name: 'no last-writer-wins',
-		file: 'src/lib/sims/pipeline/graph.ts',
-		find: "if (older && ordering) return 'stale';",
+		file: 'src/lib/sims/system/services/derived.ts',
+		find: "const replace = !this.env.safeguards.ordering && event.datum.kind === 'register';",
+		replace: "const replace = event.datum.kind === 'register';",
+		tests: ['src/lib/sims/system/flow.test.ts']
+	},
+	{
+		name: 'a store takes work from a lease that has passed',
+		file: 'src/lib/sims/system/services/derived.ts',
+		find: 'if (epoch < fence) return reply(this.next.get(partition) ?? 0, true);',
 		replace: '',
-		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
+		tests: ['src/lib/sims/system/services.test.ts', 'src/lib/sims/system/flow.test.ts']
 	},
 	{
-		name: 'commit offset before apply',
-		file: 'src/lib/sims/pipeline/system.ts',
-		find: 'if (!held.buffer.length && message.offset === held.offset) held.buffer = [...message.events];',
-		replace:
-			'if (!held.buffer.length && message.offset === held.offset) {\n\t\t\t\theld.buffer = [...message.events];\n\t\t\t\tthis.groups[regionOf(id)].offsets.set(message.slot, held.offset + held.buffer.length);\n\t\t\t}',
-		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
+		name: 'a store that lost its place is never asked',
+		file: 'src/lib/sims/system/services/pump.ts',
+		find: 'if (ctx.now - (this.probed.get(key) ?? -Infinity) < PUMP.probe) return;',
+		replace: 'return;',
+		tests: ['src/lib/sims/system/flow.test.ts']
 	},
 	{
-		name: 'no follower log check',
-		file: 'src/lib/sims/pipeline/system.ts',
-		find: '(offset > 0 && replica.log[offset - 1].epoch !== lastEpoch)',
-		replace: 'false',
-		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
+		name: 'a poison record stalls its partition',
+		file: 'src/lib/sims/system/services/pump.ts',
+		find: 'if (record.event.poison && !this.env.fixed && !this.setAside(ctx, p, record)) break;',
+		replace: 'if (record.event.poison && !this.env.fixed) break;',
+		tests: ['src/lib/sims/system/flow.test.ts']
 	},
 	{
-		name: 'no truncation of divergent logs',
-		file: 'src/lib/sims/pipeline/system.ts',
-		find: 'this.truncate(replica, message.truncate);\n',
+		name: 'rebuild keeps the damage',
+		file: 'src/lib/sims/system/city.ts',
+		find: 'this.derived(id)?.restart();',
 		replace: '',
-		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
+		tests: ['src/lib/sims/system/flow.test.ts']
 	},
 	{
-		name: 'mirror advances before ack',
-		file: 'src/lib/sims/pipeline/system.ts',
-		find: 'mirror.flight[p] = { events: message.events, sent: -Infinity };',
-		replace:
-			'mirror.flight[p] = { events: message.events, sent: -Infinity };\n\t\t\tmirror.offsets[p] += message.events.length;',
-		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
+		name: 'replay forgets that the consumers are fixed',
+		file: 'src/lib/sims/system/city.ts',
+		find: 'this.env.fixed = true;',
+		replace: '',
+		tests: ['src/lib/sims/system/flow.test.ts']
 	},
 	{
-		name: 'producer drops on timeout',
-		file: 'src/lib/sims/pipeline/system.ts',
-		find: 'box.sent = box.sent || Math.min(TUNING.batch, box.queue.length);',
-		replace:
-			'if (box.sent) box.queue.splice(0, box.sent);\n\t\t\t\tbox.sent = Math.min(TUNING.batch, box.queue.length);\n\t\t\t\tif (!box.sent) return;',
-		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
+		name: 'a network repeats every message, requests too',
+		file: 'src/lib/sims/system/network.ts',
+		find: 'this.duplication > 0 && isRepeated(message) && this.random() < this.duplication',
+		replace: 'this.duplication > 0 && this.random() < this.duplication',
+		tests: ['src/lib/sims/system/flow.test.ts']
 	},
 	{
 		name: 'clock ignores logical order',
 		file: 'src/lib/sims/system/clock.ts',
 		find: 'a.wall - b.wall || a.logical - b.logical || a.node.localeCompare(b.node)',
 		replace: 'a.wall - b.wall',
-		tests: ['src/lib/sims/pipeline/pipeline.test.ts']
+		tests: ['src/lib/sims/system/merge.test.ts']
 	},
 	{
-		name: 'saturation never reported',
-		file: 'src/lib/sims/pipeline/system.ts',
-		find: 'recent.every((s) => s.lag > TUNING.backlog)',
+		name: 'a long outage never raises the backlog alert',
+		file: 'src/lib/sims/system/alerts.ts',
+		find: 'run.every((s) => s.lag > SLO.backlog)',
 		replace: 'false',
-		tests: ['src/lib/sims/pipeline']
+		tests: ['src/lib/sims/system/alerts.test.ts']
 	},
 	{
-		name: 'one bad sample reads as saturated',
-		file: 'src/lib/sims/pipeline/system.ts',
-		find: 'recent.every((s) => s.lag > TUNING.backlog)',
-		replace: 'recent.some((s) => s.lag > TUNING.backlog)',
-		tests: ['src/lib/sims/pipeline']
+		name: 'a scenario starts from damage',
+		file: 'src/lib/sims/viz/session.ts',
+		find: '		city.world.repair();\n		city.splitRegions(false);',
+		replace: '		city.splitRegions(false);',
+		tests: ['src/lib/sims/viz/session.test.ts']
 	},
 	{
 		name: 'rollback holds despite retries',
@@ -1643,7 +1695,42 @@ export const MUTATIONS = [
 		tests: ['src/lib/core/messaging']
 	},
 	{
-		name: 'leaving the fight scene leaves the fight running',
+		name: 'a state path loses the machine that holds it',
+		file: 'src/lib/core/machine.ts',
+		find: 'return this.parent ? `${this.parent.statePath(this.parent.state)}:${own}` : own;',
+		replace: 'return own;',
+		tests: ['src/lib/core']
+	},
+	{
+		name: 'a state path with a machine and no state is accepted',
+		file: 'src/lib/core/machine.ts',
+		find: 'if (words.length % 2 || words.some((word) => !word))',
+		replace: 'if (words.some((word) => !word))',
+		tests: ['src/lib/core']
+	},
+	{
+		name: 'the map opens nothing: a closed state always shows what is inside it',
+		file: 'src/lib/app/admin/tree.ts',
+		find: 'if (open.has(id) && kids.has(id)) visit(kids.get(id)!, depth + 1);',
+		replace: 'if (kids.has(id)) visit(kids.get(id)!, depth + 1);',
+		tests: ['src/lib/app/admin']
+	},
+	{
+		name: 'the map says a machine moved when it was not running',
+		file: 'src/lib/app/admin/live.ts',
+		find: "if (!machines.length) return 'not-running';",
+		replace: '',
+		tests: ['src/lib/app/admin']
+	},
+	{
+		name: 'a container does not light for the live state inside it',
+		file: 'src/lib/app/admin/live.ts',
+		find: 'for (const path of lit) if (path.startsWith(`${id}:`)) return true;',
+		replace: '',
+		tests: ['src/lib/app/admin']
+	},
+	{
+		name: 'leaving the fight stage leaves the fight running',
 		file: 'src/lib/app/director.ts',
 		find: 'child: blackout.phases,\n',
 		replace: '',
@@ -1652,7 +1739,7 @@ export const MUTATIONS = [
 	{
 		name: 'forgets the world came up during the scan',
 		file: 'src/lib/app/director.ts',
-		find: "if (this.world.is('up')) this.scenes.send({ type: 'ready' });",
+		find: "if (this.world.is('up')) this.stages.send({ type: 'ready' });",
 		replace: '',
 		tests: ['src/lib/app']
 	},
@@ -2573,6 +2660,34 @@ export const MUTATIONS = [
 		find: 'this.droppedUntil = 0;\n',
 		replace: '\n',
 		tests: ['src/lib/kit/audio/engine']
+	},
+	{
+		name: 'a kill makes no bolt',
+		file: 'src/lib/app/sound.ts',
+		find: "{ effect: 'zap', after: 0 },",
+		replace: '',
+		tests: ['src/lib/app/sound']
+	},
+	{
+		name: 'a crack sounds like an attack, not an explosion',
+		file: 'src/lib/kit/audio/family.ts',
+		find: "crack: { family: 'explosion', size: 0.5 }",
+		replace: "crack: { family: 'attack', size: 0.5 }",
+		tests: ['src/lib/kit/audio/audio']
+	},
+	{
+		name: 'the arcade keeps the street’s bed under its own mix',
+		file: 'src/lib/app/locale.ts',
+		find: "if (place === 'arcade') return 'quiet';",
+		replace: "if (place === 'arcade') return 'street';",
+		tests: ['src/lib/app/locale']
+	},
+	{
+		name: 'a soft machine is as loud as a hall',
+		file: 'src/lib/visit/arcade/sounds.ts',
+		find: 'gain: at.gain * BEDS[name].level * scale,',
+		replace: 'gain: at.gain * scale,',
+		tests: ['src/lib/visit/arcade/sounds']
 	},
 	{
 		name: 'the boom comes before the light',
@@ -3589,9 +3704,37 @@ export const MUTATIONS = [
 	{
 		name: 'the scan does not hold the music back',
 		file: 'src/lib/kit/audio/groove.ts',
-		find: 'return state.scanning ? scanEvents(step) : grooveEvents(step);',
-		replace: 'return grooveEvents(step);',
+		find: 'return state.scanning ? scanEvents(step) : grooveEvents(step, state.alias);',
+		replace: 'return grooveEvents(step, state.alias);',
 		tests: ['src/lib/kit/audio/groove']
+	},
+	{
+		name: 'the break-in loses its two-step',
+		file: 'src/lib/kit/audio/groove.ts',
+		find: 'kicks: [0, 10], snares: [4, 12], ghosts: [7, 15]',
+		replace: 'kicks: [0, 8], snares: [4, 12], ghosts: [7, 15]',
+		tests: ['src/lib/kit/audio/groove']
+	},
+	{
+		name: 'the break-in is no longer drum and bass',
+		file: 'src/lib/kit/audio/groove.ts',
+		find: '	groove: 174,',
+		replace: '	groove: 118,',
+		tests: ['src/lib/kit/audio/groove']
+	},
+	{
+		name: 'the hats forget the alias',
+		file: 'src/lib/kit/audio/groove.ts',
+		find: 'return state.scanning ? scanEvents(step) : grooveEvents(step, state.alias);',
+		replace: 'return state.scanning ? scanEvents(step) : grooveEvents(step);',
+		tests: ['src/lib/kit/audio/groove']
+	},
+	{
+		name: 'the alias never reaches the music',
+		file: 'src/lib/app/sound.ts',
+		find: 'if (alias) sound.setAlias(alias);',
+		replace: '',
+		tests: ['src/lib/app/sound']
 	},
 	{
 		name: 'the turn lands mid-bar',
@@ -3610,7 +3753,7 @@ export const MUTATIONS = [
 	{
 		name: 'let in, and the music does not drop',
 		file: 'src/lib/kit/audio/engine.ts',
-		find: "if (!scanning && this.scene === 'groove') this.restart(DROP_STEP);",
+		find: "if (!scanning && this.arrangement === 'groove') this.restart(DROP_STEP);",
 		replace: '',
 		tests: ['src/lib/kit/audio/engine']
 	},
@@ -5374,5 +5517,110 @@ export const MUTATIONS = [
 		find: 'if (state.ate)\n\t\treturn { lines: [',
 		replace: 'if (false)\n\t\treturn { lines: [',
 		tests: ['src/lib/visit/street/menu']
+	},
+	{
+		name: 'a cache shows a hot key at the usual spread of reads',
+		file: 'src/lib/sims/system/signs.ts',
+		find: 'export const HOT_FROM = 0.4;',
+		replace: 'export const HOT_FROM = 0;',
+		tests: ['src/lib/sims/system/signs.test']
+	},
+	{
+		name: 'the flash of a new leader never fades',
+		file: 'src/lib/sims/system/signs.ts',
+		find: 'return Math.max(0, 1 - (this.city.now - at) / FLASH);',
+		replace: 'return 1;',
+		tests: ['src/lib/sims/system/signs.test']
+	},
+	{
+		name: 'a partition is never called stuck',
+		file: 'src/lib/sims/system/signs.ts',
+		find: 'return { depth, stuck: depth >= STUCK };',
+		replace: 'return { depth, stuck: false };',
+		tests: ['src/lib/sims/system/signs.test']
+	},
+	{
+		name: 'the tower’s term ring ticks on every frame’s term, not only a new one',
+		file: 'src/lib/sims/system/signs.ts',
+		find: 'if (term > this.termSeen && this.watching) this.termAt = now;',
+		replace: 'if (this.watching) this.termAt = now;',
+		tests: ['src/lib/sims/system/signs.test']
+	},
+	{
+		name: 'the city tells its ward at the waypoint it set off from, not only where it stands',
+		file: 'src/lib/visit/city/realm/serve.ts',
+		find: "if (at.kind !== 'departed')",
+		replace: 'if (at.kind)',
+		tests: ['src/lib/visit/city/realm/metropolis.test']
+	},
+	{
+		name: 'a visitor put at a waypoint is in no ward that anyone is told of',
+		file: 'src/lib/kit/waypoints/traveller.ts',
+		find: "if (tell) this.announce('placed', id);",
+		replace: '',
+		tests: ['src/lib/visit/city/realm/metropolis.test']
+	},
+	{
+		name: 'a stuck barge keeps going',
+		file: 'src/lib/visit/city/realm/traffic.ts',
+		find: 'const speed = stuck ? 0 : BARGE_SPEED',
+		replace: 'const speed = BARGE_SPEED',
+		tests: ['src/lib/visit/city/realm/traffic.test']
+	},
+	{
+		name: 'the pack is made in view again',
+		file: 'src/lib/visit/street/pack.ts',
+		find: 'if (eyes && target && !lost && inView(eyes, target, placed.at)) return undefined;',
+		replace: '',
+		tests: ['src/lib/visit/street/pack']
+	},
+	{
+		name: 'the head may turn at any speed again',
+		file: 'src/lib/engine/cameras/chase.ts',
+		find: 'return Math.max(-MAX_TURN, Math.min(MAX_TURN, next));',
+		replace: 'return rate;',
+		tests: ['src/lib/engine/cameras/chase']
+	},
+	{
+		name: 'the roof gives way before the one that follows leaps on',
+		file: 'src/lib/visit/street/train.ts',
+		find: "return down < 0 ? 'falling' : down < CAR.landing ? 'landing' : 'monster';",
+		replace: "return down < 0 ? 'falling' : 'collapse';",
+		tests: ['src/lib/visit/street/station']
+	},
+	{
+		name: 'a shot out of reach still hits the one sliding',
+		file: 'src/lib/visit/story/fight.ts',
+		find: "if (!this.inReach) return 'miss';",
+		replace: '',
+		tests: ['src/lib/visit/story/fight']
+	},
+	{
+		name: 'the overrun strobes',
+		file: 'src/lib/visit/street/alive.ts',
+		find: 'export const RIPPLE = { hz: 1, heart: 1.2 } as const;',
+		replace: 'export const RIPPLE = { hz: 1, heart: 4 } as const;',
+		tests: ['src/lib/visit/street/alive']
+	},
+	{
+		name: 'the floor under you goes before you have run the alley',
+		file: 'src/lib/visit/street/plunge.ts',
+		find: '	last: 4.9,',
+		replace: '	last: 1.0,',
+		tests: ['src/lib/visit/street/breach', 'src/lib/visit/street/plunge']
+	},
+	{
+		name: 'the platform never gives you time to climb it',
+		file: 'src/lib/visit/street/plunge.ts',
+		find: 'export const PART = { air: 1.2, run: 1.4, hold: 3.4, jump: 1.0 } as const;',
+		replace: 'export const PART = { air: 1.2, run: 0.1, hold: 3.4, jump: 1.0 } as const;',
+		tests: ['src/lib/visit/street/plunge']
+	},
+	{
+		name: 'the necropolis is there on the train, before the safehouse',
+		file: 'src/lib/app/world/era.ts',
+		find: "return at >= 0 && at < SAFEHOUSE_FROM ? 'metropolis' : 'necropolis';",
+		replace: "return 'necropolis';",
+		tests: ['src/lib/app/world/era']
 	}
 ];

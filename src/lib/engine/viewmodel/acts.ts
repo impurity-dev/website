@@ -47,7 +47,8 @@ export const ARM_LASTS: Record<ArmActName, number> = {
 export const MOVING_ACTS = ['vault', 'leap', 'drop', 'slide', 'climb', 'swing'] as const;
 
 /** Where in a `fire` the shot leaves (a share of it), and in a `spray` each of its shots. */
-export const SHOT_AT = 0.16;
+/** (The street's kills take the same `windup` before the hit lands: `visit/street/kill.ts`.) */
+export const SHOT_AT = 0.375;
 export const SPRAY_SHOTS = [0.2, 0.36, 0.52, 0.68] as const;
 
 /**
@@ -298,7 +299,7 @@ type ArmInput =
  * its time and is over. Where it aims is plain data beside it.
  */
 export class ArmActor {
-	private readonly machine: Machine<ArmState, ArmInput>;
+	readonly machine: Machine<ArmState, ArmInput>;
 	/** Seconds into the act now, on its usual timeline. */
 	private time = 0;
 	/** How much faster than usual the act now is played (given its own time). */

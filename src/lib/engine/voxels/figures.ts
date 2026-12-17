@@ -61,7 +61,15 @@ export type Stance = {
 	turn?: number;
 	/** How hard it is glitching (0..1); only with `turn`. */
 	glitch?: number;
+	/**
+	 * How far it has been digitised (0..1): its cubes snap to a coarse grid and square up, then
+	 * drop out a few at a time (`swapAt`), none left at 1.
+	 */
+	digital?: number;
 };
+
+/** The coarse grid a digitising figure's cubes snap to, and their side. */
+export const DIGITAL = { grid: 0.375, side: 0.42 } as const;
 
 type Frame = { at: Vec3Tuple; x: Vec3Tuple; y: Vec3Tuple; z: Vec3Tuple };
 
@@ -117,7 +125,7 @@ export const figureMatrices = (
 ) => {
 	let o = 0;
 	figures.forEach((figure, i) => {
-		const { at, facing, angles, lift = 0, hidden, turn, glitch = 0 } = stances[i];
+		const { at, facing, angles, lift = 0, hidden, turn, glitch = 0, digital = 0 } = stances[i];
 		if (hidden) {
 			out.fill(0, o, (o += figure.parts.length * 16));
 			return;
@@ -138,6 +146,11 @@ export const figureMatrices = (
 				out.fill(0, o, (o += 16));
 				continue;
 			}
+			// digitised: gone once its turn has come, else squared up on the coarse grid
+			if (digital > 0 && digital >= swapAt(p)) {
+				out.fill(0, o, (o += 16));
+				continue;
+			}
 			const frame = part.joint === undefined ? REST : frames[part.joint];
 			const [x, y, z] = part.joint === undefined ? straight : axes[part.joint];
 			const [px, py, pz] = world(carried(frame, part.at));
@@ -147,6 +160,14 @@ export const figureMatrices = (
 			const material = part.material + (figure.aboard ? ABOARD : 0) + folk;
 			out.set([z[0] * d, z[1] * d, z[2] * d, material], o + 8);
 			out.set([at[0] + px, at[1] + py + lift, at[2] + pz, 1], o + 12);
+			if (digital > 0.15) {
+				const [s, g] = [DIGITAL.side, DIGITAL.grid];
+				const snap = (v: number) => Math.round(v / g) * g;
+				out.set([s, 0, 0, folk ? glitch : 0], o);
+				out.set([0, s, 0, figure.seed], o + 4);
+				out.set([0, 0, s, material], o + 8);
+				out.set([snap(at[0] + px), snap(at[1] + py + lift), snap(at[2] + pz), 1], o + 12);
+			}
 			o += 16;
 		}
 	});

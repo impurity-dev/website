@@ -1,6 +1,6 @@
 # Spec: the opening, from the train to the hub
 
-[Plan](plan/opening-tutorial.md) (status) · [How it is built](features/opening.md) ·
+[How it is built](features/opening.md) ·
 [Arcade](features/arcade.md) · [Machines](machines/opening.md)
 
 ```mermaid
@@ -169,9 +169,11 @@ Seen once, one per lesson at most, escalating, never naming it; each is an event
 5. The chase, by `cd`. The street and its buildings collapse behind you, holes open in the road
    with tentacles in them, and the people are processes to `sudo kill` with the power glove from
    FOUR NINES (owner, 2026-12-08; sudo, 2026-12-09).
-6. The shutter gives way and falls into the Watcher's mouth: the street was a ledge.
-7. The fall: typed quick-time events (`dodge`, `sudo kill -9 lash`, `roll`), then a green portal under
-   you (voxel ring, shader inside).
+6. Something flies in and smashes the shutter; behind it, an alley. You run it, the floor drops
+   ahead of you, you teeter on the edge, and fall (owner, 2026-12-17): the street was a ledge.
+7. The fall, in three parts: land on a slab, a girder, a block; run up it; a typed quick-time event
+   (`dodge`, `sudo kill -9 lash`, `roll`); leap for a green portal that is not yours to reach; then
+   the portal opens under you (voxel ring, shader inside).
 8. The safehouse is memory allocated and never freed: no pointer leads there.
 9. `valgrind` finds it; run (`jump`, `hide`, `duck`) to the hub.
 
@@ -198,4 +200,4 @@ Nothing needs an answer; damage has a floor and cannot trace you.
 
 - Route names, prizes, pace, train ride and the draft lines are final as built.
 - The beats only told (safehouse sweep and drone dive, the run's wave, dive and beam) are
-  [told-beats-drawn](plan/08-told-beats-drawn.md).
+  told-beats-drawn.

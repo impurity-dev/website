@@ -5,13 +5,14 @@
  */
 import { MACHINES } from '#lib/sims/topology';
 import { idsOf, ledgerMembers } from './directory';
-import { lostAcks, lostAdds, lostCounts, owners } from './audit';
+import { disagreements, lostAcks, lostAdds, lostCounts, owners } from './audit';
 import { alertsFrom, type Alert, type Sample } from './alerts';
 import { Env } from './env';
 import type { Message } from './messages';
 import { Workload, type Request } from './workload';
 import { ORCH } from './services/orchestrator';
 import { Agent } from './services/agent';
+import { Serving } from './services/serving';
 import { Telemetry } from './telemetry';
 import { Cache } from './services/cache';
 import { Control, type Said } from './services/control';
@@ -20,6 +21,7 @@ import { Batch, Derived } from './services/derived';
 import { Ingress } from './services/ingress';
 import { Pump } from './services/pump';
 import { Ledger } from './services/ledger';
+import type { Group } from './group';
 import { SLOTS } from './partition';
 import { EventLog } from './services/log';
 import { Platform } from './services/platform';
@@ -39,6 +41,8 @@ export class City {
 	private n = 0;
 	readonly history: Sample[] = [];
 	alerts: Alert[] = [];
+	/** What the apps do for their users. */
+	readonly serving: Serving;
 	private lastSample = 0;
 	private checkedAcks = 0;
 	private samples = 0;
@@ -148,12 +152,27 @@ export class City {
 					break;
 			}
 		}
-		for (const m of MACHINES) world.attach(m.id, new Agent(m.id));
+		for (const m of MACHINES)
+			world.attach(
+				m.id,
+				new Agent(m.id, env, () => world.network.status.get(m.id)?.slow === true)
+			);
 		for (const m of MACHINES) {
 			const actor = world.actor<Starts & never>(m.id) as unknown as
 				Partial<Starts> | undefined;
 			actor?.boot?.(world.contextOf(m.id));
 		}
+		this.serving = new Serving({
+			step: STEP,
+			random: world.random,
+			fleet: () => this.controlView()?.orchestrator.fleet,
+			containers: (id) => world.agent<Agent>(id)?.containers,
+			isUp: world.isUp,
+			edge: () => idsOf('ingress').find((id) => world.isUp(id)),
+			reachable: world.network.reachable,
+			loss: () => world.network.loss,
+			load: env.load
+		});
 		world.network.observe = this.telemetry.note;
 		world.after = this.step;
 	}
@@ -162,22 +181,26 @@ export class City {
 		return this.world.now;
 	}
 
+	log = (kind: 'fault', text: string) => this.world.log(kind, text);
+
 	run = (ms: number) => this.world.run(ms);
 
 	/** Clients arrive at whichever edge machine is up (their DNS would steer them). */
 	/** Clients wait while the groups elect their first leaders: a city is already running when you arrive. */
 	static readonly WARMUP = 5000;
 
+	/** How many records the log holds of a partition, by whichever of its machines holds most. */
+	logEnd = (partition: number) =>
+		Math.max(
+			0,
+			...this.of('log')
+				.filter((l) => this.world.isUp(l))
+				.map((l) => this.world.actor<EventLog>(l)!.partitions[partition].length)
+		);
+
 	/** How many records of the log a store has yet to apply. */
 	lag = (id: string) => {
-		const ends = [0, 1, 2].map((p) =>
-			Math.max(
-				0,
-				...this.of('log')
-					.filter((l) => this.world.isUp(l))
-					.map((l) => this.world.actor<EventLog>(l)!.partitions[p].length)
-			)
-		);
+		const ends = [0, 1, 2].map(this.logEnd);
 		const store = this.derived(id);
 		return ends.reduce((n, end, p) => n + Math.max(0, end - (store?.next.get(p) ?? 0)), 0);
 	};
@@ -228,9 +251,38 @@ export class City {
 			this.env.safety.check('no-write-lost', missing.length === 0, () => missing[0]);
 		}
 		this.alerts = alertsFrom(this.history);
+		this.drained(graphs, mirrors);
+	};
+
+	/** Once everything is read and nothing new is on its way, the stores must agree and be whole. */
+	private drained = (graphs: string[], mirrors: string[]) => {
+		const writes = this.env.journeys.recent;
+		const newest = Math.max(0, ...writes.map((j) => j.logged ?? j.born));
+		if (!graphs.length || !mirrors.length || this.now - newest < 3000) return;
+		if (![...graphs, ...mirrors].every((id) => this.lag(id) === 0)) return;
+		const store = this.derived(graphs[0])!;
+		const missing = writes.find(
+			(j) =>
+				j.logged !== undefined &&
+				this.now - j.logged > 3000 &&
+				!j.id.endsWith('!') &&
+				!store.effects.has(j.id)
+		);
+		this.env.safety.check(
+			'complete',
+			!missing,
+			() => `${graphs[0]} never applied ${missing?.id}`
+		);
+		const differ = disagreements(this, [graphs[0], mirrors[0]]);
+		this.env.safety.check(
+			'converge',
+			!differ.length,
+			() => `the regions disagree: ${differ.slice(0, 2).join('; ')}`
+		);
 	};
 
 	private step = () => {
+		if (this.world.now >= City.WARMUP) this.serving.tick(this.world.now);
 		if (this.world.now - this.lastSample >= 1000) {
 			this.lastSample = this.world.now;
 			if (this.world.now >= City.WARMUP) this.sample();
@@ -241,6 +293,8 @@ export class City {
 	};
 
 	private submit = (request: Request, edge: string[]) => {
+		if (request.op.kind === 'write')
+			this.env.journeys.born(request.id, request.op.key, this.now);
 		const to = edge[this.n++ % edge.length];
 		this.accept(to, request);
 	};
@@ -290,8 +344,93 @@ export class City {
 		return run(leader, this.world.contextOf(leader.self));
 	};
 
-	/** Take a stateless machine out of service, or put it back. */
+	/** The consensus group a machine belongs to, if it is a member of one. */
+	groupOf = (id: string): Group | undefined => {
+		const actor = this.world.actor<Ledger | EventLog | Control>(id);
+		return actor && 'group' in actor ? actor.group : undefined;
+	};
+
+	/** Take a machine out of service, or put it back. */
 	cordon = (id: string, on = true): Said => this.ask(id, (c, ctx) => c.cordon(ctx, id, on));
+	/** Take a worker out of service and empty it, one instance at a time. */
+	drain = (id: string): Said => this.ask(id, (c, ctx) => c.cordon(ctx, id, true, true));
+	/** Roll an app out to a version. */
+	release = (app: string, version: string): Said =>
+		this.ask(undefined, (c, ctx) => c.release(ctx, app, version));
+	/** Set how many of an app should run. */
+	scale = (app: string, replicas: number): Said =>
+		this.ask(undefined, (c, ctx) => c.scale(ctx, app, replicas));
+
+	/** Cut the bridge between the regions, or mend it. */
+	splitRegions = (cut: boolean) => {
+		if (this.world.network.bridgeCut === cut) return false;
+		this.world.network.cutBridge(cut);
+		this.world.log(
+			cut ? 'fault' : 'recovery',
+			cut ? 'the bridge to the west region is cut' : 'the bridge is mended'
+		);
+		return true;
+	};
+
+	/** Build every store again from the log, the one record of what happened. */
+	rebuild = (): boolean => {
+		const log = this.of('log').filter((id) => this.world.isUp(id));
+		if (
+			!this.controlLeader() ||
+			!log.some((id) => this.world.actor<EventLog>(id)!.group.leadingNow(this.now))
+		)
+			return false;
+		for (const id of [
+			...this.of('graph'),
+			...this.of('search'),
+			...this.of('mirror'),
+			...this.of('batch')
+		])
+			this.derived(id)?.restart();
+		this.env.safety.forget('applied-once', 'monotonic', 'complete', 'converge', 'in-order');
+		this.world.log('data', 'every store is being rebuilt from the log');
+		return true;
+	};
+
+	/** Deploy consumers that can read what they could not, and read it all again. */
+	replay = (): number => {
+		const set = this.deadLetters;
+		this.env.fixed = true;
+		for (const pump of this.pumps()) pump.deadLetters.splice(0);
+		if (set) this.rebuild();
+		return set;
+	};
+
+	/** Every pump that hands the log's records on: the consumers' and the batch's own. */
+	private pumps = (): Pump[] =>
+		[...this.of('consumers'), ...this.of('batch')].flatMap((id) => {
+			const actor = this.world.actor<Pump | Batch>(id);
+			return actor instanceof Batch ? [actor.pump] : actor ? [actor] : [];
+		});
+
+	/** Records set aside as malformed, by every pump together (each is set aside once). */
+	get deadLetters() {
+		const ids = new Set<string>();
+		for (const pump of this.pumps()) for (const d of pump.deadLetters) ids.add(d.event.id);
+		return ids.size;
+	}
+
+	/** The apps and their instances, as the control plane holds them. */
+	get fleet() {
+		return this.controlView()?.orchestrator.fleet;
+	}
+	/** The instances a machine is running. */
+	containersOn = (id: string) => this.world.agent<Agent>(id)?.containers;
+	/** Make one running instance hang: alive, answering nothing. */
+	hang = (name: string) => {
+		for (const id of this.world.machines) {
+			if (this.world.isUp(id) && this.containersOn(id)?.hang(name, this.now)) {
+				this.world.log('fault', `${name} on ${id} hangs`);
+				return true;
+			}
+		}
+		return false;
+	};
 	/** Move a slot of keys to another shard. */
 	moveSlot = (slot: number, to: number): Said =>
 		this.ask(undefined, (c, ctx) => c.beginMove(ctx, slot, to));

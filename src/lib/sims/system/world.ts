@@ -12,7 +12,16 @@ import { seeded, type Random } from './random';
 export const STEP = 10;
 
 export type EventKind =
-	'fault' | 'recovery' | 'election' | 'failover' | 'request' | 'data' | 'shed' | 'violation';
+	| 'fault'
+	| 'recovery'
+	| 'election'
+	| 'failover'
+	| 'request'
+	| 'data'
+	| 'shed'
+	| 'schedule'
+	| 'rollout'
+	| 'violation';
 export type LogEvent = { at: number; kind: EventKind; text: string };
 
 /** What an actor can do: its machine and the world as it sees it. */
@@ -146,6 +155,9 @@ export class World<M> {
 		this.heal();
 		this.network.loss = 0;
 		this.network.stretch = 1;
+		this.network.duplication = 0;
+		this.network.delay = 0;
+		this.network.wideDelay = 0;
 		for (const id of this.machines) {
 			this.slow(id, false);
 			this.restart(id);

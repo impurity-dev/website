@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { DROP, leapOf, Pack, PACK, POUNCE, POUNCE_SECONDS, pressed, RUSH, THROWN } from './pack';
+import {
+	DROP,
+	SLIDER,
+	slideInReach,
+	ENTER,
+	leapOf,
+	Pack,
+	PACK,
+	POUNCE,
+	POUNCE_SECONDS,
+	pressed,
+	RUSH,
+	THROWN
+} from './pack';
 
 const run = (pack: Pack, from: number, to: number) => {
 	for (let x = from; x <= to; x++) {
@@ -84,10 +97,10 @@ describe('the pack on your heels', () => {
 		expect(31 - down[0]).toBeCloseTo(POUNCE.short, 0);
 		expect(down[1]).toBeCloseTo(0, 1);
 		expect(leapOf(POUNCE_SECONDS)).toBeCloseTo(1);
-		// over: back among the rest, glitching into being
+		// over: back among the rest, never torn into being
 		pack.land(0);
 		expect(pack.pouncer()).toBeUndefined();
-		expect(pack.chasers()[0]!.glitch).toBeGreaterThan(0.9);
+		expect(pack.chasers()[0]!.glitch).toBe(0);
 	});
 
 	it('stops a pouncer where it was hit, in the air, as it goes', () => {
@@ -182,7 +195,10 @@ describe('the pack on your heels', () => {
 		wait(pack, 2);
 		const spot: [number, number, number] = [37, 0, 0];
 		pack.block(1, spot);
-		wait(pack, 1);
+		// it walks in from beyond its spot, never there at once
+		wait(pack, 0.2);
+		expect(pack.chasers()[1]!.at[0]).toBeGreaterThan(spot[0] + ENTER.back * 0.8);
+		wait(pack, (ENTER.back * 1.2) / ENTER.speed + 0.2);
 		expect(pack.chasers()[1]!.at).toEqual(spot);
 		// toward you, back down the way
 		expect(pack.chasers()[1]!.facing[0]).toBeCloseTo(-1);
@@ -191,5 +207,57 @@ describe('the pack on your heels', () => {
 		pack.land(1);
 		expect(pack.pouncer()).toBeUndefined();
 		expect(pack.chasers()[1]!.at[0]).toBeLessThan(31);
+	});
+
+	it('never makes one in view: it waits, moving on, until it is out of it, then comes in', () => {
+		const pack = new Pack();
+		pack.start([31, 0, 0], [0, 0, 0]);
+		wait(pack, 2);
+		// looking back down the trail: every place on it is in view
+		pack.watch([31, 1, 0], [0, 1, 0]);
+		pack.spawn(2);
+		wait(pack, 0.5);
+		expect(pack.chasers()[2]).toBeUndefined();
+		// looking ahead, where it is not: it is shown, and from there only ever moves
+		pack.watch([31, 1, 0], [100, 1, 0]);
+		const shown = pack.chasers()[2]!;
+		expect(shown.at[0]).toBeLessThan(31);
+		pack.watch([31, 1, 0], [0, 1, 0]);
+		expect(pack.chasers()[2]).toBeDefined();
+	});
+
+	it('never has one jump: each frame it moves no further than it can run', () => {
+		const pack = new Pack();
+		pack.start([31, 0, 0], [0, 0, 0]);
+		wait(pack, 2);
+		pack.watch([31, 1, 0], [100, 1, 0]);
+		pack.block(1, [37, 0, 0]);
+		let last: Vec3Tuple | undefined;
+		for (let t = 0; t < 8; t += 1 / 30) {
+			pack.step(1 / 30);
+			const now = pack.chasers()[1]?.at;
+			if (now && last)
+				expect(Math.hypot(now[0] - last[0], now[2] - last[2])).toBeLessThan(1.5);
+			last = now ?? last;
+		}
+		// ahead in view, it set out beyond the fog and has walked all the way in
+		expect(last?.[0]).toBeCloseTo(37, 0);
+	});
+
+	it('slides one back and forth behind you, into reach and out, never stopped by a shot', () => {
+		const pack = new Pack();
+		pack.start([31, 0, 0], [0, 0, 0]);
+		wait(pack, 2);
+		pack.slide(1);
+		const gaps: number[] = [];
+		for (let t = 0; t < SLIDER.period; t += 0.1) {
+			pack.step(0.1);
+			pack.stop(1);
+			gaps.push(31 - pack.chasers()[1]!.at[0]);
+		}
+		expect(Math.min(...gaps)).toBeLessThan(SLIDER.reach);
+		expect(Math.max(...gaps)).toBeGreaterThan(SLIDER.far - 1);
+		expect(slideInReach(SLIDER.period / 2)).toBe(true);
+		expect(slideInReach(0)).toBe(false);
 	});
 });

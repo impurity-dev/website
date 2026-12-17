@@ -34,7 +34,14 @@ export const LEG_LASTS: Record<LegMoveName, number> = {
 };
 
 /** One leg: its hip, its foot (the ankle), which way the knee goes, which way the toes point. */
-export type Stance = { hip: Vec3Tuple; foot: Vec3Tuple; knee: Vec3Tuple; toe: Vec3Tuple };
+export type Stance = {
+	hip: Vec3Tuple;
+	foot: Vec3Tuple;
+	knee: Vec3Tuple;
+	toe: Vec3Tuple;
+	/** Which way the top of the foot faces, where it is not simply back up the shin (the fall). */
+	top?: Vec3Tuple;
+};
 
 /** Each part of a leg, placed as the arms' are. */
 export type LegParts = { thigh: ArmPose; shin: ArmPose; boot: ArmPose };
@@ -84,19 +91,31 @@ export const STANCES = {
 	/** Hanging as you fall. */
 	dangle: right([0.2, -0.9, 0.1], [0.26, -2.1, 0.55], [0, 0.3, 1], [0, -0.6, 1]),
 	/** In the fall, looking down: the boots out ahead and low in the view, with the wind in them. */
-	tumbling: right([0.18, -0.72, 0.05], [0.2, -0.42, 1.15], [0.35, -0.7, 0.1], [0, 0.3, 1])
+	tumbling: {
+		...right([0.18, -0.72, 0.05], [0.2, -0.42, 1.15], [0.35, -0.7, 0.1], [0, 0.3, 1]),
+		// toes away down toward the maw, the top of the foot (its laces) up to you
+		top: [0, 1, -0.2] as Vec3Tuple
+	}
 } as const satisfies Record<string, Stance>;
 
 const mirrored = (s: Stance): Stance => {
 	const flip = (v: Vec3Tuple): Vec3Tuple => [-v[0], v[1], v[2]];
-	return { hip: flip(s.hip), foot: flip(s.foot), knee: flip(s.knee), toe: flip(s.toe) };
+	return {
+		hip: flip(s.hip),
+		foot: flip(s.foot),
+		knee: flip(s.knee),
+		toe: flip(s.toe),
+		top: s.top && flip(s.top)
+	};
 };
 
 const blendStance = (a: Stance, b: Stance, t: number): Stance => ({
 	hip: mix(a.hip, b.hip, t),
 	foot: mix(a.foot, b.foot, t),
 	knee: unit(mix(a.knee, b.knee, t)),
-	toe: unit(mix(a.toe, b.toe, t))
+	toe: unit(mix(a.toe, b.toe, t)),
+	// a foot with a top of its own (the fall's) blends to it from where the other's top was
+	top: a.top || b.top ? unit(mix(topOf(a), topOf(b), t)) : undefined
 });
 
 const clamp01 = (u: number) => Math.min(1, Math.max(0, u));
@@ -212,6 +231,17 @@ const aimed = (origin: Vec3Tuple, ahead: Vec3Tuple, front: Vec3Tuple): ArmPose =
 	return { origin, x: cross(y, z), y, z };
 };
 
+/**
+ * Which way the top of the foot faces: back up the shin. A foot pointed straight along the shin
+ * (falling) has no such side, and the frame would flip about as the knee moved (the boot turned
+ * over, its sole to you), so its top then faces up.
+ */
+export const topOfFoot = (toe: Vec3Tuple, upShin: Vec3Tuple): Vec3Tuple =>
+	Math.abs(dot(unit(toe), unit(upShin))) > 0.8 ? [0, 1, 0] : upShin;
+
+/** Which way the top of a stance's foot faces. */
+const topOf = (s: Stance): Vec3Tuple => s.top ?? topOfFoot(s.toe, sub(kneeOf(s), s.foot));
+
 const parts = (s: Stance): LegParts => {
 	const knee = kneeOf(s);
 	// the foot where the shin ends, whatever was asked of it (the bones keep their length)
@@ -219,8 +249,7 @@ const parts = (s: Stance): LegParts => {
 	return {
 		thigh: aimed(s.hip, sub(knee, s.hip), s.knee),
 		shin: aimed(knee, sub(foot, knee), s.knee),
-		// the top of the foot faces back up the shin
-		boot: aimed(foot, s.toe, sub(knee, foot))
+		boot: aimed(foot, s.toe, s.top ?? topOfFoot(s.toe, sub(knee, foot)))
 	};
 };
 
@@ -277,7 +306,7 @@ export const LEG_HOLD = 0.4;
  * in. Each move is told once as it begins, for the arms to go with it.
  */
 export class LegActor {
-	private readonly machine: Machine<LegState, LegInput>;
+	readonly machine: Machine<LegState, LegInput>;
 	private time = 0;
 	/** Seconds the move under way lasts. */
 	private lasts = 0;

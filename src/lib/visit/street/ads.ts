@@ -1,7 +1,7 @@
 /**
  * The street's adverts that are not neon words: framed screens on the buildings, their pictures
  * always moving, some with someone on them talking; and tall holograms standing in the air by the
- * shopfronts and alley mouths. Once the horror starts every screen looks at you. Pure.
+ * shopfronts and alley mouths. Once the horror starts every screen shows the same thing, flickering in unison. Pure.
  */
 import type { Rgb } from '#lib/content/locations';
 import type { Hologram } from '#lib/engine/effects/holograms';
@@ -141,15 +141,15 @@ export const streetScreens = (): Screen[] =>
 		};
 	});
 
-/** How long the last of them takes to turn to you after the first, and each one its turning. */
-export const SCREENS_TURN = { spread: 1.8, over: 0.35 } as const;
+/** How long they take to go wrong, all together. */
+export const SCREENS_TURN = { over: 0.35 } as const;
 
 const share = (v: number) => Math.min(1, Math.max(0, v));
 
 /**
  * How screen `i` is: `watched`, how long since the street began to stare (not yet: undefined),
- * and `alive`, how long since the city woke. Each turns in its own moment, and goes red as the
- * waking reaches it. `still`: all at once, for less motion.
+ * and `alive`, how long since the city woke. All go wrong in the same moment, and each goes red
+ * as the waking reaches it. `still`: at once, for less motion.
  */
 export const screenState = (
 	i: number,
@@ -159,9 +159,7 @@ export const screenState = (
 	still = false
 ): ScreenState => {
 	const { s } = BILLBOARDS[i];
-	const waits = ((i * 0.618) % 1) * SCREENS_TURN.spread;
-	const look =
-		watched === undefined ? 0 : still ? 1 : share((watched - waits) / SCREENS_TURN.over);
+	const look = watched === undefined ? 0 : still ? 1 : share(watched / SCREENS_TURN.over);
 	const anger = alive === undefined ? 0 : still ? 1 : share(alive - aliveAt(s));
 	return { on, look, anger };
 };

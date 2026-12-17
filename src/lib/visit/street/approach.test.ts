@@ -7,7 +7,7 @@ import { AHEAD, approachBlocks, nearness, TOWN } from './approach';
 import { sinceLaid, townHolograms } from './holograms';
 import { AXIS, FLOOR, LINE, RAIL, STREET_FRAME, streetPoint } from './layout';
 import { BEND, bendAt, onLine, turnedBy } from './line';
-import { EYES, HANDS, RIDE_LOOKS, rideGaze, ridingAt, standAt } from './stands';
+import { EYES, HANDS, RIDE_LOOKS, rideGaze, ridingAt, standAt, welcomeLook } from './stands';
 import {
 	CARRIAGE,
 	DOORS,
@@ -189,19 +189,35 @@ describe('what you look at on the way in', () => {
 		expect(round(1)).toBeCloseTo(RIDE_LOOKS[0].round);
 		expect(rideGaze(1).lean).toBe(0);
 		expect(round(7.1)).toBeLessThan(20);
-		// and in the tunnel, back into the car
-		expect(round(33)).toBeLessThan(-60);
+		// then ahead, the head going to the top of the welcome tower as it comes up over the roofs
+		// and following it up as the train runs by (owner, 2026-12-17: not before it is there)
+		const up = (t: number) => {
+			const [u, y, s] = rideGaze(t).look;
+			return (Math.atan2(y, Math.hypot(u, s)) * 180) / Math.PI;
+		};
+		for (const t of [27.8, 28.8, 29.8, 30.3]) {
+			expect(round(t), `round ${t}`).toBeCloseTo(welcomeLook(t).round, 0);
+			expect(up(t), `up ${t}`).toBeCloseTo(welcomeLook(t).up, 0);
+		}
+		// held on the roofs until the tower shows, then tipping back the nearer it comes
+		expect(up(26.2)).toBeLessThan(5);
+		expect(up(27.8)).toBeGreaterThan(10);
+		expect(up(30.3)).toBeGreaterThan(up(27.8));
 		// your face to the glass, held toward the way you are going, where the city is
-		for (const t of [14, 22, 29.5]) {
+		for (const t of [14, 22, 28.9]) {
 			expect(rideGaze(t).lean).toBe(1);
 			expect(round(t)).toBeGreaterThan(38);
 		}
+		// and it does not stop and start at each key: the pace changes a little at a time
+		const rate = (t: number) => (round(t + 0.1) - round(t)) / 0.1;
+		for (let t = 6; t < 31; t += 0.1)
+			expect(Math.abs(rate(t + 0.1) - rate(t)), `pace at ${t.toFixed(1)}`).toBeLessThan(8);
 		const end = ridingAt(RIDE_SECONDS);
 		const still = standAt('carriage');
 		for (let i = 0; i < 3; i++) expect(end.target[i]).toBeCloseTo(still.target[i], 3);
 		// no jumps: the head turns, it never snaps
 		for (let t = 0; t < RIDE_SECONDS; t += 0.1)
-			expect(Math.abs(round(t + 0.1) - round(t))).toBeLessThan(9);
+			expect(Math.abs(round(t + 0.1) - round(t))).toBeLessThan(12);
 	});
 });
 

@@ -34,6 +34,8 @@ export class Metrics {
 	/** Reads that joined one already on its way to the ledger. */
 	coalesced = 0;
 	staleServed = 0;
+	/** Instances the agents restarted. */
+	restarts = 0;
 
 	static readonly WINDOW = 10_000;
 
@@ -65,6 +67,43 @@ export class Metrics {
 	};
 }
 
+/** Where one write spent its time on the way to everything built from it. */
+export type Journey = {
+	id: string;
+	key: string;
+	born: number;
+	/** Taken effect in the ledger. */
+	acked?: number;
+	/** In the event log. */
+	logged?: number;
+	/** First visible in a graph store, and in the copy in the other region. */
+	graph?: number;
+	mirror?: number;
+};
+export type Stage = 'acked' | 'logged' | 'graph' | 'mirror';
+
+/** The recent writes, followed. */
+export class Journeys {
+	private readonly all = new Map<string, Journey>();
+	static readonly KEEP = 600;
+
+	born = (id: string, key: string, now: number) => {
+		this.all.set(id, { id, key, born: now });
+		if (this.all.size > Journeys.KEEP) this.all.delete(this.all.keys().next().value!);
+	};
+
+	/** The first time a write reaches a stage counts. */
+	reached = (id: string, stage: Stage, now: number) => {
+		const j = this.all.get(id);
+		if (j && j[stage] === undefined) j[stage] = now;
+	};
+
+	get recent() {
+		return [...this.all.values()];
+	}
+	get = (id: string) => this.all.get(id);
+}
+
 /** Every write acknowledged to a client, to check later that none has gone missing. */
 export class Audit {
 	readonly acked: { id: string; key: string; write: Write }[] = [];
@@ -78,7 +117,16 @@ export class Audit {
 }
 
 export class Env {
+	/** Requests a second each app is getting: the load the autoscaler follows. */
+	readonly load: Record<string, number> = { web: 24, api: 16 };
+	/** Versions that crash on start, as `app/version`. */
+	readonly broken = new Set<string>();
+	/** What the consumers do with a malformed record: set it aside, or (once fixed) apply it. */
+	fixed = false;
+	/** The protections the stores keep, which can be switched off to show what each is for. */
+	readonly safeguards = { idempotency: true, ordering: true };
 	readonly safety = new Safety();
 	readonly metrics = new Metrics();
+	readonly journeys = new Journeys();
 	readonly audit = new Audit();
 }

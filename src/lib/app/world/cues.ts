@@ -29,6 +29,15 @@ export const CUES: readonly Cue[] = [
 	cue({ on: 'hub.worked', gesture: () => 'work', arm: () => 'work' }),
 	// the chin comes up, and the head turns to the way that rises
 	cue({ on: 'hub.solved', gesture: () => 'solved', glance: ({ toward }) => toward }),
+	// framed moments (`gesture.ts` `FRAMED`): a way rising, a ward's first sight, the tower
+	cue({ on: 'city.rose', gesture: ({ distance }) => (distance === 0 ? 'rise' : undefined) }),
+	cue({
+		on: 'city.waypoint',
+		gesture: ({ kind, node }) =>
+			kind !== 'arrived' ? undefined : node.includes('tower') ? 'tower' : 'first'
+	}),
+	// a drone killed from the prompt: a beat of the head on it, then release
+	cue({ on: 'service.killed', gesture: () => 'kill' }),
 	cue({
 		on: 'watcher.acted',
 		gesture: ({ what }) =>
@@ -36,7 +45,11 @@ export const CUES: readonly Cue[] = [
 				? 'dodge'
 				: what === 'seen' || what === 'scare'
 					? 'jolt'
-					: undefined,
+					: what === 'intercept'
+						? 'dive'
+						: what === 'stirring'
+							? 'stare'
+							: undefined,
 		arm: ({ what }) =>
 			what === 'evaded' || what === 'escaped'
 				? 'guard'

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { Messaging } from '../messages';
+	import type { Mount } from '../admin/graph';
 	import { EntryController, type Visor as Sees, type WristListener } from './entry';
 	import Visor from './Visor.svelte';
 	import PerfOverlay from './PerfOverlay.svelte';
@@ -26,6 +27,8 @@
 		onintroend?: () => void;
 		/** Where the wrist deck's screen is on the view, as it moves, and whether it is on. */
 		onwrist?: WristListener;
+		/** Told of the world's machines once it is built (the admin map shows them). */
+		onmachines?: (machines: Mount[]) => void;
 		/** Changes with a jump, so a cinematic jumped to again plays from the top. */
 		visit?: number;
 		/** Who on the crew channel is talking. */
@@ -41,6 +44,7 @@
 		intro = false,
 		onintroend,
 		onwrist,
+		onmachines,
 		speaker,
 		quick,
 		visit = 0
@@ -209,6 +213,7 @@
 					onWrist: (at, power) => onwrist?.(at, power),
 					watch: watcher.snapshot
 				});
+				onmachines?.([...controller.machines(), { under: '', machine: life }]);
 				manager = new ViewportManager({ engine, messages, scene, controller, atmosphere });
 				return manager.run().then(() => {
 					life.send({ type: 'loaded' });

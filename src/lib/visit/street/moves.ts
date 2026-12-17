@@ -27,6 +27,7 @@ export type Move = {
 
 /** The moves of each way, by the stretch (from its leg's start) each begins on. The rest is run. */
 export const PARKOUR: Readonly<Record<string, readonly Move[]>> = {
+	wires: [{ kind: 'slide', at: 2, seconds: 0.7, over: 'a tentacle slung low over the pavement' }],
 	stairs: [
 		{ kind: 'vault', at: 1, seconds: 0.5, over: 'a ticket gate' },
 		{ kind: 'drop', at: 2, seconds: 0.5, over: 'the far end of the gate' }
@@ -39,12 +40,12 @@ export const PARKOUR: Readonly<Record<string, readonly Move[]>> = {
 		{ kind: 'leap', at: 1, seconds: 0.75, over: 'the roof of the car as it starts to tip' },
 		{
 			kind: 'drop',
-			at: 2,
+			at: 3,
 			seconds: 0.4,
 			over: 'the aisle, as the roof gives way',
 			breaks: true
 		},
-		{ kind: 'leap', at: 4, seconds: 0.6, over: 'the gap opening to the second car' }
+		{ kind: 'leap', at: 5, seconds: 0.6, over: 'the gap opening to the second car' }
 	],
 	gantry: [
 		{ kind: 'drop', at: 1, seconds: 0.8, over: 'the roof of the shed below' },
@@ -150,7 +151,7 @@ export const BLOCKS: Readonly<Record<string, { at: number; share: number }>> = {
 	club: { at: 2, share: 0.4 },
 	escape: { at: 3, share: 0.8 },
 	pipe: { at: 3, share: 0.8 },
-	train: { at: 5, share: 0.7 },
+	train: { at: 6, share: 0.7 },
 	gantry: { at: 3, share: 0.7 },
 	door: { at: 4, share: 0.7 }
 };

@@ -281,3 +281,17 @@ describe('the package layout', () => {
 		).toEqual([]);
 	});
 });
+
+describe('the words for states', () => {
+	// owner, 2026-12-15: a scene is only the Babylon scene (`engine/scene/`); the app's are
+	// stages, the sound's are arrangements
+	it('keep scene for the Babylon scene alone', () => {
+		const OLD =
+			/\b(SCENES|SceneSpec|SCENE_OF|SCENE_LEVELS|setScene|currentScene|SceneCommands|SceneEvents)\b|'scene\.[a-zA-Z]+'|\btype Scene\b|\/scenes'/;
+		const stray = FILES.filter(
+			(file) =>
+				!file.startsWith('lib/engine/') && OLD.test(readFileSync(join(SRC, file), 'utf8'))
+		);
+		expect(stray).toEqual([]);
+	});
+});

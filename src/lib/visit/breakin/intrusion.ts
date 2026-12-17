@@ -17,7 +17,7 @@ import { BUTLER } from '#lib/kit/butler';
 export type Tone = 'info' | 'good' | 'warn' | 'bad' | 'note' | 'typed' | 'butler';
 export type Line = { text: string; tone: Tone };
 
-export const STAGES = [
+export const STEPS = [
 	'cold',
 	'link',
 	'recon',
@@ -27,7 +27,7 @@ export const STAGES = [
 	'uplink',
 	'biometric'
 ] as const;
-export type Stage = (typeof STAGES)[number];
+export type Stage = (typeof STEPS)[number];
 
 const say = (tone: Tone, ...texts: string[]): Line[] => texts.map((text) => ({ text, tone }));
 const info = (...t: string[]) => say('info', ...t);
@@ -79,7 +79,7 @@ type Step = {
 
 const dropFile = (line: string) => /^(?:cat|less)\s+(?:\/tmp\/)?(?:drop\/)?(\S+)$/.exec(line)?.[1];
 
-const STEPS: Record<Exclude<Stage, 'cold' | 'biometric'>, Step> = {
+const BRIEFS: Record<Exclude<Stage, 'cold' | 'biometric'>, Step> = {
 	link: {
 		brief: winslow(`${BUTLER.name}: step one. A face that is not yours: bring up ghost0.`),
 		offer: 'ifup ghost0',
@@ -213,7 +213,7 @@ export type Snapshot = {
 };
 
 /** `at`: begin part way in (the admin map), with that step's briefing said. */
-const after = (stage: Stage) => STAGES[STAGES.indexOf(stage) + 1];
+const after = (stage: Stage) => STEPS[STEPS.indexOf(stage) + 1];
 
 /** The break-in, a stage per thing to type: what is printed, and what is offered next. */
 export class Intrusion {
@@ -228,7 +228,7 @@ export class Intrusion {
 			states: this.states()
 		});
 		this.machine.startAt(at);
-		this.print(STEPS[at as keyof typeof STEPS]?.brief ?? []);
+		this.print(BRIEFS[at as keyof typeof BRIEFS]?.brief ?? []);
 	}
 
 	/** Everything printed since last asked for. */
@@ -240,7 +240,7 @@ export class Intrusion {
 
 	snapshot = (): Snapshot => {
 		const stage = this.machine.state;
-		const step = STEPS[stage as keyof typeof STEPS];
+		const step = BRIEFS[stage as keyof typeof BRIEFS];
 		return {
 			stage,
 			offer: stage === 'loot' && this.seen.has('ls') ? 'cat drop/creds.bak' : step?.offer,
@@ -269,7 +269,7 @@ export class Intrusion {
 	/** A state per stage: each line typed is taken by the stage's step, or answered kindly. */
 	private states = () =>
 		Object.fromEntries(
-			STAGES.map((stage): [Stage, StateDef<Stage, Input>] => {
+			STEPS.map((stage): [Stage, StateDef<Stage, Input>] => {
 				if (stage === 'biometric') return [stage, { to: [] }];
 				const next = after(stage);
 				return [
@@ -278,7 +278,7 @@ export class Intrusion {
 						to: [next, 'biometric'],
 						exit: (to) => {
 							if (to && to !== 'biometric')
-								this.print(STEPS[to as keyof typeof STEPS]?.brief ?? []);
+								this.print(BRIEFS[to as keyof typeof BRIEFS]?.brief ?? []);
 						},
 						on: {
 							boot: () => (stage === 'cold' ? next : undefined),
@@ -296,9 +296,9 @@ export class Intrusion {
 								const [name] = line.split(/\s+/);
 								if (name === 'hint')
 									return void this.print(
-										info(`try: ${STEPS[stage as keyof typeof STEPS].offer}`)
+										info(`try: ${BRIEFS[stage as keyof typeof BRIEFS].offer}`)
 									);
-								const result = STEPS[stage as keyof typeof STEPS].take(
+								const result = BRIEFS[stage as keyof typeof BRIEFS].take(
 									line,
 									this.seen
 								);

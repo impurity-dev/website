@@ -113,5 +113,5 @@ Every moving thing comes from system state; meaningless "traffic" or "failure" i
 - The crew names what is wrong, not the command, until `hint` climbs. Wrong ways are believable
   and recoverable.
 - A failed quick-time event costs signal or a step back, never access.
-- **Risk:** tedious or too clever for a recruiter. Only non-engineers can tell; `cd` and `/resume`
+- **Risk:** tedious or too clever for a recruiter. Keep every stretch short; `cd` and `/resume`
   are the quick way.

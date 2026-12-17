@@ -228,7 +228,7 @@ describe('the eyes set on the lattice', () => {
 		);
 		expect(block).toContain('shaderUniforms.menace');
 		expect(block).toContain('blink');
-		expect(vertexSource).toMatch(/kind > 15\.5 && along > 0\.5/);
+		expect(vertexSource).toMatch(/kind > 15\.5 && kind < 16\.5 && along > 0\.5/);
 		expect(vertexSource).toContain('shaderSystem.cameraPosition');
 	});
 
@@ -318,7 +318,7 @@ describe('our structures ripple now and then', () => {
 
 	it('burns the hold of a bay with embers and a wash of heat, in no black and red', () => {
 		const { fragmentSource } = manager.get('town');
-		const from = fragmentSource.indexOf('if (isMaterial(kind, CINDER))');
+		const from = fragmentSource.indexOf('if (isMaterial(kind, CINDER)');
 		const block = fragmentSource.slice(
 			from,
 			fragmentSource.indexOf('// what comes out of that dark', from)
@@ -351,5 +351,7 @@ describe('the Watcher’s skin is dim, fleshy and alive', () => {
 				fragmentSource
 			)!;
 		expect(Number(crown[1]) + Number(crown[2])).toBeLessThan(1.3);
+		// a new leader's crown flashes, and the flash is its own term, gone as the leadership settles
+		expect(fragmentSource).toMatch(/crown \+= [^;]*\* flash/);
 	});
 });

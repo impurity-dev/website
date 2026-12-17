@@ -24,7 +24,9 @@ import { roofs } from './roofs';
 import { alley } from './alley';
 import { inWay } from './clearance';
 import { grasping } from './holes';
+import { duck } from './duck';
 import { mouthBlocks, MOUTHS } from './mouth';
+import { breach, inBreach } from './breach';
 
 export * from './layout';
 export * from './train';
@@ -36,6 +38,7 @@ export * from './signs';
 export * from './people';
 export * from './station';
 export * from './quarter';
+export * from './breach';
 
 /** The whole street as cubes on its own grid (see `STREET_FRAME`). */
 export const streetBlocks = (): Block[] => {
@@ -60,6 +63,7 @@ export const streetBlocks = (): Block[] => {
 	blocks.keepOut = undefined;
 	// the city's attack, hidden until it strikes, before the road and the lanterns take its slots
 	lash(blocks);
+	duck(blocks);
 	hurled(blocks);
 	riftRing(blocks);
 	arcade(blocks);
@@ -77,11 +81,13 @@ export const streetBlocks = (): Block[] => {
 	brackets(blocks);
 	tentacles(blocks);
 	reaching(blocks);
-	blocks.keepOut = undefined;
+	// the alley behind the shutter is clear of the gate's body and the city beyond
+	blocks.keepOut = inBreach;
 	gate(blocks);
-	blocks.keepOut = (u, y, s) => inBore(u, y, s) || inWay(u, y, s);
+	blocks.keepOut = (u, y, s) => inBore(u, y, s) || inWay(u, y, s) || inBreach(u, y, s);
 	behind(blocks);
 	blocks.keepOut = undefined;
+	breach(blocks);
 	// last, so whatever stands in the road keeps its place
 	road(blocks);
 	// what comes up out of the holes passes through the road, on a grid of its own

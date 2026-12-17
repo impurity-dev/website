@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { TerminalManager, type Terminal } from '#lib/kit/shell/terminal';
 import { createPipelineCommands, pipelineWords } from './pipeline-commands';
-import { latestTrace, PipelineSession, slowestTrace, traceStages } from '#lib/sims/pipeline';
+import { latestJourney, LabSession, slowestJourney, stagesOf } from '#lib/sims/viz';
 
 const setup = () => {
-	const session = new PipelineSession(7);
+	const session = new LabSession(7);
 	const terminal: Terminal = { print: vi.fn(), error: vi.fn(), input: vi.fn(), clear: vi.fn() };
 	const reveal = vi.fn();
 	const commands = createPipelineCommands(terminal, session, reveal);
@@ -22,60 +22,68 @@ const setup = () => {
 };
 
 describe('operating the pipeline from the shell', () => {
-	it('lists nodes, partitions and consumer groups', async () => {
+	it('lists nodes, partitions and what reads them', async () => {
 		const { run } = setup();
-		expect(await run('get')).toContain('broker-w3');
-		expect(await run('topics')).toMatch(/east\/local-0\s+broker-e1\s+1\s+3\/3/);
-		expect(await run('get groups')).toContain('consumer-e1');
-		expect(await run('describe broker-e1')).toContain('in sync for');
-		for (const id of ['checkout', 'consumer-w1', 'mirror-e', 'graph-w'])
+		expect(await run('get')).toContain('mirror-w');
+		expect(await run('topics')).toMatch(/0\s+\d+\s+\d+\s+\d+\s+consumers-\w e\d/);
+		expect(await run('get groups')).toContain('consumers-a');
+		expect(await run('describe log-a')).toContain('log / committed');
+		for (const id of ['ledger-0a', 'consumers-b', 'mirror-w', 'graph-c', 'relay-a'])
 			expect(await run(`describe ${id}`)).toContain(id);
 	});
 
-	it('breaks things and reports what happened', async () => {
+	it('breaks things and reports what happened', { tags: ['integration'] }, async () => {
 		const { session, run, reveal } = setup();
-		await run('kill broker-e1');
+		await run('kill log-a');
 		expect(reveal).toHaveBeenCalled();
 		session.advance(5000);
-		expect(await run('status')).toContain('DEGRADED: under-replicated');
-		expect(await run('events')).toContain('leads, epoch 2');
-		await run('restart broker-e1');
+		expect(await run('events')).toContain('log-a died');
+		await run('restart log-a');
 		await run('partition');
-		session.advance(6000);
-		expect(await run('diff')).toContain('facts differ');
+		session.advance(20_000);
 		expect(await run('status')).toContain('SPLIT');
+		expect(await run('get groups')).toMatch(/mirror-w\s+behind the log by [1-9]/);
 		await run('heal');
-		session.advance(12_000);
+		await run('rate 0');
+		session.advance(30_000);
 		expect(await run('invariants')).not.toContain('BROKEN');
+		expect(await run('diff')).toContain('hold');
 	});
 
-	it('turns the dials, and recovers with replay, rebuild and repair', async () => {
-		const { session, run } = setup();
-		for (const line of ['loss 10', 'duplicate 20', 'latency 200', 'rate 8', 'poison 10'])
-			await run(line);
-		const { pipeline } = session;
-		expect([pipeline.loss, pipeline.duplication, pipeline.delay, pipeline.rate]).toEqual([
-			0.1, 0.2, 200, 8
-		]);
-		session.advance(8000);
-		expect(await run('replay')).toMatch(/replayed [1-9]\d* dead-lettered/);
-		expect(await run('rebuild')).toContain('rebuilt');
-		await run('safeguard idempotency off');
-		expect(pipeline.safeguards.idempotency).toBe(false);
-		await run('repair');
-		expect(pipeline.safeguards.idempotency).toBe(true);
-		expect(pipeline.loss).toBe(0);
-	});
+	it(
+		'turns the dials, and recovers with replay, rebuild and repair',
+		{ tags: ['integration'] },
+		async () => {
+			const { session, run } = setup();
+			for (const line of ['loss 10', 'duplicate 20', 'latency 200', 'rate 40', 'poison 10'])
+				await run(line);
+			const { city } = session;
+			const net = city.world.network;
+			expect([net.loss, net.duplication, net.delay, city.workload.rate]).toEqual([
+				0.1, 0.2, 200, 40
+			]);
+			session.advance(20_000);
+			expect(await run('replay')).toMatch(/replayed [1-9]\d* dead-lettered/);
+			expect(await run('rebuild')).toContain('rebuilt');
+			await run('safeguard idempotency off');
+			expect(city.env.safeguards.idempotency).toBe(false);
+			await run('repair');
+			expect(city.env.safeguards.idempotency).toBe(true);
+			expect(net.loss).toBe(0);
+			expect(city.workload.poison).toBe(0);
+		}
+	);
 
-	it('follows an event through every hop and shows a blast radius', async () => {
+	it('follows a write through every hop and shows a blast radius', async () => {
 		const { session, run } = setup();
-		expect(await run('trace')).toContain('apply to');
-		expect(await run('graph payments-db west')).toContain('payments-api');
-		const trace = latestTrace(session.pipeline)!;
-		const stages = traceStages(trace);
-		expect(stages).toHaveLength(5);
+		expect(await run('trace')).toContain('apply to the graph');
+		expect(await run('graph ledger')).toContain('platform');
+		const journey = latestJourney(session.city)!;
+		const stages = stagesOf(journey);
+		expect(stages).toHaveLength(4);
 		for (const stage of stages) expect(stage.to).toBeGreaterThanOrEqual(stage.from);
-		expect(slowestTrace(session.pipeline)).toBeDefined();
+		expect(slowestJourney(session.city)).toBeDefined();
+		expect(await run('status')).toContain('SLO');
 	});
 
 	it.each(['kill mars', 'loss 90', 'safeguard luck off', 'graph nothing', 'partition node-1'])(
@@ -91,5 +99,6 @@ describe('operating the pipeline from the shell', () => {
 		const words = pipelineWords();
 		expect(words.kill()).toContain('mirror-w');
 		expect(words.scenario()).toContain('region-partition');
+		expect(words.scenario()).not.toContain('bad-rollout');
 	});
 });

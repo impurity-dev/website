@@ -64,7 +64,7 @@ flowchart LR
 - **What you stand on holds still** (owner, 2026-12-13): the town shader's sway fades in with
   height (`SWAY_FROM` 14 to `SWAY_FULL` 40, the wards' floor is 5.6), because a deck's cubes count as
   "all the way up" their own piles. Tentacles are exempt. Checked by differencing two captures.
-- **The Watcher's skin** (owner, 2026-12-13; `chunks/watcher-skin.wgsl`, plan `plan/watcher-skin.md`):
+- **The Watcher's skin** (owner, 2026-12-13; `chunks/watcher-skin.wgsl`):
   everything it grows or takes over (tentacles, sacs, lattice structures, the maw, the eye, the
   drones, the throat, the cinder holds) is mostly dark wet flesh with veins and ribbing, with
   patches of char whose embers wake in the thin places. A swell runs through it with ripples

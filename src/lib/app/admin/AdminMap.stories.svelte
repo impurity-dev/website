@@ -5,7 +5,7 @@
 	const { Story } = defineMeta({
 		title: 'app/AdminMap',
 		component: AdminMap,
-		args: { current: undefined, onjump: () => {}, onclose: () => {} }
+		args: { machines: [], current: undefined, onjump: () => {}, onclose: () => {} }
 	});
 </script>
 

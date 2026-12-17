@@ -12,7 +12,7 @@ fn turn(v: vec2<f32>, angle: f32) -> vec2<f32> {
 // The Watcher's face (`engine/voxels/maw.ts`), a voxel one held in whatever space it is looking
 // from: rings of fangs round a throat, an eye in it. Instance translation is in face radii;
 // world0.w = part, world1.w = random seed.
-// Parts: 0 fang, 1 lip, 2 contour, 3 iris, 4 slit, 5 root. Its search beam is real light
+// Parts: 0 fang, 1 lip, 2 contour, 3 iris, 4 slit, 5 root, 6 limb (folded in by `unfold`, as `limbPosition`). Its search beam is real light
 // (see the beam shader).
 @vertex
 fn mainVertex(input: VertexInput) -> VertexOutput {
@@ -57,6 +57,19 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
         ) * 0.07 * (reach - 0.9);
         data = reach;
     }
+    if (part == 6) {
+        // a limb: pulled in under the rim and back behind the face until it unfolds (0.3 + 0.7 * unfold)
+        let k = 0.3 + 0.7 * clamp(shaderUniforms.unfold, 0.0, 1.0);
+        local = vec3<f32>(local.xy * k, -0.1 + (local.z + 0.1) * k);
+        data = length(m[3].xy);
+    }
+    // a killed one jerks: every block off its place, a little differently each moment
+    let jerk = shaderUniforms.twitch;
+    local += (vec3<f32>(
+        sin(time * 31.0 + seed * 57.0),
+        cos(time * 27.0 + seed * 43.0),
+        sin(time * 23.0 + seed * 29.0)
+    )) * 0.12 * jerk;
     // it forms out of its surroundings: each block swims in from somewhere nearby
     let arrive = smoothstep(0.0, 1.0, clamp(shaderUniforms.assemble * 1.45 - seed * 0.45, 0.0, 1.0));
     let scatter = vec3<f32>(

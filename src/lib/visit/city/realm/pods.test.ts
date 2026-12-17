@@ -12,7 +12,12 @@ import {
 	PODS,
 	POD_SLOTS,
 	podWanted,
+	POD_STRIDE,
+	RING,
+	ringCells,
+	ringWanted,
 	seedOfPod,
+	SIGN_SLOT,
 	slotOfMachine,
 	ZONE_CODE
 } from './pods';
@@ -119,12 +124,14 @@ describe('what a pod is told', () => {
 		leads: false,
 		sinceBeat: 5,
 		job: 0,
-		load: 0
+		load: 0,
+		hot: 0,
+		crowned: 0
 	};
 	const told = (changes: Partial<typeof fine>) => podWanted({ ...fine, ...changes });
 
 	it('shines when its machine runs, and nearly goes out when it does not', () => {
-		expect(told({})).toEqual([1, 0, 0, 0, 0, 0, 0, 0]);
+		expect(told({})).toEqual([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
 		expect(told({ up: false })[0]).toBeLessThan(0.1);
 		expect(told({ lit: false })[0]).toBeLessThan(0.1);
 	});
@@ -135,8 +142,17 @@ describe('what a pod is told', () => {
 		expect(told({ unheard: true }).slice(0, 4)).toEqual([1, 0, 0, 1]);
 		// a dead machine is nothing else: it is dead
 		expect(
-			told({ up: false, slow: true, unheard: true, leads: true, job: 0.5, load: 20 })
-		).toEqual([0.04, 0, 0, 0, 0, 0, 0, 0]);
+			told({
+				up: false,
+				slow: true,
+				unheard: true,
+				leads: true,
+				job: 0.5,
+				load: 20,
+				hot: 1,
+				crowned: 1
+			})
+		).toEqual([0.04, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
 	});
 
 	it('flashes with each heartbeat and fades until the next, and a silent machine does not flash', () => {
@@ -152,6 +168,67 @@ describe('what a pod is told', () => {
 		expect(told({ job: 0.4 })[6]).toBe(0.4);
 		expect(told({ load: BUSY / 2 })[7]).toBeCloseTo(0.5);
 		expect(told({ load: BUSY * 5 })[7]).toBe(1);
+	});
+});
+
+describe('the signs on a pod', () => {
+	const base = {
+		up: true,
+		slow: false,
+		cordoned: false,
+		unheard: false,
+		lit: true,
+		leads: false,
+		sinceBeat: 5,
+		job: 0,
+		load: 0,
+		hot: 0,
+		crowned: 0
+	};
+
+	it('tell a hot key and a new crown, and only on a machine that is up (a crown only if it leads)', () => {
+		expect(podWanted({ ...base, hot: 0.7 })[8]).toBe(0.7);
+		expect(podWanted({ ...base, up: false, hot: 0.7 })[8]).toBe(0);
+		expect(podWanted({ ...base, crowned: 1 })[9]).toBe(0);
+		expect(podWanted({ ...base, leads: true, crowned: 1 })[9]).toBe(1);
+	});
+
+	it('keep the sign slot clear of every machine, and give each slot twelve numbers', () => {
+		expect(BUILDINGS.length).toBeLessThan(SIGN_SLOT);
+		expect(podWanted(base)).toHaveLength(POD_STRIDE);
+		expect(ringWanted({ term: 0, epoch: 0, flash: 0, led: false })).toHaveLength(POD_STRIDE);
+	});
+});
+
+describe('the tower’s rings', () => {
+	it('are two rings of cells at the sign slot, each lit round by how far along it is', () => {
+		const cells = ringCells();
+		for (const kind of [Kind.Term, Kind.Lease]) {
+			const ring = cells.filter((c) => c.kind === kind);
+			expect(ring.length).toBeGreaterThan(100);
+			expect(new Set(ring.map((c) => c.seed))).toEqual(new Set([seedOfPod(SIGN_SLOT)]));
+			expect(Math.min(...ring.map((c) => c.along))).toBe(0);
+			expect(Math.max(...ring.map((c) => c.along))).toBeGreaterThan(0.95);
+		}
+		const [first, second] = [Kind.Term, Kind.Lease].map(
+			(k) => cells.find((c) => c.kind === k)!.at[1]
+		);
+		expect(second).toBeGreaterThan(first);
+	});
+
+	it('light a segment for each term, and start again past the ring; none before a first term', () => {
+		expect(ringWanted({ term: 0, epoch: 0, flash: 0, led: false })[0]).toBe(0);
+		expect(ringWanted({ term: 1, epoch: 0, flash: 0, led: true })[0]).toBeCloseTo(1 / RING);
+		expect(ringWanted({ term: 3, epoch: 5, flash: 0, led: true }).slice(0, 4)).toEqual([
+			3 / RING,
+			0,
+			5 / RING,
+			1
+		]);
+		expect(ringWanted({ term: RING + 1, epoch: 0, flash: 0, led: true })[0]).toBeCloseTo(
+			1 / RING
+		);
+		expect(ringWanted({ term: 2, epoch: 0, flash: 0.8, led: true })[1]).toBe(0.8);
 	});
 });
 

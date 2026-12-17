@@ -190,6 +190,7 @@ export class CitadelManager {
 					type: 'vec4<f32>',
 					defaultValue: [eye.x, eye.y, eye.z, eye.radius]
 				},
+				{ name: 'necro', type: 'f32', defaultValue: 1 },
 				{ name: 'eyeLid', type: 'f32', defaultValue: 1 },
 				{ name: 'eyeStare', type: 'f32', defaultValue: 0 },
 				{ name: 'eyeAim', type: 'vec2<f32>', defaultValue: [0, 0] },
@@ -215,6 +216,9 @@ export class CitadelManager {
 	}
 
 	setActive = (active: boolean) => setThinInstanceCount(this.mesh, active ? this.total : 0);
+
+	/** Whether the necropolis's red is on the rock and tower (1), or the metropolis's plain stone (0). */
+	setNecropolis = (on: boolean) => setShaderFloat(this.material, 'necro', on ? 1 : 0);
 
 	/** Open (0..1) the rose-window eye and fix (0..1) its gaze on the viewer. */
 	setEye = (lid: number, stare: number) => {

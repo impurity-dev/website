@@ -55,8 +55,30 @@ const CUBES = 4;
 /** How thick one is at its root, in cubes, and how much it thins with each. */
 const FAT = 1.5;
 const THINNING = 0.05;
+
+/**
+ * No two of them alike (seeded by the person): how many of the six tentacles show, how thick and
+ * tapering, how far they curl, whether the tips are pale, and how many eyes open on them.
+ */
+export const EYES_MOST = 5;
+export const variety = (seed: number) => {
+	const r = (n: number) => (Math.sin(seed * 12.9898 * (n + 1) + n * 78.233) * 43758.5453) % 1;
+	const [a, b, c, d, e] = [0, 1, 2, 3, 4].map((n) => Math.abs(r(n)));
+	return {
+		/** Of the six, how many show (4 to 6). */
+		count: 4 + Math.floor(a * 2.999),
+		fat: 1.1 + b * 0.8,
+		thinning: 0.03 + c * 0.05,
+		curl: 0.6 + d * 1.0,
+		/** The segment (of four) from which the tentacle runs pale; 4: none. */
+		pale: 2 + Math.floor(e * 3),
+		/** Eyes on the tips and shoulders, besides those of the head. */
+		eyes: Math.min(EYES_MOST, 1 + Math.floor(((a + c) % 1) * EYES_MOST))
+	};
+};
+
 /** How thick the `n`th cube of a tentacle is, in cubes. */
-const fatAt = (n: number) => FAT - n * THINNING;
+const fatAt = (n: number, fat = FAT, thinning = THINNING) => Math.max(0.5, fat - n * thinning);
 
 /** The parts of a person that are lost to the change: their head and arms. */
 const lost = ({ joint }: FigurePart) =>
@@ -101,8 +123,12 @@ export const turnedFigure = (figure: Figure, look: Look): Figure => {
 		cube([1.9, 15.5, side * 1.9], Material.Watching, J.neck);
 	}
 	for (const u of [13.5, 14.5]) cube([0, u, 0], Material.Gloom, J.neck, 1.4);
-	for (const { root, up } of TENTACLES) {
+	const v = variety(look.seed);
+	let eyes = 0;
+	TENTACLES.forEach(({ root, up }, t) => {
 		const [a, u, r] = root;
+		// a tentacle left out still has its joints (the writhe is the same), only no cubes
+		const shown = t < v.count;
 		let parent: number | undefined;
 		// each cube sits against the last, never inside it: a thick one beside a thin one reads as a slab
 		let reach = 0;
@@ -114,13 +140,32 @@ export const turnedFigure = (figure: Figure, look: Look): Figure => {
 				parent
 			});
 			for (let c = 0; c < CUBES; c++) {
-				const fat = fatAt(s * CUBES + c);
-				cube([a, u + up * (reach + fat / 2), r], Material.Gloom, joint, fat);
+				const fat = fatAt(s * CUBES + c, v.fat, v.thinning);
+				if (shown)
+					cube(
+						[a, u + up * (reach + fat / 2), r],
+						s >= v.pale ? Material.Skin : Material.Gloom,
+						joint,
+						fat
+					);
 				reach += fat;
 			}
 			parent = joint;
 		}
-	}
+		// an eye at the tip of some of them, looking at you
+		if (shown && eyes < v.eyes && t % 2 === v.eyes % 2) {
+			eyes++;
+			cube([a, u + up * (reach + 0.4), r], Material.Watching, parent, 0.9);
+		}
+	});
+	// the rest of its eyes on the shoulders
+	for (let e = eyes; e < v.eyes; e++)
+		cube(
+			[1.4, 12.2 + (e % 2) * 0.9, (e % 2 ? -1 : 1) * (2.4 + (e >> 1) * 0.5)],
+			Material.Watching,
+			J.neck,
+			0.7
+		);
 	return { ...figure, parts, joints };
 };
 
@@ -134,11 +179,12 @@ export const writhe = (
 ) => {
 	const first = figure.joints.length - TENTACLES.length * SEGMENTS;
 	const out = Array.from({ length: first }, (_, i) => angles[i] ?? 0);
+	const v = variety(seed);
 	TENTACLES.forEach(({ rest, up }, t) => {
 		for (let s = 0; s < SEGMENTS; s++)
 			out.push(
-				rest[s] +
-					0.35 * Math.sin(time * 3.4 - s * 1.2 + t * 1.9 + seed * 20) +
+				rest[s] * v.curl +
+					v.curl * 0.35 * Math.sin(time * 3.4 - s * 1.2 + t * 1.9 + seed * 20) +
 					(s === 0 ? reach * 0.8 * (up < 0 ? 1 : -1) : 0)
 			);
 	});

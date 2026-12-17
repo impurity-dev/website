@@ -111,6 +111,29 @@ export const rideCues = ({ brake, stop }: RideMoments): Cue[] => {
 		level: 0.5,
 		wet: 0.3
 	});
+	// a second, lower voice of the brakes coming in late and held, and sparks of grit as the shoes bite
+	cues.push({
+		what: 'tone',
+		type: 'sawtooth',
+		at: brake + braking * 0.25,
+		from: 1320,
+		to: 880,
+		length: braking * 0.7,
+		attack: 0.6,
+		release: 0.3,
+		level: 0.03,
+		pan: 0.2,
+		wet: 0.4
+	});
+	for (let t = brake + 0.3; t < stop - 0.3; t += 0.45)
+		cues.push({
+			what: 'burst',
+			at: t,
+			band: 'highpass',
+			from: 4200,
+			length: 0.09,
+			level: 0.12
+		});
 	// it catches and lets go as it grinds down
 	for (let t = brake + 0.4; t < stop - 0.4; t += 0.17)
 		cues.push({

@@ -24,7 +24,9 @@ import { DOWN_SECONDS, DRONE_COUNT, fleet as sharedFleet, type Fleet } from './f
 import { divePosition, droneState, overTops, type Air } from './flight';
 import type { Patrol } from '#lib/engine/scene/realm';
 import { huntLevel } from './hunt-level';
+import { beamFlicker, nearness, rounds, slowLid, twitch, unfold } from './horror';
 import { generateEyeVoxels, packEye } from './eye';
+import { LIMB } from '#lib/engine/voxels/maw';
 import { rng } from '#lib/engine/shared/rng';
 
 const PATROL_TINT: Rgb = [0.55, 0.72, 1];
@@ -50,6 +52,8 @@ type Drone = {
 	target: Vec3Tuple;
 	/** Whether it was on the ground last frame. */
 	downed: boolean;
+	/** How far its limbs are out, 0..1 (they ease, never jump). */
+	limbs: number;
 };
 
 export type FlockFrame = {
@@ -69,6 +73,7 @@ export class DroneFlock {
 	private clock = 0;
 	private hunt = 0;
 	private readonly fleet: Fleet;
+	private close = 0;
 
 	constructor({
 		scene,
@@ -105,13 +110,15 @@ export class DroneFlock {
 					scalar('assemble'),
 					scalar('lid'),
 					scalar('body'),
+					scalar('unfold'),
+					scalar('twitch'),
 					{ name: 'tint', type: 'vec3<f32>' as const, defaultValue: FACE_PATROL }
 				]
 			});
 			mesh.material = material;
-			// a small one: the first ring of fangs and the eye, no roots
+			// a small one: the first ring of fangs and the eye, and limbs folded under it
 			const { matrices, count } = packEye(
-				generateEyeVoxels(rng(31 + i), { rings: 1, roots: 0 })
+				generateEyeVoxels(rng(31 + i), { rings: 1, roots: 0, limbs: LIMB.count })
 			);
 			setThinInstances(mesh, matrices, count);
 			addToScene(scene, mesh);
@@ -121,6 +128,8 @@ export class DroneFlock {
 			setShaderFloat(material, 'eyeSize', FACE_SIZE);
 			setShaderFloat(material, 'pupil', 1);
 			setShaderUniform(material, 'gaze', [0, 0]);
+			setShaderFloat(material, 'unfold', 0);
+			setShaderFloat(material, 'twitch', 0);
 			return { mesh, material };
 		};
 		this.drones = Array.from({ length: DRONE_COUNT }, (_, i) => {
@@ -132,9 +141,15 @@ export class DroneFlock {
 				beam,
 				position: undefined,
 				target: [0, 0, 0],
-				downed: false
+				downed: false,
+				limbs: 0
 			};
 		});
+	}
+
+	/** How near the nearest drone in the air is to the viewer, 0 (far) .. 1 (beside them): what is heard. */
+	get nearness() {
+		return this.close;
 	}
 
 	/** Send them out of the world, where they cannot be seen: this place is out of reach. */
@@ -143,6 +158,7 @@ export class DroneFlock {
 			setShaderVector3(face.material, 'eyeCentre', [0, -10_000, 0]);
 			beam.set(undefined, 0);
 		}
+		this.close = 0;
 		this.relocate();
 	};
 
@@ -168,8 +184,12 @@ export class DroneFlock {
 		);
 
 		const spots: Spot[] = [];
+		let closest = Infinity;
 		this.drones.forEach((drone, i) => {
-			const state = droneState(i, DRONE_COUNT, this.clock, patrol, this.hunt, quarry);
+			// it keeps its round, but stands each so often to turn and look at you
+			const { time, glance } = rounds(i, this.clock);
+			const state = droneState(i, DRONE_COUNT, time, patrol, this.hunt, quarry);
+			state.target = lerp3(state.target, quarry, glance * (1 - this.hunt));
 			// never into anything: over whatever stands under where it is going
 			const wanted = { ...state, position: overTops(state.position, air) };
 			const wasDown = drone.downed;
@@ -201,6 +221,8 @@ export class DroneFlock {
 			// its face turns to what it searches for (down, when it has nothing), and tilts as it falls
 			const toward = sub3(drone.target, drone.position);
 			const look3 = len3(toward) > 0.01 ? norm3(toward) : ([0, -1, 0] as Vec3Tuple);
+			const reach = unfold(alarm, diving);
+			drone.limbs += ((falling ? 0 : reach) - drone.limbs) * a;
 			drone.facing = norm3(lerp3(drone.facing, falling ? [0, 1, 0] : look3, a));
 			const around =
 				Math.abs(drone.facing[1]) > 0.95
@@ -214,15 +236,20 @@ export class DroneFlock {
 			setShaderVector3(material, 'eyeRight', right);
 			setShaderVector3(material, 'eyeUp', up);
 			setShaderVector3(material, 'eyeNormal', drone.facing);
-			// the jaws open as the hunt closes
-			setShaderFloat(material, 'lid', falling ? 0 : 0.4 + 0.5 * alarm);
-			setShaderFloat(material, 'pupil', 1.2 - 0.6 * alarm);
+			// the jaws open as the hunt closes; the eye is drawn slowly shut and up again, until it hunts
+			const open = Math.min(1, ((slowLid(this.clock, i) - 0.1) / 0.55) * (1 - alarm) + alarm);
+			setShaderFloat(material, 'lid', falling ? 0 : (0.4 + 0.5 * alarm) * (0.6 + 0.4 * open));
+			setShaderFloat(material, 'pupil', (1.2 - 0.6 * alarm) * (0.1 + 0.9 * open));
+			setShaderFloat(material, 'unfold', drone.limbs);
+			setShaderFloat(material, 'twitch', falling ? twitch(DOWN_SECONDS - left) : 0);
 			setShaderVector3(
 				material,
 				'tint',
 				falling ? [0.08, 0.01, 0.02] : lerp3(FACE_PATROL, FACE_HUNT, alarm)
 			);
 
+			if (!falling)
+				closest = Math.min(closest, len3(sub3(drone.position, view.pose.position)));
 			if (falling || diving) {
 				drone.beam.set(undefined, dt);
 				return;
@@ -236,7 +263,7 @@ export class DroneFlock {
 					apex: lens,
 					tip,
 					radius: POOL * (0.5 + length / 80),
-					power: 0.3 + alarm * 0.2,
+					power: (0.3 + alarm * 0.2) * beamFlicker(this.clock, alarm, i),
 					tint
 				},
 				dt
@@ -248,6 +275,7 @@ export class DroneFlock {
 				colour: [tint[0] * k, tint[1] * k, tint[2] * k]
 			});
 		});
+		this.close = nearness(closest);
 		return spots;
 	};
 

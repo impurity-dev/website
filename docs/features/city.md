@@ -1,6 +1,6 @@
 # The city
 
-[Documents](../README.md) · Plans: [voxel-wards](../plan/voxel-wards.md), [ward-views](../plan/ward-views.md) ·
+[Documents](../README.md) · Plans: voxel-wards, ward-views ·
 States: [machines/city.md](../machines/city.md) · Engine: [city-system.md](city-system.md)
 
 ```mermaid
@@ -18,6 +18,11 @@ flowchart LR
   leaders wear beacons, a cut bridge breaks.
 - Words: `go`, `walk`, `run`, `stop`, `climb`, `enter`, `look <ward>`, `listen [section]`,
   `fail`, `repair`, `map`. The east region is walkable (`WALKABLE`); the west is only looked at.
+- **Every move is a waypoint** (`kit/waypoints`): `go`, `run`, `climb`, knockback, and the map's
+  jump all end at or pass a landmark, and each landmark is in a ward. The ward you are in is the
+  last waypoint's, never read from where the body is (`serve.ts` `here`). Each one passed, reached or
+  put at tells `city.stood { ward, node }` ([diagram](../machines/city.md#avatar-walking-the-waypoint-mesh)).
+  A new visit's `reset` is silent. `look` and the shell's `focus` move only the view, not the body.
 - `listen` makes the pulses throb on the first street of the way (`city.signalled`).
 - `cd <section>` goes straight in from anywhere (once the opening is over).
 - The tower is colossal, its top lost above: keep views low and looking up, the city well under
@@ -45,6 +50,7 @@ flowchart LR
 | Tendrils, country  | `spires.ts`                | Ways between wards; spires only round the city     |
 | Section doors      | `portals.ts`               | 5; lit mouths; a click runs `cd`                   |
 | Other machines     | `pods.ts`                  | 42; state from a storage buffer, never rebuilt     |
+| Signs              | `sims/system/signs.ts`     | Hot key, barges, term rings, new crown: see below  |
 | Streets and pulses | `streets.ts`, `pulseCells` | One skin per busy street                           |
 | Rock and shore     | `citadel.ts`               |                                                    |
 | Outer wall         | `rampart.ts`               | Three tiers and bastions round the walked side     |
@@ -58,6 +64,12 @@ flowchart LR
 - **Ground rising** also throws spray where it comes up (`SprayManager.splash`, a pool of 90 in our
   light; none under reduced motion) and tells `city.rose` (`riseEvents`, `RiseThrottle` in `terrain.ts`).
 - Every ward's buildings are drawn however far: they are the skyline.
+- **Two cities** (`era` machine in `Metropolis`, `eraAt` in `app/world/era.ts`): the _metropolis_
+  has no tendrils (`lattice`) and no far country (`wild`, `colossi`) and stands from the train to
+  the fall; the safehouse beat swaps in the _necropolis_ while the city is out of sight, so the
+  warp back finds it built. The rock and tower (`citadel.ts`, uniform `necro`) are the necropolis's floor and landmark: not drawn in the
+  metropolis at all (the wards stand on the sea): no veins, slits, cinders, maw, red circuit traces or red tide foam; its bays' cinder walls are plain wall until the street's mood
+  turns (`town.fragment.wgsl`), and what the game walks and reads the city by is not shown (`showOurs`: pods, the wrecks and buoy, our ground, ways and lots, the doors, the wards' roads and pulses), nor is the tower's drawn eye (`hostEye`, none in the metropolis): it is only a view. No beat (free play, an admin jump to the city) is the necropolis.
 - **Tendrils are bodies, not lines:** `tendril()` takes a `TendrilDetail` (`engine/voxels/lattice.ts`):
   thick `root`, `sinew` strands round the root, underside `barbs`, `pits` (gaps in the skin, dark
   between the cells) and a `hook` tip. `spires.ts` sets three presets (`MAIN_`, `BRANCH_`,
@@ -70,14 +82,26 @@ flowchart LR
 - `quiet` (the tutorial's beats): no tendrils or country; `app/world/hunt.ts` shows no eye, beam
   or drones. The sky follows `calm()`.
 - A `District` may stage the city's build (`staging`) and set the fog (`air`): the train does.
+- **Lanterns are lit** (owner, 2026-12-17): the `town` shader draws a white-hot heart, a gutter and
+  a warm face; `Metropolis.lightLanterns` lights the 16 nearest the eyes (the build has reached) as
+  point lights on the towns (`lanternsOf`, `LANTERN`). Out one by one as the world turns.
 - Life (`traffic.ts`, `searchlights.ts`): cars on the road decks; boats and shafts of light while
   calm only. Boat lanes stay clear of wards, the causeway and the town on the way in.
+- **Signs** (`Live.signs`, read each frame; none while `quiet`, each false unless the state is real):
+  a hot key (`Cache.hottest`: one key over 40% of lately-read keys; `Live.skew(share)` makes one)
+  heats that cache's pod and thickens the pulses of the ways at its ward; the log's barges
+  (`BargeFleet` in `traffic.ts`, canals and outbox) are one a partition, slowing as its slowest
+  store falls behind and standing with a red lamp at `STUCK` records, plus one moored per dead
+  letter (up to 4); two rings on the tower (`ringCells`, `Kind.Term`/`Lease`, state in the pods'
+  last slot `SIGN_SLOT`) light a segment per control-plane term and per lease epoch, flaring on a
+  new term; a new leader's crown flashes (`FLASH`, 2.5 s) and a slow pod's glow stutters.
+  Storybook `stage/City signs` (`Signs.stories.svelte`) shows each one happening.
 - The sea is the block ocean throughout (`ocean.ts`): blue and low while calm, with boats and
   `holograms.ts` over the wards; turned, the full swell.
 - The tower's face is the Watcher's maw (`engine/voxels/maw.ts`, drawn in `monolith.fragment.wgsl`): its tiers step back behind it, and a test keeps its stone out of it.
 - Bridgehead builds pylons round the bridge, never the bridge: that stays live, so a cut shows.
 
-How a ward is made is in [voxel-wards](../plan/voxel-wards.md#spec).
+How a ward is made is in voxel-wards.
 Check captures at both sizes after moving a landmark, door or building.
 
 ## The journey (`hub/`)
@@ -123,3 +147,15 @@ Each section is a `PlaceRealm` that **is** its directory: an object per file.
 - `focus` walks to a file, `ping` lights it, `markers` are labels (`WorldLabels.svelte`);
   `Record.svelte` shows the file.
 - Labels must stay clear of the crew channel, HUD and terminal.
+- **Made of three things** (`material.ts`, a `kind` on every cube; a test counts them): _real_ (the
+  clean facade kit), _grown_ (rust, tapering, a dull glow) and _corrupted_ (offset slabs, white
+  static). About: built plinths, grown memories. Archive: real at the way in, corrupted between,
+  grown at the core (the flood is the seam, `flooded`, with roots through the oldest vaults).
+  Projects: built machines, the last gone wrong. Skills: real pods on a grown helix. Contact:
+  real masts, corrupted beacons and air.
+- **The Watcher hunts you** there (`hunt.ts`, [diagram](../machines/city.md)): `ls` is sensed, a
+  `cat` is hunted, `hide` throws it off, the last place corners you. The fight is `cat`, `cd`, `ls`
+  in turn, each in `FIGHT.window` seconds. Lost: `place.fought` costs signal (`watcher.scare`) and
+  the end's landmark for the visit; won: nothing. No file or command ever locks.
+- Not built: the eye and drones are not yet drawn _in_ a place (only the hunt's state and fight
+  exist there), and the shell has no `hide` hook into `PlaceRealm.hide` yet.

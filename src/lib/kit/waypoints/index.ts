@@ -2,6 +2,7 @@
  * What `waypoints` shows the rest of the app: places to stand as a table, the mesh of ways between
  * them, and the machine that walks it. Rules and data; no screens, no 3D.
  */
+export { createGait } from './traveller';
 export {
 	lengthOfLeg,
 	pointAt,

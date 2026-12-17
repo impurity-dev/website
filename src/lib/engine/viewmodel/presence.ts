@@ -17,7 +17,7 @@ export type DeckPower = 'off' | 'booting' | 'on';
 export type Forming = { formed: number; length: number; power: number; deck: DeckPower };
 
 export class ArmsPresence {
-	private readonly machine: Machine<Presence, Input>;
+	readonly machine: Machine<Presence, Input>;
 	/** How the build now running is paced, and how long the stage has run. */
 	private pace: FormPace = 'full';
 	private since = 0;

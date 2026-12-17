@@ -125,11 +125,13 @@ describe('the moves of the chase', () => {
 		expect(moveOn('train', 1)?.kind).toBe('leap');
 		expect(RUNS.train[2]).toEqual(onWreckRoof(42));
 		// its roof gives way under you, you run up the aisle, and leap off its back end
-		expect(moveOn('train', 2)?.kind).toBe('drop');
-		expect(moveOn('train', 2)?.breaks).toBe(true);
+		// but only after a run along the roof, while the one that follows leaps on
+		expect(movesOf('train')[2]).toBe('run');
+		expect(moveOn('train', 3)?.kind).toBe('drop');
+		expect(moveOn('train', 3)?.breaks).toBe(true);
 		expect(PARKOUR.train.filter((m) => m.breaks)).toHaveLength(1);
-		expect(movesOf('train')[3]).toBe('run');
-		expect(moveOn('train', 4)?.kind).toBe('leap');
+		expect(movesOf('train')[4]).toBe('run');
+		expect(moveOn('train', 5)?.kind).toBe('leap');
 		const swing = PARKOUR.swing[0];
 		const arc = RUNS.swing.slice(swing.at, swing.at + (swing.span ?? 1) + 1);
 		const high = arc.reduce((a, b) => ((b[2] ?? 0) > (a[2] ?? 0) ? b : a));
@@ -236,10 +238,10 @@ describe('the moves of the chase', () => {
 		expect(car[1][1] - car[2][1]).toBeGreaterThan(LEAP_DOWN);
 		expect(onto.look).toEqual(car[2]);
 		// and straight down through its roof: on up the aisle, where it runs next
-		const through = parkourAt('train', car[2], 2);
+		const through = parkourAt('train', car[3], 3);
 		expect(through.move?.breaks).toBe(true);
-		const [ax, az] = [car[4][0] - car[3][0], car[4][2] - car[3][2]];
-		const [lx, lz] = [through.look![0] - car[3][0], through.look![2] - car[3][2]];
+		const [ax, az] = [car[5][0] - car[4][0], car[5][2] - car[4][2]];
+		const [lx, lz] = [through.look![0] - car[4][0], through.look![2] - car[4][2]];
 		expect((ax * lx + az * lz) / Math.hypot(ax, az) / Math.hypot(lx, lz)).toBeGreaterThan(0.99);
 	});
 

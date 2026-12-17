@@ -66,7 +66,7 @@
 	}
 }
 
-/* leaving: a card is wiped away behind the wave's front, the chosen one dives, the text drains */
+/* leaving: a card is wiped away behind the wave's front, the chosen one pulses in place, the text drains */
 @property --cut {
 	syntax: '<percentage>';
 	inherits: false;
@@ -78,11 +78,31 @@
 	}
 }
 @keyframes chooser-dive {
-	70% {
+	0% {
+		filter: brightness(1);
+		box-shadow: 0 0 0 0 rgb(var(--ripple) / 0);
+	}
+	25% {
+		filter: brightness(1.7) saturate(1.4);
+		box-shadow:
+			0 0 34px 6px rgb(var(--ripple) / 0.85),
+			inset 0 0 30px rgb(var(--ripple) / 0.5);
+	}
+	50% {
+		filter: brightness(1.2);
+		box-shadow:
+			0 0 18px 2px rgb(var(--ripple) / 0.6),
+			inset 0 0 18px rgb(var(--ripple) / 0.3);
+	}
+	75% {
+		filter: brightness(1.9) saturate(1.5);
+		box-shadow:
+			0 0 44px 10px rgb(var(--ripple) / 0.9),
+			inset 0 0 36px rgb(var(--ripple) / 0.6);
 		opacity: 1;
 	}
 	to {
-		transform: scale(7);
+		filter: brightness(2.4);
 		opacity: 0;
 	}
 }

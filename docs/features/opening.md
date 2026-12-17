@@ -100,9 +100,10 @@ flowchart LR
     - A lane narrower than two bodies jams: no umbrellas or pauses outside the wide left strip.
     - **Screens (owner, 2026-12-11)** (`streetScreens`, `engine/effects/screens.ts`, the `screen`
       shader): a presenter talks on the billboards marked `talking`, angled off the wall (`ANGLED`)
-      or it is hardly seen. From the beat the street stares (`WATCHING`), each swivels to you in its
-      own moment: presenters stop and grin, and every other billboard opens one great eye that
-      follows you; red as the waking reaches it (`screenState`). Under reduced motion, all at once.
+      or it is hardly seen. From the beat the street stares (`WATCHING`) they stay on their walls and
+      all go wrong in the same instant: one grinning picture on every screen, flickering and
+      jumping sideways in unison, colours rolled off so none clip; red as the waking reaches it
+      (`screenState`). Under reduced motion, no stagger either.
     - **Better people (owner, 2026-12-10):** faces, an open coat, and by seed one thing to wear
       (`WEARS`); standing about they find things to do with a hand (`gestureAt`), and some walk
       reading from their wrist (`READING`).
@@ -131,11 +132,14 @@ flowchart LR
   a facing and a radius in `MOUTHS`; its numbers are mirrored in `town.vertex.wgsl` and tested.
   Still when less motion is asked for.
 - **Mouths out of the city** (the rest of `MOUTHS`): one over the arcade's doors at `seen`, then
-  one as each leg of the chase begins, with tentacles, the head turned to it (`mouthSeen`, before
+  one as each leg of the chase after the first begins (the first has none: the arcade's is the
+  last you saw), with tentacles, the head turned to it (`mouthSeen`, before
   any other moment). A mouth's tentacles never droop below `FEELER_FLOOR` over the pavement (tested with the crowd). A bursting one shoves the city out from in front of itself (`BURST.wide`,
   `reach`; the ground stays): heaving buildings hid every spot otherwise.
     - Place one in open sight of where its leg begins and out of every way (both tested), then look
       at it in real play: admin-map jumps stand you facing elsewhere.
+- **A slide under a tentacle** (`duck.ts`, `PARKOUR.wires`): on the first leg's `wires` way a tentacle hangs low over
+  the right-hand pavement, no further in than the way; the clearance test lets a slide pass under it.
 - By the narrow ways behind the row buildings barely sway (`WAYS`, mirrored in the shader), and
   no rain falls under the shotengai's roof.
 - The chase: each leg offers ways, arcade prizes open more; dawdling gets you struck (signal
@@ -144,7 +148,7 @@ flowchart LR
   (`staring` in the crowd's machine; regulars turn head, then body), twitches from `stir`, and
   glitches into tentacle people at `turned` (`turned.ts`; a tentacle's cubes lie end to end, never sunk into one another: tested). In the chase those beside you lunge
   (never nearer than `LUNGE.clear`) and a pack follows your own trail (`pack.ts`), so it needs no
-  paths of its own. The first two legs open with a look back (`app/world/glance.ts`).
+  paths of its own. The second leg opens with a look back (the first keeps the eyes ahead, as does the second for its moments) (`app/world/glance.ts`).
     - Their figures carry both forms; `Stance.turn` swaps cubes and marks them `FOLK` for the `town`
       shader, which then leaves them out of the street's heaving and falling.
     - Dawdling is them grabbing you (`thing: 'grab'`; `'globe'` holds them off). The wall's lash is
@@ -240,6 +244,16 @@ flowchart LR
 ```
 
 - The head is scripted (`rideGaze`/`RIDE_LOOKS` in `stands.ts`). The warp hides the first 3 s.
+- **The welcome tower (owner, 2026-12-17):** `WELCOME` in `entrance.ts`, well out along the line
+  (before the bend), tall, on the city's side. Its sign (`welcome-*` in `SIGNS`, `on: 'ride'`, `faces:
+'oncoming'`: only while riding) reads WELCOME TO / THE PANOPTICON / a subtitle, large and level on a
+  dark billboard standing 14 out from the tower on arms (`WELCOME_FACE`: wider than the tower, clear
+  of its wall), with seven small lamps at its foot shining up its face (`welcomeLamps`, `Beam`s in
+  `StreetSet`, only while riding). The sign faces `+u` as the left-wall signs do (`faces: 'across'`);
+  a sign's `out` is behind its face, so the other way is culled and unseen. The eyes are
+  drawn round toward it from 18 s, go up to its top once it shows (`WELCOME_SEEN`) and follow it
+  as the train runs by (`welcomeLook`, from geometry: move the tower and the look follows).
+  `rideGaze` joins its keys with a monotone cubic (`smooth`): the pace carries through each key.
 - **Your hands (owner, 2026-12-10):** as they come together the head dips and the arms come up and
   turn over (`HANDS`, the `wake` arm act). Not under reduced motion.
 - **The car rocks (owner, 2026-12-10):** `rockAt` (`train.ts`) throws the eyes about with speed,
@@ -294,6 +308,23 @@ destination), drill you on evading the Watcher (practice costs nothing), then `v
 you and you run the causeway (`shore.ts`) to the harbour. Outside the city you only ever stand
 and walk on ground. The `round` drill's meter is in `Comms.svelte`, on `kit/stealth`'s sweep.
 
+### Told beats drawn (`later/told.ts`, pure)
+
+```mermaid
+flowchart LR
+  round["safehouse round"] -->|"story.beat"| sweep["searchlight sweep, 6 s"]
+  drone["safehouse drone"] -->|"story.beat"| dive["drone dive, 3.5 s"]
+  quick["flee quick opens"] -->|"opening.threatened"| causeway["wave / drones / beam, 4 s"]
+```
+
+- Each plays once as its beat (or quick-time event) begins, from phase 0 to 1, and is gone by its
+  end; any other beat, a skip or `setActive(false)` clears it. Reduced motion holds one still frame.
+- Safehouse: one `Beam` (`SafehouseRealm.lampTold`). Causeway: `CityRealm.threatened` draws the
+  wave and drone bodies in the `city-told` skin and the drone lamps and the eye's beam as `Beam`s,
+  placed from the eye (`seenFrom`) toward the harbour.
+- The story emits the `threatened` fact when a quick-time event opens (any attack; realms draw
+  those they know: `wave`, `drones`, `beam`).
+
 ## Push and pull (owner, 2026-12-09)
 
 - A beat may carry `counter`s: other voices that cut in `at` seconds after it starts (the `Story`
@@ -319,3 +350,30 @@ flowchart LR
 - **chase3 is the split**: VESPER names `shotengai`, ORIN `arches`. Both run; the one you did not
   follow answers in a line (`Beat.replies`).
 - `advice` clears when you run. Pointing down a way is only data: `Beat.way`, `Counter.way`.
+
+## Behind the shutter, and the fall (owner, 2026-12-17; `visit/street/plunge.ts`)
+
+```mermaid
+flowchart LR
+  smash["cliff: something flies in<br/>and smashes the shutter"] -->|cd shutter| alley["fall 0-3 s: run the alley<br/>(breach.ts)"]
+  alley --> drop["the floor ahead drops;<br/>you stop and teeter"]
+  drop --> p1["part 1: land, run up,<br/>fight, leap"]
+  p1 --> p2["part 2"] --> p3["part 3"] --> rift["through: the portal opens<br/>under you"]
+```
+
+- **Smash:** a flyby then a burst on the `cliff` beat (`spectacle.ts`), arriving as the shutter holds
+  (`SHUTTER.hold`). The shutter's clock stops at `SHUTTER.cap` until you go in, then runs on with
+  the fall's, so the building and the city beyond wait (`SHUTTER.after`, `CLIFF.at`).
+- **Alley:** `breach.ts` (walls, roof, strip lights, a floor of fine cubes with a painted line,
+  clear of the gate's body: `inBreach`). The shader drops the floor in two sweeps (`BREACH`): beyond
+  `edge` from the far end in, then from the edge back under you at `last`. You rock on the edge
+  (`plungeRoll`), then fall.
+- **Three parts** (`PART`, `LEG_SECONDS`): fall `air` onto a platform that falls slower than you,
+  run up it, hold its top while a `QUICK` attack comes (the word is the fight), leap for a green
+  portal that sinks away (`friendlyAt`). Platforms and portals are movers (`stages.ts`), drawn by
+  one swarm (`street-plunge`); each platform runs a different way (`LEG_DIRS`) so the fall stays in
+  the chasm. The body moves with it (`plungeMove`: fall, climb, leap).
+- **No sky** while falling (`noSky`, `Rendering.setSky`).
+- Never: a part that locks you in; `skip`, `ghost`, `blackout` and `/resume` still work.
+- Not built: voxels shed from the shutter, a spiral pulse in the rift, the platforms' own look
+  beyond plates and edges.

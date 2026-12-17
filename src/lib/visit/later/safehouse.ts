@@ -20,6 +20,8 @@ import { armVoxels, figureVoxels } from '#lib/engine/voxels/figure';
 import { PlaceSkin } from '#lib/engine/voxels/place-skin';
 import type { Voxel } from '#lib/engine/voxels/block';
 import { DisposableManager } from '#lib/engine/shared/disposable';
+import { Beam, type BeamShape } from '#lib/engine/effects/beam';
+import { TOLD_BY_BEAT, diveShaft, sweepShaft, toldPhase, type Told } from './told';
 
 export const SAFEHOUSE_THEME: RealmTheme = {
 	// colours every block's edges and circuitry, so it is kept low: lamps do the lighting
@@ -28,6 +30,8 @@ export const SAFEHOUSE_THEME: RealmTheme = {
 	fogDensity: 0.022,
 	clearColor: [0.003, 0.009, 0.011]
 };
+
+const stillWanted = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 export const ROOM = { halfX: 22, back: 20, front: -22, ceiling: 20 } as const;
 
@@ -306,6 +310,9 @@ export class SafehouseRealm implements Realm {
 	private freeing: number | undefined;
 	/** What the story has the head turned to, if anything (the jar). */
 	private looking: string | undefined;
+	/** The told beat being drawn (the sweep, the dive) and the seconds since it began. */
+	private told: { kind: Told; seconds: number } | undefined;
+	private readonly lamp: Beam;
 
 	constructor({
 		scene,
@@ -337,6 +344,8 @@ export class SafehouseRealm implements Realm {
 			edge: SAFEHOUSE_THEME.accent
 		});
 		this.disposable.add(this.cells);
+		this.lamp = new Beam({ scene, shaders, name: 'safehouse-lamp', tint: [0.85, 0.95, 1] });
+		this.disposable.add(this.lamp);
 		this.show();
 	}
 
@@ -398,6 +407,9 @@ export class SafehouseRealm implements Realm {
 
 	/** The opening is at `beat`: at `valgrind` the leak is found and freed, the island coming apart round you. */
 	beat = (beat: string | undefined) => {
+		// the sweep and the dive are drawn once, as their beat begins; any other beat ends them
+		const kind = beat ? TOLD_BY_BEAT[beat] : undefined;
+		if (kind !== this.told?.kind) this.told = kind && { kind, seconds: 0 };
 		if (beat === 'valgrind') this.freeing ??= 0;
 		else if (this.freeing !== undefined) {
 			// out (the warp has the island now), or a fresh visit: made whole again
@@ -432,6 +444,33 @@ export class SafehouseRealm implements Realm {
 			this.cells.setChaos(freed(this.freeing), grown([0, 0, 18]), 0);
 		}
 		this.cells.update(dt);
+		this.lampTold(dt);
+	};
+
+	/** The told beat's light, in the room's units grown to the world's. */
+	private lampTold = (dt: number) => {
+		const told = this.told;
+		let shape: BeamShape | undefined;
+		if (told) {
+			told.seconds += dt;
+			const phase = toldPhase(told.kind, told.seconds);
+			if (phase === undefined) this.told = undefined;
+			else {
+				// a still frame, held for as long as it lasts, for those who ask for less motion
+				const shown = stillWanted() ? 0.5 : phase;
+				const raw =
+					told.kind === 'sweep'
+						? sweepShaft(shown)
+						: diveShaft(shown, safehouseRig(0).position);
+				shape = {
+					...raw,
+					apex: grown(raw.apex),
+					tip: grown(raw.tip),
+					radius: raw.radius * SAFEHOUSE_SCALE
+				};
+			}
+		}
+		this.lamp.set(shape, dt);
 	};
 
 	dispose = () => this.disposable.dispose();
