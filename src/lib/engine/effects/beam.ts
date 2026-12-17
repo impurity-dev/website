@@ -27,23 +27,21 @@ export type BeamShape = {
 	tint?: Rgb;
 };
 
+export type BeamProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	name: string;
+	tint: Rgb;
+};
+
 /** A smooth, see-through cone of light that adds itself over whatever is behind it. */
 export class Beam {
 	private readonly disposable = new DisposableManager();
 	private readonly material: ShaderMaterial;
 	private time = 0;
 
-	constructor({
-		scene,
-		shaders,
-		name,
-		tint
-	}: {
-		scene: SceneContext;
-		shaders: ShaderManager;
-		name: string;
-		tint: Rgb;
-	}) {
+	constructor(props: BeamProps) {
+		const { scene, shaders, name, tint } = props;
 		const mesh: Mesh = createCylinder(scene.surface.engine, {
 			height: 1,
 			diameterTop: 0,

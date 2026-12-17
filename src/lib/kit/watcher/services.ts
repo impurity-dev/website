@@ -11,4 +11,4 @@ export const RESTART_SECONDS = 20;
 
 export const SERVICES: readonly string[] = DESTINATIONS.map((d) => d.id);
 
-export const services = new Outages(SERVICES.length, RESTART_SECONDS);
+export const services = new Outages({ count: SERVICES.length, seconds: RESTART_SECONDS });

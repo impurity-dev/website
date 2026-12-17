@@ -121,6 +121,26 @@ const draw = (
 /** The numbers the shader reads for each sign: three `vec4`s. */
 const STRIDE = 12;
 
+export type NeonSignsProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	name: string;
+	signs: readonly NeonSign[];
+	/** The face they are lettered in, and where it is fetched from. */
+	font: { family: string; url: string };
+	/** Under a roof: no fog or banks on it. */
+	indoors?: boolean;
+	/** Brings the face in; the page's by default (a test hands in its own, or none). */
+	loadFace?: (font: { family: string; url: string }) => Promise<void>;
+};
+
+/** Fetch the face and add it to the page's fonts. */
+const loadInPage = async ({ family, url }: { family: string; url: string }) => {
+	if (typeof document === 'undefined') return;
+	const face = new FontFace(family, `url(${url})`, { weight: '700' });
+	document.fonts.add(await face.load());
+};
+
 export class NeonSigns {
 	private readonly disposable = new DisposableManager();
 	private readonly mesh: Mesh;
@@ -135,25 +155,12 @@ export class NeonSigns {
 	private shown = true;
 	private time = 0;
 	private disposed = false;
+	private readonly loadFace: (font: { family: string; url: string }) => Promise<void>;
 	private last = '';
 
-	constructor({
-		scene,
-		shaders,
-		name,
-		signs,
-		font,
-		indoors = false
-	}: {
-		scene: SceneContext;
-		shaders: ShaderManager;
-		name: string;
-		signs: readonly NeonSign[];
-		/** The face they are lettered in, and where it is fetched from. */
-		font: { family: string; url: string };
-		/** Under a roof: no fog or banks on it. */
-		indoors?: boolean;
-	}) {
+	constructor(props: NeonSignsProps) {
+		const { scene, shaders, name, signs, font, indoors = false, loadFace = loadInPage } = props;
+		this.loadFace = loadFace;
 		this.engine = scene.surface.engine;
 		this.cells = signs.map(cellOf);
 		this.index = new Map(signs.map((s, i) => [s.id, i]));
@@ -213,10 +220,10 @@ export class NeonSigns {
 		places: readonly { x: number; y: number }[],
 		{ family, url }: { family: string; url: string }
 	) => {
-		if (typeof document === 'undefined') return;
+		// no page and no loader handed in: nothing to draw the words on
+		if (typeof document === 'undefined' && this.loadFace === loadInPage) return;
 		try {
-			const face = new FontFace(family, `url(${url})`, { weight: '700' });
-			document.fonts.add(await face.load());
+			await this.loadFace({ family, url });
 		} catch {
 			// no face of our own: the system's will do
 		}

@@ -32,6 +32,10 @@ const ZONE_ORDER = { a: 0, b: 1, c: 2, w: 0 } as const;
 
 type Starts = { boot: (ctx: ReturnType<Cluster<Message>['contextOf']>) => void };
 
+export type CityProps = {
+	seed?: number;
+};
+
 export class City {
 	readonly world: Cluster<Message>;
 	readonly env = new Env();
@@ -47,41 +51,42 @@ export class City {
 	private checkedAcks = 0;
 	private samples = 0;
 
-	constructor(seed = 1) {
-		this.world = new Cluster<Message>(seed);
-		this.workload = new Workload(this.world.random);
+	constructor(props: CityProps = {}) {
+		const { seed = 1 } = props;
+		this.world = new Cluster<Message>({ seed });
+		this.workload = new Workload({ random: this.world.random });
 		const { world, env } = this;
 		const control = idsOf('control');
 		const log = idsOf('log');
 		for (const m of MACHINES) {
 			switch (m.service) {
 				case 'ingress':
-					world.install(m.id, new Ingress(m.id, env));
+					world.install(m.id, new Ingress({ self: m.id, env }));
 					break;
 				case 'registry':
-					world.install(m.id, new Registry(m.id, env));
+					world.install(m.id, new Registry({ self: m.id, env }));
 					break;
 				case 'gateway':
-					world.install(m.id, new Gateway(m.id, env));
+					world.install(m.id, new Gateway({ self: m.id, env }));
 					break;
 				case 'platform':
-					world.install(m.id, new Platform(m.id, env));
+					world.install(m.id, new Platform({ self: m.id, env }));
 					break;
 				case 'cache':
-					world.install(m.id, new Cache(m.id, env));
+					world.install(m.id, new Cache({ self: m.id, env }));
 					break;
 				case 'control':
-					world.install(m.id, new Control(m.id, control, env));
+					world.install(m.id, new Control({ self: m.id, members: control, env }));
 					break;
 				case 'log':
-					world.install(m.id, new EventLog(m.id, log, env));
+					world.install(m.id, new EventLog({ self: m.id, members: log, env }));
 					break;
 				case 'consumers':
 					world.install(
 						m.id,
-						new Pump(
-							m.id,
-							{
+						new Pump({
+							self: m.id,
+							config: {
 								prefix: 'partition',
 								targets: [...idsOf('graph'), ...idsOf('search')],
 								prefers: [ZONE_ORDER[m.zone]],
@@ -94,15 +99,15 @@ export class City {
 								})
 							},
 							env
-						)
+						})
 					);
 					break;
 				case 'relay':
 					world.install(
 						m.id,
-						new Pump(
-							m.id,
-							{
+						new Pump({
+							self: m.id,
+							config: {
 								prefix: 'bridge',
 								targets: idsOf('mirror'),
 								// one relay takes the whole bridge; the others wait their turn
@@ -115,14 +120,14 @@ export class City {
 								})
 							},
 							env
-						)
+						})
 					);
 					break;
 				case 'batch': {
-					const derived = new Derived(m.id, env);
-					const pump = new Pump(
-						m.id,
-						{
+					const derived = new Derived({ self: m.id, env });
+					const pump = new Pump({
+						self: m.id,
+						config: {
 							prefix: `batch/${m.id}`,
 							targets: [m.id],
 							prefers: [0, 1, 2],
@@ -135,19 +140,25 @@ export class City {
 							})
 						},
 						env
-					);
-					world.install(m.id, new Batch(derived, pump));
+					});
+					world.install(m.id, new Batch({ derived, pump }));
 					break;
 				}
 				case 'graph':
 				case 'search':
 				case 'mirror':
-					world.install(m.id, new Derived(m.id, env));
+					world.install(m.id, new Derived({ self: m.id, env }));
 					break;
 				case 'ledger':
 					world.install(
 						m.id,
-						new Ledger(m.id, m.shard!, ledgerMembers(m.shard!), log, env)
+						new Ledger({
+							self: m.id,
+							shard: m.shard!,
+							members: ledgerMembers(m.shard!),
+							logMembers: log,
+							env
+						})
 					);
 					break;
 			}
@@ -155,7 +166,11 @@ export class City {
 		for (const m of MACHINES)
 			world.attach(
 				m.id,
-				new Agent(m.id, env, () => world.network.status.get(m.id)?.slow === true)
+				new Agent({
+					self: m.id,
+					env,
+					slow: () => world.network.status.get(m.id)?.slow === true
+				})
 			);
 		for (const m of MACHINES) {
 			const actor = world.actor<Starts & never>(m.id) as unknown as
@@ -163,15 +178,17 @@ export class City {
 			actor?.boot?.(world.contextOf(m.id));
 		}
 		this.serving = new Serving({
-			step: STEP,
-			random: world.random,
-			fleet: () => this.controlView()?.orchestrator.fleet,
-			containers: (id) => world.agent<Agent>(id)?.containers,
-			isUp: world.isUp,
-			edge: () => idsOf('ingress').find((id) => world.isUp(id)),
-			reachable: world.network.reachable,
-			loss: () => world.network.loss,
-			load: env.load
+			w: {
+				step: STEP,
+				random: world.random,
+				fleet: () => this.controlView()?.orchestrator.fleet,
+				containers: (id) => world.agent<Agent>(id)?.containers,
+				isUp: world.isUp,
+				edge: () => idsOf('ingress').find((id) => world.isUp(id)),
+				reachable: world.network.reachable,
+				loss: () => world.network.loss,
+				load: env.load
+			}
 		});
 		world.network.observe = this.telemetry.note;
 		world.after = this.step;

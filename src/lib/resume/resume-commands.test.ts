@@ -26,7 +26,7 @@ const setup = () => {
 	const confirm = new Confirm();
 	// the résumé's shell starts in its owner's home, as on the page
 	const state = { cwd: 'hub', dir: '/home/tyler' };
-	const lab = new Lab(new LabSession(7));
+	const lab = new Lab({ session: new LabSession({ seed: 7 }) });
 	const commands = createResumeCommands(terminal, state, lab, host);
 	const shell = new TerminalManager({ terminal, commands, confirm });
 	const run = async (line: string) => {

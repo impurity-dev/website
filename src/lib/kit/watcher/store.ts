@@ -1,10 +1,9 @@
 import { Settings } from '#lib/core/settings';
+import { browserStorage } from '#lib/core/storage';
 import { Watcher } from './watcher';
-
-const browser = typeof window !== 'undefined';
 
 /** The one Watcher, shared by the terminal, the HUD and the viewport. */
 export const watcher = new Watcher({
-	storage: browser ? window.sessionStorage : undefined,
+	storage: browserStorage('session'),
 	settings: new Settings()
 });

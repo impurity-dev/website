@@ -218,7 +218,7 @@ describe('moving about the city by command', () => {
 	const setup = () => {
 		const commands = new CommandBus<CityCommands, CityReplies>();
 		const events = new EventBus<CityEvents>();
-		const engine = new Live(1);
+		const engine = new Live({ seed: 1 });
 		const seen: CityEvents['city.viewed'][] = [];
 		events.on('city.viewed', (e) => seen.push(e));
 		const signals: CityEvents['city.signalled']['way'][] = [];

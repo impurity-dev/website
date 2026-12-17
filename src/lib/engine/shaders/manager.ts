@@ -55,12 +55,20 @@ const CHUNK_FILES = import.meta.glob<string>('./wgsl/chunks/*.wgsl', {
 	eager: true
 });
 
+export type ShaderManagerProps = {
+	/** The shaders' vertex and fragment sources, by path. */
+	stages?: ShaderFiles;
+	/** The `#include<>` chunks, by path. */
+	chunks?: ShaderFiles;
+};
+
 export class ShaderManager {
 	private readonly stages: ShaderFiles;
 	private readonly chunks: Record<string, string>;
 	private readonly cache = new Map<ShaderName, ShaderSources>();
 
-	constructor(stages: ShaderFiles = STAGE_FILES, chunks: ShaderFiles = CHUNK_FILES) {
+	constructor(props: ShaderManagerProps = {}) {
+		const { stages = STAGE_FILES, chunks = CHUNK_FILES } = props;
 		this.stages = stages;
 		this.chunks = Object.fromEntries(
 			Object.entries(chunks).map(([path, source]) => [chunkName(path), source])

@@ -47,6 +47,12 @@ export const rolledUp = (
 	return [rx * Math.sin(roll), Math.cos(roll), rz * Math.sin(roll)];
 };
 
+export type CameraControllerProps = {
+	scene: SceneContext;
+	/** Where it starts. */
+	initial: Pose;
+};
+
 /**
  * The camera. Realms and transitions decide the base pose; the viewer can drag to
  * orbit around what the base pose looks at and scroll to dolly in and out, and the
@@ -68,7 +74,8 @@ export class CameraController {
 	private drag: { id: number; x: number; y: number } | undefined;
 	private level: Pose | undefined;
 
-	constructor(scene: SceneContext, initial: Pose) {
+	constructor(props: CameraControllerProps) {
+		const { scene, initial } = props;
 		this.camera = createBankedFreeCamera(toVec3(initial.position), toVec3(initial.target));
 		this.camera.speed = 0;
 		this.camera.nearPlane = CAMERA_NEAR;

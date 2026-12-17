@@ -1,11 +1,17 @@
+export type OutagesProps = {
+	count: number;
+	seconds: number;
+};
+
 /** Which of a numbered set of things are down, and for how much longer. */
 export class Outages {
 	private readonly down: number[];
 
-	constructor(
-		count: number,
-		private readonly seconds: number
-	) {
+	private readonly seconds: number;
+
+	constructor(props: OutagesProps) {
+		const { count, seconds } = props;
+		this.seconds = seconds;
 		this.down = Array<number>(count).fill(0);
 	}
 

@@ -4,7 +4,7 @@ import { City } from './city';
 import { members, type SetValue } from './merge';
 
 const quiet = (seed: number) => {
-	const city = new City(seed);
+	const city = new City({ seed });
 	city.run(20_000);
 	city.workload.rate = 0;
 	city.run(20_000);

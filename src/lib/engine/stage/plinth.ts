@@ -42,6 +42,14 @@ export type Pieces = {
 	setActive?: (active: boolean) => void;
 };
 
+export type PlinthProps = {
+	scene: SceneContext;
+	pieces: readonly Pieces[];
+	/** Lay the grid floor (default), or leave the ground to the pieces. */
+	floor?: boolean;
+	rig?: (time: number) => Pose;
+};
+
 /** A stage part made of the floor and these pieces. */
 export class Plinth implements StagePart {
 	private readonly disposable = new DisposableManager();
@@ -49,12 +57,11 @@ export class Plinth implements StagePart {
 	/** Where the camera rests of its own accord, when the part knows (a structure frames itself). */
 	readonly rig: ((time: number) => Pose) | undefined;
 
-	constructor(
-		scene: SceneContext,
-		private readonly pieces: readonly Pieces[],
-		floor = true,
-		rig?: (time: number) => Pose
-	) {
+	private readonly pieces: readonly Pieces[];
+
+	constructor(props: PlinthProps) {
+		const { scene, pieces, floor = true, rig } = props;
+		this.pieces = pieces;
 		this.rig = rig;
 		this.disposable.addSubscriber(() => pieces.forEach((piece) => piece.dispose?.()));
 		if (!floor) return;
@@ -94,7 +101,7 @@ export const onPlinth = (
 	...shows,
 	build: (world, values = defaultsOf(shows?.controls)) => {
 		const made = make(world, values);
-		return new Plinth(world.scene, Array.isArray(made) ? made : [made]);
+		return new Plinth({ scene: world.scene, pieces: Array.isArray(made) ? made : [made] });
 	}
 });
 

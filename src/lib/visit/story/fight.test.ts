@@ -6,9 +6,12 @@ const SPEC: FightSpec = { kind: 'pounce', at: 2, coming: 'one leaps.' };
 const { coming, open } = FIGHT_SECONDS.pounce;
 
 const setup = ({ clocked = true, fighter = true } = {}) => {
-	const fight = new Fight(SPEC, {
-		pick: () => (fighter ? { slot: 3, pid: 4242 } : undefined),
-		clocked: () => clocked
+	const fight = new Fight({
+		spec: SPEC,
+		world: {
+			pick: () => (fighter ? { slot: 3, pid: 4242 } : undefined),
+			clocked: () => clocked
+		}
 	});
 	const states: string[] = [];
 	fight.machine.onChange(({ to }) => states.push(to));
@@ -78,10 +81,10 @@ describe('a fight in the chase', () => {
 	});
 
 	it('throws back one in reach only once it is there, and takes a swarm only all at once', () => {
-		const strike = new Fight(
-			{ kind: 'strike', at: 0, coming: '' },
-			{ pick: () => ({ slot: 2, pid: 7 }), clocked: () => true }
-		);
+		const strike = new Fight({
+			spec: { kind: 'strike', at: 0, coming: '' },
+			world: { pick: () => ({ slot: 2, pid: 7 }), clocked: () => true }
+		});
 		strike.send({ type: 'tick', dt: 0.05, wall: 0.05 });
 		expect(strike.word).toBe('strike');
 		// still coming in: nothing to hit yet
@@ -91,10 +94,10 @@ describe('a fight in the chase', () => {
 			strike.send({ type: 'tick', dt: 0.05, wall: 0.05 });
 		strike.send({ type: 'smote', slot: 2 });
 		expect(strike.machine.is('killed')).toBe(true);
-		const swarm = new Fight(
-			{ kind: 'swarm', at: 0, coming: '' },
-			{ pick: () => ({ slot: 0, pid: 9 }), clocked: () => true }
-		);
+		const swarm = new Fight({
+			spec: { kind: 'swarm', at: 0, coming: '' },
+			world: { pick: () => ({ slot: 0, pid: 9 }), clocked: () => true }
+		});
 		swarm.send({ type: 'tick', dt: 0.05, wall: 0.05 });
 		expect(swarm.word).toBe('sudo pkill husk');
 		swarm.send({ type: 'killed', slot: 0 });
@@ -105,10 +108,10 @@ describe('a fight in the chase', () => {
 
 	it('times a block on the wall’s clock, the world standing still, and takes either hand', () => {
 		const block = () => {
-			const fight = new Fight(
-				{ kind: 'block', at: 0, coming: '' },
-				{ pick: () => ({ slot: 1, pid: 5 }), clocked: () => true }
-			);
+			const fight = new Fight({
+				spec: { kind: 'block', at: 0, coming: '' },
+				world: { pick: () => ({ slot: 1, pid: 5 }), clocked: () => true }
+			});
 			const pass = (seconds: number) => {
 				for (let t = 0; t < seconds - 1e-9; t += 0.05)
 					fight.send({ type: 'tick', dt: 0, wall: 0.05 });
@@ -129,11 +132,11 @@ describe('a fight in the chase', () => {
 	it('is quicker later in the chase: every part, the window too', () => {
 		expect(quicknessOf(0)).toBe(1);
 		expect(quicknessOf(1)).toBeCloseTo(1 - TIGHTER);
-		const late = new Fight(
-			SPEC,
-			{ pick: () => ({ slot: 3, pid: 4242 }), clocked: () => true },
-			quicknessOf(1)
-		);
+		const late = new Fight({
+			spec: SPEC,
+			world: { pick: () => ({ slot: 3, pid: 4242 }), clocked: () => true },
+			quickness: quicknessOf(1)
+		});
 		const states: string[] = [];
 		late.machine.onChange(({ to }) => states.push(to));
 		const tick = (seconds: number) => {
@@ -149,10 +152,10 @@ describe('a fight in the chase', () => {
 
 describe('one sliding in the wrecked car', () => {
 	const slide = () => {
-		const fight = new Fight(
-			{ kind: 'slide', at: 0, coming: 'it slides.' },
-			{ pick: () => ({ slot: 2, pid: 77 }), clocked: () => true }
-		);
+		const fight = new Fight({
+			spec: { kind: 'slide', at: 0, coming: 'it slides.' },
+			world: { pick: () => ({ slot: 2, pid: 77 }), clocked: () => true }
+		});
 		const pass = (seconds: number) => {
 			for (let t = 0; t < seconds - 1e-9; t += 0.05)
 				fight.send({ type: 'tick', dt: 0.05, wall: 0.05 });

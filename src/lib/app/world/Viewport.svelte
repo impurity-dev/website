@@ -204,7 +204,7 @@
 				// The rendering manager owns the frame graph, so skip Lite's default render task.
 				const scene = createSceneContext(engine, { defaultRenderTask: false });
 				const shaders = new ShaderManager();
-				wipe = new VoxelWipe(wipeCanvas);
+				wipe = new VoxelWipe({ canvas: wipeCanvas });
 				controller = new EntryController({
 					canvas,
 					scene,

@@ -41,6 +41,10 @@ export type ServingWorld = {
 	load: Readonly<Record<string, number>>;
 };
 
+export type ServingProps = {
+	w: ServingWorld;
+};
+
 export class Serving {
 	served = 0;
 	failed = 0;
@@ -56,7 +60,12 @@ export class Serving {
 	private second = 0;
 	private sampled = 0;
 
-	constructor(private readonly w: ServingWorld) {}
+	private readonly w: ServingWorld;
+
+	constructor(props: ServingProps) {
+		const { w } = props;
+		this.w = w;
+	}
 
 	tick = (now: number) => {
 		const edge = this.w.edge();

@@ -1,5 +1,6 @@
 import { DisposableManager } from '#lib/engine/shared/disposable';
-import { writable } from 'svelte/store';
+import { writable, type Writable } from 'svelte/store';
+import { browserStorage, type KeyValueStore } from '#lib/core/storage';
 import { soundMood, type SoundMood } from './mood';
 import { chordSeconds, nextChord, strays } from './score';
 import { Synth, type Effect } from './synth';
@@ -24,9 +25,9 @@ export const SOUND_KEY = 'sound';
 export const DEFAULT_VOLUME = 0.7;
 const DEFAULTS: SoundSettings = { muted: false, volume: DEFAULT_VOLUME };
 
-const load = (): SoundSettings => {
+const load = (storage: KeyValueStore | undefined): SoundSettings => {
 	try {
-		const saved = JSON.parse(globalThis.localStorage?.getItem(SOUND_KEY) ?? 'null');
+		const saved = JSON.parse(storage?.getItem(SOUND_KEY) ?? 'null');
 		if (typeof saved?.muted === 'boolean' && saved.volume >= 0 && saved.volume <= 1)
 			return saved;
 	} catch {
@@ -48,6 +49,13 @@ const BREATH = 4;
 /** Arrangements with a beat of their own, or none wanted: no heart out of time with them. */
 const KEEPS_TIME: readonly Arrangement[] = ['groove', 'warp', 'calm', 'falter', 'chase'];
 
+export type SoundEngineProps = {
+	createContext?: () => AudioContext;
+	random?: () => number;
+	/** Where the volume and mute are kept between visits; none keeps nothing. */
+	storage?: KeyValueStore;
+};
+
 /**
  * Runs the soundtrack. Browsers only allow sound after the visitor does something, so
  * `start` must be called from a click or a key press; until then every call is a no-op.
@@ -56,7 +64,7 @@ export class SoundEngine {
 	private context: AudioContext | undefined;
 	private synth: Synth | undefined;
 	private mood: SoundMood = soundMood(undefined);
-	private current: SoundSettings = load();
+	private current: SoundSettings;
 	private chord = 0;
 	private nextChordAt = 0;
 	private nextSecondAt = 0;
@@ -65,12 +73,20 @@ export class SoundEngine {
 	/** The song's next sixteenth, and its number. */
 	private nextStepAt = 0;
 	private step = 0;
-	readonly settings = writable<SoundSettings>(this.current);
+	readonly settings: Writable<SoundSettings>;
 
-	constructor(
-		private readonly createContext: () => AudioContext = () => new AudioContext(),
-		private readonly random: () => number = Math.random
-	) {}
+	private readonly createContext: () => AudioContext;
+	private readonly random: () => number;
+	private readonly storage: KeyValueStore | undefined;
+
+	constructor(props: SoundEngineProps = {}) {
+		const { createContext = () => new AudioContext(), random = Math.random, storage } = props;
+		this.createContext = createContext;
+		this.random = random;
+		this.storage = storage;
+		this.current = load(storage);
+		this.settings = writable<SoundSettings>(this.current);
+	}
 
 	/** What one run of the sound holds (its clock, its listener, the synth, the context), let go on `stop`. */
 	private session = new DisposableManager();
@@ -86,7 +102,11 @@ export class SoundEngine {
 		}
 		if (typeof AudioContext === 'undefined') return;
 		const context = (this.context = this.createContext());
-		const synth = (this.synth = new Synth(context, context.destination, this.random));
+		const synth = (this.synth = new Synth({
+			context,
+			destination: context.destination,
+			random: this.random
+		}));
 		// the synth goes quiet before its context closes
 		this.session.add(synth);
 		this.session.addSubscriber(() => void context.close());
@@ -275,7 +295,7 @@ export class SoundEngine {
 		this.current = { ...this.current, ...changes };
 		this.current.volume = Math.min(1, Math.max(0, this.current.volume));
 		this.settings.set(this.current);
-		globalThis.localStorage?.setItem(SOUND_KEY, JSON.stringify(this.current));
+		this.storage?.setItem(SOUND_KEY, JSON.stringify(this.current));
 		this.apply();
 	};
 
@@ -346,4 +366,4 @@ export class SoundEngine {
 	};
 }
 
-export const sound = new SoundEngine();
+export const sound = new SoundEngine({ storage: browserStorage('local') });

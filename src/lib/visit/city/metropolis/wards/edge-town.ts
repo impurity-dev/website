@@ -79,7 +79,7 @@ export const EDGE_STAND = EDGE_FRAME.at([EDGE.row.front - 10 - STAND_BACK, EDGE.
 
 /** Every cube of the Edge, on its own grid. */
 export const edgeBlocks = (): Block[] => {
-	const blocks = new Blocks([0, EDGE.floor, 0]);
+	const blocks = new Blocks({ origin: [0, EDGE.floor, 0] });
 	for (const b of EDGE_BUILDINGS) building(blocks, b, { floor: EDGE.floor, face: frontOf(b) });
 	brackets(blocks);
 	lamps(blocks);

@@ -123,21 +123,28 @@ const IDLE: Snapshot = {
 
 const distance = (a: Vec3Tuple, b: Vec3Tuple) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
+/** What the ambushes ask of the Watcher, read live. */
+export type Wardens = {
+	/** The visitor went ghost: not hunted. */
+	readonly ghost: boolean;
+	/** The Watcher is leaving the visitor be: no stretch is worth warning of. */
+	readonly sheltered: boolean;
+};
+
 /** What an ambush may be told of the world beyond its host. */
 export type AmbushesProps = {
-	ghost?: () => boolean;
+	host: Host;
+	/** The Watcher, as far as the ambushes ask of it (read live): none watches no one. */
+	watcher?: Wardens;
 	/** What the visitor asked of the page: less motion means no clock. */
 	settings?: Settings;
-	/** The Watcher is leaving the visitor be: no stretch is worth warning of. */
-	sheltered?: () => boolean;
 	random?: () => number;
 	zones?: () => readonly Zone[];
 };
 
 const DEFAULTS = {
-	ghost: () => false,
+	watcher: { ghost: false, sheltered: false } as Wardens,
 	settings: new Settings({ matches: () => false }),
-	sheltered: () => false,
 	random: Math.random,
 	zones: theZones
 } satisfies Partial<AmbushesProps>;
@@ -145,7 +152,7 @@ const DEFAULTS = {
 /** The watched stretches of the city, as the visitor walks into them: a machine, and what it shows. */
 export class Ambushes {
 	readonly machine: Machine<State, Input>;
-	private readonly sweep = new Sweep(WALK_SWEEP);
+	private readonly sweep = new Sweep({ timing: WALK_SWEEP });
 	/** The stretch in hand. */
 	private current: Zone | undefined;
 	/** Stretches looked over and found quiet, or already dealt with, until you are well away. */
@@ -161,10 +168,10 @@ export class Ambushes {
 	private readonly subscribers = new Set<(s: Snapshot) => void>();
 	private readonly props: Resolved<AmbushesProps, typeof DEFAULTS>;
 
-	constructor(
-		private readonly host: Host,
-		props: AmbushesProps = {}
-	) {
+	private readonly host: Host;
+
+	constructor(props: AmbushesProps) {
+		this.host = props.host;
 		this.props = withDefaults(props, DEFAULTS);
 		this.machine = new Machine<State, Input>({
 			id: 'ambush',
@@ -271,7 +278,7 @@ export class Ambushes {
 		this.still = distance(next.at, this.walker.at) > 0.05 ? 0 : this.still + dt;
 		this.walker = { ...next, at: [...next.at] };
 		// a ghost is not hunted: whatever was in hand is dropped
-		if (this.props.ghost()) this.machine.send({ type: 'call-off' });
+		if (this.props.watcher.ghost) this.machine.send({ type: 'call-off' });
 		else this.machine.send({ type: 'tick', dt });
 		this.show(this.machine.state);
 	};
@@ -333,7 +340,7 @@ export class Ambushes {
 
 	/** Is there a stretch just ahead that is to be watched this time? */
 	private notice = (): State | void => {
-		if (this.props.sheltered()) return;
+		if (this.props.watcher.sheltered) return;
 		for (const candidate of this.props.zones()) {
 			const away = distance(this.walker.at, candidate.at) - candidate.radius;
 			if (away > APPROACH + AWAY) this.spent.delete(candidate.id);

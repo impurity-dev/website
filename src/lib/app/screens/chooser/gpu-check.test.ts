@@ -7,7 +7,7 @@ describe('checking the machine', () => {
 	afterEach(() => vi.useRealTimers());
 
 	it('is checking until the answer is in, and never answers sooner than the buffer', async () => {
-		const check = new GpuCheck(() => undefined, 900);
+		const check = new GpuCheck({ gpu: () => undefined, bufferMs: 900 });
 		expect(get(check)).toEqual({ status: undefined, checking: true });
 		expect(check.checking).toBe(true);
 		check.start();
@@ -20,14 +20,17 @@ describe('checking the machine', () => {
 	});
 
 	it('says what the adapter is', async () => {
-		const check = new GpuCheck(() => ({ requestAdapter: async () => ({ info: {} }) }), 0);
+		const check = new GpuCheck({
+			gpu: () => ({ requestAdapter: async () => ({ info: {} }) }),
+			bufferMs: 0
+		});
 		check.start();
 		await vi.advanceTimersByTimeAsync(1);
 		expect(get(check).status).toMatchObject({ level: 'ok' });
 	});
 
 	it('answers nothing once the page is gone', async () => {
-		const check = new GpuCheck(() => undefined, 100);
+		const check = new GpuCheck({ gpu: () => undefined, bufferMs: 100 });
 		check.start();
 		check.dispose();
 		await vi.advanceTimersByTimeAsync(1000);

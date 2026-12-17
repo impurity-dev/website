@@ -15,11 +15,7 @@ const echo = (heard: number[]): Actor<M> => ({
 
 describe('the shared network', () => {
 	// a source with no jitter: always the least value
-	const net = () =>
-		new Network<M>(
-			MACHINES.map((m) => m.id),
-			() => 0
-		);
+	const net = () => new Network<M>({ machines: MACHINES.map((m) => m.id), random: () => 0 });
 
 	it('is slower between zones than inside one, and slowest between regions', () => {
 		const n = net();
@@ -73,7 +69,7 @@ describe('the shared network', () => {
 
 describe('the world', () => {
 	it('delivers messages in order and ticks only machines that are up', () => {
-		const w = new Cluster<M>(1);
+		const w = new Cluster<M>({ seed: 1 });
 		const heard: number[] = [];
 		const ticks = new Map<string, number>();
 		for (const id of ['ingress-a', 'ingress-b']) {
@@ -91,7 +87,7 @@ describe('the world', () => {
 	});
 
 	it('brings a machine back with only what its actor kept on disk', () => {
-		const w = new Cluster<M>(1);
+		const w = new Cluster<M>({ seed: 1 });
 		let restarts = 0;
 		w.install('ingress-a', { restart: () => restarts++ });
 		w.kill('ingress-a');
@@ -102,7 +98,7 @@ describe('the world', () => {
 	});
 
 	it('loses a whole zone and restores it', () => {
-		const w = new Cluster<M>(1);
+		const w = new Cluster<M>({ seed: 1 });
 		w.killZone('c');
 		expect(MACHINES.filter((m) => m.zone === 'c').every((m) => !w.isUp(m.id))).toBe(true);
 		expect(MACHINES.filter((m) => m.zone !== 'c').every((m) => w.isUp(m.id))).toBe(true);
@@ -112,7 +108,7 @@ describe('the world', () => {
 
 	it('runs the same way twice for one seed, and differently for another', () => {
 		const trace = (seed: number) => {
-			const w = new Cluster<M>(seed);
+			const w = new Cluster<M>({ seed });
 			for (let i = 0; i < 20; i++) w.network.send(0, 'ingress-a', 'gateway-b', { n: i });
 			// the exact arrival times, which the steps would round
 			return w.network.packets.map((p) => p.arrives).join(',');
@@ -122,7 +118,7 @@ describe('the world', () => {
 	});
 
 	it('repairs every fault', () => {
-		const w = new Cluster<M>(1);
+		const w = new Cluster<M>({ seed: 1 });
 		w.killZone('a');
 		w.isolate('b');
 		w.cutBridge();
@@ -132,7 +128,7 @@ describe('the world', () => {
 	});
 
 	it('runs scheduled things at their time', () => {
-		const w = new Cluster<M>(1);
+		const w = new Cluster<M>({ seed: 1 });
 		const at: number[] = [];
 		w.at(100, () => at.push(w.now));
 		w.run(300);

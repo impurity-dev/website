@@ -92,7 +92,7 @@ export const LEDGER_STAND = LEDGER_FRAME.at([LEDGER.row.front - 10, LEDGER.floor
 
 /** Every cube of Ledger Quarter, on its own grid. */
 export const ledgerBlocks = (): Block[] => {
-	const blocks = new Blocks([0, LEDGER.floor, 0]);
+	const blocks = new Blocks({ origin: [0, LEDGER.floor, 0] });
 	for (const b of LEDGER_BUILDINGS)
 		building(blocks, b, { floor: LEDGER.floor, face: frontOf(b) });
 	brackets(blocks);

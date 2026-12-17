@@ -83,6 +83,13 @@ export type ArmsView = {
 /** Seconds the emitter's flash takes to fade. */
 const FLASH = 0.18;
 
+type PartProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	name: string;
+	voxels: ArmVoxel[];
+};
+
 /** One part of one arm: a thin-instanced mesh of its voxels. */
 class Part {
 	private readonly disposable = new DisposableManager();
@@ -92,7 +99,8 @@ class Part {
 	private readonly count: number;
 	private shown = true;
 
-	constructor(scene: SceneContext, shaders: ShaderManager, name: string, voxels: ArmVoxel[]) {
+	constructor(props: PartProps) {
+		const { scene, shaders, name, voxels } = props;
 		this.count = voxels.length;
 		const matrices = new Float32Array(this.count * 16);
 		this.colours = new Float32Array(this.count * 4);
@@ -161,16 +169,21 @@ class Part {
 	dispose = () => this.disposable.dispose();
 }
 
+type LimbProps = { scene: SceneContext; shaders: ShaderManager; side: Side };
+
+type ArmProps = LimbProps;
+
 /** One arm: its forearm and its hand. */
 class Arm {
 	private readonly disposable = new DisposableManager();
 	private readonly parts: { forearm: Part; hand: Part };
 
-	constructor(scene: SceneContext, shaders: ShaderManager, side: Side) {
+	constructor(props: ArmProps) {
+		const { scene, shaders, side } = props;
 		const { forearm, hand } = armVoxels(side);
 		this.parts = {
-			forearm: new Part(scene, shaders, `arm-${side}`, forearm),
-			hand: new Part(scene, shaders, `hand-${side}`, hand)
+			forearm: new Part({ scene, shaders, name: `arm-${side}`, voxels: forearm }),
+			hand: new Part({ scene, shaders, name: `hand-${side}`, voxels: hand })
 		};
 		this.disposable.add(this.parts.forearm);
 		this.disposable.add(this.parts.hand);
@@ -197,17 +210,20 @@ class Arm {
 	dispose = () => this.disposable.dispose();
 }
 
+type LegProps = LimbProps;
+
 /** One leg: its thigh, its shin and its boot. */
 class Leg {
 	private readonly disposable = new DisposableManager();
 	private readonly parts: Record<keyof LegParts, Part>;
 
-	constructor(scene: SceneContext, shaders: ShaderManager, side: Side) {
+	constructor(props: LegProps) {
+		const { scene, shaders, side } = props;
 		const voxels = legVoxels(side);
 		this.parts = {
-			thigh: new Part(scene, shaders, `thigh-${side}`, voxels.thigh),
-			shin: new Part(scene, shaders, `shin-${side}`, voxels.shin),
-			boot: new Part(scene, shaders, `boot-${side}`, voxels.boot)
+			thigh: new Part({ scene, shaders, name: `thigh-${side}`, voxels: voxels.thigh }),
+			shin: new Part({ scene, shaders, name: `shin-${side}`, voxels: voxels.shin }),
+			boot: new Part({ scene, shaders, name: `boot-${side}`, voxels: voxels.boot })
 		};
 		for (const part of Object.values(this.parts)) this.disposable.add(part);
 	}
@@ -234,6 +250,8 @@ const PUT = 3;
 /** Seconds for the sense of rising or falling to take up. */
 const AIR_TAKE_UP = 0.15;
 
+export type ViewBodyProps = { scene: SceneContext; shaders: ShaderManager };
+
 export class ViewBody {
 	private readonly disposable = new DisposableManager();
 	private readonly left: Arm;
@@ -257,14 +275,15 @@ export class ViewBody {
 	private target: readonly [number, number] = [0.5, 0.45];
 	private flare = 0;
 
-	constructor({ scene, shaders }: { scene: SceneContext; shaders: ShaderManager }) {
-		this.left = new Arm(scene, shaders, 'left');
+	constructor(props: ViewBodyProps) {
+		const { scene, shaders } = props;
+		this.left = new Arm({ scene, shaders, side: 'left' });
 		this.disposable.add(this.left);
-		this.right = new Arm(scene, shaders, 'right');
+		this.right = new Arm({ scene, shaders, side: 'right' });
 		this.disposable.add(this.right);
 		this.legs = {
-			left: new Leg(scene, shaders, 'left'),
-			right: new Leg(scene, shaders, 'right')
+			left: new Leg({ scene, shaders, side: 'left' }),
+			right: new Leg({ scene, shaders, side: 'right' })
 		};
 		this.disposable.add(this.legs.left);
 		this.disposable.add(this.legs.right);

@@ -25,7 +25,7 @@ describe('Stage', () => {
 
 	it('builds the part, registers the scene and starts the engine', async () => {
 		const made = part();
-		const stage = new Stage(canvas());
+		const stage = new Stage({ canvas: canvas() });
 		await stage.mount(() => made);
 		expect(createEngine).toHaveBeenCalledTimes(1);
 		expect(registerScene).toHaveBeenCalledTimes(1);
@@ -37,7 +37,7 @@ describe('Stage', () => {
 	it('rebuilds on a new scene and lets the old part go, keeping the engine', async () => {
 		const first = part();
 		const second = part();
-		const stage = new Stage(canvas());
+		const stage = new Stage({ canvas: canvas() });
 		await stage.mount(() => first);
 		await stage.rebuild(() => second);
 		expect(first.dispose).toHaveBeenCalledTimes(1);
@@ -50,7 +50,7 @@ describe('Stage', () => {
 
 	it('carries the build-in to the time set', async () => {
 		const made = part();
-		const stage = new Stage(canvas());
+		const stage = new Stage({ canvas: canvas() });
 		await stage.mount(() => made, { time: 0.5, focus: [1, 0, 2] });
 		stage.setTime(1.5);
 		expect(made.build).toHaveBeenLastCalledWith(1.5, [1, 0, 2]);
@@ -58,7 +58,7 @@ describe('Stage', () => {
 
 	it('lets everything go once, however often it is asked', async () => {
 		const made = part();
-		const stage = new Stage(canvas());
+		const stage = new Stage({ canvas: canvas() });
 		await stage.mount(() => made);
 		stage.dispose();
 		stage.dispose();
@@ -69,7 +69,7 @@ describe('Stage', () => {
 	it('drops a mount that another overtook, and makes one engine', async () => {
 		const slow = vi.fn(part);
 		const fast = part();
-		const stage = new Stage(canvas());
+		const stage = new Stage({ canvas: canvas() });
 		const first = stage.mount(slow);
 		const second = stage.mount(() => fast);
 		await Promise.all([first, second]);

@@ -140,7 +140,7 @@ export const pylonCorners = (): Vec3Tuple[] => {
 
 /** Every cube of Bridgehead, on its own grid. */
 export const bridgeBlocks = (): Block[] => {
-	const blocks = new Blocks([0, BRIDGE.floor, 0]);
+	const blocks = new Blocks({ origin: [0, BRIDGE.floor, 0] });
 	for (const b of BRIDGE_BUILDINGS)
 		building(blocks, b, { floor: BRIDGE.floor, face: frontOf(b) });
 	brackets(blocks);

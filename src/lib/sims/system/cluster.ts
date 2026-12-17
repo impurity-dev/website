@@ -45,6 +45,10 @@ export type Actor<M> = {
 
 const LOG_LIMIT = 600;
 
+export type ClusterProps = {
+	seed?: number;
+};
+
 export class Cluster<M> {
 	now = 0;
 	readonly random: Random;
@@ -58,9 +62,10 @@ export class Cluster<M> {
 	/** What happens at a time, in order: scenarios schedule faults here. */
 	private readonly timers: { at: number; run: () => void }[] = [];
 
-	constructor(seed = 1) {
+	constructor(props: ClusterProps = {}) {
+		const { seed = 1 } = props;
 		this.random = seeded(seed);
-		this.network = new Network<M>(this.machines, this.random);
+		this.network = new Network<M>({ machines: this.machines, random: this.random });
 	}
 
 	/** Put the service's actor on a machine. */

@@ -1,22 +1,26 @@
 /** What has been read and collected for the last fight, kept for the visit. */
 import { writable, get, type Readable, type Writable } from 'svelte/store';
+import { browserStorage, type KeyValueStore } from '#lib/core/storage';
 import { errandFor, progressOf } from './errands';
 import { REWARDS, rewardFor, type Reward, type RewardId } from './rewards';
 
 const KEY = 'collection';
 const READ = 'collection-read';
 
-const stored = (key: string): unknown[] => {
-	if (typeof sessionStorage === 'undefined') return [];
+const stored = (storage: KeyValueStore | undefined, key: string): unknown[] => {
 	try {
-		const saved: unknown = JSON.parse(sessionStorage.getItem(key) ?? '[]');
+		const saved: unknown = JSON.parse(storage?.getItem(key) ?? '[]');
 		return Array.isArray(saved) ? saved : [];
 	} catch {
 		return [];
 	}
 };
-const keep = (key: string, value: unknown) => {
-	if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(key, JSON.stringify(value));
+const keep = (storage: KeyValueStore | undefined, key: string, value: unknown) =>
+	storage?.setItem(key, JSON.stringify(value));
+
+export type CollectionProps = {
+	/** Where what is held is kept for the visit; none keeps nothing. */
+	storage?: KeyValueStore;
 };
 
 /** What came of asking for a district's reward. */
@@ -36,16 +40,17 @@ export class Collection {
 	/** What has been read, as a store: for what shows how far an errand is. */
 	readonly reading: Readable<Set<string>>;
 
-	constructor() {
-		const saved = stored(KEY);
+	constructor(props: CollectionProps = {}) {
+		const { storage } = props;
+		const saved = stored(storage, KEY);
 		this.heldIds = writable<RewardId[]>(
 			REWARDS.map((r) => r.id).filter((id) => saved.includes(id))
 		);
-		this.heldIds.subscribe((value) => keep(KEY, value));
+		this.heldIds.subscribe((value) => keep(storage, KEY, value));
 		this.read = writable<Set<string>>(
-			new Set(stored(READ).filter((p): p is string => typeof p === 'string'))
+			new Set(stored(storage, READ).filter((p): p is string => typeof p === 'string'))
 		);
-		this.read.subscribe((value) => keep(READ, [...value]));
+		this.read.subscribe((value) => keep(storage, READ, [...value]));
 		this.subscribe = this.heldIds.subscribe;
 		this.reading = { subscribe: this.read.subscribe };
 	}
@@ -92,4 +97,4 @@ export class Collection {
 
 export type Collected = Collection;
 
-export const collection = new Collection();
+export const collection = new Collection({ storage: browserStorage('session') });

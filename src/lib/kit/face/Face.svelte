@@ -17,7 +17,7 @@
 	let { emotion = 'calm', talking = false, seed = 1, settings }: Props = $props();
 
 	const look = $derived(LOOKS[emotion]);
-	const life = new FaceLife(untrack(() => seed));
+	const life = new FaceLife({ seed: untrack(() => seed) });
 
 	const REST: Gaze = { x: 0, y: 0, blink: 1, mouth: 0 };
 	let gaze = $state<Gaze>(REST);

@@ -38,6 +38,10 @@ export type SweepEvent = { type: 'tick'; dt: number } | { type: 'reset' };
 
 const NEXT: Record<Sight, Sight> = { clear: 'turning', turning: 'sweeping', sweeping: 'clear' };
 
+export type SweepProps = {
+	timing?: Timing;
+};
+
 /**
  * The eye's round as a machine: clear, then turning, then looking, over and over. A child
  * of whatever is being sneaked through (a stretch of the approach, a fork in a district),
@@ -52,7 +56,11 @@ export class Sweep {
 	/** Seconds into the round at which each part begins. */
 	private readonly starts: Record<Sight, number>;
 
-	constructor(private readonly timing: Timing = SWEEP) {
+	private readonly timing: Timing;
+
+	constructor(props: SweepProps = {}) {
+		const { timing = SWEEP } = props;
+		this.timing = timing;
 		this.starts = { clear: 0, turning: timing.clear, sweeping: timing.clear + timing.turning };
 		const on = (sight: Sight): StateDef<Sight, SweepEvent> => ({
 			to: [NEXT[sight], 'clear'],

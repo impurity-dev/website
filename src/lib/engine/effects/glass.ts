@@ -17,6 +17,13 @@ import {
 import type { ShaderManager } from '#lib/engine/shaders/manager';
 import { DisposableManager } from '#lib/engine/shared/disposable';
 
+export type PaneGlassProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	name: string;
+	count: number;
+};
+
 export class PaneGlass {
 	private readonly disposable = new DisposableManager();
 	private readonly mesh: Mesh;
@@ -24,17 +31,8 @@ export class PaneGlass {
 	private time = 0;
 	private shown = false;
 
-	constructor({
-		scene,
-		shaders,
-		name,
-		count
-	}: {
-		scene: SceneContext;
-		shaders: ShaderManager;
-		name: string;
-		count: number;
-	}) {
+	constructor(props: PaneGlassProps) {
+		const { scene, shaders, name, count } = props;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = name;
 		this.mesh.pickable = false;

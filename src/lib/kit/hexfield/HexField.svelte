@@ -39,7 +39,7 @@
 		if (!el || !parent || !ctx) return;
 		if (settings.reducedMotion) return;
 
-		const ripples = new HexRipples(Date.now(), colours);
+		const ripples = new HexRipples({ seed: Date.now(), colours });
 		const start = performance.now();
 		let frame = 0;
 

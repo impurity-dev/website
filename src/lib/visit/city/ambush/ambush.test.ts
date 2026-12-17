@@ -40,15 +40,15 @@ const EYE: Zone = {
 const DRONE: Zone = { ...EYE, id: 'drone:b', way: 'gateway', hunter: 'drone', cover: true };
 
 /** A straight walk along x, with a host that remembers what it was asked. */
-const build = (zone: Zone = EYE, more: AmbushesProps = {}) => {
+const build = (zone: Zone = EYE, more: Partial<AmbushesProps> = {}) => {
 	const asked: Ambush[] = [];
 	const said: string[] = [];
 	const holds: boolean[] = [];
 	let knocked = 0;
 	let allow = true;
-	let ghost = false;
-	const ambush = new Ambushes(
-		{
+	const watcher = { ghost: false, sheltered: false };
+	const ambush = new Ambushes({
+		host: {
 			raise: (challenge) => {
 				if (allow) asked.push(challenge);
 				return allow;
@@ -60,8 +60,11 @@ const build = (zone: Zone = EYE, more: AmbushesProps = {}) => {
 			},
 			say: (lines) => said.push(...lines)
 		},
-		{ zones: () => [zone], random: () => 0.99, ghost: () => ghost, ...more }
-	);
+		zones: () => [zone],
+		random: () => 0.99,
+		watcher,
+		...more
+	});
 	let x = 100;
 	const step = (going: boolean, speed: number = SPEED.walk, dt = 0.05) => {
 		if (going && !holds.at(-1)) x += speed * dt;
@@ -96,7 +99,7 @@ const build = (zone: Zone = EYE, more: AmbushesProps = {}) => {
 			return knocked;
 		},
 		refuse: () => (allow = false),
-		haunt: () => (ghost = true)
+		haunt: () => (watcher.ghost = true)
 	};
 };
 /** Where a stretch is first noticed, and where it begins. */
@@ -200,11 +203,11 @@ describe('the eye over an open stretch', () => {
 	});
 
 	it('warns of nothing while the Watcher is leaving the visitor be, and counts nothing', () => {
-		let quiet = true;
-		const t = build(EYE, { sheltered: () => quiet });
+		const watcher = { ghost: false, sheltered: true };
+		const t = build(EYE, { watcher });
 		t.walkTo(300);
 		expect(t.said).toEqual([]);
-		quiet = false;
+		watcher.sheltered = false;
 		t.x = 100;
 		t.step(false);
 		t.walkTo(SHORT);
@@ -331,8 +334,8 @@ describe('where the stretches are', () => {
 	it('meets the eye and then a drone on foot from the Edge to the market', () => {
 		const body = createAvatar('plaza:edge');
 		const met: string[] = [];
-		const ambush = new Ambushes(
-			{
+		const ambush = new Ambushes({
+			host: {
 				raise: ({ source }) => {
 					met.push(source);
 					return true;
@@ -341,8 +344,8 @@ describe('where the stretches are', () => {
 				knockBack: () => undefined,
 				say: () => {}
 			},
-			{ random: () => 0.99 }
-		);
+			random: () => 0.99
+		});
 		expect(body.go('cache-market').ok).toBe(true);
 		for (let i = 0; i < 4000 && !body.node; i++) {
 			body.step(0.05);
@@ -358,11 +361,16 @@ describe('where the stretches are', () => {
 			const { from, to } = WAYS.find((w) => w.id === zone.way)!;
 			const body = createAvatar(from);
 			let noticed: { riding: boolean; short: number } | undefined;
-			const ambush = new Ambushes(
-				{ raise: () => false, hold: () => {}, knockBack: () => undefined, say: () => {} },
-				// walked after another stretch has been met, so the held-back one counts
+			const ambush = new Ambushes({
+				host: {
+					raise: () => false,
+					hold: () => {},
+					knockBack: () => undefined,
+					say: () => {}
+				},
+				...// walked after another stretch has been met, so the held-back one counts
 				{ zones: () => [{ ...zone, later: false }] }
-			);
+			});
 			body.go(to);
 			for (let i = 0; i < 4000 && !body.node && !noticed; i++) {
 				body.step(0.05);
@@ -503,8 +511,8 @@ describe('a whole journey, seeded', () => {
 	const journey = (style: Style, seed: number) => {
 		const body = createAvatar('plaza:harbour');
 		const met: string[] = [];
-		const ambush = new Ambushes(
-			{
+		const ambush = new Ambushes({
+			host: {
 				raise: ({ source }) => {
 					met.push(source);
 					return true;
@@ -513,8 +521,9 @@ describe('a whole journey, seeded', () => {
 				knockBack: () => undefined,
 				say: () => {}
 			},
-			{ random: seeded(seed), ghost: () => style === 'ghost' }
-		);
+			random: seeded(seed),
+			watcher: { ghost: style === 'ghost', sheltered: false }
+		});
 		for (const to of order) {
 			body.go(to);
 			for (let i = 0; i < 20000 && !body.node; i++) {

@@ -9,13 +9,13 @@ import {
 } from '#lib/visit/street/buildings/stands';
 
 const walker = (start: string) =>
-	new Traveller(
-		groundOf(STREET_LAYOUT, {
+	new Traveller({
+		ground: groundOf(STREET_LAYOUT, {
 			id: 'street-feet',
 			start,
 			speeds: { walk: 20, run: 32, ride: 20 }
 		})
-	);
+	});
 
 describe('the street’s waypoints', () => {
 	it('has every stand, each reachable from the train’s door', () => {

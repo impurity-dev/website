@@ -36,7 +36,7 @@ const piece = (id: string, title: string, lay: (blocks: Blocks) => void): Exhibi
 		`street-${id}`,
 		`Street: ${title}`,
 		(): Block[] => {
-			const blocks = new Blocks([0, FLOOR, 0]);
+			const blocks = new Blocks({ origin: [0, FLOOR, 0] });
 			lay(blocks);
 			return blocks.out;
 		},

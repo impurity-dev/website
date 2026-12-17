@@ -20,9 +20,9 @@ describe('what is laid over the world', () => {
 	it('locks on what is held, or offers the command for what is looked at, telling only changes', () => {
 		const emit = vi.fn();
 		const visor = vi.fn();
-		const overlays = new Overlays({ emit } as never, {
-			markers: vi.fn(),
-			visor
+		const overlays = new Overlays({
+			events: { emit } as never,
+			listeners: { markers: vi.fn(), visor }
 		});
 		const regard = vi.fn();
 		const sights = [
@@ -57,7 +57,10 @@ describe('what is laid over the world', () => {
 
 	it('fires the shot from the deck on your arm to what it takes', () => {
 		const visor = vi.fn();
-		const overlays = new Overlays({ emit: vi.fn() } as never, { markers: vi.fn(), visor });
+		const overlays = new Overlays({
+			events: { emit: vi.fn() } as never,
+			listeners: { markers: vi.fn(), visor }
+		});
 		overlays.regard({
 			view,
 			held: undefined,
@@ -74,7 +77,10 @@ describe('what is laid over the world', () => {
 
 	it('colours a way by whoever points down it, two colours where they disagree', () => {
 		const visor = vi.fn();
-		const overlays = new Overlays({ emit: vi.fn() } as never, { markers: vi.fn(), visor });
+		const overlays = new Overlays({
+			events: { emit: vi.fn() } as never,
+			listeners: { markers: vi.fn(), visor }
+		});
 		overlays.regard({
 			view,
 			held: undefined,

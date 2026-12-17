@@ -23,7 +23,7 @@ const waterfront = (id: string, title: string, lay: (blocks: Blocks) => void) =>
 		`city-${id}`,
 		`City: ${title}`,
 		() => {
-			const blocks = new Blocks([0, CIRCUIT_FLOOR, 0]);
+			const blocks = new Blocks({ origin: [0, CIRCUIT_FLOOR, 0] });
 			lay(blocks);
 			return blocks.out;
 		},
@@ -45,7 +45,7 @@ export const cityStructures: readonly Exhibit[] = [
 			`Skyline: ${kind}`,
 			() => {
 				const giant = GIANTS.find((g) => g.kind === kind)!;
-				const blocks = new Blocks([0, CIRCUIT_FLOOR, 0]);
+				const blocks = new Blocks({ origin: [0, CIRCUIT_FLOOR, 0] });
 				giantOf(blocks, giant, rng(409));
 				return blocks.out;
 			},
@@ -55,14 +55,14 @@ export const cityStructures: readonly Exhibit[] = [
 	// the wall: its towers, and each bay
 	...TOWERS.map((t, i) =>
 		blocksExhibit(`wall-tower-${i}`, `Wall: tower ${i + 1}`, () => {
-			const blocks = new Blocks([0, RAMPART.foot, 0]);
+			const blocks = new Blocks({ origin: [0, RAMPART.foot, 0] });
 			tower(blocks, t);
 			return blocks.out;
 		})
 	),
 	...BAYS.map((bay, i) =>
 		blocksExhibit(`wall-bay-${i}`, `Wall: bay ${i + 1}`, () => {
-			const blocks = new Blocks([0, RAMPART.foot, 0]);
+			const blocks = new Blocks({ origin: [0, RAMPART.foot, 0] });
 			wallBay(blocks, bay);
 			return blocks.out;
 		})

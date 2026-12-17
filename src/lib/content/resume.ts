@@ -94,10 +94,15 @@ export type Resume = {
 /** The parsed JSON files, before they have been checked. */
 export type RawContent = Record<keyof Resume, unknown>;
 
+export type ContentErrorProps = { problems: string[] };
+
 export class ContentError extends Error {
-	constructor(readonly problems: string[]) {
-		super(`Fix these in src/lib/content:\n  ${problems.join('\n  ')}`);
+	readonly problems: string[];
+
+	constructor(props: ContentErrorProps) {
+		super(`Fix these in src/lib/content:\n  ${props.problems.join('\n  ')}`);
 		this.name = 'ContentError';
+		this.problems = props.problems;
 	}
 }
 
@@ -135,7 +140,7 @@ export const buildResume = (raw: RawContent): Resume => {
 		awards: visible('awards'),
 		contact: visible('contact')
 	} as Resume;
-	if (problems.length) throw new ContentError(problems);
+	if (problems.length) throw new ContentError({ problems });
 	return resume;
 };
 

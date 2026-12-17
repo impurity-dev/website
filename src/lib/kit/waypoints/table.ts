@@ -44,15 +44,15 @@ export const layout = <Id extends string>(table: Table<Id>): Layout<Id> => {
 	const ids = Object.keys(table.waypoints) as Id[];
 	const known = new Set<string>(ids);
 	const waypoint = (id: string) => table.waypoints[id as Id];
-	const mesh = new Mesh(
-		table.ways.map((way) => {
+	const mesh = new Mesh({
+		links: table.ways.map((way) => {
 			for (const end of [way.from, way.to])
 				if (!known.has(end))
 					throw new Error(`a way runs to '${end}', which is not a waypoint`);
 			const points = [waypoint(way.from).at, ...(way.via ?? []), waypoint(way.to).at];
 			return { from: way.from, to: way.to, legs: [walkThrough(points, way.kind)] };
 		})
-	);
+	});
 	const said = (text: string) => text.trim().toLowerCase();
 	return {
 		ids,

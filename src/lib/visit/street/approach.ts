@@ -493,7 +493,7 @@ const furniture = (blocks: Blocks) => {
 
 /** Everything beside the line on the way in, bent with it. */
 export const approachBlocks = (): Block[] => {
-	const blocks = new Blocks([0, FLOOR, 0]);
+	const blocks = new Blocks({ origin: [0, FLOOR, 0] });
 	viaduct(blocks);
 	furniture(blocks);
 	lowTown(blocks);

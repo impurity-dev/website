@@ -14,7 +14,7 @@ const timing = (over: Partial<GpuTiming> = {}): GpuTiming => ({
 
 describe('Rolling', () => {
 	it('reads the mean, the worst and the 95th percentile of the last readings', () => {
-		const r = new Rolling(100);
+		const r = new Rolling({ size: 100 });
 		for (let i = 1; i <= 100; i++) r.push(i);
 		expect(r.mean).toBe(50.5);
 		expect(r.max).toBe(100);
@@ -22,7 +22,7 @@ describe('Rolling', () => {
 	});
 
 	it('forgets the oldest once full', () => {
-		const r = new Rolling(3);
+		const r = new Rolling({ size: 3 });
 		[1, 2, 3, 10].forEach(r.push);
 		expect(r.count).toBe(3);
 		expect(r.max).toBe(10);
@@ -33,7 +33,7 @@ describe('Rolling', () => {
 describe('FramePerf', () => {
 	it('measures nothing, and installs no timer, until toggled on', () => {
 		const gpu = timing();
-		const perf = new FramePerf(gpu);
+		const perf = new FramePerf({ timing: gpu });
 		perf.tick(0.016);
 		expect(perf.time('x', () => 7)).toBe(7);
 		expect(perf.report().frame.mean).toBe(0);
@@ -43,7 +43,7 @@ describe('FramePerf', () => {
 	});
 
 	it('reports frame, GPU, passes, parts and draws once on', () => {
-		const perf = new FramePerf(timing());
+		const perf = new FramePerf({ timing: timing() });
 		perf.toggle();
 		perf.time('world', () => undefined);
 		perf.tick(0.02);
@@ -56,7 +56,7 @@ describe('FramePerf', () => {
 	});
 
 	it('switches a knob and starts the readings afresh', () => {
-		const perf = new FramePerf(timing());
+		const perf = new FramePerf({ timing: timing() });
 		const apply = vi.fn();
 		perf.knob('banks', apply);
 		perf.toggle();
@@ -69,7 +69,7 @@ describe('FramePerf', () => {
 
 	it('stops the timers when toggled off', () => {
 		const gpu = timing();
-		const perf = new FramePerf(gpu);
+		const perf = new FramePerf({ timing: gpu });
 		perf.toggle();
 		perf.toggle();
 		expect(gpu.enable).toHaveBeenLastCalledWith(false);

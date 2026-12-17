@@ -294,7 +294,7 @@ let memo: Block[] | undefined;
 /** Every cube of it, on its own grid. */
 export const waterfrontBlocks = (): Block[] => {
 	if (memo) return memo;
-	const blocks = new Blocks([0, WATER, 0]);
+	const blocks = new Blocks({ origin: [0, WATER, 0] });
 	bridge(blocks);
 	towers(blocks);
 	shore(blocks);

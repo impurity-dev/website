@@ -135,6 +135,8 @@ export type Block = {
 /** A cube is drawn a little smaller than its slot, so the grid shows. */
 export const BLOCK_FILL = 0.94;
 
+export type BlocksProps = { origin?: Vec3Tuple };
+
 /** Collects cubes, one to a slot of their own size's grid (the first to claim one keeps it). */
 export class Blocks {
 	private readonly seen = new Set<string>();
@@ -143,7 +145,11 @@ export class Blocks {
 	keepOut: ((x: number, y: number, z: number) => boolean) | undefined;
 
 	/** `origin` is a corner of the grid: a street's floor, say, so its rows stand on it. */
-	constructor(private readonly origin: Vec3Tuple = [0, 0, 0]) {}
+	private readonly origin: Vec3Tuple;
+
+	constructor(props: BlocksProps = {}) {
+		this.origin = props.origin ?? [0, 0, 0];
+	}
 
 	/** A cube of side `size` filling the slot of that size's grid that `x, y, z` falls in. */
 	add(

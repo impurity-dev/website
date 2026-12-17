@@ -31,6 +31,8 @@ export const wipeThresholds = (cols: number, rows: number): Float32Array => {
 const shade = ([r, g, b]: Rgb, k: number) =>
 	`rgb(${Math.round(Math.min(1, r * k) * 255)}, ${Math.round(Math.min(1, g * k) * 255)}, ${Math.round(Math.min(1, b * k) * 255)})`;
 
+export type VoxelWipeProps = { canvas: HTMLCanvasElement };
+
 /** Paints the transition wall of voxels onto a 2D canvas laid over the viewport. */
 export class VoxelWipe {
 	private readonly canvas: HTMLCanvasElement;
@@ -40,7 +42,8 @@ export class VoxelWipe {
 	private thresholds: Float32Array = new Float32Array(0);
 	private lastCover = 0;
 
-	constructor(canvas: HTMLCanvasElement) {
+	constructor(props: VoxelWipeProps) {
+		const { canvas } = props;
 		this.canvas = canvas;
 		this.ctx = canvas.getContext('2d');
 	}

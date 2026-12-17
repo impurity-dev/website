@@ -20,7 +20,9 @@
 	let { commands, onsound = () => {}, settings }: Props = $props();
 
 	/** Calls stack up, each coming in at the bottom; the story's words feed it. */
-	const calls = new CallStack((sound) => onsound({ ...sound, pitch: voiceOf(sound.who).pitch }));
+	const calls = new CallStack({
+		onSound: (sound) => onsound({ ...sound, pitch: voiceOf(sound.who).pitch })
+	});
 	const reduced = () => settings.reducedMotion;
 
 	onMount(() => {

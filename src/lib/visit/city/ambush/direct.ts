@@ -15,19 +15,27 @@ type Channels = {
 	commands: Sends<CityCommands & WatcherCommands, CityReplies & WatcherReplies>;
 };
 
+export type AmbushDirectorProps = {
+	channels: Channels;
+	body: Avatar;
+	/** What the ambushes may be told of the world beyond (see `AmbushesProps`). */
+	options?: Omit<AmbushesProps, 'host'>;
+};
+
 /** The ambushes, joined to the world: what they ask for goes over the buses. */
 export class AmbushDirector {
 	readonly ambush: Ambushes;
 	/** Stops hearing how the Watcher's challenges came out. */
 	readonly off: () => void;
 
-	constructor(
-		{ events, commands }: Channels,
-		private readonly body: Avatar,
-		options: AmbushesProps = {}
-	) {
-		this.ambush = new Ambushes(
-			{
+	private readonly body: Avatar;
+
+	constructor(props: AmbushDirectorProps) {
+		const { channels, body, options } = props;
+		const { events, commands } = channels;
+		this.body = body;
+		this.ambush = new Ambushes({
+			host: {
 				raise: (challenge) => {
 					const started = !!commands.ask('watcher.ambush', challenge)?.started;
 					if (started) events.emit('ambush.struck', { by: challenge.source });
@@ -37,8 +45,8 @@ export class AmbushDirector {
 				knockBack: () => commands.ask('city.knockback', {})?.to,
 				say: (lines) => events.emit('ambush.said', { lines: [...lines] })
 			},
-			options
-		);
+			...options
+		});
 		this.off = events.on('watcher.acted', ({ what }) => {
 			if (what === 'evaded' || what === 'escaped' || what === 'seen')
 				this.ambush.outcome(what);

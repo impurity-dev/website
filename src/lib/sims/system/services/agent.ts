@@ -14,6 +14,12 @@ import { ORCH } from './orchestrator';
 
 type Running = { epoch: number; doneAt: number; startedAt: number };
 
+export type AgentProps = {
+	self: string;
+	env?: Env;
+	slow?: () => boolean;
+};
+
 export class Agent implements Actor<Message> {
 	cordoned = false;
 	/** When this machine last told the control plane it was alive. */
@@ -24,11 +30,16 @@ export class Agent implements Actor<Message> {
 	private beatAt = 0;
 	private readonly control = idsOf('control');
 
-	constructor(
-		readonly self: string,
-		private readonly env?: Env,
-		private readonly slow: () => boolean = () => false
-	) {}
+	readonly self: string;
+	private readonly env: Env | undefined;
+	private readonly slow: () => boolean;
+
+	constructor(props: AgentProps) {
+		const { self, env, slow = () => false } = props;
+		this.self = self;
+		this.env = env;
+		this.slow = slow;
+	}
 
 	restart = () => {
 		this.cordoned = false;

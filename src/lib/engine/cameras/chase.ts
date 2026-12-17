@@ -11,13 +11,21 @@ export const TURN_ACCEL = 14;
 export const BLEND_RATE = 1 / 0.4;
 
 /** A value that follows its target as a critically damped spring does: no overshoot, no jump. */
+export type SpringProps = {
+	value?: number;
+	/** Seconds for it to come about all the way to its target. */
+	settle?: number;
+};
+
 export class Spring {
 	private speed = 0;
-	constructor(
-		public value = 0,
-		/** Seconds for it to come about all the way to its target. */
-		private readonly settle = 0.3
-	) {}
+	value: number;
+	private readonly settle: number;
+
+	constructor(props: SpringProps = {}) {
+		this.value = props.value ?? 0;
+		this.settle = props.settle ?? 0.3;
+	}
 
 	step(target: number, dt: number) {
 		if (!(dt > 0)) return this.value;
@@ -38,11 +46,16 @@ export class Spring {
 }
 
 /** A weight that moves toward what is wanted at a bounded rate. */
+export type RampProps = { value?: number; rate?: number };
+
 export class Ramp {
-	constructor(
-		public value = 0,
-		private readonly rate = BLEND_RATE
-	) {}
+	value: number;
+	private readonly rate: number;
+
+	constructor(props: RampProps = {}) {
+		this.value = props.value ?? 0;
+		this.rate = props.rate ?? BLEND_RATE;
+	}
 
 	step(target: number, dt: number) {
 		const most = this.rate * Math.max(0, dt);

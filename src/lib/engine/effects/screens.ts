@@ -65,6 +65,13 @@ export const screenMatrices = (screens: readonly Screen[], states?: readonly Scr
 	return matrices;
 };
 
+export type ScreensProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	name: string;
+	screens: readonly Screen[];
+};
+
 export class Screens {
 	private readonly disposable = new DisposableManager();
 	private readonly mesh: Mesh;
@@ -74,17 +81,8 @@ export class Screens {
 	private drawn = '';
 	private time = 0;
 
-	constructor({
-		scene,
-		shaders,
-		name,
-		screens
-	}: {
-		scene: SceneContext;
-		shaders: ShaderManager;
-		name: string;
-		screens: readonly Screen[];
-	}) {
+	constructor(props: ScreensProps) {
+		const { scene, shaders, name, screens } = props;
 		this.screens = screens;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = name;

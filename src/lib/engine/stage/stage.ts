@@ -62,6 +62,8 @@ type Session = {
 	disposable: DisposableManager;
 };
 
+export type StageProps = { canvas: HTMLCanvasElement };
+
 export class Stage {
 	private engine: EngineContext | undefined;
 	/** The engine while it is being made, so two mounts never make two. */
@@ -73,7 +75,11 @@ export class Stage {
 	private options: StageOptions = {};
 	private rigTime = 0;
 
-	constructor(private readonly canvas: HTMLCanvasElement) {}
+	private readonly canvas: HTMLCanvasElement;
+
+	constructor(props: StageProps) {
+		this.canvas = props.canvas;
+	}
 
 	/** Show `build`, replacing what was shown. */
 	mount = async (build: StageBuild, options: StageOptions = {}) => {
@@ -105,7 +111,7 @@ export class Stage {
 		part.setActive?.(true);
 		const theme = part.theme ?? options.theme;
 		if (theme) applyTheme(scene, theme);
-		const camera = new CameraController(scene, this.pose(part));
+		const camera = new CameraController({ scene, initial: this.pose(part) });
 		camera.ceiling = part.ceiling ?? Infinity;
 		camera.attach(this.canvas);
 		disposable.add(camera);

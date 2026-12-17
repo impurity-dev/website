@@ -29,11 +29,16 @@ export const OURS: Rgb = [1, 0.82, 0.6];
 export const angerAt = (front: number, origin: readonly number[], x: number, z: number) =>
 	1 - smoothstep(front - TURN.band, front, Math.hypot(x - origin[0], z - origin[2]));
 
+export type TurnProps = { origin: readonly [number, number, number] };
+
 export class Turn {
 	/** How far out the front is; behind it the world is angry. */
 	front = ANGRY;
+	readonly origin: readonly [number, number, number];
 
-	constructor(readonly origin: readonly [number, number, number]) {}
+	constructor(props: TurnProps) {
+		this.origin = props.origin;
+	}
 
 	get mood(): Mood {
 		if (this.front >= ANGRY) return 'angry';

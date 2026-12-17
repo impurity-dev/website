@@ -36,7 +36,7 @@ describe('where every machine is', () => {
 	it('reads a stand-in from the running machine that shares its id', () => {
 		const { mounts } = world();
 		expect(readLive(mounts).some((row) => row.machine === 'expression')).toBe(false);
-		const face = new Expression('afraid');
+		const face = new Expression({ initial: 'afraid' });
 		face.machine.start();
 		expect(readLive(mounts)).toContainEqual({
 			machine: 'expression',
@@ -78,7 +78,7 @@ describe('moving a machine to the state pointed at', () => {
 
 	it('moves the real machines that stand in the map as fresh ones', () => {
 		const { mounts } = world();
-		const face = new Expression('calm');
+		const face = new Expression({ initial: 'calm' });
 		face.machine.start();
 		expect(force(mounts, 'expression:glitch')).toBe('moved');
 		expect(face.machine.state).toBe('glitch');

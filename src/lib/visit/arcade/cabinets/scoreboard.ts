@@ -99,6 +99,12 @@ const draw = (lines: BoardLines) => {
 	return canvas;
 };
 
+export type ScoreboardProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	frame: Frame;
+};
+
 export class Scoreboard {
 	private readonly disposable = new DisposableManager();
 	private readonly mesh: Mesh;
@@ -108,7 +114,8 @@ export class Scoreboard {
 	private time = 0;
 	private last = '';
 
-	constructor(scene: SceneContext, shaders: ShaderManager, frame: Frame) {
+	constructor(props: ScoreboardProps) {
+		const { scene, shaders, frame } = props;
 		this.engine = scene.surface.engine;
 		this.mesh = createBox(this.engine, { size: 1 });
 		this.mesh.name = 'arcade-scoreboard';

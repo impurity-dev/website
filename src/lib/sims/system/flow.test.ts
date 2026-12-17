@@ -37,7 +37,7 @@ const problems = (city: City) => [
 
 describe('a healthy flow', () => {
 	integration('carries each write to the log, the graph and the other region, in time', () => {
-		const city = new City(4);
+		const city = new City({ seed: 4 });
 		city.run(25_000);
 		const done = city.env.journeys.recent.filter((j) => j.mirror !== undefined);
 		expect(done.length).toBeGreaterThan(100);
@@ -54,7 +54,7 @@ describe('a healthy flow', () => {
 	});
 
 	it('holds the promises about drained stores while it runs', () => {
-		const city = new City(5);
+		const city = new City({ seed: 5 });
 		city.workload.rate = 3;
 		city.run(40_000);
 		expect(city.env.safety.checked).toBeGreaterThan(0);
@@ -64,7 +64,7 @@ describe('a healthy flow', () => {
 
 describe('consumers', () => {
 	it('hand a dead machine’s partitions to another, and apply nothing twice', () => {
-		const city = new City(6);
+		const city = new City({ seed: 6 });
 		city.run(15_000);
 		const [first] = idsOf('consumers').filter(
 			(id) => city.world.actor<Pump>(id)!.holds(city.now).length
@@ -83,7 +83,7 @@ describe('consumers', () => {
 	integration(
 		'set aside what they cannot parse, keep going, and read it again once fixed',
 		() => {
-			const city = new City(7);
+			const city = new City({ seed: 7 });
 			city.workload.poison = 0.1;
 			city.run(20_000);
 			expect(city.env.metrics.deadLettered).toBeGreaterThan(0);
@@ -109,7 +109,7 @@ describe('consumers', () => {
 
 describe('the log', () => {
 	it('is the record: a store that lost its place is taught the log again', () => {
-		const city = new City(8);
+		const city = new City({ seed: 8 });
 		city.run(20_000);
 		const id = city.of('graph')[0];
 		city.derived(id)!.restart();
@@ -119,7 +119,7 @@ describe('the log', () => {
 	});
 
 	it('is read again in full by rebuild, but not while it has no leader', () => {
-		const city = new City(9);
+		const city = new City({ seed: 9 });
 		city.run(20_000);
 		expect(city.rebuild()).toBe(true);
 		quiesce(city);
@@ -132,7 +132,7 @@ describe('the log', () => {
 
 describe('two regions', () => {
 	it('keep accepting writes when split, fall apart, and agree when mended', () => {
-		const city = new City(10);
+		const city = new City({ seed: 10 });
 		city.run(15_000);
 		expect(city.splitRegions(true)).toBe(true);
 		expect(city.splitRegions(true)).toBe(false);
@@ -149,7 +149,7 @@ describe('two regions', () => {
 
 describe('what the safeguards are for', () => {
 	it('without them, records take effect twice and older readings win; a rebuild puts it right', () => {
-		const city = new City(11);
+		const city = new City({ seed: 11 });
 		city.env.safeguards.idempotency = false;
 		city.env.safeguards.ordering = false;
 		city.world.network.duplication = 0.3;
@@ -166,7 +166,7 @@ describe('what the safeguards are for', () => {
 	});
 
 	it('with them, the same storm changes nothing', () => {
-		const city = new City(11);
+		const city = new City({ seed: 11 });
 		city.world.network.duplication = 0.3;
 		city.world.network.loss = 0.05;
 		city.run(30_000);
@@ -178,7 +178,10 @@ describe('what the safeguards are for', () => {
 
 describe('the network’s dials', () => {
 	it('repeat the data’s messages, never the requests’ or the consensus groups’ own', () => {
-		const net = new Network<{ type: string }>(['ledger-0a', 'ledger-0b'], () => 0.1);
+		const net = new Network<{ type: string }>({
+			machines: ['ledger-0a', 'ledger-0b'],
+			random: () => 0.1
+		});
 		net.duplication = 0.5;
 		net.send(0, 'ledger-0a', 'ledger-0b', { type: 'raft' });
 		net.send(0, 'ledger-0a', 'ledger-0b', { type: 'req' });
@@ -191,7 +194,7 @@ describe('the network’s dials', () => {
 	});
 
 	it('add time to every hop, and to the bridge besides', () => {
-		const city = new City(13);
+		const city = new City({ seed: 13 });
 		const net = city.world.network;
 		const [a, b] = ['ledger-0a', 'ledger-0b'];
 		const base = net.latency(a, b);
@@ -208,9 +211,9 @@ describe('the network’s dials', () => {
 describeIntegration('every scenario for the data', () => {
 	for (const scenario of SCENARIOS.filter((s) => s.lab === 'pipeline'))
 		integration(`${scenario.id} ends safe, drained and converged`, () => {
-			const city = new City(3);
+			const city = new City({ seed: 3 });
 			city.run(15_000);
-			const playing = new ScenarioRun(scenario, city);
+			const playing = new ScenarioRun({ scenario, world: city });
 			const length = scenario.steps.at(-1)!.at + 15_000;
 			for (let t = 0; t < length; t += 100) {
 				city.run(100);
@@ -231,7 +234,7 @@ describeIntegration('chaos', () => {
 		integration(
 			`seed ${seed}: nothing acknowledged is lost or applied twice, and the stores agree afterwards`,
 			() => {
-				const city = new City(seed * 17);
+				const city = new City({ seed: seed * 17 });
 				const chance = seeded(seed * 313);
 				const machines = city.world.machines;
 				city.workload.poison = seed % 3 === 0 ? 0.03 : 0;

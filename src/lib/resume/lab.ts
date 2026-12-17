@@ -23,12 +23,21 @@ export const LABS = [
 export type LabId = (typeof LABS)[number]['id'];
 const otherLab = (id: LabId): LabId => (id === 'pipeline' ? 'platform' : 'pipeline');
 
+export type LabProps = {
+	session?: LabSession;
+};
+
 export class Lab {
 	active: LabId = 'pipeline';
 	private readonly followers = new Set<(active: LabId) => void>();
 
 	/** The one city, which both views and the shell look at. */
-	constructor(readonly session = new LabSession()) {}
+	readonly session: LabSession;
+
+	constructor(props: LabProps = {}) {
+		const { session = new LabSession() } = props;
+		this.session = session;
+	}
 
 	subscribe = (run: (active: LabId) => void) => {
 		this.followers.add(run);

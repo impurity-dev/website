@@ -90,6 +90,8 @@ export const groundSpray = (
 	return { matrices, colors, count };
 };
 
+export type SprayManagerProps = { scene: SceneContext; shaders: ShaderManager };
+
 export class SprayManager {
 	private readonly disposable = new DisposableManager();
 	private readonly mesh: Mesh;
@@ -97,7 +99,8 @@ export class SprayManager {
 	private readonly total: number;
 	private time = 0;
 
-	constructor({ scene, shaders }: { scene: SceneContext; shaders: ShaderManager }) {
+	constructor(props: SprayManagerProps) {
+		const { scene, shaders } = props;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = 'spray';
 		this.mesh.pickable = false;

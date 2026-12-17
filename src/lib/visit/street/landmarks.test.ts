@@ -16,7 +16,7 @@ import {
 import { FLOOR, RAIL } from './layout';
 import { ROADS } from '#lib/visit/street/ways/traffic';
 
-const alone = new Blocks([0, FLOOR, 0]);
+const alone = new Blocks({ origin: [0, FLOOR, 0] });
 landmarks(alone);
 const out = (s: number) => RAIL.s - s;
 const inside = ({ u, d }: Keep) =>

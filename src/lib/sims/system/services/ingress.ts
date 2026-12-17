@@ -41,6 +41,11 @@ export type Result = {
 	stale?: boolean;
 };
 
+export type IngressProps = {
+	self: string;
+	env: Env;
+};
+
 export class Ingress implements Actor<Message> {
 	private readonly calls = new Calls<{ id: string }>();
 	private readonly open = new Map<string, Open>();
@@ -51,10 +56,14 @@ export class Ingress implements Actor<Message> {
 	};
 	private lastRefill = 0;
 
-	constructor(
-		readonly self: string,
-		private readonly env: Env
-	) {}
+	readonly self: string;
+	private readonly env: Env;
+
+	constructor(props: IngressProps) {
+		const { self, env } = props;
+		this.self = self;
+		this.env = env;
+	}
 
 	restart = () => {
 		// the client sees a closed connection

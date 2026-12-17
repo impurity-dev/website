@@ -25,7 +25,7 @@ describe('an expression', () => {
 
 describe('a face’s life', () => {
 	const run = (seed: number, talking: boolean) => {
-		const life = new FaceLife(seed);
+		const life = new FaceLife({ seed });
 		return Array.from({ length: 200 }, () => life.step(0.05, 1, talking));
 	};
 

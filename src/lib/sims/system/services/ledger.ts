@@ -29,6 +29,14 @@ type Freeze = { t: 'freeze'; slot: number; to: number };
 type Adopt = { t: 'adopt'; slot: number; data: [string, Datum][]; ids: [string, string][] };
 type Drop = { t: 'drop'; slot: number; to: number };
 
+export type LedgerProps = {
+	self: string;
+	shard: number;
+	members: readonly string[];
+	logMembers: readonly string[];
+	env: Env;
+};
+
 export class Ledger implements Actor<Message> {
 	readonly group: Group;
 	readonly store = new Map<string, Datum>();
@@ -58,15 +66,25 @@ export class Ledger implements Actor<Message> {
 	private logLeader: string | undefined;
 	private nextLog = 0;
 
-	constructor(
-		readonly self: string,
-		readonly shard: number,
-		members: readonly string[],
-		private readonly logMembers: readonly string[],
-		private readonly env: Env
-	) {
-		this.group = new Group(`ledger-${shard}`, self, members, env.safety, {
-			committed: (_i, entry) => this.commit(entry.id, entry.data)
+	readonly self: string;
+	readonly shard: number;
+	private readonly logMembers: readonly string[];
+	private readonly env: Env;
+
+	constructor(props: LedgerProps) {
+		const { self, shard, members, logMembers, env } = props;
+		this.self = self;
+		this.shard = shard;
+		this.logMembers = logMembers;
+		this.env = env;
+		this.group = new Group({
+			name: `ledger-${shard}`,
+			self,
+			members,
+			safety: env.safety,
+			hooks: {
+				committed: (_i, entry) => this.commit(entry.id, entry.data)
+			}
 		});
 		this.resetSlots();
 	}

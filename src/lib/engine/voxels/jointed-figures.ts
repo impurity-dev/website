@@ -174,6 +174,16 @@ export const figureMatrices = (
 	return out;
 };
 
+export type FigureSwarmProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	name: string;
+	figures: readonly Figure[];
+	stances: readonly Stance[];
+	accent?: Rgb;
+	calm?: Rgb;
+};
+
 /** A set of figures drawn as one skin of the town's kind. */
 export class FigureSwarm {
 	private readonly disposable = new DisposableManager();
@@ -181,23 +191,16 @@ export class FigureSwarm {
 	private readonly matrices: Float32Array<ArrayBuffer>;
 	private readonly figures: readonly Figure[];
 
-	constructor({
-		scene,
-		shaders,
-		name,
-		figures,
-		stances,
-		accent = [1, 0.04, 0.07],
-		calm = [0.25, 0.85, 1]
-	}: {
-		scene: SceneContext;
-		shaders: ShaderManager;
-		name: string;
-		figures: readonly Figure[];
-		stances: readonly Stance[];
-		accent?: Rgb;
-		calm?: Rgb;
-	}) {
+	constructor(props: FigureSwarmProps) {
+		const {
+			scene,
+			shaders,
+			name,
+			figures,
+			stances,
+			accent = [1, 0.04, 0.07],
+			calm = [0.25, 0.85, 1]
+		} = props;
 		this.figures = figures;
 		this.matrices = figureMatrices(figures, stances);
 		this.skin = new LatticeSkin({

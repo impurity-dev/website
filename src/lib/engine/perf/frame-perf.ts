@@ -72,6 +72,8 @@ const reading = (r: Rolling): Reading => ({ mean: r.mean, p95: r.p95, max: r.max
 /** A thing to switch off to see what it cost: the frame's numbers before and after tell. */
 type Knob = { off: boolean; apply: (off: boolean) => void };
 
+export type FramePerfProps = { timing: GpuTiming };
+
 export class FramePerf {
 	private readonly state: Machine<PerfState, PerfEvent>;
 	private readonly frames = new Rolling();
@@ -83,7 +85,7 @@ export class FramePerf {
 	private readonly knobs = new Map<string, Knob>();
 	private drawCalls = 0;
 
-	constructor(private readonly timing: GpuTiming) {
+	constructor(private readonly props: FramePerfProps) {
 		this.state = new Machine<PerfState, PerfEvent>({
 			id: 'perf',
 			initial: 'off',
@@ -93,7 +95,7 @@ export class FramePerf {
 					to: ['off'],
 					on: { toggle: () => 'off' },
 					enter: this.begin,
-					exit: () => this.timing.enable(false)
+					exit: () => this.props.timing.enable(false)
 				}
 			}
 		});
@@ -108,7 +110,7 @@ export class FramePerf {
 
 	/** Start measuring, forgetting what was read. */
 	private begin = () => {
-		this.timing.enable(true);
+		this.props.timing.enable(true);
 		for (const rolling of [this.frames, this.gpu]) rolling.clear();
 		this.tasks.clear();
 		this.sections.clear();
@@ -144,9 +146,9 @@ export class FramePerf {
 	tick = (wall: number) => {
 		if (!this.on) return;
 		this.frames.push(wall * 1_000);
-		this.gpu.push(this.timing.frameMs());
-		this.drawCalls = this.timing.drawCalls();
-		for (const { name, durationMs } of this.timing.tasks())
+		this.gpu.push(this.props.timing.frameMs());
+		this.drawCalls = this.props.timing.drawCalls();
+		for (const { name, durationMs } of this.props.timing.tasks())
 			this.of(this.tasks, name).push(durationMs);
 		for (const [name, ms] of this.spent) this.of(this.sections, name).push(ms);
 		this.spent.clear();
@@ -160,7 +162,7 @@ export class FramePerf {
 
 	report = (): PerfReport => ({
 		on: this.on,
-		supported: this.timing.supported(),
+		supported: this.props.timing.supported(),
 		fps: this.frames.mean ? 1_000 / this.frames.mean : 0,
 		frame: reading(this.frames),
 		gpu: reading(this.gpu),
@@ -169,7 +171,7 @@ export class FramePerf {
 			.map(([name, r]) => ({ name, ms: r.mean }))
 			.sort((a, b) => b.ms - a.ms),
 		drawCalls: this.drawCalls,
-		pixels: this.timing.pixels(),
+		pixels: this.props.timing.pixels(),
 		knobs: [...this.knobs].map(([name, { off }]) => ({ name, off }))
 	});
 

@@ -384,7 +384,7 @@ export const tower = (blocks: Blocks, t: Tower) => {
 
 /** Every cube of the wall, in the world. */
 export const rampartBlocks = (): Block[] => {
-	const blocks = new Blocks([0, RAMPART.foot, 0]);
+	const blocks = new Blocks({ origin: [0, RAMPART.foot, 0] });
 	blocks.keepOut = inGate;
 	// the towers first: the first cube in a slot keeps it
 	for (const t of TOWERS) tower(blocks, t);

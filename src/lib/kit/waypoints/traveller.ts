@@ -137,6 +137,10 @@ export const createGait = () =>
 		}
 	});
 
+export type TravellerProps = {
+	ground: Ground;
+};
+
 /** A walker on a ground's waypoint mesh (see the top of this file). */
 export class Traveller {
 	readonly machine: Machine<Spot, Input>;
@@ -174,7 +178,11 @@ export class Traveller {
 	private readonly steps = new Set<() => void>();
 	private readonly watchers = new Set<(at: Passage) => void>();
 
-	constructor(private readonly ground: Ground) {
+	private readonly ground: Ground;
+
+	constructor(props: TravellerProps) {
+		const { ground } = props;
+		this.ground = ground;
 		const { mesh, speeds, start } = ground;
 		[this.mesh, this.speeds, this.start] = [mesh, speeds, start];
 		this.machine = new Machine<Spot, Input>({

@@ -160,15 +160,21 @@ const state = (name: Atmosphere, extra: StateDef<Atmosphere, AtmosphereEvent>['o
 	}
 });
 
+export type AtmosphereMachineProps = {
+	jukebox?: Machine<Track, AtmosphereEvent>;
+	where?: ReturnType<typeof createWhere>;
+};
+
 /**
  * The visit's mood as a machine, with where the visitor is while it is calm (the child of `calm`)
  * and the jukebox's track.
  */
 export class AtmosphereMachine extends Machine<Atmosphere, AtmosphereEvent> {
-	constructor(
-		readonly jukebox = createJukebox(),
-		readonly where = createWhere(jukebox)
-	) {
+	readonly jukebox: Machine<Track, AtmosphereEvent>;
+	readonly where: ReturnType<typeof createWhere>;
+
+	constructor(props: AtmosphereMachineProps = {}) {
+		const { jukebox = createJukebox(), where = createWhere(jukebox) } = props;
 		super({
 			id: 'atmosphere',
 			initial: 'hacking',
@@ -187,6 +193,8 @@ export class AtmosphereMachine extends Machine<Atmosphere, AtmosphereEvent> {
 				hunted: state('hunted')
 			}
 		});
+		this.jukebox = jukebox;
+		this.where = where;
 	}
 
 	/** The jukebox's track while in the arcade, else nothing. */

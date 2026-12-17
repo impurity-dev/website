@@ -286,13 +286,13 @@ export class EntryController extends Controller {
 	constructor(props: EntryControllerProps) {
 		super(props);
 		this.props = withDefaults(props, DEFAULTS);
-		this.perf = new FramePerf(liteTiming(props.scene.surface.engine));
+		this.perf = new FramePerf({ timing: liteTiming(props.scene.surface.engine) });
 		this.disposable.add(this.perf);
 		this.loop = new GameLoop({ time: this.perf.time });
 		this.registerSystems();
-		this.overlays = new Overlays(this.events, {
-			markers: this.props.onMarkers,
-			visor: this.props.onVisor
+		this.overlays = new Overlays({
+			events: this.events,
+			listeners: { markers: this.props.onMarkers, visor: this.props.onVisor }
 		});
 		this.mode.start();
 	}
@@ -362,9 +362,11 @@ export class EntryController extends Controller {
 		this.body = new ViewBody({ scene, shaders });
 		this.body.raise(this.reading);
 		this.disposable.add(this.body);
-		this.traveller = new Traveller(
-			{ scene, shaders },
-			{
+		this.traveller = new Traveller({
+			scene,
+			shaders,
+			events: this.events,
+			host: {
 				camera: () => this.camera,
 				current: () => this.current,
 				hub: () => this.hub,
@@ -379,12 +381,11 @@ export class EntryController extends Controller {
 				},
 				cover: this.props.onCover,
 				settings: this.settings
-			},
-			this.events
-		);
+			}
+		});
 		this.disposable.add(this.traveller);
 
-		this.camera = new CameraController(scene, hub.rig(0));
+		this.camera = new CameraController({ scene, initial: hub.rig(0) });
 		this.camera.ceiling = hub.ceiling ?? Infinity;
 		this.camera.firstPerson = hub.firstPerson ?? false;
 		this.camera.attach(canvas);

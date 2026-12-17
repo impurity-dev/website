@@ -114,6 +114,15 @@ export const moverMatrices = (
 	return out;
 };
 
+export type MoverSwarmProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	name: string;
+	movers: readonly Mover[];
+	accent?: Rgb;
+	calm?: Rgb;
+};
+
 /** A set of movers drawn as one skin of the town's kind. */
 export class MoverSwarm {
 	private readonly disposable = new DisposableManager();
@@ -121,21 +130,15 @@ export class MoverSwarm {
 	private readonly matrices: Float32Array<ArrayBuffer>;
 	private time = 0;
 
-	constructor({
-		scene,
-		shaders,
-		name,
-		movers,
-		accent = [1, 0.04, 0.07],
-		calm = [0.25, 0.85, 1]
-	}: {
-		scene: SceneContext;
-		shaders: ShaderManager;
-		name: string;
-		movers: readonly Mover[];
-		accent?: Rgb;
-		calm?: Rgb;
-	}) {
+	constructor(props: MoverSwarmProps) {
+		const {
+			scene,
+			shaders,
+			name,
+			movers,
+			accent = [1, 0.04, 0.07],
+			calm = [0.25, 0.85, 1]
+		} = props;
 		this.movers = movers;
 		this.matrices = moverMatrices(movers, 0);
 		this.skin = new LatticeSkin({

@@ -131,7 +131,7 @@ describe('a place to explore', () => {
 describe('an explorer', () => {
 	const explorer = () => {
 		const heard: Response<Spot>[] = [];
-		const e = new Explorer(HALL, (r) => heard.push(r));
+		const e = new Explorer({ def: HALL, report: (r) => heard.push(r) });
 		return { e, heard };
 	};
 
@@ -214,7 +214,7 @@ describe('a place with state and words of its own', () => {
 	});
 
 	it('is kept by its explorer, from start to start', () => {
-		const e = new Explorer(ROOM, () => {});
+		const e = new Explorer({ def: ROOM, report: () => {} });
 		e.start();
 		e.offer({ type: 'input', line: 'use lamp' });
 		expect(e.state).toEqual({ lit: true });

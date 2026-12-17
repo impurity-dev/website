@@ -342,17 +342,20 @@ export class Story {
 	/** A state for each beat, only running forward, then `over`. */
 	readonly steps: Machine<Step, StoryInput>;
 	/** The street, wandered before anything notices: a child of the first beat. */
-	readonly street = new Explorer(STREET, (r) => {
-		// a bowl at the stall or a cup at the bar teaches its command for the rest of the visit
-		const taught = r.deed && TEACHES[r.deed.verb as keyof typeof TEACHES];
-		if (taught) this.learned.add(taught);
-		this.heard('hub', this.street, r);
+	readonly street = new Explorer({
+		def: STREET,
+		report: (r) => {
+			// a bowl at the stall or a cup at the bar teaches its command for the rest of the visit
+			const taught = r.deed && TEACHES[r.deed.verb as keyof typeof TEACHES];
+			if (taught) this.learned.add(taught);
+			this.heard('hub', this.street, r);
+		}
 	});
 	/** The arcade, walked about inside it: a child of its beat. */
-	readonly arcade: ArcadeFloor = new ArcadeFloor(
-		(r) => this.heard('arcade', this.arcade, r),
-		(t) => this.taught(t)
-	);
+	readonly arcade: ArcadeFloor = new ArcadeFloor({
+		report: (r) => this.heard('arcade', this.arcade, r),
+		teach: (t) => this.taught(t)
+	});
 	/** What the crew says once it is over, one tip at a time. */
 	private readonly tips: Machine<'quiet' | 'showing', TipInput>;
 	private state: StorySnapshot = IDLE;
@@ -1131,11 +1134,11 @@ export class Story {
 		// later in the chase, quicker (as the pack is: `quicknessOf`)
 		const leg = LEGS.findIndex((l) => l.id === id);
 		const quickness = quicknessOf(leg < 0 ? 0 : leg / (LEGS.length - 1));
-		const fight = new Fight(
+		const fight = new Fight({
 			spec,
-			{ pick: this.fighter, clocked: () => this.clocked },
+			world: { pick: this.fighter, clocked: () => this.clocked },
 			quickness
-		);
+		});
 		fight.machine.onChange(({ from, to }) => this.fought(fight, from, to));
 		return fight;
 	};

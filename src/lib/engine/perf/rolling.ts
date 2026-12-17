@@ -1,9 +1,18 @@
+export type RollingProps = {
+	/** How many readings it keeps. */
+	size?: number;
+};
+
 /** The last `size` readings of one number, and what they say: the mean, the worst and the 95th percentile. */
 export class Rolling {
 	private readonly values: number[] = [];
 	private next = 0;
 
-	constructor(private readonly size = 120) {}
+	private readonly size: number;
+
+	constructor(props: RollingProps = {}) {
+		this.size = props.size ?? 120;
+	}
 
 	push = (value: number) => {
 		if (this.values.length < this.size) this.values.push(value);

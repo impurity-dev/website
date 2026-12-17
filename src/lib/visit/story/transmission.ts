@@ -59,6 +59,12 @@ export const MOST_SHOWN = 3;
 
 export const holdFor = (text: string) => Math.max(HOLD.least, text.length * HOLD.perCharacter);
 
+export type CallProps = {
+	id: number;
+	line: Line;
+	onSound?: (sound: TransmissionSound) => void;
+};
+
 /** One call: buzzing in, talking, held (timed), leaving, gone. */
 export class Call {
 	private readonly machine: Machine<CallState, Input>;
@@ -69,11 +75,15 @@ export class Call {
 	/** Under reduced motion: the line is shown whole, at once. */
 	instant = false;
 
-	constructor(
-		readonly id: number,
-		readonly line: Line,
-		private readonly onSound: (sound: TransmissionSound) => void = () => {}
-	) {
+	readonly id: number;
+	readonly line: Line;
+	private readonly onSound: (sound: TransmissionSound) => void;
+
+	constructor(props: CallProps) {
+		const { id, line, onSound = () => {} } = props;
+		this.id = id;
+		this.line = line;
+		this.onSound = onSound;
 		this.hold = holdFor(line.text);
 		const end = () => 'leaving' as const;
 		this.machine = new Machine<CallState, Input>({
@@ -176,6 +186,10 @@ export class Call {
 	};
 }
 
+export type CallStackProps = {
+	onSound?: (sound: TransmissionSound) => void;
+};
+
 /** The calls on show, oldest at the top and newest at the bottom. */
 export class CallStack {
 	private calls: Call[] = [];
@@ -185,16 +199,25 @@ export class CallStack {
 	readonly subscribe = this.store.subscribe;
 	instant = false;
 
-	constructor(private readonly onSound: (sound: TransmissionSound) => void = () => {}) {}
+	private readonly onSound: (sound: TransmissionSound) => void;
+
+	constructor(props: CallStackProps = {}) {
+		const { onSound = () => {} } = props;
+		this.onSound = onSound;
+	}
 
 	/** A new line comes in at the bottom of the stack. */
 	say = (line: Line) => {
 		const live = this.calls.filter((c) => c.state !== 'leaving' && c.state !== 'gone');
 		while (live.length >= MOST_SHOWN) live.shift()!.end();
-		const call = new Call(++this.next, line, (sound) => {
-			// only the newest voice is heard typing: two at once would be noise
-			if (sound.kind === 'blip' && this.calls.at(-1) !== call) return;
-			this.onSound(sound);
+		const call = new Call({
+			id: ++this.next,
+			line,
+			onSound: (sound) => {
+				// only the newest voice is heard typing: two at once would be noise
+				if (sound.kind === 'blip' && this.calls.at(-1) !== call) return;
+				this.onSound(sound);
+			}
 		});
 		call.instant = this.instant;
 		this.calls.push(call);

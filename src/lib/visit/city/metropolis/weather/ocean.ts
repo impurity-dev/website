@@ -140,7 +140,8 @@ export class OceanManager {
 	private readonly total: number;
 	private time: number = 0;
 
-	constructor({ scene, size, spacing, voxelManager, shaders }: OceanManagerProps) {
+	constructor(props: OceanManagerProps) {
+		const { scene, size, spacing, voxelManager, shaders } = props;
 		this.disposable = new DisposableManager();
 		this.voxel = voxelManager.getVoxel('ocean');
 		this.shader = createShaderMaterial({

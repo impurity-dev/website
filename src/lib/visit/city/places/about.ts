@@ -11,7 +11,7 @@ import type { ShaderManager } from '#lib/engine/shaders/manager';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { sdSmoothUnion, voxelize } from '#lib/engine/scene/sdf';
 import { ball, box, ring, strut } from './blocks';
-import { PlaceRealm, type PlaceLayout, type Prop, type PlaceOptions } from './place-realm';
+import { PlaceRealm, type PlaceLayout, type Prop, type PlaceRealmProps } from './place-realm';
 import type { RealmTheme } from '#lib/engine/scene/realm';
 import { arcSlots } from './slots';
 import { figureVoxels } from '#lib/engine/voxels/figure-voxels';
@@ -268,7 +268,7 @@ export const createAboutRealm = (
 	scene: SceneContext,
 	shaders: ShaderManager,
 	random: Random = Math.random,
-	onFight?: PlaceOptions['onFight']
+	onFight?: PlaceRealmProps['onFight']
 ) => {
 	const layout = aboutLayout(random);
 	return new PlaceRealm({

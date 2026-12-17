@@ -73,7 +73,7 @@ describe('what goes about the city', () => {
 });
 
 describe('the log’s barges', () => {
-	const fleet = () => new BargeFleet(bargeWays(STREETS), 3);
+	const fleet = () => new BargeFleet({ ways: bargeWays(STREETS), partitions: 3 });
 	const flowing = [0, 1, 2].map(() => ({ depth: 0, stuck: false }));
 
 	it('keep to the canals, one for each partition and room for the dead letters', () => {

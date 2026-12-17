@@ -24,6 +24,8 @@ export const throatMatrix = () => {
 	return new Float32Array([side, 0, 0, 0, 0, 0.1, 0, 0, 0, 0, side, 0, x, high, z, 1]);
 };
 
+export type ThroatProps = { scene: SceneContext; shaders: ShaderManager };
+
 export class Throat {
 	private readonly disposable = new DisposableManager();
 	private readonly mesh: Mesh;
@@ -31,7 +33,8 @@ export class Throat {
 	private time = 0;
 	private shown = false;
 
-	constructor({ scene, shaders }: { scene: SceneContext; shaders: ShaderManager }) {
+	constructor(props: ThroatProps) {
+		const { scene, shaders } = props;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = 'throat';
 		this.mesh.pickable = false;

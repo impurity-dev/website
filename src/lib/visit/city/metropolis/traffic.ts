@@ -175,6 +175,11 @@ export const bargeWays = (streets: readonly Street[]): Vec3Tuple[][] =>
 		})
 		.filter((points) => points.length > 3);
 
+export type BargeFleetProps = {
+	ways: readonly (readonly Vec3Tuple[])[];
+	partitions: number;
+};
+
 /**
  * The log's barges on the canals: one for each partition, slowing as its readers fall behind and
  * standing still with a red lamp when it is stuck, and one moored for each record set aside as a
@@ -185,7 +190,8 @@ export class BargeFleet {
 	readonly movers: Mover[];
 	private readonly partitions: number;
 
-	constructor(ways: readonly (readonly Vec3Tuple[])[], partitions: number) {
+	constructor(props: BargeFleetProps) {
+		const { ways, partitions } = props;
 		this.partitions = partitions;
 		const random = rng(71);
 		const make = (way: readonly Vec3Tuple[], at: number, parts: readonly Part[]): Mover => ({

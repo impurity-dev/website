@@ -73,7 +73,7 @@ export type ExperienceSnapshot = {
 	breakin: BreakinStage;
 };
 
-export type ExperienceParts = {
+export type ExperienceProps = {
 	story: Story;
 	blackout: Blackout;
 	watcher: Watcher;
@@ -146,15 +146,16 @@ export class Experience {
 	/** What the visitor asked of the page: the one copy, handed to the screens and the world. */
 	readonly settings: Settings;
 
-	constructor({
-		story,
-		blackout,
-		watcher,
-		collection,
-		wrist = new WristDeck(),
-		scanning = () => false,
-		settings = new Settings()
-	}: ExperienceParts) {
+	constructor(props: ExperienceProps) {
+		const {
+			story,
+			blackout,
+			watcher,
+			collection,
+			wrist = new WristDeck(),
+			scanning = () => false,
+			settings = new Settings()
+		} = props;
 		this.wrist = wrist;
 		this.settings = settings;
 		[this.story, this.blackout, this.watcher, this.collection, this.scanning] = [
@@ -165,12 +166,23 @@ export class Experience {
 			scanning
 		];
 		const { events, commands } = this.messages;
-		this.hub = new Hub({ ghost: () => watcher.snapshot().ghost });
+		const standing = {
+			get ghost() {
+				return watcher.snapshot().ghost;
+			},
+			get sheltered() {
+				return watcher.sheltered;
+			}
+		};
+		this.hub = new Hub({ watcher: standing });
 		this.hub.start();
-		this.ambushes = new AmbushDirector(this.messages, avatar, {
-			ghost: () => watcher.snapshot().ghost,
-			sheltered: () => watcher.sheltered,
-			settings
+		this.ambushes = new AmbushDirector({
+			channels: this.messages,
+			body: avatar,
+			options: {
+				watcher: standing,
+				settings
+			}
 		});
 		// nothing in the opening runs against a clock for someone who asked for less motion
 		story.motion(settings.reducedMotion);

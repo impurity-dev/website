@@ -14,13 +14,13 @@ const box = (left: number): Box => ({
 	height: 100
 });
 const plan = () =>
-	new DissolvePlan(
-		'plain',
-		new Map<CardName, Box>([
+	new DissolvePlan({
+		chosen: 'plain',
+		boxes: new Map<CardName, Box>([
 			['hack', box(0)],
 			['plain', box(150)]
 		])
-	);
+	});
 
 describe('leaving the landing page', () => {
 	beforeEach(() => vi.useFakeTimers());

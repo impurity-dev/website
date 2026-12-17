@@ -34,6 +34,12 @@ export type DoorwaySpec = {
 export const doorwayMatrix = ({ at: [x, y, z], facing: [fx, , fz], half: [w, h] }: DoorwaySpec) =>
 	new Float32Array([fz * w * 2, 0, -fx * w * 2, 0, 0, h * 2, 0, 0, fx, 0, fz, 0, x, y, z, 1]);
 
+export type DoorwayProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	spec: DoorwaySpec;
+};
+
 export class Doorway {
 	private readonly disposable = new DisposableManager();
 	private readonly mesh: Mesh;
@@ -41,15 +47,8 @@ export class Doorway {
 	private time = 0;
 	private shown = false;
 
-	constructor({
-		scene,
-		shaders,
-		spec
-	}: {
-		scene: SceneContext;
-		shaders: ShaderManager;
-		spec: DoorwaySpec;
-	}) {
+	constructor(props: DoorwayProps) {
+		const { scene, shaders, spec } = props;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = 'doorway';
 		this.mesh.pickable = false;

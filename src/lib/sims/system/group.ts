@@ -12,20 +12,30 @@ export type GroupHooks = {
 	elected?: () => void;
 };
 
+export type GroupProps = {
+	name: string;
+	self: string;
+	members: readonly string[];
+	safety: Safety;
+	hooks: GroupHooks;
+};
+
 export class Group {
 	readonly node: RaftNode;
 
-	constructor(
-		readonly name: string,
-		self: string,
-		members: readonly string[],
-		private readonly safety: Safety,
-		private readonly hooks: GroupHooks
-	) {
-		this.node = new RaftNode(
-			self,
-			members.filter((m) => m !== self),
-			{
+	readonly name: string;
+	private readonly safety: Safety;
+	private readonly hooks: GroupHooks;
+
+	constructor(props: GroupProps) {
+		const { name, self, members, safety, hooks } = props;
+		this.name = name;
+		this.safety = safety;
+		this.hooks = hooks;
+		this.node = new RaftNode({
+			id: self,
+			peers: members.filter((m) => m !== self),
+			hooks: {
 				committed: (node, index, entry) => {
 					safety.committed(name, index, entry);
 					hooks.committed(index, entry);
@@ -35,7 +45,7 @@ export class Group {
 					hooks.elected?.();
 				}
 			}
-		);
+		});
 	}
 
 	private adapt = (ctx: Context<Message>): RaftContext => ({

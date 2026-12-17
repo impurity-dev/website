@@ -236,7 +236,7 @@ let memo: Block[] | undefined;
 /** Every cube of the skyline, on the waterfront's grid. */
 export const circuitBlocks = (): Block[] => {
 	if (memo) return memo;
-	const blocks = new Blocks([0, WATER, 0]);
+	const blocks = new Blocks({ origin: [0, WATER, 0] });
 	const random = rng(409);
 	for (const giant of GIANTS) giantOf(blocks, giant, random);
 	return (memo = blocks.out);

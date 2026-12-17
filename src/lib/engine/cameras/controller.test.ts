@@ -43,7 +43,7 @@ const expectPoseClose = (actual: Pose, expected: Pose) => {
 
 const setup = () => {
 	const canvas = fakeCanvas();
-	const controller = new CameraController(createFakeScene(), START);
+	const controller = new CameraController({ scene: createFakeScene(), initial: START });
 	controller.attach(canvas);
 	const fire = (type: string, event: object = {}) => canvas.listeners.get(type)!(event);
 	return { canvas, controller, fire };
@@ -52,7 +52,7 @@ const setup = () => {
 describe('CameraController', () => {
 	it('creates a stationary camera at the initial pose as the scene camera', () => {
 		const scene = createFakeScene();
-		const { camera } = new CameraController(scene, START);
+		const { camera } = new CameraController({ scene, initial: START });
 
 		expect(createBankedFreeCamera).toHaveBeenCalledWith(
 			{ x: 0, y: 10, z: -40 },
@@ -65,14 +65,14 @@ describe('CameraController', () => {
 	});
 
 	it('reports and sets its pose', () => {
-		const controller = new CameraController(createFakeScene(), START);
+		const controller = new CameraController({ scene: createFakeScene(), initial: START });
 		const next: Pose = { position: [1, 2, 3], target: [4, 5, 6] };
 		controller.setPose(next);
 		expectPoseClose(controller.pose(), next);
 	});
 
 	it('sets the field of view', () => {
-		const controller = new CameraController(createFakeScene(), START);
+		const controller = new CameraController({ scene: createFakeScene(), initial: START });
 		controller.setFov(1.3);
 		expect(controller.camera.fov).toBe(1.3);
 	});

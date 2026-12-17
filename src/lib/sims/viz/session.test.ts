@@ -4,7 +4,7 @@ import { integration } from '#lib/test/integration';
 
 describe('LabSession', () => {
 	it('is already serving everything when first seen', () => {
-		const { city } = new LabSession(7);
+		const { city } = new LabSession({ seed: 7 });
 		expect(city.fleet!.converged).toBe(true);
 		expect(city.serving.recent.success).toBeGreaterThan(0.5);
 		expect(city.history).toHaveLength(0);
@@ -12,7 +12,7 @@ describe('LabSession', () => {
 	});
 
 	it('runs at the chosen speed, holds when paused, and tells followers', () => {
-		const session = new LabSession(7);
+		const session = new LabSession({ seed: 7 });
 		const seen = vi.fn();
 		session.subscribe(seen);
 		const start = session.city.now;
@@ -26,7 +26,7 @@ describe('LabSession', () => {
 	});
 
 	integration('only releases forward, and rolls back to what ran before', () => {
-		const session = new LabSession(7);
+		const session = new LabSession({ seed: 7 });
 		expect(session.release('web')).toBe('v2');
 		session.advance(40_000);
 		expect(session.rollback('web')).toBe('v1');
@@ -38,7 +38,7 @@ describe('LabSession', () => {
 	integration(
 		'repairs a bad release, a drained machine and a cut bridge along with everything else',
 		() => {
-			const session = new LabSession(7);
+			const session = new LabSession({ seed: 7 });
 			const { city } = session;
 			session.release('web', true);
 			city.drain('batch-a');
@@ -56,7 +56,7 @@ describe('LabSession', () => {
 	);
 
 	it('starts each scenario from a healthy city', () => {
-		const session = new LabSession(7);
+		const session = new LabSession({ seed: 7 });
 		session.city.world.kill('consumers-a');
 		expect(session.play('flaky-network')).toBe(true);
 		expect(session.city.world.isUp('consumers-a')).toBe(true);
@@ -66,7 +66,7 @@ describe('LabSession', () => {
 	integration(
 		'puts right the damage done with a safeguard off, by rebuilding from the log',
 		() => {
-			const session = new LabSession(7);
+			const session = new LabSession({ seed: 7 });
 			session.play('no-safeguards');
 			session.advance(40_000);
 			expect(session.scenario!.done).toBe(true);
@@ -77,7 +77,7 @@ describe('LabSession', () => {
 	);
 
 	integration('times an incident from the first alert to recovery', () => {
-		const session = new LabSession(7);
+		const session = new LabSession({ seed: 7 });
 		session.play('poison');
 		const step = (ms: number) => {
 			for (let t = 0; t < ms; t += 1000) session.advance(1000);
@@ -92,7 +92,7 @@ describe('LabSession', () => {
 	});
 
 	it('keeps only the messages still being drawn', () => {
-		const session = new LabSession(7);
+		const session = new LabSession({ seed: 7 });
 		session.advance(2000);
 		const now = session.city.now;
 		expect(session.flights.length).toBeGreaterThan(0);

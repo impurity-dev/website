@@ -10,11 +10,19 @@ export type PackedCubes = { matrices: Float32Array; count: number };
 
 const OFFSET = 32768;
 
+export type SkylineProps = {
+	/** How wide a patch of ground is. */
+	patch?: number;
+};
+
 export class Skyline {
 	private readonly tops = new Map<number, number>();
 
-	/** `patch`: how wide a patch of ground is. */
-	constructor(private readonly patch = 4) {}
+	private readonly patch: number;
+
+	constructor(props: SkylineProps = {}) {
+		this.patch = props.patch ?? 4;
+	}
 
 	private key = (i: number, j: number) => (i + OFFSET) * 65536 + (j + OFFSET);
 

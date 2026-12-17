@@ -139,6 +139,10 @@ const suffix = (random: () => number) =>
 		.toString(36)
 		.padStart(4, '0');
 
+export type FleetProps = {
+	safety: Safety;
+};
+
 export class Fleet {
 	readonly apps = new Map<string, App>();
 	readonly instances = new Map<string, Instance>();
@@ -148,7 +152,11 @@ export class Fleet {
 	private readonly low = new Map<string, number>();
 	/** What each machine's agent last said it was running, as this leader heard it. */
 	private readonly reports = new Map<MachineId, Map<string, InstanceReport>>();
-	constructor(private readonly safety: Safety) {
+	private readonly safety: Safety;
+
+	constructor(props: FleetProps) {
+		const { safety } = props;
+		this.safety = safety;
 		this.reset();
 	}
 

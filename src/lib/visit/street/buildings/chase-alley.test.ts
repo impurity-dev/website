@@ -5,7 +5,7 @@ import { FIXED_LIGHTS } from '#lib/visit/street/signage/lights';
 import { FLOOR, streetPoint } from '#lib/visit/street/layout';
 
 const blocks = (() => {
-	const b = new Blocks([0, FLOOR, 0]);
+	const b = new Blocks({ origin: [0, FLOOR, 0] });
 	alley(b);
 	return b.out;
 })();

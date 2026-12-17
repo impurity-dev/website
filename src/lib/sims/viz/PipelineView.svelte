@@ -89,7 +89,7 @@
 			mirrorLag,
 			dead: city.deadLetters,
 			doubled: graphs.reduce((n, id) => n + (city.derived(id)?.doubled ?? 0), 0),
-			partitions: new Vitals(city).partitions(),
+			partitions: new Vitals({ city }).partitions(),
 			incidents: session.incidents
 				.slice(-4)
 				.reverse()

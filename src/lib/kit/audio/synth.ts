@@ -120,6 +120,12 @@ const BAND = 0.34;
 const OPEN = 20000;
 const MUFFLED = 650;
 
+export type SynthProps = {
+	context: BaseAudioContext;
+	destination: AudioNode;
+	random?: () => number;
+};
+
 /** The game's whole sound, synthesised: the bed, the score, the groove and every effect, as one Web Audio graph. */
 export class Synth {
 	private readonly sampleRate: number;
@@ -161,11 +167,13 @@ export class Synth {
 	/** The room sources whose bed is already built and running. */
 	private readonly bedsBuilt: Set<string>;
 
-	constructor(
-		private readonly context: BaseAudioContext,
-		destination: AudioNode,
-		private readonly random: () => number = Math.random
-	) {
+	private readonly context: BaseAudioContext;
+	private readonly random: () => number;
+
+	constructor(props: SynthProps) {
+		const { context, destination, random = Math.random } = props;
+		this.context = context;
+		this.random = random;
 		this.sampleRate = this.context.sampleRate;
 
 		// everything passes through a limiter, so stacked sounds never clip
@@ -267,8 +275,18 @@ export class Synth {
 		this.wobble(3.7, 380, this.filter('peaking', 2400, 2, breath).frequency);
 
 		// ── the band: the song's instruments, at their own desk ──
-		this.mixer = new Mixer(this.context, this.master, this.reverb, this.random);
-		this.band = new Band(this.context, this.mixer, this.noiseBuffer, this.random);
+		this.mixer = new Mixer({
+			context: this.context,
+			out: this.master,
+			hall: this.reverb,
+			random: this.random
+		});
+		this.band = new Band({
+			context: this.context,
+			mixer: this.mixer,
+			noise: this.noiseBuffer,
+			random: this.random
+		});
 		this.disposable.add(this.mixer);
 
 		// ── a room's own sounds around you: cabinets and rain on the glass (`room.ts`) ──

@@ -115,6 +115,13 @@ export const paperMatrices = (pieces: readonly Piece[]): Float32Array => {
 	return out;
 };
 
+export type ConfettiProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	/** The floor of the pit, in the world: paper that falls to it is gone. */
+	floor: number;
+};
+
 export class Confetti {
 	private readonly disposable = new DisposableManager();
 	private readonly mesh: Mesh;
@@ -123,12 +130,11 @@ export class Confetti {
 	private time = 0;
 	private shown = false;
 
-	constructor(
-		scene: SceneContext,
-		shaders: ShaderManager,
-		/** The floor of the pit, in the world: paper that falls to it is gone. */
-		private readonly floor: number
-	) {
+	private readonly floor: number;
+
+	constructor(props: ConfettiProps) {
+		const { scene, shaders, floor } = props;
+		this.floor = floor;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = 'arcade-confetti';
 		this.mesh.pickable = false;

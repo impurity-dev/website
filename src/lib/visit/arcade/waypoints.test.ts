@@ -31,13 +31,13 @@ describe('the arcade’s waypoints', () => {
 	it('walks round the end of the row to the booth behind it in one way, never straight through', () => {
 		// one direct way, round the end of the row, not a string of stops with a turn at each
 		expect(ARCADE_LAYOUT.mesh.itinerary('row', 'booth')).toEqual(['row', 'booth']);
-		const feet = new Traveller(
-			groundOf(ARCADE_LAYOUT, {
+		const feet = new Traveller({
+			ground: groundOf(ARCADE_LAYOUT, {
 				id: 'arcade-feet',
 				start: 'row',
 				speeds: { walk: 11, run: 22, ride: 11 }
 			})
-		);
+		});
 		feet.go('booth');
 		for (let t = 0; t < 20 && feet.node !== 'booth'; t += 1 / 60) {
 			feet.step(1 / 60);

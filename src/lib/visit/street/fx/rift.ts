@@ -40,6 +40,12 @@ export const riftForm = (t: number | undefined) =>
 		? 0
 		: Math.min(1, Math.max(0, (t - RIFT.forms * 0.3) / (RIFT.forms * 0.7)));
 
+export type RiftDiscProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	at: Vec3Tuple;
+};
+
 export class RiftDisc {
 	private readonly disposable = new DisposableManager();
 	private readonly mesh: Mesh;
@@ -47,15 +53,8 @@ export class RiftDisc {
 	private time = 0;
 	private shown = false;
 
-	constructor({
-		scene,
-		shaders,
-		at
-	}: {
-		scene: SceneContext;
-		shaders: ShaderManager;
-		at: Vec3Tuple;
-	}) {
+	constructor(props: RiftDiscProps) {
+		const { scene, shaders, at } = props;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = 'rift';
 		this.mesh.pickable = false;

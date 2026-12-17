@@ -26,6 +26,10 @@ export type PartitionVital = {
 	stuck: boolean;
 };
 
+export type VitalsProps = {
+	city: City;
+};
+
 export class Vitals {
 	private readonly led = new Map<string, boolean>();
 	private readonly since = new Map<string, number>();
@@ -33,7 +37,12 @@ export class Vitals {
 	private termAt = -Infinity;
 	private watching = false;
 
-	constructor(private readonly city: City) {}
+	private readonly city: City;
+
+	constructor(props: VitalsProps) {
+		const { city } = props;
+		this.city = city;
+	}
 
 	/** How hot the hottest key at a cache is, 0 (the usual spread) to 1 (nearly every read). */
 	hotKey = (machine: string): number => {

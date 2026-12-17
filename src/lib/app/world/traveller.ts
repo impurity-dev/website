@@ -66,6 +66,13 @@ export type TravelHost = {
 	settings: Settings;
 };
 
+export type TravellerProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	host: TravelHost;
+	events: Announces<Pick<Events, 'world.travelling' | 'world.arrived'>>;
+};
+
 export class Traveller {
 	private readonly disposable = new DisposableManager();
 	private readonly wormhole: Wormhole;
@@ -74,12 +81,8 @@ export class Traveller {
 	/** The way into the world: seconds into the tunnel, and the realm waiting at its end. */
 	private inbound: { elapsed: number; realm: Realm; lit: boolean } | undefined;
 
-	constructor(
-		{ scene, shaders }: { scene: SceneContext; shaders: ShaderManager },
-		private readonly host: TravelHost,
-		private readonly events: Announces<Pick<Events, 'world.travelling' | 'world.arrived'>>
-	) {
-		this.wormhole = new Wormhole({ scene, shaders });
+	constructor(private readonly props: TravellerProps) {
+		this.wormhole = new Wormhole({ scene: props.scene, shaders: props.shaders });
 		this.disposable.add(this.wormhole);
 	}
 
@@ -100,7 +103,7 @@ export class Traveller {
 	warpIn = (realm: Realm) => {
 		if (this.jump || this.inbound) return;
 		this.inbound = { elapsed: 0, realm, lit: false };
-		this.host.hidden();
+		this.props.host.hidden();
 	};
 
 	/**
@@ -152,8 +155,8 @@ export class Traveller {
 
 	/** Go to `to` from `current`; during another trip, once that one lands. */
 	go = (to: Realm) => {
-		const camera = this.host.camera();
-		const from = this.host.current();
+		const camera = this.props.host.camera();
+		const from = this.props.host.current();
 		if (!camera || !from) return;
 		if (this.jump) {
 			this.queued = to.id;
@@ -163,7 +166,7 @@ export class Traveller {
 		// asked on the way in: out of the tunnel first
 		this.surface();
 		const pose = camera.head();
-		const stand = to === this.host.hub() ? this.host.standing() : undefined;
+		const stand = to === this.props.host.hub() ? this.props.host.standing() : undefined;
 		const plan: TransitionPlan = {
 			from: pose,
 			out: from.exit(to.id, pose),
@@ -172,12 +175,12 @@ export class Traveller {
 			lens: { from: from.fov ?? BASE_FOV, to: to.fov ?? BASE_FOV },
 			color: getLocation(to.id)?.accent ?? to.theme.accent,
 			// between realms that can come undone, a door is walked through
-			portal: !!from.chaos && !!to.chaos && !this.host.settings.reducedMotion,
-			direction: from === this.host.hub() ? 'in' : 'out'
+			portal: !!from.chaos && !!to.chaos && !this.props.host.settings.reducedMotion,
+			direction: from === this.props.host.hub() ? 'in' : 'out'
 		};
-		this.host.setOff();
+		this.props.host.setOff();
 		this.jump = { plan, from, to, elapsed: 0, swapped: false };
-		this.events.emit('world.travelling', {
+		this.props.events.emit('world.travelling', {
 			to: to.id,
 			duration: durationOf(plan.portal ? PORTAL_TIMING : TIMING),
 			portal: plan.portal ? plan.direction : undefined
@@ -197,7 +200,7 @@ export class Traveller {
 	 */
 	advance = (delta: number, intercepted: boolean): string | undefined => {
 		const jump = this.jump!;
-		const camera = this.host.camera()!;
+		const camera = this.props.host.camera()!;
 		const { plan } = jump;
 		jump.elapsed = advanceElapsed(
 			jump.elapsed,
@@ -212,11 +215,11 @@ export class Traveller {
 			jump.hidden = true;
 			jump.from.chaos?.(0, plan.out.position, 0);
 			jump.from.setActive(false);
-			this.host.hidden();
+			this.props.host.hidden();
 		}
 		if (frame.swapped && !jump.swapped) {
 			jump.swapped = true;
-			this.host.show(jump.to);
+			this.props.host.show(jump.to);
 		}
 		if (plan.portal) {
 			// going in, the world flies to the door; coming out, away from us
@@ -233,17 +236,17 @@ export class Traveller {
 		);
 		camera.setPose(frame.pose, 0);
 		camera.setFov(frame.fov);
-		this.host.cover(frame.cover, plan.color);
+		this.props.host.cover(frame.cover, plan.color);
 		if (!frame.done) return undefined;
 
-		this.host.land();
-		camera.setFov(this.host.current()?.fov ?? BASE_FOV);
-		this.host.cover(0, plan.color);
+		this.props.host.land();
+		camera.setFov(this.props.host.current()?.fov ?? BASE_FOV);
+		this.props.host.cover(0, plan.color);
 		this.wormhole.update(0, NO_WORMHOLE, frame.pose);
-		this.events.emit('world.arrived', { to: jump.to.id });
+		this.props.events.emit('world.arrived', { to: jump.to.id });
 		const next = this.queued;
 		this.queued = undefined;
-		return next && next !== (this.host.current()?.id ?? HUB_ID) ? next : undefined;
+		return next && next !== (this.props.host.current()?.id ?? HUB_ID) ? next : undefined;
 	};
 
 	dispose = () => this.disposable.dispose();

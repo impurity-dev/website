@@ -56,7 +56,7 @@ const event = (id: string, key = 'count:hot', poison = false): LedgerEvent => {
 describe('the cache', () => {
 	it('sends one read to the ledger for any number of readers of a key that is not held', () => {
 		const h = harness('cache-a');
-		const cache = new Cache('cache-a', new Env());
+		const cache = new Cache({ self: 'cache-a', env: new Env() });
 		for (let i = 0; i < 30; i++) cache.receive(h.ctx, `platform-${i}`, read(`r${i}`));
 		const asked = h.take().filter((s) => s.message.type === 'req');
 		expect(asked).toHaveLength(1);
@@ -73,7 +73,7 @@ describe('the cache', () => {
 	it('then answers from memory, until the entry expires or the key is invalidated', () => {
 		const h = harness('cache-a');
 		const env = new Env();
-		const cache = new Cache('cache-a', env);
+		const cache = new Cache({ self: 'cache-a', env });
 		cache.receive(h.ctx, 'p', read('r0'));
 		const ask = h.take()[0].message as Extract<Message, { type: 'req' }>;
 		cache.receive(h.ctx, 'ledger', { type: 'res', id: ask.id, ok: true, value: '1' });
@@ -90,7 +90,7 @@ describe('the cache', () => {
 		const lives = new Set<number>();
 		for (const draw of [0, 0.5, 1]) {
 			const h = harness('cache-a', () => draw);
-			const cache = new Cache('cache-a', new Env());
+			const cache = new Cache({ self: 'cache-a', env: new Env() });
 			cache.receive(h.ctx, 'p', read('r0'));
 			const ask = h.take()[0].message as Extract<Message, { type: 'req' }>;
 			cache.receive(h.ctx, 'l', { type: 'res', id: ask.id, ok: true, value: '1' });
@@ -106,7 +106,7 @@ describe('the cache', () => {
 	it('serves an expired answer, marked as old, when the ledger cannot be reached', () => {
 		const h = harness('cache-a');
 		const env = new Env();
-		const cache = new Cache('cache-a', env);
+		const cache = new Cache({ self: 'cache-a', env });
 		cache.receive(h.ctx, 'p', read('r0'));
 		const first = h.take()[0].message as Extract<Message, { type: 'req' }>;
 		cache.receive(h.ctx, 'l', { type: 'res', id: first.id, ok: true, value: '5' });
@@ -125,7 +125,7 @@ describe('the cache', () => {
 
 	it('says plainly it cannot, when it has nothing at all', () => {
 		const h = harness('cache-a');
-		const cache = new Cache('cache-a', new Env());
+		const cache = new Cache({ self: 'cache-a', env: new Env() });
 		cache.receive(h.ctx, 'p', read('r0'));
 		h.take();
 		for (let i = 0; i < CACHE.tries; i++) {
@@ -160,7 +160,7 @@ describe('shedding', () => {
 	it('is done at the gateway as work comes in, and said to the caller', () => {
 		const h = harness('gateway-a');
 		const env = new Env();
-		const gateway = new Gateway('gateway-a', env);
+		const gateway = new Gateway({ self: 'gateway-a', env });
 		// fill it up: nothing is answered
 		for (let i = 0; i < GATEWAY.capacity; i++)
 			gateway.receive(h.ctx, 'ingress-a', read(`f${i}`));
@@ -176,7 +176,7 @@ describe('shedding', () => {
 describe('the gateway', () => {
 	it('tries again under the same id, to another instance, after a wait', () => {
 		const h = harness('gateway-a');
-		const gateway = new Gateway('gateway-a', new Env());
+		const gateway = new Gateway({ self: 'gateway-a', env: new Env() });
 		gateway.receive(h.ctx, 'ingress-a', read('same'));
 		const first = h.take()[0];
 		expect(first.message).toMatchObject({ type: 'req', id: 'same' });
@@ -195,7 +195,7 @@ describe('the gateway', () => {
 	it('waits a random time, never longer than the limit that doubles each try', () => {
 		const waits = (draw: number) => {
 			const h = harness('gateway-a', () => draw);
-			const gateway = new Gateway('gateway-a', new Env());
+			const gateway = new Gateway({ self: 'gateway-a', env: new Env() });
 			gateway.receive(h.ctx, 'i', read('x'));
 			h.take();
 			h.at(h.ctx.now + GATEWAY.ask + 1);
@@ -217,7 +217,7 @@ describe('the gateway', () => {
 	it('stops sending to an instance that keeps failing, then lets one try through', () => {
 		const h = harness('gateway-a');
 		const env = new Env();
-		const gateway = new Gateway('gateway-a', env);
+		const gateway = new Gateway({ self: 'gateway-a', env });
 		const targets: string[] = [];
 		const answerFailure = () => {
 			const s = h.take().find((x) => x.message.type === 'req');
@@ -245,7 +245,7 @@ describe('the edge', () => {
 	it('takes only so much of each priority a second, and says so to the rest', () => {
 		const h = harness('ingress-a');
 		const env = new Env();
-		const ingress = new Ingress('ingress-a', env);
+		const ingress = new Ingress({ self: 'ingress-a', env });
 		let limited = 0;
 		for (let i = 0; i < 100; i++)
 			ingress.accept(h.ctx, `x${i}`, 'c', { kind: 'read', key: 'count:a' }, 'bulk', (r) => {
@@ -265,7 +265,7 @@ describe('the edge', () => {
 
 	it('does not let one priority use up another’s allowance', () => {
 		const h = harness('ingress-a');
-		const ingress = new Ingress('ingress-a', new Env());
+		const ingress = new Ingress({ self: 'ingress-a', env: new Env() });
 		for (let i = 0; i < 50; i++)
 			ingress.accept(h.ctx, `b${i}`, 'c', { kind: 'read', key: 'count:a' }, 'bulk', () => {});
 		let answered = 0;
@@ -278,7 +278,7 @@ describe('the edge', () => {
 
 	it('gives up on a request after the time allowed, and tells the client', () => {
 		const h = harness('ingress-a');
-		const ingress = new Ingress('ingress-a', new Env());
+		const ingress = new Ingress({ self: 'ingress-a', env: new Env() });
 		let result: { ok: boolean; error?: string } | undefined;
 		ingress.accept(
 			h.ctx,
@@ -301,7 +301,7 @@ describe('the edge', () => {
 
 	it('asks another gateway, with the same id, if the first is silent', () => {
 		const h = harness('ingress-a');
-		const ingress = new Ingress('ingress-a', new Env());
+		const ingress = new Ingress({ self: 'ingress-a', env: new Env() });
 		ingress.accept(h.ctx, 'quiet', 'c', { kind: 'read', key: 'count:a' }, 'normal', () => {});
 		const first = h.take()[0];
 		h.at(h.ctx.now + EDGE.ask + 1);
@@ -315,7 +315,7 @@ describe('the edge', () => {
 describe('the platform', () => {
 	it('keeps a write’s id on every try and tells the caches to forget the key once it is done', () => {
 		const h = harness('platform-a');
-		const platform = new Platform('platform-a', new Env());
+		const platform = new Platform({ self: 'platform-a', env: new Env() });
 		const write: Message = {
 			type: 'req',
 			id: 'w9',
@@ -340,7 +340,7 @@ describe('the platform', () => {
 
 	it('learns who leads from a refusal and goes there', () => {
 		const h = harness('platform-a');
-		const platform = new Platform('platform-a', new Env());
+		const platform = new Platform({ self: 'platform-a', env: new Env() });
 		const write: Message = {
 			type: 'req',
 			id: 'w1',
@@ -365,7 +365,7 @@ describe('the platform', () => {
 
 /** A city with one machine turned into a probe that records what it is sent. */
 const quiet = (seed: number) => {
-	const city = new City(seed);
+	const city = new City({ seed });
 	city.run(20_000);
 	city.workload.rate = 0;
 	city.run(20_000);
@@ -373,7 +373,7 @@ const quiet = (seed: number) => {
 };
 
 const probed = (id: string) => {
-	const city = new City(2);
+	const city = new City({ seed: 2 });
 	city.workload.rate = 0;
 	const heard: Message[] = [];
 	city.world.install(id, {
@@ -560,7 +560,7 @@ describe('a store built from the log', () => {
 	it('applies records in order, once each, however often they arrive', () => {
 		const h = harness('graph-a');
 		const env = new Env();
-		const store = new Derived('graph-a', env);
+		const store = new Derived({ self: 'graph-a', env });
 		apply1(store, h, 0, 1);
 		apply1(store, h, 0, 1);
 		apply1(store, h, 1, 1);
@@ -571,7 +571,7 @@ describe('a store built from the log', () => {
 
 	it('refuses a record that would leave a gap, and says where it needs to go on from', () => {
 		const h = harness('graph-a');
-		const store = new Derived('graph-a', new Env());
+		const store = new Derived({ self: 'graph-a', env: new Env() });
 		apply1(store, h, 3, 1);
 		expect(store.next.get(0) ?? 0).toBe(0);
 		expect(h.take()[0].message).toMatchObject({ type: 'applied', next: 0 });
@@ -579,7 +579,7 @@ describe('a store built from the log', () => {
 
 	it('refuses work from a holder whose lease has passed on', () => {
 		const h = harness('graph-a');
-		const store = new Derived('graph-a', new Env());
+		const store = new Derived({ self: 'graph-a', env: new Env() });
 		apply1(store, h, 0, 2);
 		h.take();
 		apply1(store, h, 1, 1);
@@ -589,7 +589,7 @@ describe('a store built from the log', () => {
 
 	it('passes over a malformed record without applying it', () => {
 		const h = harness('graph-a');
-		const store = new Derived('graph-a', new Env());
+		const store = new Derived({ self: 'graph-a', env: new Env() });
 		apply1(store, h, 0, 1, event('bad', 'count:hot', true));
 		expect(store.next.get(0)).toBe(1);
 		expect(store.show('count:hot')).toBeUndefined();
@@ -597,7 +597,7 @@ describe('a store built from the log', () => {
 
 	it('forgets everything in a crash, and is taught again from the start', () => {
 		const h = harness('graph-a');
-		const store = new Derived('graph-a', new Env());
+		const store = new Derived({ self: 'graph-a', env: new Env() });
 		apply1(store, h, 0, 1);
 		store.restart();
 		h.take();

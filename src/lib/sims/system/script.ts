@@ -16,16 +16,24 @@ export type Scripted<World> = {
 
 type Timed = { now: number; log: (kind: 'fault', text: string) => void };
 
+export type ScriptRunProps<World extends Timed> = {
+	scenario: Scripted<World>;
+	world: World;
+};
+
 /** Plays a scenario against a simulation as simulated time passes. */
 export class ScriptRun<World extends Timed> {
 	private next = 0;
 	note = '';
 	private readonly started: number;
 
-	constructor(
-		readonly scenario: Scripted<World>,
-		private readonly world: World
-	) {
+	readonly scenario: Scripted<World>;
+	private readonly world: World;
+
+	constructor(props: ScriptRunProps<World>) {
+		const { scenario, world } = props;
+		this.scenario = scenario;
+		this.world = world;
 		this.started = world.now;
 		world.log('fault', `scenario: ${scenario.title}`);
 		this.tick();

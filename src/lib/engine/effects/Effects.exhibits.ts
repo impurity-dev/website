@@ -552,7 +552,7 @@ const debris = onPlinth(
 	'debris',
 	'Falling debris',
 	({ scene, shaders }, v) => {
-		const rubble = new FallDebris(scene, shaders, num(v, 'capacity'));
+		const rubble = new FallDebris({ scene, shaders, capacity: num(v, 'capacity') });
 		let time = 0;
 		return {
 			update: (dt) => {

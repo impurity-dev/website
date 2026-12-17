@@ -206,10 +206,10 @@ export class Walker {
 	/** What the last move looked at, kept while its weight ramps back out. */
 	private looked: Vec3Tuple | undefined;
 	/** How far a move has lifted the eyes, carried through every change of move. */
-	private readonly raised = new Spring(0, 0.2);
+	private readonly raised = new Spring({ settle: 0.2 });
 	/** The feet's height last frame, and how fast they rise (a spring: stairs ease in and out). */
 	private height = 0;
-	private readonly climbing = new Spring(0, 0.25);
+	private readonly climbing = new Spring({ settle: 0.25 });
 	/** How fast the head turned last frame (radians a second), so its turning can only build. */
 	private turned = 0;
 	/** How hard the feet are going now: at a run (on a way of the chase), and the move under way, if any. */
@@ -222,15 +222,15 @@ export class Walker {
 	constructor(private readonly props: WalkerProps) {
 		const speeds = { walk: PACE, run: RUN_PACE, ride: PACE };
 		this.feet = {
-			street: new Traveller(
-				groundOf(STREET_LAYOUT, { id: 'street-feet', start: 'carriage', speeds })
-			),
-			shore: new Traveller(
-				groundOf(SHORE_LAYOUT, { id: 'shore-feet', start: 'buoy', speeds })
-			),
-			arcade: new Traveller(
-				groundOf(ARCADE_GROUND, { id: 'arcade-feet', start: OUTSIDE, speeds })
-			)
+			street: new Traveller({
+				ground: groundOf(STREET_LAYOUT, { id: 'street-feet', start: 'carriage', speeds })
+			}),
+			shore: new Traveller({
+				ground: groundOf(SHORE_LAYOUT, { id: 'shore-feet', start: 'buoy', speeds })
+			}),
+			arcade: new Traveller({
+				ground: groundOf(ARCADE_GROUND, { id: 'arcade-feet', start: OUTSIDE, speeds })
+			})
 		};
 		this.stance = new Machine<Stance, StanceInput>({
 			id: 'stance',

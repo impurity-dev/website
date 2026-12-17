@@ -215,13 +215,18 @@ export type Snapshot = {
 /** `at`: begin part way in (the admin map), with that step's briefing said. */
 const after = (stage: Stage) => STEPS[STEPS.indexOf(stage) + 1];
 
+export type IntrusionProps = {
+	at?: Stage;
+};
+
 /** The break-in, a stage per thing to type: what is printed, and what is offered next. */
 export class Intrusion {
 	readonly machine: Machine<Stage, Input>;
 	private printed: Line[] = [];
 	private readonly seen = new Set<string>();
 
-	constructor(at: Stage = 'cold') {
+	constructor(props: IntrusionProps = {}) {
+		const { at = 'cold' } = props;
 		this.machine = new Machine<Stage, Input>({
 			id: 'intrusion',
 			initial: 'cold',

@@ -14,6 +14,11 @@ import type { Actor, Context } from '#lib/sims/system/cluster';
 import type { Pump } from './pump';
 import { MACHINES } from '#lib/sims/topology';
 
+export type DerivedProps = {
+	self: string;
+	env: Env;
+};
+
 export class Derived implements Actor<Message> {
 	readonly facts = new Map<string, Datum>();
 	/** The offset each partition goes on from. */
@@ -22,10 +27,14 @@ export class Derived implements Actor<Message> {
 	/** How many times each fact has taken effect here. */
 	readonly effects = new Map<string, number>();
 
-	constructor(
-		readonly self: string,
-		private readonly env: Env
-	) {}
+	readonly self: string;
+	private readonly env: Env;
+
+	constructor(props: DerivedProps) {
+		const { self, env } = props;
+		this.self = self;
+		this.env = env;
+	}
 
 	restart = () => {
 		this.facts.clear();
@@ -114,15 +123,24 @@ export class Derived implements Actor<Message> {
 	};
 }
 
+export type BatchProps = {
+	derived: Derived;
+	pump: Pump;
+};
+
 /**
  * The nightly batch reads the log for itself rather than being handed it: a derived store
  * with its own pump, whose only target is the machine itself.
  */
 export class Batch implements Actor<Message> {
-	constructor(
-		readonly derived: Derived,
-		readonly pump: Pump
-	) {}
+	readonly derived: Derived;
+	readonly pump: Pump;
+
+	constructor(props: BatchProps) {
+		const { derived, pump } = props;
+		this.derived = derived;
+		this.pump = pump;
+	}
 
 	restart = (ctx: Context<Message>) => {
 		this.derived.restart();

@@ -4,6 +4,13 @@ import { STEP } from './groove';
 /** How long the bass, pads and arpeggios take to swell back after a kick. */
 const SWELL = 0.22;
 
+export type MixerProps = {
+	context: BaseAudioContext;
+	out: AudioNode;
+	hall: AudioNode;
+	random: () => number;
+};
+
 /**
  * The band's desk. Everything the soundtrack plays goes through here, on its way to `out`:
  *
@@ -40,12 +47,11 @@ export class Mixer {
 	private readonly delays: DelayNode[] = [];
 	private readonly disposable = new DisposableManager();
 
-	constructor(
-		private readonly context: BaseAudioContext,
-		out: AudioNode,
-		hall: AudioNode,
-		random: () => number
-	) {
+	private readonly context: BaseAudioContext;
+
+	constructor(props: MixerProps) {
+		const { context, out, hall, random } = props;
+		this.context = context;
 		this.out = this.gain(0, out);
 		this.tone = this.filter('lowpass', 16000, 0.7, this.glue(this.out));
 		this.hall = this.gain(0, hall);

@@ -60,7 +60,7 @@ describeIntegration('traffic', () => {
 				const strays = new Set<string>();
 				let seen = 0;
 				for (const [i, scenario] of SCENARIOS.filter((s) => s.lab === lab).entries()) {
-					const session = new LabSession(i + 1);
+					const session = new LabSession({ seed: i + 1 });
 					session.play(scenario.id);
 					for (let t = 0; t < 20_000; t += 100) {
 						session.advance(100);

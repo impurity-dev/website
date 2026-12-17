@@ -20,7 +20,7 @@ const line = (serial: number, text = 'Hello there, friend.', who = 'vesper'): Li
 
 const setup = () => {
 	const sounds: TransmissionSound[] = [];
-	const stack = new CallStack((s) => sounds.push(s));
+	const stack = new CallStack({ onSound: (s) => sounds.push(s) });
 	let calls: readonly CallSnapshot[] = [];
 	stack.subscribe((s) => (calls = s.calls));
 	const run = (seconds: number) => {
@@ -120,7 +120,7 @@ describe('a stack of incoming calls', () => {
 
 	it('shows a line whole, at once, when told to (reduced motion)', () => {
 		const sounds: TransmissionSound[] = [];
-		const stack = new CallStack((s) => sounds.push(s));
+		const stack = new CallStack({ onSound: (s) => sounds.push(s) });
 		stack.instant = true;
 		let calls: readonly CallSnapshot[] = [];
 		stack.subscribe((s) => (calls = s.calls));

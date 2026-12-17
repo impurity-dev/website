@@ -36,7 +36,7 @@ describe('a healthy city', () => {
 	integration(
 		'serves everyone, turns nothing away, raises no alert, and every copy agrees',
 		() => {
-			const city = new City(3);
+			const city = new City({ seed: 3 });
 			city.run(60_000);
 			const { metrics } = city.env;
 			expect(metrics.served).toBeGreaterThan(1000);
@@ -54,7 +54,7 @@ describe('a healthy city', () => {
 
 	it('is the same city twice for one seed', () => {
 		const run = (seed: number) => {
-			const city = new City(seed);
+			const city = new City({ seed });
 			city.run(20_000);
 			return `${city.env.metrics.served}/${city.env.metrics.retries}/${[...ledgerFacts(city)].join()}`;
 		};
@@ -65,7 +65,7 @@ describe('a healthy city', () => {
 
 describe('losing a machine', () => {
 	it('moves a shard to another leader, with no write lost and almost nothing failing', () => {
-		const city = new City(5);
+		const city = new City({ seed: 5 });
 		city.run(15_000);
 		const leader = leaderOf(city, 0)!;
 		city.world.kill(leader.self);
@@ -79,7 +79,7 @@ describe('losing a machine', () => {
 	});
 
 	it('brings a dead derived store back by teaching it the log again', () => {
-		const city = new City(6);
+		const city = new City({ seed: 6 });
 		city.run(20_000);
 		city.world.kill('graph-b');
 		city.run(10_000);
@@ -93,7 +93,7 @@ describe('losing a machine', () => {
 describe('losing a zone', () => {
 	for (const zone of ['a', 'b', 'c'] as const) {
 		it(`survives the loss of zone ${zone}: every shard still leads, and nothing acknowledged is lost`, () => {
-			const city = new City(7);
+			const city = new City({ seed: 7 });
 			city.run(15_000);
 			city.world.killZone(zone);
 			city.run(15_000);
@@ -108,7 +108,7 @@ describe('losing a zone', () => {
 	}
 
 	it('keeps a leader cut off from the others from committing anything', () => {
-		const city = new City(8);
+		const city = new City({ seed: 8 });
 		city.run(15_000);
 		const leader = leaderOf(city, 1)!;
 		const zone = leader.self.slice(-1) as 'a' | 'b' | 'c';
@@ -127,7 +127,7 @@ describe('losing a zone', () => {
 
 describe('the other region', () => {
 	it('falls behind while the bridge is cut and catches up when it is mended', () => {
-		const city = new City(9);
+		const city = new City({ seed: 9 });
 		city.run(15_000);
 		city.world.cutBridge();
 		city.run(20_000);
@@ -144,7 +144,7 @@ describeIntegration('too much work', () => {
 	integration(
 		'turns away the least important work first and keeps the most important flowing',
 		() => {
-			const city = new City(10);
+			const city = new City({ seed: 10 });
 			city.run(10_000);
 			city.workload.rate = 700;
 			city.run(15_000);
@@ -165,14 +165,14 @@ describeIntegration('too much work', () => {
 
 describe('a hot key', () => {
 	it('serves most reads from memory in steady running', () => {
-		const city = new City(11);
+		const city = new City({ seed: 11 });
 		city.run(30_000);
 		const { metrics } = city.env;
 		expect(metrics.cacheHits).toBeGreaterThan(metrics.cacheMisses * 0.5);
 	});
 
 	it('answers from an old copy, and says so, when the ledger cannot be reached', () => {
-		const city = new City(12);
+		const city = new City({ seed: 12 });
 		city.run(15_000);
 		// every ledger machine cut off from the rest
 		for (const id of city.of('ledger')) city.world.kill(id);
@@ -185,7 +185,7 @@ describe('a hot key', () => {
 
 describe('a malformed record', () => {
 	it('is set aside after a few tries without holding up the good ones behind it', () => {
-		const city = new City(13);
+		const city = new City({ seed: 13 });
 		city.workload.poison = 0.05;
 		city.run(40_000);
 		expect(city.env.metrics.deadLettered).toBeGreaterThan(0);
@@ -199,7 +199,7 @@ describe('a malformed record', () => {
 
 describe('writes at the same time from different places', () => {
 	it('keeps both of two documents written without knowing of each other', () => {
-		const city = new City(14);
+		const city = new City({ seed: 14 });
 		city.run(8_000);
 		const write = (id: string, node: string, value: string) =>
 			city.accept('ingress-a', {
@@ -222,7 +222,7 @@ describe('writes at the same time from different places', () => {
 	});
 
 	it('loses no count, and no element put in a cart, under faults', () => {
-		const city = new City(15);
+		const city = new City({ seed: 15 });
 		city.run(10_000);
 		city.world.kill('platform-a');
 		city.run(5_000);
@@ -238,7 +238,7 @@ describe('writes at the same time from different places', () => {
 describeIntegration('random faults', () => {
 	integration('never break a promise, whatever the seed', () => {
 		for (let seed = 1; seed <= 12; seed++) {
-			const city = new City(seed * 31);
+			const city = new City({ seed: seed * 31 });
 			const chance = seeded(seed * 977);
 			city.workload.poison = seed % 3 === 0 ? 0.03 : 0;
 			const machines = city.world.machines;

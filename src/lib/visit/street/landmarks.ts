@@ -242,7 +242,7 @@ const bed = (put: Put, keep: Keep) => {
 
 export const landmarks = (blocks: Blocks) => {
 	// laid flat to one side first, then each tipped up with its bed
-	const flat = new Blocks([0, FLOOR, 0]);
+	const flat = new Blocks({ origin: [0, FLOOR, 0] });
 	const piece = putter(flat, 0.53, FLOOR + 12);
 	clocktree(piece);
 	registers(flat);

@@ -21,6 +21,11 @@ export type PuzzleSpec<W> = { id: string; title: string; steps: readonly Step<W>
 
 type Input = { type: 'check' } | { type: 'solve' };
 
+export type PuzzleProps<W> = {
+	spec: PuzzleSpec<W>;
+	world: W;
+};
+
 /** A puzzle about a world of `W`: its machine, its hint ladder, and who is told of its steps. */
 export class Puzzle<W> {
 	readonly machine: Machine<string, Input>;
@@ -28,10 +33,13 @@ export class Puzzle<W> {
 	private readonly rungs = new Map<string, number>();
 	private readonly listeners = new Set<(step: string) => void>();
 
-	constructor(
-		readonly spec: PuzzleSpec<W>,
-		private readonly world: W
-	) {
+	readonly spec: PuzzleSpec<W>;
+	private readonly world: W;
+
+	constructor(props: PuzzleProps<W>) {
+		const { spec, world } = props;
+		this.spec = spec;
+		this.world = world;
 		const ids = [...spec.steps.map((s) => s.id), 'solved'];
 		const states = Object.fromEntries(
 			ids.map((id) => [

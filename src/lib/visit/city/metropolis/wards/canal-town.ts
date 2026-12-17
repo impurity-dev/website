@@ -122,7 +122,7 @@ export const channelCorners = () =>
 
 /** Every cube of the Canals, on its own grid. */
 export const canalBlocks = (): Block[] => {
-	const blocks = new Blocks([0, CANAL.floor, 0]);
+	const blocks = new Blocks({ origin: [0, CANAL.floor, 0] });
 	for (const b of CANAL_BUILDINGS) building(blocks, b, { floor: CANAL.floor, face: frontOf(b) });
 	brackets(blocks);
 	bridges(blocks);

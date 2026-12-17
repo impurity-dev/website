@@ -41,6 +41,10 @@ const SHOWN: ReadonlySet<Message['type']> = new Set([
 
 export type Incident = { start: number; end?: number; causes: string[] };
 
+export type LabSessionProps = {
+	seed?: number;
+};
+
 export class LabSession extends Runner {
 	city!: City;
 	scenario: ScenarioRun | undefined;
@@ -48,13 +52,17 @@ export class LabSession extends Runner {
 	readonly incidents: Incident[] = [];
 	private clearSince: number | undefined;
 
-	constructor(private readonly seed = 11) {
+	private readonly seed: number;
+
+	constructor(props: LabSessionProps = {}) {
 		super();
+		const { seed = 11 } = props;
+		this.seed = seed;
 		this.reset();
 	}
 
 	reset = () => {
-		this.city = new City(this.seed);
+		this.city = new City({ seed: this.seed });
 		this.city.world.network.watch = (p) => {
 			const { message } = p;
 			if (!SHOWN.has(message.type)) return;
@@ -116,7 +124,7 @@ export class LabSession extends Runner {
 		if (!scenario) return false;
 		this.mend();
 		this.paused = false;
-		this.scenario = new ScenarioRun(scenario, this.city);
+		this.scenario = new ScenarioRun({ scenario, world: this.city });
 		this.changed();
 		return true;
 	};

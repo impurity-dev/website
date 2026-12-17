@@ -29,7 +29,7 @@ describe('the fall’s debris', () => {
 	});
 
 	it('draws what it is given and disposes', () => {
-		const debris = new FallDebris(createFakeScene() as never, shaders, 4);
+		const debris = new FallDebris({ scene: createFakeScene() as never, shaders, capacity: 4 });
 		debris.place([{ at: [0, 0, 0], spin: 0, size: 1 }]);
 		debris.place([]);
 		debris.dispose();

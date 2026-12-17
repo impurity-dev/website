@@ -4,7 +4,7 @@ import { City } from './city';
 
 describe('forty quiet minutes', () => {
 	it('raise no alert at all, and every copy agrees at the end', { timeout: 120_000 }, () => {
-		const city = new City(21);
+		const city = new City({ seed: 21 });
 		const seen = new Set<string>();
 		for (let tenSeconds = 0; tenSeconds < 240; tenSeconds++) {
 			city.run(10_000);

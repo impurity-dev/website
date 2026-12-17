@@ -14,7 +14,7 @@ import { describeIntegration, integration } from '#lib/test/integration';
 /** The street, wandered: `hear` types a line and says what it did (nothing: not the street's). */
 const out = () => {
 	let last: Response<Spot, Fed> | undefined;
-	const street = new Explorer(STREET, (r) => (last = r));
+	const street = new Explorer({ def: STREET, report: (r) => (last = r) });
 	street.start();
 	const hear = (line: string) => {
 		last = undefined;

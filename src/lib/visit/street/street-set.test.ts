@@ -105,7 +105,7 @@ describe('the street as it is drawn', () => {
 			shaders,
 			settings: new Settings()
 		});
-		const calm = new Turn([0, 0, 0]);
+		const calm = new Turn({ origin: [0, 0, 0] });
 		calm.set('calm');
 		const all = street.signs(calm, undefined);
 		// the screen over the train's door is only there while you ride it
@@ -118,7 +118,7 @@ describe('the street as it is drawn', () => {
 		expect(street.signs(calm, { elapsed: BUILD.pop, focus }).length).toBeLessThan(
 			outside.length
 		);
-		const angry = new Turn([0, 0, 0]);
+		const angry = new Turn({ origin: [0, 0, 0] });
 		expect(street.signs(angry, undefined).every((s) => s.anger === 1)).toBe(true);
 	});
 });
@@ -350,7 +350,7 @@ describe('the street coming alive, as it is drawn', () => {
 			shaders,
 			settings: new Settings()
 		});
-		const calm = new Turn([0, 0, 0]);
+		const calm = new Turn({ origin: [0, 0, 0] });
 		street.mood('angry');
 		street.beat('seen');
 		const before = street.signs(calm, undefined).map((s) => s.id);
@@ -437,7 +437,7 @@ describeIntegration('the signs from the train', () => {
 				shaders,
 				settings: new Settings()
 			});
-			const calm = new Turn([0, 0, 0]);
+			const calm = new Turn({ origin: [0, 0, 0] });
 			calm.set('calm');
 			street.beat('ride');
 			street.update(1);

@@ -68,6 +68,12 @@ export const playedFor = (now: number, at: number | undefined) =>
 export const eyeFor = (now: number, at: number | undefined) =>
 	at === undefined || now < at ? -1 : now - at;
 
+export type CabinetScreensProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	frame?: Frame;
+};
+
 export class CabinetScreens {
 	private readonly disposable = new DisposableManager();
 	private readonly screens: { id: string; mesh: Mesh; material: ShaderMaterial }[];
@@ -76,15 +82,8 @@ export class CabinetScreens {
 	/** When PACKET RUN shows its eye, once (none: not this visit). */
 	private eyeAt: number | undefined;
 
-	constructor({
-		scene,
-		shaders,
-		frame
-	}: {
-		scene: SceneContext;
-		shaders: ShaderManager;
-		frame?: Frame;
-	}) {
+	constructor(props: CabinetScreensProps) {
+		const { scene, shaders, frame } = props;
 		this.screens = SCREENS.map(({ id, game, x }) => {
 			const mesh = createBox(scene.surface.engine, { size: 1 });
 			mesh.name = `screen-${id}`;

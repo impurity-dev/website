@@ -18,7 +18,7 @@
 
 	$effect(() => {
 		if (!canvas) return;
-		const made = new Stage(canvas);
+		const made = new Stage({ canvas });
 		stage = made;
 		const resize = () => made.resize();
 		window.addEventListener('resize', resize);

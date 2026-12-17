@@ -20,11 +20,16 @@ export const stillLit = (seed: number, q: number) => {
 	return Math.abs(roll) <= (1 - q) ** 1.6;
 };
 
+export type DissolvePainterProps = { plan: DissolvePlan };
+
 /** Draws a plan on a canvas: the echoing outlines of the wave, and the cells that cover and fizzle. */
 export class DissolvePainter {
 	private readonly hex = new Path2D();
 
-	constructor(private readonly plan: DissolvePlan) {
+	private readonly plan: DissolvePlan;
+
+	constructor(props: DissolvePainterProps) {
+		this.plan = props.plan;
 		const [rad, half, reach] = [CELL.radius, CELL.radius / 2, CELL.h / 2];
 		this.hex.moveTo(-rad, 0);
 		this.hex.lineTo(-half, -reach);

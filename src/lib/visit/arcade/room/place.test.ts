@@ -9,7 +9,7 @@ import { Material } from '#lib/engine/voxels/town';
 /** The arcade, walked about: `hear` types a line and says what it did. */
 const floor = () => {
 	let last: Response<Spot, Floor> | undefined;
-	const f = new Explorer(ARCADE, (r) => (last = r));
+	const f = new Explorer({ def: ARCADE, report: (r) => (last = r) });
 	f.start();
 	const hear = (line: string) => {
 		last = undefined;

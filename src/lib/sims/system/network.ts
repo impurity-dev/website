@@ -59,6 +59,11 @@ export const placeOf = (id: MachineId): Place => {
 	return { zone: m.zone, region: m.zone === 'w' ? 'west' : 'east' };
 };
 
+export type NetworkProps = {
+	machines: readonly MachineId[];
+	random: Random;
+};
+
 export class Network<M> {
 	packets: Packet<M>[] = [];
 	readonly status = new Map<MachineId, Status>();
@@ -79,10 +84,11 @@ export class Network<M> {
 	wideDelay = 0;
 	private seq = 0;
 
-	constructor(
-		machines: readonly MachineId[],
-		private readonly random: Random
-	) {
+	private readonly random: Random;
+
+	constructor(props: NetworkProps) {
+		const { machines, random } = props;
+		this.random = random;
 		for (const id of machines) this.status.set(id, { up: true, slow: false });
 	}
 

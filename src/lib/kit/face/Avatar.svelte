@@ -36,7 +36,7 @@
 	/** Pixel art moves in steps: twelve frames a second. */
 	const FPS = 12;
 
-	const life = new FaceLife(untrack(() => seed));
+	const life = new FaceLife({ seed: untrack(() => seed) });
 	let canvas: HTMLCanvasElement;
 	let gaze: Gaze = { x: 0, y: 0, blink: 1, mouth: 0 };
 	let clock = 0;

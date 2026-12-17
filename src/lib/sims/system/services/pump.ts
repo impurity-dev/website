@@ -45,6 +45,12 @@ export type PumpConfig = {
 type Held = { epoch: number; until: number };
 type Fetch = { at: number; due: number };
 
+export type PumpProps = {
+	self: string;
+	config: PumpConfig;
+	env: Env;
+};
+
 export class Pump implements Actor<Message> {
 	private readonly held = new Map<number, Held>();
 	private readonly asking = new Map<number, number>();
@@ -61,11 +67,16 @@ export class Pump implements Actor<Message> {
 	private n = 0;
 	private lastAsk = -Infinity;
 
-	constructor(
-		readonly self: string,
-		private readonly config: PumpConfig,
-		private readonly env: Env
-	) {}
+	readonly self: string;
+	private readonly config: PumpConfig;
+	private readonly env: Env;
+
+	constructor(props: PumpProps) {
+		const { self, config, env } = props;
+		this.self = self;
+		this.config = config;
+		this.env = env;
+	}
 
 	restart = (ctx: Context<Message>) => {
 		this.held.clear();

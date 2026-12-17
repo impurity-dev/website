@@ -18,7 +18,7 @@ const TABLE: Table = {
 };
 const SPEEDS = { walk: 10, run: 20, ride: 10 };
 const make = () =>
-	new Traveller(groundOf(layout(TABLE), { id: 'test', start: 'a', speeds: SPEEDS }));
+	new Traveller({ ground: groundOf(layout(TABLE), { id: 'test', start: 'a', speeds: SPEEDS }) });
 const run = (t: ReturnType<typeof make>, seconds: number, dt = 1 / 60) => {
 	for (let s = 0; s < seconds; s += dt) t.step(dt);
 };

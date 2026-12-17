@@ -13,6 +13,10 @@ import { turnedAbout, type Leg } from './legs';
 /** A stretch from one waypoint to the next, with the legs that make it. */
 export type Hop = { from: string; to: string; legs: Leg[] };
 
+export type MeshProps = {
+	links: readonly Hop[];
+};
+
 /** A mesh made from links, each one stretch between two waypoints, walkable either way. */
 export class Mesh {
 	/** Every waypoint that has a way to or from it. */
@@ -22,7 +26,8 @@ export class Mesh {
 	/** Every stretch, once each way, by its ends. */
 	private readonly byEnds = new Map<string, Hop>();
 
-	constructor(links: readonly Hop[]) {
+	constructor(props: MeshProps) {
+		const { links } = props;
 		// a waypoint's way on is in the order of the links that touch it, so the old order of search holds
 		for (const link of links)
 			for (const hop of [

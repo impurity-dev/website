@@ -1,6 +1,7 @@
 import { Machine, type StateDef } from '#lib/core/machine';
 import { CHALLENGES, normalise, RULES, shouldIntercept, timeLimit } from './rules';
 import { Settings } from '#lib/core/settings';
+import type { KeyValueStore } from '#lib/core/storage';
 import { withDefaults, type Resolved } from '#lib/core/props';
 
 export type WatcherPhase = 'dormant' | 'stirring' | 'searching' | 'locked' | 'withdrawing';
@@ -92,7 +93,7 @@ type Saved = { integrity: number; ghost: boolean; since: number };
 
 export type WatcherProps = {
 	random?: () => number;
-	storage?: Pick<Storage, 'getItem' | 'setItem'>;
+	storage?: KeyValueStore;
 	/** What the visitor asked of the page: timed typing on a touch screen is unfair. */
 	settings?: Settings;
 };

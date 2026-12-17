@@ -49,6 +49,13 @@ export const steamSeeds = (count: number, random: () => number = Math.random) =>
 	return { matrices, count };
 };
 
+export type SteamPlumeProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	name: string;
+	options: SteamOptions;
+};
+
 export class SteamPlume {
 	private readonly disposable = new DisposableManager();
 	private readonly mesh: Mesh;
@@ -57,17 +64,8 @@ export class SteamPlume {
 	private time = 0;
 	private readonly options: SteamOptions;
 
-	constructor({
-		scene,
-		shaders,
-		name,
-		options
-	}: {
-		scene: SceneContext;
-		shaders: ShaderManager;
-		name: string;
-		options: SteamOptions;
-	}) {
+	constructor(props: SteamPlumeProps) {
+		const { scene, shaders, name, options } = props;
 		this.options = options;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = name;

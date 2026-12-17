@@ -20,6 +20,13 @@ import { exposure } from '#lib/visit/city/metropolis/index';
 const EYE_LIGHT: Rgb = [1, 0.07, 0.06];
 const scaleRgb = ([r, g, b]: Rgb, k: number): Rgb => [r * k, g * k, b * k];
 
+export type HuntProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	/** The drones' nearness changed (tenths, 0..10). */
+	onNear?: (level: number) => void;
+};
+
 export class Hunt {
 	private readonly disposable = new DisposableManager();
 	private readonly eye: WatcherEye;
@@ -31,16 +38,8 @@ export class Hunt {
 	private told = 0;
 	private readonly onNear: (level: number) => void;
 
-	constructor({
-		scene,
-		shaders,
-		onNear = () => {}
-	}: {
-		scene: SceneContext;
-		shaders: ShaderManager;
-		/** The drones' nearness changed (tenths, 0..10). */
-		onNear?: (level: number) => void;
-	}) {
+	constructor(props: HuntProps) {
+		const { scene, shaders, onNear = () => {} } = props;
 		this.onNear = onNear;
 		this.eye = new WatcherEye({ scene, shaders });
 		this.beam = new Beam({ scene, shaders, name: 'eye-beam', tint: EYE_LIGHT });

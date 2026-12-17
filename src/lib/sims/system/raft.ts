@@ -56,6 +56,12 @@ export type RaftHooks = {
 
 type Persistent = { term: number; votedFor: NodeId | undefined; log: Entry[] };
 
+export type RaftNodeProps = {
+	id: NodeId;
+	peers: readonly NodeId[];
+	hooks: RaftHooks;
+};
+
 export class RaftNode {
 	// on disk: survives a crash
 	term = 0;
@@ -77,11 +83,16 @@ export class RaftNode {
 	/** The state machine: which writes have taken effect. Rebuilt by replaying the log. */
 	applied = new Set<string>();
 
-	constructor(
-		readonly id: NodeId,
-		readonly peers: readonly NodeId[],
-		private readonly hooks: RaftHooks
-	) {}
+	readonly id: NodeId;
+	readonly peers: readonly NodeId[];
+	private readonly hooks: RaftHooks;
+
+	constructor(props: RaftNodeProps) {
+		const { id, peers, hooks } = props;
+		this.id = id;
+		this.peers = peers;
+		this.hooks = hooks;
+	}
 
 	get majority() {
 		return Math.floor((this.peers.length + 1) / 2) + 1;

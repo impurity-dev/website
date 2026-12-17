@@ -20,20 +20,20 @@ const row = new Map<CardName, Box>([
 
 describe('the dissolve plan', () => {
 	it('wipes every card but the chosen one, from the side that faces it', () => {
-		const plan = new DissolvePlan('plain', row);
+		const plan = new DissolvePlan({ chosen: 'plain', boxes: row });
 		expect([...plan.wipes.keys()].sort()).toEqual(['hack', 'soon']);
 		expect(plan.wipes.get('hack')?.to).toBe('to left');
 		expect(plan.wipes.get('soon')?.to).toBe('to right');
 	});
 
 	it('starts each wipe when the wave reaches the near edge and takes as long as the card is wide', () => {
-		const plan = new DissolvePlan('plain', row);
+		const plan = new DissolvePlan({ chosen: 'plain', boxes: row });
 		for (const name of ['hack', 'soon'] as const) {
 			expect(plan.wipes.get(name)?.wait).toBeCloseTo(50 / WAVE_PX_S);
 			expect(plan.wipes.get(name)?.span).toBeCloseTo(100 / WAVE_PX_S);
 		}
 		// the further card waits longer
-		const far = new DissolvePlan('hack', row);
+		const far = new DissolvePlan({ chosen: 'hack', boxes: row });
 		expect(far.wipes.get('soon')!.wait).toBeGreaterThan(far.wipes.get('plain')!.wait);
 	});
 
@@ -42,12 +42,16 @@ describe('the dissolve plan', () => {
 			['plain', box(0, 0)],
 			['hack', box(0, 150)]
 		]);
-		expect(new DissolvePlan('plain', stacked).wipes.get('hack')?.to).toBe('to bottom');
-		expect(new DissolvePlan('hack', stacked).wipes.get('plain')?.to).toBe('to top');
+		expect(new DissolvePlan({ chosen: 'plain', boxes: stacked }).wipes.get('hack')?.to).toBe(
+			'to bottom'
+		);
+		expect(new DissolvePlan({ chosen: 'hack', boxes: stacked }).wipes.get('plain')?.to).toBe(
+			'to top'
+		);
 	});
 
 	it('covers the other cards in cells, each in its own card’s colour, none on the chosen one', () => {
-		const plan = new DissolvePlan('plain', row);
+		const plan = new DissolvePlan({ chosen: 'plain', boxes: row });
 		expect(plan.shards.length).toBeGreaterThan(20);
 		const colours = new Set(plan.shards.map((cell) => cell.rgb));
 		expect(colours).toEqual(new Set([cardOf('hack').rgb, cardOf('soon').rgb]));
@@ -56,7 +60,7 @@ describe('the dissolve plan', () => {
 	});
 
 	it('reaches the cells nearest the chosen card first', () => {
-		const plan = new DissolvePlan('plain', row);
+		const plan = new DissolvePlan({ chosen: 'plain', boxes: row });
 		const left = plan.shards.filter((cell) => cell.x < 150);
 		const nearest = left.reduce((a, b) => (b.x > a.x ? b : a));
 		const furthest = left.reduce((a, b) => (b.x < a.x ? b : a));
@@ -64,14 +68,14 @@ describe('the dissolve plan', () => {
 	});
 
 	it('gives each cell its own random seed, from the source it is given', () => {
-		const same = new DissolvePlan('plain', row, () => 0.5);
+		const same = new DissolvePlan({ chosen: 'plain', boxes: row, random: () => 0.5 });
 		expect(new Set(same.shards.map((cell) => cell.seed))).toEqual(new Set([0.5]));
-		const spread = new DissolvePlan('plain', row);
+		const spread = new DissolvePlan({ chosen: 'plain', boxes: row });
 		expect(new Set(spread.shards.map((cell) => cell.seed)).size).toBeGreaterThan(10);
 	});
 
 	it('draws the wave from the chosen card’s outline in its colour', () => {
-		const plan = new DissolvePlan('hack', row);
+		const plan = new DissolvePlan({ chosen: 'hack', boxes: row });
 		expect(plan.wave.box).toBe(row.get('hack'));
 		expect(plan.wave.rgb).toBe(cardOf('hack').rgb);
 	});

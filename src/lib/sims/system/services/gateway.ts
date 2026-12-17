@@ -35,15 +35,24 @@ type Req = Extract<Message, { type: 'req' }>;
 type Job = { from: string; req: Req; tries: number; to: string; tried: Set<string> };
 type Breaker = { fails: number; openUntil: number; probing: boolean };
 
+export type GatewayProps = {
+	self: string;
+	env: Env;
+};
+
 export class Gateway implements Actor<Message> {
 	private readonly jobs = new Calls<Job>();
 	private readonly waiting: { at: number; job: Job }[] = [];
 	private readonly breakers = new Map<string, Breaker>();
 
-	constructor(
-		readonly self: string,
-		private readonly env: Env
-	) {}
+	readonly self: string;
+	private readonly env: Env;
+
+	constructor(props: GatewayProps) {
+		const { self, env } = props;
+		this.self = self;
+		this.env = env;
+	}
 
 	restart = () => {
 		this.jobs.clear();

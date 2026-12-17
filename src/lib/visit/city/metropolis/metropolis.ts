@@ -272,6 +272,10 @@ export const wardsNear = (from: WardId, hops = NEAR_STREETS): ReadonlySet<WardId
 
 /** What the city is made from. */
 export type CityRealmProps = {
+	/** The citadel's stone, packed (`buildCitadelVoxels`). */
+	stone: { matrices: Float32Array; count: number };
+	/** The city's scenery; made here when not handed in. */
+	built?: Scenery;
 	scene: SceneContext;
 	shaders: ShaderManager;
 	random?: Random;
@@ -456,7 +460,7 @@ export class CityRealm
 		});
 	};
 	/** How far the world has turned, from the tower out. */
-	private readonly turn = new Turn(placeOf('tower').centre);
+	private readonly turn = new Turn({ origin: placeOf('tower').centre });
 	private readonly scene: SceneContext;
 	/** The ways between wards, a skin each so one can go dark on its own. */
 	private readonly roads: { street: Street; skin: LatticeSkin }[] = [];
@@ -482,18 +486,23 @@ export class CityRealm
 	private active = false;
 
 	/** The city takes a few seconds to build: this lets the page paint while it does. */
-	static create = async (props: CityRealmProps) => {
+	static create = async (props: Omit<CityRealmProps, 'stone' | 'built'>) => {
 		const [stone, built] = await Promise.all([buildCitadelVoxels(), scenery()]);
 		primeLinks(built.links);
-		return new CityRealm(props, stone, built);
+		return new CityRealm({ ...props, stone, built });
 	};
 
-	private constructor(
-		private readonly props: CityRealmProps,
-		stone: { matrices: Float32Array; count: number },
-		built: Scenery = buildScenery()
-	) {
-		const { scene, shaders, random, engine, body, districts } = withDefaults(props, DEFAULTS);
+	constructor(private readonly props: CityRealmProps) {
+		const {
+			scene,
+			shaders,
+			random,
+			engine,
+			body,
+			districts,
+			stone,
+			built = buildScenery()
+		} = withDefaults(props, DEFAULTS);
 		this.engine = engine;
 		this.body = body;
 		this.districts = districts;
@@ -701,7 +710,7 @@ export class CityRealm
 		// what goes about: cars on the roads, boats on the water, and the lights over the roofs
 		this.cars = new MoverSwarm({ scene, shaders, name: 'city-cars', movers: roadCars(shown) });
 		this.boats = new MoverSwarm({ scene, shaders, name: 'city-boats', movers: boats() });
-		this.fleet = new BargeFleet(bargeWays(shown), PARTITIONS);
+		this.fleet = new BargeFleet({ ways: bargeWays(shown), partitions: PARTITIONS });
 		this.barges = new MoverSwarm({
 			scene,
 			shaders,

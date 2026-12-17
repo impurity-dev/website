@@ -53,6 +53,8 @@ export const axesOf = (pose: Pose): { right: Vec3Tuple; up: Vec3Tuple; forward: 
 	return { right, up: cross3(forward, right), forward };
 };
 
+export type WormholeProps = { scene: SceneContext; shaders: ShaderManager };
+
 /**
  * A wormhole drawn round the camera: the same tunnel every time, one mesh, moved and made by
  * the shader. Nothing of it shows (no cells are drawn) while it is not in use.
@@ -66,7 +68,8 @@ export class Wormhole {
 	private scroll = 0;
 	private shown = false;
 
-	constructor({ scene, shaders }: { scene: SceneContext; shaders: ShaderManager }) {
+	constructor(props: WormholeProps) {
+		const { scene, shaders } = props;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = 'wormhole';
 		this.mesh.pickable = false;

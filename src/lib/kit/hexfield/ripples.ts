@@ -114,6 +114,11 @@ const toAxial = ({ col, row }: Cell) => ({ q: col, r: row - (col - (col & 1)) / 
 const toCell = (q: number, r: number): Cell => ({ col: q, row: r + (q - (q & 1)) / 2 });
 const distance = (dq: number, dr: number) => (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
 
+export type HexRipplesProps = {
+	seed: number;
+	colours?: readonly string[];
+};
+
 /**
  * Cells flicker on at random, and a ring of light spreads out from each and fades. Pure and
  * seeded: the same seed and the same times give the same light.
@@ -124,10 +129,11 @@ export class HexRipples {
 	private nextAt = 0;
 
 	/** `colours`: what the flickers of their own pick from, one each, at random; none keeps them untinted. */
-	constructor(
-		seed: number,
-		private readonly colours: readonly string[] = []
-	) {
+	private readonly colours: readonly string[];
+
+	constructor(props: HexRipplesProps) {
+		const { seed, colours = [] } = props;
+		this.colours = colours;
 		this.random = rng(seed);
 	}
 

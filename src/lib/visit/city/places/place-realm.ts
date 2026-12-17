@@ -76,7 +76,7 @@ export type PlaceLayout = {
 	scale?: number;
 };
 
-export type PlaceOptions = PlaceLayout & {
+export type PlaceRealmProps = PlaceLayout & {
 	scene: SceneContext;
 	shaders: ShaderManager;
 	theme: RealmTheme;
@@ -295,7 +295,7 @@ export class PlaceRealm
 	/** The Watcher in the place, and the fight where it corners you. */
 	private readonly hunt = new Hunt();
 	private readonly fight = new Fight();
-	private readonly onFight: PlaceOptions['onFight'];
+	private readonly onFight: PlaceRealmProps['onFight'];
 	private readonly finale: string | undefined;
 	get hunted(): Phase {
 		return this.hunt.phase;
@@ -310,30 +310,30 @@ export class PlaceRealm
 	private aspect = 16 / 9;
 	fov: number | undefined;
 
-	constructor(options: PlaceOptions) {
-		const { scene, shaders, theme, root, edge, fogScale = 0.85 } = options;
-		this.layout = options;
-		this.onFight = options.onFight;
-		this.finale = finaleOf(options);
-		this.scale = options.scale ?? PLACE_SCALE;
+	constructor(props: PlaceRealmProps) {
+		const { scene, shaders, theme, root, edge, fogScale = 0.85 } = props;
+		this.layout = props;
+		this.onFight = props.onFight;
+		this.finale = finaleOf(props);
+		this.scale = props.scale ?? PLACE_SCALE;
 		// the section a place is: the last part of its root (`/home/tyler/experience`)
 		this.id = root.split('/').pop()!;
 		// larger, so the same air is thinner by as much
 		this.theme = { ...theme, fogDensity: (theme.fogDensity * fogScale) / this.scale };
-		const { centre, radius, height, floor } = options.patrol;
+		const { centre, radius, height, floor } = props.patrol;
 		this.patrol = {
 			centre: this.grown(centre),
 			radius: radius * this.scale,
 			height: height * this.scale,
 			floor: floor * this.scale
 		};
-		this.ceiling = options.ceiling === undefined ? undefined : options.ceiling * this.scale;
+		this.ceiling = props.ceiling === undefined ? undefined : props.ceiling * this.scale;
 		this.dir = root;
 
-		options.props.forEach((prop, i) => {
+		props.props.forEach((prop, i) => {
 			if (prop.voxels.length) this.things.set(prop.path, i + 1);
 		});
-		const numbered = options.props.map((prop, i) => ({
+		const numbered = props.props.map((prop, i) => ({
 			hidden: isHidden(nameOf(prop.path)),
 			i
 		}));
@@ -342,7 +342,7 @@ export class PlaceRealm
 			scene,
 			shaders,
 			name: `${this.id}-cells`,
-			groups: [options.scenery, ...options.props.map((p) => p.voxels)],
+			groups: [props.scenery, ...props.props.map((p) => p.voxels)],
 			// objects first, so the floor never takes a slot of theirs; hidden ones last, so that
 			// there is no hole where they are not yet to be seen
 			claim: [
@@ -356,19 +356,19 @@ export class PlaceRealm
 			scene,
 			shaders,
 			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
-			cells: surroundings(clearingOf(options), options.random ?? seeded(this.id)),
+			cells: surroundings(clearingOf(props), props.random ?? seeded(this.id)),
 			accent: scale3(theme.accent, 0.55),
 			name: `${this.id}-beyond`,
 			sway: 6,
 			ceiling: 230
 		});
-		this.lamps = (options.lamps ?? []).map((lamp, i) => ({
+		this.lamps = (props.lamps ?? []).map((lamp, i) => ({
 			lamp,
 			beam: new Beam({
 				scene,
 				shaders,
 				name: `${this.id}-lamp-${i}`,
-				tint: options.lampTint ?? theme.accent
+				tint: props.lampTint ?? theme.accent
 			})
 		}));
 		this.disposable.add(this.cells);

@@ -11,4 +11,4 @@
 </script>
 
 <Story name="Platform orchestrator" />
-<Story name="Another seed" args={{ session: new LabSession(3) }} />
+<Story name="Another seed" args={{ session: new LabSession({ seed: 3 }) }} />

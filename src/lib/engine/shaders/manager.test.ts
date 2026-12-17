@@ -85,18 +85,18 @@ describe('ShaderManager (bundled WGSL)', () => {
 	});
 
 	it('composes injected sources', () => {
-		const custom = new ShaderManager(
-			{
+		const custom = new ShaderManager({
+			stages: {
 				'./wgsl/ocean.vertex.wgsl': '#include<common>\nV',
 				'./wgsl/ocean.fragment.wgsl': '#include<common>\nF'
 			},
-			{ './wgsl/chunks/common.wgsl': 'C' }
-		);
+			chunks: { './wgsl/chunks/common.wgsl': 'C' }
+		});
 		expect(custom.get('ocean')).toEqual({ vertexSource: 'C\nV', fragmentSource: 'C\nF' });
 	});
 
 	it('throws a clear error when a stage is missing', () => {
-		const custom = new ShaderManager({ './wgsl/sky.vertex.wgsl': 'V' }, {});
+		const custom = new ShaderManager({ stages: { './wgsl/sky.vertex.wgsl': 'V' }, chunks: {} });
 		expect(() => custom.get('sky')).toThrow('Missing fragment shader for "sky"');
 	});
 });

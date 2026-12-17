@@ -42,7 +42,7 @@ const settle = (city: City, limit = 60_000) => {
 
 describe('moving a slot to another shard', () => {
 	it('lands it there, with its data, and the old shard lets go', () => {
-		const city = new City(3);
+		const city = new City({ seed: 3 });
 		city.run(20_000);
 		const held = ledgerFacts(city).get('count:hot');
 		expect(held).toBeDefined();
@@ -64,7 +64,7 @@ describe('moving a slot to another shard', () => {
 	integration(
 		'keeps serving the whole time: callers are sent on, and nothing acknowledged is lost',
 		() => {
-			const city = new City(5);
+			const city = new City({ seed: 5 });
 			city.run(15_000);
 			const failedBefore = city.env.metrics.failed;
 			const servedBefore = city.env.metrics.served;
@@ -81,7 +81,7 @@ describe('moving a slot to another shard', () => {
 	);
 
 	it('answers a caller who comes to the old shard with where it went', () => {
-		const city = new City(5);
+		const city = new City({ seed: 5 });
 		city.run(15_000);
 		city.moveSlot(slot, to);
 		settle(city);
@@ -106,7 +106,7 @@ describe('moving a slot to another shard', () => {
 	});
 
 	it('takes a write repeated after the move once: the new shard knows what the old one took', () => {
-		const city = new City(5);
+		const city = new City({ seed: 5 });
 		city.run(15_000);
 		const heard: Message[] = [];
 		city.world.install('registry-a', { receive: (_c, _f, m) => void heard.push(m) });
@@ -141,7 +141,7 @@ describe('moving a slot to another shard', () => {
 	});
 
 	it('is not started twice, nor for a slot already there, nor for nothing', () => {
-		const city = new City(5);
+		const city = new City({ seed: 5 });
 		city.run(15_000);
 		expect(city.moveSlot(slot, from)).toMatchObject({ ok: false });
 		expect(city.moveSlot(99, 0)).toMatchObject({ ok: false });
@@ -154,7 +154,7 @@ describe('moving a slot to another shard', () => {
 	integration(
 		'goes on when the old shard loses its leader in the middle, and loses nothing',
 		() => {
-			const city = new City(8);
+			const city = new City({ seed: 8 });
 			city.run(15_000);
 			city.moveSlot(slot, to);
 			city.run(400);
@@ -167,7 +167,7 @@ describe('moving a slot to another shard', () => {
 	);
 
 	it('goes on when the new shard loses its leader in the middle', () => {
-		const city = new City(9);
+		const city = new City({ seed: 9 });
 		city.run(15_000);
 		city.moveSlot(slot, to);
 		city.run(1500);
@@ -181,7 +181,7 @@ describe('moving a slot to another shard', () => {
 	});
 
 	it('goes on when the control plane loses its leader in the middle', () => {
-		const city = new City(10);
+		const city = new City({ seed: 10 });
 		city.run(15_000);
 		city.moveSlot(slot, to);
 		city.run(600);
@@ -195,7 +195,7 @@ describe('moving a slot to another shard', () => {
 
 describe('evening out', () => {
 	it('moves slots one at a time until each shard has its share', () => {
-		const city = new City(11);
+		const city = new City({ seed: 11 });
 		city.run(15_000);
 		for (const s of [0, 3]) {
 			if (homeOf(s) === 0) {
@@ -218,7 +218,7 @@ describe('evening out', () => {
 describeIntegration('moves under random faults', () => {
 	integration('never break a promise, whatever the seed', () => {
 		for (let seed = 1; seed <= 8; seed++) {
-			const city = new City(seed * 41);
+			const city = new City({ seed: seed * 41 });
 			const chance = seeded(seed * 313);
 			const machines = city.world.machines;
 			for (let t = 7_000; t < 60_000; t += 2_500) {

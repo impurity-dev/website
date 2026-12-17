@@ -46,9 +46,10 @@ const citadel: Exhibit = {
 		const storm = createStormState();
 		let time = 0;
 		// no plinth floor: the rock is the ground
-		return new Plinth(
+		return new Plinth({
 			scene,
-			[
+			floor: false,
+			pieces: [
 				{
 					update: (dt) => {
 						time += dt;
@@ -64,9 +65,8 @@ const citadel: Exhibit = {
 					},
 					dispose: rock.dispose
 				}
-			],
-			false
-		);
+			]
+		});
 	}
 };
 

@@ -12,14 +12,23 @@ const ASK = 450;
 
 type Job = { from: string; id: string; req: Extract<Message, { type: 'req' }>; tries: number };
 
+export type RegistryProps = {
+	self: string;
+	env: Env;
+};
+
 export class Registry implements Actor<Message> {
 	private readonly jobs = new Calls<Job>();
 	private n = 0;
 
-	constructor(
-		readonly self: string,
-		private readonly env: Env
-	) {}
+	readonly self: string;
+	private readonly env: Env;
+
+	constructor(props: RegistryProps) {
+		const { self, env } = props;
+		this.self = self;
+		this.env = env;
+	}
 
 	restart = () => this.jobs.clear();
 

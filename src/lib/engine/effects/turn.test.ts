@@ -6,21 +6,21 @@ const origin = [0, 0, 0] as const;
 
 describe('the world turning', () => {
 	it('is angry everywhere unless told otherwise: the world as it was', () => {
-		const turn = new Turn([0, 0, 0]);
+		const turn = new Turn({ origin: [0, 0, 0] });
 		expect(turn.mood).toBe('angry');
 		expect(turn.angerAt(0, 0)).toBe(1);
 		expect(turn.angerAt(3000, -2000)).toBe(1);
 	});
 
 	it('is calm everywhere when calm, even at the tower', () => {
-		const turn = new Turn([0, 0, 0]);
+		const turn = new Turn({ origin: [0, 0, 0] });
 		turn.set('calm');
 		expect(turn.angerAt(0, 0)).toBe(0);
 		expect(turn.angerAt(900, 0)).toBe(0);
 	});
 
 	it('spreads from the tower out: near turns first, the far world last, at its own pace', () => {
-		const turn = new Turn([0, 0, 0]);
+		const turn = new Turn({ origin: [0, 0, 0] });
 		turn.set('calm');
 		turn.set('turning');
 		for (let i = 0; i < 60 * 3; i++) turn.step(1 / 60);
@@ -35,7 +35,7 @@ describe('the world turning', () => {
 	});
 
 	it('never turns back by itself, and turning an angry world changes nothing', () => {
-		const turn = new Turn([0, 0, 0]);
+		const turn = new Turn({ origin: [0, 0, 0] });
 		turn.set('turning');
 		expect(turn.mood).toBe('angry');
 		turn.set('calm');

@@ -31,9 +31,9 @@ const setup = () => {
 	const cards = { hack: element(0), plain: element(150), soon: element(300) };
 	for (const name of Object.keys(cards) as CardName[]) registry.add(name, cards[name].el);
 	const departure = new Departure({ settings: new Settings({ matches: () => false }) });
-	const check = new GpuCheck(() => undefined, 900);
+	const check = new GpuCheck({ gpu: () => undefined, bufferMs: 900 });
 	const goes = { plain: vi.fn(), hack: vi.fn() };
-	const choice = new Choice(departure, check, registry, goes);
+	const choice = new Choice({ departure, check, registry, goes });
 	return { choice, departure, check, goes, cards };
 };
 

@@ -140,6 +140,12 @@ export const footprintUniforms = (): ShaderUniformDecl[] =>
 
 // ─── Rendering ────────────────────────────────────────────────────────────────
 
+export type CitadelManagerProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	voxels: { matrices: Float32Array; count: number };
+};
+
 export class CitadelManager {
 	private readonly disposable = new DisposableManager();
 	private readonly mesh: Mesh;
@@ -148,15 +154,8 @@ export class CitadelManager {
 	private time = 0;
 
 	/** Built from the voxels of `buildCitadelVoxels`, which the page waits for apart. */
-	constructor({
-		scene,
-		shaders,
-		voxels
-	}: {
-		scene: SceneContext;
-		shaders: ShaderManager;
-		voxels: { matrices: Float32Array; count: number };
-	}) {
+	constructor(props: CitadelManagerProps) {
+		const { scene, shaders, voxels } = props;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = 'citadel';
 		const eye = towerEye();

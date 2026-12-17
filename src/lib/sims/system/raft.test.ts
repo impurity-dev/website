@@ -15,10 +15,14 @@ const setup = (hooks: Partial<RaftHooks> = {}) => {
 		send: (from, to, message) => sent.push({ from, to, message }),
 		log: () => {}
 	};
-	const node = new RaftNode('a', IDS.slice(1), {
-		committed: () => {},
-		elected: () => {},
-		...hooks
+	const node = new RaftNode({
+		id: 'a',
+		peers: IDS.slice(1),
+		hooks: {
+			committed: () => {},
+			elected: () => {},
+			...hooks
+		}
 	});
 	node.resetElectionTimer(ctx);
 	const reply = () => sent.at(-1)!.message;

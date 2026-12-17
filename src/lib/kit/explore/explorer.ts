@@ -15,16 +15,24 @@ type Walk<S extends string> = { type: 'walk'; to: S };
 /** The events an explorer is offered: a typed line (anything else is not its business). */
 export type Typed = { type: 'input'; line: string };
 
+export type ExplorerProps<S extends string, R = undefined> = {
+	def: PlaceDef<S, R>;
+	/** Told what each line it took did, once its walk (if any) is made. */
+	report: (response: Response<S, R>) => void;
+};
+
 export class Explorer<S extends string, R = undefined> implements Part {
 	readonly machine: Machine<S, Walk<S>>;
 	private visit: Visit<S> = freshVisit();
 	private own: R;
 
-	constructor(
-		readonly def: PlaceDef<S, R>,
-		/** Told what each line it took did, once its walk (if any) is made. */
-		private readonly report: (response: Response<S, R>) => void
-	) {
+	readonly def: PlaceDef<S, R>;
+	private readonly report: (response: Response<S, R>) => void;
+
+	constructor(props: ExplorerProps<S, R>) {
+		const { def, report } = props;
+		this.def = def;
+		this.report = report;
 		this.own = def.initial as R;
 		const states = Object.fromEntries(
 			def.spots.map((spot): [S, StateDef<S, Walk<S>>] => [

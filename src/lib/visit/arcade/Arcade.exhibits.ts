@@ -84,7 +84,7 @@ const karts = onPlinth(
 	'The kart loop',
 	({ scene, shaders }, v) => {
 		const track = new Track();
-		const row = new Karts(scene, shaders, WORLD_FRAME);
+		const row = new Karts({ scene, shaders, frame: WORLD_FRAME });
 		if (v.cluster === 'leader down') track.kill();
 		if (v.cluster === 'partitioned') track.partition();
 		row.setActive(true);
@@ -121,7 +121,7 @@ const confetti = onPlinth(
 	'confetti',
 	'Confetti',
 	({ scene, shaders }, v) => {
-		const shower = new Confetti(scene, shaders, -20);
+		const shower = new Confetti({ scene, shaders, floor: -20 });
 		shower.setActive(true);
 		let time = Infinity;
 		return {
@@ -149,7 +149,7 @@ const scoreboard = onPlinth(
 		const track = new Track();
 		if (v.cluster === 'leader down') track.kill();
 		if (v.cluster === 'partitioned') track.partition();
-		const board = new Scoreboard(scene, shaders, WORLD_FRAME);
+		const board = new Scoreboard({ scene, shaders, frame: WORLD_FRAME });
 		board.setActive(true);
 		return {
 			update: (dt) => {

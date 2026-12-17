@@ -56,7 +56,7 @@ describe('what the machines’ talk shows', () => {
 
 describe('the city, watched', () => {
 	it('shows traffic between the wards a request passes through, and none where it does not go', () => {
-		const city = new City(3);
+		const city = new City({ seed: 3 });
 		city.run(20_000);
 		const now = city.now;
 		expect(city.telemetry.rate('edge', 'service-row', now)).toBeGreaterThan(2);
@@ -69,7 +69,7 @@ describe('the city, watched', () => {
 	});
 
 	it('follows a request from the edge, through the services to the data and back', () => {
-		const city = new City(3);
+		const city = new City({ seed: 3 });
 		city.run(8_000);
 		const id = city.trace('count:cold')!;
 		city.run(3_000);
@@ -85,7 +85,7 @@ describe('the city, watched', () => {
 	});
 
 	it('knows when each machine was last heard, and that a dead one has gone quiet', () => {
-		const city = new City(3);
+		const city = new City({ seed: 3 });
 		city.run(10_000);
 		expect(city.sinceBeat('graph-a')).toBeLessThan(1.2);
 		city.world.kill('graph-a');
@@ -95,7 +95,7 @@ describe('the city, watched', () => {
 	});
 
 	it('shows the job a machine is running and how far along it is', () => {
-		const city = new City(6);
+		const city = new City({ seed: 6 });
 		let found: { machine: string; progress: number } | undefined;
 		for (let t = 0; t < 40_000 && !found; t += 100) {
 			city.run(100);

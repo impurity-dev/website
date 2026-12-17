@@ -17,16 +17,25 @@ export const PLATFORM = { cacheAsk: 450, ledgerAsk: 700 } as const;
 type Req = Extract<Message, { type: 'req' }>;
 type Job = { from: string; req: Req; tries: number; stage: 'cache' | 'ledger' };
 
+export type PlatformProps = {
+	self: string;
+	env: Env;
+};
+
 export class Platform implements Actor<Message> {
 	private readonly jobs = new Calls<Job>();
 	private readonly hints = new Map<number, string>();
 	private readonly router = new Router();
 	private n = 0;
 
-	constructor(
-		readonly self: string,
-		private readonly env: Env
-	) {}
+	readonly self: string;
+	private readonly env: Env;
+
+	constructor(props: PlatformProps) {
+		const { self, env } = props;
+		this.self = self;
+		this.env = env;
+	}
 
 	restart = () => {
 		this.jobs.clear();

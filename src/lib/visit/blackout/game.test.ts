@@ -5,7 +5,7 @@ import { evidenceFor, REWARDS } from '#lib/kit/rewards/rewards';
 import { capacity, FLOOD, WAVES } from './waves';
 
 const fighting = (wave = 0, held: Parameters<Blackout['enter']>[0] = []) => {
-	const game = new Blackout(WAVES.slice(wave));
+	const game = new Blackout({ waves: WAVES.slice(wave) });
 	game.enter(held);
 	game.proceed();
 	game.proceed();

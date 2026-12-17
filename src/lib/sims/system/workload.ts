@@ -16,6 +16,10 @@ const PROFILES = ['profile:u1', 'profile:u2', 'profile:u3'];
 const STATUSES = ['status:web', 'status:api', 'status:batch'];
 const ITEMS = ['book', 'pen', 'lamp', 'cable', 'mug'];
 
+export type WorkloadProps = {
+	random: Random;
+};
+
 export class Workload {
 	/** Requests a second, on average. */
 	rate = 20;
@@ -31,7 +35,12 @@ export class Workload {
 	private readonly seen = new Map<string, Vv>();
 	private readonly carts = new Map<string, string[]>();
 
-	constructor(private readonly random: Random) {}
+	private readonly random: Random;
+
+	constructor(props: WorkloadProps) {
+		const { random } = props;
+		this.random = random;
+	}
 
 	/** The requests arriving in `ms`: a steady average, never quite evenly spaced. */
 	arrivals = (ms: number): Request[] => {

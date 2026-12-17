@@ -24,6 +24,12 @@ type Ask = { t: 'lease'; name: string; who: string; at: number };
 type Entry = Ask | OrchEntry | MapEntry;
 export type Said = { ok: boolean; said: string };
 
+export type ControlProps = {
+	self: string;
+	members: readonly string[];
+	env: Env;
+};
+
 export class Control implements Actor<Message> {
 	readonly group: Group;
 	/** What the committed log says, rebuilt by replaying it. */
@@ -39,14 +45,22 @@ export class Control implements Actor<Message> {
 	private lastPlan = 0;
 	private readonly noted = new Set<string>();
 
-	constructor(
-		readonly self: string,
-		members: readonly string[],
-		private readonly env: Env
-	) {
-		this.orchestrator = new Orchestrator(env.safety);
-		this.group = new Group('control', self, members, env.safety, {
-			committed: (_i, entry) => this.apply(entry.id, entry.data as Entry | undefined)
+	readonly self: string;
+	private readonly env: Env;
+
+	constructor(props: ControlProps) {
+		const { self, members, env } = props;
+		this.self = self;
+		this.env = env;
+		this.orchestrator = new Orchestrator({ safety: env.safety });
+		this.group = new Group({
+			name: 'control',
+			self,
+			members,
+			safety: env.safety,
+			hooks: {
+				committed: (_i, entry) => this.apply(entry.id, entry.data as Entry | undefined)
+			}
 		});
 	}
 

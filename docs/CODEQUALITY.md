@@ -32,8 +32,8 @@ flowchart LR
 class Beams {
 	private readonly disposable = new DisposableManager();
 	private readonly beam: Beam;
-	constructor(scene: SceneContext) {
-		this.beam = new Beam({ scene });
+	constructor(props: BeamsProps) {
+		this.beam = new Beam({ scene: props.scene });
 		this.disposable.add(this.beam);
 	}
 	dispose = () => this.disposable.dispose();
@@ -65,8 +65,8 @@ export const createSynth = (context: AudioContext) => {
 export class Synth {
 	private readonly disposable = new DisposableManager();
 	private readonly level: GainNode;
-	constructor(private readonly context: AudioContext) {
-		this.level = context.createGain();
+	constructor(private readonly props: SynthProps) {
+		this.level = props.context.createGain();
 		this.disposable.addSubscriber(() => this.level.disconnect());
 	}
 	play = (note: number) => …;
@@ -77,3 +77,18 @@ export class Synth {
 - A function may still make and return an instance (`createAvatar` returns a `Traveller`, the
   places' `create…Realm` a `PlaceRealm`): that is a class, configured.
 - A read-only live view of data (getters only, `ArcadeFloor.progress`) is data.
+
+## A constructor takes one `props` (owner, 2026-12-17)
+
+- A class is built from nothing, or from one `props: <Class>Props` (the type named for the class,
+  exported beside it). `architecture.test.ts` fails any other constructor.
+- Everything the class reaches outside itself comes in through `props`: the browser's storage
+  (`core/storage.ts` `KeyValueStore`), media queries (`Settings`), fonts, the audio context, a random
+  source. Nothing inside a class reads `localStorage`, `document` or `window`; the root builds them
+  (`browserStorage('local')`) and a test hands in a `MemoryStore` or a fake.
+- Defaults live in one place: `DEFAULTS` and `withDefaults` (`core/props.ts`), or a destructure at
+  the top of the constructor. `?` stays only where absence means something (no `storage`: keep nothing).
+- What a class reads live from another thing (is the visitor a ghost?) is that thing, or a small
+  `readonly` view of it, in `props`: not a `() => boolean` the caller wraps around it.
+- A class made by a static `create` (it must load something first) has a public constructor that
+  takes the loaded parts in its props, so a test builds one without the load.

@@ -81,6 +81,8 @@ export type EyeFrame = {
 	host?: HostEye;
 };
 
+export type WatcherEyeProps = { scene: SceneContext; shaders: ShaderManager };
+
 /**
  * Draws the Watcher in whichever realm is showing. It hangs in front of the camera and
  * eases between moods; where a realm has its own eye, this only casts that eye's beam.
@@ -96,7 +98,8 @@ export class WatcherEye {
 	/** How far a drawn host eye has formed: all of it, unless it has been put away. */
 	private formed = 1;
 
-	constructor({ scene, shaders }: { scene: SceneContext; shaders: ShaderManager }) {
+	constructor(props: WatcherEyeProps) {
+		const { scene, shaders } = props;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = 'watcher';
 		this.mesh.pickable = false;

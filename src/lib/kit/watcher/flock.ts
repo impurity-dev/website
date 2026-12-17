@@ -66,6 +66,12 @@ export type FlockFrame = {
 	air?: Air;
 };
 
+export type DroneFlockProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	fleet?: Fleet;
+};
+
 /** The Watcher's drones: small Watchers (its face, one ring of fangs and the eye) with searchlights, loose in a voxel world. */
 export class DroneFlock {
 	private readonly disposable = new DisposableManager();
@@ -75,15 +81,8 @@ export class DroneFlock {
 	private readonly fleet: Fleet;
 	private close = 0;
 
-	constructor({
-		scene,
-		shaders,
-		fleet = sharedFleet
-	}: {
-		scene: SceneContext;
-		shaders: ShaderManager;
-		fleet?: Fleet;
-	}) {
+	constructor(props: DroneFlockProps) {
+		const { scene, shaders, fleet = sharedFleet } = props;
 		this.fleet = fleet;
 		const { engine } = scene.surface;
 		const vector = (name: string) => ({ name, type: 'vec3<f32>' as const });

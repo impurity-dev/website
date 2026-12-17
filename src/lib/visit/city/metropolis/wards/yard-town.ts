@@ -96,7 +96,7 @@ export const YARD_LOOK = YARD_FRAME.at([6, YARD.floor + 4.5, -41.5]);
 
 /** Every cube of Derived Yards, on its own grid. */
 export const yardBlocks = (): Block[] => {
-	const blocks = new Blocks([0, YARD.floor, 0]);
+	const blocks = new Blocks({ origin: [0, YARD.floor, 0] });
 	for (const b of YARD_BUILDINGS) building(blocks, b, { floor: YARD.floor, face: frontOf(b) });
 	brackets(blocks);
 	cranes(blocks);

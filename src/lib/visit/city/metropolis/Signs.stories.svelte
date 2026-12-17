@@ -34,7 +34,10 @@
 	const cache = podCentre(BUILDINGS.find((b) => b.service === 'cache')!);
 	/** Where the first partition's barge stands (stuck, it does not move on). */
 	const barge = moverAt(
-		new BargeFleet(bargeWays(STREETS.filter((s) => !isCauseway(s))), PARTITIONS).movers[0],
+		new BargeFleet({
+			ways: bargeWays(STREETS.filter((s) => !isCauseway(s))),
+			partitions: PARTITIONS
+		}).movers[0],
 		0
 	).at;
 </script>

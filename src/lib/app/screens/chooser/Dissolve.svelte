@@ -16,7 +16,7 @@
 		const dpr = window.devicePixelRatio || 1;
 		el.width = Math.round(window.innerWidth * dpr);
 		el.height = Math.round(window.innerHeight * dpr);
-		const painter = new DissolvePainter(plan);
+		const painter = new DissolvePainter({ plan });
 		const start = performance.now();
 		let frame = 0;
 		const draw = (ms: number) => {

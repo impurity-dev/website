@@ -64,6 +64,11 @@ export type Offered = { type: 'input'; line: string; via?: 'tab' | 'history' };
 type Lessoned = LessonId | 'done';
 type Check = { type: 'check' };
 
+export type ArcadeFloorProps = {
+	report: (response: Response<Spot, Floor>) => void;
+	teach: (taught: Taught) => void;
+};
+
 export class ArcadeFloor implements Part {
 	readonly room: Explorer<Spot, Floor>;
 	readonly lessons: Machine<Lessoned, Check>;
@@ -97,17 +102,21 @@ export class ArcadeFloor implements Part {
 	/** Whether the visitor has been told that `hint` is there. */
 	private introduced = false;
 
-	constructor(
-		report: (response: Response<Spot, Floor>) => void,
-		private readonly teach: (taught: Taught) => void
-	) {
-		this.room = new Explorer(ARCADE, (r) => {
-			this.answered = r;
-			report(r);
+	private readonly teach: (taught: Taught) => void;
+
+	constructor(props: ArcadeFloorProps) {
+		const { report, teach } = props;
+		this.teach = teach;
+		this.room = new Explorer({
+			def: ARCADE,
+			report: (r) => {
+				this.answered = r;
+				report(r);
+			}
 		});
 		const progress = this.progress();
 		this.puzzles = Object.fromEntries(
-			LESSONS.map((lesson) => [lesson.id, new Puzzle(lesson, progress)])
+			LESSONS.map((lesson) => [lesson.id, new Puzzle({ spec: lesson, world: progress })])
 		) as Record<LessonId, Puzzle<Progress>>;
 		for (const lesson of LESSONS)
 			this.puzzles[lesson.id].onStep(() => {

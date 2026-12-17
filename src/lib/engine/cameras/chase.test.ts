@@ -3,7 +3,7 @@ import { BLEND_RATE, limitedTurn, MAX_TURN, Ramp, Spring, TURN_ACCEL } from './c
 
 describe("the chase's camera", () => {
 	it('a spring comes to its target without overshooting or jumping', () => {
-		const spring = new Spring(0, 0.3);
+		const spring = new Spring({ settle: 0.3 });
 		let last = 0;
 		let most = 0;
 		for (let t = 0; t < 2; t += 1 / 60) {
@@ -17,7 +17,7 @@ describe("the chase's camera", () => {
 	});
 
 	it('a spring keeps its speed through a change of target', () => {
-		const spring = new Spring(0, 0.3);
+		const spring = new Spring({ settle: 0.3 });
 		for (let i = 0; i < 10; i++) spring.step(1, 1 / 60);
 		const before = spring.value;
 		const after = spring.step(-1, 1 / 60);
@@ -25,7 +25,7 @@ describe("the chase's camera", () => {
 	});
 
 	it('a ramp never changes a weight faster than its rate', () => {
-		const ramp = new Ramp(0);
+		const ramp = new Ramp();
 		const a = ramp.step(1, 1 / 60);
 		expect(a).toBeCloseTo(BLEND_RATE / 60);
 		let seconds = 0;

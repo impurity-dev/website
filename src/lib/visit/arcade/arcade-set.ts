@@ -177,7 +177,7 @@ export class ArcadeSet {
 			accent: NEON,
 			calm: NEON
 		});
-		const calm = new Turn([0, 0, 0]);
+		const calm = new Turn({ origin: [0, 0, 0] });
 		calm.set('calm');
 		this.skin.setTurn(calm);
 		// under a roof: no fog on it, no mist, no banks
@@ -186,11 +186,16 @@ export class ArcadeSet {
 		this.moving.setTurn(calm);
 		this.people.skin.setTurn(calm);
 		this.screens = new CabinetScreens({ scene, shaders, frame });
-		this.confetti = new Confetti(scene, shaders, frame.at([0, -HALL.pit, 0])[1]);
-		this.board = new Scoreboard(scene, shaders, frame);
-		this.karts = new Karts(scene, shaders, frame, (lap) => {
-			this.cannons();
-			onLap?.(lap);
+		this.confetti = new Confetti({ scene, shaders, floor: frame.at([0, -HALL.pit, 0])[1] });
+		this.board = new Scoreboard({ scene, shaders, frame });
+		this.karts = new Karts({
+			scene,
+			shaders,
+			frame,
+			onLap: (lap) => {
+				this.cannons();
+				onLap?.(lap);
+			}
 		});
 		this.disposable.add(this.confetti);
 		this.disposable.add(this.board);

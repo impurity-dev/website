@@ -31,7 +31,7 @@ const constant = (name: string, source = chunk) =>
 	Number(new RegExp(`const ${name} = (-?[\\d.]+);`).exec(source)?.[1]);
 
 const made = (index = 0) => {
-	const blocks = new Blocks([0, FLOOR, 0]);
+	const blocks = new Blocks({ origin: [0, FLOOR, 0] });
 	mouthBlocks(blocks, index);
 	return blocks.out;
 };

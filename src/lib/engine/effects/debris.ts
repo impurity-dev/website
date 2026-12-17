@@ -68,16 +68,25 @@ export const chunkMatrices = (chunks: readonly Chunk[], capacity: number): Float
 	return out;
 };
 
+export type FallDebrisProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	/** How many chunks it can draw at once. */
+	capacity: number;
+};
+
 export class FallDebris {
 	private readonly disposable = new DisposableManager();
 	private readonly mesh: Mesh;
 	private readonly material: ShaderMaterial;
 
-	constructor(
-		private readonly scene: SceneContext,
-		shaders: ShaderManager,
-		private readonly capacity: number
-	) {
+	private readonly scene: SceneContext;
+	private readonly capacity: number;
+
+	constructor(props: FallDebrisProps) {
+		const { scene, shaders, capacity } = props;
+		this.scene = scene;
+		this.capacity = capacity;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = 'fall-debris';
 		this.mesh.pickable = false;

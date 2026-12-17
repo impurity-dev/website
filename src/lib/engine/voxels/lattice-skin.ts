@@ -34,6 +34,29 @@ const NO_FRONT = -1e6;
 /** The portal colours a skin can carry: `tint0..tint4`, each a colour and how reached for it is. */
 export const TINTS = 5;
 
+export type LatticeSkinProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	voxelManager: VoxelManager;
+	cells: readonly Cell[] | { matrices: Float32Array; count: number };
+	accent: Rgb;
+	name?: string;
+	/** How far the far end of a structure drifts, in world units. */
+	sway?: number;
+	/** 0..1: how completely the far end gives itself to the fog. */
+	lost?: number;
+	/** The height at which a structure is wholly given to the fog. */
+	ceiling?: number;
+	/** Which shader dresses the cells. */
+	shader?: 'lattice' | 'pods' | 'place' | 'town';
+	/** How many things with a state of their own (a vec4 each, read by the shader as `podState`). */
+	states?: number;
+	/** The most cells `setCells` may put in, for a skin whose cells change. */
+	room?: number;
+	/** Its light while the world is still calm (clean cyan unless said). */
+	calm?: Rgb;
+};
+
 /**
  * Every cell that wears one skin, drawn as a single thin-instanced mesh: however many
  * spires and tendrils there are, they are one draw call. The shader moves them (see
@@ -53,42 +76,22 @@ export class LatticeSkin {
 	private lampBuffer: StorageBuffer | undefined;
 	private readonly lampData = packLamps([]);
 
-	constructor({
-		scene,
-		shaders,
-		voxelManager,
-		cells,
-		accent,
-		name = 'lattice',
-		sway = 14,
-		lost = 1,
-		ceiling = 290,
-		shader = 'lattice',
-		states = 0,
-		room = 0,
-		calm
-	}: {
-		scene: SceneContext;
-		shaders: ShaderManager;
-		voxelManager: VoxelManager;
-		cells: readonly Cell[] | { matrices: Float32Array; count: number };
-		accent: Rgb;
-		name?: string;
-		/** How far the far end of a structure drifts, in world units. */
-		sway?: number;
-		/** 0..1: how completely the far end gives itself to the fog. */
-		lost?: number;
-		/** The height at which a structure is wholly given to the fog. */
-		ceiling?: number;
-		/** Which shader dresses the cells. */
-		shader?: 'lattice' | 'pods' | 'place' | 'town';
-		/** How many things with a state of their own (a vec4 each, read by the shader as `podState`). */
-		states?: number;
-		/** The most cells `setCells` may put in, for a skin whose cells change. */
-		room?: number;
-		/** Its light while the world is still calm (clean cyan unless said). */
-		calm?: Rgb;
-	}) {
+	constructor(props: LatticeSkinProps) {
+		const {
+			scene,
+			shaders,
+			voxelManager,
+			cells,
+			accent,
+			name = 'lattice',
+			sway = 14,
+			lost = 1,
+			ceiling = 290,
+			shader = 'lattice',
+			states = 0,
+			room = 0,
+			calm
+		} = props;
 		this.mesh = voxelManager.getVoxel(name);
 		this.material = createShaderMaterial({
 			name,

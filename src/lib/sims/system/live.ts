@@ -20,23 +20,28 @@ export type Health = 'ok' | 'slow' | 'down' | 'cordoned' | 'unheard';
 
 export type Fault = { ok: true; said: string } | { ok: false; error: string };
 
+export type LiveProps = {
+	seed?: number;
+};
+
 export class Live {
 	private engine: City | undefined;
 	private watched: Vitals | undefined;
 	private readonly seed: number;
 
-	constructor(seed = Math.floor(Math.random() * 1e6)) {
+	constructor(props: LiveProps = {}) {
+		const { seed = Math.floor(Math.random() * 1e6) } = props;
 		this.seed = seed;
 	}
 
 	/** Built when first wanted, so a page that never shows the city never pays for it. */
 	get city(): City {
-		return (this.engine ??= new City(this.seed));
+		return (this.engine ??= new City({ seed: this.seed }));
 	}
 
 	/** What the city shows of itself beyond its machines: hot keys, partitions, terms. */
 	get vitals(): Vitals {
-		return (this.watched ??= new Vitals(this.city));
+		return (this.watched ??= new Vitals({ city: this.city }));
 	}
 
 	get started() {

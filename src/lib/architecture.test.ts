@@ -378,3 +378,43 @@ describe('the words for states', () => {
 		expect(stray).toEqual([]);
 	});
 });
+
+describe('constructors', () => {
+	/** The text between the parentheses opened at `open`. */
+	const paramsAt = (source: string, open: number) => {
+		let depth = 0;
+		for (let i = open; i < source.length; i++) {
+			if (source[i] === '(') depth++;
+			else if (source[i] === ')' && --depth === 0) return source.slice(open + 1, i);
+		}
+		return source.slice(open + 1);
+	};
+
+	/** Each constructor that is neither empty nor `props: <Class>Props`, as `file: Class(params)`. */
+	const strays = () =>
+		FILES.filter((file) => file.endsWith('.ts')).flatMap((file) => {
+			const source = readFileSync(join(SRC, file), 'utf8');
+			const classes = [...source.matchAll(/\bclass\s+(\w+)/g)];
+			return [
+				...source.matchAll(/^[ \t]*(?:(?:private|protected|public)\s+)?constructor\s*\(/gm)
+			].flatMap((found) => {
+				const params = paramsAt(source, found.index + found[0].length - 1)
+					.replace(/\/\/.*$/gm, '')
+					.replace(/\/\*[\s\S]*?\*\//g, '')
+					.trim()
+					.replace(/,$/, '');
+				const owner = classes.filter((c) => c.index < found.index).at(-1)?.[1] ?? '?';
+				const ok =
+					params === '' ||
+					new RegExp(
+						`^(?:private\\s+)?(?:readonly\\s+)?props\\s*:\\s*${owner}Props(?:<[^>]*>)?(?:\\s*=\\s*\\{\\})?$`
+					).test(params);
+				return ok ? [] : [`${file}: ${owner}(${params.replace(/\s+/g, ' ').slice(0, 60)})`];
+			});
+		});
+
+	// owner, 2026-12-17: one input, one type named for the class, so a test can build any class
+	it('take nothing, or one `props: <Class>Props`', () => {
+		expect(strays()).toEqual([]);
+	});
+});

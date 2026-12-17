@@ -156,7 +156,7 @@ const yard = (blocks: Blocks) => {
 
 /** Every cube of the quay, on its own grid. */
 export const quayBlocks = (): Block[] => {
-	const blocks = new Blocks([0, QUAY.floor, 0]);
+	const blocks = new Blocks({ origin: [0, QUAY.floor, 0] });
 	for (const b of ROWS) building(blocks, b, { floor: QUAY.floor, face: faceOf(b.side) });
 	// the lamps: one before every other building's front
 	ROWS.forEach((b, i) => {

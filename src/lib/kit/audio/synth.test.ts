@@ -87,7 +87,7 @@ const GROOVE: readonly GrooveEvent[] = [
 describe('the synth', () => {
 	it('builds its sound and plays everything it is asked for, then lets it all go', () => {
 		const { context, calls } = fakeContext();
-		const synth = new Synth(context, context.destination, () => 0.5);
+		const synth = new Synth({ context, destination: context.destination, random: () => 0.5 });
 		for (const effect of EFFECTS) synth.play(effect, 1);
 		for (const arrangement of ARRANGEMENTS) synth.setArrangement(arrangement, 1);
 		for (const event of GROOVE) synth.grooveStep(event, 1);

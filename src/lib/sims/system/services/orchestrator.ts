@@ -62,6 +62,10 @@ export type Proposal = { id: string; data: OrchEntry };
 
 const serviceOf = new Map(MACHINES.map((m) => [m.id, m.service]));
 
+export type OrchestratorProps = {
+	safety: Safety;
+};
+
 export class Orchestrator {
 	readonly nodes = new Map<MachineId, NodeState>();
 	readonly jobs = new Map<string, JobState>();
@@ -74,8 +78,12 @@ export class Orchestrator {
 	/** The apps and where their instances run. */
 	readonly fleet: Fleet;
 
-	constructor(private readonly safety: Safety) {
-		this.fleet = new Fleet(safety);
+	private readonly safety: Safety;
+
+	constructor(props: OrchestratorProps) {
+		const { safety } = props;
+		this.safety = safety;
+		this.fleet = new Fleet({ safety });
 		this.reset();
 	}
 

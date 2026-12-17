@@ -15,13 +15,13 @@ import { RESUME } from '#lib/content/resume';
 const floor = () => {
 	const taught: Taught[] = [];
 	const said: string[] = [];
-	const f = new ArcadeFloor(
-		(r) => said.push(...r.lines, ...(r.error ? [r.error] : [])),
-		(t) => {
+	const f = new ArcadeFloor({
+		report: (r) => said.push(...r.lines, ...(r.error ? [r.error] : [])),
+		teach: (t) => {
 			taught.push(t);
 			if (t.type === 'said') said.push(...t.lines, ...(t.error ? [t.error] : []));
 		}
-	);
+	});
 	f.start();
 	const type = (line: string, via?: 'tab' | 'history') => f.offer({ type: 'input', line, via });
 	const spoken = () =>

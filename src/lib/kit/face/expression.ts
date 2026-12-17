@@ -49,13 +49,18 @@ export const LOOKS: Record<Emotion, Look> = {
 
 type Feel = { type: 'feel'; emotion: Emotion };
 
+export type ExpressionProps = {
+	initial?: Emotion;
+};
+
 /** A face's emotion: any emotion can follow any other. */
 export class Expression {
 	readonly machine: Machine<Emotion, Feel>;
 	private readonly store = writable<Emotion>('calm');
 	readonly subscribe = this.store.subscribe;
 
-	constructor(initial: Emotion = 'calm') {
+	constructor(props: ExpressionProps = {}) {
+		const { initial = 'calm' } = props;
 		const states = {} as Record<Emotion, StateDef<Emotion, Feel>>;
 		for (const emotion of EMOTIONS) {
 			states[emotion] = {

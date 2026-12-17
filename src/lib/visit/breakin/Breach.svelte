@@ -38,7 +38,7 @@
 	}: Props = $props();
 
 	// where it begins is fixed once it has: another jump makes it anew
-	const way = new Intrusion(untrack(() => at));
+	const way = new Intrusion({ at: untrack(() => at) });
 	$effect(() => onstage?.(now.stage));
 	let lines = $state<Line[]>([]);
 	let now = $state(way.snapshot());

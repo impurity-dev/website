@@ -90,6 +90,8 @@ const active = new Set<Machine<string, never>>();
 /** The machines running now. */
 export const runningMachines = (): readonly Machine<string, never>[] => [...active];
 
+export type MachineProps<S extends string, E extends MachineEvent = never> = MachineSpec<S, E>;
+
 export class Machine<S extends string, E extends MachineEvent = never> implements Part {
 	readonly id: string;
 	private readonly initial: S;
@@ -100,7 +102,8 @@ export class Machine<S extends string, E extends MachineEvent = never> implement
 	private busy = false;
 	private queue: (() => void)[] = [];
 
-	constructor({ id, initial, states }: MachineSpec<S, E>) {
+	constructor(props: MachineProps<S, E>) {
+		const { id, initial, states } = props;
 		this.id = id;
 		this.initial = initial;
 		this.states = states;

@@ -5,7 +5,7 @@ import { LabSession } from '#lib/sims/viz';
 import { integration } from '#lib/test/integration';
 
 const setup = () => {
-	const session = new LabSession(7);
+	const session = new LabSession({ seed: 7 });
 	const terminal: Terminal = { print: vi.fn(), error: vi.fn(), input: vi.fn(), clear: vi.fn() };
 	const reveal = vi.fn();
 	const commands = createSimCommands(terminal, session, reveal);

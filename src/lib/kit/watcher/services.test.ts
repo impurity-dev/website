@@ -9,7 +9,7 @@ describe('services', () => {
 	});
 
 	it('marks what is down, one bit each, until it restarts', () => {
-		const outages = new Outages(5, 10);
+		const outages = new Outages({ count: 5, seconds: 10 });
 		outages.kill(0);
 		outages.kill(3);
 		expect(outages.mask).toBe(0b01001);

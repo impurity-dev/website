@@ -13,6 +13,12 @@ import type { Actor, Context } from '#lib/sims/system/cluster';
 
 const PAGE = 24;
 
+export type EventLogProps = {
+	self: string;
+	members: readonly string[];
+	env: Env;
+};
+
 export class EventLog implements Actor<Message> {
 	readonly group: Group;
 	/** Each partition, rebuilt from the committed log. */
@@ -20,13 +26,22 @@ export class EventLog implements Actor<Message> {
 	private readonly pending = new Map<string, string>();
 	private ctx: Context<Message> | undefined;
 
-	constructor(
-		readonly self: string,
-		members: readonly string[],
-		private readonly env: Env
-	) {
-		this.group = new Group('log', self, members, env.safety, {
-			committed: (_i, entry) => this.commit(entry.id, entry.data as LedgerEvent | undefined)
+	readonly self: string;
+	private readonly env: Env;
+
+	constructor(props: EventLogProps) {
+		const { self, members, env } = props;
+		this.self = self;
+		this.env = env;
+		this.group = new Group({
+			name: 'log',
+			self,
+			members,
+			safety: env.safety,
+			hooks: {
+				committed: (_i, entry) =>
+					this.commit(entry.id, entry.data as LedgerEvent | undefined)
+			}
 		});
 	}
 

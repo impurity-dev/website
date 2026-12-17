@@ -153,6 +153,14 @@ export const driversAt = (snap: Snapshot): Person[] =>
 		};
 	});
 
+export type KartsProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	frame: Frame;
+	/** Told as a kart makes a lap, and where the line is (in the world). */
+	onLap?: (lap: { kart: number }) => void;
+};
+
 export class Karts {
 	private readonly disposable = new DisposableManager();
 	private readonly karts: { mesh: Mesh; material: ShaderMaterial }[];
@@ -161,13 +169,13 @@ export class Karts {
 	/** Each kart's lap as last shown: a new one is a lap made. */
 	private readonly laps: (number | undefined)[] = TINTS.map(() => undefined);
 
-	constructor(
-		scene: SceneContext,
-		shaders: ShaderManager,
-		private readonly frame: Frame,
-		/** Told as a kart makes a lap, and where the line is (in the world). */
-		private readonly onLap: (lap: { kart: number }) => void = () => {}
-	) {
+	private readonly frame: Frame;
+	private readonly onLap: (lap: { kart: number }) => void;
+
+	constructor(props: KartsProps) {
+		const { scene, shaders, frame, onLap = () => {} } = props;
+		this.frame = frame;
+		this.onLap = onLap;
 		this.karts = TINTS.map((tint, i) => {
 			const mesh = createBox(scene.surface.engine, { size: 1 });
 			mesh.name = `kart-${i}`;

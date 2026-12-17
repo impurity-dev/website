@@ -51,7 +51,7 @@ export * from '#lib/visit/street/fx/breach';
 /** The whole street as cubes on its own grid (see `STREET_FRAME`). */
 export const streetBlocks = (): Block[] => {
 	// the grid stands on the floor, so every row of cubes does too
-	const blocks = new Blocks([0, FLOOR, 0]);
+	const blocks = new Blocks({ origin: [0, FLOOR, 0] });
 	// the line runs through the buildings in tunnels: nothing of theirs in its bore
 	// and the ways to the quarter behind the left-hand row through their ground floors
 	// and nothing of their dressing in the room a walker needs, anywhere a way runs
@@ -99,11 +99,11 @@ export const streetBlocks = (): Block[] => {
 	// last, so whatever stands in the road keeps its place
 	road(blocks);
 	// what comes up out of the holes passes through the road, on a grid of its own
-	const below = new Blocks([0, FLOOR, 0]);
+	const below = new Blocks({ origin: [0, FLOOR, 0] });
 	grasping(below);
 	// the mouths break out through whatever stands there, each on a grid of its own
 	const maws = MOUTHS.flatMap((_, i) => {
-		const maw = new Blocks([0, FLOOR, 0]);
+		const maw = new Blocks({ origin: [0, FLOOR, 0] });
 		mouthBlocks(maw, i);
 		return maw.out;
 	});

@@ -26,13 +26,24 @@ export const STANDOFF = 16;
 /** The seed that tells the shader which door a cell belongs to (it reads `floor(seed * 5)`). */
 export const seedOfDoor = (section: string) => (DOORS.indexOf(section) + 0.5) / DOORS.length;
 
+export type BuilderProps = {
+	cells: Cells;
+	centre: Vec3Tuple;
+	seed: number;
+};
+
 /** Lays a door's cells on its own plane: points, rings, lines and blocks. */
 class Builder {
-	constructor(
-		private readonly cells: Cells,
-		private readonly centre: Vec3Tuple,
-		private readonly seed: number
-	) {}
+	private readonly cells: Cells;
+	private readonly centre: Vec3Tuple;
+	private readonly seed: number;
+
+	constructor(props: BuilderProps) {
+		const { cells, centre, seed } = props;
+		this.cells = cells;
+		this.centre = centre;
+		this.seed = seed;
+	}
 
 	/** A point on the door's own plane: `u` across (north-south), `v` up. */
 	at = (u: number, v: number, along: number, kind: number = Kind.Portal, depth = 0) => {
@@ -143,7 +154,7 @@ export const doorMouth = (section: string): Vec3Tuple => {
 export const doorCells = (section: string): Cell[] => {
 	const centre = doorMouth(section);
 	const cells = new Cells();
-	SHAPES[section](new Builder(cells, centre, seedOfDoor(section)), centre);
+	SHAPES[section](new Builder({ cells, centre, seed: seedOfDoor(section) }), centre);
 	return cells.out;
 };
 

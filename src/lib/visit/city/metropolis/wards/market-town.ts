@@ -109,7 +109,7 @@ export const MARKET_STAND = MARKET_FRAME.at([MARKET.row.front - 10 - STAND_BACK,
 
 /** Every cube of Cache Market, on its own grid. */
 export const marketBlocks = (): Block[] => {
-	const blocks = new Blocks([0, MARKET.floor, 0]);
+	const blocks = new Blocks({ origin: [0, MARKET.floor, 0] });
 	for (const b of MARKET_BUILDINGS)
 		building(blocks, b, { floor: MARKET.floor, face: frontOf(b) });
 	brackets(blocks);

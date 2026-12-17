@@ -37,13 +37,13 @@ describe('the arcade in its building', () => {
 	});
 
 	it('is walked into through the doorway', () => {
-		const feet = new Traveller(
-			groundOf(ARCADE_GROUND, {
+		const feet = new Traveller({
+			ground: groundOf(ARCADE_GROUND, {
 				id: 'test-feet',
 				start: OUTSIDE,
 				speeds: { walk: 11, run: 22, ride: 11 }
 			})
-		);
+		});
 		const [ox, , oz] = arcadeFrame.at([0, 0, 0]);
 		feet.go('door');
 		for (let t = 0; t < 20 && feet.node !== 'door'; t += 1 / 60) {

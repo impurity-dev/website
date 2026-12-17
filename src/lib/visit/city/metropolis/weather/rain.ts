@@ -85,6 +85,12 @@ export const buildRainStreaks = (
 	return { matrices, count };
 };
 
+export type RainManagerProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	options?: RainOptions;
+};
+
 export class RainManager {
 	private readonly disposable = new DisposableManager();
 	private readonly mesh: Mesh;
@@ -92,15 +98,8 @@ export class RainManager {
 	private readonly total: number;
 	private time = 0;
 
-	constructor({
-		scene,
-		shaders,
-		options = RAIN
-	}: {
-		scene: SceneContext;
-		shaders: ShaderManager;
-		options?: RainOptions;
-	}) {
+	constructor(props: RainManagerProps) {
+		const { scene, shaders, options = RAIN } = props;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = 'rain';
 		this.mesh.pickable = false;

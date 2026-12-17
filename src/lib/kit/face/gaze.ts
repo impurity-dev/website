@@ -16,6 +16,10 @@ export type Gaze = {
 
 const BLINK_SECONDS = 0.14;
 
+export type FaceLifeProps = {
+	seed?: number;
+};
+
 export class FaceLife {
 	private readonly random: () => number;
 	private untilBlink: number;
@@ -26,7 +30,8 @@ export class FaceLife {
 	private spoke = 0;
 	private jaw = 0;
 
-	constructor(seed = 1) {
+	constructor(props: FaceLifeProps = {}) {
+		const { seed = 1 } = props;
 		this.random = rng(seed);
 		this.untilBlink = 1.5 + this.random() * 3;
 	}

@@ -11,7 +11,7 @@ const brokenOf = (city: City) => [...city.env.safety.broken].map(([k, v]) => `${
 
 describe('node agents and the node lifecycle controller', () => {
 	integration('keep every machine Ready in a healthy city, and raise no alert', () => {
-		const city = new City(3);
+		const city = new City({ seed: 3 });
 		city.run(60_000);
 		expect([...view(city).nodes].filter(([, n]) => !n.ready || n.cordoned)).toEqual([]);
 		expect(city.alerts).toEqual([]);
@@ -19,7 +19,7 @@ describe('node agents and the node lifecycle controller', () => {
 	});
 
 	it('mark a silent machine NotReady after the grace, and Ready when it speaks again', () => {
-		const city = new City(3);
+		const city = new City({ seed: 3 });
 		city.run(20_000);
 		city.world.kill('graph-b');
 		city.run(ORCH.grace - 2000);
@@ -36,7 +36,7 @@ describe('node agents and the node lifecycle controller', () => {
 	});
 
 	it('hold judgement when the leader is the one cut off: it marks no one NotReady in a storm', () => {
-		const city = new City(4);
+		const city = new City({ seed: 4 });
 		city.run(20_000);
 		const leader = city.controlLeader()!;
 		city.world.isolate(
@@ -54,7 +54,7 @@ const zoneOfMachine = (id: string) => id.slice(-1) as 'a' | 'b' | 'c';
 
 describe('the scheduler and the job controller', () => {
 	integration('make a job every period, place each on a worker, and see each done once', () => {
-		const city = new City(3);
+		const city = new City({ seed: 3 });
 		city.run(85_000);
 		const jobs = [...view(city).jobs.values()];
 		expect(jobs.length).toBeGreaterThanOrEqual(3);
@@ -68,7 +68,7 @@ describe('the scheduler and the job controller', () => {
 	});
 
 	it('place a job again, under a new epoch, when its machine is lost, and finish it', () => {
-		const city = new City(6);
+		const city = new City({ seed: 6 });
 		let job = '';
 		while (!job) {
 			city.run(100);
@@ -85,7 +85,7 @@ describe('the scheduler and the job controller', () => {
 	});
 
 	it('fence a machine that was cut off and finishes a job that has been placed elsewhere', () => {
-		const city = new City(6);
+		const city = new City({ seed: 6 });
 		let job = '';
 		while (!job) {
 			city.run(100);
@@ -123,7 +123,7 @@ describe('the scheduler and the job controller', () => {
 	});
 
 	it('never place a job on a machine that is not Ready', () => {
-		const city = new City(6);
+		const city = new City({ seed: 6 });
 		city.run(25_000);
 		city.world.kill('batch-c');
 		city.run(25_000);
@@ -134,7 +134,7 @@ describe('the scheduler and the job controller', () => {
 	});
 
 	it('wait to hear from the fleet after taking over, so a dead machine is not given a job', () => {
-		const city = new City(6);
+		const city = new City({ seed: 6 });
 		city.run(39_500);
 		city.world.kill('batch-c');
 		city.world.kill(city.controlLeader()!.self);
@@ -148,7 +148,7 @@ describe('the scheduler and the job controller', () => {
 	});
 
 	it('go on after the control plane loses its leader, placing nothing twice', () => {
-		const city = new City(7);
+		const city = new City({ seed: 7 });
 		city.run(30_000);
 		const leader = city.controlLeader()!;
 		city.world.kill(leader.self);
@@ -166,7 +166,7 @@ describe('the scheduler and the job controller', () => {
 
 describe('cordoning', () => {
 	it('takes a stateless machine out of service with almost nothing failing, and puts it back', () => {
-		const city = new City(3);
+		const city = new City({ seed: 3 });
 		city.run(15_000);
 		expect(city.cordon('platform-a')).toMatchObject({ ok: true });
 		city.run(5000);
@@ -182,7 +182,7 @@ describe('cordoning', () => {
 	});
 
 	it('makes a cordoned machine turn work away, so its callers try elsewhere', () => {
-		const city = new City(3);
+		const city = new City({ seed: 3 });
 		city.run(15_000);
 		city.cordon('platform-a');
 		city.run(4000);
@@ -206,7 +206,7 @@ describe('cordoning', () => {
 	});
 
 	it('is refused for a machine that holds state, and for the last instance serving', () => {
-		const city = new City(3);
+		const city = new City({ seed: 3 });
 		city.run(15_000);
 		expect(city.cordon('ledger-0a')).toMatchObject({ ok: false });
 		expect(city.cordon('control-a')).toMatchObject({ ok: false });
@@ -219,7 +219,7 @@ describe('cordoning', () => {
 	});
 
 	it('keeps clients away from a cordoned edge machine', () => {
-		const city = new City(3);
+		const city = new City({ seed: 3 });
 		city.run(15_000);
 		city.cordon('ingress-a');
 		city.run(3000);
@@ -234,7 +234,7 @@ describeIntegration('the orchestrator under random faults', () => {
 		'never breaks a promise, and never places a job on a machine it knows is not ready',
 		() => {
 			for (let seed = 1; seed <= 6; seed++) {
-				const city = new City(seed * 17);
+				const city = new City({ seed: seed * 17 });
 				city.workload.rate = 8;
 				let r = seed * 101;
 				const next = () => (r = (r * 48271) % 2147483647) / 2147483647;

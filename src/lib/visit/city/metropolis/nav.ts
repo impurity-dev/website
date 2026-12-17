@@ -558,7 +558,7 @@ export const allLegs = (): Leg[] => LINKS().flatMap((l) => l.legs);
 
 let meshed: Mesh | undefined;
 /** The waypoint mesh of the city's ways (`mesh.ts`), made once from `LINKS()`. */
-export const mesh = (): Mesh => (meshed ??= new Mesh(LINKS()));
+export const mesh = (): Mesh => (meshed ??= new Mesh({ links: LINKS() }));
 
 /** The landmarks a route passes through, first to last, or nothing if there is no way. */
 export const hops = (from: string, to: string): string[] | undefined => mesh().itinerary(from, to);

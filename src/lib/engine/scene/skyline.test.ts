@@ -3,7 +3,7 @@ import { Skyline } from './skyline';
 
 describe('the skyline', () => {
 	it('is the top of the highest thing on each patch, and nothing where nothing stands', () => {
-		const sky = new Skyline(4);
+		const sky = new Skyline({ patch: 4 });
 		sky.addCubes(
 			[
 				[1, 10, 1],
@@ -20,7 +20,7 @@ describe('the skyline', () => {
 	});
 
 	it('reads cubes packed for drawing: where each is, and its size', () => {
-		const sky = new Skyline(4);
+		const sky = new Skyline({ patch: 4 });
 		const matrices = new Float32Array(32);
 		// a cube of side 3 at (10, 4, -6), turned, and one of side 1 at (50, 1, 50)
 		matrices.set([0, 0, -3, 0, 0, 3, 0, 0, 3, 0, 0, 0, 10, 4, -6, 1], 0);

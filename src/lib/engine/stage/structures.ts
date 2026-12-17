@@ -85,7 +85,7 @@ export const blocksExhibit = (
 			sway: Number(v.sway ?? 0)
 		});
 		const pose = frameOf(blocks.map((b) => frame.at(b.at)));
-		return new Plinth(scene, [skin], false, () => pose);
+		return new Plinth({ scene, pieces: [skin], floor: false, rig: () => pose });
 	}
 });
 
@@ -122,7 +122,7 @@ export const voxelsExhibit = (
 		skin.setGroup(0, 0, true);
 		const grown = Number(v.scale ?? scale ?? PLACE_SCALE);
 		const pose = frameOf(voxels.map((v) => v.p.map((c) => c * grown) as Vec3Tuple));
-		return new Plinth(scene, [skin], false, () => pose);
+		return new Plinth({ scene, pieces: [skin], floor: false, rig: () => pose });
 	}
 });
 
@@ -163,6 +163,6 @@ export const cellsExhibit = (
 			shader: (v.shader ?? skin.shader ?? 'lattice') as 'lattice' | 'pods'
 		});
 		const pose = frameOf(cells.map((c) => c.at));
-		return new Plinth(scene, [lattice], false, () => pose);
+		return new Plinth({ scene, pieces: [lattice], floor: false, rig: () => pose });
 	}
 });

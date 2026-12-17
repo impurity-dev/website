@@ -21,16 +21,29 @@ type Kind<K extends GrooveEvent['kind']> = Extract<GrooveEvent, { kind: K }>;
 
 const detuned = (hz: number, cents: number) => hz * 2 ** (cents / 1200);
 
+export type BandProps = {
+	context: BaseAudioContext;
+	mixer: Mixer;
+	noise: AudioBuffer;
+	random: () => number;
+};
+
 export class Band {
 	/** Seconds a sixteenth lasts, at the pace of what is playing. */
 	private step = STEP;
 
-	constructor(
-		private readonly context: BaseAudioContext,
-		private readonly mixer: Mixer,
-		private readonly noise: AudioBuffer,
-		private readonly random: () => number
-	) {}
+	private readonly context: BaseAudioContext;
+	private readonly mixer: Mixer;
+	private readonly noise: AudioBuffer;
+	private readonly random: () => number;
+
+	constructor(props: BandProps) {
+		const { context, mixer, noise, random } = props;
+		this.context = context;
+		this.mixer = mixer;
+		this.noise = noise;
+		this.random = random;
+	}
 
 	play = (event: GrooveEvent, at: number, step = STEP) => {
 		this.step = step;

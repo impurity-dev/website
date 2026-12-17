@@ -11,7 +11,7 @@ export const DOWN_SECONDS = 25;
 
 export class Fleet extends Outages {
 	constructor() {
-		super(DRONE_COUNT, DOWN_SECONDS);
+		super({ count: DRONE_COUNT, seconds: DOWN_SECONDS });
 	}
 }
 

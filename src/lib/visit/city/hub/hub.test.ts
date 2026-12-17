@@ -7,7 +7,7 @@ import { WALKABLE } from '#lib/visit/city/metropolis/nav';
 import { RESUME } from '#lib/content/resume';
 
 const fresh = (ghost = false) => {
-	const hub = new Hub({ ghost: () => ghost });
+	const hub = new Hub({ watcher: { ghost } });
 	hub.reset();
 	hub.welcome();
 	return hub;

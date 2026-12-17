@@ -31,6 +31,11 @@ type Flight = {
 	trace?: string;
 };
 
+export type CacheProps = {
+	self: string;
+	env: Env;
+};
+
 export class Cache implements Actor<Message> {
 	readonly entries = new Map<string, Entry>();
 	private readonly flights = new Map<string, Flight>();
@@ -41,10 +46,14 @@ export class Cache implements Actor<Message> {
 	private readonly heat = new Map<string, { n: number; at: number }>();
 	private n = 0;
 
-	constructor(
-		readonly self: string,
-		private readonly env: Env
-	) {}
+	readonly self: string;
+	private readonly env: Env;
+
+	constructor(props: CacheProps) {
+		const { self, env } = props;
+		this.self = self;
+		this.env = env;
+	}
 
 	restart = () => {
 		this.entries.clear();

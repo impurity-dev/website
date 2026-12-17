@@ -14,8 +14,8 @@ const run = (city: City, signs: Vitals, seconds: number) => {
 
 describe('the signs the city shows', () => {
 	it('show no hot key at the usual spread, and one when most reads go to a key', () => {
-		const city = new City(5);
-		const signs = new Vitals(city);
+		const city = new City({ seed: 5 });
+		const signs = new Vitals({ city });
 		run(city, signs, 12);
 		const usual = city.of('cache').map(signs.hotKey);
 		expect(Math.max(...usual)).toBe(0);
@@ -26,8 +26,8 @@ describe('the signs the city shows', () => {
 	});
 
 	it('show a dead cache as not hot', () => {
-		const city = new City(5);
-		const signs = new Vitals(city);
+		const city = new City({ seed: 5 });
+		const signs = new Vitals({ city });
 		city.workload.skew = 0.9;
 		run(city, signs, 10);
 		city.world.kill(cacheOf(city));
@@ -37,8 +37,8 @@ describe('the signs the city shows', () => {
 	integration(
 		'keep the partitions flowing while the city is well, and stuck when no pump holds a lease',
 		() => {
-			const city = new City(7);
-			const signs = new Vitals(city);
+			const city = new City({ seed: 7 });
+			const signs = new Vitals({ city });
 			city.workload.writes = 0.9;
 			run(city, signs, 12);
 			expect(signs.partitions().some((p) => p.stuck)).toBe(false);
@@ -53,8 +53,8 @@ describe('the signs the city shows', () => {
 	);
 
 	it('count a term only when the control plane has a new one, and flash as it comes', () => {
-		const city = new City(9);
-		const signs = new Vitals(city);
+		const city = new City({ seed: 9 });
+		const signs = new Vitals({ city });
 		run(city, signs, 12);
 		const before = signs.control();
 		expect(before.term).toBeGreaterThan(0);
@@ -74,8 +74,8 @@ describe('the signs the city shows', () => {
 	});
 
 	it('flash the new leader’s crown, then let it settle', () => {
-		const city = new City(9);
-		const signs = new Vitals(city);
+		const city = new City({ seed: 9 });
+		const signs = new Vitals({ city });
 		run(city, signs, 12);
 		const leader = city.controlLeader()!.self;
 		expect(signs.crowned(leader)).toBe(0);
@@ -93,8 +93,8 @@ describe('the signs the city shows', () => {
 	});
 
 	it('know a dead letter only when one was set aside', () => {
-		const city = new City(3);
-		const signs = new Vitals(city);
+		const city = new City({ seed: 3 });
+		const signs = new Vitals({ city });
 		run(city, signs, 10);
 		expect(signs.deadLetters()).toBe(0);
 		city.workload.poison = 0.5;

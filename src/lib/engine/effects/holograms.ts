@@ -49,6 +49,13 @@ export const hologramMatrices = (holograms: readonly Hologram[], lit?: readonly 
 	return matrices;
 };
 
+export type HologramsProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	name: string;
+	holograms: readonly Hologram[];
+};
+
 export class Holograms {
 	private readonly disposable = new DisposableManager();
 	private readonly mesh: Mesh;
@@ -59,17 +66,8 @@ export class Holograms {
 	private lit = '';
 	private time = 0;
 
-	constructor({
-		scene,
-		shaders,
-		name,
-		holograms
-	}: {
-		scene: SceneContext;
-		shaders: ShaderManager;
-		name: string;
-		holograms: readonly Hologram[];
-	}) {
+	constructor(props: HologramsProps) {
+		const { scene, shaders, name, holograms } = props;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = name;
 		this.mesh.pickable = false;

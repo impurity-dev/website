@@ -1,5 +1,6 @@
 import { writable } from 'svelte/store';
 import { DisposableManager } from '#lib/engine/shared/disposable';
+import { withDefaults, type Resolved } from '#lib/core/props';
 import { gpuStatus, type Gpu, type GpuStatus } from './gpu';
 
 /** The least time the card stays unanswered while it checks, so a fast answer does not flicker. */
@@ -11,17 +12,29 @@ export type GpuState = {
 	checking: boolean;
 };
 
+export type GpuCheckProps = {
+	/** The browser's GPU entry point, if it has one. */
+	gpu?: () => Gpu | undefined;
+	/** The least time the check shows as checking, so the page does not flash. */
+	bufferMs?: number;
+};
+
+const DEFAULTS = {
+	gpu: (): Gpu | undefined => (navigator as Navigator & { gpu?: Gpu }).gpu,
+	bufferMs: CHECK_BUFFER_MS
+} satisfies Partial<GpuCheckProps>;
+
 /** Asks the machine what it can draw before the visitor goes in; a store of what it has found. */
 export class GpuCheck {
 	private readonly disposable = new DisposableManager();
 	private readonly state = writable<GpuState>({ status: undefined, checking: true });
 	readonly subscribe = this.state.subscribe;
 
-	constructor(
-		private readonly gpu: () => Gpu | undefined = () =>
-			(navigator as Navigator & { gpu?: Gpu }).gpu,
-		private readonly bufferMs = CHECK_BUFFER_MS
-	) {}
+	private readonly props: Resolved<GpuCheckProps, typeof DEFAULTS>;
+
+	constructor(props: GpuCheckProps = {}) {
+		this.props = withDefaults(props, DEFAULTS);
+	}
 
 	/** Whether it is still being checked (for what cannot read the store). */
 	get checking() {
@@ -34,9 +47,9 @@ export class GpuCheck {
 		let live = true;
 		this.disposable.addSubscriber(() => (live = false));
 		let timeout: ReturnType<typeof setTimeout>;
-		const buffer = new Promise((done) => (timeout = setTimeout(done, this.bufferMs)));
+		const buffer = new Promise((done) => (timeout = setTimeout(done, this.props.bufferMs)));
 		this.disposable.addSubscriber(() => clearTimeout(timeout));
-		void Promise.all([gpuStatus(this.gpu()), buffer]).then(([status]) => {
+		void Promise.all([gpuStatus(this.props.gpu()), buffer]).then(([status]) => {
 			if (live) this.state.set({ status, checking: false });
 		});
 	};

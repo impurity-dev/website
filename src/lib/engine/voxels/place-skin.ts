@@ -13,35 +13,29 @@ import { VoxelManager } from './manager';
 import type { Voxel } from './block';
 import { DisposableManager } from '#lib/engine/shared/disposable';
 
+export type PlaceSkinProps = {
+	scene: SceneContext;
+	shaders: ShaderManager;
+	name: string;
+	groups: readonly (readonly Voxel[])[];
+	/** The order the groups claim their lattice slots in. */
+	claim?: readonly number[];
+	/** Groups that claim slots of their own: ones never shown together with what they overlap. */
+	apart?: readonly number[];
+	/** World units to one of the blocks'. */
+	scale?: number;
+	/** The colour the lattice glows with along its cell edges. */
+	edge: Rgb;
+};
+
 export class PlaceSkin {
 	private readonly disposable = new DisposableManager();
 	private readonly skin: LatticeSkin;
 	private readonly table: Float32Array;
 	private changed = false;
 
-	constructor({
-		scene,
-		shaders,
-		name,
-		groups,
-		claim,
-		apart,
-		scale,
-		edge
-	}: {
-		scene: SceneContext;
-		shaders: ShaderManager;
-		name: string;
-		groups: readonly (readonly Voxel[])[];
-		/** The order the groups claim their lattice slots in. */
-		claim?: readonly number[];
-		/** Groups that claim slots of their own: ones never shown together with what they overlap. */
-		apart?: readonly number[];
-		/** World units to one of the blocks'. */
-		scale?: number;
-		/** The colour the lattice glows with along its cell edges. */
-		edge: Rgb;
-	}) {
+	constructor(props: PlaceSkinProps) {
+		const { scene, shaders, name, groups, claim, apart, scale, edge } = props;
 		const made = latticed(groups, { claim, apart, scale });
 		const { table, cells } = placeTable(made);
 		this.table = table;

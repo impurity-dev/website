@@ -35,17 +35,24 @@ export const WAVE_PX_S = 1500;
 /** The honeycomb the cells keep to: the page's own tile (a cell is 32 x 27.71, 24 apart). */
 export const CELL = { w: 32, h: 27.71, stepX: 24, radius: 16 } as const;
 
+export type DissolvePlanProps = {
+	chosen: CardName;
+	boxes: ReadonlyMap<CardName, Box>;
+	/** A 0 to 1 draw per cell; seeded in tests. */
+	random?: () => number;
+};
+
 export class DissolvePlan {
 	/** The chosen card's box and colour: the wave leaves its outline. */
 	readonly wave: { box: Box; rgb: string };
 	readonly wipes = new Map<CardName, Wipe>();
 	readonly shards: Shard[] = [];
 
-	constructor(
-		chosen: CardName,
-		boxes: ReadonlyMap<CardName, Box>,
-		private readonly random: () => number = Math.random
-	) {
+	private readonly random: () => number;
+
+	constructor(props: DissolvePlanProps) {
+		const { chosen, boxes, random = Math.random } = props;
+		this.random = random;
 		const from = boxes.get(chosen)!;
 		this.wave = { box: from, rgb: cardOf(chosen).rgb };
 		for (const [name, box] of boxes) {

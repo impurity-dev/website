@@ -194,11 +194,13 @@ const VOLLEY_MOST = 6;
 const OUT_OF_ARCADE = 31;
 
 /** What the street is made from. */
-type StreetSetProps = {
+export type StreetSetProps = {
 	scene: SceneContext;
 	shaders: ShaderManager;
 	/** What the visitor asked of the page. */
 	settings: Settings;
+	/** The street, packed into cubes (`streetCubes`, made off the page); a test hands in its own. */
+	cubes: StreetCubes;
 };
 
 export class StreetSet {
@@ -335,13 +337,11 @@ export class StreetSet {
 	private readonly cubes: StreetCubes;
 
 	/** Made once its cubes are packed (off the page, in `cubes.ts`). */
-	static create = async (parts: StreetSetProps) => new StreetSet(parts, await streetCubes());
+	static create = async (parts: Omit<StreetSetProps, 'cubes'>) =>
+		new StreetSet({ ...parts, cubes: await streetCubes() });
 
-	private constructor(
-		private readonly props: StreetSetProps,
-		cubes: StreetCubes
-	) {
-		const { scene, shaders } = props;
+	constructor(private readonly props: StreetSetProps) {
+		const { scene, shaders, cubes } = props;
 		this.steadyLight = props.settings.reducedMotion;
 		this.cubes = cubes;
 		this.skin = new LatticeSkin({
@@ -486,7 +486,7 @@ export class StreetSet {
 		});
 		this.doorGlass = new PaneGlass({ scene, shaders, name: 'arcade-glass', count: 2 });
 		this.disposable.add(this.doorGlass);
-		this.debris = new FallDebris(scene, shaders, 260);
+		this.debris = new FallDebris({ scene, shaders, capacity: 260 });
 		this.disposable.add(this.debris);
 		this.holograms = new Holograms({
 			scene,

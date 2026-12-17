@@ -180,7 +180,7 @@ describe('the admin map', () => {
 	});
 
 	it('begins the break-in part way', () => {
-		const intrusion = new Intrusion('password');
+		const intrusion = new Intrusion({ at: 'password' });
 		expect(intrusion.snapshot()).toMatchObject({ stage: 'password', secret: true });
 	});
 });

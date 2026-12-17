@@ -60,6 +60,8 @@ export const SKYBOX_SIZE = 1000;
 /** HDR intermediate format so bloom sees values above 1 before tone mapping. */
 const HDR_FORMAT: GPUTextureFormat = 'rgba16float';
 
+export type RenderingManagerProps = { scene: SceneContext; shaders: ShaderManager };
+
 export class RenderingManager {
 	private readonly skyMaterial: ShaderMaterial;
 	private readonly skybox: Mesh;
@@ -76,7 +78,8 @@ export class RenderingManager {
 	 * frame graph (scene → bloom → image processing → swapchain), replacing Babylon's
 	 * `DefaultRenderingPipeline`.
 	 */
-	constructor({ scene, shaders }: { scene: SceneContext; shaders: ShaderManager }) {
+	constructor(props: RenderingManagerProps) {
+		const { scene, shaders } = props;
 		const engine = scene.surface.engine;
 		this.disposable = new DisposableManager();
 		this.scene = scene;

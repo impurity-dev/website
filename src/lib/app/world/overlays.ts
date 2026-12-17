@@ -141,6 +141,11 @@ const onChange = <T>(tell: (value: T) => void) => {
 	};
 };
 
+export type OverlaysProps = {
+	events: Announces<Pick<Events, 'world.regarded' | 'world.targets'>>;
+	listeners: { markers: MarkerListener; visor: VisorListener };
+};
+
 export class Overlays {
 	private readonly markers: (placed: PlacedMarker[]) => void;
 	private readonly visor: (visor: Visor) => void;
@@ -150,12 +155,9 @@ export class Overlays {
 	/** The processes last told of. */
 	private pids = '';
 
-	constructor(
-		private readonly events: Announces<Pick<Events, 'world.regarded' | 'world.targets'>>,
-		listeners: { markers: MarkerListener; visor: VisorListener }
-	) {
-		this.markers = onChange(listeners.markers);
-		this.visor = onChange(listeners.visor);
+	constructor(private readonly props: OverlaysProps) {
+		this.markers = onChange(props.listeners.markers);
+		this.visor = onChange(props.listeners.visor);
 	}
 
 	/** Lay the labels of what is shown (nothing while travelling or watching the arrival). */
@@ -229,12 +231,12 @@ export class Overlays {
 		regard(key, held ? held.amount : key ? GLANCE : 0);
 		if (command !== this.offered) {
 			this.offered = command;
-			this.events.emit('world.regarded', { command });
+			this.props.events.emit('world.regarded', { command });
 		}
 		const pids = targets.map((t) => t.pid);
 		if (pids.join() !== this.pids) {
 			this.pids = pids.join();
-			this.events.emit('world.targets', { pids });
+			this.props.events.emit('world.targets', { pids });
 		}
 		const { yaw } = bearing(view.pose);
 		this.visor({

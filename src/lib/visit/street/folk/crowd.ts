@@ -229,6 +229,10 @@ const facingOf = (heading: number): [number, number] => {
 	return [AXIS[0] * ds + ACROSS[0] * du, AXIS[1] * ds + ACROSS[1] * du];
 };
 
+export type CrowdProps = {
+	seed?: number;
+};
+
 export class Crowd {
 	readonly walkers: Walker[] = [];
 	readonly figures: Figure[];
@@ -237,7 +241,8 @@ export class Crowd {
 	private watched: Watched | undefined;
 	private since = 0;
 
-	constructor(seed = 61) {
+	constructor(props: CrowdProps = {}) {
+		const { seed = 61 } = props;
 		const random = rng(seed);
 		const sorts = cast(random);
 		const placed: Record<ZoneId, number> = { left: 0, right: 0, pavement: 0, road: 0 };

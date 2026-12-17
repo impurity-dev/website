@@ -9,7 +9,7 @@ import type { Rgb } from '#lib/content/locations';
 import type { ShaderManager } from '#lib/engine/shaders/manager';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { ball, box, ring, strut } from './blocks';
-import { PlaceRealm, type PlaceLayout, type Prop, type PlaceOptions } from './place-realm';
+import { PlaceRealm, type PlaceLayout, type Prop, type PlaceRealmProps } from './place-realm';
 import type { RealmTheme } from '#lib/engine/scene/realm';
 import { motes, Motion, type Random } from '#lib/engine/voxels/shapes';
 import type { Voxel } from '#lib/engine/voxels/block';
@@ -187,7 +187,7 @@ export const createContactRealm = (
 	scene: SceneContext,
 	shaders: ShaderManager,
 	random: Random = Math.random,
-	onFight?: PlaceOptions['onFight']
+	onFight?: PlaceRealmProps['onFight']
 ) => {
 	const layout = signalLayout(random);
 	return new PlaceRealm({

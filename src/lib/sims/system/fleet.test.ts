@@ -20,7 +20,7 @@ const WORKER_IDS = MACHINES.filter((m) => WORKERS.includes(m.service)).map((m) =
 
 /** A city that has had time to start everything. */
 const settled = (seed = 1) => {
-	const city = new City(seed);
+	const city = new City({ seed });
 	city.run(20_000);
 	return city;
 };
@@ -41,7 +41,7 @@ const during = (city: City, n: number) => {
 };
 const play = (city: City, id: string, extra = 40) => {
 	const scenario = SCENARIOS.find((s) => s.id === id)!;
-	const playing = new ScenarioRun(scenario, city);
+	const playing = new ScenarioRun({ scenario, world: city });
 	const length = scenario.steps.at(-1)!.at + extra * 1000;
 	for (let t = 0; t < length; t += 100) {
 		city.run(100);
@@ -58,7 +58,7 @@ describe('the apps’ state machine', () => {
 	]);
 	const fresh = () => {
 		const safety = new Safety();
-		const state = new Fleet(safety);
+		const state = new Fleet({ safety });
 		const send = (data: FleetEntry) => state.apply(data, nodes);
 		return { state, send, safety };
 	};

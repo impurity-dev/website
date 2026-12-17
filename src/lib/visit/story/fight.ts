@@ -69,6 +69,18 @@ const WORDS: Readonly<Record<FightKind, (pid: number) => string>> = {
 	slide: (pid) => `sudo kill ${pid}`
 };
 
+export type FightProps = {
+	spec: FightSpec;
+	world: {
+		/** The one to come for you now, if any of them can. */
+		pick: () => Fighter | undefined;
+		/** Whether anything runs against a clock (not under reduced motion). */
+		clocked: () => boolean;
+	};
+	/** The share of its usual time each part takes (quicker later in the chase). */
+	quickness?: number;
+};
+
 export class Fight {
 	readonly machine: Machine<FightState, FightEvent>;
 	/** Seconds into the leg, on the wall's clock (the world is slowed while ways are offered). */
@@ -77,17 +89,20 @@ export class Fight {
 	private since = 0;
 	fighter: Fighter | undefined;
 
-	constructor(
-		readonly spec: FightSpec,
-		private readonly world: {
-			/** The one to come for you now, if any of them can. */
-			pick: () => Fighter | undefined;
-			/** Whether anything runs against a clock (not under reduced motion). */
-			clocked: () => boolean;
-		},
-		/** The share of its usual time each part takes (quicker later in the chase). */
-		private readonly quickness = 1
-	) {
+	readonly spec: FightSpec;
+	private readonly world: {
+		/** The one to come for you now, if any of them can. */
+		pick: () => Fighter | undefined;
+		/** Whether anything runs against a clock (not under reduced motion). */
+		clocked: () => boolean;
+	};
+	private readonly quickness: number;
+
+	constructor(props: FightProps) {
+		const { spec, world, quickness = 1 } = props;
+		this.spec = spec;
+		this.world = world;
+		this.quickness = quickness;
 		const usual = FIGHT_SECONDS[spec.kind];
 		const seconds = { coming: usual.coming * quickness, open: usual.open * quickness };
 		const over = { to: [] as FightState[] };

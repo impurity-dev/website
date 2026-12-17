@@ -62,13 +62,18 @@ const crossings = (from: string, to: string): Chapter[] => {
 	return out;
 };
 
+export type HubProps = {
+	/** The Watcher, as far as the journey asks of it (read live). */
+	watcher?: { readonly ghost: boolean };
+};
+
 /** The city's journey: the hub's machine and the chapter in hand beside it (see the top). */
 export class Hub {
 	readonly world = new HubBox();
 	readonly chapter: Machine<ChapterState, ChapterEvent>;
 	readonly machine: Machine<HubState, HubEvent>;
 	readonly owns = owns;
-	private readonly ghost: () => boolean;
+	private readonly watcher: { readonly ghost: boolean };
 	private index = 0;
 	private current_: Puzzle<HubBox> | undefined;
 	/** The ways that have been opened, and how far each one's wave has come. */
@@ -88,8 +93,8 @@ export class Hub {
 	/** The chapter being begun was opened before the visitor came to it. */
 	private behind = false;
 
-	constructor({ ghost = () => false }: { ghost?: () => boolean } = {}) {
-		this.ghost = ghost;
+	constructor(props: HubProps = {}) {
+		this.watcher = props.watcher ?? { ghost: false };
 		this.chapter = new Machine<ChapterState, ChapterEvent>({
 			id: 'chapter',
 			initial: 'here',
@@ -105,7 +110,7 @@ export class Hub {
 						start: () => {
 							const c = this.currentChapter();
 							if (!c) return;
-							this.current_ = new Puzzle(c.puzzle, this.world);
+							this.current_ = new Puzzle({ spec: c.puzzle, world: this.world });
 							this.current_.start();
 							// a way opened already has nothing to say about what is in it
 							if (this.opened(c)) return;
@@ -273,7 +278,7 @@ export class Hub {
 		if (!from) return undefined;
 		const shut = crossings(from, to).filter((c) => !this.opened(c));
 		if (!shut.length) return undefined;
-		if (this.ghost()) {
+		if (this.watcher.ghost) {
 			shut.forEach(this.forceOpen);
 			return undefined;
 		}

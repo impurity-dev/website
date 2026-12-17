@@ -56,6 +56,10 @@ export type FightInput =
 	| { type: 'leave' }
 	| { type: 'depart' };
 
+export type BlackoutProps = {
+	waves?: readonly AnyWave[];
+};
+
 export class Blackout {
 	/**
 	 * The fight's own machine, which a scene starts and stops. It can be left, or walked up
@@ -75,7 +79,11 @@ export class Blackout {
 	private readonly subscribers = new Set<(snapshot: Snapshot) => void>();
 	private current: Snapshot;
 
-	constructor(private readonly waves: readonly AnyWave[] = WAVES) {
+	private readonly waves: readonly AnyWave[];
+
+	constructor(props: BlackoutProps = {}) {
+		const { waves = WAVES } = props;
+		this.waves = waves;
 		this.state = waves[0].init();
 		const away = { leave: () => 'closed' as const, depart: () => 'closed' as const };
 		const again = {

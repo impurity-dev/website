@@ -19,7 +19,7 @@ import type { ShaderManager } from '#lib/engine/shaders/manager';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { ball, box, strut } from './blocks';
 import { flooded, made, roots } from './material';
-import { PlaceRealm, type PlaceLayout, type Prop, type PlaceOptions } from './place-realm';
+import { PlaceRealm, type PlaceLayout, type Prop, type PlaceRealmProps } from './place-realm';
 import type { RealmTheme } from '#lib/engine/scene/realm';
 import { catenary, motes, Motion, polylinePoints, type Random } from '#lib/engine/voxels/shapes';
 import type { Voxel } from '#lib/engine/voxels/block';
@@ -560,7 +560,7 @@ export const createExperienceRealm = (
 	scene: SceneContext,
 	shaders: ShaderManager,
 	random: Random = Math.random,
-	onFight?: PlaceOptions['onFight']
+	onFight?: PlaceRealmProps['onFight']
 ) => {
 	const layout = archiveLayout(random);
 	return new PlaceRealm({

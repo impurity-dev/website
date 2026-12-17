@@ -7,7 +7,7 @@ import { inBore } from './station';
 import { ROADS } from '#lib/visit/street/ways/traffic';
 
 const built = () => {
-	const blocks = new Blocks([0, FLOOR, 0]);
+	const blocks = new Blocks({ origin: [0, FLOOR, 0] });
 	blocks.keepOut = inBore;
 	entrance(blocks);
 	return blocks.out;

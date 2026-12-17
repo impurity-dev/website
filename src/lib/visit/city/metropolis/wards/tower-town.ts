@@ -87,7 +87,7 @@ export const TOWER_STAND = TOWER_FRAME.at([TOWER.row.front - 10, TOWER.floor, -4
 
 /** Every cube of the tower and its row, on its own grid. */
 export const towerBlocks = (): Block[] => {
-	const blocks = new Blocks([0, TOWER.floor, 0]);
+	const blocks = new Blocks({ origin: [0, TOWER.floor, 0] });
 	raise(blocks);
 	brackets(blocks);
 	lamps(blocks);

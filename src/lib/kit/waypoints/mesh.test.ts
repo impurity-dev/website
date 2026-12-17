@@ -9,7 +9,7 @@ const leg = (a: number, b: number) => ({
 
 describe('the waypoint mesh', () => {
 	it('walks a hop either way, the legs turned about', () => {
-		const m = new Mesh([{ from: 'a', to: 'b', legs: [leg(0, 5), leg(5, 9)] }]);
+		const m = new Mesh({ links: [{ from: 'a', to: 'b', legs: [leg(0, 5), leg(5, 9)] }] });
 		expect(m.neighbours('a')).toEqual(['b']);
 		expect(m.neighbours('b')).toEqual(['a']);
 		const back = m.hop('b', 'a')!;
@@ -19,14 +19,16 @@ describe('the waypoint mesh', () => {
 	});
 
 	it('finds the fewest hops, and says so when there is no way', () => {
-		const m = new Mesh([
-			{ from: 'a', to: 'b', legs: [] },
-			{ from: 'b', to: 'c', legs: [] },
-			{ from: 'a', to: 'd', legs: [] },
-			{ from: 'd', to: 'e', legs: [] },
-			{ from: 'e', to: 'c', legs: [] },
-			{ from: 'x', to: 'y', legs: [] }
-		]);
+		const m = new Mesh({
+			links: [
+				{ from: 'a', to: 'b', legs: [] },
+				{ from: 'b', to: 'c', legs: [] },
+				{ from: 'a', to: 'd', legs: [] },
+				{ from: 'd', to: 'e', legs: [] },
+				{ from: 'e', to: 'c', legs: [] },
+				{ from: 'x', to: 'y', legs: [] }
+			]
+		});
 		expect(m.itinerary('a', 'c')).toEqual(['a', 'b', 'c']);
 		expect(m.itinerary('c', 'a')).toEqual(['c', 'b', 'a']);
 		expect(m.itinerary('a', 'a')).toEqual(['a']);

@@ -107,7 +107,7 @@ export const SERVICE_STAND = SERVICE_FRAME.at([SERVICE.row.front - 10, SERVICE.f
 
 /** Every cube of Service Row, on its own grid. */
 export const serviceBlocks = (): Block[] => {
-	const blocks = new Blocks([0, SERVICE.floor, 0]);
+	const blocks = new Blocks({ origin: [0, SERVICE.floor, 0] });
 	for (const b of SERVICE_BUILDINGS)
 		building(blocks, b, { floor: SERVICE.floor, face: frontOf(b) });
 	brackets(blocks);

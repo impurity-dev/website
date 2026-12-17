@@ -9,13 +9,15 @@ import { findLandmark, landmark, LANDMARKS, mesh, SPEED } from './nav';
 
 export const createAvatar = (start = 'plaza:harbour') =>
 	new Traveller({
-		id: 'avatar',
-		mesh: mesh(),
-		start,
-		speeds: SPEED,
-		waypoint: landmark,
-		find: (word) => (findLandmark(word) ?? LANDMARKS.find((l) => l.id === word))?.id,
-		called: (id) => landmark(id).names[0]
+		ground: {
+			id: 'avatar',
+			mesh: mesh(),
+			start,
+			speeds: SPEED,
+			waypoint: landmark,
+			find: (word) => (findLandmark(word) ?? LANDMARKS.find((l) => l.id === word))?.id,
+			called: (id) => landmark(id).names[0]
+		}
 	});
 
 export type Avatar = Traveller;

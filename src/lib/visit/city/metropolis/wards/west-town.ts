@@ -54,7 +54,7 @@ export const WEST_STAND = WEST_FRAME.at([WEST_BANK.row.front - 10, WEST_BANK.flo
 /** Every cube of the West Region, on its own grid. */
 export const westBlocks = (): Block[] => {
 	const { floor, front, row, hall } = WEST_BANK;
-	const blocks = new Blocks([0, floor, 0]);
+	const blocks = new Blocks({ origin: [0, floor, 0] });
 	WEST_BUILDINGS.forEach((b, i) =>
 		farBuilding(blocks, b, { floor, face: i ? row.front : front })
 	);

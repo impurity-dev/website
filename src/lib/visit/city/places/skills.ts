@@ -11,7 +11,7 @@ import type { ShaderManager } from '#lib/engine/shaders/manager';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { box, ring, strut } from './blocks';
 import { glyphPixels } from '#lib/engine/voxels/font';
-import { PlaceRealm, type PlaceLayout, type Prop, type PlaceOptions } from './place-realm';
+import { PlaceRealm, type PlaceLayout, type Prop, type PlaceRealmProps } from './place-realm';
 import type { RealmTheme } from '#lib/engine/scene/realm';
 import { arcSlots } from './slots';
 import { add3, mixRgb, Motion, radial, scale3, type Random } from '#lib/engine/voxels/shapes';
@@ -177,7 +177,7 @@ export const createSkillsRealm = (
 	scene: SceneContext,
 	shaders: ShaderManager,
 	random: Random = Math.random,
-	onFight?: PlaceOptions['onFight']
+	onFight?: PlaceRealmProps['onFight']
 ) => {
 	const layout = helixLayout(random);
 	return new PlaceRealm({

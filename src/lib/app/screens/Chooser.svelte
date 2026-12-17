@@ -42,12 +42,17 @@
 	// the settings are one service for the page's life, not a value to follow
 	// svelte-ignore state_referenced_locally
 	const arrival = new Arrival({ settings });
-	const check = new GpuCheck();
+	const check = new GpuCheck({});
 	// svelte-ignore state_referenced_locally
 	const departure = new Departure({ settings });
-	const choice = new Choice(departure, check, registry, {
-		plain: () => void goto(resolve('/resume')),
-		hack: () => onhack()
+	const choice = new Choice({
+		departure,
+		check,
+		registry,
+		goes: {
+			plain: () => void goto(resolve('/resume')),
+			hack: () => onhack()
+		}
 	});
 	// each starts with the page and is let go with it
 	$effect(() => {
