@@ -14,6 +14,12 @@ flowchart LR
 
 ## The realm
 
+- `CityRealm` (`metropolis/metropolis.ts`) draws the city; what it reads and does about where the
+  eyes are is in parts it owns: `CityView` and `CityRig` (`cityrig.ts`: where the eyes are, the
+  camera), `CityMarkers` (`markers.ts`: sights, labels, picking), `EyeWatch` (`watch.ts`: the
+  tower's eye and the hunt), `Atmosphere` (`atmosphere.ts`: fog, lanterns, searchlights),
+  `Construction` (`construction.ts`: how far it is built and undone) and `wardsNear` (`near.ts`).
+
 - Everything that moves comes from the live engine: dead machines go dark, slow ones glow,
   leaders wear beacons, a cut bridge breaks.
 - Words: `go`, `walk`, `run`, `stop`, `climb`, `enter`, `look <ward>`, `listen [section]`,

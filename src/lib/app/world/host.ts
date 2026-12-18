@@ -30,11 +30,9 @@ import {
 } from '#lib/engine/scene/realm';
 import { buildRealm, REALMS, type Fought } from './realms';
 import { ArcadeSet } from '#lib/visit/arcade/world';
-import { bearing, towards } from '#lib/engine/cameras/head';
+import { bearing } from '#lib/engine/cameras/head';
 import { riseBearing } from '#lib/kit/audio';
 import { worldToScreen } from '#lib/engine/scene/framing';
-import { glanceAt, GLANCE_BACK, MOMENT_HELD, POUNCE_HELD } from './glance';
-import { easeFov, fovFor } from './rush';
 import { lostOf } from './danger';
 import {
 	passBegins,
@@ -57,13 +55,9 @@ import { ontoCorners } from '#lib/engine/viewmodel/pose';
 import type { Avatar } from '#lib/visit/city/metropolis/index';
 import type { Live } from '#lib/sims/system';
 import type { DroneFleet, Outages } from '#lib/kit/watcher';
-import {
-	INTRO,
-	introSnapshot,
-	sampleIntro,
-	type IntroFrame
-} from '#lib/visit/city/metropolis/world';
 import { BuildIn } from './build-in';
+import { Intro, type IntroListener } from './intro';
+import { Parallax } from './parallax';
 import { HeadLook } from './head-look';
 import { HuntRig } from './hunt-rig';
 import { eraAt } from './era';
@@ -91,8 +85,6 @@ const TURNS = { left: -Math.PI / 4, right: Math.PI / 4, around: Math.PI } as con
 const STREET = 'street:';
 /** How surely resting the pointer on a door reaches for it. */
 const HOVER_STRENGTH = 0.75;
-/** Longest step the arrival takes in one frame, so a hitch never skips a shot. */
-const MAX_INTRO_STEP = 0.1;
 
 /**
  * The systems of a frame, in the order they run: each reads what the ones before it left
@@ -124,24 +116,19 @@ export const SYSTEMS = [
 ] as const;
 /** Seconds for the world to come most of the way to the pace the story sets (into slow motion and out). */
 const PACE_EASE = 0.25;
-/** Seconds the head takes to come round to what is behind it, and back (never a snap). */
-const BACK_EASE = 0.65;
 /**
  * A pace this slow is the world all but stopped (one standing in your way): your own arms keep
  * real time then, and come down to rest instead of hanging mid-stride across what is ahead.
  */
 const STOPPED = 0.1;
 
-/** What the UI lays over the world during the arrival; undefined once it is over. */
-export type IntroListener = (overlay: Pick<IntroFrame, 'veil' | 'caption'> | undefined) => void;
+export type { IntroListener } from './intro';
 
 /** Where the wrist deck's screen is on the view (a CSS transform), or nowhere; and if it is on. */
 export type WristListener = (at: string | undefined, power: DeckPower) => void;
 
 /** The size of the page's element laid onto the deck's screen. */
 const DECK_SIZE = [420, 300] as const;
-
-type Arrival = { elapsed: number; reduced: boolean; onEnd: () => void };
 
 /** What has charge of the camera: the realm's own stand, a flight, or the arrival. */
 export type CameraMode = 'resting' | 'jumping' | 'cinematic';
@@ -192,7 +179,7 @@ export class WorldHost extends HostBase {
 	private turned: Mood = 'angry';
 	/** The beat the opening is at (none: not running), for realms built after it was told. */
 	private at: string | undefined;
-	private arrival: Arrival | undefined;
+	private readonly intro: Intro;
 	camera: CameraRig | undefined;
 	private renderer: Renderer | undefined;
 	/** What a frame costs, when asked to be measured (`FramePerf`). */
@@ -228,10 +215,6 @@ export class WorldHost extends HostBase {
 	private tones: Readonly<Record<string, readonly string[]>> = {};
 	/** How fast the world runs: what the story wants, and where it has eased to. */
 	private pace = { want: 1, now: 1 };
-	/** A look back at those after you: how long into it, and how far round the head is. */
-	private back: { t: number | undefined; now: number } = { t: undefined, now: 0 };
-	/** The lens now, easing toward what the run wants. */
-	private lens: number | undefined;
 	/** How far the wrecked car had come down last frame, to feel it land. */
 	private tilt = 0;
 
@@ -261,6 +244,26 @@ export class WorldHost extends HostBase {
 		gives: () => this.street?.board()
 	});
 
+	/** The head turned back at those after you, and the lens widened by the run. */
+	private readonly parallax = new Parallax({
+		settings: this.settings,
+		host: {
+			behind: () => {
+				const street = this.street;
+				return (
+					street && {
+						pouncer: street.pouncer,
+						moment: () => street.sight()?.at,
+						chaser: street.chaser
+					}
+				);
+			},
+			moving: () => !!this.characterController.rush.move,
+			rush: () => this.characterController.rush,
+			standing: () => this.characterController.standing
+		}
+	});
+
 	/** Where the visitor stands while the camera rests: inside `resting`, so only then. */
 	readonly stance: StateMachine<Stance, StanceInput> = this.characterController.stance;
 
@@ -286,7 +289,7 @@ export class WorldHost extends HostBase {
 					void this.mode.send({ type: 'stand', station: this.characterController.wanted })
 			},
 			jumping: { to: ['resting', 'cinematic'], exit: () => this.warp?.end() },
-			cinematic: { to: ['resting'], exit: () => (this.arrival = undefined) }
+			cinematic: { to: ['resting'], exit: () => this.intro.clear() }
 		}
 	});
 
@@ -301,6 +304,26 @@ export class WorldHost extends HostBase {
 		this.loop.timeWith(this.perf.time);
 		this.avatar = props.avatar;
 		this.registerSystems();
+		this.intro = new Intro({
+			host: {
+				hub: () => this.hub,
+				camera: () => this.camera,
+				current: () => this.current,
+				warp: () => this.warp,
+				viewModel: () => this.viewModel,
+				huntRig: () => this.huntRig,
+				show: this.show,
+				view: (fov) => this.view(fov),
+				rest: () => this.mode.go('resting'),
+				homeRig: () => (this.rigTime = 0),
+				cinema: () => {
+					if (!this.mode.is('cinematic')) this.mode.go('cinematic');
+				},
+				onCover: this.props.onCover,
+				onIntro: this.props.onIntro,
+				events: this.events
+			}
+		});
 		this.hud = new Hud({
 			events: this.events,
 			listeners: { markers: this.props.onMarkers, visor: this.props.onVisor }
@@ -310,7 +333,7 @@ export class WorldHost extends HostBase {
 
 	/** A press now may become a tap: not during the arrival or a trip. */
 	get armed() {
-		return !this.arrival && !this.jump;
+		return !this.intro.playing && !this.jump;
 	}
 
 	/** The hub's world is the one shown (the feet only walk there). */
@@ -438,7 +461,7 @@ export class WorldHost extends HostBase {
 	/** The line at the prompt is about something (or nothing now): turn to it, or let go. */
 	face = (facing: { what: string | undefined; strength: number }) => {
 		// typing a way: the eyes are wanted ahead
-		if (facing.what) this.back.t = undefined;
+		if (facing.what) this.parallax.release();
 		this.headLook.face(facing);
 	};
 
@@ -450,9 +473,9 @@ export class WorldHost extends HostBase {
 
 	/** Something done to a thing where you are: the realm shows it, and your arms do it. */
 	acted = (deed: { verb: string; thing: string; detail?: number }) => {
-		if (deed.verb === 'glance') this.back.t = 0;
+		if (deed.verb === 'glance') this.parallax.glance();
 		// grabbed: round at once to what has you
-		if (deed.verb === 'strike' && deed.thing === 'grab') this.back.t = GLANCE_BACK.after;
+		if (deed.verb === 'strike' && deed.thing === 'grab') this.parallax.grab();
 		// the deck: a target behind you gets a look back, so the shot is seen to land
 		if (deed.verb === 'zap' && deed.detail !== undefined) {
 			this.sight(deed.detail);
@@ -486,9 +509,9 @@ export class WorldHost extends HostBase {
 	/** Look back at the process in `slot`, if it is behind the head. */
 	private sight = (slot: number) => {
 		const target = this.street?.targets().find((t) => t.slot === slot);
-		if (!target || !this.camera || this.back.t !== undefined) return;
+		if (!target || !this.camera || this.parallax.looking) return;
 		const view = this.view(this.camera.fov);
-		if (worldToScreen(view, target.at).depth <= 0) this.back.t = GLANCE_BACK.after;
+		if (worldToScreen(view, target.at).depth <= 0) this.parallax.grab();
 	};
 
 	/** A moment the realm you are in shows its own way. */
@@ -554,7 +577,7 @@ export class WorldHost extends HostBase {
 		ways: readonly string[] | undefined,
 		tones: Readonly<Record<string, readonly string[]>> = {}
 	) => {
-		if (!ways) this.back.t = undefined;
+		if (!ways) this.parallax.release();
 		this.offered = ways;
 		this.tones = tones;
 	};
@@ -607,7 +630,7 @@ export class WorldHost extends HostBase {
 
 	/** The gate under a point on screen, when the hub is there to be clicked. */
 	private breachAt = (at: ScreenPoint) => {
-		if (!this.camera || this.arrival || this.jump || this.current !== this.hub)
+		if (!this.camera || this.intro.playing || this.jump || this.current !== this.hub)
 			return undefined;
 		if (this.characterController.standing) return undefined;
 		return this.hub!.pick(this.view(this.hub!.fov ?? BASE_FOV, true), at);
@@ -667,7 +690,7 @@ export class WorldHost extends HostBase {
 			pace: [this.keepPace],
 			landed: [this.landed],
 			services: [() => this.props.services.tick(this.frame.delta)],
-			arrival: [() => this.advanceArrival(this.frame.delta), () => this.frame.arriving],
+			arrival: [() => this.intro.advance(this.frame.delta), () => this.frame.arriving],
 			watch: [this.noticeWatcher, playing],
 			rig: [this.steer, playing],
 			fit: [() => this.current!.fit?.(this.aspect), playing],
@@ -694,7 +717,7 @@ export class WorldHost extends HostBase {
 		pace.now += (pace.want - pace.now) * (1 - Math.exp(-wall / PACE_EASE));
 		if (Math.abs(pace.want - pace.now) < 0.002) pace.now = pace.want;
 		this.frame.delta = wall * pace.now;
-		this.frame.arriving = !!this.arrival;
+		this.frame.arriving = this.intro.playing;
 	};
 
 	/** What the Watcher is doing: the picture tears as signal goes, and time drags in its sight. */
@@ -724,7 +747,7 @@ export class WorldHost extends HostBase {
 		camera.setRoll(walked && !this.settings.reducedMotion ? this.characterController.lean : 0);
 		if (walked)
 			camera.setPose(
-				this.headed(this.lookingBack(walked, wall), wall),
+				this.headed(this.parallax.lookingBack(walked, wall), wall),
 				this.current!.safe ? 1 : 0
 			);
 		// ease the viewer's control (orbit + parallax) back in after landing so the view doesn't pop
@@ -737,13 +760,7 @@ export class WorldHost extends HostBase {
 
 	/** At a run the lens widens, and kicks wider through the air (never under less motion). */
 	private stretch = (wall: number) => {
-		const base = this.current!.fov ?? BASE_FOV;
-		const want =
-			this.characterController.standing && !this.settings.reducedMotion
-				? fovFor(base, this.characterController.rush)
-				: base;
-		this.lens = this.lens === undefined ? want : easeFov(this.lens, want, wall);
-		this.camera!.setFov(this.lens);
+		this.camera!.setFov(this.parallax.stretch(this.current!.fov ?? BASE_FOV, wall));
 	};
 
 	/** Tell the realm where the eyes are. */
@@ -830,7 +847,7 @@ export class WorldHost extends HostBase {
 			yaw,
 			pitch,
 			still: this.settings.reducedMotion,
-			hidden: !!this.arrival || !!this.jump || !!this.warp?.emerging
+			hidden: this.intro.playing || !!this.jump || !!this.warp?.emerging
 		});
 		this.firing = 0;
 		if (view) {
@@ -854,25 +871,6 @@ export class WorldHost extends HostBase {
 		if (way.arrived) this.materialise();
 	};
 
-	/** `rest` turned toward those behind you, as far as a look back has got. */
-	private lookingBack = (rest: Pose, wall: number) => {
-		const back = this.back;
-		if (back.t !== undefined) back.t += wall;
-		const want = back.t === undefined || this.settings.reducedMotion ? 0 : glanceAt(back.t);
-		if (want === undefined) back.t = undefined;
-		// one pouncing on you: the head is held round on it until it is over; else one of the
-		// chase's moments, while no move holds the eyes
-		const pouncer = this.settings.reducedMotion ? undefined : this.street?.pouncer();
-		const moment =
-			pouncer || this.settings.reducedMotion || this.characterController.rush.move
-				? undefined
-				: this.street?.sight()?.at;
-		const wanted = pouncer ? POUNCE_HELD : moment ? MOMENT_HELD : (want ?? 0);
-		back.now += (wanted - back.now) * (1 - Math.exp(-wall / BACK_EASE));
-		const at = back.now > 0.001 ? (pouncer ?? moment ?? this.street?.chaser()) : undefined;
-		return at ? towards(rest, at, back.now) : rest;
-	};
-
 	/** The head's pose this frame, from the pose the scene wants. */
 	private headed = (rest: Pose, delta: number) =>
 		this.headLook.pose(rest, delta, this.current!.stature ?? STATURE);
@@ -889,7 +887,7 @@ export class WorldHost extends HostBase {
 	/** Labels and the visor, for what is shown: nothing while travelling. */
 	private overlay = () => {
 		const realm = this.current!;
-		const travelling = !!this.jump || !!this.arrival || !!this.warp?.emerging;
+		const travelling = !!this.jump || this.intro.playing || !!this.warp?.emerging;
 		// nothing to click while on the way in to the hub
 		const quiet = travelling || (this.characterController.standing && realm === this.hub);
 		this.hud.label(this.view(realm.fov ?? BASE_FOV, true), {
@@ -945,30 +943,14 @@ export class WorldHost extends HostBase {
 	};
 
 	/** Play the arrival from the top, wherever the camera is now. */
-	playIntro = ({ reduced = false, onEnd = () => {} } = {}) => {
-		if (!this.hub || !this.camera || !this.current) return;
-		this.warp?.unqueue();
-		this.props.onCover(0, [0, 0, 0]);
-		if (this.current !== this.hub) {
-			this.show(this.hub);
-			this.events.emit('world.arrived', { to: this.hub.id });
-		}
-		this.camera.setFov(this.hub.fov ?? BASE_FOV);
-		if (!this.mode.is('cinematic')) this.mode.go('cinematic');
-		// a new visit: your arms are built in whole again once it is over
-		this.viewModel?.reset();
-		this.arrival = { elapsed: 0, reduced, onEnd };
-		this.advanceArrival(0);
-	};
+	playIntro = (options: { reduced?: boolean; onEnd?: () => void } = {}) =>
+		this.intro.play(options);
 
 	/** Drop whatever the camera is doing and stand in `to` at once (the admin map's jumps). */
 	reset = (to: string) => {
 		const realm = this.realms.get(to);
 		if (!realm || !this.camera || !this.current) return;
-		if (this.arrival) {
-			this.hub!.cinematic();
-			this.props.onIntro(undefined);
-		}
+		this.intro.cancel();
 		this.warp?.abort(this.camera.pose());
 		this.mode.stop();
 		this.characterController.reset();
@@ -987,41 +969,7 @@ export class WorldHost extends HostBase {
 	/** A trip through a door is cut short: straight to the last moments of it. */
 	skipJump = () => this.warp?.skip();
 
-	skipIntro = () => {
-		if (this.arrival) this.endArrival();
-	};
-
-	private advanceArrival = (delta: number) => {
-		const arrival = this.arrival!;
-		const before = arrival.elapsed;
-		arrival.elapsed += Math.min(MAX_INTRO_STEP, delta);
-		const frame = sampleIntro(arrival.elapsed, arrival.reduced);
-		if (!arrival.reduced && INTRO.strikes.some((at) => before < at && arrival.elapsed >= at)) {
-			this.hub!.strike();
-		}
-		this.camera!.setPose(frame.pose, 0);
-		this.hub!.cinematic(frame.stage);
-		this.hub!.update(delta);
-		this.huntRig?.update(delta, {
-			realm: this.hub!,
-			hub: true,
-			snapshot: introSnapshot(frame.watching),
-			view: this.view(this.hub!.fov ?? BASE_FOV)
-		});
-		if (frame.done) this.endArrival();
-		else this.props.onIntro({ veil: frame.veil, caption: frame.caption });
-	};
-
-	private endArrival = () => {
-		const { onEnd } = this.arrival!;
-		this.mode.go('resting');
-		this.hub!.cinematic();
-		this.rigTime = 0;
-		this.camera!.resetOrbit();
-		this.camera!.setPose(this.hub!.rig(0), 0);
-		this.props.onIntro(undefined);
-		onEnd();
-	};
+	skipIntro = () => this.intro.skip();
 
 	private get aspect() {
 		const { clientWidth, clientHeight } = this.canvas;

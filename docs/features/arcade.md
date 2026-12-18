@@ -115,7 +115,8 @@ flowchart LR
 - **Signs** (`signs.ts`, neon panels): HIGH SCORES, PINBALL, PRIZES, CHANGE, GRAB.EXE, PHOTO, GO KARTS
   and STAFF ONLY on the door. **Glass** (`panes.ts`): a pane over every screen, the claw's case, the
   score wall and each pinball playfield, and the deck's rail.
-- **Machines** (`interior.ts`): five upright styles (`STYLES`: width, art, marquee, controls, crown),
+- **The room's cubes** are laid by `interior.ts` from `interior-structure.ts` (shell, hall, walls, lights), `interior-cabinets.ts`, `interior-props.ts` and `interior-people.ts`; `interior.test.ts` holds the cube count of each piece.
+- **Machines** (`interior-cabinets.ts`): five upright styles (`STYLES`: width, art, marquee, controls, crown),
   three pinball tables on the right wall (spot `pinball`), a ranked high score wall.
 
 ## Structure, theme, motion

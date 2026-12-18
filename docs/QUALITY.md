@@ -8,13 +8,13 @@ game-like structure. Every claim links to its line; findings are proposals until
 
 ## 1. God classes
 
-| Class                                                            | Lines | Mixed in it                                                 |
-| ---------------------------------------------------------------- | ----- | ----------------------------------------------------------- |
-| [Synth](../src/lib/kit/audio/synth.ts#L124)                      | ~1480 | voices, rooms, music; a 45-case `play` switch               |
-| [CityRealm](../src/lib/visit/city/metropolis/metropolis.ts#L227) | ~1270 | fog, lanterns, eye, camera poses, markers, picking, weather |
-| [Story](../src/lib/visit/story/story.ts#L341)                    | ~1130 | script, fights, quick-time, tips, taunts, ~15 counters      |
-| [StreetSet](../src/lib/visit/street/street-set.ts#L195)          | ~1200 | mood, ride and bridge staging, fight effects, lamps         |
-| [WorldHost](../src/lib/app/world/host.ts#L118)                   | ~800  | camera, walker, travel, perf, realm switching               |
+| Class                                                       | Lines | Mixed in it                                            |
+| ----------------------------------------------------------- | ----- | ------------------------------------------------------ |
+| [Synth](../src/lib/kit/audio/synth.ts)                      | ~540  | split (plan 04): effects table, primitives             |
+| [CityRealm](../src/lib/visit/city/metropolis/metropolis.ts) | ~1410 | split (plan 04): atmosphere, watch, rig, markers       |
+| [Story](../src/lib/visit/story/story.ts)                    | ~860  | split (plan 04): chase, tips, lines                    |
+| [StreetSet](../src/lib/visit/street/street-set.ts)          | ~1270 | split (plan 04): ride, fight effects, lamps            |
+| [WorldHost](../src/lib/app/world/host.ts)                   | ~1030 | split (plan 04): intro, parallax (trips are `warp.ts`) |
 
 Seams and tests per class: [architecture-review.md](features/architecture-review.md#god-classes).
 
@@ -30,7 +30,7 @@ constants stay (see [the review](features/architecture-review.md#singletons-and-
 
 - Hand teardown: [stage.ts:140](../src/lib/engine/stage/stage.ts#L140),
   [place-realm.ts:568](../src/lib/visit/city/places/place-realm.ts#L568) (its hunt and fight are disposed by hand).
-- Factory returning an object of functions: [synth.ts:670](../src/lib/kit/audio/synth.ts#L670).
+- Factory returning an object of functions: `cued` in [synth.ts](../src/lib/kit/audio/synth.ts) returns `{ stop }`.
 - Dead code: 724 of 2712 exports are used by no other production file; 74 by nothing at all, not even
   their own file (counting tests as not production; the first number is an upper bound).
 - Details, flags, casts: [architecture-review.md](features/architecture-review.md#rule-gaps).

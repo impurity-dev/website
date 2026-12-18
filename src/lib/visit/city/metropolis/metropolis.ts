@@ -9,16 +9,14 @@
  */
 import { Lifecycle } from '#lib/core/lifecycle';
 import { buildScenery, scenery, type Scenery } from './scenery';
-import { LENS, lensFor, level } from '#lib/engine/cameras/head';
+import { LENS, lensFor } from '#lib/engine/cameras/head';
 import type { SceneContext } from '@babylonjs/lite';
 import { HUB_ID, type Rgb } from '#lib/content/locations';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import type { Pose } from '#lib/engine/cameras/director';
 import type { Spot } from '#lib/engine/effects/spotlights';
-import { worldToScreen, type ScreenPoint, type View } from '#lib/engine/scene/framing';
+import { type ScreenPoint, type View } from '#lib/engine/scene/framing';
 import {
-	defaultEntry,
-	defaultExit,
 	type Actable,
 	type Aged,
 	type Beatable,
@@ -31,7 +29,6 @@ import {
 	type Hosting,
 	type Locatable,
 	type Marked,
-	type Marker,
 	type Moody,
 	type Patrol,
 	type Patrolled,
@@ -49,7 +46,7 @@ import {
 } from '#lib/engine/scene/realm';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import { VoxelFactory } from '#lib/engine/voxels/factory';
-import { lerp3, type Random } from '#lib/engine/voxels/shapes';
+import { type Random } from '#lib/engine/voxels/shapes';
 import { groundCells, wreckCells } from '#lib/visit/later/world';
 import {
 	HARBOUR as HARBOUR_AT,
@@ -63,8 +60,7 @@ import {
 	type Along,
 	type Told
 } from '#lib/visit/later';
-import { TOWNS, lanternsOf, townCubes } from '#lib/visit/city/metropolis/wards/towns';
-import { LAMP_COUNT } from '#lib/engine/effects/lamps';
+import { TOWNS, townCubes } from '#lib/visit/city/metropolis/wards/towns';
 import { rampartCubes } from '#lib/visit/city/metropolis/skyline/rampart';
 import { OURS, Turn, type Mood } from '#lib/engine/effects/turn';
 import { SystemList, type TickTimer } from '#lib/core/tickable';
@@ -73,13 +69,19 @@ import type { Era } from '#lib/engine/scene/realm';
 import type { Live } from '#lib/sims/system';
 import type { Aim } from '#lib/kit/shell';
 import { BUILDINGS as SECTION_BUILDINGS, type WardId } from '#lib/sims/topology';
-import { eyeMood, huntLevel, type WatcherSnapshot } from '#lib/kit/watcher';
+import { type WatcherSnapshot } from '#lib/kit/watcher';
 import { Citadel, buildCitadelVoxels } from '#lib/visit/city/metropolis/skyline/citadel';
 import type { DoorLight } from './door-light';
+import { Atmosphere, HARBOUR_AIR } from './atmosphere';
+import { Construction } from './construction';
+import { CityRig, CityView } from './cityrig';
+import { CityMarkers } from './markers';
+import { EyeWatch, TowerHost } from './watch';
+import { wardsNear } from './near';
 import { Ocean, type Hole } from '#lib/visit/city/metropolis/weather/ocean';
-import { BUILD, BUILT, builtAt, type BuildShape } from '#lib/engine/effects/build';
+import { BUILT, type BuildShape } from '#lib/engine/effects/build';
 import { Portal } from '#lib/engine/scene/portal';
-import { BUILDINGS, neighbours, PLACES, placeOf, STREETS, type Street, nearestWard } from './plan';
+import { BUILDINGS, PLACES, placeOf, STREETS, type Street } from './plan';
 import { LatticeSkin } from '#lib/engine/voxels/lattice-skin';
 import { CELL } from '#lib/engine/voxels/lattice';
 import { Skyline, type PackedCubes } from '#lib/engine/scene/skyline';
@@ -103,21 +105,11 @@ import { CITY_HOLOGRAMS } from './holograms';
 import { WATERFRONT_BUILD, waterfrontCubes } from '#lib/visit/city/metropolis/skyline/waterfront';
 import { circuitCubes } from './circuits';
 import { Holograms } from '#lib/engine/effects/holograms';
-import { SEARCHLIGHTS, searchlightsAt } from '#lib/visit/city/metropolis/weather/searchlights';
 import { Beam, type BeamShape } from '#lib/engine/effects/beam';
 import { MoverSwarm } from '#lib/engine/voxels/movers';
 import type { Avatar } from './avatar';
 import type { Cell } from '#lib/engine/voxels/lattice';
-import {
-	EYE_HEIGHT,
-	findLandmark,
-	landmark,
-	LANDMARKS,
-	navCells,
-	onFoot,
-	primeLinks,
-	wayBetween
-} from './nav';
+import { EYE_HEIGHT, navCells, primeLinks, wayBetween } from './nav';
 import { exposure, WATCH_GLOW, WATCH_ROOM, watchedCells, type Exposure } from './exposure';
 import {
 	distanceAlong,
@@ -147,16 +139,6 @@ export const CITY_THEME: RealmTheme = {
  * city shows it while the ward it lies by is near, turns and builds its skins with its own,
  * has its signs hung, and judges its air where it says.
  */
-/** Where the air is judged when no district says. */
-const HARBOUR_AIR: Vec3Tuple = [-624, 0, -8];
-
-/** How far a lantern lights what is round it, the farthest from the eyes that one is lit, and its colour. */
-const LANTERN = { reach: 20, far: 120, dim: 0.12, colour: [1, 0.55, 0.2] } as const satisfies {
-	reach: number;
-	far: number;
-	dim: number;
-	colour: Rgb;
-};
 
 export type Staging = {
 	focus: Vec3Tuple;
@@ -215,20 +197,6 @@ export type District = {
 	dispose(): void;
 };
 
-/** The calm world's air: a wet, dreary haze, lit faintly by the neon it hangs in. */
-const CALM_FOG = [0.02, 0.034, 0.05] as const;
-const CALM_FOG_DENSITY = 0.0115;
-
-/** How near on screen a click must be to a bay (as a share of the screen's height). */
-const PICK_RADIUS = 0.2;
-const LID_LAG = 0.5;
-/** How closely the camera follows the visitor going, and how slowly it settles when it stops (seconds). */
-const FOLLOW = 0.28;
-const SETTLE = 0.8;
-/** Further than anyone goes in a frame: they have been moved, and the view cuts to the new place. */
-const MOVED = 20;
-export const moved = (from: Vec3Tuple, to: Vec3Tuple) =>
-	Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) > MOVED;
 /** How fast a pod's light changes with its machine's state (seconds). */
 const POD_EASE = 0.35;
 /** How fast a lot of keys crosses between the shards (seconds). */
@@ -242,33 +210,6 @@ const MOUTH_AT = DOORS.map((section) => doorMouth(section));
 
 /** The sea: its voxels are this far apart, over this many cells each way from the centre. */
 export const SEA = { spacing: 3, size: 290 } as const;
-
-/** Wards this many streets from the camera's are lit and alive; the rest stand as stone. */
-export const NEAR_STREETS = 2;
-
-/** The wards within `hops` streets of `from`, the west region included. */
-const walkWards = (from: WardId, hops: number): Set<WardId> => {
-	const seen = new Set<WardId>([from]);
-	let edge: WardId[] = [from];
-	for (let i = 0; i < hops; i++) {
-		edge = edge.flatMap((id) => neighbours(id, true)).filter((id) => !seen.has(id));
-		edge.forEach((id) => seen.add(id));
-	}
-	return seen;
-};
-
-const NEAR_OF = new Map<WardId, ReadonlySet<WardId>>();
-
-/**
- * The wards within `hops` streets of one. The usual reach is asked for every frame and changes
- * only with the ward, so it is worked out once per ward and the same set handed back.
- */
-export const wardsNear = (from: WardId, hops = NEAR_STREETS): ReadonlySet<WardId> => {
-	if (hops !== NEAR_STREETS) return walkWards(from, hops);
-	let set = NEAR_OF.get(from);
-	if (!set) NEAR_OF.set(from, (set = walkWards(from, hops)));
-	return set;
-};
 
 /** What the city is made from. */
 export type CityRealmProps = {
@@ -295,29 +236,14 @@ const DEFAULTS = {
 	districts: [] as readonly District[]
 } satisfies Partial<CityRealmProps>;
 
-type TowerHostProps = { gaze: () => [number, number] };
+/** Where the tower's eye is. */
+const towerAt = (): Vec3Tuple => {
+	const { x, y, z } = towerEye();
+	return [x, y, z];
+};
 
-/** The tower's eye as the Watcher's host: placed on the tower, looking where the city says. */
-class TowerHost implements HostEye {
-	readonly placement: HostEye['placement'];
-	readonly drawn = true;
-
-	constructor(private readonly props: TowerHostProps) {
-		const eye = towerEye();
-		this.placement = {
-			centre: [eye.x, eye.y, eye.z],
-			size: eye.radius,
-			right: [0, 0, -1],
-			up: [0, 1, 0],
-			normal: [-1, 0, 0]
-		};
-	}
-
-	// the eye looks toward whichever ward is doing worst, and straight out when all is well
-	get screen(): [number, number] {
-		return this.props.gaze();
-	}
-}
+export { moved } from './cityrig';
+export { NEAR_STREETS, wardsNear } from './near';
 
 export class CityRealm
 	extends Lifecycle
@@ -349,7 +275,19 @@ export class CityRealm
 	readonly theme = CITY_THEME;
 	readonly ceiling = 260;
 	/** The tower's eye is the Watcher's, drawn in front of the tower: the necropolis's, not the metropolis's. */
-	private readonly towerHost = new TowerHost({ gaze: () => this.gaze() });
+	private readonly towerHost: TowerHost;
+	/** Where the eyes are, shared with the parts that read it. */
+	private readonly eyes: CityView;
+	/** How far the city is built and undone. */
+	private readonly construction: Construction;
+	/** The visitor's eyes as the camera. */
+	private readonly rigging: CityRig;
+	/** What the city offers to be pointed at. */
+	private readonly markering: CityMarkers;
+	/** The tower's eye and the hold of the hunt. */
+	private readonly watching: EyeWatch;
+	/** The fog, the lanterns and the searchlights. */
+	private readonly atmosphere: Atmosphere;
 	get hostEye(): HostEye | undefined {
 		return this.standing.is('necropolis') ? this.towerHost : undefined;
 	}
@@ -385,8 +323,6 @@ export class CityRealm
 	private sheltered = false;
 	/** Seen from inside a warp's tunnel: no rain. */
 	private dried = false;
-	/** How far the world is broken apart by a trip (0 to 1). */
-	private undone = 0;
 	/** The machines as pods, and what each is doing (a vec4 each; eased, so a change is a fade). */
 	private readonly pods: LatticeSkin;
 	/** The visitor, and the marks of where it can go. */
@@ -412,8 +348,6 @@ export class CityRealm
 		);
 	private readonly throttle = new RiseThrottle();
 	private roses: Rose[] = [];
-	/** The ward the visitor is nearest to. */
-	private nearWard: WardId = 'harbour';
 	private camTime = 0;
 	private readonly podStates = new Float32Array(POD_SLOTS * POD_STRIDE);
 	/** The slots of keys as lots, on the shard that holds each. */
@@ -432,8 +366,6 @@ export class CityRealm
 	/** The log's barges on the canals: a state of the log, drawn only while the city is shown. */
 	private readonly barges: MoverSwarm;
 	private readonly fleet: BargeFleet;
-	private readonly searchlights: Beam[];
-	private lightClock = 0;
 	/** The holograms of the calm night. */
 	private readonly holograms: Holograms;
 	/** Whether it is the calm night: boats out, holograms over the roofs. */
@@ -447,7 +379,6 @@ export class CityRealm
 
 	/** The boats and the holograms are the calm night's; so are the swinging shafts. */
 	private enliven = (dt: number) => {
-		this.lightClock += dt;
 		const still = this.turn.mood === 'calm';
 		if (still !== this.afloat) {
 			this.afloat = still;
@@ -455,17 +386,14 @@ export class CityRealm
 		}
 		this.raise();
 		// each of the city's holograms comes on as the build reaches where it hangs
-		this.holograms.power((i) => this.sinceBuilt(CITY_HOLOGRAMS[i].at));
+		this.holograms.power((i) => this.construction.sinceBuilt(CITY_HOLOGRAMS[i].at));
 		this.holograms.update(dt);
 		this.cars.update(dt);
 		this.boats.update(dt);
 		const { vitals: signs } = this.engine;
 		this.fleet.step(dt, signs.partitions(), STUCK);
 		this.barges.update(dt, this.fleet.hidden(Math.min(ASIDE, signs.deadLetters())));
-		searchlightsAt(this.lightClock).forEach((shaft, i) => {
-			const power = shaft.power * (still ? this.solid(shaft.apex) : 0);
-			this.searchlights[i].set(power > 0 ? { ...shaft, power } : undefined, dt);
-		});
+		this.atmosphere.sweep(dt, still);
 	};
 	/** How far the world has turned, from the tower out. */
 	private readonly turn = new Turn({ origin: placeOf('tower').centre });
@@ -476,19 +404,14 @@ export class CityRealm
 	private readonly streets: { street: Street; pulses: LatticeSkin }[] = [];
 	private readonly storm = createStormState();
 	private readonly engine: Live;
-	private aimed: Aim | undefined;
 	/** How lit each section's bay is, as the terminal or the mouse reaches for it. */
 	private readonly reach = new Map<string, number>();
 	private narrow = false;
-	private looking: WardId | undefined;
 	private signalled: { from: WardId; to: WardId } | undefined;
 	/** The fields of wards too far from the camera to draw. */
 	private readonly far = new Set<LatticeSkin>();
 	private clock = 0;
 	private near = '';
-	private pose: Pose;
-	private eye = { lid: 1, stare: 0 };
-	private watched = 0;
 	/** The arrival's staging: how many wards have lit so far (everything, if not staged). */
 	private staged: number | undefined;
 	private active = false;
@@ -516,6 +439,10 @@ export class CityRealm
 		if (props.time) this.list.timeWith(props.time);
 		this.body = body;
 		this.districts = districts;
+		this.eyes = new CityView();
+		this.construction = new Construction({ districts });
+		this.rigging = new CityRig({ body, view: this.eyes });
+		this.markering = new CityMarkers({ districts, body, view: this.eyes });
 		this.scene = scene;
 
 		this.citadel = new Citadel({ scene, shaders, voxels: stone });
@@ -727,10 +654,22 @@ export class CityRealm
 			name: 'city-barges',
 			movers: this.fleet.movers
 		});
-		this.searchlights = Array.from(
-			{ length: SEARCHLIGHTS },
-			(_, i) => new Beam({ scene, shaders, name: `searchlight-${i}`, tint: [0.2, 0.8, 1] })
-		);
+		this.watching = new EyeWatch({
+			engine,
+			view: this.eyes,
+			menaced: [this.lattice, this.wild]
+		});
+		this.towerHost = new TowerHost({ watch: this.watching });
+		this.atmosphere = new Atmosphere({
+			scene,
+			shaders,
+			theme: CITY_THEME,
+			turn: this.turn,
+			districts,
+			towns: this.towns,
+			construction: this.construction,
+			view: this.eyes
+		});
 
 		this.holograms = new Holograms({
 			scene,
@@ -745,7 +684,7 @@ export class CityRealm
 			this.cars,
 			this.boats,
 			this.barges,
-			...this.searchlights,
+			...this.atmosphere.searchlights,
 			this.citadel,
 			this.ocean,
 			this.spray,
@@ -772,7 +711,7 @@ export class CityRealm
 		this.standing.start();
 		this.citadel.setNecropolis(false);
 		this.ownSubscriber(() => void this.standing.stop());
-		this.pose = this.wanted();
+		this.eyes.pose = this.rigging.wanted();
 		// how low the drones may fly: over every building, spire, pod and door, and the districts
 		for (const town of TOWNS) this.skyline.addPacked(townCubes(town));
 		this.skyline.addPacked(rampartCubes());
@@ -799,11 +738,6 @@ export class CityRealm
 		return { centre: [x - 70, 0, z], radius: 120, height: 70, floor: 1 };
 	}
 
-	/** The ward the camera is at. */
-	get here(): WardId {
-		return this.looking ?? this.nearWard;
-	}
-
 	/** Make the street the signal runs along throb brightly, or (with nothing) stop. */
 	signal = (way: { from: WardId; to: WardId } | undefined) => {
 		this.signalled = way;
@@ -811,100 +745,24 @@ export class CityRealm
 
 	/** Look at a ward from where you stand (the west region is only ever looked at). */
 	view = (target: WardId | undefined) => {
-		this.looking = target;
+		this.eyes.looking = target;
 	};
 
-	/**
-	 * Where the camera wants to be: the visitor's own eyes. Walking, they look ahead; standing at a
-	 * landmark, toward what it is for, without craning; and a ward asked for with `look` is turned to.
-	 */
-	private wanted = (): Pose => {
-		const { body } = this;
-		const bob =
-			body.state === 'walking' ? Math.sin(body.phase * 2) * 0.28 * Math.min(1, body.pace) : 0;
-		const eye: Vec3Tuple = [body.at[0], body.at[1] + EYE_HEIGHT + bob, body.at[2]];
-		const node = body.node ? landmark(body.node) : undefined;
-		if (this.looking) {
-			const [x, , z] = placeOf(this.looking).centre;
-			return level(eye, [x, 40, z]);
-		}
-		if (body.state === 'idle' && node) return level(eye, node.look);
-		// on the move: ahead, and a little up, since the city is above you
-		const [fx, fz] = [Math.sin(body.heading), Math.cos(body.heading)];
-		return { position: eye, target: [eye[0] + fx * 60, eye[1] + 3, eye[2] + fz * 60] };
-	};
+	/** The ward the camera is at. */
+	get here(): WardId {
+		return this.eyes.here;
+	}
 
-	/** Where something named at the prompt is: a door, or somewhere you can walk to. */
-	locate = (what: string): Vec3Tuple | undefined => {
-		const theirs = this.districts.map((d) => d.locate?.(what)).find((at) => at);
-		if (theirs) return theirs;
-		if (DOORS.includes(what)) return doorMouth(what);
-		const to = findLandmark(what);
-		if (!to) return undefined;
-		if (to.kind === 'door') return doorMouth(to.section!);
-		const [x, y, z] = to.at;
-		return to.id === this.body.node ? undefined : [x, y + EYE_HEIGHT + 6, z];
-	};
-
-	/** The doors and the plazas that can be made out from here, and the walk to each. */
-	sights = (): Sight[] => {
-		const theirs = this.districts.flatMap((d) => d.sights?.() ?? []);
-		return theirs.length ? theirs : this.ownSights();
-	};
-
-	private ownSights = (): Sight[] =>
-		LANDMARKS.filter(onFoot)
-			.filter((l) => l.id !== this.body.node && wardsNear(this.here).has(l.ward))
-			.map((l) => ({
-				key: l.kind === 'door' ? `/${l.section}` : l.id,
-				at: this.locate(l.names[0])!,
-				label: l.names[0],
-				command: `go ${l.names[0]}`
-			}));
-
-	/** The eyes are the camera: there is no drift to add to them. */
-	rig = (t: number): Pose => {
-		void t;
-		return this.pose;
-	};
+	locate = (what: string) => this.markering.locate(what);
+	sights = () => this.markering.sights();
+	markers = () => this.markering.markers();
+	pick = (view: View, at: ScreenPoint) => this.markering.pick(view, at);
+	rig = (t: number) => this.rigging.rig(t);
+	entry = (from: string) => this.rigging.entry(from);
+	exit = (to: string, current: Pose) => this.rigging.exit(to, current);
 
 	readonly firstPerson = true;
 	readonly stature = EYE_HEIGHT;
-
-	entry = (from: string): Pose => {
-		void from;
-		return defaultEntry(this.wanted());
-	};
-	/**
-	 * Toward a place, the way out is through its door: the camera is carried through the mouth
-	 * and on. Anywhere else, the usual lunge.
-	 */
-	exit = (to: string, current: Pose): Pose => {
-		const door = DOORS.includes(to) ? doorMouth(to) : undefined;
-		if (!door) return defaultExit(current);
-		const [x, y, z] = door;
-		return { position: [x + 6, y, z], target: [x + 90, y + 4, z] };
-	};
-
-	/**
-	 * The air where we stand out on the water: a thick, rain-soaked haze while the world is calm,
-	 * lit by the street's neon, the thinner crimson smog once the change has reached it.
-	 */
-	private tintFog = () => {
-		if (!this.active || !this.scene.fog) return;
-		const [x, , z] = this.districts[0]?.airAt ?? HARBOUR_AIR;
-		const anger = this.turn.angerAt(x, z);
-		CITY_THEME.fogColor.forEach((angry, i) => {
-			this.scene.fog!.color[i] = CALM_FOG[i] + (angry - CALM_FOG[i]) * anger;
-		});
-		this.scene.fog.density =
-			this.districts.map((d) => d.air?.()).find((a) => a !== undefined) ??
-			CALM_FOG_DENSITY + (CITY_THEME.fogDensity - CALM_FOG_DENSITY) * anger;
-		// the banks ride in the fog's `end` (`fog.wgsl`)
-		this.scene.fog.end =
-			this.districts.map((d) => d.banks?.()).find((b) => b !== undefined) ??
-			CITY_THEME.banks!;
-	};
 
 	/** Every lattice skin of the city: what is undone together and turns together. */
 	private skins = (): LatticeSkin[] => [
@@ -968,48 +826,6 @@ export class CityRealm
 		return 1 - this.turn.angerAt(x, z);
 	};
 
-	/** How much of what stands at `at` is there: not before the build reaches it, nor undone. */
-	private solid = (at: Vec3Tuple) => {
-		const build = this.staging() ?? this.building;
-		const shape = this.staging()?.shape;
-		return build && build.elapsed <= builtAt(build.focus, at, shape) + BUILD.pop
-			? 0
-			: Math.max(0, 1 - this.undone);
-	};
-
-	/** Seconds since the build reached `at` (negative: not yet; endless once all is built). */
-	private sinceBuilt = (at: Vec3Tuple) => {
-		const stage = this.staging();
-		const build = stage ?? this.building;
-		return build
-			? build.elapsed - builtAt(build.focus, at, stage?.shape) - BUILD.pop
-			: Infinity;
-	};
-
-	/** How a district would have the city built, while it is watched from there. */
-	private staging = () => this.districts.map((d) => d.staging?.()).find((s) => s);
-
-	private readonly lanterns: readonly Vec3Tuple[] = TOWNS.flatMap(lanternsOf);
-	private lanternClock = 0;
-
-	/** The lanterns nearest the eyes (those the build has reached) light what is round them. */
-	private lightLanterns = (dt: number) => {
-		this.lanternClock += dt;
-		if (this.lanternClock < 0.1) return;
-		this.lanternClock = 0;
-		const [ex, ey, ez] = this.pose.position;
-		const near: { at: Vec3Tuple; d: number }[] = [];
-		for (const at of this.lanterns) {
-			const d = (at[0] - ex) ** 2 + (at[1] - ey) ** 2 + (at[2] - ez) ** 2;
-			if (d < LANTERN.far ** 2 && this.sinceBuilt(at) > 0) near.push({ at, d });
-		}
-		near.sort((a, b) => a.d - b.d);
-		const lamps: Spot[] = near
-			.slice(0, LAMP_COUNT)
-			.map(({ at }) => ({ at, radius: LANTERN.reach, colour: LANTERN.colour }));
-		for (const t of this.towns) t.skin.setLamps(lamps, lamps.length ? LANTERN.dim : 0);
-	};
-
 	/** The city itself: what rises as it is staged (not the districts, nor the far country). */
 	private cityProper = () => {
 		const others = new Set([
@@ -1024,10 +840,10 @@ export class CityRealm
 
 	/** While staged, the city is as far on as its watcher says; after, as the arrival has it. */
 	private raise = () => {
-		const stage = this.staging();
+		const stage = this.construction.staging();
 		if (!stage && !this.wasStaged) return;
 		this.wasStaged = !!stage;
-		const now = stage ?? this.building;
+		const now = stage ?? this.construction.building;
 		const ours = new Set(this.ours());
 		const bridge = this.towns.at(-1)!.skin;
 		for (const skin of this.cityProper()) {
@@ -1067,7 +883,7 @@ export class CityRealm
 	];
 
 	chaos = (amount: number, focus: Vec3Tuple, push = 0) => {
-		this.undone = amount;
+		this.construction.undone = amount;
 		for (const skin of this.made()) skin.setChaos(amount, focus, push);
 		this.ocean.setChaos(amount, focus, push);
 		this.citadel.setChaos(amount, focus, push);
@@ -1110,7 +926,7 @@ export class CityRealm
 				else if (told.kind === 'drones') {
 					cells = droneCells(shown, along);
 					droneShafts(shown, along).forEach((s, i) => (lamps[i] = s));
-				} else lamps[0] = eyeShaft(shown, along, this.towerAt());
+				} else lamps[0] = eyeShaft(shown, along, towerAt());
 			}
 		}
 		if (cells.length || this.shownCells) this.toldSkin.setCells(cells);
@@ -1118,11 +934,6 @@ export class CityRealm
 		this.toldBeams.forEach((beam, i) => beam.set(lamps[i], dt));
 	};
 	private shownCells = 0;
-	private towerAt = (): Vec3Tuple => {
-		const { x, y, z } = towerEye();
-		return [x, y, z];
-	};
-
 	seenFrom = (eye: Vec3Tuple, target?: Vec3Tuple) => {
 		this.seen = eye;
 		for (const d of this.districts) d.seenFrom?.(eye, target);
@@ -1132,16 +943,13 @@ export class CityRealm
 		for (const d of this.districts) d.glimpsed?.(what);
 	};
 
-	/** How far into being built round `building.focus`, or nothing once whole. */
-	private building: { elapsed: number; focus: Vec3Tuple } | undefined;
-
 	build = (elapsed: number | undefined, focus: Vec3Tuple) => {
-		this.building = elapsed === undefined ? undefined : { elapsed, focus };
+		this.construction.building = elapsed === undefined ? undefined : { elapsed, focus };
 		for (const d of this.districts) d.build?.(elapsed, focus);
 		// the far country is there from the first: it is what you see the world being built against
 		const far: LatticeSkin[] = [this.wild, this.colossi];
 		// what a district is made of rises round you; a staged city is raised as `raise` has it
-		const staged = new Set(this.staging() ? this.cityProper() : []);
+		const staged = new Set(this.construction.staging() ? this.cityProper() : []);
 		for (const skin of this.made())
 			if (!far.includes(skin) && !staged.has(skin)) skin.setBuild(elapsed ?? BUILT, focus);
 	};
@@ -1152,7 +960,7 @@ export class CityRealm
 	};
 
 	aim = (aim: Aim | undefined) => {
-		this.aimed = aim;
+		this.eyes.aimed = aim;
 	};
 
 	light = (spots: readonly Spot[]) => {
@@ -1160,63 +968,16 @@ export class CityRealm
 		this.citadel.setSpots(spots);
 	};
 
-	/** Labels only for the megaliths of this ward and the next: a whole city of names is noise. */
-	markers = (): Marker[] =>
-		Object.entries(SECTION_BUILDINGS)
-			.filter(([, b]) => {
-				const ward = BUILDINGS.find((x) => x.machine === b.machine)!.ward;
-				return ward === this.here || neighbours(this.here, true).includes(ward);
-			})
-			.map(([section, b]) => {
-				const bay = BUILDINGS.find((x) => x.machine === b.machine)!;
-				return {
-					path: `/${section}`,
-					at: [bay.at[0] - 2, bay.at[1] + 14, bay.at[2]],
-					kind: 'dir',
-					label: `${section}/`,
-					note: b.name,
-					hidden: false,
-					state: this.aimed?.to === section ? 'focused' : 'idle',
-					listOnly: false
-				};
-			});
-
-	/** The section whose bay is under a point on screen. */
-	pick = (view: View, at: ScreenPoint): string | undefined => {
-		let best: { section: string; d: number } | undefined;
-		for (const [section, b] of Object.entries(SECTION_BUILDINGS)) {
-			const bay = BUILDINGS.find((x) => x.machine === b.machine)!;
-			const there = worldToScreen(view, bay.at);
-			if (there.depth <= 0) continue;
-			const d = Math.hypot((there.at[0] - at[0]) * view.aspect, there.at[1] - at[1]);
-			if (d < PICK_RADIUS * 2 && (!best || d < best.d)) best = { section, d };
-		}
-		return best?.section;
-	};
-
 	/** The sky is still and heavy: no lightning in the city's weather yet. */
 	strike = () => {};
 
 	/** React to what the Watcher is doing: the tower's eye follows it. */
-	watch = (snapshot: WatcherSnapshot, dt: number) => {
-		this.watched = huntLevel(snapshot);
-		this.lattice.setMenace(this.watched);
-		this.wild.setMenace(this.watched);
-		const idle = snapshot.phase === 'dormant' && !snapshot.encounter && !snapshot.traced;
-		const wanted = idle ? { lid: 1, stare: 0 } : eyeMood(snapshot);
-		const a = 1 - Math.exp(-dt / LID_LAG);
-		this.eye = {
-			lid: this.eye.lid + (Math.max(idle ? 1 : 0.3, wanted.lid) - this.eye.lid) * a,
-			stare: this.eye.stare + (wanted.stare - this.eye.stare) * a
-		};
-	};
+	watch = (snapshot: WatcherSnapshot, dt: number) => this.watching.watch(snapshot, dt);
 
 	/** Hold the city in a staged state for the arrival: wards lighting one by one. */
 	cinematic = (stage?: { lid: number; stare: number; portals: number }) => {
 		this.staged = stage?.portals;
-		if (stage) {
-			this.eye = { lid: stage.lid, stare: stage.stare };
-		}
+		this.watching.hold(stage);
 	};
 
 	/** Whether only the city is to be seen (`quiet`). */
@@ -1242,7 +1003,7 @@ export class CityRealm
 			this.lots
 		])
 			skin.setActive(mine);
-		for (const mouth of this.mouths) mouth.setActive(mine && !this.staging());
+		for (const mouth of this.mouths) mouth.setActive(mine && !this.construction.staging());
 		this.roads.forEach((r) => r.skin.setActive(mine));
 		this.streets.forEach(({ pulses }) => pulses.setActive(mine && !this.far.has(pulses)));
 	};
@@ -1264,7 +1025,7 @@ export class CityRealm
 
 	setActive = (active: boolean) => {
 		// the eye was away while you were: it opens again as you come home
-		if (active && !this.active) this.eye = { lid: 0, stare: 0 };
+		if (active && !this.active) this.watching.reopen();
 		this.active = active;
 		this.spray.setActive(active);
 		this.rain.setActive(active && !this.dried);
@@ -1274,7 +1035,8 @@ export class CityRealm
 		this.ocean.setActive(active);
 		this.showCalm();
 		if (!active) {
-			for (const light of [...this.searchlights, ...this.toldBeams]) light.set(undefined, 0);
+			this.atmosphere.putOut();
+			for (const light of this.toldBeams) light.set(undefined, 0);
 			this.told = undefined;
 		}
 		this.toldSkin.setActive(active);
@@ -1284,7 +1046,7 @@ export class CityRealm
 		this.near = '';
 		this.showOurs();
 		this.staged = undefined;
-		this.aimed = undefined;
+		this.eyes.aimed = undefined;
 		this.reach.clear();
 	};
 
@@ -1309,7 +1071,7 @@ export class CityRealm
 					: 0;
 				return { colour: [r * k, g * k, bl * k] as Rgb, x: bay.at[0] - 8, z: bay.at[2] };
 			}),
-		eye: this.eye.lid
+		eye: this.watching.eye.lid
 	});
 
 	/** The ways that rise: tiles near the visitor stand, the rest lie under the water. */
@@ -1392,7 +1154,7 @@ export class CityRealm
 		);
 
 		system('engine', (dt) => this.engine.step(dt));
-		system('visitor', this.follow);
+		system('visitor', this.rigging.follow);
 		system('ways', this.stepWay);
 		system('reach', this.easeReach);
 		system('doorLight', () => {
@@ -1403,7 +1165,7 @@ export class CityRealm
 		system('hang', () => {
 			const near = wardsNear(this.here);
 			for (const d of this.districts)
-				if (near.has(d.ward)) d.hang?.(this.turn, this.building);
+				if (near.has(d.ward)) d.hang?.(this.turn, this.construction.building);
 		});
 		system('ocean', (dt) => this.ocean.update(dt, storm()));
 		system('citadel', (dt) => this.citadel.update(dt, storm()));
@@ -1415,7 +1177,7 @@ export class CityRealm
 		system('portals', (dt) => this.portals.update(dt));
 		system('mouths', this.lightMouths);
 		system('pods', (dt) => this.pods.update(dt));
-		system('lanterns', this.lightLanterns);
+		system('lanterns', this.atmosphere.lightLanterns);
 		system('causeway', (dt) => this.causeway.update(dt));
 		system('paths', (dt) => this.paths.update(dt));
 		system('watched', this.markStretch);
@@ -1429,7 +1191,7 @@ export class CityRealm
 		system('districts', (dt) => this.districts.forEach((d) => d.update(dt)));
 		system('shelter', this.shelter);
 		system('turn', this.turnTheSkins);
-		system('fog', () => this.tintFog());
+		system('fog', () => this.atmosphere.tintFog(this.active));
 		system('roads', (dt) => this.roads.forEach(({ skin }) => skin.update(dt)));
 		system('portalTints', this.tintPortals);
 		system('cull', () => this.cull());
@@ -1442,27 +1204,11 @@ export class CityRealm
 		system('roadPower', this.powerRoads);
 	};
 
-	/** The visitor goes where it was told, and the camera follows. */
-	private follow = (dt: number) => {
-		this.camTime += dt;
-		this.body.step(dt);
-		this.nearWard = nearestWard(this.body.at);
-		// the eyes go with the feet; the way's target (what they look at) eases
-		const wanted = this.wanted();
-		const k = moved(this.pose.position, wanted.position)
-			? 1
-			: 1 - Math.exp(-dt / (this.body.state === 'idle' ? SETTLE : FOLLOW));
-		this.pose = {
-			position: wanted.position,
-			target: lerp3(this.pose.target, wanted.target, k)
-		};
-	};
-
 	/** The section being reached for lights up. */
 	private easeReach = (dt: number) => {
 		const a = 1 - Math.exp(-dt / REACH_LAG);
 		for (const section of SECTIONS) {
-			const target = this.aimed?.to === section ? this.aimed.strength : 0;
+			const target = this.eyes.aimed?.to === section ? this.eyes.aimed.strength : 0;
 			const before = this.reach.get(section) ?? 0;
 			this.reach.set(
 				section,
@@ -1476,7 +1222,7 @@ export class CityRealm
 		DOORS.forEach((section, i) => {
 			const up = this.engine.isUp(SECTION_BUILDINGS[section].machine);
 			const power = up ? 0.75 + (this.reach.get(section) ?? 0) * 0.5 : 0;
-			this.mouths[i].update(dt, power * this.solid(MOUTH_AT[i]));
+			this.mouths[i].update(dt, power * this.construction.solid(MOUTH_AT[i]));
 		});
 	};
 
@@ -1625,19 +1371,6 @@ export class CityRealm
 					? target
 					: this.podStates[at] + (target - this.podStates[at]) * ease;
 		});
-
-	/** Where the eye looks: toward the ward with the most machines in trouble, if any. */
-	gaze = (): [number, number] => {
-		const trouble = new Map<WardId, number>();
-		for (const b of BUILDINGS) {
-			const bad = !this.engine.isUp(b.machine) ? 1 : this.engine.isSlow(b.machine) ? 0.5 : 0;
-			if (bad) trouble.set(b.ward, (trouble.get(b.ward) ?? 0) + bad);
-		}
-		const [worst] = [...trouble].sort((a, b) => b[1] - a[1])[0] ?? [];
-		if (!worst) return [0, 0.3];
-		const away = placeOf(worst).centre[0] - placeOf(this.here).centre[0];
-		return [Math.max(-1, Math.min(1, away / 500)) * 0.9, 0.3];
-	};
 
 	/** The lots of slots follow what the control plane has decided about them. */
 	private showLots = (dt: number) => {

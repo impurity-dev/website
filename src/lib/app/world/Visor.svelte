@@ -1,7 +1,12 @@
 <script lang="ts">
 	import type { Visor } from './host';
 	import { dangerOf } from './danger';
-	import { SIGNAL_ARC, TIME_ARC, signalGauge, timeGauge, type EventClock } from './gauge';
+	import { signalGauge, timeGauge, type EventClock } from './gauge';
+	import VisorCentre from './VisorCentre.svelte';
+	import VisorAims from './VisorAims.svelte';
+	import VisorLock from './VisorLock.svelte';
+	import VisorShots from './VisorShots.svelte';
+	import VisorTags from './VisorTags.svelte';
 
 	/** What the head has: which way it points, and what it has hold of; and how much signal is left. */
 	let {
@@ -95,185 +100,21 @@
 		<b></b>
 	</div>
 	<!-- the cursor, with your signal round its left and an open event's time round its right -->
-	<div class="centre" class:held={!!sees.lock}>
-		<svg viewBox="-50 -50 100 100" aria-hidden="true">
-			<path class="track" d={SIGNAL_ARC} pathLength="100" />
-			<path
-				class="fill"
-				d={SIGNAL_ARC}
-				pathLength="100"
-				stroke-dasharray="{sig.fill * 100} 100"
-				style:stroke={sig.tone}
-			/>
-			<path class="track" d={TIME_ARC} pathLength="100" />
-			{#if time}
-				<path
-					class="fill clock"
-					d={TIME_ARC}
-					pathLength="100"
-					stroke-dasharray="{time.fill * 100} 100"
-					style:stroke={time.tone}
-				/>
-			{/if}
-		</svg>
-		<i class="diamond"></i>
-		<span
-			class="num left"
-			style:color={sig.tone}
-			role="meter"
-			aria-label="signal"
-			aria-valuenow={Math.round(sig.fill * max)}
-			aria-valuemin="0"
-			aria-valuemax={max}
-		>
-			<small>SIG</small>{sig.text}
-		</span>
-		{#if time}
-			<span class="num right" style:color={time.tone}><small>T-</small>{time.text}</span>
-		{/if}
-	</div>
-	{#each sees.aims as aim (aim.label)}
-		<!-- a way that may be run: a crosshair on where it goes, what to type under it -->
-		<div
-			class="aim"
-			class:off={aim.off}
-			class:held={aim.held > 0}
-			class:faded={choosing && aim.held === 0}
-			class:west={aim.off && aim.x < 50}
-			class:east={aim.off && aim.x > 50}
-			style:left="{aim.x}%"
-			style:top="{aim.y}%"
-			style:--sure={aim.held}
-			style:--tone={aim.tones[0]}
-			style:--also={aim.tones[1]}
-			class:split={aim.tones.length > 1}
-			style:--toward="{Math.atan2(aim.y - 50, aim.x - 50)}rad"
-		>
-			<span class="cross"><i></i><i></i><i></i><i></i></span>
-			<span class="name">{aim.label}</span>
-		</div>
-	{/each}
+	<VisorCentre {sees} {sig} {time} {max} />
+	<!-- a way that may be run: a crosshair on where it goes, what to type under it -->
+	<VisorAims {sees} {choosing} />
 	{#if sees.lock}
-		<div
-			class="lock"
-			style:left="{sees.lock.x}%"
-			style:top="{sees.lock.y}%"
-			style:--sure={sees.lock.strength}
-		>
-			<span class="box"></span>
-			<span class="name">{sees.lock.label}</span>
-		</div>
+		<VisorLock lock={sees.lock} />
 	{/if}
 </div>
 
 <!-- the deck's shot: out of the emitter on your left arm to what it takes -->
-{#each sees.beams as beam (beam.id)}
-	<div class="shot" aria-hidden="true">
-		<svg viewBox="0 0 100 100" preserveAspectRatio="none">
-			{#each ['glow', 'core'] as layer (layer)}
-				<line class={layer} x1={beam.from[0]} y1={beam.from[1]} x2={beam.x} y2={beam.y} />
-			{/each}
-		</svg>
-		<i style:left="{beam.x}%" style:top="{beam.y}%"></i>
-	</div>
-{/each}
+<VisorShots {sees} />
 
 <!-- the processes in sight, each under its PID: a tap kills it, as typing it would -->
-<div class="tags">
-	{#each sees.tags as tag (tag.pid)}
-		<button
-			class="tag"
-			class:west={tag.off && tag.x < 50}
-			class:east={tag.off && tag.x > 50}
-			style:left="{tag.x}%"
-			style:top="{tag.y}%"
-			onclick={() => onkill(tag.pid)}
-			aria-label="kill process {tag.pid}"
-		>
-			{tag.pid}
-		</button>
-	{/each}
-</div>
+<VisorTags {sees} {onkill} />
 
 <style>
-	.shot {
-		position: absolute;
-		inset: 0;
-		overflow: hidden;
-		pointer-events: none;
-		animation: shot-fade 0.7s ease-in forwards;
-	}
-	.shot svg {
-		width: 100%;
-		height: 100%;
-	}
-	.shot line {
-		vector-effect: non-scaling-stroke;
-		stroke-linecap: round;
-	}
-	.shot .glow {
-		stroke: rgb(74 242 161 / 0.55);
-		stroke-width: 16px;
-		filter: drop-shadow(0 0 10px #4af2a1);
-	}
-	.shot .core {
-		stroke: #eafff4;
-		stroke-width: 4px;
-	}
-	/* where it lands */
-	.shot i {
-		position: absolute;
-		width: 7rem;
-		height: 7rem;
-		transform: translate(-50%, -50%);
-		border-radius: 50%;
-		background: radial-gradient(circle, #fff 0 8%, rgb(74 242 161 / 0.8) 18%, transparent 65%);
-	}
-	@keyframes shot-fade {
-		40% {
-			opacity: 1;
-		}
-		to {
-			opacity: 0;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.shot {
-			animation: none;
-		}
-	}
-	.tags {
-		position: absolute;
-		inset: 0;
-		overflow: hidden;
-		pointer-events: none;
-		font-family: var(--font-mono);
-	}
-	.tag {
-		position: absolute;
-		transform: translate(-50%, -100%);
-		pointer-events: auto;
-		cursor: crosshair;
-		padding: 0.15rem 0.45rem;
-		border: 1px solid #ff5a6e;
-		background: rgb(14 2 5 / 0.85);
-		color: #ff8a98;
-		font-size: 0.75rem;
-		letter-spacing: 0.1em;
-		box-shadow: 0 0 8px rgb(255 60 80 / 0.5);
-	}
-	.tag:hover,
-	.tag:focus-visible {
-		border-color: #7ff6ff;
-		color: #7ff6ff;
-	}
-	/* at the edge, kept whole */
-	.tag.west {
-		transform: translate(0, -100%);
-	}
-	.tag.east {
-		transform: translate(-100%, -100%);
-	}
 	.visor {
 		position: absolute;
 		inset: 0;
@@ -429,72 +270,6 @@
 		height: 0.55rem;
 		background: #7ff6ff;
 	}
-	.centre {
-		--ring: 5.5rem;
-		position: absolute;
-		left: 50%;
-		top: 50%;
-		width: var(--ring);
-		height: var(--ring);
-		transform: translate(-50%, -50%);
-	}
-	.centre svg {
-		position: absolute;
-		inset: 0;
-		overflow: visible;
-	}
-	.centre path {
-		fill: none;
-		stroke-linecap: round;
-		vector-effect: non-scaling-stroke;
-	}
-	.centre .track {
-		stroke: rgb(127 246 255 / 0.2);
-		stroke-width: 5px;
-	}
-	.centre .fill {
-		stroke-width: 5px;
-		filter: drop-shadow(0 0 3px currentColor);
-		transition: stroke-dasharray 0.25s ease-out;
-	}
-	.centre .clock {
-		transition: none;
-	}
-	.diamond {
-		position: absolute;
-		left: 50%;
-		top: 50%;
-		width: 0.5rem;
-		height: 0.5rem;
-		transform: translate(-50%, -50%) rotate(45deg);
-		border: 1px solid rgb(127 246 255 / 0.55);
-	}
-	.held .diamond {
-		border-color: #7ff6ff;
-	}
-	.num {
-		position: absolute;
-		top: 50%;
-		display: flex;
-		flex-direction: column;
-		font-size: 0.7rem;
-		line-height: 1;
-		letter-spacing: 0.05em;
-		transform: translateY(-50%);
-		text-shadow: 0 0 6px currentColor;
-	}
-	.num small {
-		font-size: 0.45rem;
-		letter-spacing: 0.3em;
-		opacity: 0.7;
-	}
-	.num.left {
-		right: calc(100% + 0.2rem);
-		align-items: flex-end;
-	}
-	.num.right {
-		left: calc(100% + 0.2rem);
-	}
 	/* Samus-style fittings: rivets in the frame's corners, tick ladders down the sides, a hex cluster */
 	.rivet {
 		position: absolute;
@@ -568,165 +343,8 @@
 	.hexes b:nth-child(3) {
 		opacity: 0.25;
 	}
-	/* closing in on a thing as the typing grows sure of it */
-	.lock {
-		position: absolute;
-		transform: translate(-50%, -50%);
-		opacity: calc(0.25 + var(--sure) * 0.75);
-	}
-	.box {
-		display: block;
-		width: calc(6.5rem - var(--sure) * 3.5rem);
-		height: calc(6.5rem - var(--sure) * 3.5rem);
-		border: 1px solid #7ff6ff;
-		clip-path: polygon(
-			0 0,
-			28% 0,
-			28% 2px,
-			2px 2px,
-			2px 28%,
-			0 28%,
-			0 72%,
-			2px 72%,
-			2px calc(100% - 2px),
-			28% calc(100% - 2px),
-			28% 100%,
-			72% 100%,
-			72% calc(100% - 2px),
-			calc(100% - 2px) calc(100% - 2px),
-			calc(100% - 2px) 72%,
-			100% 72%,
-			100% 28%,
-			calc(100% - 2px) 28%,
-			calc(100% - 2px) 2px,
-			72% 2px,
-			72% 0,
-			100% 0,
-			100% 100%,
-			0 100%
-		);
-		border-width: 2px;
-		box-shadow: 0 0 14px rgb(127 246 255 / calc(var(--sure) * 0.6));
-	}
-	.name {
-		position: absolute;
-		top: 100%;
-		left: 50%;
-		transform: translate(-50%, 0.25rem);
-		white-space: nowrap;
-		padding: 0.05rem 0.4rem;
-		background: rgb(4 10 12 / 0.8);
-		font-size: 0.7rem;
-		letter-spacing: 0.15em;
-	}
-	/* a way on offer in the chase: a ring with four ticks, closing and turning as it is typed */
-	.aim {
-		position: absolute;
-		transform: translate(-50%, -50%);
-		color: var(--tone, #ff5a6e);
-		transition: opacity 0.2s;
-		--size: calc(3.4rem - var(--sure) * 1.2rem);
-	}
-	.aim.faded {
-		opacity: 0.35;
-	}
-	.cross {
-		display: block;
-		position: relative;
-		width: var(--size);
-		height: var(--size);
-		border: 1px solid currentColor;
-		border-radius: 50%;
-		box-shadow: 0 0 calc(6px + var(--sure) * 14px)
-			color-mix(in srgb, currentColor 55%, transparent);
-		animation: aim-breathe 1.2s ease-in-out infinite;
-	}
-	/* two voices pointing down the one way: the ring is half the one's, half the other's */
-	.split .cross {
-		border-color: transparent;
-		background:
-			linear-gradient(#000a, #000a) padding-box,
-			linear-gradient(90deg, var(--tone) 50%, var(--also) 50%) border-box;
-	}
-	.held .cross {
-		color: #fff;
-		border-width: 2px;
-		animation: aim-turn 0.9s linear infinite;
-	}
-	.cross i {
-		position: absolute;
-		background: currentColor;
-	}
-	.cross i:nth-child(1),
-	.cross i:nth-child(2) {
-		left: 50%;
-		width: 2px;
-		height: 32%;
-		transform: translateX(-50%);
-	}
-	.cross i:nth-child(1) {
-		top: -18%;
-	}
-	.cross i:nth-child(2) {
-		bottom: -18%;
-	}
-	.cross i:nth-child(3),
-	.cross i:nth-child(4) {
-		top: 50%;
-		height: 2px;
-		width: 32%;
-		transform: translateY(-50%);
-	}
-	.cross i:nth-child(3) {
-		left: -18%;
-	}
-	.cross i:nth-child(4) {
-		right: -18%;
-	}
-	/* off the view: a chevron at the edge, pointing the way */
-	.off .cross {
-		width: 1.4rem;
-		height: 1.4rem;
-		border-radius: 0;
-		border-width: 0 2px 2px 0;
-		transform: rotate(calc(var(--toward) - 45deg));
-		animation: none;
-	}
-	.off .cross i {
-		display: none;
-	}
-	.aim .name {
-		color: inherit;
-		border: 1px solid currentColor;
-	}
-	.held .name {
-		color: #fff;
-	}
-	/* at the edge, the label reads inward, never cut off */
-	.west .name {
-		left: 0;
-		transform: translate(0, 0.25rem);
-	}
-	.east .name {
-		left: auto;
-		right: 0;
-		transform: translate(0, 0.25rem);
-	}
-	@keyframes aim-breathe {
-		50% {
-			transform: scale(1.12);
-		}
-	}
-	@keyframes aim-turn {
-		to {
-			transform: rotate(90deg);
-		}
-	}
 	@media (prefers-reduced-motion: reduce) {
-		.cross,
-		.held .cross,
 		.sweep,
-		.centre .fill,
 		.danger.on {
 			animation: none;
 		}
@@ -740,9 +358,6 @@
 		.hexes,
 		.ladder {
 			display: none;
-		}
-		.centre {
-			--ring: 4.2rem;
 		}
 	}
 </style>

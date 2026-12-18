@@ -41,7 +41,7 @@ flowchart LR
 ## sudo, and what the street teaches (owner, 2026-12-09)
 
 - `sudo.ts` (pure, shared with the opening): `elevate` strips `sudo` and its flags; `denied`,
-  `notInSudoers`, `reauth` are the words. `sudo <cmd>` re-runs a command of `shell-fs.ts` as root.
+  `notInSudoers`, `reauth` are the words. `sudo <cmd>` re-runs a command of the shell as root. The commands are in `shell-fs.ts` (it puts them together), `shell-nav.ts` (pwd ls cd cat tree find grep), `shell-proc.ts` (ps pstree top kill pkill killall) and `shell-misc.ts` (sudo man close open history, `man` words in `shell-man.ts`); `ShellContext` (`shell-context.ts`) is what they share.
 - `sudo pkill <name>` / `sudo killall <name>` take down every drone or service matching it.
 - `ps` shows only your own (`bash`, `glove.sudo`); `sudo ps aux` shows everything. `kill` without
   sudo is `Operation not permitted`. `sudo kill watcher`: not in the sudoers file, and provokes.

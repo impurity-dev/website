@@ -2,7 +2,7 @@
 
 [Documents](../README.md) · Summary: [QUALITY.md](../QUALITY.md)
 
-Line links, checked against the source on 2026-12-17. Findings only; nothing here is built.
+Line links, checked against the source on 2026-12-17. Findings only; the god-class cuts below were made by plan 04 (2026-12-18), so their line links are of the file as it was.
 
 ## God classes
 

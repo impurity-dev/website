@@ -2,7 +2,7 @@ import { StateMachine, type Part, type StateDef } from '#lib/core/state-machine'
 import { MAX_STEP } from '#lib/core/time';
 import { homePath, inOwnerHome, OWNER_HOME, resolvePath } from '#lib/content/fs';
 import { designOf } from '#lib/kit/face';
-import { denied, elevate, LEARNED, reauth, type Learnable } from '#lib/kit/shell';
+import { denied, elevate, LEARNED, type Learnable } from '#lib/kit/shell';
 import type { Sight } from '#lib/kit/stealth';
 import { Explorer, type Deed, type Gesture, type Response } from '#lib/kit/explore';
 import {
@@ -15,39 +15,23 @@ import {
 } from '#lib/visit/arcade';
 import {
 	LEGS,
-	quicknessOf,
 	HUSKS,
-	isChaser,
-	LEG_SECONDS,
 	Processes,
 	type Husk,
 	legOf,
-	PACE,
-	blockOf,
-	runSeconds,
-	secondsTo,
 	STREET,
-	STRUCK_SECONDS,
 	TEACHES,
-	WRECK_WAY,
 	type Prize
 } from '#lib/visit/street';
-import {
-	ChaseFight,
-	SLIDERS,
-	type ChaseFightKind,
-	type ChaseFightSpec,
-	type ChaseFightState
-} from './chase-fight';
-import { BEATS, HURRIED, TIPS, TUTORIAL } from './script';
+import { BEATS, HURRIED, TUTORIAL } from './script';
+import { Chase } from './chase';
+import { Tips } from './tips';
+import { BARE_KILL, BLOCKED, HARMLESS, HUSKED } from './lines';
 import type { Beat, BeatId, Counter, Place, Speaker, TipId } from './script';
 import { token } from '#lib/core/scope';
 
 /** The least time between the Watcher's jeers. */
 const JEER_GAP = 3;
-
-/** Seconds a tip stays up. */
-const TIP_SECONDS = 12;
 
 export type Message = { who: Speaker; text: string };
 
@@ -159,164 +143,7 @@ export type StoryInput =
 	/** On to the next beat. */
 	| { type: 'next' };
 
-/** The crew's one-time tips, once the opening is over. */
-type TipInput = { type: 'tick'; dt: number } | { type: 'notify'; id: TipId } | { type: 'dismiss' };
-
-/** Commands that are safe to use at any point of the opening. */
-const HARMLESS = [
-	'help',
-	'close',
-	'turn',
-	'step',
-	'ls',
-	'status',
-	'whoami',
-	'pwd',
-	'clear',
-	'echo',
-	'theme',
-	'settings',
-	'audio',
-	'volume',
-	'ghost',
-	'resume',
-	'cat',
-	'tree',
-	'find',
-	'grep',
-	'ps',
-	'pstree',
-	'top',
-	'man',
-	'history',
-	'inventory',
-	'inv',
-	'use',
-	'play',
-	'map',
-	'look',
-	'lookat',
-	'lookaway',
-	'slots',
-	'jobs',
-	'top',
-	'logs',
-	'trace',
-	'hint',
-	'lsblk',
-	'df',
-	'ss',
-	'journalctl',
-	// the answers to a question the shell has asked (leaving for the plain résumé)
-	'y',
-	'yes',
-	'n',
-	'no'
-];
-/** Commands that would pull you out of the scene. */
-const BLOCKED = [
-	'cd',
-	'intro',
-	'verify',
-	'kill',
-	'open',
-	'climb',
-	'walk',
-	'listen',
-	'take',
-	'blackout',
-	'go',
-	'fail',
-	'repair',
-	'cordon',
-	'uncordon',
-	'rebalance',
-	'stop',
-	'run',
-	'hide',
-	'enter',
-	'mount',
-	'umount',
-	'systemctl',
-	'curl',
-	'chmod',
-	'ssh',
-	'replay',
-	'skip',
-	'exit',
-	'leave'
-];
-
-/** The beats in which the city's people are processes: from the turn to the edge. */
-const HUSKED: readonly string[] = ['turned', ...LEGS.map((l) => l.id), 'cliff'];
-/** Seconds each of the pack put down buys; and the least left, once there are none behind you. */
-const BOUGHT = 4;
-/** Seconds (the world's) between one of the car's sliders going down and the next coming. */
-const SLIDER_GAP = 1.4;
-const REPRIEVE = 3;
-
-/** The Watcher, on the first bare `kill` it lets through. */
-export const BARE_KILL =
-	'You killed one of mine without asking. I let you. Next time, ask properly: sudo. I am listening for it.';
-
-/** What each kind of fight is seen to do as it comes (a deed of the opening, for the world). */
-const COMES: Readonly<Record<ChaseFightKind, string>> = {
-	pounce: 'pounce',
-	strike: 'rush',
-	swarm: 'swarm',
-	block: 'block',
-	slide: 'slide'
-};
-
-/** Seconds after the roof's drop begins that the one sliding in the car comes. */
-const SLIDE_AFTER = 0.4;
-
-/** How fast the world runs with one standing in your way: all but stopped. */
-export const BLOCK_PACE = 0.04;
-
-/** What is said as each kind of fight ends: killed, evaded, spared by the snow globe, or struck. */
-const FIGHT_LINES: Readonly<
-	Record<ChaseFightKind, Record<'killed' | 'evaded' | 'spared' | 'struck' | 'error', string>>
-> = {
-	pounce: {
-		killed: 'it comes apart in the air.',
-		evaded: 'it comes down where you were.',
-		spared: 'you throw the snow globe. it twists in the air to look, and comes down short.',
-		struck: 'it lands on you, all of it, and the world goes white.',
-		error: 'it had you.'
-	},
-	strike: {
-		killed: 'you hit it with everything. it is thrown back, tearing apart.',
-		evaded: 'its hand closes on the air where you were.',
-		spared: 'you throw the snow globe. its hand opens to catch it instead of you.',
-		struck: 'its hand closes on you, and the world tilts and goes red.',
-		error: 'it had hold of you.'
-	},
-	swarm: {
-		killed: 'the glove sweeps them. they go out together, like a street of lamps.',
-		evaded: 'they close on where you were, on each other.',
-		spared: 'you throw the snow globe. they stop, all of them, to look into it.',
-		struck: 'they are on you, all of them, and the signal tears.',
-		error: 'they had you.'
-	},
-	block: {
-		killed: 'it comes apart, and you run through what is left of it.',
-		evaded: 'you are past it before it can close.',
-		spared: 'you throw the snow globe. it stoops to look, and you go round it.',
-		struck: 'you run into it. it holds on, and something in you tears loose getting free.',
-		error: 'it would not let you by.'
-	},
-	slide: {
-		killed: 'the last shot takes it. it comes apart, and the car keeps sliding.',
-		evaded: 'you are up the aisle and gone before it can come back.',
-		spared: 'you throw the snow globe. it stops sliding to look into it.',
-		struck: 'it slides in on you, all of it, and the car shudders and goes red.',
-		error: 'it had you in the car.'
-	}
-};
-
-/** The legs of the chase that begin with a look back (not the first: the eyes stay ahead). */
-const LOOKS_BACK: readonly string[] = ['chase2'];
+export { BARE_KILL, BLOCK_PACE } from './lines';
 
 const IDLE: StorySnapshot = {
 	beat: undefined,
@@ -364,7 +191,9 @@ export class Story {
 		teach: (t) => this.taught(t)
 	});
 	/** What the crew says once it is over, one tip at a time. */
-	private readonly tips: StateMachine<'quiet' | 'showing', TipInput>;
+	private readonly tips: Tips;
+	/** The chase and the fall: what happens inside the beats that run. */
+	readonly chase: Chase;
 	private state: StorySnapshot = IDLE;
 	private readonly subscribers = new Set<(snapshot: StorySnapshot) => void>();
 	private readonly listeners = new Set<(fact: StoryFact) => void>();
@@ -373,37 +202,15 @@ export class Story {
 	private elapsed = 0;
 	/** The tutorial was skipped: the turn plays quickly, then the fall. */
 	private hurried = false;
-	/** In the chase: the last way run, and how long the run in hand has left. */
-	private ran: string | undefined;
-	private running: number | undefined;
-	/** This leg's lash has struck. */
-	private struck = false;
-	/** Seconds left of the run before the lure it was strikes (as its drop begins), if it was one. */
-	private lured: number | undefined;
-	/** The fights of this leg of the chase. */
-	private fights: ChaseFight[] = [];
-	/** On a run with one to stand in the way: it appears once the run has this long left. */
-	private blocking: number | undefined;
-	/** On the wrecked car's way: the one that follows slides in once the run has this long left (its roof has given way). */
-	private sliding: number | undefined;
-	/** How many of the car's sliders are down, and how long until the next comes (none: not coming). */
-	private slain = 0;
-	private nextSlider: number | undefined;
-	/** The snow globe has been thrown (it spares you one strike). */
-	private thrown = false;
 	/** A bare `kill` has been let through once (the Watcher noticed; after it, `sudo` only). */
 	private bareKilled = false;
 	/** Wrong tries at the briefing's drill being played. */
 	private fumbled = 0;
-	/** In the fall: the quick-time event open now, and those over. */
-	private quickOpen: number | undefined;
-	private readonly quickDone = new Set<number>();
 	/** Whether the chase's legs run against a clock (not under reduced motion). */
 	private isClocked = true;
 	/** How fast the world runs now (`PACE`): slowed while you choose a way, and up the falling train. */
 	private rate = 1;
 	private catches = 0;
-	private tipLeft = 0;
 	/** How many of the beat's other voices have spoken (see `Beat.counter`). */
 	private countered = 0;
 	/** How many of the beat's announcements the conductor has made. */
@@ -414,7 +221,6 @@ export class Story {
 	readonly husks = new Processes();
 	/** The commands the street's stall and bar have taught (or a skip handed over). */
 	private readonly learned = new Set<Learnable>();
-	private readonly told = new Set<TipId>();
 
 	constructor() {
 		const states = {
@@ -448,8 +254,8 @@ export class Story {
 						if (beat.announces) this.announce(beat);
 						const due = beat.counter?.[this.countered];
 						if (due && this.elapsed >= due.at) this.counter(due);
-						if (beat.ways) return this.chase(beat, next, Math.min(MAX_STEP, dt));
-						if (beat.quick?.length) this.quickTick();
+						if (beat.ways) return this.chase.tick(beat, next, Math.min(MAX_STEP, dt));
+						if (beat.quick?.length) this.chase.quickTick();
 						const after =
 							beat.after && beat.after * (this.hurried && beat.turn ? HURRIED : 1);
 						// skipped out of the tutorial: the turn, quickly, then off the edge
@@ -468,25 +274,24 @@ export class Story {
 			states
 		});
 
-		this.tips = new StateMachine<'quiet' | 'showing', TipInput>({
-			id: 'crew',
-			initial: 'quiet',
-			states: {
-				quiet: { to: ['showing'], on: { notify: ({ id }) => this.mention(id) } },
-				showing: {
-					to: ['quiet', 'showing'],
-					on: {
-						notify: ({ id }) => this.mention(id),
-						tick: ({ dt }) => {
-							if ((this.tipLeft -= Math.min(MAX_STEP, dt)) <= 0) return this.hush();
-						},
-						dismiss: () => this.hush()
-					}
-				}
+		this.tips = new Tips({ snapshot: this.snapshot, set: this.set });
+		this.chase = new Chase({
+			host: {
+				snapshot: this.snapshot,
+				set: this.set,
+				emit: this.emit,
+				say: this.say,
+				pace: this.pace,
+				tell: this.tell,
+				holds: this.holds,
+				beat: this.beat,
+				husks: this.husks,
+				elapsed: () => this.elapsed,
+				setElapsed: (seconds) => void (this.elapsed = seconds),
+				rate: () => this.rate,
+				clocked: () => this.isClocked
 			}
 		});
-
-		this.tips.start();
 	}
 
 	snapshot = () => this.state;
@@ -549,7 +354,7 @@ export class Story {
 	private aiming = (line: string): { what: string; strength: number } | undefined => {
 		const ways = this.state.choices?.map((c) => c.slice(3));
 		const typed = /^\s*cd\s+(\S+)\s*$/.exec(line)?.[1].toLowerCase();
-		if (!ways || !typed || this.running !== undefined) return undefined;
+		if (!ways || !typed || this.chase.running !== undefined) return undefined;
 		const fits = ways.filter((w) => w.startsWith(typed));
 		if (fits.length !== 1) return undefined;
 		return {
@@ -563,11 +368,8 @@ export class Story {
 	begin = () => {
 		if (this.started) return;
 		this.hurried = false;
-		this.thrown = false;
 		this.bareKilled = false;
-		this.ran = undefined;
-		this.running = undefined;
-		this.lured = undefined;
+		this.chase.begin();
 		this.steps.start();
 	};
 
@@ -578,11 +380,11 @@ export class Story {
 	jump = (to: Step, within: { spot?: string; lesson?: LessonId } = {}) => {
 		this.reset();
 		this.hurried = false;
-		this.thrown = false;
 		this.bareKilled = false;
+		this.chase.begin();
 		const run = LEGS.findIndex((leg) => leg.id === to);
 		const last = to === 'cliff' ? LEGS.at(-1) : LEGS[run - 1];
-		this.ran = last && Object.keys(last.ways)[0];
+		this.chase.ran = last && Object.keys(last.ways)[0];
 		this.steps.startAt(to);
 		const { spot, lesson } = within;
 		if (to === 'roam' && spot) this.street.put(spot as Parameters<typeof this.street.put>[0]);
@@ -628,7 +430,8 @@ export class Story {
 			return fit === undefined ? undefined : { line: `sudo kill ${fit}`, options: [] };
 		}
 		const ways = this.state.choices?.map((c) => c.slice(3));
-		if (!ways || !this.active || !line.startsWith('cd ') || this.running !== undefined) return;
+		if (!ways || !this.active || !line.startsWith('cd ') || this.chase.running !== undefined)
+			return;
 		const word = line.slice(3);
 		const fits = ways.filter((w) => w.startsWith(word));
 		if (fits.length === 1) return { line: `cd ${fits[0]}`, options: [] };
@@ -636,17 +439,13 @@ export class Story {
 	};
 
 	reset = () => {
-		this.told.clear();
+		this.tips.forget();
 		this.learned.clear();
 		this.catches = 0;
-		this.tipLeft = 0;
 		this.steps.stop();
 		this.haunt('over');
-		if (this.tips.is('showing')) this.tips.go('quiet');
 		this.regard = undefined;
-		this.ran = undefined;
-		this.running = undefined;
-		this.lured = undefined;
+		this.chase.clear();
 		this.pace(1);
 		this.set({ ...IDLE, serial: this.state.serial });
 	};
@@ -657,7 +456,7 @@ export class Story {
 	/** Time passes: for the beat being played, or else for the crew's tips. */
 	tick = (dt: number) => {
 		this.sinceJeer += dt;
-		if (!this.steps.send({ type: 'tick', dt })) this.tips.send({ type: 'tick', dt });
+		if (!this.steps.send({ type: 'tick', dt })) this.tips.tick(dt);
 	};
 
 	/** A line typed at the shell. `unseen`: the visitor is in ghost mode. */
@@ -672,10 +471,10 @@ export class Story {
 	};
 
 	/** Something happened that the crew may have a word about. */
-	notify = (id: TipId) => void this.tips.send({ type: 'notify', id });
+	notify = (id: TipId) => this.tips.notify(id);
 
 	dismissTip = () => {
-		if (!this.active) this.tips.send({ type: 'dismiss' });
+		if (!this.active) this.tips.dismiss();
 	};
 
 	/** The conductor, when an announcement's moment comes: a call like any other voice's. */
@@ -714,22 +513,11 @@ export class Story {
 
 	private arrive = (beat: Beat) => {
 		const { id } = beat;
-		// whatever was coming for you lands where you were
-		for (const fight of this.fights) fight.send({ type: 'left' });
-		this.fights = (beat.fights ?? []).map((spec) => this.fight(spec, id));
+		this.chase.arrive(beat);
 		this.countered = 0;
 		this.announced = 0;
 		this.pace(1);
 		this.elapsed = 0;
-		this.running = undefined;
-		this.lured = undefined;
-		this.blocking = undefined;
-		this.sliding = undefined;
-		this.slain = 0;
-		this.nextSlider = undefined;
-		this.struck = false;
-		this.quickOpen = undefined;
-		this.quickDone.clear();
 		this.fumbled = 0;
 		this.haunt(id);
 		const from = this.state.place;
@@ -757,7 +545,7 @@ export class Story {
 		if (beat.aside) this.emit({ type: 'said', lines: [...beat.aside], show: true });
 		if (beat.gesture) this.emit({ type: 'acted', gesture: beat.gesture });
 		// a leg of the chase offers its ways now, unless it waits for something first (the wreck)
-		if (beat.ways && !legOf(id)?.waits && !beat.fights?.length) this.offer(beat);
+		if (beat.ways && !legOf(id)?.waits && !beat.fights?.length) this.chase.offer(beat);
 		this.set({ arcade: this.pocket() });
 	};
 
@@ -811,7 +599,7 @@ export class Story {
 		const place = this.exploring();
 		if (place) return place.spot;
 		// in the chase, where the last way you ran came out
-		if ((beat.ways || beat.id === 'cliff') && this.ran) return `run:${this.ran}`;
+		if ((beat.ways || beat.id === 'cliff') && this.chase.ran) return `run:${this.chase.ran}`;
 		return beat.station;
 	};
 
@@ -926,18 +714,18 @@ export class Story {
 		const asked = elevate(line.toLowerCase());
 		// one coming for you: in its window the bare `kill` counts too, as in the fall; and all of
 		// them coming, the bare `pkill`
-		const live = this.fights.filter((f) => f.live).map((f) => f.spec.kind);
+		const live = this.chase.fights.filter((f) => f.live).map((f) => f.spec.kind);
 		const many = ['pkill', 'killall'].includes(asked.name);
 		const sweeps = live.includes('swarm') || live.includes('block');
 		if (!asked.root && ((asked.name === 'kill' && live.length) || (many && sweeps)))
-			return this.killing(beat, asked.name, asked.args);
-		if (beat.ways && name === 'strike') return this.striking(beat);
+			return this.chase.killing(beat, asked.name, asked.args);
+		if (beat.ways && name === 'strike') return this.chase.striking(beat);
 		if (this.husks.active && ['kill', 'killall', 'pkill'].includes(asked.name)) {
-			if (asked.root) return this.killing(beat, asked.name, asked.args);
+			if (asked.root) return this.chase.killing(beat, asked.name, asked.args);
 			// the first bare kill goes through; the Watcher notices, and after that it is sudo or nothing
 			if (!this.bareKilled) {
 				this.bareKilled = true;
-				this.killing(beat, asked.name, asked.args);
+				this.chase.killing(beat, asked.name, asked.args);
 				return this.counter({ who: 'watcher', at: 0, text: BARE_KILL });
 			}
 			const target = asked.args.filter((a) => !a.startsWith('-')).join(' ') || 'husk';
@@ -946,14 +734,14 @@ export class Story {
 			this.say([], error);
 			return this.say([hint]);
 		}
-		if (beat.ways && name === 'cd') return this.run(beat, rest.join(' '));
+		if (beat.ways && name === 'cd') return this.chase.run(beat, rest.join(' '));
 		// in the fall, a quick-time event open: the word, or anything else (but what is harmless) is a miss
-		if (beat.quick && this.quickOpen !== undefined && !HARMLESS.includes(asked.name)) {
+		if (beat.quick && this.chase.quickOpen !== undefined && !HARMLESS.includes(asked.name)) {
 			const typed = line.trim().toLowerCase().split(/\s+/).join(' ');
-			const word = this.quicks()[this.quickOpen].word;
+			const word = this.chase.quicks()[this.chase.quickOpen].word;
 			// `sudo` is the word, but in four seconds the bare command counts too
 			const right = typed === word || `sudo ${typed}` === word;
-			return this.resolve(this.quickOpen, right ? 'dodge' : 'hit');
+			return this.chase.resolve(this.chase.quickOpen, right ? 'dodge' : 'hit');
 		}
 		if (line.trim().toLowerCase().split(/\s+/).join(' ') === beat.command) {
 			// real commands still run; the story's own words are all it needs
@@ -980,314 +768,11 @@ export class Story {
 		);
 	};
 
-	/**
-	 * A leg of the chase, as time passes: a run in hand goes on until you are there, and then
-	 * the next leg; dawdle past `LEG_SECONDS` (never under reduced motion) and the city catches
-	 * you: they take hold of you, signal is lost, and you are thrown on down the first way.
-	 */
-	private chase = (beat: Beat, next: Step, dt: number): Step | void => {
-		// one at a time: a fight waits its turn until the one before it is over (no overlaps)
-		let engaged = false;
-		for (const fight of this.fights) {
-			if (!engaged) fight.send({ type: 'tick', dt: dt * this.rate, wall: dt });
-			engaged ||= fight.machine.is('waiting', 'coming', 'open');
-		}
-		// the city does not close in while there is something to do about it
-		if (this.running === undefined && engaged)
-			this.elapsed = Math.max(0, this.elapsed - Math.min(MAX_STEP, dt));
-		this.windowed();
-		if (this.nextSlider !== undefined && (this.nextSlider -= dt * this.rate) <= 0)
-			this.slide(beat);
-		if (this.running !== undefined) {
-			// the run is on the world's clock, which may be slowed; the car does not let you off
-			// until all three that come up its aisle are down
-			const held =
-				this.nextSlider !== undefined ||
-				this.fights.some((f) => f.live && f.spec.kind === 'slide');
-			if (!held || this.running > 0.3) this.running -= dt * this.rate;
-			// a lure lets you set off, and takes you as you go over (down off the fence, say)
-			if (this.lured !== undefined && (this.lured -= dt * this.rate) <= 0) {
-				this.lured = undefined;
-				if (!this.struck) this.strike(true);
-			}
-			if (this.blocking !== undefined && this.running <= this.blocking) this.block(beat);
-			if (this.sliding !== undefined && this.running <= this.sliding) this.slide(beat);
-			return this.running <= 0 ? next : undefined;
-		}
-		const leg = legOf(beat.id)!;
-		const waits = leg.waits ?? 0;
-		if (this.elapsed < waits) return;
-		// with none of them left behind you, there is nobody to catch you
-		if (!this.struck && !this.husks.chasing())
-			this.elapsed = Math.min(this.elapsed, waits + LEG_SECONDS - REPRIEVE);
-		// what it waited for has happened: now its ways
-		if (waits && !this.state.choices && !this.struck) this.offer(beat);
-		// a leg with fights offers its ways once they are done with
-		if (!waits && !this.state.choices && !this.struck && !engaged) this.offer(beat);
-		if (!this.isClocked || this.elapsed < waits + LEG_SECONDS) return;
-		// they catch you: signal lost; a moment later you are thrown on
-		if (!this.struck) this.strike();
-		if (this.elapsed >= waits + LEG_SECONDS + STRUCK_SECONDS) this.run(beat, beat.ways![0]);
-	};
-
-	/**
-	 * The city lays hold of you: signal lost (unless the snow globe takes the eye's attention
-	 * instead). `lured`: you went where the Watcher pointed, and it was waiting.
-	 */
-	private strike = (lured = false) => {
-		this.struck = true;
-		this.pace(1);
-		const spared = this.holds('globe') && !this.thrown;
-		this.thrown ||= spared;
-		if (!spared) this.emit({ type: 'advanced', what: 'struck' });
-		this.emit({
-			type: 'acted',
-			gesture: 'jolt',
-			deed: { verb: 'strike', thing: spared ? 'globe' : 'grab' }
-		});
-		if (spared)
-			this.say([
-				'you throw the snow globe. they stop to look into it, at a little street in the rain,',
-				'and the nearest hand closes a pace short.'
-			]);
-		else if (lured)
-			this.say(
-				[
-					'you took its word. it was waiting there, and something long and wet flings you on.'
-				],
-				'it was a lure.'
-			);
-		else
-			this.say(
-				[
-					'they are on you. something long and wet coils round your ribs, squeezes, and hurls you on.'
-				],
-				'they had you.'
-			);
-	};
-
-	/**
-	 * The fall, as time passes: each quick-time event opens at its moment (what is coming is
-	 * said, and the word to type shown), and runs out if nothing is typed: a hit, or under
-	 * reduced motion, where nothing runs against a clock, a dodge.
-	 */
-	private quickTick = () => {
-		const i =
-			this.quickOpen ??
-			this.quicks().findIndex((q, j) => !this.quickDone.has(j) && this.elapsed >= q.at);
-		if (i < 0) return;
-		const quick = this.quicks()[i];
-		if (this.quickOpen === undefined) {
-			this.quickOpen = i;
-			this.emit({ type: 'said', lines: [quick.coming], show: true });
-			this.emit({ type: 'threatened', attack: quick.attack, seconds: quick.seconds });
-			this.set({ command: quick.word });
-		}
-		const left = quick.at + quick.seconds - this.elapsed;
-		if (left > 0)
-			return this.set({ quick: { word: quick.word, left, seconds: quick.seconds } });
-		this.resolve(i, this.isClocked ? 'hit' : 'dodge');
-	};
-
-	/** A quick-time event over: twisted clear, or hit (signal lost, unless the snow globe takes it). */
-	private resolve = (i: number, how: 'dodge' | 'hit') => {
-		this.quickDone.add(i);
-		this.quickOpen = undefined;
-		this.set({ quick: undefined, command: undefined });
-		const spared = how === 'hit' && this.holds('globe') && !this.thrown;
-		this.thrown ||= spared;
-		const landed = how === 'hit' && !spared;
-		this.emit({
-			type: 'acted',
-			gesture: landed ? 'jolt' : 'dodge',
-			deed: { verb: landed ? 'hit' : 'dodge', thing: this.quicks()[i].attack, detail: i }
-		});
-		if (landed) {
-			this.emit({ type: 'advanced', what: 'struck' });
-			return this.say(['it hits you. the world goes white, then red.'], 'it hit you.');
-		}
-		this.say([
-			spared
-				? 'you throw the snow globe. the eye looks into it, and what was coming goes wide.'
-				: 'you twist clear. it goes past close enough to feel.'
-		]);
-	};
-
-	/** One of them is in your way: a fight of its own, begun where the run has got to. */
-	private block = (beat: Beat) => {
-		this.blocking = undefined;
-		this.sliding = undefined;
-		this.fights.push(
-			this.fight({ kind: 'block', at: 0, coming: beat.block!, slow: BLOCK_PACE }, beat.id)
-		);
-	};
-
-	/** The one that landed on the wrecked car's roof comes after you down its aisle: a fight of its own. */
-	private slide = (beat: Beat) => {
-		this.sliding = undefined;
-		this.nextSlider = undefined;
-		this.fights.push(
-			this.fight(
-				{
-					kind: 'slide',
-					at: 0,
-					coming: this.slain
-						? 'another is coming up the aisle, sliding in on you.'
-						: 'the one that landed on the roof came through with it. it is sliding up the aisle at you, and back.'
-				},
-				beat.id
-			)
-		);
-	};
-
-	/** A fight of this leg, told to the world as it goes. */
-	private fight = (spec: ChaseFightSpec, id: string): ChaseFight => {
-		// later in the chase, quicker (as the pack is: `quicknessOf`)
-		const leg = LEGS.findIndex((l) => l.id === id);
-		const quickness = quicknessOf(leg < 0 ? 0 : leg / (LEGS.length - 1));
-		const fight = new ChaseFight({
-			spec,
-			world: this,
-			quickness
-		});
-		fight.machine.onChange(({ from, to }) => this.fought(fight, from, to));
-		return fight;
-	};
-
-	/**
-	 * The one to come for you: the first of those behind you (in view as the head comes round),
-	 * any of them else; never one already coming for you (an ambush is several).
-	 */
-	/** Whether anything runs against a clock (not under reduced motion): the fights ask. */
-	get clocked() {
-		return this.isClocked;
-	}
-
-	pick = () => {
-		const taken = new Set(this.fights.filter((f) => f.live).map((f) => f.fighter?.slot));
-		const running = this.husks
-			.list()
-			.filter((h) => isChaser(h.slot) && h.state === 'running' && !taken.has(h.slot));
-		const one = running.find((h) => h.slot === 0) ?? running[0];
-		return one && { slot: one.slot, pid: one.pid };
-	};
-
-	/** A fight has moved on: what is seen, said and lost. */
-	private fought = (fight: ChaseFight, from: ChaseFightState, to: ChaseFightState) => {
-		const slot = fight.fighter?.slot;
-		const { kind } = fight.spec;
-		const lines = FIGHT_LINES[kind];
-		if (to === 'coming') {
-			this.emit({ type: 'said', lines: [fight.spec.coming], show: true });
-			// a block's deed names the way it stands in
-			const thing = kind === 'block' ? this.ran! : HUSKS.name;
-			this.emit({ type: 'acted', deed: { verb: COMES[kind], thing, detail: slot } });
-			// all of them: a look back at what is coming
-			if (kind === 'swarm')
-				this.emit({ type: 'acted', deed: { verb: 'glance', thing: 'pack' } });
-			// it is on you: the one thing to do is put it down (the ways come back when it is over)
-			this.set({
-				command: fight.word,
-				choices: kind === 'block' || kind === 'slide' ? this.state.choices : undefined
-			});
-			return this.paceFights();
-		}
-		if (to === 'open') return;
-		const was = from === 'coming' || from === 'open';
-		if (was) {
-			this.emit({ type: 'acted', deed: { verb: 'over', thing: kind, detail: slot } });
-			const other = this.fights.find((f) => f !== fight && f.live);
-			this.set({ quick: undefined, command: other?.word });
-			this.paceFights();
-		}
-		if (to === 'struck') {
-			const spared = this.holds('globe') && !this.thrown;
-			this.thrown ||= spared;
-			this.emit({
-				type: 'acted',
-				gesture: spared ? 'dodge' : 'jolt',
-				deed: { verb: spared ? 'dodge' : 'hit', thing: kind, detail: slot }
-			});
-			if (spared) return this.say([lines.spared]);
-			this.emit({ type: 'advanced', what: 'struck' });
-			return this.say([lines.struck], lines.error);
-		}
-		if (to === 'evaded' && was) {
-			this.emit({ type: 'acted', deed: { verb: 'dodge', thing: kind, detail: slot } });
-			this.say([lines.evaded]);
-		}
-		if (to === 'killed') this.say([lines.killed]);
-		// the car sends three, one after another
-		if (to === 'killed' && kind === 'slide' && ++this.slain < SLIDERS)
-			this.nextSlider = SLIDER_GAP;
-	};
-
-	/**
-	 * How fast the world runs with fights on: as the one on wants (full speed; slowed, in an
-	 * ambush; all but stopped, blocked); with none on, the run's pace again, or if ways are still
-	 * offered, the slow of choosing.
-	 */
-	private paceFights = () => {
-		const live = this.fights.filter((f) => f.live);
-		if (live.length) return this.pace(Math.min(...live.map((f) => f.spec.slow ?? 1)));
-		if (this.running !== undefined) this.pace(this.ran === WRECK_WAY ? PACE.wreck : 1);
-		else if (this.state.choices) this.pace(PACE.choosing);
-	};
-
-	/** `strike`: the right hand, at one in your reach. */
-	private striking = (beat: Beat) => {
-		const fight = this.fights.find(
-			(f) => ['strike', 'block'].includes(f.spec.kind) && f.window && f.fighter
-		);
-		if (!fight?.fighter) return this.say([], 'strike: nothing in reach.');
-		const { slot, pid } = fight.fighter;
-		this.husks.kill(pid);
-		this.emit({ type: 'acted', deed: { verb: 'punch', thing: HUSKS.name, detail: slot } });
-		fight.send({ type: 'smote', slot });
-		if (beat.ways && !this.struck)
-			this.elapsed = Math.max(legOf(beat.id)!.waits ?? 0, this.elapsed - BOUGHT);
-		this.tell();
-	};
-
-	/** The window of whatever is coming for you, for the screen: the word, and the time left to type it. */
-	private windowed = () => {
-		const open = this.fights.find((f) => f.window);
-		const window = open?.window;
-		if (open?.word && window)
-			this.set({ quick: { word: open.word, left: window.left, seconds: window.seconds } });
-	};
-
-	/** The quick-time events of the beat being played (the fall's, a leg of the run's). */
-	private quicks = () => this.beat()?.quick ?? [];
-
 	/** Whether you carry a prize from FOUR NINES (a token: any left in your pocket). */
 	private holds = (prize: Prize) =>
 		prize === 'token'
 			? this.arcade.state.tokens > 0
 			: this.arcade.state.carried.includes(prize);
-
-	/** The ways from this leg: its own, and any a prize you carry opens. */
-	private offered = (beat: Beat): string[] => {
-		const tools = Object.entries(legOf(beat.id)?.tools ?? {});
-		return [
-			...beat.ways!,
-			...tools.filter(([, t]) => this.holds(t.needs)).map(([word]) => word)
-		];
-	};
-
-	/** Offer a leg's ways (after what it waited for): what was seen, and what a prize would open. */
-	private offer = (beat: Beat) => {
-		const ways = this.offered(beat);
-		const tools = legOf(beat.id)?.tools ?? {};
-		const noticed = ways.flatMap((w) => (tools[w] ? [tools[w].offer] : []));
-		const lines = [...(beat.landed ?? []), ...noticed];
-		if (lines.length) this.emit({ type: 'said', lines, show: true });
-		this.set({ choices: ways.map((way) => `cd ${way}`) });
-		this.pace(PACE.choosing);
-		// the first choices: a look over your shoulder at what is coming
-		if (this.isClocked && LOOKS_BACK.includes(beat.id))
-			this.emit({ type: 'acted', deed: { verb: 'glance', thing: 'pack' } });
-	};
 
 	/** The world runs at `rate` now (never slowed under reduced motion). */
 	private pace = (rate: number) => {
@@ -1295,66 +780,6 @@ export class Story {
 		if (now === this.rate) return;
 		this.rate = now;
 		this.emit({ type: 'paced', rate: now });
-	};
-
-	/**
-	 * `sudo kill <pid>` (or `kill husk`, the first behind you) and `sudo pkill husk` (or
-	 * `killall`), while the city's people are processes: the glove's beam takes it, and each of the
-	 * pack put down buys time before they can catch you. The line is the story's: the shell never
-	 * sees it.
-	 */
-	private killing = (beat: Beat, name: string, args: string[]) => {
-		const target = args.filter((a) => !a.startsWith('-')).join(' ');
-		const many = name !== 'kill';
-		if (!target)
-			return this.say([
-				`usage: sudo ${name} ${many ? HUSKS.name : '<pid>'}   (see sudo ps aux)`
-			]);
-		let slots: number[];
-		/** The PID killed, for one. */
-		let killed: number | undefined;
-		if (many) {
-			if (target !== HUSKS.name) return this.say([], `${name}: ${target}: no process found`);
-			const all = this.husks.killAll();
-			if (!all) {
-				this.say([], reauth(this.husks.cooling));
-				return this.say(['sudo kill <pid> still works, one at a time.']);
-			}
-			slots = all;
-		} else {
-			const pid =
-				target === HUSKS.name
-					? this.husks.list().find((h) => h.state === 'running')?.pid
-					: +target;
-			// one sliding in the car is shot only in reach (one shot puts it down)
-			const sliding = this.fights.find(
-				(f) => f.spec.kind === 'slide' && f.live && f.fighter?.pid === pid
-			);
-			const shot = sliding?.shoot();
-			if (shot === 'miss')
-				return this.say([
-					'the shot goes wide: it is out of reach. wait for it to slide in.'
-				]);
-			const slot = pid === undefined ? undefined : this.husks.kill(pid);
-			if (slot === undefined)
-				return this.say([], `kill: ${target}: no such process (see sudo ps aux)`);
-			slots = [slot];
-			killed = pid;
-		}
-		for (const slot of slots)
-			this.emit({ type: 'acted', deed: { verb: 'zap', thing: HUSKS.name, detail: slot } });
-		this.say([
-			many
-				? `${name}: ${slots.length} husks terminated.`
-				: `${HUSKS.name} (${killed}) terminated.`
-		]);
-		// the one coming for you, if it was among them, is over
-		for (const slot of slots)
-			for (const fight of this.fights) fight.send({ type: 'killed', slot, many });
-		const bought = slots.filter(isChaser).length * BOUGHT;
-		if (beat.ways && bought && !this.struck)
-			this.elapsed = Math.max(legOf(beat.id)!.waits ?? 0, this.elapsed - bought);
-		this.tell();
 	};
 
 	/** The processes as they are, told to whoever draws or lists them. */
@@ -1387,68 +812,11 @@ export class Story {
 		this.tell();
 	};
 
-	/** `cd <way>` in the chase: off down that way, if it is one from here. */
-	private run = (beat: Beat, way: string) => {
-		if (this.running !== undefined) return this.say(['you are already running.']);
-		// one on you: it is that or nothing (running only gets you hit)
-		const on = this.fights.find(
-			(f) => f.live && f.spec.kind !== 'block' && f.spec.kind !== 'slide'
-		);
-		if (on?.word) return this.say([`it is on you. there is no running from it: ${on.word}`]);
-		const ways = this.state.choices?.map((c) => c.slice(3));
-		if (!ways) return this.say(['not yet.']);
-		if (!ways.includes(way))
-			return this.say(
-				[`from here: ${ways.map((w) => `cd ${w}`).join(' · ')}`],
-				way ? `no way to ${way} from here.` : 'cd where?'
-			);
-		// off before whatever was coming lands
-		for (const fight of this.fights) fight.send({ type: 'left' });
-		const tool = legOf(beat.id)?.tools?.[way];
-		if (tool) this.emit({ type: 'said', lines: [tool.used], show: true });
-		// the Watcher's way is a lure: it costs you (a leg that has struck already has cost you), as
-		// you go down off what you went over, or at once on a way with no drop
-		const lure = this.state.advice[way]?.includes('watcher') && !this.struck;
-		const fling = lure ? (secondsTo(way, 'drop') ?? 0) : undefined;
-		if (fling === 0) this.strike(true);
-		this.lured = fling || undefined;
-		// the voice you did not follow has a word to say
-		const reply = beat.replies?.[way];
-		if (reply) this.set({ message: reply, serial: this.state.serial + 1 });
-		this.ran = way;
-		this.running = runSeconds(way);
-		const block = beat.block ? blockOf(way) : undefined;
-		this.blocking = block && this.running - block.comes;
-		// the car's roof gives way (its drop ends): the one that landed on it comes after you
-		const gave = way === WRECK_WAY ? secondsTo(way, 'drop') : undefined;
-		this.sliding = gave === undefined ? undefined : this.running - gave - SLIDE_AFTER;
-		this.set({ choices: undefined, advice: {} });
-		this.pace(way === WRECK_WAY ? PACE.wreck : 1);
-		this.emit({ type: 'stood', place: 'hub', station: `run:${way}` });
-		this.emit({ type: 'regarded', place: 'hub', thing: undefined });
-	};
-
-	/** The crew has something to say about `id`, if it has not said it. */
-	private mention = (id: TipId): 'showing' | void => {
-		if (!this.state.finished || this.told.has(id)) return;
-		this.told.add(id);
-		this.tipLeft = TIP_SECONDS;
-		this.set({ message: TIPS[id], serial: this.state.serial + 1 });
-		return 'showing';
-	};
-
-	private hush = (): 'quiet' => {
-		this.tipLeft = 0;
-		this.set({ message: undefined });
-		return 'quiet';
-	};
-
 	private finished = (from: Step | undefined) => {
 		this.haunt('over');
 		const goodbye = from === 'arrived';
 		this.pace(1);
-		this.tipLeft = 0;
-		if (this.tips.is('showing')) this.tips.go('quiet');
+		this.tips.put();
 		this.set({
 			beat: undefined,
 			finished: true,

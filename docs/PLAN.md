@@ -20,23 +20,21 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 <!-- prettier-ignore-start -->
 <!-- board:start -->
 
-### Queue: what is next (7)
+### Queue: what is next (6)
 
 | # | Plan | State | Blocked by |
 | - | ---- | ----- | ---------- |
-| 3 | [Composition root, scopes and lifecycle](plan/03-composition-root.md) | Reviewing | - |
-| 4 | [Split the god classes](plan/04-split-god-classes.md) | To do | - |
+| 4 | [Split the god classes](plan/04-split-god-classes.md) | Reviewing | - |
 | 5 | [Rule gaps](plan/05-rule-gaps.md) | To do | - |
 | 6 | [Docs and tooling hygiene](plan/06-docs-hygiene.md) | To do | - |
 | 8 | [Loading](plan/08-loading.md) | To do | - |
 | 9 | [Review of the scripts](plan/09-scripts-review.md) | To do | - |
 | 10 | [Fewer string-keyed maps](plan/10-typed-maps.md) | To do | [split-god-classes](plan/04-split-god-classes.md) |
 
-### To do (6)
+### To do (5)
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
-| 4 | [Split the god classes](plan/04-split-god-classes.md) | 0/3 | - | Split Synth, shell-fs, Story, CityRealm, StreetSet and the arcade interior into collaborators along named seams. |
 | 5 | [Rule gaps](plan/05-rule-gaps.md) | 0/6 | - | Bring the code in line with CODEQUALITY.md: hand teardown, factories of functions, loose flags, casts and dead exports. |
 | 6 | [Docs and tooling hygiene](plan/06-docs-hygiene.md) | 0/6 | - | Fix dead plan links, drop unused scripts and generated bulk, and give the big untested files a test. |
 | 8 | [Loading](plan/08-loading.md) | 0/5 | - | One top-level loading state that loads the app's assets at the start; a `Loadable` interface for what a component must still wait on; a rescan for other shared interfaces. |
@@ -51,7 +49,7 @@ Nothing.
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
-| 3 | [Composition root, scopes and lifecycle](plan/03-composition-root.md) | 15/15 | - | Scoped container and lifecycle helpers (`own`, optional decorators) in core; build the module singletons once in a composition root so a test or a second world gets its own; classes take proper game-development names. |
+| 4 | [Split the god classes](plan/04-split-god-classes.md) | 3/3 | - | Split Synth, shell-fs, Story, CityRealm, StreetSet and the arcade interior into collaborators along named seams. |
 
 ### Done (0)
 

@@ -77,6 +77,8 @@ flowchart LR
 
 ## Realms
 
+- `WorldHost` (`world/host.ts`) runs each frame; the arrival is `Intro` (`intro.ts`), the head's look back and the lens are `Parallax` (`parallax.ts`), a trip between realms is `Warp` (`warp.ts`). Each is given what it drives as a `host` object.
+
 - `Realm` (`engine/scene/realm.ts`) is `RealmCore` (id, theme, rig, entry, exit, setActive,
   update, dispose) plus any of the **capabilities**, one small interface each (`Beatable`,
   `Quiet`, `Pingable`, `Speaker`, `Focusable`, `Warpable`, `Sighted`, `Framed`, `Patrolled`, ...).

@@ -32,15 +32,15 @@ flowchart TD
 One `City` ([city-system](city-system.md)) runs under `/resume`; **two views** read it, so a fault
 made in one is seen in the other. Nothing here has rules of its own: it asks the engine.
 
-| File                                     | Holds                                                                         |
-| ---------------------------------------- | ----------------------------------------------------------------------------- |
-| `session.ts`                             | `LabSession`: the city, warm-up, play/repair, incidents, messages being drawn |
-| `facts.ts`                               | Reading: machine facts, write journeys, the SLO, blast radius                 |
-| `layout.ts`, `draw.ts`                   | Where each machine sits, and one frame of each view                           |
-| `PipelineView`, `PlatformView`           | The panels (`viz/ui`); `GraphView` is the services' dependency picture        |
-| `runner.ts`, `wires.ts`, `chart.ts`      | Real-time pacing; a wire is defined once and carries its traffic              |
-| `resume/lab.ts`                          | Which view is in front; merges the two command sets by name                   |
-| `resume/{pipeline,platform}-commands.ts` | The shell's verbs for each view; `lab-facts.ts` feeds the top bar             |
+| File                                     | Holds                                                                                                                                                                                                           |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `session.ts`                             | `LabSession`: the city, warm-up, play/repair, incidents, messages being drawn                                                                                                                                   |
+| `facts.ts`                               | Reading: machine facts, write journeys, the SLO, blast radius                                                                                                                                                   |
+| `layout.ts`, `draw.ts`                   | Where each machine sits, and one frame of each view                                                                                                                                                             |
+| `PipelineView`, `PlatformView`           | The panels (`viz/ui`); `GraphView` is the services' dependency picture; `PipelineView` is cut into `PipelineStage`, `-Controls`, `-Readout` and `-How`, reading one `readPipeline` object (`pipeline-state.ts`) |
+| `runner.ts`, `wires.ts`, `chart.ts`      | Real-time pacing; a wire is defined once and carries its traffic                                                                                                                                                |
+| `resume/lab.ts`                          | Which view is in front; merges the two command sets by name                                                                                                                                                     |
+| `resume/{pipeline,platform}-commands.ts` | The shell's verbs for each view; `lab-facts.ts` feeds the top bar                                                                                                                                               |
 
 - **Pipeline view**: ledger, log, consumers, graph and search stores, the copy in the west. A
   write's **journey** (`env.journeys`) gives the SLO (visible in the graph within 1.5 s, 99%), the
@@ -63,6 +63,7 @@ topology's `LINKS` and live health); the old lab's per-region alert counts.
 
 ## Theme
 
+- `ResumePage` is the frame (the theme, the hex field, the lab's state); each part of the page is a component (`ResumeNav`, `-Hero`, `-Lab`, `-Distributed`, `-Expertise`, `-Experience`, `-Projects`, `-Skills`, `-Credentials`, `-Contact`) and the whole look is `resume.css`, every rule under `.resume` (element rules skip `.sim-panel`, which has its own). It still renders without JavaScript.
 - The terminal's theme colours the whole page: `ResumePage` owns it (`loadTheme`), binds it into
   `ResumeTerminal`, and sets `--bg`, `--text`, `--strong`, `--green` from `pagePalette(theme)`
   (`kit/shell/palette.ts`); panel, line and dim colours are mixed from those in CSS. Print stays

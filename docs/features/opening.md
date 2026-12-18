@@ -26,7 +26,7 @@ flowchart LR
   beat -->|StoryFact| pub["app/publish.ts"] --> ev["opening.* events"] --> term["terminal, world, sound"]
 ```
 
-- `visit/story/story.ts` (pure) is a state per beat; words in `script.ts`.
+- `visit/story/story.ts` (pure) is a state per beat; words in `script.ts`. The chase and the fall (a run in hand, the fights, quick-time events) are `chase.ts`, which reaches the story only through a `ChaseHost`; the crew's tips are `tips.ts`; the tables the two read are `lines.ts`.
 - It tells, and is never read for positions. A world built late asks `opening.where`. The
   snapshot holds only what screens show.
 - `Comms.svelte` is the crew channel: calls only. **No command buttons** (owner, 2026-12-11):
@@ -53,29 +53,29 @@ flowchart LR
 
 ## Street (`visit/street/`)
 
-| File                                                                 | Holds                                           |
-| -------------------------------------------------------------------- | ----------------------------------------------- |
-| `train.ts`, `station.ts`                                             | The train and the station ON-CALL               |
-| `line.ts` + `rail` chunk, `approach.ts`, `traffic.ts`                | The bend, the town on the way in, its cars      |
-| `entrance.ts`                                                        | The building the line runs into, its towers     |
-| `glass.ts`, `passengers.ts`                                          | The train's window panes and its people         |
-| `neon.ts` + `engine/effects/neon.ts`                                 | The signs as neon panels                        |
-| `layout`, `buildings`, `furniture`, `signs`, `street.ts`, `cubes.ts` | The cubes                                       |
-| `cafe.ts`                                                            | The espresso bar                                |
-| `side-alleys.ts`                                                     | The side alleys, one of them with no light      |
-| `crowd.ts`, `folk.ts`, `people.ts`                                   | Those on foot, and those who stay put           |
-| `critters.ts`, `sky.ts`                                              | What else moves in it, as movers                |
-| `lights.ts`                                                          | Which lamps light it this frame                 |
-| `ads.ts`                                                             | Billboards, their screens, holograms            |
-| `stands.ts`                                                          | Where you stand, the ways, what you look at     |
-| `roam.ts`                                                            | The place to explore                            |
-| `marks.ts`                                                           | What the story has done to it, pure per beat    |
-| `alive.ts` + `alive` chunk                                           | The city waking (numbers tested equal)          |
-| `clearance.ts`                                                       | The room round every way walked                 |
-| `quarter.ts`, `chase.ts`, `lash.ts`                                  | The five chase legs                             |
-| `mouth.ts`, `throat.ts`                                              | The Watcher's mouth under the street            |
-| `fall.ts`, `rift.ts`                                                 | The fall's legs, events, debris, bodies, portal |
-| `street-set.ts` (`StreetSet`)                                        | Draws it, holds the clocks; a city `District`   |
+| File                                                                 | Holds                                                                                                                                                                       |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `train.ts`, `station.ts`                                             | The train and the station ON-CALL                                                                                                                                           |
+| `line.ts` + `rail` chunk, `approach.ts`, `traffic.ts`                | The bend, the town on the way in, its cars                                                                                                                                  |
+| `entrance.ts`                                                        | The building the line runs into, its towers                                                                                                                                 |
+| `glass.ts`, `passengers.ts`                                          | The train's window panes and its people                                                                                                                                     |
+| `neon.ts` + `engine/effects/neon.ts`                                 | The signs as neon panels                                                                                                                                                    |
+| `layout`, `buildings`, `furniture`, `signs`, `street.ts`, `cubes.ts` | The cubes                                                                                                                                                                   |
+| `cafe.ts`                                                            | The espresso bar                                                                                                                                                            |
+| `side-alleys.ts`                                                     | The side alleys, one of them with no light                                                                                                                                  |
+| `crowd.ts`, `folk.ts`, `people.ts`                                   | Those on foot, and those who stay put                                                                                                                                       |
+| `critters.ts`, `sky.ts`                                              | What else moves in it, as movers                                                                                                                                            |
+| `lights.ts`                                                          | Which lamps light it this frame                                                                                                                                             |
+| `ads.ts`                                                             | Billboards, their screens, holograms                                                                                                                                        |
+| `stands.ts`                                                          | Where you stand, the ways, what you look at                                                                                                                                 |
+| `roam.ts`                                                            | The place to explore                                                                                                                                                        |
+| `marks.ts`                                                           | What the story has done to it, pure per beat                                                                                                                                |
+| `alive.ts` + `alive` chunk                                           | The city waking (numbers tested equal)                                                                                                                                      |
+| `clearance.ts`                                                       | The room round every way walked                                                                                                                                             |
+| `quarter.ts`, `chase.ts`, `lash.ts`                                  | The five chase legs                                                                                                                                                         |
+| `mouth.ts`, `throat.ts`                                              | The Watcher's mouth under the street                                                                                                                                        |
+| `fall.ts`, `rift.ts`                                                 | The fall's legs, events, debris, bodies, portal                                                                                                                             |
+| `street-set.ts` (`StreetSet`)                                        | Draws it, holds the clocks; a city `District`; kills and shots are `fx/fight-fx.ts`, its lamps `signage/lamps.ts`, the ride in (`RIDE_STAGE`, `sinceBridge`) `ways/ride.ts` |
 
 - The street is closed: no sight line out (tested by ray casts).
 - The espresso bar (owner, 2026-12-08: old Italian, belonging to the city; walked to and read,

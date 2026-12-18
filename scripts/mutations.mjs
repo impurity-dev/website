@@ -574,9 +574,9 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the run checks the fall’s words',
-		file: 'src/lib/visit/story/story.ts',
-		find: 'private quicks = () => this.beat()?.quick ?? [];',
-		replace: "private quicks = () => BEATS.find((b) => b.id === 'fall')!.quick ?? [];",
+		file: 'src/lib/visit/story/chase.ts',
+		find: 'quicks = () => this.host.beat()?.quick ?? [];',
+		replace: "quicks = () => BEATS.find((b) => b.id === 'fall')!.quick ?? [];",
 		tests: ['src/lib/visit/story']
 	},
 	{
@@ -616,31 +616,31 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the shell lets you into what is shut',
-		file: 'src/lib/kit/shell/shell-fs.ts',
-		find: 'const shut = (path: string) => host.denied?.(path) ?? false;',
-		replace: 'const shut = (path: string) => false && !!host;',
+		file: 'src/lib/kit/shell/shell-context.ts',
+		find: 'readonly shut = (path: string) => this.host.denied?.(path) ?? false;',
+		replace: 'readonly shut = (path: string) => false && !!this.host;',
 		tests: ['src/lib/kit/shell']
 	},
 	{
 		name: 'searching walks into what is shut',
-		file: 'src/lib/kit/shell/shell-fs.ts',
-		find: 'const out = walk(from, all, root).filter(({ path }) => !shut(path));',
-		replace: 'const out = walk(from, all, root);',
+		file: 'src/lib/kit/shell/shell-context.ts',
+		find: 'const out = walk(from, all, this.root).filter(({ path }) => !this.shut(path));',
+		replace: 'const out = walk(from, all, this.root);',
 		tests: ['src/lib/kit/shell']
 	},
 	{
 		name: 'cd takes a section by its bare name again',
-		file: 'src/lib/kit/shell/shell-fs.ts',
-		find: "const destination = (input: string | undefined) => at(input ?? '~');",
+		file: 'src/lib/kit/shell/shell-context.ts',
+		find: "readonly destination = (input: string | undefined) => this.at(input ?? '~');",
 		replace:
-			"const destination = (input: string | undefined) =>\n\t\tinput && ['about', 'experience', 'projects', 'skills', 'contact'].includes(input) ? `/home/tyler/${input}` : at(input ?? '~');",
+			"readonly destination = (input: string | undefined) =>\n\t\tinput && ['about', 'experience', 'projects', 'skills', 'contact'].includes(input) ? `/home/tyler/${input}` : this.at(input ?? '~');",
 		tests: ['src/lib/kit/shell']
 	},
 	{
 		name: 'bare cd goes to the root, not home',
-		file: 'src/lib/kit/shell/shell-fs.ts',
-		find: "const destination = (input: string | undefined) => at(input ?? '~');",
-		replace: "const destination = (input: string | undefined) => at(input ?? '/');",
+		file: 'src/lib/kit/shell/shell-context.ts',
+		find: "readonly destination = (input: string | undefined) => this.at(input ?? '~');",
+		replace: "readonly destination = (input: string | undefined) => this.at(input ?? '/');",
 		tests: ['src/lib/kit/shell']
 	},
 	{
@@ -680,8 +680,8 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'ls never marks where you are',
-		file: 'src/lib/kit/shell/shell-fs.ts',
-		find: "const here = path === sectionPath(state.cwd) ? ' <' : '';",
+		file: 'src/lib/kit/shell/shell-context.ts',
+		find: "const here = path === sectionPath(this.state.cwd) ? ' <' : '';",
 		replace: "const here = '';",
 		tests: ['src/lib/kit/shell']
 	},
@@ -737,28 +737,28 @@ export const MUTATIONS = [
 	{
 		name: 'the fall never comes at you',
 		file: 'src/lib/visit/story/story.ts',
-		find: '\t\t\t\t\t\tif (beat.quick?.length) this.quickTick();\n',
+		find: '\t\t\t\t\t\tif (beat.quick?.length) this.chase.quickTick();\n',
 		replace: '',
 		tests: ['src/lib/visit/story']
 	},
 	{
 		name: 'any word twists you clear in the fall',
 		file: 'src/lib/visit/story/story.ts',
-		find: "return this.resolve(this.quickOpen, right ? 'dodge' : 'hit');",
-		replace: "return this.resolve(this.quickOpen, 'dodge');",
+		find: "return this.chase.resolve(this.chase.quickOpen, right ? 'dodge' : 'hit');",
+		replace: "return this.chase.resolve(this.chase.quickOpen, 'dodge');",
 		tests: ['src/lib/visit/story']
 	},
 	{
 		name: 'a hit in the fall costs nothing',
-		file: 'src/lib/visit/story/story.ts',
-		find: "\t\t\tthis.emit({ type: 'advanced', what: 'struck' });\n\t\t\treturn this.say(['it hits you.",
-		replace: "\t\t\treturn this.say(['it hits you.",
+		file: 'src/lib/visit/story/chase.ts',
+		find: "\t\t\tthis.host.emit({ type: 'advanced', what: 'struck' });\n\t\t\treturn this.host.say(['it hits you.",
+		replace: "\t\t\treturn this.host.say(['it hits you.",
 		tests: ['src/lib/visit/story']
 	},
 	{
 		name: 'the fall clocks you under reduced motion',
-		file: 'src/lib/visit/story/story.ts',
-		find: "this.resolve(i, this.clocked ? 'hit' : 'dodge');",
+		file: 'src/lib/visit/story/chase.ts',
+		find: "this.resolve(i, this.host.clocked() ? 'hit' : 'dodge');",
 		replace: "this.resolve(i, 'hit');",
 		tests: ['src/lib/visit/story']
 	},
@@ -771,8 +771,8 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the fall’s word stays up after it is answered',
-		file: 'src/lib/visit/story/story.ts',
-		find: '\t\tthis.set({ quick: undefined, command: undefined });\n',
+		file: 'src/lib/visit/story/chase.ts',
+		find: '\t\tthis.host.set({ quick: undefined, command: undefined });\n',
 		replace: '',
 		tests: ['src/lib/visit/story']
 	},
@@ -883,9 +883,9 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'every leg of the chase looks back',
-		file: 'src/lib/visit/story/story.ts',
-		find: 'if (this.clocked && LOOKS_BACK.includes(beat.id))',
-		replace: 'if (this.clocked)',
+		file: 'src/lib/visit/story/chase.ts',
+		find: 'if (this.host.clocked() && LOOKS_BACK.includes(beat.id))',
+		replace: 'if (this.host.clocked())',
 		tests: ['src/lib/visit/story/story']
 	},
 	{
@@ -1079,8 +1079,8 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'every prize opens its way, carried or not',
-		file: 'src/lib/visit/story/story.ts',
-		find: '.filter(([, t]) => this.holds(t.needs))',
+		file: 'src/lib/visit/story/chase.ts',
+		find: '.filter(([, t]) => this.host.holds(t.needs))',
 		replace: '',
 		tests: ['src/lib/visit/story']
 	},
@@ -1093,36 +1093,36 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the snow globe spares nothing',
-		file: 'src/lib/visit/story/story.ts',
-		find: "const spared = this.holds('globe') && !this.thrown;",
+		file: 'src/lib/visit/story/chase.ts',
+		find: "const spared = this.host.holds('globe') && !this.thrown;",
 		replace: 'const spared = false;',
 		tests: ['src/lib/visit/story']
 	},
 	{
 		name: 'the snow globe spares every strike',
-		file: 'src/lib/visit/story/story.ts',
+		file: 'src/lib/visit/story/chase.ts',
 		find: '\t\t\tthis.thrown ||= spared;\n',
 		replace: '',
 		tests: ['src/lib/visit/story']
 	},
 	{
 		name: 'the wreck’s ways come without what was seen',
-		file: 'src/lib/visit/story/story.ts',
+		file: 'src/lib/visit/story/chase.ts',
 		find: 'const lines = [...(beat.landed ?? []), ...noticed];',
 		replace: 'const lines = [...noticed];',
 		tests: ['src/lib/visit/story']
 	},
 	{
 		name: 'you can run before the wreck is down',
-		file: 'src/lib/visit/story/story.ts',
-		find: '\t\tif (this.elapsed < waits) return;\n',
+		file: 'src/lib/visit/story/chase.ts',
+		find: '\t\tif (this.host.elapsed() < waits) return;\n',
 		replace: '',
 		tests: ['src/lib/visit/story']
 	},
 	{
 		name: 'a prize’s way is taken without a word',
-		file: 'src/lib/visit/story/story.ts',
-		find: "if (tool) this.emit({ type: 'said', lines: [tool.used], show: true });",
+		file: 'src/lib/visit/story/chase.ts',
+		find: "if (tool) this.host.emit({ type: 'said', lines: [tool.used], show: true });",
 		replace: '',
 		tests: ['src/lib/visit/story']
 	},
@@ -1268,7 +1268,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'it strikes again every frame it waits',
-		file: 'src/lib/visit/story/story.ts',
+		file: 'src/lib/visit/story/chase.ts',
 		find: '\t\tthis.struck = true;\n',
 		replace: '',
 		tests: ['src/lib/visit/story']
@@ -1289,8 +1289,8 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the chase never catches you',
-		file: 'src/lib/visit/story/story.ts',
-		find: 'if (!this.clocked || this.elapsed < waits + LEG_SECONDS) return;',
+		file: 'src/lib/visit/story/chase.ts',
+		find: 'if (!this.host.clocked() || this.host.elapsed() < waits + LEG_SECONDS) return;',
 		replace: 'return;',
 		tests: ['src/lib/visit/story']
 	},
@@ -1303,14 +1303,14 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'caught in the chase, you are left where you stand',
-		file: 'src/lib/visit/story/story.ts',
-		find: 'if (this.elapsed >= waits + LEG_SECONDS + STRUCK_SECONDS) this.run(beat, beat.ways![0]);',
+		file: 'src/lib/visit/story/chase.ts',
+		find: 'if (this.host.elapsed() >= waits + LEG_SECONDS + STRUCK_SECONDS)\n\t\t\tthis.run(beat, beat.ways![0]);',
 		replace: '',
 		tests: ['src/lib/visit/story']
 	},
 	{
 		name: 'the chase strikes without a lash to see',
-		file: 'src/lib/visit/story/story.ts',
+		file: 'src/lib/visit/story/chase.ts',
 		find: "deed: { verb: 'strike', thing: spared ? 'globe' : 'grab' }",
 		replace: "deed: { verb: 'strike', thing: 'grab' }",
 		tests: ['src/lib/visit/story']
@@ -1324,16 +1324,16 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the ways still point down the crew’s colours after you run',
-		file: 'src/lib/visit/story/story.ts',
-		find: 'this.set({ choices: undefined, advice: {} });',
-		replace: 'this.set({ choices: undefined });',
+		file: 'src/lib/visit/story/chase.ts',
+		find: 'this.host.set({ choices: undefined, advice: {} });',
+		replace: 'this.host.set({ choices: undefined });',
 		tests: ['src/lib/visit/story/story.test']
 	},
 	{
 		name: 'the crew do not answer when you pick a side',
-		file: 'src/lib/visit/story/story.ts',
-		find: 'if (reply) this.set',
-		replace: 'if (false) this.set',
+		file: 'src/lib/visit/story/chase.ts',
+		find: 'if (reply) this.host.set',
+		replace: 'if (false) this.host.set',
 		tests: ['src/lib/visit/story/story.test']
 	},
 	{
@@ -1345,21 +1345,21 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the next leg comes before you have got there',
-		file: 'src/lib/visit/story/story.ts',
+		file: 'src/lib/visit/story/chase.ts',
 		find: 'return this.running <= 0 ? next : undefined;',
 		replace: 'return next;',
 		tests: ['src/lib/visit/story']
 	},
 	{
 		name: 'you can run two ways at once',
-		file: 'src/lib/visit/story/story.ts',
-		find: "if (this.running !== undefined) return this.say(['you are already running.']);",
+		file: 'src/lib/visit/story/chase.ts',
+		find: "if (this.running !== undefined) return this.host.say(['you are already running.']);",
 		replace: '',
 		tests: ['src/lib/visit/story']
 	},
 	{
 		name: 'any word runs in the chase',
-		file: 'src/lib/visit/story/story.ts',
+		file: 'src/lib/visit/story/chase.ts',
 		find: '\t\tif (!ways.includes(way))',
 		replace: '\t\tif (!way)',
 		tests: ['src/lib/visit/story']
@@ -1367,7 +1367,7 @@ export const MUTATIONS = [
 	{
 		name: 'a later leg puts you back where it began',
 		file: 'src/lib/visit/story/story.ts',
-		find: "if ((beat.ways || beat.id === 'cliff') && this.ran) return `run:${this.ran}`;",
+		find: "if ((beat.ways || beat.id === 'cliff') && this.chase.ran) return `run:${this.chase.ran}`;",
 		replace: '',
 		tests: ['src/lib/visit/story']
 	},
@@ -1845,8 +1845,8 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the crew\u2019s tips never expire',
-		file: 'src/lib/visit/story/story.ts',
-		find: 'if ((this.tipLeft -= Math.min(MAX_STEP, dt)) <= 0) return this.hush();',
+		file: 'src/lib/visit/story/tips.ts',
+		find: 'if ((this.left -= Math.min(MAX_STEP, dt)) <= 0) return this.hush();',
 		replace: '',
 		tests: ['src/lib/visit/story']
 	},
@@ -2034,7 +2034,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the lure flings you before you have gone over the fence',
-		file: 'src/lib/visit/story/story.ts',
+		file: 'src/lib/visit/story/chase.ts',
 		find: "const fling = lure ? (secondsTo(way, 'drop') ?? 0) : undefined;",
 		replace: 'const fling = lure ? 0 : undefined;',
 		tests: ['src/lib/visit/story/story.test']
@@ -2521,7 +2521,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'cd ~/hack is allowed in the game',
-		file: 'src/lib/kit/shell/shell-fs.ts',
+		file: 'src/lib/kit/shell/shell-nav.ts',
 		find: 'return host.leave?.[way]\n',
 		replace: 'return true\n',
 		tests: ['src/lib/kit/shell/commands']
@@ -3153,7 +3153,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the eyes swing across the city when moved',
-		file: 'src/lib/visit/city/metropolis/metropolis.ts',
+		file: 'src/lib/visit/city/metropolis/cityrig.ts',
 		find: 'to[2] - from[2]) > MOVED;',
 		replace: 'to[2] - from[2]) > 1000;',
 		tests: ['src/lib/visit/city/metropolis/metropolis']
@@ -3328,7 +3328,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'reading from outside a place counts',
-		file: 'src/lib/kit/shell/shell-fs.ts',
+		file: 'src/lib/kit/shell/shell-nav.ts',
 		find: 'if (here.length) host.read?.(here);',
 		replace: 'host.read?.(paths);',
 		tests: ['src/lib/kit/shell/shell-fs']
@@ -3470,14 +3470,14 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a bare open follows a link that is not there',
-		file: 'src/lib/kit/shell/shell-fs.ts',
+		file: 'src/lib/kit/shell/shell-misc.ts',
 		find: 'if (arg === undefined) return host.log!(true);',
 		replace: 'if (arg === undefined) return;',
 		tests: ['src/lib/kit/shell/shell-fs']
 	},
 	{
 		name: 'close opens the log',
-		file: 'src/lib/kit/shell/shell-fs.ts',
+		file: 'src/lib/kit/shell/shell-misc.ts',
 		find: 'run: () => host.log!(false)',
 		replace: 'run: () => host.log!(true)',
 		tests: ['src/lib/kit/shell/shell-fs']
@@ -4581,7 +4581,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the scanner runs on past its line',
-		file: 'src/lib/kit/audio/synth.ts',
+		file: 'src/lib/kit/audio/primitives.ts',
 		find: 'export const SCAN_PASS = 1.6;',
 		replace: 'export const SCAN_PASS = 2.4;',
 		tests: ['src/lib/kit/audio/groove']
@@ -4665,14 +4665,14 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the city is built round the train like anything else',
-		file: 'src/lib/visit/street/street-set.ts',
-		find: 'elapsed: Math.max(0, this.train.clock - RIDE_STAGE.from)',
+		file: 'src/lib/visit/street/ways/ride.ts',
+		find: 'elapsed: Math.max(0, clock - RIDE_STAGE.from)',
 		replace: 'elapsed: 1000',
 		tests: ['src/lib/visit/street/street-set']
 	},
 	{
 		name: 'the air stays thin in the tunnel',
-		file: 'src/lib/visit/street/street-set.ts',
+		file: 'src/lib/visit/street/ways/ride.ts',
 		find: 'return CARRIAGE[0] + offset - STOP > LINE.tunnel ? RIDE_AIR : undefined;',
 		replace: 'return RIDE_AIR;',
 		tests: ['src/lib/visit/street/street-set']
@@ -4861,15 +4861,15 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the run up the falling car is on the wall’s clock',
-		file: 'src/lib/visit/story/story.ts',
-		find: 'this.running -= dt * this.rate;',
+		file: 'src/lib/visit/story/chase.ts',
+		find: 'this.running -= dt * this.host.rate();',
 		replace: 'this.running -= dt;',
 		tests: ['src/lib/visit/story/story']
 	},
 	{
 		name: 'the world never slows while you choose',
-		file: 'src/lib/visit/story/story.ts',
-		find: '		this.pace(PACE.choosing);\n',
+		file: 'src/lib/visit/story/chase.ts',
+		find: '\t\tthis.host.pace(PACE.choosing);\n',
 		replace: '',
 		tests: ['src/lib/visit/story/story']
 	},
@@ -4973,15 +4973,15 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'killing one of the pack buys no time',
-		file: 'src/lib/visit/story/story.ts',
+		file: 'src/lib/visit/story/chase.ts',
 		find: 'const bought = slots.filter(isChaser).length * BOUGHT;',
 		replace: 'const bought = 0;',
 		tests: ['src/lib/visit/story/story']
 	},
 	{
 		name: 'you are caught with nobody behind you',
-		file: 'src/lib/visit/story/story.ts',
-		find: 'if (!this.struck && !this.husks.chasing())',
+		file: 'src/lib/visit/story/chase.ts',
+		find: 'if (!this.struck && !this.host.husks.chasing())',
 		replace: 'if (false)',
 		tests: ['src/lib/visit/story/story']
 	},
@@ -5008,16 +5008,16 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'kill needs no sudo in the city',
-		file: 'src/lib/kit/shell/shell-fs.ts',
-		find: '				if (!asRoot) {\n					const { error, hint } = denied',
-		replace: '				if (false) {\n					const { error, hint } = denied',
+		file: 'src/lib/kit/shell/shell-proc.ts',
+		find: '\t\t\t\tif (!ctx.asRoot) {\n\t\t\t\t\tconst { error, hint } = denied',
+		replace: '\t\t\t\tif (false) {\n\t\t\t\t\tconst { error, hint } = denied',
 		tests: ['src/lib/kit/shell']
 	},
 	{
 		name: 'a kill in the chase needs no sudo',
 		file: 'src/lib/visit/story/story.ts',
-		find: 'if (asked.root) return this.killing(beat, asked.name, asked.args);',
-		replace: 'return this.killing(beat, asked.name, asked.args);',
+		find: 'if (asked.root) return this.chase.killing(beat, asked.name, asked.args);',
+		replace: 'return this.chase.killing(beat, asked.name, asked.args);',
 		tests: ['src/lib/visit/story/story']
 	},
 	{
@@ -5064,7 +5064,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'top runs before the espresso',
-		file: 'src/lib/kit/shell/shell-fs.ts',
+		file: 'src/lib/kit/shell/shell-proc.ts',
 		find: "if (unknown('top')) return;",
 		replace: '',
 		tests: ['src/lib/kit/shell']
@@ -5155,7 +5155,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'an ambush sends the same one twice',
-		file: 'src/lib/visit/story/story.ts',
+		file: 'src/lib/visit/story/chase.ts',
 		find: ".filter((h) => isChaser(h.slot) && h.state === 'running' && !taken.has(h.slot));",
 		replace: ".filter((h) => isChaser(h.slot) && h.state === 'running');",
 		tests: ['src/lib/visit/story/story']
@@ -5274,16 +5274,16 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'nothing stands in the way',
-		file: 'src/lib/visit/story/story.ts',
+		file: 'src/lib/visit/story/chase.ts',
 		find: 'this.running <= this.blocking) this.block(beat);',
 		replace: 'this.running <= -1) this.block(beat);',
 		tests: ['src/lib/visit/story/story']
 	},
 	{
 		name: 'the world stays stopped once the way is clear',
-		file: 'src/lib/visit/story/story.ts',
-		find: 'if (this.running !== undefined) this.pace(this.ran === WRECK_WAY',
-		replace: 'if (false) this.pace(this.ran === WRECK_WAY',
+		file: 'src/lib/visit/story/chase.ts',
+		find: 'if (this.running !== undefined) this.host.pace(this.ran === WRECK_WAY',
+		replace: 'if (false) this.host.pace(this.ran === WRECK_WAY',
 		tests: ['src/lib/visit/story/story']
 	},
 	{
@@ -5421,7 +5421,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the bridge is built long before the train gets there',
-		file: 'src/lib/visit/street/street-set.ts',
+		file: 'src/lib/visit/street/ways/ride.ts',
 		find: '(BRIDGE_AT + AHEAD.lead - (CARRIAGE[0] + offset - STOP)) / RIDE.pace;',
 		replace: '1e3;',
 		tests: ['src/lib/app/world/arrival']
@@ -5646,7 +5646,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'cd goes into the owner’s home before the opening is over',
-		file: 'src/lib/kit/shell/shell-fs.ts',
+		file: 'src/lib/kit/shell/shell-nav.ts',
 		find: 'if (shut(destination(args[0])))\n\t\t\t\t\treturn fail(`bash: cd:',
 		replace: 'if (false && shut(destination(args[0])))\n\t\t\t\t\treturn fail(`bash: cd:',
 		tests: ['src/lib/kit/shell/commands.property.test']

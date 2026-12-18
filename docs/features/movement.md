@@ -59,7 +59,7 @@ foot.
 - **Actions gesture** (`engine/cameras/gesture.ts`). Which event shows which gesture is the table
   `app/world/cues.ts`: add a row to see another.
 - Flights start from `CameraRig.head()`, never the tipped pose.
-- `app/world/Visor.svelte`: curved glass edge, a drifting scan line, chamfered brackets with
+- `app/world/Visor.svelte` (the frame; the cursor, aims, lock, shots and tags are `VisorCentre`, `VisorAims`, `VisorLock`, `VisorShots`, `VisorTags`): curved glass edge, a drifting scan line, chamfered brackets with
   rivets, side tick ladders, a hex cluster, compass, and the rail that ends in the status
   (`kit/watcher/Hud.svelte`: you as a hex cameo, flush at its top right). The lower frame rides
   the terminal's height (`--dock-height`, `Interactive.svelte`); aims stay in whole-view percents.

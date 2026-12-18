@@ -29,7 +29,7 @@ off the roof). One-shots (`BEAT_SOUNDS`, `BLOW_SOUNDS`, …) stay tables in `app
 - `theme.ts`, `score.ts`, `mood.ts`, `groove.ts`, `warp.ts` are pure; `engine.ts` schedules;
   `app/sound.ts` maps events to sounds.
 - `band.ts` is the instruments, `mixer.ts` the desk (kick pump, ping-pong echo, gated snare,
-  chorus, overdrive); `synth.ts` keeps effects, rain, the dread score and the room.
+  chorus, overdrive); `synth.ts` keeps the bed, the dread score and the room. One-off sounds are `effects.ts`: a table of what each `Effect` plays, in a file by what it is of (`effects-explosion.ts`, `-attack`, `-glitch`, `-interface`, `-arcade`, `-world`), written in the tones, bursts and beams of `primitives.ts`.
 - The break-in is **drum and bass, a hacking track** (owner, 2026-12-10), 174 bpm, and has a shape
   (`BREAKIN`): intro once, then build, drop, peak, rest. The drop is the two-step (kick `[0, 10]`,
   snare `[4, 12]`, ghost snare `[7, 15]`, every-sixteenth hats) over a rolling reese bass (`bass`
