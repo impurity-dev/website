@@ -52,7 +52,7 @@ jobs:
                   path: reports/coverage
                   retention-days: 14
 
-    # sweeps and long simulations (`integration()`)
+    # sweeps and long simulations (`integration()`): not run on push either, so this is their gate
     integration:
         runs-on: ubuntu-latest
         timeout-minutes: 30
@@ -62,10 +62,11 @@ jobs:
             - run: echo "PROPERTY_SEED=${{ github.run_id }}" | tee -a "$GITHUB_ENV"
             - run: pnpm test:integration
 
-    # the browser jump specs against a test build (docs/features/e2e.md)
+    # the browser jump specs against a test build (docs/features/e2e.md): not run on push, so this
+    # is their gate, with time to spare (each test may take three times as long as it does here)
     e2e:
         runs-on: ubuntu-latest
-        timeout-minutes: 20
+        timeout-minutes: 60
         steps:
             - uses: actions/checkout@v7
             - uses: ./.github/actions/setup

@@ -15,7 +15,7 @@ flowchart TD
   --> write["2 Write<br/>the coding guidelines, as you type<br/>editor: types, ESLint, Prettier"]
   --> inner["3 Inner loop<br/>seconds<br/>vitest on the folder, pnpm check"]
   --> commit["4 Commit<br/>~30 s, automatic<br/>lint-staged, check, knip, depcruise, dup, plans:check, test:changed"]
-  --> push["4b Push<br/>minutes, automatic<br/>lint, check, test:coverage with floors, integration, e2e"]
+  --> push["4b Push<br/>a minute or two, automatic<br/>lint, check, test:coverage with floors"]
   --> verify["5 Verify<br/>minutes, once per piece of work<br/>pnpm verify: lint, integration, e2e"]
   --> look["6 Look<br/>minutes, visible work only<br/>build + preview, captures at 1600x900 and 390x780"]
   --> ci["7 CI<br/>every push<br/>build.yml: the same checks, clean machine, build caps, links"]
@@ -67,9 +67,10 @@ Write the test with the rule (`docs/features/testing.md`): a unit test is short,
 
 - **Commit** (`.husky/pre-commit`, seconds): fixes staged files, then `check`, `knip`, `depcruise`,
   `dup`, `plans:check`, and `test:changed` (only the tests of what changed).
-- **Push** (`.husky/pre-push`, minutes): the whole-repo `lint`, `check`, every unit test **with
-  coverage** (`pnpm test:coverage` fails under the floors in `vite.config.ts`, which only go up),
-  `test:integration`, and `e2e`.
+- **Push** (`.husky/pre-push`, a minute or two): the whole-repo `lint`, `check`, and every unit test
+  **with coverage** (`pnpm test:coverage` fails under the floors in `vite.config.ts`, which only go
+  up). Integration and the browser specs are not run on push: CI runs them, and `pnpm verify` does
+  when a piece of work is finished.
 
 A failure in either is fixed, not skipped (`--no-verify` is not used).
 

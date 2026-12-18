@@ -64,8 +64,8 @@ Two husky hooks (`.husky/`, installed by `pnpm install`); fix a failure, don't b
 
 - **pre-commit**, seconds: auto-fixes staged files (`lint-staged`: eslint --fix, prettier --write), then
   `check`, `knip`, `depcruise`, `dup` (jscpd), `plans:check` and `test:changed`.
-- **pre-push**, minutes: the whole-repo `lint`, `check`, `test:coverage` (the build fails under the
-  coverage floors, which only go up), `test:integration` and `e2e`.
+- **pre-push**, a minute or two: the whole-repo `lint`, `check` and `test:coverage` (the build fails
+  under the coverage floors, which only go up). `test:integration` and `e2e` run in CI.
 
 Vitest (`vite.config.ts`): `server` (Node) and `client` (`*.svelte.test.ts`) projects; every test
 must assert. **A unit test is short** (about 2 s at most): a sweep or long simulation is tagged

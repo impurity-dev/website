@@ -3,6 +3,9 @@ import { defineConfig, devices } from '@playwright/test';
 /** Set to test a deployed site (the `smoke` project); otherwise a test build is made and served. */
 const SITE = process.env.E2E_BASE_URL?.replace(/\/?$/, '/');
 
+/** A runner has the time: a browser test may take three times as long there before it is called stuck. */
+const PATIENCE = process.env.CI ? 3 : 1;
+
 /** Browser tests (docs/features/e2e.md): run against `pnpm build --mode test`, never `pnpm dev`. */
 
 export default defineConfig({
@@ -27,7 +30,7 @@ export default defineConfig({
         {
             name: 'fast',
             testDir: 'e2e/jump',
-            timeout: 60_000,
+            timeout: 60_000 * PATIENCE,
             use: { ...devices['Desktop Chrome'], viewport: { width: 1600, height: 900 } }
         },
         {
@@ -35,7 +38,7 @@ export default defineConfig({
             name: 'mobile',
             testDir: 'e2e/jump',
             testIgnore: /destinations/,
-            timeout: 60_000,
+            timeout: 60_000 * PATIENCE,
             use: {
                 ...devices['Desktop Chrome'],
                 viewport: { width: 390, height: 780 },

@@ -35,3 +35,7 @@ storybook-static
 .stryker-tmp
 reports
 stryker-setup-*.js
+
+# Claude Code: agent worktrees and personal settings are local state
+.claude/worktrees
+.claude/settings.local.json

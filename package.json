@@ -39,7 +39,7 @@
     },
     "lint-staged": {
         "*.{js,ts,svelte}": [
-            "eslint --fix",
+            "eslint --fix --no-warn-ignored",
             "prettier --write"
         ],
         "*": "prettier --write --ignore-unknown"
