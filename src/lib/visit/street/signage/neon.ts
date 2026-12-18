@@ -8,14 +8,14 @@ import type { HungSign } from '#lib/engine/scene/realm';
 import { STREET_FRAME } from '#lib/visit/street/layout';
 
 /** Each tone as neon: the colour of the tube. Red is only ever the turn's. */
-export const TONES: Record<string, Rgb> = {
+const TONES: Record<string, Rgb> = {
     cyan: [0.27, 0.95, 1],
     magenta: [1, 0.31, 0.85],
     amber: [1, 0.71, 0.33],
     white: [0.85, 0.92, 1],
     blue: [0.36, 0.58, 1]
 };
-export const ANGRY_TUBE: Rgb = [1, 0.07, 0.13];
+const ANGRY_TUBE: Rgb = [1, 0.07, 0.13];
 /** Lit a little wrong: gone a sickly green-white. */
 const WRONG: Rgb = [0.78, 1, 0.69];
 

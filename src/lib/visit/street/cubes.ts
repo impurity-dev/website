@@ -8,7 +8,7 @@ import { packBlocks } from '#lib/engine/voxels/town';
 import { approachBlocks } from './approach';
 import { streetBlocks, STREET_FRAME } from './street';
 
-export type Packed = { matrices: Float32Array; count: number };
+type Packed = { matrices: Float32Array; count: number };
 export type StreetCubes = { street: Packed; approach: Packed };
 
 /** Build them, here. */

@@ -55,7 +55,7 @@ export type Vault = {
     side: 1 | -1;
 };
 
-export const vaultDirs = (root: FsDir | undefined = lookup(ROOT) as FsDir | undefined) => (root?.children ?? []).filter((c): c is FsDir => c.kind === 'dir');
+const vaultDirs = (root: FsDir | undefined = lookup(ROOT) as FsDir | undefined) => (root?.children ?? []).filter((c): c is FsDir => c.kind === 'dir');
 
 export const vaultPlaces = (dirs = vaultDirs()): Vault[] =>
     dirs.map((d, i) => ({
@@ -64,7 +64,7 @@ export const vaultPlaces = (dirs = vaultDirs()): Vault[] =>
         side: i % 2 === 0 ? 1 : -1
     }));
 
-export const hallEnd = (vaults: readonly Vault[]) => (vaults.at(-1)?.x ?? HALL.first) + HALL.spacing;
+const hallEnd = (vaults: readonly Vault[]) => (vaults.at(-1)?.x ?? HALL.first) + HALL.spacing;
 
 /** Whole years a job lasted, from its period, 1 to 5. */
 export const tenure = (period: string, now = 2026) => {
@@ -87,7 +87,7 @@ const SLOTS: Record<string, { along: number; deep: number; top: number }> = {
 const RANK_TOPS = [12.5, 26, 4] as const;
 
 /** Where the object for a path stands: the middle of it, and the height of its top. */
-export const placeOf = (path: string, vaults: readonly Vault[]): { at: Vec3Tuple; top: number } | undefined => {
+const placeOf = (path: string, vaults: readonly Vault[]): { at: Vec3Tuple; top: number } | undefined => {
     const vault = vaults.find((v) => v.path === path);
     if (vault) {
         // down the hall the vaults on one wall line up and close on one another from eye height:
@@ -374,7 +374,7 @@ export const vaultVoxels = (vault: Vault, years: number, landmark: (typeof LANDM
 };
 
 /** Everything that does not belong to one vault: floor, water, walls, vaulting, the core. */
-export const hallVoxels = (vaults: readonly Vault[], random: Random): Voxel[] => {
+const hallVoxels = (vaults: readonly Vault[], random: Random): Voxel[] => {
     const voxels: Voxel[] = [];
     const put = into(voxels);
     const end = hallEnd(vaults);

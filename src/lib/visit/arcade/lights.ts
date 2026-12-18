@@ -13,8 +13,6 @@ import { kartRoom, roleOf, ROLES, TINTS } from '#lib/visit/arcade/cabinets/karts
 import { CABINETS, ROW_Z } from '#lib/visit/arcade/room/room';
 import type { Snapshot } from '#lib/visit/arcade/cabinets/track';
 
-export { glow };
-
 /** A lamp that breathes between `low` and 1 of its reach, `rate` times a second. */
 const breathe = (time: number, rate: number, phase = 0, low = 0.8) => low + (1 - low) * (0.5 + 0.5 * Math.sin(time * rate * Math.PI * 2 + phase));
 

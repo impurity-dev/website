@@ -112,7 +112,7 @@ const tower = (blocks: Blocks, seed: number, [u0, u1]: [number, number], [s0, s1
 };
 
 /** How far the city's wall stands back from the quarter's edge: room for the wide fire escape in the canyon. */
-export const WALL_BACK = 2.4;
+const WALL_BACK = 2.4;
 
 /** The city closing the quarter in: a wall of it to the far side, the line boring through it. */
 const walls = (blocks: Blocks) => {

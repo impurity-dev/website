@@ -4,7 +4,7 @@ import { LINKS, MACHINES, quorums } from '#lib/sims/topology';
 import { wireSet } from './wires';
 
 /** Centre, and half width and height, of a node's box. */
-export type Place = { x: number; y: number; w: number; h: number };
+type Place = { x: number; y: number; w: number; h: number };
 export type Layout = { places: Registry<Place>; wires: ReturnType<typeof wireSet> };
 
 const ZONES = ['a', 'b', 'c'] as const;

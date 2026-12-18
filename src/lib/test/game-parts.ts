@@ -21,7 +21,7 @@ import { STORY } from '#lib/visit/story';
 import { watcherRepository } from './repositories';
 
 /** The visit scope a test builds on: sure of the clock, the settings and a quiet Watcher. */
-export const testVisitScope = (overrides: (scope: Scope) => void = () => {}) => {
+const testVisitScope = (overrides: (scope: Scope) => void = () => {}) => {
     const scope = createVisitScope(createAppScope(new Settings({ matches: () => false }), new WindowService()));
     scope.override(
         WATCHER,

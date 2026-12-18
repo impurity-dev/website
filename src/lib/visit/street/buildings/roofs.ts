@@ -17,7 +17,7 @@ export const STOREY = 9.75;
 export type Building = { u0: number; u1: number; s0: number; s1: number; storeys: number };
 
 /** Where the roof of a building is, and the lift of the feet standing on it. */
-export const topOf = (b: Building) => FLOOR + b.storeys * STOREY;
+const topOf = (b: Building) => FLOOR + b.storeys * STOREY;
 export const onRoof = (b: Building) => topOf(b) + 0.35 - STREET_FEET;
 
 /**
@@ -44,7 +44,7 @@ export const SHED = {
  * at each storey, from `s0` to `s1`, and the flights between them side by side, the inner lane
  * against the wall and the outer beyond it, so no flight runs over another.
  */
-export const FLIGHT = 2.4;
+const FLIGHT = 2.4;
 export const ESCAPE = {
     face: ROOFS.climbed.u0,
     out: -1,
@@ -71,7 +71,7 @@ export const CABLE = {
 
 /** The hatch in the third's roof (a face scanner beside it), and the stair inside down to its east door. */
 export const HATCH = { u0: -89.5 - WIDER, u1: -87 - WIDER, s0: 38.5, s1: 41 } as const;
-export const DOOR = { u: ROOFS.edge.u1, s0: 39.75, s1: 42 } as const;
+const DOOR = { u: ROOFS.edge.u1, s0: 39.75, s1: 42 } as const;
 
 /** How high a shell of coarse cubes reaches without passing `top` (the rest is laid fine). */
 const shellTop = (top: number) => FLOOR + Math.floor((top - FINE - FLOOR) / COARSE) * COARSE;

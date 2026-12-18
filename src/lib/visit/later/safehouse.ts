@@ -36,7 +36,7 @@ import { TOLD_BY_BEAT, diveShaft, sweepShaft, toldPhase, type Told } from './tol
 import type { Settings } from '#lib/core/settings';
 import { withDefaults } from '#lib/core/props';
 
-export const SAFEHOUSE_THEME: RealmTheme = {
+const SAFEHOUSE_THEME: RealmTheme = {
     // colours every block's edges and circuitry, so it is kept low: lamps do the lighting
     accent: [0.035, 0.12, 0.11],
     fogColor: [0.004, 0.011, 0.013],

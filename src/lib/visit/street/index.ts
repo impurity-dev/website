@@ -3,13 +3,12 @@ export { LOOKS, SPOTS, STREET, type LookId, type Spot } from '#lib/visit/street/
 export { ESPRESSO_FACTS, NOODLE_FACTS, TEACHES, type Fed } from '#lib/visit/street/buildings/stall-menus';
 export { streetCubes } from './cubes';
 export { digitalAt, KILL, KILL_SECONDS, killPhase } from '#lib/visit/street/fx/kill';
-export { HUSKS, isChaser, Processes, type Husk, type HuskState } from './processes';
-export { POUNCE, POUNCE_SECONDS, quicknessOf, RUSH, SLIDER, slideDistance, slideInReach, TIGHTER } from './pack';
+export { HUSKS, isChaser, Processes, type Husk } from './processes';
+export { POUNCE, POUNCE_SECONDS, quicknessOf, RUSH, SLIDER, slideInReach, TIGHTER } from './pack';
 export { LOCALES, localeOf, streetRoom, type Locale } from './sounds';
 export { passBegins, RIDE_BRAKES, RIDE_SECONDS, WRECK } from '#lib/visit/street/ways/train';
 export {
     LANDS,
-    MOVES,
     moveOn,
     movesOf,
     leadOf,

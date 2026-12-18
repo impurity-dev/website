@@ -73,3 +73,25 @@ describe('Stage', () => {
         expect(registerScene).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('Stage teardown', () => {
+    beforeEach(() => vi.clearAllMocks());
+
+    it('lets the engine go when the stage goes while it is still being made', async () => {
+        const stage = new Stage({ canvas: canvas(), loop: new GameLoop() });
+        const mounting = stage.mount(() => part());
+        stage.dispose();
+        await mounting;
+        await Promise.resolve();
+        expect(disposeEngine).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets a mount go that finishes after the stage is gone, and shows nothing', async () => {
+        const made = part();
+        const stage = new Stage({ canvas: canvas(), loop: new GameLoop() });
+        const mounting = stage.mount(() => made);
+        stage.dispose();
+        await mounting;
+        expect(startEngine).not.toHaveBeenCalled();
+    });
+});

@@ -14,7 +14,7 @@ export const lensFor = (aspect: number) => (aspect < 1 ? LENS.tall : LENS.wide);
  * The share of the view the foot of the page takes from a scene: the head is tipped down by it,
  * always the same, so that opening or folding the log moves nothing.
  */
-export const FRAMING = 0.24;
+const FRAMING = 0.24;
 export const tipFor = (fov: number) => (FRAMING * fov) / 2;
 /** What is seen from a pose: turned as the viewer has turned it, and tipped for the page. */
 export const framed = (pose: Pose, fov: number, yaw = 0, pitch = 0): Pose => lookPose(pose, { yaw, pitch: pitch - tipFor(fov), zoom: 1 });
@@ -114,7 +114,7 @@ export const inFrame = ({ position, target }: Pose, fov: number, aspect: number,
 };
 
 /** Half the width of the widest view, in radians: a point outside it, plus `margin`, is behind you. */
-export const VIEW_HALF = 1.1;
+const VIEW_HALF = 1.1;
 
 /**
  * Whether `point` is in view of a head at `eyes` looking at `target`, with `margin` radians of

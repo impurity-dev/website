@@ -63,7 +63,7 @@ export type Act<S extends string, R> = (ctx: {
 }) => Outcome<R>;
 
 /** A way out of the place, taken with `cd`, from one spot; from elsewhere `cd` walks you there. */
-export type Way<S extends string> = {
+type Way<S extends string> = {
     words: readonly string[];
     from: S;
     to: 'enter' | 'leave';
@@ -157,18 +157,18 @@ const bare = (word: string) => word.replace(/\/$/, '').replace(/^.*\//, '');
 /** A place whatever its own state: these only read what every place has. */
 type AnyPlace<S extends string> = Omit<PlaceDef<S>, 'initial' | 'acts' | 'suggest' | 'present' | 'describe'>;
 
-export const spotNamed = <S extends string>(def: AnyPlace<S>, word: string): S | undefined => {
+const spotNamed = <S extends string>(def: AnyPlace<S>, word: string): S | undefined => {
     const name = bare(word.replace(/^\.\//, '')) || word;
     return def.spots.find((s) => s === name) ?? def.aliases?.[word] ?? def.aliases?.[name];
 };
 
-export const thingNamed = <S extends string>(def: AnyPlace<S>, word: string) => {
+const thingNamed = <S extends string>(def: AnyPlace<S>, word: string) => {
     const name = bare(word);
     return def.things.find((t) => t.id === name || t.names?.includes(name));
 };
 
 /** A thing as named, if it is there now (one that comes and goes only while it is there). */
-export const thingHere = <S extends string, R>(def: PlaceDef<S, R>, state: R, word: string) => {
+const thingHere = <S extends string, R>(def: PlaceDef<S, R>, state: R, word: string) => {
     const thing = thingNamed(def, word);
     return thing && (!thing.appears || def.present?.(state, thing.id)) ? thing : undefined;
 };

@@ -79,7 +79,7 @@ export const MOVES = [
     { id: 'ground', word: 'cd' },
     { id: 'seal', word: 'ls' }
 ] as const;
-export type Word = (typeof MOVES)[number]['word'];
+type Word = (typeof MOVES)[number]['word'];
 
 /** Seconds the eye gives to each move, strikes that lose it, and what losing costs. */
 export const FIGHT = { window: 6, strikes: 3, loss: { signal: 20, landmarks: 1 } } as const;

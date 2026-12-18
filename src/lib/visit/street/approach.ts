@@ -63,7 +63,7 @@ const viaduct = (blocks: Blocks) => {
 };
 
 /** Whether `u` along the way is in one of the streets that cross the town. */
-export const crossing = (u: number) => ((u % TOWN.cross) + TOWN.cross) % TOWN.cross < GROUND;
+const crossing = (u: number) => ((u % TOWN.cross) + TOWN.cross) % TOWN.cross < GROUND;
 
 /**
  * The ground the town stands on, out to its quay on the city's side: circuit board, the lane by the

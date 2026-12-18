@@ -13,7 +13,7 @@ import type { Actor, Context } from '#lib/sims/system/cluster';
 import { Calls } from './calls';
 import { Router } from './router';
 
-export const PLATFORM = { cacheAsk: 450, ledgerAsk: 700 } as const;
+const PLATFORM = { cacheAsk: 450, ledgerAsk: 700 } as const;
 
 type Req = Extract<Message, { type: 'req' }>;
 type Job = { from: string; req: Req; tries: number; stage: 'cache' | 'ledger' };

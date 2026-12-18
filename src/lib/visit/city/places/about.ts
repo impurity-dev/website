@@ -141,7 +141,7 @@ const MEMORIES: Record<string, Shape> = {
 
 const fallback: Shape = ([x, y, z]) => ball([x, y + 4, z], 2, 0.5, glow(0.9));
 
-export const aboutScenery = (nodes: readonly Prop[], random: Random): Voxel[] => {
+const aboutScenery = (nodes: readonly Prop[], random: Random): Voxel[] => {
     const voxels: Voxel[] = [];
     // the floor: a disc of tissue, folded, breaking up at its rim
     for (let x = -40; x <= 46; x++) {

@@ -16,7 +16,7 @@ export const ARM_VOXEL = 0.0125;
  * The arms' own lens, up and down in radians, narrower than the world's: a wide lens stretches
  * what is this near, as in a shooter, where the arms are drawn with a lens of their own.
  */
-export const ARMS_LENS = { wide: 0.9, tall: 1.2 } as const;
+const ARMS_LENS = { wide: 0.9, tall: 1.2 } as const;
 export const armsLens = (aspect: number) => (aspect < 1 ? ARMS_LENS.tall : ARMS_LENS.wide);
 
 /** A part's placement: where its wrist is, and its own axes (each a unit vector). */

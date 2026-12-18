@@ -40,7 +40,7 @@ export const LESSON_IDS = ['look', 'scores', 'aisle', 'quorum', 'prize', 'booth'
 export type LessonId = (typeof LESSON_IDS)[number];
 
 /** A step of a lesson, and the very line that goes on from where you are (lit up once hinted). */
-export type LessonStep = Step<Progress> & { line: (progress: Progress) => string };
+type LessonStep = Step<Progress> & { line: (progress: Progress) => string };
 
 export type Lesson = Omit<PuzzleSpec<Progress>, 'steps'> & {
     steps: readonly LessonStep[];

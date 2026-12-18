@@ -65,6 +65,8 @@ flowchart LR
 - Storybook reads stories without running them, so each exhibit is a `<Story>` line written by the
   test: `WRITE_STORIES=1 pnpm vitest --run src/lib/exhibits.test.ts` rewrites the files; without it a
   stale file fails. A new exhibit: add it to its list, rewrite, `pnpm format`.
+  The big files (`metropolis/Structures.stories.svelte` 600 KB, `places/` 277 KB) are this output, one
+  `<Story>` and its docs per exhibit: never edit them by hand.
 - A new shader fails the test until `SEEN` places it. `portal`, `city` and `traffic` are in
   `SHADERS`, used by no code, and need the city round them: not shown. `grid` and `bolt` are, plainly.
 - Arms hang off the camera and the wormhole is round it, so those exhibits keep it still.

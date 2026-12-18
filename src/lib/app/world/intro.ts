@@ -24,7 +24,7 @@ export type IntroListener = (overlay: Pick<IntroFrame, 'veil' | 'caption'> | und
 type Arrival = { elapsed: number; reduced: boolean; onEnd: () => void };
 
 /** What the arrival is played in: the world's parts it drives. */
-export type IntroHost = {
+type IntroHost = {
     hub: () => CityRealm | undefined;
     camera: () => CameraRig | undefined;
     current: () => Realm | undefined;

@@ -66,7 +66,7 @@ export const flipAt = (i: number, time: number) =>
     smooth(part(((time * 0.9 + i * 0.37) % 1.6) / 1.6, 0.0, 0.12)) * (1 - smooth(part(((time * 0.9 + i * 0.37) % 1.6) / 1.6, 0.12, 0.3)));
 
 /** The mirror ball hangs at the halo's middle. */
-export const BALL = { at: [HALO.at[0], 10.6, HALO.at[1]] as Vec3Tuple, radius: 0.9 };
+const BALL = { at: [HALO.at[0], 10.6, HALO.at[1]] as Vec3Tuple, radius: 0.9 };
 
 /** How many cubes `movers` always returns. */
 export const MOVERS = 13 + PINBALLS.length * 3 + 9;

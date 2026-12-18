@@ -48,13 +48,13 @@ export type CallSnapshot = {
 export type TransmissionSound = { kind: 'in' | 'out' | 'blip'; who: string };
 
 /** Seconds the call buzzes before the speaker comes through. */
-export const OPENING = 0.55;
+const OPENING = 0.55;
 /** Seconds the swipe away takes. */
-export const LEAVING = 0.35;
+const LEAVING = 0.35;
 /** Characters a second as a line is typed. */
-export const TYPE_SPEED = 75;
+const TYPE_SPEED = 75;
 /** Seconds a line is held after it is typed: at least this, longer for longer lines. */
-export const HOLD = { least: 3, perCharacter: 0.04 } as const;
+const HOLD = { least: 3, perCharacter: 0.04 } as const;
 /** The most calls up at once; the oldest is sent away for a new one. */
 export const MOST_SHOWN = 3;
 

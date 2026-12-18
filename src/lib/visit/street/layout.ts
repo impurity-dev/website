@@ -8,7 +8,7 @@ import { siteAxis, STREET_SITE } from '#lib/kit/atlas';
 import { Blocks, type Frame } from '#lib/engine/voxels/town';
 
 /** Where the street is measured from, in the world (`kit/atlas`): just short of its mouth. */
-export const LANDING: Vec3Tuple = STREET_SITE.origin;
+const LANDING: Vec3Tuple = STREET_SITE.origin;
 
 /** The top of the sea's floor while it is calm: what the street's feet stand on. */
 export const FLOOR = 0.5;

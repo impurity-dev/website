@@ -42,7 +42,7 @@ export type StageWorld = {
 /** What a scene is drawn with, made once the engine exists: injected so a test can hand in its own. */
 export type GpuFactory = (engine: EngineContext) => Pick<StageWorld, 'shaders' | 'voxels'>;
 
-export const createGpu: GpuFactory = (engine) => ({
+const createGpu: GpuFactory = (engine) => ({
     // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
     shaders: new ShaderLibrary(),
     // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
@@ -70,7 +70,7 @@ const DEFAULT_POSE: Pose = { position: [0, 12, -30], target: [0, 4, 0] };
 const DEFAULT_FOCUS: Vec3Tuple = [0, 0, 0];
 
 /** What one mount shows: its scene, part and camera, let go together (the renderer first). */
-type SessionProps = { scene: SceneContext; renderer: Renderer; part: StagePart };
+type SessionProps = { engine: EngineContext; scene: SceneContext; renderer: Renderer; part: StagePart };
 
 class Session extends Lifecycle {
     readonly scene: SceneContext;
@@ -80,12 +80,17 @@ class Session extends Lifecycle {
     constructor(props: SessionProps) {
         super();
         this.scene = props.scene;
+        // the frame stops first, the scene goes last (`seal`)
+        this.ownSubscriber(() => stopEngine(props.engine));
         this.own(props.renderer);
         this.part = this.own(props.part);
     }
 
     /** The camera is made once the part is known to be wanted. */
     adopt = (camera: CameraRig) => (this.camera = this.own(camera));
+
+    /** Called once the session has all its parts: the scene is let go after them. */
+    seal = () => this.ownSubscriber(() => disposeScene(this.scene));
 }
 
 export type StageProps = {
@@ -96,7 +101,7 @@ export type StageProps = {
     gpu?: GpuFactory;
 };
 
-export class Stage {
+export class Stage extends Lifecycle {
     private engine: EngineContext | undefined;
     /** The engine while it is being made, so two mounts never make two. */
     private making: Promise<EngineContext> | undefined;
@@ -113,6 +118,7 @@ export class Stage {
     private readonly gpu: GpuFactory;
 
     constructor(props: StageProps) {
+        super();
         this.canvas = props.canvas;
         this.loop = props.loop;
         this.gpu = props.gpu ?? createGpu;
@@ -125,13 +131,15 @@ export class Stage {
         this.options = options;
         this.rigTime = 0;
         this.release();
-        this.making ??= createEngine(this.canvas, { msaaSamples: 4 });
+        if (!this.making) {
+            const making = createEngine(this.canvas, { msaaSamples: 4 });
+            this.making = making;
+            // however far the engine has got when the stage goes, it is let go
+            this.ownSubscriber(() => (this.engine ? this.disposeEngine(this.engine) : void making.then(this.disposeEngine)));
+        }
         const engine = await this.making;
         this.engine = engine;
-        if (this.gone || mine !== this.generation) {
-            if (this.gone) this.disposeEngineOnce();
-            return;
-        }
+        if (this.gone || mine !== this.generation) return;
         // the rendering manager owns the frame graph, so Lite's default render task is skipped
         const scene = createSceneContext(engine, { defaultRenderTask: false });
         const { shaders, voxels } = this.gpu(engine);
@@ -139,15 +147,15 @@ export class Stage {
         const renderer = new Renderer({ scene, shaders });
         // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
         const session = new Session({
+            engine,
             scene,
             renderer,
             part: await build({ scene, shaders, voxels })
         });
         const { part } = session;
         if (this.gone || mine !== this.generation) {
+            session.seal();
             session.dispose();
-            disposeScene(scene);
-            if (this.gone) this.disposeEngineOnce();
             return;
         }
         part.setActive?.(true);
@@ -158,6 +166,7 @@ export class Stage {
         camera.ceiling = part.ceiling ?? Infinity;
         camera.attach(this.canvas);
         session.adopt(camera);
+        session.seal();
         this.session = session;
         this.applyTime(part);
 
@@ -191,7 +200,7 @@ export class Stage {
         this.gone = true;
         this.generation++;
         this.release();
-        this.disposeEngineOnce();
+        this.disposeOwned();
     };
 
     private pose = (part: StagePart): Pose => (this.options.gameRig && part.rig ? part.rig(this.rigTime) : (this.options.pose ?? DEFAULT_POSE));
@@ -214,14 +223,11 @@ export class Stage {
         const session = this.session;
         if (!session) return;
         this.session = undefined;
-        if (this.engine) stopEngine(this.engine);
         session.dispose();
-        disposeScene(session.scene);
     };
 
-    private disposeEngineOnce = () => {
-        if (!this.engine) return;
-        disposeEngine(this.engine);
+    private disposeEngine = (engine: EngineContext) => {
+        disposeEngine(engine);
         this.engine = undefined;
         this.making = undefined;
     };

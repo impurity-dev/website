@@ -47,7 +47,7 @@ import { ARCADE_GROUND, arcadeStandAt, isArcadeStand, OUTSIDE, type ArcadeStand 
 import type { Settings } from '#lib/core/settings';
 
 /** What the body does as it goes: a move of a way of the chase, or falling off the edge. */
-export type BodyMove = Exclude<MoveKind, 'run'> | 'fall';
+type BodyMove = Exclude<MoveKind, 'run'> | 'fall';
 
 /** A stand: a station of the approach, a stand of the street, or a spot in the arcade. */
 export type Stand = number | Wading | ArcadeStand;
@@ -95,7 +95,7 @@ export const landingDip = (t: number) => {
 const HOMEWARD = 8;
 
 /** Where the eyes are at a stand, and what they rest on. */
-export const standOf = (stand: Stand): Pose => {
+const standOf = (stand: Stand): Pose => {
     if (typeof stand === 'number') return STATIONS[stand];
     return isArcadeStand(stand) ? arcadeStandAt(stand) : standAt(stand);
 };
@@ -136,7 +136,7 @@ const alongTo = (stand: Stand): Along => {
 const HOME: Along = { ground: 'shore', goal: 'harbour', eyes: EYES };
 
 /** What the walker reads of the world around it, live. */
-export type CharacterControllerWorld = {
+type CharacterControllerWorld = {
     /** Whether the hub's world is the one shown (the feet only walk there). */
     readonly inHub: boolean;
     /** The realm's own view, to walk home into. */

@@ -29,7 +29,7 @@ export type Zone = {
 export const RADIUS = 18;
 
 /** How far along the causeway's deck (0 to 1) its watched stretch is centred: in the far half. */
-export const CAUSEWAY_AT = 0.75;
+const CAUSEWAY_AT = 0.75;
 
 const PLAN: readonly {
     way: string;

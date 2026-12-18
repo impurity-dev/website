@@ -38,7 +38,7 @@ export const WALK_SWEEP: Timing = { ...SWEEP, clear: 3 };
 export const WINDOW = 2 / 3;
 
 /** Whether the stretch after `since` unwatched ones is watched; undefined is the first of its hunter. */
-export const watched = (since: number | undefined, random: () => number) => since === undefined || since >= GUARANTEE_EVERY - 1 || random() < CHANCE;
+const watched = (since: number | undefined, random: () => number) => since === undefined || since >= GUARANTEE_EVERY - 1 || random() < CHANCE;
 
 /** Seconds of reeling after a drone has had you. */
 export const STUMBLE = 1.6;
@@ -106,7 +106,7 @@ const IDLE: Snapshot = {
 const distance = (a: Vec3Tuple, b: Vec3Tuple) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 /** What the ambushes ask of the Watcher, read live. */
-export type Wardens = {
+type Wardens = {
     /** The visitor went ghost: not hunted. */
     readonly ghost: boolean;
     /** The Watcher is leaving the visitor be: no stretch is worth warning of. */

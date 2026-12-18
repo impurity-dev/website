@@ -26,7 +26,7 @@ const OPENING = 'app:world:stages:opening:story:arcade:lessons';
 const CHAPTER = 'app:world:stages:explore:hub:chapter:chapter:investigating';
 
 /** The puzzles: one in each arcade lesson on offer, and the city chapter's (its steps are all chapters' own). */
-export const puzzleMachines = (): Mount[] => [
+const puzzleMachines = (): Mount[] => [
     ...LESSONS.map((lesson): Mount => ({
         under: `${OPENING}:${lesson.id}`,
         machine: puzzleOf(lesson.steps.map((step) => step.id)),

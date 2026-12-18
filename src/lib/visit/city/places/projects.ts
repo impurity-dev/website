@@ -138,12 +138,12 @@ export const CONSTRUCTS: readonly { name: string; build: Construct }[] = [
 ];
 
 /** Bay `i` of `count`: a shallow curve across the floor, first on the left. */
-export const baySlot = (i: number, count: number) => {
+const baySlot = (i: number, count: number) => {
     const across = count > 1 ? 0.5 - i / (count - 1) : 0;
     return { x: 28 - across * across * 54, z: across * 74 };
 };
 
-export const foundryScenery = (bays: readonly { x: number; z: number }[], random: Random): Voxel[] => {
+const foundryScenery = (bays: readonly { x: number; z: number }[], random: Random): Voxel[] => {
     const voxels: Voxel[] = [];
     const crucible: Vec3Tuple = [52, 26, 0];
     // floor plates, with a molten channel run from the crucible to every bay

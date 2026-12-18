@@ -25,7 +25,7 @@ const DUST = 0.3;
 const FILLED = 0.95;
 
 /** A colour and how much it burns. */
-export type Swatch = [number, number, number, number];
+type Swatch = [number, number, number, number];
 
 export type Latticed = {
     cells: Cell[];

@@ -13,7 +13,7 @@ import { onLine } from './line';
 export const ROADS = { from: [33, 57], lane: 1.5, cars: 24 } as const;
 
 /** A small car: its body in its own colour, glass over it, lamps front and back. */
-export const CAR: readonly Part[] = [
+const CAR: readonly Part[] = [
     { at: [0, 0.8, 0], size: [4.2, 1, 2.1], material: Material.Awning },
     { at: [-0.3, 1.7, 0], size: [2.2, 0.9, 1.9], material: Material.Glass },
     { at: [2.15, 0.8, 0], size: [0.2, 0.45, 1.8], material: Material.Screen },

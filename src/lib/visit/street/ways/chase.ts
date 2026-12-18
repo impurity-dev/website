@@ -22,7 +22,7 @@ export type Mark = readonly [u: number, s: number, lift?: number];
 export type Prize = 'keychain' | 'globe' | 'stickers' | 'strip' | 'token';
 
 /** A way only a prize opens: what you must carry, its points, what is noticed and what it does. */
-export type Tool = {
+type Tool = {
     needs: Prize;
     via: readonly Mark[];
     /** Said when the way is offered. */
@@ -63,10 +63,10 @@ const YARD = 44.3;
 const [HIGH, LOW] = [onRoof(ROOFS.climbed), onRoof(ROOFS.edge)];
 
 /** Where leg 4 comes out, on the roof of the one climbed, facing back across the quarter. */
-export const ROOF_TOP: Mark = [-85.5 - WIDER, 57, HIGH];
+const ROOF_TOP: Mark = [-85.5 - WIDER, 57, HIGH];
 
 /** Where leg 5 comes out: the edge of the third's roof, over the arches, the line below. */
-export const ROOF_EDGE: Mark = [-70 - WIDER, 37.7, LOW];
+const ROOF_EDGE: Mark = [-70 - WIDER, 37.7, LOW];
 
 /** Where on the wrecked car's roof (`back` from its back end) you run to before it gives way. */
 const ROOF_DWELL = 28;

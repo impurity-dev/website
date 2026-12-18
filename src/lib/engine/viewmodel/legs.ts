@@ -226,7 +226,7 @@ const aimed = (origin: Vec3Tuple, ahead: Vec3Tuple, front: Vec3Tuple): ArmPose =
  * (falling) has no such side, and the frame would flip about as the knee moved (the boot turned
  * over, its sole to you), so its top then faces up.
  */
-export const topOfFoot = (toe: Vec3Tuple, upShin: Vec3Tuple): Vec3Tuple => (Math.abs(dot(unit(toe), unit(upShin))) > 0.8 ? [0, 1, 0] : upShin);
+const topOfFoot = (toe: Vec3Tuple, upShin: Vec3Tuple): Vec3Tuple => (Math.abs(dot(unit(toe), unit(upShin))) > 0.8 ? [0, 1, 0] : upShin);
 
 /** Which way the top of a stance's foot faces. */
 const topOf = (s: Stance): Vec3Tuple => s.top ?? topOfFoot(s.toe, sub(kneeOf(s), s.foot));

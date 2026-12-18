@@ -9,7 +9,7 @@ import { STOP, TRAIN, TRAIN_FLOOR, YOUR_DOOR } from '#lib/visit/street/ways/trai
 import { WELCOME_FACE } from '#lib/visit/street/entrance';
 
 /** A sign's colour while calm (the turn makes them all red). */
-export type SignTone = 'cyan' | 'magenta' | 'amber' | 'white' | 'blue';
+type SignTone = 'cyan' | 'magenta' | 'amber' | 'white' | 'blue';
 
 export type Sign = {
     id: string;

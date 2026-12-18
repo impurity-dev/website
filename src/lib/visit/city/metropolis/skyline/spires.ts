@@ -220,7 +220,7 @@ export const wildCells = (seed = 7, count = 90, range: { near: number; far: numb
 };
 
 /** Things in the near haze, close round the city: the city is not alone. */
-export const NEAR = { near: 40, far: 260 } as const;
+const NEAR = { near: 40, far: 260 } as const;
 export const nearCells = (): Cell[] => wildCells(23, 70, NEAR);
 
 /** Where the giants stand, from the city's edge. */

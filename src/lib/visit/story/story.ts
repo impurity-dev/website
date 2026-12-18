@@ -18,7 +18,7 @@ import { token } from '#lib/core/scope';
 /** The least time between the Watcher's jeers. */
 const JEER_GAP = 3;
 
-export type Message = { who: Speaker; text: string };
+type Message = { who: Speaker; text: string };
 
 /** Who points you down each way of the chase, by its word. */
 export type Advice = Readonly<Record<string, readonly Speaker[]>>;

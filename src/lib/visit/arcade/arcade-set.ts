@@ -38,13 +38,13 @@ import type { Settings } from '#lib/core/settings';
 const NEON: Rgb = WASH;
 
 /** How much of the night's light the room gives up for its own lamps: it is indoors. */
-export const ROOM_DIM = 0.45;
+const ROOM_DIM = 0.45;
 
 /** The glass rail along the deck over the track, in the room's measures: middle and size. */
 export const HALL_GLASS = RAIL;
 
 /** A point of the world in the room's own measures (the frame's axes are at right angles). */
-export const inRoomOf = (frame: Frame, [x, y, z]: Vec3Tuple): Vec3Tuple => {
+const inRoomOf = (frame: Frame, [x, y, z]: Vec3Tuple): Vec3Tuple => {
     const [ox, oy, oz] = frame.at([0, 0, 0]);
     const [dx, dz] = [x - ox, z - oz];
     return [dx * frame.x[0] + dz * frame.x[2], y - oy, dx * frame.z[0] + dz * frame.z[2]];
@@ -64,10 +64,10 @@ export const shelterOf = ([x, , z]: Vec3Tuple) => {
 export const clearOf = (shelter: number) => 0.51 + 0.49 * shelter;
 
 /** Whether a point (in the room's measures) is inside the room. */
-export const isInside = ([x, y, z]: Vec3Tuple) => x > ROOM.left && x < ROOM.right && z > ROOM.front && z < ROOM.back && y < ROOM.ceiling;
+const isInside = ([x, y, z]: Vec3Tuple) => x > ROOM.left && x < ROOM.right && z > ROOM.front && z < ROOM.back && y < ROOM.ceiling;
 
 /** The spot nearest a point of the room's floor. */
-export const spotNear = ([x, , z]: Vec3Tuple): Spot => {
+const spotNear = ([x, , z]: Vec3Tuple): Spot => {
     const off = (s: Spot) => Math.hypot(STANDS[s].feet[0] - x, STANDS[s].feet[2] - z);
     return SPOTS.reduce((best, s) => (off(s) < off(best) ? s : best));
 };

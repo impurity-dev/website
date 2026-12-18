@@ -27,7 +27,7 @@ export const gestureAt = (seed: number, time: number) => {
 };
 
 /** How many walk with their eyes on what is in their hand. */
-export const READING = 0.18;
+const READING = 0.18;
 
 /** The ground one pair of steps covers: the legs are timed to it, so feet never skate. */
 export const STRIDE = 4.4;
@@ -65,7 +65,7 @@ export const personStance = (look: Look, { walked, speed, time, glance }: Motion
 };
 
 /** A dog's joints: four legs, the tail, the head. */
-export const D = { legs: [0, 1, 2, 3], tail: 4, head: 5 } as const;
+const D = { legs: [0, 1, 2, 3], tail: 4, head: 5 } as const;
 
 export type Coat = { coat: MaterialId; trim: MaterialId };
 

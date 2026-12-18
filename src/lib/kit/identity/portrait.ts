@@ -52,13 +52,13 @@ export const VERTICES = {
 export type Vertex = keyof typeof VERTICES;
 
 /** Polylines of the outline. */
-export const OUTLINE: Vertex[][] = [
+const OUTLINE: Vertex[][] = [
     ['crown', 'skull', 'brink', 'temple', 'side', 'cheekbone', 'jaw', 'jawline', 'chin'],
     ['neckTop', 'neckBase', 'trapezius', 'shoulder', 'arm', 'hem']
 ];
 
 /** Triangulation of the face and chest. */
-export const MESH: Vertex[][] = [
+const MESH: Vertex[][] = [
     // brow and forehead
     ['crown', 'hairline', 'forehead', 'crown'],
     ['skull', 'forehead', 'brink'],
@@ -87,7 +87,7 @@ export const MESH: Vertex[][] = [
     ['collar', 'hemMid', 'chest']
 ];
 
-export const EAR: Point[] = [
+const EAR: Point[] = [
     [53, 86],
     [45, 88],
     [47, 108],
@@ -99,7 +99,7 @@ export const mirror = ([x, y]: Point): Point => [2 * CENTRE_X - x, y];
 const path = (points: Point[]) => points.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join('');
 
 /** SVG path data for polylines of the left half and their mirror images. */
-export const mirrored = (lines: Point[][]) => lines.map((line) => path(line) + path(line.map(mirror))).join('');
+const mirrored = (lines: Point[][]) => lines.map((line) => path(line) + path(line.map(mirror))).join('');
 
 const resolve = (lines: Vertex[][]) => lines.map((line) => line.map((name): Point => VERTICES[name]));
 

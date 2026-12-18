@@ -26,7 +26,7 @@ export const TERRAIN = {
 } as const;
 
 /** Tiles along a way: three across, on the lattice, just under the feet. */
-export const tilesFor = (legs: readonly Leg[], seed = 0.3): Tile[] => {
+const tilesFor = (legs: readonly Leg[], seed = 0.3): Tile[] => {
     const tiles: Tile[] = [];
     const seen = new Set<string>();
     /** How far along the whole way the start of the segment in hand is. */

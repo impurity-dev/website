@@ -26,7 +26,7 @@ export const STANDOFF = 16;
 /** The seed that tells the shader which door a cell belongs to (it reads `floor(seed * 5)`). */
 export const seedOfDoor = (section: string) => (DOORS.indexOf(section) + 0.5) / DOORS.length;
 
-export type BuilderProps = {
+type BuilderProps = {
     cells: Cells;
     centre: Vec3Tuple;
     seed: number;

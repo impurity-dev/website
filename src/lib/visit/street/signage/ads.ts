@@ -112,7 +112,7 @@ export const streetHolograms = (): Hologram[] => [
  * How far a presenter's screen is angled off its wall, toward whoever comes up the street: flat
  * against it, it is hardly seen.
  */
-export const ANGLED = 0.75;
+const ANGLED = 0.75;
 
 /** The screens over the billboards: where each is, out from its picture as far as its angle needs. */
 export const streetScreens = (): Screen[] =>

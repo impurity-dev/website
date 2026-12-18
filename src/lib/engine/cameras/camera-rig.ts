@@ -10,7 +10,7 @@ export const CAMERA_FAR = 10_000;
 /** How far (world units) the view leans toward the pointer. */
 export const PARALLAX = 1.6;
 /** Radians of orbit per CSS pixel dragged. */
-export const DRAG_SPEED = 0.005;
+const DRAG_SPEED = 0.005;
 export const MIN_ZOOM = 0.35;
 export const MAX_ZOOM = 1.25;
 /** Seconds for lean and orbit to catch up with input. */

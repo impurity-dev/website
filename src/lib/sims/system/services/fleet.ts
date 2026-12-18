@@ -26,7 +26,7 @@ import type { Safety } from '#lib/sims/system/safety';
 
 export const NODE_CPU = 8;
 
-export const FLEET = {
+const FLEET = {
     /** Silence after which what ran on a machine is replaced. */
     evictAfter: 9000,
     /** Requests a second one instance is scaled to carry. */
@@ -103,7 +103,7 @@ export type FleetEntry =
     | { t: 'inst-drop'; name: string; planned: boolean }
     | ({ t: 'inst-state' } & InstanceReport);
 
-export const FLEET_KINDS: ReadonlySet<string> = new Set(['app-deploy', 'app-scale', 'inst-new', 'inst-bind', 'inst-drop', 'inst-state']);
+const FLEET_KINDS: ReadonlySet<string> = new Set(['app-deploy', 'app-scale', 'inst-new', 'inst-bind', 'inst-drop', 'inst-state']);
 
 export const isFleetEntry = (entry: { t: string }): entry is FleetEntry => FLEET_KINDS.has(entry.t);
 
@@ -127,7 +127,7 @@ export type Planning = {
     note: (key: string, kind: 'fault' | 'schedule' | 'rollout', text: string) => void;
 };
 
-export const floorOf = (app: App) => Math.max(0, Math.min(app.minAvailable, app.replicas - 1));
+const floorOf = (app: App) => Math.max(0, Math.min(app.minAvailable, app.replicas - 1));
 
 const suffix = (random: () => number) =>
     Math.floor(random() * 36 ** 4)

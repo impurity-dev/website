@@ -3,7 +3,7 @@
 | File                             | What it is for                                          |
 | -------------------------------- | ------------------------------------------------------- |
 | [PLAN.md](PLAN.md)               | **Start here.** The board: every plan by state.         |
-| [plan/](plan/README.md)          | One executable file per feature: spec, tasks, review.   |
+| [plan/](plan/README.md)          | The open plans, one executable file each (board above). |
 | [DESIGN.md](DESIGN.md)           | The design that binds whatever is built.                |
 | [CODEQUALITY.md](CODEQUALITY.md) | How code is written: teardown, classes.                 |
 | [QUALITY.md](QUALITY.md)         | The quality review: findings, diagrams, proposed plans. |

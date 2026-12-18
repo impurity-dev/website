@@ -9,7 +9,7 @@ import { facing, freshVisit, respond, type PlaceDef, type Response, type Visit }
 import { token } from '#lib/core/scope';
 
 /** What every place explored answers to. */
-export const EXPLORER_WORDS = ['help', 'pwd', 'ls', 'cd', 'go', 'cat', 'look'] as const;
+const EXPLORER_WORDS = ['help', 'pwd', 'ls', 'cd', 'go', 'cat', 'look'] as const;
 
 type Walk<S extends string> = { type: 'walk'; to: S };
 

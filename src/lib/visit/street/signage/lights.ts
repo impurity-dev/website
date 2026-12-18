@@ -20,7 +20,7 @@ export const STREET_DIM = 0.8;
 export const RIDE_DIM = 0.62;
 
 /** How much brighter its lamps burn for the dark round them. */
-export const LAMP_GAIN = 1.35;
+const LAMP_GAIN = 1.35;
 
 export type StreetLight = Spot & {
     /** A failing tube stutters; a sign breathes. None: steady. */

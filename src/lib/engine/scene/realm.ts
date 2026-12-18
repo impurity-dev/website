@@ -262,7 +262,7 @@ export interface Watching<Seen = unknown> {
 }
 
 /** Every capability, for a realm held by the controller, which may have any of them. */
-export type Capabilities<Seen = unknown> = Warpable &
+type Capabilities<Seen = unknown> = Warpable &
     Dryable &
     Buildable &
     Framed &

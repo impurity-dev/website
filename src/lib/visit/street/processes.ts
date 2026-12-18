@@ -28,7 +28,7 @@ export const HUSKS = {
     cooldown: 10
 } as const;
 
-export type HuskState = 'dead' | 'spawning' | 'running' | 'dying';
+type HuskState = 'dead' | 'spawning' | 'running' | 'dying';
 
 /** A husk as it is now (no PID while dead). */
 export type Husk = { slot: number; pid: number; state: HuskState };

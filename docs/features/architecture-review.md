@@ -41,20 +41,19 @@ The `avatar` singleton sits on `nav.ts`'s `grid` and `meshed`.
 
 ## Rule gaps
 
-| Rule                               | Where                                                                                                                                                                                                                                                                                                                                                                                     |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Teardown through the manager       | [stage.ts:140](../../src/lib/engine/stage/stage.ts#L140) (`release`, `disposeEngineOnce` by hand); [place-realm.ts:568](../../src/lib/visit/city/places/place-realm.ts#L568) (`hunt`, `fight` disposed by hand)                                                                                                                                                                           |
-| Class, not a function of functions | [synth.ts:670](../../src/lib/kit/audio/synth.ts#L670) returns `{ stop }`; [Shaders.exhibits.ts:71](../../src/lib/engine/shaders/Shaders.exhibits.ts#L71) (a story fixture, minor)                                                                                                                                                                                                         |
-| Machine, not a loose flag          | [sound.ts:156](../../src/lib/app/sound.ts#L156) `hushed`; [arrival.ts:77](../../src/lib/app/screens/chooser/arrival.ts#L77) `gone`; [gpu-check.ts:28](../../src/lib/app/screens/chooser/gpu-check.ts#L28); [shell-fs.ts:330](../../src/lib/kit/shell/shell-fs.ts#L330) `asRoot`; [terrain.ts:85](../../src/lib/visit/city/metropolis/terrain.ts#L85). Many may be local state: judge each |
-| Casts                              | [cues.ts:23](../../src/lib/app/world/cues.ts#L23), [admin/live.ts:17](../../src/lib/app/admin/live.ts#L17), [machine.ts:187](../../src/lib/core/state-machine.ts#L187), [:202](../../src/lib/core/state-machine.ts#L202)                                                                                                                                                                  |
-| Rules through buses                | `kit/watcher` imports its rule table directly ([status.ts:1](../../src/lib/kit/watcher/status.ts#L1), [watcher.ts:2](../../src/lib/kit/watcher/watcher.ts#L2)): data, probably fine                                                                                                                                                                                                       |
+Closed (2026-12-18):
+
+| Rule                               | Now                                                                                                                                                                                                                                                       |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Teardown through the manager       | `Stage` is a `Lifecycle`: the engine is let go by `ownSubscriber` however far it got; each mount's `Session` owns the engine stop and the scene (`seal`). `PlaceRealm` already owned `hunt` and `fight`.                                                  |
+| Class, not a function of functions | `Voice` (`kit/audio/synth.ts`) is what `warp`, `ride`, `depart` return. `Shaders.exhibits.ts:71` stays: a story fixture.                                                                                                                                  |
+| Machine, not a loose flag          | None earns a machine. `hushed` (`app/sound.ts`) is a guard against a second leap, its timer now owned. `gone` (`arrival.ts`) and `live` (`gpu-check.ts`) are cancel tokens set by teardown. `terrain.ts` `moved` is a loop accumulator. `asRoot` is gone. |
+| Casts                              | `state-machine.ts` registers `this` as a `RunningMachine` (no cast); `admin/live.ts` narrows with `forceable`. `app/world/cues.ts` keeps one cast, with its reason: a table of cues of every event.                                                       |
+| Rules through buses                | `kit/watcher` imports its rule table directly: data, fine.                                                                                                                                                                                                |
+| Dead exports                       | An export only its own file uses is un-exported (about 250); `knip` now fails a new one. A unit's `index.ts` door may offer what nothing imports.                                                                                                         |
 
 Checked and fine (the first scan said otherwise): the `DisposableManager` use in `body.ts`, `neon.ts`,
 `throat.ts`, `rift.ts`, `safehouse.ts` and `set.ts`; `createLocale` returns a `StateMachine`.
-
-Dead exports: 724 of 2712 are used by no other production file. Worst, with how many: `sdf.ts` 17,
-`street/alive.ts` 16, `street/ways/train.ts` 16, `metropolis/pods.ts` 14. Many are used inside their file or
-by a test; the 74 marked unused anywhere are the ones to delete.
 
 ## Duplicates
 

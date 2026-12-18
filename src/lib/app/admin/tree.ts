@@ -8,11 +8,11 @@ import { Tally } from '#lib/core/tally';
 import { Registry } from '#lib/core/registry';
 import type { MapEdge, MapGraph } from './graph';
 
-export type Box = { x: number; y: number; w: number; h: number };
-export type Row = Box & { depth: number; kids: number; open: boolean };
-export type Arrow = { from: string; to: string; how?: string };
+type Box = { x: number; y: number; w: number; h: number };
+type Row = Box & { depth: number; kids: number; open: boolean };
+type Arrow = { from: string; to: string; how?: string };
 /** A move that leaves the group a state is in: it points at where it goes next. */
-export type Exit = { from: string; to: string; how?: string; x: number; y: number; w: number };
+type Exit = { from: string; to: string; how?: string; x: number; y: number; w: number };
 export type Tree = {
     /** Every state that shows. */
     rows: Registry<Row>;

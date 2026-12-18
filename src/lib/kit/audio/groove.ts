@@ -55,7 +55,7 @@ export const DREAD: Record<Arrangement, number> = {
     horror: 3
 };
 
-export type Voice = 'saw' | 'chip' | 'bell' | 'glass' | 'box';
+type Voice = 'saw' | 'chip' | 'bell' | 'glass' | 'box';
 
 export type GrooveEvent =
     | { kind: 'kick'; level?: number }
@@ -206,7 +206,7 @@ const fillEvents = (at: number): GrooveEvent[] => {
 };
 
 /** The two-step: kick on the first and the third of the bar's beats, snare on its second and fourth. */
-export const TWO_STEP = { kicks: [0, 10], snares: [4, 12], ghosts: [7, 15] } as const;
+const TWO_STEP = { kicks: [0, 10], snares: [4, 12], ghosts: [7, 15] } as const;
 
 /**
  * The break-in: drum and bass, a hacking track (`BREAKIN`). The intro eases in on a sub and a

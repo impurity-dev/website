@@ -129,6 +129,22 @@ export type SynthProps = {
     random?: () => number;
 };
 
+/** What a `Voice` fades: the bus its cues play into. */
+type VoiceProps = { context: BaseAudioContext; bus: GainNode };
+
+/** A list of cues that has been started: `stop` fades what is left of it. */
+class Voice {
+    constructor(private readonly props: VoiceProps) {}
+
+    /** Fade what is left of it, quickly, because the trip was cut short. */
+    stop = (seconds = 0.25) => {
+        const { context, bus } = this.props;
+        bus.gain.cancelScheduledValues(context.currentTime);
+        bus.gain.setValueAtTime(bus.gain.value, context.currentTime);
+        bus.gain.linearRampToValueAtTime(0, context.currentTime + seconds);
+    };
+}
+
 /** The game's whole sound, synthesised: the bed, the score, the groove and every effect, as one Web Audio graph. */
 export class Synth extends Lifecycle {
     protected readonly make: Make;
@@ -436,14 +452,7 @@ export class Synth extends Lifecycle {
                     into
                 });
         }
-        return {
-            /** Fade what is left of it, quickly, because the trip was cut short. */
-            stop: (seconds = 0.25) => {
-                bus.gain.cancelScheduledValues(this.context.currentTime);
-                bus.gain.setValueAtTime(bus.gain.value, this.context.currentTime);
-                bus.gain.linearRampToValueAtTime(0, this.context.currentTime + seconds);
-            }
-        };
+        return this.make(Voice, { context: this.context, bus });
     };
 
     /** A trip through a door. */

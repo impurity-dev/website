@@ -19,7 +19,7 @@ import {
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 
-export type PortalSpec = {
+type PortalSpec = {
     /** Its middle. */
     at: Vec3Tuple;
     /** The way it faces: level, of length one. */
@@ -31,7 +31,7 @@ export type PortalSpec = {
 };
 
 /** The sheet's matrix (Babylon layout): across, up and out of the way it faces. */
-export const doorwayMatrix = ({ at: [x, y, z], facing: [fx, , fz], half: [w, h] }: PortalSpec) =>
+const doorwayMatrix = ({ at: [x, y, z], facing: [fx, , fz], half: [w, h] }: PortalSpec) =>
     new Float32Array([fz * w * 2, 0, -fx * w * 2, 0, 0, h * 2, 0, 0, fx, 0, fz, 0, x, y, z, 1]);
 
 export type PortalProps = {

@@ -34,7 +34,7 @@ export type Hologram = {
  * Each as a matrix: across it, up it and out of it, its colour in the spare row. `lit`: how far
  * each has come on (`ignite.ts`); none given, all are.
  */
-export const hologramMatrices = (holograms: readonly Hologram[], lit?: readonly Lit[]) => {
+const hologramMatrices = (holograms: readonly Hologram[], lit?: readonly Lit[]) => {
     const matrices = new Float32Array(holograms.length * 16);
     holograms.forEach(({ at, facing, wide, high, tint }, i) => {
         const n = Math.hypot(facing[0], facing[1]);

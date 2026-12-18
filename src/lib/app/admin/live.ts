@@ -2,18 +2,21 @@
  * Where every machine is right now, read for the state map, and moving one to a state the reader
  * points at. A machine drawn as a stand-in is read from the running machines that share its id.
  */
-import { InvalidTransition, parsePath, runningMachines } from '#lib/core/state-machine';
+import { InvalidTransition, parsePath, runningMachines, type RunningMachine } from '#lib/core/state-machine';
 import { within, type MapGraph, type Mount } from './graph';
 
 export type LiveRow = { machine: string; state: string; path: string };
 
-type Forceable = { id: string; state: string; force(state: string): void };
+/** A mount's machine that can be read and forced: the map's own list has only what it draws. */
+const forceable = (machine: object): machine is RunningMachine => 'id' in machine && 'state' in machine && 'force' in machine && typeof machine.force === 'function';
 
 const join = (...words: string[]) => words.filter(Boolean).join(':');
 
 /** The running machines a mount stands for: itself, or those that share its id. */
-const running = (mount: Mount): Forceable[] =>
-    mount.standIn ? (runningMachines().filter((m) => m.id === mount.machine.id) as unknown as Forceable[]) : mount.machine.running ? [mount.machine as unknown as Forceable] : [];
+const running = (mount: Mount): RunningMachine[] => {
+    if (mount.standIn) return runningMachines().filter((m) => m.id === mount.machine.id);
+    return mount.machine.running && forceable(mount.machine) ? [mount.machine] : [];
+};
 
 /** The state each running machine is in, as a path: one row per machine, in the map's order. */
 export const readLive = (mounts: readonly Mount[]): LiveRow[] =>

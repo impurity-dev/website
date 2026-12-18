@@ -186,7 +186,7 @@ export const EYES_OF = { lip: 5, across: 5, out: 1.16 } as const;
 const FEELER_FLOOR = 12;
 
 /** The tentacles round a mouth that has broken out: how many, how long and how thick (of the radius). */
-export const FEELERS = { count: 6, long: 1.7, thick: 0.16 } as const;
+const FEELERS = { count: 6, long: 1.7, thick: 0.16 } as const;
 
 /** The seed of a cube of mouth `mouth`'s ring `ring`: both can be read back from it. */
 export const seedOf = (mouth: number, ring: number, chance: number) => (mouth + (ring + 0.005 + chance * 0.99) / RINGS.length) / 16;
@@ -196,7 +196,7 @@ const cross = ([ax, ay, az]: Vec3Tuple, [bx, by, bz]: Vec3Tuple): Vec3Tuple => [
 const unit = (v: Vec3Tuple) => v.map((k) => k / Math.hypot(...v)) as Vec3Tuple;
 
 /** Two ways across a mouth, at right angles to where it faces and to each other. */
-export const across = (facing: Vec3Tuple): [Vec3Tuple, Vec3Tuple] => {
+const across = (facing: Vec3Tuple): [Vec3Tuple, Vec3Tuple] => {
     const n = unit(facing);
     const a = unit(cross(n, Math.abs(n[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0]));
     return [a, cross(n, a)];

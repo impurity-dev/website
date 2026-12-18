@@ -1,5 +1,5 @@
 /** A fault worth watching, as a short script: what to do, when, and what to look for. */
-export type Step<World> = {
+type Step<World> = {
     /** Simulated milliseconds after the scenario starts. */
     at: number;
     /** What is happening and what to watch for. */

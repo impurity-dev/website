@@ -57,7 +57,7 @@ export const parsePath = (path: string): PathStep[] => {
     }));
 };
 
-export type Handlers<S extends string, E extends StateMachineEvent> = {
+type Handlers<S extends string, E extends StateMachineEvent> = {
     [K in E['type']]?: (event: Extract<E, { type: K }>) => S | void;
 };
 
@@ -75,7 +75,7 @@ export type StateDef<S extends string, E extends StateMachineEvent> = {
 
 export type Change<S extends string> = { machine: string; from: S; to: S };
 
-export type StateMachineSpec<S extends string, E extends StateMachineEvent> = {
+type StateMachineSpec<S extends string, E extends StateMachineEvent> = {
     id: string;
     initial: NoInfer<S>;
     states: Record<S, StateDef<NoInfer<S>, E>>;
@@ -84,10 +84,13 @@ export type StateMachineSpec<S extends string, E extends StateMachineEvent> = {
 export class InvalidTransition extends Error {}
 
 /** Every machine that is running, so the admin map can read where each one is. */
-const active = new Set<StateMachine<string, never>>();
+const active = new Set<RunningMachine>();
+
+/** What the admin map needs of a running machine, whatever its states are (method syntax: `force` is checked loosely on its state). */
+export type RunningMachine = { readonly id: string; readonly state: string; force(to: string): void };
 
 /** The machines running now. */
-export const runningMachines = (): readonly StateMachine<string, never>[] => [...active];
+export const runningMachines = (): readonly RunningMachine[] => [...active];
 
 export type StateMachineProps<S extends string, E extends StateMachineEvent = never> = StateMachineSpec<S, E>;
 
@@ -174,7 +177,7 @@ export class StateMachine<S extends string, E extends StateMachineEvent = never>
             if (this.started) return;
             if (!Object.hasOwn(this.states, state)) throw new InvalidTransition(`${this.id}: no such state: ${state}`);
             this.started = true;
-            active.add(this as unknown as StateMachine<string, never>);
+            active.add(this);
             this.current = state;
             this.arrive(undefined);
         });
@@ -189,7 +192,7 @@ export class StateMachine<S extends string, E extends StateMachineEvent = never>
             const from = this.current;
             this.leave(undefined);
             this.started = false;
-            active.delete(this as unknown as StateMachine<string, never>);
+            active.delete(this);
             this.current = this.initial;
             this.listeners.forEach((listener) => listener({ machine: this.id, from, to: this.initial }));
         });

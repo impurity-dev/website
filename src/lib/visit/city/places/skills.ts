@@ -55,7 +55,7 @@ export const podVoxels = ([x, y, z]: Vec3Tuple, beads: number): Voxel[] => [
     })
 ];
 
-export const helixScenery = (pods: readonly Prop[], random: Random): Voxel[] => {
+const helixScenery = (pods: readonly Prop[], random: Random): Voxel[] => {
     const voxels: Voxel[] = [];
     const spin = { m: Motion.Orbit, p1: HELIX.speed };
     // the strands turn about the realm's axis, which the field's origin puts at the helix

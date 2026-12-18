@@ -45,7 +45,7 @@ export type AtmosphereEvent =
     | { type: 'track'; n: number };
 
 /** How many tracks the jukebox has. */
-export const TRACK_COUNT = 7;
+const TRACK_COUNT = 7;
 export type Track = `${number}`;
 
 /** Inside the arcade: the jukebox's track, as asked for; it starts on the first. */
@@ -72,8 +72,7 @@ const createJukebox = () => {
     });
 };
 
-export const WHERE = ['street', 'arcade'] as const;
-export type Where = (typeof WHERE)[number];
+export type Where = 'street' | 'arcade';
 
 /** Which of the calm places a beat of the opening is in. */
 export const whereOf = (beat: BeatId | undefined): Where => (beat === 'arcade' ? 'arcade' : 'street');

@@ -9,7 +9,7 @@
 import { DESTINATIONS, HUB_ID } from './locations';
 import { RESUME, type Job, type Resume } from './resume';
 
-export type FsFile = {
+type FsFile = {
     kind: 'file';
     name: string;
     lines: string[];
@@ -66,14 +66,14 @@ export const jobSlugs = (jobs: readonly Job[]) => {
 };
 
 /** Whose home the résumé is in, and where. */
-export const OWNER = 'tyler';
+const OWNER = 'tyler';
 export const OWNER_HOME = `/home/${OWNER}`;
 
 /** Where a section of the résumé is: its directory in the owner's home. */
 export const sectionPath = (id: string) => `${OWNER_HOME}/${id}`;
 
 /** The visitor's own home's name until the scan names them. */
-export const GUEST = 'guest';
+const GUEST = 'guest';
 
 // Notes the crew left behind. They are about the game, never about the resume's owner.
 const CREW_NOTES = [

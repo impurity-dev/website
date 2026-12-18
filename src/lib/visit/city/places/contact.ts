@@ -31,7 +31,7 @@ const BEACON: Rgb = [1, 0.18, 0.18];
 
 const MAST = { x: 30, top: 66, spread: 9 } as const;
 
-export const signalScenery = (random: Random): Voxel[] => {
+const signalScenery = (random: Random): Voxel[] => {
     const voxels: Voxel[] = [];
     // the rock, and the sea round it
     for (let x = -44; x <= 70; x++) {

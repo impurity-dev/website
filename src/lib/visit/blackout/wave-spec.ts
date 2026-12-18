@@ -15,14 +15,14 @@ export type Node = {
     culprit?: boolean;
 };
 
-export type Outcome = {
+type Outcome = {
     /** What happened, in plain words. */
     say: string;
     /** Part of the city lost at once, for a mistake. */
     harm?: number;
 };
 
-export type Action<S> = {
+type Action<S> = {
     id: string;
     label: string;
     /** What it does, in words anyone can follow. */

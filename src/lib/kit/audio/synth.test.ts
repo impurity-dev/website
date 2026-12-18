@@ -99,4 +99,13 @@ describe('the synth', () => {
         expect(calls.slice(before).some((c) => c.endsWith('.disconnect'))).toBe(true);
         expect(calls.slice(before).some((c) => c.endsWith('.stop'))).toBe(true);
     });
+
+    it('fades a started trip when it is stopped', () => {
+        const { context, calls } = fakeContext();
+        const synth = new Synth({ context, destination: context.destination, random: () => 0.5 });
+        const trip = synth.warp('in', { at: 0 } as never, 1);
+        const before = calls.length;
+        trip.stop();
+        expect(calls.slice(before).some((c) => c.endsWith('linearRampToValueAtTime'))).toBe(true);
+    });
 });

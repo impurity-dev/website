@@ -17,8 +17,8 @@ import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import { CITADEL, footprintUniforms, shelfHeight, shoreDistance } from '#lib/visit/city/metropolis/skyline/citadel';
 import { applyStorm, STORM_UNIFORMS, type StormState } from './storm';
 
-export const SPRAY_COUNT = 6000;
-export const SPRAY_VOXEL_SIZE = 0.45;
+const SPRAY_COUNT = 6000;
+const SPRAY_VOXEL_SIZE = 0.45;
 /** Rock height the sea has to reach to break here. */
 const BREAK_HEIGHT = 1;
 
@@ -42,7 +42,7 @@ const waterline = (f: (typeof CITADEL.footprint)[number], angle: number) => {
  * the CPU only decides where each one lives and its per-particle parameters, packed into
  * the instance colour stream as (outward normal x, outward normal z, seed, speed lane).
  */
-export const buildSprayEmitters = (count = SPRAY_COUNT, random: () => number = Math.random) => {
+const buildSprayEmitters = (count = SPRAY_COUNT, random: () => number = Math.random) => {
     const matrices = new Float32Array(count * 16);
     const colors = new Float32Array(count * 4);
     const { footprint } = CITADEL;
@@ -59,7 +59,7 @@ export const buildSprayEmitters = (count = SPRAY_COUNT, random: () => number = M
 };
 
 /** Seconds a splash of ground-spray is thrown for, and how many voxels it has. */
-export const SPLASH_SECONDS = 1.2;
+const SPLASH_SECONDS = 1.2;
 export const SPLASH_COUNT = 90;
 
 /** Emitters for one splash at (x, z): more the higher the ground has come. Pure. */

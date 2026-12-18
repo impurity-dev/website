@@ -226,7 +226,7 @@ export const posedFigure = (person: Person): Figure => {
 };
 
 /** The joints' turns for a pose `time` seconds on, and how far the body rides up or down. */
-export const posedStance = (person: Person, time: number) => {
+const posedStance = (person: Person, time: number) => {
     const { pose, look } = person;
     const t = time + look.seed * 97;
     const breath = Math.sin(t * 1.7);

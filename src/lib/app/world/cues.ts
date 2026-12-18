@@ -20,6 +20,7 @@ export type Cue<K extends keyof Events = keyof Events> = {
     arm?: (payload: Events[K]) => ArmActName | undefined;
 };
 
+// the one cast: a table holds cues of every event, and a `Cue<K>` cannot be told it is a `Cue` of them all
 const cue = <K extends keyof Events>(c: Cue<K>): Cue => c as unknown as Cue;
 
 export const CUES: readonly Cue[] = [

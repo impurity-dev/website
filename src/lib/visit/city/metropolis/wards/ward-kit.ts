@@ -11,7 +11,7 @@ import type { WardId } from '#lib/sims/topology';
 import { BAY, BUILDINGS, faceOf, placeOf } from '#lib/visit/city/metropolis/plan';
 
 /** Where a ward's grid has its `u = 0`: some way west of the ward, so every front is at a `u` over 0. */
-export const WEST = 40;
+const WEST = 40;
 
 /** A ward's own grid: the world's axes, moved. `u` runs east, `s` along `+z`. */
 export const wardGrid = (ward: WardId) => {
@@ -89,7 +89,7 @@ export const lampsBefore = (blocks: Blocks, row: readonly Building[], front: num
  * at the foot. All of it still, laid on the wall's face (`u` under `front`). The shader washes
  * heat through it (`CINDER` in `town.fragment.wgsl`).
  */
-export const embedBays = (blocks: Blocks, ward: WardId, front: number, floor: number, seed: number) => {
+const embedBays = (blocks: Blocks, ward: WardId, front: number, floor: number, seed: number) => {
     const { on } = wardGrid(ward);
     const random = rng(Math.floor(seed * 1e6) + 11);
     for (const bay of BUILDINGS.filter((b) => b.ward === ward)) {

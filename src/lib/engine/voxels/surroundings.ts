@@ -16,7 +16,7 @@ export type Clearing = {
     radius: number;
 };
 
-export const SURROUNDINGS = {
+const SURROUNDINGS = {
     spires: 26,
     floats: 16,
     /** How far out the farthest stand, in radii. */ reach: 2.4

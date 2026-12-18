@@ -22,27 +22,27 @@ export type Vv = Record<string, number>;
 /** `a` has seen everything `b` has. */
 export const descends = (a: Vv, b: Vv) => Object.entries(b).every(([n, c]) => (a[n] ?? 0) >= c);
 export const concurrent = (a: Vv, b: Vv) => !descends(a, b) && !descends(b, a);
-export const join = (a: Vv, b: Vv): Vv => {
+const join = (a: Vv, b: Vv): Vv => {
     const out = { ...a };
     for (const [n, c] of Object.entries(b)) out[n] = Math.max(out[n] ?? 0, c);
     return out;
 };
 
-export type Register = { kind: 'register'; value: string; stamp: Stamp };
+type Register = { kind: 'register'; value: string; stamp: Stamp };
 export type SetValue = {
     kind: 'set';
     /** Each add has its own tag, so a remove only takes away the adds it saw. */
     adds: Record<string, string[]>;
     removed: string[];
 };
-export type Counter = { kind: 'counter'; up: Record<string, number>; down: Record<string, number> };
-export type Sibling = { vv: Vv; value: string };
-export type Document = { kind: 'document'; siblings: Sibling[] };
+type Counter = { kind: 'counter'; up: Record<string, number>; down: Record<string, number> };
+type Sibling = { vv: Vv; value: string };
+type Document = { kind: 'document'; siblings: Sibling[] };
 export type Datum = Register | SetValue | Counter | Document;
 export type Kind = Datum['kind'];
 
 /** Which kind of data a key holds: the part of the key before the colon. */
-export const KINDS: Record<string, Kind> = {
+const KINDS: Record<string, Kind> = {
     status: 'register',
     cart: 'set',
     count: 'counter',
@@ -110,7 +110,7 @@ export const members = (set: SetValue): string[] =>
         .map(([element]) => element)
         .sort();
 
-export const total = (c: Counter) => Object.values(c.up).reduce((n, v) => n + v, 0) - Object.values(c.down).reduce((n, v) => n + v, 0);
+const total = (c: Counter) => Object.values(c.up).reduce((n, v) => n + v, 0) - Object.values(c.down).reduce((n, v) => n + v, 0);
 
 /** What a datum reads as, for comparing copies and for showing. */
 export const read = (d: Datum): string => {
@@ -129,7 +129,7 @@ export type Write =
     | { kind: 'document'; value: string; node: string; seen: Vv };
 
 /** What a write adds to what is held: merging this in is applying the write. */
-export const effect = (write: Write, held?: Datum): Datum => {
+const effect = (write: Write, held?: Datum): Datum => {
     switch (write.kind) {
         case 'register':
             return { kind: 'register', value: write.value, stamp: write.stamp };

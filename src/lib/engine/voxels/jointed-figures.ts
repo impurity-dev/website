@@ -70,7 +70,7 @@ export type Stance = {
 };
 
 /** The coarse grid a digitising figure's cubes snap to, and their side. */
-export const DIGITAL = { grid: 0.375, side: 0.42 } as const;
+const DIGITAL = { grid: 0.375, side: 0.42 } as const;
 
 type Frame = { at: Vec3Tuple; x: Vec3Tuple; y: Vec3Tuple; z: Vec3Tuple };
 
@@ -111,7 +111,7 @@ export const jointFrames = (joints: readonly Joint[], angles: readonly number[] 
     return frames;
 };
 
-export const partCount = (figures: readonly Figure[]) => figures.reduce((n, f) => n + f.parts.length, 0);
+const partCount = (figures: readonly Figure[]) => figures.reduce((n, f) => n + f.parts.length, 0);
 
 /** Every cube of every figure as it stands, as the `town` shader's matrices. */
 export const figureMatrices = (figures: readonly Figure[], stances: readonly Stance[], out: Float32Array<ArrayBuffer> = new Float32Array(partCount(figures) * 16)) => {

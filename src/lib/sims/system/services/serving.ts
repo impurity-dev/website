@@ -15,7 +15,7 @@ import type { City } from '#lib/sims/system/city';
 import type { Network } from '#lib/sims/system/network';
 import type { Message } from '#lib/sims/system/messages';
 
-export const SERVING = {
+const SERVING = {
     /** Requests a second one instance can carry before it turns them away. */
     capacity: 11,
     /** How often the edge asks which instances are ready. */

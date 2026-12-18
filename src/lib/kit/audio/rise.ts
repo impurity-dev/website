@@ -7,7 +7,7 @@ import type { Cue } from './warp';
 /** Beyond this many units the ground rises unheard. */
 export const RISE_RANGE = 60;
 /** Seconds the whole of it lasts. */
-export const RISE_SECONDS = 1.1;
+const RISE_SECONDS = 1.1;
 
 /** How loud a rise is from `distance` units off, 0 to 1 (0 at or past the range). */
 export const riseLoudness = (distance: number) => Math.max(0, 1 - distance / RISE_RANGE) ** 2;

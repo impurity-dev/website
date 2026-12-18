@@ -41,10 +41,10 @@ export type Status = { up: boolean; slow: boolean };
 const REPEATED = new Set(['produce', 'produced', 'records', 'apply', 'applied', 'ship', 'shipped', 'fetch']);
 const isRepeated = (message: unknown) => REPEATED.has((message as { type?: string } | null)?.type ?? '');
 
-export type Place = { zone: Zone; region: 'east' | 'west' };
+type Place = { zone: Zone; region: 'east' | 'west' };
 
 /** Where a machine is, for latency and for faults. */
-export const placeOf = (id: StateMachineId): Place => {
+const placeOf = (id: StateMachineId): Place => {
     const m = machineOf(id);
     return { zone: m.zone, region: m.zone === 'w' ? 'west' : 'east' };
 };

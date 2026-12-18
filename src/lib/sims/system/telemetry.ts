@@ -9,16 +9,16 @@ import type { Message } from './messages';
 
 /** The kinds of message that are the city's work, as against its own upkeep (consensus, heartbeats). */
 const TRAFFIC = new Set<Message['type']>(['req', 'res', 'produce', 'produced', 'records', 'apply', 'applied', 'ship', 'shipped', 'invalidate', 'adopt']);
-export const isTraffic = (message: Message) => TRAFFIC.has(message.type);
+const isTraffic = (message: Message) => TRAFFIC.has(message.type);
 
 /** How far back a rate looks, in ms. */
-export const WINDOW = 2000;
+const WINDOW = 2000;
 const KEEP = 4000;
 /** Hops kept for each traced request, and traces kept. */
 const HOPS = 80;
 const TRACES = 12;
 
-export type Hop = {
+type Hop = {
     at: number;
     from: StateMachineId;
     to: StateMachineId;

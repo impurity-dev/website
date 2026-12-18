@@ -5,7 +5,7 @@
 
 export type Stage = 'waiting' | 'opening' | 'explore' | 'blackout' | 'cinematic';
 
-export type Panel = 'comms' | 'blackout';
+type Panel = 'comms' | 'blackout';
 
 export type StageSpec = {
     /** What the Watcher lays over the world. */

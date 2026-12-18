@@ -21,7 +21,7 @@ export type Sample = {
 };
 
 export type Alert = { id: AlertId; text: string };
-export type AlertId = 'errors' | 'slow' | 'shedding' | 'breaker' | 'dead-letters' | 'backlog' | 'mirror-behind' | 'stale';
+type AlertId = 'errors' | 'slow' | 'shedding' | 'breaker' | 'dead-letters' | 'backlog' | 'mirror-behind' | 'stale';
 
 export const SLO = { p99: 1000, errors: 0.02, backlog: 300, backlogSamples: 4 } as const;
 

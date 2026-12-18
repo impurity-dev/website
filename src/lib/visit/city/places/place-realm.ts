@@ -185,7 +185,7 @@ export const placeView = (layout: PlaceLayout, dir: string, file?: string, aspec
 };
 
 /** A pose moved by the short steps taken from it: `ahead` and `across` as it faces. */
-export const stepped = (pose: Pose, [ahead, across]: readonly [number, number]): Pose => {
+const stepped = (pose: Pose, [ahead, across]: readonly [number, number]): Pose => {
     const { yaw, pitch, reach } = bearing(pose);
     const [fx, fz] = [Math.cos(yaw), Math.sin(yaw)];
     const position: Vec3Tuple = [pose.position[0] + fx * ahead + fz * across, pose.position[1], pose.position[2] + fz * ahead - fx * across];

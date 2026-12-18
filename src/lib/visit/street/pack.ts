@@ -77,7 +77,7 @@ export const ENTER = { back: 28, speed: 24, fog: 70 } as const;
  * Pure: where it is, and whether it is in reach, `t` seconds in.
  */
 export const SLIDER = { period: 2.4, near: 2.6, far: 11, reach: 5 } as const;
-export const slideDistance = (t: number) => SLIDER.near + (SLIDER.far - SLIDER.near) * (0.5 + 0.5 * Math.cos((2 * Math.PI * Math.max(0, t)) / SLIDER.period));
+const slideDistance = (t: number) => SLIDER.near + (SLIDER.far - SLIDER.near) * (0.5 + 0.5 * Math.cos((2 * Math.PI * Math.max(0, t)) / SLIDER.period));
 export const slideInReach = (t: number) => slideDistance(t) <= SLIDER.reach;
 
 /** A husk dropping off a ledge into the pack: seconds it falls. */

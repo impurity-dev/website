@@ -9,7 +9,7 @@ export type ScopeProps = { parent?: Scope };
  * `singleton`: built on first ask, kept, and disposed with the scope that provides it.
  * `transient`: built on every ask and never kept; whoever asked owns it (`own(...)`).
  */
-export type Lifetime = 'singleton' | 'transient';
+type Lifetime = 'singleton' | 'transient';
 
 export type ProvideOptions = { lifetime?: Lifetime };
 

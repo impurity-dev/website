@@ -15,7 +15,7 @@ import { lightsAt, RIDE_DIM, STREET_DIM } from '#lib/visit/street/signage/lights
 const WELCOME_LAMPS = welcomeLamps();
 
 /** What takes the street's lamps: a skin of the street. */
-export type Lit = { setLamps(lamps: readonly Spot[], dim: number): void };
+type Lit = { setLamps(lamps: readonly Spot[], dim: number): void };
 
 export type StreetLampsProps = {
     /** Makes the parts this builds for itself; the default calls `new`. */

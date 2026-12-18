@@ -5,7 +5,7 @@ import { add3, lerp3, norm3, scale3, sub3 } from '#lib/engine/voxels/shapes';
 /** A place on screen: -1..1 from left to right and bottom to top. */
 export type ScreenPoint = [number, number];
 
-export const cross3 = (a: Vec3Tuple, b: Vec3Tuple): Vec3Tuple => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const cross3 = (a: Vec3Tuple, b: Vec3Tuple): Vec3Tuple => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 export type View = { pose: Pose; fov: number; aspect: number };
 
@@ -72,7 +72,7 @@ const noise = (n: number) => {
 };
 
 /** Seconds the eye holds a look before snapping to the next. */
-export const SACCADE = 0.75;
+const SACCADE = 0.75;
 
 /** Where on screen it is looking while it searches: holds, then snaps elsewhere. */
 export const searchPoint = (time: number): ScreenPoint => {

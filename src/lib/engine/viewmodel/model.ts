@@ -30,7 +30,7 @@ export type ArmParts = { forearm: ArmVoxel[]; hand: ArmVoxel[] };
 
 /** Where an arm begins and ends along itself, in its units: the elbow, and past the fingertips. */
 export const ELBOW = -52;
-export const FINGERTIPS = 26;
+const FINGERTIPS = 26;
 
 type Paint = { colour: Vec3Tuple; glow?: boolean };
 const paint = (r: number, g: number, b: number, glow = false): Paint => ({

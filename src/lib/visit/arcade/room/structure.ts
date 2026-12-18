@@ -59,7 +59,7 @@ export const COLUMNS: readonly { at: readonly [number, number]; radius: number }
 export const HALO = { at: [0, 36] as readonly [number, number], y: 11.8, radius: 6.5 } as const;
 
 /** The half-round bays in the left wall (their z), and their radius. */
-export const BAYS = { z: [8, 15], radius: 1.6 } as const;
+const BAYS = { z: [8, 15], radius: 1.6 } as const;
 
 /** The people on the gallery, who can be seen but not reached. */
 export const GALLERY_PEOPLE: readonly Vec3Tuple[] = [
@@ -68,7 +68,7 @@ export const GALLERY_PEOPLE: readonly Vec3Tuple[] = [
 ];
 
 /** Every cell of a disc (centre and radius) on the grid: where a round thing's cubes stand. */
-export const discCells = ([cx, cz]: readonly [number, number], radius: number, inner = 0): [number, number][] => {
+const discCells = ([cx, cz]: readonly [number, number], radius: number, inner = 0): [number, number][] => {
     const out: [number, number][] = [];
     for (let x = cx - radius; x <= cx + radius; x += FINE)
         for (let z = cz - radius; z <= cz + radius; z += FINE) {

@@ -53,10 +53,10 @@ export const FLOOR: Floor = {
 };
 
 /** What the counter's grant puts in what you carry: the glove, and root in it. */
-export const GRANTED = 'sudo';
+const GRANTED = 'sudo';
 
 /** Whether FOUR NINES' grant is in the glove. */
-export const granted = (state: Floor) => state.carried.includes(GRANTED);
+const granted = (state: Floor) => state.carried.includes(GRANTED);
 
 /**
  * The tickets over the counter, as approvals for a just-in-time grant of root: written into the
@@ -96,7 +96,7 @@ export const grant = (state: Floor): Outcome<Floor> => {
 };
 
 /** The most tokens the tray holds before it wants emptying. */
-export const TRAY = 3;
+const TRAY = 3;
 
 /** What each working cabinet shows while its demo runs (their screens come later). */
 const DEMOS: Record<string, readonly string[]> = {
@@ -161,8 +161,8 @@ const RACE = {
     heal: 'the cut closes. the small side learns what the large one decided, and what it ran for nothing.',
     retry: 'the lap is run again from the line. the first one is not spoken of.'
 } as const;
-export type Race = keyof typeof RACE;
-export const RACES = Object.keys(RACE) as Race[];
+type Race = keyof typeof RACE;
+const RACES = Object.keys(RACE) as Race[];
 
 const race = (word: string | undefined): Outcome<Floor> => {
     const verb = RACES.find((r) => r === word);

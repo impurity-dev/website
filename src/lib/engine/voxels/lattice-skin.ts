@@ -32,7 +32,7 @@ const NO_TRAIN = 1e6;
 const NO_FRONT = -1e6;
 
 /** The portal colours a skin can carry: `tint0..tint4`, each a colour and how reached for it is. */
-export const TINTS = 5;
+const TINTS = 5;
 
 export type LatticeSkinProps = {
     scene: SceneContext;

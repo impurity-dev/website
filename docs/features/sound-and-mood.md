@@ -64,17 +64,17 @@ off the roof). One-shots (`BEAT_SOUNDS`, `BLOW_SOUNDS`, …) stay tables in `app
 One spirit (the one song in A, synthesised), a voice and an emotion per part. A part with no arrangement
 of its own rides one of the table's arrangements and is told apart by its effects and ambience.
 
-| Part                 | Emotion               | Pulse and palette                                                       | Scene · trigger                              |
-| -------------------- | --------------------- | ----------------------------------------------------------------------- | -------------------------------------------- |
-| Break-in             | urgency, hacking      | drum and bass, 174 bpm, reese, alias in Morse on the hats               | `groove`, `warp` · hacking, diving           |
-| Train in             | awe, distance         | light beat, wide major bells, brakes and screech                        | `calm` · `train.ts` cues                     |
-| Street               | wet, neon, unease     | `calm` under rain, thunder, passing trains                              | `calm` · calm, where street                  |
-| Arcade               | warm, then wrong      | chiptune, 7 takes; cabinets and rain through the glass                  | `arcade` · calm, where arcade                |
-| Chase                | dread, speed          | 136 bpm, Phrygian, heartbeat from signal                                | `falter` → `chase` · uneasy to angry         |
-| Safehouse            | held breath           | no drums, quarter pace, glass, dread score                              | `eerie` · sheltered                          |
-| City                 | scale, loneliness     | ground rising (`rise.ts`), wide and sparse                              | `horror` · hunted, with `city.*` events      |
-| Places               | each its own          | per place: effects and ambience only, no new arrangement                | the arrangement of the mood it is visited in |
-| Blackout and the end | collapse, then relief | [blackout](../plan/18-blackout.md), [story](../plan/19-story-reveal.md) | their plans                                  |
+| Part                 | Emotion               | Pulse and palette                                         | Scene · trigger                              |
+| -------------------- | --------------------- | --------------------------------------------------------- | -------------------------------------------- |
+| Break-in             | urgency, hacking      | drum and bass, 174 bpm, reese, alias in Morse on the hats | `groove`, `warp` · hacking, diving           |
+| Train in             | awe, distance         | light beat, wide major bells, brakes and screech          | `calm` · `train.ts` cues                     |
+| Street               | wet, neon, unease     | `calm` under rain, thunder, passing trains                | `calm` · calm, where street                  |
+| Arcade               | warm, then wrong      | chiptune, 7 takes; cabinets and rain through the glass    | `arcade` · calm, where arcade                |
+| Chase                | dread, speed          | 136 bpm, Phrygian, heartbeat from signal                  | `falter` → `chase` · uneasy to angry         |
+| Safehouse            | held breath           | no drums, quarter pace, glass, dread score                | `eerie` · sheltered                          |
+| City                 | scale, loneliness     | ground rising (`rise.ts`), wide and sparse                | `horror` · hunted, with `city.*` events      |
+| Places               | each its own          | per place: effects and ambience only, no new arrangement  | the arrangement of the mood it is visited in |
+| Blackout and the end | collapse, then relief | [watcher](watcher.md)                                     | their own arrangements                       |
 
 **After changing levels, listen and measure** (the old render script is gone). The RMS above was
 measured on a render of each stage (volume 0.7, 2026-12-08).

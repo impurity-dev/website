@@ -13,7 +13,7 @@ const LIB = join(ROOT, 'src/lib');
 /** Helpers that build a story, not things shown by it. */
 const HELPERS = new Set(['controlsFor', 'hexOf', 'rgbOf', 'onPlinth', 'blocksExhibit', 'voxelsExhibit', 'cellsExhibit', 'Blocks']);
 
-export type Doc = {
+type Doc = {
     name: string;
     /** `src/lib/...:line` */
     where: string;
@@ -138,7 +138,7 @@ const usedBy = (path: string, name: string): string[] => {
 };
 
 /** What an exhibit shows: the classes and functions its code reaches for, documented. */
-export const docsOf = (exhibitsFile: string, id: string, title: string): Doc[] => {
+const docsOf = (exhibitsFile: string, id: string, title: string): Doc[] => {
     const text = readFileSync(exhibitsFile, 'utf8');
     // an id made by a template names no line: then what the whole file builds with
     const found = statementOf(text, id, title);

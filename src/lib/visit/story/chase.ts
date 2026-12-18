@@ -29,7 +29,7 @@ import type { Beat } from './script';
 import type { Step, StoryFact, StorySnapshot } from './story';
 
 /** What the chase asks of the story it plays inside. */
-export type ChaseHost = {
+type ChaseHost = {
     snapshot: () => StorySnapshot;
     set: (patch: Partial<StorySnapshot>) => void;
     emit: (fact: StoryFact) => void;

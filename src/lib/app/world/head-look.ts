@@ -17,14 +17,14 @@ const FACE_LAG = 0.25;
 /** A move of the feet, in a frame, that brings the head back to the way ahead. */
 const SET_OFF = 0.08;
 /** A turn made unasked: how long it is held, and how far round it comes. */
-export const GLANCE_SECONDS = 3.5;
+const GLANCE_SECONDS = 3.5;
 const GLANCE_STRENGTH = 0.85;
 
 /** What the head has hold of: a thing, where it is, and how far round the head has come. */
 export type Hold = { what: string; at: Vec3Tuple; amount: number };
 
 /** What the head reads of the world around it, live. */
-export type HeadLookWorld = {
+type HeadLookWorld = {
     /** Where a named thing is, in the realm being looked about. */
     locate: (what: string) => Vec3Tuple | undefined;
     /** The camera the head turns: the eyes go back to the way ahead, unless the viewer drags it. */

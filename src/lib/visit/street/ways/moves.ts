@@ -10,8 +10,7 @@ import { RUN_PACE, RUNS, type Mark } from './chase';
 import { STREET_FEET, streetPoint } from '#lib/visit/street/layout';
 import { PIT } from '#lib/visit/street/alive';
 
-export const MOVES = ['run', 'vault', 'climb', 'leap', 'drop', 'slide', 'swing'] as const;
-export type MoveKind = (typeof MOVES)[number];
+export type MoveKind = 'run' | 'vault' | 'climb' | 'leap' | 'drop' | 'slide' | 'swing';
 
 /** A move on a way: from stretch `at`, over `span` stretches (one unless said), taking `seconds`. */
 export type Move = {

@@ -11,7 +11,7 @@
 import { Registry } from '#lib/core/registry';
 import { DESTINATIONS, HUB_ID } from '#lib/content/locations';
 
-export type Region = 'east' | 'west';
+type Region = 'east' | 'west';
 /** Failure domains. The west region is a single one. */
 export type Zone = 'a' | 'b' | 'c' | 'w';
 export const EAST_ZONES = ['a', 'b', 'c'] as const satisfies readonly Zone[];
@@ -83,7 +83,7 @@ export const WARDS: readonly Ward[] = [
     }
 ];
 
-export type ServiceKind =
+type ServiceKind =
     /** Holds nothing; any instance will do. */
     | 'stateless'
     | 'cache'

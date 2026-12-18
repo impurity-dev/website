@@ -275,7 +275,7 @@ export const FALL_BODIES: readonly Body[] = (() => {
 })();
 
 /** Where a body is `t` seconds into the fall (accelerating to the maw), or `undefined` if not yet loose or swallowed. */
-export const bodyAt = (body: Body, t: number): Piece | undefined => {
+const bodyAt = (body: Body, t: number): Piece | undefined => {
     const k = (t - body.at) / DROP;
     if (k < 0 || k >= 1) return undefined;
     const e = k * k;

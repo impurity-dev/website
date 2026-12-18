@@ -2,7 +2,7 @@ import type { WindowService } from '#lib/core/window-service';
 import type { Rgb } from '#lib/content/locations';
 
 /** CSS pixels per wipe tile. */
-export const TILE = 30;
+const TILE = 30;
 
 /** Deterministic per-cell noise in [0, 1). */
 const cellNoise = (x: number, y: number) => {

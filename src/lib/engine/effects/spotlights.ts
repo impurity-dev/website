@@ -5,7 +5,7 @@ import type { Vec3Tuple } from '#lib/engine/shared/math';
 /** A pool of light that falls on whatever blocks are inside it. */
 export type Spot = { at: Vec3Tuple; radius: number; colour: Rgb };
 
-export const SPOT_COUNT = 5;
+const SPOT_COUNT = 5;
 
 /** Custom uniforms required by the `spotlights` WGSL chunk. */
 export const spotUniforms = (): ShaderUniformDecl[] =>

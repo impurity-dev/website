@@ -26,7 +26,7 @@ export type Exhibit = {
     controls?: readonly Control[];
 };
 
-export const PLINTH_POSE: Pose = { position: [0, 5, -12], target: [0, 2, 0] };
+const PLINTH_POSE: Pose = { position: [0, 5, -12], target: [0, 2, 0] };
 const FLOOR_SIZE = 80;
 
 /** What an exhibit draws and moves: the plinth adds the floor and passes time on. */

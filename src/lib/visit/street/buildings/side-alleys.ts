@@ -12,7 +12,7 @@ import { BUILDINGS } from './buildings';
 import { box, COARSE, FINE, FLOOR, HALF, PAVED, putter, streetPoint, type Put } from '#lib/visit/street/layout';
 
 /** Who or what waits in one. */
-export type Tenant = 'watching' | 'cat' | 'hound' | 'door';
+type Tenant = 'watching' | 'cat' | 'hound' | 'door';
 
 export type Alley = {
     /** Where its mouth begins along the street, and which side it is on. */
@@ -43,7 +43,7 @@ export const ALLEYS: readonly Alley[] = [DARK, alley(133.5, 1, 'door'), alley(16
 const SHADOW = 4.5;
 
 /** A point of an alley, `d` back from the street's wall and `along` it from its near side. */
-export const inAlleyAt = (a: Alley, d: number, along: number, y: number): Vec3Tuple => [a.side * (HALF + d), y, a.s + along];
+const inAlleyAt = (a: Alley, d: number, along: number, y: number): Vec3Tuple => [a.side * (HALF + d), y, a.s + along];
 
 /** Where its lamp hangs, in `[u, y, s]`. */
 export const lampOf = (a: Alley) => inAlleyAt(a, 7.5, a.wide / 2, FLOOR + 9);

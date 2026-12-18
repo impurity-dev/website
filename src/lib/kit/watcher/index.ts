@@ -10,5 +10,5 @@ export { Watcher, type WatcherEvent, type WatcherSnapshot } from './watcher';
 export { WatcherRepository } from './watcher-repository';
 export type { WatcherCommands, WatcherEvents, WatcherReplies } from './messages';
 export { serveWatcher } from './serve';
-export type { Ambush, Answer, Encounter, ScriptedPhase, Source } from './watcher';
+export type { Ambush, Answer, Encounter, ScriptedPhase } from './watcher';
 export { jeer, JEERS, SAYS, WATCHER_NAME, whisper, WHISPERS } from './voice';

@@ -49,7 +49,7 @@ export type Jump = {
 };
 
 /** What a trip reads of the world it crosses, live. */
-export type TravelWorld = {
+type TravelWorld = {
     readonly camera: CameraRig | undefined;
     readonly current: Realm | undefined;
     /** The city: coming into it part way along the opening, you surface where you stand. */
@@ -59,7 +59,7 @@ export type TravelWorld = {
 };
 
 /** What a trip makes happen to the world. */
-export type TravelHost = {
+type TravelHost = {
     /** Show this realm now, and put the one shown away. */
     show: (realm: Realm) => void;
     /** The old realm is put away: whatever hunted in it too. */

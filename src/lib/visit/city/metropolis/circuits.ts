@@ -14,7 +14,7 @@ import { WATER } from './traffic';
 import { WATERFRONT_FRAME } from '#lib/visit/city/metropolis/skyline/waterfront';
 
 export const PARTS = ['processor', 'memory', 'capacitor', 'dies', 'coil', 'transistor'] as const;
-export type PartKind = (typeof PARTS)[number];
+type PartKind = (typeof PARTS)[number];
 
 /** One of them: what it is, where its middle stands, how wide and how high. */
 export type Giant = { kind: PartKind; u: number; s: number; wide: number; high: number };

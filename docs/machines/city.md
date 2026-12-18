@@ -160,7 +160,7 @@ flowchart LR
   walk["go, run, enter, knockback, jump"] --> t["Traveller: at / along"]
   t -->|"passed, arrived, placed"| wp["city.waypoint"] --> stood["city.stood { ward, node }"]
   stood --> loc["app/locale.ts: ward → city bed"]
-  stood -.->|"next: per-ward beds"| dir["sound director (plan 12)"]
+  stood -.->|"next: per-ward beds"| dir["sound director"]
 ```
 
 ## map

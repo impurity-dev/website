@@ -42,7 +42,7 @@ type Message = RaftMessage;
 
 export type Role = 'follower' | 'pre-candidate' | 'candidate' | 'leader';
 
-export const RAFT = {
+const RAFT = {
     heartbeat: 300,
     election: [1400, 2600] as const,
     batch: 128

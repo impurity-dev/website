@@ -12,7 +12,7 @@ import { INTEGRATION } from './integration';
 export { fc };
 
 /** Runs of a unit property (it must finish in about 2 s) and of an `integration` one. */
-export const RUNS = { unit: 100, integration: 2000 } as const;
+const RUNS = { unit: 100, integration: 2000 } as const;
 
 /** Fixed locally so a green test stays green; CI sets it to something new on every run. */
 export const PROPERTY_SEED = Number(process.env.PROPERTY_SEED ?? 20261217);

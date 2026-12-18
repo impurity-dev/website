@@ -24,7 +24,7 @@ import { RIFT } from './fall';
 const INSIDE = RIFT.radius - 1;
 
 /** The disc's matrix (Babylon layout): flat, `INSIDE` either way, at `at`. */
-export const riftMatrix = ([x, y, z]: Vec3Tuple) => new Float32Array([INSIDE * 2, 0, 0, 0, 0, 0.1, 0, 0, 0, 0, INSIDE * 2, 0, x, y, z, 1]);
+const riftMatrix = ([x, y, z]: Vec3Tuple) => new Float32Array([INSIDE * 2, 0, 0, 0, 0, 0.1, 0, 0, 0, 0, INSIDE * 2, 0, x, y, z, 1]);
 
 /**
  * Seconds since the portal began to open, while it is there to see (none: not opened yet, or

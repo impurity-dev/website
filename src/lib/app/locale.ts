@@ -9,7 +9,7 @@ import { LOCALES, localeOf, type Locale } from '#lib/visit/street';
 import type { Atmosphere, Where } from './atmosphere';
 
 export type LocaleState = Locale | 'quiet';
-export const LOCALE_STATES: readonly LocaleState[] = ['quiet', ...LOCALES];
+const LOCALE_STATES: readonly LocaleState[] = ['quiet', ...LOCALES];
 
 export type LocaleEvent =
     /** Standing somewhere new (`opening.stood`). */

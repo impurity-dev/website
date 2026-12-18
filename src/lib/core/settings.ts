@@ -1,7 +1,7 @@
 import { token } from './scope';
 
 /** Answers a media query: whether it matches now. */
-export type MediaQuery = (query: string) => boolean;
+type MediaQuery = (query: string) => boolean;
 
 /** What `Settings` needs. */
 export type SettingsProps = {

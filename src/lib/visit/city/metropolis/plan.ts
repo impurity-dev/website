@@ -23,7 +23,7 @@ const ORIGIN_ROW = 1;
 /** Each megalith stands on a square of this half-width; its machines are bays in its west face. */
 export const MEGALITH = { half: 28, shore: 38 } as const;
 /** The tower's bays stand this far in front of its centre (a little further than the other wards'). */
-export const TOWER_FACE = 34;
+const TOWER_FACE = 34;
 /** How far in front of its centre a ward's bays stand. */
 export const faceOf = (ward: WardId) => (ward === 'tower' ? TOWER_FACE : MEGALITH.half);
 /** How high each ward's megalith rises. The tower is colossal; the rest merely vast. */
@@ -51,7 +51,7 @@ export type WardPlace = Ward & {
     height: number;
 };
 
-export const wardPlace = (ward: Ward): WardPlace => ({
+const wardPlace = (ward: Ward): WardPlace => ({
     ...ward,
     centre: [(ward.at[0] - ORIGIN_COLUMN) * PITCH.x, 0, (ORIGIN_ROW - ward.at[1]) * PITCH.z],
     height: HEIGHTS[ward.id]

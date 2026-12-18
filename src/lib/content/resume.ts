@@ -42,7 +42,7 @@ export type Job = {
     more?: string[];
 };
 
-export type Project = {
+type Project = {
     name: string;
     /** Where it was built. */
     org?: string;
@@ -52,7 +52,7 @@ export type Project = {
 
 /** Evidence of distributed systems work, drawn from the jobs. */
 export type DistributedWork = { title: string; detail: string; org?: string };
-export type Expertise = { name: string };
+type Expertise = { name: string };
 
 export type SkillGroup = {
     category: string;
@@ -61,15 +61,15 @@ export type SkillGroup = {
     items: string[];
 };
 
-export type Education = { degree: string; focus?: string; school: string; period: string };
-export type Certification = { name: string; issuer?: string; year?: string };
-export type Publication = { title: string; venue: string; year?: string; note?: string };
-export type Award = { title: string; detail?: string };
+type Education = { degree: string; focus?: string; school: string; period: string };
+type Certification = { name: string; issuer?: string; year?: string };
+type Publication = { title: string; venue: string; year?: string; note?: string };
+type Award = { title: string; detail?: string };
 
 /** A number worth reading first; shown large on the plain résumé. */
-export type Metric = { value: string; label: string; org?: string };
+type Metric = { value: string; label: string; org?: string };
 
-export type ContactLink = {
+type ContactLink = {
     label: string;
     value: string;
     href?: string;

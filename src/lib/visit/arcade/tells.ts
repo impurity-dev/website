@@ -11,11 +11,10 @@
 import type { LessonId } from '#lib/visit/arcade/cabinets/lessons';
 import type { Spot } from '#lib/visit/arcade/room/room';
 
-export const TELLS = ['scores', 'demo', 'quorum', 'claw', 'photo', 'receipt'] as const;
-export type Tell = (typeof TELLS)[number];
+export type Tell = 'scores' | 'demo' | 'quorum' | 'claw' | 'photo' | 'receipt';
 
 /** A line just heard on the floor: its words, where you stand after it, and whether you walked. */
-export type Moment = { name: string; args: readonly string[]; spot: Spot; walked: boolean };
+type Moment = { name: string; args: readonly string[]; spot: Spot; walked: boolean };
 
 export type TellDef = {
     id: Tell;

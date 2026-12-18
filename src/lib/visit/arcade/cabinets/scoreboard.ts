@@ -31,9 +31,9 @@ import type { Snapshot } from './track';
 /** Where the board hangs (the room's measures: middle) and how big it is. */
 export const BOARD = { at: [0, 8.6, 116] as Vec3Tuple, width: 24, height: 7, thick: 0.5 } as const;
 /** The picture's size, in pixels. */
-export const PICTURE = { width: 1024, height: 300 } as const;
+const PICTURE = { width: 1024, height: 300 } as const;
 
-export type BoardRow = { kart: number; name: string; laps: number; tag: string };
+type BoardRow = { kart: number; name: string; laps: number; tag: string };
 export type BoardLines = {
     title: string;
     committed: string;

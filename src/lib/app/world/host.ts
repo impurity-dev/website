@@ -50,7 +50,7 @@ import { withDefaults, type Resolved } from '#lib/core/props';
 import type { GameLoop } from '#lib/core/game-loop';
 
 export type { CoverListener } from './warp';
-export type { MarkerListener, Visor, VisorListener } from './hud';
+export type { Visor } from './hud';
 export type { Stance, Stand } from './character-controller';
 
 /** Seconds after landing for pointer-parallax to fade back in. */

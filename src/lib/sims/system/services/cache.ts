@@ -22,7 +22,7 @@ import { Router } from './router';
 export const CACHE = { ttl: 5000, jitter: 0.4, ask: 350, tries: 4 } as const;
 
 /** How long a read counts for, to halve, when telling which key is taking the reads. */
-export const HEAT_HALF_LIFE = 4000;
+const HEAT_HALF_LIFE = 4000;
 
 type Entry = { value: string; vv: Vv | undefined; expires: number };
 type Flight = {

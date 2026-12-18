@@ -41,7 +41,7 @@ export const ORCH = {
 /** The machines a job may be placed on. */
 export const WORKERS: readonly ServiceId[] = ['consumers', 'batch'];
 /** The machines an operator may take out of service: they hold nothing. */
-export const CORDONABLE: readonly ServiceId[] = ['ingress', 'registry', 'gateway', 'platform'];
+const CORDONABLE: readonly ServiceId[] = ['ingress', 'registry', 'gateway', 'platform'];
 
 export type NodeState = { ready: boolean; cordoned: boolean; draining: boolean };
 export type JobState = { name: string; node?: StateMachineId; epoch: number; done: boolean };

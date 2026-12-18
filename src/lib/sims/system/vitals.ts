@@ -13,14 +13,14 @@ import { EventLog } from '#lib/sims/system/services/log';
 import type { City } from './city';
 
 /** Reads lately, at least, before a key's share means anything. */
-export const MIN_READS = 12;
+const MIN_READS = 12;
 /** A key's share of reads that starts to be hot, and the share that is all the way hot. */
-export const HOT_FROM = 0.4;
-export const HOT_FULL = 0.8;
+const HOT_FROM = 0.4;
+const HOT_FULL = 0.8;
 /** Records a partition is behind by (its slowest reader) that count as stuck, and as flowing. */
 export const STUCK = 8;
 /** How long a new leader's flash lasts, in ms. */
-export const FLASH = 2500;
+const FLASH = 2500;
 
 export type PartitionVital = {
     /** Records of the partition not yet applied by its slowest store. */

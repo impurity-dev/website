@@ -30,7 +30,7 @@ export const INTRO = {
 
 export const PORTAL_COUNT = 5;
 
-export type IntroStage = {
+type IntroStage = {
     /** The tower's eye. */
     lid: number;
     stare: number;

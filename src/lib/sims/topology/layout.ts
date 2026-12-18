@@ -12,11 +12,11 @@ const ROW = 24;
 const ZONE_X: Record<Zone, number> = { a: 24, b: 62, c: 100, w: 62 };
 
 export type WardBox = Ward & { x: number; y: number; cx: number; cy: number };
-export type Dot = { machine: StateMachine; x: number; y: number };
+type Dot = { machine: StateMachine; x: number; y: number };
 export type Row = { label: string; y: number; dots: Dot[] };
 export type Way = { from: WardId; to: WardId; kind: LinkKind | 'walk'; blackoutOnly: boolean };
 
-export const wardBox = (ward: Ward): WardBox => {
+const wardBox = (ward: Ward): WardBox => {
     const x = MARGIN + ward.at[0] * CELL.x;
     const y = MARGIN + ward.at[1] * CELL.y;
     return { ...ward, x, y, cx: x + WARD_SIZE.width / 2, cy: y + WARD_SIZE.height / 2 };

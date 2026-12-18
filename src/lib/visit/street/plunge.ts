@@ -12,7 +12,7 @@ import { GATE, STREET_FEET } from './layout';
 import { clamp01, smooth } from '#lib/engine/shared/ease';
 
 /** How fast the fall settles to (units a second), how fast it gets there, and its drift toward the maw. */
-export const SPEED = { fall: 12, g: 12, drift: 2 } as const;
+const SPEED = { fall: 12, g: 12, drift: 2 } as const;
 
 /**
  * The alley: from just inside the broken shutter to its end. You run to `stop`; the floor beyond

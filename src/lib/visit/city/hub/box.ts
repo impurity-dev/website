@@ -7,15 +7,15 @@
 
 import { Registry } from '#lib/core/registry';
 
-export type Device = { path: string; fs: string; label: string; size: string };
+type Device = { path: string; fs: string; label: string; size: string };
 
-export const DEVICES: readonly Device[] = [
+const DEVICES: readonly Device[] = [
     { path: '/dev/sda1', fs: 'ext4', label: 'root', size: '40G' },
     { path: '/dev/causeway', fs: 'ext4', label: 'causeway', size: '2G' }
 ];
 
 /** Directories that exist to be mounted on. */
-export const MOUNT_POINTS: readonly string[] = ['/mnt/causeway', '/mnt/spare'];
+const MOUNT_POINTS: readonly string[] = ['/mnt/causeway', '/mnt/spare'];
 
 /** What the mounted causeway holds. */
 const CAUSEWAY_FILES: Record<string, string[]> = {
@@ -61,7 +61,7 @@ const STATIC_FILES: Record<string, string[]> = {
 };
 
 /** The port the market gateway really listens on. */
-export const GATEWAY_PORT = 9443;
+const GATEWAY_PORT = 9443;
 
 type UnitDef = {
     about: string;
@@ -72,9 +72,9 @@ type UnitDef = {
 };
 
 /** What the canal's consumer can take a second, and what the relay feeds it. */
-export const CANAL = { consume: 500, produce: 700, start: 5000, cap: 9000 } as const;
+const CANAL = { consume: 500, produce: 700, start: 5000, cap: 9000 } as const;
 /** The index the yards keep: how far it has read, and how far the log goes. */
-export const INDEX = { applied: 410, head: 1280 } as const;
+const INDEX = { applied: 410, head: 1280 } as const;
 const replicas = ['ledger@a', 'ledger@b', 'ledger@c'];
 
 const UNITS: Record<string, UnitDef> = {
@@ -146,7 +146,7 @@ const norm = (path: string) => {
 /** Whether a path is one of the machine's own (not the résumé's). */
 // its own corners of the tree; of /home only the tower puzzle's key (the rest of /home is the
 // machine the visitor broke into: the owner's home and their own, `content/fs.ts`)
-export const OWNED = /^\/(etc|mnt|dev|var|srv)(\/|$)|^\/home\/visitor(\/|$)/;
+const OWNED = /^\/(etc|mnt|dev|var|srv)(\/|$)|^\/home\/visitor(\/|$)/;
 export const owns = (path: string) => OWNED.test(norm(path));
 
 export class HubBox {

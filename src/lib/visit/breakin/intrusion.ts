@@ -14,7 +14,7 @@ import { StateMachine, type StateDef } from '#lib/core/state-machine';
 import { BUTLER } from '#lib/kit/butler';
 
 /** `butler`: WINSLOW speaking (his icon beside it on the screen). */
-export type Tone = 'info' | 'good' | 'warn' | 'bad' | 'note' | 'typed' | 'butler';
+type Tone = 'info' | 'good' | 'warn' | 'bad' | 'note' | 'typed' | 'butler';
 export type Line = { text: string; tone: Tone };
 
 export const STEPS = ['cold', 'link', 'recon', 'loot', 'login', 'password', 'uplink', 'biometric'] as const;

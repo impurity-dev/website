@@ -2,5 +2,5 @@
 export { Hub, HUB } from './hub';
 export { CHAPTERS } from './chapters';
 export { serveHub } from './serve';
-export { owns as hubOwns, OWNED } from './box';
+export { owns as hubOwns } from './box';
 export type { HubCommands, HubEvents, HubReplies } from './messages';

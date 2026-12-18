@@ -38,7 +38,7 @@ export const overlooks = (u0: number, u1: number, near: number) =>
     );
 
 /** How much a bed climbs for each step away from the line. */
-export const TIP = 0.3;
+const TIP = 0.3;
 
 /** How high a bed is `out` from the line, in whole cubes. */
 export const lifted = ({ d }: Keep, out: number) => {
@@ -55,7 +55,7 @@ export const held = (n: number) => (n === 0 ? 0 : (n * 73 + 43) % 256);
 
 /** What the quay's lamps say, eight bits a letter, and how far apart the bits stand. */
 export const MESSAGE = 'HELLO, WORLD';
-export const BIT = { apart: 4, gap: 6 } as const;
+const BIT = { apart: 4, gap: 6 } as const;
 
 /** Every lamp of the message from the first: how far on from its start, and whether it is lit. */
 export const messageBits = () =>

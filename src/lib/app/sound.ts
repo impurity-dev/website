@@ -25,7 +25,7 @@ const WATCHER_SOUNDS: Partial<Record<WatcherEvent, Effect>> = {
 };
 
 /** What each of the arcade's tells sounds like, if anything (the demo's drops a beat). */
-export const TELL_SOUNDS: Partial<Record<Tell, Effect>> = {
+const TELL_SOUNDS: Partial<Record<Tell, Effect>> = {
     quorum: 'tick',
     claw: 'hum',
     photo: 'shutter',
@@ -49,12 +49,12 @@ export const heartbeat = (signal: () => number, play: (effect: Effect) => void) 
 };
 
 /** Seconds from a flash to its thunder: it is a way off, never the same way. */
-export const thunderAfter = (random = Math.random) => 0.7 + random() * 1.6;
+const thunderAfter = (random = Math.random) => 0.7 + random() * 1.6;
 
 export { driveOf };
 
 /** The pack coming for you, heard: one leaping, one rushing in, all of them at once. */
-export const FIGHT_SOUNDS: Partial<Record<string, Effect>> = {
+const FIGHT_SOUNDS: Partial<Record<string, Effect>> = {
     pounce: 'swoop',
     rush: 'grab',
     swarm: 'flood'
@@ -65,7 +65,7 @@ export const FIGHT_SOUNDS: Partial<Record<string, Effect>> = {
  * the husk coming apart), the right hand's strike, and being hit (the impact, then the signal
  * breaking up). A strike thrown as the snow globe is only the dodge.
  */
-export const BLOW_SOUNDS: Partial<Record<string, readonly { effect: Effect; after: number }[]>> = {
+const BLOW_SOUNDS: Partial<Record<string, readonly { effect: Effect; after: number }[]>> = {
     zap: [
         { effect: 'zap', after: 0 },
         { effect: 'husk', after: 0.12 }
@@ -85,9 +85,9 @@ export const BLOW_SOUNDS: Partial<Record<string, readonly { effect: Effect; afte
 };
 
 /** A `pkill` tells one zap a husk, all at once: the nth within this long is held back so they ripple. */
-export const RIPPLE = { within: 60, gap: 0.07, most: 0.5 } as const;
+const RIPPLE = { within: 60, gap: 0.07, most: 0.5 } as const;
 
-export const BEAT_SOUNDS: Partial<Record<BeatId, Effect>> = {
+const BEAT_SOUNDS: Partial<Record<BeatId, Effect>> = {
     platform: 'chime',
     seen: 'flood',
     turned: 'crack',
@@ -149,7 +149,7 @@ class SoundDirector extends Lifecycle {
         );
         audioDirector.start(now);
         this.ownSubscriber(audioDirector.stop);
-        /** In the air off the roof: the music out. */
+        /** In the air off the roof: the music out. A guard against a second leap, not a state with moves, so no machine. */
         let hushed = false;
         const off = [
             // the music follows the mood of the visit; the dive has its own rush as well
@@ -212,13 +212,14 @@ class SoundDirector extends Lifecycle {
                 if (way !== WRECK_WAY || move !== 'leap' || hushed) return;
                 hushed = true;
                 audioDirector.send({ type: 'hush', hush: true });
-                setTimeout(
+                const back = setTimeout(
                     () => {
                         audioDirector.send({ type: 'hush', hush: false });
                         hushed = false;
                     },
                     (seconds ?? 0.75) * 1000
                 );
+                this.ownSubscriber(() => clearTimeout(back));
             }),
             events.on('opening.paced', ({ rate }) => audio.setSlowed(rate < 1)),
             events.on('city.stood', ({ ward }) => audioDirector.send({ type: 'ward', ward })),

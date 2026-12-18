@@ -36,7 +36,7 @@ const youAt = (s: number) => {
     return 0;
 };
 
-export type ZoneId = 'left' | 'right' | 'pavement' | 'road';
+type ZoneId = 'left' | 'right' | 'pavement' | 'road';
 
 type Zone = {
     from: number;
@@ -45,7 +45,7 @@ type Zone = {
     lanes: (s: number) => readonly [up: number, back: number];
 };
 
-export const ZONES: Record<ZoneId, Zone> = {
+const ZONES: Record<ZoneId, Zone> = {
     // left of you, wide where it can be, giving you room where you cross toward the café
     left: { from: 38, to: 286, lanes: (s) => [Math.min(0, youAt(s)) - CLEAR, -11.6] },
     // right of you, narrow: short of the stall's stools
@@ -56,7 +56,7 @@ export const ZONES: Record<ZoneId, Zone> = {
     road: { from: 99, to: 290, lanes: () => [8.9, 9.4] }
 };
 
-export type Walking = 'strolling' | 'pausing' | 'entering' | 'lingering' | 'leaving' | 'staring';
+type Walking = 'strolling' | 'pausing' | 'entering' | 'lingering' | 'leaving' | 'staring';
 
 const walking = (id: string, initial: Walking) =>
     new StateMachine<Walking>({
@@ -72,7 +72,7 @@ const walking = (id: string, initial: Walking) =>
         }
     });
 
-export type Kind = 'person' | 'dog' | 'robot' | 'bike';
+type Kind = 'person' | 'dog' | 'robot' | 'bike';
 
 export type Walker = {
     kind: Kind;
@@ -116,7 +116,7 @@ type Sort = {
 export type Watched = { s: number; u: number; lunge: boolean };
 
 /** The last of them has stopped to stare this many seconds after the first. */
-export const NOTICING = 1.2;
+const NOTICING = 1.2;
 /** How near you come before a turned one comes for you, and how fast it comes. */
 export const LUNGE = { from: 24, speed: 7, clear: 6.5 } as const;
 

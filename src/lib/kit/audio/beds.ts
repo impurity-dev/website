@@ -4,7 +4,7 @@
  */
 import { MACHINES, type BedSpec, type StateMachineId } from './machines';
 
-export const LOCALE_BEDS = {
+const LOCALE_BEDS = {
     /** The arcade's hall: fluorescent buzz and the hum of a hundred power supplies. */
     hall: {
         level: 0.55,

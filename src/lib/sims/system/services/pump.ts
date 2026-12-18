@@ -20,7 +20,7 @@ import { PARTITIONS } from '#lib/sims/system/partition';
 import type { Actor, Context } from '#lib/sims/system/cluster';
 import { LEASE_TTL } from './control';
 
-export const PUMP = {
+const PUMP = {
     /** How long before the lease runs out that the pump stops acting on it. */
     margin: 600,
     renewEvery: 1000,

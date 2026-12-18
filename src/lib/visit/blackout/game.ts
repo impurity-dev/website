@@ -18,13 +18,13 @@ export type Phase = 'closed' | 'door' | 'briefing' | 'fight' | 'lost' | 'cleared
 /** Losses of one wave before the crew steps in unasked. */
 export const MERCY_LOSSES = 2;
 /** Once the crew has stepped in, trouble spreads this much more slowly. */
-export const MERCY_SLOWDOWN = 0.6;
+const MERCY_SLOWDOWN = 0.6;
 /** Longest step taken at once, so a stalled tab cannot lose the city in one frame. */
 const MAX_STEP = 0.25;
 
 export type Entry = { wave: string; action: string; label: string; say: string; mistake: boolean };
 
-export type Choice = { id: string; label: string; detail: string | undefined; hinted: boolean };
+type Choice = { id: string; label: string; detail: string | undefined; hinted: boolean };
 
 export type Snapshot = {
     phase: Phase;

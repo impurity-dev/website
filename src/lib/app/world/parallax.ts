@@ -14,7 +14,7 @@ import { easeFov, fovFor } from './rush';
 const BACK_EASE = 0.65;
 
 /** What the street says of what is behind you. */
-export type Behind = {
+type Behind = {
     /** One pouncing on you: the head is held round on it until it is over. */
     pouncer: () => Vec3Tuple | undefined;
     /** One of the chase's moments, where it is. */
@@ -24,7 +24,7 @@ export type Behind = {
 };
 
 /** What the head and the lens read of the world. */
-export type ParallaxHost = {
+type ParallaxHost = {
     /** What is behind you (none while the street is not built). */
     behind(): Behind | undefined;
     /** Whether a move holds the eyes (a vault, a leap). */

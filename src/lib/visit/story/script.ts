@@ -5,7 +5,7 @@ import { BUTLER } from '#lib/kit/butler';
 import { FALL_SECONDS, LEGS, QUICK, RIDE_SECONDS, RIFT, type Quick, type Regard, type Stand } from '#lib/visit/street';
 
 /** Something said over the train's speaker: when, in seconds into its beat. */
-export type Announcement = { at: number; text: string };
+type Announcement = { at: number; text: string };
 
 /**
  * `butler`: WINSLOW, the recruiter's AI butler; `overrun`: WINSLOW once the eye has turned and has
@@ -283,7 +283,7 @@ export const TUTORIAL: readonly BeatId[] = ['ride', 'platform', 'roam', 'arcade'
 export const HURRIED = 0.24;
 
 /** How long each leg of the run takes: its word comes, then you are on to the next stretch. */
-export const FLEE_SECONDS = 7;
+const FLEE_SECONDS = 7;
 
 /** The run along the causeway, leg by leg: who speaks, and what comes at you on it. */
 const FLEE: readonly {

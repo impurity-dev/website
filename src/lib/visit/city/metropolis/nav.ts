@@ -40,7 +40,7 @@ export const SPEED = { walk: 14, run: 28, ride: 36 } as const;
 /** The wards you can walk in and out of so far. */
 export const WALKABLE: readonly WardId[] = ['harbour', 'edge', 'service-row', 'cache-market', 'ledger-quarter', 'canals', 'derived-yards', 'tower', 'bridgehead'];
 /** The sections, each with a door that can be reached on foot. */
-export const REACHABLE_DOORS: readonly string[] = Object.keys(SECTION_BUILDINGS);
+const REACHABLE_DOORS: readonly string[] = Object.keys(SECTION_BUILDINGS);
 /** How high up the tower its summit is. */
 export const SUMMIT_HEIGHT = 190;
 
@@ -153,7 +153,7 @@ const slug = (text: string) =>
  * tower, the bays on its front and the Registry's door. The Edge and Cache Market look at the middle of
  * their bays, so that all of them are in frame on a phone (`towns.test.ts`).
  */
-export const TOWN_LOOKS: Partial<Record<WardId, Vec3Tuple>> = {
+const TOWN_LOOKS: Partial<Record<WardId, Vec3Tuple>> = {
     harbour: [-444, 30, -6],
     edge: [-428, 32, 0],
     'service-row': [-228, 40, -17],

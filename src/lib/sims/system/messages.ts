@@ -7,7 +7,7 @@ export type Priority = 'critical' | 'normal' | 'bulk';
 /** What a client asks of the system. */
 export type Op = { kind: 'read'; key: string } | { kind: 'write'; key: string; write: Write };
 
-export type Failure =
+type Failure =
     | 'not-leader'
     | 'shed'
     | 'limited'

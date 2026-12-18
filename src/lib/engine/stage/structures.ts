@@ -29,7 +29,7 @@ const accent = (): Control =>
 const ACCENT: Rgb = [1, 0.04, 0.07];
 
 /** A camera pose looking at the middle of `points` from far enough to see them all. */
-export const frameOf = (points: Iterable<Vec3Tuple>): Pose => {
+const frameOf = (points: Iterable<Vec3Tuple>): Pose => {
     const low: Vec3Tuple = [Infinity, Infinity, Infinity];
     const high: Vec3Tuple = [-Infinity, -Infinity, -Infinity];
     for (const p of points)

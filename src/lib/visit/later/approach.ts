@@ -136,7 +136,7 @@ export const coverVoxels = (i: number, random: Random): Voxel[] => {
 };
 
 /** The relay buoy: a squat float, a mast, and a lamp that blinks to nobody. */
-export const buoyVoxels = (): Voxel[] => {
+const buoyVoxels = (): Voxel[] => {
     const [x, , z] = BUOY;
     const voxels: Voxel[] = [];
     for (let dx = -3; dx <= 3; dx += 1.5)

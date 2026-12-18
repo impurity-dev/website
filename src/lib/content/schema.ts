@@ -3,7 +3,7 @@
  * reported by name, instead of silently dropping something from the site.
  */
 
-export type Field = {
+type Field = {
     kind: 'text' | 'list';
     optional?: boolean;
     /** Longest allowed string (for lists, each entry). */
@@ -14,13 +14,13 @@ export type Field = {
     voxel?: boolean;
 };
 
-export type Shape = Record<string, Field>;
+type Shape = Record<string, Field>;
 
 const text = (rules: Omit<Field, 'kind'> = {}): Field => ({ kind: 'text', ...rules });
 const list = (rules: Omit<Field, 'kind'> = {}): Field => ({ kind: 'list', ...rules });
 const shown = (max: number) => text({ max, voxel: true });
 
-export const SHAPES = {
+const SHAPES = {
     profile: {
         name: shown(28),
         headline: shown(34),

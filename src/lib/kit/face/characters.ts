@@ -3,7 +3,7 @@
  * visitor like `Face`; they are finished portraits, so they carry more: hair, clothes and a
  * quirk of their own. Pure data; `Avatar.svelte` draws it.
  */
-export type Trait = 'hood' | 'headphones' | 'butler' | 'conductor' | 'robot' | 'creature';
+type Trait = 'hood' | 'headphones' | 'butler' | 'conductor' | 'robot' | 'creature';
 
 export type Design = {
     trait: Trait;
@@ -20,7 +20,7 @@ export type Design = {
     streak: string;
 };
 
-export const DESIGNS: Record<string, Design> = {
+const DESIGNS: Record<string, Design> = {
     vesper: {
         trait: 'hood',
         skin: '#dca37f',

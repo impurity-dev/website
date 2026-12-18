@@ -1,7 +1,6 @@
 # The city
 
-[Documents](../README.md) · Plans: voxel-wards, ward-views ·
-States: [machines/city.md](../machines/city.md) · Engine: [city-system.md](city-system.md)
+[Documents](../README.md) · States: [machines/city.md](../machines/city.md) · Engine: [city-system.md](city-system.md)
 
 ```mermaid
 flowchart LR
@@ -107,7 +106,7 @@ flowchart LR
 - The tower's face is the Watcher's maw (`engine/voxels/maw.ts`, drawn in `monolith.fragment.wgsl`): its tiers step back behind it, and a test keeps its stone out of it.
 - Bridgehead builds pylons round the bridge, never the bridge: that stays live, so a cut shows.
 
-How a ward is made is in voxel-wards.
+How a ward is made is in the structures of `visit/city` (see Storybook, [storybook.md](storybook.md)).
 Check captures at both sizes after moving a landmark, door or building.
 
 ## The journey (`hub/`)

@@ -101,7 +101,7 @@ export const rockAt = (t: number): { side: number; up: number } => {
 };
 
 /** The doors close behind you, then it pulls out: how long the doors take, and how it gathers pace. */
-export const DEPART = { doors: 1.2, pull: 3 } as const;
+const DEPART = { doors: 1.2, pull: 3 } as const;
 
 /** Where it is `t` seconds after you have left it, or nothing once it is gone into the tunnel. */
 export const departAt = (t: number): number | undefined => {
@@ -161,7 +161,7 @@ export const windowAt = (u: number, y: number, s: number, u0: number) =>
  * back end (the aisle, `half` either side), a ragged patch. Its cubes are laid with their own
  * seed (`BREAK_SEED`), so the shader drops them into the car once it breaks.
  */
-export const BREAK = { from: 39.5, to: 44.5, half: 2.6 } as const;
+const BREAK = { from: 39.5, to: 44.5, half: 2.6 } as const;
 export const BREAK_SEED = 0.97;
 const breaksAt = (back: number, s: number) => {
     const b = -back;
@@ -335,7 +335,7 @@ export const WRECKED = WRECK.arrive + WRECK.fall;
  */
 export const SLIDE = { pull: 4, tip: 0.05, most: 1.2, free: 2.4, g: 30 } as const;
 /** It juddering as it slides: units of travel it catches and lets go by, how fast, how soon it builds. */
-export const JUDDER = { amount: 0.35, rate: 11, build: 1.2 } as const;
+const JUDDER = { amount: 0.35, rate: 11, build: 1.2 } as const;
 /** Seconds the head is held round on the car after you leap off it. */
 export const LOOK_BACK = 3.2;
 export const OFF_CAR = { back: 3, land: 5 } as const;

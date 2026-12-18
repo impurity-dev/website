@@ -16,14 +16,14 @@ export const MODES = {
 export type Mode = keyof typeof MODES;
 
 /** The degree each of the four bars is built on: in A minor, Am, F, Dm, Em. */
-export const PROGRESSION = [0, 5, 3, 4] as const;
+const PROGRESSION = [0, 5, 3, 4] as const;
 
 /** The tune: degrees over A, eight eighths a bar (-: hold). It opens on a leap of a fifth. */
 const _ = undefined;
 export const MOTIF: readonly (number | undefined)[] = [...[0, _, 4, _, _, 3, 2, _], ...[5, _, 4, _, 2, _, _, _], ...[3, _, 7, _, _, 6, 5, _], ...[4, _, _, _, 1, _, _, _]];
 
 /** The MIDI note of degree `d` of `mode`, counting from the A at `base`. */
-export const degree = (mode: Mode, d: number, base: number) => base + 12 * Math.floor(d / 7) + MODES[mode][wrap(d, 7)];
+const degree = (mode: Mode, d: number, base: number) => base + 12 * Math.floor(d / 7) + MODES[mode][wrap(d, 7)];
 
 /** Bar `i` of the four in `mode`: the bass's root, and the triad two octaves over it. */
 export const barIn = (mode: Mode, i: number) => {

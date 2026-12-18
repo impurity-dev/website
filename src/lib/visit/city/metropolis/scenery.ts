@@ -8,7 +8,7 @@ import { packCells } from '#lib/engine/voxels/lattice';
 import { cloudCells, colossiCells, nearCells, wildCells } from '#lib/visit/city/metropolis/skyline/spires';
 import { LINKS, type Link } from './nav';
 
-export type Packed = { matrices: Float32Array; count: number };
+type Packed = { matrices: Float32Array; count: number };
 export type Scenery = { wild: Packed; colossi: Packed; links: Link[] };
 
 /** Build it all, here. */

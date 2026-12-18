@@ -58,7 +58,7 @@ export const sweepShaft = (phase: number): BeamShape => {
  * A drone's dive at the viewer in the safehouse: down from the back corner and on, stopping a
  * room short of the eyes (the head is at [0, 9.5, -20]). The dive is the lamp's light, red.
  */
-export const diveAt = (phase: number): Vec3Tuple => lerp3([-16, 18, 20], [-1.5, 10.5, -8], ease(Math.min(1, phase * 1.3)));
+const diveAt = (phase: number): Vec3Tuple => lerp3([-16, 18, 20], [-1.5, 10.5, -8], ease(Math.min(1, phase * 1.3)));
 
 export const diveShaft = (phase: number, eye: Vec3Tuple): BeamShape => ({
     apex: diveAt(phase),
@@ -117,7 +117,7 @@ export const waveCells = (phase: number, along: Along): Cell[] => {
     return out;
 };
 
-export const DRONES = 3;
+const DRONES = 3;
 
 /** Where drone `i` of three is: out of the rain above, and down at the visitor, never to arrive. */
 export const droneAt = (i: number, phase: number, along: Along): Vec3Tuple => {

@@ -14,7 +14,7 @@ import type { Vec3Tuple } from '#lib/engine/shared/math';
  */
 export const CELL = 1.5;
 /** A cell is drawn a little smaller than its slot, so the lattice shows. */
-export const CELL_FILL = 0.92;
+const CELL_FILL = 0.92;
 
 export type Cell = {
     /** Centre of the cell, on the lattice. */

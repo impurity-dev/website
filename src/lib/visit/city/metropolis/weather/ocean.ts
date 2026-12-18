@@ -40,7 +40,7 @@ export type Hole = {
  * Translation matrices for a `(2 * size)²` grid of voxels on the XZ plane,
  * covering `[-size, size)` cells on each axis, `spacing` units apart.
  */
-export const buildOceanGrid = (size: number, spacing: number) => {
+const buildOceanGrid = (size: number, spacing: number) => {
     const side = Math.max(0, 2 * size);
     const count = side * side;
     const matrices = new Float32Array(count * 16);
@@ -63,7 +63,7 @@ const APRON_DEPTH = 7;
  * Past the apron, a skirt of very wide voxels: each this many apron voxels across, out to
  * `reach` times the apron's reach. The train comes in from far beyond the city, in thin air.
  */
-export const SKIRT = { scale: 10, reach: 4 } as const;
+const SKIRT = { scale: 10, reach: 4 } as const;
 /** Skirt voxels are deeper still: their neighbours stand further apart in the swell. */
 const SKIRT_DEPTH = 14;
 

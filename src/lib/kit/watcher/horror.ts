@@ -4,7 +4,7 @@
  */
 
 /** A heart's two beats (lub-dub) as a 0..1 pulse, `phase` in beats (any real). */
-export const heartbeat = (phase: number) => {
+const heartbeat = (phase: number) => {
     const t = phase - Math.floor(phase);
     const bump = (at: number, width: number) => Math.exp(-(((t - at) / width) ** 2));
     return Math.min(1, bump(0.08, 0.06) + 0.7 * bump(0.34, 0.07));
@@ -28,7 +28,7 @@ export const unfold = (alarm: number, diving: boolean) => (diving ? 1 : Math.max
  * Its rounds: `time` is the clock its patrol is flown on, which stands still for `STOP` seconds
  * each `period`, and `glance` (0..1) is how far it has turned to look at you while it stands.
  */
-export const STOP = 2.4;
+const STOP = 2.4;
 export const rounds = (i: number, clock: number) => {
     const period = 13 + i * 2.3;
     const run = period - STOP;

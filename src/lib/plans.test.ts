@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -165,5 +165,26 @@ describe('the plan board', () => {
         expect(stale.out).toContain('board is out of date');
         expect(wrote.code).toBe(0);
         expect(fresh.code).toBe(0);
+    });
+});
+
+describe('the docs', () => {
+    const docs = (dir: string): string[] =>
+        readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+            const path = join(dir, entry.name);
+            if (entry.isDirectory()) return docs(path);
+            return entry.name.endsWith('.md') ? [path] : [];
+        });
+
+    it('link only to files that exist', () => {
+        const broken: string[] = [];
+        for (const file of docs(join(ROOT, 'docs'))) {
+            const text = readFileSync(file, 'utf8').replace(/```[\s\S]*?```/g, '');
+            for (const [, link] of text.matchAll(/\]\(([^)#\s]+)(?:#[^)\s]*)?\)/g)) {
+                if (/^[a-z]+:/i.test(link) || link.startsWith('/')) continue;
+                if (!existsSync(resolve(file, '..', link))) broken.push(`${file.slice(ROOT.length + 1)} -> ${link}`);
+            }
+        }
+        expect(broken).toEqual([]);
     });
 });

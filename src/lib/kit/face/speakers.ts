@@ -2,7 +2,7 @@
 export type Voice = { pitch: number; every: number };
 
 /** One entry per kind of speaker; unknown ones get `DEFAULT_VOICE`. */
-export const VOICES: Record<string, Voice> = {
+const VOICES: Record<string, Voice> = {
     vesper: { pitch: 1.35, every: 2 },
     orin: { pitch: 0.85, every: 2 },
     butler: { pitch: 1.1, every: 3 },

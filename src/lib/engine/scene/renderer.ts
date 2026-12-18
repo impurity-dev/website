@@ -28,7 +28,7 @@ import { Lifecycle } from '#lib/core/lifecycle';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 
 /** Babylon's `Scene.FOGMODE_EXP2`. */
-export const FOGMODE_EXP2 = 2;
+const FOGMODE_EXP2 = 2;
 
 export const CLEAR_COLOR = { r: 0.02, g: 0.01, b: 0.014, a: 1 } as const;
 

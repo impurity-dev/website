@@ -52,7 +52,7 @@ export type ArmMove = {
 
 export type ActMove = { left: ArmMove; right: ArmMove };
 
-export const STILL_ARM: ArmMove = { shift: [0, 0, 0], turn: [0, 0], aim: 0, face: 0, flex: 0 };
+const STILL_ARM: ArmMove = { shift: [0, 0, 0], turn: [0, 0], aim: 0, face: 0, flex: 0 };
 const STILL: ActMove = { left: STILL_ARM, right: STILL_ARM };
 
 /** What is left of a movement where less motion is asked for. */

@@ -10,7 +10,7 @@ export type WatcherPhase = 'dormant' | 'stirring' | 'searching' | 'locked' | 'wi
 export type ScriptedPhase = Extract<WatcherPhase, 'dormant' | 'searching' | 'locked'>;
 
 /** What has caught you: a trip being taken, the eye on an open stretch, or a drone. */
-export type Source = 'trip' | 'eye' | 'drone';
+type Source = 'trip' | 'eye' | 'drone';
 
 /** Something on the way that has seen you: what it throws at you, and how else to get out. */
 export type Ambush = {

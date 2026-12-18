@@ -17,7 +17,7 @@ export const norm3 = (a: Vec3Tuple): Vec3Tuple => {
 };
 export const lerp3 = (a: Vec3Tuple, b: Vec3Tuple, t: number): Vec3Tuple => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 export const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => lerp3(a, b, t);
-export const jitter = (random: Random, amount: number): Vec3Tuple => [(random() * 2 - 1) * amount, (random() * 2 - 1) * amount, (random() * 2 - 1) * amount];
+const jitter = (random: Random, amount: number): Vec3Tuple => [(random() * 2 - 1) * amount, (random() * 2 - 1) * amount, (random() * 2 - 1) * amount];
 
 /** Unit vector on the XZ plane at `angle` (radians from +X). */
 export const radial = (angle: number): Vec3Tuple => [Math.cos(angle), 0, Math.sin(angle)];

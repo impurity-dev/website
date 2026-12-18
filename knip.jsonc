@@ -1,11 +1,11 @@
-// Dead code and unused dependencies (plan 09, docs/features/testing.md). `pnpm lint` runs it.
+// Dead code and unused dependencies (docs/features/testing.md). `pnpm lint` runs it.
 // Anything knip reports is deleted, or listed here with the reason it stays.
 {
     "$schema": "https://unpkg.com/knip@6/schema.json",
     "entry": ["src/routes/**/+*.{ts,svelte}", "src/**/*.worker.ts", "src/**/*.stories.svelte", "src/**/*.exhibits.ts", "src/**/*.test.ts", "scripts/*.mjs", "e2e/**/*.ts"],
     "project": ["src/**/*.{ts,svelte}", "scripts/**", "e2e/**"],
-    // an export used in its own file is not dead
-    "ignoreExportsUsedInFile": true,
+    // an export that only its own file uses is not public: un-export it (plan 05). Tests and stories count as users.
+    "ignoreExportsUsedInFile": false,
     // a unit's index.ts is its public face (AGENTS.md): what it offers is not "unused" until asked
     "ignoreIssues": {
         "src/lib/**/index.ts": ["exports", "types"]

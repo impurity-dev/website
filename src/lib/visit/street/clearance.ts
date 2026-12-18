@@ -12,7 +12,7 @@ import { STATION_FEET } from './station';
 import { CARRIAGE, DOORWAY } from '#lib/visit/street/ways/train';
 
 /** How far from the line walked a cube's middle must be, and how far over the eyes and under the feet. */
-export const ROOM = { half: 1.4, over: 2, under: -0.1 } as const;
+const ROOM = { half: 1.4, over: 2, under: -0.1 } as const;
 
 type Stretch = { a: Vec3Tuple; b: Vec3Tuple; box: [number, number, number, number] };
 

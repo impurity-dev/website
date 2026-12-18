@@ -26,7 +26,7 @@ import type { ArcadeEvents } from '#lib/visit/arcade';
 import type { WristCommands, WristEvents } from '#lib/kit/wrist';
 
 /** Handled by the director, which alone starts and stops stages. */
-export type StageCommands = {
+type StageCommands = {
     /** Start afresh at any point of the visit (the admin map). */
     'stage.jump': { to: Target };
     /** Walk up to the last fight with what has been collected. */
@@ -42,7 +42,7 @@ export type StageCommands = {
     'stage.dive': Record<string, never>;
 };
 
-export type StageEvents = {
+type StageEvents = {
     'stage.changed': { from: string; to: string };
     /** The mood of the visit moved on (`app/atmosphere.ts`): music and the world follow it. */
     /** `where`: while calm, out in the street or inside the arcade (each has its own music). */
