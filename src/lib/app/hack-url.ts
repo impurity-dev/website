@@ -8,17 +8,18 @@ import type { Stage } from './stages';
 
 export const HACK_PATH = '/hack';
 
+/** The address as a route with its query, typed so the router can resolve it. */
+export type HackRoute = '/' | `${typeof HACK_PATH}?${string}`;
+
 /** The path and query for where the app is: what the address bar should say. */
 export const hackAddress = (
 	app: AppStatus,
 	stage: Stage | undefined
-): { path: '/' | typeof HACK_PATH; search: string } =>
-	app === 'chooser'
-		? { path: '/', search: '' }
-		: {
-				path: HACK_PATH,
-				search: `?state=app:${app === 'world' && stage ? `world:stages:${stage}` : app}`
-			};
+): { path: '/' | typeof HACK_PATH; search: string; route: HackRoute } => {
+	if (app === 'chooser') return { path: '/', search: '', route: '/' };
+	const search: `?state=${string}` = `?state=app:${app === 'world' && stage ? `world:stages:${stage}` : app}`;
+	return { path: HACK_PATH, search, route: `${HACK_PATH}${search}` };
+};
 
 /**
  * The state path an address asks for. The old short form (`world.opening`, `boot`) is read for a

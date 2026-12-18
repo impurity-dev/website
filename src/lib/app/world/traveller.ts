@@ -47,13 +47,18 @@ export type Jump = {
 	hidden?: boolean;
 };
 
-export type TravelHost = {
-	camera: () => CameraController | undefined;
-	current: () => Realm | undefined;
+/** What a trip reads of the world it crosses, live. */
+export type TravelWorld = {
+	readonly camera: CameraController | undefined;
+	readonly current: Realm | undefined;
 	/** The city: coming into it part way along the opening, you surface where you stand. */
-	hub: () => Realm | undefined;
+	readonly hub: Realm | undefined;
 	/** Where the visitor stands in the opening, if they stand somewhere of its. */
 	standing: () => Pose | undefined;
+};
+
+/** What a trip makes happen to the world. */
+export type TravelHost = {
 	/** Show this realm now, and put the one shown away. */
 	show: (realm: Realm) => void;
 	/** The old realm is put away: whatever hunted in it too. */
@@ -69,6 +74,7 @@ export type TravelHost = {
 export type TravellerProps = {
 	scene: SceneContext;
 	shaders: ShaderManager;
+	world: TravelWorld;
 	host: TravelHost;
 	events: Announces<Pick<Events, 'world.travelling' | 'world.arrived'>>;
 };
@@ -155,8 +161,8 @@ export class Traveller {
 
 	/** Go to `to` from `current`; during another trip, once that one lands. */
 	go = (to: Realm) => {
-		const camera = this.props.host.camera();
-		const from = this.props.host.current();
+		const camera = this.props.world.camera;
+		const from = this.props.world.current;
 		if (!camera || !from) return;
 		if (this.jump) {
 			this.queued = to.id;
@@ -166,7 +172,7 @@ export class Traveller {
 		// asked on the way in: out of the tunnel first
 		this.surface();
 		const pose = camera.head();
-		const stand = to === this.props.host.hub() ? this.props.host.standing() : undefined;
+		const stand = to === this.props.world.hub ? this.props.world.standing() : undefined;
 		const plan: TransitionPlan = {
 			from: pose,
 			out: from.exit(to.id, pose),
@@ -176,7 +182,7 @@ export class Traveller {
 			color: getLocation(to.id)?.accent ?? to.theme.accent,
 			// between realms that can come undone, a door is walked through
 			portal: !!from.chaos && !!to.chaos && !this.props.host.settings.reducedMotion,
-			direction: from === this.props.host.hub() ? 'in' : 'out'
+			direction: from === this.props.world.hub ? 'in' : 'out'
 		};
 		this.props.host.setOff();
 		this.jump = { plan, from, to, elapsed: 0, swapped: false };
@@ -200,7 +206,7 @@ export class Traveller {
 	 */
 	advance = (delta: number, intercepted: boolean): string | undefined => {
 		const jump = this.jump!;
-		const camera = this.props.host.camera()!;
+		const camera = this.props.world.camera!;
 		const { plan } = jump;
 		jump.elapsed = advanceElapsed(
 			jump.elapsed,
@@ -240,13 +246,13 @@ export class Traveller {
 		if (!frame.done) return undefined;
 
 		this.props.host.land();
-		camera.setFov(this.props.host.current()?.fov ?? BASE_FOV);
+		camera.setFov(this.props.world.current?.fov ?? BASE_FOV);
 		this.props.host.cover(0, plan.color);
 		this.wormhole.update(0, NO_WORMHOLE, frame.pose);
 		this.props.events.emit('world.arrived', { to: jump.to.id });
 		const next = this.queued;
 		this.queued = undefined;
-		return next && next !== (this.props.host.current()?.id ?? HUB_ID) ? next : undefined;
+		return next && next !== (this.props.world.current?.id ?? HUB_ID) ? next : undefined;
 	};
 
 	dispose = () => this.disposable.dispose();

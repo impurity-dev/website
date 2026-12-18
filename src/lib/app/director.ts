@@ -24,7 +24,9 @@ import { mapView, serveMap } from '#lib/sims/topology';
 import { avatar, serveCity } from '#lib/visit/city/metropolis/index';
 import { live } from '#lib/sims/system';
 import { Hub, serveHub } from '#lib/visit/city/hub';
-import { cancelScan, buildAlias } from '#lib/kit/identity';
+import { cancelScan, buildAlias, type scans } from '#lib/kit/identity';
+
+type Scans = typeof scans;
 import { Intrusion, type Stage as BreakinStage } from '#lib/visit/breakin';
 import { HIDEOUT, HUB_ID } from '#lib/content/locations';
 import type { Target } from './jump';
@@ -80,8 +82,8 @@ export type ExperienceProps = {
 	collection: Collection;
 	/** The deck on the visitor's arm. */
 	wrist?: WristDeck;
-	/** An identity scan has the screen: all clocks stop. */
-	scanning?: () => boolean;
+	/** The identity scans: while one is running it has the screen and all clocks stop. */
+	scans?: Pick<Scans, 'is'>;
 	/** What the visitor asked of the page; passed on to everything that needs it. */
 	settings?: Settings;
 };
@@ -122,7 +124,7 @@ export class Experience {
 	private readonly blackout: Blackout;
 	private readonly watcher: Watcher;
 	private readonly collection: Collection;
-	private readonly scanning: () => boolean;
+	private readonly scans: Pick<Scans, 'is'> | undefined;
 	private readonly wrist: WristDeck;
 	/** The city's journey: one machine for where the visitor is and what is in the way. */
 	private readonly hub: Hub;
@@ -153,18 +155,18 @@ export class Experience {
 			watcher,
 			collection,
 			wrist = new WristDeck(),
-			scanning = () => false,
+			scans,
 			settings = new Settings()
 		} = props;
 		this.wrist = wrist;
 		this.settings = settings;
-		[this.story, this.blackout, this.watcher, this.collection, this.scanning] = [
+		[this.story, this.blackout, this.watcher, this.collection] = [
 			story,
 			blackout,
 			watcher,
-			collection,
-			scanning
+			collection
 		];
+		this.scans = scans;
 		const { events, commands } = this.messages;
 		const standing = {
 			get ghost() {
@@ -281,7 +283,7 @@ export class Experience {
 
 	/** The page's clock: a frame of `wall` seconds. The visit runs on in fixed steps of it. */
 	tick = (wall: number) => {
-		if (this.scanning()) return;
+		if (this.scans?.is('running')) return;
 		this.loop.advance(wall);
 		this.count++;
 		this.watching.forEach((run) => run(this.count));

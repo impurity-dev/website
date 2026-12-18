@@ -14,13 +14,13 @@ vi.mock('#lib/core/logging');
 
 const NOTHING = {} as Record<string, never>;
 
-const build = (scanning: () => boolean = () => false) => {
+const build = (scans?: { is: () => boolean }) => {
 	const parts = {
 		story: new Story(),
 		blackout: new Blackout(),
 		watcher: new Watcher({ random: () => 0.5 }),
 		collection: new Collection(),
-		scanning
+		scans
 	};
 	const experience = new Experience(parts);
 	const { events, commands } = experience.messages;
@@ -372,7 +372,7 @@ describe('the clock', () => {
 
 	it('stops altogether outside the world, and while a scan has the screen', () => {
 		let scanning = false;
-		const t = build(() => scanning);
+		const t = build({ is: () => scanning });
 		const ticked = watch(t);
 		t.experience.choose();
 		expect(ticked()).toEqual([]);

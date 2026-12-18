@@ -26,6 +26,7 @@
 		type NavigationState
 	} from '#lib/kit/shell';
 	import { loadTheme, saveTheme } from '#lib/kit/shell';
+	import { OutageDesk } from './outage-desk';
 	import { verifyIdentity } from '#lib/kit/identity';
 	import { TerminalView } from '#lib/kit/shell/ui';
 	import { availableCommands, hintFor } from '#lib/kit/shell';
@@ -114,12 +115,16 @@
 			return username;
 		},
 		verify: () => verifyIdentity(username).then(() => requestAnimationFrame(scrollToBottom)),
-		theme: () => theme,
+		get theme() {
+			return theme;
+		},
 		setTheme: (next) => {
 			theme = next;
 			saveTheme(next.id, window.localStorage);
 		},
-		vitals: () => ({ ...watcher.snapshot(), maxIntegrity: RULES.maxIntegrity }),
+		get vitals() {
+			return { ...watcher.snapshot(), maxIntegrity: RULES.maxIntegrity };
+		},
 		setGhost: (on) => void dispatcher.dispatch('watcher.ghost', { on }),
 		intro: () => void dispatcher.dispatch('stage.cinematic', {}),
 		show: (path, file) => {
@@ -129,31 +134,25 @@
 		},
 		ping: (paths) => events.emit('shell.pinged', { paths }),
 		read: (paths) => events.emit('shell.read', { paths }),
-		processes: () =>
-			story.husks.list().map(({ pid, state }) => ({
+		get processes() {
+			return story.husks.list().map(({ pid, state }) => ({
 				pid,
 				name: 'husk',
 				state: state === 'running' ? 'after you' : state
-			})),
-		drones: fleet.status,
+			}));
+		},
+		drones: new OutageDesk({ outages: fleet, onKilled: () => sound.play('arrive') }),
 		serviceNames: SERVICES,
 		restartSeconds: { drone: DOWN_SECONDS, service: RESTART_SECONDS },
 		defaultVolume: DEFAULT_VOLUME,
-		killDrone: (i) => {
-			const killed = fleet.kill(i);
-			if (killed) sound.play('arrive');
-			return killed;
-		},
-		services: services.status,
-		killService: (i) => {
-			const killed = services.kill(i);
-			if (killed) {
+		services: new OutageDesk({
+			outages: services,
+			onKilled: (i) => {
 				sound.play('arrive');
 				events.emit('service.killed', { index: i });
 			}
-			return killed;
-		},
-		watching: () => {
+		}),
+		get watching() {
 			const { phase, ghost, traced } = watcher.snapshot();
 			if (traced) return 'it has you';
 			return ghost ? `${phase} (cannot see you)` : phase;
@@ -167,7 +166,9 @@
 		denied: (path) => story.active && inOwnerHome(path),
 		// sudo is FOUR NINES' grant, and the street's stall and bar teach their commands; after the
 		// opening everything is yours
-		sudoer: () => !story.active || story.sudoer,
+		get sudoer() {
+			return !story.active || story.sudoer;
+		},
 		knows: (name) => !story.active || story.knows(name),
 		hub: {
 			owns: hubOwns,
@@ -177,10 +178,14 @@
 					args: long ? [path, '-l'] : [path]
 				})
 		},
-		history: () => typed,
+		get history() {
+			return typed;
+		},
 		resume: () => onresume?.(),
 		confirm: (question, yes) => confirm.ask(terminal, question, yes),
-		sound: () => sound.config,
+		get sound() {
+			return sound.config;
+		},
 		setSound: (changes) => {
 			sound.start();
 			sound.configure(changes);
@@ -195,7 +200,9 @@
 			blackout,
 			// the messaging never changes for the life of the terminal
 			commands: untrack(() => messages.commands),
-			location: () => navigation.cwd
+			get location() {
+				return navigation.cwd;
+			}
 		})
 	);
 	const cityTop = commands.top;

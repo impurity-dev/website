@@ -16,8 +16,7 @@ const build = () => {
 		story: new Story(),
 		blackout: new Blackout(),
 		watcher: new Watcher({ random: () => 0.5 }),
-		collection: new Collection(),
-		scanning: () => false
+		collection: new Collection()
 	};
 	const experience = new Experience(parts);
 	const { events, commands } = experience.messages;

@@ -13,8 +13,8 @@ const setup = () => {
 	const host = {
 		show: vi.fn(),
 		ping: vi.fn(),
-		history: () => [],
-		theme: () => DEFAULT_THEME,
+		history: [],
+		theme: DEFAULT_THEME,
 		setTheme: vi.fn(),
 		reveal: vi.fn(),
 		log: vi.fn(),

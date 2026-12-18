@@ -154,9 +154,11 @@ const words = (line: string) => {
 /** A name as typed, with any path and trailing slash taken off. */
 const bare = (word: string) => word.replace(/\/$/, '').replace(/^.*\//, '');
 
-// `any` for the state: these only read what every place has
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyPlace<S extends string> = PlaceDef<S, any>;
+/** A place whatever its own state: these only read what every place has. */
+type AnyPlace<S extends string> = Omit<
+	PlaceDef<S>,
+	'initial' | 'acts' | 'suggest' | 'present' | 'describe'
+>;
 
 export const spotNamed = <S extends string>(def: AnyPlace<S>, word: string): S | undefined => {
 	const name = bare(word.replace(/^\.\//, '')) || word;

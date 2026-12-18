@@ -9,8 +9,10 @@
  * request path; it is the apps' own load, shown beside the city's.
  */
 import type { MachineId } from '#lib/sims/topology';
-import type { Containers } from './containers';
-import type { Fleet } from './fleet';
+import { idsOf } from '#lib/sims/system/directory';
+import type { City } from '#lib/sims/system/city';
+import type { Network } from '#lib/sims/system/network';
+import type { Message } from '#lib/sims/system/messages';
 
 export const SERVING = {
 	/** Requests a second one instance can carry before it turns them away. */
@@ -27,22 +29,19 @@ export const SERVING = {
 export type AppSample = { at: number; ok: number; failed: number; ready: number; pending: number };
 type Endpoints = Record<string, { name: string; node: MachineId }[]>;
 
-export type ServingWorld = {
-	step: number;
-	random: () => number;
-	/** The control plane's copy of the fleet, if it can be asked. */
-	fleet: () => Fleet | undefined;
-	containers: (node: MachineId) => Containers | undefined;
-	isUp: (id: MachineId) => boolean;
-	/** The edge machine requests arrive at, if one is up. */
-	edge: () => MachineId | undefined;
-	reachable: (a: MachineId, b: MachineId) => boolean;
-	loss: () => number;
-	load: Readonly<Record<string, number>>;
-};
-
 export type ServingProps = {
-	w: ServingWorld;
+	/** Milliseconds a step of the city is. */
+	step: number;
+	/** Requests a second each app is sent. */
+	load: Readonly<Record<string, number>>;
+	random: () => number;
+	/** The machines: which are up, and which can reach which (and how much is lost). */
+	cluster: {
+		isUp: (id: MachineId) => boolean;
+		network: Pick<Network<Message>, 'reachable' | 'loss'>;
+	};
+	/** The control plane's copy of the fleet, if it can be asked, and what each machine runs. */
+	city: Pick<City, 'fleet' | 'containersOn'>;
 };
 
 export class Serving {
@@ -60,20 +59,15 @@ export class Serving {
 	private second = 0;
 	private sampled = 0;
 
-	private readonly w: ServingWorld;
-
-	constructor(props: ServingProps) {
-		const { w } = props;
-		this.w = w;
-	}
+	constructor(private readonly props: ServingProps) {}
 
 	tick = (now: number) => {
-		const edge = this.w.edge();
+		const edge = idsOf('ingress').find((id) => this.props.cluster.isUp(id));
 		while (this.shown.length && now - this.shown[0].at >= SERVING.shown) this.shown.shift();
 		if (edge) {
 			if (now - this.asked >= SERVING.ask) {
 				this.asked = now;
-				const fleet = this.w.fleet();
+				const fleet = this.props.city.fleet;
 				if (fleet) {
 					const byApp: Endpoints = {};
 					for (const i of fleet.instances.values())
@@ -87,8 +81,8 @@ export class Serving {
 				this.second = second;
 				this.carried.clear();
 			}
-			for (const [app, rate] of Object.entries(this.w.load)) {
-				this.owed[app] = (this.owed[app] ?? 0) + (rate * this.w.step) / 1000;
+			for (const [app, rate] of Object.entries(this.props.load)) {
+				this.owed[app] = (this.owed[app] ?? 0) + (rate * this.props.step) / 1000;
 				for (; this.owed[app] >= 1; this.owed[app]--) this.serve(app, edge, now);
 			}
 		}
@@ -97,10 +91,11 @@ export class Serving {
 
 	/** Whether a request sent to an instance would be answered. */
 	private answers = (name: string, node: MachineId, edge: MachineId) => {
-		if (!this.w.isUp(node) || !this.w.reachable(edge, node)) return false;
-		const c = this.w.containers(node)?.running.get(name);
+		if (!this.props.cluster.isUp(node) || !this.props.cluster.network.reachable(edge, node))
+			return false;
+		const c = this.props.city.containersOn(node)?.running.get(name);
 		if (!c || c.phase !== 'Running' || !c.ready || c.hungAt !== undefined) return false;
-		if (this.w.random() < this.w.loss() ** 2) return false;
+		if (this.props.random() < this.props.cluster.network.loss ** 2) return false;
 		const carried = this.carried.get(name) ?? 0;
 		if (carried >= SERVING.capacity) return false;
 		this.carried.set(name, carried + 1);
@@ -136,7 +131,7 @@ export class Serving {
 		this.traffic = this.traffic.filter((r) => r.at > now - SERVING.window);
 		const since = this.traffic.filter((r) => r.at > now - SERVING.sample);
 		const rate = 1000 / SERVING.sample;
-		const fleet = this.w.fleet();
+		const fleet = this.props.city.fleet;
 		this.history.push({
 			at: now,
 			ok: since.filter((r) => r.ok).length * rate,

@@ -19,31 +19,38 @@ const setup = (cwd = HUB_ID) => {
 	const host = {
 		alias: 'hollow_moth.3f',
 		verify: vi.fn(() => Promise.resolve()),
-		theme: () => theme,
+		get theme() {
+			return theme;
+		},
 		setTheme: vi.fn((next: typeof theme) => void (theme = next)),
-		vitals: () => ({ integrity: 65.6, maxIntegrity: 100, ghost }),
+		get vitals() {
+			return { integrity: 65.6, maxIntegrity: 100, ghost };
+		},
 		setGhost: vi.fn((next: boolean) => void (ghost = next)),
 		intro: vi.fn(),
 		resume: vi.fn(),
-		sound: () => audio,
+		get sound() {
+			return audio;
+		},
 		setSound: vi.fn((changes: Partial<typeof audio>) => void Object.assign(audio, changes)),
 		show: vi.fn(),
 		ping: vi.fn(),
-		drones: () => drones,
-		killDrone: vi.fn((i: number) => {
-			if (drones[i]) return false;
-			drones[i] = 25;
-			return true;
-		}),
-		services: () => [0, 0, 0, 0, 0],
-		killService: vi.fn(() => true),
+		drones: {
+			status: () => drones,
+			kill: vi.fn((i: number) => {
+				if (drones[i]) return false;
+				drones[i] = 25;
+				return true;
+			})
+		},
+		services: { status: () => [0, 0, 0, 0, 0], kill: vi.fn(() => true) },
 		serviceNames: SERVICES,
 		restartSeconds: { drone: 25, service: 20 },
 		defaultVolume: 0.7,
-		watching: () => 'dormant',
+		watching: 'dormant',
 		provoke: vi.fn(),
 		open: vi.fn(),
-		history: () => ['ls', 'cd experience'],
+		history: ['ls', 'cd experience'],
 		confirm: (question: string, yes: () => void) => confirm.ask(terminal, question, yes)
 	};
 	const confirm = new Confirm();
@@ -125,11 +132,11 @@ describe('shell commands', () => {
 		await shell.exec('settings theme catpuccin');
 		await shell.exec('settings volume 20');
 		await shell.exec('settings sound off');
-		expect(host.theme().id).toBe('catppuccin');
-		expect(host.sound()).toEqual({ muted: true, volume: 0.2 });
+		expect(host.theme.id).toBe('catppuccin');
+		expect(host.sound).toEqual({ muted: true, volume: 0.2 });
 		await shell.exec('settings reset');
-		expect(host.theme().id).toBe('nexus');
-		expect(host.sound()).toEqual({ muted: false, volume: 0.7 });
+		expect(host.theme.id).toBe('nexus');
+		expect(host.sound).toEqual({ muted: false, volume: 0.7 });
 	});
 
 	it.each([
@@ -248,7 +255,7 @@ describe('shell commands', () => {
 		const { shell, host, terminal } = setup();
 		await shell.exec('theme dracula');
 		await shell.exec('theme beige');
-		expect(host.theme().id).toBe('dracula');
+		expect(host.theme.id).toBe('dracula');
 		expect(host.setTheme).toHaveBeenCalledTimes(1);
 		expect(terminal.error).toHaveBeenCalledWith("theme: unknown theme: beige (try 'theme')");
 	});

@@ -17,6 +17,8 @@ export default defineConfig(
 	prettier,
 	svelte.configs.prettier,
 	{
+		// a disable comment that hides nothing is an error (`architecture.test.ts` forbids them all)
+		linterOptions: { reportUnusedDisableDirectives: 'error' },
 		languageOptions: { globals: { ...globals.browser, ...globals.node } },
 		rules: {
 			// typescript-eslint strongly recommend that you do not use the no-undef lint rule on TypeScript projects.

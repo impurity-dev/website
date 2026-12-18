@@ -392,7 +392,7 @@ export class Story {
 	private quickOpen: number | undefined;
 	private readonly quickDone = new Set<number>();
 	/** Whether the chase's legs run against a clock (not under reduced motion). */
-	private clocked = true;
+	private isClocked = true;
 	/** How fast the world runs now (`PACE`): slowed while you choose a way, and up the falling train. */
 	private rate = 1;
 	private catches = 0;
@@ -595,7 +595,7 @@ export class Story {
 	/** Under reduced motion, nothing in the opening runs against a clock (QUORUM's vote). */
 	motion = (reduced: boolean) => {
 		this.arcade.clocked = !reduced;
-		this.clocked = !reduced;
+		this.isClocked = !reduced;
 	};
 
 	/** Tab after `cd ` in the chase: the ways you may run. Nothing: the shell completes it. */
@@ -1013,7 +1013,7 @@ export class Story {
 		if (waits && !this.state.choices && !this.struck) this.offer(beat);
 		// a leg with fights offers its ways once they are done with
 		if (!waits && !this.state.choices && !this.struck && !engaged) this.offer(beat);
-		if (!this.clocked || this.elapsed < waits + LEG_SECONDS) return;
+		if (!this.isClocked || this.elapsed < waits + LEG_SECONDS) return;
 		// they catch you: signal lost; a moment later you are thrown on
 		if (!this.struck) this.strike();
 		if (this.elapsed >= waits + LEG_SECONDS + STRUCK_SECONDS) this.run(beat, beat.ways![0]);
@@ -1075,7 +1075,7 @@ export class Story {
 		const left = quick.at + quick.seconds - this.elapsed;
 		if (left > 0)
 			return this.set({ quick: { word: quick.word, left, seconds: quick.seconds } });
-		this.resolve(i, this.clocked ? 'hit' : 'dodge');
+		this.resolve(i, this.isClocked ? 'hit' : 'dodge');
 	};
 
 	/** A quick-time event over: twisted clear, or hit (signal lost, unless the snow globe takes it). */
@@ -1136,7 +1136,7 @@ export class Story {
 		const quickness = quicknessOf(leg < 0 ? 0 : leg / (LEGS.length - 1));
 		const fight = new Fight({
 			spec,
-			world: { pick: this.fighter, clocked: () => this.clocked },
+			world: this,
 			quickness
 		});
 		fight.machine.onChange(({ from, to }) => this.fought(fight, from, to));
@@ -1147,7 +1147,12 @@ export class Story {
 	 * The one to come for you: the first of those behind you (in view as the head comes round),
 	 * any of them else; never one already coming for you (an ambush is several).
 	 */
-	private fighter = () => {
+	/** Whether anything runs against a clock (not under reduced motion): the fights ask. */
+	get clocked() {
+		return this.isClocked;
+	}
+
+	pick = () => {
 		const taken = new Set(this.fights.filter((f) => f.live).map((f) => f.fighter?.slot));
 		const running = this.husks
 			.list()
@@ -1269,13 +1274,13 @@ export class Story {
 		this.set({ choices: ways.map((way) => `cd ${way}`) });
 		this.pace(PACE.choosing);
 		// the first choices: a look over your shoulder at what is coming
-		if (this.clocked && LOOKS_BACK.includes(beat.id))
+		if (this.isClocked && LOOKS_BACK.includes(beat.id))
 			this.emit({ type: 'acted', deed: { verb: 'glance', thing: 'pack' } });
 	};
 
 	/** The world runs at `rate` now (never slowed under reduced motion). */
 	private pace = (rate: number) => {
-		const now = this.clocked ? rate : 1;
+		const now = this.isClocked ? rate : 1;
 		if (now === this.rate) return;
 		this.rate = now;
 		this.emit({ type: 'paced', rate: now });

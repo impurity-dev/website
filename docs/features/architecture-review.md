@@ -107,6 +107,21 @@ table) beside `wave-spec.ts`; `serve*` and `build*` already matched their meanin
 Left over: by a plain text search, 68 of 800 planted bugs in `scripts/mutations.mjs` no longer find their
 text or name a missing file (`app/screens/gpu.ts`, `visit/street/void.ts`); CI's run decides.
 
+## Constructor props (done 2026-12-17)
+
+Every class is built from nothing or one `<Class>Props`, held as `private readonly props`;
+`architecture.test.ts` (`constructors` block) fails any other constructor. Defaults come from
+`withDefaults(props, DEFAULTS)` (`core/props.ts`); `?` stays only where absent means something.
+
+- Environment comes in through a service passed in, never an imported reader: `Settings`
+  (`core/settings.ts`), `KeyValueStore` (`core/storage.ts`: `browserStorage`, `MemoryStore`), fonts
+  (`Arrival.fontsReady`, `NeonSigns.loadFace`). Tests hand in a fake.
+- A callback that only reads a value is replaced by that value's owner (`watcher`, `scans`, `network`,
+  `cluster`, `world`, the shell host's getters, `app/outage-desk.ts`). Functions stay for events,
+  commands and sources (`onLap`, `show`, `setOff`, `random`, `createContext`, `zones`).
+- A class with a static `create` has a public constructor taking the loaded parts, so a test builds one
+  without the load.
+
 ## Why not an ECS
 
 Asked 2026-12-17, answered no. The actors are few and different (realms, the Watcher, arms,

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { fade } from 'svelte/transition';
 	import Portrait from './Portrait.svelte';
+	import { Sleeper } from './sleeper';
 	import { createScanPhases, type ScanPhase } from './phases';
 	import { completeScan, type ScanRequest } from './verify';
 	import { SWEEP_SECONDS, type ScanSound } from './sounds';
@@ -49,18 +50,8 @@
 
 	$effect(() => {
 		const { alias, known } = request;
-		let cancelled = false;
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping, never rendered
-		const timers = new Set<number>();
-		// Never settles once cancelled, which parks the sequence for garbage collection.
-		const sleep = (ms: number) =>
-			new Promise<void>((resolve) => {
-				const id = window.setTimeout(() => {
-					timers.delete(id);
-					if (!cancelled) resolve();
-				}, ms);
-				timers.add(id);
-			});
+		const sleeper = new Sleeper();
+		const sleep = sleeper.sleep;
 
 		// Take focus so keystrokes can't reach whatever is underneath.
 		const previous = document.activeElement as HTMLElement | null;
@@ -135,8 +126,7 @@
 		run();
 
 		return () => {
-			cancelled = true;
-			for (const id of timers) clearTimeout(id);
+			sleeper.dispose();
 		};
 	});
 

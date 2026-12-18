@@ -169,7 +169,7 @@ export class City {
 				new Agent({
 					self: m.id,
 					env,
-					slow: () => world.network.status.get(m.id)?.slow === true
+					network: world.network
 				})
 			);
 		for (const m of MACHINES) {
@@ -178,17 +178,11 @@ export class City {
 			actor?.boot?.(world.contextOf(m.id));
 		}
 		this.serving = new Serving({
-			w: {
-				step: STEP,
-				random: world.random,
-				fleet: () => this.controlView()?.orchestrator.fleet,
-				containers: (id) => world.agent<Agent>(id)?.containers,
-				isUp: world.isUp,
-				edge: () => idsOf('ingress').find((id) => world.isUp(id)),
-				reachable: world.network.reachable,
-				loss: () => world.network.loss,
-				load: env.load
-			}
+			step: STEP,
+			random: world.random,
+			cluster: world,
+			city: this,
+			load: env.load
 		});
 		world.network.observe = this.telemetry.note;
 		world.after = this.step;

@@ -418,3 +418,19 @@ describe('constructors', () => {
 		expect(strays()).toEqual([]);
 	});
 });
+
+describe('lint', () => {
+	// owner, 2026-12-17: fix what a rule finds; a comment that switches it off hides it
+	it('has no comment that switches a check off', () => {
+		const OFF = new RegExp(
+			['eslint-(?:disable|enable)', '@ts-(?:ignore|expect-error|nocheck)'].join('|')
+		);
+		const files = walk(SRC)
+			.map((path) => relative(SRC, path))
+			.filter(
+				(file) => /\.(ts|svelte|js)$/.test(file) && !file.endsWith('architecture.test.ts')
+			)
+			.filter((file) => OFF.test(readFileSync(join(SRC, file), 'utf8')));
+		expect(files).toEqual([]);
+	});
+});

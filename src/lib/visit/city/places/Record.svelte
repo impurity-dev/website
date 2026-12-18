@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { external } from '#lib/kit/link';
 	import { linkParts } from '#lib/kit/shell';
 	import { lookup } from '#lib/content/fs';
 
@@ -27,17 +28,13 @@
 		</header>
 		{#key path}
 			<div class="body">
-				<!-- eslint-disable svelte/no-navigation-without-resolve -- only external https links -->
 				{#each file.lines as line, i (i)}
 					<p class:item={bullet.test(line)} style:--i={i}>
 						{#each linkParts(line.replace(bullet, '')) as part, k (k)}{#if part.href}<a
-									href={part.href}
-									target="_blank"
-									rel="noopener noreferrer">{part.text}</a
+									{...external(part.href)}>{part.text}</a
 								>{:else}{part.text}{/if}{/each}
 					</p>
 				{/each}
-				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			</div>
 		{/key}
 	</section>

@@ -95,6 +95,9 @@ export class Network<M> {
 	isUp = (id: MachineId) => this.status.get(id)?.up === true;
 
 	/** Whether `a` can reach `b` right now. */
+	/** A machine that is answering slowly. */
+	isSlow = (id: MachineId) => this.status.get(id)?.slow === true;
+
 	reachable = (a: MachineId, b: MachineId) => {
 		if (a === b) return true;
 		const [pa, pb] = [placeOf(a), placeOf(b)];

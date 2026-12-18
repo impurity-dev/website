@@ -26,8 +26,12 @@ const setup = () => {
 	let inHub = true;
 	const rig: Pose = { position: [-600, 30, 0], target: [-500, 30, 0] };
 	const walker = new Walker({
-		inHub: () => inHub,
-		rig: () => rig,
+		world: {
+			get inHub() {
+				return inHub;
+			},
+			rig: () => rig
+		},
 		step,
 		home,
 		settings: new Settings({ matches: () => false }),

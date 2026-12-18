@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { external } from '#lib/kit/link';
 	/**
 	 * The terminal as it looks and handles: the log, the prompt, history, completion and
 	 * folding away. It runs nothing itself, so the interactive world and the plain résumé
@@ -228,19 +229,15 @@
 		class="output min-h-0 space-y-1 overflow-y-auto px-3"
 		class:collapsed={!open}
 	>
-		<!-- eslint-disable svelte/no-navigation-without-resolve -- only external https links -->
 		{#each lines as line (line.id)}
 			<div class={line.type}>
 				{line.type === 'input'
 					? '$ '
 					: ''}{#each linkParts(line.text) as part, i (i)}{#if part.href}<a
-							href={part.href}
-							target="_blank"
-							rel="noopener noreferrer">{part.text}</a
+							{...external(part.href)}>{part.text}</a
 						>{:else}{part.text}{/if}{/each}
 			</div>
 		{/each}
-		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	</div>
 
 	<!-- the last answer, for a moment, without opening the whole log -->

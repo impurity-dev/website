@@ -17,27 +17,48 @@ import { Rolling } from './rolling';
 
 /** What the profiler reads from the GPU: Lite's, or a stand-in in a test. */
 export type GpuTiming = {
-	supported: () => boolean;
+	readonly supported: boolean;
 	enable: (on: boolean) => void;
 	/** The last measured frame's GPU time, in ms (0 before the first readback). */
-	frameMs: () => number;
-	tasks: () => readonly { name: string; durationMs: number }[];
-	drawCalls: () => number;
+	readonly frameMs: number;
+	readonly tasks: readonly { name: string; durationMs: number }[];
+	readonly drawCalls: number;
 	/** The canvas's backing size, in pixels. */
-	pixels: () => [number, number];
+	readonly pixels: [number, number];
 };
 
-export const liteTiming = (engine: EngineContext): GpuTiming => ({
-	supported: () => isGpuTimingSupported(engine),
-	enable: (on) => {
-		setGpuTimingEnabled(engine, on);
-		void setRenderTaskGpuTimingEnabled(engine, on);
-	},
-	frameMs: () => engine.gpuFrameTimeMs,
-	tasks: () => getRenderTaskGpuTimings(engine).tasks,
-	drawCalls: () => engine.drawCallCount,
-	pixels: () => [engine.surfaces[0].canvas.width, engine.surfaces[0].canvas.height]
-});
+export type LiteTimingProps = { engine: EngineContext };
+
+/** The GPU timing Lite measures, read live from its engine. */
+export class LiteTiming implements GpuTiming {
+	constructor(private readonly props: LiteTimingProps) {}
+
+	get supported() {
+		return isGpuTimingSupported(this.props.engine);
+	}
+
+	enable = (on: boolean) => {
+		setGpuTimingEnabled(this.props.engine, on);
+		void setRenderTaskGpuTimingEnabled(this.props.engine, on);
+	};
+
+	get frameMs() {
+		return this.props.engine.gpuFrameTimeMs;
+	}
+
+	get tasks() {
+		return getRenderTaskGpuTimings(this.props.engine).tasks;
+	}
+
+	get drawCalls() {
+		return this.props.engine.drawCallCount;
+	}
+
+	get pixels(): [number, number] {
+		const { canvas } = this.props.engine.surfaces[0];
+		return [canvas.width, canvas.height];
+	}
+}
 
 /** A knob that draws at one pixel to the page's (off), whatever the display's scale, or at the display's. */
 export const pixelCap = (surface: SurfaceContext) => (off: boolean) => {
@@ -146,9 +167,9 @@ export class FramePerf {
 	tick = (wall: number) => {
 		if (!this.on) return;
 		this.frames.push(wall * 1_000);
-		this.gpu.push(this.props.timing.frameMs());
-		this.drawCalls = this.props.timing.drawCalls();
-		for (const { name, durationMs } of this.props.timing.tasks())
+		this.gpu.push(this.props.timing.frameMs);
+		this.drawCalls = this.props.timing.drawCalls;
+		for (const { name, durationMs } of this.props.timing.tasks)
 			this.of(this.tasks, name).push(durationMs);
 		for (const [name, ms] of this.spent) this.of(this.sections, name).push(ms);
 		this.spent.clear();
@@ -162,7 +183,7 @@ export class FramePerf {
 
 	report = (): PerfReport => ({
 		on: this.on,
-		supported: this.props.timing.supported(),
+		supported: this.props.timing.supported,
 		fps: this.frames.mean ? 1_000 / this.frames.mean : 0,
 		frame: reading(this.frames),
 		gpu: reading(this.gpu),
@@ -171,7 +192,7 @@ export class FramePerf {
 			.map(([name, r]) => ({ name, ms: r.mean }))
 			.sort((a, b) => b.ms - a.ms),
 		drawCalls: this.drawCalls,
-		pixels: this.props.timing.pixels(),
+		pixels: this.props.timing.pixels,
 		knobs: [...this.knobs].map(([name, { off }]) => ({ name, off }))
 	});
 

@@ -149,12 +149,17 @@ const alongTo = (stand: Stand): Along => {
 };
 const HOME: Along = { ground: 'shore', goal: 'harbour', eyes: EYES };
 
-/** What the Walker needs of the world around it. */
-export type WalkerProps = {
+/** What the walker reads of the world around it, live. */
+export type WalkerWorld = {
 	/** Whether the hub's world is the one shown (the feet only walk there). */
-	inHub: () => boolean;
+	readonly inHub: boolean;
 	/** The realm's own view, to walk home into. */
 	rig: () => Pose;
+};
+
+/** What the Walker needs of the world around it. */
+export type WalkerProps = {
+	world: WalkerWorld;
 	/** A foot came down. */
 	step: () => void;
 	/** Home again: the realm's own view and the viewer's control take over. */
@@ -275,7 +280,7 @@ export class Walker {
 						},
 						// ducking while it looks
 						glide: ({ delta, ducked }) => {
-							if (!this.props.inHub()) return;
+							if (!this.props.world.inHub) return;
 							// on the train coming in: the eyes go where it carries them, and the feet are
 							// at its door on the way, for when you step off
 							if (this.station === 'carriage') {
@@ -378,7 +383,7 @@ export class Walker {
 						},
 						// on along the way into the harbour, where the city's own view takes over
 						glide: ({ delta }) => {
-							if (!this.props.inHub()) return;
+							if (!this.props.world.inHub) return;
 							if (!this.glide || !this.ground) return 'home';
 							// only the causeway leads home: the street is shut in
 							if (this.ground !== 'shore') return 'home';
@@ -392,7 +397,7 @@ export class Walker {
 									(this.props.settings.reducedMotion ? 4 : 1);
 							}
 							const arrived = this.walkTo(undefined, HOME, delta, () =>
-								this.props.rig()
+								this.props.world.rig()
 							);
 							if (arrived) return 'home';
 						}

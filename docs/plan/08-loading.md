@@ -2,7 +2,6 @@
 status: todo
 priority: 8
 summary: One top-level loading state that loads the app's assets at the start; a `Loadable` interface for what a component must still wait on; a rescan for other shared interfaces.
-needs: [constructor-props]
 feature: features/app.md
 ---
 

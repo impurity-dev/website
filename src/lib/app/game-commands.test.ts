@@ -26,7 +26,9 @@ const setup = (location = 'hub') => {
 	const host = {
 		...parts,
 		commands: experience.messages.commands,
-		location: () => location
+		get location() {
+			return location;
+		}
 	};
 	host.collection.reset();
 	const shell = new TerminalManager({ terminal, commands: createGameCommands(terminal, host) });

@@ -18,14 +18,14 @@ export type ShellHost = SystemHost & {
 	alias: string;
 	/** Runs the identity scan; resolves once it has finished. */
 	verify: () => Promise<unknown>;
-	theme: () => TerminalTheme;
+	readonly theme: TerminalTheme;
 	setTheme: (theme: TerminalTheme) => void;
 	/** Signal integrity and whether ghost mode is on. */
-	vitals: () => { integrity: number; maxIntegrity: number; ghost: boolean };
+	readonly vitals: { integrity: number; maxIntegrity: number; ghost: boolean };
 	setGhost: (ghost: boolean) => void;
 	/** Play the arrival cinematic again. */
 	intro: () => void;
-	sound: () => { muted: boolean; volume: number };
+	readonly sound: { muted: boolean; volume: number };
 	setSound: (changes: { muted?: boolean; volume?: number }) => void;
 	/** What `settings reset` puts the volume back to. */
 	defaultVolume: number;
@@ -106,7 +106,7 @@ export const createCommands = (
 					return;
 				}
 				for (const { id, name } of THEMES) {
-					const active = id === host.theme().id ? ' <' : '';
+					const active = id === host.theme.id ? ' <' : '';
 					terminal.print(`${id.padEnd(21)} ${name}${active}`);
 				}
 				terminal.print('usage: theme <name>');
@@ -116,7 +116,7 @@ export const createCommands = (
 			desc: 'signal integrity',
 			parse: ok,
 			run: () => {
-				const { integrity, maxIntegrity, ghost } = host.vitals();
+				const { integrity, maxIntegrity, ghost } = host.vitals;
 				terminal.print(`signal integrity ... ${Math.round(integrity)}/${maxIntegrity}`);
 				terminal.print(`ghost mode ......... ${ghost ? 'on' : 'off'}`);
 			}
@@ -125,7 +125,7 @@ export const createCommands = (
 			desc: 'hide for good: toggles challenges and damage',
 			parse: ok,
 			run: () => {
-				const ghost = !host.vitals().ghost;
+				const ghost = !host.vitals.ghost;
 				host.setGhost(ghost);
 				terminal.print(
 					ghost
@@ -157,7 +157,7 @@ export const createCommands = (
 			run: ([arg]) => {
 				if (arg === 'on' || arg === 'off') host.setSound({ muted: arg === 'off' });
 				else if (arg) host.setSound({ muted: false, volume: Number(arg) / 100 });
-				const { muted, volume } = host.sound();
+				const { muted, volume } = host.sound;
 				terminal.print(
 					`audio ${muted ? 'off' : 'on'} .... volume ${Math.round(volume * 100)}`
 				);
@@ -173,15 +173,15 @@ export const createCommands = (
 				return ok(args);
 			},
 			run: ([arg]) => {
-				const now = Math.round(host.sound().volume * 100);
+				const now = Math.round(host.sound.volume * 100);
 				if (arg) {
 					const next = arg === 'up' ? now + 10 : arg === 'down' ? now - 10 : Number(arg);
 					host.setSound({ muted: false, volume: Math.min(100, Math.max(0, next)) / 100 });
 				}
-				const level = Math.round(host.sound().volume * 100);
+				const level = Math.round(host.sound.volume * 100);
 				const bars = Math.round(level / 5);
 				terminal.print(
-					`volume [${'#'.repeat(bars)}${'-'.repeat(20 - bars)}] ${level}${host.sound().muted ? ' (sound off)' : ''}`
+					`volume [${'#'.repeat(bars)}${'-'.repeat(20 - bars)}] ${level}${host.sound.muted ? ' (sound off)' : ''}`
 				);
 			}
 		},
@@ -214,12 +214,12 @@ export const createCommands = (
 				} else if (key) {
 					commands[SETTING_COMMANDS[key]].run(rest);
 				} else {
-					const { muted, volume } = host.sound();
+					const { muted, volume } = host.sound;
 					[
-						`theme ... ${host.theme().id}  (${host.theme().name})`,
+						`theme ... ${host.theme.id}  (${host.theme.name})`,
 						`sound ... ${muted ? 'off' : 'on'}`,
 						`volume .. ${Math.round(volume * 100)}`,
-						`ghost ... ${host.vitals().ghost ? 'on' : 'off'}`,
+						`ghost ... ${host.vitals.ghost ? 'on' : 'off'}`,
 						'',
 						'settings theme <name>     colours of the terminal',
 						'settings themes           list every theme',

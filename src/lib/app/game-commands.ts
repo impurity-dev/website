@@ -15,7 +15,7 @@ export type GameHost = {
 	/** For asking the director to start and stop stages, and the features to act. */
 	commands: CommandBus<Commands, Replies>;
 	/** The location the shell is in. */
-	location: () => string;
+	readonly location: string;
 };
 
 const ok = (args: string[]) => ({ ok: true as const, args });
@@ -38,7 +38,7 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 	};
 	/** The reward of the place, handed over without its errand. */
 	const skipReward = () => {
-		const reward = commands.ask('rewards.skip', { realm: host.location() })?.reward;
+		const reward = commands.ask('rewards.skip', { realm: host.location })?.reward;
 		if (reward) recovered(reward);
 		else terminal.error('skip: there is nothing to skip here.');
 	};
@@ -179,7 +179,7 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 			desc: 'take what this district holds for the last fight',
 			parse: upTo('take', 0, 'take'),
 			run: () => {
-				const taking = commands.ask('rewards.take', { realm: host.location() });
+				const taking = commands.ask('rewards.take', { realm: host.location });
 				if (taking?.todo) {
 					terminal.error(
 						`take: not yet. ${taking.todo}. ('skip reward' takes it anyway)`
@@ -188,7 +188,7 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 				}
 				const reward = taking?.reward;
 				if (!reward) {
-					const known = rewardFor(host.location());
+					const known = rewardFor(host.location);
 					terminal.error(
 						known
 							? `take: you already have ${known.name}`
@@ -282,7 +282,7 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 					? ok(args)
 					: { ok: false, error: 'usage: step forward|back|left|right' },
 			run: ([way]) => {
-				if (host.location() === HUB_ID)
+				if (host.location === HUB_ID)
 					return terminal.error('step: out here you go by name: go <place>');
 				commands.dispatch('world.step', { way: way as (typeof STEPS)[number] });
 				terminal.print(`you step ${way}.`);
@@ -468,8 +468,7 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 						? `entering the blackout without ${missing} of ${REWARDS.length} rewards. ('blackout exit' leaves)`
 						: "entering the blackout fully equipped. ('blackout exit' leaves)"
 				);
-				if (host.location() !== HUB_ID)
-					terminal.print('your place is kept while you fight.');
+				if (host.location !== HUB_ID) terminal.print('your place is kept while you fight.');
 			}
 		}
 	};

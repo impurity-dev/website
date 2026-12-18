@@ -32,7 +32,6 @@
 			power: 'on',
 			volume: 0.6,
 			muted: false,
-			resume: '/resume',
 			onvolume: () => {},
 			onlook: () => {},
 			onaway: () => {}

@@ -63,11 +63,10 @@
 
 	// the address follows the machine: `/` on the chooser, `/hack?state=<state>` while hacking
 	$effect(() => {
-		const { path, search } = hackAddress(app, $experience.stage);
+		const { path, search, route } = hackAddress(app, $experience.stage);
 		if (window.location.pathname === path && window.location.search === search) return;
 		try {
-			// eslint-disable-next-line svelte/no-navigation-without-resolve
-			replaceState(resolve(path) + search, {});
+			replaceState(resolve(route), {});
 		} catch {
 			// the router is not up yet; the next change of state sets it
 		}
@@ -140,8 +139,13 @@
 	const leaveStage = () => commands.dispatch('stage.leave', {});
 
 	// the admin map: its code is only fetched where it is offered
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	let admin = $state<{ Map: any; here: any } | undefined>();
+	let admin = $state.raw<
+		| {
+				Map: typeof import('#lib/app/admin/AdminMap.svelte').default;
+				here: typeof import('#lib/app/admin/destinations').here;
+		  }
+		| undefined
+	>();
 	let mapping = $state(false);
 	/** The 3D world's own machines, once it is built. */
 	let worldMachines = $state.raw<Mount[]>([]);
@@ -184,8 +188,7 @@
 		});
 
 	let mounted = $state(false);
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	let Viewport = $state<any>(null);
+	let Viewport = $state.raw<typeof import('#lib/app/world/Viewport.svelte').default | null>(null);
 	$effect(() => {
 		// the 3D code is only fetched once someone has asked for it
 		if (!inside) return;
@@ -275,7 +278,6 @@
 					power={deckPower}
 					volume={$soundSettings.volume}
 					muted={$soundSettings.muted}
-					resume={resolve('/resume')}
 					onvolume={setVolume}
 					onmap={ADMIN ? openAdmin : undefined}
 					onlook={(page) => commands.dispatch('wrist.look', { page })}
@@ -361,7 +363,6 @@
 	<Menu
 		volume={$soundSettings.volume}
 		muted={$soundSettings.muted}
-		resume={resolve('/resume')}
 		busy={spec?.crowded || !!$watcher.encounter}
 		onmap={ADMIN ? openAdmin : undefined}
 		onvolume={setVolume}

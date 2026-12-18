@@ -140,7 +140,7 @@ describe('EntryController (world)', () => {
 			events: bus,
 			onCover,
 			onIntro,
-			watch: () => snapshot
+			watcher: { snapshot: () => snapshot }
 		});
 		await controller.onEnter();
 	});
@@ -155,7 +155,7 @@ describe('EntryController (world)', () => {
 			events: new EventBus<Events>(),
 			onCover: vi.fn<CoverListener>(),
 			onIntro: vi.fn<IntroListener>(),
-			watch: () => undefined
+			watcher: { snapshot: () => undefined }
 		});
 		await warm.onEnter();
 		await warm.onExit();

@@ -69,14 +69,17 @@ const WORDS: Readonly<Record<FightKind, (pid: number) => string>> = {
 	slide: (pid) => `sudo kill ${pid}`
 };
 
+/** What a fight asks of the world it is fought in. */
+export type FightWorld = {
+	/** The one to come for you now, if any of them can. */
+	pick: () => Fighter | undefined;
+	/** Whether anything runs against a clock (not under reduced motion). */
+	readonly clocked: boolean;
+};
+
 export type FightProps = {
 	spec: FightSpec;
-	world: {
-		/** The one to come for you now, if any of them can. */
-		pick: () => Fighter | undefined;
-		/** Whether anything runs against a clock (not under reduced motion). */
-		clocked: () => boolean;
-	};
+	world: FightWorld;
 	/** The share of its usual time each part takes (quicker later in the chase). */
 	quickness?: number;
 };
@@ -90,12 +93,7 @@ export class Fight {
 	fighter: Fighter | undefined;
 
 	readonly spec: FightSpec;
-	private readonly world: {
-		/** The one to come for you now, if any of them can. */
-		pick: () => Fighter | undefined;
-		/** Whether anything runs against a clock (not under reduced motion). */
-		clocked: () => boolean;
-	};
+	private readonly world: FightWorld;
 	private readonly quickness: number;
 
 	constructor(props: FightProps) {
@@ -116,7 +114,7 @@ export class Fight {
 						tick: ({ wall }) => {
 							this.clock += wall;
 							if (this.clock < spec.at) return;
-							if (!this.world.clocked()) return 'evaded';
+							if (!this.world.clocked) return 'evaded';
 							this.fighter = this.world.pick();
 							return this.fighter ? 'coming' : undefined;
 						},

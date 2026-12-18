@@ -54,6 +54,8 @@ export type WaveSpec<S> = {
 	relates: RewardId;
 };
 
-export const defineWave = <S>(spec: WaveSpec<S>) => spec;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type AnyWave = WaveSpec<any>;
+/** A wave with its state forgotten: the game keeps the state and hands it back to the same wave. */
+export type AnyWave = WaveSpec<unknown>;
+
+/** Writes a wave over its own state type; what comes back is the wave with that type erased. */
+export const defineWave = <S>(spec: WaveSpec<S>): AnyWave => spec as WaveSpec<unknown>;

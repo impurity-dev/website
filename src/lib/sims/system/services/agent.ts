@@ -7,6 +7,7 @@
  */
 import { idsOf } from '#lib/sims/system/directory';
 import type { Env } from '#lib/sims/system/env';
+import type { Network } from '#lib/sims/system/network';
 import type { Message } from '#lib/sims/system/messages';
 import type { Actor, Context } from '#lib/sims/system/cluster';
 import { Containers } from './containers';
@@ -17,7 +18,8 @@ type Running = { epoch: number; doneAt: number; startedAt: number };
 export type AgentProps = {
 	self: string;
 	env?: Env;
-	slow?: () => boolean;
+	/** The network the machine is on: it says whether the machine is answering slowly. */
+	network?: Pick<Network<Message>, 'isSlow'>;
 };
 
 export class Agent implements Actor<Message> {
@@ -32,13 +34,13 @@ export class Agent implements Actor<Message> {
 
 	readonly self: string;
 	private readonly env: Env | undefined;
-	private readonly slow: () => boolean;
+	private readonly network: Pick<Network<Message>, 'isSlow'> | undefined;
 
 	constructor(props: AgentProps) {
-		const { self, env, slow = () => false } = props;
+		const { self, env, network } = props;
 		this.self = self;
 		this.env = env;
-		this.slow = slow;
+		this.network = network;
 	}
 
 	restart = () => {
@@ -54,7 +56,7 @@ export class Agent implements Actor<Message> {
 		const restarts = this.containers.tick(
 			ctx.now,
 			(app, version) => broken?.has(`${app}/${version}`) ?? false,
-			this.slow() ? 3 : 1
+			this.network?.isSlow(this.self) ? 3 : 1
 		);
 		if (this.env) this.env.metrics.restarts += restarts;
 		if (ctx.now - this.beatAt >= ORCH.beat) {

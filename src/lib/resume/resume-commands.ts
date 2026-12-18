@@ -14,8 +14,8 @@ import { ok } from '#lib/kit/shell';
 export type ResumeHost = {
 	show: (dir: string, file?: string) => void;
 	ping: (paths: string[]) => void;
-	history: () => readonly string[];
-	theme: () => TerminalTheme;
+	readonly history: readonly string[];
+	readonly theme: TerminalTheme;
 	setTheme: (theme: TerminalTheme) => void;
 	reveal: () => void;
 	/** Show the terminal's log, or fold it away. */
@@ -47,6 +47,9 @@ const SHARED = [
 	'history'
 ] as const;
 
+/** The page has no drones or services of its own to take down. */
+const NO_OUTAGES = { status: () => [], kill: () => false };
+
 export const createResumeCommands = (
 	terminal: Terminal,
 	state: NavigationState,
@@ -65,17 +68,17 @@ export const createResumeCommands = (
 	const files = createFsCommands(terminal, () => {}, state, {
 		show: host.show,
 		ping: host.ping,
-		history: host.history,
+		get history() {
+			return host.history;
+		},
 		log: host.log,
 		open: (href) => void window.open(href, '_blank', 'noopener,noreferrer'),
 		// the world's processes; here `ps` and `kill` act on the simulations instead
-		drones: () => [],
-		killDrone: () => false,
-		services: () => [],
-		killService: () => false,
+		drones: NO_OUTAGES,
+		services: NO_OUTAGES,
 		serviceNames: [],
 		restartSeconds: { drone: 0, service: 0 },
-		watching: () => '',
+		watching: '',
 		provoke: () => {},
 		leave: { hack: leaveForGame }
 	});

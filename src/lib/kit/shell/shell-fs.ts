@@ -23,6 +23,14 @@ import type { NavigationState } from './commands';
 import { denied, GRANT, NOT_GRANTED, notInSudoers, elevate, type Learnable } from './sudo';
 import { fail, flags, ok } from './result';
 
+/** A numbered set of things that can be taken down for a while (`Outages` is one). */
+export type Takedowns = {
+	/** Seconds each has left down (0 = up). */
+	status: () => readonly number[];
+	/** Take number `i` down; false if there is none or it already is. */
+	kill: (i: number) => boolean;
+};
+
 /** What the shell can see of, and do to, the running system and the world around it. */
 export type SystemHost = {
 	/** Take the view to a directory in the current place, opening a file if one is read. */
@@ -32,30 +40,27 @@ export type SystemHost = {
 	/** Files of the place the visitor is in have been read. */
 	read?: (paths: string[]) => void;
 	/** Processes of the world's own that are running now: what `ps` lists first. */
-	processes?: () => readonly { pid: number; name: string; state: string }[];
-	/** Seconds each drone has left on the ground (0 = flying). */
-	drones: () => readonly number[];
-	/** Take drone `i` down; false if it already is. */
-	killDrone: (i: number) => boolean;
-	/** Seconds each service has left down (0 = serving), in destination order. */
-	services: () => readonly number[];
-	killService: (i: number) => boolean;
+	readonly processes?: readonly { pid: number; name: string; state: string }[];
+	/** The Watcher's drones: seconds each has left on the ground (0 = flying), and take one down. */
+	drones: Takedowns;
+	/** The services, in destination order: seconds each has left down (0 = serving), and take one down. */
+	services: Takedowns;
 	/** What the services are called, in the same order. */
 	serviceNames: readonly string[];
 	/** Seconds until a stopped drone or service is back. */
 	restartSeconds: { drone: number; service: number };
 	/** What the Watcher is doing, in a word. */
-	watching: () => string;
+	readonly watching: string;
 	/** Something loud happened: the Watcher may come to look. */
 	provoke: () => void;
 	/** Whether sudo has been granted yet (FOUR NINES' counter, in the opening). None: it always has. */
-	sudoer?: () => boolean;
+	readonly sudoer?: boolean;
 	/** Whether a command the street's stall or bar teaches is known yet. None: all are. */
 	knows?: (name: Learnable) => boolean;
 	open: (href: string) => void;
 	/** Show the terminal's log, or fold it away; the prompt always stays. */
 	log?: (shown: boolean) => void;
-	history: () => readonly string[];
+	readonly history: readonly string[];
 	/**
 	 * Ways out of this terminal into the other version, by `cd ~/resume` (the plain page) and
 	 * `cd ~/hack` (the interactive one). Each asks first. A way that is missing is the version
@@ -321,19 +326,19 @@ export const createFsCommands = (
 	/** Whether the command now running was asked for with sudo. */
 	let asRoot = false;
 	/** Whether sudo may be used here and now. */
-	const sudoer = () => host.sudoer?.() ?? true;
+	const sudoer = () => host.sudoer ?? true;
 
 	/** Every process the shell can see: yours, the world's, the Watcher's drones, the city's services. */
 	const everything = () => [
-		{ pid: WATCHER_PID, name: 'watcher', state: host.watching(), parent: '?' },
-		...(host.processes?.() ?? []).map((p) => ({ ...p, parent: '?' })),
-		...host.drones().map((down, i) => ({
+		{ pid: WATCHER_PID, name: 'watcher', state: host.watching, parent: '?' },
+		...(host.processes ?? []).map((p) => ({ ...p, parent: '?' })),
+		...host.drones.status().map((down, i) => ({
 			pid: DRONE_PID + i,
 			name: `drone.${i}`,
 			state: down > 0 ? `down, restarts in ${Math.ceil(down)}s` : 'flying',
 			parent: 'watcher'
 		})),
-		...host.services().map((down, i) => ({
+		...host.services.status().map((down, i) => ({
 			pid: SERVICE_PID + i,
 			name: `svc.${host.serviceNames[i]}`,
 			state: down > 0 ? `down, restarts in ${Math.ceil(down)}s` : 'serving',
@@ -371,13 +376,17 @@ export const createFsCommands = (
 			host.provoke();
 			return;
 		}
-		const drones = host.drones().flatMap((_, i) => (`drone.${i}`.includes(pattern) ? [i] : []));
+		const drones = host.drones
+			.status()
+			.flatMap((_, i) => (`drone.${i}`.includes(pattern) ? [i] : []));
 		const services = host.serviceNames.flatMap((id, i) =>
 			`svc.${id}`.includes(pattern) ? [i] : []
 		);
 		const killed = [
-			...drones.filter((i) => host.killDrone(i)).map((i) => `drone.${i}`),
-			...services.filter((i) => host.killService(i)).map((i) => `svc.${host.serviceNames[i]}`)
+			...drones.filter((i) => host.drones.kill(i)).map((i) => `drone.${i}`),
+			...services
+				.filter((i) => host.services.kill(i))
+				.map((i) => `svc.${host.serviceNames[i]}`)
 		];
 		if (!killed.length) {
 			terminal.error(`${name}: ${pattern}: no process found`);
@@ -724,7 +733,7 @@ export const createFsCommands = (
 				);
 				if (service >= 0) {
 					const name = `svc.${host.serviceNames[service]}`;
-					if (!host.killService(service)) {
+					if (!host.services.kill(service)) {
 						terminal.error(`kill: ${name}: already down`);
 						return;
 					}
@@ -736,7 +745,7 @@ export const createFsCommands = (
 					host.provoke();
 					return;
 				}
-				const drones = host.drones();
+				const drones = host.drones.status();
 				const i = drones.findIndex(
 					(_, k) => target === `drone.${k}` || target === String(DRONE_PID + k)
 				);
@@ -744,7 +753,7 @@ export const createFsCommands = (
 					terminal.error(`kill: ${target}: no such process (see sudo ps aux)`);
 					return;
 				}
-				if (!host.killDrone(i)) {
+				if (!host.drones.kill(i)) {
 					terminal.error(`kill: drone.${i}: already down`);
 					return;
 				}
@@ -814,9 +823,9 @@ export const createFsCommands = (
 			desc: 'what you have typed',
 			parse: ok,
 			run: () =>
-				host
-					.history()
-					.forEach((line, i) => terminal.print(`${String(i + 1).padStart(4)}  ${line}`))
+				host.history.forEach((line, i) =>
+					terminal.print(`${String(i + 1).padStart(4)}  ${line}`)
+				)
 		}
 	};
 	return commands;

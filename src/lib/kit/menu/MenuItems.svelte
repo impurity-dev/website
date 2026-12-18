@@ -3,9 +3,10 @@
   Its colours are those of whatever holds it.
 -->
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import type { MenuProps } from './items';
 
-	let { volume, muted, resume, onvolume, onmap }: MenuProps = $props();
+	let { volume, muted, onvolume, onmap }: MenuProps = $props();
 	const level = $derived(muted ? 0 : Math.round(volume * 100));
 </script>
 
@@ -21,8 +22,7 @@
 		oninput={(event) => onvolume(event.currentTarget.valueAsNumber / 100)}
 	/>
 </label>
-<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved by the caller -->
-<a href={resume}>View plain résumé ↗</a>
+<a href={resolve('/resume')}>View plain résumé ↗</a>
 {#if onmap}
 	<button type="button" aria-haspopup="dialog" onclick={onmap}>State map</button>
 {/if}

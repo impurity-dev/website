@@ -8,7 +8,6 @@
 		args: {
 			volume: 0.6,
 			muted: false,
-			resume: '/resume',
 			onvolume: () => {},
 			onmap: undefined,
 			busy: false

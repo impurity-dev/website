@@ -293,6 +293,30 @@ const DEFAULTS = {
 	districts: [] as readonly District[]
 } satisfies Partial<CityRealmProps>;
 
+type TowerHostProps = { gaze: () => [number, number] };
+
+/** The tower's eye as the Watcher's host: placed on the tower, looking where the city says. */
+class TowerHost implements HostEye {
+	readonly placement: HostEye['placement'];
+	readonly drawn = true;
+
+	constructor(private readonly props: TowerHostProps) {
+		const eye = towerEye();
+		this.placement = {
+			centre: [eye.x, eye.y, eye.z],
+			size: eye.radius,
+			right: [0, 0, -1],
+			up: [0, 1, 0],
+			normal: [-1, 0, 0]
+		};
+	}
+
+	// the eye looks toward whichever ward is doing worst, and straight out when all is well
+	get screen(): [number, number] {
+		return this.props.gaze();
+	}
+}
+
 export class CityRealm
 	implements
 		RealmCore,
@@ -322,25 +346,7 @@ export class CityRealm
 	readonly theme = CITY_THEME;
 	readonly ceiling = 260;
 	/** The tower's eye is the Watcher's, drawn in front of the tower: the necropolis's, not the metropolis's. */
-	private readonly towerHost: HostEye = (() => {
-		// eslint-disable-next-line @typescript-eslint/no-this-alias
-		const self = this;
-		const eye = towerEye();
-		return {
-			placement: {
-				centre: [eye.x, eye.y, eye.z],
-				size: eye.radius,
-				right: [0, 0, -1],
-				up: [0, 1, 0],
-				normal: [-1, 0, 0]
-			},
-			// the eye looks toward whichever ward is doing worst, and straight out when all is well
-			get screen(): [number, number] {
-				return self.gaze();
-			},
-			drawn: true
-		};
-	})();
+	private readonly towerHost = new TowerHost({ gaze: () => this.gaze() });
 	get hostEye(): HostEye | undefined {
 		return this.standing.is('necropolis') ? this.towerHost : undefined;
 	}

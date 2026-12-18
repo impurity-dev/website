@@ -53,8 +53,12 @@
 	const commands = createResumeCommands(terminal, shellState, lab, {
 		show,
 		ping: highlight,
-		history: () => typed,
-		theme: () => theme,
+		get history() {
+			return typed;
+		},
+		get theme() {
+			return theme;
+		},
 		setTheme: (next) => {
 			theme = next;
 			saveTheme(next.id, window.localStorage);

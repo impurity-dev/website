@@ -22,14 +22,17 @@ const GLANCE_STRENGTH = 0.85;
 /** What the head has hold of: a thing, where it is, and how far round the head has come. */
 export type Hold = { what: string; at: Vec3Tuple; amount: number };
 
-/** What the Head needs of the world around it. */
-export type HeadProps = {
+/** What the head reads of the world around it, live. */
+export type HeadWorld = {
 	/** Where a named thing is, in the realm being looked about. */
 	locate: (what: string) => Vec3Tuple | undefined;
-	/** Something was typed about, or the feet set off: the eyes go back to the way ahead. */
-	faceAhead: () => void;
-	/** The viewer is turning the head themselves. */
-	dragging: () => boolean;
+	/** The camera the head turns: the eyes go back to the way ahead, unless the viewer drags it. */
+	readonly camera: { readonly dragging: boolean; faceAhead: () => void } | undefined;
+};
+
+/** What the Head needs of the world around it. */
+export type HeadProps = {
+	world: HeadWorld;
 	/** What the visitor asked of the page. */
 	settings: Settings;
 };
@@ -48,7 +51,7 @@ export class Head {
 
 	/** The line at the prompt is about something (or nothing now): turn to it, or let go. */
 	face = ({ what, strength }: { what: string | undefined; strength: number }) => {
-		if (what && what !== this.facing?.what) this.props.faceAhead();
+		if (what && what !== this.facing?.what) this.props.world.camera?.faceAhead();
 		this.facing = what ? { what, strength } : undefined;
 	};
 
@@ -73,13 +76,13 @@ export class Head {
 	pose = (rest: Pose, delta: number, stature: number): Pose => {
 		// setting off somewhere puts the eyes back on the way
 		const moved = this.stood && len3(sub3(rest.position, this.stood)) > SET_OFF;
-		if (moved && !this.props.dragging()) this.props.faceAhead();
+		if (moved && !this.props.world.camera?.dragging) this.props.world.camera?.faceAhead();
 		if (moved) this.gesturer.release();
 		if (this.glanced && (this.glanced.left -= delta) <= 0) this.glanced = undefined;
 		const wanted =
 			this.facing ?? (this.glanced && { what: this.glanced.what, strength: GLANCE_STRENGTH });
 		this.stood = [...rest.position];
-		const at = wanted && this.props.locate(wanted.what);
+		const at = wanted && this.props.world.locate(wanted.what);
 		const k = 1 - Math.exp(-delta / (this.props.settings.reducedMotion ? 0.05 : FACE_LAG));
 		if (wanted && at) {
 			const before = this.faced?.what === wanted.what ? this.faced.amount : 0;

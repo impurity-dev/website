@@ -9,7 +9,7 @@ const setup = (armed = true) => {
 		removeEventListener: (type: string) => listeners.delete(type),
 		getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 100 })
 	} as unknown as HTMLCanvasElement;
-	const handlers = { hover: vi.fn(), tap: vi.fn(), armed: () => armed };
+	const handlers = { hover: vi.fn(), tap: vi.fn(), world: { armed } };
 	const detach = watchPointer(canvas, handlers);
 	const fire = (type: string, x = 0, y = 0, pointerType = 'mouse') =>
 		listeners.get(type)?.({ clientX: x, clientY: y, pointerId: 1, button: 0, pointerType });

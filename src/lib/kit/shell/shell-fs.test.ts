@@ -12,29 +12,33 @@ const setup = (dir = '/home/tyler', hub?: SystemHost['hub'], denied?: SystemHost
 	const state = { cwd: realmOf(dir), dir };
 	const drones = [0, 0, 0, 0];
 	const down = [0, 0, 0, 0, 0];
-	const host: SystemHost = {
+	const host: { -readonly [K in keyof SystemHost]: SystemHost[K] } = {
 		show: vi.fn(),
 		ping: vi.fn(),
 		read: vi.fn(),
 		log: vi.fn(),
-		drones: () => drones,
-		killDrone: vi.fn((i: number) => {
-			if (drones[i]) return false;
-			drones[i] = DOWN_SECONDS;
-			return true;
-		}),
-		services: () => down,
-		killService: vi.fn((i: number) => {
-			if (down[i]) return false;
-			down[i] = 20;
-			return true;
-		}),
+		drones: {
+			status: () => drones,
+			kill: vi.fn((i: number) => {
+				if (drones[i]) return false;
+				drones[i] = DOWN_SECONDS;
+				return true;
+			})
+		},
+		services: {
+			status: () => down,
+			kill: vi.fn((i: number) => {
+				if (down[i]) return false;
+				down[i] = 20;
+				return true;
+			})
+		},
 		serviceNames: SERVICES,
 		restartSeconds: { drone: DOWN_SECONDS, service: RESTART_SECONDS },
-		watching: () => 'searching',
+		watching: 'searching',
 		provoke: vi.fn(),
 		open: vi.fn(),
-		history: () => ['ls', 'cd experience'],
+		history: ['ls', 'cd experience'],
 		hub,
 		denied
 	};
@@ -264,7 +268,7 @@ describe('processes', () => {
 		const said = await run('kill drone.1');
 		expect(errors()[0]).toBe('kill: (drone.1) - Operation not permitted');
 		expect(said.join(' ')).toContain('sudo kill drone.1');
-		expect(host.killDrone).not.toHaveBeenCalled();
+		expect(host.drones.kill).not.toHaveBeenCalled();
 	});
 
 	it.each(['sudo kill drone.1', 'sudo kill 102', 'sudo kill -9 102', 'sudo -E kill 102'])(
@@ -272,7 +276,7 @@ describe('processes', () => {
 		async (line) => {
 			const { run, host } = setup();
 			await run(line);
-			expect(host.killDrone).toHaveBeenCalledWith(1);
+			expect(host.drones.kill).toHaveBeenCalledWith(1);
 			expect(host.provoke).toHaveBeenCalled();
 			expect((await run('sudo ps aux')).join('\n')).toMatch(/drone\.1\s+down/);
 		}
@@ -283,7 +287,7 @@ describe('processes', () => {
 		async (line) => {
 			const { run, host } = setup();
 			expect((await run(line)).join('\n')).toContain('still opens');
-			expect(host.killService).toHaveBeenCalledWith(3);
+			expect(host.services.kill).toHaveBeenCalledWith(3);
 			expect((await run('sudo ps aux')).join('\n')).toMatch(/204\s+svc\.skills\s+down/);
 		}
 	);
@@ -295,7 +299,7 @@ describe('processes', () => {
 			'sudo: watcher is not in the sudoers file. This incident will be reported.'
 		);
 		expect(host.provoke).toHaveBeenCalled();
-		expect(host.killDrone).not.toHaveBeenCalled();
+		expect(host.drones.kill).not.toHaveBeenCalled();
 	});
 
 	it('refuses what is not running, or already down', async () => {
@@ -313,9 +317,9 @@ describe('processes', () => {
 		expect(errors()[0]).toBe('pkill: (drone) - Operation not permitted');
 		const said = (await run('sudo pkill drone')).join(' ');
 		expect(said).toMatch(/pkill: 4 terminated/);
-		expect(host.killDrone).toHaveBeenCalledTimes(4);
+		expect(host.drones.kill).toHaveBeenCalledTimes(4);
 		await run('sudo killall svc.skills');
-		expect(host.killService).toHaveBeenCalledWith(3);
+		expect(host.services.kill).toHaveBeenCalledWith(3);
 		await run('sudo pkill husk');
 		expect(errors()[0]).toBe('pkill: husk: no process found');
 		await run('sudo pkill watcher');
@@ -324,11 +328,11 @@ describe('processes', () => {
 
 	it('will not sudo before the grant, nor run what is not a command', async () => {
 		const { run, errors, host } = setup();
-		host.sudoer = () => false;
+		host.sudoer = false;
 		const said = await run('sudo kill drone.1');
 		expect(errors()[0]).toBe('visitor is not in the sudoers file.');
 		expect(said.join(' ')).toMatch(/counter/);
-		expect(host.killDrone).not.toHaveBeenCalled();
+		expect(host.drones.kill).not.toHaveBeenCalled();
 		await run('sudo');
 		expect(errors().at(-1)).toBe('usage: sudo <command>');
 		await run('sudo frobnicate');

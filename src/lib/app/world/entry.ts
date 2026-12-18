@@ -14,7 +14,7 @@ import { CameraController } from '#lib/engine/cameras/controller';
 import { watchPointer } from '#lib/engine/scene/pointer';
 import type { ScreenPoint } from '#lib/engine/scene/framing';
 import type { Aim } from '#lib/kit/shell';
-import { FramePerf, liteTiming, pixelCap } from '#lib/engine/perf/frame-perf';
+import { FramePerf, LiteTiming, pixelCap } from '#lib/engine/perf/frame-perf';
 import { RenderingManager } from '#lib/engine/scene/rendering';
 import { CityRealm } from '#lib/visit/city/metropolis/world';
 import { arcadeFrame, StreetSet } from '#lib/visit/street/world';
@@ -155,7 +155,8 @@ export type EntryControllerProps = ControllerProps & {
 	onVisor?: VisorListener;
 	onWrist?: WristListener;
 	/** What the Watcher is doing right now. */
-	watch?: () => WatcherSnapshot | undefined;
+	/** The Watcher, read each frame. */
+	watcher?: { snapshot: () => WatcherSnapshot | undefined };
 };
 
 const DEFAULTS = {
@@ -164,20 +165,20 @@ const DEFAULTS = {
 	onMarkers: (() => {}) as MarkerListener,
 	onVisor: (() => {}) as VisorListener,
 	onWrist: (() => {}) as WristListener,
-	watch: (): WatcherSnapshot | undefined => undefined
+	watcher: { snapshot: (): WatcherSnapshot | undefined => undefined }
 } satisfies Partial<EntryControllerProps>;
 
 export class EntryController extends Controller {
 	private readonly props: Resolved<EntryControllerProps, typeof DEFAULTS>;
 	private readonly overlays: Overlays;
 	private readonly builder = new Builder();
-	private hub: CityRealm | undefined;
+	hub: CityRealm | undefined;
 	/** How far the world has turned, as the story wants it; kept for a city not built yet. */
 	private turned: Mood = 'angry';
 	/** The beat the opening is at (none: not running), for realms built after it was told. */
 	private at: string | undefined;
 	private arrival: Arrival | undefined;
-	private camera: CameraController | undefined;
+	camera: CameraController | undefined;
 	private rendering: RenderingManager | undefined;
 	/** What a frame costs, when asked to be measured (`FramePerf`). */
 	readonly perf: FramePerf;
@@ -195,7 +196,7 @@ export class EntryController extends Controller {
 	private deckPower: DeckPower = 'off';
 	private traveller: Traveller | undefined;
 	private readonly realms = new Map<string, Realm>();
-	private current: Realm | undefined;
+	current: Realm | undefined;
 	private rigTime = 0;
 	/** The destination being typed in the terminal. */
 	private typed: Aim | undefined;
@@ -218,21 +219,10 @@ export class EntryController extends Controller {
 	/** How far the wrecked car had come down last frame, to feel it land. */
 	private tilt = 0;
 
-	private readonly head = new Head({
-		locate: (what) =>
-			what.startsWith(WAY)
-				? WAY_AIMS[what.slice(WAY.length)]
-				: what.startsWith(STREET)
-					? LOOK_AT[what.slice(STREET.length) as Regard]
-					: this.current?.locate?.(what),
-		faceAhead: () => this.camera?.faceAhead(),
-		dragging: () => !!this.camera?.dragging,
-		settings: this.settings
-	});
+	private readonly head = new Head({ world: this, settings: this.settings });
 
 	private readonly walker = new Walker({
-		inHub: () => !!this.current && this.current === this.hub,
-		rig: () => this.current!.rig(this.rigTime),
+		world: this,
 		step: () => this.events.emit('city.step', {}),
 		home: () => (this.rigTime = 0),
 		settings: this.settings,
@@ -286,7 +276,9 @@ export class EntryController extends Controller {
 	constructor(props: EntryControllerProps) {
 		super(props);
 		this.props = withDefaults(props, DEFAULTS);
-		this.perf = new FramePerf({ timing: liteTiming(props.scene.surface.engine) });
+		this.perf = new FramePerf({
+			timing: new LiteTiming({ engine: props.scene.surface.engine })
+		});
 		this.disposable.add(this.perf);
 		this.loop = new GameLoop({ time: this.perf.time });
 		this.registerSystems();
@@ -296,6 +288,30 @@ export class EntryController extends Controller {
 		});
 		this.mode.start();
 	}
+
+	/** A press now may become a tap: not during the arrival or a trip. */
+	get armed() {
+		return !this.arrival && !this.jump;
+	}
+
+	/** The hub's world is the one shown (the feet only walk there). */
+	get inHub() {
+		return !!this.current && this.current === this.hub;
+	}
+
+	/** The shown realm's own view now, to walk home into. */
+	rig = () => this.current!.rig(this.rigTime);
+
+	/** Where a named thing is, in the realm being looked about. */
+	locate = (what: string) =>
+		what.startsWith(WAY)
+			? WAY_AIMS[what.slice(WAY.length)]
+			: what.startsWith(STREET)
+				? LOOK_AT[what.slice(STREET.length) as Regard]
+				: this.current?.locate?.(what);
+
+	/** Where the visitor stands in the opening, if they stand somewhere of its. */
+	standing = () => this.walker.stand();
 
 	get location() {
 		return this.current?.id;
@@ -366,11 +382,8 @@ export class EntryController extends Controller {
 			scene,
 			shaders,
 			events: this.events,
+			world: this,
 			host: {
-				camera: () => this.camera,
-				current: () => this.current,
-				hub: () => this.hub,
-				standing: () => this.walker.stand(),
 				show: this.show,
 				hidden: () => this.hunt?.hide(),
 				setOff: () => this.mode.go('jumping'),
@@ -394,7 +407,7 @@ export class EntryController extends Controller {
 			watchPointer(canvas, {
 				hover: (at) => (this.pointer = at),
 				tap: this.tap,
-				armed: () => !this.arrival && !this.jump
+				world: this
 			})
 		);
 	};
@@ -663,7 +676,7 @@ export class EntryController extends Controller {
 
 	/** What the Watcher is doing: the picture tears as signal goes, and time drags in its sight. */
 	private noticeWatcher = () => {
-		const snapshot = this.props.watch();
+		const snapshot = this.props.watcher.snapshot();
 		this.frame.snapshot = snapshot;
 		if (snapshot) this.street?.strain(lostOf(snapshot.integrity));
 		this.frame.held = !!snapshot?.encounter && !!this.jump && !this.jump.swapped;

@@ -7,9 +7,7 @@ const rest: Pose = { position: [0, 6, 0], target: [0, 6, 10] };
 const head = (where: Record<string, [number, number, number]> = { lamp: [10, 6, 0] }) => {
 	const faceAhead = vi.fn();
 	const h = new Head({
-		locate: (what) => where[what],
-		faceAhead,
-		dragging: () => false,
+		world: { locate: (what) => where[what], camera: { dragging: false, faceAhead } },
 		settings: new Settings({ matches: () => false })
 	});
 	return { h, faceAhead };

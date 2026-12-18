@@ -69,6 +69,42 @@ export type ArcadeFloorProps = {
 	teach: (taught: Taught) => void;
 };
 
+type NotesProps = { room: Explorer<Spot, Floor> };
+
+/** What the lessons judge, read live from the room and the floor's notes. */
+class Notes implements Progress {
+	looked: string[] = [];
+	played: string[] = [];
+	visited: Spot[] = [];
+	asked: string[] = [];
+	helped = false;
+	joined = false;
+
+	constructor(private readonly props: NotesProps) {}
+
+	get spot() {
+		return this.props.room.spot;
+	}
+	get listed() {
+		return this.props.room.done.listed;
+	}
+	get read() {
+		return this.props.room.done.read;
+	}
+	get floor() {
+		return this.props.room.state;
+	}
+
+	reset() {
+		this.looked = [];
+		this.played = [];
+		this.visited = [];
+		this.asked = [];
+		this.helped = false;
+		this.joined = false;
+	}
+}
+
 export class ArcadeFloor implements Part {
 	readonly room: Explorer<Spot, Floor>;
 	readonly lessons: Machine<Lessoned, Check>;
@@ -77,14 +113,8 @@ export class ArcadeFloor implements Part {
 	/** Whether QUORUM's vote runs against a clock (not under reduced motion). */
 	clocked = true;
 	private cleared = new Set<LessonId>();
-	private facts = {
-		looked: [] as string[],
-		played: [] as string[],
-		visited: [] as Spot[],
-		asked: [] as string[],
-		helped: false,
-		joined: false
-	};
+	/** What the lessons judge: the room's, and the floor's own notes. */
+	private readonly facts: Notes;
 	/** What the room said to the line in hand. */
 	private answered: Response<Spot, Floor> | undefined;
 	private readonly puzzles: Record<LessonId, Puzzle<Progress>>;
@@ -114,7 +144,8 @@ export class ArcadeFloor implements Part {
 				report(r);
 			}
 		});
-		const progress = this.progress();
+		this.facts = new Notes({ room: this.room });
+		const progress: Progress = this.facts;
 		this.puzzles = Object.fromEntries(
 			LESSONS.map((lesson) => [lesson.id, new Puzzle({ spec: lesson, world: progress })])
 		) as Record<LessonId, Puzzle<Progress>>;
@@ -181,7 +212,7 @@ export class ArcadeFloor implements Part {
 		if (!lesson) return undefined;
 		const step = lesson.steps.find((s) => s.id === this.puzzles[lesson.id].step);
 		return step && this.hinted === `${lesson.id}:${step.id}`
-			? { line: step.line(this.progress()) }
+			? { line: step.line(this.facts) }
 			: undefined;
 	};
 
@@ -214,14 +245,7 @@ export class ArcadeFloor implements Part {
 		this.glimpsed = new Map();
 		this.looks = new Map();
 		this.cleared = new Set();
-		this.facts = {
-			looked: [],
-			played: [],
-			visited: [],
-			asked: [],
-			helped: false,
-			joined: false
-		};
+		this.facts.reset();
 		this.vote = undefined;
 		this.quiet = 0;
 		this.stumbled = 0;
@@ -469,7 +493,7 @@ export class ArcadeFloor implements Part {
 
 	/** See what the room has come to: lessons done (out of turn too), and the one on offer. */
 	private judge = () => {
-		const progress = this.progress();
+		const progress: Progress = this.facts;
 		for (const lesson of LESSONS)
 			if (!this.cleared.has(lesson.id) && learned(lesson, progress))
 				this.clear(lesson.id, lesson.cleared);
@@ -493,43 +517,5 @@ export class ArcadeFloor implements Part {
 
 	private say = (say: string | undefined) => {
 		if (say) this.teach({ type: 'speak', say });
-	};
-
-	/** What the lessons judge, read live from the room and the floor's notes. */
-	private progress = (): Progress => {
-		// eslint-disable-next-line @typescript-eslint/no-this-alias
-		const floor = this;
-		return {
-			get spot() {
-				return floor.room.spot;
-			},
-			get visited() {
-				return floor.facts.visited;
-			},
-			get listed() {
-				return floor.room.done.listed;
-			},
-			get read() {
-				return floor.room.done.read;
-			},
-			get looked() {
-				return floor.facts.looked;
-			},
-			get played() {
-				return floor.facts.played;
-			},
-			get helped() {
-				return floor.facts.helped;
-			},
-			get joined() {
-				return floor.facts.joined;
-			},
-			get asked() {
-				return floor.facts.asked;
-			},
-			get floor() {
-				return floor.room.state;
-			}
-		};
 	};
 }

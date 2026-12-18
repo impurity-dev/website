@@ -216,7 +216,7 @@
 					onMarkers: (placed) => (markers = placed),
 					onVisor: (visor) => (sees = visor),
 					onWrist: (at, power) => onwrist?.(at, power),
-					watch: watcher.snapshot
+					watcher
 				});
 				onmachines?.([...controller.machines(), { under: '', machine: life }]);
 				manager = new ViewportManager({ engine, messages, scene, controller, atmosphere });

@@ -113,13 +113,24 @@ export const hexOf = (rgb: readonly [number, number, number]) =>
 		)
 		.join('')}`;
 
+/** What of Storybook's `InputType` is used here (the engine may not import Storybook). */
+type ArgType = {
+	control?: { type: Control['kind'] | 'range'; min?: number; max?: number; step?: number };
+	options?: readonly string[];
+	description?: string;
+	table: {
+		category?: string;
+		disable?: boolean;
+		defaultValue?: { summary: string };
+		type?: { summary: string };
+	};
+};
+
 /** Storybook's `argTypes` for these controls, the class's and the showcase's apart. */
 export const argTypesOf = (thing: string | undefined, controls: readonly Control[] = []) => {
-	// Storybook's `InputType`s: typed loosely, as the engine may not import Storybook
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	const types: Record<string, any> = {};
+	const types: Record<string, ArgType> = {};
 	for (const c of controls) {
-		const control =
+		const control: ArgType['control'] =
 			c.kind === 'number'
 				? { type: 'range', min: c.min, max: c.max, step: c.step }
 				: c.kind === 'select'

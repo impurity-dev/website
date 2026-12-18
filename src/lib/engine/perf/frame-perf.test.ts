@@ -3,12 +3,12 @@ import { FramePerf, type GpuTiming } from './frame-perf';
 import { Rolling } from './rolling';
 
 const timing = (over: Partial<GpuTiming> = {}): GpuTiming => ({
-	supported: () => true,
+	supported: true,
 	enable: vi.fn(),
-	frameMs: () => 4,
-	tasks: () => [{ name: 'scene', durationMs: 3 }],
-	drawCalls: () => 12,
-	pixels: () => [1600, 900],
+	frameMs: 4,
+	tasks: [{ name: 'scene', durationMs: 3 }],
+	drawCalls: 12,
+	pixels: [1600, 900],
 	...over
 });
 

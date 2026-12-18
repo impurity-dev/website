@@ -9,12 +9,12 @@ export type PointerHandlers = {
 	hover: (at: ScreenPoint | undefined) => void;
 	/** A click or tap that was not a drag. */
 	tap: (at: ScreenPoint) => void;
-	/** Whether a press starting now may become a tap. */
-	armed: () => boolean;
+	/** Whether a press starting now may become a tap (read live). */
+	world: { readonly armed: boolean };
 };
 
 /** Tell hovering and tapping apart from the camera's dragging. Returns the detach. */
-export const watchPointer = (canvas: HTMLCanvasElement, { hover, tap, armed }: PointerHandlers) => {
+export const watchPointer = (canvas: HTMLCanvasElement, { hover, tap, world }: PointerHandlers) => {
 	let press: { id: number; x: number; y: number } | undefined;
 
 	const at = ({ clientX, clientY }: PointerEvent): ScreenPoint => {
@@ -30,7 +30,7 @@ export const watchPointer = (canvas: HTMLCanvasElement, { hover, tap, armed }: P
 	const listeners = {
 		pointerdown: (event: PointerEvent) => {
 			press =
-				event.button === 0 && armed()
+				event.button === 0 && world.armed
 					? { id: event.pointerId, x: event.clientX, y: event.clientY }
 					: undefined;
 		},

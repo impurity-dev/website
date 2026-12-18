@@ -8,7 +8,7 @@ export { linkParts } from './links';
 export { LogViewer, PEEK, type LogView } from './log-view';
 export { tabOffer, type Countdown, type Offer } from './offers';
 export { fail, flags, ok } from './result';
-export { createFsCommands } from './shell-fs';
+export { createFsCommands, type Takedowns } from './shell-fs';
 export { type Command, type Line, type Terminal, TerminalManager } from './terminal';
 export { pagePalette, type PagePalette } from './palette';
 export { THEMES, type TerminalTheme, findTheme, loadTheme, saveTheme } from './themes';

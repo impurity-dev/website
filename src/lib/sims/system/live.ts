@@ -58,7 +58,7 @@ export class Live {
 	skew = (share: number) => void (this.city.workload.skew = Math.min(1, Math.max(0, share)));
 
 	isUp = (machine: string) => this.city.world.isUp(machine);
-	isSlow = (machine: string) => this.city.world.network.status.get(machine)?.slow === true;
+	isSlow = (machine: string) => this.city.world.network.isSlow(machine);
 
 	/** The machine currently leading its group (a ledger shard, the log, the control plane). */
 	isLeader = (machine: string) => {

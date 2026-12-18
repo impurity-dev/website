@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { external } from '#lib/kit/link';
 	import type { Settings } from '#lib/core/settings';
 	import '@fontsource/jetbrains-mono/400.css';
 	import '@fontsource/jetbrains-mono/700.css';
@@ -65,7 +66,6 @@
 	};
 </script>
 
-<!-- eslint-disable svelte/no-navigation-without-resolve -- section anchors and external https links -->
 <div
 	class="resume"
 	style:--bg={palette.background}
@@ -86,7 +86,7 @@
 			<a class="hack" href={resolve('/')} onclick={hackIn}>▸ hack in</a>
 			<button type="button" onclick={() => window.print()}>print/pdf</button>
 			{#if primary}
-				<a class="solid" href={primary.href} target="_blank" rel="noopener noreferrer">
+				<a class="solid" {...external(primary.href)}>
 					{primary.label.toLowerCase()}
 				</a>
 			{/if}
@@ -105,7 +105,7 @@
 				<div class="calls">
 					<a class="solid" href="#distributed">./view-the-work</a>
 					{#if primary}
-						<a href={primary.href} target="_blank" rel="noopener noreferrer">
+						<a {...external(primary.href)}>
 							open {primary.label.toLowerCase()} ↗
 						</a>
 					{/if}
@@ -319,12 +319,7 @@
 			<div class="calls">
 				{#each resume.contact as contact (contact.label)}
 					{#if contact.href}
-						<a
-							class="solid"
-							href={contact.href}
-							target="_blank"
-							rel="noopener noreferrer"
-						>
+						<a class="solid" {...external(contact.href)}>
 							{contact.value} ↗
 						</a>
 					{:else}
@@ -344,8 +339,6 @@
 		</footer>
 	</main>
 </div>
-
-<!-- eslint-enable svelte/no-navigation-without-resolve -->
 
 <ResumeTerminal bind:theme {lab} {onenter} />
 

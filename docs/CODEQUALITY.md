@@ -76,7 +76,7 @@ export class Synth {
 
 - A function may still make and return an instance (`createAvatar` returns a `Traveller`, the
   places' `create…Realm` a `PlaceRealm`): that is a class, configured.
-- A read-only live view of data (getters only, `ArcadeFloor.progress`) is data.
+- A read-only live view of data (getters only, the arcade floor's `Notes`) is data.
 
 ## A constructor takes one `props` (owner, 2026-12-17)
 
@@ -92,3 +92,10 @@ export class Synth {
   `readonly` view of it, in `props`: not a `() => boolean` the caller wraps around it.
 - A class made by a static `create` (it must load something first) has a public constructor that
   takes the loaded parts in its props, so a test builds one without the load.
+
+## No lint disables (owner, 2026-12-17)
+
+- No `eslint-disable`, `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck`: fix what the rule found.
+  `architecture.test.ts` fails one in `src/`, and ESLint reports one that hides nothing.
+- A link out of the site spreads `external(href)` (`kit/link`) on its `<a>`; one to the site's own
+  routes uses `resolve()`.

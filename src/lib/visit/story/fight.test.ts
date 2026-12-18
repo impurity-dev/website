@@ -10,7 +10,9 @@ const setup = ({ clocked = true, fighter = true } = {}) => {
 		spec: SPEC,
 		world: {
 			pick: () => (fighter ? { slot: 3, pid: 4242 } : undefined),
-			clocked: () => clocked
+			get clocked() {
+				return clocked;
+			}
 		}
 	});
 	const states: string[] = [];
@@ -83,7 +85,7 @@ describe('a fight in the chase', () => {
 	it('throws back one in reach only once it is there, and takes a swarm only all at once', () => {
 		const strike = new Fight({
 			spec: { kind: 'strike', at: 0, coming: '' },
-			world: { pick: () => ({ slot: 2, pid: 7 }), clocked: () => true }
+			world: { pick: () => ({ slot: 2, pid: 7 }), clocked: true }
 		});
 		strike.send({ type: 'tick', dt: 0.05, wall: 0.05 });
 		expect(strike.word).toBe('strike');
@@ -96,7 +98,7 @@ describe('a fight in the chase', () => {
 		expect(strike.machine.is('killed')).toBe(true);
 		const swarm = new Fight({
 			spec: { kind: 'swarm', at: 0, coming: '' },
-			world: { pick: () => ({ slot: 0, pid: 9 }), clocked: () => true }
+			world: { pick: () => ({ slot: 0, pid: 9 }), clocked: true }
 		});
 		swarm.send({ type: 'tick', dt: 0.05, wall: 0.05 });
 		expect(swarm.word).toBe('sudo pkill husk');
@@ -110,7 +112,7 @@ describe('a fight in the chase', () => {
 		const block = () => {
 			const fight = new Fight({
 				spec: { kind: 'block', at: 0, coming: '' },
-				world: { pick: () => ({ slot: 1, pid: 5 }), clocked: () => true }
+				world: { pick: () => ({ slot: 1, pid: 5 }), clocked: true }
 			});
 			const pass = (seconds: number) => {
 				for (let t = 0; t < seconds - 1e-9; t += 0.05)
@@ -134,7 +136,7 @@ describe('a fight in the chase', () => {
 		expect(quicknessOf(1)).toBeCloseTo(1 - TIGHTER);
 		const late = new Fight({
 			spec: SPEC,
-			world: { pick: () => ({ slot: 3, pid: 4242 }), clocked: () => true },
+			world: { pick: () => ({ slot: 3, pid: 4242 }), clocked: true },
 			quickness: quicknessOf(1)
 		});
 		const states: string[] = [];
@@ -154,7 +156,7 @@ describe('one sliding in the wrecked car', () => {
 	const slide = () => {
 		const fight = new Fight({
 			spec: { kind: 'slide', at: 0, coming: 'it slides.' },
-			world: { pick: () => ({ slot: 2, pid: 77 }), clocked: () => true }
+			world: { pick: () => ({ slot: 2, pid: 77 }), clocked: true }
 		});
 		const pass = (seconds: number) => {
 			for (let t = 0; t < seconds - 1e-9; t += 0.05)
