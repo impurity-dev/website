@@ -10,6 +10,7 @@
  * - **Shedding by priority.** When too much is in flight it turns away the least important
  *   work first (bulk, then normal) and critical work last.
  */
+import { Registry } from '#lib/core/registry';
 import type { Env } from '#lib/sims/system/env';
 import { nearestFirst, zoneOf } from '#lib/sims/system/directory';
 import type { Message, Priority } from '#lib/sims/system/messages';
@@ -43,7 +44,7 @@ export type GatewayProps = {
 export class Gateway implements Actor<Message> {
 	private readonly jobs = new Calls<Job>();
 	private readonly waiting: { at: number; job: Job }[] = [];
-	private readonly breakers = new Map<string, Breaker>();
+	private readonly breakers = new Registry<Breaker>({ what: 'breaker' });
 
 	readonly self: string;
 	private readonly env: Env;
@@ -84,8 +85,8 @@ export class Gateway implements Actor<Message> {
 	};
 
 	private breaker = (id: string) => {
-		let b = this.breakers.get(id);
-		if (!b) this.breakers.set(id, (b = { fails: 0, openUntil: 0, probing: false }));
+		let b = this.breakers.find(id);
+		if (!b) this.breakers.put(id, (b = { fails: 0, openUntil: 0, probing: false }));
 		return b;
 	};
 

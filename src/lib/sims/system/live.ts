@@ -208,7 +208,7 @@ export class Live {
 		const { city } = this;
 		const started = id ?? city.trace();
 		if (!started) return { lines: ['trace: the edge is down'], done: true };
-		const trace = city.telemetry.traces.get(started);
+		const trace = city.telemetry.traces.find(started);
 		if (!trace) return { id: started, lines: ['trace: no such request'], done: true };
 		const lines = trace.hops.map(
 			(h) =>

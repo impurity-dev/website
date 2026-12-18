@@ -525,3 +525,24 @@ describe('teardown', () => {
 		expect(offenders).toEqual([]);
 	});
 });
+
+describe('loose tables', () => {
+	// plan 10 (owner, 2026-12-17): name the table (`Registry`, `Tally`, `CellGrid`, `Memo`, a class)
+	// instead of a bare string-keyed map. Lower these numbers as tables get a name; never raise them.
+	const MAPS = 2;
+	const RECORDS = 146;
+	const count = (pattern: RegExp) =>
+		FILES.reduce(
+			(sum, file) =>
+				sum + (readFileSync(join(SRC, file), 'utf8').match(pattern)?.length ?? 0),
+			0
+		);
+
+	it('has no more string-keyed Maps than the bound', () => {
+		expect(count(/\bMap<string\b/g)).toBeLessThanOrEqual(MAPS);
+	});
+
+	it('has no more string-keyed Records than the bound', () => {
+		expect(count(/\bRecord<string\b/g)).toBeLessThanOrEqual(RECORDS);
+	});
+});

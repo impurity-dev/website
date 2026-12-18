@@ -48,7 +48,7 @@ describe('a healthy city', () => {
 			quiesce(city);
 			expect(problems(city)).toEqual([]);
 			// the whole pipeline moved: a write reached the ledger, the log, the graph and the other region
-			expect(ledgerFacts(city).get('count:hot')).toBeDefined();
+			expect(ledgerFacts(city).find('count:hot')).toBeDefined();
 		}
 	);
 
@@ -215,7 +215,7 @@ describe('writes at the same time from different places', () => {
 		write('dw1', 'left', 'from-left');
 		write('dw2', 'right', 'from-right');
 		quiesce(city, 15_000);
-		const held = ledgerFacts(city).get('profile:duo')!;
+		const held = ledgerFacts(city).find('profile:duo')!;
 		expect(held).toContain('from-left');
 		expect(held).toContain('from-right');
 		expect(problems(city)).toEqual([]);

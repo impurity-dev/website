@@ -11,6 +11,8 @@
  * malformed is tried a few times with a growing wait, then set aside as a dead letter, so one
  * bad record cannot stop all the good ones behind it.
  */
+import { Registry } from '#lib/core/registry';
+import { Tally } from '#lib/core/tally';
 import type { Env } from '#lib/sims/system/env';
 import { idsOf } from '#lib/sims/system/directory';
 import type { LogRecord, Message } from '#lib/sims/system/messages';
@@ -54,12 +56,12 @@ export type PumpProps = {
 export class Pump implements Actor<Message> {
 	private readonly held = new Map<number, Held>();
 	private readonly asking = new Map<number, number>();
-	private readonly cursor = new Map<string, number>();
-	private readonly sent = new Map<string, number>();
-	private readonly probed = new Map<string, number>();
+	private readonly cursor = new Tally();
+	private readonly sent = new Tally();
+	private readonly probed = new Tally();
 	private readonly window = new Map<number, Map<number, LogRecord>>();
 	private readonly fetched = new Map<number, Fetch>();
-	private readonly tries = new Map<string, { n: number; retryAt: number }>();
+	private readonly tries = new Registry<{ n: number; retryAt: number }>({ what: 'retry' });
 	/** Set aside as malformed. */
 	readonly deadLetters: LogRecord[] = [];
 	private controlHint: string | undefined;
@@ -136,7 +138,8 @@ export class Pump implements Actor<Message> {
 		this.held.set(p, { epoch: m.epoch, until: asked + LEASE_TTL - PUMP.margin });
 		if (!before || before.epoch !== m.epoch) {
 			// a new term of office: nothing assumed about where the targets have got to
-			this.cursor.forEach((_, key) => key.endsWith(`/${p}`) && this.cursor.delete(key));
+			for (const key of [...this.cursor.names()])
+				if (key.endsWith(`/${p}`)) this.cursor.delete(key);
 		}
 	};
 
@@ -166,7 +169,7 @@ export class Pump implements Actor<Message> {
 
 	/** The lowest offset any target still needs. */
 	private low = (p: number) =>
-		Math.min(...this.config.targets.map((t) => this.cursor.get(`${t}/${p}`) ?? 0));
+		Math.min(...this.config.targets.map((t) => this.cursor.get(`${t}/${p}`)));
 
 	private move = (ctx: Context<Message>, p: number) => {
 		const held = this.held.get(p)!;
@@ -204,9 +207,9 @@ export class Pump implements Actor<Message> {
 		window: Map<number, LogRecord>
 	) => {
 		const key = `${target}/${p}`;
-		const sentAt = this.sent.get(key);
+		const sentAt = this.sent.find(key);
 		if (sentAt !== undefined && ctx.now - sentAt < PUMP.resend) return;
-		const at = this.cursor.get(key) ?? 0;
+		const at = this.cursor.get(key);
 		const batch: LogRecord[] = [];
 		for (let offset = at; batch.length < PUMP.batch; offset++) {
 			const record = window.get(offset);
@@ -216,7 +219,7 @@ export class Pump implements Actor<Message> {
 		}
 		if (!batch.length) {
 			// nothing to give: ask anyway now and then, for a target may have lost its place
-			if (ctx.now - (this.probed.get(key) ?? -Infinity) < PUMP.probe) return;
+			if (ctx.now - this.probed.get(key, -Infinity) < PUMP.probe) return;
 			this.probed.set(key, ctx.now);
 			ctx.send(target, this.config.hand([], p, held.epoch, this.self));
 			return;
@@ -229,7 +232,7 @@ export class Pump implements Actor<Message> {
 	private setAside = (ctx: Context<Message>, p: number, record: LogRecord) => {
 		if (this.deadLetters.some((d) => d.event.id === record.event.id)) return true;
 		const id = `${p}/${record.offset}`;
-		const t = this.tries.get(id) ?? { n: 0, retryAt: ctx.now };
+		const t = this.tries.find(id) ?? { n: 0, retryAt: ctx.now };
 		if (t.n >= PUMP.attempts) {
 			this.deadLetters.push(record);
 			this.env.metrics.deadLettered++;
@@ -241,7 +244,7 @@ export class Pump implements Actor<Message> {
 		}
 		// retried with a growing wait
 		if (ctx.now >= t.retryAt)
-			this.tries.set(id, { n: t.n + 1, retryAt: ctx.now + PUMP.backoff * 2 ** t.n });
+			this.tries.put(id, { n: t.n + 1, retryAt: ctx.now + PUMP.backoff * 2 ** t.n });
 		return false;
 	};
 }

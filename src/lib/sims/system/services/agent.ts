@@ -5,6 +5,7 @@
  * from the control plane it carries on as it was told last; a machine that lost power comes
  * back knowing nothing until it is told.
  */
+import { Registry } from '#lib/core/registry';
 import { idsOf } from '#lib/sims/system/directory';
 import type { Env } from '#lib/sims/system/env';
 import type { Network } from '#lib/sims/system/network';
@@ -26,7 +27,7 @@ export class Agent implements Actor<Message> {
 	cordoned = false;
 	/** When this machine last told the control plane it was alive. */
 	lastBeat = -Infinity;
-	readonly running = new Map<string, Running>();
+	readonly running = new Registry<Running>({ what: 'job' });
 	/** The apps' instances this machine runs. */
 	readonly containers = new Containers();
 	private beatAt = 0;
@@ -91,7 +92,7 @@ export class Agent implements Actor<Message> {
 			if (wanted.get(name) !== job.epoch) this.running.delete(name);
 		for (const [name, epoch] of wanted)
 			if (!this.running.has(name))
-				this.running.set(name, {
+				this.running.put(name, {
 					epoch,
 					doneAt: ctx.now + ORCH.jobRun,
 					startedAt: ctx.now

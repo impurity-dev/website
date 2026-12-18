@@ -1,3 +1,4 @@
+import type { BeatId } from '#lib/visit/story';
 import { describe, expect, it } from 'vitest';
 import {
 	atmosphereOf,
@@ -15,7 +16,7 @@ const run = (...events: AtmosphereEvent[]) => {
 	for (const event of events) machine.send(event);
 	return { machine, seen };
 };
-const beat = (b: string | undefined): AtmosphereEvent => ({ type: 'beat', beat: b });
+const beat = (b: BeatId | undefined): AtmosphereEvent => ({ type: 'beat', beat: b });
 
 describe('the mood of the visit', () => {
 	it('goes from hacking, through the dive, to calm, uneasy, turning and angry with the opening', () => {
@@ -26,7 +27,7 @@ describe('the mood of the visit', () => {
 			beat('stir'),
 			beat('notice'),
 			beat('seen'),
-			beat('rescue'),
+			beat('chase3'),
 			beat(undefined)
 		);
 		expect(seen).toEqual(['diving', 'calm', 'uneasy', 'turning', 'angry', 'hunted']);
@@ -43,7 +44,7 @@ describe('the mood of the visit', () => {
 			beat(undefined)
 		);
 		expect(seen).toEqual(['diving', 'angry', 'sheltered', 'hunted']);
-		expect(['safe', 'valgrind', 'flee1'].map(atmosphereOf)).toEqual([
+		expect((['safe', 'valgrind', 'flee1'] as const).map(atmosphereOf)).toEqual([
 			'sheltered',
 			'hunted',
 			'hunted'
@@ -73,7 +74,7 @@ describe('the mood of the visit', () => {
 	});
 
 	it('maps the opening’s beats, and keeps the world calm until it is noticed', () => {
-		expect(['roam', 'stir', 'notice', 'seen', undefined].map(atmosphereOf)).toEqual([
+		expect((['roam', 'stir', 'notice', 'seen', undefined] as const).map(atmosphereOf)).toEqual([
 			'calm',
 			'uneasy',
 			'turning',

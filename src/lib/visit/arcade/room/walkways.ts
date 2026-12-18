@@ -5,6 +5,7 @@
  * through other spots and never a sharp turn (owner, 2026-12-14). Pure; built once, from the
  * very cubes the room is made of, so a move of a cabinet moves the walk with it.
  */
+import { CellGrid } from '#lib/core/cell-grid';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { layout, type Route } from '#lib/kit/waypoints';
 import { arcadeBlocks } from './interior';
@@ -28,11 +29,10 @@ const solids = (): { x: number; z: number; h: number }[] =>
 
 /** Whether a point is too near a solid (or outside the walls): a hash of the footprints. */
 const blocker = () => {
-	const bins = new Map<string, { x: number; z: number; h: number }[]>();
-	const key = (i: number, j: number) => `${i},${j}`;
+	const bins = new CellGrid<{ x: number; z: number; h: number }[]>();
 	for (const s of solids()) {
 		const [i, j] = [Math.floor(s.x / 2), Math.floor(s.z / 2)];
-		bins.set(key(i, j), [...(bins.get(key(i, j)) ?? []), s]);
+		bins.ensure(i, j, () => []).push(s);
 	}
 	return (x: number, z: number, keep: number) => {
 		if (
@@ -45,7 +45,7 @@ const blocker = () => {
 		const [ci, cj] = [Math.floor(x / 2), Math.floor(z / 2)];
 		for (let i = ci - 1; i <= ci + 1; i++)
 			for (let j = cj - 1; j <= cj + 1; j++)
-				for (const s of bins.get(key(i, j)) ?? [])
+				for (const s of bins.get(i, j) ?? [])
 					if (Math.abs(x - s.x) < s.h + keep && Math.abs(z - s.z) < s.h + keep)
 						return true;
 		return false;

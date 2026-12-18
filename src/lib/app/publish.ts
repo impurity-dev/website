@@ -2,6 +2,7 @@
  * Puts what the rule objects announce onto the event bus. They know nothing of the bus,
  * and nothing else needs to know of them to hear what they did.
  */
+import type { BeatId } from '#lib/visit/story';
 import type { EventBus } from '#lib/core/messaging/bus';
 import type { Events } from './messages';
 import type { Story } from '#lib/visit/story';
@@ -10,8 +11,8 @@ import type { Watcher } from '#lib/kit/watcher';
 export type Announcers = { watcher?: Watcher; story?: Story };
 
 /** Calls `run` each time the opening's beat changes (not on every change of its snapshot). */
-const beats = (story: Story, run: (beat: string | undefined) => void) => {
-	let last: string | undefined | null = null;
+const beats = (story: Story, run: (beat: BeatId | undefined) => void) => {
+	let last: BeatId | undefined | null = null;
 	return story.subscribe(({ beat }) => {
 		const now = story.active ? beat : undefined;
 		if (now === last) return;

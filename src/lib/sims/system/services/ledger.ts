@@ -9,6 +9,7 @@
  * what happened and the message saying so can never disagree. The leader relays the outbox
  * to the event log at least once; the log drops repeats.
  */
+import { Registry } from '#lib/core/registry';
 import { apply as applyWrite, merge, read, seenBy, type Datum } from '#lib/sims/system/merge';
 import type { LedgerEvent, Message, MoveStep } from '#lib/sims/system/messages';
 import { homeOf, slotOf, SLOTS } from '#lib/sims/system/partition';
@@ -39,13 +40,13 @@ export type LedgerProps = {
 
 export class Ledger implements Actor<Message> {
 	readonly group: Group;
-	readonly store = new Map<string, Datum>();
+	readonly store = new Registry<Datum>({ what: 'datum' });
 	/** Everything that has happened here, in order: what the outbox relays. */
 	outbox: LedgerEvent[] = [];
 	/** How much of the outbox is known to be in the log (learned through the checkpoints). */
 	floor = 0;
 	/** The writes that took effect here, with their keys: a repeat is told so, even after its slot moved. */
-	readonly applied = new Map<string, string>();
+	readonly applied = new Registry<string>({ what: 'write' });
 	/** The slots this shard holds; a slot being moved out is still held, but frozen. */
 	readonly owned = new Set<number>();
 	/** Slots frozen for a move out, with the move's id and where they are going. */
@@ -55,12 +56,12 @@ export class Ledger implements Actor<Message> {
 	/** Moves already done here, by id: each step is safe to ask for again. */
 	private readonly steps = new Set<string>();
 	/** What to tell the control plane when a move's entry commits. */
-	private readonly reports = new Map<string, string>();
+	private readonly reports = new Registry<string>({ what: 'step' });
 	/** A slot the leader has put a freeze in the log for, so no further write for it is taken. */
 	private readonly freezing = new Set<number>();
 	private readonly acks = new Set<string>();
-	private readonly sentAt = new Map<string, number>();
-	private readonly pending = new Map<string, string>();
+	private readonly sentAt = new Registry<number>({ what: 'event' });
+	private readonly pending = new Registry<string>({ what: 'write' });
 	private ctx: Context<Message> | undefined;
 	/** The log's members, for finding its leader. */
 	private logLeader: string | undefined;
@@ -167,7 +168,7 @@ export class Ledger implements Actor<Message> {
 				});
 				return;
 			}
-			const held = this.store.get(op.key);
+			const held = this.store.find(op.key);
 			ctx.send(from, {
 				type: 'res',
 				id,
@@ -199,7 +200,7 @@ export class Ledger implements Actor<Message> {
 			ctx.send(from, { type: 'res', id, ok: true });
 			return;
 		}
-		this.pending.set(id, from);
+		this.pending.put(id, from);
 		this.group.propose(ctx, id, {
 			key: op.key,
 			write: op.write,
@@ -219,19 +220,19 @@ export class Ledger implements Actor<Message> {
 		const { key, write, at, poison } = data as Committed;
 		// a write that lands after its slot froze took no effect: it is told so, never acknowledged
 		if (!this.serves(slotOf(key))) {
-			const waiting = this.pending.get(id);
+			const waiting = this.pending.find(id);
 			if (waiting && this.ctx) {
 				this.pending.delete(id);
 				this.ctx.send(waiting, { type: 'res', id, ok: false, error: 'busy' });
 			}
 			return;
 		}
-		this.applied.set(id, key);
-		const datum = applyWrite(this.store.get(key), write);
-		this.store.set(key, datum);
+		this.applied.put(id, key);
+		const datum = applyWrite(this.store.find(key), write);
+		this.store.put(key, datum);
 		this.outbox.push({ id, key, write, datum, at, poison });
 		this.env.journeys.reached(id, 'acked', this.ctx?.now ?? at);
-		const from = this.pending.get(id);
+		const from = this.pending.find(id);
 		if (from && this.ctx) {
 			this.pending.delete(id);
 			this.ctx.send(from, { type: 'res', id, ok: true });
@@ -251,7 +252,7 @@ export class Ledger implements Actor<Message> {
 			// let what is in flight finish first; the next ask finds it quiet
 			if (this.pending.size > 0 || !this.owned.has(slot)) return;
 			this.freezing.add(slot);
-			this.reports.set(`freeze:${id}`, m.report);
+			this.reports.put(`freeze:${id}`, m.report);
 			this.group.propose(ctx, `mv:freeze:${id}`, {
 				t: 'freeze',
 				slot,
@@ -277,7 +278,7 @@ export class Ledger implements Actor<Message> {
 		}
 		if (step === 'release' && m.from === this.shard) {
 			if (this.steps.has(`drop:${id}`)) return done('release');
-			this.reports.set(`drop:${id}`, m.report);
+			this.reports.put(`drop:${id}`, m.report);
 			this.group.propose(ctx, `mv:drop:${id}`, { t: 'drop', slot, to: m.to } satisfies Drop);
 		}
 	};
@@ -289,7 +290,7 @@ export class Ledger implements Actor<Message> {
 			ctx.send(m.report, { type: 'moved', id: m.id, step: 'handoff' });
 			return;
 		}
-		this.reports.set(`adopt:${m.id}`, m.report);
+		this.reports.put(`adopt:${m.id}`, m.report);
 		this.group.propose(ctx, `mv:adopt:${m.id}`, {
 			t: 'adopt',
 			slot: m.slot,
@@ -309,14 +310,14 @@ export class Ledger implements Actor<Message> {
 			this.freezing.delete(data.slot);
 		} else if (data.t === 'adopt') {
 			for (const [key, datum] of data.data) {
-				const held = this.store.get(key);
-				this.store.set(key, held ? merge(held, datum) : datum);
+				const held = this.store.find(key);
+				this.store.put(key, held ? merge(held, datum) : datum);
 			}
-			for (const [write, key] of data.ids) this.applied.set(write, key);
+			for (const [write, key] of data.ids) this.applied.put(write, key);
 			this.owned.add(data.slot);
 			this.movedTo.delete(data.slot);
 		} else {
-			for (const key of [...this.store.keys()])
+			for (const key of [...this.store.names()])
 				if (slotOf(key) === data.slot) this.store.delete(key);
 			for (const [write, key] of [...this.applied])
 				if (slotOf(key) === data.slot) this.applied.delete(write);
@@ -324,7 +325,7 @@ export class Ledger implements Actor<Message> {
 			this.frozen.delete(data.slot);
 			this.movedTo.set(data.slot, data.to);
 		}
-		const report = this.reports.get(step);
+		const report = this.reports.find(step);
 		if (report && this.ctx) {
 			this.reports.delete(step);
 			const at: MoveStep =
@@ -351,7 +352,7 @@ export class Ledger implements Actor<Message> {
 		while (inFlight < IN_FLIGHT && i < this.outbox.length) {
 			const event = this.outbox[i++];
 			if (this.acks.has(event.id) || this.sentAt.has(event.id)) continue;
-			this.sentAt.set(event.id, ctx.now);
+			this.sentAt.put(event.id, ctx.now);
 			ctx.send(target, { type: 'produce', event });
 			inFlight++;
 		}

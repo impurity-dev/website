@@ -1,3 +1,4 @@
+import { Registry } from '#lib/core/registry';
 import { Lifecycle } from '#lib/core/lifecycle';
 /**
  * Every sound on the site, made from oscillators and noise at run time. No recordings or
@@ -162,7 +163,7 @@ export class Synth extends Lifecycle {
 	private readonly rainPan: StereoPannerNode;
 	private readonly roomRain: GainNode;
 	private readonly patter: GainNode;
-	private readonly roomVoices: Map<string, { level: GainNode; pan: StereoPannerNode }>;
+	private readonly roomVoices: Registry<{ level: GainNode; pan: StereoPannerNode }>;
 	/** The room sources whose bed is already built and running. */
 	private readonly bedsBuilt: Set<string>;
 
@@ -305,7 +306,7 @@ export class Synth extends Lifecycle {
 		this.patter = this.gain(0.12, this.roomRain);
 		this.loopNoise(this.filter('bandpass', 2600, 0.8, this.patter));
 		this.wobble(7.3, 0.04, this.patter.gain);
-		this.roomVoices = new Map<string, { level: GainNode; pan: StereoPannerNode }>();
+		this.roomVoices = new Registry({ what: 'room voice' });
 		this.bedsBuilt = new Set<string>();
 	}
 
@@ -370,14 +371,10 @@ export class Synth extends Lifecycle {
 	};
 
 	private roomVoice = (id: string) => {
-		let voice = this.roomVoices.get(id);
-		if (!voice) {
+		return this.roomVoices.ensure(id, () => {
 			const pan = this.panner(0, this.filter('lowpass', 3200, 0.7, this.roomBus));
-			const level = this.gain(0, pan);
-			voice = { level, pan };
-			this.roomVoices.set(id, voice);
-		}
-		return voice;
+			return { level: this.gain(0, pan), pan };
+		});
 	};
 
 	/** A bed's layers, running for good into a source's own level (built once, the first time it is heard). */

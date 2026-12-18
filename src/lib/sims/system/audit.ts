@@ -2,6 +2,8 @@
  * Checks of what the stores hold against what was promised, made over a whole city.
  * Cheap enough to run every few seconds of simulated time.
  */
+import { Tally } from '#lib/core/tally';
+import { Registry } from '#lib/core/registry';
 import type { City } from './city';
 import { members, read, type Datum, type SetValue } from './merge';
 import { SHARDS, SLOTS, slotOf } from './partition';
@@ -35,12 +37,12 @@ const holderOf = (city: City, key: string): Ledger | undefined => {
 };
 
 /** What every key reads as in the ledger. */
-export const ledgerFacts = (city: City): Map<string, string> => {
-	const facts = new Map<string, string>();
+export const ledgerFacts = (city: City): Registry<string> => {
+	const facts = new Registry<string>({ what: 'fact' });
 	for (let shard = 0; shard < SHARDS; shard++) {
 		const ledger = truthOf(city, shard);
 		for (const [key, datum] of ledger?.store ?? [])
-			if (ledger!.owned.has(slotOf(key))) facts.set(key, read(datum));
+			if (ledger!.owned.has(slotOf(key))) facts.put(key, read(datum));
 	}
 	return facts;
 };
@@ -87,7 +89,7 @@ export const lostAdds = (city: City): string[] => {
 			if (!key || w?.kind !== 'add' || !w.tag || removed.has(w.tag)) continue;
 			const holder = holderOf(city, key);
 			if (!holder || !current(city, holder)) continue;
-			const held = holder.store.get(key) as Datum | undefined;
+			const held = holder.store.find(key) as Datum | undefined;
 			if (!held || held.kind !== 'set' || !members(held as SetValue).includes(w.element!))
 				missing.push(`${key} lacks ${w.element} (added as ${w.tag})`);
 		}
@@ -115,15 +117,15 @@ export const disagreements = (city: City, ids: readonly string[]): string[] => {
  * (a client gave up, but the write had gone through) may also count, so only less is wrong.
  */
 export const lostCounts = (city: City): string[] => {
-	const acked = new Map<string, number>();
+	const acked = new Tally();
 	for (const { key, write } of city.env.audit.acked)
-		if (write.kind === 'increment') acked.set(key, (acked.get(key) ?? 0) + write.by);
+		if (write.kind === 'increment') acked.add(key, write.by);
 	const out: string[] = [];
 	for (const [key, owed] of acked) {
 		const ledger = holderOf(city, key);
 		// a shard with nothing up, or not yet caught up, cannot be judged
 		if (!ledger || !current(city, ledger)) continue;
-		const held = ledger.store.get(key);
+		const held = ledger.store.find(key);
 		const total = held?.kind === 'counter' ? Number(read(held)) : 0;
 		if (total < owed) out.push(`${key} holds ${total} but ${owed} was acknowledged`);
 	}

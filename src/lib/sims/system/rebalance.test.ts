@@ -44,7 +44,7 @@ describe('moving a slot to another shard', () => {
 	it('lands it there, with its data, and the old shard lets go', () => {
 		const city = new City({ seed: 3 });
 		city.run(20_000);
-		const held = ledgerFacts(city).get('count:hot');
+		const held = ledgerFacts(city).find('count:hot');
 		expect(held).toBeDefined();
 		expect(city.slotOwners()[slot]).toEqual([from]);
 		expect(city.moveSlot(slot, to)).toMatchObject({ ok: true });
@@ -57,7 +57,7 @@ describe('moving a slot to another shard', () => {
 		expect(old.owned.has(slot)).toBe(false);
 		expect(leaderOf(city, to)!.store.has('count:hot')).toBe(true);
 		quiesce(city);
-		expect(Number(ledgerFacts(city).get('count:hot'))).toBeGreaterThanOrEqual(Number(held));
+		expect(Number(ledgerFacts(city).find('count:hot'))).toBeGreaterThanOrEqual(Number(held));
 		expect(problems(city)).toEqual([]);
 	});
 
@@ -124,7 +124,7 @@ describe('moving a slot to another shard', () => {
 				deadline: city.now + 5000,
 				client: 'probe'
 			});
-		const total = () => Number(ledgerFacts(city).get('count:hot'));
+		const total = () => Number(ledgerFacts(city).find('count:hot'));
 		city.run(5000);
 		const base = total();
 		write(from, 'once-only');

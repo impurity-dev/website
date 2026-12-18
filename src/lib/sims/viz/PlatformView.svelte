@@ -28,7 +28,7 @@
 		session.changed();
 	};
 
-	const chips = [...PLATFORM.places.keys()];
+	const chips = [...PLATFORM.places.names()];
 	const workerIds = new Set(
 		MACHINES.filter((m) => m.service === 'consumers' || m.service === 'batch').map((m) => m.id)
 	);
@@ -73,7 +73,7 @@
 			checks: city.env.safety.checked,
 			note: scenario?.note,
 			playing: session.playing?.id,
-			rate: city.env.load.web,
+			rate: city.env.load.get('web'),
 			loss: Math.round(net.loss * 100),
 			lag: net.stretch,
 			paused: session.paused,
@@ -400,7 +400,7 @@
 				min="0"
 				max="140"
 				value={view.rate}
-				oninput={(e) => act(() => (session.city.env.load.web = +e.currentTarget.value))}
+				oninput={(e) => act(() => session.city.env.load.set('web', +e.currentTarget.value))}
 			/>
 		</label>
 		<label>

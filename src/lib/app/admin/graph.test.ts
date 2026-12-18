@@ -100,7 +100,7 @@ describe('the state map tree', () => {
 
 	it('shows only the top states while everything is closed, each with a count of what it holds', () => {
 		const { rows } = tree(graph, new Set());
-		expect([...rows.keys()].sort()).toEqual([...top].sort());
+		expect([...rows.names()].sort()).toEqual([...top].sort());
 		expect(rows.get('app:world')!.kids).toBeGreaterThan(40);
 		expect(rows.get('app:world')!.open).toBe(false);
 	});

@@ -16,7 +16,7 @@ const NO_CONTROL = 'the control plane cannot commit right now (see status)';
 /** Words each command takes, for completion hints. */
 export const simWords = (session: LabSession): Record<string, () => readonly string[]> => {
 	const nodes = () => [...NODES.map((n) => n.id), 'leader'];
-	const targets = () => [...nodes(), ...(session.city.fleet?.instances.keys() ?? [])];
+	const targets = () => [...nodes(), ...(session.city.fleet?.instances.names() ?? [])];
 	return {
 		get: () => KINDS,
 		kill: targets,
@@ -51,7 +51,7 @@ export const createSimCommands = (
 
 	const isNode = (name: string) =>
 		name.toLowerCase() === 'leader' || NODES.some((n) => n.id === name.toLowerCase());
-	const instance = (name: string) => city().fleet?.instances.get(name);
+	const instance = (name: string) => city().fleet?.instances.find(name);
 
 	/** A command that acts on one or more machines. */
 	const onNodes = (
@@ -314,7 +314,7 @@ export const createSimCommands = (
 					? ok([arg])
 					: fail('usage: load <0-200>'),
 			run: ([arg]) => {
-				city().env.load.web = Number(arg);
+				city().env.load.set('web', Number(arg));
 				print(`web now receives ${arg} requests a second`);
 				done();
 			}
@@ -330,7 +330,7 @@ export const createSimCommands = (
 			run: ([app, n]) => {
 				if (!session.scale(app, Number(n))) return terminal.error(NO_CONTROL);
 				print(`asked for ${n} of ${app}`);
-				if (city().fleet?.apps.get(app)?.autoscale)
+				if (city().fleet?.apps.find(app)?.autoscale)
 					print('(its autoscaler may change this)');
 				reveal();
 			}

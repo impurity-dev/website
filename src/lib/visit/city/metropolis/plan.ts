@@ -7,6 +7,7 @@
  * the derived yards south of the ledger quarter, and the other region across the water in
  * the far east.
  */
+import { Registry } from '#lib/core/registry';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import {
 	LINKS,
@@ -139,16 +140,16 @@ export type Street = {
 
 /** The streets of the city: one for each pair of wards that a link or a walk joins. */
 export const STREETS: readonly Street[] = (() => {
-	const out = new Map<string, Street>();
+	const out = new Registry<Street>({ what: 'street' });
 	const key = (a: WardId, b: WardId) => [a, b].sort().join('|');
 	for (const link of LINKS) {
 		const [from, to] = [service(link.from).ward, service(link.to).ward];
 		if (from === to) continue;
 		const k = key(from, to);
-		const street = out.get(k);
+		const street = out.find(k);
 		if (street) street.carries.push({ from: link.from, to: link.to });
 		else
-			out.set(k, {
+			out.add(k, {
 				from,
 				to,
 				carries: [{ from: link.from, to: link.to }],
@@ -159,7 +160,7 @@ export const STREETS: readonly Street[] = (() => {
 	for (const walk of WALKS) {
 		const [from, to] = walk.between;
 		if (!out.has(key(from, to)))
-			out.set(key(from, to), { from, to, carries: [], kind: 'walk', path: route(from, to) });
+			out.add(key(from, to), { from, to, carries: [], kind: 'walk', path: route(from, to) });
 	}
 	return [...out.values()];
 })();

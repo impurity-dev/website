@@ -5,6 +5,7 @@
  * the three partitions share one consensus group, so order is total across them; a real
  * system gives each partition its own leader.
  */
+import { Registry } from '#lib/core/registry';
 import type { LedgerEvent, LogRecord, Message } from '#lib/sims/system/messages';
 import type { Env } from '#lib/sims/system/env';
 import { Group } from '#lib/sims/system/group';
@@ -23,7 +24,7 @@ export class EventLog implements Actor<Message> {
 	readonly group: Group;
 	/** Each partition, rebuilt from the committed log. */
 	readonly partitions: LogRecord[][] = Array.from({ length: PARTITIONS }, () => []);
-	private readonly pending = new Map<string, string>();
+	private readonly pending = new Registry<string>({ what: 'record' });
 	private ctx: Context<Message> | undefined;
 
 	readonly self: string;
@@ -80,7 +81,7 @@ export class EventLog implements Actor<Message> {
 				ctx.send(from, { type: 'produced', id: event.id });
 				return;
 			}
-			this.pending.set(event.id, from);
+			this.pending.put(event.id, from);
 			this.group.propose(ctx, event.id, event);
 			return;
 		}
@@ -113,7 +114,7 @@ export class EventLog implements Actor<Message> {
 		const partition = this.partitions[partitionOf(event.key)];
 		partition.push({ offset: partition.length, event });
 		this.env.journeys.reached(event.id, 'logged', this.ctx?.now ?? event.at);
-		const from = this.pending.get(id);
+		const from = this.pending.find(id);
 		if (from && this.ctx) {
 			this.pending.delete(id);
 			this.ctx.send(from, { type: 'produced', id });

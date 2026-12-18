@@ -44,7 +44,7 @@ describe('what the machines’ talk shows', () => {
 		t.note(20, 'gateway-a', 'platform-a', req('a2', 't1'));
 		t.note(30, 'gateway-a', 'platform-a', req('other'));
 		t.note(40, 'platform-a', 'gateway-a', { type: 'res', id: 'a2', ok: true });
-		const hops = t.traces.get('t1')!.hops;
+		const hops = t.traces.find('t1')!.hops;
 		expect(hops.map((h) => `${h.what}:${h.from}>${h.to}`)).toEqual([
 			'req:ingress-a>gateway-a',
 			'req:gateway-a>platform-a',
@@ -73,7 +73,7 @@ describe('the city, watched', () => {
 		city.run(8_000);
 		const id = city.trace('count:cold')!;
 		city.run(3_000);
-		const trace = city.telemetry.traces.get(id)!;
+		const trace = city.telemetry.traces.find(id)!;
 		expect(trace.done).toMatchObject({ ok: true });
 		const wards = trace.hops.map((h) => h.to.replace(/-.*/, ''));
 		for (const service of ['gateway', 'platform', 'cache', 'ledger'])

@@ -8,6 +8,7 @@
  * (a job: the edge, the ledger), a zone is a failure domain (power, network) that runs
  * through every ward. Losing a zone hurts every ward and destroys none.
  */
+import { Registry } from '#lib/core/registry';
 import { DESTINATIONS, HUB_ID } from '#lib/content/locations';
 
 export type Region = 'east' | 'west';
@@ -347,11 +348,11 @@ export const JOURNEY: readonly WardId[] = [
 
 /** Groups of machines that must agree: one per shard, and one for each other quorum service. */
 export const quorums = (): { id: string; service: ServiceId; members: StateMachine[] }[] => {
-	const groups = new Map<string, StateMachine[]>();
+	const groups = new Registry<StateMachine[]>({ what: 'quorum' });
 	for (const m of MACHINES) {
 		if (!service(m.service).quorum) continue;
 		const id = m.shard === undefined ? m.service : `${m.service}-${m.shard}`;
-		groups.set(id, [...(groups.get(id) ?? []), m]);
+		groups.ensure(id, () => []).push(m);
 	}
 	return [...groups].map(([id, members]) => ({ id, service: members[0].service, members }));
 };

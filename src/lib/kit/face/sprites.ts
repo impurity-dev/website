@@ -3,6 +3,7 @@
  * and a quirk each, with the face (eyes, brows, mouth) drawn fresh every frame from how they feel.
  * Pure: `characterFrame` returns a grid; `Avatar.svelte` shows it. Never met: a "?" in their colour.
  */
+import { Memo } from '#lib/core/memo';
 import { designOf, type Design } from './characters';
 import type { Emotion, Look } from './expression';
 import type { Gaze } from './gaze';
@@ -32,18 +33,16 @@ const hash = (n: number) => Math.abs(Math.sin(n * 127.1) * 43758.5453) % 1;
 const inside = (cx: number, cy: number, rx: number, ry: number, x: number, y: number) =>
 	((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
 
-const bases = new Map<string, PixelGrid>();
-
 /** What never moves: body, head, hair, clothes. Built once per character. */
-const base = (who: string): PixelGrid => {
-	const known = bases.get(who);
-	if (known) return known;
-	const d = designOf(who);
-	const g = d.trait === 'robot' ? robotBase(d) : humanBase(d);
-	g.outline(c(INK));
-	bases.set(who, g);
-	return g;
-};
+const bases = new Memo<string, PixelGrid>({
+	make: (who) => {
+		const d = designOf(who);
+		const g = d.trait === 'robot' ? robotBase(d) : humanBase(d);
+		g.outline(c(INK));
+		return g;
+	}
+});
+const base = (who: string): PixelGrid => bases.get(who);
 
 const humanBase = (d: Design): PixelGrid => {
 	const g = new PixelGrid();

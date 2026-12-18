@@ -8,6 +8,7 @@
  * Every ward of the east region can be walked to, every section has a door on foot, and the
  * tower can be climbed. The west region is only ever looked at.
  */
+import { CellGrid3 } from '#lib/core/cell-grid';
 import { CELL, Cells, Kind, type Cell } from '#lib/engine/voxels/lattice';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { WARDS, type WardId } from '#lib/sims/topology';
@@ -73,21 +74,17 @@ const dist3 = (a: Vec3Tuple, b: Vec3Tuple) => Math.hypot(a[0] - b[0], a[1] - b[1
 
 // ── what is in the way (so a way can be made to go round it) ─────────────────
 
-type Grid = Map<string, Vec3Tuple[]>;
+type Grid = CellGrid3<Vec3Tuple[]>;
 const BLOCK = 3;
 let grid: Grid | undefined;
-const key = (x: number, y: number, z: number) =>
-	`${Math.floor(x / BLOCK)},${Math.floor(y / BLOCK)},${Math.floor(z / BLOCK)}`;
+const block = (n: number) => Math.floor(n / BLOCK);
 
 /** Every cell the city has, hashed in blocks: for asking how close a point is to something. */
 const solids = (): Grid => {
 	if (grid) return grid;
-	grid = new Map();
+	grid = new CellGrid3();
 	const put = (c: Cell) => {
-		const k = key(...c.at);
-		const there = grid!.get(k);
-		if (there) there.push(c.at);
-		else grid!.set(k, [c.at]);
+		grid!.ensure(block(c.at[0]), block(c.at[1]), block(c.at[2]), () => []).push(c.at);
 	};
 	// the thin tendrils that join the wards are not solid to a body: only pods, doors and towns are
 	[...allPodCells(), ...portalCells()].forEach(put);
@@ -114,7 +111,7 @@ export const blocked = (at: Vec3Tuple, radius = 3): boolean => {
 	for (let i = -r; i <= r; i++)
 		for (let j = -r; j <= r; j++)
 			for (let k = -r; k <= r; k++)
-				for (const c of g.get(`${bx + i},${by + j},${bz + k}`) ?? [])
+				for (const c of g.get(bx + i, by + j, bz + k) ?? [])
 					if (Math.hypot(c[0] - at[0], c[1] - at[1], c[2] - at[2]) < reach) return true;
 	return false;
 };

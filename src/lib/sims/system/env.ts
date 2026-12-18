@@ -1,4 +1,6 @@
 /** What every machine of the city shares for keeping score: not state they act on. */
+import { Tally } from '#lib/core/tally';
+import { Registry } from '#lib/core/registry';
 import type { Write } from './merge';
 import type { Priority } from './messages';
 import { Safety } from './safety';
@@ -84,24 +86,24 @@ export type Stage = 'acked' | 'logged' | 'graph' | 'mirror';
 
 /** The recent writes, followed. */
 export class Journeys {
-	private readonly all = new Map<string, Journey>();
+	private readonly all = new Registry<Journey>({ what: 'journey' });
 	static readonly KEEP = 600;
 
 	born = (id: string, key: string, now: number) => {
-		this.all.set(id, { id, key, born: now });
-		if (this.all.size > Journeys.KEEP) this.all.delete(this.all.keys().next().value!);
+		this.all.put(id, { id, key, born: now });
+		if (this.all.size > Journeys.KEEP) this.all.delete(this.all.names().next().value!);
 	};
 
 	/** The first time a write reaches a stage counts. */
 	reached = (id: string, stage: Stage, now: number) => {
-		const j = this.all.get(id);
+		const j = this.all.find(id);
 		if (j && j[stage] === undefined) j[stage] = now;
 	};
 
 	get recent() {
 		return [...this.all.values()];
 	}
-	get = (id: string) => this.all.get(id);
+	get = (id: string) => this.all.find(id);
 }
 
 /** Every write acknowledged to a client, to check later that none has gone missing. */
@@ -118,7 +120,7 @@ export class Audit {
 
 export class Env {
 	/** Requests a second each app is getting: the load the autoscaler follows. */
-	readonly load: Record<string, number> = { web: 24, api: 16 };
+	readonly load = new Tally().set('web', 24).set('api', 16);
 	/** Versions that crash on start, as `app/version`. */
 	readonly broken = new Set<string>();
 	/** What the consumers do with a malformed record: set it aside, or (once fixed) apply it. */

@@ -3,6 +3,7 @@
  * requests arrive (a steady average, drawn at random), of several kinds and priorities,
  * mostly reads of a few hot things. Everything it does goes in through the edge.
  */
+import { Registry } from '#lib/core/registry';
 import type { Op, Priority } from './messages';
 import type { Random } from './random';
 import type { Result } from './services/ingress';
@@ -32,8 +33,8 @@ export class Workload {
 	private n = 0;
 	private tag = 0;
 	/** The versions of a profile the clients last saw. */
-	private readonly seen = new Map<string, Vv>();
-	private readonly carts = new Map<string, string[]>();
+	private readonly seen = new Registry<Vv>({ what: 'key' });
+	private readonly carts = new Registry<string[]>({ what: 'cart' });
 
 	private readonly random: Random;
 
@@ -58,7 +59,7 @@ export class Workload {
 			result.vv &&
 			request.op.key.startsWith('profile:')
 		)
-			this.seen.set(request.op.key, result.vv);
+			this.seen.put(request.op.key, result.vv);
 	};
 
 	private pick = <T>(items: readonly T[]) => items[Math.floor(this.random() * items.length)];
@@ -104,11 +105,11 @@ export class Workload {
 			};
 		if (kind < 0.7) {
 			const key = this.pick(CARTS);
-			const mine = this.carts.get(key) ?? [];
+			const mine = this.carts.find(key) ?? [];
 			// take something out only if something was put in, naming the tags that were put
 			if (mine.length && this.random() < 0.35) {
 				const tag = mine.shift()!;
-				this.carts.set(key, mine);
+				this.carts.put(key, mine);
 				const [element] = tag.split('#');
 				return {
 					id,
@@ -119,7 +120,7 @@ export class Workload {
 			}
 			const element = this.pick(ITEMS);
 			const tag = `${element}#${this.tag++}`;
-			this.carts.set(key, [...mine, tag]);
+			this.carts.put(key, [...mine, tag]);
 			return {
 				id,
 				client,
@@ -140,7 +141,7 @@ export class Workload {
 						kind: 'document',
 						value: `by-${client}-${this.n}`,
 						node: client,
-						seen: this.seen.get(key) ?? {}
+						seen: this.seen.find(key) ?? {}
 					}
 				}
 			};

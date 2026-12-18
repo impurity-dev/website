@@ -51,7 +51,7 @@ describe('LabSession', () => {
 			expect(city.controlView()!.orchestrator.nodes.get('batch-a')!.cordoned).toBe(false);
 			expect(city.world.network.bridgeCut).toBe(false);
 			expect(city.env.broken.size).toBe(1);
-			expect(city.fleet!.apps.get('web')!.version).toBe('v1');
+			expect(city.fleet!.apps.find('web')!.version).toBe('v1');
 		}
 	);
 

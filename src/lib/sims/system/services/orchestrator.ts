@@ -19,6 +19,8 @@
  * Simplification: a job's work is a delay with nothing in it. What is real is the placing, the
  * fencing and the loss of its machine, not the work.
  */
+import { Tally } from '#lib/core/tally';
+import { Registry } from '#lib/core/registry';
 import { MACHINES, type StateMachineId, type ServiceId } from '#lib/sims/topology';
 import type { Safety } from '#lib/sims/system/safety';
 import {
@@ -68,13 +70,13 @@ export type OrchestratorProps = {
 
 export class Orchestrator {
 	readonly nodes = new Map<StateMachineId, NodeState>();
-	readonly jobs = new Map<string, JobState>();
+	readonly jobs = new Registry<JobState>({ what: 'job' });
 	/** Completions refused because they named an epoch that had passed. */
 	fenced = 0;
 	completed = 0;
 	/** The leader's own hearing: nothing replicated. */
 	private readonly beats = new Map<StateMachineId, number>();
-	private readonly asked = new Map<string, number>();
+	private readonly asked = new Tally();
 	/** The apps and where their instances run. */
 	readonly fleet: Fleet;
 
@@ -126,7 +128,7 @@ export class Orchestrator {
 
 	/** Whether a completion is from the holder of the job as it now stands. */
 	current = (name: string, node: StateMachineId, epoch: number) => {
-		const job = this.jobs.get(name);
+		const job = this.jobs.find(name);
 		return !!job && !job.done && job.node === node && job.epoch === epoch;
 	};
 
@@ -150,16 +152,16 @@ export class Orchestrator {
 			}
 		} else if (data.t === 'job-new') {
 			if (this.jobs.has(data.name)) return;
-			this.jobs.set(data.name, { name: data.name, epoch: 0, done: false });
-			for (const old of [...this.jobs.keys()].slice(0, -ORCH.keep)) this.jobs.delete(old);
+			this.jobs.put(data.name, { name: data.name, epoch: 0, done: false });
+			for (const old of [...this.jobs.names()].slice(0, -ORCH.keep)) this.jobs.delete(old);
 		} else if (data.t === 'job-assign') {
-			const job = this.jobs.get(data.name);
+			const job = this.jobs.find(data.name);
 			if (!job || job.done || data.epoch !== job.epoch + 1) return;
 			job.node = data.node;
 			job.epoch = data.epoch;
 			this.safety.granted(`job/${data.name}`, data.epoch, data.node);
 		} else {
-			const job = this.jobs.get(data.name);
+			const job = this.jobs.find(data.name);
 			if (!job) return;
 			if (!this.current(data.name, data.node, data.epoch)) {
 				this.fenced++;
@@ -177,7 +179,7 @@ export class Orchestrator {
 	};
 
 	private once = (key: string, now: number) => {
-		const at = this.asked.get(key);
+		const at = this.asked.find(key);
 		if (at !== undefined && now - at < ORCH.again) return false;
 		this.asked.set(key, now);
 		return true;

@@ -20,16 +20,15 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 <!-- prettier-ignore-start -->
 <!-- board:start -->
 
-### Queue: what is next (6)
+### Queue: what is next (5)
 
 | # | Plan | State | Blocked by |
 | - | ---- | ----- | ---------- |
-| 4 | [Split the god classes](plan/04-split-god-classes.md) | Reviewing | - |
 | 5 | [Rule gaps](plan/05-rule-gaps.md) | To do | - |
 | 6 | [Docs and tooling hygiene](plan/06-docs-hygiene.md) | To do | - |
 | 8 | [Loading](plan/08-loading.md) | To do | - |
 | 9 | [Review of the scripts](plan/09-scripts-review.md) | To do | - |
-| 10 | [Fewer string-keyed maps](plan/10-typed-maps.md) | To do | [split-god-classes](plan/04-split-god-classes.md) |
+| 11 | [Typed ids for the constant tables](plan/11-typed-ids.md) | To do | - |
 
 ### To do (5)
 
@@ -39,17 +38,15 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 | 6 | [Docs and tooling hygiene](plan/06-docs-hygiene.md) | 0/6 | - | Fix dead plan links, drop unused scripts and generated bulk, and give the big untested files a test. |
 | 8 | [Loading](plan/08-loading.md) | 0/5 | - | One top-level loading state that loads the app's assets at the start; a `Loadable` interface for what a component must still wait on; a rescan for other shared interfaces. |
 | 9 | [Review of the scripts](plan/09-scripts-review.md) | 0/8 | - | Review all eleven scripts for purpose, use, tests, failure behaviour and docs; fix or drop what does not hold. |
-| 10 | [Fewer string-keyed maps](plan/10-typed-maps.md) | 0/9 | [split-god-classes](plan/04-split-god-classes.md) | Replace loose Map<string, X> and Record<string, X> tables with small classes that say what they hold, and stop exposing raw maps. |
+| 11 | [Typed ids for the constant tables](plan/11-typed-ids.md) | 0/9 | - | Type the ids that feed the constant tables (deed verbs, speakers, cabinets, stands, ways, apps) so the 57 remaining Record<string, X> become Record<Union, X> and a typo fails the build. |
 
 ### In progress (0)
 
 Nothing.
 
-### Reviewing (1)
+### Reviewing (0)
 
-| # | Plan | Tasks | Blocked by | Summary |
-| - | ---- | ----- | ---------- | ------- |
-| 4 | [Split the god classes](plan/04-split-god-classes.md) | 3/3 | - | Split Synth, shell-fs, Story, CityRealm, StreetSet and the arcade interior into collaborators along named seams. |
+Nothing.
 
 ### Done (0)
 

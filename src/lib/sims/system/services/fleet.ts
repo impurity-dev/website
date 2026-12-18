@@ -19,6 +19,8 @@
  * Simplification: an instance's work is nothing. What is real is where it is placed, whether
  * it is ready, and how a release or a loss moves it.
  */
+import { Registry } from '#lib/core/registry';
+import { Tally } from '#lib/core/tally';
 import type { StateMachineId } from '#lib/sims/topology';
 import type { Safety } from '#lib/sims/system/safety';
 
@@ -126,7 +128,7 @@ export type Planning = {
 	/** How long each has been silent to this leader. */
 	silence: (node: StateMachineId) => number;
 	/** The requests a second each app is getting. */
-	load: Readonly<Record<string, number>>;
+	load: Tally;
 	/** Asks for a thing at most every so often; `true` if it should be asked now. */
 	once: (key: string) => boolean;
 	note: (key: string, kind: 'fault' | 'schedule' | 'rollout', text: string) => void;
@@ -144,14 +146,14 @@ export type FleetProps = {
 };
 
 export class Fleet {
-	readonly apps = new Map<string, App>();
-	readonly instances = new Map<string, Instance>();
+	readonly apps = new Registry<App>({ what: 'app' });
+	readonly instances = new Registry<Instance>({ what: 'instance' });
 	/** How many fleet entries have been applied: ids change as the state does. */
 	revision = 0;
 	/** The leader's own: when load first fell below what an app has. */
-	private readonly low = new Map<string, number>();
+	private readonly low = new Tally();
 	/** What each machine's agent last said it was running, as this leader heard it. */
-	private readonly reports = new Map<StateMachineId, Map<string, InstanceReport>>();
+	private readonly reports = new Registry<Registry<InstanceReport>>({ what: 'node' });
 	private readonly safety: Safety;
 
 	constructor(props: FleetProps) {
@@ -162,7 +164,7 @@ export class Fleet {
 
 	reset = () => {
 		this.apps.clear();
-		for (const app of APPS) this.apps.set(app.name, { ...app });
+		for (const app of APPS) this.apps.put(app.name, { ...app });
 		this.instances.clear();
 		this.revision = 0;
 		this.forgetHearing();
@@ -175,13 +177,19 @@ export class Fleet {
 
 	/** What an agent said about its instances. */
 	heard = (node: StateMachineId, reports: readonly InstanceReport[]) =>
-		void this.reports.set(node, new Map(reports.map((r) => [r.name, r])));
+		void this.reports.put(node, this.reportsOf(reports));
+
+	private reportsOf = (reports: readonly InstanceReport[]) => {
+		const by = new Registry<InstanceReport>({ what: 'instance' });
+		for (const r of reports) by.put(r.name, r);
+		return by;
+	};
 
 	of = (app: string) => [...this.instances.values()].filter((i) => i.app === app);
 	readyOf = (app: string) => this.of(app).filter((i) => i.ready).length;
 	cpuUsed = (node: StateMachineId) =>
 		[...this.instances.values()].reduce(
-			(sum, i) => sum + (i.node === node ? this.apps.get(i.app)!.cpu : 0),
+			(sum, i) => sum + (i.node === node ? this.apps.find(i.app)!.cpu : 0),
 			0
 		);
 	/** Instances ready, of every app. */
@@ -219,17 +227,17 @@ export class Fleet {
 	apply = (data: FleetEntry, nodes: ReadonlyMap<StateMachineId, Worker>) => {
 		this.revision++;
 		if (data.t === 'app-deploy') {
-			const app = this.apps.get(data.app);
+			const app = this.apps.find(data.app);
 			if (!app || app.version === data.version) return;
 			app.previous = app.version;
 			app.version = data.version;
 		} else if (data.t === 'app-scale') {
-			const app = this.apps.get(data.app);
+			const app = this.apps.find(data.app);
 			if (app) app.replicas = data.replicas;
 		} else if (data.t === 'inst-new') {
-			const app = this.apps.get(data.app);
+			const app = this.apps.find(data.app);
 			if (this.instances.has(data.name) || !app || app.version !== data.version) return;
-			this.instances.set(data.name, {
+			this.instances.put(data.name, {
 				name: data.name,
 				app: data.app,
 				version: data.version,
@@ -239,10 +247,10 @@ export class Fleet {
 				restarts: 0
 			});
 		} else if (data.t === 'inst-bind') {
-			const i = this.instances.get(data.name);
+			const i = this.instances.find(data.name);
 			const node = nodes.get(data.node);
 			if (!i || i.node || !node?.ready || node.cordoned) return;
-			if (this.cpuUsed(data.node) + this.apps.get(i.app)!.cpu > NODE_CPU) return;
+			if (this.cpuUsed(data.node) + this.apps.find(i.app)!.cpu > NODE_CPU) return;
 			i.node = data.node;
 			i.phase = 'Starting';
 			const used = this.cpuUsed(data.node);
@@ -252,9 +260,9 @@ export class Fleet {
 				() => `${data.node} was promised ${used} cpu`
 			);
 		} else if (data.t === 'inst-drop') {
-			const i = this.instances.get(data.name);
+			const i = this.instances.find(data.name);
 			if (!i) return;
-			const app = this.apps.get(i.app)!;
+			const app = this.apps.find(i.app)!;
 			const before = this.readyOf(app.name);
 			if (data.planned && i.ready && before - 1 < floorOf(app)) return;
 			this.instances.delete(data.name);
@@ -268,7 +276,7 @@ export class Fleet {
 				);
 			}
 		} else {
-			const i = this.instances.get(data.name);
+			const i = this.instances.find(data.name);
 			if (!i) return;
 			// ready only on a machine that is ready
 			const ready = data.ready && !!i.node && nodes.get(i.node)?.ready === true;
@@ -297,7 +305,7 @@ export class Fleet {
 		for (const i of this.instances.values()) {
 			const worker = i.node ? p.workers.get(i.node) : undefined;
 			if (!i.node || !worker?.ready) continue;
-			const said = this.reports.get(i.node)?.get(i.name) ?? {
+			const said = this.reports.find(i.node)?.find(i.name) ?? {
 				name: i.name,
 				phase: 'Starting' as Phase,
 				ready: false,
@@ -407,7 +415,7 @@ export class Fleet {
 				continue;
 			}
 			const movable = here.find((i) => {
-				const app = this.apps.get(i.app)!;
+				const app = this.apps.find(i.app)!;
 				// wait for earlier replacements before taking another
 				const settled = this.of(app.name).every((o) => o.ready || o.node === id);
 				return settled && (!i.ready || this.readyOf(app.name) - 1 >= floorOf(app));
@@ -434,12 +442,12 @@ export class Fleet {
 		for (const app of this.apps.values()) {
 			if (!app.autoscale) continue;
 			const { min, max } = app.autoscale;
-			const load = p.load[app.name] ?? 0;
+			const load = p.load.get(app.name);
 			const wanted = Math.max(min, Math.min(max, Math.ceil(load / FLEET.targetLoad)));
 			if (wanted >= app.replicas) this.low.delete(app.name);
 			else if (!this.low.has(app.name)) this.low.set(app.name, p.now);
 			const shrink =
-				wanted < app.replicas && p.now - this.low.get(app.name)! >= FLEET.scaleDownAfter;
+				wanted < app.replicas && p.now - this.low.get(app.name) >= FLEET.scaleDownAfter;
 			if (wanted > app.replicas || shrink) {
 				p.note(
 					`scale/${app.name}/${app.replicas}>${wanted}`,
@@ -458,14 +466,13 @@ export class Fleet {
 	/** Place waiting instances: filter to machines that can take them, then prefer spread. */
 	private schedule = (p: Planning, propose: (id: string, data: FleetEntry) => void) => {
 		const used = new Map([...p.workers.keys()].map((n) => [n, this.cpuUsed(n)]));
-		const placed = new Map<string, number>();
+		const placed = new Tally();
 		const key = (node: string, app: string) => `${node}/${app}`;
-		for (const i of this.instances.values())
-			if (i.node) placed.set(key(i.node, i.app), (placed.get(key(i.node, i.app)) ?? 0) + 1);
+		for (const i of this.instances.values()) if (i.node) placed.add(key(i.node, i.app));
 		let unplaced = 0;
 		for (const i of this.instances.values()) {
 			if (i.node) continue;
-			const { cpu } = this.apps.get(i.app)!;
+			const { cpu } = this.apps.find(i.app)!;
 			const fits = [...p.workers]
 				.filter(
 					([id, w]) =>
@@ -479,10 +486,10 @@ export class Fleet {
 				unplaced++;
 				continue;
 			}
-			const score = (id: string) => (placed.get(key(id, i.app)) ?? 0) * 100 + used.get(id)!;
+			const score = (id: string) => placed.get(key(id, i.app)) * 100 + used.get(id)!;
 			const best = fits.sort((a, b) => score(a) - score(b) || a.localeCompare(b))[0];
 			used.set(best, used.get(best)! + cpu);
-			placed.set(key(best, i.app), (placed.get(key(best, i.app)) ?? 0) + 1);
+			placed.add(key(best, i.app));
 			propose(`bind:${i.name}:${best}:${this.revision >> 3}`, {
 				t: 'inst-bind',
 				name: i.name,

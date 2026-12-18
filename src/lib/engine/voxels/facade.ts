@@ -5,6 +5,7 @@
  * grid of its own (`u` across its street, `y` up, `s` along it), so a street, a quay or a ward
  * places it where it wants. Pure: no two alike, from a seed.
  */
+import { CellGrid } from '#lib/core/cell-grid';
 import { rng, seedOf } from '#lib/engine/shared/rng';
 import { Blocks, Material, type MaterialId } from './town';
 
@@ -148,15 +149,12 @@ export const building = (blocks: Blocks, b: Building, { floor, face }: Ground) =
 		return i % bay < style.window ? Math.floor(i / bay) : -1;
 	};
 	// what each window shows: most dark, some lit warm, a few lit cool
-	const lights = new Map<string, MaterialId>();
-	const lightOf = (k: number, w: number) => {
-		const key = `${k}:${w}`;
-		if (!lights.has(key)) {
+	const lights = new CellGrid<MaterialId>();
+	const lightOf = (k: number, w: number) =>
+		lights.ensure(k, w, () => {
 			const r = random();
-			lights.set(key, r < 0.26 ? Material.Warm : r < 0.36 ? Material.Cool : Material.Glass);
-		}
-		return lights.get(key)!;
-	};
+			return r < 0.26 ? Material.Warm : r < 0.36 ? Material.Cool : Material.Glass;
+		});
 
 	for (let c = 0; c < cols; c++) {
 		const s = colS(c);
@@ -392,7 +390,7 @@ export const farBuilding = (blocks: Blocks, b: Building, { floor, face }: Ground
 	const top = floor + b.storeys * STOREY;
 	const put = putter(blocks, b.seed, top, floor);
 	const cols = Math.floor((b.s1 - b.s0) / COARSE);
-	const lights = new Map<string, MaterialId>();
+	const lights = new CellGrid<MaterialId>();
 	for (let c = 0; c < cols; c++) {
 		const s = b.s0 + (c + 0.5) * COARSE;
 		const window = c > 0 && c < cols - 1 && (c - 1) % 4 < 2;
@@ -401,15 +399,14 @@ export const farBuilding = (blocks: Blocks, b: Building, { floor, face }: Ground
 			let material: MaterialId =
 				style.bands && up < COARSE ? Material.Stone : Material.Concrete;
 			if (window && up > 2.25 && up < 7.5) {
-				const key = `${Math.floor((y - floor) / STOREY)}:${Math.floor((c - 1) / 4)}`;
-				if (!lights.has(key)) {
-					const r = random();
-					lights.set(
-						key,
-						r < 0.26 ? Material.Warm : r < 0.36 ? Material.Cool : Material.Glass
-					);
-				}
-				material = lights.get(key)!;
+				material = lights.ensure(
+					Math.floor((y - floor) / STOREY),
+					Math.floor((c - 1) / 4),
+					() => {
+						const r = random();
+						return r < 0.26 ? Material.Warm : r < 0.36 ? Material.Cool : Material.Glass;
+					}
+				);
 			}
 			put(side * (face + COARSE / 2), y, s, material, COARSE);
 		}

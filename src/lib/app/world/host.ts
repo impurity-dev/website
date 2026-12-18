@@ -1,3 +1,4 @@
+import { Registry } from '#lib/core/registry';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import type { Mood } from '#lib/engine/effects/turn';
 import type { Step } from '#lib/engine/scene/realm';
@@ -198,7 +199,7 @@ export class WorldHost extends HostBase {
 	private deckAt: string | undefined;
 	private deckPower: DeckPower = 'off';
 	private warp: Warp | undefined;
-	private readonly realms = new Map<string, Realm>();
+	private readonly realms = new Registry<Realm>({ what: 'realm' });
 	current: Realm | undefined;
 	private rigTime = 0;
 	/** The destination being typed in the terminal. */
@@ -393,7 +394,7 @@ export class WorldHost extends HostBase {
 			body: this.props.avatar,
 			time: this.perf.time
 		});
-		this.realms.set(hub.id, hub);
+		this.realms.put(hub.id, hub);
 		this.own(hub);
 		hub.setActive(true);
 		await breathe();
@@ -401,7 +402,7 @@ export class WorldHost extends HostBase {
 			this.events.emit('place.fought', { place, ...r });
 		for (const def of REALMS) {
 			const realm = buildRealm(def, { scene, shaders, settings: this.settings }, fought);
-			this.realms.set(realm.id, realm);
+			this.realms.put(realm.id, realm);
 			this.own(realm);
 			realm.setActive(false);
 			await breathe();
@@ -598,13 +599,13 @@ export class WorldHost extends HostBase {
 
 	/** What the visitor looks at inside a realm of the opening's (nothing: back as it was). */
 	glanceWithin = (thing: string | undefined, realm: string) => {
-		const place = this.realms.get(realm);
+		const place = this.realms.find(realm);
 		if (place && isFocusable(place)) place.focus('', thing ?? '');
 	};
 
 	/** The shell is looking at a directory (and maybe reading a file in it). */
 	lookAt = ({ dir, file }: { dir: string; file: string | undefined }) => {
-		const place = this.realms.get(realmOf(dir));
+		const place = this.realms.find(realmOf(dir));
 		if (place && isFocusable(place)) place.focus(dir, file);
 	};
 
@@ -948,7 +949,7 @@ export class WorldHost extends HostBase {
 
 	/** Drop whatever the camera is doing and stand in `to` at once (the admin map's jumps). */
 	reset = (to: string) => {
-		const realm = this.realms.get(to);
+		const realm = this.realms.find(to);
 		if (!realm || !this.camera || !this.current) return;
 		this.intro.cancel();
 		this.warp?.abort(this.camera.pose());
@@ -998,7 +999,7 @@ export class WorldHost extends HostBase {
 
 	/** Jump to a location. A request during a jump is queued and runs when it lands. */
 	goTo = ({ to }: { from: string; to: string }) => {
-		const destination = this.realms.get(to);
+		const destination = this.realms.find(to);
 		if (!destination || !this.camera || !this.current) {
 			logger.warn(`goTo: unknown location "${to}"`);
 			return;

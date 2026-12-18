@@ -94,7 +94,7 @@ describe('the cache', () => {
 			cache.receive(h.ctx, 'p', read('r0'));
 			const ask = h.take()[0].message as Extract<Message, { type: 'req' }>;
 			cache.receive(h.ctx, 'l', { type: 'res', id: ask.id, ok: true, value: '1' });
-			lives.add(cache.entries.get('count:hot')!.expires - h.ctx.now);
+			lives.add(cache.entries.find('count:hot')!.expires - h.ctx.now);
 		}
 		expect(lives.size).toBe(3);
 		for (const life of lives) {
@@ -476,7 +476,7 @@ describe('the ledger', () => {
 		expect(send(leader, incr('once'))[0]).toMatchObject({ ok: true });
 		const again = send(leader, incr('once'));
 		expect(again[0]).toMatchObject({ ok: true });
-		const store = city.world.actor<Ledger>(leader)!.store.get('count:probe')!;
+		const store = city.world.actor<Ledger>(leader)!.store.find('count:probe')!;
 		expect(store.kind === 'counter' && store.up.p).toBe(1);
 		expect(city.env.metrics.dedupedWrites).toBe(1);
 	});

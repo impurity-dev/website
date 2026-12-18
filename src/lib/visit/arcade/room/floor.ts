@@ -7,6 +7,7 @@
  * QUORUM; a line it leaves to the shell (`whoami`) it still notes, and where. It tells its owner
  * what the room said (`report`) and what the attendant says and gives (`teach`).
  */
+import { Tally } from '#lib/core/tally';
 import { StateMachine, type Part, type StateDef } from '#lib/core/state-machine';
 import { RESUME } from '#lib/content/resume';
 import { Explorer, type Response } from '#lib/kit/explore';
@@ -121,7 +122,7 @@ export class ArcadeFloor implements Part {
 	/** The tells seen this visit, and the lesson on offer when each was. */
 	private glimpsed = new Map<Tell, Lessoned>();
 	/** How often each thing has been looked at. */
-	private looks = new Map<string, number>();
+	private looks = new Tally();
 	/** Who the visitor is (the scan's alias), for what FOUR NINES prints. */
 	private alias = 'GUEST';
 	/** Seconds since the visitor last typed, and lines in a row the room could not follow. */
@@ -243,7 +244,7 @@ export class ArcadeFloor implements Part {
 
 	start = () => {
 		this.glimpsed = new Map();
-		this.looks = new Map();
+		this.looks = new Tally();
 		this.cleared = new Set();
 		this.facts.reset();
 		this.vote = undefined;
@@ -402,8 +403,7 @@ export class ArcadeFloor implements Part {
 		}
 		const [thing] = moment.args;
 		if (moment.name === 'look' && thing) {
-			const times = (this.looks.get(thing) ?? 0) + 1;
-			this.looks.set(thing, times);
+			const times = this.looks.add(thing);
 			const after = TELL_DEFS.find(
 				(t) => this.glimpsed.has(t.id) && t.after?.thing === thing
 			);

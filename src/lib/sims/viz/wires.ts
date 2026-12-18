@@ -1,3 +1,4 @@
+import { Registry } from '#lib/core/registry';
 /**
  * The lines of a diagram and what travels on them. A connection's curve is defined once,
  * here, and used both to draw it and to place every message on it, so traffic can never
@@ -16,12 +17,14 @@ export type Wire = {
 export const wireKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
 export const wireSet = (pairs: readonly (readonly [string, string, number?])[]) =>
-	new Map<string, Wire>(
-		pairs.map(([x, y, bow = 0]) => {
+	pairs.reduce(
+		(wires, [x, y, bow = 0]) => {
 			const [a, b] = x < y ? [x, y] : [y, x];
 			// the bow is given as seen from the first end named
-			return [wireKey(a, b), { a, b, bow: x < y ? bow : -bow }];
-		})
+			wires.put(wireKey(a, b), { a, b, bow: x < y ? bow : -bow });
+			return wires;
+		},
+		new Registry<Wire>({ what: 'wire' })
 	);
 
 /** The quadratic curve's three points, from `a` to `b`. */
@@ -41,13 +44,13 @@ export const pointOn = ([a, c, b]: [Point, Point, Point], t: number): Point => {
 
 /** Where a message from `from` to `to` is, `t` (0..1) of the way, on its wire. */
 export const along = (
-	wires: ReadonlyMap<string, Wire>,
+	wires: Registry<Wire>,
 	at: (id: string) => Point,
 	from: string,
 	to: string,
 	t: number
 ): Point | undefined => {
-	const wire = wires.get(wireKey(from, to));
+	const wire = wires.find(wireKey(from, to));
 	if (!wire) return undefined;
 	const shape = curve(at(wire.a), at(wire.b), wire.bow);
 	return pointOn(shape, from === wire.a ? t : 1 - t);
@@ -80,7 +83,7 @@ export const stillShown = (flight: Flight, now: number) => progress(flight, now)
 /** A message as a bright head with a short tail lying along its wire. */
 export const comet = (
 	g: CanvasRenderingContext2D,
-	wires: ReadonlyMap<string, Wire>,
+	wires: Registry<Wire>,
 	at: (id: string) => Point,
 	from: string,
 	to: string,

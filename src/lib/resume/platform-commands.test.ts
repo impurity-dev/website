@@ -43,7 +43,7 @@ describe('operating the apps from the shell', () => {
 
 	it('kill of an instance hangs it, and the city restarts it', async () => {
 		const { session, run } = setup();
-		const name = [...session.city.fleet!.instances.keys()][0];
+		const name = [...session.city.fleet!.instances.names()][0];
 		expect(await run(`kill ${name}`)).toContain('hangs');
 		session.advance(10_000);
 		expect(session.city.env.metrics.restarts).toBe(1);
@@ -57,8 +57,8 @@ describe('operating the apps from the shell', () => {
 		await run('drain batch-b');
 		session.advance(60_000);
 		const { city } = session;
-		expect(city.fleet!.apps.get('jobs')!.replicas).toBe(4);
-		expect(city.fleet!.apps.get('api')!.version).toBe('v2');
+		expect(city.fleet!.apps.find('jobs')!.replicas).toBe(4);
+		expect(city.fleet!.apps.find('api')!.version).toBe('v2');
 		expect(city.containersOn('batch-b')!.running.size).toBe(0);
 		expect(await run('get nodes')).toContain('Draining');
 		await run('uncordon batch-b');

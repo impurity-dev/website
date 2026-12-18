@@ -3,6 +3,7 @@
  * browser's own text, so any script reads) and lit by the `neon` shader as glass tubes with a
  * glow round them. Not blocks: no voxel text.
  */
+import { Registry } from '#lib/core/registry';
 import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
@@ -150,7 +151,7 @@ export class NeonSigns extends Lifecycle {
 	private readonly cells: { wide: number; high: number }[];
 	private readonly matrices: Float32Array;
 	private readonly states: Float32Array;
-	private readonly index: Map<string, number>;
+	private readonly index: Registry<number>;
 	private shown = true;
 	private time = 0;
 	private disposed = false;
@@ -164,7 +165,8 @@ export class NeonSigns extends Lifecycle {
 		this.loadFace = loadFace;
 		this.engine = scene.surface.engine;
 		this.cells = signs.map(cellOf);
-		this.index = new Map(signs.map((s, i) => [s.id, i]));
+		this.index = new Registry({ what: 'sign' });
+		signs.forEach((s, i) => this.index.put(s.id, i));
 		this.signs = signs;
 		const places = packCells(this.cells);
 		this.matrices = new Float32Array(signs.length * 16);
@@ -241,7 +243,7 @@ export class NeonSigns extends Lifecycle {
 		this.last = key;
 		this.matrices.fill(0);
 		for (const state of states) {
-			const i = this.index.get(state.id);
+			const i = this.index.find(state.id);
 			if (i === undefined) continue;
 			const { wide, high } = this.cells[i];
 			const unit = this.signs[i].size / EM;

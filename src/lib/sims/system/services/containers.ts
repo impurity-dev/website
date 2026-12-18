@@ -3,6 +3,7 @@
  * report of how each is doing. Cut off from the control plane it carries on as it was; a
  * machine that lost power comes back with nothing running.
  */
+import { Registry } from '#lib/core/registry';
 import type { Assigned, InstanceReport, Phase } from './fleet';
 
 export const CONTAINER = {
@@ -27,7 +28,7 @@ export type Container = Assigned & {
 };
 
 export class Containers {
-	readonly running = new Map<string, Container>();
+	readonly running = new Registry<Container>({ what: 'container' });
 	/** The newest orders acted on: older ones must never undo them. */
 	revision = 0;
 
@@ -40,10 +41,10 @@ export class Containers {
 		if (revision < this.revision) return;
 		this.revision = revision;
 		const keep = new Set(wanted.map((w) => w.name));
-		for (const name of this.running.keys()) if (!keep.has(name)) this.running.delete(name);
+		for (const name of this.running.names()) if (!keep.has(name)) this.running.delete(name);
 		for (const w of wanted) {
 			if (this.running.has(w.name)) continue;
-			this.running.set(w.name, {
+			this.running.put(w.name, {
 				...w,
 				phase: 'Starting',
 				ready: false,
@@ -90,7 +91,7 @@ export class Containers {
 
 	/** Make one hang: alive, answering nothing. */
 	hang = (name: string, now: number) => {
-		const c = this.running.get(name);
+		const c = this.running.find(name);
 		if (!c || c.hungAt !== undefined) return false;
 		c.hungAt = now;
 		return true;

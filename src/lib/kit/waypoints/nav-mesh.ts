@@ -8,6 +8,7 @@
  * Extending a place is adding a waypoint and the hops to its neighbours; everything that
  * walks, gates or announces works from the mesh.
  */
+import { Registry } from '#lib/core/registry';
 import { turnedAbout, type Leg } from './legs';
 
 /** A stretch from one waypoint to the next, with the legs that make it. */
@@ -22,9 +23,9 @@ export class NavMesh {
 	/** Every waypoint that has a way to or from it. */
 	readonly waypoints: readonly string[];
 	/** The stretches out of each waypoint, in the order the links that touch it were made. */
-	private readonly out = new Map<string, Hop[]>();
+	private readonly out = new Registry<Hop[]>({ what: 'waypoint' });
 	/** Every stretch, once each way, by its ends. */
-	private readonly byEnds = new Map<string, Hop>();
+	private readonly byEnds = new Registry<Hop>({ what: 'hop' });
 
 	constructor(props: NavMeshProps) {
 		const { links } = props;
@@ -34,34 +35,35 @@ export class NavMesh {
 				link,
 				{ from: link.to, to: link.from, legs: turnedAbout(link.legs) }
 			]) {
-				this.out.set(hop.from, [...(this.out.get(hop.from) ?? []), hop]);
-				this.byEnds.set(`${hop.from}>${hop.to}`, hop);
+				this.out.put(hop.from, [...(this.out.find(hop.from) ?? []), hop]);
+				this.byEnds.put(`${hop.from}>${hop.to}`, hop);
 			}
-		this.waypoints = [...this.out.keys()];
+		this.waypoints = [...this.out.names()];
 	}
 
 	/** The waypoints one hop from this one, in the order the links were made. */
-	neighbours = (id: string): string[] => (this.out.get(id) ?? []).map((h) => h.to);
+	neighbours = (id: string): string[] => (this.out.find(id) ?? []).map((h) => h.to);
 
 	/** The hop from one waypoint to a neighbour, whichever way it was made. */
-	hop = (from: string, to: string): Hop | undefined => this.byEnds.get(`${from}>${to}`);
+	hop = (from: string, to: string): Hop | undefined => this.byEnds.find(`${from}>${to}`);
 
 	/** The waypoints from one to another along the fewest hops (both ends included), if there is a way. */
 	itinerary = (from: string, to: string): string[] | undefined => {
 		if (from === to) return [from];
-		const came = new Map<string, string>([[from, from]]);
+		const came = new Registry<string>({ what: 'waypoint' });
+		came.add(from, from);
 		const queue = [from];
 		while (queue.length) {
 			const here = queue.shift()!;
 			for (const next of this.neighbours(here)) {
 				if (came.has(next)) continue;
-				came.set(next, here);
+				came.add(next, here);
 				queue.push(next);
 			}
 		}
 		if (!came.has(to)) return undefined;
 		const path = [to];
-		while (path[0] !== from) path.unshift(came.get(path[0])!);
+		while (path[0] !== from) path.unshift(came.get(path[0]));
 		return path;
 	};
 

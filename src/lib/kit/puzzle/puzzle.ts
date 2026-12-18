@@ -5,6 +5,7 @@
  * says a little more each time, and the last rung names the command.
  */
 import { StateMachine } from '#lib/core/state-machine';
+import { Tally } from '#lib/core/tally';
 
 /** A step of a puzzle about a world of `W`. */
 export type Step<W> = {
@@ -30,7 +31,7 @@ export type PuzzleProps<W> = {
 export class Puzzle<W> {
 	readonly machine: StateMachine<string, Input>;
 	/** How far up its hint ladder each step has been asked. */
-	private readonly rungs = new Map<string, number>();
+	private readonly rungs = new Tally();
 	private readonly listeners = new Set<(step: string) => void>();
 
 	readonly spec: PuzzleSpec<W>;
@@ -92,7 +93,7 @@ export class Puzzle<W> {
 	hint = (): string => {
 		const step = this.spec.steps.find((s) => s.id === this.machine.state);
 		if (!step) return 'nothing is wrong here now.';
-		const n = this.rungs.get(step.id) ?? 0;
+		const n = this.rungs.get(step.id);
 		this.rungs.set(step.id, Math.min(step.hints.length - 1, n + 1));
 		return step.hints[n];
 	};

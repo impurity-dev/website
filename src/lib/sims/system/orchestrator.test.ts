@@ -74,10 +74,10 @@ describe('the scheduler and the job controller', () => {
 			city.run(100);
 			job = [...view(city).jobs.values()].find((j) => j.node)?.name ?? '';
 		}
-		const first = { ...view(city).jobs.get(job)! };
+		const first = { ...view(city).jobs.find(job)! };
 		city.world.kill(first.node!);
 		city.run(20_000);
-		const after = view(city).jobs.get(job)!;
+		const after = view(city).jobs.find(job)!;
 		expect(after.epoch).toBeGreaterThan(first.epoch);
 		expect(after.node).not.toBe(first.node);
 		expect(after.done).toBe(true);
@@ -91,14 +91,14 @@ describe('the scheduler and the job controller', () => {
 			city.run(100);
 			job = [...view(city).jobs.values()].find((j) => j.node)?.name ?? '';
 		}
-		const first = { ...view(city).jobs.get(job)! };
+		const first = { ...view(city).jobs.find(job)! };
 		// it has the orders and is at work before it is cut off
 		while (!city.world.agent<Agent>(first.node!)!.running.has(job)) city.run(50);
 		// cut off, not dead: it goes on with the job it was given
 		city.world.isolate(zoneOfMachine(first.node!));
-		while (view(city).jobs.get(job)!.epoch === first.epoch) city.run(100);
+		while (view(city).jobs.find(job)!.epoch === first.epoch) city.run(100);
 		expect(city.world.agent<Agent>(first.node!)!.running.has(job)).toBe(true);
-		const now = { ...view(city).jobs.get(job)! };
+		const now = { ...view(city).jobs.find(job)! };
 		expect(now.node).not.toBe(first.node);
 		city.world.heal();
 		// its word that it finished arrives late, under the epoch it was given
@@ -109,7 +109,7 @@ describe('the scheduler and the job controller', () => {
 			node: first.node!
 		});
 		city.run(60);
-		expect(view(city).jobs.get(job)!.done).toBe(false);
+		expect(view(city).jobs.find(job)!.done).toBe(false);
 		const counted = () =>
 			city
 				.of('control')
@@ -117,7 +117,7 @@ describe('the scheduler and the job controller', () => {
 		expect(counted()).toBeGreaterThan(0);
 		// the machine it was placed on is the one that finishes it
 		city.run(10_000);
-		const done = view(city).jobs.get(job)!;
+		const done = view(city).jobs.find(job)!;
 		expect(done).toMatchObject({ done: true, epoch: now.epoch, node: now.node });
 		expect(brokenOf(city)).toEqual([]);
 	});
@@ -127,7 +127,7 @@ describe('the scheduler and the job controller', () => {
 		city.run(25_000);
 		city.world.kill('batch-c');
 		city.run(25_000);
-		const job = view(city).jobs.get('compact/2')!;
+		const job = view(city).jobs.find('compact/2')!;
 		expect(job.node).toBeDefined();
 		expect(job.node).not.toBe('batch-c');
 		expect(job.done).toBe(true);
@@ -141,7 +141,7 @@ describe('the scheduler and the job controller', () => {
 		let node: string | undefined;
 		for (let t = 0; t < 40_000 && !node; t += 100) {
 			city.run(100);
-			node = view(city).jobs.get('compact/2')?.node;
+			node = view(city).jobs.find('compact/2')?.node;
 		}
 		expect(node).toBeDefined();
 		expect(city.world.isUp(node!)).toBe(true);

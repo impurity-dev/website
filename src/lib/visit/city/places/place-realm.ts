@@ -4,6 +4,8 @@
  * what can be made out from where you are (`markers`). Each place supplies only its
  * scenery, its objects and where to stand.
  */
+import { Registry } from '#lib/core/registry';
+import { Tally } from '#lib/core/tally';
 import type { Patrol } from '#lib/engine/scene/realm';
 import type { SceneContext } from '@babylonjs/lite';
 import { isHidden, lookup, parentPath, type FsDir } from '#lib/content/fs';
@@ -273,10 +275,10 @@ export class PlaceRealm
 	private readonly cells: PlaceSkin;
 	private readonly beyond: LatticeSkin;
 	/** The group each object's cells are in, so each can flare on its own; the scenery is 0. */
-	private readonly things = new Map<string, number>();
+	private readonly things = new Registry<number>({ what: 'object' });
 	private readonly lamps: { lamp: Lamp; beam: Beam }[];
-	private readonly heat = new Map<string, number>();
-	private readonly pinged = new Map<string, number>();
+	private readonly heat = new Tally();
+	private readonly pinged = new Tally();
 	/** Hidden files that have been turned up. */
 	private readonly found = new Set<string>();
 	/** Landmarks a lost fight has taken, for this visit: their cubes only, never the files or the way. */
@@ -332,7 +334,7 @@ export class PlaceRealm
 		this.dir = root;
 
 		props.props.forEach((prop, i) => {
-			if (prop.voxels.length) this.things.set(prop.path, i + 1);
+			if (prop.voxels.length) this.things.put(prop.path, i + 1);
 		});
 		const numbered = props.props.map((prop, i) => ({
 			hidden: isHidden(nameOf(prop.path)),
@@ -485,7 +487,7 @@ export class PlaceRealm
 	private show = (path: string) =>
 		this.cells.setGroup(
 			this.things.get(path)!,
-			this.heat.get(path) ?? 0,
+			this.heat.get(path),
 			this.present(path) && !this.lost.has(path)
 		);
 
@@ -493,13 +495,13 @@ export class PlaceRealm
 		placeMarkers(this.layout, {
 			dir: this.dir,
 			file: this.file,
-			pinged: new Set(this.pinged.keys()),
+			pinged: new Set(this.pinged.names()),
 			found: this.found
 		}).map((marker) => ({ ...marker, at: this.grown(marker.at) }));
 
 	setActive = (active: boolean) => {
 		this.active = active;
-		for (const path of this.things.keys()) this.show(path);
+		for (const path of this.things.names()) this.show(path);
 		this.cells.setActive(active);
 		this.beyond.setActive(active);
 		if (active) this.shown = this.goal;
@@ -527,12 +529,9 @@ export class PlaceRealm
 		this.placeHunt.tick(dt);
 		if (this.fight.live) this.fight.tick(dt);
 		this.settle();
-		for (const [path, left] of this.pinged) {
-			if (left - dt > 0) this.pinged.set(path, left - dt);
-			else this.pinged.delete(path);
-		}
+		this.pinged.decay(dt);
 		const a = 1 - Math.exp(-dt / HEAT_LAG);
-		for (const path of this.things.keys()) {
+		for (const path of this.things.names()) {
 			const standing =
 				path === this.file
 					? 0.8
@@ -543,8 +542,7 @@ export class PlaceRealm
 							: 0;
 			const faced = this.regarded?.path === path ? this.regarded.strength * 0.8 : 0;
 			const wanted = Math.max(standing, faced);
-			const heat = (this.heat.get(path) ?? 0) + (wanted - (this.heat.get(path) ?? 0)) * a;
-			this.heat.set(path, heat);
+			this.heat.ease(path, wanted, a);
 			this.show(path);
 		}
 		this.cells.update(dt);

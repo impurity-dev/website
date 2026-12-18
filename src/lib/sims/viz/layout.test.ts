@@ -29,7 +29,7 @@ describe('the pictures', () => {
 					m.service
 				)
 		).map((m) => m.id);
-		expect([...PIPELINE.places.keys()].sort()).toEqual(wanted.sort());
+		expect([...PIPELINE.places.names()].sort()).toEqual(wanted.sort());
 		inFrame(PIPELINE);
 	});
 
@@ -37,7 +37,7 @@ describe('the pictures', () => {
 		const wanted = MACHINES.filter((m) =>
 			['control', 'ingress', 'consumers', 'batch'].includes(m.service)
 		).map((m) => m.id);
-		expect([...PLATFORM.places.keys()].sort()).toEqual(wanted.sort());
+		expect([...PLATFORM.places.names()].sort()).toEqual(wanted.sort());
 		inFrame(PLATFORM);
 	});
 

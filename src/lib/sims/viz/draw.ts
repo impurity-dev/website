@@ -260,7 +260,7 @@ export const drawPipeline = (
 	);
 	drawFlights(frame, PIPELINE, city.now, at, flights);
 
-	for (const id of PIPELINE.places.keys()) {
+	for (const id of PIPELINE.places.names()) {
 		const { x, y, w, h } = at(id);
 		const kind = serviceOf.get(id)!;
 		const up = city.world.isUp(id);
@@ -339,7 +339,7 @@ export const drawPlatform = (
 	const flights = carrying(session.flights, platformLook, city.now);
 	const busy = new Set(flights.map(({ shown }) => wireKey(shown.from, shown.to)));
 	// requests from the edge to the instances that answer them
-	const edge = [...PLATFORM.places.keys()].find(
+	const edge = [...PLATFORM.places.names()].find(
 		(id) => id.startsWith('ingress') && city.world.isUp(id)
 	);
 	const traffic = edge
@@ -361,7 +361,7 @@ export const drawPlatform = (
 	drawFlights(frame, PLATFORM, city.now, at, [...flights, ...traffic]);
 
 	const fleet = city.fleet;
-	for (const id of PLATFORM.places.keys()) {
+	for (const id of PLATFORM.places.names()) {
 		const { x, y, w, h } = at(id);
 		const kind = serviceOf.get(id)!;
 		const up = city.world.isUp(id);

@@ -199,7 +199,7 @@ export const SCENARIOS: readonly Scenario[] = [
 			{
 				at: 0,
 				note: 'Traffic to web triples. The instances turn requests away until the autoscaler adds more.',
-				run: (c) => void (c.env.load.web = 84)
+				run: (c) => void c.env.load.set('web', 84)
 			},
 			{
 				at: 12_000,
@@ -210,7 +210,7 @@ export const SCENARIOS: readonly Scenario[] = [
 				at: 24_000,
 				note: 'The rush ends. Scale-down waits a while, so a brief dip does not cause flapping.',
 				run: (c) => {
-					c.env.load.web = 24;
+					c.env.load.set('web', 24);
 					mend(c);
 				}
 			}

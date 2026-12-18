@@ -9,6 +9,7 @@
  *   it is served, marked as stale, while the ledger is tried again.
  * - **Dying with its memory.** Nothing here is the only copy.
  */
+import { Registry } from '#lib/core/registry';
 import type { Env } from '#lib/sims/system/env';
 import { ledgerMembers } from '#lib/sims/system/directory';
 import type { Vv } from '#lib/sims/system/merge';
@@ -37,13 +38,13 @@ export type CacheProps = {
 };
 
 export class Cache implements Actor<Message> {
-	readonly entries = new Map<string, Entry>();
-	private readonly flights = new Map<string, Flight>();
+	readonly entries = new Registry<Entry>({ what: 'entry' });
+	private readonly flights = new Registry<Flight>({ what: 'flight' });
 	private readonly asked = new Calls<string>();
 	private readonly hints = new Map<number, string>();
 	private readonly router = new Router();
 	/** Reads each key has taken lately, each fading with `HEAT_HALF_LIFE`. */
-	private readonly heat = new Map<string, { n: number; at: number }>();
+	private readonly heat = new Registry<{ n: number; at: number }>({ what: 'key' });
 	private n = 0;
 
 	readonly self: string;
@@ -76,14 +77,14 @@ export class Cache implements Actor<Message> {
 	};
 
 	private warm = (key: string, now: number) => {
-		const h = this.heat.get(key);
+		const h = this.heat.find(key);
 		const n = h ? h.n * 0.5 ** ((now - h.at) / HEAT_HALF_LIFE) : 0;
-		this.heat.set(key, { n: n + 1, at: now });
+		this.heat.put(key, { n: n + 1, at: now });
 	};
 
 	tick = (ctx: Context<Message>) => {
 		for (const [call, key] of this.asked.expired(ctx.now)) {
-			const flight = this.flights.get(key);
+			const flight = this.flights.find(key);
 			if (!flight || !call.startsWith(`${this.self}/`)) continue;
 			// no answer: the leader may have moved, or be gone
 			this.hints.delete(this.router.shardOf(key));
@@ -99,7 +100,7 @@ export class Cache implements Actor<Message> {
 		if (message.type === 'req' && message.op.kind === 'read') {
 			const { key } = message.op;
 			this.warm(key, ctx.now);
-			const held = this.entries.get(key);
+			const held = this.entries.find(key);
 			if (held && held.expires > ctx.now) {
 				this.env.metrics.cacheHits++;
 				ctx.send(from, {
@@ -113,14 +114,14 @@ export class Cache implements Actor<Message> {
 			}
 			this.env.metrics.cacheMisses++;
 			const waiter = { from, id: message.id };
-			const flight = this.flights.get(key);
+			const flight = this.flights.find(key);
 			if (flight) {
 				this.env.metrics.coalesced++;
 				flight.waiters.push(waiter);
 				return;
 			}
 			const started: Flight = { key, tries: 0, waiters: [waiter], trace: message.trace };
-			this.flights.set(key, started);
+			this.flights.put(key, started);
 			this.ask(ctx, started);
 			return;
 		}
@@ -153,7 +154,7 @@ export class Cache implements Actor<Message> {
 
 	private answered = (ctx: Context<Message>, m: Extract<Message, { type: 'res' }>) => {
 		const key = this.asked.take(m.id);
-		const flight = key ? this.flights.get(key) : undefined;
+		const flight = key ? this.flights.find(key) : undefined;
 		if (!key || !flight) return;
 		if (!m.ok) {
 			if (m.error === 'moved' && m.shard !== undefined) this.router.moved(key, m.shard);
@@ -163,7 +164,7 @@ export class Cache implements Actor<Message> {
 			return;
 		}
 		const life = CACHE.ttl * (1 - CACHE.jitter / 2 + ctx.random() * CACHE.jitter);
-		this.entries.set(key, { value: m.value ?? '', vv: m.vv, expires: ctx.now + life });
+		this.entries.put(key, { value: m.value ?? '', vv: m.vv, expires: ctx.now + life });
 		this.flights.delete(key);
 		for (const w of flight.waiters)
 			ctx.send(w.from, { type: 'res', id: w.id, ok: true, value: m.value ?? '', vv: m.vv });
@@ -172,7 +173,7 @@ export class Cache implements Actor<Message> {
 	/** The ledger could not be reached: an old answer if there is one, else the truth. */
 	private give = (ctx: Context<Message>, flight: Flight) => {
 		this.flights.delete(flight.key);
-		const old = this.entries.get(flight.key);
+		const old = this.entries.find(flight.key);
 		for (const w of flight.waiters) {
 			if (old) {
 				this.env.metrics.staleServed++;

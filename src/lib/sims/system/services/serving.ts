@@ -8,6 +8,7 @@
  * Simplification: this traffic is only counted, never sent through the machines of the
  * request path; it is the apps' own load, shown beside the city's.
  */
+import { Tally } from '#lib/core/tally';
 import type { StateMachineId } from '#lib/sims/topology';
 import { idsOf } from '#lib/sims/system/directory';
 import type { City } from '#lib/sims/system/city';
@@ -33,7 +34,7 @@ export type ServingProps = {
 	/** Milliseconds a step of the city is. */
 	step: number;
 	/** Requests a second each app is sent. */
-	load: Readonly<Record<string, number>>;
+	load: Tally;
 	random: () => number;
 	/** The machines: which are up, and which can reach which (and how much is lost). */
 	cluster: {
@@ -54,8 +55,8 @@ export class Serving {
 	private asked = -Infinity;
 	private turn = 0;
 	private traffic: { at: number; ok: boolean }[] = [];
-	private owed: Record<string, number> = {};
-	private carried = new Map<string, number>();
+	private readonly owed = new Tally();
+	private carried = new Tally();
 	private second = 0;
 	private sampled = 0;
 
@@ -81,9 +82,9 @@ export class Serving {
 				this.second = second;
 				this.carried.clear();
 			}
-			for (const [app, rate] of Object.entries(this.props.load)) {
-				this.owed[app] = (this.owed[app] ?? 0) + (rate * this.props.step) / 1000;
-				for (; this.owed[app] >= 1; this.owed[app]--) this.serve(app, edge, now);
+			for (const [app, rate] of this.props.load) {
+				this.owed.add(app, (rate * this.props.step) / 1000);
+				for (; this.owed.get(app) >= 1; this.owed.add(app, -1)) this.serve(app, edge, now);
 			}
 		}
 		if (now - this.sampled >= SERVING.sample) this.measure(now);
@@ -93,10 +94,10 @@ export class Serving {
 	private answers = (name: string, node: StateMachineId, edge: StateMachineId) => {
 		if (!this.props.cluster.isUp(node) || !this.props.cluster.network.reachable(edge, node))
 			return false;
-		const c = this.props.city.containersOn(node)?.running.get(name);
+		const c = this.props.city.containersOn(node)?.running.find(name);
 		if (!c || c.phase !== 'Running' || !c.ready || c.hungAt !== undefined) return false;
 		if (this.props.random() < this.props.cluster.network.loss ** 2) return false;
-		const carried = this.carried.get(name) ?? 0;
+		const carried = this.carried.get(name);
 		if (carried >= SERVING.capacity) return false;
 		this.carried.set(name, carried + 1);
 		return true;

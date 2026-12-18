@@ -4,6 +4,7 @@
  * demo for a while (`DEMO_SECONDS`). DEEP STACK stays dark. The shader draws every pixel; this
  * says only where the screens are, which game each is, and when it was played.
  */
+import { Tally } from '#lib/core/tally';
 import { Lifecycle } from '#lib/core/lifecycle';
 import { WORLD_FRAME, type Frame } from '#lib/engine/voxels/town';
 import {
@@ -77,7 +78,7 @@ export type CabinetScreensProps = {
 export class CabinetScreens extends Lifecycle {
 	private readonly screens: { id: string; mesh: Mesh; material: ShaderMaterial }[];
 	private time = 0;
-	private readonly played = new Map<string, number>();
+	private readonly played = new Tally();
 	/** When PACKET RUN shows its eye, once (none: not this visit). */
 	private eyeAt: number | undefined;
 
@@ -123,7 +124,7 @@ export class CabinetScreens extends Lifecycle {
 		this.time += dt;
 		for (const { id, material } of this.screens) {
 			setShaderFloat(material, 'time', this.time);
-			setShaderFloat(material, 'screenPlayed', playedFor(this.time, this.played.get(id)));
+			setShaderFloat(material, 'screenPlayed', playedFor(this.time, this.played.find(id)));
 			setShaderFloat(
 				material,
 				'screenEye',

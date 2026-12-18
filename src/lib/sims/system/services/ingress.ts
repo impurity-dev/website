@@ -5,6 +5,7 @@
  * allowed has run out. A request with no answer in a while is sent again to another
  * gateway under the same id, which is safe because everything downstream takes an id once.
  */
+import { Registry } from '#lib/core/registry';
 import type { Env } from '#lib/sims/system/env';
 import { nearestFirst, zoneOf } from '#lib/sims/system/directory';
 import type { Message, Op, Priority } from '#lib/sims/system/messages';
@@ -48,7 +49,7 @@ export type IngressProps = {
 
 export class Ingress implements Actor<Message> {
 	private readonly calls = new Calls<{ id: string }>();
-	private readonly open = new Map<string, Open>();
+	private readonly open = new Registry<Open>({ what: 'call' });
 	private readonly tokens: Record<Priority, number> = {
 		critical: EDGE.burst,
 		normal: EDGE.burst,
@@ -78,7 +79,7 @@ export class Ingress implements Actor<Message> {
 		for (const p of Object.keys(this.tokens) as Priority[])
 			this.tokens[p] = Math.min(EDGE.burst, this.tokens[p] + EDGE.rate[p] * dt);
 		for (const [, { id }] of this.calls.expired(ctx.now)) {
-			const o = this.open.get(id);
+			const o = this.open.find(id);
 			if (!o) continue;
 			if (ctx.now >= o.deadline) this.finish(ctx, id, { ok: false, error: 'timeout' });
 			else this.send(ctx, id, o);
@@ -124,7 +125,7 @@ export class Ingress implements Actor<Message> {
 			tries: 0,
 			done
 		};
-		this.open.set(id, open);
+		this.open.put(id, open);
 		this.send(ctx, id, open);
 	};
 
@@ -157,7 +158,7 @@ export class Ingress implements Actor<Message> {
 	};
 
 	private finish = (ctx: Context<Message>, id: string, result: Result) => {
-		const o = this.open.get(id);
+		const o = this.open.find(id);
 		if (!o) return;
 		this.open.delete(id);
 		this.env.metrics.record({

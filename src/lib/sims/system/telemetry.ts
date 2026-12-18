@@ -3,6 +3,7 @@
  * between each pair of wards, how busy each machine is, and the path one traced request took.
  * Only watching: nothing here changes what the machines do. Pure; the caller supplies the time.
  */
+import { Registry } from '#lib/core/registry';
 import { machine as machineOf, type StateMachineId, type WardId } from '#lib/sims/topology';
 import type { Message } from './messages';
 
@@ -49,11 +50,11 @@ export type Trace = {
 const key = (a: WardId, b: WardId) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
 export class Telemetry {
-	private readonly between = new Map<string, number[]>();
-	private readonly failed = new Map<string, number[]>();
-	private readonly arrivals = new Map<StateMachineId, number[]>();
-	private readonly traceOf = new Map<string, string>();
-	readonly traces = new Map<string, Trace>();
+	private readonly between = new Registry<number[]>({ what: 'link' });
+	private readonly failed = new Registry<number[]>({ what: 'link' });
+	private readonly arrivals = new Registry<number[]>({ what: 'machine' });
+	private readonly traceOf = new Registry<string>({ what: 'trace' });
+	readonly traces = new Registry<Trace>({ what: 'trace' });
 
 	/** A message is sent. */
 	note = (now: number, from: StateMachineId, to: StateMachineId, message: Message) => {
@@ -69,9 +70,8 @@ export class Telemetry {
 		this.push(this.arrivals, to, now);
 	};
 
-	private push = <K>(table: Map<K, number[]>, at: K, now: number) => {
-		let times = table.get(at);
-		if (!times) table.set(at, (times = []));
+	private push = (table: Registry<number[]>, at: string, now: number) => {
+		const times = table.ensure(at, () => []);
 		times.push(now);
 		// old news is dropped as new comes in
 		while (times.length && times[0] < now - KEEP) times.shift();
@@ -81,24 +81,24 @@ export class Telemetry {
 		(times ?? []).filter((t) => t >= now - WINDOW).length / (WINDOW / 1000);
 
 	/** Messages a second between two wards, both ways, lately. */
-	rate = (a: WardId, b: WardId, now: number) => this.count(this.between.get(key(a, b)), now);
+	rate = (a: WardId, b: WardId, now: number) => this.count(this.between.find(key(a, b)), now);
 
 	/** Of those, refusals a second. */
-	failures = (a: WardId, b: WardId, now: number) => this.count(this.failed.get(key(a, b)), now);
+	failures = (a: WardId, b: WardId, now: number) => this.count(this.failed.find(key(a, b)), now);
 
 	/** Messages a second a machine is receiving, lately. */
-	load = (machine: StateMachineId, now: number) => this.count(this.arrivals.get(machine), now);
+	load = (machine: StateMachineId, now: number) => this.count(this.arrivals.find(machine), now);
 
 	// ── following one request ───────────────────────────────────────────────
 
 	/** Start following a request, by the name it will be traced under. */
 	begin = (id: string, now: number) => {
-		this.traces.set(id, { id, started: now, hops: [] });
-		while (this.traces.size > TRACES) this.traces.delete(this.traces.keys().next().value!);
+		this.traces.put(id, { id, started: now, hops: [] });
+		while (this.traces.size > TRACES) this.traces.delete(this.traces.names().next().value!);
 	};
 
 	finish = (id: string, now: number, ok: boolean) => {
-		const trace = this.traces.get(id);
+		const trace = this.traces.find(id);
 		if (trace) trace.done = { at: now, ok };
 	};
 
@@ -106,10 +106,10 @@ export class Telemetry {
 		const id =
 			message.type === 'req'
 				? message.trace!
-				: (this.traceOf.get((message as { id: string }).id) ?? '');
-		const trace = this.traces.get(id);
+				: (this.traceOf.find((message as { id: string }).id) ?? '');
+		const trace = this.traces.find(id);
 		if (!trace) return;
-		if (message.type === 'req') this.traceOf.set(message.id, id);
+		if (message.type === 'req') this.traceOf.put(message.id, id);
 		if (trace.hops.length >= HOPS) return;
 		trace.hops.push(
 			message.type === 'req'

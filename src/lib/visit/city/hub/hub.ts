@@ -12,6 +12,7 @@
  * makes the way rise out of the water, and the visitor may then walk it. Nothing here draws:
  * `rising` (city/terrain.ts) says how far each way has come, and the city draws it.
  */
+import { Tally } from '#lib/core/tally';
 import { StateMachine, type StateDef } from '#lib/core/state-machine';
 import {
 	hops,
@@ -77,7 +78,7 @@ export class Hub {
 	private index = 0;
 	private current_: Puzzle<HubBox> | undefined;
 	/** The ways that have been opened, and how far each one's wave has come. */
-	private readonly waves = new Map<string, number>();
+	private readonly waves = new Tally();
 	private said: string[] = [];
 	private since = 0;
 	private readonly spoken = new Set<(lines: string[]) => void>();
@@ -167,10 +168,10 @@ export class Hub {
 				to: ['chapter', 'finale'],
 				// the ground that is up sinks while you wait, so that nothing stands in front of the door
 				enter: () => {
-					for (const way of this.waves.keys()) rising[way].aside = true;
+					for (const way of this.waves.names()) rising[way].aside = true;
 				},
 				exit: () => {
-					for (const way of this.waves.keys()) rising[way].aside = false;
+					for (const way of this.waves.names()) rising[way].aside = false;
 				},
 				on: { arrive, depart }
 			},
@@ -179,11 +180,11 @@ export class Hub {
 				enter: () => {
 					this.climbed = true;
 					// the view from the top: everything opened stands out of the water at once
-					for (const way of this.waves.keys()) rising[way].whole = true;
+					for (const way of this.waves.names()) rising[way].whole = true;
 					this.speak(FINALE);
 				},
 				exit: () => {
-					for (const way of this.waves.keys()) rising[way].whole = false;
+					for (const way of this.waves.names()) rising[way].whole = false;
 				},
 				on: { arrive, depart }
 			}

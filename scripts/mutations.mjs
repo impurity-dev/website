@@ -5693,5 +5693,19 @@ export const MUTATIONS = [
 		find: 'this.order.pop()!.dispose()',
 		replace: 'this.order.shift()!.dispose()',
 		tests: ['src/lib/core/scope.test']
+	},
+	{
+		name: 'a registry takes a name twice and lets the second hide the first',
+		file: 'src/lib/core/registry.ts',
+		find: 'if (this.items.has(name)) throw new Error(`${this.what} "${name}" is already added`);',
+		replace: '',
+		tests: ['src/lib/core/registry.test']
+	},
+	{
+		name: 'a tally eases away from its target, never reaching it',
+		file: 'src/lib/core/tally.ts',
+		find: 'return this.set(name, now + (target - now) * rate);',
+		replace: 'return this.set(name, now - (target - now) * rate);',
+		tests: ['src/lib/core/tally.test']
 	}
 ];

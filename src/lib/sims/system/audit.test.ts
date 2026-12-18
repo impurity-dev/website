@@ -40,7 +40,7 @@ describe('the audit', () => {
 		const held = datum as SetValue;
 		const element = members(held)[0];
 		// take away something that was added and never removed
-		ledger.store.set(key, { ...held, removed: [...held.removed, ...held.adds[element]] });
+		ledger.store.put(key, { ...held, removed: [...held.removed, ...held.adds[element]] });
 		expect(lostAdds(city).length).toBeGreaterThan(0);
 	});
 

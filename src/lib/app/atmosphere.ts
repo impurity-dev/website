@@ -11,6 +11,7 @@
  * It only ever goes forward through a visit (a step may be skipped, never retraced), and a
  * new visit starts it again. Pure: events in, a state out.
  */
+import type { BeatId } from '#lib/visit/story';
 import { StateMachine, type StateDef } from '#lib/core/state-machine';
 import type { Mood } from '#lib/engine/effects/turn';
 
@@ -34,7 +35,7 @@ export type AtmosphereEvent =
 	/** Through the monitor's glass, into the grid. */
 	| { type: 'dive' }
 	/** The opening is at a beat (undefined: not running, skipped or over). */
-	| { type: 'beat'; beat: string | undefined }
+	| { type: 'beat'; beat: BeatId | undefined }
 	/** In the world, whatever the way in (back from the résumé, say). */
 	| { type: 'entered' }
 	/** Where the visitor is while it is calm: out in the street or inside the arcade. */
@@ -74,11 +75,11 @@ export const WHERE = ['street', 'arcade'] as const;
 export type Where = (typeof WHERE)[number];
 
 /** Which of the calm places a beat of the opening is in. */
-export const whereOf = (beat: string | undefined): Where =>
+export const whereOf = (beat: BeatId | undefined): Where =>
 	beat === 'arcade' ? 'arcade' : 'street';
 
 /** What each beat of the opening makes of the world: free and calm, then noticed, then hunted. */
-const OF_BEAT: Record<string, Atmosphere> = {
+const OF_BEAT: Partial<Record<BeatId, Atmosphere>> = {
 	ride: 'calm',
 	platform: 'calm',
 	roam: 'calm',
@@ -105,7 +106,7 @@ const OF_BEAT: Record<string, Atmosphere> = {
 	arrived: 'hunted'
 };
 /** Any other beat is the chase; the opening over (or skipped), hunted. */
-export const atmosphereOf = (beat: string | undefined): Atmosphere =>
+export const atmosphereOf = (beat: BeatId | undefined): Atmosphere =>
 	beat ? (OF_BEAT[beat] ?? 'angry') : 'hunted';
 
 /** How the world looks in each: being built for the dive and while free it is calm. */
@@ -151,7 +152,7 @@ const state = (name: Atmosphere, extra: StateDef<Atmosphere, AtmosphereEvent>['o
 	to: [...later(name), 'hacking'] as Atmosphere[],
 	on: {
 		hack: () => (name === 'hacking' ? undefined : 'hacking'),
-		beat: ({ beat }: { beat: string | undefined }) => {
+		beat: ({ beat }: { beat: BeatId | undefined }) => {
 			// the opening ending says nothing while it never began: a fresh dive is still on its way
 			if (!beat && (name === 'hacking' || name === 'diving')) return;
 			return forward(name)(atmosphereOf(beat));

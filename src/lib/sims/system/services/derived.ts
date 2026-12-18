@@ -6,6 +6,8 @@
  * only in memory: lose it, and the next record it is offered tells the sender where to start
  * again.
  */
+import { Tally } from '#lib/core/tally';
+import { Registry } from '#lib/core/registry';
 import type { Env } from '#lib/sims/system/env';
 import { compareStamps } from '#lib/sims/system/clock';
 import { merge, read, type Datum } from '#lib/sims/system/merge';
@@ -20,12 +22,12 @@ export type DerivedProps = {
 };
 
 export class Derived implements Actor<Message> {
-	readonly facts = new Map<string, Datum>();
+	readonly facts = new Registry<Datum>({ what: 'fact' });
 	/** The offset each partition goes on from. */
 	readonly next = new Map<number, number>();
 	private readonly fence = new Map<number, number>();
 	/** How many times each fact has taken effect here. */
-	readonly effects = new Map<string, number>();
+	readonly effects = new Tally();
 
 	readonly self: string;
 	private readonly env: Env;
@@ -45,7 +47,7 @@ export class Derived implements Actor<Message> {
 
 	/** What a key reads as here. */
 	show = (key: string) => {
-		const held = this.facts.get(key);
+		const held = this.facts.find(key);
 		return held ? read(held) : undefined;
 	};
 
@@ -98,19 +100,18 @@ export class Derived implements Actor<Message> {
 	private take = ({ event }: LogRecord, now: number) => {
 		// a malformed fact is passed over, not applied (until the consumers are fixed)
 		if (event.poison && !this.env.fixed) return;
-		const n = (this.effects.get(event.id) ?? 0) + 1;
-		this.effects.set(event.id, n);
+		const n = this.effects.add(event.id);
 		this.env.safety.check(
 			'applied-once',
 			n === 1,
 			() => `${this.self} applied ${event.id} ${n} times`
 		);
-		const held = this.facts.get(event.key);
+		const held = this.facts.find(event.key);
 		// merged, not replayed: the same answer in any order, however often it arrives. With
 		// ordering off a reading simply replaces what is held, whichever is newer.
 		const replace = !this.env.safeguards.ordering && event.datum.kind === 'register';
 		const next = held && !replace ? merge(held, event.datum) : event.datum;
-		this.facts.set(event.key, next);
+		this.facts.put(event.key, next);
 		if (held?.kind === 'register' && next.kind === 'register')
 			this.env.safety.check(
 				'monotonic',

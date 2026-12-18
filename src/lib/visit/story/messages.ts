@@ -1,13 +1,13 @@
 import type { None } from '#lib/core/messaging/channels';
 import type { Deed, Gesture } from '#lib/kit/explore';
 import type { Husk } from '#lib/visit/street';
-import type { Place } from './script';
+import type { BeatId, Place } from './script';
 import type { Reply, Station, StoryEvent, Where } from './story';
 
 export type StoryEvents = {
 	'story.advanced': { what: StoryEvent };
 	/** The opening is at another beat (undefined: not running, skipped or over). */
-	'story.beat': { beat: string | undefined };
+	'story.beat': { beat: BeatId | undefined };
 	/** A transmission on the channel is heard: coming in, going, or a syllable typed (`pitch`: the voice). */
 	'comms.sounded': { kind: 'in' | 'out' | 'blip'; pitch: number };
 };

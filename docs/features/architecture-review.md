@@ -131,3 +131,29 @@ Asked 2026-12-17, answered no. The actors are few and different (realms, the Wat
 portals), so there is little component data to query; the cost is on the GPU; and state already
 lives in machines and buses. The frame is an ordered `SystemList` and realms are capabilities
 instead ([app.md](app.md#the-frame)). Revisit for hundreds of CPU-simulated agents in one realm.
+
+## Loose tables (plan 10)
+
+Counted by regex over non-test `src` (`architecture.test.ts`, `loose tables`): `Map<string` **87 → 2**
+(the two inside `Registry` and `Tally`), `Record<string` **152 → 146**.
+
+| Was                                                                                                                              | Is                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| realms, knobs, graph nodes, rows, mounts, modes, places, wires, streets, jobs, leases, facts, containers, apps, instances, store | `Registry<T>`                                                       |
+| `things`/`heat`/`pinged`, `reach`, `waves`, `cursor`/`sent`/`probed`, `low`, `since`, `owed`, `load`, `asked`, `played`, `looks` | `Tally` (`heat` eases, `pinged` decays)                             |
+| `nav.ts` grid (3D), `walkways` bins, facade window lights                                                                        | `CellGrid3` / `CellGrid`                                            |
+| face `cache`/`bases`                                                                                                             | `Memo`                                                              |
+| `rising` (ways)                                                                                                                  | `Registry<WayState>`                                                |
+| `OF_BEAT`, `BEAT_SOUNDS`, `story.beat`                                                                                           | `Partial<Record<BeatId, …>>`; the beat event is `BeatId` throughout |
+
+The sims' old `Registry` actor is now `ServiceRegistry`. What `Record<string` remains, by kind:
+
+| Kind                                                                      | Count | Why left                                                                                                                       |
+| ------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `Record<string, never>`: a message with no payload                        | 12    | the bus contract                                                                                                               |
+| `T extends Record<string, unknown>` bound, hook cast                      | 11    | generic bound, not a table                                                                                                     |
+| `satisfies Record<string, X>` on a literal                                | 13    | checks values; keys stay inferred                                                                                              |
+| Handler tables of the shell and the lab (`Record<string, Command>`)       | 26    | keyed by what is typed; CODEQUALITY: a table of handlers is data                                                               |
+| JSON shapes and data (`content/`, CRDT state, health snapshots)           | 20    | shape of data, not state on an object                                                                                          |
+| Locals built and returned in one function                                 | 5     | `build*` rule                                                                                                                  |
+| Constant tables keyed by ids (sounds, voices, designs, portals, moves, …) | 57    | plan 11 (`docs/plan/11-typed-ids.md`): keys arrive as `string`; each becomes a union once its source is typed, as `BeatId` was |

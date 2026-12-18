@@ -1,3 +1,4 @@
+import type { BeatId } from '#lib/visit/story';
 import { WindowService } from '#lib/core/window-service';
 import { watcherRepository } from '#lib/test/repositories';
 import { describe, expect, it, vi } from 'vitest';
@@ -268,7 +269,7 @@ describe('the music for the mood of the visit', () => {
 
 	it('sounds the city waking, the shutter giving way and the way out, beat by beat', () => {
 		const { audio, events } = setup();
-		const heard = (beat: string) => {
+		const heard = (beat: BeatId) => {
 			vi.mocked(audio.play).mockClear();
 			events.emit('story.beat', { beat });
 			return vi.mocked(audio.play).mock.calls.map(([effect]) => effect);

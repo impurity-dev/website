@@ -86,7 +86,7 @@ describe('the apps’ state machine', () => {
 		send(create('web-1'));
 		send({ t: 'inst-bind', name: 'web-1', node: 'w2' });
 		send({ t: 'inst-bind', name: 'web-1', node: 'w3' });
-		expect(state.instances.get('web-1')!.node).toBeUndefined();
+		expect(state.instances.find('web-1')!.node).toBeUndefined();
 	});
 
 	it('refuses a planned removal that would break a budget, not a forced one', () => {
@@ -105,9 +105,9 @@ describe('the apps’ state machine', () => {
 		send(create('web-1'));
 		send({ t: 'inst-bind', name: 'web-1', node: 'w1' });
 		send({ t: 'inst-state', name: 'web-1', phase: 'Running', ready: true, restarts: 0 });
-		expect(state.instances.get('web-1')!.ready).toBe(true);
+		expect(state.instances.find('web-1')!.ready).toBe(true);
 		state.nodeReady('w1', false);
-		expect(state.instances.get('web-1')!.ready).toBe(false);
+		expect(state.instances.find('web-1')!.ready).toBe(false);
 	});
 
 	it('only creates an instance of the version now wanted', () => {
@@ -115,7 +115,7 @@ describe('the apps’ state machine', () => {
 		send({ t: 'app-deploy', app: 'web', version: 'v2' });
 		send(create('web-old'));
 		expect(state.instances.has('web-old')).toBe(false);
-		expect(state.apps.get('web')).toMatchObject({ version: 'v2', previous: 'v1' });
+		expect(state.apps.find('web')).toMatchObject({ version: 'v2', previous: 'v1' });
 	});
 });
 
@@ -127,7 +127,7 @@ describe('the node agent’s instances', () => {
 		const agent = new Containers();
 		agent.sync(0, 10, wanted('web-new'));
 		agent.sync(100, 7, wanted('web-old'));
-		expect([...agent.running.keys()]).toEqual(['web-new']);
+		expect([...agent.running.names()]).toEqual(['web-new']);
 		agent.sync(200, 11, wanted());
 		expect(agent.running.size).toBe(0);
 	});
@@ -139,7 +139,7 @@ describe('the node agent’s instances', () => {
 		let restarts = 0;
 		for (let now = 0; now < 40_000; now += 100) {
 			agent.tick(now, () => true);
-			const c = agent.running.get('web-1')!;
+			const c = agent.running.find('web-1')!;
 			if (c.restarts > restarts) crashes.push(now);
 			restarts = c.restarts;
 		}
@@ -204,7 +204,7 @@ describe('self healing', () => {
 
 	it('restarts an instance that hangs', () => {
 		const city = settled();
-		const victim = [...fleet(city).instances.keys()][0];
+		const victim = [...fleet(city).instances.names()][0];
 		expect(city.hang(victim)).toBe(true);
 		seconds(city, 8);
 		expect(city.env.metrics.restarts).toBe(1);
@@ -213,7 +213,7 @@ describe('self healing', () => {
 
 	it('holds evictions when most of the workers look dead at once', () => {
 		const city = settled();
-		const names = [...fleet(city).instances.keys()];
+		const names = [...fleet(city).instances.names()];
 		city.world.network.island(WORKER_IDS.slice(0, 4));
 		seconds(city, 25);
 		for (const name of names) expect(fleet(city).instances.has(name)).toBe(true);
@@ -311,15 +311,15 @@ describe('planned change', () => {
 
 	it('scales out under load and back in once it has stayed low', () => {
 		const city = settled();
-		city.env.load.web = 70;
+		city.env.load.set('web', 70);
 		seconds(city, 30);
-		expect(fleet(city).apps.get('web')!.replicas).toBe(10);
+		expect(fleet(city).apps.find('web')!.replicas).toBe(10);
 		expect(during(city, 8)).toBeGreaterThan(0.95);
-		city.env.load.web = 20;
+		city.env.load.set('web', 20);
 		seconds(city, 8);
-		expect(fleet(city).apps.get('web')!.replicas).toBe(10);
+		expect(fleet(city).apps.find('web')!.replicas).toBe(10);
 		seconds(city, 30);
-		expect(fleet(city).apps.get('web')!.replicas).toBe(4);
+		expect(fleet(city).apps.find('web')!.replicas).toBe(4);
 		safe(city);
 	});
 
@@ -328,8 +328,8 @@ describe('planned change', () => {
 		// two workers lost: the rest cannot hold what the autoscaler asks for
 		city.world.kill(WORKER_IDS[0]);
 		city.world.kill(WORKER_IDS[1]);
-		city.env.load.web = 200;
-		city.env.load.api = 200;
+		city.env.load.set('web', 200);
+		city.env.load.set('api', 200);
 		seconds(city, 30);
 		expect(fleet(city).pending).toBeGreaterThan(0);
 		for (const id of WORKER_IDS) expect(fleet(city).cpuUsed(id)).toBeLessThanOrEqual(NODE_CPU);
@@ -379,12 +379,12 @@ describeIntegration('chaos', () => {
 				else if (roll < 0.92) {
 					if (chance() < 0.5) city.drain(any(WORKER_IDS));
 					else city.cordon(any(WORKER_IDS), false);
-				} else city.env.load.web = 10 + chance() * 80;
+				} else city.env.load.set('web', 10 + chance() * 80);
 				city.run(100 + chance() * 1500);
 				safe(city);
 			}
 			city.world.repair();
-			city.env.load.web = 24;
+			city.env.load.set('web', 24);
 			for (let i = 0; i < 3; i++) {
 				for (const id of WORKER_IDS) city.cordon(id, false);
 				seconds(city, 1);

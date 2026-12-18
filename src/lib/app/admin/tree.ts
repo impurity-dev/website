@@ -4,6 +4,8 @@
  * and which states are open, and returns boxes, the lines that join a state to what it holds, and
  * an arrow for each move between the states that show (a closed state stands for what is in it).
  */
+import { Tally } from '#lib/core/tally';
+import { Registry } from '#lib/core/registry';
 import type { MapEdge, MapGraph } from './graph';
 
 export type Box = { x: number; y: number; w: number; h: number };
@@ -13,7 +15,7 @@ export type Arrow = { from: string; to: string; how?: string };
 export type Exit = { from: string; to: string; how?: string; x: number; y: number; w: number };
 export type Tree = {
 	/** Every state that shows. */
-	rows: Map<string, Row>;
+	rows: Registry<Row>;
 	/** The caption over a machine's states, where more than one machine sits at a level. */
 	captions: { text: string; x: number; y: number }[];
 	/** An open state and the states it holds, in order. */
@@ -25,6 +27,8 @@ export type Tree = {
 	height: number;
 };
 
+/** The holder of what hangs from the top of the map. */
+const TOP = '';
 const ROW = 32;
 const GAP_Y = 8;
 const GAP_X = 30;
@@ -38,16 +42,17 @@ const widthOf = (label: string, kids: number) =>
 
 export const tree = (graph: MapGraph, open: ReadonlySet<string>): Tree => {
 	const info = new Map(graph.nodes.map((n) => [n.id, n]));
-	const kids = new Map<string | undefined, string[]>();
+	/** The ids held by each state; the top of the map is held by `TOP`. */
+	const kids = new Registry<string[]>({ what: 'holder' });
 	for (const node of graph.nodes) {
 		// a node whose holder is missing hangs from the top
 		const parent = node.parent && info.has(node.parent) ? node.parent : undefined;
-		kids.set(parent, [...(kids.get(parent) ?? []), node.id]);
+		kids.ensure(parent ?? TOP, () => []).push(node.id);
 	}
 	const count = (id: string): number =>
-		(kids.get(id) ?? []).reduce((total, child) => total + 1 + count(child), 0);
+		(kids.find(id) ?? []).reduce((total, child) => total + 1 + count(child), 0);
 
-	const rows = new Map<string, Row>();
+	const rows = new Registry<Row>({ what: 'row' });
 	const branches: Tree['branches'] = [];
 	const captions: Tree['captions'] = [];
 	const machineOf = (id: string) => id.split(':').slice(0, -1).join(':');
@@ -57,10 +62,10 @@ export const tree = (graph: MapGraph, open: ReadonlySet<string>): Tree => {
 	const visit = (ids: string[], depth: number) => {
 		for (const id of ids) {
 			order.push({ id, depth });
-			if (open.has(id) && kids.has(id)) visit(kids.get(id)!, depth + 1);
+			if (open.has(id) && kids.has(id)) visit(kids.get(id), depth + 1);
 		}
 	};
-	visit(kids.get(undefined) ?? [], 0);
+	visit(kids.find(TOP) ?? [], 0);
 
 	// columns: one width per depth, so the branches line up
 	const column: number[] = [];
@@ -75,7 +80,7 @@ export const tree = (graph: MapGraph, open: ReadonlySet<string>): Tree => {
 	const captioned = new Set<string>();
 	/** Whether the states under `parent` belong to more than one machine. */
 	const machinesAt = (parent: string | undefined) =>
-		new Set((kids.get(parent) ?? []).map(machineOf)).size > 1;
+		new Set((kids.find(parent ?? TOP) ?? []).map(machineOf)).size > 1;
 	for (const { id, depth } of order) {
 		const node = info.get(id)!;
 		const parent = node.parent && info.has(node.parent) ? node.parent : undefined;
@@ -85,8 +90,8 @@ export const tree = (graph: MapGraph, open: ReadonlySet<string>): Tree => {
 			captions.push({ text: machineOf(id).split(':').at(-1)!, x: xOf(depth), y });
 			y += CAPTION;
 		}
-		const own = kids.get(id)?.length ?? 0;
-		rows.set(id, {
+		const own = kids.find(id)?.length ?? 0;
+		rows.add(id, {
 			x: xOf(depth),
 			y,
 			w: column[depth],
@@ -98,7 +103,7 @@ export const tree = (graph: MapGraph, open: ReadonlySet<string>): Tree => {
 		y += ROW + GAP_Y;
 	}
 	for (const [id, row] of rows)
-		if (row.open) branches.push({ from: id, to: kids.get(id)!.filter((k) => rows.has(k)) });
+		if (row.open) branches.push({ from: id, to: kids.get(id).filter((k) => rows.has(k)) });
 
 	// a state that is closed stands for everything inside it
 	const shown = (id: string): string => {
@@ -120,14 +125,14 @@ export const tree = (graph: MapGraph, open: ReadonlySet<string>): Tree => {
 	// a move out of the group it is in points at the group it goes to, beside the state itself
 	const holder = (id: string) => info.get(id)?.parent;
 	const exits: Exit[] = [];
-	const cursor = new Map<string, number>();
+	const cursor = new Tally();
 	for (const a of arrows) {
-		const row = rows.get(a.from)!;
+		const row = rows.get(a.from);
 		if (row.open || holder(a.from) === holder(a.to)) continue;
 		// the group it goes to: the state that holds the target, or the target itself at the top
 		const target = holder(a.to) && rows.has(holder(a.to)!) ? holder(a.to)! : a.to;
 		const w = Math.ceil((info.get(target)!.label.length + 2) * CHAR + 22);
-		const x = cursor.get(a.from) ?? row.x + row.w + 10;
+		const x = cursor.find(a.from) ?? row.x + row.w + 10;
 		cursor.set(a.from, x + w + 6);
 		exits.push({ from: a.from, to: target, how: a.how, x, y: row.y, w });
 	}

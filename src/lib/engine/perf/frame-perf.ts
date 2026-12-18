@@ -12,6 +12,8 @@ import {
 	type EngineContext,
 	type SurfaceContext
 } from '@babylonjs/lite';
+import { Registry } from '#lib/core/registry';
+import { Tally } from '#lib/core/tally';
 import { StateMachine } from '#lib/core/state-machine';
 import { RollingStats } from './rolling';
 
@@ -99,11 +101,11 @@ export class FramePerf {
 	private readonly state: StateMachine<PerfState, PerfEvent>;
 	private readonly frames = new RollingStats();
 	private readonly gpu = new RollingStats();
-	private readonly tasks = new Map<string, RollingStats>();
-	private readonly sections = new Map<string, RollingStats>();
+	private readonly tasks = new Registry<RollingStats>({ what: 'GPU task' });
+	private readonly sections = new Registry<RollingStats>({ what: 'section' });
 	/** This frame's CPU time by part so far (a part may be timed more than once). */
-	private readonly spent = new Map<string, number>();
-	private readonly knobs = new Map<string, Knob>();
+	private readonly spent = new Tally();
+	private readonly knobs = new Registry<Knob>({ what: 'knob' });
 	private drawCalls = 0;
 
 	constructor(private readonly props: FramePerfProps) {
@@ -145,17 +147,17 @@ export class FramePerf {
 		try {
 			return work();
 		} finally {
-			this.spent.set(name, (this.spent.get(name) ?? 0) + performance.now() - began);
+			this.spent.add(name, performance.now() - began);
 		}
 	};
 
 	/** A thing that can be switched off while measuring; it starts on. */
 	knob = (name: string, apply: (off: boolean) => void) => {
-		this.knobs.set(name, { off: false, apply });
+		this.knobs.put(name, { off: false, apply });
 	};
 
 	flip = (name: string) => {
-		const knob = this.knobs.get(name);
+		const knob = this.knobs.find(name);
 		if (!knob) return;
 		knob.off = !knob.off;
 		knob.apply(knob.off);
@@ -170,15 +172,10 @@ export class FramePerf {
 		this.gpu.push(this.props.timing.frameMs);
 		this.drawCalls = this.props.timing.drawCalls;
 		for (const { name, durationMs } of this.props.timing.tasks)
-			this.of(this.tasks, name).push(durationMs);
-		for (const [name, ms] of this.spent) this.of(this.sections, name).push(ms);
+			this.tasks.ensure(name, () => new RollingStats()).push(durationMs);
+		for (const [name, ms] of this.spent)
+			this.sections.ensure(name, () => new RollingStats()).push(ms);
 		this.spent.clear();
-	};
-
-	private of = (table: Map<string, RollingStats>, name: string) => {
-		let rolling = table.get(name);
-		if (!rolling) table.set(name, (rolling = new RollingStats()));
-		return rolling;
 	};
 
 	report = (): PerfReport => ({

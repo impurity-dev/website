@@ -25,7 +25,7 @@ import type { Group } from './group';
 import { SLOTS } from './partition';
 import { EventLog } from './services/log';
 import { Platform } from './services/platform';
-import { Registry } from './services/registry';
+import { ServiceRegistry } from './services/registry';
 import { STEP, Cluster } from './cluster';
 
 const ZONE_ORDER = { a: 0, b: 1, c: 2, w: 0 } as const;
@@ -64,7 +64,7 @@ export class City {
 					world.install(m.id, new Ingress({ self: m.id, env }));
 					break;
 				case 'registry':
-					world.install(m.id, new Registry({ self: m.id, env }));
+					world.install(m.id, new ServiceRegistry({ self: m.id, env }));
 					break;
 				case 'gateway':
 					world.install(m.id, new Gateway({ self: m.id, env }));

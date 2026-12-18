@@ -5,6 +5,7 @@
  * holds a lease here and presents its epoch with everything it does, so work from a holder
  * that has been replaced is refused: it is fenced.
  */
+import { Registry } from '#lib/core/registry';
 import type { Message } from '#lib/sims/system/messages';
 import type { Env } from '#lib/sims/system/env';
 import { Group } from '#lib/sims/system/group';
@@ -33,8 +34,10 @@ export type ControlProps = {
 export class Control implements Actor<Message> {
 	readonly group: Group;
 	/** What the committed log says, rebuilt by replaying it. */
-	readonly leases = new Map<string, Lease>();
-	private readonly pending = new Map<string, { from: string; name: string; who: string }>();
+	readonly leases = new Registry<Lease>({ what: 'lease' });
+	private readonly pending = new Registry<{ from: string; name: string; who: string }>({
+		what: 'request'
+	});
 	/** Who is placed where and what runs: the orchestrator's state, as committed. */
 	readonly orchestrator: Orchestrator;
 	/** Which shard holds each slot, and any move in progress. */
@@ -111,7 +114,7 @@ export class Control implements Actor<Message> {
 			return;
 		}
 		const id = `${message.name}/${message.who}/${ctx.now}`;
-		this.pending.set(id, { from, name: message.name, who: message.who });
+		this.pending.put(id, { from, name: message.name, who: message.who });
 		this.group.propose(ctx, id, {
 			t: 'lease',
 			name: message.name,
@@ -135,7 +138,7 @@ export class Control implements Actor<Message> {
 	};
 
 	private lease = (id: string, ask: Ask) => {
-		const held = this.leases.get(ask.name);
+		const held = this.leases.find(ask.name);
 		let granted: boolean;
 		if (held && held.expires > ask.at && held.holder !== ask.who) granted = false;
 		else {
@@ -145,12 +148,12 @@ export class Control implements Actor<Message> {
 					? held.epoch
 					: (held?.epoch ?? 0) + 1;
 			if (epoch !== held?.epoch) this.env.safety.granted(ask.name, epoch, ask.who);
-			this.leases.set(ask.name, { holder: ask.who, epoch, expires: ask.at + LEASE_TTL });
+			this.leases.put(ask.name, { holder: ask.who, epoch, expires: ask.at + LEASE_TTL });
 		}
-		const waiting = this.pending.get(id);
+		const waiting = this.pending.find(id);
 		if (!waiting || !this.ctx) return;
 		this.pending.delete(id);
-		const now = this.leases.get(ask.name)!;
+		const now = this.leases.find(ask.name)!;
 		this.ctx.send(waiting.from, {
 			type: 'lease',
 			name: ask.name,
@@ -266,7 +269,7 @@ export class Control implements Actor<Message> {
 	release = (ctx: Context<Message>, app: string, version: string): Said => {
 		if (!this.group.leadingNow(ctx.now))
 			return { ok: false, said: 'the control plane has no leader' };
-		const held = this.orchestrator.fleet.apps.get(app);
+		const held = this.orchestrator.fleet.apps.find(app);
 		if (!held) return { ok: false, said: `no app called '${app}'` };
 		if (held.version === version) return { ok: false, said: `${app} is already at ${version}` };
 		this.group.propose(ctx, `dp:${app}:${version}:${ctx.now}`, {

@@ -7,6 +7,7 @@
  * of each group wears a beacon, a skyway goes quiet when either end is gone, and the bridge
  * breaks when it is cut. The camera stands at one ward at a time, low on the water.
  */
+import { Tally } from '#lib/core/tally';
 import { Lifecycle } from '#lib/core/lifecycle';
 import { buildScenery, scenery, type Scenery } from './scenery';
 import { LENS, lensFor } from '#lib/engine/cameras/head';
@@ -405,7 +406,7 @@ export class CityRealm
 	private readonly storm = createStormState();
 	private readonly engine: Live;
 	/** How lit each section's bay is, as the terminal or the mouse reaches for it. */
-	private readonly reach = new Map<string, number>();
+	private readonly reach = new Tally();
 	private narrow = false;
 	private signalled: { from: WardId; to: WardId } | undefined;
 	/** The fields of wards too far from the camera to draw. */
@@ -1067,7 +1068,7 @@ export class CityRealm
 				const luma = r * 0.2126 + g * 0.7152 + bl * 0.0722;
 				const shown = this.lit(bay.ward) && this.engine.isUp(bay.machine);
 				const k = shown
-					? ((0.4 + (this.reach.get(section) ?? 0) * 0.9) * 0.8) / Math.max(luma, 0.35)
+					? ((0.4 + this.reach.get(section) * 0.9) * 0.8) / Math.max(luma, 0.35)
 					: 0;
 				return { colour: [r * k, g * k, bl * k] as Rgb, x: bay.at[0] - 8, z: bay.at[2] };
 			}),
@@ -1209,7 +1210,7 @@ export class CityRealm
 		const a = 1 - Math.exp(-dt / REACH_LAG);
 		for (const section of SECTIONS) {
 			const target = this.eyes.aimed?.to === section ? this.eyes.aimed.strength : 0;
-			const before = this.reach.get(section) ?? 0;
+			const before = this.reach.get(section);
 			this.reach.set(
 				section,
 				Math.abs(target - before) < 0.002 ? target : before + (target - before) * a
@@ -1221,7 +1222,7 @@ export class CityRealm
 	private lightMouths = (dt: number) => {
 		DOORS.forEach((section, i) => {
 			const up = this.engine.isUp(SECTION_BUILDINGS[section].machine);
-			const power = up ? 0.75 + (this.reach.get(section) ?? 0) * 0.5 : 0;
+			const power = up ? 0.75 + this.reach.get(section) * 0.5 : 0;
 			this.mouths[i].update(dt, power * this.construction.solid(MOUTH_AT[i]));
 		});
 	};
@@ -1253,12 +1254,7 @@ export class CityRealm
 		DOORS.forEach((section, i) => {
 			const up = this.engine.isUp(SECTION_BUILDINGS[section].machine);
 			const tint = this.doorTints[i];
-			[tint[0], tint[1], tint[2], tint[3]] = [
-				r,
-				g,
-				b,
-				up ? (this.reach.get(section) ?? 0) : -0.8
-			];
+			[tint[0], tint[1], tint[2], tint[3]] = [r, g, b, up ? this.reach.get(section) : -0.8];
 		});
 		this.portals.setTints(this.doorTints);
 	};

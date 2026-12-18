@@ -5,6 +5,8 @@
  * computer, and every way of going wrong is recoverable.
  */
 
+import { Registry } from '#lib/core/registry';
+
 export type Device = { path: string; fs: string; label: string; size: string };
 
 export const DEVICES: readonly Device[] = [
@@ -192,7 +194,7 @@ export const owns = (path: string) => OWNED.test(norm(path));
 
 export class HubBox {
 	/** mount point → device. */
-	readonly mounts = new Map<string, string>();
+	readonly mounts = new Registry<string>({ what: 'mount' });
 	/** Paths the visitor has read or listed, and commands they have run. */
 	readonly seen = new Set<string>();
 	readonly ran = new Set<string>();
@@ -206,7 +208,7 @@ export class HubBox {
 	/** How far the index has read the log. */
 	applied: number = INDEX.applied;
 	/** The mode of each file that is not the usual, and what has been done to the tower. */
-	readonly modes = new Map<string, string>();
+	readonly modes = new Registry<string>({ what: 'file' });
 
 	constructor() {
 		this.reset();
@@ -214,7 +216,7 @@ export class HubBox {
 
 	reset = () => {
 		this.mounts.clear();
-		this.mounts.set('/', '/dev/sda1');
+		this.mounts.put('/', '/dev/sda1');
 		this.seen.clear();
 		this.ran.clear();
 		this.active.clear();
@@ -226,7 +228,7 @@ export class HubBox {
 		this.backlog = CANAL.start;
 		this.applied = INDEX.applied;
 		this.modes.clear();
-		this.modes.set(KEY, '644');
+		this.modes.put(KEY, '644');
 	};
 
 	mounted = (device: string, at?: string) =>
@@ -257,7 +259,7 @@ export class HubBox {
 			];
 		if (path === '/mnt') return MOUNT_POINTS.map((p) => p.slice(5));
 		if (MOUNT_POINTS.includes(path)) {
-			const device = this.mounts.get(path);
+			const device = this.mounts.find(path);
 			return device === '/dev/causeway' ? Object.keys(CAUSEWAY_FILES) : [];
 		}
 		return undefined;
@@ -274,7 +276,7 @@ export class HubBox {
 			];
 		if (STATIC_FILES[clean]) return STATIC_FILES[clean];
 		const [, root, point, name] = /^\/(mnt)\/([^/]+)\/([^/]+)$/.exec(clean) ?? [];
-		if (root && this.mounts.get(`/mnt/${point}`) === '/dev/causeway')
+		if (root && this.mounts.find(`/mnt/${point}`) === '/dev/causeway')
 			return CAUSEWAY_FILES[name];
 		return undefined;
 	};
@@ -292,7 +294,7 @@ export class HubBox {
 		const kids = this.children(clean);
 		const row = (full: string, name: string) => {
 			const dir = !!this.children(full);
-			const mode = this.modes.get(full) ?? (dir ? '755' : '644');
+			const mode = this.modes.find(full) ?? (dir ? '755' : '644');
 			return `${this.rwx(mode, dir)} visitor ${name}`;
 		};
 		if (!kids) {
@@ -332,7 +334,7 @@ export class HubBox {
 				lines: [],
 				error: `chmod: cannot access '${path}': No such file or directory`
 			};
-		this.modes.set(clean, mode.slice(-3));
+		this.modes.put(clean, mode.slice(-3));
 		this.seen.add(`chmod:${clean}`);
 		return { lines: [`mode of '${path}' changed to ${mode.slice(-3)}`] };
 	};
@@ -356,7 +358,7 @@ export class HubBox {
 				lines: [],
 				error: `Warning: Identity file ${key} not accessible: No such file or directory.\ntower: Permission denied (publickey).`
 			};
-		const mode = this.modes.get(clean) ?? '644';
+		const mode = this.modes.find(clean) ?? '644';
 		if (mode !== '600' && mode !== '400')
 			return {
 				lines: [],
@@ -446,14 +448,14 @@ export class HubBox {
 		if (this.mounts.has(point))
 			return {
 				lines: [],
-				error: `mount: ${point}: already mounted (${this.mounts.get(point)})`
+				error: `mount: ${point}: already mounted (${this.mounts.find(point)})`
 			};
 		if (this.mounted(device))
 			return {
 				lines: [],
 				error: `mount: ${device}: already mounted on ${[...this.mounts].find(([, d]) => d === device)![0]}`
 			};
-		this.mounts.set(point, device);
+		this.mounts.put(point, device);
 		this.seen.add(`mounted:${device}:${point}`);
 		return { lines: [`${device} mounted on ${point}`] };
 	};
@@ -550,8 +552,8 @@ export class HubBox {
 		this.ran.add('umount');
 		if (args.length !== 1) return { lines: [], error: 'usage: umount <directory|device>' };
 		const [what] = args;
-		const point = [...this.mounts.keys()].find(
-			(p) => p === norm(what) || this.mounts.get(p) === what
+		const point = [...this.mounts.names()].find(
+			(p) => p === norm(what) || this.mounts.find(p) === what
 		);
 		if (!point || point === '/')
 			return {

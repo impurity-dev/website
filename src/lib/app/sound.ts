@@ -1,3 +1,4 @@
+import type { BeatId } from '#lib/visit/story';
 import type { WindowService } from '#lib/core/window-service';
 import { get } from 'svelte/store';
 import type { Atmosphere } from './atmosphere';
@@ -86,7 +87,7 @@ export const BLOW_SOUNDS: Partial<Record<string, readonly { effect: Effect; afte
 /** A `pkill` tells one zap a husk, all at once: the nth within this long is held back so they ripple. */
 export const RIPPLE = { within: 60, gap: 0.07, most: 0.5 } as const;
 
-export const BEAT_SOUNDS: Partial<Record<string, Effect>> = {
+export const BEAT_SOUNDS: Partial<Record<BeatId, Effect>> = {
 	platform: 'chime',
 	seen: 'flood',
 	turned: 'crack',
@@ -128,7 +129,7 @@ class SoundDirector extends Lifecycle {
 		let warping: { trip: ReturnType<AudioEngine['warp']>; at: number } | undefined;
 		/** The train you are on or have just left, while it is heard. */
 		let train: ReturnType<AudioEngine['ride']>;
-		let at: string | undefined;
+		let at: BeatId | undefined;
 		/** How much signal is left, for the heart. */
 		let signal = 100;
 		/** When the last bolt of a `kill` was heard, and how many have followed it closely. */
@@ -259,7 +260,7 @@ class SoundDirector extends Lifecycle {
 				at = beat;
 				// the chase builds leg by leg
 				audioDirector.send({ type: 'beat', beat });
-				const heard = BEAT_SOUNDS[beat ?? ''];
+				const heard = beat ? BEAT_SOUNDS[beat] : undefined;
 				if (heard) audio.play(heard);
 			}),
 			// what is done in the arcade: coins, the claw, the booth's flash, tickets

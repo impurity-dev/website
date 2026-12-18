@@ -27,8 +27,8 @@ the biggest untested files should have a safety net before they are split
 - **Generated stories:** `visit/city/metropolis/Structures.stories.svelte` is 544 KB (places' 264 KB) and
   embeds shader source that goes stale. Find how they are generated; generate at build, or document
   the command that refreshes them in `docs/features/storybook.md`.
-- **Tests first, for plan `split-god-classes`:** `visit/arcade/room/interior.ts` (block counts per
-  builder), and a smoke test for the largest untested files in `visit/street` (29 files without a
+- **Tests first:** `interior.ts` block counts are done (`interior.test.ts`); what is left is
+  a smoke test for the largest untested files in `visit/street` (29 files without a
   sibling test), `visit/city/metropolis` (21) and `visit/arcade` (16): list them by size and cover the
   top ten with a short unit test each (every test must assert, about 2 s at most).
 - **Guard:** a check that every relative link in `docs/**/*.md` resolves (extend `scripts/plans.mjs`

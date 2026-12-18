@@ -7,6 +7,7 @@
  *
  * Pure: blocks in, cells out.
  */
+import { Registry } from '#lib/core/registry';
 import type { Rgb } from '#lib/content/locations';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { CELL, Cells, type Cell } from './lattice';
@@ -75,14 +76,14 @@ export const latticed = (
 	const shared = new Cells();
 	const out: Cell[][] = [];
 	const palette: Swatch[] = [];
-	const known = new Map<string, number>();
+	const known = new Registry<number>({ what: 'swatch' });
 	const swatch = (c: Rgb, e: number) => {
 		const s: Swatch = [round(c[0], 0.01), round(c[1], 0.01), round(c[2], 0.01), round(e, 0.25)];
 		const key = s.join();
-		let at = known.get(key);
+		let at = known.find(key);
 		if (at === undefined) {
 			at = palette.push(s) - 1;
-			known.set(key, at);
+			known.add(key, at);
 		}
 		return at;
 	};

@@ -215,7 +215,7 @@ const keyway: PuzzleSpec<HubBox> = {
 		{
 			id: 'mode',
 			done: (w: HubBox) =>
-				['600', '400'].includes(w.modes.get('/home/visitor/.ssh/id_tower') ?? ''),
+				['600', '400'].includes(w.modes.find('/home/visitor/.ssh/id_tower') ?? ''),
 			say: 'A private key that anyone can read is not a key: ssh ignores it. Only its owner should be able to.',
 			hints: [
 				'ls -l shows the mode: -rw-r--r-- lets everyone read it.',

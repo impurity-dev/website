@@ -142,8 +142,8 @@ export class LabSession extends SimRunner {
 		city.splitRegions(false);
 		city.env.safeguards.idempotency = true;
 		city.env.safeguards.ordering = true;
-		city.env.load.web = 24;
-		city.env.load.api = 16;
+		city.env.load.set('web', 24);
+		city.env.load.set('api', 16);
 		city.workload.rate = 20;
 		city.workload.poison = 0;
 		city.workload.skew = 0;
@@ -176,7 +176,7 @@ export class LabSession extends SimRunner {
 
 	/** The next version number for an app: releases only move forward. */
 	nextVersion = (app: string) => {
-		const held = this.city.fleet?.apps.get(app) ?? APPS.find((a) => a.name === app);
+		const held = this.city.fleet?.apps.find(app) ?? APPS.find((a) => a.name === app);
 		const number = (v: string | undefined) => Number(v?.slice(1) ?? 0);
 		return `v${Math.max(number(held?.version), number(held?.previous)) + 1}`;
 	};
@@ -191,7 +191,7 @@ export class LabSession extends SimRunner {
 	};
 
 	rollback = (app: string) => {
-		const previous = this.city.fleet?.apps.get(app)?.previous;
+		const previous = this.city.fleet?.apps.find(app)?.previous;
 		if (!previous) return undefined;
 		const said = this.city.release(app, previous);
 		this.changed();

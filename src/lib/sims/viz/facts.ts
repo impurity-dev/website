@@ -1,4 +1,5 @@
 /** Questions asked of the city by both views and by the shell. Only reading. */
+import { Registry } from '#lib/core/registry';
 import { MACHINES, service } from '#lib/sims/topology';
 import { Control, Derived, EventLog, Ledger, NODE_CPU, Pump, type City } from '#lib/sims/system';
 
@@ -163,12 +164,12 @@ export const slowestJourney = (city: City, window = 15_000) => {
 
 /** The dependencies among services: who would feel it if another failed. */
 export const blastRadius = (entity: string, links: readonly { from: string; to: string }[]) => {
-	const dependants = new Map<string, string[]>();
-	for (const { from, to } of links) dependants.set(to, [...(dependants.get(to) ?? []), from]);
+	const dependants = new Registry<string[]>({ what: 'service' });
+	for (const { from, to } of links) dependants.ensure(to, () => []).push(from);
 	const reached = new Set<string>();
 	const queue = [entity];
 	while (queue.length) {
-		for (const next of dependants.get(queue.shift()!) ?? []) {
+		for (const next of dependants.find(queue.shift()!) ?? []) {
 			if (reached.has(next) || next === entity) continue;
 			reached.add(next);
 			queue.push(next);

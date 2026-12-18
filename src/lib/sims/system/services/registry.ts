@@ -12,19 +12,19 @@ const ASK = 450;
 
 type Job = { from: string; id: string; req: Extract<Message, { type: 'req' }>; tries: number };
 
-export type RegistryProps = {
+export type ServiceRegistryProps = {
 	self: string;
 	env: Env;
 };
 
-export class Registry implements Actor<Message> {
+export class ServiceRegistry implements Actor<Message> {
 	private readonly jobs = new Calls<Job>();
 	private n = 0;
 
 	readonly self: string;
 	private readonly env: Env;
 
-	constructor(props: RegistryProps) {
+	constructor(props: ServiceRegistryProps) {
 		const { self, env } = props;
 		this.self = self;
 		this.env = env;

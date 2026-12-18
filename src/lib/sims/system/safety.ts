@@ -2,6 +2,7 @@
  * What must never happen, checked as the city runs. Faults may cost availability, latency and
  * freshness; they must never cost any of these.
  */
+import { Registry } from '#lib/core/registry';
 import type { Entry, RaftNode } from './raft';
 
 export type Invariant =
@@ -43,11 +44,11 @@ export const INVARIANTS: Record<Invariant, string> = {
 
 export class Safety {
 	/** Each group's one true history: each index as first committed anywhere. */
-	readonly ledgers = new Map<string, Entry[]>();
+	readonly ledgers = new Registry<Entry[]>({ what: 'ledger' });
 	/** The ids in each group's ledger, for asking quickly. */
-	private readonly known = new Map<string, Set<string>>();
-	private readonly leaders = new Map<string, string>();
-	private readonly holders = new Map<string, string>();
+	private readonly known = new Registry<Set<string>>({ what: 'group' });
+	private readonly leaders = new Registry<string>({ what: 'leader' });
+	private readonly holders = new Registry<string>({ what: 'holder' });
 	readonly broken = new Map<Invariant, string>();
 	checked = 0;
 
@@ -60,20 +61,20 @@ export class Safety {
 	};
 
 	ledger = (group: string) => {
-		let ledger = this.ledgers.get(group);
-		if (!ledger) this.ledgers.set(group, (ledger = []));
+		let ledger = this.ledgers.find(group);
+		if (!ledger) this.ledgers.put(group, (ledger = []));
 		return ledger;
 	};
 
 	elected = (group: string, node: RaftNode) => {
 		const key = `${group}/${node.term}`;
-		const other = this.leaders.get(key);
+		const other = this.leaders.find(key);
 		this.check(
 			'one-leader',
 			!other || other === node.id,
 			() => `${other} and ${node.id} both led ${group} in term ${node.term}`
 		);
-		this.leaders.set(key, node.id);
+		this.leaders.put(key, node.id);
 		// leader completeness: it must already hold everything committed
 		const ledger = this.ledger(group);
 		const missing = ledger.findIndex((entry, i) => {
@@ -106,8 +107,8 @@ export class Safety {
 		);
 		ledger[index - 1] = { term: entry.term, id: entry.id };
 		if (entry.id) {
-			let ids = this.known.get(group);
-			if (!ids) this.known.set(group, (ids = new Set()));
+			let ids = this.known.find(group);
+			if (!ids) this.known.put(group, (ids = new Set()));
 			ids.add(entry.id);
 		}
 		return true;
@@ -115,15 +116,15 @@ export class Safety {
 
 	granted = (lease: string, epoch: number, holder: string) => {
 		const key = `${lease}/${epoch}`;
-		const other = this.holders.get(key);
+		const other = this.holders.find(key);
 		this.check(
 			'one-holder',
 			!other || other === holder,
 			() => `${other} and ${holder} both held ${lease} epoch ${epoch}`
 		);
-		this.holders.set(key, holder);
+		this.holders.put(key, holder);
 	};
 
 	/** Whether `id` is in `group`'s committed log. */
-	has = (group: string, id: string) => this.known.get(group)?.has(id) ?? false;
+	has = (group: string, id: string) => this.known.find(group)?.has(id) ?? false;
 }

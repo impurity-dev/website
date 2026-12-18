@@ -3,22 +3,22 @@
  * and shown scaled up. Pure; the screen is `Avatar.svelte`, which puts a grid on a canvas.
  * A colour is `0xAABBGGRR` (what a canvas reads); 0 is nothing.
  */
+import { Memo } from '#lib/core/memo';
+
 export const W = 64;
 export const H = 64;
 
-const cache = new Map<string, number>();
-
 /** `#rgb` or `#rrggbb` as a pixel. */
-export const rgba = (hex: string): number => {
-	const known = cache.get(hex);
-	if (known !== undefined) return known;
-	let h = hex.slice(1);
-	if (h.length === 3) h = [...h].map((c) => c + c).join('');
-	const n = parseInt(h, 16);
-	const value = (0xff000000 | ((n & 0xff) << 16) | (n & 0xff00) | (n >> 16)) >>> 0;
-	cache.set(hex, value);
-	return value;
-};
+const parsed = new Memo<string, number>({
+	make: (hex) => {
+		let h = hex.slice(1);
+		if (h.length === 3) h = [...h].map((c) => c + c).join('');
+		const n = parseInt(h, 16);
+		return (0xff000000 | ((n & 0xff) << 16) | (n & 0xff00) | (n >> 16)) >>> 0;
+	}
+});
+
+export const rgba = (hex: string): number => parsed.get(hex);
 
 /** `a` mixed toward `b` by `t` (0 to 1). */
 export const mix = (a: string, b: string, t: number): string => {

@@ -4,6 +4,7 @@
  * Built from `StateMachine.graph()` and where each machine is mounted, not listed by hand; the jump
  * destinations are merged in by key (`destinations.ts`).
  */
+import { Registry } from '#lib/core/registry';
 import type { Destination, Link } from './destinations';
 
 /** A machine and the state that holds it (`''`: a root). Only what the map reads of it. */
@@ -47,13 +48,13 @@ export const buildGraph = (
 	destinations: readonly Destination[],
 	links: readonly Link[]
 ): MapGraph => {
-	const nodes = new Map<string, MapNode>();
+	const nodes = new Registry<MapNode>({ what: 'node' });
 	const edges: MapEdge[] = [];
 	const add = (node: MapNode) => {
-		const known = nodes.get(node.id);
+		const known = nodes.find(node.id);
 		if (known) Object.assign(known, { destination: node.destination ?? known.destination });
-		else nodes.set(node.id, node);
-		return nodes.get(node.id)!;
+		else nodes.add(node.id, node);
+		return nodes.get(node.id);
 	};
 
 	for (const { under, machine } of mounts) {

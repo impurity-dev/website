@@ -102,3 +102,15 @@ export class Synth extends Lifecycle {
   `architecture.test.ts` fails one in `src/`, and ESLint reports one that hides nothing.
 - A link out of the site spreads `external(href)` (`kit/link`) on its `<a>`; one to the site's own
   routes uses `resolve()`.
+
+## Name the table: no exposed raw map (owner, 2026-12-17)
+
+- A table on an object is a class that says what it holds: `Registry<T>` (named things, each once,
+  in the order added; `add` refuses a duplicate, `get` throws on a miss, `find` may miss), `Tally`
+  (a number per name, 0 until set: `add`, `ease`, `decay`), `CellGrid` / `CellGrid3` (cells by whole
+  numbers, no string built), `Memo` (made once per key). All in `core/`.
+- No `Map<string, X>` outside them (`architecture.test.ts` counts; the bound only goes down). A table
+  that belongs to one concept with rules gets its own class, not a `Registry` a stranger edits.
+- Keys are a closed union where the set is closed and its source has the same type (`BeatId`);
+  `Record<string, X>` stays where keys arrive as text (what is typed, content ids): see
+  [architecture-review](features/architecture-review.md#loose-tables-plan-10).

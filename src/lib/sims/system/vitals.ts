@@ -4,6 +4,8 @@
  * lead. Only watching: nothing here changes what the machines do. Each sign is a number or a
  * flag that is false while the condition is not real, and the 3D city reads it every frame.
  */
+import { Registry } from '#lib/core/registry';
+import { Tally } from '#lib/core/tally';
 import { PARTITIONS } from './partition';
 import { Cache } from '#lib/sims/system/services/cache';
 import { Control } from '#lib/sims/system/services/control';
@@ -31,8 +33,8 @@ export type VitalsProps = {
 };
 
 export class Vitals {
-	private readonly led = new Map<string, boolean>();
-	private readonly since = new Map<string, number>();
+	private readonly led = new Registry<boolean>({ what: 'machine' });
+	private readonly since = new Tally();
 	private termSeen = 0;
 	private termAt = -Infinity;
 	private watching = false;
@@ -89,8 +91,8 @@ export class Vitals {
 			const actor = this.city.world.actor<EventLog | Control>(id);
 			const leads =
 				!!actor && 'group' in actor && this.city.world.isUp(id) && actor.group.leading;
-			if (leads && !this.led.get(id) && this.watching) this.since.set(id, now);
-			this.led.set(id, leads);
+			if (leads && !this.led.find(id) && this.watching) this.since.set(id, now);
+			this.led.put(id, leads);
 		}
 		const { term } = this.control();
 		if (term > this.termSeen && this.watching) this.termAt = now;
@@ -100,8 +102,8 @@ export class Vitals {
 
 	/** 1 as a machine takes the lead, fading to 0; 0 if it has led a while or not at all. */
 	crowned = (machine: string): number => {
-		const at = this.since.get(machine);
-		if (at === undefined || !this.led.get(machine)) return 0;
+		const at = this.since.find(machine);
+		if (at === undefined || !this.led.find(machine)) return 0;
 		return Math.max(0, 1 - (this.city.now - at) / FLASH);
 	};
 
