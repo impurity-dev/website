@@ -1,15 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { undeclaredUniforms } from '#lib/test/shader-uniforms';
-import {
-	CITADEL,
-	CitadelManager,
-	footprintUniforms,
-	shelfHeight,
-	SHORES,
-	shoreDistance
-} from './citadel';
+import { CITADEL, Citadel, footprintUniforms, shelfHeight, SHORES, shoreDistance } from './citadel';
 import { PLACES } from '#lib/visit/city/metropolis/plan';
-import { ShaderManager } from '#lib/engine/shaders/manager';
+import { ShaderLibrary } from '#lib/engine/shaders/library';
 
 vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
@@ -37,7 +30,7 @@ describe('the rock', () => {
 		const names = new Set([...footprintUniforms().map((u) => u.name)]);
 		for (let i = 0; i < SHORES; i++) expect(names.has(`shore${i}`)).toBe(true);
 		expect(typeof undeclaredUniforms).toBe('function');
-		expect(typeof CitadelManager).toBe('function');
-		expect(typeof ShaderManager).toBe('function');
+		expect(typeof Citadel).toBe('function');
+		expect(typeof ShaderLibrary).toBe('function');
 	});
 });

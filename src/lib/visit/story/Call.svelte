@@ -77,10 +77,14 @@
 		<p class="words" aria-hidden="true" bind:this={words}>
 			<!-- the whole line is always laid out, the untyped rest unseen: the call never changes size -->
 			{#each parts(line.text.slice(0, call.typed), ways) as piece, i (i)}{#if piece.way}<b
-						class="way">{piece.text}</b
-					>{:else}{piece.text}{/if}{/each}{#if call.state !== 'lingering'}<i class="caret"
-					>▌</i
-				>{/if}<span class="rest">{line.text.slice(call.typed)}</span>
+						class="way"
+					>
+						{piece.text}
+					</b>{:else}{piece.text}{/if}{/each}{#if call.state !== 'lingering'}<i
+					class="caret"
+				>
+					▌
+				</i>{/if}<span class="rest">{line.text.slice(call.typed)}</span>
 		</p>
 		{#if call.state === 'lingering'}<i class="more" aria-hidden="true">▼</i>{/if}
 		<p class="spoken" role="status">{speaker.name}: {line.text}</p>

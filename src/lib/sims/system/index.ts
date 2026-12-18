@@ -28,7 +28,7 @@ export { PARTITIONS, SHARDS, SLOTS, homeOf, shardOf, slotOf } from './partition'
 export { WORKERS } from './services/orchestrator';
 export { Telemetry } from './telemetry';
 export type { Hop, Trace } from './telemetry';
-export { Live, live } from './live';
+export { Live, LIVE } from './live';
 export { Vitals, STUCK, FLASH } from './vitals';
 export type { PartitionVital } from './vitals';
 export type { Fault, Health } from './live';

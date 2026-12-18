@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createFakeScene } from '#lib/test/lite-mock';
 import * as lite from '@babylonjs/lite';
-import { ShaderManager } from '#lib/engine/shaders/manager';
+import { ShaderLibrary } from '#lib/engine/shaders/library';
 import { undeclaredUniforms } from '#lib/test/shader-uniforms';
 import { axesOf, NO_WORMHOLE, tunnelToWorld, Wormhole } from '../scene/wormhole';
 import { packWormhole, TUNNEL, wormholeCells, WormKind } from './wormhole';
@@ -65,7 +65,7 @@ describe('the wormhole in the world', () => {
 	it('shows nothing until it is used, and every uniform its shader reads is declared', () => {
 		const wormhole = new Wormhole({
 			scene: createFakeScene() as never,
-			shaders: new ShaderManager() as never
+			shaders: new ShaderLibrary() as never
 		});
 		const pose = {
 			position: [0, 0, 0] as [number, number, number],
@@ -82,7 +82,7 @@ describe('the wormhole in the world', () => {
 		wormhole.update(0.1, NO_WORMHOLE, pose);
 		expect(lite.setThinInstanceCount).toHaveBeenLastCalledWith(expect.anything(), 0);
 		const options = vi.mocked(lite.createShaderMaterial).mock.calls.at(-1)![0];
-		expect(undeclaredUniforms(new ShaderManager().get('wormhole'), options.uniforms)).toEqual(
+		expect(undeclaredUniforms(new ShaderLibrary().get('wormhole'), options.uniforms)).toEqual(
 			[]
 		);
 	});

@@ -14,7 +14,7 @@ import {
 } from '#lib/test/lite-mock';
 import { Turn } from '#lib/engine/effects/turn';
 import { BUILD } from '#lib/engine/effects/build';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { District } from '#lib/visit/city/metropolis/metropolis';
 import { StreetSet } from './street-set';
 import { SIGNS, TRAIN } from './street';
@@ -26,7 +26,7 @@ import { RIDE, RIDE_SECONDS, STOP } from '#lib/visit/street/ways/train';
 import { RIDE_AIR, RIDE_BANKS, RIDE_STAGE } from './street-set';
 import { LINE } from './layout';
 
-const shaders = { get: () => ({ vertex: '', fragment: '' }) } as unknown as ShaderManager;
+const shaders = { get: () => ({ vertex: '', fragment: '' }) } as unknown as ShaderLibrary;
 
 import { PACK } from './pack';
 import { SPECTACLES } from '#lib/visit/street/fx/spectacle';
@@ -39,7 +39,7 @@ beforeAll(async () => {
 	await StreetSet.create({
 		scene: createFakeScene() as never,
 		shaders,
-		settings: new Settings()
+		settings: new Settings({ matches: () => false })
 	});
 });
 
@@ -50,7 +50,7 @@ describe('the street as it is drawn', () => {
 			const street: District = await StreetSet.create({
 				scene: createFakeScene() as never,
 				shaders,
-				settings: new Settings()
+				settings: new Settings({ matches: () => false })
 			});
 			expect(street.ward).toBe('harbour');
 			// the street, the way in to it by rail, the people on your train, the cars below it,
@@ -68,7 +68,7 @@ describe('the street as it is drawn', () => {
 		const street = await StreetSet.create({
 			scene: createFakeScene() as never,
 			shaders,
-			settings: new Settings()
+			settings: new Settings({ matches: () => false })
 		});
 		const first = SPECTACLES.find((x) => x.leg === 'chase4')!;
 		street.beat(first.leg);
@@ -86,7 +86,7 @@ describe('the street as it is drawn', () => {
 		const street = await StreetSet.create({
 			scene: createFakeScene() as never,
 			shaders,
-			settings: new Settings()
+			settings: new Settings({ matches: () => false })
 		});
 		const train = () =>
 			vi
@@ -103,7 +103,7 @@ describe('the street as it is drawn', () => {
 		const street = await StreetSet.create({
 			scene: createFakeScene() as never,
 			shaders,
-			settings: new Settings()
+			settings: new Settings({ matches: () => false })
 		});
 		const calm = new Turn({ origin: [0, 0, 0] });
 		calm.set('calm');
@@ -128,7 +128,7 @@ describe('the way in, as it is drawn', () => {
 		const street = await StreetSet.create({
 			scene: createFakeScene() as never,
 			shaders,
-			settings: new Settings()
+			settings: new Settings({ matches: () => false })
 		});
 		expect(street.staging()).toBeUndefined();
 		expect(street.air()).toBeUndefined();
@@ -164,7 +164,7 @@ describe('the street coming alive, as it is drawn', () => {
 		const street = await StreetSet.create({
 			scene: createFakeScene() as never,
 			shaders,
-			settings: new Settings()
+			settings: new Settings({ matches: () => false })
 		});
 		street.mood('calm');
 		street.beat('notice');
@@ -188,7 +188,7 @@ describe('the street coming alive, as it is drawn', () => {
 		const street = await StreetSet.create({
 			scene: createFakeScene() as never,
 			shaders,
-			settings: new Settings()
+			settings: new Settings({ matches: () => false })
 		});
 		street.mood('angry');
 		for (const leg of LEGS) {
@@ -213,7 +213,7 @@ describe('the street coming alive, as it is drawn', () => {
 		const street = await StreetSet.create({
 			scene: createFakeScene() as never,
 			shaders,
-			settings: new Settings()
+			settings: new Settings({ matches: () => false })
 		});
 		street.mood('angry');
 		street.beat('chase3');
@@ -227,7 +227,7 @@ describe('the street coming alive, as it is drawn', () => {
 		const street = await StreetSet.create({
 			scene: createFakeScene() as never,
 			shaders,
-			settings: new Settings()
+			settings: new Settings({ matches: () => false })
 		});
 		street.mood('angry');
 		street.beat('chase3');
@@ -252,7 +252,7 @@ describe('the street coming alive, as it is drawn', () => {
 		const street = await StreetSet.create({
 			scene: createFakeScene() as never,
 			shaders,
-			settings: new Settings()
+			settings: new Settings({ matches: () => false })
 		});
 		street.mood('angry');
 		const eye = standAt('out').position;
@@ -276,7 +276,7 @@ describe('the street coming alive, as it is drawn', () => {
 		const street = await StreetSet.create({
 			scene: createFakeScene() as never,
 			shaders,
-			settings: new Settings()
+			settings: new Settings({ matches: () => false })
 		});
 		street.mood('angry');
 		street.beat('cliff');
@@ -317,7 +317,7 @@ describe('the street coming alive, as it is drawn', () => {
 		const street = await StreetSet.create({
 			scene: createFakeScene() as never,
 			shaders,
-			settings: new Settings()
+			settings: new Settings({ matches: () => false })
 		});
 		street.mood('turning');
 		street.beat('seen');
@@ -337,7 +337,7 @@ describe('the street coming alive, as it is drawn', () => {
 		const street = await StreetSet.create({
 			scene: createFakeScene() as never,
 			shaders,
-			settings: new Settings()
+			settings: new Settings({ matches: () => false })
 		});
 		expect(street.hole()).toBeDefined();
 		street.setActive(false);
@@ -348,7 +348,7 @@ describe('the street coming alive, as it is drawn', () => {
 		const street = await StreetSet.create({
 			scene: createFakeScene() as never,
 			shaders,
-			settings: new Settings()
+			settings: new Settings({ matches: () => false })
 		});
 		const calm = new Turn({ origin: [0, 0, 0] });
 		street.mood('angry');
@@ -375,7 +375,7 @@ describe('the crowd, as it is drawn', () => {
 		const street = await StreetSet.create({
 			scene: createFakeScene() as never,
 			shaders,
-			settings: new Settings()
+			settings: new Settings({ matches: () => false })
 		});
 		const drawn = () => {
 			const call = vi
@@ -408,7 +408,7 @@ describeIntegration('riding in through the tunnel', () => {
 			const street = await StreetSet.create({
 				scene: createFakeScene() as never,
 				shaders,
-				settings: new Settings()
+				settings: new Settings({ matches: () => false })
 			});
 			const light = () =>
 				vi
@@ -435,7 +435,7 @@ describeIntegration('the signs from the train', () => {
 			const street = await StreetSet.create({
 				scene: createFakeScene() as never,
 				shaders,
-				settings: new Settings()
+				settings: new Settings({ matches: () => false })
 			});
 			const calm = new Turn({ origin: [0, 0, 0] });
 			calm.set('calm');

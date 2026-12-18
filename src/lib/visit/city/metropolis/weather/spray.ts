@@ -1,3 +1,4 @@
+import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
 	createBox,
@@ -11,9 +12,8 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import { DisposableManager } from '#lib/engine/shared/disposable';
 import { translationToArray } from '#lib/engine/shared/math';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import {
 	CITADEL,
 	footprintUniforms,
@@ -90,16 +90,16 @@ export const groundSpray = (
 	return { matrices, colors, count };
 };
 
-export type SprayManagerProps = { scene: SceneContext; shaders: ShaderManager };
+export type SprayEmitterProps = { scene: SceneContext; shaders: ShaderLibrary };
 
-export class SprayManager {
-	private readonly disposable = new DisposableManager();
+export class SprayEmitter extends Lifecycle {
 	private readonly mesh: Mesh;
 	private readonly material: ShaderMaterial;
 	private readonly total: number;
 	private time = 0;
 
-	constructor(props: SprayManagerProps) {
+	constructor(props: SprayEmitterProps) {
+		super();
 		const { scene, shaders } = props;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = 'spray';
@@ -127,7 +127,7 @@ export class SprayManager {
 		setThinInstanceColors(this.mesh, colors);
 
 		addToScene(scene, this.mesh);
-		this.disposable.addSubscriber(() => removeFromScene(scene, this.mesh));
+		this.ownSubscriber(() => removeFromScene(scene, this.mesh));
 	}
 
 	/** The small pool of spray that is thrown where ground comes up out of the water. */
@@ -135,7 +135,7 @@ export class SprayManager {
 	private splashing = 0;
 	private active = true;
 
-	private makeGround = (scene: SceneContext, shaders: ShaderManager) => {
+	private makeGround = (scene: SceneContext, shaders: ShaderLibrary) => {
 		const mesh = createBox(scene.surface.engine, { size: 1 });
 		mesh.name = 'spray-ground';
 		mesh.pickable = false;
@@ -160,7 +160,7 @@ export class SprayManager {
 		setThinInstanceColors(mesh, seed.colors);
 		setThinInstanceCount(mesh, 0);
 		addToScene(scene, mesh);
-		this.disposable.addSubscriber(() => removeFromScene(scene, mesh));
+		this.ownSubscriber(() => removeFromScene(scene, mesh));
 		return { mesh, material };
 	};
 
@@ -193,6 +193,4 @@ export class SprayManager {
 		setThinInstanceCount(this.mesh, active ? this.total : 0);
 		if (!active) setThinInstanceCount(this.ground.mesh, 0);
 	};
-
-	dispose = () => this.disposable.dispose();
 }

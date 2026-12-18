@@ -1,3 +1,4 @@
+import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
 	createBox,
@@ -15,12 +16,11 @@ import type { Rgb } from '#lib/content/locations';
 import type { WatcherSnapshot } from './watcher';
 import { Beam } from '#lib/engine/effects/beam';
 import type { Spot } from '#lib/engine/effects/spotlights';
-import { DisposableManager } from '#lib/engine/shared/disposable';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import { add3, cross3, len3, lerp3, norm3, scale3, sub3 } from '#lib/engine/voxels/shapes';
 import { screenToWorld, searchPoint, type View } from '#lib/engine/scene/framing';
-import { DOWN_SECONDS, DRONE_COUNT, fleet as sharedFleet, type Fleet } from './fleet';
+import { DOWN_SECONDS, DRONE_COUNT, type DroneFleet } from './drone-fleet';
 import { divePosition, droneState, overTops, type Air } from './flight';
 import type { Patrol } from '#lib/engine/scene/realm';
 import { huntLevel } from './hunt-level';
@@ -68,21 +68,21 @@ export type FlockFrame = {
 
 export type DroneFlockProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
-	fleet?: Fleet;
+	shaders: ShaderLibrary;
+	fleet: DroneFleet;
 };
 
 /** The Watcher's drones: small Watchers (its face, one ring of fangs and the eye) with searchlights, loose in a voxel world. */
-export class DroneFlock {
-	private readonly disposable = new DisposableManager();
+export class DroneFlock extends Lifecycle {
 	private readonly drones: Drone[];
 	private clock = 0;
 	private hunt = 0;
-	private readonly fleet: Fleet;
+	private readonly fleet: DroneFleet;
 	private close = 0;
 
 	constructor(props: DroneFlockProps) {
-		const { scene, shaders, fleet = sharedFleet } = props;
+		super();
+		const { scene, shaders, fleet } = props;
 		this.fleet = fleet;
 		const { engine } = scene.surface;
 		const vector = (name: string) => ({ name, type: 'vec3<f32>' as const });
@@ -121,7 +121,7 @@ export class DroneFlock {
 			);
 			setThinInstances(mesh, matrices, count);
 			addToScene(scene, mesh);
-			this.disposable.addSubscriber(() => removeFromScene(scene, mesh));
+			this.ownSubscriber(() => removeFromScene(scene, mesh));
 			setShaderFloat(material, 'assemble', 1);
 			setShaderFloat(material, 'body', 1);
 			setShaderFloat(material, 'eyeSize', FACE_SIZE);
@@ -133,7 +133,7 @@ export class DroneFlock {
 		};
 		this.drones = Array.from({ length: DRONE_COUNT }, (_, i) => {
 			const beam = new Beam({ scene, shaders, name: `drone-beam-${i}`, tint: PATROL_TINT });
-			this.disposable.add(beam);
+			this.own(beam);
 			return {
 				face: face(i),
 				facing: [0, -1, 0] as Vec3Tuple,
@@ -277,6 +277,4 @@ export class DroneFlock {
 		this.close = nearness(closest);
 		return spots;
 	};
-
-	dispose = () => this.disposable.dispose();
 }

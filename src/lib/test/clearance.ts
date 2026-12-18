@@ -47,12 +47,12 @@ export const clipsOf = (
 	};
 	const seen = new Set<string>();
 	const clips: string[] = [];
-	for (const from of place.mesh.waypoints)
-		for (const to of place.mesh.neighbours(from)) {
+	for (const from of place.navMesh.waypoints)
+		for (const to of place.navMesh.neighbours(from)) {
 			const pair = [from, to].sort().join('|');
 			if (seen.has(pair)) continue;
 			seen.add(pair);
-			const hop = place.mesh.hop(from, to)!;
+			const hop = place.navMesh.hop(from, to)!;
 			const total = hop.legs.reduce((n, leg) => n + lengthOfLeg(leg), 0);
 			for (let d = 0; d <= total; d += step) {
 				const [x, y, z] = local(pointAt(hop.legs, d).at);

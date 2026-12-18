@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/sveltekit';
 	import Visor from './Visor.svelte';
-	import type { Visor as Sees } from './overlays';
+	import type { Visor as Sees } from './hud';
 
 	const sees: Sees = {
 		heading: 90,

@@ -5,19 +5,19 @@
 ```mermaid
 flowchart LR
   spec["spec"] --> fx["fixtures.ts: Visit"]
-  fx -->|"stage.jump {Target}"| dir["director → machines"]
+  fx -->|"stage.jump {Target}"| dir["game → machines"]
   fx -->|"expect.poll(path)"| dir
   full["playthrough.spec.ts"] -->|"types the offered line"| term["the real prompt"] --> dir
 ```
 
 - **The hook:** `pnpm build --mode test` reads `.env.test` (`ADMIN=true`, `E2E=true`).
-  `core/e2e.ts` (`E2E`, from `__E2E__`) lets `+page.svelte` set `window.__experience` and
+  `core/e2e.ts` (`E2E`, from `__E2E__`) lets `+page.svelte` set `window.__game` and
   `window.__destinations` (the admin map's nodes). Absent from every other build.
 - Runs against `pnpm preview` on 4173 (never `pnpm dev`: stale styles). `playwright.config.ts`
   builds it itself; two projects, `fast` and `full`.
 - **Gotcha:** the config reuses whatever already listens on 4173. A plain `pnpm preview` there (a
-  non-test build, no `window.__experience`) fails every jump spec with `reading 'app'`: stop it first.
-- **Assert on the machines** (`experience.app.path()`, e.g. `app:world → stages:opening →
+  non-test build, no `window.__game`) fails every jump spec with `reading 'app'`: stop it first.
+- **Assert on the machines** (`game.app.path()`, e.g. `app:world → stages:opening →
 story:arcade`) and on terminal text, never on pixels: there is no WebGPU in CI, and the world
   giving up still emits `world.ready`, so the machines advance.
 

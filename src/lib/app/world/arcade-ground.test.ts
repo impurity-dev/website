@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Traveller, groundOf } from '#lib/kit/waypoints';
+import { NavAgent, groundOf } from '#lib/kit/waypoints';
 import { ARCADE_SPOTS, ARCADE_STANDS } from '#lib/visit/arcade';
 import { DOORS, ROOM, WINDOW } from '#lib/visit/arcade/room/room';
 import { ARCADE, ARCADE_ROOM, ARCADE_WINDOW } from '../../visit/street/layout';
@@ -29,7 +29,7 @@ describe('the arcade in its building', () => {
 	it('is joined to the street at its door', () => {
 		expect(ARCADE_GROUND.waypoint(OUTSIDE).at).toEqual(STREET_LAYOUT.waypoint('door').at);
 		for (const spot of ARCADE_SPOTS)
-			expect(ARCADE_GROUND.mesh.itinerary(OUTSIDE, spot), spot).toBeDefined();
+			expect(ARCADE_GROUND.navMesh.itinerary(OUTSIDE, spot), spot).toBeDefined();
 		expect(arcadeStandAt('arcade:door').position[1]).toBeCloseTo(standAt('door').position[1]);
 		expect(ARCADE_GROUND.waypoint('claw').at[0]).toBeCloseTo(
 			arcadeFrame.at(ARCADE_STANDS.claw.feet)[0]
@@ -37,7 +37,7 @@ describe('the arcade in its building', () => {
 	});
 
 	it('is walked into through the doorway', () => {
-		const feet = new Traveller({
+		const feet = new NavAgent({
 			ground: groundOf(ARCADE_GROUND, {
 				id: 'test-feet',
 				start: OUTSIDE,

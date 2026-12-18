@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { expect } from 'vitest';
+import { describeIntegration, integration } from '#lib/test/integration';
 import { packCells } from '#lib/engine/voxels/lattice';
 import {
 	cloudCells,
@@ -9,8 +10,8 @@ import {
 import { LINKS } from './nav';
 import { buildScenery, scenery } from './scenery';
 
-describe('the heaviest of the city, built once', () => {
-	it('is exactly what building it on the page would give', async () => {
+describeIntegration('the heaviest of the city, built once', () => {
+	integration('is exactly what building it on the page would give', async () => {
 		const built = await scenery();
 		// compared in samples: half a million cells compared whole is slow on a busy machine
 		const wild = packCells([...wildCells(), ...nearCells()]);

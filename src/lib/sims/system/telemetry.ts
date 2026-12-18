@@ -3,7 +3,7 @@
  * between each pair of wards, how busy each machine is, and the path one traced request took.
  * Only watching: nothing here changes what the machines do. Pure; the caller supplies the time.
  */
-import { machine as machineOf, type MachineId, type WardId } from '#lib/sims/topology';
+import { machine as machineOf, type StateMachineId, type WardId } from '#lib/sims/topology';
 import type { Message } from './messages';
 
 /** The kinds of message that are the city's work, as against its own upkeep (consensus, heartbeats). */
@@ -31,8 +31,8 @@ const TRACES = 12;
 
 export type Hop = {
 	at: number;
-	from: MachineId;
-	to: MachineId;
+	from: StateMachineId;
+	to: StateMachineId;
 	/** `req` going in, `res` coming back, `ok` false when it was refused. */
 	what: 'req' | 'res';
 	ok?: boolean;
@@ -51,12 +51,12 @@ const key = (a: WardId, b: WardId) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 export class Telemetry {
 	private readonly between = new Map<string, number[]>();
 	private readonly failed = new Map<string, number[]>();
-	private readonly arrivals = new Map<MachineId, number[]>();
+	private readonly arrivals = new Map<StateMachineId, number[]>();
 	private readonly traceOf = new Map<string, string>();
 	readonly traces = new Map<string, Trace>();
 
 	/** A message is sent. */
-	note = (now: number, from: MachineId, to: MachineId, message: Message) => {
+	note = (now: number, from: StateMachineId, to: StateMachineId, message: Message) => {
 		if (message.type === 'req' && message.trace) this.follow(now, from, to, message);
 		else if (message.type === 'res' && this.traceOf.has(message.id))
 			this.follow(now, from, to, message);
@@ -87,7 +87,7 @@ export class Telemetry {
 	failures = (a: WardId, b: WardId, now: number) => this.count(this.failed.get(key(a, b)), now);
 
 	/** Messages a second a machine is receiving, lately. */
-	load = (machine: MachineId, now: number) => this.count(this.arrivals.get(machine), now);
+	load = (machine: StateMachineId, now: number) => this.count(this.arrivals.get(machine), now);
 
 	// ── following one request ───────────────────────────────────────────────
 
@@ -102,7 +102,7 @@ export class Telemetry {
 		if (trace) trace.done = { at: now, ok };
 	};
 
-	private follow = (now: number, from: MachineId, to: MachineId, message: Message) => {
+	private follow = (now: number, from: StateMachineId, to: StateMachineId, message: Message) => {
 		const id =
 			message.type === 'req'
 				? message.trace!

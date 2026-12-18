@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { walk } from '#lib/content/fs';
 import { Confirm } from '#lib/kit/shell/confirm';
-import { TerminalManager, type Terminal } from '#lib/kit/shell/terminal';
+import { TerminalSession, type Terminal } from '#lib/kit/shell/session';
 import { DEFAULT_THEME } from '#lib/kit/shell/themes';
 import { elementFor } from './navigate';
 import { createResumeCommands } from './resume-commands';
@@ -19,6 +19,7 @@ const setup = () => {
 		reveal: vi.fn(),
 		log: vi.fn(),
 		print: vi.fn(),
+		open: vi.fn(),
 		hack: vi.fn(),
 		landing: vi.fn(),
 		confirm: (question: string, yes: () => void) => confirm.ask(terminal, question, yes)
@@ -28,7 +29,7 @@ const setup = () => {
 	const state = { cwd: 'hub', dir: '/home/tyler' };
 	const lab = new Lab({ session: new LabSession({ seed: 7 }) });
 	const commands = createResumeCommands(terminal, state, lab, host);
-	const shell = new TerminalManager({ terminal, commands, confirm });
+	const shell = new TerminalSession({ terminal, commands, confirm });
 	const run = async (line: string) => {
 		vi.mocked(terminal.print).mockClear();
 		await shell.exec(line);

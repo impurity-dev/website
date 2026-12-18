@@ -1,3 +1,4 @@
+import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
 	createBox,
@@ -13,9 +14,8 @@ import {
 } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
 import type { Pose } from '#lib/engine/cameras/director';
-import { DisposableManager } from '#lib/engine/shared/disposable';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import { packWormhole, wormholeCells } from '#lib/engine/voxels/wormhole';
 import { add3, cross3, norm3, scale3, sub3 } from '#lib/engine/voxels/shapes';
 
@@ -53,14 +53,13 @@ export const axesOf = (pose: Pose): { right: Vec3Tuple; up: Vec3Tuple; forward: 
 	return { right, up: cross3(forward, right), forward };
 };
 
-export type WormholeProps = { scene: SceneContext; shaders: ShaderManager };
+export type WormholeProps = { scene: SceneContext; shaders: ShaderLibrary };
 
 /**
  * A wormhole drawn round the camera: the same tunnel every time, one mesh, moved and made by
  * the shader. Nothing of it shows (no cells are drawn) while it is not in use.
  */
-export class Wormhole {
-	private readonly disposable = new DisposableManager();
+export class Wormhole extends Lifecycle {
 	private readonly mesh: Mesh;
 	private readonly material: ShaderMaterial;
 	private readonly total: number;
@@ -69,6 +68,7 @@ export class Wormhole {
 	private shown = false;
 
 	constructor(props: WormholeProps) {
+		super();
 		const { scene, shaders } = props;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = 'wormhole';
@@ -104,7 +104,7 @@ export class Wormhole {
 		setThinInstances(this.mesh, matrices, count);
 		addToScene(scene, this.mesh);
 		setThinInstanceCount(this.mesh, 0);
-		this.disposable.addSubscriber(() => removeFromScene(scene, this.mesh));
+		this.ownSubscriber(() => removeFromScene(scene, this.mesh));
 	}
 
 	get count() {
@@ -138,8 +138,6 @@ export class Wormhole {
 		setShaderUniform(material, 'up', up);
 		setShaderUniform(material, 'forward', forward);
 	};
-
-	dispose = () => this.disposable.dispose();
 }
 
 /** Where a point of the tunnel's own frame is in the world (for tests and the camera). */

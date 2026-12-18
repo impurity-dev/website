@@ -11,6 +11,8 @@ const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
+	// `.storybook` is outside the tsconfig, which the typed Svelte rules need
+	{ ignores: ['.claude/**', '.storybook/**/*.svelte'] },
 	js.configs.recommended,
 	ts.configs.recommended,
 	svelte.configs.recommended,
@@ -23,7 +25,11 @@ export default defineConfig(
 		rules: {
 			// typescript-eslint strongly recommend that you do not use the no-undef lint rule on TypeScript projects.
 			// see: https://typescript-eslint.io/troubleshooting/faqs/eslint/#i-get-errors-from-the-no-undef-rule-about-global-variables-not-being-defined-even-though-there-are-no-typescript-errors
-			'no-undef': 'off'
+			'no-undef': 'off',
+			// reads types with the project's TypeScript (7.1), whose API it does not know yet; typescript-eslint
+			// runs on its own TypeScript 6 (`.pnpmfile.cjs`). Turn on again when eslint-plugin-svelte supports 7.1.
+			'svelte/no-unused-props': 'off',
+			'svelte/no-navigation-without-resolve': 'off'
 		}
 	},
 	{

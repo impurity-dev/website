@@ -4,7 +4,7 @@ import type { Values } from '../stage/controls';
 import { controlsFor, type Control } from '../stage/controls';
 import { onPlinth, type Exhibit } from '../stage/plinth';
 import { ARM_ACTS, ARM_LASTS } from './acts';
-import { ViewBody } from './body';
+import { ViewModel } from './body';
 import { LEG_LASTS, LEG_MOVES } from './legs';
 
 /** The arms hang off the camera, so it stays where it was made. */
@@ -71,7 +71,7 @@ const aimControls: readonly Control[] = [
 const body = (
 	id: string,
 	title: string,
-	play: (body: ViewBody, values: Values) => void,
+	play: (viewModel: ViewModel, values: Values) => void,
 	every: number,
 	aimed = false
 ): Exhibit => ({
@@ -79,7 +79,7 @@ const body = (
 		id,
 		title,
 		({ scene, shaders }, v) => {
-			const arms = new ViewBody({ scene, shaders });
+			const arms = new ViewModel({ scene, shaders });
 			let time = Infinity;
 			return {
 				update: (dt) => {

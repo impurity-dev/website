@@ -1,10 +1,12 @@
+import { gameParts } from '#lib/test/game-parts';
+import { inventoryRepository, watcherRepository } from '#lib/test/repositories';
 import { describe, expect, it, vi } from 'vitest';
 import { Blackout } from '#lib/visit/blackout/game';
-import { Collection } from '#lib/kit/rewards/collection';
+import { Inventory } from '#lib/kit/rewards/inventory';
 import { Story } from '#lib/visit/story/story';
 import { Watcher } from '#lib/kit/watcher/watcher';
 import { Expression } from '#lib/kit/face';
-import { Experience } from '../director';
+import { Game } from '../game';
 import { ALL, LINKS } from './destinations';
 import { buildGraph } from './graph';
 import { force, holdsLive, litPaths, readLive } from './live';
@@ -12,24 +14,26 @@ import { force, holdsLive, litPaths, readLive } from './live';
 vi.mock('#lib/core/logging');
 
 const world = () => {
-	const experience = new Experience({
-		story: new Story(),
-		blackout: new Blackout(),
-		watcher: new Watcher({ random: () => 0.5 }),
-		collection: new Collection()
-	});
-	return { experience, mounts: experience.machines() };
+	const game = new Game(
+		gameParts({
+			story: new Story(),
+			blackout: new Blackout(),
+			watcher: new Watcher({ repository: watcherRepository(), random: () => 0.5 }),
+			inventory: new Inventory({ repository: inventoryRepository() })
+		})
+	);
+	return { game, mounts: game.machines() };
 };
 
 describe('where every machine is', () => {
 	it('reads the state of each running machine, as a path', () => {
-		const { experience, mounts } = world();
-		experience.choose();
+		const { game, mounts } = world();
+		game.choose();
 		const paths = readLive(mounts).map((row) => row.path);
 		expect(paths).toContain('app:boot');
 		expect(paths).not.toContain('app:world:stages:opening');
-		experience.booted();
-		experience.grant('neo');
+		game.booted();
+		game.grant('neo');
 		expect(readLive(mounts).map((row) => row.path)).toContain('app:world');
 	});
 
@@ -60,14 +64,14 @@ describe('where every machine is', () => {
 
 describe('moving a machine to the state pointed at', () => {
 	it('puts a running machine there, whatever its allowed moves say', () => {
-		const { experience, mounts } = world();
-		experience.choose();
-		experience.booted();
-		experience.grant('neo');
-		expect(experience.stages.state).toBe('waiting');
+		const { game, mounts } = world();
+		game.choose();
+		game.booted();
+		game.grant('neo');
+		expect(game.stages.state).toBe('waiting');
 		// waiting may not move to opening by hand-picking, but the map may
 		expect(force(mounts, 'app:world:stages:cinematic')).toBe('moved');
-		expect(experience.stages.state).toBe('cinematic');
+		expect(game.stages.state).toBe('cinematic');
 	});
 
 	it('says when the machine is not running, or the state does not exist', () => {

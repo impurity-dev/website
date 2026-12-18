@@ -2,27 +2,35 @@
  * One visit, end to end: from "Hack in" through the opening, every crossing and every section's
  * reward, to the summit. Played once by working for everything, and once by skipping and `cd`.
  */
+import { gameParts } from '#lib/test/game-parts';
+import { inventoryRepository, watcherRepository } from '#lib/test/repositories';
 import { describe, expect, it, vi } from 'vitest';
 import { seededRandom } from '#lib/test/random';
-import { avatar } from '#lib/visit/city/metropolis/avatar';
 import { Blackout } from '#lib/visit/blackout/game';
 import { Story } from '#lib/visit/story/story';
-import { Collection } from '#lib/kit/rewards/collection';
+import { Inventory } from '#lib/kit/rewards/inventory';
 import { errandFor } from '#lib/kit/rewards/errands';
 import { REWARDS } from '#lib/kit/rewards/rewards';
 import { Watcher } from '#lib/kit/watcher/watcher';
-import { Experience } from './director';
+import { Game } from './game';
 import type { Commands, Replies } from './messages';
 
 vi.mock('#lib/core/logging');
 
 const visit = () => {
 	const story = new Story();
-	const watcher = new Watcher({ random: seededRandom(11) });
-	const collection = new Collection();
-	collection.reset();
-	const experience = new Experience({ story, watcher, collection, blackout: new Blackout() });
-	const { events, commands } = experience.messages;
+	const watcher = new Watcher({ repository: watcherRepository(), random: seededRandom(11) });
+	const inventory = new Inventory({ repository: inventoryRepository() });
+	inventory.reset();
+	const game = new Game(
+		gameParts({
+			story,
+			watcher,
+			inventory: inventory,
+			blackout: new Blackout()
+		})
+	);
+	const { events, commands } = game.messages;
 	const heard: string[] = [];
 	events.on('hub.said', ({ lines }) => heard.push(...lines));
 	events.on('rewards.said', ({ lines }) => heard.push(...lines));
@@ -31,17 +39,17 @@ const visit = () => {
 	events.on('ambush.struck', ({ by }) => met.push(by));
 	commands.handle('world.travel', () => {});
 
-	experience.choose();
-	experience.booted();
-	experience.grant('neo');
+	game.choose();
+	game.booted();
+	game.grant('neo');
 	events.emit('world.ready', {});
 
 	const ask = <K extends keyof Replies>(name: K, payload: Commands[K]) =>
 		commands.ask(name as never, payload as never) as Replies[K] | undefined;
 	const wait = (seconds: number) => {
 		for (let t = 0; t < seconds; t += 0.05) {
-			avatar.step(0.05);
-			experience.tick(0.05);
+			game.avatar.step(0.05);
+			game.tick(0.05);
 			const challenge = watcher.snapshot().encounter;
 			if (challenge) ask('watcher.answer', { text: challenge.phrase });
 		}
@@ -50,8 +58,8 @@ const visit = () => {
 	const go = (place: string) => {
 		const reply = place === 'summit' ? ask('city.climb', {}) : ask('city.go', { ward: place });
 		expect(reply, `${place}: ${reply?.said}`).toMatchObject({ moved: true });
-		for (let i = 0; i < 400 && !avatar.node; i++) wait(0.5);
-		expect(avatar.node, `on the way to ${place}`).toBeDefined();
+		for (let i = 0; i < 400 && !game.avatar.node; i++) wait(0.5);
+		expect(game.avatar.node, `on the way to ${place}`).toBeDefined();
 	};
 	const work = (line: string) => {
 		const [name, ...args] = line.split(' ');
@@ -62,7 +70,7 @@ const visit = () => {
 	const section = (realm: string, get: () => void) => {
 		events.emit('world.arrived', { to: realm });
 		get();
-		expect(collection.held(), realm).toContain(REWARDS.find((r) => r.realm === realm)!.id);
+		expect(inventory.held(), realm).toContain(REWARDS.find((r) => r.realm === realm)!.id);
 		events.emit('world.arrived', { to: 'hub' });
 	};
 	const earn = (realm: string) =>
@@ -74,8 +82,8 @@ const visit = () => {
 	return {
 		story,
 		watcher,
-		collection,
-		experience,
+		inventory,
+		game,
 		ask,
 		wait,
 		go,
@@ -102,8 +110,8 @@ describe('a first visit', () => {
 			if (command) t.ask('opening.input', { line: command, unseen: false });
 			t.wait(1);
 		}
-		expect(t.experience.snapshot().stage).toBe('explore');
-		expect(avatar.node).toBe('plaza:harbour');
+		expect(t.game.snapshot().stage).toBe('explore');
+		expect(t.game.avatar.node).toBe('plaza:harbour');
 		expect(t.heard.join(' ')).toMatch(/causeway is not up/);
 		// long enough for the quiet spell after the opening to be over
 		t.wait(61);
@@ -146,7 +154,7 @@ describe('a first visit', () => {
 		t.go('tower');
 		t.go('summit');
 
-		expect(t.collection.held()).toHaveLength(REWARDS.length);
+		expect(t.inventory.held()).toHaveLength(REWARDS.length);
 		const said = t.heard.join('\n');
 		expect(said).toMatch(/The summit/);
 		expect(said).toMatch(/All five/);
@@ -177,6 +185,6 @@ describe('a first visit', () => {
 		t.go('tower');
 		t.go('summit');
 		expect(t.heard.join(' ')).toMatch(/The summit/);
-		expect(t.collection.held()).toHaveLength(REWARDS.length);
+		expect(t.inventory.held()).toHaveLength(REWARDS.length);
 	});
 });

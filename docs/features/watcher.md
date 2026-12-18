@@ -27,7 +27,7 @@ damage (even mid-challenge), touch devices are never challenged by a trip.
 
 | File                      | Holds                                                        |
 | ------------------------- | ------------------------------------------------------------ |
-| `watcher.ts`, `rules.ts`  | Pure rules and tuning; singleton in `store.ts`               |
+| `watcher.ts`, `rules.ts`  | Pure rules and tuning; the `WATCHER` token in `store.ts`     |
 | `Hud.svelte`, `status.ts` | Alias, state, vitals, portrait (the signal is on the cursor) |
 | `eye.ts`, `eye-mood.ts`   | The eye; the hub drives its own (`hostEye`)                  |
 | `engine/voxels/maw.ts`    | The shared face: fang rings, throat, eye; tower mirrors it   |

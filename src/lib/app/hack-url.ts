@@ -2,8 +2,8 @@
  * The address that follows the app: `/` on the chooser, `/hack?state=<path>` inside the
  * interactive version, the path being the app's state (`app:world:stages:opening`, `app:boot`).
  */
-import { parsePath } from '#lib/core/machine';
-import type { AppStatus } from './director';
+import { parsePath } from '#lib/core/state-machine';
+import type { AppStatus } from './game';
 import type { Stage } from './stages';
 
 export const HACK_PATH = '/hack';

@@ -55,7 +55,7 @@ for a pure rule with a short statement; a whole system over time stays a seeded 
   `PROPERTY_SEED=<seed> pnpm vitest --run <file>`. A bug a property finds gets a plain example test
   of the shrunk case beside it.
 - Held today (`*.property.test.ts`): the shell (any line runs, nothing prints `undefined`, `cd` into the
-  owner's home is `Permission denied` until the opening is over), `Machine` (any moves end in a declared
+  owner's home is `Permission denied` until the opening is over), `StateMachine` (any moves end in a declared
   state, a refused move changes nothing, run to completion), `parsePath`/`pathOf`, `rng`, `withDefaults`,
   the walking map (`blocked`; routes clear of everything: integration), the stages (any order of asking
   keeps one part running, and `skip tutorial` plus the ways out reach free play).

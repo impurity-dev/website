@@ -6,7 +6,7 @@ vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 import * as lite from '@babylonjs/lite';
 import { createFakeScene } from '#lib/test/lite-mock';
 import { undeclaredUniforms } from '#lib/test/shader-uniforms';
-import { ShaderManager } from '#lib/engine/shaders/manager';
+import { ShaderLibrary } from '#lib/engine/shaders/library';
 import { Material } from '#lib/engine/voxels/town';
 import {
 	attackAt,
@@ -129,7 +129,7 @@ describe('the fall', () => {
 
 	it('draws the inside of the portal with a shader given every uniform it reads', () => {
 		vi.mocked(lite.createShaderMaterial).mockClear();
-		const shaders = new ShaderManager();
+		const shaders = new ShaderLibrary();
 		new RiftDisc({ scene: createFakeScene() as never, shaders, at: riftAt() });
 		const options = vi.mocked(lite.createShaderMaterial).mock.calls[0][0];
 		expect(undeclaredUniforms(shaders.get('rift'), options.uniforms)).toEqual([]);

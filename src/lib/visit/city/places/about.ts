@@ -7,7 +7,7 @@ import { made } from './material';
 import type { SceneContext } from '@babylonjs/lite';
 import { childPath, lookup, type FsDir, sectionPath } from '#lib/content/fs';
 import type { Rgb } from '#lib/content/locations';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { sdSmoothUnion, voxelize } from '#lib/engine/scene/sdf';
 import { ball, box, ring, strut } from './blocks';
@@ -266,7 +266,7 @@ export const aboutLayout = (random: Random = Math.random): PlaceLayout => {
 
 export const createAboutRealm = (
 	scene: SceneContext,
-	shaders: ShaderManager,
+	shaders: ShaderLibrary,
 	random: Random = Math.random,
 	onFight?: PlaceRealmProps['onFight']
 ) => {

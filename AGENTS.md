@@ -31,6 +31,9 @@ Start at `docs/README.md`.
 - **Do a whole plan, then hand it over for review** (owner, 2026-12-12): no stopping per task. If you
   must pause, say what is done and what is left.
 - **Never drop, swap or postpone a plan item without asking the owner.**
+- **A plan is done only when every task is done and `pnpm verify` passes** (owner, 2026-12-18). Never
+  call it done, finished or "the rest is deliberate" while any task, exception or check is open:
+  say "not done: <what is left>" and keep working. A narrower reading of a task is a drop; ask.
 
 ## Commands
 
@@ -79,7 +82,7 @@ flowchart LR
 | `kit/`     | Game parts shared by chapters (`waypoints`, `shell`, `explore`, `watcher`, …)             |
 | `visit/`   | A folder per chapter: `breakin`, `story`, `street`, `arcade`, `later`, `city`, `blackout` |
 | `resume/`  | Plain résumé page and its terminal                                                        |
-| `app/`     | Wiring only: director, clock, messages, world host                                        |
+| `app/`     | Wiring only: game, clock, messages, world host                                            |
 
 - `resume` never imports `engine` or `visit`. Nothing imports `app`: pass things in.
 - Each folder of `kit`, `sims`, `visit` (and each part of `city`) is a unit: no cycles; from
@@ -111,11 +114,11 @@ flowchart LR
 
 - A _scene_ is only the Babylon scene; a state is named by its path `app:world:stages:opening`
   (`docs/README.md` Terms).
-- Anything with stages is a `core/machine.ts` machine: no loose flags, no other kind of machine.
+- Anything with stages is a `core/state-machine.ts` machine: no loose flags, no other kind of machine.
 - Follow `docs/CODEQUALITY.md`: teardown through `DisposableManager`; things with ways to act on
   them are classes, never a function returning an object of functions.
 - Change things over the buses (commands to one handler, events to any), not by calling rule
-  objects. Only the director starts or stops a stage.
+  objects. Only the game (`app/game.ts`) starts or stops a stage.
 - What the visitor asked of the page (reduced motion) is `core/settings.ts` `Settings`, made once
   at the root and passed in; nothing reads `matchMedia` itself.
 - A class's constructor takes one `private readonly props: ClassProps` (the type named for the
@@ -135,6 +138,7 @@ flowchart LR
 | CI only       | `pnpm test:mutations` (never locally, owner 2026-12-07), `pnpm e2e:full`   | long    |
 
 - A new rule gets its test with it, and a planted bug in `scripts/mutations.mjs`.
+- Before you stop, say plainly what is **not** done or not run; never round it up to done.
 - Fix a failure at the step that found it before going on.
 - Capture only what changed; replay the whole opening only when a goal closes.
 - Capture from `pnpm build` + `pnpm preview` (restart preview after a build): `pnpm dev` can

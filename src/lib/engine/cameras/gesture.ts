@@ -3,7 +3,7 @@
  * sweeps to see what is here, ducks, or is jolted. With no body drawn, this is how a typed
  * action is seen to be done. Pure: a name and a time in, a movement of the head out.
  */
-import { Machine, type StateDef } from '#lib/core/machine';
+import { StateMachine, type StateDef } from '#lib/core/state-machine';
 import type { Pose } from './director';
 import { bearing, looking } from './head';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
@@ -160,8 +160,8 @@ export type PostureInput =
  * the world can be a cue for one by sending `act`; the pose is sampled from the state and how
  * long it has lasted.
  */
-export class Gesturer {
-	readonly machine: Machine<Posture, PostureInput>;
+export class HeadActor {
+	readonly machine: StateMachine<Posture, PostureInput>;
 	/** Seconds in the state now. */
 	private time = 0;
 
@@ -183,7 +183,7 @@ export class Gesturer {
 				}
 			}
 		});
-		this.machine = new Machine<Posture, PostureInput>({
+		this.machine = new StateMachine<Posture, PostureInput>({
 			id: 'posture',
 			initial: 'still',
 			states: Object.fromEntries(all.map((name) => [name, base(name)])) as Record<

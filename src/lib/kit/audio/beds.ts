@@ -2,7 +2,7 @@
  * The sound of a place, always going under everything else: a bed for each locale. Same shape
  * as a machine's (`machines.ts`), but wider and louder. Pure data; `Synth` plays it.
  */
-import { MACHINES, type BedSpec, type MachineId } from './machines';
+import { MACHINES, type BedSpec, type StateMachineId } from './machines';
 
 export const LOCALE_BEDS = {
 	/** The arcade's hall: fluorescent buzz and the hum of a hundred power supplies. */
@@ -76,5 +76,5 @@ export const LOCALE_BEDS = {
 export type LocaleBedId = keyof typeof LOCALE_BEDS;
 
 /** Every bed there is, by id: a place's and a machine's. */
-export const BEDS: Record<LocaleBedId | MachineId, BedSpec> = { ...LOCALE_BEDS, ...MACHINES };
+export const BEDS: Record<LocaleBedId | StateMachineId, BedSpec> = { ...LOCALE_BEDS, ...MACHINES };
 export type BedId = keyof typeof BEDS;

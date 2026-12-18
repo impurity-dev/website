@@ -2,6 +2,7 @@
  * A plain dark floor with a grid, so one thing can be looked at out of its realm. An exhibit
  * is a part on a plinth: the plinth draws the floor, the exhibit's `pieces` draw the thing.
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
 	createGridMaterial,
@@ -10,7 +11,6 @@ import {
 	type SceneContext
 } from '@babylonjs/lite';
 import type { Pose } from '#lib/engine/cameras/director';
-import { DisposableManager } from '#lib/engine/shared/disposable';
 import { argTypesOf, defaultsOf, type Control, type Values } from './controls';
 import type { StageBuild, StagePart, StageWorld } from './stage';
 
@@ -51,19 +51,18 @@ export type PlinthProps = {
 };
 
 /** A stage part made of the floor and these pieces. */
-export class Plinth implements StagePart {
-	private readonly disposable = new DisposableManager();
-
+export class Plinth extends Lifecycle implements StagePart {
 	/** Where the camera rests of its own accord, when the part knows (a structure frames itself). */
 	readonly rig: ((time: number) => Pose) | undefined;
 
 	private readonly pieces: readonly Pieces[];
 
 	constructor(props: PlinthProps) {
+		super();
 		const { scene, pieces, floor = true, rig } = props;
 		this.pieces = pieces;
 		this.rig = rig;
-		this.disposable.addSubscriber(() => pieces.forEach((piece) => piece.dispose?.()));
+		this.ownSubscriber(() => pieces.forEach((piece) => piece.dispose?.()));
 		if (!floor) return;
 		const ground = createGround(scene.surface.engine, {
 			width: FLOOR_SIZE,
@@ -79,12 +78,11 @@ export class Plinth implements StagePart {
 			majorUnitFrequency: 5
 		});
 		addToScene(scene, ground);
-		this.disposable.addSubscriber(() => removeFromScene(scene, ground));
+		this.ownSubscriber(() => removeFromScene(scene, ground));
 	}
 
 	setActive = (active: boolean) => this.pieces.forEach((piece) => piece.setActive?.(active));
 	update = (dt: number) => this.pieces.forEach((piece) => piece.update?.(dt));
-	dispose = () => this.disposable.dispose();
 }
 
 /** An exhibit whose build is `pieces` on a plinth. */

@@ -8,7 +8,7 @@
 	import { untrack, type Snippet } from 'svelte';
 	import type { Hint } from './hints';
 	import { tabOffer, type Countdown, type Offer } from './offers';
-	import type { Line } from './terminal';
+	import type { Line } from './session';
 	import type { TerminalTheme } from './themes';
 	import { linkParts } from './links';
 	import { PEEK, type LogView } from './log-view';
@@ -213,9 +213,9 @@
 				<span class={item.tone}><i>{item.label}</i> {item.value}</span>
 			{/each}
 		</span>
-		<span class="whitespace-nowrap opacity-60"
-			><span class="hint">[`] {open ? 'collapse' : 'expand'} </span>{open ? '▾' : '▴'}</span
-		>
+		<span class="whitespace-nowrap opacity-60">
+			<span class="hint">[`] {open ? 'collapse' : 'expand'} </span>{open ? '▾' : '▴'}
+		</span>
 	</button>
 
 	<!-- OUTPUT (ONLY SCROLL AREA): focusable, so a keyboard can scroll it -->
@@ -234,8 +234,10 @@
 				{line.type === 'input'
 					? '$ '
 					: ''}{#each linkParts(line.text) as part, i (i)}{#if part.href}<a
-							{...external(part.href)}>{part.text}</a
-						>{:else}{part.text}{/if}{/each}
+							{...external(part.href)}
+						>
+							{part.text}
+						</a>{:else}{part.text}{/if}{/each}
 			</div>
 		{/each}
 	</div>
@@ -253,8 +255,10 @@
 					onclick={(e) => {
 						e.stopPropagation();
 						toggle();
-					}}>… {answer.more} more · [`] to open</button
+					}}
 				>
+					… {answer.more} more · [`] to open
+				</button>
 			{/if}
 		</div>
 	{/if}
@@ -290,11 +294,12 @@
 						e.stopPropagation();
 						ontake(item.command);
 					}}
-					><i aria-hidden="true">▸</i>
+				>
+					<i aria-hidden="true">▸</i>
 					<b>{item.command.slice(0, typed)}</b>{item.command.slice(
 						typed
-					)}{#if item.by}<small>{item.by}</small>{/if}</button
-				>
+					)}{#if item.by}<small>{item.by}</small>{/if}
+				</button>
 			{/each}
 			<span class="keys">tab ⇥</span>
 			{#if countdown}
@@ -313,9 +318,9 @@
 		<div class="relative flex-1 font-mono leading-tight">
 			<!-- text + cursor in same flow (IMPORTANT FIX) -->
 			<div class="typed whitespace-pre">
-				{input}<span class="user">█</span><span class="ghost" aria-hidden="true"
-					>{suggestion?.ghost ?? ''}</span
-				>
+				{input}<span class="user">█</span><span class="ghost" aria-hidden="true">
+					{suggestion?.ghost ?? ''}
+				</span>
 			</div>
 
 			<!-- hidden real input -->

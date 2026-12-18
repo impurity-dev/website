@@ -1,4 +1,4 @@
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import { Lifecycle } from '#lib/core/lifecycle';
 import { STEP } from './groove';
 
 /** How long the bass, pads and arpeggios take to swell back after a kick. */
@@ -24,7 +24,7 @@ export type MixerProps = {
  *
  * A compressor holds the whole band together on its way out.
  */
-export class Mixer {
+export class Mixer extends Lifecycle {
 	readonly drums: GainNode;
 	/** Overdriven. */
 	readonly bass: GainNode;
@@ -45,11 +45,11 @@ export class Mixer {
 	private readonly tone: BiquadFilterNode;
 	private readonly duck: GainNode;
 	private readonly delays: DelayNode[] = [];
-	private readonly disposable = new DisposableManager();
 
 	private readonly context: BaseAudioContext;
 
 	constructor(props: MixerProps) {
+		super();
 		const { context, out, hall, random } = props;
 		this.context = context;
 		this.out = this.gain(0, out);
@@ -103,8 +103,6 @@ export class Mixer {
 	setTempo = (step: number, at: number) => {
 		for (const delay of this.delays) delay.delayTime.setValueAtTime(step * 3, at);
 	};
-
-	dispose = () => this.disposable.dispose();
 
 	private gain = (value: number, to: AudioNode) => {
 		const node = this.context.createGain();
@@ -172,7 +170,7 @@ export class Mixer {
 			depth.connect(delay.delayTime);
 			lfo.connect(depth);
 			lfo.start();
-			this.disposable.addSubscriber(() => lfo.stop());
+			this.ownSubscriber(() => lfo.stop());
 			from.connect(delay);
 			delay.connect(this.panner(side, to));
 		}

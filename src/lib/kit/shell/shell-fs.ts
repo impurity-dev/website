@@ -18,7 +18,7 @@ import {
 	type FsNode
 } from '#lib/content/fs';
 import { getLocation, HUB_ID, locationPath } from '#lib/content/locations';
-import type { Command, Terminal } from './terminal';
+import type { Command, Terminal } from './session';
 import type { NavigationState } from './commands';
 import { denied, GRANT, NOT_GRANTED, notInSudoers, elevate, type Learnable } from './sudo';
 import { fail, flags, ok } from './result';

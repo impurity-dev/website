@@ -11,7 +11,7 @@
  * It only ever goes forward through a visit (a step may be skipped, never retraced), and a
  * new visit starts it again. Pure: events in, a state out.
  */
-import { Machine, type StateDef } from '#lib/core/machine';
+import { StateMachine, type StateDef } from '#lib/core/state-machine';
 import type { Mood } from '#lib/engine/effects/turn';
 
 export const MOODS = [
@@ -49,7 +49,7 @@ export type Track = `${number}`;
 /** Inside the arcade: the jukebox's track, as asked for; it starts on the first. */
 const createJukebox = () => {
 	const tracks = Array.from({ length: TRACK_COUNT }, (_, i): Track => `${i + 1}`);
-	return new Machine<Track, AtmosphereEvent>({
+	return new StateMachine<Track, AtmosphereEvent>({
 		id: 'jukebox',
 		initial: '1',
 		states: Object.fromEntries(
@@ -121,8 +121,8 @@ export const WORLD_MOOD: Record<Atmosphere, Mood> = {
 };
 
 /** While calm: out in the street, or inside the arcade, and back. */
-const createWhere = (jukebox: Machine<Track, AtmosphereEvent>) =>
-	new Machine<Where, AtmosphereEvent>({
+const createWhere = (jukebox: StateMachine<Track, AtmosphereEvent>) =>
+	new StateMachine<Where, AtmosphereEvent>({
 		id: 'where',
 		initial: 'street',
 		states: {
@@ -161,7 +161,7 @@ const state = (name: Atmosphere, extra: StateDef<Atmosphere, AtmosphereEvent>['o
 });
 
 export type AtmosphereMachineProps = {
-	jukebox?: Machine<Track, AtmosphereEvent>;
+	jukebox?: StateMachine<Track, AtmosphereEvent>;
 	where?: ReturnType<typeof createWhere>;
 };
 
@@ -169,8 +169,8 @@ export type AtmosphereMachineProps = {
  * The visit's mood as a machine, with where the visitor is while it is calm (the child of `calm`)
  * and the jukebox's track.
  */
-export class AtmosphereMachine extends Machine<Atmosphere, AtmosphereEvent> {
-	readonly jukebox: Machine<Track, AtmosphereEvent>;
+export class AtmosphereMachine extends StateMachine<Atmosphere, AtmosphereEvent> {
+	readonly jukebox: StateMachine<Track, AtmosphereEvent>;
 	readonly where: ReturnType<typeof createWhere>;
 
 	constructor(props: AtmosphereMachineProps = {}) {

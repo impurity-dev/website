@@ -187,7 +187,7 @@ flowchart LR
   (`PACE.choosing`), the view darkens cold (`Visor`) and sound muffles (owner, 2026-12-08: it
   must be felt), each way has a crosshair (`WAY_AIMS`, the `aims` of the visor; off the
   view, a chevron at its edge), and typing `cd <word>` turns the head to it. The story owns the
-  pace (`paced` fact → `opening.paced` → `EntryController.paced`, eased); the leg's own clock
+  pace (`paced` fact → `opening.paced` → `WorldHost.paced`, eased); the leg's own clock
   stays on the wall's time. Never slowed under reduced motion.
 - **Leg 6, the wreck (owner, 2026-12-10):** its ways are offered from the edge roof as the train
   brakes over the arches (`waits`), which glitch away first (`SPAN`). `cd train` leaps onto the
@@ -214,7 +214,7 @@ flowchart LR
   car; `swing` goes over). The world all but stops (`BLOCK_PACE`); `sudo kill <pid>` (or bare
   `kill`, `pkill`, `strike`) clears it; missed, signal is lost and you go through. It appears
   `BLOCK_LEAD` seconds early because the world takes about 0.25 s to slow. With the world stopped
-  your arms keep real time (`STOPPED` in `app/world/entry.ts`), or they hang mid-stride over it.
+  your arms keep real time (`STOPPED` in `app/world/host.ts`), or they hang mid-stride over it.
 - **Danger (owner, 2026-12-10, phase 4):** the lens widens at a run and kicks through the air
   (`app/world/rush.ts`); a landing shudders (`shake`); the visor's edges pulse red as signal
   falls and flash on a hit (`danger.ts`, `Visor.svelte`); the chase music builds leg by leg

@@ -14,22 +14,17 @@ game-like structure. Every claim links to its line; findings are proposals until
 | [CityRealm](../src/lib/visit/city/metropolis/metropolis.ts#L227) | ~1270 | fog, lanterns, eye, camera poses, markers, picking, weather |
 | [Story](../src/lib/visit/story/story.ts#L341)                    | ~1130 | script, fights, quick-time, tips, taunts, ~15 counters      |
 | [StreetSet](../src/lib/visit/street/street-set.ts#L195)          | ~1200 | mood, ride and bridge staging, fight effects, lamps         |
-| [EntryController](../src/lib/app/world/entry.ts#L118)            | ~800  | camera, walker, travel, perf, realm switching               |
+| [WorldHost](../src/lib/app/world/host.ts#L118)                   | ~800  | camera, walker, travel, perf, realm switching               |
 
 Seams and tests per class: [architecture-review.md](features/architecture-review.md#god-classes).
 
-## 2. Singletons
+## 2. Singletons (fixed by plan 03, 2026-12-17)
 
-```mermaid
-flowchart LR
-  svelte["Svelte screens"] --> s["story, sound, watcher, collection,<br/>wrist, avatar, live, blackout, mapView"]
-  dir["Experience (injects some)"] --> s
-  dir -.->|"still imports"| av["avatar (director.ts:23)"]
-```
-
-Thirteen module singletons ([list](features/architecture-review.md#singletons-and-module-state)), injected only
-in part, so a test cannot get a fresh world and two copies cannot coexist. **Pattern:** the
-composition root ([app/index.ts:11](../src/lib/app/index.ts#L11)) builds them and passes them down.
+Twelve module singletons are now tokens (`story`: `STORY`, …) built once in the composition root
+(`app/services.ts`: app, visit and world scopes); `app/index.ts` makes the page's visit scope and
+the screens read it from context (`core/scope-context.ts`). Two scopes share nothing
+(`app/services.test.ts`); `architecture.test.ts` refuses a new exported instance. Memo globals of
+constants stay (see [the review](features/architecture-review.md#singletons-and-module-state)).
 
 ## 3. Where it breaks the written rules
 
@@ -45,7 +40,7 @@ composition root ([app/index.ts:11](../src/lib/app/index.ts#L11)) builds them an
 | #   | Plan                                          | Payoff | Risk | Cover today                                         |
 | --- | --------------------------------------------- | ------ | ---- | --------------------------------------------------- |
 | 1   | Shared helpers: shell `ok/fail`, ease, motion | medium | low  | every file has a test                               |
-| 2   | `GameLoop`, `UpdateList`, realm registry      | high   | high | built: [features/app.md](features/app.md#the-frame) |
+| 2   | `GameLoop`, `SystemList`, realm registry      | high   | high | built: [features/app.md](features/app.md#the-frame) |
 | 3   | Composition root, drop singletons             | high   | high | per class                                           |
 | 4   | Split Synth, shell-fs, Story, CityRealm       | high   | med  | all have tests; `interior.ts` none                  |
 | 5   | Rule gaps, dead exports, loose flags          | medium | low  | `architecture.test.ts`                              |

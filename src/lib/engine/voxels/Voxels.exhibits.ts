@@ -5,7 +5,7 @@ import { onPlinth, type Exhibit } from '../stage/plinth';
 import { FigureSwarm } from './jointed-figures';
 import { eye, floating, spire, tendril, type Cell } from './lattice';
 import { LatticeSkin } from './lattice-skin';
-import { VoxelManager } from './manager';
+import { VoxelFactory } from './factory';
 import {
 	dressed,
 	posedFigure,
@@ -47,7 +47,7 @@ const lattice = (
 			const skin = new LatticeSkin({
 				scene,
 				shaders,
-				voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+				voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 				cells: make(v),
 				accent: rgbOf(v.accent),
 				name: `exhibit-${id}`

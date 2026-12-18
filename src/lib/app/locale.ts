@@ -4,7 +4,7 @@
  * nothing is playing. It is told where you stand and the mood of the visit (both already on the
  * event bus) and never calls the sound itself: whoever listens to `onChange` plays the room.
  */
-import { Machine, type StateDef } from '#lib/core/machine';
+import { StateMachine, type StateDef } from '#lib/core/state-machine';
 import { LOCALES, localeOf, type Locale } from '#lib/visit/street';
 import type { Atmosphere, Where } from './atmosphere';
 
@@ -50,7 +50,7 @@ const stateOf = (here: LocaleState): StateDef<LocaleState, LocaleEvent> => ({
 
 /** The locale machine (started by whoever plays the sound). */
 export const createLocale = () =>
-	new Machine<LocaleState, LocaleEvent>({
+	new StateMachine<LocaleState, LocaleEvent>({
 		id: 'locale',
 		initial: 'quiet',
 		states: Object.fromEntries(LOCALE_STATES.map((s) => [s, stateOf(s)])) as Record<

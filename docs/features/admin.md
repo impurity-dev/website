@@ -23,16 +23,16 @@ flowchart LR
 | `app/admin/live.ts`         | `readLive`, `force`: where each machine is, and move it     |
 | `app/admin/AdminMap.svelte` | The SVG graph, fold chevrons, back and next                 |
 | `app/jump.ts`               | `Target`                                                    |
-| `app/director.ts`           | `jump`, `prime`                                             |
+| `app/game.ts`               | `jump`, `prime`                                             |
 
 Each part has its own way in: `createIntrusion(stage)`, `Story.jump`, `ArcadeFloor.jump`,
-`hub.jump`, `Blackout.jump`, and in the world `EntryController.reset`.
+`hub.jump`, `Blackout.jump`, and in the world `WorldHost.reset`.
 
-- **Keys are state paths** (`core/machine.ts`: `pathOf`, `parsePath`, `Machine.statePath`): machine
+- **Keys are state paths** (`core/state-machine.ts`: `pathOf`, `parsePath`, `StateMachine.statePath`): machine
   id and state, pair after pair, joined by `:` (`app:world:stages:opening:story:roam:street:mouth`).
   A state name never holds `:` (a landmark `plaza:harbour` is `plaza.harbour` in its key).
-- **The map is built, not listed**: `Experience.machines()` gives every machine and the state that
-  holds it; each state is a node, each allowed move (`Machine.graph()`) an arrow, each `LINKS`
+- **The map is built, not listed**: `Game.machines()` gives every machine and the state that
+  holds it; each state is a node, each allowed move (`StateMachine.graph()`) an arrow, each `LINKS`
   entry an arrow between parts. A machine whose every state reaches every other (spots, lessons,
   jukebox) is drawn as a row with no arrows. Jump destinations are merged in by key.
 - **A tree that grows left to right and reads top to bottom** (`app/admin/tree.ts`, pure and
@@ -52,9 +52,9 @@ Each part has its own way in: `createIntrusion(stage)`, `Story.jump`, `ArcadeFlo
 - **Live**: every running machine's exact state is lit (orange) and a state holding one has an
   orange edge. The live list under the header **stays up** (`▾ live · 15 machines running`; click
   it to fold it away); each entry goes to that state (`readLive`, from `runningMachines()` in
-  `core/machine.ts`; a stand-in is read from the running machines with its id). Read 3 times a second.
+  `core/state-machine.ts`; a stand-in is read from the running machines with its id). Read 3 times a second.
 - **Go to any state** (click it, or a row of the live list): a node with
-  a jump (`Destination`) jumps as before; any other is put there with `Machine.force`, which
+  a jump (`Destination`) jumps as before; any other is put there with `StateMachine.force`, which
   ignores the allowed moves (admin only; `live.ts`). A machine that is not running is reached by
   jumping to the nearest place that has a jump, then forcing. Dashed boxes have no jump of their own.
 - The address is `/hack?state=app:world:stages:explore`; `readHackState` also reads the old short

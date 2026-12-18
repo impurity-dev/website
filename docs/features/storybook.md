@@ -23,7 +23,7 @@ flowchart LR
   included); they are tooling, so they need no layer of their own.
 - Props-only components take their args as they are. Components that listen on a bus take a bus
   from `lib/test/story-bus.ts` and show buttons to emit events. `Terminal` and `Viewport` use the
-  game's own `experience.messages`.
+  game's own `game.messages`.
 - `$app/*` is mocked by the SvelteKit framework; `layout.css` and the fonts come in
   `.storybook/preview.ts`.
 
@@ -38,8 +38,8 @@ flowchart LR
 
 - A new part is a story that passes `build: ({ scene, shaders }) => part`: the factory the game
   uses, so the story and the game cannot drift.
-- It drives `Realm.build` itself; `Builder` is in `app/`, which `engine/` may not import.
-- Drag orbits, scroll dollies (`CameraController`); `gameRig` rests it where the game does.
+- It drives `Realm.build` itself; `BuildIn` is in `app/`, which `engine/` may not import.
+- Drag orbits, scroll dollies (`CameraRig`); `gameRig` rests it where the game does.
 
 ## Exhibits, structures, shaders
 
@@ -119,8 +119,9 @@ assert), `addon-themes` (one theme), `addon-links`.
 
 - Storybook 11, which needs SvelteKit 3: its config lives in `vite.config.ts` (no `svelte.config.js`).
 - Needs a browser with WebGPU; a story that cannot start shows the error over the canvas.
-- Singletons (`watcher`, `story`, `blackout`) are shared by every story on the page; the
-  `Blackout` stories reset it in `beforeEach`.
+- Screens read their services from the scope context: a story calls `provideStoryScope()`
+  (`lib/test/story-scope.ts`), one visit shared by every story on the page; the `Blackout`
+  stories reset it in `beforeEach`.
 
 ## Not built
 

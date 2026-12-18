@@ -21,6 +21,8 @@ export type ResumeHost = {
 	/** Show the terminal's log, or fold it away. */
 	log: (shown: boolean) => void;
 	print: () => void;
+	/** A link in a new tab. */
+	open: (href: string) => void;
 	hack: () => void;
 	/** Go back to the landing page, where the version is chosen. */
 	landing: () => void;
@@ -72,7 +74,7 @@ export const createResumeCommands = (
 			return host.history;
 		},
 		log: host.log,
-		open: (href) => void window.open(href, '_blank', 'noopener,noreferrer'),
+		open: host.open,
 		// the world's processes; here `ps` and `kill` act on the simulations instead
 		drones: NO_OUTAGES,
 		services: NO_OUTAGES,

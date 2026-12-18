@@ -12,7 +12,7 @@ import type { Pose } from '#lib/engine/cameras/director';
 import { Beam } from '#lib/engine/effects/beam';
 import type { Spot } from '#lib/engine/effects/spotlights';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import {
 	pushPose,
 	type Marker,
@@ -35,13 +35,13 @@ import {
 import { bearing, lensFor, looking, stride } from '#lib/engine/cameras/head';
 import { LatticeSkin } from '#lib/engine/voxels/lattice-skin';
 import { PLACE_SCALE } from '#lib/engine/voxels/latticed';
-import { VoxelManager } from '#lib/engine/voxels/manager';
+import { VoxelFactory } from '#lib/engine/voxels/factory';
 import { PlaceSkin } from '#lib/engine/voxels/place-skin';
 import { add3, norm3, scale3, sub3, type Random } from '#lib/engine/voxels/shapes';
 import { surroundings, type Clearing } from '#lib/engine/voxels/surroundings';
 import type { Voxel } from '#lib/engine/voxels/block';
-import { DisposableManager } from '#lib/engine/shared/disposable';
-import { Fight, FIGHT, Hunt, type Phase } from './hunt';
+import { Lifecycle } from '#lib/core/lifecycle';
+import { PlaceFight, FIGHT, PlaceHunt, type Phase } from './place-hunt';
 
 /** The thing that stands for one path. */
 export type Prop = {
@@ -78,7 +78,7 @@ export type PlaceLayout = {
 
 export type PlaceRealmProps = PlaceLayout & {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	theme: RealmTheme;
 	/** Edge and circuitry colour of every block: dim, so lamps and lights do the lighting. */
 	edge: Rgb;
@@ -91,10 +91,10 @@ export type PlaceRealmProps = PlaceLayout & {
 	/** For what grows round the place; the same each visit unless a test says otherwise. */
 	random?: Random;
 	/** The end fight is over: won (no reward), or lost (what it costs: signal, and a landmark). */
-	onFight?: (result: FightResult) => void;
+	onFight?: (result: PlaceFightResult) => void;
 };
 
-export type FightResult = { won: boolean; signal: number; landmarks: number };
+export type PlaceFightResult = { won: boolean; signal: number; landmarks: number };
 
 /** Where the Watcher corners you: the last of the place's own directories (the Archive's core). */
 export const finaleOf = (layout: PlaceLayout): string | undefined =>
@@ -248,6 +248,7 @@ export const placeMarkers = (
 };
 
 export class PlaceRealm
+	extends Lifecycle
 	implements
 		RealmCore,
 		Warpable,
@@ -262,7 +263,6 @@ export class PlaceRealm
 		Pingable,
 		Patrolled
 {
-	private readonly disposable = new DisposableManager();
 	/** World units to one of the place's own. */
 	private readonly scale: number;
 	readonly id: string;
@@ -293,12 +293,12 @@ export class PlaceRealm
 	private regarded: { path: string; strength: number } | undefined;
 	readonly firstPerson = true;
 	/** The Watcher in the place, and the fight where it corners you. */
-	private readonly hunt = new Hunt();
-	private readonly fight = new Fight();
+	private readonly placeHunt = this.own(new PlaceHunt());
+	private readonly fight = this.own(new PlaceFight());
 	private readonly onFight: PlaceRealmProps['onFight'];
 	private readonly finale: string | undefined;
 	get hunted(): Phase {
-		return this.hunt.phase;
+		return this.placeHunt.phase;
 	}
 	get fighting() {
 		return this.fight.state;
@@ -311,6 +311,7 @@ export class PlaceRealm
 	fov: number | undefined;
 
 	constructor(props: PlaceRealmProps) {
+		super();
 		const { scene, shaders, theme, root, edge, fogScale = 0.85 } = props;
 		this.layout = props;
 		this.onFight = props.onFight;
@@ -355,7 +356,7 @@ export class PlaceRealm
 		this.beyond = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells: surroundings(clearingOf(props), props.random ?? seeded(this.id)),
 			accent: scale3(theme.accent, 0.55),
 			name: `${this.id}-beyond`,
@@ -371,9 +372,9 @@ export class PlaceRealm
 				tint: props.lampTint ?? theme.accent
 			})
 		}));
-		this.disposable.add(this.cells);
-		this.disposable.add(this.beyond);
-		for (const { beam } of this.lamps) this.disposable.add(beam);
+		this.own(this.cells);
+		this.own(this.beyond);
+		for (const { beam } of this.lamps) this.own(beam);
 		this.shown = this.goal;
 	}
 
@@ -446,26 +447,26 @@ export class PlaceRealm
 		// what is typed is the move, if the eye is waiting for one; else it is how it hunts
 		if (file) {
 			this.fight.typed('cat');
-			this.hunt.read();
+			this.placeHunt.read();
 		} else if (moved) this.fight.typed('cd');
 		this.cornering();
 	};
 
 	/** `hide`: out of its sight, it loses you a little. */
-	hide = () => this.hunt.hid();
+	hide = () => this.placeHunt.hid();
 
 	/** Reaching the last place corners you; the fight begins there. */
 	private cornering = () => {
 		const at = this.finale;
 		if (!at || !(this.dir === at || this.file?.startsWith(`${at}/`))) return;
-		if (this.hunt.phase === 'quiet' || this.hunt.phase === 'cornered') return;
-		this.hunt.cornered();
+		if (this.placeHunt.phase === 'quiet' || this.placeHunt.phase === 'cornered') return;
+		this.placeHunt.cornered();
 		this.fight.begin();
 	};
 
 	ping = (paths: readonly string[]) => {
 		this.fight.typed('ls');
-		this.hunt.listed();
+		this.placeHunt.listed();
 		for (const path of paths) {
 			if (!this.layout.props.some((p) => p.path === path)) continue;
 			if (isHidden(nameOf(path))) this.reveal(path);
@@ -503,7 +504,7 @@ export class PlaceRealm
 		this.beyond.setActive(active);
 		if (active) this.shown = this.goal;
 		else {
-			this.hunt.left();
+			this.placeHunt.left();
 			this.fight.reset();
 			this.lost.clear();
 			this.roamed = [0, 0];
@@ -523,7 +524,7 @@ export class PlaceRealm
 
 	update = (dt: number) => {
 		this.shown = stride(this.shown, this.goal, dt, GAIT);
-		this.hunt.tick(dt);
+		this.placeHunt.tick(dt);
 		if (this.fight.live) this.fight.tick(dt);
 		this.settle();
 		for (const [path, left] of this.pinged) {
@@ -587,12 +588,6 @@ export class PlaceRealm
 			landmarks: won ? 0 : FIGHT.loss.landmarks
 		});
 		this.fight.reset();
-		this.hunt.over();
-	};
-
-	dispose = () => {
-		this.hunt.dispose();
-		this.fight.dispose();
-		this.disposable.dispose();
+		this.placeHunt.over();
 	};
 }

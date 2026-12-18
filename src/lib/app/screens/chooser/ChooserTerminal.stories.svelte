@@ -12,6 +12,11 @@
 	});
 </script>
 
+<script lang="ts">
+	import { provideStoryScope } from '#lib/test/story-scope';
+	provideStoryScope();
+</script>
+
 <Story name="Choosing goes" />
 <Story name="Still loading" args={{ choose: (): Chosen => 'loading' }} />
 <Story name="Not built yet" args={{ choose: (): Chosen => 'soon' }} />

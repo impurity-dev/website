@@ -23,9 +23,9 @@ The review found a short list of real breaks and a large pile of dead exports
 - **Loose flags:** judge each as local state or a machine: `app/sound.ts:156` `hushed`,
   `app/screens/chooser/arrival.ts:77` `gone`, `gpu-check.ts:28,34`, `kit/shell/shell-fs.ts:330`
   `asRoot`, `visit/city/metropolis/terrain.ts:85` `moved`. A flag that has stages becomes a
-  `core/machine.ts` machine and a diagram in `docs/machines/`; a plain local stays and the
+  `core/state-machine.ts` machine and a diagram in `docs/machines/`; a plain local stays and the
   decision goes in this file.
-- **Casts:** `app/world/cues.ts:23`, `app/admin/live.ts:17,19`, `core/machine.ts:187,202`: narrow
+- **Casts:** `app/world/cues.ts:23`, `app/admin/live.ts:17,19`, `core/state-machine.ts:187,202`: narrow
   with a type guard or a generic; keep one only with a comment saying why.
 - **Dead exports:** 724 of 2712 exports are used by no other production file, 74 by nothing. Delete
   the 74; for the rest, un-export what only its own file or a test uses (a test imports the module,

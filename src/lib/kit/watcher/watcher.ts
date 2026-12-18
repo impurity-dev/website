@@ -1,7 +1,7 @@
-import { Machine, type StateDef } from '#lib/core/machine';
+import { StateMachine, type StateDef } from '#lib/core/state-machine';
 import { CHALLENGES, normalise, RULES, shouldIntercept, timeLimit } from './rules';
 import { Settings } from '#lib/core/settings';
-import type { KeyValueStore } from '#lib/core/storage';
+import { WatcherRepository } from './watcher-repository';
 import { withDefaults, type Resolved } from '#lib/core/props';
 
 export type WatcherPhase = 'dormant' | 'stirring' | 'searching' | 'locked' | 'withdrawing';
@@ -89,18 +89,15 @@ type GhostInput = { type: 'ghost'; on: boolean };
 /** A challenge, once it has locked on: nothing to type, the eye opening, the clock, or traced. */
 export type Trial = 'free' | 'lead' | 'timed' | 'traced';
 
-type Saved = { integrity: number; ghost: boolean; since: number };
-
 export type WatcherProps = {
 	random?: () => number;
-	storage?: KeyValueStore;
+	/** Where its standing is kept for the visit; the default keeps nothing. */
+	repository: WatcherRepository;
 	/** What the visitor asked of the page: timed typing on a touch screen is unfair. */
 	settings?: Settings;
 };
 
 const DEFAULTS = { random: Math.random } satisfies Partial<WatcherProps>;
-
-export const WATCHER_KEY = 'watcher';
 
 /**
  * The thing that is looking for you: when it appears, the timed challenges on `cd`, and
@@ -114,12 +111,13 @@ export const WATCHER_KEY = 'watcher';
  */
 export class Watcher {
 	/** Its round, which a stage may also have it act, and which can always be sent away. */
-	readonly phases: Machine<WatcherPhase, WatchInput>;
+	readonly phases: StateMachine<WatcherPhase, WatchInput>;
 	/** The challenge, a child of `locked`: it lives only while it is locked on. */
-	readonly trial: Machine<Trial, WatchInput>;
+	readonly trial: StateMachine<Trial, WatchInput>;
 	/** Challenges and damage are switched off in `ghost`. */
-	readonly presence: Machine<Presence, GhostInput>;
+	readonly presence: StateMachine<Presence, GhostInput>;
 	private readonly props: Resolved<WatcherProps, typeof DEFAULTS>;
+	private readonly repository: WatcherRepository;
 	private readonly subscribers = new Set<(snapshot: WatcherSnapshot) => void>();
 	private readonly listeners = new Set<(event: WatcherEvent) => void>();
 
@@ -149,8 +147,9 @@ export class Watcher {
 	/** Things to announce once the machine has got where it is going. */
 	private later: WatcherEvent[] = [];
 
-	constructor(props: WatcherProps = {}) {
+	constructor(props: WatcherProps) {
 		this.props = withDefaults(props, DEFAULTS);
+		this.repository = props.repository;
 		this.load();
 
 		const arrived = (phase: WatcherPhase) => () => this.arrived(phase);
@@ -175,7 +174,7 @@ export class Watcher {
 				return next;
 			};
 
-		this.phases = new Machine<WatcherPhase, WatchInput>({
+		this.phases = new StateMachine<WatcherPhase, WatchInput>({
 			id: 'watcher',
 			initial: 'dormant',
 			states: {
@@ -249,7 +248,7 @@ export class Watcher {
 			}
 		});
 
-		this.presence = new Machine<Presence, GhostInput>({
+		this.presence = new StateMachine<Presence, GhostInput>({
 			id: 'presence',
 			initial: this.state.ghost ? 'ghost' : 'visible',
 			states: {
@@ -426,7 +425,7 @@ export class Watcher {
 				dismiss: () => {}
 			}
 		});
-		return new Machine<Trial, WatchInput>({
+		return new StateMachine<Trial, WatchInput>({
 			id: 'trial',
 			initial: 'free',
 			states: {
@@ -595,22 +594,16 @@ export class Watcher {
 
 	private save = () => {
 		const { integrity, ghost } = this.state;
-		const saved: Saved = { integrity, ghost, since: this.since };
-		this.props.storage?.setItem(WATCHER_KEY, JSON.stringify(saved));
+		this.repository.save({ integrity, ghost, since: this.since });
 	};
 
 	private load = () => {
-		try {
-			const saved = JSON.parse(
-				this.props.storage?.getItem(WATCHER_KEY) ?? 'null'
-			) as Saved | null;
-			if (!saved) return;
-			const integrity = Number(saved.integrity);
-			if (integrity > 0 && integrity <= RULES.maxIntegrity) this.state.integrity = integrity;
-			this.state.ghost = saved.ghost === true;
-			if (Number.isInteger(saved.since) && saved.since >= 0) this.since = saved.since;
-		} catch {
-			// unreadable save: start fresh
-		}
+		const saved = this.repository.load();
+		if (!saved) return;
+		const integrity = Number(saved.integrity);
+		if (integrity > 0 && integrity <= RULES.maxIntegrity) this.state.integrity = integrity;
+		this.state.ghost = saved.ghost === true;
+		if (Number.isInteger(saved.since) && (saved.since as number) >= 0)
+			this.since = saved.since as number;
 	};
 }

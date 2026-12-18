@@ -14,7 +14,7 @@ export type StageSpec = {
 	hud: boolean;
 	panel: Panel | undefined;
 	/** What has been collected, once the opening is over. */
-	collection: boolean;
+	inventory: boolean;
 	/** It needs the whole screen of a phone. */
 	crowded: boolean;
 };
@@ -23,7 +23,7 @@ const PLAIN = {
 	watched: true,
 	hud: true,
 	panel: 'comms',
-	collection: false,
+	inventory: false,
 	crowded: false
 } as const;
 
@@ -32,13 +32,13 @@ export const STAGES: Record<Stage, StageSpec> = {
 	waiting: PLAIN,
 	/** The Watcher only acts the part the story gives it. */
 	opening: PLAIN,
-	explore: { ...PLAIN, collection: true },
+	explore: { ...PLAIN, inventory: true },
 	blackout: { ...PLAIN, panel: 'blackout', hud: false, crowded: true },
 	cinematic: {
 		watched: false,
 		hud: false,
 		panel: undefined,
-		collection: false,
+		inventory: false,
 		crowded: false
 	}
 };

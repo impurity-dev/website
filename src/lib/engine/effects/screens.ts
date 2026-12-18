@@ -5,6 +5,7 @@
  * great eye
  * (until they go wrong).
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
 	createBox,
@@ -17,8 +18,7 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 
 export type Screen = {
@@ -67,13 +67,12 @@ export const screenMatrices = (screens: readonly Screen[], states?: readonly Scr
 
 export type ScreensProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	name: string;
 	screens: readonly Screen[];
 };
 
-export class Screens {
-	private readonly disposable = new DisposableManager();
+export class Screens extends Lifecycle {
 	private readonly mesh: Mesh;
 	private readonly material: ShaderMaterial;
 	private readonly screens: readonly Screen[];
@@ -82,6 +81,7 @@ export class Screens {
 	private time = 0;
 
 	constructor(props: ScreensProps) {
+		super();
 		const { scene, shaders, name, screens } = props;
 		this.screens = screens;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
@@ -97,7 +97,7 @@ export class Screens {
 		this.mesh.material = this.material;
 		setThinInstances(this.mesh, screenMatrices(screens), screens.length);
 		addToScene(scene, this.mesh);
-		this.disposable.addSubscriber(() => removeFromScene(scene, this.mesh));
+		this.ownSubscriber(() => removeFromScene(scene, this.mesh));
 	}
 
 	/** How each is now. */
@@ -121,6 +121,4 @@ export class Screens {
 		this.time += dt;
 		setShaderFloat(this.material, 'time', this.time);
 	};
-
-	dispose = () => this.disposable.dispose();
 }

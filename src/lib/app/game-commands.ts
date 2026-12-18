@@ -6,11 +6,11 @@ import type { Commands, Replies } from './messages';
 import { evidenceFor, REWARDS, rewardFor, type Reward } from '#lib/kit/rewards';
 import { HUB_ID, locationPath } from '#lib/content/locations';
 import { STEPS } from '#lib/engine/scene/realm';
-import type { Collection } from '#lib/kit/rewards';
+import type { Inventory } from '#lib/kit/rewards';
 import { BUILDINGS } from '#lib/sims/topology';
 
 export type GameHost = {
-	collection: Collection;
+	inventory: Inventory;
 	blackout: Blackout;
 	/** For asking the director to start and stop stages, and the features to act. */
 	commands: CommandBus<Commands, Replies>;
@@ -23,7 +23,7 @@ const upTo = (name: string, max: number, usage: string) => (args: string[]) =>
 	args.length > max ? { ok: false as const, error: `usage: ${usage}` } : ok(args);
 
 export const createGameCommands = (terminal: Terminal, host: GameHost): Record<string, Command> => {
-	const { collection, blackout, commands } = host;
+	const { inventory, blackout, commands } = host;
 
 	/** Say what a command of the city's answered, or that nobody did. */
 	const tell = (name: string, reply: { said: string } | undefined, ok: boolean) => {
@@ -205,7 +205,7 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 			run: () => {
 				for (const reward of REWARDS) {
 					terminal.print(
-						collection.has(reward.id)
+						inventory.has(reward.id)
 							? `✓ ${reward.name.padEnd(20)} ${reward.use}`
 							: `  ${'-'.repeat(20)} in /${reward.realm}`
 					);
@@ -229,7 +229,7 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 			run: () => {
 				for (const reward of REWARDS) {
 					terminal.print(
-						collection.has(reward.id)
+						inventory.has(reward.id)
 							? `✓ ${reward.name.padEnd(20)} ${reward.use}`
 							: `  ${'-'.repeat(20)} in /${reward.realm}`
 					);
@@ -458,7 +458,7 @@ export const createGameCommands = (terminal: Terminal, host: GameHost): Record<s
 					terminal.print('you step back from the fight.');
 					return;
 				}
-				if (!commands.dispatch('stage.blackout', { held: collection.held() })) {
+				if (!commands.dispatch('stage.blackout', { held: inventory.held() })) {
 					terminal.error('blackout: not now');
 					return;
 				}

@@ -2,7 +2,7 @@
  * Where every machine is right now, read for the state map, and moving one to a state the reader
  * points at. A machine drawn as a stand-in is read from the running machines that share its id.
  */
-import { InvalidTransition, parsePath, runningMachines } from '#lib/core/machine';
+import { InvalidTransition, parsePath, runningMachines } from '#lib/core/state-machine';
 import { within, type MapGraph, type Mount } from './graph';
 
 export type LiveRow = { machine: string; state: string; path: string };

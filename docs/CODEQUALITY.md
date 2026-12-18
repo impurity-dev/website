@@ -12,31 +12,35 @@ flowchart LR
   registered --> dispose["dispose(): disposable.dispose()"]
 ```
 
-- Anything that holds something to let go of has
-  `private readonly disposable = new DisposableManager()` (`engine/shared/disposable.ts`).
+- **First choice:** `extends Lifecycle` (`core/lifecycle.ts`) and register where made with
+  `this.own(new Beam(...))`; `listen` / `handle` do the same for a bus subscription; `dispose` is
+  inherited, runs once, in the order registered (`HuntRig`, `PlaceRealm`, `Beam`: every class that holds parts). Standard decorators
+  (`@owned`, `@onEvent`) were tried and dropped: Vite 8's transformer leaves them unread.
+- **No class or function makes its own `DisposableManager`** (`architecture.test.ts` fails on
+  `new DisposableManager(`; only `core/` does). A function that wires things up is a small class
+  that extends `Lifecycle` (`PointerWatch`, `WristServer`), and `serve*` returns its `dispose`.
+- Services (story, watcher, …) are built once in `app/services.ts` and reach a class through
+  its props or a `Scope`; never `export const x = new X()` (`architecture.test.ts`).
 - Register each thing **where it is made**, on the next line: `add(part)` for what has a
   `dispose`, `addSubscriber(() => …)` for a listener, timer, subscription or scene addition,
   `addObserver(obs)` for an observer.
-- `dispose = () => this.disposable.dispose();` and nothing else. No hand-written lists of what to
+- No hand-written `dispose` that lists parts. No hand-written lists of what to
   undo: a thing made and not registered is a leak, a thing undone by hand is a list to keep in step.
-- What is made and let go more than once (a camera attached to a canvas, a run of the sound) holds a
-  manager per run and disposes it when the run ends (`CameraController.attached`,
-  `SoundEngine.session`).
-- A function that wires things up builds a manager and returns its `dispose`.
+- What is made and let go more than once (a camera attached to a canvas, a run of the sound) is a
+  `Lifecycle` of its own per run, disposed when the run ends (`CameraRig.attached`,
+  `AudioEngine.session`, `Stage`'s `Session`).
 - Things are let go in the order they were registered: register what must go first (a synth)
   before what it needs (its audio context).
 - Svelte components clean up by returning from `$effect`, as Svelte means them to.
 
 ```ts
 // yes
-class Beams {
-	private readonly disposable = new DisposableManager();
+class Beams extends Lifecycle {
 	private readonly beam: Beam;
 	constructor(props: BeamsProps) {
-		this.beam = new Beam({ scene: props.scene });
-		this.disposable.add(this.beam);
+		super();
+		this.beam = this.own(new Beam({ scene: props.scene }));
 	}
-	dispose = () => this.disposable.dispose();
 }
 
 // no
@@ -62,15 +66,14 @@ export const createSynth = (context: AudioContext) => {
 };
 
 // yes
-export class Synth {
-	private readonly disposable = new DisposableManager();
+export class Synth extends Lifecycle {
 	private readonly level: GainNode;
 	constructor(private readonly props: SynthProps) {
+		super();
 		this.level = props.context.createGain();
-		this.disposable.addSubscriber(() => this.level.disconnect());
+		this.ownSubscriber(() => this.level.disconnect());
 	}
 	play = (note: number) => …;
-	dispose = () => this.disposable.dispose();
 }
 ```
 

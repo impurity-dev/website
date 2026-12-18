@@ -1,12 +1,14 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/sveltekit';
 	import Blackout from './Blackout.svelte';
-	import { blackout } from './game';
+	import { BLACKOUT } from './game';
+	import { storyScope } from '#lib/test/story-scope';
 	import type { RewardId } from '#lib/kit/rewards';
 
 	const ALL: RewardId[] = ['objective', 'lens', 'map', 'kit', 'line'];
 
 	/** The fight is one for the whole page: start it again from the door, holding `held`. */
+	const blackout = storyScope.get(BLACKOUT);
 	const from = (held: RewardId[], to?: number | 'review') => () => {
 		blackout.close();
 		blackout.enter(held);
@@ -26,6 +28,11 @@
 			} as never
 		}
 	});
+</script>
+
+<script lang="ts">
+	import { provideStoryScope } from '#lib/test/story-scope';
+	provideStoryScope();
 </script>
 
 <Story name="At the door, empty-handed" beforeEach={from([])} />

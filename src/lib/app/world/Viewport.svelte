@@ -1,9 +1,10 @@
 <script lang="ts">
+	import { getWindow } from '#lib/core/window-context';
 	import type { Settings } from '#lib/core/settings';
 	import { untrack } from 'svelte';
 	import type { Messaging } from '#lib/app/messages';
 	import type { Mount } from '#lib/app/admin/graph';
-	import { EntryController, type Visor as Sees, type WristListener } from './entry';
+	import { WorldHost, type Visor as Sees, type WristListener } from './host';
 	import Visor from './Visor.svelte';
 	import PerfOverlay from './PerfOverlay.svelte';
 	import { ADMIN } from '#lib/core/admin';
@@ -13,13 +14,18 @@
 	import { Record } from '#lib/visit/city/places/ui';
 	import { PlaceLabels } from '#lib/visit/city/places/ui';
 	import { createEngine, createSceneContext, disposeEngine } from '@babylonjs/lite';
-	import { ViewportManager } from './manager';
+	import { WorldRunner } from './runner';
 	import { createLifecycle, type Lifecycle } from './lifecycle';
-	import { ShaderManager } from '#lib/engine/shaders/manager';
+	import { ShaderLibrary } from '#lib/engine/shaders/library';
 	import { logger } from '#lib/core/logging';
 	import { getLocation, locationPath, toHex } from '#lib/content/locations';
 	import { VoxelWipe } from '#lib/engine/scene/wipe';
-	import { RULES, watcher } from '#lib/kit/watcher';
+	import { FLEET, RULES, SERVICE_OUTAGES, WATCHER } from '#lib/kit/watcher';
+	import { RENDER_LOOP } from '#lib/core/game-loop';
+	import { getScope } from '#lib/core/scope-context';
+	import { AVATAR } from '#lib/visit/city/metropolis/index';
+	import { LIVE } from '#lib/sims/system';
+	import { createWorldScope } from '#lib/app/services';
 	import type { Atmosphere } from '#lib/app/atmosphere';
 	type Props = {
 		messages: Messaging;
@@ -55,11 +61,16 @@
 	}: Props = $props();
 	const { events, commands } = $derived(messages);
 	let canvas = $state<HTMLCanvasElement>(null!);
-	let manager = $state<ViewportManager | undefined>(undefined);
+	let runner = $state<WorldRunner | undefined>(undefined);
 
 	/** Longest the arrival waits for the world before giving up on it. */
 	const LOAD_PATIENCE = 20_000;
-	let controller: EntryController | undefined;
+	const scope = getScope();
+	const windowService = getWindow();
+	const watcher = scope.get(WATCHER);
+	let host: WorldHost | undefined;
+	/** The world's own scope: its per-frame loop lives and goes with the 3D world. */
+	const world = createWorldScope(scope);
 	let status = $state<Lifecycle>('loading');
 	/** The veil and caption of the arrival in progress. */
 	let staging = $state<{ veil: number; caption: string } | undefined>(undefined);
@@ -71,7 +82,7 @@
 	});
 	$effect(() => {
 		const who = speaker;
-		if (status === 'ready') untrack(() => controller?.speak(who));
+		if (status === 'ready') untrack(() => host?.speak(who));
 	});
 
 	$effect(() => {
@@ -87,7 +98,7 @@
 			return () => clearTimeout(patience);
 		}
 		untrack(() =>
-			controller?.playIntro({
+			host?.playIntro({
 				reduced: settings.reducedMotion,
 				onEnd: () => onintroend?.()
 			})
@@ -97,11 +108,10 @@
 	/** The frame cost readout is up (Ctrl+Alt+P, only where the admin map is on). */
 	let measuring = $state<FramePerf | undefined>(undefined);
 	const measure = (event: KeyboardEvent) => {
-		if (!ADMIN || !(event.ctrlKey && event.altKey && event.code === 'KeyP') || !controller)
-			return;
+		if (!ADMIN || !(event.ctrlKey && event.altKey && event.code === 'KeyP') || !host) return;
 		event.preventDefault();
-		controller.perf.toggle();
-		measuring = controller.perf.on ? controller.perf : undefined;
+		host.perf.toggle();
+		measuring = host.perf.on ? host.perf : undefined;
 	};
 
 	// any key or tap skips; nothing underneath should see it
@@ -113,13 +123,13 @@
 			(event instanceof PointerEvent ||
 				(event instanceof KeyboardEvent && event.key === 'Escape'))
 		) {
-			controller?.skipJump();
+			host?.skipJump();
 			return;
 		}
 		if (!intro || (event instanceof KeyboardEvent && event.repeat)) return;
 		event.preventDefault();
 		event.stopPropagation();
-		if (status === 'ready') controller?.skipIntro();
+		if (status === 'ready') host?.skipIntro();
 		else onintroend?.();
 	};
 
@@ -203,9 +213,9 @@
 				}
 				// The rendering manager owns the frame graph, so skip Lite's default render task.
 				const scene = createSceneContext(engine, { defaultRenderTask: false });
-				const shaders = new ShaderManager();
-				wipe = new VoxelWipe({ canvas: wipeCanvas });
-				controller = new EntryController({
+				const shaders = new ShaderLibrary();
+				wipe = new VoxelWipe({ canvas: wipeCanvas, window: windowService });
+				host = new WorldHost({
 					canvas,
 					scene,
 					shaders,
@@ -216,11 +226,16 @@
 					onMarkers: (placed) => (markers = placed),
 					onVisor: (visor) => (sees = visor),
 					onWrist: (at, power) => onwrist?.(at, power),
-					watcher
+					watcher,
+					loop: world.get(RENDER_LOOP),
+					avatar: scope.get(AVATAR),
+					live: scope.get(LIVE),
+					services: scope.get(SERVICE_OUTAGES),
+					fleet: scope.get(FLEET)
 				});
-				onmachines?.([...controller.machines(), { under: '', machine: life }]);
-				manager = new ViewportManager({ engine, messages, scene, controller, atmosphere });
-				return manager.run().then(() => {
+				onmachines?.([...host.machines(), { under: '', machine: life }]);
+				runner = new WorldRunner({ engine, messages, scene, host, atmosphere });
+				return runner.run().then(() => {
 					life.send({ type: 'loaded' });
 				});
 			})
@@ -229,13 +244,14 @@
 				logger.error('viewport failed to start', err);
 			});
 
-		const resize = () => manager?.resize();
-		window.addEventListener('resize', resize);
+		const resize = () => runner?.resize();
+		const offResize = windowService.listen('resize', resize);
 
 		return () => {
 			life.send({ type: 'dispose' });
-			window.removeEventListener('resize', resize);
-			manager?.dispose();
+			offResize();
+			runner?.dispose();
+			world.dispose();
 		};
 	});
 </script>

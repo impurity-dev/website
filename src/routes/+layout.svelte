@@ -1,8 +1,13 @@
 <script lang="ts">
+	import { setWindow } from '#lib/core/window-context';
+	import { WindowService } from '#lib/core/window-service';
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
 
 	let { children } = $props();
+
+	// the one facade to the browser's window, for every page and screen below
+	setWindow(new WindowService());
 </script>
 
 <svelte:head><link rel="icon" href={favicon} /></svelte:head>

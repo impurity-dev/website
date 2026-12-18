@@ -1,3 +1,4 @@
+import type { WindowService } from '#lib/core/window-service';
 import type { Rgb } from '#lib/content/locations';
 
 /** CSS pixels per wipe tile. */
@@ -31,7 +32,7 @@ export const wipeThresholds = (cols: number, rows: number): Float32Array => {
 const shade = ([r, g, b]: Rgb, k: number) =>
 	`rgb(${Math.round(Math.min(1, r * k) * 255)}, ${Math.round(Math.min(1, g * k) * 255)}, ${Math.round(Math.min(1, b * k) * 255)})`;
 
-export type VoxelWipeProps = { canvas: HTMLCanvasElement };
+export type VoxelWipeProps = { canvas: HTMLCanvasElement; window: WindowService };
 
 /** Paints the transition wall of voxels onto a 2D canvas laid over the viewport. */
 export class VoxelWipe {
@@ -42,7 +43,7 @@ export class VoxelWipe {
 	private thresholds: Float32Array = new Float32Array(0);
 	private lastCover = 0;
 
-	constructor(props: VoxelWipeProps) {
+	constructor(private readonly props: VoxelWipeProps) {
 		const { canvas } = props;
 		this.canvas = canvas;
 		this.ctx = canvas.getContext('2d');
@@ -80,7 +81,7 @@ export class VoxelWipe {
 	};
 
 	private fit = () => {
-		const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+		const dpr = Math.min(2, this.props.window.pixelRatio);
 		const w = Math.max(1, Math.round(this.canvas.clientWidth * dpr));
 		const h = Math.max(1, Math.round(this.canvas.clientHeight * dpr));
 		if (this.canvas.width !== w || this.canvas.height !== h || !this.cols) {

@@ -64,11 +64,11 @@
 	parameters={{
 		docs: {
 			description: {
-				story: 'Made in `src/lib/visit/arcade/Arcade.exhibits.ts` (id `confetti`).\n\n**`Confetti`**: Confetti, shot from cannons either side of the line as a kart makes a lap (owner, 2026-12-14). `Shower` is the pure flight of the paper (seeded: the same lap, the same burst); `Confetti` draws it, one thin-instanced flat box a piece, in the `confetti` shader. The sound is `arcade.lapped`\u0027s.\n\n- Where: `src/lib/visit/arcade/confetti.ts:118`\n- Used by: `src/lib/visit/arcade/arcade-set.ts`'
+				story: 'Made in `src/lib/visit/arcade/Arcade.exhibits.ts` (id `confetti`).\n\n**`ConfettiEmitter`**: ConfettiEmitter, shot from cannons either side of the line as a kart makes a lap (owner, 2026-12-14). `ConfettiEmitterBurst` is the pure flight of the paper (seeded: the same lap, the same burst); `ConfettiEmitter` draws it, one thin-instanced flat box a piece, in the `confetti` shader. The sound is `arcade.lapped`\u0027s.\n\n- Where: `src/lib/visit/arcade/confetti.ts:118`\n- Used by: `src/lib/visit/arcade/arcade-set.ts`'
 			},
 			source: {
 				type: 'code',
-				code: 'import { Confetti } from \u0027#lib/visit/arcade/confetti\u0027;\n\nconst confetti = onPlinth(\n\t\u0027confetti\u0027,\n\t\u0027Confetti\u0027,\n\t({ scene, shaders }, v) => {\n\t\tconst shower = new Confetti({ scene, shaders, floor: -20 });\n\t\tshower.setActive(true);\n\t\tlet time = Infinity;\n\t\treturn {\n\t\t\tupdate: (dt) => {\n\t\t\t\ttime += dt;\n\t\t\t\t// a cannon each side of the line, every two seconds\n\t\t\t\tif (time >= Number(v.every)) {\n\t\t\t\t\ttime = 0;\n\t\t\t\t\tshower.fire([-4, 0, 0], [1, 0]);\n\t\t\t\t\tshower.fire([4, 0, 0], [-1, 0]);\n\t\t\t\t}\n\t\t\t\tshower.update(dt);\n\t\t\t},\n\t\t\tdispose: shower.dispose\n\t\t};\n\t},\n\t{ position: [0, 6, -22], target: [0, 8, 0] },\n\t{ thing: \u0027Confetti\u0027, controls: confettiControls }\n);',
+				code: 'import { ConfettiEmitter } from \u0027#lib/visit/arcade/confetti\u0027;\n\nconst confetti = onPlinth(\n\t\u0027confetti\u0027,\n\t\u0027Confetti\u0027,\n\t({ scene, shaders }, v) => {\n\t\tconst shower = new ConfettiEmitter({ scene, shaders, floor: -20 });\n\t\tshower.setActive(true);\n\t\tlet time = Infinity;\n\t\treturn {\n\t\t\tupdate: (dt) => {\n\t\t\t\ttime += dt;\n\t\t\t\t// a cannon each side of the line, every two seconds\n\t\t\t\tif (time >= Number(v.every)) {\n\t\t\t\t\ttime = 0;\n\t\t\t\t\tshower.fire([-4, 0, 0], [1, 0]);\n\t\t\t\t\tshower.fire([4, 0, 0], [-1, 0]);\n\t\t\t\t}\n\t\t\t\tshower.update(dt);\n\t\t\t},\n\t\t\tdispose: shower.dispose\n\t\t};\n\t},\n\t{ position: [0, 6, -22], target: [0, 8, 0] },\n\t{ thing: \u0027Confetti\u0027, controls: confettiControls }\n);',
 				transform: keep
 			}
 		}

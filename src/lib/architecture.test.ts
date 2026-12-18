@@ -333,7 +333,9 @@ describe('the shape of a unit', () => {
 				? [`${unit}: serve.ts is not shown by index.ts`]
 				: []),
 			...(has(unit, 'stages.ts') &&
-			!importsOf(`lib/${unit}/stages.ts`).some((i) => i.file?.startsWith('lib/core/machine'))
+			!importsOf(`lib/${unit}/stages.ts`).some((i) =>
+				i.file?.startsWith('lib/core/state-machine')
+			)
 				? [`${unit}: stages.ts holds no machine`]
 				: [])
 		]);
@@ -432,5 +434,94 @@ describe('lint', () => {
 			)
 			.filter((file) => OFF.test(readFileSync(join(SRC, file), 'utf8')));
 		expect(files).toEqual([]);
+	});
+});
+
+describe('services', () => {
+	// plan 03: a service is built where the scopes are (`app/services.ts`), never as a module
+	// singleton, so a test or a second world gets its own
+	it('are not exported as an instance of a class', () => {
+		const offenders = FILES.filter(
+			(file) => file.endsWith('.ts') && file !== 'lib/app/index.ts'
+		)
+			.filter((file) =>
+				/^export const \w+ = new [A-Z]/m.test(readFileSync(join(SRC, file), 'utf8'))
+			)
+			.sort();
+		expect(offenders).toEqual([]);
+	});
+});
+
+describe('class names', () => {
+	const EXPORTED = FILES.filter((file) => file.endsWith('.ts')).flatMap((file) =>
+		[
+			...readFileSync(join(SRC, file), 'utf8').matchAll(/^export (?:abstract )?class (\w+)/gm)
+		].map((m) => ({ file, name: m[1] }))
+	);
+
+	// the owner's word for teardown (docs/CODEQUALITY.md), the one name of this kind that stays
+	const ALLOWED = ['DisposableManager'];
+
+	it('do not end in Manager, Helper, Util or Handler', () => {
+		const found = EXPORTED.map((c) => c.name).filter((name) =>
+			/(Manager|Helper|Util|Handler)$/.test(name)
+		);
+		expect(found.filter((name) => !ALLOWED.includes(name))).toEqual([]);
+	});
+
+	it('are each exported once', () => {
+		const names = EXPORTED.map((c) => c.name);
+		const twice = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
+		expect(twice).toEqual([]);
+	});
+});
+
+describe('storage', () => {
+	// plan 03 (owner, 2026-12-17): anything kept between visits lives in a repository class
+	it('is only read or written by a repository', () => {
+		const ALLOWED = new Set([
+			'lib/core/storage.ts',
+			'lib/core/repository.ts',
+			'lib/core/window-service.ts'
+		]);
+		const offenders = FILES.filter(
+			(file) => !ALLOWED.has(file) && !file.endsWith('-repository.ts')
+		)
+			.filter((file) =>
+				/\b(?:localStorage|sessionStorage|getItem|setItem|removeItem)\b/.test(
+					readFileSync(join(SRC, file), 'utf8')
+				)
+			)
+			.sort();
+		expect(offenders).toEqual([]);
+	});
+});
+
+describe('the window', () => {
+	// plan 03: the page's `window` is spoken to through the window service, so a test hands in a fake
+	it('is only touched by the window service', () => {
+		const offenders = FILES.filter(
+			(file) =>
+				!file.endsWith('.test.ts') &&
+				!file.endsWith('window-service.ts') &&
+				/\b(?:window|globalThis)\.(?:addEventListener|removeEventListener|devicePixelRatio|innerWidth|innerHeight|matchMedia|open|print|location)\b/.test(
+					readFileSync(join(SRC, file), 'utf8')
+				)
+		).sort();
+		expect(offenders).toEqual([]);
+	});
+});
+
+describe('teardown', () => {
+	// plan 03 (owner, 2026-12-18): every class lets go through `Lifecycle.own()`; no manual manager
+	it('is never a hand-made DisposableManager outside core', () => {
+		const offenders = FILES.filter(
+			(file) =>
+				!file.endsWith('.test.ts') &&
+				!file.startsWith('lib/core/') &&
+				!file.endsWith('shared/disposable.ts') &&
+				/new DisposableManager\(/.test(readFileSync(join(SRC, file), 'utf8'))
+		).sort();
+		expect(offenders).toEqual([]);
 	});
 });

@@ -1,3 +1,4 @@
+import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
 	createShaderMaterial,
@@ -21,10 +22,9 @@ import { applyTurn, turnUniforms, type Turn } from '#lib/engine/effects/turn';
 import { applySpots, spotUniforms, type Spot } from '#lib/engine/effects/spotlights';
 import { packLamps } from '#lib/engine/effects/lamps';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { DisposableManager } from '#lib/engine/shared/disposable';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import { packCells, type Cell } from './lattice';
-import type { VoxelManager } from './manager';
+import type { VoxelFactory } from './factory';
 
 /** A train this far along is no train at all (the shader hides it). */
 const NO_TRAIN = 1e6;
@@ -36,8 +36,8 @@ export const TINTS = 5;
 
 export type LatticeSkinProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
-	voxelManager: VoxelManager;
+	shaders: ShaderLibrary;
+	voxelManager: VoxelFactory;
 	cells: readonly Cell[] | { matrices: Float32Array; count: number };
 	accent: Rgb;
 	name?: string;
@@ -62,8 +62,7 @@ export type LatticeSkinProps = {
  * spires and tendrils there are, they are one draw call. The shader moves them (see
  * `lattice.vertex.wgsl`); this only holds the cells and the few knobs the skin has.
  */
-export class LatticeSkin {
-	private readonly disposable = new DisposableManager();
+export class LatticeSkin extends Lifecycle {
 	private readonly mesh: Mesh;
 	private readonly material: ShaderMaterial;
 	private readonly total: number;
@@ -77,6 +76,7 @@ export class LatticeSkin {
 	private readonly lampData = packLamps([]);
 
 	constructor(props: LatticeSkinProps) {
+		super();
 		const {
 			scene,
 			shaders,
@@ -192,7 +192,7 @@ export class LatticeSkin {
 		this.room = Math.max(count, room);
 		setThinInstances(this.mesh, matrices, count);
 		addToScene(scene, this.mesh);
-		this.disposable.addSubscriber(() => removeFromScene(scene, this.mesh));
+		this.ownSubscriber(() => removeFromScene(scene, this.mesh));
 	}
 
 	get count() {
@@ -346,6 +346,4 @@ export class LatticeSkin {
 		this.time += dt;
 		setShaderFloat(this.material, 'time', this.time);
 	};
-
-	dispose = () => this.disposable.dispose();
 }

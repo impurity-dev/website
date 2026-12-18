@@ -1,4 +1,4 @@
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import { Lifecycle } from '#lib/core/lifecycle';
 /**
  * Every sound on the site, made from oscillators and noise at run time. No recordings or
  * samples are used, so there is nothing to license or download.
@@ -127,7 +127,7 @@ export type SynthProps = {
 };
 
 /** The game's whole sound, synthesised: the bed, the score, the groove and every effect, as one Web Audio graph. */
-export class Synth {
+export class Synth extends Lifecycle {
 	private readonly sampleRate: number;
 	private readonly limiter: DynamicsCompressorNode;
 	private readonly master: GainNode;
@@ -142,7 +142,6 @@ export class Synth {
 	private readonly noiseBuffer: AudioBuffer;
 	private readonly white: Float32Array;
 	private readonly running: AudioScheduledSourceNode[];
-	private readonly disposable: DisposableManager;
 	private readonly rain: GainNode;
 	private readonly windLevel: GainNode;
 	private readonly windBand: BiquadFilterNode;
@@ -171,6 +170,7 @@ export class Synth {
 	private readonly random: () => number;
 
 	constructor(props: SynthProps) {
+		super();
 		const { context, destination, random = Math.random } = props;
 		this.context = context;
 		this.random = random;
@@ -217,9 +217,8 @@ export class Synth {
 
 		this.running = [];
 		/** What is let go when the synth is: whatever is still sounding, and the way out. */
-		this.disposable = new DisposableManager();
-		this.disposable.addSubscriber(() => this.running.forEach((source) => source.stop()));
-		this.disposable.addSubscriber(() => this.limiter.disconnect());
+		this.ownSubscriber(() => this.running.forEach((source) => source.stop()));
+		this.ownSubscriber(() => this.limiter.disconnect());
 
 		// ── the bed: rain, wind, mains hum ──
 		this.rain = this.gain(0.16, this.ambience);
@@ -287,7 +286,7 @@ export class Synth {
 			noise: this.noiseBuffer,
 			random: this.random
 		});
-		this.disposable.add(this.mixer);
+		this.own(this.mixer);
 
 		// ── a room's own sounds around you: cabinets and rain on the glass (`room.ts`) ──
 		this.roomBus = this.gain(1, this.master);
@@ -325,8 +324,6 @@ export class Synth {
 	/** 0 silences everything. */
 	setVolume = (volume: number) =>
 		this.master.gain.setTargetAtTime(volume * 0.9, this.context.currentTime, 0.08);
-
-	dispose = () => this.disposable.dispose();
 
 	private gain = (value: number, to: AudioNode) => {
 		const node = this.context.createGain();

@@ -4,8 +4,8 @@
  * The wait is counted from then, so a slow load does not eat the early ones' turns, and it holds
  * for the font so the text is not lit in a fallback that then jumps.
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import { writable } from 'svelte/store';
-import { DisposableManager } from '#lib/engine/shared/disposable';
 import type { Settings } from '#lib/core/settings';
 import { withDefaults, type Resolved } from '#lib/core/props';
 
@@ -53,8 +53,7 @@ const DEFAULTS = {
 const lit = (value: boolean): Record<ArrivalStep, boolean> =>
 	Object.fromEntries(ARRIVAL_STEPS.map((step) => [step, value])) as Record<ArrivalStep, boolean>;
 
-export class Arrival {
-	private readonly disposable = new DisposableManager();
+export class Arrival extends Lifecycle {
 	private readonly shown = writable(lit(false));
 	/** A store of which parts are lit. */
 	readonly subscribe = this.shown.subscribe;
@@ -63,6 +62,7 @@ export class Arrival {
 	private started = false;
 
 	constructor(props: ArrivalProps) {
+		super();
 		this.props = withDefaults(props, DEFAULTS);
 	}
 
@@ -71,13 +71,13 @@ export class Arrival {
 		if (this.started) return;
 		this.started = true;
 		let gone = false;
-		this.disposable.addSubscriber(() => (gone = true));
+		this.ownSubscriber(() => (gone = true));
 		let timeout: ReturnType<typeof setTimeout>;
 		const patience = new Promise((done) => (timeout = setTimeout(done, this.props.fontWaitMs)));
-		this.disposable.addSubscriber(() => clearTimeout(timeout));
+		this.ownSubscriber(() => clearTimeout(timeout));
 		void Promise.race([this.props.fontsReady().catch(() => undefined), patience]).then(() => {
 			if (gone) return;
-			this.disposable.addSubscriber(this.props.nextFrame(() => this.bringOn()));
+			this.ownSubscriber(this.props.nextFrame(() => this.bringOn()));
 		});
 	};
 
@@ -89,10 +89,8 @@ export class Arrival {
 			if (this.props.delays[step] === 0) light();
 			else {
 				const timer = setTimeout(light, this.props.delays[step]);
-				this.disposable.addSubscriber(() => clearTimeout(timer));
+				this.ownSubscriber(() => clearTimeout(timer));
 			}
 		}
 	}
-
-	dispose = () => this.disposable.dispose();
 }

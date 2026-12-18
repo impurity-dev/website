@@ -16,8 +16,8 @@ import {
 	WALKS,
 	WARDS,
 	service,
-	type Machine,
-	type MachineId,
+	type StateMachine,
+	type StateMachineId,
 	type Ward,
 	type WardId,
 	type Zone
@@ -74,7 +74,7 @@ export const placeOf = (id: WardId): WardPlace => PLACES.find((p) => p.id === id
 
 /** A machine's bay: a lit panel set into the west face of its ward's megalith. */
 export type Building = {
-	machine: MachineId;
+	machine: StateMachineId;
 	service: string;
 	zone: Zone;
 	ward: WardId;
@@ -88,7 +88,7 @@ export type Building = {
 };
 
 /** The rows on a ward's face: one per service, or per shard of a service that has them. */
-const rowIndex = (m: Machine, rows: { service: string; shard?: number }[]) =>
+const rowIndex = (m: StateMachine, rows: { service: string; shard?: number }[]) =>
 	rows.findIndex((r) => r.service === m.service && r.shard === m.shard);
 
 export const BUILDINGS: readonly Building[] = PLACES.flatMap((ward) => {
@@ -116,7 +116,8 @@ export const BUILDINGS: readonly Building[] = PLACES.flatMap((ward) => {
 	});
 });
 
-export const buildingOf = (machine: MachineId) => BUILDINGS.find((b) => b.machine === machine)!;
+export const buildingOf = (machine: StateMachineId) =>
+	BUILDINGS.find((b) => b.machine === machine)!;
 
 /**
  * The way a street runs between two wards: straight from one megalith to the other, over

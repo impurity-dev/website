@@ -1,6 +1,6 @@
 /**
  * The page's half of `render-audio.mjs`: each stage of the visit, scheduled all at once into an
- * `OfflineAudioContext` as `SoundEngine` would play it, and handed back as a WAV.
+ * `OfflineAudioContext` as `AudioEngine` would play it, and handed back as a WAV.
  */
 import { Synth } from '/src/lib/kit/audio/synth.ts';
 import {
@@ -25,7 +25,7 @@ export const STAGES = [
 	{ name: '05-chase', scene: 'chase', seconds: 30, tension: 0.5 },
 	{ name: '06-safehouse', scene: 'eerie', seconds: 40 },
 	{ name: '07-horror', scene: 'horror', seconds: 45, tension: 0.5 },
-	// the way down in one piece, switched as `SoundEngine` switches: on bar lines
+	// the way down in one piece, switched as `AudioEngine` switches: on bar lines
 	{
 		name: '08-street-to-chase',
 		scene: 'calm',
@@ -106,7 +106,7 @@ const render = async ({
 	const next = [...changes];
 	let scanning = scanUntil > 0;
 	for (let step = 0, at = 0.1; at < seconds; step++) {
-		// let in: the drop, on a bar line (as `SoundEngine.setScanning`)
+		// let in: the drop, on a bar line (as `AudioEngine.setScanning`)
 		if (scanning && at >= scanUntil && step % STEPS_PER_BAR === 0) {
 			scanning = false;
 			step = DROP_STEP;

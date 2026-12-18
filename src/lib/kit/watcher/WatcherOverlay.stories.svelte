@@ -22,6 +22,11 @@
 	});
 </script>
 
+<script lang="ts">
+	import { provideStoryScope } from '#lib/test/story-scope';
+	provideStoryScope();
+</script>
+
 <Story name="Playground" asChild>
 	<div class="relative h-screen w-full bg-hacker-bg">
 		<WatcherOverlay {events} />

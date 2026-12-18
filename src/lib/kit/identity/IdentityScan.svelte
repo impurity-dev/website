@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { fade } from 'svelte/transition';
 	import Portrait from './Portrait.svelte';
-	import { Sleeper } from './sleeper';
+	import { Delay } from './delay';
 	import { createScanPhases, type ScanPhase } from './phases';
-	import { completeScan, type ScanRequest } from './verify';
+	import { SCANS, type ScanRequest } from './verify';
+	import { getScope } from '#lib/core/scope-context';
 	import { SWEEP_SECONDS, type ScanSound } from './sounds';
+
+	const scans = getScope().get(SCANS);
 
 	let {
 		request,
@@ -50,7 +53,7 @@
 
 	$effect(() => {
 		const { alias, known } = request;
-		const sleeper = new Sleeper();
+		const sleeper = new Delay();
 		const sleep = sleeper.sleep;
 
 		// Take focus so keystrokes can't reach whatever is underneath.
@@ -121,7 +124,7 @@
 			onsound?.('granted', alias);
 			await sleep(1000);
 			previous?.focus?.();
-			completeScan();
+			scans.complete();
 		};
 		run();
 

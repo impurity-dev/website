@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FramePerf, type GpuTiming } from './frame-perf';
-import { Rolling } from './rolling';
+import { RollingStats } from './rolling';
 
 const timing = (over: Partial<GpuTiming> = {}): GpuTiming => ({
 	supported: true,
@@ -14,7 +14,7 @@ const timing = (over: Partial<GpuTiming> = {}): GpuTiming => ({
 
 describe('Rolling', () => {
 	it('reads the mean, the worst and the 95th percentile of the last readings', () => {
-		const r = new Rolling({ size: 100 });
+		const r = new RollingStats({ size: 100 });
 		for (let i = 1; i <= 100; i++) r.push(i);
 		expect(r.mean).toBe(50.5);
 		expect(r.max).toBe(100);
@@ -22,7 +22,7 @@ describe('Rolling', () => {
 	});
 
 	it('forgets the oldest once full', () => {
-		const r = new Rolling({ size: 3 });
+		const r = new RollingStats({ size: 3 });
 		[1, 2, 3, 10].forEach(r.push);
 		expect(r.count).toBe(3);
 		expect(r.max).toBe(10);

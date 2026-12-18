@@ -3,7 +3,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { MESH_PATH, OUTLINE_PATH, SILHOUETTE_PATH } from '#lib/kit/identity';
 	import { LOOKS, type Emotion } from './expression';
-	import { FaceLife, type Gaze } from './gaze';
+	import { FaceActor, type Gaze } from './gaze';
 
 	type Props = {
 		/** What the visitor asked of the page. */
@@ -17,7 +17,7 @@
 	let { emotion = 'calm', talking = false, seed = 1, settings }: Props = $props();
 
 	const look = $derived(LOOKS[emotion]);
-	const life = new FaceLife({ seed: untrack(() => seed) });
+	const life = new FaceActor({ seed: untrack(() => seed) });
 
 	const REST: Gaze = { x: 0, y: 0, blink: 1, mouth: 0 };
 	let gaze = $state<Gaze>(REST);

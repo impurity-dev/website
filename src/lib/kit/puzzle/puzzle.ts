@@ -4,7 +4,7 @@
  * has not reached, and ends `solved`. It owns a hint ladder: the crew says what is wrong, `hint`
  * says a little more each time, and the last rung names the command.
  */
-import { Machine } from '#lib/core/machine';
+import { StateMachine } from '#lib/core/state-machine';
 
 /** A step of a puzzle about a world of `W`. */
 export type Step<W> = {
@@ -28,7 +28,7 @@ export type PuzzleProps<W> = {
 
 /** A puzzle about a world of `W`: its machine, its hint ladder, and who is told of its steps. */
 export class Puzzle<W> {
-	readonly machine: Machine<string, Input>;
+	readonly machine: StateMachine<string, Input>;
 	/** How far up its hint ladder each step has been asked. */
 	private readonly rungs = new Map<string, number>();
 	private readonly listeners = new Set<(step: string) => void>();
@@ -60,7 +60,7 @@ export class Puzzle<W> {
 				}
 			])
 		);
-		this.machine = new Machine<string, Input>({ id: 'puzzle', initial: ids[0], states });
+		this.machine = new StateMachine<string, Input>({ id: 'puzzle', initial: ids[0], states });
 		this.machine.onChange((c) => this.listeners.forEach((f) => f(c.to)));
 	}
 

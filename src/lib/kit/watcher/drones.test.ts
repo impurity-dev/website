@@ -3,8 +3,8 @@ import { createShaderMaterial } from '@babylonjs/lite';
 import { createFakeScene } from '#lib/test/lite-mock';
 import { undeclaredUniforms } from '#lib/test/shader-uniforms';
 import { introSnapshot } from '#lib/visit/city/metropolis/intro';
-import { ShaderManager } from '#lib/engine/shaders/manager';
-import { DOWN_SECONDS, DRONE_COUNT, Fleet } from './fleet';
+import { ShaderLibrary } from '#lib/engine/shaders/library';
+import { DOWN_SECONDS, DRONE_COUNT, DroneFleet } from './drone-fleet';
 import { DroneFlock } from './flock';
 import { divePosition, droneState, HULL, overTops } from './flight';
 import { setShaderVector3 } from '@babylonjs/lite';
@@ -75,8 +75,8 @@ describe('droneState', () => {
 
 describe('DroneFlock', () => {
 	const setup = () => {
-		const shaders = new ShaderManager();
-		const fleet = new Fleet();
+		const shaders = new ShaderLibrary();
+		const fleet = new DroneFleet();
 		const flock = new DroneFlock({ scene: createFakeScene(), shaders, fleet });
 		const fly = (seconds: number) => {
 			let spots = flock.update(0, { patrol, snapshot: undefined, view });
@@ -109,8 +109,8 @@ describe('DroneFlock', () => {
 	});
 
 	it('never flies into anything: over whatever stands under it, and a killed one lands on it', () => {
-		const shaders = new ShaderManager();
-		const fleet = new Fleet();
+		const shaders = new ShaderLibrary();
+		const fleet = new DroneFleet();
 		const flock = new DroneFlock({ scene: createFakeScene(), shaders, fleet });
 		// a city of towers everywhere, taller than they patrol
 		const air = () => 50;
@@ -208,8 +208,8 @@ describe('what makes a drone horrible', () => {
 	it('tells how near the nearest drone in the air is, and none when they are away', () => {
 		const flock = new DroneFlock({
 			scene: createFakeScene(),
-			shaders: new ShaderManager(),
-			fleet: new Fleet()
+			shaders: new ShaderLibrary(),
+			fleet: new DroneFleet()
 		});
 		for (let t = 0; t < 2; t += 0.1) flock.update(0.1, { patrol, snapshot: undefined, view });
 		const near = flock.nearness;
@@ -219,7 +219,7 @@ describe('what makes a drone horrible', () => {
 	});
 
 	it('keeps the same count down when killed, whatever it twitches', () => {
-		const fleet = new Fleet();
+		const fleet = new DroneFleet();
 		fleet.kill(3);
 		expect(fleet.status().filter((left) => left > 0)).toHaveLength(1);
 	});

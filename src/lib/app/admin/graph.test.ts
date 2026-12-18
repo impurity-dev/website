@@ -1,10 +1,12 @@
+import { gameParts } from '#lib/test/game-parts';
+import { inventoryRepository, watcherRepository } from '#lib/test/repositories';
 import { describe, expect, it, vi } from 'vitest';
 import { Blackout } from '#lib/visit/blackout/game';
-import { Collection } from '#lib/kit/rewards/collection';
+import { Inventory } from '#lib/kit/rewards/inventory';
 import { Story } from '#lib/visit/story/story';
 import { Watcher } from '#lib/kit/watcher/watcher';
-import { parsePath } from '#lib/core/machine';
-import { Experience } from '../director';
+import { parsePath } from '#lib/core/state-machine';
+import { Game } from '../game';
 import { ALL, LINKS } from './destinations';
 import { buildGraph, holders, within } from './graph';
 import { tree } from './tree';
@@ -12,13 +14,15 @@ import { tree } from './tree';
 vi.mock('#lib/core/logging');
 
 const world = () => {
-	const experience = new Experience({
-		story: new Story(),
-		blackout: new Blackout(),
-		watcher: new Watcher({ random: () => 0.5 }),
-		collection: new Collection()
-	});
-	const mounts = experience.machines();
+	const game = new Game(
+		gameParts({
+			story: new Story(),
+			blackout: new Blackout(),
+			watcher: new Watcher({ repository: watcherRepository(), random: () => 0.5 }),
+			inventory: new Inventory({ repository: inventoryRepository() })
+		})
+	);
+	const mounts = game.machines();
 	return { mounts, graph: buildGraph(mounts, ALL, LINKS) };
 };
 

@@ -6,7 +6,7 @@ The terminal is the primary UI, shared by the game, `/resume` and the landing pa
 
 ```mermaid
 flowchart LR
-  line["typed line"] --> mgr["TerminalManager<br/>kit/shell/terminal.ts"]
+  line["typed line"] --> mgr["TerminalManager<br/>kit/shell/session.ts"]
   mgr -->|"Confirm pending"| yn["y/N"]
   mgr --> cmds["createCommands<br/>kit/shell/commands.ts"]
   cmds --> fs["content/fs.ts tree"]

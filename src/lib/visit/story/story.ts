@@ -1,4 +1,4 @@
-import { Machine, type Part, type StateDef } from '#lib/core/machine';
+import { StateMachine, type Part, type StateDef } from '#lib/core/state-machine';
 import { MAX_STEP } from '#lib/core/time';
 import { homePath, inOwnerHome, OWNER_HOME, resolvePath } from '#lib/content/fs';
 import { designOf } from '#lib/kit/face';
@@ -32,9 +32,16 @@ import {
 	WRECK_WAY,
 	type Prize
 } from '#lib/visit/street';
-import { Fight, SLIDERS, type FightKind, type FightSpec, type FightState } from './fight';
+import {
+	ChaseFight,
+	SLIDERS,
+	type ChaseFightKind,
+	type ChaseFightSpec,
+	type ChaseFightState
+} from './chase-fight';
 import { BEATS, HURRIED, TIPS, TUTORIAL } from './script';
 import type { Beat, BeatId, Counter, Place, Speaker, TipId } from './script';
+import { token } from '#lib/core/scope';
 
 /** The least time between the Watcher's jeers. */
 const JEER_GAP = 3;
@@ -253,7 +260,7 @@ export const BARE_KILL =
 	'You killed one of mine without asking. I let you. Next time, ask properly: sudo. I am listening for it.';
 
 /** What each kind of fight is seen to do as it comes (a deed of the opening, for the world). */
-const COMES: Readonly<Record<FightKind, string>> = {
+const COMES: Readonly<Record<ChaseFightKind, string>> = {
 	pounce: 'pounce',
 	strike: 'rush',
 	swarm: 'swarm',
@@ -269,7 +276,7 @@ export const BLOCK_PACE = 0.04;
 
 /** What is said as each kind of fight ends: killed, evaded, spared by the snow globe, or struck. */
 const FIGHT_LINES: Readonly<
-	Record<FightKind, Record<'killed' | 'evaded' | 'spared' | 'struck' | 'error', string>>
+	Record<ChaseFightKind, Record<'killed' | 'evaded' | 'spared' | 'struck' | 'error', string>>
 > = {
 	pounce: {
 		killed: 'it comes apart in the air.',
@@ -340,7 +347,7 @@ const IDLE: StorySnapshot = {
  */
 export class Story {
 	/** A state for each beat, only running forward, then `over`. */
-	readonly steps: Machine<Step, StoryInput>;
+	readonly steps: StateMachine<Step, StoryInput>;
 	/** The street, wandered before anything notices: a child of the first beat. */
 	readonly street = new Explorer({
 		def: STREET,
@@ -357,7 +364,7 @@ export class Story {
 		teach: (t) => this.taught(t)
 	});
 	/** What the crew says once it is over, one tip at a time. */
-	private readonly tips: Machine<'quiet' | 'showing', TipInput>;
+	private readonly tips: StateMachine<'quiet' | 'showing', TipInput>;
 	private state: StorySnapshot = IDLE;
 	private readonly subscribers = new Set<(snapshot: StorySnapshot) => void>();
 	private readonly listeners = new Set<(fact: StoryFact) => void>();
@@ -374,7 +381,7 @@ export class Story {
 	/** Seconds left of the run before the lure it was strikes (as its drop begins), if it was one. */
 	private lured: number | undefined;
 	/** The fights of this leg of the chase. */
-	private fights: Fight[] = [];
+	private fights: ChaseFight[] = [];
 	/** On a run with one to stand in the way: it appears once the run has this long left. */
 	private blocking: number | undefined;
 	/** On the wrecked car's way: the one that follows slides in once the run has this long left (its roof has given way). */
@@ -455,9 +462,13 @@ export class Story {
 				}
 			};
 		});
-		this.steps = new Machine<Step, StoryInput>({ id: 'story', initial: BEATS[0].id, states });
+		this.steps = new StateMachine<Step, StoryInput>({
+			id: 'story',
+			initial: BEATS[0].id,
+			states
+		});
 
-		this.tips = new Machine<'quiet' | 'showing', TipInput>({
+		this.tips = new StateMachine<'quiet' | 'showing', TipInput>({
 			id: 'crew',
 			initial: 'quiet',
 			states: {
@@ -1130,11 +1141,11 @@ export class Story {
 	};
 
 	/** A fight of this leg, told to the world as it goes. */
-	private fight = (spec: FightSpec, id: string): Fight => {
+	private fight = (spec: ChaseFightSpec, id: string): ChaseFight => {
 		// later in the chase, quicker (as the pack is: `quicknessOf`)
 		const leg = LEGS.findIndex((l) => l.id === id);
 		const quickness = quicknessOf(leg < 0 ? 0 : leg / (LEGS.length - 1));
-		const fight = new Fight({
+		const fight = new ChaseFight({
 			spec,
 			world: this,
 			quickness
@@ -1162,7 +1173,7 @@ export class Story {
 	};
 
 	/** A fight has moved on: what is seen, said and lost. */
-	private fought = (fight: Fight, from: FightState, to: FightState) => {
+	private fought = (fight: ChaseFight, from: ChaseFightState, to: ChaseFightState) => {
 		const slot = fight.fighter?.slot;
 		const { kind } = fight.spec;
 		const lines = FIGHT_LINES[kind];
@@ -1479,4 +1490,4 @@ export class Story {
 	private emit = (fact: StoryFact) => this.listeners.forEach((listener) => listener(fact));
 }
 
-export const story = new Story();
+export const STORY = token<Story>('story');

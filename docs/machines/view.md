@@ -1,6 +1,6 @@
 # The view and the terminal
 
-[State machines](README.md) · `app/world/entry.ts`, `app/world/walker.ts`,
+[State machines](README.md) · `app/world/host.ts`, `app/world/character-controller.ts`,
 `app/world/lifecycle.ts`, `kit/identity/phases.ts`, `kit/shell/log-view.ts`, `kit/wrist/deck.ts`,
 `engine/viewmodel/presence.ts`, `engine/viewmodel/acts.ts`, `engine/viewmodel/legs.ts`
 
@@ -86,7 +86,7 @@ stateDiagram-v2
 
 ## arms (your arms coming into view, `engine/viewmodel/presence.ts`)
 
-Shown or hidden every frame by `ViewBody`; `done` when a stage's time is up (at once with less
+Shown or hidden every frame by `ViewModel`; `done` when a stage's time is up (at once with less
 motion). A new visit (`reset`) starts again from `unseen`.
 
 ```mermaid
@@ -126,7 +126,7 @@ stateDiagram-v2
 ```
 
 The moving acts (`vault`, `leap`, `drop`, `slide`, `climb`) are acted the same way, started by
-`ViewBody` when the legs begin a move, never over an act of something typed.
+`ViewModel` when the legs begin a move, never over an act of something typed.
 
 ## leg moves (what your legs do, `engine/viewmodel/legs.ts`)
 
@@ -168,7 +168,7 @@ stateDiagram-v2
 
 Nine emotions, each reachable from any other by `feel`: `calm`, `curious`, `uneasy`, `alarmed`,
 `afraid`, `angry`, `determined`, `relieved`, `glitch`. Blink, glance and mouth are not states: they
-are `FaceLife`, seeded, stepped by time.
+are `FaceActor`, seeded, stepped by time.
 
 ## posture (the head, `engine/cameras/gesture.ts`)
 

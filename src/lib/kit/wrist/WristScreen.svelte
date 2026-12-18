@@ -105,9 +105,9 @@
 				aria-label="look at your wrist deck"
 				onclick={() => onlook('talk')}
 			>
-				<span class="bar"
-					><ButlerIcon {overrun} size="1.6rem" /><b>{BUTLER.name}</b><i></i></span
-				>
+				<span class="bar">
+					<ButlerIcon {overrun} size="1.6rem" /><b>{BUTLER.name}</b><i></i>
+				</span>
 				<span class="feed">
 					{#each shown as line, i (i)}
 						{@render entry(line)}

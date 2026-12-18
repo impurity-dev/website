@@ -5,6 +5,7 @@
  * where each stands (from the cluster's `Snapshot`, `track.ts`) and what it is to the cluster;
  * the rules are `track.ts`, never here.
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
 	createBox,
@@ -19,8 +20,7 @@ import {
 	type ShaderMaterial
 } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { dressed, type Person } from '#lib/engine/voxels/person';
 import type { Frame } from '#lib/engine/voxels/town';
@@ -155,14 +155,13 @@ export const driversAt = (snap: Snapshot): Person[] =>
 
 export type KartsProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	frame: Frame;
 	/** Told as a kart makes a lap, and where the line is (in the world). */
 	onLap?: (lap: { kart: number }) => void;
 };
 
-export class Karts {
-	private readonly disposable = new DisposableManager();
+export class Karts extends Lifecycle {
 	private readonly karts: { mesh: Mesh; material: ShaderMaterial }[];
 	private time = 0;
 	private shown = false;
@@ -173,6 +172,7 @@ export class Karts {
 	private readonly onLap: (lap: { kart: number }) => void;
 
 	constructor(props: KartsProps) {
+		super();
 		const { scene, shaders, frame, onLap = () => {} } = props;
 		this.frame = frame;
 		this.onLap = onLap;
@@ -196,7 +196,7 @@ export class Karts {
 			setThinInstances(mesh, new Float32Array(PARTS.length * 16), PARTS.length);
 			setThinInstanceCount(mesh, 0);
 			addToScene(scene, mesh);
-			this.disposable.addSubscriber(() => removeFromScene(scene, mesh));
+			this.ownSubscriber(() => removeFromScene(scene, mesh));
 			return { mesh, material };
 		});
 	}
@@ -226,6 +226,4 @@ export class Karts {
 		if (!this.shown) return;
 		for (const { material } of this.karts) setShaderFloat(material, 'time', this.time);
 	};
-
-	dispose = () => this.disposable.dispose();
 }

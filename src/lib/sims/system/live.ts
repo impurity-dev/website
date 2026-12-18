@@ -9,6 +9,7 @@ import { Control } from './services/control';
 import { EventLog } from './services/log';
 import { Ledger } from './services/ledger';
 import { Vitals } from './vitals';
+import { token } from '#lib/core/scope';
 
 /** Simulated time runs at this many times the clock on the wall. */
 const SPEED = 1;
@@ -221,4 +222,4 @@ export class Live {
 	};
 }
 
-export const live = new Live();
+export const LIVE = token<Live>('live');

@@ -1,13 +1,18 @@
 <script lang="ts">
-	import { sound } from '#lib/kit/audio';
+	import { SOUND } from '#lib/kit/audio';
 	import { RESUME } from '#lib/content/resume';
-	import { blackout } from './game';
+	import { BLACKOUT } from './game';
 	import type { Sends } from '#lib/core/messaging/channels';
 	import type { FightCommands, FightReplies } from './messages';
 	import City from './City.svelte';
 	import Services from './Services.svelte';
 	import { evidenceFor, REWARDS } from '#lib/kit/rewards';
 	import { WAVES } from './waves';
+	import { getScope } from '#lib/core/scope-context';
+
+	const scope = getScope();
+	const audio = scope.get(SOUND);
+	const blackout = scope.get(BLACKOUT);
 
 	let {
 		onleave,
@@ -27,13 +32,13 @@
 		const next = $blackout;
 		if (next.news !== news) {
 			news = next.news;
-			if (news) sound.play(next.mistake ? 'seen' : 'comm');
+			if (news) audio.play(next.mistake ? 'seen' : 'comm');
 		}
 		if (next.phase !== phase) {
 			phase = next.phase;
-			if (phase === 'briefing') sound.play('intercept');
-			if (phase === 'lost') sound.play('traced');
-			if (phase === 'cleared' || phase === 'review') sound.play('evaded');
+			if (phase === 'briefing') audio.play('intercept');
+			if (phase === 'lost') audio.play('traced');
+			if (phase === 'cleared' || phase === 'review') audio.play('evaded');
 		}
 	});
 
@@ -230,12 +235,13 @@
 						type="button"
 						class="help"
 						onclick={() => commands.dispatch('fight.ask', {})}
-						>use the Line: ask for help</button
 					>
+						use the Line: ask for help
+					</button>
 				{:else if !has('line') && $blackout.losses < 2}
-					<button type="button" class="help" onclick={() => (forum = true)}
-						>search for help</button
-					>
+					<button type="button" class="help" onclick={() => (forum = true)}>
+						search for help
+					</button>
 					{#if forum}
 						<p class="small">
 							Top result, 2011: "same problem here". Last reply: "nvm, fixed it".

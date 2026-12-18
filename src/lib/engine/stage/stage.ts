@@ -19,13 +19,13 @@ import {
 	type EngineContext,
 	type SceneContext
 } from '@babylonjs/lite';
-import { GameLoop } from '#lib/core/game-loop';
-import { CameraController } from '#lib/engine/cameras/controller';
+import type { GameLoop } from '#lib/core/game-loop';
+import { CameraRig } from '#lib/engine/cameras/camera-rig';
 import type { Pose } from '#lib/engine/cameras/director';
 import { applyTheme, type Realm, type RealmTheme } from '#lib/engine/scene/realm';
-import { RenderingManager } from '#lib/engine/scene/rendering';
-import { ShaderManager } from '#lib/engine/shaders/manager';
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import { Renderer } from '#lib/engine/scene/renderer';
+import { ShaderLibrary } from '#lib/engine/shaders/library';
+import { Lifecycle } from '#lib/core/lifecycle';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import type { Values } from './controls';
 
@@ -33,7 +33,7 @@ import type { Values } from './controls';
 export type StagePart = Pick<Realm, 'update' | 'dispose'> &
 	Partial<Pick<Realm, 'rig' | 'theme' | 'build' | 'setActive' | 'ceiling' | 'fov'>>;
 
-export type StageWorld = { scene: SceneContext; shaders: ShaderManager };
+export type StageWorld = { scene: SceneContext; shaders: ShaderLibrary };
 
 /** Makes the part; the same `(scene, shaders)` the realm factories already take. */
 /** `values`: what the story's controls are now (a part reads them as it runs; see `controls.ts`). */
@@ -55,14 +55,30 @@ export type StageOptions = {
 const DEFAULT_POSE: Pose = { position: [0, 12, -30], target: [0, 4, 0] };
 const DEFAULT_FOCUS: Vec3Tuple = [0, 0, 0];
 
-type Session = {
-	scene: SceneContext;
-	part: StagePart;
-	camera: CameraController;
-	disposable: DisposableManager;
-};
+/** What one mount shows: its scene, part and camera, let go together (the renderer first). */
+type SessionProps = { scene: SceneContext; renderer: Renderer; part: StagePart };
 
-export type StageProps = { canvas: HTMLCanvasElement };
+class Session extends Lifecycle {
+	readonly scene: SceneContext;
+	readonly part: StagePart;
+	camera: CameraRig | undefined;
+
+	constructor(props: SessionProps) {
+		super();
+		this.scene = props.scene;
+		this.own(props.renderer);
+		this.part = this.own(props.part);
+	}
+
+	/** The camera is made once the part is known to be wanted. */
+	adopt = (camera: CameraRig) => (this.camera = this.own(camera));
+}
+
+export type StageProps = {
+	canvas: HTMLCanvasElement;
+	/** The preview's frame: the stage registers its systems on it, whoever made it. */
+	loop: GameLoop;
+};
 
 export class Stage {
 	private engine: EngineContext | undefined;
@@ -76,9 +92,12 @@ export class Stage {
 	private rigTime = 0;
 
 	private readonly canvas: HTMLCanvasElement;
+	private readonly loop: GameLoop;
 
 	constructor(props: StageProps) {
 		this.canvas = props.canvas;
+		this.loop = props.loop;
+		this.registerSystems(props.loop);
 	}
 
 	/** Show `build`, replacing what was shown. */
@@ -96,14 +115,12 @@ export class Stage {
 		}
 		// the rendering manager owns the frame graph, so Lite's default render task is skipped
 		const scene = createSceneContext(engine, { defaultRenderTask: false });
-		const shaders = new ShaderManager();
-		const disposable = new DisposableManager();
-		const rendering = new RenderingManager({ scene, shaders });
-		disposable.add(rendering);
-		const part = await build({ scene, shaders });
-		disposable.add(part);
+		const shaders = new ShaderLibrary();
+		const renderer = new Renderer({ scene, shaders });
+		const session = new Session({ scene, renderer, part: await build({ scene, shaders }) });
+		const { part } = session;
 		if (this.gone || mine !== this.generation) {
-			disposable.dispose();
+			session.dispose();
 			disposeScene(scene);
 			if (this.gone) this.disposeEngineOnce();
 			return;
@@ -111,17 +128,17 @@ export class Stage {
 		part.setActive?.(true);
 		const theme = part.theme ?? options.theme;
 		if (theme) applyTheme(scene, theme);
-		const camera = new CameraController({ scene, initial: this.pose(part) });
+		const camera = new CameraRig({ scene, initial: this.pose(part) });
 		camera.ceiling = part.ceiling ?? Infinity;
 		camera.attach(this.canvas);
-		disposable.add(camera);
-		this.session = { scene, part, camera, disposable };
+		session.adopt(camera);
+		this.session = session;
 		this.applyTime(part);
 
 		onBeforeRender(scene, (deltaMs) => this.loop.advance(deltaMs / 1_000));
 		await registerScene(scene);
 		if (this.gone || mine !== this.generation) return;
-		rendering.onRegistered();
+		renderer.onRegistered();
 		await startEngine(engine);
 	};
 
@@ -162,21 +179,17 @@ export class Stage {
 	};
 
 	/** A lone preview's frame: the same contract as the world's, with a short list of systems. */
-	private readonly loop = this.makeLoop();
-
-	private makeLoop() {
-		const loop = new GameLoop();
+	private registerSystems(loop: GameLoop) {
 		const live = () => !!this.session;
 		loop.frame.add('rig', (dt) => (this.rigTime += dt), 0, live);
-		loop.frame.add('camera', (dt) => this.session!.camera.update(dt), 10, live);
+		loop.frame.add('camera', (dt) => this.session!.camera!.update(dt), 10, live);
 		loop.frame.add('part', (dt) => this.session!.part.update(dt), 20, live);
 		loop.frame.add(
 			'pose',
-			() => this.session!.camera.setPose(this.pose(this.session!.part)),
+			() => this.session!.camera!.setPose(this.pose(this.session!.part)),
 			30,
 			live
 		);
-		return loop;
 	}
 
 	/** Let go of the scene shown, keeping the engine. */
@@ -185,7 +198,7 @@ export class Stage {
 		if (!session) return;
 		this.session = undefined;
 		if (this.engine) stopEngine(this.engine);
-		session.disposable.dispose();
+		session.dispose();
 		disposeScene(session.scene);
 	};
 

@@ -3,13 +3,13 @@
  * and bends at the knee, never cube by cube. Whoever moves them says where each stands, which
  * way it faces and how far each joint has turned; this only places the cubes.
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { LatticeSkin } from './lattice-skin';
-import { VoxelManager } from './manager';
+import { VoxelFactory } from './factory';
 import { ABOARD, FOLK, type MaterialId } from './town';
 
 /** A hinge, in the figure's own `[ahead, up, right]`. */
@@ -176,7 +176,7 @@ export const figureMatrices = (
 
 export type FigureSwarmProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	name: string;
 	figures: readonly Figure[];
 	stances: readonly Stance[];
@@ -185,13 +185,13 @@ export type FigureSwarmProps = {
 };
 
 /** A set of figures drawn as one skin of the town's kind. */
-export class FigureSwarm {
-	private readonly disposable = new DisposableManager();
+export class FigureSwarm extends Lifecycle {
 	readonly skin: LatticeSkin;
 	private readonly matrices: Float32Array<ArrayBuffer>;
 	private readonly figures: readonly Figure[];
 
 	constructor(props: FigureSwarmProps) {
+		super();
 		const {
 			scene,
 			shaders,
@@ -206,7 +206,7 @@ export class FigureSwarm {
 		this.skin = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells: { matrices: this.matrices, count: this.matrices.length / 16 },
 			accent,
 			calm,
@@ -214,13 +214,11 @@ export class FigureSwarm {
 			shader: 'town',
 			sway: 0
 		});
-		this.disposable.add(this.skin);
+		this.own(this.skin);
 	}
 
 	update = (dt: number, stances: readonly Stance[]) => {
 		this.skin.setPacked(figureMatrices(this.figures, stances, this.matrices));
 		this.skin.update(dt);
 	};
-
-	dispose = () => this.disposable.dispose();
 }

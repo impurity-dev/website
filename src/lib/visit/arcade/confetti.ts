@@ -1,8 +1,9 @@
 /**
- * Confetti, shot from cannons either side of the line as a kart makes a lap (owner, 2026-12-14).
- * `Shower` is the pure flight of the paper (seeded: the same lap, the same burst); `Confetti` draws
+ * ConfettiEmitter, shot from cannons either side of the line as a kart makes a lap (owner, 2026-12-14).
+ * `ConfettiEmitterBurst` is the pure flight of the paper (seeded: the same lap, the same burst); `ConfettiEmitter` draws
  * it, one thin-instanced flat box a piece, in the `confetti` shader. The sound is `arcade.lapped`'s.
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
 	createBox,
@@ -15,8 +16,7 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import { composeToArray, type Vec3Tuple } from '#lib/engine/shared/math';
 import { rng } from '#lib/engine/shared/rng';
 
@@ -33,7 +33,7 @@ export type Piece = {
 };
 
 /** The flight of the paper: fired, falling, tumbling, gone. */
-export class Shower {
+export class ConfettiEmitterBurst {
 	readonly pieces: Piece[] = [];
 	private bursts = 0;
 
@@ -115,24 +115,24 @@ export const paperMatrices = (pieces: readonly Piece[]): Float32Array => {
 	return out;
 };
 
-export type ConfettiProps = {
+export type ConfettiEmitterProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	/** The floor of the pit, in the world: paper that falls to it is gone. */
 	floor: number;
 };
 
-export class Confetti {
-	private readonly disposable = new DisposableManager();
+export class ConfettiEmitter extends Lifecycle {
 	private readonly mesh: Mesh;
 	private readonly material: ShaderMaterial;
-	readonly shower = new Shower();
+	readonly shower = new ConfettiEmitterBurst();
 	private time = 0;
 	private shown = false;
 
 	private readonly floor: number;
 
-	constructor(props: ConfettiProps) {
+	constructor(props: ConfettiEmitterProps) {
+		super();
 		const { scene, shaders, floor } = props;
 		this.floor = floor;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
@@ -148,7 +148,7 @@ export class Confetti {
 		setThinInstances(this.mesh, new Float32Array(PAPER.max * 16), PAPER.max);
 		setThinInstanceCount(this.mesh, 0);
 		addToScene(scene, this.mesh);
-		this.disposable.addSubscriber(() => removeFromScene(scene, this.mesh));
+		this.ownSubscriber(() => removeFromScene(scene, this.mesh));
 	}
 
 	/** Fire a cannon (in the world) up and toward `toward`. */
@@ -173,6 +173,4 @@ export class Confetti {
 		if (pieces.length) setThinInstances(this.mesh, paperMatrices(pieces), pieces.length);
 		setThinInstanceCount(this.mesh, pieces.length);
 	};
-
-	dispose = () => this.disposable.dispose();
 }

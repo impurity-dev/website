@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { TerminalManager, type Terminal } from '#lib/kit/shell/terminal';
+import { TerminalSession, type Terminal } from '#lib/kit/shell/session';
 import { createPipelineCommands, pipelineWords } from './pipeline-commands';
 import { latestJourney, LabSession, slowestJourney, stagesOf } from '#lib/sims/viz';
 import { integration } from '#lib/test/integration';
@@ -9,7 +9,7 @@ const setup = () => {
 	const terminal: Terminal = { print: vi.fn(), error: vi.fn(), input: vi.fn(), clear: vi.fn() };
 	const reveal = vi.fn();
 	const commands = createPipelineCommands(terminal, session, reveal);
-	const shell = new TerminalManager({ terminal, commands });
+	const shell = new TerminalSession({ terminal, commands });
 	const run = async (line: string) => {
 		vi.mocked(terminal.print).mockClear();
 		vi.mocked(terminal.error).mockClear();

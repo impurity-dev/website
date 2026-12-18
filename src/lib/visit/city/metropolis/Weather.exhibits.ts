@@ -1,10 +1,10 @@
 /** The city's weather alone: rain, the sea's spray and the sea. */
 import { controlsFor, type Control, type Values } from '#lib/engine/stage/controls';
 import { onPlinth, type Exhibit } from '#lib/engine/stage/plinth';
-import { VoxelManager } from '#lib/engine/voxels/manager';
-import { OceanManager } from '#lib/visit/city/metropolis/weather/ocean';
-import { RAIN, RainManager } from '#lib/visit/city/metropolis/weather/rain';
-import { SprayManager } from '#lib/visit/city/metropolis/weather/spray';
+import { VoxelFactory } from '#lib/engine/voxels/factory';
+import { Ocean } from '#lib/visit/city/metropolis/weather/ocean';
+import { RAIN, RainEmitter } from '#lib/visit/city/metropolis/weather/rain';
+import { SprayEmitter } from '#lib/visit/city/metropolis/weather/spray';
 import { createStormState, type StormState } from '#lib/visit/city/metropolis/weather/storm';
 
 const classOf = controlsFor('class');
@@ -93,7 +93,7 @@ const rain = onPlinth(
 	'rain',
 	'Rain',
 	({ scene, shaders }, v) => {
-		const streaks = new RainManager({
+		const streaks = new RainEmitter({
 			scene,
 			shaders,
 			options: {
@@ -119,7 +119,7 @@ const spray = onPlinth(
 	'spray',
 	'Sea spray',
 	({ scene, shaders }, v) => {
-		const mist = new SprayManager({ scene, shaders });
+		const mist = new SprayEmitter({ scene, shaders });
 		const storm = flashing(v);
 		mist.setActive(true);
 		return { update: (dt) => mist.update(dt, storm(dt)), dispose: mist.dispose };
@@ -142,10 +142,10 @@ const ocean = onPlinth(
 	'ocean',
 	'Ocean',
 	({ scene, shaders }, v) => {
-		const sea = new OceanManager({
+		const sea = new Ocean({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			size: Number(v.size),
 			spacing: Number(v.spacing)
 		});

@@ -7,10 +7,11 @@
  * over, only that wave; after two losses the crew says what to try. Missing rewards make
  * it harder to read, never impossible, and `close` leaves at any moment.
  */
-import { Machine } from '#lib/core/machine';
+import { StateMachine } from '#lib/core/state-machine';
 import { REWARDS, type RewardId } from '#lib/kit/rewards';
 import type { AnyWave, Gauge, Node } from './wave-spec';
 import { WAVES } from './waves';
+import { token } from '#lib/core/scope';
 
 export type Phase = 'closed' | 'door' | 'briefing' | 'fight' | 'lost' | 'cleared' | 'review';
 
@@ -65,7 +66,7 @@ export class Blackout {
 	 * The fight's own machine, which a scene starts and stops. It can be left, or walked up
 	 * to afresh, from anywhere.
 	 */
-	readonly phases: Machine<Phase, FightInput>;
+	readonly phases: StateMachine<Phase, FightInput>;
 	private index = 0;
 	private darkness = 0;
 	private news = '';
@@ -90,7 +91,7 @@ export class Blackout {
 			blackout: ({ held }: { held: readonly RewardId[] }) => this.walkUp(held)
 		};
 		const fresh = () => this.fresh();
-		this.phases = new Machine<Phase, FightInput>({
+		this.phases = new StateMachine<Phase, FightInput>({
 			id: 'fight',
 			initial: 'closed',
 			states: {
@@ -301,4 +302,4 @@ export class Blackout {
 	};
 }
 
-export const blackout = new Blackout();
+export const BLACKOUT = token<Blackout>('blackout');

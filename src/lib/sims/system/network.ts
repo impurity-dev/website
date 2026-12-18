@@ -4,7 +4,7 @@
  * leaves or while it flies, or if the far end has died; a slow machine slows everything it
  * sends or receives. Deterministic for a given random source.
  */
-import { machine as machineOf, type MachineId, type Zone } from '#lib/sims/topology';
+import { machine as machineOf, type StateMachineId, type Zone } from '#lib/sims/topology';
 import type { Random } from './random';
 
 export const LATENCY = {
@@ -20,8 +20,8 @@ export const LATENCY = {
 } as const;
 
 export type Packet<M> = {
-	from: MachineId;
-	to: MachineId;
+	from: StateMachineId;
+	to: StateMachineId;
 	message: M;
 	sent: number;
 	arrives: number;
@@ -54,25 +54,25 @@ const isRepeated = (message: unknown) =>
 export type Place = { zone: Zone; region: 'east' | 'west' };
 
 /** Where a machine is, for latency and for faults. */
-export const placeOf = (id: MachineId): Place => {
+export const placeOf = (id: StateMachineId): Place => {
 	const m = machineOf(id);
 	return { zone: m.zone, region: m.zone === 'w' ? 'west' : 'east' };
 };
 
 export type NetworkProps = {
-	machines: readonly MachineId[];
+	machines: readonly StateMachineId[];
 	random: Random;
 };
 
 export class Network<M> {
 	packets: Packet<M>[] = [];
-	readonly status = new Map<MachineId, Status>();
+	readonly status = new Map<StateMachineId, Status>();
 	/** Zones cut off from every other zone (still joined inside). */
 	readonly isolated = new Set<Zone>();
 	/** The bridge between the regions is cut. */
 	bridgeCut = false;
 	/** Machines cut off from the rest, whatever zone they are in (a partition of a few). */
-	private readonly islands = new Set<MachineId>();
+	private readonly islands = new Set<StateMachineId>();
 	/** Chance a message is lost on the way, for rough weather. */
 	loss = 0;
 	/** Everything takes this many times as long. */
@@ -92,13 +92,13 @@ export class Network<M> {
 		for (const id of machines) this.status.set(id, { up: true, slow: false });
 	}
 
-	isUp = (id: MachineId) => this.status.get(id)?.up === true;
+	isUp = (id: StateMachineId) => this.status.get(id)?.up === true;
 
 	/** Whether `a` can reach `b` right now. */
 	/** A machine that is answering slowly. */
-	isSlow = (id: MachineId) => this.status.get(id)?.slow === true;
+	isSlow = (id: StateMachineId) => this.status.get(id)?.slow === true;
 
-	reachable = (a: MachineId, b: MachineId) => {
+	reachable = (a: StateMachineId, b: StateMachineId) => {
 		if (a === b) return true;
 		const [pa, pb] = [placeOf(a), placeOf(b)];
 		if (this.bridgeCut && pa.region !== pb.region) return false;
@@ -108,7 +108,7 @@ export class Network<M> {
 		return true;
 	};
 
-	latency = (a: MachineId, b: MachineId) => {
+	latency = (a: StateMachineId, b: StateMachineId) => {
 		const [pa, pb] = [placeOf(a), placeOf(b)];
 		const base =
 			pa.region !== pb.region
@@ -126,11 +126,12 @@ export class Network<M> {
 	};
 
 	/** Told of every message sent, for those who only watch. */
-	observe: ((now: number, from: MachineId, to: MachineId, message: M) => void) | undefined;
+	observe:
+		((now: number, from: StateMachineId, to: StateMachineId, message: M) => void) | undefined;
 	/** Told of every packet as it is sent, with its flight, for those who draw it. */
 	watch: ((packet: Packet<M>) => void) | undefined;
 
-	send = (now: number, from: MachineId, to: MachineId, message: M) => {
+	send = (now: number, from: StateMachineId, to: StateMachineId, message: M) => {
 		if (!this.isUp(from)) return;
 		this.observe?.(now, from, to, message);
 		const copies =
@@ -162,17 +163,17 @@ export class Network<M> {
 
 	// ── faults ─────────────────────────────────────────────────────────────────
 
-	setUp = (id: MachineId, up: boolean) => void (this.status.get(id)!.up = up);
-	setSlow = (id: MachineId, slow: boolean) => void (this.status.get(id)!.slow = slow);
+	setUp = (id: StateMachineId, up: boolean) => void (this.status.get(id)!.up = up);
+	setSlow = (id: StateMachineId, slow: boolean) => void (this.status.get(id)!.slow = slow);
 
 	/** Cut `zone` off from the other zones. */
 	isolate = (zone: Zone) => void this.isolated.add(zone);
 	/** The machines cut off from all the others. */
-	get cutOff(): MachineId[] {
+	get cutOff(): StateMachineId[] {
 		return [...this.islands];
 	}
 	/** Cut some machines off from all the others. */
-	island = (ids: readonly MachineId[]) => {
+	island = (ids: readonly StateMachineId[]) => {
 		this.islands.clear();
 		ids.forEach((id) => this.islands.add(id));
 	};

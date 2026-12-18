@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Visor } from './entry';
+	import type { Visor } from './host';
 	import { dangerOf } from './danger';
 	import { SIGNAL_ARC, TIME_ARC, signalGauge, timeGauge, type EventClock } from './gauge';
 
@@ -188,8 +188,10 @@
 			style:left="{tag.x}%"
 			style:top="{tag.y}%"
 			onclick={() => onkill(tag.pid)}
-			aria-label="kill process {tag.pid}">{tag.pid}</button
+			aria-label="kill process {tag.pid}"
 		>
+			{tag.pid}
+		</button>
 	{/each}
 </div>
 

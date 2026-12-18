@@ -3,7 +3,7 @@
  * (`unseen`, `hidden`, `forming`, `booting`, `on`): the first build of a visit is the whole one,
  * each after a trip a quick one. Time arrives a frame at a time; what the shaders need comes out.
  */
-import { Machine } from '#lib/core/machine';
+import { StateMachine } from '#lib/core/state-machine';
 import { BUILT } from '#lib/engine/effects/build';
 import { FORM, formSeconds, powerAt, type FormPace } from './form';
 
@@ -17,14 +17,14 @@ export type DeckPower = 'off' | 'booting' | 'on';
 export type Forming = { formed: number; length: number; power: number; deck: DeckPower };
 
 export class ArmsPresence {
-	readonly machine: Machine<Presence, Input>;
+	readonly machine: StateMachine<Presence, Input>;
 	/** How the build now running is paced, and how long the stage has run. */
 	private pace: FormPace = 'full';
 	private since = 0;
 
 	constructor() {
 		const hide = () => 'hidden' as const;
-		this.machine = new Machine<Presence, Input>({
+		this.machine = new StateMachine<Presence, Input>({
 			id: 'arms',
 			initial: 'unseen',
 			states: {

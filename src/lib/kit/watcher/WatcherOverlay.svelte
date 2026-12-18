@@ -1,7 +1,10 @@
 <script lang="ts">
 	import type { Listens } from '#lib/core/messaging/channels';
 	import type { WatcherEvents } from './messages';
-	import { watcher } from './store';
+	import { WATCHER } from './store';
+	import { getScope } from '#lib/core/scope-context';
+
+	const watcher = getScope().get(WATCHER);
 
 	let { events }: { events: Listens<WatcherEvents> } = $props();
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Traveller, groundOf, lengthOfLeg } from '#lib/kit/waypoints';
+import { NavAgent, groundOf, lengthOfLeg } from '#lib/kit/waypoints';
 import { LEGS, RUNS } from '#lib/visit/street/ways/chase';
 import {
 	RUN_WAYS,
@@ -9,7 +9,7 @@ import {
 } from '#lib/visit/street/buildings/stands';
 
 const walker = (start: string) =>
-	new Traveller({
+	new NavAgent({
 		ground: groundOf(STREET_LAYOUT, {
 			id: 'street-feet',
 			start,
@@ -21,12 +21,12 @@ describe('the street’s waypoints', () => {
 	it('has every stand, each reachable from the train’s door', () => {
 		for (const id of STANDS_IN_ORDER) {
 			expect(STREET_LAYOUT.has(id)).toBe(true);
-			expect(STREET_LAYOUT.mesh.itinerary('carriage', id), id).toBeDefined();
+			expect(STREET_LAYOUT.navMesh.itinerary('carriage', id), id).toBeDefined();
 		}
 	});
 
 	it('walks the stands in the order the road runs', () => {
-		expect(STREET_LAYOUT.mesh.itinerary('doorway', 'stall')).toEqual([
+		expect(STREET_LAYOUT.navMesh.itinerary('doorway', 'stall')).toEqual([
 			'doorway',
 			'platform',
 			'gates',
@@ -38,7 +38,7 @@ describe('the street’s waypoints', () => {
 	});
 
 	it('passes the stall, then the espresso bar, on the way to the arcade', () => {
-		expect(STREET_LAYOUT.mesh.itinerary('stall', 'out')).toEqual([
+		expect(STREET_LAYOUT.navMesh.itinerary('stall', 'out')).toEqual([
 			'stall',
 			'cafe',
 			'alley',
@@ -52,7 +52,7 @@ describe('the street’s waypoints', () => {
 		expect(words.length).toBeGreaterThan(10);
 		for (const word of words) {
 			const { from, to } = runEnds(`run:${word}`);
-			const hops = STREET_LAYOUT.mesh.hopsAlong([from, `run:${word}`, to]);
+			const hops = STREET_LAYOUT.navMesh.hopsAlong([from, `run:${word}`, to]);
 			const legs = hops.flatMap((h) => h.legs);
 			// the way drawn is measured along the ground; the walk also climbs, so is never shorter
 			const ground = legs

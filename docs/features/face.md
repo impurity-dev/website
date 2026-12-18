@@ -49,7 +49,7 @@ feels, so it is always `angry`).
 - **`Expression`** (machine, nine emotions) and **`LOOKS`** (brows, lids, mouth, pupils): shared.
   Extras per emotion: sweat when afraid, flushed when angry, blush when relieved, one brow up when
   curious, bands of picture slipping sideways when `glitch`.
-- **`FaceLife`**: seeded blink, glance and mouth while talking, stepped at the sprite's 12 fps.
+- **`FaceActor`**: seeded blink, glance and mouth while talking, stepped at the sprite's 12 fps.
 - **`CallStack` / `Call`** (machine per call): a stack of up to three calls. A new one rises in at
   the bottom and buzzes (static, rattle, ring); the speaker talks while the line types; the call is
   then **held on a timer** (`holdFor`: at least 3 s, longer for long lines), shown only as a bar

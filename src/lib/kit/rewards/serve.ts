@@ -1,7 +1,7 @@
 import type { Announces, Handles, Listens } from '#lib/core/messaging/channels';
 import type { WorldEvents } from '#lib/engine/messages';
 import type { ShellEvents } from '#lib/kit/shell';
-import type { Collected } from './collection';
+import type { Collected } from './inventory';
 import { asked, progressed, READY, taken } from './dialogue';
 import type { RewardCommands, RewardEvents, RewardReplies } from './messages';
 import type { Reward } from './rewards';
@@ -10,7 +10,7 @@ import type { Reward } from './rewards';
 export const serveRewards = (
 	commands: Handles<RewardCommands, RewardReplies>,
 	events: Listens<WorldEvents & ShellEvents> & Announces<RewardEvents>,
-	collection: Collected,
+	inventory: Collected,
 	/** The crew has other things to say, as in the opening. */
 	busy: () => boolean = () => false
 ) => {
@@ -20,28 +20,28 @@ export const serveRewards = (
 	const announce = (reward: Reward | undefined) => {
 		if (!reward) return;
 		events.emit('rewards.taken', { id: reward.id });
-		say(taken(reward, collection.held().length));
+		say(taken(reward, inventory.held().length));
 	};
 	const off = [
 		events.on('world.arrived', ({ to }) => {
 			here = to;
-			const errand = collection.errand(to);
+			const errand = inventory.errand(to);
 			if (errand && !busy()) say([asked(errand), ...(errand.ready ? [READY] : [])]);
 		}),
 		events.on('shell.read', ({ paths }) => {
-			const before = here ? collection.errand(here) : undefined;
-			collection.note(paths);
-			const after = here ? collection.errand(here) : undefined;
+			const before = here ? inventory.errand(here) : undefined;
+			inventory.note(paths);
+			const after = here ? inventory.errand(here) : undefined;
 			if (!before || !after || after.done === before.done) return;
 			say([after.ready ? READY : progressed(after.done, after.need)]);
 		}),
 		commands.handle('rewards.take', ({ realm }) => {
-			const taking = collection.take(realm);
+			const taking = inventory.take(realm);
 			announce(taking.reward);
 			return taking;
 		}),
 		commands.handle('rewards.skip', ({ realm }) => {
-			const reward = collection.skip(realm);
+			const reward = inventory.skip(realm);
 			announce(reward);
 			return { reward };
 		})

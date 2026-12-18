@@ -8,7 +8,7 @@ export interface Tickable {
 /** Times `work` under `name` (the frame profiler's `time`); the list works without one. */
 export type TickTimer = <T>(name: string, work: () => T) => T;
 
-export type UpdateListProps = {
+export type SystemListProps = {
 	/** Wraps each system, so a profiler can say what each costs. */
 	time?: TickTimer;
 };
@@ -28,11 +28,18 @@ type Entry = {
  * order added). A system that throws is logged and the rest still run. Each can be switched off
  * to see what the frame costs without it.
  */
-export class UpdateList implements Tickable {
+export class SystemList implements Tickable {
 	private entries: Entry[] = [];
 	private seq = 0;
 
-	constructor(private readonly props: UpdateListProps = {}) {}
+	private timer: TickTimer | undefined;
+
+	constructor(private readonly props: SystemListProps = {}) {
+		this.timer = props.time;
+	}
+
+	/** Time each system from now on (a profiler built after the list). */
+	timeWith = (time: TickTimer) => void (this.timer = time);
 
 	/**
 	 * Add a system. `when` is asked every frame: a system whose answer is no is skipped. Returns
@@ -45,7 +52,7 @@ export class UpdateList implements Tickable {
 		when?: () => boolean
 	): (() => void) => {
 		if (this.entries.some((e) => e.name === name))
-			throw new Error(`UpdateList: "${name}" is already a system`);
+			throw new Error(`SystemList: "${name}" is already a system`);
 		const entry: Entry = {
 			name,
 			system: typeof system === 'function' ? { update: system } : system,
@@ -63,7 +70,7 @@ export class UpdateList implements Tickable {
 	/** Switch one system on or off (it keeps its place). */
 	enable = (name: string, on: boolean) => {
 		const entry = this.entries.find((e) => e.name === name);
-		if (!entry) throw new Error(`UpdateList: no system "${name}"`);
+		if (!entry) throw new Error(`SystemList: no system "${name}"`);
 		entry.on = on;
 	};
 
@@ -78,7 +85,7 @@ export class UpdateList implements Tickable {
 			if (!entry.on || (entry.when && !entry.when())) continue;
 			const run = () => entry.system.update(dt);
 			try {
-				if (this.props.time) this.props.time(entry.name, run);
+				if (this.timer) this.timer(entry.name, run);
 				else run();
 			} catch (error) {
 				logger.error(`system "${entry.name}" failed`, error);

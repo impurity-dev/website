@@ -1,6 +1,6 @@
 # The app and its mood
 
-[State machines](README.md) · `app/director.ts`, `app/atmosphere.ts`, `kit/identity/verify.ts`
+[State machines](README.md) · `app/game.ts`, `app/atmosphere.ts`, `kit/identity/verify.ts`
 
 ## app
 
@@ -36,7 +36,7 @@ stateDiagram-v2
   cinematic --> blackout : blackout
 ```
 
-Only the director starts or stops a stage; others ask with a `stage.*` command.
+Only the game starts or stops a stage; others ask with a `stage.*` command.
 
 ## world-link
 
@@ -83,9 +83,9 @@ any one to any other. It starts on the first each time you come in.
 
 ## ear (what the visit sounds like)
 
-Held by the director (`app/ear.ts`), run while the sound listens; it never calls the sound. A state
+Held by the game (`app/audio-director.ts`), run while the sound listens; it never calls the sound. A state
 per sound situation, each with its arrangement (`ARRANGEMENT`); any state may move to any other on
-`mood`. Around it the `Ear` keeps the arcade spot and track, the chase's drive and the hush, owns
+`mood`. Around it the `AudioDirector` keeps the arcade spot and track, the chase's drive and the hush, owns
 the locale below, and tells `onConfig` listeners the one `Config` (arrangement, track, room, drive,
 hush) when it changes. The engine lands an arrangement change on a bar line.
 

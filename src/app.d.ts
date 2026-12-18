@@ -7,7 +7,7 @@ declare global {
 	const __E2E__: boolean;
 	interface Window {
 		/** Only in a test build (`core/e2e.ts`). */
-		__experience?: import('#lib/app/director').Experience;
+		__game?: import('#lib/app/game').Game;
 		/** Every node of the admin map: what a jump spec walks. */
 		__destinations?: readonly import('#lib/app/admin/destinations').Destination[];
 	}

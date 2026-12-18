@@ -2,7 +2,7 @@
 
 [Documents](../README.md)
 
-Everything with stages runs on one class, `src/lib/core/machine.ts`:
+Everything with stages runs on one class, `src/lib/core/state-machine.ts`:
 
 - each state lists where it may go; any other move throws;
 - the rules live in each state's handlers, per event;
@@ -21,11 +21,11 @@ Everything with stages runs on one class, `src/lib/core/machine.ts`:
 | [view.md](view.md)                           | camera, stance, 3D world's lifecycle, scan phases, terminal log, wrist, call, expression |
 
 A state's **path** is its ancestors' machine ids and states, pair after pair, joined by `:`
-(`app:world:stages:opening`); `Machine.statePath` and `parsePath` in `core/machine.ts`. A state name
+(`app:world:stages:opening`); `StateMachine.statePath` and `parsePath` in `core/state-machine.ts`. A state name
 never holds a `:`.
 
 **Keep these true.** When a state or move changes in code, change its diagram with it.
-`Machine.graph()` gives the allowed moves; the diagrams label each with what causes it.
+`StateMachine.graph()` gives the allowed moves; the diagrams label each with what causes it.
 
 ## Who holds whom
 
@@ -43,7 +43,7 @@ flowchart TD
   floor --> lessons["lessons"]
   lessons -->|"lesson on offer"| puzzle1["puzzle"]
 
-  director(["director"]) -.-> app
+  director(["Game"]) -.-> app
   director -.-> mood["atmosphere"]
   mood -->|"in calm"| where["where"]
   where -->|"in arcade"| jukebox["jukebox"]
@@ -60,7 +60,7 @@ flowchart TD
   round -->|"in locked"| trial["trial"]
   watcher -.-> presence["presence"]
 
-  entry(["EntryController"]) -.-> camera["camera"]
+  entry(["WorldHost"]) -.-> camera["camera"]
   camera -->|"in resting"| stance["stance"]
 
   other(["on their own"]) -.-> misc["intrusion · scan · scan-phase · viewport · log · map"]

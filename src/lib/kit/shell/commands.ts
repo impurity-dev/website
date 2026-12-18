@@ -1,7 +1,7 @@
 import { getLocation, HUB_ID, locationDetails, locationPath } from '#lib/content/locations';
 import { isHidden, jobSlugs, lookup, sectionPath } from '#lib/content/fs';
 import { RESUME } from '#lib/content/resume';
-import type { Command, Terminal } from './terminal';
+import type { Command, Terminal } from './session';
 import { createFsCommands, type SystemHost } from './shell-fs';
 import { DEFAULT_THEME, findTheme, THEMES, type TerminalTheme } from './themes';
 import { ok } from './result';

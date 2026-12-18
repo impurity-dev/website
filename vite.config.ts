@@ -15,6 +15,8 @@ export default defineConfig(({ mode }) => ({
 	},
 	plugins: [
 		tailwindcss(),
+		// mdsvex 1.x is a Vite plugin (not a Svelte preprocessor), and goes before SvelteKit
+		mdsvex({ extensions: ['.svx', '.md'] }),
 		// SvelteKit 3 reads its config here, not from `svelte.config.js`
 		sveltekit({
 			compilerOptions: {
@@ -27,7 +29,6 @@ export default defineConfig(({ mode }) => ({
 			adapter: adapter({ fallback: '404.html' }),
 			// GitHub Pages serves a project site from /<repo>; the deploy workflow sets this
 			paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}` },
-			preprocess: [mdsvex({ extensions: ['.svx', '.md'] })],
 			extensions: ['.svelte', '.svx', '.md']
 		}),
 		devtoolsJson()
@@ -43,6 +44,9 @@ export default defineConfig(({ mode }) => ({
 		// A unit test is short. A sweep or minutes of a simulated city is registered with
 		// `integration()` (`#lib/test/integration`) and only exists under `pnpm test:integration`
 		// (`INTEGRATION=1`), so `pnpm test` never reports it skipped (docs/features/testing.md).
+		// The integration run has minutes-long simulations: half the cores, so none is starved into its
+		// timeout by the rest (a quiet city alone takes about a minute).
+		...(process.env.INTEGRATION === '1' ? { maxWorkers: '50%' } : {}),
 		clearMocks: true,
 		unstubGlobals: true,
 		unstubEnvs: true,

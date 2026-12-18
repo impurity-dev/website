@@ -17,28 +17,28 @@ Pipelines must exist at registration: build everything first, toggle afterwards.
 `startEngine`). No `new Scene`, `MeshBuilder`, `Vector3`, `Effect.ShadersStore`. Matrices are
 `Float32Array`s (translation in 12..14, `engine/shared/math.ts`). Left-handed.
 
-## Parts of `EntryController` (`entry.ts`)
+## Parts of `WorldHost` (`entry.ts`)
 
-| Part        | Job                               |
-| ----------- | --------------------------------- |
-| `Head`      | Turning to typed things, gestures |
-| `Walker`    | The opening's stance and walking  |
-| `Builder`   | The arrival's build               |
-| `Traveller` | Jumps, wipe, wormhole, queue      |
-| `Hunt`      | Eye, beam, drones                 |
-| `Overlays`  | Labels, signs, visor              |
+| Part                  | Job                               |
+| --------------------- | --------------------------------- |
+| `HeadLook`            | Turning to typed things, gestures |
+| `CharacterController` | The opening's stance and walking  |
+| `BuildIn`             | The arrival's build               |
+| `Traveller`           | Jumps, wipe, wormhole, queue      |
+| `Hunt`                | Eye, beam, drones                 |
+| `Hud`                 | Labels, signs, visor              |
 
 ## Frame cost (`engine/perf/`)
 
 **Ctrl+Alt+P** in the world (admin builds only) toggles a readout (`app/world/PerfOverlay.svelte`): fps, backing size,
 draw calls, frame mean / p95 / worst, the GPU's frame and each frame-graph pass (Lite's
 `timestamp-query` timers; they overlap, so passes do not sum to the frame), and the CPU by part
-(`FramePerf.time` wraps each system of the frame's `UpdateList`). Knobs switch a cost off to see it by difference:
-`banks` (`RenderingManager.setBanks`) and `pixels` (`pixelCap`: one pixel to the page's).
+(`FramePerf.time` wraps each system of the frame's `SystemList`). Knobs switch a cost off to see it by difference:
+`banks` (`Renderer.setBanks`) and `pixels` (`pixelCap`: one pixel to the page's).
 
 - Off, nothing is measured and no timer is installed (`FramePerf` is a two-state machine).
 - GPU timers arrive a frame or two late: for where time goes, not for gating a frame.
-- Each system of the frame is timed under its name (`app/world/entry.ts` `SYSTEMS`); a part of one system, wrap it in `perf.time('name', …)`. Add a knob with `perf.knob`.
+- Each system of the frame is timed under its name (`app/world/host.ts` `SYSTEMS`); a part of one system, wrap it in `perf.time('name', …)`. Add a knob with `perf.knob`.
 
 ## Realms and jumps
 
@@ -146,9 +146,9 @@ The world is never brighter than ours and never red; ours is never red.
 - The `town` shader's colour: six building paints, blue/rose/teal light by face (off once turned),
   `Ground`, `Leaf` and `Billboard` materials.
 
-## Doorways (`engine/scene/doorway.ts`)
+## Doorways (`engine/scene/portal.ts`)
 
-A `Doorway` sheet drawn by the `doorway` shader: a passage with true depth, round or square.
+A `Portal` sheet drawn by the `doorway` shader: a passage with true depth, round or square.
 **Only for ways into another world** (the five section doors, `MOUTHS` in `portals.ts`). Other
 doors are voxels. It is not a lattice skin, so the city sets its power for the build and trips
 (`solid` in `metropolis.ts`).

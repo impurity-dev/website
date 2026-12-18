@@ -12,7 +12,7 @@
  * makes the way rise out of the water, and the visitor may then walk it. Nothing here draws:
  * `rising` (city/terrain.ts) says how far each way has come, and the city draws it.
  */
-import { Machine, type StateDef } from '#lib/core/machine';
+import { StateMachine, type StateDef } from '#lib/core/state-machine';
 import {
 	hops,
 	landmark,
@@ -70,8 +70,8 @@ export type HubProps = {
 /** The city's journey: the hub's machine and the chapter in hand beside it (see the top). */
 export class Hub {
 	readonly world = new HubBox();
-	readonly chapter: Machine<ChapterState, ChapterEvent>;
-	readonly machine: Machine<HubState, HubEvent>;
+	readonly chapter: StateMachine<ChapterState, ChapterEvent>;
+	readonly machine: StateMachine<HubState, HubEvent>;
 	readonly owns = owns;
 	private readonly watcher: { readonly ghost: boolean };
 	private index = 0;
@@ -95,7 +95,7 @@ export class Hub {
 
 	constructor(props: HubProps = {}) {
 		this.watcher = props.watcher ?? { ghost: false };
-		this.chapter = new Machine<ChapterState, ChapterEvent>({
+		this.chapter = new StateMachine<ChapterState, ChapterEvent>({
 			id: 'chapter',
 			initial: 'here',
 			states: {
@@ -188,7 +188,11 @@ export class Hub {
 				on: { arrive, depart }
 			}
 		};
-		this.machine = new Machine<HubState, HubEvent>({ id: 'hub', initial: 'arriving', states });
+		this.machine = new StateMachine<HubState, HubEvent>({
+			id: 'hub',
+			initial: 'arriving',
+			states
+		});
 	}
 
 	get puzzle() {

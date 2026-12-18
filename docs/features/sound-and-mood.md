@@ -7,14 +7,14 @@
 ```mermaid
 flowchart LR
   in["app state, stage.dive, story.beat"] --> mood["app/atmosphere.ts<br/>hacking → diving → calm → uneasy → turning → angry → sheltered → hunted"]
-  mood -->|atmosphere.changed| music["music: app/ear.ts"]
+  mood -->|atmosphere.changed| music["music: app/audio-director.ts"]
   mood -->|atmosphere.changed| world["world: WORLD_MOOD"]
 ```
 
 Only forward within a visit. Anything that follows the mood listens for the event; no store
 subscriptions, no direct calls to the sound engine from pages.
 
-**The ear** (`app/ear.ts`, [machine](../machines/app.md#ear-what-the-visit-sounds-like)) turns the
+**The audio director** (`app/audio-director.ts`, [machine](../machines/app.md#ear-what-the-visit-sounds-like)) turns the
 mood, the arcade spot, the chase leg and the hush into one `Config`; `directSound` applies what
 moved. It replaced the `ARRANGEMENT_OF` table and the loose flags. Nodes that reach it:
 `atmosphere.changed`, `opening.stood`, `city.stood`, `story.beat` (chase legs), `city.moved` (hush

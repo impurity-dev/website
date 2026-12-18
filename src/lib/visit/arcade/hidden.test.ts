@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { morseUnits, readMorse, stepOf, STEPS_PER_BAR, trackEvents, JUKEBOX } from '#lib/kit/audio';
-import { ShaderManager } from '#lib/engine/shaders/manager';
+import { ShaderLibrary } from '#lib/engine/shaders/library';
 import { HIDDEN, hiddenIn, QUORUM_BLINK, QUORUM_CARD, RAINLINE_SCORES, SAVE_TEXT } from './hidden';
 import { LESSONS } from '#lib/visit/arcade/cabinets/lessons';
 import { PRIZES, THINGS } from '#lib/visit/arcade/room/room';
@@ -33,7 +33,7 @@ describe('what FOUR NINES hides', () => {
 	});
 
 	it('blinks ICU on QUORUM’s third lamp, as the shader has it', () => {
-		const source = new ShaderManager().get('cabinet').fragmentSource;
+		const source = new ShaderLibrary().get('cabinet').fragmentSource;
 		const value = (name: string) =>
 			Number(source.match(new RegExp(`${name}: \\w+ = (\\d+)`))![1]);
 		const [low, high, length] = [

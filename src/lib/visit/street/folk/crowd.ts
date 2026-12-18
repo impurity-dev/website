@@ -6,7 +6,7 @@
  * own (`strolling`, `pausing`, `entering`, `lingering`, `leaving`). Seeded and pure: time in,
  * stances out (`engine/voxels/figures.ts` draws them).
  */
-import { Machine } from '#lib/core/machine';
+import { StateMachine } from '#lib/core/state-machine';
 import { rng } from '#lib/engine/shared/rng';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import type { Figure, FigurePart, Stance } from '#lib/engine/voxels/jointed-figures';
@@ -72,7 +72,7 @@ export const ZONES: Record<ZoneId, Zone> = {
 export type Walking = 'strolling' | 'pausing' | 'entering' | 'lingering' | 'leaving' | 'staring';
 
 const walking = (id: string, initial: Walking) =>
-	new Machine<Walking>({
+	new StateMachine<Walking>({
 		id,
 		initial,
 		states: {
@@ -100,7 +100,7 @@ export type Walker = {
 	dir: 1 | -1;
 	radius: number;
 	walked: number;
-	machine: Machine<Walking>;
+	machine: StateMachine<Walking>;
 	/** Seconds until it next stops, or starts again. */
 	timer: number;
 	/** While pausing: which way it turns to. */

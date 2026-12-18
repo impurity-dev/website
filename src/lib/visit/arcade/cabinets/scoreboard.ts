@@ -4,6 +4,7 @@
  * text) whenever the count changes, and laid on a flat box by the `board` shader. `boardLines` is
  * the pure part: the words for a snapshot.
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
 	createBox,
@@ -21,8 +22,7 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import type { Frame } from '#lib/engine/voxels/town';
 import { TINTS, roleOf, ROLES } from './karts';
@@ -101,12 +101,11 @@ const draw = (lines: BoardLines) => {
 
 export type ScoreboardProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	frame: Frame;
 };
 
-export class Scoreboard {
-	private readonly disposable = new DisposableManager();
+export class Scoreboard extends Lifecycle {
 	private readonly mesh: Mesh;
 	private readonly material: ShaderMaterial;
 	private readonly engine: EngineContext;
@@ -115,6 +114,7 @@ export class Scoreboard {
 	private last = '';
 
 	constructor(props: ScoreboardProps) {
+		super();
 		const { scene, shaders, frame } = props;
 		this.engine = scene.surface.engine;
 		this.mesh = createBox(this.engine, { size: 1 });
@@ -136,7 +136,7 @@ export class Scoreboard {
 		setThinInstances(this.mesh, boardMatrix(frame), 1);
 		setThinInstanceCount(this.mesh, 0);
 		addToScene(scene, this.mesh);
-		this.disposable.addSubscriber(() => removeFromScene(scene, this.mesh));
+		this.ownSubscriber(() => removeFromScene(scene, this.mesh));
 	}
 
 	/** Write what the cluster has: the picture is drawn again only when its words are different. */
@@ -155,8 +155,6 @@ export class Scoreboard {
 		this.time += dt;
 		setShaderFloat(this.material, 'time', this.time);
 	};
-
-	dispose = () => this.disposable.dispose();
 }
 
 /** The board's matrix (Babylon layout): across to the viewer's right, out away from them, down the hall. */

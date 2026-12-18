@@ -1,7 +1,8 @@
+import { audioRepository } from '#lib/test/repositories';
 import { describe, expect, it } from 'vitest';
 import { seededRandom } from '#lib/test/random';
 import { introSnapshot } from '#lib/visit/city/metropolis/intro';
-import { SoundEngine } from './engine';
+import { AudioEngine } from './engine';
 import { soundMood } from './mood';
 import { BEDS } from './beds';
 import { MACHINES, MACHINE_CEILING } from './machines';
@@ -64,7 +65,7 @@ describe('score', () => {
 
 describe('SoundEngine', () => {
 	it('does nothing, safely, before it is started or without audio support', () => {
-		const engine = new SoundEngine();
+		const engine = new AudioEngine({ repository: audioRepository() });
 		engine.play('key');
 		engine.setMood(soundMood(undefined));
 		engine.start();
@@ -73,7 +74,7 @@ describe('SoundEngine', () => {
 	});
 
 	it('remembers settings and keeps the volume in range', () => {
-		const engine = new SoundEngine();
+		const engine = new AudioEngine({ repository: audioRepository() });
 		engine.configure({ volume: 7, muted: true });
 		expect(engine.config).toEqual({ volume: 1, muted: true });
 	});

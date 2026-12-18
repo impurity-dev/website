@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getWindow } from '#lib/core/window-context';
 	import type { Settings } from '#lib/core/settings';
 	import './sim.css';
 	import { INVARIANTS, SCENARIOS, Vitals, type Invariant } from '#lib/sims/system';
@@ -20,6 +21,7 @@
 	import type { LabSession } from './session';
 
 	let { session, settings }: { session: LabSession; settings: Settings } = $props();
+	const windowService = getWindow();
 
 	/** Longest step in one frame, so a hidden tab does not fast-forward on return. */
 	const MAX_FRAME = 100;
@@ -236,7 +238,7 @@
 		};
 
 		const sized = new ResizeObserver(() => {
-			const ratio = Math.min(2, window.devicePixelRatio || 1);
+			const ratio = Math.min(2, windowService.pixelRatio);
 			width = canvas.clientWidth;
 			height = canvas.clientHeight;
 			canvas.width = width * ratio;
@@ -287,14 +289,18 @@
 				type="button"
 				disabled={!view.paused}
 				onclick={() => act(() => session.advance(100))}
-				title="advance 100 simulated milliseconds">step</button
+				title="advance 100 simulated milliseconds"
 			>
+				step
+			</button>
 			{#each [0.25, 1, 3] as speed (speed)}
 				<button
 					type="button"
 					aria-pressed={view.speed === speed}
-					onclick={() => act(() => (session.speed = speed))}>{speed}×</button
+					onclick={() => act(() => (session.speed = speed))}
 				>
+					{speed}×
+				</button>
 			{/each}
 			<span class="clock">t={view.time}s</span>
 		</span>
@@ -307,8 +313,10 @@
 				type="button"
 				title={scenario.summary}
 				aria-pressed={view.playing === scenario.id}
-				onclick={() => session.play(scenario.id)}>{scenario.title}</button
+				onclick={() => session.play(scenario.id)}
 			>
+				{scenario.title}
+			</button>
 		{/each}
 		<button type="button" class="repair" onclick={session.repair}>repair all</button>
 		<button type="button" onclick={session.reset}>reset</button>
@@ -332,8 +340,10 @@
 					<button
 						type="button"
 						aria-pressed={selected === machine.id}
-						onclick={() => (selected = machine.id)}>{machine.id}</button
+						onclick={() => (selected = machine.id)}
 					>
+						{machine.id}
+					</button>
 				{/each}
 			</div>
 			{#if selected && view.status}
@@ -350,14 +360,16 @@
 							type="button"
 							class="danger"
 							onclick={() => act(() => session.city.world.kill(selected!))}
-							>crash</button
 						>
+							crash
+						</button>
 					{:else}
 						<button
 							type="button"
 							onclick={() => act(() => session.city.world.restart(selected!))}
-							>restart</button
 						>
+							restart
+						</button>
 					{/if}
 					{#if pumps && view.status.up}
 						<button
@@ -366,16 +378,19 @@
 								act(() => {
 									session.city.world.kill(selected!);
 									session.city.world.restart(selected!);
-								})}>bounce</button
+								})}
 						>
+							bounce
+						</button>
 					{/if}
 					<button
 						type="button"
 						aria-pressed={view.status.slow}
 						onclick={() =>
 							act(() => session.city.world.slow(selected!, !view.status!.slow))}
-						>slow</button
 					>
+						slow
+					</button>
 				</div>
 			{:else}
 				<p class="hint">
@@ -413,8 +428,9 @@
 			type="button"
 			aria-pressed={view.split}
 			onclick={() => act(() => void session.city.splitRegions(!view.split))}
-			>cut the bridge</button
 		>
+			cut the bridge
+		</button>
 		{#each ['idempotency', 'ordering'] as const as guard (guard)}
 			<button
 				type="button"
@@ -422,18 +438,20 @@
 				aria-pressed={!view.safeguards[guard]}
 				onclick={() =>
 					act(() => (session.city.env.safeguards[guard] = !view.safeguards[guard]))}
-				>{guard}: {view.safeguards[guard] ? 'on' : 'OFF'}</button
 			>
+				{guard}: {view.safeguards[guard] ? 'on' : 'OFF'}
+			</button>
 		{/each}
 		<button
 			type="button"
 			disabled={!view.dead}
 			onclick={() => act(() => void session.city.replay())}
-			>fix + replay dead letters ({view.dead})</button
 		>
-		<button type="button" onclick={() => act(() => void session.city.rebuild())}
-			>rebuild stores from log</button
-		>
+			fix + replay dead letters ({view.dead})
+		</button>
+		<button type="button" onclick={() => act(() => void session.city.rebuild())}>
+			rebuild stores from log
+		</button>
 	</div>
 
 	<section class="graphs" aria-label="the city's services and what depends on what">
@@ -462,9 +480,9 @@
 			<h4>observability <span>last 10s</span></h4>
 			<div class="slo">
 				<div>
-					<strong class:bad={view.flow.sli < OBJECTIVE.target}
-						>{(view.flow.sli * 100).toFixed(1)}%</strong
-					>
+					<strong class:bad={view.flow.sli < OBJECTIVE.target}>
+						{(view.flow.sli * 100).toFixed(1)}%
+					</strong>
 					<span>visible within 1.5s · objective 99%</span>
 				</div>
 				<div>
@@ -473,16 +491,17 @@
 				</div>
 			</div>
 			<table>
-				<thead><tr><th>write to visible</th><th>p50</th><th>p95</th><th>p99</th></tr></thead
-				>
+				<thead>
+					<tr><th>write to visible</th><th>p50</th><th>p95</th><th>p99</th></tr>
+				</thead>
 				<tbody>
 					<tr>
 						<th>graph, east</th>
 						<td>{millis(view.flow.local.p50)}</td>
 						<td>{millis(view.flow.local.p95)}</td>
-						<td class:bad={view.flow.local.p99 > OBJECTIVE.ms}
-							>{millis(view.flow.local.p99)}</td
-						>
+						<td class:bad={view.flow.local.p99 > OBJECTIVE.ms}>
+							{millis(view.flow.local.p99)}
+						</td>
 					</tr>
 					<tr>
 						<th>copy, west</th>
@@ -536,20 +555,18 @@
 
 			<h4 class="spaced">
 				incidents
-				<span
-					>{view.openFor === undefined
-						? 'none open'
-						: `open ${seconds(view.openFor)}`}</span
-				>
+				<span>
+					{view.openFor === undefined ? 'none open' : `open ${seconds(view.openFor)}`}
+				</span>
 			</h4>
 			<ul>
 				{#each view.incidents as incident (incident.start)}
 					<li class:bad={incident.end === undefined}>
-						<b
-							>{incident.end === undefined
+						<b>
+							{incident.end === undefined
 								? 'OPEN'
-								: seconds(incident.end - incident.start)}</b
-						>
+								: seconds(incident.end - incident.start)}
+						</b>
 						at {seconds(incident.start)}: {incident.causes.join(', ')}
 					</li>
 				{:else}
@@ -564,8 +581,10 @@
 						<button
 							type="button"
 							aria-pressed={traced === which}
-							onclick={() => (traced = which)}>{which}</button
+							onclick={() => (traced = which)}
 						>
+							{which}
+						</button>
 					{/each}
 				</span>
 			</h4>

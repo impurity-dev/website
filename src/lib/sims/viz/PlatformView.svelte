@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getWindow } from '#lib/core/window-context';
 	import type { Settings } from '#lib/core/settings';
 	import './sim.css';
 	import { INVARIANTS, SCENARIOS, type Invariant } from '#lib/sims/system';
@@ -10,6 +11,7 @@
 	import type { LabSession } from './session';
 
 	let { session, settings }: { session: LabSession; settings: Settings } = $props();
+	const windowService = getWindow();
 
 	/** Longest step in one frame, so a hidden tab does not fast-forward on return. */
 	const MAX_FRAME = 100;
@@ -134,7 +136,7 @@
 		};
 
 		const sized = new ResizeObserver(() => {
-			const ratio = Math.min(2, window.devicePixelRatio || 1);
+			const ratio = Math.min(2, windowService.pixelRatio);
 			width = canvas.clientWidth;
 			height = canvas.clientHeight;
 			canvas.width = width * ratio;
@@ -186,14 +188,18 @@
 				type="button"
 				disabled={!view.paused}
 				onclick={() => act(() => session.advance(100))}
-				title="advance 100 simulated milliseconds">step</button
+				title="advance 100 simulated milliseconds"
 			>
+				step
+			</button>
 			{#each [0.25, 1, 3] as speed (speed)}
 				<button
 					type="button"
 					aria-pressed={view.speed === speed}
-					onclick={() => act(() => (session.speed = speed))}>{speed}×</button
+					onclick={() => act(() => (session.speed = speed))}
 				>
+					{speed}×
+				</button>
 			{/each}
 			<span class="clock">t={view.time}s</span>
 		</span>
@@ -206,8 +212,10 @@
 				type="button"
 				title={scenario.summary}
 				aria-pressed={view.playing === scenario.id}
-				onclick={() => session.play(scenario.id)}>{scenario.title}</button
+				onclick={() => session.play(scenario.id)}
 			>
+				{scenario.title}
+			</button>
 		{/each}
 		<button type="button" class="repair" onclick={session.repair}>repair all</button>
 		<button type="button" onclick={session.reset}>reset</button>
@@ -231,8 +239,10 @@
 					<button
 						type="button"
 						aria-pressed={selected === id}
-						onclick={() => (selected = id)}>{id}</button
+						onclick={() => (selected = id)}
 					>
+						{id}
+					</button>
 				{/each}
 			</div>
 			{#if selected && view.status}
@@ -251,8 +261,9 @@
 								<button
 									type="button"
 									onclick={() => act(() => session.city.hang(instance.name))}
-									>hang</button
 								>
+									hang
+								</button>
 							</li>
 						{/each}
 					</ul>
@@ -263,27 +274,32 @@
 							type="button"
 							class="danger"
 							onclick={() => act(() => session.city.world.kill(selected!))}
-							>crash</button
 						>
+							crash
+						</button>
 					{:else}
 						<button
 							type="button"
 							onclick={() => act(() => session.city.world.restart(selected!))}
-							>restart</button
 						>
+							restart
+						</button>
 					{/if}
 					<button
 						type="button"
 						aria-pressed={view.status.slow}
 						onclick={() =>
 							act(() => session.city.world.slow(selected!, !view.status!.slow))}
-						>slow</button
 					>
+						slow
+					</button>
 					<button
 						type="button"
 						aria-pressed={view.cut}
-						onclick={() => act(() => toggleCut(selected!))}>cut off</button
+						onclick={() => act(() => toggleCut(selected!))}
 					>
+						cut off
+					</button>
 					{#if workerIds.has(selected) && view.node}
 						<button
 							type="button"
@@ -291,14 +307,17 @@
 							onclick={() =>
 								act(
 									() => void session.city.cordon(selected!, !view.node!.cordoned)
-								)}>{view.node.cordoned ? 'uncordon' : 'cordon'}</button
+								)}
 						>
+							{view.node.cordoned ? 'uncordon' : 'cordon'}
+						</button>
 						<button
 							type="button"
 							disabled={view.node.draining}
 							onclick={() => act(() => void session.city.drain(selected!))}
-							>drain</button
 						>
+							drain
+						</button>
 					{/if}
 				</div>
 			{:else}
@@ -307,8 +326,9 @@
 					type="button"
 					class="danger"
 					onclick={() => (selected = session.resolve('leader') ?? chips[0])}
-					>find the control leader</button
 				>
+					find the control leader
+				</button>
 			{/if}
 		</div>
 	</div>
@@ -337,27 +357,34 @@
 							<button
 								type="button"
 								aria-label="scale {app.name} down"
-								onclick={() => session.scale(app.name, app.replicas - 1)}>−</button
+								onclick={() => session.scale(app.name, app.replicas - 1)}
 							>
+								−
+							</button>
 							<button
 								type="button"
 								aria-label="scale {app.name} up"
-								onclick={() => session.scale(app.name, app.replicas + 1)}>+</button
+								onclick={() => session.scale(app.name, app.replicas + 1)}
 							>
-							<button type="button" onclick={() => session.release(app.name)}
-								>deploy next</button
-							>
+								+
+							</button>
+							<button type="button" onclick={() => session.release(app.name)}>
+								deploy next
+							</button>
 							<button
 								type="button"
 								class="danger"
 								onclick={() => session.release(app.name, true)}
-								>deploy broken</button
 							>
+								deploy broken
+							</button>
 							<button
 								type="button"
 								disabled={!app.previous}
-								onclick={() => session.rollback(app.name)}>roll back</button
+								onclick={() => session.rollback(app.name)}
 							>
+								roll back
+							</button>
 						</td>
 					</tr>
 				{/each}
@@ -407,11 +434,11 @@
 				<span>control leader <b class:bad={!view.leader}>{view.leader ?? 'none'}</b></span>
 				<span>term <b>{view.term ?? '-'}</b></span>
 				<span>answered <b>{view.served.toFixed(0)}/s</b></span>
-				<span
-					>success <b class:bad={view.success < 0.95}
-						>{(view.success * 100).toFixed(1)}%</b
-					></span
-				>
+				<span>
+					success <b class:bad={view.success < 0.95}>
+						{(view.success * 100).toFixed(1)}%
+					</b>
+				</span>
 				<span>restarts <b>{view.restarts}</b></span>
 			</div>
 			<div class="charts">
@@ -463,11 +490,11 @@
 		<summary>what is being simulated</summary>
 		<ul>
 			<li>
-				<b>Control plane</b>: three machines, one in each zone, agreeing on a log (<b
-					>Raft</b
-				>: randomized elections, current-term commitment, pre-vote and check-quorum). What
-				is wanted (each app's version and replicas) and where each instance is placed are
-				entries in that log, so a new leader carries on from what was committed.
+				<b>Control plane</b>: three machines, one in each zone, agreeing on a log (<b>
+					Raft
+				</b>: randomized elections, current-term commitment, pre-vote and check-quorum).
+				What is wanted (each app's version and replicas) and where each instance is placed
+				are entries in that log, so a new leader carries on from what was committed.
 			</li>
 			<li>
 				<b>The loops</b> are <b>level-triggered</b>: the leader compares what is wanted with

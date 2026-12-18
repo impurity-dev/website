@@ -18,11 +18,23 @@ named by its **path**: machine and state, pair after pair, joined by `:`
 (`app:world:stages:opening`). Two cities (owner, 2026-12-17): the **metropolis** is the nice one
 (train, street), the **necropolis** the turned one rebuilt in the safehouse (`era`, `app/world/era.ts`).
 
-**Words in the code** (owner, 2026-12-17): a _unit_ is a folder of `kit`, `sims` or `visit`, seen
+**Game words** (owner, 2026-12-17: names follow game development; plan 03): `Game` (`app/game.ts`)
+is the root that owns the stage machines and the buses; `WorldHost` hosts the 3D world each frame;
+`CharacterController` is the body's feet, `HeadLook` its look, `Warp` a trip between realms,
+`BuildIn` the arrival's spawn-in, `Hud` what is laid over the world; `Renderer`, `ShaderLibrary`,
+`VoxelFactory`; `RainEmitter`, `SprayEmitter` (particles); `Portal`, `Inventory` (what the visitor
+holds), `AudioEngine` and `AudioDirector` (the adaptive mood); `CameraRig`, `NavMesh` and `NavAgent`, `HeadActor`, `ArmActor`, `LegActor`, `StateMachine`, `GameLoop`, `System`
+(an `SystemList` entry), `Lifecycle` and `Scope` (`core/`). Two classes never share a name, and no
+new class ends in `Manager`, `Helper`, `Util` or `Handler` (`architecture.test.ts`; `DisposableManager`
+stays, the owner's word for teardown). The classes of `sims/system` keep the names of the system
+they simulate (`Router`, `Cache`, `Gateway`, …).
+
+**Words in the code** (owner, 2026-12-17): a _scope_ (`core/scope.ts`) holds the services of the
+app, a visit or the world, built once and dropped together. A _unit_ is a folder of `kit`, `sims` or `visit`, seen
 through its `index.ts`, `ui.ts` and `world.ts`; its sub-folders are _groups_, part of the unit. A
 _realm_ is a Babylon scene a chapter hands the engine (`engine/scene/realm.ts`); a _set_ is the 3D
 set of one place (`StreetSet`, `ArcadeSet`); `world.ts` and `app/world/` are the only "world" files.
-`create*` makes an object, `build*` returns data, `serve*` starts a unit for the director. A
+`create*` makes an object, `build*` returns data, `serve*` starts a unit for the game. A
 plural file holds the table, the singular the one thing; a file named like another unit's only
 shares the word if it is the engine's (`engine/effects/holograms.ts`, used by the others).
 
@@ -30,7 +42,7 @@ shares the word if it is the engine's (`engine/effects/holograms.ts`, used by th
 
 | Doc                                                    | Covers                                     |
 | ------------------------------------------------------ | ------------------------------------------ |
-| [app](features/app.md)                                 | Ways in, director, machines, messages      |
+| [app](features/app.md)                                 | Ways in, game, machines, messages          |
 | [admin](features/admin.md)                             | The admin map: jump anywhere               |
 | [architecture-review](features/architecture-review.md) | Quality review evidence, with line links   |
 | [shell](features/shell.md)                             | Terminal and virtual file system           |

@@ -3,6 +3,7 @@
  * for each column, drawn on the sea's 1-unit grid) and the manager that draws them with the
  * `monolith` shader. The structures themselves are the living lattice (`spires.ts`).
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
 	createBox,
@@ -18,9 +19,8 @@ import {
 	type ShaderUniformDecl
 } from '@babylonjs/lite';
 import { applySpots, spotUniforms, type Spot } from '#lib/engine/effects/spotlights';
-import { DisposableManager } from '#lib/engine/shared/disposable';
 import { translationToArray, type Vec3Tuple } from '#lib/engine/shared/math';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import { breathe } from '#lib/core/time';
 import {
 	applyDoorLight,
@@ -140,21 +140,21 @@ export const footprintUniforms = (): ShaderUniformDecl[] =>
 
 // ─── Rendering ────────────────────────────────────────────────────────────────
 
-export type CitadelManagerProps = {
+export type CitadelProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	voxels: { matrices: Float32Array; count: number };
 };
 
-export class CitadelManager {
-	private readonly disposable = new DisposableManager();
+export class Citadel extends Lifecycle {
 	private readonly mesh: Mesh;
 	private readonly material: ShaderMaterial;
 	private readonly total: number;
 	private time = 0;
 
 	/** Built from the voxels of `buildCitadelVoxels`, which the page waits for apart. */
-	constructor(props: CitadelManagerProps) {
+	constructor(props: CitadelProps) {
+		super();
 		const { scene, shaders, voxels } = props;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = 'citadel';
@@ -194,7 +194,7 @@ export class CitadelManager {
 		setThinInstances(this.mesh, matrices, count);
 
 		addToScene(scene, this.mesh);
-		this.disposable.addSubscriber(() => removeFromScene(scene, this.mesh));
+		this.ownSubscriber(() => removeFromScene(scene, this.mesh));
 	}
 
 	get count() {
@@ -236,6 +236,4 @@ export class CitadelManager {
 
 	/** Searchlights falling on it this frame. */
 	setSpots = (spots: readonly Spot[]) => applySpots(this.material, spots);
-
-	dispose = () => this.disposable.dispose();
 }

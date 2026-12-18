@@ -12,7 +12,7 @@ import {
 	type Message,
 	type Scripted
 } from '#lib/sims/system';
-import { Runner } from './runner';
+import { SimRunner } from './sim-runner';
 import { stillShown, type Flight } from './wires';
 
 /** Long enough to have everything running and flowing before anyone looks. */
@@ -45,7 +45,7 @@ export type LabSessionProps = {
 	seed?: number;
 };
 
-export class LabSession extends Runner {
+export class LabSession extends SimRunner {
 	city!: City;
 	scenario: ScenarioRun | undefined;
 	flights: Shown[] = [];

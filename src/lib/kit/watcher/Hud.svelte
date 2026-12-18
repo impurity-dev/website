@@ -10,7 +10,10 @@
 	import { decode } from './decode';
 	import { RULES } from './rules';
 	import { hudStatus, type HudState } from './status';
-	import { watcher } from './store';
+	import { WATCHER } from './store';
+	import { getScope } from '#lib/core/scope-context';
+
+	const watcher = getScope().get(WATCHER);
 
 	let {
 		alias,

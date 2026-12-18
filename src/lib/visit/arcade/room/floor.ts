@@ -7,7 +7,7 @@
  * QUORUM; a line it leaves to the shell (`whoami`) it still notes, and where. It tells its owner
  * what the room said (`report`) and what the attendant says and gives (`teach`).
  */
-import { Machine, type Part, type StateDef } from '#lib/core/machine';
+import { StateMachine, type Part, type StateDef } from '#lib/core/state-machine';
 import { RESUME } from '#lib/content/resume';
 import { Explorer, type Response } from '#lib/kit/explore';
 import { Puzzle } from '#lib/kit/puzzle';
@@ -107,7 +107,7 @@ class Notes implements Progress {
 
 export class ArcadeFloor implements Part {
 	readonly room: Explorer<Spot, Floor>;
-	readonly lessons: Machine<Lessoned, Check>;
+	readonly lessons: StateMachine<Lessoned, Check>;
 	/** QUORUM waiting for a vote, and how long it will. */
 	private vote: Vote | undefined;
 	/** Whether QUORUM's vote runs against a clock (not under reduced motion). */
@@ -158,7 +158,7 @@ export class ArcadeFloor implements Part {
 					this.say(this.puzzles[lesson.id].say());
 			});
 		const ids: Lessoned[] = [...LESSON_IDS, 'done'];
-		this.lessons = new Machine<Lessoned, Check>({
+		this.lessons = new StateMachine<Lessoned, Check>({
 			id: 'lessons',
 			initial: 'look',
 			states: Object.fromEntries(

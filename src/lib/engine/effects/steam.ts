@@ -3,6 +3,7 @@
  * Not voxels (they are for the world): each puff is a flat soft disc turned to the eyes, laid
  * over what is behind it. The shader moves every puff; this only says where and how.
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
 	createBox,
@@ -16,8 +17,7 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 
 export type SteamOptions = {
@@ -49,22 +49,22 @@ export const steamSeeds = (count: number, random: () => number = Math.random) =>
 	return { matrices, count };
 };
 
-export type SteamPlumeProps = {
+export type SteamEmitterProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	name: string;
 	options: SteamOptions;
 };
 
-export class SteamPlume {
-	private readonly disposable = new DisposableManager();
+export class SteamEmitter extends Lifecycle {
 	private readonly mesh: Mesh;
 	private readonly material: ShaderMaterial;
 	private readonly total: number;
 	private time = 0;
 	private readonly options: SteamOptions;
 
-	constructor(props: SteamPlumeProps) {
+	constructor(props: SteamEmitterProps) {
+		super();
 		const { scene, shaders, name, options } = props;
 		this.options = options;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
@@ -98,7 +98,7 @@ export class SteamPlume {
 		this.total = count;
 		setThinInstances(this.mesh, matrices, count);
 		addToScene(scene, this.mesh);
-		this.disposable.addSubscriber(() => removeFromScene(scene, this.mesh));
+		this.ownSubscriber(() => removeFromScene(scene, this.mesh));
 	}
 
 	update = (dt: number) => {
@@ -118,6 +118,4 @@ export class SteamPlume {
 	};
 
 	setActive = (active: boolean) => setThinInstanceCount(this.mesh, active ? this.total : 0);
-
-	dispose = () => this.disposable.dispose();
 }

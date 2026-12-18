@@ -5,7 +5,7 @@ import { anyPath, commandLine, fc, property } from '#lib/test/property';
 import { SERVICES } from '#lib/kit/watcher/services';
 import { createCommands, type NavigationState } from './commands';
 import { Confirm } from './confirm';
-import { TerminalManager, type Terminal } from './terminal';
+import { TerminalSession, type Terminal } from './session';
 import { DEFAULT_THEME } from './themes';
 
 /** The shell with a host that does nothing; `open` says whether the opening is over. */
@@ -46,7 +46,7 @@ const setup = (open: boolean, dir = '/home/guest') => {
 		denied: open ? undefined : inOwnerHome
 	};
 	const navigate = vi.fn();
-	const shell = new TerminalManager({
+	const shell = new TerminalSession({
 		terminal,
 		commands: createCommands(terminal, navigate, state, host),
 		confirm

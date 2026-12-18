@@ -16,7 +16,6 @@ import {
 } from '@babylonjs/lite';
 import { controlsFor, type Control } from '../stage/controls';
 import { onPlinth, type Exhibit } from '../stage/plinth';
-import { DisposableManager } from '../shared/disposable';
 
 const classOf = controlsFor('class');
 const showcase = controlsFor('showcase');
@@ -49,7 +48,6 @@ const grid = onPlinth(
 	'shader-grid',
 	'grid (unused)',
 	({ scene, shaders }, v) => {
-		const disposable = new DisposableManager();
 		const mesh: Mesh = createGround(scene.surface.engine, {
 			width: Number(v.size),
 			height: Number(v.size),
@@ -64,11 +62,10 @@ const grid = onPlinth(
 		});
 		mesh.material = material;
 		addToScene(scene, mesh);
-		disposable.addSubscriber(() => removeFromScene(scene, mesh));
 		let time = 0;
 		return {
 			update: (dt) => setShaderFloat(material, 'time', v.run ? (time += dt) : Number(v.time)),
-			dispose: disposable.dispose
+			dispose: () => removeFromScene(scene, mesh)
 		};
 	},
 	undefined,
@@ -105,7 +102,6 @@ const bolt = onPlinth(
 	'shader-bolt',
 	'bolt (unused)',
 	({ scene, shaders }, v) => {
-		const disposable = new DisposableManager();
 		const mesh: Mesh = createBox(scene.surface.engine, { size: 1 });
 		mesh.pickable = false;
 		const material: ShaderMaterial = createShaderMaterial({
@@ -139,7 +135,6 @@ const bolt = onPlinth(
 			1
 		);
 		addToScene(scene, mesh);
-		disposable.addSubscriber(() => removeFromScene(scene, mesh));
 		let time = 0;
 		return {
 			// it flashes and fades, over and over
@@ -151,7 +146,7 @@ const bolt = onPlinth(
 						? Math.max(0, 1 - ((time += dt) % Number(v.every)) / Number(v.every))
 						: Number(v.intensity)
 				),
-			dispose: disposable.dispose
+			dispose: () => removeFromScene(scene, mesh)
 		};
 	},
 	undefined,

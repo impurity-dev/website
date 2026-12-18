@@ -4,7 +4,7 @@
  * `no` does not, and anything else is not an answer, so the question is dropped and the line
  * is run as the command it is.
  */
-import type { Terminal } from './terminal';
+import type { Terminal } from './session';
 
 export type Answer = 'yes' | 'no' | 'other';
 

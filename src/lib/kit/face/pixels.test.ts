@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EMOTIONS, LOOKS } from './expression';
-import { Grid, H, mix, rgba, W } from './pixels';
+import { PixelGrid, H, mix, rgba, W } from './pixels';
 import { characterFrame, type Pose } from './sprites';
 
 const pose = (over: Partial<Pose> = {}): Pose => ({
@@ -10,12 +10,12 @@ const pose = (over: Partial<Pose> = {}): Pose => ({
 	clock: 0,
 	...over
 });
-const filled = (g: Grid, from: number, to: number) => {
+const filled = (g: PixelGrid, from: number, to: number) => {
 	let n = 0;
 	for (let y = from; y < to; y++) for (let x = 0; x < W; x++) if (g.get(x, y)) n++;
 	return n;
 };
-const same = (a: Grid, b: Grid) => a.px.every((v, i) => v === b.px[i]);
+const same = (a: PixelGrid, b: PixelGrid) => a.px.every((v, i) => v === b.px[i]);
 
 describe('the pixel grid', () => {
 	it('is square', () => expect(W).toBe(H));
@@ -27,7 +27,7 @@ describe('the pixel grid', () => {
 	});
 
 	it('draws an ellipse symmetrically, a rect, and an outline around them', () => {
-		const g = new Grid();
+		const g = new PixelGrid();
 		const c = rgba('#fff');
 		g.ellipse(20, 20, 6, 4, c);
 		for (let y = 0; y < H; y++)
@@ -38,7 +38,7 @@ describe('the pixel grid', () => {
 	});
 
 	it('fills a polygon and slides rows sideways', () => {
-		const g = new Grid();
+		const g = new PixelGrid();
 		g.poly(
 			[
 				[10, 10],

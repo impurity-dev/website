@@ -23,15 +23,15 @@ flowchart LR
 - Pages outside the game enter through `app/enter.ts`, which loads the game's code on request.
 - `+page.svelte` draws `$experience.app`; in the world, the stage's entry in `STAGES`.
 
-## The director
+## The game
 
-`app/director.ts` is the machine of machines. Each stage's machine is its child, so
-`experience.app.path()` reads like `app:world → stages:opening → story:arcade → arcade:claw`.
+`app/game.ts` is the machine of machines. Each stage's machine is its child, so
+`game.app.path()` reads like `app:world → stages:opening → story:arcade → arcade:claw`.
 
-- **Only the director starts or stops a stage** (`stage.*` commands). A stage may end itself and
-  the director follows.
+- **Only the game starts or stops a stage** (`stage.*` commands). A stage may end itself and
+  the game follows.
 - What a stage shows is data (`app/stages.ts`), never recomputed from flags in a component.
-- **One clock** (`app/clock.ts` → `experience.tick`) stops during an identity scan. Components do
+- **One clock** (`app/clock.ts` → `game.tick`) stops during an identity scan. Components do
   not tick game objects; meters read the `frames` store. What runs each frame: [The frame](#the-frame).
 - `createExperience` takes its parts, so tests build a fresh one.
 
@@ -39,22 +39,29 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  raf["clock.ts rAF"] --> exp["Experience.tick(wall)"] --> gl1["GameLoop<br/>clamp, fixed steps"]
+  raf["clock.ts rAF"] --> exp["Game.tick(wall)"] --> gl1["GameLoop<br/>clamp, fixed steps"]
   gl1 --> fx["fixed: 'visit'<br/>the stage machine's tick:<br/>story, watcher, ambush"]
-  bj["Babylon onBeforeRender"] --> mgr["manager.ts"] --> ent["EntryController.onUpdate(wall)"] --> gl2["GameLoop<br/>clamp"]
+  bj["Babylon onBeforeRender"] --> mgr["runner.ts"] --> ent["WorldHost.onUpdate(wall)"] --> gl2["GameLoop<br/>clamp"]
   gl2 --> sys["frame: SYSTEMS, in order<br/>camera, pace, ... world, arms, overlay"]
-  sys --> cr["'world': CityRealm.update<br/>UpdateList of 39 systems"]
+  sys --> cr["'world': CityRealm.update<br/>SystemList of 39 systems"]
   stg["Stage (lone preview)"] --> gl3["GameLoop: rig, camera, part, pose"]
 ```
 
-- **One contract** (`core/tickable.ts`): `Tickable { update(dt) }`; an `UpdateList` runs named
+- **One contract** (`core/tickable.ts`): `Tickable { update(dt) }`; an `SystemList` runs named
   systems by priority (equal ones in the order added), each timed by `perf.time`, a thrower
   logged and the rest still run; `enable(name, false)` switches one off to profile it.
 - **`GameLoop`** (`core/game-loop.ts`): wall time clamped to `MAX_STEP` (0.1 s) for every loop; its
   `fixed` list steps in whole `FIXED_STEP` (1/60 s) from what has built up, its `frame` list once
-  with the clamped step; fixed first. Three loops share the class, each fed by its own source:
-  the page's clock (`Experience`, fixed `'visit'` system), Babylon's render loop
-  (`EntryController`, frame only), and a lone `Stage` preview.
+  with the clamped step; fixed first. Three loops share the class, each fed by its own source and
+  **injected, never made where used**: `VISIT_CLOCK` (visit scope, `Game`, fixed `'visit'`
+  system; a new visit scope has a fresh remainder), `RENDER_LOOP` (world scope, made by
+  `Viewport.svelte`, `WorldHost`, frame only; the controller times it with its `FramePerf`,
+  `loop.timeWith`, and the city's own list too), and a lone `Stage` preview (its host,
+  `StageCanvas`, makes one).
+- **Scopes** (`core/scope.ts`, built in `app/services.ts`): app (settings, sound) → visit (story,
+  watcher, avatar, live, …) → world (render loop). `get` is lazy, one instance per scope; `dispose`
+  goes children first, newest first. Screens read the visit scope with `getScope()`
+  (`core/scope-context.ts`); stories call `provideStoryScope()` (`lib/test/story-scope.ts`).
 - **The simulations are fixed-step**: the whole stage machine gets its `tick` event at 1/60 s, so
   story, Watcher and ambushes do not depend on the frame rate. Draw-side easing stays on the
   frame's step. A stall costs at most `MAX_STEP`: the rest is lost, as before.
@@ -76,10 +83,10 @@ flowchart LR
   A realm declares its own with `implements RealmCore, Beatable, ...`; the controller asks with a
   guard (`isBeatable(realm)`) before it broadcasts.
 - **`REALMS`** (`app/world/realms.ts`) lists every realm but the city: `{ id, create }`, built in
-  order by `EntryController.onEnter`, each told its fights as `place.fought` of its own id. A
+  order by `WorldHost.onEnter`, each told its fights as `place.fought` of its own id. A
   new place is one row and its own file; a test checks every section and the hideout has one.
 
-## Machines (`core/machine.ts`)
+## Machines (`core/state-machine.ts`)
 
 - Each state lists where it may go; anything else throws. Rules live in its handlers.
 - A state may have a child. Parents offer events to the child first; a child mid-move refuses

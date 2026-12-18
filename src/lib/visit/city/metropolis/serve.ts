@@ -3,14 +3,14 @@ import type { Live } from '#lib/sims/system';
 import { BUILDINGS, compass, findWard, ward, wayTo, wardOf, type WardId } from '#lib/sims/topology';
 import type { CityCommands, CityEvents, CityReplies } from './messages';
 import { exposure } from './exposure';
-import { avatar as theAvatar, type Avatar } from './avatar';
+import type { Avatar } from './avatar';
 import { findLandmark, landmark, onFoot } from './nav';
 
 export const serveCity = (
 	bus: Handles<CityCommands, CityReplies>,
 	events: Announces<CityEvents>,
 	engine: Live,
-	body: Avatar = theAvatar,
+	body: Avatar,
 	/** What the journey says about where the visitor may go (the hub's chapters pass it in). */
 	journey?: {
 		gate: (from: string | undefined, to: string) => string | undefined;

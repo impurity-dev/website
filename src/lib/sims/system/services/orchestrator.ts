@@ -19,7 +19,7 @@
  * Simplification: a job's work is a delay with nothing in it. What is real is the placing, the
  * fencing and the loss of its machine, not the work.
  */
-import { MACHINES, type MachineId, type ServiceId } from '#lib/sims/topology';
+import { MACHINES, type StateMachineId, type ServiceId } from '#lib/sims/topology';
 import type { Safety } from '#lib/sims/system/safety';
 import {
 	Fleet,
@@ -48,14 +48,14 @@ export const WORKERS: readonly ServiceId[] = ['consumers', 'batch'];
 export const CORDONABLE: readonly ServiceId[] = ['ingress', 'registry', 'gateway', 'platform'];
 
 export type NodeState = { ready: boolean; cordoned: boolean; draining: boolean };
-export type JobState = { name: string; node?: MachineId; epoch: number; done: boolean };
+export type JobState = { name: string; node?: StateMachineId; epoch: number; done: boolean };
 
 export type OrchEntry =
-	| { t: 'node'; id: MachineId; ready: boolean }
-	| { t: 'cordon'; id: MachineId; on: boolean; drain?: boolean }
+	| { t: 'node'; id: StateMachineId; ready: boolean }
+	| { t: 'cordon'; id: StateMachineId; on: boolean; drain?: boolean }
 	| { t: 'job-new'; name: string }
-	| { t: 'job-assign'; name: string; node: MachineId; epoch: number }
-	| { t: 'job-done'; name: string; node: MachineId; epoch: number }
+	| { t: 'job-assign'; name: string; node: StateMachineId; epoch: number }
+	| { t: 'job-done'; name: string; node: StateMachineId; epoch: number }
 	| FleetEntry;
 
 export type Proposal = { id: string; data: OrchEntry };
@@ -67,13 +67,13 @@ export type OrchestratorProps = {
 };
 
 export class Orchestrator {
-	readonly nodes = new Map<MachineId, NodeState>();
+	readonly nodes = new Map<StateMachineId, NodeState>();
 	readonly jobs = new Map<string, JobState>();
 	/** Completions refused because they named an epoch that had passed. */
 	fenced = 0;
 	completed = 0;
 	/** The leader's own hearing: nothing replicated. */
-	private readonly beats = new Map<MachineId, number>();
+	private readonly beats = new Map<StateMachineId, number>();
 	private readonly asked = new Map<string, number>();
 	/** The apps and where their instances run. */
 	readonly fleet: Fleet;
@@ -106,17 +106,17 @@ export class Orchestrator {
 		this.fleet.forgetHearing();
 	};
 
-	heard = (node: MachineId, now: number, instances: readonly InstanceReport[] = []) => {
+	heard = (node: StateMachineId, now: number, instances: readonly InstanceReport[] = []) => {
 		this.beats.set(node, now);
 		this.fleet.heard(node, instances);
 	};
 
 	/** How long a machine has been silent to this leader. */
-	silence = (node: MachineId, now: number, since: number) =>
+	silence = (node: StateMachineId, now: number, since: number) =>
 		now - (this.beats.get(node) ?? since);
 
 	/** What a machine should be doing, as committed. */
-	ordersFor = (node: MachineId) => ({
+	ordersFor = (node: StateMachineId) => ({
 		cordoned: this.nodes.get(node)?.cordoned ?? false,
 		jobs: [...this.jobs.values()]
 			.filter((j) => !j.done && j.node === node)
@@ -125,13 +125,13 @@ export class Orchestrator {
 	});
 
 	/** Whether a completion is from the holder of the job as it now stands. */
-	current = (name: string, node: MachineId, epoch: number) => {
+	current = (name: string, node: StateMachineId, epoch: number) => {
 		const job = this.jobs.get(name);
 		return !!job && !job.done && job.node === node && job.epoch === epoch;
 	};
 
 	/** The machines that run apps, as the loops see them. */
-	private workers = (): Map<MachineId, Worker> =>
+	private workers = (): Map<StateMachineId, Worker> =>
 		new Map([...this.nodes].filter(([id]) => WORKERS.includes(serviceOf.get(id)!)));
 
 	apply = (data: OrchEntry) => {
@@ -232,8 +232,11 @@ export class Orchestrator {
 	};
 
 	/** The worker with the least to do, among those that may take work. */
-	private pick = (job: JobState, silent: ReadonlySet<MachineId>): MachineId | undefined => {
-		const load = (id: MachineId) =>
+	private pick = (
+		job: JobState,
+		silent: ReadonlySet<StateMachineId>
+	): StateMachineId | undefined => {
+		const load = (id: StateMachineId) =>
 			[...this.jobs.values()].filter((j) => !j.done && j.node === id).length;
 		const ok = [...this.nodes]
 			.filter(
@@ -252,7 +255,7 @@ export class Orchestrator {
 	};
 
 	/** Whether an operator may take this machine out of service, and if not, why not. */
-	mayCordon = (id: MachineId): string | undefined => {
+	mayCordon = (id: StateMachineId): string | undefined => {
 		const service = serviceOf.get(id);
 		if (!service) return `no machine called '${id}'`;
 		const worker = WORKERS.includes(service);

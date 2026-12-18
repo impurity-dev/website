@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { UpdateList } from './tickable';
+import { SystemList } from './tickable';
 
 describe('UpdateList', () => {
 	it('runs systems by priority, equal ones in the order added', () => {
 		const ran: string[] = [];
-		const list = new UpdateList();
+		const list = new SystemList();
 		list.add('c', () => ran.push('c'), 2);
 		list.add('a', () => ran.push('a'), 0);
 		list.add('b1', () => ran.push('b1'), 1);
@@ -16,7 +16,7 @@ describe('UpdateList', () => {
 
 	it('hands every system the step, and takes a Tickable', () => {
 		const seen: number[] = [];
-		const list = new UpdateList();
+		const list = new SystemList();
 		list.add('fn', (dt) => seen.push(dt));
 		list.add('obj', { update: (dt) => seen.push(dt * 2) });
 		list.update(0.5);
@@ -25,7 +25,7 @@ describe('UpdateList', () => {
 
 	it('takes a system out with its disposer', () => {
 		const run = vi.fn();
-		const list = new UpdateList();
+		const list = new SystemList();
 		const remove = list.add('x', run);
 		remove();
 		list.update(1);
@@ -36,7 +36,7 @@ describe('UpdateList', () => {
 	it('switches a system off and on, and skips one whose when says no', () => {
 		const ran: string[] = [];
 		let open = false;
-		const list = new UpdateList();
+		const list = new SystemList();
 		list.add('a', () => ran.push('a'));
 		list.add(
 			'gated',
@@ -56,7 +56,7 @@ describe('UpdateList', () => {
 
 	it('does not let one failing system stop the rest', () => {
 		const ran: string[] = [];
-		const list = new UpdateList();
+		const list = new SystemList();
 		list.add('boom', () => {
 			throw new Error('x');
 		});
@@ -66,14 +66,14 @@ describe('UpdateList', () => {
 	});
 
 	it('refuses two systems of one name', () => {
-		const list = new UpdateList();
+		const list = new SystemList();
 		list.add('a', () => {});
 		expect(() => list.add('a', () => {})).toThrow();
 	});
 
 	it('times each system under its name', () => {
 		const timed: string[] = [];
-		const list = new UpdateList({
+		const list = new SystemList({
 			time: (name, work) => {
 				timed.push(name);
 				return work();
@@ -87,7 +87,7 @@ describe('UpdateList', () => {
 
 	it('survives a system that adds another mid-frame', () => {
 		const ran: string[] = [];
-		const list = new UpdateList();
+		const list = new SystemList();
 		list.add('first', () => {
 			list.add('late', () => ran.push('late'), 5);
 		});

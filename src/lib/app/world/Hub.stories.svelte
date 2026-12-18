@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { storyCity } from '#lib/test/story-scope';
 	import { Settings } from '#lib/core/settings';
 	import { defineMeta } from '@storybook/sveltekit';
 	import StageView from '#lib/engine/stage/StageView.svelte';
@@ -11,10 +12,16 @@
 	const hub: StageBuild = async ({ scene, shaders }) => {
 		const street = await StreetSet.create({ scene, shaders, settings });
 		const arcade = new ArcadeSet({ scene, shaders, settings, frame: arcadeFrame });
-		return CityRealm.create({ scene, shaders, settings, districts: [street, arcade] });
+		return CityRealm.create({
+			scene,
+			shaders,
+			settings,
+			...storyCity,
+			districts: [street, arcade]
+		});
 	};
 
-	const settings = new Settings();
+	const settings = new Settings({ matches: () => false });
 	const { Story } = defineMeta({
 		title: 'stage/Hub',
 		component: StageView,

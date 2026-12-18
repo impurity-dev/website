@@ -11,10 +11,10 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import { Lifecycle } from '#lib/core/lifecycle';
 import { composeToArray } from '#lib/engine/shared/math';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
-import type { VoxelManager } from '#lib/engine/voxels/manager';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
+import type { VoxelFactory } from '#lib/engine/voxels/factory';
 import { footprintUniforms } from '#lib/visit/city/metropolis/skyline/citadel';
 import {
 	applyDoorLight,
@@ -24,12 +24,12 @@ import {
 import { applyStorm, STORM_UNIFORMS, type StormState } from './storm';
 import { applyTurn, turnUniforms, type Turn } from '#lib/engine/effects/turn';
 
-export type OceanManagerProps = {
+export type OceanProps = {
 	scene: SceneContext;
 	size: number;
 	spacing: number;
-	voxelManager: VoxelManager;
-	shaders: ShaderManager;
+	voxelManager: VoxelFactory;
+	shaders: ShaderLibrary;
 };
 
 /** A patch of the sea not drawn: its middle, which way it runs, and half its size along and across. */
@@ -133,16 +133,15 @@ export const buildOcean = (size: number, spacing: number) => {
 	return { matrices, count };
 };
 
-export class OceanManager {
-	private readonly disposable: DisposableManager;
+export class Ocean extends Lifecycle {
 	private readonly voxel: Mesh;
 	private readonly shader: ShaderMaterial;
 	private readonly total: number;
 	private time: number = 0;
 
-	constructor(props: OceanManagerProps) {
+	constructor(props: OceanProps) {
+		super();
 		const { scene, size, spacing, voxelManager, shaders } = props;
-		this.disposable = new DisposableManager();
 		this.voxel = voxelManager.getVoxel('ocean');
 		this.shader = createShaderMaterial({
 			name: 'ocean',
@@ -175,7 +174,7 @@ export class OceanManager {
 		setThinInstances(this.voxel, matrices, count);
 
 		addToScene(scene, this.voxel);
-		this.disposable.addSubscriber(() => removeFromScene(scene, this.voxel));
+		this.ownSubscriber(() => removeFromScene(scene, this.voxel));
 	}
 
 	/** What the doors and the eye are casting onto the water. */
@@ -211,6 +210,4 @@ export class OceanManager {
 
 	/** Searchlights falling on it this frame. */
 	setSpots = (spots: readonly Spot[]) => applySpots(this.shader, spots);
-
-	dispose = () => this.disposable.dispose();
 }

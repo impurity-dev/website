@@ -3,11 +3,11 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
 import { createFakeScene, setShaderFloat, setThinInstanceCount } from '#lib/test/lite-mock';
-import { SteamPlume, steamSeeds } from './steam';
+import { SteamEmitter, steamSeeds } from './steam';
 import { seededRandom } from '#lib/test/random';
-import type { ShaderManager } from '../shaders/manager';
+import type { ShaderLibrary } from '../shaders/library';
 
-const shaders = { get: () => ({ vertex: '', fragment: '' }) } as unknown as ShaderManager;
+const shaders = { get: () => ({ vertex: '', fragment: '' }) } as unknown as ShaderLibrary;
 const options = {
 	at: [1, 2, 3] as [number, number, number],
 	drift: [0.5, 0] as [number, number],
@@ -27,7 +27,7 @@ describe('steam', () => {
 	});
 
 	it('is laid over what is behind it, never hiding it, and drawn after the solid world', () => {
-		const plume = new SteamPlume({
+		const plume = new SteamEmitter({
 			scene: createFakeScene() as never,
 			shaders,
 			name: 'steam',

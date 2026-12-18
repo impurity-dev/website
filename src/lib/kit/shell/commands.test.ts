@@ -3,7 +3,7 @@ import { HUB_ID, LOCATIONS, locationPath } from '#lib/content/locations';
 import { RESUME } from '#lib/content/resume';
 import { arrivalLines, createCommands, type NavigationState } from './commands';
 import { Confirm } from './confirm';
-import { TerminalManager, type Terminal } from './terminal';
+import { TerminalSession, type Terminal } from './session';
 import { DEFAULT_THEME, THEMES } from './themes';
 import { SERVICES } from '#lib/kit/watcher/services';
 
@@ -56,7 +56,7 @@ const setup = (cwd = HUB_ID) => {
 	const confirm = new Confirm();
 	const audio = { muted: false, volume: 0.7 };
 	let ghost = false;
-	const shell = new TerminalManager({
+	const shell = new TerminalSession({
 		terminal,
 		commands: createCommands(terminal, navigate, state, host),
 		confirm

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as lite from '@babylonjs/lite';
-import { ShaderManager } from '#lib/engine/shaders/manager';
+import { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { HostEye } from '#lib/engine/scene/realm';
 import { createFakeScene } from '#lib/test/lite-mock';
 import { WatcherEye } from './eye';
@@ -34,7 +34,7 @@ describe('the Watcher’s eye', () => {
 	const make = () =>
 		new WatcherEye({
 			scene: createFakeScene() as never,
-			shaders: new ShaderManager() as never
+			shaders: new ShaderLibrary() as never
 		});
 
 	it('can be put away altogether, and forms again little by little when let be seen', () => {

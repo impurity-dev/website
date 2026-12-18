@@ -1,19 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as lite from '@babylonjs/lite';
-import { ShaderManager } from '#lib/engine/shaders/manager';
+import { ShaderLibrary } from '#lib/engine/shaders/library';
 import { createFakeScene } from '#lib/test/lite-mock';
 import { undeclaredUniforms } from '#lib/test/shader-uniforms';
 import { Kind } from './lattice';
 import { LatticeSkin } from './lattice-skin';
-import { VoxelManager } from './manager';
+import { VoxelFactory } from './factory';
 
 vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
 const skin = (states?: number) =>
 	new LatticeSkin({
 		scene: createFakeScene() as never,
-		shaders: new ShaderManager() as never,
-		voxelManager: new VoxelManager({ engine: {} as never }) as never,
+		shaders: new ShaderLibrary() as never,
+		voxelManager: new VoxelFactory({ engine: {} as never }) as never,
 		cells: [{ at: [0, 0, 0], along: 0, seed: 0.1, kind: Kind.Pod }],
 		accent: [1, 0, 0],
 		shader: states ? 'pods' : 'lattice',
@@ -44,11 +44,11 @@ describe('a lattice skin that keeps state for each of its things', () => {
 describe('the shader of a place', () => {
 	it('is given every uniform it reads, searchlights too, and its table', () => {
 		vi.mocked(lite.createShaderMaterial).mockClear();
-		const shaders = new ShaderManager();
+		const shaders = new ShaderLibrary();
 		new LatticeSkin({
 			scene: createFakeScene() as never,
 			shaders: shaders as never,
-			voxelManager: new VoxelManager({ engine: {} as never }) as never,
+			voxelManager: new VoxelFactory({ engine: {} as never }) as never,
 			cells: [],
 			accent: [1, 0, 0],
 			shader: 'place',
@@ -63,11 +63,11 @@ describe('the shader of a place', () => {
 describe('the shader of the voxel city', () => {
 	it('is given every uniform it reads', () => {
 		vi.mocked(lite.createShaderMaterial).mockClear();
-		const shaders = new ShaderManager();
+		const shaders = new ShaderLibrary();
 		new LatticeSkin({
 			scene: createFakeScene() as never,
 			shaders: shaders as never,
-			voxelManager: new VoxelManager({ engine: {} as never }) as never,
+			voxelManager: new VoxelFactory({ engine: {} as never }) as never,
 			cells: [],
 			accent: [1, 0, 0],
 			shader: 'town'

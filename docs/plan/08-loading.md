@@ -24,7 +24,7 @@ other interfaces like it.
 | The game's code (`import('#lib/app/world/Viewport.svelte')`, `./index`) | `routes/+page.svelte:193`, `app/enter.ts:6`                                                 | the page; `/resume` must never load it |
 | The engine (`createEngine`)                                             | `app/world/Viewport.svelte:198`, `engine/stage/stage.ts:83`                                 | the viewport                           |
 | Street cubes, scenery, citadel voxels (memoised promises)               | `visit/street/cubes.ts:23`, `visit/city/metropolis/scenery.ts:24`, `skyline/citadel.ts:129` | `StreetSet.create`, `CityRealm.create` |
-| The world is up (`world.ready`, `worldReady`)                           | `routes/+page.svelte:201`, `app/world/manager.ts:123`                                       | the identity scan's `hold`             |
+| The world is up (`world.ready`, `worldReady`)                           | `routes/+page.svelte:201`, `app/world/runner.ts:123`                                        | the identity scan's `hold`             |
 
 ## Spec
 
@@ -44,7 +44,7 @@ stateDiagram-v2
 - **`Loader`** (a `Loadable` of a group): `critical` (fonts, GPU adapter: the chooser's needs, capped
   by patience as now) and `warm` (game code, engine, cubes, scenery, citadel: started once the
   chooser shows, never blocking it). It sends `loaded`/`failed` events to the app machine.
-- **App machine** (`app/director.ts`, `docs/machines/app.md`): a new first state `loading`, left on
+- **App machine** (`app/game.ts`, `docs/machines/app.md`): a new first state `loading`, left on
   the `critical` Loadable; `boot` and `scan` wait on `warm` only through the Breach and scan screens
   they already have (`hold`). Components that still need their own wait (a story, `Hub`) take a
   `Loadable` in their `XProps` and read its `state`, never `document.fonts` or a bare promise.
@@ -57,7 +57,7 @@ stateDiagram-v2
 Found by scanning method names across classes (counts of classes with the member, not yet shared
 interfaces): `dispose` 52 (already `DisposableManager`), `update(dt)`/`tick` 70 (a `Ticking`
 interface for `engine/` and `kit/` parts), `reset` 22 (`Resettable`), `start`/`stop` 27 (`Part`
-exists in `core/machine.ts` for machines), `snapshot` 10 (`Snapshots<T>`), `machines()` 2 (`Mount`
+exists in `core/state-machine.ts` for machines), `snapshot` 10 (`Snapshots<T>`), `machines()` 2 (`Mount`
 sources), `locate` 4 (already `Realm`), `save`/`load` (`Persisted`, with the storage service of plan
 07). The task: confirm each by reading the classes, add an interface only where two or more callers
 use it as a type (a list, a registry, a director), and record the rest as "not worth one".

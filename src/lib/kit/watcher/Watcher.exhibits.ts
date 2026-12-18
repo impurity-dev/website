@@ -4,7 +4,7 @@ import type { Pose } from '#lib/engine/cameras/director';
 import type { View } from '#lib/engine/scene/framing';
 import { controlsFor, type Control, type Values } from '#lib/engine/stage/controls';
 import { onPlinth, type Exhibit } from '#lib/engine/stage/plinth';
-import { Fleet } from './fleet';
+import { DroneFleet } from './drone-fleet';
 import { WatcherEye } from './eye';
 import { DroneFlock } from './flock';
 import type { Encounter, WatcherPhase, WatcherSnapshot } from './watcher';
@@ -211,7 +211,7 @@ const drones = (
 		title,
 		({ scene, shaders }, v) => {
 			// its own fleet: the shared one belongs to the game's prompt
-			const fleet = new Fleet();
+			const fleet = new DroneFleet();
 			const flock = new DroneFlock({ scene, shaders, fleet });
 			let time = 0;
 			return {

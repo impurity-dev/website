@@ -3,6 +3,7 @@
  * street (the frame says where), so you walk in and out of it with no change of world. It
  * never turns: the anger lives outside. The feet are walked by whoever hosts the world.
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
 import { PaneGlass } from '#lib/engine/effects/glass';
@@ -10,11 +11,11 @@ import { NeonSigns } from '#lib/engine/effects/neon';
 import type { Spot as Lamp } from '#lib/engine/effects/spotlights';
 import { Turn } from '#lib/engine/effects/turn';
 import type { Sight } from '#lib/engine/scene/realm';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { FigureSwarm } from '#lib/engine/voxels/jointed-figures';
 import { LatticeSkin } from '#lib/engine/voxels/lattice-skin';
-import { VoxelManager } from '#lib/engine/voxels/manager';
+import { VoxelFactory } from '#lib/engine/voxels/factory';
 import { packBlocks, type Frame } from '#lib/engine/voxels/town';
 import { posedFigure, posedStances } from '#lib/engine/voxels/person';
 import { arcadeBlocks, PEOPLE } from '#lib/visit/arcade/room/interior';
@@ -33,13 +34,12 @@ import { lampsAt } from './lights';
 import { movers } from './motion';
 import { WASH } from './theme';
 import { Track } from '#lib/visit/arcade/cabinets/track';
-import { Confetti } from './confetti';
+import { ConfettiEmitter } from './confetti';
 import { Scoreboard } from '#lib/visit/arcade/cabinets/scoreboard';
 import { WIDTH, middleAt } from '#lib/visit/arcade/cabinets/course';
 import { NEON_SIGNS, signStates } from './signs';
 import { PANES, paneMatrices } from './panes';
 import { CabinetScreens } from './screens';
-import { DisposableManager } from '#lib/engine/shared/disposable';
 import type { Settings } from '#lib/core/settings';
 
 /** The room's own light while calm, which is always: its neon's base colour. */
@@ -106,7 +106,7 @@ export const roomRoof = (frame: Frame) => {
 /** What the arcade is made from. */
 export type ArcadeSetProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	frame: Frame;
 	/** What the visitor asked of the page. */
 	settings: Settings;
@@ -114,11 +114,10 @@ export type ArcadeSetProps = {
 	onLap?: (lap: { kart: number }) => void;
 };
 
-export class ArcadeSet {
+export class ArcadeSet extends Lifecycle {
 	/** The ward it lies beside: drawn only while that ward is near. */
 	readonly ward = 'harbour';
 	readonly airAt: Vec3Tuple;
-	private readonly disposable = new DisposableManager();
 	private readonly frame: Frame;
 	private readonly skin: LatticeSkin;
 	private readonly people: FigureSwarm;
@@ -127,7 +126,7 @@ export class ArcadeSet {
 	private readonly still: boolean;
 	private readonly screens: CabinetScreens;
 	private readonly karts: Karts;
-	private readonly confetti: Confetti;
+	private readonly confetti: ConfettiEmitter;
 	private readonly board: Scoreboard;
 	private readonly drivers: FigureSwarm;
 	private readonly glass: PaneGlass;
@@ -141,6 +140,7 @@ export class ArcadeSet {
 	private shown = false;
 
 	constructor(private readonly props: ArcadeSetProps) {
+		super();
 		const { scene, shaders, frame, onLap } = props;
 		this.frame = frame;
 		this.still = props.settings.reducedMotion;
@@ -148,7 +148,7 @@ export class ArcadeSet {
 		this.skin = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells: packBlocks(arcadeBlocks(), frame),
 			accent: NEON,
 			calm: NEON,
@@ -160,7 +160,7 @@ export class ArcadeSet {
 		this.moving = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells: packBlocks(movers(0), frame),
 			accent: NEON,
 			calm: NEON,
@@ -186,7 +186,11 @@ export class ArcadeSet {
 		this.moving.setTurn(calm);
 		this.people.skin.setTurn(calm);
 		this.screens = new CabinetScreens({ scene, shaders, frame });
-		this.confetti = new Confetti({ scene, shaders, floor: frame.at([0, -HALL.pit, 0])[1] });
+		this.confetti = new ConfettiEmitter({
+			scene,
+			shaders,
+			floor: frame.at([0, -HALL.pit, 0])[1]
+		});
 		this.board = new Scoreboard({ scene, shaders, frame });
 		this.karts = new Karts({
 			scene,
@@ -197,8 +201,8 @@ export class ArcadeSet {
 				onLap?.(lap);
 			}
 		});
-		this.disposable.add(this.confetti);
-		this.disposable.add(this.board);
+		this.own(this.confetti);
+		this.own(this.board);
 		this.glass = new PaneGlass({ scene, shaders, name: 'arcade-glass', count: PANES.length });
 		this.glass.setCalm(true);
 		this.drivers = new FigureSwarm({
@@ -222,14 +226,14 @@ export class ArcadeSet {
 		});
 		this.neon.setIndoors(clearOf(0));
 		this.neon.show(signStates(frame));
-		this.disposable.add(this.neon);
-		this.disposable.add(this.drivers);
-		this.disposable.add(this.karts);
-		this.disposable.add(this.glass);
-		this.disposable.add(this.skin);
-		this.disposable.add(this.moving);
-		this.disposable.add(this.people);
-		this.disposable.add(this.screens);
+		this.own(this.neon);
+		this.own(this.drivers);
+		this.own(this.karts);
+		this.own(this.glass);
+		this.own(this.skin);
+		this.own(this.moving);
+		this.own(this.people);
+		this.own(this.screens);
 	}
 
 	/** None of its skins turn with the city. */
@@ -363,6 +367,4 @@ export class ArcadeSet {
 		this.people.update(dt, posedStances(PEOPLE, this.frame, this.still ? 0 : this.time));
 		this.screens.update(dt);
 	};
-
-	dispose = () => this.disposable.dispose();
 }

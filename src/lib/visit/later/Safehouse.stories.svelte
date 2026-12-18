@@ -4,7 +4,7 @@
 	import StageView from '#lib/engine/stage/StageView.svelte';
 	import { createSafehouseRealm } from './world';
 
-	const settings = new Settings();
+	const settings = new Settings({ matches: () => false });
 	const { Story } = defineMeta({
 		title: 'stage/Safehouse',
 		component: StageView,

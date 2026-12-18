@@ -9,7 +9,7 @@
  * kart's pace comes from its number, so a run repeats exactly. Time arrives as `tick`. The world
  * and the sound read `snapshot()`; they never change it.
  */
-import { Machine } from '#lib/core/machine';
+import { StateMachine } from '#lib/core/state-machine';
 
 export const NODES = 5;
 /** Karts that must be across the line, on the leader's side, for a lap to commit. */
@@ -54,11 +54,11 @@ export class Track {
 	private leader: number | undefined = 0;
 	private committed = 0;
 	private clock = 0;
-	readonly machine: Machine<TrackState, TrackEvent>;
+	readonly machine: StateMachine<TrackState, TrackEvent>;
 
 	constructor() {
 		this.reset();
-		this.machine = new Machine<TrackState, TrackEvent>({
+		this.machine = new StateMachine<TrackState, TrackEvent>({
 			id: 'track',
 			initial: 'steady',
 			states: {

@@ -2,7 +2,8 @@
 	import { Settings } from '#lib/core/settings';
 	import { defineMeta } from '@storybook/sveltekit';
 	import StageView from '#lib/engine/stage/StageView.svelte';
-	import { live, PARTITIONS } from '#lib/sims/system';
+	import { LIVE, PARTITIONS } from '#lib/sims/system';
+	import { storyCity, storyScope } from '#lib/test/story-scope';
 	import { CityRealm, isCauseway } from './metropolis';
 	import { BUILDINGS, STREETS } from './plan';
 	import { podCentre, ringCells } from './pods';
@@ -10,6 +11,7 @@
 	import { BargeFleet, bargeWays } from './traffic';
 
 	/** Run the live city on, as if it had been playing, so there is something to see. */
+	const live = storyScope.get(LIVE);
 	const play = (seconds: number) => {
 		for (let i = 0; i < seconds * 10; i++) live.step(0.1);
 	};
@@ -18,12 +20,13 @@
 		target: at as [number, number, number]
 	});
 
-	const settings = new Settings();
+	const settings = new Settings({ matches: () => false });
 	const { Story } = defineMeta({
 		title: 'stage/City signs',
 		component: StageView,
 		args: {
-			build: ({ scene, shaders }) => CityRealm.create({ scene, shaders, settings }),
+			build: ({ scene, shaders }) =>
+				CityRealm.create({ scene, shaders, settings, ...storyCity }),
 			gameRig: false,
 			whole: true,
 			href: '/hack?state=app:world:stages:explore'
@@ -48,7 +51,7 @@
 	args={{
 		build: ({ scene, shaders }) => {
 			play(15);
-			return CityRealm.create({ scene, shaders, settings });
+			return CityRealm.create({ scene, shaders, settings, ...storyCity });
 		},
 		pose: near(rings, [-45, 18, -45])
 	}}
@@ -64,7 +67,7 @@
 			play(4);
 			live.repair();
 			play(3);
-			return CityRealm.create({ scene, shaders, settings });
+			return CityRealm.create({ scene, shaders, settings, ...storyCity });
 		},
 		pose: near(rings, [-45, 18, -45])
 	}}
@@ -77,7 +80,7 @@
 		build: ({ scene, shaders }) => {
 			live.skew(0.9);
 			play(20);
-			return CityRealm.create({ scene, shaders, settings });
+			return CityRealm.create({ scene, shaders, settings, ...storyCity });
 		},
 		pose: near(cache, [-60, 10, -30])
 	}}
@@ -91,7 +94,7 @@
 			play(12);
 			live.fail('control');
 			play(40);
-			return CityRealm.create({ scene, shaders, settings });
+			return CityRealm.create({ scene, shaders, settings, ...storyCity });
 		},
 		pose: near(barge, [0, 150, -1])
 	}}

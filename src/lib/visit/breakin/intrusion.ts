@@ -10,7 +10,7 @@
  * never holds anyone up: each stage offers the line that goes on, a wrong one says why, and
  * `skip` goes straight to the end. Pure: lines in, lines out.
  */
-import { Machine, type StateDef } from '#lib/core/machine';
+import { StateMachine, type StateDef } from '#lib/core/state-machine';
 import { BUTLER } from '#lib/kit/butler';
 
 /** `butler`: WINSLOW speaking (his icon beside it on the screen). */
@@ -221,13 +221,13 @@ export type IntrusionProps = {
 
 /** The break-in, a stage per thing to type: what is printed, and what is offered next. */
 export class Intrusion {
-	readonly machine: Machine<Stage, Input>;
+	readonly machine: StateMachine<Stage, Input>;
 	private printed: Line[] = [];
 	private readonly seen = new Set<string>();
 
 	constructor(props: IntrusionProps = {}) {
 		const { at = 'cold' } = props;
-		this.machine = new Machine<Stage, Input>({
+		this.machine = new StateMachine<Stage, Input>({
 			id: 'intrusion',
 			initial: 'cold',
 			states: this.states()

@@ -3,6 +3,6 @@
  * when asked for, so the plain résumé stays light.
  */
 export const enterTerminal = async () => {
-	const { experience } = await import('./index');
-	experience.choose();
+	const { game } = await import('./index');
+	game.choose();
 };

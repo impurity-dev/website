@@ -3,13 +3,13 @@
  * town's materials, going along its way at its own pace and round again. The page places them
  * each frame (there are not many), and the `town` shader dresses them like anything else.
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { LatticeSkin } from './lattice-skin';
-import { VoxelManager } from './manager';
+import { VoxelFactory } from './factory';
 import type { MaterialId } from './town';
 
 /** A box of a mover: where from its middle (`[ahead, up, right]`), its size the same way. */
@@ -116,7 +116,7 @@ export const moverMatrices = (
 
 export type MoverSwarmProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	name: string;
 	movers: readonly Mover[];
 	accent?: Rgb;
@@ -124,13 +124,13 @@ export type MoverSwarmProps = {
 };
 
 /** A set of movers drawn as one skin of the town's kind. */
-export class MoverSwarm {
-	private readonly disposable = new DisposableManager();
+export class MoverSwarm extends Lifecycle {
 	readonly skin: LatticeSkin;
 	private readonly matrices: Float32Array<ArrayBuffer>;
 	private time = 0;
 
 	constructor(props: MoverSwarmProps) {
+		super();
 		const {
 			scene,
 			shaders,
@@ -144,7 +144,7 @@ export class MoverSwarm {
 		this.skin = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells: { matrices: this.matrices, count: this.matrices.length / 16 },
 			accent,
 			calm,
@@ -152,7 +152,7 @@ export class MoverSwarm {
 			shader: 'town',
 			sway: 0
 		});
-		this.disposable.add(this.skin);
+		this.own(this.skin);
 	}
 
 	private readonly movers: readonly Mover[];
@@ -166,6 +166,4 @@ export class MoverSwarm {
 		this.skin.setPacked(moverMatrices(this.movers, this.time, this.matrices, hidden));
 		this.skin.update(dt);
 	};
-
-	dispose = () => this.disposable.dispose();
 }

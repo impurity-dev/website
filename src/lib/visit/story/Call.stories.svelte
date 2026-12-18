@@ -31,7 +31,7 @@
 
 <script lang="ts">
 	import { Settings } from '#lib/core/settings';
-	const settings = new Settings();
+	const settings = new Settings({ matches: () => false });
 </script>
 
 <Story name="Vesper" />

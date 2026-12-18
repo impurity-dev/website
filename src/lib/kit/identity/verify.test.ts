@@ -2,7 +2,7 @@ import { get } from 'svelte/store';
 import { describe, expect, it } from 'vitest';
 import { seededRandom } from '#lib/test/random';
 import { buildAlias } from './alias';
-import { completeScan, scanRequest, scans, verifyIdentity } from './verify';
+import { Scans } from './verify';
 
 describe('buildAlias', () => {
 	it('builds a handle with no spaces', () => {
@@ -19,6 +19,10 @@ describe('buildAlias', () => {
 });
 
 describe('verifyIdentity', () => {
+	const scans = new Scans();
+	const scanRequest = scans.request;
+	const verifyIdentity = scans.verify;
+	const completeScan = scans.complete;
 	it('assigns a new alias and resolves when the scan completes', async () => {
 		const result = verifyIdentity(undefined, () => 0);
 		expect(get(scanRequest)).toEqual({ alias: 'null_wraith.00', known: false });
@@ -45,6 +49,10 @@ describe('verifyIdentity', () => {
 });
 
 describe('the scan as a machine', () => {
+	const scans = new Scans();
+	const scanRequest = scans.request;
+	const verifyIdentity = scans.verify;
+	const completeScan = scans.complete;
 	it('is idle until one is asked for, running until it is complete', () => {
 		expect(scans.state).toBe('idle');
 		verifyIdentity('hollow_moth.3f');

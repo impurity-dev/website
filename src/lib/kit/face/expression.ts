@@ -4,7 +4,7 @@
  * (the story's beats, the HUD's states); this unit knows none of them.
  */
 import { writable } from 'svelte/store';
-import { Machine, type StateDef } from '#lib/core/machine';
+import { StateMachine, type StateDef } from '#lib/core/state-machine';
 
 export const EMOTIONS = [
 	'calm',
@@ -55,7 +55,7 @@ export type ExpressionProps = {
 
 /** A face's emotion: any emotion can follow any other. */
 export class Expression {
-	readonly machine: Machine<Emotion, Feel>;
+	readonly machine: StateMachine<Emotion, Feel>;
 	private readonly store = writable<Emotion>('calm');
 	readonly subscribe = this.store.subscribe;
 
@@ -68,7 +68,7 @@ export class Expression {
 				on: { feel: (event) => (event.emotion === emotion ? undefined : event.emotion) }
 			};
 		}
-		this.machine = new Machine<Emotion, Feel>({ id: 'expression', initial, states });
+		this.machine = new StateMachine<Emotion, Feel>({ id: 'expression', initial, states });
 		this.machine.start();
 		this.store.set(initial);
 		this.machine.onChange(({ to }) => this.store.set(to));

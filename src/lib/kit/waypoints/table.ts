@@ -5,8 +5,8 @@
  */
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { walkThrough, type LegKind, type Speeds } from './legs';
-import { Mesh } from './mesh';
-import type { Ground } from './traveller';
+import { NavMesh } from './nav-mesh';
+import type { Ground } from './nav-agent';
 
 export type Waypoint = {
 	/** Where the feet stand. */
@@ -32,7 +32,7 @@ export type Table<Id extends string = string> = {
 
 export type Layout<Id extends string = string> = {
 	ids: readonly Id[];
-	mesh: Mesh;
+	navMesh: NavMesh;
 	waypoint: (id: string) => Waypoint;
 	has: (id: string) => id is Id;
 	/** The waypoint a word names (its id, or one of its names), if one. */
@@ -44,7 +44,7 @@ export const layout = <Id extends string>(table: Table<Id>): Layout<Id> => {
 	const ids = Object.keys(table.waypoints) as Id[];
 	const known = new Set<string>(ids);
 	const waypoint = (id: string) => table.waypoints[id as Id];
-	const mesh = new Mesh({
+	const navMesh = new NavMesh({
 		links: table.ways.map((way) => {
 			for (const end of [way.from, way.to])
 				if (!known.has(end))
@@ -56,7 +56,7 @@ export const layout = <Id extends string>(table: Table<Id>): Layout<Id> => {
 	const said = (text: string) => text.trim().toLowerCase();
 	return {
 		ids,
-		mesh,
+		navMesh,
 		waypoint,
 		has: (id): id is Id => known.has(id),
 		find: (word) =>
@@ -76,7 +76,7 @@ export const groundOf = (
 	}: { id: string; start: string; speeds: Speeds; called?: Ground['called'] }
 ): Ground => ({
 	id,
-	mesh: around.mesh,
+	navMesh: around.navMesh,
 	waypoint: around.waypoint,
 	find: around.find,
 	called,

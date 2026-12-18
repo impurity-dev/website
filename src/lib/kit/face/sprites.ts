@@ -6,7 +6,7 @@
 import { designOf, type Design } from './characters';
 import type { Emotion, Look } from './expression';
 import type { Gaze } from './gaze';
-import { Grid, H, mix, rgba as c, W } from './pixels';
+import { PixelGrid, H, mix, rgba as c, W } from './pixels';
 
 export type Pose = {
 	emotion: Emotion;
@@ -32,10 +32,10 @@ const hash = (n: number) => Math.abs(Math.sin(n * 127.1) * 43758.5453) % 1;
 const inside = (cx: number, cy: number, rx: number, ry: number, x: number, y: number) =>
 	((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
 
-const bases = new Map<string, Grid>();
+const bases = new Map<string, PixelGrid>();
 
 /** What never moves: body, head, hair, clothes. Built once per character. */
-const base = (who: string): Grid => {
+const base = (who: string): PixelGrid => {
 	const known = bases.get(who);
 	if (known) return known;
 	const d = designOf(who);
@@ -45,8 +45,8 @@ const base = (who: string): Grid => {
 	return g;
 };
 
-const humanBase = (d: Design): Grid => {
-	const g = new Grid();
+const humanBase = (d: Design): PixelGrid => {
+	const g = new PixelGrid();
 	const skin = c(d.skin);
 	const shade = c(d.shade);
 	const cloth = c(d.cloth);
@@ -219,8 +219,8 @@ const humanBase = (d: Design): Grid => {
 	return g;
 };
 
-const robotBase = (d: Design): Grid => {
-	const g = new Grid();
+const robotBase = (d: Design): PixelGrid => {
+	const g = new PixelGrid();
 	const skin = c(d.skin);
 	const shade = c(d.shade);
 	g.poly(
@@ -257,7 +257,7 @@ const robotBase = (d: Design): Grid => {
 };
 
 /** Eyes, brows, mouth and the rest of what the face does: drawn over the base each frame. */
-const face = (g: Grid, d: Design, p: Pose) => {
+const face = (g: PixelGrid, d: Design, p: Pose) => {
 	const { look, gaze, clock, emotion } = p;
 	const lid = Math.max(0.06, look.lids * gaze.blink);
 	const ink = c(INK);
@@ -353,8 +353,8 @@ const face = (g: Grid, d: Design, p: Pose) => {
 };
 
 /** What goes over the face: glasses, visor, moustache, monocle, hat, lights. */
-const front = (d: Design, who: string, p: Pose): Grid => {
-	const g = new Grid();
+const front = (d: Design, who: string, p: Pose): PixelGrid => {
+	const g = new PixelGrid();
 	const accent = c(d.accent);
 	const { clock, gaze } = p;
 	if (d.trait === 'hood') {
@@ -455,7 +455,7 @@ const BAYER = [
 
 /** Soft light round some pixels, in three steps and dithered, over empty and dark pixels. */
 const glow = (
-	g: Grid,
+	g: PixelGrid,
 	from: readonly (readonly [number, number])[],
 	tone: string,
 	radius: number
@@ -481,8 +481,8 @@ const glow = (
  * the face itself. Embers rise, and now and then the picture tears. Mysterious, not alarming:
  * nobody knows yet whether this is a friend.
  */
-const stranger = (d: Design, clock: number): Grid => {
-	const g = new Grid();
+const stranger = (d: Design, clock: number): PixelGrid => {
+	const g = new PixelGrid();
 	const tone = d.accent;
 	// the fog they stand in, thickening toward the bottom
 	for (let y = 46; y < H; y++)
@@ -490,7 +490,7 @@ const stranger = (d: Design, clock: number): Grid => {
 			if (((y - 46) / 18) * 16 > BAYER[y % 4][x % 4])
 				g.set(x, y, c(mix(tone, '#000000', 0.78)));
 	// the hoodie: a round hood, and shoulders
-	const cloak = new Grid();
+	const cloak = new PixelGrid();
 	const cloth = c('#0a0710');
 	cloak.ellipse(CX, 30, 19, 24, cloth);
 	cloak.poly(
@@ -566,9 +566,9 @@ const stranger = (d: Design, clock: number): Grid => {
  * look away, smaller eyes that all turn to you, and a grin of too many teeth that opens as it
  * speaks. It does not feel as the others do: it only looks.
  */
-const creature = (d: Design, p: Pose): Grid => {
+const creature = (d: Design, p: Pose): PixelGrid => {
 	const { clock, gaze, look } = p;
-	const g = new Grid();
+	const g = new PixelGrid();
 	const red = d.accent;
 	// rain, falling past it
 	for (let i = 0; i < 14; i++) {
@@ -694,7 +694,7 @@ const creature = (d: Design, p: Pose): Grid => {
 };
 
 /** One frame of `who`: a square grid. `unknown`: not met yet. */
-export const characterFrame = (who: string, pose: Pose, unknown = false): Grid => {
+export const characterFrame = (who: string, pose: Pose, unknown = false): PixelGrid => {
 	const d = designOf(who);
 	if (unknown) return stranger(d, pose.clock);
 	if (d.trait === 'creature') return creature(d, pose);
@@ -725,8 +725,8 @@ export const characterFrame = (who: string, pose: Pose, unknown = false): Grid =
 };
 
 /** Falling to pieces: pixels drop away and sink, a flash of red, then a flat line. */
-const fallApart = (g: Grid, dying: number): Grid => {
-	const out = new Grid();
+const fallApart = (g: PixelGrid, dying: number): PixelGrid => {
+	const out = new PixelGrid();
 	for (let y = 0; y < H; y++)
 		for (let x = 0; x < W; x++) {
 			const v = g.get(x, y);

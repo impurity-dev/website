@@ -3,6 +3,7 @@
  * the `rift` shader, lying in the ring of voxels the street's own cubes make round it. It opens
  * out from its middle as the ring locks together.
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
 	createBox,
@@ -15,8 +16,7 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { RIFT } from './fall';
 
@@ -42,18 +42,18 @@ export const riftForm = (t: number | undefined) =>
 
 export type RiftDiscProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	at: Vec3Tuple;
 };
 
-export class RiftDisc {
-	private readonly disposable = new DisposableManager();
+export class RiftDisc extends Lifecycle {
 	private readonly mesh: Mesh;
 	private readonly material: ShaderMaterial;
 	private time = 0;
 	private shown = false;
 
 	constructor(props: RiftDiscProps) {
+		super();
 		const { scene, shaders, at } = props;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = 'rift';
@@ -73,7 +73,7 @@ export class RiftDisc {
 		setThinInstances(this.mesh, riftMatrix(at), 1);
 		setThinInstanceCount(this.mesh, 0);
 		addToScene(scene, this.mesh);
-		this.disposable.addSubscriber(() => removeFromScene(scene, this.mesh));
+		this.ownSubscriber(() => removeFromScene(scene, this.mesh));
 	}
 
 	/** Seconds since the portal began to open (none: it has not), and time passing. */
@@ -93,6 +93,4 @@ export class RiftDisc {
 			this.shown = false;
 		}
 	};
-
-	dispose = () => this.disposable.dispose();
 }

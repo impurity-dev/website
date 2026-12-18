@@ -15,7 +15,7 @@ import {
 } from '#lib/content/fs';
 import { RESUME, type Job } from '#lib/content/resume';
 import type { Rgb } from '#lib/content/locations';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { ball, box, strut } from './blocks';
 import { flooded, made, roots } from './material';
@@ -558,7 +558,7 @@ export const archiveLayout = (
 
 export const createExperienceRealm = (
 	scene: SceneContext,
-	shaders: ShaderManager,
+	shaders: ShaderLibrary,
 	random: Random = Math.random,
 	onFight?: PlaceRealmProps['onFight']
 ) => {

@@ -11,7 +11,7 @@
  * where they are to be seen, whichever way the head is turned (turned with it, they fill the view
  * from below as you look down).
  */
-import { Machine, type StateDef } from '#lib/core/machine';
+import { StateMachine, type StateDef } from '#lib/core/state-machine';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { SHIN, THIGH, type Side } from './model';
 import { ARM_VOXEL, onArm, type ArmPose } from './pose';
@@ -302,7 +302,7 @@ export const LEG_HOLD = 0.4;
  * in. Each move is told once as it begins, for the arms to go with it.
  */
 export class LegActor {
-	readonly machine: Machine<LegState, LegInput>;
+	readonly machine: StateMachine<LegState, LegInput>;
 	private time = 0;
 	/** Seconds the move under way lasts. */
 	private lasts = 0;
@@ -346,7 +346,7 @@ export class LegActor {
 				}
 			}
 		});
-		this.machine = new Machine<LegState, LegInput>({
+		this.machine = new StateMachine<LegState, LegInput>({
 			id: 'leg-moves',
 			initial: 'still',
 			states: Object.fromEntries(all.map((name) => [name, base(name)])) as Record<

@@ -1,7 +1,7 @@
 import type { SceneContext } from '@babylonjs/lite';
 import type { Settings } from '#lib/core/settings';
 import type { Realm } from '#lib/engine/scene/realm';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import {
 	createAboutRealm,
 	createContactRealm,
@@ -17,7 +17,7 @@ export type Fought = { won: boolean; signal: number; landmarks: number };
 /** What a realm is built from: the scene, and what to say if it holds a fight. */
 export type RealmBuild = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	settings: Settings;
 	/** Already named for the realm being built: it says `place.fought` with the realm's own id. */
 	onFight: (result: Fought) => void;

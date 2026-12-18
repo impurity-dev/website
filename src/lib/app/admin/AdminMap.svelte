@@ -12,7 +12,7 @@
 	import { tree } from './tree';
 
 	type Props = {
-		/** Every machine of the visit and where it is mounted (`Experience.machines`). */
+		/** Every machine of the visit and where it is mounted (`Game.machines`). */
 		machines: Mount[];
 		/** The path of the state the visit is in. */
 		current: string | undefined;
@@ -130,16 +130,18 @@
 					onclick={() => {
 						mode = m;
 						reveal();
-					}}>{m}</button
+					}}
 				>
+					{m}
+				</button>
 			{/each}
 		</span>
 		<button type="button" disabled={!back} onclick={() => back && onjump(back)}>◀ back</button>
 		<button type="button" disabled={!next} onclick={() => next && onjump(next)}>next ▶</button>
 		<button type="button" disabled={!current} onclick={reveal}>⌖ here</button>
-		<button type="button" disabled={!open.size} onclick={() => (open = new Set())}
-			>collapse all</button
-		>
+		<button type="button" disabled={!open.size} onclick={() => (open = new Set())}>
+			collapse all
+		</button>
 		<button type="button" class="close" onclick={onclose}>close ✕</button>
 	</header>
 	<p class="how" aria-live="polite">
@@ -163,15 +165,17 @@
 			aria-expanded={listing}
 			title={listing ? 'Fold the live list away' : 'Show where every machine is'}
 			onclick={() => (listing = !listing)}
-			>{listing ? '▾' : '▸'} live · {rows.length} machines running</button
 		>
+			{listing ? '▾' : '▸'} live · {rows.length} machines running
+		</button>
 		{#if listing}
 			<ul class="roster">
 				{#each rows as row, i (i)}
 					<li>
-						<button type="button" onclick={() => go(row.path)}
-							><b>{row.machine}</b> {row.state}</button
-						>
+						<button type="button" onclick={() => go(row.path)}>
+							<b>{row.machine}</b>
+							{row.state}
+						</button>
 					</li>
 				{/each}
 			</ul>
@@ -233,8 +237,10 @@
 					title="{label(exit.from)} leaves this group for {label(exit.to)}{exit.how
 						? `: ${exit.how}`
 						: ''}"
-					onclick={() => reach(exit.to)}>→ {label(exit.to)}</button
+					onclick={() => reach(exit.to)}
 				>
+					→ {label(exit.to)}
+				</button>
 			{/each}
 			{#each flow.rows as [id, row] (id)}
 				{@const node = info.get(id)!}
@@ -253,8 +259,11 @@
 							title={row.open
 								? `Close ${node.label}`
 								: `Open ${node.label}: show its ${row.kids} states`}
-							onclick={() => toggle(id)}>{row.open ? '▾' : '▸'} {row.kids}</button
+							onclick={() => toggle(id)}
 						>
+							{row.open ? '▾' : '▸'}
+							{row.kids}
+						</button>
 					{/if}
 					<button
 						type="button"
@@ -270,8 +279,10 @@
 						onpointerleave={() => (hot = undefined)}
 						onfocus={() => (hot = id)}
 						onblur={() => (hot = undefined)}
-						onclick={() => go(id)}>{node.label}</button
+						onclick={() => go(id)}
 					>
+						{node.label}
+					</button>
 				</div>
 			{/each}
 		</div>

@@ -5,7 +5,7 @@
  * is, and where it stands, is the street's business.
  */
 import { KILL_SECONDS } from '#lib/visit/street/fx/kill';
-import { Machine } from '#lib/core/machine';
+import { StateMachine } from '#lib/core/state-machine';
 import { rng } from '#lib/engine/shared/rng';
 import { PACK } from './pack';
 import { PEOPLE } from '#lib/visit/street/folk/people';
@@ -35,7 +35,7 @@ export type Husk = { slot: number; pid: number; state: HuskState };
 
 export const isChaser = (slot: number) => slot < HUSKS.chasers;
 
-type Slot = { machine: Machine<HuskState>; pid: number; left: number };
+type Slot = { machine: StateMachine<HuskState>; pid: number; left: number };
 
 export class Processes {
 	private slots: Slot[] = [];
@@ -58,7 +58,7 @@ export class Processes {
 		this.random = rng(HUSKS.first);
 		const many = HUSKS.chasers + HUSKS.walkers + HUSKS.regulars;
 		this.slots = Array.from({ length: many }, (_, i) => {
-			const machine = new Machine<HuskState>({
+			const machine = new StateMachine<HuskState>({
 				id: `husk.${i}`,
 				initial: 'dead',
 				states: {

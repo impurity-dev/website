@@ -1,5 +1,6 @@
 import { MAX_STEP } from './time';
-import { UpdateList, type TickTimer } from './tickable';
+import { SystemList, type TickTimer } from './tickable';
+import { token } from './scope';
 
 /** The simulations' step: they advance in whole steps of this, whatever the frame rate. */
 export const FIXED_STEP = 1 / 60;
@@ -23,9 +24,9 @@ export type GameLoopProps = {
  */
 export class GameLoop {
 	/** Run once a frame with its (clamped) step: what is drawn and heard. */
-	readonly frame: UpdateList;
+	readonly frame: SystemList;
 	/** Run in whole fixed steps: what must not depend on the frame rate. */
-	readonly fixed: UpdateList;
+	readonly fixed: SystemList;
 	private readonly maxStep: number;
 	private readonly fixedStep: number | undefined;
 	private owed = 0;
@@ -33,9 +34,15 @@ export class GameLoop {
 	constructor(props: GameLoopProps = {}) {
 		this.maxStep = props.maxStep ?? MAX_STEP;
 		this.fixedStep = props.fixedStep;
-		this.frame = new UpdateList({ time: props.time });
-		this.fixed = new UpdateList({ time: props.time });
+		this.frame = new SystemList({ time: props.time });
+		this.fixed = new SystemList({ time: props.time });
 	}
+
+	/** Time every system of both lists with `time` (the world's profiler, built after the loop). */
+	timeWith = (time: TickTimer) => {
+		this.frame.timeWith(time);
+		this.fixed.timeWith(time);
+	};
 
 	/** The step the frame's systems are given for `wall` seconds. */
 	clamp = (wall: number) => Math.min(this.maxStep, Math.max(0, wall));
@@ -57,3 +64,8 @@ export class GameLoop {
 		return dt;
 	};
 }
+
+/** The visit's fixed-step clock, fed by the page (`app/services.ts`). */
+export const VISIT_CLOCK = token<GameLoop>('visit clock');
+/** The world's per-frame loop, fed by Babylon's render loop. */
+export const RENDER_LOOP = token<GameLoop>('render loop');

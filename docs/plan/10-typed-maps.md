@@ -50,7 +50,7 @@ flowchart LR
   never `.get`, `.set` and `.delete` on its inside. (`ReadonlyMap` views for a read-only screen are
   fine, and say so.)
 - **Same behaviour, same order.** Iteration order is order of insertion everywhere today: the new
-  classes keep it. Seeded sims must give the same numbers: `director.property.test`, the
+  classes keep it. Seeded sims must give the same numbers: `game.property.test`, the
   `sims/system` property tests and the city tests are the proof, run before and after each folder.
 - **One new class is made once and used.** `Registry`, `Tally`, `CellGrid`, `Memo` are written first,
   with their own tests (every test asserts), then each folder adopts them; no class is added for a map
@@ -95,7 +95,7 @@ flowchart LR
 ## Verify
 
 - After each folder: `pnpm vitest --run <folder>`, `pnpm check`, and the seeded sims before and after
-  give the same numbers (`pnpm vitest --run src/lib/sims src/lib/app/director.property.test.ts`).
+  give the same numbers (`pnpm vitest --run src/lib/sims src/lib/app/game.property.test.ts`).
 - `pnpm verify` at the end; play the opening and the city at 1600x900 and 390x780 (`--mute-audio`)
   because `CellGrid` touches voxels and nav.
 - The guard's counts are the proof of progress: the Review lists the two numbers, before and after.

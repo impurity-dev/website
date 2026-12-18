@@ -1,14 +1,14 @@
+import { gameParts } from '#lib/test/game-parts';
+import { inventoryRepository, watcherRepository } from '#lib/test/repositories';
 import { describe, expect, it, vi } from 'vitest';
 import { Blackout } from '#lib/visit/blackout/game';
-import { Collection } from '#lib/kit/rewards/collection';
+import { Inventory } from '#lib/kit/rewards/inventory';
 import { Story } from '#lib/visit/story/story';
 import { Watcher } from '#lib/kit/watcher/watcher';
-import { avatar } from '#lib/visit/city/metropolis/avatar';
 import { Intrusion } from '#lib/visit/breakin';
 import { BEATS } from '#lib/visit/story';
-import { verifyIdentity } from '#lib/kit/identity';
-import { scans } from '#lib/kit/identity/verify';
-import { Experience } from '../director';
+import { Scans } from '#lib/kit/identity';
+import { Game } from '../game';
 import { ALL, here, keys, LINKS, type Destination } from './destinations';
 
 vi.mock('#lib/core/logging');
@@ -17,22 +17,28 @@ const build = ({ ready = true } = {}) => {
 	const parts = {
 		story: new Story(),
 		blackout: new Blackout(),
-		watcher: new Watcher({ random: () => 0.5 }),
-		collection: new Collection()
+		watcher: new Watcher({ repository: watcherRepository(), random: () => 0.5 }),
+		inventory: new Inventory({ repository: inventoryRepository() })
 	};
-	const experience = new Experience(parts);
-	const { events, commands } = experience.messages;
+	const scans = new Scans();
+	const game = new Game(
+		gameParts({
+			...parts,
+			scans
+		})
+	);
+	const { events, commands } = game.messages;
 	const reset = vi.fn();
 	commands.handle('world.reset', reset);
 	commands.handle('world.travel', vi.fn());
 	const up = () => events.emit('world.ready', {});
-	experience.choose();
-	experience.booted();
-	experience.grant('neo');
+	game.choose();
+	game.booted();
+	game.grant('neo');
 	if (ready) up();
 	const jump = (to: Destination['to']) => commands.dispatch('stage.jump', { to });
 	const where = (realm = 'hub') => {
-		const { app, stage, breakin } = experience.snapshot();
+		const { app, stage, breakin } = game.snapshot();
 		const { beat, cwd } = parts.story.snapshot();
 		return here({
 			app,
@@ -41,11 +47,11 @@ const build = ({ ready = true } = {}) => {
 			beat,
 			cwd,
 			realm,
-			node: avatar.node,
+			node: game.avatar.node,
 			fight: parts.blackout.snapshot()
 		});
 	};
-	return { ...parts, experience, jump, where, up, reset };
+	return { ...parts, game, scans, jump, where, up, reset };
 };
 
 /** The node a jump should light: a lesson and a journey's chapter light where they put you. */
@@ -62,7 +68,7 @@ const check = (world: ReturnType<typeof build>, destination: Destination) => {
 	const realm = destination.to.at === 'section' ? destination.to.section : 'hub';
 	expect(world.where(realm), destination.id).toBe(lands(destination));
 	// and it goes on living there
-	for (let i = 0; i < 20; i++) world.experience.tick(0.05);
+	for (let i = 0; i < 20; i++) world.game.tick(0.05);
 };
 
 describe('the admin map', () => {
@@ -90,38 +96,38 @@ describe('the admin map', () => {
 	});
 
 	it('waits for the 3D world if it is not up yet', () => {
-		const { experience, jump, story, up } = build({ ready: false });
+		const { game, jump, story, up } = build({ ready: false });
 		jump({ at: 'beat', beat: 'safe' });
-		expect(experience.snapshot().stage).toBe('waiting');
+		expect(game.snapshot().stage).toBe('waiting');
 		expect(story.snapshot().beat).toBeUndefined();
 		up();
 		expect(story.snapshot().beat).toBe('safe');
 	});
 
 	it('drops an identity scan under way, so nothing waits on it', () => {
-		const { jump } = build();
-		void verifyIdentity();
+		const { jump, scans } = build();
+		void scans.verify();
 		jump({ at: 'city', node: 'plaza:harbour' });
 		expect(scans.state).toBe('idle');
 	});
 
 	it('leaves a fight behind, and arms the next one fully', () => {
-		const { jump, blackout, collection, experience } = build();
+		const { jump, blackout, inventory, game } = build();
 		jump({ at: 'blackout', wave: 1 });
 		expect(blackout.snapshot()).toMatchObject({ phase: 'briefing', wave: 1 });
-		expect(blackout.snapshot().held).toEqual(collection.held());
-		expect(collection.held().length).toBeGreaterThan(0);
+		expect(blackout.snapshot().held).toEqual(inventory.held());
+		expect(inventory.held().length).toBeGreaterThan(0);
 		jump({ at: 'beat', beat: 'ride' });
 		expect(blackout.open).toBe(false);
-		expect(collection.held()).toEqual([]);
-		expect(experience.snapshot().stage).toBe('opening');
+		expect(inventory.held()).toEqual([]);
+		expect(game.snapshot().stage).toBe('opening');
 	});
 
 	it('opens every way behind a place in the city, and no further', () => {
-		const { jump, experience } = build();
-		const go = (ward: string) => experience.messages.commands.ask('city.go', { ward });
+		const { jump, game } = build();
+		const go = (ward: string) => game.messages.commands.ask('city.go', { ward });
 		jump({ at: 'city', node: 'plaza:derived-yards' });
-		expect(avatar.node).toBe('plaza:derived-yards');
+		expect(game.avatar.node).toBe('plaza:derived-yards');
 		expect(go('harbour')).toMatchObject({ moved: true });
 		jump({ at: 'city', node: 'plaza:edge' });
 		expect(go('derived-yards')).toMatchObject({ refused: true });
@@ -161,14 +167,14 @@ describe('the admin map', () => {
 	});
 
 	it('mood follows the jump, back as well as forward', () => {
-		const { jump, experience } = build();
+		const { jump, game } = build();
 		jump({ at: 'beat', beat: 'chase1' });
-		expect(experience.atmosphere.state).toBe('angry');
+		expect(game.atmosphere.state).toBe('angry');
 		jump({ at: 'beat', beat: 'arcade' });
-		expect(experience.atmosphere.state).toBe('calm');
-		expect(experience.atmosphere.where.state).toBe('arcade');
+		expect(game.atmosphere.state).toBe('calm');
+		expect(game.atmosphere.where.state).toBe('arcade');
 		jump({ at: 'city', node: 'plaza:harbour' });
-		expect(experience.atmosphere.state).toBe('hunted');
+		expect(game.atmosphere.state).toBe('hunted');
 	});
 
 	it('tells the world which realm to stand in', () => {

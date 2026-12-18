@@ -9,6 +9,11 @@
 	});
 </script>
 
+<script lang="ts">
+	import { provideStoryScope } from '#lib/test/story-scope';
+	provideStoryScope();
+</script>
+
 {#snippet viewport()}
 	<div class="grid h-full place-items-center bg-hacker-panel text-hacker-text-dim">the world</div>
 {/snippet}

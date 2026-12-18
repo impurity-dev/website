@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getWindow } from '#lib/core/window-context';
 	import type { Settings } from '#lib/core/settings';
 	import { diveAt, HANDOFF } from './dive';
 
@@ -13,6 +14,7 @@
 		ondone: () => void;
 	};
 	let { from, onwarp, ondone, settings }: Props = $props();
+	const windowService = getWindow();
 	let canvas = $state<HTMLCanvasElement>();
 
 	// only what every monospace font has: a missing glyph draws as an empty box
@@ -23,8 +25,8 @@
 		const context = canvas?.getContext('2d');
 		if (!canvas || !context) return;
 		const reduced = settings.reducedMotion;
-		const scale = Math.min(2, window.devicePixelRatio || 1);
-		const [w, h] = [window.innerWidth, window.innerHeight];
+		const scale = Math.min(2, windowService.pixelRatio);
+		const { width: w, height: h } = windowService.size;
 		canvas.width = w * scale;
 		canvas.height = h * scale;
 		context.scale(scale, scale);

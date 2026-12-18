@@ -2,7 +2,7 @@
 export { directStory } from './direct';
 export { offersOf } from './offers';
 export { BEATS, SPEAKERS, TUTORIAL, type BeatId, type Place } from './script';
-export { Story, story } from './story';
+export { Story, STORY } from './story';
 export type { Reply, Station, StoryFact, Where } from './story';
 export type { OpeningCommands, OpeningEvents, OpeningReplies, StoryEvents } from './messages';
 export { serveOpening } from './serve';

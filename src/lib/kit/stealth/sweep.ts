@@ -2,7 +2,7 @@
  * Moving unseen: the eye turns on a fixed round, and you go while it looks away. The
  * opening and the district search both play by this.
  */
-import { Machine, type StateDef } from '#lib/core/machine';
+import { StateMachine, type StateDef } from '#lib/core/state-machine';
 import { MAX_STEP } from '#lib/core/time';
 import type { ScriptedPhase } from '#lib/kit/watcher';
 
@@ -48,7 +48,7 @@ export type SweepProps = {
  * so leaving that place and coming back starts the round afresh.
  */
 export class Sweep {
-	readonly sights: Machine<Sight, SweepEvent>;
+	readonly sights: StateMachine<Sight, SweepEvent>;
 	/** Seconds into the current part of the round. */
 	private elapsed = 0;
 	/** What it was doing just before, for the forgiveness of a move made as it turned. */
@@ -82,7 +82,7 @@ export class Sweep {
 				}
 			}
 		});
-		this.sights = new Machine<Sight, SweepEvent>({
+		this.sights = new StateMachine<Sight, SweepEvent>({
 			id: 'sweep',
 			initial: 'clear',
 			states: { clear: on('clear'), turning: on('turning'), sweeping: on('sweeping') }
@@ -116,7 +116,7 @@ export class Sweep {
 	/** Back to the start of the round. */
 	reset = () => void this.sights.send({ type: 'reset' });
 
-	/** Machine child contract: the round begins when its place does. */
+	/** StateMachine child contract: the round begins when its place does. */
 	start = () => {
 		this.elapsed = 0;
 		this.before = undefined;

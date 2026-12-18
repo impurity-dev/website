@@ -8,7 +8,7 @@
  * Simplification: this traffic is only counted, never sent through the machines of the
  * request path; it is the apps' own load, shown beside the city's.
  */
-import type { MachineId } from '#lib/sims/topology';
+import type { StateMachineId } from '#lib/sims/topology';
 import { idsOf } from '#lib/sims/system/directory';
 import type { City } from '#lib/sims/system/city';
 import type { Network } from '#lib/sims/system/network';
@@ -27,7 +27,7 @@ export const SERVING = {
 } as const;
 
 export type AppSample = { at: number; ok: number; failed: number; ready: number; pending: number };
-type Endpoints = Record<string, { name: string; node: MachineId }[]>;
+type Endpoints = Record<string, { name: string; node: StateMachineId }[]>;
 
 export type ServingProps = {
 	/** Milliseconds a step of the city is. */
@@ -37,7 +37,7 @@ export type ServingProps = {
 	random: () => number;
 	/** The machines: which are up, and which can reach which (and how much is lost). */
 	cluster: {
-		isUp: (id: MachineId) => boolean;
+		isUp: (id: StateMachineId) => boolean;
 		network: Pick<Network<Message>, 'reachable' | 'loss'>;
 	};
 	/** The control plane's copy of the fleet, if it can be asked, and what each machine runs. */
@@ -49,7 +49,7 @@ export class Serving {
 	failed = 0;
 	readonly history: AppSample[] = [];
 	/** The last requests, for drawing: where they went and when. */
-	readonly shown: { at: number; to: MachineId; ok: boolean }[] = [];
+	readonly shown: { at: number; to: StateMachineId; ok: boolean }[] = [];
 	private endpoints: Endpoints = {};
 	private asked = -Infinity;
 	private turn = 0;
@@ -90,7 +90,7 @@ export class Serving {
 	};
 
 	/** Whether a request sent to an instance would be answered. */
-	private answers = (name: string, node: MachineId, edge: MachineId) => {
+	private answers = (name: string, node: StateMachineId, edge: StateMachineId) => {
 		if (!this.props.cluster.isUp(node) || !this.props.cluster.network.reachable(edge, node))
 			return false;
 		const c = this.props.city.containersOn(node)?.running.get(name);
@@ -102,10 +102,10 @@ export class Serving {
 		return true;
 	};
 
-	private serve = (app: string, edge: MachineId, now: number) => {
+	private serve = (app: string, edge: StateMachineId, now: number) => {
 		const pool = this.endpoints[app] ?? [];
 		let ok = false;
-		let target: MachineId | undefined;
+		let target: StateMachineId | undefined;
 		// one retry on a different instance covers one that has just gone
 		for (let attempt = 0; attempt < 2 && !ok && pool.length; attempt++) {
 			const endpoint = pool[this.turn++ % pool.length];

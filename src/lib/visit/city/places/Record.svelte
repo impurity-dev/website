@@ -31,8 +31,10 @@
 				{#each file.lines as line, i (i)}
 					<p class:item={bullet.test(line)} style:--i={i}>
 						{#each linkParts(line.replace(bullet, '')) as part, k (k)}{#if part.href}<a
-									{...external(part.href)}>{part.text}</a
-								>{:else}{part.text}{/if}{/each}
+									{...external(part.href)}
+								>
+									{part.text}
+								</a>{:else}{part.text}{/if}{/each}
 					</p>
 				{/each}
 			</div>

@@ -97,9 +97,9 @@
 					stroke={selected === service.id ? '#fff' : COLOUR[statuses[service.id]]}
 					stroke-width={selected === service.id ? 1.6 : 1}
 				/>
-				<text {x} y={y + 3} text-anchor="middle" fill="#dbe7df" font-size="8.5"
-					>{service.id}</text
-				>
+				<text {x} y={y + 3} text-anchor="middle" fill="#dbe7df" font-size="8.5">
+					{service.id}
+				</text>
 			</g>
 		{/each}
 	</svg>

@@ -6,7 +6,7 @@
  * as `tick`; what would be heard goes out through `onSound`.
  */
 import { writable } from 'svelte/store';
-import { Machine } from '#lib/core/machine';
+import { StateMachine } from '#lib/core/state-machine';
 import { voiceOf } from '#lib/kit/face';
 import type { BeatId } from './script';
 
@@ -67,7 +67,7 @@ export type CallProps = {
 
 /** One call: buzzing in, talking, held (timed), leaving, gone. */
 export class Call {
-	private readonly machine: Machine<CallState, Input>;
+	private readonly machine: StateMachine<CallState, Input>;
 	readonly hold: number;
 	private age = 0;
 	private typed = 0;
@@ -86,7 +86,7 @@ export class Call {
 		this.onSound = onSound;
 		this.hold = holdFor(line.text);
 		const end = () => 'leaving' as const;
-		this.machine = new Machine<CallState, Input>({
+		this.machine = new StateMachine<CallState, Input>({
 			id: 'call',
 			initial: 'incoming',
 			states: {

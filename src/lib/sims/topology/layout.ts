@@ -7,7 +7,7 @@ import {
 	WARDS,
 	service,
 	type LinkKind,
-	type Machine,
+	type StateMachine,
 	type Ward,
 	type WardId,
 	type Zone
@@ -24,7 +24,7 @@ const ROW = 24;
 const ZONE_X: Record<Zone, number> = { a: 24, b: 62, c: 100, w: 62 };
 
 export type WardBox = Ward & { x: number; y: number; cx: number; cy: number };
-export type Dot = { machine: Machine; x: number; y: number };
+export type Dot = { machine: StateMachine; x: number; y: number };
 export type Row = { label: string; y: number; dots: Dot[] };
 export type Way = { from: WardId; to: WardId; kind: LinkKind | 'walk'; blackoutOnly: boolean };
 

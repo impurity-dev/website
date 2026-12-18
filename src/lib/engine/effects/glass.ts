@@ -2,6 +2,7 @@
  * Panes of window glass, see-through, placed by the page (a handful of them: the windows of a
  * train). Not voxels: glass is one smooth sheet.
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
 	createBox,
@@ -14,24 +15,23 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 
 export type PaneGlassProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	name: string;
 	count: number;
 };
 
-export class PaneGlass {
-	private readonly disposable = new DisposableManager();
+export class PaneGlass extends Lifecycle {
 	private readonly mesh: Mesh;
 	private readonly material: ShaderMaterial;
 	private time = 0;
 	private shown = false;
 
 	constructor(props: PaneGlassProps) {
+		super();
 		const { scene, shaders, name, count } = props;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = name;
@@ -60,7 +60,7 @@ export class PaneGlass {
 		setThinInstances(this.mesh, new Float32Array(count * 16), count);
 		setThinInstanceCount(this.mesh, 0);
 		addToScene(scene, this.mesh);
-		this.disposable.addSubscriber(() => removeFromScene(scene, this.mesh));
+		this.ownSubscriber(() => removeFromScene(scene, this.mesh));
 	}
 
 	private readonly count: number;
@@ -84,6 +84,4 @@ export class PaneGlass {
 		this.time += dt;
 		setShaderFloat(this.material, 'time', this.time);
 	};
-
-	dispose = () => this.disposable.dispose();
 }

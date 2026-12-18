@@ -1,70 +1,87 @@
 <script lang="ts">
+	import { getWindow } from '#lib/core/window-context';
 	import { goto, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { directSound } from '#lib/app/sound';
-	import { sound } from '#lib/kit/audio';
+	import { SOUND } from '#lib/kit/audio';
 	import { Blackout } from '#lib/visit/blackout/ui';
-	import { Collection } from '#lib/kit/rewards/ui';
+	import { Inventory } from '#lib/kit/rewards/ui';
 	import { Breach, Dive } from '#lib/visit/breakin/ui';
 	import Interactive from '#lib/app/screens/Interactive.svelte';
 	import { IdentityScan } from '#lib/kit/identity/ui';
-	import { scanRequest, verifyIdentity } from '#lib/kit/identity';
+	import { SCANS } from '#lib/kit/identity';
 	import { CityMap } from '#lib/sims/topology/ui';
-	import { live } from '#lib/sims/system';
-	import { mapView } from '#lib/sims/topology';
+	import { LIVE } from '#lib/sims/system';
+	import { MAP_VIEW } from '#lib/sims/topology';
 	import Terminal from '#lib/app/Terminal.svelte';
 	import { Meter } from '#lib/visit/city/ambush/ui';
-	import { avatar, landmark, scenery } from '#lib/visit/city/metropolis';
+	import { AVATAR, landmark, scenery } from '#lib/visit/city/metropolis';
 	import { streetCubes } from '#lib/visit/street';
 	import { Comms } from '#lib/visit/story/ui';
 	import { Pocket, Vote } from '#lib/visit/arcade/ui';
-	import { story } from '#lib/visit/story';
+	import { STORY } from '#lib/visit/story';
 	import { Hud } from '#lib/kit/watcher/ui';
 	import { WatcherOverlay } from '#lib/kit/watcher/ui';
-	import { watcher } from '#lib/kit/watcher';
-	import { wrist } from '#lib/kit/wrist';
+	import { WATCHER } from '#lib/kit/watcher';
+	import { WRIST } from '#lib/kit/wrist';
 	import { WristScreen } from '#lib/kit/wrist/ui';
 	import Chooser from '#lib/app/screens/Chooser.svelte';
 	import Menu from '#lib/app/screens/Menu.svelte';
 	import { RESUME } from '#lib/content/resume';
-	import { experience } from '#lib/app';
+	import { game, scope } from '#lib/app';
+	import { setScope } from '#lib/core/scope-context';
 	import { startClock } from '#lib/app/clock';
 	import { hackAddress } from '#lib/app/hack-url';
 	import { STAGES } from '#lib/app/stages';
 	import { ADMIN } from '#lib/core/admin';
 	import { E2E } from '#lib/core/e2e';
-	import { blackout } from '#lib/visit/blackout';
+	import { BLACKOUT } from '#lib/visit/blackout';
 	import type { Stage } from '#lib/visit/breakin';
 	import type { Destination } from '#lib/app/admin/destinations';
 	import type { Mount } from '#lib/app/admin/graph';
 	import { tick } from 'svelte';
 	const appName = 'kernel://nexus/tk v9.77.105';
-	const { messages } = experience;
+	setScope(scope);
+	const windowService = getWindow();
+	const audio = scope.get(SOUND);
+	const scans = scope.get(SCANS);
+	const scanRequest = scans.request;
+	const live = scope.get(LIVE);
+	const mapView = scope.get(MAP_VIEW);
+	const avatar = scope.get(AVATAR);
+	const story = scope.get(STORY);
+	const watcher = scope.get(WATCHER);
+	const wrist = scope.get(WRIST);
+	const blackout = scope.get(BLACKOUT);
+	const { messages } = game;
 	const { events, commands } = messages;
 	const openResume = () => goto(resolve('/resume'));
 
 	/** False until the visitor picks the terminal version on this load. */
-	const inside = $derived($experience.app !== 'chooser');
-	const inWorld = $derived($experience.app === 'world');
+	const inside = $derived($game.app !== 'chooser');
+	const inWorld = $derived($game.app === 'world');
 	/** What is on screen is the stage's to say. */
-	const spec = $derived($experience.stage ? STAGES[$experience.stage] : undefined);
+	const spec = $derived($game.stage ? STAGES[$game.stage] : undefined);
 	/** The arrival cinematic plays when asked for with `intro`. */
-	const arriving = $derived($experience.stage === 'cinematic');
+	const arriving = $derived($game.stage === 'cinematic');
 	// each on its own, so an effect reading one is not run again by the rest of the snapshot
-	const app = $derived($experience.app);
-	const visit = $derived($experience.visit);
+	const app = $derived($game.app);
+	const visit = $derived($game.visit);
 
-	// a test build hands the experience to the browser tests; stripped from every other build
+	// a test build hands the game to the browser tests; stripped from every other build
 	$effect(() => {
 		if (!E2E) return;
-		window.__experience = experience;
-		void import('#lib/app/admin/destinations').then(({ ALL }) => (window.__destinations = ALL));
+		windowService.expose('__game', game);
+		void import('#lib/app/admin/destinations').then(({ ALL }) =>
+			windowService.expose('__destinations', ALL)
+		);
 	});
 
 	// the address follows the machine: `/` on the chooser, `/hack?state=<state>` while hacking
 	$effect(() => {
-		const { path, search, route } = hackAddress(app, $experience.stage);
-		if (window.location.pathname === path && window.location.search === search) return;
+		const { path, search, route } = hackAddress(app, $game.stage);
+		const here = windowService.location;
+		if (here.pathname === path && here.search === search) return;
 		try {
 			replaceState(resolve(route), {});
 		} catch {
@@ -76,30 +93,31 @@
 	$effect(() => {
 		if (!inside) return;
 		const off = directSound(
-			sound,
+			audio,
 			watcher,
 			events,
-			experience.atmosphere.state,
-			experience.ear
+			game.atmosphere.state,
+			game.audioDirector,
+			windowService
 		);
 		return () => {
 			off();
-			sound.stop();
+			audio.stop();
 		};
 	});
-	const soundSettings = sound.settings;
+	const soundSettings = audio.settings;
 	const hackIn = () => {
 		// this click is what lets the browser play sound; it starts on the break-in's groove
-		sound.start();
+		audio.start();
 		// the heaviest of the city, and the street's cubes, start building at once, off the page
 		void scenery();
 		void streetCubes();
-		experience.choose();
+		game.choose();
 	};
 
 	// one clock for the whole game, only while the game is on the page
 	$effect(() => {
-		if (inside) return startClock(experience.tick);
+		if (inside) return startClock(game.tick);
 	});
 
 	// Logging in is an identity check: the scan assigns the alias used from here on.
@@ -108,7 +126,7 @@
 	$effect(() => {
 		void visit;
 		if (app !== 'scan') return;
-		verifyIdentity().then((alias) => {
+		scans.verify().then((alias) => {
 			const from = document.querySelector('.breach .screen')?.getBoundingClientRect();
 			// through the glass: the director moves the visit's mood on, and the sound follows
 			commands.dispatch('stage.dive', {});
@@ -132,8 +150,8 @@
 	/** Whether the deck the world draws is dark, powering on, or on. */
 	let deckPower = $state<'off' | 'booting' | 'on'>('off');
 	const setVolume = (volume: number) => {
-		sound.start();
-		sound.configure(volume ? { volume, muted: false } : { muted: true });
+		audio.start();
+		audio.configure(volume ? { volume, muted: false } : { muted: true });
 	};
 	const run = (command: string) => commands.dispatch('shell.run', { command });
 	const leaveStage = () => commands.dispatch('stage.leave', {});
@@ -163,13 +181,13 @@
 	};
 	const jump = (destination: Destination) => {
 		mapping = false;
-		sound.start();
+		audio.start();
 		diving = undefined;
 		landing = destination.run;
 		commands.dispatch('stage.jump', { to: destination.to });
 	};
 	$effect(() => {
-		if (!landing || $experience.stage !== 'explore') return;
+		if (!landing || $game.stage !== 'explore') return;
 		const command = landing;
 		landing = undefined;
 		// once the new terminal is listening
@@ -177,8 +195,8 @@
 	});
 	const current = () =>
 		admin?.here({
-			app: $experience.app,
-			stage: $experience.stage,
+			app: $game.app,
+			stage: $game.stage,
 			breakin: stage,
 			beat: $story.beat,
 			cwd: $story.cwd,
@@ -210,22 +228,22 @@
 		return () => off.forEach((release) => release());
 	});
 	$effect(() => {
-		if (Viewport && (captured || $experience.app === 'world')) mounted = true;
+		if (Viewport && (captured || $game.app === 'world')) mounted = true;
 	});
 </script>
 
 <svelte:head><title>{RESUME.profile.name} · {RESUME.profile.headline}</title></svelte:head>
 
 {#if !inside}
-	<Chooser settings={experience.settings} profile={RESUME.profile} onhack={hackIn} />
+	<Chooser settings={game.settings} profile={RESUME.profile} onhack={hackIn} />
 {:else if mounted}
 	<!-- the world loads behind the boot and the identity scan, ready for the arrival -->
 	<Interactive terminalHidden={arriving}>
 		{#snippet viewport()}
 			<Viewport
 				{messages}
-				settings={experience.settings}
-				atmosphere={experience.atmosphere.state}
+				settings={game.settings}
+				atmosphere={game.atmosphere.state}
 				intro={arriving}
 				onintroend={() => commands.dispatch('stage.endCinematic', {})}
 				speaker={$story.message?.who}
@@ -243,11 +261,11 @@
 				{/if}
 				<!-- after the overlay, so it stays readable while you are being watched -->
 				{#if spec.hud}
-					<Hud settings={experience.settings} {events} alias={$experience.alias!} />
+					<Hud settings={game.settings} {events} alias={$game.alias!} />
 				{/if}
-				{#if $experience.stage === 'explore' && location === 'hub'}
+				{#if $game.stage === 'explore' && location === 'hub'}
 					<Meter
-						ambush={experience.ambush}
+						ambush={game.ambush}
 						bound={() => (avatar.bound ? landmark(avatar.bound).names[0] : undefined)}
 						onrun={run}
 					/>
@@ -256,7 +274,7 @@
 					<Blackout onleave={leaveStage} {commands} />
 				{:else if spec.panel === 'comms'}
 					<Comms
-						settings={experience.settings}
+						settings={game.settings}
 						{commands}
 						onsound={({ kind, pitch }) => events.emit('comms.sounded', { kind, pitch })}
 					/>
@@ -267,8 +285,8 @@
 						<Vote vote={$story.arcade.vote} />
 					{/if}
 				{/if}
-				{#if spec.collection && $story.finished}
-					<Collection {location} onrun={run} />
+				{#if spec.inventory && $story.finished}
+					<Inventory {location} onrun={run} />
 				{/if}
 			{/if}
 			{#if inWorld && !arriving && !$mapShown}
@@ -292,7 +310,7 @@
 					health={() => live.health()}
 				/>
 			{/if}
-			{#if $experience.app === 'scan'}
+			{#if $game.app === 'scan'}
 				<div class="absolute inset-0 bg-black"></div>
 			{/if}
 		{/snippet}
@@ -300,38 +318,38 @@
 			{#if inWorld}
 				{#key visit}
 					<Terminal
-						settings={experience.settings}
+						settings={game.settings}
 						{appName}
 						{messages}
-						username={$experience.alias!}
-						onidentity={experience.grant}
+						username={$game.alias!}
+						onidentity={game.grant}
 						onresume={openResume}
 					/>
 				{/key}
 			{/if}
 		{/snippet}
 	</Interactive>
-{:else if $experience.app === 'scan' || $experience.app === 'boot'}
+{:else if $game.app === 'scan' || $game.app === 'boot'}
 	<div class="h-screen bg-black"></div>
 {:else}
 	<div>loading...</div>
 {/if}
 
 <!-- one boot screen, over whatever is loading beneath it (mounting it twice would restart it) -->
-{#if $experience.app === 'boot' || $experience.app === 'scan'}
+{#if $game.app === 'boot' || $game.app === 'scan'}
 	{#key visit}
 		<div class="boot-cover">
 			<Breach
-				settings={experience.settings}
-				at={$experience.breakin}
+				settings={game.settings}
+				at={$game.breakin}
 				onstage={(now) => (stage = now)}
 				{appName}
-				ondone={experience.booted}
-				capturing={$experience.app === 'scan'}
+				ondone={game.booted}
+				capturing={$game.app === 'scan'}
 				onkey={() => events.emit('intrusion.struck', { sound: 'key' })}
 				onprint={() => events.emit('intrusion.struck', { sound: 'print' })}
 			>
-				{#if $experience.app === 'scan' && $scanRequest}
+				{#if $game.app === 'scan' && $scanRequest}
 					<IdentityScan
 						request={$scanRequest}
 						framed
@@ -347,11 +365,11 @@
 {/if}
 {#if diving}
 	<Dive
-		settings={experience.settings}
+		settings={game.settings}
 		from={diving.from}
 		onwarp={() => {
 			if (!diving) return;
-			experience.grant(diving.alias);
+			game.grant(diving.alias);
 			commands.dispatch('world.warpIn', {});
 		}}
 		ondone={() => (diving = undefined)}
@@ -359,7 +377,7 @@
 {/if}
 
 <!-- the volume and the way out to the plain version, from anywhere in this one -->
-{#if $experience.app === 'boot' || (inWorld && !arriving) || (ADMIN && inside)}
+{#if $game.app === 'boot' || (inWorld && !arriving) || (ADMIN && inside)}
 	<Menu
 		volume={$soundSettings.volume}
 		muted={$soundSettings.muted}
@@ -370,7 +388,7 @@
 {/if}
 {#if mapping && admin}
 	<admin.Map
-		machines={[...experience.machines(), ...worldMachines]}
+		machines={[...game.machines(), ...worldMachines]}
 		current={current()}
 		onjump={jump}
 		onclose={() => (mapping = false)}
@@ -378,7 +396,7 @@
 {/if}
 
 <!-- shared by login and every later "verify identity" -->
-{#if inside && $scanRequest && $experience.app !== 'scan'}
+{#if inside && $scanRequest && $game.app !== 'scan'}
 	<IdentityScan
 		request={$scanRequest}
 		onsound={(name, alias) => events.emit('identity.sounded', { sound: name, alias })}

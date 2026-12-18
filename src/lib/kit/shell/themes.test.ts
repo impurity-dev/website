@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_THEME, findTheme, loadTheme, saveTheme, THEME_KEY, THEMES } from './themes';
+import { DEFAULT_THEME, findTheme, THEMES } from './themes';
+import { ThemeRepository } from './theme-repository';
+import { MemoryStore } from '#lib/core/storage';
 
 describe('terminal themes', () => {
 	it('has unique ids', () => {
@@ -36,20 +38,22 @@ describe('terminal themes', () => {
 		}
 	});
 
-	it('round-trips through storage', () => {
-		const data = new Map<string, string>();
-		saveTheme('nord', { setItem: (k, v) => void data.set(k, v) });
-		expect(data.get(THEME_KEY)).toBe('nord');
-		expect(loadTheme({ getItem: (k) => data.get(k) ?? null }).id).toBe('nord');
+	it('round-trips through its repository', () => {
+		const storage = new MemoryStore();
+		new ThemeRepository({ storage }).save('nord');
+		expect(new ThemeRepository({ storage }).theme().id).toBe('nord');
 	});
 
 	it('falls back to the default when storage is missing, stale or blocked', () => {
 		const blocked = () => {
 			throw new Error('blocked');
 		};
-		expect(loadTheme()).toBe(DEFAULT_THEME);
-		expect(loadTheme({ getItem: () => 'gone' })).toBe(DEFAULT_THEME);
-		expect(loadTheme({ getItem: blocked })).toBe(DEFAULT_THEME);
-		expect(() => saveTheme('nord', { setItem: blocked })).not.toThrow();
+		const stale = new MemoryStore();
+		stale.setItem('site.terminal.theme', 'gone');
+		expect(new ThemeRepository({ storage: new MemoryStore() }).theme()).toBe(DEFAULT_THEME);
+		expect(new ThemeRepository({ storage: stale }).theme()).toBe(DEFAULT_THEME);
+		const stuck = { getItem: blocked, setItem: blocked };
+		expect(new ThemeRepository({ storage: stuck }).theme()).toBe(DEFAULT_THEME);
+		expect(() => new ThemeRepository({ storage: stuck }).save('nord')).not.toThrow();
 	});
 });

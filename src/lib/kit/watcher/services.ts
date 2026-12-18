@@ -5,10 +5,11 @@
  */
 import { DESTINATIONS } from '#lib/content/locations';
 import { Outages } from './outages';
+import { token } from '#lib/core/scope';
 
 /** Seconds a killed service stays down before the cluster restarts it. */
 export const RESTART_SECONDS = 20;
 
 export const SERVICES: readonly string[] = DESTINATIONS.map((d) => d.id);
 
-export const services = new Outages({ count: SERVICES.length, seconds: RESTART_SECONDS });
+export const SERVICE_OUTAGES = token<Outages>('services');

@@ -61,7 +61,7 @@ flowchart LR
   (`engine/shaders/palette.test.ts`). A zone is shown by the shape of its pods (`ZONE_MARK` in
   `pods.ts`: belts for a, b, c; ribs for the west), not by colour. Not yet in `look`/`ls`.
 - **Three owners of colour** (owner, 2026-12-14): see [rendering](rendering.md#three-owners-of-colour).
-- **Ground rising** also throws spray where it comes up (`SprayManager.splash`, a pool of 90 in our
+- **Ground rising** also throws spray where it comes up (`SprayEmitter.splash`, a pool of 90 in our
   light; none under reduced motion) and tells `city.rose` (`riseEvents`, `RiseThrottle` in `terrain.ts`).
 - Every ward's buildings are drawn however far: they are the skyline.
 - **Two cities** (`era` machine in `Metropolis`, `eraAt` in `app/world/era.ts`): the _metropolis_
@@ -79,7 +79,7 @@ flowchart LR
 - The outer wall is open at the harbour's end (the way in). Its gates are cut from the boat lanes
   and road decks, so a new lane or road opens its own; a test keeps ways and stands clear of it,
   but `nav` does not route round it. Move a ward and check `RAMPART.line` still holds it.
-- `quiet` (the tutorial's beats): no tendrils or country; `app/world/hunt.ts` shows no eye, beam
+- `quiet` (the tutorial's beats): no tendrils or country; `app/world/hunt-rig.ts` shows no eye, beam
   or drones. The sky follows `calm()`.
 - A `District` may stage the city's build (`staging`) and set the fog (`air`): the train does.
 - **Lanterns are lit** (owner, 2026-12-17): the `town` shader draws a white-hot heart, a gutter and

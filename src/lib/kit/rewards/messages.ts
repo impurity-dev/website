@@ -1,4 +1,4 @@
-import type { Taking } from './collection';
+import type { Taking } from './inventory';
 import type { Reward, RewardId } from './rewards';
 
 export type RewardCommands = {

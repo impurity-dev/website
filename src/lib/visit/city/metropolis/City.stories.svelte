@@ -1,15 +1,17 @@
 <script module lang="ts">
+	import { storyCity } from '#lib/test/story-scope';
 	import { Settings } from '#lib/core/settings';
 	import { defineMeta } from '@storybook/sveltekit';
 	import StageView from '#lib/engine/stage/StageView.svelte';
 	import { CityRealm } from './metropolis';
 
-	const settings = new Settings();
+	const settings = new Settings({ matches: () => false });
 	const { Story } = defineMeta({
 		title: 'stage/City',
 		component: StageView,
 		args: {
-			build: ({ scene, shaders }) => CityRealm.create({ scene, shaders, settings }),
+			build: ({ scene, shaders }) =>
+				CityRealm.create({ scene, shaders, settings, ...storyCity }),
 			gameRig: true,
 			whole: true,
 			time: 0,

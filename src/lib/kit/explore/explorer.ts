@@ -4,7 +4,7 @@
  * offered a typed line, it takes it only if the line is a word of the place's, and tells its
  * owner what happened (`report`). Lines it has no use for are left to the beat.
  */
-import { Machine, type Part, type StateDef } from '#lib/core/machine';
+import { StateMachine, type Part, type StateDef } from '#lib/core/state-machine';
 import { facing, freshVisit, respond, type PlaceDef, type Response, type Visit } from './place';
 
 /** What every place explored answers to. */
@@ -22,7 +22,7 @@ export type ExplorerProps<S extends string, R = undefined> = {
 };
 
 export class Explorer<S extends string, R = undefined> implements Part {
-	readonly machine: Machine<S, Walk<S>>;
+	readonly machine: StateMachine<S, Walk<S>>;
 	private visit: Visit<S> = freshVisit();
 	private own: R;
 
@@ -43,7 +43,7 @@ export class Explorer<S extends string, R = undefined> implements Part {
 				}
 			])
 		) as Record<S, StateDef<S, Walk<S>>>;
-		this.machine = new Machine<S, Walk<S>>({ id: def.id, initial: def.start, states });
+		this.machine = new StateMachine<S, Walk<S>>({ id: def.id, initial: def.start, states });
 	}
 
 	/** Where you stand (the start, while not exploring). */

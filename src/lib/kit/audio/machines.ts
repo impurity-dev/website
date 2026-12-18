@@ -77,4 +77,4 @@ export const MACHINES = {
 	}
 } as const satisfies Record<string, BedSpec>;
 
-export type MachineId = keyof typeof MACHINES;
+export type StateMachineId = keyof typeof MACHINES;

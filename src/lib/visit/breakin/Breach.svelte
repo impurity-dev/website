@@ -205,9 +205,9 @@
 							</label>
 							<div class="help">
 								{#if now.offer}
-									<button type="button" onclick={() => enter(now.offer!)}
-										>▸ {now.offer}</button
-									>
+									<button type="button" onclick={() => enter(now.offer!)}>
+										▸ {now.offer}
+									</button>
 								{/if}
 								<span>enter runs it · tab fills it in · hint · help</span>
 							</div>
@@ -221,9 +221,10 @@
 			</div>
 		</div>
 		<div class="chin" aria-hidden="true">
-			<span class="badge"
-				><ButlerIcon size="1.3em" /> {BUTLER.name} <i>{BUTLER.version}</i></span
-			>
+			<span class="badge">
+				<ButlerIcon size="1.3em" />
+				{BUTLER.name} <i>{BUTLER.version}</i>
+			</span>
 			<span class="knobs"><i></i><i></i></span>
 			<span class="led"></span>
 		</div>

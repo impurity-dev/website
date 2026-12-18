@@ -1,7 +1,7 @@
 /**
  * The state map's data: every state of the machines the app runs, as a tree of nodes (a state
  * that holds a machine is a container of that machine's states) with an arrow per allowed move.
- * Built from `Machine.graph()` and where each machine is mounted, not listed by hand; the jump
+ * Built from `StateMachine.graph()` and where each machine is mounted, not listed by hand; the jump
  * destinations are merged in by key (`destinations.ts`).
  */
 import type { Destination, Link } from './destinations';

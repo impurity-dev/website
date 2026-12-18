@@ -100,11 +100,13 @@
 	<strong>{spec.title}</strong>
 	<span class="about">{spec.about}</span>
 	{@render children?.()}
-	<span class="go"
-		>{spec.go}{#if spec.mark === 'arrow'}&nbsp;<span aria-hidden="true">→</span
-			>{:else if spec.mark === 'cursor'}&nbsp;<span class="cursor" aria-hidden="true">▌</span
-			>{:else}<span class="dots" aria-hidden="true">…</span>{/if}</span
-	>
+	<span class="go">
+		{spec.go}{#if spec.mark === 'arrow'}&nbsp;<span aria-hidden="true">
+				→
+			</span>{:else if spec.mark === 'cursor'}&nbsp;<span class="cursor" aria-hidden="true">
+				▌
+			</span>{:else}<span class="dots" aria-hidden="true">…</span>{/if}
+	</span>
 </svelte:element>
 
 <style>

@@ -3,6 +3,7 @@
  * blocks): plain cubes, each placed, turned and sized by the page every frame. A handful at most,
  * so the matrices are rebuilt on the CPU.
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
 	createBox,
@@ -14,8 +15,7 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 
 /** A cube to draw: its middle, how far it has turned, and its edge. */
@@ -68,22 +68,22 @@ export const chunkMatrices = (chunks: readonly Chunk[], capacity: number): Float
 	return out;
 };
 
-export type FallDebrisProps = {
+export type DebrisEmitterProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	/** How many chunks it can draw at once. */
 	capacity: number;
 };
 
-export class FallDebris {
-	private readonly disposable = new DisposableManager();
+export class DebrisEmitter extends Lifecycle {
 	private readonly mesh: Mesh;
 	private readonly material: ShaderMaterial;
 
 	private readonly scene: SceneContext;
 	private readonly capacity: number;
 
-	constructor(props: FallDebrisProps) {
+	constructor(props: DebrisEmitterProps) {
+		super();
 		const { scene, shaders, capacity } = props;
 		this.scene = scene;
 		this.capacity = capacity;
@@ -101,7 +101,7 @@ export class FallDebris {
 		setThinInstances(this.mesh, new Float32Array(capacity * 16), capacity);
 		setThinInstanceCount(this.mesh, 0);
 		addToScene(scene, this.mesh);
-		this.disposable.addSubscriber(() => removeFromScene(scene, this.mesh));
+		this.ownSubscriber(() => removeFromScene(scene, this.mesh));
 	}
 
 	/** Draw exactly `chunks` (none: nothing drawn). */
@@ -110,6 +110,4 @@ export class FallDebris {
 		if (n) setThinInstances(this.mesh, chunkMatrices(chunks, this.capacity), n);
 		setThinInstanceCount(this.mesh, n);
 	};
-
-	dispose = () => this.disposable.dispose();
 }

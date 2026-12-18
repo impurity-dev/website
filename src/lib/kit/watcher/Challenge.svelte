@@ -45,9 +45,9 @@
 	<!-- what it whispers as it has you: the same words for the same phrase -->
 	<p class="whisper">“{said}”</p>
 	<div class="phrase" role="alert" aria-label="type {encounter.phrase}">
-		<span class="done">{encounter.phrase.slice(0, matched)}</span><span
-			>{encounter.phrase.slice(matched)}</span
-		>
+		<span class="done">{encounter.phrase.slice(0, matched)}</span><span>
+			{encounter.phrase.slice(matched)}
+		</span>
 	</div>
 	{#if timed}
 		<div class="timer"><div style:transform="scaleX({left})"></div></div>

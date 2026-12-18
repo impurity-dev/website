@@ -4,14 +4,15 @@
  * told; it arrives when the way is done. Nothing here draws or reads the keyboard: the city
  * draws it and the shell tells it. To move where it can stand, change `nav.ts`.
  */
-import { Traveller } from '#lib/kit/waypoints';
+import { NavAgent } from '#lib/kit/waypoints';
 import { findLandmark, landmark, LANDMARKS, mesh, SPEED } from './nav';
+import { token } from '#lib/core/scope';
 
 export const createAvatar = (start = 'plaza:harbour') =>
-	new Traveller({
+	new NavAgent({
 		ground: {
 			id: 'avatar',
-			mesh: mesh(),
+			navMesh: mesh(),
 			start,
 			speeds: SPEED,
 			waypoint: landmark,
@@ -20,5 +21,5 @@ export const createAvatar = (start = 'plaza:harbour') =>
 		}
 	});
 
-export type Avatar = Traveller;
-export const avatar = createAvatar();
+export type Avatar = NavAgent;
+export const AVATAR = token<Avatar>('avatar');

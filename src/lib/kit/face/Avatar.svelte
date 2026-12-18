@@ -2,7 +2,7 @@
 	import type { Settings } from '#lib/core/settings';
 	import { onMount, untrack } from 'svelte';
 	import { LOOKS, type Emotion } from './expression';
-	import { FaceLife, type Gaze } from './gaze';
+	import { FaceActor, type Gaze } from './gaze';
 	import { H, W } from './pixels';
 	import { characterFrame } from './sprites';
 
@@ -36,7 +36,7 @@
 	/** Pixel art moves in steps: twelve frames a second. */
 	const FPS = 12;
 
-	const life = new FaceLife({ seed: untrack(() => seed) });
+	const life = new FaceActor({ seed: untrack(() => seed) });
 	let canvas: HTMLCanvasElement;
 	let gaze: Gaze = { x: 0, y: 0, blink: 1, mouth: 0 };
 	let clock = 0;

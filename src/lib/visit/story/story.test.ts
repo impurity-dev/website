@@ -1,3 +1,4 @@
+import { watcherRepository } from '#lib/test/repositories';
 import { describe, expect, it, vi } from 'vitest';
 import { HUB_ID } from '#lib/content/locations';
 import { publish } from '#lib/app/publish';
@@ -29,7 +30,7 @@ import {
 	secondsTo,
 	STRUCK_SECONDS
 } from '#lib/visit/street';
-import { FIGHT_SECONDS } from './fight';
+import { FIGHT_SECONDS } from './chase-fight';
 import { BARE_KILL, BLOCK_PACE, Story, type StoryFact } from './story';
 import { ESPRESSO_FACTS, NOODLE_FACTS } from '#lib/visit/street';
 import type { ArcadeState as Floor } from '#lib/visit/arcade';
@@ -1303,7 +1304,7 @@ describe('tips', () => {
 describe('directStory', () => {
 	const setup = () => {
 		const story = new Story();
-		const watcher = new Watcher({ random: () => 0.5 });
+		const watcher = new Watcher({ repository: watcherRepository(), random: () => 0.5 });
 		const bus = new EventBus<WorldEvents & WatcherEvents & StoryEvents & OpeningEvents>();
 		const commands = new CommandBus<WorldCommands & WatcherCommands, WatcherReplies>();
 		const goto = vi.fn();

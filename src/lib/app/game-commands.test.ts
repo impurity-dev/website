@@ -1,39 +1,40 @@
+import { gameParts } from '#lib/test/game-parts';
+import { inventoryRepository, watcherRepository } from '#lib/test/repositories';
 import { describe, expect, it, vi } from 'vitest';
-import { Experience } from './director';
+import { Game } from './game';
 import { Blackout } from '#lib/visit/blackout/game';
 import { Story } from '#lib/visit/story/story';
 import { Watcher } from '#lib/kit/watcher/watcher';
-import { TerminalManager, type Terminal } from '#lib/kit/shell/terminal';
-import { Collection } from '#lib/kit/rewards/collection';
+import { TerminalSession, type Terminal } from '#lib/kit/shell/session';
+import { Inventory } from '#lib/kit/rewards/inventory';
 import { createGameCommands } from './game-commands';
-import { avatar } from '#lib/visit/city/metropolis/avatar';
 
 const setup = (location = 'hub') => {
 	const terminal: Terminal = { print: vi.fn(), error: vi.fn(), input: vi.fn(), clear: vi.fn() };
 	const parts = {
 		story: new Story(),
-		watcher: new Watcher(),
-		collection: new Collection(),
+		watcher: new Watcher({ repository: watcherRepository() }),
+		inventory: new Inventory({ repository: inventoryRepository() }),
 		blackout: new Blackout()
 	};
 	// into the world, with the opening behind us: where the shell is used
-	const experience = new Experience(parts);
-	experience.choose();
-	experience.booted();
-	experience.grant('neo');
-	experience.messages.events.emit('world.ready', {});
+	const game = new Game(gameParts(parts));
+	game.choose();
+	game.booted();
+	game.grant('neo');
+	game.messages.events.emit('world.ready', {});
 	parts.story.skip();
 	const host = {
 		...parts,
-		commands: experience.messages.commands,
+		commands: game.messages.commands,
 		get location() {
 			return location;
 		}
 	};
-	host.collection.reset();
-	const shell = new TerminalManager({ terminal, commands: createGameCommands(terminal, host) });
+	host.inventory.reset();
+	const shell = new TerminalSession({ terminal, commands: createGameCommands(terminal, host) });
 	const printed = () => vi.mocked(terminal.print).mock.calls.map(([line]) => line);
-	return { terminal, host, shell, printed };
+	return { terminal, host, shell, printed, game };
 };
 
 describe('the game from the shell', () => {
@@ -56,7 +57,7 @@ describe('the game from the shell', () => {
 	it('hands the reward over without the errand when asked to skip it', () => {
 		const { shell, host, printed, terminal } = setup('projects');
 		shell.exec('skip reward');
-		expect(host.collection.held()).toEqual(['map']);
+		expect(host.inventory.held()).toEqual(['map']);
 		expect(printed().some((line) => line.startsWith('recovered THE MAP'))).toBe(true);
 		shell.exec('skip reward');
 		expect(terminal.error).toHaveBeenCalledWith('skip: there is nothing to skip here.');
@@ -80,17 +81,17 @@ describe('the game from the shell', () => {
 	});
 
 	it('hides by keeping still, and ducking', () => {
-		const { shell, printed, host } = setup();
+		const { shell, printed, host, game } = setup();
 		const moves: unknown[] = [];
 		host.commands.handle('world.gesture', (m) => void moves.push(m));
-		avatar.place('plaza:harbour');
+		game.avatar.place('plaza:harbour');
 		shell.exec('skip puzzle');
 		shell.exec('go edge');
 		shell.exec('hide');
 		expect(printed().at(-1)).toMatch(/you stop/);
-		expect(avatar.state).toBe('idle');
+		expect(game.avatar.state).toBe('idle');
 		expect(moves).toEqual([{ name: 'crouch' }]);
-		avatar.reset();
+		game.avatar.reset();
 	});
 
 	it('takes what a place holds, showing the résumé lines behind it', () => {
@@ -99,10 +100,10 @@ describe('the game from the shell', () => {
 		expect(vi.mocked(terminal.error).mock.calls.at(-1)![0]).toMatch(
 			/not yet\. read the highlights.*skip reward/
 		);
-		expect(host.collection.held()).toEqual([]);
-		host.collection.note(host.collection.errand('experience')!.files);
+		expect(host.inventory.held()).toEqual([]);
+		host.inventory.note(host.inventory.errand('experience')!.files);
 		shell.exec('take');
-		expect(host.collection.held()).toEqual(['lens']);
+		expect(host.inventory.held()).toEqual(['lens']);
 		expect(printed().some((line) => line.startsWith('  - '))).toBe(true);
 		shell.exec('take');
 		expect(terminal.error).toHaveBeenCalledWith('take: you already have THE LENS');

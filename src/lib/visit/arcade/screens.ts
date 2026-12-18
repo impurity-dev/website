@@ -4,6 +4,7 @@
  * demo for a while (`DEMO_SECONDS`). DEEP STACK stays dark. The shader draws every pixel; this
  * says only where the screens are, which game each is, and when it was played.
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import { WORLD_FRAME, type Frame } from '#lib/engine/voxels/town';
 import {
 	addToScene,
@@ -17,8 +18,7 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import { CABINETS, ROW_Z } from '#lib/visit/arcade/room/room';
 
 /** How long a cabinet's demo runs once it is played (the shader's `DEMO_LENGTH`). */
@@ -70,12 +70,11 @@ export const eyeFor = (now: number, at: number | undefined) =>
 
 export type CabinetScreensProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	frame?: Frame;
 };
 
-export class CabinetScreens {
-	private readonly disposable = new DisposableManager();
+export class CabinetScreens extends Lifecycle {
 	private readonly screens: { id: string; mesh: Mesh; material: ShaderMaterial }[];
 	private time = 0;
 	private readonly played = new Map<string, number>();
@@ -83,6 +82,7 @@ export class CabinetScreens {
 	private eyeAt: number | undefined;
 
 	constructor(props: CabinetScreensProps) {
+		super();
 		const { scene, shaders, frame } = props;
 		this.screens = SCREENS.map(({ id, game, x }) => {
 			const mesh = createBox(scene.surface.engine, { size: 1 });
@@ -104,7 +104,7 @@ export class CabinetScreens {
 			mesh.material = material;
 			setThinInstances(mesh, screenMatrix(x, frame), 1);
 			addToScene(scene, mesh);
-			this.disposable.addSubscriber(() => removeFromScene(scene, mesh));
+			this.ownSubscriber(() => removeFromScene(scene, mesh));
 			return { id, mesh, material };
 		});
 	}
@@ -139,6 +139,4 @@ export class CabinetScreens {
 			this.eyeAt = undefined;
 		}
 	};
-
-	dispose = () => this.disposable.dispose();
 }

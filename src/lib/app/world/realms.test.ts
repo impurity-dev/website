@@ -3,7 +3,7 @@ import { DESTINATIONS, HIDEOUT } from '#lib/content/locations';
 import { isBeatable, isPingable, isWarpable, type Realm } from '#lib/engine/scene/realm';
 import { Settings } from '#lib/core/settings';
 import type { SceneContext } from '@babylonjs/lite';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import { buildRealm, REALMS, type RealmDef } from './realms';
 
 vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
@@ -23,7 +23,7 @@ const fake = (id: string, more: object = {}): Realm =>
 
 const build = {
 	scene: {} as SceneContext,
-	shaders: {} as ShaderManager,
+	shaders: {} as ShaderLibrary,
 	settings: new Settings({ matches: () => false })
 };
 

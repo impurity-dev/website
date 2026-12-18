@@ -6,12 +6,12 @@
 import { controlsFor, hexOf, rgbOf, type Control, type Values } from '../stage/controls';
 import { onPlinth, type Exhibit } from '../stage/plinth';
 import { Beam } from './beam';
-import { FallDebris, type Chunk } from './debris';
+import { DebrisEmitter, type Chunk } from './debris';
 import { PaneGlass } from './glass';
 import { Holograms } from './holograms';
 import { NeonSigns, type NeonState } from './neon';
 import { Screens, type Screen } from './screens';
-import { SteamPlume } from './steam';
+import { SteamEmitter } from './steam';
 
 /** Seconds a looping demonstration runs before it starts again. */
 const LOOP = 6;
@@ -111,15 +111,15 @@ const beam = onPlinth(
 
 const steamControls: readonly Control[] = [
 	classOf.number('atX', 0, [-10, 10], 'Where it rises from: across.', {
-		on: 'SteamOptions.at[0] (SteamPlume.place)',
+		on: 'SteamOptions.at[0] (SteamEmitter.place)',
 		live: true
 	}),
 	classOf.number('atY', 0, [0, 10], 'Where it rises from: height.', {
-		on: 'SteamOptions.at[1] (SteamPlume.place)',
+		on: 'SteamOptions.at[1] (SteamEmitter.place)',
 		live: true
 	}),
 	classOf.number('atZ', 0, [-10, 10], 'Where it rises from: depth.', {
-		on: 'SteamOptions.at[2] (SteamPlume.place)',
+		on: 'SteamOptions.at[2] (SteamEmitter.place)',
 		live: true
 	}),
 	classOf.number('driftX', 0.6, [-3, 3], 'Which way it drifts: across, units a second.', {
@@ -135,7 +135,7 @@ const steamControls: readonly Control[] = [
 	classOf.number('rise', 7, [0.5, 20], 'How high it rises.', { on: 'SteamOptions.rise' }),
 	classOf.number('size', 2.5, [0.2, 6], 'How big a puff grows.', { on: 'SteamOptions.size' }),
 	classOf.number('strength', 0.8, [0, 1], 'How much of what is behind each puff it hides.', {
-		on: 'SteamOptions.strength (SteamPlume.place)',
+		on: 'SteamOptions.strength (SteamEmitter.place)',
 		live: true
 	}),
 	classOf.boolean('active', true, 'Whether the plume is drawn.', {
@@ -148,7 +148,7 @@ const steam = onPlinth(
 	'steam',
 	'Steam',
 	({ scene, shaders }, v) => {
-		const plume = new SteamPlume({
+		const plume = new SteamEmitter({
 			scene,
 			shaders,
 			name: 'exhibit-steam',
@@ -552,7 +552,7 @@ const debris = onPlinth(
 	'debris',
 	'Falling debris',
 	({ scene, shaders }, v) => {
-		const rubble = new FallDebris({ scene, shaders, capacity: num(v, 'capacity') });
+		const rubble = new DebrisEmitter({ scene, shaders, capacity: num(v, 'capacity') });
 		let time = 0;
 		return {
 			update: (dt) => {

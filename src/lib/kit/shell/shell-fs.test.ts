@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RESUME } from '#lib/content/resume';
 import { homePath, inOwnerHome, lookup, realmOf, type FsDir } from '#lib/content/fs';
-import { DOWN_SECONDS } from '#lib/kit/watcher/fleet';
+import { DOWN_SECONDS } from '#lib/kit/watcher/drone-fleet';
 import { RESTART_SECONDS, SERVICES } from '#lib/kit/watcher/services';
 import { createFsCommands, type SystemHost } from './shell-fs';
-import { TerminalManager, type Terminal } from './terminal';
+import { TerminalSession, type Terminal } from './session';
 
 const setup = (dir = '/home/tyler', hub?: SystemHost['hub'], denied?: SystemHost['denied']) => {
 	const terminal: Terminal = { print: vi.fn(), error: vi.fn(), input: vi.fn(), clear: vi.fn() };
@@ -42,7 +42,7 @@ const setup = (dir = '/home/tyler', hub?: SystemHost['hub'], denied?: SystemHost
 		hub,
 		denied
 	};
-	const shell = new TerminalManager({
+	const shell = new TerminalSession({
 		terminal,
 		commands: createFsCommands(terminal, navigate, state, host)
 	});

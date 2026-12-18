@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { SHADERS, type ShaderName } from '#lib/engine/shaders/manager';
+import { SHADERS, type ShaderName } from '#lib/engine/shaders/library';
 import { ARM_ACTS } from '#lib/engine/viewmodel/acts';
 import { LEG_MOVES } from '#lib/engine/viewmodel/legs';
 import { WEARS, wearOf } from '#lib/engine/voxels/person';

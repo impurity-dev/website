@@ -1,5 +1,5 @@
+import { Lifecycle } from '#lib/core/lifecycle';
 import { writable } from 'svelte/store';
-import { DisposableManager } from '#lib/engine/shared/disposable';
 import { withDefaults, type Resolved } from '#lib/core/props';
 import { gpuStatus, type Gpu, type GpuStatus } from './gpu';
 
@@ -25,14 +25,14 @@ const DEFAULTS = {
 } satisfies Partial<GpuCheckProps>;
 
 /** Asks the machine what it can draw before the visitor goes in; a store of what it has found. */
-export class GpuCheck {
-	private readonly disposable = new DisposableManager();
+export class GpuCheck extends Lifecycle {
 	private readonly state = writable<GpuState>({ status: undefined, checking: true });
 	readonly subscribe = this.state.subscribe;
 
 	private readonly props: Resolved<GpuCheckProps, typeof DEFAULTS>;
 
 	constructor(props: GpuCheckProps = {}) {
+		super();
 		this.props = withDefaults(props, DEFAULTS);
 	}
 
@@ -45,14 +45,12 @@ export class GpuCheck {
 
 	start = () => {
 		let live = true;
-		this.disposable.addSubscriber(() => (live = false));
+		this.ownSubscriber(() => (live = false));
 		let timeout: ReturnType<typeof setTimeout>;
 		const buffer = new Promise((done) => (timeout = setTimeout(done, this.props.bufferMs)));
-		this.disposable.addSubscriber(() => clearTimeout(timeout));
+		this.ownSubscriber(() => clearTimeout(timeout));
 		void Promise.all([gpuStatus(this.props.gpu()), buffer]).then(([status]) => {
 			if (live) this.state.set({ status, checking: false });
 		});
 	};
-
-	dispose = () => this.disposable.dispose();
 }

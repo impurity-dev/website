@@ -1,3 +1,4 @@
+import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
 	createBox,
@@ -15,10 +16,9 @@ import {
 import type { WatcherSnapshot } from './watcher';
 import type { BeamShape } from '#lib/engine/effects/beam';
 import { add3, len3, scale3, sub3 } from '#lib/engine/voxels/shapes';
-import { DisposableManager } from '#lib/engine/shared/disposable';
 import { mawCells, MawPart } from '#lib/engine/voxels/maw';
 import { composeToArray, type Vec3Tuple } from '#lib/engine/shared/math';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import {
 	EYE_SCALE,
 	IN_YOUR_PATH,
@@ -81,14 +81,13 @@ export type EyeFrame = {
 	host?: HostEye;
 };
 
-export type WatcherEyeProps = { scene: SceneContext; shaders: ShaderManager };
+export type WatcherEyeProps = { scene: SceneContext; shaders: ShaderLibrary };
 
 /**
  * Draws the Watcher in whichever realm is showing. It hangs in front of the camera and
  * eases between moods; where a realm has its own eye, this only casts that eye's beam.
  */
-export class WatcherEye {
-	private readonly disposable = new DisposableManager();
+export class WatcherEye extends Lifecycle {
 	private readonly mesh: Mesh;
 	private readonly material: ShaderMaterial;
 	private readonly total: number;
@@ -99,6 +98,7 @@ export class WatcherEye {
 	private formed = 1;
 
 	constructor(props: WatcherEyeProps) {
+		super();
 		const { scene, shaders } = props;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = 'watcher';
@@ -134,7 +134,7 @@ export class WatcherEye {
 		this.total = count;
 		setThinInstances(this.mesh, matrices, count);
 		addToScene(scene, this.mesh);
-		this.disposable.addSubscriber(() => removeFromScene(scene, this.mesh));
+		this.ownSubscriber(() => removeFromScene(scene, this.mesh));
 		setThinInstanceCount(this.mesh, 0);
 	}
 
@@ -211,6 +211,4 @@ export class WatcherEye {
 			power: mood.beam * 0.75
 		};
 	};
-
-	dispose = () => this.disposable.dispose();
 }

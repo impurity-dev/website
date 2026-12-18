@@ -5,7 +5,7 @@
  * bridge to the other region is cut. Pure and deterministic for a seed; all times are
  * simulated milliseconds.
  */
-import { MACHINES, type MachineId, type ServiceId, type Zone } from '#lib/sims/topology';
+import { MACHINES, type StateMachineId, type ServiceId, type Zone } from '#lib/sims/topology';
 import { Network, type Packet } from './network';
 import { seeded, type Random } from './random';
 
@@ -28,19 +28,19 @@ export type LogEvent = { at: number; kind: EventKind; text: string };
 export type Context<M> = {
 	now: number;
 	random: Random;
-	self: MachineId;
-	send: (to: MachineId, message: M) => void;
+	self: StateMachineId;
+	send: (to: StateMachineId, message: M) => void;
 	log: (kind: EventKind, text: string) => void;
 };
 
 export type Actor<M> = {
 	/** Called every step while its machine is up. */
 	tick?: (ctx: Context<M>) => void;
-	receive?: (ctx: Context<M>, from: MachineId, message: M) => void;
+	receive?: (ctx: Context<M>, from: StateMachineId, message: M) => void;
 	/** Back from a crash: only what was on disk survives. */
 	restart?: (ctx: Context<M>) => void;
 	/** For a node agent that stands beside a machine's service: first look at what arrives, and `true` keeps it from the service. */
-	intercept?: (ctx: Context<M>, from: MachineId, message: M) => boolean;
+	intercept?: (ctx: Context<M>, from: StateMachineId, message: M) => boolean;
 };
 
 const LOG_LIMIT = 600;
@@ -55,9 +55,9 @@ export class Cluster<M> {
 	readonly network: Network<M>;
 	readonly machines = MACHINES.map((m) => m.id);
 	readonly events: LogEvent[] = [];
-	private readonly actors = new Map<MachineId, Actor<M>>();
+	private readonly actors = new Map<StateMachineId, Actor<M>>();
 	/** The agents that stand beside the machines' services. */
-	private readonly agents = new Map<MachineId, Actor<M>>();
+	private readonly agents = new Map<StateMachineId, Actor<M>>();
 	private carry = 0;
 	/** What happens at a time, in order: scenarios schedule faults here. */
 	private readonly timers: { at: number; run: () => void }[] = [];
@@ -69,23 +69,23 @@ export class Cluster<M> {
 	}
 
 	/** Put the service's actor on a machine. */
-	install = (id: MachineId, actor: Actor<M>) => void this.actors.set(id, actor);
+	install = (id: StateMachineId, actor: Actor<M>) => void this.actors.set(id, actor);
 	/** Put a node agent beside the machine's service. */
-	attach = (id: MachineId, agent: Actor<M>) => void this.agents.set(id, agent);
-	agent = <A extends Actor<M>>(id: MachineId) => this.agents.get(id) as A | undefined;
-	actor = <A extends Actor<M>>(id: MachineId) => this.actors.get(id) as A | undefined;
+	attach = (id: StateMachineId, agent: Actor<M>) => void this.agents.set(id, agent);
+	agent = <A extends Actor<M>>(id: StateMachineId) => this.agents.get(id) as A | undefined;
+	actor = <A extends Actor<M>>(id: StateMachineId) => this.actors.get(id) as A | undefined;
 
-	isUp = (id: MachineId) => this.network.isUp(id);
+	isUp = (id: StateMachineId) => this.network.isUp(id);
 
 	log = (kind: EventKind, text: string) => {
 		this.events.push({ at: this.now, kind, text });
 		if (this.events.length > LOG_LIMIT) this.events.splice(0, this.events.length - LOG_LIMIT);
 	};
 
-	private readonly contexts = new Map<MachineId, Context<M>>();
+	private readonly contexts = new Map<StateMachineId, Context<M>>();
 
 	/** One context for each machine, with the time brought up to date, so a step makes none. */
-	contextOf = (self: MachineId): Context<M> => {
+	contextOf = (self: StateMachineId): Context<M> => {
 		let ctx = this.contexts.get(self);
 		if (!ctx) {
 			ctx = {
@@ -111,13 +111,13 @@ export class Cluster<M> {
 
 	// ── faults ─────────────────────────────────────────────────────────────────
 
-	kill = (id: MachineId) => {
+	kill = (id: StateMachineId) => {
 		if (!this.isUp(id)) return;
 		this.network.setUp(id, false);
 		this.log('fault', `${id} died`);
 	};
 
-	restart = (id: MachineId) => {
+	restart = (id: StateMachineId) => {
 		if (this.isUp(id)) return;
 		this.network.setUp(id, true);
 		this.log('recovery', `${id} came back`);
@@ -144,7 +144,7 @@ export class Cluster<M> {
 		this.log('fault', 'the bridge to the west region is cut');
 	};
 
-	slow = (id: MachineId, slow = true) => {
+	slow = (id: StateMachineId, slow = true) => {
 		this.network.setSlow(id, slow);
 		if (slow) this.log('fault', `${id} is slow`);
 	};

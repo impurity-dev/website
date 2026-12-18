@@ -9,6 +9,11 @@
 	});
 </script>
 
+<script lang="ts">
+	import { provideStoryScope } from '#lib/test/story-scope';
+	provideStoryScope();
+</script>
+
 <Story name="New alias" asChild>
 	<div class="relative h-screen w-full">
 		<IdentityScan request={{ alias: 'ghost_017', known: false }} framed />

@@ -1,6 +1,6 @@
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import { Lifecycle } from '#lib/core/lifecycle';
 import { writable, type Writable } from 'svelte/store';
-import { browserStorage, type KeyValueStore } from '#lib/core/storage';
+import { AudioRepository, type SoundSettings } from './audio-repository';
 import { soundMood, type SoundMood } from './mood';
 import { chordSeconds, nextChord, strays } from './score';
 import { Synth, type Effect } from './synth';
@@ -18,23 +18,7 @@ import {
 } from './groove';
 import { tuneNote, type Room } from './room';
 import { stepAfter } from './jukebox';
-
-export type SoundSettings = { muted: boolean; volume: number };
-
-export const SOUND_KEY = 'sound';
-export const DEFAULT_VOLUME = 0.7;
-const DEFAULTS: SoundSettings = { muted: false, volume: DEFAULT_VOLUME };
-
-const load = (storage: KeyValueStore | undefined): SoundSettings => {
-	try {
-		const saved = JSON.parse(storage?.getItem(SOUND_KEY) ?? 'null');
-		if (typeof saved?.muted === 'boolean' && saved.volume >= 0 && saved.volume <= 1)
-			return saved;
-	} catch {
-		// unreadable settings fall back to the defaults
-	}
-	return { ...DEFAULTS };
-};
+import { token } from '#lib/core/scope';
 
 /** Milliseconds between looks at what should sound next, and how far ahead it is booked. */
 const TICK = 100;
@@ -49,18 +33,40 @@ const BREATH = 4;
 /** Arrangements with a beat of their own, or none wanted: no heart out of time with them. */
 const KEEPS_TIME: readonly Arrangement[] = ['groove', 'warp', 'calm', 'falter', 'chase'];
 
-export type SoundEngineProps = {
+export type AudioEngineProps = {
 	createContext?: () => AudioContext;
 	random?: () => number;
-	/** Where the volume and mute are kept between visits; none keeps nothing. */
-	storage?: KeyValueStore;
+	/** Where the volume and mute are kept between visits; the default keeps nothing. */
+	repository: AudioRepository;
 };
 
 /**
  * Runs the soundtrack. Browsers only allow sound after the visitor does something, so
  * `start` must be called from a click or a key press; until then every call is a no-op.
  */
-export class SoundEngine {
+/** What one run of the sound holds (its clock, its listener, the synth, the context). */
+type AudioSessionProps = {
+	context: AudioContext;
+	synth: Synth;
+	tick: () => void;
+	onVisibility: () => void;
+};
+
+class AudioSession extends Lifecycle {
+	constructor(props: AudioSessionProps) {
+		super();
+		const { context, synth, tick, onVisibility } = props;
+		// the synth goes quiet before its context closes
+		this.own(synth);
+		this.ownSubscriber(() => void context.close());
+		const timer = setInterval(tick, TICK);
+		this.ownSubscriber(() => clearInterval(timer));
+		document.addEventListener('visibilitychange', onVisibility);
+		this.ownSubscriber(() => document.removeEventListener('visibilitychange', onVisibility));
+	}
+}
+
+export class AudioEngine {
 	private context: AudioContext | undefined;
 	private synth: Synth | undefined;
 	private mood: SoundMood = soundMood(undefined);
@@ -77,19 +83,23 @@ export class SoundEngine {
 
 	private readonly createContext: () => AudioContext;
 	private readonly random: () => number;
-	private readonly storage: KeyValueStore | undefined;
+	private readonly repository: AudioRepository;
 
-	constructor(props: SoundEngineProps = {}) {
-		const { createContext = () => new AudioContext(), random = Math.random, storage } = props;
+	constructor(props: AudioEngineProps) {
+		const {
+			createContext = () => new AudioContext(),
+			random = Math.random,
+			repository
+		} = props;
 		this.createContext = createContext;
 		this.random = random;
-		this.storage = storage;
-		this.current = load(storage);
+		this.repository = repository;
+		this.current = repository.settings();
 		this.settings = writable<SoundSettings>(this.current);
 	}
 
 	/** What one run of the sound holds (its clock, its listener, the synth, the context), let go on `stop`. */
-	private session = new DisposableManager();
+	private session: AudioSession | undefined;
 
 	get started() {
 		return !!this.synth;
@@ -107,9 +117,6 @@ export class SoundEngine {
 			destination: context.destination,
 			random: this.random
 		}));
-		// the synth goes quiet before its context closes
-		this.session.add(synth);
-		this.session.addSubscriber(() => void context.close());
 		this.synth.setMood(this.mood);
 		this.synth.setWhisper(this.whispering);
 		this.synth.setArrangement(this.arrangement, undefined, true);
@@ -122,17 +129,18 @@ export class SoundEngine {
 		this.nextBeatAt = now;
 		this.nextStepAt = now + 0.1;
 		if (this.arrangement === 'groove') this.boot();
-		const timer = setInterval(this.tick, TICK);
-		this.session.addSubscriber(() => clearInterval(timer));
-		document.addEventListener('visibilitychange', this.onVisibility);
-		this.session.addSubscriber(() =>
-			document.removeEventListener('visibilitychange', this.onVisibility)
-		);
+		this.session = new AudioSession({
+			context,
+			synth,
+			tick: this.tick,
+			onVisibility: this.onVisibility
+		});
 	};
 
 	stop = () => {
 		if (!this.context) return;
-		this.session.dispose();
+		this.session?.dispose();
+		this.session = undefined;
 		this.context = this.synth = undefined;
 	};
 
@@ -295,7 +303,7 @@ export class SoundEngine {
 		this.current = { ...this.current, ...changes };
 		this.current.volume = Math.min(1, Math.max(0, this.current.volume));
 		this.settings.set(this.current);
-		this.storage?.setItem(SOUND_KEY, JSON.stringify(this.current));
+		this.repository.saveSettings(this.current);
 		this.apply();
 	};
 
@@ -366,4 +374,5 @@ export class SoundEngine {
 	};
 }
 
-export const sound = new SoundEngine({ storage: browserStorage('local') });
+/** Where the composition root (`app/services.ts`) provides the one sound engine. */
+export const SOUND = token<AudioEngine>('sound');

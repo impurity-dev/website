@@ -2,6 +2,7 @@
  * Holograms: sheets of moving light hung in the air, each in its colour, added over whatever is
  * behind. Not blocks (they are light); the `holo` shader draws what is on them.
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
 	createBox,
@@ -15,8 +16,7 @@ import {
 	type ShaderMaterial
 } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { ignite, type Lit } from './ignite';
 
@@ -51,13 +51,12 @@ export const hologramMatrices = (holograms: readonly Hologram[], lit?: readonly 
 
 export type HologramsProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	name: string;
 	holograms: readonly Hologram[];
 };
 
-export class Holograms {
-	private readonly disposable = new DisposableManager();
+export class Holograms extends Lifecycle {
 	private readonly mesh: Mesh;
 	private readonly material: ShaderMaterial;
 	private readonly count: number;
@@ -67,6 +66,7 @@ export class Holograms {
 	private time = 0;
 
 	constructor(props: HologramsProps) {
+		super();
 		const { scene, shaders, name, holograms } = props;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = name;
@@ -87,7 +87,7 @@ export class Holograms {
 		this.holograms = holograms;
 		setThinInstances(this.mesh, hologramMatrices(holograms), this.count);
 		addToScene(scene, this.mesh);
-		this.disposable.addSubscriber(() => removeFromScene(scene, this.mesh));
+		this.ownSubscriber(() => removeFromScene(scene, this.mesh));
 	}
 
 	/**
@@ -114,6 +114,4 @@ export class Holograms {
 		this.time += dt;
 		setShaderFloat(this.material, 'time', this.time);
 	};
-
-	dispose = () => this.disposable.dispose();
 }

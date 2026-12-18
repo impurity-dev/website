@@ -2,12 +2,13 @@
  * THE LEAK: the crew's hideout in leaked memory, an island of blocks the Watcher allocated and
  * lost the pointer to, so nothing it owns can see in (TUTORIAL 16.1, step 8).
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import { LENS, stride, towards } from '#lib/engine/cameras/head';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
 import type { Pose } from '#lib/engine/cameras/director';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import {
 	defaultEntry,
 	pushPose,
@@ -28,7 +29,6 @@ import { motes, Motion, polylinePoints, catenary, type Random } from '#lib/engin
 import { armVoxels, figureVoxels } from '#lib/engine/voxels/figure-voxels';
 import { PlaceSkin } from '#lib/engine/voxels/place-skin';
 import type { Voxel } from '#lib/engine/voxels/block';
-import { DisposableManager } from '#lib/engine/shared/disposable';
 import { Beam, type BeamShape } from '#lib/engine/effects/beam';
 import { TOLD_BY_BEAT, diveShaft, sweepShaft, toldPhase, type Told } from './told';
 import type { Settings } from '#lib/core/settings';
@@ -305,7 +305,7 @@ const NARROW = 1;
 /** What the safehouse is made from. */
 export type SafehouseRealmProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	random?: Random;
 	/** What the visitor asked of the page. */
 	settings: Settings;
@@ -314,6 +314,7 @@ export type SafehouseRealmProps = {
 const DEFAULTS = { random: Math.random as Random } satisfies Partial<SafehouseRealmProps>;
 
 export class SafehouseRealm
+	extends Lifecycle
 	implements
 		RealmCore,
 		Warpable,
@@ -335,7 +336,6 @@ export class SafehouseRealm
 	/** Nothing the Watcher owns gets in here. */
 	readonly safe = true;
 	fov: number | undefined;
-	private readonly disposable = new DisposableManager();
 	private readonly cells: PlaceSkin;
 	private speaker: string | undefined;
 	/** Seconds since valgrind found the leak and began freeing it (none: it has not). */
@@ -347,6 +347,7 @@ export class SafehouseRealm
 	private readonly lamp: Beam;
 
 	constructor(private readonly props: SafehouseRealmProps) {
+		super();
 		const { scene, shaders, random } = withDefaults(props, DEFAULTS);
 		const groups = [
 			buildSafehouseVoxels(random),
@@ -368,9 +369,9 @@ export class SafehouseRealm
 			apart: raised,
 			edge: SAFEHOUSE_THEME.accent
 		});
-		this.disposable.add(this.cells);
+		this.own(this.cells);
 		this.lamp = new Beam({ scene, shaders, name: 'safehouse-lamp', tint: [0.85, 0.95, 1] });
-		this.disposable.add(this.lamp);
+		this.own(this.lamp);
 		this.show();
 	}
 
@@ -497,13 +498,11 @@ export class SafehouseRealm
 		}
 		this.lamp.set(shape, dt);
 	};
-
-	dispose = () => this.disposable.dispose();
 }
 
 export const createSafehouseRealm = (
 	scene: SceneContext,
-	shaders: ShaderManager,
+	shaders: ShaderLibrary,
 	settings: Settings,
 	random?: Random
 ) => new SafehouseRealm({ scene, shaders, random, settings });

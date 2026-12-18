@@ -1,11 +1,12 @@
 import { readable, type Readable } from 'svelte/store';
-import { Machine } from '#lib/core/machine';
+import { StateMachine } from '#lib/core/state-machine';
+import { token } from '#lib/core/scope';
 
 type ViewInput = { type: 'open' } | { type: 'close' };
 
 /** Whether the map is on screen. It only reads the city; opening it changes nothing in it. */
 export class MapView {
-	readonly view = new Machine<'closed' | 'open', ViewInput>({
+	readonly view = new StateMachine<'closed' | 'open', ViewInput>({
 		id: 'map',
 		initial: 'closed',
 		states: {
@@ -28,4 +29,4 @@ export class MapView {
 	close = () => this.view.send({ type: 'close' });
 }
 
-export const mapView = new MapView();
+export const MAP_VIEW = token<MapView>('map view');

@@ -1,10 +1,11 @@
+import { inventoryRepository } from '#lib/test/repositories';
 import { describe, expect, it } from 'vitest';
 import { CommandBus } from '#lib/core/messaging/command-bus';
 import { EventBus } from '#lib/core/messaging/bus';
 import { lookup, realmOf } from '#lib/content/fs';
 import type { WorldEvents } from '#lib/engine/messages';
 import type { ShellEvents } from '#lib/kit/shell';
-import { Collection } from './collection';
+import { Inventory } from './inventory';
 import { READY, taken } from './dialogue';
 import { errandFor, progressOf } from './errands';
 import type { RewardCommands, RewardEvents, RewardReplies } from './messages';
@@ -61,33 +62,33 @@ describe('the errand of each section', () => {
 
 describe('taking a reward', () => {
 	it('waits for the errand, and says what is left', () => {
-		const collection = new Collection();
-		collection.reset();
+		const inventory = new Inventory({ repository: inventoryRepository() });
+		inventory.reset();
 		const [first, second] = errandFor('experience')!.files;
-		expect(collection.take('experience').todo).toMatch(/highlights of two jobs \(0 of 2\)/);
-		collection.note([first]);
-		collection.note([first]);
-		expect(collection.take('experience').todo).toMatch(/1 of 2/);
-		expect(collection.held()).toEqual([]);
-		collection.note([second]);
-		expect(collection.take('experience').reward?.id).toBe('lens');
-		expect(collection.take('experience')).toEqual({});
-		expect(collection.errand('experience')).toBeUndefined();
+		expect(inventory.take('experience').todo).toMatch(/highlights of two jobs \(0 of 2\)/);
+		inventory.note([first]);
+		inventory.note([first]);
+		expect(inventory.take('experience').todo).toMatch(/1 of 2/);
+		expect(inventory.held()).toEqual([]);
+		inventory.note([second]);
+		expect(inventory.take('experience').reward?.id).toBe('lens');
+		expect(inventory.take('experience')).toEqual({});
+		expect(inventory.errand('experience')).toBeUndefined();
 	});
 
 	it('can always be skipped to, once', () => {
-		const collection = new Collection();
-		collection.reset();
-		expect(collection.skip('experience')?.id).toBe('lens');
-		expect(collection.skip('experience')).toBeUndefined();
-		expect(collection.skip('hub')).toBeUndefined();
+		const inventory = new Inventory({ repository: inventoryRepository() });
+		inventory.reset();
+		expect(inventory.skip('experience')?.id).toBe('lens');
+		expect(inventory.skip('experience')).toBeUndefined();
+		expect(inventory.skip('hub')).toBeUndefined();
 	});
 
 	it('forgets what was read with a new visit', () => {
-		const collection = new Collection();
-		collection.note(errandFor('experience')!.files);
-		collection.reset();
-		expect(collection.errand('experience')).toMatchObject({ done: 0 });
+		const inventory = new Inventory({ repository: inventoryRepository() });
+		inventory.note(errandFor('experience')!.files);
+		inventory.reset();
+		expect(inventory.errand('experience')).toMatchObject({ done: 0 });
 	});
 });
 
@@ -95,12 +96,12 @@ describe('the crew and the rewards', () => {
 	const setup = (busy = () => false) => {
 		const commands = new CommandBus<RewardCommands, RewardReplies>();
 		const events = new EventBus<WorldEvents & ShellEvents & RewardEvents>();
-		const collection = new Collection();
-		collection.reset();
+		const inventory = new Inventory({ repository: inventoryRepository() });
+		inventory.reset();
 		const said: string[] = [];
 		events.on('rewards.said', ({ lines }) => said.push(...lines));
-		serveRewards(commands, events, collection, busy);
-		return { commands, events, collection, said };
+		serveRewards(commands, events, inventory, busy);
+		return { commands, events, inventory, said };
 	};
 
 	it('asks on arrival, counts the reading, and says when it is enough', () => {
@@ -118,10 +119,10 @@ describe('the crew and the rewards', () => {
 
 	it('says nothing of it while the opening has the floor, or once it is held', () => {
 		let busy = true;
-		const { events, collection, said } = setup(() => busy);
+		const { events, inventory, said } = setup(() => busy);
 		events.emit('world.arrived', { to: 'experience' });
 		busy = false;
-		collection.skip('experience');
+		inventory.skip('experience');
 		events.emit('world.arrived', { to: 'experience' });
 		expect(said).toEqual([]);
 	});

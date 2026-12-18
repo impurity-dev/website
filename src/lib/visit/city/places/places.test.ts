@@ -6,7 +6,7 @@ import { seededRandom } from '#lib/test/random';
 import { jobSlugs, lookup, parentPath, walk } from '#lib/content/fs';
 import { DESTINATIONS, getLocation } from '#lib/content/locations';
 import { RESUME } from '#lib/content/resume';
-import { ShaderManager } from '#lib/engine/shaders/manager';
+import { ShaderLibrary } from '#lib/engine/shaders/library';
 import { PLACE_SCALE } from '#lib/engine/voxels/latticed';
 import { worldToScreen } from '#lib/engine/scene/framing';
 import { ABOUT_THEME, aboutLayout, brainSdf, createAboutRealm } from './about';
@@ -224,7 +224,7 @@ describe('what stands where', () => {
 
 describe('PlaceRealm', () => {
 	const realm = () => {
-		const r = createExperienceRealm(createFakeScene(), new ShaderManager(), seededRandom(3));
+		const r = createExperienceRealm(createFakeScene(), new ShaderLibrary(), seededRandom(3));
 		r.setActive(true);
 		return r;
 	};
@@ -286,7 +286,7 @@ describe('PlaceRealm', () => {
 	);
 
 	it.each(Object.entries(PLACES))('%s builds and labels itself', (id, { create }) => {
-		const r = create(createFakeScene(), new ShaderManager(), seededRandom(2));
+		const r = create(createFakeScene(), new ShaderLibrary(), seededRandom(2));
 		expect(r.id).toBe(id);
 		expect(r.markers().length).toBeGreaterThan(0);
 	});
@@ -381,7 +381,7 @@ describe('on your own feet in a place', () => {
 	});
 
 	it('takes short steps as it faces, only so far, and starts again at the next thing', () => {
-		const r = createAboutRealm(createFakeScene(), new ShaderManager(), seededRandom(2));
+		const r = createAboutRealm(createFakeScene(), new ShaderLibrary(), seededRandom(2));
 		r.setActive(true);
 		const at = () => {
 			for (let t = 0; t < 6; t += 0.05) r.update(0.05);
@@ -402,7 +402,7 @@ describe('on your own feet in a place', () => {
 	});
 
 	it('walks to what is read, never jumping there', () => {
-		const r = createAboutRealm(createFakeScene(), new ShaderManager(), seededRandom(2));
+		const r = createAboutRealm(createFakeScene(), new ShaderLibrary(), seededRandom(2));
 		r.setActive(true);
 		let last = r.rig(0).position;
 		r.focus('/home/tyler/about', '/home/tyler/about/awards.txt');
@@ -415,7 +415,7 @@ describe('on your own feet in a place', () => {
 	});
 
 	integration('can find what is named, light it when faced, and offer it when looked at', () => {
-		const r = createExperienceRealm(createFakeScene(), new ShaderManager(), seededRandom(3));
+		const r = createExperienceRealm(createFakeScene(), new ShaderLibrary(), seededRandom(3));
 		r.setActive(true);
 		expect(r.firstPerson).toBe(true);
 		expect(r.locate('/home/tyler/experience/oracle')).toBeDefined();

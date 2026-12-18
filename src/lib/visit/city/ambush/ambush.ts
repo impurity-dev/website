@@ -10,7 +10,7 @@
  *
  * Nothing here moves or draws anyone: it is told where the visitor is, and asks its host.
  */
-import { Machine } from '#lib/core/machine';
+import { StateMachine } from '#lib/core/state-machine';
 import { exposure } from '#lib/visit/city/metropolis/index';
 import { Sweep, SWEEP, type Sight, type Timing } from '#lib/kit/stealth';
 import type { Ambush as Challenge } from '#lib/kit/watcher';
@@ -151,7 +151,7 @@ const DEFAULTS = {
 
 /** The watched stretches of the city, as the visitor walks into them: a machine, and what it shows. */
 export class Ambushes {
-	readonly machine: Machine<State, Input>;
+	readonly machine: StateMachine<State, Input>;
 	private readonly sweep = new Sweep({ timing: WALK_SWEEP });
 	/** The stretch in hand. */
 	private current: Zone | undefined;
@@ -173,7 +173,7 @@ export class Ambushes {
 	constructor(props: AmbushesProps) {
 		this.host = props.host;
 		this.props = withDefaults(props, DEFAULTS);
-		this.machine = new Machine<State, Input>({
+		this.machine = new StateMachine<State, Input>({
 			id: 'ambush',
 			initial: 'quiet',
 			states: {

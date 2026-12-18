@@ -1,7 +1,7 @@
 /**
  * The five doors: one for each section of the résumé, each a structure of its own that hangs
  * in front of the building the section lives in. A door is a frame of cells (`Kind.Portal`)
- * round a mouth you go through, lit by a `Doorway` sheet (`MOUTHS`); each takes the colour of
+ * round a mouth you go through, lit by a `Portal` sheet (`MOUTHS`); each takes the colour of
  * the place it opens on, and brightens as it is reached for. Their shapes say what the place is:
  *
  * - about, the Registry: an iris, rings of identity round a still centre;

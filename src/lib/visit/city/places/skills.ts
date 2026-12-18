@@ -7,7 +7,7 @@ import type { SceneContext } from '@babylonjs/lite';
 import { childPath, lookup, type FsDir, sectionPath } from '#lib/content/fs';
 import { RESUME, type SkillGroup } from '#lib/content/resume';
 import type { Rgb } from '#lib/content/locations';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { box, ring, strut } from './blocks';
 import { glyphPixels } from '#lib/engine/voxels/font';
@@ -175,7 +175,7 @@ export const helixLayout = (
 
 export const createSkillsRealm = (
 	scene: SceneContext,
-	shaders: ShaderManager,
+	shaders: ShaderLibrary,
 	random: Random = Math.random,
 	onFight?: PlaceRealmProps['onFight']
 ) => {

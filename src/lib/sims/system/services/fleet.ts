@@ -19,7 +19,7 @@
  * Simplification: an instance's work is nothing. What is real is where it is placed, whether
  * it is ready, and how a release or a loss moves it.
  */
-import type { MachineId } from '#lib/sims/topology';
+import type { StateMachineId } from '#lib/sims/topology';
 import type { Safety } from '#lib/sims/system/safety';
 
 export const NODE_CPU = 8;
@@ -43,7 +43,7 @@ export type Assigned = { name: string; app: string; version: string };
 export type Instance = InstanceReport & {
 	app: string;
 	version: string;
-	node: MachineId | undefined;
+	node: StateMachineId | undefined;
 };
 
 export type App = {
@@ -96,7 +96,7 @@ export type FleetEntry =
 	| { t: 'app-deploy'; app: string; version: string }
 	| { t: 'app-scale'; app: string; replicas: number }
 	| { t: 'inst-new'; name: string; app: string; version: string }
-	| { t: 'inst-bind'; name: string; node: MachineId }
+	| { t: 'inst-bind'; name: string; node: StateMachineId }
 	/** `planned` removals respect the app's minimum; those replacing lost machines cannot. */
 	| { t: 'inst-drop'; name: string; planned: boolean }
 	| ({ t: 'inst-state' } & InstanceReport);
@@ -122,9 +122,9 @@ export type Planning = {
 	now: number;
 	random: () => number;
 	/** The workers, as committed. */
-	workers: ReadonlyMap<MachineId, Worker>;
+	workers: ReadonlyMap<StateMachineId, Worker>;
 	/** How long each has been silent to this leader. */
-	silence: (node: MachineId) => number;
+	silence: (node: StateMachineId) => number;
 	/** The requests a second each app is getting. */
 	load: Readonly<Record<string, number>>;
 	/** Asks for a thing at most every so often; `true` if it should be asked now. */
@@ -151,7 +151,7 @@ export class Fleet {
 	/** The leader's own: when load first fell below what an app has. */
 	private readonly low = new Map<string, number>();
 	/** What each machine's agent last said it was running, as this leader heard it. */
-	private readonly reports = new Map<MachineId, Map<string, InstanceReport>>();
+	private readonly reports = new Map<StateMachineId, Map<string, InstanceReport>>();
 	private readonly safety: Safety;
 
 	constructor(props: FleetProps) {
@@ -174,12 +174,12 @@ export class Fleet {
 	};
 
 	/** What an agent said about its instances. */
-	heard = (node: MachineId, reports: readonly InstanceReport[]) =>
+	heard = (node: StateMachineId, reports: readonly InstanceReport[]) =>
 		void this.reports.set(node, new Map(reports.map((r) => [r.name, r])));
 
 	of = (app: string) => [...this.instances.values()].filter((i) => i.app === app);
 	readyOf = (app: string) => this.of(app).filter((i) => i.ready).length;
-	cpuUsed = (node: MachineId) =>
+	cpuUsed = (node: StateMachineId) =>
 		[...this.instances.values()].reduce(
 			(sum, i) => sum + (i.node === node ? this.apps.get(i.app)!.cpu : 0),
 			0
@@ -204,19 +204,19 @@ export class Fleet {
 	}
 
 	/** What a machine's agent should be running, as committed. */
-	assigned = (node: MachineId): Assigned[] =>
+	assigned = (node: StateMachineId): Assigned[] =>
 		[...this.instances.values()]
 			.filter((i) => i.node === node)
 			.map(({ name, app, version }) => ({ name, app, version }));
 
 	/** A machine heard from again, or not heard from: what ran on it is no longer ready. */
-	nodeReady = (node: MachineId, ready: boolean) => {
+	nodeReady = (node: StateMachineId, ready: boolean) => {
 		if (ready) return;
 		for (const i of this.instances.values()) if (i.node === node) i.ready = false;
 	};
 
 	/** Apply one committed entry; the same entries in the same order give every member the same state. */
-	apply = (data: FleetEntry, nodes: ReadonlyMap<MachineId, Worker>) => {
+	apply = (data: FleetEntry, nodes: ReadonlyMap<StateMachineId, Worker>) => {
 		this.revision++;
 		if (data.t === 'app-deploy') {
 			const app = this.apps.get(data.app);

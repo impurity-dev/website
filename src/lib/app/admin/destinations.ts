@@ -10,7 +10,7 @@ import { DESTINATIONS, locationPath } from '#lib/content/locations';
 import type { Target } from '#lib/app/jump';
 
 /**
- * A node's id is the path of its state in the machine tree (`core/machine.ts`): machine id and state,
+ * A node's id is the path of its state in the machine tree (`core/state-machine.ts`): machine id and state,
  * pair after pair, joined by `:`. A state name never holds a `:`.
  */
 const OPENING = 'app:world:stages:opening:story';

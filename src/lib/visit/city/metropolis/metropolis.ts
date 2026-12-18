@@ -7,6 +7,7 @@
  * of each group wears a beacon, a skyway goes quiet when either end is gone, and the bridge
  * breaks when it is cut. The camera stands at one ward at a time, low on the water.
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import { buildScenery, scenery, type Scenery } from './scenery';
 import { LENS, lensFor, level } from '#lib/engine/cameras/head';
 import type { SceneContext } from '@babylonjs/lite';
@@ -46,9 +47,8 @@ import {
 	type Warpable,
 	type Watching
 } from '#lib/engine/scene/realm';
-import { DisposableManager } from '#lib/engine/shared/disposable';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
-import { VoxelManager } from '#lib/engine/voxels/manager';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
+import { VoxelFactory } from '#lib/engine/voxels/factory';
 import { lerp3, type Random } from '#lib/engine/voxels/shapes';
 import { groundCells, wreckCells } from '#lib/visit/later/world';
 import {
@@ -67,18 +67,18 @@ import { TOWNS, lanternsOf, townCubes } from '#lib/visit/city/metropolis/wards/t
 import { LAMP_COUNT } from '#lib/engine/effects/lamps';
 import { rampartCubes } from '#lib/visit/city/metropolis/skyline/rampart';
 import { OURS, Turn, type Mood } from '#lib/engine/effects/turn';
-import { UpdateList } from '#lib/core/tickable';
-import { Machine } from '#lib/core/machine';
+import { SystemList, type TickTimer } from '#lib/core/tickable';
+import { StateMachine } from '#lib/core/state-machine';
 import type { Era } from '#lib/engine/scene/realm';
-import { live, type Live } from '#lib/sims/system';
+import type { Live } from '#lib/sims/system';
 import type { Aim } from '#lib/kit/shell';
 import { BUILDINGS as SECTION_BUILDINGS, type WardId } from '#lib/sims/topology';
 import { eyeMood, huntLevel, type WatcherSnapshot } from '#lib/kit/watcher';
-import { CitadelManager, buildCitadelVoxels } from '#lib/visit/city/metropolis/skyline/citadel';
+import { Citadel, buildCitadelVoxels } from '#lib/visit/city/metropolis/skyline/citadel';
 import type { DoorLight } from './door-light';
-import { OceanManager, type Hole } from '#lib/visit/city/metropolis/weather/ocean';
+import { Ocean, type Hole } from '#lib/visit/city/metropolis/weather/ocean';
 import { BUILD, BUILT, builtAt, type BuildShape } from '#lib/engine/effects/build';
-import { Doorway } from '#lib/engine/scene/doorway';
+import { Portal } from '#lib/engine/scene/portal';
 import { BUILDINGS, neighbours, PLACES, placeOf, STREETS, type Street, nearestWard } from './plan';
 import { LatticeSkin } from '#lib/engine/voxels/lattice-skin';
 import { CELL } from '#lib/engine/voxels/lattice';
@@ -95,8 +95,8 @@ import { allPodCells, POD_SLOTS, POD_STRIDE, podWanted, ringWanted, SIGN_SLOT } 
 import { homeOf, PARTITIONS, SLOTS, STUCK } from '#lib/sims/system';
 import { allLotCells, lotTargets } from './slots';
 import { COLOSSI, latticeCells, towerEye } from '#lib/visit/city/metropolis/skyline/spires';
-import { SprayManager } from '#lib/visit/city/metropolis/weather/spray';
-import { RainManager, type Roof } from '#lib/visit/city/metropolis/weather/rain';
+import { SprayEmitter } from '#lib/visit/city/metropolis/weather/spray';
+import { RainEmitter, type Roof } from '#lib/visit/city/metropolis/weather/rain';
 import { createStormState } from '#lib/visit/city/metropolis/weather/storm';
 import { ASIDE, BargeFleet, bargeWays, boats, roadCars } from './traffic';
 import { CITY_HOLOGRAMS } from './holograms';
@@ -106,7 +106,7 @@ import { Holograms } from '#lib/engine/effects/holograms';
 import { SEARCHLIGHTS, searchlightsAt } from '#lib/visit/city/metropolis/weather/searchlights';
 import { Beam, type BeamShape } from '#lib/engine/effects/beam';
 import { MoverSwarm } from '#lib/engine/voxels/movers';
-import { avatar, type Avatar } from './avatar';
+import type { Avatar } from './avatar';
 import type { Cell } from '#lib/engine/voxels/lattice';
 import {
 	EYE_HEIGHT,
@@ -277,10 +277,14 @@ export type CityRealmProps = {
 	/** The city's scenery; made here when not handed in. */
 	built?: Scenery;
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	random?: Random;
-	engine?: Live;
-	body?: Avatar;
+	/** The live system the city shows. */
+	engine: Live;
+	/** The visitor's body. */
+	body: Avatar;
+	/** Times the city's systems (the world's frame profiler), so they show in its list. */
+	time?: TickTimer;
 	districts?: readonly District[];
 	/** What the visitor asked of the page. */
 	settings: Settings;
@@ -288,8 +292,6 @@ export type CityRealmProps = {
 
 const DEFAULTS = {
 	random: Math.random as Random,
-	engine: live as Live,
-	body: avatar as Avatar,
 	districts: [] as readonly District[]
 } satisfies Partial<CityRealmProps>;
 
@@ -318,6 +320,7 @@ class TowerHost implements HostEye {
 }
 
 export class CityRealm
+	extends Lifecycle
 	implements
 		RealmCore,
 		Warpable,
@@ -352,12 +355,11 @@ export class CityRealm
 	}
 	fov: number | undefined = LENS.wide;
 
-	private readonly disposable = new DisposableManager();
-	private readonly citadel: CitadelManager;
-	private readonly ocean: OceanManager;
-	private readonly spray: SprayManager;
+	private readonly citadel: Citadel;
+	private readonly ocean: Ocean;
+	private readonly spray: SprayEmitter;
 	/** Rain, falling round the eyes wherever they are. */
-	private readonly rain: RainManager;
+	private readonly rain: RainEmitter;
 	/** What is drawn here but made elsewhere: the street you arrive in. */
 	private readonly districts: readonly District[];
 	private readonly lattice: LatticeSkin;
@@ -367,7 +369,7 @@ export class CityRealm
 	 * Which city stands. The tendrils and the far country are the necropolis's: the metropolis
 	 * has none, and the swap is made while the safehouse is shown, so the warp back finds it built.
 	 */
-	private readonly standing = new Machine<Era, { type: Era }>({
+	private readonly standing = new StateMachine<Era, { type: Era }>({
 		id: 'era',
 		initial: 'metropolis',
 		states: {
@@ -378,7 +380,7 @@ export class CityRealm
 	/** The five doors. */
 	private readonly portals: LatticeSkin;
 	/** The light in each door's mouth, in the order of `DOORS`. */
-	private readonly mouths: Doorway[];
+	private readonly mouths: Portal[];
 	/** Whether the eyes are under a district's roof. */
 	private sheltered = false;
 	/** Seen from inside a warp's tunnel: no rain. */
@@ -499,6 +501,7 @@ export class CityRealm
 	};
 
 	constructor(private readonly props: CityRealmProps) {
+		super();
 		const {
 			scene,
 			shaders,
@@ -510,25 +513,26 @@ export class CityRealm
 			built = buildScenery()
 		} = withDefaults(props, DEFAULTS);
 		this.engine = engine;
+		if (props.time) this.list.timeWith(props.time);
 		this.body = body;
 		this.districts = districts;
 		this.scene = scene;
 
-		this.citadel = new CitadelManager({ scene, shaders, voxels: stone });
-		this.ocean = new OceanManager({
+		this.citadel = new Citadel({ scene, shaders, voxels: stone });
+		this.ocean = new Ocean({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			size: SEA.size,
 			spacing: SEA.spacing
 		});
-		this.spray = new SprayManager({ scene, shaders });
-		this.rain = new RainManager({ scene, shaders });
+		this.spray = new SprayEmitter({ scene, shaders });
+		this.rain = new RainEmitter({ scene, shaders });
 		const lattice = latticeCells();
 		this.lattice = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells: lattice,
 			accent: [1, 0.04, 0.07],
 			name: 'city-lattice'
@@ -536,7 +540,7 @@ export class CityRealm
 		this.wild = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells: built.wild,
 			accent: [1, 0.04, 0.07],
 			name: 'city-wild',
@@ -545,7 +549,7 @@ export class CityRealm
 		this.colossi = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells: built.colossi,
 			accent: [1, 0.04, 0.07],
 			name: 'city-colossi',
@@ -555,7 +559,7 @@ export class CityRealm
 		this.portals = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells: portalCells(),
 			accent: [1, 0.04, 0.07],
 			name: 'city-portals',
@@ -563,7 +567,7 @@ export class CityRealm
 		});
 		this.mouths = DOORS.map(
 			(section) =>
-				new Doorway({
+				new Portal({
 					scene,
 					shaders,
 					spec: {
@@ -574,11 +578,11 @@ export class CityRealm
 					}
 				})
 		);
-		for (const mouth of this.mouths) this.disposable.add(mouth);
+		for (const mouth of this.mouths) this.own(mouth);
 		this.pods = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells: allPodCells(),
 			accent: [1, 0.04, 0.07],
 			name: 'city-pods',
@@ -591,7 +595,7 @@ export class CityRealm
 		this.lots = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells: allLotCells(start, owners),
 			accent: [1, 0.04, 0.07],
 			name: 'city-lots',
@@ -600,7 +604,7 @@ export class CityRealm
 		this.causeway = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells: Object.values(this.ways).flatMap((w) => w.tiles.map((t) => t.cell)),
 			accent: OURS,
 			calm: OURS,
@@ -611,7 +615,7 @@ export class CityRealm
 		this.paths = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells: navCells(),
 			accent: OURS,
 			calm: OURS,
@@ -621,7 +625,7 @@ export class CityRealm
 		this.marks = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells: [],
 			accent: WATCH_GLOW.clear,
 			name: 'city-watched',
@@ -631,7 +635,7 @@ export class CityRealm
 		this.toldSkin = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells: [],
 			accent: [1, 0.04, 0.07],
 			name: 'city-told',
@@ -645,7 +649,7 @@ export class CityRealm
 		this.cover = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells: wreckCells(random),
 			accent: [1, 0.04, 0.07],
 			name: 'city-cover',
@@ -663,7 +667,7 @@ export class CityRealm
 			skin: new LatticeSkin({
 				scene,
 				shaders,
-				voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+				voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 				cells: cubes,
 				accent: [1, 0.04, 0.07],
 				calm: [0.25, 0.85, 1],
@@ -675,7 +679,7 @@ export class CityRealm
 		this.ground = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells: groundCells(),
 			accent: OURS,
 			calm: OURS,
@@ -690,7 +694,7 @@ export class CityRealm
 				skin: new LatticeSkin({
 					scene,
 					shaders,
-					voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+					voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 					cells: streetCells(street),
 					accent: [1, 0.04, 0.07],
 					name: `way-${street.from}-${street.to}`,
@@ -704,7 +708,7 @@ export class CityRealm
 				pulses: new LatticeSkin({
 					scene,
 					shaders,
-					voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+					voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 					cells: pulseCells(street),
 					accent: [1, 0.04, 0.07],
 					name: `pulse-${street.from}-${street.to}`,
@@ -764,10 +768,10 @@ export class CityRealm
 			...this.roads.map((r) => r.skin),
 			...this.streets.map((s) => s.pulses)
 		])
-			this.disposable.add(part);
+			this.own(part);
 		this.standing.start();
 		this.citadel.setNecropolis(false);
-		this.disposable.addSubscriber(() => void this.standing.stop());
+		this.ownSubscriber(() => void this.standing.stop());
 		this.pose = this.wanted();
 		// how low the drones may fly: over every building, spire, pod and door, and the districts
 		for (const town of TOWNS) this.skyline.addPacked(townCubes(town));
@@ -1350,7 +1354,7 @@ export class CityRealm
 	};
 
 	/** The city's systems of a frame; each is one thing the city does in time. */
-	private readonly list = new UpdateList();
+	private readonly list = new SystemList();
 
 	/** The names of the city's systems, in the order they run. */
 	systems = () => this.list.names();
@@ -1665,8 +1669,6 @@ export class CityRealm
 	};
 
 	rose = () => this.roses.splice(0);
-
-	dispose = () => this.disposable.dispose();
 }
 
 /** A street that is one of the shut ways: it rises out of the water instead of being drawn. */

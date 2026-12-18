@@ -6,8 +6,11 @@
 	import { voiceOf } from '#lib/kit/face';
 	import { SWEEP, SWEEP_PERIOD, sightAt } from '#lib/kit/stealth';
 	import Call from './Call.svelte';
-	import { story } from './story';
+	import { STORY } from './story';
 	import { CallStack, type TransmissionSound } from './transmission';
+	import { getScope } from '#lib/core/scope-context';
+
+	const story = getScope().get(STORY);
 
 	type Props = {
 		/** What the visitor asked of the page. */

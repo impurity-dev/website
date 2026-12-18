@@ -10,4 +10,9 @@
 	});
 </script>
 
+<script lang="ts">
+	import { provideStoryScope } from '#lib/test/story-scope';
+	provideStoryScope();
+</script>
+
 <Story name="Landing page" />

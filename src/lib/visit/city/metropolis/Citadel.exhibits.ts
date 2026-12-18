@@ -2,7 +2,7 @@
 import { controlsFor, type Control } from '#lib/engine/stage/controls';
 import { Plinth, type Exhibit } from '#lib/engine/stage/plinth';
 import type { StageWorld } from '#lib/engine/stage/stage';
-import { CitadelManager, buildCitadelVoxels } from '#lib/visit/city/metropolis/skyline/citadel';
+import { Citadel, buildCitadelVoxels } from '#lib/visit/city/metropolis/skyline/citadel';
 import { createStormState } from '#lib/visit/city/metropolis/weather/storm';
 
 const classOf = controlsFor('class');
@@ -42,7 +42,7 @@ const citadel: Exhibit = {
 	thing: 'CitadelManager',
 	controls,
 	build: async ({ scene, shaders }: StageWorld, v = {}) => {
-		const rock = new CitadelManager({ scene, shaders, voxels: await buildCitadelVoxels() });
+		const rock = new Citadel({ scene, shaders, voxels: await buildCitadelVoxels() });
 		const storm = createStormState();
 		let time = 0;
 		// no plinth floor: the rock is the ground

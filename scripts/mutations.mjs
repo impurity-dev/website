@@ -12,10 +12,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a third strike does not lose the end fight of a place',
-		file: 'src/lib/visit/city/places/hunt.ts',
+		file: 'src/lib/visit/city/places/place-hunt.ts',
 		find: "return ++this.strikes >= FIGHT.strikes ? 'lost' : to;",
 		replace: "return ++this.strikes >= FIGHT.strikes + 99 ? 'lost' : to;",
-		tests: ['src/lib/visit/city/places/hunt.test']
+		tests: ['src/lib/visit/city/places/place-hunt.test']
 	},
 	{
 		name: 'the Archive is real all the way to its core: the flood takes nothing',
@@ -257,7 +257,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the mesh searches for the longest way',
-		file: 'src/lib/kit/waypoints/mesh.ts',
+		file: 'src/lib/kit/waypoints/nav-mesh.ts',
 		find: 'const here = queue.shift()!;',
 		replace: 'const here = queue.pop()!;',
 		tests: [
@@ -268,38 +268,38 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a waypoint passed on the way is not announced',
-		file: 'src/lib/kit/waypoints/traveller.ts',
+		file: 'src/lib/kit/waypoints/nav-agent.ts',
 		find: "announce('passed', passed);",
 		replace: '',
 		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/metropolis/avatar']
 	},
 	{
 		name: 'the visitor does not go on along the next hop',
-		file: 'src/lib/kit/waypoints/traveller.ts',
+		file: 'src/lib/kit/waypoints/nav-agent.ts',
 		find: "this.machine.send({ type: 'pass', into: along(hop.from, hop.to) });",
 		replace: '',
 		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/metropolis/avatar']
 	},
 	{
 		name: 'a way asked for by its waypoints is walked by the fewest hops instead',
-		file: 'src/lib/kit/waypoints/traveller.ts',
+		file: 'src/lib/kit/waypoints/nav-agent.ts',
 		find: 'const stops = [this.standingAt, ...via, goal];',
 		replace: 'const stops = [this.standingAt, goal];',
 		tests: ['src/lib/kit/waypoints', 'src/lib/visit/street/waypoints']
 	},
 	{
 		name: 'hurrying changes nothing: the rate is ignored',
-		file: 'src/lib/kit/waypoints/traveller.ts',
+		file: 'src/lib/kit/waypoints/nav-agent.ts',
 		find: 'const speed = (riding ? speeds.ride : this.runs ? speeds.run : speeds.walk) * this.rate;',
 		replace: 'const speed = riding ? speeds.ride : this.runs ? speeds.run : speeds.walk;',
 		tests: ['src/lib/kit/waypoints']
 	},
 	{
 		name: 'a run of the chase starts from wherever you stood, not where it begins',
-		file: 'src/lib/app/world/walker.ts',
+		file: 'src/lib/app/world/character-controller.ts',
 		find: 'else if (from && feet.node !== from) this.putAt(ground, from);',
 		replace: '',
-		tests: ['src/lib/app/world/walker']
+		tests: ['src/lib/app/world/character-controller']
 	},
 	{
 		name: 'the way round the end of the arcade’s row goes straight through it',
@@ -715,17 +715,17 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the opening’s glance goes to the arcade even in the safehouse',
-		file: 'src/lib/app/world/manager.ts',
+		file: 'src/lib/app/world/runner.ts',
 		find: "if (place === 'safehouse') this.controller.glanceWithin(thing, place);",
 		replace: "if (place === 'never') this.controller.glanceWithin(thing, place);",
 		tests: ['src/lib/app/world']
 	},
 	{
 		name: 'the chase never builds with its legs',
-		file: 'src/lib/app/ear.ts',
+		file: 'src/lib/app/audio-director.ts',
 		find: 'if (drive !== undefined) this.drive = drive;',
 		replace: '',
-		tests: ['src/lib/app/ear']
+		tests: ['src/lib/app/audio-director']
 	},
 	{
 		name: 'a dodge in the fall is silent',
@@ -960,10 +960,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the feet stay at the edge in the fall',
-		file: 'src/lib/app/world/walker.ts',
+		file: 'src/lib/app/world/character-controller.ts',
 		find: '\t\t\t\t\t\t\t\tthis.falling += delta;\n',
 		replace: '',
-		tests: ['src/lib/app/world/walker']
+		tests: ['src/lib/app/world/character-controller']
 	},
 	{
 		name: 'the street’s signs show through the walls behind it',
@@ -1394,10 +1394,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a run starts at its goal, not where it begins',
-		file: 'src/lib/app/world/walker.ts',
+		file: 'src/lib/app/world/character-controller.ts',
 		find: 'if (this.ground !== ground) this.putAt(ground, from ?? goal);',
 		replace: 'if (this.ground !== ground) this.putAt(ground, goal);',
-		tests: ['src/lib/app/world/walker']
+		tests: ['src/lib/app/world/character-controller']
 	},
 	{
 		name: 'forgets its vote after a crash',
@@ -1660,35 +1660,35 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a reward is taken twice',
-		file: 'src/lib/kit/rewards/collection.ts',
+		file: 'src/lib/kit/rewards/inventory.ts',
 		find: 'if (!wanted || this.has(wanted.reward)) return undefined;',
 		replace: 'if (!wanted) return undefined;',
 		tests: ['src/lib/kit/rewards', 'src/lib/app/game-commands']
 	},
 	{
 		name: 'a machine allows any move',
-		file: 'src/lib/core/machine.ts',
+		file: 'src/lib/core/state-machine.ts',
 		find: 'if (!this.states[from].to.includes(to)) {',
 		replace: 'if (false) {',
 		tests: ['src/lib/core']
 	},
 	{
 		name: 'a child outlives its state',
-		file: 'src/lib/core/machine.ts',
+		file: 'src/lib/core/state-machine.ts',
 		find: 'def.child?.stop?.();\n',
 		replace: '',
 		tests: ['src/lib/core', 'src/lib/app']
 	},
 	{
 		name: 'a parent takes events before its child',
-		file: 'src/lib/core/machine.ts',
+		file: 'src/lib/core/state-machine.ts',
 		find: 'if ((child?.offer as ((event: E) => boolean) | undefined)?.call(child, event)) return true;',
 		replace: '',
 		tests: ['src/lib/core']
 	},
 	{
 		name: 'a move starts in the middle of another',
-		file: 'src/lib/core/machine.ts',
+		file: 'src/lib/core/state-machine.ts',
 		find: 'if (this.busy) {\n\t\t\tthis.queue.push(work);\n\t\t\treturn;\n\t\t}\n',
 		replace: '',
 		tests: ['src/lib/core', 'src/lib/app']
@@ -1702,14 +1702,14 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a state path loses the machine that holds it',
-		file: 'src/lib/core/machine.ts',
+		file: 'src/lib/core/state-machine.ts',
 		find: 'return this.parent ? `${this.parent.statePath(this.parent.state)}:${own}` : own;',
 		replace: 'return own;',
 		tests: ['src/lib/core']
 	},
 	{
 		name: 'a state path with a machine and no state is accepted',
-		file: 'src/lib/core/machine.ts',
+		file: 'src/lib/core/state-machine.ts',
 		find: 'if (words.length % 2 || words.some((word) => !word))',
 		replace: 'if (words.some((word) => !word))',
 		tests: ['src/lib/core']
@@ -1737,28 +1737,28 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'leaving the fight stage leaves the fight running',
-		file: 'src/lib/app/director.ts',
+		file: 'src/lib/app/game.ts',
 		find: 'child: blackout.phases,\n',
 		replace: '',
 		tests: ['src/lib/app']
 	},
 	{
 		name: 'forgets the world came up during the scan',
-		file: 'src/lib/app/director.ts',
+		file: 'src/lib/app/game.ts',
 		find: "if (this.world.is('up')) this.stages.send({ type: 'ready' });",
 		replace: '',
 		tests: ['src/lib/app']
 	},
 	{
 		name: 'the game runs on during an identity scan',
-		file: 'src/lib/app/director.ts',
+		file: 'src/lib/app/game.ts',
 		find: 'if (this.scanning()) return;\n',
 		replace: '',
 		tests: ['src/lib/app']
 	},
 	{
 		name: 'the arrival leaves a flight running',
-		file: 'src/lib/app/world/entry.ts',
+		file: 'src/lib/app/world/host.ts',
 		find: "if (!this.mode.is('cinematic')) this.mode.go('cinematic');",
 		replace: '',
 		tests: ['src/lib/app/world']
@@ -1880,28 +1880,28 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a busy child still takes its parent\u2019s events',
-		file: 'src/lib/core/machine.ts',
+		file: 'src/lib/core/state-machine.ts',
 		find: 'if (!this.started || this.busy) return false;',
 		replace: 'if (!this.started) return false;',
 		tests: ['src/lib/core']
 	},
 	{
 		name: 'stopping a machine goes unannounced',
-		file: 'src/lib/core/machine.ts',
+		file: 'src/lib/core/state-machine.ts',
 		find: '\t\t\tthis.listeners.forEach((listener) => listener({ machine: this.id, from, to: this.initial }));\n',
 		replace: '',
 		tests: ['src/lib/core', 'src/lib/visit/blackout', 'src/lib/app']
 	},
 	{
 		name: 'the stance never comes home',
-		file: 'src/lib/app/world/walker.ts',
+		file: 'src/lib/app/world/character-controller.ts',
 		find: "if (arrived) return 'home';",
 		replace: '',
 		tests: ['src/lib/app/world']
 	},
 	{
 		name: 'the gates can be clicked while standing',
-		file: 'src/lib/app/world/entry.ts',
+		file: 'src/lib/app/world/host.ts',
 		find: 'if (this.walker.standing) return undefined;',
 		replace: '',
 		tests: ['src/lib/app/world']
@@ -1950,7 +1950,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the shot leaves the lower right again',
-		file: 'src/lib/app/world/overlays.ts',
+		file: 'src/lib/app/world/hud.ts',
 		find: 'beams: shots.map((shot) => beamOf(view, shot, from))',
 		replace: 'beams: shots.map((shot) => beamOf(view, shot, [84, 102]))',
 		tests: ['src/lib/app/world']
@@ -2013,17 +2013,17 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a move over several stretches is told on each',
-		file: 'src/lib/app/world/walker.ts',
+		file: 'src/lib/app/world/character-controller.ts',
 		find: '(m) => m.at > this.stretch && m.at <= now',
 		replace: '(m) => now >= m.at && now < m.at + (m.span ?? 1)',
-		tests: ['src/lib/app/world/walker']
+		tests: ['src/lib/app/world/character-controller']
 	},
 	{
 		name: 'the feet run through a move at full pace',
-		file: 'src/lib/app/world/walker.ts',
+		file: 'src/lib/app/world/character-controller.ts',
 		find: 'feet.rate = (rates[Math.max(0, this.stretch)] ?? 1) * (reduced ? 4 : 1);',
 		replace: 'feet.rate = reduced ? 4 : 1;',
-		tests: ['src/lib/app/world/walker']
+		tests: ['src/lib/app/world/character-controller']
 	},
 	{
 		name: 'an arm act given its own time ignores it',
@@ -2458,17 +2458,17 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the way into the world has no voxel tunnel',
-		file: 'src/lib/app/world/traveller.ts',
+		file: 'src/lib/app/world/warp.ts',
 		find: 'this.inbound = { elapsed: 0, realm, lit: false };',
 		replace: 'void 0;',
-		tests: ['src/lib/app/world/entry']
+		tests: ['src/lib/app/world/host']
 	},
 	{
 		name: 'it rains in the tunnel',
-		file: 'src/lib/app/world/traveller.ts',
+		file: 'src/lib/app/world/warp.ts',
 		find: 'realm.dry?.(!done);',
 		replace: '',
-		tests: ['src/lib/app/world/entry']
+		tests: ['src/lib/app/world/host']
 	},
 	{
 		name: 'rain shows over the arcade ceiling',
@@ -2479,14 +2479,14 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a door is an ordinary jump',
-		file: 'src/lib/app/world/traveller.ts',
+		file: 'src/lib/app/world/warp.ts',
 		find: 'portal: !!from.chaos && !!to.chaos',
 		replace: 'portal: false',
 		tests: ['src/lib/app/world']
 	},
 	{
 		name: 'the old world is left undone behind the camera',
-		file: 'src/lib/app/world/traveller.ts',
+		file: 'src/lib/app/world/warp.ts',
 		find: 'jump.from.chaos?.(0, plan.out.position, 0);',
 		replace: '',
 		tests: ['src/lib/app/world']
@@ -2510,7 +2510,7 @@ export const MUTATIONS = [
 		file: 'src/lib/kit/shell/confirm.ts',
 		find: "if (word === 'y' || word === 'yes') {",
 		replace: 'if (true) {',
-		tests: ['src/lib/kit/shell/terminal', 'src/lib/kit/shell/commands']
+		tests: ['src/lib/kit/shell/session', 'src/lib/kit/shell/commands']
 	},
 	{
 		name: 'cd ~/resume leaves without asking',
@@ -2585,7 +2585,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'skipping a trip through a door does nothing',
-		file: 'src/lib/app/world/traveller.ts',
+		file: 'src/lib/app/world/warp.ts',
 		find: 'jump.elapsed = Math.max(jump.elapsed, durationOf(PORTAL_TIMING) - SKIPPED_TAIL);',
 		replace: 'void 0;',
 		tests: ['src/lib/app/world']
@@ -2739,7 +2739,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the old world is left showing through the tunnel',
-		file: 'src/lib/app/world/traveller.ts',
+		file: 'src/lib/app/world/warp.ts',
 		find: 'jump.from.setActive(false);',
 		replace: '',
 		tests: ['src/lib/app/world']
@@ -2767,14 +2767,14 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the visitor arrives before it has got there',
-		file: 'src/lib/kit/waypoints/traveller.ts',
+		file: 'src/lib/kit/waypoints/nav-agent.ts',
 		find: 'if (where.done || this.travelled >= this.total) this.arrive();',
 		replace: 'if (where.done || this.travelled >= this.total * 0.5) this.arrive();',
 		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/metropolis/avatar']
 	},
 	{
 		name: 'a ride can be stopped half way',
-		file: 'src/lib/kit/waypoints/traveller.ts',
+		file: 'src/lib/kit/waypoints/nav-agent.ts',
 		find: "if (this.state !== 'walking' || !this.goal) return false;",
 		replace: 'if (!this.goal) return false;',
 		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/metropolis/avatar']
@@ -2943,17 +2943,17 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the fight can start during the opening',
-		file: 'src/lib/app/director.ts',
+		file: 'src/lib/app/game.ts',
 		find: "on: { storyOver: () => (story.active ? undefined : 'explore') }",
 		replace: "on: { storyOver: () => (story.active ? undefined : 'explore'), cinematic }",
-		tests: ['src/lib/app/director']
+		tests: ['src/lib/app/game']
 	},
 	{
 		name: 'a stale end-of-fight closes the new fight',
-		file: 'src/lib/app/director.ts',
+		file: 'src/lib/app/game.ts',
 		find: "fightOver: () => (blackout.open ? undefined : 'explore')",
 		replace: "fightOver: () => 'explore'",
-		tests: ['src/lib/app/director']
+		tests: ['src/lib/app/game']
 	},
 	{
 		name: 'a door in the ward is not getting there',
@@ -3132,14 +3132,14 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a frozen visitor walks on',
-		file: 'src/lib/kit/waypoints/traveller.ts',
+		file: 'src/lib/kit/waypoints/nav-agent.ts',
 		find: 'if (!this.goal || this.frozen) return;',
 		replace: 'if (!this.goal) return;',
 		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/metropolis/avatar']
 	},
 	{
 		name: 'landmarks passed are forgotten',
-		file: 'src/lib/kit/waypoints/traveller.ts',
+		file: 'src/lib/kit/waypoints/nav-agent.ts',
 		find: 'this.lastSafe = passed;',
 		replace: '',
 		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/metropolis/avatar']
@@ -3247,7 +3247,7 @@ export const MUTATIONS = [
 		file: 'src/lib/visit/city/ambush/direct.ts',
 		find: "if (ambush.machine.is('challenged') && !challenging())",
 		replace: "if (ambush.machine.is('challenged'))",
-		tests: ['src/lib/app/director']
+		tests: ['src/lib/app/game']
 	},
 	{
 		name: 'the beam stays on while the eye looks away',
@@ -3272,21 +3272,21 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a reward is taken without its errand',
-		file: 'src/lib/kit/rewards/collection.ts',
+		file: 'src/lib/kit/rewards/inventory.ts',
 		find: 'if (!wanted.ready) return',
 		replace: 'if (false) return',
 		tests: ['src/lib/kit/rewards']
 	},
 	{
 		name: 'a skipped reward can be skipped again',
-		file: 'src/lib/kit/rewards/collection.ts',
+		file: 'src/lib/kit/rewards/inventory.ts',
 		find: 'this.errand(realm) ? this.hand(rewardFor(realm)!) : undefined',
 		replace: 'rewardFor(realm) ? this.hand(rewardFor(realm)!) : undefined',
 		tests: ['src/lib/kit/rewards']
 	},
 	{
 		name: 'reading is remembered into the next visit',
-		file: 'src/lib/kit/rewards/collection.ts',
+		file: 'src/lib/kit/rewards/inventory.ts',
 		find: 'read.set(new Set());',
 		replace: '',
 		tests: ['src/lib/kit/rewards']
@@ -3342,10 +3342,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'nobody hears of rewards',
-		file: 'src/lib/app/director.ts',
+		file: 'src/lib/app/game.ts',
 		find: 'serveRewards(commands, events, collection, () => story.active);',
 		replace: 'serveRewards(commands, events, collection, () => true);',
-		tests: ['src/lib/app/director']
+		tests: ['src/lib/app/game']
 	},
 	{
 		name: 'the view is not tipped for the page',
@@ -3377,10 +3377,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the eyes lean toward the pointer',
-		file: 'src/lib/engine/cameras/controller.ts',
+		file: 'src/lib/engine/cameras/camera-rig.ts',
 		find: 'if (this.firstPerson) return this.setHead(base, weighted);',
 		replace: '',
-		tests: ['src/lib/engine/cameras/controller']
+		tests: ['src/lib/engine/cameras/camera-rig']
 	},
 	{
 		name: 'half a name is sure already',
@@ -3392,21 +3392,21 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the head snaps to what is typed',
-		file: 'src/lib/app/world/head.ts',
+		file: 'src/lib/app/world/head-look.ts',
 		find: 'amount: before + (wanted.strength - before) * k',
 		replace: 'amount: wanted.strength',
 		tests: ['src/lib/app/world']
 	},
 	{
 		name: 'looking about offers nothing',
-		file: 'src/lib/app/world/overlays.ts',
+		file: 'src/lib/app/world/hud.ts',
 		find: "this.events.emit('world.regarded', { command });",
 		replace: '',
 		tests: ['src/lib/app/world']
 	},
 	{
 		name: 'the head stays turned when the feet set off',
-		file: 'src/lib/app/world/head.ts',
+		file: 'src/lib/app/world/head-look.ts',
 		find: 'if (moved && !this.world.dragging()) this.world.faceAhead();',
 		replace: '',
 		tests: ['src/lib/app/world']
@@ -3421,10 +3421,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the banks of fog never move on a still view',
-		file: 'src/lib/engine/scene/rendering.ts',
+		file: 'src/lib/engine/scene/renderer.ts',
 		find: 'this.scene.fog = { ...this.scene.fog, start: this.bankTime };',
 		replace: 'this.scene.fog.start = this.bankTime;',
-		tests: ['src/lib/engine/scene/rendering.test.ts']
+		tests: ['src/lib/engine/scene/renderer.test.ts']
 	},
 	{
 		name: 'a realm keeps the last one’s banks of fog',
@@ -3540,10 +3540,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a jump starts from the tipped view',
-		file: 'src/lib/engine/cameras/controller.ts',
+		file: 'src/lib/engine/cameras/camera-rig.ts',
 		find: 'head = (): Pose => (this.firstPerson && this.level) || this.pose();',
 		replace: 'head = (): Pose => this.pose();',
-		tests: ['src/lib/engine/cameras/controller']
+		tests: ['src/lib/engine/cameras/camera-rig']
 	},
 	{
 		name: 'a jump snaps to another lens',
@@ -3554,14 +3554,14 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'what is typed moves nothing',
-		file: 'src/lib/app/world/head.ts',
+		file: 'src/lib/app/world/head-look.ts',
 		find: 'return gestured(turned, this.gesturer.step(delta, this.world.reduced()), stature);',
 		replace: 'return turned;',
 		tests: ['src/lib/app/world']
 	},
 	{
 		name: 'a glance outranks the prompt',
-		file: 'src/lib/app/world/head.ts',
+		file: 'src/lib/app/world/head-look.ts',
 		find: 'this.facing ?? (this.glanced && { what: this.glanced.what, strength: GLANCE_STRENGTH });',
 		replace:
 			'(this.glanced && { what: this.glanced.what, strength: GLANCE_STRENGTH }) ?? this.facing;',
@@ -3611,7 +3611,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'nowhere new can be named while walking',
-		file: 'src/lib/kit/waypoints/traveller.ts',
+		file: 'src/lib/kit/waypoints/nav-agent.ts',
 		find: 'const between = !this.standingAt && journey.length;',
 		replace: 'const between = 0;',
 		tests: ['src/lib/kit/waypoints', 'src/lib/visit/city/metropolis/avatar']
@@ -3835,14 +3835,14 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'walking outside is silent',
-		file: 'src/lib/app/world/entry.ts',
+		file: 'src/lib/app/world/host.ts',
 		find: "step: () => this.events.emit('city.step', {}),",
 		replace: 'step: () => {},',
 		tests: ['src/lib/app/world']
 	},
 	{
 		name: 'the walk home is as slow as it likes',
-		file: 'src/lib/app/world/walker.ts',
+		file: 'src/lib/app/world/character-controller.ts',
 		find: '(told.ok ? Math.max(1, told.seconds / HOMEWARD) : 1) *',
 		replace: '(told.ok ? 1 : 1) *',
 		tests: ['src/lib/app/world']
@@ -3933,10 +3933,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the world ignores the mood',
-		file: 'src/lib/app/world/manager.ts',
+		file: 'src/lib/app/world/runner.ts',
 		find: "events.on('atmosphere.changed', ({ to }) => this.controller.setMood(WORLD_MOOD[to])),",
 		replace: '',
-		tests: ['src/lib/app/world/manager']
+		tests: ['src/lib/app/world/runner']
 	},
 	{
 		name: 'the street is left open at its end',
@@ -3961,7 +3961,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the build never finishes',
-		file: 'src/lib/app/world/builder.ts',
+		file: 'src/lib/app/world/build-in.ts',
 		find: 'realm?.build?.(done ? undefined : building.elapsed, building.focus);',
 		replace: 'realm?.build?.(building.elapsed, building.focus);',
 		tests: ['src/lib/app/world']
@@ -4003,10 +4003,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the world ignores where the opening stands you',
-		file: 'src/lib/app/world/manager.ts',
+		file: 'src/lib/app/world/runner.ts',
 		find: "events.on('opening.stood', (stood) => this.stand(stood)),",
 		replace: '',
-		tests: ['src/lib/app/world/manager']
+		tests: ['src/lib/app/world/runner']
 	},
 	{
 		name: 'one chapter reaches into another',
@@ -4019,9 +4019,9 @@ export const MUTATIONS = [
 	{
 		name: 'the kit reaches into the visit',
 		file: 'src/lib/kit/explore/explorer.ts',
-		find: "import { Machine, type Part, type StateDef } from '#lib/core/machine';",
+		find: "import { StateMachine, type Part, type StateDef } from '#lib/core/state-machine';",
 		replace:
-			"import { Machine, type Part, type StateDef } from '#lib/core/machine';\nexport { STREET as SOME_PLACE } from '#lib/visit/street';",
+			"import { StateMachine, type Part, type StateDef } from '#lib/core/state-machine';\nexport { STREET as SOME_PLACE } from '#lib/visit/street';",
 		tests: ['src/lib/architecture']
 	},
 	{
@@ -4033,7 +4033,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the feet walk the street on the water',
-		file: 'src/lib/app/world/walker.ts',
+		file: 'src/lib/app/world/character-controller.ts',
 		find: "return { ground: 'street', goal: stand === 'falling' ? 'mouth' : stand, eyes: STREET_EYES };",
 		replace:
 			"return { ground: 'shore', goal: stand === 'falling' ? 'mouth' : stand, eyes: STREET_EYES };",
@@ -4336,10 +4336,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the opening never hears the alias',
-		file: 'src/lib/app/director.ts',
+		file: 'src/lib/app/game.ts',
 		find: 'this.alias = event.alias;\n\t\t\t\t\tthis.story.call(event.alias);\n\t\t\t\t\treturn',
 		replace: 'this.alias = event.alias;\n\t\t\t\t\treturn',
-		tests: ['src/lib/app/director']
+		tests: ['src/lib/app/game']
 	},
 	{
 		name: 'the attendant asks again for a walk already made',
@@ -4441,10 +4441,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the world never hears the beat',
-		file: 'src/lib/app/world/manager.ts',
+		file: 'src/lib/app/world/runner.ts',
 		find: "events.on('story.beat', ({ beat }) => this.controller.beat(beat)),",
 		replace: '',
-		tests: ['src/lib/app/world/manager']
+		tests: ['src/lib/app/world/runner']
 	},
 	{
 		name: 'skip tutorial only skips the vote',
@@ -4532,10 +4532,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the eyes are left behind as the train pulls in',
-		file: 'src/lib/app/world/walker.ts',
+		file: 'src/lib/app/world/character-controller.ts',
 		find: '\t\t\t\t\t\t\t\tthis.follow(ridingAt(this.riding), delta);',
 		replace: '\t\t\t\t\t\t\t\tthis.follow(standOf(this.station), delta);',
-		tests: ['src/lib/app/world/walker']
+		tests: ['src/lib/app/world/character-controller']
 	},
 	{
 		name: 'the train comes in silent',
@@ -4546,10 +4546,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the build starts on the floor of the world, under the train',
-		file: 'src/lib/app/world/builder.ts',
+		file: 'src/lib/app/world/build-in.ts',
 		find: 'focus: [x, Math.max(0, y), z]',
 		replace: 'focus: [x, 0, z]',
-		tests: ['src/lib/app/world/builder']
+		tests: ['src/lib/app/world/build-in']
 	},
 	{
 		name: 'the train’s open doors are left as flat squares',
@@ -4567,10 +4567,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'leaving the arcade jumps to the street',
-		file: 'src/lib/app/world/walker.ts',
+		file: 'src/lib/app/world/character-controller.ts',
 		find: "if (this.ground === 'arcade' && along.ground === 'street') {",
 		replace: 'if (false) {',
-		tests: ['src/lib/app/world/walker.test.ts']
+		tests: ['src/lib/app/world/character-controller.test.ts']
 	},
 	{
 		name: 'the arcade room is mirrored into its building',
@@ -4602,10 +4602,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a machine started part way begins at the start',
-		file: 'src/lib/core/machine.ts',
+		file: 'src/lib/core/state-machine.ts',
 		find: 'this.current = state;',
 		replace: 'this.current = this.initial;',
-		tests: ['src/lib/core/machine']
+		tests: ['src/lib/core/state-machine']
 	},
 	{
 		name: 'a jump into the city leaves the ways behind it shut',
@@ -4616,7 +4616,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a jump leaves what was done before it',
-		file: 'src/lib/app/director.ts',
+		file: 'src/lib/app/game.ts',
 		find: "this.fresh();\n\t\tthis.atmosphere.send({ type: 'hack' });",
 		replace: "this.atmosphere.send({ type: 'hack' });",
 		tests: ['src/lib/app/admin']
@@ -4630,10 +4630,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the city stays quiet after the opening',
-		file: 'src/lib/app/world/entry.ts',
+		file: 'src/lib/app/world/host.ts',
 		find: ".includes(this.at ?? '');",
 		replace: ".includes(this.at ?? 'ride');",
-		tests: ['src/lib/app/world/entry']
+		tests: ['src/lib/app/world/host']
 	},
 	{
 		name: 'the eye is there at once when it is let be seen',
@@ -4875,10 +4875,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a crosshair off the view is lost',
-		file: 'src/lib/app/world/overlays.ts',
+		file: 'src/lib/app/world/hud.ts',
 		find: 'const off = depth <= 0 || Math.abs(x) > 0.94 || Math.abs(y) > 0.9;',
 		replace: 'const off = false;',
-		tests: ['src/lib/app/world/overlays']
+		tests: ['src/lib/app/world/hud']
 	},
 	{
 		name: 'the drones fly through the city',
@@ -4994,10 +4994,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a tag hides under the prompt',
-		file: 'src/lib/app/world/overlays.ts',
+		file: 'src/lib/app/world/hud.ts',
 		find: 'const TAG_BAND = [16, 80] as const;',
 		replace: 'const TAG_BAND = [0, 100] as const;',
-		tests: ['src/lib/app/world/overlays']
+		tests: ['src/lib/app/world/hud']
 	},
 	{
 		name: 'every line is run as root',
@@ -5113,24 +5113,24 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a pounce runs on past its window and never has you',
-		file: 'src/lib/visit/story/fight.ts',
+		file: 'src/lib/visit/story/chase-fight.ts',
 		find: "tick: ({ dt }) => ((this.since += dt) >= seconds.open ? 'struck' : undefined),",
 		replace: 'tick: ({ dt }) => void (this.since += dt),',
-		tests: ['src/lib/visit/story/fight']
+		tests: ['src/lib/visit/story/chase-fight']
 	},
 	{
 		name: 'a pounce comes at you under reduced motion',
-		file: 'src/lib/visit/story/fight.ts',
+		file: 'src/lib/visit/story/chase-fight.ts',
 		find: "if (!this.world.clocked()) return 'evaded';",
 		replace: '',
-		tests: ['src/lib/visit/story/fight', 'src/lib/visit/story/story']
+		tests: ['src/lib/visit/story/chase-fight', 'src/lib/visit/story/story']
 	},
 	{
 		name: 'killing any of them puts down the one pouncing',
-		file: 'src/lib/visit/story/fight.ts',
+		file: 'src/lib/visit/story/chase-fight.ts',
 		find: "this.spec.kind === 'swarm' ? !!many : slot === this.fighter?.slot;",
 		replace: "this.spec.kind === 'swarm' ? !!many : true;",
-		tests: ['src/lib/visit/story/fight']
+		tests: ['src/lib/visit/story/chase-fight']
 	},
 	{
 		name: 'a pouncer comes down on top of you',
@@ -5141,16 +5141,16 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'one sudo kill ends a swarm',
-		file: 'src/lib/visit/story/fight.ts',
+		file: 'src/lib/visit/story/chase-fight.ts',
 		find: "this.spec.kind === 'swarm' ? !!many : slot === this.fighter?.slot;",
 		replace: 'slot === this.fighter?.slot;',
-		tests: ['src/lib/visit/story/fight']
+		tests: ['src/lib/visit/story/chase-fight']
 	},
 	{
 		name: 'strike hits nothing, even with one in reach',
 		file: 'src/lib/visit/story/story.ts',
 		find: "const fight = this.fights.find((f) => f.spec.kind === 'strike' && f.window && f.fighter);",
-		replace: 'const fight = undefined as Fight | undefined;',
+		replace: 'const fight = undefined as ChaseFight | undefined;',
 		tests: ['src/lib/visit/story/story']
 	},
 	{
@@ -5169,10 +5169,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the eyes turn a corner of a run only after it',
-		file: 'src/lib/app/world/walker.ts',
+		file: 'src/lib/app/world/character-controller.ts',
 		find: 'leadOf(word, feet.at, Math.max(0, this.stretch))',
 		replace: 'undefined',
-		tests: ['src/lib/app/world/walker']
+		tests: ['src/lib/app/world/character-controller']
 	},
 	{
 		name: 'the lens never kicks through the air',
@@ -5221,7 +5221,7 @@ export const MUTATIONS = [
 		file: 'src/lib/visit/street/pack.ts',
 		find: 'export const quicknessOf = (pressure: number) => 1 - TIGHTER * Math.max(0, Math.min(1, pressure));',
 		replace: 'export const quicknessOf = (pressure: number) => 1 + 0 * pressure;',
-		tests: ['src/lib/visit/story/fight']
+		tests: ['src/lib/visit/story/chase-fight']
 	},
 	{
 		name: 'the picture tears no more however much signal is lost',
@@ -5253,10 +5253,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'the head leans out of a turn',
-		file: 'src/lib/app/world/walker.ts',
+		file: 'src/lib/app/world/character-controller.ts',
 		find: 'Math.min(LEAN.most, -turning * LEAN.k)',
 		replace: 'Math.min(LEAN.most, turning * LEAN.k)',
-		tests: ['src/lib/app/world/walker']
+		tests: ['src/lib/app/world/character-controller']
 	},
 	{
 		name: 'every bare kill goes through',
@@ -5267,10 +5267,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'one in your way is timed on the stopped world’s clock',
-		file: 'src/lib/visit/story/fight.ts',
+		file: 'src/lib/visit/story/chase-fight.ts',
 		find: "this.spec.kind === 'block' ? wall : dt",
 		replace: 'dt',
-		tests: ['src/lib/visit/story/fight']
+		tests: ['src/lib/visit/story/chase-fight']
 	},
 	{
 		name: 'nothing stands in the way',
@@ -5487,7 +5487,7 @@ export const MUTATIONS = [
 		file: 'src/lib/engine/shaders/wgsl/monolith.fragment.wgsl',
 		find: 'let shut = 1.0 - clamp(max(stare, lid * 0.5), 0.0, 1.0);',
 		replace: 'let shut = clamp(max(stare, lid * 0.5), 0.0, 1.0);',
-		tests: ['src/lib/engine/shaders/manager']
+		tests: ['src/lib/engine/shaders/library']
 	},
 	{
 		name: 'a tendril’s hook curls up instead of down',
@@ -5568,7 +5568,7 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a visitor put at a waypoint is in no ward that anyone is told of',
-		file: 'src/lib/kit/waypoints/traveller.ts',
+		file: 'src/lib/kit/waypoints/nav-agent.ts',
 		find: "if (tell) this.announce('placed', id);",
 		replace: '',
 		tests: ['src/lib/visit/city/metropolis/metropolis.test']
@@ -5603,10 +5603,10 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a shot out of reach still hits the one sliding',
-		file: 'src/lib/visit/story/fight.ts',
+		file: 'src/lib/visit/story/chase-fight.ts',
 		find: "if (!this.inReach) return 'miss';",
 		replace: '',
-		tests: ['src/lib/visit/story/fight']
+		tests: ['src/lib/visit/story/chase-fight']
 	},
 	{
 		name: 'the overrun strobes',
@@ -5653,11 +5653,11 @@ export const MUTATIONS = [
 	},
 	{
 		name: 'a move a machine refuses still changes its state',
-		file: 'src/lib/core/machine.ts',
+		file: 'src/lib/core/state-machine.ts',
 		find: 'throw new InvalidTransition(`${this.id}: invalid transition: ${from} -> ${to}`);',
 		replace:
 			'{ this.current = to; throw new InvalidTransition(`${this.id}: invalid transition: ${from} -> ${to}`); }',
-		tests: ['src/lib/core/machine.property.test']
+		tests: ['src/lib/core/state-machine.property.test']
 	},
 	{
 		name: 'the frame’s systems run last first',
@@ -5679,5 +5679,19 @@ export const MUTATIONS = [
 		find: 'logger.error(`system "${entry.name}" failed`, error);',
 		replace: 'throw error;',
 		tests: ['src/lib/core/tickable.test']
+	},
+	{
+		name: 'a child scope, when dropped, drops the services of its parent too',
+		file: 'src/lib/core/scope.ts',
+		find: '		this.parent?.children.delete(this);',
+		replace: '		this.parent?.dispose();',
+		tests: ['src/lib/core/scope.test']
+	},
+	{
+		name: 'a scope lets go of what it made oldest first',
+		file: 'src/lib/core/scope.ts',
+		find: 'this.order.pop()!.dispose()',
+		replace: 'this.order.shift()!.dispose()',
+		tests: ['src/lib/core/scope.test']
 	}
 ];

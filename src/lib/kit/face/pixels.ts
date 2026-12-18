@@ -39,7 +39,7 @@ export const mix = (a: string, b: string, t: number): string => {
 		.join('')}`;
 };
 
-export class Grid {
+export class PixelGrid {
 	readonly px = new Uint32Array(W * H);
 
 	set = (x: number, y: number, color: number) => {
@@ -137,12 +137,12 @@ export class Grid {
 	};
 
 	/** Lay another grid over this one: its pixels win wherever it has any. */
-	blit = (over: Grid) => {
+	blit = (over: PixelGrid) => {
 		for (let i = 0; i < this.px.length; i++) if (over.px[i]) this.px[i] = over.px[i];
 	};
 
-	clone = (): Grid => {
-		const copy = new Grid();
+	clone = (): PixelGrid => {
+		const copy = new PixelGrid();
 		copy.px.set(this.px);
 		return copy;
 	};

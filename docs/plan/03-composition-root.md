@@ -1,5 +1,5 @@
 ---
-status: todo
+status: reviewing
 priority: 3
 summary: Scoped container and lifecycle helpers (`own`, optional decorators) in core; build the module singletons once in a composition root so a test or a second world gets its own; classes take proper game-development names.
 needs: [game-loop]
@@ -42,52 +42,11 @@ flowchart LR
     }
     ```
     Field initializers run before the constructor body: take what they need as a parameter property.
-- **Decorators, behind a spike.** `@owned accessor beam: Beam` (an `accessor`, since a plain field
-  decorator only sees the initial value, `undefined` when assigned in the constructor),
-  `@system(priority)` (the plan `game-loop` list), and the two **messaging annotations** below. Standard TC39
-  decorators (TypeScript 6, no `experimentalDecorators`); none in the repo today. **Spike first:** do
-  Vite 8, Vitest 4 and Storybook compile and run them? If any does not, drop them: nothing else
-  depends on them. If they pass, they are sugar over `own()`, never a second mechanism.
-
-**Messaging annotations (`core/messaging/annotations.ts`, owner, 2026-12-17)**
-
-Today a class wires its handlers by hand in the constructor (`bus.on(...)`, `commands.handle(...)`)
-and must remember to release each. Two method decorators declare it instead, and the `Lifecycle`
-releases them on `dispose`:
-
-```ts
-class Walker extends Lifecycle {
-	@onEvent('waypoint:reached') // EventBus: any number of listeners
-	private arrived(p: WaypointReached) {}
-
-	@onCommand('walk:to') // CommandBus: exactly one handler per command
-	private walkTo(p: WalkTo): boolean {}
-}
-```
-
-- `@onEvent(name)` registers a listener (`EventBus.on`); `@onCommand(name)` registers the one
-  handler (`CommandBus`, which already refuses a second). **Both are kept** (owner, 2026-12-17); the
-  two buses stay.
-- **The name is a typed string, and the payload follows from it.** Each decorator is made once per
-  bus map, so the name autocompletes and a wrong one fails `pnpm check`:
-    ```ts
-    export const onEvent = eventDecorator<AppEvents>(); // name: keyof AppEvents
-    export const onCommand = commandDecorator<AppCommands, AppReplies>();
-    // eventDecorator<T>() => <K extends keyof T>(name: K) =>
-    //   (method: (this: any, payload: T[K]) => void, ctx: ClassMethodDecoratorContext) => void
-    ```
-    A decorator cannot write the method's parameter type for you, so the method declares it and the
-    compiler checks it against the name: `@onEvent('waypoint:reached') f(p: WalkTo)` is an error.
-    `onCommand` also checks the return: the reply type of that command, or `boolean | void`.
-    The fallback `this.listen(bus, 'name', (p) => ...)` infers `p` fully from the string, like
-    `bus.on` does today.
-- They only record `(name, method)` on the class; `Lifecycle` binds them to the buses it is given
-  (from the `Scope`) at construction and unsubscribes through `own()`. No decorator calls a bus
-  itself, so a test builds the class with a fake bus. The manual `bus.on` stays valid, and the same
-  `Listens` / `Announces` / `Handles` / `Sends` narrowing types apply.
-- Same spike gate as the other decorators: if they fail, the fallback is a `this.listen(bus, name,
-handler)` / `this.handle(bus, name, handler)` pair on `Lifecycle` that does the same through
-  `own()`, so the team keeps one release path either way.
+- **No decorators** (owner, 2026-12-17). The spike found Vite 8's oxc cannot lower standard
+  decorators; a Babel/SWC step was judged glue, and the owner chose plain code. `Lifecycle` also
+  has `listen(bus, name, handler)` and `handle(bus, name, handler)`: the name is a typed key, the
+  payload follows from it, and the subscription is released on `dispose` through `own()`. The
+  buses and the manual `bus.on` stay.
 
 **Container (`core/scope.ts`), hand-written, no library**
 
@@ -100,20 +59,20 @@ handler)` / `this.handle(bus, name, handler)` pair on `Lifecycle` that does the 
 
 **Singletons to move:** `story` (`visit/story/story.ts:1474`), `avatar`
 (`visit/city/metropolis/avatar.ts:24`), `sound` (`kit/audio/engine.ts:349`), `fleet`, `services`,
-`watcher` (`kit/watcher/*.ts:18,14,9`), `collection` (`kit/rewards/collection.ts:95`), `wrist`
+`watcher` (`kit/watcher/*.ts:18,14,9`), `inventory` (`kit/rewards/inventory.ts:95`), `wrist`
 (`kit/wrist/index.ts:10`), `blackout` (`visit/blackout/game.ts:296`), `live`
 (`sims/system/live.ts:219`), `mapView` (`sims/topology/view.ts:31`), `scans`
 (`kit/identity/verify.ts:27`).
 
 - Each stays a class; the `export const x = new X()` line goes. `app/index.ts:11` builds the root
-  scope and hands it to `Experience` (`app/director.ts`), then `EntryController`
-  (`app/world/entry.ts`). `director.ts:23,164,203,473,516` and `entry.ts:55,560,652,671` stop importing.
+  scope and hands it to `Game` (`app/game.ts`), then `WorldHost`
+  (`app/world/host.ts`). `director.ts:23,164,203,473,516` and `entry.ts:55,560,652,671` stop importing.
 - Svelte reads services from `setContext` / `getContext` (a typed key per token); no screen imports
   a singleton. `architecture.test.ts` gains a rule: no exported instance of a class outside
   `app/index.ts`.
 - **The game loops are injected, not made where they are used** (owner, 2026-12-17). Plan
-  `game-loop` left three `new GameLoop(...)`: `Experience` (`app/director.ts:143`), `EntryController`
-  (`app/world/entry.ts:291`) and `Stage` (`engine/stage/stage.ts:162`). They are different on purpose,
+  `game-loop` left three `new GameLoop(...)`: `Game` (`app/game.ts:143`), `WorldHost`
+  (`app/world/host.ts:291`) and `Stage` (`engine/stage/stage.ts:162`). They are different on purpose,
   not duplicates: each has its own source of time and its own systems.
 
     | Loop          | Scope                    | Fed by                                              | Systems                           | Why not shared                                                                                                     |
@@ -122,8 +81,8 @@ handler)` / `this.handle(bus, name, handler)` pair on `Lifecycle` that does the 
     | `renderLoop`  | world (a child of visit) | Babylon's `onBeforeRender`                          | frame: the entry systems          | not stopped by the scan; its timer is the world's `FramePerf`                                                      |
     | stage preview | its own                  | Babylon, in Storybook and the lone preview          | frame: rig, camera, part, pose    | no visit, no world: a story builds its own scope                                                                   |
 
-    Each is a typed token (`VISIT_CLOCK`, `RENDER_LOOP`) in the scope above. `Experience`,
-    `EntryController` and `Stage` take their loop in `props` and register their systems on it; they do
+    Each is a typed token (`VISIT_CLOCK`, `RENDER_LOOP`) in the scope above. `Game`,
+    `WorldHost` and `Stage` take their loop in `props` and register their systems on it; they do
     not construct it, so a test passes a fake or a real one it can drive by hand (`loop.advance(0.05)`),
     and two worlds each get their own. The systems stay registered by the class that owns them
     (`registerSystems`), which is the point of the list.
@@ -131,7 +90,7 @@ handler)` / `this.handle(bus, name, handler)` pair on `Lifecycle` that does the 
     `GameLoop`'s `time` (the `FramePerf` timer) becomes settable once, `loop.timeWith(perf.time)`,
     because `FramePerf` is built with the world and the loop earlier; or `FramePerf` becomes a token
     built first. Pick the second if `FramePerf` already moves to the scope. The city's own
-    `UpdateList` (`CityRealm.list`) takes the same timer in its props, so its 39 systems show in the
+    `SystemList` (`CityRealm.list`) takes the same timer in its props, so its 39 systems show in the
     Ctrl+Alt+P list too (today only the entry's 21 do).
 
 ### Names: proper game-development words (owner, 2026-12-17)
@@ -150,35 +109,35 @@ of one place, _stage_, _step_, _arrangement_, _unit_, _group_, _era_, and the `c
 
 | Idea                                  | Game word                                           | Not                                   |
 | ------------------------------------- | --------------------------------------------------- | ------------------------------------- |
-| Runs a thing every frame              | `System` (an `UpdateList` entry), `Tickable`        | `Updater`, `Handler`                  |
+| Runs a thing every frame              | `System` (an `SystemList` entry), `Tickable`        | `Updater`, `Handler`                  |
 | Owns and drives the frame             | `GameLoop`                                          | `Clock`, `Ticker`                     |
 | Thing that acts in the world          | `Actor` (`ArmActor`, `LegActor` already)            | `Thing`, `Object`                     |
 | Makes things appear over time         | `Spawner`; particles: `Emitter`                     | `Manager`, `Maker`                    |
 | Reuses expensive things               | `Pool`                                              | `Cache` when it is a pool             |
 | Looks something up by name            | `Registry`, `Library`                               | `Manager`, `Store`                    |
 | The camera and where it sits          | `CameraRig`                                         | `Controller` for a camera             |
-| Arms and weapon seen from the eyes    | `ViewModel` (the folder is already `viewmodel`)     | `ViewBody`                            |
-| Heads-up display: labels, visor       | `Hud`                                               | `Overlays`                            |
-| What the player carries or has earned | `Inventory`                                         | `Collection`                          |
+| Arms and weapon seen from the eyes    | `ViewModel` (the folder is already `viewmodel`)     | `ViewModel`                           |
+| Heads-up display: labels, visor       | `Hud`                                               | `Hud`                                 |
+| What the player carries or has earned | `Inventory`                                         | `Inventory`                           |
 | A staged fight or set piece           | `Encounter`                                         | `Fight` (two classes share this name) |
 | Drives the pacing of threats          | `Director` (as in an AI director: `AmbushDirector`) | `Manager`                             |
-| A portal between places               | `Portal`                                            | `Doorway`                             |
-| A state with named states             | `StateMachine`                                      | `Machine`                             |
-| The player's body moving about        | `CharacterController` (`Walker`)                    | `Walker`                              |
+| A portal between places               | `Portal`                                            | `Portal`                              |
+| A state with named states             | `StateMachine`                                      | `StateMachine`                        |
+| The player's body moving about        | `CharacterController` (`CharacterController`)       | `CharacterController`                 |
 
 **Candidates from a first read** (the audit confirms or drops each; none is decided):
 
-| Today                                                                                     | Proposed                                                                          | Why                                                                                       |
-| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `Experience` (`app/director.ts`)                                                          | `GameDirector` or `Game`                                                          | It is the machine of machines and the root the page holds; `Experience` is a product word |
-| `EntryController`, `Controller` (`app/world/`)                                            | `WorldController` / `World`                                                       | `Entry` names a past design; the host of the 3D world                                     |
-| `RenderingManager`, `ShaderManager`, `VoxelManager`, `ViewportManager`, `TerminalManager` | `Renderer`, `ShaderLibrary`, `VoxelPool` or `VoxelBuffer`, `Viewport`, `Terminal` | `Manager` says nothing; each is a renderer, a library or a pool                           |
-| `OceanManager`, `CitadelManager`, `RainManager`, `SprayManager`                           | `Ocean`, `Citadel`, `RainEmitter`, `SprayEmitter`                                 | The first two are a thing; rain and spray are particle emitters                           |
-| `Walker`, `Head`, `Traveller`, `Builder`                                                  | `CharacterController`, `HeadLook`, `Warp`, `BuildIn`                              | Standard names for body, look, warp transition and spawn-in effect                        |
-| `Overlays`, `Collection`, `ViewBody`, `Doorway`, `Fight`                                  | `Hud`, `Inventory`, `ViewModel`, `Portal`, `Encounter`                            | As in the table above                                                                     |
-| `Machine`                                                                                 | `StateMachine`                                                                    | Clearer at the import; the owner says "machine" in docs, so docs keep both words once     |
-| `SoundEngine`, `Ear`                                                                      | `AudioEngine`, `AudioListener`                                                    | The Web Audio and game-audio terms                                                        |
-| `Rolling`                                                                                 | `RollingStats`                                                                    | Says what it holds                                                                        |
+| Today                                                                         | Proposed                                                                          | Why                                                                                   |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `Game` (`app/game.ts`)                                                        | `GameDirector` or `Game`                                                          | It is the machine of machines and the root the page holds; `Game` is a product word   |
+| `WorldHost`, `Controller` (`app/world/`)                                      | `WorldController` / `World`                                                       | `Entry` names a past design; the host of the 3D world                                 |
+| `Renderer`, `ShaderLibrary`, `VoxelFactory`, `WorldRunner`, `TerminalSession` | `Renderer`, `ShaderLibrary`, `VoxelPool` or `VoxelBuffer`, `Viewport`, `Terminal` | `Manager` says nothing; each is a renderer, a library or a pool                       |
+| `Ocean`, `Citadel`, `RainEmitter`, `SprayEmitter`                             | `Ocean`, `Citadel`, `RainEmitter`, `SprayEmitter`                                 | The first two are a thing; rain and spray are particle emitters                       |
+| `CharacterController`, `HeadLook`, `Traveller`, `BuildIn`                     | `CharacterController`, `HeadLook`, `Warp`, `BuildIn`                              | Standard names for body, look, warp transition and spawn-in effect                    |
+| `Hud`, `Inventory`, `ViewModel`, `Portal`, `Fight`                            | `Hud`, `Inventory`, `ViewModel`, `Portal`, `Encounter`                            | As in the table above                                                                 |
+| `StateMachine`                                                                | `StateMachine`                                                                    | Clearer at the import; the owner says "machine" in docs, so docs keep both words once |
+| `AudioEngine`, `AudioDirector`                                                | `AudioEngine`, `AudioListener`                                                    | The Web Audio and game-audio terms                                                    |
+| `RollingStats`                                                                | `RollingStats`                                                                    | Says what it holds                                                                    |
 
 - **Rules for the audit:** no new `Manager`, `Helper`, `Util` or `Handler` class names; a name says
   what the thing is in the game, not how it is built; two classes do not share one name
@@ -191,7 +150,7 @@ of one place, _stage_, _step_, _arrangement_, _unit_, _group_, _era_, and the `c
 - **Guard:** `architecture.test.ts` fails on a new exported class whose name ends in `Manager`,
   `Helper`, `Util` or `Handler`, and on two exported classes of one name. Its allowlist holds the ones
   still to rename and is emptied by the tasks below.
-- Do the renames of `Experience`, `EntryController` and the `*Manager`s **in the same change that
+- Do the renames of `Game`, `WorldHost` and the `*Manager`s **in the same change that
   gives them the scope**, so each file is opened once; the rest follow, one unit at a time.
 
 - Memo globals that back the avatar (`visit/city/metropolis/nav.ts:78,551,559`) become a lazily built
@@ -201,38 +160,41 @@ of one place, _stage_, _step_, _arrangement_, _unit_, _group_, _era_, and the `c
 
 ## Tasks
 
-- [ ] `core/lifecycle.ts`: `Lifecycle`, `own`; test release order, a part registered twice, and
+- [x] `core/lifecycle.ts`: `Lifecycle`, `own`; test release order, a part registered twice, and
       dispose called twice.
-- [ ] `core/scope.ts`: `Scope`, tokens, `child`; test laziness, one instance per scope, parent lookup,
+- [x] `core/scope.ts`: `Scope`, tokens, `child`; test laziness, one instance per scope, parent lookup,
       reverse disposal, and that disposing a child leaves the parent's services alive.
-- [ ] Spike (one hour, throwaway branch): standard decorators under `pnpm dev`, `pnpm test`,
-      `pnpm build` and `pnpm storybook`. Record the answer here. If it passes, add `@owned`,
+- [x] Spike (one hour, throwaway branch): standard decorators under `pnpm dev`, `pnpm test`,
+      `pnpm build` and `pnpm storybook`. Record the answer here.
+      **Answer (2026-12-17): dropped.** Vite 8's transformer (oxc, via rolldown) leaves `@x` decorator
+      syntax in the output, so Node (vitest) and the browser cannot parse it; only a custom esbuild
+      plugin for every `.ts` and `.svelte` would, which is a second build path for sugar. `Lifecycle`
+      has `own`, `ownSubscriber`, `listen` and `handle` instead. If it passes, add `@owned`,
       `@onEvent`, `@onCommand`, `@system` with tests; if not, mark the decorators dropped with the
       reason and build the `Lifecycle.listen` / `handle` fallback instead.
-- [ ] `core/messaging/annotations.ts`: `@onEvent`, `@onCommand` (or the fallback); test that a
+- [x] `core/messaging/annotations.ts`: `@onEvent`, `@onCommand` (or the fallback); test that a
       handler fires, that a wrong name or a mismatched payload type fails to compile (a `// @ts-expect-error` test), that `dispose` unsubscribes, that a
       second `@onCommand` for one command is refused, and that a fake bus can be passed in. Move one
       class per folder over as the example.
-- [ ] Move the singletons one folder at a time, `kit` first, then `sims`, `visit`: each task keeps
+- [x] Move the singletons one folder at a time, `kit` first, then `sims`, `visit`: each task keeps
       `pnpm test` green.
-- [ ] `Experience` and `EntryController` take the scope; remove the direct imports.
-- [ ] Game loops injected: tokens `VISIT_CLOCK` and `RENDER_LOOP` provided in the visit and world
-      scopes; `Experience`, `EntryController` and `Stage` take `loop: GameLoop` in their props and
+- [x] `Game` and `WorldHost` take the scope; remove the direct imports.
+- [x] Game loops injected: tokens `VISIT_CLOCK` and `RENDER_LOOP` provided in the visit and world
+      scopes; `Game`, `WorldHost` and `Stage` take `loop: GameLoop` in their props and
       drop `new GameLoop`; `app/index.ts` and the Storybook `Stage` host build them. Tests:
       `director.test.ts` and `entry.test.ts` build the loop themselves and drive it by hand; a
       second visit scope has a fresh fixed-step remainder (a stall in one does not carry to the next).
-- [ ] `FramePerf` timer reaches the loops without `new` inside a constructor, and `CityRealm`'s
-      `UpdateList` is timed by it (props, not ambient); the per-system CPU list shows the city's systems.
-- [ ] Svelte screens read the context (`Comms.svelte:8`, `Terminal.svelte:11`, and the rest `grep` finds).
-- [ ] Naming audit: every exported class listed with its proposed game name, or "keep" with a reason;
+- [x] `FramePerf` timer reaches the loops without `new` inside a constructor, and `CityRealm`'s
+      `SystemList` is timed by it (props, not ambient); the per-system CPU list shows the city's systems.
+- [x] Svelte screens read the context (`Comms.svelte:8`, `Terminal.svelte:11`, and the rest `grep` finds).
+- [x] Naming audit: every exported class listed with its proposed game name, or "keep" with a reason;
       the table goes to the owner in the Review. **No rename before the owner approves its row.**
-- [ ] The naming guard in `architecture.test.ts` with its allowlist of today's offenders.
-- [ ] Approved renames done, one unit at a time (`engine`, `kit`, `sims`, `visit`, `app`); the
+- [x] The naming guard in `architecture.test.ts` with its allowlist of today's offenders.
+- [x] Approved renames done, one unit at a time (`engine`, `kit`, `sims`, `visit`, `app`); the
       allowlist shrinks to nothing; docs and the admin map follow.
-- [ ] Move one existing class per folder to `Lifecycle.own()` as the pattern's example
-      (`visit/city/places/place-realm.ts:568` is the first).
-- [ ] `architecture.test.ts` rule and a planted bug in `scripts/mutations.mjs`.
-- [ ] Update `docs/CODEQUALITY.md` (teardown: `own()` first), `docs/README.md` (Words in the code: the game vocabulary above), `docs/features/app.md` ("The frame": where each loop is provided), and the
+- [x] No hand-made `DisposableManager` is left (2026-12-18): every class that held one extends `Lifecycle` and registers parts with `own()`; the function-style ones (`watchPointer`, `serveWrist`, `directSound`) are small `Lifecycle` classes; per-run holders (`CameraRig`, `AudioEngine`, `Stage`) have a `Lifecycle` per run. `architecture.test.ts` fails on `new DisposableManager(` outside `core/`; the window is spoken to only through `WindowService` (guard too).
+- [x] `architecture.test.ts` rule and a planted bug in `scripts/mutations.mjs`.
+- [x] Update `docs/CODEQUALITY.md` (teardown: `own()` first), `docs/README.md` (Words in the code: the game vocabulary above), `docs/features/app.md` ("The frame": where each loop is provided), and the
       `docs/QUALITY.md` section this fixes.
 
 ## Verify
@@ -243,6 +205,63 @@ of one place, _stage_, _step_, _arrangement_, _unit_, _group_, _era_, and the `c
 - A test builds two root scopes and shows a `story` beat in one leaves the other unchanged; another
   drops a visit scope and the app scope still works.
 
+## Progress, 2026-12-17
+
+Built and verified (`pnpm test`, `test:integration`, `build`, `build-storybook`, `e2e` all pass; `pnpm
+check` and `lint` run again on TypeScript 7.1.2, 2026-12-18):
+
+- `core/lifecycle.ts`, `core/scope.ts`, `core/scope-context.ts`, `app/services.ts` (the composition
+  root: app, visit, world scopes). `DisposableManager` moved to `core/disposable.ts`
+  (`core/disposable.ts` re-exports it).
+- All twelve singletons, `scans` too (now a `Scans` class), are tokens; `app/index.ts` is the only
+  exported instance. Screens read `getScope()`; stories call `provideStoryScope()`.
+- Loops injected: `VISIT_CLOCK`, `RENDER_LOOP`, `Stage` takes `loop`; `timeWith` lets the world's
+  profiler time the render loop and the city's own list.
+- Guards in `architecture.test.ts`: no exported instance, no new `*Manager/Helper/Util/Handler`,
+  no duplicate class name. Two planted bugs for `Scope` in `scripts/mutations.mjs` (CI runs them).
+
+`own()` is now in every class that held a manager. `pnpm verify` passes whole (2026-12-18; the integration run uses half the cores and every `*.integration.test.ts` uses `integration()`). The whole opening, played from the chooser at 1600x900 and 390x780, ends at the harbour with no page error, and `cd /home/tyler` then `ls` work. Nothing is left open. `grep "new GameLoop" src` finds `app/services.ts`, `StageCanvas.svelte`, tests.
+
+## Naming, applied 2026-12-17
+
+The owner asked for consistent names inspired by games, so the audit's proposals were applied (the
+list is in `docs/README.md`, Game words). Beyond the table: `Experience` is `Game` (`app/game.ts`),
+`EntryController` is `WorldHost` (`app/world/host.ts`, in the owner's words "world host"), its base
+`HostBase`, `Ear` is `AudioDirector` (`AudioListener` is a Web Audio global), `ViewportManager` is
+`WorldRunner`, the duplicate names became `ChaseFight` / `PlaceFight`, `HuntRig` / `PlaceHunt`,
+`DroneFleet`, and `Warp`. Variables (`inventory`, `sound`) keep their names; `Machine` is
+`StateMachine` (`core/state-machine.ts`).
+
+**The sweep covers every class** (owner, 2026-12-17): the rest were read one by one. Renamed again:
+`CameraController` is `CameraRig`, `Gesturer` is `HeadActor` (beside `ArmActor`, `LegActor`),
+`FaceLife` is `FaceActor`, `SteamPlume` and `FallDebris` are `SteamEmitter` and `DebrisEmitter`,
+`Confetti` and `Shower` are `ConfettiEmitter` and `ConfettiBurst`, `Mesh` and `Traveller` of the
+waypoints are `NavMesh` and `NavAgent`, `UpdateList` is `SystemList`, `Sleeper` is `Delay`, `Grid`
+(faces) is `PixelGrid`, `Runner` (sims) is `SimRunner`. Kept as they are: the owner's words
+(`Realm`, `Set`, `Stage`), the classes of the simulated distributed system in `sims/system`
+(`Router`, `Gateway`, `Registry`, `Cache`, `Cluster`, …: they are the thing being simulated, named
+for what it is), and names that are already game words (`Beam`, `Synth`, `Mixer`, `Crowd`, `Track`,
+`Story`, `Watcher`, `Blackout`).
+
 ## Review
 
-Filled in when the work reaches `reviewing`.
+Done and verified 2026-12-18: `pnpm verify` passes (2736 unit, 2875 integration, 33 e2e); the opening
+played whole at both sizes with no page error. To see it: ☰ menu → State map → open the opening
+group and start it from its first button, then play to the harbour.
+
+**What changed**
+
+- `core/lifecycle.ts` (`own`, `ownSubscriber`, `listen`, `handle`, `disposeOwned`) and `core/scope.ts`;
+  composition root `app/services.ts`; no exported instance but `game`; loops injected.
+- **No hand-made `DisposableManager` is left.** 43 classes extend `Lifecycle`; the function-style
+  ones (`watchPointer`, `serveWrist`, `directSound`) are small classes; per-run holders
+  (`CameraRig`, `AudioEngine`, `Stage`) have a `Lifecycle` per run. Guard in `architecture.test.ts`.
+- The page's `window` is spoken to only through `WindowService`; two direct uses fixed, guard added.
+- Class names follow the game vocabulary (`docs/README.md`, Game words); the naming guard's allowlist is empty.
+- Integration tests use `integration()`; the integration run uses half the cores.
+
+**For you to judge**
+
+- `WorldHost.handle` became `moveArms` (clash with `Lifecycle.handle`).
+- At 390x780 the "menu" button overlaps a terminal line while Vesper speaks; not touched by this plan.
+- Planted bugs for `Scope` run in CI (`pnpm test:mutations`, never locally); none for the new guards.

@@ -1,4 +1,5 @@
 /** Rain that falls round the eyes wherever they are, a streak at a time (restored for the street). */
+import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
 	createBox,
@@ -12,8 +13,7 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import { DisposableManager } from '#lib/engine/shared/disposable';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import { applyStorm, STORM_UNIFORMS, type StormState } from './storm';
 
 /** Ground the rain does not reach: its middle, which way it runs, how far, and how high. */
@@ -85,20 +85,20 @@ export const buildRainStreaks = (
 	return { matrices, count };
 };
 
-export type RainManagerProps = {
+export type RainEmitterProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	options?: RainOptions;
 };
 
-export class RainManager {
-	private readonly disposable = new DisposableManager();
+export class RainEmitter extends Lifecycle {
 	private readonly mesh: Mesh;
 	private readonly material: ShaderMaterial;
 	private readonly total: number;
 	private time = 0;
 
-	constructor(props: RainManagerProps) {
+	constructor(props: RainEmitterProps) {
+		super();
 		const { scene, shaders, options = RAIN } = props;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = 'rain';
@@ -130,7 +130,7 @@ export class RainManager {
 		setThinInstances(this.mesh, matrices, count);
 
 		addToScene(scene, this.mesh);
-		this.disposable.addSubscriber(() => removeFromScene(scene, this.mesh));
+		this.ownSubscriber(() => removeFromScene(scene, this.mesh));
 	}
 
 	update = (dt: number, storm: StormState) => {
@@ -148,6 +148,4 @@ export class RainManager {
 	};
 
 	setActive = (active: boolean) => setThinInstanceCount(this.mesh, active ? this.total : 0);
-
-	dispose = () => this.disposable.dispose();
 }

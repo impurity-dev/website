@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { getWindow } from '#lib/core/window-context';
+	import { GameLoop } from '#lib/core/game-loop';
 	import { untrack } from 'svelte';
 	import { Stage, type StageBuild, type StageOptions } from './stage';
 
@@ -12,18 +14,19 @@
 
 	let { build, options = {}, onfail }: Props = $props();
 
+	const windowService = getWindow();
 	let canvas = $state<HTMLCanvasElement>();
 	let failed = $state<string>();
 	let stage: Stage | undefined;
 
 	$effect(() => {
 		if (!canvas) return;
-		const made = new Stage({ canvas });
+		const made = new Stage({ canvas, loop: new GameLoop() });
 		stage = made;
 		const resize = () => made.resize();
-		window.addEventListener('resize', resize);
+		const offResize = windowService.listen('resize', resize);
 		return () => {
-			window.removeEventListener('resize', resize);
+			offResize();
 			made.dispose();
 			stage = undefined;
 		};

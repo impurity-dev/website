@@ -6,7 +6,7 @@ import { corrupted, made } from './material';
 import type { SceneContext } from '@babylonjs/lite';
 import { childPath, lookup, type FsDir, sectionPath } from '#lib/content/fs';
 import type { Rgb } from '#lib/content/locations';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { ball, box, ring, strut } from './blocks';
 import { PlaceRealm, type PlaceLayout, type Prop, type PlaceRealmProps } from './place-realm';
@@ -185,7 +185,7 @@ export const signalLayout = (random: Random = Math.random): PlaceLayout => {
 
 export const createContactRealm = (
 	scene: SceneContext,
-	shaders: ShaderManager,
+	shaders: ShaderLibrary,
 	random: Random = Math.random,
 	onFight?: PlaceRealmProps['onFight']
 ) => {

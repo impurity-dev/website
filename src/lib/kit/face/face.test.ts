@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EMOTIONS, Expression, LOOKS } from './expression';
-import { FaceLife } from './gaze';
+import { FaceActor } from './gaze';
 import { DEFAULT_VOICE, voiceOf } from './speakers';
 
 describe('an expression', () => {
@@ -25,7 +25,7 @@ describe('an expression', () => {
 
 describe('a face’s life', () => {
 	const run = (seed: number, talking: boolean) => {
-		const life = new FaceLife({ seed });
+		const life = new FaceActor({ seed });
 		return Array.from({ length: 200 }, () => life.step(0.05, 1, talking));
 	};
 

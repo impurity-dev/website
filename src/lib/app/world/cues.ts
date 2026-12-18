@@ -61,7 +61,7 @@ export const CUES: readonly Cue[] = [
 
 /**
  * What the arms do for a deed of the opening, by its verb (`zap`, the deck firing, is aimed, so
- * the world does it: `EntryController.acted`).
+ * the world does it: `WorldHost.acted`).
  */
 export const ARM_DEEDS: Readonly<Record<string, (thing: string) => ArmActName | undefined>> = {
 	dodge: () => 'guard',
@@ -75,14 +75,14 @@ export const ARM_DEEDS: Readonly<Record<string, (thing: string) => ArmActName | 
 };
 
 /** What the head (and the arms under it) can be told to do about an event. */
-export type Head = {
+export type HeadLook = {
 	gesture: (name: GestureName) => void;
 	glance: (what: string) => void;
 	armAct: (name: ArmActName) => void;
 };
 
 /** Listen for every cue and have the head do it. Returns what stops listening. */
-export const cueHead = (events: EventBus<Events>, head: Head, cues: readonly Cue[] = CUES) =>
+export const cueHead = (events: EventBus<Events>, head: HeadLook, cues: readonly Cue[] = CUES) =>
 	cues.map((c) =>
 		events.on(c.on, (payload) => {
 			const gesture = c.gesture(payload as never);

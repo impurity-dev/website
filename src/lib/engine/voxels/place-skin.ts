@@ -2,20 +2,20 @@
  * Everything in a place, as one mesh of lattice cells. Each group of blocks it was made from can
  * be heated or taken away by writing the table its shader reads; the mesh is never rebuilt.
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
 import type { Spot } from '#lib/engine/effects/spotlights';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import { LatticeSkin } from './lattice-skin';
 import { latticed, placeTable } from './latticed';
-import { VoxelManager } from './manager';
+import { VoxelFactory } from './factory';
 import type { Voxel } from './block';
-import { DisposableManager } from '#lib/engine/shared/disposable';
 
 export type PlaceSkinProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	name: string;
 	groups: readonly (readonly Voxel[])[];
 	/** The order the groups claim their lattice slots in. */
@@ -28,13 +28,13 @@ export type PlaceSkinProps = {
 	edge: Rgb;
 };
 
-export class PlaceSkin {
-	private readonly disposable = new DisposableManager();
+export class PlaceSkin extends Lifecycle {
 	private readonly skin: LatticeSkin;
 	private readonly table: Float32Array;
 	private changed = false;
 
 	constructor(props: PlaceSkinProps) {
+		super();
 		const { scene, shaders, name, groups, claim, apart, scale, edge } = props;
 		const made = latticed(groups, { claim, apart, scale });
 		const { table, cells } = placeTable(made);
@@ -42,14 +42,14 @@ export class PlaceSkin {
 		this.skin = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells,
 			accent: edge,
 			name,
 			shader: 'place',
 			states: table.length / 4
 		});
-		this.disposable.add(this.skin);
+		this.own(this.skin);
 		this.skin.setStates(table);
 	}
 
@@ -80,6 +80,4 @@ export class PlaceSkin {
 		this.changed = false;
 		this.skin.update(dt);
 	};
-
-	dispose = () => this.disposable.dispose();
 }

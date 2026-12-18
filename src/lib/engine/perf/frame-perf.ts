@@ -12,8 +12,8 @@ import {
 	type EngineContext,
 	type SurfaceContext
 } from '@babylonjs/lite';
-import { Machine } from '#lib/core/machine';
-import { Rolling } from './rolling';
+import { StateMachine } from '#lib/core/state-machine';
+import { RollingStats } from './rolling';
 
 /** What the profiler reads from the GPU: Lite's, or a stand-in in a test. */
 export type GpuTiming = {
@@ -88,7 +88,7 @@ export type PerfReport = {
 	knobs: { name: string; off: boolean }[];
 };
 
-const reading = (r: Rolling): Reading => ({ mean: r.mean, p95: r.p95, max: r.max });
+const reading = (r: RollingStats): Reading => ({ mean: r.mean, p95: r.p95, max: r.max });
 
 /** A thing to switch off to see what it cost: the frame's numbers before and after tell. */
 type Knob = { off: boolean; apply: (off: boolean) => void };
@@ -96,18 +96,18 @@ type Knob = { off: boolean; apply: (off: boolean) => void };
 export type FramePerfProps = { timing: GpuTiming };
 
 export class FramePerf {
-	private readonly state: Machine<PerfState, PerfEvent>;
-	private readonly frames = new Rolling();
-	private readonly gpu = new Rolling();
-	private readonly tasks = new Map<string, Rolling>();
-	private readonly sections = new Map<string, Rolling>();
+	private readonly state: StateMachine<PerfState, PerfEvent>;
+	private readonly frames = new RollingStats();
+	private readonly gpu = new RollingStats();
+	private readonly tasks = new Map<string, RollingStats>();
+	private readonly sections = new Map<string, RollingStats>();
 	/** This frame's CPU time by part so far (a part may be timed more than once). */
 	private readonly spent = new Map<string, number>();
 	private readonly knobs = new Map<string, Knob>();
 	private drawCalls = 0;
 
 	constructor(private readonly props: FramePerfProps) {
-		this.state = new Machine<PerfState, PerfEvent>({
+		this.state = new StateMachine<PerfState, PerfEvent>({
 			id: 'perf',
 			initial: 'off',
 			states: {
@@ -175,9 +175,9 @@ export class FramePerf {
 		this.spent.clear();
 	};
 
-	private of = (table: Map<string, Rolling>, name: string) => {
+	private of = (table: Map<string, RollingStats>, name: string) => {
 		let rolling = table.get(name);
-		if (!rolling) table.set(name, (rolling = new Rolling()));
+		if (!rolling) table.set(name, (rolling = new RollingStats()));
 		return rolling;
 	};
 

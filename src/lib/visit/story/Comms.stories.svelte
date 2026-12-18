@@ -14,7 +14,9 @@
 
 <script lang="ts">
 	import { Settings } from '#lib/core/settings';
-	const settings = new Settings();
+	import { provideStoryScope } from '#lib/test/story-scope';
+	provideStoryScope();
+	const settings = new Settings({ matches: () => false });
 </script>
 
 <Story name="Listening" asChild>

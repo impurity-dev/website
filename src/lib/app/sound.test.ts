@@ -1,18 +1,20 @@
+import { WindowService } from '#lib/core/window-service';
+import { watcherRepository } from '#lib/test/repositories';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '#lib/core/messaging/bus';
 import { TRIP } from '#lib/engine/scene/transition';
 import { Watcher } from '#lib/kit/watcher';
-import type { SoundEngine } from '#lib/kit/audio';
+import type { AudioEngine } from '#lib/kit/audio';
 import type { Events } from './messages';
 import { directSound, driveOf, heartbeat } from './sound';
-import { ARRANGEMENT, situationOf } from './ear';
+import { ARRANGEMENT, AudioDirector, situationOf } from './audio-director';
 import { MOODS } from './atmosphere';
 import { RIDE_BRAKES, RIDE_SECONDS } from '#lib/visit/street';
 
 const setup = () => {
 	vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
 	const stop = vi.fn();
-	const sound = {
+	const audio = {
 		start: vi.fn(),
 		play: vi.fn(),
 		setMood: vi.fn(),
@@ -27,40 +29,47 @@ const setup = () => {
 		warp: vi.fn(() => ({ stop })),
 		ride: vi.fn(() => ({ stop })),
 		depart: vi.fn(() => ({ stop }))
-	} as unknown as SoundEngine;
+	} as unknown as AudioEngine;
 	const events = new EventBus<Events>();
-	const off = directSound(sound, new Watcher(), events);
-	return { sound, events, stop, off };
+	const off = directSound(
+		audio,
+		new Watcher({ repository: watcherRepository() }),
+		events,
+		'hacking',
+		new AudioDirector(),
+		new WindowService({ target: window })
+	);
+	return { audio, events, stop, off };
 };
 
 describe('the sound of travel', () => {
 	it('plays the warp, with the trip’s own moments, for a trip through a door, and not the old whoosh', () => {
-		const { sound, events, off } = setup();
+		const { audio, events, off } = setup();
 		events.emit('world.travelling', { to: 'about', duration: TRIP.total, portal: 'in' });
-		expect(sound.warp).toHaveBeenCalledWith('in', TRIP);
-		expect(sound.play).not.toHaveBeenCalledWith('travel');
+		expect(audio.warp).toHaveBeenCalledWith('in', TRIP);
+		expect(audio.play).not.toHaveBeenCalledWith('travel');
 		events.emit('world.travelling', { to: 'hub', duration: TRIP.total, portal: 'out' });
-		expect(sound.warp).toHaveBeenLastCalledWith('out', TRIP);
+		expect(audio.warp).toHaveBeenLastCalledWith('out', TRIP);
 		off();
 	});
 
 	it('keeps the old whoosh and arrival for any other jump', () => {
-		const { sound, events, off } = setup();
+		const { audio, events, off } = setup();
 		events.emit('world.travelling', { to: 'safehouse', duration: 1.1 });
-		expect(sound.play).toHaveBeenCalledWith('travel');
+		expect(audio.play).toHaveBeenCalledWith('travel');
 		events.emit('world.arrived', { to: 'safehouse' });
-		expect(sound.play).toHaveBeenCalledWith('arrive');
-		expect(sound.warp).not.toHaveBeenCalled();
+		expect(audio.play).toHaveBeenCalledWith('arrive');
+		expect(audio.warp).not.toHaveBeenCalled();
 		off();
 	});
 
 	it('does not play the arrival twice: the warp has its own', () => {
 		vi.useFakeTimers();
-		const { sound, events, stop, off } = setup();
+		const { audio, events, stop, off } = setup();
 		events.emit('world.travelling', { to: 'about', duration: TRIP.total, portal: 'in' });
 		vi.advanceTimersByTime(TRIP.total * 1000);
 		events.emit('world.arrived', { to: 'about' });
-		expect(sound.play).not.toHaveBeenCalledWith('arrive');
+		expect(audio.play).not.toHaveBeenCalledWith('arrive');
 		expect(stop).not.toHaveBeenCalled();
 		off();
 		vi.useRealTimers();
@@ -68,12 +77,12 @@ describe('the sound of travel', () => {
 
 	it('fades the warp and plays the arrival when the trip is cut short', () => {
 		vi.useFakeTimers();
-		const { sound, events, stop, off } = setup();
+		const { audio, events, stop, off } = setup();
 		events.emit('world.travelling', { to: 'about', duration: TRIP.total, portal: 'in' });
 		vi.advanceTimersByTime(900);
 		events.emit('world.arrived', { to: 'about' });
 		expect(stop).toHaveBeenCalledOnce();
-		expect(sound.play).toHaveBeenCalledWith('arrive');
+		expect(audio.play).toHaveBeenCalledWith('arrive');
 		off();
 		vi.useRealTimers();
 	});
@@ -94,36 +103,36 @@ describe('the music for the mood of the visit', () => {
 	});
 
 	it('follows the mood on the bus, and plays the rush of the dive as it begins', () => {
-		const { sound, events } = setup();
+		const { audio, events } = setup();
 		events.emit('atmosphere.changed', { from: 'hacking', to: 'diving' });
-		expect(sound.setArrangement).toHaveBeenLastCalledWith('warp');
-		expect(sound.play).toHaveBeenCalledWith('dive');
+		expect(audio.setArrangement).toHaveBeenLastCalledWith('warp');
+		expect(audio.play).toHaveBeenCalledWith('dive');
 		events.emit('atmosphere.changed', { from: 'diving', to: 'calm' });
-		expect(sound.setArrangement).toHaveBeenLastCalledWith('calm');
-		expect(sound.play).toHaveBeenCalledTimes(1);
+		expect(audio.setArrangement).toHaveBeenLastCalledWith('calm');
+		expect(audio.play).toHaveBeenCalledTimes(1);
 	});
 
 	it('plays the rig’s keys and printing, and the scanner, as they announce them', () => {
-		const { sound, events } = setup();
+		const { audio, events } = setup();
 		events.emit('intrusion.struck', { sound: 'print' });
 		events.emit('identity.sounded', { sound: 'shutter' });
-		expect(sound.play).toHaveBeenCalledWith('print');
-		expect(sound.play).toHaveBeenCalledWith('shutter');
+		expect(audio.play).toHaveBeenCalledWith('print');
+		expect(audio.play).toHaveBeenCalledWith('shutter');
 	});
 
 	it('gives the break-in’s hats the alias as it is granted, and leaves the groove when skipped', () => {
-		const { sound, events } = setup();
+		const { audio, events } = setup();
 		events.emit('identity.sounded', { sound: 'granted', alias: 'hollow_moth.3f' });
-		expect(sound.setAlias).toHaveBeenCalledWith('hollow_moth.3f');
+		expect(audio.setAlias).toHaveBeenCalledWith('hollow_moth.3f');
 		events.emit('atmosphere.changed', { from: 'hacking', to: 'calm' });
-		expect(sound.setArrangement).toHaveBeenLastCalledWith('calm');
+		expect(audio.setArrangement).toHaveBeenLastCalledWith('calm');
 	});
 
 	it('plays the jukebox’s track and the room round where you stand in the arcade, and stops outside', () => {
-		const { sound, events } = setup();
+		const { audio, events } = setup();
 		events.emit('atmosphere.changed', { from: 'calm', to: 'calm', where: 'arcade', track: 3 });
-		expect(sound.setArrangement).toHaveBeenLastCalledWith('arcade', 3);
-		const room = vi.mocked(sound.setRoom);
+		expect(audio.setArrangement).toHaveBeenLastCalledWith('arcade', 3);
+		const room = vi.mocked(audio.setRoom);
 		expect(room.mock.lastCall?.[0]?.length).toBeGreaterThan(0);
 		events.emit('opening.stood', { place: 'arcade', station: 'row' });
 		const row = room.mock.lastCall?.[0];
@@ -140,129 +149,129 @@ describe('the music for the mood of the visit', () => {
 	});
 
 	it('sounds the blows: a kill’s bolt and husk, a punch, a hit, a sweep rippling to one blast', () => {
-		const { sound, events } = setup();
+		const { audio, events } = setup();
 		const deed = (verb: string, thing = 'husk') =>
 			events.emit('opening.acted', { deed: { verb, thing, detail: 0 } });
 		deed('zap');
-		expect(sound.play).toHaveBeenCalledWith('zap', 0);
-		expect(sound.play).toHaveBeenCalledWith('husk', 0.12);
+		expect(audio.play).toHaveBeenCalledWith('zap', 0);
+		expect(audio.play).toHaveBeenCalledWith('husk', 0.12);
 		deed('punch');
-		expect(sound.play).toHaveBeenCalledWith('punch', 0);
+		expect(audio.play).toHaveBeenCalledWith('punch', 0);
 		deed('hit', 'pounce');
-		expect(sound.play).toHaveBeenCalledWith('hit', 0);
-		expect(sound.play).toHaveBeenCalledWith('glitch', 0.08);
+		expect(audio.play).toHaveBeenCalledWith('hit', 0);
+		expect(audio.play).toHaveBeenCalledWith('glitch', 0.08);
 		// the signal lost to the city's grab is the same; thrown as the snow globe it is nothing
-		vi.mocked(sound.play).mockClear();
+		vi.mocked(audio.play).mockClear();
 		deed('strike', 'globe');
-		expect(sound.play).not.toHaveBeenCalled();
+		expect(audio.play).not.toHaveBeenCalled();
 		deed('strike', 'grab');
-		expect(sound.play).toHaveBeenCalledWith('hit', 0);
+		expect(audio.play).toHaveBeenCalledWith('hit', 0);
 	});
 
 	it('ripples a pkill: a zap a husk in one go, each held back a little, and a blast over the lot', () => {
-		const { sound, events } = setup();
+		const { audio, events } = setup();
 		const deed = (verb: string) =>
 			events.emit('opening.acted', { deed: { verb, thing: 'husk', detail: 0 } });
 		for (let i = 0; i < 4; i++) deed('zap');
-		const zaps = vi.mocked(sound.play).mock.calls.filter(([effect]) => effect === 'zap');
+		const zaps = vi.mocked(audio.play).mock.calls.filter(([effect]) => effect === 'zap');
 		const afters = zaps.map(([, after]) => after as number);
 		expect(afters).toHaveLength(4);
 		[0, 0.07, 0.14, 0.21].forEach((want, i) => expect(afters[i]).toBeCloseTo(want, 5));
-		expect(sound.play).toHaveBeenCalledWith('blast', expect.any(Number));
+		expect(audio.play).toHaveBeenCalledWith('blast', expect.any(Number));
 	});
 
 	it('changes the bed as you walk the street, and plays the big sounds', () => {
-		const { sound, events } = setup();
-		const room = vi.mocked(sound.setRoom);
+		const { audio, events } = setup();
+		const room = vi.mocked(audio.setRoom);
 		events.emit('atmosphere.changed', { from: 'diving', to: 'calm', where: 'street' });
 		events.emit('opening.stood', { place: 'hub', station: 'platform' });
 		const station = room.mock.lastCall?.[0];
 		events.emit('opening.stood', { place: 'hub', station: 'backalley' });
 		expect(room.mock.lastCall?.[0]).not.toEqual(station);
 		events.emit('city.blast', {});
-		expect(sound.play).toHaveBeenLastCalledWith('blast');
+		expect(audio.play).toHaveBeenLastCalledWith('blast');
 		events.emit('stage.changed', { from: 'explore', to: 'blackout' });
-		expect(sound.play).toHaveBeenLastCalledWith('glitch');
+		expect(audio.play).toHaveBeenLastCalledWith('glitch');
 	});
 
 	it('plays what is done in the arcade, each sound at its moment', () => {
-		const { sound, events } = setup();
+		const { audio, events } = setup();
 		events.emit('opening.acted', { deed: { verb: 'use', thing: 'changer' } });
-		expect(sound.play).toHaveBeenLastCalledWith('coin', 0);
+		expect(audio.play).toHaveBeenLastCalledWith('coin', 0);
 		events.emit('opening.acted', { deed: { verb: 'clear', thing: 'look', detail: 1 } });
-		expect(sound.play).toHaveBeenCalledWith('ticket', 0);
-		expect(sound.play).toHaveBeenLastCalledWith('cleared', 0.55);
+		expect(audio.play).toHaveBeenCalledWith('ticket', 0);
+		expect(audio.play).toHaveBeenLastCalledWith('cleared', 0.55);
 	});
 
 	it('answers the arcade’s tells: a dropped beat for the demo’s frame, a sound for the rest', () => {
-		const { sound, events } = setup();
+		const { audio, events } = setup();
 		events.emit('arcade.glimpsed', { tell: 'demo' });
-		expect(sound.dropBeat).toHaveBeenCalledOnce();
-		expect(sound.play).not.toHaveBeenCalled();
+		expect(audio.dropBeat).toHaveBeenCalledOnce();
+		expect(audio.play).not.toHaveBeenCalled();
 		events.emit('arcade.glimpsed', { tell: 'claw' });
-		expect(sound.play).toHaveBeenLastCalledWith('hum');
+		expect(audio.play).toHaveBeenLastCalledWith('hum');
 		events.emit('arcade.glimpsed', { tell: 'scores' });
-		expect(sound.play).toHaveBeenCalledTimes(1);
+		expect(audio.play).toHaveBeenCalledTimes(1);
 		events.emit('arcade.noticed', { hidden: 'claw-pile' });
-		expect(sound.play).toHaveBeenLastCalledWith('noticed');
+		expect(audio.play).toHaveBeenLastCalledWith('noticed');
 	});
 
 	it('muffles everything while the world is slowed, and only then', () => {
-		const { sound, events } = setup();
+		const { audio, events } = setup();
 		events.emit('opening.paced', { rate: 0.1 });
-		expect(sound.setSlowed).toHaveBeenLastCalledWith(true);
+		expect(audio.setSlowed).toHaveBeenLastCalledWith(true);
 		events.emit('opening.paced', { rate: 1 });
-		expect(sound.setSlowed).toHaveBeenLastCalledWith(false);
+		expect(audio.setSlowed).toHaveBeenLastCalledWith(false);
 	});
 
 	it('sounds an attack twisted clear of in the fall', () => {
-		const { sound, events } = setup();
-		vi.mocked(sound.play).mockClear();
+		const { audio, events } = setup();
+		vi.mocked(audio.play).mockClear();
 		events.emit('opening.acted', {
 			gesture: 'dodge',
 			deed: { verb: 'dodge', thing: 'slab', detail: 0 }
 		});
-		expect(vi.mocked(sound.play).mock.calls.map(([effect]) => effect)).toContain('evaded');
-		vi.mocked(sound.play).mockClear();
+		expect(vi.mocked(audio.play).mock.calls.map(([effect]) => effect)).toContain('evaded');
+		vi.mocked(audio.play).mockClear();
 		events.emit('opening.acted', {
 			gesture: 'jolt',
 			deed: { verb: 'hit', thing: 'slab', detail: 0 }
 		});
-		expect(vi.mocked(sound.play).mock.calls.map(([effect]) => effect)).not.toContain('evaded');
+		expect(vi.mocked(audio.play).mock.calls.map(([effect]) => effect)).not.toContain('evaded');
 	});
 
 	it('sets a bowl or a cup down on the street, and chimes the command learned', () => {
-		const { sound, events } = setup();
+		const { audio, events } = setup();
 		for (const verb of ['eat', 'drink']) {
-			vi.mocked(sound.play).mockClear();
+			vi.mocked(audio.play).mockClear();
 			events.emit('opening.acted', { gesture: 'take', deed: { verb, thing: 'x' } });
-			expect(vi.mocked(sound.play).mock.calls).toEqual([['pickup'], ['cleared', 0.6]]);
+			expect(vi.mocked(audio.play).mock.calls).toEqual([['pickup'], ['cleared', 0.6]]);
 		}
 	});
 
 	it('runs the train in with the ride’s own moments, pulls it out behind you, and fades it if skipped', () => {
-		const { sound, events, stop, off } = setup();
+		const { audio, events, stop, off } = setup();
 		events.emit('story.beat', { beat: 'ride' });
-		expect(sound.ride).toHaveBeenCalledWith({ brake: RIDE_BRAKES, stop: RIDE_SECONDS });
+		expect(audio.ride).toHaveBeenCalledWith({ brake: RIDE_BRAKES, stop: RIDE_SECONDS });
 		events.emit('story.beat', { beat: 'platform' });
 		expect(stop).not.toHaveBeenCalled();
 		events.emit('story.beat', { beat: 'roam' });
-		expect(sound.depart).toHaveBeenCalledOnce();
+		expect(audio.depart).toHaveBeenCalledOnce();
 		vi.mocked(stop).mockClear();
 		events.emit('story.beat', { beat: 'ride' });
 		vi.mocked(stop).mockClear();
 		events.emit('story.beat', { beat: 'stir' });
 		expect(stop).toHaveBeenCalled();
-		expect(sound.depart).toHaveBeenCalledOnce();
+		expect(audio.depart).toHaveBeenCalledOnce();
 		off();
 	});
 
 	it('sounds the city waking, the shutter giving way and the way out, beat by beat', () => {
-		const { sound, events } = setup();
+		const { audio, events } = setup();
 		const heard = (beat: string) => {
-			vi.mocked(sound.play).mockClear();
+			vi.mocked(audio.play).mockClear();
 			events.emit('story.beat', { beat });
-			return vi.mocked(sound.play).mock.calls.map(([effect]) => effect);
+			return vi.mocked(audio.play).mock.calls.map(([effect]) => effect);
 		};
 		expect(heard('ride')).toEqual([]);
 		expect(heard('platform')).toEqual(['chime']);
@@ -278,30 +287,30 @@ describe('the music for the mood of the visit', () => {
 
 describe('the sound of the channel', () => {
 	it('chirps as a transmission opens, falls as it docks, and blips at the speaker’s pitch', () => {
-		const { sound, events, off } = setup();
+		const { audio, events, off } = setup();
 		events.emit('comms.sounded', { kind: 'in', pitch: 1.3 });
-		expect(sound.play).toHaveBeenLastCalledWith('msgIn', 0, 1.3);
+		expect(audio.play).toHaveBeenLastCalledWith('msgIn', 0, 1.3);
 		events.emit('comms.sounded', { kind: 'blip', pitch: 0.5 });
-		expect(sound.play).toHaveBeenLastCalledWith('blip', 0, 0.5);
+		expect(audio.play).toHaveBeenLastCalledWith('blip', 0, 0.5);
 		events.emit('comms.sounded', { kind: 'out', pitch: 1 });
-		expect(sound.play).toHaveBeenLastCalledWith('msgOut', 0, 1);
+		expect(audio.play).toHaveBeenLastCalledWith('msgOut', 0, 1);
 		off();
 	});
 
 	it('builds the chase leg by leg, and drops out in the air off the roof onto the train', () => {
 		vi.useFakeTimers();
-		const { events, sound } = setup();
+		const { events, audio } = setup();
 		expect(driveOf('chase1')).toBe(0);
 		expect(driveOf('chase7')).toBe(1);
 		expect(driveOf('roam')).toBeUndefined();
 		events.emit('story.beat', { beat: 'chase4' });
-		expect(sound.setDrive).toHaveBeenLastCalledWith(driveOf('chase4'));
+		expect(audio.setDrive).toHaveBeenLastCalledWith(driveOf('chase4'));
 		events.emit('city.moved', { move: 'leap', seconds: 0.75, way: 'gap' });
-		expect(sound.setHush).not.toHaveBeenCalled();
+		expect(audio.setHush).not.toHaveBeenCalled();
 		events.emit('city.moved', { move: 'leap', seconds: 0.75, way: 'train' });
-		expect(sound.setHush).toHaveBeenLastCalledWith(true);
+		expect(audio.setHush).toHaveBeenLastCalledWith(true);
 		vi.advanceTimersByTime(800);
-		expect(sound.setHush).toHaveBeenLastCalledWith(false);
+		expect(audio.setHush).toHaveBeenLastCalledWith(false);
 		vi.useRealTimers();
 	});
 

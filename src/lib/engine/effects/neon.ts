@@ -3,6 +3,7 @@
  * browser's own text, so any script reads) and lit by the `neon` shader as glass tubes with a
  * glow round them. Not blocks: no voxel text.
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
 	createBox,
@@ -25,8 +26,7 @@ import {
 	type StorageBuffer
 } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 
 export type NeonSign = {
@@ -123,7 +123,7 @@ const STRIDE = 12;
 
 export type NeonSignsProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	name: string;
 	signs: readonly NeonSign[];
 	/** The face they are lettered in, and where it is fetched from. */
@@ -141,8 +141,7 @@ const loadInPage = async ({ family, url }: { family: string; url: string }) => {
 	document.fonts.add(await face.load());
 };
 
-export class NeonSigns {
-	private readonly disposable = new DisposableManager();
+export class NeonSigns extends Lifecycle {
 	private readonly mesh: Mesh;
 	private readonly material: ShaderMaterial;
 	private readonly engine: EngineContext;
@@ -159,6 +158,8 @@ export class NeonSigns {
 	private last = '';
 
 	constructor(props: NeonSignsProps) {
+		super();
+		this.ownSubscriber(() => (this.disposed = true));
 		const { scene, shaders, name, signs, font, indoors = false, loadFace = loadInPage } = props;
 		this.loadFace = loadFace;
 		this.engine = scene.surface.engine;
@@ -206,7 +207,7 @@ export class NeonSigns {
 		this.mesh.material = this.material;
 		setThinInstances(this.mesh, this.matrices, signs.length);
 		addToScene(scene, this.mesh);
-		this.disposable.addSubscriber(() => removeFromScene(scene, this.mesh));
+		this.ownSubscriber(() => removeFromScene(scene, this.mesh));
 		void this.letter(places, font);
 	}
 
@@ -269,10 +270,5 @@ export class NeonSigns {
 	update = (dt: number) => {
 		this.time += dt;
 		setShaderFloat(this.material, 'time', this.time);
-	};
-
-	dispose = () => {
-		this.disposed = true;
-		this.disposable.dispose();
 	};
 }

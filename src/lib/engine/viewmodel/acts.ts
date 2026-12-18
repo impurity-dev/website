@@ -4,7 +4,7 @@
  * thrown back by a hit. Pure: a name and a time in, a movement of each arm out. The arms' acts
  * are a machine (`ArmActor`), as the head's gestures are (`engine/cameras/gesture.ts`).
  */
-import { Machine, type StateDef } from '#lib/core/machine';
+import { StateMachine, type StateDef } from '#lib/core/state-machine';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { clamp01, smooth } from '#lib/engine/shared/ease';
 
@@ -295,7 +295,7 @@ type ArmInput =
  * its time and is over. Where it aims is plain data beside it.
  */
 export class ArmActor {
-	readonly machine: Machine<ArmState, ArmInput>;
+	readonly machine: StateMachine<ArmState, ArmInput>;
 	/** Seconds into the act now, on its usual timeline. */
 	private time = 0;
 	/** How much faster than usual the act now is played (given its own time). */
@@ -321,7 +321,7 @@ export class ArmActor {
 				}
 			}
 		});
-		this.machine = new Machine<ArmState, ArmInput>({
+		this.machine = new StateMachine<ArmState, ArmInput>({
 			id: 'arm-acts',
 			initial: 'still',
 			states: Object.fromEntries(all.map((name) => [name, base(name)])) as Record<

@@ -7,7 +7,7 @@ import type { Rgb } from '#lib/content/locations';
 import type { Pose } from '#lib/engine/cameras/director';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { LatticeSkin } from '#lib/engine/voxels/lattice-skin';
-import { VoxelManager } from '#lib/engine/voxels/manager';
+import { VoxelFactory } from '#lib/engine/voxels/factory';
 import { PLACE_SCALE } from '#lib/engine/voxels/latticed';
 import { PlaceSkin } from '#lib/engine/voxels/place-skin';
 import type { Voxel } from '#lib/engine/voxels/block';
@@ -77,7 +77,7 @@ export const blocksExhibit = (
 		const skin = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells,
 			accent: rgbOf(v.accent ?? hexOf(ACCENT)),
 			name: `exhibit-${id}`,
@@ -155,7 +155,7 @@ export const cellsExhibit = (
 		const lattice = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells,
 			accent: rgbOf(v.accent ?? hexOf(ACCENT)),
 			name: `exhibit-${id}`,

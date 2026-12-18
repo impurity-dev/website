@@ -8,7 +8,7 @@ import {
 	setShaderFloat,
 	setThinInstanceCount
 } from '#lib/test/lite-mock';
-import { ShaderManager } from '#lib/engine/shaders/manager';
+import { ShaderLibrary } from '#lib/engine/shaders/library';
 import { undeclaredUniforms } from '#lib/test/shader-uniforms';
 import {
 	CabinetScreens,
@@ -25,7 +25,7 @@ import { CABINETS, ROW_Z } from '#lib/visit/arcade/room/room';
 const make = () => {
 	const screens = new CabinetScreens({
 		scene: createFakeScene() as never,
-		shaders: new ShaderManager()
+		shaders: new ShaderLibrary()
 	});
 	const materials = vi.mocked(createShaderMaterial).mock.results.map((r) => r.value);
 	return { screens, materials };
@@ -48,7 +48,7 @@ describe('the cabinets’ screens', () => {
 	it('declares every uniform its shader reads, and its demo lasts as long as the shader says', () => {
 		const { materials } = make();
 		const options = vi.mocked(createShaderMaterial).mock.calls.at(-1)![0];
-		const source = new ShaderManager().get('cabinet');
+		const source = new ShaderLibrary().get('cabinet');
 		expect(
 			undeclaredUniforms(source, options.uniforms as readonly (string | { name: string })[])
 		).toEqual([]);
@@ -99,7 +99,7 @@ describe('the cabinets’ screens', () => {
 			expect.closeTo(0.01, 5)
 		);
 		expect(setShaderFloat).toHaveBeenCalledWith(materials[1], 'screenEye', -1);
-		const source = new ShaderManager().get('cabinet').fragmentSource;
+		const source = new ShaderLibrary().get('cabinet').fragmentSource;
 		expect(source).toMatch(/EYE_FRAME: f32 = 0\.0\d/);
 	});
 });

@@ -1,3 +1,4 @@
+import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
 	createCylinder,
@@ -10,9 +11,8 @@ import {
 	type ShaderMaterial
 } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
-import { DisposableManager } from '#lib/engine/shared/disposable';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 
 export type BeamShape = {
 	/** Where the light comes from. */
@@ -29,18 +29,18 @@ export type BeamShape = {
 
 export type BeamProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	name: string;
 	tint: Rgb;
 };
 
 /** A smooth, see-through cone of light that adds itself over whatever is behind it. */
-export class Beam {
-	private readonly disposable = new DisposableManager();
+export class Beam extends Lifecycle {
 	private readonly material: ShaderMaterial;
 	private time = 0;
 
 	constructor(props: BeamProps) {
+		super();
 		const { scene, shaders, name, tint } = props;
 		const mesh: Mesh = createCylinder(scene.surface.engine, {
 			height: 1,
@@ -74,7 +74,7 @@ export class Beam {
 		});
 		mesh.material = this.material;
 		addToScene(scene, mesh);
-		this.disposable.addSubscriber(() => removeFromScene(scene, mesh));
+		this.ownSubscriber(() => removeFromScene(scene, mesh));
 	}
 
 	/** Aim it, or pass nothing to switch it off. */
@@ -93,6 +93,4 @@ export class Beam {
 		setShaderVector3(this.material, 'apex', shape.apex);
 		setShaderVector3(this.material, 'tip', shape.tip);
 	};
-
-	dispose = () => this.disposable.dispose();
 }

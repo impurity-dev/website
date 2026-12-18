@@ -2,7 +2,7 @@
 export { serveCity } from './serve';
 export type { CityCommands, CityEvents, CityReplies } from './messages';
 export { PLACES, BUILDINGS, STREETS, neighbours } from './plan';
-export { avatar, createAvatar } from './avatar';
+export { AVATAR, createAvatar } from './avatar';
 export type { Avatar } from './avatar';
 export { landmarkNames, LANDMARKS, onFoot, SUMMIT_HEIGHT } from './nav';
 export { landmark, route, hops, wayBetween, WAYS } from './nav';

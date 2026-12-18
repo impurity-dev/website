@@ -24,7 +24,7 @@ existing tests; behaviour does not change.
 | 4     | `visit/city/metropolis/metropolis.ts` (1497) | `atmosphere.ts` (fog, lanterns, searchlights), `watch.ts` (eye, lid), `cityrig.ts` (poses), `markers.ts` (sights, pick)                                                                                     | `metropolis.test.ts`, `towns.test.ts`     |
 | 5     | `visit/street/street-set.ts` (1400)          | `ways/ride.ts` (ride and bridge staging), `fx/fight-fx.ts`, `signage/lamps.ts` (the street's groups, plan 09)                                                                                               | `set.test.ts`                             |
 | 6     | `visit/arcade/room/interior.ts` (941)        | `interior-structure.ts`, `interior-cabinets.ts`, `interior-props.ts`, `interior-people.ts` in `room/` (`structure.ts` and the `cabinets/` group exist, plan 09); **first** a block-count test (it has none) | `arcade-set.test.ts`, `clearance.test.ts` |
-| 7     | `app/world/entry.ts` (920)                   | `intro.ts`, `jump.ts` (the ~600-line `jump` getter), `parallax.ts`                                                                                                                                          | `entry.test.ts`                           |
+| 7     | `app/world/host.ts` (920)                    | `intro.ts`, `jump.ts` (the ~600-line `jump` getter), `parallax.ts`                                                                                                                                          | `entry.test.ts`                           |
 
 - Each part is a class holding its own `DisposableManager`; the parent registers it
   (`docs/CODEQUALITY.md`). Parts talk by the buses or constructor arguments, never by reaching

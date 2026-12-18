@@ -172,8 +172,6 @@ export const THEMES: readonly TerminalTheme[] = [
 	])
 ];
 
-export const THEME_KEY = 'terminal-theme';
-
 /** Other names people are likely to type. */
 const ALIASES: Record<string, string> = {
 	'catppuccin-mocha': 'catppuccin',
@@ -194,21 +192,4 @@ export const findTheme = (id: string | null | undefined) => {
 	const wanted = id?.toLowerCase() ?? '';
 	const real = Object.hasOwn(ALIASES, wanted) ? ALIASES[wanted] : wanted;
 	return THEMES.find((t) => t.id === real);
-};
-
-/** `storage` is optional because it can be missing or blocked (SSR, private modes). */
-export const loadTheme = (storage?: Pick<Storage, 'getItem'>): TerminalTheme => {
-	try {
-		return findTheme(storage?.getItem(THEME_KEY)) ?? DEFAULT_THEME;
-	} catch {
-		return DEFAULT_THEME;
-	}
-};
-
-export const saveTheme = (id: string, storage?: Pick<Storage, 'setItem'>) => {
-	try {
-		storage?.setItem(THEME_KEY, id);
-	} catch {
-		// the theme still applies for this visit
-	}
 };

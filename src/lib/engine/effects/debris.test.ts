@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
 
 import { createFakeScene } from '#lib/test/lite-mock';
-import { chunkMatrices, FallDebris } from './debris';
-import type { ShaderManager } from '../shaders/manager';
+import { chunkMatrices, DebrisEmitter } from './debris';
+import type { ShaderLibrary } from '../shaders/library';
 
 const shaders = {
 	get: () => ({ vertexSource: '', fragmentSource: '' })
-} as unknown as ShaderManager;
+} as unknown as ShaderLibrary;
 
 describe('the fall’s debris', () => {
 	it('puts each cube where it is, sized, and collapses the spare ones', () => {
@@ -29,7 +29,11 @@ describe('the fall’s debris', () => {
 	});
 
 	it('draws what it is given and disposes', () => {
-		const debris = new FallDebris({ scene: createFakeScene() as never, shaders, capacity: 4 });
+		const debris = new DebrisEmitter({
+			scene: createFakeScene() as never,
+			shaders,
+			capacity: 4
+		});
 		debris.place([{ at: [0, 0, 0], spin: 0, size: 1 }]);
 		debris.place([]);
 		debris.dispose();

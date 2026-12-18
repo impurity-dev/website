@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { bearing } from './head';
-import { FRAMED, Gesturer, GESTURES, LASTS, moved, REDUCED, sample } from './gesture';
+import { FRAMED, HeadActor, GESTURES, LASTS, moved, REDUCED, sample } from './gesture';
 import type { Pose } from './director';
 
 const AHEAD: Pose = { position: [0, 8, 0], target: [10, 8, 0] };
 const size = (m: ReturnType<typeof sample>) =>
 	Math.max(...Object.values(m).map((v) => Math.abs(v)));
-const run = (g: Gesturer, seconds: number, reduced = false) => {
+const run = (g: HeadActor, seconds: number, reduced = false) => {
 	let last = g.step(0, reduced);
 	for (let t = 0; t < seconds; t += 0.02) last = g.step(0.02, reduced);
 	return last;
@@ -49,7 +49,7 @@ describe('a gesture of the head', () => {
 	});
 
 	it('stays crouched until released, then gets up', () => {
-		const g = new Gesturer();
+		const g = new HeadActor();
 		g.start('crouch');
 		expect(run(g, 30).rise).toBeCloseTo(-0.42);
 		g.release();
@@ -59,7 +59,7 @@ describe('a gesture of the head', () => {
 	});
 
 	it('is only released from a crouch, and forgets what has finished', () => {
-		const g = new Gesturer();
+		const g = new HeadActor();
 		g.start('take');
 		g.release();
 		expect(g.name).toBe('take');
@@ -68,7 +68,7 @@ describe('a gesture of the head', () => {
 	});
 
 	it('is much smaller where less motion is asked for', () => {
-		const [full, less] = [new Gesturer(), new Gesturer()];
+		const [full, less] = [new HeadActor(), new HeadActor()];
 		full.start('take');
 		less.start('take');
 		const a = run(full, 0.6);
@@ -79,7 +79,7 @@ describe('a gesture of the head', () => {
 
 describe('the head’s posture machine', () => {
 	it('is still, does a gesture when told, and is still again when it is over', () => {
-		const g = new Gesturer();
+		const g = new HeadActor();
 		expect(g.machine.state).toBe('still');
 		g.machine.send({ type: 'act', gesture: 'sweep' });
 		expect(g.machine.state).toBe('sweep');
@@ -90,7 +90,7 @@ describe('the head’s posture machine', () => {
 	});
 
 	it('is interrupted by another gesture, which begins from its start', () => {
-		const g = new Gesturer();
+		const g = new HeadActor();
 		g.start('take');
 		g.step(1);
 		g.start('jolt');
@@ -101,7 +101,7 @@ describe('the head’s posture machine', () => {
 	});
 
 	it('holds a crouch until released, then rises out of it to still', () => {
-		const g = new Gesturer();
+		const g = new HeadActor();
 		g.start('crouch');
 		g.step(5);
 		expect(g.machine.state).toBe('crouch');
@@ -117,7 +117,7 @@ describe('the head’s posture machine', () => {
 
 	it('can be told to stop at once, from any state', () => {
 		for (const name of GESTURES) {
-			const g = new Gesturer();
+			const g = new HeadActor();
 			g.start(name);
 			g.clear();
 			expect(g.machine.state, name).toBe('still');
@@ -128,10 +128,10 @@ describe('the head’s posture machine', () => {
 describe('the framed moments', () => {
 	it('are each their own, and are not made at all under less motion', () => {
 		for (const name of FRAMED) {
-			const g = new Gesturer();
+			const g = new HeadActor();
 			g.start(name);
 			expect(size(run(g, LASTS[name] / 2, true)), name).toBe(0);
-			const h = new Gesturer();
+			const h = new HeadActor();
 			h.start(name);
 			expect(size(run(h, LASTS[name] / 2)), name).toBeGreaterThan(0.05);
 		}

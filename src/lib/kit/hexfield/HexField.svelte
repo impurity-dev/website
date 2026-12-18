@@ -5,6 +5,7 @@
 	page is just the still honeycomb.
 -->
 <script lang="ts">
+	import { getWindow } from '#lib/core/window-context';
 	import type { Settings } from '#lib/core/settings';
 	import { paintCells, type PaintCell } from './draw';
 	import { HexRipples, cellAt, hexCentre, viewCells, type Touch } from './ripples';
@@ -31,6 +32,7 @@
 	} = $props();
 
 	let canvas = $state<HTMLCanvasElement>();
+	const windowService = getWindow();
 
 	$effect(() => {
 		const el = canvas;
@@ -66,8 +68,8 @@
 		const draw = (ms: number) => {
 			frame = requestAnimationFrame(draw);
 			const now = (ms - start) / 1000;
-			const dpr = window.devicePixelRatio || 1;
-			const [w, h] = [window.innerWidth, window.innerHeight];
+			const dpr = windowService.pixelRatio;
+			const { width: w, height: h } = windowService.size;
 			if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) {
 				el.width = Math.round(w * dpr);
 				el.height = Math.round(h * dpr);

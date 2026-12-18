@@ -3,7 +3,7 @@ import { controlsFor, type Control } from '#lib/engine/stage/controls';
 import type { Exhibit } from '#lib/engine/stage/plinth';
 import { onPlinth } from '#lib/engine/stage/plinth';
 import { WORLD_FRAME } from '#lib/engine/voxels/town';
-import { Confetti } from './confetti';
+import { ConfettiEmitter } from './confetti';
 import { Karts } from '#lib/visit/arcade/cabinets/karts';
 import { Scoreboard } from '#lib/visit/arcade/cabinets/scoreboard';
 import { CabinetScreens, DEMO_SECONDS, SCREENS } from './screens';
@@ -121,7 +121,7 @@ const confetti = onPlinth(
 	'confetti',
 	'Confetti',
 	({ scene, shaders }, v) => {
-		const shower = new Confetti({ scene, shaders, floor: -20 });
+		const shower = new ConfettiEmitter({ scene, shaders, floor: -20 });
 		shower.setActive(true);
 		let time = Infinity;
 		return {

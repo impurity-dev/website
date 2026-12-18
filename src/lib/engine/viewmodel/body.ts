@@ -6,6 +6,7 @@
  * typed (`acts.ts`); legs and arms together move over what is vaulted, leapt, fallen from
  * (`legs.ts`).
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
 	createBox,
@@ -21,8 +22,7 @@ import {
 	type ShaderMaterial
 } from '@babylonjs/lite';
 import { BUILT } from '#lib/engine/effects/build';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import { FORM } from './form';
 import { ArmActor, MOVING_ACTS, type ArmActName } from './acts';
 import { LegActor, legPose, legShown, type LegMoveName, type LegParts } from './legs';
@@ -85,14 +85,13 @@ const FLASH = 0.18;
 
 type PartProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	name: string;
 	voxels: ArmVoxel[];
 };
 
 /** One part of one arm: a thin-instanced mesh of its voxels. */
-class Part {
-	private readonly disposable = new DisposableManager();
+class Part extends Lifecycle {
 	private readonly mesh: Mesh;
 	private readonly material: ShaderMaterial;
 	private readonly colours: Float32Array;
@@ -100,6 +99,7 @@ class Part {
 	private shown = true;
 
 	constructor(props: PartProps) {
+		super();
 		const { scene, shaders, name, voxels } = props;
 		this.count = voxels.length;
 		const matrices = new Float32Array(this.count * 16);
@@ -136,7 +136,7 @@ class Part {
 		setThinInstances(this.mesh, matrices, this.count);
 		setThinInstanceColors(this.mesh, this.colours);
 		addToScene(scene, this.mesh);
-		this.disposable.addSubscriber(() => removeFromScene(scene, this.mesh));
+		this.ownSubscriber(() => removeFromScene(scene, this.mesh));
 	}
 
 	show = (shown: boolean) => {
@@ -165,28 +165,26 @@ class Part {
 
 	/** How bright what is lit in it flares, for a shot (0 none). */
 	flash = (shot: number) => setShaderFloat(this.material, 'shot', shot);
-
-	dispose = () => this.disposable.dispose();
 }
 
-type LimbProps = { scene: SceneContext; shaders: ShaderManager; side: Side };
+type LimbProps = { scene: SceneContext; shaders: ShaderLibrary; side: Side };
 
 type ArmProps = LimbProps;
 
 /** One arm: its forearm and its hand. */
-class Arm {
-	private readonly disposable = new DisposableManager();
+class Arm extends Lifecycle {
 	private readonly parts: { forearm: Part; hand: Part };
 
 	constructor(props: ArmProps) {
+		super();
 		const { scene, shaders, side } = props;
 		const { forearm, hand } = armVoxels(side);
 		this.parts = {
 			forearm: new Part({ scene, shaders, name: `arm-${side}`, voxels: forearm }),
 			hand: new Part({ scene, shaders, name: `hand-${side}`, voxels: hand })
 		};
-		this.disposable.add(this.parts.forearm);
-		this.disposable.add(this.parts.hand);
+		this.own(this.parts.forearm);
+		this.own(this.parts.hand);
 	}
 
 	show = (shown: boolean) => {
@@ -206,18 +204,16 @@ class Arm {
 
 	/** The deck's lights flare as it fires. */
 	flash = (shot: number) => this.parts.forearm.flash(shot);
-
-	dispose = () => this.disposable.dispose();
 }
 
 type LegProps = LimbProps;
 
 /** One leg: its thigh, its shin and its boot. */
-class Leg {
-	private readonly disposable = new DisposableManager();
+class Leg extends Lifecycle {
 	private readonly parts: Record<keyof LegParts, Part>;
 
 	constructor(props: LegProps) {
+		super();
 		const { scene, shaders, side } = props;
 		const voxels = legVoxels(side);
 		this.parts = {
@@ -225,7 +221,7 @@ class Leg {
 			shin: new Part({ scene, shaders, name: `shin-${side}`, voxels: voxels.shin }),
 			boot: new Part({ scene, shaders, name: `boot-${side}`, voxels: voxels.boot })
 		};
-		for (const part of Object.values(this.parts)) this.disposable.add(part);
+		for (const part of Object.values(this.parts)) this.own(part);
 	}
 
 	show = (shown: boolean) => {
@@ -240,8 +236,6 @@ class Leg {
 	form = (formed: number, length: number, power: number) => {
 		for (const part of Object.values(this.parts)) part.form(formed, length, power);
 	};
-
-	dispose = () => this.disposable.dispose();
 }
 
 /** Units a second up or down the eyes go, falling flat out (and how much is a trip, not a fall). */
@@ -250,10 +244,9 @@ const PUT = 3;
 /** Seconds for the sense of rising or falling to take up. */
 const AIR_TAKE_UP = 0.15;
 
-export type ViewBodyProps = { scene: SceneContext; shaders: ShaderManager };
+export type ViewModelProps = { scene: SceneContext; shaders: ShaderLibrary };
 
-export class ViewBody {
-	private readonly disposable = new DisposableManager();
+export class ViewModel extends Lifecycle {
 	private readonly left: Arm;
 	private readonly right: Arm;
 	private readonly presence = new ArmsPresence();
@@ -275,18 +268,19 @@ export class ViewBody {
 	private target: readonly [number, number] = [0.5, 0.45];
 	private flare = 0;
 
-	constructor(props: ViewBodyProps) {
+	constructor(props: ViewModelProps) {
+		super();
 		const { scene, shaders } = props;
 		this.left = new Arm({ scene, shaders, side: 'left' });
-		this.disposable.add(this.left);
+		this.own(this.left);
 		this.right = new Arm({ scene, shaders, side: 'right' });
-		this.disposable.add(this.right);
+		this.own(this.right);
 		this.legs = {
 			left: new Leg({ scene, shaders, side: 'left' }),
 			right: new Leg({ scene, shaders, side: 'right' })
 		};
-		this.disposable.add(this.legs.left);
-		this.disposable.add(this.legs.right);
+		this.own(this.legs.left);
+		this.own(this.legs.right);
 	}
 
 	/** What the legs are doing. */
@@ -428,6 +422,4 @@ export class ViewBody {
 			}
 		}
 	};
-
-	dispose = () => this.disposable.dispose();
 }

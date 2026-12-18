@@ -1,5 +1,6 @@
+import { audioRepository } from '#lib/test/repositories';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SoundEngine } from './engine';
+import { AudioEngine } from './engine';
 import { STEPS_PER_BAR, stepSeconds } from './groove';
 
 const grooveStep = vi.fn();
@@ -23,7 +24,10 @@ describe('a dropped beat', () => {
 		vi.stubGlobal('AudioContext', class {});
 		vi.stubGlobal('document', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
 		const context = { currentTime: 0, state: 'running', close: vi.fn() };
-		const engine = new SoundEngine({ createContext: () => context as unknown as AudioContext });
+		const engine = new AudioEngine({
+			repository: audioRepository(),
+			createContext: () => context as unknown as AudioContext
+		});
 		const play = (seconds: number) => {
 			for (let t = 0; t < seconds; t += 0.2) {
 				context.currentTime += 0.2;
@@ -48,7 +52,10 @@ describe('the scan', () => {
 		vi.stubGlobal('AudioContext', class {});
 		vi.stubGlobal('document', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
 		const context = { currentTime: 0, state: 'running', close: vi.fn() };
-		const engine = new SoundEngine({ createContext: () => context as unknown as AudioContext });
+		const engine = new AudioEngine({
+			repository: audioRepository(),
+			createContext: () => context as unknown as AudioContext
+		});
 		const play = (seconds: number) => {
 			for (let t = 0; t < seconds; t += 0.2) {
 				context.currentTime += 0.2;
@@ -80,7 +87,10 @@ describe('the turn', () => {
 		vi.stubGlobal('AudioContext', class {});
 		vi.stubGlobal('document', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
 		const context = { currentTime: 0, state: 'running', close: vi.fn() };
-		const engine = new SoundEngine({ createContext: () => context as unknown as AudioContext });
+		const engine = new AudioEngine({
+			repository: audioRepository(),
+			createContext: () => context as unknown as AudioContext
+		});
 		const play = (seconds: number) => {
 			for (let t = 0; t < seconds; t += 0.1) {
 				context.currentTime += 0.1;

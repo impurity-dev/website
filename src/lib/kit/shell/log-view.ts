@@ -11,7 +11,7 @@
  *
  * A machine; what the visitor chose is plain data beside it.
  */
-import { Machine } from '#lib/core/machine';
+import { StateMachine } from '#lib/core/state-machine';
 
 export type LogView = 'folded' | 'peeking' | 'open';
 
@@ -52,7 +52,7 @@ export class LogViewer {
 	/** What it was before being put aside. */
 	private before: LogView | undefined;
 
-	readonly machine = new Machine<LogView, LogInput>({
+	readonly machine = new StateMachine<LogView, LogInput>({
 		id: 'log',
 		initial: 'folded',
 		states: {

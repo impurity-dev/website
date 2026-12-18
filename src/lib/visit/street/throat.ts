@@ -1,4 +1,5 @@
 /** The inside of the great mouth (`mouth.ts`): a disc behind its teeth, drawn by the `throat` shader. */
+import { Lifecycle } from '#lib/core/lifecycle';
 import {
 	addToScene,
 	createBox,
@@ -11,8 +12,7 @@ import {
 	type SceneContext,
 	type ShaderMaterial
 } from '@babylonjs/lite';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import { FLOOR, streetPoint } from './layout';
 import { GREAT, mouthOpen, THROAT } from './mouth';
 
@@ -24,16 +24,16 @@ export const throatMatrix = () => {
 	return new Float32Array([side, 0, 0, 0, 0, 0.1, 0, 0, 0, 0, side, 0, x, high, z, 1]);
 };
 
-export type ThroatProps = { scene: SceneContext; shaders: ShaderManager };
+export type ThroatProps = { scene: SceneContext; shaders: ShaderLibrary };
 
-export class Throat {
-	private readonly disposable = new DisposableManager();
+export class Throat extends Lifecycle {
 	private readonly mesh: Mesh;
 	private readonly material: ShaderMaterial;
 	private time = 0;
 	private shown = false;
 
 	constructor(props: ThroatProps) {
+		super();
 		const { scene, shaders } = props;
 		this.mesh = createBox(scene.surface.engine, { size: 1 });
 		this.mesh.name = 'throat';
@@ -53,7 +53,7 @@ export class Throat {
 		setThinInstances(this.mesh, throatMatrix(), 1);
 		setThinInstanceCount(this.mesh, 0);
 		addToScene(scene, this.mesh);
-		this.disposable.addSubscriber(() => removeFromScene(scene, this.mesh));
+		this.ownSubscriber(() => removeFromScene(scene, this.mesh));
 	}
 
 	/** Time passing, and seconds since the shutter gave way (none: it has not). */
@@ -73,6 +73,4 @@ export class Throat {
 			this.shown = false;
 		}
 	};
-
-	dispose = () => this.disposable.dispose();
 }

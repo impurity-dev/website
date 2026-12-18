@@ -5,17 +5,17 @@
  * the city knows it only as a district it was handed (`District` in `visit/city/metropolis`): it is
  * made here and given to the city by whoever builds the world.
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
 import { BUILD, builtAt } from '#lib/engine/effects/build';
-import { SteamPlume } from '#lib/engine/effects/steam';
+import { SteamEmitter } from '#lib/engine/effects/steam';
 import type { Turn } from '#lib/engine/effects/turn';
 import type { HungSign } from '#lib/engine/scene/realm';
-import type { ShaderManager } from '#lib/engine/shaders/manager';
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { LatticeSkin } from '#lib/engine/voxels/lattice-skin';
-import { VoxelManager } from '#lib/engine/voxels/manager';
+import { VoxelFactory } from '#lib/engine/voxels/factory';
 import { streetCubes, type StreetCubes } from './cubes';
 import { Beam } from '#lib/engine/effects/beam';
 import { WELCOME_FACE, welcomeLamps } from './entrance';
@@ -109,7 +109,7 @@ import {
 } from '#lib/visit/street/fx/fall';
 import { friendlyAt } from './plunge';
 import { stages } from './plunge-stages';
-import { FallDebris } from '#lib/engine/effects/debris';
+import { DebrisEmitter } from '#lib/engine/effects/debris';
 import { RiftDisc, riftForm, riftOpen } from '#lib/visit/street/fx/rift';
 import type { Mood } from '#lib/engine/effects/turn';
 import { standAt } from '#lib/visit/street/buildings/stands';
@@ -196,19 +196,18 @@ const OUT_OF_ARCADE = 31;
 /** What the street is made from. */
 export type StreetSetProps = {
 	scene: SceneContext;
-	shaders: ShaderManager;
+	shaders: ShaderLibrary;
 	/** What the visitor asked of the page. */
 	settings: Settings;
 	/** The street, packed into cubes (`streetCubes`, made off the page); a test hands in its own. */
 	cubes: StreetCubes;
 };
 
-export class StreetSet {
+export class StreetSet extends Lifecycle {
 	/** The ward it lies beside: drawn only while that ward is near. */
 	readonly ward = 'harbour';
 	/** Where its air is judged: the fog is the street's, calm or turned, as it is here. */
 	readonly airAt: Vec3Tuple = standAt('mouth').position;
-	private readonly disposable = new DisposableManager();
 	private readonly skin: LatticeSkin;
 	/** The way in by rail, drawn only while you are on it. */
 	private readonly approach: LatticeSkin;
@@ -235,14 +234,14 @@ export class StreetSet {
 	private readonly screens: Screens;
 	private readonly wallScreens = streetScreens();
 	private onYou: number | undefined;
-	private readonly vents: SteamPlume[];
+	private readonly vents: SteamEmitter[];
 	/** The cars on the roads beside it. */
 	private readonly cars: MoverSwarm;
 	/** The people aboard your train, and its windows' glass. */
 	private readonly passengers: FigureSwarm;
 	private readonly glass: PaneGlass;
 	/** The voxels spinning down round you in the fall, and the city's cars, people and blocks falling with you. */
-	private readonly debris: FallDebris;
+	private readonly debris: DebrisEmitter;
 	/** The arcade's two doors, of the same glass. */
 	private readonly doorGlass: PaneGlass;
 	private readonly doorData = new Float32Array(2 * 16);
@@ -252,14 +251,14 @@ export class StreetSet {
 	private readonly streetAds = streetHolograms();
 	private readonly panes = trainPanes();
 	private readonly paneData = new Float32Array(this.panes.length * 16);
-	private readonly steam: SteamPlume;
+	private readonly steam: SteamEmitter;
 	/** The wisp off the espresso machine. */
-	private readonly crema: SteamPlume;
+	private readonly crema: SteamEmitter;
 	/** And off the cups on its tables. */
-	private readonly cups: SteamPlume[];
+	private readonly cups: SteamEmitter[];
 	/** The puff off the bowl or cup you eat or drink from, rising past your eyes. */
 	private readonly whiff = new Whiff();
-	private readonly whiffPlume: SteamPlume;
+	private readonly whiffPlume: SteamEmitter;
 	/** Its signs, as neon. */
 	private readonly neon: NeonSigns;
 	/** How long it has stood: what its train runs to. */
@@ -341,13 +340,14 @@ export class StreetSet {
 		new StreetSet({ ...parts, cubes: await streetCubes() });
 
 	constructor(private readonly props: StreetSetProps) {
+		super();
 		const { scene, shaders, cubes } = props;
 		this.steadyLight = props.settings.reducedMotion;
 		this.cubes = cubes;
 		this.skin = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells: cubes.street,
 			accent: ANGRY,
 			calm: CALM,
@@ -358,7 +358,7 @@ export class StreetSet {
 		this.approach = new LatticeSkin({
 			scene,
 			shaders,
-			voxelManager: new VoxelManager({ engine: scene.surface.engine }),
+			voxelManager: new VoxelFactory({ engine: scene.surface.engine }),
 			cells: cubes.approach,
 			accent: ANGRY,
 			calm: CALM,
@@ -387,7 +387,7 @@ export class StreetSet {
 			accent: ANGRY,
 			calm: CALM
 		});
-		this.disposable.add(this.crowd);
+		this.own(this.crowd);
 		this.regulars = new FigureSwarm({
 			scene,
 			shaders,
@@ -397,7 +397,7 @@ export class StreetSet {
 			accent: ANGRY,
 			calm: CALM
 		});
-		this.disposable.add(this.regulars);
+		this.own(this.regulars);
 		this.chasers = new FigureSwarm({
 			scene,
 			shaders,
@@ -408,7 +408,7 @@ export class StreetSet {
 			calm: CALM
 		});
 		this.chasers.skin.setActive(false);
-		this.disposable.add(this.chasers);
+		this.own(this.chasers);
 		this.life = new MoverSwarm({
 			scene,
 			shaders,
@@ -417,7 +417,7 @@ export class StreetSet {
 			accent: ANGRY,
 			calm: CALM
 		});
-		this.disposable.add(this.life);
+		this.own(this.life);
 		this.moments = new MoverSwarm({
 			scene,
 			shaders,
@@ -426,7 +426,7 @@ export class StreetSet {
 			accent: ANGRY,
 			calm: CALM
 		});
-		this.disposable.add(this.moments);
+		this.own(this.moments);
 		this.plunge = new MoverSwarm({
 			scene,
 			shaders,
@@ -435,23 +435,23 @@ export class StreetSet {
 			accent: ANGRY,
 			calm: CALM
 		});
-		this.disposable.add(this.plunge);
+		this.own(this.plunge);
 		this.adverts = new Holograms({
 			scene,
 			shaders,
 			name: 'street-holograms',
 			holograms: this.streetAds
 		});
-		this.disposable.add(this.adverts);
+		this.own(this.adverts);
 		this.screens = new Screens({
 			scene,
 			shaders,
 			name: 'street-screens',
 			screens: this.wallScreens
 		});
-		this.disposable.add(this.screens);
+		this.own(this.screens);
 		this.vents = ALLEYS.filter((a) => a !== DARK).map((alley, i) => {
-			const vent = new SteamPlume({
+			const vent = new SteamEmitter({
 				scene,
 				shaders,
 				name: `alley-steam-${i}`,
@@ -464,7 +464,7 @@ export class StreetSet {
 					strength: 0.22
 				}
 			});
-			this.disposable.add(vent);
+			this.own(vent);
 			return vent;
 		});
 		this.cars = new MoverSwarm({
@@ -485,9 +485,9 @@ export class StreetSet {
 			count: this.panes.length
 		});
 		this.doorGlass = new PaneGlass({ scene, shaders, name: 'arcade-glass', count: 2 });
-		this.disposable.add(this.doorGlass);
-		this.debris = new FallDebris({ scene, shaders, capacity: 260 });
-		this.disposable.add(this.debris);
+		this.own(this.doorGlass);
+		this.debris = new DebrisEmitter({ scene, shaders, capacity: 260 });
+		this.own(this.debris);
 		this.holograms = new Holograms({
 			scene,
 			shaders,
@@ -495,41 +495,41 @@ export class StreetSet {
 			holograms: this.townAds
 		});
 		this.holograms.setActive(false);
-		this.disposable.add(this.holograms);
-		this.disposable.add(this.passengers);
-		this.disposable.add(this.cars);
-		this.disposable.add(this.glass);
-		this.steam = new SteamPlume({
+		this.own(this.holograms);
+		this.own(this.passengers);
+		this.own(this.cars);
+		this.own(this.glass);
+		this.steam = new SteamEmitter({
 			scene,
 			shaders,
 			name: 'stall-steam',
 			options: { ...STALL_STEAM, puffs: 46, life: 4.5, rise: 11, size: 2.6, strength: 0.42 }
 		});
-		this.crema = new SteamPlume({
+		this.crema = new SteamEmitter({
 			scene,
 			shaders,
 			name: 'cafe-steam',
 			options: { ...CAFE_STEAM, puffs: 30, life: 3, rise: 3.6, size: 1.5, strength: 0.34 }
 		});
-		this.disposable.add(this.crema);
+		this.own(this.crema);
 		this.cups = CUP_STEAM.map((cup, i) => {
-			const wisp = new SteamPlume({
+			const wisp = new SteamEmitter({
 				scene,
 				shaders,
 				name: `cup-steam-${i}`,
 				options: { ...cup, puffs: 22, life: 2.6, rise: 2.8, size: 0.95, strength: 0.24 }
 			});
-			this.disposable.add(wisp);
+			this.own(wisp);
 			return wisp;
 		});
-		this.whiffPlume = new SteamPlume({
+		this.whiffPlume = new SteamEmitter({
 			scene,
 			shaders,
 			name: 'whiff-steam',
 			options: whiffOptions([0, 0, 0], this.steadyLight)
 		});
 		this.whiffPlume.setActive(false);
-		this.disposable.add(this.whiffPlume);
+		this.own(this.whiffPlume);
 		this.neon = new NeonSigns({
 			scene,
 			shaders,
@@ -537,7 +537,7 @@ export class StreetSet {
 			signs: SIGNS,
 			font: { family: 'Noto Sans JP Signs', url: '/fonts/noto-sans-jp-subset.woff2' }
 		});
-		this.disposable.add(this.neon);
+		this.own(this.neon);
 		// the welcome billboard's lamps, small, shining up its face
 		this.welcomeBeams = WELCOME_LAMPS.map((_, i) => {
 			const beam = new Beam({
@@ -546,17 +546,17 @@ export class StreetSet {
 				name: `street-welcome-${i}`,
 				tint: [1, 0.86, 0.6]
 			});
-			this.disposable.add(beam);
+			this.own(beam);
 			return beam;
 		});
 		this.rift = new RiftDisc({ scene, shaders, at: riftAt() });
 		this.throat = new Throat({ scene, shaders });
-		this.disposable.add(this.throat);
+		this.own(this.throat);
 		if (this.steadyLight) this.skin.holdStill();
-		this.disposable.add(this.skin);
-		this.disposable.add(this.approach);
-		this.disposable.add(this.steam);
-		this.disposable.add(this.rift);
+		this.own(this.skin);
+		this.own(this.approach);
+		this.own(this.steam);
+		this.own(this.rift);
 	}
 
 	/** The street's cubes as drawn (not the way in, which is drawn only on the way). */
@@ -1404,6 +1404,4 @@ export class StreetSet {
 			)
 		);
 	};
-
-	dispose = () => this.disposable.dispose();
 }

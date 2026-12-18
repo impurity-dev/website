@@ -1,10 +1,11 @@
 <script lang="ts">
+	import { getWindow } from '#lib/core/window-context';
 	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { TerminalView } from '#lib/kit/shell/ui';
-	import { Confirm, TerminalManager, type Line, type Terminal } from '#lib/kit/shell';
-	import { saveTheme, THEMES, type TerminalTheme } from '#lib/kit/shell';
+	import { Confirm, TerminalSession, type Line, type Terminal } from '#lib/kit/shell';
+	import { THEMES, type TerminalTheme, type ThemeRepository } from '#lib/kit/shell';
 	import { hintFor, pagePalette } from '#lib/kit/shell';
 	import { complete, OWNER_HOME } from '#lib/content/fs';
 	import { labWords, type Lab } from './lab';
@@ -19,10 +20,12 @@
 		/** The page and the terminal wear one theme; the page owns it. */
 		theme: TerminalTheme;
 		lab: Lab;
+		themes: ThemeRepository;
 		/** Choose the live system, so that its page does not ask again. */
 		onenter: () => Promise<void>;
 	} = $props();
 	// the page makes one lab and never swaps it
+	const windowService = getWindow();
 	const lab = untrack(() => props.lab);
 
 	let lines = $state<Line[]>([]);
@@ -61,11 +64,12 @@
 		},
 		setTheme: (next) => {
 			theme = next;
-			saveTheme(next.id, window.localStorage);
+			props.themes.save(next.id);
 		},
 		reveal,
 		log: (shown) => (collapsed = !shown),
-		print: () => window.print(),
+		print: windowService.print,
+		open: windowService.open,
 		confirm: (question, yes) => confirm.ask(terminal, question, yes),
 		landing: () => void goto(resolve('/')),
 		hack: () => {
@@ -73,7 +77,7 @@
 			props.onenter().then(() => goto(resolve('/')));
 		}
 	});
-	const shell = new TerminalManager({ terminal, commands, confirm });
+	const shell = new TerminalSession({ terminal, commands, confirm });
 	WELCOME.forEach((line) => terminal.print(line));
 
 	/** The vital signs of whichever system is in front, for the top bar: most vital first. */

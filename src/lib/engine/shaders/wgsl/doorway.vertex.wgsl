@@ -1,7 +1,7 @@
 #include<voxel-varyings>
 #include<voxel>
 
-// The sheet in a doorway you can go through (`engine/scene/doorway.ts`): flat, as wide and
+// The sheet in a doorway you can go through (`engine/scene/portal.ts`): flat, as wide and
 // high as the instance's matrix. `vNormal` is the way it faces; `vData` its half width and
 // height, whether it is round, and whether this is one of its two faces.
 @vertex

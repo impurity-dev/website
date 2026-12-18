@@ -4,7 +4,7 @@
  * (`lowered`, `talk`, `menu`): it comes up only when asked. Knows nothing of the buses.
  */
 import { writable } from 'svelte/store';
-import { Machine } from '#lib/core/machine';
+import { StateMachine } from '#lib/core/state-machine';
 
 export type WristPage = 'talk' | 'menu';
 export type WristState = 'lowered' | WristPage;
@@ -34,14 +34,14 @@ export type WristSnapshot = { state: WristState; feed: readonly FeedEntry[] };
 export const KEPT = 40;
 
 export class WristDeck {
-	readonly machine: Machine<WristState, Input>;
+	readonly machine: StateMachine<WristState, Input>;
 	private feed: FeedEntry[] = [];
 	private readonly store = writable<WristSnapshot>({ state: 'lowered', feed: [] });
 	readonly subscribe = this.store.subscribe;
 
 	constructor() {
 		const look = ({ page }: { page: WristPage }) => page;
-		this.machine = new Machine<WristState, Input>({
+		this.machine = new StateMachine<WristState, Input>({
 			id: 'wrist',
 			initial: 'lowered',
 			states: {

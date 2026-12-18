@@ -3,9 +3,9 @@
  * it is. It is a machine with two states; going to `leaving` plans the dissolve and, after
  * `LEAVE_MS`, does what was chosen. Under reduced motion it does it at once.
  */
+import { Lifecycle } from '#lib/core/lifecycle';
 import { writable } from 'svelte/store';
-import { Machine } from '#lib/core/machine';
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import { StateMachine } from '#lib/core/state-machine';
 import type { CardName } from './cards';
 import type { DissolvePlan } from './dissolve';
 import type { Settings } from '#lib/core/settings';
@@ -25,9 +25,8 @@ export type DepartureProps = {
 	settings: Settings;
 };
 
-export class Departure {
-	private readonly disposable = new DisposableManager();
-	private readonly machine = new Machine<'idle' | 'leaving'>({
+export class Departure extends Lifecycle {
+	private readonly machine = new StateMachine<'idle' | 'leaving'>({
 		id: 'departure',
 		initial: 'idle',
 		states: { idle: { to: ['leaving'] }, leaving: { to: [] } }
@@ -41,8 +40,9 @@ export class Departure {
 	readonly subscribe = this.state.subscribe;
 
 	constructor(private readonly props: DepartureProps) {
+		super();
 		this.machine.start();
-		this.disposable.addSubscriber(this.machine.stop);
+		this.ownSubscriber(this.machine.stop);
 	}
 
 	/**
@@ -55,8 +55,6 @@ export class Departure {
 		this.state.set({ leaving: true, chosen: card, plan: prepare() });
 		this.machine.go('leaving');
 		const timer = setTimeout(go, LEAVE_MS);
-		this.disposable.addSubscriber(() => clearTimeout(timer));
+		this.ownSubscriber(() => clearTimeout(timer));
 	};
-
-	dispose = () => this.disposable.dispose();
 }

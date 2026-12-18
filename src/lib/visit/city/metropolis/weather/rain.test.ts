@@ -10,8 +10,8 @@ import {
 import { createFakeScene } from '#lib/test/lite-mock';
 import { seededRandom } from '#lib/test/random';
 import { undeclaredUniforms } from '#lib/test/shader-uniforms';
-import { ShaderManager } from '#lib/engine/shaders/manager';
-import { buildRainStreaks, RAIN, RainManager } from './rain';
+import { ShaderLibrary } from '#lib/engine/shaders/library';
+import { buildRainStreaks, RAIN, RainEmitter } from './rain';
 import { createStormState } from './storm';
 
 vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
@@ -46,8 +46,8 @@ describe('buildRainStreaks', () => {
 describe('RainManager', () => {
 	it('adds camera-following rain lit by the storm', () => {
 		const scene = createFakeScene();
-		const shaders = new ShaderManager();
-		const rain = new RainManager({ scene, shaders, options: { ...RAIN, count: 10 } });
+		const shaders = new ShaderLibrary();
+		const rain = new RainEmitter({ scene, shaders, options: { ...RAIN, count: 10 } });
 		const mesh = vi.mocked(addToScene).mock.calls[0][1] as Mesh;
 		const options = vi.mocked(createShaderMaterial).mock.calls[0][0];
 		const material = vi.mocked(createShaderMaterial).mock.results[0].value;

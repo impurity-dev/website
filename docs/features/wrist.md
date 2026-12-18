@@ -49,7 +49,7 @@ flowchart LR
 - The arms are built in elbow to fingertips in the deck's green, then the deck boots: whole on the
   first showing of a visit, quick after a trip. The screen stays dark until the boot.
 - The `☰ menu` button and the crew channel at the top left stay: the deck repeats them.
-- The swing comes from distance walked on foot (`Walker.walked` + `avatar.walked`), so a ride, a
+- The swing comes from distance walked on foot (`CharacterController.walked` + `avatar.walked`), so a ride, a
   jump or being put somewhere swings nothing.
 - Hidden on trips, the warp in and the arrival cinematic. With no 3D world, `lookat` shows the
   screen as a panel.

@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { expect } from 'vitest';
+import { describeIntegration, integration } from '#lib/test/integration';
 import { disagreements } from './audit';
 import { City } from './city';
 
-describe('forty quiet minutes', () => {
-	it('raise no alert at all, and every copy agrees at the end', { timeout: 120_000 }, () => {
+describeIntegration('forty quiet minutes', () => {
+	integration('raise no alert at all, and every copy agrees at the end', () => {
 		const city = new City({ seed: 21 });
 		const seen = new Set<string>();
 		for (let tenSeconds = 0; tenSeconds < 240; tenSeconds++) {

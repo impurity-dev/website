@@ -6,7 +6,7 @@ import { createFakeScene } from '#lib/test/lite-mock';
 import { updateStorageBuffer } from '@babylonjs/lite';
 import { armVoxels, figureVoxels } from '#lib/engine/voxels/figure-voxels';
 import { Motion } from '#lib/engine/voxels/block';
-import { ShaderManager } from '#lib/engine/shaders/manager';
+import { ShaderLibrary } from '#lib/engine/shaders/library';
 import { worldToScreen } from '#lib/engine/scene/framing';
 import {
 	CREW,
@@ -51,9 +51,9 @@ describe('the safehouse', () => {
 		expect(inJar.some((v) => v.m === Motion.Blink && (v.e ?? 0) > 2)).toBe(true);
 		expect(inJar.some((v) => v.m === Motion.Bob)).toBe(true);
 		const realm = new SafehouseRealm({
-			settings: new Settings(),
+			settings: new Settings({ matches: () => false }),
 			scene: createFakeScene() as never,
-			shaders: new ShaderManager(),
+			shaders: new ShaderLibrary(),
 			random: seededRandom(2)
 		});
 		expect(realm.locate('jar')).toEqual(JAR.map((v) => v * SAFEHOUSE_SCALE));
@@ -88,9 +88,9 @@ describe('the safehouse', () => {
 
 	it('names them, marks who is talking, and widens its view on a narrow screen', () => {
 		const realm = new SafehouseRealm({
-			settings: new Settings(),
+			settings: new Settings({ matches: () => false }),
 			scene: createFakeScene(),
-			shaders: new ShaderManager(),
+			shaders: new ShaderLibrary(),
 			random: seededRandom(2)
 		});
 		realm.setActive(true);
@@ -114,9 +114,9 @@ describe('the safehouse', () => {
 
 	it('can come undone, so the crew’s portal is walked through as a door is', () => {
 		const realm = new SafehouseRealm({
-			settings: new Settings(),
+			settings: new Settings({ matches: () => false }),
 			scene: createFakeScene(),
-			shaders: new ShaderManager(),
+			shaders: new ShaderLibrary(),
 			random: seededRandom(2)
 		});
 		expect(realm.chaos).toBeTypeOf('function');
@@ -125,9 +125,9 @@ describe('the safehouse', () => {
 
 	it('is stood in, not circled: the head comes round to whoever is talking, and back', () => {
 		const realm = new SafehouseRealm({
-			settings: new Settings(),
+			settings: new Settings({ matches: () => false }),
 			scene: createFakeScene(),
-			shaders: new ShaderManager(),
+			shaders: new ShaderLibrary(),
 			random: seededRandom(2)
 		});
 		expect(realm.firstPerson).toBe(true);
@@ -148,9 +148,9 @@ describe('the safehouse', () => {
 
 	it('puts the names where the crew channel cannot cover them', () => {
 		const realm = new SafehouseRealm({
-			settings: new Settings(),
+			settings: new Settings({ matches: () => false }),
 			scene: createFakeScene(),
-			shaders: new ShaderManager(),
+			shaders: new ShaderLibrary(),
 			random: seededRandom(2)
 		});
 		const view = { pose: realm.rig(0), fov: 0.8, aspect: 16 / 9 };
@@ -175,9 +175,9 @@ describe('the safehouse', () => {
 describe('the arms of the two', () => {
 	it('raises the speaker’s and puts the resting one away, and back', () => {
 		const realm = new SafehouseRealm({
-			settings: new Settings(),
+			settings: new Settings({ matches: () => false }),
 			scene: createFakeScene(),
-			shaders: new ShaderManager(),
+			shaders: new ShaderLibrary(),
 			random: seededRandom(2)
 		});
 		/** Whether VESPER's resting arms, and the raised one, are there. */
@@ -200,9 +200,9 @@ describe('the arms of the two', () => {
 		expect(freed(1)).toBeLessThan(freed(3));
 		expect(freed(10)).toBeLessThan(1);
 		const realm = new SafehouseRealm({
-			settings: new Settings(),
+			settings: new Settings({ matches: () => false }),
 			scene: createFakeScene() as never,
-			shaders: new ShaderManager(),
+			shaders: new ShaderLibrary(),
 			random: seededRandom(4)
 		});
 		const cells = (realm as unknown as { cells: { setChaos: (a: number) => void } }).cells;
@@ -218,9 +218,9 @@ describe('the arms of the two', () => {
 
 	it('draws the sweep once as its beat begins, and a skip mid-beat leaves no light behind', () => {
 		const realm = new SafehouseRealm({
-			settings: new Settings(),
+			settings: new Settings({ matches: () => false }),
 			scene: createFakeScene() as never,
-			shaders: new ShaderManager(),
+			shaders: new ShaderLibrary(),
 			random: seededRandom(3)
 		});
 		const set = vi.spyOn((realm as unknown as { lamp: { set: () => void } }).lamp, 'set');

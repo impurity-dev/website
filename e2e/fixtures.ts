@@ -1,4 +1,4 @@
-/** The jump hook: tests reach the director through `window.__experience` (a `--mode test` build). */
+/** The jump hook: tests reach the director through `window.__game` (a `--mode test` build). */
 import { test as base, expect, type Page } from '@playwright/test';
 import type { Target } from '../src/lib/app/jump';
 import type { Destination } from '../src/lib/app/admin/destinations';
@@ -15,9 +15,9 @@ export class Visit {
 
 	/** Enter, then ask the director for `to` (`stage.jump`), as the admin map does. */
 	async jump(to: Target) {
-		await this.page.waitForFunction(() => !!window.__experience);
+		await this.page.waitForFunction(() => !!window.__game);
 		await this.page.evaluate((target) => {
-			window.__experience!.messages.commands.dispatch('stage.jump', { to: target });
+			window.__game!.messages.commands.dispatch('stage.jump', { to: target });
 		}, to);
 	}
 
@@ -25,7 +25,7 @@ export class Visit {
 	where = () =>
 		this.page.evaluate(() => {
 			// a page still loading has no experience yet
-			return window.__experience?.app.path().join(' → ') ?? '';
+			return window.__game?.app.path().join(' → ') ?? '';
 		});
 
 	async expectPath(pattern: RegExp, timeout = 15_000) {

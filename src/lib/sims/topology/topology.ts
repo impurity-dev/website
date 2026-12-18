@@ -201,10 +201,10 @@ export const SERVICES: readonly Service[] = [
 	{ id: 'mirror', name: 'mirror', ward: 'west-bank', kind: 'replica', needs: [] }
 ];
 
-export type MachineId = string;
+export type StateMachineId = string;
 
-export type Machine = {
-	id: MachineId;
+export type StateMachine = {
+	id: StateMachineId;
 	service: ServiceId;
 	ward: WardId;
 	zone: Zone;
@@ -216,7 +216,7 @@ export type Machine = {
 
 /** The building each section lives in, and what that building is called. */
 export const BUILDINGS: Readonly<
-	Record<string, { name: string; machine: MachineId; why: string }>
+	Record<string, { name: string; machine: StateMachineId; why: string }>
 > = {
 	about: {
 		name: 'The Registry',
@@ -249,8 +249,8 @@ const SECTION_OF = new Map(
 	Object.entries(BUILDINGS).map(([section, { machine }]) => [machine, section])
 );
 
-const build = (): Machine[] => {
-	const machines: Machine[] = [];
+const build = (): StateMachine[] => {
+	const machines: StateMachine[] = [];
 	for (const service of SERVICES) {
 		if (service.id === 'mirror') {
 			// one replica per west zone: there is just the one
@@ -277,7 +277,7 @@ const build = (): Machine[] => {
 	return machines;
 };
 
-export const MACHINES: readonly Machine[] = build();
+export const MACHINES: readonly StateMachine[] = build();
 
 export type LinkKind =
 	/** A request's way: a street. */
@@ -331,7 +331,7 @@ export const WALKS: readonly Walk[] = [
 
 export const ward = (id: WardId) => WARDS.find((w) => w.id === id)!;
 export const service = (id: ServiceId) => SERVICES.find((s) => s.id === id)!;
-export const machine = (id: MachineId) => MACHINES.find((m) => m.id === id)!;
+export const machine = (id: StateMachineId) => MACHINES.find((m) => m.id === id)!;
 
 /** The wards to be walked between, in the order of the first visit: a request's journey. */
 export const JOURNEY: readonly WardId[] = [
@@ -346,8 +346,8 @@ export const JOURNEY: readonly WardId[] = [
 ];
 
 /** Groups of machines that must agree: one per shard, and one for each other quorum service. */
-export const quorums = (): { id: string; service: ServiceId; members: Machine[] }[] => {
-	const groups = new Map<string, Machine[]>();
+export const quorums = (): { id: string; service: ServiceId; members: StateMachine[] }[] => {
+	const groups = new Map<string, StateMachine[]>();
 	for (const m of MACHINES) {
 		if (!service(m.service).quorum) continue;
 		const id = m.shard === undefined ? m.service : `${m.service}-${m.shard}`;

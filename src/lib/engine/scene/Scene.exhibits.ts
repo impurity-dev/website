@@ -5,7 +5,7 @@
 import type { Pose } from '../cameras/director';
 import { controlsFor, hexOf, rgbOf, type Control } from '../stage/controls';
 import { onPlinth, type Exhibit } from '../stage/plinth';
-import { Doorway } from './doorway';
+import { Portal } from './portal';
 import { NO_WORMHOLE, Wormhole } from './wormhole';
 
 const LOOP = 8;
@@ -14,27 +14,27 @@ const showcase = controlsFor('showcase');
 
 const doorwayControls: readonly Control[] = [
 	classOf.number('atX', 0, [-10, 10], 'Where its middle is: across.', {
-		on: 'DoorwaySpec.at[0]'
+		on: 'PortalSpec.at[0]'
 	}),
 	classOf.number('atY', 3.5, [0, 10], 'Where its middle is: height.', {
-		on: 'DoorwaySpec.at[1]'
+		on: 'PortalSpec.at[1]'
 	}),
-	classOf.number('atZ', 0, [-10, 10], 'Where its middle is: depth.', { on: 'DoorwaySpec.at[2]' }),
+	classOf.number('atZ', 0, [-10, 10], 'Where its middle is: depth.', { on: 'PortalSpec.at[2]' }),
 	classOf.number(
 		'facing',
 		180,
 		[0, 360, 1],
 		'The way it faces, in degrees round the ground (a level vector of length one).',
 		{
-			on: 'DoorwaySpec.facing'
+			on: 'PortalSpec.facing'
 		}
 	),
-	classOf.number('halfWide', 2.2, [0.5, 6], 'Half its width.', { on: 'DoorwaySpec.half[0]' }),
-	classOf.number('halfHigh', 3.5, [0.5, 8], 'Half its height.', { on: 'DoorwaySpec.half[1]' }),
-	classOf.boolean('round', false, 'A round door, not a square one.', { on: 'DoorwaySpec.round' }),
-	classOf.color('tint', hexOf([0.4, 0.8, 1]), 'The light’s colour.', { on: 'DoorwaySpec.tint' }),
+	classOf.number('halfWide', 2.2, [0.5, 6], 'Half its width.', { on: 'PortalSpec.half[0]' }),
+	classOf.number('halfHigh', 3.5, [0.5, 8], 'Half its height.', { on: 'PortalSpec.half[1]' }),
+	classOf.boolean('round', false, 'A round door, not a square one.', { on: 'PortalSpec.round' }),
+	classOf.color('tint', hexOf([0.4, 0.8, 1]), 'The light’s colour.', { on: 'PortalSpec.tint' }),
 	classOf.number('power', 0.5, [0, 1], 'How strongly it burns (0 to 1).', {
-		on: 'Doorway.update(dt, power)',
+		on: 'Portal.update(dt, power)',
 		live: true
 	}),
 	showcase.boolean(
@@ -49,10 +49,10 @@ const doorwayControls: readonly Control[] = [
 
 const doorway = onPlinth(
 	'doorway',
-	'Doorway',
+	'Portal',
 	({ scene, shaders }, v) => {
 		const turn = (Number(v.facing) * Math.PI) / 180;
-		const sheet = new Doorway({
+		const sheet = new Portal({
 			scene,
 			shaders,
 			spec: {
@@ -77,7 +77,7 @@ const doorway = onPlinth(
 		};
 	},
 	undefined,
-	{ thing: 'Doorway', controls: doorwayControls }
+	{ thing: 'Portal', controls: doorwayControls }
 );
 
 /** The tunnel forms round the camera, so the camera stays where it is made. */

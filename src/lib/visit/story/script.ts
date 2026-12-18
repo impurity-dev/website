@@ -1,5 +1,5 @@
 /** The people who pull you out, and the voice of the system itself. */
-import type { FightSpec } from './fight';
+import type { ChaseFightSpec } from './chase-fight';
 import type { Sight } from '#lib/kit/stealth';
 import { BUTLER } from '#lib/kit/butler';
 import {
@@ -118,7 +118,7 @@ export type Beat = {
 	/** In the chase, said once its ways are offered (when the leg waits for something first). */
 	landed?: readonly string[];
 	/** In the chase: those after you coming for you, at their moments (`fight.ts`). */
-	fights?: readonly FightSpec[];
+	fights?: readonly ChaseFightSpec[];
 	/** In the chase: one stands in whichever way you run (`blockOf`), and this is what is seen. */
 	block?: string;
 };
@@ -136,7 +136,7 @@ const BLOCKING: Partial<Record<(typeof LEGS)[number]['id'], string>> = {
  * wall's clock, and what is seen as one comes. Each is required: its ways are offered once it is
  * done with.
  */
-const FIGHTS: Record<(typeof LEGS)[number]['id'], readonly FightSpec[]> = {
+const FIGHTS: Record<(typeof LEGS)[number]['id'], readonly ChaseFightSpec[]> = {
 	chase1: [
 		{
 			kind: 'pounce',

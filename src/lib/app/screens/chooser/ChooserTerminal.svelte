@@ -6,19 +6,20 @@
 	import { onMount } from 'svelte';
 	import { TerminalView } from '#lib/kit/shell/ui';
 	import {
-		loadTheme,
+		THEME_REPOSITORY,
 		pagePalette,
-		TerminalManager,
+		TerminalSession,
 		hintFor,
 		type Line,
 		type Terminal
 	} from '#lib/kit/shell';
+	import { getScope } from '#lib/core/scope-context';
 	import type { CardName, Chosen } from './cards';
 	import { completeLine, createChooserCommands, WELCOME } from './chooser-commands';
 
 	let { choose }: { choose: (card: CardName) => Chosen } = $props();
 
-	const theme = loadTheme(typeof window === 'undefined' ? undefined : window.localStorage);
+	const theme = getScope().get(THEME_REPOSITORY).theme();
 	let lines = $state<Line[]>([]);
 	let input = $state('');
 	let collapsed = $state(true);
@@ -37,7 +38,7 @@
 	};
 	const typed: string[] = [];
 	const commands = createChooserCommands(terminal, { choose: (card) => choose(card) });
-	const shell = new TerminalManager({ terminal, commands });
+	const shell = new TerminalSession({ terminal, commands });
 	const names = Object.keys(commands);
 	WELCOME.forEach((line) => terminal.print(line));
 

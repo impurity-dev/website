@@ -1,16 +1,21 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { Messaging } from './messages';
-	import { TerminalManager, type Line, type Terminal } from '#lib/kit/shell';
-	import { DEFAULT_VOLUME, sound } from '#lib/kit/audio';
+	import { TerminalSession, type Line, type Terminal } from '#lib/kit/shell';
+	import { DEFAULT_VOLUME, SOUND } from '#lib/kit/audio';
 	import { complete, homePath, inOwnerHome, realmOf, setUser } from '#lib/content/fs';
 	import { MACHINES } from '#lib/sims/topology';
 	import { landmarkNames } from '#lib/visit/city/metropolis/index';
-	import { fleet } from '#lib/kit/watcher';
-	import { DOWN_SECONDS, RESTART_SECONDS, SERVICES, services } from '#lib/kit/watcher';
-	import { offersOf, story } from '#lib/visit/story';
-	import { blackout } from '#lib/visit/blackout';
-	import { collection } from '#lib/kit/rewards';
+	import {
+		DOWN_SECONDS,
+		FLEET,
+		RESTART_SECONDS,
+		SERVICES,
+		SERVICE_OUTAGES
+	} from '#lib/kit/watcher';
+	import { offersOf, STORY } from '#lib/visit/story';
+	import { BLACKOUT } from '#lib/visit/blackout';
+	import { INVENTORY } from '#lib/kit/rewards';
 	import { createGameCommands } from './game-commands';
 	import { hubOwns } from '#lib/visit/city/hub';
 	import { LogViewer, type LogView } from '#lib/kit/shell';
@@ -25,18 +30,30 @@
 		createCommands,
 		type NavigationState
 	} from '#lib/kit/shell';
-	import { loadTheme, saveTheme } from '#lib/kit/shell';
+	import { THEME_REPOSITORY } from '#lib/kit/shell';
 	import { OutageDesk } from './outage-desk';
-	import { verifyIdentity } from '#lib/kit/identity';
+	import { SCANS } from '#lib/kit/identity';
 	import { TerminalView } from '#lib/kit/shell/ui';
 	import { availableCommands, hintFor } from '#lib/kit/shell';
 	import { THEMES } from '#lib/kit/shell';
 	import { Challenge } from '#lib/kit/watcher/ui';
 	import { RULES, SAYS } from '#lib/kit/watcher';
-	import { watcher } from '#lib/kit/watcher';
+	import { WATCHER } from '#lib/kit/watcher';
 	import type { WatcherEvent } from '#lib/kit/watcher';
 	import { getLocation, HUB_ID, locationPath, toHex } from '#lib/content/locations';
 	import type { Settings } from '#lib/core/settings';
+	import { getScope } from '#lib/core/scope-context';
+	import { WINDOW } from '#lib/core/window-service';
+
+	const scope = getScope();
+	const audio = scope.get(SOUND);
+	const scans = scope.get(SCANS);
+	const fleet = scope.get(FLEET);
+	const services = scope.get(SERVICE_OUTAGES);
+	const story = scope.get(STORY);
+	const blackout = scope.get(BLACKOUT);
+	const inventory = scope.get(INVENTORY);
+	const watcher = scope.get(WATCHER);
 	type Props = {
 		username: string;
 		appName: string;
@@ -101,7 +118,8 @@
 			peekTimer = setTimeout(() => log.send({ type: 'expire' }), log.stay * 1000);
 	});
 	log.start();
-	let theme = $state(loadTheme(typeof window === 'undefined' ? undefined : window.localStorage));
+	const themes = scope.get(THEME_REPOSITORY);
+	let theme = $state(themes.theme());
 	const navigate = (move: { from: string; to: string }) => {
 		// going somewhere else ends any fight
 		dispatcher.dispatch('stage.depart', {});
@@ -114,13 +132,13 @@
 		get alias() {
 			return username;
 		},
-		verify: () => verifyIdentity(username).then(() => requestAnimationFrame(scrollToBottom)),
+		verify: () => scans.verify(username).then(() => requestAnimationFrame(scrollToBottom)),
 		get theme() {
 			return theme;
 		},
 		setTheme: (next) => {
 			theme = next;
-			saveTheme(next.id, window.localStorage);
+			themes.save(next.id);
 		},
 		get vitals() {
 			return { ...watcher.snapshot(), maxIntegrity: RULES.maxIntegrity };
@@ -141,14 +159,14 @@
 				state: state === 'running' ? 'after you' : state
 			}));
 		},
-		drones: new OutageDesk({ outages: fleet, onKilled: () => sound.play('arrive') }),
+		drones: new OutageDesk({ outages: fleet, onKilled: () => audio.play('arrive') }),
 		serviceNames: SERVICES,
 		restartSeconds: { drone: DOWN_SECONDS, service: RESTART_SECONDS },
 		defaultVolume: DEFAULT_VOLUME,
 		services: new OutageDesk({
 			outages: services,
 			onKilled: (i) => {
-				sound.play('arrive');
+				audio.play('arrive');
 				events.emit('service.killed', { index: i });
 			}
 		}),
@@ -160,7 +178,7 @@
 		provoke: () => {
 			if (!watcher.snapshot().ghost) dispatcher.dispatch('watcher.provoke', {});
 		},
-		open: (href) => void window.open(href, '_blank', 'noopener,noreferrer'),
+		open: scope.get(WINDOW).open,
 		log: (shown) => void log.send({ type: 'choose', open: shown }),
 		// the owner's home is shut until the opening is over (owner, 2026-12-05)
 		denied: (path) => story.active && inOwnerHome(path),
@@ -184,11 +202,11 @@
 		resume: () => onresume?.(),
 		confirm: (question, yes) => confirm.ask(terminal, question, yes),
 		get sound() {
-			return sound.config;
+			return audio.config;
 		},
 		setSound: (changes) => {
-			sound.start();
-			sound.configure(changes);
+			audio.start();
+			audio.configure(changes);
 		}
 	});
 	/** The shell's own `top` (what is running), learned on the street: the city's replaces it after. */
@@ -196,7 +214,7 @@
 	Object.assign(
 		commands,
 		createGameCommands(terminal, {
-			collection,
+			inventory,
 			blackout,
 			// the messaging never changes for the life of the terminal
 			commands: untrack(() => messages.commands),
@@ -260,7 +278,7 @@
 	const burn = () => {
 		terminal.error(SAYS.traced);
 		burnTimer = setTimeout(async () => {
-			const alias = await verifyIdentity();
+			const alias = await scans.verify();
 			onidentity?.(alias);
 			dispatcher.dispatch('watcher.restore', {});
 			terminal.print(`new identity: ${alias}`);
@@ -298,7 +316,7 @@
 		};
 	});
 
-	const terminalManager = new TerminalManager({ terminal, commands, confirm });
+	const terminalManager = new TerminalSession({ terminal, commands, confirm });
 
 	let view: ReturnType<typeof TerminalView>;
 	const scrollToBottom = () => view?.scrollToBottom();
@@ -351,7 +369,7 @@
 		if (name === 'cd' && blackout.open) dispatcher.dispatch('stage.leave', {});
 		// the fight is watched in the world, not in the log
 		if (name === 'blackout' && blackout.open) showing = true;
-		if (lines.slice(before).some((l) => l.type === 'stderr')) sound.play('error');
+		if (lines.slice(before).some((l) => l.type === 'stderr')) audio.play('error');
 		// One rule for the log (`log-view.ts`): what happens in the world clears the way for it;
 		// then a short answer peeks and a long one opens, and the visitor's own choice holds.
 		const said = lines.slice(before).filter((l) => l.type !== 'input');

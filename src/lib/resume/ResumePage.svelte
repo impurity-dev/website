@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getWindow } from '#lib/core/window-context';
 	import { external } from '#lib/kit/link';
 	import type { Settings } from '#lib/core/settings';
 	import '@fontsource/jetbrains-mono/400.css';
@@ -8,7 +9,7 @@
 	import { goto } from '$app/navigation';
 	import { jobSlugs, slug } from '#lib/content/fs';
 	import { HexField } from '#lib/kit/hexfield/ui';
-	import { loadTheme, pagePalette } from '#lib/kit/shell';
+	import { pagePalette, type ThemeRepository } from '#lib/kit/shell';
 	import { PipelineView, PlatformView } from '#lib/sims/viz/ui';
 	import ResumeTerminal from './ResumeTerminal.svelte';
 	import { Lab, LABS } from './lab';
@@ -16,8 +17,11 @@
 	let {
 		resume,
 		onenter,
-		settings
+		settings,
+		themes
 	}: {
+		/** Where the chosen theme is kept: the route makes it, the page does not reach for storage. */
+		themes: ThemeRepository;
 		/** What the visitor asked of the page. */
 		settings: Settings;
 		resume: Resume;
@@ -33,7 +37,8 @@
 	/** The live simulations, driven by their panels and by the terminal alike. */
 	const lab = new Lab();
 	/** The terminal's theme colours the whole page, and is kept between visits. */
-	let theme = $state(loadTheme(typeof window === 'undefined' ? undefined : window.localStorage));
+	const windowService = getWindow();
+	let theme = $state(themes.theme());
 	const palette = $derived(pagePalette(theme));
 	/** The hex light takes the theme's own colours. */
 	const ripple = $derived([...new Set([palette.accent, theme.prompt, theme.input, theme.error])]);
@@ -84,7 +89,7 @@
 		<div class="actions">
 			<!-- the way into the live system: a plain link, so it works without JavaScript too -->
 			<a class="hack" href={resolve('/')} onclick={hackIn}>▸ hack in</a>
-			<button type="button" onclick={() => window.print()}>print/pdf</button>
+			<button type="button" onclick={windowService.print}>print/pdf</button>
 			{#if primary}
 				<a class="solid" {...external(primary.href)}>
 					{primary.label.toLowerCase()}
@@ -265,9 +270,9 @@
 								{#each resume.education as entry (`${entry.degree} ${entry.school}`)}
 									<li>
 										<b>{entry.degree}</b>
-										<span
-											>{joined(entry.focus, entry.school, entry.period)}</span
-										>
+										<span>
+											{joined(entry.focus, entry.school, entry.period)}
+										</span>
 									</li>
 								{/each}
 							</ul>
@@ -279,9 +284,9 @@
 							<ul>
 								{#each resume.certifications as entry (entry.name)}
 									<li>
-										<b>{entry.name}</b><span
-											>{joined(entry.issuer, entry.year)}</span
-										>
+										<b>{entry.name}</b><span>
+											{joined(entry.issuer, entry.year)}
+										</span>
 									</li>
 								{/each}
 							</ul>
@@ -340,7 +345,7 @@
 	</main>
 </div>
 
-<ResumeTerminal bind:theme {lab} {onenter} />
+<ResumeTerminal bind:theme {lab} {onenter} {themes} />
 
 <style>
 	:global(html) {

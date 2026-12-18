@@ -1,5 +1,5 @@
 import type { ScreenPoint } from './framing';
-import { DisposableManager } from '#lib/engine/shared/disposable';
+import { Lifecycle } from '#lib/core/lifecycle';
 
 /** Pixels a press may wander and still count as a click rather than a drag. */
 export const TAP_SLOP = 6;
@@ -13,42 +13,53 @@ export type PointerHandlers = {
 	world: { readonly armed: boolean };
 };
 
-/** Tell hovering and tapping apart from the camera's dragging. Returns the detach. */
-export const watchPointer = (canvas: HTMLCanvasElement, { hover, tap, world }: PointerHandlers) => {
-	let press: { id: number; x: number; y: number } | undefined;
+/** Tells hovering and tapping apart from the camera's dragging; `dispose` detaches it. */
+type PointerWatchProps = { canvas: HTMLCanvasElement; handlers: PointerHandlers };
 
-	const at = ({ clientX, clientY }: PointerEvent): ScreenPoint => {
-		const rect = canvas.getBoundingClientRect();
-		return [
-			((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1,
-			1 - ((clientY - rect.top) / Math.max(1, rect.height)) * 2
-		];
-	};
-	const wandered = (event: PointerEvent) =>
-		!!press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > TAP_SLOP;
+class PointerWatch extends Lifecycle {
+	constructor(props: PointerWatchProps) {
+		super();
+		const {
+			canvas,
+			handlers: { hover, tap, world }
+		} = props;
+		let press: { id: number; x: number; y: number } | undefined;
 
-	const listeners = {
-		pointerdown: (event: PointerEvent) => {
-			press =
-				event.button === 0 && world.armed
-					? { id: event.pointerId, x: event.clientX, y: event.clientY }
-					: undefined;
-		},
-		pointermove: (event: PointerEvent) => {
-			if (event.pointerType === 'mouse') hover(at(event));
-			if (wandered(event)) press = undefined;
-		},
-		pointerup: (event: PointerEvent) => {
-			if (press && press.id === event.pointerId && !wandered(event)) tap(at(event));
-			press = undefined;
-		},
-		pointercancel: () => (press = undefined),
-		pointerleave: () => hover(undefined)
-	};
-	const disposable = new DisposableManager();
-	for (const [type, listener] of Object.entries(listeners) as [string, EventListener][]) {
-		canvas.addEventListener(type, listener);
-		disposable.addSubscriber(() => canvas.removeEventListener(type, listener));
+		const at = ({ clientX, clientY }: PointerEvent): ScreenPoint => {
+			const rect = canvas.getBoundingClientRect();
+			return [
+				((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1,
+				1 - ((clientY - rect.top) / Math.max(1, rect.height)) * 2
+			];
+		};
+		const wandered = (event: PointerEvent) =>
+			!!press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > TAP_SLOP;
+
+		const listeners = {
+			pointerdown: (event: PointerEvent) => {
+				press =
+					event.button === 0 && world.armed
+						? { id: event.pointerId, x: event.clientX, y: event.clientY }
+						: undefined;
+			},
+			pointermove: (event: PointerEvent) => {
+				if (event.pointerType === 'mouse') hover(at(event));
+				if (wandered(event)) press = undefined;
+			},
+			pointerup: (event: PointerEvent) => {
+				if (press && press.id === event.pointerId && !wandered(event)) tap(at(event));
+				press = undefined;
+			},
+			pointercancel: () => (press = undefined),
+			pointerleave: () => hover(undefined)
+		};
+		for (const [type, listener] of Object.entries(listeners) as [string, EventListener][]) {
+			canvas.addEventListener(type, listener);
+			this.ownSubscriber(() => canvas.removeEventListener(type, listener));
+		}
 	}
-	return disposable.dispose;
-};
+}
+
+/** Watch the canvas's pointer. Returns the detach. */
+export const watchPointer = (canvas: HTMLCanvasElement, handlers: PointerHandlers) =>
+	new PointerWatch({ canvas, handlers }).dispose;
