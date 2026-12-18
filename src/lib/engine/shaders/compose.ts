@@ -12,24 +12,19 @@ export class ShaderIncludeError extends Error {}
  *
  * @throws {ShaderIncludeError} on unknown chunks or include cycles.
  */
-export const resolveIncludes = (
-	source: string,
-	chunks: Readonly<Record<string, string>>,
-	included: Set<string> = new Set(),
-	stack: readonly string[] = []
-): string =>
-	source.replace(INCLUDE, (_match, name: string) => {
-		if (stack.includes(name)) {
-			throw new ShaderIncludeError(`Shader include cycle: ${[...stack, name].join(' -> ')}`);
-		}
-		if (included.has(name)) return '';
-		const chunk = chunks[name];
-		if (chunk === undefined) {
-			throw new ShaderIncludeError(`Unknown shader chunk: ${name}`);
-		}
-		included.add(name);
-		return resolveIncludes(chunk, chunks, included, [...stack, name]);
-	});
+export const resolveIncludes = (source: string, chunks: Readonly<Record<string, string>>, included: Set<string> = new Set(), stack: readonly string[] = []): string =>
+    source.replace(INCLUDE, (_match, name: string) => {
+        if (stack.includes(name)) {
+            throw new ShaderIncludeError(`Shader include cycle: ${[...stack, name].join(' -> ')}`);
+        }
+        if (included.has(name)) return '';
+        const chunk = chunks[name];
+        if (chunk === undefined) {
+            throw new ShaderIncludeError(`Unknown shader chunk: ${name}`);
+        }
+        included.add(name);
+        return resolveIncludes(chunk, chunks, included, [...stack, name]);
+    });
 
 /** Strip directory and extension: `./wgsl/chunks/fbm.wgsl` → `fbm`. */
 export const chunkName = (path: string) => path.replace(/^.*\//, '').replace(/\.wgsl$/, '');

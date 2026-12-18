@@ -2,7 +2,4 @@
 import { buildScenery } from './scenery';
 
 const built = buildScenery();
-(self as unknown as Worker).postMessage(built, [
-	built.wild.matrices.buffer,
-	built.colossi.matrices.buffer
-]);
+(self as unknown as Worker).postMessage(built, [built.wild.matrices.buffer, built.colossi.matrices.buffer]);

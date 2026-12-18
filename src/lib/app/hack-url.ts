@@ -12,13 +12,10 @@ export const HACK_PATH = '/hack';
 export type HackRoute = '/' | `${typeof HACK_PATH}?${string}`;
 
 /** The path and query for where the app is: what the address bar should say. */
-export const hackAddress = (
-	app: AppStatus,
-	stage: Stage | undefined
-): { path: '/' | typeof HACK_PATH; search: string; route: HackRoute } => {
-	if (app === 'chooser') return { path: '/', search: '', route: '/' };
-	const search: `?state=${string}` = `?state=app:${app === 'world' && stage ? `world:stages:${stage}` : app}`;
-	return { path: HACK_PATH, search, route: `${HACK_PATH}${search}` };
+export const hackAddress = (app: AppStatus, stage: Stage | undefined): { path: '/' | typeof HACK_PATH; search: string; route: HackRoute } => {
+    if (app === 'chooser') return { path: '/', search: '', route: '/' };
+    const search: `?state=${string}` = `?state=app:${app === 'world' && stage ? `world:stages:${stage}` : app}`;
+    return { path: HACK_PATH, search, route: `${HACK_PATH}${search}` };
 };
 
 /**
@@ -26,14 +23,12 @@ export const hackAddress = (
  * release more, then removed. Undefined when it names nothing.
  */
 export const readHackState = (state: string | null): string | undefined => {
-	if (!state) return undefined;
-	const path = state.startsWith('app:')
-		? state
-		: `app:${state.replace(/^world\.(.+)$/, 'world:stages:$1')}`;
-	try {
-		parsePath(path);
-		return path;
-	} catch {
-		return undefined;
-	}
+    if (!state) return undefined;
+    const path = state.startsWith('app:') ? state : `app:${state.replace(/^world\.(.+)$/, 'world:stages:$1')}`;
+    try {
+        parsePath(path);
+        return path;
+    } catch {
+        return undefined;
+    }
 };

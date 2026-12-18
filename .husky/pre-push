@@ -1,0 +1,3 @@
+# longer: minutes, once per push. The whole-repo sweeps, every unit test with its coverage floor,
+# the sweeps and long simulations, and the browser jump specs. CI runs the same on a clean machine.
+pnpm lint && pnpm check && pnpm test:coverage && pnpm test:integration && pnpm e2e

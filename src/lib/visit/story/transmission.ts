@@ -5,6 +5,7 @@
  * fourth sends the oldest away. A `Call` is one machine; the `CallStack` keeps them. Time arrives
  * as `tick`; what would be heard goes out through `onSound`.
  */
+import { construct, type Make } from '#lib/core/make';
 import { writable } from 'svelte/store';
 import { StateMachine } from '#lib/core/state-machine';
 import { voiceOf } from '#lib/kit/face';
@@ -14,17 +15,17 @@ import type { BeatId } from './script';
 export type Line = { who: string; text: string; serial: number; beat?: BeatId };
 /** `text` cut into runs, those that are one of the `ways` (as a whole word) marked. */
 export const parts = (text: string, ways: readonly string[]): { text: string; way: boolean }[] => {
-	if (!ways.length) return [{ text, way: false }];
-	const word = new RegExp(`\\b(${ways.join('|')})\\b`, 'g');
-	const out: { text: string; way: boolean }[] = [];
-	let at = 0;
-	for (const hit of text.matchAll(word)) {
-		if (hit.index > at) out.push({ text: text.slice(at, hit.index), way: false });
-		out.push({ text: hit[0], way: true });
-		at = hit.index + hit[0].length;
-	}
-	if (at < text.length || !out.length) out.push({ text: text.slice(at), way: false });
-	return out;
+    if (!ways.length) return [{ text, way: false }];
+    const word = new RegExp(`\\b(${ways.join('|')})\\b`, 'g');
+    const out: { text: string; way: boolean }[] = [];
+    let at = 0;
+    for (const hit of text.matchAll(word)) {
+        if (hit.index > at) out.push({ text: text.slice(at, hit.index), way: false });
+        out.push({ text: hit[0], way: true });
+        at = hit.index + hit[0].length;
+    }
+    if (at < text.length || !out.length) out.push({ text: text.slice(at), way: false });
+    return out;
 };
 
 export type CallState = 'incoming' | 'talking' | 'lingering' | 'leaving' | 'gone';
@@ -32,16 +33,16 @@ export type CallState = 'incoming' | 'talking' | 'lingering' | 'leaving' | 'gone
 type Input = { type: 'tick'; dt: number } | { type: 'skip' } | { type: 'end' };
 
 export type CallSnapshot = {
-	/** Never reused: what the screen keys its slides by. */
-	id: number;
-	state: CallState;
-	line: Line;
-	/** How many characters of the line are typed. */
-	typed: number;
-	/** Seconds until it goes, while it is being held (its timer); none otherwise. */
-	left: number | undefined;
-	/** How long it is held in all. */
-	hold: number;
+    /** Never reused: what the screen keys its slides by. */
+    id: number;
+    state: CallState;
+    line: Line;
+    /** How many characters of the line are typed. */
+    typed: number;
+    /** Seconds until it goes, while it is being held (its timer); none otherwise. */
+    left: number | undefined;
+    /** How long it is held in all. */
+    hold: number;
 };
 
 export type TransmissionSound = { kind: 'in' | 'out' | 'blip'; who: string };
@@ -60,213 +61,208 @@ export const MOST_SHOWN = 3;
 export const holdFor = (text: string) => Math.max(HOLD.least, text.length * HOLD.perCharacter);
 
 export type CallProps = {
-	id: number;
-	line: Line;
-	onSound?: (sound: TransmissionSound) => void;
+    id: number;
+    line: Line;
+    onSound?: (sound: TransmissionSound) => void;
 };
 
 /** One call: buzzing in, talking, held (timed), leaving, gone. */
 export class Call {
-	private readonly machine: StateMachine<CallState, Input>;
-	readonly hold: number;
-	private age = 0;
-	private typed = 0;
-	private blipped = 0;
-	/** Under reduced motion: the line is shown whole, at once. */
-	instant = false;
+    private readonly machine: StateMachine<CallState, Input>;
+    readonly hold: number;
+    private age = 0;
+    private typed = 0;
+    private blipped = 0;
+    /** Under reduced motion: the line is shown whole, at once. */
+    instant = false;
 
-	readonly id: number;
-	readonly line: Line;
-	private readonly onSound: (sound: TransmissionSound) => void;
+    readonly id: number;
+    readonly line: Line;
+    private readonly onSound: (sound: TransmissionSound) => void;
 
-	constructor(props: CallProps) {
-		const { id, line, onSound = () => {} } = props;
-		this.id = id;
-		this.line = line;
-		this.onSound = onSound;
-		this.hold = holdFor(line.text);
-		const end = () => 'leaving' as const;
-		this.machine = new StateMachine<CallState, Input>({
-			id: 'call',
-			initial: 'incoming',
-			states: {
-				incoming: {
-					to: ['talking', 'leaving'],
-					enter: () => this.onSound({ kind: 'in', who: this.line.who }),
-					on: {
-						end,
-						skip: () => 'talking',
-						tick: ({ dt }) => {
-							this.age += dt;
-							if (this.instant || this.age >= OPENING) return 'talking';
-						}
-					}
-				},
-				talking: {
-					to: ['lingering', 'leaving'],
-					on: {
-						end,
-						skip: () => this.finish(),
-						tick: ({ dt }) => {
-							const length = this.line.text.length;
-							this.typed = this.instant
-								? length
-								: Math.min(length, this.typed + dt * TYPE_SPEED);
-							this.blip();
-							if (this.typed >= length) return this.finish();
-						}
-					}
-				},
-				lingering: {
-					to: ['leaving'],
-					enter: () => (this.age = 0),
-					on: {
-						end,
-						skip: end,
-						tick: ({ dt }) => {
-							this.age += dt;
-							if (this.age >= this.hold) return 'leaving';
-						}
-					}
-				},
-				leaving: {
-					to: ['gone'],
-					enter: () => {
-						this.age = 0;
-						this.onSound({ kind: 'out', who: this.line.who });
-					},
-					on: {
-						tick: ({ dt }) => {
-							this.age += dt;
-							if (this.instant || this.age >= LEAVING) return 'gone';
-						}
-					}
-				},
-				gone: { to: [] }
-			}
-		});
-		this.machine.start();
-	}
+    constructor(props: CallProps) {
+        const { id, line, onSound = () => {} } = props;
+        this.id = id;
+        this.line = line;
+        this.onSound = onSound;
+        this.hold = holdFor(line.text);
+        const end = () => 'leaving' as const;
+        this.machine = new StateMachine<CallState, Input>({
+            id: 'call',
+            initial: 'incoming',
+            states: {
+                incoming: {
+                    to: ['talking', 'leaving'],
+                    enter: () => this.onSound({ kind: 'in', who: this.line.who }),
+                    on: {
+                        end,
+                        skip: () => 'talking',
+                        tick: ({ dt }) => {
+                            this.age += dt;
+                            if (this.instant || this.age >= OPENING) return 'talking';
+                        }
+                    }
+                },
+                talking: {
+                    to: ['lingering', 'leaving'],
+                    on: {
+                        end,
+                        skip: () => this.finish(),
+                        tick: ({ dt }) => {
+                            const length = this.line.text.length;
+                            this.typed = this.instant ? length : Math.min(length, this.typed + dt * TYPE_SPEED);
+                            this.blip();
+                            if (this.typed >= length) return this.finish();
+                        }
+                    }
+                },
+                lingering: {
+                    to: ['leaving'],
+                    enter: () => (this.age = 0),
+                    on: {
+                        end,
+                        skip: end,
+                        tick: ({ dt }) => {
+                            this.age += dt;
+                            if (this.age >= this.hold) return 'leaving';
+                        }
+                    }
+                },
+                leaving: {
+                    to: ['gone'],
+                    enter: () => {
+                        this.age = 0;
+                        this.onSound({ kind: 'out', who: this.line.who });
+                    },
+                    on: {
+                        tick: ({ dt }) => {
+                            this.age += dt;
+                            if (this.instant || this.age >= LEAVING) return 'gone';
+                        }
+                    }
+                },
+                gone: { to: [] }
+            }
+        });
+        this.machine.start();
+    }
 
-	get state() {
-		return this.machine.state;
-	}
+    get state() {
+        return this.machine.state;
+    }
 
-	tick = (dt: number) => void this.machine.send({ type: 'tick', dt });
+    tick = (dt: number) => void this.machine.send({ type: 'tick', dt });
 
-	/** Show the rest of the line, or send the call away if it is all shown. */
-	skip = () => void this.machine.send({ type: 'skip' });
+    /** Show the rest of the line, or send the call away if it is all shown. */
+    skip = () => void this.machine.send({ type: 'skip' });
 
-	/** Send the call away now (it swipes off). */
-	end = () => void this.machine.send({ type: 'end' });
+    /** Send the call away now (it swipes off). */
+    end = () => void this.machine.send({ type: 'end' });
 
-	snapshot = (): CallSnapshot => ({
-		id: this.id,
-		state: this.machine.state,
-		line: this.line,
-		typed: Math.floor(this.typed),
-		left: this.machine.is('lingering') ? Math.max(0, this.hold - this.age) : undefined,
-		hold: this.hold
-	});
+    snapshot = (): CallSnapshot => ({
+        id: this.id,
+        state: this.machine.state,
+        line: this.line,
+        typed: Math.floor(this.typed),
+        left: this.machine.is('lingering') ? Math.max(0, this.hold - this.age) : undefined,
+        hold: this.hold
+    });
 
-	private finish = () => {
-		this.typed = this.line.text.length;
-		return 'lingering' as const;
-	};
+    private finish = () => {
+        this.typed = this.line.text.length;
+        return 'lingering' as const;
+    };
 
-	private blip = () => {
-		if (this.instant) return;
-		const { every } = voiceOf(this.line.who);
-		const due = Math.floor(this.typed / every);
-		if (due > this.blipped) {
-			this.blipped = due;
-			if (!/\s/.test(this.line.text[Math.floor(this.typed) - 1] ?? ' '))
-				this.onSound({ kind: 'blip', who: this.line.who });
-		}
-	};
+    private blip = () => {
+        if (this.instant) return;
+        const { every } = voiceOf(this.line.who);
+        const due = Math.floor(this.typed / every);
+        if (due > this.blipped) {
+            this.blipped = due;
+            if (!/\s/.test(this.line.text[Math.floor(this.typed) - 1] ?? ' ')) this.onSound({ kind: 'blip', who: this.line.who });
+        }
+    };
 }
 
 export type CallStackProps = {
-	onSound?: (sound: TransmissionSound) => void;
+    /** Makes the parts this builds for itself; the default calls `new`. */
+    make?: Make;
+    onSound?: (sound: TransmissionSound) => void;
 };
 
 /** The calls on show, oldest at the top and newest at the bottom. */
 export class CallStack {
-	private calls: Call[] = [];
-	private next = 0;
-	private shown = '';
-	private readonly store = writable<{ calls: readonly CallSnapshot[] }>({ calls: [] });
-	readonly subscribe = this.store.subscribe;
-	instant = false;
+    protected readonly make: Make;
+    private calls: Call[] = [];
+    private next = 0;
+    private shown = '';
+    private readonly store = writable<{ calls: readonly CallSnapshot[] }>({ calls: [] });
+    readonly subscribe = this.store.subscribe;
+    instant = false;
 
-	private readonly onSound: (sound: TransmissionSound) => void;
+    private readonly onSound: (sound: TransmissionSound) => void;
 
-	constructor(props: CallStackProps = {}) {
-		const { onSound = () => {} } = props;
-		this.onSound = onSound;
-	}
+    constructor(props: CallStackProps = {}) {
+        this.make = props.make ?? construct;
+        const { onSound = () => {} } = props;
+        this.onSound = onSound;
+    }
 
-	/** A new line comes in at the bottom of the stack. */
-	say = (line: Line) => {
-		const live = this.calls.filter((c) => c.state !== 'leaving' && c.state !== 'gone');
-		while (live.length >= MOST_SHOWN) live.shift()!.end();
-		const call = new Call({
-			id: ++this.next,
-			line,
-			onSound: (sound) => {
-				// only the newest voice is heard typing: two at once would be noise
-				if (sound.kind === 'blip' && this.calls.at(-1) !== call) return;
-				this.onSound(sound);
-			}
-		});
-		call.instant = this.instant;
-		this.calls.push(call);
-		this.publish();
-	};
+    /** A new line comes in at the bottom of the stack. */
+    say = (line: Line) => {
+        const live = this.calls.filter((c) => c.state !== 'leaving' && c.state !== 'gone');
+        while (live.length >= MOST_SHOWN) live.shift()!.end();
+        const call = this.make(Call, {
+            id: ++this.next,
+            line,
+            onSound: (sound) => {
+                // only the newest voice is heard typing: two at once would be noise
+                if (sound.kind === 'blip' && this.calls.at(-1) !== call) return;
+                this.onSound(sound);
+            }
+        });
+        call.instant = this.instant;
+        this.calls.push(call);
+        this.publish();
+    };
 
-	/** Move on `dt` seconds. Calls that have gone are taken out, and the rest close up. */
-	tick = (dt: number) => {
-		for (const call of [...this.calls]) call.tick(dt);
-		this.calls = this.calls.filter((c) => c.state !== 'gone');
-		this.publish();
-	};
+    /** Move on `dt` seconds. Calls that have gone are taken out, and the rest close up. */
+    tick = (dt: number) => {
+        for (const call of [...this.calls]) call.tick(dt);
+        this.calls = this.calls.filter((c) => c.state !== 'gone');
+        this.publish();
+    };
 
-	/** Show the rest of the newest line being typed, or send the newest held call away. */
-	skip = () => {
-		this.calls.findLast((c) => c.state !== 'leaving')?.skip();
-		this.publish();
-	};
+    /** Show the rest of the newest line being typed, or send the newest held call away. */
+    skip = () => {
+        this.calls.findLast((c) => c.state !== 'leaving')?.skip();
+        this.publish();
+    };
 
-	/** Put one call away (the visitor's dismiss). */
-	dismiss = (id: number) => {
-		this.calls.find((c) => c.id === id)?.end();
-		this.publish();
-	};
+    /** Put one call away (the visitor's dismiss). */
+    dismiss = (id: number) => {
+        this.calls.find((c) => c.id === id)?.end();
+        this.publish();
+    };
 
-	/** Send every call away. */
-	clear = () => {
-		for (const call of this.calls) call.end();
-		this.publish();
-	};
+    /** Send every call away. */
+    clear = () => {
+        for (const call of this.calls) call.end();
+        this.publish();
+    };
 
-	private publish = () => {
-		const calls = this.calls.map((c) => c.snapshot());
-		// only what a screen shows: the state, the typed letters, the whole seconds left
-		const key = calls
-			.map(
-				(c) =>
-					`${c.id}:${c.state}:${c.typed}:${c.left === undefined ? '' : Math.ceil(c.left)}`
-			)
-			.join('|');
-		if (key === this.shown) return;
-		this.shown = key;
-		this.store.set({ calls });
-	};
+    private publish = () => {
+        const calls = this.calls.map((c) => c.snapshot());
+        // only what a screen shows: the state, the typed letters, the whole seconds left
+        const key = calls.map((c) => `${c.id}:${c.state}:${c.typed}:${c.left === undefined ? '' : Math.ceil(c.left)}`).join('|');
+        if (key === this.shown) return;
+        this.shown = key;
+        this.store.set({ calls });
+    };
 }
 
 /**
  * How far down a call's words are to be scrolled, from `scrolled`, for the typing (ending
  * `typedTo` down them) to be seen in a window `view` high. Never back up.
  */
-export const following = (scrolled: number, view: number, typedTo: number) =>
-	Math.max(scrolled, typedTo - view);
+export const following = (scrolled: number, view: number, typedTo: number) => Math.max(scrolled, typedTo - view);

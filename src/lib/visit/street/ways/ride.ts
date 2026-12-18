@@ -20,9 +20,9 @@ export const RIDE_BANKS = 0.3;
  * to its far end, the tall ones climbing longest, the last done as the tunnel comes.
  */
 export const RIDE_STAGE = {
-	from: 5.2,
-	focus: [STREET_SITE.away[0], FLOOR, STREET_SITE.away[1]] as Vec3Tuple,
-	shape: { hold: 0, travel: 100, reach: 1240, rise: 36, ease: 700, scatter: 3 }
+    from: 5.2,
+    focus: [STREET_SITE.away[0], FLOOR, STREET_SITE.away[1]] as Vec3Tuple,
+    shape: { hold: 0, travel: 100, reach: 1240, rise: 36, ease: 700, scatter: 3 }
 };
 
 /**
@@ -32,19 +32,18 @@ export const RIDE_STAGE = {
 export const BRIDGE_AT = 520;
 
 /** Seconds since the train, `offset` along the line, came up on the bridge (negative: not yet). */
-export const sinceBridge = (offset: number) =>
-	(BRIDGE_AT + AHEAD.lead - (CARRIAGE[0] + offset - STOP)) / RIDE.pace;
+export const sinceBridge = (offset: number) => (BRIDGE_AT + AHEAD.lead - (CARRIAGE[0] + offset - STOP)) / RIDE.pace;
 
 /** How the city is built as seen from the train `clock` seconds into the ride. */
 export const rideStaging = (clock: number) => ({
-	focus: RIDE_STAGE.focus,
-	shape: RIDE_STAGE.shape,
-	elapsed: Math.max(0, clock - RIDE_STAGE.from),
-	beside: sinceBridge(rideAt(clock))
+    focus: RIDE_STAGE.focus,
+    shape: RIDE_STAGE.shape,
+    elapsed: Math.max(0, clock - RIDE_STAGE.from),
+    beside: sinceBridge(rideAt(clock))
 });
 
 /** How thick the air is riding in the open: thick again once in the tunnel, where the change cannot be seen. */
 export const rideAir = (run: string | undefined, offset: number | undefined) => {
-	if (run !== 'riding' || offset === undefined) return undefined;
-	return CARRIAGE[0] + offset - STOP > LINE.tunnel ? RIDE_AIR : undefined;
+    if (run !== 'riding' || offset === undefined) return undefined;
+    return CARRIAGE[0] + offset - STOP > LINE.tunnel ? RIDE_AIR : undefined;
 };

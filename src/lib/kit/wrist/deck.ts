@@ -13,13 +13,13 @@ type Input = { type: 'look'; page: WristPage } | { type: 'away' };
 
 /** A line said over the channel, by whom, in their colour. */
 export type WristLine = {
-	/** Which message of the channel it is, so one is kept once. */
-	serial: number;
-	who: string;
-	name: string;
-	text: string;
-	/** The speaker's colour (a CSS colour). */
-	tone: string;
+    /** Which message of the channel it is, so one is kept once. */
+    serial: number;
+    who: string;
+    name: string;
+    text: string;
+    /** The speaker's colour (a CSS colour). */
+    tone: string;
 };
 
 /** What the terminal printed: the line typed, an answer, or an error. */
@@ -34,60 +34,58 @@ export type WristSnapshot = { state: WristState; feed: readonly FeedEntry[] };
 export const KEPT = 40;
 
 export class WristDeck {
-	readonly machine: StateMachine<WristState, Input>;
-	private feed: FeedEntry[] = [];
-	private readonly store = writable<WristSnapshot>({ state: 'lowered', feed: [] });
-	readonly subscribe = this.store.subscribe;
+    readonly machine: StateMachine<WristState, Input>;
+    private feed: FeedEntry[] = [];
+    private readonly store = writable<WristSnapshot>({ state: 'lowered', feed: [] });
+    readonly subscribe = this.store.subscribe;
 
-	constructor() {
-		const look = ({ page }: { page: WristPage }) => page;
-		this.machine = new StateMachine<WristState, Input>({
-			id: 'wrist',
-			initial: 'lowered',
-			states: {
-				lowered: { to: ['talk', 'menu'], on: { look } },
-				talk: { to: ['menu', 'lowered'], on: { look, away: () => 'lowered' } },
-				menu: { to: ['talk', 'lowered'], on: { look, away: () => 'lowered' } }
-			}
-		});
-		this.machine.start();
-		this.machine.onChange(() => this.publish());
-	}
+    constructor() {
+        const look = ({ page }: { page: WristPage }) => page;
+        this.machine = new StateMachine<WristState, Input>({
+            id: 'wrist',
+            initial: 'lowered',
+            states: {
+                lowered: { to: ['talk', 'menu'], on: { look } },
+                talk: { to: ['menu', 'lowered'], on: { look, away: () => 'lowered' } },
+                menu: { to: ['talk', 'lowered'], on: { look, away: () => 'lowered' } }
+            }
+        });
+        this.machine.start();
+        this.machine.onChange(() => this.publish());
+    }
 
-	get state() {
-		return this.machine.state;
-	}
+    get state() {
+        return this.machine.state;
+    }
 
-	get raised() {
-		return !this.machine.is('lowered');
-	}
+    get raised() {
+        return !this.machine.is('lowered');
+    }
 
-	look = (page: WristPage = 'talk') => void this.machine.send({ type: 'look', page });
+    look = (page: WristPage = 'talk') => void this.machine.send({ type: 'look', page });
 
-	away = () => void this.machine.send({ type: 'away' });
+    away = () => void this.machine.send({ type: 'away' });
 
-	/** A line said over the channel: kept once, however often it is told. */
-	hear = (line: WristLine) => {
-		const heard = this.feed.some(
-			(e) => e.kind === 'chat' && e.serial === line.serial && e.text === line.text
-		);
-		if (!heard) this.add({ kind: 'chat', ...line });
-	};
+    /** A line said over the channel: kept once, however often it is told. */
+    hear = (line: WristLine) => {
+        const heard = this.feed.some((e) => e.kind === 'chat' && e.serial === line.serial && e.text === line.text);
+        if (!heard) this.add({ kind: 'chat', ...line });
+    };
 
-	/** A line the terminal printed. */
-	echo = (kind: Printed, text: string) => this.add({ kind, text });
+    /** A line the terminal printed. */
+    echo = (kind: Printed, text: string) => this.add({ kind, text });
 
-	/** A new visit: down, and nothing in the feed. */
-	reset = () => {
-		this.away();
-		this.feed = [];
-		this.publish();
-	};
+    /** A new visit: down, and nothing in the feed. */
+    reset = () => {
+        this.away();
+        this.feed = [];
+        this.publish();
+    };
 
-	private add = (entry: FeedEntry) => {
-		this.feed = [...this.feed, entry].slice(-KEPT);
-		this.publish();
-	};
+    private add = (entry: FeedEntry) => {
+        this.feed = [...this.feed, entry].slice(-KEPT);
+        this.publish();
+    };
 
-	private publish = () => this.store.set({ state: this.machine.state, feed: this.feed });
+    private publish = () => this.store.set({ state: this.machine.state, feed: this.feed });
 }

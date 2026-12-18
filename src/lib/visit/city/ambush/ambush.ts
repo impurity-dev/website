@@ -10,6 +10,7 @@
  *
  * Nothing here moves or draws anyone: it is told where the visitor is, and asks its host.
  */
+import { construct, type Make } from '#lib/core/make';
 import { StateMachine } from '#lib/core/state-machine';
 import { exposure } from '#lib/visit/city/metropolis/index';
 import { Sweep, SWEEP, type Sight, type Timing } from '#lib/kit/stealth';
@@ -37,363 +38,338 @@ export const WALK_SWEEP: Timing = { ...SWEEP, clear: 3 };
 export const WINDOW = 2 / 3;
 
 /** Whether the stretch after `since` unwatched ones is watched; undefined is the first of its hunter. */
-export const watched = (since: number | undefined, random: () => number) =>
-	since === undefined || since >= GUARANTEE_EVERY - 1 || random() < CHANCE;
+export const watched = (since: number | undefined, random: () => number) => since === undefined || since >= GUARANTEE_EVERY - 1 || random() < CHANCE;
 
 /** Seconds of reeling after a drone has had you. */
 export const STUMBLE = 1.6;
 /** Seconds without moving before you count as standing still. */
 const SETTLED = 0.25;
 
-export const DRONE_PHRASES: readonly string[] = [
-	'jam sensor',
-	'cut feed',
-	'blind iris',
-	'drop packets',
-	'null route'
-];
-const EYE_PHRASES: readonly string[] = [
-	'go dark',
-	'mask --signature',
-	'spoof --mac',
-	'scrub logs',
-	'sever uplink',
-	'hide pid',
-	'salt hash'
-];
+export const DRONE_PHRASES: readonly string[] = ['jam sensor', 'cut feed', 'blind iris', 'drop packets', 'null route'];
+const EYE_PHRASES: readonly string[] = ['go dark', 'mask --signature', 'spoof --mac', 'scrub logs', 'sever uplink', 'hide pid', 'salt hash'];
 
 export const LINES = {
-	eyeFirst: [
-		"[VESPER] Hold up. The eye is working that open stretch ahead. 'stop' short of it, and go when it looks away.",
-		"[VESPER] If it catches you moving, type exactly what it throws at you. 'ghost' if you'd rather not be hunted."
-	],
-	eye: ['[VESPER] Open stretch ahead, and it is watching.'],
-	droneFirst: [
-		'[ORIN] Something circling ahead. When it dives, type what it shows you, before it hits.',
-		"[ORIN] Where there's something to get behind, 'hide' does it too."
-	],
-	drone: ['[ORIN] Drone ahead.'],
-	away: ['[VESPER] It has looked away. Go.'],
-	thrown: (to: string) => `it throws you back to ${to}.`,
-	reeling: 'the drone clips you. you reel.'
+    eyeFirst: [
+        "[VESPER] Hold up. The eye is working that open stretch ahead. 'stop' short of it, and go when it looks away.",
+        "[VESPER] If it catches you moving, type exactly what it throws at you. 'ghost' if you'd rather not be hunted."
+    ],
+    eye: ['[VESPER] Open stretch ahead, and it is watching.'],
+    droneFirst: ['[ORIN] Something circling ahead. When it dives, type what it shows you, before it hits.', "[ORIN] Where there's something to get behind, 'hide' does it too."],
+    drone: ['[ORIN] Drone ahead.'],
+    away: ['[VESPER] It has looked away. Go.'],
+    thrown: (to: string) => `it throws you back to ${to}.`,
+    reeling: 'the drone clips you. you reel.'
 } as const;
 
 /** Where the visitor is, this tick. */
 export type Walker = {
-	at: Vec3Tuple;
-	/** Going somewhere (a stopped or standing visitor is not). */
-	going: boolean;
-	/** Up on a tendril: a ride cannot be stopped, so nothing is noticed from one. */
-	riding?: boolean;
+    at: Vec3Tuple;
+    /** Going somewhere (a stopped or standing visitor is not). */
+    going: boolean;
+    /** Up on a tendril: a ride cannot be stopped, so nothing is noticed from one. */
+    riding?: boolean;
 };
 
 export type Outcome = 'evaded' | 'escaped' | 'seen' | 'dropped';
 
 export type Host = {
-	/** Ask the Watcher to challenge. False if it may not just now. */
-	raise: (challenge: Challenge) => boolean;
-	hold: (on: boolean) => void;
-	/** Back to the last landmark; answers with its name. */
-	knockBack: () => string | undefined;
-	say: (lines: readonly string[]) => void;
+    /** Ask the Watcher to challenge. False if it may not just now. */
+    raise: (challenge: Challenge) => boolean;
+    hold: (on: boolean) => void;
+    /** Back to the last landmark; answers with its name. */
+    knockBack: () => string | undefined;
+    say: (lines: readonly string[]) => void;
 };
 
 export type Snapshot = {
-	/** The hunter of the stretch being come to, if any. */
-	hunter: Hunter | undefined;
-	sight: Sight;
-	/** Whether the visitor is inside the stretch. */
-	inside: boolean;
-	/** Whether they are moving. */
-	going: boolean;
-	challenged: boolean;
+    /** The hunter of the stretch being come to, if any. */
+    hunter: Hunter | undefined;
+    sight: Sight;
+    /** Whether the visitor is inside the stretch. */
+    inside: boolean;
+    /** Whether they are moving. */
+    going: boolean;
+    challenged: boolean;
 };
 
 type State = 'quiet' | 'near' | 'challenged' | 'stumbling' | 'passing';
-type Input =
-	{ type: 'tick'; dt: number } | { type: 'outcome'; what: Outcome } | { type: 'call-off' };
+type Input = { type: 'tick'; dt: number } | { type: 'outcome'; what: Outcome } | { type: 'call-off' };
 
 const IDLE: Snapshot = {
-	hunter: undefined,
-	sight: 'clear',
-	inside: false,
-	going: false,
-	challenged: false
+    hunter: undefined,
+    sight: 'clear',
+    inside: false,
+    going: false,
+    challenged: false
 };
 
 const distance = (a: Vec3Tuple, b: Vec3Tuple) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 /** What the ambushes ask of the Watcher, read live. */
 export type Wardens = {
-	/** The visitor went ghost: not hunted. */
-	readonly ghost: boolean;
-	/** The Watcher is leaving the visitor be: no stretch is worth warning of. */
-	readonly sheltered: boolean;
+    /** The visitor went ghost: not hunted. */
+    readonly ghost: boolean;
+    /** The Watcher is leaving the visitor be: no stretch is worth warning of. */
+    readonly sheltered: boolean;
 };
 
 /** What an ambush may be told of the world beyond its host. */
 export type AmbushesProps = {
-	host: Host;
-	/** The Watcher, as far as the ambushes ask of it (read live): none watches no one. */
-	watcher?: Wardens;
-	/** What the visitor asked of the page: less motion means no clock. */
-	settings?: Settings;
-	random?: () => number;
-	zones?: () => readonly Zone[];
+    /** Makes the parts this builds for itself; the default calls `new`. */
+    make?: Make;
+    host: Host;
+    /** The Watcher, as far as the ambushes ask of it (read live): none watches no one. */
+    watcher?: Wardens;
+    /** What the visitor asked of the page: less motion means no clock. */
+    settings: Settings;
+    random?: () => number;
+    zones?: () => readonly Zone[];
 };
 
 const DEFAULTS = {
-	watcher: { ghost: false, sheltered: false } as Wardens,
-	settings: new Settings({ matches: () => false }),
-	random: Math.random,
-	zones: theZones
+    watcher: { ghost: false, sheltered: false } as Wardens,
+    random: Math.random,
+    zones: theZones
 } satisfies Partial<AmbushesProps>;
 
 /** The watched stretches of the city, as the visitor walks into them: a machine, and what it shows. */
 export class Ambushes {
-	readonly machine: StateMachine<State, Input>;
-	private readonly sweep = new Sweep({ timing: WALK_SWEEP });
-	/** The stretch in hand. */
-	private current: Zone | undefined;
-	/** Stretches looked over and found quiet, or already dealt with, until you are well away. */
-	private readonly spent = new Set<string>();
-	/** The first of each hunter is always met, and taught; then by the Watcher's own odds. */
-	private readonly met = new Map<Hunter, number>();
-	private walker: Walker = { at: [0, 0, 0], going: false };
-	private still = SETTLED;
-	private wasInside = false;
-	private toldAway = false;
-	private reeling = 0;
-	private shown = IDLE;
-	private readonly subscribers = new Set<(s: Snapshot) => void>();
-	private readonly props: Resolved<AmbushesProps, typeof DEFAULTS>;
+    protected readonly make: Make;
+    readonly machine: StateMachine<State, Input>;
+    private readonly sweep: InstanceType<typeof Sweep>;
+    /** The stretch in hand. */
+    private current: Zone | undefined;
+    /** Stretches looked over and found quiet, or already dealt with, until you are well away. */
+    private readonly spent = new Set<string>();
+    /** The first of each hunter is always met, and taught; then by the Watcher's own odds. */
+    private readonly met = new Map<Hunter, number>();
+    private walker: Walker = { at: [0, 0, 0], going: false };
+    private still = SETTLED;
+    private wasInside = false;
+    private toldAway = false;
+    private reeling = 0;
+    private shown = IDLE;
+    private readonly subscribers = new Set<(s: Snapshot) => void>();
+    private readonly props: Resolved<AmbushesProps, typeof DEFAULTS>;
 
-	private readonly host: Host;
+    private readonly host: Host;
 
-	constructor(props: AmbushesProps) {
-		this.host = props.host;
-		this.props = withDefaults(props, DEFAULTS);
-		this.machine = new StateMachine<State, Input>({
-			id: 'ambush',
-			initial: 'quiet',
-			states: {
-				quiet: { to: ['near'], on: { tick: () => this.notice() } },
-				near: {
-					to: ['quiet', 'challenged', 'passing'],
-					on: {
-						tick: ({ dt }) => {
-							const zone = this.current!;
-							if (distance(this.walker.at, zone.at) - zone.radius > APPROACH + AWAY) {
-								this.leave();
-								return 'quiet';
-							}
-							const here = this.inside();
-							// through it and out the other side
-							if (this.wasInside && !here) return this.done();
-							this.wasInside = here;
-							if (zone.hunter === 'drone')
-								return here && this.moving() ? this.challenge() : undefined;
-							this.sweep.sights.send({ type: 'tick', dt });
-							if (
-								this.sweep.sight === 'clear' &&
-								!this.walker.going &&
-								!this.toldAway
-							) {
-								this.toldAway = true;
-								this.host.say(LINES.away);
-							}
-							if (this.sweep.sight !== 'clear') this.toldAway = false;
-							return here && this.moving() && this.sweep.seen
-								? this.challenge()
-								: undefined;
-						},
-						'call-off': () => {
-							this.leave();
-							return 'quiet';
-						}
-					}
-				},
-				challenged: {
-					to: ['quiet', 'stumbling', 'passing'],
-					on: {
-						outcome: ({ what }) => {
-							if (what !== 'seen') {
-								this.host.hold(false);
-								return this.done();
-							}
-							if (this.current!.hunter === 'drone') {
-								this.host.say([LINES.reeling]);
-								this.reeling = STUMBLE;
-								return 'stumbling';
-							}
-							const to = this.host.knockBack();
-							this.host.hold(false);
-							if (to) this.host.say([LINES.thrown(to)]);
-							return this.done();
-						},
-						tick: () => {},
-						'call-off': () => {
-							this.host.hold(false);
-							this.leave();
-							return 'quiet';
-						}
-					}
-				},
-				stumbling: {
-					to: ['quiet', 'passing'],
-					on: {
-						tick: ({ dt }) => {
-							this.reeling -= dt;
-							if (this.reeling > 0) return;
-							this.host.hold(false);
-							return this.done();
-						},
-						'call-off': () => {
-							this.host.hold(false);
-							this.leave();
-							return 'quiet';
-						}
-					}
-				},
-				// the stretch is dealt with: on with the walk, and the next one may be noticed
-				passing: { to: ['quiet'], on: { tick: () => 'quiet' } }
-			}
-		});
-		this.machine.start();
-	}
+    constructor(props: AmbushesProps) {
+        this.make = props.make ?? construct;
+        this.sweep = this.make(Sweep, { timing: WALK_SWEEP });
+        this.host = props.host;
+        this.props = withDefaults(props, DEFAULTS);
+        this.machine = new StateMachine<State, Input>({
+            id: 'ambush',
+            initial: 'quiet',
+            states: {
+                quiet: { to: ['near'], on: { tick: () => this.notice() } },
+                near: {
+                    to: ['quiet', 'challenged', 'passing'],
+                    on: {
+                        tick: ({ dt }) => {
+                            const zone = this.current!;
+                            if (distance(this.walker.at, zone.at) - zone.radius > APPROACH + AWAY) {
+                                this.leave();
+                                return 'quiet';
+                            }
+                            const here = this.inside();
+                            // through it and out the other side
+                            if (this.wasInside && !here) return this.done();
+                            this.wasInside = here;
+                            if (zone.hunter === 'drone') return here && this.moving() ? this.challenge() : undefined;
+                            this.sweep.sights.send({ type: 'tick', dt });
+                            if (this.sweep.sight === 'clear' && !this.walker.going && !this.toldAway) {
+                                this.toldAway = true;
+                                this.host.say(LINES.away);
+                            }
+                            if (this.sweep.sight !== 'clear') this.toldAway = false;
+                            return here && this.moving() && this.sweep.seen ? this.challenge() : undefined;
+                        },
+                        'call-off': () => {
+                            this.leave();
+                            return 'quiet';
+                        }
+                    }
+                },
+                challenged: {
+                    to: ['quiet', 'stumbling', 'passing'],
+                    on: {
+                        outcome: ({ what }) => {
+                            if (what !== 'seen') {
+                                this.host.hold(false);
+                                return this.done();
+                            }
+                            if (this.current!.hunter === 'drone') {
+                                this.host.say([LINES.reeling]);
+                                this.reeling = STUMBLE;
+                                return 'stumbling';
+                            }
+                            const to = this.host.knockBack();
+                            this.host.hold(false);
+                            if (to) this.host.say([LINES.thrown(to)]);
+                            return this.done();
+                        },
+                        tick: () => {},
+                        'call-off': () => {
+                            this.host.hold(false);
+                            this.leave();
+                            return 'quiet';
+                        }
+                    }
+                },
+                stumbling: {
+                    to: ['quiet', 'passing'],
+                    on: {
+                        tick: ({ dt }) => {
+                            this.reeling -= dt;
+                            if (this.reeling > 0) return;
+                            this.host.hold(false);
+                            return this.done();
+                        },
+                        'call-off': () => {
+                            this.host.hold(false);
+                            this.leave();
+                            return 'quiet';
+                        }
+                    }
+                },
+                // the stretch is dealt with: on with the walk, and the next one may be noticed
+                passing: { to: ['quiet'], on: { tick: () => 'quiet' } }
+            }
+        });
+        this.machine.start();
+    }
 
-	get zone() {
-		return this.current;
-	}
+    get zone() {
+        return this.current;
+    }
 
-	snapshot = () => this.shown;
+    snapshot = () => this.shown;
 
-	subscribe = (run: (s: Snapshot) => void) => {
-		this.subscribers.add(run);
-		run(this.shown);
-		return () => void this.subscribers.delete(run);
-	};
+    subscribe = (run: (s: Snapshot) => void) => {
+        this.subscribers.add(run);
+        run(this.shown);
+        return () => void this.subscribers.delete(run);
+    };
 
-	tick = (dt: number, next: Walker) => {
-		this.still = distance(next.at, this.walker.at) > 0.05 ? 0 : this.still + dt;
-		this.walker = { ...next, at: [...next.at] };
-		// a ghost is not hunted: whatever was in hand is dropped
-		if (this.props.watcher.ghost) this.machine.send({ type: 'call-off' });
-		else this.machine.send({ type: 'tick', dt });
-		this.show(this.machine.state);
-	};
+    tick = (dt: number, next: Walker) => {
+        this.still = distance(next.at, this.walker.at) > 0.05 ? 0 : this.still + dt;
+        this.walker = { ...next, at: [...next.at] };
+        // a ghost is not hunted: whatever was in hand is dropped
+        if (this.props.watcher.ghost) this.machine.send({ type: 'call-off' });
+        else this.machine.send({ type: 'tick', dt });
+        this.show(this.machine.state);
+    };
 
-	/** How the challenge came out. */
-	outcome = (what: Outcome) => {
-		this.machine.send({ type: 'outcome', what });
-		this.show(this.machine.state);
-	};
+    /** How the challenge came out. */
+    outcome = (what: Outcome) => {
+        this.machine.send({ type: 'outcome', what });
+        this.show(this.machine.state);
+    };
 
-	/** A new visit: nothing has been met. */
-	reset = () => {
-		this.machine.send({ type: 'call-off' });
-		this.leave();
-		this.spent.clear();
-		this.met.clear();
-		this.still = SETTLED;
-		this.show(this.machine.state);
-	};
+    /** A new visit: nothing has been met. */
+    reset = () => {
+        this.machine.send({ type: 'call-off' });
+        this.leave();
+        this.spent.clear();
+        this.met.clear();
+        this.still = SETTLED;
+        this.show(this.machine.state);
+    };
 
-	private publish = (next: Snapshot) => {
-		const before = this.shown;
-		if ((Object.keys(next) as (keyof Snapshot)[]).every((key) => next[key] === before[key]))
-			return;
-		this.shown = next;
-		this.subscribers.forEach((run) => run(next));
-	};
+    private publish = (next: Snapshot) => {
+        const before = this.shown;
+        if ((Object.keys(next) as (keyof Snapshot)[]).every((key) => next[key] === before[key])) return;
+        this.shown = next;
+        this.subscribers.forEach((run) => run(next));
+    };
 
-	private moving = () => this.walker.going && this.still < SETTLED;
+    private moving = () => this.walker.going && this.still < SETTLED;
 
-	private inside = () =>
-		!!this.current && distance(this.walker.at, this.current.at) < this.current.radius;
+    private inside = () => !!this.current && distance(this.walker.at, this.current.at) < this.current.radius;
 
-	private show = (state: State) => {
-		const zone = this.current;
-		const eye = zone?.hunter === 'eye';
-		exposure.at = eye ? zone!.at : undefined;
-		exposure.radius = eye ? zone!.radius : 0;
-		exposure.line = eye ? zone!.line : [];
-		exposure.sight = eye ? this.sweep.sight : 'clear';
-		exposure.since = eye ? this.sweep.since : 0;
-		this.publish(
-			zone
-				? {
-						hunter: zone.hunter,
-						sight: exposure.sight,
-						inside: this.inside(),
-						going: this.walker.going,
-						challenged: state === 'challenged'
-					}
-				: IDLE
-		);
-	};
+    private show = (state: State) => {
+        const zone = this.current;
+        const eye = zone?.hunter === 'eye';
+        exposure.at = eye ? zone!.at : undefined;
+        exposure.radius = eye ? zone!.radius : 0;
+        exposure.line = eye ? zone!.line : [];
+        exposure.sight = eye ? this.sweep.sight : 'clear';
+        exposure.since = eye ? this.sweep.since : 0;
+        this.publish(
+            zone
+                ? {
+                      hunter: zone.hunter,
+                      sight: exposure.sight,
+                      inside: this.inside(),
+                      going: this.walker.going,
+                      challenged: state === 'challenged'
+                  }
+                : IDLE
+        );
+    };
 
-	private leave = () => {
-		this.current = undefined;
-		this.sweep.stop();
-	};
+    private leave = () => {
+        this.current = undefined;
+        this.sweep.stop();
+    };
 
-	/** Is there a stretch just ahead that is to be watched this time? */
-	private notice = (): State | void => {
-		if (this.props.watcher.sheltered) return;
-		for (const candidate of this.props.zones()) {
-			const away = distance(this.walker.at, candidate.at) - candidate.radius;
-			if (away > APPROACH + AWAY) this.spent.delete(candidate.id);
-			if (
-				this.current ||
-				away > APPROACH ||
-				this.spent.has(candidate.id) ||
-				!this.moving() ||
-				this.walker.riding ||
-				// the first crossing is clear: a held-back stretch waits until another has been met
-				(candidate.later && this.met.size === 0)
-			)
-				continue;
-			const since = this.met.get(candidate.hunter);
-			const isWatched = watched(since, this.props.random);
-			this.met.set(candidate.hunter, isWatched ? 0 : since! + 1);
-			if (!isWatched) {
-				this.spent.add(candidate.id);
-				continue;
-			}
-			this.current = candidate;
-			const first = since === undefined;
-			if (candidate.hunter === 'eye') {
-				// it is just turning your way as you come up: walking straight in will not do
-				this.sweep.start();
-				while (this.sweep.sight === 'clear')
-					this.sweep.sights.send({ type: 'tick', dt: 0.1 });
-				this.toldAway = false;
-				this.host.say(first ? LINES.eyeFirst : LINES.eye);
-			} else this.host.say(first ? LINES.droneFirst : LINES.drone);
-			this.wasInside = false;
-		}
-		return this.current ? 'near' : undefined;
-	};
+    /** Is there a stretch just ahead that is to be watched this time? */
+    private notice = (): State | void => {
+        if (this.props.watcher.sheltered) return;
+        for (const candidate of this.props.zones()) {
+            const away = distance(this.walker.at, candidate.at) - candidate.radius;
+            if (away > APPROACH + AWAY) this.spent.delete(candidate.id);
+            if (
+                this.current ||
+                away > APPROACH ||
+                this.spent.has(candidate.id) ||
+                !this.moving() ||
+                this.walker.riding ||
+                // the first crossing is clear: a held-back stretch waits until another has been met
+                (candidate.later && this.met.size === 0)
+            )
+                continue;
+            const since = this.met.get(candidate.hunter);
+            const isWatched = watched(since, this.props.random);
+            this.met.set(candidate.hunter, isWatched ? 0 : since! + 1);
+            if (!isWatched) {
+                this.spent.add(candidate.id);
+                continue;
+            }
+            this.current = candidate;
+            const first = since === undefined;
+            if (candidate.hunter === 'eye') {
+                // it is just turning your way as you come up: walking straight in will not do
+                this.sweep.start();
+                while (this.sweep.sight === 'clear') this.sweep.sights.send({ type: 'tick', dt: 0.1 });
+                this.toldAway = false;
+                this.host.say(first ? LINES.eyeFirst : LINES.eye);
+            } else this.host.say(first ? LINES.droneFirst : LINES.drone);
+            this.wasInside = false;
+        }
+        return this.current ? 'near' : undefined;
+    };
 
-	private challenge = (): State | void => {
-		const zone = this.current!;
-		const eye = zone.hunter === 'eye';
-		const raised = this.host.raise({
-			source: zone.hunter,
-			phrases: eye ? EYE_PHRASES : DRONE_PHRASES,
-			also: !eye && zone.cover ? ['hide', 'skip'] : ['skip'],
-			timed: !this.props.settings.reducedMotion,
-			window: WINDOW
-		});
-		if (!raised) return;
-		this.host.hold(true);
-		return 'challenged';
-	};
+    private challenge = (): State | void => {
+        const zone = this.current!;
+        const eye = zone.hunter === 'eye';
+        const raised = this.host.raise({
+            source: zone.hunter,
+            phrases: eye ? EYE_PHRASES : DRONE_PHRASES,
+            also: !eye && zone.cover ? ['hide', 'skip'] : ['skip'],
+            timed: !this.props.settings.reducedMotion,
+            window: WINDOW
+        });
+        if (!raised) return;
+        this.host.hold(true);
+        return 'challenged';
+    };
 
-	private done = (): State => {
-		this.spent.add(this.current!.id);
-		this.leave();
-		return 'passing';
-	};
+    private done = (): State => {
+        this.spent.add(this.current!.id);
+        this.leave();
+        return 'passing';
+    };
 }

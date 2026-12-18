@@ -1,27 +1,27 @@
 {
-	"extends": "$app/tsconfig",
-	"include": ["src", "e2e", "vite.config.ts", "playwright.config.ts"],
-	"exclude": ["build", ".storybook"],
-	"contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
-	"compilerOptions": {
-		"rewriteRelativeImportExtensions": true,
-		"allowJs": true,
-		"checkJs": true,
-		"esModuleInterop": true,
-		"forceConsistentCasingInFileNames": true,
-		"resolveJsonModule": true,
-		"skipLibCheck": true,
-		"sourceMap": true,
-		"strict": true,
-		"moduleResolution": "bundler",
-		"paths": {
-			"#lib/*": ["./src/lib/*"],
-			"$app/types": ["./.svelte-kit/types/index.d.ts"]
-		}
-	}
-	// `#lib/*` is a package.json subpath import (src/lib); `paths` lets TypeScript resolve it without
-	// file extensions. `paths` replaces the generated ones, so `$app/types` is repeated here.
-	//
-	// To make changes to top-level options such as include and exclude, we recommend extending
-	// the generated config; see https://svelte.dev/docs/kit/configuration#typescript
+    "extends": "$app/tsconfig",
+    "include": ["src", "e2e", "vite.config.ts", "playwright.config.ts"],
+    "exclude": ["build", ".storybook"],
+    "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
+    "compilerOptions": {
+        "rewriteRelativeImportExtensions": true,
+        "allowJs": true,
+        "checkJs": true,
+        "esModuleInterop": true,
+        "forceConsistentCasingInFileNames": true,
+        "resolveJsonModule": true,
+        "skipLibCheck": true,
+        "sourceMap": true,
+        "strict": true,
+        "moduleResolution": "bundler",
+        "paths": {
+            "#lib/*": ["./src/lib/*"],
+            "$app/types": ["./.svelte-kit/types/index.d.ts"]
+        }
+    }
+    // `#lib/*` is a package.json subpath import (src/lib); `paths` lets TypeScript resolve it without
+    // file extensions. `paths` replaces the generated ones, so `$app/types` is repeated here.
+    //
+    // To make changes to top-level options such as include and exclude, we recommend extending
+    // the generated config; see https://svelte.dev/docs/kit/configuration#typescript
 }

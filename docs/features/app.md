@@ -59,9 +59,35 @@ flowchart LR
   `loop.timeWith`, and the city's own list too), and a lone `Stage` preview (its host,
   `StageCanvas`, makes one).
 - **Scopes** (`core/scope.ts`, built in `app/services.ts`): app (settings, sound) → visit (story,
-  watcher, avatar, live, …) → world (render loop). `get` is lazy, one instance per scope; `dispose`
-  goes children first, newest first. Screens read the visit scope with `getScope()`
-  (`core/scope-context.ts`); stories call `provideStoryScope()` (`lib/test/story-scope.ts`).
+  watcher, avatar, live, buses, hub, ambushes, …) → world (render loop, `WorldParts`) → scene (one
+  per engine: `SHADER_LIBRARY`, `VOXELS`, `createSceneScope`). `get` is lazy, one instance per
+  scope; `dispose` goes children first, newest first. Screens read the visit scope with
+  `getScope()` (`core/scope-context.ts`); stories call `provideStoryScope()`
+  (`lib/test/story-scope.ts`); a test builds its parts with `gameParts()` / `testVisitScope()`
+  (`lib/test/game-parts.ts`), which `override` tokens.
+- **Injection** (plan 12, owner 2026-12-18): what is shared, could be shared or needs a mock in a
+  test is **injected** (a token in a scope, or a prop), never `new`-ed inside a class. Lifetimes:
+  `singleton` (default, kept and disposed by its scope) and `transient` (new each `get`, the caller
+  owns it). `override(token, factory)` is for tests and refuses after the first `get`; a cycle
+  throws `cycle: a -> b -> a`; `validate(tokens)` builds them now. Factories are tokens too
+  (`EXPLORERS`, `CITIES`, `WORLD_PARTS`). Classes never see `Scope`; only `app/`, `core/` and
+  `lib/test` do (ESLint: no `new` of a part outside a root or factory file, no `Scope` import elsewhere;
+  `app/services.test.ts`: every token is provided).
+    - **Roots that may `new`**: `app/services.ts`, `app/index.ts`, routes, `.svelte` components,
+      `engine/stage/stage.ts` (its default `GpuFactory`).
+    - **Props with a default** (a test may hand in its own): `Story.explorers`, `City.env/telemetry`,
+      `Env` records, `Live.cities`, `LabSession.cities`, `ViewModel.presence/actor/legActor`.
+    - **Parts go through `make`** (`core/make.ts`: `make(Beam, { scene })`; token `MAKE` in the scene
+      scope, default `construct`): every class that builds a part holds a `make` prop (default
+      `construct`) and passes it to the parts that build parts (`ViewModel` → `Arm` → `Part`, `City`
+      → its services). `new` stays for built-ins and values (`Set`, `Float32Array`, `Tally`, `Spring`,
+      `Registry`, `Calls`, `PixelGrid`, …), a class of the same file (`create*`, `serve*`, a static
+      `create`), the roots, and the factory files `eslint.config.js` lists (`FACTORIES`). A test hands in a
+      maker that records or fakes. Svelte components are roots: their `TerminalSession` is theirs.
+    - **Settings** is made once by `routes/+layout.svelte` (`core/settings-context.ts`) and read by
+      `/resume` and the game page, which gets its visit from `visitOf(window, settings)`
+      (`app/index.ts`); `enterTerminal` hands the résumé page's copies to the same visit.
+
 - **The simulations are fixed-step**: the whole stage machine gets its `tick` event at 1/60 s, so
   story, Watcher and ambushes do not depend on the frame rate. Draw-side easing stays on the
   frame's step. A stall costs at most `MAX_STEP`: the rest is lost, as before.

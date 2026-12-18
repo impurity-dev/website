@@ -10,19 +10,18 @@ import { COARSE, FLOOR, HALF } from '#lib/visit/street/layout';
 
 /** Where it comes from and lashes to, ahead of you (toward the shut end, lower `s`), and how long it takes. */
 export const LASH = {
-	from: [HALF - 0.5, FLOOR + 1, -18],
-	to: [-3, FLOOR + 6.5, -8],
-	seconds: 1.9
+    from: [HALF - 0.5, FLOOR + 1, -18],
+    to: [-3, FLOOR + 6.5, -8],
+    seconds: 1.9
 } as const;
 
 export const lash = (blocks: Blocks) => {
-	const cells = tendril({
-		from: [...LASH.from],
-		to: [...LASH.to],
-		sag: -5,
-		thickness: 1,
-		seed: 0.77
-	});
-	for (const c of cells)
-		blocks.add(c.at[0], c.at[1], c.at[2], COARSE, Material.Lash, 0.77, c.along);
+    const cells = tendril({
+        from: [...LASH.from],
+        to: [...LASH.to],
+        sag: -5,
+        thickness: 1,
+        seed: 0.77
+    });
+    for (const c of cells) blocks.add(c.at[0], c.at[1], c.at[2], COARSE, Material.Lash, 0.77, c.along);
 };

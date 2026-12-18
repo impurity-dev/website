@@ -5,15 +5,15 @@ import '../src/routes/layout.css';
 import WindowDecorator from './WindowDecorator.svelte';
 
 const preview: Preview = {
-	decorators: [() => ({ Component: WindowDecorator })],
-	parameters: {
-		layout: 'fullscreen',
-		backgrounds: {
-			options: { game: { name: 'game', value: '#05070a' } }
-		},
-		controls: { expanded: true }
-	},
-	initialGlobals: { backgrounds: { value: 'game' } }
+    decorators: [() => ({ Component: WindowDecorator })],
+    parameters: {
+        layout: 'fullscreen',
+        backgrounds: {
+            options: { game: { name: 'game', value: '#05070a' } }
+        },
+        controls: { expanded: true }
+    },
+    initialGlobals: { backgrounds: { value: 'game' } }
 };
 
 export default preview;

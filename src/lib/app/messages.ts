@@ -7,6 +7,7 @@
  * An **event** is a fact about what has happened or is happening. Any number may listen,
  * and none can refuse. Named for what happened: `area.happened`.
  */
+import { token } from '#lib/core/scope';
 import type { Atmosphere, Where } from './atmosphere';
 import type { Target } from './jump';
 import type { EventBus } from '#lib/core/messaging/bus';
@@ -18,16 +19,7 @@ import type { ShellCommands, ShellEvents } from '#lib/kit/shell';
 import type { WatcherCommands, WatcherEvents, WatcherReplies } from '#lib/kit/watcher';
 import type { FightCommands, FightReplies } from '#lib/visit/blackout';
 import type { MapCommands } from '#lib/sims/topology';
-import type {
-	AmbushEvents,
-	CityCommands,
-	CityEvents,
-	CityReplies,
-	HubCommands,
-	HubEvents,
-	HubReplies,
-	PlaceEvents
-} from '#lib/visit/city';
+import type { AmbushEvents, CityCommands, CityEvents, CityReplies, HubCommands, HubEvents, HubReplies, PlaceEvents } from '#lib/visit/city';
 import type { IntrusionEvents } from '#lib/visit/breakin';
 import type { IdentityEvents } from '#lib/kit/identity';
 import type { ArcadeEvents } from '#lib/visit/arcade';
@@ -35,66 +27,68 @@ import type { WristCommands, WristEvents } from '#lib/kit/wrist';
 
 /** Handled by the director, which alone starts and stops stages. */
 export type StageCommands = {
-	/** Start afresh at any point of the visit (the admin map). */
-	'stage.jump': { to: Target };
-	/** Walk up to the last fight with what has been collected. */
-	'stage.blackout': { held: readonly RewardId[] };
-	/** Give up the fight. */
-	'stage.leave': Record<string, never>;
-	/** The shell is going somewhere itself, so any fight is over. */
-	'stage.depart': Record<string, never>;
-	/** Play the arrival cinematic. */
-	'stage.cinematic': Record<string, never>;
-	'stage.endCinematic': Record<string, never>;
-	/** Through the monitor's glass into the grid: the break-in is over, the dive begins. */
-	'stage.dive': Record<string, never>;
+    /** Start afresh at any point of the visit (the admin map). */
+    'stage.jump': { to: Target };
+    /** Walk up to the last fight with what has been collected. */
+    'stage.blackout': { held: readonly RewardId[] };
+    /** Give up the fight. */
+    'stage.leave': Record<string, never>;
+    /** The shell is going somewhere itself, so any fight is over. */
+    'stage.depart': Record<string, never>;
+    /** Play the arrival cinematic. */
+    'stage.cinematic': Record<string, never>;
+    'stage.endCinematic': Record<string, never>;
+    /** Through the monitor's glass into the grid: the break-in is over, the dive begins. */
+    'stage.dive': Record<string, never>;
 };
 
 export type StageEvents = {
-	'stage.changed': { from: string; to: string };
-	/** The mood of the visit moved on (`app/atmosphere.ts`): music and the world follow it. */
-	/** `where`: while calm, out in the street or inside the arcade (each has its own music). */
-	'atmosphere.changed': { from: Atmosphere; to: Atmosphere; where?: Where; track?: number };
+    'stage.changed': { from: string; to: string };
+    /** The mood of the visit moved on (`app/atmosphere.ts`): music and the world follow it. */
+    /** `where`: while calm, out in the street or inside the arcade (each has its own music). */
+    'atmosphere.changed': { from: Atmosphere; to: Atmosphere; where?: Where; track?: number };
 };
 
 export type Commands = ShellCommands &
-	WorldCommands &
-	StageCommands &
-	WatcherCommands &
-	OpeningCommands &
-	FightCommands &
-	MapCommands &
-	CityCommands &
-	HubCommands &
-	RewardCommands &
-	WristCommands;
+    WorldCommands &
+    StageCommands &
+    WatcherCommands &
+    OpeningCommands &
+    FightCommands &
+    MapCommands &
+    CityCommands &
+    HubCommands &
+    RewardCommands &
+    WristCommands;
 
 /** What the commands that have an answer answer with. */
-export type Replies = WatcherReplies &
-	OpeningReplies &
-	FightReplies &
-	CityReplies &
-	HubReplies &
-	RewardReplies;
+export type Replies = WatcherReplies & OpeningReplies & FightReplies & CityReplies & HubReplies & RewardReplies;
 
 export type Events = ShellEvents &
-	WorldEvents &
-	StageEvents &
-	WatcherEvents &
-	StoryEvents &
-	ArcadeEvents &
-	OpeningEvents &
-	CityEvents &
-	HubEvents &
-	AmbushEvents &
-	PlaceEvents &
-	RewardEvents &
-	IntrusionEvents &
-	IdentityEvents &
-	WristEvents;
+    WorldEvents &
+    StageEvents &
+    WatcherEvents &
+    StoryEvents &
+    ArcadeEvents &
+    OpeningEvents &
+    CityEvents &
+    HubEvents &
+    AmbushEvents &
+    PlaceEvents &
+    RewardEvents &
+    IntrusionEvents &
+    IdentityEvents &
+    WristEvents;
 
 /** The two channels, passed around together. */
 export type Messaging = {
-	events: EventBus<Events>;
-	commands: CommandBus<Commands, Replies>;
+    events: EventBus<Events>;
+    commands: CommandBus<Commands, Replies>;
 };
+
+/** The visit's two channels: one pair per visit scope, handed to whatever talks over them. */
+export const MESSAGES = token<Messaging>('messages');
+
+/** What the Watcher's standing means for the city's journey and its ambushes, read live. */
+export type Standing = { readonly ghost: boolean; readonly sheltered: boolean };
+export const STANDING = token<Standing>('standing');

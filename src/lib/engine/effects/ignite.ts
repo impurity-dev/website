@@ -14,27 +14,27 @@ const ON: Lit = { wide: 1, high: 1, glow: 1 };
 const THREAD = 0.03;
 /** When it stutters, as shares of what is left once open, and how bright it is then. */
 const STUTTERS = [
-	[0.18, 0.32],
-	[0.52, 0.6]
+    [0.18, 0.32],
+    [0.52, 0.6]
 ] as const;
 const STUTTER = 0.12;
 const FLASH = 2.4;
 
 const ease = (u: number) => {
-	const k = Math.max(0, Math.min(1, u));
-	return k * k * (3 - 2 * k);
+    const k = Math.max(0, Math.min(1, u));
+    return k * k * (3 - 2 * k);
 };
 
 /** `since` its moment, in seconds (before it: dark). `still`: simply on, for less motion. */
 export const ignite = (since: number, still = false): Lit => {
-	if (since <= 0) return DARK;
-	if (still || since >= IGNITE.lasts) return ON;
-	if (since < IGNITE.line) return { wide: ease(since / IGNITE.line), high: THREAD, glow: FLASH };
-	if (since < IGNITE.open) {
-		const opened = ease((since - IGNITE.line) / (IGNITE.open - IGNITE.line));
-		return { wide: 1, high: THREAD + (1 - THREAD) * opened, glow: FLASH };
-	}
-	const k = (since - IGNITE.open) / (IGNITE.lasts - IGNITE.open);
-	const out = STUTTERS.some(([from, to]) => k >= from && k < to);
-	return { wide: 1, high: 1, glow: out ? STUTTER : 1 + (FLASH - 1) * (1 - k) ** 3 };
+    if (since <= 0) return DARK;
+    if (still || since >= IGNITE.lasts) return ON;
+    if (since < IGNITE.line) return { wide: ease(since / IGNITE.line), high: THREAD, glow: FLASH };
+    if (since < IGNITE.open) {
+        const opened = ease((since - IGNITE.line) / (IGNITE.open - IGNITE.line));
+        return { wide: 1, high: THREAD + (1 - THREAD) * opened, glow: FLASH };
+    }
+    const k = (since - IGNITE.open) / (IGNITE.lasts - IGNITE.open);
+    const out = STUTTERS.some(([from, to]) => k >= from && k < to);
+    return { wide: 1, high: 1, glow: out ? STUTTER : 1 + (FLASH - 1) * (1 - k) ** 3 };
 };

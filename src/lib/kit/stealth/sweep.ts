@@ -11,17 +11,17 @@ export type Sight = 'clear' | 'turning' | 'sweeping';
 
 /** Seconds of each part of the eye's sweep on the approach. */
 export type Timing = {
-	readonly clear: number;
-	readonly turning: number;
-	readonly sweeping: number;
+    readonly clear: number;
+    readonly turning: number;
+    readonly sweeping: number;
 };
 export const SWEEP: Timing = { clear: 4.5, turning: 1.4, sweeping: 2.8 };
 export const SWEEP_PERIOD = SWEEP.clear + SWEEP.turning + SWEEP.sweeping;
 
 export const sightAt = (clock: number): Sight => {
-	const at = clock % SWEEP_PERIOD;
-	if (at < SWEEP.clear) return 'clear';
-	return at < SWEEP.clear + SWEEP.turning ? 'turning' : 'sweeping';
+    const at = clock % SWEEP_PERIOD;
+    if (at < SWEEP.clear) return 'clear';
+    return at < SWEEP.clear + SWEEP.turning ? 'turning' : 'sweeping';
 };
 
 /** Seconds into the turn that a move still counts as made while it was looking away. */
@@ -29,9 +29,9 @@ export const REACTION_GRACE = 0.6;
 
 /** What the eye is seen doing in the world, for each part of its round. */
 export const EYE_ACTS: Record<Sight, ScriptedPhase> = {
-	clear: 'dormant',
-	turning: 'searching',
-	sweeping: 'locked'
+    clear: 'dormant',
+    turning: 'searching',
+    sweeping: 'locked'
 };
 
 export type SweepEvent = { type: 'tick'; dt: number } | { type: 'reset' };
@@ -39,7 +39,7 @@ export type SweepEvent = { type: 'tick'; dt: number } | { type: 'reset' };
 const NEXT: Record<Sight, Sight> = { clear: 'turning', turning: 'sweeping', sweeping: 'clear' };
 
 export type SweepProps = {
-	timing?: Timing;
+    timing?: Timing;
 };
 
 /**
@@ -48,81 +48,81 @@ export type SweepProps = {
  * so leaving that place and coming back starts the round afresh.
  */
 export class Sweep {
-	readonly sights: StateMachine<Sight, SweepEvent>;
-	/** Seconds into the current part of the round. */
-	private elapsed = 0;
-	/** What it was doing just before, for the forgiveness of a move made as it turned. */
-	private before: Sight | undefined;
-	/** Seconds into the round at which each part begins. */
-	private readonly starts: Record<Sight, number>;
+    readonly sights: StateMachine<Sight, SweepEvent>;
+    /** Seconds into the current part of the round. */
+    private elapsed = 0;
+    /** What it was doing just before, for the forgiveness of a move made as it turned. */
+    private before: Sight | undefined;
+    /** Seconds into the round at which each part begins. */
+    private readonly starts: Record<Sight, number>;
 
-	private readonly timing: Timing;
+    private readonly timing: Timing;
 
-	constructor(props: SweepProps = {}) {
-		const { timing = SWEEP } = props;
-		this.timing = timing;
-		this.starts = { clear: 0, turning: timing.clear, sweeping: timing.clear + timing.turning };
-		const on = (sight: Sight): StateDef<Sight, SweepEvent> => ({
-			to: [NEXT[sight], 'clear'],
-			enter: (from) => {
-				this.before = from;
-			},
-			on: {
-				tick: ({ dt }) => {
-					this.elapsed += Math.min(MAX_STEP, dt);
-					if (this.elapsed < this.timing[sight]) return;
-					this.elapsed -= this.timing[sight];
-					// a long step may carry on into the part after
-					this.sights.send({ type: 'tick', dt: 0 });
-					return NEXT[sight];
-				},
-				reset: () => {
-					this.elapsed = 0;
-					return sight === 'clear' ? undefined : 'clear';
-				}
-			}
-		});
-		this.sights = new StateMachine<Sight, SweepEvent>({
-			id: 'sweep',
-			initial: 'clear',
-			states: { clear: on('clear'), turning: on('turning'), sweeping: on('sweeping') }
-		});
-	}
+    constructor(props: SweepProps = {}) {
+        const { timing = SWEEP } = props;
+        this.timing = timing;
+        this.starts = { clear: 0, turning: timing.clear, sweeping: timing.clear + timing.turning };
+        const on = (sight: Sight): StateDef<Sight, SweepEvent> => ({
+            to: [NEXT[sight], 'clear'],
+            enter: (from) => {
+                this.before = from;
+            },
+            on: {
+                tick: ({ dt }) => {
+                    this.elapsed += Math.min(MAX_STEP, dt);
+                    if (this.elapsed < this.timing[sight]) return;
+                    this.elapsed -= this.timing[sight];
+                    // a long step may carry on into the part after
+                    this.sights.send({ type: 'tick', dt: 0 });
+                    return NEXT[sight];
+                },
+                reset: () => {
+                    this.elapsed = 0;
+                    return sight === 'clear' ? undefined : 'clear';
+                }
+            }
+        });
+        this.sights = new StateMachine<Sight, SweepEvent>({
+            id: 'sweep',
+            initial: 'clear',
+            states: { clear: on('clear'), turning: on('turning'), sweeping: on('sweeping') }
+        });
+    }
 
-	/** What the eye is doing now. */
-	get sight() {
-		return this.sights.state;
-	}
+    /** What the eye is doing now. */
+    get sight() {
+        return this.sights.state;
+    }
 
-	/** Seconds into the part of the round it is in. */
-	get since() {
-		return this.elapsed;
-	}
+    /** Seconds into the part of the round it is in. */
+    get since() {
+        return this.elapsed;
+    }
 
-	/** Seconds into the whole round, for the meter. */
-	get clock() {
-		return this.starts[this.sights.state] + this.elapsed;
-	}
+    /** Seconds into the whole round, for the meter. */
+    get clock() {
+        return this.starts[this.sights.state] + this.elapsed;
+    }
 
-	/**
-	 * A move now would be seen. Grace only forgives being late: it reading clear is always
-	 * safe, and a turn that has only just begun does not count yet.
-	 */
-	get seen() {
-		const sight = this.sights.state;
-		return sight !== 'clear' && (this.before !== 'clear' || this.elapsed >= REACTION_GRACE);
-	}
+    /**
+     * A move now would be seen. Grace only forgives being late: it reading clear is always
+     * safe, and a turn that has only just begun does not count yet.
+     */
+    get seen() {
+        const sight = this.sights.state;
+        return sight !== 'clear' && (this.before !== 'clear' || this.elapsed >= REACTION_GRACE);
+    }
 
-	/** Back to the start of the round. */
-	reset = () => void this.sights.send({ type: 'reset' });
+    /** Back to the start of the round. */
+    reset = () => void this.sights.send({ type: 'reset' });
 
-	/** StateMachine child contract: the round begins when its place does. */
-	start = () => {
-		this.elapsed = 0;
-		this.before = undefined;
-		this.sights.start();
-	};
-	stop = () => this.sights.stop();
-	offer = (event: SweepEvent) => this.sights.offer(event);
-	path = () => this.sights.path();
+    /** StateMachine child contract: the round begins when its place does. */
+    start = () => {
+        this.elapsed = 0;
+        this.before = undefined;
+        this.sights.start();
+    };
+    stop = () => this.sights.stop();
+    offer = (event: SweepEvent) => this.sights.offer(event);
+    path = () => this.sights.path();
 }

@@ -3,9 +3,6 @@ import type { MapCommands } from './messages';
 import type { MapView } from './view';
 
 export const serveMap = (commands: Handles<MapCommands, Record<never, never>>, map: MapView) => {
-	const off = [
-		commands.handle('map.open', () => map.open()),
-		commands.handle('map.close', () => map.close())
-	];
-	return () => off.forEach((release) => release());
+    const off = [commands.handle('map.open', () => map.open()), commands.handle('map.close', () => map.close())];
+    return () => off.forEach((release) => release());
 };

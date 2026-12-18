@@ -8,7 +8,7 @@ export { Cluster, STEP } from './cluster';
 export type { Actor, Context, EventKind, LogEvent } from './cluster';
 export { compareStamps } from './clock';
 export type { Stamp } from './clock';
-export { City } from './city';
+export { City, CITIES, createCity, type CityFactory } from './city';
 export { SCENARIOS, ScenarioRun, busiest } from './scenarios';
 export type { Scripted, Step } from './script';
 export type { Scenario } from './scenarios';

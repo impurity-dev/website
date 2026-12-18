@@ -25,40 +25,40 @@ type SDFFn = (x: number, y: number, z: number) => SDF;
 
 /** A voxel with grid position and which structure part placed it. */
 interface Voxel {
-	x: number;
-	y: number;
-	z: number;
-	/** Raw signed distance at this point. Useful for shader-side surface detection. */
-	distance: SDF;
-	/** True if this voxel is on the surface shell rather than the interior. */
-	shell: boolean;
-	/** Arbitrary tag — use for part IDs, biome types, material, etc. */
-	tag: number;
+    x: number;
+    y: number;
+    z: number;
+    /** Raw signed distance at this point. Useful for shader-side surface detection. */
+    distance: SDF;
+    /** True if this voxel is on the surface shell rather than the interior. */
+    shell: boolean;
+    /** Arbitrary tag — use for part IDs, biome types, material, etc. */
+    tag: number;
 }
 
 /** Axis-aligned bounding box for the voxelization sweep. */
 interface Bounds {
-	minX: number;
-	maxX: number;
-	minY: number;
-	maxY: number;
-	minZ: number;
-	maxZ: number;
+    minX: number;
+    maxX: number;
+    minY: number;
+    maxY: number;
+    minZ: number;
+    maxZ: number;
 }
 
 /** Options for {@link voxelize}. */
 interface VoxelizeOptions {
-	/** Grid step size. 1 = one voxel per unit. Default: 1. */
-	resolution?: number;
-	/**
-	 * Maximum distance from surface to include.
-	 * 0.5 = solid fill (everything inside).
-	 * Use higher values for thicker shells.
-	 * Default: 0.5
-	 */
-	threshold?: number;
-	/** Tag applied to every voxel produced by this call. Default: 0. */
-	tag?: number;
+    /** Grid step size. 1 = one voxel per unit. Default: 1. */
+    resolution?: number;
+    /**
+     * Maximum distance from surface to include.
+     * 0.5 = solid fill (everything inside).
+     * Use higher values for thicker shells.
+     * Default: 0.5
+     */
+    threshold?: number;
+    /** Tag applied to every voxel produced by this call. Default: 0. */
+    tag?: number;
 }
 
 // ─── Primitives ───────────────────────────────────────────────────────────────
@@ -89,13 +89,10 @@ interface VoxelizeOptions {
  * sdBox(x, y - 0.5, z, 10, 0.5, 10);
  */
 export const sdBox = (x: number, y: number, z: number, sx: number, sy: number, sz: number): SDF => {
-	const qx = Math.abs(x) - sx;
-	const qy = Math.abs(y) - sy;
-	const qz = Math.abs(z) - sz;
-	return (
-		Math.sqrt(Math.max(qx, 0) ** 2 + Math.max(qy, 0) ** 2 + Math.max(qz, 0) ** 2) +
-		Math.min(Math.max(qx, qy, qz), 0)
-	);
+    const qx = Math.abs(x) - sx;
+    const qy = Math.abs(y) - sy;
+    const qz = Math.abs(z) - sz;
+    return Math.sqrt(Math.max(qx, 0) ** 2 + Math.max(qy, 0) ** 2 + Math.max(qz, 0) ** 2) + Math.min(Math.max(qx, qy, qz), 0);
 };
 
 /**
@@ -119,9 +116,9 @@ export const sdBox = (x: number, y: number, z: number, sx: number, sy: number, s
  * sdCylinder(x, y - 10, z, 2, 10);
  */
 export const sdCylinder = (x: number, y: number, z: number, r: number, h: number): SDF => {
-	const d2d = Math.sqrt(x * x + z * z) - r;
-	const dy = Math.abs(y) - h;
-	return Math.sqrt(Math.max(d2d, 0) ** 2 + Math.max(dy, 0) ** 2) + Math.min(Math.max(d2d, dy), 0);
+    const d2d = Math.sqrt(x * x + z * z) - r;
+    const dy = Math.abs(y) - h;
+    return Math.sqrt(Math.max(d2d, 0) ** 2 + Math.max(dy, 0) ** 2) + Math.min(Math.max(d2d, dy), 0);
 };
 
 /**
@@ -144,7 +141,7 @@ export const sdCylinder = (x: number, y: number, z: number, r: number, h: number
  * sdIntersect(sdSphere(x, y - 10, z, 6), sdBox(x, y - 7, z, 7, 3, 7));
  */
 export const sdSphere = (x: number, y: number, z: number, r: number): SDF => {
-	return Math.sqrt(x * x + y * y + z * z) - r;
+    return Math.sqrt(x * x + y * y + z * z) - r;
 };
 
 /**
@@ -169,10 +166,10 @@ export const sdSphere = (x: number, y: number, z: number, r: number): SDF => {
  * sdCone(x, y - 18, z, 3, 14);
  */
 export const sdCone = (x: number, y: number, z: number, r: number, h: number): SDF => {
-	if (y < 0) return Math.sqrt(x * x + z * z + y * y); // below base
-	if (y > h) return Math.sqrt(x * x + z * z + (y - h) ** 2); // above tip
-	const t = 1 - y / h;
-	return Math.sqrt(x * x + z * z) - r * t;
+    if (y < 0) return Math.sqrt(x * x + z * z + y * y); // below base
+    if (y > h) return Math.sqrt(x * x + z * z + (y - h) ** 2); // above tip
+    const t = 1 - y / h;
+    return Math.sqrt(x * x + z * z) - r * t;
 };
 
 /**
@@ -206,29 +203,15 @@ export const sdCone = (x: number, y: number, z: number, r: number, h: number): S
  * const right = sdCapsule(x, y, z,  3, 0, 0,  0, 6, 0, 0.5);
  * sdUnion(left, right);
  */
-export const sdCapsule = (
-	x: number,
-	y: number,
-	z: number,
-	ax: number,
-	ay: number,
-	az: number,
-	bx: number,
-	by: number,
-	bz: number,
-	r: number
-): SDF => {
-	const dx = bx - ax,
-		dy = by - ay,
-		dz = bz - az;
-	const px = x - ax,
-		py = y - ay,
-		pz = z - az;
-	const t = Math.max(
-		0,
-		Math.min(1, (px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz))
-	);
-	return Math.sqrt((px - t * dx) ** 2 + (py - t * dy) ** 2 + (pz - t * dz) ** 2) - r;
+export const sdCapsule = (x: number, y: number, z: number, ax: number, ay: number, az: number, bx: number, by: number, bz: number, r: number): SDF => {
+    const dx = bx - ax,
+        dy = by - ay,
+        dz = bz - az;
+    const px = x - ax,
+        py = y - ay,
+        pz = z - az;
+    const t = Math.max(0, Math.min(1, (px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz)));
+    return Math.sqrt((px - t * dx) ** 2 + (py - t * dy) ** 2 + (pz - t * dz) ** 2) - r;
 };
 
 /**
@@ -253,8 +236,8 @@ export const sdCapsule = (
  * sdTorus(x, y - 5, z, 4, 0.5);
  */
 export const sdTorus = (x: number, y: number, z: number, R: number, r: number): SDF => {
-	const q = Math.sqrt(x * x + z * z) - R;
-	return Math.sqrt(q * q + y * y) - r;
+    const q = Math.sqrt(x * x + z * z) - R;
+    return Math.sqrt(q * q + y * y) - r;
 };
 
 /**
@@ -279,7 +262,7 @@ export const sdTorus = (x: number, y: number, z: number, R: number, r: number): 
  * sdOctahedron(x, y - 2, z, 2);
  */
 export const sdOctahedron = (x: number, y: number, z: number, s: number): SDF => {
-	return (Math.abs(x) + Math.abs(y) + Math.abs(z) - s) * 0.57735;
+    return (Math.abs(x) + Math.abs(y) + Math.abs(z) - s) * 0.57735;
 };
 
 // ─── Combinators ──────────────────────────────────────────────────────────────
@@ -297,7 +280,7 @@ export const sdOctahedron = (x: number, y: number, z: number, s: number): SDF =>
  * sdUnion(sdCylinder(x, y-10, z, 2, 10), sdCone(x, y-20, z, 2.5, 8));
  */
 export const sdUnion = (a: SDF, b: SDF): SDF => {
-	return Math.min(a, b);
+    return Math.min(a, b);
 };
 
 /**
@@ -309,7 +292,7 @@ export const sdUnion = (a: SDF, b: SDF): SDF => {
  * sdSubtract(sdBox(x, y-5, z, 6, 5, 0.5), sdBox(x, y-1.5, z-0.5, 1, 1.5, 1));
  */
 export const sdSubtract = (a: SDF, b: SDF): SDF => {
-	return Math.max(a, -b);
+    return Math.max(a, -b);
 };
 
 /**
@@ -321,7 +304,7 @@ export const sdSubtract = (a: SDF, b: SDF): SDF => {
  * sdIntersect(sdCylinder(x, y-5, z, 2, 5), sdBox(x+2, y-5, z, 2, 5, 2));
  */
 export const sdIntersect = (a: SDF, b: SDF): SDF => {
-	return Math.max(a, b);
+    return Math.max(a, b);
 };
 
 /**
@@ -343,8 +326,8 @@ export const sdIntersect = (a: SDF, b: SDF): SDF => {
  * sdSmoothUnion(sdCylinder(x, y-5, z, 3, 5), sdBox(x, y+0.5, z, 12, 0.5, 12), 1.5);
  */
 export const sdSmoothUnion = (a: SDF, b: SDF, k: number): SDF => {
-	const h = Math.max(k - Math.abs(a - b), 0) / k;
-	return Math.min(a, b) - h * h * k * 0.25;
+    const h = Math.max(k - Math.abs(a - b), 0) / k;
+    return Math.min(a, b) - h * h * k * 0.25;
 };
 
 /**
@@ -360,8 +343,8 @@ export const sdSmoothUnion = (a: SDF, b: SDF, k: number): SDF => {
  * sdSmoothSubtract(sdBox(x, y-5, z, 4, 5, 0.5), sdCapsule(x, y, z, -1,0,0, 1,0,0, 1.2), 0.3);
  */
 export const sdSmoothSubtract = (a: SDF, b: SDF, k: number): SDF => {
-	const h = Math.max(k - Math.abs(a + b), 0) / k;
-	return Math.max(a, -b) + h * h * k * 0.25;
+    const h = Math.max(k - Math.abs(a + b), 0) / k;
+    return Math.max(a, -b) + h * h * k * 0.25;
 };
 
 // ─── Transform helpers ────────────────────────────────────────────────────────
@@ -393,16 +376,8 @@ export const sdSmoothSubtract = (a: SDF, b: SDF, k: number): SDF => {
  * // Place a sphere at (10, 5, -3)
  * sdTranslate(sdSphere, x, y, z, 10, 5, -3, 4);
  */
-export const sdTranslate = (
-	sdfFn: SDFFn,
-	x: number,
-	y: number,
-	z: number,
-	tx: number,
-	ty: number,
-	tz: number
-): SDF => {
-	return sdfFn(x - tx, y - ty, z - tz);
+export const sdTranslate = (sdfFn: SDFFn, x: number, y: number, z: number, tx: number, ty: number, tz: number): SDF => {
+    return sdfFn(x - tx, y - ty, z - tz);
 };
 
 /**
@@ -426,7 +401,7 @@ export const sdTranslate = (
  * sdScale((x, y, z) => sdPyramid(x, y, z, 5/3), x, y, z, 3);
  */
 export const sdScale = (sdfFn: SDFFn, x: number, y: number, z: number, s: number): SDF => {
-	return sdfFn(x / s, y / s, z / s) * s;
+    return sdfFn(x / s, y / s, z / s) * s;
 };
 
 /**
@@ -449,7 +424,7 @@ export const sdScale = (sdfFn: SDFFn, x: number, y: number, z: number, s: number
  * sdMirrorX((x, y, z) => sdCapsule(x, y, z, 5, 0, 0, 4, 8, 0, 0.8), x, y, z);
  */
 export const sdMirrorX = (sdfFn: SDFFn, x: number, y: number, z: number): SDF => {
-	return sdfFn(Math.abs(x), y, z);
+    return sdfFn(Math.abs(x), y, z);
 };
 
 /**
@@ -477,17 +452,10 @@ export const sdMirrorX = (sdfFn: SDFFn, x: number, y: number, z: number): SDF =>
  * // Fence posts every 3 units
  * sdRepeatXZ((x, y, z) => sdCylinder(x, y-2, z, 0.2, 2), x, y, z, 3, 999);
  */
-export const sdRepeatXZ = (
-	sdfFn: SDFFn,
-	x: number,
-	y: number,
-	z: number,
-	px: number,
-	pz: number
-): SDF => {
-	const rx = x - px * Math.round(x / px);
-	const rz = z - pz * Math.round(z / pz);
-	return sdfFn(rx, y, rz);
+export const sdRepeatXZ = (sdfFn: SDFFn, x: number, y: number, z: number, px: number, pz: number): SDF => {
+    const rx = x - px * Math.round(x / px);
+    const rz = z - pz * Math.round(z / pz);
+    return sdfFn(rx, y, rz);
 };
 
 // ─── Voxelizer ────────────────────────────────────────────────────────────────
@@ -516,28 +484,28 @@ export const sdRepeatXZ = (
  * }, { tag: PART.NAVE });
  */
 export const voxelize = (sdfFn: SDFFn, bounds: Bounds, opts: VoxelizeOptions = {}): Voxel[] => {
-	const { resolution = 1, threshold = 0.5, tag = 0 } = opts;
-	const voxels: Voxel[] = [];
+    const { resolution = 1, threshold = 0.5, tag = 0 } = opts;
+    const voxels: Voxel[] = [];
 
-	for (let x = bounds.minX; x <= bounds.maxX; x += resolution) {
-		for (let y = bounds.minY; y <= bounds.maxY; y += resolution) {
-			for (let z = bounds.minZ; z <= bounds.maxZ; z += resolution) {
-				const d = sdfFn(x, y, z);
-				if (d < threshold) {
-					voxels.push({
-						x,
-						y,
-						z,
-						distance: d,
-						shell: d > -resolution, // true = on surface, false = interior
-						tag
-					});
-				}
-			}
-		}
-	}
+    for (let x = bounds.minX; x <= bounds.maxX; x += resolution) {
+        for (let y = bounds.minY; y <= bounds.maxY; y += resolution) {
+            for (let z = bounds.minZ; z <= bounds.maxZ; z += resolution) {
+                const d = sdfFn(x, y, z);
+                if (d < threshold) {
+                    voxels.push({
+                        x,
+                        y,
+                        z,
+                        distance: d,
+                        shell: d > -resolution, // true = on surface, false = interior
+                        tag
+                    });
+                }
+            }
+        }
+    }
 
-	return voxels;
+    return voxels;
 };
 
 /**
@@ -556,31 +524,31 @@ export const voxelize = (sdfFn: SDFFn, bounds: Bounds, opts: VoxelizeOptions = {
  * setThinInstances(mesh, matrices, count);
  */
 export const packVoxels = (
-	voxels: Voxel[]
+    voxels: Voxel[]
 ): {
-	matrices: Float32Array;
-	metadata: Float32Array;
-	count: number;
+    matrices: Float32Array;
+    metadata: Float32Array;
+    count: number;
 } => {
-	const count = voxels.length;
-	const matrices = new Float32Array(count * 16);
-	const metadata = new Float32Array(count * 4);
+    const count = voxels.length;
+    const matrices = new Float32Array(count * 16);
+    const metadata = new Float32Array(count * 4);
 
-	voxels.forEach(({ x, y, z, tag }, i) => {
-		// Column-major identity matrix with translation
-		matrices[i * 16 + 0] = 1;
-		matrices[i * 16 + 5] = 1;
-		matrices[i * 16 + 10] = 1;
-		matrices[i * 16 + 12] = x;
-		matrices[i * 16 + 13] = y;
-		matrices[i * 16 + 14] = z;
-		matrices[i * 16 + 15] = 1;
+    voxels.forEach(({ x, y, z, tag }, i) => {
+        // Column-major identity matrix with translation
+        matrices[i * 16 + 0] = 1;
+        matrices[i * 16 + 5] = 1;
+        matrices[i * 16 + 10] = 1;
+        matrices[i * 16 + 12] = x;
+        matrices[i * 16 + 13] = y;
+        matrices[i * 16 + 14] = z;
+        matrices[i * 16 + 15] = 1;
 
-		metadata[i * 4 + 0] = x;
-		metadata[i * 4 + 1] = y;
-		metadata[i * 4 + 2] = z;
-		metadata[i * 4 + 3] = tag;
-	});
+        metadata[i * 4 + 0] = x;
+        metadata[i * 4 + 1] = y;
+        metadata[i * 4 + 2] = z;
+        metadata[i * 4 + 3] = tag;
+    });
 
-	return { matrices, metadata, count };
+    return { matrices, metadata, count };
 };

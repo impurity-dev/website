@@ -1,12 +1,12 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/sveltekit';
-	import Pocket from './Pocket.svelte';
+    import { defineMeta } from '@storybook/sveltekit';
+    import Pocket from './Pocket.svelte';
 
-	const { Story } = defineMeta({
-		title: 'visit/arcade/Pocket',
-		component: Pocket,
-		args: { tickets: 0, learned: 0, of: 4, carried: [] }
-	});
+    const { Story } = defineMeta({
+        title: 'visit/arcade/Pocket',
+        component: Pocket,
+        args: { tickets: 0, learned: 0, of: 4, carried: [] }
+    });
 </script>
 
 <Story name="Empty" />

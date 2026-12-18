@@ -1,17 +1,17 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/sveltekit';
-	import Inventory from './Inventory.svelte';
+    import { defineMeta } from '@storybook/sveltekit';
+    import Inventory from './Inventory.svelte';
 
-	const { Story } = defineMeta({
-		title: 'kit/Inventory',
-		component: Inventory,
-		args: { location: '/home/tyler', onrun: () => {} }
-	});
+    const { Story } = defineMeta({
+        title: 'kit/Inventory',
+        component: Inventory,
+        args: { location: '/home/tyler', onrun: () => {} }
+    });
 </script>
 
 <script lang="ts">
-	import { provideStoryScope } from '#lib/test/story-scope';
-	provideStoryScope();
+    import { provideStoryScope } from '#lib/test/story-scope';
+    provideStoryScope();
 </script>
 
 <Story name="At home" />

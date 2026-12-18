@@ -5,49 +5,49 @@ import type { BeatId, Place } from './script';
 import type { Reply, Station, StoryEvent, Where } from './story';
 
 export type StoryEvents = {
-	'story.advanced': { what: StoryEvent };
-	/** The opening is at another beat (undefined: not running, skipped or over). */
-	'story.beat': { beat: BeatId | undefined };
-	/** A transmission on the channel is heard: coming in, going, or a syllable typed (`pitch`: the voice). */
-	'comms.sounded': { kind: 'in' | 'out' | 'blip'; pitch: number };
+    'story.advanced': { what: StoryEvent };
+    /** The opening is at another beat (undefined: not running, skipped or over). */
+    'story.beat': { beat: BeatId | undefined };
+    /** A transmission on the channel is heard: coming in, going, or a syllable typed (`pitch`: the voice). */
+    'comms.sounded': { kind: 'in' | 'out' | 'blip'; pitch: number };
 };
 
 /** What the opening tells the world as it happens (see `StoryFact`). */
 export type OpeningEvents = {
-	/** Something to show in the log; `show` opens the log for it. */
-	'opening.said': { lines: string[]; error?: string; show: boolean };
-	/** Where you stand now in `place` (none: its own view). */
-	'opening.stood': { place: Place; station: Station | undefined };
-	/** What your head rests on now in `place` (none: what the stand is for). */
-	'opening.regarded': { place: Place; thing: string | undefined };
-	/** Something done: seen done by the head, and what it was (the world and sound may follow). */
-	'opening.acted': { gesture?: Gesture | 'jolt' | 'dodge'; deed?: Deed };
-	/** On to another place. */
-	'opening.travelled': { from: Place; to: Place };
-	/** In the chase: the ways you may run now, aimed at in the world (none: none now). */
-	'opening.offered': {
-		ways: readonly string[] | undefined;
-		/** The colours of those pointing down each way. */
-		tones: Readonly<Record<string, readonly string[]>>;
-	};
-	/** How fast the world runs against the clock on the wall (1: as it does; less: slowed). */
-	'opening.paced': { rate: number };
-	/** The turned, as processes: those there are now. */
-	'opening.husks': { list: readonly Husk[] };
-	/** A quick-time event opens, and the world draws what is coming. */
-	'opening.threatened': { attack: string; seconds: number };
+    /** Something to show in the log; `show` opens the log for it. */
+    'opening.said': { lines: string[]; error?: string; show: boolean };
+    /** Where you stand now in `place` (none: its own view). */
+    'opening.stood': { place: Place; station: Station | undefined };
+    /** What your head rests on now in `place` (none: what the stand is for). */
+    'opening.regarded': { place: Place; thing: string | undefined };
+    /** Something done: seen done by the head, and what it was (the world and sound may follow). */
+    'opening.acted': { gesture?: Gesture | 'jolt' | 'dodge'; deed?: Deed };
+    /** On to another place. */
+    'opening.travelled': { from: Place; to: Place };
+    /** In the chase: the ways you may run now, aimed at in the world (none: none now). */
+    'opening.offered': {
+        ways: readonly string[] | undefined;
+        /** The colours of those pointing down each way. */
+        tones: Readonly<Record<string, readonly string[]>>;
+    };
+    /** How fast the world runs against the clock on the wall (1: as it does; less: slowed). */
+    'opening.paced': { rate: number };
+    /** The turned, as processes: those there are now. */
+    'opening.husks': { list: readonly Husk[] };
+    /** A quick-time event opens, and the world draws what is coming. */
+    'opening.threatened': { attack: string; seconds: number };
 };
 
 export type OpeningCommands = {
-	/** Where the opening has you now, for whoever comes in late. */
-	'opening.where': None;
-	/** A line typed at the shell. `unseen`: the visitor is in ghost mode. */
-	'opening.input': { line: string; unseen: boolean; via?: 'tab' | 'history' };
-	/** Put away the crew's tip on show. */
-	'opening.dismissTip': None;
+    /** Where the opening has you now, for whoever comes in late. */
+    'opening.where': None;
+    /** A line typed at the shell. `unseen`: the visitor is in ghost mode. */
+    'opening.input': { line: string; unseen: boolean; via?: 'tab' | 'history' };
+    /** Put away the crew's tip on show. */
+    'opening.dismissTip': None;
 };
 
 export type OpeningReplies = {
-	'opening.input': Reply;
-	'opening.where': Where;
+    'opening.input': Reply;
+    'opening.where': Where;
 };

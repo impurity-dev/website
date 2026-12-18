@@ -7,7 +7,7 @@ a piece of work or for CI (owner, 2026-12-14).
 
 ```mermaid
 flowchart LR
-  unit["1 unit<br/>seconds, every change"] --> verify["2 verification<br/>integration + browser jumps"] --> ci["3 CI only<br/>planted bugs, full playthrough"]
+  unit["1 unit<br/>seconds, every change"] --> verify["2 verification<br/>integration + browser jumps"] --> ci["3 CI only<br/>mutation testing, full playthrough"]
 ```
 
 | Tier           | Command                 | Holds                                              | Run                                 |
@@ -18,7 +18,7 @@ flowchart LR
 | 2 Verification | `pnpm test:integration` | Tests made with `integration()`: sweeps, long sims | `pnpm verify`, CI `integration`     |
 | 2 Verification | `pnpm e2e`              | Browser jump specs ([e2e](e2e.md))                 | `pnpm verify`, CI `e2e`             |
 | 2 Verification | `pnpm verify`           | format, lint, check, plans, 1 and 2 above          | Work finished, once                 |
-| 3 CI only      | `pnpm test:mutations`   | Planted bugs (both kinds of test)                  | `mutations.yml`, never locally      |
+| 3 CI only      | `pnpm test:mutations`   | StrykerJS: mutants of the rules must fail a test   | `mutations.yml`, never locally      |
 | 3 CI only      | `pnpm e2e:full`         | The whole visit from the chooser, ~15 min          | `e2e-full.yml`, nightly and by hand |
 
 ## Rules
@@ -32,7 +32,7 @@ flowchart LR
   unit test's to make it pass. Make it an `integration`, or make it smaller.
 - A new slow test is found by running `pnpm vitest --run --reporter=json --outputFile=/tmp/t.json`
   and sorting by duration; a test over 1 s becomes an `integration`.
-- `scripts/mutate.mjs` runs files without the filter, so a planted bug may be caught by either tier.
+- Stryker (`scripts/stryker.config.mjs`) mutates `src/lib/{core,content,sims,kit}` and runs the unit tier only (integration tests are not loaded without `INTEGRATION=1`), so a mutant must be caught by a unit test. The score is in `reports/mutation/`.
 - Tests cost their first load: the first untagged test of a file may pay for building the world's
   code (about 3 s in `street-set.test.ts`). Do not move it to `integration` for that.
 
@@ -62,15 +62,19 @@ for a pure rule with a short statement; a whole system over time stays a seeded 
 
 ## Every check
 
-| Check                    | Guards                                                                                                                                                                          | Command            | Runs            |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | --------------- |
-| `knip` (`knip.jsonc`)    | dead files, exports, unused dependencies; ignores carry a reason                                                                                                                | `pnpm lint`        | CI `check`      |
-| `content/source.test.ts` | content has no empty text, ordered periods, no contact detail in source, employers, titles and years as `resume.pdf` says (`resume.pdf.txt`, from `scripts/extract-resume.mjs`) | `pnpm test`        | Unit            |
-| `check-build.mjs` caps   | whole build gzipped JS and its largest file (set 2026-12-17, ~10% over); `/resume` 200 KB                                                                                       | `pnpm check:build` | CI `build`      |
-| `visual.spec.ts`         | `/resume`, chooser, terminal log at both sizes (baselines in `e2e/jump/visual.spec.ts-snapshots`)                                                                               | `pnpm e2e`         | CI `e2e`        |
-| `motion.spec.ts`         | reduced motion: still chooser, instant leave, skip, door, prompt                                                                                                                | `pnpm e2e`         | CI `e2e`        |
-| `check-links.mjs`        | external links answer; a warning, never red                                                                                                                                     | `pnpm check:links` | CI `build`      |
-| `pnpm audit --prod`      | known holes in what ships (high or critical fail)                                                                                                                               | CI step            | `check`, weekly |
+| Check                                                         | Guards                                                                                                                                                                                                | Command                        | Runs            |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | --------------- |
+| `knip` (`knip.jsonc`)                                         | dead files, exports, unused dependencies; ignores carry a reason                                                                                                                                      | `pnpm lint`, pre-commit        | CI `check`      |
+| `depcruise` (`scripts/dependency-cruiser.mjs`, `.loaded.mjs`) | the layout: layers, chapters and their `CROSSINGS`, doors (`index.ts`, `ui.ts`, `world.ts`), no Babylon in a door, the plain résumé loads no game                                                     | `pnpm depcruise`, pre-commit   | CI `check`      |
+| coverage (`vite.config.ts`)                                   | unit-test coverage floors, overall and for `core`, `content`, `engine`                                                                                                                                | `pnpm test:coverage`, pre-push | CI `unit`       |
+| `jscpd` (`.jscpd.json`)                                       | copy-paste in `src`, under 1 % (tests, stories and exhibits are left out)                                                                                                                             | `pnpm dup`, pre-commit         | CI `check`      |
+| ESLint (`eslint.config.js`)                                   | how the code is written, one configuration for all files: `new` of a part, `window`, storage, constructors, class names, a few SonarJS rules, no focused or disabled test; every disable has a reason | `pnpm lint`                    | CI `check`      |
+| `content/source.test.ts`                                      | content has no empty text, ordered periods, no contact detail in source, employers, titles and years as `resume.pdf` says (`resume.pdf.txt`, from `scripts/extract-resume.mjs`)                       | `pnpm test`                    | Unit            |
+| `check-build.mjs` caps                                        | whole build gzipped JS and its largest file (set 2026-12-17, ~10% over); `/resume` 200 KB                                                                                                             | `pnpm check:build`             | CI `build`      |
+| `visual.spec.ts`                                              | `/resume`, chooser, terminal log at both sizes (baselines in `e2e/jump/visual.spec.ts-snapshots`)                                                                                                     | `pnpm e2e`                     | CI `e2e`        |
+| `motion.spec.ts`                                              | reduced motion: still chooser, instant leave, skip, door, prompt                                                                                                                                      | `pnpm e2e`                     | CI `e2e`        |
+| `check-links.mjs`                                             | external links answer; a warning, never red                                                                                                                                                           | `pnpm check:links`             | CI `build`      |
+| `pnpm audit --prod`                                           | known holes in what ships (high or critical fail)                                                                                                                                                     | CI step                        | `check`, weekly |
 
 ## Guards (scripts)
 
@@ -86,6 +90,14 @@ Weekly: `security.yml` (`pnpm audit --prod`, CodeQL) and Dependabot (`.github/de
 
 - `check` (svelte-check, whole-repo lint, plans), `unit`, `integration`, `e2e` and `build` are
   separate jobs, so a run lasts as long as the slowest. A called run (deploy) passes only if all do.
-- The pre-commit hook lints only staged files (`lint-staged`) and runs tier 1 only; `check`'s
-  `pnpm lint` is the whole-repo sweep.
+- **pre-commit** (seconds) lints only staged files (`lint-staged`), runs `check`, `knip`, `depcruise`,
+  `dup`, `plans:check` and `test:changed`. **pre-push** (minutes) runs the whole-repo `lint`, `check`,
+  `test:coverage`, `test:integration` and `e2e`. CI repeats both on a clean machine.
+- **Coverage floors** (`vite.config.ts` `coverage.thresholds`, set 2026-12-18 a point or two under
+  lines 84, statements 83, functions 80, branches 78; `core` 95, `content` 97, `engine` 91): the unit
+  run fails under them, in `pnpm test:coverage`, pre-push and CI `unit`. Raise them as coverage
+  grows; never lower one to pass. Integration tests are not counted.
+- **`pnpm report`** writes every analysis (coverage, ESLint with SonarJS, layout, copy-paste, dead
+  code, and Stryker's score if its CI report is in `reports/mutation`) to `reports/index.html`.
+  `reports/` is not committed.
 - `.github/actions/setup` is the shared setup (pnpm, Node, install); each job checks out first.

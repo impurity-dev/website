@@ -5,7 +5,7 @@ import { EYES } from '#lib/visit/arcade/room/room';
 import { ARCADE_LAYOUT } from '#lib/visit/arcade/room/walkways';
 
 describe('the room to walk FOUR NINES', () => {
-	it('has nothing in the way of the head or body between any two spots', () => {
-		expect(clipsOf(ARCADE_LAYOUT, arcadeBlocks(), { ...BODY, eyes: EYES })).toEqual([]);
-	});
+    it('has nothing in the way of the head or body between any two spots', () => {
+        expect(clipsOf(ARCADE_LAYOUT, arcadeBlocks(), { ...BODY, eyes: EYES })).toEqual([]);
+    });
 });

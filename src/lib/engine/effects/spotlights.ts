@@ -9,15 +9,15 @@ export const SPOT_COUNT = 5;
 
 /** Custom uniforms required by the `spotlights` WGSL chunk. */
 export const spotUniforms = (): ShaderUniformDecl[] =>
-	Array.from({ length: SPOT_COUNT }, (_, i): ShaderUniformDecl[] => [
-		{ name: `spot${i}`, type: 'vec4<f32>', defaultValue: [0, 0, 0, 0] },
-		{ name: `spotTint${i}`, type: 'vec4<f32>', defaultValue: [0, 0, 0, 0] }
-	]).flat();
+    Array.from({ length: SPOT_COUNT }, (_, i): ShaderUniformDecl[] => [
+        { name: `spot${i}`, type: 'vec4<f32>', defaultValue: [0, 0, 0, 0] },
+        { name: `spotTint${i}`, type: 'vec4<f32>', defaultValue: [0, 0, 0, 0] }
+    ]).flat();
 
 export const applySpots = (material: ShaderMaterial, spots: readonly Spot[]) => {
-	for (let i = 0; i < SPOT_COUNT; i++) {
-		const spot = spots[i];
-		setShaderUniform(material, `spot${i}`, spot ? [...spot.at, spot.radius] : [0, 0, 0, 0]);
-		setShaderUniform(material, `spotTint${i}`, spot ? [...spot.colour, 0] : [0, 0, 0, 0]);
-	}
+    for (let i = 0; i < SPOT_COUNT; i++) {
+        const spot = spots[i];
+        setShaderUniform(material, `spot${i}`, spot ? [...spot.at, spot.radius] : [0, 0, 0, 0]);
+        setShaderUniform(material, `spotTint${i}`, spot ? [...spot.colour, 0] : [0, 0, 0, 0]);
+    }
 };

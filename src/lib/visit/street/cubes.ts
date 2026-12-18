@@ -13,25 +13,25 @@ export type StreetCubes = { street: Packed; approach: Packed };
 
 /** Build them, here. */
 export const buildStreetCubes = (): StreetCubes => ({
-	street: packBlocks(streetBlocks(), STREET_FRAME),
-	approach: packBlocks(approachBlocks(), STREET_FRAME)
+    street: packBlocks(streetBlocks(), STREET_FRAME),
+    approach: packBlocks(approachBlocks(), STREET_FRAME)
 });
 
 let pending: Promise<StreetCubes> | undefined;
 
 /** Build them in a worker if one can be made, and only once. */
 export const streetCubes = (): Promise<StreetCubes> =>
-	(pending ??= new Promise<StreetCubes>((resolve) => {
-		if (typeof Worker === 'undefined') return resolve(buildStreetCubes());
-		const worker = new Worker(new URL('./cubes.worker.ts', import.meta.url), {
-			type: 'module'
-		});
-		worker.onmessage = ({ data }: MessageEvent<StreetCubes>) => {
-			worker.terminate();
-			resolve(data);
-		};
-		worker.onerror = () => {
-			worker.terminate();
-			resolve(buildStreetCubes());
-		};
-	}));
+    (pending ??= new Promise<StreetCubes>((resolve) => {
+        if (typeof Worker === 'undefined') return resolve(buildStreetCubes());
+        const worker = new Worker(new URL('./cubes.worker.ts', import.meta.url), {
+            type: 'module'
+        });
+        worker.onmessage = ({ data }: MessageEvent<StreetCubes>) => {
+            worker.terminate();
+            resolve(data);
+        };
+        worker.onerror = () => {
+            worker.terminate();
+            resolve(buildStreetCubes());
+        };
+    }));

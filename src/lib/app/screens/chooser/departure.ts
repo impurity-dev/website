@@ -14,47 +14,47 @@ import type { Settings } from '#lib/core/settings';
 export const LEAVE_MS = 800;
 
 export type DepartureState = {
-	leaving: boolean;
-	chosen: CardName | undefined;
-	plan: DissolvePlan | undefined;
+    leaving: boolean;
+    chosen: CardName | undefined;
+    plan: DissolvePlan | undefined;
 };
 
 /** What the departure needs. */
 export type DepartureProps = {
-	/** What the visitor asked of the page. */
-	settings: Settings;
+    /** What the visitor asked of the page. */
+    settings: Settings;
 };
 
 export class Departure extends Lifecycle {
-	private readonly machine = new StateMachine<'idle' | 'leaving'>({
-		id: 'departure',
-		initial: 'idle',
-		states: { idle: { to: ['leaving'] }, leaving: { to: [] } }
-	});
-	private readonly state = writable<DepartureState>({
-		leaving: false,
-		chosen: undefined,
-		plan: undefined
-	});
-	/** A store of whether it is leaving, which card was chosen, and what the dissolve is to be. */
-	readonly subscribe = this.state.subscribe;
+    private readonly machine = new StateMachine<'idle' | 'leaving'>({
+        id: 'departure',
+        initial: 'idle',
+        states: { idle: { to: ['leaving'] }, leaving: { to: [] } }
+    });
+    private readonly state = writable<DepartureState>({
+        leaving: false,
+        chosen: undefined,
+        plan: undefined
+    });
+    /** A store of whether it is leaving, which card was chosen, and what the dissolve is to be. */
+    readonly subscribe = this.state.subscribe;
 
-	constructor(private readonly props: DepartureProps) {
-		super();
-		this.machine.start();
-		this.ownSubscriber(this.machine.stop);
-	}
+    constructor(private readonly props: DepartureProps) {
+        super();
+        this.machine.start();
+        this.ownSubscriber(this.machine.stop);
+    }
 
-	/**
-	 * Begin leaving by `card`: `prepare` makes the plan (it measures the page now), `go` is done when
-	 * the sequence is over. Nothing happens if it is already leaving.
-	 */
-	begin = (card: CardName, prepare: () => DissolvePlan, go: () => void) => {
-		if (this.machine.is('leaving')) return;
-		if (this.props.settings.reducedMotion) return go();
-		this.state.set({ leaving: true, chosen: card, plan: prepare() });
-		this.machine.go('leaving');
-		const timer = setTimeout(go, LEAVE_MS);
-		this.ownSubscriber(() => clearTimeout(timer));
-	};
+    /**
+     * Begin leaving by `card`: `prepare` makes the plan (it measures the page now), `go` is done when
+     * the sequence is over. Nothing happens if it is already leaving.
+     */
+    begin = (card: CardName, prepare: () => DissolvePlan, go: () => void) => {
+        if (this.machine.is('leaving')) return;
+        if (this.props.settings.reducedMotion) return go();
+        this.state.set({ leaving: true, chosen: card, plan: prepare() });
+        this.machine.go('leaving');
+        const timer = setTimeout(go, LEAVE_MS);
+        this.ownSubscriber(() => clearTimeout(timer));
+    };
 }

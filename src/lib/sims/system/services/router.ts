@@ -6,11 +6,11 @@
 import { homeOf, slotOf } from '#lib/sims/system/partition';
 
 export class Router {
-	private readonly told = new Map<number, number>();
+    private readonly told = new Map<number, number>();
 
-	shardOf = (key: string) => this.told.get(slotOf(key)) ?? homeOf(slotOf(key));
+    shardOf = (key: string) => this.told.get(slotOf(key)) ?? homeOf(slotOf(key));
 
-	moved = (key: string, shard: number) => void this.told.set(slotOf(key), shard);
+    moved = (key: string, shard: number) => void this.told.set(slotOf(key), shard);
 
-	clear = () => this.told.clear();
+    clear = () => this.told.clear();
 }

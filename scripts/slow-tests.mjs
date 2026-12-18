@@ -10,17 +10,12 @@ if (!file) throw new Error('usage: node scripts/slow-tests.mjs <report.json> [li
 const report = JSON.parse(readFileSync(file, 'utf8'));
 
 const slow = report.testResults.flatMap((suite) =>
-	suite.assertionResults
-		.filter((test) => test.status === 'passed' && (test.duration ?? 0) > Number(limit))
-		.map(
-			(test) =>
-				`${Math.round(test.duration)} ms  ${suite.name.split('/src/')[1]}  ${test.title}`
-		)
+    suite.assertionResults
+        .filter((test) => test.status === 'passed' && (test.duration ?? 0) > Number(limit))
+        .map((test) => `${Math.round(test.duration)} ms  ${suite.name.split('/src/')[1]}  ${test.title}`)
 );
 if (slow.length) {
-	console.error(
-		`${slow.length} unit test(s) over ${limit} ms: make them integration() tests or make them smaller\n${slow.join('\n')}`
-	);
-	process.exit(1);
+    console.error(`${slow.length} unit test(s) over ${limit} ms: make them integration() tests or make them smaller\n${slow.join('\n')}`);
+    process.exit(1);
 }
 console.log(`no unit test over ${limit} ms`);

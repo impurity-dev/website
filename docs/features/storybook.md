@@ -19,7 +19,7 @@ flowchart LR
 
 - A component's story sits beside it, `X.stories.svelte`, in svelte-csf (built into Storybook 11: `defineMeta` from `@storybook/sveltekit`). Every `.svelte` has one
   (a story may cover two: `Art`, `Places`).
-- Stories import only what their folder may (`architecture.test.ts` checks them like code, doors
+- Stories import only what their folder may (`scripts/dependency-cruiser.mjs` checks them like code, doors
   included); they are tooling, so they need no layer of their own.
 - Props-only components take their args as they are. Components that listen on a bus take a bus
   from `lib/test/story-bus.ts` and show buttons to emit events. `Terminal` and `Viewport` use the
@@ -69,7 +69,7 @@ flowchart LR
   `SHADERS`, used by no code, and need the city round them: not shown. `grid` and `bolt` are, plainly.
 - Arms hang off the camera and the wormhole is round it, so those exhibits keep it still.
 - Shader stories sit beside their owner (`X.exhibits.shaders.stories.svelte`), not in one gokarts:
-  a unit may only be reached through its door (`architecture.test.ts`).
+  a unit may only be reached through its door (`scripts/dependency-cruiser.mjs`).
 
 ## Docs under each story
 

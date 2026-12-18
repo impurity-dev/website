@@ -1,20 +1,20 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/sveltekit';
-	import ChooserTerminal from './ChooserTerminal.svelte';
-	import type { Chosen } from './cards';
+    import { defineMeta } from '@storybook/sveltekit';
+    import ChooserTerminal from './ChooserTerminal.svelte';
+    import type { Chosen } from './cards';
 
-	const going = (): Chosen => 'going';
+    const going = (): Chosen => 'going';
 
-	const { Story } = defineMeta({
-		title: 'app/chooser/ChooserTerminal',
-		component: ChooserTerminal,
-		args: { choose: going }
-	});
+    const { Story } = defineMeta({
+        title: 'app/chooser/ChooserTerminal',
+        component: ChooserTerminal,
+        args: { choose: going }
+    });
 </script>
 
 <script lang="ts">
-	import { provideStoryScope } from '#lib/test/story-scope';
-	provideStoryScope();
+    import { provideStoryScope } from '#lib/test/story-scope';
+    provideStoryScope();
 </script>
 
 <Story name="Choosing goes" />

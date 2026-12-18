@@ -56,23 +56,15 @@ export const BORE = { half: 6.75, low: RAIL.y - 1.5, high: RAIL.y + 16.5 } as co
  */
 export const LINE = { tunnel: 150, start: 2400, behind: 110 } as const;
 
-import {
-	COARSE,
-	FINE,
-	STOREY,
-	STOREY_ROWS,
-	box,
-	putter as kitPutter,
-	type Put
-} from '#lib/engine/voxels/facade';
+import { COARSE, FINE, STOREY, STOREY_ROWS, box, putter as kitPutter, type Put } from '#lib/engine/voxels/facade';
 
 /** The building kit's measures, which the street is laid in. */
 export { COARSE, FINE, STOREY, STOREY_ROWS, box, type Put };
 
 /** Where a point of the world is on the street's grid, `[u, y, s]` (what `streetPoint` undoes). */
 export const gridOf = ([x, y, z]: Vec3Tuple): Vec3Tuple => {
-	const [dx, dz] = [x - LANDING[0], z - LANDING[2]];
-	return [dx * ACROSS[0] + dz * ACROSS[1], y, dx * AXIS[0] + dz * AXIS[1] - MOUTH];
+    const [dx, dz] = [x - LANDING[0], z - LANDING[2]];
+    return [dx * ACROSS[0] + dz * ACROSS[1], y, dx * AXIS[0] + dz * AXIS[1] - MOUTH];
 };
 
 /**
@@ -80,12 +72,8 @@ export const gridOf = ([x, y, z]: Vec3Tuple): Vec3Tuple => {
  * up. Everything in the street is placed with this.
  */
 export const streetPoint = (s: number, u: number, y: number): Vec3Tuple => {
-	const along = MOUTH + s;
-	return [
-		LANDING[0] + AXIS[0] * along + ACROSS[0] * u,
-		y,
-		LANDING[2] + AXIS[1] * along + ACROSS[1] * u
-	];
+    const along = MOUTH + s;
+    return [LANDING[0] + AXIS[0] * along + ACROSS[0] * u, y, LANDING[2] + AXIS[1] * along + ACROSS[1] * u];
 };
 
 /**
@@ -94,9 +82,9 @@ export const streetPoint = (s: number, u: number, y: number): Vec3Tuple => {
  * that it keeps the world's handedness and its faces stay outward.
  */
 export const STREET_FRAME: Frame = {
-	at: ([u, y, s]) => streetPoint(s, u, y),
-	x: [-ACROSS[0], 0, -ACROSS[1]],
-	z: [AXIS[0], 0, AXIS[1]]
+    at: ([u, y, s]) => streetPoint(s, u, y),
+    x: [-ACROSS[0], 0, -ACROSS[1]],
+    z: [AXIS[0], 0, AXIS[1]]
 };
 
 /**
@@ -108,14 +96,14 @@ export const GATE = { s: -18, deep: 15, storeys: 7, shutter: { half: 7.5, high: 
 /** The places you stand in the street, as distances along it from its mouth. */
 /** `out`: a few paces down from the arcade's door, where you are when something stirs. */
 export const STANDS = {
-	mouth: 0,
-	stall: 58,
-	cafe: 82,
-	/** Before the mouths of the first two side alleys. */
-	alley: 112.5,
-	backalley: 136.5,
-	out: LENGTH - 32,
-	door: LENGTH - 12
+    mouth: 0,
+    stall: 58,
+    cafe: 82,
+    /** Before the mouths of the first two side alleys. */
+    alley: 112.5,
+    backalley: 136.5,
+    out: LENGTH - 32,
+    door: LENGTH - 12
 } as const;
 
 export type StreetStand = keyof typeof STANDS;
@@ -124,8 +112,7 @@ export type StreetStand = keyof typeof STANDS;
 export const STAND_ASIDE: Partial<Record<StreetStand, number>> = { cafe: 1 - WIDER };
 
 /** Where the feet stand at a place in the street. */
-export const feetAt = (stand: StreetStand): Vec3Tuple =>
-	streetPoint(STANDS[stand], STAND_ASIDE[stand] ?? 0, STREET_FEET);
+export const feetAt = (stand: StreetStand): Vec3Tuple => streetPoint(STANDS[stand], STAND_ASIDE[stand] ?? 0, STREET_FEET);
 
 /** The arcade's front, closing the street: wide, ten storeys, a lit entrance in its middle. */
 export const ARCADE = { s: LENGTH, half: HALF + 16, storeys: 10, door: { half: 7, high: 12 } };
@@ -135,12 +122,12 @@ export const ARCADE = { s: LENGTH, half: HALF + 16, storeys: 10, door: { half: 7
  * measures): where its front is along the street, how far either side, how high and how deep.
  */
 export const ARCADE_ROOM = {
-	s: LENGTH + 2.25,
-	half: 24,
-	high: 13.5,
-	deep: 152,
-	/** The track hall behind the front room: where it begins along the room, and how wide it is. */
-	hall: { from: 56, half: 30 }
+    s: LENGTH + 2.25,
+    half: 24,
+    high: 13.5,
+    deep: 152,
+    /** The track hall behind the front room: where it begins along the room, and how wide it is. */
+    hall: { from: 56, half: 30 }
 } as const;
 
 /**
@@ -155,24 +142,24 @@ export const ARCADE_WINDOW = { from: 8, to: 15, low: 1.5, high: 9 } as const;
  * writing on them).
  */
 export const arcadeFrame: Frame = {
-	at: ([x, y, z]) => streetPoint(ARCADE_ROOM.s + z, -x, FLOOR + y),
-	x: [-ACROSS[0], 0, -ACROSS[1]],
-	z: [AXIS[0], 0, AXIS[1]]
+    at: ([x, y, z]) => streetPoint(ARCADE_ROOM.s + z, -x, FLOOR + y),
+    x: [-ACROSS[0], 0, -ACROSS[1]],
+    z: [AXIS[0], 0, AXIS[1]]
 };
 
 /** The dome camera over the arcade's doors: beside their frame, up over the canopy, out from the face (inside the street's walls). */
 export const DOME = {
-	u: ARCADE.door.half + 1.5,
-	y: FLOOR + ARCADE.door.high + 5.5,
-	s: ARCADE.s - 2.25
+    u: ARCADE.door.half + 1.5,
+    y: FLOOR + ARCADE.door.high + 5.5,
+    s: ARCADE.s - 2.25
 };
 
 /** Vending machines on the pavement: tall boxes with a lit face. */
 export const VENDING: readonly { s: number; side: 1 | -1 }[] = [
-	{ s: 52, side: -1 },
-	{ s: 59.25, side: -1 },
-	{ s: 46, side: 1 },
-	{ s: 104, side: -1 }
+    { s: 52, side: -1 },
+    { s: 59.25, side: -1 },
+    { s: 46, side: 1 },
+    { s: 104, side: -1 }
 ];
 
 /** The noodle stall, against the right-hand wall a little way down. */
@@ -194,8 +181,7 @@ export const PAVED = FLOOR + PAVEMENT.high;
 export const ROAD = FLOOR + FINE;
 
 /** Lays cubes on the street's grid, standing on its floor. */
-export const putter = (blocks: Blocks, seed: number, top: number): Put =>
-	kitPutter(blocks, seed, top, FLOOR);
+export const putter = (blocks: Blocks, seed: number, top: number): Put => kitPutter(blocks, seed, top, FLOOR);
 
 /** The centre of row `r` of fine cubes from the floor up. */
 export const rowY = (r: number) => FLOOR + (r + 0.5) * FINE;

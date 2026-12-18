@@ -11,26 +11,8 @@
  */
 import { FLOOR, GATE, RAIL, STANDS, STREET_FEET, WIDER } from '#lib/visit/street/layout';
 import { GANTRY, GIRDER } from '#lib/visit/street/quarter';
-import {
-	CABLE,
-	ESCAPE,
-	HATCH,
-	LANES,
-	onRoof,
-	PIPE,
-	ROOFS,
-	SHED,
-	STOREY,
-	UNIT
-} from '#lib/visit/street/buildings/roofs';
-import {
-	between,
-	CONCOURSE,
-	FENCE,
-	GATE_TOP,
-	GATES,
-	STATION_FEET
-} from '#lib/visit/street/station';
+import { CABLE, ESCAPE, HATCH, LANES, onRoof, PIPE, ROOFS, SHED, STOREY, UNIT } from '#lib/visit/street/buildings/roofs';
+import { between, CONCOURSE, FENCE, GATE_TOP, GATES, STATION_FEET } from '#lib/visit/street/station';
 import { OFF_CAR, TRAIN, TRAIN_DECK, TRAIN_FLOOR, WRECK } from './train';
 
 /** A point of a way: across, along, and how far the feet are lifted there. */
@@ -41,25 +23,25 @@ export type Prize = 'keychain' | 'globe' | 'stickers' | 'strip' | 'token';
 
 /** A way only a prize opens: what you must carry, its points, what is noticed and what it does. */
 export type Tool = {
-	needs: Prize;
-	via: readonly Mark[];
-	/** Said when the way is offered. */
-	offer: string;
-	/** Said as you take it. */
-	used: string;
+    needs: Prize;
+    via: readonly Mark[];
+    /** Said when the way is offered. */
+    offer: string;
+    /** Said as you take it. */
+    used: string;
 };
 
 export type Leg = {
-	/** The beat it is played at. */
-	id: 'chase1' | 'chase2' | 'chase3' | 'chase4' | 'chase5' | 'chase6' | 'chase7';
-	from: Mark;
-	to: Mark;
-	/** Its ways, by the word you type after `cd`, each through its own points. */
-	ways: Readonly<Record<string, readonly Mark[]>>;
-	/** Ways a prize opens, by their word. */
-	tools?: Readonly<Record<string, Tool>>;
-	/** Seconds before its ways are offered (the wreck coming down). */
-	waits?: number;
+    /** The beat it is played at. */
+    id: 'chase1' | 'chase2' | 'chase3' | 'chase4' | 'chase5' | 'chase6' | 'chase7';
+    from: Mark;
+    to: Mark;
+    /** Its ways, by the word you type after `cd`, each through its own points. */
+    ways: Readonly<Record<string, readonly Mark[]>>;
+    /** Ways a prize opens, by their word. */
+    tools?: Readonly<Record<string, Tool>>;
+    /** Seconds before its ways are offered (the wreck coming down). */
+    waits?: number;
 };
 
 /** The lift of the feet standing on the platform (and in the train at it). */
@@ -109,298 +91,292 @@ const PLATFORM: Mark = [between(1), CONCOURSE, UP];
  * nose, as it lies once down: `[u, s, lift]`.
  */
 export const inWreck = (back: number): Mark => {
-	const [cos, sin] = [Math.cos(WRECK.angle), Math.sin(WRECK.angle)];
-	const feet = TRAIN_DECK + 0.35 - TRAIN_FLOOR;
-	const u = WRECK.pivot - back * cos - feet * sin;
-	const y = TRAIN_FLOOR - back * sin + feet * cos;
-	return [u, RAIL.s, y - STREET_FEET];
+    const [cos, sin] = [Math.cos(WRECK.angle), Math.sin(WRECK.angle)];
+    const feet = TRAIN_DECK + 0.35 - TRAIN_FLOOR;
+    const u = WRECK.pivot - back * cos - feet * sin;
+    const y = TRAIN_FLOOR - back * sin + feet * cos;
+    return [u, RAIL.s, y - STREET_FEET];
 };
 
 /** A point on the roof of the wrecked front car, `back` units from its back end, as it lies once down. */
 export const onWreckRoof = (back: number): Mark => {
-	const [cos, sin] = [Math.cos(WRECK.angle), Math.sin(WRECK.angle)];
-	const feet = TRAIN.high + 0.35;
-	const u = WRECK.pivot - back * cos - feet * sin;
-	const y = TRAIN_FLOOR - back * sin + feet * cos;
-	return [u, RAIL.s, y - STREET_FEET];
+    const [cos, sin] = [Math.cos(WRECK.angle), Math.sin(WRECK.angle)];
+    const feet = TRAIN.high + 0.35;
+    const u = WRECK.pivot - back * cos - feet * sin;
+    const y = TRAIN_FLOOR - back * sin + feet * cos;
+    return [u, RAIL.s, y - STREET_FEET];
 };
 
-const [STAIRTOP, STAIRFOOT] = [STATION_FEET.stairtop, STATION_FEET.stairfoot].map(
-	([u, y, s]): Mark => [u, s, y - STREET_FEET]
-);
+const [STAIRTOP, STAIRFOOT] = [STATION_FEET.stairtop, STATION_FEET.stairfoot].map(([u, y, s]): Mark => [u, s, y - STREET_FEET]);
 
 export const LEGS: readonly Leg[] = [
-	{
-		id: 'chase1',
-		from: [0, STANDS.out],
-		to: [0, 84],
-		ways: {
-			awnings: [
-				[-11, 258],
-				[-11.25, 92]
-			],
-			crossing: [
-				[2.5, 240],
-				[-1, 100]
-			],
-			// along the right-hand pavement, under the tentacle slung over it (`duck.ts`)
-			wires: [
-				[11.5, 258],
-				[11.6, 246],
-				[11.6, 232],
-				[11.75, 92]
-			]
-		}
-	},
-	{
-		id: 'chase2',
-		from: [0, 84],
-		to: [-2, 64],
-		ways: {
-			// along the noodle stall, under the lip of its awning, behind its customers
-			stall: [
-				[2.25 + WIDER, 79],
-				[2.25 + WIDER, 70],
-				[1, 66]
-			],
-			lanterns: [[-1.5, 76]],
-			// along the left-hand pavement, under the club's sign
-			club: [
-				[-6.5 - WIDER, 78],
-				[-6.75 - WIDER, 68]
-			]
-		},
-		tools: {
-			swing: {
-				needs: 'keychain',
-				// up, over the stall's awning, and down past it
-				via: [
-					[2, 81.5, 3],
-					[4.5 + WIDER, 77, 11.5],
-					[6 + WIDER, 73, 12.5],
-					[4.5 + WIDER, 69, 11.5],
-					[2, 66.5, 3]
-				],
-				offer: "the wires sag low over the stall. your FOUR NINES keychain's neon ring would hook one.",
-				used: "you hook the keychain's ring over a wire and swing, over the stall and down."
-			}
-		}
-	},
-	{
-		id: 'chase3',
-		from: [-2, 64],
-		to: CLIMB_FOOT,
-		ways: {
-			// through the covered way in the buildings, down the covered shopping street, and round
-			// its last shop into the alley
-			shotengai: [
-				[out(-9), 65],
-				[out(-31), 65],
-				[out(-42), 62],
-				[out(-42), 44],
-				[out(-43), 37.5],
-				[out(-57), 38.6],
-				[out(-59), YARD],
-				[out(-90.5), YARD]
-			],
-			// through the passage, down the back lane, along the bars in the arches, and up the alley
-			arches: [
-				[out(-6), 49.5],
-				[out(-9), 49],
-				[LANE, 49],
-				[LANE, 38],
-				[out(-50), 37],
-				[out(-57), 38.6],
-				[out(-59), YARD],
-				[out(-90.5), YARD]
-			]
-		},
-		tools: {
-			alley: {
-				needs: 'stickers',
-				via: [
-					[out(-9), 57],
-					[LANE, 57],
-					[out(-42), 52],
-					[out(-54), 49],
-					[out(-58), 47],
-					[out(-59), YARD],
-					[out(-90.5), YARD]
-				],
-				offer: 'a camera watches the shutter across the narrow alley. you have a sheet of SMILE! stickers.',
-				used: 'a SMILE! sticker over its lens: it sees a cute face, and the shutter lets you by.'
-			}
-		}
-	},
-	{
-		id: 'chase4',
-		from: CLIMB_FOOT,
-		to: ROOF_TOP,
-		ways: {
-			// up the fire escape in the canyon, a flight a storey, the ladder from the top landing,
-			// and over the roof's edge, the quarter opening out ahead
-			escape: [
-				[LANES.outer, ESCAPE.s0 + 0.5, 0],
-				[LANES.outer, ESCAPE.s1 - 3, landing(1)],
-				[LANES.inner, ESCAPE.s1 - 2.6, landing(1)],
-				[LANES.inner, ESCAPE.s0 + 3, landing(2)],
-				[LANES.outer, ESCAPE.s0 + 2.6, landing(2)],
-				[LANES.outer, ESCAPE.s1 - 3, landing(3)],
-				[ESCAPE.face - 0.9, ESCAPE.s1 - 1.5, landing(3)],
-				[ESCAPE.face - 1, ESCAPE.s1 - 1.5, HIGH - 1],
-				[ROOFS.climbed.u0 + 0.9, ESCAPE.s1 - 1.5, HIGH]
-			],
-			// to the corner at the canyon's mouth, hand over hand up the drainpipe, and over the edge
-			pipe: [
-				[PIPE.u - 1.2, PIPE.s - 0.6, 0],
-				[PIPE.u - 0.7, PIPE.s - 0.6, HIGH - 1],
-				[ROOFS.climbed.u0 + 0.8, ROOFS.climbed.s0 + 0.9, HIGH]
-			]
-		}
-	},
-	{
-		id: 'chase5',
-		from: ROOF_TOP,
-		to: ROOF_EDGE,
-		ways: {
-			// onto the unit on the roof, a leap off it over the gap and down to the next roof, along
-			// it, over the gap to the third, and along it to its edge over the arches
-			gap: [
-				[UNIT.u0 - 0.9, (UNIT.s0 + UNIT.s1) / 2, HIGH],
-				[(UNIT.u0 + UNIT.u1) / 2, (UNIT.s0 + UNIT.s1) / 2, HIGH + UNIT.high],
-				[ROOFS.next.u0 + 2.5, 51, LOW],
-				[ROOFS.next.u0 + 4, ROOFS.next.s0 + 1.2, LOW],
-				[ROOFS.next.u0 + 4, ROOFS.edge.s1 - 1.2, LOW]
-			],
-			// to the near edge, and down over the gap onto the third's roof
-			ledge: [
-				[ROOFS.climbed.u0 + 5, ROOFS.climbed.s0 + 1.2, HIGH],
-				[ROOFS.climbed.u0 + 5, ROOFS.edge.s1 - 1.5, LOW]
-			]
-		},
-		tools: {
-			cable: {
-				needs: 'keychain',
-				// to the mast, up onto the cable, down it over the next roof, off it onto the third
-				via: [
-					[CABLE.from[0] + 0.8, CABLE.from[1] - 0.7, HIGH],
-					[CABLE.from[0] + 0.4, CABLE.from[1] - 0.4, HIGH + 1.5],
-					[CABLE.to[0] - 1.9, CABLE.to[1] + 2.2, LOW + 2],
-					[CABLE.to[0] - 1.5, CABLE.to[1] + 1.4, LOW]
-				],
-				offer: "a cable runs from the mast down over the next roof. your FOUR NINES keychain's neon ring would ride it.",
-				used: 'you hook the ring over the cable and ride it down, over the gap, over the roof beyond.'
-			}
-		}
-	},
-	{
-		id: 'chase6',
-		from: ROOF_EDGE,
-		to: PLATFORM,
-		// its ways are offered as the train brakes over the arches, which are going: you leap onto
-		// it and run up it as it comes down
-		waits: WRECK.arrive - 0.2,
-		ways: {
-			// off the edge onto the front car's roof; it gives way and you drop through into the
-			// aisle; up it as the car slides back into the pit, and off its back end before it is
-			// gone, across the opening gap into the second car, and out at the platform
-			train: [
-				[out(-70.3), 37.3, LOW],
-				onWreckRoof(42),
-				// along the roof: the one that follows leaps on, and only then does it give way
-				onWreckRoof(ROOF_DWELL),
-				inWreck(ROOF_DWELL - 1),
-				inWreck(OFF_CAR.back),
-				[WRECK.pivot + OFF_CAR.land, RAIL.s, UP],
-				[out(-6.5), RAIL.s, UP],
-				[out(-6.5), 25, UP]
-			],
-			// along the roof, down onto the shed, down to the ground, under the back of the car to the
-			// foot of the steel stair on the backs of the buildings, up it, under the girder fallen
-			// across its landing, and through to the platform
-			gantry: [
-				[ROOFS.edge.u1 - 1.5, 38.2, LOW],
-				[SHED.u0 + 2, 38, FLOOR + SHED.high + 0.35 - STREET_FEET],
-				[SHED.u1 + 2.2, 37.8, 0],
-				[out(-40), 37.5],
-				[out(-29), 36.5],
-				[out(-27.5), 30],
-				[out(-28), BACKSTAGE + 0.6],
-				[GANTRY.foot[0] - 1.5, BACKSTAGE + 0.6],
-				[GANTRY.foot[0] - 1.5, GANTRY.foot[1]],
-				[GANTRY.foot[0], GANTRY.foot[1]],
-				[GANTRY.top[0], GANTRY.top[1], UP],
-				[out(-25.5), BACKSTAGE, UP],
-				[GIRDER.u - 2.4, BACKSTAGE, UP],
-				[GIRDER.u + 3.4, BACKSTAGE, UP],
-				[out(-11), BACKSTAGE, UP]
-			]
-		},
-		tools: {
-			door: {
-				needs: 'strip',
-				// along the roof to the hatch, down through it, down the stair inside, out at the east
-				// door, under the line, in at the service door and up inside the building
-				via: [
-					[HATCH.u1 + 1.2, (HATCH.s0 + HATCH.s1) / 2, LOW],
-					[HATCH.u1 - 0.5, (HATCH.s0 + HATCH.s1) / 2, LOW - STOREY * 0.9],
-					[ROOFS.edge.u1 - 3, (HATCH.s0 + HATCH.s1) / 2, 0],
-					[ROOFS.edge.u1 + 1.2, 40, 0],
-					[out(-48), 38.5],
-					[out(-29), 39],
-					[out(-25), 39],
-					[out(-22), 33],
-					[out(-24), BACKSTAGE],
-					[out(-13), BACKSTAGE, UP],
-					[out(-11), BACKSTAGE, UP]
-				],
-				offer: 'a hatch in the roof, a face scanner beside it. you have four frames of your own face.',
-				used: 'you hold the strip up to the scanner. the hatch lets you in as yourself.'
-			}
-		}
-	},
-	{
-		id: 'chase7',
-		from: PLATFORM,
-		to: CHASE_EDGE,
-		ways: {
-			// up to a ticket gate, a vault onto its top, off its far end toward the stairs, and down them
-			stairs: [
-				[GATES.units[1], GATES.s + GATES.long + 1.15, UP],
-				[GATES.units[1], GATES.s, UP + GATE_TOP],
-				[FENCE.u0 - 0.9, GATES.s - GATES.long - 0.35, UP],
-				STAIRTOP,
-				STAIRFOOT
-			],
-			// along the platform to the fence at its back, a vault over it, and the drop to the road
-			jump: [
-				[-1.5, CONCOURSE, UP],
-				[0, FENCE.s + 1.45, UP],
-				[0, FENCE.s - 0.25, UP + FENCE.top + 0.15],
-				[0, 13, 0]
-			]
-		},
-		tools: {
-			gates: {
-				needs: 'token',
-				via: [[between(0), CONCOURSE, UP], [between(0), GATES.s, UP], STAIRTOP, STAIRFOOT],
-				offer: 'the ticket gates are still lit. you have a token.',
-				used: 'you feed the gate a token. it opens for you.'
-			}
-		}
-	}
+    {
+        id: 'chase1',
+        from: [0, STANDS.out],
+        to: [0, 84],
+        ways: {
+            awnings: [
+                [-11, 258],
+                [-11.25, 92]
+            ],
+            crossing: [
+                [2.5, 240],
+                [-1, 100]
+            ],
+            // along the right-hand pavement, under the tentacle slung over it (`duck.ts`)
+            wires: [
+                [11.5, 258],
+                [11.6, 246],
+                [11.6, 232],
+                [11.75, 92]
+            ]
+        }
+    },
+    {
+        id: 'chase2',
+        from: [0, 84],
+        to: [-2, 64],
+        ways: {
+            // along the noodle stall, under the lip of its awning, behind its customers
+            stall: [
+                [2.25 + WIDER, 79],
+                [2.25 + WIDER, 70],
+                [1, 66]
+            ],
+            lanterns: [[-1.5, 76]],
+            // along the left-hand pavement, under the club's sign
+            club: [
+                [-6.5 - WIDER, 78],
+                [-6.75 - WIDER, 68]
+            ]
+        },
+        tools: {
+            swing: {
+                needs: 'keychain',
+                // up, over the stall's awning, and down past it
+                via: [
+                    [2, 81.5, 3],
+                    [4.5 + WIDER, 77, 11.5],
+                    [6 + WIDER, 73, 12.5],
+                    [4.5 + WIDER, 69, 11.5],
+                    [2, 66.5, 3]
+                ],
+                offer: "the wires sag low over the stall. your FOUR NINES keychain's neon ring would hook one.",
+                used: "you hook the keychain's ring over a wire and swing, over the stall and down."
+            }
+        }
+    },
+    {
+        id: 'chase3',
+        from: [-2, 64],
+        to: CLIMB_FOOT,
+        ways: {
+            // through the covered way in the buildings, down the covered shopping street, and round
+            // its last shop into the alley
+            shotengai: [
+                [out(-9), 65],
+                [out(-31), 65],
+                [out(-42), 62],
+                [out(-42), 44],
+                [out(-43), 37.5],
+                [out(-57), 38.6],
+                [out(-59), YARD],
+                [out(-90.5), YARD]
+            ],
+            // through the passage, down the back lane, along the bars in the arches, and up the alley
+            arches: [
+                [out(-6), 49.5],
+                [out(-9), 49],
+                [LANE, 49],
+                [LANE, 38],
+                [out(-50), 37],
+                [out(-57), 38.6],
+                [out(-59), YARD],
+                [out(-90.5), YARD]
+            ]
+        },
+        tools: {
+            alley: {
+                needs: 'stickers',
+                via: [
+                    [out(-9), 57],
+                    [LANE, 57],
+                    [out(-42), 52],
+                    [out(-54), 49],
+                    [out(-58), 47],
+                    [out(-59), YARD],
+                    [out(-90.5), YARD]
+                ],
+                offer: 'a camera watches the shutter across the narrow alley. you have a sheet of SMILE! stickers.',
+                used: 'a SMILE! sticker over its lens: it sees a cute face, and the shutter lets you by.'
+            }
+        }
+    },
+    {
+        id: 'chase4',
+        from: CLIMB_FOOT,
+        to: ROOF_TOP,
+        ways: {
+            // up the fire escape in the canyon, a flight a storey, the ladder from the top landing,
+            // and over the roof's edge, the quarter opening out ahead
+            escape: [
+                [LANES.outer, ESCAPE.s0 + 0.5, 0],
+                [LANES.outer, ESCAPE.s1 - 3, landing(1)],
+                [LANES.inner, ESCAPE.s1 - 2.6, landing(1)],
+                [LANES.inner, ESCAPE.s0 + 3, landing(2)],
+                [LANES.outer, ESCAPE.s0 + 2.6, landing(2)],
+                [LANES.outer, ESCAPE.s1 - 3, landing(3)],
+                [ESCAPE.face - 0.9, ESCAPE.s1 - 1.5, landing(3)],
+                [ESCAPE.face - 1, ESCAPE.s1 - 1.5, HIGH - 1],
+                [ROOFS.climbed.u0 + 0.9, ESCAPE.s1 - 1.5, HIGH]
+            ],
+            // to the corner at the canyon's mouth, hand over hand up the drainpipe, and over the edge
+            pipe: [
+                [PIPE.u - 1.2, PIPE.s - 0.6, 0],
+                [PIPE.u - 0.7, PIPE.s - 0.6, HIGH - 1],
+                [ROOFS.climbed.u0 + 0.8, ROOFS.climbed.s0 + 0.9, HIGH]
+            ]
+        }
+    },
+    {
+        id: 'chase5',
+        from: ROOF_TOP,
+        to: ROOF_EDGE,
+        ways: {
+            // onto the unit on the roof, a leap off it over the gap and down to the next roof, along
+            // it, over the gap to the third, and along it to its edge over the arches
+            gap: [
+                [UNIT.u0 - 0.9, (UNIT.s0 + UNIT.s1) / 2, HIGH],
+                [(UNIT.u0 + UNIT.u1) / 2, (UNIT.s0 + UNIT.s1) / 2, HIGH + UNIT.high],
+                [ROOFS.next.u0 + 2.5, 51, LOW],
+                [ROOFS.next.u0 + 4, ROOFS.next.s0 + 1.2, LOW],
+                [ROOFS.next.u0 + 4, ROOFS.edge.s1 - 1.2, LOW]
+            ],
+            // to the near edge, and down over the gap onto the third's roof
+            ledge: [
+                [ROOFS.climbed.u0 + 5, ROOFS.climbed.s0 + 1.2, HIGH],
+                [ROOFS.climbed.u0 + 5, ROOFS.edge.s1 - 1.5, LOW]
+            ]
+        },
+        tools: {
+            cable: {
+                needs: 'keychain',
+                // to the mast, up onto the cable, down it over the next roof, off it onto the third
+                via: [
+                    [CABLE.from[0] + 0.8, CABLE.from[1] - 0.7, HIGH],
+                    [CABLE.from[0] + 0.4, CABLE.from[1] - 0.4, HIGH + 1.5],
+                    [CABLE.to[0] - 1.9, CABLE.to[1] + 2.2, LOW + 2],
+                    [CABLE.to[0] - 1.5, CABLE.to[1] + 1.4, LOW]
+                ],
+                offer: "a cable runs from the mast down over the next roof. your FOUR NINES keychain's neon ring would ride it.",
+                used: 'you hook the ring over the cable and ride it down, over the gap, over the roof beyond.'
+            }
+        }
+    },
+    {
+        id: 'chase6',
+        from: ROOF_EDGE,
+        to: PLATFORM,
+        // its ways are offered as the train brakes over the arches, which are going: you leap onto
+        // it and run up it as it comes down
+        waits: WRECK.arrive - 0.2,
+        ways: {
+            // off the edge onto the front car's roof; it gives way and you drop through into the
+            // aisle; up it as the car slides back into the pit, and off its back end before it is
+            // gone, across the opening gap into the second car, and out at the platform
+            train: [
+                [out(-70.3), 37.3, LOW],
+                onWreckRoof(42),
+                // along the roof: the one that follows leaps on, and only then does it give way
+                onWreckRoof(ROOF_DWELL),
+                inWreck(ROOF_DWELL - 1),
+                inWreck(OFF_CAR.back),
+                [WRECK.pivot + OFF_CAR.land, RAIL.s, UP],
+                [out(-6.5), RAIL.s, UP],
+                [out(-6.5), 25, UP]
+            ],
+            // along the roof, down onto the shed, down to the ground, under the back of the car to the
+            // foot of the steel stair on the backs of the buildings, up it, under the girder fallen
+            // across its landing, and through to the platform
+            gantry: [
+                [ROOFS.edge.u1 - 1.5, 38.2, LOW],
+                [SHED.u0 + 2, 38, FLOOR + SHED.high + 0.35 - STREET_FEET],
+                [SHED.u1 + 2.2, 37.8, 0],
+                [out(-40), 37.5],
+                [out(-29), 36.5],
+                [out(-27.5), 30],
+                [out(-28), BACKSTAGE + 0.6],
+                [GANTRY.foot[0] - 1.5, BACKSTAGE + 0.6],
+                [GANTRY.foot[0] - 1.5, GANTRY.foot[1]],
+                [GANTRY.foot[0], GANTRY.foot[1]],
+                [GANTRY.top[0], GANTRY.top[1], UP],
+                [out(-25.5), BACKSTAGE, UP],
+                [GIRDER.u - 2.4, BACKSTAGE, UP],
+                [GIRDER.u + 3.4, BACKSTAGE, UP],
+                [out(-11), BACKSTAGE, UP]
+            ]
+        },
+        tools: {
+            door: {
+                needs: 'strip',
+                // along the roof to the hatch, down through it, down the stair inside, out at the east
+                // door, under the line, in at the service door and up inside the building
+                via: [
+                    [HATCH.u1 + 1.2, (HATCH.s0 + HATCH.s1) / 2, LOW],
+                    [HATCH.u1 - 0.5, (HATCH.s0 + HATCH.s1) / 2, LOW - STOREY * 0.9],
+                    [ROOFS.edge.u1 - 3, (HATCH.s0 + HATCH.s1) / 2, 0],
+                    [ROOFS.edge.u1 + 1.2, 40, 0],
+                    [out(-48), 38.5],
+                    [out(-29), 39],
+                    [out(-25), 39],
+                    [out(-22), 33],
+                    [out(-24), BACKSTAGE],
+                    [out(-13), BACKSTAGE, UP],
+                    [out(-11), BACKSTAGE, UP]
+                ],
+                offer: 'a hatch in the roof, a face scanner beside it. you have four frames of your own face.',
+                used: 'you hold the strip up to the scanner. the hatch lets you in as yourself.'
+            }
+        }
+    },
+    {
+        id: 'chase7',
+        from: PLATFORM,
+        to: CHASE_EDGE,
+        ways: {
+            // up to a ticket gate, a vault onto its top, off its far end toward the stairs, and down them
+            stairs: [
+                [GATES.units[1], GATES.s + GATES.long + 1.15, UP],
+                [GATES.units[1], GATES.s, UP + GATE_TOP],
+                [FENCE.u0 - 0.9, GATES.s - GATES.long - 0.35, UP],
+                STAIRTOP,
+                STAIRFOOT
+            ],
+            // along the platform to the fence at its back, a vault over it, and the drop to the road
+            jump: [
+                [-1.5, CONCOURSE, UP],
+                [0, FENCE.s + 1.45, UP],
+                [0, FENCE.s - 0.25, UP + FENCE.top + 0.15],
+                [0, 13, 0]
+            ]
+        },
+        tools: {
+            gates: {
+                needs: 'token',
+                via: [[between(0), CONCOURSE, UP], [between(0), GATES.s, UP], STAIRTOP, STAIRFOOT],
+                offer: 'the ticket gates are still lit. you have a token.',
+                used: 'you feed the gate a token. it opens for you.'
+            }
+        }
+    }
 ];
 
 /** The points of every way, from its leg's start, through its own, to its end. */
 export const RUNS: Readonly<Record<string, readonly Mark[]>> = Object.fromEntries([
-	...LEGS.flatMap((leg) => [
-		...Object.entries(leg.ways).map(
-			([word, via]) => [word, [leg.from, ...via, leg.to]] as const
-		),
-		...Object.entries(leg.tools ?? {}).map(
-			([word, tool]) => [word, [leg.from, ...tool.via, leg.to]] as const
-		)
-	])
+    ...LEGS.flatMap((leg) => [
+        ...Object.entries(leg.ways).map(([word, via]) => [word, [leg.from, ...via, leg.to]] as const),
+        ...Object.entries(leg.tools ?? {}).map(([word, tool]) => [word, [leg.from, ...tool.via, leg.to]] as const)
+    ])
 ]);
 
 /**

@@ -9,17 +9,18 @@ import { findLandmark, landmark, LANDMARKS, mesh, SPEED } from './nav';
 import { token } from '#lib/core/scope';
 
 export const createAvatar = (start = 'plaza:harbour') =>
-	new NavAgent({
-		ground: {
-			id: 'avatar',
-			navMesh: mesh(),
-			start,
-			speeds: SPEED,
-			waypoint: landmark,
-			find: (word) => (findLandmark(word) ?? LANDMARKS.find((l) => l.id === word))?.id,
-			called: (id) => landmark(id).names[0]
-		}
-	});
+    // eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
+    new NavAgent({
+        ground: {
+            id: 'avatar',
+            navMesh: mesh(),
+            start,
+            speeds: SPEED,
+            waypoint: landmark,
+            find: (word) => (findLandmark(word) ?? LANDMARKS.find((l) => l.id === word))?.id,
+            called: (id) => landmark(id).names[0]
+        }
+    });
 
 export type Avatar = NavAgent;
 export const AVATAR = token<Avatar>('avatar');

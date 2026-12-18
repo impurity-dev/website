@@ -15,72 +15,66 @@ export const LINE_HEIGHT = 9;
 
 /** Lit pixels of a glyph as [column, row-from-top]. */
 export const glyphPixels = (char: string): [number, number][] => {
-	const rows = (GLYPH_ROWS[char.toUpperCase()] ?? GLYPH_ROWS['?']).split(' ');
-	const pixels: [number, number][] = [];
-	rows.forEach((row, y) => [...row].forEach((c, x) => c === '#' && pixels.push([x, y])));
-	return pixels;
+    const rows = (GLYPH_ROWS[char.toUpperCase()] ?? GLYPH_ROWS['?']).split(' ');
+    const pixels: [number, number][] = [];
+    rows.forEach((row, y) => [...row].forEach((c, x) => c === '#' && pixels.push([x, y])));
+    return pixels;
 };
 
 /** Greedy word wrap to at most `maxChars` per line (long words are hard-split). */
 export const wrapText = (text: string, maxChars: number): string[] => {
-	const lines: string[] = [];
-	let line = '';
-	for (const word of text.split(/\s+/).filter(Boolean)) {
-		const pieces = word.match(new RegExp(`.{1,${Math.max(1, maxChars)}}`, 'g')) ?? [];
-		for (const piece of pieces) {
-			if (!line) line = piece;
-			else if (line.length + 1 + piece.length <= maxChars) line += ` ${piece}`;
-			else {
-				lines.push(line);
-				line = piece;
-			}
-		}
-	}
-	if (line) lines.push(line);
-	return lines;
+    const lines: string[] = [];
+    let line = '';
+    for (const word of text.split(/\s+/).filter(Boolean)) {
+        const pieces = word.match(new RegExp(`.{1,${Math.max(1, maxChars)}}`, 'g')) ?? [];
+        for (const piece of pieces) {
+            if (!line) line = piece;
+            else if (line.length + 1 + piece.length <= maxChars) line += ` ${piece}`;
+            else {
+                lines.push(line);
+                line = piece;
+            }
+        }
+    }
+    if (line) lines.push(line);
+    return lines;
 };
 
 export type TextLayout = {
-	/** Anchor point: centre (or left edge) of the first line's baseline. */
-	origin: Vec3Tuple;
-	/** Unit vector along a line of text, and unit "up" on the text plane. */
-	right: Vec3Tuple;
-	up: Vec3Tuple;
-	/** World size of one font pixel. */
-	pixel: number;
-	align?: 'left' | 'center';
+    /** Anchor point: centre (or left edge) of the first line's baseline. */
+    origin: Vec3Tuple;
+    /** Unit vector along a line of text, and unit "up" on the text plane. */
+    right: Vec3Tuple;
+    up: Vec3Tuple;
+    /** World size of one font pixel. */
+    pixel: number;
+    align?: 'left' | 'center';
 };
 
 /** Width in world units of a line of `chars` characters. */
-export const textWidth = (chars: number, pixel: number) =>
-	chars > 0 ? (chars * ADVANCE - 1) * pixel : 0;
+export const textWidth = (chars: number, pixel: number) => (chars > 0 ? (chars * ADVANCE - 1) * pixel : 0);
 
 /** Height in world units of `lines` lines of text. */
-export const textHeight = (lines: number, pixel: number) =>
-	lines > 0 ? ((lines - 1) * LINE_HEIGHT + GLYPH_HEIGHT) * pixel : 0;
+export const textHeight = (lines: number, pixel: number) => (lines > 0 ? ((lines - 1) * LINE_HEIGHT + GLYPH_HEIGHT) * pixel : 0);
 
 /**
  * World positions of every lit pixel of `lines`, laid out on the plane spanned by
  * `right` and `up`. Lines stack downward from `origin`.
  */
 export const layoutText = (lines: readonly string[], layout: TextLayout): Vec3Tuple[] => {
-	const { origin, right, up, pixel, align = 'center' } = layout;
-	const points: Vec3Tuple[] = [];
-	lines.forEach((line, li) => {
-		const startX = align === 'center' ? -textWidth(line.length, pixel) / 2 : 0;
-		[...line].forEach((char, ci) => {
-			for (const [px, py] of glyphPixels(char)) {
-				const x = startX + (ci * ADVANCE + px + 0.5) * pixel;
-				const y = (GLYPH_HEIGHT - 1 - py + 0.5) * pixel - li * LINE_HEIGHT * pixel;
-				points.push([
-					origin[0] + right[0] * x + up[0] * y,
-					origin[1] + right[1] * x + up[1] * y,
-					origin[2] + right[2] * x + up[2] * y
-				]);
-			}
-		});
-	});
-	return points;
+    const { origin, right, up, pixel, align = 'center' } = layout;
+    const points: Vec3Tuple[] = [];
+    lines.forEach((line, li) => {
+        const startX = align === 'center' ? -textWidth(line.length, pixel) / 2 : 0;
+        [...line].forEach((char, ci) => {
+            for (const [px, py] of glyphPixels(char)) {
+                const x = startX + (ci * ADVANCE + px + 0.5) * pixel;
+                const y = (GLYPH_HEIGHT - 1 - py + 0.5) * pixel - li * LINE_HEIGHT * pixel;
+                points.push([origin[0] + right[0] * x + up[0] * y, origin[1] + right[1] * x + up[1] * y, origin[2] + right[2] * x + up[2] * y]);
+            }
+        });
+    });
+    return points;
 };
 
 /**
@@ -89,9 +83,9 @@ export const layoutText = (lines: readonly string[], layout: TextLayout): Vec3Tu
  * left-handed coordinates.
  */
 export const facingBasis = (normal: Vec3Tuple): { right: Vec3Tuple; up: Vec3Tuple } => {
-	const len = Math.hypot(normal[0], normal[2]) || 1;
-	const fx = -normal[0] / len;
-	const fz = -normal[2] / len;
-	// right = up × forward, with forward pointing from the viewer into the plane.
-	return { right: [fz, 0, -fx], up: [0, 1, 0] };
+    const len = Math.hypot(normal[0], normal[2]) || 1;
+    const fx = -normal[0] / len;
+    const fz = -normal[2] / len;
+    // right = up × forward, with forward pointing from the viewer into the plane.
+    return { right: [fz, 0, -fx], up: [0, 1, 0] };
 };

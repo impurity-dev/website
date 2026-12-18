@@ -1,24 +1,24 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/sveltekit';
-	import { readable } from 'svelte/store';
-	import Meter from './Meter.svelte';
-	import type { Snapshot } from './ambush';
+    import { defineMeta } from '@storybook/sveltekit';
+    import { readable } from 'svelte/store';
+    import Meter from './Meter.svelte';
+    import type { Snapshot } from './ambush';
 
-	const seen = (over: Partial<Snapshot>) =>
-		readable<Snapshot>({
-			hunter: 'eye',
-			sight: 'clear',
-			inside: true,
-			going: true,
-			challenged: false,
-			...over
-		});
+    const seen = (over: Partial<Snapshot>) =>
+        readable<Snapshot>({
+            hunter: 'eye',
+            sight: 'clear',
+            inside: true,
+            going: true,
+            challenged: false,
+            ...over
+        });
 
-	const { Story } = defineMeta({
-		title: 'visit/city/Meter',
-		component: Meter,
-		args: { ambush: seen({}), bound: () => 'experience', onrun: () => {} }
-	});
+    const { Story } = defineMeta({
+        title: 'visit/city/Meter',
+        component: Meter,
+        args: { ambush: seen({}), bound: () => 'experience', onrun: () => {} }
+    });
 </script>
 
 <Story name="Eye looking away" />

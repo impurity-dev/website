@@ -11,26 +11,45 @@ import { STORY } from '#lib/visit/story';
 import { WATCHER } from '#lib/kit/watcher';
 import { WRIST } from '#lib/kit/wrist';
 import { Game } from './game';
-import { Settings } from '#lib/core/settings';
-import { WindowService } from '#lib/core/window-service';
+import { MESSAGES } from './messages';
+import { HUB } from '#lib/visit/city/hub';
+import { AMBUSHES } from '#lib/visit/city/ambush';
+import { ATMOSPHERE } from './atmosphere';
+import { AUDIO_DIRECTOR } from './audio-director';
+import type { Settings } from '#lib/core/settings';
+import type { WindowService } from '#lib/core/window-service';
 import { createAppScope, createVisitScope } from './services';
 
-/** What lives as long as the visit: the screens read their services from it. */
-const windowService = new WindowService();
-export const scope = createVisitScope(
-	createAppScope(new Settings({ matches: windowService.matches }), windowService)
-);
+const build = (windowService: WindowService, settings: Settings) => {
+    /** What lives as long as the visit: the screens read their services from it. */
+    const scope = createVisitScope(createAppScope(settings, windowService));
+    // eslint-disable-next-line no-restricted-syntax -- the composition root: the one place the visit's services are built
+    const game = new Game({
+        story: scope.get(STORY),
+        blackout: scope.get(BLACKOUT),
+        watcher: scope.get(WATCHER),
+        inventory: scope.get(INVENTORY),
+        wrist: scope.get(WRIST),
+        scans: scope.get(SCANS),
+        settings: scope.get(SETTINGS),
+        loop: scope.get(VISIT_CLOCK),
+        avatar: scope.get(AVATAR),
+        live: scope.get(LIVE),
+        mapView: scope.get(MAP_VIEW),
+        atmosphere: scope.get(ATMOSPHERE),
+        audioDirector: scope.get(AUDIO_DIRECTOR),
+        messages: scope.get(MESSAGES),
+        hub: scope.get(HUB),
+        ambushes: scope.get(AMBUSHES)
+    });
+    return { scope, game };
+};
 
-export const game = new Game({
-	story: scope.get(STORY),
-	blackout: scope.get(BLACKOUT),
-	watcher: scope.get(WATCHER),
-	inventory: scope.get(INVENTORY),
-	wrist: scope.get(WRIST),
-	scans: scope.get(SCANS),
-	settings: scope.get(SETTINGS),
-	loop: scope.get(VISIT_CLOCK),
-	avatar: scope.get(AVATAR),
-	live: scope.get(LIVE),
-	mapView: scope.get(MAP_VIEW)
-});
+type Visit = ReturnType<typeof build>;
+let made: Visit | undefined;
+
+/**
+ * The one visit of this page, built on first ask from the layout's window and settings: the
+ * résumé page hands over to the terminal through it, so both must name the same one.
+ */
+export const visitOf = (windowService: WindowService, settings: Settings): Visit => (made ??= build(windowService, settings));

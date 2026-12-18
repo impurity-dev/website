@@ -6,86 +6,75 @@ import { MAN } from './shell-man';
 import type { ShellContext } from './shell-context';
 
 /** `sudo` runs another of the shell's commands with the grant; it needs the whole set to find it. */
-export const createSudoCommand = (
-	ctx: ShellContext,
-	commands: () => Record<string, Command>
-): Command => {
-	const { terminal, sudoer } = ctx;
-	return {
-		desc: 'run a command as root: sudo <command>',
-		parse: (args) => {
-			const { name } = elevate(['sudo', ...args].join(' '));
-			if (!name) return fail('usage: sudo <command>');
-			if (!Object.hasOwn(commands(), name) || name === 'sudo')
-				return fail(`sudo: ${name}: command not found`);
-			return ok(args);
-		},
-		run: (args) => {
-			if (!sudoer()) {
-				terminal.error(NOT_GRANTED.error);
-				terminal.print(NOT_GRANTED.hint);
-				return;
-			}
-			const { name, args: rest } = elevate(['sudo', ...args].join(' '));
-			const command = commands()[name];
-			const parsed = command.parse(rest);
-			if (!parsed.ok) return terminal.error(parsed.error);
-			ctx.asRoot = true;
-			try {
-				command.run(rest);
-			} finally {
-				ctx.asRoot = false;
-			}
-		}
-	};
+export const createSudoCommand = (ctx: ShellContext, commands: () => Record<string, Command>): Command => {
+    const { terminal, sudoer } = ctx;
+    return {
+        desc: 'run a command as root: sudo <command>',
+        parse: (args) => {
+            const { name } = elevate(['sudo', ...args].join(' '));
+            if (!name) return fail('usage: sudo <command>');
+            if (!Object.hasOwn(commands(), name) || name === 'sudo') return fail(`sudo: ${name}: command not found`);
+            return ok(args);
+        },
+        run: (args) => {
+            if (!sudoer()) {
+                terminal.error(NOT_GRANTED.error);
+                terminal.print(NOT_GRANTED.hint);
+                return;
+            }
+            const { name, args: rest } = elevate(['sudo', ...args].join(' '));
+            const command = commands()[name];
+            const parsed = command.parse(rest);
+            if (!parsed.ok) return terminal.error(parsed.error);
+            ctx.asRoot = true;
+            try {
+                command.run(rest);
+            } finally {
+                ctx.asRoot = false;
+            }
+        }
+    };
 };
 
 export const createMiscCommands = (ctx: ShellContext): Record<string, Command> => {
-	const { terminal, host, find, at } = ctx;
-	return {
-		man: {
-			desc: 'how a command works: man <command>',
-			parse: (args) => {
-				if (args.length !== 1) return fail('usage: man <command>');
-				return Object.hasOwn(MAN, args[0])
-					? ok(args)
-					: fail(`man: no entry for ${args[0]}`);
-			},
-			run: ([name]) => MAN[name].forEach((line) => terminal.print(line))
-		},
-		...(host.log && {
-			close: {
-				desc: 'fold the terminal log away (the prompt stays): open brings it back',
-				parse: (args: string[]) => (args.length ? fail('usage: close') : ok(args)),
-				run: () => host.log!(false)
-			}
-		}),
-		open: {
-			desc: 'open the terminal log, or follow a link: open [file]',
-			parse: (args) => {
-				if (!args.length && host.log) return ok(args);
-				if (args.length !== 1) return fail('usage: open [file]');
-				const node = find(at(args[0]));
-				if (!node) return fail(`open: ${args[0]}: no such file`);
-				return node.kind === 'file' && node.href
-					? ok(args)
-					: fail(`open: ${args[0]}: not a link`);
-			},
-			run: ([arg]) => {
-				if (arg === undefined) return host.log!(true);
-				const node = find(at(arg));
-				if (node?.kind !== 'file' || !node.href) return;
-				terminal.print(`opening ${node.href} ...`);
-				host.open(node.href);
-			}
-		},
-		history: {
-			desc: 'what you have typed',
-			parse: ok,
-			run: () =>
-				host.history.forEach((line, i) =>
-					terminal.print(`${String(i + 1).padStart(4)}  ${line}`)
-				)
-		}
-	};
+    const { terminal, host, find, at } = ctx;
+    return {
+        man: {
+            desc: 'how a command works: man <command>',
+            parse: (args) => {
+                if (args.length !== 1) return fail('usage: man <command>');
+                return Object.hasOwn(MAN, args[0]) ? ok(args) : fail(`man: no entry for ${args[0]}`);
+            },
+            run: ([name]) => MAN[name].forEach((line) => terminal.print(line))
+        },
+        ...(host.log && {
+            close: {
+                desc: 'fold the terminal log away (the prompt stays): open brings it back',
+                parse: (args: string[]) => (args.length ? fail('usage: close') : ok(args)),
+                run: () => host.log!(false)
+            }
+        }),
+        open: {
+            desc: 'open the terminal log, or follow a link: open [file]',
+            parse: (args) => {
+                if (!args.length && host.log) return ok(args);
+                if (args.length !== 1) return fail('usage: open [file]');
+                const node = find(at(args[0]));
+                if (!node) return fail(`open: ${args[0]}: no such file`);
+                return node.kind === 'file' && node.href ? ok(args) : fail(`open: ${args[0]}: not a link`);
+            },
+            run: ([arg]) => {
+                if (arg === undefined) return host.log!(true);
+                const node = find(at(arg));
+                if (node?.kind !== 'file' || !node.href) return;
+                terminal.print(`opening ${node.href} ...`);
+                host.open(node.href);
+            }
+        },
+        history: {
+            desc: 'what you have typed',
+            parse: ok,
+            run: () => host.history.forEach((line, i) => terminal.print(`${String(i + 1).padStart(4)}  ${line}`))
+        }
+    };
 };

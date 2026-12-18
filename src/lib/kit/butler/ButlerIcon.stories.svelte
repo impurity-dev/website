@@ -1,12 +1,12 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/sveltekit';
-	import ButlerIcon from './ButlerIcon.svelte';
+    import { defineMeta } from '@storybook/sveltekit';
+    import ButlerIcon from './ButlerIcon.svelte';
 
-	const { Story } = defineMeta({
-		title: 'kit/ButlerIcon',
-		component: ButlerIcon,
-		args: { overrun: false, size: '6rem', label: 'WINSLOW' }
-	});
+    const { Story } = defineMeta({
+        title: 'kit/ButlerIcon',
+        component: ButlerIcon,
+        args: { overrun: false, size: '6rem', label: 'WINSLOW' }
+    });
 </script>
 
 <Story name="WINSLOW" />

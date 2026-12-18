@@ -43,27 +43,35 @@ Package manager is **pnpm**, never bun or npm.
 pnpm dev              # port 5173
 pnpm build
 pnpm check            # svelte-check
-pnpm lint             # prettier + eslint (pnpm format fixes)
+pnpm lint             # prettier + eslint (one config, no per-file exceptions) + knip (pnpm format fixes)
+pnpm depcruise        # the layout: layers, chapters, doors, no Babylon in a door (scripts/dependency-cruiser.mjs)
+pnpm dup              # copy-paste, under 1 % (.jscpd.json)
 pnpm test             # unit tests, once: short, run constantly (docs/features/testing.md)
 pnpm test:changed     # unit tests of what changed
+pnpm test:coverage    # every unit test with coverage; fails under the floors in vite.config.ts
+pnpm report           # every analysis into reports/index.html (not committed); --quick skips the tests
 pnpm test:integration # tagged integration: sweeps, long sims; verification and CI
-pnpm verify           # work finished: format, lint, check, plans, test, integration, e2e
+pnpm verify           # work finished: format, lint, depcruise, dup, check, plans, test, integration, e2e
 pnpm test:unit        # unit, watch
 pnpm e2e              # Playwright jump specs; e2e:full plays the whole visit (docs/features/e2e.md)
-pnpm test:mutations   # planted bugs; CI only
+pnpm test:mutations   # Stryker mutation testing; CI only
 pnpm storybook        # port 6006 (docs/features/storybook.md); build-storybook builds it
 pnpm plans            # regenerate the board in docs/PLAN.md
 pnpm vitest --run path/to/file.test.ts    # or -t "name"
 ```
 
-A husky pre-commit hook (`.husky/pre-commit`, installed by `pnpm install`) first auto-fixes staged files (`lint-staged`: eslint --fix, prettier --write), then runs `check`,
-`plans:check` and `test` (the whole-repo `lint` is CI's); fix the failure, don't bypass it with `--no-verify`.
+Two husky hooks (`.husky/`, installed by `pnpm install`); fix a failure, don't bypass it with `--no-verify`:
+
+- **pre-commit**, seconds: auto-fixes staged files (`lint-staged`: eslint --fix, prettier --write), then
+  `check`, `knip`, `depcruise`, `dup` (jscpd), `plans:check` and `test:changed`.
+- **pre-push**, minutes: the whole-repo `lint`, `check`, `test:coverage` (the build fails under the
+  coverage floors, which only go up), `test:integration` and `e2e`.
 
 Vitest (`vite.config.ts`): `server` (Node) and `client` (`*.svelte.test.ts`) projects; every test
 must assert. **A unit test is short** (about 2 s at most): a sweep or long simulation is tagged
 `integration()` (`#lib/test/integration`) and runs under `pnpm test:integration`, never with a long timeout.
 
-## Layout of `src/lib` (`architecture.test.ts` enforces it)
+## Layout of `src/lib` (`scripts/dependency-cruiser.mjs` enforces it)
 
 ```mermaid
 flowchart LR
@@ -130,14 +138,18 @@ flowchart LR
 
 ## Workflow: quick checks early, slow ones last
 
-| When          | Run                                                                        | Takes   |
-| ------------- | -------------------------------------------------------------------------- | ------- |
-| While editing | `pnpm vitest --run <folder>`, `pnpm test:changed`, `pnpm check`            | seconds |
-| Finished      | `pnpm verify` (format, lint, check, plans, unit, integration, e2e)         | minutes |
-| Visible work  | Captures at 1600x900 and 390x780 (`chrome-headless-shell`, `--mute-audio`) | minutes |
-| CI only       | `pnpm test:mutations` (never locally, owner 2026-12-07), `pnpm e2e:full`   | long    |
+The whole pipeline, cheapest check to dearest, with the coding guidelines each step holds, is the
+`workflow` skill (`.claude/skills/workflow/SKILL.md`): follow it, and move a rule left when a
+late check finds what an early one could have.
 
-- A new rule gets its test with it, and a planted bug in `scripts/mutations.mjs`.
+| When          | Run                                                                                | Takes   |
+| ------------- | ---------------------------------------------------------------------------------- | ------- |
+| While editing | `pnpm vitest --run <folder>`, `pnpm test:changed`, `pnpm check`                    | seconds |
+| Finished      | `pnpm verify` (format, lint, depcruise, dup, check, plans, unit, integration, e2e) | minutes |
+| Visible work  | Captures at 1600x900 and 390x780 (`chrome-headless-shell`, `--mute-audio`)         | minutes |
+| CI only       | `pnpm test:mutations` (never locally, owner 2026-12-07), `pnpm e2e:full`           | long    |
+
+- A new rule gets its test with it; a surviving mutant in the CI mutation report (`scripts/stryker.config.mjs`) is a missing assertion.
 - Before you stop, say plainly what is **not** done or not run; never round it up to done.
 - Fix a failure at the step that found it before going on.
 - Capture only what changed; replay the whole opening only when a goal closes.

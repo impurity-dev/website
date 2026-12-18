@@ -134,7 +134,7 @@ Seen once, one per lesson at most, escalating, never naming it; each is an event
 ## 6. Look, sound, access
 
 - CRT screens, pixel text from our own font, neon, haze, rain. Red only with the turn.
-- Signs are DOM labels, not voxels, in a Noto Sans JP subset (OFL, `scripts/subset-jp.mjs`,
+- Signs are DOM labels, not voxels, in a Noto Sans JP subset (OFL, cut down with `subset-font`,
   game only, under 40 KB).
 - Sound is original and synthesised; hidden parts and tells sit under what hides them.
 - Every line wanted is on offer over the prompt, and a tap runs it; QUORUM's too. Reduced motion: no clocks or ambient motion.

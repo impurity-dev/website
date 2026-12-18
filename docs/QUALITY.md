@@ -23,7 +23,7 @@ Seams and tests per class: [architecture-review.md](features/architecture-review
 Twelve module singletons are now tokens (`story`: `STORY`, …) built once in the composition root
 (`app/services.ts`: app, visit and world scopes); `app/index.ts` makes the page's visit scope and
 the screens read it from context (`core/scope-context.ts`). Two scopes share nothing
-(`app/services.test.ts`); `architecture.test.ts` refuses a new exported instance. Memo globals of
+(`app/services.test.ts`); ESLint refuses a new exported instance. Memo globals of
 constants stay (see [the review](features/architecture-review.md#singletons-and-module-state)).
 
 ## 3. Where it breaks the written rules
@@ -43,7 +43,7 @@ constants stay (see [the review](features/architecture-review.md#singletons-and-
 | 2   | `GameLoop`, `SystemList`, realm registry      | high   | high | built: [features/app.md](features/app.md#the-frame) |
 | 3   | Composition root, drop singletons             | high   | high | per class                                           |
 | 4   | Split Synth, shell-fs, Story, CityRealm       | high   | med  | all have tests; `interior.ts` none                  |
-| 5   | Rule gaps, dead exports, loose flags          | medium | low  | `architecture.test.ts`                              |
+| 5   | Rule gaps, dead exports, loose flags          | medium | low  | `pnpm lint`, `pnpm depcruise`                       |
 | 6   | Docs and tooling hygiene, tests for big files | medium | low  | `pnpm plans:check`                                  |
 
 Order: 1, 6, 5 are safe starts; 2 before 3; 4 after 2 so the splits land on the new contract.

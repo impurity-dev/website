@@ -1,13 +1,13 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/sveltekit';
-	import PipelineView from './PipelineView.svelte';
-	import { LabSession } from './session';
+    import { defineMeta } from '@storybook/sveltekit';
+    import PipelineView from './PipelineView.svelte';
+    import { LabSession } from './session';
 
-	const { Story } = defineMeta({
-		title: 'sims/Pipeline view',
-		component: PipelineView,
-		args: { session: new LabSession() }
-	});
+    const { Story } = defineMeta({
+        title: 'sims/Pipeline view',
+        component: PipelineView,
+        args: { session: new LabSession() }
+    });
 </script>
 
 <Story name="Event pipeline" />

@@ -1,13 +1,13 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/sveltekit';
-	import PlatformView from './PlatformView.svelte';
-	import { LabSession } from './session';
+    import { defineMeta } from '@storybook/sveltekit';
+    import PlatformView from './PlatformView.svelte';
+    import { LabSession } from './session';
 
-	const { Story } = defineMeta({
-		title: 'sims/Platform view',
-		component: PlatformView,
-		args: { session: new LabSession() }
-	});
+    const { Story } = defineMeta({
+        title: 'sims/Platform view',
+        component: PlatformView,
+        args: { session: new LabSession() }
+    });
 </script>
 
 <Story name="Platform orchestrator" />

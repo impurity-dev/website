@@ -15,11 +15,11 @@ import type { Mount } from './graph';
 
 /** A puzzle (`kit/puzzle`): a state per step and `solved`, each reaching every other. */
 const puzzleOf = (steps: readonly string[]): Mount['machine'] => {
-	const ids = [...new Set([...steps, 'solved'])];
-	return {
-		id: 'puzzle',
-		graph: () => Object.fromEntries(ids.map((id) => [id, ids.filter((o) => o !== id)]))
-	};
+    const ids = [...new Set([...steps, 'solved'])];
+    return {
+        id: 'puzzle',
+        graph: () => Object.fromEntries(ids.map((id) => [id, ids.filter((o) => o !== id)]))
+    };
 };
 
 const OPENING = 'app:world:stages:opening:story:arcade:lessons';
@@ -27,33 +27,36 @@ const CHAPTER = 'app:world:stages:explore:hub:chapter:chapter:investigating';
 
 /** The puzzles: one in each arcade lesson on offer, and the city chapter's (its steps are all chapters' own). */
 export const puzzleMachines = (): Mount[] => [
-	...LESSONS.map((lesson): Mount => ({
-		under: `${OPENING}:${lesson.id}`,
-		machine: puzzleOf(lesson.steps.map((step) => step.id)),
-		standIn: true
-	})),
-	{
-		under: CHAPTER,
-		machine: puzzleOf(
-			CHAPTERS.flatMap((chapter) => chapter.puzzle.steps.map((step) => step.id))
-		)
-	}
+    ...LESSONS.map((lesson): Mount => ({
+        under: `${OPENING}:${lesson.id}`,
+        machine: puzzleOf(lesson.steps.map((step) => step.id)),
+        standIn: true
+    })),
+    {
+        under: CHAPTER,
+        machine: puzzleOf(CHAPTERS.flatMap((chapter) => chapter.puzzle.steps.map((step) => step.id)))
+    }
 ];
 
 const standIns = (): Mount[] => [
-	{ under: 'app:scan', machine: createScanPhases(), standIn: true },
-	{ under: '', machine: new LogViewer().machine, standIn: true },
-	{ under: '', machine: new ArmsPresence().machine, standIn: true },
-	{ under: '', machine: new ArmActor().machine, standIn: true },
-	{ under: '', machine: new LegActor().machine, standIn: true },
-	{ under: '', machine: new Expression().machine, standIn: true },
-	{ under: '', machine: createGait(), standIn: true },
-	...puzzleMachines()
+    { under: 'app:scan', machine: createScanPhases(), standIn: true },
+    // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
+    { under: '', machine: new LogViewer().machine, standIn: true },
+    // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
+    { under: '', machine: new ArmsPresence().machine, standIn: true },
+    // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
+    { under: '', machine: new ArmActor().machine, standIn: true },
+    // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
+    { under: '', machine: new LegActor().machine, standIn: true },
+    // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
+    { under: '', machine: new Expression().machine, standIn: true },
+    { under: '', machine: createGait(), standIn: true },
+    ...puzzleMachines()
 ];
 
 /** Set down again: a stand-in must not count among the machines running. */
 export const partMachines = (): Mount[] => {
-	const mounts = standIns();
-	for (const { machine } of mounts) (machine as { stop?: () => void }).stop?.();
-	return mounts;
+    const mounts = standIns();
+    for (const { machine } of mounts) (machine as { stop?: () => void }).stop?.();
+    return mounts;
 };

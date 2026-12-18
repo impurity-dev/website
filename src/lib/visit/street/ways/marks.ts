@@ -11,9 +11,9 @@ import type { Sign } from '#lib/visit/street/signage/signs';
 import { SIGNS } from '#lib/visit/street/signage/signs';
 
 export type Marks = {
-	shut: boolean;
-	watched: boolean;
-	stirred: boolean;
+    shut: boolean;
+    watched: boolean;
+    stirred: boolean;
 };
 
 const NONE: Marks = { shut: false, watched: false, stirred: false };
@@ -23,10 +23,10 @@ const UNTOUCHED = ['ride', 'platform', 'roam', 'arcade'];
 
 /** The street's marks at `beat` (none: the opening is not running). */
 export const marksAt = (beat: string | undefined): Marks => {
-	if (!beat || UNTOUCHED.includes(beat)) return NONE;
-	const seen = { ...NONE, shut: true, watched: true };
-	if (beat === 'leave' || beat === 'stare') return seen;
-	return { ...seen, stirred: true };
+    if (!beat || UNTOUCHED.includes(beat)) return NONE;
+    const seen = { ...NONE, shut: true, watched: true };
+    if (beat === 'leave' || beat === 'stare') return seen;
+    return { ...seen, stirred: true };
 };
 
 /** The beats in which the arcade can be gone into. */
@@ -41,18 +41,18 @@ const THRESHOLD = 6;
  * up to them while it can be gone into, never shut on you, and stay shut once you have left.
  */
 export const doorsShut = (beat: string | undefined, along: number) => {
-	if (along > ARCADE.s - THRESHOLD) return false;
-	if (!beat || !ENTERABLE.includes(beat)) return true;
-	return along < ARCADE.s - NEAR;
+    if (along > ARCADE.s - THRESHOLD) return false;
+    if (!beat || !ENTERABLE.includes(beat)) return true;
+    return along < ARCADE.s - NEAR;
 };
 
 /** The sign hung nearest the tower: the first to dim toward red when something stirs. */
 export const NEAREST_TOWER: string = SIGNS.reduce(
-	(near, sign) => {
-		const d = Math.hypot(...sign.at.map((v, i) => v - LOOK_AT.eye[i]));
-		return d < near.d ? { id: sign.id, d } : near;
-	},
-	{ id: '', d: Infinity }
+    (near, sign) => {
+        const d = Math.hypot(...sign.at.map((v, i) => v - LOOK_AT.eye[i]));
+        return d < near.d ? { id: sign.id, d } : near;
+    },
+    { id: '', d: Infinity }
 ).id;
 
 /** The arcade's own signs, which gutter when its doors shut. */
@@ -60,29 +60,29 @@ const ARCADE_SIGNS: Record<string, number> = { nines: 0.35, 'nines-jp': 0.35, op
 
 /** How a sign is lit by now: how bright (0..1), how red, steady or not, and whether wrong. */
 export type SignLight = {
-	lit: number;
-	anger: number;
-	flicker: Sign['flicker'];
-	wrong: boolean;
+    lit: number;
+    anger: number;
+    flicker: Sign['flicker'];
+    wrong: boolean;
 };
 
 /** How `sign` is lit with these marks, where the change has reached it by `anger`. */
 export const lightOf = (sign: Sign, marks: Marks, anger: number): SignLight => {
-	const light: SignLight = { lit: 1, anger, flicker: sign.flicker, wrong: false };
-	if (marks.shut && sign.id in ARCADE_SIGNS) {
-		light.lit = ARCADE_SIGNS[sign.id];
-		light.flicker = undefined;
-	}
-	if (marks.watched && sign.id === 'see') {
-		light.flicker = undefined;
-		light.wrong = true;
-	}
-	if (marks.stirred && sign.id === NEAREST_TOWER) {
-		light.anger = Math.max(anger, 0.6);
-		light.lit = Math.min(light.lit, 0.7);
-		light.flicker = undefined;
-	}
-	// the change itself is steady: a sign it has reached holds its red
-	if (light.anger > 0) light.flicker = undefined;
-	return light;
+    const light: SignLight = { lit: 1, anger, flicker: sign.flicker, wrong: false };
+    if (marks.shut && sign.id in ARCADE_SIGNS) {
+        light.lit = ARCADE_SIGNS[sign.id];
+        light.flicker = undefined;
+    }
+    if (marks.watched && sign.id === 'see') {
+        light.flicker = undefined;
+        light.wrong = true;
+    }
+    if (marks.stirred && sign.id === NEAREST_TOWER) {
+        light.anger = Math.max(anger, 0.6);
+        light.lit = Math.min(light.lit, 0.7);
+        light.flicker = undefined;
+    }
+    // the change itself is steady: a sign it has reached holds its red
+    if (light.anger > 0) light.flicker = undefined;
+    return light;
 };

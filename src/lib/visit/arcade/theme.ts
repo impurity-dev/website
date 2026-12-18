@@ -18,10 +18,10 @@ export const WASH: Rgb = [0.9, 0.3, 1];
 
 /** A theme colour for any number (0..1 around the four), blended between neighbours: never a rainbow. */
 export const glow = (hue: number): Rgb => {
-	const t = (((hue % 1) + 1) % 1) * THEME.length;
-	const i = Math.floor(t);
-	const a = THEME[i % THEME.length];
-	const b = THEME[(i + 1) % THEME.length];
-	const k = t - i;
-	return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    const t = (((hue % 1) + 1) % 1) * THEME.length;
+    const i = Math.floor(t);
+    const a = THEME[i % THEME.length];
+    const b = THEME[(i + 1) % THEME.length];
+    const k = t - i;
+    return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 };
