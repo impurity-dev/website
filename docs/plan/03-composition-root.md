@@ -44,10 +44,50 @@ flowchart LR
     Field initializers run before the constructor body: take what they need as a parameter property.
 - **Decorators, behind a spike.** `@owned accessor beam: Beam` (an `accessor`, since a plain field
   decorator only sees the initial value, `undefined` when assigned in the constructor),
-  `@subscribes(events, 'name')`, `@system(priority)` (the plan `game-loop` list). Standard TC39
+  `@system(priority)` (the plan `game-loop` list), and the two **messaging annotations** below. Standard TC39
   decorators (TypeScript 6, no `experimentalDecorators`); none in the repo today. **Spike first:** do
   Vite 8, Vitest 4 and Storybook compile and run them? If any does not, drop them: nothing else
   depends on them. If they pass, they are sugar over `own()`, never a second mechanism.
+
+**Messaging annotations (`core/messaging/annotations.ts`, owner, 2026-12-17)**
+
+Today a class wires its handlers by hand in the constructor (`bus.on(...)`, `commands.handle(...)`)
+and must remember to release each. Two method decorators declare it instead, and the `Lifecycle`
+releases them on `dispose`:
+
+```ts
+class Walker extends Lifecycle {
+	@onEvent('waypoint:reached') // EventBus: any number of listeners
+	private arrived(p: WaypointReached) {}
+
+	@onCommand('walk:to') // CommandBus: exactly one handler per command
+	private walkTo(p: WalkTo): boolean {}
+}
+```
+
+- `@onEvent(name)` registers a listener (`EventBus.on`); `@onCommand(name)` registers the one
+  handler (`CommandBus`, which already refuses a second). **Both are kept** (owner, 2026-12-17); the
+  two buses stay.
+- **The name is a typed string, and the payload follows from it.** Each decorator is made once per
+  bus map, so the name autocompletes and a wrong one fails `pnpm check`:
+    ```ts
+    export const onEvent = eventDecorator<AppEvents>(); // name: keyof AppEvents
+    export const onCommand = commandDecorator<AppCommands, AppReplies>();
+    // eventDecorator<T>() => <K extends keyof T>(name: K) =>
+    //   (method: (this: any, payload: T[K]) => void, ctx: ClassMethodDecoratorContext) => void
+    ```
+    A decorator cannot write the method's parameter type for you, so the method declares it and the
+    compiler checks it against the name: `@onEvent('waypoint:reached') f(p: WalkTo)` is an error.
+    `onCommand` also checks the return: the reply type of that command, or `boolean | void`.
+    The fallback `this.listen(bus, 'name', (p) => ...)` infers `p` fully from the string, like
+    `bus.on` does today.
+- They only record `(name, method)` on the class; `Lifecycle` binds them to the buses it is given
+  (from the `Scope`) at construction and unsubscribes through `own()`. No decorator calls a bus
+  itself, so a test builds the class with a fake bus. The manual `bus.on` stays valid, and the same
+  `Listens` / `Announces` / `Handles` / `Sends` narrowing types apply.
+- Same spike gate as the other decorators: if they fail, the fallback is a `this.listen(bus, name,
+handler)` / `this.handle(bus, name, handler)` pair on `Lifecycle` that does the same through
+  `own()`, so the team keeps one release path either way.
 
 **Container (`core/scope.ts`), hand-written, no library**
 
@@ -167,7 +207,12 @@ of one place, _stage_, _step_, _arrangement_, _unit_, _group_, _era_, and the `c
       reverse disposal, and that disposing a child leaves the parent's services alive.
 - [ ] Spike (one hour, throwaway branch): standard decorators under `pnpm dev`, `pnpm test`,
       `pnpm build` and `pnpm storybook`. Record the answer here. If it passes, add `@owned`,
-      `@subscribes`, `@system` with tests; if not, mark this task dropped with the reason.
+      `@onEvent`, `@onCommand`, `@system` with tests; if not, mark the decorators dropped with the
+      reason and build the `Lifecycle.listen` / `handle` fallback instead.
+- [ ] `core/messaging/annotations.ts`: `@onEvent`, `@onCommand` (or the fallback); test that a
+      handler fires, that a wrong name or a mismatched payload type fails to compile (a `// @ts-expect-error` test), that `dispose` unsubscribes, that a
+      second `@onCommand` for one command is refused, and that a fake bus can be passed in. Move one
+      class per folder over as the example.
 - [ ] Move the singletons one folder at a time, `kit` first, then `sims`, `visit`: each task keeps
       `pnpm test` green.
 - [ ] `Experience` and `EntryController` take the scope; remove the direct imports.

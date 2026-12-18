@@ -36,7 +36,7 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
-| 3 | [Composition root, scopes and lifecycle](plan/03-composition-root.md) | 0/14 | - | Scoped container and lifecycle helpers (`own`, optional decorators) in core; build the module singletons once in a composition root so a test or a second world gets its own; classes take proper game-development names. |
+| 3 | [Composition root, scopes and lifecycle](plan/03-composition-root.md) | 0/15 | - | Scoped container and lifecycle helpers (`own`, optional decorators) in core; build the module singletons once in a composition root so a test or a second world gets its own; classes take proper game-development names. |
 | 4 | [Split the god classes](plan/04-split-god-classes.md) | 0/3 | - | Split Synth, shell-fs, Story, CityRealm, StreetSet and the arcade interior into collaborators along named seams. |
 | 5 | [Rule gaps](plan/05-rule-gaps.md) | 0/6 | - | Bring the code in line with CODEQUALITY.md: hand teardown, factories of functions, loose flags, casts and dead exports. |
 | 6 | [Docs and tooling hygiene](plan/06-docs-hygiene.md) | 0/6 | - | Fix dead plan links, drop unused scripts and generated bulk, and give the big untested files a test. |
