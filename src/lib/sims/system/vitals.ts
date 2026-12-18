@@ -23,90 +23,87 @@ export const STUCK = 8;
 export const FLASH = 2500;
 
 export type PartitionVital = {
-	/** Records of the partition not yet applied by its slowest store. */
-	depth: number;
-	stuck: boolean;
+    /** Records of the partition not yet applied by its slowest store. */
+    depth: number;
+    stuck: boolean;
 };
 
 export type VitalsProps = {
-	city: City;
+    city: City;
 };
 
 export class Vitals {
-	private readonly led = new Registry<boolean>({ what: 'machine' });
-	private readonly since = new Tally();
-	private termSeen = 0;
-	private termAt = -Infinity;
-	private watching = false;
+    private readonly led = new Registry<boolean>({ what: 'machine' });
+    private readonly since = new Tally();
+    private termSeen = 0;
+    private termAt = -Infinity;
+    private watching = false;
 
-	private readonly city: City;
+    private readonly city: City;
 
-	constructor(props: VitalsProps) {
-		const { city } = props;
-		this.city = city;
-	}
+    constructor(props: VitalsProps) {
+        const { city } = props;
+        this.city = city;
+    }
 
-	/** How hot the hottest key at a cache is, 0 (the usual spread) to 1 (nearly every read). */
-	hotKey = (machine: string): number => {
-		const cache = this.city.world.actor<Cache>(machine);
-		if (!(cache instanceof Cache) || !this.city.world.isUp(machine)) return 0;
-		const { share, total } = cache.hottest(this.city.now);
-		if (total < MIN_READS) return 0;
-		return Math.min(1, Math.max(0, (share - HOT_FROM) / (HOT_FULL - HOT_FROM)));
-	};
+    /** How hot the hottest key at a cache is, 0 (the usual spread) to 1 (nearly every read). */
+    hotKey = (machine: string): number => {
+        const cache = this.city.world.actor<Cache>(machine);
+        if (!(cache instanceof Cache) || !this.city.world.isUp(machine)) return 0;
+        const { share, total } = cache.hottest(this.city.now);
+        if (total < MIN_READS) return 0;
+        return Math.min(1, Math.max(0, (share - HOT_FROM) / (HOT_FULL - HOT_FROM)));
+    };
 
-	/** The log's partitions: how far behind the slowest of each store is, and whether it is stuck. */
-	partitions = (): PartitionVital[] => {
-		const { city } = this;
-		const logs = city
-			.of('log')
-			.filter((id) => city.world.isUp(id))
-			.map((id) => city.world.actor<EventLog>(id)!);
-		const stores = [...city.of('graph'), ...city.of('search'), ...city.of('batch')].filter(
-			(id) => city.world.isUp(id)
-		);
-		return Array.from({ length: PARTITIONS }, (_, p) => {
-			const end = Math.max(0, ...logs.map((l) => l.partitions[p].length));
-			const behind = stores.map((id) => end - (city.derived(id)?.next.get(p) ?? 0));
-			const depth = Math.max(0, ...behind);
-			return { depth, stuck: depth >= STUCK };
-		});
-	};
+    /** The log's partitions: how far behind the slowest of each store is, and whether it is stuck. */
+    partitions = (): PartitionVital[] => {
+        const { city } = this;
+        const logs = city
+            .of('log')
+            .filter((id) => city.world.isUp(id))
+            .map((id) => city.world.actor<EventLog>(id)!);
+        const stores = [...city.of('graph'), ...city.of('search'), ...city.of('batch')].filter((id) => city.world.isUp(id));
+        return Array.from({ length: PARTITIONS }, (_, p) => {
+            const end = Math.max(0, ...logs.map((l) => l.partitions[p].length));
+            const behind = stores.map((id) => end - (city.derived(id)?.next.get(p) ?? 0));
+            const depth = Math.max(0, ...behind);
+            return { depth, stuck: depth >= STUCK };
+        });
+    };
 
-	/** Records set aside as dead letters since the city began. */
-	deadLetters = () => this.city.env.metrics.deadLettered;
+    /** Records set aside as dead letters since the city began. */
+    deadLetters = () => this.city.env.metrics.deadLettered;
 
-	/** The control plane's term (0 until it has a leader) and the highest lease epoch it has granted. */
-	control = (): { term: number; epoch: number; led: boolean } => {
-		const view = this.city.controlView();
-		if (!view) return { term: 0, epoch: 0, led: false };
-		const epoch = Math.max(0, ...[...view.leases.values()].map((l) => l.epoch));
-		return { term: view.group.node.term, epoch, led: !!this.city.controlLeader() };
-	};
+    /** The control plane's term (0 until it has a leader) and the highest lease epoch it has granted. */
+    control = (): { term: number; epoch: number; led: boolean } => {
+        const view = this.city.controlView();
+        if (!view) return { term: 0, epoch: 0, led: false };
+        const epoch = Math.max(0, ...[...view.leases.values()].map((l) => l.epoch));
+        return { term: view.group.node.term, epoch, led: !!this.city.controlLeader() };
+    };
 
-	/** Note who leads now, and the term: call once a frame. */
-	watch = () => {
-		const { now } = this.city;
-		for (const id of this.city.world.machines) {
-			const actor = this.city.world.actor<EventLog | Control>(id);
-			const leads =
-				!!actor && 'group' in actor && this.city.world.isUp(id) && actor.group.leading;
-			if (leads && !this.led.find(id) && this.watching) this.since.set(id, now);
-			this.led.put(id, leads);
-		}
-		const { term } = this.control();
-		if (term > this.termSeen && this.watching) this.termAt = now;
-		if (term) this.termSeen = term;
-		this.watching = true;
-	};
+    /** Note who leads now, and the term: call once a frame. */
+    watch = () => {
+        const { now } = this.city;
+        for (const id of this.city.world.machines) {
+            const actor = this.city.world.actor<EventLog | Control>(id);
+            const leads = !!actor && 'group' in actor && this.city.world.isUp(id) && actor.group.leading;
+            if (leads && !this.led.find(id) && this.watching) this.since.set(id, now);
+            this.led.put(id, leads);
+        }
+        const { term } = this.control();
+        if (term > this.termSeen && this.watching) this.termAt = now;
+        if (term) this.termSeen = term;
+        this.watching = true;
+    };
 
-	/** 1 as a machine takes the lead, fading to 0; 0 if it has led a while or not at all. */
-	crowned = (machine: string): number => {
-		const at = this.since.find(machine);
-		if (at === undefined || !this.led.find(machine)) return 0;
-		return Math.max(0, 1 - (this.city.now - at) / FLASH);
-	};
+    /** 1 as a machine takes the lead, fading to 0; 0 if it has led a while or not at all. */
+    crowned = (machine: string): number => {
+        const at = this.since.find(machine);
+        if (at === undefined || !this.led.find(machine)) return 0;
+        return Math.max(0, 1 - (this.city.now - at) / FLASH);
+    };
 
-	/** 1 as the control plane's term goes up, fading to 0. */
-	newTerm = (): number => Math.max(0, 1 - (this.city.now - this.termAt) / FLASH);
+    /** 1 as the control plane's term goes up, fading to 0. */
+    newTerm = (): number => Math.max(0, 1 - (this.city.now - this.termAt) / FLASH);
 }

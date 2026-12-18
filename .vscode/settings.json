@@ -1,31 +1,31 @@
 {
-	"files.autoSave": "afterDelay",
-	"editor.formatOnSave": true,
-	"editor.defaultFormatter": "esbenp.prettier-vscode",
-	"svelte.plugin.svelte.format.enable": true,
-	"editor.codeActionsOnSave": {
-		"source.fixAll.eslint": "always"
-	},
-	"files.associations": {
-		"*.css": "tailwindcss",
-		"*.svelte": "svelte"
-	},
-	"html.suggest.html5": true,
-	"editor.quickSuggestions": {
-		"other": true,
-		"comments": false,
-		"strings": true
-	},
-	"emmet.includeLanguages": {
-		"svelte": "html"
-	},
-	"editor.lineNumbers": "relative",
-	"[svelte]": {
-		"editor.defaultFormatter": "svelte.svelte-vscode"
-	},
-	// the shaders are WGSL pieces joined at runtime (`#include<...>`, Babylon Lite's uniforms):
-	// no analyzer can check them alone, so keep its highlighting and hovers, not its errors
-	"wgsl-analyzer.diagnostics.semanticErrors": false,
-	"wgsl-analyzer.diagnostics.external.naga.parsing": false,
-	"wgsl-analyzer.diagnostics.external.naga.validation.errors": false
+    "files.autoSave": "afterDelay",
+    "editor.formatOnSave": true,
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "svelte.plugin.svelte.format.enable": true,
+    "editor.codeActionsOnSave": {
+        "source.fixAll.eslint": "always"
+    },
+    "files.associations": {
+        "*.css": "tailwindcss",
+        "*.svelte": "svelte"
+    },
+    "html.suggest.html5": true,
+    "editor.quickSuggestions": {
+        "other": true,
+        "comments": false,
+        "strings": true
+    },
+    "emmet.includeLanguages": {
+        "svelte": "html"
+    },
+    "editor.lineNumbers": "relative",
+    "[svelte]": {
+        "editor.defaultFormatter": "svelte.svelte-vscode"
+    },
+    // the shaders are WGSL pieces joined at runtime (`#include<...>`, Babylon Lite's uniforms):
+    // no analyzer can check them alone, so keep its highlighting and hovers, not its errors
+    "wgsl-analyzer.diagnostics.semanticErrors": false,
+    "wgsl-analyzer.diagnostics.external.naga.parsing": false,
+    "wgsl-analyzer.diagnostics.external.naga.validation.errors": false
 }

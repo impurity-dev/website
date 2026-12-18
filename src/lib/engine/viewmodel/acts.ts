@@ -8,40 +8,25 @@ import { StateMachine, type StateDef } from '#lib/core/state-machine';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { clamp01, smooth } from '#lib/engine/shared/ease';
 
-export const ARM_ACTS = [
-	'fire',
-	'spray',
-	'strike',
-	'guard',
-	'reel',
-	'reach',
-	'work',
-	'vault',
-	'leap',
-	'drop',
-	'slide',
-	'climb',
-	'swing',
-	'wake'
-] as const;
+export const ARM_ACTS = ['fire', 'spray', 'strike', 'guard', 'reel', 'reach', 'work', 'vault', 'leap', 'drop', 'slide', 'climb', 'swing', 'wake'] as const;
 export type ArmActName = (typeof ARM_ACTS)[number];
 
 /** Seconds each lasts, unless told otherwise (it is played faster or slower to fit). */
 export const ARM_LASTS: Record<ArmActName, number> = {
-	fire: 0.8,
-	spray: 1.4,
-	strike: 0.6,
-	guard: 0.9,
-	reel: 0.9,
-	reach: 1.2,
-	work: 1,
-	vault: 0.7,
-	leap: 0.9,
-	drop: 1,
-	slide: 0.9,
-	climb: 1,
-	swing: 1.6,
-	wake: 2.6
+    fire: 0.8,
+    spray: 1.4,
+    strike: 0.6,
+    guard: 0.9,
+    reel: 0.9,
+    reach: 1.2,
+    work: 1,
+    vault: 0.7,
+    leap: 0.9,
+    drop: 1,
+    slide: 0.9,
+    climb: 1,
+    swing: 1.6,
+    wake: 2.6
 };
 
 /** The acts the arms do as the legs move (a vault, a leap...), not of anything typed. */
@@ -58,11 +43,11 @@ export const SPRAY_SHOTS = [0.2, 0.36, 0.52, 0.68] as const;
  * the eyes (0..1) and bends the wrist further (radians, toward the palm).
  */
 export type ArmMove = {
-	shift: Vec3Tuple;
-	turn: [number, number];
-	aim: number;
-	face: number;
-	flex: number;
+    shift: Vec3Tuple;
+    turn: [number, number];
+    aim: number;
+    face: number;
+    flex: number;
 };
 
 export type ActMove = { left: ArmMove; right: ArmMove };
@@ -76,295 +61,283 @@ export const REDUCED = 0.3;
 /** Out and back, from 0 through 1 to 0. */
 const bump = (u: number) => Math.sin(Math.PI * clamp01(u));
 /** Up by `rise`, held, and down from `fall` (shares of the act). */
-const held = (u: number, rise: number, fall: number) =>
-	Math.min(smooth(u / rise), 1 - smooth((u - fall) / (1 - fall)));
+const held = (u: number, rise: number, fall: number) => Math.min(smooth(u / rise), 1 - smooth((u - fall) / (1 - fall)));
 /** A sharp kick at `at`, gone in a moment. */
 const kick = (u: number, at: number) => (u < at ? 0 : Math.exp(-(u - at) * 28));
 
 const arm = (move: Partial<ArmMove>): ArmMove => ({ ...STILL_ARM, ...move });
 const scaled = (m: ArmMove, k: number): ArmMove => ({
-	shift: [m.shift[0] * k, m.shift[1] * k, m.shift[2] * k],
-	turn: [m.turn[0] * k, m.turn[1] * k],
-	aim: m.aim * k,
-	face: m.face * k,
-	flex: m.flex * k
+    shift: [m.shift[0] * k, m.shift[1] * k, m.shift[2] * k],
+    turn: [m.turn[0] * k, m.turn[1] * k],
+    aim: m.aim * k,
+    face: m.face * k,
+    flex: m.flex * k
 });
 
 /** The movement `t` seconds into an act. */
 export const sample = (name: ArmActName, t: number, reduced = false): ActMove => {
-	if (t < 0 || t >= ARM_LASTS[name]) return STILL;
-	const u = t / ARM_LASTS[name];
-	const move = raw(name, u);
-	return reduced
-		? { left: scaled(move.left, REDUCED), right: scaled(move.right, REDUCED) }
-		: move;
+    if (t < 0 || t >= ARM_LASTS[name]) return STILL;
+    const u = t / ARM_LASTS[name];
+    const move = raw(name, u);
+    return reduced ? { left: scaled(move.left, REDUCED), right: scaled(move.right, REDUCED) } : move;
 };
 
 const raw = (name: ArmActName, u: number): ActMove => {
-	switch (name) {
-		// the deck arm snaps up and in, aimed, kicks back as it fires, and settles
-		case 'fire': {
-			const up = held(u, 0.13, 0.6);
-			const back = kick(u, SHOT_AT);
-			return {
-				left: arm({
-					shift: [0.1 * up, 0.12 * up, 0.04 * up - 0.05 * back],
-					aim: up,
-					flex: -0.35 * up,
-					turn: [0, 0.25 * back]
-				}),
-				right: arm({ shift: [0.02 * up, -0.02 * up, 0] })
-			};
-		}
-		// up and across the pack, a shot at each
-		case 'spray': {
-			const up = held(u, 0.14, 0.78);
-			const back = Math.max(...SPRAY_SHOTS.map((at) => kick(u, at)));
-			const sweep = Math.sin((u - 0.15) * Math.PI * 1.6) * 0.5 * up;
-			return {
-				left: arm({
-					shift: [0.12 * up, 0.12 * up, 0.04 * up - 0.04 * back],
-					aim: 0.6 * up,
-					turn: [sweep, 0.2 * back],
-					flex: -0.35 * up
-				}),
-				right: arm({ shift: [0.02 * up, -0.03 * up, 0] })
-			};
-		}
-		// drawn back, then driven forward and in, and back
-		case 'strike': {
-			const wind = bump(u / 0.3) * (u < 0.3 ? 1 : 0);
-			const drive = bump((u - 0.25) / 0.45);
-			return {
-				right: arm({
-					shift: [-0.13 * drive, 0.12 * drive - 0.02 * wind, 0.24 * drive - 0.05 * wind],
-					turn: [-0.35 * drive, 0.15 * drive],
-					flex: -0.45 * drive
-				}),
-				left: arm({ shift: [0.04 * drive, 0.04 * drive, -0.02 * drive] })
-			};
-		}
-		// both forearms up across the face, and down again
-		case 'guard': {
-			const up = held(u, 0.2, 0.7);
-			const each = (way: number) =>
-				arm({
-					shift: [-way * 0.14 * up, 0.24 * up, 0.04 * up],
-					turn: [-way * 1.1 * up, 0.3 * up],
-					face: up
-				});
-			return { left: each(-1), right: each(1) };
-		}
-		// thrown back and down, shaking, then gathered
-		case 'reel': {
-			const b = bump(u);
-			const fade = (1 - u) ** 2;
-			const shake = Math.sin(u * 34) * 0.02 * fade;
-			const each = (way: number) =>
-				arm({
-					shift: [way * 0.07 * b + shake, -0.1 * b + shake, -0.06 * b],
-					turn: [way * 0.3 * b, -0.35 * b]
-				});
-			return { left: each(-1), right: each(1) };
-		}
-		// the right hand out and down to it, closes, and back
-		case 'reach': {
-			const b = bump(u);
-			return {
-				right: arm({
-					shift: [-0.06 * b, -0.04 * b, 0.26 * b],
-					turn: [-0.2 * b, -0.3 * b],
-					flex: 0.55 * smooth((u - 0.35) / 0.2) * (1 - smooth((u - 0.7) / 0.3))
-				}),
-				left: STILL_ARM
-			};
-		}
-		// the right hand over to the deck, a few taps on it, and back
-		case 'work': {
-			const b = held(u, 0.25, 0.75);
-			return {
-				right: arm({
-					shift: [-0.2 * b, 0.03 * b, -0.03 * b],
-					turn: [-0.7 * b, -0.15 * b],
-					flex: (0.25 + Math.max(0, Math.sin(u * 30)) * 0.2) * b
-				}),
-				left: arm({ shift: [0.03 * b, 0.03 * b, 0], face: 0.3 * b })
-			};
-		}
-		// the right hand planted on what is vaulted, the left out for balance
-		case 'vault': {
-			const plant = held(u, 0.2, 0.6);
-			return {
-				right: arm({
-					shift: [-0.1 * plant, -0.1 * plant, 0.2 * plant],
-					turn: [-0.3 * plant, -0.6 * plant],
-					flex: 0.9 * plant
-				}),
-				left: arm({
-					shift: [-0.12 * plant, 0.1 * plant, -0.05 * plant],
-					turn: [-0.5 * plant, 0]
-				})
-			};
-		}
-		// both swung up and out, then forward to land
-		case 'leap': {
-			const up = held(u, 0.2, 0.6);
-			const fore = bump((u - 0.5) / 0.45);
-			const each = (way: number) =>
-				arm({
-					shift: [way * 0.1 * up, 0.18 * up - 0.05 * fore, 0.06 * fore],
-					turn: [way * 0.4 * up, 0.6 * up - 0.3 * fore],
-					flex: -0.3 * up
-				});
-			return { left: each(-1), right: each(1) };
-		}
-		// lifted a little going off, down and out to brace the landing
-		case 'drop': {
-			const up = held(u, 0.15, 0.4);
-			const brace = held((u - 0.45) / 0.55, 0.15, 0.55);
-			const each = (way: number) =>
-				arm({
-					shift: [way * (0.06 * up + 0.08 * brace), 0.08 * up - 0.12 * brace, 0.02 * up],
-					turn: [way * (0.3 * up + 0.4 * brace), 0.3 * up - 0.5 * brace],
-					flex: -0.2 * up + 0.5 * brace
-				});
-			return { left: each(-1), right: each(1) };
-		}
-		// the left trails on the ground behind, the right forward for balance
-		case 'slide': {
-			const k = held(u, 0.18, 0.75);
-			return {
-				left: arm({ shift: [-0.1 * k, -0.12 * k, -0.15 * k], turn: [-0.3 * k, -0.5 * k] }),
-				right: arm({ shift: [-0.05 * k, 0.1 * k, 0.06 * k], turn: [-0.4 * k, 0.3 * k] })
-			};
-		}
-		// a hand up and pulling down, one then the other
-		case 'climb': {
-			const reach = (v: number) =>
-				arm({
-					shift: [0, 0.3 * bump(v), 0.12 * bump(v)],
-					turn: [0, 1.1 * bump(v)],
-					flex: 0.6 * bump((v - 0.3) / 0.7)
-				});
-			return { right: reach(u / 0.55), left: reach((u - 0.42) / 0.58) };
-		}
-		// both hands brought up before the eyes, turned over and back, the fingers flexed
-		case 'wake': {
-			const up = held(u, 0.28, 0.72);
-			const turned = Math.sin(clamp01((u - 0.25) / 0.5) * Math.PI * 2) * up;
-			const curl = Math.max(0, Math.sin((u - 0.35) * Math.PI * 7)) * up;
-			const each = (way: number) =>
-				arm({
-					shift: [-way * 0.06 * up, 0.17 * up, 0.02 * up],
-					turn: [-way * (0.25 * up - 0.12 * turned), 0.35 * up],
-					face: clamp01(0.5 * up + 0.5 * turned),
-					flex: 0.5 * curl - 0.15 * up
-				});
-			return { left: each(-1), right: each(1) };
-		}
-		// the right hand up on the ring over the wire, holding on through the arc; the left out
-		// for balance; both down ahead to land
-		case 'swing': {
-			const hang = held(u, 0.1, 0.85);
-			const sway = Math.sin(u * Math.PI * 2) * hang;
-			return {
-				right: arm({
-					shift: [-0.08 * hang, 0.42 * hang, 0.1 * hang],
-					turn: [-0.25 * hang, 1.35 * hang],
-					flex: 0.85 * hang
-				}),
-				left: arm({
-					shift: [-0.1 * hang, 0.06 * hang + 0.03 * sway, 0.04 * hang],
-					turn: [-0.5 * hang, 0.25 * hang + 0.15 * sway]
-				})
-			};
-		}
-	}
+    switch (name) {
+        // the deck arm snaps up and in, aimed, kicks back as it fires, and settles
+        case 'fire': {
+            const up = held(u, 0.13, 0.6);
+            const back = kick(u, SHOT_AT);
+            return {
+                left: arm({
+                    shift: [0.1 * up, 0.12 * up, 0.04 * up - 0.05 * back],
+                    aim: up,
+                    flex: -0.35 * up,
+                    turn: [0, 0.25 * back]
+                }),
+                right: arm({ shift: [0.02 * up, -0.02 * up, 0] })
+            };
+        }
+        // up and across the pack, a shot at each
+        case 'spray': {
+            const up = held(u, 0.14, 0.78);
+            const back = Math.max(...SPRAY_SHOTS.map((at) => kick(u, at)));
+            const sweep = Math.sin((u - 0.15) * Math.PI * 1.6) * 0.5 * up;
+            return {
+                left: arm({
+                    shift: [0.12 * up, 0.12 * up, 0.04 * up - 0.04 * back],
+                    aim: 0.6 * up,
+                    turn: [sweep, 0.2 * back],
+                    flex: -0.35 * up
+                }),
+                right: arm({ shift: [0.02 * up, -0.03 * up, 0] })
+            };
+        }
+        // drawn back, then driven forward and in, and back
+        case 'strike': {
+            const wind = bump(u / 0.3) * (u < 0.3 ? 1 : 0);
+            const drive = bump((u - 0.25) / 0.45);
+            return {
+                right: arm({
+                    shift: [-0.13 * drive, 0.12 * drive - 0.02 * wind, 0.24 * drive - 0.05 * wind],
+                    turn: [-0.35 * drive, 0.15 * drive],
+                    flex: -0.45 * drive
+                }),
+                left: arm({ shift: [0.04 * drive, 0.04 * drive, -0.02 * drive] })
+            };
+        }
+        // both forearms up across the face, and down again
+        case 'guard': {
+            const up = held(u, 0.2, 0.7);
+            const each = (way: number) =>
+                arm({
+                    shift: [-way * 0.14 * up, 0.24 * up, 0.04 * up],
+                    turn: [-way * 1.1 * up, 0.3 * up],
+                    face: up
+                });
+            return { left: each(-1), right: each(1) };
+        }
+        // thrown back and down, shaking, then gathered
+        case 'reel': {
+            const b = bump(u);
+            const fade = (1 - u) ** 2;
+            const shake = Math.sin(u * 34) * 0.02 * fade;
+            const each = (way: number) =>
+                arm({
+                    shift: [way * 0.07 * b + shake, -0.1 * b + shake, -0.06 * b],
+                    turn: [way * 0.3 * b, -0.35 * b]
+                });
+            return { left: each(-1), right: each(1) };
+        }
+        // the right hand out and down to it, closes, and back
+        case 'reach': {
+            const b = bump(u);
+            return {
+                right: arm({
+                    shift: [-0.06 * b, -0.04 * b, 0.26 * b],
+                    turn: [-0.2 * b, -0.3 * b],
+                    flex: 0.55 * smooth((u - 0.35) / 0.2) * (1 - smooth((u - 0.7) / 0.3))
+                }),
+                left: STILL_ARM
+            };
+        }
+        // the right hand over to the deck, a few taps on it, and back
+        case 'work': {
+            const b = held(u, 0.25, 0.75);
+            return {
+                right: arm({
+                    shift: [-0.2 * b, 0.03 * b, -0.03 * b],
+                    turn: [-0.7 * b, -0.15 * b],
+                    flex: (0.25 + Math.max(0, Math.sin(u * 30)) * 0.2) * b
+                }),
+                left: arm({ shift: [0.03 * b, 0.03 * b, 0], face: 0.3 * b })
+            };
+        }
+        // the right hand planted on what is vaulted, the left out for balance
+        case 'vault': {
+            const plant = held(u, 0.2, 0.6);
+            return {
+                right: arm({
+                    shift: [-0.1 * plant, -0.1 * plant, 0.2 * plant],
+                    turn: [-0.3 * plant, -0.6 * plant],
+                    flex: 0.9 * plant
+                }),
+                left: arm({
+                    shift: [-0.12 * plant, 0.1 * plant, -0.05 * plant],
+                    turn: [-0.5 * plant, 0]
+                })
+            };
+        }
+        // both swung up and out, then forward to land
+        case 'leap': {
+            const up = held(u, 0.2, 0.6);
+            const fore = bump((u - 0.5) / 0.45);
+            const each = (way: number) =>
+                arm({
+                    shift: [way * 0.1 * up, 0.18 * up - 0.05 * fore, 0.06 * fore],
+                    turn: [way * 0.4 * up, 0.6 * up - 0.3 * fore],
+                    flex: -0.3 * up
+                });
+            return { left: each(-1), right: each(1) };
+        }
+        // lifted a little going off, down and out to brace the landing
+        case 'drop': {
+            const up = held(u, 0.15, 0.4);
+            const brace = held((u - 0.45) / 0.55, 0.15, 0.55);
+            const each = (way: number) =>
+                arm({
+                    shift: [way * (0.06 * up + 0.08 * brace), 0.08 * up - 0.12 * brace, 0.02 * up],
+                    turn: [way * (0.3 * up + 0.4 * brace), 0.3 * up - 0.5 * brace],
+                    flex: -0.2 * up + 0.5 * brace
+                });
+            return { left: each(-1), right: each(1) };
+        }
+        // the left trails on the ground behind, the right forward for balance
+        case 'slide': {
+            const k = held(u, 0.18, 0.75);
+            return {
+                left: arm({ shift: [-0.1 * k, -0.12 * k, -0.15 * k], turn: [-0.3 * k, -0.5 * k] }),
+                right: arm({ shift: [-0.05 * k, 0.1 * k, 0.06 * k], turn: [-0.4 * k, 0.3 * k] })
+            };
+        }
+        // a hand up and pulling down, one then the other
+        case 'climb': {
+            const reach = (v: number) =>
+                arm({
+                    shift: [0, 0.3 * bump(v), 0.12 * bump(v)],
+                    turn: [0, 1.1 * bump(v)],
+                    flex: 0.6 * bump((v - 0.3) / 0.7)
+                });
+            return { right: reach(u / 0.55), left: reach((u - 0.42) / 0.58) };
+        }
+        // both hands brought up before the eyes, turned over and back, the fingers flexed
+        case 'wake': {
+            const up = held(u, 0.28, 0.72);
+            const turned = Math.sin(clamp01((u - 0.25) / 0.5) * Math.PI * 2) * up;
+            const curl = Math.max(0, Math.sin((u - 0.35) * Math.PI * 7)) * up;
+            const each = (way: number) =>
+                arm({
+                    shift: [-way * 0.06 * up, 0.17 * up, 0.02 * up],
+                    turn: [-way * (0.25 * up - 0.12 * turned), 0.35 * up],
+                    face: clamp01(0.5 * up + 0.5 * turned),
+                    flex: 0.5 * curl - 0.15 * up
+                });
+            return { left: each(-1), right: each(1) };
+        }
+        // the right hand up on the ring over the wire, holding on through the arc; the left out
+        // for balance; both down ahead to land
+        case 'swing': {
+            const hang = held(u, 0.1, 0.85);
+            const sway = Math.sin(u * Math.PI * 2) * hang;
+            return {
+                right: arm({
+                    shift: [-0.08 * hang, 0.42 * hang, 0.1 * hang],
+                    turn: [-0.25 * hang, 1.35 * hang],
+                    flex: 0.85 * hang
+                }),
+                left: arm({
+                    shift: [-0.1 * hang, 0.06 * hang + 0.03 * sway, 0.04 * hang],
+                    turn: [-0.5 * hang, 0.25 * hang + 0.15 * sway]
+                })
+            };
+        }
+    }
 };
 
 /** What the arms are doing: nothing, or an act. */
 export type ArmState = 'still' | ArmActName;
 
-type ArmInput =
-	| { type: 'act'; name: ArmActName; seconds?: number }
-	| { type: 'tick'; dt: number }
-	| { type: 'clear' };
+type ArmInput = { type: 'act'; name: ArmActName; seconds?: number } | { type: 'tick'; dt: number } | { type: 'clear' };
 
 /**
  * The arms' acts, a machine: `still` and a state per act. An act may cut off another; each runs
  * its time and is over. Where it aims is plain data beside it.
  */
 export class ArmActor {
-	readonly machine: StateMachine<ArmState, ArmInput>;
-	/** Seconds into the act now, on its usual timeline. */
-	private time = 0;
-	/** How much faster than usual the act now is played (given its own time). */
-	private speed = 1;
-	/** Where an aimed act points, in the arms' view space (a direction from the eyes). */
-	aim: Vec3Tuple = [0, 0, 1];
+    readonly machine: StateMachine<ArmState, ArmInput>;
+    /** Seconds into the act now, on its usual timeline. */
+    private time = 0;
+    /** How much faster than usual the act now is played (given its own time). */
+    private speed = 1;
+    /** Where an aimed act points, in the arms' view space (a direction from the eyes). */
+    aim: Vec3Tuple = [0, 0, 1];
 
-	constructor() {
-		const all: ArmState[] = ['still', ...ARM_ACTS];
-		const base = (name: ArmState): StateDef<ArmState, ArmInput> => ({
-			to: all,
-			enter: () => (this.time = 0),
-			on: {
-				act: (e) => {
-					this.speed = e.seconds ? ARM_LASTS[e.name] / e.seconds : 1;
-					return e.name;
-				},
-				clear: () => (name === 'still' ? undefined : 'still'),
-				tick: (e) => {
-					this.time += e.dt * this.speed;
-					if (name === 'still') return;
-					return this.time >= ARM_LASTS[name] ? 'still' : undefined;
-				}
-			}
-		});
-		this.machine = new StateMachine<ArmState, ArmInput>({
-			id: 'arm-acts',
-			initial: 'still',
-			states: Object.fromEntries(all.map((name) => [name, base(name)])) as Record<
-				ArmState,
-				StateDef<ArmState, ArmInput>
-			>
-		});
-		this.machine.start();
-	}
+    constructor() {
+        const all: ArmState[] = ['still', ...ARM_ACTS];
+        const base = (name: ArmState): StateDef<ArmState, ArmInput> => ({
+            to: all,
+            enter: () => (this.time = 0),
+            on: {
+                act: (e) => {
+                    this.speed = e.seconds ? ARM_LASTS[e.name] / e.seconds : 1;
+                    return e.name;
+                },
+                clear: () => (name === 'still' ? undefined : 'still'),
+                tick: (e) => {
+                    this.time += e.dt * this.speed;
+                    if (name === 'still') return;
+                    return this.time >= ARM_LASTS[name] ? 'still' : undefined;
+                }
+            }
+        });
+        this.machine = new StateMachine<ArmState, ArmInput>({
+            id: 'arm-acts',
+            initial: 'still',
+            states: Object.fromEntries(all.map((name) => [name, base(name)])) as Record<ArmState, StateDef<ArmState, ArmInput>>
+        });
+        this.machine.start();
+    }
 
-	get state() {
-		return this.machine.state;
-	}
+    get state() {
+        return this.machine.state;
+    }
 
-	/**
-	 * Do an act, whatever was being done; aimed acts point along `aim`; it takes `seconds` if
-	 * given (played faster or slower to fit).
-	 */
-	act = (name: ArmActName, aim?: Vec3Tuple, seconds?: number) => {
-		if (aim) this.aim = aim;
-		// the same act again starts over
-		if (this.machine.is(name)) this.machine.send({ type: 'clear' });
-		this.machine.send({ type: 'act', name, seconds });
-	};
+    /**
+     * Do an act, whatever was being done; aimed acts point along `aim`; it takes `seconds` if
+     * given (played faster or slower to fit).
+     */
+    act = (name: ArmActName, aim?: Vec3Tuple, seconds?: number) => {
+        if (aim) this.aim = aim;
+        // the same act again starts over
+        if (this.machine.is(name)) this.machine.send({ type: 'clear' });
+        this.machine.send({ type: 'act', name, seconds });
+    };
 
-	clear = () => void this.machine.send({ type: 'clear' });
+    clear = () => void this.machine.send({ type: 'clear' });
 
-	/** Time passes; what the arms do now. */
-	step = (dt: number, reduced: boolean): ActMove => {
-		this.machine.send({ type: 'tick', dt });
-		const state = this.machine.state;
-		return state === 'still' ? STILL : sample(state, this.time, reduced);
-	};
+    /** Time passes; what the arms do now. */
+    step = (dt: number, reduced: boolean): ActMove => {
+        this.machine.send({ type: 'tick', dt });
+        const state = this.machine.state;
+        return state === 'still' ? STILL : sample(state, this.time, reduced);
+    };
 
-	/** Whether a shot leaves the deck this step (`from` seconds to now into the act). */
-	shot = (dt: number): boolean => {
-		const state = this.machine.state;
-		if (state !== 'fire' && state !== 'spray') return false;
-		const shots = state === 'fire' ? [SHOT_AT] : SPRAY_SHOTS;
-		const [a, b] = [
-			(this.time - dt * this.speed) / ARM_LASTS[state],
-			this.time / ARM_LASTS[state]
-		];
-		return shots.some((at) => a < at && b >= at);
-	};
+    /** Whether a shot leaves the deck this step (`from` seconds to now into the act). */
+    shot = (dt: number): boolean => {
+        const state = this.machine.state;
+        if (state !== 'fire' && state !== 'spray') return false;
+        const shots = state === 'fire' ? [SHOT_AT] : SPRAY_SHOTS;
+        const [a, b] = [(this.time - dt * this.speed) / ARM_LASTS[state], this.time / ARM_LASTS[state]];
+        return shots.some((at) => a < at && b >= at);
+    };
 }

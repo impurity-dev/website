@@ -18,22 +18,23 @@ import { createMiscCommands, createSudoCommand } from './shell-misc';
 export { type SystemHost, type Takedowns } from './shell-context';
 
 export const createFsCommands = (
-	terminal: Terminal,
-	navigate: (move: { from: string; to: string }) => void,
-	state: NavigationState,
-	host: SystemHost,
-	root?: FsDir
+    terminal: Terminal,
+    navigate: (move: { from: string; to: string }) => void,
+    state: NavigationState,
+    host: SystemHost,
+    root?: FsDir
 ): Record<string, Command> => {
-	const ctx = new ShellContext({ terminal, navigate, state, host, root });
-	const misc = createMiscCommands(ctx);
-	const commands: Record<string, Command> = {
-		sudo: createSudoCommand(ctx, () => commands),
-		...createNavCommands(ctx),
-		...createProcCommands(ctx),
-		man: misc.man,
-		...(misc.close && { close: misc.close }),
-		open: misc.open,
-		history: misc.history
-	};
-	return commands;
+    // eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
+    const ctx = new ShellContext({ terminal, navigate, state, host, root });
+    const misc = createMiscCommands(ctx);
+    const commands: Record<string, Command> = {
+        sudo: createSudoCommand(ctx, () => commands),
+        ...createNavCommands(ctx),
+        ...createProcCommands(ctx),
+        man: misc.man,
+        ...(misc.close && { close: misc.close }),
+        open: misc.open,
+        history: misc.history
+    };
+    return commands;
 };

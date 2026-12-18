@@ -25,564 +25,474 @@ const showcase = controlsFor('showcase');
 // --- Beam -------------------------------------------------------------------------------------
 
 const beamControls: readonly Control[] = [
-	classOf.color('tint', hexOf([0.55, 0.72, 1]), 'The light’s colour.', {
-		on: 'BeamShape.tint, or the constructor’s tint',
-		live: true
-	}),
-	classOf.number('apexX', 0, [-15, 15], 'Where the light comes from: across.', {
-		on: 'BeamShape.apex[0]',
-		live: true
-	}),
-	classOf.number('apexY', 14, [0, 30], 'Where the light comes from: height.', {
-		on: 'BeamShape.apex[1]',
-		live: true
-	}),
-	classOf.number('apexZ', 0, [-15, 15], 'Where the light comes from: depth.', {
-		on: 'BeamShape.apex[2]',
-		live: true
-	}),
-	classOf.number(
-		'tipX',
-		0,
-		[-15, 15],
-		'The middle of where it lands: across (before the sway).',
-		{
-			on: 'BeamShape.tip[0]',
-			live: true
-		}
-	),
-	classOf.number('tipY', 0, [0, 30], 'The middle of where it lands: height.', {
-		on: 'BeamShape.tip[1]',
-		live: true
-	}),
-	classOf.number('tipZ', 0, [-15, 15], 'The middle of where it lands: depth.', {
-		on: 'BeamShape.tip[2]',
-		live: true
-	}),
-	classOf.number('radius', 3.5, [0.2, 10], 'Radius where it lands.', {
-		on: 'BeamShape.radius',
-		live: true
-	}),
-	classOf.number('power', 1, [0, 1], 'Brightness; nothing is drawn at 0.', {
-		on: 'BeamShape.power',
-		live: true
-	}),
-	showcase.number(
-		'sway',
-		3,
-		[0, 10],
-		'How far the landing swings side to side, as the game’s lights do.',
-		{
-			live: true
-		}
-	),
-	showcase.number('swaySpeed', 0.8, [0, 4], 'How fast it swings.', { live: true })
+    classOf.color('tint', hexOf([0.55, 0.72, 1]), 'The light’s colour.', {
+        on: 'BeamShape.tint, or the constructor’s tint',
+        live: true
+    }),
+    classOf.number('apexX', 0, [-15, 15], 'Where the light comes from: across.', {
+        on: 'BeamShape.apex[0]',
+        live: true
+    }),
+    classOf.number('apexY', 14, [0, 30], 'Where the light comes from: height.', {
+        on: 'BeamShape.apex[1]',
+        live: true
+    }),
+    classOf.number('apexZ', 0, [-15, 15], 'Where the light comes from: depth.', {
+        on: 'BeamShape.apex[2]',
+        live: true
+    }),
+    classOf.number('tipX', 0, [-15, 15], 'The middle of where it lands: across (before the sway).', {
+        on: 'BeamShape.tip[0]',
+        live: true
+    }),
+    classOf.number('tipY', 0, [0, 30], 'The middle of where it lands: height.', {
+        on: 'BeamShape.tip[1]',
+        live: true
+    }),
+    classOf.number('tipZ', 0, [-15, 15], 'The middle of where it lands: depth.', {
+        on: 'BeamShape.tip[2]',
+        live: true
+    }),
+    classOf.number('radius', 3.5, [0.2, 10], 'Radius where it lands.', {
+        on: 'BeamShape.radius',
+        live: true
+    }),
+    classOf.number('power', 1, [0, 1], 'Brightness; nothing is drawn at 0.', {
+        on: 'BeamShape.power',
+        live: true
+    }),
+    showcase.number('sway', 3, [0, 10], 'How far the landing swings side to side, as the game’s lights do.', {
+        live: true
+    }),
+    showcase.number('swaySpeed', 0.8, [0, 4], 'How fast it swings.', { live: true })
 ];
 
 const beam = onPlinth(
-	'beam',
-	'Beam',
-	({ scene, shaders }, v) => {
-		const light = new Beam({ scene, shaders, name: 'exhibit-beam', tint: rgbOf(v.tint) });
-		let time = 0;
-		return {
-			update: (dt) => {
-				time += dt;
-				const swing = Math.sin(time * num(v, 'swaySpeed')) * num(v, 'sway');
-				light.set(
-					{
-						apex: [num(v, 'apexX'), num(v, 'apexY'), num(v, 'apexZ')],
-						tip: [num(v, 'tipX') + swing, num(v, 'tipY'), num(v, 'tipZ')],
-						radius: num(v, 'radius'),
-						power: num(v, 'power'),
-						tint: rgbOf(v.tint)
-					},
-					dt
-				);
-			},
-			dispose: light.dispose
-		};
-	},
-	undefined,
-	{ thing: 'Beam', controls: beamControls }
+    'beam',
+    'Beam',
+    ({ scene, shaders }, v) => {
+        const light = new Beam({ scene, shaders, name: 'exhibit-beam', tint: rgbOf(v.tint) });
+        let time = 0;
+        return {
+            update: (dt) => {
+                time += dt;
+                const swing = Math.sin(time * num(v, 'swaySpeed')) * num(v, 'sway');
+                light.set(
+                    {
+                        apex: [num(v, 'apexX'), num(v, 'apexY'), num(v, 'apexZ')],
+                        tip: [num(v, 'tipX') + swing, num(v, 'tipY'), num(v, 'tipZ')],
+                        radius: num(v, 'radius'),
+                        power: num(v, 'power'),
+                        tint: rgbOf(v.tint)
+                    },
+                    dt
+                );
+            },
+            dispose: light.dispose
+        };
+    },
+    undefined,
+    { thing: 'Beam', controls: beamControls }
 );
 
 // --- Steam ------------------------------------------------------------------------------------
 
 const steamControls: readonly Control[] = [
-	classOf.number('atX', 0, [-10, 10], 'Where it rises from: across.', {
-		on: 'SteamOptions.at[0] (SteamEmitter.place)',
-		live: true
-	}),
-	classOf.number('atY', 0, [0, 10], 'Where it rises from: height.', {
-		on: 'SteamOptions.at[1] (SteamEmitter.place)',
-		live: true
-	}),
-	classOf.number('atZ', 0, [-10, 10], 'Where it rises from: depth.', {
-		on: 'SteamOptions.at[2] (SteamEmitter.place)',
-		live: true
-	}),
-	classOf.number('driftX', 0.6, [-3, 3], 'Which way it drifts: across, units a second.', {
-		on: 'SteamOptions.drift[0]'
-	}),
-	classOf.number('driftZ', 0, [-3, 3], 'Which way it drifts: depth, units a second.', {
-		on: 'SteamOptions.drift[1]'
-	}),
-	classOf.number('puffs', 40, [1, 120, 1], 'How many puffs.', { on: 'SteamOptions.puffs' }),
-	classOf.number('life', 4, [0.5, 10], 'How long each puff lives, in seconds.', {
-		on: 'SteamOptions.life'
-	}),
-	classOf.number('rise', 7, [0.5, 20], 'How high it rises.', { on: 'SteamOptions.rise' }),
-	classOf.number('size', 2.5, [0.2, 6], 'How big a puff grows.', { on: 'SteamOptions.size' }),
-	classOf.number('strength', 0.8, [0, 1], 'How much of what is behind each puff it hides.', {
-		on: 'SteamOptions.strength (SteamEmitter.place)',
-		live: true
-	}),
-	classOf.boolean('active', true, 'Whether the plume is drawn.', {
-		on: 'SteamPlume.setActive',
-		live: true
-	})
+    classOf.number('atX', 0, [-10, 10], 'Where it rises from: across.', {
+        on: 'SteamOptions.at[0] (SteamEmitter.place)',
+        live: true
+    }),
+    classOf.number('atY', 0, [0, 10], 'Where it rises from: height.', {
+        on: 'SteamOptions.at[1] (SteamEmitter.place)',
+        live: true
+    }),
+    classOf.number('atZ', 0, [-10, 10], 'Where it rises from: depth.', {
+        on: 'SteamOptions.at[2] (SteamEmitter.place)',
+        live: true
+    }),
+    classOf.number('driftX', 0.6, [-3, 3], 'Which way it drifts: across, units a second.', {
+        on: 'SteamOptions.drift[0]'
+    }),
+    classOf.number('driftZ', 0, [-3, 3], 'Which way it drifts: depth, units a second.', {
+        on: 'SteamOptions.drift[1]'
+    }),
+    classOf.number('puffs', 40, [1, 120, 1], 'How many puffs.', { on: 'SteamOptions.puffs' }),
+    classOf.number('life', 4, [0.5, 10], 'How long each puff lives, in seconds.', {
+        on: 'SteamOptions.life'
+    }),
+    classOf.number('rise', 7, [0.5, 20], 'How high it rises.', { on: 'SteamOptions.rise' }),
+    classOf.number('size', 2.5, [0.2, 6], 'How big a puff grows.', { on: 'SteamOptions.size' }),
+    classOf.number('strength', 0.8, [0, 1], 'How much of what is behind each puff it hides.', {
+        on: 'SteamOptions.strength (SteamEmitter.place)',
+        live: true
+    }),
+    classOf.boolean('active', true, 'Whether the plume is drawn.', {
+        on: 'SteamPlume.setActive',
+        live: true
+    })
 ];
 
 const steam = onPlinth(
-	'steam',
-	'Steam',
-	({ scene, shaders }, v) => {
-		const plume = new SteamEmitter({
-			scene,
-			shaders,
-			name: 'exhibit-steam',
-			options: {
-				at: [num(v, 'atX'), num(v, 'atY'), num(v, 'atZ')],
-				drift: [num(v, 'driftX'), num(v, 'driftZ')],
-				puffs: num(v, 'puffs'),
-				life: num(v, 'life'),
-				rise: num(v, 'rise'),
-				size: num(v, 'size'),
-				strength: num(v, 'strength')
-			}
-		});
-		return {
-			update: (dt) => {
-				plume.setActive(flag(v, 'active'));
-				plume.place([num(v, 'atX'), num(v, 'atY'), num(v, 'atZ')], num(v, 'strength'));
-				plume.update(dt);
-			},
-			dispose: plume.dispose
-		};
-	},
-	undefined,
-	{ thing: 'SteamPlume', controls: steamControls }
+    'steam',
+    'Steam',
+    ({ scene, shaders }, v) => {
+        const plume = new SteamEmitter({
+            scene,
+            shaders,
+            name: 'exhibit-steam',
+            options: {
+                at: [num(v, 'atX'), num(v, 'atY'), num(v, 'atZ')],
+                drift: [num(v, 'driftX'), num(v, 'driftZ')],
+                puffs: num(v, 'puffs'),
+                life: num(v, 'life'),
+                rise: num(v, 'rise'),
+                size: num(v, 'size'),
+                strength: num(v, 'strength')
+            }
+        });
+        return {
+            update: (dt) => {
+                plume.setActive(flag(v, 'active'));
+                plume.place([num(v, 'atX'), num(v, 'atY'), num(v, 'atZ')], num(v, 'strength'));
+                plume.update(dt);
+            },
+            dispose: plume.dispose
+        };
+    },
+    undefined,
+    { thing: 'SteamPlume', controls: steamControls }
 );
 
 // --- Window glass -----------------------------------------------------------------------------
 
 const glassControls: readonly Control[] = [
-	classOf.number('count', 1, [1, 8, 1], 'How many panes there is room for.', {
-		on: 'PaneGlass constructor { count }'
-	}),
-	classOf.number('lit', 1, [0, 1.5], 'How brightly lit, as what is round them.', {
-		on: 'PaneGlass.place(matrices, lit)',
-		live: true
-	}),
-	showcase.number(
-		'width',
-		5,
-		[0.5, 10],
-		'A pane’s width. The class is given matrices: this builds them.',
-		{
-			live: true
-		}
-	),
-	showcase.number('height', 3.5, [0.5, 8], 'A pane’s height.', { live: true }),
-	showcase.number('thickness', 0.05, [0.01, 1], 'A pane’s depth.', { live: true }),
-	showcase.number('gap', 1, [0, 4], 'Space between panes, when there are several.', {
-		live: true
-	}),
-	showcase.number('raise', 3, [0, 8], 'How high the panes’ middle is.', { live: true })
+    classOf.number('count', 1, [1, 8, 1], 'How many panes there is room for.', {
+        on: 'PaneGlass constructor { count }'
+    }),
+    classOf.number('lit', 1, [0, 1.5], 'How brightly lit, as what is round them.', {
+        on: 'PaneGlass.place(matrices, lit)',
+        live: true
+    }),
+    showcase.number('width', 5, [0.5, 10], 'A pane’s width. The class is given matrices: this builds them.', {
+        live: true
+    }),
+    showcase.number('height', 3.5, [0.5, 8], 'A pane’s height.', { live: true }),
+    showcase.number('thickness', 0.05, [0.01, 1], 'A pane’s depth.', { live: true }),
+    showcase.number('gap', 1, [0, 4], 'Space between panes, when there are several.', {
+        live: true
+    }),
+    showcase.number('raise', 3, [0, 8], 'How high the panes’ middle is.', { live: true })
 ];
 
 const glass = onPlinth(
-	'glass',
-	'Window glass',
-	({ scene, shaders }, v) => {
-		const count = num(v, 'count');
-		const panes = new PaneGlass({ scene, shaders, name: 'exhibit-glass', count });
-		panes.setActive(true);
-		return {
-			update: (dt) => {
-				// each: across it, up it, out of it, then its middle
-				const w = num(v, 'width');
-				const matrices = new Float32Array(count * 16);
-				for (let i = 0; i < count; i++) {
-					const x = (i - (count - 1) / 2) * (w + num(v, 'gap'));
-					matrices.set(
-						[
-							w,
-							0,
-							0,
-							0,
-							0,
-							num(v, 'height'),
-							0,
-							0,
-							0,
-							0,
-							num(v, 'thickness'),
-							0,
-							x,
-							num(v, 'raise'),
-							0,
-							1
-						],
-						i * 16
-					);
-				}
-				panes.place(matrices, num(v, 'lit'));
-				panes.update(dt);
-			},
-			dispose: panes.dispose
-		};
-	},
-	undefined,
-	{ thing: 'PaneGlass', controls: glassControls }
+    'glass',
+    'Window glass',
+    ({ scene, shaders }, v) => {
+        const count = num(v, 'count');
+        const panes = new PaneGlass({ scene, shaders, name: 'exhibit-glass', count });
+        panes.setActive(true);
+        return {
+            update: (dt) => {
+                // each: across it, up it, out of it, then its middle
+                const w = num(v, 'width');
+                const matrices = new Float32Array(count * 16);
+                for (let i = 0; i < count; i++) {
+                    const x = (i - (count - 1) / 2) * (w + num(v, 'gap'));
+                    matrices.set([w, 0, 0, 0, 0, num(v, 'height'), 0, 0, 0, 0, num(v, 'thickness'), 0, x, num(v, 'raise'), 0, 1], i * 16);
+                }
+                panes.place(matrices, num(v, 'lit'));
+                panes.update(dt);
+            },
+            dispose: panes.dispose
+        };
+    },
+    undefined,
+    { thing: 'PaneGlass', controls: glassControls }
 );
 
 // --- Holograms --------------------------------------------------------------------------------
 
 const hologramControls: readonly Control[] = [
-	classOf.number('wide', 3, [0.5, 8], 'How wide each is.', { on: 'Hologram.wide' }),
-	classOf.number('high', 4, [0.5, 8], 'How high each is.', { on: 'Hologram.high' }),
-	classOf.color('tintA', hexOf([0.3, 0.8, 1]), 'The left one’s colour.', { on: 'Hologram.tint' }),
-	classOf.color('tintB', hexOf([1, 0.3, 0.4]), 'The right one’s colour.', {
-		on: 'Hologram.tint'
-	}),
-	classOf.number('height', 3, [0, 8], 'How high their middles are.', { on: 'Hologram.at[1]' }),
-	classOf.boolean('still', false, 'No ignition, for less motion.', {
-		on: 'Holograms.power(since, still)',
-		live: true
-	}),
-	showcase.number('apart', 4, [0, 10], 'How far each stands from the middle.', {}),
-	showcase.boolean(
-		'replay',
-		true,
-		'Switch them on again every few seconds, so the ignition is seen.',
-		{
-			live: true
-		}
-	),
-	showcase.number('since', 3, [-1, 6], 'With replay off: how long ago they were switched on.', {
-		live: true
-	}),
-	showcase.number('stagger', 0.6, [0, 3], 'Seconds between one switching on and the next.', {
-		live: true
-	})
+    classOf.number('wide', 3, [0.5, 8], 'How wide each is.', { on: 'Hologram.wide' }),
+    classOf.number('high', 4, [0.5, 8], 'How high each is.', { on: 'Hologram.high' }),
+    classOf.color('tintA', hexOf([0.3, 0.8, 1]), 'The left one’s colour.', { on: 'Hologram.tint' }),
+    classOf.color('tintB', hexOf([1, 0.3, 0.4]), 'The right one’s colour.', {
+        on: 'Hologram.tint'
+    }),
+    classOf.number('height', 3, [0, 8], 'How high their middles are.', { on: 'Hologram.at[1]' }),
+    classOf.boolean('still', false, 'No ignition, for less motion.', {
+        on: 'Holograms.power(since, still)',
+        live: true
+    }),
+    showcase.number('apart', 4, [0, 10], 'How far each stands from the middle.', {}),
+    showcase.boolean('replay', true, 'Switch them on again every few seconds, so the ignition is seen.', {
+        live: true
+    }),
+    showcase.number('since', 3, [-1, 6], 'With replay off: how long ago they were switched on.', {
+        live: true
+    }),
+    showcase.number('stagger', 0.6, [0, 3], 'Seconds between one switching on and the next.', {
+        live: true
+    })
 ];
 
 const holograms = onPlinth(
-	'holograms',
-	'Holograms',
-	({ scene, shaders }, v) => {
-		const [wide, high, height, apart] = ['wide', 'high', 'height', 'apart'].map((n) =>
-			num(v, n)
-		);
-		const field = new Holograms({
-			scene,
-			shaders,
-			name: 'exhibit-holograms',
-			holograms: [
-				{ at: [-apart, height, 0], facing: [0, -1], wide, high, tint: rgbOf(v.tintA) },
-				{ at: [apart, height, 0], facing: [0, -1], wide, high, tint: rgbOf(v.tintB) }
-			]
-		});
-		let time = 0;
-		return {
-			update: (dt) => {
-				time += dt;
-				const base = flag(v, 'replay') ? (time % LOOP) - 0.5 : num(v, 'since');
-				field.power((i) => base - i * num(v, 'stagger'), flag(v, 'still'));
-				field.update(dt);
-			},
-			setActive: field.setActive,
-			dispose: field.dispose
-		};
-	},
-	undefined,
-	{ thing: 'Holograms', controls: hologramControls }
+    'holograms',
+    'Holograms',
+    ({ scene, shaders }, v) => {
+        const [wide, high, height, apart] = ['wide', 'high', 'height', 'apart'].map((n) => num(v, n));
+        const field = new Holograms({
+            scene,
+            shaders,
+            name: 'exhibit-holograms',
+            holograms: [
+                { at: [-apart, height, 0], facing: [0, -1], wide, high, tint: rgbOf(v.tintA) },
+                { at: [apart, height, 0], facing: [0, -1], wide, high, tint: rgbOf(v.tintB) }
+            ]
+        });
+        let time = 0;
+        return {
+            update: (dt) => {
+                time += dt;
+                const base = flag(v, 'replay') ? (time % LOOP) - 0.5 : num(v, 'since');
+                field.power((i) => base - i * num(v, 'stagger'), flag(v, 'still'));
+                field.update(dt);
+            },
+            setActive: field.setActive,
+            dispose: field.dispose
+        };
+    },
+    undefined,
+    { thing: 'Holograms', controls: hologramControls }
 );
 
 // --- Screens ----------------------------------------------------------------------------------
 
 const screenControls: readonly Control[] = [
-	classOf.number('wide', 4, [1, 8], 'How wide each is.', { on: 'Screen.wide' }),
-	classOf.number('high', 3, [1, 8], 'How high each is.', { on: 'Screen.high' }),
-	classOf.number('height', 3, [0, 8], 'How high their middles are.', { on: 'Screen.at[1]' }),
-	classOf.select('showsLeft', 'talker', ['talker', 'eye'], 'Who is on the left one.', {
-		on: 'Screen.shows'
-	}),
-	classOf.select('showsRight', 'eye', ['talker', 'eye'], 'Who is on the right one.', {
-		on: 'Screen.shows'
-	}),
-	classOf.number('seedLeft', 0.2, [0, 1], 'The left one’s own: who is on it, when they speak.', {
-		on: 'Screen.seed'
-	}),
-	classOf.number(
-		'seedRight',
-		0.7,
-		[0, 1],
-		'The right one’s own: who is on it, when they speak.',
-		{
-			on: 'Screen.seed'
-		}
-	),
-	classOf.number('on', 1, [0, 1], 'How far it has come on (dark to whole).', {
-		on: 'ScreenState.on',
-		live: true
-	}),
-	classOf.number('look', 0, [0, 1], 'How far it has turned to look at you.', {
-		on: 'ScreenState.look',
-		live: true
-	}),
-	classOf.number('anger', 0, [0, 1], 'How far it has gone red.', {
-		on: 'ScreenState.anger',
-		live: true
-	}),
-	showcase.number('apart', 4, [1, 10], 'How far each stands from the middle.', {}),
-	showcase.boolean(
-		'autoplay',
-		true,
-		'Come on, look and go angry on a loop; off, the three above are yours.',
-		{
-			live: true
-		}
-	)
+    classOf.number('wide', 4, [1, 8], 'How wide each is.', { on: 'Screen.wide' }),
+    classOf.number('high', 3, [1, 8], 'How high each is.', { on: 'Screen.high' }),
+    classOf.number('height', 3, [0, 8], 'How high their middles are.', { on: 'Screen.at[1]' }),
+    classOf.select('showsLeft', 'talker', ['talker', 'eye'], 'Who is on the left one.', {
+        on: 'Screen.shows'
+    }),
+    classOf.select('showsRight', 'eye', ['talker', 'eye'], 'Who is on the right one.', {
+        on: 'Screen.shows'
+    }),
+    classOf.number('seedLeft', 0.2, [0, 1], 'The left one’s own: who is on it, when they speak.', {
+        on: 'Screen.seed'
+    }),
+    classOf.number('seedRight', 0.7, [0, 1], 'The right one’s own: who is on it, when they speak.', {
+        on: 'Screen.seed'
+    }),
+    classOf.number('on', 1, [0, 1], 'How far it has come on (dark to whole).', {
+        on: 'ScreenState.on',
+        live: true
+    }),
+    classOf.number('look', 0, [0, 1], 'How far it has turned to look at you.', {
+        on: 'ScreenState.look',
+        live: true
+    }),
+    classOf.number('anger', 0, [0, 1], 'How far it has gone red.', {
+        on: 'ScreenState.anger',
+        live: true
+    }),
+    showcase.number('apart', 4, [1, 10], 'How far each stands from the middle.', {}),
+    showcase.boolean('autoplay', true, 'Come on, look and go angry on a loop; off, the three above are yours.', {
+        live: true
+    })
 ];
 
 const screens = onPlinth(
-	'screens',
-	'Screens',
-	({ scene, shaders }, v) => {
-		const [wide, high, height, apart] = ['wide', 'high', 'height', 'apart'].map((n) =>
-			num(v, n)
-		);
-		const shows = (name: string) => String(v[name]) as Screen['shows'];
-		const wall = new Screens({
-			scene,
-			shaders,
-			name: 'exhibit-screens',
-			screens: [
-				{
-					at: [-apart, height, 0],
-					facing: [0, -1],
-					wide,
-					high,
-					shows: shows('showsLeft'),
-					seed: num(v, 'seedLeft')
-				},
-				{
-					at: [apart, height, 0],
-					facing: [0, -1],
-					wide,
-					high,
-					shows: shows('showsRight'),
-					seed: num(v, 'seedRight')
-				}
-			]
-		});
-		let time = 0;
-		return {
-			update: (dt) => {
-				time += dt;
-				// they come on, turn to look, and go angry, one after the other
-				const phase = (time % LOOP) / LOOP;
-				wall.set(() =>
-					flag(v, 'autoplay')
-						? { on: Math.min(1, phase * 4), look: phase, anger: phase * phase }
-						: { on: num(v, 'on'), look: num(v, 'look'), anger: num(v, 'anger') }
-				);
-				wall.update(dt);
-			},
-			setActive: wall.setActive,
-			dispose: wall.dispose
-		};
-	},
-	undefined,
-	{ thing: 'Screens', controls: screenControls }
+    'screens',
+    'Screens',
+    ({ scene, shaders }, v) => {
+        const [wide, high, height, apart] = ['wide', 'high', 'height', 'apart'].map((n) => num(v, n));
+        const shows = (name: string) => String(v[name]) as Screen['shows'];
+        const wall = new Screens({
+            scene,
+            shaders,
+            name: 'exhibit-screens',
+            screens: [
+                {
+                    at: [-apart, height, 0],
+                    facing: [0, -1],
+                    wide,
+                    high,
+                    shows: shows('showsLeft'),
+                    seed: num(v, 'seedLeft')
+                },
+                {
+                    at: [apart, height, 0],
+                    facing: [0, -1],
+                    wide,
+                    high,
+                    shows: shows('showsRight'),
+                    seed: num(v, 'seedRight')
+                }
+            ]
+        });
+        let time = 0;
+        return {
+            update: (dt) => {
+                time += dt;
+                // they come on, turn to look, and go angry, one after the other
+                const phase = (time % LOOP) / LOOP;
+                wall.set(() =>
+                    flag(v, 'autoplay') ? { on: Math.min(1, phase * 4), look: phase, anger: phase * phase } : { on: num(v, 'on'), look: num(v, 'look'), anger: num(v, 'anger') }
+                );
+                wall.update(dt);
+            },
+            setActive: wall.setActive,
+            dispose: wall.dispose
+        };
+    },
+    undefined,
+    { thing: 'Screens', controls: screenControls }
 );
 
 // --- Neon signs -------------------------------------------------------------------------------
 
 const SIGNS = [
-	{
-		id: 'open',
-		text: 'OPEN ALL NIGHT',
-		vertical: false,
-		size: 1.4,
-		x: 0,
-		colour: [1, 0.2, 0.45],
-		flicker: 1
-	},
-	{
-		id: 'noodles',
-		text: 'NOODLES',
-		vertical: true,
-		size: 1.2,
-		x: -6,
-		colour: [0.2, 0.9, 1],
-		flicker: 0
-	},
-	{
-		id: 'jp',
-		text: 'ラーメン',
-		vertical: true,
-		size: 1.2,
-		x: 6,
-		colour: [1, 0.6, 0.2],
-		flicker: 2
-	}
+    {
+        id: 'open',
+        text: 'OPEN ALL NIGHT',
+        vertical: false,
+        size: 1.4,
+        x: 0,
+        colour: [1, 0.2, 0.45],
+        flicker: 1
+    },
+    {
+        id: 'noodles',
+        text: 'NOODLES',
+        vertical: true,
+        size: 1.2,
+        x: -6,
+        colour: [0.2, 0.9, 1],
+        flicker: 0
+    },
+    {
+        id: 'jp',
+        text: 'ラーメン',
+        vertical: true,
+        size: 1.2,
+        x: 6,
+        colour: [1, 0.6, 0.2],
+        flicker: 2
+    }
 ] as const;
 
 const neonControls: readonly Control[] = SIGNS.flatMap((s) => [
-	classOf.text(`${s.id}Text`, s.text, `The ${s.id} sign’s words.`, { on: 'NeonSign.text' }),
-	classOf.boolean(`${s.id}Vertical`, s.vertical, `Read the ${s.id} sign top to bottom.`, {
-		on: 'NeonSign.vertical'
-	}),
-	classOf.number(
-		`${s.id}Size`,
-		s.size,
-		[0.4, 3],
-		`The height of one character of the ${s.id} sign.`,
-		{
-			on: 'NeonSign.size'
-		}
-	),
-	classOf.color(`${s.id}Colour`, hexOf([...s.colour]), `The ${s.id} sign’s colour.`, {
-		on: 'NeonState.colour',
-		live: true
-	}),
-	classOf.number(`${s.id}Lit`, 1, [0, 1], `How lit the ${s.id} sign is (dark to full).`, {
-		on: 'NeonState.lit',
-		live: true
-	}),
-	classOf.select(
-		`${s.id}Flicker`,
-		String(s.flicker),
-		['0', '1', '2'],
-		`0 steady, 1 catches now and then, 2 keeps its own time (${s.id}).`,
-		{
-			on: 'NeonState.flicker',
-			live: true
-		}
-	),
-	showcase.number(`${s.id}X`, s.x, [-12, 12], `Where the ${s.id} sign hangs, across.`, {
-		live: true
-	})
+    classOf.text(`${s.id}Text`, s.text, `The ${s.id} sign’s words.`, { on: 'NeonSign.text' }),
+    classOf.boolean(`${s.id}Vertical`, s.vertical, `Read the ${s.id} sign top to bottom.`, {
+        on: 'NeonSign.vertical'
+    }),
+    classOf.number(`${s.id}Size`, s.size, [0.4, 3], `The height of one character of the ${s.id} sign.`, {
+        on: 'NeonSign.size'
+    }),
+    classOf.color(`${s.id}Colour`, hexOf([...s.colour]), `The ${s.id} sign’s colour.`, {
+        on: 'NeonState.colour',
+        live: true
+    }),
+    classOf.number(`${s.id}Lit`, 1, [0, 1], `How lit the ${s.id} sign is (dark to full).`, {
+        on: 'NeonState.lit',
+        live: true
+    }),
+    classOf.select(`${s.id}Flicker`, String(s.flicker), ['0', '1', '2'], `0 steady, 1 catches now and then, 2 keeps its own time (${s.id}).`, {
+        on: 'NeonState.flicker',
+        live: true
+    }),
+    showcase.number(`${s.id}X`, s.x, [-12, 12], `Where the ${s.id} sign hangs, across.`, {
+        live: true
+    })
 ]);
 
 const neon = onPlinth(
-	'neon',
-	'Neon signs',
-	({ scene, shaders }, v) => {
-		const signs = new NeonSigns({
-			scene,
-			shaders,
-			name: 'exhibit-neon',
-			signs: SIGNS.map((s) => ({
-				id: s.id,
-				text: String(v[`${s.id}Text`]),
-				vertical: flag(v, `${s.id}Vertical`),
-				size: num(v, `${s.id}Size`)
-			})),
-			font: { family: 'Noto Sans JP Signs', url: '/fonts/noto-sans-jp-subset.woff2' }
-		});
-		signs.setActive(true);
-		return {
-			update: (dt) => {
-				signs.show(
-					SIGNS.map((s): NeonState => ({
-						id: s.id,
-						at: [num(v, `${s.id}X`), 4, 0],
-						across: [1, 0],
-						out: [0, 1],
-						colour: rgbOf(v[`${s.id}Colour`]),
-						lit: num(v, `${s.id}Lit`),
-						flicker: Number(v[`${s.id}Flicker`]) as 0 | 1 | 2
-					}))
-				);
-				signs.update(dt);
-			},
-			dispose: signs.dispose
-		};
-	},
-	undefined,
-	{ thing: 'NeonSigns', controls: neonControls }
+    'neon',
+    'Neon signs',
+    ({ scene, shaders }, v) => {
+        const signs = new NeonSigns({
+            scene,
+            shaders,
+            name: 'exhibit-neon',
+            signs: SIGNS.map((s) => ({
+                id: s.id,
+                text: String(v[`${s.id}Text`]),
+                vertical: flag(v, `${s.id}Vertical`),
+                size: num(v, `${s.id}Size`)
+            })),
+            font: { family: 'Noto Sans JP Signs', url: '/fonts/noto-sans-jp-subset.woff2' }
+        });
+        signs.setActive(true);
+        return {
+            update: (dt) => {
+                signs.show(
+                    SIGNS.map((s): NeonState => ({
+                        id: s.id,
+                        at: [num(v, `${s.id}X`), 4, 0],
+                        across: [1, 0],
+                        out: [0, 1],
+                        colour: rgbOf(v[`${s.id}Colour`]),
+                        lit: num(v, `${s.id}Lit`),
+                        flicker: Number(v[`${s.id}Flicker`]) as 0 | 1 | 2
+                    }))
+                );
+                signs.update(dt);
+            },
+            dispose: signs.dispose
+        };
+    },
+    undefined,
+    { thing: 'NeonSigns', controls: neonControls }
 );
 
 // --- Falling debris ---------------------------------------------------------------------------
 
 const debrisControls: readonly Control[] = [
-	classOf.number('capacity', 24, [1, 200, 1], 'The most chunks it can draw.', {
-		on: 'FallDebris constructor (capacity)'
-	}),
-	classOf.number('size', 0.5, [0.1, 2], 'A chunk’s size (the base; they vary around it).', {
-		on: 'Chunk.size',
-		live: true
-	}),
-	classOf.number('spin', 1, [0, 8], 'How fast chunks turn (the base).', {
-		on: 'Chunk.spin',
-		live: true
-	}),
-	showcase.number(
-		'count',
-		24,
-		[0, 200, 1],
-		'How many chunks it is asked to draw (past capacity, none more).',
-		{
-			live: true
-		}
-	),
-	showcase.number('spread', 4, [0.5, 12], 'How wide the chunks start out.', { live: true }),
-	showcase.number('height', 12, [2, 30], 'How high they fall from.', { live: true }),
-	showcase.number('fall', 3, [0.5, 10], 'Seconds a fall takes before it starts again.', {
-		live: true
-	})
+    classOf.number('capacity', 24, [1, 200, 1], 'The most chunks it can draw.', {
+        on: 'FallDebris constructor (capacity)'
+    }),
+    classOf.number('size', 0.5, [0.1, 2], 'A chunk’s size (the base; they vary around it).', {
+        on: 'Chunk.size',
+        live: true
+    }),
+    classOf.number('spin', 1, [0, 8], 'How fast chunks turn (the base).', {
+        on: 'Chunk.spin',
+        live: true
+    }),
+    showcase.number('count', 24, [0, 200, 1], 'How many chunks it is asked to draw (past capacity, none more).', {
+        live: true
+    }),
+    showcase.number('spread', 4, [0.5, 12], 'How wide the chunks start out.', { live: true }),
+    showcase.number('height', 12, [2, 30], 'How high they fall from.', { live: true }),
+    showcase.number('fall', 3, [0.5, 10], 'Seconds a fall takes before it starts again.', {
+        live: true
+    })
 ];
 
 const debris = onPlinth(
-	'debris',
-	'Falling debris',
-	({ scene, shaders }, v) => {
-		const rubble = new DebrisEmitter({ scene, shaders, capacity: num(v, 'capacity') });
-		let time = 0;
-		return {
-			update: (dt) => {
-				time += dt;
-				const fall = (time % num(v, 'fall')) / num(v, 'fall');
-				const [spread, height] = [num(v, 'spread'), num(v, 'height')];
-				const chunks: Chunk[] = Array.from({ length: num(v, 'count') }, (_, i) => ({
-					at: [
-						Math.sin(i * 2.4) * spread,
-						height - fall * height * (0.6 + (i % 5) * 0.1),
-						Math.cos(i * 1.7) * spread
-					],
-					spin: time * (num(v, 'spin') + (i % 4)),
-					size: num(v, 'size') + (i % 3) * 0.25
-				}));
-				rubble.place(chunks);
-			},
-			dispose: rubble.dispose
-		};
-	},
-	undefined,
-	{ thing: 'FallDebris', controls: debrisControls }
+    'debris',
+    'Falling debris',
+    ({ scene, shaders }, v) => {
+        const rubble = new DebrisEmitter({ scene, shaders, capacity: num(v, 'capacity') });
+        let time = 0;
+        return {
+            update: (dt) => {
+                time += dt;
+                const fall = (time % num(v, 'fall')) / num(v, 'fall');
+                const [spread, height] = [num(v, 'spread'), num(v, 'height')];
+                const chunks: Chunk[] = Array.from({ length: num(v, 'count') }, (_, i) => ({
+                    at: [Math.sin(i * 2.4) * spread, height - fall * height * (0.6 + (i % 5) * 0.1), Math.cos(i * 1.7) * spread],
+                    spin: time * (num(v, 'spin') + (i % 4)),
+                    size: num(v, 'size') + (i % 3) * 0.25
+                }));
+                rubble.place(chunks);
+            },
+            dispose: rubble.dispose
+        };
+    },
+    undefined,
+    { thing: 'FallDebris', controls: debrisControls }
 );
 
-export const effectExhibits: readonly Exhibit[] = [
-	beam,
-	steam,
-	glass,
-	holograms,
-	screens,
-	neon,
-	debris
-];
+export const effectExhibits: readonly Exhibit[] = [beam, steam, glass, holograms, screens, neon, debris];

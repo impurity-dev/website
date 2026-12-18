@@ -25,66 +25,65 @@ const STAND_BACK = 40;
  * south row's front and run.
  */
 export const EDGE = {
-	floor: 5.6,
-	/**
-	 * The tower's west front: a little behind the bays (whose backs are `BAY.size / 2` in from
-	 * their centres), who hang off it on brackets; far enough back that the stand before them
-	 * and the causeway's last tiles keep clear of it.
-	 */
-	front: bayFront('edge'),
-	tower: { s0: -27, s1: 27, depth: 45, storeys: 15, setback: 11 },
-	row: { front: 6, s0: 33, s1: 84, depth: 24 },
-	/** The deck: before the row's front (the stand is on it) and north to the rock, on piles. */
-	deck: { top: 5.6, piles: -8, before: 16 + STAND_BACK, s0: -14 }
+    floor: 5.6,
+    /**
+     * The tower's west front: a little behind the bays (whose backs are `BAY.size / 2` in from
+     * their centres), who hang off it on brackets; far enough back that the stand before them
+     * and the causeway's last tiles keep clear of it.
+     */
+    front: bayFront('edge'),
+    tower: { s0: -27, s1: 27, depth: 45, storeys: 15, setback: 11 },
+    row: { front: 6, s0: 33, s1: 84, depth: 24 },
+    /** The deck: before the row's front (the stand is on it) and north to the rock, on piles. */
+    deck: { top: 5.6, piles: -8, before: 16 + STAND_BACK, s0: -14 }
 } as const;
 
 /** The tower the bays hang on, and the row to its south, no two neighbours the same height. */
 export const EDGE_BUILDINGS: readonly Building[] = (() => {
-	const random = rng(53);
-	const { tower, row } = EDGE;
-	const out: Building[] = [
-		{
-			side: 1,
-			s0: tower.s0,
-			s1: tower.s1,
-			storeys: tower.storeys,
-			depth: tower.depth,
-			seed: random(),
-			style: {
-				...styleOf(random, tower.storeys),
-				setback: tower.setback,
-				balconies: false,
-				fireEscape: false,
-				// shuttered: an awning would reach over the stand
-				shop: 'shutter',
-				neon: true,
-				antenna: true,
-				tank: true
-			}
-		}
-	];
-	out.push(...rowOf(random, row, { low: 4, high: 8, again: 5 }));
-	return out;
+    const random = rng(53);
+    const { tower, row } = EDGE;
+    const out: Building[] = [
+        {
+            side: 1,
+            s0: tower.s0,
+            s1: tower.s1,
+            storeys: tower.storeys,
+            depth: tower.depth,
+            seed: random(),
+            style: {
+                ...styleOf(random, tower.storeys),
+                setback: tower.setback,
+                balconies: false,
+                fireEscape: false,
+                // shuttered: an awning would reach over the stand
+                shop: 'shutter',
+                neon: true,
+                antenna: true,
+                tank: true
+            }
+        }
+    ];
+    out.push(...rowOf(random, row, { low: 4, high: 8, again: 5 }));
+    return out;
 })();
 
 /** Where a building's front is, by which it is. */
 const frontOf = (b: Building) => (b === EDGE_BUILDINGS[0] ? EDGE.front : EDGE.row.front);
 
 const brackets = (blocks: Blocks) => hangBays(blocks, 'edge', EDGE.front, EDGE.floor, 0.71);
-const lamps = (blocks: Blocks) =>
-	lampsBefore(blocks, EDGE_BUILDINGS.slice(1), EDGE.row.front, EDGE.floor);
+const lamps = (blocks: Blocks) => lampsBefore(blocks, EDGE_BUILDINGS.slice(1), EDGE.row.front, EDGE.floor);
 
 /** Where you stand at the Edge: on the deck before the south row, looking north at the tower. */
 export const EDGE_STAND = EDGE_FRAME.at([EDGE.row.front - 10 - STAND_BACK, EDGE.floor, 36]);
 
 /** Every cube of the Edge, on its own grid. */
 export const edgeBlocks = (): Block[] => {
-	const blocks = new Blocks({ origin: [0, EDGE.floor, 0] });
-	for (const b of EDGE_BUILDINGS) building(blocks, b, { floor: EDGE.floor, face: frontOf(b) });
-	brackets(blocks);
-	lamps(blocks);
-	const { row, deck: d } = EDGE;
-	const west = row.front - d.before;
-	deck(blocks, { ...d, west, east: row.front + row.depth, s1: row.s1 }, 0.29);
-	return blocks.out;
+    const blocks = new Blocks({ origin: [0, EDGE.floor, 0] });
+    for (const b of EDGE_BUILDINGS) building(blocks, b, { floor: EDGE.floor, face: frontOf(b) });
+    brackets(blocks);
+    lamps(blocks);
+    const { row, deck: d } = EDGE;
+    const west = row.front - d.before;
+    deck(blocks, { ...d, west, east: row.front + row.depth, s1: row.s1 }, 0.29);
+    return blocks.out;
 };

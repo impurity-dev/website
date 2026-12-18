@@ -1,9 +1,4 @@
-import {
-	setShaderFloat,
-	setShaderUniform,
-	type ShaderMaterial,
-	type ShaderUniformDecl
-} from '@babylonjs/lite';
+import { setShaderFloat, setShaderUniform, type ShaderMaterial, type ShaderUniformDecl } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
 import { smoothstep } from '#lib/engine/shared/ease';
 
@@ -26,49 +21,48 @@ export const TRON: Rgb = [0.1, 0.85, 1];
 export const OURS: Rgb = [1, 0.82, 0.6];
 
 /** How far the angry world has reached at a point, `front` out from `origin`: 0 calm, 1 turned. */
-export const angerAt = (front: number, origin: readonly number[], x: number, z: number) =>
-	1 - smoothstep(front - TURN.band, front, Math.hypot(x - origin[0], z - origin[2]));
+export const angerAt = (front: number, origin: readonly number[], x: number, z: number) => 1 - smoothstep(front - TURN.band, front, Math.hypot(x - origin[0], z - origin[2]));
 
 export type TurnProps = { origin: readonly [number, number, number] };
 
 export class Turn {
-	/** How far out the front is; behind it the world is angry. */
-	front = ANGRY;
-	readonly origin: readonly [number, number, number];
+    /** How far out the front is; behind it the world is angry. */
+    front = ANGRY;
+    readonly origin: readonly [number, number, number];
 
-	constructor(props: TurnProps) {
-		this.origin = props.origin;
-	}
+    constructor(props: TurnProps) {
+        this.origin = props.origin;
+    }
 
-	get mood(): Mood {
-		if (this.front >= ANGRY) return 'angry';
-		return this.front <= 0 ? 'calm' : 'turning';
-	}
+    get mood(): Mood {
+        if (this.front >= ANGRY) return 'angry';
+        return this.front <= 0 ? 'calm' : 'turning';
+    }
 
-	/** Calm and angry are at once; turning starts the front from the origin, if it is calm. */
-	set = (mood: Mood) => {
-		if (mood === 'calm') this.front = 0;
-		else if (mood === 'angry') this.front = ANGRY;
-		else if (this.front <= 0) this.front = 1;
-	};
+    /** Calm and angry are at once; turning starts the front from the origin, if it is calm. */
+    set = (mood: Mood) => {
+        if (mood === 'calm') this.front = 0;
+        else if (mood === 'angry') this.front = ANGRY;
+        else if (this.front <= 0) this.front = 1;
+    };
 
-	step = (dt: number) => {
-		if (this.mood !== 'turning') return;
-		this.front += TURN.speed * dt;
-		if (this.front > REACH) this.front = ANGRY;
-	};
+    step = (dt: number) => {
+        if (this.mood !== 'turning') return;
+        this.front += TURN.speed * dt;
+        if (this.front > REACH) this.front = ANGRY;
+    };
 
-	angerAt = (x: number, z: number) => angerAt(this.front, this.origin, x, z);
+    angerAt = (x: number, z: number) => angerAt(this.front, this.origin, x, z);
 }
 
 /** Custom uniforms the `turn` chunk reads. */
 export const turnUniforms = (calm: Rgb = TRON): ShaderUniformDecl[] => [
-	{ name: 'turnFront', type: 'f32', defaultValue: ANGRY },
-	{ name: 'turnOrigin', type: 'vec3<f32>', defaultValue: [0, 0, 0] },
-	{ name: 'calmAccent', type: 'vec4<f32>', defaultValue: [...calm, 1] }
+    { name: 'turnFront', type: 'f32', defaultValue: ANGRY },
+    { name: 'turnOrigin', type: 'vec3<f32>', defaultValue: [0, 0, 0] },
+    { name: 'calmAccent', type: 'vec4<f32>', defaultValue: [...calm, 1] }
 ];
 
 export const applyTurn = (material: ShaderMaterial, turn: Turn) => {
-	setShaderFloat(material, 'turnFront', turn.front);
-	setShaderUniform(material, 'turnOrigin', [...turn.origin]);
+    setShaderFloat(material, 'turnFront', turn.front);
+    setShaderUniform(material, 'turnOrigin', [...turn.origin]);
 };

@@ -15,39 +15,30 @@ export const TURNING = { seconds: 1.6, spread: 1.4 } as const;
 export const CHASED: readonly string[] = [...LEGS.map((l) => l.id), 'cliff'];
 
 /** The beats in which everyone out is watching you. */
-export const WATCHING: readonly string[] = [
-	'leave',
-	'stare',
-	'stir',
-	'notice',
-	'seen',
-	'turned',
-	...CHASED
-];
+export const WATCHING: readonly string[] = ['leave', 'stare', 'stir', 'notice', 'seen', 'turned', ...CHASED];
 
 /** The beats between being noticed and turning, when a cube of them jumps now and then. */
 export const TWITCHING: readonly string[] = ['stir', 'notice', 'seen'];
 
 /** How far changed someone is `clock` seconds into the turn, and how hard they are glitching. */
 export const turnedAt = (seed: number, clock: number | undefined, steady = false) => {
-	if (clock === undefined) return { turn: 0, glitch: 0 };
-	if (steady) return { turn: 1, glitch: 0 };
-	const k = Math.max(0, Math.min(1, (clock - seed * TURNING.spread) / TURNING.seconds));
-	return { turn: k, glitch: Math.sin(Math.PI * k) };
+    if (clock === undefined) return { turn: 0, glitch: 0 };
+    if (steady) return { turn: 1, glitch: 0 };
+    const k = Math.max(0, Math.min(1, (clock - seed * TURNING.spread) / TURNING.seconds));
+    return { turn: k, glitch: Math.sin(Math.PI * k) };
 };
 
 /** A jolt now and then, before the change. */
-export const twitch = (seed: number, time: number) =>
-	Math.sin(time * 3.1 + seed * 40) > 0.94 ? 0.4 : 0;
+export const twitch = (seed: number, time: number) => (Math.sin(time * 3.1 + seed * 40) > 0.94 ? 0.4 : 0);
 
 /** The tentacles: where each is rooted `[ahead, up, right]` in cubes, which way it hangs, and its rest bend. */
 const TENTACLES = [
-	{ root: [0, 12.5, -2.55], up: -1, rest: [1.2, 0.35, 0.35, 0.3] },
-	{ root: [0, 12.5, 2.55], up: -1, rest: [0.9, 0.4, 0.4, 0.35] },
-	{ root: [-0.5, 13, -1], up: 1, rest: [-0.5, 0.3, 0.55, 0.4] },
-	{ root: [-0.5, 13, 1], up: 1, rest: [0.35, -0.5, -0.5, -0.4] },
-	{ root: [-1.6, 11, -1.5], up: -1, rest: [-1.4, -0.35, -0.4, -0.35] },
-	{ root: [-1.6, 11, 1.5], up: -1, rest: [-1.1, -0.45, -0.35, -0.4] }
+    { root: [0, 12.5, -2.55], up: -1, rest: [1.2, 0.35, 0.35, 0.3] },
+    { root: [0, 12.5, 2.55], up: -1, rest: [0.9, 0.4, 0.4, 0.35] },
+    { root: [-0.5, 13, -1], up: 1, rest: [-0.5, 0.3, 0.55, 0.4] },
+    { root: [-0.5, 13, 1], up: 1, rest: [0.35, -0.5, -0.5, -0.4] },
+    { root: [-1.6, 11, -1.5], up: -1, rest: [-1.4, -0.35, -0.4, -0.35] },
+    { root: [-1.6, 11, 1.5], up: -1, rest: [-1.1, -0.45, -0.35, -0.4] }
 ] as const;
 /** Segments to a tentacle, and cubes to a segment. */
 const SEGMENTS = 4;
@@ -62,133 +53,99 @@ const THINNING = 0.05;
  */
 export const EYES_MOST = 5;
 export const variety = (seed: number) => {
-	const r = (n: number) => (Math.sin(seed * 12.9898 * (n + 1) + n * 78.233) * 43758.5453) % 1;
-	const [a, b, c, d, e] = [0, 1, 2, 3, 4].map((n) => Math.abs(r(n)));
-	return {
-		/** Of the six, how many show (4 to 6). */
-		count: 4 + Math.floor(a * 2.999),
-		fat: 1.1 + b * 0.8,
-		thinning: 0.03 + c * 0.05,
-		curl: 0.6 + d * 1.0,
-		/** The segment (of four) from which the tentacle runs pale; 4: none. */
-		pale: 2 + Math.floor(e * 3),
-		/** Eyes on the tips and shoulders, besides those of the head. */
-		eyes: Math.min(EYES_MOST, 1 + Math.floor(((a + c) % 1) * EYES_MOST))
-	};
+    const r = (n: number) => (Math.sin(seed * 12.9898 * (n + 1) + n * 78.233) * 43758.5453) % 1;
+    const [a, b, c, d, e] = [0, 1, 2, 3, 4].map((n) => Math.abs(r(n)));
+    return {
+        /** Of the six, how many show (4 to 6). */
+        count: 4 + Math.floor(a * 2.999),
+        fat: 1.1 + b * 0.8,
+        thinning: 0.03 + c * 0.05,
+        curl: 0.6 + d * 1.0,
+        /** The segment (of four) from which the tentacle runs pale; 4: none. */
+        pale: 2 + Math.floor(e * 3),
+        /** Eyes on the tips and shoulders, besides those of the head. */
+        eyes: Math.min(EYES_MOST, 1 + Math.floor(((a + c) % 1) * EYES_MOST))
+    };
 };
 
 /** How thick the `n`th cube of a tentacle is, in cubes. */
 const fatAt = (n: number, fat = FAT, thinning = THINNING) => Math.max(0.5, fat - n * thinning);
 
 /** The parts of a person that are lost to the change: their head and arms. */
-const lost = ({ joint }: FigurePart) =>
-	joint === J.neck ||
-	joint === J.armL ||
-	joint === J.armR ||
-	joint === J.elbowL ||
-	joint === J.elbowR;
+const lost = ({ joint }: FigurePart) => joint === J.neck || joint === J.armL || joint === J.armR || joint === J.elbowL || joint === J.elbowR;
 
 /** `figure` with what it will become built in, none of it showing until its stance turns. */
 export const turnedFigure = (figure: Figure, look: Look): Figure => {
-	const size = (LEG / 7) * look.height;
-	const parts: FigurePart[] = figure.parts.map((p) => (lost(p) ? { ...p, form: 'human' } : p));
-	const joints: Joint[] = [...figure.joints];
-	const cube = (
-		[a, u, r]: readonly number[],
-		material: MaterialId,
-		joint: number | undefined,
-		fat = 1
-	) =>
-		parts.push({
-			at: [a * size, u * size, r * size],
-			size: [size * fat, size * fat, size * fat],
-			material,
-			joint,
-			form: 'monster'
-		});
-	// eyes lit, while it is a person and has them on you
-	for (const r of [-0.7, 0.7])
-		parts.push({
-			at: [1.6 * size, 14.4 * size, r * size],
-			size: [0.4 * size, 0.55 * size, 0.7 * size],
-			material: Material.Amber,
-			joint: J.neck,
-			form: 'stare'
-		});
-	// the head, split down the middle, an eye in each half, the dark in between
-	for (const side of [-1, 1]) {
-		for (const a of [-1, 0, 1])
-			for (const u of [13.5, 14.5, 15.5, 16.5])
-				cube([a, u, side * (u > 14 ? 1.9 : 1.1)], Material.Skin, J.neck);
-		cube([1.9, 15.5, side * 1.9], Material.Watching, J.neck);
-	}
-	for (const u of [13.5, 14.5]) cube([0, u, 0], Material.Gloom, J.neck, 1.4);
-	const v = variety(look.seed);
-	let eyes = 0;
-	TENTACLES.forEach(({ root, up }, t) => {
-		const [a, u, r] = root;
-		// a tentacle left out still has its joints (the writhe is the same), only no cubes
-		const shown = t < v.count;
-		let parent: number | undefined;
-		// each cube sits against the last, never inside it: a thick one beside a thin one reads as a slab
-		let reach = 0;
-		for (let s = 0; s < SEGMENTS; s++) {
-			const joint = joints.length;
-			joints.push({
-				pivot: [a * size, (u + up * reach) * size, r * size],
-				axis: 'pitch',
-				parent
-			});
-			for (let c = 0; c < CUBES; c++) {
-				const fat = fatAt(s * CUBES + c, v.fat, v.thinning);
-				if (shown)
-					cube(
-						[a, u + up * (reach + fat / 2), r],
-						s >= v.pale ? Material.Skin : Material.Gloom,
-						joint,
-						fat
-					);
-				reach += fat;
-			}
-			parent = joint;
-		}
-		// an eye at the tip of some of them, looking at you
-		if (shown && eyes < v.eyes && t % 2 === v.eyes % 2) {
-			eyes++;
-			cube([a, u + up * (reach + 0.4), r], Material.Watching, parent, 0.9);
-		}
-	});
-	// the rest of its eyes on the shoulders
-	for (let e = eyes; e < v.eyes; e++)
-		cube(
-			[1.4, 12.2 + (e % 2) * 0.9, (e % 2 ? -1 : 1) * (2.4 + (e >> 1) * 0.5)],
-			Material.Watching,
-			J.neck,
-			0.7
-		);
-	return { ...figure, parts, joints };
+    const size = (LEG / 7) * look.height;
+    const parts: FigurePart[] = figure.parts.map((p) => (lost(p) ? { ...p, form: 'human' } : p));
+    const joints: Joint[] = [...figure.joints];
+    const cube = ([a, u, r]: readonly number[], material: MaterialId, joint: number | undefined, fat = 1) =>
+        parts.push({
+            at: [a * size, u * size, r * size],
+            size: [size * fat, size * fat, size * fat],
+            material,
+            joint,
+            form: 'monster'
+        });
+    // eyes lit, while it is a person and has them on you
+    for (const r of [-0.7, 0.7])
+        parts.push({
+            at: [1.6 * size, 14.4 * size, r * size],
+            size: [0.4 * size, 0.55 * size, 0.7 * size],
+            material: Material.Amber,
+            joint: J.neck,
+            form: 'stare'
+        });
+    // the head, split down the middle, an eye in each half, the dark in between
+    for (const side of [-1, 1]) {
+        for (const a of [-1, 0, 1]) for (const u of [13.5, 14.5, 15.5, 16.5]) cube([a, u, side * (u > 14 ? 1.9 : 1.1)], Material.Skin, J.neck);
+        cube([1.9, 15.5, side * 1.9], Material.Watching, J.neck);
+    }
+    for (const u of [13.5, 14.5]) cube([0, u, 0], Material.Gloom, J.neck, 1.4);
+    const v = variety(look.seed);
+    let eyes = 0;
+    TENTACLES.forEach(({ root, up }, t) => {
+        const [a, u, r] = root;
+        // a tentacle left out still has its joints (the writhe is the same), only no cubes
+        const shown = t < v.count;
+        let parent: number | undefined;
+        // each cube sits against the last, never inside it: a thick one beside a thin one reads as a slab
+        let reach = 0;
+        for (let s = 0; s < SEGMENTS; s++) {
+            const joint = joints.length;
+            joints.push({
+                pivot: [a * size, (u + up * reach) * size, r * size],
+                axis: 'pitch',
+                parent
+            });
+            for (let c = 0; c < CUBES; c++) {
+                const fat = fatAt(s * CUBES + c, v.fat, v.thinning);
+                if (shown) cube([a, u + up * (reach + fat / 2), r], s >= v.pale ? Material.Skin : Material.Gloom, joint, fat);
+                reach += fat;
+            }
+            parent = joint;
+        }
+        // an eye at the tip of some of them, looking at you
+        if (shown && eyes < v.eyes && t % 2 === v.eyes % 2) {
+            eyes++;
+            cube([a, u + up * (reach + 0.4), r], Material.Watching, parent, 0.9);
+        }
+    });
+    // the rest of its eyes on the shoulders
+    for (let e = eyes; e < v.eyes; e++) cube([1.4, 12.2 + (e % 2) * 0.9, (e % 2 ? -1 : 1) * (2.4 + (e >> 1) * 0.5)], Material.Watching, J.neck, 0.7);
+    return { ...figure, parts, joints };
 };
 
 /** `angles` with the tentacles writhing at `time`; `reach` (0..1) throws them forward. */
-export const writhe = (
-	figure: Figure,
-	angles: readonly number[] = [],
-	time: number,
-	seed: number,
-	reach = 0
-) => {
-	const first = figure.joints.length - TENTACLES.length * SEGMENTS;
-	const out = Array.from({ length: first }, (_, i) => angles[i] ?? 0);
-	const v = variety(seed);
-	TENTACLES.forEach(({ rest, up }, t) => {
-		for (let s = 0; s < SEGMENTS; s++)
-			out.push(
-				rest[s] * v.curl +
-					v.curl * 0.35 * Math.sin(time * 3.4 - s * 1.2 + t * 1.9 + seed * 20) +
-					(s === 0 ? reach * 0.8 * (up < 0 ? 1 : -1) : 0)
-			);
-	});
-	return out;
+export const writhe = (figure: Figure, angles: readonly number[] = [], time: number, seed: number, reach = 0) => {
+    const first = figure.joints.length - TENTACLES.length * SEGMENTS;
+    const out = Array.from({ length: first }, (_, i) => angles[i] ?? 0);
+    const v = variety(seed);
+    TENTACLES.forEach(({ rest, up }, t) => {
+        for (let s = 0; s < SEGMENTS; s++)
+            out.push(rest[s] * v.curl + v.curl * 0.35 * Math.sin(time * 3.4 - s * 1.2 + t * 1.9 + seed * 20) + (s === 0 ? reach * 0.8 * (up < 0 ? 1 : -1) : 0));
+    });
+    return out;
 };
 
 /** The furthest a head comes round to you. */
@@ -198,19 +155,14 @@ const NECK = 1.4;
  * Someone staying put, turned to look at `eye` (the world), `k` (0..1) of the way: the head
  * first, and the body after it unless they sit.
  */
-export const watching = (
-	person: Person,
-	stance: Stance,
-	eye: readonly [x: number, z: number],
-	k: number
-): Stance => {
-	const [fx, fz] = stance.facing;
-	const [dx, dz] = [eye[0] - stance.at[0], eye[1] - stance.at[2]];
-	const off = Math.atan2(fx * dz - fz * dx, fx * dx + fz * dz);
-	const body = person.pose === 'sit' ? 0 : off * Math.max(0, k * 2 - 1);
-	const [c, s] = [Math.cos(body), Math.sin(body)];
-	const angles = [...(stance.angles ?? [])];
-	const neck = Math.max(-NECK, Math.min(NECK, off - body)) * Math.min(1, k * 2);
-	angles[J.neck] = (angles[J.neck] ?? 0) * (1 - k) + neck;
-	return { ...stance, angles, facing: [fx * c - fz * s, fz * c + fx * s] };
+export const watching = (person: Person, stance: Stance, eye: readonly [x: number, z: number], k: number): Stance => {
+    const [fx, fz] = stance.facing;
+    const [dx, dz] = [eye[0] - stance.at[0], eye[1] - stance.at[2]];
+    const off = Math.atan2(fx * dz - fz * dx, fx * dx + fz * dz);
+    const body = person.pose === 'sit' ? 0 : off * Math.max(0, k * 2 - 1);
+    const [c, s] = [Math.cos(body), Math.sin(body)];
+    const angles = [...(stance.angles ?? [])];
+    const neck = Math.max(-NECK, Math.min(NECK, off - body)) * Math.min(1, k * 2);
+    angles[J.neck] = (angles[J.neck] ?? 0) * (1 - k) + neck;
+    return { ...stance, angles, facing: [fx * c - fz * s, fz * c + fx * s] };
 };

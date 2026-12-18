@@ -2,7 +2,4 @@
 import { buildStreetCubes } from './cubes';
 
 const built = buildStreetCubes();
-(self as unknown as Worker).postMessage(built, [
-	built.street.matrices.buffer,
-	built.approach.matrices.buffer
-]);
+(self as unknown as Worker).postMessage(built, [built.street.matrices.buffer, built.approach.matrices.buffer]);

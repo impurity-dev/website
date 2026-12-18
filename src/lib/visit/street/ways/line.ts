@@ -16,24 +16,24 @@ export const BEND = { from: 250, long: 1100, out: 100 } as const;
 
 /** How far the line stands off its straight run at `u`, and which way it heads there (radians). */
 export const bendAt = (u: number): { off: number; heading: number } => {
-	const t = (u - BEND.from) / BEND.long;
-	if (t <= 0 || t >= 1) return { off: 0, heading: 0 };
-	const a = Math.PI * t;
-	return {
-		off: BEND.out * Math.sin(a) ** 2,
-		heading: Math.atan(((BEND.out * Math.PI) / BEND.long) * Math.sin(2 * a))
-	};
+    const t = (u - BEND.from) / BEND.long;
+    if (t <= 0 || t >= 1) return { off: 0, heading: 0 };
+    const a = Math.PI * t;
+    return {
+        off: BEND.out * Math.sin(a) ** 2,
+        heading: Math.atan(((BEND.out * Math.PI) / BEND.long) * Math.sin(2 * a))
+    };
 };
 
 /** A step `[du, y, ds]` turned to run with the line where it heads `heading`. */
 export const turnedBy = ([u, y, s]: Vec3Tuple, heading: number): Vec3Tuple => {
-	const [c, n] = [Math.cos(heading), Math.sin(heading)];
-	return [u * c - s * n, y, u * n + s * c];
+    const [c, n] = [Math.cos(heading), Math.sin(heading)];
+    return [u * c - s * n, y, u * n + s * c];
 };
 
 /** A point laid beside a straight line, carried round the curve with it. */
 export const onLine = ([u, y, s]: Vec3Tuple): Vec3Tuple => {
-	const { off, heading } = bendAt(u);
-	const [du, , ds] = turnedBy([0, 0, s - RAIL.s], heading);
-	return [u + du, y, RAIL.s + off + ds];
+    const { off, heading } = bendAt(u);
+    const [du, , ds] = turnedBy([0, 0, s - RAIL.s], heading);
+    return [u + du, y, RAIL.s + off + ds];
 };

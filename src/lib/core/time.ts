@@ -6,11 +6,11 @@ export const MAX_STEP = 0.1;
  * than a timeout: timeouts are throttled to a second apiece in a background tab.
  */
 export const breathe = () =>
-	new Promise<void>((resolve) => {
-		const channel = new MessageChannel();
-		channel.port1.onmessage = () => {
-			channel.port1.close();
-			resolve();
-		};
-		channel.port2.postMessage(undefined);
-	});
+    new Promise<void>((resolve) => {
+        const channel = new MessageChannel();
+        channel.port1.onmessage = () => {
+            channel.port1.close();
+            resolve();
+        };
+        channel.port2.postMessage(undefined);
+    });

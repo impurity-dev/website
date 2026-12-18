@@ -5,116 +5,109 @@ import { STEPS_PER_BAR, stepSeconds } from './groove';
 
 const grooveStep = vi.fn();
 vi.mock('./synth', () => ({
-	// a synth that takes whatever it is asked (made with `new`: what it gives back is the synth)
-	Synth: function () {
-		return new Proxy({ grooveStep } as Record<string, unknown>, {
-			get: (synth, name: string) => (synth[name] ??= vi.fn())
-		});
-	}
+    // a synth that takes whatever it is asked (made with `new`: what it gives back is the synth)
+    Synth: function () {
+        return new Proxy({ grooveStep } as Record<string, unknown>, {
+            get: (synth, name: string) => (synth[name] ??= vi.fn())
+        });
+    }
 }));
 
 afterEach(() => {
-	vi.useRealTimers();
-	vi.unstubAllGlobals();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
 });
 
+/** An engine on a fake clock, and a way to let some seconds of it go by. */
+const playable = () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('AudioContext', class {});
+    vi.stubGlobal('document', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    const context = { currentTime: 0, state: 'running', close: vi.fn() };
+    const engine = new AudioEngine({
+        repository: audioRepository(),
+        createContext: () => context as unknown as AudioContext
+    });
+    const play = (seconds: number) => {
+        for (let t = 0; t < seconds; t += 0.2) {
+            context.currentTime += 0.2;
+            vi.advanceTimersByTime(200);
+        }
+    };
+    return { engine, play };
+};
+
 describe('a dropped beat', () => {
-	it('does not outlast the song starting again on another of the jukebox’s tracks', () => {
-		vi.useFakeTimers();
-		vi.stubGlobal('AudioContext', class {});
-		vi.stubGlobal('document', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
-		const context = { currentTime: 0, state: 'running', close: vi.fn() };
-		const engine = new AudioEngine({
-			repository: audioRepository(),
-			createContext: () => context as unknown as AudioContext
-		});
-		const play = (seconds: number) => {
-			for (let t = 0; t < seconds; t += 0.2) {
-				context.currentTime += 0.2;
-				vi.advanceTimersByTime(200);
-			}
-		};
-		engine.start();
-		engine.setArrangement('calm');
-		play(60);
-		engine.dropBeat();
-		grooveStep.mockClear();
-		engine.setArrangement('arcade', 3);
-		play(5);
-		expect(grooveStep).toHaveBeenCalled();
-		engine.stop();
-	});
+    it('does not outlast the song starting again on another of the jukebox’s tracks', () => {
+        const { engine, play } = playable();
+        engine.start();
+        engine.setArrangement('calm');
+        play(60);
+        engine.dropBeat();
+        grooveStep.mockClear();
+        engine.setArrangement('arcade', 3);
+        play(5);
+        expect(grooveStep).toHaveBeenCalled();
+        engine.stop();
+    });
 });
 
 describe('the scan', () => {
-	it('drops the break-in on the next bar once you are let in', () => {
-		vi.useFakeTimers();
-		vi.stubGlobal('AudioContext', class {});
-		vi.stubGlobal('document', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
-		const context = { currentTime: 0, state: 'running', close: vi.fn() };
-		const engine = new AudioEngine({
-			repository: audioRepository(),
-			createContext: () => context as unknown as AudioContext
-		});
-		const play = (seconds: number) => {
-			for (let t = 0; t < seconds; t += 0.2) {
-				context.currentTime += 0.2;
-				vi.advanceTimersByTime(200);
-			}
-		};
-		engine.start();
-		engine.setArrangement('horror');
-		engine.setArrangement('groove');
-		engine.setScanning(true);
-		grooveStep.mockClear();
-		play(5);
-		const began = grooveStep.mock.calls.find(([event]) => event.kind === 'pad')![1];
-		engine.setScanning(false);
-		grooveStep.mockClear();
-		play(3);
-		const impact = grooveStep.mock.calls.find(([event]) => event.kind === 'impact');
-		expect(impact).toBeDefined();
-		// on a bar line, counted from the scan's first beat
-		const bars = (impact![1] - began) / (stepSeconds('groove') * STEPS_PER_BAR);
-		expect(bars).toBeCloseTo(Math.round(bars));
-		engine.stop();
-	});
+    it('drops the break-in on the next bar once you are let in', () => {
+        const { engine, play } = playable();
+        engine.start();
+        engine.setArrangement('horror');
+        engine.setArrangement('groove');
+        engine.setScanning(true);
+        grooveStep.mockClear();
+        play(5);
+        const began = grooveStep.mock.calls.find(([event]) => event.kind === 'pad')![1];
+        engine.setScanning(false);
+        grooveStep.mockClear();
+        play(3);
+        const impact = grooveStep.mock.calls.find(([event]) => event.kind === 'impact');
+        expect(impact).toBeDefined();
+        // on a bar line, counted from the scan's first beat
+        const bars = (impact![1] - began) / (stepSeconds('groove') * STEPS_PER_BAR);
+        expect(bars).toBeCloseTo(Math.round(bars));
+        engine.stop();
+    });
 });
 
 describe('the turn', () => {
-	it('is climbed into, held a breath, and lands on a bar line', () => {
-		vi.useFakeTimers();
-		vi.stubGlobal('AudioContext', class {});
-		vi.stubGlobal('document', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
-		const context = { currentTime: 0, state: 'running', close: vi.fn() };
-		const engine = new AudioEngine({
-			repository: audioRepository(),
-			createContext: () => context as unknown as AudioContext
-		});
-		const play = (seconds: number) => {
-			for (let t = 0; t < seconds; t += 0.1) {
-				context.currentTime += 0.1;
-				vi.advanceTimersByTime(100);
-			}
-		};
-		engine.start();
-		engine.setArrangement('calm');
-		play(0.1);
-		grooveStep.mockClear();
-		play(5);
-		const began = grooveStep.mock.calls.find(([event]) => event.kind === 'pad')![1];
-		grooveStep.mockClear();
-		engine.setArrangement('falter');
-		play(5);
-		const calls = grooveStep.mock.calls as [{ kind: string }, number][];
-		expect(calls[0][0].kind).toBe('riser');
-		const [, hit] = calls.find(([event]) => event.kind === 'impact')!;
-		const bar = stepSeconds('calm') * STEPS_PER_BAR;
-		// counted from a sixteenth of the street's beat heard before
-		const steps = (hit - began) / stepSeconds('calm');
-		expect(steps).toBeCloseTo(Math.round(steps));
-		const kicks = calls.filter(([event, at]) => event.kind === 'kick' && at < hit);
-		expect(Math.max(...kicks.map(([, at]) => at))).toBeLessThan(hit - bar / 4 + 0.001);
-		engine.stop();
-	});
+    it('is climbed into, held a breath, and lands on a bar line', () => {
+        vi.useFakeTimers();
+        vi.stubGlobal('AudioContext', class {});
+        vi.stubGlobal('document', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+        const context = { currentTime: 0, state: 'running', close: vi.fn() };
+        const engine = new AudioEngine({
+            repository: audioRepository(),
+            createContext: () => context as unknown as AudioContext
+        });
+        const play = (seconds: number) => {
+            for (let t = 0; t < seconds; t += 0.1) {
+                context.currentTime += 0.1;
+                vi.advanceTimersByTime(100);
+            }
+        };
+        engine.start();
+        engine.setArrangement('calm');
+        play(0.1);
+        grooveStep.mockClear();
+        play(5);
+        const began = grooveStep.mock.calls.find(([event]) => event.kind === 'pad')![1];
+        grooveStep.mockClear();
+        engine.setArrangement('falter');
+        play(5);
+        const calls = grooveStep.mock.calls as [{ kind: string }, number][];
+        expect(calls[0][0].kind).toBe('riser');
+        const [, hit] = calls.find(([event]) => event.kind === 'impact')!;
+        const bar = stepSeconds('calm') * STEPS_PER_BAR;
+        // counted from a sixteenth of the street's beat heard before
+        const steps = (hit - began) / stepSeconds('calm');
+        expect(steps).toBeCloseTo(Math.round(steps));
+        const kicks = calls.filter(([event, at]) => event.kind === 'kick' && at < hit);
+        expect(Math.max(...kicks.map(([, at]) => at))).toBeLessThan(hit - bar / 4 + 0.001);
+        engine.stop();
+    });
 });

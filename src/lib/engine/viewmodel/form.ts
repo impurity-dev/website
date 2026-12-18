@@ -8,8 +8,8 @@ import { BUILD } from '#lib/engine/effects/build';
 
 /** How long each part takes, in seconds: the first time in a visit, and each time after. */
 export const FORM = {
-	full: { build: 1.1, boot: 1.2 },
-	quick: { build: 0.35, boot: 0.4 }
+    full: { build: 1.1, boot: 1.2 },
+    quick: { build: 0.35, boot: 0.4 }
 } as const;
 
 export type FormPace = keyof typeof FORM;
@@ -30,8 +30,7 @@ export const formSeconds = (build: number) => formedAt(1, build) + BUILD.pop;
 export const LAMP_TAKES = 0.12;
 
 /** How far up the arm the boot reaches, `since` seconds into it: past the last lamp at its end. */
-export const powerAt = (since: number, boot: number) =>
-	Math.max(0, Math.min(1, since / boot)) * (1 + LAMP_TAKES);
+export const powerAt = (since: number, boot: number) => Math.max(0, Math.min(1, since / boot)) * (1 + LAMP_TAKES);
 
 /** Whether a lamp `along` the arm is fully lit, `power` into the deck's boot. */
 export const litAt = (along: number, power: number) => power >= along + LAMP_TAKES;

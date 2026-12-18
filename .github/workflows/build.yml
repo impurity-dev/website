@@ -26,11 +26,14 @@ jobs:
             - uses: ./.github/actions/setup
             - run: pnpm check
             - run: pnpm lint
+            # the layout (`.dependency-cruiser*.mjs`) and copy-paste (`.jscpd.json`) sweeps
+            - run: pnpm depcruise
+            - run: pnpm dup
             - run: pnpm plans:check
             # what ships: dev tools are not the site (security.yml runs it weekly as well)
             - run: pnpm audit --prod --audit-level=high
 
-    # short tests: what the pre-commit hook runs
+    # short tests: every unit test, with the coverage floors (the pre-push hook runs the same)
     unit:
         runs-on: ubuntu-latest
         steps:
@@ -38,9 +41,16 @@ jobs:
             - uses: ./.github/actions/setup
             # a new seed for the property tests on every run, printed so a failure can be replayed
             - run: echo "PROPERTY_SEED=${{ github.run_id }}" | tee -a "$GITHUB_ENV"
-            - run: pnpm test --reporter=default --reporter=json --outputFile.json=unit.json
+            # with coverage: the build fails under the floors set in vite.config.ts
+            - run: pnpm test:coverage --reporter=default --reporter=json --outputFile.json=unit.json
             # a unit test over 2.5 s belongs under `integration` (docs/features/testing.md)
             - run: pnpm check:slow unit.json
+            - if: always()
+              uses: actions/upload-artifact@v7
+              with:
+                  name: coverage
+                  path: reports/coverage
+                  retention-days: 14
 
     # sweeps and long simulations (`integration()`)
     integration:

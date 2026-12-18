@@ -1,21 +1,21 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/sveltekit';
-	import Challenge from './Challenge.svelte';
+    import { defineMeta } from '@storybook/sveltekit';
+    import Challenge from './Challenge.svelte';
 
-	const encounter = {
-		source: 'eye',
-		also: [],
-		phrase: 'i am nobody here',
-		limit: 8,
-		remaining: 5,
-		lead: 0
-	} as const;
+    const encounter = {
+        source: 'eye',
+        also: [],
+        phrase: 'i am nobody here',
+        limit: 8,
+        remaining: 5,
+        lead: 0
+    } as const;
 
-	const { Story } = defineMeta({
-		title: 'kit/Challenge',
-		component: Challenge,
-		args: { encounter, typed: '', onanswer: () => {} }
-	});
+    const { Story } = defineMeta({
+        title: 'kit/Challenge',
+        component: Challenge,
+        args: { encounter, typed: '', onanswer: () => {} }
+    });
 </script>
 
 <Story name="Waiting" />

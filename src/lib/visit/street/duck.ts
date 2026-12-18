@@ -12,18 +12,16 @@ import { COARSE, FLOOR, HALF, STREET_FEET } from './layout';
 export const DUCK = { s: 239, u: 11.6, tip: 7, under: 4.9, seed: 0.31 } as const;
 
 export const duck = (blocks: Blocks) => {
-	const wall = FLOOR + 9;
-	// at the way (`DUCK.u`) it hangs with its centre half a cube over the underside
-	const k = Math.sin((Math.PI * (HALF - DUCK.u)) / (HALF - DUCK.tip));
-	const sag = (wall - (STREET_FEET + DUCK.under + COARSE / 2)) / k;
-	const cells = tendril({
-		from: [HALF, wall, DUCK.s],
-		to: [DUCK.tip, wall, DUCK.s - 1],
-		sag,
-		thickness: 1,
-		seed: DUCK.seed
-	});
-	for (const { at, along } of cells)
-		for (const dy of along < 0.7 ? [0, COARSE] : [0])
-			blocks.add(at[0], at[1] + dy, at[2], COARSE, Material.Tendril, DUCK.seed, along);
+    const wall = FLOOR + 9;
+    // at the way (`DUCK.u`) it hangs with its centre half a cube over the underside
+    const k = Math.sin((Math.PI * (HALF - DUCK.u)) / (HALF - DUCK.tip));
+    const sag = (wall - (STREET_FEET + DUCK.under + COARSE / 2)) / k;
+    const cells = tendril({
+        from: [HALF, wall, DUCK.s],
+        to: [DUCK.tip, wall, DUCK.s - 1],
+        sag,
+        thickness: 1,
+        seed: DUCK.seed
+    });
+    for (const { at, along } of cells) for (const dy of along < 0.7 ? [0, COARSE] : [0]) blocks.add(at[0], at[1] + dy, at[2], COARSE, Material.Tendril, DUCK.seed, along);
 };

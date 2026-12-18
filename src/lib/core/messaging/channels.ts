@@ -10,12 +10,6 @@ export type Listens<T extends Record<string, unknown>> = Pick<EventBus<T>, 'on'>
 /** Announce them. */
 export type Announces<T extends Record<string, unknown>> = Pick<EventBus<T>, 'emit'>;
 /** Ask for things to be done, and for answers. */
-export type Sends<
-	T extends Record<string, unknown>,
-	R extends Replies<T> = Record<never, never>
-> = Pick<CommandBus<T, R>, 'dispatch' | 'ask'>;
+export type Sends<T extends Record<string, unknown>, R extends Replies<T> = Record<never, never>> = Pick<CommandBus<T, R>, 'dispatch' | 'ask'>;
 /** Take on commands. */
-export type Handles<
-	T extends Record<string, unknown>,
-	R extends Replies<T> = Record<never, never>
-> = Pick<CommandBus<T, R>, 'handle'>;
+export type Handles<T extends Record<string, unknown>, R extends Replies<T> = Record<never, never>> = Pick<CommandBus<T, R>, 'handle'>;

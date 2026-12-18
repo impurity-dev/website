@@ -3,11 +3,11 @@
  * clock on the wall (the world may be slowed). Pure: how far round it is, moment by moment.
  */
 export const GLANCE_BACK = {
-	after: 0.5,
-	round: 1.7,
-	held: 1.4,
-	back: 1.7,
-	amount: 0.55
+    after: 0.5,
+    round: 1.7,
+    held: 1.4,
+    back: 1.7,
+    amount: 0.55
 } as const;
 
 /** How far round the head is held on one pouncing on you. */
@@ -17,15 +17,13 @@ export const POUNCE_HELD = 0.6;
 export const MOMENT_HELD = 0.4;
 
 const ease = (k: number) => {
-	const t = Math.max(0, Math.min(1, k));
-	return t * t * (3 - 2 * t);
+    const t = Math.max(0, Math.min(1, k));
+    return t * t * (3 - 2 * t);
 };
 
 /** How far round (0..1) `t` seconds in, or nothing once it is over. */
 export const glanceAt = (t: number): number | undefined => {
-	const { after, round, held, back, amount } = GLANCE_BACK;
-	if (t >= after + round + held + back) return undefined;
-	return (
-		amount * Math.min(ease((t - after) / round), 1 - ease((t - after - round - held) / back))
-	);
+    const { after, round, held, back, amount } = GLANCE_BACK;
+    if (t >= after + round + held + back) return undefined;
+    return amount * Math.min(ease((t - after) / round), 1 - ease((t - after - round - held) / back));
 };

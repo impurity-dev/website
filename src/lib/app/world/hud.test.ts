@@ -5,136 +5,134 @@ import { aimOf, GLANCE, Hud, placeMarkers, tagsOf } from './hud';
 const view: View = { pose: { position: [0, 0, 0], target: [0, 0, 10] }, fov: 1, aspect: 1 };
 
 describe('what is laid over the world', () => {
-	it('puts markers where their things are on screen, and hides those behind', () => {
-		const [ahead, behind] = placeMarkers(
-			[
-				{ id: 'a', label: 'a', at: [0, 0, 20] },
-				{ id: 'b', label: 'b', at: [0, 0, -20] }
-			] as never,
-			view
-		);
-		expect(ahead).toMatchObject({ shown: true, x: 50, y: 50 });
-		expect(behind).toMatchObject({ shown: false });
-	});
+    it('puts markers where their things are on screen, and hides those behind', () => {
+        const [ahead, behind] = placeMarkers(
+            [
+                { id: 'a', label: 'a', at: [0, 0, 20] },
+                { id: 'b', label: 'b', at: [0, 0, -20] }
+            ] as never,
+            view
+        );
+        expect(ahead).toMatchObject({ shown: true, x: 50, y: 50 });
+        expect(behind).toMatchObject({ shown: false });
+    });
 
-	it('locks on what is held, or offers the command for what is looked at, telling only changes', () => {
-		const emit = vi.fn();
-		const visor = vi.fn();
-		const hud = new Hud({
-			events: { emit } as never,
-			listeners: { markers: vi.fn(), visor }
-		});
-		const regard = vi.fn();
-		const sights = [
-			{
-				key: 'claw',
-				at: [0, 0, 10] as [number, number, number],
-				label: 'claw',
-				command: 'look claw'
-			}
-		];
-		hud.regard({ view, held: undefined, sights, looking: true, regard });
-		expect(regard).toHaveBeenLastCalledWith('claw', GLANCE);
-		expect(emit).toHaveBeenLastCalledWith('world.regarded', { command: 'look claw' });
-		expect(visor.mock.calls.at(-1)![0].lock).toMatchObject({ label: 'claw' });
-		hud.regard({ view, held: undefined, sights, looking: true, regard });
-		expect(emit).toHaveBeenCalledTimes(1);
-		expect(visor).toHaveBeenCalledTimes(1);
-		hud.regard({
-			view,
-			held: { what: 'arcade:bell', at: [0, 0, 10], amount: 0.8 },
-			sights,
-			looking: false,
-			regard
-		});
-		expect(regard).toHaveBeenLastCalledWith('arcade:bell', 0.8);
-		expect(emit).toHaveBeenLastCalledWith('world.regarded', { command: undefined });
-		expect(visor.mock.calls.at(-1)![0].lock).toMatchObject({
-			label: 'arcade:bell',
-			strength: 0.8
-		});
-	});
+    it('locks on what is held, or offers the command for what is looked at, telling only changes', () => {
+        const emit = vi.fn();
+        const visor = vi.fn();
+        const hud = new Hud({
+            events: { emit } as never,
+            listeners: { markers: vi.fn(), visor }
+        });
+        const regard = vi.fn();
+        const sights = [
+            {
+                key: 'claw',
+                at: [0, 0, 10] as [number, number, number],
+                label: 'claw',
+                command: 'look claw'
+            }
+        ];
+        hud.regard({ view, held: undefined, sights, looking: true, regard });
+        expect(regard).toHaveBeenLastCalledWith('claw', GLANCE);
+        expect(emit).toHaveBeenLastCalledWith('world.regarded', { command: 'look claw' });
+        expect(visor.mock.calls.at(-1)![0].lock).toMatchObject({ label: 'claw' });
+        hud.regard({ view, held: undefined, sights, looking: true, regard });
+        expect(emit).toHaveBeenCalledTimes(1);
+        expect(visor).toHaveBeenCalledTimes(1);
+        hud.regard({
+            view,
+            held: { what: 'arcade:bell', at: [0, 0, 10], amount: 0.8 },
+            sights,
+            looking: false,
+            regard
+        });
+        expect(regard).toHaveBeenLastCalledWith('arcade:bell', 0.8);
+        expect(emit).toHaveBeenLastCalledWith('world.regarded', { command: undefined });
+        expect(visor.mock.calls.at(-1)![0].lock).toMatchObject({
+            label: 'arcade:bell',
+            strength: 0.8
+        });
+    });
 
-	it('fires the shot from the deck on your arm to what it takes', () => {
-		const visor = vi.fn();
-		const hud = new Hud({
-			events: { emit: vi.fn() } as never,
-			listeners: { markers: vi.fn(), visor }
-		});
-		hud.regard({
-			view,
-			held: undefined,
-			sights: [],
-			looking: false,
-			regard: vi.fn(),
-			shots: [{ at: [0, 0, 20], id: 3 }],
-			from: [31.25, 88.04]
-		});
-		expect(visor.mock.calls.at(-1)![0].beams).toEqual([
-			{ x: 50, y: 50, id: 3, from: [31.3, 88] }
-		]);
-	});
+    it('fires the shot from the deck on your arm to what it takes', () => {
+        const visor = vi.fn();
+        const hud = new Hud({
+            events: { emit: vi.fn() } as never,
+            listeners: { markers: vi.fn(), visor }
+        });
+        hud.regard({
+            view,
+            held: undefined,
+            sights: [],
+            looking: false,
+            regard: vi.fn(),
+            shots: [{ at: [0, 0, 20], id: 3 }],
+            from: [31.25, 88.04]
+        });
+        expect(visor.mock.calls.at(-1)![0].beams).toEqual([{ x: 50, y: 50, id: 3, from: [31.3, 88] }]);
+    });
 
-	it('colours a way by whoever points down it, two colours where they disagree', () => {
-		const visor = vi.fn();
-		const hud = new Hud({
-			events: { emit: vi.fn() } as never,
-			listeners: { markers: vi.fn(), visor }
-		});
-		hud.regard({
-			view,
-			held: undefined,
-			sights: undefined,
-			looking: false,
-			regard: vi.fn(),
-			aims: [
-				{ word: 'a', at: [0, 0, 20], tones: ['#ffb454', '#5ccfe6'] },
-				{ word: 'b', at: [0, 0, 20] }
-			]
-		});
-		const { aims } = visor.mock.calls.at(-1)![0];
-		expect(aims[0].tones).toEqual(['#ffb454', '#5ccfe6']);
-		expect(aims[1].tones).toEqual([]);
-	});
+    it('colours a way by whoever points down it, two colours where they disagree', () => {
+        const visor = vi.fn();
+        const hud = new Hud({
+            events: { emit: vi.fn() } as never,
+            listeners: { markers: vi.fn(), visor }
+        });
+        hud.regard({
+            view,
+            held: undefined,
+            sights: undefined,
+            looking: false,
+            regard: vi.fn(),
+            aims: [
+                { word: 'a', at: [0, 0, 20], tones: ['#ffb454', '#5ccfe6'] },
+                { word: 'b', at: [0, 0, 20] }
+            ]
+        });
+        const { aims } = visor.mock.calls.at(-1)![0];
+        expect(aims[0].tones).toEqual(['#ffb454', '#5ccfe6']);
+        expect(aims[1].tones).toEqual([]);
+    });
 
-	it('puts a crosshair on every way on offer, at the edge pointing the way if it is out of view', () => {
-		const ahead = aimOf(view, [0, 0, 20], 'cd train', 0.5);
-		expect(ahead).toMatchObject({ x: 50, y: 50, off: false, held: 0.5, label: 'cd train' });
-		// off to the right, and behind on the left: kept on the edge, the side it lies
-		const right = aimOf(view, [40, 0, 10], 'cd gantry', 0);
-		expect(right.off).toBe(true);
-		expect(right.x).toBeGreaterThan(90);
-		const behind = aimOf(view, [-5, 0, -20], 'cd door', 0);
-		expect(behind.off).toBe(true);
-		expect(behind.x).toBeLessThan(10);
-		for (const aim of [right, behind]) {
-			expect(aim.x).toBeLessThanOrEqual(94);
-			expect(aim.x).toBeGreaterThanOrEqual(6);
-			expect(aim.y).toBe(50);
-		}
-	});
+    it('puts a crosshair on every way on offer, at the edge pointing the way if it is out of view', () => {
+        const ahead = aimOf(view, [0, 0, 20], 'cd train', 0.5);
+        expect(ahead).toMatchObject({ x: 50, y: 50, off: false, held: 0.5, label: 'cd train' });
+        // off to the right, and behind on the left: kept on the edge, the side it lies
+        const right = aimOf(view, [40, 0, 10], 'cd gantry', 0);
+        expect(right.off).toBe(true);
+        expect(right.x).toBeGreaterThan(90);
+        const behind = aimOf(view, [-5, 0, -20], 'cd door', 0);
+        expect(behind.off).toBe(true);
+        expect(behind.x).toBeLessThan(10);
+        for (const aim of [right, behind]) {
+            expect(aim.x).toBeLessThanOrEqual(94);
+            expect(aim.x).toBeGreaterThanOrEqual(6);
+            expect(aim.y).toBe(50);
+        }
+    });
 });
 
 describe('the tags over processes', () => {
-	const at = (z: number, pid: number, chaser: boolean) => ({
-		pid,
-		chaser,
-		at: [0, 0, z] as [number, number, number]
-	});
+    const at = (z: number, pid: number, chaser: boolean) => ({
+        pid,
+        chaser,
+        at: [0, 0, z] as [number, number, number]
+    });
 
-	it('shows the pack wherever it is, and the others only where they are seen', () => {
-		const tags = tagsOf(view, [at(-20, 400, true), at(-20, 410, false), at(20, 411, false)]);
-		expect(tags.map((t) => t.pid)).toEqual([400, 411]);
-		expect(tags[0]).toMatchObject({ off: true });
-	});
+    it('shows the pack wherever it is, and the others only where they are seen', () => {
+        const tags = tagsOf(view, [at(-20, 400, true), at(-20, 410, false), at(20, 411, false)]);
+        expect(tags.map((t) => t.pid)).toEqual([400, 411]);
+        expect(tags[0]).toMatchObject({ off: true });
+    });
 
-	it('keeps to a few, clear of the HUD above and the prompt below', () => {
-		const many = Array.from({ length: 8 }, (_, i) => at(-20, 400 + i, true));
-		const tags = tagsOf(view, many);
-		expect(tags).toHaveLength(3);
-		for (const tag of tags) {
-			expect(tag.y).toBeGreaterThanOrEqual(16);
-			expect(tag.y).toBeLessThanOrEqual(80);
-		}
-	});
+    it('keeps to a few, clear of the HUD above and the prompt below', () => {
+        const many = Array.from({ length: 8 }, (_, i) => at(-20, 400 + i, true));
+        const tags = tagsOf(view, many);
+        expect(tags).toHaveLength(3);
+        for (const tag of tags) {
+            expect(tag.y).toBeGreaterThanOrEqual(16);
+            expect(tag.y).toBeLessThanOrEqual(80);
+        }
+    });
 });

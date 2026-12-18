@@ -1,27 +1,27 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/sveltekit';
-	import { SERVICES } from '#lib/sims/topology';
-	import GraphView from './GraphView.svelte';
+    import { defineMeta } from '@storybook/sveltekit';
+    import { SERVICES } from '#lib/sims/topology';
+    import GraphView from './GraphView.svelte';
 
-	const healthy = Object.fromEntries(SERVICES.map((s) => [s.id, 'healthy' as const]));
+    const healthy = Object.fromEntries(SERVICES.map((s) => [s.id, 'healthy' as const]));
 
-	const { Story } = defineMeta({
-		title: 'sims/Service graph',
-		component: GraphView,
-		args: {
-			statuses: healthy,
-			reached: new Set<string>(),
-			selected: 'ledger',
-			onselect: () => {}
-		}
-	});
+    const { Story } = defineMeta({
+        title: 'sims/Service graph',
+        component: GraphView,
+        args: {
+            statuses: healthy,
+            reached: new Set<string>(),
+            selected: 'ledger',
+            onselect: () => {}
+        }
+    });
 </script>
 
 <Story name="Every service healthy" />
 <Story
-	name="A ledger failure and what feels it"
-	args={{
-		statuses: { ...healthy, ledger: 'down', platform: 'degraded' },
-		reached: new Set(['platform', 'cache', 'gateway', 'registry', 'ingress'])
-	}}
+    name="A ledger failure and what feels it"
+    args={{
+        statuses: { ...healthy, ledger: 'down', platform: 'degraded' },
+        reached: new Set(['platform', 'cache', 'gateway', 'registry', 'ingress'])
+    }}
 />

@@ -8,14 +8,11 @@ import type { Spot } from './spotlights';
 export const LAMP_COUNT = 16;
 
 /** Two vec4s each: place and reach, then colour. Those past the count are dropped. */
-export const packLamps = (
-	lamps: readonly Spot[],
-	out: Float32Array<ArrayBuffer> = new Float32Array(LAMP_COUNT * 8)
-) => {
-	out.fill(0);
-	lamps.slice(0, LAMP_COUNT).forEach(({ at, radius, colour }, i) => {
-		out.set([...at, radius], i * 8);
-		out.set([...colour, 0], i * 8 + 4);
-	});
-	return out;
+export const packLamps = (lamps: readonly Spot[], out: Float32Array<ArrayBuffer> = new Float32Array(LAMP_COUNT * 8)) => {
+    out.fill(0);
+    lamps.slice(0, LAMP_COUNT).forEach(({ at, radius, colour }, i) => {
+        out.set([...at, radius], i * 8);
+        out.set([...colour, 0], i * 8 + 4);
+    });
+    return out;
 };

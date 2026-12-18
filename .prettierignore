@@ -8,3 +8,8 @@ bun.lockb
 # Miscellaneous
 /static/
 /storybook-static
+
+# Generated, not committed
+/reports/
+/.stryker-tmp/
+stryker-setup-*.js

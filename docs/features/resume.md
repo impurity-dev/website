@@ -56,7 +56,7 @@ made in one is seen in the other. Nothing here has rules of its own: it asks the
 - **Never name the product the platform view is modelled on**, its tools or `etcd` in UI or output
   (tested in `platform-commands.test.ts`).
 - Correctness is the point. After changing a rule, plant the bug (drop the fence, forget the vote,
-  turn a safeguard off) and confirm a test goes red; the planted ones are in `scripts/mutations.mjs`.
+  turn a safeguard off) and confirm a test goes red (Stryker mutates these rules in CI, `scripts/stryker.config.mjs`).
 
 **Not built:** a graph of what the services _say_ about themselves (the dependency picture is the
 topology's `LINKS` and live health); the old lab's per-region alert counts.

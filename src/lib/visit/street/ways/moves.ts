@@ -15,66 +15,66 @@ export type MoveKind = (typeof MOVES)[number];
 
 /** A move on a way: from stretch `at`, over `span` stretches (one unless said), taking `seconds`. */
 export type Move = {
-	kind: Exclude<MoveKind, 'run'>;
-	at: number;
-	span?: number;
-	seconds: number;
-	/** What it is over, as seen ahead. */
-	over: string;
-	/** What it lands on gives way under it (the falling car's roof). */
-	breaks?: boolean;
+    kind: Exclude<MoveKind, 'run'>;
+    at: number;
+    span?: number;
+    seconds: number;
+    /** What it is over, as seen ahead. */
+    over: string;
+    /** What it lands on gives way under it (the falling car's roof). */
+    breaks?: boolean;
 };
 
 /** The moves of each way, by the stretch (from its leg's start) each begins on. The rest is run. */
 export const PARKOUR: Readonly<Record<string, readonly Move[]>> = {
-	wires: [{ kind: 'slide', at: 2, seconds: 0.7, over: 'a tentacle slung low over the pavement' }],
-	stairs: [
-		{ kind: 'vault', at: 1, seconds: 0.5, over: 'a ticket gate' },
-		{ kind: 'drop', at: 2, seconds: 0.5, over: 'the far end of the gate' }
-	],
-	jump: [
-		{ kind: 'vault', at: 2, seconds: 0.55, over: 'the fence at the back of the platform' },
-		{ kind: 'drop', at: 3, seconds: 0.95, over: 'the road, far below' }
-	],
-	train: [
-		{ kind: 'leap', at: 1, seconds: 0.75, over: 'the roof of the car as it starts to tip' },
-		{
-			kind: 'drop',
-			at: 3,
-			seconds: 0.4,
-			over: 'the aisle, as the roof gives way',
-			breaks: true
-		},
-		{ kind: 'leap', at: 5, seconds: 0.6, over: 'the gap opening to the second car' }
-	],
-	gantry: [
-		{ kind: 'drop', at: 1, seconds: 0.8, over: 'the roof of the shed below' },
-		{ kind: 'drop', at: 2, seconds: 0.45, over: 'the ground beside the shed' },
-		{ kind: 'slide', at: 13, seconds: 0.7, over: 'the girder fallen across the landing' }
-	],
-	door: [{ kind: 'drop', at: 1, seconds: 0.5, over: 'the stair under the hatch' }],
-	escape: [
-		{ kind: 'climb', at: 7, seconds: 0.9, over: 'the ladder from the top landing' },
-		{ kind: 'vault', at: 8, seconds: 0.45, over: 'the edge of the roof' }
-	],
-	pipe: [
-		{ kind: 'climb', at: 1, seconds: 2.2, over: 'the drainpipe, four storeys' },
-		{ kind: 'vault', at: 2, seconds: 0.45, over: 'the edge of the roof' }
-	],
-	gap: [
-		{ kind: 'vault', at: 1, seconds: 0.45, over: 'the air-conditioning unit' },
-		{ kind: 'leap', at: 2, seconds: 0.85, over: 'the gap, down to the next roof' },
-		{ kind: 'leap', at: 4, seconds: 0.55, over: 'the narrow gap to the third roof' }
-	],
-	ledge: [{ kind: 'drop', at: 1, seconds: 0.7, over: 'the third roof, a storey down' }],
-	cable: [
-		{ kind: 'swing', at: 1, span: 2, seconds: 1.6, over: 'the cable from the mast' },
-		{ kind: 'drop', at: 3, seconds: 0.4, over: 'the third roof' }
-	],
-	swing: [
-		{ kind: 'swing', at: 0, span: 5, seconds: 1.6, over: 'the wire over the noodle stall' },
-		{ kind: 'drop', at: 5, seconds: 0.45, over: 'the street past the stall' }
-	]
+    wires: [{ kind: 'slide', at: 2, seconds: 0.7, over: 'a tentacle slung low over the pavement' }],
+    stairs: [
+        { kind: 'vault', at: 1, seconds: 0.5, over: 'a ticket gate' },
+        { kind: 'drop', at: 2, seconds: 0.5, over: 'the far end of the gate' }
+    ],
+    jump: [
+        { kind: 'vault', at: 2, seconds: 0.55, over: 'the fence at the back of the platform' },
+        { kind: 'drop', at: 3, seconds: 0.95, over: 'the road, far below' }
+    ],
+    train: [
+        { kind: 'leap', at: 1, seconds: 0.75, over: 'the roof of the car as it starts to tip' },
+        {
+            kind: 'drop',
+            at: 3,
+            seconds: 0.4,
+            over: 'the aisle, as the roof gives way',
+            breaks: true
+        },
+        { kind: 'leap', at: 5, seconds: 0.6, over: 'the gap opening to the second car' }
+    ],
+    gantry: [
+        { kind: 'drop', at: 1, seconds: 0.8, over: 'the roof of the shed below' },
+        { kind: 'drop', at: 2, seconds: 0.45, over: 'the ground beside the shed' },
+        { kind: 'slide', at: 13, seconds: 0.7, over: 'the girder fallen across the landing' }
+    ],
+    door: [{ kind: 'drop', at: 1, seconds: 0.5, over: 'the stair under the hatch' }],
+    escape: [
+        { kind: 'climb', at: 7, seconds: 0.9, over: 'the ladder from the top landing' },
+        { kind: 'vault', at: 8, seconds: 0.45, over: 'the edge of the roof' }
+    ],
+    pipe: [
+        { kind: 'climb', at: 1, seconds: 2.2, over: 'the drainpipe, four storeys' },
+        { kind: 'vault', at: 2, seconds: 0.45, over: 'the edge of the roof' }
+    ],
+    gap: [
+        { kind: 'vault', at: 1, seconds: 0.45, over: 'the air-conditioning unit' },
+        { kind: 'leap', at: 2, seconds: 0.85, over: 'the gap, down to the next roof' },
+        { kind: 'leap', at: 4, seconds: 0.55, over: 'the narrow gap to the third roof' }
+    ],
+    ledge: [{ kind: 'drop', at: 1, seconds: 0.7, over: 'the third roof, a storey down' }],
+    cable: [
+        { kind: 'swing', at: 1, span: 2, seconds: 1.6, over: 'the cable from the mast' },
+        { kind: 'drop', at: 3, seconds: 0.4, over: 'the third roof' }
+    ],
+    swing: [
+        { kind: 'swing', at: 0, span: 5, seconds: 1.6, over: 'the wire over the noodle stall' },
+        { kind: 'drop', at: 5, seconds: 0.45, over: 'the street past the stall' }
+    ]
 };
 
 /** A glance down on the way, over the edge at the quarter going into its pit: on stretch `at`, at `look`. */
@@ -85,19 +85,17 @@ export const SIGHT_WEIGHT = 0.6;
 
 /** The glances down of each way across the roofs, by the stretch they are on. */
 export const SIGHTS: Readonly<Record<string, readonly Sight[]>> = {
-	pipe: [{ at: 3, look: [PIT.middle.u, PIT.middle.s, -14], what: 'the shotengai going down' }],
-	ledge: [{ at: 2, look: [-84.5, 30, -14], what: 'the arches, standing over the pit' }],
-	cable: [{ at: 2, look: [-76, 45, -14], what: 'the pit between the roofs, under the cable' }],
-	door: [{ at: 0, look: [-86.5, 30, -10], what: 'the car hanging over the pit' }]
+    pipe: [{ at: 3, look: [PIT.middle.u, PIT.middle.s, -14], what: 'the shotengai going down' }],
+    ledge: [{ at: 2, look: [-84.5, 30, -14], what: 'the arches, standing over the pit' }],
+    cable: [{ at: 2, look: [-76, 45, -14], what: 'the pit between the roofs, under the cable' }],
+    door: [{ at: 0, look: [-86.5, 30, -10], what: 'the car hanging over the pit' }]
 };
 
 /** The move a stretch is part of, if any, and how far into the move it begins (a share). */
-export const moveOn = (word: string, stretch: number): Move | undefined =>
-	PARKOUR[word]?.find((m) => stretch >= m.at && stretch < m.at + (m.span ?? 1));
+export const moveOn = (word: string, stretch: number): Move | undefined => PARKOUR[word]?.find((m) => stretch >= m.at && stretch < m.at + (m.span ?? 1));
 
 /** Each stretch of the way named `word`, from its leg's start to its end. */
-export const movesOf = (word: string): MoveKind[] =>
-	(RUNS[word] ?? []).slice(1).map((_, i) => moveOn(word, i)?.kind ?? 'run');
+export const movesOf = (word: string): MoveKind[] => (RUNS[word] ?? []).slice(1).map((_, i) => moveOn(word, i)?.kind ?? 'run');
 
 const feet = ([u, s, lift = 0]: Mark): Vec3Tuple => streetPoint(s, u, STREET_FEET + lift);
 const dist = (a: Vec3Tuple, b: Vec3Tuple) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
@@ -107,34 +105,34 @@ export const pointsOf = (word: string): Vec3Tuple[] => (RUNS[word] ?? []).map(fe
 
 /** How long each stretch is, in the world (as the feet measure it). */
 export const lengthsOf = (word: string): number[] => {
-	const points = pointsOf(word);
-	return points.slice(1).map((b, i) => dist(points[i], b));
+    const points = pointsOf(word);
+    return points.slice(1).map((b, i) => dist(points[i], b));
 };
 
 /** Seconds on each stretch: run at the chase's pace, or a move's own time shared over its stretches. */
 export const stretchSeconds = (word: string): number[] => {
-	const lengths = lengthsOf(word);
-	return lengths.map((length, i) => {
-		const move = moveOn(word, i);
-		if (!move) return length / RUN_PACE;
-		const span = lengths.slice(move.at, move.at + (move.span ?? 1));
-		return (move.seconds * length) / (span.reduce((a, b) => a + b, 0) || 1);
-	});
+    const lengths = lengthsOf(word);
+    return lengths.map((length, i) => {
+        const move = moveOn(word, i);
+        if (!move) return length / RUN_PACE;
+        const span = lengths.slice(move.at, move.at + (move.span ?? 1));
+        return (move.seconds * length) / (span.reduce((a, b) => a + b, 0) || 1);
+    });
 };
 
 /** How fast the feet go on each stretch, as a share of the run: slower through a move. */
 export const stretchRates = (word: string): number[] => {
-	const lengths = lengthsOf(word);
-	return stretchSeconds(word).map((seconds, i) => lengths[i] / RUN_PACE / (seconds || 1));
+    const lengths = lengthsOf(word);
+    return stretchSeconds(word).map((seconds, i) => lengths[i] / RUN_PACE / (seconds || 1));
 };
 
 /** Seconds into a run of the way named `word` before its first move of `kind` begins, if it has one. */
 export const secondsTo = (word: string, kind: Move['kind']): number | undefined => {
-	const move = PARKOUR[word]?.find((m) => m.kind === kind);
-	if (!move) return undefined;
-	return stretchSeconds(word)
-		.slice(0, move.at)
-		.reduce((a, b) => a + b, 0);
+    const move = PARKOUR[word]?.find((m) => m.kind === kind);
+    if (!move) return undefined;
+    return stretchSeconds(word)
+        .slice(0, move.at)
+        .reduce((a, b) => a + b, 0);
 };
 
 /** Seconds to run the way named `word`, moves and all. */
@@ -146,14 +144,14 @@ export const runSeconds = (word: string) => stretchSeconds(word).reduce((a, b) =
  * or the falling car. A way with none (`swing`) goes over their heads.
  */
 export const BLOCKS: Readonly<Record<string, { at: number; share: number }>> = {
-	stall: { at: 2, share: 0.7 },
-	lanterns: { at: 1, share: 0.9 },
-	club: { at: 2, share: 0.4 },
-	escape: { at: 3, share: 0.8 },
-	pipe: { at: 3, share: 0.8 },
-	train: { at: 6, share: 0.7 },
-	gantry: { at: 3, share: 0.7 },
-	door: { at: 4, share: 0.7 }
+    stall: { at: 2, share: 0.7 },
+    lanterns: { at: 1, share: 0.9 },
+    club: { at: 2, share: 0.4 },
+    escape: { at: 3, share: 0.8 },
+    pipe: { at: 3, share: 0.8 },
+    train: { at: 6, share: 0.7 },
+    gantry: { at: 3, share: 0.7 },
+    door: { at: 4, share: 0.7 }
 };
 
 /**
@@ -164,16 +162,15 @@ export const BLOCK_LEAD = 0.55;
 
 /** The one blocking the way named `word`, if any: seconds into the run it appears, and where. */
 export const blockOf = (word: string): { comes: number; spot: Vec3Tuple } | undefined => {
-	const block = BLOCKS[word];
-	if (!block) return undefined;
-	const seconds = stretchSeconds(word);
-	const [a, b] = pointsOf(word).slice(block.at, block.at + 2);
-	const reached =
-		seconds.slice(0, block.at).reduce((x, y) => x + y, 0) + seconds[block.at] * block.share;
-	return {
-		comes: Math.max(0, reached - BLOCK_LEAD),
-		spot: a.map((v, i) => v + (b[i] - v) * block.share) as Vec3Tuple
-	};
+    const block = BLOCKS[word];
+    if (!block) return undefined;
+    const seconds = stretchSeconds(word);
+    const [a, b] = pointsOf(word).slice(block.at, block.at + 2);
+    const reached = seconds.slice(0, block.at).reduce((x, y) => x + y, 0) + seconds[block.at] * block.share;
+    return {
+        comes: Math.max(0, reached - BLOCK_LEAD),
+        spot: a.map((v, i) => v + (b[i] - v) * block.share) as Vec3Tuple
+    };
 };
 
 /**
@@ -181,31 +178,31 @@ export const blockOf = (word: string): { comes: number; spot: Vec3Tuple } | unde
  * never one before `since` (the way is run forward).
  */
 export const stretchAt = (word: string, at: Vec3Tuple, since = 0): number => {
-	const points = pointsOf(word);
-	let best = since;
-	let near = Infinity;
-	for (let i = since; i < points.length - 1; i++) {
-		const [a, b] = [points[i], points[i + 1]];
-		const [dx, dz] = [b[0] - a[0], b[2] - a[2]];
-		const long = dx * dx + dz * dz || 1;
-		const t = Math.max(0, Math.min(1, ((at[0] - a[0]) * dx + (at[2] - a[2]) * dz) / long));
-		const off = Math.hypot(at[0] - a[0] - dx * t, at[2] - a[2] - dz * t);
-		// a tie goes to the later: at a corner, the stretch just begun
-		if (off <= near + 1e-3) {
-			near = off;
-			best = i;
-		}
-	}
-	return best;
+    const points = pointsOf(word);
+    let best = since;
+    let near = Infinity;
+    for (let i = since; i < points.length - 1; i++) {
+        const [a, b] = [points[i], points[i + 1]];
+        const [dx, dz] = [b[0] - a[0], b[2] - a[2]];
+        const long = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((at[0] - a[0]) * dx + (at[2] - a[2]) * dz) / long));
+        const off = Math.hypot(at[0] - a[0] - dx * t, at[2] - a[2] - dz * t);
+        // a tie goes to the later: at a corner, the stretch just begun
+        if (off <= near + 1e-3) {
+            near = off;
+            best = i;
+        }
+    }
+    return best;
 };
 
 /** How far along stretch `i` the feet at `at` are, a share of it (across the ground). */
 const alongStretch = (points: Vec3Tuple[], i: number, at: Vec3Tuple) => {
-	const [a, b] = [points[i], points[i + 1]];
-	const [dx, dz] = [b[0] - a[0], b[2] - a[2]];
-	const long = dx * dx + dz * dz;
-	if (!long) return 0;
-	return Math.max(0, Math.min(1, ((at[0] - a[0]) * dx + (at[2] - a[2]) * dz) / long));
+    const [a, b] = [points[i], points[i + 1]];
+    const [dx, dz] = [b[0] - a[0], b[2] - a[2]];
+    const long = dx * dx + dz * dz;
+    if (!long) return 0;
+    return Math.max(0, Math.min(1, ((at[0] - a[0]) * dx + (at[2] - a[2]) * dz) / long));
 };
 
 /**
@@ -219,30 +216,29 @@ export const LEAD = 20;
  * (across the ground; its height the way's there). At the way's end, its end.
  */
 export const leadOf = (word: string, at: Vec3Tuple, stretch: number, lead = LEAD): Vec3Tuple => {
-	const points = pointsOf(word);
-	const flat = (i: number) =>
-		Math.hypot(points[i + 1][0] - points[i][0], points[i + 1][2] - points[i][2]);
-	let i = Math.max(0, Math.min(stretch, points.length - 2));
-	let k = alongStretch(points, i, at);
-	let left = lead;
-	while (i < points.length - 1) {
-		const long = flat(i) || 0;
-		const rest = (1 - k) * long;
-		if (rest >= left && long > 0) {
-			const t = k + left / long;
-			return points[i].map((v, j) => v + (points[i + 1][j] - v) * t) as Vec3Tuple;
-		}
-		left -= rest;
-		i += 1;
-		k = 0;
-	}
-	return points[points.length - 1];
+    const points = pointsOf(word);
+    const flat = (i: number) => Math.hypot(points[i + 1][0] - points[i][0], points[i + 1][2] - points[i][2]);
+    let i = Math.max(0, Math.min(stretch, points.length - 2));
+    let k = alongStretch(points, i, at);
+    let left = lead;
+    while (i < points.length - 1) {
+        const long = flat(i) || 0;
+        const rest = (1 - k) * long;
+        if (rest >= left && long > 0) {
+            const t = k + left / long;
+            return points[i].map((v, j) => v + (points[i + 1][j] - v) * t) as Vec3Tuple;
+        }
+        left -= rest;
+        i += 1;
+        k = 0;
+    }
+    return points[points.length - 1];
 };
 
 const bump = (u: number) => Math.sin(Math.PI * Math.min(1, Math.max(0, u)));
 const smooth = (u: number) => {
-	const k = Math.min(1, Math.max(0, u));
-	return k * k * (3 - 2 * k);
+    const k = Math.min(1, Math.max(0, u));
+    return k * k * (3 - 2 * k);
 };
 
 /**
@@ -256,39 +252,39 @@ export const LOOK_AHEAD = 28;
  * the feet are carried along from its start to its end, `rise` up.
  */
 export const liftIn = (kind: Move['kind'], q: number, rise: number, length: number): number => {
-	switch (kind) {
-		// up onto it early, the hands planted, a small hop at the top, then on
-		case 'vault': {
-			const up = 1 - (1 - Math.min(1, q / 0.55)) ** 3;
-			return rise * (up - q) + 0.8 * bump(q);
-		}
-		// an arc, higher the longer it is
-		case 'leap':
-			return Math.min(5, 1 + 0.15 * length) * 4 * q * (1 - q);
-		// off with a little spring, then falling ever faster
-		case 'drop':
-			return rise * (q * q - q) + 1.2 * bump(q) * (1 - q);
-		// down low under it, and up again
-		case 'slide':
-			return -3.4 * smooth(q / 0.2) * (1 - smooth((q - 0.8) / 0.2));
-		// the wire's own arc is in the points
-		case 'swing':
-		case 'climb':
-			return 0;
-	}
+    switch (kind) {
+        // up onto it early, the hands planted, a small hop at the top, then on
+        case 'vault': {
+            const up = 1 - (1 - Math.min(1, q / 0.55)) ** 3;
+            return rise * (up - q) + 0.8 * bump(q);
+        }
+        // an arc, higher the longer it is
+        case 'leap':
+            return Math.min(5, 1 + 0.15 * length) * 4 * q * (1 - q);
+        // off with a little spring, then falling ever faster
+        case 'drop':
+            return rise * (q * q - q) + 1.2 * bump(q) * (1 - q);
+        // down low under it, and up again
+        case 'slide':
+            return -3.4 * smooth(q / 0.2) * (1 - smooth((q - 0.8) / 0.2));
+        // the wire's own arc is in the points
+        case 'swing':
+        case 'climb':
+            return 0;
+    }
 };
 
 /** What the eyes do on a way at one moment. */
 export type Parkour = {
-	stretch: number;
-	/** The move under way, and how far through it (a share), if any. */
-	move?: Move;
-	q: number;
-	/** Up or down from where the feet carry the eyes. */
-	lift: number;
-	/** What the eyes are drawn to (the thing coming, or where you will land), and how much. */
-	look?: Vec3Tuple;
-	weight: number;
+    stretch: number;
+    /** The move under way, and how far through it (a share), if any. */
+    move?: Move;
+    q: number;
+    /** Up or down from where the feet carry the eyes. */
+    lift: number;
+    /** What the eyes are drawn to (the thing coming, or where you will land), and how much. */
+    look?: Vec3Tuple;
+    weight: number;
 };
 
 /**
@@ -297,56 +293,45 @@ export type Parkour = {
  * eyes on its own path, looking where it lands.
  */
 export const parkourAt = (word: string, at: Vec3Tuple, stretch: number): Parkour => {
-	const parkour = movingAt(word, at, stretch);
-	// a glance down over the edge, in the middle of its stretch, unless a move holds the eyes more
-	const sight = SIGHTS[word]?.find((s) => s.at === stretch);
-	if (!sight) return parkour;
-	const weight = SIGHT_WEIGHT * bump(alongStretch(pointsOf(word), stretch, at));
-	return weight > parkour.weight ? { ...parkour, look: feet(sight.look), weight } : parkour;
+    const parkour = movingAt(word, at, stretch);
+    // a glance down over the edge, in the middle of its stretch, unless a move holds the eyes more
+    const sight = SIGHTS[word]?.find((s) => s.at === stretch);
+    if (!sight) return parkour;
+    const weight = SIGHT_WEIGHT * bump(alongStretch(pointsOf(word), stretch, at));
+    return weight > parkour.weight ? { ...parkour, look: feet(sight.look), weight } : parkour;
 };
 
 const movingAt = (word: string, at: Vec3Tuple, stretch: number): Parkour => {
-	const points = pointsOf(word);
-	const lengths = lengthsOf(word);
-	const move = moveOn(word, stretch);
-	if (move) {
-		const span = move.span ?? 1;
-		const total = lengths.slice(move.at, move.at + span).reduce((a, b) => a + b, 0) || 1;
-		const before = lengths.slice(move.at, stretch).reduce((a, b) => a + b, 0);
-		const q = Math.min(
-			1,
-			(before + alongStretch(points, stretch, at) * lengths[stretch]) / total
-		);
-		const [from, to] = [points[move.at], points[move.at + span]];
-		const lift = liftIn(move.kind, q, to[1] - from[1], total);
-		// over it, the eyes go to where you will come down; on the wire, ahead and then down
-		const weight =
-			move.kind === 'swing'
-				? 0.5 * smooth((q - 0.6) / 0.3)
-				: move.kind === 'slide'
-					? 0.2
-					: move.kind === 'drop'
-						? 0.45
-						: 0.45 * (1 - smooth((q - 0.6) / 0.4));
-		const land = move.kind === 'swing' ? (points[move.at + span + 1] ?? to) : to;
-		// a leap down onto something (the falling car's roof, a lower roof): at it, not past it
-		const down = move.kind === 'leap' && from[1] - land[1] > LEAP_DOWN;
-		// straight down through something (the car's roof): on along the way it goes next
-		const next = points[move.at + span + 1];
-		const sheer =
-			move.kind === 'drop' && next && Math.hypot(to[0] - from[0], to[2] - from[2]) < 2;
-		const look = down ? land : sheer ? past(land, next) : past(from, land);
-		return { stretch, move, q, lift, look, weight };
-	}
-	// running: the next move's thing draws the eyes as it comes
-	const next = PARKOUR[word]?.find((m) => m.at > stretch);
-	if (!next) return { stretch, q: 0, lift: 0, weight: 0 };
-	let away = (1 - alongStretch(points, stretch, at)) * lengths[stretch];
-	for (let i = stretch + 1; i < next.at; i++) away += lengths[i];
-	if (away > LOOK_AHEAD) return { stretch, q: 0, lift: 0, weight: 0 };
-	// the top of what is vaulted, the wire, where a leap or a drop comes down
-	const look = points[next.at + 1];
-	return { stretch, q: 0, lift: 0, look, weight: 0.5 * smooth(1 - away / LOOK_AHEAD) };
+    const points = pointsOf(word);
+    const lengths = lengthsOf(word);
+    const move = moveOn(word, stretch);
+    if (move) {
+        const span = move.span ?? 1;
+        const total = lengths.slice(move.at, move.at + span).reduce((a, b) => a + b, 0) || 1;
+        const before = lengths.slice(move.at, stretch).reduce((a, b) => a + b, 0);
+        const q = Math.min(1, (before + alongStretch(points, stretch, at) * lengths[stretch]) / total);
+        const [from, to] = [points[move.at], points[move.at + span]];
+        const lift = liftIn(move.kind, q, to[1] - from[1], total);
+        // over it, the eyes go to where you will come down; on the wire, ahead and then down
+        const weight = move.kind === 'swing' ? 0.5 * smooth((q - 0.6) / 0.3) : move.kind === 'slide' ? 0.2 : move.kind === 'drop' ? 0.45 : 0.45 * (1 - smooth((q - 0.6) / 0.4));
+        const land = move.kind === 'swing' ? (points[move.at + span + 1] ?? to) : to;
+        // a leap down onto something (the falling car's roof, a lower roof): at it, not past it
+        const down = move.kind === 'leap' && from[1] - land[1] > LEAP_DOWN;
+        // straight down through something (the car's roof): on along the way it goes next
+        const next = points[move.at + span + 1];
+        const sheer = move.kind === 'drop' && next && Math.hypot(to[0] - from[0], to[2] - from[2]) < 2;
+        const look = down ? land : sheer ? past(land, next) : past(from, land);
+        return { stretch, move, q, lift, look, weight };
+    }
+    // running: the next move's thing draws the eyes as it comes
+    const next = PARKOUR[word]?.find((m) => m.at > stretch);
+    if (!next) return { stretch, q: 0, lift: 0, weight: 0 };
+    let away = (1 - alongStretch(points, stretch, at)) * lengths[stretch];
+    for (let i = stretch + 1; i < next.at; i++) away += lengths[i];
+    if (away > LOOK_AHEAD) return { stretch, q: 0, lift: 0, weight: 0 };
+    // the top of what is vaulted, the wire, where a leap or a drop comes down
+    const look = points[next.at + 1];
+    return { stretch, q: 0, lift: 0, look, weight: 0.5 * smooth(1 - away / LOOK_AHEAD) };
 };
 
 /** How far down a leap comes before the eyes stay on where it lands, not past it. */
@@ -357,9 +342,9 @@ export const LOOK_PAST = 12;
 
 /** A point `LOOK_PAST` on past `land`, the way `from` it, on the ground. */
 const past = (from: Vec3Tuple, land: Vec3Tuple): Vec3Tuple => {
-	const [dx, dz] = [land[0] - from[0], land[2] - from[2]];
-	const long = Math.hypot(dx, dz) || 1;
-	return [land[0] + (dx / long) * LOOK_PAST, land[1], land[2] + (dz / long) * LOOK_PAST];
+    const [dx, dz] = [land[0] - from[0], land[2] - from[2]];
+    const long = Math.hypot(dx, dz) || 1;
+    return [land[0] + (dx / long) * LOOK_PAST, land[1], land[2] + (dz / long) * LOOK_PAST];
 };
 
 /** The moves that end on the feet: a landing the eyes come down into. */

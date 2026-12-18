@@ -76,8 +76,8 @@ of its own rides one of the table's arrangements and is told apart by its effect
 | Places               | each its own          | per place: effects and ambience only, no new arrangement                | the arrangement of the mood it is visited in |
 | Blackout and the end | collapse, then relief | [blackout](../plan/18-blackout.md), [story](../plan/19-story-reveal.md) | their plans                                  |
 
-**After changing levels, render and measure:** `node scripts/render-audio.mjs <outdir>` writes a
-WAV a stage and prints RMS and peak. The RMS above is its output (volume 0.7, 2026-12-08).
+**After changing levels, listen and measure** (the old render script is gone). The RMS above was
+measured on a render of each stage (volume 0.7, 2026-12-08).
 
 ## Locales: the bed under your feet (owner, 2026-12-15)
 
@@ -120,8 +120,7 @@ at most 3 per cent; an effect in `EFFECT_FAMILY` gets the signature as a layer u
 
 - `blast` is heard on `city.blast` (nothing emits it yet: a tentacle kill or a drone blast is to);
   `glitch` as the blackout stage begins.
-- Render each with `node scripts/render-audio.mjs <dir> 10-locale 11-arcade 12-big`
-  (2026-12-15: every locale and arcade spot rms 0.05 to 0.074, big sounds peak under 0.9).
+- Rendered each, then (2026-12-15: every locale and arcade spot rms 0.05 to 0.074, big sounds peak under 0.9).
 
 ## Channel sounds
 

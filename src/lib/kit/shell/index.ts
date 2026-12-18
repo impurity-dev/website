@@ -15,14 +15,4 @@ export { THEMES, type TerminalTheme, findTheme } from './themes';
 export { ThemeRepository, THEME_REPOSITORY } from './theme-repository';
 export type { ShellCommands, ShellEvents } from './messages';
 export { facingFor, type Facing } from './facing';
-export {
-	denied,
-	elevate,
-	GRANT,
-	LEARNED,
-	NOT_GRANTED,
-	notInSudoers,
-	reauth,
-	type Elevated,
-	type Learnable
-} from './sudo';
+export { denied, elevate, GRANT, LEARNED, NOT_GRANTED, notInSudoers, reauth, type Elevated, type Learnable } from './sudo';

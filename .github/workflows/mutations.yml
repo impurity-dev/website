@@ -1,8 +1,11 @@
-name: Planted bugs
+name: Mutation testing
 
-# Slow, so it runs here and not by hand. Its own workflow: it never holds up a deploy.
+# Slow, so it runs here and not by hand, and never holds up a deploy: weekly, and on demand.
+# StrykerJS changes the rules in small ways; each change a unit test does not notice is a mutant
+# that survived, and the report says where an assertion is missing.
 on:
-    push:
+    schedule:
+        - cron: '17 3 * * 0'
     workflow_dispatch:
 
 permissions:
@@ -15,8 +18,20 @@ concurrency:
 jobs:
     mutations:
         runs-on: ubuntu-latest
-        timeout-minutes: 180
+        timeout-minutes: 360
         steps:
             - uses: actions/checkout@v7
             - uses: ./.github/actions/setup
+            # what the last run learned, so this one redoes only the code and tests that changed
+            - uses: actions/cache@v4
+              with:
+                  path: reports/stryker-incremental.json
+                  key: stryker-${{ github.sha }}
+                  restore-keys: stryker-
             - run: pnpm test:mutations
+            - if: always()
+              uses: actions/upload-artifact@v7
+              with:
+                  name: mutation-report
+                  path: reports/mutation
+                  retention-days: 30

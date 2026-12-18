@@ -1,12 +1,12 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/sveltekit';
-	import Vote from './Vote.svelte';
+    import { defineMeta } from '@storybook/sveltekit';
+    import Vote from './Vote.svelte';
 
-	const { Story } = defineMeta({
-		title: 'visit/arcade/Vote',
-		component: Vote,
-		args: { vote: { phrase: 'we agree', left: 20 } }
-	});
+    const { Story } = defineMeta({
+        title: 'visit/arcade/Vote',
+        component: Vote,
+        args: { vote: { phrase: 'we agree', left: 20 } }
+    });
 </script>
 
 <Story name="Open" />

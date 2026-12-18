@@ -8,8 +8,8 @@ import { collectRewards, playBlackout, playOpening } from './play';
 const SECTIONS = ['about', 'experience', 'projects', 'skills', 'contact'];
 
 test('the whole experience, from the chooser to the Blackout won', async ({ page, visit }) => {
-	await test.step('the opening, to the harbour', () => playOpening(visit));
-	await test.step('the five sections', () => collectRewards(visit, SECTIONS));
-	await test.step('the Blackout', () => playBlackout(visit));
-	await expect(page.locator('.blackout.saved')).toBeVisible();
+    await test.step('the opening, to the harbour', () => playOpening(visit));
+    await test.step('the five sections', () => collectRewards(visit, SECTIONS));
+    await test.step('the Blackout', () => playBlackout(visit));
+    await expect(page.locator('.blackout.saved')).toBeVisible();
 });

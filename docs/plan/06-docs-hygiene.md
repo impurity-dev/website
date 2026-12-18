@@ -19,8 +19,8 @@ the biggest untested files should have a safety net before they are split
   deleted plans (18-blackout, 19-story-reveal); `docs/features/city.md:3,104` name `voxel-wards` and
   `ward-views`; `docs/machines/city.md:163` says "plan 12"; `docs/README.md:6` describes `plan/` as
   holding a file per feature. Say what exists now; say the plan is the board `docs/PLAN.md`.
-- **Scripts:** `scripts/audition-page.js` and `scripts/capture-wards.mjs` are referenced nowhere:
-  delete them (check `git log` for why first; ask the owner if either is a tool they run by hand).
+- **Scripts:** `scripts/audition-page.js` and `scripts/capture-wards.mjs` are referenced nowhere
+  (deleted 2026-12-18, owner).
   `.claude/worktrees/journey-quick-time/` is local stale state, outside the repo: tell the owner.
 - **Dependencies:** `vitest-browser-svelte` has no import; check `vite.config.ts` browser project
   before removing it.
@@ -32,7 +32,7 @@ the biggest untested files should have a safety net before they are split
   sibling test), `visit/city/metropolis` (21) and `visit/arcade` (16): list them by size and cover the
   top ten with a short unit test each (every test must assert, about 2 s at most).
 - **Guard:** a check that every relative link in `docs/**/*.md` resolves (extend `scripts/plans.mjs`
-  or `architecture.test.ts`), so a deleted plan cannot leave one behind again.
+  or `plans.test.ts`), so a deleted plan cannot leave one behind again.
 - Not built: no new docs beyond fixing these.
 
 ## Tasks

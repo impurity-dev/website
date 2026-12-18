@@ -30,3 +30,8 @@ resume*.pdf
 
 # Storybook
 storybook-static
+
+# Stryker
+.stryker-tmp
+reports
+stryker-setup-*.js

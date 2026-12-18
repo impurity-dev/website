@@ -1,16 +1,16 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/sveltekit';
-	import Dive from './Dive.svelte';
+    import { defineMeta } from '@storybook/sveltekit';
+    import Dive from './Dive.svelte';
 
-	const { Story } = defineMeta({
-		title: 'visit/breakin/Dive',
-		component: Dive,
-		args: {
-			from: { x: 600, y: 300, width: 400, height: 260 },
-			onwarp: () => {},
-			ondone: () => {}
-		}
-	});
+    const { Story } = defineMeta({
+        title: 'visit/breakin/Dive',
+        component: Dive,
+        args: {
+            from: { x: 600, y: 300, width: 400, height: 260 },
+            onwarp: () => {},
+            ondone: () => {}
+        }
+    });
 </script>
 
 <Story name="From the monitor" />

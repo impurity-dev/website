@@ -1,12 +1,12 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/sveltekit';
-	import CardWarnings from './CardWarnings.svelte';
+    import { defineMeta } from '@storybook/sveltekit';
+    import CardWarnings from './CardWarnings.svelte';
 
-	const { Story } = defineMeta({
-		title: 'app/chooser/CardWarnings',
-		component: CardWarnings,
-		args: { gpu: undefined }
-	});
+    const { Story } = defineMeta({
+        title: 'app/chooser/CardWarnings',
+        component: CardWarnings,
+        args: { gpu: undefined }
+    });
 </script>
 
 <Story name="Checking" />

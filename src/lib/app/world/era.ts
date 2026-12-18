@@ -9,6 +9,6 @@ const SAFEHOUSE_FROM = BEATS.findIndex((b) => b.place === 'safehouse');
  * from it on, and when the opening is not running (free play, a jump to the city).
  */
 export const eraAt = (beat: string | undefined): Era => {
-	const at = BEATS.findIndex((b) => b.id === beat);
-	return at >= 0 && at < SAFEHOUSE_FROM ? 'metropolis' : 'necropolis';
+    const at = BEATS.findIndex((b) => b.id === beat);
+    return at >= 0 && at < SAFEHOUSE_FROM ? 'metropolis' : 'necropolis';
 };

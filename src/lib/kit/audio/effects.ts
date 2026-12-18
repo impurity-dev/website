@@ -16,10 +16,10 @@ import { WORLD_EFFECTS } from './effects-world';
 export type EffectFn = (p: Primitives, at: number, voice: number) => void;
 
 export const EFFECTS: Record<Effect, EffectFn> = {
-	...EXPLOSION_EFFECTS,
-	...ATTACK_EFFECTS,
-	...GLITCH_EFFECTS,
-	...INTERFACE_EFFECTS,
-	...ARCADE_EFFECTS,
-	...WORLD_EFFECTS
+    ...EXPLOSION_EFFECTS,
+    ...ATTACK_EFFECTS,
+    ...GLITCH_EFFECTS,
+    ...INTERFACE_EFFECTS,
+    ...ARCADE_EFFECTS,
+    ...WORLD_EFFECTS
 };

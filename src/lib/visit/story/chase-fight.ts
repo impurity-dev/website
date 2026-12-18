@@ -36,25 +36,25 @@ export type ChaseFightSpec = { kind: ChaseFightKind; at: number; coming: string;
 export type ChaseFightState = 'waiting' | 'coming' | 'open' | 'killed' | 'struck' | 'evaded';
 
 export type ChaseFightEvent =
-	/** Time passing: on the world's clock (`dt`, which may be slowed) and the wall's. */
-	| { type: 'tick'; dt: number; wall: number }
-	/** One of them killed (by its place among the processes); `many`: all at once (`pkill`). */
-	| { type: 'killed'; slot: number; many?: boolean }
-	/** One in your reach struck with the right hand. */
-	| { type: 'smote'; slot: number }
-	/** You ran on: whatever was coming lands where you were. */
-	| { type: 'left' };
+    /** Time passing: on the world's clock (`dt`, which may be slowed) and the wall's. */
+    | { type: 'tick'; dt: number; wall: number }
+    /** One of them killed (by its place among the processes); `many`: all at once (`pkill`). */
+    | { type: 'killed'; slot: number; many?: boolean }
+    /** One in your reach struck with the right hand. */
+    | { type: 'smote'; slot: number }
+    /** You ran on: whatever was coming lands where you were. */
+    | { type: 'left' };
 
 /** The one it is, once picked: its place among the processes, and its PID (what to kill). */
 export type Fighter = { slot: number; pid: number };
 
 /** Seconds each part of a fight takes, by kind: getting ready, then the window. */
 export const FIGHT_SECONDS: Readonly<Record<ChaseFightKind, { coming: number; open: number }>> = {
-	pounce: { coming: POUNCE.crouch, open: POUNCE.flight },
-	strike: { coming: RUSH.close, open: 3 },
-	swarm: { coming: 1, open: 5 },
-	block: { coming: 0.3, open: 4 },
-	slide: { coming: 0.4, open: 14 }
+    pounce: { coming: POUNCE.crouch, open: POUNCE.flight },
+    strike: { coming: RUSH.close, open: 3 },
+    swarm: { coming: 1, open: 5 },
+    block: { coming: 0.3, open: 4 },
+    slide: { coming: 0.4, open: 14 }
 };
 
 /** The kinds the right hand can end: those within its reach. */
@@ -62,133 +62,128 @@ const REACHED: readonly ChaseFightKind[] = ['strike', 'block'];
 
 /** What to type to end each kind of fight, for the one it is. */
 const WORDS: Readonly<Record<ChaseFightKind, (pid: number) => string>> = {
-	pounce: (pid) => `sudo kill ${pid}`,
-	strike: () => 'strike',
-	swarm: () => 'sudo pkill husk',
-	block: (pid) => `sudo kill ${pid}`,
-	slide: (pid) => `sudo kill ${pid}`
+    pounce: (pid) => `sudo kill ${pid}`,
+    strike: () => 'strike',
+    swarm: () => 'sudo pkill husk',
+    block: (pid) => `sudo kill ${pid}`,
+    slide: (pid) => `sudo kill ${pid}`
 };
 
 /** What a fight asks of the world it is fought in. */
 export type ChaseFightWorld = {
-	/** The one to come for you now, if any of them can. */
-	pick: () => Fighter | undefined;
-	/** Whether anything runs against a clock (not under reduced motion). */
-	readonly clocked: boolean;
+    /** The one to come for you now, if any of them can. */
+    pick: () => Fighter | undefined;
+    /** Whether anything runs against a clock (not under reduced motion). */
+    readonly clocked: boolean;
 };
 
 export type ChaseFightProps = {
-	spec: ChaseFightSpec;
-	world: ChaseFightWorld;
-	/** The share of its usual time each part takes (quicker later in the chase). */
-	quickness?: number;
+    spec: ChaseFightSpec;
+    world: ChaseFightWorld;
+    /** The share of its usual time each part takes (quicker later in the chase). */
+    quickness?: number;
 };
 
 export class ChaseFight {
-	readonly machine: StateMachine<ChaseFightState, ChaseFightEvent>;
-	/** Seconds into the leg, on the wall's clock (the world is slowed while ways are offered). */
-	private clock = 0;
-	/** Seconds into what it is doing now. */
-	private since = 0;
-	fighter: Fighter | undefined;
+    readonly machine: StateMachine<ChaseFightState, ChaseFightEvent>;
+    /** Seconds into the leg, on the wall's clock (the world is slowed while ways are offered). */
+    private clock = 0;
+    /** Seconds into what it is doing now. */
+    private since = 0;
+    fighter: Fighter | undefined;
 
-	readonly spec: ChaseFightSpec;
-	private readonly world: ChaseFightWorld;
-	private readonly quickness: number;
+    readonly spec: ChaseFightSpec;
+    private readonly world: ChaseFightWorld;
+    private readonly quickness: number;
 
-	constructor(props: ChaseFightProps) {
-		const { spec, world, quickness = 1 } = props;
-		this.spec = spec;
-		this.world = world;
-		this.quickness = quickness;
-		const usual = FIGHT_SECONDS[spec.kind];
-		const seconds = { coming: usual.coming * quickness, open: usual.open * quickness };
-		const over = { to: [] as ChaseFightState[] };
-		this.machine = new StateMachine<ChaseFightState, ChaseFightEvent>({
-			id: `fight:${spec.kind}`,
-			initial: 'waiting',
-			states: {
-				waiting: {
-					to: ['coming', 'evaded'],
-					on: {
-						tick: ({ wall }) => {
-							this.clock += wall;
-							if (this.clock < spec.at) return;
-							if (!this.world.clocked) return 'evaded';
-							this.fighter = this.world.pick();
-							return this.fighter ? 'coming' : undefined;
-						},
-						left: () => 'evaded'
-					}
-				},
-				coming: {
-					to: ['open', 'killed', 'evaded'],
-					enter: () => (this.since = 0),
-					on: {
-						tick: (e) =>
-							(this.since += this.passed(e)) >= seconds.coming ? 'open' : undefined,
-						killed: (e) => (this.ends(e) ? 'killed' : undefined),
-						smote: ({ slot }) => (this.smites(slot) ? 'killed' : undefined),
-						left: () => 'evaded'
-					}
-				},
-				open: {
-					to: ['killed', 'struck', 'evaded'],
-					enter: () => (this.since = 0),
-					on: {
-						tick: (e) =>
-							(this.since += this.passed(e)) >= seconds.open ? 'struck' : undefined,
-						killed: (e) => (this.ends(e) ? 'killed' : undefined),
-						smote: ({ slot }) => (this.smites(slot) ? 'killed' : undefined),
-						left: () => 'evaded'
-					}
-				},
-				killed: over,
-				struck: over,
-				evaded: over
-			}
-		});
-		this.machine.start();
-	}
+    constructor(props: ChaseFightProps) {
+        const { spec, world, quickness = 1 } = props;
+        this.spec = spec;
+        this.world = world;
+        this.quickness = quickness;
+        const usual = FIGHT_SECONDS[spec.kind];
+        const seconds = { coming: usual.coming * quickness, open: usual.open * quickness };
+        const over = { to: [] as ChaseFightState[] };
+        this.machine = new StateMachine<ChaseFightState, ChaseFightEvent>({
+            id: `fight:${spec.kind}`,
+            initial: 'waiting',
+            states: {
+                waiting: {
+                    to: ['coming', 'evaded'],
+                    on: {
+                        tick: ({ wall }) => {
+                            this.clock += wall;
+                            if (this.clock < spec.at) return;
+                            if (!this.world.clocked) return 'evaded';
+                            this.fighter = this.world.pick();
+                            return this.fighter ? 'coming' : undefined;
+                        },
+                        left: () => 'evaded'
+                    }
+                },
+                coming: {
+                    to: ['open', 'killed', 'evaded'],
+                    enter: () => (this.since = 0),
+                    on: {
+                        tick: (e) => ((this.since += this.passed(e)) >= seconds.coming ? 'open' : undefined),
+                        killed: (e) => (this.ends(e) ? 'killed' : undefined),
+                        smote: ({ slot }) => (this.smites(slot) ? 'killed' : undefined),
+                        left: () => 'evaded'
+                    }
+                },
+                open: {
+                    to: ['killed', 'struck', 'evaded'],
+                    enter: () => (this.since = 0),
+                    on: {
+                        tick: (e) => ((this.since += this.passed(e)) >= seconds.open ? 'struck' : undefined),
+                        killed: (e) => (this.ends(e) ? 'killed' : undefined),
+                        smote: ({ slot }) => (this.smites(slot) ? 'killed' : undefined),
+                        left: () => 'evaded'
+                    }
+                },
+                killed: over,
+                struck: over,
+                evaded: over
+            }
+        });
+        this.machine.start();
+    }
 
-	/** Seconds left in its window, and how long the window is (only while open). */
-	get window(): { left: number; seconds: number } | undefined {
-		if (!this.machine.is('open')) return undefined;
-		const open = FIGHT_SECONDS[this.spec.kind].open * this.quickness;
-		return { left: Math.max(0, open - this.since), seconds: open };
-	}
+    /** Seconds left in its window, and how long the window is (only while open). */
+    get window(): { left: number; seconds: number } | undefined {
+        if (!this.machine.is('open')) return undefined;
+        const open = FIGHT_SECONDS[this.spec.kind].open * this.quickness;
+        return { left: Math.max(0, open - this.since), seconds: open };
+    }
 
-	/** Coming or open: it can still be killed, or still have you. */
-	get live() {
-		return this.machine.is('coming', 'open');
-	}
+    /** Coming or open: it can still be killed, or still have you. */
+    get live() {
+        return this.machine.is('coming', 'open');
+    }
 
-	/** What to type to put it down. */
-	get word() {
-		return this.fighter ? WORDS[this.spec.kind](this.fighter.pid) : undefined;
-	}
+    /** What to type to put it down. */
+    get word() {
+        return this.fighter ? WORDS[this.spec.kind](this.fighter.pid) : undefined;
+    }
 
-	/** Whether the one sliding is in reach now (a slide, once open). */
-	get inReach() {
-		if (this.spec.kind !== 'slide' || !this.machine.is('open')) return false;
-		const usual = FIGHT_SECONDS.slide;
-		// it began sliding as it came: the world's clock, `quickness` shorter
-		return slideInReach(usual.coming + this.since / this.quickness);
-	}
+    /** Whether the one sliding is in reach now (a slide, once open). */
+    get inReach() {
+        if (this.spec.kind !== 'slide' || !this.machine.is('open')) return false;
+        const usual = FIGHT_SECONDS.slide;
+        // it began sliding as it came: the world's clock, `quickness` shorter
+        return slideInReach(usual.coming + this.since / this.quickness);
+    }
 
-	/** A shot at a slide: lost out of reach, or it hits and puts it down. */
-	shoot = (): 'miss' | 'hit' => (this.inReach ? 'hit' : 'miss');
+    /** A shot at a slide: lost out of reach, or it hits and puts it down. */
+    shoot = (): 'miss' | 'hit' => (this.inReach ? 'hit' : 'miss');
 
-	/** Whether a kill puts this fight down: a swarm only all at once; the rest, the one it is. */
-	private ends = ({ slot, many }: { slot: number; many?: boolean }) =>
-		this.spec.kind === 'swarm' ? !!many : slot === this.fighter?.slot;
+    /** Whether a kill puts this fight down: a swarm only all at once; the rest, the one it is. */
+    private ends = ({ slot, many }: { slot: number; many?: boolean }) => (this.spec.kind === 'swarm' ? !!many : slot === this.fighter?.slot);
 
-	private smites = (slot: number) =>
-		REACHED.includes(this.spec.kind) && slot === this.fighter?.slot && this.machine.is('open');
+    private smites = (slot: number) => REACHED.includes(this.spec.kind) && slot === this.fighter?.slot && this.machine.is('open');
 
-	/** The time a tick is to this fight: the world's, but a block's is the wall's (the world stands). */
-	private passed = ({ dt, wall }: { dt: number; wall: number }) =>
-		this.spec.kind === 'block' ? wall : dt;
+    /** The time a tick is to this fight: the world's, but a block's is the wall's (the world stands). */
+    private passed = ({ dt, wall }: { dt: number; wall: number }) => (this.spec.kind === 'block' ? wall : dt);
 
-	send = (event: ChaseFightEvent) => this.machine.send(event);
+    send = (event: ChaseFightEvent) => this.machine.send(event);
 }

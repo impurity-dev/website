@@ -4,6 +4,7 @@
  * takes the pose the scene wants (`rest`) and turns and moves it. Only your arms are drawn: this is
  * how a typed thing is seen to be done.
  */
+import { construct, type Make } from '#lib/core/make';
 import { towards } from '#lib/engine/cameras/head';
 import { HeadActor, moved as gestured, type GestureName } from '#lib/engine/cameras/gesture';
 import type { Pose } from '#lib/engine/cameras/director';
@@ -24,78 +25,80 @@ export type Hold = { what: string; at: Vec3Tuple; amount: number };
 
 /** What the head reads of the world around it, live. */
 export type HeadLookWorld = {
-	/** Where a named thing is, in the realm being looked about. */
-	locate: (what: string) => Vec3Tuple | undefined;
-	/** The camera the head turns: the eyes go back to the way ahead, unless the viewer drags it. */
-	readonly camera: { readonly dragging: boolean; faceAhead: () => void } | undefined;
+    /** Where a named thing is, in the realm being looked about. */
+    locate: (what: string) => Vec3Tuple | undefined;
+    /** The camera the head turns: the eyes go back to the way ahead, unless the viewer drags it. */
+    readonly camera: { readonly dragging: boolean; faceAhead: () => void } | undefined;
 };
 
 /** What the HeadLook needs of the world around it. */
 export type HeadLookProps = {
-	world: HeadLookWorld;
-	/** What the visitor asked of the page. */
-	settings: Settings;
+    world: HeadLookWorld;
+    /** What the visitor asked of the page. */
+    settings: Settings;
+    /** Makes the parts this builds for itself; the default calls `new`. */
+    make?: Make;
 };
 
 export class HeadLook {
-	/** What the prompt is about, and how sure the typing is. */
-	private facing: { what: string; strength: number } | undefined;
-	private faced: Hold | undefined;
-	/** Something turned to unasked, for a while. */
-	private glanced: { what: string; left: number } | undefined;
-	/** Where the feet were last frame, to tell when they set off. */
-	private stood: Vec3Tuple | undefined;
-	private readonly headActor = new HeadActor();
+    protected readonly make: Make;
 
-	constructor(private readonly props: HeadLookProps) {}
+    /** What the prompt is about, and how sure the typing is. */
+    private facing: { what: string; strength: number } | undefined;
+    private faced: Hold | undefined;
+    /** Something turned to unasked, for a while. */
+    private glanced: { what: string; left: number } | undefined;
+    /** Where the feet were last frame, to tell when they set off. */
+    private stood: Vec3Tuple | undefined;
+    private readonly headActor: InstanceType<typeof HeadActor>;
 
-	/** The line at the prompt is about something (or nothing now): turn to it, or let go. */
-	face = ({ what, strength }: { what: string | undefined; strength: number }) => {
-		if (what && what !== this.facing?.what) this.props.world.camera?.faceAhead();
-		this.facing = what ? { what, strength } : undefined;
-	};
+    constructor(private readonly props: HeadLookProps) {
+        this.make = props.make ?? construct;
+        this.headActor = this.make(HeadActor);
+    }
 
-	/** Turn to something for a few seconds, unasked, unless something is being typed. */
-	glance = (what: string, seconds = GLANCE_SECONDS) => (this.glanced = { what, left: seconds });
+    /** The line at the prompt is about something (or nothing now): turn to it, or let go. */
+    face = ({ what, strength }: { what: string | undefined; strength: number }) => {
+        if (what && what !== this.facing?.what) this.props.world.camera?.faceAhead();
+        this.facing = what ? { what, strength } : undefined;
+    };
 
-	/** Do what was typed with the head. */
-	gesture = (name: GestureName) => this.headActor.start(name);
+    /** Turn to something for a few seconds, unasked, unless something is being typed. */
+    glance = (what: string, seconds = GLANCE_SECONDS) => (this.glanced = { what, left: seconds });
 
-	/** What a line being typed has the head hold, if it has come round to it. */
-	held = (): Hold | undefined => (this.facing ? this.faced : undefined);
+    /** Do what was typed with the head. */
+    gesture = (name: GestureName) => this.headActor.start(name);
 
-	/** A new place: nothing faced, nothing glanced at, no movement under way. */
-	clear = () => {
-		this.stood = undefined;
-		this.faced = undefined;
-		this.glanced = undefined;
-		this.headActor.clear();
-	};
+    /** What a line being typed has the head hold, if it has come round to it. */
+    held = (): Hold | undefined => (this.facing ? this.faced : undefined);
 
-	/** Where the head is this frame: the pose the scene wants, come round to what is faced. */
-	pose = (rest: Pose, delta: number, stature: number): Pose => {
-		// setting off somewhere puts the eyes back on the way
-		const moved = this.stood && len3(sub3(rest.position, this.stood)) > SET_OFF;
-		if (moved && !this.props.world.camera?.dragging) this.props.world.camera?.faceAhead();
-		if (moved) this.headActor.release();
-		if (this.glanced && (this.glanced.left -= delta) <= 0) this.glanced = undefined;
-		const wanted =
-			this.facing ?? (this.glanced && { what: this.glanced.what, strength: GLANCE_STRENGTH });
-		this.stood = [...rest.position];
-		const at = wanted && this.props.world.locate(wanted.what);
-		const k = 1 - Math.exp(-delta / (this.props.settings.reducedMotion ? 0.05 : FACE_LAG));
-		if (wanted && at) {
-			const before = this.faced?.what === wanted.what ? this.faced.amount : 0;
-			this.faced = { what: wanted.what, at, amount: before + (wanted.strength - before) * k };
-		} else if (this.faced) {
-			const amount = this.faced.amount * (1 - k);
-			this.faced = amount < 0.01 ? undefined : { ...this.faced, amount };
-		}
-		const turned = this.faced ? towards(rest, this.faced.at, this.faced.amount) : rest;
-		return gestured(
-			turned,
-			this.headActor.step(delta, this.props.settings.reducedMotion),
-			stature
-		);
-	};
+    /** A new place: nothing faced, nothing glanced at, no movement under way. */
+    clear = () => {
+        this.stood = undefined;
+        this.faced = undefined;
+        this.glanced = undefined;
+        this.headActor.clear();
+    };
+
+    /** Where the head is this frame: the pose the scene wants, come round to what is faced. */
+    pose = (rest: Pose, delta: number, stature: number): Pose => {
+        // setting off somewhere puts the eyes back on the way
+        const moved = this.stood && len3(sub3(rest.position, this.stood)) > SET_OFF;
+        if (moved && !this.props.world.camera?.dragging) this.props.world.camera?.faceAhead();
+        if (moved) this.headActor.release();
+        if (this.glanced && (this.glanced.left -= delta) <= 0) this.glanced = undefined;
+        const wanted = this.facing ?? (this.glanced && { what: this.glanced.what, strength: GLANCE_STRENGTH });
+        this.stood = [...rest.position];
+        const at = wanted && this.props.world.locate(wanted.what);
+        const k = 1 - Math.exp(-delta / (this.props.settings.reducedMotion ? 0.05 : FACE_LAG));
+        if (wanted && at) {
+            const before = this.faced?.what === wanted.what ? this.faced.amount : 0;
+            this.faced = { what: wanted.what, at, amount: before + (wanted.strength - before) * k };
+        } else if (this.faced) {
+            const amount = this.faced.amount * (1 - k);
+            this.faced = amount < 0.01 ? undefined : { ...this.faced, amount };
+        }
+        const turned = this.faced ? towards(rest, this.faced.at, this.faced.amount) : rest;
+        return gestured(turned, this.headActor.step(delta, this.props.settings.reducedMotion), stature);
+    };
 }

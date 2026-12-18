@@ -9,13 +9,13 @@ import { Tally } from '#lib/core/tally';
 
 /** A step of a puzzle about a world of `W`. */
 export type Step<W> = {
-	id: string;
-	/** Whether the world has reached what this step wants. */
-	done: (world: W) => boolean;
-	/** What the crew says when this step becomes the one in hand. */
-	say: string;
-	/** From the vaguest to the plainest. */
-	hints: readonly string[];
+    id: string;
+    /** Whether the world has reached what this step wants. */
+    done: (world: W) => boolean;
+    /** What the crew says when this step becomes the one in hand. */
+    say: string;
+    /** From the vaguest to the plainest. */
+    hints: readonly string[];
 };
 
 export type PuzzleSpec<W> = { id: string; title: string; steps: readonly Step<W>[] };
@@ -23,89 +23,81 @@ export type PuzzleSpec<W> = { id: string; title: string; steps: readonly Step<W>
 type Input = { type: 'check' } | { type: 'solve' };
 
 export type PuzzleProps<W> = {
-	spec: PuzzleSpec<W>;
-	world: W;
+    spec: PuzzleSpec<W>;
+    world: W;
 };
 
 /** A puzzle about a world of `W`: its machine, its hint ladder, and who is told of its steps. */
 export class Puzzle<W> {
-	readonly machine: StateMachine<string, Input>;
-	/** How far up its hint ladder each step has been asked. */
-	private readonly rungs = new Tally();
-	private readonly listeners = new Set<(step: string) => void>();
+    readonly machine: StateMachine<string, Input>;
+    /** How far up its hint ladder each step has been asked. */
+    private readonly rungs = new Tally();
+    private readonly listeners = new Set<(step: string) => void>();
 
-	readonly spec: PuzzleSpec<W>;
-	private readonly world: W;
+    readonly spec: PuzzleSpec<W>;
+    private readonly world: W;
 
-	constructor(props: PuzzleProps<W>) {
-		const { spec, world } = props;
-		this.spec = spec;
-		this.world = world;
-		const ids = [...spec.steps.map((s) => s.id), 'solved'];
-		const states = Object.fromEntries(
-			ids.map((id) => [
-				id,
-				{
-					to: ids.filter((other) => other !== id),
-					on: {
-						// a step may be reached and then undone (unmounting): the puzzle follows the world,
-						// except that solved is for good
-						check: () =>
-							id === 'solved'
-								? undefined
-								: this.firstUndone() === id
-									? undefined
-									: this.firstUndone(),
-						solve: () => 'solved'
-					}
-				}
-			])
-		);
-		this.machine = new StateMachine<string, Input>({ id: 'puzzle', initial: ids[0], states });
-		this.machine.onChange((c) => this.listeners.forEach((f) => f(c.to)));
-	}
+    constructor(props: PuzzleProps<W>) {
+        const { spec, world } = props;
+        this.spec = spec;
+        this.world = world;
+        const ids = [...spec.steps.map((s) => s.id), 'solved'];
+        const states = Object.fromEntries(
+            ids.map((id) => [
+                id,
+                {
+                    to: ids.filter((other) => other !== id),
+                    on: {
+                        // a step may be reached and then undone (unmounting): the puzzle follows the world,
+                        // except that solved is for good
+                        check: () => (id === 'solved' ? undefined : this.firstUndone() === id ? undefined : this.firstUndone()),
+                        solve: () => 'solved'
+                    }
+                }
+            ])
+        );
+        this.machine = new StateMachine<string, Input>({ id: 'puzzle', initial: ids[0], states });
+        this.machine.onChange((c) => this.listeners.forEach((f) => f(c.to)));
+    }
 
-	get step() {
-		return this.machine.state;
-	}
+    get step() {
+        return this.machine.state;
+    }
 
-	get solved() {
-		return this.machine.state === 'solved';
-	}
+    get solved() {
+        return this.machine.state === 'solved';
+    }
 
-	start = () => {
-		this.machine.start();
-		this.machine.send({ type: 'check' });
-	};
+    start = () => {
+        this.machine.start();
+        this.machine.send({ type: 'check' });
+    };
 
-	stop = () => this.machine.stop();
+    stop = () => this.machine.stop();
 
-	/** The world changed: see how far it has come. */
-	check = () => void this.machine.send({ type: 'check' });
+    /** The world changed: see how far it has come. */
+    check = () => void this.machine.send({ type: 'check' });
 
-	/** Leave the puzzle solved (skip, ghost). */
-	solve = () => void this.machine.send({ type: 'solve' });
+    /** Leave the puzzle solved (skip, ghost). */
+    solve = () => void this.machine.send({ type: 'solve' });
 
-	/** What the crew has to say about the step in hand. */
-	say = () => this.spec.steps.find((s) => s.id === this.machine.state)?.say;
+    /** What the crew has to say about the step in hand. */
+    say = () => this.spec.steps.find((s) => s.id === this.machine.state)?.say;
 
-	/** The next rung of the ladder, staying on the last once it is reached. */
-	hint = (): string => {
-		const step = this.spec.steps.find((s) => s.id === this.machine.state);
-		if (!step) return 'nothing is wrong here now.';
-		const n = this.rungs.get(step.id);
-		this.rungs.set(step.id, Math.min(step.hints.length - 1, n + 1));
-		return step.hints[n];
-	};
+    /** The next rung of the ladder, staying on the last once it is reached. */
+    hint = (): string => {
+        const step = this.spec.steps.find((s) => s.id === this.machine.state);
+        if (!step) return 'nothing is wrong here now.';
+        const n = this.rungs.get(step.id);
+        this.rungs.set(step.id, Math.min(step.hints.length - 1, n + 1));
+        return step.hints[n];
+    };
 
-	onStep = (f: (step: string) => void) => {
-		this.listeners.add(f);
-		return () => void this.listeners.delete(f);
-	};
+    onStep = (f: (step: string) => void) => {
+        this.listeners.add(f);
+        return () => void this.listeners.delete(f);
+    };
 
-	/** The last step is the goal: reaching it solves the puzzle however the earlier ones went. */
-	private firstUndone = () =>
-		this.spec.steps.at(-1)!.done(this.world)
-			? 'solved'
-			: (this.spec.steps.find((s) => !s.done(this.world))?.id ?? 'solved');
+    /** The last step is the goal: reaching it solves the puzzle however the earlier ones went. */
+    private firstUndone = () => (this.spec.steps.at(-1)!.done(this.world) ? 'solved' : (this.spec.steps.find((s) => !s.done(this.world))?.id ?? 'solved'));
 }

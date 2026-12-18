@@ -1,0 +1,11 @@
+{
+    "path": ["src"],
+    "format": ["typescript", "javascript", "markup"],
+    "ignore": ["**/*.test.ts", "**/*.stories.svelte", "**/*.exhibits.ts", "**/*.exhibits.*.svelte", "src/lib/test/**", "src/lib/content/**/*.json"],
+    "minLines": 8,
+    "minTokens": 80,
+    "threshold": 1,
+    "reporters": ["console"],
+    "gitignore": true,
+    "absolute": false
+}

@@ -6,9 +6,7 @@ import { setScope } from '#lib/core/scope-context';
 import { createAppScope, createVisitScope } from '#lib/app/services';
 
 /** The services a story's screens read: one visit, shared by the stories of a page. */
-export const storyScope = createVisitScope(
-	createAppScope(new Settings({ matches: () => false }), new WindowService())
-);
+export const storyScope = createVisitScope(createAppScope(new Settings({ matches: () => false }), new WindowService()));
 
 /** Call in a story's instance script, so the screens in it find `storyScope` in their context. */
 export const provideStoryScope = () => setScope(storyScope);

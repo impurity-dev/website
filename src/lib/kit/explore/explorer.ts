@@ -6,6 +6,7 @@
  */
 import { StateMachine, type Part, type StateDef } from '#lib/core/state-machine';
 import { facing, freshVisit, respond, type PlaceDef, type Response, type Visit } from './place';
+import { token } from '#lib/core/scope';
 
 /** What every place explored answers to. */
 export const EXPLORER_WORDS = ['help', 'pwd', 'ls', 'cd', 'go', 'cat', 'look'] as const;
@@ -16,95 +17,97 @@ type Walk<S extends string> = { type: 'walk'; to: S };
 export type Typed = { type: 'input'; line: string };
 
 export type ExplorerProps<S extends string, R = undefined> = {
-	def: PlaceDef<S, R>;
-	/** Told what each line it took did, once its walk (if any) is made. */
-	report: (response: Response<S, R>) => void;
+    def: PlaceDef<S, R>;
+    /** Told what each line it took did, once its walk (if any) is made. */
+    report: (response: Response<S, R>) => void;
 };
 
+/** Makes explorers for whatever needs a place to walk: injected, so a test can hand in its own. */
+export type ExplorerFactory = <S extends string, R = undefined>(props: ExplorerProps<S, R>) => Explorer<S, R>;
+
+export const EXPLORERS = token<ExplorerFactory>('explorers');
+
+// eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
+export const createExplorer: ExplorerFactory = (props) => new Explorer(props);
+
 export class Explorer<S extends string, R = undefined> implements Part {
-	readonly machine: StateMachine<S, Walk<S>>;
-	private visit: Visit<S> = freshVisit();
-	private own: R;
+    readonly machine: StateMachine<S, Walk<S>>;
+    private visit: Visit<S> = freshVisit();
+    private own: R;
 
-	readonly def: PlaceDef<S, R>;
-	private readonly report: (response: Response<S, R>) => void;
+    readonly def: PlaceDef<S, R>;
+    private readonly report: (response: Response<S, R>) => void;
 
-	constructor(props: ExplorerProps<S, R>) {
-		const { def, report } = props;
-		this.def = def;
-		this.report = report;
-		this.own = def.initial as R;
-		const states = Object.fromEntries(
-			def.spots.map((spot): [S, StateDef<S, Walk<S>>] => [
-				spot,
-				{
-					to: def.spots.filter((other) => other !== spot),
-					on: { walk: ({ to }) => (to === spot ? undefined : to) }
-				}
-			])
-		) as Record<S, StateDef<S, Walk<S>>>;
-		this.machine = new StateMachine<S, Walk<S>>({ id: def.id, initial: def.start, states });
-	}
+    constructor(props: ExplorerProps<S, R>) {
+        const { def, report } = props;
+        this.def = def;
+        this.report = report;
+        this.own = def.initial as R;
+        const states = Object.fromEntries(
+            def.spots.map((spot): [S, StateDef<S, Walk<S>>] => [
+                spot,
+                {
+                    to: def.spots.filter((other) => other !== spot),
+                    on: { walk: ({ to }) => (to === spot ? undefined : to) }
+                }
+            ])
+        ) as Record<S, StateDef<S, Walk<S>>>;
+        this.machine = new StateMachine<S, Walk<S>>({ id: def.id, initial: def.start, states });
+    }
 
-	/** Where you stand (the start, while not exploring). */
-	get spot(): S {
-		return this.machine.running ? this.machine.state : this.def.start;
-	}
+    /** Where you stand (the start, while not exploring). */
+    get spot(): S {
+        return this.machine.running ? this.machine.state : this.def.start;
+    }
 
-	get done(): Visit<S> {
-		return this.visit;
-	}
+    get done(): Visit<S> {
+        return this.visit;
+    }
 
-	/** The place's own state now. */
-	get state(): R {
-		return this.own;
-	}
+    /** The place's own state now. */
+    get state(): R {
+        return this.own;
+    }
 
-	/** Change the place's state from outside it (a ticket given for a lesson, say). */
-	adjust = (change: (state: R) => R) => {
-		this.own = change(this.own);
-	};
+    /** Change the place's state from outside it (a ticket given for a lesson, say). */
+    adjust = (change: (state: R) => R) => {
+        this.own = change(this.own);
+    };
 
-	/** Stand at a spot without having walked there (the admin map). */
-	put = (spot: S) => void this.machine.send({ type: 'walk', to: spot });
+    /** Stand at a spot without having walked there (the admin map). */
+    put = (spot: S) => void this.machine.send({ type: 'walk', to: spot });
 
-	/**
-	 * The words the place answers to now: its own (`acts`, the way out) and the explorer's (`ls`,
-	 * `cd`, `cat`, `look`, `pwd`, `help`). What the terminal may offer while it is explored.
-	 */
-	words = (): string[] => [
-		...new Set([
-			...EXPLORER_WORDS,
-			...Object.keys(this.def.acts ?? {}),
-			...(this.def.quit?.words ?? [])
-		])
-	];
+    /**
+     * The words the place answers to now: its own (`acts`, the way out) and the explorer's (`ls`,
+     * `cd`, `cat`, `look`, `pwd`, `help`). What the terminal may offer while it is explored.
+     */
+    words = (): string[] => [...new Set([...EXPLORER_WORDS, ...Object.keys(this.def.acts ?? {}), ...(this.def.quit?.words ?? [])])];
 
-	/** A line worth trying next. */
-	suggest = () => this.def.suggest?.(this.visit, this.spot, this.own);
+    /** A line worth trying next. */
+    suggest = () => this.def.suggest?.(this.visit, this.spot, this.own);
 
-	/** What a half-typed line is about, for the head to turn to. */
-	facing = (line: string) => facing(this.def, line);
+    /** What a half-typed line is about, for the head to turn to. */
+    facing = (line: string) => facing(this.def, line);
 
-	start = () => {
-		this.visit = freshVisit();
-		this.own = this.def.initial as R;
-		this.machine.start();
-	};
+    start = () => {
+        this.visit = freshVisit();
+        this.own = this.def.initial as R;
+        this.machine.start();
+    };
 
-	stop = () => this.machine.stop();
+    stop = () => this.machine.stop();
 
-	path = () => this.machine.path();
+    path = () => this.machine.path();
 
-	/** A line offered by the beat: taken if it is a word of the place's. */
-	offer = (event: Typed | { type: string }): boolean => {
-		if (!this.machine.running || event.type !== 'input') return false;
-		const response = respond(this.def, this.spot, this.visit, (event as Typed).line, this.own);
-		if (!response) return false;
-		this.visit = response.visit;
-		this.own = response.state;
-		if (response.walk) this.machine.send({ type: 'walk', to: response.walk });
-		this.report(response);
-		return true;
-	};
+    /** A line offered by the beat: taken if it is a word of the place's. */
+    offer = (event: Typed | { type: string }): boolean => {
+        if (!this.machine.running || event.type !== 'input') return false;
+        const response = respond(this.def, this.spot, this.visit, (event as Typed).line, this.own);
+        if (!response) return false;
+        this.visit = response.visit;
+        this.own = response.state;
+        if (response.walk) this.machine.send({ type: 'walk', to: response.walk });
+        this.report(response);
+        return true;
+    };
 }

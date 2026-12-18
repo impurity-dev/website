@@ -86,12 +86,12 @@ Home for each: `engine/shared` for ease and seed (kit and visit may import it), 
 - Dead plan links: [watcher.md:4](watcher.md#L4), [sound-and-mood.md:77](sound-and-mood.md#L77),
   [city.md:3](city.md#L3) and [:104](city.md#L104), [machines/city.md:163](../machines/city.md#L163),
   [README.md:6](../README.md#L6).
-- Unused scripts: `scripts/audition-page.js`, `scripts/capture-wards.mjs`. Generated
+- Unused scripts (since deleted, 2026-12-18): `audition-page.js`, `capture-wards.mjs`. Generated
   `visit/city/metropolis/Structures.stories.svelte` is 544 KB. `vitest-browser-svelte` has no import found.
 
 ## Package consistency (plan 09, 2026-12-17)
 
-Checked by `architecture.test.ts` (`the shape of a unit`) and ESLint (`no-restricted-imports`).
+Checked by `scripts/dependency-cruiser.mjs` (layers, chapters, doors, no Babylon in a door) and ESLint (`no-restricted-imports`). The rest of the old `the shape of a unit` test (an `index.ts` per unit, `ui.ts` exactly when it has screens, groups one folder deep, role names) is by review now.
 
 | Finding before                                                                          | Now                                                                                                                                                                                                                                                                                      |
 | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -107,13 +107,12 @@ Kept on purpose: `holograms`, `traffic`, `layout`, `sounds`, `theme`, `signs` in
 (each is that unit's own on one shared engine idea, never imported across units); `waves.ts` (the
 table) beside `wave-spec.ts`; `serve*` and `build*` already matched their meaning.
 
-Left over: by a plain text search, 68 of 800 planted bugs in `scripts/mutations.mjs` no longer find their
-text or name a missing file (`app/screens/gpu.ts`, `visit/street/void.ts`); CI's run decides.
+The 800 hand-planted bugs (`scripts/mutations.mjs`) are gone: StrykerJS generates mutants instead.
 
 ## Constructor props (done 2026-12-17)
 
 Every class is built from nothing or one `<Class>Props`, held as `private readonly props`;
-`architecture.test.ts` (`constructors` block) fails any other constructor. Defaults come from
+ESLint fails a constructor of more than one parameter. Defaults come from
 `withDefaults(props, DEFAULTS)` (`core/props.ts`); `?` stays only where absent means something.
 
 - Environment comes in through a service passed in, never an imported reader: `Settings`
@@ -134,7 +133,7 @@ instead ([app.md](app.md#the-frame)). Revisit for hundreds of CPU-simulated agen
 
 ## Loose tables (plan 10)
 
-Counted by regex over non-test `src` (`architecture.test.ts`, `loose tables`): `Map<string` **87 → 2**
+Counted once by regex over non-test `src` (no longer guarded): `Map<string` **87 → 2**
 (the two inside `Registry` and `Tally`), `Record<string` **152 → 146**.
 
 | Was                                                                                                                              | Is                                                                  |

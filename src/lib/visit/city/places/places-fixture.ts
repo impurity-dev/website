@@ -7,9 +7,9 @@ import { foundryLayout } from './projects';
 import { helixLayout } from './skills';
 
 export const PLACES = {
-	about: aboutLayout(seededRandom(1)),
-	experience: archiveLayout(seededRandom(1)),
-	projects: foundryLayout(seededRandom(1)),
-	skills: helixLayout(seededRandom(1)),
-	contact: signalLayout(seededRandom(1))
+    about: aboutLayout(seededRandom(1)),
+    experience: archiveLayout(seededRandom(1)),
+    projects: foundryLayout(seededRandom(1)),
+    skills: helixLayout(seededRandom(1)),
+    contact: signalLayout(seededRandom(1))
 };

@@ -4,15 +4,4 @@ export { SimRunner } from './sim-runner';
 export { along, comet, curve, progress, stillShown, strokeWire, wireKey, wireSet } from './wires';
 export { LabSession } from './session';
 export type { Incident, Shown } from './session';
-export {
-	blastRadius,
-	describeMachine,
-	flowOf,
-	healthOf,
-	isMachine,
-	latestJourney,
-	OBJECTIVE,
-	runningOn,
-	slowestJourney,
-	stagesOf
-} from './facts';
+export { blastRadius, describeMachine, flowOf, healthOf, isMachine, latestJourney, OBJECTIVE, runningOn, slowestJourney, stagesOf } from './facts';

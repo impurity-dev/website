@@ -16,11 +16,14 @@ flowchart LR
   `this.own(new Beam(...))`; `listen` / `handle` do the same for a bus subscription; `dispose` is
   inherited, runs once, in the order registered (`HuntRig`, `PlaceRealm`, `Beam`: every class that holds parts). Standard decorators
   (`@owned`, `@onEvent`) were tried and dropped: Vite 8's transformer leaves them unread.
-- **No class or function makes its own `DisposableManager`** (`architecture.test.ts` fails on
+- **No class or function makes its own `DisposableManager`** (ESLint fails on
   `new DisposableManager(`; only `core/` does). A function that wires things up is a small class
   that extends `Lifecycle` (`PointerWatch`, `WristServer`), and `serve*` returns its `dispose`.
-- Services (story, watcher, …) are built once in `app/services.ts` and reach a class through
-  its props or a `Scope`; never `export const x = new X()` (`architecture.test.ts`).
+- Services (story, watcher, hub, shader library, …) are built in `app/services.ts` and reach a
+  class through its props; never `export const x = new X()`, and a class with a token is never
+  `new`-ed inside another class (ESLint `no-restricted-syntax`, `eslint.config.js`). What is shared, could be shared or needs
+  a mock in a test is injected; values and parts one set builds for itself stay in place.
+  Lifetimes, `override` and the roots are in `docs/features/app.md`.
 - Register each thing **where it is made**, on the next line: `add(part)` for what has a
   `dispose`, `addSubscriber(() => …)` for a listener, timer, subscription or scene addition,
   `addObserver(obs)` for an observer.
@@ -36,17 +39,17 @@ flowchart LR
 ```ts
 // yes
 class Beams extends Lifecycle {
-	private readonly beam: Beam;
-	constructor(props: BeamsProps) {
-		super();
-		this.beam = this.own(new Beam({ scene: props.scene }));
-	}
+    private readonly beam: Beam;
+    constructor(props: BeamsProps) {
+        super();
+        this.beam = this.own(new Beam({ scene: props.scene }));
+    }
 }
 
 // no
 dispose = () => {
-	this.beam.dispose();
-	this.skin.dispose();
+    this.beam.dispose();
+    this.skin.dispose();
 };
 ```
 
@@ -84,7 +87,7 @@ export class Synth extends Lifecycle {
 ## A constructor takes one `props` (owner, 2026-12-17)
 
 - A class is built from nothing, or from one `props: <Class>Props` (the type named for the class,
-  exported beside it). `architecture.test.ts` fails any other constructor.
+  exported beside it). ESLint fails a constructor with more than one parameter (the name `<Class>Props` is by review).
 - Everything the class reaches outside itself comes in through `props`: the browser's storage
   (`core/storage.ts` `KeyValueStore`), media queries (`Settings`), fonts, the audio context, a random
   source. Nothing inside a class reads `localStorage`, `document` or `window`; the root builds them
@@ -98,8 +101,13 @@ export class Synth extends Lifecycle {
 
 ## No lint disables (owner, 2026-12-17)
 
-- No `eslint-disable`, `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck`: fix what the rule found.
-  `architecture.test.ts` fails one in `src/`, and ESLint reports one that hides nothing.
+- **One ESLint configuration, the same everywhere** (owner, 2026-12-18): `eslint.config.js` holds a
+  set of rules for source (TypeScript and Svelte), one for tests and tooling, nothing per file. Fix
+  what a rule finds. A line or block that truly must break one says so where it is, naming the rule
+  and the reason: `// eslint-disable-next-line <rule> -- <why>` (or `/* eslint-disable <rule> -- <why> */`
+  at the head of a file that is wholly that case). ESLint fails a disable with no reason, one that
+  names no rule, and one that hides nothing. `@ts-ignore` and `@ts-nocheck` are banned;
+  `@ts-expect-error` needs its reason.
 - A link out of the site spreads `external(href)` (`kit/link`) on its `<a>`; one to the site's own
   routes uses `resolve()`.
 
@@ -109,7 +117,7 @@ export class Synth extends Lifecycle {
   in the order added; `add` refuses a duplicate, `get` throws on a miss, `find` may miss), `Tally`
   (a number per name, 0 until set: `add`, `ease`, `decay`), `CellGrid` / `CellGrid3` (cells by whole
   numbers, no string built), `Memo` (made once per key). All in `core/`.
-- No `Map<string, X>` outside them (`architecture.test.ts` counts; the bound only goes down). A table
+- No `Map<string, X>` outside them (by review; no count guards it now). A table
   that belongs to one concept with rules gets its own class, not a `Registry` a stranger edits.
 - Keys are a closed union where the set is closed and its source has the same type (`BeatId`);
   `Record<string, X>` stays where keys arrive as text (what is typed, content ids): see

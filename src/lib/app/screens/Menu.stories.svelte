@@ -1,18 +1,18 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/sveltekit';
-	import Menu from './Menu.svelte';
+    import { defineMeta } from '@storybook/sveltekit';
+    import Menu from './Menu.svelte';
 
-	const { Story } = defineMeta({
-		title: 'app/Menu',
-		component: Menu,
-		args: {
-			volume: 0.6,
-			muted: false,
-			onvolume: () => {},
-			onmap: undefined,
-			busy: false
-		}
-	});
+    const { Story } = defineMeta({
+        title: 'app/Menu',
+        component: Menu,
+        args: {
+            volume: 0.6,
+            muted: false,
+            onvolume: () => {},
+            onmap: undefined,
+            busy: false
+        }
+    });
 </script>
 
 <Story name="Default" />

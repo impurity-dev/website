@@ -31,7 +31,7 @@ The review found a short list of real breaks and a large pile of dead exports
   the 74; for the rest, un-export what only its own file or a test uses (a test imports the module,
   or the code is tested through its caller). Worst files first: `engine/scene/sdf.ts`,
   `visit/street/alive.ts`, `ways/train.ts`, `visit/city/metropolis/pods.ts`, `visit/street/fx/fall.ts`.
-- **Guard:** an `architecture.test.ts` check that a new export nothing imports fails (an
+- **Guard:** a lint (`knip` already fails an export nothing imports) that a new export nothing imports fails (an
   allow-list for `index.ts` doors).
 - Not built: nothing is deleted that a story or e2e spec uses; check `*.stories.svelte` and `e2e/`
   before removing.
@@ -43,7 +43,7 @@ The review found a short list of real breaks and a large pile of dead exports
 - [ ] Each flag judged and recorded; machines drawn for the ones that earn it.
 - [ ] Casts narrowed.
 - [ ] The 74 unused deleted; then dead exports file by file, `pnpm check` after each folder.
-- [ ] The architecture-test guard, and a planted bug for it in `scripts/mutations.mjs`.
+- [ ] The guard (`knip` config for the `index.ts` doors), and a test that fails without it.
 
 ## Verify
 

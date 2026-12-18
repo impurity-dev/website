@@ -10,27 +10,27 @@ import type { CardRegistry } from './registry';
  * the third is not built.
  */
 export type ChoiceProps = {
-	departure: Departure;
-	check: GpuCheck;
-	registry: CardRegistry;
-	/** What each card does once the sequence is over. */
-	goes: Record<Exclude<CardName, 'soon'>, () => void>;
+    departure: Departure;
+    check: GpuCheck;
+    registry: CardRegistry;
+    /** What each card does once the sequence is over. */
+    goes: Record<Exclude<CardName, 'soon'>, () => void>;
 };
 
 export class Choice {
-	constructor(private readonly props: ChoiceProps) {}
+    constructor(private readonly props: ChoiceProps) {}
 
-	choose = (card: CardName): Chosen => {
-		if (card === 'soon') return 'soon';
-		if (card === 'hack' && this.props.check.checking) return 'loading';
-		this.props.departure.begin(card, () => this.plan(card), this.props.goes[card]);
-		return 'going';
-	};
+    choose = (card: CardName): Chosen => {
+        if (card === 'soon') return 'soon';
+        if (card === 'hack' && this.props.check.checking) return 'loading';
+        this.props.departure.begin(card, () => this.plan(card), this.props.goes[card]);
+        return 'going';
+    };
 
-	/** Measure the page, and tell each card how it is to be wiped away. */
-	private plan(card: CardName) {
-		const plan = new DissolvePlan({ chosen: card, boxes: this.props.registry.boxes() });
-		this.props.registry.wipe(plan.wipes);
-		return plan;
-	}
+    /** Measure the page, and tell each card how it is to be wiped away. */
+    private plan(card: CardName) {
+        const plan = new DissolvePlan({ chosen: card, boxes: this.props.registry.boxes() });
+        this.props.registry.wipe(plan.wipes);
+        return plan;
+    }
 }

@@ -6,72 +6,72 @@ vi.mock('../logging');
 type TestCommands = { open: { id: string } };
 
 describe('CommandBus', () => {
-	it('gives a command to its handler', () => {
-		const bus = new CommandBus<TestCommands>();
-		const handler = vi.fn();
-		bus.handle('open', handler);
+    it('gives a command to its handler', () => {
+        const bus = new CommandBus<TestCommands>();
+        const handler = vi.fn();
+        bus.handle('open', handler);
 
-		expect(bus.dispatch('open', { id: 'a' })).toBe(true);
+        expect(bus.dispatch('open', { id: 'a' })).toBe(true);
 
-		expect(handler).toHaveBeenCalledWith({ id: 'a' });
-	});
+        expect(handler).toHaveBeenCalledWith({ id: 'a' });
+    });
 
-	it('allows only one handler per command', () => {
-		const bus = new CommandBus<TestCommands>();
-		bus.handle('open', vi.fn());
+    it('allows only one handler per command', () => {
+        const bus = new CommandBus<TestCommands>();
+        bus.handle('open', vi.fn());
 
-		expect(() => bus.handle('open', vi.fn())).toThrow('open already has a handler');
-	});
+        expect(() => bus.handle('open', vi.fn())).toThrow('open already has a handler');
+    });
 
-	it('says no when nobody handles it, or the handler refuses', () => {
-		const bus = new CommandBus<TestCommands>();
-		expect(bus.dispatch('open', { id: 'a' })).toBe(false);
+    it('says no when nobody handles it, or the handler refuses', () => {
+        const bus = new CommandBus<TestCommands>();
+        expect(bus.dispatch('open', { id: 'a' })).toBe(false);
 
-		bus.handle('open', () => false);
+        bus.handle('open', () => false);
 
-		expect(bus.dispatch('open', { id: 'a' })).toBe(false);
-	});
+        expect(bus.dispatch('open', { id: 'a' })).toBe(false);
+    });
 
-	it('frees the command when its handler lets go, and only for that handler', () => {
-		const bus = new CommandBus<TestCommands>();
-		const release = bus.handle('open', vi.fn());
-		release();
-		const second = vi.fn();
-		bus.handle('open', second);
+    it('frees the command when its handler lets go, and only for that handler', () => {
+        const bus = new CommandBus<TestCommands>();
+        const release = bus.handle('open', vi.fn());
+        release();
+        const second = vi.fn();
+        bus.handle('open', second);
 
-		release();
-		bus.dispatch('open', { id: 'b' });
+        release();
+        bus.dispatch('open', { id: 'b' });
 
-		expect(second).toHaveBeenCalled();
-	});
+        expect(second).toHaveBeenCalled();
+    });
 });
 
 describe('CommandBus answers', () => {
-	type Asks = { add: { a: number; b: number }; quiet: Record<string, never> };
-	type Answers = { add: number };
+    type Asks = { add: { a: number; b: number }; quiet: Record<string, never> };
+    type Answers = { add: number };
 
-	it('hands back what the handler answered', () => {
-		const bus = new CommandBus<Asks, Answers>();
-		bus.handle('add', ({ a, b }) => a + b);
+    it('hands back what the handler answered', () => {
+        const bus = new CommandBus<Asks, Answers>();
+        bus.handle('add', ({ a, b }) => a + b);
 
-		expect(bus.ask('add', { a: 2, b: 3 })).toBe(5);
-		expect(bus.dispatch('add', { a: 1, b: 1 })).toBe(true);
-	});
+        expect(bus.ask('add', { a: 2, b: 3 })).toBe(5);
+        expect(bus.dispatch('add', { a: 1, b: 1 })).toBe(true);
+    });
 
-	it('has no answer when nobody handles it or it is refused', () => {
-		const bus = new CommandBus<Asks, Answers>();
-		expect(bus.ask('add', { a: 1, b: 1 })).toBeUndefined();
+    it('has no answer when nobody handles it or it is refused', () => {
+        const bus = new CommandBus<Asks, Answers>();
+        expect(bus.ask('add', { a: 1, b: 1 })).toBeUndefined();
 
-		bus.handle('add', () => false);
+        bus.handle('add', () => false);
 
-		expect(bus.ask('add', { a: 1, b: 1 })).toBeUndefined();
-	});
+        expect(bus.ask('add', { a: 1, b: 1 })).toBeUndefined();
+    });
 
-	it('counts an answer of zero as an answer', () => {
-		const bus = new CommandBus<Asks, Answers>();
-		bus.handle('add', () => 0);
+    it('counts an answer of zero as an answer', () => {
+        const bus = new CommandBus<Asks, Answers>();
+        bus.handle('add', () => 0);
 
-		expect(bus.ask('add', { a: 0, b: 0 })).toBe(0);
-		expect(bus.dispatch('add', { a: 0, b: 0 })).toBe(true);
-	});
+        expect(bus.ask('add', { a: 0, b: 0 })).toBe(0);
+        expect(bus.dispatch('add', { a: 0, b: 0 })).toBe(true);
+    });
 });

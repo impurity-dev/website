@@ -25,7 +25,7 @@ is the root that owns the stage machines and the buses; `WorldHost` hosts the 3D
 `VoxelFactory`; `RainEmitter`, `SprayEmitter` (particles); `Portal`, `Inventory` (what the visitor
 holds), `AudioEngine` and `AudioDirector` (the adaptive mood); `CameraRig`, `NavMesh` and `NavAgent`, `HeadActor`, `ArmActor`, `LegActor`, `StateMachine`, `GameLoop`, `System`
 (an `SystemList` entry), `Lifecycle` and `Scope` (`core/`). Two classes never share a name, and no
-new class ends in `Manager`, `Helper`, `Util` or `Handler` (`architecture.test.ts`; `DisposableManager`
+new class ends in `Manager`, `Helper`, `Util` or `Handler` (ESLint `naming-convention`; `DisposableManager`
 stays, the owner's word for teardown). The classes of `sims/system` keep the names of the system
 they simulate (`Router`, `Cache`, `Gateway`, …).
 
