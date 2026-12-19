@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BUILD } from '#lib/engine/effects/build';
-import type { District } from './metropolis';
+import type { District } from './district';
 import { Construction } from './construction';
 
 const FOCUS: [number, number, number] = [0, 0, 0];

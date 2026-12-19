@@ -17,7 +17,7 @@ import { TOWNS, lanternsOf } from '#lib/visit/city/metropolis/wards/towns';
 import { SEARCHLIGHTS, searchlightsAt } from '#lib/visit/city/metropolis/weather/searchlights';
 import type { Construction } from './construction';
 import type { CityView } from './cityrig';
-import type { District } from './metropolis';
+import type { District } from './district';
 
 /** Where the air is judged when no district says: the harbour. */
 export const HARBOUR_AIR: Vec3Tuple = [-624, 0, -8];

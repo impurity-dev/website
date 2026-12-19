@@ -20,11 +20,10 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 <!-- prettier-ignore-start -->
 <!-- board:start -->
 
-### Queue: what is next (1)
+### Queue: what is next (0)
 
 | # | Plan | State | Blocked by |
 | - | ---- | ----- | ---------- |
-| 13 | [Missing tests](plan/13-missing-tests.md) | Reviewing | - |
 
 ### To do (0)
 
@@ -34,11 +33,9 @@ Nothing.
 
 Nothing.
 
-### Reviewing (1)
+### Reviewing (0)
 
-| # | Plan | Tasks | Blocked by | Summary |
-| - | ---- | ----- | ---------- | ------- |
-| 13 | [Missing tests](plan/13-missing-tests.md) | 7/7 | - | Give the rule files that have no sibling test a short test each, biggest first, folder by folder, and raise the coverage floors as it lands. |
+Nothing.
 
 ### Done (0)
 

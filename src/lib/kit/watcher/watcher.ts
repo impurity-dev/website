@@ -1,6 +1,7 @@
 import { State, StateMachine, type Handlers, type Part } from '#lib/core/state-machine';
 import { CHALLENGES, normalise, RULES, shouldIntercept, timeLimit } from './rules';
 import { Settings } from '#lib/core/settings';
+import { PresenceMachine, TrialMachine } from './trial';
 import { WatcherRepository } from './watcher-repository';
 import { withDefaults, type Resolved } from '#lib/core/props';
 
@@ -74,8 +75,8 @@ export type WatchInput =
     | { type: 'restore' };
 
 /** Whether it can see you. */
-type Presence = 'visible' | 'ghost';
-type GhostInput = { type: 'ghost'; on: boolean };
+export type Presence = 'visible' | 'ghost';
+export type GhostInput = { type: 'ghost'; on: boolean };
 
 /** A challenge, once it has locked on: nothing to type, the eye opening, the clock, or traced. */
 export type Trial = 'free' | 'lead' | 'timed' | 'traced';
@@ -448,7 +449,7 @@ export class Watcher {
     };
 }
 
-type WatcherStateProps = { watcher: Watcher };
+export type WatcherStateProps = { watcher: Watcher };
 
 const common = (watcher: Watcher): Handlers<WatcherPhase, WatchInput> => ({
     script: ({ phase }) => watcher.scripted(phase),
@@ -605,95 +606,5 @@ export class WatcherMachine extends StateMachine<WatcherPhase, WatchInput> {
                 withdrawing: new WatcherWithdrawingState({ watcher })
             }
         });
-    }
-}
-
-/** No challenge: it may set one. */
-class TrialFreeState extends State<Trial, WatchInput> {
-    readonly to = ['lead', 'timed'] as const;
-    override on: Handlers<Trial, WatchInput>;
-
-    constructor(private readonly props: WatcherStateProps) {
-        super();
-        this.on = { challenge: () => props.watcher.challenged() };
-    }
-
-    override enter() {
-        this.props.watcher.flush();
-    }
-}
-
-/** The eye opening (`lead`) or the clock running (`timed`). */
-class TrialRunningState extends State<Trial, WatchInput> {
-    readonly to = ['free', 'lead', 'timed', 'traced'] as const;
-    override on: Handlers<Trial, WatchInput>;
-
-    constructor(private readonly props: WatcherStateProps) {
-        super();
-        const { watcher } = props;
-        this.on = {
-            tick: watcher.clock,
-            challenge: () => watcher.challenged(),
-            answer: ({ text }) => watcher.answering(text),
-            escape: () => {
-                watcher.phases.send({ type: 'withdraw' });
-            },
-            // it will not be sent away while it is looking at you
-            dismiss: () => {}
-        };
-    }
-
-    // the clock stopping, or the encounter being given up, leaves nothing to type
-    override exit(to: Trial | undefined) {
-        if (to === 'free' || to === 'traced' || to === undefined) this.props.watcher.set({ encounter: undefined });
-    }
-}
-
-/** Traced: nothing moves, and nothing can be said, until the alias is replaced. */
-class TrialTracedState extends State<Trial, WatchInput> {
-    readonly to = ['free'] as const;
-    override on: Handlers<Trial, WatchInput> = {
-        tick: () => {},
-        dismiss: () => {},
-        script: () => {},
-        answer: () => {},
-        escape: () => {},
-        restore: () => 'free'
-    };
-
-    constructor(private readonly props: WatcherStateProps) {
-        super();
-    }
-
-    override enter() {
-        this.props.watcher.flush();
-    }
-}
-
-/** The challenge: a child of `locked`. */
-export class TrialMachine extends StateMachine<Trial, WatchInput> {
-    constructor(props: WatcherStateProps) {
-        super({
-            id: 'trial',
-            initial: 'free',
-            states: { free: new TrialFreeState(props), lead: new TrialRunningState(props), timed: new TrialRunningState(props), traced: new TrialTracedState(props) }
-        });
-    }
-}
-
-class PresenceVisibleState extends State<Presence, GhostInput> {
-    readonly to = ['ghost'] as const;
-    override on = { ghost: ({ on }: GhostInput) => (on ? ('ghost' as const) : undefined) };
-}
-
-class PresenceGhostState extends State<Presence, GhostInput> {
-    readonly to = ['visible'] as const;
-    override on = { ghost: ({ on }: GhostInput) => (on ? undefined : ('visible' as const)) };
-}
-
-/** Whether it can see you at all: challenges and damage are off in `ghost`. */
-export class PresenceMachine extends StateMachine<Presence, GhostInput> {
-    constructor(props: { ghost: boolean }) {
-        super({ id: 'presence', initial: props.ghost ? 'ghost' : 'visible', states: { visible: new PresenceVisibleState(), ghost: new PresenceGhostState() } });
     }
 }

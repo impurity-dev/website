@@ -1,152 +1,24 @@
-import type { AttackId } from '#lib/content/attacks';
 import { construct, type Make } from '#lib/core/make';
-import { State, StateMachine, type Handlers, type Part } from '#lib/core/state-machine';
-import { MAX_STEP } from '#lib/core/time';
 import { homePath, inOwnerHome, OWNER_HOME, resolvePath } from '#lib/content/fs';
 import { designOf } from '#lib/kit/face';
 import { denied, elevate, LEARNED, type Learnable } from '#lib/kit/shell';
-import type { Sight } from '#lib/kit/stealth';
-import { createExplorer, Explorer, type ExplorerFactory, type PlaceDef, type Deed, type Gesture, type Response } from '#lib/kit/explore';
-import { ArcadeFloor, ticketLine, type LessonId, type Taught, type Tell, type Vote } from '#lib/visit/arcade';
-import { isChaseWay, LEGS, HUSKS, Processes, type ChaseWay, type Husk, legOf, STREET, TEACHES, type Prize, waysOf } from '#lib/visit/street';
-import { BEATS, HURRIED, TUTORIAL } from './script';
+import { createExplorer, Explorer, type ExplorerFactory, type PlaceDef, type Response } from '#lib/kit/explore';
+import { ArcadeFloor, ticketLine, type LessonId, type Taught } from '#lib/visit/arcade';
+import { isChaseWay, LEGS, HUSKS, Processes, type ChaseWay, legOf, STREET, TEACHES, type Prize, waysOf } from '#lib/visit/street';
+import { BEATS, TUTORIAL } from './script';
 import { Chase } from './chase';
 import { Tips } from './tips';
 import { BARE_KILL, BLOCKED, HARMLESS, HUSKED } from './lines';
-import type { Beat, BeatId, Counter, Place, Speaker, TipId } from './script';
+import type { Beat, Counter, Place, Speaker, TipId } from './script';
 import { token } from '#lib/core/scope';
 
 /** The least time between the Watcher's jeers. */
 const JEER_GAP = 3;
 
-type Message = { who: Speaker; text: string };
-
-/** Who points you down each way of the chase, by its word. */
-export type Advice = Readonly<Partial<Record<ChaseWay, readonly Speaker[]>>>;
-
-export type StorySnapshot = {
-    /** The opening is playing; `undefined` beat means it has not begun or is over. */
-    beat: BeatId | undefined;
-    finished: boolean;
-    place: Place;
-    /** While exploring a place, where the prompt says you are: what `pwd` says there. */
-    cwd: string | undefined;
-    /** A line worth trying, where no one word goes on. */
-    suggest: string | undefined;
-    /** While exploring a place: every word it answers to (the terminal offers no others). */
-    words: readonly string[] | undefined;
-    /** What is being said, if anything. */
-    message: Message | undefined;
-    /** Changes with every new thing said. */
-    serial: number;
-    /** What to type to go on. */
-    command: string | undefined;
-    /** In the chase: the ways you may run (`cd <way>`), each a button on touch. */
-    choices: readonly string[] | undefined;
-    /** In the chase: who points down each way, first the one it is to be followed with. */
-    advice: Advice;
-    /** In the fall: the word to type before what is coming lands, and how long is left of how long. */
-    quick: { word: string; left: number; seconds: number } | undefined;
-    sight: Sight | undefined;
-    /** In the arcade: tickets, lessons done of how many, and what you carry (for the visor). */
-    arcade:
-        | {
-              tickets: number;
-              learned: number;
-              of: number;
-              carried: readonly string[];
-              /** QUORUM waiting for a vote. */
-              vote?: Vote;
-          }
-        | undefined;
-};
-
-/** What a line typed during the opening did: dealt with, or left to the shell. */
-export type Reply = { handled: boolean };
-
-/** `struck`: the city caught you dawdling in the chase (signal lost, never below a floor). */
-export type StoryEvent = 'caught' | 'moved' | 'struck' | 'finished';
-
-/** Where you stand: a spot of a place you explore, a stand of the street, a station of the causeway. */
-export type Station = string | number;
-
-/**
- * What the opening tells the world, as it happens (`app/publish.ts` puts each on the bus).
- * It never says where things are by being read: everything that changes is told.
- */
-export type StoryFact =
-    /** Something to show in the log (`show`: open the log for it). */
-    | { type: 'said'; lines: string[]; error?: string; show: boolean }
-    /** Where you stand now (none: the place's own view). */
-    | { type: 'stood'; place: Place; station: Station | undefined }
-    /** What your head rests on now (none: what the stand is for). */
-    | { type: 'regarded'; place: Place; thing: string | undefined }
-    /** Something done: seen done by the head, and followed by whoever wants (`deed`). */
-    | { type: 'acted'; gesture?: Gesture | 'jolt' | 'dodge'; deed?: Deed }
-    /** On to another place. */
-    | { type: 'travelled'; from: Place; to: Place }
-    /** A line the opening leaves to the shell. */
-    | { type: 'passed' }
-    /** In the arcade: something too knowing seen, something hidden noticed. */
-    | { type: 'glimpsed'; tell: Tell }
-    | { type: 'noticed'; hidden: string }
-    | { type: 'advanced'; what: StoryEvent }
-    /** In the chase: the ways you may run now, to be aimed at (none: none now). */
-    | {
-          type: 'offered';
-          ways: readonly ChaseWay[] | undefined;
-          /** The colours of those pointing down each way (the first's is its own). */
-          tones: Readonly<Partial<Record<ChaseWay, readonly string[]>>>;
-      }
-    /** How fast the world runs against the clock on the wall (1: as it does). */
-    | { type: 'paced'; rate: number }
-    /** A quick-time event opens: what is coming (`wave`, `drones`, `beam`: drawn by the world), and for how long. */
-    | { type: 'threatened'; attack: AttackId; seconds: number }
-    /** The turned, as processes: those there are now (none: there are none). */
-    | { type: 'husks'; list: readonly Husk[] };
-
-/** Where the opening has you, for whoever comes in late (the world, built after it began). */
-export type Where = {
-    place: Place;
-    station: Station | undefined;
-    regard: string | undefined;
-    /** The beat being played (none: not running, or over). */
-    beat: BeatId | undefined;
-    /** The turned, as processes, if there are any now. */
-    husks: readonly Husk[];
-};
-
-/** Where the opening has got to: at one of its beats, or over. */
-export type Step = BeatId | 'over';
-
-/** What the opening understands. `tick` is the eye's too, passed on to its round. */
-type StoryInput =
-    | { type: 'tick'; dt: number }
-    /** A line typed at the shell. `unseen`: the visitor is in ghost mode. */
-    | { type: 'input'; line: string; unseen: boolean; via?: 'tab' | 'history' }
-    /** Straight to the hub. */
-    | { type: 'skip' }
-    /** On to the next beat. */
-    | { type: 'next' };
-
 export { BARE_KILL, BLOCK_PACE } from './lines';
-
-const IDLE: StorySnapshot = {
-    beat: undefined,
-    finished: false,
-    place: 'hub',
-    cwd: undefined,
-    suggest: undefined,
-    words: undefined,
-    message: undefined,
-    serial: 0,
-    command: undefined,
-    choices: undefined,
-    advice: {},
-    quick: undefined,
-    sight: undefined,
-    arcade: undefined
-};
+export type { Advice, Reply, Station, StoryEvent, StoryFact, StorySnapshot, Step, Where } from './story-types';
+import { IDLE, type Advice, type Reply, type Station, type Step, type StoryEvent, type StoryFact, type StorySnapshot, type Where } from './story-types';
+import { StoryMachine } from './story-machine';
 
 /**
  * The opening: seen, saved, briefed in the safehouse, then led cover to cover to the hub;
@@ -158,79 +30,6 @@ const IDLE: StorySnapshot = {
  * It never locks anything: `skip` ends it from anywhere, beats that wait can run out, and
  * nothing here can trace the visitor.
  */
-type StoryBody = { story: Story };
-
-/** The end: the opening is over. */
-class StoryOverState extends State<Step, StoryInput> {
-    readonly to = [] as const;
-
-    constructor(private readonly props: StoryBody) {
-        super();
-    }
-
-    override enter(from: Step | undefined) {
-        this.props.story.finished(from);
-    }
-}
-
-/** One beat of the opening: it runs its time, and goes on (or is skipped past). */
-class StoryBeatState extends State<Step, StoryInput> {
-    readonly to: readonly Step[];
-    override readonly child: Part | undefined;
-    override on: Handlers<Step, StoryInput>;
-
-    constructor(private readonly props: StoryBody & { beat: Beat; index: number; inside: Partial<Record<BeatId, Part>> }) {
-        super();
-        const { story, beat, index, inside } = props;
-        const next = (BEATS[index + 1]?.id ?? 'over') as Step;
-        // skipping the tutorial runs the turn quickly; skipping the turn goes to the rescue
-        const ahead: Step[] = [
-            next,
-            ...(TUTORIAL.includes(beat.id) ? (['stir'] as const) : []),
-            ...(beat.skips ? [beat.skips] : []),
-            ...(beat.turn ? (['through'] as const) : []),
-            'over'
-        ];
-        this.to = [...new Set(ahead)];
-        // what each beat holds inside it: a place to explore
-        this.child = inside[beat.id];
-        this.on = {
-            tick: ({ dt }) => {
-                story.elapsed += Math.min(MAX_STEP, dt);
-                // on the world's clock, which may be slowed
-                const step = Math.min(MAX_STEP, dt);
-                if (story.husks.step(step * story.rate, step)) story.tell();
-                if (beat.announces) story.announce(beat);
-                const due = beat.counter?.[story.countered];
-                if (due && story.elapsed >= due.at) story.counter(due);
-                if (beat.ways) return story.chase.tick(beat, next, Math.min(MAX_STEP, dt));
-                if (beat.quick?.length) story.chase.quickTick();
-                const after = beat.after && beat.after * (story.hurried && beat.turn ? HURRIED : 1);
-                // skipped out of the tutorial: the turn, quickly, then off the edge
-                if (after && story.elapsed >= after) return story.hurried && beat.id === 'seen' ? 'through' : next;
-            },
-            next: () => next,
-            skip: () => story.skipping(),
-            input: ({ line }) => story.hear(beat, next, line)
-        };
-    }
-
-    override enter() {
-        this.props.story.arrive(this.props.beat);
-    }
-}
-
-/** The opening: a state per beat, then `over`. */
-class StoryMachine extends StateMachine<Step, StoryInput> {
-    constructor(props: StoryBody & { inside: Partial<Record<BeatId, Part>> }) {
-        const states = { over: new StoryOverState(props) } as unknown as Record<Step, State<Step, StoryInput>>;
-        BEATS.forEach((beat, index) => {
-            states[beat.id] = new StoryBeatState({ ...props, beat, index });
-        });
-        super({ id: 'story', initial: BEATS[0].id, states });
-    }
-}
-
 /** The explorer a place definition is walked with. */
 type Placed<D> = D extends PlaceDef<infer S extends string, infer R> ? Explorer<S, R> : never;
 

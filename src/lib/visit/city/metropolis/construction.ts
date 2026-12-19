@@ -5,7 +5,7 @@
  */
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { BUILD, builtAt, type BuildShape } from '#lib/engine/effects/build';
-import type { District, Staging } from './metropolis';
+import type { District, Staging } from './district';
 
 export type Building = { elapsed: number; focus: Vec3Tuple };
 

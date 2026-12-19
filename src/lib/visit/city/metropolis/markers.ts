@@ -13,7 +13,7 @@ import { EYE_HEIGHT, findLandmark, LANDMARKS, onFoot } from './nav';
 import { wardsNear } from './near';
 import { BUILDINGS, neighbours } from './plan';
 import { DOORS, doorMouth } from './portals';
-import type { District } from './metropolis';
+import type { District } from './district';
 
 /** How near on screen a click must be to a bay (as a share of the screen's height). */
 const PICK_RADIUS = 0.2;

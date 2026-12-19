@@ -6,7 +6,7 @@ import { CityView } from './cityrig';
 import { CityMarkers } from './markers';
 import { BUILDINGS } from './plan';
 import { doorMouth, DOORS } from './portals';
-import type { District } from './metropolis';
+import type { District } from './district';
 
 const make = (districts: Partial<District>[] = []) => {
     const body = createAvatar();

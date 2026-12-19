@@ -107,6 +107,8 @@ export default defineConfig(
         ignores: TOOLING,
         rules: {
             'no-restricted-syntax': ['error', ...WRITTEN],
+            // a file that grows past this is two files (owner, 2026-12-19)
+            'max-lines': ['error', { max: 500, skipBlankLines: true, skipComments: true }],
             'no-restricted-imports': ['error', { patterns: [{ group: ['../*'], message: 'Import from #lib/... (relative only as ./x).' }] }],
             '@typescript-eslint/naming-convention': [
                 'error',

@@ -108,6 +108,11 @@ export class Synth extends Lifecycle {
   at the head of a file that is wholly that case). ESLint fails a disable with no reason, one that
   names no rule, and one that hides nothing. `@ts-ignore` and `@ts-nocheck` are banned;
   `@ts-expect-error` needs its reason.
+- **A source file is at most 500 lines** (owner, 2026-12-19; `max-lines`, blank lines and comments not
+  counted; tests, stories and exhibits are not held to it). A file past it is two: a class that grew
+  hands a part of its work to a class beside it, which takes the first as `host` (`app/world/frame-systems.ts`,
+  `visit/city/metropolis/city-systems.ts`, `visit/street/street-people.ts`), or its parts are built by a
+  function (`street-parts.ts`, `city-parts.ts`, `world-build.ts`). Never lift the limit for a file.
 - A link out of the site spreads `external(href)` (`kit/link`) on its `<a>`; one to the site's own
   routes uses `resolve()`.
 
