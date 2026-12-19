@@ -15,8 +15,7 @@
     import { MAP_VIEW } from '#lib/sims/topology';
     import Terminal from '#lib/app/Terminal.svelte';
     import { Meter } from '#lib/visit/city/ambush/ui';
-    import { AVATAR, landmark, scenery } from '#lib/visit/city/metropolis';
-    import { streetCubes } from '#lib/visit/street';
+    import { AVATAR, landmark } from '#lib/visit/city/metropolis';
     import { Comms } from '#lib/visit/story/ui';
     import { Pocket, Vote } from '#lib/visit/arcade/ui';
     import { STORY } from '#lib/visit/story';
@@ -41,6 +40,9 @@
     import type { Destination } from '#lib/app/admin/destinations';
     import type { Mount } from '#lib/app/admin/graph';
     import { tick } from 'svelte';
+    import type { WorldAssets } from '#lib/app/world/host';
+    /** The longest the chooser waits for its needs before showing anyway. */
+    const CHOOSER_PATIENCE_MS = 600;
     const appName = 'kernel://nexus/tk v9.77.105';
     const { game, scope } = visitOf(getWindow(), getSettings());
     setScope(scope);
@@ -55,12 +57,19 @@
     const watcher = scope.get(WATCHER);
     const wrist = scope.get(WRIST);
     const blackout = scope.get(BLACKOUT);
+    /** What the loading states handed on: the GPU's answer for the chooser, the world's code and assets for the scan. */
+    const gpu = game.gpu;
+    const worldLoads = game.assets;
     const { messages } = game;
     const { events, commands } = messages;
     const openResume = () => goto(resolve('/resume'));
 
-    /** False until the visitor picks the terminal version on this load. */
-    const inside = $derived($game.app !== 'chooser');
+    /** The chooser's loading state is over (the page font is in, or patience is out): its parts come on. */
+    const chooserReady = $derived($game.app !== 'loading');
+    /** False until the visitor picks the terminal version on this load (the chooser shows while it loads). */
+    const inside = $derived($game.app !== 'chooser' && $game.app !== 'loading');
+    /** The break-in's screen: through the wait for the world's loads and the scan. */
+    const breaching = $derived($game.app === 'boot' || $game.app === 'loadingScan' || $game.app === 'scan');
     const inWorld = $derived($game.app === 'world');
     /** What is on screen is the stage's to say. */
     const spec = $derived($game.stage ? STAGES[$game.stage] : undefined);
@@ -69,6 +78,15 @@
     // each on its own, so an effect reading one is not run again by the rest of the snapshot
     const app = $derived($game.app);
     const visit = $derived($game.visit);
+
+    // loading starts once the page is in a browser (a render on the server fetches nothing), and
+    // the chooser shows its skeleton for a moment at most while its needs come in
+    $effect(() => game.load());
+    $effect(() => {
+        if (app !== 'loading') return;
+        const timer = setTimeout(game.patience, CHOOSER_PATIENCE_MS);
+        return () => clearTimeout(timer);
+    });
 
     // a test build hands the game to the browser tests; stripped from every other build
     $effect(() => {
@@ -100,9 +118,6 @@
     const hackIn = () => {
         // this click is what lets the browser play sound; it starts on the break-in's groove
         audio.start();
-        // the heaviest of the city, and the street's cubes, start building at once, off the page
-        void scenery();
-        void streetCubes();
         game.choose();
     };
 
@@ -195,13 +210,13 @@
 
     let mounted = $state(false);
     let Viewport = $state.raw<typeof import('#lib/app/world/Viewport.svelte').default | null>(null);
+    let assets = $state.raw<WorldAssets | undefined>();
+    // what the loading state handed on: the 3D code, and what the street and the city are made from
     $effect(() => {
-        // the 3D code is only fetched once someone has asked for it
-        if (!inside) return;
-        (async () => {
-            const mod = await import('#lib/app/world/Viewport.svelte');
-            Viewport = mod.default;
-        })();
+        const loaded = $worldLoads;
+        if (!loaded?.code || !loaded.cubes || !loaded.scenery || !loaded.stone) return;
+        Viewport = loaded.code.default;
+        assets = { cubes: loaded.cubes, scenery: loaded.scenery, stone: loaded.stone };
     });
     // and the world is only built once the break-in is over: building it is heavy, and the
     // break-in is typed into; the identity scan only plays, and covers it
@@ -213,14 +228,14 @@
         return () => off.forEach((release) => release());
     });
     $effect(() => {
-        if (Viewport && (captured || $game.app === 'world')) mounted = true;
+        if (Viewport && assets && (captured || $game.app === 'world')) mounted = true;
     });
 </script>
 
 <svelte:head><title>{RESUME.profile.name} · {RESUME.profile.headline}</title></svelte:head>
 
 {#if !inside}
-    <Chooser settings={game.settings} profile={RESUME.profile} onhack={hackIn} />
+    <Chooser settings={game.settings} profile={RESUME.profile} onhack={hackIn} gpu={$gpu} ready={chooserReady} />
 {:else if mounted}
     <!-- the world loads behind the boot and the identity scan, ready for the arrival -->
     <Interactive terminalHidden={arriving}>
@@ -239,6 +254,7 @@
                     deckPower = power;
                 }}
                 {visit}
+                assets={assets!}
             />
             {#if spec}
                 {#if spec.watched}
@@ -294,14 +310,14 @@
             {/if}
         {/snippet}
     </Interactive>
-{:else if $game.app === 'scan' || $game.app === 'boot'}
+{:else if breaching}
     <div class="h-screen bg-black"></div>
 {:else}
     <div>loading...</div>
 {/if}
 
 <!-- one boot screen, over whatever is loading beneath it (mounting it twice would restart it) -->
-{#if $game.app === 'boot' || $game.app === 'scan'}
+{#if breaching}
     {#key visit}
         <div class="boot-cover">
             <Breach
@@ -341,7 +357,7 @@
 {/if}
 
 <!-- the volume and the way out to the plain version, from anywhere in this one -->
-{#if $game.app === 'boot' || (inWorld && !arriving) || (ADMIN && inside)}
+{#if $game.app === 'boot' || $game.app === 'loadingScan' || (inWorld && !arriving) || (ADMIN && inside)}
     <Menu volume={$soundSettings.volume} muted={$soundSettings.muted} busy={spec?.crowded || !!$watcher.encounter} onmap={ADMIN ? openAdmin : undefined} onvolume={setVolume} />
 {/if}
 {#if mapping && admin}

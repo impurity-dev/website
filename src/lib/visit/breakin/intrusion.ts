@@ -10,7 +10,7 @@
  * never holds anyone up: each stage offers the line that goes on, a wrong one says why, and
  * `skip` goes straight to the end. Pure: lines in, lines out.
  */
-import { StateMachine, type StateDef } from '#lib/core/state-machine';
+import { State, StateMachine, statesOf, type Handlers } from '#lib/core/state-machine';
 import { BUTLER } from '#lib/kit/butler';
 
 /** `butler`: WINSLOW speaking (his icon beside it on the screen). */
@@ -174,19 +174,69 @@ export type IntrusionProps = {
     at?: Stage;
 };
 
+type IntrusionBody = { intrusion: Intrusion };
+
+/** The last stage: the biometric scan, nothing more to type. */
+class IntrusionBiometricState extends State<Stage, Input> {
+    readonly to = [] as const;
+}
+
+/** A stage of the break-in: each line typed is taken by its step, or answered kindly. */
+class IntrusionStageState extends State<Stage, Input> {
+    readonly to: readonly Stage[];
+    override on: Handlers<Stage, Input>;
+
+    constructor(private readonly props: IntrusionBody & { stage: Stage }) {
+        super();
+        const { intrusion, stage } = props;
+        const next = after(stage);
+        this.to = [next, 'biometric'];
+        this.on = {
+            boot: () => (stage === 'cold' ? next : undefined),
+            skip: () => {
+                intrusion.print(say('warn', 'skipping ahead. a biometric hash is still required.'));
+                return 'biometric';
+            },
+            line: ({ line }) => {
+                if (stage === 'cold') return;
+                const [name] = line.split(/\s+/);
+                if (name === 'hint') return void intrusion.print(info(`try: ${BRIEFS[stage as keyof typeof BRIEFS].offer}`));
+                const result = BRIEFS[stage as keyof typeof BRIEFS].take(line, intrusion.seen);
+                if (result) {
+                    intrusion.print(result.out);
+                    return result.on ? next : undefined;
+                }
+                if (ANYWHERE[name]) return void intrusion.print(ANYWHERE[name]);
+                intrusion.print(say('bad', `${name}: not here. (hint, help, or skip)`));
+            }
+        };
+    }
+
+    override exit(to: Stage | undefined) {
+        if (to && to !== 'biometric') this.props.intrusion.print(BRIEFS[to as keyof typeof BRIEFS]?.brief ?? []);
+    }
+}
+
+/** A stage per thing to type. */
+class IntrusionMachine extends StateMachine<Stage, Input> {
+    constructor(props: IntrusionBody) {
+        super({
+            id: 'intrusion',
+            initial: 'cold',
+            states: statesOf(STEPS, (stage) => (stage === 'biometric' ? new IntrusionBiometricState() : new IntrusionStageState({ ...props, stage })))
+        });
+    }
+}
+
 /** The break-in, a stage per thing to type: what is printed, and what is offered next. */
 export class Intrusion {
-    readonly machine: StateMachine<Stage, Input>;
+    readonly machine: IntrusionMachine;
     private printed: Line[] = [];
-    private readonly seen = new Set<string>();
+    readonly seen = new Set<string>();
 
     constructor(props: IntrusionProps = {}) {
         const { at = 'cold' } = props;
-        this.machine = new StateMachine<Stage, Input>({
-            id: 'intrusion',
-            initial: 'cold',
-            states: this.states()
-        });
+        this.machine = new IntrusionMachine({ intrusion: this });
         this.machine.startAt(at);
         this.print(BRIEFS[at as keyof typeof BRIEFS]?.brief ?? []);
     }
@@ -224,42 +274,5 @@ export class Intrusion {
         machine.send({ type: 'line', line });
     };
 
-    private print = (lines: readonly Line[]) => (this.printed = [...this.printed, ...lines]);
-
-    /** A state per stage: each line typed is taken by the stage's step, or answered kindly. */
-    private states = () =>
-        Object.fromEntries(
-            STEPS.map((stage): [Stage, StateDef<Stage, Input>] => {
-                if (stage === 'biometric') return [stage, { to: [] }];
-                const next = after(stage);
-                return [
-                    stage,
-                    {
-                        to: [next, 'biometric'],
-                        exit: (to) => {
-                            if (to && to !== 'biometric') this.print(BRIEFS[to as keyof typeof BRIEFS]?.brief ?? []);
-                        },
-                        on: {
-                            boot: () => (stage === 'cold' ? next : undefined),
-                            skip: () => {
-                                this.print(say('warn', 'skipping ahead. a biometric hash is still required.'));
-                                return 'biometric';
-                            },
-                            line: ({ line }) => {
-                                if (stage === 'cold') return;
-                                const [name] = line.split(/\s+/);
-                                if (name === 'hint') return void this.print(info(`try: ${BRIEFS[stage as keyof typeof BRIEFS].offer}`));
-                                const result = BRIEFS[stage as keyof typeof BRIEFS].take(line, this.seen);
-                                if (result) {
-                                    this.print(result.out);
-                                    return result.on ? next : undefined;
-                                }
-                                if (ANYWHERE[name]) return void this.print(ANYWHERE[name]);
-                                this.print(say('bad', `${name}: not here. (hint, help, or skip)`));
-                            }
-                        }
-                    }
-                ];
-            })
-        ) as Record<Stage, StateDef<Stage, Input>>;
+    print = (lines: readonly Line[]) => (this.printed = [...this.printed, ...lines]);
 }

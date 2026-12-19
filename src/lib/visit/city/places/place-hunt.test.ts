@@ -1,7 +1,7 @@
-import { fakeVoxels } from '#lib/test/voxels';
+import { fakeVoxels } from '#lib/_test/voxels';
 import { describe, expect, it, vi } from 'vitest';
-import { createFakeScene } from '#lib/test/lite-mock';
-import { seededRandom } from '#lib/test/random';
+import { createFakeScene } from '#lib/_test/lite-mock';
+import { seededRandom } from '#lib/_test/random';
 import { ShaderLibrary } from '#lib/engine/shaders/library';
 import { createExperienceRealm } from './archive';
 import { createAboutRealm } from './about';
@@ -12,7 +12,7 @@ import { PlaceFight, FIGHT, PlaceHunt, HUNT, MOVES } from './place-hunt';
 import { finaleOf, type PlaceFightResult } from './place-realm';
 import { archiveLayout } from './archive';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
 describe('the Watcher hunting in a place', () => {
     it('starts quiet, senses what is listed, and hunts what is read', () => {

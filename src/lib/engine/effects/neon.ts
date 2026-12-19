@@ -5,6 +5,7 @@
  */
 import { Registry } from '#lib/core/registry';
 import { Lifecycle } from '#lib/core/lifecycle';
+import { LoadableMachine } from '#lib/core/loadable';
 import {
     addToScene,
     createBox,
@@ -128,12 +129,31 @@ export type NeonSignsProps = {
     loadFace?: (font: { family: string; url: string }) => Promise<void>;
 };
 
+type SignFont = { family: string; url: string };
+
 /** Fetch the face and add it to the page's fonts. */
-const loadInPage = async ({ family, url }: { family: string; url: string }) => {
+const addToPage = async ({ family, url }: SignFont) => {
     if (typeof document === 'undefined') return;
     const face = new FontFace(family, `url(${url})`, { weight: '700' });
     document.fonts.add(await face.load());
 };
+
+/** The face the street's and the arcade's signs are lettered in. */
+export const SIGN_FONT: SignFont = { family: 'Noto Sans JP Signs', url: '/fonts/noto-sans-jp-subset.woff2' };
+
+const FACES = new Map<string, LoadableMachine<void>>();
+
+/** A face as a `LoadableMachine`, once per family: a loading state warms it, the signs await it. */
+export const signFace = (font: SignFont): LoadableMachine<void> => {
+    let face = FACES.get(font.family);
+    if (!face) {
+        face = new LoadableMachine({ id: `face-${font.family.toLowerCase().replaceAll(' ', '-')}`, run: () => addToPage(font) });
+        FACES.set(font.family, face);
+    }
+    return face;
+};
+
+const loadInPage = (font: SignFont) => signFace(font).load();
 
 export class NeonSigns extends Lifecycle {
     private readonly mesh: Mesh;

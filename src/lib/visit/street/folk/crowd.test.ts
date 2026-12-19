@@ -7,7 +7,7 @@ import { J, personFigure, type Look } from '#lib/engine/voxels/person';
 import { gestureAt, personStance, STRIDE } from './folk';
 import { gridOf, HALF, PAVED, streetBlocks } from '#lib/visit/street/street';
 import { STREET_WAY } from '#lib/visit/street/buildings/stands';
-import { integration } from '#lib/test/integration';
+import { integration } from '#lib/_test/integration';
 
 const STEP = 0.05;
 

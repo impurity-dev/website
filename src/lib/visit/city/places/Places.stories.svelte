@@ -1,6 +1,6 @@
 <script module lang="ts">
     import { defineMeta } from '@storybook/sveltekit';
-    import StageView from '#lib/engine/stage/StageView.svelte';
+    import StageView from '#lib/_storybook/stage/StageView.svelte';
     import { createAboutRealm, createContactRealm, createExperienceRealm, createProjectsRealm, createSkillsRealm } from './world';
 
     const { Story } = defineMeta({

@@ -37,11 +37,13 @@ import { MESSAGES, STANDING, type Commands, type Events, type Replies } from './
 import { WORLD_PARTS, WorldParts } from './world/parts';
 import { ATMOSPHERE, AtmosphereMachine } from './atmosphere';
 import { AUDIO_DIRECTOR, AudioDirector } from './audio-director';
+import { APP_LOADS, createAppLoads } from './loading';
 
 export const createAppScope = (settings: Settings, windowService: WindowService) =>
     new Scope()
         .provide(SETTINGS, () => settings)
         .provide(WINDOW, () => windowService)
+        .provide(APP_LOADS, () => createAppLoads())
         .provide(THEME_REPOSITORY, (scope) => new ThemeRepository({ storage: scope.get(WINDOW).storage('local') }))
         .provide(
             SOUND,

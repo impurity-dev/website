@@ -5,7 +5,7 @@ import { lampPool, lampsAt } from './lights';
 import { HALL, ROOM } from '#lib/visit/arcade/room/room';
 import { Track } from '#lib/visit/arcade/cabinets/track';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
 describe('the arcade’s roof', () => {
     it('keeps the rain off past its walls and well over its ceiling', () => {

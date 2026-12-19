@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seededRandom } from '#lib/test/random';
+import { seededRandom } from '#lib/_test/random';
 import { PLACES } from './places-fixture';
 import { corrupted, floodAt, flooded, grown, kindsOf, made, materialAt } from './material';
 import { HALL } from './archive';

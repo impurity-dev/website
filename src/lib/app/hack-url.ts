@@ -13,8 +13,10 @@ export type HackRoute = '/' | `${typeof HACK_PATH}?${string}`;
 
 /** The path and query for where the app is: what the address bar should say. */
 export const hackAddress = (app: AppStatus, stage: Stage | undefined): { path: '/' | typeof HACK_PATH; search: string; route: HackRoute } => {
-    if (app === 'chooser') return { path: '/', search: '', route: '/' };
-    const search: `?state=${string}` = `?state=app:${app === 'world' && stage ? `world:stages:${stage}` : app}`;
+    if (app === 'chooser' || app === 'loading') return { path: '/', search: '', route: '/' };
+    // the wait for the world's loads is the break-in's last moment: the address already says what comes next
+    const named = app === 'loadingScan' ? 'scan' : app;
+    const search: `?state=${string}` = `?state=app:${named === 'world' && stage ? `world:stages:${stage}` : named}`;
     return { path: HACK_PATH, search, route: `${HACK_PATH}${search}` };
 };
 

@@ -1,5 +1,5 @@
 import { WorldParts } from './parts';
-import { fakeVoxels } from '#lib/test/voxels';
+import { fakeVoxels } from '#lib/_test/voxels';
 import { GameLoop } from '#lib/core/game-loop';
 import { createAvatar } from '#lib/visit/city/metropolis/index';
 import { Live } from '#lib/sims/system';
@@ -7,7 +7,7 @@ import { DroneFleet, Outages } from '#lib/kit/watcher';
 import { WARP_IN } from '#lib/engine/scene/transition';
 import { BUILD_SECONDS } from '#lib/engine/effects/build';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakeScene } from '#lib/test/lite-mock';
+import { createFakeScene } from '#lib/_test/lite-mock';
 import { HUB_ID } from '#lib/content/locations';
 import { EventBus } from '#lib/core/messaging/bus';
 import type { Events } from '../messages';
@@ -20,9 +20,9 @@ import { CameraRig } from '#lib/engine/cameras/camera-rig';
 import { EYES, FEET, SHORE_LENGTH } from '#lib/visit/later/shore';
 import { Settings } from '#lib/core/settings';
 import { WorldHost, SYSTEMS, type CoverListener, type IntroListener } from './host';
-import { describeIntegration, integration } from '#lib/test/integration';
+import { describeIntegration, integration } from '#lib/_test/integration';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 vi.mock('#lib/core/logging');
 
 const { realms, fakeRealm } = vi.hoisted(() => {
@@ -54,8 +54,15 @@ const { realms, fakeRealm } = vi.hoisted(() => {
     return { realms, fakeRealm };
 });
 
+/** What the world's sets are made of: nothing the fakes read. */
+const ASSETS = {
+    cubes: { street: { matrices: new Float32Array(), count: 0 }, approach: { matrices: new Float32Array(), count: 0 } },
+    scenery: { wild: { matrices: new Float32Array(), count: 0 }, colossi: { matrices: new Float32Array(), count: 0 }, links: [] },
+    stone: { matrices: new Float32Array(), count: 0 }
+};
+
 vi.mock('#lib/visit/city/metropolis/metropolis', () => ({
-    CityRealm: { create: vi.fn(async () => fakeRealm('hub')) }
+    CityRealm: { create: vi.fn(async () => fakeRealm('hub')), assemble: vi.fn(() => fakeRealm('hub')) }
 }));
 vi.mock('#lib/visit/city/places/about', () => ({ createAboutRealm: () => fakeRealm('about') }));
 vi.mock('#lib/visit/city/places/archive', () => ({
@@ -146,6 +153,7 @@ describe('WorldHost', () => {
             shaders: new ShaderLibrary(),
             voxels: fakeVoxels(),
             parts: new WorldParts(),
+            assets: ASSETS,
             settings: new Settings({ matches: () => false }),
             events: bus,
             onCover,
@@ -164,6 +172,7 @@ describe('WorldHost', () => {
             shaders: new ShaderLibrary(),
             voxels: fakeVoxels(),
             parts: new WorldParts(),
+            assets: ASSETS,
             settings: new Settings({ matches: () => false }),
             events: new EventBus<Events>(),
             onCover: vi.fn<CoverListener>(),

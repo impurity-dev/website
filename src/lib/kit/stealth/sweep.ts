@@ -2,7 +2,7 @@
  * Moving unseen: the eye turns on a fixed round, and you go while it looks away. The
  * opening and the district search both play by this.
  */
-import { StateMachine, type StateDef } from '#lib/core/state-machine';
+import { State, StateMachine, type Handlers } from '#lib/core/state-machine';
 import { MAX_STEP } from '#lib/core/time';
 import type { ScriptedPhase } from '#lib/kit/watcher';
 
@@ -42,17 +42,66 @@ export type SweepProps = {
     timing?: Timing;
 };
 
+/** What a part of the round does to the sweep. */
+type SweepBody = { elapsed: number; before: Sight | undefined; sights: StateMachine<Sight, SweepEvent> };
+
+/** One part of the eye's round: it runs its time and goes on to the next. */
+class SweepSightState extends State<Sight, SweepEvent> {
+    readonly to: readonly Sight[];
+    override on: Handlers<Sight, SweepEvent>;
+
+    constructor(private readonly props: { sight: Sight; body: SweepBody; timing: Timing }) {
+        super();
+        const { sight, body, timing } = props;
+        this.to = [NEXT[sight], 'clear'];
+        this.on = {
+            tick: ({ dt }) => {
+                body.elapsed += Math.min(MAX_STEP, dt);
+                if (body.elapsed < timing[sight]) return;
+                body.elapsed -= timing[sight];
+                // a long step may carry on into the part after
+                body.sights.send({ type: 'tick', dt: 0 });
+                return NEXT[sight];
+            },
+            reset: () => {
+                body.elapsed = 0;
+                return sight === 'clear' ? undefined : 'clear';
+            }
+        };
+    }
+
+    override enter(from: Sight | undefined) {
+        this.props.body.before = from;
+    }
+}
+
+/** The eye's round: clear, turning, sweeping. */
+class SweepMachine extends StateMachine<Sight, SweepEvent> {
+    constructor(props: { body: SweepBody; timing: Timing }) {
+        const { body, timing } = props;
+        super({
+            id: 'sweep',
+            initial: 'clear',
+            states: {
+                clear: new SweepSightState({ sight: 'clear', body, timing }),
+                turning: new SweepSightState({ sight: 'turning', body, timing }),
+                sweeping: new SweepSightState({ sight: 'sweeping', body, timing })
+            }
+        });
+    }
+}
+
 /**
  * The eye's round as a machine: clear, then turning, then looking, over and over. A child
  * of whatever is being sneaked through (a stretch of the approach, a fork in a district),
  * so leaving that place and coming back starts the round afresh.
  */
 export class Sweep {
-    readonly sights: StateMachine<Sight, SweepEvent>;
+    readonly sights: SweepMachine;
     /** Seconds into the current part of the round. */
-    private elapsed = 0;
+    elapsed = 0;
     /** What it was doing just before, for the forgiveness of a move made as it turned. */
-    private before: Sight | undefined;
+    before: Sight | undefined;
     /** Seconds into the round at which each part begins. */
     private readonly starts: Record<Sight, number>;
 
@@ -62,30 +111,9 @@ export class Sweep {
         const { timing = SWEEP } = props;
         this.timing = timing;
         this.starts = { clear: 0, turning: timing.clear, sweeping: timing.clear + timing.turning };
-        const on = (sight: Sight): StateDef<Sight, SweepEvent> => ({
-            to: [NEXT[sight], 'clear'],
-            enter: (from) => {
-                this.before = from;
-            },
-            on: {
-                tick: ({ dt }) => {
-                    this.elapsed += Math.min(MAX_STEP, dt);
-                    if (this.elapsed < this.timing[sight]) return;
-                    this.elapsed -= this.timing[sight];
-                    // a long step may carry on into the part after
-                    this.sights.send({ type: 'tick', dt: 0 });
-                    return NEXT[sight];
-                },
-                reset: () => {
-                    this.elapsed = 0;
-                    return sight === 'clear' ? undefined : 'clear';
-                }
-            }
-        });
-        this.sights = new StateMachine<Sight, SweepEvent>({
-            id: 'sweep',
-            initial: 'clear',
-            states: { clear: on('clear'), turning: on('turning'), sweeping: on('sweeping') }
+        this.sights = new SweepMachine({
+            body: this,
+            timing
         });
     }
 

@@ -7,7 +7,6 @@ import { HUB_ID } from '#lib/content/locations';
 import { realmOf } from '#lib/content/fs';
 import { logger } from '#lib/core/logging';
 import { breathe } from '#lib/core/time';
-import { StateMachine } from '#lib/core/state-machine';
 import type { Mount } from '#lib/app/admin/graph';
 import type { WatcherSnapshot } from '#lib/kit/watcher';
 import { HostBase, type HostBaseProps } from './host-base';
@@ -33,7 +32,9 @@ import { ViewModel, type DeckPower } from '#lib/engine/viewmodel/body';
 import type { ArmActName } from '#lib/engine/viewmodel/acts';
 import { ARM_DEEDS } from './cues';
 import { ontoCorners } from '#lib/engine/viewmodel/pose';
-import type { Avatar } from '#lib/visit/city/metropolis/index';
+import type { Avatar, Scenery } from '#lib/visit/city/metropolis/index';
+import type { CityRealmProps } from '#lib/visit/city/metropolis/world';
+import type { StreetCubes } from '#lib/visit/street';
 import type { Live } from '#lib/sims/system';
 import type { DroneFleet, Outages } from '#lib/kit/watcher';
 import { BuildIn } from './build-in';
@@ -45,13 +46,14 @@ import { eraAt } from './era';
 import type { WorldParts } from './parts';
 import { Hud, WAY, type MarkerListener, type VisorListener } from './hud';
 import { Warp, type CoverListener } from './warp';
-import { CharacterController, type Stance, type StanceInput, type Stand } from './character-controller';
+import { CharacterController, type StanceMachine, type Stand } from './character-controller';
+import { CameraMachine } from './camera-machine';
 import { withDefaults, type Resolved } from '#lib/core/props';
 import type { GameLoop } from '#lib/core/game-loop';
 
 export type { CoverListener } from './warp';
 export type { Visor } from './hud';
-export type { Stance, Stand } from './character-controller';
+export type { Stand } from './character-controller';
 
 /** Seconds after landing for pointer-parallax to fade back in. */
 const PARALLAX_EASE_IN = 0.8;
@@ -108,9 +110,6 @@ export type WristListener = (at: string | undefined, power: DeckPower) => void;
 const DECK_SIZE = [420, 300] as const;
 
 /** What has charge of the camera: the realm's own stand, a flight, or the arrival. */
-export type CameraMode = 'resting' | 'jumping' | 'cinematic';
-
-type CameraInput = StanceInput;
 
 /**
  * Owns every realm and the camera, and runs each frame. One realm is shown at a time. What
@@ -139,6 +138,15 @@ export type WorldHostProps = HostBaseProps & {
     fleet: DroneFleet;
     /** Makes the 3D parts the host puts in its scene. */
     parts: WorldParts;
+    /** What the street and the city are built from, loaded before the world is made (`app/loading.ts`). */
+    assets: WorldAssets;
+};
+
+/** What the world's sets are made of, handed in once it has all loaded. */
+export type WorldAssets = {
+    cubes: StreetCubes;
+    scenery: Scenery;
+    stone: CityRealmProps['stone'];
 };
 
 const DEFAULTS = {
@@ -249,7 +257,7 @@ export class WorldHost extends HostBase {
     });
 
     /** Where the visitor stands while the camera rests: inside `resting`, so only then. */
-    readonly stance: StateMachine<Stance, StanceInput> = this.characterController.stance;
+    readonly stance: StanceMachine = this.characterController.stance;
 
     /** The machines of the 3D world and the state that holds each, for the admin map. */
     machines = (): Mount[] => [
@@ -261,18 +269,12 @@ export class WorldHost extends HostBase {
         }))
     ];
 
-    readonly mode = new StateMachine<CameraMode, CameraInput>({
-        id: 'camera',
-        initial: 'resting',
-        states: {
-            resting: {
-                to: ['jumping', 'cinematic'],
-                child: this.stance,
-                // back from a flight or the arrival: stand where the visitor is meant to
-                enter: () => void this.mode.send({ type: 'stand', station: this.characterController.wanted })
-            },
-            jumping: { to: ['resting', 'cinematic'], exit: () => this.warp?.end() },
-            cinematic: { to: ['resting'], exit: () => this.intro.clear() }
+    readonly mode = new CameraMachine({
+        stance: this.stance,
+        hooks: {
+            stand: () => void this.mode.send({ type: 'stand', station: this.characterController.wanted }),
+            endWarp: () => this.warp?.end(),
+            clearIntro: () => this.intro.clear()
         }
     });
 
@@ -352,12 +354,14 @@ export class WorldHost extends HostBase {
         // Each realm is built in one go, so let the page paint between them: the identity scan
         // is animating over this and must not freeze.
         // the street you arrive in stands in the city's world: made here, handed to the city
+        const { cubes, scenery, stone } = this.props.assets;
         const street = await parts.street({
             scene,
             shaders,
             voxels,
             make,
-            settings: this.settings
+            settings: this.settings,
+            cubes
         });
         this.street = street;
         street.husks(this.husked);
@@ -379,7 +383,9 @@ export class WorldHost extends HostBase {
             settings: this.settings,
             engine: this.props.live,
             body: this.props.avatar,
-            time: this.perf.time
+            time: this.perf.time,
+            stone,
+            built: scenery
         });
         this.realms.put(hub.id, hub);
         this.own(hub);

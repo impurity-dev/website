@@ -1,9 +1,9 @@
 <script module lang="ts">
-    import { storyCity } from '#lib/test/story-scope';
+    import { storyCity } from '#lib/_storybook/story-scope';
     import { Settings } from '#lib/core/settings';
     import { defineMeta } from '@storybook/sveltekit';
-    import StageView from '#lib/engine/stage/StageView.svelte';
-    import type { StageBuild } from '#lib/engine/stage/stage';
+    import StageView from '#lib/_storybook/stage/StageView.svelte';
+    import type { StageBuild } from '#lib/_storybook/stage/stage';
     import { ArcadeSet } from '#lib/visit/arcade/world';
     import { CityRealm } from '#lib/visit/city/metropolis/world';
     import { arcadeFrame, StreetSet } from '#lib/visit/street/world';

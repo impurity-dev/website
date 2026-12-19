@@ -1,6 +1,6 @@
 import type { BeatId } from '#lib/visit/story';
 import { WindowService } from '#lib/core/window-service';
-import { watcherRepository } from '#lib/test/repositories';
+import { watcherRepository } from '#lib/_test/repositories';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '#lib/core/messaging/bus';
 import { TRIP } from '#lib/engine/scene/transition';

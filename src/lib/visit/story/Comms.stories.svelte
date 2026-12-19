@@ -14,7 +14,7 @@
 
 <script lang="ts">
     import { Settings } from '#lib/core/settings';
-    import { provideStoryScope } from '#lib/test/story-scope';
+    import { provideStoryScope } from '#lib/_storybook/story-scope';
     provideStoryScope();
     const settings = new Settings({ matches: () => false });
 </script>

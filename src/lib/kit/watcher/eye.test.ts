@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import * as lite from '@babylonjs/lite';
 import { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { HostEye } from '#lib/engine/scene/realm';
-import { createFakeScene } from '#lib/test/lite-mock';
+import { createFakeScene } from '#lib/_test/lite-mock';
 import { WatcherEye } from './eye';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
 const host = (drawn: boolean): HostEye => ({
     placement: {

@@ -53,7 +53,7 @@ Closed (2026-12-18):
 | Dead exports                       | An export only its own file uses is un-exported (about 250); `knip` now fails a new one. A unit's `index.ts` door may offer what nothing imports.                                                                                                         |
 
 Checked and fine (the first scan said otherwise): the `DisposableManager` use in `body.ts`, `neon.ts`,
-`throat.ts`, `rift.ts`, `safehouse.ts` and `set.ts`; `createLocale` returns a `StateMachine`.
+`throat.ts`, `rift.ts`, `safehouse.ts` and `set.ts`; `LocaleMachine` is a `StateMachine`.
 
 ## Duplicates
 
@@ -155,3 +155,20 @@ The sims' old `Registry` actor is now `ServiceRegistry`. What `Record<string` re
 | JSON shapes and data (`content/`, CRDT state, health snapshots)           | 20    | shape of data, not state on an object                                                                                          |
 | Locals built and returned in one function                                 | 5     | `build*` rule                                                                                                                  |
 | Constant tables keyed by ids (sounds, voices, designs, portals, moves, …) | 57    | plan 11 (`docs/plan/11-typed-ids.md`): keys arrive as `string`; each becomes a union once its source is typed, as `BeatId` was |
+
+## Shared interfaces: rescan (plan 08, 2026-12-18)
+
+Method names counted across classes, then read. An interface is added only where two or more callers
+take it as a type (a list, a registry, a director).
+
+| Member               | Classes | Verdict                                                                                                                         |
+| -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `dispose`            | 52      | `DisposableManager` and `Lifecycle` already.                                                                                    |
+| `update(dt)`, `tick` | 70      | `Tickable` (`core/tickable.ts`) already, held by every `SystemList`; the rest are called by name from one owner.                |
+| `reset`              | 28      | Not worth one: one director (`Game.fresh`) calls seven by name, in an order that matters (`blackout.close`, `watcher.restore`). |
+| `start` / `stop`     | 27      | `Part` (`core/state-machine.ts`) already, what a `State` holds as its child; the rest are lifecycles of single owners.          |
+| `snapshot`           | 13      | Not worth one: each returns its own shape, and no list or registry takes them as a type.                                        |
+| `machines()`         | 4       | Not worth one: only `Game` and `partMachines` feed the map, as `Mount[]`.                                                       |
+| `locate`             | 4       | `Realm` already.                                                                                                                |
+| `save` / `load`      | 3       | `Repository` base class already; `Watcher`'s own are its private persistence.                                                   |
+| `load()` + `state`   | new     | `Loadable` (`core/loadable.ts`), a machine: fonts, GPU answer, viewport code, cubes, scenery, citadel stone, sign face, engine. |

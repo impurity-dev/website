@@ -12,7 +12,7 @@
  * new visit starts it again. Pure: events in, a state out.
  */
 import type { BeatId } from '#lib/visit/story';
-import { StateMachine, type StateDef } from '#lib/core/state-machine';
+import { State, StateMachine, statesOf, type Handlers } from '#lib/core/state-machine';
 import { token } from '#lib/core/scope';
 import type { Mood } from '#lib/engine/effects/turn';
 
@@ -48,29 +48,32 @@ export type AtmosphereEvent =
 const TRACK_COUNT = 7;
 export type Track = `${number}`;
 
+const TRACKS = Array.from({ length: TRACK_COUNT }, (_, i): Track => `${i + 1}`);
+
+/** On one track of the jukebox: moves when asked for another (1 to 7). */
+class JukeboxTrackState extends State<Track, AtmosphereEvent> {
+    readonly to: readonly Track[];
+
+    constructor(private readonly track: Track) {
+        super();
+        this.to = TRACKS.filter((other) => other !== track);
+    }
+
+    override on = {
+        track: (e: Extract<AtmosphereEvent, { type: 'track' }>) => {
+            if (e.n < 1 || e.n > TRACK_COUNT) return;
+            const to: Track = `${e.n}`;
+            return to === this.track ? undefined : to;
+        }
+    };
+}
+
 /** Inside the arcade: the jukebox's track, as asked for; it starts on the first. */
-const createJukebox = () => {
-    const tracks = Array.from({ length: TRACK_COUNT }, (_, i): Track => `${i + 1}`);
-    return new StateMachine<Track, AtmosphereEvent>({
-        id: 'jukebox',
-        initial: '1',
-        states: Object.fromEntries(
-            tracks.map((track): [Track, StateDef<Track, AtmosphereEvent>] => [
-                track,
-                {
-                    to: tracks.filter((other) => other !== track),
-                    on: {
-                        track: (e) => {
-                            if (e.type !== 'track' || e.n < 1 || e.n > TRACK_COUNT) return;
-                            const to: Track = `${e.n}`;
-                            return to === track ? undefined : to;
-                        }
-                    }
-                }
-            ])
-        ) as Record<Track, StateDef<Track, AtmosphereEvent>>
-    });
-};
+export class JukeboxMachine extends StateMachine<Track, AtmosphereEvent> {
+    constructor() {
+        super({ id: 'jukebox', initial: '1', states: statesOf(TRACKS, (track) => new JukeboxTrackState(track)) });
+    }
+}
 
 export type Where = 'street' | 'arcade';
 
@@ -119,46 +122,66 @@ export const WORLD_MOOD: Record<Atmosphere, Mood> = {
     hunted: 'angry'
 };
 
+/** Out in the street while calm: moves into the arcade when the visitor goes in. */
+class WhereStreetState extends State<Where, AtmosphereEvent> {
+    readonly to = ['arcade'] as const;
+    override on = { where: (e: Extract<AtmosphereEvent, { type: 'where' }>) => (e.where === 'arcade' ? ('arcade' as const) : undefined) };
+}
+
+/** Inside the arcade while calm: the jukebox plays in it. */
+class WhereArcadeState extends State<Where, AtmosphereEvent> {
+    readonly to = ['street'] as const;
+    override on = { where: (e: Extract<AtmosphereEvent, { type: 'where' }>) => (e.where === 'street' ? ('street' as const) : undefined) };
+
+    constructor(override readonly child: JukeboxMachine) {
+        super();
+    }
+}
+
 /** While calm: out in the street, or inside the arcade, and back. */
-const createWhere = (jukebox: StateMachine<Track, AtmosphereEvent>) =>
-    new StateMachine<Where, AtmosphereEvent>({
-        id: 'where',
-        initial: 'street',
-        states: {
-            street: {
-                to: ['arcade'],
-                on: {
-                    where: (e) => (e.type === 'where' && e.where === 'arcade' ? 'arcade' : undefined)
-                }
-            },
-            arcade: {
-                to: ['street'],
-                child: jukebox,
-                on: {
-                    where: (e) => (e.type === 'where' && e.where === 'street' ? 'street' : undefined)
-                }
-            }
-        }
-    });
+export class WhereMachine extends StateMachine<Where, AtmosphereEvent> {
+    constructor(jukebox: JukeboxMachine) {
+        super({ id: 'where', initial: 'street', states: { street: new WhereStreetState(), arcade: new WhereArcadeState(jukebox) } });
+    }
+}
 
 const forward = (from: Atmosphere) => (to: Atmosphere) => (MOODS.indexOf(to) > MOODS.indexOf(from) ? to : undefined);
 const later = (from: Atmosphere) => MOODS.filter((m) => MOODS.indexOf(m) > MOODS.indexOf(from));
-const state = (name: Atmosphere, extra: StateDef<Atmosphere, AtmosphereEvent>['on'] = {}) => ({
-    to: [...later(name), 'hacking'] as Atmosphere[],
-    on: {
-        hack: () => (name === 'hacking' ? undefined : 'hacking'),
-        beat: ({ beat }: { beat: BeatId | undefined }) => {
-            // the opening ending says nothing while it never began: a fresh dive is still on its way
-            if (!beat && (name === 'hacking' || name === 'diving')) return;
-            return forward(name)(atmosphereOf(beat));
-        },
-        ...extra
+
+type AtmosphereMoodProps = {
+    name: Atmosphere;
+    /** What this mood answers beyond the common ones. */
+    extra?: Handlers<Atmosphere, AtmosphereEvent>;
+    /** What runs while in it. */
+    child?: WhereMachine;
+};
+
+/** One mood of the visit: it only goes forward (or starts again with a new `hack`). */
+class AtmosphereMoodState extends State<Atmosphere, AtmosphereEvent> {
+    readonly to: readonly Atmosphere[];
+    override readonly child: WhereMachine | undefined;
+    override on: Handlers<Atmosphere, AtmosphereEvent>;
+
+    constructor(props: AtmosphereMoodProps) {
+        super();
+        const { name, extra = {}, child } = props;
+        this.child = child;
+        this.to = [...later(name), 'hacking'];
+        this.on = {
+            hack: () => (name === 'hacking' ? undefined : 'hacking'),
+            beat: ({ beat }) => {
+                // the opening ending says nothing while it never began: a fresh dive is still on its way
+                if (!beat && (name === 'hacking' || name === 'diving')) return;
+                return forward(name)(atmosphereOf(beat));
+            },
+            ...extra
+        };
     }
-});
+}
 
 export type AtmosphereMachineProps = {
-    jukebox?: StateMachine<Track, AtmosphereEvent>;
-    where?: ReturnType<typeof createWhere>;
+    jukebox?: JukeboxMachine;
+    where?: WhereMachine;
 };
 
 /**
@@ -169,27 +192,30 @@ export type AtmosphereMachineProps = {
 export const ATMOSPHERE = token<AtmosphereMachine>('atmosphere');
 
 export class AtmosphereMachine extends StateMachine<Atmosphere, AtmosphereEvent> {
-    readonly jukebox: StateMachine<Track, AtmosphereEvent>;
-    readonly where: ReturnType<typeof createWhere>;
+    readonly jukebox: JukeboxMachine;
+    readonly where: WhereMachine;
 
     constructor(props: AtmosphereMachineProps = {}) {
-        const { jukebox = createJukebox(), where = createWhere(jukebox) } = props;
+        const { jukebox = new JukeboxMachine(), where = new WhereMachine(jukebox) } = props;
         super({
             id: 'atmosphere',
             initial: 'hacking',
             states: {
-                hacking: state('hacking', {
-                    dive: () => 'diving',
-                    // in the world without having dived: the world as it is, hunted
-                    entered: () => 'hunted'
+                hacking: new AtmosphereMoodState({
+                    name: 'hacking',
+                    extra: {
+                        dive: () => 'diving',
+                        // in the world without having dived: the world as it is, hunted
+                        entered: () => 'hunted'
+                    }
                 }),
-                diving: state('diving'),
-                calm: { ...state('calm'), child: where },
-                uneasy: state('uneasy'),
-                turning: state('turning'),
-                angry: state('angry'),
-                sheltered: state('sheltered'),
-                hunted: state('hunted')
+                diving: new AtmosphereMoodState({ name: 'diving' }),
+                calm: new AtmosphereMoodState({ name: 'calm', child: where }),
+                uneasy: new AtmosphereMoodState({ name: 'uneasy' }),
+                turning: new AtmosphereMoodState({ name: 'turning' }),
+                angry: new AtmosphereMoodState({ name: 'angry' }),
+                sheltered: new AtmosphereMoodState({ name: 'sheltered' }),
+                hunted: new AtmosphereMoodState({ name: 'hunted' })
             }
         });
         this.jukebox = jukebox;

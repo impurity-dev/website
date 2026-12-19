@@ -4,7 +4,7 @@ import type { Message } from './messages';
 import { Agent } from './services/agent';
 import { Control } from './services/control';
 import { ORCH } from './services/orchestrator';
-import { describeIntegration, integration } from '#lib/test/integration';
+import { describeIntegration, integration } from '#lib/_test/integration';
 
 const view = (city: City) => city.controlView()!.orchestrator;
 const brokenOf = (city: City) => [...city.env.safety.broken].map(([k, v]) => `${k}: ${v}`);

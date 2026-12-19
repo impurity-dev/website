@@ -5,7 +5,7 @@
  * is, and where it stands, is the street's business.
  */
 import { KILL_SECONDS } from '#lib/visit/street/fx/kill';
-import { StateMachine } from '#lib/core/state-machine';
+import { State, StateMachine } from '#lib/core/state-machine';
 import { rng } from '#lib/engine/shared/rng';
 import { PACK } from './pack';
 import { PEOPLE } from '#lib/visit/street/folk/people';
@@ -35,7 +35,25 @@ export type Husk = { slot: number; pid: number; state: HuskState };
 
 export const isChaser = (slot: number) => slot < HUSKS.chasers;
 
-type Slot = { machine: StateMachine<HuskState>; pid: number; left: number };
+type Slot = { machine: HuskMachine; pid: number; left: number };
+
+/** One husk's life, and where it may go from each part of it. */
+class HuskLifeState extends State<HuskState> {
+    constructor(readonly to: readonly HuskState[]) {
+        super();
+    }
+}
+
+/** A husk: dead, spawning, running, dying. */
+class HuskMachine extends StateMachine<HuskState> {
+    constructor(index: number) {
+        super({
+            id: `husk.${index}`,
+            initial: 'dead',
+            states: { dead: new HuskLifeState(['spawning']), spawning: new HuskLifeState(['running']), running: new HuskLifeState(['dying']), dying: new HuskLifeState(['dead']) }
+        });
+    }
+}
 
 export class Processes {
     private slots: Slot[] = [];
@@ -58,16 +76,7 @@ export class Processes {
         this.random = rng(HUSKS.first);
         const many = HUSKS.chasers + HUSKS.walkers + HUSKS.regulars;
         this.slots = Array.from({ length: many }, (_, i) => {
-            const machine = new StateMachine<HuskState>({
-                id: `husk.${i}`,
-                initial: 'dead',
-                states: {
-                    dead: { to: ['spawning'] },
-                    spawning: { to: ['running'] },
-                    running: { to: ['dying'] },
-                    dying: { to: ['dead'] }
-                }
-            });
+            const machine = new HuskMachine(i);
             // the rest of the pack comes one at a time
             const late = isChaser(i) && i >= HUSKS.opening;
             const slot: Slot = {

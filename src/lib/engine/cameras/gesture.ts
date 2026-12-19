@@ -3,7 +3,7 @@
  * sweeps to see what is here, ducks, or is jolted. With no body drawn, this is how a typed
  * action is seen to be done. Pure: a name and a time in, a movement of the head out.
  */
-import { StateMachine, type StateDef } from '#lib/core/state-machine';
+import { State, StateMachine, statesOf, type Handlers } from '#lib/core/state-machine';
 import type { Pose } from './director';
 import { bearing, looking } from './head';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
@@ -138,9 +138,9 @@ export const moved = (pose: Pose, motion: Motion, height: number): Pose => {
 };
 
 /** What the head is doing: nothing, a gesture, or (a crouch let go) getting up out of it. */
-export type Posture = 'still' | GestureName | 'rising';
+type Posture = 'still' | GestureName | 'rising';
 
-export type PostureInput =
+type PostureInput =
     /** Do a gesture, whatever was being done. */
     | { type: 'act'; gesture: GestureName }
     /** The feet have set off: up out of a crouch. */
@@ -150,6 +150,42 @@ export type PostureInput =
     /** Nothing, now. */
     | { type: 'clear' };
 
+/** Seconds in the state now. */
+type Held = { time: number };
+
+/** One state of the head: still, a gesture, or rising out of a crouch. Any may be cut off by a gesture of its own, or let go. */
+class PostureState extends State<Posture, PostureInput> {
+    readonly to: readonly Posture[] = ['still', ...GESTURES, 'rising'];
+    override on: Handlers<Posture, PostureInput>;
+
+    constructor(private readonly props: { name: Posture; held: Held }) {
+        super();
+        const { name, held } = props;
+        this.on = {
+            act: (e) => e.gesture,
+            clear: () => (name === 'still' ? undefined : 'still'),
+            release: () => (name === 'crouch' ? 'rising' : undefined),
+            tick: (e) => {
+                held.time += e.dt;
+                if (name === 'still') return;
+                if (name === 'rising') return held.time >= DOWN ? 'still' : undefined;
+                return held.time >= LASTS[name] ? 'still' : undefined;
+            }
+        };
+    }
+
+    override enter() {
+        this.props.held.time = 0;
+    }
+}
+
+/** The posture of the head, as a machine. */
+class PostureMachine extends StateMachine<Posture, PostureInput> {
+    constructor(held: Held) {
+        super({ id: 'posture', initial: 'still', states: statesOf<Posture, PostureState>(['still', ...GESTURES, 'rising'], (name) => new PostureState({ name, held })) });
+    }
+}
+
 /**
  * The visual state of the head, a machine: `still`, a state for each gesture, and `rising` out of
  * a crouch. What moves it is an event (act, release, tick, clear), so anything that happens in
@@ -157,33 +193,12 @@ export type PostureInput =
  * long it has lasted.
  */
 export class HeadActor {
-    readonly machine: StateMachine<Posture, PostureInput>;
+    readonly machine: PostureMachine;
     /** Seconds in the state now. */
-    private time = 0;
+    private readonly held = { time: 0 };
 
     constructor() {
-        const all: Posture[] = ['still', ...GESTURES, 'rising'];
-        const base = (name: Posture): StateDef<Posture, PostureInput> => ({
-            // anything may be interrupted by a gesture of its own, or let go
-            to: all,
-            enter: () => (this.time = 0),
-            on: {
-                act: (e) => e.gesture,
-                clear: () => (name === 'still' ? undefined : 'still'),
-                release: () => (name === 'crouch' ? 'rising' : undefined),
-                tick: (e) => {
-                    this.time += e.dt;
-                    if (name === 'still') return;
-                    if (name === 'rising') return this.time >= DOWN ? 'still' : undefined;
-                    return this.time >= LASTS[name] ? 'still' : undefined;
-                }
-            }
-        });
-        this.machine = new StateMachine<Posture, PostureInput>({
-            id: 'posture',
-            initial: 'still',
-            states: Object.fromEntries(all.map((name) => [name, base(name)])) as Record<Posture, StateDef<Posture, PostureInput>>
-        });
+        this.machine = new PostureMachine(this.held);
         this.machine.start();
     }
 
@@ -206,10 +221,10 @@ export class HeadActor {
         const state = this.machine.state;
         let motion = STILL;
         if (state === 'rising') {
-            const left = Math.max(0, 1 - this.time / DOWN);
+            const left = Math.max(0, 1 - this.held.time / DOWN);
             const down = sample('crouch', DOWN);
             motion = { ...STILL, rise: down.rise * left, pitch: down.pitch * left };
-        } else if (state !== 'still') motion = sample(state, this.time);
+        } else if (state !== 'still') motion = sample(state, this.held.time);
         if (!reduced) return motion;
         // a framed moment is not made under less motion
         if (state !== 'still' && state !== 'rising' && FRAMED.includes(state)) return STILL;

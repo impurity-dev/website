@@ -30,7 +30,7 @@ stories left out), counted on 2026-12-18:
   A file that only builds cubes or Babylon meshes (`*-set.ts`, structures) is already walked by
   `exhibits.test.ts`; list it under "covered by exhibits" in the Review, do not write a test for it.
 - **One short test per file**, beside it, `x.test.ts`: every test asserts, about 2 s at most; a
-  sweep is tagged `integration()` (`#lib/test/integration`). Assert a rule (a range, an order, a
+  sweep is tagged `integration()` (`#lib/_test/integration`). Assert a rule (a range, an order, a
   seed gives the same result, a table's ids are unique), not a copy of the table.
 - **Order:** the folders low in the layout first (`core`, `content`, `engine`, `kit`, `sims`), then
   `visit` and `app`; inside a folder, biggest file first (`wc -c`). Find them with:

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seededRandom } from '#lib/test/random';
+import { seededRandom } from '#lib/_test/random';
 import { CHALLENGES, RULES, shouldIntercept, timeLimit } from './rules';
 import { Watcher, type WatcherEvent, type WatcherProps } from './watcher';
 import { WatcherRepository } from './watcher-repository';

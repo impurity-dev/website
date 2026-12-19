@@ -17,6 +17,10 @@ describe('the hack address', () => {
             route: '/hack?state=app:scan'
         });
     });
+    it('keeps the address at the root while the chooser loads, and says scan through the wait for the world', () => {
+        expect(hackAddress('loading', undefined).route).toBe('/');
+        expect(hackAddress('loadingScan', undefined).route).toBe('/hack?state=app:scan');
+    });
     it('names the stage once in the world', () => {
         expect(hackAddress('world', 'opening')).toEqual({
             path: '/hack',

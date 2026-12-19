@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { Material } from '#lib/engine/voxels/town';
-import { BODY, clipsOf, type Solid } from '#lib/test/clearance';
+import { BODY, clipsOf, type Solid } from '#lib/_test/clearance';
 import { SPAN } from './alive';
 import { LEGS, RUNS } from '#lib/visit/street/ways/chase';
 import { PARKOUR } from '#lib/visit/street/ways/moves';
@@ -9,7 +9,7 @@ import { inWay } from './clearance';
 import { STREET_LAYOUT } from '#lib/visit/street/buildings/stands';
 import { ACROSS, AXIS, EYES, MOUTH, RAIL, streetBlocks, streetPoint, WIDER } from './street';
 import { STREET_FEET } from './layout';
-import { integration } from '#lib/test/integration';
+import { integration } from '#lib/_test/integration';
 
 /** Hidden until they strike, or carried by the shader where the way does not run (the train). */
 const AWAY = new Set<number>([

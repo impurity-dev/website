@@ -1,7 +1,7 @@
 <script module lang="ts">
     import { defineMeta } from '@storybook/sveltekit';
-    import { controlsOf, showing } from '#lib/engine/stage/plinth';
-    import StageView from '#lib/engine/stage/StageView.svelte';
+    import { controlsOf, showing } from '#lib/_storybook/stage/plinth';
+    import StageView from '#lib/_storybook/stage/StageView.svelte';
     import { watcherExhibits } from './Watcher.exhibits';
 
     /** Show the code as written: Storybook's Svelte source step would otherwise blank it. */

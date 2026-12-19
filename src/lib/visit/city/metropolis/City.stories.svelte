@@ -1,8 +1,8 @@
 <script module lang="ts">
-    import { storyCity } from '#lib/test/story-scope';
+    import { storyCity } from '#lib/_storybook/story-scope';
     import { Settings } from '#lib/core/settings';
     import { defineMeta } from '@storybook/sveltekit';
-    import StageView from '#lib/engine/stage/StageView.svelte';
+    import StageView from '#lib/_storybook/stage/StageView.svelte';
     import { CityRealm } from './metropolis';
 
     const settings = new Settings({ matches: () => false });

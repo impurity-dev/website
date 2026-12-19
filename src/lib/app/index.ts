@@ -16,6 +16,7 @@ import { HUB } from '#lib/visit/city/hub';
 import { AMBUSHES } from '#lib/visit/city/ambush';
 import { ATMOSPHERE } from './atmosphere';
 import { AUDIO_DIRECTOR } from './audio-director';
+import { APP_LOADS } from './loading';
 import type { Settings } from '#lib/core/settings';
 import type { WindowService } from '#lib/core/window-service';
 import { createAppScope, createVisitScope } from './services';
@@ -40,7 +41,8 @@ const build = (windowService: WindowService, settings: Settings) => {
         audioDirector: scope.get(AUDIO_DIRECTOR),
         messages: scope.get(MESSAGES),
         hub: scope.get(HUB),
-        ambushes: scope.get(AMBUSHES)
+        ambushes: scope.get(AMBUSHES),
+        loads: scope.get(APP_LOADS)
     });
     return { scope, game };
 };

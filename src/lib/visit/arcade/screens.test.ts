@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
-import { createFakeScene, createShaderMaterial, setShaderFloat, setThinInstanceCount } from '#lib/test/lite-mock';
+import { createFakeScene, createShaderMaterial, setShaderFloat, setThinInstanceCount } from '#lib/_test/lite-mock';
 import { ShaderLibrary } from '#lib/engine/shaders/library';
-import { undeclaredUniforms } from '#lib/test/shader-uniforms';
+import { undeclaredUniforms } from '#lib/_test/shader-uniforms';
 import { CabinetScreens, DEMO_SECONDS, EYE_AFTER, eyeFor, playedFor, SCREEN, SCREENS, screenMatrix } from './screens';
 import { CABINETS, ROW_Z } from '#lib/visit/arcade/room/room';
 

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { InvalidTransition, StateMachine, parsePath, pathOf } from './state-machine';
+import { TestMachine } from '#lib/_test/states';
+import { InvalidTransition, parsePath, pathOf } from './state-machine';
 
 type Name = 'idle' | 'running' | 'stopped';
 type Event = { type: 'poke' } | { type: 'finish'; code: number };
@@ -10,7 +11,7 @@ const setup = (log: string[] = []) => {
         exit: () => void log.push(`exit:${name}`)
     });
     const finished = vi.fn();
-    const machine = new StateMachine<Name, Event>({
+    const machine = new TestMachine<Name, Event>({
         id: 'job',
         initial: 'idle',
         states: {
@@ -84,7 +85,7 @@ describe('Machine', () => {
     it('rejects a graph that names a state it does not have', () => {
         const states = { a: { to: ['b'] } } as unknown as Record<'a', { to: 'a'[] }>;
 
-        expect(() => new StateMachine({ id: 'x', initial: 'a', states })).toThrow('no such state: b');
+        expect(() => new TestMachine({ id: 'x', initial: 'a', states })).toThrow('no such state: b');
     });
 
     it('handles events by state, passing their payload', () => {
@@ -128,7 +129,7 @@ describe('Machine', () => {
 
     it('keeps working after a hook throws', () => {
         let broken = true;
-        const machine = new StateMachine<'a' | 'b'>({
+        const machine = new TestMachine<'a' | 'b'>({
             id: 'x',
             initial: 'a',
             states: {
@@ -173,7 +174,7 @@ describe('a machine of machines', () => {
 
     const setup = () => {
         const log: string[] = [];
-        const inner = new StateMachine<Inner, Event>({
+        const inner = new TestMachine<Inner, Event>({
             id: 'inner',
             initial: 'one',
             states: {
@@ -187,7 +188,7 @@ describe('a machine of machines', () => {
             }
         });
         const outerNext = vi.fn();
-        const outer = new StateMachine<Outer, Event>({
+        const outer = new TestMachine<Outer, Event>({
             id: 'outer',
             initial: 'closed',
             states: {
@@ -244,7 +245,7 @@ describe('a machine of machines', () => {
 
     it('is dealt an event by its parent only when it can take it', () => {
         const late = vi.fn();
-        const inner = new StateMachine<'one' | 'two', Event>({
+        const inner = new TestMachine<'one' | 'two', Event>({
             id: 'inner',
             initial: 'one',
             states: {
@@ -254,7 +255,7 @@ describe('a machine of machines', () => {
             }
         });
         const outerNext = vi.fn();
-        const outer = new StateMachine<'closed' | 'open', Event>({
+        const outer = new TestMachine<'closed' | 'open', Event>({
             id: 'outer',
             initial: 'closed',
             states: {
@@ -290,12 +291,12 @@ describe('a machine of machines', () => {
 });
 
 describe('state paths', () => {
-    const inner = new StateMachine<'a' | 'b'>({
+    const inner = new TestMachine<'a' | 'b'>({
         id: 'inner',
         initial: 'a',
         states: { a: { to: ['b'] }, b: { to: ['a'] } }
     });
-    const outer = new StateMachine<'x' | 'y'>({
+    const outer = new TestMachine<'x' | 'y'>({
         id: 'outer',
         initial: 'x',
         states: { x: { to: ['y'] }, y: { to: ['x'], child: inner } }

@@ -1,4 +1,4 @@
-import { audioRepository } from '#lib/test/repositories';
+import { audioRepository } from '#lib/_test/repositories';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AudioEngine } from './engine';
 import { STEPS_PER_BAR, stepSeconds } from './groove';

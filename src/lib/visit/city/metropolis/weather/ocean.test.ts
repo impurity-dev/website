@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { APRON_SCALE, buildOcean } from './ocean';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
 /** How far out along x or z the sea's voxels reach. */
 const reach = (matrices: Float32Array) => {

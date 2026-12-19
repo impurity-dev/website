@@ -21,20 +21,20 @@ flowchart LR
 
 ## Files (`app/screens/chooser/`)
 
-| File                                            | Holds                                                                              |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `cards.ts`                                      | The three cards as data (words, colours, the terminal word): the one table         |
-| `arrival.ts` `Arrival`                          | Timeline of what flickers on, after the font is in (a store; reduced motion: all)  |
-| `gpu-check.ts` `GpuCheck`, `gpu.ts`             | The machine check, held at least 0.9 s so it does not flicker (a store)            |
-| `departure.ts` `Departure`                      | Leaving: a two-state machine, plans the dissolve, does the choice after `LEAVE_MS` |
-| `choice.ts` `Choice`                            | Choosing a card by click or word: the same path, the same sequence                 |
-| `dissolve.ts` `DissolvePlan`                    | Pure plan: each card's wipe (side, wait, span) and the cells on it                 |
-| `dissolve-painter.ts`, `Dissolve.svelte`        | Draws the plan on one canvas: wave outlines, cells that cover then fizzle          |
-| `registry.ts` `CardRegistry`                    | The cards' elements: their boxes, and the wipe each is told                        |
-| `ChooserCard.svelte`                            | The shell all three wear; `ResumeArt`, `HackArt`, `SoonArt` are the art inside     |
-| `CardWarnings.svelte`, `NeonText.svelte`        | The flashing/sound/GPU/screen rows; a heading line as a neon tube                  |
-| `ChooserTerminal.svelte`, `chooser-commands.ts` | The docked terminal and its words                                                  |
-| `motion.css`                                    | The CRT look as custom properties, and every animation more than one part plays    |
+| File                                            | Holds                                                                                      |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `cards.ts`                                      | The three cards as data (words, colours, the terminal word): the one table                 |
+| `arrival.ts` `Arrival`                          | Timeline of what flickers on, once the state's needs are in (a store; reduced motion: all) |
+| `gpu-check.ts` `GpuCheck`, `gpu.ts`             | The machine check: a store of the GPU answer the chooser state's needs load                |
+| `departure.ts` `Departure`                      | Leaving: a two-state machine, plans the dissolve, does the choice after `LEAVE_MS`         |
+| `choice.ts` `Choice`                            | Choosing a card by click or word: the same path, the same sequence                         |
+| `dissolve.ts` `DissolvePlan`                    | Pure plan: each card's wipe (side, wait, span) and the cells on it                         |
+| `dissolve-painter.ts`, `Dissolve.svelte`        | Draws the plan on one canvas: wave outlines, cells that cover then fizzle                  |
+| `registry.ts` `CardRegistry`                    | The cards' elements: their boxes, and the wipe each is told                                |
+| `ChooserCard.svelte`                            | The shell all three wear; `ResumeArt`, `HackArt`, `SoonArt` are the art inside             |
+| `CardWarnings.svelte`, `NeonText.svelte`        | The flashing/sound/GPU/screen rows; a heading line as a neon tube                          |
+| `ChooserTerminal.svelte`, `chooser-commands.ts` | The docked terminal and its words                                                          |
+| `motion.css`                                    | The CRT look as custom properties, and every animation more than one part plays            |
 
 ## Rules
 
@@ -45,7 +45,7 @@ flowchart LR
   dimmed (`brightness(.6)`), the art brought to one brightness (`restBrightness`; red is far less
   luminous). Only hover or focus gives a card its colour. On touch: dimmed, in colour.
 - **Arriving:** the heading text and the cards stand in place pulsing like a skeleton (the text as a
-  dim neon tube); each flickers on in its turn (`ARRIVAL_DELAYS_MS`), counted from when the font is in.
+  dim neon tube); each flickers on in its turn (`ARRIVAL_DELAYS_MS`), counted from when the chooser state's needs are in or patience (600 ms) is out ([app](app.md#loading)).
   Without script they show at once (noscript style in the head). Fonts are preloaded (`?url`).
 - **Hover:** the card's own honeycomb is drawn by `HexWave` and a stepped wave runs through it; the
   hexes behind the page do not react. The hack icon's `>_` and its grid are still until hovered.

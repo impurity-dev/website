@@ -4,6 +4,7 @@
  * and only once. Started as early as can be (the click on "Hack in"), so they are ready when the
  * world is built.
  */
+import { LoadableMachine } from '#lib/core/loadable';
 import { packBlocks } from '#lib/engine/voxels/town';
 import { approachBlocks } from './approach';
 import { streetBlocks, STREET_FRAME } from './street';
@@ -17,11 +18,9 @@ export const buildStreetCubes = (): StreetCubes => ({
     approach: packBlocks(approachBlocks(), STREET_FRAME)
 });
 
-let pending: Promise<StreetCubes> | undefined;
-
-/** Build them in a worker if one can be made, and only once. */
-export const streetCubes = (): Promise<StreetCubes> =>
-    (pending ??= new Promise<StreetCubes>((resolve) => {
+/** Build them in a worker if one can be made. */
+const inWorker = () =>
+    new Promise<StreetCubes>((resolve) => {
         if (typeof Worker === 'undefined') return resolve(buildStreetCubes());
         const worker = new Worker(new URL('./cubes.worker.ts', import.meta.url), {
             type: 'module'
@@ -34,4 +33,10 @@ export const streetCubes = (): Promise<StreetCubes> =>
             worker.terminate();
             resolve(buildStreetCubes());
         };
-    }));
+    });
+
+/** The cubes, built once: a state's `needs` (`app/loading.ts`) starts it; the set takes the value. */
+// eslint-disable-next-line no-restricted-syntax -- one loadable for the page's life
+export const STREET_CUBES = new LoadableMachine({ id: 'street-cubes', run: inWorker });
+
+export const streetCubes = (): Promise<StreetCubes> => STREET_CUBES.load();

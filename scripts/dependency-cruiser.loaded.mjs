@@ -30,7 +30,7 @@ export default {
     options: {
         doNotFollow: { path: 'node_modules' },
         includeOnly: { path: ['^src', BABYLON] },
-        exclude: { path: ['\\.d\\.ts$', '\\.test\\.ts$', '^src/lib/test/'], dynamic: true },
+        exclude: { path: ['\\.d\\.ts$', '\\.test\\.ts$', '^src/lib/_test/', '^src/lib/_storybook/'], dynamic: true },
         tsPreCompilationDeps: false,
         tsConfig: { fileName: 'tsconfig.json' }
     }

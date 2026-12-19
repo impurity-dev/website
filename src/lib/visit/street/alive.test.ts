@@ -40,7 +40,7 @@ import { Material } from '#lib/engine/voxels/town';
 import { ARCADE, BUILDINGS, FLOOR, GATE, HALF, LINE, RAIL, STANDS, streetBlocks, TRAIN, WRECK } from './street';
 import { PASSAGES, SHOTENGAI } from './quarter';
 import { WAYS } from './alive';
-import { integration } from '#lib/test/integration';
+import { integration } from '#lib/_test/integration';
 
 const fragment = readFileSync('src/lib/engine/shaders/wgsl/town.fragment.wgsl', 'utf8');
 const chunk = readFileSync('src/lib/engine/shaders/wgsl/chunks/alive.wgsl', 'utf8');

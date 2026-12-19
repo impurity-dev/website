@@ -1,4 +1,4 @@
-import { inventoryRepository } from '#lib/test/repositories';
+import { inventoryRepository } from '#lib/_test/repositories';
 import { describe, expect, it } from 'vitest';
 import { CommandBus } from '#lib/core/messaging/command-bus';
 import { EventBus } from '#lib/core/messaging/bus';

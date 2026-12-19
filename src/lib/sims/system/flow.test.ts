@@ -11,7 +11,7 @@ import { Network } from './network';
 import { seeded } from './random';
 import { SCENARIOS, ScenarioRun } from './scenarios';
 import type { Pump } from './services/pump';
-import { describeIntegration, integration } from '#lib/test/integration';
+import { describeIntegration, integration } from '#lib/_test/integration';
 
 const quiesce = (city: City, ms = 40_000) => {
     city.workload.rate = 0;

@@ -3,7 +3,7 @@ import { Material } from '#lib/engine/voxels/town';
 import { lightOf, marksAt, NEAREST_TOWER } from './marks';
 import { LOOK_AT } from '#lib/visit/street/buildings/stands';
 import { ARCADE, DOME, SIGNS, streetBlocks } from '#lib/visit/street/street';
-import { integration } from '#lib/test/integration';
+import { integration } from '#lib/_test/integration';
 
 const sign = (id: string) => SIGNS.find((s) => s.id === id)!;
 

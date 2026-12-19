@@ -1,5 +1,5 @@
 import { describe, expect } from 'vitest';
-import { fc, property } from '#lib/test/property';
+import { fc, property } from '#lib/_test/property';
 import { withDefaults } from './props';
 
 const KEYS = fc.constantFrom('a', 'b', 'c', 'd', 'e');

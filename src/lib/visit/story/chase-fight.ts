@@ -7,7 +7,7 @@
  * and you are gone before it lands. Never against a clock under reduced motion: there it is
  * evaded as it begins. Pure: the story says what it means, the world shows it.
  */
-import { StateMachine } from '#lib/core/state-machine';
+import { State, StateMachine, type Handlers } from '#lib/core/state-machine';
 import { POUNCE, RUSH, slideInReach } from '#lib/visit/street';
 
 /**
@@ -84,68 +84,95 @@ export type ChaseFightProps = {
     quickness?: number;
 };
 
+type ChaseBody = { fight: ChaseFight };
+
+/** Before it comes: the leg's clock runs until it is time, if it can be. */
+class ChaseWaitingState extends State<ChaseFightState, ChaseFightEvent> {
+    readonly to = ['coming', 'evaded'] as const;
+    override on: Handlers<ChaseFightState, ChaseFightEvent>;
+
+    constructor(props: ChaseBody) {
+        super();
+        const { fight } = props;
+        this.on = {
+            tick: ({ wall }) => {
+                fight.clock += wall;
+                if (fight.clock < fight.spec.at) return;
+                if (!fight.world.clocked) return 'evaded';
+                fight.fighter = fight.world.pick();
+                return fight.fighter ? 'coming' : undefined;
+            },
+            left: () => 'evaded'
+        };
+    }
+}
+
+/** Coming (`coming`) or open to be struck at (`open`): it can be killed, or reach you. */
+class ChaseLiveState extends State<ChaseFightState, ChaseFightEvent> {
+    readonly to: readonly ChaseFightState[];
+    override on: Handlers<ChaseFightState, ChaseFightEvent>;
+
+    constructor(private readonly props: ChaseBody & { next: ChaseFightState; seconds: number; to: readonly ChaseFightState[] }) {
+        super();
+        const { fight, next, seconds } = props;
+        this.to = props.to;
+        this.on = {
+            tick: (e) => ((fight.since += fight.passed(e)) >= seconds ? next : undefined),
+            killed: (e) => (fight.ends(e) ? 'killed' : undefined),
+            smote: ({ slot }) => (fight.smites(slot) ? 'killed' : undefined),
+            left: () => 'evaded'
+        };
+    }
+
+    override enter() {
+        this.props.fight.since = 0;
+    }
+}
+
+/** Over: killed, struck or evaded. */
+class ChaseOverState extends State<ChaseFightState, ChaseFightEvent> {
+    readonly to = [] as const;
+}
+
+/** One chase fight, from waiting to its end. */
+class ChaseFightMachine extends StateMachine<ChaseFightState, ChaseFightEvent> {
+    constructor(props: ChaseBody) {
+        const { fight } = props;
+        const usual = FIGHT_SECONDS[fight.spec.kind];
+        const seconds = { coming: usual.coming * fight.quickness, open: usual.open * fight.quickness };
+        super({
+            id: `fight:${fight.spec.kind}`,
+            initial: 'waiting',
+            states: {
+                waiting: new ChaseWaitingState(props),
+                coming: new ChaseLiveState({ ...props, next: 'open', seconds: seconds.coming, to: ['open', 'killed', 'evaded'] }),
+                open: new ChaseLiveState({ ...props, next: 'struck', seconds: seconds.open, to: ['killed', 'struck', 'evaded'] }),
+                killed: new ChaseOverState(),
+                struck: new ChaseOverState(),
+                evaded: new ChaseOverState()
+            }
+        });
+    }
+}
+
 export class ChaseFight {
-    readonly machine: StateMachine<ChaseFightState, ChaseFightEvent>;
+    readonly machine: ChaseFightMachine;
     /** Seconds into the leg, on the wall's clock (the world is slowed while ways are offered). */
-    private clock = 0;
+    clock = 0;
     /** Seconds into what it is doing now. */
-    private since = 0;
+    since = 0;
     fighter: Fighter | undefined;
 
     readonly spec: ChaseFightSpec;
-    private readonly world: ChaseFightWorld;
-    private readonly quickness: number;
+    readonly world: ChaseFightWorld;
+    readonly quickness: number;
 
     constructor(props: ChaseFightProps) {
         const { spec, world, quickness = 1 } = props;
         this.spec = spec;
         this.world = world;
         this.quickness = quickness;
-        const usual = FIGHT_SECONDS[spec.kind];
-        const seconds = { coming: usual.coming * quickness, open: usual.open * quickness };
-        const over = { to: [] as ChaseFightState[] };
-        this.machine = new StateMachine<ChaseFightState, ChaseFightEvent>({
-            id: `fight:${spec.kind}`,
-            initial: 'waiting',
-            states: {
-                waiting: {
-                    to: ['coming', 'evaded'],
-                    on: {
-                        tick: ({ wall }) => {
-                            this.clock += wall;
-                            if (this.clock < spec.at) return;
-                            if (!this.world.clocked) return 'evaded';
-                            this.fighter = this.world.pick();
-                            return this.fighter ? 'coming' : undefined;
-                        },
-                        left: () => 'evaded'
-                    }
-                },
-                coming: {
-                    to: ['open', 'killed', 'evaded'],
-                    enter: () => (this.since = 0),
-                    on: {
-                        tick: (e) => ((this.since += this.passed(e)) >= seconds.coming ? 'open' : undefined),
-                        killed: (e) => (this.ends(e) ? 'killed' : undefined),
-                        smote: ({ slot }) => (this.smites(slot) ? 'killed' : undefined),
-                        left: () => 'evaded'
-                    }
-                },
-                open: {
-                    to: ['killed', 'struck', 'evaded'],
-                    enter: () => (this.since = 0),
-                    on: {
-                        tick: (e) => ((this.since += this.passed(e)) >= seconds.open ? 'struck' : undefined),
-                        killed: (e) => (this.ends(e) ? 'killed' : undefined),
-                        smote: ({ slot }) => (this.smites(slot) ? 'killed' : undefined),
-                        left: () => 'evaded'
-                    }
-                },
-                killed: over,
-                struck: over,
-                evaded: over
-            }
-        });
+        this.machine = new ChaseFightMachine({ fight: this });
         this.machine.start();
     }
 
@@ -178,12 +205,12 @@ export class ChaseFight {
     shoot = (): 'miss' | 'hit' => (this.inReach ? 'hit' : 'miss');
 
     /** Whether a kill puts this fight down: a swarm only all at once; the rest, the one it is. */
-    private ends = ({ slot, many }: { slot: number; many?: boolean }) => (this.spec.kind === 'swarm' ? !!many : slot === this.fighter?.slot);
+    ends = ({ slot, many }: { slot: number; many?: boolean }) => (this.spec.kind === 'swarm' ? !!many : slot === this.fighter?.slot);
 
-    private smites = (slot: number) => REACHED.includes(this.spec.kind) && slot === this.fighter?.slot && this.machine.is('open');
+    smites = (slot: number) => REACHED.includes(this.spec.kind) && slot === this.fighter?.slot && this.machine.is('open');
 
     /** The time a tick is to this fight: the world's, but a block's is the wall's (the world stands). */
-    private passed = ({ dt, wall }: { dt: number; wall: number }) => (this.spec.kind === 'block' ? wall : dt);
+    passed = ({ dt, wall }: { dt: number; wall: number }) => (this.spec.kind === 'block' ? wall : dt);
 
     send = (event: ChaseFightEvent) => this.machine.send(event);
 }

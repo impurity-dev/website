@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { hops, LANDMARKS, LINKS, mesh, route } from './nav';
-import { integration } from '#lib/test/integration';
+import { integration } from '#lib/_test/integration';
 
 describe('the city’s mesh', () => {
     // the mesh is built once and shared: its cost is not a test's

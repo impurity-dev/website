@@ -5,7 +5,7 @@
  */
 import { Lifecycle } from '#lib/core/lifecycle';
 import { writable } from 'svelte/store';
-import { StateMachine } from '#lib/core/state-machine';
+import { State, StateMachine } from '#lib/core/state-machine';
 import type { CardName } from './cards';
 import type { DissolvePlan } from './dissolve';
 import type { Settings } from '#lib/core/settings';
@@ -25,12 +25,25 @@ export type DepartureProps = {
     settings: Settings;
 };
 
+type Leave = 'idle' | 'leaving';
+
+class DepartureIdleState extends State<Leave> {
+    readonly to = ['leaving'] as const;
+}
+
+class DepartureLeavingState extends State<Leave> {
+    readonly to = [] as const;
+}
+
+/** Whether the chooser is on its way out. */
+class DepartureMachine extends StateMachine<Leave> {
+    constructor() {
+        super({ id: 'departure', initial: 'idle', states: { idle: new DepartureIdleState(), leaving: new DepartureLeavingState() } });
+    }
+}
+
 export class Departure extends Lifecycle {
-    private readonly machine = new StateMachine<'idle' | 'leaving'>({
-        id: 'departure',
-        initial: 'idle',
-        states: { idle: { to: ['leaving'] }, leaving: { to: [] } }
-    });
+    private readonly machine = new DepartureMachine();
     private readonly state = writable<DepartureState>({
         leaving: false,
         chosen: undefined,

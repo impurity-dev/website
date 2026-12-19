@@ -28,7 +28,7 @@ constants stay (see [the review](features/architecture-review.md#singletons-and-
 
 ## 3. Where it breaks the written rules
 
-- Hand teardown: [stage.ts:140](../src/lib/engine/stage/stage.ts#L140),
+- Hand teardown: [stage.ts:140](../src/lib/_storybook/stage/stage.ts#L140),
   [place-realm.ts:568](../src/lib/visit/city/places/place-realm.ts#L568) (its hunt and fight are disposed by hand).
 - Factory returning an object of functions: `cued` in [synth.ts](../src/lib/kit/audio/synth.ts) returns `{ stop }`.
 - Dead code: 724 of 2712 exports are used by no other production file; 74 by nothing at all, not even

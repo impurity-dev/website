@@ -10,7 +10,7 @@
 </script>
 
 <script lang="ts">
-    import { provideStoryScope } from '#lib/test/story-scope';
+    import { provideStoryScope } from '#lib/_storybook/story-scope';
     provideStoryScope();
 </script>
 

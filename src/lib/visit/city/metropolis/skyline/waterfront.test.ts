@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TOWNS, townPoints } from '#lib/visit/city/metropolis/wards/towns';
 import { boats, LANES, WATER } from '#lib/visit/city/metropolis/traffic';
 import { cableAt, FAR_SHORE, FAR_TOWERS, LANDINGS, roadAt, PIERS, SPAN_BRIDGE, waterfrontBlocks, WATERFRONT_FRAME } from './waterfront';
-import { integration } from '#lib/test/integration';
+import { integration } from '#lib/_test/integration';
 
 const blocks = waterfrontBlocks();
 const { across, deck, pylons, top } = SPAN_BRIDGE;

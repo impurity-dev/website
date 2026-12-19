@@ -14,7 +14,7 @@ import {
 } from '@babylonjs/lite';
 import { Registry } from '#lib/core/registry';
 import { Tally } from '#lib/core/tally';
-import { StateMachine } from '#lib/core/state-machine';
+import { State, StateMachine } from '#lib/core/state-machine';
 import { RollingStats } from './rolling';
 
 /** What the profiler reads from the GPU: Lite's, or a stand-in in a test. */
@@ -97,8 +97,40 @@ type Knob = { off: boolean; apply: (off: boolean) => void };
 
 export type FramePerfProps = { timing: GpuTiming };
 
+/** What measuring starts and stops. */
+type PerfBody = { begin(): void; end(): void };
+
+class PerfOffState extends State<PerfState, PerfEvent> {
+    readonly to = ['on'] as const;
+    override on = { toggle: () => 'on' as const };
+}
+
+class PerfOnState extends State<PerfState, PerfEvent> {
+    readonly to = ['off'] as const;
+    override on = { toggle: () => 'off' as const };
+
+    constructor(private readonly body: PerfBody) {
+        super();
+    }
+
+    override enter() {
+        this.body.begin();
+    }
+
+    override exit() {
+        this.body.end();
+    }
+}
+
+/** Whether the frame is being measured. */
+class PerfMachine extends StateMachine<PerfState, PerfEvent> {
+    constructor(body: PerfBody) {
+        super({ id: 'perf', initial: 'off', states: { off: new PerfOffState(), on: new PerfOnState(body) } });
+    }
+}
+
 export class FramePerf {
-    private readonly state: StateMachine<PerfState, PerfEvent>;
+    private readonly state: PerfMachine;
     private readonly frames = new RollingStats();
     private readonly gpu = new RollingStats();
     private readonly tasks = new Registry<RollingStats>({ what: 'GPU task' });
@@ -109,19 +141,7 @@ export class FramePerf {
     private drawCalls = 0;
 
     constructor(private readonly props: FramePerfProps) {
-        this.state = new StateMachine<PerfState, PerfEvent>({
-            id: 'perf',
-            initial: 'off',
-            states: {
-                off: { to: ['on'], on: { toggle: () => 'on' } },
-                on: {
-                    to: ['off'],
-                    on: { toggle: () => 'off' },
-                    enter: this.begin,
-                    exit: () => this.props.timing.enable(false)
-                }
-            }
-        });
+        this.state = new PerfMachine({ begin: this.begin, end: () => this.props.timing.enable(false) });
         this.state.start();
     }
 

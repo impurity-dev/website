@@ -1,5 +1,5 @@
 import { describe, expect } from 'vitest';
-import { fc, property, propertyIntegration } from '#lib/test/property';
+import { fc, property, propertyIntegration } from '#lib/_test/property';
 import { allPodCells } from './pods';
 import { portalCells } from './portals';
 import { blocked, clear, LANDMARKS, onFoot, route } from './nav';

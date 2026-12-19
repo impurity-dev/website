@@ -6,7 +6,7 @@
  * own (`strolling`, `pausing`, `entering`, `lingering`, `leaving`). Seeded and pure: time in,
  * stances out (`engine/voxels/figures.ts` draws them).
  */
-import { StateMachine } from '#lib/core/state-machine';
+import { State, StateMachine } from '#lib/core/state-machine';
 import { rng } from '#lib/engine/shared/rng';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import type { Figure, FigurePart, Stance } from '#lib/engine/voxels/jointed-figures';
@@ -58,19 +58,31 @@ const ZONES: Record<ZoneId, Zone> = {
 
 type Walking = 'strolling' | 'pausing' | 'entering' | 'lingering' | 'leaving' | 'staring';
 
-const walking = (id: string, initial: Walking) =>
-    new StateMachine<Walking>({
-        id,
-        initial,
-        states: {
-            strolling: { to: ['pausing', 'entering', 'staring'] },
-            pausing: { to: ['strolling', 'staring'] },
-            entering: { to: ['lingering', 'staring'] },
-            lingering: { to: ['leaving', 'staring'] },
-            leaving: { to: ['strolling', 'staring'] },
-            staring: { to: ['strolling'] }
-        }
-    });
+/** One way of going about the street: it may stop for, or move on to, a few others. */
+class FolkWalkingState extends State<Walking> {
+    constructor(readonly to: readonly Walking[]) {
+        super();
+    }
+}
+
+/** What a walker is doing: strolling, pausing, going into an alley, lingering, leaving, staring. */
+class FolkMachine extends StateMachine<Walking> {
+    constructor(props: { id: string; initial: Walking }) {
+        const { id, initial } = props;
+        super({
+            id,
+            initial,
+            states: {
+                strolling: new FolkWalkingState(['pausing', 'entering', 'staring']),
+                pausing: new FolkWalkingState(['strolling', 'staring']),
+                entering: new FolkWalkingState(['lingering', 'staring']),
+                lingering: new FolkWalkingState(['leaving', 'staring']),
+                leaving: new FolkWalkingState(['strolling', 'staring']),
+                staring: new FolkWalkingState(['strolling'])
+            }
+        });
+    }
+}
 
 type Kind = 'person' | 'dog' | 'robot' | 'bike';
 
@@ -87,7 +99,7 @@ export type Walker = {
     dir: 1 | -1;
     radius: number;
     walked: number;
-    machine: StateMachine<Walking>;
+    machine: FolkMachine;
     /** Seconds until it next stops, or starts again. */
     timer: number;
     /** While pausing: which way it turns to. */
@@ -256,7 +268,7 @@ export class Crowd {
     }
 
     private walker = (sort: Sort, s: number, u: number, dir: 1 | -1, random: () => number): Walker => {
-        const machine = walking(`${sort.kind}`, 'strolling');
+        const machine = new FolkMachine({ id: `${sort.kind}`, initial: 'strolling' });
         machine.start();
         const radius = {
             person: sort.look?.umbrella ? 1.3 : 0.85,

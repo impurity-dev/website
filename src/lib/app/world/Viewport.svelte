@@ -4,7 +4,8 @@
     import { untrack } from 'svelte';
     import type { Messaging } from '#lib/app/messages';
     import type { Mount } from '#lib/app/admin/graph';
-    import { WorldHost, type Visor as Sees, type WristListener } from './host';
+    import { WorldHost, type Visor as Sees, type WorldAssets, type WristListener } from './host';
+    import { LoadableMachine } from '#lib/core/loadable';
     import Visor from './Visor.svelte';
     import PerfOverlay from './PerfOverlay.svelte';
     import { ADMIN } from '#lib/core/admin';
@@ -15,7 +16,7 @@
     import { PlaceLabels } from '#lib/visit/city/places/ui';
     import { createEngine, createSceneContext, disposeEngine } from '@babylonjs/lite';
     import { WorldRunner } from './runner';
-    import { createLifecycle, type Lifecycle } from './lifecycle';
+    import { ViewportMachine, type Lifecycle } from './lifecycle';
     import { SHADER_LIBRARY } from '#lib/engine/shaders/library';
     import { MAKE } from '#lib/core/make';
     import { VOXELS } from '#lib/engine/voxels/factory';
@@ -49,8 +50,10 @@
         quick?: { left: number; seconds: number };
         /** The mood of the visit as the world is built; it hears every change after. */
         atmosphere?: Atmosphere;
+        /** What the street and the city are made from, loaded by the state's needs before this is shown. */
+        assets: WorldAssets;
     };
-    let { messages, settings, atmosphere = 'angry', intro = false, onintroend, onwrist, onmachines, speaker, quick, visit = 0 }: Props = $props();
+    let { messages, settings, atmosphere = 'angry', intro = false, onintroend, onwrist, onmachines, speaker, quick, visit = 0, assets }: Props = $props();
     const { events, commands } = $derived(messages);
     let canvas = $state<HTMLCanvasElement>(null!);
     let runner = $state<WorldRunner | undefined>(undefined);
@@ -182,11 +185,14 @@
 
     $effect(() => {
         if (!canvas) return;
-        const life = createLifecycle();
+        const life = new ViewportMachine();
         life.start();
         life.onChange(({ to }) => (status = to));
 
-        createEngine(canvas, { msaaSamples: 4 })
+        // the engine needs this canvas, so it is loaded here and not by a state's needs
+
+        new LoadableMachine({ id: 'engine', run: () => createEngine(canvas, { msaaSamples: 4 }) })
+            .load()
             .then((engine) => {
                 if (life.is('disposed')) {
                     disposeEngine(engine);
@@ -210,6 +216,7 @@
                     parts: world.get(WORLD_PARTS),
                     events: messages.events,
                     settings,
+                    assets,
                     onCover: (cover, color) => wipe?.draw(cover, color),
                     onIntro: (overlay) => (staging = overlay),
                     onMarkers: (placed) => (markers = placed),

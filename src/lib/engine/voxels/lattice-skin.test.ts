@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as lite from '@babylonjs/lite';
 import { ShaderLibrary } from '#lib/engine/shaders/library';
-import { createFakeScene } from '#lib/test/lite-mock';
-import { undeclaredUniforms } from '#lib/test/shader-uniforms';
+import { createFakeScene } from '#lib/_test/lite-mock';
+import { undeclaredUniforms } from '#lib/_test/shader-uniforms';
 import { Kind } from './lattice';
 import { LatticeSkin } from './lattice-skin';
 import { VoxelFactory } from './factory';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
 const skin = (states?: number) =>
     new LatticeSkin({

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createLifecycle } from './lifecycle';
+import { ViewportMachine } from './lifecycle';
 
 describe('the 3D world’s life', () => {
     const life = () => {
-        const machine = createLifecycle();
+        const machine = new ViewportMachine();
         machine.start();
         return machine;
     };

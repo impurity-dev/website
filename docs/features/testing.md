@@ -25,7 +25,7 @@ flowchart LR
 
 - **A unit test finishes in under a second** (10 s is its limit). Anything that sweeps every seed,
   every landmark, builds a district or runs minutes of a simulated city is tier 2: register it
-  with `integration('…', () => {})` (`#lib/test/integration`), beside its code. It exists only under
+  with `integration('…', () => {})` (`#lib/_test/integration`), beside its code. It exists only under
   `pnpm test:integration` (`INTEGRATION=1`), so `pnpm test` never reports it skipped. A suite of
   only such tests uses `describeIntegration`; a file of only sweeps is named `*.integration.test.ts`.
 - `integration()` sets the 120 s limit: never add a timeout of your own, and never lengthen a
@@ -40,14 +40,14 @@ flowchart LR
 
 - A test sits beside its code (`x.test.ts`), a story beside what it shows, a fixture as
   `<Unit>.exhibits.ts` or `Structures.exhibits.ts`.
-- `src/lib/test/` is the one folder outside the layers: shared mocks (`lite-mock.ts`) for tests only.
+- `src/lib/_test/` is the one folder outside the layers: shared mocks (`lite-mock.ts`) for tests only.
 
 ## Properties
 
 A rule that holds "for any input" is a property (`fast-check`), not a hand-rolled seed sweep. Use one
 for a pure rule with a short statement; a whole system over time stays a seeded simulation.
 
-- `property(name, [arbitraries], predicate)` from `#lib/test/property`: 100 cases, no config of its
+- `property(name, [arbitraries], predicate)` from `#lib/_test/property`: 100 cases, no config of its
   own, the predicate uses `expect`. `propertyIntegration` is 2000 cases, registered like
   `integration()`; a property over about 2 s is one. Generators of a game type sit beside its test.
 - **Seed:** `PROPERTY_SEED`, fixed locally (a green test stays green), set to the run id in CI

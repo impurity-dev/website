@@ -6,13 +6,13 @@
  * calls the sound itself: whoever listens to `onConfig` applies it, and the engine lands a change
  * of arrangement on a bar line (`AudioEngine.setArrangement`).
  */
-import { StateMachine, type StateDef } from '#lib/core/state-machine';
+import { State, StateMachine, statesOf } from '#lib/core/state-machine';
 import { token } from '#lib/core/scope';
 import type { Arrangement, Room } from '#lib/kit/audio';
 import { ARCADE_SPOTS, arcadeRoom, RACING_TRACK, type ArcadeSpot } from '#lib/visit/arcade';
 import { LEGS, streetRoom } from '#lib/visit/street';
 import type { Atmosphere, Where } from './atmosphere';
-import { createLocale, type LocaleEvent } from './locale';
+import { LocaleMachine, type LocaleEvent } from './locale';
 
 export const EAR_STATES = ['breakin', 'dive', 'street', 'arcade', 'uneasy', 'turning', 'chase', 'sheltered', 'city'] as const;
 export type AudioDirectorState = (typeof EAR_STATES)[number];
@@ -75,15 +75,32 @@ export const driveOf = (beat: string | undefined): number | undefined => {
     return leg < 0 ? undefined : leg / (LEGS.length - 1);
 };
 
-const stateOf = (here: AudioDirectorState): StateDef<AudioDirectorState, MoodEvent> => ({
-    to: EAR_STATES,
-    on: {
-        mood: ({ mood, where }) => {
-            const to = situationOf(mood, where);
-            return to === here ? undefined : to;
-        }
+/** Hearing one situation: moves on when the mood puts the visit in another. */
+class EarSituationState extends State<AudioDirectorState, MoodEvent> {
+    readonly to = EAR_STATES;
+
+    constructor(private readonly here: AudioDirectorState) {
+        super();
     }
-});
+
+    override on = {
+        mood: ({ mood, where }: MoodEvent) => {
+            const to = situationOf(mood, where);
+            return to === this.here ? undefined : to;
+        }
+    };
+}
+
+/** What the visit sounds like, as a machine (`ear`). */
+class EarMachine extends StateMachine<AudioDirectorState, MoodEvent> {
+    constructor() {
+        super({
+            id: 'ear',
+            initial: 'breakin',
+            states: statesOf(EAR_STATES, (s) => new EarSituationState(s))
+        });
+    }
+}
 
 const isSpot = (station: unknown): station is ArcadeSpot => (ARCADE_SPOTS as readonly unknown[]).includes(station);
 
@@ -91,12 +108,8 @@ const isSpot = (station: unknown): station is ArcadeSpot => (ARCADE_SPOTS as rea
 export const AUDIO_DIRECTOR = token<AudioDirector>('audio-director');
 
 export class AudioDirector {
-    readonly machine = new StateMachine<AudioDirectorState, MoodEvent>({
-        id: 'ear',
-        initial: 'breakin',
-        states: Object.fromEntries(EAR_STATES.map((s) => [s, stateOf(s)])) as Record<AudioDirectorState, StateDef<AudioDirectorState, MoodEvent>>
-    });
-    private readonly locale = createLocale();
+    readonly machine = new EarMachine();
+    private readonly locale = new LocaleMachine();
     private readonly listeners = new Set<(config: Config, before: Config | undefined) => void>();
     private last: Config | undefined;
     private spot: ArcadeSpot | undefined;

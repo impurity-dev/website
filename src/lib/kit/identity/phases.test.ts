@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createScanPhases } from './phases';
+import { ScanPhaseMachine } from './phases';
 
 describe('the scan overlay', () => {
     it('goes from looking, to reading, to naming, to done, and no further', () => {
-        const phases = createScanPhases();
+        const phases = new ScanPhaseMachine();
         phases.start();
         const seen: string[] = [phases.state];
         phases.onChange(({ to }) => seen.push(to));
@@ -14,7 +14,7 @@ describe('the scan overlay', () => {
     });
 
     it('cannot skip a phase', () => {
-        const phases = createScanPhases();
+        const phases = new ScanPhaseMachine();
         phases.start();
 
         expect(() => phases.go('granted')).toThrow('invalid transition');

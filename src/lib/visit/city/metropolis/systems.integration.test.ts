@@ -1,14 +1,14 @@
 import { beforeAll, expect, vi } from 'vitest';
-import { describeIntegration, integration } from '#lib/test/integration';
-import { createFakeScene } from '#lib/test/lite-mock';
+import { describeIntegration, integration } from '#lib/_test/integration';
+import { createFakeScene } from '#lib/_test/lite-mock';
 import { ShaderLibrary } from '#lib/engine/shaders/library';
-import { fakeVoxels } from '#lib/test/voxels';
+import { fakeVoxels } from '#lib/_test/voxels';
 import { Settings } from '#lib/core/settings';
 import { CityRealm, wardsNear } from './metropolis';
 import { createAvatar } from './avatar';
 import { Live } from '#lib/sims/system';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
 describeIntegration('the city realm as a list of systems', () => {
     let realm: CityRealm;

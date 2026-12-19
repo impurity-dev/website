@@ -7,7 +7,7 @@
  */
 import { construct, type Make } from '#lib/core/make';
 import { writable } from 'svelte/store';
-import { StateMachine } from '#lib/core/state-machine';
+import { State, StateMachine, type Handlers } from '#lib/core/state-machine';
 import { voiceOf } from '#lib/kit/face';
 import type { BeatId } from './script';
 
@@ -66,19 +66,134 @@ export type CallProps = {
     onSound?: (sound: TransmissionSound) => void;
 };
 
+type CallBody = { call: Call };
+
+const end = () => 'leaving' as const;
+
+/** The line is coming in. */
+class CallIncomingState extends State<CallState, Input> {
+    readonly to = ['talking', 'leaving'] as const;
+    override on: Handlers<CallState, Input>;
+
+    constructor(private readonly props: CallBody) {
+        super();
+        const { call } = props;
+        this.on = {
+            end,
+            skip: () => 'talking',
+            tick: ({ dt }) => {
+                call.age += dt;
+                if (call.instant || call.age >= OPENING) return 'talking';
+            }
+        };
+    }
+
+    override enter() {
+        const { call } = this.props;
+        call.onSound({ kind: 'in', who: call.line.who });
+    }
+}
+
+/** The line is being typed out. */
+class CallTalkingState extends State<CallState, Input> {
+    readonly to = ['lingering', 'leaving'] as const;
+    override on: Handlers<CallState, Input>;
+
+    constructor(props: CallBody) {
+        super();
+        const { call } = props;
+        this.on = {
+            end,
+            skip: () => call.finish(),
+            tick: ({ dt }) => {
+                const length = call.line.text.length;
+                call.typed = call.instant ? length : Math.min(length, call.typed + dt * TYPE_SPEED);
+                call.blip();
+                if (call.typed >= length) return call.finish();
+            }
+        };
+    }
+}
+
+/** The line stays up long enough to read. */
+class CallLingeringState extends State<CallState, Input> {
+    readonly to = ['leaving'] as const;
+    override on: Handlers<CallState, Input>;
+
+    constructor(private readonly props: CallBody) {
+        super();
+        const { call } = props;
+        this.on = {
+            end,
+            skip: end,
+            tick: ({ dt }) => {
+                call.age += dt;
+                if (call.age >= call.hold) return 'leaving';
+            }
+        };
+    }
+
+    override enter() {
+        this.props.call.age = 0;
+    }
+}
+
+class CallLeavingState extends State<CallState, Input> {
+    readonly to = ['gone'] as const;
+    override on: Handlers<CallState, Input>;
+
+    constructor(private readonly props: CallBody) {
+        super();
+        const { call } = props;
+        this.on = {
+            tick: ({ dt }) => {
+                call.age += dt;
+                if (call.instant || call.age >= LEAVING) return 'gone';
+            }
+        };
+    }
+
+    override enter() {
+        const { call } = this.props;
+        call.age = 0;
+        call.onSound({ kind: 'out', who: call.line.who });
+    }
+}
+
+class CallGoneState extends State<CallState, Input> {
+    readonly to = [] as const;
+}
+
+/** One call: incoming, talking, lingering, leaving, gone. */
+class CallMachine extends StateMachine<CallState, Input> {
+    constructor(props: CallBody) {
+        super({
+            id: 'call',
+            initial: 'incoming',
+            states: {
+                incoming: new CallIncomingState(props),
+                talking: new CallTalkingState(props),
+                lingering: new CallLingeringState(props),
+                leaving: new CallLeavingState(props),
+                gone: new CallGoneState()
+            }
+        });
+    }
+}
+
 /** One call: buzzing in, talking, held (timed), leaving, gone. */
 export class Call {
-    private readonly machine: StateMachine<CallState, Input>;
+    private readonly machine: CallMachine;
     readonly hold: number;
-    private age = 0;
-    private typed = 0;
+    age = 0;
+    typed = 0;
     private blipped = 0;
     /** Under reduced motion: the line is shown whole, at once. */
     instant = false;
 
     readonly id: number;
     readonly line: Line;
-    private readonly onSound: (sound: TransmissionSound) => void;
+    readonly onSound: (sound: TransmissionSound) => void;
 
     constructor(props: CallProps) {
         const { id, line, onSound = () => {} } = props;
@@ -86,64 +201,7 @@ export class Call {
         this.line = line;
         this.onSound = onSound;
         this.hold = holdFor(line.text);
-        const end = () => 'leaving' as const;
-        this.machine = new StateMachine<CallState, Input>({
-            id: 'call',
-            initial: 'incoming',
-            states: {
-                incoming: {
-                    to: ['talking', 'leaving'],
-                    enter: () => this.onSound({ kind: 'in', who: this.line.who }),
-                    on: {
-                        end,
-                        skip: () => 'talking',
-                        tick: ({ dt }) => {
-                            this.age += dt;
-                            if (this.instant || this.age >= OPENING) return 'talking';
-                        }
-                    }
-                },
-                talking: {
-                    to: ['lingering', 'leaving'],
-                    on: {
-                        end,
-                        skip: () => this.finish(),
-                        tick: ({ dt }) => {
-                            const length = this.line.text.length;
-                            this.typed = this.instant ? length : Math.min(length, this.typed + dt * TYPE_SPEED);
-                            this.blip();
-                            if (this.typed >= length) return this.finish();
-                        }
-                    }
-                },
-                lingering: {
-                    to: ['leaving'],
-                    enter: () => (this.age = 0),
-                    on: {
-                        end,
-                        skip: end,
-                        tick: ({ dt }) => {
-                            this.age += dt;
-                            if (this.age >= this.hold) return 'leaving';
-                        }
-                    }
-                },
-                leaving: {
-                    to: ['gone'],
-                    enter: () => {
-                        this.age = 0;
-                        this.onSound({ kind: 'out', who: this.line.who });
-                    },
-                    on: {
-                        tick: ({ dt }) => {
-                            this.age += dt;
-                            if (this.instant || this.age >= LEAVING) return 'gone';
-                        }
-                    }
-                },
-                gone: { to: [] }
-            }
-        });
+        this.machine = new CallMachine({ call: this });
         this.machine.start();
     }
 
@@ -168,12 +226,12 @@ export class Call {
         hold: this.hold
     });
 
-    private finish = () => {
+    finish = () => {
         this.typed = this.line.text.length;
         return 'lingering' as const;
     };
 
-    private blip = () => {
+    blip = () => {
         if (this.instant) return;
         const { every } = voiceOf(this.line.who);
         const due = Math.floor(this.typed / every);

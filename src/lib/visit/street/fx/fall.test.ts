@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
 import * as lite from '@babylonjs/lite';
-import { createFakeScene } from '#lib/test/lite-mock';
-import { undeclaredUniforms } from '#lib/test/shader-uniforms';
+import { createFakeScene } from '#lib/_test/lite-mock';
+import { undeclaredUniforms } from '#lib/_test/shader-uniforms';
 import { ShaderLibrary } from '#lib/engine/shaders/library';
 import { Material } from '#lib/engine/voxels/town';
 import {
@@ -34,7 +34,7 @@ import { ALLEY, FALL_START, holdAt, LEG_SECONDS } from '#lib/visit/street/plunge
 import { CLIFF } from '#lib/visit/street/alive';
 import { RiftDisc, riftForm, riftOpen } from './rift';
 import { GATE, STREET_FEET, streetBlocks } from '#lib/visit/street/street';
-import { integration } from '#lib/test/integration';
+import { integration } from '#lib/_test/integration';
 
 const gap = (a: readonly number[], b: readonly number[]) => Math.hypot(...a.map((v, i) => v - b[i]));
 

@@ -3,7 +3,7 @@ import { Material } from '#lib/engine/voxels/town';
 import { CAUSEWAY, HARBOUR } from '#lib/visit/later';
 import { landmark, LINKS } from './nav';
 import { onQuay, QUAY, QUAY_FRAME, quayBlocks, quayCubes, ROWS } from './quay';
-import { integration } from '#lib/test/integration';
+import { integration } from '#lib/_test/integration';
 
 const blocks = quayBlocks();
 const world = blocks.map((b) => QUAY_FRAME.at(b.at));

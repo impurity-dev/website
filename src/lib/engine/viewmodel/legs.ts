@@ -11,7 +11,7 @@
  * where they are to be seen, whichever way the head is turned (turned with it, they fill the view
  * from below as you look down).
  */
-import { StateMachine, type StateDef } from '#lib/core/state-machine';
+import { State, StateMachine, statesOf, type Handlers } from '#lib/core/state-machine';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { SHIN, THIGH, type Side } from './model';
 import { ARM_VOXEL, onArm, type ArmPose } from './pose';
@@ -267,7 +267,7 @@ export const legSeen = (leg: LegParts, fov: number, aspect: number): boolean => 
 };
 
 /** What the legs are doing: nothing, or a move. */
-export type LegState = 'still' | LegMoveName;
+type LegState = 'still' | LegMoveName;
 
 type LegInput = { type: 'move'; name: LegMoveName; seconds?: number } | { type: 'tick'; dt: number } | { type: 'clear' };
 
@@ -277,62 +277,79 @@ type LegInput = { type: 'move'; name: LegMoveName; seconds?: number } | { type: 
  */
 export const LEG_HOLD = 0.4;
 
+/** Where the move under way is. */
+type LegPace = {
+    time: number;
+    /** Seconds the move under way lasts. */
+    lasts: number;
+    /** Asked for while the move now was too new to cut off, and its time. */
+    waiting: { name: LegMoveName; seconds: number } | undefined;
+    /** Begun since last asked. */
+    begun: { name: LegMoveName; seconds: number } | undefined;
+};
+
+/** One state of the legs: still, or doing a move. */
+class LegMoveState extends State<LegState, LegInput> {
+    readonly to: readonly LegState[] = ['still', ...LEG_MOVES];
+    override on: Handlers<LegState, LegInput>;
+
+    constructor(private readonly props: { name: LegState; pace: LegPace }) {
+        super();
+        const { name, pace } = props;
+        const held = () => name !== 'still' && pace.time < pace.lasts * LEG_HOLD;
+        this.on = {
+            move: (e) => {
+                const seconds = e.seconds ?? LEG_LASTS[e.name];
+                if (e.name !== 'fall' && held()) return void (pace.waiting = { name: e.name, seconds });
+                pace.waiting = undefined;
+                pace.lasts = seconds;
+                return e.name;
+            },
+            clear: () => {
+                pace.waiting = undefined;
+                return name === 'still' ? undefined : 'still';
+            },
+            tick: (e) => {
+                pace.time += e.dt;
+                if (name === 'still') return;
+                if (pace.waiting && !held()) {
+                    const next = pace.waiting;
+                    pace.waiting = undefined;
+                    pace.lasts = next.seconds;
+                    return next.name;
+                }
+                return pace.time >= pace.lasts ? 'still' : undefined;
+            }
+        };
+    }
+
+    override enter() {
+        const { name, pace } = this.props;
+        pace.time = 0;
+        if (name !== 'still') pace.begun = { name, seconds: pace.lasts };
+    }
+}
+
+/** What the legs are doing, as a machine. */
+class LegMovesMachine extends StateMachine<LegState, LegInput> {
+    constructor(pace: LegPace) {
+        super({ id: 'leg-moves', initial: 'still', states: statesOf(['still', ...LEG_MOVES], (name) => new LegMoveState({ name, pace })) });
+    }
+}
+
 /**
  * The legs' moves, a machine: `still` and a state per move; each runs its time and is over. A
  * move asked for too soon after another waits (the latest asked) until the first is far enough
  * in. Each move is told once as it begins, for the arms to go with it.
  */
 export class LegActor {
-    readonly machine: StateMachine<LegState, LegInput>;
-    private time = 0;
-    /** Seconds the move under way lasts. */
-    private lasts = 0;
-    /** Asked for while the move now was too new to cut off, and its time. */
-    private waiting: { name: LegMoveName; seconds: number } | undefined;
-    /** Begun since last asked. */
-    private begun: { name: LegMoveName; seconds: number } | undefined;
+    readonly machine: LegMovesMachine;
+    private readonly pace: LegPace = { time: 0, lasts: 0, waiting: undefined, begun: undefined };
 
     constructor() {
-        const all: LegState[] = ['still', ...LEG_MOVES];
-        const held = (name: LegState) => name !== 'still' && this.time < this.lasts * LEG_HOLD;
-        const base = (name: LegState): StateDef<LegState, LegInput> => ({
-            to: all,
-            enter: () => {
-                this.time = 0;
-                if (name !== 'still') this.begun = { name, seconds: this.lasts };
-            },
-            on: {
-                move: (e) => {
-                    const seconds = e.seconds ?? LEG_LASTS[e.name];
-                    if (e.name !== 'fall' && held(name)) return void (this.waiting = { name: e.name, seconds });
-                    this.waiting = undefined;
-                    this.lasts = seconds;
-                    return e.name;
-                },
-                clear: () => {
-                    this.waiting = undefined;
-                    return name === 'still' ? undefined : 'still';
-                },
-                tick: (e) => {
-                    this.time += e.dt;
-                    if (name === 'still') return;
-                    if (this.waiting && !held(name)) {
-                        const next = this.waiting;
-                        this.waiting = undefined;
-                        this.lasts = next.seconds;
-                        return next.name;
-                    }
-                    return this.time >= this.lasts ? 'still' : undefined;
-                }
-            }
-        });
-        this.machine = new StateMachine<LegState, LegInput>({
-            id: 'leg-moves',
-            initial: 'still',
-            states: Object.fromEntries(all.map((name) => [name, base(name)])) as Record<LegState, StateDef<LegState, LegInput>>
-        });
+        this.machine = new LegMovesMachine(this.pace);
         this.machine.start();
-        this.begun = undefined;
+        this.pace.begun = undefined;
     }
 
     get state() {
@@ -347,13 +364,13 @@ export class LegActor {
 
     clear = () => {
         this.machine.send({ type: 'clear' });
-        this.begun = undefined;
+        this.pace.begun = undefined;
     };
 
     /** The move begun since last asked, and its time, if any; asking clears it. */
     began = (): { name: LegMoveName; seconds: number } | undefined => {
-        const begun = this.begun;
-        this.begun = undefined;
+        const begun = this.pace.begun;
+        this.pace.begun = undefined;
         return begun;
     };
 
@@ -362,6 +379,6 @@ export class LegActor {
         this.machine.send({ type: 'tick', dt });
         const state = this.machine.state;
         if (state === 'still') return undefined;
-        return { name: state, t: (this.time * LEG_LASTS[state]) / (this.lasts || 1) };
+        return { name: state, t: (this.pace.time * LEG_LASTS[state]) / (this.pace.lasts || 1) };
     };
 }

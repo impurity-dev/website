@@ -168,11 +168,11 @@ doors are voxels. It is not a lattice skin, so the city sets its power for the b
 
 - A thin-instanced mesh first synced at count 0 marks its colours uploaded with no data: send
   colours again on show.
-- Tests mock Lite: `vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'))`. Arrow-field
+- Tests mock Lite: `vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'))`. Arrow-field
   classes need explicit factories.
 - Generators take an injectable `random` (`seededRandom`).
 - Captures: use `chrome-headless-shell`
   (`~/.cache/ms-playwright/chromium_headless_shell-*`), with `--mute-audio`; full headless
   Chromium shows WebGPU blank.
 
-To see one realm or model alone, without the director: the `Stage` in `engine/stage/` ([storybook](storybook.md)).
+To see one realm or model alone, without the director: the `Stage` in `_storybook/stage/` ([storybook](storybook.md)).

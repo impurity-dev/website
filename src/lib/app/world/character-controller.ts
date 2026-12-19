@@ -12,7 +12,7 @@ import { bearing, looking, stride, towards, turnBetween, type Gait } from '#lib/
 import { limitedTurn, MAX_TURN, Ramp, Spring } from '#lib/engine/cameras/chase';
 import type { Pose } from '#lib/engine/cameras/director';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { StateMachine } from '#lib/core/state-machine';
+import { State, StateMachine, type Handlers } from '#lib/core/state-machine';
 import { add3, sub3 } from '#lib/engine/voxels/shapes';
 import { NavAgent, groundOf } from '#lib/kit/waypoints';
 import { DUCK, STATIONS } from '#lib/visit/later/world';
@@ -169,28 +169,28 @@ export type CharacterControllerProps = {
 export class CharacterController {
     protected readonly make: Make;
     /** Where they are standing; none = the hub's own view. */
-    private station: Stand | undefined;
+    station: Stand | undefined;
     /** Where they have been asked to stand, which holds through a flight. */
     private requested: Stand | undefined;
     /** What the story has the head turned to, in the street. */
-    private directed: Regard | Vec3Tuple | undefined;
+    directed: Regard | Vec3Tuple | undefined;
     /** The feet, one on each ground, and which of them is the one walking. */
     readonly feet: Record<Ground, NavAgent>;
-    private ground: Ground | undefined;
+    ground: Ground | undefined;
     /** The stand the feet were last sent to, so they are sent once. */
-    private sent: Stand | undefined;
+    sent: Stand | undefined;
     /** Whether the walk home has set off. */
-    private homing = false;
+    homing = false;
     /** The pose being walked toward, carried from frame to frame. */
-    private glide: Pose | undefined;
+    glide: Pose | undefined;
     /** What this frame's walking made of the eyes, if anything. */
-    private guided: Pose | undefined;
+    guided: Pose | undefined;
     /** Seconds into the ride in, while standing in the train as it brings you in. */
-    private riding = 0;
+    riding = 0;
     /** Seconds into the fall, while falling off the edge past the shutter. */
-    private falling = 0;
+    falling = 0;
     /** The move the body is in during the fall (`plungeMove`). */
-    private plunged: ReturnType<typeof plungeMove>;
+    plunged: ReturnType<typeof plungeMove>;
     /** Which stretch of the way being run the feet are on. */
     private stretch = 0;
     /** Seconds since the feet came down from a move (the eyes dip and come up again). */
@@ -211,9 +211,9 @@ export class CharacterController {
     /** How far the head leans into a run's turn now (radians of roll; + to the right). */
     lean = 0;
 
-    readonly stance: StateMachine<Stance, StanceInput>;
+    readonly stance: StanceMachine;
 
-    constructor(private readonly props: CharacterControllerProps) {
+    constructor(readonly props: CharacterControllerProps) {
         this.make = props.make ?? construct;
         const speeds = { walk: PACE, run: RUN_PACE, ride: PACE };
         this.feet = {
@@ -227,148 +227,7 @@ export class CharacterController {
                 ground: groundOf(ARCADE_GROUND, { id: 'arcade-feet', start: OUTSIDE, speeds })
             })
         };
-        this.stance = new StateMachine<Stance, StanceInput>({
-            id: 'stance',
-            initial: 'home',
-            states: {
-                home: {
-                    to: ['standing'],
-                    enter: (from) => {
-                        if (!from) return;
-                        this.glide = undefined;
-                        this.props.home();
-                    },
-                    on: {
-                        stand: ({ station }) => {
-                            this.station = station;
-                            if (station === 'carriage') this.riding = 0;
-                            if (station === 'falling') [this.falling, this.plunged] = [0, undefined];
-                            return station === undefined ? undefined : 'standing';
-                        }
-                    }
-                },
-                standing: {
-                    to: ['returning'],
-                    // on coming to the way, wherever you were put
-                    enter: () => {
-                        this.glide = undefined;
-                        this.sent = undefined;
-                        this.ground = undefined;
-                    },
-                    exit: (to) => {
-                        if (to === undefined) this.glide = undefined;
-                    },
-                    on: {
-                        stand: ({ station }) => {
-                            if (station === 'carriage' && this.station !== 'carriage') this.riding = 0;
-                            if (station === 'falling' && this.station !== 'falling') [this.falling, this.plunged] = [0, undefined];
-                            this.station = station;
-                            return station === undefined ? 'returning' : undefined;
-                        },
-                        // ducking while it looks
-                        glide: ({ delta, ducked }) => {
-                            if (!this.props.world.inHub) return;
-                            // on the train coming in: the eyes go where it carries them, and the feet are
-                            // at its door on the way, for when you step off
-                            if (this.station === 'carriage') {
-                                const before = this.riding;
-                                this.riding += delta;
-                                if (before < HANDS.at && this.riding >= HANDS.at) this.props.hands?.();
-                                if (this.sent !== 'carriage') this.putAt('street', 'carriage');
-                                this.sent = 'carriage';
-                                this.follow(ridingAt(this.riding), delta);
-                                return;
-                            }
-                            // off the edge: the eyes go where the fall takes them
-                            if (this.station === 'falling') {
-                                this.falling += delta;
-                                // the body does what the part of the fall asks: runs, climbs, leaps, falls
-                                const move = plungeMove(this.falling);
-                                if (move !== this.plunged) {
-                                    this.plunged = move;
-                                    if (move) this.props.move?.(move, move === 'leap' ? PART.jump : undefined);
-                                }
-                                this.sent = undefined;
-                                this.ground = undefined;
-                                this.follow(fallingAt(this.falling), delta);
-                                // rocking on the edge
-                                this.lean = this.props.settings.reducedMotion ? 0 : fallingRoll(this.falling);
-                                return;
-                            }
-                            const stand = standOf(this.station!);
-                            const along = alongTo(this.station!);
-                            // in and out of the arcade is on foot, through its door
-                            if (this.ground === 'arcade' && along.ground === 'street') {
-                                const inside = this.feet.arcade;
-                                if (inside.node !== OUTSIDE || inside.target !== undefined) {
-                                    const out: Along = {
-                                        ground: 'arcade',
-                                        goal: OUTSIDE,
-                                        eyes: STREET_EYES
-                                    };
-                                    this.walkTo(`arcade:${OUTSIDE}` as Stand, out, delta, () => this.glide!);
-                                    return;
-                                }
-                                this.putAt('street', 'door');
-                            }
-                            if (this.ground === 'street' && along.ground === 'arcade') {
-                                const outside = this.feet.street;
-                                if (outside.node !== 'door' || outside.target !== undefined) {
-                                    const to: Along = {
-                                        ground: 'street',
-                                        goal: 'door',
-                                        eyes: STREET_EYES
-                                    };
-                                    this.walkTo('door', to, delta, () => this.glide!);
-                                    return;
-                                }
-                                this.putAt('arcade', OUTSIDE);
-                            }
-                            this.walkTo(this.station!, along, delta, (eyes) => {
-                                const low: Pose = {
-                                    position: add3(eyes, [0, ducked && this.station ? -DUCK : 0, 0]),
-                                    target: stand.target
-                                };
-                                if (!this.directed) return low;
-                                const at = typeof this.directed === 'string' ? LOOK_AT[this.directed] : this.directed;
-                                return towards(low, at, DIRECTED);
-                            });
-                        }
-                    }
-                },
-                returning: {
-                    to: ['standing', 'home'],
-                    enter: () => {
-                        this.homing = false;
-                    },
-                    exit: (to) => {
-                        if (to === undefined) this.glide = undefined;
-                    },
-                    on: {
-                        stand: ({ station }) => {
-                            this.station = station;
-                            return station === undefined ? undefined : 'standing';
-                        },
-                        // on along the way into the harbour, where the city's own view takes over
-                        glide: ({ delta }) => {
-                            if (!this.props.world.inHub) return;
-                            if (!this.glide || !this.ground) return 'home';
-                            // only the causeway leads home: the street is shut in
-                            if (this.ground !== 'shore') return 'home';
-                            const feet = this.feet.shore;
-                            if (!this.homing) {
-                                this.homing = true;
-                                // as fast as it takes to be home in time, worked out once, then held
-                                const told = feet.go(HOME.goal);
-                                feet.rate = (told.ok ? Math.max(1, told.seconds / HOMEWARD) : 1) * (this.props.settings.reducedMotion ? 4 : 1);
-                            }
-                            const arrived = this.walkTo(undefined, HOME, delta, () => this.props.world.rig());
-                            if (arrived) return 'home';
-                        }
-                    }
-                }
-            }
-        });
+        this.stance = new StanceMachine({ body: this });
     }
 
     /** How far the feet have walked, on all their grounds. */
@@ -416,7 +275,7 @@ export class CharacterController {
     };
 
     /** Put the feet at a waypoint of a ground, with no walk. */
-    private putAt = (ground: Ground, waypoint: string) => {
+    putAt = (ground: Ground, waypoint: string) => {
         this.ground = ground;
         this.feet[ground].rate = 1;
         this.feet[ground].place(waypoint);
@@ -427,7 +286,7 @@ export class CharacterController {
      * fall with each step, eyes ahead while going and on what the place is for once there. `stand`
      * is sent for once (none: the walk home, already on its way). True once there.
      */
-    private walkTo = (stand: Stand | undefined, { ground, goal, via, from, run, eyes: over }: Along, delta: number, there: (eyes: Vec3Tuple) => Pose) => {
+    walkTo = (stand: Stand | undefined, { ground, goal, via, from, run, eyes: over }: Along, delta: number, there: (eyes: Vec3Tuple) => Pose) => {
         const feet = this.feet[ground];
         if (stand !== undefined && stand !== this.sent) {
             // put on another ground (from the street to the water, say): you are where you are put
@@ -524,7 +383,7 @@ export class CharacterController {
     };
 
     /** The eyes are where the feet put them; only the head comes round, never faster than a head does. */
-    private follow = (wanted: Pose, delta: number, gait: Gait = WADE) => {
+    follow = (wanted: Pose, delta: number, gait: Gait = WADE) => {
         const from = this.glide ?? wanted;
         const moved = sub3(wanted.position, from.position);
         const carried: Pose = { position: wanted.position, target: add3(from.target, moved) };
@@ -536,4 +395,193 @@ export class CharacterController {
         this.lean += (want - this.lean) * (1 - Math.exp(-delta / LEAN.ease));
         this.guided = this.glide;
     };
+}
+
+type StanceProps = { body: CharacterController };
+
+/** At home in the harbour, where the realm's own view has the eyes. */
+class StanceHomeState extends State<Stance, StanceInput> {
+    readonly to = ['standing'] as const;
+    override on: Handlers<Stance, StanceInput>;
+    private readonly body: CharacterController;
+
+    constructor(props: StanceProps) {
+        super();
+        const { body } = props;
+        this.body = body;
+        this.on = {
+            stand: ({ station }) => {
+                body.station = station;
+                if (station === 'carriage') body.riding = 0;
+                if (station === 'falling') [body.falling, body.plunged] = [0, undefined];
+                return station === undefined ? undefined : 'standing';
+            }
+        };
+    }
+
+    override enter(from: Stance | undefined) {
+        const { body } = this;
+        if (!from) return;
+        body.glide = undefined;
+        body.props.home();
+    }
+}
+
+/** Standing where the opening put them, walking there. */
+class StanceStandingState extends State<Stance, StanceInput> {
+    readonly to = ['returning'] as const;
+    override on: Handlers<Stance, StanceInput>;
+    private readonly body: CharacterController;
+
+    constructor(props: StanceProps) {
+        super();
+        const { body } = props;
+        this.body = body;
+        this.on = {
+            stand: ({ station }) => {
+                if (station === 'carriage' && body.station !== 'carriage') body.riding = 0;
+                if (station === 'falling' && body.station !== 'falling') [body.falling, body.plunged] = [0, undefined];
+                body.station = station;
+                return station === undefined ? 'returning' : undefined;
+            },
+            // ducking while it looks
+            glide: ({ delta, ducked }) => {
+                if (!body.props.world.inHub) return;
+                // on the train coming in: the eyes go where it carries them, and the feet are
+                // at its door on the way, for when you step off
+                if (body.station === 'carriage') {
+                    const before = body.riding;
+                    body.riding += delta;
+                    if (before < HANDS.at && body.riding >= HANDS.at) body.props.hands?.();
+                    if (body.sent !== 'carriage') body.putAt('street', 'carriage');
+                    body.sent = 'carriage';
+                    body.follow(ridingAt(body.riding), delta);
+                    return;
+                }
+                // off the edge: the eyes go where the fall takes them
+                if (body.station === 'falling') {
+                    body.falling += delta;
+                    // the body does what the part of the fall asks: runs, climbs, leaps, falls
+                    const move = plungeMove(body.falling);
+                    if (move !== body.plunged) {
+                        body.plunged = move;
+                        if (move) body.props.move?.(move, move === 'leap' ? PART.jump : undefined);
+                    }
+                    body.sent = undefined;
+                    body.ground = undefined;
+                    body.follow(fallingAt(body.falling), delta);
+                    // rocking on the edge
+                    body.lean = body.props.settings.reducedMotion ? 0 : fallingRoll(body.falling);
+                    return;
+                }
+                const stand = standOf(body.station!);
+                const along = alongTo(body.station!);
+                // in and out of the arcade is on foot, through its door
+                if (body.ground === 'arcade' && along.ground === 'street') {
+                    const inside = body.feet.arcade;
+                    if (inside.node !== OUTSIDE || inside.target !== undefined) {
+                        const out: Along = {
+                            ground: 'arcade',
+                            goal: OUTSIDE,
+                            eyes: STREET_EYES
+                        };
+                        body.walkTo(`arcade:${OUTSIDE}` as Stand, out, delta, () => body.glide!);
+                        return;
+                    }
+                    body.putAt('street', 'door');
+                }
+                if (body.ground === 'street' && along.ground === 'arcade') {
+                    const outside = body.feet.street;
+                    if (outside.node !== 'door' || outside.target !== undefined) {
+                        const to: Along = {
+                            ground: 'street',
+                            goal: 'door',
+                            eyes: STREET_EYES
+                        };
+                        body.walkTo('door', to, delta, () => body.glide!);
+                        return;
+                    }
+                    body.putAt('arcade', OUTSIDE);
+                }
+                body.walkTo(body.station!, along, delta, (eyes) => {
+                    const low: Pose = {
+                        position: add3(eyes, [0, ducked && body.station ? -DUCK : 0, 0]),
+                        target: stand.target
+                    };
+                    if (!body.directed) return low;
+                    const at = typeof body.directed === 'string' ? LOOK_AT[body.directed] : body.directed;
+                    return towards(low, at, DIRECTED);
+                });
+            }
+        };
+    }
+
+    // on coming to the way, wherever you were put
+    override enter() {
+        const { body } = this;
+        body.glide = undefined;
+        body.sent = undefined;
+        body.ground = undefined;
+    }
+
+    override exit(to: Stance | undefined) {
+        const { body } = this;
+        if (to === undefined) body.glide = undefined;
+    }
+}
+
+/** Let go: walking home along the causeway. */
+class StanceReturningState extends State<Stance, StanceInput> {
+    readonly to = ['standing', 'home'] as const;
+    override on: Handlers<Stance, StanceInput>;
+    private readonly body: CharacterController;
+
+    constructor(props: StanceProps) {
+        super();
+        const { body } = props;
+        this.body = body;
+        this.on = {
+            stand: ({ station }) => {
+                body.station = station;
+                return station === undefined ? undefined : 'standing';
+            },
+            // on along the way into the harbour, where the city's own view takes over
+            glide: ({ delta }) => {
+                if (!body.props.world.inHub) return;
+                if (!body.glide || !body.ground) return 'home';
+                // only the causeway leads home: the street is shut in
+                if (body.ground !== 'shore') return 'home';
+                const feet = body.feet.shore;
+                if (!body.homing) {
+                    body.homing = true;
+                    // as fast as it takes to be home in time, worked out once, then held
+                    const told = feet.go(HOME.goal);
+                    feet.rate = (told.ok ? Math.max(1, told.seconds / HOMEWARD) : 1) * (body.props.settings.reducedMotion ? 4 : 1);
+                }
+                const arrived = body.walkTo(undefined, HOME, delta, () => body.props.world.rig());
+                if (arrived) return 'home';
+            }
+        };
+    }
+
+    override enter() {
+        const { body } = this;
+        body.homing = false;
+    }
+
+    override exit(to: Stance | undefined) {
+        const { body } = this;
+        if (to === undefined) body.glide = undefined;
+    }
+}
+
+/** Where the visitor stands while the camera rests: home, standing, returning. */
+export class StanceMachine extends StateMachine<Stance, StanceInput> {
+    constructor(props: StanceProps) {
+        super({
+            id: 'stance',
+            initial: 'home',
+            states: { home: new StanceHomeState(props), standing: new StanceStandingState(props), returning: new StanceReturningState(props) }
+        });
+    }
 }

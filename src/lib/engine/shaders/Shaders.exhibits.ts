@@ -4,8 +4,8 @@
  * looked at. If one fails to compile its story says so.
  */
 import { addToScene, createBox, createGround, createShaderMaterial, removeFromScene, setShaderFloat, setThinInstances, type Mesh, type ShaderMaterial } from '@babylonjs/lite';
-import { controlsFor, type Control } from '../stage/controls';
-import { onPlinth, type Exhibit } from '../stage/plinth';
+import { controlsFor, type Control } from '#lib/_storybook/stage/controls';
+import { onPlinth, type Exhibit } from '#lib/_storybook/stage/plinth';
 
 const classOf = controlsFor('class');
 const showcase = controlsFor('showcase');

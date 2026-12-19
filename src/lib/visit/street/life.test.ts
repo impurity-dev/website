@@ -11,7 +11,7 @@ import { J, posedStances, posedFigure } from '#lib/engine/voxels/person';
 import { passengerFigures, PASSENGERS } from '#lib/visit/street/folk/passengers';
 import { ROADS, townCars } from '#lib/visit/street/ways/traffic';
 import { CARRIAGE, SEAT_U, TRAIN, TRAIN_DECK, TRAIN_FLOOR, windowAt, YOUR_DOOR, yourBay, TRAIN_LENGTH } from '#lib/visit/street/ways/train';
-import { integration } from '#lib/test/integration';
+import { integration } from '#lib/_test/integration';
 
 describe('the glass in the train’s windows', () => {
     const panes = trainPanes();

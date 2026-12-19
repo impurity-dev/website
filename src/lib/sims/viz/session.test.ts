@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LabSession } from './session';
-import { integration } from '#lib/test/integration';
+import { integration } from '#lib/_test/integration';
 
 describe('LabSession', () => {
     it('is already serving everything when first seen', () => {

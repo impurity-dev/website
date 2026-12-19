@@ -4,7 +4,7 @@
  * thrown back by a hit. Pure: a name and a time in, a movement of each arm out. The arms' acts
  * are a machine (`ArmActor`), as the head's gestures are (`engine/cameras/gesture.ts`).
  */
-import { StateMachine, type StateDef } from '#lib/core/state-machine';
+import { State, StateMachine, statesOf, type Handlers } from '#lib/core/state-machine';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { clamp01, smooth } from '#lib/engine/shared/ease';
 
@@ -265,46 +265,60 @@ const raw = (name: ArmActName, u: number): ActMove => {
 };
 
 /** What the arms are doing: nothing, or an act. */
-export type ArmState = 'still' | ArmActName;
+type ArmState = 'still' | ArmActName;
 
 type ArmInput = { type: 'act'; name: ArmActName; seconds?: number } | { type: 'tick'; dt: number } | { type: 'clear' };
+
+/** Seconds into the act now, on its usual timeline, and how much faster than usual it is played (given its own time). */
+type ArmTiming = { time: number; speed: number };
+
+/** One state of the arms: still, or doing an act. Any may be cut off by another. */
+class ArmActState extends State<ArmState, ArmInput> {
+    readonly to: readonly ArmState[] = ['still', ...ARM_ACTS];
+    override on: Handlers<ArmState, ArmInput>;
+
+    constructor(private readonly props: { name: ArmState; timing: ArmTiming }) {
+        super();
+        const { name, timing } = props;
+        this.on = {
+            act: (e) => {
+                timing.speed = e.seconds ? ARM_LASTS[e.name] / e.seconds : 1;
+                return e.name;
+            },
+            clear: () => (name === 'still' ? undefined : 'still'),
+            tick: (e) => {
+                timing.time += e.dt * timing.speed;
+                if (name === 'still') return;
+                return timing.time >= ARM_LASTS[name] ? 'still' : undefined;
+            }
+        };
+    }
+
+    override enter() {
+        this.props.timing.time = 0;
+    }
+}
+
+/** What the arms are doing, as a machine. */
+class ArmActsMachine extends StateMachine<ArmState, ArmInput> {
+    constructor(timing: ArmTiming) {
+        super({ id: 'arm-acts', initial: 'still', states: statesOf(['still', ...ARM_ACTS], (name) => new ArmActState({ name, timing })) });
+    }
+}
 
 /**
  * The arms' acts, a machine: `still` and a state per act. An act may cut off another; each runs
  * its time and is over. Where it aims is plain data beside it.
  */
 export class ArmActor {
-    readonly machine: StateMachine<ArmState, ArmInput>;
-    /** Seconds into the act now, on its usual timeline. */
-    private time = 0;
-    /** How much faster than usual the act now is played (given its own time). */
-    private speed = 1;
+    readonly machine: ArmActsMachine;
+    /** Seconds into the act now, and how it is paced. */
+    private readonly timing: ArmTiming = { time: 0, speed: 1 };
     /** Where an aimed act points, in the arms' view space (a direction from the eyes). */
     aim: Vec3Tuple = [0, 0, 1];
 
     constructor() {
-        const all: ArmState[] = ['still', ...ARM_ACTS];
-        const base = (name: ArmState): StateDef<ArmState, ArmInput> => ({
-            to: all,
-            enter: () => (this.time = 0),
-            on: {
-                act: (e) => {
-                    this.speed = e.seconds ? ARM_LASTS[e.name] / e.seconds : 1;
-                    return e.name;
-                },
-                clear: () => (name === 'still' ? undefined : 'still'),
-                tick: (e) => {
-                    this.time += e.dt * this.speed;
-                    if (name === 'still') return;
-                    return this.time >= ARM_LASTS[name] ? 'still' : undefined;
-                }
-            }
-        });
-        this.machine = new StateMachine<ArmState, ArmInput>({
-            id: 'arm-acts',
-            initial: 'still',
-            states: Object.fromEntries(all.map((name) => [name, base(name)])) as Record<ArmState, StateDef<ArmState, ArmInput>>
-        });
+        this.machine = new ArmActsMachine(this.timing);
         this.machine.start();
     }
 
@@ -329,7 +343,7 @@ export class ArmActor {
     step = (dt: number, reduced: boolean): ActMove => {
         this.machine.send({ type: 'tick', dt });
         const state = this.machine.state;
-        return state === 'still' ? STILL : sample(state, this.time, reduced);
+        return state === 'still' ? STILL : sample(state, this.timing.time, reduced);
     };
 
     /** Whether a shot leaves the deck this step (`from` seconds to now into the act). */
@@ -337,7 +351,7 @@ export class ArmActor {
         const state = this.machine.state;
         if (state !== 'fire' && state !== 'spray') return false;
         const shots = state === 'fire' ? [SHOT_AT] : SPRAY_SHOTS;
-        const [a, b] = [(this.time - dt * this.speed) / ARM_LASTS[state], this.time / ARM_LASTS[state]];
+        const [a, b] = [(this.timing.time - dt * this.timing.speed) / ARM_LASTS[state], this.timing.time / ARM_LASTS[state]];
         return shots.some((at) => a < at && b >= at);
     };
 }

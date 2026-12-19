@@ -4,7 +4,7 @@
  * has not reached, and ends `solved`. It owns a hint ladder: the crew says what is wrong, `hint`
  * says a little more each time, and the last rung names the command.
  */
-import { StateMachine } from '#lib/core/state-machine';
+import { State, StateMachine, statesOf, type Handlers } from '#lib/core/state-machine';
 import { Tally } from '#lib/core/tally';
 
 /** A step of a puzzle about a world of `W`. */
@@ -27,6 +27,35 @@ export type PuzzleProps<W> = {
     world: W;
 };
 
+/** What a step asks of the puzzle: the first step the world has not done. */
+type PuzzleBody = { firstUndone(): string };
+
+/** One step of the puzzle (or `solved`): it follows the world, and solved is for good. */
+class PuzzleStepState extends State<string, Input> {
+    readonly to: readonly string[];
+    override on: Handlers<string, Input>;
+
+    constructor(props: { id: string; ids: readonly string[]; body: PuzzleBody }) {
+        super();
+        const { id, ids, body } = props;
+        this.to = ids.filter((other) => other !== id);
+        this.on = {
+            // a step may be reached and then undone (unmounting): the puzzle follows the world,
+            // except that solved is for good
+            check: () => (id === 'solved' ? undefined : body.firstUndone() === id ? undefined : body.firstUndone()),
+            solve: () => 'solved'
+        };
+    }
+}
+
+/** How far the puzzle has come. */
+class PuzzleMachine extends StateMachine<string, Input> {
+    constructor(props: { ids: string[]; firstUndone(): string }) {
+        const { ids, firstUndone } = props;
+        super({ id: 'puzzle', initial: ids[0], states: statesOf(ids, (id) => new PuzzleStepState({ id, ids, body: { firstUndone } })) });
+    }
+}
+
 /** A puzzle about a world of `W`: its machine, its hint ladder, and who is told of its steps. */
 export class Puzzle<W> {
     readonly machine: StateMachine<string, Input>;
@@ -42,21 +71,7 @@ export class Puzzle<W> {
         this.spec = spec;
         this.world = world;
         const ids = [...spec.steps.map((s) => s.id), 'solved'];
-        const states = Object.fromEntries(
-            ids.map((id) => [
-                id,
-                {
-                    to: ids.filter((other) => other !== id),
-                    on: {
-                        // a step may be reached and then undone (unmounting): the puzzle follows the world,
-                        // except that solved is for good
-                        check: () => (id === 'solved' ? undefined : this.firstUndone() === id ? undefined : this.firstUndone()),
-                        solve: () => 'solved'
-                    }
-                }
-            ])
-        );
-        this.machine = new StateMachine<string, Input>({ id: 'puzzle', initial: ids[0], states });
+        this.machine = new PuzzleMachine({ ids, firstUndone: () => this.firstUndone() });
         this.machine.onChange((c) => this.listeners.forEach((f) => f(c.to)));
     }
 
@@ -74,6 +89,9 @@ export class Puzzle<W> {
     };
 
     stop = () => this.machine.stop();
+
+    /** Where the puzzle is, for the machine that holds it. */
+    path = () => this.machine.path();
 
     /** The world changed: see how far it has come. */
     check = () => void this.machine.send({ type: 'check' });

@@ -3,8 +3,8 @@
  * variables (named for where they live on it) and, apart, what only the story does to show it.
  */
 import type { Pose } from '../cameras/director';
-import { controlsFor, hexOf, rgbOf, type Control } from '../stage/controls';
-import { onPlinth, type Exhibit } from '../stage/plinth';
+import { controlsFor, hexOf, rgbOf, type Control } from '#lib/_storybook/stage/controls';
+import { onPlinth, type Exhibit } from '#lib/_storybook/stage/plinth';
 import { Portal } from './portal';
 import { NO_WORMHOLE, Wormhole } from './wormhole';
 

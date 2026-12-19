@@ -1,5 +1,6 @@
 import { describe, expect } from 'vitest';
-import { fc, property } from '#lib/test/property';
+import { fc, property } from '#lib/_test/property';
+import { TestMachine } from '#lib/_test/states';
 import { InvalidTransition, StateMachine, parsePath, pathOf } from './state-machine';
 
 const NAME = fc.stringMatching(/^[a-z][a-z0-9_-]{0,7}$/);
@@ -17,7 +18,7 @@ const graphOf = (size: number, edges: boolean[][], log: string[] = []) => {
             }
         ])
     );
-    const machine = new StateMachine<string, { type: string }>({ id: 'm', initial: 's0', states });
+    const machine = new TestMachine<string, { type: string }>({ id: 'm', initial: 's0', states });
     return { machine, names, log };
 };
 
@@ -93,7 +94,7 @@ describe('Machine runs to completion', () => {
                 }
             ])
         );
-        const machine = new StateMachine<string, never>({ id: 'm', initial: 's0', states });
+        const machine = new TestMachine<string, never>({ id: 'm', initial: 's0', states });
         machine.start();
         at = 0;
         log.length = 0;
@@ -107,7 +108,7 @@ describe('Machine runs to completion', () => {
 
     property('an event sent from a handler is handled after that handler returns', [fc.array(fc.constantFrom('a', 'b', 'c'), { minLength: 1, maxLength: 6 })], (kinds) => {
         const log: string[] = [];
-        const machine: StateMachine<'on', { type: string }> = new StateMachine({
+        const machine: StateMachine<'on', { type: string }> = new TestMachine({
             id: 'm',
             initial: 'on',
             states: {

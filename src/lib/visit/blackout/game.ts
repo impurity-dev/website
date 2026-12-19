@@ -7,7 +7,7 @@
  * over, only that wave; after two losses the crew says what to try. Missing rewards make
  * it harder to read, never impossible, and `close` leaves at any moment.
  */
-import { StateMachine } from '#lib/core/state-machine';
+import { State, StateMachine, type Handlers } from '#lib/core/state-machine';
 import { REWARDS, type RewardId } from '#lib/kit/rewards';
 import type { AnyWave, Gauge, Node } from './wave-spec';
 import { WAVES } from './waves';
@@ -45,7 +45,7 @@ export type Snapshot = {
 };
 
 /** What the fight understands. `blackout` is how the director asks for it too. */
-export type FightInput =
+type FightInput =
     /** Walk up to the fight, carrying what was collected: from anywhere, back to the door. */
     | { type: 'blackout'; held: readonly RewardId[] }
     /** Move on from the door, a briefing, a lost wave or a cleared one. */
@@ -61,17 +61,130 @@ export type BlackoutProps = {
     waves?: readonly AnyWave[];
 };
 
+type FightBody = { blackout: Blackout };
+
+const away = { leave: () => 'closed' as const, depart: () => 'closed' as const };
+
+/** What walks the visitor up to the fight afresh, from anywhere. */
+const again = (blackout: Blackout): Handlers<Phase, FightInput> => ({
+    blackout: ({ held }) => blackout.walkUp(held)
+});
+
+/** Not at the fight: a walk up to it starts it. */
+class FightClosedState extends State<Phase, FightInput> {
+    readonly to = ['door'] as const;
+    override on: Handlers<Phase, FightInput>;
+
+    constructor(props: FightBody) {
+        super();
+        this.on = again(props.blackout);
+    }
+}
+
+/** At the door (`door`), or being briefed (`briefing`): a wave begins afresh on arriving. */
+class FightArrivalState extends State<Phase, FightInput> {
+    readonly to: readonly Phase[];
+    override on: Handlers<Phase, FightInput>;
+
+    constructor(private readonly props: FightBody & { on: Phase; to: readonly Phase[] }) {
+        super();
+        this.to = props.to;
+        this.on = { ...again(props.blackout), ...away, proceed: () => props.on };
+    }
+
+    override enter() {
+        this.props.blackout.fresh();
+    }
+}
+
+/** The wave is on. */
+class FightFightingState extends State<Phase, FightInput> {
+    readonly to = ['lost', 'cleared', 'door', 'closed'] as const;
+    override on: Handlers<Phase, FightInput>;
+
+    constructor(props: FightBody) {
+        super();
+        const { blackout } = props;
+        this.on = {
+            ...again(blackout),
+            ...away,
+            choose: ({ id }) => blackout.choosing(id),
+            ask: () => blackout.asking(),
+            tick: ({ dt }) => blackout.passing(dt)
+        };
+    }
+}
+
+class FightLostState extends State<Phase, FightInput> {
+    readonly to = ['briefing', 'door', 'closed'] as const;
+    override on: Handlers<Phase, FightInput>;
+
+    constructor(props: FightBody) {
+        super();
+        this.on = { ...again(props.blackout), ...away, proceed: () => 'briefing' };
+    }
+}
+
+class FightClearedState extends State<Phase, FightInput> {
+    readonly to = ['briefing', 'review', 'door', 'closed'] as const;
+    override on: Handlers<Phase, FightInput>;
+
+    constructor(props: FightBody) {
+        super();
+        const { blackout } = props;
+        this.on = {
+            ...again(blackout),
+            ...away,
+            proceed: () => {
+                if (blackout.index === blackout.waves.length - 1) return 'review';
+                blackout.index++;
+                blackout.losses = 0;
+                return 'briefing';
+            }
+        };
+    }
+}
+
+class FightReviewState extends State<Phase, FightInput> {
+    readonly to = ['door', 'closed'] as const;
+    override on: Handlers<Phase, FightInput>;
+
+    constructor(props: FightBody) {
+        super();
+        this.on = { ...again(props.blackout), ...away };
+    }
+}
+
+/** The fight's phases: closed, door, briefing, fight, lost, cleared, review. */
+class FightMachine extends StateMachine<Phase, FightInput> {
+    constructor(props: FightBody) {
+        super({
+            id: 'fight',
+            initial: 'closed',
+            states: {
+                closed: new FightClosedState(props),
+                door: new FightArrivalState({ ...props, on: 'briefing', to: ['briefing', 'door', 'closed'] }),
+                briefing: new FightArrivalState({ ...props, on: 'fight', to: ['fight', 'door', 'closed'] }),
+                fight: new FightFightingState(props),
+                lost: new FightLostState(props),
+                cleared: new FightClearedState(props),
+                review: new FightReviewState(props)
+            }
+        });
+    }
+}
+
 export class Blackout {
     /**
      * The fight's own machine, which a scene starts and stops. It can be left, or walked up
      * to afresh, from anywhere.
      */
-    readonly phases: StateMachine<Phase, FightInput>;
-    private index = 0;
+    readonly phases: FightMachine;
+    index = 0;
     private darkness = 0;
     private news = '';
     private mistake = false;
-    private losses = 0;
+    losses = 0;
     private asked = false;
     private held: readonly RewardId[] = [];
     private log: Entry[] = [];
@@ -80,62 +193,13 @@ export class Blackout {
     private readonly subscribers = new Set<(snapshot: Snapshot) => void>();
     private current: Snapshot;
 
-    private readonly waves: readonly AnyWave[];
+    readonly waves: readonly AnyWave[];
 
     constructor(props: BlackoutProps = {}) {
         const { waves = WAVES } = props;
         this.waves = waves;
         this.state = waves[0].init();
-        const away = { leave: () => 'closed' as const, depart: () => 'closed' as const };
-        const again = {
-            blackout: ({ held }: { held: readonly RewardId[] }) => this.walkUp(held)
-        };
-        const fresh = () => this.fresh();
-        this.phases = new StateMachine<Phase, FightInput>({
-            id: 'fight',
-            initial: 'closed',
-            states: {
-                closed: { to: ['door'], on: again },
-                door: {
-                    to: ['briefing', 'door', 'closed'],
-                    enter: fresh,
-                    on: { ...again, ...away, proceed: () => 'briefing' }
-                },
-                briefing: {
-                    to: ['fight', 'door', 'closed'],
-                    enter: fresh,
-                    on: { ...again, ...away, proceed: () => 'fight' }
-                },
-                fight: {
-                    to: ['lost', 'cleared', 'door', 'closed'],
-                    on: {
-                        ...again,
-                        ...away,
-                        choose: ({ id }) => this.choosing(id),
-                        ask: () => this.asking(),
-                        tick: ({ dt }) => this.passing(dt)
-                    }
-                },
-                lost: {
-                    to: ['briefing', 'door', 'closed'],
-                    on: { ...again, ...away, proceed: () => 'briefing' }
-                },
-                cleared: {
-                    to: ['briefing', 'review', 'door', 'closed'],
-                    on: {
-                        ...again,
-                        ...away,
-                        proceed: () => {
-                            if (this.index === this.waves.length - 1) return 'review';
-                            this.index++;
-                            this.losses = 0;
-                            return 'briefing';
-                        }
-                    }
-                },
-                review: { to: ['door', 'closed'], on: { ...again, ...away } }
-            }
-        });
+        this.phases = new FightMachine({ blackout: this });
         // whatever the phase changes to, those watching are told, once it has
         this.phases.onChange(() => this.publish());
         this.phases.start();
@@ -200,7 +264,7 @@ export class Blackout {
 
     tick = (dt: number) => void this.phases.send({ type: 'tick', dt });
 
-    private walkUp = (held: readonly RewardId[]): Phase => {
+    walkUp = (held: readonly RewardId[]): Phase => {
         this.held = [...held];
         this.index = 0;
         this.log = [];
@@ -208,7 +272,7 @@ export class Blackout {
         return 'door';
     };
 
-    private choosing = (id: string): Phase | void => {
+    choosing = (id: string): Phase | void => {
         const action = this.spec.actions.find((a) => a.id === id);
         if (!action || (action.when && !action.when(this.state))) return;
         this.accepted = true;
@@ -227,13 +291,13 @@ export class Blackout {
         return this.settled();
     };
 
-    private asking = () => {
+    asking = () => {
         if (!this.current.canAsk) return;
         this.asked = true;
         this.publish();
     };
 
-    private passing = (dt: number): Phase | void => {
+    passing = (dt: number): Phase | void => {
         const step = Math.min(MAX_STEP, Math.max(0, dt));
         const event = this.spec.tick(this.state, step);
         if (event) {
@@ -260,7 +324,7 @@ export class Blackout {
     };
 
     /** A wave begins afresh, at the door or a briefing. */
-    private fresh = () => {
+    fresh = () => {
         this.state = this.spec.init();
         this.darkness = 0;
         this.news = '';

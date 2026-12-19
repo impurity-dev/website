@@ -4,7 +4,7 @@ import { fromSite, STREET_SITE } from '#lib/kit/atlas';
 import { blocked, LANDMARKS, LINKS } from '#lib/visit/city/metropolis/nav';
 import { BAYS, GATES, inGate, RAMPART, rampartBlocks, TOWERS } from './rampart';
 import { TOWNS, townPoints } from '#lib/visit/city/metropolis/wards/towns';
-import { integration } from '#lib/test/integration';
+import { integration } from '#lib/_test/integration';
 
 const blocks = rampartBlocks();
 

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEngine, createSceneContext, disposeEngine, disposeScene, registerScene, startEngine } from '@babylonjs/lite';
 import { Stage, type StagePart } from './stage';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
 const canvas = () =>
     ({

@@ -8,7 +8,7 @@ import { Lifecycle } from '#lib/core/lifecycle';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
 import { PaneGlass } from '#lib/engine/effects/glass';
-import { NeonSigns } from '#lib/engine/effects/neon';
+import { NeonSigns, SIGN_FONT } from '#lib/engine/effects/neon';
 import type { Spot as Lamp } from '#lib/engine/effects/spotlights';
 import { Turn } from '#lib/engine/effects/turn';
 import type { Sight } from '#lib/engine/scene/realm';
@@ -225,7 +225,7 @@ export class ArcadeSet extends Lifecycle {
             shaders,
             name: 'arcade-signs',
             signs: NEON_SIGNS,
-            font: { family: 'Noto Sans JP Signs', url: '/fonts/noto-sans-jp-subset.woff2' },
+            font: SIGN_FONT,
             indoors: true
         });
         this.neon.setIndoors(clearOf(0));

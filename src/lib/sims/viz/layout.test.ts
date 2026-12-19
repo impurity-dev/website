@@ -5,7 +5,7 @@ import { pipelineLook, platformLook } from './draw';
 import { nodeAt, PIPELINE, PLATFORM, type Layout } from './layout';
 import { LabSession } from './session';
 import { wireKey } from './wires';
-import { describeIntegration, integration } from '#lib/test/integration';
+import { describeIntegration, integration } from '#lib/_test/integration';
 
 const inFrame = (layout: Layout) => {
     const boxes = [...layout.places.values()];

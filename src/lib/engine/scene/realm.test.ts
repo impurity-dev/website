@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createFakeScene } from '#lib/test/lite-mock';
+import { createFakeScene } from '#lib/_test/lite-mock';
 import { applyTheme, defaultEntry, defaultExit, pushPose } from './realm';
 import type { Pose } from '../cameras/director';
 

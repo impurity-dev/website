@@ -46,7 +46,7 @@ import { Holograms } from '#lib/engine/effects/holograms';
 import { ignite } from '#lib/engine/effects/ignite';
 import { PaneGlass } from '#lib/engine/effects/glass';
 import { MoverSwarm } from '#lib/engine/voxels/movers';
-import { NeonSigns } from '#lib/engine/effects/neon';
+import { NeonSigns, SIGN_FONT } from '#lib/engine/effects/neon';
 import { neonState } from '#lib/visit/street/signage/neon';
 import { StreetLamps } from '#lib/visit/street/signage/lamps';
 import { FightFx } from '#lib/visit/street/fx/fight-fx';
@@ -461,7 +461,7 @@ export class StreetSet extends Lifecycle {
             shaders,
             name: 'street-signs',
             signs: SIGNS,
-            font: { family: 'Noto Sans JP Signs', url: '/fonts/noto-sans-jp-subset.woff2' }
+            font: SIGN_FONT
         });
         this.own(this.neon);
         this.rift = this.make(RiftDisc, { scene, shaders, at: riftAt() });

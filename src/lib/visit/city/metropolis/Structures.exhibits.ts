@@ -1,6 +1,6 @@
 /** Every voxel structure of the city, one at a time: wards, wall, skyline, pods, lattice. */
-import type { Exhibit } from '#lib/engine/stage/plinth';
-import { blocksExhibit, cellsExhibit } from '#lib/engine/stage/structures';
+import type { Exhibit } from '#lib/_storybook/stage/plinth';
+import { blocksExhibit, cellsExhibit } from '#lib/_storybook/stage/structures';
 import { Blocks } from '#lib/engine/voxels/town';
 import { rng } from '#lib/engine/shared/rng';
 import { CIRCUIT_FLOOR, giantOf, GIANTS, PARTS } from './circuits';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { effectExhibits } from '../effects/Effects.exhibits';
+import { effectExhibits } from '#lib/engine/effects/Effects.exhibits';
 import { argTypesOf, controlsFor, defaultsOf, hexOf, rgbOf } from './controls';
 
 describe('story controls', () => {

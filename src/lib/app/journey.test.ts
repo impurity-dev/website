@@ -2,10 +2,10 @@
  * One visit, end to end: from "Hack in" through the opening, every crossing and every section's
  * reward, to the summit. Played once by working for everything, and once by skipping and `cd`.
  */
-import { gameParts } from '#lib/test/game-parts';
-import { inventoryRepository, watcherRepository } from '#lib/test/repositories';
+import { gameParts } from '#lib/_test/game-parts';
+import { inventoryRepository, watcherRepository } from '#lib/_test/repositories';
 import { describe, expect, it, vi } from 'vitest';
-import { seededRandom } from '#lib/test/random';
+import { seededRandom } from '#lib/_test/random';
 import { Blackout } from '#lib/visit/blackout/game';
 import { Story } from '#lib/visit/story/story';
 import { Inventory } from '#lib/kit/rewards/inventory';

@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { undeclaredUniforms } from '#lib/test/shader-uniforms';
+import { undeclaredUniforms } from '#lib/_test/shader-uniforms';
 import { CITADEL, Citadel, footprintUniforms, shelfHeight, SHORES, shoreDistance } from './citadel';
 import { PLACES } from '#lib/visit/city/metropolis/plan';
 import { ShaderLibrary } from '#lib/engine/shaders/library';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
 describe('the rock', () => {
     it('has a footing of their own, with room for them all in the shaders', () => {

@@ -2,7 +2,7 @@
  * The crew's one-time tips, once the opening is over: a machine that is quiet, or showing one
  * for a few seconds. It says each tip once and never while the opening plays.
  */
-import { StateMachine } from '#lib/core/state-machine';
+import { State, StateMachine, type Handlers } from '#lib/core/state-machine';
 import { MAX_STEP } from '#lib/core/time';
 import { TIPS, type TipId } from './script';
 import type { StorySnapshot } from './story';
@@ -17,29 +17,50 @@ export type TipsProps = {
     set: (patch: Partial<StorySnapshot>) => void;
 };
 
+type TipLine = 'quiet' | 'showing';
+type TipsBody = { tips: Tips };
+
+class TipsQuietState extends State<TipLine, TipInput> {
+    readonly to = ['showing'] as const;
+    override on: Handlers<TipLine, TipInput>;
+
+    constructor(props: TipsBody) {
+        super();
+        this.on = { notify: ({ id }) => props.tips.mention(id) };
+    }
+}
+
+class TipsShowingState extends State<TipLine, TipInput> {
+    readonly to = ['quiet', 'showing'] as const;
+    override on: Handlers<TipLine, TipInput>;
+
+    constructor(props: TipsBody) {
+        super();
+        const { tips } = props;
+        this.on = {
+            notify: ({ id }) => tips.mention(id),
+            tick: ({ dt }) => {
+                if ((tips.left -= Math.min(MAX_STEP, dt)) <= 0) return tips.hush();
+            },
+            dismiss: () => tips.hush()
+        };
+    }
+}
+
+/** Whether the crew has a tip on show. */
+class TipsMachine extends StateMachine<TipLine, TipInput> {
+    constructor(props: TipsBody) {
+        super({ id: 'crew', initial: 'quiet', states: { quiet: new TipsQuietState(props), showing: new TipsShowingState(props) } });
+    }
+}
+
 export class Tips {
-    private readonly machine: StateMachine<'quiet' | 'showing', TipInput>;
-    private left = 0;
+    private readonly machine: TipsMachine;
+    left = 0;
     private readonly told = new Set<TipId>();
 
     constructor(private readonly props: TipsProps) {
-        this.machine = new StateMachine<'quiet' | 'showing', TipInput>({
-            id: 'crew',
-            initial: 'quiet',
-            states: {
-                quiet: { to: ['showing'], on: { notify: ({ id }) => this.mention(id) } },
-                showing: {
-                    to: ['quiet', 'showing'],
-                    on: {
-                        notify: ({ id }) => this.mention(id),
-                        tick: ({ dt }) => {
-                            if ((this.left -= Math.min(MAX_STEP, dt)) <= 0) return this.hush();
-                        },
-                        dismiss: () => this.hush()
-                    }
-                }
-            }
-        });
+        this.machine = new TipsMachine({ tips: this });
         this.machine.start();
     }
 
@@ -64,7 +85,7 @@ export class Tips {
     };
 
     /** The crew has something to say about `id`, if it has not said it. */
-    private mention = (id: TipId): 'showing' | void => {
+    mention = (id: TipId): 'showing' | void => {
         if (!this.props.snapshot().finished || this.told.has(id)) return;
         this.told.add(id);
         this.left = TIP_SECONDS;
@@ -72,7 +93,7 @@ export class Tips {
         return 'showing';
     };
 
-    private hush = (): 'quiet' => {
+    hush = (): 'quiet' => {
         this.left = 0;
         this.props.set({ message: undefined });
         return 'quiet';

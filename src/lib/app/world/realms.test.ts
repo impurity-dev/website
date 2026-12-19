@@ -1,5 +1,5 @@
 import { construct } from '#lib/core/make';
-import { fakeVoxels } from '#lib/test/voxels';
+import { fakeVoxels } from '#lib/_test/voxels';
 import { describe, expect, it, vi } from 'vitest';
 import { DESTINATIONS, HIDEOUT } from '#lib/content/locations';
 import { isBeatable, isPingable, isWarpable, type Realm } from '#lib/engine/scene/realm';
@@ -8,7 +8,7 @@ import type { SceneContext } from '@babylonjs/lite';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import { buildRealm, REALMS, type RealmDef } from './realms';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
 const fake = (id: string, more: object = {}): Realm =>
     ({

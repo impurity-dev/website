@@ -12,12 +12,12 @@ import {
     removeFromScene,
     setFog
 } from '@babylonjs/lite';
-import { createFakeScene } from '#lib/test/lite-mock';
-import { declaredUniforms, referencedFields } from '#lib/test/shader-uniforms';
+import { createFakeScene } from '#lib/_test/lite-mock';
+import { declaredUniforms, referencedFields } from '#lib/_test/shader-uniforms';
 import { ShaderLibrary } from '../shaders/library';
 import { BLOOM, CLEAR_COLOR, FOG, IMAGE_PROCESSING, Renderer, SKYBOX_SIZE } from './renderer';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
 const setup = () => {
     const scene = createFakeScene();

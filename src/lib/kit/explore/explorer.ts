@@ -4,7 +4,7 @@
  * offered a typed line, it takes it only if the line is a word of the place's, and tells its
  * owner what happened (`report`). Lines it has no use for are left to the beat.
  */
-import { StateMachine, type Part, type StateDef } from '#lib/core/state-machine';
+import { State, StateMachine, statesOf, type Handlers, type Part } from '#lib/core/state-machine';
 import { facing, freshVisit, respond, type PlaceDef, type Response, type Visit } from './place';
 import { token } from '#lib/core/scope';
 
@@ -30,8 +30,29 @@ export const EXPLORERS = token<ExplorerFactory>('explorers');
 // eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
 export const createExplorer: ExplorerFactory = (props) => new Explorer(props);
 
+/** Standing at one spot of a place: it may walk to any other. */
+class ExplorerSpotState<S extends string> extends State<S, Walk<S>> {
+    readonly to: readonly S[];
+    override on: Handlers<S, Walk<S>>;
+
+    constructor(props: { spot: S; spots: readonly S[] }) {
+        super();
+        const { spot, spots } = props;
+        this.to = spots.filter((other) => other !== spot);
+        this.on = { walk: ({ to }) => (to === spot ? undefined : to) };
+    }
+}
+
+/** Where in a place the visitor stands. */
+class ExplorerMachine<S extends string> extends StateMachine<S, Walk<S>> {
+    constructor(props: { id: string; start: S; spots: readonly S[] }) {
+        const { id, start, spots } = props;
+        super({ id, initial: start, states: statesOf(spots, (spot) => new ExplorerSpotState({ spot, spots })) });
+    }
+}
+
 export class Explorer<S extends string, R = undefined> implements Part {
-    readonly machine: StateMachine<S, Walk<S>>;
+    readonly machine: ExplorerMachine<S>;
     private visit: Visit<S> = freshVisit();
     private own: R;
 
@@ -43,16 +64,7 @@ export class Explorer<S extends string, R = undefined> implements Part {
         this.def = def;
         this.report = report;
         this.own = def.initial as R;
-        const states = Object.fromEntries(
-            def.spots.map((spot): [S, StateDef<S, Walk<S>>] => [
-                spot,
-                {
-                    to: def.spots.filter((other) => other !== spot),
-                    on: { walk: ({ to }) => (to === spot ? undefined : to) }
-                }
-            ])
-        ) as Record<S, StateDef<S, Walk<S>>>;
-        this.machine = new StateMachine<S, Walk<S>>({ id: def.id, initial: def.start, states });
+        this.machine = new ExplorerMachine({ id: def.id, start: def.start, spots: def.spots });
     }
 
     /** Where you stand (the start, while not exploring). */

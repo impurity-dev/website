@@ -11,7 +11,7 @@ import { AHEAD } from '#lib/visit/street/approach';
 import { LINE } from '#lib/visit/street/layout';
 import { CARRIAGE, RIDE, rideAt, STOP, TRAIN, TRAIN_DECK, TRAIN_LENGTH, trainBuiltAt } from '#lib/visit/street/ways/train';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
 describe('coming out of the warp onto the train', () => {
     // the ride begins as the voxel tunnel does; the world is built from its light

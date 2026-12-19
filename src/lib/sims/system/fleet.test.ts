@@ -14,7 +14,7 @@ import { Safety } from './safety';
 import { idsOf } from './directory';
 import { WORKERS } from './services/orchestrator';
 import { MACHINES } from '#lib/sims/topology';
-import { describeIntegration, integration } from '#lib/test/integration';
+import { describeIntegration, integration } from '#lib/_test/integration';
 
 const WORKER_IDS = MACHINES.filter((m) => WORKERS.includes(m.service)).map((m) => m.id);
 

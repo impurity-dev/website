@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createFakeScene } from '#lib/test/lite-mock';
+import { createFakeScene } from '#lib/_test/lite-mock';
 import * as lite from '@babylonjs/lite';
 import { ShaderLibrary } from '#lib/engine/shaders/library';
-import { undeclaredUniforms } from '#lib/test/shader-uniforms';
+import { undeclaredUniforms } from '#lib/_test/shader-uniforms';
 import { axesOf, NO_WORMHOLE, tunnelToWorld, Wormhole } from '../scene/wormhole';
 import { packWormhole, TUNNEL, wormholeCells, WormKind } from './wormhole';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
 describe('the wormhole’s cells', () => {
     const cells = wormholeCells();

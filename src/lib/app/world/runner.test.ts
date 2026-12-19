@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { disposeEngine, disposeScene, onBeforeRender, registerScene, resizeEngine, startEngine, stopEngine, type EngineContext } from '@babylonjs/lite';
-import { createFakeScene } from '#lib/test/lite-mock';
+import { createFakeScene } from '#lib/_test/lite-mock';
 import { EventBus } from '#lib/core/messaging/bus';
 import { CommandBus } from '#lib/core/messaging/command-bus';
 import type { Commands, Events, Messaging, Replies } from '../messages';
@@ -8,7 +8,7 @@ import type { WorldHost } from './host';
 import { WorldRunner } from './runner';
 import { arcadeThingAt } from './arcade-ground';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 vi.mock('#lib/core/logging');
 
 const createController = (log: string[] = []) =>

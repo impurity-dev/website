@@ -54,8 +54,8 @@ import { LAMP_COUNT } from '#lib/engine/effects/lamps';
 import { FIXED_LIGHTS, lightsAt, strengthAt, trainLights } from '#lib/visit/street/signage/lights';
 import { TRAIN_FLOOR } from '#lib/visit/street/ways/train';
 import { neonState } from '#lib/visit/street/signage/neon';
-import { seededRandom } from '#lib/test/random';
-import { integration } from '#lib/test/integration';
+import { seededRandom } from '#lib/_test/random';
+import { integration } from '#lib/_test/integration';
 
 const blocks = streetBlocks();
 /** A cube's place in the world. */

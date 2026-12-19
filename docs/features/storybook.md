@@ -9,7 +9,7 @@ Change one thing on its own, see it at once, then see it in the game. `pnpm stor
 flowchart LR
   story["*.stories.svelte<br/>(by its component)"] --> view["StageView<br/>controls to options"]
   view --> canvas["StageCanvas"]
-  canvas --> stage["Stage (engine/stage)"]
+  canvas --> stage["Stage (_storybook/stage)"]
   stage -->|"createEngine once"| lite["@babylonjs/lite"]
   stage -->|"new scene per mount:<br/>RenderingManager, build, camera"| part["a realm or a model"]
   edit["edit the part"] -->|"Vite HMR: new build"| canvas
@@ -22,7 +22,7 @@ flowchart LR
 - Stories import only what their folder may (`scripts/dependency-cruiser.mjs` checks them like code, doors
   included); they are tooling, so they need no layer of their own.
 - Props-only components take their args as they are. Components that listen on a bus take a bus
-  from `lib/test/story-bus.ts` and show buttons to emit events. `Terminal` and `Viewport` use the
+  from `lib/_storybook/story-bus.ts` and show buttons to emit events. `Terminal` and `Viewport` use the
   game's own `game.messages`.
 - `$app/*` is mocked by the SvelteKit framework; `layout.css` and the fonts come in
   `.storybook/preview.ts`.
@@ -52,11 +52,11 @@ flowchart LR
   list --> test["exhibits.test.ts<br/>writes and checks the stories,<br/>every shader, act, pose, structure"]
 ```
 
-| Group         | Is                                                                                                    | Made by                                                                         |
-| ------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `exhibits/`   | an effect, creature or part on a plinth (dark grid floor)                                             | `onPlinth` (`engine/stage/plinth.ts`)                                           |
-| `structures/` | a voxel structure: street pieces, wards, wall, skyline, lattice, pods, places, safehouse, arcade room | `blocksExhibit`, `voxelsExhibit`, `cellsExhibit` (`engine/stage/structures.ts`) |
-| `shaders/`    | each shader of `SHADERS`, by name, through the class that uses it                                     | the same exhibits, listed under `SEEN`                                          |
+| Group         | Is                                                                                                    | Made by                                                                             |
+| ------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `exhibits/`   | an effect, creature or part on a plinth (dark grid floor)                                             | `onPlinth` (`_storybook/stage/plinth.ts`)                                           |
+| `structures/` | a voxel structure: street pieces, wards, wall, skyline, lattice, pods, places, safehouse, arcade room | `blocksExhibit`, `voxelsExhibit`, `cellsExhibit` (`_storybook/stage/structures.ts`) |
+| `shaders/`    | each shader of `SHADERS`, by name, through the class that uses it                                     | the same exhibits, listed under `SEEN`                                              |
 
 - A structure is a function with no world round it (`(blocks: Blocks) => void`, `() => Block[]`,
   `() => Voxel[]`), framed from its own bounds. `exhibits.test.ts` calls each and wants cubes back:
@@ -81,7 +81,7 @@ code that builds the exhibit and the imports it needs (how the game's class is u
 `<StageView ...>` (`source.type: 'code'` also stops the "incomplete snippet" warning). Each story's
 description (`tags: ['autodocs']`): where the exhibit is made,
 and for each class or function it reaches for, its doc comment, `file:line`, and the files that
-import it (the game's own use). `lib/test/exhibit-docs.ts` reads these from the source;
+import it (the game's own use). `lib/_storybook/exhibit-docs.ts` reads these from the source;
 `exhibits.test.ts` writes them with the stories (`WRITE_STORIES=1`). Rules:
 
 - Write the doc comment over the class; it is what Storybook shows. No comment, "no description yet".
@@ -95,7 +95,7 @@ whole stories file, never to one story.
 
 ## Controls
 
-An exhibit with `controls` (`engine/stage/controls.ts`, given to `onPlinth` with the `thing` shown)
+An exhibit with `controls` (`_storybook/stage/controls.ts`, given to `onPlinth` with the `thing` shown)
 gets one Storybook control for each variable of that thing, in two groups that never mix:
 
 | Group                              | Is                                                                                              |
@@ -122,7 +122,7 @@ assert), `addon-themes` (one theme), `addon-links`.
 - Storybook 11, which needs SvelteKit 3: its config lives in `vite.config.ts` (no `svelte.config.js`).
 - Needs a browser with WebGPU; a story that cannot start shows the error over the canvas.
 - Screens read their services from the scope context: a story calls `provideStoryScope()`
-  (`lib/test/story-scope.ts`), one visit shared by every story on the page; the `Blackout`
+  (`lib/_storybook/story-scope.ts`), one visit shared by every story on the page; the `Blackout`
   stories reset it in `beforeEach`.
 
 ## Not built

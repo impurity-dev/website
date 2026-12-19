@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createBox, type EngineContext } from '@babylonjs/lite';
 import { VoxelFactory } from './factory';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
 describe('VoxelFactory', () => {
     it('creates a fresh, named, non-pickable unit cube per request', () => {

@@ -1,6 +1,6 @@
 <script module lang="ts">
     import { defineMeta } from '@storybook/sveltekit';
-    import { storyBus } from '#lib/test/story-bus';
+    import { storyBus } from '#lib/_storybook/story-bus';
     import WatcherOverlay from './WatcherOverlay.svelte';
     import type { WatcherEvents } from './messages';
     import type { WatcherEvent } from './watcher';
@@ -16,7 +16,7 @@
 </script>
 
 <script lang="ts">
-    import { provideStoryScope } from '#lib/test/story-scope';
+    import { provideStoryScope } from '#lib/_storybook/story-scope';
     provideStoryScope();
 </script>
 

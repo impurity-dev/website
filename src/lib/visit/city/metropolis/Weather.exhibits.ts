@@ -1,6 +1,6 @@
 /** The city's weather alone: rain, the sea's spray and the sea. */
-import { controlsFor, type Control, type Values } from '#lib/engine/stage/controls';
-import { onPlinth, type Exhibit } from '#lib/engine/stage/plinth';
+import { controlsFor, type Control, type Values } from '#lib/_storybook/stage/controls';
+import { onPlinth, type Exhibit } from '#lib/_storybook/stage/plinth';
 import { VoxelFactory } from '#lib/engine/voxels/factory';
 import { Ocean } from '#lib/visit/city/metropolis/weather/ocean';
 import { RAIN, RainEmitter } from '#lib/visit/city/metropolis/weather/rain';

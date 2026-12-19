@@ -4,7 +4,7 @@
  * nothing is playing. It is told where you stand and the mood of the visit (both already on the
  * event bus) and never calls the sound itself: whoever listens to `onChange` plays the room.
  */
-import { StateMachine, type StateDef } from '#lib/core/state-machine';
+import { State, StateMachine, statesOf } from '#lib/core/state-machine';
 import { LOCALES, localeOf, type Locale } from '#lib/visit/street';
 import type { Atmosphere, Where } from './atmosphere';
 
@@ -29,29 +29,38 @@ const OF_MOOD = (mood: Atmosphere, where?: Where): LocaleState | undefined => {
     return undefined;
 };
 
-const stateOf = (here: LocaleState): StateDef<LocaleState, LocaleEvent> => ({
-    to: LOCALE_STATES,
-    on: {
-        stood: ({ place, station }) => {
+/** Standing in one place of the ear's map: moves on when told of another. */
+class LocalePlaceState extends State<LocaleState, LocaleEvent> {
+    readonly to = LOCALE_STATES;
+
+    constructor(private readonly here: LocaleState) {
+        super();
+    }
+
+    override on = {
+        stood: ({ place, station }: Extract<LocaleEvent, { type: 'stood' }>) => {
             if (place === 'arcade') return 'quiet';
             // the hunted city's own ground (the causeway's stations) stays the city's
-            if (here === 'city' && typeof station !== 'string' && place !== 'safehouse') return;
+            if (this.here === 'city' && typeof station !== 'string' && place !== 'safehouse') return;
             const to = localeOf(place, station);
-            return to === here ? undefined : to;
+            return to === this.here ? undefined : to;
         },
         // the city's ground, from the first waypoint of it: its own bed, whatever the mood was
-        ward: () => (here === 'city' ? undefined : 'city'),
-        mood: ({ mood, where }) => {
-            const to = OF_MOOD(mood, where) ?? (here === 'quiet' ? 'street' : undefined);
-            return to === here ? undefined : to;
+        ward: () => (this.here === 'city' ? undefined : 'city'),
+        mood: ({ mood, where }: Extract<LocaleEvent, { type: 'mood' }>) => {
+            const to = OF_MOOD(mood, where) ?? (this.here === 'quiet' ? 'street' : undefined);
+            return to === this.here ? undefined : to;
         }
-    }
-});
+    };
+}
 
 /** The locale machine (started by whoever plays the sound). */
-export const createLocale = () =>
-    new StateMachine<LocaleState, LocaleEvent>({
-        id: 'locale',
-        initial: 'quiet',
-        states: Object.fromEntries(LOCALE_STATES.map((s) => [s, stateOf(s)])) as Record<LocaleState, StateDef<LocaleState, LocaleEvent>>
-    });
+export class LocaleMachine extends StateMachine<LocaleState, LocaleEvent> {
+    constructor() {
+        super({
+            id: 'locale',
+            initial: 'quiet',
+            states: statesOf(LOCALE_STATES, (s) => new LocalePlaceState(s))
+        });
+    }
+}

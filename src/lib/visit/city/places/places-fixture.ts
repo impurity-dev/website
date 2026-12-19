@@ -1,5 +1,5 @@
 /** The five places' layouts, seeded: what the tests about them share. */
-import { seededRandom } from '#lib/test/random';
+import { seededRandom } from '#lib/_test/random';
 import { aboutLayout } from './about';
 import { archiveLayout } from './archive';
 import { signalLayout } from './contact';

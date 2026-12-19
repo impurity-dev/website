@@ -11,7 +11,7 @@ const harbour = () => {
     return level([at[0], at[1] + EYE_HEIGHT, at[2]], look);
 };
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
 const frames = Array.from({ length: Math.ceil(INTRO.duration * 30) + 1 }, (_, i) => sampleIntro(i / 30));
 

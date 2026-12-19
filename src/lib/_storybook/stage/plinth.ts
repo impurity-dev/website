@@ -93,7 +93,7 @@ export const onPlinth = (
     ...shows,
     build: (world, values = defaultsOf(shows?.controls)) => {
         const made = make(world, values);
-        // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
+
         return new Plinth({ scene: world.scene, pieces: Array.isArray(made) ? made : [made] });
     }
 });

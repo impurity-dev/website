@@ -5,7 +5,7 @@ import { CLIMB_FOOT, RUNS } from '#lib/visit/street/ways/chase';
 import { ARCHES, inPassage, PASSAGES, QUARTER, SHOTENGAI } from './quarter';
 import { EYES } from '#lib/visit/street/buildings/stands';
 import { BUILDINGS, FLOOR, HALF, RAIL, STREET_FEET, streetBlocks } from './street';
-import { integration } from '#lib/test/integration';
+import { integration } from '#lib/_test/integration';
 
 const blocks = streetBlocks();
 const key = (u: number, y: number, s: number) => `${Math.floor(u / 1.5)},${Math.floor(y / 1.5)},${Math.floor(s / 1.5)}`;

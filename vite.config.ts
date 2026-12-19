@@ -41,7 +41,7 @@ export default defineConfig(({ mode }) => ({
     test: {
         expect: { requireAssertions: true },
         // A unit test is short. A sweep or minutes of a simulated city is registered with
-        // `integration()` (`#lib/test/integration`) and only exists under `pnpm test:integration`
+        // `integration()` (`#lib/_test/integration`) and only exists under `pnpm test:integration`
         // (`INTEGRATION=1`), so `pnpm test` never reports it skipped (docs/features/testing.md).
         // The integration run has minutes-long simulations: half the cores, so none is starved into its
         // timeout by the rest (a quiet city alone takes about a minute).
@@ -50,7 +50,14 @@ export default defineConfig(({ mode }) => ({
             provider: 'v8',
             // the game's code, not what tests, stories and exhibits are made of
             include: ['src/lib/**/*.{ts,svelte}'],
-            exclude: ['src/lib/**/*.{test,stories,exhibits}.*', 'src/lib/**/*.stories.svelte', 'src/lib/**/*.exhibits.*', 'src/lib/test/**', 'src/lib/**/*.d.ts'],
+            exclude: [
+                'src/lib/**/*.{test,stories,exhibits}.*',
+                'src/lib/**/*.stories.svelte',
+                'src/lib/**/*.exhibits.*',
+                'src/lib/_test/**',
+                'src/lib/_storybook/**',
+                'src/lib/**/*.d.ts'
+            ],
             // reports/ is not committed (.gitignore): `pnpm report` gathers every analysis there
             reportsDirectory: 'reports/coverage',
             reporter: ['text-summary', 'html', 'json-summary', 'lcov'],

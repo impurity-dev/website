@@ -6,10 +6,10 @@ import { ahead, BUOY, groundCells, wreckCells } from '#lib/visit/later/approach'
 import { LOOK_AT, standAt } from '#lib/visit/street/buildings/stands';
 import { streetBlocks, ROAD, STREET_FRAME } from '#lib/visit/street/street';
 import { Material } from '#lib/engine/voxels/town';
-import { seededRandom } from '#lib/test/random';
+import { seededRandom } from '#lib/_test/random';
 import { Kind } from '#lib/engine/voxels/lattice';
 import { STATIONS } from '#lib/visit/later/approach';
-import { describeIntegration, integration } from '#lib/test/integration';
+import { describeIntegration, integration } from '#lib/_test/integration';
 
 /** The street, wandered: `hear` types a line and says what it did (nothing: not the street's). */
 const out = () => {

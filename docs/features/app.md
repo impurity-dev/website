@@ -23,6 +23,32 @@ flowchart LR
 - Pages outside the game enter through `app/enter.ts`, which loads the game's code on request.
 - `+page.svelte` draws `$experience.app`; in the world, the stage's entry in `STAGES`.
 
+## Loading
+
+```mermaid
+flowchart LR
+  page["page mounts: game.load()"] --> cl["app:loading<br/>ChooserLoadableState<br/>fonts, gpu (warms the rest)"]
+  cl -->|"loads in, or patience"| chooser["app:chooser<br/>params: gpu"]
+  chooser --> boot["app:boot"] --> ls["app:loadingScan<br/>ScanLoadableState<br/>code, cubes, scenery, stone"]
+  ls -->|"params: WorldLoads"| scan["app:scan"] -->|"params: WorldLoads"| world["app:world"]
+  world --> host["Viewport assets → WorldHost → StreetSet, CityRealm.assemble"]
+```
+
+- **States are classes** (`State`, `core/state-machine.ts`): `enter(from, params)`, `exit(to)` (what it
+  returns is handed to the next state), `on` (a handler may return `moveTo(state, params)`). `go(to,
+params)` carries params too. `P` is a machine's map of what each state takes, so params are checked
+  as written. Record states still work until every machine is migrated (plan 08).
+- **A loading state** (`LoadableState`, `core/loadable-state.ts`) waits on `LoadableMachine`s (`idle →
+running → ready | failed`), then moves on by itself, handing the values on. A failed load does not
+  block; `patience` moves it on with what is in. Nothing fetches before `arm()` (`game.load()`).
+- The page reads `game.gpu` (the chooser's params) and `game.assets` (the scan's and the world's);
+  `Viewport` takes `assets` and gives `WorldHost` `cubes`, `scenery`, `stone`. `StreetSet.create` and
+  `CityRealm.create` (stage previews, stories) still load their own through the same loadables.
+- `Arrival` and `GpuCheck` hold no waits: the chooser lights when the app leaves `loading`.
+- `/resume` never imports `app/loading.ts`: `e2e/jump/resume.spec.ts` checks no game chunk loads.
+- Names: an `XMachine` of `XState`s, a loading state `XLoadableState` (the lint rule lets `new` make them).
+- Not built: a progress bar; retrying a failed load.
+
 ## The game
 
 `app/game.ts` is the machine of machines. Each stage's machine is its child, so
@@ -63,18 +89,18 @@ flowchart LR
   per engine: `SHADER_LIBRARY`, `VOXELS`, `createSceneScope`). `get` is lazy, one instance per
   scope; `dispose` goes children first, newest first. Screens read the visit scope with
   `getScope()` (`core/scope-context.ts`); stories call `provideStoryScope()`
-  (`lib/test/story-scope.ts`); a test builds its parts with `gameParts()` / `testVisitScope()`
-  (`lib/test/game-parts.ts`), which `override` tokens.
+  (`lib/_storybook/story-scope.ts`); a test builds its parts with `gameParts()` / `testVisitScope()`
+  (`lib/_test/game-parts.ts`), which `override` tokens.
 - **Injection** (plan 12, owner 2026-12-18): what is shared, could be shared or needs a mock in a
   test is **injected** (a token in a scope, or a prop), never `new`-ed inside a class. Lifetimes:
   `singleton` (default, kept and disposed by its scope) and `transient` (new each `get`, the caller
   owns it). `override(token, factory)` is for tests and refuses after the first `get`; a cycle
   throws `cycle: a -> b -> a`; `validate(tokens)` builds them now. Factories are tokens too
   (`EXPLORERS`, `CITIES`, `WORLD_PARTS`). Classes never see `Scope`; only `app/`, `core/` and
-  `lib/test` do (ESLint: no `new` of a part outside a root or factory file, no `Scope` import elsewhere;
+  `lib/_test` do (ESLint: no `new` of a part outside a root or factory file, no `Scope` import elsewhere;
   `app/services.test.ts`: every token is provided).
     - **Roots that may `new`**: `app/services.ts`, `app/index.ts`, routes, `.svelte` components,
-      `engine/stage/stage.ts` (its default `GpuFactory`).
+      `_storybook/stage/stage.ts` (its default `GpuFactory`).
     - **Props with a default** (a test may hand in its own): `Story.explorers`, `City.env/telemetry`,
       `Env` records, `Live.cities`, `LabSession.cities`, `ViewModel.presence/actor/legActor`.
     - **Parts go through `make`** (`core/make.ts`: `make(Beam, { scene })`; token `MAKE` in the scene

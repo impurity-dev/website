@@ -1,7 +1,7 @@
 <script module lang="ts">
     import { Settings } from '#lib/core/settings';
     import { defineMeta } from '@storybook/sveltekit';
-    import StageView from '#lib/engine/stage/StageView.svelte';
+    import StageView from '#lib/_storybook/stage/StageView.svelte';
     import { createSafehouseRealm } from './world';
 
     const settings = new Settings({ matches: () => false });

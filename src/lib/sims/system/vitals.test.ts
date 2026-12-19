@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { City } from './city';
 import { Vitals, STUCK } from './vitals';
-import { integration } from '#lib/test/integration';
+import { integration } from '#lib/_test/integration';
 
 const cacheOf = (city: City) => city.of('cache')[0];
 

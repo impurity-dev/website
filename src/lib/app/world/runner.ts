@@ -6,7 +6,7 @@ import type { Regard } from '#lib/visit/street';
 import { WORLD_MOOD, type Atmosphere } from '#lib/app/atmosphere';
 import type { Messaging } from '#lib/app/messages';
 import { cueHead } from './cues';
-import { createLifecycle } from './lifecycle';
+import { ViewportMachine } from './lifecycle';
 import { Lifecycle } from '#lib/core/lifecycle';
 
 export type WorldRunnerProps = {
@@ -23,7 +23,7 @@ export class WorldRunner extends Lifecycle {
     private readonly scene: SceneContext;
     private readonly host: WorldHost;
     /** Loading until it is running; disposed is for good. */
-    private readonly life = createLifecycle();
+    private readonly life = new ViewportMachine();
 
     /** Stand where the opening says: at a spot of the arcade, or a stand of the street or approach. */
     private stand = ({ place, station }: { place: Place; station: Station | undefined }) => {

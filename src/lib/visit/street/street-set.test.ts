@@ -1,12 +1,12 @@
-import { fakeVoxels } from '#lib/test/voxels';
+import { fakeVoxels } from '#lib/_test/voxels';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { inPassage, inRow, PASSAGES, shotengaiRoof, SHOTENGAI } from './quarter';
 import { RUNS } from '#lib/visit/street/ways/chase';
 import { streetPoint } from './layout';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
-import { createFakeScene, setShaderFloat, setShaderUniform, setThinInstanceCount, setThinInstances } from '#lib/test/lite-mock';
+import { createFakeScene, setShaderFloat, setShaderUniform, setThinInstanceCount, setThinInstances } from '#lib/_test/lite-mock';
 import { Turn } from '#lib/engine/effects/turn';
 import { BUILD } from '#lib/engine/effects/build';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
@@ -28,7 +28,7 @@ import { PACK } from './pack';
 import { SPECTACLES } from '#lib/visit/street/fx/spectacle';
 import { standAt } from '#lib/visit/street/buildings/stands';
 import { Settings } from '#lib/core/settings';
-import { describeIntegration, integration } from '#lib/test/integration';
+import { describeIntegration, integration } from '#lib/_test/integration';
 
 // the street's cubes are built once and shared: that cost is not a test's
 beforeAll(async () => {

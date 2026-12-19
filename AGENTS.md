@@ -69,7 +69,7 @@ Two husky hooks (`.husky/`, installed by `pnpm install`); fix a failure, don't b
 
 Vitest (`vite.config.ts`): `server` (Node) and `client` (`*.svelte.test.ts`) projects; every test
 must assert. **A unit test is short** (about 2 s at most): a sweep or long simulation is tagged
-`integration()` (`#lib/test/integration`) and runs under `pnpm test:integration`, never with a long timeout.
+`integration()` (`#lib/_test/integration`) and runs under `pnpm test:integration`, never with a long timeout.
 
 ## Layout of `src/lib` (`scripts/dependency-cruiser.mjs` enforces it)
 
@@ -81,16 +81,17 @@ flowchart LR
   kit --> resume
 ```
 
-| Folder     | Holds                                                                                     |
-| ---------- | ----------------------------------------------------------------------------------------- |
-| `core/`    | State machine, buses, logging                                                             |
-| `content/` | Résumé words (JSON), checks, locations, virtual file system, glyphs                       |
-| `engine/`  | Shared 3D; knows no game part                                                             |
-| `sims/`    | `system` (city engine), `topology`, `viz` (the pipeline and platform sims)                |
-| `kit/`     | Game parts shared by chapters (`waypoints`, `shell`, `explore`, `watcher`, …)             |
-| `visit/`   | A folder per chapter: `breakin`, `story`, `street`, `arcade`, `later`, `city`, `blackout` |
-| `resume/`  | Plain résumé page and its terminal                                                        |
-| `app/`     | Wiring only: game, clock, messages, world host                                            |
+| Folder                  | Holds                                                                                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `core/`                 | State machine, buses, logging                                                                                                                          |
+| `content/`              | Résumé words (JSON), checks, locations, virtual file system, glyphs                                                                                    |
+| `engine/`               | Shared 3D; knows no game part                                                                                                                          |
+| `sims/`                 | `system` (city engine), `topology`, `viz` (the pipeline and platform sims)                                                                             |
+| `kit/`                  | Game parts shared by chapters (`waypoints`, `shell`, `explore`, `watcher`, …)                                                                          |
+| `visit/`                | A folder per chapter: `breakin`, `story`, `street`, `arcade`, `later`, `city`, `blackout`                                                              |
+| `resume/`               | Plain résumé page and its terminal                                                                                                                     |
+| `app/`                  | Wiring only: game, clock, messages, world host                                                                                                         |
+| `_test/`, `_storybook/` | Test helpers and Storybook-only code (the plinth, `StageView`, story scopes); the game never imports them. Stories and exhibits stay beside their code |
 
 - `resume` never imports `engine` or `visit`. Nothing imports `app`: pass things in.
 - Each folder of `kit`, `sims`, `visit` (and each part of `city`) is a unit: no cycles; from
@@ -123,6 +124,8 @@ flowchart LR
 - A _scene_ is only the Babylon scene; a state is named by its path `app:world:stages:opening`
   (`docs/README.md` Terms).
 - Anything with stages is a `core/state-machine.ts` machine: no loose flags, no other kind of machine.
+  Every machine is an `XMachine` of `XState` classes (`XLoadableState` when it waits on loads); a move
+  hands params to the next state, typed per machine. `machine-naming.test.ts` holds the names.
 - Follow `docs/CODEQUALITY.md`: teardown through `DisposableManager`; things with ways to act on
   them are classes, never a function returning an object of functions.
 - Change things over the buses (commands to one handler, events to any), not by calling rule

@@ -4,7 +4,6 @@ import { Arrival, ARRIVAL_DELAYS_MS, ARRIVAL_STEPS } from './arrival';
 import { Settings } from '#lib/core/settings';
 
 const options = {
-    fontsReady: () => Promise.resolve(),
     nextFrame: (run: () => void) => {
         run();
         return () => {};
@@ -47,29 +46,6 @@ describe('the landing page arriving', () => {
         arrival.start();
         await vi.advanceTimersByTimeAsync(0);
         expect(litSteps(arrival)).toEqual([...ARRIVAL_STEPS]);
-    });
-
-    it('goes ahead without the font if it is slow, after a moment', async () => {
-        const arrival = new Arrival({ ...options, fontsReady: () => new Promise(() => {}) });
-        arrival.start();
-        await vi.advanceTimersByTimeAsync(599);
-        expect(litSteps(arrival)).toEqual([]);
-        await vi.advanceTimersByTimeAsync(1);
-        expect(litSteps(arrival)).toEqual(['name']);
-    });
-
-    it('waits for the font when it comes in time', async () => {
-        let arrive!: () => void;
-        const arrival = new Arrival({
-            ...options,
-            fontsReady: () => new Promise<void>((done) => (arrive = done))
-        });
-        arrival.start();
-        await vi.advanceTimersByTimeAsync(300);
-        expect(litSteps(arrival)).toEqual([]);
-        arrive();
-        await vi.advanceTimersByTimeAsync(0);
-        expect(litSteps(arrival)).toEqual(['name']);
     });
 
     it('lights nothing more once the page is gone', async () => {

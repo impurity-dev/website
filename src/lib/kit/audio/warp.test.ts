@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seededRandom } from '#lib/test/random';
+import { seededRandom } from '#lib/_test/random';
 import { PEAK, warpCues, type Cue, type Moments } from './warp';
 
 const M: Moments = { gathered: 0.6, emptied: 0.95, formed: 1.5, lightOn: 1.9, cut: 3, total: 4.2 };

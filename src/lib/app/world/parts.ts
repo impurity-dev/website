@@ -7,7 +7,7 @@ import { Renderer } from '#lib/engine/scene/renderer';
 import { ViewModel } from '#lib/engine/viewmodel/body';
 import { ArcadeSet } from '#lib/visit/arcade/world';
 import { CityRealm } from '#lib/visit/city/metropolis/world';
-import { StreetSet } from '#lib/visit/street/world';
+import { StreetSet, type StreetSetProps } from '#lib/visit/street/world';
 import { HuntRig } from './hunt-rig';
 import { Warp } from './warp';
 
@@ -21,11 +21,11 @@ export class WorldParts {
 
     renderer = (props: ConstructorParameters<typeof Renderer>[0]) => new Renderer(props);
 
-    street = (props: Parameters<typeof StreetSet.create>[0]) => StreetSet.create(props);
+    street = (props: StreetSetProps) => new StreetSet(props);
 
     arcade = (props: ConstructorParameters<typeof ArcadeSet>[0]) => new ArcadeSet(props);
 
-    city = (props: Parameters<typeof CityRealm.create>[0]) => CityRealm.create(props);
+    city = (props: Parameters<typeof CityRealm.assemble>[0]) => CityRealm.assemble(props);
 
     huntRig = (props: ConstructorParameters<typeof HuntRig>[0]) => new HuntRig(props);
 

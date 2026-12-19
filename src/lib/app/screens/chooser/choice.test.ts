@@ -31,7 +31,7 @@ const setup = () => {
     const cards = { hack: element(0), plain: element(150), soon: element(300) };
     for (const name of Object.keys(cards) as CardName[]) registry.add(name, cards[name].el);
     const departure = new Departure({ settings: new Settings({ matches: () => false }) });
-    const check = new GpuCheck({ gpu: () => undefined, bufferMs: 900 });
+    const check = new GpuCheck();
     const goes = { plain: vi.fn(), hack: vi.fn() };
     const choice = new Choice({ departure, check, registry, goes });
     return { choice, departure, check, goes, cards };
@@ -60,8 +60,7 @@ describe('choosing a card', () => {
 
     it('lets the 3D version go once the check has answered', async () => {
         const { choice, check, departure, goes } = setup();
-        check.start();
-        await vi.advanceTimersByTimeAsync(900);
+        check.set({ level: 'ok', text: 'WebGPU ready.' });
         expect(choice.choose('hack')).toBe('going');
         expect(get(departure).chosen).toBe('hack');
         vi.advanceTimersByTime(LEAVE_MS);
@@ -71,8 +70,7 @@ describe('choosing a card', () => {
     it('runs the same sequence whichever card it is: a wave from it, the others wiped', async () => {
         for (const name of ['plain', 'hack'] as const) {
             const { choice, check, departure, cards } = setup();
-            check.start();
-            await vi.advanceTimersByTimeAsync(900);
+            check.set({ level: 'ok', text: 'WebGPU ready.' });
             choice.choose(name);
             const { plan } = get(departure);
             expect(plan?.wave.box).toEqual(box(name === 'plain' ? 150 : 0));

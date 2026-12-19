@@ -4,10 +4,10 @@
  * (`lowered`, `talk`, `menu`): it comes up only when asked. Knows nothing of the buses.
  */
 import { writable } from 'svelte/store';
-import { StateMachine } from '#lib/core/state-machine';
+import { State, StateMachine } from '#lib/core/state-machine';
 
 export type WristPage = 'talk' | 'menu';
-export type WristState = 'lowered' | WristPage;
+type WristState = 'lowered' | WristPage;
 
 type Input = { type: 'look'; page: WristPage } | { type: 'away' };
 
@@ -33,23 +33,40 @@ export type WristSnapshot = { state: WristState; feed: readonly FeedEntry[] };
 /** How much of the feed is kept. */
 export const KEPT = 40;
 
+const look = ({ page }: { page: WristPage }) => page;
+
+class WristLoweredState extends State<WristState, Input> {
+    readonly to = ['talk', 'menu'] as const;
+    override on = { look };
+}
+
+/** Raised, on one of its pages. */
+class WristRaisedState extends State<WristState, Input> {
+    override on = { look, away: () => 'lowered' as const };
+
+    constructor(readonly to: readonly WristState[]) {
+        super();
+    }
+}
+
+/** How the wrist deck is held: lowered, or raised to talk or to the menu. */
+class WristMachine extends StateMachine<WristState, Input> {
+    constructor() {
+        super({
+            id: 'wrist',
+            initial: 'lowered',
+            states: { lowered: new WristLoweredState(), talk: new WristRaisedState(['menu', 'lowered']), menu: new WristRaisedState(['talk', 'lowered']) }
+        });
+    }
+}
+
 export class WristDeck {
-    readonly machine: StateMachine<WristState, Input>;
+    readonly machine = new WristMachine();
     private feed: FeedEntry[] = [];
     private readonly store = writable<WristSnapshot>({ state: 'lowered', feed: [] });
     readonly subscribe = this.store.subscribe;
 
     constructor() {
-        const look = ({ page }: { page: WristPage }) => page;
-        this.machine = new StateMachine<WristState, Input>({
-            id: 'wrist',
-            initial: 'lowered',
-            states: {
-                lowered: { to: ['talk', 'menu'], on: { look } },
-                talk: { to: ['menu', 'lowered'], on: { look, away: () => 'lowered' } },
-                menu: { to: ['talk', 'lowered'], on: { look, away: () => 'lowered' } }
-            }
-        });
         this.machine.start();
         this.machine.onChange(() => this.publish());
     }

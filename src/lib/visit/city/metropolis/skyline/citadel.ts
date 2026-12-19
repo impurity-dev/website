@@ -4,6 +4,7 @@
  * `monolith` shader. The structures themselves are the living lattice (`spires.ts`).
  */
 import { Lifecycle } from '#lib/core/lifecycle';
+import { LoadableMachine } from '#lib/core/loadable';
 import {
     addToScene,
     createBox,
@@ -102,6 +103,10 @@ export const buildCitadelVoxels = async () => {
     voxels.forEach(([x, y, z], i) => translationToArray(x, y, z, matrices, i * 16));
     return { matrices, count: voxels.length };
 };
+
+/** The rock's stone, built once: a state's `needs` (`app/loading.ts`) starts it; the realm takes the value. */
+// eslint-disable-next-line no-restricted-syntax -- one loadable for the page's life
+export const CITADEL_STONE = new LoadableMachine({ id: 'citadel-stone', run: buildCitadelVoxels });
 
 // ─── Sea interaction ──────────────────────────────────────────────────────────
 

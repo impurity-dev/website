@@ -64,7 +64,7 @@ export const blocksExhibit = (id: string, title: string, make: () => Block[], fr
     build: ({ scene, shaders, voxels }, v = {}) => {
         const blocks = make();
         const cells = packBlocks(blocks, frame);
-        // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
+
         const skin = new LatticeSkin({
             scene,
             shaders,
@@ -76,7 +76,7 @@ export const blocksExhibit = (id: string, title: string, make: () => Block[], fr
             sway: Number(v.sway ?? 0)
         });
         const pose = frameOf(blocks.map((b) => frame.at(b.at)));
-        // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
+
         return new Plinth({ scene, pieces: [skin], floor: false, rig: () => pose });
     }
 });
@@ -98,7 +98,7 @@ export const voxelsExhibit = (id: string, title: string, make: () => Voxel[], { 
     ],
     build: ({ scene, shaders, voxels }, v = {}) => {
         const blocks = make();
-        // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
+
         const skin = new PlaceSkin({
             scene,
             shaders,
@@ -111,7 +111,7 @@ export const voxelsExhibit = (id: string, title: string, make: () => Voxel[], { 
         skin.setGroup(0, 0, true);
         const grown = Number(v.scale ?? scale ?? PLACE_SCALE);
         const pose = frameOf(blocks.map((v) => v.p.map((c) => c * grown) as Vec3Tuple));
-        // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
+
         return new Plinth({ scene, pieces: [skin], floor: false, rig: () => pose });
     }
 });
@@ -131,7 +131,7 @@ export const cellsExhibit = (id: string, title: string, make: () => Cell[], skin
     ],
     build: ({ scene, shaders, voxels }, v = {}) => {
         const cells = make();
-        // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
+
         const lattice = new LatticeSkin({
             scene,
             shaders,
@@ -143,7 +143,7 @@ export const cellsExhibit = (id: string, title: string, make: () => Cell[], skin
             shader: (v.shader ?? skin.shader ?? 'lattice') as 'lattice' | 'pods'
         });
         const pose = frameOf(cells.map((c) => c.at));
-        // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
+
         return new Plinth({ scene, pieces: [lattice], floor: false, rig: () => pose });
     }
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { armVoxels, legVoxels, SHIN, THIGH, type ArmVoxel } from './model';
-import { integration } from '#lib/test/integration';
+import { integration } from '#lib/_test/integration';
 
 const left = armVoxels('left');
 const right = armVoxels('right');

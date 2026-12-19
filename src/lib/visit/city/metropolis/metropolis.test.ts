@@ -16,9 +16,9 @@ import { allPodCells } from './pods';
 import { portalCells } from './portals';
 import { TOWNS, townPoints } from '#lib/visit/city/metropolis/wards/towns';
 import { createAvatar } from './avatar';
-import { describeIntegration, integration } from '#lib/test/integration';
+import { describeIntegration, integration } from '#lib/_test/integration';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
 describe('what the lattice grows between the wards', () => {
     it('is only tendrils and the eyes on them, from every ward but the harbour to its neighbours, on the grid', () => {

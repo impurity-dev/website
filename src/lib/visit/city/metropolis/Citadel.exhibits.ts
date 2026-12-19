@@ -1,7 +1,7 @@
 /** The rock every ward stands on, alone: the `monolith` shader. */
-import { controlsFor, type Control } from '#lib/engine/stage/controls';
-import { Plinth, type Exhibit } from '#lib/engine/stage/plinth';
-import type { StageWorld } from '#lib/engine/stage/stage';
+import { controlsFor, type Control } from '#lib/_storybook/stage/controls';
+import { Plinth, type Exhibit } from '#lib/_storybook/stage/plinth';
+import type { StageWorld } from '#lib/_storybook/stage/stage';
 import { Citadel, buildCitadelVoxels } from '#lib/visit/city/metropolis/skyline/citadel';
 import { createStormState } from '#lib/visit/city/metropolis/weather/storm';
 

@@ -1,5 +1,5 @@
 /** What `identity` shows the rest of the app: rules and data. No screens, no 3D. */
-export { createScanPhases } from './phases';
+export { ScanPhaseMachine } from './phases';
 export { Scans, SCANS, type ScanRequest } from './verify';
 export { buildAlias } from './alias';
 export type { ScanSound } from './sounds';

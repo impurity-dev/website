@@ -1,5 +1,5 @@
 import { describe, expect } from 'vitest';
-import { fc, property } from '#lib/test/property';
+import { fc, property } from '#lib/_test/property';
 import { hashString, rng } from './rng';
 
 describe('rng, for any seed', () => {

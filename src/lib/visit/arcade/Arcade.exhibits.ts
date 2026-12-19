@@ -1,7 +1,7 @@
 /** The arcade's cabinet screens alone, each playing its demo, and its kart loop. */
-import { controlsFor, type Control } from '#lib/engine/stage/controls';
-import type { Exhibit } from '#lib/engine/stage/plinth';
-import { onPlinth } from '#lib/engine/stage/plinth';
+import { controlsFor, type Control } from '#lib/_storybook/stage/controls';
+import type { Exhibit } from '#lib/_storybook/stage/plinth';
+import { onPlinth } from '#lib/_storybook/stage/plinth';
 import { WORLD_FRAME } from '#lib/engine/voxels/town';
 import { ConfettiEmitter } from './confetti';
 import { Karts } from '#lib/visit/arcade/cabinets/karts';

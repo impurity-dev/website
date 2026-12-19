@@ -1,7 +1,7 @@
-import { gameParts } from '#lib/test/game-parts';
-import { inventoryRepository, watcherRepository } from '#lib/test/repositories';
+import { gameParts } from '#lib/_test/game-parts';
+import { inventoryRepository, watcherRepository } from '#lib/_test/repositories';
 import { describe, expect, it, vi } from 'vitest';
-import { seededRandom } from '#lib/test/random';
+import { seededRandom } from '#lib/_test/random';
 import { Blackout } from '#lib/visit/blackout/game';
 import type { Commands } from './messages';
 import { Inventory } from '#lib/kit/rewards/inventory';
@@ -10,6 +10,8 @@ import { Watcher } from '#lib/kit/watcher/watcher';
 import { Game, MAX_STEP } from './game';
 import { FIXED_STEP } from '#lib/core/game-loop';
 import type { Stage } from './stages';
+import { LoadableMachine } from '#lib/core/loadable';
+import type { AppLoads } from './loading';
 
 vi.mock('#lib/core/logging');
 
@@ -49,6 +51,89 @@ const build = (scans?: { is: () => boolean; cancel?: () => void }) => {
 /** How many of the stages' own machines are mid-way through something. */
 const busy = ({ story, blackout }: ReturnType<typeof build>) => [story.active, blackout.open].filter(Boolean).length;
 
+describe('the app loading', () => {
+    /** Fonts and GPU on a gate; the rest loaded already. */
+    const waiting = () => {
+        const gate: { open: (value: string) => void } = { open: () => undefined };
+        const fonts = new LoadableMachine({ id: 'fonts', run: () => new Promise<string>((done) => (gate.open = done)) });
+        const gpu = LoadableMachine.loaded('gpu', { level: 'ok' as const, text: 'WebGPU ready.' });
+        const base = gameParts();
+        const loads = { ...base.loads, fonts, gpu } as unknown as AppLoads;
+        const game = new Game(gameParts({ loads }));
+        return { game, gate, fonts, gpu, loads };
+    };
+
+    it('starts in loading, fetching nothing until the page says it may', () => {
+        const { game, fonts } = waiting();
+        expect(game.snapshot().app).toBe('loading');
+        expect(fonts.state).toBe('idle');
+        game.load();
+        expect(fonts.state).toBe('running');
+    });
+
+    it('goes to the chooser when its loads are in, handing the GPU answer on', async () => {
+        const { game, gate, fonts, gpu } = waiting();
+        game.load();
+        gate.open('mono');
+        await fonts.load();
+        expect(game.snapshot().app).toBe('chooser');
+        let handed: unknown;
+        game.gpu.subscribe((value) => (handed = value))();
+        expect(handed).toBe(gpu);
+    });
+
+    it('goes to the chooser anyway when patience runs out, and later hears the GPU too', () => {
+        const { game } = waiting();
+        game.load();
+        game.patience();
+        expect(game.snapshot().app).toBe('chooser');
+    });
+
+    it('lets the visitor choose while it is still loading, never locking the way in', () => {
+        const { game } = waiting();
+        game.load();
+        expect(game.choose()).toBe(true);
+        expect(game.snapshot().app).toBe('boot');
+    });
+
+    it('waits for the world’s assets after the break-in, then hands them to the scan and the world', async () => {
+        const gate: { open: (value: unknown) => void } = { open: () => undefined };
+        const cubes = new LoadableMachine({ id: 'street-cubes', run: () => new Promise<unknown>((done) => (gate.open = done)) });
+        const base = gameParts();
+        const game = new Game(gameParts({ loads: { ...base.loads, cubes } as unknown as AppLoads }));
+        game.load();
+        game.choose();
+        game.booted();
+        expect(game.snapshot().app).toBe('loadingScan');
+        gate.open({ street: 1 });
+        await cubes.load();
+        expect(game.snapshot().app).toBe('scan');
+        let assets: unknown;
+        game.assets.subscribe((value) => (assets = value))();
+        expect(assets).toMatchObject({ cubes: { street: 1 } });
+        game.grant('neo');
+        expect(game.snapshot().app).toBe('world');
+        game.assets.subscribe((value) => (assets = value))();
+        expect(assets).toMatchObject({ cubes: { street: 1 } });
+    });
+
+    it('shows each loadable on the state map under its loading state', () => {
+        const { game } = waiting();
+        const under = game
+            .machines()
+            .filter((m) => m.machine.id.startsWith('load-'))
+            .map((m) => `${m.under}/${m.machine.id}`);
+        expect(under).toEqual([
+            'app:loading/load-fonts',
+            'app:loading/load-gpu',
+            'app:loadingScan/load-viewport-code',
+            'app:loadingScan/load-street-cubes',
+            'app:loadingScan/load-scenery',
+            'app:loadingScan/load-citadel-stone'
+        ]);
+    });
+});
+
 describe('the app', () => {
     it('tells the opening the alias the scan granted, and the new one when it is replaced', () => {
         const { story, game, enter } = build();
@@ -68,7 +153,7 @@ describe('the app', () => {
         game.booted();
         game.grant('trinity');
 
-        expect(seen).toEqual(['chooser', 'boot', 'scan', 'world']);
+        expect(seen).toEqual(['chooser', 'boot', 'loadingScan', 'scan', 'world']);
         expect(game.snapshot()).toEqual({
             app: 'world',
             stage: 'waiting',

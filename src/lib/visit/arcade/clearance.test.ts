@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BODY, clipsOf } from '#lib/test/clearance';
+import { BODY, clipsOf } from '#lib/_test/clearance';
 import { arcadeBlocks } from '#lib/visit/arcade/room/interior';
 import { EYES } from '#lib/visit/arcade/room/room';
 import { ARCADE_LAYOUT } from '#lib/visit/arcade/room/walkways';

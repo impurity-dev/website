@@ -4,7 +4,11 @@
 
 Everything with stages runs on one class, `src/lib/core/state-machine.ts`:
 
+- every machine is an `XMachine` of `XState` classes (`State`: `to`, `enter(from, params)`, `exit(to)`,
+  `on`, `child`); a loading state is an `XLoadableState`. `machine-naming.test.ts` holds the names;
 - each state lists where it may go; any other move throws;
+- a move hands params to the next state (`go(to, params)`, `moveTo(state, params)` from a handler,
+  what `exit` returns), typed by the machine's param map: the blackout is entered with `held`;
 - the rules live in each state's handlers, per event;
 - a state may hold a child machine: entering starts it, leaving stops it, and events are offered
   to it first;

@@ -1,6 +1,6 @@
-import { audioRepository } from '#lib/test/repositories';
+import { audioRepository } from '#lib/_test/repositories';
 import { describe, expect, it } from 'vitest';
-import { seededRandom } from '#lib/test/random';
+import { seededRandom } from '#lib/_test/random';
 import { introSnapshot } from '#lib/visit/city/metropolis/intro';
 import { AudioEngine } from './engine';
 import { soundMood } from './mood';

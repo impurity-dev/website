@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { describeIntegration, integration } from '#lib/test/integration';
+import { describeIntegration, integration } from '#lib/_test/integration';
 import { packCells } from '#lib/engine/voxels/lattice';
 import { cloudCells, colossiCells, nearCells, wildCells } from '#lib/visit/city/metropolis/skyline/spires';
 import { LINKS } from './nav';

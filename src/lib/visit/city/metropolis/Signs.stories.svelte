@@ -1,9 +1,9 @@
 <script module lang="ts">
     import { Settings } from '#lib/core/settings';
     import { defineMeta } from '@storybook/sveltekit';
-    import StageView from '#lib/engine/stage/StageView.svelte';
+    import StageView from '#lib/_storybook/stage/StageView.svelte';
     import { LIVE, PARTITIONS } from '#lib/sims/system';
-    import { storyCity, storyScope } from '#lib/test/story-scope';
+    import { storyCity, storyScope } from '#lib/_storybook/story-scope';
     import { CityRealm, isCauseway } from './metropolis';
     import { BUILDINGS, STREETS } from './plan';
     import { podCentre, ringCells } from './pods';

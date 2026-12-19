@@ -1,5 +1,5 @@
 import { writable } from 'svelte/store';
-import { StateMachine } from '#lib/core/state-machine';
+import { State, StateMachine, type Handlers } from '#lib/core/state-machine';
 import { buildAlias } from './alias';
 import { token } from '#lib/core/scope';
 
@@ -18,6 +18,58 @@ type ScanInput =
 
 type Pending = { promise: Promise<string>; resolve: () => void };
 
+type ScanLine = 'idle' | 'running';
+
+/** What a scan's states do to the screen: put one up, finish it, take it down unfinished. */
+type ScanBody = {
+    begin(asked: Extract<ScanInput, { type: 'request' }>): void;
+    finish(): void;
+    drop(): void;
+};
+
+class ScanIdleState extends State<ScanLine, ScanInput> {
+    readonly to = ['running'] as const;
+    override on: Handlers<ScanLine, ScanInput>;
+
+    constructor(body: ScanBody) {
+        super();
+        this.on = {
+            request: (asked) => {
+                body.begin(asked);
+                return 'running';
+            }
+        };
+    }
+}
+
+class ScanRunningState extends State<ScanLine, ScanInput> {
+    readonly to = ['idle'] as const;
+    override on: Handlers<ScanLine, ScanInput>;
+
+    constructor(body: ScanBody) {
+        super();
+        this.on = {
+            // asked again during a scan: the same one
+            request: () => {},
+            complete: () => {
+                body.finish();
+                return 'idle';
+            },
+            cancel: () => {
+                body.drop();
+                return 'idle';
+            }
+        };
+    }
+}
+
+/** Whether a scan is on the screen. */
+class ScanMachine extends StateMachine<ScanLine, ScanInput> {
+    constructor(body: ScanBody) {
+        super({ id: 'scan', initial: 'idle', states: { idle: new ScanIdleState(body), running: new ScanRunningState(body) } });
+    }
+}
+
 /**
  * Whether a scan has the screen. There is only ever one: a request made during a scan joins
  * it, and finishing is only possible while one is under way.
@@ -27,45 +79,26 @@ export class Scans {
     readonly request = writable<ScanRequest | null>(null);
     private pending: Pending | undefined;
 
-    private readonly machine = new StateMachine<'idle' | 'running', ScanInput>({
-        id: 'scan',
-        initial: 'idle',
-        states: {
-            idle: {
-                to: ['running'],
-                on: {
-                    request: ({ alias, random }) => {
-                        const request: ScanRequest = {
-                            alias: alias ?? buildAlias(random),
-                            known: !!alias
-                        };
-                        let resolve!: () => void;
-                        const promise = new Promise<string>((done) => (resolve = () => done(request.alias)));
-                        this.pending = { promise, resolve };
-                        this.request.set(request);
-                        return 'running';
-                    }
-                }
-            },
-            running: {
-                to: ['idle'],
-                on: {
-                    // asked again during a scan: the same one
-                    request: () => {},
-                    complete: () => {
-                        const finished = this.pending;
-                        this.pending = undefined;
-                        this.request.set(null);
-                        finished?.resolve();
-                        return 'idle';
-                    },
-                    cancel: () => {
-                        this.pending = undefined;
-                        this.request.set(null);
-                        return 'idle';
-                    }
-                }
-            }
+    private readonly machine = new ScanMachine({
+        begin: ({ alias, random }) => {
+            const request: ScanRequest = {
+                alias: alias ?? buildAlias(random),
+                known: !!alias
+            };
+            let resolve!: () => void;
+            const promise = new Promise<string>((done) => (resolve = () => done(request.alias)));
+            this.pending = { promise, resolve };
+            this.request.set(request);
+        },
+        finish: () => {
+            const finished = this.pending;
+            this.pending = undefined;
+            this.request.set(null);
+            finished?.resolve();
+        },
+        drop: () => {
+            this.pending = undefined;
+            this.request.set(null);
         }
     });
 

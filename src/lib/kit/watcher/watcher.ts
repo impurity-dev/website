@@ -1,4 +1,4 @@
-import { StateMachine, type StateDef } from '#lib/core/state-machine';
+import { State, StateMachine, type Handlers, type Part } from '#lib/core/state-machine';
 import { CHALLENGES, normalise, RULES, shouldIntercept, timeLimit } from './rules';
 import { Settings } from '#lib/core/settings';
 import { WatcherRepository } from './watcher-repository';
@@ -102,17 +102,17 @@ const DEFAULTS = { random: Math.random } satisfies Partial<WatcherProps>;
  */
 export class Watcher {
     /** Its round, which a stage may also have it act, and which can always be sent away. */
-    readonly phases: StateMachine<WatcherPhase, WatchInput>;
+    readonly phases: WatcherMachine;
     /** The challenge, a child of `locked`: it lives only while it is locked on. */
-    readonly trial: StateMachine<Trial, WatchInput>;
+    readonly trial: TrialMachine;
     /** Challenges and damage are switched off in `ghost`. */
-    readonly presence: StateMachine<Presence, GhostInput>;
+    readonly presence: PresenceMachine;
     private readonly props: Resolved<WatcherProps, typeof DEFAULTS>;
     private readonly repository: WatcherRepository;
     private readonly subscribers = new Set<(snapshot: WatcherSnapshot) => void>();
     private readonly listeners = new Set<(event: WatcherEvent) => void>();
 
-    private state: WatcherSnapshot = {
+    state: WatcherSnapshot = {
         phase: 'dormant',
         kind: undefined,
         appearance: 0,
@@ -122,10 +122,10 @@ export class Watcher {
         ghost: false
     };
     private since = 0;
-    private phaseTime = 0;
-    private quiet = 0;
-    private grace = 0;
-    private travelling = 0;
+    phaseTime = 0;
+    quiet = 0;
+    grace = 0;
+    travelling = 0;
     /** Time left before healing resumes. */
     private shaken = 0;
     private lastPhrase = '';
@@ -134,125 +134,18 @@ export class Watcher {
     /** What the last answer was. */
     private verdict: Answer | undefined;
     /** Changes made on the way into the next phase, shown together with it. */
-    private pending: Partial<WatcherSnapshot> = {};
+    pending: Partial<WatcherSnapshot> = {};
     /** Things to announce once the machine has got where it is going. */
-    private later: WatcherEvent[] = [];
+    later: WatcherEvent[] = [];
 
     constructor(props: WatcherProps) {
         this.props = withDefaults(props, DEFAULTS);
         this.repository = props.repository;
         this.load();
 
-        const arrived = (phase: WatcherPhase) => () => this.arrived(phase);
-        const dismissed = (): WatcherPhase | void => {
-            this.phaseTime = 0;
-            this.quiet = this.between(RULES.quiet);
-            this.pending = { ...this.pending, kind: undefined };
-            return 'dormant';
-        };
-        const common = {
-            script: ({ phase }: { phase: ScriptedPhase }) => this.scripted(phase),
-            intercept: () => this.intercepted()
-        };
-        const leaving = { ...common, dismiss: dismissed };
-        const lasting =
-            (phase: 'stirring' | 'searching', next: WatcherPhase, say?: WatcherEvent) =>
-            ({ dt }: { dt: number }): WatcherPhase | void => {
-                this.phaseTime += dt;
-                if (this.phaseTime < RULES.phases[phase]) return;
-                this.phaseTime = 0;
-                if (say) this.later.push(say);
-                return next;
-            };
-
-        this.phases = new StateMachine<WatcherPhase, WatchInput>({
-            id: 'watcher',
-            initial: 'dormant',
-            states: {
-                dormant: {
-                    to: ['stirring', 'searching', 'locked'],
-                    enter: (from) => from && this.arrived('dormant'),
-                    on: {
-                        ...common,
-                        // already quiet: a dismissal only starts the quiet again
-                        dismiss: () => {
-                            dismissed();
-                            this.commit();
-                        },
-                        provoke: () => this.stirred(),
-                        tick: ({ dt }) => {
-                            this.heal(dt);
-                            if (this.travelling > 0 || this.grace > 0) return;
-                            this.quiet -= dt;
-                            if (this.quiet <= 0) return this.stirred();
-                        }
-                    }
-                },
-                stirring: {
-                    to: ['searching', 'locked', 'dormant'],
-                    enter: arrived('stirring'),
-                    on: { ...leaving, tick: lasting('stirring', 'searching', 'searching') }
-                },
-                searching: {
-                    to: ['withdrawing', 'locked', 'dormant'],
-                    enter: arrived('searching'),
-                    on: { ...leaving, tick: lasting('searching', 'withdrawing') }
-                },
-                locked: {
-                    to: ['withdrawing', 'searching', 'dormant'],
-                    enter: arrived('locked'),
-                    child: (this.trial = this.makeTrial()),
-                    on: {
-                        ...leaving,
-                        script: ({ phase }) => {
-                            // a part being acted ends any challenge
-                            if (this.trial.is('lead', 'timed')) this.trial.go('free');
-                            return this.scripted(phase);
-                        },
-                        intercept: () => this.intercepted(),
-                        // a challenge that has locked on and runs its own clock never gets here
-                        tick: ({ dt }) => {
-                            this.phaseTime += dt;
-                            if (this.phaseTime < RULES.phases.locked) return;
-                            this.phaseTime = 0;
-                            return 'withdrawing';
-                        },
-                        withdraw: () => {
-                            this.phaseTime = 0;
-                            return 'withdrawing';
-                        }
-                    }
-                },
-                withdrawing: {
-                    to: ['dormant', 'searching', 'locked'],
-                    enter: arrived('withdrawing'),
-                    on: {
-                        ...leaving,
-                        tick: ({ dt }) => {
-                            this.phaseTime += dt;
-                            if (this.phaseTime < RULES.phases.withdrawing) return;
-                            this.later.push('gone');
-                            return dismissed();
-                        }
-                    }
-                }
-            }
-        });
-
-        this.presence = new StateMachine<Presence, GhostInput>({
-            id: 'presence',
-            initial: this.state.ghost ? 'ghost' : 'visible',
-            states: {
-                visible: {
-                    to: ['ghost'],
-                    on: { ghost: ({ on }) => (on ? 'ghost' : undefined) }
-                },
-                ghost: {
-                    to: ['visible'],
-                    on: { ghost: ({ on }) => (on ? undefined : 'visible') }
-                }
-            }
-        });
+        this.trial = new TrialMachine({ watcher: this });
+        this.phases = new WatcherMachine({ watcher: this, trial: this.trial });
+        this.presence = new PresenceMachine({ ghost: this.state.ghost });
         this.presence.onChange(({ to }) => {
             this.set({ ghost: to === 'ghost' });
             this.save();
@@ -385,63 +278,26 @@ export class Watcher {
     /** Send it away, e.g. while a cinematic or identity scan has the screen. */
     dismiss = () => void this.phases.send({ type: 'dismiss' });
 
-    /** The challenge: a child of `locked`. */
-    private makeTrial = () => {
-        const clock = ({ dt }: { dt: number }): Trial | void => {
-            const encounter = this.state.encounter!;
-            const lead = Math.max(0, encounter.lead - dt);
-            const remaining = encounter.remaining - Math.max(0, dt - encounter.lead);
-            if (remaining <= 0) return this.failed();
-            this.set({ encounter: { ...encounter, lead, remaining } });
-            if (lead === 0 && encounter.lead > 0) return 'timed';
-        };
-        const running = (): StateDef<Trial, WatchInput> => ({
-            to: ['free', 'lead', 'timed', 'traced'],
-            // the clock stopping, or the encounter being given up, leaves nothing to type
-            exit: (to) => {
-                if (to === 'free' || to === 'traced' || to === undefined) this.set({ encounter: undefined });
-            },
-            on: {
-                tick: clock,
-                challenge: () => this.challenged(),
-                answer: ({ text }) => this.answering(text),
-                escape: () => {
-                    this.phases.send({ type: 'withdraw' });
-                },
-                // it will not be sent away while it is looking at you
-                dismiss: () => {}
-            }
-        });
-        return new StateMachine<Trial, WatchInput>({
-            id: 'trial',
-            initial: 'free',
-            states: {
-                free: {
-                    to: ['lead', 'timed'],
-                    enter: () => this.flush(),
-                    on: { challenge: () => this.challenged() }
-                },
-                lead: running(),
-                timed: running(),
-                traced: {
-                    to: ['free'],
-                    enter: () => this.flush(),
-                    // nothing moves, and nothing can be said, until the alias is replaced
-                    on: {
-                        tick: () => {},
-                        dismiss: () => {},
-                        script: () => {},
-                        answer: () => {},
-                        escape: () => {},
-                        restore: () => 'free'
-                    }
-                }
-            }
-        });
+    /** The challenge's clock: counts the eye's lead down, then the time to type. */
+    clock = ({ dt }: { dt: number }): Trial | void => {
+        const encounter = this.state.encounter!;
+        const lead = Math.max(0, encounter.lead - dt);
+        const remaining = encounter.remaining - Math.max(0, dt - encounter.lead);
+        if (remaining <= 0) return this.failed();
+        this.set({ encounter: { ...encounter, lead, remaining } });
+        if (lead === 0 && encounter.lead > 0) return 'timed';
+    };
+
+    /** Sent away, or let go: quiet again for a while. */
+    dismissed = (): WatcherPhase | void => {
+        this.phaseTime = 0;
+        this.quiet = this.between(RULES.quiet);
+        this.pending = { ...this.pending, kind: undefined };
+        return 'dormant';
     };
 
     /** It stirs: out in the open, if only to look. */
-    private stirred = (): WatcherPhase => {
+    stirred = (): WatcherPhase => {
         this.phaseTime = 0;
         this.pending = {
             ...this.pending,
@@ -453,7 +309,7 @@ export class Watcher {
     };
 
     /** A stage has it act `phase`. */
-    private scripted = (phase: ScriptedPhase): WatcherPhase | void => {
+    scripted = (phase: ScriptedPhase): WatcherPhase | void => {
         this.pending = {
             ...this.pending,
             kind: phase === 'dormant' ? undefined : 'idle',
@@ -465,7 +321,7 @@ export class Watcher {
     };
 
     /** A trip has been caught: lock on. */
-    private intercepted = (): WatcherPhase | void => {
+    intercepted = (): WatcherPhase | void => {
         this.pending = {
             ...this.pending,
             kind: 'intercept',
@@ -482,7 +338,7 @@ export class Watcher {
     };
 
     /** The challenge begins: the eye opens first, and the clock starts after. */
-    private challenged = (): Trial | void => {
+    challenged = (): Trial | void => {
         if (!this.challenge) return;
         const challenge = this.challenge;
         this.challenge = undefined;
@@ -491,7 +347,7 @@ export class Watcher {
     };
 
     /** Time ran out on the challenge. */
-    private failed = (): Trial => {
+    failed = (): Trial => {
         this.shaken = RULES.regenDelay;
         const integrity = Math.max(0, this.state.integrity - RULES.damage);
         this.phaseTime = 0;
@@ -504,7 +360,7 @@ export class Watcher {
     };
 
     /** Something typed during a challenge. */
-    private answering = (text: string): void => {
+    answering = (text: string): void => {
         const encounter = this.state.encounter;
         if (!encounter) return;
         const typed = normalise(text);
@@ -532,7 +388,7 @@ export class Watcher {
         this.phases.send({ type: 'withdraw' });
     };
 
-    private heal = (dt: number) => {
+    heal = (dt: number) => {
         const { integrity } = this.state;
         if (integrity >= RULES.maxIntegrity || this.shaken > 0) return;
         const next = Math.min(RULES.maxIntegrity, integrity + dt * RULES.regenPerSecond);
@@ -547,30 +403,30 @@ export class Watcher {
         return this.lastPhrase;
     };
 
-    private between = ([low, high]: readonly [number, number]) => low + this.props.random() * (high - low);
+    between = ([low, high]: readonly [number, number]) => low + this.props.random() * (high - low);
 
     /** Show the changes made, where no new phase is there to carry them. */
-    private commit = () => {
+    commit = () => {
         const changes = this.pending;
         this.pending = {};
         this.set(changes);
     };
 
     /** In the next phase: its changes, shown together, then what it has to announce. */
-    private arrived = (phase: WatcherPhase) => {
+    arrived = (phase: WatcherPhase) => {
         const changes = this.pending;
         this.pending = {};
         this.set({ ...changes, phase });
         this.flush();
     };
 
-    private flush = () => {
+    flush = () => {
         const events = this.later;
         this.later = [];
         events.forEach(this.emit);
     };
 
-    private set = (patch: Partial<WatcherSnapshot>) => {
+    set = (patch: Partial<WatcherSnapshot>) => {
         this.state = { ...this.state, ...patch };
         this.subscribers.forEach((run) => run(this.state));
     };
@@ -590,4 +446,254 @@ export class Watcher {
         this.state.ghost = saved.ghost === true;
         if (Number.isInteger(saved.since) && (saved.since as number) >= 0) this.since = saved.since as number;
     };
+}
+
+type WatcherStateProps = { watcher: Watcher };
+
+const common = (watcher: Watcher): Handlers<WatcherPhase, WatchInput> => ({
+    script: ({ phase }) => watcher.scripted(phase),
+    intercept: () => watcher.intercepted()
+});
+
+/** The ways out of a look: sent away, or let go. */
+const leaving = (watcher: Watcher): Handlers<WatcherPhase, WatchInput> => ({ ...common(watcher), dismiss: () => watcher.dismissed() });
+
+/** Spends its time in a phase, then goes on (saying `say` once it has). */
+const lasting =
+    (watcher: Watcher, phase: 'stirring' | 'searching', next: WatcherPhase, say?: WatcherEvent) =>
+    ({ dt }: { dt: number }): WatcherPhase | void => {
+        watcher.phaseTime += dt;
+        if (watcher.phaseTime < RULES.phases[phase]) return;
+        watcher.phaseTime = 0;
+        if (say) watcher.later.push(say);
+        return next;
+    };
+
+/** Out of sight, until it stirs. */
+class WatcherDormantState extends State<WatcherPhase, WatchInput> {
+    readonly to = ['stirring', 'searching', 'locked'] as const;
+    override on: Handlers<WatcherPhase, WatchInput>;
+
+    constructor(private readonly props: WatcherStateProps) {
+        super();
+        const { watcher } = props;
+        this.on = {
+            ...common(watcher),
+            // already quiet: a dismissal only starts the quiet again
+            dismiss: () => {
+                watcher.dismissed();
+                watcher.commit();
+            },
+            provoke: () => watcher.stirred(),
+            tick: ({ dt }) => {
+                watcher.heal(dt);
+                if (watcher.travelling > 0 || watcher.grace > 0) return;
+                watcher.quiet -= dt;
+                if (watcher.quiet <= 0) return watcher.stirred();
+            }
+        };
+    }
+
+    override enter(from: WatcherPhase | undefined) {
+        if (from) this.props.watcher.arrived('dormant');
+    }
+}
+
+/** Out in the open, if only to look. */
+class WatcherStirringState extends State<WatcherPhase, WatchInput> {
+    readonly to = ['searching', 'locked', 'dormant'] as const;
+    override on: Handlers<WatcherPhase, WatchInput>;
+
+    constructor(private readonly props: WatcherStateProps) {
+        super();
+        const { watcher } = props;
+        this.on = { ...leaving(watcher), tick: lasting(watcher, 'stirring', 'searching', 'searching') };
+    }
+
+    override enter() {
+        this.props.watcher.arrived('stirring');
+    }
+}
+
+class WatcherSearchingState extends State<WatcherPhase, WatchInput> {
+    readonly to = ['withdrawing', 'locked', 'dormant'] as const;
+    override on: Handlers<WatcherPhase, WatchInput>;
+
+    constructor(private readonly props: WatcherStateProps) {
+        super();
+        const { watcher } = props;
+        this.on = { ...leaving(watcher), tick: lasting(watcher, 'searching', 'withdrawing') };
+    }
+
+    override enter() {
+        this.props.watcher.arrived('searching');
+    }
+}
+
+/** Locked on you: the challenge runs inside it. */
+class WatcherLockedState extends State<WatcherPhase, WatchInput> {
+    readonly to = ['withdrawing', 'searching', 'dormant'] as const;
+    override readonly child: Part;
+    override on: Handlers<WatcherPhase, WatchInput>;
+
+    constructor(private readonly props: WatcherStateProps & { trial: TrialMachine }) {
+        super();
+        const { watcher, trial } = props;
+        this.child = trial;
+        this.on = {
+            ...leaving(watcher),
+            script: ({ phase }) => {
+                // a part being acted ends any challenge
+                if (trial.is('lead', 'timed')) trial.go('free');
+                return watcher.scripted(phase);
+            },
+            intercept: () => watcher.intercepted(),
+            // a challenge that has locked on and runs its own clock never gets here
+            tick: ({ dt }) => {
+                watcher.phaseTime += dt;
+                if (watcher.phaseTime < RULES.phases.locked) return;
+                watcher.phaseTime = 0;
+                return 'withdrawing';
+            },
+            withdraw: () => {
+                watcher.phaseTime = 0;
+                return 'withdrawing';
+            }
+        };
+    }
+
+    override enter() {
+        this.props.watcher.arrived('locked');
+    }
+}
+
+class WatcherWithdrawingState extends State<WatcherPhase, WatchInput> {
+    readonly to = ['dormant', 'searching', 'locked'] as const;
+    override on: Handlers<WatcherPhase, WatchInput>;
+
+    constructor(private readonly props: WatcherStateProps) {
+        super();
+        const { watcher } = props;
+        this.on = {
+            ...leaving(watcher),
+            tick: ({ dt }) => {
+                watcher.phaseTime += dt;
+                if (watcher.phaseTime < RULES.phases.withdrawing) return;
+                watcher.later.push('gone');
+                return watcher.dismissed();
+            }
+        };
+    }
+
+    override enter() {
+        this.props.watcher.arrived('withdrawing');
+    }
+}
+
+/** Its round: dormant, stirring, searching, locked, withdrawing. */
+export class WatcherMachine extends StateMachine<WatcherPhase, WatchInput> {
+    constructor(props: WatcherStateProps & { trial: TrialMachine }) {
+        const { watcher, trial } = props;
+        super({
+            id: 'watcher',
+            initial: 'dormant',
+            states: {
+                dormant: new WatcherDormantState({ watcher }),
+                stirring: new WatcherStirringState({ watcher }),
+                searching: new WatcherSearchingState({ watcher }),
+                locked: new WatcherLockedState({ watcher, trial }),
+                withdrawing: new WatcherWithdrawingState({ watcher })
+            }
+        });
+    }
+}
+
+/** No challenge: it may set one. */
+class TrialFreeState extends State<Trial, WatchInput> {
+    readonly to = ['lead', 'timed'] as const;
+    override on: Handlers<Trial, WatchInput>;
+
+    constructor(private readonly props: WatcherStateProps) {
+        super();
+        this.on = { challenge: () => props.watcher.challenged() };
+    }
+
+    override enter() {
+        this.props.watcher.flush();
+    }
+}
+
+/** The eye opening (`lead`) or the clock running (`timed`). */
+class TrialRunningState extends State<Trial, WatchInput> {
+    readonly to = ['free', 'lead', 'timed', 'traced'] as const;
+    override on: Handlers<Trial, WatchInput>;
+
+    constructor(private readonly props: WatcherStateProps) {
+        super();
+        const { watcher } = props;
+        this.on = {
+            tick: watcher.clock,
+            challenge: () => watcher.challenged(),
+            answer: ({ text }) => watcher.answering(text),
+            escape: () => {
+                watcher.phases.send({ type: 'withdraw' });
+            },
+            // it will not be sent away while it is looking at you
+            dismiss: () => {}
+        };
+    }
+
+    // the clock stopping, or the encounter being given up, leaves nothing to type
+    override exit(to: Trial | undefined) {
+        if (to === 'free' || to === 'traced' || to === undefined) this.props.watcher.set({ encounter: undefined });
+    }
+}
+
+/** Traced: nothing moves, and nothing can be said, until the alias is replaced. */
+class TrialTracedState extends State<Trial, WatchInput> {
+    readonly to = ['free'] as const;
+    override on: Handlers<Trial, WatchInput> = {
+        tick: () => {},
+        dismiss: () => {},
+        script: () => {},
+        answer: () => {},
+        escape: () => {},
+        restore: () => 'free'
+    };
+
+    constructor(private readonly props: WatcherStateProps) {
+        super();
+    }
+
+    override enter() {
+        this.props.watcher.flush();
+    }
+}
+
+/** The challenge: a child of `locked`. */
+export class TrialMachine extends StateMachine<Trial, WatchInput> {
+    constructor(props: WatcherStateProps) {
+        super({
+            id: 'trial',
+            initial: 'free',
+            states: { free: new TrialFreeState(props), lead: new TrialRunningState(props), timed: new TrialRunningState(props), traced: new TrialTracedState(props) }
+        });
+    }
+}
+
+class PresenceVisibleState extends State<Presence, GhostInput> {
+    readonly to = ['ghost'] as const;
+    override on = { ghost: ({ on }: GhostInput) => (on ? ('ghost' as const) : undefined) };
+}
+
+class PresenceGhostState extends State<Presence, GhostInput> {
+    readonly to = ['visible'] as const;
+    override on = { ghost: ({ on }: GhostInput) => (on ? undefined : ('visible' as const)) };
+}
+
+/** Whether it can see you at all: challenges and damage are off in `ghost`. */
+export class PresenceMachine extends StateMachine<Presence, GhostInput> {
+    constructor(props: { ghost: boolean }) {
+        super({ id: 'presence', initial: props.ghost ? 'ghost' : 'visible', states: { visible: new PresenceVisibleState(), ghost: new PresenceGhostState() } });
+    }
 }

@@ -4,6 +4,7 @@
  * ways (whose clearance checks take the longest). Off the main thread where workers exist, so
  * the page never freezes while the city is built behind it; here and now where they do not.
  */
+import { LoadableMachine } from '#lib/core/loadable';
 import { packCells } from '#lib/engine/voxels/lattice';
 import { cloudCells, colossiCells, nearCells, wildCells } from '#lib/visit/city/metropolis/skyline/spires';
 import { LINKS, type Link } from './nav';
@@ -18,22 +19,25 @@ export const buildScenery = (): Scenery => ({
     links: LINKS()
 });
 
-let pending: Promise<Scenery> | undefined;
-
-/** Build it in a worker if one can be made, and only once. */
-export const scenery = (): Promise<Scenery> =>
-    (pending ??= new Promise<Scenery>((resolve) => {
+/** Build it in a worker if one can be made. */
+const inWorker = () =>
+    new Promise<Scenery>((resolve) => {
         if (typeof Worker === 'undefined') return resolve(buildScenery());
         const worker = new Worker(new URL('./scenery.worker.ts', import.meta.url), {
             type: 'module'
         });
-        const fallBack = () => {
-            worker.terminate();
-            resolve(buildScenery());
-        };
         worker.onmessage = ({ data }: MessageEvent<Scenery>) => {
             worker.terminate();
             resolve(data);
         };
-        worker.onerror = fallBack;
-    }));
+        worker.onerror = () => {
+            worker.terminate();
+            resolve(buildScenery());
+        };
+    });
+
+/** The scenery, built once: a state's `needs` (`app/loading.ts`) starts it; the realm takes the value. */
+// eslint-disable-next-line no-restricted-syntax -- one loadable for the page's life
+export const SCENERY = new LoadableMachine({ id: 'scenery', run: inWorker });
+
+export const scenery = (): Promise<Scenery> => SCENERY.load();

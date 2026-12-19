@@ -1,5 +1,5 @@
 import { construct, type Make } from '#lib/core/make';
-import { StateMachine, type Part, type StateDef } from '#lib/core/state-machine';
+import { State, StateMachine, type Handlers, type Part } from '#lib/core/state-machine';
 import { MAX_STEP } from '#lib/core/time';
 import { homePath, inOwnerHome, OWNER_HOME, resolvePath } from '#lib/content/fs';
 import { designOf } from '#lib/kit/face';
@@ -119,7 +119,7 @@ export type Where = {
 export type Step = BeatId | 'over';
 
 /** What the opening understands. `tick` is the eye's too, passed on to its round. */
-export type StoryInput =
+type StoryInput =
     | { type: 'tick'; dt: number }
     /** A line typed at the shell. `unseen`: the visitor is in ghost mode. */
     | { type: 'input'; line: string; unseen: boolean; via?: 'tab' | 'history' }
@@ -157,6 +157,79 @@ const IDLE: StorySnapshot = {
  * It never locks anything: `skip` ends it from anywhere, beats that wait can run out, and
  * nothing here can trace the visitor.
  */
+type StoryBody = { story: Story };
+
+/** The end: the opening is over. */
+class StoryOverState extends State<Step, StoryInput> {
+    readonly to = [] as const;
+
+    constructor(private readonly props: StoryBody) {
+        super();
+    }
+
+    override enter(from: Step | undefined) {
+        this.props.story.finished(from);
+    }
+}
+
+/** One beat of the opening: it runs its time, and goes on (or is skipped past). */
+class StoryBeatState extends State<Step, StoryInput> {
+    readonly to: readonly Step[];
+    override readonly child: Part | undefined;
+    override on: Handlers<Step, StoryInput>;
+
+    constructor(private readonly props: StoryBody & { beat: Beat; index: number; inside: Partial<Record<BeatId, Part>> }) {
+        super();
+        const { story, beat, index, inside } = props;
+        const next = (BEATS[index + 1]?.id ?? 'over') as Step;
+        // skipping the tutorial runs the turn quickly; skipping the turn goes to the rescue
+        const ahead: Step[] = [
+            next,
+            ...(TUTORIAL.includes(beat.id) ? (['stir'] as const) : []),
+            ...(beat.skips ? [beat.skips] : []),
+            ...(beat.turn ? (['through'] as const) : []),
+            'over'
+        ];
+        this.to = [...new Set(ahead)];
+        // what each beat holds inside it: a place to explore
+        this.child = inside[beat.id];
+        this.on = {
+            tick: ({ dt }) => {
+                story.elapsed += Math.min(MAX_STEP, dt);
+                // on the world's clock, which may be slowed
+                const step = Math.min(MAX_STEP, dt);
+                if (story.husks.step(step * story.rate, step)) story.tell();
+                if (beat.announces) story.announce(beat);
+                const due = beat.counter?.[story.countered];
+                if (due && story.elapsed >= due.at) story.counter(due);
+                if (beat.ways) return story.chase.tick(beat, next, Math.min(MAX_STEP, dt));
+                if (beat.quick?.length) story.chase.quickTick();
+                const after = beat.after && beat.after * (story.hurried && beat.turn ? HURRIED : 1);
+                // skipped out of the tutorial: the turn, quickly, then off the edge
+                if (after && story.elapsed >= after) return story.hurried && beat.id === 'seen' ? 'through' : next;
+            },
+            next: () => next,
+            skip: () => story.skipping(),
+            input: ({ line }) => story.hear(beat, next, line)
+        };
+    }
+
+    override enter() {
+        this.props.story.arrive(this.props.beat);
+    }
+}
+
+/** The opening: a state per beat, then `over`. */
+class StoryMachine extends StateMachine<Step, StoryInput> {
+    constructor(props: StoryBody & { inside: Partial<Record<BeatId, Part>> }) {
+        const states = { over: new StoryOverState(props) } as unknown as Record<Step, State<Step, StoryInput>>;
+        BEATS.forEach((beat, index) => {
+            states[beat.id] = new StoryBeatState({ ...props, beat, index });
+        });
+        super({ id: 'story', initial: BEATS[0].id, states });
+    }
+}
+
 /** The explorer a place definition is walked with. */
 type Placed<D> = D extends PlaceDef<infer S extends string, infer R> ? Explorer<S, R> : never;
 
@@ -170,7 +243,7 @@ export type StoryProps = {
 export class Story {
     protected readonly make: Make;
     /** A state for each beat, only running forward, then `over`. */
-    readonly steps: StateMachine<Step, StoryInput>;
+    readonly steps: StoryMachine;
     /** The street, wandered before anything notices: a child of the first beat. */
     readonly street: Placed<typeof STREET>;
     /** The arcade, walked about inside it: a child of its beat. */
@@ -184,9 +257,9 @@ export class Story {
     private readonly listeners = new Set<(fact: StoryFact) => void>();
     /** What the head rests on: plain data, told as it changes. */
     private regard: string | undefined;
-    private elapsed = 0;
+    elapsed = 0;
     /** The tutorial was skipped: the turn plays quickly, then the fall. */
-    private hurried = false;
+    hurried = false;
     /** A bare `kill` has been let through once (the Watcher noticed; after it, `sudo` only). */
     private bareKilled = false;
     /** Wrong tries at the briefing's drill being played. */
@@ -194,10 +267,10 @@ export class Story {
     /** Whether the chase's legs run against a clock (not under reduced motion). */
     private isClocked = true;
     /** How fast the world runs now (`PACE`): slowed while you choose a way, and up the falling train. */
-    private rate = 1;
+    rate = 1;
     private catches = 0;
     /** How many of the beat's other voices have spoken (see `Beat.counter`). */
-    private countered = 0;
+    countered = 0;
     /** How many of the beat's announcements the conductor has made. */
     private announced = 0;
     /** Seconds since the Watcher last jeered, so a burst of hits gets one. */
@@ -226,54 +299,7 @@ export class Story {
             report: (r) => this.heard('arcade', this.arcade, r),
             teach: (t) => this.taught(t)
         });
-        const states = {
-            over: { to: [], enter: (from?: Step) => this.finished(from) }
-        } as unknown as Record<Step, StateDef<Step, StoryInput>>;
-        // what each beat holds inside it: a place to explore
-        const inside: Partial<Record<BeatId, Part>> = {
-            roam: this.street,
-            arcade: this.arcade
-        };
-        BEATS.forEach((beat, i) => {
-            const next = (BEATS[i + 1]?.id ?? 'over') as Step;
-            // skipping the tutorial runs the turn quickly; skipping the turn goes to the rescue
-            const ahead: Step[] = [
-                next,
-                ...(TUTORIAL.includes(beat.id) ? (['stir'] as const) : []),
-                ...(beat.skips ? [beat.skips] : []),
-                ...(beat.turn ? (['through'] as const) : []),
-                'over'
-            ];
-            states[beat.id] = {
-                to: [...new Set(ahead)],
-                enter: () => this.arrive(beat),
-                child: inside[beat.id],
-                on: {
-                    tick: ({ dt }) => {
-                        this.elapsed += Math.min(MAX_STEP, dt);
-                        // on the world's clock, which may be slowed
-                        const step = Math.min(MAX_STEP, dt);
-                        if (this.husks.step(step * this.rate, step)) this.tell();
-                        if (beat.announces) this.announce(beat);
-                        const due = beat.counter?.[this.countered];
-                        if (due && this.elapsed >= due.at) this.counter(due);
-                        if (beat.ways) return this.chase.tick(beat, next, Math.min(MAX_STEP, dt));
-                        if (beat.quick?.length) this.chase.quickTick();
-                        const after = beat.after && beat.after * (this.hurried && beat.turn ? HURRIED : 1);
-                        // skipped out of the tutorial: the turn, quickly, then off the edge
-                        if (after && this.elapsed >= after) return this.hurried && beat.id === 'seen' ? 'through' : next;
-                    },
-                    next: () => next,
-                    skip: () => this.skipping(),
-                    input: ({ line }) => this.hear(beat, next, line)
-                }
-            };
-        });
-        this.steps = new StateMachine<Step, StoryInput>({
-            id: 'story',
-            initial: BEATS[0].id,
-            states
-        });
+        this.steps = new StoryMachine({ story: this, inside: { roam: this.street, arcade: this.arcade } });
 
         this.tips = this.make(Tips, { snapshot: this.snapshot, set: this.set });
         this.chase = this.make(Chase, {
@@ -472,7 +498,7 @@ export class Story {
     };
 
     /** The conductor, when an announcement's moment comes: a call like any other voice's. */
-    private announce = (beat: Beat) => {
+    announce = (beat: Beat) => {
         const due = beat.announces![this.announced];
         if (!due || this.elapsed < due.at) return;
         this.announced++;
@@ -490,7 +516,7 @@ export class Story {
     };
 
     /** One of the beat's other voices cuts in: a new line on the channel, and the way it points to. */
-    private counter = ({ who, text, way }: Counter) => {
+    counter = ({ who, text, way }: Counter) => {
         this.countered++;
         this.set({
             message: { who, text },
@@ -505,7 +531,7 @@ export class Story {
         [way]: [...new Set([...(advice[way] ?? []), who])]
     });
 
-    private arrive = (beat: Beat) => {
+    arrive = (beat: Beat) => {
         const { id } = beat;
         this.chase.arrive(beat);
         this.countered = 0;
@@ -659,7 +685,7 @@ export class Story {
     };
 
     /** Straight to the city's harbour. */
-    private skipping = (): Step => {
+    skipping = (): Step => {
         this.handOver();
         this.say(['skipping ahead. you are at the harbour.']);
         return 'over';
@@ -682,7 +708,7 @@ export class Story {
     };
 
     /** What a line typed during a beat does, when the place inside it (if any) had no use for it. */
-    private hear = (beat: Beat, next: Step, line: string): Step | void => {
+    hear = (beat: Beat, next: Step, line: string): Step | void => {
         const [name = '', ...rest] = line.trim().toLowerCase().split(/\s+/);
         if (name === 'skip' && rest[0] === 'tutorial') return this.skipping();
         if (name === 'skip') return this.skipOne(beat);
@@ -747,7 +773,7 @@ export class Story {
     };
 
     /** The processes as they are, told to whoever draws or lists them. */
-    private tell = () => this.emit({ type: 'husks', list: this.husks.list() });
+    tell = () => this.emit({ type: 'husks', list: this.husks.list() });
 
     /** They are there from the turn until you are off the edge. */
     private haunt = (id: string) => {
@@ -772,7 +798,7 @@ export class Story {
         this.tell();
     };
 
-    private finished = (from: Step | undefined) => {
+    finished = (from: Step | undefined) => {
         this.haunt('over');
         const goodbye = from === 'arrived';
         this.pace(1);

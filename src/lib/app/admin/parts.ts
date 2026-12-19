@@ -6,9 +6,9 @@ import { ArmActor } from '#lib/engine/viewmodel/acts';
 import { LegActor } from '#lib/engine/viewmodel/legs';
 import { ArmsPresence } from '#lib/engine/viewmodel/presence';
 import { Expression } from '#lib/kit/face';
-import { createScanPhases } from '#lib/kit/identity';
+import { ScanPhaseMachine } from '#lib/kit/identity';
 import { LogViewer } from '#lib/kit/shell';
-import { createGait } from '#lib/kit/waypoints';
+import { GaitMachine } from '#lib/kit/waypoints';
 import { LESSONS } from '#lib/visit/arcade';
 import { CHAPTERS } from '#lib/visit/city/hub';
 import type { Mount } from './graph';
@@ -39,7 +39,7 @@ const puzzleMachines = (): Mount[] => [
 ];
 
 const standIns = (): Mount[] => [
-    { under: 'app:scan', machine: createScanPhases(), standIn: true },
+    { under: 'app:scan', machine: new ScanPhaseMachine(), standIn: true },
     // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
     { under: '', machine: new LogViewer().machine, standIn: true },
     // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
@@ -50,7 +50,7 @@ const standIns = (): Mount[] => [
     { under: '', machine: new LegActor().machine, standIn: true },
     // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
     { under: '', machine: new Expression().machine, standIn: true },
-    { under: '', machine: createGait(), standIn: true },
+    { under: '', machine: new GaitMachine(), standIn: true },
     ...puzzleMachines()
 ];
 

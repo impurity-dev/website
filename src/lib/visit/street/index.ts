@@ -1,7 +1,7 @@
 /** What `street` shows the rest of the app: the street as a place, where you stand in it, and its cubes. No screens, no 3D. */
 export { LOOKS, SPOTS, STREET, type LookId, type Spot } from '#lib/visit/street/folk/roam';
 export { ESPRESSO_FACTS, NOODLE_FACTS, TEACHES, type Fed } from '#lib/visit/street/buildings/stall-menus';
-export { streetCubes } from './cubes';
+export { STREET_CUBES, streetCubes, type StreetCubes } from './cubes';
 export { digitalAt, KILL, KILL_SECONDS, killPhase } from '#lib/visit/street/fx/kill';
 export { HUSKS, isChaser, Processes, type Husk } from './processes';
 export { POUNCE, POUNCE_SECONDS, quicknessOf, RUSH, SLIDER, slideInReach, TIGHTER } from './pack';

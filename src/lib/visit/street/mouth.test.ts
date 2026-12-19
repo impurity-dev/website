@@ -8,7 +8,7 @@ import { LEGS } from '#lib/visit/street/ways/chase';
 import { inWay } from './clearance';
 import { streetBlocks } from './street';
 import { BURST, burstAt, chompAt, mouthSeen, gnashAt, EYES_OF, GNASH, GREAT, mouthBlocks, mouthOpen, MOUTHS, RINGS, seedOf, THROAT } from './mouth';
-import { integration } from '#lib/test/integration';
+import { integration } from '#lib/_test/integration';
 
 const chunk = readFileSync('src/lib/engine/shaders/wgsl/chunks/alive.wgsl', 'utf8');
 const vertex = readFileSync('src/lib/engine/shaders/wgsl/town.vertex.wgsl', 'utf8');

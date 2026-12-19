@@ -1,7 +1,7 @@
 /** Voxel creatures alone: the lattice's spires, drifts, tendrils and eyes, and people. */
 import type { Rgb } from '#lib/content/locations';
-import { controlsFor, hexOf, rgbOf, type Control, type Values } from '../stage/controls';
-import { onPlinth, type Exhibit } from '../stage/plinth';
+import { controlsFor, hexOf, rgbOf, type Control, type Values } from '#lib/_storybook/stage/controls';
+import { onPlinth, type Exhibit } from '#lib/_storybook/stage/plinth';
 import { FigureSwarm } from './jointed-figures';
 import { eye, floating, spire, tendril, type Cell } from './lattice';
 import { LatticeSkin } from './lattice-skin';

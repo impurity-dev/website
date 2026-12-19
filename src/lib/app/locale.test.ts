@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createLocale } from './locale';
+import { LocaleMachine } from './locale';
 import { streetRoom, LOCALES } from '#lib/visit/street';
 import { BEDS } from '#lib/kit/audio';
 
 const started = () => {
-    const locale = createLocale();
+    const locale = new LocaleMachine();
     locale.start();
     return locale;
 };

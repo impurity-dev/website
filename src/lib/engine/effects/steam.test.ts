@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
-import { createFakeScene, setShaderFloat, setThinInstanceCount } from '#lib/test/lite-mock';
+import { createFakeScene, setShaderFloat, setThinInstanceCount } from '#lib/_test/lite-mock';
 import { SteamEmitter, steamSeeds } from './steam';
-import { seededRandom } from '#lib/test/random';
+import { seededRandom } from '#lib/_test/random';
 import type { ShaderLibrary } from '../shaders/library';
 
 const shaders = { get: () => ({ vertex: '', fragment: '' }) } as unknown as ShaderLibrary;

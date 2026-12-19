@@ -1,6 +1,6 @@
 <script module lang="ts">
     import { defineMeta } from '@storybook/sveltekit';
-    import { storyBus } from '#lib/test/story-bus';
+    import { storyBus } from '#lib/_storybook/story-bus';
     import Hud from './Hud.svelte';
     import type { WatcherEvents } from './messages';
     import type { WatcherEvent } from './watcher';
@@ -17,7 +17,7 @@
 
 <script lang="ts">
     import { Settings } from '#lib/core/settings';
-    import { provideStoryScope } from '#lib/test/story-scope';
+    import { provideStoryScope } from '#lib/_storybook/story-scope';
     provideStoryScope();
     const settings = new Settings({ matches: () => false });
 </script>

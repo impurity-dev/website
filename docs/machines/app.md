@@ -1,6 +1,6 @@
 # The app and its mood
 
-[State machines](README.md) · `app/game.ts`, `app/atmosphere.ts`, `kit/identity/verify.ts`
+[State machines](README.md) · `app/game.ts`, `core/loadable.ts`, `app/loading.ts`, `app/atmosphere.ts`, `kit/identity/verify.ts`
 
 ## app
 
@@ -8,7 +8,9 @@
 stateDiagram-v2
   [*] --> chooser
   chooser --> boot : choose
-  boot --> scan : booted
+  boot --> loadingScan : booted
+  loadingScan --> scan : loads in, or patience
+  loadingScan --> chooser : reset
   boot --> chooser : reset
   scan --> world : granted
   scan --> chooser : reset
@@ -16,6 +18,20 @@ stateDiagram-v2
 ```
 
 Entering `boot` starts a new visit: everything is reset. `world` holds `stages`.
+
+## load (a loadable)
+
+Each thing waited on is a `LoadableMachine` (`load-<id>`), mounted under the loading state that waits on it.
+
+```mermaid
+stateDiagram-v2
+  [*] --> idle
+  idle --> running : begin
+  running --> ready : done
+  running --> failed : fail
+```
+
+Nothing is fetched until the page calls `game.load()`; `patience` is an event (the page sends it 600 ms after the chooser shows).
 
 ## stages
 
@@ -36,11 +52,13 @@ stateDiagram-v2
   cinematic --> blackout : blackout
 ```
 
-Only the game starts or stops a stage; others ask with a `stage.*` command.
+`StageMachine` (`app/stage-machine.ts`). Only the game starts or stops a stage; others ask with a
+`stage.*` command. `blackout` is entered with `{ held }`, the rewards carried in, handed on by whichever
+state moved there (`moveTo('blackout', { held })`).
 
 ## world-link
 
-Whether the 3D world has come up (or given up) behind the identity scan.
+Whether the 3D world has come up (or given up) behind the identity scan: `WorldLinkMachine`.
 
 ```mermaid
 stateDiagram-v2

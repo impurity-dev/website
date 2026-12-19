@@ -10,4 +10,5 @@ export { rising, sinkAll, lengthOfWay, TERRAIN } from './terrain';
 export { exposure, type Exposure, type Mark } from './exposure';
 export { SPEED } from './nav';
 export { pointAt, lengthOfLeg, type Leg } from '#lib/kit/waypoints';
-export { scenery } from './scenery';
+export { SCENERY, scenery, type Scenery } from './scenery';
+export { CITADEL_STONE } from './skyline/citadel';

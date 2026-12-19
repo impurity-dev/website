@@ -15,7 +15,7 @@
 import { construct, type Make } from '#lib/core/make';
 import { token } from '#lib/core/scope';
 import { Tally } from '#lib/core/tally';
-import { StateMachine, type StateDef } from '#lib/core/state-machine';
+import { State, StateMachine, type Handlers, type Part } from '#lib/core/state-machine';
 import { hops, landmark, lengthOfWay, rising, sinkAll, TERRAIN } from '#lib/visit/city/metropolis/index';
 import { BUILDINGS, type WardId } from '#lib/sims/topology';
 import { CHAPTERS, FINALE, WARD_TALK, type Chapter } from './chapters';
@@ -55,24 +55,213 @@ export type HubProps = {
 };
 
 /** The city's journey: the hub's machine and the chapter in hand beside it (see the top). */
+type HubBody = { hub: Hub };
+
+/** The puzzle of the chapter in hand, run as the part inside `investigating`: its steps show in the path. */
+class ChapterPuzzle implements Part {
+    constructor(private readonly props: HubBody) {}
+
+    start = () => {
+        const { hub } = this.props;
+        const c = hub.currentChapter();
+        if (!c) return;
+        hub.current_ = hub.make(Puzzle, { spec: c.puzzle, world: hub.world });
+        hub.current_.start();
+        // a way opened already has nothing to say about what is in it
+        if (hub.opened(c)) return;
+        const line = hub.current_.say();
+        hub.speak([...c.intro, ...(line ? [line] : [])]);
+    };
+
+    stop = () => this.props.hub.current_?.stop();
+    path = () => this.props.hub.current_?.machine.path() ?? [];
+}
+
+/** At a landmark, with its crossing yet to look into. */
+class ChapterHereState extends State<ChapterState, ChapterEvent> {
+    readonly to = ['investigating'] as const;
+    override on = { begin: () => 'investigating' as const, ran: () => 'investigating' as const };
+}
+
+/** Looking into what is in the way: the puzzle runs inside. */
+class ChapterInvestigatingState extends State<ChapterState, ChapterEvent> {
+    readonly to = ['solved'] as const;
+    override readonly child: Part;
+    override on: Handlers<ChapterState, ChapterEvent>;
+
+    constructor(props: HubBody) {
+        super();
+        const { hub } = props;
+        this.child = hub.make(ChapterPuzzle, props);
+        this.on = {
+            ran: () => {
+                hub.current_?.check();
+                return hub.current_?.solved ? 'solved' : undefined;
+            },
+            skip: () => {
+                hub.current_?.solve();
+                return 'solved';
+            }
+        };
+    }
+}
+
+/** What was in the way is fixed: the way opens. */
+class ChapterSolvedState extends State<ChapterState, ChapterEvent> {
+    readonly to = ['emerging', 'crossing', 'there'] as const;
+    override on = { tick: () => 'emerging' as const, depart: () => 'crossing' as const, arrived: () => 'there' as const };
+
+    constructor(private readonly props: HubBody) {
+        super();
+    }
+
+    override enter() {
+        const { hub } = this.props;
+        const c = hub.currentChapter();
+        if (!c) return;
+        hub.open(c);
+        if (hub.behind) return;
+        hub.speak(c.solved);
+        hub.fixes.forEach((f) => f(landmark(c.to).names[0]));
+    }
+}
+
+class ChapterEmergingState extends State<ChapterState, ChapterEvent> {
+    readonly to = ['crossing', 'there'] as const;
+    override on = { depart: () => 'crossing' as const, arrived: () => 'there' as const };
+}
+
+class ChapterCrossingState extends State<ChapterState, ChapterEvent> {
+    readonly to = ['there'] as const;
+    override on = { arrived: () => 'there' as const };
+}
+
+/** Arrived: the next crossing, if there is one, begins where this ended. */
+class ChapterThereState extends State<ChapterState, ChapterEvent> {
+    readonly to = ['here'] as const;
+    override on: Handlers<ChapterState, ChapterEvent>;
+
+    constructor(props: HubBody) {
+        super();
+        this.on = { next: () => (CHAPTERS[props.hub.index] ? 'here' : undefined) };
+    }
+}
+
+/** The crossing in hand: here, investigating, solved, emerging, crossing, there. */
+class ChapterMachine extends StateMachine<ChapterState, ChapterEvent> {
+    constructor(props: HubBody) {
+        super({
+            id: 'chapter',
+            initial: 'here',
+            states: {
+                here: new ChapterHereState(),
+                investigating: new ChapterInvestigatingState(props),
+                solved: new ChapterSolvedState(props),
+                emerging: new ChapterEmergingState(),
+                crossing: new ChapterCrossingState(),
+                there: new ChapterThereState(props)
+            }
+        });
+    }
+}
+
+const arrive =
+    (hub: Hub): Handlers<HubState, HubEvent>['arrive'] =>
+    ({ node }) => {
+        const next = arrivedAt(node);
+        return next === hub.machine.state ? undefined : next;
+    };
+
+const depart = (hub: Hub) => () => (hub.machine.is('chapter') ? undefined : 'chapter');
+
+/** What the states that stand off the way answer: another landmark, or leaving for the chapter. */
+const onWay = (hub: Hub): Handlers<HubState, HubEvent> => ({ arrive: arrive(hub), depart: depart(hub) });
+
+class HubArrivingState extends State<HubState, HubEvent> {
+    readonly to = ['chapter'] as const;
+    override on = { begin: () => 'chapter' as const };
+}
+
+class HubChapterState extends State<HubState, HubEvent> {
+    readonly to = ['at-door', 'finale'] as const;
+    override on: Handlers<HubState, HubEvent>;
+
+    constructor(props: HubBody) {
+        super();
+        this.on = { arrive: arrive(props.hub) };
+    }
+}
+
+/** At a door: the ground that is up sinks while you wait, so that nothing stands in front of it. */
+class HubAtDoorState extends State<HubState, HubEvent> {
+    readonly to = ['chapter', 'finale'] as const;
+    override on: Handlers<HubState, HubEvent>;
+
+    constructor(private readonly props: HubBody) {
+        super();
+        this.on = onWay(props.hub);
+    }
+
+    override enter() {
+        for (const way of this.props.hub.waves.names()) rising[way].aside = true;
+    }
+
+    override exit() {
+        for (const way of this.props.hub.waves.names()) rising[way].aside = false;
+    }
+}
+
+/** The view from the top: everything opened stands out of the water at once. */
+class HubFinaleState extends State<HubState, HubEvent> {
+    readonly to = ['chapter', 'at-door'] as const;
+    override on: Handlers<HubState, HubEvent>;
+
+    constructor(private readonly props: HubBody) {
+        super();
+        this.on = onWay(props.hub);
+    }
+
+    override enter() {
+        const { hub } = this.props;
+        hub.climbed = true;
+        for (const way of hub.waves.names()) rising[way].whole = true;
+        hub.speak(FINALE);
+    }
+
+    override exit() {
+        for (const way of this.props.hub.waves.names()) rising[way].whole = false;
+    }
+}
+
+/** Where the visitor is in the hub: arriving, at a chapter, at a door, at the finale. */
+class HubMachine extends StateMachine<HubState, HubEvent> {
+    constructor(props: HubBody) {
+        super({
+            id: 'hub',
+            initial: 'arriving',
+            states: { arriving: new HubArrivingState(), chapter: new HubChapterState(props), 'at-door': new HubAtDoorState(props), finale: new HubFinaleState(props) }
+        });
+    }
+}
+
 /** The city's journey: one per visit scope. */
 export const HUB = token<Hub>('hub');
 
 export class Hub {
-    protected readonly make: Make;
+    readonly make: Make;
     readonly world: InstanceType<typeof HubBox>;
-    readonly chapter: StateMachine<ChapterState, ChapterEvent>;
-    readonly machine: StateMachine<HubState, HubEvent>;
+    readonly chapter: ChapterMachine;
+    readonly machine: HubMachine;
     readonly owns = owns;
     private readonly watcher: { readonly ghost: boolean };
-    private index = 0;
-    private current_: Puzzle<HubBox> | undefined;
+    index = 0;
+    current_: Puzzle<HubBox> | undefined;
     /** The ways that have been opened, and how far each one's wave has come. */
-    private readonly waves = new Tally();
+    readonly waves = new Tally();
     private said: string[] = [];
     private since = 0;
     private readonly spoken = new Set<(lines: string[]) => void>();
-    private readonly fixes = new Set<(toward: string) => void>();
+    readonly fixes = new Set<(toward: string) => void>();
     /** While a command is being answered its lines go in the reply, not out to the listeners. */
     private quiet = false;
     /** The sections whose buildings the crew has pointed out. */
@@ -80,115 +269,16 @@ export class Hub {
     /** The wards the crew has had its say about. */
     private readonly talked = new Set<WardId>();
     /** Whether the top was reached. */
-    private climbed = false;
+    climbed = false;
     /** The chapter being begun was opened before the visitor came to it. */
-    private behind = false;
+    behind = false;
 
     constructor(props: HubProps = {}) {
         this.make = props.make ?? construct;
         this.world = this.make(HubBox);
         this.watcher = props.watcher ?? { ghost: false };
-        this.chapter = new StateMachine<ChapterState, ChapterEvent>({
-            id: 'chapter',
-            initial: 'here',
-            states: {
-                here: {
-                    to: ['investigating'],
-                    on: { begin: () => 'investigating', ran: () => 'investigating' }
-                },
-                investigating: {
-                    to: ['solved'],
-                    // the puzzle's own machine lives inside: its steps show in the path
-                    child: {
-                        start: () => {
-                            const c = this.currentChapter();
-                            if (!c) return;
-                            this.current_ = this.make(Puzzle, {
-                                spec: c.puzzle,
-                                world: this.world
-                            });
-                            this.current_.start();
-                            // a way opened already has nothing to say about what is in it
-                            if (this.opened(c)) return;
-                            const line = this.current_.say();
-                            this.speak([...c.intro, ...(line ? [line] : [])]);
-                        },
-                        stop: () => this.current_?.stop(),
-                        path: () => this.current_?.machine.path() ?? []
-                    },
-                    on: {
-                        ran: () => {
-                            this.current_?.check();
-                            return this.current_?.solved ? 'solved' : undefined;
-                        },
-                        skip: () => {
-                            this.current_?.solve();
-                            return 'solved';
-                        }
-                    }
-                },
-                solved: {
-                    to: ['emerging', 'crossing', 'there'],
-                    enter: () => {
-                        const c = this.currentChapter();
-                        if (!c) return;
-                        this.open(c);
-                        if (this.behind) return;
-                        this.speak(c.solved);
-                        this.fixes.forEach((f) => f(landmark(c.to).names[0]));
-                    },
-                    on: { tick: () => 'emerging', depart: () => 'crossing', arrived: () => 'there' }
-                },
-                emerging: {
-                    to: ['crossing', 'there'],
-                    on: { depart: () => 'crossing', arrived: () => 'there' }
-                },
-                crossing: { to: ['there'], on: { arrived: () => 'there' } },
-                // arrived: the next crossing, if there is one, begins where this ended
-                there: {
-                    to: ['here'],
-                    on: { next: () => (CHAPTERS[this.index] ? 'here' : undefined) }
-                }
-            }
-        });
-        const arrive = ({ node }: { node: string }) => {
-            const next = arrivedAt(node);
-            return next === this.machine.state ? undefined : next;
-        };
-        const depart = () => (this.machine.is('chapter') ? undefined : 'chapter');
-        const states: Record<HubState, StateDef<HubState, HubEvent>> = {
-            arriving: { to: ['chapter'], on: { begin: () => 'chapter' } },
-            chapter: { to: ['at-door', 'finale'], on: { arrive } },
-            'at-door': {
-                to: ['chapter', 'finale'],
-                // the ground that is up sinks while you wait, so that nothing stands in front of the door
-                enter: () => {
-                    for (const way of this.waves.names()) rising[way].aside = true;
-                },
-                exit: () => {
-                    for (const way of this.waves.names()) rising[way].aside = false;
-                },
-                on: { arrive, depart }
-            },
-            finale: {
-                to: ['chapter', 'at-door'],
-                enter: () => {
-                    this.climbed = true;
-                    // the view from the top: everything opened stands out of the water at once
-                    for (const way of this.waves.names()) rising[way].whole = true;
-                    this.speak(FINALE);
-                },
-                exit: () => {
-                    for (const way of this.waves.names()) rising[way].whole = false;
-                },
-                on: { arrive, depart }
-            }
-        };
-        this.machine = new StateMachine<HubState, HubEvent>({
-            id: 'hub',
-            initial: 'arriving',
-            states
-        });
+        this.chapter = new ChapterMachine({ hub: this });
+        this.machine = new HubMachine({ hub: this });
     }
 
     get puzzle() {
@@ -364,7 +454,7 @@ export class Hub {
             return { ...reply, said: this.drain() };
         });
 
-    private speak = (lines: string[]) => {
+    speak = (lines: string[]) => {
         if (!lines.length) return;
         if (this.quiet) this.said.push(...lines);
         else this.spoken.forEach((f) => f(lines));
@@ -379,9 +469,9 @@ export class Hub {
         }
     };
 
-    private currentChapter = (): Chapter | undefined => CHAPTERS[this.index];
-    private opened = (c: Chapter) => this.waves.has(c.way);
-    private open = (c: Chapter) => {
+    currentChapter = (): Chapter | undefined => CHAPTERS[this.index];
+    opened = (c: Chapter) => this.waves.has(c.way);
+    open = (c: Chapter) => {
         if (!this.waves.has(c.way)) this.waves.set(c.way, 0);
     };
 
@@ -410,7 +500,7 @@ export class Hub {
     };
 
     /** Leave a chapter solved at once (ghost, skip): its way will rise. */
-    private forceOpen = (c: Chapter) => {
+    forceOpen = (c: Chapter) => {
         this.open(c);
         if (c === this.currentChapter() && this.chapter.is('here', 'investigating')) {
             this.chapter.send({ type: 'begin' });

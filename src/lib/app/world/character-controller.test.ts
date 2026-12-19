@@ -7,7 +7,7 @@ import { FALL_START, PART } from '#lib/visit/street/plunge';
 import { arcadeStandAt } from './arcade-ground';
 import { landingDip, LEAN, CharacterController, type Stand } from './character-controller';
 import { Settings } from '#lib/core/settings';
-import { integration } from '#lib/test/integration';
+import { integration } from '#lib/_test/integration';
 
 const setup = () => {
     const step = vi.fn();

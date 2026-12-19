@@ -9,7 +9,7 @@
  * kart's pace comes from its number, so a run repeats exactly. Time arrives as `tick`. The world
  * and the sound read `snapshot()`; they never change it.
  */
-import { StateMachine } from '#lib/core/state-machine';
+import { State, StateMachine, type Handlers } from '#lib/core/state-machine';
 
 export const NODES = 5;
 /** Karts that must be across the line, on the leader's side, for a lap to commit. */
@@ -20,7 +20,7 @@ export const ELECTION_SECONDS = 3;
 export const HEAL_SECONDS = 2;
 
 export type TrackState = 'steady' | 'electing' | 'partitioned' | 'healing';
-export type TrackEvent = { type: 'tick'; dt: number } | { type: 'kill'; node?: number } | { type: 'partition' } | { type: 'heal' } | { type: 'retry' };
+type TrackEvent = { type: 'tick'; dt: number } | { type: 'kill'; node?: number } | { type: 'partition' } | { type: 'heal' } | { type: 'retry' };
 
 export type Kart = {
     id: number;
@@ -44,80 +44,127 @@ export type Snapshot = {
 /** How quick a kart is, from its number alone: between 0.96 and 1.04 of the lap. */
 const pace = (id: number) => 1 + (((id * 37) % 9) - 4) / 100;
 
+type TrackBody = { track: Track };
+
+/** What the track answers to whatever is sent while the race is on. */
+const racing = (track: Track): Handlers<TrackState, TrackEvent> => ({
+    kill: ({ node }) => track.fell(node),
+    partition: () => track.split(),
+    retry: () => track.rerun()
+});
+
+/** Every kart running, a leader holding the laps. */
+class TrackSteadyState extends State<TrackState, TrackEvent> {
+    readonly to = ['electing', 'partitioned'] as const;
+    override on: Handlers<TrackState, TrackEvent>;
+
+    constructor(props: TrackBody) {
+        super();
+        const { track } = props;
+        this.on = { tick: ({ dt }) => track.run(dt), ...racing(track) };
+    }
+}
+
+/** The leader is gone: a side with a quorum elects another. */
+class TrackElectingState extends State<TrackState, TrackEvent> {
+    readonly to = ['steady', 'electing', 'partitioned'] as const;
+    override on: Handlers<TrackState, TrackEvent>;
+
+    constructor(private readonly props: TrackBody) {
+        super();
+        const { track } = props;
+        this.on = {
+            tick: ({ dt }) => {
+                track.run(dt);
+                return track.vote(dt) ? 'steady' : undefined;
+            },
+            ...racing(track)
+        };
+    }
+
+    override enter() {
+        this.props.track.clock = 0;
+    }
+}
+
+/** The road is cut in two: only a side with a quorum may commit. */
+class TrackPartitionedState extends State<TrackState, TrackEvent> {
+    readonly to = ['healing'] as const;
+    override on: Handlers<TrackState, TrackEvent>;
+
+    constructor(props: TrackBody) {
+        super();
+        const { track } = props;
+        this.on = {
+            tick: ({ dt }) => {
+                track.run(dt);
+                track.vote(dt);
+            },
+            kill: ({ node }) => {
+                track.fell(node);
+            },
+            heal: () => 'healing',
+            retry: () => {
+                track.rerun();
+            }
+        };
+    }
+}
+
+/** The road is joined again; the sides catch up. */
+class TrackHealingState extends State<TrackState, TrackEvent> {
+    readonly to = ['steady', 'partitioned'] as const;
+    override on: Handlers<TrackState, TrackEvent>;
+
+    constructor(private readonly props: TrackBody) {
+        super();
+        const { track } = props;
+        this.on = {
+            tick: ({ dt }) => {
+                track.clock += dt;
+                if (track.clock >= HEAL_SECONDS) return 'steady';
+            },
+            partition: () => track.split()
+        };
+    }
+
+    override enter() {
+        this.props.track.clock = 0;
+        this.props.track.join();
+    }
+}
+
+/** How the race is going: steady, electing, partitioned, healing. */
+class TrackMachine extends StateMachine<TrackState, TrackEvent> {
+    constructor(props: TrackBody) {
+        super({
+            id: 'track',
+            initial: 'steady',
+            states: {
+                steady: new TrackSteadyState(props),
+                electing: new TrackElectingState(props),
+                partitioned: new TrackPartitionedState(props),
+                healing: new TrackHealingState(props)
+            }
+        });
+    }
+}
+
 export class Track {
     private karts: Kart[] = [];
     private leader: number | undefined = 0;
     private committed = 0;
-    private clock = 0;
-    readonly machine: StateMachine<TrackState, TrackEvent>;
+    clock = 0;
+    readonly machine: TrackMachine;
 
     constructor() {
         this.reset();
-        this.machine = new StateMachine<TrackState, TrackEvent>({
-            id: 'track',
-            initial: 'steady',
-            states: {
-                steady: {
-                    to: ['electing', 'partitioned'],
-                    on: {
-                        tick: ({ dt }) => this.run(dt),
-                        kill: ({ node }) => this.fell(node),
-                        partition: () => this.split(),
-                        retry: () => this.rerun()
-                    }
-                },
-                electing: {
-                    to: ['steady', 'electing', 'partitioned'],
-                    enter: () => {
-                        this.clock = 0;
-                    },
-                    on: {
-                        tick: ({ dt }) => {
-                            this.run(dt);
-                            return this.vote(dt) ? 'steady' : undefined;
-                        },
-                        kill: ({ node }) => this.fell(node),
-                        partition: () => this.split(),
-                        retry: () => this.rerun()
-                    }
-                },
-                partitioned: {
-                    to: ['healing'],
-                    on: {
-                        tick: ({ dt }) => {
-                            this.run(dt);
-                            this.vote(dt);
-                        },
-                        kill: ({ node }) => {
-                            this.fell(node);
-                        },
-                        heal: () => 'healing',
-                        retry: () => {
-                            this.rerun();
-                        }
-                    }
-                },
-                healing: {
-                    to: ['steady', 'partitioned'],
-                    enter: () => {
-                        this.clock = 0;
-                        this.join();
-                    },
-                    on: {
-                        tick: ({ dt }) => {
-                            this.clock += dt;
-                            if (this.clock >= HEAL_SECONDS) return 'steady';
-                        },
-                        partition: () => this.split()
-                    }
-                }
-            }
-        });
+        this.machine = new TrackMachine({ track: this });
         this.machine.start();
     }
 
     /** The karts run for `dt` seconds, and laps a quorum has crossed commit. */
-    private run(dt: number): void {
+    run(dt: number): void {
         for (const k of this.karts) if (k.alive) k.progress += (dt / LAP_SECONDS) * pace(k.id);
         this.commit();
     }
@@ -136,7 +183,7 @@ export class Track {
     }
 
     /** An election runs for `ELECTION_SECONDS`; true once a side with a quorum has a leader. */
-    private vote(dt: number): boolean {
+    vote(dt: number): boolean {
         if (this.leader !== undefined) return true;
         this.clock += dt;
         if (this.clock < ELECTION_SECONDS) return false;
@@ -151,7 +198,7 @@ export class Track {
     }
 
     /** A kart dies (the leader's by default); a leader's death starts an election. */
-    private fell(node = this.leader): TrackState | void {
+    fell(node = this.leader): TrackState | void {
         if (node === undefined || !this.karts[node]?.alive) return;
         this.karts[node].alive = false;
         if (node !== this.leader) return;
@@ -161,7 +208,7 @@ export class Track {
     }
 
     /** Cut the pack into three and two; a leader left in the two is deposed. */
-    private split(): TrackState {
+    split(): TrackState {
         const alive = this.karts.filter((k) => k.alive);
         alive.forEach((k, i) => (k.side = i < Math.max(COMMIT, alive.length - 2) ? 0 : 1));
         if (this.leader !== undefined && this.karts[this.leader].side === 1) {
@@ -172,7 +219,7 @@ export class Track {
     }
 
     /** Rejoin the sides, raise the dead, and take everyone back to the committed lap. */
-    private join(): void {
+    join(): void {
         for (const k of this.karts) {
             k.side = 0;
             k.alive = true;
@@ -183,7 +230,7 @@ export class Track {
     }
 
     /** Run the lap that did not commit again: everyone on the leader's side drops back to the line. */
-    private rerun(): void {
+    rerun(): void {
         if (this.leader === undefined) return;
         const side = this.karts[this.leader].side;
         for (const k of this.karts) if (k.side === side && k.alive) k.progress = this.committed;

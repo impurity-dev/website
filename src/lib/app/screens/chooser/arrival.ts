@@ -1,8 +1,8 @@
 /**
  * The landing page coming up: the heading text and the cards stand in place from the start, pulsing
  * like a skeleton, and once the page is up and painted each one flickers on, one after another.
- * The wait is counted from then, so a slow load does not eat the early ones' turns, and it holds
- * for the font so the text is not lit in a fallback that then jumps.
+ * The wait is counted from then, so a slow load does not eat the early ones' turns. The font is
+ * not waited on here: the chooser state's `needs` has it in before `start` is called (`app/loading.ts`).
  */
 import { Lifecycle } from '#lib/core/lifecycle';
 import { writable } from 'svelte/store';
@@ -22,14 +22,8 @@ export const ARRIVAL_DELAYS_MS: Record<ArrivalStep, number> = {
     hack: 650
 };
 
-/** The longest the start waits for the font before going ahead without it. */
-const FONT_WAIT_MS = 600;
-
 export type ArrivalProps = {
     delays?: Record<ArrivalStep, number>;
-    fontWaitMs?: number;
-    /** Resolves when the page's font is in. */
-    fontsReady?: () => Promise<unknown>;
     /** Run something at the next frame; the way to cancel it. */
     nextFrame?: (run: () => void) => () => void;
     /** What the visitor asked of the page. */
@@ -38,8 +32,6 @@ export type ArrivalProps = {
 
 const DEFAULTS = {
     delays: ARRIVAL_DELAYS_MS,
-    fontWaitMs: FONT_WAIT_MS,
-    fontsReady: () => Promise.all([document.fonts.load('400 1em "JetBrains Mono"'), document.fonts.load('700 1em "JetBrains Mono"')]),
     nextFrame: (run: () => void) => {
         const frame = requestAnimationFrame(run);
         return () => cancelAnimationFrame(frame);
@@ -61,19 +53,11 @@ export class Arrival extends Lifecycle {
         this.props = withDefaults(props, DEFAULTS);
     }
 
-    /** The page is up: wait for the font (a moment at most), then bring each part on in its turn. */
+    /** The page is up and its font is in: bring each part on in its turn, from the next frame. */
     start = () => {
         if (this.started) return;
         this.started = true;
-        let gone = false;
-        this.ownSubscriber(() => (gone = true));
-        let timeout: ReturnType<typeof setTimeout>;
-        const patience = new Promise((done) => (timeout = setTimeout(done, this.props.fontWaitMs)));
-        this.ownSubscriber(() => clearTimeout(timeout));
-        void Promise.race([this.props.fontsReady().catch(() => undefined), patience]).then(() => {
-            if (gone) return;
-            this.ownSubscriber(this.props.nextFrame(() => this.bringOn()));
-        });
+        this.ownSubscriber(this.props.nextFrame(() => this.bringOn()));
     };
 
     /** Light every part: at once under reduced motion, else each after its own delay. */

@@ -2,8 +2,8 @@
 import { Beam } from '#lib/engine/effects/beam';
 import type { Pose } from '#lib/engine/cameras/director';
 import type { View } from '#lib/engine/scene/framing';
-import { controlsFor, type Control, type Values } from '#lib/engine/stage/controls';
-import { onPlinth, type Exhibit } from '#lib/engine/stage/plinth';
+import { controlsFor, type Control, type Values } from '#lib/_storybook/stage/controls';
+import { onPlinth, type Exhibit } from '#lib/_storybook/stage/plinth';
 import { DroneFleet } from './drone-fleet';
 import { WatcherEye } from './eye';
 import { DroneFlock } from './flock';

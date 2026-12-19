@@ -1,4 +1,4 @@
-import { watcherRepository } from '#lib/test/repositories';
+import { watcherRepository } from '#lib/_test/repositories';
 import { describe, expect, it, vi } from 'vitest';
 import { HUB_ID } from '#lib/content/locations';
 import { publish } from '#lib/app/publish';

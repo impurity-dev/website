@@ -8,5 +8,7 @@ import type { WindowService } from '#lib/core/window-service';
 export const enterTerminal = async (windowService: WindowService, settings: Settings) => {
     const { visitOf } = await import('./index');
     const { game } = visitOf(windowService, settings);
+    // the chooser was never on this page: what it would have loaded starts now, behind the break-in
+    game.load();
     game.choose();
 };

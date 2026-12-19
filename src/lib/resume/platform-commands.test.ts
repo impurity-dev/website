@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { TerminalSession, type Terminal } from '#lib/kit/shell/session';
 import { createSimCommands, simWords } from './platform-commands';
 import { LabSession } from '#lib/sims/viz';
-import { integration } from '#lib/test/integration';
+import { integration } from '#lib/_test/integration';
 
 const setup = () => {
     const session = new LabSession({ seed: 7 });

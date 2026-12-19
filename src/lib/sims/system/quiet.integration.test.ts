@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { describeIntegration, integration } from '#lib/test/integration';
+import { describeIntegration, integration } from '#lib/_test/integration';
 import { disagreements } from './audit';
 import { City } from './city';
 

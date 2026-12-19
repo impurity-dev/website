@@ -19,7 +19,7 @@ import globals from 'globals';
 import ts from 'typescript-eslint';
 
 const SOURCE = ['src/**/*.{ts,svelte}'];
-const TOOLING = ['**/*.test.ts', '**/*.stories.svelte', '**/*.exhibits.ts', 'src/lib/test/**', 'e2e/**'];
+const TOOLING = ['**/*.test.ts', '**/*.stories.svelte', '**/*.exhibits.ts', 'src/lib/_test/**', 'src/lib/_storybook/**', 'e2e/**'];
 
 /** Built-ins and plain values: made with `new` anywhere. Anything else is made through `make`. */
 const VALUES =
@@ -28,7 +28,11 @@ const VALUES =
 /** How the code is written (docs/CODEQUALITY.md); each says what to do instead. */
 const syntax = (selector, message) => ({ selector, message });
 const WRITTEN = [
-    syntax(`NewExpression[callee.name=/^[A-Z]/]:not([callee.name=/^(${VALUES})$/])`, 'Make a part through `make(Class, props)` (core/make.ts), or take it as a prop.'),
+    // an `XMachine` and its `XState`s are the nodes of the graph: made with `new`, where the machine is built
+    syntax(
+        `NewExpression[callee.name=/^[A-Z]/]:not([callee.name=/^(${VALUES})$/]):not([callee.name=/(Machine|State)$/])`,
+        'Make a part through `make(Class, props)` (core/make.ts), or take it as a prop.'
+    ),
     syntax(
         `ExportNamedDeclaration > VariableDeclaration > VariableDeclarator[init.type='NewExpression'][init.callee.name=/^[A-Z]/]:not([init.callee.name=/^(${VALUES})$/])`,
         'A service is built by its scope (app/services.ts), never exported as an instance.'

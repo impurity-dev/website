@@ -31,10 +31,10 @@ pnpm format      # prettier --write
 ```
 
 Unit tests run in Node, which has no WebGPU device, so tests that touch the viewport replace
-`@babylonjs/lite` with the test double in `src/lib/test/lite-mock.ts`:
+`@babylonjs/lite` with the test double in `src/lib/_test/lite-mock.ts`:
 
 ```ts
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 ```
 
 ## Shaders

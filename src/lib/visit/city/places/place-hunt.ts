@@ -9,7 +9,7 @@
  *   grounds a tendril, `ls` seals the core). A wrong word or a missed turn is a strike; three
  *   strikes lose it, which costs signal and a landmark, never the place. Winning gives no reward.
  */
-import { StateMachine } from '#lib/core/state-machine';
+import { State, StateMachine, type Handlers } from '#lib/core/state-machine';
 
 export type Phase = 'quiet' | 'sensed' | 'hunting' | 'cornered';
 type PlaceHuntEvent = { type: 'listed' } | { type: 'read' } | { type: 'hid' } | { type: 'cornered' } | { type: 'tick'; dt: number } | { type: 'over' } | { type: 'left' };
@@ -17,44 +17,90 @@ type PlaceHuntEvent = { type: 'listed' } | { type: 'read' } | { type: 'hid' } | 
 /** Seconds until a sensed or hunting Watcher loses you, and the lull it gives you after a fight. */
 export const HUNT = { lull: 25, calm: 12 } as const;
 
-export class PlaceHunt {
-    private idle = 0;
-    private readonly machine = new StateMachine<Phase, PlaceHuntEvent>({
-        id: 'hunt',
-        initial: 'quiet',
-        states: {
-            quiet: {
-                to: ['sensed'],
-                enter: () => (this.idle = 0),
-                on: { listed: () => 'sensed' }
-            },
-            sensed: {
-                to: ['quiet', 'hunting', 'cornered'],
-                enter: () => (this.idle = 0),
-                on: {
-                    read: () => 'hunting',
-                    cornered: () => 'cornered',
-                    listed: () => void (this.idle = 0),
-                    tick: ({ dt }) => ((this.idle += dt) >= HUNT.lull ? 'quiet' : undefined),
-                    left: () => 'quiet'
-                }
-            },
-            hunting: {
-                to: ['sensed', 'quiet', 'cornered'],
-                enter: () => (this.idle = 0),
-                on: {
-                    hid: () => 'sensed',
-                    cornered: () => 'cornered',
-                    tick: ({ dt }) => ((this.idle += dt) >= HUNT.lull * 2 ? 'sensed' : undefined),
-                    left: () => 'quiet'
-                }
-            },
-            cornered: {
-                to: ['sensed', 'quiet'],
-                on: { over: () => 'sensed', left: () => 'quiet' }
+type HuntBody = { hunt: PlaceHunt };
+
+/** Nothing is looking. */
+class PlaceHuntQuietState extends State<Phase, PlaceHuntEvent> {
+    readonly to = ['sensed'] as const;
+    override on = { listed: () => 'sensed' as const };
+
+    constructor(private readonly props: HuntBody) {
+        super();
+    }
+
+    override enter() {
+        this.props.hunt.idle = 0;
+    }
+}
+
+/** It senses you: listing things is enough. */
+class PlaceHuntSensedState extends State<Phase, PlaceHuntEvent> {
+    readonly to = ['quiet', 'hunting', 'cornered'] as const;
+    override on: Handlers<Phase, PlaceHuntEvent>;
+
+    constructor(private readonly props: HuntBody) {
+        super();
+        const { hunt } = props;
+        this.on = {
+            read: () => 'hunting',
+            cornered: () => 'cornered',
+            listed: () => void (hunt.idle = 0),
+            tick: ({ dt }) => ((hunt.idle += dt) >= HUNT.lull ? 'quiet' : undefined),
+            left: () => 'quiet'
+        };
+    }
+
+    override enter() {
+        this.props.hunt.idle = 0;
+    }
+}
+
+/** It hunts you: a read while it is sensed. */
+class PlaceHuntHuntingState extends State<Phase, PlaceHuntEvent> {
+    readonly to = ['sensed', 'quiet', 'cornered'] as const;
+    override on: Handlers<Phase, PlaceHuntEvent>;
+
+    constructor(private readonly props: HuntBody) {
+        super();
+        const { hunt } = props;
+        this.on = {
+            hid: () => 'sensed',
+            cornered: () => 'cornered',
+            tick: ({ dt }) => ((hunt.idle += dt) >= HUNT.lull * 2 ? 'sensed' : undefined),
+            left: () => 'quiet'
+        };
+    }
+
+    override enter() {
+        this.props.hunt.idle = 0;
+    }
+}
+
+/** Cornered: the fight begins. */
+class PlaceHuntCorneredState extends State<Phase, PlaceHuntEvent> {
+    readonly to = ['sensed', 'quiet'] as const;
+    override on = { over: () => 'sensed' as const, left: () => 'quiet' as const };
+}
+
+/** How much the Watcher knows of you in a place. */
+class PlaceHuntMachine extends StateMachine<Phase, PlaceHuntEvent> {
+    constructor(props: HuntBody) {
+        super({
+            id: 'hunt',
+            initial: 'quiet',
+            states: {
+                quiet: new PlaceHuntQuietState(props),
+                sensed: new PlaceHuntSensedState(props),
+                hunting: new PlaceHuntHuntingState(props),
+                cornered: new PlaceHuntCorneredState()
             }
-        }
-    });
+        });
+    }
+}
+
+export class PlaceHunt {
+    idle = 0;
+    private readonly machine = new PlaceHuntMachine({ hunt: this });
 
     constructor() {
         this.machine.start();
@@ -87,37 +133,68 @@ export const FIGHT = { window: 6, strikes: 3, loss: { signal: 20, landmarks: 1 }
 export type PlaceFightState = 'idle' | 'parry' | 'ground' | 'seal' | 'won' | 'lost';
 type PlaceFightEvent = { type: 'begin' } | { type: 'reset' } | { type: 'typed'; word: string } | { type: 'tick'; dt: number };
 
+type FightBody = { fight: PlaceFight };
+
+/** Before it begins, or once it is over: a reset goes back to the start. */
+class PlaceFightIdleState extends State<PlaceFightState, PlaceFightEvent> {
+    readonly to = ['parry'] as const;
+    override on = { begin: () => 'parry' as const };
+}
+
+class PlaceFightEndedState extends State<PlaceFightState, PlaceFightEvent> {
+    readonly to = ['idle'] as const;
+    override on = { reset: () => 'idle' as const };
+}
+
+/** A move waiting for its word: right goes on, wrong or late is a strike. */
+class PlaceFightMoveState extends State<PlaceFightState, PlaceFightEvent> {
+    readonly to: readonly PlaceFightState[] = ['parry', 'ground', 'seal', 'won', 'lost'];
+    override on: Handlers<PlaceFightState, PlaceFightEvent>;
+
+    constructor(private readonly props: FightBody & { id: 'parry' | 'ground' | 'seal'; word: Word; next: PlaceFightState }) {
+        super();
+        const { fight, id, word, next } = props;
+        const strike = (): PlaceFightState => {
+            fight.left = FIGHT.window;
+            return ++fight.strikes >= FIGHT.strikes ? 'lost' : id;
+        };
+        this.on = {
+            typed: ({ word: typed }) => (typed === word ? next : strike()),
+            tick: ({ dt }) => ((fight.left -= dt) <= 0 ? strike() : undefined)
+        };
+    }
+
+    override enter() {
+        this.props.fight.left = FIGHT.window;
+    }
+}
+
+/** The fight in a place: idle, three moves, won or lost. */
+class PlaceFightMachine extends StateMachine<PlaceFightState, PlaceFightEvent> {
+    constructor(props: FightBody) {
+        super({
+            id: 'fight',
+            initial: 'idle',
+            states: {
+                idle: new PlaceFightIdleState(),
+                parry: new PlaceFightMoveState({ ...props, id: 'parry', word: 'cat', next: 'ground' }),
+                ground: new PlaceFightMoveState({ ...props, id: 'ground', word: 'cd', next: 'seal' }),
+                seal: new PlaceFightMoveState({ ...props, id: 'seal', word: 'ls', next: 'won' }),
+                won: new PlaceFightEndedState(),
+                lost: new PlaceFightEndedState()
+            }
+        });
+    }
+}
+
 export class PlaceFight {
     /** Strikes taken, and seconds left on this move. */
     strikes = 0;
     left: number = FIGHT.window;
-    private readonly machine: StateMachine<PlaceFightState, PlaceFightEvent>;
+    private readonly machine: PlaceFightMachine;
 
     constructor() {
-        const strike = (to: PlaceFightState): PlaceFightState => {
-            this.left = FIGHT.window;
-            return ++this.strikes >= FIGHT.strikes ? 'lost' : to;
-        };
-        const move = (id: 'parry' | 'ground' | 'seal', word: Word, next: PlaceFightState) => ({
-            to: ['parry', 'ground', 'seal', 'won', 'lost'] as PlaceFightState[],
-            enter: () => (this.left = FIGHT.window),
-            on: {
-                typed: ({ word: typed }: { word: string }) => (typed === word ? next : strike(id)),
-                tick: ({ dt }: { dt: number }) => ((this.left -= dt) <= 0 ? strike(id) : undefined)
-            }
-        });
-        this.machine = new StateMachine<PlaceFightState, PlaceFightEvent>({
-            id: 'fight',
-            initial: 'idle',
-            states: {
-                idle: { to: ['parry'], on: { begin: () => 'parry' } },
-                parry: move('parry', 'cat', 'ground'),
-                ground: move('ground', 'cd', 'seal'),
-                seal: move('seal', 'ls', 'won'),
-                won: { to: ['idle'], on: { reset: () => 'idle' } },
-                lost: { to: ['idle'], on: { reset: () => 'idle' } }
-            }
-        });
+        this.machine = new PlaceFightMachine({ fight: this });
         this.machine.start();
     }
 

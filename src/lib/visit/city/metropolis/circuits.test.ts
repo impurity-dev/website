@@ -3,7 +3,7 @@ import { circuitBlocks, GIANTS, PARTS, SKYLINE } from './circuits';
 import { TOWNS, townPoints } from '#lib/visit/city/metropolis/wards/towns';
 import { LANES } from './traffic';
 import { FAR_SHORE, FAR_TOWERS, waterfrontBlocks, WATERFRONT_FRAME } from '#lib/visit/city/metropolis/skyline/waterfront';
-import { integration } from '#lib/test/integration';
+import { integration } from '#lib/_test/integration';
 
 const blocks = circuitBlocks();
 const cell = (x: number, z: number) => `${Math.round(x / 8)},${Math.round(z / 8)}`;

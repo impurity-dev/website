@@ -9,7 +9,7 @@
  */
 import { construct, type Make } from '#lib/core/make';
 import { Tally } from '#lib/core/tally';
-import { StateMachine, type Part, type StateDef } from '#lib/core/state-machine';
+import { State, StateMachine, statesOf, type Handlers, type Part } from '#lib/core/state-machine';
 import { RESUME } from '#lib/content/resume';
 import { type Explorer, type ExplorerFactory, type Response } from '#lib/kit/explore';
 import { Puzzle } from '#lib/kit/puzzle';
@@ -105,10 +105,41 @@ class Notes implements Progress {
     }
 }
 
+const LESSON_STATES: Lessoned[] = [...LESSON_IDS, 'done'];
+
+/** The lesson on offer (or `done`): the attendant names it, and its puzzle follows the room. */
+class LessonState extends State<Lessoned, Check> {
+    readonly to: readonly Lessoned[];
+    override readonly child: Part | undefined;
+    override on: Handlers<Lessoned, Check>;
+
+    constructor(private readonly props: { id: Lessoned; floor: ArcadeFloor }) {
+        super();
+        const { id, floor } = props;
+        this.to = LESSON_STATES.filter((other) => other !== id);
+        this.child = id === 'done' ? undefined : floor.puzzles[id];
+        this.on = { check: () => (floor.next() === id ? undefined : floor.next()) };
+    }
+
+    // the first, as you come in, is the beat's own greeting
+    override enter(from: Lessoned | undefined) {
+        const { id, floor } = this.props;
+        if (from !== undefined && id !== 'done') floor.say(floor.puzzles[id].say());
+    }
+}
+
+/** Which lesson the attendant has on offer. */
+class LessonsMachine extends StateMachine<Lessoned, Check> {
+    constructor(props: { floor: ArcadeFloor }) {
+        const { floor } = props;
+        super({ id: 'lessons', initial: 'look', states: statesOf(LESSON_STATES, (id) => new LessonState({ id, floor })) });
+    }
+}
+
 export class ArcadeFloor implements Part {
     protected readonly make: Make;
     readonly room: Explorer<Spot, Floor>;
-    readonly lessons: StateMachine<Lessoned, Check>;
+    readonly lessons: LessonsMachine;
     /** QUORUM waiting for a vote, and how long it will. */
     private vote: Vote | undefined;
     /** Whether QUORUM's vote runs against a clock (not under reduced motion). */
@@ -118,7 +149,7 @@ export class ArcadeFloor implements Part {
     private readonly facts: Notes;
     /** What the room said to the line in hand. */
     private answered: Response<Spot, Floor> | undefined;
-    private readonly puzzles: Record<LessonId, Puzzle<Progress>>;
+    readonly puzzles: Record<LessonId, Puzzle<Progress>>;
     /** The tells seen this visit, and the lesson on offer when each was. */
     private glimpsed = new Map<Tell, Lessoned>();
     /** How often each thing has been looked at. */
@@ -156,31 +187,7 @@ export class ArcadeFloor implements Part {
                 const puzzle = this.puzzles[lesson.id];
                 if (this.lessons.is(lesson.id) && puzzle.machine.running && !puzzle.solved) this.say(this.puzzles[lesson.id].say());
             });
-        const ids: Lessoned[] = [...LESSON_IDS, 'done'];
-        this.lessons = new StateMachine<Lessoned, Check>({
-            id: 'lessons',
-            initial: 'look',
-            states: Object.fromEntries(
-                ids.map((id): [Lessoned, StateDef<Lessoned, Check>] => [
-                    id,
-                    {
-                        to: ids.filter((other) => other !== id),
-                        // the lesson on offer: the attendant names it, its puzzle follows the room
-                        // (the first, as you come in, is the beat's own greeting)
-                        enter: (from) => from !== undefined && id !== 'done' && this.say(this.puzzles[id].say()),
-                        child:
-                            id === 'done'
-                                ? undefined
-                                : {
-                                      start: () => this.puzzles[id].start(),
-                                      stop: () => this.puzzles[id].stop(),
-                                      path: () => this.puzzles[id].machine.path()
-                                  },
-                        on: { check: () => (this.next() === id ? undefined : this.next()) }
-                    }
-                ])
-            ) as Record<Lessoned, StateDef<Lessoned, Check>>
-        });
+        this.lessons = new LessonsMachine({ floor: this });
     }
 
     /** Where you stand in the room. */
@@ -478,9 +485,9 @@ export class ArcadeFloor implements Part {
     };
 
     /** The first lesson not yet done, in the order they are offered. */
-    private next = (): Lessoned => LESSON_IDS.find((id) => !this.cleared.has(id)) ?? 'done';
+    next = (): Lessoned => LESSON_IDS.find((id) => !this.cleared.has(id)) ?? 'done';
 
-    private say = (say: string | undefined) => {
+    say = (say: string | undefined) => {
         if (say) this.teach({ type: 'speak', say });
     };
 }

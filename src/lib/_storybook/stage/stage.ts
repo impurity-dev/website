@@ -43,9 +43,8 @@ export type StageWorld = {
 export type GpuFactory = (engine: EngineContext) => Pick<StageWorld, 'shaders' | 'voxels'>;
 
 const createGpu: GpuFactory = (engine) => ({
-    // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
     shaders: new ShaderLibrary(),
-    // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
+
     voxels: new VoxelFactory({ engine })
 });
 
@@ -143,9 +142,9 @@ export class Stage extends Lifecycle {
         // the rendering manager owns the frame graph, so Lite's default render task is skipped
         const scene = createSceneContext(engine, { defaultRenderTask: false });
         const { shaders, voxels } = this.gpu(engine);
-        // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
+
         const renderer = new Renderer({ scene, shaders });
-        // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
+
         const session = new Session({
             engine,
             scene,
@@ -161,7 +160,7 @@ export class Stage extends Lifecycle {
         part.setActive?.(true);
         const theme = part.theme ?? options.theme;
         if (theme) applyTheme(scene, theme);
-        // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
+
         const camera = new CameraRig({ scene, initial: this.pose(part) });
         camera.ceiling = part.ceiling ?? Infinity;
         camera.attach(this.canvas);

@@ -15,7 +15,6 @@
  * what happened as events.
  */
 import { construct, type Make } from '#lib/core/make';
-import { StateMachine, type StateDef } from '#lib/core/state-machine';
 import { MAX_STEP } from '#lib/core/time';
 import type { GameLoop } from '#lib/core/game-loop';
 import { serveFight, type Blackout } from '#lib/visit/blackout';
@@ -30,7 +29,7 @@ import { HIDEOUT, HUB_ID } from '#lib/content/locations';
 import type { Target } from './jump';
 import { AmbushDirector } from '#lib/visit/city/ambush';
 import { FIGHT_FLOOR } from '#lib/visit/city/places';
-import { serveRewards, REWARDS, type Inventory, type RewardId } from '#lib/kit/rewards';
+import { serveRewards, REWARDS, type Inventory } from '#lib/kit/rewards';
 import { BEATS, directStory, serveOpening, SPEAKERS, type Story } from '#lib/visit/story';
 import { serveWatcher, type Watcher } from '#lib/kit/watcher';
 import { designOf } from '#lib/kit/face';
@@ -42,25 +41,16 @@ import { partMachines } from './admin/parts';
 import { type AtmosphereMachine, whereOf } from './atmosphere';
 import type { AudioDirector } from './audio-director';
 import type { Stage } from './stages';
+import { StageMachine, type StageHooks } from './stage-machine';
+import { WorldLinkMachine } from './world-link';
+import { AppMachine, type AppHooks, type AppStatus, type GameEvent, type WorldLoads } from './app-machine';
+import type { AppLoads } from './loading';
+import type { LoadableMachine } from '#lib/core/loadable';
+import type { GpuStatus } from './screens/chooser/gpu';
+import { writable } from 'svelte/store';
 import { Settings } from '#lib/core/settings';
 
-export type AppStatus = 'chooser' | 'boot' | 'scan' | 'world';
-
-export type GameEvent =
-    | { type: 'tick'; dt: number }
-    | { type: 'choose' }
-    | { type: 'booted' }
-    | { type: 'granted'; alias: string }
-    | { type: 'reset' }
-    | { type: 'ready' }
-    | { type: 'blackout'; held: readonly RewardId[] }
-    | { type: 'leave' }
-    | { type: 'depart' }
-    | { type: 'cinematic' }
-    | { type: 'cinematicEnd' }
-    // a stage's own machine saying it has come to its end
-    | { type: 'storyOver' }
-    | { type: 'fightOver' };
+export type { AppStatus, GameEvent };
 
 export type GameSnapshot = {
     app: AppStatus;
@@ -104,12 +94,11 @@ export type GameProps = {
     hub: Hub;
     /** What can happen to a visitor on the way. */
     ambushes: AmbushDirector;
+    /** What the app loads: its loading states wait on these. */
+    loads: AppLoads;
 };
 
 export { MAX_STEP };
-
-/** Where free play can be left for. */
-const PLAY: readonly Stage[] = ['blackout', 'cinematic'];
 
 /**
  * The director: the app's machine (chooser, boot, scan, world), the stages in the world, the
@@ -119,18 +108,17 @@ export class Game {
     protected readonly make: Make;
     readonly messages: Messaging;
     /** Whether the 3D world has come up (or given up): it loads behind the identity scan. */
-    readonly world = new StateMachine<'down' | 'up', { type: 'up' | 'down' }>({
-        id: 'world-link',
-        initial: 'down',
-        states: {
-            down: { to: ['up'], on: { up: () => 'up' } },
-            up: { to: ['down'], on: { down: () => 'down' } }
-        }
-    });
-    readonly stages: StateMachine<Stage, GameEvent>;
-    readonly app: StateMachine<AppStatus, GameEvent>;
+    readonly world = new WorldLinkMachine();
+    readonly stages: StageMachine;
+    readonly app: AppMachine;
     /** The mood of the visit: started by a new visit, moved on by the dive and the opening's beats. */
     readonly atmosphere: AtmosphereMachine;
+    /** What the app loads (`app/loading.ts`). */
+    readonly loads: AppLoads;
+    /** The GPU's answer, handed to the chooser by its loading state (a store). */
+    readonly gpu = writable<LoadableMachine<GpuStatus> | undefined>(undefined);
+    /** What the 3D world is made of, handed to the scan and the world by its loading state (a store). */
+    readonly assets = writable<Partial<WorldLoads> | undefined>(undefined);
     /** What the visit sounds like (`app/ear.ts`): runs while the sound listens. */
     readonly audioDirector: AudioDirector;
     /** A store that changes every tick. */
@@ -152,7 +140,6 @@ export class Game {
     /** A jump asked for while the 3D world was still on its way. */
     private pending: Target | undefined;
     /** What the next fight starts with. */
-    private carried: readonly RewardId[] = [];
     private current: GameSnapshot;
     private readonly subscribers = new Set<(snapshot: GameSnapshot) => void>();
     /** Counts ticks, for meters that read a clock directly. */
@@ -171,7 +158,7 @@ export class Game {
     constructor(props: GameProps) {
         this.make = props.make ?? construct;
         const { story, blackout, watcher, inventory, wrist, scans, settings, loop, avatar, live, mapView, atmosphere, audioDirector, messages, hub, ambushes } = props;
-        [this.messages, this.hub, this.ambushes] = [messages, hub, ambushes];
+        [this.messages, this.hub, this.ambushes, this.loads] = [messages, hub, ambushes, props.loads];
         [this.atmosphere, this.audioDirector] = [atmosphere, audioDirector];
         [this.loop, this.avatar, this.live, this.mapView] = [loop, avatar, live, mapView];
         this.wrist = wrist;
@@ -183,18 +170,12 @@ export class Game {
         // nothing in the opening runs against a clock for someone who asked for less motion
         story.motion(settings.reducedMotion);
 
-        this.stages = new StateMachine<Stage, GameEvent>({
-            id: 'stages',
-            initial: 'waiting',
-            states: this.stageStates()
-        });
-        this.app = new StateMachine<AppStatus, GameEvent>({
-            id: 'app',
-            initial: 'chooser',
-            states: this.appStates()
-        });
+        this.stages = new StageMachine({ hooks: this.stageHooks(), steps: story.steps, phases: blackout.phases });
+        this.app = new AppMachine({ loads: this.loads, hooks: this.appHooks(), stages: this.stages });
         this.loop.fixed.add('visit', (dt) => void this.send({ type: 'tick', dt }));
         this.current = this.read();
+        // a loading state moves on by itself: the page hears of it
+        this.app.onChange(() => this.changed());
         this.frames = {
             subscribe: (run) => {
                 this.watching.add(run);
@@ -269,6 +250,12 @@ export class Game {
         return () => void this.subscribers.delete(run);
     };
 
+    /** From here on the loading states may fetch (the page, once it is in a browser: a render on the server fetches nothing). */
+    load = () => this.app.arm();
+
+    /** The wait for what the first screen needs has gone on long enough: show it anyway. */
+    patience = () => void this.send({ type: 'patience' });
+
     /** Choose the terminal version. True if that starts a visit from the top. */
     choose = () => this.send({ type: 'choose' });
     booted = () => void this.send({ type: 'booted' });
@@ -283,116 +270,42 @@ export class Game {
         this.watching.forEach((run) => run(this.count));
     };
 
-    private fight = ({ held }: { held: readonly RewardId[] }): Stage => {
-        this.carried = held;
-        return 'blackout';
-    };
-
-    /** Free play: nothing runs but the crew's tips and the Watcher. */
-    private passing = ({ dt }: { dt: number }) => {
-        const { watcher } = this;
-        this.hub.tick(dt);
-        this.story.tick(dt);
-        watcher.tick(dt);
-        this.ambushes.tick(dt, () => !!watcher.snapshot().encounter);
-    };
-
-    private stageStates = (): Record<Stage, StateDef<Stage, GameEvent>> => {
-        const cinematic = (): Stage => 'cinematic';
-        const { story, blackout, watcher, hub } = this;
-        return {
-            waiting: {
-                to: ['opening', 'explore', ...PLAY],
-                // the world may have come up while the identity scan still had the screen
-                enter: () => {
-                    if (this.world.is('up')) this.stages.send({ type: 'ready' });
-                },
-                on: {
-                    tick: this.passing,
-                    ready: () => (story.started && !story.active ? 'explore' : 'opening'),
-                    blackout: this.fight,
-                    cinematic
-                }
-            },
-            opening: {
-                to: ['explore'],
-                child: story.steps,
-                // nothing else is allowed to start: `skip` is the way out
-                on: { storyOver: () => (story.active ? undefined : 'explore') }
-            },
-            explore: {
-                to: ['opening', ...PLAY],
-                // the crew says what is in the way, once a visit
-                enter: () => hub.welcome(),
-                on: {
-                    tick: this.passing,
-                    ready: () => (story.started ? undefined : 'opening'),
-                    blackout: this.fight,
-                    cinematic,
-                    depart: () => {}
-                }
-            },
-            blackout: {
-                to: ['explore', 'cinematic'],
-                child: blackout.phases,
-                enter: () => void this.stages.send({ type: 'blackout', held: this.carried }),
-                on: {
-                    cinematic,
-                    fightOver: () => (blackout.open ? undefined : 'explore')
-                }
-            },
-            cinematic: {
-                to: ['explore', 'blackout'],
-                enter: () => watcher.dismiss(),
-                on: {
-                    cinematicEnd: () => 'explore',
-                    blackout: this.fight,
-                    depart: () => 'explore'
-                }
-            }
-        };
-    };
-
-    private appStates = (): Record<AppStatus, StateDef<AppStatus, GameEvent>> => ({
-        chooser: { to: ['boot'], on: { choose: () => 'boot' } },
-        boot: {
-            to: ['scan', 'chooser'],
-            // a new visit, from the very top
-            enter: (from) => {
-                this.alias = undefined;
-                // jumped here, the 3D world stays up behind the break-in
-                if (from) {
-                    this.world.send({ type: 'down' });
-                    this.breakin = 'cold';
-                    this.pending = undefined;
-                }
-                this.fresh();
-            },
-            on: { booted: () => 'scan', reset: () => 'chooser' }
+    /** What each stage does to the visit (`app/stage-machine.ts`). */
+    private stageHooks = (): StageHooks => ({
+        passing: (dt) => {
+            const { watcher } = this;
+            this.hub.tick(dt);
+            this.story.tick(dt);
+            watcher.tick(dt);
+            this.ambushes.tick(dt, () => !!watcher.snapshot().encounter);
         },
-        scan: {
-            to: ['world', 'chooser'],
-            on: {
-                granted: (event) => {
-                    this.alias = event.alias;
-                    this.story.call(event.alias);
-                    return 'world';
-                },
-                reset: () => 'chooser'
+        welcome: () => this.hub.welcome(),
+        dismiss: () => this.watcher.dismiss(),
+        worldUp: () => this.world.is('up'),
+        storyStarted: () => this.story.started,
+        storyActive: () => this.story.active,
+        fightOpen: () => this.blackout.open
+    });
+
+    /** What the app's states do to the visit. */
+    private appHooks = (): AppHooks => ({
+        // a new visit, from the very top
+        beginVisit: (from) => {
+            this.alias = undefined;
+            // jumped here, the 3D world stays up behind the break-in
+            if (from) {
+                this.world.send({ type: 'down' });
+                this.breakin = 'cold';
+                this.pending = undefined;
             }
+            this.fresh();
         },
-        world: {
-            to: ['chooser'],
-            child: this.stages,
-            on: {
-                // a burned alias has been replaced
-                granted: (event) => {
-                    this.alias = event.alias;
-                    this.story.call(event.alias);
-                },
-                reset: () => 'chooser'
-            }
-        }
+        grant: (alias) => {
+            this.alias = alias;
+            this.story.call(alias);
+        },
+        assets: (loads) => this.assets.set(loads),
+        chooser: (gpu) => this.gpu.set(gpu)
     });
 
     /**
@@ -415,6 +328,8 @@ export class Game {
         const explore = 'app:world:stages:explore';
         return [
             { under: '', machine: this.app },
+            ...(['fonts', 'gpu'] as const).map((name) => ({ under: 'app:loading', machine: this.loads[name] })),
+            ...(['code', 'cubes', 'scenery', 'stone'] as const).map((name) => ({ under: 'app:loadingScan', machine: this.loads[name] })),
             { under: 'app:boot', machine: this.standInIntrusion(), standIn: true },
             { under: 'app:world', machine: this.stages },
             { under: 'app:world:stages:opening', machine: this.story.steps },
@@ -529,7 +444,6 @@ export class Game {
         if (target.at !== 'blackout') return 'explore';
         // armed with everything there is to collect
         for (const { realm } of REWARDS) this.inventory.skip(realm);
-        this.carried = this.inventory.held();
         return 'blackout';
     };
 
@@ -539,7 +453,20 @@ export class Game {
         return safehouse ? HIDEOUT.id : HUB_ID;
     };
 
-    private jump = (target: Target) => {
+    /** What the world is made of, once it has all loaded. */
+    private worldLoads = (): WorldLoads | undefined => {
+        const { code, cubes, scenery, stone } = this.loads;
+        return [code, cubes, scenery, stone].every((one) => one.is('ready')) ? { code: code.value!, cubes: cubes.value!, scenery: scenery.value!, stone: stone.value! } : undefined;
+    };
+
+    private jump = (target: Target): void => {
+        const loads = this.worldLoads();
+        if (!loads && target.at !== 'breakin') {
+            // the world is not all loaded yet: jump once it is (the page may have been quick)
+            const { code, cubes, scenery, stone } = this.loads;
+            void Promise.allSettled([code, cubes, scenery, stone].map((one) => one.load())).then(() => this.jump(target));
+            return;
+        }
         const name = this.alias ?? buildAlias();
         this.scans.cancel?.();
         this.pending = undefined;
@@ -550,7 +477,8 @@ export class Game {
         this.atmosphere.send({ type: 'hack' });
         if (target.at === 'breakin' || target.at === 'scan') {
             this.breakin = target.at === 'scan' ? 'biometric' : target.stage;
-            this.app.startAt(target.at === 'scan' ? 'scan' : 'boot');
+            if (target.at === 'scan') this.app.startAt('scan', loads);
+            else this.app.startAt('boot');
         } else {
             this.breakin = 'cold';
             this.alias = name;
@@ -558,14 +486,15 @@ export class Game {
             if (this.world.is('up')) {
                 const stage = this.prime(target);
                 if (target.at !== 'beat') this.atmosphere.send({ type: 'entered' });
-                this.stages.startAt(stage);
-                this.app.startAt('world');
+                if (stage === 'blackout') this.stages.startAt('blackout', { held: this.inventory.held() });
+                else this.stages.startAt(stage);
+                this.app.startAt('world', loads);
                 if (target.at === 'blackout' && target.wave !== undefined) this.blackout.jump(target.wave);
                 this.messages.events.emit('stage.changed', { from: 'waiting', to: stage });
             } else {
                 // the world is still on its way: wait for it, then jump
                 this.pending = target;
-                this.app.startAt('world');
+                this.app.startAt('world', loads);
             }
         }
         this.changed();

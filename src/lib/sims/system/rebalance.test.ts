@@ -5,7 +5,7 @@ import type { Message } from './messages';
 import { homeOf, SHARDS, slotOf } from './partition';
 import { seeded } from './random';
 import { Ledger } from './services/ledger';
-import { describeIntegration, integration } from '#lib/test/integration';
+import { describeIntegration, integration } from '#lib/_test/integration';
 
 const quiesce = (city: City, ms = 40_000) => {
     city.workload.rate = 0;

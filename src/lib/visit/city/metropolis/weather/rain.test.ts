@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { addToScene, createShaderMaterial, removeFromScene, setShaderFloat, setThinInstances, type Mesh } from '@babylonjs/lite';
-import { createFakeScene } from '#lib/test/lite-mock';
-import { seededRandom } from '#lib/test/random';
-import { undeclaredUniforms } from '#lib/test/shader-uniforms';
+import { createFakeScene } from '#lib/_test/lite-mock';
+import { seededRandom } from '#lib/_test/random';
+import { undeclaredUniforms } from '#lib/_test/shader-uniforms';
 import { ShaderLibrary } from '#lib/engine/shaders/library';
 import { buildRainStreaks, RAIN, RainEmitter } from './rain';
 import { createStormState } from './storm';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
 describe('buildRainStreaks', () => {
     const options = { ...RAIN, count: 200 };

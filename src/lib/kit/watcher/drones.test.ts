@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createShaderMaterial } from '@babylonjs/lite';
-import { createFakeScene } from '#lib/test/lite-mock';
-import { undeclaredUniforms } from '#lib/test/shader-uniforms';
+import { createFakeScene } from '#lib/_test/lite-mock';
+import { undeclaredUniforms } from '#lib/_test/shader-uniforms';
 import { introSnapshot } from '#lib/visit/city/metropolis/intro';
 import { ShaderLibrary } from '#lib/engine/shaders/library';
 import { DOWN_SECONDS, DRONE_COUNT, DroneFleet } from './drone-fleet';
@@ -13,7 +13,7 @@ import type { Patrol } from '#lib/engine/scene/realm';
 import { huntLevel } from './hunt-level';
 import { beamFlicker, nearness, rounds, slowLid, twitch, unfold } from './horror';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
 const patrol: Patrol = { centre: [0, 0, 0], radius: 40, height: 20, floor: 1 };
 const quarry: [number, number, number] = [-60, 12, 0];

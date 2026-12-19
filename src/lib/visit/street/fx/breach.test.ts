@@ -3,7 +3,7 @@ import { Material } from '#lib/engine/voxels/town';
 import { BREACH } from '#lib/visit/street/alive';
 import { FLOOR, GATE, streetBlocks } from '#lib/visit/street/street';
 import { ALLEY } from '#lib/visit/street/plunge';
-import { integration } from '#lib/test/integration';
+import { integration } from '#lib/_test/integration';
 
 describe('the alley behind the shutter', () => {
     integration('is a clear corridor through the gate’s body and the city beyond, floored and roofed', () => {

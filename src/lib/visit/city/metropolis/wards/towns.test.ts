@@ -20,7 +20,7 @@ import { stackCorners, YARD, YARD_BUILDINGS, YARD_STAND } from './yard-town';
 import { wardCells } from '#lib/visit/city/metropolis/skyline/spires';
 import { isTown, lanternsOf, TOWNS, townCubes, townPoints } from './towns';
 import { wardGrid } from './ward-kit';
-import { integration } from '#lib/test/integration';
+import { integration } from '#lib/_test/integration';
 
 /** Points along a line, a unit or so apart. */
 const along = (a: readonly number[], b: readonly number[]) => {

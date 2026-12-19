@@ -22,11 +22,17 @@
 
 <script lang="ts">
     import { setScope } from '#lib/core/scope-context';
+    import { CITADEL_STONE, scenery } from '#lib/visit/city/metropolis';
+    import { streetCubes } from '#lib/visit/street';
     setScope(scope);
+    // what a state's needs hand the world in the app: here loaded by hand
+    const assets = Promise.all([streetCubes(), scenery(), CITADEL_STONE.load()]).then(([cubes, built, stone]) => ({ cubes, scenery: built, stone }));
 </script>
 
 <Story name="The whole world" asChild>
     <div class="relative h-screen w-full">
-        <Viewport {settings} messages={game.messages} />
+        {#await assets then loaded}
+            <Viewport {settings} messages={game.messages} assets={loaded} />
+        {/await}
     </div>
 </Story>

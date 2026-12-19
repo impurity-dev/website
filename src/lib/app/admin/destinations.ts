@@ -199,7 +199,7 @@ export type Now = {
 /** The destination that is where the visitor is, if any. */
 export const here = (now: Now): string | undefined => {
     if (now.app === 'scan') return keys.scan;
-    if (now.app === 'boot') return now.breakin === 'biometric' ? keys.scan : keys.step(now.breakin);
+    if (now.app === 'boot' || now.app === 'loadingScan') return now.breakin === 'biometric' ? keys.scan : keys.step(now.breakin);
     if (now.app !== 'world') return undefined;
     if (now.stage === 'cinematic') return keys.cinematic;
     if (now.stage === 'blackout') {

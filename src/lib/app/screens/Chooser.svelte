@@ -1,5 +1,7 @@
 <script lang="ts">
     import type { Settings } from '#lib/core/settings';
+    import type { GpuStatus } from './chooser/gpu';
+    import type { LoadableMachine } from '#lib/core/loadable';
     /**
      * The landing page: the visitor chooses how to look around. This only wires it together: three
      * cards (`chooser/`), a terminal that chooses them too, and the classes that run it. Each card
@@ -35,8 +37,12 @@
         onhack: () => void;
         /** What the visitor asked of the page. */
         settings: Settings;
+        /** The browser's answer about the GPU, handed on by the loading state (it may still be on its way). */
+        gpu: LoadableMachine<GpuStatus> | undefined;
+        /** The state's needs are in (or patience is out): the parts may come on. */
+        ready: boolean;
     };
-    let { profile, onhack, settings }: Props = $props();
+    let { profile, onhack, settings, gpu, ready }: Props = $props();
 
     // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const registry = new CardRegistry();
@@ -45,7 +51,7 @@
     // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const arrival = new Arrival({ settings });
     // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
-    const check = new GpuCheck({});
+    const check = new GpuCheck();
     // svelte-ignore state_referenced_locally
     // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const departure = new Departure({ settings });
@@ -59,15 +65,13 @@
             hack: () => onhack()
         }
     });
-    // each starts with the page and is let go with it
+    // the parts come on once the state's needs are in; each is let go with the page
     $effect(() => {
-        arrival.start();
-        return arrival.dispose;
+        if (ready) arrival.start();
     });
-    $effect(() => {
-        check.start();
-        return check.dispose;
-    });
+    $effect(() => arrival.dispose);
+    $effect(() => gpu?.subscribe(({ value }) => check.set(value)));
+    $effect(() => check.dispose);
     $effect(() => departure.dispose);
 
     /** The element whose top-left is where the honeycomb starts: the cards line their hexes up to it. */

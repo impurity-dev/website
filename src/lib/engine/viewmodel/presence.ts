@@ -3,11 +3,11 @@
  * (`unseen`, `hidden`, `forming`, `booting`, `on`): the first build of a visit is the whole one,
  * each after a trip a quick one. Time arrives a frame at a time; what the shaders need comes out.
  */
-import { StateMachine } from '#lib/core/state-machine';
+import { State, StateMachine } from '#lib/core/state-machine';
 import { BUILT } from '#lib/engine/effects/build';
 import { FORM, formSeconds, powerAt, type FormPace } from './form';
 
-export type Presence = 'unseen' | 'hidden' | 'forming' | 'booting' | 'on';
+type Presence = 'unseen' | 'hidden' | 'forming' | 'booting' | 'on';
 type Input = { type: 'show' } | { type: 'hide' } | { type: 'done' };
 
 /** Whether the deck is dark (the arms not there yet, or being built), powering on, or on. */
@@ -16,29 +16,57 @@ export type DeckPower = 'off' | 'booting' | 'on';
 /** What the shaders are told: seconds into the build (or `BUILT`), its front's length, the power. */
 export type Forming = { formed: number; length: number; power: number; deck: DeckPower };
 
+/** What the build's states tell the arms: how it is to be paced. */
+type PresenceBody = { paced(pace: FormPace): void };
+
+/** Not shown yet (`unseen`) or shown and put away again (`hidden`): the next show forms them. */
+class ArmsRestState extends State<Presence, Input> {
+    readonly to = ['forming'] as const;
+    override on = { show: () => 'forming' as const };
+}
+
+class ArmsFormingState extends State<Presence, Input> {
+    readonly to = ['booting', 'hidden'] as const;
+    override on = { done: () => 'booting' as const, hide: () => 'hidden' as const };
+
+    constructor(private readonly body: PresenceBody) {
+        super();
+    }
+
+    override enter(from: Presence | undefined) {
+        this.body.paced(from === 'unseen' ? 'full' : 'quick');
+    }
+}
+
+class ArmsBootingState extends State<Presence, Input> {
+    readonly to = ['on', 'hidden'] as const;
+    override on = { done: () => 'on' as const, hide: () => 'hidden' as const };
+}
+
+class ArmsOnState extends State<Presence, Input> {
+    readonly to = ['hidden'] as const;
+    override on = { hide: () => 'hidden' as const };
+}
+
+/** How the arms come to be: unseen, forming, booting, on, or put away. */
+class ArmsMachine extends StateMachine<Presence, Input> {
+    constructor(body: PresenceBody) {
+        super({
+            id: 'arms',
+            initial: 'unseen',
+            states: { unseen: new ArmsRestState(), hidden: new ArmsRestState(), forming: new ArmsFormingState(body), booting: new ArmsBootingState(), on: new ArmsOnState() }
+        });
+    }
+}
+
 export class ArmsPresence {
-    readonly machine: StateMachine<Presence, Input>;
+    readonly machine: ArmsMachine;
     /** How the build now running is paced, and how long the stage has run. */
     private pace: FormPace = 'full';
     private since = 0;
 
     constructor() {
-        const hide = () => 'hidden' as const;
-        this.machine = new StateMachine<Presence, Input>({
-            id: 'arms',
-            initial: 'unseen',
-            states: {
-                unseen: { to: ['forming'], on: { show: () => 'forming' } },
-                hidden: { to: ['forming'], on: { show: () => 'forming' } },
-                forming: {
-                    to: ['booting', 'hidden'],
-                    enter: (from) => (this.pace = from === 'unseen' ? 'full' : 'quick'),
-                    on: { done: () => 'booting', hide }
-                },
-                booting: { to: ['on', 'hidden'], on: { done: () => 'on', hide } },
-                on: { to: ['hidden'], on: { hide } }
-            }
-        });
+        this.machine = new ArmsMachine({ paced: (pace) => (this.pace = pace) });
         this.machine.onChange(() => (this.since = 0));
         this.machine.start();
     }

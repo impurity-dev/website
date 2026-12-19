@@ -6,7 +6,7 @@
  * it, and the shell tells it. The city's visitor, the street's, the arcade's and the chase's are
  * all one of these, on a mesh of their own (`table.ts`).
  */
-import { StateMachine, type StateDef } from '#lib/core/state-machine';
+import { State, StateMachine, type Handlers, type Part } from '#lib/core/state-machine';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { lengthOfLeg, pointAt, remaining, secondsFor, turnedAbout, upTo, type Leg, type Speeds } from './legs';
 import type { NavMesh } from './nav-mesh';
@@ -16,7 +16,7 @@ import type { NavMesh } from './nav-mesh';
  * halted part of the way along one. The machine's state is the place; what moves it is an event
  * (set off, pass a waypoint, arrive, halt, be put somewhere).
  */
-export type Spot = `at:${string}` | `along:${string}>${string}` | `halted:${string}>${string}`;
+type Spot = `at:${string}` | `along:${string}>${string}` | `halted:${string}>${string}`;
 
 type Input =
     /** Set off (or turn about on the way) into a hop, from a waypoint, a hop or a halt. */
@@ -76,51 +76,81 @@ export type Ground = {
     speeds: Speeds;
 };
 
-/** The machine of the mesh: a state for each waypoint and each hop (and a halt on it). */
-const travellerStates = (navMesh: NavMesh, gait: StateMachine<Gait, GaitInput>) => {
-    const ids = navMesh.waypoints;
-    const standing = ids.map(at);
-    const states: Record<string, StateDef<Spot, Input>> = {};
-    const common = { place: (e: { at: string }) => at(e.at) };
-    for (const id of ids) {
-        states[at(id)] = {
-            to: [...standing, ...navMesh.neighbours(id).map((n) => along(id, n))],
-            on: { ...common, 'set-off': (e) => e.into }
-        };
-        for (const n of navMesh.neighbours(id)) {
-            states[along(id, n)] = {
-                to: [...standing, along(id, n), halted(id, n), ...navMesh.neighbours(n).map((c) => along(n, c))],
-                child: gait,
-                on: {
-                    ...common,
-                    'set-off': (e) => e.into,
-                    pass: (e) => e.into,
-                    halt: (e) => e.into,
-                    arrive: (e) => at(e.at)
-                }
-            };
-            states[halted(id, n)] = {
-                to: [...standing, along(id, n), along(n, id)],
-                on: { ...common, 'set-off': (e) => e.into }
-            };
-        }
+const common = { place: (e: { at: string }) => at(e.at) };
+
+/** Standing at a waypoint: it may set off along any hop from it. */
+class WalkerAtState extends State<Spot, Input> {
+    readonly to: readonly Spot[];
+    override on: Handlers<Spot, Input> = { ...common, 'set-off': (e) => e.into };
+
+    constructor(props: { id: string; navMesh: NavMesh }) {
+        super();
+        const { id, navMesh } = props;
+        this.to = [...navMesh.waypoints.map(at), ...navMesh.neighbours(id).map((n) => along(id, n))];
     }
-    return states;
-};
+}
+
+/** Going along a hop; the gait runs inside it. */
+class WalkerAlongState extends State<Spot, Input> {
+    readonly to: readonly Spot[];
+    override readonly child: Part;
+    override on: Handlers<Spot, Input> = { ...common, 'set-off': (e) => e.into, pass: (e) => e.into, halt: (e) => e.into, arrive: (e) => at(e.at) };
+
+    constructor(props: { from: string; to: string; navMesh: NavMesh; gait: GaitMachine }) {
+        super();
+        const { from, to, navMesh, gait } = props;
+        this.child = gait;
+        this.to = [...navMesh.waypoints.map(at), along(from, to), halted(from, to), ...navMesh.neighbours(to).map((c) => along(to, c))];
+    }
+}
+
+/** Stopped part of the way along a hop: on again, or back. */
+class WalkerHaltedState extends State<Spot, Input> {
+    readonly to: readonly Spot[];
+    override on: Handlers<Spot, Input> = { ...common, 'set-off': (e) => e.into };
+
+    constructor(props: { from: string; to: string; navMesh: NavMesh }) {
+        super();
+        const { from, to, navMesh } = props;
+        this.to = [...navMesh.waypoints.map(at), along(from, to), along(to, from)];
+    }
+}
+
+/** The machine of the mesh: a state for each waypoint and each hop (and a halt on it). */
+class WalkerMachine extends StateMachine<Spot, Input> {
+    constructor(props: { id: string; navMesh: NavMesh; gait: GaitMachine; start: string }) {
+        const { id, navMesh, gait, start } = props;
+        const states: Record<string, State<Spot, Input>> = {};
+        for (const waypoint of navMesh.waypoints) {
+            states[at(waypoint)] = new WalkerAtState({ id: waypoint, navMesh });
+            for (const n of navMesh.neighbours(waypoint)) {
+                states[along(waypoint, n)] = new WalkerAlongState({ from: waypoint, to: n, navMesh, gait });
+                states[halted(waypoint, n)] = new WalkerHaltedState({ from: waypoint, to: n, navMesh });
+            }
+        }
+        super({ id, initial: at(start), states: states as Record<Spot, State<Spot, Input>> });
+    }
+}
 
 const aim = (from: Vec3Tuple, point: Vec3Tuple) => Math.atan2(point[0] - from[0], point[2] - from[2]);
 
+class GaitWalkingState extends State<Gait, GaitInput> {
+    readonly to = ['riding'] as const;
+    override on = { ride: () => 'riding' as const };
+}
+
+/** A ride cannot be left half way: it carries on to its end. */
+class GaitRidingState extends State<Gait, GaitInput> {
+    readonly to = ['walking'] as const;
+    override on = { walk: () => 'walking' as const };
+}
+
 /** Inside every `along:` state of a walker: on its feet, or carried. */
-export const createGait = () =>
-    new StateMachine<Gait, GaitInput>({
-        id: 'gait',
-        initial: 'walking',
-        states: {
-            walking: { to: ['riding'], on: { ride: () => 'riding' } },
-            // a ride cannot be left half way: it carries on to its end
-            riding: { to: ['walking'], on: { walk: () => 'walking' } }
-        }
-    });
+export class GaitMachine extends StateMachine<Gait, GaitInput> {
+    constructor() {
+        super({ id: 'gait', initial: 'walking', states: { walking: new GaitWalkingState(), riding: new GaitRidingState() } });
+    }
+}
 
 export type NavAgentProps = {
     ground: Ground;
@@ -128,8 +158,8 @@ export type NavAgentProps = {
 
 /** A walker on a ground's waypoint mesh (see the top of this file). */
 export class NavAgent {
-    readonly machine: StateMachine<Spot, Input>;
-    private readonly gait = createGait();
+    readonly machine: WalkerMachine;
+    private readonly gait = new GaitMachine();
     private readonly navMesh: NavMesh;
     private readonly speeds: Speeds;
     private readonly start: string;
@@ -170,11 +200,7 @@ export class NavAgent {
         this.ground = ground;
         const { navMesh, speeds, start } = ground;
         [this.navMesh, this.speeds, this.start] = [navMesh, speeds, start];
-        this.machine = new StateMachine<Spot, Input>({
-            id: ground.id,
-            initial: at(start),
-            states: travellerStates(navMesh, this.gait) as Record<Spot, StateDef<Spot, Input>>
-        });
+        this.machine = new WalkerMachine({ id: ground.id, navMesh, gait: this.gait, start });
         this.machine.start();
         this.standingAt = start;
         this.lastSafe = start;

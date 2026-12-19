@@ -4,7 +4,7 @@
  * (the story's beats, the HUD's states); this unit knows none of them.
  */
 import { writable } from 'svelte/store';
-import { StateMachine, type StateDef } from '#lib/core/state-machine';
+import { State, StateMachine, statesOf, type Handlers } from '#lib/core/state-machine';
 
 export const EMOTIONS = ['calm', 'curious', 'uneasy', 'alarmed', 'afraid', 'angry', 'determined', 'relieved', 'glitch'] as const;
 export type Emotion = (typeof EMOTIONS)[number];
@@ -43,22 +43,33 @@ export type ExpressionProps = {
     initial?: Emotion;
 };
 
+/** Feeling one emotion: any other can follow. */
+class ExpressionEmotionState extends State<Emotion, Feel> {
+    readonly to = EMOTIONS;
+    override on: Handlers<Emotion, Feel>;
+
+    constructor(emotion: Emotion) {
+        super();
+        this.on = { feel: (event) => (event.emotion === emotion ? undefined : event.emotion) };
+    }
+}
+
+/** A face's emotion, as a machine. */
+class ExpressionMachine extends StateMachine<Emotion, Feel> {
+    constructor(initial: Emotion) {
+        super({ id: 'expression', initial, states: statesOf(EMOTIONS, (emotion) => new ExpressionEmotionState(emotion)) });
+    }
+}
+
 /** A face's emotion: any emotion can follow any other. */
 export class Expression {
-    readonly machine: StateMachine<Emotion, Feel>;
+    readonly machine: ExpressionMachine;
     private readonly store = writable<Emotion>('calm');
     readonly subscribe = this.store.subscribe;
 
     constructor(props: ExpressionProps = {}) {
         const { initial = 'calm' } = props;
-        const states = {} as Record<Emotion, StateDef<Emotion, Feel>>;
-        for (const emotion of EMOTIONS) {
-            states[emotion] = {
-                to: EMOTIONS,
-                on: { feel: (event) => (event.emotion === emotion ? undefined : event.emotion) }
-            };
-        }
-        this.machine = new StateMachine<Emotion, Feel>({ id: 'expression', initial, states });
+        this.machine = new ExpressionMachine(initial);
         this.machine.start();
         this.store.set(initial);
         this.machine.onChange(({ to }) => this.store.set(to));

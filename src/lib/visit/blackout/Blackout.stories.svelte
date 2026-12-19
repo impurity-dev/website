@@ -2,7 +2,7 @@
     import { defineMeta } from '@storybook/sveltekit';
     import Blackout from './Blackout.svelte';
     import { BLACKOUT } from './game';
-    import { storyScope } from '#lib/test/story-scope';
+    import { storyScope } from '#lib/_storybook/story-scope';
     import type { RewardId } from '#lib/kit/rewards';
 
     const ALL: RewardId[] = ['objective', 'lens', 'map', 'kit', 'line'];
@@ -31,7 +31,7 @@
 </script>
 
 <script lang="ts">
-    import { provideStoryScope } from '#lib/test/story-scope';
+    import { provideStoryScope } from '#lib/_storybook/story-scope';
     provideStoryScope();
 </script>
 

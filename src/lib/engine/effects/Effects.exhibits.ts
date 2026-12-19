@@ -3,8 +3,8 @@
  * whose it is: a variable of the class on show (named for where it lives on it), or something only
  * this story does to show it (the loop, the layout of the panes): see `stage/controls.ts`.
  */
-import { controlsFor, hexOf, rgbOf, type Control, type Values } from '../stage/controls';
-import { onPlinth, type Exhibit } from '../stage/plinth';
+import { controlsFor, hexOf, rgbOf, type Control, type Values } from '#lib/_storybook/stage/controls';
+import { onPlinth, type Exhibit } from '#lib/_storybook/stage/plinth';
 import { Beam } from './beam';
 import { DebrisEmitter, type Chunk } from './debris';
 import { PaneGlass } from './glass';

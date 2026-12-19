@@ -55,13 +55,13 @@ import { TOWNS, townCubes } from '#lib/visit/city/metropolis/wards/towns';
 import { rampartCubes } from '#lib/visit/city/metropolis/skyline/rampart';
 import { OURS, Turn, type Mood } from '#lib/engine/effects/turn';
 import { SystemList, type TickTimer } from '#lib/core/tickable';
-import { StateMachine } from '#lib/core/state-machine';
+import { State, StateMachine } from '#lib/core/state-machine';
 import type { Era } from '#lib/engine/scene/realm';
 import type { Live } from '#lib/sims/system';
 import type { Aim } from '#lib/kit/shell';
 import { BUILDINGS as SECTION_BUILDINGS, type WardId } from '#lib/sims/topology';
 import { type WatcherSnapshot } from '#lib/kit/watcher';
-import { Citadel, buildCitadelVoxels } from '#lib/visit/city/metropolis/skyline/citadel';
+import { Citadel, CITADEL_STONE } from '#lib/visit/city/metropolis/skyline/citadel';
 import type { DoorLight } from './door-light';
 import { Atmosphere, HARBOUR_AIR } from './atmosphere';
 import { Construction } from './construction';
@@ -215,6 +215,23 @@ const DEFAULTS = {
     districts: [] as readonly District[]
 } satisfies Partial<CityRealmProps>;
 
+class EraMetropolisState extends State<Era, { type: Era }> {
+    readonly to = ['necropolis'] as const;
+    override on = { necropolis: () => 'necropolis' as const };
+}
+
+class EraNecropolisState extends State<Era, { type: Era }> {
+    readonly to = ['metropolis'] as const;
+    override on = { metropolis: () => 'metropolis' as const };
+}
+
+/** Which city stands: the metropolis, or the necropolis it is swapped for. */
+class EraMachine extends StateMachine<Era, { type: Era }> {
+    constructor() {
+        super({ id: 'era', initial: 'metropolis', states: { metropolis: new EraMetropolisState(), necropolis: new EraNecropolisState() } });
+    }
+}
+
 /** Where the tower's eye is. */
 const towerAt = (): Vec3Tuple => {
     const { x, y, z } = towerEye();
@@ -287,14 +304,7 @@ export class CityRealm
      * Which city stands. The tendrils and the far country are the necropolis's: the metropolis
      * has none, and the swap is made while the safehouse is shown, so the warp back finds it built.
      */
-    private readonly standing = new StateMachine<Era, { type: Era }>({
-        id: 'era',
-        initial: 'metropolis',
-        states: {
-            metropolis: { to: ['necropolis'], on: { necropolis: () => 'necropolis' } },
-            necropolis: { to: ['metropolis'], on: { metropolis: () => 'metropolis' } }
-        }
-    });
+    private readonly standing = new EraMachine();
     /** The five doors. */
     private readonly portals: LatticeSkin;
     /** The light in each door's mouth, in the order of `DOORS`. */
@@ -394,10 +404,15 @@ export class CityRealm
 
     /** The city takes a few seconds to build: this lets the page paint while it does. */
     static readonly create = async (props: Omit<CityRealmProps, 'stone' | 'built'>) => {
-        const [stone, built] = await Promise.all([buildCitadelVoxels(), scenery()]);
-        primeLinks(built.links);
+        const [stone, built] = await Promise.all([CITADEL_STONE.load(), scenery()]);
+        return CityRealm.assemble({ ...props, stone, built });
+    };
+
+    /** The city from what was loaded for it (a state's `needs`): nothing is awaited here. */
+    static readonly assemble = (props: CityRealmProps & { built: Scenery }) => {
+        primeLinks(props.built.links);
         // eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
-        return new CityRealm({ ...props, stone, built });
+        return new CityRealm(props);
     };
 
     constructor(private readonly props: CityRealmProps) {

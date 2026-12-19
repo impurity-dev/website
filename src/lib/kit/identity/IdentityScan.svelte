@@ -2,7 +2,7 @@
     import { fade } from 'svelte/transition';
     import Portrait from './Portrait.svelte';
     import { Delay } from './delay';
-    import { createScanPhases, type ScanPhase } from './phases';
+    import { ScanPhaseMachine, type ScanPhase } from './phases';
     import { SCANS, type ScanRequest } from './verify';
     import { getScope } from '#lib/core/scope-context';
     import { SWEEP_SECONDS, type ScanSound } from './sounds';
@@ -27,7 +27,7 @@
         hold?: boolean;
     } = $props();
 
-    const phases = createScanPhases();
+    const phases = new ScanPhaseMachine();
     phases.start();
     let phase = $state<ScanPhase>('acquire');
     phases.onChange(({ to }) => (phase = to));

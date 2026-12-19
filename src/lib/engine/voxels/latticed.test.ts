@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seededRandom } from '#lib/test/random';
+import { seededRandom } from '#lib/_test/random';
 import { CELL } from './lattice';
 import { Flow, latticed, PLACE_SCALE, placeTable } from './latticed';
 import { surroundings } from './surroundings';

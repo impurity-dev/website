@@ -1,7 +1,7 @@
 <script module lang="ts">
     import { defineMeta } from '@storybook/sveltekit';
-    import { controlsOf, showing } from '#lib/engine/stage/plinth';
-    import StageView from '#lib/engine/stage/StageView.svelte';
+    import { controlsOf, showing } from '#lib/_storybook/stage/plinth';
+    import StageView from '#lib/_storybook/stage/StageView.svelte';
     import { weatherExhibits } from './Weather.exhibits';
 
     /** Show the code as written: Storybook's Svelte source step would otherwise blank it. */
@@ -64,7 +64,7 @@
     parameters={{
         docs: {
             description: {
-                story: 'Made in `src/lib/visit/city/metropolis/Weather.exhibits.ts` (id `ocean`).\n\n**`VoxelFactory`**: Factory for unit-cube voxel meshes. Lite meshes are plain data that callers add to (and remove from) the scene themselves, so each consumer owns the voxel it receives.\n\n- Where: `src/lib/engine/voxels/manager.ts:7`\n- Used by: `src/lib/engine/stage/structures.ts`, `src/lib/engine/voxels/jointed-figures.ts`, `src/lib/engine/voxels/movers.ts`, `src/lib/engine/voxels/place-skin.ts`, `src/lib/visit/arcade/arcade-set.ts`, `src/lib/visit/city/places/place-realm.ts`\n\n**`Ocean`**: no description yet.\n\n- Where: `src/lib/visit/city/metropolis/weather/ocean.ts:132`\n- Used by: `src/lib/visit/city/metropolis/metropolis.ts`'
+                story: 'Made in `src/lib/visit/city/metropolis/Weather.exhibits.ts` (id `ocean`).\n\n**`VoxelFactory`**: Factory for unit-cube voxel meshes. Lite meshes are plain data that callers add to (and remove from) the scene themselves, so each consumer owns the voxel it receives.\n\n- Where: `src/lib/engine/voxels/manager.ts:7`\n- Used by: `src/lib/_storybook/stage/structures.ts`, `src/lib/engine/voxels/jointed-figures.ts`, `src/lib/engine/voxels/movers.ts`, `src/lib/engine/voxels/place-skin.ts`, `src/lib/visit/arcade/arcade-set.ts`, `src/lib/visit/city/places/place-realm.ts`\n\n**`Ocean`**: no description yet.\n\n- Where: `src/lib/visit/city/metropolis/weather/ocean.ts:132`\n- Used by: `src/lib/visit/city/metropolis/metropolis.ts`'
             },
             source: {
                 type: 'code',

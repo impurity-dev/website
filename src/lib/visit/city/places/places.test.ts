@@ -1,9 +1,9 @@
-import { fakeVoxels } from '#lib/test/voxels';
+import { fakeVoxels } from '#lib/_test/voxels';
 import { framed, LENS } from '#lib/engine/cameras/head';
 import { describe, expect, it, vi } from 'vitest';
 import { setThinInstanceCount, updateStorageBuffer } from '@babylonjs/lite';
-import { createFakeScene } from '#lib/test/lite-mock';
-import { seededRandom } from '#lib/test/random';
+import { createFakeScene } from '#lib/_test/lite-mock';
+import { seededRandom } from '#lib/_test/random';
 import { jobSlugs, lookup, parentPath, walk } from '#lib/content/fs';
 import { DESTINATIONS, getLocation } from '#lib/content/locations';
 import { RESUME } from '#lib/content/resume';
@@ -17,9 +17,9 @@ import { clearingOf, EYE, PING_SECONDS, placeMarkers, placeView, READING, ROAM, 
 import { CONSTRUCTS, createProjectsRealm, foundryLayout, PROJECTS_THEME } from './projects';
 import { createSkillsRealm, helixLayout, podVoxels, SKILLS_THEME } from './skills';
 import { arcSlots } from './slots';
-import { integration } from '#lib/test/integration';
+import { integration } from '#lib/_test/integration';
 
-vi.mock('@babylonjs/lite', () => import('#lib/test/lite-mock'));
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
 const PLACES = {
     about: { theme: ABOUT_THEME, layout: aboutLayout, create: createAboutRealm },

@@ -11,7 +11,7 @@
  *
  * A machine; what the visitor chose is plain data beside it.
  */
-import { StateMachine } from '#lib/core/state-machine';
+import { State, StateMachine, type Handlers } from '#lib/core/state-machine';
 
 export type LogView = 'folded' | 'peeking' | 'open';
 
@@ -42,60 +42,85 @@ export const PEEK = { lines: 3, base: 4, perLine: 1.5, error: 2 } as const;
 /** How long a peek of `lines` lines stays, in seconds. */
 export const peekFor = (lines: number, error: boolean) => PEEK.base + PEEK.perLine * Math.min(lines, PEEK.lines) + (error ? PEEK.error : 0);
 
+type LogProps = { viewer: LogViewer };
+
+class LogFoldedState extends State<LogView, LogInput> {
+    readonly to = ['peeking', 'open'] as const;
+    override on: Handlers<LogView, LogInput>;
+
+    constructor(props: LogProps) {
+        super();
+        const { viewer } = props;
+        this.on = {
+            said: ({ lines, error }) => viewer.answered(lines, error),
+            toggle: () => viewer.open(),
+            choose: ({ open: wanted }) => (wanted ? viewer.open() : void viewer.fold()),
+            back: () => {
+                const was = viewer.before;
+                viewer.before = undefined;
+                return was && was !== 'folded' ? was : undefined;
+            }
+        };
+    }
+}
+
+class LogPeekingState extends State<LogView, LogInput> {
+    // a new answer while peeking starts the peek again
+    readonly to = ['folded', 'open', 'peeking'] as const;
+    override on: Handlers<LogView, LogInput>;
+
+    constructor(props: LogProps) {
+        super();
+        const { viewer } = props;
+        this.on = {
+            said: ({ lines, error }) => viewer.answered(lines, error),
+            toggle: () => viewer.open(),
+            fold: () => viewer.fold(),
+            choose: ({ open: wanted }) => viewer.choose(wanted),
+            acted: () => 'folded',
+            expire: () => 'folded',
+            aside: () => viewer.aside('peeking')
+        };
+    }
+}
+
+class LogOpenState extends State<LogView, LogInput> {
+    readonly to = ['folded'] as const;
+    override on: Handlers<LogView, LogInput>;
+
+    constructor(props: LogProps) {
+        super();
+        const { viewer } = props;
+        this.on = {
+            // open is open: the answer is read there
+            said: () => undefined,
+            toggle: () => viewer.fold(),
+            fold: () => viewer.fold(),
+            choose: ({ open: wanted }) => (wanted ? void viewer.open() : viewer.fold()),
+            // a log the visitor did not open gets out of the world's way
+            acted: () => (viewer.chosen === 'open' ? undefined : 'folded'),
+            aside: () => viewer.aside('open')
+        };
+    }
+}
+
+/** How much of the log is on show. */
+class LogMachine extends StateMachine<LogView, LogInput> {
+    constructor(props: LogProps) {
+        super({ id: 'log', initial: 'folded', states: { folded: new LogFoldedState(props), peeking: new LogPeekingState(props), open: new LogOpenState(props) } });
+    }
+}
+
 /** The log's machine, and what the visitor chose beside it. */
 export class LogViewer {
     /** What the visitor chose, if anything: it holds until they choose otherwise. */
-    private chosen: 'open' | 'closed' | undefined;
+    chosen: 'open' | 'closed' | undefined;
     /** How long the current peek stays. */
     private staying = peekFor(1, false);
     /** What it was before being put aside. */
-    private before: LogView | undefined;
+    before: LogView | undefined;
 
-    readonly machine = new StateMachine<LogView, LogInput>({
-        id: 'log',
-        initial: 'folded',
-        states: {
-            folded: {
-                to: ['peeking', 'open'],
-                on: {
-                    said: ({ lines, error }) => this.answered(lines, error),
-                    toggle: () => this.open(),
-                    choose: ({ open: wanted }) => (wanted ? this.open() : void this.fold()),
-                    back: () => {
-                        const was = this.before;
-                        this.before = undefined;
-                        return was && was !== 'folded' ? was : undefined;
-                    }
-                }
-            },
-            peeking: {
-                // a new answer while peeking starts the peek again
-                to: ['folded', 'open', 'peeking'],
-                on: {
-                    said: ({ lines, error }) => this.answered(lines, error),
-                    toggle: () => this.open(),
-                    fold: () => this.fold(),
-                    choose: ({ open: wanted }) => this.choose(wanted),
-                    acted: () => 'folded',
-                    expire: () => 'folded',
-                    aside: () => this.aside('peeking')
-                }
-            },
-            open: {
-                to: ['folded'],
-                on: {
-                    // open is open: the answer is read there
-                    said: () => undefined,
-                    toggle: () => this.fold(),
-                    fold: () => this.fold(),
-                    choose: ({ open: wanted }) => (wanted ? void this.open() : this.fold()),
-                    // a log the visitor did not open gets out of the world's way
-                    acted: () => (this.chosen === 'open' ? undefined : 'folded'),
-                    aside: () => this.aside('open')
-                }
-            }
-        }
-    });
+    readonly machine = new LogMachine({ viewer: this });
 
     get view(): LogView {
         return this.machine.running ? this.machine.state : 'folded';
@@ -115,7 +140,7 @@ export class LogViewer {
     send = (input: LogInput) => this.machine.send(input);
 
     /** Where an answer puts the log, from wherever it is. */
-    private answered = (lines: number, error: boolean): LogView | undefined => {
+    answered = (lines: number, error: boolean): LogView | undefined => {
         if (!lines) return undefined;
         if (this.chosen === 'open') return 'open';
         if (lines > PEEK.lines && this.chosen !== 'closed') return 'open';
@@ -123,19 +148,19 @@ export class LogViewer {
         return 'peeking';
     };
 
-    private open = (): LogView => {
+    open = (): LogView => {
         this.chosen = 'open';
         return 'open';
     };
 
-    private fold = (): LogView => {
+    fold = (): LogView => {
         this.chosen = 'closed';
         return 'folded';
     };
 
-    private choose = (wanted: boolean) => (wanted ? this.open() : this.fold());
+    choose = (wanted: boolean) => (wanted ? this.open() : this.fold());
 
-    private aside = (from: LogView) => {
+    aside = (from: LogView) => {
         this.before = from;
         return 'folded' as const;
     };

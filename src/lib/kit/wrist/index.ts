@@ -3,7 +3,7 @@ import { WristDeck } from './deck';
 import { token } from '#lib/core/scope';
 
 export { KEPT, WristDeck } from './deck';
-export type { FeedEntry, Printed, WristLine, WristPage, WristSnapshot, WristState } from './deck';
+export type { FeedEntry, Printed, WristLine, WristPage, WristSnapshot } from './deck';
 export { serveWrist } from './serve';
 export type { WristCommands, WristEvents } from './messages';
 

@@ -5,6 +5,8 @@ import type { Scope } from '#lib/core/scope';
 import { ATMOSPHERE } from '#lib/app/atmosphere';
 import { AUDIO_DIRECTOR } from '#lib/app/audio-director';
 import type { GameProps } from '#lib/app/game';
+import type { AppLoads } from '#lib/app/loading';
+import { LoadableMachine } from '#lib/core/loadable';
 import { MESSAGES } from '#lib/app/messages';
 import { createAppScope, createVisitScope } from '#lib/app/services';
 import { LIVE } from '#lib/sims/system';
@@ -34,6 +36,20 @@ const testVisitScope = (overrides: (scope: Scope) => void = () => {}) => {
     );
     overrides(scope);
     return scope;
+};
+
+/** What the app loads, all in already, with stand-in values nothing reads: the loading states go straight on. */
+const loadedApp = (): AppLoads => {
+    const one = <T>(id: string) => LoadableMachine.loaded(id, {} as T);
+    return {
+        fonts: one('fonts'),
+        gpu: one('gpu'),
+        code: one('viewport-code'),
+        cubes: one('street-cubes'),
+        scenery: one('scenery'),
+        stone: one('citadel-stone'),
+        face: one('face')
+    };
 };
 
 /**
@@ -76,6 +92,7 @@ export const gameParts = (parts: Partial<GameProps> = {}): GameProps => {
         audioDirector: scope.get(AUDIO_DIRECTOR),
         messages: scope.get(MESSAGES),
         hub: scope.get(HUB),
-        ambushes: scope.get(AMBUSHES)
+        ambushes: scope.get(AMBUSHES),
+        loads: parts.loads ?? loadedApp()
     };
 };

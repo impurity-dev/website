@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { HUB_ID } from '#lib/content/locations';
 import { inOwnerHome, OWNER_HOME, walk } from '#lib/content/fs';
-import { anyPath, commandLine, fc, property } from '#lib/test/property';
+import { anyPath, commandLine, fc, property } from '#lib/_test/property';
 import { SERVICES } from '#lib/kit/watcher/services';
 import { createCommands, type NavigationState } from './commands';
 import { Confirm } from './confirm';

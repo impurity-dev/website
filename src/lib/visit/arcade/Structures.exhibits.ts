@@ -1,6 +1,6 @@
 /** The arcade's room, one structure at a time. */
-import type { Exhibit } from '#lib/engine/stage/plinth';
-import { blocksExhibit } from '#lib/engine/stage/structures';
+import type { Exhibit } from '#lib/_storybook/stage/plinth';
+import { blocksExhibit } from '#lib/_storybook/stage/structures';
 import { Blocks } from '#lib/engine/voxels/town';
 import { arcadeBlocks, back, booth, cabinet, change, claw, counter, pinball, scores, shell, STYLES } from '#lib/visit/arcade/room/interior';
 import { structure } from '#lib/visit/arcade/room/structure';

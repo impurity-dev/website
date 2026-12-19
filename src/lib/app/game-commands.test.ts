@@ -1,5 +1,5 @@
-import { gameParts } from '#lib/test/game-parts';
-import { inventoryRepository, watcherRepository } from '#lib/test/repositories';
+import { gameParts } from '#lib/_test/game-parts';
+import { inventoryRepository, watcherRepository } from '#lib/_test/repositories';
 import { describe, expect, it, vi } from 'vitest';
 import { Game } from './game';
 import { Blackout } from '#lib/visit/blackout/game';

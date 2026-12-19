@@ -34,7 +34,7 @@ const CROSSINGS = {
     city: ['later']
 };
 
-const NOT_TEST = { pathNot: ['\\.test\\.ts$', '^src/lib/test/'] };
+const NOT_TEST = { pathNot: ['\\.test\\.ts$', '^src/lib/_test/', '^src/lib/_storybook/'] };
 const layerRules = Object.entries(USES).map(([layer, uses]) => ({
     name: `layer-${layer}`,
     comment: `${layer} may use only itself and ${uses.join(', ') || 'nothing'}`,
@@ -69,7 +69,7 @@ const doorRules = units.map((unit) => ({
     name: `door-${unit.replaceAll('/', '-')}`,
     comment: `${unit} is reached from outside only through index.ts, ui.ts or world.ts`,
     severity: 'error',
-    from: { pathNot: [`^${LIB}/${unit}/`, '\\.test\\.ts$', '^src/lib/test/'] },
+    from: { pathNot: [`^${LIB}/${unit}/`, '\\.test\\.ts$', '^src/lib/_test/', '^src/lib/_storybook/'] },
     to: { path: `^${LIB}/${unit}/`, pathNot: `^${LIB}/${unit}/(index|ui|world)\\.ts$` }
 }));
 
