@@ -146,15 +146,41 @@ Counted once by regex over non-test `src` (no longer guarded): `Map<string` **87
 
 The sims' old `Registry` actor is now `ServiceRegistry`. What `Record<string` remains, by kind:
 
-| Kind                                                                      | Count | Why left                                                                                                                       |
-| ------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `Record<string, never>`: a message with no payload                        | 12    | the bus contract                                                                                                               |
-| `T extends Record<string, unknown>` bound, hook cast                      | 11    | generic bound, not a table                                                                                                     |
-| `satisfies Record<string, X>` on a literal                                | 13    | checks values; keys stay inferred                                                                                              |
-| Handler tables of the shell and the lab (`Record<string, Command>`)       | 26    | keyed by what is typed; CODEQUALITY: a table of handlers is data                                                               |
-| JSON shapes and data (`content/`, CRDT state, health snapshots)           | 20    | shape of data, not state on an object                                                                                          |
-| Locals built and returned in one function                                 | 5     | `build*` rule                                                                                                                  |
-| Constant tables keyed by ids (sounds, voices, designs, portals, moves, …) | 57    | plan 11 (`docs/plan/11-typed-ids.md`): keys arrive as `string`; each becomes a union once its source is typed, as `BeatId` was |
+| Kind                                                                | Count | Why left                                                                                                                                                               |
+| ------------------------------------------------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Record<string, never>`: a message with no payload                  | 12    | the bus contract                                                                                                                                                       |
+| `T extends Record<string, unknown>` bound, hook cast                | 11    | generic bound, not a table                                                                                                                                             |
+| `satisfies Record<string, X>` on a literal                          | 13    | checks values; keys stay inferred                                                                                                                                      |
+| Handler tables of the shell and the lab (`Record<string, Command>`) | 26    | keyed by what is typed; CODEQUALITY: a table of handlers is data                                                                                                       |
+| JSON shapes and data (`content/`, CRDT state, health snapshots)     | 20    | shape of data, not state on an object                                                                                                                                  |
+| Locals built and returned in one function                           | 5     | `build*` rule                                                                                                                                                          |
+| Constant tables keyed by text (see below)                           | 18    | (105 now, less the 87 of the rows above, which did not change) the keys are typed words, file names or paths: free text, narrowed with a guard where they meet a union |
+
+## Typed ids (plan 11)
+
+`Record<string` in non-test `src`: **146 → 105** (the count was no longer guarded; counted once by regex).
+Each family is one union, made once, with the tables keyed by it; a typo in a key fails `pnpm check`.
+
+| Union                                          | Made in                                                                 | Keys                                                                                         |
+| ---------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `DeedVerb`                                     | `kit/explore/place.ts`                                                  | `FIGHT_SOUNDS`, `BLOW_SOUNDS`, `ARM_DEEDS`, `COMES` (`ACTS` is `ActWord`: typed words)       |
+| `Speaker`, `BeatId`, `AttackId`, `SectionId`   | `content/` (`speakers`, `beats`, `attacks`, `locations`)                | voices, designs, `TOLD_BY_*`, `BUILDINGS`, door shapes and mouths, `fs` sections             |
+| `LiveCabinet`, `Stand`, `SignId`, `SignTone`   | `arcade/room`, `street/buildings`, `street/signage`                     | `DEMOS`, `ATTRACT`, `OF_STAND`, `ARCADE_SIGNS`, `TONES`                                      |
+| `ChaseWay`                                     | `street/ways/chase.ts` (`CHASE_WAYS`)                                   | `RUNS`, `RUN_WAYS`, `WAY_AIMS`, `PARKOUR`, `SIGHTS`, `BLOCKS`, `Advice`, `tones`, `replies`  |
+| `CityWay`                                      | `metropolis/nav.ts` (`WAYS`)                                            | `rising`, `wayTiles`, `Metropolis.ways`, `Chapter.way`, the hub's `waves` (`Tally<CityWay>`) |
+| `AppName`, `ServiceId`, `EventKind`, `ThemeId` | `sims/system/services/fleet.ts`, `sims/topology`, `kit/shell/themes.ts` | `APP_COLOURS`, `KIND_COLOURS`, the event colour tables, `Env.load`, `Endpoints`, `ALIASES`   |
+
+- **Text stays text, narrowed once.** `cd` words, `choices`, a deed's `thing` and a story `Station` are
+  free text; a guard (`isChaseWay`, `isAppName`, `isSectionId`, `wordOfRun`) or a `Map` made from the typed
+  table is where they meet a union. No lookup is cast.
+- `tableOf` and `entriesOf` (`core/table.ts`) make and read a complete `Record<K, V>`; the one cast is inside.
+  `Tally<K>` is generic over its key (default `string`).
+- **Left as text, on purpose:** `ChunkId` (shader chunks and stages are keyed by the file paths `import.meta.glob`
+  gives), `MEMORIES`/`SLOTS` (file names), `NAMES` and `HOW_TO` (carried items and typed words), `UNITS`,
+  `CAUSEWAY_FILES`, `STATIC_FILES`, `MAN`, `DROP`/`ANYWHERE` (typed words and paths), `CODE` (a character),
+  `INTO` (admin text), `vv` and `merge.ts` (data by node id), `LEAKS`, `GLYPH_ROWS`, `merge KINDS`, the
+  handler tables.
+- A test that used an id that did not exist was fixed to a real one: a deed `look`, an arm deed `cat`, a speaker `nobody`.
 
 ## Shared interfaces: rescan (plan 08, 2026-12-18)
 

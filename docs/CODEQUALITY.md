@@ -119,6 +119,7 @@ export class Synth extends Lifecycle {
   numbers, no string built), `Memo` (made once per key). All in `core/`.
 - No `Map<string, X>` outside them (by review; no count guards it now). A table
   that belongs to one concept with rules gets its own class, not a `Registry` a stranger edits.
-- Keys are a closed union where the set is closed and its source has the same type (`BeatId`);
+- Keys are a closed union where the set is closed and its source has the same type (`BeatId`,
+  `ChaseWay`, `AppName`); `tableOf` (`core/table.ts`) makes a complete table without a cast at a lookup;
   `Record<string, X>` stays where keys arrive as text (what is typed, content ids): see
   [architecture-review](features/architecture-review.md#loose-tables-plan-10).

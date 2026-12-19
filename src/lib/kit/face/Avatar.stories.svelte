@@ -2,8 +2,9 @@
     import { defineMeta } from '@storybook/sveltekit';
     import { EMOTIONS } from './expression';
     import Avatar from './Avatar.svelte';
+    import type { Speaker } from '#lib/content/speakers';
 
-    const WHO = ['vesper', 'orin', 'butler', 'overrun', 'attendant', 'watcher'];
+    const WHO = ['vesper', 'orin', 'butler', 'overrun', 'attendant', 'watcher'] as const satisfies readonly Speaker[];
 
     const { Story } = defineMeta({
         title: 'kit/Avatar',

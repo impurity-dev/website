@@ -1,6 +1,7 @@
+import { entriesOf } from '#lib/core/table';
 import { describe, expect, it } from 'vitest';
 import { Material } from '#lib/engine/voxels/town';
-import { LEGS, onWreckRoof, RUN_PACE, RUNS } from './chase';
+import { type ChaseWay, LEGS, onWreckRoof, RUN_PACE, RUNS, wordsOf } from './chase';
 import { STREET_FEET, streetPoint } from '#lib/visit/street/layout';
 import {
     BLOCK_LEAD,
@@ -36,12 +37,12 @@ const CARRIED = new Set<number>(
         .map(([, id]) => id)
 );
 const solids = streetBlocks().filter((b) => !CARRIED.has(b.material));
-const at = (word: string, i: number) => {
+const at = (word: ChaseWay, i: number) => {
     const [u, s, lift = 0] = RUNS[word][i];
     return { u, s, feet: STREET_FEET + lift };
 };
 /** Solids whose top is just under the feet at a point (within `near` across). */
-const under = (word: string, i: number, near = 0.6) => {
+const under = (word: ChaseWay, i: number, near = 0.6) => {
     const { u, s, feet } = at(word, i);
     return solids.filter(
         (b) =>
@@ -57,7 +58,7 @@ describe('the moves of the chase', () => {
         const ways = LEGS.filter((l) => ['chase2', 'chase4', 'chase6'].includes(l.id)).flatMap((l) => [...Object.keys(l.ways), ...Object.keys(l.tools ?? {})]);
         // the swing goes over their heads
         expect(Object.keys(BLOCKS).sort()).toEqual(ways.filter((w) => w !== 'swing').sort());
-        for (const [word, { at: stretch, share }] of Object.entries(BLOCKS)) {
+        for (const [word, { at: stretch, share }] of entriesOf(BLOCKS)) {
             expect(movesOf(word)[stretch], word).toBe('run');
             const { comes, spot } = blockOf(word)!;
             expect(comes, word).toBeGreaterThan(0);
@@ -66,14 +67,14 @@ describe('the moves of the chase', () => {
             spot.forEach((v, i) => expect(v).toBeCloseTo(a[i] + (b[i] - a[i]) * share));
         }
         // never on the car while it falls: only once you are off its back end
-        const off = PARKOUR.train.at(-1)!;
-        expect(BLOCKS.train.at).toBeGreaterThanOrEqual(off.at + (off.span ?? 1));
+        const off = PARKOUR.train!.at(-1)!;
+        expect(BLOCKS.train!.at).toBeGreaterThanOrEqual(off.at + (off.span ?? 1));
         expect(blockOf('swing')).toBeUndefined();
     });
 
     it('puts each move on a way of the chase, over a thing it names', () => {
         const words = LEGS.flatMap((leg) => [...Object.keys(leg.ways), ...Object.keys(leg.tools ?? {})]);
-        for (const [word, moves] of Object.entries(PARKOUR)) {
+        for (const [word, moves] of entriesOf(PARKOUR)) {
             expect(words).toContain(word);
             for (const move of moves) {
                 expect(move.over.length).toBeGreaterThan(4);
@@ -83,7 +84,7 @@ describe('the moves of the chase', () => {
     });
 
     it('vaults onto something solid, from right in front of it', () => {
-        for (const [word, moves] of Object.entries(PARKOUR))
+        for (const [word, moves] of entriesOf(PARKOUR))
             for (const move of moves.filter((m) => m.kind === 'vault')) {
                 const top = at(word, move.at + 1);
                 const start = at(word, move.at);
@@ -104,7 +105,7 @@ describe('the moves of the chase', () => {
     });
 
     it('comes down from a drop on the ground', () => {
-        for (const [word, moves] of Object.entries(PARKOUR))
+        for (const [word, moves] of entriesOf(PARKOUR))
             for (const move of moves.filter((m) => m.kind === 'drop')) expect(under(word, move.at + 1).length, `${word}: lands on nothing`).toBeGreaterThan(0);
     });
 
@@ -116,10 +117,10 @@ describe('the moves of the chase', () => {
         expect(movesOf('train')[2]).toBe('run');
         expect(moveOn('train', 3)?.kind).toBe('drop');
         expect(moveOn('train', 3)?.breaks).toBe(true);
-        expect(PARKOUR.train.filter((m) => m.breaks)).toHaveLength(1);
+        expect(PARKOUR.train!.filter((m) => m.breaks)).toHaveLength(1);
         expect(movesOf('train')[4]).toBe('run');
         expect(moveOn('train', 5)?.kind).toBe('leap');
-        const swing = PARKOUR.swing[0];
+        const swing = PARKOUR.swing![0];
         const arc = RUNS.swing.slice(swing.at, swing.at + (swing.span ?? 1) + 1);
         const high = arc.reduce((a, b) => ((b[2] ?? 0) > (a[2] ?? 0) ? b : a));
         // the stall's awning is under the top of the arc
@@ -136,11 +137,11 @@ describe('the moves of the chase', () => {
         expect(new Set(movesOf('awnings'))).toEqual(new Set(['run']));
         expect(movesOf('stairs')).toEqual(['run', 'vault', 'drop', 'run', 'run', 'run']);
         expect(movesOf('swing')).toEqual(['swing', 'swing', 'swing', 'swing', 'swing', 'drop']);
-        for (const leg of LEGS) for (const word of [...Object.keys(leg.ways), ...Object.keys(leg.tools ?? {})]) expect(movesOf(word)).toHaveLength(RUNS[word].length - 1);
+        for (const leg of LEGS) for (const word of wordsOf(leg)) expect(movesOf(word)).toHaveLength(RUNS[word].length - 1);
     });
 
     it('gives a move its own time, the feet slowing to it, and counts it in the run', () => {
-        for (const [word, moves] of Object.entries(PARKOUR)) {
+        for (const [word, moves] of entriesOf(PARKOUR)) {
             const seconds = stretchSeconds(word);
             const rates = stretchRates(word);
             for (const move of moves) {
@@ -174,7 +175,7 @@ describe('the moves of the chase', () => {
 
     it('looks at what is coming before it gets there, and where it lands as it goes', () => {
         const points = pointsOf('jump');
-        const vault = PARKOUR.jump[0];
+        const vault = PARKOUR.jump![0];
         const start = points[vault.at];
         const from = points[vault.at - 1];
         const k = 2 / Math.hypot(start[0] - from[0], start[2] - from[2]);
@@ -230,7 +231,7 @@ describe('the moves of the chase', () => {
 
     it('glances down over the edge at the pit, on a long enough stretch, more in its middle', () => {
         expect(Object.keys(SIGHTS).length).toBeGreaterThan(3);
-        for (const [word, sights] of Object.entries(SIGHTS))
+        for (const [word, sights] of entriesOf(SIGHTS))
             for (const sight of sights) {
                 const [u, s, lift = 0] = sight.look;
                 // down there, where the quarter is going into its pit

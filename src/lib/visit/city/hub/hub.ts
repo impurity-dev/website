@@ -16,7 +16,7 @@ import { construct, type Make } from '#lib/core/make';
 import { token } from '#lib/core/scope';
 import { Tally } from '#lib/core/tally';
 import { State, StateMachine, type Handlers, type Part } from '#lib/core/state-machine';
-import { hops, landmark, lengthOfWay, rising, sinkAll, TERRAIN } from '#lib/visit/city/metropolis/index';
+import { hops, landmark, lengthOfWay, rising, sinkAll, TERRAIN, type CityWay } from '#lib/visit/city/metropolis/index';
 import { BUILDINGS, type WardId } from '#lib/sims/topology';
 import { CHAPTERS, FINALE, WARD_TALK, type Chapter } from './chapters';
 import { Puzzle } from '#lib/kit/puzzle';
@@ -257,7 +257,7 @@ export class Hub {
     index = 0;
     current_: Puzzle<HubBox> | undefined;
     /** The ways that have been opened, and how far each one's wave has come. */
-    readonly waves = new Tally();
+    readonly waves = new Tally<CityWay>();
     private said: string[] = [];
     private since = 0;
     private readonly spoken = new Set<(lines: string[]) => void>();

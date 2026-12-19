@@ -1,3 +1,4 @@
+import { isSectionId } from '#lib/content/locations';
 import type { Announces, Handles } from '#lib/core/messaging/channels';
 import type { Live } from '#lib/sims/system';
 import { BUILDINGS, compass, findWard, ward, wayTo, wardOf, type WardId } from '#lib/sims/topology';
@@ -81,14 +82,15 @@ export const serveCity = (
         }),
         bus.handle('city.listen', ({ section }) => {
             const goal = section ? wardOf(section) : journey?.next();
-            if (section && !BUILDINGS[section]) return { ok: false, said: `listen: no section called '${section}'` };
+            if (section && !isSectionId(section)) return { ok: false, said: `listen: no section called '${section}'` };
+            const named = section && isSectionId(section) ? section : undefined;
             const from = here();
             if (!goal) return { ok: true, said: 'the signal is quiet: you have been everywhere it led.' };
             if (goal === from) {
                 sound(undefined);
                 return {
                     ok: true,
-                    said: section ? `the signal is all round you: ${BUILDINGS[section].name} is here ('go ${section}').` : 'the signal is all round you: what it wants is here.'
+                    said: named ? `the signal is all round you: ${BUILDINGS[named].name} is here ('go ${named}').` : 'the signal is all round you: what it wants is here.'
                 };
             }
             const to = wayTo(from, goal)![0];

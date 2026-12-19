@@ -80,6 +80,9 @@ export const CABINETS = [
     { id: 'rainline', title: 'RAINLINE', x: 4, hue: 0.65 },
     { id: 'deep-stack', title: 'DEEP STACK', x: 9, hue: 0.9, dead: true }
 ] as const;
+type Cabinet = (typeof CABINETS)[number];
+/** The cabinets that work: the ones with a demo and an attract loop. */
+export type LiveCabinet = Exclude<Cabinet, { dead: true }>;
 /** Where the row's cabinets stand, their screens toward the door. */
 export const ROW_Z = 30;
 

@@ -7,7 +7,8 @@
  */
 import { CELL, Kind, type Cell } from '#lib/engine/voxels/lattice';
 import { lengthOfLeg, type Leg } from '#lib/kit/waypoints';
-import { route, WAYS } from './nav';
+import { CITY_WAYS, route, WAYS, type CityWay } from './nav';
+import { tableOf } from '#lib/core/table';
 import { onDeck } from '#lib/visit/city/metropolis/wards/towns';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 
@@ -123,7 +124,7 @@ export const distanceAlong = (tiles: readonly Tile[], at: Vec3Tuple): number => 
  * come and whether the whole of it shows. The hub's machine writes it; the city only reads.
  */
 export type WayState = { revealed: number; whole: boolean; aside?: boolean };
-export const rising: Record<string, WayState> = Object.fromEntries(WAYS.map((w) => [w.id, { revealed: 0, whole: true }]));
+export const rising: Record<CityWay, WayState> = tableOf(CITY_WAYS, () => ({ revealed: 0, whole: true }));
 
 /** Put every way back under the water. */
 export const sinkAll = () => {
@@ -136,11 +137,14 @@ export const sinkAll = () => {
 
 /** The tiles of each shut way, by its id. */
 /** The tiles of each way, but for those on a ward's deck: the deck is the ground there (owner, 2026-12-13). */
-export const wayTiles = (): Record<string, Tile[]> =>
-    Object.fromEntries(WAYS.map((w) => [w.id, tilesFor(route(w.from, w.to) ?? []).filter((t) => !onDeck(t.cell.at[0], t.cell.at[2]))]));
+export const wayTiles = (): Record<CityWay, Tile[]> =>
+    tableOf(CITY_WAYS, (id) => {
+        const w = WAYS.find((x) => x.id === id)!;
+        return tilesFor(route(w.from, w.to) ?? []).filter((t) => !onDeck(t.cell.at[0], t.cell.at[2]));
+    });
 
 /** How long a way is, end to end. */
-export const lengthOfWay = (id: string) => {
+export const lengthOfWay = (id: CityWay) => {
     const w = WAYS.find((x) => x.id === id);
     return (route(w!.from, w!.to) ?? []).reduce((n, l) => n + lengthOfLeg(l), 0);
 };

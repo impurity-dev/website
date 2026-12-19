@@ -3,6 +3,7 @@
  * street (the frame says where), so you walk in and out of it with no change of world. It
  * never turns: the anger lives outside. The feet are walked by whoever hosts the world.
  */
+import type { Deed } from '#lib/kit/explore';
 import { construct, type Make } from '#lib/core/make';
 import { Lifecycle } from '#lib/core/lifecycle';
 import type { SceneContext } from '@babylonjs/lite';
@@ -283,7 +284,7 @@ export class ArcadeSet extends Lifecycle {
     };
 
     /** A cabinet played runs its demo on its screen. */
-    acted = ({ verb, thing, detail }: { verb: string; thing: string; detail?: number }) => {
+    acted = ({ verb, thing, detail }: Deed) => {
         if (verb === 'play') this.screens.play(thing);
         if (verb === 'use' && thing === 'track') {
             const word = (['kill', 'partition', 'heal', 'retry'] as const)[detail ?? -1];

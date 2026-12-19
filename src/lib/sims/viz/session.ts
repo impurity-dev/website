@@ -3,6 +3,7 @@
  * how writes travel, and a platform view of how the apps are run. They are two ways of
  * looking at the same engine, so a fault made in one is seen in the other.
  */
+import type { AppName } from '#lib/sims/system';
 import { construct, type Make } from '#lib/core/make';
 import { alertsFrom, APPS, createCity, type City, type CityFactory, ScenarioRun, SCENARIOS, type Message, type Scripted } from '#lib/sims/system';
 import { SimRunner } from './sim-runner';
@@ -159,14 +160,14 @@ export class LabSession extends SimRunner {
     };
 
     /** The next version number for an app: releases only move forward. */
-    nextVersion = (app: string) => {
+    nextVersion = (app: AppName) => {
         const held = this.city.fleet?.apps.find(app) ?? APPS.find((a) => a.name === app);
         const number = (v: string | undefined) => Number(v?.slice(1) ?? 0);
         return `v${Math.max(number(held?.version), number(held?.previous)) + 1}`;
     };
 
     /** Roll out a new version; a bad one crashes on start. */
-    release = (app: string, bad = false) => {
+    release = (app: AppName, bad = false) => {
         const version = this.nextVersion(app);
         if (bad) this.city.env.broken.add(`${app}/${version}`);
         const said = this.city.release(app, version);
@@ -174,7 +175,7 @@ export class LabSession extends SimRunner {
         return said.ok ? version : undefined;
     };
 
-    rollback = (app: string) => {
+    rollback = (app: AppName) => {
         const previous = this.city.fleet?.apps.find(app)?.previous;
         if (!previous) return undefined;
         const said = this.city.release(app, previous);
@@ -182,7 +183,7 @@ export class LabSession extends SimRunner {
         return said.ok ? previous : undefined;
     };
 
-    scale = (app: string, replicas: number) => {
+    scale = (app: AppName, replicas: number) => {
         const said = this.city.scale(app, replicas);
         this.changed();
         return said.ok;

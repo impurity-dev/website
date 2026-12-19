@@ -7,7 +7,7 @@
  */
 import { ARCADE } from '#lib/visit/street/layout';
 import { LOOK_AT } from '#lib/visit/street/buildings/stands';
-import type { Sign } from '#lib/visit/street/signage/signs';
+import type { Sign, SignId } from '#lib/visit/street/signage/signs';
 import { SIGNS } from '#lib/visit/street/signage/signs';
 
 export type Marks = {
@@ -47,16 +47,16 @@ export const doorsShut = (beat: string | undefined, along: number) => {
 };
 
 /** The sign hung nearest the tower: the first to dim toward red when something stirs. */
-export const NEAREST_TOWER: string = SIGNS.reduce(
+export const NEAREST_TOWER: SignId = SIGNS.reduce(
     (near, sign) => {
         const d = Math.hypot(...sign.at.map((v, i) => v - LOOK_AT.eye[i]));
         return d < near.d ? { id: sign.id, d } : near;
     },
-    { id: '', d: Infinity }
+    { id: SIGNS[0].id, d: Infinity }
 ).id;
 
 /** The arcade's own signs, which gutter when its doors shut. */
-const ARCADE_SIGNS: Record<string, number> = { nines: 0.35, 'nines-jp': 0.35, open: 0.08 };
+const ARCADE_SIGNS: Partial<Record<SignId, number>> = { nines: 0.35, 'nines-jp': 0.35, open: 0.08 };
 
 /** How a sign is lit by now: how bright (0..1), how red, steady or not, and whether wrong. */
 export type SignLight = {
@@ -69,8 +69,9 @@ export type SignLight = {
 /** How `sign` is lit with these marks, where the change has reached it by `anger`. */
 export const lightOf = (sign: Sign, marks: Marks, anger: number): SignLight => {
     const light: SignLight = { lit: 1, anger, flicker: sign.flicker, wrong: false };
-    if (marks.shut && sign.id in ARCADE_SIGNS) {
-        light.lit = ARCADE_SIGNS[sign.id];
+    const gutter = ARCADE_SIGNS[sign.id];
+    if (marks.shut && gutter !== undefined) {
+        light.lit = gutter;
         light.flicker = undefined;
     }
     if (marks.watched && sign.id === 'see') {

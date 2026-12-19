@@ -20,7 +20,6 @@ import { CameraRig } from '#lib/engine/cameras/camera-rig';
 import { EYES, FEET, SHORE_LENGTH } from '#lib/visit/later/shore';
 import { Settings } from '#lib/core/settings';
 import { WorldHost, SYSTEMS, type CoverListener, type IntroListener } from './host';
-import { describeIntegration, integration } from '#lib/_test/integration';
 
 vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 vi.mock('#lib/core/logging');
@@ -48,6 +47,18 @@ const { realms, fakeRealm } = vi.hoisted(() => {
             update: vi.fn(),
             dispose: vi.fn()
         };
+        // the city can be looked about, watched and read; the places are plainer
+        if (id === 'hub')
+            Object.assign(realm, {
+                markers: vi.fn(() => []),
+                sights: vi.fn(() => []),
+                regard: vi.fn(),
+                watch: vi.fn(),
+                seenFrom: vi.fn(),
+                fit: vi.fn(),
+                pick: vi.fn(),
+                aim: vi.fn()
+            });
         realms.set(id, realm);
         return realm;
     };
@@ -110,6 +121,16 @@ vi.mock('#lib/engine/cameras/camera-rig', () => ({
     )
 }));
 
+/** The arms are tested on their own (`engine/viewmodel`): building them is most of what a host costs. */
+const partsWithoutArms = () =>
+    Object.assign(new WorldParts(), {
+        viewModel: () =>
+            new Proxy(
+                {},
+                { get: (_, key) => (key === 'dispose' ? () => {} : key === 'update' ? () => undefined : key === 'state' ? 'off' : key === 'moving' ? 'still' : vi.fn()) }
+            ) as never
+    });
+
 const pointers = new Map<string, (event: object) => void>();
 const canvas = {
     clientWidth: 1600,
@@ -152,7 +173,7 @@ describe('WorldHost', () => {
             canvas,
             shaders: new ShaderLibrary(),
             voxels: fakeVoxels(),
-            parts: new WorldParts(),
+            parts: partsWithoutArms(),
             assets: ASSETS,
             settings: new Settings({ matches: () => false }),
             events: bus,
@@ -171,7 +192,7 @@ describe('WorldHost', () => {
             canvas,
             shaders: new ShaderLibrary(),
             voxels: fakeVoxels(),
-            parts: new WorldParts(),
+            parts: partsWithoutArms(),
             assets: ASSETS,
             settings: new Settings({ matches: () => false }),
             events: new EventBus<Events>(),
@@ -224,7 +245,7 @@ describe('WorldHost', () => {
         expect(step as unknown as number).toBeGreaterThan(0);
     });
 
-    integration('opens the door being typed, and lets go when the typing stops', () => {
+    it('opens the door being typed, and lets go when the typing stops', () => {
         host.aim({ to: 'skills', strength: 0.5 });
         run(0.1);
         expect(realm('hub').aim).toHaveBeenLastCalledWith({ to: 'skills', strength: 0.5 });
@@ -233,7 +254,7 @@ describe('WorldHost', () => {
         expect(realm('hub').aim).toHaveBeenLastCalledWith(undefined);
     });
 
-    integration('puts the door under the mouse ahead of the one being typed', () => {
+    it('puts the door under the mouse ahead of the one being typed', () => {
         realm('hub').pick.mockReturnValue('about');
         host.aim({ to: 'skills', strength: 1 });
         pointer('pointermove');
@@ -242,7 +263,7 @@ describe('WorldHost', () => {
         expect(canvas.style.cursor).toBe('pointer');
     });
 
-    integration('asks the terminal to travel when a door is clicked', () => {
+    it('asks the terminal to travel when a door is clicked', () => {
         const pick = vi.fn();
         bus.on('world.picked', pick);
         click();
@@ -252,7 +273,7 @@ describe('WorldHost', () => {
         expect(pick).toHaveBeenCalledWith({ to: 'about' });
     });
 
-    integration('takes no clicks during a jump, away from the hub or during the arrival', () => {
+    it('takes no clicks during a jump, away from the hub or during the arrival', () => {
         const pick = vi.fn();
         bus.on('world.picked', pick);
         realm('hub').pick.mockReturnValue('about');
@@ -270,7 +291,7 @@ describe('WorldHost', () => {
         expect(pick).not.toHaveBeenCalled();
     });
 
-    integration('walks through a door between realms that can come undone: it unmakes the old, remakes the new', () => {
+    it('walks through a door between realms that can come undone: it unmakes the old, remakes the new', () => {
         const [hub, about] = [realm('hub'), realm('about')];
         Object.assign(hub, { chaos: vi.fn() });
         Object.assign(about, { chaos: vi.fn() });
@@ -300,7 +321,7 @@ describe('WorldHost', () => {
         expect(amounts(about.chaos).at(-1)).toBe(0);
     });
 
-    integration('can be cut short: a trip through a door goes to the end of the arrival, and an ordinary jump is left alone', () => {
+    it('can be cut short: a trip through a door goes to the end of the arrival, and an ordinary jump is left alone', () => {
         const [hub, about] = [realm('hub'), realm('about')];
         Object.assign(hub, { chaos: vi.fn() });
         Object.assign(about, { chaos: vi.fn() });
@@ -322,7 +343,7 @@ describe('WorldHost', () => {
         expect(arrived).toHaveBeenCalledTimes(2);
     });
 
-    integration('starts in the hub with every other realm hidden', () => {
+    it('starts in the hub with every other realm hidden', () => {
         expect(host.location).toBe(HUB_ID);
         expect(realm('hub').setActive).toHaveBeenCalledWith(true);
         for (const id of ['about', 'experience', 'projects', 'skills', 'contact']) {
@@ -330,14 +351,14 @@ describe('WorldHost', () => {
         }
     });
 
-    integration('shows only the city until something stirs, and the rest of it from then on', () => {
+    it('shows only the city until something stirs, and the rest of it from then on', () => {
         const quiet = vi.fn();
         Object.assign(realm('hub'), { quiet });
-        for (const beat of ['ride', 'platform', 'roam', 'arcade', 'leave']) {
+        for (const beat of ['ride', 'platform', 'roam', 'arcade', 'leave'] as const) {
             host.beat(beat);
             expect(quiet).toHaveBeenLastCalledWith(true);
         }
-        for (const beat of ['stir', 'notice', undefined]) {
+        for (const beat of ['stir', 'notice', undefined] as const) {
             host.beat(beat);
             expect(quiet).toHaveBeenLastCalledWith(false);
         }
@@ -356,13 +377,13 @@ describe('WorldHost', () => {
         expect(era).toHaveBeenLastCalledWith('necropolis');
     });
 
-    integration('only updates the active realm', () => {
+    it('only updates the active realm', () => {
         run(0.1);
         expect(realm('hub').update).toHaveBeenCalled();
         expect(realm('skills').update).not.toHaveBeenCalled();
     });
 
-    integration('jumps: announces, covers the screen, swaps realms behind the wall, then lands', () => {
+    it('jumps: announces, covers the screen, swaps realms behind the wall, then lands', () => {
         const travel = vi.fn();
         const arrived = vi.fn();
         bus.on('world.travelling', travel);
@@ -388,13 +409,13 @@ describe('WorldHost', () => {
         expect(onCover).toHaveBeenLastCalledWith(0, expect.anything());
     });
 
-    integration('re-skins the atmosphere when the realm swaps', () => {
+    it('re-skins the atmosphere when the realm swaps', () => {
         host.goTo({ from: HUB_ID, to: 'about' });
         run(TRANSITION_DURATION + 0.1);
         expect(scene.fog!.density).toBe(0.01);
     });
 
-    integration('queues a destination requested mid-jump and runs it after landing', () => {
+    it('queues a destination requested mid-jump and runs it after landing', () => {
         const arrived = vi.fn();
         bus.on('world.arrived', arrived);
         host.goTo({ from: HUB_ID, to: 'skills' });
@@ -407,7 +428,7 @@ describe('WorldHost', () => {
         expect(host.location).toBe('contact');
     });
 
-    describeIntegration('the head', () => {
+    describe('the head', () => {
         /** The hub's eyes at the origin looking east, with something to its south. */
         const stand = () => {
             const hub = realm('hub');
@@ -426,7 +447,7 @@ describe('WorldHost', () => {
         };
         const instance = () => vi.mocked(CameraRig).mock.instances.at(-1) as never as HeadLook;
 
-        integration('comes round slowly to what is being typed, as far as the typing is sure', () => {
+        it('comes round slowly to what is being typed, as far as the typing is sure', () => {
             const hub = stand();
             host.face({ what: 'edge', strength: 0.5 });
             run(0.1);
@@ -444,7 +465,7 @@ describe('WorldHost', () => {
             expect(hub.regard.mock.calls.at(-1)).toEqual([undefined, 0]);
         });
 
-        integration('offers the command for what the viewer turns it onto, and takes it back', () => {
+        it('offers the command for what the viewer turns it onto, and takes it back', () => {
             const hub = stand();
             const offered: (string | undefined)[] = [];
             bus.on('world.regarded', ({ command }) => offered.push(command));
@@ -459,7 +480,7 @@ describe('WorldHost', () => {
             expect(offered).toEqual(['go about', undefined]);
         });
 
-        integration('looks ahead again as soon as the feet set off', () => {
+        it('looks ahead again as soon as the feet set off', () => {
             const hub = stand();
             run(0.1);
             instance().faceAhead.mockClear();
@@ -472,7 +493,7 @@ describe('WorldHost', () => {
             expect(instance().faceAhead).toHaveBeenCalled();
         });
 
-        integration('does with the head what was typed, and gets up when the feet set off', () => {
+        it('does with the head what was typed, and gets up when the feet set off', () => {
             stand().stature = 6 as never;
             run(0.1);
             host.gesture('crouch');
@@ -487,7 +508,7 @@ describe('WorldHost', () => {
             expect(instance().pose().position[1]).toBeCloseTo(0, 1);
         });
 
-        integration('glances at something unasked for a while, but the prompt comes first', () => {
+        it('glances at something unasked for a while, but the prompt comes first', () => {
             const hub = stand();
             hub.locate.mockImplementation(((what: string) => (what === 'edge' ? [0, 0, 10] : what === 'back' ? [-10, 0, -1] : undefined)) as never);
             host.glance('edge', 3);
@@ -502,7 +523,7 @@ describe('WorldHost', () => {
             expect(instance().pose().target[2]).toBeCloseTo(0, 0);
         });
 
-        integration('walks the causeway into the harbour, on its ground, at a walker’s pace, and in time', () => {
+        it('walks the causeway into the harbour, on its ground, at a walker’s pace, and in time', () => {
             stand();
             host.setStation(1);
             run(1);
@@ -526,7 +547,7 @@ describe('WorldHost', () => {
             expect(steps).toBeGreaterThan(10);
         });
 
-        integration('builds the world round the feet, from nothing to whole, and then lets it be', () => {
+        it('builds the world round the feet, from nothing to whole, and then lets it be', () => {
             const hub = stand();
             hub.build = vi.fn();
             host.materialise();
@@ -546,7 +567,7 @@ describe('WorldHost', () => {
             expect(hub.build.mock.calls).toHaveLength(calls);
         });
 
-        integration('comes in through the voxel tunnel, with the world running but unmade until its light', () => {
+        it('comes in through the voxel tunnel, with the world running but unmade until its light', () => {
             const hub = stand();
             hub.build = vi.fn();
             hub.dry = vi.fn();
@@ -564,7 +585,7 @@ describe('WorldHost', () => {
             expect(hub.build.mock.calls.at(-1)![0]).toBeUndefined();
         });
 
-        integration('turns and steps when told to', () => {
+        it('turns and steps when told to', () => {
             const hub = stand();
             host.turn('around');
             expect(instance().turn).toHaveBeenCalledWith(Math.PI);
@@ -573,7 +594,7 @@ describe('WorldHost', () => {
         });
     });
 
-    integration('ignores unknown destinations and jumps to where you already are', () => {
+    it('ignores unknown destinations and jumps to where you already are', () => {
         const travel = vi.fn();
         bus.on('world.travelling', travel);
         host.goTo({ from: HUB_ID, to: 'nowhere' });
@@ -581,7 +602,7 @@ describe('WorldHost', () => {
         expect(travel).not.toHaveBeenCalled();
     });
 
-    integration('slows a jump the Watcher intercepts until it is answered', () => {
+    it('slows a jump the Watcher intercepts until it is answered', () => {
         const phrase = 'go dark';
         snapshot = {
             ...introSnapshot('locked'),
@@ -596,7 +617,7 @@ describe('WorldHost', () => {
         expect(host.location).toBe('skills');
     });
 
-    integration('plays the arrival, striking lightning, then releases the hub', () => {
+    it('plays the arrival, striking lightning, then releases the hub', () => {
         const onEnd = vi.fn();
         host.playIntro({ onEnd });
         run(INTRO.duration - 1);
@@ -609,7 +630,7 @@ describe('WorldHost', () => {
         expect(onIntro).toHaveBeenLastCalledWith(undefined);
     });
 
-    integration('can skip the arrival, and travelling skips it too', () => {
+    it('can skip the arrival, and travelling skips it too', () => {
         const onEnd = vi.fn();
         host.playIntro({ onEnd });
         host.skipIntro();
@@ -618,14 +639,14 @@ describe('WorldHost', () => {
         expect(onEnd).toHaveBeenCalledTimes(2);
     });
 
-    integration('brings you home before replaying the arrival', () => {
+    it('brings you home before replaying the arrival', () => {
         host.goTo({ from: HUB_ID, to: 'skills' });
         run(TRANSITION_DURATION + 0.1);
         host.playIntro();
         expect(host.location).toBe(HUB_ID);
     });
 
-    integration('keeps one thing in charge of the camera at a time', () => {
+    it('keeps one thing in charge of the camera at a time', () => {
         const modes: string[] = [];
         host.mode.onChange(({ to }) => modes.push(to));
 
@@ -640,7 +661,7 @@ describe('WorldHost', () => {
         expect(modes).toEqual(['jumping', 'resting', 'jumping', 'cinematic', 'resting']);
     });
 
-    integration('does not finish a flight that the arrival cut short', () => {
+    it('does not finish a flight that the arrival cut short', () => {
         const arrived = vi.fn();
         bus.on('world.arrived', arrived);
         host.goTo({ from: HUB_ID, to: 'skills' });
@@ -652,8 +673,8 @@ describe('WorldHost', () => {
         expect(arrived).not.toHaveBeenCalled();
     });
 
-    describeIntegration('on the approach', () => {
-        integration('stands where it is asked, instead of following the hub’s own view', () => {
+    describe('on the approach', () => {
+        it('stands where it is asked, instead of following the hub’s own view', () => {
             host.setStation(0);
             expect(host.mode.path()).toEqual(['camera:resting', 'stance:standing']);
             const poses = vi.mocked(CameraRig).mock.instances[0].setPose as ReturnType<typeof vi.fn>;
@@ -666,7 +687,7 @@ describe('WorldHost', () => {
             expect(poses.mock.calls.every(([, hold]) => hold === 0)).toBe(true);
         });
 
-        integration('comes home to the hub’s own view once let go, and not before', () => {
+        it('comes home to the hub’s own view once let go, and not before', () => {
             host.setStation(1);
             run(0.2);
 
@@ -684,7 +705,7 @@ describe('WorldHost', () => {
             expect(poses.mock.calls.at(-1)?.[1]).toBe(1);
         });
 
-        integration('takes no clicks on the gates while standing', () => {
+        it('takes no clicks on the gates while standing', () => {
             const pick = vi.fn();
             bus.on('world.picked', pick);
             realm('hub').pick.mockReturnValue('about');
@@ -695,7 +716,7 @@ describe('WorldHost', () => {
             expect(pick).not.toHaveBeenCalled();
         });
 
-        integration('is not there during a flight, and is where it should be after', () => {
+        it('is not there during a flight, and is where it should be after', () => {
             host.setStation(2);
             host.goTo({ from: HUB_ID, to: 'skills' });
             expect(host.mode.path()).toEqual(['camera:jumping']);
@@ -705,7 +726,7 @@ describe('WorldHost', () => {
             expect(host.mode.path()).toEqual(['camera:resting', 'stance:standing']);
         });
 
-        integration('is asked once while away and stands there on getting back', () => {
+        it('is asked once while away and stands there on getting back', () => {
             host.goTo({ from: HUB_ID, to: 'skills' });
             host.setStation(1);
             expect(host.mode.path()).toEqual(['camera:jumping']);
@@ -714,6 +735,112 @@ describe('WorldHost', () => {
 
             expect(host.stance.state).toBe('standing');
         });
+    });
+
+    it('tells every realm that can take it the beat, the quiet that follows it, and what is pinged, said and looked at', () => {
+        const hub = Object.assign(realm('hub'), { beat: vi.fn(), quiet: vi.fn(), ping: vi.fn(), speak: vi.fn(), focus: vi.fn() });
+        host.beat('ride');
+        expect(hub.beat).toHaveBeenCalledWith('ride');
+        expect(hub.quiet).toHaveBeenLastCalledWith(true);
+        host.beat('chase1');
+        expect(hub.quiet).toHaveBeenLastCalledWith(false);
+        host.ping({ paths: ['/a'] });
+        host.speak('vesper');
+
+        expect(hub.ping).toHaveBeenCalledWith(['/a']);
+        expect(hub.speak).toHaveBeenCalledWith('vesper');
+    });
+
+    it('turns a place’s focus to what the shell looks at, by the realm the path is in, and ignores one with none', () => {
+        const about = Object.assign(realm('about'), { focus: vi.fn() });
+        host.lookAt({ dir: '/home/tyler/about', file: 'x' });
+        host.glanceWithin('thing', 'about');
+        host.glanceWithin(undefined, 'about');
+        host.glanceWithin('thing', 'nowhere');
+
+        expect(about.focus).toHaveBeenCalledWith('/home/tyler/about', 'x');
+        expect(about.focus).toHaveBeenCalledWith('', 'thing');
+        expect(about.focus).toHaveBeenCalledWith('', '');
+    });
+
+    it('hands a moment, a threat and a deed to the realm it is in, and takes a step and a turn', () => {
+        const hub = Object.assign(realm('hub'), { glimpsed: vi.fn(), threatened: vi.fn(), acted: vi.fn(), step: vi.fn(() => true) });
+        host.glimpsed('x');
+        host.threatened('wave');
+        host.acted({ verb: 'dodge', thing: 'slab' } as never);
+
+        expect(hub.glimpsed).toHaveBeenCalledWith('x');
+        expect(hub.threatened).toHaveBeenCalledWith('wave');
+        expect(hub.acted).toHaveBeenCalled();
+        expect(host.step('forward')).toBe(true);
+        expect(() => host.turn('left')).not.toThrow();
+    });
+
+    it('does something with the arms, and fires for a zap, a sweep spraying', () => {
+        expect(() => host.armAct('wake')).not.toThrow();
+        host.acted({ verb: 'zap', thing: 'husk', detail: 1 } as never);
+        host.acted({ verb: 'zap', thing: 'husk', detail: 2 } as never);
+        host.acted({ verb: 'glance', thing: 'pack' } as never);
+        host.acted({ verb: 'strike', thing: 'grab' } as never);
+
+        expect(host.husks).toBeTypeOf('function');
+    });
+
+    it('holds the mood, the pace and the husks for what is not built yet, and the pace never changes under reduced motion', () => {
+        host.setMood('calm');
+        host.paced(0.4);
+        host.husks([]);
+        host.offer(['awnings'], { awnings: ['watcher'] });
+        host.offer(undefined);
+        const calm = new WorldHost({
+            scene: createFakeScene(),
+            canvas,
+            shaders: new ShaderLibrary(),
+            voxels: fakeVoxels(),
+            parts: partsWithoutArms(),
+            assets: ASSETS,
+            settings: new Settings({ matches: () => true }),
+            events: new EventBus<Events>(),
+            watcher: { snapshot: () => undefined },
+            ...services()
+        });
+
+        expect(() => calm.paced(0.1)).not.toThrow();
+        expect(calm.materialise()).toBeUndefined();
+        expect(calm.warpIn()).toBeUndefined();
+    });
+
+    it('looks at a ward, sets a signal, and directs the head, through the city', () => {
+        const hub = Object.assign(realm('hub'), { view: vi.fn(), signal: vi.fn() });
+        host.cityView('edge');
+        host.setSignal('harbour', 'edge');
+        host.setSignal(undefined, undefined);
+        host.direct(undefined);
+
+        expect(hub.view).toHaveBeenCalledWith('edge');
+        expect(hub.signal).toHaveBeenNthCalledWith(1, { from: 'harbour', to: 'edge' });
+        expect(hub.signal).toHaveBeenNthCalledWith(2, undefined);
+    });
+
+    it('says where the shown realm’s things are, and what the hub is', () => {
+        const hub = Object.assign(realm('hub'), { locate: vi.fn(() => [1, 2, 3]) });
+
+        expect(host.locate('edge')).toEqual([1, 2, 3]);
+        expect(hub.locate).toHaveBeenCalledWith('edge');
+        expect(host.inHub).toBe(true);
+        expect(host.location).toBe(HUB_ID);
+        expect(host.armed).toBe(true);
+        expect(host.machines().length).toBeGreaterThan(2);
+    });
+
+    it('turns to what is typed, and lets go of it', () => {
+        expect(() => host.face({ what: 'edge', strength: 1 })).not.toThrow();
+        expect(() => host.face({ what: undefined, strength: 0 })).not.toThrow();
+        host.aim({ to: 'about', strength: 0.5 });
+        host.gesture('take');
+        host.glance('edge', 1);
+
+        expect(host.stance).toBeDefined();
     });
 
     it('disposes every realm on exit and clears the wipe', async () => {

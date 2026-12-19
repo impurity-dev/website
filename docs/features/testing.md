@@ -94,10 +94,15 @@ Weekly: `security.yml` (`pnpm audit --prod`, CodeQL) and Dependabot (`.github/de
   `dup`, `plans:check` and `test:changed`. **pre-push** (a minute or two) runs the whole-repo `lint`, `check` and
   `test:coverage`. Integration and the browser specs are not run on push: CI runs them (the `e2e` job
   allows 60 minutes and each browser test three times its local limit), and so does `pnpm verify`.
-- **Coverage floors** (`vite.config.ts` `coverage.thresholds`, set 2026-12-18 a point or two under
-  lines 84, statements 83, functions 80, branches 78; `core` 95, `content` 97, `engine` 91): the unit
-  run fails under them, in `pnpm test:coverage`, pre-push and CI `unit`. Raise them as coverage
-  grows; never lower one to pass. Integration tests are not counted.
+- **Coverage floors** (`vite.config.ts` `coverage.thresholds`, raised 2026-12-19, owner: **90% on all four
+  metrics, for the whole and for every folder of `src/lib`**; held higher where the layer reaches higher:
+  whole lines 96, statements 95, functions 94, branches 90; `core` 97, `content` 99, `engine` 97, `kit` 96,
+  `resume` 97, `visit` 95, `app` 95, `sims` 96 on lines): the unit run fails under them, in
+  `pnpm test:coverage`, pre-push and CI `unit`. Raise them as coverage grows; never lower one to pass.
+  Integration tests are not counted. Svelte screens count too: they are tested by mounting them in
+  `happy-dom` (`*.svelte.test.ts`, the `client` project, Svelte's browser build), with the visit's own scope
+  where they need it (`visitOf(...)`, then `vi.mock('#lib/core/scope-context')`) and the engine, the canvas
+  and the host faked.
 - **`pnpm report`** writes every analysis (coverage, ESLint with SonarJS, layout, copy-paste, dead
   code, and Stryker's score if its CI report is in `reports/mutation`) to `reports/index.html`.
   `reports/` is not committed.

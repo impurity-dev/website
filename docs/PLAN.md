@@ -20,20 +20,15 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 <!-- prettier-ignore-start -->
 <!-- board:start -->
 
-### Queue: what is next (3)
+### Queue: what is next (1)
 
 | # | Plan | State | Blocked by |
 | - | ---- | ----- | ---------- |
-| 8 | [Loading](plan/08-loading.md) | Reviewing | - |
-| 11 | [Typed ids for the constant tables](plan/11-typed-ids.md) | To do | - |
-| 13 | [Missing tests](plan/13-missing-tests.md) | To do | - |
+| 13 | [Missing tests](plan/13-missing-tests.md) | Reviewing | - |
 
-### To do (2)
+### To do (0)
 
-| # | Plan | Tasks | Blocked by | Summary |
-| - | ---- | ----- | ---------- | ------- |
-| 11 | [Typed ids for the constant tables](plan/11-typed-ids.md) | 0/9 | - | Type the ids that feed the constant tables (deed verbs, speakers, cabinets, stands, ways, apps) so the 57 remaining Record<string, X> become Record<Union, X> and a typo fails the build. |
-| 13 | [Missing tests](plan/13-missing-tests.md) | 0/7 | - | Give the rule files that have no sibling test a short test each, biggest first, folder by folder, and raise the coverage floors as it lands. |
+Nothing.
 
 ### In progress (0)
 
@@ -43,7 +38,7 @@ Nothing.
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
-| 8 | [Loading](plan/08-loading.md) | 6/6 | - | Loading is part of the state machine - a state's own `needs` machine, `Loadable`s as machines, values handed on as typed props; a rescan for other shared interfaces. |
+| 13 | [Missing tests](plan/13-missing-tests.md) | 7/7 | - | Give the rule files that have no sibling test a short test each, biggest first, folder by folder, and raise the coverage floors as it lands. |
 
 ### Done (0)
 

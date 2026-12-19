@@ -40,16 +40,23 @@ const FLEET = {
 export type Phase = 'Pending' | 'Starting' | 'Running' | 'CrashLoop';
 export type InstanceReport = { name: string; phase: Phase; ready: boolean; restarts: number };
 /** What a machine's agent is told to run. */
-export type Assigned = { name: string; app: string; version: string };
+export type Assigned = { name: string; app: AppName; version: string };
 
 export type Instance = InstanceReport & {
-    app: string;
+    app: AppName;
     version: string;
     node: StateMachineId | undefined;
 };
 
+/** The apps the platform runs. */
+export const APP_NAMES = ['web', 'api', 'jobs'] as const;
+export type AppName = (typeof APP_NAMES)[number];
+
+/** Whether what was typed names an app. */
+export const isAppName = (word: string | undefined): word is AppName => (APP_NAMES as readonly (string | undefined)[]).includes(word);
+
 export type App = {
-    name: string;
+    name: AppName;
     replicas: number;
     cpu: number;
     version: string;
@@ -95,9 +102,9 @@ export const APPS: readonly App[] = [
 ];
 
 export type FleetEntry =
-    | { t: 'app-deploy'; app: string; version: string }
-    | { t: 'app-scale'; app: string; replicas: number }
-    | { t: 'inst-new'; name: string; app: string; version: string }
+    | { t: 'app-deploy'; app: AppName; version: string }
+    | { t: 'app-scale'; app: AppName; replicas: number }
+    | { t: 'inst-new'; name: string; app: AppName; version: string }
     | { t: 'inst-bind'; name: string; node: StateMachineId }
     /** `planned` removals respect the app's minimum; those replacing lost machines cannot. */
     | { t: 'inst-drop'; name: string; planned: boolean }
@@ -177,8 +184,8 @@ export class Fleet {
         return by;
     };
 
-    of = (app: string) => [...this.instances.values()].filter((i) => i.app === app);
-    readyOf = (app: string) => this.of(app).filter((i) => i.ready).length;
+    of = (app: AppName) => [...this.instances.values()].filter((i) => i.app === app);
+    readyOf = (app: AppName) => this.of(app).filter((i) => i.ready).length;
     cpuUsed = (node: StateMachineId) => [...this.instances.values()].reduce((sum, i) => sum + (i.node === node ? this.apps.find(i.app)!.cpu : 0), 0);
     /** Instances ready, of every app. */
     get readyCount() {

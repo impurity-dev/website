@@ -8,6 +8,7 @@
  * Every ward of the east region can be walked to, every section has a door on foot, and the
  * tower can be climbed. The west region is only ever looked at.
  */
+import { isSectionId, type SectionId } from '#lib/content/locations';
 import { CellGrid3 } from '#lib/core/cell-grid';
 import { CELL, Cells, Kind, type Cell } from '#lib/engine/voxels/lattice';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
@@ -40,7 +41,7 @@ export const SPEED = { walk: 14, run: 28, ride: 36 } as const;
 /** The wards you can walk in and out of so far. */
 export const WALKABLE: readonly WardId[] = ['harbour', 'edge', 'service-row', 'cache-market', 'ledger-quarter', 'canals', 'derived-yards', 'tower', 'bridgehead'];
 /** The sections, each with a door that can be reached on foot. */
-const REACHABLE_DOORS: readonly string[] = Object.keys(SECTION_BUILDINGS);
+const REACHABLE_DOORS: readonly SectionId[] = Object.keys(SECTION_BUILDINGS).filter(isSectionId);
 /** How high up the tower its summit is. */
 export const SUMMIT_HEIGHT = 190;
 
@@ -54,7 +55,7 @@ export type Landmark = {
     look: Vec3Tuple;
     kind: 'plaza' | 'door' | 'summit';
     /** For a door: its section. */
-    section?: string;
+    section?: SectionId;
 };
 
 /** How far out from the tower's centre the climb ends. */
@@ -198,13 +199,13 @@ const plaza = (ward: WardId): Landmark => {
 const BACK_FROM_DOOR = 36;
 
 /** The threshold of a door: a landing in front of its mouth, where you wait to go in. */
-export const thresholdOf = (section: string): Vec3Tuple => {
+export const thresholdOf = (section: SectionId): Vec3Tuple => {
     const [x, y, z] = doorMouth(section);
     // far enough back that the whole door is in view: the largest is some forty units across
     return [x - BACK_FROM_DOOR, y - 10, z];
 };
 
-const door = (section: string): Landmark => {
+const door = (section: SectionId): Landmark => {
     const { machine, name } = SECTION_BUILDINGS[section];
     const bay = buildingOf(machine);
     return {
@@ -474,7 +475,7 @@ const links = (): Link[] => {
  * The ways that are shut until a puzzle opens them: each rises out of the water when its chapter
  * is solved (`terrain.ts`), so it is not drawn as a street or a tendril of its own.
  */
-export const WAYS: readonly { id: string; from: string; to: string }[] = [
+export const WAYS = [
     { id: 'causeway', from: 'plaza:harbour', to: 'plaza:edge' },
     { id: 'lift', from: 'plaza:edge', to: 'plaza:service-row' },
     { id: 'gateway', from: 'plaza:service-row', to: 'plaza:cache-market' },
@@ -482,7 +483,13 @@ export const WAYS: readonly { id: string; from: string; to: string }[] = [
     { id: 'canal', from: 'plaza:ledger-quarter', to: 'plaza:canals' },
     { id: 'yards', from: 'plaza:canals', to: 'plaza:derived-yards' },
     { id: 'keyway', from: 'plaza:service-row', to: 'plaza:tower' }
-];
+] as const satisfies readonly { id: string; from: string; to: string }[];
+
+/** A shut way, by its id. */
+export type CityWay = (typeof WAYS)[number]['id'];
+
+/** Each way's id, in order. */
+export const CITY_WAYS: readonly CityWay[] = WAYS.map((w) => w.id);
 
 /** The way whose link joins these two landmarks (either order), if it is one of the shut ways. */
 export const wayBetween = (a: string, b: string) => WAYS.find((w) => (w.from === a && w.to === b) || (w.from === b && w.to === a));

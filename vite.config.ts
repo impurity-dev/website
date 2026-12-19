@@ -63,16 +63,21 @@ export default defineConfig(({ mode }) => ({
             reporter: ['text-summary', 'html', 'json-summary', 'lcov'],
             reportOnFailure: true,
             // the build fails under these (owner, 2026-12-18). Set a point or two under what the unit
-            // tests reach (lines 84, statements 83, functions 80, branches 78): raise them as coverage
+            // tests reach: 90 on every metric for every folder and the whole (owner, 2026-12-19); raise them as coverage
             // grows, never lower them. The pure layers are held higher than the screens and 3D.
             thresholds: {
-                lines: 83,
-                statements: 82,
-                functions: 79,
-                branches: 77,
-                'src/lib/core/**': { lines: 95, statements: 95 },
-                'src/lib/content/**': { lines: 97, statements: 97 },
-                'src/lib/engine/**': { lines: 91, statements: 91 }
+                lines: 96,
+                statements: 95,
+                functions: 94,
+                branches: 90,
+                'src/lib/core/**': { lines: 97, statements: 96, functions: 95, branches: 90 },
+                'src/lib/content/**': { lines: 99, statements: 99, functions: 99, branches: 90 },
+                'src/lib/engine/**': { lines: 97, statements: 96, functions: 95, branches: 93 },
+                'src/lib/kit/**': { lines: 96, statements: 95, functions: 96, branches: 90 },
+                'src/lib/sims/**': { lines: 96, statements: 95, functions: 91, branches: 90 },
+                'src/lib/visit/**': { lines: 95, statements: 95, functions: 94, branches: 90 },
+                'src/lib/app/**': { lines: 95, statements: 94, functions: 93, branches: 90 },
+                'src/lib/resume/**': { lines: 97, statements: 96, functions: 94, branches: 90 }
             }
         },
         clearMocks: true,
@@ -81,8 +86,11 @@ export default defineConfig(({ mode }) => ({
         projects: [
             {
                 extends: './vite.config.ts',
+                // Svelte's browser build, so a component can be mounted in happy-dom
+                resolve: { conditions: ['browser'] },
                 test: {
                     name: 'client',
+                    environment: 'happy-dom',
                     include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
                     exclude: ['src/lib/server/**']
                 }

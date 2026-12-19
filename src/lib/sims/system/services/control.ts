@@ -13,7 +13,7 @@ import { Group } from '#lib/sims/system/group';
 import { ledgerMembers } from '#lib/sims/system/directory';
 import { SHARDS, SLOTS } from '#lib/sims/system/partition';
 import type { Actor, Context } from '#lib/sims/system/cluster';
-import type { InstanceReport } from './fleet';
+import type { AppName, InstanceReport } from './fleet';
 import { Orchestrator, type OrchEntry } from './orchestrator';
 import { SlotMap, type MapEntry } from './rebalance';
 
@@ -253,7 +253,7 @@ export class Control implements Actor<Message> {
     };
 
     /** Roll an app out to another version (or back to the last). */
-    release = (ctx: Context<Message>, app: string, version: string): Said => {
+    release = (ctx: Context<Message>, app: AppName, version: string): Said => {
         if (!this.group.leadingNow(ctx.now)) return { ok: false, said: 'the control plane has no leader' };
         const held = this.orchestrator.fleet.apps.find(app);
         if (!held) return { ok: false, said: `no app called '${app}'` };
@@ -268,7 +268,7 @@ export class Control implements Actor<Message> {
     };
 
     /** Set how many of an app should run. */
-    scale = (ctx: Context<Message>, app: string, replicas: number): Said => {
+    scale = (ctx: Context<Message>, app: AppName, replicas: number): Said => {
         if (!this.group.leadingNow(ctx.now)) return { ok: false, said: 'the control plane has no leader' };
         if (!this.orchestrator.fleet.apps.has(app)) return { ok: false, said: `no app called '${app}'` };
         const n = Math.max(0, Math.min(16, Math.round(replicas)));

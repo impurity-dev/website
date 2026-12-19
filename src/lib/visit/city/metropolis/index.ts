@@ -5,7 +5,7 @@ export { PLACES, BUILDINGS, STREETS, neighbours } from './plan';
 export { AVATAR, createAvatar } from './avatar';
 export type { Avatar } from './avatar';
 export { landmarkNames, LANDMARKS, onFoot, SUMMIT_HEIGHT } from './nav';
-export { landmark, route, hops, wayBetween, WAYS } from './nav';
+export { landmark, route, hops, wayBetween, WAYS, type CityWay } from './nav';
 export { rising, sinkAll, lengthOfWay, TERRAIN } from './terrain';
 export { exposure, type Exposure, type Mark } from './exposure';
 export { SPEED } from './nav';

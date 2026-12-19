@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inWreck, LEGS, onWreckRoof, RUNS, WRECK_WAY } from '#lib/visit/street/ways/chase';
+import { inWreck, LEGS, onWreckRoof, RUNS, WRECK_WAY, wordsOf } from '#lib/visit/street/ways/chase';
 import { framed, inFrame, lensFor } from '#lib/engine/cameras/head';
 import { worldToScreen } from '#lib/engine/scene/framing';
 import { LOOK_AT, onFallingCar, runWay, standAt, WAY_AIMS } from './stands';
@@ -11,7 +11,7 @@ describe('the ways of the chase, aimed at', () => {
         expect(Object.keys(WAY_AIMS).sort()).toEqual(Object.keys(RUNS).sort());
         for (const leg of LEGS) {
             const [x0, , z0] = streetPoint(leg.from[1], leg.from[0], 0);
-            const words = [...Object.keys(leg.ways), ...Object.keys(leg.tools ?? {})];
+            const words = wordsOf(leg);
             const bearings = words.map((w) => Math.atan2(WAY_AIMS[w][0] - x0, WAY_AIMS[w][2] - z0));
             for (let i = 0; i < bearings.length; i++)
                 for (let j = i + 1; j < bearings.length; j++) {

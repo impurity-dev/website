@@ -1,6 +1,7 @@
+import type { AttackId } from '#lib/content/attacks';
 import type { None } from '#lib/core/messaging/channels';
 import type { Deed, Gesture } from '#lib/kit/explore';
-import type { Husk } from '#lib/visit/street';
+import type { ChaseWay, Husk } from '#lib/visit/street';
 import type { BeatId, Place } from './script';
 import type { Reply, Station, StoryEvent, Where } from './story';
 
@@ -26,16 +27,16 @@ export type OpeningEvents = {
     'opening.travelled': { from: Place; to: Place };
     /** In the chase: the ways you may run now, aimed at in the world (none: none now). */
     'opening.offered': {
-        ways: readonly string[] | undefined;
+        ways: readonly ChaseWay[] | undefined;
         /** The colours of those pointing down each way. */
-        tones: Readonly<Record<string, readonly string[]>>;
+        tones: Readonly<Partial<Record<ChaseWay, readonly string[]>>>;
     };
     /** How fast the world runs against the clock on the wall (1: as it does; less: slowed). */
     'opening.paced': { rate: number };
     /** The turned, as processes: those there are now. */
     'opening.husks': { list: readonly Husk[] };
     /** A quick-time event opens, and the world draws what is coming. */
-    'opening.threatened': { attack: string; seconds: number };
+    'opening.threatened': { attack: AttackId; seconds: number };
 };
 
 export type OpeningCommands = {

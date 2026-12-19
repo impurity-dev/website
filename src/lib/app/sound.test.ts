@@ -1,4 +1,5 @@
 import type { BeatId } from '#lib/visit/story';
+import type { DeedVerb } from '#lib/kit/explore';
 import { WindowService } from '#lib/core/window-service';
 import { watcherRepository } from '#lib/_test/repositories';
 import { describe, expect, it, vi } from 'vitest';
@@ -144,7 +145,7 @@ describe('the music for the mood of the visit', () => {
 
     it('sounds the blows: a kill’s bolt and husk, a punch, a hit, a sweep rippling to one blast', () => {
         const { audio, events } = setup();
-        const deed = (verb: string, thing = 'husk') => events.emit('opening.acted', { deed: { verb, thing, detail: 0 } });
+        const deed = (verb: DeedVerb, thing = 'husk') => events.emit('opening.acted', { deed: { verb, thing, detail: 0 } });
         deed('zap');
         expect(audio.play).toHaveBeenCalledWith('zap', 0);
         expect(audio.play).toHaveBeenCalledWith('husk', 0.12);
@@ -163,7 +164,7 @@ describe('the music for the mood of the visit', () => {
 
     it('ripples a pkill: a zap a husk in one go, each held back a little, and a blast over the lot', () => {
         const { audio, events } = setup();
-        const deed = (verb: string) => events.emit('opening.acted', { deed: { verb, thing: 'husk', detail: 0 } });
+        const deed = (verb: DeedVerb) => events.emit('opening.acted', { deed: { verb, thing: 'husk', detail: 0 } });
         for (let i = 0; i < 4; i++) deed('zap');
         const zaps = vi.mocked(audio.play).mock.calls.filter(([effect]) => effect === 'zap');
         const afters = zaps.map(([, after]) => after as number);
@@ -234,7 +235,7 @@ describe('the music for the mood of the visit', () => {
 
     it('sets a bowl or a cup down on the street, and chimes the command learned', () => {
         const { audio, events } = setup();
-        for (const verb of ['eat', 'drink']) {
+        for (const verb of ['eat', 'drink'] as const) {
             vi.mocked(audio.play).mockClear();
             events.emit('opening.acted', { gesture: 'take', deed: { verb, thing: 'x' } });
             expect(vi.mocked(audio.play).mock.calls).toEqual([['pickup'], ['cleared', 0.6]]);
@@ -327,5 +328,35 @@ describe('the sound of the channel', () => {
         vi.advanceTimersByTime(3000);
         expect(heard).not.toHaveBeenCalled();
         vi.useRealTimers();
+    });
+});
+
+describe('the sound of the page itself', () => {
+    const heard = (type: string) => (window.addEventListener as ReturnType<typeof vi.fn>).mock.calls.find(([name]) => name === type)![1] as (event: unknown) => void;
+
+    it('wakes the audio on the first touch of any kind, the browser having said not before', () => {
+        const { audio, off } = setup();
+        heard('pointerdown')({});
+
+        expect(audio.start).toHaveBeenCalled();
+        off();
+    });
+
+    it('ticks a key typed into a field, and a stroke on Enter, but not one held down or typed anywhere else', () => {
+        class Field {}
+        vi.stubGlobal('HTMLInputElement', Field);
+        const { audio, off } = setup();
+        const keydown = heard('keydown');
+        const field = new Field();
+        keydown({ target: field, key: 'a', repeat: false });
+        keydown({ target: field, key: 'Backspace', repeat: false });
+        keydown({ target: field, key: 'Enter', repeat: false });
+        keydown({ target: field, key: 'a', repeat: true });
+        keydown({ target: field, key: 'Shift', repeat: false });
+        keydown({ target: {}, key: 'a', repeat: false });
+
+        expect(audio.play).toHaveBeenCalledWith('enter');
+        expect((audio.play as ReturnType<typeof vi.fn>).mock.calls.filter(([n]) => n === 'key')).toHaveLength(2);
+        off();
     });
 });

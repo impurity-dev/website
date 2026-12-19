@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { SectionId } from '#lib/content/locations';
 import { Kind } from '#lib/engine/voxels/lattice';
 import { BUILDINGS as SECTION_BUILDINGS } from '#lib/sims/topology';
 import { buildingOf } from './plan';
@@ -36,7 +37,7 @@ describe('the five doors', () => {
     });
 
     it('are unlike one another: no two share a silhouette', () => {
-        const shape = (section: string) => {
+        const shape = (section: SectionId) => {
             const cells = doorCells(section).filter((c) => c.kind === Kind.Portal);
             const us = cells.map((c) => c.at[2]);
             const vs = cells.map((c) => c.at[1]);

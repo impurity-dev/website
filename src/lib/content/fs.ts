@@ -6,7 +6,7 @@
  * it, and the world builds its places from the same paths. (Owner, 2026-12-05: Linux, the
  * sections deeper in, full paths only; the tree is later the map of the hostile world.)
  */
-import { DESTINATIONS, HUB_ID } from './locations';
+import { DESTINATIONS, HUB_ID, type SectionId } from './locations';
 import { RESUME, type Job, type Resume } from './resume';
 
 type FsFile = {
@@ -134,7 +134,7 @@ export const buildFs = (resume: Resume = RESUME): FsDir => {
         )
     ]);
 
-    const sections: Record<string, FsNode[]> = {
+    const sections: Record<SectionId, FsNode[]> = {
         about: about.children,
         experience: [
             file('README.txt', [`${jobs.length} records, newest first. cd into one, then cat what you find.`, 'all at once: cat */highlights.log']),
@@ -148,7 +148,7 @@ export const buildFs = (resume: Resume = RESUME): FsDir => {
 
     const owner = dir(
         OWNER,
-        DESTINATIONS.map((d) => dir(d.id, sections[d.id] ?? [], d.title))
+        DESTINATIONS.map((d) => dir(d.id, sections[d.id], d.title))
     );
     const guest = dir(GUEST, [file('.crew-notes', CREW_NOTES)]);
     // the rest of a Linux machine: there, and quiet (the city's own machine has its own

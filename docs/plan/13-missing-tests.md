@@ -1,5 +1,5 @@
 ---
-status: todo
+status: reviewing
 priority: 13
 summary: Give the rule files that have no sibling test a short test each, biggest first, folder by folder, and raise the coverage floors as it lands.
 needs: []
@@ -48,13 +48,21 @@ stories left out), counted on 2026-12-18:
 
 ## Tasks
 
-- [ ] `core`, `content`: every rule file tested.
-- [ ] `engine`: rule files tested (cameras, scene maths, voxel data); shaders and meshes left to the exhibits.
-- [ ] `kit`: biggest rule files first, down to a file that is only a re-export.
-- [ ] `sims`: each sim's rules (the distributed-system pieces of `sims/system`, `topology`, `viz`).
-- [ ] `visit`: `story`, `city`, `blackout`, `breakin`, `later`, then the rest of `street`, `arcade`.
-- [ ] `app` and `resume`.
-- [ ] Coverage floors raised in `vite.config.ts` after each folder; the final numbers in `docs/features/testing.md`.
+- [x] `core`, `content`: every rule file tested.
+- [x] `engine`: rule files tested (cameras, scene maths, voxel data); shaders and meshes left to the exhibits.
+- [x] `kit`: biggest rule files first, down to a file that is only a re-export.
+- [x] `sims`: each sim's rules (the distributed-system pieces of `sims/system`, `topology`, `viz`).
+- [x] `visit`: `story`, `city`, `blackout`, `breakin`, `later`, then the rest of `street`, `arcade`.
+- [x] `app` and `resume`.
+- [x] Coverage floors raised in `vite.config.ts` after each folder; the final numbers in `docs/features/testing.md` (owner, 2026-12-19: 90% on all four metrics for every folder).
+
+### Where it stands (2026-12-19)
+
+Every rule file has a sibling test; what has none is listed in the Review. The floors are 90% on all four
+metrics for every folder (owner, 2026-12-19); `app` and `resume` reach it through tests of their Svelte screens
+in `happy-dom` (a new dev dependency) and of `warp`, `intro`, `parallax`, `hunt-rig`, `sound`, `game-commands`.
+Found and fixed by a test: a duplicate `top` in `HARMLESS` (`visit/story/lines.ts`), and forcing the blackout stage
+from the state map without its params threw (`app/stage-machine.ts`).
 
 ## Verify
 
@@ -63,4 +71,18 @@ stories left out), counted on 2026-12-18:
 
 ## Review
 
-Filled in when the work reaches `reviewing`.
+- **Sibling tests:** every file with rules in `core`, `content`, `engine`, `kit`, `sims`, `visit`, `app` and `resume` has an
+  `x.test.ts` beside it. The builders of cubes (`street/buildings`, the wards, `arcade/room`) share one check,
+  `describeCubes` (`_test/cubes.ts`): they lay cubes, each a whole one, none twice, the same each time. The
+  drone flock's test is `kit/watcher/flock.test.ts` (it was `drones.test.ts`).
+- **Left without a test, on purpose:** types, tokens and re-exports (`*/messages.ts`, `*/ui.ts`, `*/world.ts`,
+  `app/jump.ts`, `content/beats.ts`, `content/attacks.ts`, `kit/menu/items.ts`, `kit/watcher/store.ts`,
+  `core/messaging/channels.ts`, `core/*-context.ts`, `engine/voxels/block.ts`), the build flags (`core/e2e.ts`,
+  `core/admin.ts`), the two workers (`*.worker.ts`), `app/world/parts.ts` (a factory the host is tested without),
+  `places-fixture.ts`, and the helpers in `_test` and `_storybook`.
+- **Floors:** 90% on lines, statements, functions and branches for the whole and every folder, higher where a layer reaches
+  higher (the numbers are in `vite.config.ts` and `docs/features/testing.md`). Thin margins: branches of `app` (90.1%),
+  `resume` (90.3%), `content` and `sims` (90.4% and 90.5%).
+- **`world/host.test.ts` is a unit test now:** its tests were tagged `integration`, though each takes about 0.5 s (a host
+  is built per test; the arms are faked, as they cost most of that). The file takes about 25 s in `pnpm test`.
+- **Not browser-checked:** the `happy-dom` component tests run no real browser and no real WebGPU.

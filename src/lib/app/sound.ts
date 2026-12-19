@@ -5,6 +5,7 @@ import type { Atmosphere } from './atmosphere';
 import type { EventBus } from '#lib/core/messaging/bus';
 import type { Events } from './messages';
 import type { Watcher, WatcherEvent } from '#lib/kit/watcher';
+import type { DeedVerb } from '#lib/kit/explore';
 import type { AudioEngine } from '#lib/kit/audio';
 import { soundMood } from '#lib/kit/audio';
 import type { Effect } from '#lib/kit/audio';
@@ -54,7 +55,7 @@ const thunderAfter = (random = Math.random) => 0.7 + random() * 1.6;
 export { driveOf };
 
 /** The pack coming for you, heard: one leaping, one rushing in, all of them at once. */
-const FIGHT_SOUNDS: Partial<Record<string, Effect>> = {
+const FIGHT_SOUNDS: Partial<Record<DeedVerb, Effect>> = {
     pounce: 'swoop',
     rush: 'grab',
     swarm: 'flood'
@@ -65,7 +66,7 @@ const FIGHT_SOUNDS: Partial<Record<string, Effect>> = {
  * the husk coming apart), the right hand's strike, and being hit (the impact, then the signal
  * breaking up). A strike thrown as the snow globe is only the dodge.
  */
-const BLOW_SOUNDS: Partial<Record<string, readonly { effect: Effect; after: number }[]>> = {
+const BLOW_SOUNDS: Partial<Record<DeedVerb, readonly { effect: Effect; after: number }[]>> = {
     zap: [
         { effect: 'zap', after: 0 },
         { effect: 'husk', after: 0.12 }

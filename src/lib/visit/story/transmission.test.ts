@@ -1,10 +1,11 @@
+import type { Speaker } from '#lib/content/speakers';
 import { describe, expect, it } from 'vitest';
 import { BEATS, TIPS } from './script';
 import { BEAT_EMOTION, corruptionOf, dyingOf, emotionOf, unmet } from './emotions';
 import { CallStack, MOST_SHOWN, holdFor, parts, type CallSnapshot, type Line, type TransmissionSound } from './transmission';
 import { following } from './transmission';
 
-const line = (serial: number, text = 'Hello there, friend.', who = 'vesper'): Line => ({
+const line = (serial: number, text = 'Hello there, friend.', who: Speaker = 'vesper'): Line => ({
     who,
     text,
     serial

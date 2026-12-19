@@ -29,10 +29,11 @@ export {
 } from '#lib/visit/street/ways/moves';
 export { FALL_SECONDS, fallingAt, fallingRoll, QUICK, RIFT, type Quick } from '#lib/visit/street/fx/fall';
 export { PART, plungeMove } from './plunge';
-export { LEGS, LEG_SECONDS, legOf, PACE, RUN_PACE, WRECK_WAY, STRUCK_SECONDS, type Prize } from '#lib/visit/street/ways/chase';
+export { isChaseWay, LEGS, LEG_SECONDS, legOf, waysOf, wordsOf, type ChaseWay, PACE, RUN_PACE, WRECK_WAY, STRUCK_SECONDS, type Prize } from '#lib/visit/street/ways/chase';
 export {
     EYES as STREET_EYES,
     isRun,
+    wordOfRun,
     LOOK_AT,
     onFallingCar,
     WAY_AIMS,

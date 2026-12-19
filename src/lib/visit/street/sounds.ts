@@ -4,7 +4,7 @@
  * stand in, the mix out; the engine crossfades between mixes. The arcade's own is `arcadeRoom`.
  */
 import { BEDS, type BedId, type Room } from '#lib/kit/audio';
-import { isRun } from '#lib/visit/street/buildings/stands';
+import { isRun, type Stand } from '#lib/visit/street/buildings/stands';
 
 /** The places of the walk with a sound of their own. */
 export const LOCALES = ['station', 'street', 'cafe', 'passage', 'run', 'roof', 'safehouse', 'city'] as const;
@@ -54,7 +54,7 @@ const MIX: Record<Locale, readonly (readonly [BedId, number])[]> = {
 };
 
 /** The stands of the street, and where each belongs. */
-const OF_STAND: Record<string, Locale> = {
+const OF_STAND: Partial<Record<Stand, Locale>> = {
     carriage: 'station',
     doorway: 'station',
     platform: 'station',
@@ -65,6 +65,8 @@ const OF_STAND: Record<string, Locale> = {
     backalley: 'passage',
     falling: 'roof'
 };
+/** Looked up by where the story says you stand, which is any place's spot: free text, so a map. */
+const STAND_LOCALES: ReadonlyMap<string, Locale> = new Map(Object.entries(OF_STAND).flatMap(([stand, locale]) => (locale ? [[stand, locale] as const] : [])));
 
 /** The locale of where you stand (a station of the street, a leg of the chase, or one of another place). */
 export const localeOf = (place: string, station: string | number | undefined): Locale => {
@@ -72,7 +74,7 @@ export const localeOf = (place: string, station: string | number | undefined): L
     if (typeof station === 'string') {
         if (station === 'run:train') return 'roof';
         if (isRun(station)) return 'run';
-        return OF_STAND[station] ?? 'street';
+        return STAND_LOCALES.get(station) ?? 'street';
     }
     return 'street';
 };

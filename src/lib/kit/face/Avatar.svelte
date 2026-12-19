@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { Speaker } from '#lib/content/speakers';
     import type { Settings } from '#lib/core/settings';
     import { onMount, untrack } from 'svelte';
     import { LOOKS, type Emotion } from './expression';
@@ -8,7 +9,7 @@
 
     type Props = {
         /** Which character: `vesper`, `orin`, `butler`, `overrun`, `attendant`, `watcher`. */
-        who: string;
+        who: Speaker;
         emotion?: Emotion;
         /** The mouth works and the eyes keep coming back to you. */
         talking?: boolean;

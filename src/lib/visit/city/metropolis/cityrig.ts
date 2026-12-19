@@ -2,6 +2,7 @@
  * Where the city's camera is: the visitor's own eyes. What the city shows round them is read
  * from `CityView`, the state the realm and its parts share about where the eyes are.
  */
+import { isSectionId } from '#lib/content/locations';
 import { level } from '#lib/engine/cameras/head';
 import type { Pose } from '#lib/engine/cameras/director';
 import { defaultEntry, defaultExit } from '#lib/engine/scene/realm';
@@ -91,7 +92,7 @@ export class CityRig {
      * and on. Anywhere else, the usual lunge.
      */
     exit = (to: string, current: Pose): Pose => {
-        const door = DOORS.includes(to) ? doorMouth(to) : undefined;
+        const door = isSectionId(to) && DOORS.includes(to) ? doorMouth(to) : undefined;
         if (!door) return defaultExit(current);
         const [x, y, z] = door;
         return { position: [x + 6, y, z], target: [x + 90, y + 4, z] };

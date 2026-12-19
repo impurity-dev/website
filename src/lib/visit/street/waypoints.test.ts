@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NavAgent, groundOf, lengthOfLeg } from '#lib/kit/waypoints';
-import { LEGS, RUNS } from '#lib/visit/street/ways/chase';
+import { LEGS, RUNS, wordsOf } from '#lib/visit/street/ways/chase';
 import { RUN_WAYS, runEnds, STANDS_IN_ORDER, STREET_LAYOUT } from '#lib/visit/street/buildings/stands';
 
 const walker = (start: string) =>
@@ -29,7 +29,7 @@ describe('the street’s waypoints', () => {
     });
 
     it('has a way for every word of the chase, as long as the way it draws', () => {
-        const words = LEGS.flatMap((l) => [...Object.keys(l.ways), ...Object.keys(l.tools ?? {})]);
+        const words = LEGS.flatMap(wordsOf);
         expect(words.length).toBeGreaterThan(10);
         for (const word of words) {
             const { from, to } = runEnds(`run:${word}`);

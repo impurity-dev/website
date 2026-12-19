@@ -3,6 +3,7 @@
  * beats the husks haunt, and the words each kind of fight ends in. The story and the chase read it.
  */
 import { LEGS } from '#lib/visit/street';
+import type { DeedVerb } from '#lib/kit/explore';
 import type { ChaseFightKind } from './chase-fight';
 
 /** Commands that are safe to use at any point of the opening. */
@@ -42,7 +43,6 @@ export const HARMLESS = [
     'lookaway',
     'slots',
     'jobs',
-    'top',
     'logs',
     'trace',
     'hint',
@@ -102,7 +102,7 @@ export const REPRIEVE = 3;
 export const BARE_KILL = 'You killed one of mine without asking. I let you. Next time, ask properly: sudo. I am listening for it.';
 
 /** What each kind of fight is seen to do as it comes (a deed of the opening, for the world). */
-export const COMES: Readonly<Record<ChaseFightKind, string>> = {
+export const COMES: Readonly<Record<ChaseFightKind, DeedVerb>> = {
     pounce: 'pounce',
     strike: 'rush',
     swarm: 'swarm',

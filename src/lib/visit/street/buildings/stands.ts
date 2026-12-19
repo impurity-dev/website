@@ -8,7 +8,8 @@ import { wayThrough, type Way } from '#lib/engine/cameras/way';
 import { layout, type Route, type Waypoint } from '#lib/kit/waypoints';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import type { LookId } from '#lib/visit/street/folk/roam';
-import { LEGS, RUNS, type Mark } from '#lib/visit/street/ways/chase';
+import { CHASE_WAYS, isChaseWay, LEGS, RUNS, type ChaseWay, type Mark } from '#lib/visit/street/ways/chase';
+import { tableOf } from '#lib/core/table';
 import { FALL_SECONDS, fallingAt, RIFT } from '#lib/visit/street/fx/fall';
 import {
     ALLEYS,
@@ -252,15 +253,21 @@ const DROP = streetPoint(GATE.s - 30, 0, FLOOR - 78);
 const markAt = ([u, s, lift = 0]: Mark) => streetPoint(s, u, STREET_FEET + lift);
 
 /** Each way of the chase, on foot: from its leg's start, through its points, to its end. */
-export const RUN_WAYS: Readonly<Record<string, Way<string>>> = Object.fromEntries(
-    Object.entries(RUNS).map(([word, marks]) => {
-        const ids = marks.map((_, i) => String(i));
-        return [word, wayThrough(ids, Object.fromEntries(marks.map((m, i) => [String(i), markAt(m)])))];
-    })
-);
+export const RUN_WAYS: Readonly<Record<ChaseWay, Way<string>>> = tableOf(CHASE_WAYS, (word) => {
+    const marks = RUNS[word];
+    const ids = marks.map((_, i) => String(i));
+    return wayThrough(ids, Object.fromEntries(marks.map((m, i) => [String(i), markAt(m)])));
+});
 
 /** The way a run of the chase takes. */
-export const runWay = (stand: RunStand) => RUN_WAYS[stand.slice(4)];
+export const runWay = (stand: RunStand) => RUN_WAYS[wordOfRun(stand)];
+
+/** The word of the way a run stand is on. */
+export const wordOfRun = (stand: RunStand): ChaseWay => {
+    const word = stand.slice(4);
+    if (!isChaseWay(word)) throw new Error(`no such way: ${stand}`);
+    return word;
+};
 
 /**
  * Where the chase's legs begin and end, in order, each a waypoint: it begins at the `out` stand
@@ -288,7 +295,7 @@ const streetTable = () => {
         const [start, end] = [markAt(leg.from), markAt(leg.to)];
         waypoints[to] ??= { at: end, look: end };
         waypoints[from] ??= { at: start, look: end };
-        for (const word of [...Object.keys(leg.ways), ...Object.keys(leg.tools ?? {})]) {
+        for (const word of [...Object.keys(leg.ways), ...Object.keys(leg.tools ?? {})].filter(isChaseWay)) {
             const marks = RUNS[word];
             // the way goes from one end through its middle to the other
             const middle = Math.floor(marks.length / 2);
@@ -315,7 +322,7 @@ export const standAt = (spot: Stand): Pose => {
         const way = runWay(spot);
         const [x, y, z] = way.pointOn(way.length).at;
         // at the end of a run, on the way it was going
-        const marks = RUNS[spot.slice(4)];
+        const marks = RUNS[wordOfRun(spot)];
         const [[u0, s0], [u1, s1]] = marks.slice(-2);
         const far = 40 / (Math.hypot(u1 - u0, s1 - s0) || 1);
         const ahead = streetPoint(s1 + (s1 - s0) * far, u1 + (u1 - u0) * far, y + EYES);
@@ -329,12 +336,11 @@ export const standAt = (spot: Stand): Pose => {
  * What each way of the chase is aimed at while it is offered (its crosshair, and where the head
  * turns as it is typed): the middle of its points, at about the height of the eyes.
  */
-export const WAY_AIMS: Readonly<Record<string, Vec3Tuple>> = Object.fromEntries(
-    Object.entries(RUNS).map(([word, marks]) => {
-        const [x, y, z] = markAt(marks[Math.floor((marks.length - 1) / 2)]);
-        return [word, [x, y + EYES * 0.8, z] as Vec3Tuple];
-    })
-);
+export const WAY_AIMS: Readonly<Record<ChaseWay, Vec3Tuple>> = tableOf(CHASE_WAYS, (word) => {
+    const marks = RUNS[word];
+    const [x, y, z] = markAt(marks[Math.floor((marks.length - 1) / 2)]);
+    return [x, y + EYES * 0.8, z];
+});
 
 /** How far either side of the car its pull on the feet fades in, as you come to it. */
 const ONTO_CAR = 1.5;

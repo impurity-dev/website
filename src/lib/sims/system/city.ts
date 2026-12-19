@@ -3,6 +3,7 @@
  * one clock and one network, with clients arriving at the edge. Pure and deterministic for a
  * seed. This is the one engine that the map, the streets and the last fight are driven by.
  */
+import type { AppName } from './services/fleet';
 import { construct, type Make } from '#lib/core/make';
 import { token } from '#lib/core/scope';
 import { MACHINES } from '#lib/sims/topology';
@@ -353,9 +354,9 @@ export class City {
     /** Take a worker out of service and empty it, one instance at a time. */
     drain = (id: string): Said => this.ask(id, (c, ctx) => c.cordon(ctx, id, true, true));
     /** Roll an app out to a version. */
-    release = (app: string, version: string): Said => this.ask(undefined, (c, ctx) => c.release(ctx, app, version));
+    release = (app: AppName, version: string): Said => this.ask(undefined, (c, ctx) => c.release(ctx, app, version));
     /** Set how many of an app should run. */
-    scale = (app: string, replicas: number): Said => this.ask(undefined, (c, ctx) => c.scale(ctx, app, replicas));
+    scale = (app: AppName, replicas: number): Said => this.ask(undefined, (c, ctx) => c.scale(ctx, app, replicas));
 
     /** Cut the bridge between the regions, or mend it. */
     splitRegions = (cut: boolean) => {

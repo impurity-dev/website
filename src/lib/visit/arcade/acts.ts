@@ -14,7 +14,7 @@ import type { Act, Outcome, Visit } from '#lib/kit/explore';
 import { GRANT } from '#lib/kit/shell';
 import { ticketLine } from './facts';
 import { LESSONS } from '#lib/visit/arcade/cabinets/lessons';
-import { CABINETS, findThing, PRIZES, TRACKS, type Spot, type Thing } from '#lib/visit/arcade/room/room';
+import { CABINETS, findThing, PRIZES, TRACKS, type LiveCabinet, type Spot, type Thing } from '#lib/visit/arcade/room/room';
 
 /** What the room holds and what you carry: plain data. */
 export type Floor = {
@@ -99,7 +99,7 @@ export const grant = (state: Floor): Outcome<Floor> => {
 const TRAY = 3;
 
 /** What each working cabinet shows while its demo runs (their screens come later). */
-const DEMOS: Record<string, readonly string[]> = {
+const DEMOS: Record<LiveCabinet['id'], readonly string[]> = {
     'packet-run': [
         'PACKET RUN wakes up: a packet of light dodges lag spikes down a neon lane, faster and faster, with nowhere to land.',
         'the demo loses at level 3, as if told to, and starts over.'
@@ -335,7 +335,10 @@ const inv: Act<Spot, Floor> = ({ state }) =>
     );
 
 /** The arcade's own words. */
-export const ACTS: Readonly<Record<string, Act<Spot, Floor>>> = {
+/** The words the arcade answers to (typed by the visitor, so not `DeedVerb`s: `get` and `inv` are not deeds). */
+export type ActWord = 'use' | 'take' | 'get' | 'play' | 'inv' | 'inventory';
+
+export const ACTS: Readonly<Record<ActWord, Act<Spot, Floor>>> = {
     use,
     take,
     get: take,

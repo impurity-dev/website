@@ -1,3 +1,4 @@
+import type { Speaker } from '#lib/content/speakers';
 /**
  * The people in the world, as drawn: colours and kit for each. They are not scans of the
  * visitor like `Face`; they are finished portraits, so they carry more: hair, clothes and a
@@ -20,7 +21,7 @@ export type Design = {
     streak: string;
 };
 
-const DESIGNS: Record<string, Design> = {
+const DESIGNS: Record<Speaker, Design> = {
     vesper: {
         trait: 'hood',
         skin: '#dca37f',
@@ -95,4 +96,4 @@ const DESIGNS: Record<string, Design> = {
     }
 };
 
-export const designOf = (who: string): Design => DESIGNS[who] ?? DESIGNS.vesper;
+export const designOf = (who: Speaker): Design => DESIGNS[who];

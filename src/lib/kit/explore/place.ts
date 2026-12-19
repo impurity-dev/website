@@ -40,7 +40,9 @@ export type Thing<S extends string> = {
 };
 
 /** Something done in a place that others may want to follow (a sound, the world, the music). */
-export type Deed = { verb: string; thing: string; detail?: number };
+export type DeedVerb =
+    'take' | 'use' | 'play' | 'eat' | 'drink' | 'clear' | 'glance' | 'strike' | 'hit' | 'dodge' | 'over' | 'punch' | 'zap' | 'pounce' | 'rush' | 'swarm' | 'block' | 'slide';
+export type Deed = { verb: DeedVerb; thing: string; detail?: number };
 
 /** What one of a place's own words did: what is said, and the state after (if it changed). */
 export type Outcome<R> = {

@@ -1,5 +1,6 @@
 <!-- The city's services and what depends on what: who would feel it if one failed. -->
 <script lang="ts">
+    import type { ServiceId } from '#lib/sims/topology';
     import { LINKS, SERVICES } from '#lib/sims/topology';
 
     export type Health = 'healthy' | 'degraded' | 'down';
@@ -10,14 +11,14 @@
         selected,
         onselect
     }: {
-        statuses: Record<string, Health>;
+        statuses: Record<ServiceId, Health>;
         /** What the selected service's failure would reach. */
         reached: ReadonlySet<string>;
         selected: string;
         onselect: (service: string) => void;
     } = $props();
 
-    const AT: Record<string, [number, number]> = {
+    const AT: Record<ServiceId, [number, number]> = {
         ingress: [120, 20],
         registry: [48, 62],
         gateway: [170, 62],

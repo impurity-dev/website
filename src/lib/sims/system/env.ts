@@ -1,4 +1,5 @@
 /** What every machine of the city shares for keeping score: not state they act on. */
+import type { AppName } from './services/fleet';
 import { construct, type Make } from '#lib/core/make';
 import { Tally } from '#lib/core/tally';
 import { Registry } from '#lib/core/registry';
@@ -132,7 +133,7 @@ export type EnvProps = {
 export class Env {
     protected readonly make: Make;
     /** Requests a second each app is getting: the load the autoscaler follows. */
-    readonly load = new Tally().set('web', 24).set('api', 16);
+    readonly load = new Tally<AppName>().set('web', 24).set('api', 16);
     /** Versions that crash on start, as `app/version`. */
     readonly broken = new Set<string>();
     /** What the consumers do with a malformed record: set it aside, or (once fixed) apply it. */

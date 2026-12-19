@@ -269,3 +269,59 @@ describe('the world and the opening', () => {
         expect(street.controller.direct).toHaveBeenCalledWith(undefined);
     });
 });
+
+describe('the world following what is said over the buses', () => {
+    const hostOf = () => {
+        const calls = new Proxy({} as Record<string, ReturnType<typeof vi.fn>>, {
+            get: (target, key: string) => (target[key] ??= vi.fn())
+        });
+        return { host: new Proxy(calls, {}) as unknown as WorldHost & Record<string, ReturnType<typeof vi.fn>>, calls };
+    };
+    const messages = (): Messaging => ({ events: new EventBus<Events>(), commands: new CommandBus<Commands, Replies>() });
+
+    it('does what each command and event asks of the host, with what it carried', () => {
+        const { host, calls } = hostOf();
+        const bus = messages();
+        const scene = createFakeScene();
+        new WorldRunner({ scene, engine: scene.surface.engine, messages: bus, host });
+        const { events, commands } = bus;
+        commands.dispatch('world.reset', { realm: 'about' });
+        commands.dispatch('world.warpIn', {});
+        commands.dispatch('world.step', { way: 'left' });
+        commands.dispatch('world.turn', { way: 'right' } as never);
+        events.emit('shell.facing', { what: 'edge', strength: 1 });
+        events.emit('opening.offered', { ways: ['awnings'], tones: {} });
+        events.emit('opening.paced', { rate: 0.2 });
+        events.emit('opening.threatened', { attack: 'wave', seconds: 1 });
+        events.emit('opening.husks', { list: [] });
+        events.emit('opening.acted', { gesture: 'jolt', deed: { verb: 'dodge', thing: 'x' } } as never);
+        events.emit('opening.acted', {} as never);
+        events.emit('wrist.changed', { raised: true });
+        events.emit('arcade.glimpsed', { tell: 'something' } as never);
+        events.emit('story.beat', { beat: 'ride' } as never);
+        events.emit('shell.aimed', { to: 'about', strength: 1 } as never);
+        events.emit('shell.viewed', { dir: '/x', file: undefined } as never);
+        events.emit('shell.pinged', { paths: ['/a'] });
+        events.emit('city.signalled', { way: { from: 'harbour', to: 'edge' } } as never);
+        events.emit('city.signalled', { way: undefined });
+        events.emit('city.viewed', { ward: 'tower', looking: true });
+        events.emit('city.viewed', { ward: 'tower', looking: false });
+
+        expect(calls.reset).toHaveBeenCalledWith('about');
+        expect(calls.warpIn).toHaveBeenCalled();
+        expect(calls.step).toHaveBeenCalledWith('left');
+        expect(calls.face).toHaveBeenCalledWith({ what: 'edge', strength: 1 });
+        expect(calls.offer).toHaveBeenCalledWith(['awnings'], {});
+        expect(calls.paced).toHaveBeenCalledWith(0.2);
+        expect(calls.threatened).toHaveBeenCalledWith('wave');
+        expect(calls.gesture).toHaveBeenCalledWith('jolt');
+        expect(calls.acted).toHaveBeenCalledTimes(1);
+        expect(calls.wrist).toHaveBeenCalledWith(true);
+        expect(calls.glimpsed).toHaveBeenCalledWith('something');
+        expect(calls.beat).toHaveBeenCalledWith('ride');
+        expect(calls.setSignal).toHaveBeenNthCalledWith(1, 'harbour', 'edge');
+        expect(calls.setSignal).toHaveBeenNthCalledWith(2, undefined, undefined);
+        expect(calls.cityView).toHaveBeenNthCalledWith(1, 'tower');
+        expect(calls.cityView).toHaveBeenNthCalledWith(2, undefined);
+    });
+});

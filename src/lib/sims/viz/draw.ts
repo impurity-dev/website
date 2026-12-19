@@ -1,6 +1,6 @@
 /** Draws one moment of the city onto a canvas, for each of the two views. */
-import { MACHINES } from '#lib/sims/topology';
-import { Pump, type City } from '#lib/sims/system';
+import { MACHINES, type ServiceId } from '#lib/sims/topology';
+import { Pump, type AppName, type City } from '#lib/sims/system';
 import { BRIDGE, PIPELINE, PLATFORM, type Layout } from './layout';
 import type { LabSession, Shown } from './session';
 import { along, comet, curve, progress, strokeWire, wireKey } from './wires';
@@ -18,7 +18,12 @@ export const COLOURS = {
     pink: '#ff8fb1'
 } as const;
 
-const KIND_COLOURS: Record<string, string> = {
+/** The colour of each service's box (the four never drawn here are dim). */
+const KIND_COLOURS: Record<ServiceId, string> = {
+    registry: COLOURS.dim,
+    gateway: COLOURS.dim,
+    platform: COLOURS.dim,
+    cache: COLOURS.dim,
     ledger: COLOURS.cyan,
     log: COLOURS.green,
     consumers: COLOURS.violet,
@@ -31,7 +36,7 @@ const KIND_COLOURS: Record<string, string> = {
     ingress: COLOURS.cyan
 };
 
-export const APP_COLOURS: Record<string, string> = {
+export const APP_COLOURS: Record<AppName, string> = {
     web: COLOURS.green,
     api: COLOURS.cyan,
     jobs: COLOURS.violet

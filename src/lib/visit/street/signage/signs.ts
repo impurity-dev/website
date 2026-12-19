@@ -9,10 +9,55 @@ import { STOP, TRAIN, TRAIN_FLOOR, YOUR_DOOR } from '#lib/visit/street/ways/trai
 import { WELCOME_FACE } from '#lib/visit/street/entrance';
 
 /** A sign's colour while calm (the turn makes them all red). */
-type SignTone = 'cyan' | 'magenta' | 'amber' | 'white' | 'blue';
+export type SignTone = 'cyan' | 'magenta' | 'amber' | 'white' | 'blue';
+
+export const SIGN_IDS = [
+    'karaoke',
+    'allnight',
+    'ramen',
+    'noodles',
+    'caffe',
+    'espresso',
+    'repair',
+    'ramune',
+    'liquor',
+    'sushi',
+    'manga',
+    'data',
+    'live',
+    'onsen',
+    'games',
+    'memory',
+    'eyes',
+    'sleep',
+    'cyber',
+    'see',
+    'pharmacy',
+    'izakaya',
+    'hotel',
+    'club',
+    'fortune',
+    'bar',
+    'noodles-jp',
+    'drinks',
+    'nines',
+    'open',
+    'closed',
+    'no-exit',
+    'station-jp',
+    'station',
+    'next',
+    'welcome-to',
+    'welcome',
+    'welcome-sub',
+    'nines-jp'
+] as const;
+
+/** Every sign, by id (`SIGNS` holds one of each: a test checks). */
+export type SignId = (typeof SIGN_IDS)[number];
 
 export type Sign = {
-    id: string;
+    id: SignId;
     text: string;
     /** Read top to bottom. */
     vertical: boolean;
@@ -32,7 +77,7 @@ export type Sign = {
 };
 
 /** A sign hung off a wall, standing out into the street, at `s` along it and `y` up. */
-const hung = (id: string, text: string, s: number, side: 1 | -1, y: number, tone: SignTone, more: Partial<Sign> = {}): Sign => ({
+const hung = (id: SignId, text: string, s: number, side: 1 | -1, y: number, tone: SignTone, more: Partial<Sign> = {}): Sign => ({
     id,
     text,
     vertical: true,

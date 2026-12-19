@@ -1,9 +1,13 @@
 <script module lang="ts">
     import { defineMeta } from '@storybook/sveltekit';
     import { SERVICES } from '#lib/sims/topology';
+    import { tableOf } from '#lib/core/table';
     import GraphView from './GraphView.svelte';
 
-    const healthy = Object.fromEntries(SERVICES.map((s) => [s.id, 'healthy' as const]));
+    const healthy = tableOf(
+        SERVICES.map((s) => s.id),
+        () => 'healthy' as const
+    );
 
     const { Story } = defineMeta({
         title: 'sims/Service graph',

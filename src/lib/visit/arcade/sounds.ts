@@ -6,10 +6,10 @@
  */
 import { BEDS, JUKEBOX, placeSource, type BedId, type Effect, type Room, type RoomSource } from '#lib/kit/audio';
 import type { Deed } from '#lib/kit/explore';
-import { CABINETS, DOORS, ROW_Z, STANDS, type Spot } from '#lib/visit/arcade/room/room';
+import { CABINETS, DOORS, ROW_Z, STANDS, type LiveCabinet, type Spot } from '#lib/visit/arcade/room/room';
 
 /** Each live cabinet's attract loop, two bars of sixteenths (MIDI notes, -1 a rest). */
-export const ATTRACT: Record<string, readonly number[]> = {
+export const ATTRACT: Record<LiveCabinet['id'], readonly number[]> = {
     // PACKET RUN: a busy run up and down, packets racing along a wire
     'packet-run': [76, -1, 79, -1, 83, -1, 79, -1, 76, -1, 74, -1, 71, -1, -1, -1, 76, -1, 79, -1, 83, -1, 86, -1, 88, -1, -1, -1, -1, -1, -1, -1],
     // QUORUM: three notes in agreement, then a fourth that holds out
@@ -54,7 +54,7 @@ const LEVEL = { cabinet: 0.55, rain: 0.5, race: 0.75 };
 /** The arcade around someone standing at `spot`. */
 export const arcadeRoom = (spot: Spot): Room => {
     const { feet, faces } = STANDS[spot];
-    const cabinets = CABINETS.filter((c) => !('dead' in c && c.dead)).map((c) => {
+    const cabinets = CABINETS.filter((c): c is LiveCabinet => !('dead' in c)).map((c) => {
         const { gain, pan } = placeSource(feet, faces, [c.x, 5, ROW_Z]);
         return { id: c.id, gain: gain * LEVEL.cabinet, pan, sound: { tune: ATTRACT[c.id] } };
     });

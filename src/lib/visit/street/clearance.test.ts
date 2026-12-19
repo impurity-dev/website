@@ -3,7 +3,8 @@ import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { Material } from '#lib/engine/voxels/town';
 import { BODY, clipsOf, type Solid } from '#lib/_test/clearance';
 import { SPAN } from './alive';
-import { LEGS, RUNS } from '#lib/visit/street/ways/chase';
+import { isRun, wordOfRun } from '#lib/visit/street/buildings/stands';
+import { LEGS, RUNS, type ChaseWay } from '#lib/visit/street/ways/chase';
 import { PARKOUR } from '#lib/visit/street/ways/moves';
 import { inWay } from './clearance';
 import { STREET_LAYOUT } from '#lib/visit/street/buildings/stands';
@@ -45,7 +46,7 @@ const fallen = ({ at }: Solid) => Math.abs(at[2] - RAIL.s) < SPAN.half + 0.1 && 
  * but the body over it on an arc (`liftIn`), so the thing vaulted (under the top, between the
  * two) is no clip; nothing else is let pass.
  */
-const vaulted = (word: string, { at, size }: Solid) =>
+const vaulted = (word: ChaseWay, { at, size }: Solid) =>
     (PARKOUR[word] ?? []).some((m) => {
         const [a, b] = [RUNS[word][m.at], RUNS[word][m.at + (m.span ?? 1)]];
         const reach = 0.6 + size / 2;
@@ -72,8 +73,7 @@ describe('the room to walk the street', () => {
             {
                 local: toGrid,
                 skip: (hop, solid) =>
-                    ([hop.from, hop.to].some((id) => LEG4.has(id.slice(4))) && fallen(solid)) ||
-                    [hop.from, hop.to].some((id) => id.startsWith('run:') && vaulted(id.slice(4), solid))
+                    ([hop.from, hop.to].some((id) => LEG4.has(id.slice(4))) && fallen(solid)) || [hop.from, hop.to].some((id) => isRun(id) && vaulted(wordOfRun(id), solid))
             }
         );
         expect(clips).toEqual([]);

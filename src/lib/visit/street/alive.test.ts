@@ -34,7 +34,7 @@ import {
     STREET_HALF,
     STRETCHES
 } from './alive';
-import { CHASE_EDGE, LEGS, RUNS } from '#lib/visit/street/ways/chase';
+import { CHASE_EDGE, LEGS, RUNS, wordsOf } from '#lib/visit/street/ways/chase';
 import { BREAK_SEED } from '#lib/visit/street/ways/train';
 import { Material } from '#lib/engine/voxels/town';
 import { ARCADE, BUILDINGS, FLOOR, GATE, HALF, LINE, RAIL, STANDS, streetBlocks, TRAIN, WRECK } from './street';
@@ -311,7 +311,7 @@ describe('the pit the quarter becomes under the roofs', () => {
     it('never takes the ground from under a way run once you are up on the roofs, nor the ledge till you have left it', () => {
         const up = LEGS.findIndex((l) => l.id === 'chase5');
         for (const leg of LEGS.slice(up))
-            for (const word of [...Object.keys(leg.ways), ...Object.keys(leg.tools ?? {})]) {
+            for (const word of wordsOf(leg)) {
                 const marks = RUNS[word];
                 for (let i = 0; i < marks.length - 1; i++)
                     for (let k = 0; k <= 1; k += 0.1) {

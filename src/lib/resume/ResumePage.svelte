@@ -45,7 +45,8 @@
     // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const lab = new Lab();
     /** The terminal's theme colours the whole page, and is kept between visits. */
-    let theme = $state(themes.theme());
+    let chosen = $state<ReturnType<ThemeRepository['theme']>>();
+    const theme = $derived(chosen ?? themes.theme());
     const palette = $derived(pagePalette(theme));
     /** The hex light takes the theme's own colours. */
     const ripple = $derived([...new Set([palette.accent, theme.prompt, theme.input, theme.error])]);
@@ -89,4 +90,4 @@
     </main>
 </div>
 
-<ResumeTerminal bind:theme {lab} {onenter} {themes} />
+<ResumeTerminal bind:theme={() => theme, (next) => (chosen = next)} {lab} {onenter} {themes} />

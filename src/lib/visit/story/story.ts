@@ -1,3 +1,4 @@
+import type { AttackId } from '#lib/content/attacks';
 import { construct, type Make } from '#lib/core/make';
 import { State, StateMachine, type Handlers, type Part } from '#lib/core/state-machine';
 import { MAX_STEP } from '#lib/core/time';
@@ -7,7 +8,7 @@ import { denied, elevate, LEARNED, type Learnable } from '#lib/kit/shell';
 import type { Sight } from '#lib/kit/stealth';
 import { createExplorer, Explorer, type ExplorerFactory, type PlaceDef, type Deed, type Gesture, type Response } from '#lib/kit/explore';
 import { ArcadeFloor, ticketLine, type LessonId, type Taught, type Tell, type Vote } from '#lib/visit/arcade';
-import { LEGS, HUSKS, Processes, type Husk, legOf, STREET, TEACHES, type Prize } from '#lib/visit/street';
+import { isChaseWay, LEGS, HUSKS, Processes, type ChaseWay, type Husk, legOf, STREET, TEACHES, type Prize, waysOf } from '#lib/visit/street';
 import { BEATS, HURRIED, TUTORIAL } from './script';
 import { Chase } from './chase';
 import { Tips } from './tips';
@@ -21,7 +22,7 @@ const JEER_GAP = 3;
 type Message = { who: Speaker; text: string };
 
 /** Who points you down each way of the chase, by its word. */
-export type Advice = Readonly<Record<string, readonly Speaker[]>>;
+export type Advice = Readonly<Partial<Record<ChaseWay, readonly Speaker[]>>>;
 
 export type StorySnapshot = {
     /** The opening is playing; `undefined` beat means it has not begun or is over. */
@@ -93,14 +94,14 @@ export type StoryFact =
     /** In the chase: the ways you may run now, to be aimed at (none: none now). */
     | {
           type: 'offered';
-          ways: readonly string[] | undefined;
+          ways: readonly ChaseWay[] | undefined;
           /** The colours of those pointing down each way (the first's is its own). */
-          tones: Readonly<Record<string, readonly string[]>>;
+          tones: Readonly<Partial<Record<ChaseWay, readonly string[]>>>;
       }
     /** How fast the world runs against the clock on the wall (1: as it does). */
     | { type: 'paced'; rate: number }
     /** A quick-time event opens: what is coming (`wave`, `drones`, `beam`: drawn by the world), and for how long. */
-    | { type: 'threatened'; attack: string; seconds: number }
+    | { type: 'threatened'; attack: AttackId; seconds: number }
     /** The turned, as processes: those there are now (none: there are none). */
     | { type: 'husks'; list: readonly Husk[] };
 
@@ -412,7 +413,7 @@ export class Story {
         this.chase.begin();
         const run = LEGS.findIndex((leg) => leg.id === to);
         const last = to === 'cliff' ? LEGS.at(-1) : LEGS[run - 1];
-        this.chase.ran = last && Object.keys(last.ways)[0];
+        this.chase.ran = last && waysOf(last)[0];
         this.steps.startAt(to);
         const { spot, lesson } = within;
         if (to === 'roam' && spot) this.street.put(spot as Parameters<typeof this.street.put>[0]);
@@ -526,7 +527,7 @@ export class Story {
     };
 
     /** `advice` with `who` added to those pointing down `way`. */
-    private advising = (advice: Advice, way: string, who: Speaker): Advice => ({
+    private advising = (advice: Advice, way: ChaseWay, who: Speaker): Advice => ({
         ...advice,
         [way]: [...new Set([...(advice[way] ?? []), who])]
     });
@@ -831,7 +832,7 @@ export class Story {
         if (this.state.choices !== offered || (this.state.choices && this.state.advice !== advice))
             this.emit({
                 type: 'offered',
-                ways: this.state.choices?.map((c) => c.slice(3)),
+                ways: this.state.choices?.map((c) => c.slice(3)).filter(isChaseWay),
                 tones: Object.fromEntries(Object.entries(this.state.advice).map(([way, who]) => [way, who.map((s) => designOf(s).accent)]))
             });
     };

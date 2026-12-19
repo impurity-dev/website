@@ -4,7 +4,7 @@ import { RESUME } from '#lib/content/resume';
 import { arrivalLines, createCommands, type NavigationState } from './commands';
 import { Confirm } from './confirm';
 import { TerminalSession, type Terminal } from './session';
-import { DEFAULT_THEME, THEMES } from './themes';
+import { DEFAULT_THEME, THEMES, type TerminalTheme } from './themes';
 import { SERVICES } from '#lib/kit/watcher/services';
 
 const setup = (cwd = HUB_ID) => {
@@ -15,7 +15,7 @@ const setup = (cwd = HUB_ID) => {
         dir: locationPath(cwd === HUB_ID ? 'hub' : cwd).replace(/^\/$/, '/home/tyler')
     };
     const drones = [0, 0, 0, 0];
-    let theme = DEFAULT_THEME;
+    let theme: TerminalTheme = DEFAULT_THEME;
     const host = {
         alias: 'hollow_moth.3f',
         verify: vi.fn(() => Promise.resolve()),

@@ -2,6 +2,7 @@
  * Everything the pipeline's panels show, read afresh from the city: one plain object, so the
  * parts of the view take what they draw from it and none of them reaches into the session.
  */
+import { tableOf } from '#lib/core/table';
 import { Vitals } from '#lib/sims/system';
 import { LINKS, SERVICES } from '#lib/sims/topology';
 import { blastRadius, describeMachine, flowOf, healthOf, latestJourney, slowestJourney, stagesOf } from './facts';
@@ -40,7 +41,10 @@ export const readPipeline = (session: LabSession, { selected, entity, traced }: 
         playing: session.playing?.id,
         status: status && { ...status },
         facts: selected ? describeMachine(city, selected) : [],
-        statuses: Object.fromEntries(SERVICES.map((s) => [s.id, healthOf(city, s.id)])),
+        statuses: tableOf(
+            SERVICES.map((s) => s.id),
+            (id) => healthOf(city, id)
+        ),
         reached: new Set(blastRadius(entity, LINKS)),
         journey: journey && { ...journey },
         stages,

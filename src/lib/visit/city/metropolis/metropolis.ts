@@ -7,6 +7,7 @@
  * of each group wears a beacon, a skyway goes quiet when either end is gone, and the bridge
  * breaks when it is cut. The camera stands at one ward at a time, low on the water.
  */
+import type { Deed } from '#lib/kit/explore';
 import { construct, type Make } from '#lib/core/make';
 import { Tally } from '#lib/core/tally';
 import { Lifecycle } from '#lib/core/lifecycle';
@@ -96,6 +97,9 @@ import type { Avatar } from './avatar';
 import type { Cell } from '#lib/engine/voxels/lattice';
 import { EYE_HEIGHT, navCells, primeLinks, wayBetween } from './nav';
 import { exposure, WATCH_GLOW, WATCH_ROOM, watchedCells, type Exposure } from './exposure';
+import type { AttackId } from '#lib/content/attacks';
+import { tableOf } from '#lib/core/table';
+import { CITY_WAYS, type CityWay } from './nav';
 import { distanceAlong, RiseThrottle, riseEvents, rising, risenCells, stepRise, wayTiles, type Rose, type Tile } from './terrain';
 import type { Settings } from '#lib/core/settings';
 import { withDefaults } from '#lib/core/props';
@@ -151,7 +155,7 @@ export type District = {
     mood?(mood: Mood): void;
     era?(era: Era): void;
     /** Something done in the opening, for the district to show (the city lashing at you). */
-    acted?(deed: { verb: string; thing: string; detail?: number }): void;
+    acted?(deed: Deed): void;
     /** Where no sea is drawn under it, if it stands over the dark. */
     hole?(): Hole | undefined;
     /** The ground that has come up out of the water since last asked, for its sound. */
@@ -329,9 +333,10 @@ export class CityRealm
     private marked: Exposure['line'] = [];
     /** The way that rises out of the water, and how far up each of its tiles is. */
     private readonly causeway: LatticeSkin;
-    private readonly ways: Record<string, { tiles: Tile[]; rise: Float32Array }> = Object.fromEntries(
-        Object.entries(wayTiles()).map(([id, tiles]) => [id, { tiles, rise: new Float32Array(tiles.length) }])
-    );
+    private readonly ways: Record<CityWay, { tiles: Tile[]; rise: Float32Array }> = (() => {
+        const tiles = wayTiles();
+        return tableOf(CITY_WAYS, (id) => ({ tiles: tiles[id], rise: new Float32Array(tiles[id].length) }));
+    })();
     private readonly throttle: InstanceType<typeof RiseThrottle>;
     private roses: Rose[] = [];
     private camTime = 0;
@@ -795,7 +800,7 @@ export class CityRealm
         for (const d of this.districts) d.mood?.(mood);
     };
 
-    acted = (deed: { verb: string; thing: string; detail?: number }) => {
+    acted = (deed: Deed) => {
         for (const d of this.districts) d.acted?.(deed);
     };
 
@@ -895,7 +900,7 @@ export class CityRealm
     };
 
     /** A quick-time event opens on the causeway: draw what is coming, once. */
-    threatened = (attack: string) => {
+    threatened = (attack: AttackId) => {
         const kind = TOLD_BY_ATTACK[attack];
         this.told = kind && { kind, seconds: 0 };
     };
@@ -1099,10 +1104,10 @@ export class CityRealm
     systems = () => this.list.names();
 
     /** The ways, each with the buffer its rise is copied to before it moves (made once). */
-    private readonly wayList = Object.entries(this.ways).map(([id, way]) => ({
+    private readonly wayList = CITY_WAYS.map((id) => ({
         id,
-        way,
-        before: new Float32Array(way.rise.length)
+        way: this.ways[id],
+        before: new Float32Array(this.ways[id].rise.length)
     }));
 
     /** What the doors' mouths are lit with, rewritten every frame. */

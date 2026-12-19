@@ -1,6 +1,7 @@
+import { entriesOf } from '#lib/core/table';
 import { describe, expect, it } from 'vitest';
 import { DESTINATIONS } from '#lib/content/locations';
-import { CHASE_EDGE, inWreck, LEG_SECONDS, LEGS, RUN_PACE, RUNS } from './chase';
+import { CHASE_EDGE, CHASE_WAYS, inWreck, LEG_SECONDS, LEGS, RUN_PACE, RUNS } from './chase';
 import { runSeconds } from './moves';
 import { SPAN } from '#lib/visit/street/alive';
 import { RUN_WAYS, standAt } from '#lib/visit/street/buildings/stands';
@@ -18,7 +19,7 @@ describe('the chase', () => {
 
     it('offers a few ways at every leg, each its own path, all coming out at the same place', () => {
         for (const leg of LEGS) {
-            const ways = Object.entries(leg.ways);
+            const ways = entriesOf(leg.ways);
             expect(ways.length).toBeGreaterThanOrEqual(2);
             for (const [word, via] of ways) {
                 expect(RUNS[word]).toEqual([leg.from, ...via, leg.to]);
@@ -33,11 +34,11 @@ describe('the chase', () => {
         const inStreet = (u: number, s: number) => Math.abs(u) < HALF && s > GATE.s;
         const inQuarter = (u: number, s: number) => u > QUARTER.u0 && u < QUARTER.u1 + 1 && s > QUARTER.s0 && s < QUARTER.s1;
         const throughRow = (u: number, s: number) => u <= -HALF && u >= QUARTER.u1 - 8 && (PASSAGES.some((p) => s > p.s0 && s < p.s1) || s < 40);
-        for (const [word, marks] of Object.entries(RUNS)) for (const [u, s] of marks) expect(inStreet(u, s) || inQuarter(u, s) || throughRow(u, s), `${word} ${u} ${s}`).toBe(true);
+        for (const [word, marks] of entriesOf(RUNS)) for (const [u, s] of marks) expect(inStreet(u, s) || inQuarter(u, s) || throughRow(u, s), `${word} ${u} ${s}`).toBe(true);
     });
 
     it('goes into the quarter only through the ways in the row', () => {
-        for (const [word, marks] of Object.entries(RUNS))
+        for (const [word, marks] of entriesOf(RUNS))
             for (let i = 1; i < marks.length; i++) {
                 const [[ua, sa], [ub, sb]] = [marks[i - 1], marks[i]];
                 // a step from the street through the row's front: inside a passage
@@ -89,7 +90,7 @@ describe('the chase', () => {
 
     it('is a run, quick enough, and gives time to read and type before it catches you', () => {
         expect(RUN_PACE).toBeGreaterThan(20);
-        for (const word of Object.keys(RUNS)) {
+        for (const word of CHASE_WAYS) {
             expect(runSeconds(word)).toBeGreaterThan(0.5);
             // the roofs add a way down (owner to judge: was 4; the street is 90 longer, so the first run is too)
             expect(runSeconds(word)).toBeLessThan(8);

@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { AHEAD } from '#lib/visit/street/approach';
+import { sinceLaid, townHolograms } from './holograms';
+
+describe('the town’s holograms along the line', () => {
+    it('hangs several, each further along the line than the last, in the same places each time', () => {
+        const all = townHolograms();
+
+        expect(all.length).toBeGreaterThan(3);
+        expect(all.map((h) => h.along)).toEqual([...all.map((h) => h.along)].sort((a, b) => a - b));
+        expect(townHolograms()).toEqual(all);
+    });
+
+    it('turns each back up the line toward whoever is coming, each a hologram of a size and a colour', () => {
+        for (const h of townHolograms()) {
+            expect(Math.hypot(h.facing[0], h.facing[1])).toBeGreaterThan(0);
+            expect(h.wide).toBeGreaterThan(0);
+            expect(h.high).toBeGreaterThan(h.wide);
+            expect(h.tint).toHaveLength(3);
+        }
+    });
+});
+
+describe('sinceLaid', () => {
+    const [h] = townHolograms();
+
+    it('has long been there when no train is laying it', () => {
+        expect(sinceLaid(h, undefined)).toBe(Infinity);
+    });
+
+    it('is not yet while the train is far off, and goes up as the train comes on', () => {
+        const far = sinceLaid(h, h.along + AHEAD.lead + 500);
+        const near = sinceLaid(h, h.along + AHEAD.lead - 100);
+        const past = sinceLaid(h, h.along - 100);
+
+        expect(far).toBeLessThan(0);
+        expect(near).toBeGreaterThan(far);
+        expect(past).toBeGreaterThan(near);
+    });
+});

@@ -4,7 +4,7 @@
  * machine that lost power comes back with nothing running.
  */
 import { Registry } from '#lib/core/registry';
-import type { Assigned, InstanceReport, Phase } from './fleet';
+import type { AppName, Assigned, InstanceReport, Phase } from './fleet';
 
 export const CONTAINER = {
     startTime: 1500,
@@ -57,7 +57,7 @@ export class Containers {
     };
 
     /** `crashes` says whether a version cannot run; `startup` slows a slow machine. */
-    tick = (now: number, crashes: (app: string, version: string) => boolean, startup = 1) => {
+    tick = (now: number, crashes: (app: AppName, version: string) => boolean, startup = 1) => {
         let restarted = 0;
         for (const c of this.running.values()) {
             if (c.phase === 'CrashLoop') {

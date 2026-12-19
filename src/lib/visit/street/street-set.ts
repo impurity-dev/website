@@ -5,6 +5,7 @@
  * the city knows it only as a district it was handed (`District` in `visit/city/metropolis`): it is
  * made here and given to the city by whoever builds the world.
  */
+import type { Deed } from '#lib/kit/explore';
 import { construct, type Make } from '#lib/core/make';
 import { Lifecycle } from '#lib/core/lifecycle';
 import type { SceneContext } from '@babylonjs/lite';
@@ -54,7 +55,7 @@ import { RIDE_BANKS, rideAir, rideStaging } from '#lib/visit/street/ways/ride';
 import { RAIL, STREET_FRAME, gridOf } from './layout';
 import { doorsShut, lightOf, marksAt, type Marks } from '#lib/visit/street/ways/marks';
 import { aliveAt, LONG_AGO, CLIFF, collapses, hole, since, slabOf, SHUTTER, SPAN, streetLine, STRETCHES, tearOf } from './alive';
-import { LEGS } from '#lib/visit/street/ways/chase';
+import { isChaseWay, LEGS } from '#lib/visit/street/ways/chase';
 import { LASH } from '#lib/visit/street/fx/lash';
 import { HOLE_SHAPE, overHole } from './holes';
 import { HUSKS, type Husk } from './processes';
@@ -721,7 +722,7 @@ export class StreetSet extends Lifecycle {
     targets = () => this.fightFx.targets(this.eye);
 
     /** Something done in the opening: caught in the chase; in the fall, an attack dodged or landed. */
-    acted = ({ verb, thing, detail }: { verb: string; thing: string; detail?: number }) => {
+    acted = ({ verb, thing, detail }: Deed) => {
         if (FIGHT_DEEDS.includes(verb)) this.engaged++;
         if (verb === 'over') this.engaged = Math.max(0, this.engaged - 1);
         // a bowl or a cup in your hands: the steam rises past your eyes
@@ -737,7 +738,7 @@ export class StreetSet extends Lifecycle {
         if (verb === 'swarm') return this.pack.take();
         // one in your way: the deed names the way it stands in
         if (verb === 'block' && detail !== undefined) {
-            const block = blockOf(thing);
+            const block = isChaseWay(thing) ? blockOf(thing) : undefined;
             return block && this.pack.block(detail, block.spot);
         }
         if (verb === 'over') {

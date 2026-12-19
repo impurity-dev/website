@@ -4,6 +4,8 @@
  * seconds since the beat began in, the shapes out. Each plays once, from 0 to its length, and is
  * gone before the beat after it (the quick-time events are four seconds, the drills wait on you).
  */
+import type { AttackId } from '#lib/content/attacks';
+import type { BeatId } from '#lib/content/beats';
 import { CELL, Kind, snap, type Cell } from '#lib/engine/voxels/lattice';
 import type { BeamShape } from '#lib/engine/effects/beam';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
@@ -20,8 +22,8 @@ export const TOLD_SECONDS: Readonly<Record<Told, number>> = {
 };
 
 /** The safehouse beats that draw one, and the causeway's attacks, by the name the story gives. */
-export const TOLD_BY_BEAT: Readonly<Record<string, Told>> = { round: 'sweep', drone: 'dive' };
-export const TOLD_BY_ATTACK: Readonly<Record<string, Told>> = {
+export const TOLD_BY_BEAT: Readonly<Partial<Record<BeatId, Told>>> = { round: 'sweep', drone: 'dive' };
+export const TOLD_BY_ATTACK: Readonly<Partial<Record<AttackId, Told>>> = {
     wave: 'wave',
     drones: 'drones',
     beam: 'beam'

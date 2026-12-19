@@ -12,19 +12,20 @@
  *
  * Pure: shapes in, cells out. Every door faces west, down the road the camera looks along.
  */
+import { isSectionId, type SectionId } from '#lib/content/locations';
 import { CELL, Cells, Kind, type Cell } from '#lib/engine/voxels/lattice';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { BUILDINGS as SECTION_BUILDINGS } from '#lib/sims/topology';
 import { buildingOf } from './plan';
 
 /** The sections that have a door, in the order of their colours (`tint0..tint4`). */
-export const DOORS = Object.keys(SECTION_BUILDINGS) as readonly string[];
+export const DOORS: readonly SectionId[] = Object.keys(SECTION_BUILDINGS).filter(isSectionId);
 
 /** How far in front of its bay a door hangs. */
 export const STANDOFF = 16;
 
 /** The seed that tells the shader which door a cell belongs to (it reads `floor(seed * 5)`). */
-export const seedOfDoor = (section: string) => (DOORS.indexOf(section) + 0.5) / DOORS.length;
+export const seedOfDoor = (section: SectionId) => (DOORS.indexOf(section) + 0.5) / DOORS.length;
 
 type BuilderProps = {
     cells: Cells;
@@ -80,7 +81,7 @@ class Builder {
     };
 }
 
-const SHAPES: Record<string, (b: Builder, centre: Vec3Tuple) => void> = {
+const SHAPES: Record<SectionId, (b: Builder, centre: Vec3Tuple) => void> = {
     // an iris: two rings, and the spokes between them, round a still centre
     about: (b) => {
         b.ring(15, 2);
@@ -128,7 +129,7 @@ const SHAPES: Record<string, (b: Builder, centre: Vec3Tuple) => void> = {
 };
 
 /** The opening of each door: half its width and height, and whether it is round. */
-export const MOUTHS: Record<string, { half: readonly [number, number]; round?: boolean }> = {
+export const MOUTHS: Record<SectionId, { half: readonly [number, number]; round?: boolean }> = {
     about: { half: [8, 8], round: true },
     skills: { half: [9, 9], round: true },
     experience: { half: [9, 22] },
@@ -137,13 +138,13 @@ export const MOUTHS: Record<string, { half: readonly [number, number]; round?: b
 };
 
 /** The middle of a section's door: the point to go through. */
-export const doorMouth = (section: string): Vec3Tuple => {
+export const doorMouth = (section: SectionId): Vec3Tuple => {
     const bay = buildingOf(SECTION_BUILDINGS[section].machine);
     return [bay.at[0] - STANDOFF, bay.at[1], bay.at[2]];
 };
 
 /** One section's door: where it hangs, and the cells that make it. */
-export const doorCells = (section: string): Cell[] => {
+export const doorCells = (section: SectionId): Cell[] => {
     const centre = doorMouth(section);
     const cells = new Cells();
     SHAPES[section](new Builder({ cells, centre, seed: seedOfDoor(section) }), centre);

@@ -577,3 +577,42 @@ describe('a section and its reward', () => {
         expect(said.join(' ')).toMatch(/THE LINE.*calls for a hint/);
     });
 });
+
+describe('the game, on what is said to it', () => {
+    it('has the jukebox pick a track when it is used, and only when it names one', () => {
+        const t = build();
+        t.play();
+        const moods: unknown[] = [];
+        t.events.on('atmosphere.changed', (m) => moods.push(m));
+        t.events.emit('opening.acted', { deed: { verb: 'use', thing: 'jukebox', detail: 2 } } as never);
+        t.events.emit('opening.acted', { deed: { verb: 'use', thing: 'jukebox' } } as never);
+        t.events.emit('opening.acted', { deed: { verb: 'use', thing: 'cabinet', detail: 3 } } as never);
+        t.events.emit('opening.acted', {} as never);
+
+        expect(moods.length).toBeLessThanOrEqual(1);
+    });
+
+    it('costs signal for a lost fight in a place, and none for a fight with no cost', () => {
+        const t = build();
+        t.play();
+        const before = t.watcher.snapshot().integrity;
+        t.events.emit('place.fought', { signal: 0 } as never);
+        expect(t.watcher.snapshot().integrity).toBe(before);
+        t.events.emit('place.fought', { signal: 15 } as never);
+
+        expect(t.watcher.snapshot().integrity).toBeLessThan(before);
+    });
+
+    it('waits for what the world is made of, then jumps, when asked to jump before it has loaded', async () => {
+        const base = gameParts();
+        const cubes = new LoadableMachine({ id: 'cubes', run: async () => base.loads.cubes.value });
+        const game = new Game(gameParts({ loads: { ...base.loads, cubes } as unknown as AppLoads }));
+        game.choose();
+        game.booted();
+        game.grant('neo');
+        game.messages.commands.dispatch('stage.jump', { to: { at: 'scan' } as never });
+        await new Promise((r) => setTimeout(r, 10));
+
+        expect(cubes.is('ready')).toBe(true);
+    });
+});

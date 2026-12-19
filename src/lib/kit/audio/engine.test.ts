@@ -1,6 +1,7 @@
 import { audioRepository } from '#lib/_test/repositories';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AudioEngine } from './engine';
+import { soundMood } from './mood';
 import { STEPS_PER_BAR, stepSeconds } from './groove';
 
 const grooveStep = vi.fn();
@@ -109,5 +110,22 @@ describe('the turn', () => {
         const kicks = calls.filter(([event, at]) => event.kind === 'kick' && at < hit);
         expect(Math.max(...kicks.map(([, at]) => at))).toBeLessThan(hit - bar / 4 + 0.001);
         engine.stop();
+    });
+});
+
+describe('AudioEngine without audio', () => {
+    it('does nothing, safely, before it is started or without audio support', () => {
+        const engine = new AudioEngine({ repository: audioRepository() });
+        engine.play('key');
+        engine.setMood(soundMood(undefined));
+        engine.start();
+        expect(engine.started).toBe(false);
+        engine.stop();
+    });
+
+    it('remembers settings and keeps the volume in range', () => {
+        const engine = new AudioEngine({ repository: audioRepository() });
+        engine.configure({ volume: 7, muted: true });
+        expect(engine.config).toEqual({ volume: 1, muted: true });
     });
 });

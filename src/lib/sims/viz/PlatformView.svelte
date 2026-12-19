@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { EventKind } from '#lib/sims/system';
     import { getWindow } from '#lib/core/window-context';
     import type { Settings } from '#lib/core/settings';
     import './sim.css';
@@ -100,7 +101,7 @@
         }
     ]);
 
-    const KIND: Record<string, string> = {
+    const KIND: Partial<Record<EventKind, string>> = {
         fault: COLOURS.red,
         election: COLOURS.amber,
         failover: COLOURS.amber,

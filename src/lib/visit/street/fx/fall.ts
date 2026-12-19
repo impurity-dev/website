@@ -8,6 +8,7 @@
  * and you go through. All of it on one clock from the beat `fall`; the camera's way down is
  * `fallingAt`, each attack's flight `attackAt`. Pure.
  */
+import type { AttackId } from '#lib/content/attacks';
 import type { Pose } from '#lib/engine/cameras/director';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { ALLEY, FALL_START, holdAt, LEG_SECONDS, PLUNGE_SECONDS, plungeFeet, plungeLook, plungeRoll } from '#lib/visit/street/plunge';
@@ -27,7 +28,7 @@ export const FALL = { off: ALLEY.stop - 3, g: 12, speed: 12, drift: 2 } as const
 export type Quick = {
     word: string;
     /** What comes: the fall's are `slab`, `lash` and `block` (drawn by the street), and `wave`, `drones` and `beam` by the causeway (`later/told`). */
-    attack: string;
+    attack: AttackId;
     at: number;
     seconds: number;
     /** What is seen coming, said as it comes. */
@@ -292,10 +293,8 @@ export const fallingBodies = (t: number): (Piece & { kind: BodyKind })[] =>
     });
 
 /** How long, before an attack is thrown, its kind is seen falling beside you; and how big each is. */
-export const COMPANION = {
-    lead: 2.2,
-    size: { slab: 3, lash: 1.4, block: 5 } as Record<string, number>
-} as const;
+const SIZES: Partial<Record<AttackId, number>> = { slab: 3, lash: 1.4, block: 5 };
+export const COMPANION = { lead: 2.2, size: SIZES } as const;
 
 /**
  * What is about to come at you, falling beside you in the stream: for each attack, a piece of its

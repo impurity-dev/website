@@ -1,3 +1,6 @@
+import type { BeatId } from '#lib/content/beats';
+import type { AttackId } from '#lib/content/attacks';
+import type { Deed } from '#lib/kit/explore';
 import { Registry } from '#lib/core/registry';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import type { Mood } from '#lib/engine/effects/turn';
@@ -24,7 +27,7 @@ import { bearing } from '#lib/engine/cameras/head';
 import { riseBearing } from '#lib/kit/audio';
 import { worldToScreen } from '#lib/engine/scene/framing';
 import { lostOf } from './danger';
-import { passBegins, isChaser, LOOK_AT, onFallingCar, WAY_AIMS, WRECK, WRECK_WAY, type Husk, type Regard } from '#lib/visit/street';
+import { passBegins, isChaseWay, isChaser, LOOK_AT, onFallingCar, WAY_AIMS, WRECK, WRECK_WAY, type ChaseWay, type Husk, type Regard } from '#lib/visit/street';
 import { TUTORIAL } from '#lib/visit/story';
 import type { Pose } from '#lib/engine/cameras/director';
 import { BASE_FOV, INTERCEPT } from '#lib/engine/scene/transition';
@@ -197,9 +200,9 @@ export class WorldHost extends HostBase {
     /** The turned as processes, as the story has them (kept for a street not yet built). */
     private husked: readonly Husk[] = [];
     /** In the chase: the ways on offer, aimed at with crosshairs. */
-    private offered: readonly string[] | undefined;
+    private offered: readonly ChaseWay[] | undefined;
     /** The colours of those pointing down each of them. */
-    private tones: Readonly<Record<string, readonly string[]>> = {};
+    private tones: Readonly<Partial<Record<ChaseWay, readonly string[]>>> = {};
     /** How fast the world runs: what the story wants, and where it has eased to. */
     private pace = { want: 1, now: 1 };
     /** How far the wrecked car had come down last frame, to feel it land. */
@@ -327,9 +330,12 @@ export class WorldHost extends HostBase {
     /** The shown realm's own view now, to walk home into. */
     rig = () => this.current!.rig(this.rigTime);
 
+    /** Where a way's crosshair is, if `word` is one (what was named is text). */
+    private wayAim = (word: string) => (isChaseWay(word) ? WAY_AIMS[word] : undefined);
+
     /** Where a named thing is, in the realm being looked about. */
     locate = (what: string) =>
-        what.startsWith(WAY) ? WAY_AIMS[what.slice(WAY.length)] : what.startsWith(STREET) ? LOOK_AT[what.slice(STREET.length) as Regard] : this.current?.locate?.(what);
+        what.startsWith(WAY) ? this.wayAim(what.slice(WAY.length)) : what.startsWith(STREET) ? LOOK_AT[what.slice(STREET.length) as Regard] : this.current?.locate?.(what);
 
     /** Where the visitor stands in the opening, if they stand somewhere of its. */
     standing = () => this.characterController.stand();
@@ -467,7 +473,7 @@ export class WorldHost extends HostBase {
     armAct = (name: ArmActName) => this.viewModel?.act(name);
 
     /** Something done to a thing where you are: the realm shows it, and your arms do it. */
-    acted = (deed: { verb: string; thing: string; detail?: number }) => {
+    acted = (deed: Deed) => {
         if (deed.verb === 'glance') this.parallax.glance();
         // grabbed: round at once to what has you
         if (deed.verb === 'strike' && deed.thing === 'grab') this.parallax.grab();
@@ -513,7 +519,7 @@ export class WorldHost extends HostBase {
     glimpsed = (what: string) => this.current?.glimpsed?.(what);
 
     /** What a quick-time event has coming (`wave`, `drones`, `beam`): the realm draws it, if it can. */
-    threatened = (attack: string) => this.current?.threatened?.(attack);
+    threatened = (attack: AttackId) => this.current?.threatened?.(attack);
 
     /** Turn to something for a few seconds, unasked: unless something is being typed. */
     glance = (what: string, seconds?: number) => this.headLook.glance(what, seconds);
@@ -546,7 +552,7 @@ export class WorldHost extends HostBase {
     setSignal = (from: string | undefined, to: string | undefined) => this.hub?.signal(from && to ? { from: from as never, to: to as never } : undefined);
 
     /** The opening is at `beat`: every realm takes it at once, or when it is built. */
-    beat = (beat: string | undefined) => {
+    beat = (beat: BeatId | undefined) => {
         this.at = beat;
         this.hub?.era?.(eraAt(beat));
         for (const realm of this.realms.values()) if (isBeatable(realm)) realm.beat(beat);
@@ -567,7 +573,7 @@ export class WorldHost extends HostBase {
     };
 
     /** In the chase: the ways on offer now (none: none), each aimed at with a crosshair. */
-    offer = (ways: readonly string[] | undefined, tones: Readonly<Record<string, readonly string[]>> = {}) => {
+    offer = (ways: readonly ChaseWay[] | undefined, tones: Readonly<Partial<Record<ChaseWay, readonly string[]>>> = {}) => {
         if (!ways) this.parallax.release();
         this.offered = ways;
         this.tones = tones;
@@ -870,7 +876,7 @@ export class WorldHost extends HostBase {
             sights: realm.sights?.(),
             looking: !travelling && this.camera!.lookedAway && (!this.characterController.standing || !!realm.safe),
             regard: (key, strength) => realm.regard?.(key, strength),
-            aims: travelling || realm !== this.hub ? [] : (this.offered ?? []).flatMap((word) => (WAY_AIMS[word] ? [{ word, at: WAY_AIMS[word], tones: this.tones[word] }] : [])),
+            aims: travelling || realm !== this.hub ? [] : (this.offered ?? []).map((word) => ({ word, at: WAY_AIMS[word], tones: this.tones[word] })),
             shots: travelling || realm !== this.hub ? [] : (this.street?.shot() ?? []),
             from: this.emitter,
             targets:

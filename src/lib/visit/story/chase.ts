@@ -10,6 +10,7 @@ import { reauth } from '#lib/kit/shell';
 import {
     blockOf,
     HUSKS,
+    isChaseWay,
     isChaser,
     LEG_SECONDS,
     LEGS,
@@ -20,6 +21,7 @@ import {
     secondsTo,
     STRUCK_SECONDS,
     WRECK_WAY,
+    type ChaseWay,
     type Processes,
     type Prize
 } from '#lib/visit/street';
@@ -63,7 +65,7 @@ export class Chase implements ChaseFightWorld {
     protected readonly make: Make;
 
     /** The last way run (it is where you stand in the chase). */
-    ran: string | undefined;
+    ran: ChaseWay | undefined;
     /** How long the run in hand has left. */
     running: number | undefined;
     /** Seconds left of the run before the lure it was strikes (as its drop begins), if it was one. */
@@ -366,9 +368,15 @@ export class Chase implements ChaseFightWorld {
     quicks = () => this.host.beat()?.quick ?? [];
 
     /** The ways from this leg: its own, and any a prize you carry opens. */
-    private offered = (beat: Beat): string[] => {
+    private offered = (beat: Beat): ChaseWay[] => {
         const tools = Object.entries(legOf(beat.id)?.tools ?? {});
-        return [...beat.ways!, ...tools.filter(([, t]) => this.host.holds(t.needs)).map(([word]) => word)];
+        return [
+            ...beat.ways!,
+            ...tools
+                .filter(([, t]) => this.host.holds(t.needs))
+                .map(([word]) => word)
+                .filter(isChaseWay)
+        ];
     };
 
     /** Offer a leg's ways (after what it waited for): what was seen, and what a prize would open. */
@@ -430,14 +438,18 @@ export class Chase implements ChaseFightWorld {
     };
 
     /** `cd <way>` in the chase: off down that way, if it is one from here. */
-    run = (beat: Beat, way: string) => {
+    run = (beat: Beat, typed: string) => {
         if (this.running !== undefined) return this.host.say(['you are already running.']);
         // one on you: it is that or nothing (running only gets you hit)
         const on = this.fights.find((f) => f.live && f.spec.kind !== 'block' && f.spec.kind !== 'slide');
         if (on?.word) return this.host.say([`it is on you. there is no running from it: ${on.word}`]);
-        const ways = this.host.snapshot().choices?.map((c) => c.slice(3));
+        const ways = this.host
+            .snapshot()
+            .choices?.map((c) => c.slice(3))
+            .filter(isChaseWay);
         if (!ways) return this.host.say(['not yet.']);
-        if (!ways.includes(way)) return this.host.say([`from here: ${ways.map((w) => `cd ${w}`).join(' · ')}`], way ? `no way to ${way} from here.` : 'cd where?');
+        const way = ways.find((w) => w === typed);
+        if (!way) return this.host.say([`from here: ${ways.map((w) => `cd ${w}`).join(' · ')}`], typed ? `no way to ${typed} from here.` : 'cd where?');
         // off before whatever was coming lands
         for (const fight of this.fights) fight.send({ type: 'left' });
         const tool = legOf(beat.id)?.tools?.[way];

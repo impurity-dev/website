@@ -135,4 +135,34 @@ describe('the tags over processes', () => {
             expect(tag.y).toBeLessThanOrEqual(80);
         }
     });
+
+    it('offers the nearest of several things looked at, none that are behind the head, and nothing for a held thing out of sight', () => {
+        const emit = vi.fn();
+        const visor = vi.fn();
+        const hud = new Hud({ events: { emit } as never, listeners: { markers: vi.fn(), visor } });
+        const regard = vi.fn();
+        const sights = [
+            { key: 'far', at: [6, 0, 10] as [number, number, number], label: 'far', command: 'look far' },
+            { key: 'near', at: [1, 0, 10] as [number, number, number], label: 'near', command: 'look near' },
+            { key: 'behind', at: [0, 0, -10] as [number, number, number], label: 'behind', command: 'look behind' }
+        ];
+        hud.regard({ view, held: undefined, sights, looking: true, regard });
+        expect(emit).toHaveBeenLastCalledWith('world.regarded', { command: 'look near' });
+        expect(visor.mock.calls.at(-1)![0].lock).toMatchObject({ label: 'near' });
+        hud.regard({ view, held: { what: 'thing/behind', at: [0, 0, -10], amount: 0.5 }, sights, looking: false, regard });
+        expect(visor.mock.calls.at(-1)![0].lock).toBeUndefined();
+        expect(regard).toHaveBeenLastCalledWith('thing/behind', 0.5);
+        hud.regard({ view, held: undefined, sights: undefined, looking: true, regard });
+
+        expect(emit).toHaveBeenLastCalledWith('world.regarded', { command: undefined });
+    });
+
+    it('does not look for what to offer when the head is not turned away, or when something is held', () => {
+        const emit = vi.fn();
+        const hud = new Hud({ events: { emit } as never, listeners: { markers: vi.fn(), visor: vi.fn() } });
+        const sights = [{ key: 'a', at: [0, 0, 10] as [number, number, number], label: 'a', command: 'look a' }];
+        hud.regard({ view, held: undefined, sights, looking: false, regard: vi.fn() });
+
+        expect(emit).not.toHaveBeenCalled();
+    });
 });

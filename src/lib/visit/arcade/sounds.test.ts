@@ -59,7 +59,7 @@ describe('the arcade’s sounds', () => {
         expect(deedSounds({ verb: 'play', thing: 'deep-stack' })).toEqual([]);
         expect(deedSounds({ verb: 'play', thing: 'quorum' })[0].effect).toBe('cabinet');
         expect(deedSounds({ verb: 'use', thing: 'jukebox', detail: 2 })[0].effect).toBe('needle');
-        expect(deedSounds({ verb: 'look', thing: 'doors' })).toEqual([]);
+        expect(deedSounds({ verb: 'glance', thing: 'doors' })).toEqual([]);
     });
 
     it('plays racing music at the karts: all of it there, a faint thump elsewhere, and the driving track', () => {

@@ -2,6 +2,7 @@
  * What the city offers to be pointed at: the doors and plazas that can be made out from here
  * and the walk to each, the labels of the megaliths near, and the bay under a click.
  */
+import { isSectionId } from '#lib/content/locations';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { worldToScreen, type ScreenPoint, type View } from '#lib/engine/scene/framing';
 import type { Marker, Sight } from '#lib/engine/scene/realm';
@@ -30,7 +31,7 @@ export class CityMarkers {
     locate = (what: string): Vec3Tuple | undefined => {
         const theirs = this.props.districts.map((d) => d.locate?.(what)).find((at) => at);
         if (theirs) return theirs;
-        if (DOORS.includes(what)) return doorMouth(what);
+        if (isSectionId(what) && DOORS.includes(what)) return doorMouth(what);
         const to = findLandmark(what);
         if (!to) return undefined;
         if (to.kind === 'door') return doorMouth(to.section!);

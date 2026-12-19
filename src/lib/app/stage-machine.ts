@@ -110,7 +110,7 @@ class BlackoutState extends State<Stage, GameEvent, StageParams, 'blackout'> {
     }
 
     override enter(_from: Stage | undefined, params: Carried) {
-        this.host.send({ type: 'blackout', held: params.held });
+        this.host.send({ type: 'blackout', held: params?.held ?? [] });
     }
 }
 

@@ -26,6 +26,8 @@ import {
     LOOK_AT,
     LANDS,
     moveOn,
+    type ChaseWay,
+    wordOfRun,
     leadOf,
     parkourAt,
     PARKOUR,
@@ -298,7 +300,7 @@ export class CharacterController {
         }
         this.ground = ground;
         const reduced = this.props.settings.reducedMotion;
-        const word = typeof stand === 'string' && isRun(stand) ? stand.slice('run:'.length) : undefined;
+        const word = typeof stand === 'string' && isRun(stand) ? wordOfRun(stand) : undefined;
         const [moving, before] = [feet.target !== undefined, feet.walked];
         if (word && moving) {
             // through a move the feet slow to its time, so the body goes over the thing as they do:
@@ -353,7 +355,7 @@ export class CharacterController {
      * On a way of the chase: on coming to a new stretch of it, a move begun there is told (with
      * its time), and one just over lands you.
      */
-    private moving = (word: string, at: Vec3Tuple) => {
+    private moving = (word: ChaseWay, at: Vec3Tuple) => {
         const now = stretchAt(word, at, Math.max(0, this.stretch));
         if (now === this.stretch) return;
         const was = this.stretch < 0 ? undefined : moveOn(word, this.stretch);

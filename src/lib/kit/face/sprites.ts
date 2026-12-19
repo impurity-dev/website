@@ -3,6 +3,7 @@
  * and a quirk each, with the face (eyes, brows, mouth) drawn fresh every frame from how they feel.
  * Pure: `characterFrame` returns a grid; `Avatar.svelte` shows it. Never met: a "?" in their colour.
  */
+import type { Speaker } from '#lib/content/speakers';
 import { Memo } from '#lib/core/memo';
 import { designOf, type Design } from './characters';
 import type { Emotion, Look } from './expression';
@@ -33,7 +34,7 @@ const hash = (n: number) => Math.abs(Math.sin(n * 127.1) * 43758.5453) % 1;
 const inside = (cx: number, cy: number, rx: number, ry: number, x: number, y: number) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
 
 /** What never moves: body, head, hair, clothes. Built once per character. */
-const bases = new Memo<string, PixelGrid>({
+const bases = new Memo<Speaker, PixelGrid>({
     make: (who) => {
         const d = designOf(who);
         const g = d.trait === 'robot' ? robotBase(d) : humanBase(d);
@@ -41,7 +42,7 @@ const bases = new Memo<string, PixelGrid>({
         return g;
     }
 });
-const base = (who: string): PixelGrid => bases.get(who);
+const base = (who: Speaker): PixelGrid => bases.get(who);
 
 const humanBase = (d: Design): PixelGrid => {
     const g = new PixelGrid();
@@ -338,7 +339,7 @@ const face = (g: PixelGrid, d: Design, p: Pose) => {
 };
 
 /** What goes over the face: glasses, visor, moustache, monocle, hat, lights. */
-const front = (d: Design, who: string, p: Pose): PixelGrid => {
+const front = (d: Design, who: Speaker, p: Pose): PixelGrid => {
     const g = new PixelGrid();
     const accent = c(d.accent);
     const { clock, gaze } = p;
@@ -632,7 +633,7 @@ const creature = (d: Design, p: Pose): PixelGrid => {
 };
 
 /** One frame of `who`: a square grid. `unknown`: not met yet. */
-export const characterFrame = (who: string, pose: Pose, unknown = false): PixelGrid => {
+export const characterFrame = (who: Speaker, pose: Pose, unknown = false): PixelGrid => {
     const d = designOf(who);
     if (unknown) return stranger(d, pose.clock);
     if (d.trait === 'creature') return creature(d, pose);

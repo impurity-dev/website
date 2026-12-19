@@ -9,7 +9,7 @@ import type { Control } from './services/control';
 import { seeded } from './random';
 import { SCENARIOS, ScenarioRun, busiest } from './scenarios';
 import { Containers, CONTAINER } from './services/containers';
-import { Fleet, NODE_CPU, type FleetEntry, type Worker } from './services/fleet';
+import { Fleet, NODE_CPU, type AppName, type FleetEntry, type Worker } from './services/fleet';
 import { Safety } from './safety';
 import { idsOf } from './directory';
 import { WORKERS } from './services/orchestrator';
@@ -62,7 +62,7 @@ describe('the apps’ state machine', () => {
         const send = (data: FleetEntry) => state.apply(data, nodes);
         return { state, send, safety };
     };
-    const create = (name: string, app = 'web'): FleetEntry => ({
+    const create = (name: string, app: AppName = 'web'): FleetEntry => ({
         t: 'inst-new',
         name,
         app,
@@ -118,7 +118,7 @@ describe('the apps’ state machine', () => {
 });
 
 describe('the node agent’s instances', () => {
-    const wanted = (...names: string[]) => names.map((name) => ({ name, app: 'web', version: 'v1' }));
+    const wanted = (...names: string[]) => names.map((name) => ({ name, app: 'web' as const, version: 'v1' }));
 
     it('never lets older orders undo newer ones, as a lagging leader would', () => {
         const agent = new Containers();

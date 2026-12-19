@@ -1,10 +1,10 @@
 <script module lang="ts">
     import { defineMeta } from '@storybook/sveltekit';
     import Call from './Call.svelte';
-    import { SPEAKERS } from './script';
+    import { SPEAKER_IDS, type Speaker } from '#lib/content/speakers';
     import type { CallState } from './transmission';
 
-    const call = (who: string, text: string, state: CallState = 'talking', typed = text.length) => ({
+    const call = (who: Speaker, text: string, state: CallState = 'talking', typed = text.length) => ({
         id: 1,
         state,
         line: { who, text, serial: 1 },
@@ -36,7 +36,7 @@
 
 <Story name="Every speaker" asChild>
     <div class="grid gap-6 p-6">
-        {#each Object.keys(SPEAKERS) as who (who)}
+        {#each SPEAKER_IDS as who (who)}
             <div class="relative h-48">
                 <Call {settings} call={call(who, `This is ${who} speaking.`)} ways={[]} ondismiss={() => {}} />
             </div>

@@ -1,0 +1,391 @@
+import { describe, expect, it, vi } from 'vitest';
+import { LEG_SECONDS, legOf, Processes, STRUCK_SECONDS, type Prize } from '#lib/visit/street';
+import { QUICK } from '#lib/visit/street';
+import { Chase } from './chase';
+import { BOUGHT } from './lines';
+import { BEATS, type Beat } from './script';
+import type { StoryFact, StorySnapshot } from './story';
+
+const beatOf = (id: string) => BEATS.find((b) => b.id === id)!;
+
+const setup = (carried: Prize[] = [], { clocked = true } = {}) => {
+    const husks = new Processes();
+    husks.start();
+    let snap = { choices: undefined, advice: {}, serial: 0, quick: undefined, command: undefined } as unknown as StorySnapshot;
+    let elapsed = 0;
+    let rate = 1;
+    let current: Beat | undefined;
+    const facts: StoryFact[] = [];
+    const said: { lines: string[]; error?: string }[] = [];
+    const paces: number[] = [];
+    const host = {
+        snapshot: () => snap,
+        set: vi.fn((patch: Partial<StorySnapshot>) => void (snap = { ...snap, ...patch })),
+        emit: (fact: StoryFact) => void facts.push(fact),
+        say: (lines: string[], error?: string) => void said.push({ lines, error }),
+        pace: (r: number) => void ((rate = r), paces.push(r)),
+        tell: vi.fn(),
+        holds: (p: Prize) => carried.includes(p),
+        beat: () => current,
+        husks,
+        elapsed: () => elapsed,
+        setElapsed: (s: number) => void (elapsed = s),
+        rate: () => rate,
+        clocked: () => clocked
+    };
+    const chase = new Chase({ host });
+    chase.begin();
+    /** A beat begins, and `seconds` of the wall pass (and the husks with them). */
+    const arrive = (beat: Beat) => {
+        current = beat;
+        elapsed = 0;
+        chase.arrive(beat);
+    };
+    const pass = (beat: Beat, seconds: number, next: () => void = () => {}) => {
+        let result: unknown;
+        for (let t = 0; t < seconds - 1e-9 && !result; t += 0.1) {
+            elapsed += 0.1;
+            husks.step(0.1 * rate, 0.1);
+            result = chase.tick(beat, 'next' as never, 0.1);
+        }
+        if (result) next();
+        return result;
+    };
+    return {
+        chase,
+        host,
+        husks,
+        facts,
+        said,
+        paces,
+        arrive,
+        pass,
+        snap: () => snap,
+        elapsed: () => elapsed,
+        setSnap: (p: Partial<StorySnapshot>) => void (snap = { ...snap, ...p })
+    };
+};
+
+const kinds = (facts: StoryFact[]) => facts.map((f) => f.type);
+
+describe('Chase, a leg of the run', () => {
+    it('offers the leg’s ways once its fights are over, slowing the world to choose', () => {
+        const beat = beatOf('chase6');
+        const s = setup();
+        s.arrive(beat);
+        s.pass(beat, 2);
+
+        expect(s.snap().choices).toEqual(beat.ways!.map((w) => `cd ${w}`));
+        expect(s.paces.at(-1)).toBeLessThan(1);
+    });
+
+    it('waits on a leg’s fights before offering its ways', () => {
+        const beat = beatOf('chase1');
+        const s = setup();
+        s.arrive(beat);
+        s.pass(beat, 0.5);
+
+        expect(s.chase.fights).toHaveLength(beat.fights!.length);
+        expect(s.snap().choices).toBeUndefined();
+    });
+
+    it('runs the way typed, says so, and ends the run on the next leg', () => {
+        const beat = beatOf('chase6');
+        const s = setup();
+        s.arrive(beat);
+        s.pass(beat, 2);
+        const way = beat.ways![0];
+        s.chase.run(beat, way);
+
+        expect(s.chase.ran).toBe(way);
+        expect(s.chase.running).toBeGreaterThan(0);
+        expect(s.snap().choices).toBeUndefined();
+        expect(s.facts).toContainEqual({ type: 'stood', place: 'hub', station: `run:${way}` });
+        expect(s.pass(beat, 120)).toBe('next');
+    });
+
+    it('will not run twice, nor before there are ways, nor a way that is not offered', () => {
+        const beat = beatOf('chase6');
+        const s = setup();
+        s.arrive(beat);
+        s.chase.run(beat, 'jump');
+        expect(s.said.at(-1)!.lines).toEqual(['not yet.']);
+        s.pass(beat, 2);
+        s.chase.run(beat, 'nowhere');
+        expect(s.said.at(-1)!.error).toBe('no way to nowhere from here.');
+        s.chase.run(beat, '');
+        expect(s.said.at(-1)!.error).toBe('cd where?');
+        s.chase.run(beat, beat.ways![0]);
+        s.chase.run(beat, beat.ways![0]);
+
+        expect(s.said.at(-1)!.lines).toEqual(['you are already running.']);
+    });
+
+    it('opens a way a prize in the pocket allows, and says what is seen', () => {
+        const leg = [legOf('chase2'), legOf('chase3'), legOf('chase4'), legOf('chase5'), legOf('chase6'), legOf('chase7')].find((l) => l?.tools)!;
+        const [word, tool] = Object.entries(leg.tools!)[0];
+        const beat = beatOf(leg.id);
+        const without = setup();
+        without.arrive(beat);
+        without.chase.offer(beat);
+        const s = setup([tool!.needs]);
+        s.arrive(beat);
+        s.chase.offer(beat);
+
+        expect(without.snap().choices).not.toContain(`cd ${word}`);
+        expect(s.snap().choices).toContain(`cd ${word}`);
+        expect(s.facts).toContainEqual(expect.objectContaining({ type: 'said', lines: expect.arrayContaining([tool!.offer]) }));
+        s.chase.run(beat, word);
+        expect(s.facts).toContainEqual({ type: 'said', lines: [tool!.used], show: true });
+    });
+
+    it('has the city take you if you dawdle, then throws you down the first way', () => {
+        const beat = beatOf('chase6');
+        const s = setup();
+        s.arrive(beat);
+        s.pass(beat, 2);
+        s.setSnap({ choices: beat.ways!.map((w) => `cd ${w}`) });
+        const waits = legOf(beat.id)!.waits ?? 0;
+        for (let t = 0; t < LEG_SECONDS + waits + 1 && !s.chase.ran; t += 0.1) {
+            s.husks.start();
+            s.pass(beat, 0.1);
+        }
+
+        expect(s.facts).toContainEqual({ type: 'advanced', what: 'struck' });
+        s.pass(beat, STRUCK_SECONDS + 0.5);
+        expect(s.chase.ran).toBe(beat.ways![0]);
+    });
+
+    it('does not let it catch you under reduced motion', () => {
+        const beat = beatOf('chase6');
+        const s = setup([], { clocked: false });
+        s.arrive(beat);
+        s.pass(beat, LEG_SECONDS + 5);
+
+        expect(s.facts.some((f) => f.type === 'advanced')).toBe(false);
+    });
+
+    it('spares you the first strike when the snow globe is in the pocket, and only the first', () => {
+        const beat = beatOf('chase6');
+        const s = setup(['globe']);
+        s.arrive(beat);
+        s.setSnap({ choices: [] });
+        s.pass(beat, LEG_SECONDS + 3);
+        expect(s.said[0].lines[0]).toContain('snow globe');
+        s.arrive({ ...beatOf('fall'), quick: QUICK } as Beat);
+        s.chase.resolve(0, 'hit');
+        s.chase.resolve(1, 'hit');
+
+        // the globe went on the first strike: the two hits after it both land
+        expect(s.facts.filter((f) => f.type === 'advanced')).toHaveLength(2);
+    });
+
+    it('takes a lure as you go over, or at once', () => {
+        const beat = beatOf('chase2');
+        const s = setup();
+        s.arrive(beat);
+        const [first] = beat.ways!;
+        s.setSnap({ choices: beat.ways!.map((w) => `cd ${w}`), advice: { [first]: ['watcher'] } as never });
+        s.chase.run(beat, first);
+        s.pass(beat, 60);
+
+        expect(s.said.some((m) => m.error === 'it was a lure.')).toBe(true);
+    });
+
+    it('lets the voice you did not follow say a word', () => {
+        const beat = { ...beatOf('chase6'), replies: { [beatOf('chase6').ways![0]]: { who: 'watcher', text: 'hm' } } } as unknown as Beat;
+        const s = setup();
+        s.arrive(beat);
+        s.setSnap({ choices: [`cd ${beat.ways![0]}`] });
+        s.chase.run(beat, beat.ways![0]);
+
+        expect(s.snap().message).toEqual({ who: 'watcher', text: 'hm' });
+        expect(s.snap().serial).toBe(1);
+    });
+
+    it('glances back at the pack on the leg that looks back, when the clock runs', () => {
+        const beat = beatOf('chase2');
+        const s = setup();
+        s.arrive(beat);
+        s.chase.offer(beat);
+
+        expect(s.facts).toContainEqual({ type: 'acted', deed: { verb: 'glance', thing: 'pack' } });
+    });
+});
+
+describe('Chase, the pack coming for you', () => {
+    it('picks the first of those behind, never one already coming for you', () => {
+        const s = setup();
+        s.arrive(beatOf('chase3'));
+        const one = s.chase.pick()!;
+
+        expect(one).toMatchObject({ slot: 0 });
+        expect(s.husks.list().find((h) => h.slot === one.slot)!.pid).toBe(one.pid);
+    });
+
+    it('makes a pounce come, says so, and has you if nothing is done', () => {
+        const beat = beatOf('chase1');
+        const s = setup();
+        s.arrive(beat);
+        s.pass(beat, 3);
+        const coming = beat.fights![0].coming;
+        expect(s.facts).toContainEqual({ type: 'said', lines: [coming], show: true });
+        expect(s.snap().command).toMatch(/sudo kill/);
+        s.pass(beat, 4);
+
+        expect(s.facts).toContainEqual({ type: 'advanced', what: 'struck' });
+        expect(kinds(s.facts)).toContain('acted');
+    });
+
+    it('is put down by killing it in time, buying seconds back on the clock', () => {
+        const beat = beatOf('chase1');
+        const s = setup();
+        s.arrive(beat);
+        s.pass(beat, 3);
+        const word = s.snap().command!;
+        const before = s.elapsed();
+        s.chase.killing(beat, 'kill', word.split(' ').slice(2));
+
+        expect(s.said.some((m) => /terminated/.test(m.lines[0]))).toBe(true);
+        expect(s.facts).toContainEqual(expect.objectContaining({ type: 'acted', deed: expect.objectContaining({ verb: 'zap' }) }));
+        expect(s.elapsed()).toBeLessThanOrEqual(before);
+        expect(s.host.tell).toHaveBeenCalled();
+    });
+
+    it('takes a bare kill of the husks and a pkill of all of them, once, then waits for sudo to cool', () => {
+        const beat = beatOf('chase6');
+        const s = setup();
+        s.arrive(beat);
+        s.chase.killing(beat, 'kill', ['husk']);
+        expect(s.said.at(-1)!.lines[0]).toMatch(/^husk \(\d+\) terminated/);
+        s.chase.killing(beat, 'pkill', ['husk']);
+        expect(s.said.at(-1)!.lines[0]).toMatch(/husks terminated/);
+        s.chase.killing(beat, 'pkill', ['husk']);
+
+        expect(s.said.at(-2)!.error).toMatch(/./);
+        expect(s.said.at(-1)!.lines[0]).toContain('one at a time');
+    });
+
+    it('says what is wrong with a kill that has no target, a wrong one, or a missing process', () => {
+        const beat = beatOf('chase6');
+        const s = setup();
+        s.arrive(beat);
+        s.chase.killing(beat, 'kill', []);
+        expect(s.said.at(-1)!.lines[0]).toContain('usage: sudo kill <pid>');
+        s.chase.killing(beat, 'pkill', []);
+        expect(s.said.at(-1)!.lines[0]).toContain('usage: sudo pkill husk');
+        s.chase.killing(beat, 'pkill', ['cats']);
+        expect(s.said.at(-1)!.error).toBe('pkill: cats: no process found');
+        s.chase.killing(beat, 'kill', ['99999']);
+
+        expect(s.said.at(-1)!.error).toContain('no such process');
+    });
+
+    it('refuses to run from one that is on you', () => {
+        const beat = beatOf('chase1');
+        const s = setup();
+        s.arrive(beat);
+        s.pass(beat, 3);
+        s.setSnap({ choices: ['cd awnings'] });
+        s.chase.run(beat, 'awnings');
+
+        expect(s.said.at(-1)!.lines[0]).toMatch(/^it is on you/);
+    });
+
+    it('strikes one in reach with the right hand, or says there is none', () => {
+        const beat = beatOf('chase2');
+        const s = setup();
+        s.arrive(beat);
+        s.chase.striking(beat);
+        expect(s.said.at(-1)!.error).toBe('strike: nothing in reach.');
+        s.pass(beat, 4);
+        s.chase.striking(beat);
+
+        const fight = s.chase.fights[0];
+        expect(s.facts.some((f) => f.type === 'acted' && f.deed?.verb === 'punch') || fight.machine.is('open', 'struck')).toBe(true);
+    });
+
+    it('puts the pack’s fights away when a beat begins and leaves them evaded', () => {
+        const beat = beatOf('chase1');
+        const s = setup();
+        s.arrive(beat);
+        s.pass(beat, 3);
+        const [fight] = s.chase.fights;
+        s.arrive(beatOf('chase6'));
+
+        expect(fight.machine.is('evaded')).toBe(true);
+        expect(s.chase.fights).toEqual([]);
+    });
+
+    it('slows the world to what the live fight wants, and a block puts a fight in the way of a run', () => {
+        const beat = beatOf('chase2');
+        expect(beat.block).toBeTruthy();
+        const s = setup();
+        s.arrive(beat);
+        s.pass(beat, 12);
+        s.setSnap({ choices: beat.ways!.map((w) => `cd ${w}`) });
+        for (const f of s.chase.fights) f.send({ type: 'left' });
+        const blocked = beat.ways!.find((w) => w === 'stall') ?? beat.ways![0];
+        s.chase.run(beat, blocked);
+        s.pass(beat, 60);
+
+        expect(s.chase.fights.some((f) => f.spec.kind === 'block')).toBe(true);
+    });
+});
+
+describe('Chase, the fall', () => {
+    const fall = () => ({ ...beatOf('fall'), quick: QUICK }) as Beat;
+
+    it('opens each quick-time event at its moment, saying what comes and the word to type', () => {
+        const beat = fall();
+        const s = setup();
+        s.arrive(beat);
+        (s.host as { elapsed: () => number }).elapsed = () => QUICK[0].at + 0.5;
+        s.chase.quickTick();
+
+        expect(s.chase.quickOpen).toBe(0);
+        expect(s.facts).toContainEqual({ type: 'said', lines: [QUICK[0].coming], show: true });
+        expect(s.facts).toContainEqual({ type: 'threatened', attack: QUICK[0].attack, seconds: QUICK[0].seconds });
+        expect(s.snap().command).toBe(QUICK[0].word);
+        expect(s.snap().quick).toMatchObject({ word: QUICK[0].word });
+    });
+
+    it('hits if it runs out, and dodges when nothing runs against a clock', () => {
+        const hit = setup();
+        hit.arrive(fall());
+        (hit.host as { elapsed: () => number }).elapsed = () => QUICK[0].at + 0.1;
+        hit.chase.quickTick();
+        (hit.host as { elapsed: () => number }).elapsed = () => QUICK[0].at + QUICK[0].seconds + 1;
+        hit.chase.quickTick();
+        expect(hit.facts).toContainEqual({ type: 'advanced', what: 'struck' });
+        expect(hit.said.at(-1)!.error).toBe('it hit you.');
+        const calm = setup([], { clocked: false });
+        calm.arrive(fall());
+        (calm.host as { elapsed: () => number }).elapsed = () => QUICK[0].at + QUICK[0].seconds + 1;
+        calm.chase.quickTick();
+
+        expect(calm.facts.some((f) => f.type === 'advanced')).toBe(false);
+        expect(calm.said.at(-1)!.lines[0]).toContain('twist clear');
+    });
+
+    it('is twisted clear when typed in time, and the globe takes one hit', () => {
+        const s = setup(['globe']);
+        s.arrive(fall());
+        s.chase.resolve(0, 'dodge');
+        expect(s.facts).toContainEqual(expect.objectContaining({ type: 'acted', gesture: 'dodge' }));
+        s.chase.resolve(1, 'hit');
+        expect(s.said.at(-1)!.lines[0]).toContain('snow globe');
+        s.chase.resolve(2, 'hit');
+
+        expect(s.said.at(-1)!.error).toBe('it hit you.');
+    });
+
+    it('does nothing when none is due', () => {
+        const s = setup();
+        s.arrive(fall());
+        s.chase.quickTick();
+
+        expect(s.chase.quickOpen).toBeUndefined();
+        expect(BOUGHT).toBeGreaterThan(0);
+    });
+});

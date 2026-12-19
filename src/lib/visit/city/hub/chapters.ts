@@ -6,11 +6,12 @@
 import type { WardId } from '#lib/sims/topology';
 import type { PuzzleSpec } from '#lib/kit/puzzle';
 import type { HubBox } from './box';
+import type { CityWay } from '#lib/visit/city/metropolis/index';
 
 export type Chapter = {
     id: string;
     /** The way that rises when it is solved (see `WAYS` in the city). */
-    way: string;
+    way: CityWay;
     from: string;
     to: string;
     /** What the crew says on arriving at the gap. */

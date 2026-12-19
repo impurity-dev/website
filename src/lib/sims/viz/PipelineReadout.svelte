@@ -1,5 +1,6 @@
 <!-- What the city reports: the service level, correctness, incidents, a trace, the log and the events. -->
 <script lang="ts">
+    import type { EventKind } from '#lib/sims/system';
     import { INVARIANTS, type Invariant } from '#lib/sims/system';
     import { COLOURS } from './draw';
     import { sparkline } from './chart';
@@ -53,7 +54,7 @@
         }
     ]);
 
-    const KIND: Record<string, string> = {
+    const KIND: Partial<Record<EventKind, string>> = {
         fault: COLOURS.red,
         election: COLOURS.amber,
         failover: COLOURS.amber,

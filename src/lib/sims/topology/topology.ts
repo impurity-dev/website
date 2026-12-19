@@ -8,6 +8,7 @@
  * (a job: the edge, the ledger), a zone is a failure domain (power, network) that runs
  * through every ward. Losing a zone hurts every ward and destroys none.
  */
+import { isSectionId, type SectionId } from '#lib/content/locations';
 import { Registry } from '#lib/core/registry';
 import { DESTINATIONS, HUB_ID } from '#lib/content/locations';
 
@@ -192,7 +193,7 @@ export type StateMachine = {
 };
 
 /** The building each section lives in, and what that building is called. */
-export const BUILDINGS: Readonly<Record<string, { name: string; machine: StateMachineId; why: string }>> = {
+export const BUILDINGS: Readonly<Record<SectionId, { name: string; machine: StateMachineId; why: string }>> = {
     about: {
         name: 'The Registry',
         machine: 'registry-a',
@@ -379,7 +380,7 @@ export const compass = (from: WardId, to: WardId): Compass => {
 /** The ward a visitor standing at `place` is in: the hub is the harbour. */
 export const wardOf = (place: string): WardId | undefined => {
     if (place === HUB_ID) return 'harbour';
-    const building = BUILDINGS[place];
+    const building = isSectionId(place) ? BUILDINGS[place] : undefined;
     return building ? machine(building.machine).ward : undefined;
 };
 

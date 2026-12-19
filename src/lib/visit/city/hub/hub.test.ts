@@ -158,7 +158,7 @@ describe('the causeway puzzle', () => {
     it('ghost opens every way a route crosses at once', () => {
         const hub = fresh(true);
         expect(hub.gate('plaza:harbour', 'plaza:cache-market')).toBeUndefined();
-        for (const way of ['causeway', 'lift', 'gateway']) {
+        for (const way of ['causeway', 'lift', 'gateway'] as const) {
             hub.tick(1);
             expect(rising[way].revealed, way).toBeGreaterThan(0);
         }

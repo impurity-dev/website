@@ -8,6 +8,7 @@
  * Simplification: this traffic is only counted, never sent through the machines of the
  * request path; it is the apps' own load, shown beside the city's.
  */
+import type { AppName } from './fleet';
 import { Tally } from '#lib/core/tally';
 import type { StateMachineId } from '#lib/sims/topology';
 import { idsOf } from '#lib/sims/system/directory';
@@ -28,13 +29,13 @@ const SERVING = {
 } as const;
 
 export type AppSample = { at: number; ok: number; failed: number; ready: number; pending: number };
-type Endpoints = Record<string, { name: string; node: StateMachineId }[]>;
+type Endpoints = Partial<Record<AppName, { name: string; node: StateMachineId }[]>>;
 
 export type ServingProps = {
     /** Milliseconds a step of the city is. */
     step: number;
     /** Requests a second each app is sent. */
-    load: Tally;
+    load: Tally<AppName>;
     random: () => number;
     /** The machines: which are up, and which can reach which (and how much is lost). */
     cluster: {
@@ -100,7 +101,7 @@ export class Serving {
         return true;
     };
 
-    private serve = (app: string, edge: StateMachineId, now: number) => {
+    private serve = (app: AppName, edge: StateMachineId, now: number) => {
         const pool = this.endpoints[app] ?? [];
         let ok = false;
         let target: StateMachineId | undefined;

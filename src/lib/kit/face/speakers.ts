@@ -1,8 +1,10 @@
+import type { Speaker } from '#lib/content/speakers';
+
 /** How a voice sounds: the pitch of its typing blips (1 is middle), and how often it blips. */
 export type Voice = { pitch: number; every: number };
 
-/** One entry per kind of speaker; unknown ones get `DEFAULT_VOICE`. */
-const VOICES: Record<string, Voice> = {
+/** One entry per kind of speaker. */
+const VOICES: Record<Speaker, Voice> = {
     vesper: { pitch: 1.35, every: 2 },
     orin: { pitch: 0.85, every: 2 },
     butler: { pitch: 1.1, every: 3 },
@@ -14,6 +16,4 @@ const VOICES: Record<string, Voice> = {
     conductor: { pitch: 0.95, every: 3 }
 };
 
-export const DEFAULT_VOICE: Voice = { pitch: 1, every: 2 };
-
-export const voiceOf = (who: string): Voice => VOICES[who] ?? DEFAULT_VOICE;
+export const voiceOf = (who: Speaker): Voice => VOICES[who];

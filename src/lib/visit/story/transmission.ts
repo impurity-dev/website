@@ -5,6 +5,7 @@
  * fourth sends the oldest away. A `Call` is one machine; the `CallStack` keeps them. Time arrives
  * as `tick`; what would be heard goes out through `onSound`.
  */
+import type { Speaker } from '#lib/content/speakers';
 import { construct, type Make } from '#lib/core/make';
 import { writable } from 'svelte/store';
 import { State, StateMachine, type Handlers } from '#lib/core/state-machine';
@@ -12,7 +13,7 @@ import { voiceOf } from '#lib/kit/face';
 import type { BeatId } from './script';
 
 /** `beat`: the beat it was said in, for how the speaker felt (none: after the opening). */
-export type Line = { who: string; text: string; serial: number; beat?: BeatId };
+export type Line = { who: Speaker; text: string; serial: number; beat?: BeatId };
 /** `text` cut into runs, those that are one of the `ways` (as a whole word) marked. */
 export const parts = (text: string, ways: readonly string[]): { text: string; way: boolean }[] => {
     if (!ways.length) return [{ text, way: false }];
@@ -45,7 +46,7 @@ export type CallSnapshot = {
     hold: number;
 };
 
-export type TransmissionSound = { kind: 'in' | 'out' | 'blip'; who: string };
+export type TransmissionSound = { kind: 'in' | 'out' | 'blip'; who: Speaker };
 
 /** Seconds the call buzzes before the speaker comes through. */
 const OPENING = 0.55;

@@ -11,7 +11,7 @@ export type TerminalTheme = {
     accent?: string;
 };
 
-const theme = (id: string, name: string, [background, foreground, input, prompt, error, accent]: string[]): TerminalTheme => ({
+const theme = <I extends string>(id: I, name: string, [background, foreground, input, prompt, error, accent]: string[]): TerminalTheme & { id: I } => ({
     id,
     name,
     background,
@@ -27,7 +27,7 @@ export const FALLBACK_ACCENT = '#4af2a1';
 
 export const DEFAULT_THEME = theme('nexus', 'Nexus (default, follows the world)', ['rgba(0, 0, 0, 0.78)', '#86efac', '#bbf7d0', '#4ade80', '#f87171']);
 
-export const THEMES: readonly TerminalTheme[] = [
+export const THEMES = [
     DEFAULT_THEME,
     theme('matrix', 'Matrix', ['rgba(0, 8, 2, 0.86)', '#00e639', '#b8ffc8', '#00ff41', '#ff4b4b', '#00ff41']),
     theme('dracula', 'Dracula', ['#282a36', '#f8f8f2', '#f1fa8c', '#50fa7b', '#ff5555', '#bd93f9']),
@@ -50,10 +50,13 @@ export const THEMES: readonly TerminalTheme[] = [
     theme('ubuntu', 'Ubuntu', ['#300a24', '#eeeeec', '#fce94f', '#8ae234', '#ff6b6b', '#e95420']),
     theme('synthwave', 'Synthwave 84', ['#262335', '#f0e9ff', '#fede5d', '#72f1b8', '#fe4450', '#ff7edb']),
     theme('amber', 'Amber CRT', ['rgba(14, 8, 0, 0.9)', '#ffb000', '#ffd580', '#ffc233', '#ff5c33', '#ffb000'])
-];
+] as const satisfies readonly TerminalTheme[];
+
+/** A theme, by id. */
+type ThemeId = (typeof THEMES)[number]['id'];
 
 /** Other names people are likely to type. */
-const ALIASES: Record<string, string> = {
+const ALIASES: Record<string, ThemeId> = {
     'catppuccin-mocha': 'catppuccin',
     catpuccin: 'catppuccin',
     mocha: 'catppuccin',

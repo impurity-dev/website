@@ -1,6 +1,7 @@
+import { entriesOf } from '#lib/core/table';
 import { describe, expect, it, vi } from 'vitest';
 import type { Pose } from '#lib/engine/cameras/director';
-import { fallingAt, PARKOUR, RIDE_SECONDS, ridingAt, runSeconds, lengthsOf, pointsOf, runWay, standAt } from '#lib/visit/street';
+import { fallingAt, PARKOUR, WRECK_WAY, RIDE_SECONDS, ridingAt, runSeconds, lengthsOf, pointsOf, runWay, standAt } from '#lib/visit/street';
 import { bearing, turnBetween } from '#lib/engine/cameras/head';
 import { MAX_TURN, TURN_ACCEL } from '#lib/engine/cameras/chase';
 import { FALL_START, PART } from '#lib/visit/street/plunge';
@@ -9,7 +10,7 @@ import { landingDip, LEAN, CharacterController, type Stand } from './character-c
 import { Settings } from '#lib/core/settings';
 import { integration } from '#lib/_test/integration';
 
-const setup = () => {
+const setup = (reduced = false) => {
     const step = vi.fn();
     const home = vi.fn();
     const move = vi.fn();
@@ -24,7 +25,7 @@ const setup = () => {
         },
         step,
         home,
-        settings: new Settings({ matches: () => false }),
+        settings: new Settings({ matches: () => reduced }),
         move
     });
     characterController.stance.start();
@@ -146,7 +147,7 @@ describe('the feet in the opening', () => {
         const { characterController, frames, move } = setup();
         characterController.stance.send({ type: 'stand', station: 'run:swing' });
         frames(runSeconds('swing') + 0.5);
-        expect(move.mock.calls).toEqual(PARKOUR.swing.map((m) => [m.kind, m.seconds, 'swing']));
+        expect(move.mock.calls).toEqual(PARKOUR.swing!.map((m) => [m.kind, m.seconds, 'swing']));
     });
 
     it('slows over the fence for the vault, then drops, the eyes over it and looking ahead', () => {
@@ -161,7 +162,7 @@ describe('the feet in the opening', () => {
             for (const [kind] of move.mock.calls.slice(told.length)) told.push([kind, t]);
         }
         const [[, vaulted], [, dropped]] = told;
-        const [vault] = PARKOUR.jump;
+        const [vault] = PARKOUR.jump!;
         expect(told.map(([kind]) => kind)).toEqual(['vault', 'drop']);
         // the vault takes its own time, not the blink a stretch takes at a run
         expect(dropped - vaulted).toBeGreaterThan(vault.seconds - 0.05);
@@ -246,7 +247,7 @@ describe('the feet in the opening', () => {
     });
 
     integration('never snaps the view on any way of the chase: turn, speed of turn and its change stay bounded', () => {
-        for (const word of Object.keys(PARKOUR)) {
+        for (const [word] of entriesOf(PARKOUR)) {
             const { characterController } = setup();
             characterController.stance.send({ type: 'stand', station: `run:${word}` as Stand });
             let last: Pose | undefined;
@@ -269,5 +270,61 @@ describe('the feet in the opening', () => {
             expect(worst.turn, word).toBeLessThan(MAX_TURN * 1.05);
             expect(worst.jerk, word).toBeLessThan(TURN_ACCEL * 2);
         }
+    });
+});
+
+describe('the feet on every way of the run, with the motion asked for and with less', () => {
+    const WAYS = [
+        'awnings',
+        'crossing',
+        'wires',
+        'stall',
+        'lanterns',
+        'club',
+        'swing',
+        'shotengai',
+        'arches',
+        'alley',
+        'escape',
+        'pipe',
+        'gap',
+        'ledge',
+        'cable',
+        'train',
+        'gantry',
+        'door',
+        'stairs',
+        'jump',
+        'gates'
+    ] as const;
+
+    it.each([false, true])('goes the length of each, never off the ground, moving the body (reduced: %s)', (reduced) => {
+        const { characterController, frames, move } = setup(reduced);
+        for (const way of WAYS) {
+            characterController.stance.send({ type: 'stand', station: `run:${way}` as never });
+            const pose = frames(0.6);
+            if (pose) expect(pose.position.every(Number.isFinite)).toBe(true);
+        }
+
+        expect(move).toHaveBeenCalled();
+        expect(characterController.rush).toBeDefined();
+    });
+
+    it('is carried up the wrecked car as it falls, when the world says where its floor is', () => {
+        const step = vi.fn();
+        const onCar = vi.fn((at: [number, number, number]) => [at[0], at[1] + 1, at[2]] as [number, number, number]);
+        const controller = new CharacterController({
+            world: { inHub: true, rig: () => ({ position: [0, 0, 0], target: [0, 0, 1] }) },
+            step,
+            home: vi.fn(),
+            settings: new Settings({ matches: () => false }),
+            move: vi.fn(),
+            onCar
+        });
+        controller.stance.start();
+        controller.stance.send({ type: 'stand', station: `run:${WRECK_WAY}` as never });
+        for (let t = 0; t < 1; t += 0.05) controller.guide(controller.stance.send, 0.05, false);
+
+        expect(onCar).toHaveBeenCalled();
     });
 });

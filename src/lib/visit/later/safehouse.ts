@@ -32,6 +32,7 @@ import { armVoxels, figureVoxels } from '#lib/engine/voxels/figure-voxels';
 import { PlaceSkin } from '#lib/engine/voxels/place-skin';
 import type { Voxel } from '#lib/engine/voxels/block';
 import { Beam, type BeamShape } from '#lib/engine/effects/beam';
+import type { BeatId } from '#lib/content/beats';
 import { TOLD_BY_BEAT, diveShaft, sweepShaft, toldPhase, type Told } from './told';
 import type { Settings } from '#lib/core/settings';
 import { withDefaults } from '#lib/core/props';
@@ -410,7 +411,7 @@ export class SafehouseRealm extends Lifecycle implements RealmCore, Warpable, Fr
     chaos = (amount: number, focus: Vec3Tuple, push = 0) => this.cells.setChaos(amount, focus, push);
 
     /** The opening is at `beat`: at `valgrind` the leak is found and freed, the island coming apart round you. */
-    beat = (beat: string | undefined) => {
+    beat = (beat: BeatId | undefined) => {
         // the sweep and the dive are drawn once, as their beat begins; any other beat ends them
         const kind = beat ? TOLD_BY_BEAT[beat] : undefined;
         if (kind !== this.told?.kind) this.told = kind && { kind, seconds: 0 };

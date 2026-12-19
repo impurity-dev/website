@@ -9,6 +9,7 @@ import type { EventBus } from '#lib/core/messaging/bus';
 import type { GestureName } from '#lib/engine/cameras/gesture';
 import type { ArmActName } from '#lib/engine/viewmodel/acts';
 import type { Events } from '#lib/app/messages';
+import type { DeedVerb } from '#lib/kit/explore';
 
 export type Cue<K extends keyof Events = keyof Events> = {
     on: K;
@@ -58,7 +59,7 @@ export const CUES: readonly Cue[] = [
  * What the arms do for a deed of the opening, by its verb (`zap`, the deck firing, is aimed, so
  * the world does it: `WorldHost.acted`).
  */
-export const ARM_DEEDS: Readonly<Record<string, (thing: string) => ArmActName | undefined>> = {
+export const ARM_DEEDS: Readonly<Partial<Record<DeedVerb, (thing: string) => ArmActName | undefined>>> = {
     dodge: () => 'guard',
     // the right hand, at one in your reach
     punch: () => 'strike',

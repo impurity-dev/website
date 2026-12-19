@@ -1,3 +1,4 @@
+import type { DeedVerb } from '#lib/kit/explore';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '#lib/core/messaging/bus';
 import type { Events } from '../messages';
@@ -48,13 +49,13 @@ describe('what the head does about what happens', () => {
     });
 
     it('has the arms guard a dodge, reel from a hit or a grab, reach and work', () => {
-        const act = (verb: string, thing = '') => ARM_DEEDS[verb]?.(thing);
+        const act = (verb: DeedVerb, thing = '') => ARM_DEEDS[verb]?.(thing);
         expect(act('dodge')).toBe('guard');
         expect(act('hit')).toBe('reel');
         expect(act('strike', 'grab')).toBe('reel');
         expect(act('take')).toBe('reach');
         expect(act('use')).toBe('work');
-        expect(act('cat')).toBeUndefined();
+        expect(act('glance')).toBeUndefined();
     });
 
     it('stops listening when it is let go, and takes a cue added to the table', () => {

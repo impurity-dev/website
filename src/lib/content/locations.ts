@@ -8,16 +8,23 @@ import { RESUME, type Resume } from './resume';
 
 export type Rgb = [number, number, number];
 
+export const HUB_ID = 'hub';
+
+/** The sections of the résumé, each a realm of its own (and a door in the city). */
+const SECTION_IDS = ['about', 'experience', 'projects', 'skills', 'contact'] as const;
+export type SectionId = (typeof SECTION_IDS)[number];
+
+/** Whether a word names a section. */
+export const isSectionId = (word: string): word is SectionId => (SECTION_IDS as readonly string[]).includes(word);
+
 export type Location = {
-    id: string;
+    id: SectionId | typeof HUB_ID;
     title: string;
     /** One-line flavour shown under the title. */
     tagline: string;
     /** The realm's central colour (linear RGB, 0..1). */
     accent: Rgb;
 };
-
-export const HUB_ID = 'hub';
 
 export const LOCATIONS: readonly Location[] = [
     {
@@ -54,10 +61,10 @@ export const LOCATIONS: readonly Location[] = [
 ];
 
 /** Destinations reachable from the hub (every location but the hub itself). */
-export const DESTINATIONS = LOCATIONS.filter((l) => l.id !== HUB_ID);
+export const DESTINATIONS = LOCATIONS.filter((l): l is Location & { id: SectionId } => l.id !== HUB_ID);
 
 /** The crew's hideout: part of the opening only, so it is nowhere you can `cd` to. */
-export const HIDEOUT: Location = {
+export const HIDEOUT: Omit<Location, 'id'> & { id: 'safehouse' } = {
     id: 'safehouse',
     title: 'THE LEAK',
     tagline: 'no pointer leads here',
@@ -65,7 +72,7 @@ export const HIDEOUT: Location = {
     accent: [0.15, 1, 0.4]
 };
 
-export const getLocation = (id: string): Location | undefined => (id === HIDEOUT.id ? HIDEOUT : LOCATIONS.find((location) => location.id === id));
+export const getLocation = (id: string): Location | typeof HIDEOUT | undefined => (id === HIDEOUT.id ? HIDEOUT : LOCATIONS.find((location) => location.id === id));
 
 /** A section's path for display (in the owner's home); the hub is `/`. */
 export const locationPath = (id: string) => (id === HUB_ID ? '/' : `/home/tyler/${id}`);

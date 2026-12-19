@@ -6,7 +6,7 @@
  * go and what they look at, a stretch at a time.
  */
 import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { RUN_PACE, RUNS, type Mark } from './chase';
+import { RUN_PACE, RUNS, type ChaseWay, type Mark } from './chase';
 import { STREET_FEET, streetPoint } from '#lib/visit/street/layout';
 import { PIT } from '#lib/visit/street/alive';
 
@@ -25,7 +25,7 @@ export type Move = {
 };
 
 /** The moves of each way, by the stretch (from its leg's start) each begins on. The rest is run. */
-export const PARKOUR: Readonly<Record<string, readonly Move[]>> = {
+export const PARKOUR: Readonly<Partial<Record<ChaseWay, readonly Move[]>>> = {
     wires: [{ kind: 'slide', at: 2, seconds: 0.7, over: 'a tentacle slung low over the pavement' }],
     stairs: [
         { kind: 'vault', at: 1, seconds: 0.5, over: 'a ticket gate' },
@@ -83,7 +83,7 @@ export type Sight = { at: number; look: Mark; what: string };
 export const SIGHT_WEIGHT = 0.6;
 
 /** The glances down of each way across the roofs, by the stretch they are on. */
-export const SIGHTS: Readonly<Record<string, readonly Sight[]>> = {
+export const SIGHTS: Readonly<Partial<Record<ChaseWay, readonly Sight[]>>> = {
     pipe: [{ at: 3, look: [PIT.middle.u, PIT.middle.s, -14], what: 'the shotengai going down' }],
     ledge: [{ at: 2, look: [-84.5, 30, -14], what: 'the arches, standing over the pit' }],
     cable: [{ at: 2, look: [-76, 45, -14], what: 'the pit between the roofs, under the cable' }],
@@ -91,25 +91,25 @@ export const SIGHTS: Readonly<Record<string, readonly Sight[]>> = {
 };
 
 /** The move a stretch is part of, if any, and how far into the move it begins (a share). */
-export const moveOn = (word: string, stretch: number): Move | undefined => PARKOUR[word]?.find((m) => stretch >= m.at && stretch < m.at + (m.span ?? 1));
+export const moveOn = (word: ChaseWay, stretch: number): Move | undefined => PARKOUR[word]?.find((m) => stretch >= m.at && stretch < m.at + (m.span ?? 1));
 
 /** Each stretch of the way named `word`, from its leg's start to its end. */
-export const movesOf = (word: string): MoveKind[] => (RUNS[word] ?? []).slice(1).map((_, i) => moveOn(word, i)?.kind ?? 'run');
+export const movesOf = (word: ChaseWay): MoveKind[] => RUNS[word].slice(1).map((_, i) => moveOn(word, i)?.kind ?? 'run');
 
 const feet = ([u, s, lift = 0]: Mark): Vec3Tuple => streetPoint(s, u, STREET_FEET + lift);
 const dist = (a: Vec3Tuple, b: Vec3Tuple) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
 
 /** The feet's points of a way, in the world. */
-export const pointsOf = (word: string): Vec3Tuple[] => (RUNS[word] ?? []).map(feet);
+export const pointsOf = (word: ChaseWay): Vec3Tuple[] => RUNS[word].map(feet);
 
 /** How long each stretch is, in the world (as the feet measure it). */
-export const lengthsOf = (word: string): number[] => {
+export const lengthsOf = (word: ChaseWay): number[] => {
     const points = pointsOf(word);
     return points.slice(1).map((b, i) => dist(points[i], b));
 };
 
 /** Seconds on each stretch: run at the chase's pace, or a move's own time shared over its stretches. */
-export const stretchSeconds = (word: string): number[] => {
+export const stretchSeconds = (word: ChaseWay): number[] => {
     const lengths = lengthsOf(word);
     return lengths.map((length, i) => {
         const move = moveOn(word, i);
@@ -120,13 +120,13 @@ export const stretchSeconds = (word: string): number[] => {
 };
 
 /** How fast the feet go on each stretch, as a share of the run: slower through a move. */
-export const stretchRates = (word: string): number[] => {
+export const stretchRates = (word: ChaseWay): number[] => {
     const lengths = lengthsOf(word);
     return stretchSeconds(word).map((seconds, i) => lengths[i] / RUN_PACE / (seconds || 1));
 };
 
 /** Seconds into a run of the way named `word` before its first move of `kind` begins, if it has one. */
-export const secondsTo = (word: string, kind: Move['kind']): number | undefined => {
+export const secondsTo = (word: ChaseWay, kind: Move['kind']): number | undefined => {
     const move = PARKOUR[word]?.find((m) => m.kind === kind);
     if (!move) return undefined;
     return stretchSeconds(word)
@@ -135,14 +135,14 @@ export const secondsTo = (word: string, kind: Move['kind']): number | undefined 
 };
 
 /** Seconds to run the way named `word`, moves and all. */
-export const runSeconds = (word: string) => stretchSeconds(word).reduce((a, b) => a + b, 0);
+export const runSeconds = (word: ChaseWay) => stretchSeconds(word).reduce((a, b) => a + b, 0);
 
 /**
  * Where one of them stands in the way (owner, 2026-12-10: killing is part of the run), on the ways
  * of legs 2, 4 and 6: `share` of the way along stretch `at`, always one that is run, never a move
  * or the falling car. A way with none (`swing`) goes over their heads.
  */
-export const BLOCKS: Readonly<Record<string, { at: number; share: number }>> = {
+export const BLOCKS: Readonly<Partial<Record<ChaseWay, { at: number; share: number }>>> = {
     stall: { at: 2, share: 0.7 },
     lanterns: { at: 1, share: 0.9 },
     club: { at: 2, share: 0.4 },
@@ -160,7 +160,7 @@ export const BLOCKS: Readonly<Record<string, { at: number; share: number }>> = {
 export const BLOCK_LEAD = 0.55;
 
 /** The one blocking the way named `word`, if any: seconds into the run it appears, and where. */
-export const blockOf = (word: string): { comes: number; spot: Vec3Tuple } | undefined => {
+export const blockOf = (word: ChaseWay): { comes: number; spot: Vec3Tuple } | undefined => {
     const block = BLOCKS[word];
     if (!block) return undefined;
     const seconds = stretchSeconds(word);
@@ -176,7 +176,7 @@ export const blockOf = (word: string): { comes: number; spot: Vec3Tuple } | unde
  * Which stretch of the way named `word` the feet at `at` are on: the nearest, across the ground,
  * never one before `since` (the way is run forward).
  */
-export const stretchAt = (word: string, at: Vec3Tuple, since = 0): number => {
+export const stretchAt = (word: ChaseWay, at: Vec3Tuple, since = 0): number => {
     const points = pointsOf(word);
     let best = since;
     let near = Infinity;
@@ -214,7 +214,7 @@ export const LEAD = 20;
  * The point `lead` on along the way named `word` from the feet at `at` on stretch `stretch`
  * (across the ground; its height the way's there). At the way's end, its end.
  */
-export const leadOf = (word: string, at: Vec3Tuple, stretch: number, lead = LEAD): Vec3Tuple => {
+export const leadOf = (word: ChaseWay, at: Vec3Tuple, stretch: number, lead = LEAD): Vec3Tuple => {
     const points = pointsOf(word);
     const flat = (i: number) => Math.hypot(points[i + 1][0] - points[i][0], points[i + 1][2] - points[i][2]);
     let i = Math.max(0, Math.min(stretch, points.length - 2));
@@ -291,7 +291,7 @@ export type Parkour = {
  * stretch `stretch`: a run looks ahead to the next move's thing as it comes; a move carries the
  * eyes on its own path, looking where it lands.
  */
-export const parkourAt = (word: string, at: Vec3Tuple, stretch: number): Parkour => {
+export const parkourAt = (word: ChaseWay, at: Vec3Tuple, stretch: number): Parkour => {
     const parkour = movingAt(word, at, stretch);
     // a glance down over the edge, in the middle of its stretch, unless a move holds the eyes more
     const sight = SIGHTS[word]?.find((s) => s.at === stretch);
@@ -300,7 +300,7 @@ export const parkourAt = (word: string, at: Vec3Tuple, stretch: number): Parkour
     return weight > parkour.weight ? { ...parkour, look: feet(sight.look), weight } : parkour;
 };
 
-const movingAt = (word: string, at: Vec3Tuple, stretch: number): Parkour => {
+const movingAt = (word: ChaseWay, at: Vec3Tuple, stretch: number): Parkour => {
     const points = pointsOf(word);
     const lengths = lengthsOf(word);
     const move = moveOn(word, stretch);

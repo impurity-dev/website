@@ -1,11 +1,10 @@
 /** Operating the apps the city runs, and the control plane that runs them, from the shell. */
 import type { Command, Terminal } from '#lib/kit/shell';
-import { APPS, INVARIANTS, NODE_CPU, SCENARIOS, WORKERS, type Invariant } from '#lib/sims/system';
+import { APP_NAMES, INVARIANTS, isAppName, NODE_CPU, SCENARIOS, WORKERS, type Invariant } from '#lib/sims/system';
 import { MACHINES } from '#lib/sims/topology';
 import type { LabSession } from '#lib/sims/viz';
 import { fail, ok } from '#lib/kit/shell';
 
-const APP_NAMES = APPS.map((a) => a.name);
 const KINDS = ['nodes', 'apps', 'instances'];
 /** The machines of this view: the control plane, the edge and the workers that run the apps. */
 const NODES = MACHINES.filter((m) => ['control', 'ingress', ...WORKERS].includes(m.service));
@@ -70,8 +69,7 @@ export const createSimCommands = (
         }
     });
 
-    const onApp = (name: string, args: string[], extra: number) =>
-        APP_NAMES.includes(args[0]) && args.length <= extra + 1 ? ok(args) : fail(`usage: ${name} <${APP_NAMES.join('|')}>`);
+    const onApp = (name: string, args: string[], extra: number) => (isAppName(args[0]) && args.length <= extra + 1 ? ok(args) : fail(`usage: ${name} <${APP_NAMES.join('|')}>`));
 
     const nodeState = (id: string) => {
         const c = city();
@@ -261,8 +259,9 @@ export const createSimCommands = (
         },
         scale: {
             desc: 'scale <app> <replicas>',
-            parse: (args) => (APP_NAMES.includes(args[0]) && /^\d{1,2}$/.test(args[1] ?? '') && Number(args[1]) <= 16 ? ok(args) : fail('usage: scale <app> <0-16>')),
+            parse: (args) => (isAppName(args[0]) && /^\d{1,2}$/.test(args[1] ?? '') && Number(args[1]) <= 16 ? ok(args) : fail('usage: scale <app> <0-16>')),
             run: ([app, n]) => {
+                if (!isAppName(app)) return;
                 if (!session.scale(app, Number(n))) return terminal.error(NO_CONTROL);
                 print(`asked for ${n} of ${app}`);
                 if (city().fleet?.apps.find(app)?.autoscale) print('(its autoscaler may change this)');
@@ -273,6 +272,7 @@ export const createSimCommands = (
             desc: 'roll out a release: deploy <app> [bad]',
             parse: (args) => (args[1] && args[1] !== 'bad' ? fail('usage: deploy <app> [bad]') : onApp('deploy', args, 1)),
             run: ([app, bad]) => {
+                if (!isAppName(app)) return;
                 const version = session.release(app, bad === 'bad');
                 if (!version) return terminal.error(NO_CONTROL);
                 print(`rolling out ${app} ${version}${bad ? ' (it will crash on start)' : ''}`);
@@ -283,6 +283,7 @@ export const createSimCommands = (
             desc: 'return to the last version: rollback <app>',
             parse: (args) => onApp('rollback', args, 0),
             run: ([app]) => {
+                if (!isAppName(app)) return;
                 const version = session.rollback(app);
                 if (!version) return terminal.error(`rollback: nothing to return ${app} to`);
                 print(`rolling ${app} back to ${version}`);

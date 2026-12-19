@@ -1,17 +1,15 @@
 /** The people who pull you out, and the voice of the system itself. */
+import type { BeatId } from '#lib/content/beats';
+import type { Speaker } from '#lib/content/speakers';
 import type { ChaseFightSpec } from './chase-fight';
 import type { Sight } from '#lib/kit/stealth';
 import { BUTLER } from '#lib/kit/butler';
-import { FALL_SECONDS, LEGS, QUICK, RIDE_SECONDS, RIFT, type Quick, type Regard, type Stand } from '#lib/visit/street';
+import { FALL_SECONDS, LEGS, waysOf, type ChaseWay, QUICK, RIDE_SECONDS, RIFT, type Quick, type Regard, type Stand } from '#lib/visit/street';
 
 /** Something said over the train's speaker: when, in seconds into its beat. */
 type Announcement = { at: number; text: string };
 
-/**
- * `butler`: WINSLOW, the recruiter's AI butler; `overrun`: WINSLOW once the eye has turned and has
- * hold of him; `conductor`: the train's, over its speaker, on the way in.
- */
-export type Speaker = 'vesper' | 'orin' | 'watcher' | 'butler' | 'overrun' | 'attendant' | 'conductor';
+export type { Speaker };
 
 export const SPEAKERS: Record<Speaker, { name: string; role: string }> = {
     vesper: { name: 'VESPER', role: 'runs the crew' },
@@ -25,42 +23,9 @@ export const SPEAKERS: Record<Speaker, { name: string; role: string }> = {
 };
 
 /** A second voice: its `way` is the one it points you down (the Watcher's is a lure that costs you). */
-export type Counter = { who: Speaker; text: string; at: number; way?: string };
+export type Counter = { who: Speaker; text: string; at: number; way?: ChaseWay };
 
-export type BeatId =
-    | 'ride'
-    | 'platform'
-    | 'roam'
-    | 'arcade'
-    | 'leave'
-    | 'stare'
-    | 'stir'
-    | 'notice'
-    | 'seen'
-    | 'turned'
-    | 'chase1'
-    | 'chase2'
-    | 'chase3'
-    | 'chase4'
-    | 'chase5'
-    | 'chase6'
-    | 'chase7'
-    | 'cliff'
-    | 'fall'
-    | 'through'
-    | 'safe'
-    | 'crew'
-    | 'signal'
-    | 'round'
-    | 'drone'
-    | 'phrase'
-    | 'ghost'
-    | 'rules'
-    | 'valgrind'
-    | 'flee1'
-    | 'flee2'
-    | 'flee3'
-    | 'arrived';
+export type { BeatId };
 
 export type Place = 'hub' | 'safehouse' | 'arcade';
 
@@ -88,9 +53,9 @@ export type Beat = {
      */
     counter?: readonly Counter[];
     /** In the chase: the way its speaker tells you to run (it takes their colour). */
-    way?: string;
+    way?: ChaseWay;
     /** In the chase: said by the voice you did not follow, once you run the way given. */
-    replies?: Readonly<Record<string, { who: Speaker; text: string }>>;
+    replies?: Readonly<Partial<Record<ChaseWay, { who: Speaker; text: string }>>>;
     /** What is noticed on arriving at it, in the log (no one says it). */
     aside?: readonly string[];
     /** Part of the turn: hurried through when the tutorial is skipped (`skip`). */
@@ -104,7 +69,7 @@ export type Beat = {
     /** Where a bare `skip` takes you from it, if somewhere of its own (the ride: to the street). */
     skips?: BeatId;
     /** A leg of the chase: the ways you may run, each typed as `cd <way>`. */
-    ways?: readonly string[];
+    ways?: readonly ChaseWay[];
     /** In the chase, said once its ways are offered (when the leg waits for something first). */
     landed?: readonly string[];
     /** In the chase: those after you coming for you, at their moments (`fight.ts`). */
@@ -479,7 +444,7 @@ export const BEATS: readonly Beat[] = [
         // the first leg starts where you stand; after that, where the last way came out
         station: i === 0 ? 'out' : undefined,
         sight: 'sweeping',
-        ways: Object.keys(leg.ways),
+        ways: waysOf(leg),
         fights: FIGHTS[leg.id],
         block: BLOCKING[leg.id],
         turn: true

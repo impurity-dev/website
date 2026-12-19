@@ -1,4 +1,5 @@
 /** What the opening puts on offer at the prompt, from what the story shows now. */
+import { isChaseWay } from '#lib/visit/street';
 import { designOf } from '#lib/kit/face';
 import type { Offer } from '#lib/kit/shell';
 import { unmet } from './emotions';
@@ -13,7 +14,8 @@ import type { StorySnapshot } from './story';
 export const offersOf = ({ beat, quick, command, suggest, choices, advice, arcade }: StorySnapshot): Offer[] => {
     const named = (who: Speaker) => (unmet(who, beat) ? '???' : SPEAKERS[who].name);
     const way = (choice: string): Offer => {
-        const pointing = advice[choice.slice('cd '.length)];
+        const word = choice.slice('cd '.length);
+        const pointing = isChaseWay(word) ? advice[word] : undefined;
         return pointing
             ? {
                   command: choice,

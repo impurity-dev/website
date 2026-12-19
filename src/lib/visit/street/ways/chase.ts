@@ -9,6 +9,7 @@
  * begins; a prize won in FOUR NINES opens a way of its own (`tools`). Points are `[u, s]` on the
  * street's grid, with a lift for the feet over the street's (over a counter, up a stair). Pure.
  */
+import { tableOf } from '#lib/core/table';
 import { FLOOR, GATE, RAIL, STANDS, STREET_FEET, WIDER } from '#lib/visit/street/layout';
 import { GANTRY, GIRDER } from '#lib/visit/street/quarter';
 import { CABLE, ESCAPE, HATCH, LANES, onRoof, PIPE, ROOFS, SHED, STOREY, UNIT } from '#lib/visit/street/buildings/roofs';
@@ -31,15 +32,50 @@ type Tool = {
     used: string;
 };
 
+/** Every way of the chase, by the word you type after `cd` (a prize's tool opens one too). */
+export const CHASE_WAYS = [
+    'awnings',
+    'crossing',
+    'wires',
+    'stall',
+    'lanterns',
+    'club',
+    'swing',
+    'shotengai',
+    'arches',
+    'alley',
+    'escape',
+    'pipe',
+    'gap',
+    'ledge',
+    'cable',
+    'train',
+    'gantry',
+    'door',
+    'stairs',
+    'jump',
+    'gates'
+] as const;
+export type ChaseWay = (typeof CHASE_WAYS)[number];
+
+/** Whether what was typed after `cd` is one of the chase's ways. */
+export const isChaseWay = (word: string): word is ChaseWay => (CHASE_WAYS as readonly string[]).includes(word);
+
+/** Every word a leg answers to: its ways, then the ways its prizes open. */
+export const wordsOf = (leg: Leg): ChaseWay[] => [...Object.keys(leg.ways), ...Object.keys(leg.tools ?? {})].filter(isChaseWay);
+
+/** The ways a leg offers on foot, in the order they are listed. */
+export const waysOf = (leg: Leg): ChaseWay[] => Object.keys(leg.ways).filter(isChaseWay);
+
 export type Leg = {
     /** The beat it is played at. */
     id: 'chase1' | 'chase2' | 'chase3' | 'chase4' | 'chase5' | 'chase6' | 'chase7';
     from: Mark;
     to: Mark;
     /** Its ways, by the word you type after `cd`, each through its own points. */
-    ways: Readonly<Record<string, readonly Mark[]>>;
+    ways: Readonly<Partial<Record<ChaseWay, readonly Mark[]>>>;
     /** Ways a prize opens, by their word. */
-    tools?: Readonly<Record<string, Tool>>;
+    tools?: Readonly<Partial<Record<ChaseWay, Tool>>>;
     /** Seconds before its ways are offered (the wreck coming down). */
     waits?: number;
 };
@@ -372,12 +408,13 @@ export const LEGS: readonly Leg[] = [
 ];
 
 /** The points of every way, from its leg's start, through its own, to its end. */
-export const RUNS: Readonly<Record<string, readonly Mark[]>> = Object.fromEntries([
-    ...LEGS.flatMap((leg) => [
-        ...Object.entries(leg.ways).map(([word, via]) => [word, [leg.from, ...via, leg.to]] as const),
-        ...Object.entries(leg.tools ?? {}).map(([word, tool]) => [word, [leg.from, ...tool.via, leg.to]] as const)
-    ])
-]);
+export const RUNS: Readonly<Record<ChaseWay, readonly Mark[]>> = tableOf(CHASE_WAYS, (word) => {
+    for (const leg of LEGS) {
+        const via = leg.ways[word] ?? leg.tools?.[word]?.via;
+        if (via) return [leg.from, ...via, leg.to];
+    }
+    throw new Error(`no leg has the way ${word}`);
+});
 
 /**
  * How fast the world runs, against the clock on the wall: while you choose a way (slow, so the
