@@ -10,7 +10,7 @@ export type WorldCommands = {
     'world.step': { way: 'forward' | 'back' | 'left' | 'right' };
     'world.turn': { way: 'left' | 'right' | 'around' };
     /** Do with the head what was just typed. */
-    'world.gesture': { name: import('./cameras/gesture').GestureName };
+    'world.gesture': { name: import('./cameras/gesture-name').GestureName };
 };
 
 export type WorldEvents = {
@@ -29,4 +29,8 @@ export type WorldEvents = {
     'world.lightning': Record<string, never>;
     /** The camera has arrived at `to`. */
     'world.arrived': { to: string };
+    /** A realm is now the one shown (`hub`: it is the city): where the visitor is looked at it from. */
+    'world.shown': { realm: import('./scene/realm').Realm; hub: boolean };
+    /** The arrival's cinematic takes the camera (`playing`), or hands it back. */
+    'world.cinema': { playing: boolean };
 };

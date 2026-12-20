@@ -2,7 +2,7 @@
  * Every kill is told the same way (owner, 2026-12-17): a windup (the deck arm snaps up and aims,
  * or the right hand draws back), a release (the beam leaves, or the fist lands), and an after:
  * the one hit digitises, its body going to coarse square cubes that drop out a few at a time.
- * The arms' own timing (`SHOT_AT` in `engine/viewmodel/acts.ts`, the strike's drive) is set to
+ * The arms' own timing (`SHOT_AT` in `player/body/acts.ts`, the strike's drive) is set to
  * `windup`, so the hit lands as the arm does. Pure.
  */
 

@@ -23,7 +23,7 @@ import { THEME_REPOSITORY, ThemeRepository } from '#lib/kit/shell';
 import { SCANS, Scans } from '#lib/kit/identity';
 import { INVENTORY, Inventory, InventoryRepository } from '#lib/kit/rewards';
 import { FLEET, DroneFleet, Outages, RESTART_SECONDS, SERVICES, SERVICE_OUTAGES, WATCHER, Watcher, WatcherRepository } from '#lib/kit/watcher';
-import { WRIST, WristDeck } from '#lib/kit/wrist';
+import { WRIST, WristDeck } from '#lib/player/wrist';
 import { BLACKOUT, Blackout } from '#lib/visit/blackout';
 import { AVATAR, createAvatar } from '#lib/visit/city/metropolis/index';
 import { createExplorer, EXPLORERS } from '#lib/kit/explore';

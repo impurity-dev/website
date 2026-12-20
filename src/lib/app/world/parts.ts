@@ -1,10 +1,9 @@
 /* eslint-disable no-restricted-syntax -- a factory: it makes the parts others ask for */
 import type { SceneContext } from '@babylonjs/lite';
 import { token } from '#lib/core/scope';
-import { CameraRig } from '#lib/engine/cameras/camera-rig';
 import { FramePerf, LiteTiming } from '#lib/engine/perf/frame-perf';
 import { Renderer } from '#lib/engine/scene/renderer';
-import { ViewModel } from '#lib/engine/viewmodel/body';
+import { Player } from '#lib/player/world';
 import { ArcadeSet } from '#lib/visit/arcade/world';
 import { CityRealm } from '#lib/visit/city/metropolis/world';
 import { StreetSet, type StreetSetProps } from '#lib/visit/street/world';
@@ -29,11 +28,9 @@ export class WorldParts {
 
     huntRig = (props: ConstructorParameters<typeof HuntRig>[0]) => new HuntRig(props);
 
-    viewModel = (props: ConstructorParameters<typeof ViewModel>[0]) => new ViewModel(props);
-
     warp = (props: ConstructorParameters<typeof Warp>[0]) => new Warp(props);
 
-    camera = (props: ConstructorParameters<typeof CameraRig>[0]) => new CameraRig(props);
+    player = (props: ConstructorParameters<typeof Player>[0]) => new Player(props);
 }
 
 export const WORLD_PARTS = token<WorldParts>('world-parts');

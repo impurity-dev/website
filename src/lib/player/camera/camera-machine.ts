@@ -1,17 +1,15 @@
 import { State, StateMachine, type Part } from '#lib/core/state-machine';
-import type { StanceInput } from './character-controller';
+import type { StanceInput } from '#lib/player/feet';
 
 export type CameraMode = 'resting' | 'jumping' | 'cinematic';
 export type CameraInput = StanceInput;
 
 /** What the camera's modes do to the world host. */
-type CameraHooks = {
+export type CameraHooks = {
     /** Back from a flight or the arrival: stand where the visitor is meant to. */
     stand(): void;
-    /** Leaving a jump. */
-    endWarp(): void;
-    /** Leaving the cinematic. */
-    clearIntro(): void;
+    /** Let go of a flight or of the cinematic: told which, for whatever held the camera. */
+    left(mode: 'jumping' | 'cinematic'): void;
 };
 
 type CameraProps = { hooks: CameraHooks };
@@ -39,7 +37,7 @@ class CameraJumpingState extends State<CameraMode, CameraInput> {
     }
 
     override exit() {
-        this.props.hooks.endWarp();
+        this.props.hooks.left('jumping');
     }
 }
 
@@ -51,7 +49,7 @@ class CameraCinematicState extends State<CameraMode, CameraInput> {
     }
 
     override exit() {
-        this.props.hooks.clearIntro();
+        this.props.hooks.left('cinematic');
     }
 }
 

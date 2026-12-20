@@ -148,7 +148,7 @@ flowchart LR
   (`staring` in the crowd's machine; regulars turn head, then body), twitches from `stir`, and
   glitches into tentacle people at `turned` (`turned.ts`; a tentacle's cubes lie end to end, never sunk into one another: tested). In the chase those beside you lunge
   (never nearer than `LUNGE.clear`) and a pack follows your own trail (`pack.ts`), so it needs no
-  paths of its own. The second leg opens with a look back (the first keeps the eyes ahead, as does the second for its moments) (`app/world/glance.ts`).
+  paths of its own. The second leg opens with a look back (the first keeps the eyes ahead, as does the second for its moments) (`player/head/glance.ts`).
     - Their figures carry both forms; `Stance.turn` swaps cubes and marks them `FOLK` for the `town`
       shader, which then leaves them out of the street's heaving and falling.
     - Dawdling is them grabbing you (`thing: 'grab'`; `'globe'` holds them off). The wall's lash is
@@ -216,7 +216,7 @@ flowchart LR
   `BLOCK_LEAD` seconds early because the world takes about 0.25 s to slow. With the world stopped
   your arms keep real time (`STOPPED` in `app/world/host.ts`), or they hang mid-stride over it.
 - **Danger (owner, 2026-12-10, phase 4):** the lens widens at a run and kicks through the air
-  (`app/world/rush.ts`); a landing shudders (`shake`); the visor's edges pulse red as signal
+  (`player/feet/rush.ts`); a landing shudders (`shake`); the visor's edges pulse red as signal
   falls and flash on a hit (`danger.ts`, `Visor.svelte`); the chase music builds leg by leg
   (`driveOf` → `BandState.drive`) and drops out over the leap onto the train (`city.moved` →
   `hush`); the pack presses nearer and faster each leg (`pressed`). Under reduced motion: no

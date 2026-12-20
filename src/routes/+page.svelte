@@ -22,8 +22,8 @@
     import { Hud } from '#lib/kit/watcher/ui';
     import { WatcherOverlay } from '#lib/kit/watcher/ui';
     import { WATCHER } from '#lib/kit/watcher';
-    import { WRIST } from '#lib/kit/wrist';
-    import { WristScreen } from '#lib/kit/wrist/ui';
+    import { WRIST } from '#lib/player/wrist';
+    import { WristScreen } from '#lib/player/wrist/ui';
     import Chooser from '#lib/app/screens/Chooser.svelte';
     import Menu from '#lib/app/screens/Menu.svelte';
     import { RESUME } from '#lib/content/resume';

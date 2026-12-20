@@ -11,7 +11,7 @@ just-in-time grant of root (`sudo`), carried in the power glove into the chase a
 
 ```mermaid
 flowchart LR
-  street["street ground, stand door"] <-->|"OUTSIDE, through the doorway"| spots["arcade spots<br/>app/world/arcade-ground.ts"]
+  street["street ground, stand door"] <-->|"OUTSIDE, through the doorway"| spots["arcade spots<br/>player/feet/arcade-ground.ts"]
   frame["arcadeFrame (street)"] --> set["ArcadeSet: room + screens<br/>a District of the city"]
 ```
 

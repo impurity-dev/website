@@ -9,7 +9,7 @@ import { LIVE } from '#lib/sims/system';
 import { MAP_VIEW } from '#lib/sims/topology';
 import { STORY } from '#lib/visit/story';
 import { WATCHER } from '#lib/kit/watcher';
-import { WRIST } from '#lib/kit/wrist';
+import { WRIST } from '#lib/player/wrist';
 import { Game } from './game';
 import { MESSAGES } from './messages';
 import { HUB } from '#lib/visit/city/hub';

@@ -1,7 +1,7 @@
 import { construct, type Make } from '#lib/core/make';
 import { createBankedFreeCamera, type BankedFreeCamera, type SceneContext, type Vec3 } from '@babylonjs/lite';
-import { MAX_ELEVATION, MIN_ELEVATION, NO_ORBIT, lookPose, orbitPose, type Orbit, type Pose } from './director';
-import { framed } from './head';
+import { MAX_ELEVATION, MIN_ELEVATION, NO_ORBIT, lookPose, orbitPose, type Orbit, type Pose } from '#lib/engine/cameras/director';
+import { framed } from '#lib/engine/cameras/head';
 import { Lifecycle } from '#lib/core/lifecycle';
 
 /** Babylon.js UniversalCamera defaults. */

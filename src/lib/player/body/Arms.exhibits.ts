@@ -1,5 +1,5 @@
 /** Your arms and legs alone: each act and each move, played again and again. */
-import type { Pose } from '../cameras/director';
+import type { Pose } from '#lib/engine/cameras/director';
 import type { Values } from '#lib/_storybook/stage/controls';
 import { controlsFor, type Control } from '#lib/_storybook/stage/controls';
 import { onPlinth, type Exhibit } from '#lib/_storybook/stage/plinth';

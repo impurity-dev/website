@@ -32,26 +32,27 @@ const realm = (id: string, extra: Partial<Realm> = {}) =>
 const make = (settings = new Settings({ matches: () => false })) => {
     const hub = realm('hub');
     const about = realm('about');
-    const camera = { head: () => pose(), setPose: vi.fn(), setFov: vi.fn() };
-    const world = { camera, current: hub as Realm | undefined, hub, standing: vi.fn((): Pose | undefined => undefined) };
-    const host = { show: vi.fn(), hidden: vi.fn(), setOff: vi.fn(), land: vi.fn(), cover: vi.fn(), settings };
+    const camera = { ready: true, head: () => pose(), setPose: vi.fn(), setFov: vi.fn() };
+    const world = { current: hub as Realm | undefined, hub, standing: vi.fn((): Pose | undefined => undefined) };
+    const host = { show: vi.fn(), hidden: vi.fn(), cover: vi.fn(), settings };
     const events = { emit: vi.fn() };
-    const warp = new Warp({ scene: {} as never, shaders: {} as never, world: world as never, host, events: events as never });
+    const warp = new Warp({ scene: {} as never, shaders: {} as never, world: world as never, camera: camera as never, host, events: events as never });
     return { warp, world, host, events, camera, hub, about };
 };
 /** Frames of a trip until it lands (`land` is told), and what it hands back. */
-const fly = (warp: Warp, host: { land: ReturnType<typeof vi.fn> }, intercepted = false) => {
+/** Whether the trip has landed: the arrival was said. */
+const landed = (events: { emit: ReturnType<typeof vi.fn> }) => events.emit.mock.calls.filter((c) => c[0] === 'world.arrived');
+const fly = (warp: Warp, events: { emit: ReturnType<typeof vi.fn> }, intercepted = false) => {
     let next: string | undefined;
-    for (let i = 0; i < 1000 && !host.land.mock.calls.length; i++) next = warp.advance(0.05, intercepted);
+    for (let i = 0; i < 1000 && !landed(events).length; i++) next = warp.advance(0.05, intercepted);
     return next;
 };
 
 describe('Warp trips between realms', () => {
     it('sets off to another realm, saying so, with the realm’s colour and how long it takes', () => {
-        const { warp, host, events, about } = make();
+        const { warp, events, about } = make();
         warp.go(about);
 
-        expect(host.setOff).toHaveBeenCalledOnce();
         expect(warp.trip?.to).toBe(about);
         expect(events.emit).toHaveBeenCalledWith('world.travelling', expect.objectContaining({ to: 'about', duration: durationOf(TIMING) }));
     });
@@ -69,31 +70,31 @@ describe('Warp trips between realms', () => {
     it('flies it, shows the new realm part way, and lands, announcing the arrival', () => {
         const { warp, host, events, about, camera } = make();
         warp.go(about);
-        fly(warp, host);
+        fly(warp, events);
 
         expect(host.show).toHaveBeenCalledWith(about);
-        expect(host.land).toHaveBeenCalledOnce();
+        expect(landed(events)).toHaveLength(1);
         expect(host.cover).toHaveBeenLastCalledWith(0, expect.anything());
         expect(events.emit).toHaveBeenCalledWith('world.arrived', { to: 'about' });
         expect(camera.setPose).toHaveBeenCalled();
     });
 
     it('queues another trip asked for during one, and hands it back once the first has landed', () => {
-        const { warp, world, about, host } = make();
+        const { warp, world, about, events } = make();
         warp.go(about);
         warp.go(realm('skills'));
         world.current = about;
 
-        expect(fly(warp, host)).toBe('skills');
+        expect(fly(warp, events)).toBe('skills');
     });
 
     it('does not hand back what is queued if it is where it landed', () => {
-        const { warp, world, about, host } = make();
+        const { warp, world, about, events } = make();
         warp.go(about);
         warp.go(about);
         world.current = about;
 
-        expect(fly(warp, host)).toBeUndefined();
+        expect(fly(warp, events)).toBeUndefined();
     });
 
     it('forgets a queued trip when asked, and ends the trip where it is', () => {
@@ -127,7 +128,7 @@ describe('Warp trips between realms', () => {
         door.warp.go(door.about);
         expect(door.warp.trip?.plan.portal).toBe(true);
         door.warp.skip();
-        fly(door.warp, door.host);
+        fly(door.warp, door.events);
         expect(chaos).toHaveBeenCalled();
         const plain = make2(true);
         plain.warp.go(plain.about);

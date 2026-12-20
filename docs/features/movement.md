@@ -32,11 +32,13 @@ with a body (knees to just over the eyes) and finds nothing solid: `street/clear
 - A step is no clip: a cube under the knees is walked over.
 
 `Traveller`: `go`, `stop`, `place`, `rate` (hurry, reduced motion), `walked` (steps, bob).
-`app/world/character-controller.ts` holds the opening's street, causeway and arcade travellers. The arcade's table
+`player/feet/character-controller.ts` holds the opening's street, causeway and arcade travellers. The arcade's table
 is carried into the street's building and joined at its door (`arcade-ground.ts`): in and out is on
 foot.
 
 ## The head
+
+The visitor's camera, head, feet and arms are one `Player` ([player](player.md)).
 
 - No body but your arms, and legs in a move ([wrist](wrist.md)); the chase ways' moves come from
   `visit/street/ways/moves.ts`.
@@ -48,7 +50,7 @@ foot.
   (`leadOf`, `LEAD` on: into a corner before it comes) and the head turns hard and settles fast
   (`RUNNING` gait, `stride`'s `settle`); walking turns at 3.5 rad/s; a face or glance comes round
   in ~0.25 s (`FACE_LAG`). On a run the head leans into a turn (`LEAN`, the camera's roll:
-  `CameraRig.setRoll`, `rolledUp`); never under reduced motion.
+  `CameraController.setRoll`, `rolledUp`); never under reduced motion.
 - Clearance lets a vault's straight line pass the thing it vaults, nothing else. One lens per screen shape (`LENS`), a fixed tip (`FRAMING`): opening the log
   moves nothing. Drag turns the head; typing or setting off faces it ahead.
 - `engine/cameras/head.ts` (pure): turns first, never jumps. Places keep eyes at `EYE`, with short
@@ -56,9 +58,9 @@ foot.
 - **Typing turns** to what the line is about (`kit/shell/facing.ts`, `Realm.regard`). In the
   chase, `cd <way>` turns to the way (`Story.facing` → `street:way:<word>` → `WAY_AIMS`).
 - **Looking offers** the command of the nearest sight (`Realm.sights`, Tab takes it).
-- **Actions gesture** (`engine/cameras/gesture.ts`). Which event shows which gesture is the table
-  `app/world/cues.ts`: add a row to see another.
-- Flights start from `CameraRig.head()`, never the tipped pose.
+- **Actions gesture** (`player/head/gesture.ts`). Which event shows which gesture is the table
+  `player/head/cues.ts`: add a row to see another.
+- Flights start from `CameraController.head()`, never the tipped pose.
 - `app/world/Visor.svelte` (the frame; the cursor, aims, lock, shots and tags are `VisorCentre`, `VisorAims`, `VisorLock`, `VisorShots`, `VisorTags`): curved glass edge, a drifting scan line, chamfered brackets with
   rivets, side tick ladders, a hex cluster, compass, and the rail that ends in the status
   (`kit/watcher/Hud.svelte`: you as a hex cameo, flush at its top right). The lower frame rides
@@ -68,7 +70,7 @@ foot.
   (cyan, amber, red; `--` in ghost) and the time left of an open quick-time event or challenge
   on its right (`clockOf`). The terminal's own countdown and the challenge bar stay.
 
-## The chase camera (`engine/cameras/chase.ts`, `app/world/character-controller.ts`)
+## The chase camera (`player/feet/chase.ts`, `player/feet/character-controller.ts`)
 
 - **Never snapped.** `Spring` carries the lift through every move; `Ramp` limits how fast a move's
   look weight changes (>= 0.4 s); `limitedTurn` caps the head's turn (`MAX_TURN`) and how fast the

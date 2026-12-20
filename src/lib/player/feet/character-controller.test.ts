@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Pose } from '#lib/engine/cameras/director';
 import { fallingAt, PARKOUR, WRECK_WAY, RIDE_SECONDS, ridingAt, runSeconds, lengthsOf, pointsOf, runWay, standAt } from '#lib/visit/street';
 import { bearing, turnBetween } from '#lib/engine/cameras/head';
-import { MAX_TURN, TURN_ACCEL } from '#lib/engine/cameras/chase';
+import { MAX_TURN, TURN_ACCEL } from '#lib/player/feet/chase';
 import { FALL_START, PART } from '#lib/visit/street/plunge';
 import { arcadeStandAt } from './arcade-ground';
 import { landingDip, LEAN, CharacterController, type Stand } from './character-controller';
@@ -18,15 +18,12 @@ const setup = (reduced = false) => {
     const rig: Pose = { position: [-600, 30, 0], target: [-500, 30, 0] };
     const characterController = new CharacterController({
         world: {
-            get inHub() {
-                return inHub;
-            },
-            rig: () => rig
+            inHub: () => inHub,
+            rig: () => rig,
+            onCar: (at) => at
         },
-        step,
-        home,
-        settings: new Settings({ matches: () => reduced }),
-        move
+        body: { step, home, moved: move, hands: vi.fn(), landed: vi.fn(), gave: vi.fn() },
+        settings: new Settings({ matches: () => reduced })
     });
     characterController.stance.start();
     const frames = (seconds: number) => {
@@ -314,12 +311,9 @@ describe('the feet on every way of the run, with the motion asked for and with l
         const step = vi.fn();
         const onCar = vi.fn((at: [number, number, number]) => [at[0], at[1] + 1, at[2]] as [number, number, number]);
         const controller = new CharacterController({
-            world: { inHub: true, rig: () => ({ position: [0, 0, 0], target: [0, 0, 1] }) },
-            step,
-            home: vi.fn(),
-            settings: new Settings({ matches: () => false }),
-            move: vi.fn(),
-            onCar
+            world: { inHub: () => true, rig: () => ({ position: [0, 0, 0], target: [0, 0, 1] }), onCar },
+            body: { step, home: vi.fn(), moved: vi.fn(), hands: vi.fn(), landed: vi.fn(), gave: vi.fn() },
+            settings: new Settings({ matches: () => false })
         });
         controller.stance.start();
         controller.stance.send({ type: 'stand', station: `run:${WRECK_WAY}` as never });

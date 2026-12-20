@@ -1,9 +1,9 @@
-import { framed, LENS } from './head';
+import { framed, LENS } from '#lib/engine/cameras/head';
 import { describe, expect, it, vi } from 'vitest';
 import { createBankedFreeCamera } from '@babylonjs/lite';
 import { createFakeScene } from '#lib/_test/lite-mock';
 import { CAMERA_FAR, CAMERA_NEAR, CameraRig, MAX_ZOOM, MIN_ZOOM, PARALLAX } from './camera-rig';
-import type { Pose } from './director';
+import type { Pose } from '#lib/engine/cameras/director';
 
 vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 

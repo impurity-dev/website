@@ -1,8 +1,6 @@
-import type { Pose } from '#lib/engine/cameras/director';
 import { bearing } from '#lib/engine/cameras/head';
 import { BASE_FOV, INTERCEPT } from '#lib/engine/scene/transition';
-import type { DeckPower } from '#lib/engine/viewmodel/body';
-import { ontoCorners } from '#lib/engine/viewmodel/pose';
+import type { PlayerFrame } from '#lib/player/world';
 import { riseBearing } from '#lib/kit/audio';
 import type { WatcherSnapshot } from '#lib/kit/watcher';
 import { passBegins, isChaser, WAY_AIMS, WRECK } from '#lib/visit/street';
@@ -11,12 +9,6 @@ import type { Events } from '#lib/app/messages';
 import type { Settings } from '#lib/core/settings';
 import { lostOf } from './danger';
 import type { WorldHost } from './host';
-
-/** Seconds after landing for pointer-parallax to fade back in. */
-const PARALLAX_EASE_IN = 0.8;
-
-/** The height of the eyes where a place does not say. */
-const STATURE = 6;
 
 /** Seconds for the world to come most of the way to the pace the story sets (into slow motion and out). */
 const PACE_EASE = 0.25;
@@ -27,13 +19,13 @@ const PACE_EASE = 0.25;
  */
 const STOPPED = 0.1;
 
-/** The size of the page's element laid onto the deck's screen. */
-const DECK_SIZE = [420, 300] as const;
-
 /**
  * The systems of a frame, in the order they run: each reads what the ones before it left
  * (`pace` the world's step, `watch` the Watcher). A test pins it. While the arrival plays only
- * `camera`, `pace`, `landed`, `services`, `arrival` and `arms` run.
+ * `camera`, `pace`, `landed`, `services`, `arrival` and `arms` run. The visitor's own part
+ * (`camera`, `rig`, `lens`, `eyes`, `arms`) is the player's (`Player.update`): it is split across
+ * the frame because each phase reads what the world has done by then (the pace, the trip, the
+ * realm's own step), so the order stays the host's.
  */
 export const SYSTEMS = [
     'camera',
@@ -73,10 +65,6 @@ export class FrameSystems {
     readonly pace = { want: 1, now: 1 };
     /** How far the wrecked car had come down last frame, to feel it land. */
     private tilt = 0;
-    /** Where the deck's emitter is on the view, in percent. */
-    private emitter: [number, number] = [84, 102];
-    private deckAt: string | undefined;
-    private deckPower: DeckPower = 'off';
 
     /**
      * What this frame's systems share, so a later one reads what an earlier one worked out.
@@ -95,7 +83,7 @@ export class FrameSystems {
         const playing = () => !this.frame.arriving;
         const walking = () => !this.frame.arriving && !this.host.jump;
         const run: Record<(typeof SYSTEMS)[number], [(wall: number) => void, (() => boolean)?]> = {
-            camera: [(wall) => this.host.camera!.update(wall)],
+            camera: [(wall) => this.host.player.update('camera', this.playerFrame(wall))],
             pace: [this.keepPace],
             landed: [this.landed],
             services: [() => this.host.props.services.tick(this.frame.delta)],
@@ -104,17 +92,17 @@ export class FrameSystems {
             rig: [this.steer, playing],
             fit: [() => this.host.current!.fit?.(this.host.aspect), playing],
             spectacle: [this.spectacle, playing],
-            lens: [this.stretch, walking],
+            lens: [(wall) => this.host.player.update('lens', this.playerFrame(wall)), walking],
             emerge: [this.emerge, playing],
             pointer: [this.host.reach, playing],
             builder: [() => this.host.buildIn.step(this.host.current, this.frame.delta), walking],
-            eyes: [this.lookFrom, playing],
+            eyes: [(wall) => this.host.player.update('eyes', this.playerFrame(wall)), playing],
             world: [this.runWorld, playing],
             sky: [this.runSky, playing],
             hearing: [this.hear, playing],
             realmWatch: [this.runRealmWatch, playing],
             hunt: [this.runHunt, playing],
-            arms: [(wall) => this.moveArms(this.armTime(wall))],
+            arms: [(wall) => this.host.player.update('arms', { ...this.playerFrame(wall), delta: this.armTime(wall), hidden: this.hiddenArms() })],
             overlay: [this.overlay, playing]
         };
         SYSTEMS.forEach((name, i) => add(name, run[name][0], i, run[name][1]));
@@ -137,33 +125,43 @@ export class FrameSystems {
         this.frame.held = !!snapshot?.encounter && !!this.host.jump && !this.host.jump.swapped;
     };
 
-    /** Where the camera goes: on a trip, or walking, or resting on the realm's own rig. */
+    /** What a frame is to the player: the world's say. */
+    private playerFrame = (wall: number): PlayerFrame => ({
+        wall,
+        delta: this.frame.delta,
+        locked: this.frame.snapshot?.phase === 'locked',
+        car: this.wreck(),
+        pursuit: this.pursuit()
+    });
+
+    /** The wrecked car as it comes down and slides back, while it does. */
+    private wreck = () => {
+        const train = this.host.street?.train;
+        return train?.run === 'wrecking' ? { tilt: train.tilt, slid: train.slid } : undefined;
+    };
+
+    /** What is behind you: the street says (none while it is not built). */
+    private pursuit = () => {
+        const street = this.host.street;
+        return (
+            street && {
+                pouncer: street.pouncer,
+                moment: () => street.sight()?.at,
+                chaser: street.chaser
+            }
+        );
+    };
+
+    /** Nothing of you is drawn on the arrival, on a trip, or on the way into the world. */
+    private hiddenArms = () => this.host.intro.playing || !!this.host.jump || !!this.host.warp?.emerging;
+
+    /** Where the camera goes: on a trip, or the player's (walking, or resting on the realm's own rig). */
     private steer = (wall: number) => {
-        const { delta, snapshot } = this.frame;
-        const camera = this.host.camera!;
         if (this.host.jump) {
-            this.host.travel(wall, !!snapshot?.encounter);
+            this.host.travel(wall, !!this.frame.snapshot?.encounter);
             return;
         }
-        this.host.rigTime += delta;
-        const walked = this.host.characterController.guide(this.host.mode.send, delta, snapshot?.phase === 'locked');
-        // under a roof (the arcade) the head may be turned by hand while standing
-        // leaning into a run's turns (never under less motion)
-        camera.setRoll(walked && !this.props.settings.reducedMotion ? this.host.characterController.lean : 0);
-        if (walked) camera.setPose(this.headed(this.host.parallax.lookingBack(walked, wall), wall), this.host.current!.safe ? 1 : 0);
-        // ease the viewer's control (orbit + parallax) back in after landing so the view doesn't pop
-        else camera.setPose(this.headed(this.host.current!.rig(this.host.rigTime), wall), Math.min(1, this.host.rigTime / PARALLAX_EASE_IN));
-    };
-
-    /** At a run the lens widens, and kicks wider through the air (never under less motion). */
-    private stretch = (wall: number) => {
-        this.host.camera!.setFov(this.host.parallax.stretch(this.host.current!.fov ?? BASE_FOV, wall));
-    };
-
-    /** Tell the realm where the eyes are. */
-    private lookFrom = () => {
-        const head = this.host.camera!.head();
-        this.host.current!.seenFrom?.(head.position, head.target);
+        this.host.player.update('rig', this.playerFrame(wall));
     };
 
     private runWorld = () => {
@@ -207,9 +205,9 @@ export class FrameSystems {
 
     /** Ground coming up out of the water, told with the side it is on. */
     private hearGround = () => {
-        if (this.host.current !== this.host.hub || !this.host.camera) return;
+        if (this.host.current !== this.host.hub || !this.host.player.ready) return;
         for (const rose of this.host.hub?.rose?.() ?? []) {
-            const { yaw } = bearing(this.host.camera.pose());
+            const { yaw } = bearing(this.host.player.pose());
             const pan = riseBearing([this.host.avatar.at[0], this.host.avatar.at[2]], yaw, rose.at);
             this.props.events.emit('city.rose', {
                 way: rose.way,
@@ -220,50 +218,19 @@ export class FrameSystems {
         }
     };
 
-    /** One frame of your own arms, and where that puts the deck's screen. */
-    private moveArms = (delta: number) => {
-        const camera = this.host.camera!;
-        const pose = camera.pose();
-        const { yaw, pitch } = bearing(pose);
-        const view = this.host.viewModel?.update(delta, {
-            eye: pose.position[1],
-            width: this.props.canvas.clientWidth,
-            height: this.props.canvas.clientHeight,
-            walked: this.host.characterController.walked + this.host.avatar.walked,
-            yaw,
-            pitch,
-            still: this.props.settings.reducedMotion,
-            hidden: this.host.intro.playing || !!this.host.jump || !!this.host.warp?.emerging
-        });
-        this.host.firing = 0;
-        if (view) {
-            const [w, h] = [this.props.canvas.clientWidth, this.props.canvas.clientHeight];
-            this.emitter = [(view.emitter[0] / w) * 100, (view.emitter[1] / h) * 100];
-        }
-        const at = view && ontoCorners(view.corners, ...DECK_SIZE);
-        const power = view?.power ?? 'off';
-        if (at === this.deckAt && power === this.deckPower) return;
-        this.deckAt = at;
-        this.deckPower = power;
-        this.host.props.onWrist(at, power);
-    };
-
     /** One frame of the way into the world, if on it: its tunnel round the head. */
     private emerge = (wall: number) => {
-        const camera = this.host.camera!;
+        const camera = this.host.player.camera;
         const way = this.host.warp?.emerge(wall, camera.pose(), this.host.current!.fov ?? BASE_FOV);
         if (!way) return;
         camera.setFov(way.fov);
         if (way.arrived) this.host.materialise();
     };
 
-    /** The head's pose this frame, from the pose the scene wants. */
-    private headed = (rest: Pose, delta: number) => this.host.headLook.pose(rest, delta, this.host.current!.stature ?? STATURE);
-
     /** The eye and the drones look for you, unless the realm is safe or the world is flying apart. */
     private hunted = (delta: number, snapshot: WatcherSnapshot | undefined) => {
         const realm = this.host.current!;
-        const view = this.host.view(this.host.camera!.fov);
+        const view = this.host.view(this.host.player.camera.fov);
         const apart = this.host.jump?.plan.portal && this.host.jump.elapsed > 0.25 && !this.host.jump.swapped;
         if (realm.safe || apart || this.host.warp?.emerging) this.host.huntRig?.rest(delta, view);
         else this.host.huntRig?.update(delta, { realm, hub: realm === this.host.hub, snapshot, view });
@@ -274,19 +241,19 @@ export class FrameSystems {
         const realm = this.host.current!;
         const travelling = !!this.host.jump || this.host.intro.playing || !!this.host.warp?.emerging;
         // nothing to click while on the way in to the hub
-        const quiet = travelling || (this.host.characterController.standing && realm === this.host.hub);
+        const quiet = travelling || (this.host.player.feet.standing && realm === this.host.hub);
         this.host.hud.label(this.host.view(realm.fov ?? BASE_FOV, true), {
             markers: quiet ? [] : (realm.markers?.() ?? [])
         });
         this.host.hud.regard({
-            view: this.host.view(this.host.camera!.fov),
-            held: travelling ? undefined : this.host.headLook.held(),
+            view: this.host.view(this.host.player.camera.fov),
+            held: travelling ? undefined : this.host.player.head.held(),
             sights: realm.sights?.(),
-            looking: !travelling && this.host.camera!.lookedAway && (!this.host.characterController.standing || !!realm.safe),
+            looking: !travelling && this.host.player.camera.lookedAway && (!this.host.player.feet.standing || !!realm.safe),
             regard: (key, strength) => realm.regard?.(key, strength),
             aims: travelling || realm !== this.host.hub ? [] : (this.host.offered ?? []).map((word) => ({ word, at: WAY_AIMS[word], tones: this.host.tones[word] })),
             shots: travelling || realm !== this.host.hub ? [] : (this.host.street?.shot() ?? []),
-            from: this.emitter,
+            from: this.host.player.emitter,
             targets:
                 travelling || realm !== this.host.hub
                     ? []
@@ -312,7 +279,7 @@ export class FrameSystems {
         const train = this.host.street?.train;
         const tilt = train?.run === 'wrecking' ? train.tilt : 0;
         const down = WRECK.angle - 1e-4;
-        if (this.tilt < down && tilt >= down && this.host.characterController.standing) this.host.headLook.gesture('jolt');
+        if (this.tilt < down && tilt >= down && this.host.player.feet.standing) this.host.player.gesture('jolt');
         this.tilt = tilt;
     };
 }

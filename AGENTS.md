@@ -75,7 +75,7 @@ must assert. **A unit test is short** (about 2 s at most): a sweep or long simul
 
 ```mermaid
 flowchart LR
-  core --> content --> engine --> kit --> visit --> app --> routes
+  core --> content --> engine --> kit --> visit --> player --> app --> routes
   content --> sims --> kit
   sims --> resume --> routes
   kit --> resume
@@ -89,12 +89,13 @@ flowchart LR
 | `sims/`                 | `system` (city engine), `topology`, `viz` (the pipeline and platform sims)                                                                             |
 | `kit/`                  | Game parts shared by chapters (`waypoints`, `shell`, `explore`, `watcher`, …)                                                                          |
 | `visit/`                | A folder per chapter: `breakin`, `story`, `street`, `arcade`, `later`, `city`, `blackout`                                                              |
+| `player/`               | The visitor's body: `camera`, `head`, `feet`, `body` (arms, legs), `wrist` (deck); `Player` composes them                                              |
 | `resume/`               | Plain résumé page and its terminal                                                                                                                     |
 | `app/`                  | Wiring only: game, clock, messages, world host                                                                                                         |
 | `_test/`, `_storybook/` | Test helpers and Storybook-only code (the plinth, `StageView`, story scopes); the game never imports them. Stories and exhibits stay beside their code |
 
 - `resume` never imports `engine` or `visit`. Nothing imports `app`: pass things in.
-- Each folder of `kit`, `sims`, `visit` (and each part of `city`) is a unit: no cycles; from
+- Each folder of `kit`, `sims`, `visit`, `player` (and each part of `city`) is a unit: no cycles; from
   outside import only the files `x/index.ts` (rules, data), `x/ui.ts` (screens) or `x/world.ts`
   (Babylon). Every unit has an `index.ts`; its other role files are `serve.ts` (shown by `index`),
   `messages.ts` and `stages.ts` (a machine). Sub-folders are groups, one deep, never imported from

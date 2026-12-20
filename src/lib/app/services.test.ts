@@ -19,7 +19,7 @@ import { BLACKOUT } from '#lib/visit/blackout';
 import { INVENTORY } from '#lib/kit/rewards';
 import { FLEET, SERVICE_OUTAGES } from '#lib/kit/watcher';
 import { SCANS } from '#lib/kit/identity';
-import { WRIST } from '#lib/kit/wrist';
+import { WRIST } from '#lib/player/wrist';
 import { CITIES, LIVE } from '#lib/sims/system';
 import { MAP_VIEW } from '#lib/sims/topology';
 import { RENDER_LOOP } from '#lib/core/game-loop';

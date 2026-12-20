@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { bearing } from './head';
+import { bearing } from '#lib/engine/cameras/head';
 import { FRAMED, HeadActor, GESTURES, LASTS, moved, REDUCED, sample } from './gesture';
-import type { Pose } from './director';
+import type { Pose } from '#lib/engine/cameras/director';
 
 const AHEAD: Pose = { position: [0, 8, 0], target: [10, 8, 0] };
 const size = (m: ReturnType<typeof sample>) => Math.max(...Object.values(m).map((v) => Math.abs(v)));

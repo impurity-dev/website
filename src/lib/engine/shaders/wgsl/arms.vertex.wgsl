@@ -3,7 +3,7 @@
 #include<hash>
 #include<come-in>
 
-// The visitor's own arms (`engine/viewmodel`): placed in the view's space, not the world's, and
+// The visitor's own arms (`player/body`): placed in the view's space, not the world's, and
 // drawn into the nearest sliver of the depth (reversed here: 1 is nearest), so no wall cuts them.
 // They are built in as they come into view, elbow to fingertips (`form.ts`, whose numbers these
 // are): `formed` seconds into it, `formLength` for the front to run the arm. How far along the

@@ -1,14 +1,14 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SHADERS, type ShaderName } from '#lib/engine/shaders/library';
-import { ARM_ACTS } from '#lib/engine/viewmodel/acts';
-import { LEG_MOVES } from '#lib/engine/viewmodel/legs';
+import { ARM_ACTS } from '#lib/player/body/acts';
+import { LEG_MOVES } from '#lib/player/body/legs';
 import { WEARS, wearOf } from '#lib/engine/voxels/person';
 import type { Exhibit } from '#lib/_storybook/stage/plinth';
 import { codeOf, docText, sectionText } from '#lib/_storybook/exhibit-docs';
 import { effectExhibits } from '#lib/engine/effects/Effects.exhibits';
 import { sceneExhibits } from '#lib/engine/scene/Scene.exhibits';
-import { armExhibits } from '#lib/engine/viewmodel/Arms.exhibits';
+import { armExhibits } from '#lib/player/body/Arms.exhibits';
 import { voxelExhibits } from '#lib/engine/voxels/Voxels.exhibits';
 import { watcherExhibits } from '#lib/kit/watcher/Watcher.exhibits';
 import { arcadeExhibits } from '#lib/visit/arcade/Arcade.exhibits';
@@ -60,7 +60,7 @@ const SOURCES: readonly Source[] = [
         exhibits: shaderExhibits
     },
     {
-        dir: 'src/lib/engine/viewmodel',
+        dir: 'src/lib/player/body',
         base: 'Arms',
         list: 'armExhibits',
         group: 'exhibits',

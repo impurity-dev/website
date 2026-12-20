@@ -9,7 +9,7 @@
  */
 import { construct, type Make } from '#lib/core/make';
 import { bearing, looking, stride, towards, turnBetween, type Gait } from '#lib/engine/cameras/head';
-import { limitedTurn, MAX_TURN, Ramp, Spring } from '#lib/engine/cameras/chase';
+import { limitedTurn, MAX_TURN, Ramp, Spring } from '#lib/player/feet/chase';
 import type { Pose } from '#lib/engine/cameras/director';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { State, StateMachine, type Handlers } from '#lib/core/state-machine';
@@ -49,7 +49,7 @@ import { ARCADE_GROUND, arcadeStandAt, isArcadeStand, OUTSIDE, type ArcadeStand 
 import type { Settings } from '#lib/core/settings';
 
 /** What the body does as it goes: a move of a way of the chase, or falling off the edge. */
-type BodyMove = Exclude<MoveKind, 'run'> | 'fall';
+export type BodyMove = Exclude<MoveKind, 'run'> | 'fall';
 
 /** A stand: a station of the approach, a stand of the street, or a spot in the arcade. */
 export type Stand = number | Wading | ArcadeStand;
@@ -137,35 +137,40 @@ const alongTo = (stand: Stand): Along => {
 };
 const HOME: Along = { ground: 'shore', goal: 'harbour', eyes: EYES };
 
-/** What the walker reads of the world around it, live. */
-type CharacterControllerWorld = {
+/** What the feet read of the world around them, live. */
+type FeetWorld = {
     /** Whether the hub's world is the one shown (the feet only walk there). */
-    readonly inHub: boolean;
+    inHub: () => boolean;
     /** The realm's own view, to walk home into. */
     rig: () => Pose;
+    /** Where a point of the way up the wrecked car is now, carried as it comes down. */
+    onCar: (at: Vec3Tuple) => Vec3Tuple;
 };
 
-/** What the CharacterController needs of the world around it. */
-export type CharacterControllerProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
-    world: CharacterControllerWorld;
+/** What the feet make the body do as it goes (the player answers: arms, head, the buses). */
+type FeetBody = {
     /** A foot came down. */
     step: () => void;
     /** Home again: the realm's own view and the viewer's control take over. */
     home: () => void;
+    /** The body does something as it goes, taking so long: vaults, leaps, falls. */
+    moved: (move: BodyMove, seconds?: number, way?: string) => void;
+    /** On the way in: the moment you look down at your hands. */
+    hands: () => void;
+    /** Down from a move, on your feet: felt. */
+    landed: () => void;
+    /** What a move lands on gives way under it (the falling car's roof). */
+    gave: () => void;
+};
+
+/** What the CharacterController needs of what is around it. */
+export type CharacterControllerProps = {
+    /** Makes the parts this builds for itself; the default calls `new`. */
+    make?: Make;
+    world: FeetWorld;
+    body: FeetBody;
     /** What the visitor asked of the page. */
     settings: Settings;
-    /** Where a point of the way up the wrecked car is now, carried as it comes down. */
-    onCar?: (at: Vec3Tuple) => Vec3Tuple;
-    /** The body does something as it goes, taking so long: vaults, leaps, falls. */
-    move?: (move: BodyMove, seconds?: number, way?: string) => void;
-    /** On the way in: the moment you look down at your hands. */
-    hands?: () => void;
-    /** Down from a move, on your feet: felt. */
-    land?: () => void;
-    /** What a move lands on gives way under it (the falling car's roof). */
-    gives?: () => void;
 };
 
 export class CharacterController {
@@ -317,9 +322,9 @@ export class CharacterController {
         }
         this.landed += delta;
         // up the wrecked car as it falls: the feet go with its floor
-        const at = stand === `run:${WRECK_WAY}` ? (this.props.onCar?.(feet.at) ?? feet.at) : feet.at;
+        const at = stand === `run:${WRECK_WAY}` ? this.props.world.onCar(feet.at) : feet.at;
         const steps = feet.walked / STRIDE;
-        if (Math.floor(steps) !== Math.floor(before / STRIDE)) this.props.step();
+        if (Math.floor(steps) !== Math.floor(before / STRIDE)) this.props.body.step();
         const parkour = word && moving && !reduced ? parkourAt(word, feet.at, Math.max(0, this.stretch)) : undefined;
         this.rush = { running: !!word && moving, move: parkour?.move?.kind };
         // up or down stairs and rungs: the eyes rise with each tread, easing in, never snapped
@@ -364,11 +369,11 @@ export class CharacterController {
         this.stretch = now;
         if (was && moveOn(word, now) !== was && LANDS.has(was.kind)) {
             this.landed = 0;
-            this.props.land?.();
+            this.props.body.landed();
         }
         for (const move of begun) {
-            this.props.move?.(move.kind, move.seconds, word);
-            if (move.breaks) this.props.gives?.();
+            this.props.body.moved(move.kind, move.seconds, word);
+            if (move.breaks) this.props.body.gave();
         }
     };
 
@@ -425,7 +430,7 @@ class StanceHomeState extends State<Stance, StanceInput> {
         const { body } = this;
         if (!from) return;
         body.glide = undefined;
-        body.props.home();
+        body.props.body.home();
     }
 }
 
@@ -448,13 +453,13 @@ class StanceStandingState extends State<Stance, StanceInput> {
             },
             // ducking while it looks
             glide: ({ delta, ducked }) => {
-                if (!body.props.world.inHub) return;
+                if (!body.props.world.inHub()) return;
                 // on the train coming in: the eyes go where it carries them, and the feet are
                 // at its door on the way, for when you step off
                 if (body.station === 'carriage') {
                     const before = body.riding;
                     body.riding += delta;
-                    if (before < HANDS.at && body.riding >= HANDS.at) body.props.hands?.();
+                    if (before < HANDS.at && body.riding >= HANDS.at) body.props.body.hands();
                     if (body.sent !== 'carriage') body.putAt('street', 'carriage');
                     body.sent = 'carriage';
                     body.follow(ridingAt(body.riding), delta);
@@ -467,7 +472,7 @@ class StanceStandingState extends State<Stance, StanceInput> {
                     const move = plungeMove(body.falling);
                     if (move !== body.plunged) {
                         body.plunged = move;
-                        if (move) body.props.move?.(move, move === 'leap' ? PART.jump : undefined);
+                        if (move) body.props.body.moved(move, move === 'leap' ? PART.jump : undefined);
                     }
                     body.sent = undefined;
                     body.ground = undefined;
@@ -549,7 +554,7 @@ class StanceReturningState extends State<Stance, StanceInput> {
             },
             // on along the way into the harbour, where the city's own view takes over
             glide: ({ delta }) => {
-                if (!body.props.world.inHub) return;
+                if (!body.props.world.inHub()) return;
                 if (!body.glide || !body.ground) return 'home';
                 // only the causeway leads home: the street is shut in
                 if (body.ground !== 'shore') return 'home';

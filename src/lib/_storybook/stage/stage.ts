@@ -20,7 +20,7 @@ import {
     type SceneContext
 } from '@babylonjs/lite';
 import type { GameLoop } from '#lib/core/game-loop';
-import { CameraRig } from '#lib/engine/cameras/camera-rig';
+import { CameraRig } from '#lib/player/camera/world';
 import type { Pose } from '#lib/engine/cameras/director';
 import { applyTheme, type Realm, type RealmTheme } from '#lib/engine/scene/realm';
 import { Renderer } from '#lib/engine/scene/renderer';

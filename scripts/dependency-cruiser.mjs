@@ -1,9 +1,9 @@
 /**
  * The package layout, held to its rules:
  *
- *   routes → app → visit / resume → kit → sims, engine → content → core
+ *   routes → app → player → visit → kit → sims, engine → content → core (resume beside visit)
  *
- * A layer may use only what `USES` lists for it. Within `kit`, `sims` and `visit` each folder is
+ * A layer may use only what `USES` lists for it. Within `kit`, `sims`, `visit` and `player` each folder is
  * a unit: it is reached from outside only through `index.ts` (rules, data), `ui.ts` (screens) or
  * `world.ts` (Babylon). `visit` holds the chapters, one folder each (the city's parts are one
  * chapter); a chapter never reaches into another, but for the `CROSSINGS`, each with its reason.
@@ -23,7 +23,8 @@ const USES = {
     kit: ['engine', 'sims', 'content', 'core'],
     visit: ['kit', 'engine', 'sims', 'content', 'core'],
     resume: ['kit', 'sims', 'content', 'core'],
-    app: ['visit', 'resume', 'kit', 'engine', 'sims', 'content', 'core']
+    player: ['visit', 'kit', 'engine', 'sims', 'content', 'core'],
+    app: ['player', 'visit', 'resume', 'kit', 'engine', 'sims', 'content', 'core']
 };
 
 /** The only ways one chapter reaches into another, and why. A new one needs the owner's say. */
@@ -59,9 +60,9 @@ const chapterRules = chapters.map((chapter) => {
     };
 });
 
-/** The units: a folder of kit, sims or visit (the city's parts are each one), never the résumé. */
+/** The units: a folder of kit, sims, player or visit (the city's parts are each one), never the résumé. */
 const units = [
-    ...['kit', 'sims'].flatMap((layer) => dirs(`${LIB}/${layer}`).map((d) => `${layer}/${d}`)),
+    ...['kit', 'sims', 'player'].flatMap((layer) => dirs(`${LIB}/${layer}`).map((d) => `${layer}/${d}`)),
     ...chapters.filter((c) => c !== 'city').map((c) => `visit/${c}`),
     ...dirs(`${LIB}/visit/city`).map((d) => `visit/city/${d}`)
 ];

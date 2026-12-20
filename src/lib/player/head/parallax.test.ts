@@ -15,7 +15,8 @@ const make = (over: { reduced?: boolean; standing?: boolean; moving?: boolean; s
     const street = 'street' in over ? over.street : { ...behind };
     const parallax = new Parallax({
         settings: new Settings({ matches: () => over.reduced ?? false }),
-        host: { behind: () => street, moving: () => over.moving ?? false, rush: () => ({}) as never, standing: () => over.standing ?? true }
+        feet: { rush: { running: false, move: over.moving ? 'vault' : undefined }, standing: over.standing ?? true },
+        world: { behind: () => street }
     });
     return { parallax, street };
 };

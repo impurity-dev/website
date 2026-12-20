@@ -4,28 +4,13 @@
  * action is seen to be done. Pure: a name and a time in, a movement of the head out.
  */
 import { State, StateMachine, statesOf, type Handlers } from '#lib/core/state-machine';
-import type { Pose } from './director';
-import { bearing, looking } from './head';
+import type { Pose } from '#lib/engine/cameras/director';
+import { bearing, looking } from '#lib/engine/cameras/head';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 
-export const GESTURES = [
-    'take',
-    'sweep',
-    'work',
-    'solved',
-    'dodge',
-    'jolt',
-    'shake',
-    'crouch',
-    // framed moments of the journey: how the head meets a beat, never a jump, none under less motion
-    'rise',
-    'dive',
-    'stare',
-    'first',
-    'tower',
-    'kill'
-] as const;
-export type GestureName = (typeof GESTURES)[number];
+import { GESTURES, type GestureName } from '#lib/engine/cameras/gesture-name';
+
+export { GESTURES, type GestureName };
 
 /** A movement of the head: turns in radians, steps as shares of the height of the eyes. */
 export type Motion = { yaw: number; pitch: number; ahead: number; across: number; rise: number };

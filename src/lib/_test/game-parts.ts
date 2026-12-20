@@ -14,7 +14,7 @@ import { MAP_VIEW } from '#lib/sims/topology';
 import { SCANS } from '#lib/kit/identity';
 import { INVENTORY } from '#lib/kit/rewards';
 import { Watcher, WATCHER } from '#lib/kit/watcher';
-import { WRIST } from '#lib/kit/wrist';
+import { WRIST } from '#lib/player/wrist';
 import { BLACKOUT } from '#lib/visit/blackout';
 import { AMBUSHES } from '#lib/visit/city/ambush';
 import { HUB } from '#lib/visit/city/hub';

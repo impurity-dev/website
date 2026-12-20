@@ -6,25 +6,20 @@ import { Intro } from './intro';
 const make = (current: 'hub' | 'other' = 'hub') => {
     const hub = { id: 'hub', fov: 1.1, strike: vi.fn(), cinematic: vi.fn(), update: vi.fn(), rig: vi.fn(() => ({ position: [0, 0, 0], target: [0, 0, 1] })) };
     const other = { id: 'about' } as unknown as Realm;
-    const camera = { setFov: vi.fn(), setPose: vi.fn(), resetOrbit: vi.fn() };
+    const camera = { ready: true, setFov: vi.fn(), setPose: vi.fn() };
     const unqueue = vi.fn();
     const host = {
         hub: () => hub as never,
-        camera: () => camera as never,
         current: () => (current === 'hub' ? (hub as unknown as Realm) : other),
         warp: () => ({ unqueue }) as never,
-        viewModel: () => ({ reset: vi.fn() }) as never,
         huntRig: () => ({ update: vi.fn() }) as never,
         show: vi.fn(),
         view: vi.fn(() => ({ pose: { position: [0, 0, 0], target: [0, 0, 1] }, fov: 1, aspect: 1 })),
-        rest: vi.fn(),
-        homeRig: vi.fn(),
-        cinema: vi.fn(),
         onCover: vi.fn(),
         onIntro: vi.fn(),
         events: { emit: vi.fn() }
     };
-    return { intro: new Intro({ host: host as never }), host, hub, camera, unqueue };
+    return { intro: new Intro({ host: host as never, camera: camera as never }), host, hub, camera, unqueue };
 };
 /** Frames of the arrival, up to the first that ends it (`onEnd` is told). */
 const run = (intro: Intro, seconds: number, ended: { mock: { calls: unknown[] } }, step = 0.1) => {
@@ -37,7 +32,7 @@ describe('Intro', () => {
         intro.play();
 
         expect(intro.playing).toBe(true);
-        expect(host.cinema).toHaveBeenCalled();
+        expect(host.events.emit).toHaveBeenCalledWith('world.cinema', { playing: true });
         expect(unqueue).toHaveBeenCalled();
         expect(host.onCover).toHaveBeenCalledWith(0, [0, 0, 0]);
         expect(camera.setPose).toHaveBeenCalled();
@@ -53,7 +48,7 @@ describe('Intro', () => {
     });
 
     it('does nothing without a city, a camera or somewhere to be', () => {
-        const none = new Intro({ host: { hub: () => undefined, camera: () => undefined, current: () => undefined, warp: () => undefined } as never });
+        const none = new Intro({ host: { hub: () => undefined, current: () => undefined, warp: () => undefined } as never, camera: { ready: false } as never });
         none.play();
 
         expect(none.playing).toBe(false);
@@ -75,14 +70,13 @@ describe('Intro', () => {
 
     it('plays to its end, hands the camera back, and tells whoever asked', () => {
         const onEnd = vi.fn();
-        const { intro, host, camera, hub } = make();
+        const { intro, host, hub } = make();
         intro.play({ onEnd });
         run(intro, INTRO.duration + 1, onEnd);
 
         expect(intro.playing).toBe(true);
         expect(onEnd).toHaveBeenCalledOnce();
-        expect(host.rest).toHaveBeenCalled();
-        expect(camera.resetOrbit).toHaveBeenCalled();
+        expect(host.events.emit).toHaveBeenCalledWith('world.cinema', { playing: false });
         expect(host.onIntro).toHaveBeenLastCalledWith(undefined);
         expect(hub.cinematic).toHaveBeenLastCalledWith();
     });

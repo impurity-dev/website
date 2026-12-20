@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BUILD } from '../effects/build';
+import { BUILD } from '#lib/engine/effects/build';
 import { FORM, FORM_GREEN, FORM_JITTER, formedAt, formSeconds, LAMP_TAKES, litAt, powerAt } from './form';
 
 const shader = (name: string) => readFileSync(`src/lib/engine/shaders/wgsl/${name}`, 'utf8');

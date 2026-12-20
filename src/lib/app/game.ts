@@ -33,7 +33,7 @@ import { serveRewards, REWARDS, type Inventory } from '#lib/kit/rewards';
 import { BEATS, directStory, serveOpening, SPEAKERS, type Story } from '#lib/visit/story';
 import { serveWatcher, type Watcher } from '#lib/kit/watcher';
 import { designOf } from '#lib/kit/face';
-import { serveWrist, WristDeck } from '#lib/kit/wrist';
+import { serveWrist, WristDeck } from '#lib/player/wrist';
 import type { Messaging } from './messages';
 import { publish } from './publish';
 import type { Mount } from './admin/graph';

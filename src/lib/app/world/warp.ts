@@ -8,7 +8,7 @@ import { Lifecycle } from '#lib/core/lifecycle';
 import type { SceneContext } from '@babylonjs/lite';
 import { getLocation, HUB_ID, type Rgb } from '#lib/content/locations';
 import type { Announces } from '#lib/core/messaging/channels';
-import type { CameraRig } from '#lib/engine/cameras/camera-rig';
+import type { CameraController } from '#lib/player/camera/world';
 import type { Pose } from '#lib/engine/cameras/director';
 import { pushPose, type Realm } from '#lib/engine/scene/realm';
 import {
@@ -50,7 +50,6 @@ export type Jump = {
 
 /** What a trip reads of the world it crosses, live. */
 type TravelWorld = {
-    readonly camera: CameraRig | undefined;
     readonly current: Realm | undefined;
     /** The city: coming into it part way along the opening, you surface where you stand. */
     readonly hub: Realm | undefined;
@@ -64,9 +63,6 @@ type TravelHost = {
     show: (realm: Realm) => void;
     /** The old realm is put away: whatever hunted in it too. */
     hidden: () => void;
-    /** A trip sets off, and lands. */
-    setOff: () => void;
-    land: () => void;
     cover: CoverListener;
     /** What the visitor asked of the page. */
     settings: Settings;
@@ -78,6 +74,8 @@ export type WarpProps = {
     scene: SceneContext;
     shaders: ShaderLibrary;
     world: TravelWorld;
+    /** The camera the trip flies (what holds it is the player's to hear: `world.travelling`, `world.arrived`). */
+    camera: CameraController;
     host: TravelHost;
     events: Announces<Pick<Events, 'world.travelling' | 'world.arrived'>>;
 };
@@ -166,9 +164,9 @@ export class Warp extends Lifecycle {
 
     /** Go to `to` from `current`; during another trip, once that one lands. */
     go = (to: Realm) => {
-        const camera = this.props.world.camera;
+        const { camera } = this.props;
         const from = this.props.world.current;
-        if (!camera || !from) return;
+        if (!camera.ready || !from) return;
         if (this.jump) {
             this.queued = to.id;
             return;
@@ -189,7 +187,6 @@ export class Warp extends Lifecycle {
             portal: !!from.chaos && !!to.chaos && !this.props.host.settings.reducedMotion,
             direction: from === this.props.world.hub ? 'in' : 'out'
         };
-        this.props.host.setOff();
         this.jump = { plan, from, to, elapsed: 0, swapped: false };
         this.props.events.emit('world.travelling', {
             to: to.id,
@@ -210,7 +207,7 @@ export class Warp extends Lifecycle {
      */
     advance = (delta: number, intercepted: boolean): string | undefined => {
         const jump = this.jump!;
-        const camera = this.props.world.camera!;
+        const { camera } = this.props;
         const { plan } = jump;
         jump.elapsed = advanceElapsed(jump.elapsed, delta, intercepted && !jump.swapped, plan.portal ? PORTAL_TIMING : TIMING);
         const frame = sampleTransition(plan, jump.elapsed);
@@ -240,7 +237,6 @@ export class Warp extends Lifecycle {
         this.props.host.cover(frame.cover, plan.color);
         if (!frame.done) return undefined;
 
-        this.props.host.land();
         camera.setFov(this.props.world.current?.fov ?? BASE_FOV);
         this.props.host.cover(0, plan.color);
         this.wormhole.update(0, NO_WORMHOLE, frame.pose);

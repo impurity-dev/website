@@ -1,0 +1,1 @@
+export { ViewModel } from './body';

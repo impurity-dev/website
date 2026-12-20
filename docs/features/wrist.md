@@ -5,10 +5,10 @@ States: [machines/view.md](../machines/view.md#wrist-the-deck-on-your-arm-kitwri
 
 ```mermaid
 flowchart LR
-  typed["lookat / lookaway, Esc, click"] -->|"wrist.look, wrist.away"| deck["WristDeck<br/>kit/wrist"]
+  typed["lookat / lookaway, Esc, click"] -->|"wrist.look, wrist.away"| deck["WristDeck<br/>player/wrist"]
   term["Terminal.svelte"] -->|terminal.printed| deck
   story["channel messages"] -->|"hear (in the speaker's colour)"| deck
-  deck -->|wrist.changed| arms["ViewBody<br/>engine/viewmodel"]
+  deck -->|wrist.changed| arms["ViewBody<br/>player/body"]
   cues["cues.ts, ARM_DEEDS, zap"] -->|"act: fire, spray, strike, guard, reel, reach, work"| arms
   presence["ArmsPresence<br/>forming, booting, on"] --> arms
   walker["Walker: a move begins<br/>(PARKOUR, visit/street/ways/moves.ts)"] -->|"move + its seconds: vault, leap, drop, swing, fall"| legs["LegActor"] -->|"began: the arms' act"| arms
@@ -18,24 +18,24 @@ flowchart LR
 
 ## Files
 
-| File                           | Holds                                                             |
-| ------------------------------ | ----------------------------------------------------------------- |
-| `engine/viewmodel/model.ts`    | Forearm, hand, thigh, shin, boot as voxels; the bracer, `EMITTER` |
-| `engine/viewmodel/pose.ts`     | Own lens, rest, drift, wrist bend, held up, acts; page points     |
-| `engine/viewmodel/acts.ts`     | What the arms do (`ArmActor`, a machine), sampled per arm         |
-| `engine/viewmodel/legs.ts`     | Leg stances, the two-bone knee, `LegActor` (a machine), `legSeen` |
-| `engine/viewmodel/form.ts`     | Build-in and boot timing, mirrored by the shaders                 |
-| `engine/viewmodel/presence.ts` | The arms' machine: `unseen`, `hidden`, `forming`, `booting`, `on` |
-| `engine/viewmodel/body.ts`     | Arm and leg meshes, the walk, the lift spring, acts and moves     |
-| `visit/street/ways/moves.ts`   | `PARKOUR` (moves placed by hand), their time, the eyes' path      |
-| `engine/shaders/wgsl/arms.*`   | View-space placement, own light, the build, lamps, the shot flare |
-| `app/world/cues.ts`            | Which event or deed has the arms do what (`arm`, `ARM_DEEDS`)     |
-| `kit/wrist/`                   | The deck's machine, its feed, messages and screen                 |
-| `kit/menu/`                    | The menu's items, shared with the `☰ menu` button                |
+| File                         | Holds                                                             |
+| ---------------------------- | ----------------------------------------------------------------- |
+| `player/body/model.ts`       | Forearm, hand, thigh, shin, boot as voxels; the bracer, `EMITTER` |
+| `player/body/pose.ts`        | Own lens, rest, drift, wrist bend, held up, acts; page points     |
+| `player/body/acts.ts`        | What the arms do (`ArmActor`, a machine), sampled per arm         |
+| `player/body/legs.ts`        | Leg stances, the two-bone knee, `LegActor` (a machine), `legSeen` |
+| `player/body/form.ts`        | Build-in and boot timing, mirrored by the shaders                 |
+| `player/body/presence.ts`    | The arms' machine: `unseen`, `hidden`, `forming`, `booting`, `on` |
+| `player/body/body.ts`        | Arm and leg meshes, the walk, the lift spring, acts and moves     |
+| `visit/street/ways/moves.ts` | `PARKOUR` (moves placed by hand), their time, the eyes' path      |
+| `engine/shaders/wgsl/arms.*` | View-space placement, own light, the build, lamps, the shot flare |
+| `player/head/cues.ts`        | Which event or deed has the arms do what (`arm`, `ARM_DEEDS`)     |
+| `player/wrist/`              | The deck's machine, its feed, messages and screen                 |
+| `kit/menu/`                  | The menu's items, shared with the `☰ menu` button                |
 
 ## Rules
 
-- The screen is real HTML laid onto the glass (`DECK_SIZE` in `entry.ts` and the CSS must agree:
+- The screen is real HTML laid onto the glass (`DECK_SIZE` in `player/player.ts` and the CSS must agree:
   `SCREEN` keeps a 1.4 aspect), so its text stays sharp and its controls work.
 - The deck is a bracer, its glass nearly flush. Its feed is the terminal (input green, answers,
   errors red) and the channel (names in each speaker's `accent`), in the order they came; the

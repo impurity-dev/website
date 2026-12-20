@@ -1,14 +1,14 @@
 import type { DeedVerb } from '#lib/kit/explore';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '#lib/core/messaging/bus';
-import type { Events } from '../messages';
-import { ARM_DEEDS, CUES, cueHead } from './cues';
+import type { Events } from '#lib/app/messages';
+import { ARM_DEEDS, CUES, HeadCues } from './cues';
 
 const heard = (cues = CUES) => {
     const events = new EventBus<Events>();
-    const head = { gesture: vi.fn(), glance: vi.fn(), armAct: vi.fn() };
-    const off = cueHead(events, head, cues);
-    return { events, head, off };
+    const head = { gesture: vi.fn(), glance: vi.fn(), act: vi.fn() };
+    const listening = new HeadCues({ events, cued: head, cues });
+    return { events, head, listening };
 };
 
 describe('what the head does about what happens', () => {
@@ -19,7 +19,7 @@ describe('what the head does about what happens', () => {
         events.emit('hub.worked', {});
         expect(head.gesture.mock.calls.map((c) => c[0])).toEqual(['sweep', 'take', 'work']);
         // the right hand reaches for what is taken and works the deck for a machine
-        expect(head.armAct.mock.calls.map((c) => c[0])).toEqual(['reach', 'work']);
+        expect(head.act.mock.calls.map((c) => c[0])).toEqual(['reach', 'work']);
     });
 
     it('lifts the chin and turns to the way that rises when a puzzle is solved', () => {
@@ -36,7 +36,7 @@ describe('what the head does about what happens', () => {
         events.emit('watcher.acted', { what: 'scare' });
         events.emit('watcher.acted', { what: 'seen' });
         expect(head.gesture.mock.calls.map((c) => c[0])).toEqual(['dodge', 'dodge', 'jolt', 'jolt']);
-        expect(head.armAct.mock.calls.map((c) => c[0])).toEqual(['guard', 'guard', 'reel', 'reel']);
+        expect(head.act.mock.calls.map((c) => c[0])).toEqual(['guard', 'guard', 'reel', 'reel']);
         head.gesture.mockClear();
         events.emit('watcher.acted', { what: 'traced' } as never);
         expect(head.gesture).not.toHaveBeenCalled();
@@ -59,8 +59,8 @@ describe('what the head does about what happens', () => {
     });
 
     it('stops listening when it is let go, and takes a cue added to the table', () => {
-        const { events, head, off } = heard();
-        for (const release of off) release();
+        const { events, head, listening } = heard();
+        listening.dispose();
         events.emit('shell.pinged', { paths: [] });
         expect(head.gesture).not.toHaveBeenCalled();
         const extra = heard([{ on: 'city.step', gesture: () => 'work' } as never]);

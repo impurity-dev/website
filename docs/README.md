@@ -20,7 +20,7 @@ named by its **path**: machine and state, pair after pair, joined by `:`
 
 **Game words** (owner, 2026-12-17: names follow game development; plan 03): `Game` (`app/game.ts`)
 is the root that owns the stage machines and the buses; `WorldHost` hosts the 3D world each frame;
-`CharacterController` is the body's feet, `HeadLook` its look, `Warp` a trip between realms,
+`Player` (`player/`) is the visitor's body; `CharacterController` is its feet, `HeadLook` its look, `Warp` a trip between realms,
 `BuildIn` the arrival's spawn-in, `Hud` what is laid over the world; `Renderer`, `ShaderLibrary`,
 `VoxelFactory`; `RainEmitter`, `SprayEmitter` (particles); `Portal`, `Inventory` (what the visitor
 holds), `AudioEngine` and `AudioDirector` (the adaptive mood); `CameraRig`, `NavMesh` and `NavAgent`, `HeadActor`, `ArmActor`, `LegActor`, `StateMachine`, `GameLoop`, `System`
@@ -30,7 +30,7 @@ stays, the owner's word for teardown). The classes of `sims/system` keep the nam
 they simulate (`Router`, `Cache`, `Gateway`, …).
 
 **Words in the code** (owner, 2026-12-17): a _scope_ (`core/scope.ts`) holds the services of the
-app, a visit or the world, built once and dropped together. A _unit_ is a folder of `kit`, `sims` or `visit`, seen
+app, a visit or the world, built once and dropped together. A _unit_ is a folder of `kit`, `sims`, `visit` or `player`, seen
 through its `index.ts`, `ui.ts` and `world.ts`; its sub-folders are _groups_, part of the unit. A
 _realm_ is a Babylon scene a chapter hands the engine (`engine/scene/realm.ts`); a _set_ is the 3D
 set of one place (`StreetSet`, `ArcadeSet`); `world.ts` and `app/world/` are the only "world" files.
@@ -56,6 +56,7 @@ shares the word if it is the engine's (`engine/effects/holograms.ts`, used by th
 | [watcher](features/watcher.md)                         | Watcher, identity, rewards, Blackout       |
 | [movement](features/movement.md)                       | Waypoints and the first-person head        |
 | [face](features/face.md)                               | Emotions, transmissions, voices            |
+| [player](features/player.md)                           | The player: camera, head, feet, arms       |
 | [wrist](features/wrist.md)                             | Your arms, the wrist deck and its screen   |
 | [rendering](features/rendering.md)                     | Babylon Lite, realms, lattice, shaders     |
 | [sound-and-mood](features/sound-and-mood.md)           | Music, the visit's mood, the world's turn  |

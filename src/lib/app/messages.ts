@@ -23,7 +23,8 @@ import type { AmbushEvents, CityCommands, CityEvents, CityReplies, HubCommands, 
 import type { IntrusionEvents } from '#lib/visit/breakin';
 import type { IdentityEvents } from '#lib/kit/identity';
 import type { ArcadeEvents } from '#lib/visit/arcade';
-import type { WristCommands, WristEvents } from '#lib/kit/wrist';
+import type { WristCommands, WristEvents } from '#lib/player/wrist';
+import type { PlayerEvents } from '#lib/player';
 
 /** Handled by the director, which alone starts and stops stages. */
 type StageCommands = {
@@ -78,7 +79,8 @@ export type Events = ShellEvents &
     RewardEvents &
     IntrusionEvents &
     IdentityEvents &
-    WristEvents;
+    WristEvents &
+    PlayerEvents;
 
 /** The two channels, passed around together. */
 export type Messaging = {

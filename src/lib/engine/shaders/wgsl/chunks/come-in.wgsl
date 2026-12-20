@@ -1,6 +1,6 @@
 // How one cube comes in when something is built (`engine/effects/build.ts` holds the numbers):
 // from nothing, a little past its size and back, burning bright for a moment after. Shared by
-// the world's build and your arms' (`engine/viewmodel/form.ts`).
+// the world's build and your arms' (`player/body/form.ts`).
 const BUILD_POP = 0.35;
 const BUILD_GLOW = 0.8;
 

@@ -6,7 +6,7 @@ import { CommandBus } from '#lib/core/messaging/command-bus';
 import type { Commands, Events, Messaging, Replies } from '../messages';
 import type { WorldHost } from './host';
 import { WorldRunner } from './runner';
-import { arcadeThingAt } from './arcade-ground';
+import { arcadeThingAt } from '#lib/player/feet/arcade-ground';
 
 vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 vi.mock('#lib/core/logging');
@@ -125,8 +125,8 @@ describe('WorldRunner', () => {
     });
 });
 
-describe('the head and what happens', () => {
-    it('moves for what was typed and for what befalls the visitor', () => {
+describe('the head and what is typed', () => {
+    it('turns the head for a typed gesture', () => {
         const messages: Messaging = {
             events: new EventBus<Events>(),
             commands: new CommandBus<Commands, Replies>()
@@ -146,34 +146,11 @@ describe('the head and what happens', () => {
             messages,
             host: controller as never
         });
-        const { events, commands } = messages;
+        const { commands } = messages;
         const made = () => controller.gesture.mock.calls.at(-1)?.[0];
 
         commands.dispatch('world.gesture', { name: 'crouch' });
         expect(made()).toBe('crouch');
-        events.emit('shell.pinged', { paths: [] });
-        expect(made()).toBe('sweep');
-        events.emit('rewards.taken', { id: 'lens' });
-        expect(made()).toBe('take');
-        events.emit('hub.worked', {});
-        expect(made()).toBe('work');
-        // the arms do it too: a reach for what is taken, the deck worked for a machine
-        expect(controller.armAct.mock.calls.map((c) => c[0])).toEqual(['reach', 'work']);
-        events.emit('hub.solved', { toward: 'edge' });
-        expect(made()).toBe('solved');
-        expect(controller.glance).toHaveBeenCalledWith('edge');
-        for (const [what, name] of [
-            ['evaded', 'dodge'],
-            ['escaped', 'dodge'],
-            ['seen', 'jolt'],
-            ['scare', 'jolt']
-        ] as const) {
-            events.emit('watcher.acted', { what });
-            expect(made(), what).toBe(name);
-        }
-        const count = controller.gesture.mock.calls.length;
-        events.emit('watcher.acted', { what: 'searching' });
-        expect(controller.gesture.mock.calls).toHaveLength(count);
     });
 });
 

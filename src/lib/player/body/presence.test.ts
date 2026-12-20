@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILT } from '../effects/build';
+import { BUILT } from '#lib/engine/effects/build';
 import { FORM, formSeconds } from './form';
 import { ArmsPresence } from './presence';
 

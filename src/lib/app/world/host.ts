@@ -5,14 +5,13 @@ import { Registry } from '#lib/core/registry';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import type { Mood } from '#lib/engine/effects/turn';
 import type { Step } from '#lib/engine/scene/realm';
-import type { GestureName } from '#lib/engine/cameras/gesture';
+import type { GestureName } from '#lib/engine/cameras/gesture-name';
 import { HUB_ID } from '#lib/content/locations';
 import { realmOf } from '#lib/content/fs';
 import { logger } from '#lib/core/logging';
 import type { Mount } from '#lib/app/admin/graph';
 import type { WatcherSnapshot } from '#lib/kit/watcher';
 import { HostBase, type HostBaseProps } from './host-base';
-import { CameraRig } from '#lib/engine/cameras/camera-rig';
 import { watchPointer } from '#lib/engine/scene/pointer';
 import type { ScreenPoint } from '#lib/engine/scene/framing';
 import type { Aim } from '#lib/kit/shell';
@@ -24,51 +23,43 @@ import { applyTheme, isBeatable, isFocusable, isPingable, isQuiet, isSpeaker, is
 import { FrameSystems, SYSTEMS } from './frame-systems';
 import { buildWorld, type WorldAssets } from './world-build';
 import { worldToScreen } from '#lib/engine/scene/framing';
-import { isChaseWay, LOOK_AT, onFallingCar, WAY_AIMS, WRECK_WAY, type ChaseWay, type Husk, type Regard } from '#lib/visit/street';
+import { WRECK_WAY, type ChaseWay, type Husk, type Regard } from '#lib/visit/street';
 import { TUTORIAL } from '#lib/visit/story';
 import { BASE_FOV } from '#lib/engine/scene/transition';
-import { ViewModel, type DeckPower } from '#lib/engine/viewmodel/body';
-import type { ArmActName } from '#lib/engine/viewmodel/acts';
-import { ARM_DEEDS } from './cues';
+import { Player, type WristListener } from '#lib/player/world';
+import type { ArmActName } from '#lib/player/body';
+import type { Stand } from '#lib/player/feet';
+import { ARM_DEEDS } from '#lib/player/head';
 import type { Avatar } from '#lib/visit/city/metropolis/index';
 import type { Live } from '#lib/sims/system';
 import type { DroneFleet, Outages } from '#lib/kit/watcher';
 import { BuildIn } from './build-in';
 import { Intro, type IntroListener } from './intro';
-import { Parallax } from './parallax';
-import { HeadLook } from './head-look';
 import { HuntRig } from './hunt-rig';
 import { eraAt } from './era';
 import type { WorldParts } from './parts';
-import { Hud, WAY, type MarkerListener, type VisorListener } from './hud';
+import { Hud, type MarkerListener, type VisorListener } from './hud';
 import { Warp, type CoverListener } from './warp';
-import { CharacterController, type StanceMachine, type Stand } from './character-controller';
-import { CameraMachine } from './camera-machine';
 import { withDefaults, type Resolved } from '#lib/core/props';
 import type { GameLoop } from '#lib/core/game-loop';
 
 export { SYSTEMS };
 export type { CoverListener } from './warp';
 export type { Visor } from './hud';
-export type { Stand } from './character-controller';
+export type { Stand } from '#lib/player/feet';
 
 const TURNS = { left: -Math.PI / 4, right: Math.PI / 4, around: Math.PI } as const;
-/** How something in the street is named to the head. */
-const STREET = 'street:';
 /** How surely resting the pointer on a door reaches for it. */
 const HOVER_STRENGTH = 0.75;
 
 export type { IntroListener } from './intro';
 
-/** Where the wrist deck's screen is on the view (a CSS transform), or nowhere; and if it is on. */
-export type WristListener = (at: string | undefined, power: DeckPower) => void;
-
-/** What has charge of the camera: the realm's own stand, a flight, or the arrival. */
+export type { WristListener } from '#lib/player/world';
 
 /**
- * Owns every realm and the camera, and runs each frame. One realm is shown at a time. What
- * happens in a frame is done by its parts, each with one job: the head (`HeadLook`), the feet in
- * the opening (`CharacterController`), the arrival's build (`BuildIn`), trips between realms (`Warp`),
+ * Owns every realm and the visitor (`Player`), and runs each frame. One realm is shown at a time. What
+ * happens in a frame is done by its parts, each with one job: the visitor's body (`Player`: camera, head, feet,
+ * arms), the arrival's build (`BuildIn`), trips between realms (`Warp`),
  * the eye and the drones (`HuntRig`), and what is laid over the world for the page (`Hud`).
  */
 export type WorldHostProps = HostBaseProps & {
@@ -117,7 +108,8 @@ export class WorldHost extends HostBase {
     /** The beat the opening is at (none: not running), for realms built after it was told. */
     private at: string | undefined;
     readonly intro: Intro;
-    camera: CameraRig | undefined;
+    /** The visitor: the camera, head, feet and arms. */
+    readonly player: Player;
     renderer: Renderer | undefined;
     /** What a frame costs, when asked to be measured (`FramePerf`). */
     readonly perf: FramePerf;
@@ -125,15 +117,9 @@ export class WorldHost extends HostBase {
     readonly loop: GameLoop;
     readonly avatar: Avatar;
     huntRig: HuntRig | undefined;
-    viewModel: ViewModel | undefined;
-    /** Held up, asked for before the world was built. */
-    private reading = false;
-    /** Shots asked for this frame: more than one is a sweep. */
-    firing = 0;
     warp: Warp | undefined;
     private readonly realms = new Registry<Realm>({ what: 'realm' });
     current: Realm | undefined;
-    rigTime = 0;
     /** The destination being typed in the terminal. */
     private typed: Aim | undefined;
     /** Where the mouse rests over the world. */
@@ -147,79 +133,6 @@ export class WorldHost extends HostBase {
     /** The colours of those pointing down each of them. */
     tones: Readonly<Partial<Record<ChaseWay, readonly string[]>>> = {};
 
-    readonly headLook = this.make(HeadLook, {
-        make: this.make,
-        world: this,
-        settings: this.settings
-    });
-
-    readonly characterController = this.make(CharacterController, {
-        make: this.make,
-        world: this,
-        step: () => this.events.emit('city.step', {}),
-        home: () => (this.rigTime = 0),
-        settings: this.settings,
-        // up the wrecked car: where its floor is now, as it comes down and slides back
-        onCar: (at) => {
-            const train = this.street?.train;
-            return train?.run === 'wrecking' ? onFallingCar(at, train.tilt, train.slid) : at;
-        },
-        // over what is vaulted, leapt, fallen from: legs and arms
-        move: (move, seconds, way) => {
-            this.viewModel?.move(move, seconds);
-            if (way === WRECK_WAY && move === 'leap') this.street?.leaveCar();
-            this.events.emit('city.moved', { move, seconds, way });
-        },
-        // looking down at your hands: they come up and turn over
-        hands: () => void (this.settings.reducedMotion || this.armAct('wake')),
-        // down hard from a move: a shudder
-        land: () => void (this.settings.reducedMotion || this.headLook.gesture('shake')),
-        // the falling car's roof, landed on: it gives way, and the car begins to slide back
-        gives: () => this.street?.board()
-    });
-
-    /** The head turned back at those after you, and the lens widened by the run. */
-    readonly parallax = this.make(Parallax, {
-        settings: this.settings,
-        host: {
-            behind: () => {
-                const street = this.street;
-                return (
-                    street && {
-                        pouncer: street.pouncer,
-                        moment: () => street.sight()?.at,
-                        chaser: street.chaser
-                    }
-                );
-            },
-            moving: () => !!this.characterController.rush.move,
-            rush: () => this.characterController.rush,
-            standing: () => this.characterController.standing
-        }
-    });
-
-    /** Where the visitor stands while the camera rests: inside `resting`, so only then. */
-    readonly stance: StanceMachine = this.characterController.stance;
-
-    /** The machines of the 3D world and the state that holds each, for the admin map. */
-    machines = (): Mount[] => [
-        { under: '', machine: this.mode },
-        { under: 'camera:resting', machine: this.stance },
-        ...Object.values(this.characterController.feet).map((feet): Mount => ({
-            under: '',
-            machine: feet.machine
-        }))
-    ];
-
-    readonly mode = new CameraMachine({
-        stance: this.stance,
-        hooks: {
-            stand: () => void this.mode.send({ type: 'stand', station: this.characterController.wanted }),
-            endWarp: () => this.warp?.end(),
-            clearIntro: () => this.intro.clear()
-        }
-    });
-
     constructor(props: WorldHostProps) {
         super(props);
         this.props = withDefaults(props, DEFAULTS);
@@ -228,23 +141,35 @@ export class WorldHost extends HostBase {
         this.loop = props.loop;
         this.loop.timeWith(this.perf.time);
         this.avatar = props.avatar;
+        this.player = this.own(
+            props.parts.player({
+                make: this.make,
+                settings: this.settings,
+                events: this.events,
+                heard: this.events,
+                canvas: this.canvas,
+                avatar: props.avatar,
+                onWrist: this.props.onWrist
+            })
+        );
+        // what held the camera is let go of: the trip ends, the arrival's hold is cleared
+        this.listen(this.events, 'camera.left', ({ mode }) => (mode === 'jumping' ? this.warp?.end() : this.intro.clear()));
+        // the street answers what the body does: off the wrecked car, and onto its roof as it gives way
+        this.listen(this.events, 'city.moved', ({ move, way }) => {
+            if (way === WRECK_WAY && move === 'leap') this.street?.leaveCar();
+        });
+        this.listen(this.events, 'city.gave', () => this.street?.board());
         this.frames = this.make(FrameSystems, { host: this, events: this.events, settings: this.settings, canvas: this.canvas });
         this.frames.register();
         this.intro = this.make(Intro, {
+            camera: this.player.camera,
             host: {
                 hub: () => this.hub,
-                camera: () => this.camera,
                 current: () => this.current,
                 warp: () => this.warp,
-                viewModel: () => this.viewModel,
                 huntRig: () => this.huntRig,
                 show: this.show,
                 view: (fov) => this.view(fov),
-                rest: () => this.mode.go('resting'),
-                homeRig: () => (this.rigTime = 0),
-                cinema: () => {
-                    if (!this.mode.is('cinematic')) this.mode.go('cinematic');
-                },
                 onCover: this.props.onCover,
                 onIntro: this.props.onIntro,
                 events: this.events
@@ -254,8 +179,10 @@ export class WorldHost extends HostBase {
             events: this.events,
             listeners: { markers: this.props.onMarkers, visor: this.props.onVisor }
         });
-        this.mode.start();
     }
+
+    /** The machines of the 3D world and the state that holds each, for the admin map. */
+    machines = (): Mount[] => this.player.machines();
 
     /** A press now may become a tap: not during the arrival or a trip. */
     get armed() {
@@ -267,18 +194,8 @@ export class WorldHost extends HostBase {
         return !!this.current && this.current === this.hub;
     }
 
-    /** The shown realm's own view now, to walk home into. */
-    rig = () => this.current!.rig(this.rigTime);
-
-    /** Where a way's crosshair is, if `word` is one (what was named is text). */
-    private wayAim = (word: string) => (isChaseWay(word) ? WAY_AIMS[word] : undefined);
-
-    /** Where a named thing is, in the realm being looked about. */
-    locate = (what: string) =>
-        what.startsWith(WAY) ? this.wayAim(what.slice(WAY.length)) : what.startsWith(STREET) ? LOOK_AT[what.slice(STREET.length) as Regard] : this.current?.locate?.(what);
-
     /** Where the visitor stands in the opening, if they stand somewhere of its. */
-    standing = () => this.characterController.stand();
+    standing = () => this.player.feet.stand();
 
     get location() {
         return this.current?.id;
@@ -323,6 +240,7 @@ export class WorldHost extends HostBase {
         hub.era?.(eraAt(this.at));
         for (const realm of this.realms.values()) if (isBeatable(realm)) realm.beat(this.at);
         this.current = hub;
+        this.events.emit('world.shown', { realm: hub, hub: true });
         applyTheme(scene, hub.theme);
 
         this.huntRig = parts.huntRig({
@@ -334,35 +252,23 @@ export class WorldHost extends HostBase {
         });
         this.own(this.huntRig);
         this.hush();
-        this.viewModel = parts.viewModel({ make, scene, shaders });
-        this.viewModel.raise(this.reading);
-        this.own(this.viewModel);
+        this.player.enter(scene, shaders, hub.rig(0));
         this.warp = parts.warp({
             make,
             scene,
             shaders,
             events: this.events,
             world: this,
+            camera: this.player.camera,
             host: {
                 show: this.show,
                 hidden: () => this.huntRig?.hide(),
-                setOff: () => this.mode.go('jumping'),
-                land: () => {
-                    this.mode.go('resting');
-                    this.rigTime = 0;
-                    this.camera!.resetOrbit();
-                },
                 cover: this.props.onCover,
                 settings: this.settings
             }
         });
         this.own(this.warp);
 
-        this.camera = parts.camera({ make, scene, initial: hub.rig(0) });
-        this.camera.ceiling = hub.ceiling ?? Infinity;
-        this.camera.firstPerson = hub.firstPerson ?? false;
-        this.camera.attach(canvas);
-        this.own(this.camera);
         this.ownSubscriber(
             watchPointer(canvas, {
                 hover: (at) => (this.pointer = at),
@@ -375,21 +281,20 @@ export class WorldHost extends HostBase {
     /** The line at the prompt is about something (or nothing now): turn to it, or let go. */
     face = (facing: { what: string | undefined; strength: number }) => {
         // typing a way: the eyes are wanted ahead
-        if (facing.what) this.parallax.release();
-        this.headLook.face(facing);
+        this.player.face(facing);
     };
 
     /** Do what was typed with the head. */
-    gesture = (name: GestureName) => this.headLook.gesture(name);
+    gesture = (name: GestureName) => this.player.gesture(name);
 
     /** Do something with your arms. */
-    armAct = (name: ArmActName) => this.viewModel?.act(name);
+    armAct = (name: ArmActName) => this.player.act(name);
 
     /** Something done to a thing where you are: the realm shows it, and your arms do it. */
     acted = (deed: Deed) => {
-        if (deed.verb === 'glance') this.parallax.glance();
+        if (deed.verb === 'glance') this.player.parallax.glance();
         // grabbed: round at once to what has you
-        if (deed.verb === 'strike' && deed.thing === 'grab') this.parallax.grab();
+        if (deed.verb === 'strike' && deed.thing === 'grab') this.player.parallax.grab();
         // the deck: a target behind you gets a look back, so the shot is seen to land
         if (deed.verb === 'zap' && deed.detail !== undefined) {
             this.sight(deed.detail);
@@ -407,11 +312,11 @@ export class WorldHost extends HostBase {
     private fire = (slot: number) => {
         const target = this.street?.targets().find((t) => t.slot === slot);
         let at: [number, number] | undefined;
-        if (target && this.camera) {
-            const seen = worldToScreen(this.view(this.camera.fov), target.at);
+        if (target && this.player.ready) {
+            const seen = worldToScreen(this.view(this.player.camera.fov), target.at);
             if (seen.depth > 0) at = [(seen.at[0] + 1) / 2, (1 - seen.at[1]) / 2];
         }
-        this.viewModel?.act(this.firing++ ? 'spray' : 'fire', at);
+        this.player.fire(at);
     };
 
     /** The turned as processes, as they are now. */
@@ -423,9 +328,9 @@ export class WorldHost extends HostBase {
     /** Look back at the process in `slot`, if it is behind the head. */
     private sight = (slot: number) => {
         const target = this.street?.targets().find((t) => t.slot === slot);
-        if (!target || !this.camera || this.parallax.looking) return;
-        const view = this.view(this.camera.fov);
-        if (worldToScreen(view, target.at).depth <= 0) this.parallax.grab();
+        if (!target || !this.player.ready || this.player.parallax.looking) return;
+        const view = this.view(this.player.camera.fov);
+        if (worldToScreen(view, target.at).depth <= 0) this.player.parallax.grab();
     };
 
     /** A moment the realm you are in shows its own way. */
@@ -435,20 +340,20 @@ export class WorldHost extends HostBase {
     threatened = (attack: AttackId) => this.current?.threatened?.(attack);
 
     /** Turn to something for a few seconds, unasked: unless something is being typed. */
-    glance = (what: string, seconds?: number) => this.headLook.glance(what, seconds);
+    glance = (what: string, seconds?: number) => this.player.glance(what, seconds);
 
     step = (way: Step) => this.current?.step?.(way) ?? false;
 
-    turn = (way: keyof typeof TURNS) => this.camera?.turn(TURNS[way]);
+    turn = (way: keyof typeof TURNS) => this.player.turn(TURNS[way]);
 
     /**
      * Build the world round where the camera stands: the ground spreads from the feet and
      * everything rises out of it, bottom up (`engine/effects/build.ts`).
      */
     materialise = () => {
-        if (this.settings.reducedMotion || !this.hub || !this.camera) return;
+        if (this.settings.reducedMotion || !this.hub || !this.player.ready) return;
         // round the feet, which are a person's height under the eyes
-        const [x, y, z] = this.camera.pose().position;
+        const [x, y, z] = this.player.pose().position;
         this.buildIn.begin(this.current, [x, y - (this.current?.stature ?? 0) - 1, z]);
     };
 
@@ -459,7 +364,7 @@ export class WorldHost extends HostBase {
     };
 
     /** Turn the head to something in the street, as the story directs; nothing lets it be. */
-    direct = (look: Regard | Vec3Tuple | undefined) => this.characterController.direct(look);
+    direct = (look: Regard | Vec3Tuple | undefined) => this.player.feet.direct(look);
 
     /** The street the signal runs along, or (with nothing) none. */
     setSignal = (from: string | undefined, to: string | undefined) => this.hub?.signal(from && to ? { from: from as never, to: to as never } : undefined);
@@ -487,7 +392,7 @@ export class WorldHost extends HostBase {
 
     /** In the chase: the ways on offer now (none: none), each aimed at with a crosshair. */
     offer = (ways: readonly ChaseWay[] | undefined, tones: Readonly<Partial<Record<ChaseWay, readonly string[]>>> = {}) => {
-        if (!ways) this.parallax.release();
+        if (!ways) this.player.parallax.release();
         this.offered = ways;
         this.tones = tones;
     };
@@ -500,10 +405,7 @@ export class WorldHost extends HostBase {
 
     /** Stand the visitor somewhere of the opening's, or (with nothing) let them go on into the hub. */
     setStation = (station: Stand | undefined) => {
-        if (!this.characterController.ask(station)) return;
-        this.mode.send({ type: 'stand', station });
-        this.rigTime = 0;
-        this.camera?.resetOrbit();
+        this.player.stand(station);
     };
 
     /** What the visitor looks at inside a realm of the opening's (nothing: back as it was). */
@@ -540,8 +442,8 @@ export class WorldHost extends HostBase {
 
     /** The gate under a point on screen, when the hub is there to be clicked. */
     private breachAt = (at: ScreenPoint) => {
-        if (!this.camera || this.intro.playing || this.jump || this.current !== this.hub) return undefined;
-        if (this.characterController.standing) return undefined;
+        if (!this.player.ready || this.intro.playing || this.jump || this.current !== this.hub) return undefined;
+        if (this.player.feet.standing) return undefined;
         return this.hub!.pick(this.view(this.hub!.fov ?? BASE_FOV, true), at);
     };
 
@@ -551,9 +453,9 @@ export class WorldHost extends HostBase {
             this.point('grab');
             return;
         }
-        const hovered = this.pointer && !this.camera!.dragging ? this.breachAt(this.pointer) : undefined;
+        const hovered = this.pointer && !this.player.camera.dragging ? this.breachAt(this.pointer) : undefined;
         this.hub!.aim(hovered ? { to: hovered, strength: HOVER_STRENGTH } : this.typed);
-        this.point(this.camera!.dragging ? 'grabbing' : hovered ? 'pointer' : 'grab');
+        this.point(this.player.camera.dragging ? 'grabbing' : hovered ? 'pointer' : 'grab');
     };
 
     private point = (cursor: string) => {
@@ -569,7 +471,7 @@ export class WorldHost extends HostBase {
      * clamped by the loop (`SYSTEMS` is the order they run in).
      */
     onUpdate = (wall: number) => {
-        if (!this.camera || !this.current) return;
+        if (!this.player.ready || !this.current) return;
         this.perf.tick(wall);
         this.loop.advance(wall);
     };
@@ -578,10 +480,7 @@ export class WorldHost extends HostBase {
     systems = () => this.loop.frame.names();
 
     /** The wrist deck is to be held up, or let down. */
-    wrist = (up: boolean) => {
-        this.reading = up;
-        this.viewModel?.raise(up);
-    };
+    wrist = (up: boolean) => this.player.raise(up);
 
     /** Play the arrival from the top, wherever the camera is now. */
     playIntro = (options: { reduced?: boolean; onEnd?: () => void } = {}) => this.intro.play(options);
@@ -589,20 +488,17 @@ export class WorldHost extends HostBase {
     /** Drop whatever the camera is doing and stand in `to` at once (the admin map's jumps). */
     reset = (to: string) => {
         const realm = this.realms.find(to);
-        if (!realm || !this.camera || !this.current) return;
+        if (!realm || !this.player.ready || !this.current) return;
         this.intro.cancel();
-        this.warp?.abort(this.camera.pose());
-        this.mode.stop();
-        this.characterController.reset();
-        this.mode.start();
+        this.warp?.abort(this.player.pose());
+        this.player.reset();
         this.props.onCover(0, [0, 0, 0]);
         for (const each of this.realms.values()) if (isWarpable(each)) each.chaos(0, [0, 0, 0], 0);
         this.show(realm);
         this.beat(undefined);
-        this.rigTime = 0;
-        this.camera.setFov(realm.fov ?? BASE_FOV);
-        this.camera.resetOrbit();
-        this.camera.setPose(realm.rig(0), 0);
+        this.player.home();
+        this.player.camera.setFov(realm.fov ?? BASE_FOV);
+        this.player.camera.setPose(realm.rig(0), 0);
         this.events.emit('world.arrived', { to });
     };
 
@@ -618,7 +514,7 @@ export class WorldHost extends HostBase {
 
     /** What the camera sees (`exact`: the canvas's own shape, for placing things on it). */
     view = (fov: number, exact = false) => ({
-        pose: this.camera!.pose(),
+        pose: this.player.pose(),
         fov,
         aspect: exact ? this.aspect : Math.max(0.5, (this.canvas.clientWidth || 16) / (this.canvas.clientHeight || 9))
     });
@@ -627,9 +523,7 @@ export class WorldHost extends HostBase {
         this.current?.setActive(false);
         realm.setActive(true);
         this.current = realm;
-        this.camera!.ceiling = realm.ceiling ?? Infinity;
-        this.camera!.firstPerson = realm.firstPerson ?? false;
-        this.headLook.clear();
+        this.events.emit('world.shown', { realm, hub: realm === this.hub });
         this.huntRig?.relocate();
         applyTheme(this.scene, realm.theme);
     };
@@ -637,7 +531,7 @@ export class WorldHost extends HostBase {
     /** Jump to a location. A request during a jump is queued and runs when it lands. */
     goTo = ({ to }: { from: string; to: string }) => {
         const destination = this.realms.find(to);
-        if (!destination || !this.camera || !this.current) {
+        if (!destination || !this.player.ready || !this.current) {
             logger.warn(`goTo: unknown location "${to}"`);
             return;
         }
@@ -656,12 +550,10 @@ export class WorldHost extends HostBase {
         this.props.onWrist(undefined, 'off');
         this.disposeOwned();
         this.realms.clear();
-        this.camera = undefined;
+        this.player.exit();
         this.current = undefined;
         this.huntRig = undefined;
-        this.viewModel = undefined;
         this.warp = undefined;
         this.hub = undefined;
-        if (!this.mode.is('resting')) this.mode.go('resting');
     };
 }

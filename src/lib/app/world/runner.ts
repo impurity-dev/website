@@ -1,11 +1,10 @@
-import { arcadeThingAt } from './arcade-ground';
+import { arcadeThingAt } from '#lib/player/feet';
 import { disposeEngine, disposeScene, onBeforeRender, registerScene, resizeEngine, startEngine, stopEngine, type EngineContext, type SceneContext } from '@babylonjs/lite';
 import type { WorldHost, Stand } from './host';
 import type { Place, Station } from '#lib/visit/story';
 import type { Regard } from '#lib/visit/street';
 import { WORLD_MOOD, type Atmosphere } from '#lib/app/atmosphere';
 import type { Messaging } from '#lib/app/messages';
-import { cueHead } from './cues';
 import { ViewportMachine } from './lifecycle';
 import { Lifecycle } from '#lib/core/lifecycle';
 
@@ -83,7 +82,6 @@ export class WorldRunner extends Lifecycle {
             events.on('atmosphere.changed', ({ to }) => this.host.setMood(WORLD_MOOD[to])),
             // with no body to be seen but the arms, the head is how a typed thing is seen to be done
             commands.handle('world.gesture', ({ name }) => this.host.gesture(name)),
-            ...cueHead(events, host),
             events.on('shell.aimed', (aim) => this.host.aim(aim)),
             events.on('shell.viewed', (view) => this.host.lookAt(view)),
             events.on('shell.pinged', (ping) => this.host.ping(ping)),

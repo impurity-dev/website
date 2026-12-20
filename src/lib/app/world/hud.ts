@@ -9,7 +9,7 @@ import { bearing } from '#lib/engine/cameras/head';
 import { worldToScreen, type ScreenPoint, type View } from '#lib/engine/scene/framing';
 import type { Marker, PlacedMarker, Sight } from '#lib/engine/scene/realm';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
-import type { Hold } from './head-look';
+import { WAY, type Hold } from '#lib/player/head';
 
 /** How far from the middle of the view something can be and still be what is looked at. */
 const REGARD = 0.35;
@@ -67,9 +67,6 @@ export type Visor = {
     /** The deck's shots: where on screen each lands and leaves from (percent), and which it is. */
     beams: { x: number; y: number; from: [number, number]; id: number }[];
 };
-
-/** How a way on offer is named to the head (`street:way:<word>`). */
-export const WAY = 'street:way:';
 
 export type MarkerListener = (markers: PlacedMarker[]) => void;
 export type VisorListener = (visor: Visor) => void;

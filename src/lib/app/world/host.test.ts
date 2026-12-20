@@ -16,7 +16,8 @@ import { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { WatcherSnapshot } from '#lib/kit/watcher/watcher';
 import { INTRO, introSnapshot } from '#lib/visit/city/metropolis/intro';
 import { durationOf, PORTAL_TIMING, TRIP, SWAP_AT, TRANSITION_DURATION } from '#lib/engine/scene/transition';
-import { CameraRig } from '#lib/engine/cameras/camera-rig';
+import { CameraRig } from '#lib/player/camera/camera-rig';
+import { Player, PlayerParts } from '#lib/player/world';
 import { EYES, FEET, SHORE_LENGTH } from '#lib/visit/later/shore';
 import { Settings } from '#lib/core/settings';
 import { WorldHost, SYSTEMS, type CoverListener, type IntroListener } from './host';
@@ -99,7 +100,7 @@ vi.mock('#lib/engine/scene/renderer', () => ({
         }
     )
 }));
-vi.mock('#lib/engine/cameras/camera-rig', () => ({
+vi.mock('#lib/player/camera/camera-rig', () => ({
     CameraRig: vi.fn(
         class {
             current: Pose = { position: [0, 0, 0], target: [0, 0, 1] };
@@ -121,14 +122,23 @@ vi.mock('#lib/engine/cameras/camera-rig', () => ({
     )
 }));
 
-/** The arms are tested on their own (`engine/viewmodel`): building them is most of what a host costs. */
+/** The arms are tested on their own (`player/body`): building them is most of what a host costs. */
 const partsWithoutArms = () =>
     Object.assign(new WorldParts(), {
-        viewModel: () =>
-            new Proxy(
-                {},
-                { get: (_, key) => (key === 'dispose' ? () => {} : key === 'update' ? () => undefined : key === 'state' ? 'off' : key === 'moving' ? 'still' : vi.fn()) }
-            ) as never
+        player: (props: ConstructorParameters<typeof Player>[0]) =>
+            new Player({
+                ...props,
+                parts: Object.assign(new PlayerParts(), {
+                    viewModel: () =>
+                        new Proxy(
+                            {},
+                            {
+                                get: (_, key) =>
+                                    key === 'dispose' ? () => {} : key === 'update' ? () => undefined : key === 'state' ? 'off' : key === 'moving' ? 'still' : vi.fn()
+                            }
+                        ) as never
+                })
+            })
     });
 
 const pointers = new Map<string, (event: object) => void>();
@@ -533,16 +543,16 @@ describe('WorldHost', () => {
             let fastest = 0;
             let steps = 0;
             bus.on('city.step', () => steps++);
-            for (let i = 0; i < 60 * 9 && host.stance.is('returning'); i++) {
+            for (let i = 0; i < 60 * 9 && host.player.feet.stance.is('returning'); i++) {
                 host.onUpdate(1 / 60);
-                if (!host.stance.is('returning')) break;
+                if (!host.player.feet.stance.is('returning')) break;
                 // never lifted off the causeway: eyes at a walker's height over it, give or take a step
                 expect(at()[1]).toBeGreaterThan(FEET + EYES - 0.01);
                 expect(at()[1]).toBeLessThan(FEET + EYES + 0.5);
                 fastest = Math.max(fastest, Math.hypot(...at().map((v, k) => v - before[k])) * 60);
                 before = [...at()];
             }
-            expect(host.stance.state).toBe('home');
+            expect(host.player.feet.stance.state).toBe('home');
             expect(fastest).toBeLessThan(SHORE_LENGTH / 8 + 2);
             expect(steps).toBeGreaterThan(10);
         });
@@ -648,7 +658,7 @@ describe('WorldHost', () => {
 
     it('keeps one thing in charge of the camera at a time', () => {
         const modes: string[] = [];
-        host.mode.onChange(({ to }) => modes.push(to));
+        host.player.camera.machine.onChange(({ to }) => modes.push(to));
 
         host.goTo({ from: HUB_ID, to: 'skills' });
         run(TRANSITION_DURATION + 0.1);
@@ -676,7 +686,7 @@ describe('WorldHost', () => {
     describe('on the approach', () => {
         it('stands where it is asked, instead of following the hub’s own view', () => {
             host.setStation(0);
-            expect(host.mode.path()).toEqual(['camera:resting', 'stance:standing']);
+            expect(host.player.camera.machine.path()).toEqual(['camera:resting', 'stance:standing']);
             const poses = vi.mocked(CameraRig).mock.instances[0].setPose as ReturnType<typeof vi.fn>;
             poses.mockClear();
 
@@ -692,13 +702,13 @@ describe('WorldHost', () => {
             run(0.2);
 
             host.setStation(undefined);
-            expect(host.stance.state).toBe('returning');
+            expect(host.player.feet.stance.state).toBe('returning');
             realm('hub').rig.mockClear();
             run(0.2);
-            expect(host.stance.state).toBe('returning');
+            expect(host.player.feet.stance.state).toBe('returning');
 
             run(8);
-            expect(host.stance.state).toBe('home');
+            expect(host.player.feet.stance.state).toBe('home');
             const poses = vi.mocked(CameraRig).mock.instances[0].setPose as ReturnType<typeof vi.fn>;
             poses.mockClear();
             run(2);
@@ -719,21 +729,21 @@ describe('WorldHost', () => {
         it('is not there during a flight, and is where it should be after', () => {
             host.setStation(2);
             host.goTo({ from: HUB_ID, to: 'skills' });
-            expect(host.mode.path()).toEqual(['camera:jumping']);
+            expect(host.player.camera.machine.path()).toEqual(['camera:jumping']);
 
             run(TRANSITION_DURATION + 0.1);
 
-            expect(host.mode.path()).toEqual(['camera:resting', 'stance:standing']);
+            expect(host.player.camera.machine.path()).toEqual(['camera:resting', 'stance:standing']);
         });
 
         it('is asked once while away and stands there on getting back', () => {
             host.goTo({ from: HUB_ID, to: 'skills' });
             host.setStation(1);
-            expect(host.mode.path()).toEqual(['camera:jumping']);
+            expect(host.player.camera.machine.path()).toEqual(['camera:jumping']);
 
             run(TRANSITION_DURATION + 0.1);
 
-            expect(host.stance.state).toBe('standing');
+            expect(host.player.feet.stance.state).toBe('standing');
         });
     });
 
@@ -822,11 +832,7 @@ describe('WorldHost', () => {
         expect(hub.signal).toHaveBeenNthCalledWith(2, undefined);
     });
 
-    it('says where the shown realm’s things are, and what the hub is', () => {
-        const hub = Object.assign(realm('hub'), { locate: vi.fn(() => [1, 2, 3]) });
-
-        expect(host.locate('edge')).toEqual([1, 2, 3]);
-        expect(hub.locate).toHaveBeenCalledWith('edge');
+    it('says what the hub is', () => {
         expect(host.inHub).toBe(true);
         expect(host.location).toBe(HUB_ID);
         expect(host.armed).toBe(true);
@@ -840,7 +846,7 @@ describe('WorldHost', () => {
         host.gesture('take');
         host.glance('edge', 1);
 
-        expect(host.stance).toBeDefined();
+        expect(host.player.feet.stance).toBeDefined();
     });
 
     it('disposes every realm on exit and clears the wipe', async () => {

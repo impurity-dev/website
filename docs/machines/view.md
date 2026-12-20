@@ -1,8 +1,8 @@
 # The view and the terminal
 
-[State machines](README.md) · `app/world/host.ts`, `app/world/character-controller.ts`,
-`app/world/lifecycle.ts`, `kit/identity/phases.ts`, `kit/shell/log-view.ts`, `kit/wrist/deck.ts`,
-`engine/viewmodel/presence.ts`, `engine/viewmodel/acts.ts`, `engine/viewmodel/legs.ts`
+[State machines](README.md) · `app/world/host.ts`, `player/camera/camera-machine.ts`, `player/feet/character-controller.ts`,
+`app/world/lifecycle.ts`, `kit/identity/phases.ts`, `kit/shell/log-view.ts`, `player/wrist/deck.ts`,
+`player/body/presence.ts`, `player/body/acts.ts`, `player/body/legs.ts`
 
 ## camera
 
@@ -69,7 +69,7 @@ stateDiagram-v2
 
 A visitor's own `open` or fold wins and holds.
 
-## wrist (the deck on your arm, `kit/wrist/deck.ts`)
+## wrist (the deck on your arm, `player/wrist/deck.ts`)
 
 `lookat` brings it up, `lookaway` or Esc lets it down; a trip or an intercept lets it down too.
 
@@ -84,7 +84,7 @@ stateDiagram-v2
   menu --> lowered : away
 ```
 
-## arms (your arms coming into view, `engine/viewmodel/presence.ts`)
+## arms (your arms coming into view, `player/body/presence.ts`)
 
 Shown or hidden every frame by `ViewModel`; `done` when a stage's time is up (at once with less
 motion). A new visit (`reset`) starts again from `unseen`.
@@ -101,7 +101,7 @@ stateDiagram-v2
   on --> hidden : hide
 ```
 
-## arm acts (what your arms do, `engine/viewmodel/acts.ts`)
+## arm acts (what your arms do, `player/body/acts.ts`)
 
 Any act may cut off another (or itself, starting over); each runs its `ARM_LASTS` and is over.
 `clear` stops it at once.
@@ -128,7 +128,7 @@ stateDiagram-v2
 The moving acts (`vault`, `leap`, `drop`, `slide`, `climb`) are acted the same way, started by
 `ViewModel` when the legs begin a move, never over an act of something typed.
 
-## leg moves (what your legs do, `engine/viewmodel/legs.ts`)
+## leg moves (what your legs do, `player/body/legs.ts`)
 
 A move may be given its own time (played to fit). One asked for before the one under way is
 `LEG_HOLD` in waits (the latest wins); `fall` never waits. `clear` (hidden between places) stops it and forgets what waited. Each move is told
@@ -170,11 +170,11 @@ Nine emotions, each reachable from any other by `feel`: `calm`, `curious`, `unea
 `afraid`, `angry`, `determined`, `relieved`, `glitch`. Blink, glance and mouth are not states: they
 are `FaceActor`, seeded, stepped by time.
 
-## posture (the head, `engine/cameras/gesture.ts`)
+## posture (the head, `player/head/gesture.ts`)
 
 The visual state of the head. Every state may be left for a gesture (`act`) or let go (`clear`);
 time arrives as `tick`; a crouch is held until `release`. What cues a gesture is an event of the
-world (`app/world/cues.ts`: `ls` and the searches sweep, a take leans in, a solved puzzle lifts
+world (`player/head/cues.ts`: `ls` and the searches sweep, a take leans in, a solved puzzle lifts
 the chin).
 
 ```mermaid

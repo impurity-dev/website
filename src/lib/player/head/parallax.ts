@@ -8,13 +8,13 @@ import type { Pose } from '#lib/engine/cameras/director';
 import type { Settings } from '#lib/core/settings';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { glanceAt, GLANCE_BACK, MOMENT_HELD, POUNCE_HELD } from './glance';
-import { easeFov, fovFor } from './rush';
+import { easeFov, fovFor } from '#lib/player/feet';
 
 /** Seconds the head takes to come round to what is behind it, and back (never a snap). */
 const BACK_EASE = 0.65;
 
 /** What the street says of what is behind you. */
-type Behind = {
+export type Pursuit = {
     /** One pouncing on you: the head is held round on it until it is over. */
     pouncer: () => Vec3Tuple | undefined;
     /** One of the chase's moments, where it is. */
@@ -23,19 +23,13 @@ type Behind = {
     chaser: () => Vec3Tuple | undefined;
 };
 
-/** What the head and the lens read of the world. */
-type ParallaxHost = {
-    /** What is behind you (none while the street is not built). */
-    behind(): Behind | undefined;
-    /** Whether a move holds the eyes (a vault, a leap). */
-    moving(): boolean;
-    /** How far the run has got (for the lens). */
-    rush(): Parameters<typeof fovFor>[1];
-    /** Whether the visitor stands (the lens widens only then). */
-    standing(): boolean;
+export type ParallaxProps = {
+    settings: Settings;
+    /** The feet: whether a move holds the eyes, how far the run has got, whether the visitor stands. */
+    feet: { readonly rush: Parameters<typeof fovFor>[1]; readonly standing: boolean };
+    /** What is behind you: the street says (none while it is not built). */
+    world: { behind(): Pursuit | undefined };
 };
-
-export type ParallaxProps = { settings: Settings; host: ParallaxHost };
 
 export class Parallax {
     /** A look back at those after you: how long into it, and how far round the head is. */
@@ -70,11 +64,11 @@ export class Parallax {
         if (back.t !== undefined) back.t += wall;
         const want = back.t === undefined || settings.reducedMotion ? 0 : glanceAt(back.t);
         if (want === undefined) back.t = undefined;
-        const behind = this.props.host.behind();
+        const behind = this.props.world.behind();
         // one pouncing on you: the head is held round on it until it is over; else one of the
         // chase's moments, while no move holds the eyes
         const pouncer = settings.reducedMotion ? undefined : behind?.pouncer();
-        const moment = pouncer || settings.reducedMotion || this.props.host.moving() ? undefined : behind?.moment();
+        const moment = pouncer || settings.reducedMotion || !!this.props.feet.rush.move ? undefined : behind?.moment();
         const wanted = pouncer ? POUNCE_HELD : moment ? MOMENT_HELD : (want ?? 0);
         back.now += (wanted - back.now) * (1 - Math.exp(-wall / BACK_EASE));
         const at = back.now > 0.001 ? (pouncer ?? moment ?? behind?.chaser()) : undefined;
@@ -83,7 +77,7 @@ export class Parallax {
 
     /** At a run the lens widens, and kicks wider through the air (never under less motion). */
     stretch = (base: number, wall: number) => {
-        const want = this.props.host.standing() && !this.props.settings.reducedMotion ? fovFor(base, this.props.host.rush()) : base;
+        const want = this.props.feet.standing && !this.props.settings.reducedMotion ? fovFor(base, this.props.feet.rush) : base;
         this.lens = this.lens === undefined ? want : easeFov(this.lens, want, wall);
         return this.lens;
     };

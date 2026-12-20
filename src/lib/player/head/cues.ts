@@ -1,14 +1,21 @@
 /**
  * What the head and the arms do about what happens: each cue is an event of the world, the
- * gesture of the head it is seen as (`engine/cameras/gesture.ts`) and what the arms do
- * (`engine/viewmodel/acts.ts`): `ls` looks round, `take` leans in and reaches, a machine command
+ * gesture of the head it is seen as (`player/head/gesture.ts`) and what the arms do
+ * (`player/body/acts.ts`): `ls` looks round, `take` leans in and reaches, a machine command
  * bends to it and works the deck, a solved puzzle lifts the chin. Add a row to see another event.
  * What is done in the opening (its deeds) is in `ARM_DEEDS`.
  */
 import type { EventBus } from '#lib/core/messaging/bus';
-import type { GestureName } from '#lib/engine/cameras/gesture';
-import type { ArmActName } from '#lib/engine/viewmodel/acts';
-import type { Events } from '#lib/app/messages';
+import { Lifecycle } from '#lib/core/lifecycle';
+import type { GestureName } from '#lib/player/head/gesture';
+import type { ArmActName } from '#lib/player/body';
+import type { ShellEvents } from '#lib/kit/shell';
+import type { RewardEvents } from '#lib/kit/rewards';
+import type { WatcherEvents } from '#lib/kit/watcher';
+import type { CityEvents, HubEvents } from '#lib/visit/city';
+
+/** The events a cue can be made on (a part of what the visit says: `app/messages.ts` has them all). */
+type Events = ShellEvents & RewardEvents & WatcherEvents & CityEvents & HubEvents;
 import type { DeedVerb } from '#lib/kit/explore';
 
 export type Cue<K extends keyof Events = keyof Events> = {
@@ -57,7 +64,7 @@ export const CUES: readonly Cue[] = [
 
 /**
  * What the arms do for a deed of the opening, by its verb (`zap`, the deck firing, is aimed, so
- * the world does it: `WorldHost.acted`).
+ * the world does it: the host’s `acted`).
  */
 export const ARM_DEEDS: Readonly<Partial<Record<DeedVerb, (thing: string) => ArmActName | undefined>>> = {
     dodge: () => 'guard',
@@ -70,22 +77,37 @@ export const ARM_DEEDS: Readonly<Partial<Record<DeedVerb, (thing: string) => Arm
     play: () => 'work'
 };
 
-/** What the head (and the arms under it) can be told to do about an event. */
-export type HeadLook = {
+/** What the player (the head, and the arms under it) can be told to do about an event. */
+type Cued = {
     gesture: (name: GestureName) => void;
     glance: (what: string) => void;
-    armAct: (name: ArmActName) => void;
+    act: (name: ArmActName) => void;
 };
 
-/** Listen for every cue and have the head do it. Returns what stops listening. */
-export const cueHead = (events: EventBus<Events>, head: HeadLook, cues: readonly Cue[] = CUES) =>
-    cues.map((c) =>
-        events.on(c.on, (payload) => {
-            const gesture = c.gesture(payload as never);
-            if (gesture) head.gesture(gesture);
-            const toward = c.glance?.(payload as never);
-            if (toward) head.glance(toward);
-            const act = c.arm?.(payload as never);
-            if (act) head.armAct(act);
-        })
-    );
+export type HeadCuesProps = {
+    /** Any bus that says at least the events the cues are made on. */
+    events: object;
+    cued: Cued;
+    cues?: readonly Cue[];
+};
+
+/** Listens for every cue and has the player do it, until disposed. */
+export class HeadCues extends Lifecycle {
+    constructor(props: HeadCuesProps) {
+        super();
+        // the one cast: a bus of more events than a cue is made on is still a bus of those
+        const events = props.events as EventBus<Events>;
+        for (const c of props.cues ?? CUES) {
+            this.ownSubscriber(
+                events.on(c.on, (payload) => {
+                    const gesture = c.gesture(payload as never);
+                    if (gesture) props.cued.gesture(gesture);
+                    const toward = c.glance?.(payload as never);
+                    if (toward) props.cued.glance(toward);
+                    const act = c.arm?.(payload as never);
+                    if (act) props.cued.act(act);
+                })
+            );
+        }
+    }
+}

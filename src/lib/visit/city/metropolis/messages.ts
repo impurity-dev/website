@@ -68,6 +68,8 @@ export type CityEvents = {
     'city.lurked': None;
     /** The body begins a move on a way of the chase (a vault, a leap, a drop), taking so long. */
     'city.moved': { move: string; seconds?: number; way?: string };
+    /** What a move landed on gave way under it (the falling car's roof): the street answers. */
+    'city.gave': None;
     /** Something big goes off in the city (a tentacle felled, a drone blown), heard as an explosion. */
     'city.blast': None;
     /** A stretch of a solved way has come up out of the water: its distance, how far up (0 to 1), and which side (-1 left to 1 right). */

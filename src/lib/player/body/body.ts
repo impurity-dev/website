@@ -59,8 +59,6 @@ export type ArmsFrame = {
     hidden: boolean;
 };
 
-export type { DeckPower } from './presence';
-
 export type ArmsView = {
     /** The corners of the deck's screen on the view, in pixels: top left, then clockwise. */
     corners: [number, number][];

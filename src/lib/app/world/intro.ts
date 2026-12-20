@@ -3,12 +3,11 @@
  * veil and caption are laid over by the page. `Intro` keeps the clock of it; the world host says
  * what it is played in (`IntroHost`) and gets the hand back when it ends.
  */
-import type { CameraRig } from '#lib/engine/cameras/camera-rig';
+import type { CameraController } from '#lib/player/camera/world';
 import type { Pose } from '#lib/engine/cameras/director';
 import type { Realm } from '#lib/engine/scene/realm';
 import { BASE_FOV } from '#lib/engine/scene/transition';
 import type { CityRealm } from '#lib/visit/city/metropolis/world';
-import type { ViewModel } from '#lib/engine/viewmodel/body';
 import type { Events } from '#lib/app/messages';
 import type { Announces } from '#lib/core/messaging/channels';
 import { INTRO, introSnapshot, sampleIntro, type IntroFrame } from '#lib/visit/city/metropolis/world';
@@ -26,28 +25,24 @@ type Arrival = { elapsed: number; reduced: boolean; onEnd: () => void };
 /** What the arrival is played in: the world's parts it drives. */
 type IntroHost = {
     hub: () => CityRealm | undefined;
-    camera: () => CameraRig | undefined;
     current: () => Realm | undefined;
     warp: () => Warp | undefined;
-    viewModel: () => ViewModel | undefined;
     huntRig: () => HuntRig | undefined;
     /** The realm shown, which the arrival shows if it is not the hub. */
     show: (realm: Realm) => void;
     /** What the camera sees now. */
     view: (fov: number) => { pose: Pose; fov: number; aspect: number };
-    /** Hand the camera back to the realm's own stand. */
-    rest: () => void;
-    /** Start the realm's own clock again (the rig begins its drift from zero). */
-    homeRig: () => void;
-    /** The camera is in the arrival's hands: the mode machine goes to `cinematic`. */
-    cinema: () => void;
     /** The page's covers and overlays. */
     onCover: (amount: number, at: [number, number, number]) => void;
     onIntro: IntroListener;
     events: Announces<Events>;
 };
 
-export type IntroProps = { host: IntroHost };
+export type IntroProps = {
+    /** The camera the arrival flies (the player hears `world.cinema` and holds it). */
+    camera: CameraController;
+    host: IntroHost;
+};
 
 export class Intro {
     private arrival: Arrival | undefined;
@@ -63,18 +58,18 @@ export class Intro {
     play = ({ reduced = false, onEnd = () => {} } = {}) => {
         const { host } = this.props;
         const hub = host.hub();
-        const camera = host.camera();
-        if (!hub || !camera || !host.current()) return;
+        const { camera } = this.props;
+        if (!hub || !camera.ready || !host.current()) return;
         host.warp()?.unqueue();
         host.onCover(0, [0, 0, 0]);
+        // first: it cuts a flight short, so the arrival at the city that follows is not a landing
+        host.events.emit('world.cinema', { playing: true });
         if (host.current() !== hub) {
             host.show(hub);
             host.events.emit('world.arrived', { to: hub.id });
         }
         camera.setFov(hub.fov ?? BASE_FOV);
-        host.cinema();
-        // a new visit: your arms are built in whole again once it is over
-        host.viewModel()?.reset();
+        // (a new visit: the player builds your arms in whole again, hearing this)
         this.arrival = { elapsed: 0, reduced, onEnd };
         this.advance(0);
     };
@@ -107,7 +102,7 @@ export class Intro {
         if (!arrival.reduced && INTRO.strikes.some((at) => before < at && arrival.elapsed >= at)) {
             hub.strike();
         }
-        host.camera()!.setPose(frame.pose, 0);
+        this.props.camera.setPose(frame.pose, 0);
         hub.cinematic(frame.stage);
         hub.update(delta);
         host.huntRig()?.update(delta, {
@@ -123,13 +118,11 @@ export class Intro {
     private end = () => {
         const { host } = this.props;
         const { onEnd } = this.arrival!;
-        host.rest();
         const hub = host.hub()!;
+        // the player takes the camera back home (the realm's own clock again, the orbit forgotten)
+        host.events.emit('world.cinema', { playing: false });
         hub.cinematic();
-        host.homeRig();
-        const camera = host.camera()!;
-        camera.resetOrbit();
-        camera.setPose(hub.rig(0), 0);
+        this.props.camera.setPose(hub.rig(0), 0);
         host.onIntro(undefined);
         onEnd();
     };

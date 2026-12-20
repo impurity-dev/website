@@ -6,7 +6,7 @@
  */
 import { construct, type Make } from '#lib/core/make';
 import { towards } from '#lib/engine/cameras/head';
-import { HeadActor, moved as gestured, type GestureName } from '#lib/engine/cameras/gesture';
+import { HeadActor, moved as gestured, type GestureName } from '#lib/player/head/gesture';
 import type { Pose } from '#lib/engine/cameras/director';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import { len3, sub3 } from '#lib/engine/voxels/shapes';

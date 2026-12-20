@@ -2,9 +2,7 @@
  * Machines that live inside a part with no handle from outside (a screen, the 3D body): the map
  * needs only their moves, so a fresh one of each stands in for it. Never started, never used.
  */
-import { ArmActor } from '#lib/engine/viewmodel/acts';
-import { LegActor } from '#lib/engine/viewmodel/legs';
-import { ArmsPresence } from '#lib/engine/viewmodel/presence';
+import { ArmActor, ArmsPresence, LegActor } from '#lib/player/body';
 import { Expression } from '#lib/kit/face';
 import { ScanPhaseMachine } from '#lib/kit/identity';
 import { LogViewer } from '#lib/kit/shell';
