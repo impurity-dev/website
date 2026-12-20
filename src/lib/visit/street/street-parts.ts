@@ -1,6 +1,5 @@
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
-import type { Make } from '#lib/core/make';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { VoxelFactory } from '#lib/engine/voxels/factory';
 import type { Crowd } from '#lib/visit/street/folk/crowd';
@@ -27,7 +26,8 @@ import { Holograms } from '#lib/engine/effects/holograms';
 import { PaneGlass } from '#lib/engine/effects/glass';
 import { MoverSwarm } from '#lib/engine/voxels/movers';
 import { NeonSigns, SIGN_FONT } from '#lib/engine/effects/neon';
-import { StreetLamps } from '#lib/visit/street/signage/lamps';
+import { StreetLamps, WELCOME_LAMPS } from '#lib/visit/street/signage/lamps';
+import { Beam } from '#lib/engine/effects/beam';
 import { STREET_FRAME } from './layout';
 import { Throat } from './throat';
 import { riftAt } from '#lib/visit/street/fx/fall';
@@ -71,7 +71,6 @@ export type StreetParts = {
 
 /** What the parts are made from: what the street has made already, and how to make and own the rest. */
 export type StreetPartsProps = {
-    make: Make;
     own: <T extends { dispose(): void }>(part: T) => T;
     scene: SceneContext;
     shaders: ShaderLibrary;
@@ -107,7 +106,6 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         townAds,
         panes,
         steadyLight,
-        make,
         own,
         scene,
         shaders,
@@ -115,7 +113,7 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         cubes,
         chaserStances
     } = props;
-    const skin = make(LatticeSkin, {
+    const skin = new LatticeSkin({
         scene,
         shaders,
         voxelManager: voxels,
@@ -126,7 +124,7 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         shader: 'town',
         sway: 4
     });
-    const approach = make(LatticeSkin, {
+    const approach = new LatticeSkin({
         scene,
         shaders,
         voxelManager: voxels,
@@ -140,8 +138,7 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
     // nothing of the street's story reaches it: told once where the line runs
     approach.setMarks([0, 0, -1, -1], [-1, -1, -1, -1], line);
     approach.setActive(false);
-    const passengers = make(FigureSwarm, {
-        make,
+    const passengers = new FigureSwarm({
         scene,
         shaders,
         voxels,
@@ -151,8 +148,7 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         accent: ANGRY,
         calm: CALM
     });
-    const crowd = make(FigureSwarm, {
-        make,
+    const crowd = new FigureSwarm({
         scene,
         shaders,
         voxels,
@@ -163,8 +159,7 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         calm: CALM
     });
     own(crowd);
-    const regulars = make(FigureSwarm, {
-        make,
+    const regulars = new FigureSwarm({
         scene,
         shaders,
         voxels,
@@ -175,8 +170,7 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         calm: CALM
     });
     own(regulars);
-    const chasers = make(FigureSwarm, {
-        make,
+    const chasers = new FigureSwarm({
         scene,
         shaders,
         voxels,
@@ -188,8 +182,7 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
     });
     chasers.skin.setActive(false);
     own(chasers);
-    const life = make(MoverSwarm, {
-        make,
+    const life = new MoverSwarm({
         scene,
         shaders,
         voxels,
@@ -199,8 +192,7 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         calm: CALM
     });
     own(life);
-    const moments = make(MoverSwarm, {
-        make,
+    const moments = new MoverSwarm({
         scene,
         shaders,
         voxels,
@@ -210,8 +202,7 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         calm: CALM
     });
     own(moments);
-    const plunge = make(MoverSwarm, {
-        make,
+    const plunge = new MoverSwarm({
         scene,
         shaders,
         voxels,
@@ -221,14 +212,14 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         calm: CALM
     });
     own(plunge);
-    const adverts = make(Holograms, {
+    const adverts = new Holograms({
         scene,
         shaders,
         name: 'street-holograms',
         holograms: streetAds
     });
     own(adverts);
-    const screens = make(Screens, {
+    const screens = new Screens({
         scene,
         shaders,
         name: 'street-screens',
@@ -236,7 +227,7 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
     });
     own(screens);
     const vents = ALLEYS.filter((a) => a !== DARK).map((alley, i) => {
-        const vent = make(SteamEmitter, {
+        const vent = new SteamEmitter({
             scene,
             shaders,
             name: `alley-steam-${i}`,
@@ -252,8 +243,7 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         own(vent);
         return vent;
     });
-    const cars = make(MoverSwarm, {
-        make,
+    const cars = new MoverSwarm({
         scene,
         shaders,
         voxels,
@@ -265,17 +255,17 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
     cars.skin.setActive(false);
     cars.skin.setMarks([0, 0, -1, -1], [-1, -1, -1, -1], line);
     passengers.skin.setMarks([0, 0, -1, -1], [-1, -1, -1, -1], line);
-    const glass = make(PaneGlass, {
+    const glass = new PaneGlass({
         scene,
         shaders,
         name: 'train-glass',
         count: panes.length
     });
-    const doorGlass = make(PaneGlass, { scene, shaders, name: 'arcade-glass', count: 2 });
+    const doorGlass = new PaneGlass({ scene, shaders, name: 'arcade-glass', count: 2 });
     own(doorGlass);
-    const debris = make(DebrisEmitter, { scene, shaders, capacity: 260 });
+    const debris = new DebrisEmitter({ scene, shaders, capacity: 260 });
     own(debris);
-    const holograms = make(Holograms, {
+    const holograms = new Holograms({
         scene,
         shaders,
         name: 'town-holograms',
@@ -286,13 +276,13 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
     own(passengers);
     own(cars);
     own(glass);
-    const steam = make(SteamEmitter, {
+    const steam = new SteamEmitter({
         scene,
         shaders,
         name: 'stall-steam',
         options: { ...STALL_STEAM, puffs: 46, life: 4.5, rise: 11, size: 2.6, strength: 0.42 }
     });
-    const crema = make(SteamEmitter, {
+    const crema = new SteamEmitter({
         scene,
         shaders,
         name: 'cafe-steam',
@@ -300,7 +290,7 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
     });
     own(crema);
     const cups = CUP_STEAM.map((cup, i) => {
-        const wisp = make(SteamEmitter, {
+        const wisp = new SteamEmitter({
             scene,
             shaders,
             name: `cup-steam-${i}`,
@@ -309,7 +299,7 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         own(wisp);
         return wisp;
     });
-    const whiffPlume = make(SteamEmitter, {
+    const whiffPlume = new SteamEmitter({
         scene,
         shaders,
         name: 'whiff-steam',
@@ -317,7 +307,7 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
     });
     whiffPlume.setActive(false);
     own(whiffPlume);
-    const neon = make(NeonSigns, {
+    const neon = new NeonSigns({
         scene,
         shaders,
         name: 'street-signs',
@@ -325,14 +315,12 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         font: SIGN_FONT
     });
     own(neon);
-    const rift = make(RiftDisc, { scene, shaders, at: riftAt() });
-    const throat = make(Throat, { scene, shaders });
+    const rift = new RiftDisc({ scene, shaders, at: riftAt() });
+    const throat = new Throat({ scene, shaders });
     own(throat);
     const lamps = own(
-        make(StreetLamps, {
-            make,
-            scene,
-            shaders,
+        new StreetLamps({
+            welcome: WELCOME_LAMPS.map((_, i) => new Beam({ scene, shaders, name: `street-welcome-${i}`, tint: [1, 0.86, 0.6] })),
             lit: [skin, crowd.skin, regulars.skin, chasers.skin, life.skin],
             steady: steadyLight
         })

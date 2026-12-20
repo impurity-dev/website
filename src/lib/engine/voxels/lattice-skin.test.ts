@@ -41,6 +41,23 @@ describe('a lattice skin that keeps state for each of its things', () => {
     });
 });
 
+describe('a lattice skin of one cell', () => {
+    it('counts its cells, and takes the tint of a portal, the tear of the picture, no spots and a hold still', () => {
+        const one = skin();
+        vi.mocked(lite.setShaderUniform).mockClear();
+        vi.mocked(lite.setShaderFloat).mockClear();
+        one.setTints([[1, 0, 0, 1]]);
+        one.setTear(2);
+        one.setSpots([]);
+        one.holdStill();
+
+        expect(one.count).toBe(1);
+        expect(lite.setShaderUniform).toHaveBeenCalledWith(expect.anything(), 'tint0', [1, 0, 0, 1]);
+        expect(lite.setShaderFloat).toHaveBeenCalledWith(expect.anything(), 'tear', 2);
+        expect(lite.setShaderFloat).toHaveBeenCalledWith(expect.anything(), 'gnash', 0);
+    });
+});
+
 describe('the shader of a place', () => {
     it('is given every uniform it reads, searchlights too, and its table', () => {
         vi.mocked(lite.createShaderMaterial).mockClear();

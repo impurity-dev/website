@@ -5,7 +5,6 @@
  * holds a lease here and presents its epoch with everything it does, so work from a holder
  * that has been replaced is refused: it is fenced.
  */
-import { construct, type Make } from '#lib/core/make';
 import { Registry } from '#lib/core/registry';
 import type { Message } from '#lib/sims/system/messages';
 import type { Env } from '#lib/sims/system/env';
@@ -27,15 +26,12 @@ type Entry = Ask | OrchEntry | MapEntry;
 export type Said = { ok: boolean; said: string };
 
 export type ControlProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     self: string;
     members: readonly string[];
     env: Env;
 };
 
 export class Control implements Actor<Message> {
-    protected readonly make: Make;
     readonly group: Group;
     /** What the committed log says, rebuilt by replaying it. */
     readonly leases = new Registry<Lease>({ what: 'lease' });
@@ -56,14 +52,12 @@ export class Control implements Actor<Message> {
     private readonly env: Env;
 
     constructor(props: ControlProps) {
-        this.make = props.make ?? construct;
-        this.slots = this.make(SlotMap);
+        this.slots = new SlotMap();
         const { self, members, env } = props;
         this.self = self;
         this.env = env;
-        this.orchestrator = this.make(Orchestrator, { make: this.make, safety: env.safety });
-        this.group = this.make(Group, {
-            make: this.make,
+        this.orchestrator = new Orchestrator({ safety: env.safety });
+        this.group = new Group({
             name: 'control',
             self,
             members,

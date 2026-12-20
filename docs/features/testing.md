@@ -107,3 +107,5 @@ Weekly: `security.yml` (`pnpm audit --prod`, CodeQL) and Dependabot (`.github/de
   code, and Stryker's score if its CI report is in `reports/mutation`) to `reports/index.html`.
   `reports/` is not committed.
 - `.github/actions/setup` is the shared setup (pnpm, Node, install); each job checks out first.
+
+- **Faking a part**: pass it in through the class's `props` (it is a prop only if a test must fake it); a part the class makes itself with `new` runs for real, or its module is mocked with `vi.mock`. There is no maker to hand in.

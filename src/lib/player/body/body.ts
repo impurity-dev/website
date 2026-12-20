@@ -6,7 +6,6 @@
  * typed (`acts.ts`); legs and arms together move over what is vaulted, leapt, fallen from
  * (`legs.ts`).
  */
-import { construct, type Make } from '#lib/core/make';
 import { Lifecycle } from '#lib/core/lifecycle';
 import {
     addToScene,
@@ -160,25 +159,21 @@ type LimbProps = {
     scene: SceneContext;
     shaders: ShaderLibrary;
     side: Side;
-    /** Makes the parts of the limb; the default calls `new`. */
-    make?: Make;
 };
 
 type ArmProps = LimbProps;
 
 /** One arm: its forearm and its hand. */
 class Arm extends Lifecycle {
-    protected readonly make: Make;
     private readonly parts: { forearm: Part; hand: Part };
 
     constructor(props: ArmProps) {
         super();
-        this.make = props.make ?? construct;
         const { scene, shaders, side } = props;
         const { forearm, hand } = armVoxels(side);
         this.parts = {
-            forearm: this.make(Part, { scene, shaders, name: `arm-${side}`, voxels: forearm }),
-            hand: this.make(Part, { scene, shaders, name: `hand-${side}`, voxels: hand })
+            forearm: new Part({ scene, shaders, name: `arm-${side}`, voxels: forearm }),
+            hand: new Part({ scene, shaders, name: `hand-${side}`, voxels: hand })
         };
         this.own(this.parts.forearm);
         this.own(this.parts.hand);
@@ -207,18 +202,16 @@ type LegProps = LimbProps;
 
 /** One leg: its thigh, its shin and its boot. */
 class Leg extends Lifecycle {
-    protected readonly make: Make;
     private readonly parts: Record<keyof LegParts, Part>;
 
     constructor(props: LegProps) {
         super();
-        this.make = props.make ?? construct;
         const { scene, shaders, side } = props;
         const voxels = legVoxels(side);
         this.parts = {
-            thigh: this.make(Part, { scene, shaders, name: `thigh-${side}`, voxels: voxels.thigh }),
-            shin: this.make(Part, { scene, shaders, name: `shin-${side}`, voxels: voxels.shin }),
-            boot: this.make(Part, { scene, shaders, name: `boot-${side}`, voxels: voxels.boot })
+            thigh: new Part({ scene, shaders, name: `thigh-${side}`, voxels: voxels.thigh }),
+            shin: new Part({ scene, shaders, name: `shin-${side}`, voxels: voxels.shin }),
+            boot: new Part({ scene, shaders, name: `boot-${side}`, voxels: voxels.boot })
         };
         for (const part of Object.values(this.parts)) this.own(part);
     }
@@ -243,8 +236,6 @@ const PUT = 3;
 const AIR_TAKE_UP = 0.15;
 
 export type ViewModelProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     scene: SceneContext;
     shaders: ShaderLibrary;
     /** Whether the arms are in view and the deck powered; a fresh one if none is handed in. */
@@ -256,7 +247,6 @@ export type ViewModelProps = {
 };
 
 export class ViewModel extends Lifecycle {
-    protected readonly make: Make;
     private readonly left: Arm;
     private readonly right: Arm;
     private readonly presence: ArmsPresence;
@@ -280,18 +270,17 @@ export class ViewModel extends Lifecycle {
 
     constructor(props: ViewModelProps) {
         super();
-        this.make = props.make ?? construct;
         const { scene, shaders } = props;
-        this.presence = props.presence ?? this.make(ArmsPresence);
-        this.actor = props.actor ?? this.make(ArmActor);
-        this.legActor = props.legActor ?? this.make(LegActor);
-        this.left = this.make(Arm, { scene, shaders, side: 'left', make: this.make });
+        this.presence = props.presence ?? new ArmsPresence();
+        this.actor = props.actor ?? new ArmActor();
+        this.legActor = props.legActor ?? new LegActor();
+        this.left = new Arm({ scene, shaders, side: 'left' });
         this.own(this.left);
-        this.right = this.make(Arm, { scene, shaders, side: 'right', make: this.make });
+        this.right = new Arm({ scene, shaders, side: 'right' });
         this.own(this.right);
         this.legs = {
-            left: this.make(Leg, { scene, shaders, side: 'left', make: this.make }),
-            right: this.make(Leg, { scene, shaders, side: 'right', make: this.make })
+            left: new Leg({ scene, shaders, side: 'left' }),
+            right: new Leg({ scene, shaders, side: 'right' })
         };
         this.own(this.legs.left);
         this.own(this.legs.right);

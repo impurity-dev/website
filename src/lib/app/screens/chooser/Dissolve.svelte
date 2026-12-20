@@ -19,7 +19,6 @@
         const { width, height } = windowService.size;
         el.width = Math.round(width * dpr);
         el.height = Math.round(height * dpr);
-        // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
         const painter = new DissolvePainter({ plan });
         const start = performance.now();
         let frame = 0;

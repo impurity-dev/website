@@ -1,20 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RIDE_DIM, STREET_DIM } from './lights';
-import { StreetLamps, type StreetLampsProps } from './lamps';
+import { StreetLamps, WELCOME_LAMPS, type StreetLampsProps } from './lamps';
 
 vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
-
 const make = (steady = false) => {
-    const beams: { set: ReturnType<typeof vi.fn>; dispose: ReturnType<typeof vi.fn> }[] = [];
+    const beams = WELCOME_LAMPS.map(() => ({ set: vi.fn(), dispose: vi.fn() }));
     const lit = [{ setLamps: vi.fn() }, { setLamps: vi.fn() }];
     const lamps = new StreetLamps({
-        make: vi.fn(() => {
-            const beam = { set: vi.fn(), dispose: vi.fn() };
-            beams.push(beam);
-            return beam;
-        }),
-        scene: {},
-        shaders: {},
+        welcome: beams,
         lit,
         steady
     } as unknown as StreetLampsProps);

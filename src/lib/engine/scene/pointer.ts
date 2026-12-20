@@ -54,6 +54,4 @@ class PointerWatch extends Lifecycle {
 }
 
 /** Watch the canvas's pointer. Returns the detach. */
-export const watchPointer = (canvas: HTMLCanvasElement, handlers: PointerHandlers) =>
-    // eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
-    new PointerWatch({ canvas, handlers }).dispose;
+export const watchPointer = (canvas: HTMLCanvasElement, handlers: PointerHandlers) => new PointerWatch({ canvas, handlers }).dispose;

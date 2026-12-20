@@ -2,7 +2,6 @@
  * The one city that runs while someone is playing: the engine, advanced by the frame's time,
  * with the faults the visitor can cause by hand. The 3D city only reads it.
  */
-import { construct, type Make } from '#lib/core/make';
 import { MACHINES, type Zone } from '#lib/sims/topology';
 import { createCity, type City, type CityFactory } from './city';
 import { SHARDS } from './partition';
@@ -23,22 +22,18 @@ export type Health = 'ok' | 'slow' | 'down' | 'cordoned' | 'unheard';
 export type Fault = { ok: true; said: string } | { ok: false; error: string };
 
 export type LiveProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     seed?: number;
     /** Makes the city when it is first wanted. */
     cities?: CityFactory;
 };
 
 export class Live {
-    protected readonly make: Make;
     private engine: City | undefined;
     private watched: Vitals | undefined;
     private readonly seed: number;
     private readonly cities: CityFactory;
 
     constructor(props: LiveProps = {}) {
-        this.make = props.make ?? construct;
         const { seed = Math.floor(Math.random() * 1e6), cities = createCity } = props;
         this.seed = seed;
         this.cities = cities;
@@ -51,7 +46,7 @@ export class Live {
 
     /** What the city shows of itself beyond its machines: hot keys, partitions, terms. */
     get vitals(): Vitals {
-        return (this.watched ??= this.make(Vitals, { city: this.city }));
+        return (this.watched ??= new Vitals({ city: this.city }));
     }
 
     get started() {

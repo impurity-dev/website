@@ -1,4 +1,3 @@
-import { construct, type Make } from '#lib/core/make';
 import { Registry } from '#lib/core/registry';
 import { Lifecycle } from '#lib/core/lifecycle';
 /**
@@ -122,8 +121,6 @@ const OPEN = 20000;
 const MUFFLED = 650;
 
 export type SynthProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     context: BaseAudioContext;
     destination: AudioNode;
     random?: () => number;
@@ -147,7 +144,6 @@ class Voice {
 
 /** The game's whole sound, synthesised: the bed, the score, the groove and every effect, as one Web Audio graph. */
 export class Synth extends Lifecycle {
-    protected readonly make: Make;
     private readonly sampleRate: number;
     private readonly limiter: DynamicsCompressorNode;
     private readonly master: GainNode;
@@ -192,7 +188,6 @@ export class Synth extends Lifecycle {
 
     constructor(props: SynthProps) {
         super();
-        this.make = props.make ?? construct;
         const { context, destination, random = Math.random } = props;
         this.context = context;
         this.random = random;
@@ -232,7 +227,7 @@ export class Synth extends Lifecycle {
         this.white = this.noiseBuffer.getChannelData(0);
         for (let i = 0; i < this.white.length; i++) this.white[i] = this.random() * 2 - 1;
 
-        this.prims = this.make(Primitives, {
+        this.prims = new Primitives({
             context: this.context,
             effects: this.effects,
             details: this.details,
@@ -289,13 +284,13 @@ export class Synth extends Lifecycle {
         this.wobble(3.7, 380, this.filter('peaking', 2400, 2, breath).frequency);
 
         // ── the band: the song's instruments, at their own desk ──
-        this.mixer = this.make(Mixer, {
+        this.mixer = new Mixer({
             context: this.context,
             out: this.master,
             hall: this.reverb,
             random: this.random
         });
-        this.band = this.make(Band, {
+        this.band = new Band({
             context: this.context,
             mixer: this.mixer,
             noise: this.noiseBuffer,
@@ -452,7 +447,7 @@ export class Synth extends Lifecycle {
                     into
                 });
         }
-        return this.make(Voice, { context: this.context, bus });
+        return new Voice({ context: this.context, bus });
     };
 
     /** A trip through a door. */

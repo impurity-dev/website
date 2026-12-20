@@ -1,6 +1,5 @@
 import type { SceneContext } from '@babylonjs/lite';
 import type { Deed } from '#lib/kit/explore';
-import type { Make } from '#lib/core/make';
 import type { Settings } from '#lib/core/settings';
 import type { TickTimer } from '#lib/core/tickable';
 import type { Mood, Turn } from '#lib/engine/effects/turn';
@@ -94,8 +93,6 @@ export type CityRealmProps = {
     shaders: ShaderLibrary;
     /** The voxel mesh maker of this engine. */
     voxels: VoxelFactory;
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     random?: Random;
     /** The live system the city shows. */
     engine: Live;

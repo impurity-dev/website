@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { LabSession } from './session';
+import { LabSession, ScenarioRuns } from './session';
+import { SCENARIOS } from '#lib/sims/system';
 import { integration } from '#lib/_test/integration';
 
 describe('LabSession', () => {
@@ -92,5 +93,15 @@ describe('LabSession', () => {
         expect(session.flights.length).toBeGreaterThan(0);
         expect(session.flights.length).toBeLessThanOrEqual(500);
         expect(session.flights.every((f) => f.arrives + 520 >= now - 520)).toBe(true);
+    });
+});
+
+describe('LabSession runs', () => {
+    it('start a scenario through the runs it is given', () => {
+        const start = vi.fn(() => ({}) as never);
+        const session = new LabSession({ seed: 7, runs: Object.assign(new ScenarioRuns(), { start }) });
+
+        expect(session.play(SCENARIOS[0].id)).toBe(true);
+        expect(start).toHaveBeenCalledOnce();
     });
 });

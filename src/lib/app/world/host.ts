@@ -101,7 +101,7 @@ export class WorldHost extends HostBase {
     readonly props: Resolved<WorldHostProps, typeof DEFAULTS>;
     readonly hud: Hud;
     private readonly frames: FrameSystems;
-    readonly buildIn = this.make(BuildIn);
+    readonly buildIn: BuildIn;
     hub: CityRealm | undefined;
     /** How far the world has turned, as the story wants it; kept for a city not built yet. */
     private turned: Mood = 'angry';
@@ -136,6 +136,7 @@ export class WorldHost extends HostBase {
     constructor(props: WorldHostProps) {
         super(props);
         this.props = withDefaults(props, DEFAULTS);
+        this.buildIn = props.parts.buildIn();
         this.perf = props.parts.perf(props.scene);
         this.own(this.perf);
         this.loop = props.loop;
@@ -143,7 +144,6 @@ export class WorldHost extends HostBase {
         this.avatar = props.avatar;
         this.player = this.own(
             props.parts.player({
-                make: this.make,
                 settings: this.settings,
                 events: this.events,
                 heard: this.events,
@@ -159,9 +159,9 @@ export class WorldHost extends HostBase {
             if (way === WRECK_WAY && move === 'leap') this.street?.leaveCar();
         });
         this.listen(this.events, 'city.gave', () => this.street?.board());
-        this.frames = this.make(FrameSystems, { host: this, events: this.events, settings: this.settings, canvas: this.canvas });
+        this.frames = props.parts.frames({ host: this, events: this.events, settings: this.settings, canvas: this.canvas });
         this.frames.register();
-        this.intro = this.make(Intro, {
+        this.intro = props.parts.intro({
             camera: this.player.camera,
             host: {
                 hub: () => this.hub,
@@ -175,7 +175,7 @@ export class WorldHost extends HostBase {
                 events: this.events
             }
         });
-        this.hud = this.make(Hud, {
+        this.hud = props.parts.hud({
             events: this.events,
             listeners: { markers: this.props.onMarkers, visor: this.props.onVisor }
         });
@@ -206,7 +206,7 @@ export class WorldHost extends HostBase {
     }
 
     onEnter = async () => {
-        const { scene, canvas, shaders, voxels, make } = this;
+        const { scene, canvas, shaders, voxels } = this;
         const { parts } = this.props;
         this.renderer = parts.renderer({ scene, shaders });
         this.own(this.renderer);
@@ -220,7 +220,6 @@ export class WorldHost extends HostBase {
                 scene,
                 shaders,
                 voxels,
-                make,
                 settings: this.settings,
                 events: this.events,
                 assets: this.props.assets,
@@ -244,7 +243,6 @@ export class WorldHost extends HostBase {
         applyTheme(scene, hub.theme);
 
         this.huntRig = parts.huntRig({
-            make,
             scene,
             shaders,
             fleet: this.props.fleet,
@@ -254,7 +252,6 @@ export class WorldHost extends HostBase {
         this.hush();
         this.player.enter(scene, shaders, hub.rig(0));
         this.warp = parts.warp({
-            make,
             scene,
             shaders,
             events: this.events,

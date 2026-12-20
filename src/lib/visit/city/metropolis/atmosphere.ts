@@ -2,7 +2,6 @@
  * The air over the city: the fog, tinted by how far the change has reached; the lanterns that
  * light what is round the eyes; and the swinging searchlights of the calm night.
  */
-import { construct, type Make } from '#lib/core/make';
 import type { SceneContext } from '@babylonjs/lite';
 import { LAMP_COUNT } from '#lib/engine/effects/lamps';
 import type { Spot } from '#lib/engine/effects/spotlights';
@@ -10,11 +9,10 @@ import type { Rgb } from '#lib/content/locations';
 import { Beam } from '#lib/engine/effects/beam';
 import type { Turn } from '#lib/engine/effects/turn';
 import type { RealmTheme } from '#lib/engine/scene/realm';
-import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
 import type { LatticeSkin } from '#lib/engine/voxels/lattice-skin';
 import { TOWNS, lanternsOf } from '#lib/visit/city/metropolis/wards/towns';
-import { SEARCHLIGHTS, searchlightsAt } from '#lib/visit/city/metropolis/weather/searchlights';
+import { searchlightsAt } from '#lib/visit/city/metropolis/weather/searchlights';
 import type { Construction } from './construction';
 import type { CityView } from './cityrig';
 import type { District } from './district';
@@ -34,10 +32,9 @@ const CALM_FOG = [0.02, 0.034, 0.05] as const;
 const CALM_FOG_DENSITY = 0.0115;
 
 export type AtmosphereProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     scene: SceneContext;
-    shaders: ShaderLibrary;
+    /** The searchlights' beams, `SEARCHLIGHTS` of them (the realm owns them). */
+    searchlights: Beam[];
     theme: RealmTheme;
     turn: Turn;
     districts: readonly District[];
@@ -48,7 +45,6 @@ export type AtmosphereProps = {
 };
 
 export class Atmosphere {
-    protected readonly make: Make;
     /** The searchlights, a beam each (the realm owns them). */
     readonly searchlights: Beam[];
     private readonly lanterns: readonly Vec3Tuple[] = TOWNS.flatMap(lanternsOf);
@@ -56,9 +52,7 @@ export class Atmosphere {
     private lightClock = 0;
 
     constructor(private readonly props: AtmosphereProps) {
-        this.make = props.make ?? construct;
-        const { scene, shaders } = props;
-        this.searchlights = Array.from({ length: SEARCHLIGHTS }, (_, i) => this.make(Beam, { scene, shaders, name: `searchlight-${i}`, tint: [0.2, 0.8, 1] }));
+        this.searchlights = props.searchlights;
     }
 
     /**

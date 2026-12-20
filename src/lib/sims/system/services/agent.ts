@@ -5,7 +5,6 @@
  * from the control plane it carries on as it was told last; a machine that lost power comes
  * back knowing nothing until it is told.
  */
-import { construct, type Make } from '#lib/core/make';
 import { Registry } from '#lib/core/registry';
 import { idsOf } from '#lib/sims/system/directory';
 import type { Env } from '#lib/sims/system/env';
@@ -18,8 +17,6 @@ import { ORCH } from './orchestrator';
 type Running = { epoch: number; doneAt: number; startedAt: number };
 
 export type AgentProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     self: string;
     env?: Env;
     /** The network the machine is on: it says whether the machine is answering slowly. */
@@ -27,7 +24,6 @@ export type AgentProps = {
 };
 
 export class Agent implements Actor<Message> {
-    protected readonly make: Make;
     cordoned = false;
     /** When this machine last told the control plane it was alive. */
     lastBeat = -Infinity;
@@ -42,8 +38,7 @@ export class Agent implements Actor<Message> {
     private readonly network: Pick<Network<Message>, 'isSlow'> | undefined;
 
     constructor(props: AgentProps) {
-        this.make = props.make ?? construct;
-        this.containers = this.make(Containers);
+        this.containers = new Containers();
         const { self, env, network } = props;
         this.self = self;
         this.env = env;

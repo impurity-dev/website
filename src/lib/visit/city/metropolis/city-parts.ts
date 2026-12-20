@@ -1,5 +1,4 @@
 import type { CityRealmProps, District } from './district';
-import { type Make } from '#lib/core/make';
 import { type Scenery } from './scenery';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Vec3Tuple } from '#lib/engine/shared/math';
@@ -35,6 +34,7 @@ import { waterfrontCubes } from '#lib/visit/city/metropolis/skyline/waterfront';
 import { circuitCubes } from './circuits';
 import { Holograms } from '#lib/engine/effects/holograms';
 import { Beam } from '#lib/engine/effects/beam';
+import { SEARCHLIGHTS } from '#lib/visit/city/metropolis/weather/searchlights';
 import { MoverSwarm } from '#lib/engine/voxels/movers';
 import { navCells, wayBetween } from './nav';
 import { WATCH_GLOW, WATCH_ROOM } from './exposure';
@@ -57,7 +57,6 @@ export const SEA = { spacing: 3, size: 290 } as const;
 export type CityParts = ReturnType<typeof buildCityParts>;
 
 export type CityPartsProps = {
-    make: Make;
     own: <T extends { dispose(): void }>(part: T) => T;
     scene: SceneContext;
     shaders: ShaderLibrary;
@@ -74,19 +73,19 @@ export type CityPartsProps = {
 };
 
 export const buildCityParts = (props: CityPartsProps) => {
-    const { scene, shaders, voxels, random, engine, districts, stone, built, eyes, turn, ways, construction, make, own } = props;
-    const citadel = make(Citadel, { scene, shaders, voxels: stone });
-    const ocean = make(Ocean, {
+    const { scene, shaders, voxels, random, engine, districts, stone, built, eyes, turn, ways, construction, own } = props;
+    const citadel = new Citadel({ scene, shaders, voxels: stone });
+    const ocean = new Ocean({
         scene,
         shaders,
         voxelManager: voxels,
         size: SEA.size,
         spacing: SEA.spacing
     });
-    const spray = make(SprayEmitter, { scene, shaders });
-    const rain = make(RainEmitter, { scene, shaders });
+    const spray = new SprayEmitter({ scene, shaders });
+    const rain = new RainEmitter({ scene, shaders });
     const latticeCubes = latticeCells();
-    const lattice = make(LatticeSkin, {
+    const lattice = new LatticeSkin({
         scene,
         shaders,
         voxelManager: voxels,
@@ -94,7 +93,7 @@ export const buildCityParts = (props: CityPartsProps) => {
         accent: [1, 0.04, 0.07],
         name: 'city-lattice'
     });
-    const wild = make(LatticeSkin, {
+    const wild = new LatticeSkin({
         scene,
         shaders,
         voxelManager: voxels,
@@ -103,7 +102,7 @@ export const buildCityParts = (props: CityPartsProps) => {
         name: 'city-wild',
         sway: 26
     });
-    const colossi = make(LatticeSkin, {
+    const colossi = new LatticeSkin({
         scene,
         shaders,
         voxelManager: voxels,
@@ -113,7 +112,7 @@ export const buildCityParts = (props: CityPartsProps) => {
         sway: 40,
         ceiling: COLOSSI.ceiling
     });
-    const portals = make(LatticeSkin, {
+    const portals = new LatticeSkin({
         scene,
         shaders,
         voxelManager: voxels,
@@ -122,20 +121,21 @@ export const buildCityParts = (props: CityPartsProps) => {
         name: 'city-portals',
         sway: 4
     });
-    const mouths = DOORS.map((section) =>
-        make(Portal, {
-            scene,
-            shaders,
-            spec: {
-                at: doorMouth(section),
-                facing: [-1, 0, 0],
-                tint: OURS,
-                ...MOUTHS[section]
-            }
-        })
+    const mouths = DOORS.map(
+        (section) =>
+            new Portal({
+                scene,
+                shaders,
+                spec: {
+                    at: doorMouth(section),
+                    facing: [-1, 0, 0],
+                    tint: OURS,
+                    ...MOUTHS[section]
+                }
+            })
     );
     for (const mouth of mouths) own(mouth);
-    const pods = make(LatticeSkin, {
+    const pods = new LatticeSkin({
         scene,
         shaders,
         voxelManager: voxels,
@@ -147,7 +147,7 @@ export const buildCityParts = (props: CityPartsProps) => {
     });
     const owners = Array.from({ length: SLOTS }, (_, slot) => homeOf(slot));
     const start = lotTargets(owners).map((p) => [...p] as Vec3Tuple);
-    const lots = make(LatticeSkin, {
+    const lots = new LatticeSkin({
         scene,
         shaders,
         voxelManager: voxels,
@@ -156,7 +156,7 @@ export const buildCityParts = (props: CityPartsProps) => {
         name: 'city-lots',
         sway: 2
     });
-    const causeway = make(LatticeSkin, {
+    const causeway = new LatticeSkin({
         scene,
         shaders,
         voxelManager: voxels,
@@ -167,7 +167,7 @@ export const buildCityParts = (props: CityPartsProps) => {
         sway: 0,
         room: Object.values(ways).reduce((n, w) => n + w.tiles.length, 0)
     });
-    const paths = make(LatticeSkin, {
+    const paths = new LatticeSkin({
         scene,
         shaders,
         voxelManager: voxels,
@@ -177,7 +177,7 @@ export const buildCityParts = (props: CityPartsProps) => {
         name: 'city-paths',
         sway: 0
     });
-    const marks = make(LatticeSkin, {
+    const marks = new LatticeSkin({
         scene,
         shaders,
         voxelManager: voxels,
@@ -187,7 +187,7 @@ export const buildCityParts = (props: CityPartsProps) => {
         sway: 0,
         room: WATCH_ROOM
     });
-    const toldSkin = make(LatticeSkin, {
+    const toldSkin = new LatticeSkin({
         scene,
         shaders,
         voxelManager: voxels,
@@ -197,8 +197,8 @@ export const buildCityParts = (props: CityPartsProps) => {
         sway: 2,
         room: 700
     });
-    const toldBeams = Array.from({ length: 3 }, (_, i) => make(Beam, { scene, shaders, name: `city-told-${i}`, tint: [1, 0.1, 0.08] }));
-    const cover = make(LatticeSkin, {
+    const toldBeams = Array.from({ length: 3 }, (_, i) => new Beam({ scene, shaders, name: `city-told-${i}`, tint: [1, 0.1, 0.08] }));
+    const cover = new LatticeSkin({
         scene,
         shaders,
         voxelManager: voxels,
@@ -216,7 +216,7 @@ export const buildCityParts = (props: CityPartsProps) => {
         // the bridge and the tall towers the ride in looks at across the water
         { name: 'waterfront', cubes: waterfrontCubes() }
     ].map(({ name, cubes }) => ({
-        skin: make(LatticeSkin, {
+        skin: new LatticeSkin({
             scene,
             shaders,
             voxelManager: voxels,
@@ -228,7 +228,7 @@ export const buildCityParts = (props: CityPartsProps) => {
             sway: 4
         })
     }));
-    const ground = make(LatticeSkin, {
+    const ground = new LatticeSkin({
         scene,
         shaders,
         voxelManager: voxels,
@@ -245,7 +245,7 @@ export const buildCityParts = (props: CityPartsProps) => {
     for (const street of shown)
         roads.push({
             street,
-            skin: make(LatticeSkin, {
+            skin: new LatticeSkin({
                 scene,
                 shaders,
                 voxelManager: voxels,
@@ -259,7 +259,7 @@ export const buildCityParts = (props: CityPartsProps) => {
         if (!street.carries.length && street.kind === 'walk') continue;
         streets.push({
             street,
-            pulses: make(LatticeSkin, {
+            pulses: new LatticeSkin({
                 scene,
                 shaders,
                 voxelManager: voxels,
@@ -272,41 +272,37 @@ export const buildCityParts = (props: CityPartsProps) => {
     }
 
     // what goes about: cars on the roads, boats on the water, and the lights over the roofs
-    const cars = make(MoverSwarm, {
-        make: make,
+    const cars = new MoverSwarm({
         scene,
         shaders,
         voxels,
         name: 'city-cars',
         movers: roadCars(shown)
     });
-    const boats = make(MoverSwarm, {
-        make: make,
+    const boats = new MoverSwarm({
         scene,
         shaders,
         voxels,
         name: 'city-boats',
         movers: boatMovers()
     });
-    const fleet = make(BargeFleet, { ways: bargeWays(shown), partitions: PARTITIONS });
-    const barges = make(MoverSwarm, {
-        make: make,
+    const fleet = new BargeFleet({ ways: bargeWays(shown), partitions: PARTITIONS });
+    const barges = new MoverSwarm({
         scene,
         shaders,
         voxels,
         name: 'city-barges',
         movers: fleet.movers
     });
-    const watching = make(EyeWatch, {
+    const watching = new EyeWatch({
         engine,
         view: eyes,
         menaced: [lattice, wild]
     });
-    const towerHost = make(TowerHost, { watch: watching });
-    const atmosphere = make(Atmosphere, {
-        make: make,
+    const towerHost = new TowerHost({ watch: watching });
+    const atmosphere = new Atmosphere({
         scene,
-        shaders,
+        searchlights: Array.from({ length: SEARCHLIGHTS }, (_, i) => new Beam({ scene, shaders, name: `searchlight-${i}`, tint: [0.2, 0.8, 1] })),
         theme: CITY_THEME,
         turn: turn,
         districts,
@@ -315,7 +311,7 @@ export const buildCityParts = (props: CityPartsProps) => {
         view: eyes
     });
 
-    const holograms = make(Holograms, {
+    const holograms = new Holograms({
         scene,
         shaders,
         name: 'city-holograms',

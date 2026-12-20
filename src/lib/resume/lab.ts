@@ -2,7 +2,6 @@
  * The live lab on the résumé page: one city, looked at two ways. The shell's commands drive
  * the view in front; naming something that only the other has brings it forward.
  */
-import { construct, type Make } from '#lib/core/make';
 import type { Command, Terminal } from '#lib/kit/shell';
 import { LabSession } from '#lib/sims/viz';
 import { createPipelineCommands, pipelineWords } from './pipeline-commands';
@@ -25,13 +24,10 @@ export type LabId = (typeof LABS)[number]['id'];
 const otherLab = (id: LabId): LabId => (id === 'pipeline' ? 'platform' : 'pipeline');
 
 export type LabProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     session?: LabSession;
 };
 
 export class Lab {
-    protected readonly make: Make;
     active: LabId = 'pipeline';
     private readonly followers = new Set<(active: LabId) => void>();
 
@@ -39,8 +35,7 @@ export class Lab {
     readonly session: LabSession;
 
     constructor(props: LabProps = {}) {
-        this.make = props.make ?? construct;
-        const { session = this.make(LabSession, { make: this.make }) } = props;
+        const { session = new LabSession({}) } = props;
         this.session = session;
     }
 

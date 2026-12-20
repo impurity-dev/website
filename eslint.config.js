@@ -21,20 +21,11 @@ import ts from 'typescript-eslint';
 const SOURCE = ['src/**/*.{ts,svelte}'];
 const TOOLING = ['**/*.test.ts', '**/*.stories.svelte', '**/*.exhibits.ts', 'src/lib/_test/**', 'src/lib/_storybook/**', 'e2e/**'];
 
-/** Built-ins and plain values: made with `new` anywhere. Anything else is made through `make`. */
-const VALUES =
-    'Set|Map|WeakMap|WeakSet|Float32Array|Float64Array|Uint8Array|Uint16Array|Uint32Array|Int8Array|Int16Array|Int32Array|Uint8ClampedArray|Error|RegExp|Date|Promise|URL|Array|ArrayBuffer|Tally|Spring|Ramp|DisposableManager|InvalidTransition|ShaderIncludeError|Intl|TextEncoder|Image|AudioContext|Worker|Proxy|AbortController|Event|CustomEvent|MutationObserver|ResizeObserver|PerformanceObserver|Blob|File|OffscreenCanvas|ImageData|TypeError|RangeError|Blocks|Cells|CellGrid|Memo|Registry|StateMachine|EventBus|CommandBus|Scope|MessageChannel|MemoryStore|PixelGrid|Path2D|FontFace|ContentError|CellGrid3|Builder|RollingStats|DissolvePlan|Calls';
-
 /** How the code is written (docs/CODEQUALITY.md); each says what to do instead. */
 const syntax = (selector, message) => ({ selector, message });
 const WRITTEN = [
-    // an `XMachine` and its `XState`s are the nodes of the graph: made with `new`, where the machine is built
     syntax(
-        `NewExpression[callee.name=/^[A-Z]/]:not([callee.name=/^(${VALUES})$/]):not([callee.name=/(Machine|State)$/])`,
-        'Make a part through `make(Class, props)` (core/make.ts), or take it as a prop.'
-    ),
-    syntax(
-        `ExportNamedDeclaration > VariableDeclaration > VariableDeclarator[init.type='NewExpression'][init.callee.name=/^[A-Z]/]:not([init.callee.name=/^(${VALUES})$/])`,
+        `ExportNamedDeclaration > VariableDeclaration > VariableDeclarator[init.type='NewExpression'][init.callee.name=/^[A-Z]/]:not([init.callee.name=/^(Set|Map|WeakMap|WeakSet|RegExp)$/])`,
         'A service is built by its scope (app/services.ts), never exported as an instance.'
     ),
     syntax("NewExpression[callee.name='DisposableManager']", 'Teardown goes through Lifecycle (core/lifecycle.ts).'),

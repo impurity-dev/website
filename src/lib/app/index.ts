@@ -24,7 +24,6 @@ import { createAppScope, createVisitScope } from './services';
 const build = (windowService: WindowService, settings: Settings) => {
     /** What lives as long as the visit: the screens read their services from it. */
     const scope = createVisitScope(createAppScope(settings, windowService));
-    // eslint-disable-next-line no-restricted-syntax -- the composition root: the one place the visit's services are built
     const game = new Game({
         story: scope.get(STORY),
         blackout: scope.get(BLACKOUT),

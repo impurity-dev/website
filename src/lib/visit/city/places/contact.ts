@@ -1,4 +1,3 @@
-import type { Make } from '#lib/core/make';
 /**
  * THE SIGNAL: the one place that reaches outside. A rock in a still, pale sea under a
  * transmitter mast, broadcasting; every way of reaching you is a beacon at its foot.
@@ -176,18 +175,9 @@ export const signalLayout = (random: Random = Math.random): PlaceLayout => {
     };
 };
 
-export const createContactRealm = (
-    scene: SceneContext,
-    shaders: ShaderLibrary,
-    voxels: VoxelFactory,
-    random: Random = Math.random,
-    onFight?: PlaceRealmProps['onFight'],
-    make?: Make
-) => {
+export const createContactRealm = (scene: SceneContext, shaders: ShaderLibrary, voxels: VoxelFactory, random: Random = Math.random, onFight?: PlaceRealmProps['onFight']) => {
     const layout = signalLayout(random);
-    // eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
     return new PlaceRealm({
-        make,
         ...layout,
         onFight,
         scene,

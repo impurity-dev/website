@@ -4,7 +4,6 @@
  * takes the pose the scene wants (`rest`) and turns and moves it. Only your arms are drawn: this is
  * how a typed thing is seen to be done.
  */
-import { construct, type Make } from '#lib/core/make';
 import { towards } from '#lib/engine/cameras/head';
 import { HeadActor, moved as gestured, type GestureName } from '#lib/player/head/gesture';
 import type { Pose } from '#lib/engine/cameras/director';
@@ -36,13 +35,9 @@ export type HeadLookProps = {
     world: HeadLookWorld;
     /** What the visitor asked of the page. */
     settings: Settings;
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
 };
 
 export class HeadLook {
-    protected readonly make: Make;
-
     /** What the prompt is about, and how sure the typing is. */
     private facing: { what: string; strength: number } | undefined;
     private faced: Hold | undefined;
@@ -53,8 +48,7 @@ export class HeadLook {
     private readonly headActor: InstanceType<typeof HeadActor>;
 
     constructor(private readonly props: HeadLookProps) {
-        this.make = props.make ?? construct;
-        this.headActor = this.make(HeadActor);
+        this.headActor = new HeadActor();
     }
 
     /** The line at the prompt is about something (or nothing now): turn to it, or let go. */

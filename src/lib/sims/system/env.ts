@@ -1,6 +1,5 @@
 /** What every machine of the city shares for keeping score: not state they act on. */
 import type { AppName } from './services/fleet';
-import { construct, type Make } from '#lib/core/make';
 import { Tally } from '#lib/core/tally';
 import { Registry } from '#lib/core/registry';
 import type { Write } from './merge';
@@ -122,8 +121,6 @@ export class Audit {
 
 /** The records the environment keeps; each is handed in, or made fresh. */
 export type EnvProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     safety?: Safety;
     metrics?: Metrics;
     journeys?: Journeys;
@@ -131,7 +128,6 @@ export type EnvProps = {
 };
 
 export class Env {
-    protected readonly make: Make;
     /** Requests a second each app is getting: the load the autoscaler follows. */
     readonly load = new Tally<AppName>().set('web', 24).set('api', 16);
     /** Versions that crash on start, as `app/version`. */
@@ -146,10 +142,9 @@ export class Env {
     readonly audit: Audit;
 
     constructor(props: EnvProps = {}) {
-        this.make = props.make ?? construct;
-        this.safety = props.safety ?? this.make(Safety);
-        this.metrics = props.metrics ?? this.make(Metrics);
-        this.journeys = props.journeys ?? this.make(Journeys);
-        this.audit = props.audit ?? this.make(Audit);
+        this.safety = props.safety ?? new Safety();
+        this.metrics = props.metrics ?? new Metrics();
+        this.journeys = props.journeys ?? new Journeys();
+        this.audit = props.audit ?? new Audit();
     }
 }

@@ -89,7 +89,6 @@
     let walked = false;
 
     /** How much of the log is on show (`kit/shell/log-view.ts`): folded, a peek, or all of it. */
-    // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const log = new LogViewer();
     let logView = $state<LogView>('folded');
     let peekTimer: ReturnType<typeof setTimeout> | undefined;
@@ -109,7 +108,6 @@
         dispatcher.dispatch('watcher.travel', {});
         dispatcher.dispatch('world.travel', move);
     };
-    // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const confirm = new Confirm();
     const commands = createCommands(terminal, navigate, navigation, {
         get alias() {
@@ -142,12 +140,10 @@
                 state: state === 'running' ? 'after you' : state
             }));
         },
-        // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
         drones: new OutageDesk({ outages: fleet, onKilled: () => audio.play('arrive') }),
         serviceNames: SERVICES,
         restartSeconds: { drone: DOWN_SECONDS, service: RESTART_SECONDS },
         defaultVolume: DEFAULT_VOLUME,
-        // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
         services: new OutageDesk({
             outages: services,
             onKilled: (i) => {
@@ -299,7 +295,6 @@
         };
     });
 
-    // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const terminalManager = new TerminalSession({ terminal, commands, confirm });
 
     let view: ReturnType<typeof TerminalView>;
@@ -470,7 +465,6 @@
     /** Frames a second the browser is drawing, for the top bar. */
     let fps = $state<number | undefined>();
     $effect(() => {
-        // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
         const meter = new FpsMeter();
         let frame = 0;
         let last = 0;

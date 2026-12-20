@@ -143,7 +143,6 @@
             context.setTransform(ratio, 0, 0, ratio, 0, 0);
         });
         sized.observe(canvas);
-        // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
         const watched = new IntersectionObserver(([entry]) => (onScreen = entry.isIntersecting));
         watched.observe(canvas);
         frame = requestAnimationFrame(tick);

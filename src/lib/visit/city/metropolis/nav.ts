@@ -504,7 +504,6 @@ export const allLegs = (): Leg[] => LINKS().flatMap((l) => l.legs);
 
 let meshed: NavMesh | undefined;
 /** The waypoint mesh of the city's ways (`mesh.ts`), made once from `LINKS()`. */
-// eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
 export const mesh = (): NavMesh => (meshed ??= new NavMesh({ links: LINKS() }));
 
 /** The landmarks a route passes through, first to last, or nothing if there is no way. */

@@ -1,5 +1,4 @@
 import type { SceneContext } from '@babylonjs/lite';
-import type { Make } from '#lib/core/make';
 import type { Settings } from '#lib/core/settings';
 import type { TickTimer } from '#lib/core/tickable';
 import { breathe } from '#lib/core/time';
@@ -28,7 +27,6 @@ export type WorldBuild = {
     scene: SceneContext;
     shaders: ShaderLibrary;
     voxels: VoxelFactory;
-    make: Make;
     settings: Settings;
     events: EventBus<Events>;
     assets: WorldAssets;
@@ -43,14 +41,13 @@ export type WorldBuild = {
  * you arrive in stands in the city's world: made first, then handed to the city.
  */
 export const buildWorld = async (build: WorldBuild, keep: (realm: Realm) => void, husked: readonly Husk[]): Promise<{ street: StreetSet; hub: CityRealm }> => {
-    const { parts, scene, shaders, voxels, make, settings, assets } = build;
-    const street = await parts.street({ scene, shaders, voxels, make, settings, cubes: assets.cubes });
+    const { parts, scene, shaders, voxels, settings, assets } = build;
+    const street = await parts.street({ scene, shaders, voxels, settings, cubes: assets.cubes });
     street.husks(husked);
     const arcade = parts.arcade({
         scene,
         shaders,
         voxels,
-        make,
         frame: arcadeFrame,
         settings,
         onLap: (lap) => build.events.emit('arcade.lapped', lap)
@@ -59,7 +56,6 @@ export const buildWorld = async (build: WorldBuild, keep: (realm: Realm) => void
         scene,
         shaders,
         voxels,
-        make,
         districts: [street, arcade],
         settings,
         engine: build.live,
@@ -73,7 +69,7 @@ export const buildWorld = async (build: WorldBuild, keep: (realm: Realm) => void
     await breathe();
     const fought = (place: string) => (r: Fought) => build.events.emit('place.fought', { place, ...r });
     for (const def of REALMS) {
-        const realm = buildRealm(def, { scene, shaders, voxels, make, settings }, fought);
+        const realm = buildRealm(def, { scene, shaders, voxels, settings }, fought);
         keep(realm);
         realm.setActive(false);
         await breathe();

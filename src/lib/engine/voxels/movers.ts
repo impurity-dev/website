@@ -3,7 +3,6 @@
  * town's materials, going along its way at its own pace and round again. The page places them
  * each frame (there are not many), and the `town` shader dresses them like anything else.
  */
-import { construct, type Make } from '#lib/core/make';
 import { Lifecycle } from '#lib/core/lifecycle';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
@@ -104,8 +103,6 @@ export const moverMatrices = (
 };
 
 export type MoverSwarmProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     scene: SceneContext;
     shaders: ShaderLibrary;
     /** The voxel mesh maker of this engine. */
@@ -118,18 +115,16 @@ export type MoverSwarmProps = {
 
 /** A set of movers drawn as one skin of the town's kind. */
 export class MoverSwarm extends Lifecycle {
-    protected readonly make: Make;
     readonly skin: LatticeSkin;
     private readonly matrices: Float32Array<ArrayBuffer>;
     private time = 0;
 
     constructor(props: MoverSwarmProps) {
         super();
-        this.make = props.make ?? construct;
         const { scene, shaders, voxels, name, movers, accent = [1, 0.04, 0.07], calm = [0.25, 0.85, 1] } = props;
         this.movers = movers;
         this.matrices = moverMatrices(movers, 0);
-        this.skin = this.make(LatticeSkin, {
+        this.skin = new LatticeSkin({
             scene,
             shaders,
             voxelManager: voxels,

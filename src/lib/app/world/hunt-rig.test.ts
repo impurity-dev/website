@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Beam } from '#lib/engine/effects/beam';
 import type { Realm } from '#lib/engine/scene/realm';
 import type { WatcherSnapshot } from '#lib/kit/watcher';
-import { DroneFlock, WatcherEye } from '#lib/kit/watcher/world';
 import { exposure } from '#lib/visit/city/metropolis/index';
 import { HuntRig } from './hunt-rig';
 
@@ -12,9 +10,8 @@ const make = () => {
     const eye = { update: vi.fn<(delta: number, options: object) => unknown>(() => undefined), hide: vi.fn(), dispose: vi.fn() };
     const beam = { set: vi.fn(), dispose: vi.fn() };
     const flock = { update: vi.fn<(delta: number, options: { dive?: number }) => unknown[]>(() => []), hide: vi.fn(), relocate: vi.fn(), nearness: 0, dispose: vi.fn() };
-    const made = vi.fn((Class: unknown) => (Class === WatcherEye ? eye : Class === Beam ? beam : Class === DroneFlock ? flock : undefined));
     const onNear = vi.fn();
-    const rig = new HuntRig({ make: made as never, scene: {} as never, shaders: {} as never, fleet: {} as never, onNear });
+    const rig = new HuntRig({ eye: eye as never, beam: beam as never, drones: flock as never, onNear });
     return { rig, eye, beam, flock, onNear };
 };
 const realm = (extra: Partial<Realm> = {}) => ({ rig: vi.fn(() => ({ position: [0, 0, 0], target: [0, 0, 1] })), light: vi.fn(), ...extra }) as unknown as Realm;

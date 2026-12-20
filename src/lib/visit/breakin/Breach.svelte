@@ -29,7 +29,6 @@
     let { appName, ondone, children, capturing = false, onkey, onprint, at = 'cold', onstage, settings }: Props = $props();
 
     // where it begins is fixed once it has: another jump makes it anew
-    // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const way = new Intrusion({ at: untrack(() => at) });
     $effect(() => onstage?.(now.stage));
     let lines = $state<Line[]>([]);
@@ -49,7 +48,6 @@
     const DARK = { black: 0.9, lights: 0.8, power: 1.9, boot: 2.7 } as const;
 
     /** The screen types what the rig says, and what it runs for you, a key at a time. */
-    // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const typer = new Typewriter();
     const reduced = () => settings.reducedMotion;
 

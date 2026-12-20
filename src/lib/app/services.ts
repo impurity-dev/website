@@ -7,11 +7,9 @@
  *   visit  story, watcher, avatar…    dropped and rebuilt for a new visit
  *   world  the render loop            lives with the 3D world
  */
-/* eslint-disable no-restricted-syntax -- the composition root: the one place the visit's services are built */
 import type { EngineContext } from '@babylonjs/lite';
 import { ShaderLibrary, SHADER_LIBRARY } from '#lib/engine/shaders/library';
 import { VOXELS, VoxelFactory } from '#lib/engine/voxels/factory';
-import { construct, MAKE } from '#lib/core/make';
 import { FIXED_STEP, GameLoop, RENDER_LOOP, VISIT_CLOCK } from '#lib/core/game-loop';
 import { Scope } from '#lib/core/scope';
 import { SETTINGS, Settings } from '#lib/core/settings';
@@ -121,8 +119,7 @@ export const createSceneScope = (world: Scope, engine: EngineContext) =>
     world
         .child()
         .provide(SHADER_LIBRARY, () => new ShaderLibrary())
-        .provide(VOXELS, () => new VoxelFactory({ engine }))
-        .provide(MAKE, () => construct);
+        .provide(VOXELS, () => new VoxelFactory({ engine }));
 
 /** What the 3D world holds: its own per-frame loop, fed by Babylon. */
 export const createWorldScope = (visit: Scope) =>

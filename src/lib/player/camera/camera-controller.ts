@@ -6,7 +6,6 @@
  * on `enter`, when there is a scene to put it in.
  */
 import type { SceneContext } from '@babylonjs/lite';
-import { construct, type Make } from '#lib/core/make';
 import { Lifecycle } from '#lib/core/lifecycle';
 import type { Part } from '#lib/core/state-machine';
 import type { Pose } from '#lib/engine/cameras/director';
@@ -20,7 +19,6 @@ export type CameraParts = { rig(props: CameraRigProps): CameraRig };
 export type CameraRealm = { ceiling?: number; firstPerson?: boolean; fov?: number };
 
 export type CameraControllerProps = {
-    make?: Make;
     parts: CameraParts;
     /** Where the visitor stands while the camera rests: held inside `resting`. */
     stance: Part;
@@ -32,11 +30,9 @@ export class CameraController extends Lifecycle {
     /** What holds the camera: resting, a jump, the cinematic. */
     readonly machine: CameraMachine;
     private rig: CameraRig | undefined;
-    private readonly make: Make;
 
     constructor(private readonly props: CameraControllerProps) {
         super();
-        this.make = props.make ?? construct;
         this.machine = new CameraMachine({ stance: props.stance, hooks: props.hooks });
     }
 
@@ -47,7 +43,7 @@ export class CameraController extends Lifecycle {
 
     /** Put the camera in `scene`, at `initial`, looked at as `realm` says. */
     enter = (scene: SceneContext, initial: Pose, realm: CameraRealm) => {
-        const rig = this.props.parts.rig({ make: this.make, scene, initial });
+        const rig = this.props.parts.rig({ scene, initial });
         this.rig = rig;
         this.setRealm(realm);
         rig.attach(this.props.canvas);

@@ -10,9 +10,6 @@ class Probe extends HostBase {
     }
     async onEnter() {}
     onUpdate() {}
-    get made() {
-        return this.make;
-    }
     get seen() {
         return { scene: this.scene, canvas: this.canvas, settings: this.settings, events: this.events };
     }
@@ -27,17 +24,6 @@ describe('HostBase', () => {
         const host = new Probe(p);
 
         expect(host.seen).toEqual({ scene: p.scene, canvas: p.canvas, settings: p.settings, events: p.events });
-    });
-
-    it('makes parts with `new` unless it is handed something else', () => {
-        class Thing {
-            constructor(readonly n: number) {}
-        }
-        const make = vi.fn();
-        expect(new Probe(props({ make })).made).toBe(make);
-        const made = new Probe(props()).made;
-
-        expect(made(Thing, 3)).toBeInstanceOf(Thing);
     });
 
     it('lets go of what it owns on exit, and has nothing to do once registered', async () => {

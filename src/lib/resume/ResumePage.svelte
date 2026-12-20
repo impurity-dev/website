@@ -42,7 +42,6 @@
     const primary = $derived(resume.contact.find((c) => c.href));
     const vaults = $derived(jobSlugs(resume.experience));
     /** The live simulations, driven by their panels and by the terminal alike. */
-    // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const lab = new Lab();
     /** The terminal's theme colours the whole page, and is kept between visits. */
     let chosen = $state<ReturnType<ThemeRepository['theme']>>();

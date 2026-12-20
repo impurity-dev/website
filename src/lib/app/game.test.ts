@@ -8,6 +8,7 @@ import { Inventory } from '#lib/kit/rewards/inventory';
 import { Story } from '#lib/visit/story/story';
 import { Watcher } from '#lib/kit/watcher/watcher';
 import { Game, MAX_STEP } from './game';
+import { Intrusion } from '#lib/visit/breakin';
 import { FIXED_STEP } from '#lib/core/game-loop';
 import type { Stage } from './stages';
 import { LoadableMachine } from '#lib/core/loadable';
@@ -614,5 +615,13 @@ describe('the game, on what is said to it', () => {
         await new Promise((r) => setTimeout(r, 10));
 
         expect(cubes.is('ready')).toBe(true);
+    });
+
+    it('shows the break-in it is handed as the stand-in under the boot state', () => {
+        const intrusion = new Intrusion();
+        const game = new Game({ ...gameParts(), intrusion });
+        const stood = game.machines().find((m) => m.standIn && m.under === 'app:boot');
+
+        expect(stood?.machine).toBe(intrusion.machine);
     });
 });

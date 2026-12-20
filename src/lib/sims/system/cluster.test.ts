@@ -135,3 +135,12 @@ describe('the world', () => {
         expect(at).toEqual([100]);
     });
 });
+
+describe('the wires of a cluster', () => {
+    it('are the network it is handed, so a test can drop or delay what is sent', () => {
+        const net = new Network<M>({ machines: MACHINES.map((m) => m.id), random: () => 0 });
+
+        expect(new Cluster<M>({ network: net as Network<unknown> }).network).toBe(net);
+        expect(new Cluster<M>().network).toBeInstanceOf(Network);
+    });
+});

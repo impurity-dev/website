@@ -14,7 +14,6 @@
  * end by itself it says so and the director follows. Others ask with commands and hear
  * what happened as events.
  */
-import { construct, type Make } from '#lib/core/make';
 import { MAX_STEP } from '#lib/core/time';
 import type { GameLoop } from '#lib/core/game-loop';
 import { serveFight, type Blackout } from '#lib/visit/blackout';
@@ -64,8 +63,8 @@ export type GameSnapshot = {
 };
 
 export type GameProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
+    /** The break-in shown as a stand-in on the admin map; a test hands in its own. */
+    intrusion?: Intrusion;
     story: Story;
     blackout: Blackout;
     watcher: Watcher;
@@ -105,7 +104,6 @@ export { MAX_STEP };
  * mood of the visit, and the buses everything talks over. Only it starts or stops a stage.
  */
 export class Game {
-    protected readonly make: Make;
     readonly messages: Messaging;
     /** Whether the 3D world has come up (or given up): it loads behind the identity scan. */
     readonly world = new WorldLinkMachine();
@@ -155,8 +153,10 @@ export class Game {
     /** What the visitor asked of the page: the one copy, handed to the screens and the world. */
     readonly settings: Settings;
 
+    private readonly intrusion: Intrusion | undefined;
+
     constructor(props: GameProps) {
-        this.make = props.make ?? construct;
+        this.intrusion = props.intrusion;
         const { story, blackout, watcher, inventory, wrist, scans, settings, loop, avatar, live, mapView, atmosphere, audioDirector, messages, hub, ambushes } = props;
         [this.messages, this.hub, this.ambushes, this.loads] = [messages, hub, ambushes, props.loads];
         [this.atmosphere, this.audioDirector] = [atmosphere, audioDirector];
@@ -318,7 +318,7 @@ export class Game {
 
     /** The break-in lives in its screen: a fresh one, set down again, shows its moves. */
     private standInIntrusion = () => {
-        const { machine } = this.make(Intrusion);
+        const { machine } = this.intrusion ?? new Intrusion();
         machine.stop();
         return machine;
     };

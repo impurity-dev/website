@@ -1,4 +1,3 @@
-import type { Make } from '#lib/core/make';
 /**
  * THE CORTEX: the inside of a mind. A ring of dark tissue over nothing, the brain hanging
  * above it, and wired down from it a memory for every record in `/about`, each shaped
@@ -243,18 +242,9 @@ export const aboutLayout = (random: Random = Math.random): PlaceLayout => {
     };
 };
 
-export const createAboutRealm = (
-    scene: SceneContext,
-    shaders: ShaderLibrary,
-    voxels: VoxelFactory,
-    random: Random = Math.random,
-    onFight?: PlaceRealmProps['onFight'],
-    make?: Make
-) => {
+export const createAboutRealm = (scene: SceneContext, shaders: ShaderLibrary, voxels: VoxelFactory, random: Random = Math.random, onFight?: PlaceRealmProps['onFight']) => {
     const layout = aboutLayout(random);
-    // eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
     return new PlaceRealm({
-        make,
         ...layout,
         onFight,
         scene,

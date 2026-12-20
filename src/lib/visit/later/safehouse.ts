@@ -2,7 +2,6 @@
  * THE LEAK: the crew's hideout in leaked memory, an island of blocks the Watcher allocated and
  * lost the pointer to, so nothing it owns can see in (TUTORIAL 16.1, step 8).
  */
-import { construct, type Make } from '#lib/core/make';
 import { Lifecycle } from '#lib/core/lifecycle';
 import { LENS, stride, towards } from '#lib/engine/cameras/head';
 import type { SceneContext } from '@babylonjs/lite';
@@ -295,8 +294,6 @@ export type SafehouseRealmProps = {
     scene: SceneContext;
     shaders: ShaderLibrary;
     voxels: VoxelFactory;
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     random?: Random;
     /** What the visitor asked of the page. */
     settings: Settings;
@@ -305,7 +302,6 @@ export type SafehouseRealmProps = {
 const DEFAULTS = { random: Math.random as Random } satisfies Partial<SafehouseRealmProps>;
 
 export class SafehouseRealm extends Lifecycle implements RealmCore, Warpable, Framed, Fitting, Locatable, Marked, Beatable, Speaker, Focusable, Safe {
-    protected readonly make: Make;
     readonly id = 'safehouse';
     // larger on the lattice, so the same air is thinner by as much
     readonly theme: RealmTheme = {
@@ -327,12 +323,10 @@ export class SafehouseRealm extends Lifecycle implements RealmCore, Warpable, Fr
 
     constructor(private readonly props: SafehouseRealmProps) {
         super();
-        this.make = props.make ?? construct;
         const { scene, shaders, voxels, random } = withDefaults(props, DEFAULTS);
         const groups = [buildSafehouseVoxels(random), ...CREW.flatMap((m) => [figureVoxels(m.at, m.glow, false), armVoxels(m.at, m.glow, false), armVoxels(m.at, m.glow, true)])];
         const raised = CREW.map((_, i) => groupOf(i).talking);
-        this.cells = this.make(PlaceSkin, {
-            make: this.make,
+        this.cells = new PlaceSkin({
             scene,
             shaders,
             voxels,
@@ -345,7 +339,7 @@ export class SafehouseRealm extends Lifecycle implements RealmCore, Warpable, Fr
             edge: SAFEHOUSE_THEME.accent
         });
         this.own(this.cells);
-        this.lamp = this.make(Beam, {
+        this.lamp = new Beam({
             scene,
             shaders,
             name: 'safehouse-lamp',
@@ -472,12 +466,5 @@ export class SafehouseRealm extends Lifecycle implements RealmCore, Warpable, Fr
     };
 }
 
-export const createSafehouseRealm = (
-    scene: SceneContext,
-    shaders: ShaderLibrary,
-    voxels: VoxelFactory,
-    settings: Settings,
-    random?: Random,
-    make?: Make
-    // eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
-) => new SafehouseRealm({ scene, shaders, voxels, random, settings, make });
+export const createSafehouseRealm = (scene: SceneContext, shaders: ShaderLibrary, voxels: VoxelFactory, settings: Settings, random?: Random) =>
+    new SafehouseRealm({ scene, shaders, voxels, random, settings });

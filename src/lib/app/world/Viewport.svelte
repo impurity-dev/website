@@ -18,7 +18,6 @@
     import { WorldRunner } from './runner';
     import { ViewportMachine, type Lifecycle } from './lifecycle';
     import { SHADER_LIBRARY } from '#lib/engine/shaders/library';
-    import { MAKE } from '#lib/core/make';
     import { VOXELS } from '#lib/engine/voxels/factory';
     import { logger } from '#lib/core/logging';
     import { getLocation, locationPath, toHex } from '#lib/content/locations';
@@ -203,16 +202,12 @@
                 const gpu = createSceneScope(world, engine);
                 const shaders = gpu.get(SHADER_LIBRARY);
                 const voxels = gpu.get(VOXELS);
-                const make = gpu.get(MAKE);
-                // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
                 wipe = new VoxelWipe({ canvas: wipeCanvas, window: windowService });
-                // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
                 host = new WorldHost({
                     canvas,
                     scene,
                     shaders,
                     voxels,
-                    make,
                     parts: world.get(WORLD_PARTS),
                     events: messages.events,
                     settings,
@@ -230,7 +225,6 @@
                     fleet: scope.get(FLEET)
                 });
                 onmachines?.([...host.machines(), { under: '', machine: life }]);
-                // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
                 runner = new WorldRunner({ engine, messages, scene, host, atmosphere });
                 return runner.run().then(() => {
                     life.send({ type: 'loaded' });

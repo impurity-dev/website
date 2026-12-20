@@ -1,4 +1,3 @@
-import { construct } from '#lib/core/make';
 import { fakeVoxels } from '#lib/_test/voxels';
 import { describe, expect, it, vi } from 'vitest';
 import { DESTINATIONS, HIDEOUT } from '#lib/content/locations';
@@ -27,7 +26,6 @@ const build = {
     scene: {} as SceneContext,
     shaders: {} as ShaderLibrary,
     voxels: fakeVoxels(),
-    make: construct,
     settings: new Settings({ matches: () => false })
 };
 

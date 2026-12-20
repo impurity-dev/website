@@ -6,7 +6,6 @@
  * made here and given to the city by whoever builds the world.
  */
 import type { Deed } from '#lib/kit/explore';
-import { construct, type Make } from '#lib/core/make';
 import { Lifecycle } from '#lib/core/lifecycle';
 import type { SceneContext } from '@babylonjs/lite';
 import { BUILD, builtAt } from '#lib/engine/effects/build';
@@ -76,8 +75,6 @@ export type StreetSetProps = {
     shaders: ShaderLibrary;
     /** The voxel mesh maker of this engine. */
     voxels: VoxelFactory;
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     /** What the visitor asked of the page. */
     settings: Settings;
     /** The street, packed into cubes (`streetCubes`, made off the page); a test hands in its own. */
@@ -85,7 +82,6 @@ export type StreetSetProps = {
 };
 
 export class StreetSet extends Lifecycle {
-    protected readonly make: Make;
     /** The ward it lies beside: drawn only while that ward is near. */
     readonly ward = 'harbour';
     /** Where its air is judged: the fog is the street's, calm or turned, as it is here. */
@@ -164,24 +160,20 @@ export class StreetSet extends Lifecycle {
     private readonly cubes: StreetCubes;
 
     /** Made once its cubes are packed (off the page, in `cubes.ts`). */
-    static readonly create = async (parts: Omit<StreetSetProps, 'cubes'>) =>
-        // eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
-        new StreetSet({ ...parts, cubes: await streetCubes() });
+    static readonly create = async (parts: Omit<StreetSetProps, 'cubes'>) => new StreetSet({ ...parts, cubes: await streetCubes() });
 
     constructor(private readonly props: StreetSetProps) {
         super();
-        this.make = props.make ?? construct;
-        this.folk = this.make(Crowd);
-        this.whiff = this.make(Whiff);
-        this.pack = this.make(Pack);
-        this.train = this.make(TrainRun);
+        this.folk = new Crowd();
+        this.whiff = new Whiff();
+        this.pack = new Pack();
+        this.train = new TrainRun();
         const { scene, shaders, voxels, cubes } = props;
         this.steadyLight = props.settings.reducedMotion;
         this.cubes = cubes;
-        this.fightFx = this.make(FightFx, { pack: this.pack, steady: this.steadyLight });
-        this.people = this.make(StreetPeople, { host: this });
+        this.fightFx = new FightFx({ pack: this.pack, steady: this.steadyLight });
+        this.people = new StreetPeople({ host: this });
         this.parts = buildStreetParts({
-            make: this.make,
             own: this.own,
             scene,
             shaders,

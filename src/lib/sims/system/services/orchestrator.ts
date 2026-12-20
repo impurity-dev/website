@@ -19,7 +19,6 @@
  * Simplification: a job's work is a delay with nothing in it. What is real is the placing, the
  * fencing and the loss of its machine, not the work.
  */
-import { construct, type Make } from '#lib/core/make';
 import { Tally } from '#lib/core/tally';
 import { Registry } from '#lib/core/registry';
 import { MACHINES, type StateMachineId, type ServiceId } from '#lib/sims/topology';
@@ -59,13 +58,10 @@ export type Proposal = { id: string; data: OrchEntry };
 const serviceOf = new Map(MACHINES.map((m) => [m.id, m.service]));
 
 export type OrchestratorProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     safety: Safety;
 };
 
 export class Orchestrator {
-    protected readonly make: Make;
     readonly nodes = new Map<StateMachineId, NodeState>();
     readonly jobs = new Registry<JobState>({ what: 'job' });
     /** Completions refused because they named an epoch that had passed. */
@@ -80,10 +76,9 @@ export class Orchestrator {
     private readonly safety: Safety;
 
     constructor(props: OrchestratorProps) {
-        this.make = props.make ?? construct;
         const { safety } = props;
         this.safety = safety;
-        this.fleet = this.make(Fleet, { safety });
+        this.fleet = new Fleet({ safety });
         this.reset();
     }
 

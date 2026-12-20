@@ -5,7 +5,6 @@
  * the three partitions share one consensus group, so order is total across them; a real
  * system gives each partition its own leader.
  */
-import { construct, type Make } from '#lib/core/make';
 import { Registry } from '#lib/core/registry';
 import type { LedgerEvent, LogRecord, Message } from '#lib/sims/system/messages';
 import type { Env } from '#lib/sims/system/env';
@@ -16,15 +15,12 @@ import type { Actor, Context } from '#lib/sims/system/cluster';
 const PAGE = 24;
 
 export type EventLogProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     self: string;
     members: readonly string[];
     env: Env;
 };
 
 export class EventLog implements Actor<Message> {
-    protected readonly make: Make;
     readonly group: Group;
     /** Each partition, rebuilt from the committed log. */
     readonly partitions: LogRecord[][] = Array.from({ length: PARTITIONS }, () => []);
@@ -35,12 +31,10 @@ export class EventLog implements Actor<Message> {
     private readonly env: Env;
 
     constructor(props: EventLogProps) {
-        this.make = props.make ?? construct;
         const { self, members, env } = props;
         this.self = self;
         this.env = env;
-        this.group = this.make(Group, {
-            make: this.make,
+        this.group = new Group({
             name: 'log',
             self,
             members,

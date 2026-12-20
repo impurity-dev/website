@@ -38,15 +38,10 @@ const puzzleMachines = (): Mount[] => [
 
 const standIns = (): Mount[] => [
     { under: 'app:scan', machine: new ScanPhaseMachine(), standIn: true },
-    // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
     { under: '', machine: new LogViewer().machine, standIn: true },
-    // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
     { under: '', machine: new ArmsPresence().machine, standIn: true },
-    // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
     { under: '', machine: new ArmActor().machine, standIn: true },
-    // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
     { under: '', machine: new LegActor().machine, standIn: true },
-    // eslint-disable-next-line no-restricted-syntax -- a factory: it makes the parts others ask for
     { under: '', machine: new Expression().machine, standIn: true },
     { under: '', machine: new GaitMachine(), standIn: true },
     ...puzzleMachines()

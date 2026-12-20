@@ -1,4 +1,3 @@
-import { construct, type Make } from '#lib/core/make';
 import { homePath, inOwnerHome, OWNER_HOME, resolvePath } from '#lib/content/fs';
 import { designOf } from '#lib/kit/face';
 import { denied, elevate, LEARNED, type Learnable } from '#lib/kit/shell';
@@ -6,7 +5,7 @@ import { createExplorer, Explorer, type ExplorerFactory, type PlaceDef, type Res
 import { ArcadeFloor, ticketLine, type LessonId, type Taught } from '#lib/visit/arcade';
 import { isChaseWay, LEGS, HUSKS, Processes, type ChaseWay, legOf, STREET, TEACHES, type Prize, waysOf } from '#lib/visit/street';
 import { BEATS, TUTORIAL } from './script';
-import { Chase } from './chase';
+import { Chase, Chases } from './chase';
 import { Tips } from './tips';
 import { BARE_KILL, BLOCKED, HARMLESS, HUSKED } from './lines';
 import type { Beat, Counter, Place, Speaker, TipId } from './script';
@@ -34,14 +33,13 @@ import { StoryMachine } from './story-machine';
 type Placed<D> = D extends PlaceDef<infer S extends string, infer R> ? Explorer<S, R> : never;
 
 export type StoryProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     /** Makes the places the story walks about in (the street, the arcade floor). */
     explorers?: ExplorerFactory;
+    /** Starts the chase; a test hands in one that records. */
+    chases?: Chases;
 };
 
 export class Story {
-    protected readonly make: Make;
     /** A state for each beat, only running forward, then `over`. */
     readonly steps: StoryMachine;
     /** The street, wandered before anything notices: a child of the first beat. */
@@ -81,8 +79,7 @@ export class Story {
     private readonly learned = new Set<Learnable>();
 
     constructor(props: StoryProps = {}) {
-        this.make = props.make ?? construct;
-        this.husks = this.make(Processes);
+        this.husks = new Processes();
         const explorers = props.explorers ?? createExplorer;
         this.street = explorers({
             def: STREET,
@@ -93,17 +90,15 @@ export class Story {
                 this.heard('hub', this.street, r);
             }
         });
-        this.arcade = this.make(ArcadeFloor, {
-            make: this.make,
+        this.arcade = new ArcadeFloor({
             explorers,
             report: (r) => this.heard('arcade', this.arcade, r),
             teach: (t) => this.taught(t)
         });
         this.steps = new StoryMachine({ story: this, inside: { roam: this.street, arcade: this.arcade } });
 
-        this.tips = this.make(Tips, { snapshot: this.snapshot, set: this.set });
-        this.chase = this.make(Chase, {
-            make: this.make,
+        this.tips = new Tips({ snapshot: this.snapshot, set: this.set });
+        this.chase = (props.chases ?? new Chases()).start({
             host: {
                 snapshot: this.snapshot,
                 set: this.set,

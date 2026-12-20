@@ -303,5 +303,4 @@ export const directSound = (
     audioDirector: AudioDirector,
     /** The page's window: where the first gesture and the typing are heard. */
     windowService: WindowService
-    // eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
 ) => new SoundDirector({ audio, watcher, events, now, audioDirector, windowService }).dispose;

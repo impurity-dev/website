@@ -12,7 +12,6 @@
  * makes the way rise out of the water, and the visitor may then walk it. Nothing here draws:
  * `rising` (city/terrain.ts) says how far each way has come, and the city draws it.
  */
-import { construct, type Make } from '#lib/core/make';
 import { token } from '#lib/core/scope';
 import { Tally } from '#lib/core/tally';
 import { State, StateMachine, type Handlers, type Part } from '#lib/core/state-machine';
@@ -48,8 +47,6 @@ const crossings = (from: string, to: string): Chapter[] => {
 };
 
 export type HubProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     /** The Watcher, as far as the journey asks of it (read live). */
     watcher?: { readonly ghost: boolean };
 };
@@ -65,7 +62,7 @@ class ChapterPuzzle implements Part {
         const { hub } = this.props;
         const c = hub.currentChapter();
         if (!c) return;
-        hub.current_ = hub.make(Puzzle, { spec: c.puzzle, world: hub.world });
+        hub.current_ = new Puzzle({ spec: c.puzzle, world: hub.world });
         hub.current_.start();
         // a way opened already has nothing to say about what is in it
         if (hub.opened(c)) return;
@@ -92,7 +89,7 @@ class ChapterInvestigatingState extends State<ChapterState, ChapterEvent> {
     constructor(props: HubBody) {
         super();
         const { hub } = props;
-        this.child = hub.make(ChapterPuzzle, props);
+        this.child = new ChapterPuzzle(props);
         this.on = {
             ran: () => {
                 hub.current_?.check();
@@ -248,7 +245,6 @@ class HubMachine extends StateMachine<HubState, HubEvent> {
 export const HUB = token<Hub>('hub');
 
 export class Hub {
-    readonly make: Make;
     readonly world: InstanceType<typeof HubBox>;
     readonly chapter: ChapterMachine;
     readonly machine: HubMachine;
@@ -274,8 +270,7 @@ export class Hub {
     behind = false;
 
     constructor(props: HubProps = {}) {
-        this.make = props.make ?? construct;
-        this.world = this.make(HubBox);
+        this.world = new HubBox();
         this.watcher = props.watcher ?? { ghost: false };
         this.chapter = new ChapterMachine({ hub: this });
         this.machine = new HubMachine({ hub: this });

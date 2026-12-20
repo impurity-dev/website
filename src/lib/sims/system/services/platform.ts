@@ -5,7 +5,6 @@
  * same id if no answer comes: the ledger takes a repeated id once, so retrying is safe. When
  * a write has taken effect the caches are told to forget the key.
  */
-import { construct, type Make } from '#lib/core/make';
 import type { Env } from '#lib/sims/system/env';
 import { idsOf, ledgerMembers, nearestFirst, zoneOf } from '#lib/sims/system/directory';
 import type { Message } from '#lib/sims/system/messages';
@@ -19,14 +18,11 @@ type Req = Extract<Message, { type: 'req' }>;
 type Job = { from: string; req: Req; tries: number; stage: 'cache' | 'ledger' };
 
 export type PlatformProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     self: string;
     env: Env;
 };
 
 export class Platform implements Actor<Message> {
-    protected readonly make: Make;
     private readonly jobs = new Calls<Job>();
     private readonly hints = new Map<number, string>();
     private readonly router: InstanceType<typeof Router>;
@@ -36,8 +32,7 @@ export class Platform implements Actor<Message> {
     private readonly env: Env;
 
     constructor(props: PlatformProps) {
-        this.make = props.make ?? construct;
-        this.router = this.make(Router);
+        this.router = new Router();
         const { self, env } = props;
         this.self = self;
         this.env = env;

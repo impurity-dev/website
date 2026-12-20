@@ -20,19 +20,17 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 <!-- prettier-ignore-start -->
 <!-- board:start -->
 
-### Queue: what is next (2)
+### Queue: what is next (1)
 
 | # | Plan | State | Blocked by |
 | - | ---- | ----- | ---------- |
 | 2 | [Layout: a `src/lib` a stranger can navigate](plan/02-layout.md) | To do | - |
-| 3 | [Remove `Make`: inject what a test must fake, `new` the rest](plan/03-remove-make.md) | To do | - |
 
-### To do (2)
+### To do (1)
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
 | 2 | [Layout: a `src/lib` a stranger can navigate](plan/02-layout.md) | 0/12 | - | Make src/lib readable at a glance - sub-folders by role inside every big unit, one meaning per folder name, no loose files in app/core, tests and stories beside code in a fixed place. |
-| 3 | [Remove `Make`: inject what a test must fake, `new` the rest](plan/03-remove-make.md) | 0/8 | - | Remove `Make` (`core/make.ts`, `MAKE`, every `make?: Make` prop and `this.make(X, …)` call); a collaborator a test must fake is injected through the constructor, any other is made with `new` where it is used. |
 
 ### In progress (0)
 

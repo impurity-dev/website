@@ -37,9 +37,5 @@ class WristServer extends Lifecycle {
     }
 }
 
-export const serveWrist = (
-    commands: Handles<WristCommands>,
-    events: Listens<WorldEvents & WatcherEvents & WristEvents> & Announces<WristEvents>,
-    deck: WristDeck
-    // eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
-) => new WristServer({ commands, events, deck }).dispose;
+export const serveWrist = (commands: Handles<WristCommands>, events: Listens<WorldEvents & WatcherEvents & WristEvents> & Announces<WristEvents>, deck: WristDeck) =>
+    new WristServer({ commands, events, deck }).dispose;

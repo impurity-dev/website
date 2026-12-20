@@ -41,7 +41,6 @@
         if (!el || !parent || !ctx) return;
         if (settings.reducedMotion) return;
 
-        // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
         const ripples = new HexRipples({ seed: Date.now(), colours });
         const start = performance.now();
         let frame = 0;

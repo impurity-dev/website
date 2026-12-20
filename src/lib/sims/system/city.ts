@@ -4,7 +4,6 @@
  * seed. This is the one engine that the map, the streets and the last fight are driven by.
  */
 import type { AppName } from './services/fleet';
-import { construct, type Make } from '#lib/core/make';
 import { token } from '#lib/core/scope';
 import { MACHINES } from '#lib/sims/topology';
 import { idsOf, ledgerMembers } from './directory';
@@ -36,8 +35,6 @@ const ZONE_ORDER = { a: 0, b: 1, c: 2, w: 0 } as const;
 type Starts = { boot: (ctx: ReturnType<Cluster<Message>['contextOf']>) => void };
 
 export type CityProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     seed?: number;
     /** The environment the city's parts read and change; a fresh one if none is handed in. */
     env?: Env;
@@ -48,11 +45,9 @@ export type CityProps = {
 /** Makes a city: injected where a city is wanted, so a test can hand in a small or stubbed one. */
 export type CityFactory = (props?: CityProps) => City;
 export const CITIES = token<CityFactory>('cities');
-// eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
 export const createCity: CityFactory = (props) => new City(props);
 
 export class City {
-    protected readonly make: Make;
     readonly world: Cluster<Message>;
     readonly env: Env;
     readonly workload: Workload;
@@ -68,42 +63,41 @@ export class City {
     private samples = 0;
 
     constructor(props: CityProps = {}) {
-        this.make = props.make ?? construct;
         const { seed = 1 } = props;
-        this.env = props.env ?? this.make(Env, { make: this.make });
-        this.telemetry = props.telemetry ?? this.make(Telemetry);
-        this.world = this.make(Cluster<Message>, { make: this.make, seed });
-        this.workload = this.make(Workload, { random: this.world.random });
+        this.env = props.env ?? new Env({});
+        this.telemetry = props.telemetry ?? new Telemetry();
+        this.world = new Cluster<Message>({ seed });
+        this.workload = new Workload({ random: this.world.random });
         const { world, env } = this;
         const control = idsOf('control');
         const log = idsOf('log');
         for (const m of MACHINES) {
             switch (m.service) {
                 case 'ingress':
-                    world.install(m.id, this.make(Ingress, { self: m.id, env }));
+                    world.install(m.id, new Ingress({ self: m.id, env }));
                     break;
                 case 'registry':
-                    world.install(m.id, this.make(ServiceRegistry, { self: m.id, env }));
+                    world.install(m.id, new ServiceRegistry({ self: m.id, env }));
                     break;
                 case 'gateway':
-                    world.install(m.id, this.make(Gateway, { self: m.id, env }));
+                    world.install(m.id, new Gateway({ self: m.id, env }));
                     break;
                 case 'platform':
-                    world.install(m.id, this.make(Platform, { make: this.make, self: m.id, env }));
+                    world.install(m.id, new Platform({ self: m.id, env }));
                     break;
                 case 'cache':
-                    world.install(m.id, this.make(Cache, { make: this.make, self: m.id, env }));
+                    world.install(m.id, new Cache({ self: m.id, env }));
                     break;
                 case 'control':
-                    world.install(m.id, this.make(Control, { make: this.make, self: m.id, members: control, env }));
+                    world.install(m.id, new Control({ self: m.id, members: control, env }));
                     break;
                 case 'log':
-                    world.install(m.id, this.make(EventLog, { make: this.make, self: m.id, members: log, env }));
+                    world.install(m.id, new EventLog({ self: m.id, members: log, env }));
                     break;
                 case 'consumers':
                     world.install(
                         m.id,
-                        this.make(Pump, {
+                        new Pump({
                             self: m.id,
                             config: {
                                 prefix: 'partition',
@@ -124,7 +118,7 @@ export class City {
                 case 'relay':
                     world.install(
                         m.id,
-                        this.make(Pump, {
+                        new Pump({
                             self: m.id,
                             config: {
                                 prefix: 'bridge',
@@ -143,8 +137,8 @@ export class City {
                     );
                     break;
                 case 'batch': {
-                    const derived = this.make(Derived, { self: m.id, env });
-                    const pump = this.make(Pump, {
+                    const derived = new Derived({ self: m.id, env });
+                    const pump = new Pump({
                         self: m.id,
                         config: {
                             prefix: `batch/${m.id}`,
@@ -160,19 +154,18 @@ export class City {
                         },
                         env
                     });
-                    world.install(m.id, this.make(Batch, { derived, pump }));
+                    world.install(m.id, new Batch({ derived, pump }));
                     break;
                 }
                 case 'graph':
                 case 'search':
                 case 'mirror':
-                    world.install(m.id, this.make(Derived, { self: m.id, env }));
+                    world.install(m.id, new Derived({ self: m.id, env }));
                     break;
                 case 'ledger':
                     world.install(
                         m.id,
-                        this.make(Ledger, {
-                            make: this.make,
+                        new Ledger({
                             self: m.id,
                             shard: m.shard!,
                             members: ledgerMembers(m.shard!),
@@ -183,12 +176,12 @@ export class City {
                     break;
             }
         }
-        for (const m of MACHINES) world.attach(m.id, this.make(Agent, { make: this.make, self: m.id, env, network: world.network }));
+        for (const m of MACHINES) world.attach(m.id, new Agent({ self: m.id, env, network: world.network }));
         for (const m of MACHINES) {
             const actor = world.actor<Starts & never>(m.id) as unknown as Partial<Starts> | undefined;
             actor?.boot?.(world.contextOf(m.id));
         }
-        this.serving = this.make(Serving, {
+        this.serving = new Serving({
             step: STEP,
             random: world.random,
             cluster: world,

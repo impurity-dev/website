@@ -9,10 +9,8 @@
     let { children } = $props();
 
     // the one facade to the browser's window, for every page and screen below
-    // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const windowService = new WindowService();
     setWindow(windowService);
-    // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     setSettings(new Settings({ matches: windowService.matches }));
 </script>
 

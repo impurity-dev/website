@@ -24,7 +24,6 @@ export const createFsCommands = (
     host: SystemHost,
     root?: FsDir
 ): Record<string, Command> => {
-    // eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
     const ctx = new ShellContext({ terminal, navigate, state, host, root });
     const misc = createMiscCommands(ctx);
     const commands: Record<string, Command> = {

@@ -4,7 +4,6 @@
  * what can be made out from where you are (`markers`). Each place supplies only its
  * scenery, its objects and where to stand.
  */
-import { construct, type Make } from '#lib/core/make';
 import { Registry } from '#lib/core/registry';
 import { Tally } from '#lib/core/tally';
 import type { Patrol } from '#lib/engine/scene/realm';
@@ -84,8 +83,6 @@ export type PlaceRealmProps = PlaceLayout & {
     shaders: ShaderLibrary;
     /** The voxel mesh maker of this engine. */
     voxels: VoxelFactory;
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     theme: RealmTheme;
     /** Edge and circuitry colour of every block: dim, so lamps and lights do the lighting. */
     edge: Rgb;
@@ -99,6 +96,9 @@ export type PlaceRealmProps = PlaceLayout & {
     random?: Random;
     /** The end fight is over: won (no reward), or lost (what it costs: signal, and a landmark). */
     onFight?: (result: PlaceFightResult) => void;
+    /** The hunt and the end fight of the place; a test hands in its own. */
+    hunt?: PlaceHunt;
+    fight?: PlaceFight;
 };
 
 export type PlaceFightResult = { won: boolean; signal: number; landmarks: number };
@@ -234,7 +234,6 @@ export const placeMarkers = (
 };
 
 export class PlaceRealm extends Lifecycle implements RealmCore, Warpable, Framed, Fitting, Locatable, Regarding, Sighted, Marked, Steppable, Focusable, Pingable, Patrolled {
-    protected readonly make: Make;
     /** World units to one of the place's own. */
     private readonly scale: number;
     readonly id: string;
@@ -284,9 +283,8 @@ export class PlaceRealm extends Lifecycle implements RealmCore, Warpable, Framed
 
     constructor(props: PlaceRealmProps) {
         super();
-        this.make = props.make ?? construct;
-        this.placeHunt = this.own(this.make(PlaceHunt));
-        this.fight = this.own(this.make(PlaceFight));
+        this.placeHunt = this.own(props.hunt ?? new PlaceHunt());
+        this.fight = this.own(props.fight ?? new PlaceFight());
         const { scene, shaders, voxels, theme, root, edge, fogScale = 0.85 } = props;
         this.layout = props;
         this.onFight = props.onFight;
@@ -313,8 +311,7 @@ export class PlaceRealm extends Lifecycle implements RealmCore, Warpable, Framed
             hidden: isHidden(nameOf(prop.path)),
             i
         }));
-        this.cells = this.make(PlaceSkin, {
-            make: this.make,
+        this.cells = new PlaceSkin({
             scale: this.scale,
             scene,
             shaders,
@@ -326,7 +323,7 @@ export class PlaceRealm extends Lifecycle implements RealmCore, Warpable, Framed
             claim: [...numbered.filter((p) => !p.hidden).map((p) => p.i + 1), 0, ...numbered.filter((p) => p.hidden).map((p) => p.i + 1)],
             edge
         });
-        this.beyond = this.make(LatticeSkin, {
+        this.beyond = new LatticeSkin({
             scene,
             shaders,
             voxelManager: voxels,
@@ -338,7 +335,7 @@ export class PlaceRealm extends Lifecycle implements RealmCore, Warpable, Framed
         });
         this.lamps = (props.lamps ?? []).map((lamp, i) => ({
             lamp,
-            beam: this.make(Beam, {
+            beam: new Beam({
                 scene,
                 shaders,
                 name: `${this.id}-lamp-${i}`,

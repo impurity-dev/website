@@ -9,7 +9,6 @@ import { findLandmark, landmark, LANDMARKS, mesh, SPEED } from './nav';
 import { token } from '#lib/core/scope';
 
 export const createAvatar = (start = 'plaza:harbour') =>
-    // eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
     new NavAgent({
         ground: {
             id: 'avatar',

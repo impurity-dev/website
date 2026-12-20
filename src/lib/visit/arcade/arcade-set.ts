@@ -4,7 +4,6 @@
  * never turns: the anger lives outside. The feet are walked by whoever hosts the world.
  */
 import type { Deed } from '#lib/kit/explore';
-import { construct, type Make } from '#lib/core/make';
 import { Lifecycle } from '#lib/core/lifecycle';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
@@ -98,8 +97,6 @@ export type ArcadeSetProps = {
     shaders: ShaderLibrary;
     /** The voxel mesh maker of this engine. */
     voxels: VoxelFactory;
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     frame: Frame;
     /** What the visitor asked of the page. */
     settings: Settings;
@@ -108,7 +105,6 @@ export type ArcadeSetProps = {
 };
 
 export class ArcadeSet extends Lifecycle {
-    protected readonly make: Make;
     /** The ward it lies beside: drawn only while that ward is near. */
     readonly ward = 'harbour';
     readonly airAt: Vec3Tuple;
@@ -135,13 +131,12 @@ export class ArcadeSet extends Lifecycle {
 
     constructor(private readonly props: ArcadeSetProps) {
         super();
-        this.make = props.make ?? construct;
-        this.track = this.make(Track);
+        this.track = new Track();
         const { scene, shaders, voxels, frame, onLap } = props;
         this.frame = frame;
         this.still = props.settings.reducedMotion;
         this.airAt = frame.at([0, 0, 0]);
-        this.skin = this.make(LatticeSkin, {
+        this.skin = new LatticeSkin({
             scene,
             shaders,
             voxelManager: voxels,
@@ -153,7 +148,7 @@ export class ArcadeSet extends Lifecycle {
             sway: 0
         });
         // what moves in it (the claw, the pinballs' balls, the mirror ball): cubes put right every frame
-        this.moving = this.make(LatticeSkin, {
+        this.moving = new LatticeSkin({
             scene,
             shaders,
             voxelManager: voxels,
@@ -164,8 +159,7 @@ export class ArcadeSet extends Lifecycle {
             shader: 'town',
             sway: 0
         });
-        this.people = this.make(FigureSwarm, {
-            make: this.make,
+        this.people = new FigureSwarm({
             scene,
             shaders,
             voxels,
@@ -175,22 +169,21 @@ export class ArcadeSet extends Lifecycle {
             accent: NEON,
             calm: NEON
         });
-        const calm = this.make(Turn, { origin: [0, 0, 0] });
+        const calm = new Turn({ origin: [0, 0, 0] });
         calm.set('calm');
         this.skin.setTurn(calm);
         // under a roof: no fog on it, no mist, no banks
         for (const indoors of [this.skin, this.moving, this.people.skin]) indoors.setIndoors(clearOf(0));
         this.moving.setTurn(calm);
         this.people.skin.setTurn(calm);
-        this.screens = this.make(CabinetScreens, { scene, shaders, frame });
-        this.confetti = this.make(ConfettiEmitter, {
-            make: this.make,
+        this.screens = new CabinetScreens({ scene, shaders, frame });
+        this.confetti = new ConfettiEmitter({
             scene,
             shaders,
             floor: frame.at([0, -HALL.pit, 0])[1]
         });
-        this.board = this.make(Scoreboard, { scene, shaders, frame });
-        this.karts = this.make(Karts, {
+        this.board = new Scoreboard({ scene, shaders, frame });
+        this.karts = new Karts({
             scene,
             shaders,
             frame,
@@ -201,15 +194,14 @@ export class ArcadeSet extends Lifecycle {
         });
         this.own(this.confetti);
         this.own(this.board);
-        this.glass = this.make(PaneGlass, {
+        this.glass = new PaneGlass({
             scene,
             shaders,
             name: 'arcade-glass',
             count: PANES.length
         });
         this.glass.setCalm(true);
-        this.drivers = this.make(FigureSwarm, {
-            make: this.make,
+        this.drivers = new FigureSwarm({
             scene,
             shaders,
             voxels,
@@ -221,7 +213,7 @@ export class ArcadeSet extends Lifecycle {
         });
         this.drivers.skin.setTurn(calm);
         this.drivers.skin.setIndoors(clearOf(0));
-        this.neon = this.make(NeonSigns, {
+        this.neon = new NeonSigns({
             scene,
             shaders,
             name: 'arcade-signs',

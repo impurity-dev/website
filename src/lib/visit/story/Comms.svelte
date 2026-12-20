@@ -23,7 +23,6 @@
     let { commands, onsound = () => {}, settings }: Props = $props();
 
     /** Calls stack up, each coming in at the bottom; the story's words feed it. */
-    // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const calls = new CallStack({
         onSound: (sound) => onsound({ ...sound, pitch: voiceOf(sound.who).pitch })
     });

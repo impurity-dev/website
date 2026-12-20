@@ -51,7 +51,6 @@
     /** Bring the simulations into view, above the open terminal. */
     const reveal = () => document.getElementById('cluster')?.scrollIntoView({ block: 'start' });
 
-    // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const confirm = new Confirm();
     const commands = createResumeCommands(terminal, shellState, lab, {
         show,
@@ -77,7 +76,6 @@
             props.onenter().then(() => goto(resolve('/')));
         }
     });
-    // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const shell = new TerminalSession({ terminal, commands, confirm });
     WELCOME.forEach((line) => terminal.print(line));
 

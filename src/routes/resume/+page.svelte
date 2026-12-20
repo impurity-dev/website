@@ -9,7 +9,6 @@
     const { profile } = RESUME;
     const windowService = getWindow();
     const settings = getSettings();
-    // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const themes = new ThemeRepository({ storage: windowService.storage('local') });
 </script>
 

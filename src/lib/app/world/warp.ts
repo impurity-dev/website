@@ -3,7 +3,6 @@
  * undone) a door's tunnel, swap, burst in, settle. A trip asked for during another is queued
  * and made when it lands. This keeps the trip; the controller says when one starts and ends.
  */
-import { construct, type Make } from '#lib/core/make';
 import { Lifecycle } from '#lib/core/lifecycle';
 import type { SceneContext } from '@babylonjs/lite';
 import { getLocation, HUB_ID, type Rgb } from '#lib/content/locations';
@@ -69,8 +68,6 @@ type TravelHost = {
 };
 
 export type WarpProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     scene: SceneContext;
     shaders: ShaderLibrary;
     world: TravelWorld;
@@ -81,7 +78,6 @@ export type WarpProps = {
 };
 
 export class Warp extends Lifecycle {
-    protected readonly make: Make;
     private readonly wormhole: Wormhole;
     private jump: Jump | undefined;
     private queued: string | undefined;
@@ -90,8 +86,7 @@ export class Warp extends Lifecycle {
 
     constructor(private readonly props: WarpProps) {
         super();
-        this.make = props.make ?? construct;
-        this.wormhole = this.make(Wormhole, { scene: props.scene, shaders: props.shaders });
+        this.wormhole = new Wormhole({ scene: props.scene, shaders: props.shaders });
         this.own(this.wormhole);
     }
 

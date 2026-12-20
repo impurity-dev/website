@@ -2,7 +2,6 @@
  * Everything in a place, as one mesh of lattice cells. Each group of blocks it was made from can
  * be heated or taken away by writing the table its shader reads; the mesh is never rebuilt.
  */
-import { construct, type Make } from '#lib/core/make';
 import { Lifecycle } from '#lib/core/lifecycle';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
@@ -15,8 +14,6 @@ import type { VoxelFactory } from './factory';
 import type { Voxel } from './block';
 
 export type PlaceSkinProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     scene: SceneContext;
     shaders: ShaderLibrary;
     /** The voxel mesh maker of this engine. */
@@ -31,22 +28,26 @@ export type PlaceSkinProps = {
     scale?: number;
     /** The colour the lattice glows with along its cell edges. */
     edge: Rgb;
+    /** The lattice skin is made from the cells the groups lay out: a test hands in fakes. */
+    parts?: PlaceSkinParts;
 };
 
+export class PlaceSkinParts {
+    skin = (props: ConstructorParameters<typeof LatticeSkin>[0]) => new LatticeSkin(props);
+}
+
 export class PlaceSkin extends Lifecycle {
-    protected readonly make: Make;
     private readonly skin: LatticeSkin;
     private readonly table: Float32Array;
     private changed = false;
 
     constructor(props: PlaceSkinProps) {
         super();
-        this.make = props.make ?? construct;
-        const { scene, shaders, voxels, name, groups, claim, apart, scale, edge } = props;
+        const { scene, shaders, voxels, name, groups, claim, apart, scale, edge, parts = new PlaceSkinParts() } = props;
         const made = latticed(groups, { claim, apart, scale });
         const { table, cells } = placeTable(made);
         this.table = table;
-        this.skin = this.make(LatticeSkin, {
+        this.skin = parts.skin({
             scene,
             shaders,
             voxelManager: voxels,

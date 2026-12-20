@@ -7,6 +7,7 @@ import { CommandBus } from '#lib/core/messaging/command-bus';
 import type { WorldCommands, WorldEvents } from '#lib/engine/messages';
 import { serveWatcher, type WatcherCommands, type WatcherEvents, type WatcherReplies } from '#lib/kit/watcher';
 import type { OpeningEvents, StoryEvents } from './messages';
+import { Chases, type Chase } from './chase';
 import { Watcher } from '#lib/kit/watcher/watcher';
 import { directStory } from './direct';
 import { BEATS, TIPS, SPEAKERS } from './script';
@@ -1587,5 +1588,16 @@ describe('the wrecked car', () => {
         for (const f of more) slots.push((f as { deed: { detail: number } }).deed.detail);
         expect(slots).toHaveLength(3);
         expect(new Set(slots).size).toBe(3);
+    });
+});
+
+describe('the chase of a story', () => {
+    it('is started by the Chases it is given', () => {
+        const chase = {} as Chase;
+        const start = vi.fn(() => chase);
+        const story = new Story({ chases: Object.assign(new Chases(), { start }) });
+
+        expect(story.chase).toBe(chase);
+        expect(start).toHaveBeenCalledOnce();
     });
 });

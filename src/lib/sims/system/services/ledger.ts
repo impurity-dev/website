@@ -9,7 +9,6 @@
  * what happened and the message saying so can never disagree. The leader relays the outbox
  * to the event log at least once; the log drops repeats.
  */
-import { construct, type Make } from '#lib/core/make';
 import { Registry } from '#lib/core/registry';
 import { apply as applyWrite, merge, read, seenBy, type Datum } from '#lib/sims/system/merge';
 import type { LedgerEvent, Message, MoveStep } from '#lib/sims/system/messages';
@@ -32,8 +31,6 @@ type Adopt = { t: 'adopt'; slot: number; data: [string, Datum][]; ids: [string, 
 type Drop = { t: 'drop'; slot: number; to: number };
 
 export type LedgerProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     self: string;
     shard: number;
     members: readonly string[];
@@ -42,7 +39,6 @@ export type LedgerProps = {
 };
 
 export class Ledger implements Actor<Message> {
-    protected readonly make: Make;
     readonly group: Group;
     readonly store = new Registry<Datum>({ what: 'datum' });
     /** Everything that has happened here, in order: what the outbox relays. */
@@ -77,14 +73,12 @@ export class Ledger implements Actor<Message> {
     private readonly env: Env;
 
     constructor(props: LedgerProps) {
-        this.make = props.make ?? construct;
         const { self, shard, members, logMembers, env } = props;
         this.self = self;
         this.shard = shard;
         this.logMembers = logMembers;
         this.env = env;
-        this.group = this.make(Group, {
-            make: this.make,
+        this.group = new Group({
             name: `ledger-${shard}`,
             self,
             members,

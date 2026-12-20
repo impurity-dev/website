@@ -1,4 +1,3 @@
-import type { Make } from '#lib/core/make';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Settings } from '#lib/core/settings';
 import type { Realm } from '#lib/engine/scene/realm';
@@ -15,8 +14,6 @@ export type RealmBuild = {
     scene: SceneContext;
     shaders: ShaderLibrary;
     voxels: VoxelFactory;
-    /** Makes the parts a realm builds for itself. */
-    make: Make;
     settings: Settings;
     /** Already named for the realm being built: it says `place.fought` with the realm's own id. */
     onFight: (result: Fought) => void;
@@ -36,27 +33,27 @@ export type RealmDef = {
 export const REALMS: readonly RealmDef[] = [
     {
         id: 'about',
-        create: ({ scene, shaders, voxels, make, onFight }) => createAboutRealm(scene, shaders, voxels, undefined, onFight, make)
+        create: ({ scene, shaders, voxels, onFight }) => createAboutRealm(scene, shaders, voxels, undefined, onFight)
     },
     {
         id: 'experience',
-        create: ({ scene, shaders, voxels, make, onFight }) => createExperienceRealm(scene, shaders, voxels, undefined, onFight, make)
+        create: ({ scene, shaders, voxels, onFight }) => createExperienceRealm(scene, shaders, voxels, undefined, onFight)
     },
     {
         id: 'projects',
-        create: ({ scene, shaders, voxels, make, onFight }) => createProjectsRealm(scene, shaders, voxels, undefined, onFight, make)
+        create: ({ scene, shaders, voxels, onFight }) => createProjectsRealm(scene, shaders, voxels, undefined, onFight)
     },
     {
         id: 'skills',
-        create: ({ scene, shaders, voxels, make, onFight }) => createSkillsRealm(scene, shaders, voxels, undefined, onFight, make)
+        create: ({ scene, shaders, voxels, onFight }) => createSkillsRealm(scene, shaders, voxels, undefined, onFight)
     },
     {
         id: 'contact',
-        create: ({ scene, shaders, voxels, make, onFight }) => createContactRealm(scene, shaders, voxels, undefined, onFight, make)
+        create: ({ scene, shaders, voxels, onFight }) => createContactRealm(scene, shaders, voxels, undefined, onFight)
     },
     {
         id: 'safehouse',
-        create: ({ scene, shaders, voxels, make, settings }) => createSafehouseRealm(scene, shaders, voxels, settings, undefined, make)
+        create: ({ scene, shaders, voxels, settings }) => createSafehouseRealm(scene, shaders, voxels, settings, undefined)
     }
 ];
 

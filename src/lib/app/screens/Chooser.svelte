@@ -44,18 +44,13 @@
     };
     let { profile, onhack, settings, gpu, ready }: Props = $props();
 
-    // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const registry = new CardRegistry();
     // the settings are one service for the page's life, not a value to follow
     // svelte-ignore state_referenced_locally
-    // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const arrival = new Arrival({ settings });
-    // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const check = new GpuCheck();
     // svelte-ignore state_referenced_locally
-    // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const departure = new Departure({ settings });
-    // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const choice = new Choice({
         departure,
         check,

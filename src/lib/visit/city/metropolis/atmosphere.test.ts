@@ -4,22 +4,16 @@ import { SEARCHLIGHTS } from './weather/searchlights';
 import { CityView } from './cityrig';
 
 vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
-
 const make = (over: Partial<AtmosphereProps> = {}, solid = 1, since = 10) => {
-    const beams: { set: ReturnType<typeof vi.fn> }[] = [];
+    const beams = Array.from({ length: SEARCHLIGHTS }, () => ({ set: vi.fn(), dispose: vi.fn() }));
     const skins = [{ skin: { setLamps: vi.fn() } }];
     const theme = { fogColor: [1, 0, 0], fogDensity: 0.05, banks: 0.7 } as never;
     const scene = { fog: { color: [0, 0, 0], density: 0, end: 0 } };
     const construction = { solid: vi.fn(() => solid), sinceBuilt: vi.fn(() => since) };
     const turn = { angerAt: vi.fn(() => 0) };
     const props = {
-        make: vi.fn(() => {
-            const beam = { set: vi.fn() };
-            beams.push(beam);
-            return beam;
-        }),
         scene,
-        shaders: {},
+        searchlights: beams,
         theme,
         turn,
         districts: [],

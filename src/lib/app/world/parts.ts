@@ -1,4 +1,3 @@
-/* eslint-disable no-restricted-syntax -- a factory: it makes the parts others ask for */
 import type { SceneContext } from '@babylonjs/lite';
 import { token } from '#lib/core/scope';
 import { FramePerf, LiteTiming } from '#lib/engine/perf/frame-perf';
@@ -7,8 +6,14 @@ import { Player } from '#lib/player/world';
 import { ArcadeSet } from '#lib/visit/arcade/world';
 import { CityRealm } from '#lib/visit/city/metropolis/world';
 import { StreetSet, type StreetSetProps } from '#lib/visit/street/world';
-import { HuntRig } from './hunt-rig';
+import { Beam } from '#lib/engine/effects/beam';
+import { DroneFlock, WatcherEye } from '#lib/kit/watcher/world';
+import { EYE_LIGHT, HuntRig, type HuntRigBuild } from './hunt-rig';
 import { Warp } from './warp';
+import { BuildIn } from './build-in';
+import { FrameSystems } from './frame-systems';
+import { Hud } from './hud';
+import { Intro } from './intro';
 
 /**
  * Makes the 3D parts the world host puts in its scene. The host asks for each, so a test hands
@@ -26,9 +31,23 @@ export class WorldParts {
 
     city = (props: Parameters<typeof CityRealm.assemble>[0]) => CityRealm.assemble(props);
 
-    huntRig = (props: ConstructorParameters<typeof HuntRig>[0]) => new HuntRig(props);
+    huntRig = ({ scene, shaders, fleet, onNear }: HuntRigBuild) =>
+        new HuntRig({
+            eye: new WatcherEye({ scene, shaders }),
+            beam: new Beam({ scene, shaders, name: 'eye-beam', tint: EYE_LIGHT }),
+            drones: new DroneFlock({ scene, shaders, fleet }),
+            onNear
+        });
 
     warp = (props: ConstructorParameters<typeof Warp>[0]) => new Warp(props);
+
+    frames = (props: ConstructorParameters<typeof FrameSystems>[0]) => new FrameSystems(props);
+
+    intro = (props: ConstructorParameters<typeof Intro>[0]) => new Intro(props);
+
+    hud = (props: ConstructorParameters<typeof Hud>[0]) => new Hud(props);
+
+    buildIn = () => new BuildIn();
 
     player = (props: ConstructorParameters<typeof Player>[0]) => new Player(props);
 }

@@ -25,7 +25,6 @@ import { MAP_VIEW } from '#lib/sims/topology';
 import { RENDER_LOOP } from '#lib/core/game-loop';
 import { SHADER_LIBRARY } from '#lib/engine/shaders/library';
 import { VOXELS } from '#lib/engine/voxels/factory';
-import { MAKE } from '#lib/core/make';
 import { WORLD_PARTS } from './world/parts';
 import { createAppScope, createSceneScope, createVisitScope, createWorldScope } from './services';
 
@@ -93,7 +92,7 @@ describe('the scopes', () => {
             VISIT_CLOCK
         ]);
         const world = createWorldScope(visit).validate([RENDER_LOOP, WORLD_PARTS]);
-        const scene = createSceneScope(world, {} as never).validate([SHADER_LIBRARY, VOXELS, MAKE]);
+        const scene = createSceneScope(world, {} as never).validate([SHADER_LIBRARY, VOXELS]);
         expect(scene.get(VOXELS)).toBe(scene.get(VOXELS));
         expect(visit.get(HUB)).toBe(visit.get(HUB));
     });

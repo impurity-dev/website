@@ -44,7 +44,6 @@ export const layout = <Id extends string>(table: Table<Id>): Layout<Id> => {
     const ids = Object.keys(table.waypoints) as Id[];
     const known = new Set<string>(ids);
     const waypoint = (id: string) => table.waypoints[id as Id];
-    // eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
     const navMesh = new NavMesh({
         links: table.ways.map((way) => {
             for (const end of [way.from, way.to]) if (!known.has(end)) throw new Error(`a way runs to '${end}', which is not a waypoint`);

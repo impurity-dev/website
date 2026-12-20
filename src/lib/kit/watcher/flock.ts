@@ -1,4 +1,3 @@
-import { construct, type Make } from '#lib/core/make';
 import { Lifecycle } from '#lib/core/lifecycle';
 import {
     addToScene,
@@ -68,8 +67,6 @@ export type FlockFrame = {
 };
 
 export type DroneFlockProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     scene: SceneContext;
     shaders: ShaderLibrary;
     fleet: DroneFleet;
@@ -77,7 +74,6 @@ export type DroneFlockProps = {
 
 /** The Watcher's drones: small Watchers (its face, one ring of fangs and the eye) with searchlights, loose in a voxel world. */
 export class DroneFlock extends Lifecycle {
-    protected readonly make: Make;
     private readonly drones: Drone[];
     private clock = 0;
     private hunt = 0;
@@ -86,7 +82,6 @@ export class DroneFlock extends Lifecycle {
 
     constructor(props: DroneFlockProps) {
         super();
-        this.make = props.make ?? construct;
         const { scene, shaders, fleet } = props;
         this.fleet = fleet;
         const { engine } = scene.surface;
@@ -135,7 +130,7 @@ export class DroneFlock extends Lifecycle {
             return { mesh, material };
         };
         this.drones = Array.from({ length: DRONE_COUNT }, (_, i) => {
-            const beam = this.make(Beam, {
+            const beam = new Beam({
                 scene,
                 shaders,
                 name: `drone-beam-${i}`,

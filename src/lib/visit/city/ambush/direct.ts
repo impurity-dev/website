@@ -1,5 +1,4 @@
 /** Joins the ambushes to the world: what they ask for goes over the buses. */
-import { construct, type Make } from '#lib/core/make';
 import { token } from '#lib/core/scope';
 import type { Announces, Listens, Sends } from '#lib/core/messaging/channels';
 import type { Avatar, CityCommands, CityEvents, CityReplies } from '#lib/visit/city/metropolis/index';
@@ -13,8 +12,6 @@ type Channels = {
 };
 
 export type AmbushDirectorProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     channels: Channels;
     body: Avatar;
     /** What the ambushes may be told of the world beyond (see `AmbushesProps`). */
@@ -26,7 +23,6 @@ export type AmbushDirectorProps = {
 export const AMBUSHES = token<AmbushDirector>('ambushes');
 
 export class AmbushDirector {
-    protected readonly make: Make;
     readonly ambush: Ambushes;
     /** Stops hearing how the Watcher's challenges came out. */
     readonly off: () => void;
@@ -34,12 +30,10 @@ export class AmbushDirector {
     private readonly body: Avatar;
 
     constructor(props: AmbushDirectorProps) {
-        this.make = props.make ?? construct;
         const { channels, body, options } = props;
         const { events, commands } = channels;
         this.body = body;
-        this.ambush = this.make(Ambushes, {
-            make: this.make,
+        this.ambush = new Ambushes({
             host: {
                 raise: (challenge) => {
                     const started = !!commands.ask('watcher.ambush', challenge)?.started;

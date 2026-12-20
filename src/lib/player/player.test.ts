@@ -10,7 +10,7 @@ type Bus = PlayerProps['events'] & { emit: (name: never, payload: never) => void
 
 const eyes: Pose = { position: [0, 6, 0], target: [0, 6, 10] };
 
-const make = (hub = true) => {
+const make = (hub = true, over: Partial<PlayerParts> = {}) => {
     const rig = {
         ceiling: 0,
         firstPerson: false,
@@ -46,7 +46,7 @@ const make = (hub = true) => {
             emitter: [800, 450]
         }))
     };
-    const parts = Object.assign(new PlayerParts(), { rig: () => rig as never, viewModel: () => body as never });
+    const parts = Object.assign(new PlayerParts(), { rig: () => rig as never, viewModel: () => body as never, ...over });
     const bus = new EventBus<Record<string, never>>() as never as EventBus<Record<string, unknown>>;
     const sent = vi.spyOn(bus, 'emit');
     const onWrist = vi.fn();
@@ -218,5 +218,14 @@ describe('Player', () => {
 
         expect(player.body).toBeUndefined();
         expect(player.ready).toBe(false);
+    });
+});
+
+describe('Player parts', () => {
+    it('build the head through the parts it is given', () => {
+        const head = { gesture: vi.fn(), clear: vi.fn(), regard: vi.fn(), faceAhead: vi.fn(), look: vi.fn(), update: vi.fn() } as never;
+        const { player } = make(true, { head: () => head });
+
+        expect(player.head).toBe(head);
     });
 });

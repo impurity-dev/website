@@ -7,7 +7,6 @@
  * QUORUM; a line it leaves to the shell (`whoami`) it still notes, and where. It tells its owner
  * what the room said (`report`) and what the attendant says and gives (`teach`).
  */
-import { construct, type Make } from '#lib/core/make';
 import { Tally } from '#lib/core/tally';
 import { State, StateMachine, statesOf, type Handlers, type Part } from '#lib/core/state-machine';
 import { RESUME } from '#lib/content/resume';
@@ -61,8 +60,6 @@ type Lessoned = LessonId | 'done';
 type Check = { type: 'check' };
 
 export type ArcadeFloorProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     /** Makes the room the floor is walked about in. */
     explorers: ExplorerFactory;
     report: (response: Response<Spot, Floor>) => void;
@@ -137,7 +134,6 @@ class LessonsMachine extends StateMachine<Lessoned, Check> {
 }
 
 export class ArcadeFloor implements Part {
-    protected readonly make: Make;
     readonly room: Explorer<Spot, Floor>;
     readonly lessons: LessonsMachine;
     /** QUORUM waiting for a vote, and how long it will. */
@@ -167,7 +163,6 @@ export class ArcadeFloor implements Part {
     private readonly teach: (taught: Taught) => void;
 
     constructor(props: ArcadeFloorProps) {
-        this.make = props.make ?? construct;
         const { report, teach } = props;
         this.teach = teach;
         this.room = props.explorers({
@@ -177,9 +172,9 @@ export class ArcadeFloor implements Part {
                 report(r);
             }
         });
-        this.facts = this.make(Notes, { room: this.room });
+        this.facts = new Notes({ room: this.room });
         const progress: Progress = this.facts;
-        this.puzzles = Object.fromEntries(LESSONS.map((lesson) => [lesson.id, this.make(Puzzle, { spec: lesson, world: progress })])) as Record<LessonId, Puzzle<Progress>>;
+        this.puzzles = Object.fromEntries(LESSONS.map((lesson) => [lesson.id, new Puzzle({ spec: lesson, world: progress })])) as Record<LessonId, Puzzle<Progress>>;
         for (const lesson of LESSONS)
             this.puzzles[lesson.id].onStep(() => {
                 // a step of the lesson on offer done: the attendant says what is next

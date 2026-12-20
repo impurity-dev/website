@@ -5,7 +5,6 @@
  * bridge to the other region is cut. Pure and deterministic for a seed; all times are
  * simulated milliseconds.
  */
-import { construct, type Make } from '#lib/core/make';
 import { MACHINES, type StateMachineId, type ServiceId, type Zone } from '#lib/sims/topology';
 import { Network, type Packet } from './network';
 import { seeded, type Random } from './random';
@@ -37,13 +36,12 @@ export type Actor<M> = {
 const LOG_LIMIT = 600;
 
 export type ClusterProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     seed?: number;
+    /** The wires between the machines; a test hands in one that drops or delays. The default carries on the cluster's own seeded stream. */
+    network?: Network<unknown>;
 };
 
 export class Cluster<M> {
-    protected readonly make: Make;
     now = 0;
     readonly random: Random;
     readonly network: Network<M>;
@@ -57,10 +55,9 @@ export class Cluster<M> {
     private readonly timers: { at: number; run: () => void }[] = [];
 
     constructor(props: ClusterProps = {}) {
-        this.make = props.make ?? construct;
         const { seed = 1 } = props;
         this.random = seeded(seed);
-        this.network = this.make(Network<M>, { machines: this.machines, random: this.random });
+        this.network = (props.network as Network<M> | undefined) ?? new Network<M>({ machines: this.machines, random: this.random });
     }
 
     /** Put the service's actor on a machine. */

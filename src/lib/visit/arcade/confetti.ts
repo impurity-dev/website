@@ -3,7 +3,6 @@
  * `ConfettiEmitterBurst` is the pure flight of the paper (seeded: the same lap, the same burst); `ConfettiEmitter` draws
  * it, one thin-instanced flat box a piece, in the `confetti` shader. The sound is `arcade.lapped`'s.
  */
-import { construct, type Make } from '#lib/core/make';
 import { Lifecycle } from '#lib/core/lifecycle';
 import {
     addToScene,
@@ -85,8 +84,6 @@ export const paperMatrices = (pieces: readonly Piece[]): Float32Array => {
 };
 
 export type ConfettiEmitterProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     scene: SceneContext;
     shaders: ShaderLibrary;
     /** The floor of the pit, in the world: paper that falls to it is gone. */
@@ -94,7 +91,6 @@ export type ConfettiEmitterProps = {
 };
 
 export class ConfettiEmitter extends Lifecycle {
-    protected readonly make: Make;
     private readonly mesh: Mesh;
     private readonly material: ShaderMaterial;
     readonly shower: InstanceType<typeof ConfettiEmitterBurst>;
@@ -105,8 +101,7 @@ export class ConfettiEmitter extends Lifecycle {
 
     constructor(props: ConfettiEmitterProps) {
         super();
-        this.make = props.make ?? construct;
-        this.shower = this.make(ConfettiEmitterBurst);
+        this.shower = new ConfettiEmitterBurst();
         const { scene, shaders, floor } = props;
         this.floor = floor;
         this.mesh = createBox(scene.surface.engine, { size: 1 });

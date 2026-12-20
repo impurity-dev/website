@@ -7,7 +7,6 @@
  * frame it is asked where the eyes are (`guide`); with nowhere to take them it says nothing,
  * and the realm's own view has them.
  */
-import { construct, type Make } from '#lib/core/make';
 import { bearing, looking, stride, towards, turnBetween, type Gait } from '#lib/engine/cameras/head';
 import { limitedTurn, MAX_TURN, Ramp, Spring } from '#lib/player/feet/chase';
 import type { Pose } from '#lib/engine/cameras/director';
@@ -165,8 +164,6 @@ type FeetBody = {
 
 /** What the CharacterController needs of what is around it. */
 export type CharacterControllerProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     world: FeetWorld;
     body: FeetBody;
     /** What the visitor asked of the page. */
@@ -174,7 +171,6 @@ export type CharacterControllerProps = {
 };
 
 export class CharacterController {
-    protected readonly make: Make;
     /** Where they are standing; none = the hub's own view. */
     station: Stand | undefined;
     /** Where they have been asked to stand, which holds through a flight. */
@@ -221,16 +217,15 @@ export class CharacterController {
     readonly stance: StanceMachine;
 
     constructor(readonly props: CharacterControllerProps) {
-        this.make = props.make ?? construct;
         const speeds = { walk: PACE, run: RUN_PACE, ride: PACE };
         this.feet = {
-            street: this.make(NavAgent, {
+            street: new NavAgent({
                 ground: groundOf(STREET_LAYOUT, { id: 'street-feet', start: 'carriage', speeds })
             }),
-            shore: this.make(NavAgent, {
+            shore: new NavAgent({
                 ground: groundOf(SHORE_LAYOUT, { id: 'shore-feet', start: 'buoy', speeds })
             }),
-            arcade: this.make(NavAgent, {
+            arcade: new NavAgent({
                 ground: groundOf(ARCADE_GROUND, { id: 'arcade-feet', start: OUTSIDE, speeds })
             })
         };

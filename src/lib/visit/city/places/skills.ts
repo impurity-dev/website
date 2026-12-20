@@ -1,4 +1,3 @@
-import type { Make } from '#lib/core/make';
 /**
  * THE HELIX: what the code is made of. A double helix climbing out of a pool of code, and
  * round it a pod for each family of skills, holding one bead for every skill in it.
@@ -156,18 +155,9 @@ export const helixLayout = (random: Random = Math.random, groups: readonly Skill
     };
 };
 
-export const createSkillsRealm = (
-    scene: SceneContext,
-    shaders: ShaderLibrary,
-    voxels: VoxelFactory,
-    random: Random = Math.random,
-    onFight?: PlaceRealmProps['onFight'],
-    make?: Make
-) => {
+export const createSkillsRealm = (scene: SceneContext, shaders: ShaderLibrary, voxels: VoxelFactory, random: Random = Math.random, onFight?: PlaceRealmProps['onFight']) => {
     const layout = helixLayout(random);
-    // eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
     return new PlaceRealm({
-        make,
         ...layout,
         onFight,
         scene,

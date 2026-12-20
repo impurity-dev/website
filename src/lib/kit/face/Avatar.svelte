@@ -28,7 +28,6 @@
     /** Pixel art moves in steps: twelve frames a second. */
     const FPS = 12;
 
-    // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const life = new FaceActor({ seed: untrack(() => seed) });
     let canvas: HTMLCanvasElement;
     let gaze: Gaze = { x: 0, y: 0, blink: 1, mouth: 0 };

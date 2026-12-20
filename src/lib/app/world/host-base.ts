@@ -1,4 +1,3 @@
-import { construct, type Make } from '#lib/core/make';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Settings } from '#lib/core/settings';
 import type { EventBus } from '#lib/core/messaging/bus';
@@ -14,8 +13,6 @@ export type HostBaseProps = {
     canvas: HTMLCanvasElement;
     shaders: ShaderLibrary;
     voxels: VoxelFactory;
-    /** Makes the parts the host builds; the default calls `new`. */
-    make?: Make;
     events: EventBus<Events>;
 };
 
@@ -24,7 +21,6 @@ export abstract class HostBase extends Lifecycle {
     protected readonly canvas: HTMLCanvasElement;
     protected readonly shaders: ShaderLibrary;
     protected readonly voxels: VoxelFactory;
-    protected readonly make: Make;
     protected readonly events: EventBus<Events>;
     protected readonly settings: Settings;
     constructor(props: HostBaseProps) {
@@ -34,7 +30,6 @@ export abstract class HostBase extends Lifecycle {
         this.canvas = canvas;
         this.shaders = shaders;
         this.voxels = voxels;
-        this.make = props.make ?? construct;
         this.events = events;
         this.settings = settings;
     }

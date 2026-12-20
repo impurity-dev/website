@@ -21,8 +21,8 @@ flowchart LR
   that extends `Lifecycle` (`PointerWatch`, `WristServer`), and `serve*` returns its `dispose`.
 - Services (story, watcher, hub, shader library, …) are built in `app/services.ts` and reach a
   class through its props; never `export const x = new X()`, and a class with a token is never
-  `new`-ed inside another class (ESLint `no-restricted-syntax`, `eslint.config.js`). What is shared, could be shared or needs
-  a mock in a test is injected; values and parts one set builds for itself stay in place.
+  `new`-ed inside another class (ESLint `no-restricted-syntax`, `eslint.config.js`, for the instance export). What is shared, could be shared or needs
+  a mock in a test is injected through `props`, built by the composition root; parts one class builds for itself are made with `new` where used. There is no maker (`make(Class, props)`) passed around.
   Lifetimes, `override` and the roots are in `docs/features/app.md`.
 - Register each thing **where it is made**, on the next line: `add(part)` for what has a
   `dispose`, `addSubscriber(() => …)` for a listener, timer, subscription or scene addition,

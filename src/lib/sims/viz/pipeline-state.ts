@@ -54,7 +54,6 @@ export const readPipeline = (session: LabSession, { selected, entity, traced }: 
         mirrorLag,
         dead: city.deadLetters,
         doubled: graphs.reduce((n, id) => n + (city.derived(id)?.doubled ?? 0), 0),
-        // eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
         partitions: new Vitals({ city }).partitions(),
         incidents: session.incidents
             .slice(-4)

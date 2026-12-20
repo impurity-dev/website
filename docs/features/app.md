@@ -97,19 +97,20 @@ flowchart LR
   owns it). `override(token, factory)` is for tests and refuses after the first `get`; a cycle
   throws `cycle: a -> b -> a`; `validate(tokens)` builds them now. Factories are tokens too
   (`EXPLORERS`, `CITIES`, `WORLD_PARTS`). Classes never see `Scope`; only `app/`, `core/` and
-  `lib/_test` do (ESLint: no `new` of a part outside a root or factory file, no `Scope` import elsewhere;
+  `lib/_test` do (ESLint: no `Scope` import elsewhere;
   `app/services.test.ts`: every token is provided).
-    - **Roots that may `new`**: `app/services.ts`, `app/index.ts`, routes, `.svelte` components,
-      `_storybook/stage/stage.ts` (its default `GpuFactory`).
-    - **Props with a default** (a test may hand in its own): `Story.explorers`, `City.env/telemetry`,
-      `Env` records, `Live.cities`, `LabSession.cities`, `ViewModel.presence/actor/legActor`.
-    - **Parts go through `make`** (`core/make.ts`: `make(Beam, { scene })`; token `MAKE` in the scene
-      scope, default `construct`): every class that builds a part holds a `make` prop (default
-      `construct`) and passes it to the parts that build parts (`ViewModel` → `Arm` → `Part`, `City`
-      → its services). `new` stays for built-ins and values (`Set`, `Float32Array`, `Tally`, `Spring`,
-      `Registry`, `Calls`, `PixelGrid`, …), a class of the same file (`create*`, `serve*`, a static
-      `create`), the roots, and the factory files `eslint.config.js` lists (`FACTORIES`). A test hands in a
-      maker that records or fakes. Svelte components are roots: their `TerminalSession` is theirs.
+    - **Who builds what** (plan 03, done): when a class needs a part, ask whether a test
+      must fake or record it. If so it is a typed member of the class's `props` (the instance, built by the
+      composition root: `app/services.ts`, a `*Parts` object, a test's `setup()`), or, where the part needs
+      what only the class has (the scene, its own closures), a member of a named parts object that makes
+      it (`WorldParts.frames/intro/hud/buildIn/huntRig`, `PlayerParts.feet/cameraController/head`,
+      `AudioParts`, `PlaceSkinParts`, `ScenarioRuns`, `Chases`, `ChaseFights`). Beams are built where the
+      parts are assembled and passed in (`Atmosphere.searchlights`, `StreetLamps.welcome`). If no test fakes
+      it, the class writes `new X(...)` and the test runs the real one. There is no `make` function, no
+      `MAKE` token and no maker passed round (`src/lib/no-make.test.ts` fails if one returns). Optional
+      props with a default (`Cluster.network`, `PlaceRealm.hunt/fight`, `Game.intrusion`,
+      `Story.explorers`, `City.env/telemetry`, `LabSession.cities`, `ViewModel.presence/actor/legActor`)
+      let a test hand in its own.
     - **Settings** is made once by `routes/+layout.svelte` (`core/settings-context.ts`) and read by
       `/resume` and the game page, which gets its visit from `visitOf(window, settings)`
       (`app/index.ts`); `enterTerminal` hands the résumé page's copies to the same visit.

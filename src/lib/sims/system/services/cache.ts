@@ -9,7 +9,6 @@
  *   it is served, marked as stale, while the ledger is tried again.
  * - **Dying with its memory.** Nothing here is the only copy.
  */
-import { construct, type Make } from '#lib/core/make';
 import { Registry } from '#lib/core/registry';
 import type { Env } from '#lib/sims/system/env';
 import { ledgerMembers } from '#lib/sims/system/directory';
@@ -34,14 +33,11 @@ type Flight = {
 };
 
 export type CacheProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     self: string;
     env: Env;
 };
 
 export class Cache implements Actor<Message> {
-    protected readonly make: Make;
     readonly entries = new Registry<Entry>({ what: 'entry' });
     private readonly flights = new Registry<Flight>({ what: 'flight' });
     private readonly asked = new Calls<string>();
@@ -55,8 +51,7 @@ export class Cache implements Actor<Message> {
     private readonly env: Env;
 
     constructor(props: CacheProps) {
-        this.make = props.make ?? construct;
-        this.router = this.make(Router);
+        this.router = new Router();
         const { self, env } = props;
         this.self = self;
         this.env = env;

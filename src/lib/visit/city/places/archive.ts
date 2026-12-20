@@ -1,4 +1,3 @@
-import type { Make } from '#lib/core/make';
 /**
  * THE ARCHIVE: a flooded hall of records, and a place rather than an exhibit. It is the
  * `/experience` directory made solid: one vault for each job, newest nearest the way in,
@@ -501,18 +500,9 @@ export const archiveLayout = (random: Random = Math.random, jobs: readonly Job[]
     };
 };
 
-export const createExperienceRealm = (
-    scene: SceneContext,
-    shaders: ShaderLibrary,
-    voxels: VoxelFactory,
-    random: Random = Math.random,
-    onFight?: PlaceRealmProps['onFight'],
-    make?: Make
-) => {
+export const createExperienceRealm = (scene: SceneContext, shaders: ShaderLibrary, voxels: VoxelFactory, random: Random = Math.random, onFight?: PlaceRealmProps['onFight']) => {
     const layout = archiveLayout(random);
-    // eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
     return new PlaceRealm({
-        make,
         ...layout,
         onFight,
         scene,

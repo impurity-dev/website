@@ -10,7 +10,6 @@
  * (`PlayerFrame`) as it runs the player's phases (`update`).
  */
 import type { SceneContext } from '@babylonjs/lite';
-import { construct, type Make } from '#lib/core/make';
 import { Lifecycle } from '#lib/core/lifecycle';
 import type { Announces, Listens } from '#lib/core/messaging/channels';
 import type { Settings } from '#lib/core/settings';
@@ -49,8 +48,6 @@ type Says = Pick<CityEvents, 'city.step' | 'city.moved' | 'city.gave'> & PlayerE
 type Hears = Pick<WorldEvents, 'world.shown' | 'world.travelling' | 'world.arrived' | 'world.cinema'>;
 
 export type PlayerProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     /** What the visitor asked of the page. */
     settings: Settings;
     /** The bus: what is said and heard. */
@@ -83,7 +80,6 @@ export type PlayerFrame = {
 export type PlayerPhase = 'camera' | 'rig' | 'lens' | 'eyes' | 'arms';
 
 export class Player extends Lifecycle {
-    private readonly make: Make;
     private readonly parts: PlayerParts;
     readonly camera: CameraController;
     readonly head: HeadLook;
@@ -110,11 +106,9 @@ export class Player extends Lifecycle {
     constructor(private readonly props: PlayerProps) {
         super();
         const { settings, events } = props;
-        this.make = props.make ?? construct;
-        this.parts = props.parts ?? this.make(PlayerParts);
-        this.locator = this.make(Locator);
-        this.feet = this.make(CharacterController, {
-            make: this.make,
+        this.parts = props.parts ?? new PlayerParts();
+        this.locator = new Locator();
+        this.feet = this.parts.feet({
             settings,
             world: {
                 inHub: () => !!this.shown?.hub,
@@ -136,8 +130,7 @@ export class Player extends Lifecycle {
             }
         });
         this.camera = this.own(
-            this.make(CameraController, {
-                make: this.make,
+            this.parts.cameraController({
                 parts: this.parts,
                 stance: this.feet.stance,
                 canvas: props.canvas,
@@ -147,9 +140,9 @@ export class Player extends Lifecycle {
                 }
             })
         );
-        this.head = this.make(HeadLook, { make: this.make, settings, world: { locate: this.locator.locate, camera: this.camera } });
-        this.parallax = this.make(Parallax, { settings, feet: this.feet, world: { behind: () => this.frame?.pursuit } });
-        if (props.heard) this.own(this.make(HeadCues, { events: props.heard, cued: this }));
+        this.head = this.parts.head({ settings, world: { locate: this.locator.locate, camera: this.camera } });
+        this.parallax = new Parallax({ settings, feet: this.feet, world: { behind: () => this.frame?.pursuit } });
+        if (props.heard) this.own(new HeadCues({ events: props.heard, cued: this }));
         this.hear();
         this.camera.machine.start();
     }
@@ -194,7 +187,7 @@ export class Player extends Lifecycle {
 
     /** Put the body in `scene`: the camera at `initial`, looked at as the realm shown says; the arms and deck built. */
     enter = (scene: SceneContext, shaders: ShaderLibrary, initial: Pose) => {
-        this.body = this.own(this.parts.viewModel({ make: this.make, scene, shaders }));
+        this.body = this.own(this.parts.viewModel({ scene, shaders }));
         this.body.raise(this.reading);
         this.camera.enter(scene, initial, this.shown?.realm ?? {});
     };

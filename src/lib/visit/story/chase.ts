@@ -4,7 +4,6 @@
  * plays the beats; this plays what happens inside the ones that run. It reaches the story only
  * through its `ChaseHost`.
  */
-import { construct, type Make } from '#lib/core/make';
 import { MAX_STEP } from '#lib/core/time';
 import { reauth } from '#lib/kit/shell';
 import {
@@ -57,13 +56,20 @@ type ChaseHost = {
 
 export type ChaseProps = {
     host: ChaseHost;
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
+    /** Starts the fights of the legs; a test hands in one that records. */
+    fights?: ChaseFights;
 };
 
-export class Chase implements ChaseFightWorld {
-    protected readonly make: Make;
+class ChaseFights {
+    start = (props: ConstructorParameters<typeof ChaseFight>[0]) => new ChaseFight(props);
+}
 
+/** Starts the chase a story holds. */
+export class Chases {
+    start = (props: ConstructorParameters<typeof Chase>[0]) => new Chase(props);
+}
+
+export class Chase implements ChaseFightWorld {
     /** The last way run (it is where you stand in the chase). */
     ran: ChaseWay | undefined;
     /** How long the run in hand has left. */
@@ -85,9 +91,7 @@ export class Chase implements ChaseFightWorld {
     quickOpen: number | undefined;
     private readonly quickDone = new Set<number>();
 
-    constructor(private readonly props: ChaseProps) {
-        this.make = props.make ?? construct;
-    }
+    constructor(private readonly props: ChaseProps) {}
 
     private get host() {
         return this.props.host;
@@ -256,7 +260,7 @@ export class Chase implements ChaseFightWorld {
         // later in the chase, quicker (as the pack is: `quicknessOf`)
         const leg = LEGS.findIndex((l) => l.id === id);
         const quickness = quicknessOf(leg < 0 ? 0 : leg / (LEGS.length - 1));
-        const fight = this.make(ChaseFight, {
+        const fight = (this.props.fights ?? new ChaseFights()).start({
             spec,
             world: this,
             quickness

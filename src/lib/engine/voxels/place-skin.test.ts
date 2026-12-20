@@ -1,20 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PlaceSkin, type PlaceSkinProps } from './place-skin';
+import { PlaceSkin, PlaceSkinParts, type PlaceSkinProps } from './place-skin';
 import type { Voxel } from './block';
 
 vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
+const skin = { count: 7, setStates: vi.fn(), setChaos: vi.fn(), setSpots: vi.fn(), setActive: vi.fn(), update: vi.fn(), dispose: vi.fn() };
+const made = vi.fn();
+const parts = Object.assign(new PlaceSkinParts(), {
+    skin: (props: unknown) => {
+        made(props);
+        return skin as never;
+    }
+});
 beforeEach(() => vi.clearAllMocks());
 
 const voxel = (x: number): Voxel => ({ p: [x, 0, 0], c: [1, 1, 1] }) as Voxel;
 
 const make = (extra: Partial<PlaceSkinProps> = {}) => {
-    const skin = { count: 7, setStates: vi.fn(), setChaos: vi.fn(), setSpots: vi.fn(), setActive: vi.fn(), update: vi.fn(), dispose: vi.fn() };
-    const made = vi.fn((_: unknown, props: unknown) => (void props, skin));
     const place = new PlaceSkin({
-        make: made as never,
         scene: {} as never,
         shaders: {} as never,
         voxels: {} as never,
+        parts,
         name: 'place',
         groups: [[voxel(0), voxel(1)], [voxel(5)]],
         edge: [0.2, 0.4, 0.6],
@@ -26,7 +32,7 @@ const make = (extra: Partial<PlaceSkinProps> = {}) => {
 describe('PlaceSkin', () => {
     it('makes one lattice skin of every group, glowing in the edge colour, its states written once', () => {
         const { skin, made } = make();
-        const props = made.mock.calls[0][1] as { accent: number[]; shader: string; name: string; cells: unknown[]; states: number };
+        const props = made.mock.calls[0][0] as { accent: number[]; shader: string; name: string; cells: unknown[]; states: number };
 
         expect(made).toHaveBeenCalledOnce();
         expect(props).toMatchObject({ accent: [0.2, 0.4, 0.6], shader: 'place', name: 'place' });

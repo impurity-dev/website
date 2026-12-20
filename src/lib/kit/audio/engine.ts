@@ -1,4 +1,3 @@
-import { construct, type Make } from '#lib/core/make';
 import { Lifecycle } from '#lib/core/lifecycle';
 import { writable, type Writable } from 'svelte/store';
 import { AudioRepository, type SoundSettings } from './audio-repository';
@@ -26,10 +25,10 @@ const BREATH = 4;
 const KEEPS_TIME: readonly Arrangement[] = ['groove', 'warp', 'calm', 'falter', 'chase'];
 
 export type AudioEngineProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     createContext?: () => AudioContext;
     random?: () => number;
+    /** The synth and the session of each run, which need its context: a test hands in fakes. */
+    parts?: AudioParts;
     /** Where the volume and mute are kept between visits; the default keeps nothing. */
     repository: AudioRepository;
 };
@@ -60,8 +59,13 @@ class AudioSession extends Lifecycle {
     }
 }
 
+export class AudioParts {
+    synth = (props: ConstructorParameters<typeof Synth>[0]) => new Synth(props);
+
+    session = (props: AudioSessionProps) => new AudioSession(props);
+}
+
 export class AudioEngine {
-    protected readonly make: Make;
     private context: AudioContext | undefined;
     private synth: Synth | undefined;
     private mood: SoundMood = soundMood(undefined);
@@ -79,10 +83,11 @@ export class AudioEngine {
     private readonly createContext: () => AudioContext;
     private readonly random: () => number;
     private readonly repository: AudioRepository;
+    private readonly parts: AudioParts;
 
     constructor(props: AudioEngineProps) {
-        this.make = props.make ?? construct;
-        const { createContext = () => new AudioContext(), random = Math.random, repository } = props;
+        const { createContext = () => new AudioContext(), random = Math.random, repository, parts = new AudioParts() } = props;
+        this.parts = parts;
         this.createContext = createContext;
         this.random = random;
         this.repository = repository;
@@ -104,8 +109,7 @@ export class AudioEngine {
         }
         if (typeof AudioContext === 'undefined') return;
         const context = (this.context = this.createContext());
-        const synth = (this.synth = this.make(Synth, {
-            make: this.make,
+        const synth = (this.synth = this.parts.synth({
             context,
             destination: context.destination,
             random: this.random
@@ -122,7 +126,7 @@ export class AudioEngine {
         this.nextBeatAt = now;
         this.nextStepAt = now + 0.1;
         if (this.arrangement === 'groove') this.boot();
-        this.session = this.make(AudioSession, {
+        this.session = this.parts.session({
             context,
             synth,
             tick: this.tick,

@@ -2,7 +2,6 @@
  * A few machines agreeing on one log (Raft), as one machine sees it: the node, the wrapping
  * of its messages, and what it learns of who leads.
  */
-import { construct, type Make } from '#lib/core/make';
 import { RaftNode, type Entry, type RaftContext } from './raft';
 import type { Message } from './messages';
 import type { Safety } from './safety';
@@ -14,8 +13,6 @@ export type GroupHooks = {
 };
 
 export type GroupProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     name: string;
     self: string;
     members: readonly string[];
@@ -24,7 +21,6 @@ export type GroupProps = {
 };
 
 export class Group {
-    protected readonly make: Make;
     readonly node: RaftNode;
 
     readonly name: string;
@@ -32,12 +28,11 @@ export class Group {
     private readonly hooks: GroupHooks;
 
     constructor(props: GroupProps) {
-        this.make = props.make ?? construct;
         const { name, self, members, safety, hooks } = props;
         this.name = name;
         this.safety = safety;
         this.hooks = hooks;
-        this.node = this.make(RaftNode, {
+        this.node = new RaftNode({
             id: self,
             peers: members.filter((m) => m !== self),
             hooks: {

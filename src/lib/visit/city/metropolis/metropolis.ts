@@ -8,7 +8,6 @@
  * breaks when it is cut. The camera stands at one ward at a time, low on the water.
  */
 import type { Deed } from '#lib/kit/explore';
-import { construct, type Make } from '#lib/core/make';
 import { Tally } from '#lib/core/tally';
 import { Lifecycle } from '#lib/core/lifecycle';
 import { buildScenery, scenery, type Scenery } from './scenery';
@@ -132,7 +131,6 @@ export class CityRealm
         Aged,
         Watching<WatcherSnapshot>
 {
-    protected readonly make: Make;
     readonly id = HUB_ID;
     readonly theme = CITY_THEME;
     readonly ceiling = 260;
@@ -234,30 +232,27 @@ export class CityRealm
     /** The city from what was loaded for it (a state's `needs`): nothing is awaited here. */
     static readonly assemble = (props: CityRealmProps & { built: Scenery }) => {
         primeLinks(props.built.links);
-        // eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
         return new CityRealm(props);
     };
 
     constructor(readonly props: CityRealmProps) {
         super();
-        this.make = props.make ?? construct;
-        this.throttle = this.make(RiseThrottle);
-        this.turn = this.make(Turn, { origin: placeOf('tower').centre });
-        this.skyline = this.make(Skyline);
-        this.list = this.make(SystemList);
+        this.throttle = new RiseThrottle();
+        this.turn = new Turn({ origin: placeOf('tower').centre });
+        this.skyline = new Skyline();
+        this.list = new SystemList();
         const { scene, shaders, voxels, random, engine, body, districts, stone, built = buildScenery() } = withDefaults(props, DEFAULTS);
         this.engine = engine;
         if (props.time) this.list.timeWith(props.time);
         this.body = body;
         this.districts = districts;
-        this.eyes = this.make(CityView);
-        this.construction = this.make(Construction, { districts });
-        this.rigging = this.make(CityRig, { body, view: this.eyes });
-        this.markering = this.make(CityMarkers, { districts, body, view: this.eyes });
+        this.eyes = new CityView();
+        this.construction = new Construction({ districts });
+        this.rigging = new CityRig({ body, view: this.eyes });
+        this.markering = new CityMarkers({ districts, body, view: this.eyes });
         this.scene = scene;
 
         this.parts = buildCityParts({
-            make: this.make,
             own: this.own,
             scene,
             shaders,
@@ -287,7 +282,7 @@ export class CityRealm
                     CELL
                 );
         for (const district of districts) for (const packed of district.solids?.() ?? []) this.skyline.addPacked(packed);
-        this.frame = this.make(CitySystems, { host: this });
+        this.frame = new CitySystems({ host: this });
         this.frame.register();
     }
 

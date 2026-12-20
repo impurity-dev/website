@@ -1,6 +1,6 @@
 import { audioRepository } from '#lib/_test/repositories';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AudioEngine } from './engine';
+import { AudioEngine, AudioParts } from './engine';
 import { soundMood } from './mood';
 import { STEPS_PER_BAR, stepSeconds } from './groove';
 
@@ -127,5 +127,22 @@ describe('AudioEngine without audio', () => {
         const engine = new AudioEngine({ repository: audioRepository() });
         engine.configure({ volume: 7, muted: true });
         expect(engine.config).toEqual({ volume: 1, muted: true });
+    });
+});
+
+describe('the parts of a run', () => {
+    it('come from the parts it is given: the session is handed the context and the synth', () => {
+        vi.stubGlobal('AudioContext', class {});
+        const session = vi.fn(() => ({ dispose: vi.fn() }) as never);
+        const context = { currentTime: 0, state: 'running', close: vi.fn(), destination: {} };
+        const engine = new AudioEngine({
+            repository: audioRepository(),
+            createContext: () => context as unknown as AudioContext,
+            parts: Object.assign(new AudioParts(), { session })
+        });
+        engine.start();
+
+        expect(session).toHaveBeenCalledWith(expect.objectContaining({ context }));
+        engine.stop();
     });
 });

@@ -1,4 +1,3 @@
-import type { Make } from '#lib/core/make';
 /**
  * THE FOUNDRY: where things were built. A forge floor split by channels of molten metal,
  * and a bay for each project, each with the thing itself standing in it.
@@ -283,18 +282,9 @@ export const foundryLayout = (random: Random = Math.random): PlaceLayout => {
     };
 };
 
-export const createProjectsRealm = (
-    scene: SceneContext,
-    shaders: ShaderLibrary,
-    voxels: VoxelFactory,
-    random: Random = Math.random,
-    onFight?: PlaceRealmProps['onFight'],
-    make?: Make
-) => {
+export const createProjectsRealm = (scene: SceneContext, shaders: ShaderLibrary, voxels: VoxelFactory, random: Random = Math.random, onFight?: PlaceRealmProps['onFight']) => {
     const layout = foundryLayout(random);
-    // eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
     return new PlaceRealm({
-        make,
         ...layout,
         onFight,
         scene,

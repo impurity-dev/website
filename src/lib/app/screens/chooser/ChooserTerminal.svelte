@@ -30,7 +30,6 @@
     };
     const typed: string[] = [];
     const commands = createChooserCommands(terminal, { choose: (card) => choose(card) });
-    // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const shell = new TerminalSession({ terminal, commands });
     const names = Object.keys(commands);
     WELCOME.forEach((line) => terminal.print(line));

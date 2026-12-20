@@ -17,7 +17,6 @@
     let { emotion = 'calm', talking = false, seed = 1, settings }: Props = $props();
 
     const look = $derived(LOOKS[emotion]);
-    // eslint-disable-next-line no-restricted-syntax -- a component is a root: it makes what it owns
     const life = new FaceActor({ seed: untrack(() => seed) });
 
     const REST: Gaze = { x: 0, y: 0, blink: 1, mouth: 0 };

@@ -3,7 +3,6 @@
  * and bends at the knee, never cube by cube. Whoever moves them says where each stands, which
  * way it faces and how far each joint has turned; this only places the cubes.
  */
-import { construct, type Make } from '#lib/core/make';
 import { Lifecycle } from '#lib/core/lifecycle';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
@@ -164,8 +163,6 @@ export const figureMatrices = (figures: readonly Figure[], stances: readonly Sta
 };
 
 export type FigureSwarmProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     scene: SceneContext;
     shaders: ShaderLibrary;
     /** The voxel mesh maker of this engine. */
@@ -179,18 +176,16 @@ export type FigureSwarmProps = {
 
 /** A set of figures drawn as one skin of the town's kind. */
 export class FigureSwarm extends Lifecycle {
-    protected readonly make: Make;
     readonly skin: LatticeSkin;
     private readonly matrices: Float32Array<ArrayBuffer>;
     private readonly figures: readonly Figure[];
 
     constructor(props: FigureSwarmProps) {
         super();
-        this.make = props.make ?? construct;
         const { scene, shaders, voxels, name, figures, stances, accent = [1, 0.04, 0.07], calm = [0.25, 0.85, 1] } = props;
         this.figures = figures;
         this.matrices = figureMatrices(figures, stances);
-        this.skin = this.make(LatticeSkin, {
+        this.skin = new LatticeSkin({
             scene,
             shaders,
             voxelManager: voxels,

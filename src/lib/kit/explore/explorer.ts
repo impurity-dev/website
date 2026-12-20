@@ -27,7 +27,6 @@ export type ExplorerFactory = <S extends string, R = undefined>(props: ExplorerP
 
 export const EXPLORERS = token<ExplorerFactory>('explorers');
 
-// eslint-disable-next-line no-restricted-syntax -- a create/serve function or static create makes the instance it returns
 export const createExplorer: ExplorerFactory = (props) => new Explorer(props);
 
 /** Standing at one spot of a place: it may walk to any other. */

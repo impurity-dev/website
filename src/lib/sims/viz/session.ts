@@ -4,7 +4,6 @@
  * looking at the same engine, so a fault made in one is seen in the other.
  */
 import type { AppName } from '#lib/sims/system';
-import { construct, type Make } from '#lib/core/make';
 import { alertsFrom, APPS, createCity, type City, type CityFactory, ScenarioRun, SCENARIOS, type Message, type Scripted } from '#lib/sims/system';
 import { SimRunner } from './sim-runner';
 import { stillShown, type Flight } from './wires';
@@ -28,15 +27,18 @@ const SHOWN: ReadonlySet<Message['type']> = new Set(['produce', 'records', 'appl
 export type Incident = { start: number; end?: number; causes: string[] };
 
 export type LabSessionProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     seed?: number;
     /** Makes the lab's city, on start and on every reset. */
     cities?: CityFactory;
+    /** Starts a scenario's run; a test hands in one that records. */
+    runs?: ScenarioRuns;
 };
 
+export class ScenarioRuns {
+    start = (props: ConstructorParameters<typeof ScenarioRun>[0]) => new ScenarioRun(props);
+}
+
 export class LabSession extends SimRunner {
-    protected readonly make: Make;
     city!: City;
     scenario: ScenarioRun | undefined;
     flights: Shown[] = [];
@@ -45,11 +47,12 @@ export class LabSession extends SimRunner {
 
     private readonly seed: number;
     private readonly cities: CityFactory;
+    private readonly runs: ScenarioRuns;
 
     constructor(props: LabSessionProps = {}) {
         super();
-        this.make = props.make ?? construct;
-        const { seed = 11, cities = createCity } = props;
+        const { seed = 11, cities = createCity, runs = new ScenarioRuns() } = props;
+        this.runs = runs;
         this.seed = seed;
         this.cities = cities;
         this.reset();
@@ -116,7 +119,7 @@ export class LabSession extends SimRunner {
         if (!scenario) return false;
         this.mend();
         this.paused = false;
-        this.scenario = this.make(ScenarioRun, { scenario, world: this.city });
+        this.scenario = this.runs.start({ scenario, world: this.city });
         this.changed();
         return true;
     };

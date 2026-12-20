@@ -6,7 +6,6 @@
  * as `tick`; what would be heard goes out through `onSound`.
  */
 import type { Speaker } from '#lib/content/speakers';
-import { construct, type Make } from '#lib/core/make';
 import { writable } from 'svelte/store';
 import { State, StateMachine, type Handlers } from '#lib/core/state-machine';
 import { voiceOf } from '#lib/kit/face';
@@ -244,14 +243,11 @@ export class Call {
 }
 
 export type CallStackProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     onSound?: (sound: TransmissionSound) => void;
 };
 
 /** The calls on show, oldest at the top and newest at the bottom. */
 export class CallStack {
-    protected readonly make: Make;
     private calls: Call[] = [];
     private next = 0;
     private shown = '';
@@ -262,7 +258,6 @@ export class CallStack {
     private readonly onSound: (sound: TransmissionSound) => void;
 
     constructor(props: CallStackProps = {}) {
-        this.make = props.make ?? construct;
         const { onSound = () => {} } = props;
         this.onSound = onSound;
     }
@@ -271,7 +266,7 @@ export class CallStack {
     say = (line: Line) => {
         const live = this.calls.filter((c) => c.state !== 'leaving' && c.state !== 'gone');
         while (live.length >= MOST_SHOWN) live.shift()!.end();
-        const call = this.make(Call, {
+        const call = new Call({
             id: ++this.next,
             line,
             onSound: (sound) => {

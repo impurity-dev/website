@@ -1,4 +1,3 @@
-import { construct, type Make } from '#lib/core/make';
 import { MAX_STEP } from './time';
 import { SystemList, type TickTimer } from './tickable';
 import { token } from './scope';
@@ -7,8 +6,6 @@ import { token } from './scope';
 export const FIXED_STEP = 1 / 60;
 
 export type GameLoopProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     /** Longest frame taken at once (a stalled tab): the rest of it is lost. */
     maxStep?: number;
     /**
@@ -26,7 +23,6 @@ export type GameLoopProps = {
  * with the clamped step. Fixed first: what is drawn reads the state the simulations just left.
  */
 export class GameLoop {
-    protected readonly make: Make;
     /** Run once a frame with its (clamped) step: what is drawn and heard. */
     readonly frame: SystemList;
     /** Run in whole fixed steps: what must not depend on the frame rate. */
@@ -36,11 +32,10 @@ export class GameLoop {
     private owed = 0;
 
     constructor(props: GameLoopProps = {}) {
-        this.make = props.make ?? construct;
         this.maxStep = props.maxStep ?? MAX_STEP;
         this.fixedStep = props.fixedStep;
-        this.frame = this.make(SystemList, { time: props.time });
-        this.fixed = this.make(SystemList, { time: props.time });
+        this.frame = new SystemList({ time: props.time });
+        this.fixed = new SystemList({ time: props.time });
     }
 
     /** Time every system of both lists with `time` (the world's profiler, built after the loop). */

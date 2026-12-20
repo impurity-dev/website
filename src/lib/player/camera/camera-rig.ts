@@ -1,4 +1,3 @@
-import { construct, type Make } from '#lib/core/make';
 import { createBankedFreeCamera, type BankedFreeCamera, type SceneContext, type Vec3 } from '@babylonjs/lite';
 import { MAX_ELEVATION, MIN_ELEVATION, NO_ORBIT, lookPose, orbitPose, type Orbit, type Pose } from '#lib/engine/cameras/director';
 import { framed } from '#lib/engine/cameras/head';
@@ -32,8 +31,6 @@ export const rolledUp = (position: readonly number[], target: readonly number[],
 };
 
 export type CameraRigProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     scene: SceneContext;
     /** Where it starts. */
     initial: Pose;
@@ -59,7 +56,6 @@ class CanvasListeners extends Lifecycle {
 }
 
 export class CameraRig {
-    protected readonly make: Make;
     public readonly camera: BankedFreeCamera;
     /** How far the view is rolled (radians; + tips it to the right): a runner leaning into a turn. */
     private roll = 0;
@@ -76,7 +72,6 @@ export class CameraRig {
     private level: Pose | undefined;
 
     constructor(props: CameraRigProps) {
-        this.make = props.make ?? construct;
         const { scene, initial } = props;
         this.camera = createBankedFreeCamera(toVec3(initial.position), toVec3(initial.target));
         this.camera.speed = 0;
@@ -95,7 +90,7 @@ export class CameraRig {
     attach = (canvas: HTMLCanvasElement) => {
         this.detach();
         this.canvas = canvas;
-        const { on: listen } = (this.attached = this.make(CanvasListeners, { canvas }));
+        const { on: listen } = (this.attached = new CanvasListeners({ canvas }));
         listen('pointerdown', this.onPointerDown);
         listen('pointermove', this.onPointerMove);
         listen('pointerup', this.onPointerUp);

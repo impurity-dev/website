@@ -4,7 +4,6 @@
  * the light they throw on what they look at. Nothing hunts in a safe realm, or in a door's
  * tunnel.
  */
-import { construct, type Make } from '#lib/core/make';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
 import { Beam } from '#lib/engine/effects/beam';
@@ -18,22 +17,24 @@ import { DroneFlock, WatcherEye } from '#lib/kit/watcher/world';
 import { sweepBeam } from '#lib/visit/city/ambush';
 import { exposure } from '#lib/visit/city/metropolis/index';
 
-const EYE_LIGHT: Rgb = [1, 0.07, 0.06];
+export const EYE_LIGHT: Rgb = [1, 0.07, 0.06];
 const scaleRgb = ([r, g, b]: Rgb, k: number): Rgb => [r * k, g * k, b * k];
 
 export type HuntRigProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
-    scene: SceneContext;
-    shaders: ShaderLibrary;
+    /** The eye that searches. */
+    eye: WatcherEye;
+    /** The eye's search beam. */
+    beam: Beam;
     /** The drones that hunt. */
-    fleet: DroneFleet;
+    drones: DroneFlock;
     /** The drones' nearness changed (tenths, 0..10). */
     onNear?: (level: number) => void;
 };
 
+/** What the world builds a `HuntRig` from: the parts need the scene, so `WorldParts` makes them. */
+export type HuntRigBuild = { scene: SceneContext; shaders: ShaderLibrary; fleet: DroneFleet; onNear?: (level: number) => void };
+
 export class HuntRig extends Lifecycle {
-    protected readonly make: Make;
     private readonly eye: WatcherEye;
     /** The eye's search beam. */
     private readonly beam: Beam;
@@ -45,12 +46,11 @@ export class HuntRig extends Lifecycle {
 
     constructor(props: HuntRigProps) {
         super();
-        this.make = props.make ?? construct;
-        const { scene, shaders, fleet, onNear = () => {} } = props;
+        const { eye, beam, drones, onNear = () => {} } = props;
         this.onNear = onNear;
-        this.eye = this.own(this.make(WatcherEye, { scene, shaders }));
-        this.beam = this.own(this.make(Beam, { scene, shaders, name: 'eye-beam', tint: EYE_LIGHT }));
-        this.drones = this.own(this.make(DroneFlock, { make: this.make, scene, shaders, fleet }));
+        this.eye = this.own(eye);
+        this.beam = this.own(beam);
+        this.drones = this.own(drones);
     }
 
     /** Whether there is nothing yet to hunt you (the opening, before anything stirs). */

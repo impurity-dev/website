@@ -10,7 +10,6 @@
  *
  * Nothing here moves or draws anyone: it is told where the visitor is, and asks its host.
  */
-import { construct, type Make } from '#lib/core/make';
 import { State, StateMachine, type Handlers } from '#lib/core/state-machine';
 import { exposure } from '#lib/visit/city/metropolis/index';
 import { Sweep, SWEEP, type Sight, type Timing } from '#lib/kit/stealth';
@@ -115,8 +114,6 @@ type Wardens = {
 
 /** What an ambush may be told of the world beyond its host. */
 export type AmbushesProps = {
-    /** Makes the parts this builds for itself; the default calls `new`. */
-    make?: Make;
     host: Host;
     /** The Watcher, as far as the ambushes ask of it (read live): none watches no one. */
     watcher?: Wardens;
@@ -264,7 +261,6 @@ class AmbushMachine extends StateMachine<Watch, Input> {
 
 /** The watched stretches of the city, as the visitor walks into them: a machine, and what it shows. */
 export class Ambushes {
-    protected readonly make: Make;
     readonly machine: AmbushMachine;
     readonly sweep: InstanceType<typeof Sweep>;
     /** The stretch in hand. */
@@ -285,8 +281,7 @@ export class Ambushes {
     readonly host: Host;
 
     constructor(props: AmbushesProps) {
-        this.make = props.make ?? construct;
-        this.sweep = this.make(Sweep, { timing: WALK_SWEEP });
+        this.sweep = new Sweep({ timing: WALK_SWEEP });
         this.host = props.host;
         this.props = withDefaults(props, DEFAULTS);
         this.machine = new AmbushMachine({ ambushes: this });
