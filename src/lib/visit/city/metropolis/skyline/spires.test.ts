@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeOf } from '#lib/visit/city/metropolis/plan';
+import { placeOf } from '#lib/visit/city/metropolis/nav/plan';
 import { cloudCells, colossiCells, LATTICE_WARDS, latticeCells, nearCells, outsideCity, towerEye, wardCells, WILD, wildCells } from './spires';
 
 describe('the tower’s eye', () => {

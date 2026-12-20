@@ -9,8 +9,8 @@ import type { Env } from '#lib/sims/system/env';
 import { idsOf, ledgerMembers, nearestFirst, zoneOf } from '#lib/sims/system/directory';
 import type { Message } from '#lib/sims/system/messages';
 import type { Actor, Context } from '#lib/sims/system/cluster';
-import { Calls } from './calls';
-import { Router } from './router';
+import { Calls } from '#lib/sims/system/services/edge/calls';
+import { Router } from '#lib/sims/system/services/edge/router';
 
 const PLATFORM = { cacheAsk: 450, ledgerAsk: 700 } as const;
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLOOR } from '#lib/visit/arcade/acts';
+import { FLOOR } from '#lib/visit/arcade/play/arcade-acts';
 import { LESSONS, LESSON_IDS, learned, type Progress } from './lessons';
 
 const none: Progress = { spot: 'door', visited: [], listed: false, read: [], looked: [], played: [], helped: false, joined: false, asked: [], floor: FLOOR };

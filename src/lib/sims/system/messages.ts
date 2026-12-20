@@ -1,7 +1,7 @@
 /** Everything the machines of the city say to each other. */
 import type { Datum, Vv, Write } from './merge';
-import type { RaftMessage } from './raft';
-import type { Assigned, InstanceReport } from './services/fleet';
+import type { RaftMessage } from '#lib/sims/system/consensus/raft';
+import type { Assigned, InstanceReport } from './services/fleet/fleet';
 
 export type Priority = 'critical' | 'normal' | 'bulk';
 /** What a client asks of the system. */

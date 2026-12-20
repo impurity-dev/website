@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { inWreck, LEGS, onWreckRoof, RUNS, WRECK_WAY, wordsOf } from '#lib/visit/street/ways/chase';
+import { inWreck, LEGS, onWreckRoof, RUNS, WRECK_WAY, wordsOf } from '#lib/visit/street/ways/street-chase';
 import { framed, inFrame, lensFor } from '#lib/engine/cameras/head';
 import { worldToScreen } from '#lib/engine/scene/framing';
 import { LOOK_AT, onFallingCar, runWay, standAt, WAY_AIMS } from './stands';
-import { SIGNS } from '#lib/visit/street/signage/signs';
+import { SIGNS } from '#lib/visit/street/signage/street-signs';
 import { gridOf, OFF_CAR, RAIL, slideAt, STREET_FEET, streetPoint, TRAIN, TRAIN_FLOOR, WRECK } from '#lib/visit/street/street';
 
 describe('the ways of the chase, aimed at', () => {

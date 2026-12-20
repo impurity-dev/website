@@ -1,17 +1,17 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RESUME } from '#lib/content/resume';
-import { LoadableMachine } from '#lib/core/loadable';
-import { Settings } from '#lib/core/settings';
-import { WindowService } from '#lib/core/window-service';
+import { LoadableMachine } from '#lib/core/machine/loadable';
+import { Settings } from '#lib/core/runtime/settings';
+import { WindowService } from '#lib/core/runtime/window-service';
 import { visitOf } from '../index';
 
 const goto = vi.fn();
 const windowService = new WindowService();
 const { scope } = visitOf(windowService, new Settings({ matches: () => false }));
 vi.mock('$app/navigation', () => ({ goto: (to: string) => goto(to) }));
-vi.mock('#lib/core/scope-context', () => ({ getScope: () => scope }));
-vi.mock('#lib/core/window-context', () => ({ getWindow: () => windowService }));
+vi.mock('#lib/core/lifecycle/scope-context', () => ({ getScope: () => scope }));
+vi.mock('#lib/core/runtime/window-context', () => ({ getWindow: () => windowService }));
 vi.mock('#lib/kit/hexfield/ui', () => ({ HexField: () => {}, HexWave: () => {} }));
 vi.mock('@fontsource/jetbrains-mono/400.css', () => ({}));
 vi.mock('@fontsource/jetbrains-mono/700.css', () => ({}));

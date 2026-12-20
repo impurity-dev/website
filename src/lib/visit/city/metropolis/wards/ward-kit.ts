@@ -5,10 +5,10 @@
  * a crane and a shipping container. Pure.
  */
 import { box, COARSE, FINE, putter, styleOf, type Building, type Put, type Style } from '#lib/engine/voxels/facade';
-import { rng } from '#lib/engine/shared/rng';
+import { rng } from '#lib/core/data/rng';
 import { Blocks, Material, type Frame } from '#lib/engine/voxels/town';
 import type { WardId } from '#lib/sims/topology';
-import { BAY, BUILDINGS, faceOf, placeOf } from '#lib/visit/city/metropolis/plan';
+import { BAY, BUILDINGS, faceOf, placeOf } from '#lib/visit/city/metropolis/nav/plan';
 
 /** Where a ward's grid has its `u = 0`: some way west of the ward, so every front is at a `u` over 0. */
 const WEST = 40;

@@ -8,8 +8,9 @@
  * Laid on a grid of its own: `u` east (the stack's front faces west), `s` south, carried into
  * the world by `MARKET_FRAME`. Pure.
  */
-import { rng } from '#lib/engine/shared/rng';
-import { building, STOREY, styleOf, type Building } from '#lib/engine/voxels/facade';
+import { Frontage } from '#lib/environment';
+import { rng } from '#lib/core/data/rng';
+import { STOREY, styleOf, type Building } from '#lib/engine/voxels/facade';
 import { Blocks, type Block } from '#lib/engine/voxels/town';
 import { bayFront, deck, hangBays, lampsBefore, rowOf, wardGrid, footbridge } from './ward-kit';
 
@@ -103,7 +104,7 @@ export const MARKET_STAND = MARKET_FRAME.at([MARKET.row.front - 10 - STAND_BACK,
 /** Every cube of Cache Market, on its own grid. */
 export const marketBlocks = (): Block[] => {
     const blocks = new Blocks({ origin: [0, MARKET.floor, 0] });
-    for (const b of MARKET_BUILDINGS) building(blocks, b, { floor: MARKET.floor, face: frontOf(b) });
+    for (const b of MARKET_BUILDINGS) Frontage.of(b, { floor: MARKET.floor, face: frontOf(b) }).emit(blocks);
     brackets(blocks);
     gantry(blocks);
     lamps(blocks);

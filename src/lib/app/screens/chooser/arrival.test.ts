@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 import { Arrival, ARRIVAL_DELAYS_MS, ARRIVAL_STEPS } from './arrival';
-import { Settings } from '#lib/core/settings';
+import { Settings } from '#lib/core/runtime/settings';
 
 const options = {
     nextFrame: (run: () => void) => {

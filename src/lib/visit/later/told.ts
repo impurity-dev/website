@@ -6,9 +6,9 @@
  */
 import type { AttackId } from '#lib/content/attacks';
 import type { BeatId } from '#lib/content/beats';
-import { CELL, Kind, snap, type Cell } from '#lib/engine/voxels/lattice';
-import type { BeamShape } from '#lib/engine/effects/beam';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { CELL, Kind, snap, type Cell } from '#lib/engine/voxels/lattice/lattice';
+import type { BeamShape } from '#lib/engine/effects/light/beam';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 
 export type Told = 'sweep' | 'dive' | 'wave' | 'drones' | 'beam';
 

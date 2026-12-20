@@ -8,7 +8,7 @@ flowchart LR
   director --> reset["stop machines, forget the visit,<br/>world.reset"] --> prime["set what the target<br/>takes for granted"] --> start["startAt the target"]
 ```
 
-- On with `ADMIN=true` in `.env`, read at **build** time (`core/admin.ts`, `vite.config.ts`).
+- On with `ADMIN=true` in `.env`, read at **build** time (`core/runtime/admin.ts`, `vite.config.ts`).
   Off: no button, and the map's code is never fetched. The only skip _buttons_ there were are gone;
   the typed words (`skip`, `ghost`, `blackout`, `cd`) work for everyone.
 - A jump goes either way and is the same however you got there: signal, rewards, the log and the
@@ -20,15 +20,15 @@ flowchart LR
 | `app/admin/graph.ts`        | `buildGraph`: the machines view                             |
 | `app/admin/tree.ts`         | Pure tree layout: rows, branches, arrows, machine captions  |
 | `app/admin/journey.ts`      | The journey view: stages in play order, built from the data |
-| `app/admin/live.ts`         | `readLive`, `force`: where each machine is, and move it     |
+| `app/admin/admin-live.ts`   | `readLive`, `force`: where each machine is, and move it     |
 | `app/admin/AdminMap.svelte` | The SVG graph, fold chevrons, back and next                 |
-| `app/jump.ts`               | `Target`                                                    |
-| `app/game.ts`               | `jump`, `prime`                                             |
+| `app/game/jump.ts`          | `Target`                                                    |
+| `app/game/game.ts`          | `jump`, `prime`                                             |
 
 Each part has its own way in: `createIntrusion(stage)`, `Story.jump`, `ArcadeFloor.jump`,
 `hub.jump`, `Blackout.jump`, and in the world `WorldHost.reset`.
 
-- **Keys are state paths** (`core/state-machine.ts`: `pathOf`, `parsePath`, `StateMachine.statePath`): machine
+- **Keys are state paths** (`core/machine/state-machine.ts`: `pathOf`, `parsePath`, `StateMachine.statePath`): machine
   id and state, pair after pair, joined by `:` (`app:world:stages:opening:story:roam:street:mouth`).
   A state name never holds `:` (a landmark `plaza:harbour` is `plaza.harbour` in its key).
 - **The map is built, not listed**: `Game.machines()` gives every machine and the state that
@@ -52,7 +52,7 @@ Each part has its own way in: `createIntrusion(stage)`, `Story.jump`, `ArcadeFlo
 - **Live**: every running machine's exact state is lit (orange) and a state holding one has an
   orange edge. The live list under the header **stays up** (`▾ live · 15 machines running`; click
   it to fold it away); each entry goes to that state (`readLive`, from `runningMachines()` in
-  `core/state-machine.ts`; a stand-in is read from the running machines with its id). Read 3 times a second.
+  `core/machine/state-machine.ts`; a stand-in is read from the running machines with its id). Read 3 times a second.
 - **Go to any state** (click it, or a row of the live list): a node with
   a jump (`Destination`) jumps as before; any other is put there with `StateMachine.force`, which
   ignores the allowed moves (admin only; `live.ts`). A machine that is not running is reached by
@@ -73,4 +73,4 @@ Each part has its own way in: `createIntrusion(stage)`, `Story.jump`, `ArcadeFlo
 - A jump made before the 3D world is up waits for `world.ready`.
 - Beats still run on their clocks once landed (a chase leg moves on by itself).
 
-**Not built:** jumping to a puzzle's step or a waypoint. Every other machine is in the map: those with no handle (`app/admin/parts.ts`: arms, legs, gait, expression, log, scan phase, the puzzles) stand in as fresh machines; the world's own (camera, stance, viewport, each ground's waypoints) appear once the 3D world is built (`Viewport` `onmachines`). The city chapters' puzzles are one node set (all their steps).
+**Not built:** jumping to a puzzle's step or a waypoint. Every other machine is in the map: those with no handle (`app/admin/admin-parts.ts`: arms, legs, gait, expression, log, scan phase, the puzzles) stand in as fresh machines; the world's own (camera, stance, viewport, each ground's waypoints) appear once the 3D world is built (`Viewport` `onmachines`). The city chapters' puzzles are one node set (all their steps).

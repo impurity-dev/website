@@ -3,11 +3,12 @@
  * dressed front, solid sides and a crowded roof; the city behind them; the arcade's lit front at
  * one end and the shuttered building across the other. Pure.
  */
-import { BACK_INSETS, outward } from '#lib/visit/street/entrance';
-import { QUARTER } from '#lib/visit/street/quarter';
-import { rng } from '#lib/engine/shared/rng';
+import { BACK_INSETS, outward } from '#lib/visit/street/rail/entrance';
+import { QUARTER } from '#lib/visit/street/town/quarter';
+import { rng } from '#lib/core/data/rng';
 import { Blocks, Material } from '#lib/engine/voxels/town';
-import { building as facade, styleOf, type Building } from '#lib/engine/voxels/facade';
+import { styleOf, type Building } from '#lib/engine/voxels/facade';
+import { Frontage } from '#lib/environment';
 
 export type { Building };
 import { FLOOR, LENGTH, HALF, FINE, COARSE, STOREY_ROWS, GATE, ARCADE, ROAD, DOME, putter, rowY, box, type Put, ARCADE_ROOM, ARCADE_WINDOW } from '#lib/visit/street/layout';
@@ -52,7 +53,7 @@ export const BUILDINGS: readonly Building[] = (() => {
 })();
 
 /** One building of the street's rows, on its floor with its front on the street's wall line. */
-export const building = (blocks: Blocks, b: Building) => facade(blocks, b, { floor: FLOOR, face: HALF });
+export const building = (blocks: Blocks, b: Building) => Frontage.of(b, { floor: FLOOR, face: HALF }).emit(blocks);
 
 /** The city behind the street: taller blocks, seen over its roofs, so the view never ends in nothing. */
 export const behind = (blocks: Blocks) => {

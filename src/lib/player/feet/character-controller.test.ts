@@ -1,13 +1,13 @@
-import { entriesOf } from '#lib/core/table';
+import { entriesOf } from '#lib/core/data/table';
 import { describe, expect, it, vi } from 'vitest';
 import type { Pose } from '#lib/engine/cameras/director';
 import { fallingAt, PARKOUR, WRECK_WAY, RIDE_SECONDS, ridingAt, runSeconds, lengthsOf, pointsOf, runWay, standAt } from '#lib/visit/street';
 import { bearing, turnBetween } from '#lib/engine/cameras/head';
 import { MAX_TURN, TURN_ACCEL } from '#lib/player/feet/chase';
-import { FALL_START, PART } from '#lib/visit/street/plunge';
+import { FALL_START, PART } from '#lib/visit/street/plunge/plunge';
 import { arcadeStandAt } from './arcade-ground';
 import { landingDip, LEAN, CharacterController, type Stand } from './character-controller';
-import { Settings } from '#lib/core/settings';
+import { Settings } from '#lib/core/runtime/settings';
 import { integration } from '#lib/_test/integration';
 
 const setup = (reduced = false) => {

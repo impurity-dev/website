@@ -2,8 +2,8 @@
  * Moving unseen: the eye turns on a fixed round, and you go while it looks away. The
  * opening and the district search both play by this.
  */
-import { State, StateMachine, type Handlers } from '#lib/core/state-machine';
-import { MAX_STEP } from '#lib/core/time';
+import { State, StateMachine, type Handlers } from '#lib/core/machine/state-machine';
+import { MAX_STEP } from '#lib/core/data/time';
 import type { ScriptedPhase } from '#lib/kit/watcher';
 
 /** What the eye is doing as you try to move. */

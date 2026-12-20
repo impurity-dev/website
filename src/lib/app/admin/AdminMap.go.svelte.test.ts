@@ -1,13 +1,13 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Settings } from '#lib/core/settings';
-import { WindowService } from '#lib/core/window-service';
+import { Settings } from '#lib/core/runtime/settings';
+import { WindowService } from '#lib/core/runtime/window-service';
 import { visitOf } from '../index';
 import AdminMap from './AdminMap.svelte';
 
 const { game } = visitOf(new WindowService(), new Settings({ matches: () => false }));
 const forced = vi.fn<(machines: unknown, id: string) => 'moved' | 'unknown' | 'stopped'>(() => 'stopped');
-vi.mock('./live', async (original) => ({ ...(await original<object>()), force: (machines: unknown, id: string) => forced(machines, id) }));
+vi.mock('./admin-live', async (original) => ({ ...(await original<object>()), force: (machines: unknown, id: string) => forced(machines, id) }));
 
 let app: ReturnType<typeof mount> | undefined;
 const make = () => {

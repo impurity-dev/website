@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Settings } from '#lib/core/settings';
+    import type { Settings } from '#lib/core/runtime/settings';
     /**
      * One card of the landing page: a link, a button or a card that is only to look at, wearing the
      * look all three share. At rest the three are the same neutral colours (only hovering or focusing
@@ -9,7 +9,7 @@
     import type { Snippet } from 'svelte';
     import { HexWave } from '#lib/kit/hexfield/ui';
     import type { CardSpec } from './cards';
-    import type { CardRegistry } from './registry';
+    import type { CardRegistry } from './chooser-registry';
 
     type Props = {
         spec: CardSpec;

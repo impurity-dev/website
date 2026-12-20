@@ -2,10 +2,10 @@ import type { Mood } from '#lib/engine/effects/turn';
 
 /** Which city stands: the nice one (`metropolis`), or the turned one built in the safehouse (`necropolis`). */
 export type Era = 'metropolis' | 'necropolis';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
-import type { Spot } from '#lib/engine/effects/spotlights';
+import type { Spot } from '#lib/engine/effects/light/spotlights';
 import type { Pose } from '#lib/engine/cameras/director';
 import type { EyePlacement, ScreenPoint } from './framing';
 import { add3, norm3, scale3, sub3 } from '#lib/engine/voxels/shapes';

@@ -6,13 +6,13 @@
  * own (`strolling`, `pausing`, `entering`, `lingering`, `leaving`). Seeded and pure: time in,
  * stances out (`engine/voxels/figures.ts` draws them).
  */
-import { State, StateMachine } from '#lib/core/state-machine';
-import { rng } from '#lib/engine/shared/rng';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
-import type { Figure, FigurePart, Stance } from '#lib/engine/voxels/jointed-figures';
+import { State, StateMachine } from '#lib/core/machine/state-machine';
+import { rng } from '#lib/core/data/rng';
+import type { Vec3Tuple } from '#lib/engine/math/math';
+import type { Figure, FigurePart, Stance } from '#lib/engine/voxels/figures/jointed-figures';
 import { Material } from '#lib/engine/voxels/town';
 import { ALLEYS, DARK } from '#lib/visit/street/buildings/side-alleys';
-import { personFigure, type Look } from '#lib/engine/voxels/person';
+import { personFigure, type Look } from '#lib/engine/voxels/figures/person';
 import { COATS, dogFigure, dogStance, personStance, robotFigure, type Motion } from './folk';
 import { ACROSS, AXIS, HALF, PAVED, PAVEMENT, ROAD, STALL, STAND_ASIDE, STANDS, streetPoint } from '#lib/visit/street/layout';
 import { turnedFigure } from './turned';

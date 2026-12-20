@@ -8,15 +8,15 @@
  * breaks when it is cut. The camera stands at one ward at a time, low on the water.
  */
 import type { Deed } from '#lib/kit/explore';
-import { Tally } from '#lib/core/tally';
-import { Lifecycle } from '#lib/core/lifecycle';
-import { buildScenery, scenery, type Scenery } from './scenery';
+import { Tally } from '#lib/core/data/tally';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
+import { buildScenery, scenery, type Scenery } from '#lib/visit/city/metropolis/build/scenery';
 import { LENS, lensFor } from '#lib/engine/cameras/head';
 import type { SceneContext } from '@babylonjs/lite';
 import { HUB_ID } from '#lib/content/locations';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import type { Pose } from '#lib/engine/cameras/director';
-import type { Spot } from '#lib/engine/effects/spotlights';
+import type { Spot } from '#lib/engine/effects/light/spotlights';
 import { type ScreenPoint, type View } from '#lib/engine/scene/framing';
 import {
     type Actable,
@@ -49,46 +49,46 @@ import { HARBOUR as HARBOUR_AT, TOLD_BY_ATTACK, aheadOf, droneCells, droneShafts
 import { TOWNS, townCubes } from '#lib/visit/city/metropolis/wards/towns';
 import { rampartCubes } from '#lib/visit/city/metropolis/skyline/rampart';
 import { Turn, type Mood } from '#lib/engine/effects/turn';
-import { SystemList } from '#lib/core/tickable';
-import { EraMachine } from './era';
-import { CitySystems } from './city-systems';
-import { buildCityParts, CITY_THEME, isCauseway, SEA, type CityParts } from './city-parts';
+import { SystemList } from '#lib/core/machine/tickable';
+import { EraMachine } from '#lib/visit/city/metropolis/look/era';
+import { CitySystems } from '#lib/visit/city/metropolis/build/city-systems';
+import { buildCityParts, CITY_THEME, isCauseway, SEA, type CityParts } from '#lib/visit/city/metropolis/build/city-parts';
 export { CITY_THEME, isCauseway, SEA };
-import type { CityRealmProps, District } from './district';
+import type { CityRealmProps, District } from '#lib/visit/city/metropolis/build/district';
 import type { Era } from '#lib/engine/scene/realm';
 import type { Live } from '#lib/sims/system';
 import type { Aim } from '#lib/kit/shell';
 import { type WardId } from '#lib/sims/topology';
 import { type WatcherSnapshot } from '#lib/kit/watcher';
 import { CITADEL_STONE } from '#lib/visit/city/metropolis/skyline/citadel';
-import { HARBOUR_AIR } from './atmosphere';
-import { Construction } from './construction';
-import { CityRig, CityView } from './cityrig';
-import { CityMarkers } from './markers';
-import { wardsNear } from './near';
+import { HARBOUR_AIR } from '#lib/visit/city/metropolis/look/city-atmosphere';
+import { Construction } from '#lib/visit/city/metropolis/build/construction';
+import { CityRig, CityView } from '#lib/visit/city/metropolis/life/cityrig';
+import { CityMarkers } from '#lib/visit/city/metropolis/nav/markers';
+import { wardsNear } from '#lib/visit/city/metropolis/nav/near';
 import { BUILT } from '#lib/engine/effects/build';
-import { PLACES, placeOf } from './plan';
-import { LatticeSkin } from '#lib/engine/voxels/lattice-skin';
-import { CELL } from '#lib/engine/voxels/lattice';
+import { PLACES, placeOf } from '#lib/visit/city/metropolis/nav/plan';
+import { LatticeSkin } from '#lib/engine/voxels/lattice/lattice-skin';
+import { CELL } from '#lib/engine/voxels/lattice/lattice';
 import { Skyline } from '#lib/engine/scene/skyline';
-import { portalCells } from './portals';
-import { allPodCells, POD_SLOTS, POD_STRIDE } from './pods';
+import { portalCells } from '#lib/visit/city/metropolis/nav/portals';
+import { allPodCells, POD_SLOTS, POD_STRIDE } from '#lib/visit/city/metropolis/build/pods';
 import { STUCK } from '#lib/sims/system';
 import { towerEye } from '#lib/visit/city/metropolis/skyline/spires';
 import { createStormState } from '#lib/visit/city/metropolis/weather/storm';
-import { ASIDE } from './traffic';
-import { CITY_HOLOGRAMS } from './holograms';
+import { ASIDE } from '#lib/visit/city/metropolis/life/city-traffic';
+import { CITY_HOLOGRAMS } from '#lib/visit/city/metropolis/look/city-holograms';
 import { WATERFRONT_BUILD } from '#lib/visit/city/metropolis/skyline/waterfront';
-import { type BeamShape } from '#lib/engine/effects/beam';
-import type { Avatar } from './avatar';
-import type { Cell } from '#lib/engine/voxels/lattice';
-import { EYE_HEIGHT, primeLinks } from './nav';
-import { type Exposure } from './exposure';
+import { type BeamShape } from '#lib/engine/effects/light/beam';
+import type { Avatar } from '#lib/visit/city/metropolis/life/avatar';
+import type { Cell } from '#lib/engine/voxels/lattice/lattice';
+import { EYE_HEIGHT, primeLinks } from '#lib/visit/city/metropolis/nav/nav';
+import { type Exposure } from '#lib/visit/city/metropolis/look/exposure';
 import type { AttackId } from '#lib/content/attacks';
-import { tableOf } from '#lib/core/table';
-import { CITY_WAYS, type CityWay } from './nav';
-import { RiseThrottle, wayTiles, type Rose, type Tile } from './terrain';
-import { withDefaults } from '#lib/core/props';
+import { tableOf } from '#lib/core/data/table';
+import { CITY_WAYS, type CityWay } from '#lib/visit/city/metropolis/nav/nav';
+import { RiseThrottle, wayTiles, type Rose, type Tile } from '#lib/visit/city/metropolis/build/terrain';
+import { withDefaults } from '#lib/core/lifecycle/props';
 
 const DEFAULTS = {
     random: Math.random as Random,
@@ -101,9 +101,9 @@ const towerAt = (): Vec3Tuple => {
     return [x, y, z];
 };
 
-export type { CityRealmProps, District } from './district';
-export { moved } from './cityrig';
-export { NEAR_STREETS, wardsNear } from './near';
+export type { CityRealmProps, District } from '#lib/visit/city/metropolis/build/district';
+export { moved } from '#lib/visit/city/metropolis/life/cityrig';
+export { NEAR_STREETS, wardsNear } from '#lib/visit/city/metropolis/nav/near';
 
 export class CityRealm
     extends Lifecycle

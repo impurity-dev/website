@@ -9,7 +9,7 @@
  * kart's pace comes from its number, so a run repeats exactly. Time arrives as `tick`. The world
  * and the sound read `snapshot()`; they never change it.
  */
-import { State, StateMachine, type Handlers } from '#lib/core/state-machine';
+import { State, StateMachine, type Handlers } from '#lib/core/machine/state-machine';
 
 export const NODES = 5;
 /** Karts that must be across the line, on the leader's side, for a lap to commit. */

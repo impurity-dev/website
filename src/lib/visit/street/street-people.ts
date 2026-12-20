@@ -1,20 +1,20 @@
 import type { Deed } from '#lib/kit/explore';
 import { blockOf } from '#lib/visit/street/ways/moves';
-import { isChaseWay, LEGS } from '#lib/visit/street/ways/chase';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { posedFigure, posedStances } from '#lib/engine/voxels/person';
+import { isChaseWay, LEGS } from '#lib/visit/street/ways/street-chase';
+import type { Vec3Tuple } from '#lib/engine/math/math';
+import { posedFigure, posedStances } from '#lib/engine/voxels/figures/person';
 import { PEOPLE } from '#lib/visit/street/folk/people';
 import { type Walker } from '#lib/visit/street/folk/crowd';
-import { personFigure } from '#lib/engine/voxels/person';
+import { personFigure } from '#lib/engine/voxels/figures/person';
 import { personStance } from '#lib/visit/street/folk/folk';
-import { PACK } from './pack';
+import { PACK } from '#lib/visit/street/plunge/pack';
 import { ALLEY, ALLEY_LEDGE } from '#lib/visit/street/buildings/chase-alley';
 import { chaserLook } from '#lib/visit/street/ways/chasers';
 import { CHASED, turnedAt, turnedFigure, twitch, TWITCHING, watching, WATCHING, writhe } from '#lib/visit/street/folk/turned';
 import { EYES } from '#lib/visit/street/buildings/stands';
-import { type Figure, type Stance } from '#lib/engine/voxels/jointed-figures';
+import { type Figure, type Stance } from '#lib/engine/voxels/figures/jointed-figures';
 import { STREET_FRAME, gridOf } from './layout';
-import { HUSKS } from './processes';
+import { HUSKS } from '#lib/visit/street/town/processes';
 import { FLOOR, streetPoint } from './street';
 import type { StreetSet } from './street-set';
 

@@ -1,6 +1,6 @@
-/** The one game of this page, built from the visit's services (`app/services.ts`). */
-import { VISIT_CLOCK } from '#lib/core/game-loop';
-import { SETTINGS } from '#lib/core/settings';
+/** The one game of this page, built from the visit's services (`app/game/services.ts`). */
+import { VISIT_CLOCK } from '#lib/core/machine/game-loop';
+import { SETTINGS } from '#lib/core/runtime/settings';
 import { BLACKOUT } from '#lib/visit/blackout';
 import { INVENTORY } from '#lib/kit/rewards';
 import { SCANS } from '#lib/kit/identity';
@@ -10,16 +10,16 @@ import { MAP_VIEW } from '#lib/sims/topology';
 import { STORY } from '#lib/visit/story';
 import { WATCHER } from '#lib/kit/watcher';
 import { WRIST } from '#lib/player/wrist';
-import { Game } from './game';
-import { MESSAGES } from './messages';
+import { Game } from '#lib/app/game/game';
+import { MESSAGES } from '#lib/app/stage/messages';
 import { HUB } from '#lib/visit/city/hub';
 import { AMBUSHES } from '#lib/visit/city/ambush';
-import { ATMOSPHERE } from './atmosphere';
-import { AUDIO_DIRECTOR } from './audio-director';
-import { APP_LOADS } from './loading';
-import type { Settings } from '#lib/core/settings';
-import type { WindowService } from '#lib/core/window-service';
-import { createAppScope, createVisitScope } from './services';
+import { ATMOSPHERE } from '#lib/app/audio/atmosphere';
+import { AUDIO_DIRECTOR } from '#lib/app/audio/audio-director';
+import { APP_LOADS } from '#lib/app/game/loading';
+import type { Settings } from '#lib/core/runtime/settings';
+import type { WindowService } from '#lib/core/runtime/window-service';
+import { createAppScope, createVisitScope } from '#lib/app/game/services';
 
 const build = (windowService: WindowService, settings: Settings) => {
     /** What lives as long as the visit: the screens read their services from it. */

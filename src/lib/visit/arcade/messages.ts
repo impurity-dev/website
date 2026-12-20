@@ -1,4 +1,4 @@
-import type { Tell } from './tells';
+import type { Tell } from '#lib/visit/arcade/play/tells';
 
 /** What the arcade tells the world (the story passes them on as it hears them from the floor). */
 export type ArcadeEvents = {

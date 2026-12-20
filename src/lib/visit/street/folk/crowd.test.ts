@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { figureMatrices, jointFrames } from '#lib/engine/voxels/jointed-figures';
+import { figureMatrices, jointFrames } from '#lib/engine/voxels/figures/jointed-figures';
 import { Material, type Block } from '#lib/engine/voxels/town';
 import { DARK } from '#lib/visit/street/buildings/side-alleys';
 import { Crowd, LUNGE, TURN, type Walker } from './crowd';
-import { J, personFigure, type Look } from '#lib/engine/voxels/person';
+import { J, personFigure, type Look } from '#lib/engine/voxels/figures/person';
 import { gestureAt, personStance, STRIDE } from './folk';
 import { gridOf, HALF, PAVED, streetBlocks } from '#lib/visit/street/street';
 import { STREET_WAY } from '#lib/visit/street/buildings/stands';

@@ -10,8 +10,8 @@
 import { bearing, looking, stride, towards, turnBetween, type Gait } from '#lib/engine/cameras/head';
 import { limitedTurn, MAX_TURN, Ramp, Spring } from '#lib/player/feet/chase';
 import type { Pose } from '#lib/engine/cameras/director';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { State, StateMachine, type Handlers } from '#lib/core/state-machine';
+import type { Vec3Tuple } from '#lib/engine/math/math';
+import { State, StateMachine, type Handlers } from '#lib/core/machine/state-machine';
 import { add3, sub3 } from '#lib/engine/voxels/shapes';
 import { NavAgent, groundOf } from '#lib/kit/waypoints';
 import { DUCK, STATIONS } from '#lib/visit/later/world';
@@ -45,7 +45,7 @@ import {
     type Stand as Wading
 } from '#lib/visit/street';
 import { ARCADE_GROUND, arcadeStandAt, isArcadeStand, OUTSIDE, type ArcadeStand } from './arcade-ground';
-import type { Settings } from '#lib/core/settings';
+import type { Settings } from '#lib/core/runtime/settings';
 
 /** What the body does as it goes: a move of a way of the chase, or falling off the edge. */
 export type BodyMove = Exclude<MoveKind, 'run'> | 'fall';

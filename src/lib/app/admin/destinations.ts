@@ -7,10 +7,10 @@ import { LANDMARKS, onFoot } from '#lib/visit/city/metropolis/index';
 import { CHAPTERS } from '#lib/visit/city/hub';
 import { WAVES } from '#lib/visit/blackout';
 import { DESTINATIONS, locationPath } from '#lib/content/locations';
-import type { Target } from '#lib/app/jump';
+import type { Target } from '#lib/app/game/jump';
 
 /**
- * A node's id is the path of its state in the machine tree (`core/state-machine.ts`): machine id and state,
+ * A node's id is the path of its state in the machine tree (`core/machine/state-machine.ts`): machine id and state,
  * pair after pair, joined by `:`. A state name never holds a `:`.
  */
 const OPENING = 'app:world:stages:opening:story';

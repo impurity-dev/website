@@ -1,12 +1,12 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { createFakeScene } from '#lib/_test/lite-mock';
 import { fakeVoxels } from '#lib/_test/voxels';
-import { Settings } from '#lib/core/settings';
+import { Settings } from '#lib/core/runtime/settings';
 import { ShaderLibrary } from '#lib/engine/shaders/library';
 import { Live } from '#lib/sims/system';
-import { createAvatar } from './avatar';
+import { createAvatar } from '#lib/visit/city/metropolis/life/avatar';
 import { CityRealm, type District } from './metropolis';
-import { placeOf } from './plan';
+import { placeOf } from '#lib/visit/city/metropolis/nav/plan';
 
 vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { fromSite, STREET_SITE } from '#lib/kit/atlas';
-import { blocked, LANDMARKS, LINKS } from '#lib/visit/city/metropolis/nav';
+import { blocked, LANDMARKS, LINKS } from '#lib/visit/city/metropolis/nav/nav';
 import { BAYS, GATES, inGate, RAMPART, rampartBlocks, TOWERS } from './rampart';
 import { TOWNS, townPoints } from '#lib/visit/city/metropolis/wards/towns';
 import { integration } from '#lib/_test/integration';

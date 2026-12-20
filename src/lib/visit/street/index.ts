@@ -3,9 +3,9 @@ export { LOOKS, SPOTS, STREET, type LookId, type Spot } from '#lib/visit/street/
 export { ESPRESSO_FACTS, NOODLE_FACTS, TEACHES, type Fed } from '#lib/visit/street/buildings/stall-menus';
 export { STREET_CUBES, streetCubes, type StreetCubes } from './cubes';
 export { digitalAt, KILL, KILL_SECONDS, killPhase } from '#lib/visit/street/fx/kill';
-export { HUSKS, isChaser, Processes, type Husk } from './processes';
-export { POUNCE, POUNCE_SECONDS, quicknessOf, RUSH, SLIDER, slideInReach, TIGHTER } from './pack';
-export { LOCALES, localeOf, streetRoom, type Locale } from './sounds';
+export { HUSKS, isChaser, Processes, type Husk } from '#lib/visit/street/town/processes';
+export { POUNCE, POUNCE_SECONDS, quicknessOf, RUSH, SLIDER, slideInReach, TIGHTER } from '#lib/visit/street/plunge/pack';
+export { LOCALES, localeOf, streetRoom, type Locale } from './street-sounds';
 export { passBegins, RIDE_BRAKES, RIDE_SECONDS, WRECK } from '#lib/visit/street/ways/train';
 export {
     LANDS,
@@ -28,8 +28,8 @@ export {
     type Parkour
 } from '#lib/visit/street/ways/moves';
 export { FALL_SECONDS, fallingAt, fallingRoll, QUICK, RIFT, type Quick } from '#lib/visit/street/fx/fall';
-export { PART, plungeMove } from './plunge';
-export { isChaseWay, LEGS, LEG_SECONDS, legOf, waysOf, wordsOf, type ChaseWay, PACE, RUN_PACE, WRECK_WAY, STRUCK_SECONDS, type Prize } from '#lib/visit/street/ways/chase';
+export { PART, plungeMove } from '#lib/visit/street/plunge/plunge';
+export { isChaseWay, LEGS, LEG_SECONDS, legOf, waysOf, wordsOf, type ChaseWay, PACE, RUN_PACE, WRECK_WAY, STRUCK_SECONDS, type Prize } from '#lib/visit/street/ways/street-chase';
 export {
     EYES as STREET_EYES,
     isRun,

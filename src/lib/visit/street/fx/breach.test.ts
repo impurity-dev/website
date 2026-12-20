@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Material } from '#lib/engine/voxels/town';
-import { BREACH } from '#lib/visit/street/alive';
+import { BREACH } from '#lib/visit/street/town/alive';
 import { FLOOR, GATE, streetBlocks } from '#lib/visit/street/street';
-import { ALLEY } from '#lib/visit/street/plunge';
+import { ALLEY } from '#lib/visit/street/plunge/plunge';
 import { integration } from '#lib/_test/integration';
 
 describe('the alley behind the shutter', () => {

@@ -58,6 +58,7 @@ flowchart LR
 | `structures/` | a voxel structure: street pieces, wards, wall, skyline, lattice, pods, places, safehouse, arcade room | `blocksExhibit`, `voxelsExhibit`, `cellsExhibit` (`_storybook/stage/structures.ts`) |
 | `shaders/`    | each shader of `SHADERS`, by name, through the class that uses it                                     | the same exhibits, listed under `SEEN`                                              |
 
+- An object with variables of its own (the environment layer) is a story whose controls are those variables only, through `objectExhibit`; the stage adds no showcase control of its own to it.
 - A structure is a function with no world round it (`(blocks: Blocks) => void`, `() => Block[]`,
   `() => Voxel[]`), framed from its own bounds. `exhibits.test.ts` calls each and wants cubes back:
   one that cannot be called alone is not a unit, and is the thing to refactor (the waterfront, wall,
@@ -65,7 +66,7 @@ flowchart LR
 - Storybook reads stories without running them, so each exhibit is a `<Story>` line written by the
   test: `WRITE_STORIES=1 pnpm vitest --run src/lib/exhibits.test.ts` rewrites the files; without it a
   stale file fails. A new exhibit: add it to its list, rewrite, `pnpm format`.
-  The big files (`metropolis/Structures.stories.svelte` 600 KB, `places/` 277 KB) are this output, one
+  The big files (`metropolis/_stories/CityStructures.stories.svelte` 600 KB, `places/` 277 KB) are this output, one
   `<Story>` and its docs per exhibit: never edit them by hand.
 - A new shader fails the test until `SEEN` places it. `portal`, `city` and `traffic` are in
   `SHADERS`, used by no code, and need the city round them: not shown. `grid` and `bolt` are, plainly.

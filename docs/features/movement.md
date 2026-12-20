@@ -14,18 +14,18 @@ flowchart LR
 
 | Ground        | Table                                                        |
 | ------------- | ------------------------------------------------------------ |
-| City          | `visit/city/metropolis/nav.ts`                               |
+| City          | `visit/city/metropolis/nav/nav.ts`                           |
 | Street, chase | `visit/street/buildings/stands.ts` (`chase.ts` holds points) |
 | Causeway      | `visit/later/shore.ts`                                       |
 | Arcade        | `visit/arcade/room/room.ts`                                  |
 
 **Nothing in the way (owner, 2026-12-07).** Each ground has a sweep test that walks every hop
-with a body (knees to just over the eyes) and finds nothing solid: `street/clearance.test.ts`,
+with a body (knees to just over the eyes) and finds nothing solid: `street/town/clearance.test.ts`,
 `arcade/clearance.test.ts`, `later/clearance.test.ts`, and the city's own in `nav.test.ts`
 (helper: `test/clearance.ts`).
 
 - The street keeps its dressing (awnings, balconies, wires, tentacles, the city behind) out of
-  the room round every way (`street/clearance.ts`, `inWay`, a `keepOut`). What stands on the
+  the room round every way (`street/town/clearance.ts`, `inWay`, a `keepOut`). What stands on the
   ground (gates, counters, people, the quarter) is kept off the ways by where they run.
 - The causeway's wreckage keeps out of its walk (`inShoreWay`).
 - `Blocks.keepOut` is judged at the cube's snapped centre, where it is drawn.
@@ -61,12 +61,12 @@ The visitor's camera, head, feet and arms are one `Player` ([player](player.md))
 - **Actions gesture** (`player/head/gesture.ts`). Which event shows which gesture is the table
   `player/head/cues.ts`: add a row to see another.
 - Flights start from `CameraController.head()`, never the tipped pose.
-- `app/world/Visor.svelte` (the frame; the cursor, aims, lock, shots and tags are `VisorCentre`, `VisorAims`, `VisorLock`, `VisorShots`, `VisorTags`): curved glass edge, a drifting scan line, chamfered brackets with
+- `app/host/visor/Visor.svelte` (the frame; the cursor, aims, lock, shots and tags are `VisorCentre`, `VisorAims`, `VisorLock`, `VisorShots`, `VisorTags`): curved glass edge, a drifting scan line, chamfered brackets with
   rivets, side tick ladders, a hex cluster, compass, and the rail that ends in the status
-  (`kit/watcher/Hud.svelte`: you as a hex cameo, flush at its top right). The lower frame rides
+  (`kit/watcher/ui/Hud.svelte`: you as a hex cameo, flush at its top right). The lower frame rides
   the terminal's height (`--dock-height`, `Interactive.svelte`); aims stay in whole-view percents.
   Takes no clicks.
-- The cursor carries two partial rings (`app/world/gauge.ts`, pure): your signal on its left
+- The cursor carries two partial rings (`app/host/visor/gauge.ts`, pure): your signal on its left
   (cyan, amber, red; `--` in ghost) and the time left of an open quick-time event or challenge
   on its right (`clockOf`). The terminal's own countdown and the challenge bar stay.
 

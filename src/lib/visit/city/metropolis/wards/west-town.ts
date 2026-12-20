@@ -5,7 +5,7 @@
  *
  * Laid on a grid of its own (`ward-kit.ts`): `u` east, `s` along `+z`. Pure.
  */
-import { rng } from '#lib/engine/shared/rng';
+import { rng } from '#lib/core/data/rng';
 import { box, COARSE, farBuilding, putter, styleOf, type Building } from '#lib/engine/voxels/facade';
 import { Blocks, Material, type Block } from '#lib/engine/voxels/town';
 import { bayFront, hangBays, rowOf, wardGrid } from './ward-kit';

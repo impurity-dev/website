@@ -1,9 +1,9 @@
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { bendAt, onLine, turnedBy } from '#lib/visit/street/ways/line';
 import { TRAIN, TRAIN_LENGTH } from '#lib/visit/street/ways/train';
 import { RAIL } from './layout';
-import { aliveAt, CLIFF, collapses, slabOf, STRETCHES, streetLine } from './alive';
-import { HOLE_SHAPE, overHole } from './holes';
+import { aliveAt, CLIFF, collapses, slabOf, STRETCHES, streetLine } from '#lib/visit/street/town/alive';
+import { HOLE_SHAPE, overHole } from '#lib/visit/street/plunge/holes';
 import { LASH } from '#lib/visit/street/fx/lash';
 import { attackAt, QUICK, type Outcome } from '#lib/visit/street/fx/fall';
 import { AXIS, streetPoint, TRAIN_FLOOR } from './street';

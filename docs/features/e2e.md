@@ -11,7 +11,7 @@ flowchart LR
 ```
 
 - **The hook:** `pnpm build --mode test` reads `.env.test` (`ADMIN=true`, `E2E=true`).
-  `core/e2e.ts` (`E2E`, from `__E2E__`) lets `+page.svelte` set `window.__game` and
+  `core/runtime/e2e.ts` (`E2E`, from `__E2E__`) lets `+page.svelte` set `window.__game` and
   `window.__destinations` (the admin map's nodes). Absent from every other build.
 - Runs against `pnpm preview` on 4173 (never `pnpm dev`: stale styles). `playwright.config.ts`
   builds it itself; two projects, `fast` and `full`.
@@ -69,7 +69,7 @@ story:arcade`) and on terminal text, never on pixels: there is no WebGPU in CI, 
 
 ## Gotchas
 
-- A jump target must be a `Target` (`app/jump.ts`): `{ at: 'beat', beat }` only takes a beat id, not `over`;
+- A jump target must be a `Target` (`app/game/jump.ts`): `{ at: 'beat', beat }` only takes a beat id, not `over`;
   after the opening use `{ at: 'section' }` or `{ at: 'city' }`.
 - The hook is set in an `$effect`: prerender has no `window`.
 - Run the fast suite alone: it and the playthrough share port 4173.

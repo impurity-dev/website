@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { seededRandom } from '#lib/_test/random';
-import { PLACES, WARD } from '#lib/visit/city/metropolis/plan';
-import { plazaOf } from '#lib/visit/city/metropolis/nav';
+import { PLACES, WARD } from '#lib/visit/city/metropolis/nav/plan';
+import { plazaOf } from '#lib/visit/city/metropolis/nav/nav';
 import { coverCells, coverVoxels, DUCK, STATIONS, WRECKS } from './approach';
 
 vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));

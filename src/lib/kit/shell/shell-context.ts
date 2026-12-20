@@ -5,8 +5,8 @@
  */
 import { FS, glob, lookup, parentPath, resolvePath, sectionPath, walk, type FsDir, type FsNode } from '#lib/content/fs';
 import type { Terminal } from './session';
-import type { NavigationState } from './commands';
-import type { Learnable } from './sudo';
+import type { NavigationState } from '#lib/kit/shell/commands/commands';
+import type { Learnable } from '#lib/kit/shell/commands/sudo';
 
 /** A numbered set of things that can be taken down for a while (`Outages` is one). */
 export type Takedowns = {

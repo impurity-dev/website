@@ -1,4 +1,4 @@
-import { rng } from '#lib/engine/shared/rng';
+import { rng } from '#lib/core/data/rng';
 
 /** The honeycomb the CSS background draws: flat-topped hexes, `radius` from centre to corner. */
 export const HEX = { radius: 16, stepX: 24, height: 16 * Math.sqrt(3) } as const;

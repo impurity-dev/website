@@ -1,11 +1,11 @@
 import { audioRepository } from '#lib/_test/repositories';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AudioEngine, AudioParts } from './engine';
-import { soundMood } from './mood';
-import { STEPS_PER_BAR, stepSeconds } from './groove';
+import { soundMood } from '#lib/kit/audio/mixer/mood';
+import { STEPS_PER_BAR, stepSeconds } from '#lib/kit/audio/synth/groove';
 
 const grooveStep = vi.fn();
-vi.mock('./synth', () => ({
+vi.mock('#lib/kit/audio/synth/synth', () => ({
     // a synth that takes whatever it is asked (made with `new`: what it gives back is the synth)
     Synth: function () {
         return new Proxy({ grooveStep } as Record<string, unknown>, {

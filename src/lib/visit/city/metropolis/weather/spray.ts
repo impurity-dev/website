@@ -1,4 +1,4 @@
-import { Lifecycle } from '#lib/core/lifecycle';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import {
     addToScene,
     createBox,
@@ -12,7 +12,7 @@ import {
     type SceneContext,
     type ShaderMaterial
 } from '@babylonjs/lite';
-import { translationToArray } from '#lib/engine/shared/math';
+import { translationToArray } from '#lib/engine/math/math';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import { CITADEL, footprintUniforms, shelfHeight, shoreDistance } from '#lib/visit/city/metropolis/skyline/citadel';
 import { applyStorm, STORM_UNIFORMS, type StormState } from './storm';

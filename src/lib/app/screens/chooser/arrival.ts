@@ -2,12 +2,12 @@
  * The landing page coming up: the heading text and the cards stand in place from the start, pulsing
  * like a skeleton, and once the page is up and painted each one flickers on, one after another.
  * The wait is counted from then, so a slow load does not eat the early ones' turns. The font is
- * not waited on here: the chooser state's `needs` has it in before `start` is called (`app/loading.ts`).
+ * not waited on here: the chooser state's `needs` has it in before `start` is called (`app/game/loading.ts`).
  */
-import { Lifecycle } from '#lib/core/lifecycle';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import { writable } from 'svelte/store';
-import type { Settings } from '#lib/core/settings';
-import { withDefaults, type Resolved } from '#lib/core/props';
+import type { Settings } from '#lib/core/runtime/settings';
+import { withDefaults, type Resolved } from '#lib/core/lifecycle/props';
 
 export const ARRIVAL_STEPS = ['name', 'headline', 'ask', 'plain', 'soon', 'hack'] as const;
 export type ArrivalStep = (typeof ARRIVAL_STEPS)[number];

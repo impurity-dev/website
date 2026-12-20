@@ -4,9 +4,9 @@
 
 ```mermaid
 flowchart LR
-  topo["sims/topology"] --> plan["metropolis/plan.ts (pure layout)"] --> realm["CityRealm<br/>metropolis/metropolis.ts"]
+  topo["sims/topology"] --> plan["metropolis/nav/plan.ts (pure layout)"] --> realm["CityRealm<br/>metropolis/metropolis.ts"]
   live["sims/system/live.ts"] -->|"state per frame"| realm
-  nav["metropolis/nav.ts<br/>landmarks, links"] --> walk["avatar.ts on kit/waypoints"]
+  nav["metropolis/nav/nav.ts<br/>landmarks, links"] --> walk["avatar.ts on kit/waypoints"]
   hub["hub/: journey + puzzles"] -->|"gate, rising ground"| realm
   ambush["ambush/"] -->|"exposure.ts"| realm
 ```
@@ -41,25 +41,25 @@ flowchart LR
   (`stackCorners`). Bridgehead: on a deck north of the relay house (`BRIDGE_STAND`), the north
   pylon's foot in frame (`pylonCorners`); its stand is not west of the bays, and `doorRide` has a
   detour round the works for it (`nav.ts`).
-- `intro` plays the arrival cinematic (`metropolis/intro.ts`, pure); any key skips; a stalled
+- `intro` plays the arrival cinematic (`metropolis/life/intro.ts`, pure); any key skips; a stalled
   viewport abandons it so the terminal is never locked out.
 - Heavy scenery is built in a worker (`scenery.ts`, primed by `primeLinks`).
 
 ## What is drawn
 
-| Thing              | File                       | Note                                               |
-| ------------------ | -------------------------- | -------------------------------------------------- |
-| Wards              | `towns.ts`, `*-town.ts`    | `town` shader; solid to walkers, decks are ground  |
-| Building kit       | `engine/voxels/facade.ts`  | Also the street's; `farBuilding` is the coarse one |
-| Ward parts         | `ward-kit.ts`              | Grid, row, deck, brackets, footbridge, crane       |
-| Tendrils, country  | `spires.ts`                | Ways between wards; spires only round the city     |
-| Section doors      | `portals.ts`               | 5; lit mouths; a click runs `cd`                   |
-| Other machines     | `pods.ts`                  | 42; state from a storage buffer, never rebuilt     |
-| Vitals             | `sims/system/vitals.ts`    | Hot key, barges, term rings, new crown: see below  |
-| Streets and pulses | `streets.ts`, `pulseCells` | One skin per busy street                           |
-| Rock and shore     | `citadel.ts`               |                                                    |
-| Outer wall         | `rampart.ts`               | Three tiers and bastions round the walked side     |
-| Ceiling            | `cloudCells`               | Masses adrift, no cloud layer                      |
+| Thing              | File                        | Note                                               |
+| ------------------ | --------------------------- | -------------------------------------------------- |
+| Wards              | `towns.ts`, `*-town.ts`     | `town` shader; solid to walkers, decks are ground  |
+| Building kit       | `engine/voxels/facade.ts`   | Also the street's; `farBuilding` is the coarse one |
+| Ward parts         | `ward-kit.ts`               | Grid, row, deck, brackets, footbridge, crane       |
+| Tendrils, country  | `spires.ts`                 | Ways between wards; spires only round the city     |
+| Section doors      | `portals.ts`                | 5; lit mouths; a click runs `cd`                   |
+| Other machines     | `pods.ts`                   | 42; state from a storage buffer, never rebuilt     |
+| Vitals             | `sims/system/ops/vitals.ts` | Hot key, barges, term rings, new crown: see below  |
+| Streets and pulses | `streets.ts`, `pulseCells`  | One skin per busy street                           |
+| Rock and shore     | `citadel.ts`                |                                                    |
+| Outer wall         | `rampart.ts`                | Three tiers and bastions round the walked side     |
+| Ceiling            | `cloudCells`                | Masses adrift, no cloud layer                      |
 
 - **Ward palette:** warm white, steel, rust and brick (`chunks/palette.wgsl`); red only for fault
   and menace; amber (sodium) only for a slow machine. No blue, green or purple glow in a ward
@@ -69,13 +69,13 @@ flowchart LR
 - **Ground rising** also throws spray where it comes up (`SprayEmitter.splash`, a pool of 90 in our
   light; none under reduced motion) and tells `city.rose` (`riseEvents`, `RiseThrottle` in `terrain.ts`).
 - Every ward's buildings are drawn however far: they are the skyline.
-- **Two cities** (`era` machine in `Metropolis`, `eraAt` in `app/world/era.ts`): the _metropolis_
+- **Two cities** (`era` machine in `Metropolis`, `eraAt` in `app/host/arrival/arrival-era.ts`): the _metropolis_
   has no tendrils (`lattice`) and no far country (`wild`, `colossi`) and stands from the train to
   the fall; the safehouse beat swaps in the _necropolis_ while the city is out of sight, so the
   warp back finds it built. The rock and tower (`citadel.ts`, uniform `necro`) are the necropolis's floor and landmark: not drawn in the
   metropolis at all (the wards stand on the sea): no veins, slits, cinders, maw, red circuit traces or red tide foam; its bays' cinder walls are plain wall until the street's mood
   turns (`town.fragment.wgsl`), and what the game walks and reads the city by is not shown (`showOurs`: pods, the wrecks and buoy, our ground, ways and lots, the doors, the wards' roads and pulses), nor is the tower's drawn eye (`hostEye`, none in the metropolis): it is only a view. No beat (free play, an admin jump to the city) is the necropolis.
-- **Tendrils are bodies, not lines:** `tendril()` takes a `TendrilDetail` (`engine/voxels/lattice.ts`):
+- **Tendrils are bodies, not lines:** `tendril()` takes a `TendrilDetail` (`engine/voxels/lattice/lattice.ts`):
   thick `root`, `sinew` strands round the root, underside `barbs`, `pits` (gaps in the skin, dark
   between the cells) and a `hook` tip. `spires.ts` sets three presets (`MAIN_`, `BRANCH_`,
   `WILD_DETAIL`); all stay high over the streets. All one kind, in the ward's red. As the hunt
@@ -84,7 +84,7 @@ flowchart LR
 - The outer wall is open at the harbour's end (the way in). Its gates are cut from the boat lanes
   and road decks, so a new lane or road opens its own; a test keeps ways and stands clear of it,
   but `nav` does not route round it. Move a ward and check `RAMPART.line` still holds it.
-- `quiet` (the tutorial's beats): no tendrils or country; `app/world/hunt-rig.ts` shows no eye, beam
+- `quiet` (the tutorial's beats): no tendrils or country; `app/host/hunt-rig.ts` shows no eye, beam
   or drones. The sky follows `calm()`.
 - A `District` may stage the city's build (`staging`) and set the fog (`air`): the train does.
 - **Lanterns are lit** (owner, 2026-12-17): the `town` shader draws a white-hot heart, a gutter and
@@ -103,7 +103,7 @@ flowchart LR
   Storybook `stage/City signs` (`Signs.stories.svelte`) shows each one happening.
 - The sea is the block ocean throughout (`ocean.ts`): blue and low while calm, with boats and
   `holograms.ts` over the wards; turned, the full swell.
-- The tower's face is the Watcher's maw (`engine/voxels/maw.ts`, drawn in `monolith.fragment.wgsl`): its tiers step back behind it, and a test keeps its stone out of it.
+- The tower's face is the Watcher's maw (`engine/voxels/figures/maw.ts`, drawn in `monolith.fragment.wgsl`): its tiers step back behind it, and a test keeps its stone out of it.
 - Bridgehead builds pylons round the bridge, never the bridge: that stays live, so a cut shows.
 
 How a ward is made is in the structures of `visit/city` (see Storybook, [storybook.md](storybook.md)).

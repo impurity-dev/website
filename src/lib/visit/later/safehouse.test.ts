@@ -1,11 +1,11 @@
 import { fakeVoxels } from '#lib/_test/voxels';
 import { LENS } from '#lib/engine/cameras/head';
-import { Settings } from '#lib/core/settings';
+import { Settings } from '#lib/core/runtime/settings';
 import { describe, expect, it, vi } from 'vitest';
 import { seededRandom } from '#lib/_test/random';
 import { createFakeScene } from '#lib/_test/lite-mock';
 import { updateStorageBuffer } from '@babylonjs/lite';
-import { armVoxels, figureVoxels } from '#lib/engine/voxels/figure-voxels';
+import { armVoxels, figureVoxels } from '#lib/engine/voxels/figures/figure-voxels';
 import { Motion } from '#lib/engine/voxels/block';
 import { ShaderLibrary } from '#lib/engine/shaders/library';
 import { worldToScreen } from '#lib/engine/scene/framing';

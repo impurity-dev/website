@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SHOT_AT, ARM_LASTS } from '#lib/player/body/acts';
 import { digitalAt, KILL, KILL_SECONDS, killPhase } from './kill';
-import { HUSKS } from '#lib/visit/street/processes';
+import { HUSKS } from '#lib/visit/street/town/processes';
 
 describe('a kill', () => {
     it('has a windup, a release and an after, in that order', () => {

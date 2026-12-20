@@ -7,9 +7,9 @@
 import { towards } from '#lib/engine/cameras/head';
 import { HeadActor, moved as gestured, type GestureName } from '#lib/player/head/gesture';
 import type { Pose } from '#lib/engine/cameras/director';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { len3, sub3 } from '#lib/engine/voxels/shapes';
-import type { Settings } from '#lib/core/settings';
+import type { Settings } from '#lib/core/runtime/settings';
 
 /** Seconds for the head to come most of the way round to what is being typed. */
 const FACE_LAG = 0.25;

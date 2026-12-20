@@ -1,4 +1,4 @@
-/** The beats of the opening, by id: what the story is at (its script is `visit/story/script.ts`). */
+/** The beats of the opening, by id: what the story is at (its script is `visit/story/script/story-script.ts`). */
 export type BeatId =
     | 'ride'
     | 'platform'

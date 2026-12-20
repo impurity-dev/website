@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { disagreements, ledgerFacts, lostAcks, lostAdds, lostCounts } from './audit';
+import { disagreements, ledgerFacts, lostAcks, lostAdds, lostCounts } from '#lib/sims/system/ops/audit';
 import { City } from './city';
 import { seeded } from './random';
-import { Ledger } from './services/ledger';
+import { Ledger } from './services/data/ledger';
 import { describeIntegration, integration } from '#lib/_test/integration';
 
 /** Stop the clients, undo every fault, and give everything time to catch up. */

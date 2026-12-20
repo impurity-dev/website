@@ -4,16 +4,16 @@
  * what can be made out from where you are (`markers`). Each place supplies only its
  * scenery, its objects and where to stand.
  */
-import { Registry } from '#lib/core/registry';
-import { Tally } from '#lib/core/tally';
+import { Registry } from '#lib/core/lifecycle/registry';
+import { Tally } from '#lib/core/data/tally';
 import type { Patrol } from '#lib/engine/scene/realm';
 import type { SceneContext } from '@babylonjs/lite';
 import { isHidden, lookup, parentPath, type FsDir } from '#lib/content/fs';
 import type { Rgb } from '#lib/content/locations';
 import type { Pose } from '#lib/engine/cameras/director';
-import { Beam } from '#lib/engine/effects/beam';
-import type { Spot } from '#lib/engine/effects/spotlights';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { Beam } from '#lib/engine/effects/light/beam';
+import type { Spot } from '#lib/engine/effects/light/spotlights';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import {
     pushPose,
@@ -35,14 +35,14 @@ import {
     type Warpable
 } from '#lib/engine/scene/realm';
 import { bearing, lensFor, looking, stride } from '#lib/engine/cameras/head';
-import { LatticeSkin } from '#lib/engine/voxels/lattice-skin';
-import { PLACE_SCALE } from '#lib/engine/voxels/latticed';
-import type { VoxelFactory } from '#lib/engine/voxels/factory';
-import { PlaceSkin } from '#lib/engine/voxels/place-skin';
+import { LatticeSkin } from '#lib/engine/voxels/lattice/lattice-skin';
+import { PLACE_SCALE } from '#lib/engine/voxels/lattice/latticed';
+import type { VoxelFactory } from '#lib/engine/voxels/lattice/factory';
+import { PlaceSkin } from '#lib/engine/voxels/lattice/place-skin';
 import { add3, norm3, scale3, sub3, type Random } from '#lib/engine/voxels/shapes';
-import { surroundings, type Clearing } from '#lib/engine/voxels/surroundings';
+import { Surroundings, at } from '#lib/environment';
 import type { Voxel } from '#lib/engine/voxels/block';
-import { Lifecycle } from '#lib/core/lifecycle';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import { PlaceFight, FIGHT, PlaceHunt, type Phase } from './place-hunt';
 
 /** The thing that stands for one path. */
@@ -130,6 +130,17 @@ const ASIDE = 0.2;
 const WIDE = 1.2;
 
 /** The ground a place and every stand in it use, in world units: nothing grows inside it. */
+/** The ground a place keeps clear: its middle and how far nothing grows. */
+type Clearing = { x: number; z: number; radius: number };
+
+/** The country round a place, grown outside its clearing. */
+const countryOf = (layout: PlaceLayout, random: Parameters<Surroundings['cells']>[0]) => {
+    const { x, z, radius } = clearingOf(layout);
+    const country = new Surroundings({ radius });
+    country.place(at([x, 0, z]));
+    return country.cells(random);
+};
+
 export const clearingOf = (layout: PlaceLayout): Clearing => {
     const grown = (v: Vec3Tuple) => scale3(v, layout.scale ?? PLACE_SCALE);
     const points = [...layout.props.map((p) => p.at), layout.overview.position, ...(layout.dirView ? layout.props.map((p) => layout.dirView!(p).position) : [])].map(grown);
@@ -327,7 +338,7 @@ export class PlaceRealm extends Lifecycle implements RealmCore, Warpable, Framed
             scene,
             shaders,
             voxelManager: voxels,
-            cells: surroundings(clearingOf(props), props.random ?? seeded(this.id)),
+            cells: countryOf(props, props.random ?? seeded(this.id)),
             accent: scale3(theme.accent, 0.55),
             name: `${this.id}-beyond`,
             sway: 6,

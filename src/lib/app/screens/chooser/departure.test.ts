@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 import type { CardName } from './cards';
 import { Departure, LEAVE_MS } from './departure';
-import { DissolvePlan, type Box } from './dissolve';
-import { Settings } from '#lib/core/settings';
+import { DissolvePlan, type Box } from '#lib/app/screens/chooser/dissolve/dissolve';
+import { Settings } from '#lib/core/runtime/settings';
 
 const box = (left: number): Box => ({
     left,

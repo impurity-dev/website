@@ -1,8 +1,8 @@
 import type { CardName, Chosen } from './cards';
 import type { Departure } from './departure';
-import { DissolvePlan } from './dissolve';
-import type { GpuCheck } from './gpu-check';
-import type { CardRegistry } from './registry';
+import { DissolvePlan } from '#lib/app/screens/chooser/dissolve/dissolve';
+import type { GpuCheck } from '#lib/app/screens/chooser/gpu/gpu-check';
+import type { CardRegistry } from './chooser-registry';
 
 /**
  * Choosing a card, by a click or by a word in the terminal: the one way in, so every card leaves

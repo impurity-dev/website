@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { Settings } from '#lib/core/settings';
-    import type { GpuStatus } from './chooser/gpu';
-    import type { LoadableMachine } from '#lib/core/loadable';
+    import type { Settings } from '#lib/core/runtime/settings';
+    import type { GpuStatus } from './chooser/gpu/gpu';
+    import type { LoadableMachine } from '#lib/core/machine/loadable';
     /**
      * The landing page: the visitor chooses how to look around. This only wires it together: three
      * cards (`chooser/`), a terminal that chooses them too, and the classes that run it. Each card
@@ -11,7 +11,7 @@
     import '@fontsource/jetbrains-mono/700.css';
     import font400 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url';
     import font700 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2?url';
-    import './chooser/motion.css';
+    import './chooser/dissolve/motion.css';
     import { goto } from '$app/navigation';
     import { resolve } from '$app/paths';
     import type { Profile } from '#lib/content/resume';
@@ -23,13 +23,13 @@
     import ChooserCard from './chooser/ChooserCard.svelte';
     import ChooserTerminal from './chooser/ChooserTerminal.svelte';
     import { Departure } from './chooser/departure';
-    import Dissolve from './chooser/Dissolve.svelte';
-    import { GpuCheck } from './chooser/gpu-check';
-    import HackArt from './chooser/HackArt.svelte';
-    import NeonText from './chooser/NeonText.svelte';
-    import { CardRegistry } from './chooser/registry';
-    import ResumeArt from './chooser/ResumeArt.svelte';
-    import SoonArt from './chooser/SoonArt.svelte';
+    import Dissolve from './chooser/dissolve/Dissolve.svelte';
+    import { GpuCheck } from './chooser/gpu/gpu-check';
+    import HackArt from './chooser/art/HackArt.svelte';
+    import NeonText from './chooser/art/NeonText.svelte';
+    import { CardRegistry } from './chooser/chooser-registry';
+    import ResumeArt from './chooser/art/ResumeArt.svelte';
+    import SoonArt from './chooser/art/SoonArt.svelte';
 
     type Props = {
         profile: Profile;

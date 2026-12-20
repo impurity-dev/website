@@ -8,7 +8,7 @@
     import { ALL, LINKS, type Destination } from './destinations';
     import { buildGraph, holders, type Mount } from './graph';
     import { journeyGraph } from './journey';
-    import { force, holdsLive, litPaths, readLive } from './live';
+    import { force, holdsLive, litPaths, readLive } from './admin-live';
     import { tree } from './tree';
 
     type Props = {

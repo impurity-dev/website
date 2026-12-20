@@ -4,9 +4,9 @@
  * thrown back by a hit. Pure: a name and a time in, a movement of each arm out. The arms' acts
  * are a machine (`ArmActor`), as the head's gestures are (`engine/cameras/gesture.ts`).
  */
-import { State, StateMachine, statesOf, type Handlers } from '#lib/core/state-machine';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { clamp01, smooth } from '#lib/engine/shared/ease';
+import { State, StateMachine, statesOf, type Handlers } from '#lib/core/machine/state-machine';
+import type { Vec3Tuple } from '#lib/engine/math/math';
+import { clamp01, smooth } from '#lib/engine/math/ease';
 
 export const ARM_ACTS = ['fire', 'spray', 'strike', 'guard', 'reel', 'reach', 'work', 'vault', 'leap', 'drop', 'slide', 'climb', 'swing', 'wake'] as const;
 export type ArmActName = (typeof ARM_ACTS)[number];

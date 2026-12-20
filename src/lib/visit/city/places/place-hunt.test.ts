@@ -3,14 +3,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { createFakeScene } from '#lib/_test/lite-mock';
 import { seededRandom } from '#lib/_test/random';
 import { ShaderLibrary } from '#lib/engine/shaders/library';
-import { createExperienceRealm } from './archive';
-import { createAboutRealm } from './about';
-import { createContactRealm } from './contact';
-import { createProjectsRealm } from './projects';
-import { createSkillsRealm } from './skills';
+import { createExperienceRealm } from '#lib/visit/city/places/layouts/archive';
+import { createAboutRealm } from '#lib/visit/city/places/layouts/about';
+import { createContactRealm } from '#lib/visit/city/places/layouts/contact';
+import { createProjectsRealm } from '#lib/visit/city/places/layouts/projects';
+import { createSkillsRealm } from '#lib/visit/city/places/layouts/skills';
 import { PlaceFight, FIGHT, PlaceHunt, HUNT, MOVES } from './place-hunt';
 import { finaleOf, type PlaceFightResult } from './place-realm';
-import { archiveLayout } from './archive';
+import { archiveLayout } from '#lib/visit/city/places/layouts/archive';
 
 vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 

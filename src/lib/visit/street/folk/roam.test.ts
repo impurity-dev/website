@@ -7,7 +7,7 @@ import { LOOK_AT, standAt } from '#lib/visit/street/buildings/stands';
 import { streetBlocks, ROAD, STREET_FRAME } from '#lib/visit/street/street';
 import { Material } from '#lib/engine/voxels/town';
 import { seededRandom } from '#lib/_test/random';
-import { Kind } from '#lib/engine/voxels/lattice';
+import { Kind } from '#lib/engine/voxels/lattice/lattice';
 import { STATIONS } from '#lib/visit/later/approach';
 import { describeIntegration, integration } from '#lib/_test/integration';
 

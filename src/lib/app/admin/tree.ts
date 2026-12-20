@@ -4,8 +4,8 @@
  * and which states are open, and returns boxes, the lines that join a state to what it holds, and
  * an arrow for each move between the states that show (a closed state stands for what is in it).
  */
-import { Tally } from '#lib/core/tally';
-import { Registry } from '#lib/core/registry';
+import { Tally } from '#lib/core/data/tally';
+import { Registry } from '#lib/core/lifecycle/registry';
 import type { MapEdge, MapGraph } from './graph';
 
 type Box = { x: number; y: number; w: number; h: number };

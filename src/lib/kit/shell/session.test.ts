@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Confirm } from './confirm';
+import { Confirm } from '#lib/kit/shell/commands/confirm';
 import { TerminalSession, type Command, type Terminal } from './session';
 
 const createTerminal = (): Terminal => ({

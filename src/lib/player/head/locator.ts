@@ -1,5 +1,5 @@
 import type { Realm } from '#lib/engine/scene/realm';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { isChaseWay, LOOK_AT, WAY_AIMS, type Regard } from '#lib/visit/street';
 
 /** How a way on offer is named to the head (`street:way:<word>`). */

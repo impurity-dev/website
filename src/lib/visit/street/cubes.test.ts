@@ -7,7 +7,7 @@ vi.mock('#lib/engine/voxels/town', async (original) => ({
     packBlocks: (blocks: unknown) => (packs.calls.push(blocks), { matrices: new Float32Array(16), count: 1 })
 }));
 vi.mock('./street', async (original) => ({ ...(await original<object>()), streetBlocks: () => 'street-blocks' }));
-vi.mock('./approach', async (original) => ({ ...(await original<object>()), approachBlocks: () => 'approach-blocks' }));
+vi.mock('#lib/visit/street/rail/rail-approach', async (original) => ({ ...(await original<object>()), approachBlocks: () => 'approach-blocks' }));
 
 afterEach(() => vi.unstubAllGlobals());
 

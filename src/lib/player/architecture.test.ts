@@ -31,7 +31,7 @@ describe('the player layer', () => {
     });
 
     it('has the host reach the visitor only through `player`, never its parts as members of its own', () => {
-        const host = readFileSync(join(LIB, 'app/world/host.ts'), 'utf8');
+        const host = readFileSync(join(LIB, 'app/host/host.ts'), 'utf8');
 
         expect(host).not.toMatch(/^ {4}(?:readonly |private )?(?:camera|viewModel|headLook|characterController|parallax)\s*[:=]/m);
     });

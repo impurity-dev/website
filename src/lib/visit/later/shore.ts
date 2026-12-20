@@ -4,8 +4,8 @@
  * on it: going from one place to another is walking along it (`CAUSEWAY`, a way like the
  * street's), never drifting over water. Pure.
  */
-import { CELL, Cells, Kind, snap, type Cell } from '#lib/engine/voxels/lattice';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { CELL, Cells, Kind, snap, type Cell } from '#lib/engine/voxels/lattice/lattice';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { wayThrough } from '#lib/engine/cameras/way';
 import { layout } from '#lib/kit/waypoints';
 

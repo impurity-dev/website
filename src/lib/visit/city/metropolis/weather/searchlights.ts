@@ -3,9 +3,9 @@
  * colours of its signs (never the Watcher's red). Pure: a time in, the shafts out.
  */
 import type { Rgb } from '#lib/content/locations';
-import type { BeamShape } from '#lib/engine/effects/beam';
+import type { BeamShape } from '#lib/engine/effects/light/beam';
 import type { WardId } from '#lib/sims/topology';
-import { HEIGHTS, placeOf } from '#lib/visit/city/metropolis/plan';
+import { HEIGHTS, placeOf } from '#lib/visit/city/metropolis/nav/plan';
 
 const FROM: readonly { ward: WardId; tint: Rgb; pace: number }[] = [
     { ward: 'edge', tint: [0.2, 0.8, 1], pace: 0.23 },

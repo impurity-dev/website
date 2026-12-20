@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Material } from '#lib/engine/voxels/town';
 import { arcadeBlocks, PEOPLE } from './interior';
-import { PANES } from '#lib/visit/arcade/panes';
+import { PANES } from '#lib/visit/arcade/look/panes';
 import { COLUMNS, GALLERY, GALLERY_PEOPLE, SPIRAL, VAULT, ribAt } from './structure';
 import { HALL, ROOM, STANDS, THINGS } from './room';
 

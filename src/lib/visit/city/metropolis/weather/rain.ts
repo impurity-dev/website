@@ -1,5 +1,5 @@
 /** Rain that falls round the eyes wherever they are, a streak at a time (restored for the street). */
-import { Lifecycle } from '#lib/core/lifecycle';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import {
     addToScene,
     createBox,

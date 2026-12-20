@@ -13,12 +13,12 @@
 | [`../AGENTS.md`](../AGENTS.md)   | Commands, layout and the rules across features.         |
 
 **Terms** (owner, 2026-12-15): a _scene_ is only the Babylon scene (`engine/scene/`). The app has
-_stages_ (`app/stages.ts`), the sound has _arrangements_, the break-in has _steps_. A state is
+_stages_ (`app/stage/stages.ts`), the sound has _arrangements_, the break-in has _steps_. A state is
 named by its **path**: machine and state, pair after pair, joined by `:`
 (`app:world:stages:opening`). Two cities (owner, 2026-12-17): the **metropolis** is the nice one
-(train, street), the **necropolis** the turned one rebuilt in the safehouse (`era`, `app/world/era.ts`).
+(train, street), the **necropolis** the turned one rebuilt in the safehouse (`era`, `app/host/arrival/arrival-era.ts`).
 
-**Game words** (owner, 2026-12-17: names follow game development; plan 03): `Game` (`app/game.ts`)
+**Game words** (owner, 2026-12-17: names follow game development; plan 03): `Game` (`app/game/game.ts`)
 is the root that owns the stage machines and the buses; `WorldHost` hosts the 3D world each frame;
 `Player` (`player/`) is the visitor's body; `CharacterController` is its feet, `HeadLook` its look, `Warp` a trip between realms,
 `BuildIn` the arrival's spawn-in, `Hud` what is laid over the world; `Renderer`, `ShaderLibrary`,
@@ -29,20 +29,22 @@ new class ends in `Manager`, `Helper`, `Util` or `Handler` (ESLint `naming-conve
 stays, the owner's word for teardown). The classes of `sims/system` keep the names of the system
 they simulate (`Router`, `Cache`, `Gateway`, …).
 
-**Words in the code** (owner, 2026-12-17): a _scope_ (`core/scope.ts`) holds the services of the
-app, a visit or the world, built once and dropped together. A _unit_ is a folder of `kit`, `sims`, `visit` or `player`, seen
+**Words in the code** (owner, 2026-12-17): a _scope_ (`core/lifecycle/scope.ts`) holds the services of the
+app, a visit or the world, built once and dropped together. A _unit_ is a folder of `kit`, `sims`, `visit` or `player` (and `environment`, as one), seen
 through its `index.ts`, `ui.ts` and `world.ts`; its sub-folders are _groups_, part of the unit. A
 _realm_ is a Babylon scene a chapter hands the engine (`engine/scene/realm.ts`); a _set_ is the 3D
-set of one place (`StreetSet`, `ArcadeSet`); `world.ts` and `app/world/` are the only "world" files.
+set of one place (`StreetSet`, `ArcadeSet`); `world.ts` is the only "world" file.
 `create*` makes an object, `build*` returns data, `serve*` starts a unit for the game. A
-plural file holds the table, the singular the one thing; a file named like another unit's only
-shares the word if it is the engine's (`engine/effects/holograms.ts`, used by the others).
+plural file holds the table, the singular the one thing; a file name means one thing across `src/lib`
+(`layout.test.ts`), so a clash takes its unit's noun (`arcade-lights.ts`).
 
 ## Features
 
 | Doc                                                    | Covers                                     |
 | ------------------------------------------------------ | ------------------------------------------ |
 | [app](features/app.md)                                 | Ways in, game, machines, messages          |
+| [layout](features/layout.md)                           | `src/lib`: layers, groups, where files go  |
+| [environment](features/environment.md)                 | Reusable objects: base, compound, complex  |
 | [admin](features/admin.md)                             | The admin map: jump anywhere               |
 | [architecture-review](features/architecture-review.md) | Quality review evidence, with line links   |
 | [shell](features/shell.md)                             | Terminal and virtual file system           |

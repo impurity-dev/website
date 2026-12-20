@@ -1,10 +1,10 @@
 /** What every machine of the city shares for keeping score: not state they act on. */
-import type { AppName } from './services/fleet';
-import { Tally } from '#lib/core/tally';
-import { Registry } from '#lib/core/registry';
+import type { AppName } from './services/fleet/fleet';
+import { Tally } from '#lib/core/data/tally';
+import { Registry } from '#lib/core/lifecycle/registry';
 import type { Write } from './merge';
 import type { Priority } from './messages';
-import { Safety } from './safety';
+import { Safety } from '#lib/sims/system/ops/safety';
 
 /** One request, from the client's side. */
 export type Outcome = {

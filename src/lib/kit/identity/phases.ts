@@ -1,4 +1,4 @@
-import { State, StateMachine, type Handlers } from '#lib/core/state-machine';
+import { State, StateMachine, type Handlers } from '#lib/core/machine/state-machine';
 
 /** What the scan overlay is doing: looking for the subject, reading them, naming them, done. */
 export type ScanPhase = 'acquire' | 'analyze' | 'alias' | 'granted';

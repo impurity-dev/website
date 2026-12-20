@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from './bus';
 
-vi.mock('../logging');
+vi.mock('#lib/core/runtime/logging');
 
 type TestEvents = {
     goto: { from: string; to: string };

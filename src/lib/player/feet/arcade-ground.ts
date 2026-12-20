@@ -5,7 +5,7 @@
  */
 import { bearing, level, looking } from '#lib/engine/cameras/head';
 import type { Pose } from '#lib/engine/cameras/director';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { layout, type Route } from '#lib/kit/waypoints';
 import { ARCADE_ROUTES, ARCADE_SPOTS, ARCADE_STANDS, ARCADE_THINGS, type ArcadeSpot } from '#lib/visit/arcade';
 import { standAt, STREET_EYES, STREET_LAYOUT } from '#lib/visit/street';

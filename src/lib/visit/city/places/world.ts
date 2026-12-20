@@ -1,6 +1,6 @@
 /** What `places` shows the rest of the app: its part of the 3D world. */
-export { createAboutRealm } from './about';
-export { createExperienceRealm } from './archive';
-export { createContactRealm } from './contact';
-export { createProjectsRealm } from './projects';
-export { createSkillsRealm } from './skills';
+export { createAboutRealm } from '#lib/visit/city/places/layouts/about';
+export { createExperienceRealm } from '#lib/visit/city/places/layouts/archive';
+export { createContactRealm } from '#lib/visit/city/places/layouts/contact';
+export { createProjectsRealm } from '#lib/visit/city/places/layouts/projects';
+export { createSkillsRealm } from '#lib/visit/city/places/layouts/skills';

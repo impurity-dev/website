@@ -1,9 +1,9 @@
 import { LIVE } from '#lib/sims/system';
 import { AVATAR } from '#lib/visit/city/metropolis/index';
-import { Settings } from '#lib/core/settings';
-import { WindowService } from '#lib/core/window-service';
-import { setScope } from '#lib/core/scope-context';
-import { createAppScope, createVisitScope } from '#lib/app/services';
+import { Settings } from '#lib/core/runtime/settings';
+import { WindowService } from '#lib/core/runtime/window-service';
+import { setScope } from '#lib/core/lifecycle/scope-context';
+import { createAppScope, createVisitScope } from '#lib/app/game/services';
 
 /** The services a story's screens read: one visit, shared by the stories of a page. */
 export const storyScope = createVisitScope(createAppScope(new Settings({ matches: () => false }), new WindowService()));

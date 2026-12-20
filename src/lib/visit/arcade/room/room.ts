@@ -7,12 +7,12 @@
  * Pure: where everything is (in the room's own units, the floor at 0, the doors at the front,
  * `z` running in), what it looks like, and what it is for (what is done with it is `acts.ts`).
  */
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { HALL_HALF, middleAt } from '#lib/visit/arcade/cabinets/course';
 import { RESUME } from '#lib/content/resume';
 import { JUKEBOX } from '#lib/kit/audio';
-import { QUORUM_CARD, SAVE_TEXT, SCORE_INITIALS } from '#lib/visit/arcade/hidden';
-import { MIGRATING, ON_CALL, RUNBOOK } from '#lib/visit/arcade/facts';
+import { QUORUM_CARD, SAVE_TEXT, SCORE_INITIALS } from '#lib/visit/arcade/play/hidden';
+import { MIGRATING, ON_CALL, RUNBOOK } from '#lib/visit/arcade/play/facts';
 import type { Thing as PlaceThing } from '#lib/kit/explore';
 
 export const SPOTS = ['door', 'wall', 'change', 'row', 'claw', 'booth', 'counter', 'back', 'pinball', 'gokarts'] as const;
@@ -384,7 +384,7 @@ export const PRIZES: readonly { id: string; look: string }[] = [
     { id: 'shirt', look: 'a t-shirt folded small, FOUR NINES · ALWAYS OPEN in chrome across it.' }
 ];
 
-/** The jukebox's tracks, by title (their music is `kit/audio/jukebox.ts`). */
+/** The jukebox's tracks, by title (their music is `kit/audio/beds/jukebox.ts`). */
 export const TRACKS: readonly string[] = JUKEBOX.map((track) => track.title);
 
 /** What each spot looks like, taken in as a whole. */

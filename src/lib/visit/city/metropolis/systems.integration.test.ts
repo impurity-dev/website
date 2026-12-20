@@ -3,9 +3,9 @@ import { describeIntegration, integration } from '#lib/_test/integration';
 import { createFakeScene } from '#lib/_test/lite-mock';
 import { ShaderLibrary } from '#lib/engine/shaders/library';
 import { fakeVoxels } from '#lib/_test/voxels';
-import { Settings } from '#lib/core/settings';
+import { Settings } from '#lib/core/runtime/settings';
 import { CityRealm, wardsNear } from './metropolis';
-import { createAvatar } from './avatar';
+import { createAvatar } from '#lib/visit/city/metropolis/life/avatar';
 import { Live } from '#lib/sims/system';
 
 vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));

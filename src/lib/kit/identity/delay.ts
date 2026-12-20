@@ -1,4 +1,4 @@
-import { Lifecycle } from '#lib/core/lifecycle';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 
 /**
  * Pauses for a sequence that can be called off. After `dispose` a pause never settles, which

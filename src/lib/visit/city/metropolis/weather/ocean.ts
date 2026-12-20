@@ -1,4 +1,4 @@
-import { applySpots, spotUniforms, type Spot } from '#lib/engine/effects/spotlights';
+import { applySpots, spotUniforms, type Spot } from '#lib/engine/effects/light/spotlights';
 import {
     addToScene,
     createShaderMaterial,
@@ -11,12 +11,12 @@ import {
     type SceneContext,
     type ShaderMaterial
 } from '@babylonjs/lite';
-import { Lifecycle } from '#lib/core/lifecycle';
-import { composeToArray } from '#lib/engine/shared/math';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
+import { composeToArray } from '#lib/engine/math/math';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
-import type { VoxelFactory } from '#lib/engine/voxels/factory';
+import type { VoxelFactory } from '#lib/engine/voxels/lattice/factory';
 import { footprintUniforms } from '#lib/visit/city/metropolis/skyline/citadel';
-import { applyDoorLight, doorLightUniforms, type DoorLight } from '#lib/visit/city/metropolis/door-light';
+import { applyDoorLight, doorLightUniforms, type DoorLight } from '#lib/visit/city/metropolis/build/door-light';
 import { applyStorm, STORM_UNIFORMS, type StormState } from './storm';
 import { applyTurn, turnUniforms, type Turn } from '#lib/engine/effects/turn';
 

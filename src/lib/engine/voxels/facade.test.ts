@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rng } from '#lib/core/rng';
+import { rng } from '#lib/core/data/rng';
 import { box, building, COARSE, farBuilding, FINE, putter, STOREY, styleOf, type Building } from './facade';
 import { Blocks, Material } from './town';
 

@@ -5,8 +5,8 @@
  * through other spots and never a sharp turn (owner, 2026-12-14). Pure; built once, from the
  * very cubes the room is made of, so a move of a cabinet moves the walk with it.
  */
-import { CellGrid } from '#lib/core/cell-grid';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { CellGrid } from '#lib/core/data/cell-grid';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { layout, type Route } from '#lib/kit/waypoints';
 import { arcadeBlocks } from './interior';
 import { EYES, ROOM, SPOTS, STANDS, type Spot } from './room';

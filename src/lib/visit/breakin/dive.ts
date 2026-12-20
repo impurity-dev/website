@@ -1,4 +1,4 @@
-import { smoothstep as smooth } from '#lib/engine/shared/ease';
+import { smoothstep as smooth } from '#lib/engine/math/ease';
 /**
  * The way through the screen: the monitor opens into a tunnel that eats the room; the tunnel
  * turns from falling text, to waves, to flat squares, and then thins away onto the voxel tunnel

@@ -8,15 +8,26 @@ import { jobSlugs, lookup, parentPath, walk } from '#lib/content/fs';
 import { DESTINATIONS, getLocation } from '#lib/content/locations';
 import { RESUME } from '#lib/content/resume';
 import { ShaderLibrary } from '#lib/engine/shaders/library';
-import { PLACE_SCALE } from '#lib/engine/voxels/latticed';
+import { PLACE_SCALE } from '#lib/engine/voxels/lattice/latticed';
 import { worldToScreen } from '#lib/engine/scene/framing';
-import { ABOUT_THEME, aboutLayout, brainSdf, createAboutRealm } from './about';
-import { archiveLayout, createExperienceRealm, EXPERIENCE_THEME, fileVoxels, HALL, landmarkFor, LANDMARKS, tenure, vaultPlaces, vaultVoxels } from './archive';
-import { CONTACT_THEME, createContactRealm, signalLayout } from './contact';
+import { ABOUT_THEME, aboutLayout, brainSdf, createAboutRealm } from '#lib/visit/city/places/layouts/about';
+import {
+    archiveLayout,
+    createExperienceRealm,
+    EXPERIENCE_THEME,
+    fileVoxels,
+    HALL,
+    landmarkFor,
+    LANDMARKS,
+    tenure,
+    vaultPlaces,
+    vaultVoxels
+} from '#lib/visit/city/places/layouts/archive';
+import { CONTACT_THEME, createContactRealm, signalLayout } from '#lib/visit/city/places/layouts/contact';
 import { clearingOf, EYE, PING_SECONDS, placeMarkers, placeView, READING, ROAM, STEP, type PlaceLayout } from './place-realm';
-import { CONSTRUCTS, createProjectsRealm, foundryLayout, PROJECTS_THEME } from './projects';
-import { createSkillsRealm, helixLayout, podVoxels, SKILLS_THEME } from './skills';
-import { arcSlots } from './slots';
+import { CONSTRUCTS, createProjectsRealm, foundryLayout, PROJECTS_THEME } from '#lib/visit/city/places/layouts/projects';
+import { createSkillsRealm, helixLayout, podVoxels, SKILLS_THEME } from '#lib/visit/city/places/layouts/skills';
+import { arcSlots } from './place-slots';
 import { integration } from '#lib/_test/integration';
 
 vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));

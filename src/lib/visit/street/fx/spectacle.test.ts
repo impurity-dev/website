@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { LEGS } from '#lib/visit/street/ways/chase';
+import { LEGS } from '#lib/visit/street/ways/street-chase';
 import { focusOf, SPECTACLES, spectacleAt, spectacleMovers } from './spectacle';
 import { GATE, STREET_FEET, streetPoint } from '#lib/visit/street/layout';
-import { SHUTTER } from '#lib/visit/street/alive';
+import { SHUTTER } from '#lib/visit/street/town/alive';
 
 /** The moments of the chase's legs (the cliff's are the shutter being smashed). */
 const CHASE = SPECTACLES.filter((x) => x.leg !== 'cliff');

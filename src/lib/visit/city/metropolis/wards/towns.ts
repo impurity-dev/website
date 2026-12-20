@@ -3,7 +3,7 @@
  * of its own: what the city draws for them with the `town` shader, and what the walking map
  * must go round. Pure.
  */
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { Material, packBlocks, type Block, type Frame } from '#lib/engine/voxels/town';
 import type { WardId } from '#lib/sims/topology';
 import { BRIDGE_FRAME, bridgeBlocks } from './bridge-town';
@@ -11,7 +11,7 @@ import { CANAL_FRAME, canalBlocks } from './canal-town';
 import { EDGE_FRAME, edgeBlocks } from './edge-town';
 import { LEDGER_FRAME, ledgerBlocks } from './ledger-town';
 import { MARKET_FRAME, marketBlocks } from './market-town';
-import { QUAY_FRAME, quayBlocks } from '#lib/visit/city/metropolis/quay';
+import { QUAY_FRAME, quayBlocks } from '#lib/visit/city/metropolis/build/quay';
 import { SERVICE_FRAME, serviceBlocks } from './service-town';
 import { TOWER_FRAME, towerBlocks } from './tower-town';
 import { WEST_FRAME, westBlocks } from './west-town';

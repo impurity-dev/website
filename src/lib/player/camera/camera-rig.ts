@@ -1,7 +1,7 @@
 import { createBankedFreeCamera, type BankedFreeCamera, type SceneContext, type Vec3 } from '@babylonjs/lite';
 import { MAX_ELEVATION, MIN_ELEVATION, NO_ORBIT, lookPose, orbitPose, type Orbit, type Pose } from '#lib/engine/cameras/director';
 import { framed } from '#lib/engine/cameras/head';
-import { Lifecycle } from '#lib/core/lifecycle';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 
 /** Babylon.js UniversalCamera defaults. */
 export const CAMERA_NEAR = 1;

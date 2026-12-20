@@ -12,9 +12,9 @@ import {
     type EngineContext,
     type SurfaceContext
 } from '@babylonjs/lite';
-import { Registry } from '#lib/core/registry';
-import { Tally } from '#lib/core/tally';
-import { State, StateMachine } from '#lib/core/state-machine';
+import { Registry } from '#lib/core/lifecycle/registry';
+import { Tally } from '#lib/core/data/tally';
+import { State, StateMachine } from '#lib/core/machine/state-machine';
 import { RollingStats } from './rolling';
 
 /** What the profiler reads from the GPU: Lite's, or a stand-in in a test. */

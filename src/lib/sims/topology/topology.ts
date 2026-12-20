@@ -9,7 +9,7 @@
  * through every ward. Losing a zone hurts every ward and destroys none.
  */
 import { isSectionId, type SectionId } from '#lib/content/locations';
-import { Registry } from '#lib/core/registry';
+import { Registry } from '#lib/core/lifecycle/registry';
 import { DESTINATIONS, HUB_ID } from '#lib/content/locations';
 
 type Region = 'east' | 'west';

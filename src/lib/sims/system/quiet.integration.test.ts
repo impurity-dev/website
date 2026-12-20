@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import { describeIntegration, integration } from '#lib/_test/integration';
-import { disagreements } from './audit';
+import { disagreements } from '#lib/sims/system/ops/audit';
 import { City } from './city';
 
 describeIntegration('forty quiet minutes', () => {

@@ -14,7 +14,7 @@
  * Pure: what has been done in the room in (`Progress`), which lessons are cleared out.
  */
 import type { PuzzleSpec, Step } from '#lib/kit/puzzle';
-import type { Floor } from '#lib/visit/arcade/acts';
+import type { Floor } from '#lib/visit/arcade/play/arcade-acts';
 import { PRIZES, type Spot } from '#lib/visit/arcade/room/room';
 
 /** What the lessons judge: what has been done in the room so far. */

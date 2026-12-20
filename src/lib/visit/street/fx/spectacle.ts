@@ -5,13 +5,13 @@
  * the head glances at it unless a move or a fight holds the eyes. Drafts for the owner. Pure: what
  * happens where and when, and the movers that show it.
  */
-import { rng } from '#lib/engine/shared/rng';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
-import type { Mover, Part } from '#lib/engine/voxels/movers';
+import { rng } from '#lib/core/data/rng';
+import type { Vec3Tuple } from '#lib/engine/math/math';
+import type { Mover, Part } from '#lib/engine/voxels/figures/movers';
 import { Material } from '#lib/engine/voxels/town';
-import { SHUTTER } from '#lib/visit/street/alive';
+import { SHUTTER } from '#lib/visit/street/town/alive';
 import { FLOOR, GATE, RAIL, STANDS, streetPoint, WIDER } from '#lib/visit/street/layout';
-import { CAR, DRONE } from '#lib/visit/street/sky';
+import { CAR, DRONE } from '#lib/visit/street/town/sky';
 
 /** A point on the street's grid: across, along, up (over the floor). */
 type At = readonly [u: number, s: number, y: number];

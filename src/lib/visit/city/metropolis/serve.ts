@@ -3,9 +3,9 @@ import type { Announces, Handles } from '#lib/core/messaging/channels';
 import type { Live } from '#lib/sims/system';
 import { BUILDINGS, compass, findWard, ward, wayTo, wardOf, type WardId } from '#lib/sims/topology';
 import type { CityCommands, CityEvents, CityReplies } from './messages';
-import { exposure } from './exposure';
-import type { Avatar } from './avatar';
-import { findLandmark, landmark, onFoot } from './nav';
+import { exposure } from '#lib/visit/city/metropolis/look/exposure';
+import type { Avatar } from '#lib/visit/city/metropolis/life/avatar';
+import { findLandmark, landmark, onFoot } from '#lib/visit/city/metropolis/nav/nav';
 
 export const serveCity = (
     bus: Handles<CityCommands, CityReplies>,

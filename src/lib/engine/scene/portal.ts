@@ -2,7 +2,7 @@
  * The light in a doorway you can go through: a sheet drawn by the `doorway` shader, a passage
  * with depth to it. Only ways in have one; a door that cannot be gone through is voxels.
  */
-import { Lifecycle } from '#lib/core/lifecycle';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import {
     addToScene,
     createBox,
@@ -17,7 +17,7 @@ import {
     type ShaderMaterial
 } from '@babylonjs/lite';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 
 type PortalSpec = {
     /** Its middle. */

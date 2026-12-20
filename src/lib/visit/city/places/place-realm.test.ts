@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLACE_SCALE } from '#lib/engine/voxels/latticed';
+import { PLACE_SCALE } from '#lib/engine/voxels/lattice/latticed';
 import { PLACES } from './places-fixture';
 import { clearingOf, EYE, placeMarkers, placeView, READING, ROAM, STEP } from './place-realm';
 

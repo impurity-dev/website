@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '#lib/core/messaging/bus';
-import { Settings } from '#lib/core/settings';
+import { Settings } from '#lib/core/runtime/settings';
 import type { Pose } from '#lib/engine/cameras/director';
 import type { Realm } from '#lib/engine/scene/realm';
 import { Player, PlayerParts } from './world';

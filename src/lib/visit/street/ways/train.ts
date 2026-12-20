@@ -8,7 +8,7 @@
  * once, centred on the street; the shader carries them along the line. Pure.
  */
 import { Blocks, Material, type MaterialId } from '#lib/engine/voxels/town';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { FINE, FLOOR, HALF, LINE, RAIL, WIDER } from '#lib/visit/street/layout';
 
 /**
@@ -71,7 +71,7 @@ export const rideAt = (t: number): number => {
 
 /**
  * How the car rocks: how far it sways to a side and bucks up and down, in units, and how long
- * from one rail joint to the next (as they are heard, `kit/audio/train.ts`).
+ * from one rail joint to the next (as they are heard, `kit/audio/synth/train-sound.ts`).
  */
 export const ROCK = {
     side: 0.22,

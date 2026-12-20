@@ -2,7 +2,7 @@
 
 [Documents](../README.md)
 
-Everything with stages runs on one class, `src/lib/core/state-machine.ts`:
+Everything with stages runs on one class, `src/lib/core/machine/state-machine.ts`:
 
 - every machine is an `XMachine` of `XState` classes (`State`: `to`, `enter(from, params)`, `exit(to)`,
   `on`, `child`); a loading state is an `XLoadableState`. `machine-naming.test.ts` holds the names;
@@ -25,7 +25,7 @@ Everything with stages runs on one class, `src/lib/core/state-machine.ts`:
 | [view.md](view.md)                           | camera, stance, 3D world's lifecycle, scan phases, terminal log, wrist, call, expression |
 
 A state's **path** is its ancestors' machine ids and states, pair after pair, joined by `:`
-(`app:world:stages:opening`); `StateMachine.statePath` and `parsePath` in `core/state-machine.ts`. A state name
+(`app:world:stages:opening`); `StateMachine.statePath` and `parsePath` in `core/machine/state-machine.ts`. A state name
 never holds a `:`.
 
 **Keep these true.** When a state or move changes in code, change its diagram with it.

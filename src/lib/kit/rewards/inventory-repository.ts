@@ -1,4 +1,4 @@
-import { Repository } from '#lib/core/repository';
+import { Repository } from '#lib/core/data/repository';
 
 /** What the visitor holds and has read, kept for the visit (a tab). */
 export class InventoryRepository extends Repository {

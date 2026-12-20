@@ -7,7 +7,7 @@
  * the walls, clear of the way (`ALLEY.clear` either side of it); all else is over the head. Pure:
  * cubes on the street's grid.
  */
-import { rng } from '#lib/engine/shared/rng';
+import { rng } from '#lib/core/data/rng';
 import { Material, type Blocks } from '#lib/engine/voxels/town';
 import { box, FINE, FLOOR, putter, WIDER } from '#lib/visit/street/layout';
 import { ROOFS } from './roofs';

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '#lib/core/messaging/bus';
 import { CommandBus } from '#lib/core/messaging/command-bus';
 import { Live } from '#lib/sims/system';
-import { createAvatar } from './avatar';
+import { createAvatar } from '#lib/visit/city/metropolis/life/avatar';
 import type { CityCommands, CityEvents, CityReplies } from './messages';
 import { serveCity } from './serve';
 

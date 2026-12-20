@@ -4,12 +4,12 @@
  */
 import { MACHINES, type Zone } from '#lib/sims/topology';
 import { createCity, type City, type CityFactory } from './city';
-import { SHARDS } from './partition';
-import { Control } from './services/control';
-import { EventLog } from './services/log';
-import { Ledger } from './services/ledger';
-import { Vitals } from './vitals';
-import { token } from '#lib/core/scope';
+import { SHARDS } from '#lib/sims/system/consensus/partition';
+import { Control } from './services/fleet/control';
+import { EventLog } from './services/data/log';
+import { Ledger } from './services/data/ledger';
+import { Vitals } from '#lib/sims/system/ops/vitals';
+import { token } from '#lib/core/lifecycle/scope';
 
 /** Simulated time runs at this many times the clock on the wall. */
 const SPEED = 1;

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { getWindow } from '#lib/core/window-context';
+    import { getWindow } from '#lib/core/runtime/window-context';
     /**
      * What a story of a 3D part shows: the stage, filling the frame, with the controls of a story
      * (`whole`, `time`, `gameRig`) turned into the stage's options. Drag to orbit, scroll to dolly.

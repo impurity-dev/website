@@ -11,11 +11,11 @@ flowchart LR
   rules["HexRipples (pure, seeded)"] -->|"lit(now)"| canvas
 ```
 
-| File                           | Holds                                          |
-| ------------------------------ | ---------------------------------------------- |
-| `kit/hexfield/ripples.ts`      | `HexRipples`, the cell geometry, `viewCells`   |
-| `kit/hexfield/HexField.svelte` | The canvas: loop, scroll offset, bevel drawing |
-| `kit/hexfield/ui.ts`           | The export for pages                           |
+| File                              | Holds                                          |
+| --------------------------------- | ---------------------------------------------- |
+| `kit/hexfield/ripples.ts`         | `HexRipples`, the cell geometry, `viewCells`   |
+| `kit/hexfield/ui/HexField.svelte` | The canvas: loop, scroll offset, bevel drawing |
+| `kit/hexfield/ui.ts`              | The export for pages                           |
 
 - Put `<HexField />` first in a box with `isolation: isolate`; the canvas is fixed to the screen and
   drawn in the box's own pixels, so it follows the scroll.

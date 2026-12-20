@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { rising } from '#lib/visit/city/metropolis/index';
 import { Hub } from './hub';
 import { WARD_TALK } from './chapters';
-import { WALKABLE } from '#lib/visit/city/metropolis/nav';
+import { WALKABLE } from '#lib/visit/city/metropolis/nav/nav';
 import { RESUME } from '#lib/content/resume';
 
 const fresh = (ghost = false) => {

@@ -1,5 +1,5 @@
 /** The people in the room, drawn on joints: the crowd round the pit and the regulars. */
-import { dressed, type Person } from '#lib/engine/voxels/person';
+import { dressed, type Person } from '#lib/engine/voxels/figures/person';
 import { middleAt, SPECTATORS } from '#lib/visit/arcade/cabinets/course';
 import { GALLERY_PEOPLE } from './structure';
 import { HALL } from './room';

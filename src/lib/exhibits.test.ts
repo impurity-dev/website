@@ -3,24 +3,26 @@ import { describe, expect, it } from 'vitest';
 import { SHADERS, type ShaderName } from '#lib/engine/shaders/library';
 import { ARM_ACTS } from '#lib/player/body/acts';
 import { LEG_MOVES } from '#lib/player/body/legs';
-import { WEARS, wearOf } from '#lib/engine/voxels/person';
+import { WEARS, wearOf } from '#lib/engine/voxels/figures/person';
 import type { Exhibit } from '#lib/_storybook/stage/plinth';
 import { codeOf, docText, sectionText } from '#lib/_storybook/exhibit-docs';
-import { effectExhibits } from '#lib/engine/effects/Effects.exhibits';
-import { sceneExhibits } from '#lib/engine/scene/Scene.exhibits';
-import { armExhibits } from '#lib/player/body/Arms.exhibits';
-import { voxelExhibits } from '#lib/engine/voxels/Voxels.exhibits';
-import { watcherExhibits } from '#lib/kit/watcher/Watcher.exhibits';
-import { arcadeExhibits } from '#lib/visit/arcade/Arcade.exhibits';
-import { citadelExhibits } from '#lib/visit/city/metropolis/Citadel.exhibits';
-import { weatherExhibits } from '#lib/visit/city/metropolis/Weather.exhibits';
-import { streetExhibits } from '#lib/visit/street/Street.exhibits';
-import { shaderExhibits } from '#lib/engine/shaders/Shaders.exhibits';
-import { arcadeStructures } from '#lib/visit/arcade/Structures.exhibits';
-import { cityStructures } from '#lib/visit/city/metropolis/Structures.exhibits';
-import { placeStructures } from '#lib/visit/city/places/Structures.exhibits';
-import { laterStructures } from '#lib/visit/later/Structures.exhibits';
-import { streetStructures } from '#lib/visit/street/Structures.exhibits';
+import { effectExhibits } from '#lib/engine/effects/_stories/Effects.exhibits';
+import { sceneExhibits } from '#lib/engine/scene/_stories/Scene.exhibits';
+import { armExhibits } from '#lib/player/body/_stories/Arms.exhibits';
+import { voxelExhibits } from '#lib/engine/voxels/_stories/Voxels.exhibits';
+import { watcherExhibits } from '#lib/kit/watcher/_stories/Watcher.exhibits';
+import { arcadeExhibits } from '#lib/visit/arcade/_stories/Arcade.exhibits';
+import { citadelExhibits } from '#lib/visit/city/metropolis/_stories/Citadel.exhibits';
+import { weatherExhibits } from '#lib/visit/city/metropolis/_stories/Weather.exhibits';
+import { streetExhibits } from '#lib/visit/street/_stories/Street.exhibits';
+import { shaderExhibits } from '#lib/engine/shaders/_stories/Shaders.exhibits';
+import { arcadeStructures } from '#lib/visit/arcade/_stories/ArcadeStructures.exhibits';
+import { cityStructures } from '#lib/visit/city/metropolis/_stories/CityStructures.exhibits';
+import { placeStructures } from '#lib/visit/city/places/_stories/PlaceStructures.exhibits';
+import { laterStructures } from '#lib/visit/later/_stories/LaterStructures.exhibits';
+import { streetStructures } from '#lib/visit/street/_stories/StreetStructures.exhibits';
+import { environmentExhibits } from '#lib/environment/_stories/Environment.exhibits';
+import { environmentStructures } from '#lib/environment/_stories/EnvironmentStructures.exhibits';
 import { describeIntegration, integration } from '#lib/_test/integration';
 
 /** One list of exhibits, where its code lives and what its stories are called. */
@@ -36,7 +38,15 @@ type Source = {
 
 const SOURCES: readonly Source[] = [
     {
-        dir: 'src/lib/engine/effects',
+        dir: 'src/lib/environment/_stories',
+        base: 'Environment',
+        list: 'environmentExhibits',
+        group: 'exhibits',
+        unit: 'Environment',
+        exhibits: environmentExhibits
+    },
+    {
+        dir: 'src/lib/engine/effects/_stories',
         base: 'Effects',
         list: 'effectExhibits',
         group: 'exhibits',
@@ -44,7 +54,7 @@ const SOURCES: readonly Source[] = [
         exhibits: effectExhibits
     },
     {
-        dir: 'src/lib/engine/scene',
+        dir: 'src/lib/engine/scene/_stories',
         base: 'Scene',
         list: 'sceneExhibits',
         group: 'exhibits',
@@ -52,7 +62,7 @@ const SOURCES: readonly Source[] = [
         exhibits: sceneExhibits
     },
     {
-        dir: 'src/lib/engine/shaders',
+        dir: 'src/lib/engine/shaders/_stories',
         base: 'Shaders',
         list: 'shaderExhibits',
         group: 'exhibits',
@@ -60,7 +70,7 @@ const SOURCES: readonly Source[] = [
         exhibits: shaderExhibits
     },
     {
-        dir: 'src/lib/player/body',
+        dir: 'src/lib/player/body/_stories',
         base: 'Arms',
         list: 'armExhibits',
         group: 'exhibits',
@@ -68,7 +78,7 @@ const SOURCES: readonly Source[] = [
         exhibits: armExhibits
     },
     {
-        dir: 'src/lib/engine/voxels',
+        dir: 'src/lib/engine/voxels/_stories',
         base: 'Voxels',
         list: 'voxelExhibits',
         group: 'exhibits',
@@ -76,7 +86,7 @@ const SOURCES: readonly Source[] = [
         exhibits: voxelExhibits
     },
     {
-        dir: 'src/lib/kit/watcher',
+        dir: 'src/lib/kit/watcher/_stories',
         base: 'Watcher',
         list: 'watcherExhibits',
         group: 'exhibits',
@@ -84,7 +94,7 @@ const SOURCES: readonly Source[] = [
         exhibits: watcherExhibits
     },
     {
-        dir: 'src/lib/visit/arcade',
+        dir: 'src/lib/visit/arcade/_stories',
         base: 'Arcade',
         list: 'arcadeExhibits',
         group: 'exhibits',
@@ -92,7 +102,7 @@ const SOURCES: readonly Source[] = [
         exhibits: arcadeExhibits
     },
     {
-        dir: 'src/lib/visit/city/metropolis',
+        dir: 'src/lib/visit/city/metropolis/_stories',
         base: 'Citadel',
         list: 'citadelExhibits',
         group: 'exhibits',
@@ -100,7 +110,7 @@ const SOURCES: readonly Source[] = [
         exhibits: citadelExhibits
     },
     {
-        dir: 'src/lib/visit/city/metropolis',
+        dir: 'src/lib/visit/city/metropolis/_stories',
         base: 'Weather',
         list: 'weatherExhibits',
         group: 'exhibits',
@@ -108,7 +118,7 @@ const SOURCES: readonly Source[] = [
         exhibits: weatherExhibits
     },
     {
-        dir: 'src/lib/visit/street',
+        dir: 'src/lib/visit/street/_stories',
         base: 'Street',
         list: 'streetExhibits',
         group: 'exhibits',
@@ -116,40 +126,48 @@ const SOURCES: readonly Source[] = [
         exhibits: streetExhibits
     },
     {
-        dir: 'src/lib/visit/street',
-        base: 'Structures',
+        dir: 'src/lib/visit/street/_stories',
+        base: 'StreetStructures',
         list: 'streetStructures',
         group: 'structures',
         unit: 'Street',
         exhibits: streetStructures
     },
     {
-        dir: 'src/lib/visit/city/metropolis',
-        base: 'Structures',
+        dir: 'src/lib/visit/city/metropolis/_stories',
+        base: 'CityStructures',
         list: 'cityStructures',
         group: 'structures',
         unit: 'City',
         exhibits: cityStructures
     },
     {
-        dir: 'src/lib/visit/city/places',
-        base: 'Structures',
+        dir: 'src/lib/visit/city/places/_stories',
+        base: 'PlaceStructures',
         list: 'placeStructures',
         group: 'structures',
         unit: 'Places',
         exhibits: placeStructures
     },
     {
-        dir: 'src/lib/visit/later',
-        base: 'Structures',
+        dir: 'src/lib/visit/later/_stories',
+        base: 'LaterStructures',
         list: 'laterStructures',
         group: 'structures',
         unit: 'Later',
         exhibits: laterStructures
     },
     {
-        dir: 'src/lib/visit/arcade',
-        base: 'Structures',
+        dir: 'src/lib/environment/_stories',
+        base: 'EnvironmentStructures',
+        list: 'environmentStructures',
+        group: 'structures',
+        unit: 'Environment',
+        exhibits: environmentStructures
+    },
+    {
+        dir: 'src/lib/visit/arcade/_stories',
+        base: 'ArcadeStructures',
         list: 'arcadeStructures',
         group: 'structures',
         unit: 'Arcade',

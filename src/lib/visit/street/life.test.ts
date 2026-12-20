@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { moverAt, moverMatrices } from '#lib/engine/voxels/movers';
+import { moverAt, moverMatrices } from '#lib/engine/voxels/figures/movers';
 import { ABOARD, FOLK, Material } from '#lib/engine/voxels/town';
-import { approachBlocks } from './approach';
-import { paneMatrices, trainPanes } from '#lib/visit/street/fx/glass';
+import { approachBlocks } from '#lib/visit/street/rail/rail-approach';
+import { paneMatrices, trainPanes } from '#lib/visit/street/fx/street-glass';
 import { FINE, FLOOR, RAIL, STREET_FRAME, streetPoint } from './layout';
 import { bendAt } from '#lib/visit/street/ways/line';
-import { figureMatrices } from '#lib/engine/voxels/jointed-figures';
-import { J, posedStances, posedFigure } from '#lib/engine/voxels/person';
+import { figureMatrices } from '#lib/engine/voxels/figures/jointed-figures';
+import { J, posedStances, posedFigure } from '#lib/engine/voxels/figures/person';
 import { passengerFigures, PASSENGERS } from '#lib/visit/street/folk/passengers';
 import { ROADS, townCars } from '#lib/visit/street/ways/traffic';
 import { CARRIAGE, SEAT_U, TRAIN, TRAIN_DECK, TRAIN_FLOOR, windowAt, YOUR_DOOR, yourBay, TRAIN_LENGTH } from '#lib/visit/street/ways/train';

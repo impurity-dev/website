@@ -73,6 +73,7 @@ export default defineConfig(({ mode }) => ({
                 'src/lib/core/**': { lines: 97, statements: 96, functions: 95, branches: 90 },
                 'src/lib/content/**': { lines: 99, statements: 99, functions: 99, branches: 90 },
                 'src/lib/engine/**': { lines: 97, statements: 96, functions: 95, branches: 93 },
+                'src/lib/environment/**': { lines: 95, statements: 95, functions: 95, branches: 90 },
                 'src/lib/kit/**': { lines: 96, statements: 95, functions: 96, branches: 90 },
                 'src/lib/sims/**': { lines: 96, statements: 95, functions: 91, branches: 90 },
                 'src/lib/visit/**': { lines: 95, statements: 95, functions: 94, branches: 90 },

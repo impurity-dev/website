@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { seededRandom } from '#lib/_test/random';
-import { CHALLENGES, RULES, shouldIntercept, timeLimit } from './rules';
+import { CHALLENGES, RULES, shouldIntercept, timeLimit } from '#lib/kit/watcher/hunt/rules';
 import { Watcher, type WatcherEvent, type WatcherProps } from './watcher';
 import { WatcherRepository } from './watcher-repository';
-import { MemoryStore } from '#lib/core/storage';
-import { Settings } from '#lib/core/settings';
+import { MemoryStore } from '#lib/core/data/storage';
+import { Settings } from '#lib/core/runtime/settings';
 
 const repo = (initial?: string) => {
     const storage = new MemoryStore();

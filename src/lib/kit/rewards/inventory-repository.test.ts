@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MemoryStore } from '#lib/core/storage';
+import { MemoryStore } from '#lib/core/data/storage';
 import { InventoryRepository } from './inventory-repository';
 
 describe('InventoryRepository', () => {

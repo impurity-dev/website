@@ -10,9 +10,9 @@
  * (`PlayerFrame`) as it runs the player's phases (`update`).
  */
 import type { SceneContext } from '@babylonjs/lite';
-import { Lifecycle } from '#lib/core/lifecycle';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import type { Announces, Listens } from '#lib/core/messaging/channels';
-import type { Settings } from '#lib/core/settings';
+import type { Settings } from '#lib/core/runtime/settings';
 import type { Pose } from '#lib/engine/cameras/director';
 import { bearing } from '#lib/engine/cameras/head';
 import type { WorldEvents } from '#lib/engine/messages';

@@ -75,31 +75,35 @@ must assert. **A unit test is short** (about 2 s at most): a sweep or long simul
 
 ```mermaid
 flowchart LR
-  core --> content --> engine --> kit --> visit --> player --> app --> routes
+  core --> content --> engine --> environment --> kit --> visit --> player --> app --> routes
   content --> sims --> kit
   sims --> resume --> routes
   kit --> resume
 ```
 
-| Folder                  | Holds                                                                                                                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `core/`                 | State machine, buses, logging                                                                                                                          |
-| `content/`              | Résumé words (JSON), checks, locations, virtual file system, glyphs                                                                                    |
-| `engine/`               | Shared 3D; knows no game part                                                                                                                          |
-| `sims/`                 | `system` (city engine), `topology`, `viz` (the pipeline and platform sims)                                                                             |
-| `kit/`                  | Game parts shared by chapters (`waypoints`, `shell`, `explore`, `watcher`, …)                                                                          |
-| `visit/`                | A folder per chapter: `breakin`, `story`, `street`, `arcade`, `later`, `city`, `blackout`                                                              |
-| `player/`               | The visitor's body: `camera`, `head`, `feet`, `body` (arms, legs), `wrist` (deck); `Player` composes them                                              |
-| `resume/`               | Plain résumé page and its terminal                                                                                                                     |
-| `app/`                  | Wiring only: game, clock, messages, world host                                                                                                         |
-| `_test/`, `_storybook/` | Test helpers and Storybook-only code (the plinth, `StageView`, story scopes); the game never imports them. Stories and exhibits stay beside their code |
+| Folder                  | Holds                                                                                                                                                           |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core/`                 | `machine`, `lifecycle`, `data`, `runtime`, `messaging`: state machine, scope, rng, settings, buses                                                              |
+| `content/`              | Résumé words (JSON), checks, locations, virtual file system, glyphs                                                                                             |
+| `engine/`               | Shared 3D; knows no game part                                                                                                                                   |
+| `environment/`          | Reusable objects for what a place is made of: `base`, `compound`, `complex`, driven through `control` (`docs/features/environment.md`)                          |
+| `sims/`                 | `system` (city engine), `topology`: pure simulators                                                                                                             |
+| `kit/`                  | Game parts shared by chapters (`waypoints`, `shell`, `explore`, `watcher`, …)                                                                                   |
+| `visit/`                | A folder per chapter: `breakin`, `story`, `street`, `arcade`, `later`, `city`, `blackout`                                                                       |
+| `player/`               | The visitor's body: `camera`, `head`, `feet`, `body` (arms, legs), `wrist` (deck); `Player` composes them                                                       |
+| `resume/`               | Plain résumé page, its terminal, and `viz` (the pipeline and platform sim views)                                                                                |
+| `app/`                  | Wiring only: game, clock, messages, world host                                                                                                                  |
+| `_test/`, `_storybook/` | Test helpers and Storybook-only code (the plinth, `StageView`, story scopes); the game never imports them. Stories and exhibits sit in their unit's `_stories/` |
 
-- `resume` never imports `engine` or `visit`. Nothing imports `app`: pass things in.
+- `resume` never imports `engine` or `visit`. Nothing imports `app`: pass things in. `environment` imports only
+  `core` and `engine`, knows no chapter, text or bus, and is driven through generic contracts.
+- `src/lib/layout.test.ts` holds the layout (`docs/features/layout.md`): 12 source files a folder at most, one
+  meaning per file name, stories in `_stories/`.
 - Each folder of `kit`, `sims`, `visit`, `player` (and each part of `city`) is a unit: no cycles; from
   outside import only the files `x/index.ts` (rules, data), `x/ui.ts` (screens) or `x/world.ts`
   (Babylon). Every unit has an `index.ts`; its other role files are `serve.ts` (shown by `index`),
   `messages.ts` and `stages.ts` (a machine). Sub-folders are groups, one deep, never imported from
-  outside; `engine/shared` has no `index.ts` (import the file). `*.worker.ts` keeps its suffix.
+  outside; `engine/math` has no `index.ts` (import the file). `*.worker.ts` keeps its suffix.
 - Imports are `#lib/...`; `./x` only inside one folder, never `../` (ESLint). Words: a _realm_ is
   a scene a chapter hands the engine, a _set_ the 3D set of one place, `world.ts` only the role
   file; `create*` makes an object, `build*` returns data, `serve*` starts a unit.
@@ -124,14 +128,14 @@ flowchart LR
 
 - A _scene_ is only the Babylon scene; a state is named by its path `app:world:stages:opening`
   (`docs/README.md` Terms).
-- Anything with stages is a `core/state-machine.ts` machine: no loose flags, no other kind of machine.
+- Anything with stages is a `core/machine/state-machine.ts` machine: no loose flags, no other kind of machine.
   Every machine is an `XMachine` of `XState` classes (`XLoadableState` when it waits on loads); a move
   hands params to the next state, typed per machine. `machine-naming.test.ts` holds the names.
 - Follow `docs/CODEQUALITY.md`: teardown through `DisposableManager`; things with ways to act on
   them are classes, never a function returning an object of functions.
 - Change things over the buses (commands to one handler, events to any), not by calling rule
-  objects. Only the game (`app/game.ts`) starts or stops a stage.
-- What the visitor asked of the page (reduced motion) is `core/settings.ts` `Settings`, made once
+  objects. Only the game (`app/game/game.ts`) starts or stops a stage.
+- What the visitor asked of the page (reduced motion) is `core/runtime/settings.ts` `Settings`, made once
   at the root and passed in; nothing reads `matchMedia` itself.
 - A class's constructor takes one `private readonly props: ClassProps` (the type named for the
   class); anything service-like (settings, storage) is a member of an object passed in, never a

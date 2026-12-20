@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAW } from '#lib/engine/voxels/maw';
+import { MAW } from '#lib/engine/voxels/figures/maw';
 import { SHADERS, ShaderLibrary } from './library';
 
 /** A number as WGSL source has it here: always with a point. */

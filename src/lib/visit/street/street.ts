@@ -16,16 +16,16 @@ import { road, pavements, vending, stall, overhead, tentacles, brackets } from '
 import { cafe, inCafe } from '#lib/visit/street/buildings/cafe';
 import { alleys, inAlley, reaching, shadow } from '#lib/visit/street/buildings/side-alleys';
 import { billboards } from '#lib/visit/street/signage/ads';
-import { inBore, railway } from './station';
+import { inBore, railway } from '#lib/visit/street/rail/station';
 import { lash } from '#lib/visit/street/fx/lash';
 import { hurled, riftRing } from '#lib/visit/street/fx/fall';
-import { inPassage, quarter } from './quarter';
+import { inPassage, quarter } from '#lib/visit/street/town/quarter';
 import { roofs } from '#lib/visit/street/buildings/roofs';
 import { alley } from '#lib/visit/street/buildings/chase-alley';
-import { inWay } from './clearance';
-import { grasping } from './holes';
-import { duck } from './duck';
-import { mouthBlocks, MOUTHS } from './mouth';
+import { inWay } from '#lib/visit/street/town/clearance';
+import { grasping } from '#lib/visit/street/plunge/holes';
+import { duck } from '#lib/visit/street/plunge/duck';
+import { mouthBlocks, MOUTHS } from '#lib/visit/street/plunge/mouth';
 import { breach, inBreach } from '#lib/visit/street/fx/breach';
 
 export * from './layout';
@@ -34,10 +34,10 @@ export * from '#lib/visit/street/buildings/buildings';
 export * from '#lib/visit/street/buildings/furniture';
 export * from '#lib/visit/street/buildings/cafe';
 export * from '#lib/visit/street/buildings/side-alleys';
-export * from '#lib/visit/street/signage/signs';
+export * from '#lib/visit/street/signage/street-signs';
 export * from '#lib/visit/street/folk/people';
-export * from './station';
-export * from './quarter';
+export * from '#lib/visit/street/rail/station';
+export * from '#lib/visit/street/town/quarter';
 export * from '#lib/visit/street/fx/breach';
 
 /** The whole street as cubes on its own grid (see `STREET_FRAME`). */

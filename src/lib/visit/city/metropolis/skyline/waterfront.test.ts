@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TOWNS, townPoints } from '#lib/visit/city/metropolis/wards/towns';
-import { boats, LANES, WATER } from '#lib/visit/city/metropolis/traffic';
+import { boats, LANES, WATER } from '#lib/visit/city/metropolis/life/city-traffic';
 import { cableAt, FAR_SHORE, FAR_TOWERS, LANDINGS, roadAt, PIERS, SPAN_BRIDGE, waterfrontBlocks, WATERFRONT_FRAME } from './waterfront';
 import { integration } from '#lib/_test/integration';
 

@@ -1,7 +1,7 @@
 # The view and the terminal
 
-[State machines](README.md) · `app/world/host.ts`, `player/camera/camera-machine.ts`, `player/feet/character-controller.ts`,
-`app/world/lifecycle.ts`, `kit/identity/phases.ts`, `kit/shell/log-view.ts`, `player/wrist/deck.ts`,
+[State machines](README.md) · `app/host/host.ts`, `player/camera/camera-machine.ts`, `player/feet/character-controller.ts`,
+`app/host/host-lifecycle.ts`, `kit/identity/phases.ts`, `kit/shell/ui/log-view.ts`, `player/wrist/deck.ts`,
 `player/body/presence.ts`, `player/body/acts.ts`, `player/body/legs.ts`
 
 ## camera
@@ -145,7 +145,7 @@ stateDiagram-v2
   fall --> still : clear
 ```
 
-## call (one incoming call, `visit/story/transmission.ts`)
+## call (one incoming call, `visit/story/script/transmission.ts`)
 
 Each line is its own call, kept in a `CallStack` (up to three at once, newest at the bottom; a
 fourth sends the oldest away). Time arrives as `tick`. `end` (dismissed, cleared, or pushed out)

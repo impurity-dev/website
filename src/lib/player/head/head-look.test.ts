@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Pose } from '#lib/engine/cameras/director';
 import { HeadLook } from './head-look';
-import { Settings } from '#lib/core/settings';
+import { Settings } from '#lib/core/runtime/settings';
 
 const rest: Pose = { position: [0, 6, 0], target: [0, 6, 10] };
 const head = (where: Record<string, [number, number, number]> = { lamp: [10, 6, 0] }) => {

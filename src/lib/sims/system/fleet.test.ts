@@ -5,14 +5,14 @@
  */
 import { describe, expect, it } from 'vitest';
 import { City } from './city';
-import type { Control } from './services/control';
+import type { Control } from './services/fleet/control';
 import { seeded } from './random';
 import { SCENARIOS, ScenarioRun, busiest } from './scenarios';
-import { Containers, CONTAINER } from './services/containers';
-import { Fleet, NODE_CPU, type AppName, type FleetEntry, type Worker } from './services/fleet';
-import { Safety } from './safety';
+import { Containers, CONTAINER } from './services/fleet/containers';
+import { Fleet, NODE_CPU, type AppName, type FleetEntry, type Worker } from './services/fleet/fleet';
+import { Safety } from '#lib/sims/system/ops/safety';
 import { idsOf } from './directory';
-import { WORKERS } from './services/orchestrator';
+import { WORKERS } from './services/fleet/orchestrator';
 import { MACHINES } from '#lib/sims/topology';
 import { describeIntegration, integration } from '#lib/_test/integration';
 

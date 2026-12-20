@@ -3,7 +3,7 @@
  * its grid of cubes (`STREET_FRAME`), its stands, where the arcade, the stall and the vending
  * machines are, and the small tools every part of it is laid with (`putter`, `box`). Pure.
  */
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { siteAxis, STREET_SITE } from '#lib/kit/atlas';
 import { Blocks, type Frame } from '#lib/engine/voxels/town';
 

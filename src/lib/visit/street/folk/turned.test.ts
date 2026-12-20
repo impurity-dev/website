@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { figureMatrices, swapAt, type Stance } from '#lib/engine/voxels/jointed-figures';
-import { dressed, J, personFigure } from '#lib/engine/voxels/person';
+import { figureMatrices, swapAt, type Stance } from '#lib/engine/voxels/figures/jointed-figures';
+import { dressed, J, personFigure } from '#lib/engine/voxels/figures/person';
 import { FOLK, Material } from '#lib/engine/voxels/town';
 import { EYES_MOST, turnedAt, turnedFigure, TURNING, variety, watching, writhe } from './turned';
 import { PEOPLE } from './people';

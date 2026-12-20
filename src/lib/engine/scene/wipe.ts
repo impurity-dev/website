@@ -1,4 +1,4 @@
-import type { WindowService } from '#lib/core/window-service';
+import type { WindowService } from '#lib/core/runtime/window-service';
 import type { Rgb } from '#lib/content/locations';
 
 /** CSS pixels per wipe tile. */

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Pose } from '#lib/engine/cameras/director';
-import type { Part } from '#lib/core/state-machine';
+import type { Part } from '#lib/core/machine/state-machine';
 import { CameraController } from './camera-controller';
 
 const pose: Pose = { position: [0, 1, 0], target: [0, 1, 1] };

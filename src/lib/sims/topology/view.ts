@@ -1,6 +1,6 @@
 import { readable, type Readable } from 'svelte/store';
-import { State, StateMachine } from '#lib/core/state-machine';
-import { token } from '#lib/core/scope';
+import { State, StateMachine } from '#lib/core/machine/state-machine';
+import { token } from '#lib/core/lifecycle/scope';
 
 type ViewInput = { type: 'open' } | { type: 'close' };
 

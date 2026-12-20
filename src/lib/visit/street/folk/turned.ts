@@ -3,10 +3,10 @@
  * arcade, twitch as it notices you, then glitch into tentacle people. Pure: figures, and how
  * each of them is at a given moment.
  */
-import type { Figure, FigurePart, Joint, Stance } from '#lib/engine/voxels/jointed-figures';
-import { J, LEG, type Look, type Person } from '#lib/engine/voxels/person';
+import type { Figure, FigurePart, Joint, Stance } from '#lib/engine/voxels/figures/jointed-figures';
+import { J, LEG, type Look, type Person } from '#lib/engine/voxels/figures/person';
 import { Material, type MaterialId } from '#lib/engine/voxels/town';
-import { LEGS } from '#lib/visit/street/ways/chase';
+import { LEGS } from '#lib/visit/street/ways/street-chase';
 
 /** The change: how long it takes anyone, and over how long they begin, each in their moment. */
 export const TURNING = { seconds: 1.6, spread: 1.4 } as const;

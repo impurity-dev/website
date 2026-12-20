@@ -10,14 +10,14 @@
  *
  * Nothing here moves or draws anyone: it is told where the visitor is, and asks its host.
  */
-import { State, StateMachine, type Handlers } from '#lib/core/state-machine';
+import { State, StateMachine, type Handlers } from '#lib/core/machine/state-machine';
 import { exposure } from '#lib/visit/city/metropolis/index';
 import { Sweep, SWEEP, type Sight, type Timing } from '#lib/kit/stealth';
 import type { Ambush as Challenge } from '#lib/kit/watcher';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { zones as theZones, type Hunter, type Zone } from './zones';
-import { Settings } from '#lib/core/settings';
-import { withDefaults, type Resolved } from '#lib/core/props';
+import { Settings } from '#lib/core/runtime/settings';
+import { withDefaults, type Resolved } from '#lib/core/lifecycle/props';
 
 /** How far short of a watched stretch it is noticed. */
 export const APPROACH = 34;

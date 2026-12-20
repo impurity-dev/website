@@ -12,9 +12,9 @@
  * makes the way rise out of the water, and the visitor may then walk it. Nothing here draws:
  * `rising` (city/terrain.ts) says how far each way has come, and the city draws it.
  */
-import { token } from '#lib/core/scope';
-import { Tally } from '#lib/core/tally';
-import { State, StateMachine, type Handlers, type Part } from '#lib/core/state-machine';
+import { token } from '#lib/core/lifecycle/scope';
+import { Tally } from '#lib/core/data/tally';
+import { State, StateMachine, type Handlers, type Part } from '#lib/core/machine/state-machine';
 import { hops, landmark, lengthOfWay, rising, sinkAll, TERRAIN, type CityWay } from '#lib/visit/city/metropolis/index';
 import { BUILDINGS, type WardId } from '#lib/sims/topology';
 import { CHAPTERS, FINALE, WARD_TALK, type Chapter } from './chapters';

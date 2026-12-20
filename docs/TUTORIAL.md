@@ -117,7 +117,7 @@ Seen once, one per lesson at most, escalating, never naming it; each is an event
 ### 5.2 Subliminal
 
 - Encoded, never said plainly; works on the surface; cool, not creepy; never about the owner.
-- Listed in `visit/arcade/hidden.ts`; tests prove each decodes.
+- Listed in `visit/arcade/play/hidden.ts`; tests prove each decodes.
 - Vocabulary: `I SEE YOU`, `ICU`, `FACE`, `STAY`, `SMILE`, `WE KEEP COPIES`, `11408`, `9999`.
 
 | Where       | Hidden                                                                                                                                    |

@@ -1,4 +1,4 @@
-import { GameLoop } from '#lib/core/game-loop';
+import { GameLoop } from '#lib/core/machine/game-loop';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEngine, createSceneContext, disposeEngine, disposeScene, registerScene, startEngine } from '@babylonjs/lite';
 import { Stage, type StagePart } from './stage';

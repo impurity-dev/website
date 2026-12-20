@@ -1,4 +1,4 @@
-import { State, StateMachine, type Part } from '#lib/core/state-machine';
+import { State, StateMachine, type Part } from '#lib/core/machine/state-machine';
 import type { StanceInput } from '#lib/player/feet';
 
 export type CameraMode = 'resting' | 'jumping' | 'cinematic';

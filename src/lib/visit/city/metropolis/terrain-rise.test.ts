@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CELL, Kind } from '#lib/engine/voxels/lattice';
-import { RISE_HEARD, RiseThrottle, riseEvents, type Tile } from './terrain';
+import { CELL, Kind } from '#lib/engine/voxels/lattice/lattice';
+import { RISE_HEARD, RiseThrottle, riseEvents, type Tile } from '#lib/visit/city/metropolis/build/terrain';
 
 const tiles = (n: number): Tile[] =>
     Array.from({ length: n }, (_, i) => ({

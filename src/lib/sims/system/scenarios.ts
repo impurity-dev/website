@@ -7,9 +7,9 @@ import { MACHINES } from '#lib/sims/topology';
 import { ScriptRun, type Scripted } from './script';
 import type { City } from './city';
 import { idsOf } from './directory';
-import type { EventLog } from './services/log';
-import { WORKERS } from './services/orchestrator';
-import type { Pump } from './services/pump';
+import type { EventLog } from './services/data/log';
+import { WORKERS } from './services/fleet/orchestrator';
+import type { Pump } from './services/data/pump';
 
 export type Scenario = Scripted<City> & { lab: 'platform' | 'pipeline' };
 export class ScenarioRun extends ScriptRun<City> {}

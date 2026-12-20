@@ -5,7 +5,7 @@
  * where each stands (from the cluster's `Snapshot`, `track.ts`) and what it is to the cluster;
  * the rules are `track.ts`, never here.
  */
-import { Lifecycle } from '#lib/core/lifecycle';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import {
     addToScene,
     createBox,
@@ -21,11 +21,11 @@ import {
 } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { dressed, type Person } from '#lib/engine/voxels/person';
+import type { Vec3Tuple } from '#lib/engine/math/math';
+import { dressed, type Person } from '#lib/engine/voxels/figures/person';
 import type { Frame } from '#lib/engine/voxels/town';
 import { courseAt, heightAt, slopeAt } from './course';
-import { AMBER, CYAN, PINK, VIOLET, glow } from '#lib/visit/arcade/theme';
+import { AMBER, CYAN, PINK, VIOLET, glow } from '#lib/visit/arcade/look/arcade-theme';
 import { HALL } from '#lib/visit/arcade/room/room';
 import type { Kart, Snapshot } from './track';
 

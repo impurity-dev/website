@@ -8,8 +8,8 @@
  * Extending a place is adding a waypoint and the hops to its neighbours; everything that
  * walks, gates or announces works from the mesh.
  */
-import { Registry } from '#lib/core/registry';
-import { turnedAbout, type Leg } from './legs';
+import { Registry } from '#lib/core/lifecycle/registry';
+import { turnedAbout, type Leg } from './waypoint-legs';
 
 /** A stretch from one waypoint to the next, with the legs that make it. */
 export type Hop = { from: string; to: string; legs: Leg[] };

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { undeclaredUniforms } from '#lib/_test/shader-uniforms';
 import { CITADEL, Citadel, footprintUniforms, shelfHeight, SHORES, shoreDistance } from './citadel';
-import { PLACES } from '#lib/visit/city/metropolis/plan';
+import { PLACES } from '#lib/visit/city/metropolis/nav/plan';
 import { ShaderLibrary } from '#lib/engine/shaders/library';
 
 vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));

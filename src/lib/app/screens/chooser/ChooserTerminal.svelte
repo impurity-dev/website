@@ -6,7 +6,7 @@
     import { onMount } from 'svelte';
     import { TerminalView } from '#lib/kit/shell/ui';
     import { THEME_REPOSITORY, pagePalette, TerminalSession, hintFor, type Line, type Terminal } from '#lib/kit/shell';
-    import { getScope } from '#lib/core/scope-context';
+    import { getScope } from '#lib/core/lifecycle/scope-context';
     import type { CardName, Chosen } from './cards';
     import { completeLine, createChooserCommands, WELCOME } from './chooser-commands';
 

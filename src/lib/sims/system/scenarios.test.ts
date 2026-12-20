@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MACHINES } from '#lib/sims/topology';
 import { City } from './city';
-import { WORKERS } from './services/orchestrator';
+import { WORKERS } from './services/fleet/orchestrator';
 import { busiest, SCENARIOS, ScenarioRun } from './scenarios';
 
 const settled = (seed = 1) => {

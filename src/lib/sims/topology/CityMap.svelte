@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { boxes, rowsIn, ways, VIEW, WARD_SIZE } from './layout';
+    import { boxes, rowsIn, ways, VIEW, WARD_SIZE } from './topology-layout';
     import { BUILDINGS, wardOf, type LinkKind, type Zone } from './topology';
 
     let {

@@ -1,17 +1,17 @@
 import { gameParts } from '#lib/_test/game-parts';
 import { inventoryRepository, watcherRepository } from '#lib/_test/repositories';
 import { describe, expect, it, vi } from 'vitest';
-import { Blackout } from '#lib/visit/blackout/game';
+import { Blackout } from '#lib/visit/blackout/blackout-game';
 import { Inventory } from '#lib/kit/rewards/inventory';
 import { Story } from '#lib/visit/story/story';
 import { Watcher } from '#lib/kit/watcher/watcher';
 import { Intrusion } from '#lib/visit/breakin';
 import { BEATS } from '#lib/visit/story';
 import { Scans } from '#lib/kit/identity';
-import { Game } from '../game';
+import { Game } from '#lib/app/game/game';
 import { ALL, here, keys, LINKS, type Destination } from './destinations';
 
-vi.mock('#lib/core/logging');
+vi.mock('#lib/core/runtime/logging');
 
 const build = ({ ready = true } = {}) => {
     const parts = {

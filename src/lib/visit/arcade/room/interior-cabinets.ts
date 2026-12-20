@@ -1,6 +1,6 @@
 /** The upright cabinets and the pinball tables: their styles, and how each is built. */
 import { Blocks, Material, type MaterialId } from '#lib/engine/voxels/town';
-import { FINE, putter } from '#lib/visit/arcade/build';
+import { FINE, putter } from '#lib/visit/arcade/look/arcade-build';
 
 /** How one kind of upright differs from the next: the wings, the art, the marquee, the controls, the crown. */
 export type Style = {

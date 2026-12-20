@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CommandBus } from './command-bus';
 
-vi.mock('../logging');
+vi.mock('#lib/core/runtime/logging');
 
 type TestCommands = { open: { id: string } };
 

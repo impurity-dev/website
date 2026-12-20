@@ -1,4 +1,4 @@
-import type { Confirm } from './confirm';
+import type { Confirm } from '#lib/kit/shell/commands/confirm';
 
 export type Line = {
     id: number;

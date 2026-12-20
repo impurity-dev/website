@@ -1,4 +1,4 @@
-import { Lifecycle } from '#lib/core/lifecycle';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import {
     addToScene,
     createBox,
@@ -14,9 +14,9 @@ import {
 } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
 import type { Pose } from '#lib/engine/cameras/director';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
-import { packWormhole, wormholeCells } from '#lib/engine/voxels/wormhole';
+import { packWormhole, wormholeCells } from '#lib/engine/voxels/wormhole-cells';
 import { add3, cross3, norm3, scale3, sub3 } from '#lib/engine/voxels/shapes';
 
 /** What the wormhole is doing this frame. */

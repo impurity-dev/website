@@ -4,8 +4,8 @@
  * has not reached, and ends `solved`. It owns a hint ladder: the crew says what is wrong, `hint`
  * says a little more each time, and the last rung names the command.
  */
-import { State, StateMachine, statesOf, type Handlers } from '#lib/core/state-machine';
-import { Tally } from '#lib/core/tally';
+import { State, StateMachine, statesOf, type Handlers } from '#lib/core/machine/state-machine';
+import { Tally } from '#lib/core/data/tally';
 
 /** A step of a puzzle about a world of `W`. */
 export type Step<W> = {

@@ -10,27 +10,27 @@ game-like structure. Every claim links to its line; findings are proposals until
 
 | Class                                                       | Lines | Mixed in it                                            |
 | ----------------------------------------------------------- | ----- | ------------------------------------------------------ |
-| [Synth](../src/lib/kit/audio/synth.ts)                      | ~540  | split (plan 04): effects table, primitives             |
+| [Synth](../src/lib/kit/audio/synth/synth.ts)                | ~540  | split (plan 04): effects table, primitives             |
 | [CityRealm](../src/lib/visit/city/metropolis/metropolis.ts) | ~1410 | split (plan 04): atmosphere, watch, rig, markers       |
 | [Story](../src/lib/visit/story/story.ts)                    | ~860  | split (plan 04): chase, tips, lines                    |
 | [StreetSet](../src/lib/visit/street/street-set.ts)          | ~1270 | split (plan 04): ride, fight effects, lamps            |
-| [WorldHost](../src/lib/app/world/host.ts)                   | ~1030 | split (plan 04): intro, parallax (trips are `warp.ts`) |
+| [WorldHost](../src/lib/app/host/host.ts)                    | ~1030 | split (plan 04): intro, parallax (trips are `warp.ts`) |
 
 Seams and tests per class: [architecture-review.md](features/architecture-review.md#god-classes).
 
 ## 2. Singletons (fixed by plan 03, 2026-12-17)
 
 Twelve module singletons are now tokens (`story`: `STORY`, …) built once in the composition root
-(`app/services.ts`: app, visit and world scopes); `app/index.ts` makes the page's visit scope and
-the screens read it from context (`core/scope-context.ts`). Two scopes share nothing
-(`app/services.test.ts`); ESLint refuses a new exported instance. Memo globals of
+(`app/game/services.ts`: app, visit and world scopes); `app/index.ts` makes the page's visit scope and
+the screens read it from context (`core/lifecycle/scope-context.ts`). Two scopes share nothing
+(`app/game/services.test.ts`); ESLint refuses a new exported instance. Memo globals of
 constants stay (see [the review](features/architecture-review.md#singletons-and-module-state)).
 
 ## 3. Where it breaks the written rules
 
 - Hand teardown: [stage.ts:140](../src/lib/_storybook/stage/stage.ts#L140),
   [place-realm.ts:568](../src/lib/visit/city/places/place-realm.ts#L568) (its hunt and fight are disposed by hand).
-- Factory returning an object of functions: `cued` in [synth.ts](../src/lib/kit/audio/synth.ts) returns `{ stop }`.
+- Factory returning an object of functions: `cued` in [synth.ts](../src/lib/kit/audio/synth/synth.ts) returns `{ stop }`.
 - Dead code: 724 of 2712 exports are used by no other production file; 74 by nothing at all, not even
   their own file (counting tests as not production; the first number is an upper bound).
 - Details, flags, casts: [architecture-review.md](features/architecture-review.md#rule-gaps).

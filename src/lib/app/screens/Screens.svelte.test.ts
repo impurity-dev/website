@@ -1,7 +1,7 @@
 import { createRawSnippet, flushSync, mount, unmount, type Component } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FramePerf, PerfReport } from '#lib/engine/perf/frame-perf';
-import PerfOverlay from '../world/PerfOverlay.svelte';
+import PerfOverlay from '#lib/app/host/PerfOverlay.svelte';
 import Interactive from './Interactive.svelte';
 import Menu from './Menu.svelte';
 

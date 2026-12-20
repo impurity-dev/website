@@ -1,5 +1,5 @@
 import type { ScreenPoint } from './framing';
-import { Lifecycle } from '#lib/core/lifecycle';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 
 /** Pixels a press may wander and still count as a click rather than a drag. */
 export const TAP_SLOP = 6;

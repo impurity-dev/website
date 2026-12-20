@@ -1,6 +1,6 @@
 /** What stands about the room: the claw machine, the photo booth, the change machine, the prize counter, the high score wall, the staff door. */
 import { Blocks, Material } from '#lib/engine/voxels/town';
-import { box, FINE, putter } from '#lib/visit/arcade/build';
+import { box, FINE, putter } from '#lib/visit/arcade/look/arcade-build';
 import { ROOM } from './room';
 
 /** GRAB.EXE: a glass case full of prizes on a lit base, the claw hanging inside. */

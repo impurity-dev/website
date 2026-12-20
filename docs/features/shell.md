@@ -8,7 +8,7 @@ The terminal is the primary UI, shared by the game, `/resume` and the landing pa
 flowchart LR
   line["typed line"] --> mgr["TerminalManager<br/>kit/shell/session.ts"]
   mgr -->|"Confirm pending"| yn["y/N"]
-  mgr --> cmds["createCommands<br/>kit/shell/commands.ts"]
+  mgr --> cmds["createCommands<br/>kit/shell/commands/commands.ts"]
   cmds --> fs["content/fs.ts tree"]
   cmds -->|SystemHost| host["shell.viewed, shell.pinged,<br/>processes, drones (sudo ps, sudo kill)"]
   cmds -->|navigate| world["world.travel"]
@@ -31,7 +31,7 @@ flowchart LR
 - Exploring is never required: arrival text says what is there, `cat */highlights.log` reads it
   all, labels are clickable.
 - Hidden files hold only the crew's game notes (tested), never claims about the owner.
-- A command that takes the visitor elsewhere asks first (`kit/shell/confirm.ts`; one `Confirm`
+- A command that takes the visitor elsewhere asks first (`kit/shell/commands/confirm.ts`; one `Confirm`
   shared with the manager). Any answer but `y`/`yes` drops it and runs as a command.
 - A new command needs a `man` entry if non-obvious, and a place in the opening's `HARMLESS` or
   `BLOCKED` list.
@@ -48,7 +48,7 @@ flowchart LR
 - `SystemHost.sudoer`: false in the opening until FOUR NINES grants it. `SystemHost.knows`: `pstree`
   (the noodle stall) and `top` (the espresso bar) are `command not found` until learned. After the
   opening both are always true.
-- `top` in the city is the city's own (`app/game-commands.ts`); during the opening
+- `top` in the city is the city's own (`app/game/game-commands.ts`); during the opening
   `Terminal.svelte` routes it to the shell's process `top`.
 
 ## Offers

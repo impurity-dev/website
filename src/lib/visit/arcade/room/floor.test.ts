@@ -2,7 +2,7 @@ import { createExplorer } from '#lib/kit/explore';
 import { describe, expect, it } from 'vitest';
 import { ArcadeFloor, NUDGE_SECONDS, QUORUM_PHRASE, QUORUM_SECONDS, STUMBLES, type Taught } from './floor';
 import { LESSON_IDS, LESSONS } from '#lib/visit/arcade/cabinets/lessons';
-import { tellDef } from '#lib/visit/arcade/tells';
+import { tellDef } from '#lib/visit/arcade/play/tells';
 import { RESUME } from '#lib/content/resume';
 
 /** A floor walked in, with all it taught kept: `type` a line (`via` Tab or history). */

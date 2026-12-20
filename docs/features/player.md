@@ -8,7 +8,7 @@ The visitor's body, in one layer, `src/lib/player/` (`… → visit → player �
 
 ```mermaid
 flowchart TB
-  Host["WorldHost (app/world)<br/>realms, warp, hud"] -->|"player.update(phase, frame)"| Player
+  Host["WorldHost (app/host)<br/>realms, warp, hud"] -->|"player.update(phase, frame)"| Player
   Player --> Camera["camera/: CameraController<br/>CameraRig + CameraMachine"]
   Player --> Head["head/: HeadLook, Parallax,<br/>gestures, cues"]
   Player --> Feet["feet/: CharacterController<br/>stance machine, rush, chase"]
@@ -68,5 +68,5 @@ whole through the host, with the real `Player` and a fake rig and arms).
 
 ## Not built
 
-The admin map still reads `app/admin/parts.ts`
+The admin map still reads `app/admin/admin-parts.ts`
 for the stand-in arm, leg and presence machines. Realm hooks into `Hud` still read the host.

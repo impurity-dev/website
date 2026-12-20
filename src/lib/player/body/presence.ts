@@ -3,7 +3,7 @@
  * (`unseen`, `hidden`, `forming`, `booting`, `on`): the first build of a visit is the whole one,
  * each after a trip a quick one. Time arrives a frame at a time; what the shaders need comes out.
  */
-import { State, StateMachine } from '#lib/core/state-machine';
+import { State, StateMachine } from '#lib/core/machine/state-machine';
 import { BUILT } from '#lib/engine/effects/build';
 import { FORM, formSeconds, powerAt, type FormPace } from './form';
 

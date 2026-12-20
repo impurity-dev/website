@@ -6,7 +6,7 @@
  *
  * Pure: cubes in, thin-instance matrices out.
  */
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 
 /** What a cube is made of. Mirrored in `town.fragment.wgsl` (a test checks the numbers). */
 export const Material = {
@@ -92,15 +92,15 @@ export const Material = {
     Void: 48,
     /** The dark alley's own dark, reaching out: grown like a tentacle once the world has turned. */
     Gloom: 49,
-    /** A tentacle out of a hole in the road (`visit/street/holes.ts`): it rises and writhes. */
+    /** A tentacle out of a hole in the road (`visit/street/plunge/holes.ts`): it rises and writhes. */
     Grasp: 50,
-    /** The flesh of one of the Watcher's mouths (`visit/street/mouth.ts`): its gums and lip. */
+    /** The flesh of one of the Watcher's mouths (`visit/street/plunge/mouth.ts`): its gums and lip. */
     Gum: 51,
     /** A tooth of one: it bites. */
     Tooth: 52,
     /** A tentacle round one: it whips and grabs. */
     Feeler: 53,
-    /** An eye of one (`visit/street/mouth.ts`): on its lip, and on its tentacles' tips. `along` 0 is the slit, 1 the iris. */
+    /** An eye of one (`visit/street/plunge/mouth.ts`): on its lip, and on its tentacles' tips. `along` 0 is the slit, 1 the iris. */
     Eye: 54,
     /** (21 is free of the maw's, which takes every id over 50.) The wall burning away round where a bay is fixed to it: charred, embers in the char, a wash of heat out from the bay. `along` 0 at the bay, 1 at the edge of the burn. */
     Cinder: 21

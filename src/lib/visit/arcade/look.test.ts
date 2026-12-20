@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { Material, WORLD_FRAME } from '#lib/engine/voxels/town';
 import { arcadeBlocks, PINBALL, PINBALLS, STYLES } from '#lib/visit/arcade/room/interior';
 import { BRIDGE, nearestGround, WIDTH } from '#lib/visit/arcade/cabinets/course';
-import { PANES, paneMatrices } from './panes';
+import { PANES, paneMatrices } from '#lib/visit/arcade/look/panes';
 import { HALL, ROOM, STANDS, THINGS } from '#lib/visit/arcade/room/room';
-import { NEON_SIGNS, SIGNS, signStates } from './signs';
+import { NEON_SIGNS, SIGNS, signStates } from '#lib/visit/arcade/look/arcade-signs';
 
 describe('what there is to look at', () => {
     it('hangs a sign over each place, in words the room can read, each inside the walls', () => {

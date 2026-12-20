@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Explorer, facing, type Response } from '#lib/kit/explore';
 import { ARCADE } from './place';
-import { FLOOR, type Floor } from '#lib/visit/arcade/acts';
+import { FLOOR, type Floor } from '#lib/visit/arcade/play/arcade-acts';
 import { arcadeBlocks } from './interior';
 import { ROOM, SPOTS, STANDS, THINGS, thingsAt, type Spot, DOORS, WINDOW } from './room';
 import { Material } from '#lib/engine/voxels/town';

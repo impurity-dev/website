@@ -2,7 +2,7 @@
  * Mutation testing (StrykerJS): each rule of the game is changed in small ways (a flipped test, a
  * removed branch, a different number) and the unit tests must go red. The score is in
  * `reports/mutation/`. Slow, so it runs in CI (`.github/workflows/mutations.yml`), never by hand;
- * `pnpm test:mutations -- --mutate src/lib/core/tally.ts` tries one file.
+ * `pnpm test:mutations -- --mutate src/lib/core/data/tally.ts` tries one file.
  */
 export default {
     // named, since pnpm keeps the runner out of the places Stryker looks for plugins
@@ -10,7 +10,7 @@ export default {
     testRunner: 'vitest',
     vitest: { configFile: 'vite.config.ts' },
     // the game's rules: pure and seeded, so a changed line has a test that should notice
-    mutate: ['src/lib/{core,content,sims,kit}/**/*.ts', '!src/lib/**/*.{test,stories,exhibits}.ts', '!src/lib/**/{ui,world}.ts', '!src/lib/**/*.worker.ts'],
+    mutate: ['src/lib/{core,content,environment,sims,kit}/**/*.ts', '!src/lib/**/*.{test,stories,exhibits}.ts', '!src/lib/**/{ui,world}.ts', '!src/lib/**/*.worker.ts'],
     // Stryker's own copy of the project would need the TypeScript API, which 7.1 does not have
     inPlace: true,
     // instrumented code is slower, and the city's tests have a 10 s limit: fewer runners at once

@@ -1,7 +1,7 @@
 /**
  * The package layout, held to its rules:
  *
- *   routes → app → player → visit → kit → sims, engine → content → core (resume beside visit)
+ *   routes → app → player → visit → kit → environment → engine → content → core (sims beside kit, resume beside visit)
  *
  * A layer may use only what `USES` lists for it. Within `kit`, `sims`, `visit` and `player` each folder is
  * a unit: it is reached from outside only through `index.ts` (rules, data), `ui.ts` (screens) or
@@ -19,12 +19,14 @@ const USES = {
     core: [],
     content: ['core'],
     engine: ['content', 'core'],
+    // reusable objects for what a place is made of: they know nothing of content, kit or any chapter
+    environment: ['engine', 'core'],
     sims: ['content', 'core'],
-    kit: ['engine', 'sims', 'content', 'core'],
-    visit: ['kit', 'engine', 'sims', 'content', 'core'],
+    kit: ['environment', 'engine', 'sims', 'content', 'core'],
+    visit: ['kit', 'environment', 'engine', 'sims', 'content', 'core'],
     resume: ['kit', 'sims', 'content', 'core'],
-    player: ['visit', 'kit', 'engine', 'sims', 'content', 'core'],
-    app: ['player', 'visit', 'resume', 'kit', 'engine', 'sims', 'content', 'core']
+    player: ['visit', 'kit', 'environment', 'engine', 'sims', 'content', 'core'],
+    app: ['player', 'visit', 'resume', 'kit', 'environment', 'engine', 'sims', 'content', 'core']
 };
 
 /** The only ways one chapter reaches into another, and why. A new one needs the owner's say. */
@@ -47,6 +49,25 @@ const layerRules = Object.entries(USES).map(([layer, uses]) => ({
     }
 }));
 
+/** Inside `environment`: base < compound < complex, and `control` imports none of them. A sibling kind folder is held by the layout test. */
+const LEVELS = ['base', 'compound', 'complex'];
+const levelRules = [
+    ...LEVELS.map((level, i) => ({
+        name: `environment-${level}`,
+        comment: `${level} imports only below itself`,
+        severity: 'error',
+        from: { path: `^${LIB}/environment/${level}/`, ...NOT_TEST },
+        to: { path: `^${LIB}/environment/(${LEVELS.slice(i + 1).join('|')})/` }
+    })).filter((rule) => !rule.to.path.endsWith('()/')),
+    {
+        name: 'environment-control',
+        comment: 'control imports no level',
+        severity: 'error',
+        from: { path: `^${LIB}/environment/control/`, ...NOT_TEST },
+        to: { path: `^${LIB}/environment/(${LEVELS.join('|')})/` }
+    }
+];
+
 const chapters = dirs(`${LIB}/visit`);
 const chapterRules = chapters.map((chapter) => {
     const allowed = CROSSINGS[chapter] ?? [];
@@ -62,6 +83,7 @@ const chapterRules = chapters.map((chapter) => {
 
 /** The units: a folder of kit, sims, player or visit (the city's parts are each one), never the résumé. */
 const units = [
+    'environment',
     ...['kit', 'sims', 'player'].flatMap((layer) => dirs(`${LIB}/${layer}`).map((d) => `${layer}/${d}`)),
     ...chapters.filter((c) => c !== 'city').map((c) => `visit/${c}`),
     ...dirs(`${LIB}/visit/city`).map((d) => `visit/city/${d}`)
@@ -76,7 +98,7 @@ const doorRules = units.map((unit) => ({
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 export default {
-    forbidden: [...layerRules, ...chapterRules, ...doorRules],
+    forbidden: [...layerRules, ...levelRules, ...chapterRules, ...doorRules],
     options: {
         doNotFollow: { path: 'node_modules' },
         includeOnly: { path: '^src' },

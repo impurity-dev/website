@@ -7,8 +7,9 @@
  *
  * Laid on a grid of its own (`ward-kit.ts`): `u` east, `s` along `+z`. Pure.
  */
-import { rng } from '#lib/engine/shared/rng';
-import { box, building, FINE, putter, STOREY, styleOf, type Building } from '#lib/engine/voxels/facade';
+import { Frontage } from '#lib/environment';
+import { rng } from '#lib/core/data/rng';
+import { box, FINE, putter, STOREY, styleOf, type Building } from '#lib/engine/voxels/facade';
 import { Blocks, Material, type Block } from '#lib/engine/voxels/town';
 import { bayFront, deck, hangBays, lampsBefore, rowOf, wardGrid } from './ward-kit';
 
@@ -77,7 +78,7 @@ export const LEDGER_STAND = LEDGER_FRAME.at([LEDGER.row.front - 10, LEDGER.floor
 /** Every cube of Ledger Quarter, on its own grid. */
 export const ledgerBlocks = (): Block[] => {
     const blocks = new Blocks({ origin: [0, LEDGER.floor, 0] });
-    for (const b of LEDGER_BUILDINGS) building(blocks, b, { floor: LEDGER.floor, face: frontOf(b) });
+    for (const b of LEDGER_BUILDINGS) Frontage.of(b, { floor: LEDGER.floor, face: frontOf(b) }).emit(blocks);
     brackets(blocks);
     courses(blocks);
     lamps(blocks);

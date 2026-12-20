@@ -7,12 +7,12 @@
  * where you come in; boats and roads pass through gates. Pure: cubes in the world.
  */
 import { box, putter, type Put } from '#lib/engine/voxels/facade';
-import { rng, seedOf } from '#lib/engine/shared/rng';
+import { rng, seedOf } from '#lib/core/data/rng';
 import { Blocks, Material, packBlocks, type Block, type MaterialId } from '#lib/engine/voxels/town';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { lengthOf, along, STREETS } from '#lib/visit/city/metropolis/plan';
+import type { Vec3Tuple } from '#lib/engine/math/math';
+import { lengthOf, along, STREETS } from '#lib/visit/city/metropolis/nav/plan';
 import { deckPoint, SKYWAY } from '#lib/visit/city/metropolis/wards/streets';
-import { LANES } from '#lib/visit/city/metropolis/traffic';
+import { LANES } from '#lib/visit/city/metropolis/life/city-traffic';
 
 type Point = readonly [number, number];
 

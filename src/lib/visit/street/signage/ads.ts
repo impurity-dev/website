@@ -4,10 +4,10 @@
  * shopfronts and alley mouths. Once the horror starts every screen shows the same thing, flickering in unison. Pure.
  */
 import type { Rgb } from '#lib/content/locations';
-import type { Hologram } from '#lib/engine/effects/holograms';
-import type { Screen, ScreenState } from '#lib/engine/effects/screens';
+import type { Hologram } from '#lib/engine/effects/surface/holograms';
+import type { Screen, ScreenState } from '#lib/engine/effects/surface/screens';
 import { Material, type Blocks } from '#lib/engine/voxels/town';
-import { aliveAt } from '#lib/visit/street/alive';
+import { aliveAt } from '#lib/visit/street/town/alive';
 import { ALLEYS, DARK } from '#lib/visit/street/buildings/side-alleys';
 import { box, FINE, FLOOR, HALF, putter, STREET_FRAME } from '#lib/visit/street/layout';
 

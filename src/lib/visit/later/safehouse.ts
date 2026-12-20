@@ -2,13 +2,13 @@
  * THE LEAK: the crew's hideout in leaked memory, an island of blocks the Watcher allocated and
  * lost the pointer to, so nothing it owns can see in (TUTORIAL 16.1, step 8).
  */
-import { Lifecycle } from '#lib/core/lifecycle';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import { LENS, stride, towards } from '#lib/engine/cameras/head';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
 import type { Pose } from '#lib/engine/cameras/director';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
-import type { VoxelFactory } from '#lib/engine/voxels/factory';
+import type { Vec3Tuple } from '#lib/engine/math/math';
+import type { VoxelFactory } from '#lib/engine/voxels/lattice/factory';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import {
     defaultEntry,
@@ -27,14 +27,14 @@ import {
     type Warpable
 } from '#lib/engine/scene/realm';
 import { motes, Motion, polylinePoints, catenary, type Random } from '#lib/engine/voxels/shapes';
-import { armVoxels, figureVoxels } from '#lib/engine/voxels/figure-voxels';
-import { PlaceSkin } from '#lib/engine/voxels/place-skin';
+import { armVoxels, figureVoxels } from '#lib/engine/voxels/figures/figure-voxels';
+import { PlaceSkin } from '#lib/engine/voxels/lattice/place-skin';
 import type { Voxel } from '#lib/engine/voxels/block';
-import { Beam, type BeamShape } from '#lib/engine/effects/beam';
+import { Beam, type BeamShape } from '#lib/engine/effects/light/beam';
 import type { BeatId } from '#lib/content/beats';
 import { TOLD_BY_BEAT, diveShaft, sweepShaft, toldPhase, type Told } from './told';
-import type { Settings } from '#lib/core/settings';
-import { withDefaults } from '#lib/core/props';
+import type { Settings } from '#lib/core/runtime/settings';
+import { withDefaults } from '#lib/core/lifecycle/props';
 
 const SAFEHOUSE_THEME: RealmTheme = {
     // colours every block's edges and circuitry, so it is kept low: lamps do the lighting

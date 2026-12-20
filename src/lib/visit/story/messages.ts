@@ -2,7 +2,7 @@ import type { AttackId } from '#lib/content/attacks';
 import type { None } from '#lib/core/messaging/channels';
 import type { Deed, Gesture } from '#lib/kit/explore';
 import type { ChaseWay, Husk } from '#lib/visit/street';
-import type { BeatId, Place } from './script';
+import type { BeatId, Place } from '#lib/visit/story/script/story-script';
 import type { Reply, Station, StoryEvent, Where } from './story';
 
 export type StoryEvents = {

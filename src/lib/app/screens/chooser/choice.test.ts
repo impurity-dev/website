@@ -3,10 +3,10 @@ import { get } from 'svelte/store';
 import type { CardName } from './cards';
 import { Choice } from './choice';
 import { Departure, LEAVE_MS } from './departure';
-import type { Box } from './dissolve';
-import { GpuCheck } from './gpu-check';
-import { CardRegistry } from './registry';
-import { Settings } from '#lib/core/settings';
+import type { Box } from '#lib/app/screens/chooser/dissolve/dissolve';
+import { GpuCheck } from '#lib/app/screens/chooser/gpu/gpu-check';
+import { CardRegistry } from './chooser-registry';
+import { Settings } from '#lib/core/runtime/settings';
 
 const box = (left: number): Box => ({
     left,

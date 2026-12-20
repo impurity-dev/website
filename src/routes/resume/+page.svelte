@@ -1,9 +1,9 @@
 <script lang="ts">
-    import { getWindow } from '#lib/core/window-context';
+    import { getWindow } from '#lib/core/runtime/window-context';
     import { ResumePage } from '#lib/resume/ui';
     import { RESUME } from '#lib/content/resume';
-    import { enterTerminal } from '#lib/app/enter';
-    import { getSettings } from '#lib/core/settings-context';
+    import { enterTerminal } from '#lib/app/game/enter';
+    import { getSettings } from '#lib/core/runtime/settings-context';
     import { ThemeRepository } from '#lib/kit/shell';
 
     const { profile } = RESUME;

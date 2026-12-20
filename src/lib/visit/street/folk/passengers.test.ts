@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { J } from '#lib/engine/voxels/person';
+import { J } from '#lib/engine/voxels/figures/person';
 import { PASSENGERS, passengerStances } from './passengers';
 import { STREET_FRAME } from '#lib/visit/street/layout';
 import { passBegins, PASS_HEARD, trainAt } from '#lib/visit/street/ways/train';

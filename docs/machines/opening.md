@@ -247,7 +247,7 @@ stateDiagram-v2
   staring --> strolling : the opening no longer watching
 ```
 
-## husk: each turned person, as a process (`visit/street/processes.ts`)
+## husk: each turned person, as a process (`visit/street/town/processes.ts`)
 
 One machine each, from the turn to the edge. The pack's later ones start `dead`.
 

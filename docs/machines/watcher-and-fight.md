@@ -1,6 +1,6 @@
 # The Watcher and the Blackout
 
-[State machines](README.md) · `kit/watcher/watcher.ts`, `visit/blackout/game.ts`
+[State machines](README.md) · `kit/watcher/watcher.ts`, `visit/blackout/blackout-game.ts`
 
 ## watcher (its round)
 
@@ -84,7 +84,7 @@ stateDiagram-v2
   review --> closed : leave
 ```
 
-## A fight in the chase (`visit/story/chase-fight.ts`)
+## A fight in the chase (`visit/story/chase/chase-fight.ts`)
 
 One of those after you comes for you in a leg of the chase (`Beat.fights`, drafts in
 `script.ts` `FIGHTS`). It waits on the leg's wall clock (the world is slowed while ways are

@@ -1,4 +1,4 @@
-import { Repository } from '#lib/core/repository';
+import { Repository } from '#lib/core/data/repository';
 
 /** What of the Watcher outlasts a reload: how much signal is left, whether it is ghosted. */
 export type WatcherSave = { integrity: number; ghost: boolean; since: number };

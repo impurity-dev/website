@@ -3,8 +3,8 @@
  * for each column, drawn on the sea's 1-unit grid) and the manager that draws them with the
  * `monolith` shader. The structures themselves are the living lattice (`spires.ts`).
  */
-import { Lifecycle } from '#lib/core/lifecycle';
-import { LoadableMachine } from '#lib/core/loadable';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
+import { LoadableMachine } from '#lib/core/machine/loadable';
 import {
     addToScene,
     createBox,
@@ -19,13 +19,13 @@ import {
     type ShaderMaterial,
     type ShaderUniformDecl
 } from '@babylonjs/lite';
-import { applySpots, spotUniforms, type Spot } from '#lib/engine/effects/spotlights';
-import { translationToArray, type Vec3Tuple } from '#lib/engine/shared/math';
+import { applySpots, spotUniforms, type Spot } from '#lib/engine/effects/light/spotlights';
+import { translationToArray, type Vec3Tuple } from '#lib/engine/math/math';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
-import { breathe } from '#lib/core/time';
-import { applyDoorLight, doorLightUniforms, type DoorLight } from '#lib/visit/city/metropolis/door-light';
+import { breathe } from '#lib/core/data/time';
+import { applyDoorLight, doorLightUniforms, type DoorLight } from '#lib/visit/city/metropolis/build/door-light';
 import { towerEye } from './spires';
-import { MEGALITH, PLACES } from '#lib/visit/city/metropolis/plan';
+import { MEGALITH, PLACES } from '#lib/visit/city/metropolis/nav/plan';
 import { applyStorm, STORM_UNIFORMS, type StormState } from '#lib/visit/city/metropolis/weather/storm';
 
 /** Wards that stand on rock: all of them, the harbour's being only a quay. */
@@ -104,7 +104,7 @@ export const buildCitadelVoxels = async () => {
     return { matrices, count: voxels.length };
 };
 
-/** The rock's stone, built once: a state's `needs` (`app/loading.ts`) starts it; the realm takes the value. */
+/** The rock's stone, built once: a state's `needs` (`app/game/loading.ts`) starts it; the realm takes the value. */
 // eslint-disable-next-line no-restricted-syntax -- one loadable for the page's life
 export const CITADEL_STONE = new LoadableMachine({ id: 'citadel-stone', run: buildCitadelVoxels });
 

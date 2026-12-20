@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { turnedAbout } from './legs';
+import { turnedAbout } from './waypoint-legs';
 import { NavMesh } from './nav-mesh';
 
 const leg = (a: number, b: number) => ({

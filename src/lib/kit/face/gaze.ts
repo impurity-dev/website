@@ -1,4 +1,4 @@
-import { rng } from '#lib/engine/shared/rng';
+import { rng } from '#lib/core/data/rng';
 /**
  * The life of a face between emotions: when it blinks, where it looks, how wide the mouth is
  * while it talks. Seeded, so a given speaker behaves the same on every visit; time arrives as

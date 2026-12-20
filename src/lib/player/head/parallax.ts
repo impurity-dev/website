@@ -5,8 +5,8 @@
  */
 import { towards } from '#lib/engine/cameras/head';
 import type { Pose } from '#lib/engine/cameras/director';
-import type { Settings } from '#lib/core/settings';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Settings } from '#lib/core/runtime/settings';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { glanceAt, GLANCE_BACK, MOMENT_HELD, POUNCE_HELD } from './glance';
 import { easeFov, fovFor } from '#lib/player/feet';
 

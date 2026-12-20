@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CommandBus } from '#lib/core/messaging/command-bus';
-import type { Blackout } from './game';
+import type { Blackout } from './blackout-game';
 import type { FightCommands, FightReplies } from './messages';
 import { serveFight } from './serve';
 

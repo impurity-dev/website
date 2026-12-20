@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Blocks, Material } from '#lib/engine/voxels/town';
 import { ALLEY, ALLEY_DOOR, ALLEY_LAMP, ALLEY_SHADE, alley } from './chase-alley';
-import { FIXED_LIGHTS } from '#lib/visit/street/signage/lights';
+import { FIXED_LIGHTS } from '#lib/visit/street/signage/street-lights';
 import { FLOOR, streetPoint } from '#lib/visit/street/layout';
 
 const blocks = (() => {

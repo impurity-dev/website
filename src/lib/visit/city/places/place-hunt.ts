@@ -1,5 +1,5 @@
 /**
- * The Watcher in a place: two machines (`core/state-machine.ts`), pure and driven by what you do there.
+ * The Watcher in a place: two machines (`core/machine/state-machine.ts`), pure and driven by what you do there.
  *
  * - `PlaceHunt`: `quiet → sensed → hunting → cornered`. Listing things (`ls`, a ping) is sensed;
  *   a read (`cat`) while it is sensed is hunted; `hide` goes back to sensed; the last place of the
@@ -9,7 +9,7 @@
  *   grounds a tendril, `ls` seals the core). A wrong word or a missed turn is a strike; three
  *   strikes lose it, which costs signal and a landmark, never the place. Winning gives no reward.
  */
-import { State, StateMachine, type Handlers } from '#lib/core/state-machine';
+import { State, StateMachine, type Handlers } from '#lib/core/machine/state-machine';
 
 export type Phase = 'quiet' | 'sensed' | 'hunting' | 'cornered';
 type PlaceHuntEvent = { type: 'listed' } | { type: 'read' } | { type: 'hid' } | { type: 'cornered' } | { type: 'tick'; dt: number } | { type: 'over' } | { type: 'left' };

@@ -1,4 +1,4 @@
-import { WindowService } from '#lib/core/window-service';
+import { WindowService } from '#lib/core/runtime/window-service';
 import { describe, expect, it, vi } from 'vitest';
 import { VoxelWipe, wipeThresholds } from './wipe';
 

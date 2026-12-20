@@ -3,7 +3,7 @@ import { stubContext } from '#lib/_test/sim';
 import { Env } from '#lib/sims/system/env';
 import { idsOf } from '#lib/sims/system/directory';
 import type { Message } from '#lib/sims/system/messages';
-import { shardOf } from '#lib/sims/system/partition';
+import { shardOf } from '#lib/sims/system/consensus/partition';
 import { Platform } from './platform';
 
 const read = (id = 'r1'): Message => ({ type: 'req', id, op: { kind: 'read', key: 'count:a' }, priority: 'normal', deadline: 100_000, client: 'c1' });

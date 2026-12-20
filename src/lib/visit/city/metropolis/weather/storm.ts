@@ -1,5 +1,5 @@
 import { setShaderFloat, setShaderVector3, type ShaderMaterial, type ShaderUniformDecl } from '@babylonjs/lite';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 
 /** Lightning flash shared by every material that includes the `storm` WGSL chunk. */
 export type StormState = {

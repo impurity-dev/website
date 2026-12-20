@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { City } from './city';
 import type { Message } from './messages';
-import { Agent } from './services/agent';
-import { Control } from './services/control';
-import { ORCH } from './services/orchestrator';
+import { Agent } from './services/fleet/agent';
+import { Control } from './services/fleet/control';
+import { ORCH } from './services/fleet/orchestrator';
 import { describeIntegration, integration } from '#lib/_test/integration';
 
 const view = (city: City) => city.controlView()!.orchestrator;

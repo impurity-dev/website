@@ -1,7 +1,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Settings } from '#lib/core/settings';
-import { WindowService } from '#lib/core/window-service';
+import { Settings } from '#lib/core/runtime/settings';
+import { WindowService } from '#lib/core/runtime/window-service';
 import { visitOf } from '../index';
 import { ALL } from './destinations';
 import AdminMap from './AdminMap.svelte';

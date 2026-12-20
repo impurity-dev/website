@@ -2,7 +2,7 @@
 
 [Documents](../README.md) · Design: [one living lattice](../DESIGN.md#one-living-lattice)
 
-## Lifecycle (`app/world/`)
+## Lifecycle (`app/host/`)
 
 ```mermaid
 flowchart LR
@@ -15,7 +15,7 @@ Pipelines must exist at registration: build everything first, toggle afterwards.
 
 `@babylonjs/lite`: WebGPU only, functional (factories, `addToScene`, `registerScene`,
 `startEngine`). No `new Scene`, `MeshBuilder`, `Vector3`, `Effect.ShadersStore`. Matrices are
-`Float32Array`s (translation in 12..14, `engine/shared/math.ts`). Left-handed.
+`Float32Array`s (translation in 12..14, `engine/math/math.ts`). Left-handed.
 
 ## Parts of `WorldHost` (`entry.ts`)
 
@@ -30,7 +30,7 @@ Pipelines must exist at registration: build everything first, toggle afterwards.
 
 ## Frame cost (`engine/perf/`)
 
-**Ctrl+Alt+P** in the world (admin builds only) toggles a readout (`app/world/PerfOverlay.svelte`): fps, backing size,
+**Ctrl+Alt+P** in the world (admin builds only) toggles a readout (`app/host/PerfOverlay.svelte`): fps, backing size,
 draw calls, frame mean / p95 / worst, the GPU's frame and each frame-graph pass (Lite's
 `timestamp-query` timers; they overlap, so passes do not sum to the frame), and the CPU by part
 (`FramePerf.time` wraps each system of the frame's `SystemList`). Knobs switch a cost off to see it by difference:
@@ -38,7 +38,7 @@ draw calls, frame mean / p95 / worst, the GPU's frame and each frame-graph pass 
 
 - Off, nothing is measured and no timer is installed (`FramePerf` is a two-state machine).
 - GPU timers arrive a frame or two late: for where time goes, not for gating a frame.
-- Each system of the frame is timed under its name (`app/world/host.ts` `SYSTEMS`); a part of one system, wrap it in `perf.time('name', …)`. Add a knob with `perf.knob`.
+- Each system of the frame is timed under its name (`app/host/host.ts` `SYSTEMS`); a part of one system, wrap it in `perf.time('name', …)`. Add a knob with `perf.knob`.
 
 ## Realms and jumps
 
@@ -83,12 +83,12 @@ flowchart LR
 Owner, 2026-12-14: what we make, what the world is and what the Watcher grows are consistent but
 different (`chunks/palette.wgsl`; `engine/shaders/palette.test.ts` keeps them apart).
 
-| Owner   | Colour                                | Constants                                      | Used for                                                                            |
-| ------- | ------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Ours    | The one clean warm white, brightest   | `OUR_LIGHT` (= `OURS` in TS)                   | Our ground, ways, paths, portal, rise spray                                         |
-| World   | Steel, rust, brick, dim orange lamps  | `STEEL` `RUST` `BRICK` `LAMP` `SODIUM`         | Streets, windows, signs, ward decks                                                 |
-| Watcher | Crimson, blood, ember; bone for teeth | `CRIMSON` `BLOOD` `EMBER` `BONE`               | Tendrils, skin, veins, the sea's red spume                                          |
-| Arcade  | Cyan, magenta, amber, violet on dark  | `ARC_CYAN` `ARC_PINK` `ARC_AMBER` `ARC_VIOLET` | Indoors only (`clear` > 0.5), the arcade's neon and glass (`visit/arcade/theme.ts`) |
+| Owner   | Colour                                | Constants                                      | Used for                                                                                        |
+| ------- | ------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Ours    | The one clean warm white, brightest   | `OUR_LIGHT` (= `OURS` in TS)                   | Our ground, ways, paths, portal, rise spray                                                     |
+| World   | Steel, rust, brick, dim orange lamps  | `STEEL` `RUST` `BRICK` `LAMP` `SODIUM`         | Streets, windows, signs, ward decks                                                             |
+| Watcher | Crimson, blood, ember; bone for teeth | `CRIMSON` `BLOOD` `EMBER` `BONE`               | Tendrils, skin, veins, the sea's red spume                                                      |
+| Arcade  | Cyan, magenta, amber, violet on dark  | `ARC_CYAN` `ARC_PINK` `ARC_AMBER` `ARC_VIOLET` | Indoors only (`clear` > 0.5), the arcade's neon and glass (`visit/arcade/look/arcade-theme.ts`) |
 
 The world is never brighter than ours and never red; ours is never red.
 
@@ -117,14 +117,14 @@ The world is never brighter than ours and never red; ours is never red.
   part may `swing` (tails, wings) at its mover's `gait`, and a mover may be hidden.
 - Figures (`jointed-figures.ts`): people and dogs are cubes on joints (`pitch` or `yaw`, a knee hung from
   a hip). Never animate a limb by sliding its cubes: it shears (rejected by the owner).
-- A district may light its own `town` skins: `setLamps` (up to `LAMP_COUNT`, `effects/lamps.ts`)
+- A district may light its own `town` skins: `setLamps` (up to `LAMP_COUNT`, `effects/light/lamps.ts`)
   and `dim`, how much of the moon and sky it gives up for them. Without `dim`, no lamp is read.
-- `engine/effects/beam.ts` and `spotlights.ts`: voxels are for the world, not for light.
-- The arcade lights itself (`lampPool`/`lampsAt` in `lights.ts`, kart headlamps; `visit/arcade/arcade-set.ts`); `PaneGlass.setCalm` turns the pane's rain off indoors.
-- **Glass is not cubes** (owner, 2026-12-07): see-through windows are `effects/glass.ts` panes;
+- `engine/effects/light/beam.ts` and `spotlights.ts`: voxels are for the world, not for light.
+- The arcade lights itself (`lampPool`/`lampsAt` in `lights.ts`, kart headlamps; `visit/arcade/look/arcade-set.ts`); `PaneGlass.setCalm` turns the pane's rain off indoors.
+- **Glass is not cubes** (owner, 2026-12-07): see-through windows are `effects/particles/glass.ts` panes;
   `Material.Glass` is shaded as one reflective sheet in the `town` shader.
 - A material over 64 (`ABOARD`) is carried with the train.
-- Signs are `effects/neon.ts`: words drawn once into a mipmapped atlas, lit by the `neon` shader.
+- Signs are `effects/light/neon.ts`: words drawn once into a mipmapped atlas, lit by the `neon` shader.
   Its matrices carry data in their spare row: never `m * position`.
 - The `town` shader lays a drifting mist low down.
 - **No rain inside** (owner, 2026-12-08): not in a warp's tunnel (`Realm.dry`), the arcade, the
@@ -134,12 +134,12 @@ The world is never brighter than ours and never red; ours is never red.
   (`chunks/fog.wgsl`) marches from the eyes to each surface. Their clock and thickness ride in
   the scene fog's `start` and `end`; they hold still under reduced motion. A new city surface
   shader calls it.
-- Steam (`effects/steam.ts`) is alpha-blended wisps: the stall's pot, the espresso machine, the
+- Steam (`effects/particles/steam.ts`) is alpha-blended wisps: the stall's pot, the espresso machine, the
   cups on its tables, the alleys' vents.
 - The sea is cubes (`city/metropolis/weather/ocean.ts`), blue and gently swelling while calm (`CALM_SWELL`).
-  Light is smooth, not cubes: `effects/holograms.ts`.
+  Light is smooth, not cubes: `effects/surface/holograms.ts`.
 - The calm sky is voxel clouds (owner, 2026-12-08), cubes marched in the `sky` shader, fogged
-  only low down so thick air keeps them. Lightning is smooth, not voxels: `effects/lightning.ts`
+  only low down so thick air keeps them. Lightning is smooth, not voxels: `effects/light/lightning.ts`
   says when (none under reduced motion), the shader draws the fork. No thunder.
 - Past the sea's apron a skirt of wide cubes (`SKIRT`) runs far beyond where the train starts,
   so its edge is never seen.

@@ -4,7 +4,7 @@
  * (`lowered`, `talk`, `menu`): it comes up only when asked. Knows nothing of the buses.
  */
 import { writable } from 'svelte/store';
-import { State, StateMachine } from '#lib/core/state-machine';
+import { State, StateMachine } from '#lib/core/machine/state-machine';
 
 export type WristPage = 'talk' | 'menu';
 type WristState = 'lowered' | WristPage;

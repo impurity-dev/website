@@ -7,8 +7,8 @@
  */
 import { ARCADE } from '#lib/visit/street/layout';
 import { LOOK_AT } from '#lib/visit/street/buildings/stands';
-import type { Sign, SignId } from '#lib/visit/street/signage/signs';
-import { SIGNS } from '#lib/visit/street/signage/signs';
+import type { Sign, SignId } from '#lib/visit/street/signage/street-signs';
+import { SIGNS } from '#lib/visit/street/signage/street-signs';
 
 export type Marks = {
     shut: boolean;

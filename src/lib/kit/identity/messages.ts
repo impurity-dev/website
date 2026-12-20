@@ -1,4 +1,4 @@
-import type { ScanSound } from './sounds';
+import type { ScanSound } from './identity-sounds';
 
 /** What the identity scan announces. */
 export type IdentityEvents = {

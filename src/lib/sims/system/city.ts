@@ -3,31 +3,31 @@
  * one clock and one network, with clients arriving at the edge. Pure and deterministic for a
  * seed. This is the one engine that the map, the streets and the last fight are driven by.
  */
-import type { AppName } from './services/fleet';
-import { token } from '#lib/core/scope';
+import type { AppName } from './services/fleet/fleet';
+import { token } from '#lib/core/lifecycle/scope';
 import { MACHINES } from '#lib/sims/topology';
 import { idsOf, ledgerMembers } from './directory';
-import { disagreements, lostAcks, lostAdds, lostCounts, owners } from './audit';
-import { alertsFrom, type Alert, type Sample } from './alerts';
+import { disagreements, lostAcks, lostAdds, lostCounts, owners } from '#lib/sims/system/ops/audit';
+import { alertsFrom, type Alert, type Sample } from '#lib/sims/system/ops/alerts';
 import { Env } from './env';
 import type { Message } from './messages';
-import { Workload, type Request } from './workload';
-import { ORCH } from './services/orchestrator';
-import { Agent } from './services/agent';
-import { Serving } from './services/serving';
-import { Telemetry } from './telemetry';
-import { Cache } from './services/cache';
-import { Control, type Said } from './services/control';
-import { Gateway } from './services/gateway';
-import { Batch, Derived } from './services/derived';
-import { Ingress } from './services/ingress';
-import { Pump } from './services/pump';
-import { Ledger } from './services/ledger';
-import type { Group } from './group';
-import { SLOTS } from './partition';
-import { EventLog } from './services/log';
+import { Workload, type Request } from '#lib/sims/system/ops/workload';
+import { ORCH } from './services/fleet/orchestrator';
+import { Agent } from './services/fleet/agent';
+import { Serving } from './services/edge/serving';
+import { Telemetry } from '#lib/sims/system/ops/telemetry';
+import { Cache } from './services/data/cache';
+import { Control, type Said } from './services/fleet/control';
+import { Gateway } from './services/edge/gateway';
+import { Batch, Derived } from './services/data/derived';
+import { Ingress } from './services/edge/ingress';
+import { Pump } from './services/data/pump';
+import { Ledger } from './services/data/ledger';
+import type { Group } from '#lib/sims/system/consensus/group';
+import { SLOTS } from '#lib/sims/system/consensus/partition';
+import { EventLog } from './services/data/log';
 import { Platform } from './services/platform';
-import { ServiceRegistry } from './services/registry';
+import { ServiceRegistry } from './services/service-registry';
 import { STEP, Cluster } from './cluster';
 
 const ZONE_ORDER = { a: 0, b: 1, c: 2, w: 0 } as const;

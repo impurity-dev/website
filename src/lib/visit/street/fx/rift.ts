@@ -3,7 +3,7 @@
  * the `rift` shader, lying in the ring of voxels the street's own cubes make round it. It opens
  * out from its middle as the ring locks together.
  */
-import { Lifecycle } from '#lib/core/lifecycle';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import {
     addToScene,
     createBox,
@@ -17,7 +17,7 @@ import {
     type ShaderMaterial
 } from '@babylonjs/lite';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { RIFT } from './fall';
 
 /** How wide the light inside is, to the ring's inner edge. */

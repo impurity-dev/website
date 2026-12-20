@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MACHINES } from '#lib/sims/topology';
-import { LATENCY, Network } from './network';
+import { LATENCY, Network } from '#lib/sims/system/consensus/network';
 import { STEP, Cluster, type Actor } from './cluster';
 
 type M = { n: number };

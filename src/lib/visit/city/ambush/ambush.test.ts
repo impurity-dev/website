@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { SPEED, WAYS } from '#lib/visit/city/metropolis/nav';
-import { createAvatar } from '#lib/visit/city/metropolis/avatar';
-import { exposure, WATCH_GLOW, WATCH_ROOM, watchedCells } from '#lib/visit/city/metropolis/exposure';
+import { SPEED, WAYS } from '#lib/visit/city/metropolis/nav/nav';
+import { createAvatar } from '#lib/visit/city/metropolis/life/avatar';
+import { exposure, WATCH_GLOW, WATCH_ROOM, watchedCells } from '#lib/visit/city/metropolis/look/exposure';
 import { SWEEP } from '#lib/kit/stealth';
 import type { Ambush } from '#lib/kit/watcher';
-import { RULES, timeLimit } from '#lib/kit/watcher/rules';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { RULES, timeLimit } from '#lib/kit/watcher/hunt/rules';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { Ambushes, APPROACH, CHANCE, DRONE_PHRASES, GUARANTEE_EVERY, LINES, STUMBLE, WALK_SWEEP, WINDOW, type AmbushesProps } from './ambush';
-import { sweepBeam } from './beam';
+import { sweepBeam } from './ambush-beam';
 import { RADIUS, zones, type Zone } from './zones';
-import { Settings } from '#lib/core/settings';
+import { Settings } from '#lib/core/runtime/settings';
 
 const EYE: Zone = {
     id: 'eye:a',

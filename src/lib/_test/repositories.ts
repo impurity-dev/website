@@ -1,4 +1,4 @@
-import { MemoryStore } from '#lib/core/storage';
+import { MemoryStore } from '#lib/core/data/storage';
 import { AudioRepository } from '#lib/kit/audio';
 import { InventoryRepository } from '#lib/kit/rewards';
 import { ThemeRepository } from '#lib/kit/shell';

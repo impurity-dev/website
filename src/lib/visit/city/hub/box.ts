@@ -5,7 +5,7 @@
  * computer, and every way of going wrong is recoverable.
  */
 
-import { Registry } from '#lib/core/registry';
+import { Registry } from '#lib/core/lifecycle/registry';
 
 type Device = { path: string; fs: string; label: string; size: string };
 

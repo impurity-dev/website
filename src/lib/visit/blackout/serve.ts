@@ -1,5 +1,5 @@
 import type { Handles } from '#lib/core/messaging/channels';
-import type { Blackout } from './game';
+import type { Blackout } from './blackout-game';
 import type { FightCommands, FightReplies } from './messages';
 
 export const serveFight = (commands: Handles<FightCommands, FightReplies>, fight: Blackout) => {

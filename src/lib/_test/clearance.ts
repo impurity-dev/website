@@ -2,7 +2,7 @@
  * For tests: walk every hop of a place's waypoints and find what is in the way of the walker,
  * a body from the knees (a step is no clip) to just over the eyes.
  */
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { lengthOfLeg, pointAt, type Layout } from '#lib/kit/waypoints';
 
 /** Something solid: a cube's middle and its side, in the walker's own measures. */

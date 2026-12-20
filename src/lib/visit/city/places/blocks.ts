@@ -1,6 +1,6 @@
 /** Small shapes the places are built from. */
 import type { Rgb } from '#lib/content/locations';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { lerp3, len3, Motion, sub3 } from '#lib/engine/voxels/shapes';
 import type { Voxel } from '#lib/engine/voxels/block';
 

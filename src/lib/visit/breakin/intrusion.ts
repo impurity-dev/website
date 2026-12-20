@@ -10,7 +10,7 @@
  * never holds anyone up: each stage offers the line that goes on, a wrong one says why, and
  * `skip` goes straight to the end. Pure: lines in, lines out.
  */
-import { State, StateMachine, statesOf, type Handlers } from '#lib/core/state-machine';
+import { State, StateMachine, statesOf, type Handlers } from '#lib/core/machine/state-machine';
 import { BUTLER } from '#lib/kit/butler';
 
 /** `butler`: WINSLOW speaking (his icon beside it on the screen). */

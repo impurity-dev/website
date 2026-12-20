@@ -9,8 +9,9 @@
  * Laid on a grid of its own: `u` east (the stack's front faces west), `s` south, carried into
  * the world by `SERVICE_FRAME`. Pure.
  */
-import { rng } from '#lib/engine/shared/rng';
-import { building, STOREY, styleOf, type Building } from '#lib/engine/voxels/facade';
+import { Frontage } from '#lib/environment';
+import { rng } from '#lib/core/data/rng';
+import { STOREY, styleOf, type Building } from '#lib/engine/voxels/facade';
 import { Blocks, type Block } from '#lib/engine/voxels/town';
 import { bayFront, deck, hangBays, lampsBefore, rowOf, wardGrid, footbridge } from './ward-kit';
 
@@ -101,7 +102,7 @@ export const SERVICE_STAND = SERVICE_FRAME.at([SERVICE.row.front - 10, SERVICE.f
 /** Every cube of Service Row, on its own grid. */
 export const serviceBlocks = (): Block[] => {
     const blocks = new Blocks({ origin: [0, SERVICE.floor, 0] });
-    for (const b of SERVICE_BUILDINGS) building(blocks, b, { floor: SERVICE.floor, face: frontOf(b) });
+    for (const b of SERVICE_BUILDINGS) Frontage.of(b, { floor: SERVICE.floor, face: frontOf(b) }).emit(blocks);
     brackets(blocks);
     gantry(blocks);
     lamps(blocks);

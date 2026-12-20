@@ -6,9 +6,9 @@
  * it, and the shell tells it. The city's visitor, the street's, the arcade's and the chase's are
  * all one of these, on a mesh of their own (`table.ts`).
  */
-import { State, StateMachine, type Handlers, type Part } from '#lib/core/state-machine';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { lengthOfLeg, pointAt, remaining, secondsFor, turnedAbout, upTo, type Leg, type Speeds } from './legs';
+import { State, StateMachine, type Handlers, type Part } from '#lib/core/machine/state-machine';
+import type { Vec3Tuple } from '#lib/engine/math/math';
+import { lengthOfLeg, pointAt, remaining, secondsFor, turnedAbout, upTo, type Leg, type Speeds } from './waypoint-legs';
 import type { NavMesh } from './nav-mesh';
 
 /**

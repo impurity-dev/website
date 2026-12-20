@@ -7,17 +7,17 @@
  * QUORUM; a line it leaves to the shell (`whoami`) it still notes, and where. It tells its owner
  * what the room said (`report`) and what the attendant says and gives (`teach`).
  */
-import { Tally } from '#lib/core/tally';
-import { State, StateMachine, statesOf, type Handlers, type Part } from '#lib/core/state-machine';
+import { Tally } from '#lib/core/data/tally';
+import { State, StateMachine, statesOf, type Handlers, type Part } from '#lib/core/machine/state-machine';
 import { RESUME } from '#lib/content/resume';
 import { type Explorer, type ExplorerFactory, type Response } from '#lib/kit/explore';
 import { Puzzle } from '#lib/kit/puzzle';
-import { grant, type Floor } from '#lib/visit/arcade/acts';
-import { TICKET_FACTS } from '#lib/visit/arcade/facts';
+import { grant, type Floor } from '#lib/visit/arcade/play/arcade-acts';
+import { TICKET_FACTS } from '#lib/visit/arcade/play/facts';
 import { LESSON_IDS, LESSONS, learned, type LessonId, type Progress } from '#lib/visit/arcade/cabinets/lessons';
-import { hiddenIn } from '#lib/visit/arcade/hidden';
+import { hiddenIn } from '#lib/visit/arcade/play/hidden';
 import { ARCADE } from './place';
-import { TELL_DEFS, type Tell } from '#lib/visit/arcade/tells';
+import { TELL_DEFS, type Tell } from '#lib/visit/arcade/play/tells';
 import type { Spot } from './room';
 
 /** The vote QUORUM asks for: a skill of the owner's, as plain words. */

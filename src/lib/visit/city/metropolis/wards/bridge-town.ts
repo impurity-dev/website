@@ -6,10 +6,11 @@
  *
  * Laid on a grid of its own (`ward-kit.ts`): `u` east, `s` along `+z`. Pure.
  */
-import { rng } from '#lib/engine/shared/rng';
-import { box, building, COARSE, FINE, putter, STOREY, styleOf, type Building } from '#lib/engine/voxels/facade';
+import { Frontage } from '#lib/environment';
+import { rng } from '#lib/core/data/rng';
+import { box, COARSE, FINE, putter, STOREY, styleOf, type Building } from '#lib/engine/voxels/facade';
 import { Blocks, Material, type Block } from '#lib/engine/voxels/town';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { bayFront, deck, hangBays, lampsBefore, rowOf, wardGrid } from './ward-kit';
 
 const GRID = wardGrid('bridgehead');
@@ -100,7 +101,7 @@ export const pylonCorners = (): Vec3Tuple[] => {
 /** Every cube of Bridgehead, on its own grid. */
 export const bridgeBlocks = (): Block[] => {
     const blocks = new Blocks({ origin: [0, BRIDGE.floor, 0] });
-    for (const b of BRIDGE_BUILDINGS) building(blocks, b, { floor: BRIDGE.floor, face: frontOf(b) });
+    for (const b of BRIDGE_BUILDINGS) Frontage.of(b, { floor: BRIDGE.floor, face: frontOf(b) }).emit(blocks);
     brackets(blocks);
     masts(blocks);
     pylons(blocks);

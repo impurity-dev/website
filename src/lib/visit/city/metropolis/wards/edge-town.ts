@@ -8,8 +8,9 @@
  * Laid on a grid of its own: `u` east (the tower's front faces west, to the harbour), `s` south,
  * carried into the world by `EDGE_FRAME`. Pure.
  */
-import { rng } from '#lib/engine/shared/rng';
-import { building, styleOf, type Building } from '#lib/engine/voxels/facade';
+import { Frontage } from '#lib/environment';
+import { rng } from '#lib/core/data/rng';
+import { styleOf, type Building } from '#lib/engine/voxels/facade';
 import { Blocks, type Block } from '#lib/engine/voxels/town';
 import { bayFront, deck, hangBays, lampsBefore, rowOf, wardGrid } from './ward-kit';
 
@@ -79,7 +80,7 @@ export const EDGE_STAND = EDGE_FRAME.at([EDGE.row.front - 10 - STAND_BACK, EDGE.
 /** Every cube of the Edge, on its own grid. */
 export const edgeBlocks = (): Block[] => {
     const blocks = new Blocks({ origin: [0, EDGE.floor, 0] });
-    for (const b of EDGE_BUILDINGS) building(blocks, b, { floor: EDGE.floor, face: frontOf(b) });
+    for (const b of EDGE_BUILDINGS) Frontage.of(b, { floor: EDGE.floor, face: frontOf(b) }).emit(blocks);
     brackets(blocks);
     lamps(blocks);
     const { row, deck: d } = EDGE;

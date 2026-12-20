@@ -4,8 +4,8 @@
  * meander a little, so they read as grown between the spires. One skin each, so a street with an
  * end gone, or a bridge that is cut, can go dark on its own. Pure: shapes in, cells out.
  */
-import { CELL, Cells, Kind, type Cell } from '#lib/engine/voxels/lattice';
-import { along, lengthOf, PLACES, type Street } from '#lib/visit/city/metropolis/plan';
+import { CELL, Cells, Kind, type Cell } from '#lib/engine/voxels/lattice/lattice';
+import { along, lengthOf, PLACES, type Street } from '#lib/visit/city/metropolis/nav/plan';
 
 /** Height of each kind of crossing above the water. */
 export const SKYWAY: Record<Street['kind'], number> = {

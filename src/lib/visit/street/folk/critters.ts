@@ -2,9 +2,9 @@
  * The small life at ground level besides the crowd: cats up on the vending machines with their
  * tails going, and wet paper turning over along the road. Pure and seeded.
  */
-import { rng } from '#lib/engine/shared/rng';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
-import type { Mover, Part } from '#lib/engine/voxels/movers';
+import { rng } from '#lib/core/data/rng';
+import type { Vec3Tuple } from '#lib/engine/math/math';
+import type { Mover, Part } from '#lib/engine/voxels/figures/movers';
 import { Material } from '#lib/engine/voxels/town';
 import { HALF, PAVED, ROAD, streetPoint, VENDING } from '#lib/visit/street/layout';
 

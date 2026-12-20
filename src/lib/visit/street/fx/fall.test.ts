@@ -30,8 +30,8 @@ import {
     riftAt,
     riftGrid
 } from './fall';
-import { ALLEY, FALL_START, holdAt, LEG_SECONDS } from '#lib/visit/street/plunge';
-import { CLIFF } from '#lib/visit/street/alive';
+import { ALLEY, FALL_START, holdAt, LEG_SECONDS } from '#lib/visit/street/plunge/plunge';
+import { CLIFF } from '#lib/visit/street/town/alive';
 import { RiftDisc, riftForm, riftOpen } from './rift';
 import { GATE, STREET_FEET, streetBlocks } from '#lib/visit/street/street';
 import { integration } from '#lib/_test/integration';

@@ -1,7 +1,7 @@
 import { flushSync } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { press, screens } from '#lib/_test/mount';
-import { boxes, rowsIn } from './layout';
+import { boxes, rowsIn } from './topology-layout';
 import { BUILDINGS } from './topology';
 import CityMap from './CityMap.svelte';
 

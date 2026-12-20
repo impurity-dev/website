@@ -1,7 +1,7 @@
-import { entriesOf } from '#lib/core/table';
+import { entriesOf } from '#lib/core/data/table';
 import { describe, expect, it } from 'vitest';
 import { Material } from '#lib/engine/voxels/town';
-import { type ChaseWay, LEGS, onWreckRoof, RUN_PACE, RUNS, wordsOf } from './chase';
+import { type ChaseWay, LEGS, onWreckRoof, RUN_PACE, RUNS, wordsOf } from './street-chase';
 import { STREET_FEET, streetPoint } from '#lib/visit/street/layout';
 import {
     BLOCK_LEAD,
@@ -27,7 +27,7 @@ import {
     stretchSeconds
 } from './moves';
 import { streetBlocks } from '#lib/visit/street/street';
-import { inPit } from '#lib/visit/street/alive';
+import { inPit } from '#lib/visit/street/town/alive';
 import { FLOOR } from '#lib/visit/street/layout';
 
 /** What stands in the street, `[u, y, s]`, the train aside (it is carried by its shader). */

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { GpuStatus } from './gpu';
+    import type { GpuStatus } from '#lib/app/screens/chooser/gpu/gpu';
 
     /** What the machine can draw; none while it is still being checked. */
     let { gpu }: { gpu: GpuStatus | undefined } = $props();

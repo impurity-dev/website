@@ -1,7 +1,7 @@
 /** The room's shell: carpet, walls, ceiling, doors and window, the hall behind, the walls' art and the lights overhead. */
 import { Blocks, Material, type MaterialId } from '#lib/engine/voxels/town';
 import { awayFromBridge, nearestGround, BRIDGE, FIGURE, heightAt, MIDDLE, middleAt, WIDTH } from '#lib/visit/arcade/cabinets/course';
-import { box, COARSE, FINE, putter } from '#lib/visit/arcade/build';
+import { box, COARSE, FINE, putter } from '#lib/visit/arcade/look/arcade-build';
 import { DOORS, HALL, ROOM, WINDOW } from './room';
 
 /** The shell: carpet, walls, ceiling, the doors and the window onto the street. */

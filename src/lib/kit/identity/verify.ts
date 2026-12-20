@@ -1,7 +1,7 @@
 import { writable } from 'svelte/store';
-import { State, StateMachine, type Handlers } from '#lib/core/state-machine';
+import { State, StateMachine, type Handlers } from '#lib/core/machine/state-machine';
 import { buildAlias } from './alias';
-import { token } from '#lib/core/scope';
+import { token } from '#lib/core/lifecycle/scope';
 
 export type ScanRequest = {
     alias: string;

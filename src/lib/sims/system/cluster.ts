@@ -6,7 +6,7 @@
  * simulated milliseconds.
  */
 import { MACHINES, type StateMachineId, type ServiceId, type Zone } from '#lib/sims/topology';
-import { Network, type Packet } from './network';
+import { Network, type Packet } from '#lib/sims/system/consensus/network';
 import { seeded, type Random } from './random';
 
 export const STEP = 10;

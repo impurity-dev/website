@@ -1,4 +1,4 @@
-import { Repository } from '#lib/core/repository';
+import { Repository } from '#lib/core/data/repository';
 
 export type SoundSettings = { muted: boolean; volume: number };
 

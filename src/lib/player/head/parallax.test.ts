@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Pose } from '#lib/engine/cameras/director';
-import { Settings } from '#lib/core/settings';
+import { Settings } from '#lib/core/runtime/settings';
 import { GLANCE_BACK } from './glance';
 import { Parallax } from './parallax';
 

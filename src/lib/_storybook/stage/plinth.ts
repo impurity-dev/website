@@ -2,7 +2,7 @@
  * A plain dark floor with a grid, so one thing can be looked at out of its realm. An exhibit
  * is a part on a plinth: the plinth draws the floor, the exhibit's `pieces` draw the thing.
  */
-import { Lifecycle } from '#lib/core/lifecycle';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import { addToScene, createGridMaterial, createGround, removeFromScene, type SceneContext } from '@babylonjs/lite';
 import type { Pose } from '#lib/engine/cameras/director';
 import { argTypesOf, defaultsOf, type Control, type Values } from './controls';

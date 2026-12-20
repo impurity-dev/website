@@ -7,7 +7,7 @@
  */
 import { Blocks, Material } from '#lib/engine/voxels/town';
 import { box, COARSE, FINE, FLOOR, GATE, putter, ROAD } from '#lib/visit/street/layout';
-import { ALLEY } from '#lib/visit/street/plunge';
+import { ALLEY } from '#lib/visit/street/plunge/plunge';
 
 /** Whether a cube would stand in the alley's room: the gate's body and the city beyond leave it clear. */
 export const inBreach = (u: number, y: number, s: number) => Math.abs(u) < ALLEY.half + 0.01 && y < FLOOR + ALLEY.high && s < GATE.s - 1 && s > ALLEY.end - 1;

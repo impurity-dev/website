@@ -2,9 +2,9 @@
  * The people who stay put in the street: a cook at the noodle stall and two customers on its
  * stools, a barista and a guest at the espresso bar, someone at the vending machines, passers-by
  * under clear umbrellas, two waiting out of the rain. The crowd's jointed people
- * (`engine/voxels/person.ts`), each held in a pose, and none in the way you walk. Pure.
+ * (`engine/voxels/figures/person.ts`), each held in a pose, and none in the way you walk. Pure.
  */
-import { dressed, type Person } from '#lib/engine/voxels/person';
+import { dressed, type Person } from '#lib/engine/voxels/figures/person';
 import { CAFE, HALF, LENGTH, PAVED, ROAD, STALL, VENDING, WIDER } from '#lib/visit/street/layout';
 
 const [EAST, WEST, ON, BACK] = [

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { EYE_HEIGHT, GROUND, plazaOf } from '#lib/visit/city/metropolis/nav';
-import { Kind } from '#lib/engine/voxels/lattice';
+import { EYE_HEIGHT, GROUND, plazaOf } from '#lib/visit/city/metropolis/nav/nav';
+import { Kind } from '#lib/engine/voxels/lattice/lattice';
 import { CAUSEWAY, EYES, FEET, HARBOUR, SHORE, SHORE_IDS, SHORE_LENGTH, shoreCells } from './shore';
 import { groundCells, wreckCells, STATIONS } from './approach';
 import { seededRandom } from '#lib/_test/random';

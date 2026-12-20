@@ -1,15 +1,15 @@
-import { Lifecycle } from '#lib/core/lifecycle';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import { writable, type Writable } from 'svelte/store';
 import { AudioRepository, type SoundSettings } from './audio-repository';
-import { soundMood, type SoundMood } from './mood';
-import { chordSeconds, nextChord, strays } from './score';
-import { Synth, type Effect } from './synth';
-import type { Direction, Moments } from './warp';
-import type { RideMoments } from './train';
-import { DREAD, DROP_STEP, STEPS_PER_BAR, STRAYS, stepEvents, stepSeconds, type BandState, type Arrangement } from './groove';
-import { tuneNote, type Room } from './room';
-import { stepAfter } from './jukebox';
-import { token } from '#lib/core/scope';
+import { soundMood, type SoundMood } from '#lib/kit/audio/mixer/mood';
+import { chordSeconds, nextChord, strays } from '#lib/kit/audio/beds/score';
+import { Synth, type Effect } from '#lib/kit/audio/synth/synth';
+import type { Direction, Moments } from '#lib/kit/audio/synth/warp';
+import type { RideMoments } from '#lib/kit/audio/synth/train-sound';
+import { DREAD, DROP_STEP, STEPS_PER_BAR, STRAYS, stepEvents, stepSeconds, type BandState, type Arrangement } from '#lib/kit/audio/synth/groove';
+import { tuneNote, type Room } from '#lib/kit/audio/mixer/audio-room';
+import { stepAfter } from '#lib/kit/audio/beds/jukebox';
+import { token } from '#lib/core/lifecycle/scope';
 
 /** Milliseconds between looks at what should sound next, and how far ahead it is booked. */
 const TICK = 100;
@@ -354,5 +354,5 @@ export class AudioEngine {
     };
 }
 
-/** Where the composition root (`app/services.ts`) provides the one sound engine. */
+/** Where the composition root (`app/game/services.ts`) provides the one sound engine. */
 export const SOUND = token<AudioEngine>('sound');

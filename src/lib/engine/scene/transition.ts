@@ -1,6 +1,6 @@
 import type { Rgb } from '#lib/content/locations';
 import type { Pose } from '#lib/engine/cameras/director';
-import { clamp01, smoothstep } from '#lib/engine/shared/ease';
+import { clamp01, smoothstep } from '#lib/engine/math/ease';
 import { lerp3 } from '#lib/engine/voxels/shapes';
 
 /**

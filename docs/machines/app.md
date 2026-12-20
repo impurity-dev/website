@@ -1,6 +1,6 @@
 # The app and its mood
 
-[State machines](README.md) · `app/game.ts`, `core/loadable.ts`, `app/loading.ts`, `app/atmosphere.ts`, `kit/identity/verify.ts`
+[State machines](README.md) · `app/game/game.ts`, `core/machine/loadable.ts`, `app/game/loading.ts`, `app/audio/atmosphere.ts`, `kit/identity/verify.ts`
 
 ## app
 
@@ -52,7 +52,7 @@ stateDiagram-v2
   cinematic --> blackout : blackout
 ```
 
-`StageMachine` (`app/stage-machine.ts`). Only the game starts or stops a stage; others ask with a
+`StageMachine` (`app/stage/stage-machine.ts`). Only the game starts or stops a stage; others ask with a
 `stage.*` command. `blackout` is entered with `{ held }`, the rewards carried in, handed on by whichever
 state moved there (`moveTo('blackout', { held })`).
 
@@ -101,7 +101,7 @@ any one to any other. It starts on the first each time you come in.
 
 ## ear (what the visit sounds like)
 
-Held by the game (`app/audio-director.ts`), run while the sound listens; it never calls the sound. A state
+Held by the game (`app/audio/audio-director.ts`), run while the sound listens; it never calls the sound. A state
 per sound situation, each with its arrangement (`ARRANGEMENT`); any state may move to any other on
 `mood`. Around it the `AudioDirector` keeps the arcade spot and track, the chase's drive and the hush, owns
 the locale below, and tells `onConfig` listeners the one `Config` (arrangement, track, room, drive,
@@ -123,8 +123,8 @@ stateDiagram-v2
 
 ## locale (the bed under your feet)
 
-Held by the ear (`app/locale.ts`), told `stood` (where you stand) and `mood`; it never calls
-the sound. Whoever hears `onChange` plays `streetRoom(state)` (`visit/street/sounds.ts`). Any state
+Held by the ear (`app/audio/locale.ts`), told `stood` (where you stand) and `mood`; it never calls
+the sound. Whoever hears `onChange` plays `streetRoom(state)` (`visit/street/street-sounds.ts`). Any state
 may move to any other.
 
 ```mermaid

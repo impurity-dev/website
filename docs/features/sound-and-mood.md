@@ -6,19 +6,19 @@
 
 ```mermaid
 flowchart LR
-  in["app state, stage.dive, story.beat"] --> mood["app/atmosphere.ts<br/>hacking → diving → calm → uneasy → turning → angry → sheltered → hunted"]
-  mood -->|atmosphere.changed| music["music: app/audio-director.ts"]
+  in["app state, stage.dive, story.beat"] --> mood["app/audio/atmosphere.ts<br/>hacking → diving → calm → uneasy → turning → angry → sheltered → hunted"]
+  mood -->|atmosphere.changed| music["music: app/audio/audio-director.ts"]
   mood -->|atmosphere.changed| world["world: WORLD_MOOD"]
 ```
 
 Only forward within a visit. Anything that follows the mood listens for the event; no store
 subscriptions, no direct calls to the sound engine from pages.
 
-**The audio director** (`app/audio-director.ts`, [machine](../machines/app.md#ear-what-the-visit-sounds-like)) turns the
+**The audio director** (`app/audio/audio-director.ts`, [machine](../machines/app.md#ear-what-the-visit-sounds-like)) turns the
 mood, the arcade spot, the chase leg and the hush into one `Config`; `directSound` applies what
 moved. It replaced the `ARRANGEMENT_OF` table and the loose flags. Nodes that reach it:
 `atmosphere.changed`, `opening.stood`, `city.stood`, `story.beat` (chase legs), `city.moved` (hush
-off the roof). One-shots (`BEAT_SOUNDS`, `BLOW_SOUNDS`, …) stay tables in `app/sound.ts`.
+off the roof). One-shots (`BEAT_SOUNDS`, `BLOW_SOUNDS`, …) stay tables in `app/audio/sound.ts`.
 
 ## Sound (`kit/audio/`)
 
@@ -27,7 +27,7 @@ off the roof). One-shots (`BEAT_SOUNDS`, `BLOW_SOUNDS`, …) stay tables in `app
 - **One song** (`theme.ts`): a four-bar tune over four chords in A. Every arrangement and jukebox track
   arranges it; the dread underneath (`score.ts`) is in A too. New music arranges it as well.
 - `theme.ts`, `score.ts`, `mood.ts`, `groove.ts`, `warp.ts` are pure; `engine.ts` schedules;
-  `app/sound.ts` maps events to sounds.
+  `app/audio/sound.ts` maps events to sounds.
 - `band.ts` is the instruments, `mixer.ts` the desk (kick pump, ping-pong echo, gated snare,
   chorus, overdrive); `synth.ts` keeps the bed, the dread score and the room. One-off sounds are `effects.ts`: a table of what each `Effect` plays, in a file by what it is of (`effects-explosion.ts`, `-attack`, `-glitch`, `-interface`, `-arcade`, `-world`), written in the tones, bursts and beams of `primitives.ts`.
 - The break-in is **drum and bass, a hacking track** (owner, 2026-12-10), 174 bpm, and has a shape
@@ -44,7 +44,7 @@ off the roof). One-shots (`BEAT_SOUNDS`, `BLOW_SOUNDS`, …) stay tables in `app
 - Nothing out of time over a beat: no drone, strays or heartbeat in those arrangements.
 - After `valgrind` it is spooky and eerie, not driving (owner, 2026-12-08).
 - The train (`train.ts`, pure cues, played like the warp): the ride with brakes and screech at the
-  moments `app/sound.ts` passes in, and pulling out; both fade if skipped. A held sound needs
+  moments `app/audio/sound.ts` passes in, and pulling out; both fade if skipped. A held sound needs
   `release`, or it dies away over its whole length.
 - Starts after a gesture, terminal version only, suspends in hidden tabs; button and `audio`.
 
@@ -83,13 +83,13 @@ measured on a render of each stage (volume 0.7, 2026-12-08).
 
 ```mermaid
 flowchart LR
-  stood["opening.stood, atmosphere.changed"] --> m["app/locale.ts<br/>machine"]
-  m -->|onChange| room["streetRoom(locale)<br/>visit/street/sounds.ts"]
+  stood["opening.stood, atmosphere.changed"] --> m["app/audio/locale.ts<br/>machine"]
+  m -->|onChange| room["streetRoom(locale)<br/>visit/street/street-sounds.ts"]
   room --> synth["Synth.setRoom: a bed a source,<br/>crossfaded over GLIDE"]
   arcade["arcadeRoom(spot)"] --> synth
 ```
 
-- A **bed** (`kit/audio/beds.ts`, machines in `machines.ts`) is a looped layer of filtered noise,
+- A **bed** (`kit/audio/beds/beds.ts`, machines in `machines.ts`) is a looped layer of filtered noise,
   held tones and an optional pulse, built once per source id and kept running; only its level
   moves. A bed shared by two places has one voice (`bed:<id>`), so it carries across the step.
 - Something is always going: the arcade's hall, the street's tubes and crowd, the station's PA,
@@ -109,7 +109,7 @@ flowchart LR
 
 ## Families: one sound for one kind of big thing
 
-`kit/audio/family.ts` (pure). Every use is the family's signature, a `size` and a seeded drift of
+`kit/audio/mixer/family.ts` (pure). Every use is the family's signature, a `size` and a seeded drift of
 at most 3 per cent; an effect in `EFFECT_FAMILY` gets the signature as a layer under its own voice.
 
 | Family      | Signature                                           | Effects                               |
@@ -125,7 +125,7 @@ at most 3 per cent; an effect in `EFFECT_FAMILY` gets the signature as a layer u
 ## Channel sounds
 
 `msgIn` (two harsh rings over static, then a connect blip) as a call buzzes in, `msgOut` (falling click and a noise swipe) as it goes, `blip` at the
-speaker's pitch (`kit/face/speakers.ts`) every few letters typed. They go `Comms` → `comms.sounded`
+speaker's pitch (`kit/face/face-speakers.ts`) every few letters typed. They go `Comms` → `comms.sounded`
 → `directSound`, so mute and volume apply. `ambush.said` still plays `comm`.
 
 ## The world turning (`engine/effects/turn.ts` + `turn` chunk)
@@ -139,7 +139,7 @@ speaker's pitch (`kit/face/speakers.ts`) every few letters typed. They go `Comms
 - Every `LatticeSkin` and the ocean take `setTurn`; TS and WGSL constants are tested equal.
 - **Our ground keeps our light** (`OURS`, warm white): causeway, rising ways, paths. It does not
   turn; see the three owners of colour in [rendering](rendering.md#three-owners-of-colour).
-- **Ground rising is heard** (`audio/rise.ts`, pure cues): the city tells `city.rose` (distance,
+- **Ground rising is heard** (`audio/synth/rise.ts`, pure cues): the city tells `city.rose` (distance,
   rise, pan; at most 4 a second, none for a way already risen on arrival); a low 80 to 200 Hz
   grind and a short splash, louder nearer, silent past `RISE_RANGE`. `entry.ts` adds the pan.
 - Not turned yet: rock and shore, eye, drones, beams.
@@ -149,4 +149,4 @@ speaker's pitch (`kit/face/speakers.ts`) every few letters typed. They go `Comms
 - A strike in a rainy sky (`world.lightning`, from `Rendering.setCalm`) is heard as `thunder`
   0.7 to 2.3 s later (`thunderAfter`). None under reduced motion, which has no lightning.
 - A train going by the street is told once as it nears (`passBegins` → `city.trainPassed`) and
-  heard crossing from its side (`passCues` in `kit/audio/train.ts`).
+  heard crossing from its side (`passCues` in `kit/audio/synth/train-sound.ts`).

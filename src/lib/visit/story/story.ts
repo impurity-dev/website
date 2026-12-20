@@ -4,17 +4,17 @@ import { denied, elevate, LEARNED, type Learnable } from '#lib/kit/shell';
 import { createExplorer, Explorer, type ExplorerFactory, type PlaceDef, type Response } from '#lib/kit/explore';
 import { ArcadeFloor, ticketLine, type LessonId, type Taught } from '#lib/visit/arcade';
 import { isChaseWay, LEGS, HUSKS, Processes, type ChaseWay, legOf, STREET, TEACHES, type Prize, waysOf } from '#lib/visit/street';
-import { BEATS, TUTORIAL } from './script';
-import { Chase, Chases } from './chase';
-import { Tips } from './tips';
-import { BARE_KILL, BLOCKED, HARMLESS, HUSKED } from './lines';
-import type { Beat, Counter, Place, Speaker, TipId } from './script';
-import { token } from '#lib/core/scope';
+import { BEATS, TUTORIAL } from '#lib/visit/story/script/story-script';
+import { Chase, Chases } from '#lib/visit/story/chase/story-chase';
+import { Tips } from '#lib/visit/story/script/tips';
+import { BARE_KILL, BLOCKED, HARMLESS, HUSKED } from '#lib/visit/story/script/lines';
+import type { Beat, Counter, Place, Speaker, TipId } from '#lib/visit/story/script/story-script';
+import { token } from '#lib/core/lifecycle/scope';
 
 /** The least time between the Watcher's jeers. */
 const JEER_GAP = 3;
 
-export { BARE_KILL, BLOCK_PACE } from './lines';
+export { BARE_KILL, BLOCK_PACE } from '#lib/visit/story/script/lines';
 export type { Advice, Reply, Station, StoryEvent, StoryFact, StorySnapshot, Step, Where } from './story-types';
 import { IDLE, type Advice, type Reply, type Station, type Step, type StoryEvent, type StoryFact, type StorySnapshot, type Where } from './story-types';
 import { StoryMachine } from './story-machine';

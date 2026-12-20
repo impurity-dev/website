@@ -23,8 +23,8 @@ import {
     type SceneContext,
     type ShaderMaterial
 } from '@babylonjs/lite';
-import { strikeAt, struckBetween } from '#lib/engine/effects/lightning';
-import { Lifecycle } from '#lib/core/lifecycle';
+import { strikeAt, struckBetween } from '#lib/engine/effects/light/lightning';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 
 /** Babylon's `Scene.FOGMODE_EXP2`. */

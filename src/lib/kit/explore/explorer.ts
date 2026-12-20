@@ -4,9 +4,9 @@
  * offered a typed line, it takes it only if the line is a word of the place's, and tells its
  * owner what happened (`report`). Lines it has no use for are left to the beat.
  */
-import { State, StateMachine, statesOf, type Handlers, type Part } from '#lib/core/state-machine';
-import { facing, freshVisit, respond, type PlaceDef, type Response, type Visit } from './place';
-import { token } from '#lib/core/scope';
+import { State, StateMachine, statesOf, type Handlers, type Part } from '#lib/core/machine/state-machine';
+import { facing, freshVisit, respond, type PlaceDef, type Response, type Visit } from './explore-place';
+import { token } from '#lib/core/lifecycle/scope';
 
 /** What every place explored answers to. */
 const EXPLORER_WORDS = ['help', 'pwd', 'ls', 'cd', 'go', 'cat', 'look'] as const;

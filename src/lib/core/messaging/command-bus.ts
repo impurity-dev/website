@@ -1,4 +1,4 @@
-import { logger } from '#lib/core/logging';
+import { logger } from '#lib/core/runtime/logging';
 
 /** What a command answers with, by command. A command with none just says yes or no. */
 export type Replies<T> = { [K in keyof T]?: unknown };

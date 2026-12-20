@@ -3,12 +3,12 @@
  * and drop-out, the deck's shots on the screen, and which of them may be killed. The street
  * tells it what was done (`kill`) and asks how each person is to be drawn (`process`).
  */
-import type { Vec3Tuple } from '#lib/engine/shared/math';
-import type { Stance } from '#lib/engine/voxels/jointed-figures';
+import type { Vec3Tuple } from '#lib/engine/math/math';
+import type { Stance } from '#lib/engine/voxels/figures/jointed-figures';
 import { EYES } from '#lib/visit/street/buildings/stands';
 import { digitalAt, KILL, KILL_SECONDS } from '#lib/visit/street/fx/kill';
-import type { Pack } from '#lib/visit/street/pack';
-import { isChaser, type Husk } from '#lib/visit/street/processes';
+import type { Pack } from '#lib/visit/street/plunge/pack';
+import { isChaser, type Husk } from '#lib/visit/street/town/processes';
 
 /** Seconds the deck's shot shows; how far apart the shots of one sweep leave, and the most drawn. */
 const BEAM = 0.5;

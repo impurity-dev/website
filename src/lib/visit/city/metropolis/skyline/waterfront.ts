@@ -7,13 +7,14 @@
  * Laid on a grid beside the street's site: `u` along its way (under 0 toward the city), `s`
  * across it, the way the train comes from. Pure.
  */
+import { Frontage } from '#lib/environment';
 import type { BuildShape } from '#lib/engine/effects/build';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { rng } from '#lib/engine/shared/rng';
-import { box, farBuilding, putter, styleOf, type Building, type Put } from '#lib/engine/voxels/facade';
+import type { Vec3Tuple } from '#lib/engine/math/math';
+import { rng } from '#lib/core/data/rng';
+import { box, putter, styleOf, type Building, type Put } from '#lib/engine/voxels/facade';
 import { Blocks, Material, packBlocks, type Block, type Frame } from '#lib/engine/voxels/town';
 import { siteAxis, STREET_SITE } from '#lib/kit/atlas';
-import { WATER } from '#lib/visit/city/metropolis/traffic';
+import { WATER } from '#lib/visit/city/metropolis/life/city-traffic';
 
 const [AX, AZ] = siteAxis(STREET_SITE);
 const [OX, , OZ] = STREET_SITE.origin;
@@ -181,7 +182,7 @@ export const shore = (blocks: Blocks) => {
             const style = { ...styleOf(random, storeys), neon: random() < 0.5 };
             if (s + wide < s1 && (face < front - 12 || clear(s, s + wide)))
                 if (s + wide < across - half - 9 || s > across + half + 9)
-                    farBuilding(blocks, { side: -1, s0: s, s1: s + wide, storeys, depth: 24, seed, style }, { floor: LANDINGS.ground - 1, face: -face });
+                    Frontage.of({ side: -1, s0: s, s1: s + wide, storeys, depth: 24, seed, style }, { floor: LANDINGS.ground - 1, face: -face }).far(blocks);
             s += wide + 6;
         }
     }
@@ -209,7 +210,7 @@ export const towers = (blocks: Blocks) => {
             style: { ...styleOf(random, storeys), neon: true, antenna: true }
         };
         // its lit face to the water, and the train
-        farBuilding(blocks, tower, { floor: LANDINGS.ground - 1, face: -u });
+        Frontage.of(tower, { floor: LANDINGS.ground - 1, face: -u }).far(blocks);
     });
 };
 

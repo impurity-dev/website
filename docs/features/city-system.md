@@ -26,7 +26,7 @@ seeded: `new City(seed)`, `city.run(ms)`. Faults: `world.kill/killZone/isolate/c
   `document` (siblings). Stores merge the key's whole state, so order and repeats don't matter.
 - The single log group is a **simplification**: real partitions have their own leaders.
 
-## Orchestration (`services/agent.ts`, `orchestrator.ts`)
+## Orchestration (`services/fleet/agent.ts`, `orchestrator.ts`)
 
 State is committed in the control plane's log.
 
@@ -37,7 +37,7 @@ State is committed in the control plane's log.
   fenced. A job's work is only a delay: say so.
 - `cordon` is refused if no other instance would serve.
 
-## Rebalancing (`services/rebalance.ts`)
+## Rebalancing (`services/data/rebalance.ts`)
 
 12 slots (`slotOf`) live on shards. One move at a time; slots never split.
 
@@ -62,7 +62,7 @@ sequenceDiagram
 - `telemetry.ts`: message rates and the hops of a traced request (`city.trace()`).
 - Shell: `top`, `logs`, `trace`, `map`, `cordon`, `uncordon`, `rebalance`, `slots`, `jobs`.
 
-## The apps (`services/fleet.ts`, `containers.ts`, `serving.ts`)
+## The apps (`services/fleet/fleet.ts`, `containers.ts`, `serving.ts`)
 
 What the city runs for its users: `web`, `api`, `jobs`. Wanted state (version, replicas) and
 placement (instance → worker, ready or not) are entries in the control plane's log, so every

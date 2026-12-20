@@ -1,4 +1,4 @@
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { GLYPH_ROWS } from '#lib/content/glyphs';
 
 /**

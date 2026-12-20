@@ -5,7 +5,7 @@
  * flood has taken it. Pure and seeded.
  */
 import type { Rgb } from '#lib/content/locations';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { Motion, type Voxel } from '#lib/engine/voxels/block';
 import type { Random } from '#lib/engine/voxels/shapes';
 import { strut } from './blocks';

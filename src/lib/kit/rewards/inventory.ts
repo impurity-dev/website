@@ -3,7 +3,7 @@ import { writable, get, type Readable, type Writable } from 'svelte/store';
 import { InventoryRepository } from './inventory-repository';
 import { errandFor, progressOf } from './errands';
 import { REWARDS, rewardFor, type Reward, type RewardId } from './rewards';
-import { token } from '#lib/core/scope';
+import { token } from '#lib/core/lifecycle/scope';
 
 export type InventoryProps = {
     /** Where what is held is kept for the visit; the default keeps nothing. */

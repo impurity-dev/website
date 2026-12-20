@@ -6,7 +6,7 @@
  * What is done in the opening (its deeds) is in `ARM_DEEDS`.
  */
 import type { EventBus } from '#lib/core/messaging/bus';
-import { Lifecycle } from '#lib/core/lifecycle';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import type { GestureName } from '#lib/player/head/gesture';
 import type { ArmActName } from '#lib/player/body';
 import type { ShellEvents } from '#lib/kit/shell';
@@ -14,7 +14,7 @@ import type { RewardEvents } from '#lib/kit/rewards';
 import type { WatcherEvents } from '#lib/kit/watcher';
 import type { CityEvents, HubEvents } from '#lib/visit/city';
 
-/** The events a cue can be made on (a part of what the visit says: `app/messages.ts` has them all). */
+/** The events a cue can be made on (a part of what the visit says: `app/stage/messages.ts` has them all). */
 type Events = ShellEvents & RewardEvents & WatcherEvents & CityEvents & HubEvents;
 import type { DeedVerb } from '#lib/kit/explore';
 

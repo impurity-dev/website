@@ -6,7 +6,7 @@
  * typed (`acts.ts`); legs and arms together move over what is vaulted, leapt, fallen from
  * (`legs.ts`).
  */
-import { Lifecycle } from '#lib/core/lifecycle';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import {
     addToScene,
     createBox,

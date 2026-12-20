@@ -1,6 +1,6 @@
 /**
  * A stage: one part of the world (a realm, a voxel model, a shader) on its own, built the way
- * the game builds it (`app/world/Viewport.svelte`, `manager.ts`), without the director, the
+ * the game builds it (`app/host/Viewport.svelte`, `manager.ts`), without the director, the
  * buses or the rest of the world. Storybook mounts it; so can anything else.
  *
  * The engine (the WebGPU device) is made once. A rebuild swaps only the scene: pipelines must
@@ -19,15 +19,15 @@ import {
     type EngineContext,
     type SceneContext
 } from '@babylonjs/lite';
-import type { GameLoop } from '#lib/core/game-loop';
+import type { GameLoop } from '#lib/core/machine/game-loop';
 import { CameraRig } from '#lib/player/camera/world';
 import type { Pose } from '#lib/engine/cameras/director';
 import { applyTheme, type Realm, type RealmTheme } from '#lib/engine/scene/realm';
 import { Renderer } from '#lib/engine/scene/renderer';
 import { ShaderLibrary } from '#lib/engine/shaders/library';
-import { VoxelFactory } from '#lib/engine/voxels/factory';
-import { Lifecycle } from '#lib/core/lifecycle';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { VoxelFactory } from '#lib/engine/voxels/lattice/factory';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import type { Values } from './controls';
 
 /** What a stage needs of a part: a realm is one, so is a lone model that can update and let go. */

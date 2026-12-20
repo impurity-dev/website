@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moverAt } from '#lib/engine/voxels/movers';
+import { moverAt } from '#lib/engine/voxels/figures/movers';
 import { ROADS, townCars } from './traffic';
 
 describe('townCars', () => {

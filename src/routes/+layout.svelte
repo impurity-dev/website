@@ -1,8 +1,8 @@
 <script lang="ts">
-    import { setWindow } from '#lib/core/window-context';
-    import { setSettings } from '#lib/core/settings-context';
-    import { Settings } from '#lib/core/settings';
-    import { WindowService } from '#lib/core/window-service';
+    import { setWindow } from '#lib/core/runtime/window-context';
+    import { setSettings } from '#lib/core/runtime/settings-context';
+    import { Settings } from '#lib/core/runtime/settings';
+    import { WindowService } from '#lib/core/runtime/window-service';
     import './layout.css';
     import favicon from '#lib/assets/favicon.svg';
 

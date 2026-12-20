@@ -1,7 +1,7 @@
 import { fakeVoxels } from '#lib/_test/voxels';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { inPassage, inRow, PASSAGES, shotengaiRoof, SHOTENGAI } from './quarter';
-import { RUNS } from '#lib/visit/street/ways/chase';
+import { inPassage, inRow, PASSAGES, shotengaiRoof, SHOTENGAI } from '#lib/visit/street/town/quarter';
+import { RUNS } from '#lib/visit/street/ways/street-chase';
 import { streetPoint } from './layout';
 
 vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
@@ -13,10 +13,10 @@ import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { District } from '#lib/visit/city/metropolis/metropolis';
 import { StreetSet } from './street-set';
 import { SIGNS, TRAIN } from './street';
-import { LONG_AGO, SPAN, STRETCHES } from './alive';
+import { LONG_AGO, SPAN, STRETCHES } from '#lib/visit/street/town/alive';
 import { TRAIN_FLOOR, WRECK, WRECKED } from '#lib/visit/street/ways/train';
 import { attackAt, QUICK, RIFT, riftAt } from '#lib/visit/street/fx/fall';
-import { LEGS } from '#lib/visit/street/ways/chase';
+import { LEGS } from '#lib/visit/street/ways/street-chase';
 import { RIDE, RIDE_SECONDS, STOP } from '#lib/visit/street/ways/train';
 import { RIDE_AIR, RIDE_BANKS, RIDE_STAGE } from './street-set';
 import { LINE } from './layout';
@@ -24,10 +24,10 @@ import { LINE } from './layout';
 const shaders = { get: () => ({ vertex: '', fragment: '' }) } as unknown as ShaderLibrary;
 const voxels = fakeVoxels();
 
-import { PACK } from './pack';
+import { PACK } from '#lib/visit/street/plunge/pack';
 import { SPECTACLES } from '#lib/visit/street/fx/spectacle';
 import { standAt } from '#lib/visit/street/buildings/stands';
-import { Settings } from '#lib/core/settings';
+import { Settings } from '#lib/core/runtime/settings';
 import { describeIntegration, integration } from '#lib/_test/integration';
 
 // the street's cubes are built once and shared: that cost is not a test's

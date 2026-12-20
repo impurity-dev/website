@@ -5,10 +5,10 @@
  * (`towns.ts`); the Watcher's eye hangs before the tower as a drawn object of its own
  * (`towerEye`).
  */
-import { rng } from '#lib/engine/shared/rng';
-import { CELL, eye, floating, snap, spire, tendril, type Cell, type TendrilDetail } from '#lib/engine/voxels/lattice';
+import { rng } from '#lib/core/data/rng';
+import { CELL, eye, floating, snap, spire, tendril, type Cell, type TendrilDetail } from '#lib/engine/voxels/lattice/lattice';
 import type { WardId } from '#lib/sims/topology';
-import { neighbours, PLACES, placeOf } from '#lib/visit/city/metropolis/plan';
+import { neighbours, PLACES, placeOf } from '#lib/visit/city/metropolis/nav/plan';
 import { fromSite, STREET_SITE } from '#lib/kit/atlas';
 
 /** How many side branches each ward's tendrils throw out. The harbour, a quay, has none. */

@@ -3,7 +3,7 @@ import type { AttackId } from '#lib/content/attacks';
 import type { ChaseWay, Husk } from '#lib/visit/street';
 import type { Sight } from '#lib/kit/stealth';
 import type { Deed, Gesture } from '#lib/kit/explore';
-import type { BeatId, Place, Speaker } from './script';
+import type { BeatId, Place, Speaker } from '#lib/visit/story/script/story-script';
 
 type Message = { who: Speaker; text: string };
 
@@ -57,7 +57,7 @@ export type StoryEvent = 'caught' | 'moved' | 'struck' | 'finished';
 export type Station = string | number;
 
 /**
- * What the opening tells the world, as it happens (`app/publish.ts` puts each on the bus).
+ * What the opening tells the world, as it happens (`app/game/publish.ts` puts each on the bus).
  * It never says where things are by being read: everything that changes is told.
  */
 export type StoryFact =

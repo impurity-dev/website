@@ -6,8 +6,8 @@
  * on `enter`, when there is a scene to put it in.
  */
 import type { SceneContext } from '@babylonjs/lite';
-import { Lifecycle } from '#lib/core/lifecycle';
-import type { Part } from '#lib/core/state-machine';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
+import type { Part } from '#lib/core/machine/state-machine';
 import type { Pose } from '#lib/engine/cameras/director';
 import { CameraMachine, type CameraHooks } from './camera-machine';
 import type { CameraRig, CameraRigProps } from './camera-rig';

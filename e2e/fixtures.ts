@@ -1,6 +1,6 @@
 /** The jump hook: tests reach the director through `window.__game` (a `--mode test` build). */
 import { test as base, expect, type Page } from '@playwright/test';
-import type { Target } from '../src/lib/app/jump';
+import type { Target } from '../src/lib/app/game/jump';
 import type { Destination } from '../src/lib/app/admin/destinations';
 
 export class Visit {

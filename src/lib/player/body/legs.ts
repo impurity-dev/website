@@ -11,11 +11,11 @@
  * where they are to be seen, whichever way the head is turned (turned with it, they fill the view
  * from below as you look down).
  */
-import { State, StateMachine, statesOf, type Handlers } from '#lib/core/state-machine';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import { State, StateMachine, statesOf, type Handlers } from '#lib/core/machine/state-machine';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { SHIN, THIGH, type Side } from './model';
 import { ARM_VOXEL, onArm, type ArmPose } from './pose';
-import { clamp01, smooth } from '#lib/engine/shared/ease';
+import { clamp01, smooth } from '#lib/engine/math/ease';
 
 export const LEG_MOVES = ['vault', 'leap', 'drop', 'slide', 'climb', 'swing', 'fall'] as const;
 export type LegMoveName = (typeof LEG_MOVES)[number];

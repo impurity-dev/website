@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { getWindow } from '#lib/core/window-context';
-    import { GameLoop } from '#lib/core/game-loop';
+    import { getWindow } from '#lib/core/runtime/window-context';
+    import { GameLoop } from '#lib/core/machine/game-loop';
     import { untrack } from 'svelte';
     import { Stage, type StageBuild, type StageOptions } from './stage';
 
@@ -18,9 +18,21 @@
     let canvas = $state<HTMLCanvasElement>();
     let failed = $state<string>();
     let stage: Stage | undefined;
+    /**
+     * Whether it is on screen. A Docs page shows every story of a file at once (the city has over a hundred), and
+     * each stage holds a GPU device: the driver gives out long before that, so only what is seen holds one.
+     */
+    let visible = $state(typeof IntersectionObserver === 'undefined');
 
     $effect(() => {
-        if (!canvas) return;
+        if (!canvas || typeof IntersectionObserver === 'undefined') return;
+        const watch = new IntersectionObserver((entries) => (visible = entries.some((e) => e.isIntersecting)), { rootMargin: '200px' });
+        watch.observe(canvas);
+        return () => watch.disconnect();
+    });
+
+    $effect(() => {
+        if (!canvas || !visible) return;
 
         const made = new Stage({ canvas, loop: new GameLoop() });
         stage = made;

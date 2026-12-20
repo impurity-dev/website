@@ -1,12 +1,12 @@
 /**
  * The people on the train you arrive on: some on the benches, some holding a strap, some over a
- * phone. The same jointed people as the street's (`engine/voxels/person.ts`), aboard (so they are
+ * phone. The same jointed people as the street's (`engine/voxels/figures/person.ts`), aboard (so they are
  * carried with it); they stay on it when you get off. None is in your window, in your face or in
  * your way out. Pure.
  */
-import type { Figure } from '#lib/engine/voxels/jointed-figures';
-import { dressed, J, posedFigure, posedStances, type Look, type Person, type Pose } from '#lib/engine/voxels/person';
-import type { Stance } from '#lib/engine/voxels/jointed-figures';
+import type { Figure } from '#lib/engine/voxels/figures/jointed-figures';
+import { dressed, J, posedFigure, posedStances, type Look, type Person, type Pose } from '#lib/engine/voxels/figures/person';
+import type { Stance } from '#lib/engine/voxels/figures/jointed-figures';
 import type { Frame } from '#lib/engine/voxels/town';
 import { RAIL } from '#lib/visit/street/layout';
 import { TRAIN, TRAIN_DECK } from '#lib/visit/street/ways/train';

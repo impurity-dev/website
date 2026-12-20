@@ -2,9 +2,9 @@
  * The cars in the town along the way in: two roads on the city's side of the line, a lane each
  * way, bent as the line is. Pure.
  */
-import { rng } from '#lib/engine/shared/rng';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
-import type { Mover, Part } from '#lib/engine/voxels/movers';
+import { rng } from '#lib/core/data/rng';
+import type { Vec3Tuple } from '#lib/engine/math/math';
+import type { Mover, Part } from '#lib/engine/voxels/figures/movers';
 import { Material } from '#lib/engine/voxels/town';
 import { FLOOR, LINE, RAIL, STREET_FRAME } from '#lib/visit/street/layout';
 import { onLine } from './line';

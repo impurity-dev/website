@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Stance } from '#lib/engine/voxels/jointed-figures';
-import type { Pack } from '#lib/visit/street/pack';
-import type { Husk } from '#lib/visit/street/processes';
+import type { Stance } from '#lib/engine/voxels/figures/jointed-figures';
+import type { Pack } from '#lib/visit/street/plunge/pack';
+import type { Husk } from '#lib/visit/street/town/processes';
 import { KILL, KILL_SECONDS } from './kill';
 import { FightFx } from './fight-fx';
 

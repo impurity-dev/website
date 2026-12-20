@@ -1,6 +1,6 @@
 /** The wrist deck on the left arm: the terminal and the channel as they come, and the menu. */
 import { WristDeck } from './deck';
-import { token } from '#lib/core/scope';
+import { token } from '#lib/core/lifecycle/scope';
 
 export { KEPT, WristDeck } from './deck';
 export type { FeedEntry, Printed, WristLine, WristPage, WristSnapshot } from './deck';

@@ -4,7 +4,7 @@
  * Built from `StateMachine.graph()` and where each machine is mounted, not listed by hand; the jump
  * destinations are merged in by key (`destinations.ts`).
  */
-import { Registry } from '#lib/core/registry';
+import { Registry } from '#lib/core/lifecycle/registry';
 import type { Destination, Link } from './destinations';
 
 /** A machine and the state that holds it (`''`: a root). Only what the map reads of it. */

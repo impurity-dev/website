@@ -24,16 +24,16 @@ damage (even mid-challenge), touch devices are never challenged by a trip.
 
 ## Parts
 
-| File                      | Holds                                                        |
-| ------------------------- | ------------------------------------------------------------ |
-| `watcher.ts`, `rules.ts`  | Pure rules and tuning; the `WATCHER` token in `store.ts`     |
-| `Hud.svelte`, `status.ts` | Alias, state, vitals, portrait (the signal is on the cursor) |
-| `eye.ts`, `eye-mood.ts`   | The eye; the hub drives its own (`hostEye`)                  |
-| `engine/voxels/maw.ts`    | The shared face: fang rings, throat, eye; tower mirrors it   |
-| `flock.ts`, `flight.ts`   | Drones in every realm; kept over `Realm.air` (`overTops`)    |
-| `horror.ts`               | Pure curves of what makes a drone wrong (below)              |
-| `fleet.ts`                | Which are down (`ps`, `kill` drops a real one and provokes)  |
-| `kit/stealth`             | The eye's round (`Sweep`)                                    |
+| File                           | Holds                                                        |
+| ------------------------------ | ------------------------------------------------------------ |
+| `watcher.ts`, `rules.ts`       | Pure rules and tuning; the `WATCHER` token in `store.ts`     |
+| `Hud.svelte`, `status.ts`      | Alias, state, vitals, portrait (the signal is on the cursor) |
+| `eye.ts`, `eye-mood.ts`        | The eye; the hub drives its own (`hostEye`)                  |
+| `engine/voxels/figures/maw.ts` | The shared face: fang rings, throat, eye; tower mirrors it   |
+| `flock.ts`, `flight.ts`        | Drones in every realm; kept over `Realm.air` (`overTops`)    |
+| `horror.ts`                    | Pure curves of what makes a drone wrong (below)              |
+| `fleet.ts`                     | Which are down (`ps`, `kill` drops a real one and provokes)  |
+| `kit/stealth`                  | The eye's round (`Sweep`)                                    |
 
 The **face** is one thing (`maw.ts`: `MAW`, `jaw`, `fangTip`, `mawCells`): the tower draws it in
 `monolith.fragment.wgsl` (numbers mirrored, tested), as outlines on black, jaws parting on a stare
@@ -85,7 +85,7 @@ messages (`waves.ts`, pure `game.ts`; its own small model).
 - No reward is needed to win: missing ones get joke substitutes and a friendly jibe.
 - The platform is invented, never an employer's system or incident.
 - Every action stays reachable at 375×667.
-- New city or fight words (`app/game-commands.ts`) also go in the opening's `BLOCKED` or
+- New city or fight words (`app/game/game-commands.ts`) also go in the opening's `BLOCKED` or
   `HARMLESS`.
 
 ## Overrun creatures (the chase)

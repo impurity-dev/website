@@ -3,9 +3,9 @@
  * in the open, and when the bridge over the water goes up. The street reads these as the train
  * moves; nothing here knows the street's drawing.
  */
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { STREET_SITE } from '#lib/kit/atlas';
-import { AHEAD } from '#lib/visit/street/approach';
+import { AHEAD } from '#lib/visit/street/rail/rail-approach';
 import { FLOOR, LINE, STOP } from '#lib/visit/street/street';
 import { CARRIAGE, RIDE, rideAt } from '#lib/visit/street/ways/train';
 

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { disagreements, ledgerFacts, lostAcks, lostAdds, lostCounts } from './audit';
+import { disagreements, ledgerFacts, lostAcks, lostAdds, lostCounts } from '#lib/sims/system/ops/audit';
 import { City } from './city';
 import type { Message } from './messages';
-import { homeOf, SHARDS, slotOf } from './partition';
+import { homeOf, SHARDS, slotOf } from '#lib/sims/system/consensus/partition';
 import { seeded } from './random';
-import { Ledger } from './services/ledger';
+import { Ledger } from './services/data/ledger';
 import { describeIntegration, integration } from '#lib/_test/integration';
 
 const quiesce = (city: City, ms = 40_000) => {

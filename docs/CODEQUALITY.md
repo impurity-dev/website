@@ -12,14 +12,14 @@ flowchart LR
   registered --> dispose["dispose(): disposable.dispose()"]
 ```
 
-- **First choice:** `extends Lifecycle` (`core/lifecycle.ts`) and register where made with
+- **First choice:** `extends Lifecycle` (`core/lifecycle/lifecycle.ts`) and register where made with
   `this.own(new Beam(...))`; `listen` / `handle` do the same for a bus subscription; `dispose` is
   inherited, runs once, in the order registered (`HuntRig`, `PlaceRealm`, `Beam`: every class that holds parts). Standard decorators
   (`@owned`, `@onEvent`) were tried and dropped: Vite 8's transformer leaves them unread.
 - **No class or function makes its own `DisposableManager`** (ESLint fails on
   `new DisposableManager(`; only `core/` does). A function that wires things up is a small class
   that extends `Lifecycle` (`PointerWatch`, `WristServer`), and `serve*` returns its `dispose`.
-- Services (story, watcher, hub, shader library, …) are built in `app/services.ts` and reach a
+- Services (story, watcher, hub, shader library, …) are built in `app/game/services.ts` and reach a
   class through its props; never `export const x = new X()`, and a class with a token is never
   `new`-ed inside another class (ESLint `no-restricted-syntax`, `eslint.config.js`, for the instance export). What is shared, could be shared or needs
   a mock in a test is injected through `props`, built by the composition root; parts one class builds for itself are made with `new` where used. There is no maker (`make(Class, props)`) passed around.
@@ -89,10 +89,10 @@ export class Synth extends Lifecycle {
 - A class is built from nothing, or from one `props: <Class>Props` (the type named for the class,
   exported beside it). ESLint fails a constructor with more than one parameter (the name `<Class>Props` is by review).
 - Everything the class reaches outside itself comes in through `props`: the browser's storage
-  (`core/storage.ts` `KeyValueStore`), media queries (`Settings`), fonts, the audio context, a random
+  (`core/data/storage.ts` `KeyValueStore`), media queries (`Settings`), fonts, the audio context, a random
   source. Nothing inside a class reads `localStorage`, `document` or `window`; the root builds them
   (`browserStorage('local')`) and a test hands in a `MemoryStore` or a fake.
-- Defaults live in one place: `DEFAULTS` and `withDefaults` (`core/props.ts`), or a destructure at
+- Defaults live in one place: `DEFAULTS` and `withDefaults` (`core/lifecycle/props.ts`), or a destructure at
   the top of the constructor. `?` stays only where absence means something (no `storage`: keep nothing).
 - What a class reads live from another thing (is the visitor a ghost?) is that thing, or a small
   `readonly` view of it, in `props`: not a `() => boolean` the caller wraps around it.
@@ -110,8 +110,8 @@ export class Synth extends Lifecycle {
   `@ts-expect-error` needs its reason.
 - **A source file is at most 500 lines** (owner, 2026-12-19; `max-lines`, blank lines and comments not
   counted; tests, stories and exhibits are not held to it). A file past it is two: a class that grew
-  hands a part of its work to a class beside it, which takes the first as `host` (`app/world/frame-systems.ts`,
-  `visit/city/metropolis/city-systems.ts`, `visit/street/street-people.ts`), or its parts are built by a
+  hands a part of its work to a class beside it, which takes the first as `host` (`app/host/frame-systems.ts`,
+  `visit/city/metropolis/build/city-systems.ts`, `visit/street/street-people.ts`), or its parts are built by a
   function (`street-parts.ts`, `city-parts.ts`, `world-build.ts`). Never lift the limit for a file.
 - A link out of the site spreads `external(href)` (`kit/link`) on its `<a>`; one to the site's own
   routes uses `resolve()`.
@@ -125,6 +125,6 @@ export class Synth extends Lifecycle {
 - No `Map<string, X>` outside them (by review; no count guards it now). A table
   that belongs to one concept with rules gets its own class, not a `Registry` a stranger edits.
 - Keys are a closed union where the set is closed and its source has the same type (`BeatId`,
-  `ChaseWay`, `AppName`); `tableOf` (`core/table.ts`) makes a complete table without a cast at a lookup;
+  `ChaseWay`, `AppName`); `tableOf` (`core/data/table.ts`) makes a complete table without a cast at a lookup;
   `Record<string, X>` stays where keys arrive as text (what is typed, content ids): see
   [architecture-review](features/architecture-review.md#loose-tables-plan-10).

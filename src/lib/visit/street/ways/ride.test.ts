@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AHEAD } from '#lib/visit/street/approach';
+import { AHEAD } from '#lib/visit/street/rail/rail-approach';
 import { LINE, STOP } from '#lib/visit/street/street';
 import { CARRIAGE, rideAt } from '#lib/visit/street/ways/train';
 import { BRIDGE_AT, RIDE_AIR, RIDE_STAGE, rideAir, rideStaging, sinceBridge } from './ride';

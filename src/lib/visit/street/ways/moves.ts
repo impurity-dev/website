@@ -5,10 +5,10 @@
  * slow to it, so the legs, the arms and the eyes go over the thing together. Pure: where the eyes
  * go and what they look at, a stretch at a time.
  */
-import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { RUN_PACE, RUNS, type ChaseWay, type Mark } from './chase';
+import type { Vec3Tuple } from '#lib/engine/math/math';
+import { RUN_PACE, RUNS, type ChaseWay, type Mark } from './street-chase';
 import { STREET_FEET, streetPoint } from '#lib/visit/street/layout';
-import { PIT } from '#lib/visit/street/alive';
+import { PIT } from '#lib/visit/street/town/alive';
 
 export type MoveKind = 'run' | 'vault' | 'climb' | 'leap' | 'drop' | 'slide' | 'swing';
 

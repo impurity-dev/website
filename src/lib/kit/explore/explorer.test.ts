@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createExplorer } from './explorer';
-import type { PlaceDef } from './place';
+import type { PlaceDef } from './explore-place';
 
 type Spot = 'hall' | 'desk';
 

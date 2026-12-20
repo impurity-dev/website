@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { hops, LANDMARKS, LINKS, mesh, route } from './nav';
+import { hops, LANDMARKS, LINKS, mesh, route } from '#lib/visit/city/metropolis/nav/nav';
 import { integration } from '#lib/_test/integration';
 
 describe('the city’s mesh', () => {

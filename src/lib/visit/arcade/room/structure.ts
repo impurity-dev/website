@@ -6,8 +6,8 @@
  * rectangle, so the street's carve and the measures stay as they are. Pure: cubes out.
  */
 import { Blocks, Material } from '#lib/engine/voxels/town';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { box, FINE, putter, type Put } from '#lib/visit/arcade/build';
+import type { Vec3Tuple } from '#lib/engine/math/math';
+import { box, FINE, putter, type Put } from '#lib/visit/arcade/look/arcade-build';
 import { HALL, ROOM } from './room';
 
 /** A neon cube's seed for each of the theme's hues (the shader picks the tube by `fract(seed * 5.3)`). */

@@ -3,12 +3,12 @@
  * it is. It is a machine with two states; going to `leaving` plans the dissolve and, after
  * `LEAVE_MS`, does what was chosen. Under reduced motion it does it at once.
  */
-import { Lifecycle } from '#lib/core/lifecycle';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import { writable } from 'svelte/store';
-import { State, StateMachine } from '#lib/core/state-machine';
+import { State, StateMachine } from '#lib/core/machine/state-machine';
 import type { CardName } from './cards';
-import type { DissolvePlan } from './dissolve';
-import type { Settings } from '#lib/core/settings';
+import type { DissolvePlan } from '#lib/app/screens/chooser/dissolve/dissolve';
+import type { Settings } from '#lib/core/runtime/settings';
 
 /** How long the sequence lasts before the choice is made. */
 export const LEAVE_MS = 800;

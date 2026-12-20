@@ -3,7 +3,7 @@
  * doors back out to the street (`cd ..` from the doors, or `exit` from anywhere).
  */
 import type { PlaceDef } from '#lib/kit/explore';
-import { ACTS, describe, FLOOR, present, suggest, type Floor } from '#lib/visit/arcade/acts';
+import { ACTS, describe, FLOOR, present, suggest, type Floor } from '#lib/visit/arcade/play/arcade-acts';
 import { SPOT_LOOKS, SPOTS, THINGS, type Spot } from './room';
 
 const OUT = 'you push back out through the doors.';

@@ -2,8 +2,8 @@
 import { isChaseWay } from '#lib/visit/street';
 import { designOf } from '#lib/kit/face';
 import type { Offer } from '#lib/kit/shell';
-import { unmet } from './emotions';
-import { SPEAKERS, type Speaker } from './script';
+import { unmet } from '#lib/visit/story/script/emotions';
+import { SPEAKERS, type Speaker } from '#lib/visit/story/script/story-script';
 import type { StorySnapshot } from './story';
 
 /**

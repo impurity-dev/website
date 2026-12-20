@@ -1,5 +1,5 @@
 /** States written inline, for tests of the machine and of what is built on it. */
-import { State, StateMachine, statesOf, type Handlers, type Part, type StateMachineEvent } from '#lib/core/state-machine';
+import { State, StateMachine, statesOf, type Handlers, type Part, type StateMachineEvent } from '#lib/core/machine/state-machine';
 
 /** A state written inline, for a test: where it may go, what it does on the way in and out, what it holds. */
 export type Def<S extends string, E extends StateMachineEvent> = {

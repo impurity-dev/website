@@ -5,7 +5,7 @@
  * is asked for.
  */
 import { lengthOfLeg, pointAt, route, WAYS, type Mark } from '#lib/visit/city/metropolis/index';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 
 export type Hunter = 'eye' | 'drone';
 

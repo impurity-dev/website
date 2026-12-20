@@ -5,8 +5,8 @@
  * lamp, pipes, bins, a vent and someone or something of their own. Pure: cubes on the street's
  * grid.
  */
-import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { tendril } from '#lib/engine/voxels/lattice';
+import type { Vec3Tuple } from '#lib/engine/math/math';
+import { tendril } from '#lib/engine/voxels/lattice/lattice';
 import { Material, type Blocks } from '#lib/engine/voxels/town';
 import { BUILDINGS } from './buildings';
 import { box, COARSE, FINE, FLOOR, HALF, PAVED, putter, streetPoint, type Put } from '#lib/visit/street/layout';

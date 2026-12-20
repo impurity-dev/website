@@ -8,8 +8,9 @@
  *
  * Laid on a grid of its own (`ward-kit.ts`): `u` east, `s` along `+z`. Pure.
  */
-import { rng } from '#lib/engine/shared/rng';
-import { building, farBuilding, STOREY, styleOf, type Building } from '#lib/engine/voxels/facade';
+import { Frontage } from '#lib/environment';
+import { rng } from '#lib/core/data/rng';
+import { STOREY, styleOf, type Building } from '#lib/engine/voxels/facade';
 import { Blocks, type Block } from '#lib/engine/voxels/town';
 import { bayFront, deck, hangBays, lampsBefore, rowOf, wardGrid } from './ward-kit';
 
@@ -71,10 +72,10 @@ const raise = (blocks: Blocks) => {
     let floor: number = TOWER.floor;
     TOWER.tiers.forEach((t, i) => {
         const at = { floor, face: TOWER.front + t.back };
-        (i ? farBuilding : building)(blocks, TOWER_BUILDINGS[i], at);
+        Frontage.of(TOWER_BUILDINGS[i], at)[i ? 'far' : 'emit'](blocks);
         floor += t.storeys * STOREY;
     });
-    for (const b of TOWER_BUILDINGS.slice(TOWER.tiers.length)) building(blocks, b, { floor: TOWER.floor, face: TOWER.row.front });
+    for (const b of TOWER_BUILDINGS.slice(TOWER.tiers.length)) Frontage.of(b, { floor: TOWER.floor, face: TOWER.row.front }).emit(blocks);
 };
 
 const brackets = (blocks: Blocks) => hangBays(blocks, 'tower', TOWER.front, TOWER.floor, 0.97);

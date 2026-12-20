@@ -1,8 +1,8 @@
 <script lang="ts">
-    import { getWindow } from '#lib/core/window-context';
+    import { getWindow } from '#lib/core/runtime/window-context';
     import { goto } from '$app/navigation';
     import { resolve } from '$app/paths';
-    import { directSound } from '#lib/app/sound';
+    import { directSound } from '#lib/app/audio/sound';
     import { SOUND } from '#lib/kit/audio';
     import { Blackout } from '#lib/visit/blackout/ui';
     import { Inventory } from '#lib/kit/rewards/ui';
@@ -13,7 +13,7 @@
     import { CityMap } from '#lib/sims/topology/ui';
     import { LIVE } from '#lib/sims/system';
     import { MAP_VIEW } from '#lib/sims/topology';
-    import Terminal from '#lib/app/Terminal.svelte';
+    import Terminal from '#lib/app/screens/Terminal.svelte';
     import { Meter } from '#lib/visit/city/ambush/ui';
     import { AVATAR, landmark } from '#lib/visit/city/metropolis';
     import { Comms } from '#lib/visit/story/ui';
@@ -28,19 +28,19 @@
     import Menu from '#lib/app/screens/Menu.svelte';
     import { RESUME } from '#lib/content/resume';
     import { visitOf } from '#lib/app';
-    import { getSettings } from '#lib/core/settings-context';
-    import { setScope } from '#lib/core/scope-context';
-    import { startClock } from '#lib/app/clock';
-    import { hackAddress } from '#lib/app/hack-url';
-    import { STAGES } from '#lib/app/stages';
-    import { ADMIN } from '#lib/core/admin';
-    import { E2E } from '#lib/core/e2e';
+    import { getSettings } from '#lib/core/runtime/settings-context';
+    import { setScope } from '#lib/core/lifecycle/scope-context';
+    import { startClock } from '#lib/app/game/game-clock';
+    import { hackAddress } from '#lib/app/game/hack-url';
+    import { STAGES } from '#lib/app/stage/stages';
+    import { ADMIN } from '#lib/core/runtime/admin';
+    import { E2E } from '#lib/core/runtime/e2e';
     import { BLACKOUT } from '#lib/visit/blackout';
     import type { Stage } from '#lib/visit/breakin';
     import type { Destination } from '#lib/app/admin/destinations';
     import type { Mount } from '#lib/app/admin/graph';
     import { tick } from 'svelte';
-    import type { WorldAssets } from '#lib/app/world/host';
+    import type { WorldAssets } from '#lib/app/host/host';
     /** The longest the chooser waits for its needs before showing anyway. */
     const CHOOSER_PATIENCE_MS = 600;
     const appName = 'kernel://nexus/tk v9.77.105';
@@ -209,7 +209,7 @@
         });
 
     let mounted = $state(false);
-    let Viewport = $state.raw<typeof import('#lib/app/world/Viewport.svelte').default | null>(null);
+    let Viewport = $state.raw<typeof import('#lib/app/host/Viewport.svelte').default | null>(null);
     let assets = $state.raw<WorldAssets | undefined>();
     // what the loading state handed on: the 3D code, and what the street and the city are made from
     $effect(() => {

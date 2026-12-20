@@ -1,7 +1,7 @@
-import { State, StateMachine, type Handlers, type Part } from '#lib/core/state-machine';
-import { MAX_STEP } from '#lib/core/time';
-import { BEATS, HURRIED, TUTORIAL } from './script';
-import type { Beat, BeatId } from './script';
+import { State, StateMachine, type Handlers, type Part } from '#lib/core/machine/state-machine';
+import { MAX_STEP } from '#lib/core/data/time';
+import { BEATS, HURRIED, TUTORIAL } from '#lib/visit/story/script/story-script';
+import type { Beat, BeatId } from '#lib/visit/story/script/story-script';
 import type { Story } from './story';
 import type { Step, StoryInput } from './story-types';
 

@@ -1,7 +1,7 @@
 import type { Announces, Handles, Listens } from '#lib/core/messaging/channels';
 import type { WorldEvents } from '#lib/engine/messages';
 import type { WatcherEvents } from '#lib/kit/watcher';
-import { Lifecycle } from '#lib/core/lifecycle';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import type { WristDeck } from './deck';
 import type { WristCommands, WristEvents } from './messages';
 

@@ -4,13 +4,13 @@
  * lab's own pipeline, which this engine replaced.
  */
 import { describe, expect, it } from 'vitest';
-import { disagreements, lostAcks, lostAdds, lostCounts } from './audit';
+import { disagreements, lostAcks, lostAdds, lostCounts } from '#lib/sims/system/ops/audit';
 import { City } from './city';
 import { idsOf } from './directory';
-import { Network } from './network';
+import { Network } from '#lib/sims/system/consensus/network';
 import { seeded } from './random';
 import { SCENARIOS, ScenarioRun } from './scenarios';
-import type { Pump } from './services/pump';
+import type { Pump } from './services/data/pump';
 import { describeIntegration, integration } from '#lib/_test/integration';
 
 const quiesce = (city: City, ms = 40_000) => {

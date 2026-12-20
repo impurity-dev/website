@@ -10,9 +10,9 @@
  */
 import type { AttackId } from '#lib/content/attacks';
 import type { Pose } from '#lib/engine/cameras/director';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { ALLEY, FALL_START, holdAt, LEG_SECONDS, PLUNGE_SECONDS, plungeFeet, plungeLook, plungeRoll } from '#lib/visit/street/plunge';
-import { rng } from '#lib/engine/shared/rng';
+import type { Vec3Tuple } from '#lib/engine/math/math';
+import { ALLEY, FALL_START, holdAt, LEG_SECONDS, PLUNGE_SECONDS, plungeFeet, plungeLook, plungeRoll } from '#lib/visit/street/plunge/plunge';
+import { rng } from '#lib/core/data/rng';
 import { Blocks, Material } from '#lib/engine/voxels/town';
 import { ACROSS, COARSE, FINE, FLOOR, EYES, STREET_FEET, streetPoint } from '#lib/visit/street/layout';
 

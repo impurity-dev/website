@@ -131,8 +131,7 @@ export const argTypesOf = (thing: string | undefined, controls: readonly Control
             }
         };
     }
-    // the stage's own, and what only carries the part: out of the way
-    for (const name of ['build', 'controls', 'pose', 'theme', 'href']) types[name] = { table: { disable: true } };
-    for (const name of ['gameRig', 'whole', 'time']) types[name] = { table: { category: 'Showcase only (not on the class)' } };
+    // the stage's own, and what only carries the part: out of the way, so what is left is the thing's
+    for (const name of ['build', 'controls', 'pose', 'theme', 'href', 'gameRig', 'whole', 'time']) types[name] = { table: { disable: true } };
     return types;
 };

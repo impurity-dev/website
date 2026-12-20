@@ -5,10 +5,10 @@
 ```mermaid
 flowchart LR
   story["story.message + beat"] --> comms[Comms.svelte]
-  comms -->|say| tx["CallStack of Call machines<br/>visit/story/transmission.ts"]
+  comms -->|say| tx["CallStack of Call machines<br/>visit/story/script/transmission.ts"]
   tx -->|line, typed, state| comms
   comms --> avatar["Avatar.svelte<br/>them: kit/face"]
-  emo["emotionOf(who, text, beat)<br/>visit/story/emotions.ts"] --> avatar
+  emo["emotionOf(who, text, beat)<br/>visit/story/script/emotions.ts"] --> avatar
   hud["Hud: HudState → Emotion"] --> face["Face.svelte<br/>you: kit/face"]
   tx -->|"onsound"| bus["comms.sounded"] --> sound["directSound: msgIn / msgOut / blip"]
 ```
@@ -83,7 +83,7 @@ feels, so it is always `angry`).
 ## The Watcher laughs (owner, 2026-12-09)
 
 Every hit (`watcher.acted` `seen` or `scare`) makes the Watcher laugh or remark: `directStory`
-calls `Story.taunt(jeer(n))` (`kit/watcher/voice.ts`, `JEERS`), a new call from it on the channel,
+calls `Story.taunt(jeer(n))` (`kit/watcher/body/voice.ts`, `JEERS`), a new call from it on the channel,
 at most one every 3 s. The crew's tip for a first hit comes first, so the crew and the Watcher
 answer each other.
 

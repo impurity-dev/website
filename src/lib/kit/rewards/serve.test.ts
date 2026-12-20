@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CommandBus } from '#lib/core/messaging/command-bus';
 import { EventBus } from '#lib/core/messaging/bus';
-import { MemoryStore } from '#lib/core/storage';
+import { MemoryStore } from '#lib/core/data/storage';
 import type { ShellEvents } from '#lib/kit/shell';
 import type { WorldEvents } from '#lib/engine/messages';
 import { errandFor } from './errands';

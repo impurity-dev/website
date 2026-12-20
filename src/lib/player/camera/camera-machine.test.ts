@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Part } from '#lib/core/state-machine';
+import type { Part } from '#lib/core/machine/state-machine';
 import { CameraMachine } from './camera-machine';
 
 const make = () => {

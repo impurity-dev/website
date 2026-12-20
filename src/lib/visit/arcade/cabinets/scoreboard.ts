@@ -4,7 +4,7 @@
  * text) whenever the count changes, and laid on a flat box by the `board` shader. `boardLines` is
  * the pure part: the words for a snapshot.
  */
-import { Lifecycle } from '#lib/core/lifecycle';
+import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import {
     addToScene,
     createBox,
@@ -23,7 +23,7 @@ import {
     type ShaderMaterial
 } from '@babylonjs/lite';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import type { Frame } from '#lib/engine/voxels/town';
 import { TINTS, roleOf, ROLES } from './karts';
 import type { Snapshot } from './track';

@@ -6,9 +6,10 @@
  *
  * Laid on a grid of its own (`ward-kit.ts`): `u` east, `s` along `+z`. Pure.
  */
-import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { rng } from '#lib/engine/shared/rng';
-import { building, putter, styleOf, type Building } from '#lib/engine/voxels/facade';
+import { Frontage } from '#lib/environment';
+import type { Vec3Tuple } from '#lib/engine/math/math';
+import { rng } from '#lib/core/data/rng';
+import { putter, styleOf, type Building } from '#lib/engine/voxels/facade';
 import { Blocks, type Block } from '#lib/engine/voxels/town';
 import { bayFront, container, crane, deck, hangBays, lampsBefore, rowOf, wardGrid } from './ward-kit';
 
@@ -84,7 +85,7 @@ export const YARD_LOOK = YARD_FRAME.at([6, YARD.floor + 4.5, -41.5]);
 /** Every cube of Derived Yards, on its own grid. */
 export const yardBlocks = (): Block[] => {
     const blocks = new Blocks({ origin: [0, YARD.floor, 0] });
-    for (const b of YARD_BUILDINGS) building(blocks, b, { floor: YARD.floor, face: frontOf(b) });
+    for (const b of YARD_BUILDINGS) Frontage.of(b, { floor: YARD.floor, face: frontOf(b) }).emit(blocks);
     brackets(blocks);
     cranes(blocks);
     stacks(blocks);

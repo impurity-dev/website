@@ -6,10 +6,10 @@
 import type { Pose } from '#lib/engine/cameras/director';
 import { wayThrough, type Way } from '#lib/engine/cameras/way';
 import { layout, type Route, type Waypoint } from '#lib/kit/waypoints';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import type { LookId } from '#lib/visit/street/folk/roam';
-import { CHASE_WAYS, isChaseWay, LEGS, RUNS, type ChaseWay, type Mark } from '#lib/visit/street/ways/chase';
-import { tableOf } from '#lib/core/table';
+import { CHASE_WAYS, isChaseWay, LEGS, RUNS, type ChaseWay, type Mark } from '#lib/visit/street/ways/street-chase';
+import { tableOf } from '#lib/core/data/table';
 import { FALL_SECONDS, fallingAt, RIFT } from '#lib/visit/street/fx/fall';
 import {
     ALLEYS,
@@ -39,9 +39,9 @@ import {
     WRECK
 } from '#lib/visit/street/street';
 import { STALL_DOG } from '#lib/visit/street/folk/crowd';
-import { PIT } from '#lib/visit/street/alive';
+import { PIT } from '#lib/visit/street/town/alive';
 import { bendAt, onLine, turnedBy } from '#lib/visit/street/ways/line';
-import { WELCOME_FACE } from '#lib/visit/street/entrance';
+import { WELCOME_FACE } from '#lib/visit/street/rail/entrance';
 
 export { EYES } from '#lib/visit/street/layout';
 

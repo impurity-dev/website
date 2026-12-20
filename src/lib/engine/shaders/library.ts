@@ -1,4 +1,4 @@
-import { token } from '#lib/core/scope';
+import { token } from '#lib/core/lifecycle/scope';
 import { chunkName, resolveIncludes } from './compose';
 
 export const SHADERS = [
@@ -63,7 +63,7 @@ export type ShaderLibraryProps = {
     chunks?: ShaderFiles;
 };
 
-/** One per engine: the scene scope provides it (`app/services.ts`). */
+/** One per engine: the scene scope provides it (`app/game/services.ts`). */
 export const SHADER_LIBRARY = token<ShaderLibrary>('shaders');
 
 export class ShaderLibrary {

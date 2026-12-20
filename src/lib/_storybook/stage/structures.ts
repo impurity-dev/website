@@ -5,15 +5,17 @@
  */
 import type { Rgb } from '#lib/content/locations';
 import type { Pose } from '#lib/engine/cameras/director';
-import type { Vec3Tuple } from '#lib/engine/shared/math';
-import { LatticeSkin } from '#lib/engine/voxels/lattice-skin';
-import { PLACE_SCALE } from '#lib/engine/voxels/latticed';
-import { PlaceSkin } from '#lib/engine/voxels/place-skin';
+import type { Vec3Tuple } from '#lib/engine/math/math';
+import { LatticeSkin } from '#lib/engine/voxels/lattice/lattice-skin';
+import { PLACE_SCALE } from '#lib/engine/voxels/lattice/latticed';
+import { PlaceSkin } from '#lib/engine/voxels/lattice/place-skin';
 import type { Voxel } from '#lib/engine/voxels/block';
-import type { Cell } from '#lib/engine/voxels/lattice';
+import type { Cell } from '#lib/engine/voxels/lattice/lattice';
 import { packBlocks, WORLD_FRAME, type Block, type Frame } from '#lib/engine/voxels/town';
-import { controlsFor, hexOf, rgbOf, type Control } from './controls';
-import { Plinth, type Exhibit } from './plinth';
+import { Turn } from '#lib/engine/effects/turn';
+import type { Spot } from '#lib/engine/effects/light/spotlights';
+import { controlsFor, defaultsOf, hexOf, rgbOf, type Control, type Values } from './controls';
+import { Plinth, type Exhibit, type Pieces } from './plinth';
 
 const classOf = controlsFor('class');
 
@@ -142,6 +144,68 @@ export const cellsExhibit = (id: string, title: string, make: () => Cell[], skin
             ...skin,
             shader: (v.shader ?? skin.shader ?? 'lattice') as 'lattice' | 'pods'
         });
+        const pose = frameOf(cells.map((c) => c.at));
+
+        return new Plinth({ scene, pieces: [lattice], floor: false, rig: () => pose });
+    }
+});
+
+const calmTurn = () => {
+    const turn = new Turn({ origin: [0, 0, 0] });
+    turn.set('calm');
+    return turn;
+};
+
+/** What an object on show is, for its story: the class, and each variable of it that a story can change. */
+export type ObjectShows = { thing: string; controls: readonly Control[] };
+
+/**
+ * One object alone, made from its controls: they are its own props and channels and nothing else, so the
+ * story has no knob that is not the object's. Drawn in the town's skin, which is left as it is. A change to
+ * a control makes the cubes again; `lamps` are the lights that fall on them, read each frame (a `live` control).
+ */
+export const objectExhibit = (id: string, title: string, shows: ObjectShows, make: (values: Values) => Block[], lamps?: (values: Values, time: number) => Spot[]): Exhibit => ({
+    id,
+    title,
+    framed: true,
+    size: () => make(defaultsOf(shows.controls)).length,
+    ...shows,
+    build: ({ scene, shaders, voxels }, v = defaultsOf(shows.controls)) => {
+        const blocks = make(v);
+        const skin = new LatticeSkin({
+            scene,
+            shaders,
+            voxelManager: voxels,
+            cells: packBlocks(blocks, WORLD_FRAME),
+            accent: ACCENT,
+            name: `exhibit-${id}`,
+            shader: 'town'
+        });
+        const pose = frameOf(blocks.map((b) => WORLD_FRAME.at(b.at)));
+        // the town's lamps give no light in the angry world: the lit ones are shown in the calm
+        if (lamps) skin.setTurn(calmTurn());
+        let time = 0;
+        const lit: Pieces = {
+            update: (dt) => {
+                time += dt;
+                if (lamps) skin.setLamps(lamps(v, time), 0.6);
+            }
+        };
+
+        return new Plinth({ scene, pieces: [skin, lit], floor: false, rig: () => pose });
+    }
+});
+
+/** One object that makes lattice cells (spires, tendrils) alone, made from its own controls and nothing else. */
+export const objectCellsExhibit = (id: string, title: string, shows: ObjectShows, make: (values: Values) => Cell[]): Exhibit => ({
+    id,
+    title,
+    framed: true,
+    size: () => make(defaultsOf(shows.controls)).length,
+    ...shows,
+    build: ({ scene, shaders, voxels }, v = defaultsOf(shows.controls)) => {
+        const cells = make(v);
+        const lattice = new LatticeSkin({ scene, shaders, voxelManager: voxels, cells, accent: ACCENT, name: `exhibit-${id}` });
         const pose = frameOf(cells.map((c) => c.at));
 
         return new Plinth({ scene, pieces: [lattice], floor: false, rig: () => pose });

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { cubesOf } from '#lib/_test/cubes';
-import { rng } from '#lib/engine/shared/rng';
+import { rng } from '#lib/core/data/rng';
 import { Blocks, Material } from '#lib/engine/voxels/town';
-import { BUILDINGS, placeOf } from '#lib/visit/city/metropolis/plan';
+import { BUILDINGS, placeOf } from '#lib/visit/city/metropolis/nav/plan';
 import { bayFront, container, crane, deck, footbridge, hangBays, lampsBefore, rowOf, wardGrid } from './ward-kit';
 import { putter } from '#lib/engine/voxels/facade';
 

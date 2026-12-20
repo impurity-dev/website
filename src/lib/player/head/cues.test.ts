@@ -1,7 +1,7 @@
 import type { DeedVerb } from '#lib/kit/explore';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '#lib/core/messaging/bus';
-import type { Events } from '#lib/app/messages';
+import type { Events } from '#lib/app/stage/messages';
 import { ARM_DEEDS, CUES, HeadCues } from './cues';
 
 const heard = (cues = CUES) => {

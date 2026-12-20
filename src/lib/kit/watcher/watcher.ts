@@ -1,9 +1,9 @@
-import { State, StateMachine, type Handlers, type Part } from '#lib/core/state-machine';
-import { CHALLENGES, normalise, RULES, shouldIntercept, timeLimit } from './rules';
-import { Settings } from '#lib/core/settings';
-import { PresenceMachine, TrialMachine } from './trial';
+import { State, StateMachine, type Handlers, type Part } from '#lib/core/machine/state-machine';
+import { CHALLENGES, normalise, RULES, shouldIntercept, timeLimit } from '#lib/kit/watcher/hunt/rules';
+import { Settings } from '#lib/core/runtime/settings';
+import { PresenceMachine, TrialMachine } from '#lib/kit/watcher/hunt/trial';
 import { WatcherRepository } from './watcher-repository';
-import { withDefaults, type Resolved } from '#lib/core/props';
+import { withDefaults, type Resolved } from '#lib/core/lifecycle/props';
 
 export type WatcherPhase = 'dormant' | 'stirring' | 'searching' | 'locked' | 'withdrawing';
 

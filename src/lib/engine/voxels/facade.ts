@@ -5,8 +5,8 @@
  * grid of its own (`u` across its street, `y` up, `s` along it), so a street, a quay or a ward
  * places it where it wants. Pure: no two alike, from a seed.
  */
-import { CellGrid } from '#lib/core/cell-grid';
-import { rng, seedOf } from '#lib/engine/shared/rng';
+import { CellGrid } from '#lib/core/data/cell-grid';
+import { rng, seedOf } from '#lib/core/data/rng';
 import { Blocks, Material, type MaterialId } from './town';
 
 /** The fine cube, seen up close (a person is about eight of them tall), and the coarse one. */
