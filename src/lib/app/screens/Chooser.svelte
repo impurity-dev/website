@@ -76,6 +76,7 @@
         // with a modifier, or without script, the link does its own thing
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
+        if (!$arrival.plain) return;
         choice.choose('plain');
     };
 </script>
@@ -88,6 +89,7 @@
         <style>
             .chooser .path {
                 animation: none !important;
+                pointer-events: auto !important;
             }
             .chooser .path > *,
             .chooser .neon {

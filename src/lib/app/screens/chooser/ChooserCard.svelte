@@ -44,7 +44,7 @@
     /** What the tag needs besides: where a link goes, that a button does nothing yet, a look-only card's label. */
     const attributes = $derived(
         kind === 'link'
-            ? { href }
+            ? { href, 'aria-disabled': arrived ? undefined : true }
             : kind === 'button'
               ? {
                     type: 'button',
@@ -146,6 +146,11 @@
     .path.waiting,
     .path.static {
         cursor: not-allowed;
+    }
+    /* not loaded yet: nothing to press, no pointer, no hover colour */
+    .path:not(.arrived) {
+        pointer-events: none;
+        cursor: default;
     }
 
     /* arriving: its contents are not there until its turn, then flicker on (the card stops pulsing) */
