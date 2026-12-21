@@ -52,7 +52,8 @@
     const scanRequest = scans.request;
     const live = scope.get(LIVE);
     const mapView = scope.get(MAP_VIEW);
-    const avatar = scope.get(AVATAR);
+    // asked for only where it is used: making it builds the city's whole way-finding mesh, which the chooser must not wait on
+    const avatar = () => scope.get(AVATAR);
     const story = scope.get(STORY);
     const watcher = scope.get(WATCHER);
     const wrist = scope.get(WRIST);
@@ -204,7 +205,7 @@
             beat: $story.beat,
             cwd: $story.cwd,
             realm: location,
-            node: avatar.node,
+            node: avatar().node,
             fight: blackout.snapshot()
         });
 
@@ -265,7 +266,7 @@
                     <Hud settings={game.settings} {events} alias={$game.alias!} />
                 {/if}
                 {#if $game.stage === 'explore' && location === 'hub'}
-                    <Meter ambush={game.ambush} bound={() => (avatar.bound ? landmark(avatar.bound).names[0] : undefined)} onrun={run} />
+                    <Meter ambush={game.ambush} bound={() => (avatar().bound ? landmark(avatar().bound!).names[0] : undefined)} onrun={run} />
                 {/if}
                 {#if spec.panel === 'blackout'}
                     <Blackout onleave={leaveStage} {commands} />

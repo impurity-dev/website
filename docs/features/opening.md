@@ -45,7 +45,8 @@ flowchart LR
   Watcher speaks (`見`, not named until the safehouse), and WINSLOW is gone (owner, 2026-12-09).
 - Real-looking commands, a state per stage (`intrusion.ts`). Enter runs the offered line, Tab
   fills it. `typewriter.ts` types what is run for you.
-- The identity scan plays on the monitor's glass. The way in (owner, 2026-12-08): text, waves,
+- The identity scan plays on the monitor's glass; its red part runs about six seconds to "granted" when
+  nothing is held behind it (the wait on the world's loads still shows as PROCESSING CAPTURE). The way in (owner, 2026-12-08): text, waves,
   squares (`dive.ts`, 2D), then the doors' voxel tunnel (`WARP_IN`, `Traveller.warpIn`), out of
   whose light the world is built round you (`engine/effects/build.ts` + `build` chunk). The opening
   starts as the tunnel does. With less motion: a fade from white.

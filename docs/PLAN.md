@@ -34,7 +34,7 @@ Nothing.
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
-| 2 | [Layout: a `src/lib` a stranger can navigate](plan/02-layout.md) | 11/13 | - | Make src/lib readable at a glance - sub-folders by role inside every big unit, one meaning per folder name, no loose files in app/core, tests and stories beside code in a fixed place, plus an environment layer of reusable base / compound / complex objects driven from outside. |
+| 2 | [Layout: a `src/lib` a stranger can navigate](plan/02-layout.md) | 12/13 | - | Make src/lib readable at a glance - sub-folders by role inside every big unit, one meaning per folder name, no loose files in app/core, tests and stories beside code in a fixed place, plus an environment layer of reusable base / compound / complex objects driven from outside. |
 
 ### Reviewing (0)
 

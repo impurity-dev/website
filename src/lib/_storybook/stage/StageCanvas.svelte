@@ -17,7 +17,7 @@
     const windowService = getWindow();
     let canvas = $state<HTMLCanvasElement>();
     let failed = $state<string>();
-    let stage: Stage | undefined;
+    let stage = $state.raw<Stage>();
     /**
      * Whether it is on screen. A Docs page shows every story of a file at once (the city has over a hundred), and
      * each stage holds a GPU device: the driver gives out long before that, so only what is seen holds one.

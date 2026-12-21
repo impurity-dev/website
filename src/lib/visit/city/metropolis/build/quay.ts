@@ -8,9 +8,9 @@
  * Laid on a grid of its own: `u` across the way (north is `+u`), `s` along it (east), carried
  * into the world by `QUAY_FRAME`. Pure.
  */
-import { Frontage } from '#lib/environment';
+import { Row, at } from '#lib/environment';
 import { rng } from '#lib/core/data/rng';
-import { box, COARSE, FINE, putter, styleOf, type Building, type Put } from '#lib/engine/voxels/facade';
+import { box, COARSE, FINE, putter, styleOf, type Building } from '#lib/engine/voxels/facade';
 import { Blocks, Material, packBlocks, type Block, type Frame } from '#lib/engine/voxels/town';
 import { placeOf } from '#lib/visit/city/metropolis/nav/plan';
 import { container, crane } from '#lib/visit/city/metropolis/wards/ward-kit';
@@ -105,14 +105,6 @@ const deck = (blocks: Blocks) => {
     }
 };
 
-/** A lamp on a post before the fronts: a tall pole, an arm over the way, a warm lantern. */
-const lamp = (put: Put, u: number, s: number, side: 1 | -1) => {
-    const high = 9;
-    for (let y = QUAY.floor; y < QUAY.floor + high; y += FINE / 2) put(u, y, s, Material.Metal, FINE / 2);
-    for (let d = 0; d < 2.5; d += FINE / 2) put(u - side * d, QUAY.floor + high, s, Material.Metal, FINE / 2);
-    put(u - side * 2.5, QUAY.floor + high - FINE, s, Material.Lantern);
-};
-
 /** The container yard, in the south row's gap: stacks two and three high, each its own colour. */
 const yard = (blocks: Blocks) => {
     const random = rng(43);
@@ -131,13 +123,10 @@ const yard = (blocks: Blocks) => {
 /** Every cube of the quay, on its own grid. */
 export const quayBlocks = (): Block[] => {
     const blocks = new Blocks({ origin: [0, QUAY.floor, 0] });
-    for (const b of ROWS) Frontage.of(b, { floor: QUAY.floor, face: faceOf(b.side) }).emit(blocks);
-    // the lamps: one before every other building's front
-    ROWS.forEach((b, i) => {
-        if (i % 2) return;
-        const put = putter(blocks, b.seed, QUAY.floor + 10, QUAY.floor);
-        lamp(put, b.side * (faceOf(b.side) - 1.5), (b.s0 + b.s1) / 2, b.side);
-    });
+    // the fronts, and a lamp before every other one
+    const fronts = new Row({ buildings: ROWS, face: faceOf, lampBack: 1.5 });
+    fronts.place(at([0, QUAY.floor, 0]));
+    fronts.emit(blocks);
     // over the water at the north quay's west end
     crane(blocks, [QUAY.north + 20, QUAY.s0 + 6], QUAY.floor);
     yard(blocks);

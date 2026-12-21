@@ -11,7 +11,25 @@ const ROOT = resolve('.');
 const LIB = join(ROOT, 'src/lib');
 
 /** Helpers that build a story, not things shown by it. */
-const HELPERS = new Set(['controlsFor', 'hexOf', 'rgbOf', 'onPlinth', 'blocksExhibit', 'voxelsExhibit', 'cellsExhibit', 'Blocks']);
+const HELPERS = new Set([
+    'controlsFor',
+    'hexOf',
+    'rgbOf',
+    'onPlinth',
+    'blocksExhibit',
+    'voxelsExhibit',
+    'cellsExhibit',
+    'Blocks',
+    'objectExhibit',
+    'objectCellsExhibit',
+    'cubes',
+    'shows',
+    'sideControl',
+    'own',
+    'num',
+    'flag',
+    'side'
+]);
 
 type Doc = {
     name: string;

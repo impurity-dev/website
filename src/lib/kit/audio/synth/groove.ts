@@ -169,16 +169,6 @@ const lead = (voice: Voice, mode: Mode, step: number, stretch: number, base?: nu
     return note ? [{ kind: 'lead', voice, ...note } as const] : [];
 };
 
-/** The scan: a machine coming up. A low hum of pad, a soft pulse, a thin arpeggio; no climb, no heart. */
-const scanEvents = (step: number): GrooveEvent[] => {
-    const { at, root, chord, tones } = place(step, 'minor', 1);
-    const events: GrooveEvent[] = [];
-    if (at % 8 === 0) events.push({ kind: 'bass', note: root, accent: false });
-    if (at % 4 === 2) events.push({ kind: 'arp', note: tones[ARP[at / 2]] + 12, level: 0.35 });
-    if (at === 0) events.push({ kind: 'pad', notes: chord, bright: 0.45 });
-    return events;
-};
-
 /** The drop: four on the floor, a backbeat, a rolling bass, and the tune. */
 const dropEvents = (step: number, mode: Mode, peak: boolean): GrooveEvent[] => {
     const { at, root, tones } = place(step, mode, 1);
@@ -384,7 +374,7 @@ export const stepEvents = (step: number, arrangement: Arrangement, track = 1, st
             return horrorEvents(step);
         // the dive: the groove plays on while it fades
         case 'groove':
-            return state.scanning ? scanEvents(step) : grooveEvents(step, state.alias);
+            return grooveEvents(step, state.alias);
         case 'warp':
             return grooveEvents(step, state.alias);
     }

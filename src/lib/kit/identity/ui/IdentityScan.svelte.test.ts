@@ -35,25 +35,25 @@ describe('IdentityScan', () => {
 
     it('counts down three, beeping, then takes the photo with a flash', async () => {
         const { target, onsound, oncaptured, status } = start();
-        await wait(500);
+        await wait(400);
         expect(status()).toBe('HOLD STILL');
         expect(target.querySelector('.countdown')!.textContent).toBe('3');
-        await wait(1100);
+        await wait(800);
         expect(target.querySelector('.countdown')!.textContent).toBe('1');
-        await wait(600);
+        await wait(400);
 
         expect(onsound).toHaveBeenCalledWith('beep');
         expect(onsound).toHaveBeenCalledWith('shutter');
         expect(oncaptured).toHaveBeenCalledOnce();
         expect(status()).toBe('IMAGE CAPTURED');
         expect(target.querySelector('.flash')).not.toBeNull();
-        await wait(800);
+        await wait(500);
         expect(target.querySelector('.flash')).toBeNull();
     });
 
     it('prints readouts of a first visit, forging a new identity, then names the alias', async () => {
         const { target, status } = start();
-        await wait(3000);
+        await wait(2000);
         expect(status()).toBe('SCANNING IDENTITY');
         await wait(6000);
         const lines = [...target.querySelectorAll('.readouts div')].map((d) => d.textContent);
@@ -65,11 +65,18 @@ describe('IdentityScan', () => {
 
     it('says a returning visitor is recognised, and re-verified', async () => {
         const { target, status } = start({ request: request({ known: true }) });
-        await wait(3000);
+        await wait(2000);
         expect(status()).toBe('RE-VERIFYING SUBJECT');
         await wait(6000);
 
         expect([...target.querySelectorAll('.readouts div')].some((d) => d.textContent!.includes('MATCH'))).toBe(true);
+    });
+
+    it('is through to its grant in about six seconds when nothing is held behind it', async () => {
+        const { status } = start();
+        await wait(6000);
+
+        expect(status()).toBe('ACCESS GRANTED');
     });
 
     it('grants access, sounding it with the alias, and tells the scans it is complete', async () => {

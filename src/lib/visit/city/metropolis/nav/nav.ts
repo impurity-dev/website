@@ -187,7 +187,10 @@ const plaza = (ward: WardId): Landmark => {
         id: `plaza:${ward}`,
         names: [ward, slug(w.name)],
         ward,
-        at: plazaOf(ward),
+        // worked out on first use: the search for a clear spot builds the whole city's solids, too dear for the page to load
+        get at() {
+            return plazaOf(ward);
+        },
         // up the face of the ward's spire, over the water to its north: east, along the road, is
         // the spire itself, a few paces away. A ward in the new look has its own (`TOWN_LOOKS`)
         look: TOWN_LOOKS[ward] ?? [x + 6, 60, z - 44],
@@ -395,6 +398,18 @@ const doorRide = (from: Vec3Tuple, to: Vec3Tuple): Vec3Tuple[] => {
 
 export type Link = { from: string; to: string; legs: Leg[] };
 
+/** A link whose legs are worked out when first asked for: the mesh only needs its ends, and the legs search the whole city for what is in the way. */
+const link = (from: string, to: string, make: () => Leg[]): Link => {
+    let legs: Leg[] | undefined;
+    return {
+        from,
+        to,
+        get legs() {
+            return (legs ??= make());
+        }
+    };
+};
+
 const links = (): Link[] => {
     const out: Link[] = [];
     // the harbour to Edge, and Service Row to the tower: a low walkway
@@ -402,18 +417,17 @@ const links = (): Link[] => {
         ['harbour', 'edge'],
         ['service-row', 'tower']
     ] as const) {
-        const lowWalk = streetBetween(a, b);
-        const line = deckLine(lowWalk, a);
-        const [h, e] = [plazaOf(a), plazaOf(b)];
-        out.push({
-            from: `plaza:${a}`,
-            to: `plaza:${b}`,
-            legs: [
-                { kind: 'walk', points: groundWalk(h, line[0]) },
-                { kind: 'deck', points: line },
-                { kind: 'walk', points: groundWalk(line.at(-1)!, e) }
-            ]
-        });
+        out.push(
+            link(`plaza:${a}`, `plaza:${b}`, () => {
+                const line = deckLine(streetBetween(a, b), a);
+                const [h, e] = [plazaOf(a), plazaOf(b)];
+                return [
+                    { kind: 'walk', points: groundWalk(h, line[0]) },
+                    { kind: 'deck', points: line },
+                    { kind: 'walk', points: groundWalk(line.at(-1)!, e) }
+                ];
+            })
+        );
     }
     // the rest of the road, and the street out to Bridgehead: up a tendril round the first ward's
     // spire, along the deck, and down to the second's plaza
@@ -425,48 +439,37 @@ const links = (): Link[] => {
         ['canals', 'derived-yards'],
         ['canals', 'bridgehead']
     ] as const) {
-        const high = streetBetween(a, b);
-        // the deck's ends are brought in from the wards a little further each time, if the
-        // tendrils to them would otherwise brush a spire
-        let chosen: { line: Vec3Tuple[]; up: Vec3Tuple[]; down: Vec3Tuple[] } | undefined;
-        for (const head of [CLEAR + 6, CLEAR + 18, CLEAR + 30, CLEAR + 44]) {
-            const line = deckLine(high, a, head);
-            const up = rideTo(a, line[0]);
-            const down = rideTo(b, line.at(-1)!);
-            chosen ??= { line, up, down };
-            if (clear(up, 2.4) && clear(down, 2.4)) {
-                chosen = { line, up, down };
-                break;
-            }
-        }
-        const { line, up, down } = chosen!;
-        out.push({
-            from: `plaza:${a}`,
-            to: `plaza:${b}`,
-            legs: [
-                { kind: 'ride', points: up },
-                { kind: 'deck', points: line },
-                { kind: 'ride', points: [...down].reverse() }
-            ]
-        });
+        out.push(
+            link(`plaza:${a}`, `plaza:${b}`, () => {
+                const high = streetBetween(a, b);
+                // the deck's ends are brought in from the wards a little further each time, if the
+                // tendrils to them would otherwise brush a spire
+                let chosen: { line: Vec3Tuple[]; up: Vec3Tuple[]; down: Vec3Tuple[] } | undefined;
+                for (const head of [CLEAR + 6, CLEAR + 18, CLEAR + 30, CLEAR + 44]) {
+                    const line = deckLine(high, a, head);
+                    const up = rideTo(a, line[0]);
+                    const down = rideTo(b, line.at(-1)!);
+                    chosen ??= { line, up, down };
+                    if (clear(up, 2.4) && clear(down, 2.4)) {
+                        chosen = { line, up, down };
+                        break;
+                    }
+                }
+                const { line, up, down } = chosen!;
+                return [
+                    { kind: 'ride', points: up },
+                    { kind: 'deck', points: line },
+                    { kind: 'ride', points: [...down].reverse() }
+                ];
+            })
+        );
     }
     // the climb
-    const top = landmark('summit:tower');
-    out.push({
-        from: 'plaza:tower',
-        to: top.id,
-        legs: [{ kind: 'ride', points: climb(plazaOf('tower'), top.at) }]
-    });
+    out.push(link('plaza:tower', 'summit:tower', () => [{ kind: 'ride', points: climb(plazaOf('tower'), landmark('summit:tower').at) }]));
     // a door: a ride from the plaza to its threshold
     for (const section of REACHABLE_DOORS) {
         const d = door(section);
-        const from = plazaOf(d.ward);
-        const to = d.at;
-        out.push({
-            from: `plaza:${d.ward}`,
-            to: d.id,
-            legs: [{ kind: 'ride', points: doorRide(from, to) }]
-        });
+        out.push(link(`plaza:${d.ward}`, d.id, () => [{ kind: 'ride', points: doorRide(plazaOf(d.ward), d.at) }]));
     }
     return out;
 };

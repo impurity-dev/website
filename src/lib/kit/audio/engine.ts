@@ -6,7 +6,7 @@ import { chordSeconds, nextChord, strays } from '#lib/kit/audio/beds/score';
 import { Synth, type Effect } from '#lib/kit/audio/synth/synth';
 import type { Direction, Moments } from '#lib/kit/audio/synth/warp';
 import type { RideMoments } from '#lib/kit/audio/synth/train-sound';
-import { DREAD, DROP_STEP, STEPS_PER_BAR, STRAYS, stepEvents, stepSeconds, type BandState, type Arrangement } from '#lib/kit/audio/synth/groove';
+import { DREAD, STEPS_PER_BAR, STRAYS, stepEvents, stepSeconds, type BandState, type Arrangement } from '#lib/kit/audio/synth/groove';
 import { tuneNote, type Room } from '#lib/kit/audio/mixer/audio-room';
 import { stepAfter } from '#lib/kit/audio/beds/jukebox';
 import { token } from '#lib/core/lifecycle/scope';
@@ -203,12 +203,11 @@ export class AudioEngine {
         this.play('boot');
     };
 
-    /** The break-in's scan holds the music back; let through, it drops. */
+    /** The break-in's scan: the machine comes on, and the music plays on under it, never held back or restarted. */
     setScanning = (scanning: boolean) => {
         if (scanning === !!this.state.scanning) return;
         this.state = { ...this.state, scanning };
         if (scanning) this.boot();
-        if (!scanning && this.arrangement === 'groove') this.restart(DROP_STEP);
     };
 
     /** The visitor's alias, which the break-in's open hats tap in Morse. */
@@ -227,15 +226,6 @@ export class AudioEngine {
         if (hush === !!this.state.hush) return;
         this.state = { ...this.state, hush };
         if (!hush) this.play('crack');
-    };
-
-    /** The song from sixteenth `step`, on its next bar. */
-    private restart = (step: number) => {
-        const left = (STEPS_PER_BAR - (this.step % STEPS_PER_BAR)) % STEPS_PER_BAR;
-        this.nextStepAt += left * stepSeconds(this.arrangement);
-        this.step = step;
-        // a beat dropped was counted in the old steps
-        this.droppedUntil = 0;
     };
 
     /** The jukebox's track, while the arrangement is the arcade's. */

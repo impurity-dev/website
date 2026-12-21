@@ -6,8 +6,8 @@
 flowchart TB
   chapter["chapter / kit unit<br/>decides where, and drives"] -->|"place, set, tint, tune"| complex
   subgraph environment
-    complex["complex: Frontage, Surroundings"] --> compound["compound: Stall, VendingMachine, LanternString"]
-    compound --> base["base: NeonPanel, HologramSheet, Lamp, Wire, PaperLantern, Bracket, Road, Pavement"]
+    complex["complex: Frontage, Row, Alley, Surroundings"] --> compound["compound: Storefront, Rooftop, LampPost, Stall, VendingMachine, LanternString"]
+    compound --> base["base: signs, Lamp, props, structure, surface"]
     control["control: contracts, Dial, Transform"]
   end
   base --> engine
@@ -17,13 +17,13 @@ flowchart TB
 An object is one class in one file (parameters, seeded build, its own behaviour, its test beside it). It holds a
 raw `Transform` and is influenced only through the generic contracts in `control/`; the outside adapts to it.
 
-| Contract (`control/contracts.ts`) | Shape                           | Implemented by                       |
-| --------------------------------- | ------------------------------- | ------------------------------------ |
-| `Placeable`                       | `transform`, `place(transform)` | every object                         |
-| `Switchable`                      | `on`, `set(on)`                 | `Lamp`                               |
-| `Tintable`                        | `tint(colour)`                  | `NeonPanel`, `HologramSheet`, `Lamp` |
-| `Tunable` + `Channel`             | `channels: Map<name, Channel>`  | `NeonPanel`, `Lamp`                  |
-| `Anchored`                        | `anchor(name): Transform`       | `Stall` (`counter`, `awning`)        |
+| Contract (`control/contracts.ts`) | Shape                           | Implemented by                                                             |
+| --------------------------------- | ------------------------------- | -------------------------------------------------------------------------- |
+| `Placeable`                       | `transform`, `place(transform)` | every object                                                               |
+| `Switchable`                      | `on`, `set(on)`                 | `Lamp`                                                                     |
+| `Tintable`                        | `tint(colour)`                  | `NeonPanel`, `HologramSheet`, `Lamp`                                       |
+| `Tunable` + `Channel`             | `channels: Map<name, Channel>`  | `NeonPanel`, `Lamp`                                                        |
+| `Anchored`                        | `anchor(name): Transform`       | `Stall` (`counter`, `awning`), `LampPost` (`lantern`), `Frontage` (`roof`) |
 
 Channels (a number between `min` and `max`, written with `tune(target, name, value)`):
 
@@ -46,10 +46,11 @@ Channels (a number between `min` and `max`, written with `tune(target, name, val
 
 - `NeonPanel`: the street's signs and the arcade's. `HologramSheet`: the town's holograms and the city's. `Lamp`: the arcade's breathing fixtures.
 - `Stall`, `VendingMachine`, `Road`, `Pavement`, `Wire`, `LanternString` (with `PaperLantern`), `Bracket`: the street's furniture (`visit/street/buildings/furniture.ts`).
-- `Frontage`: the street's two rows and every ward of the city (`Frontage.of(spec, ground).emit(blocks)`, `.far(blocks)`).
+- `Frontage` (`Frontage.of(spec, ground).emit(blocks)`, `.far(blocks)`): the street's two rows and every ward of the city. It composes `Storefront`, `WindowBays`, `NeonTrim`, `Ledge`, `Balcony`, `FireEscape`, `AirConditioner`, `Drainpipe`, `SideWindows`, `Wall`, `Parapet` and `Rooftop` (`WaterTank`, `Antenna`, `Dish`, `Planter`); wall fittings are measured from a `WallLine`.
+- `Row` (buildings and a `LampPost` before every other): the quay and every ward's lamps. `Alley`: the street's side alleys (their tenants and fittings stay in the chapter).
 - `Surroundings`: the country round a city place.
-- Every object has a story in `_stories/` (Storybook: structures/Environment and exhibits/Environment). Its controls are its own props (rebuild it) and channels (`live`, through `tune`), and nothing else: no showcase knob, no camera or time control. Voxel objects are drawn by `objectExhibit`/`objectCellsExhibit` (`_storybook/stage/structures.ts`); the lamp's story is lit in the calm world, as the town's lamps give no light in the angry one.
+- Every object has a story in `_stories/` (Storybook: structures/Environment, structures/Environment parts and exhibits/Environment). Its controls are its own props (rebuild it) and channels (`live`, through `tune`), and nothing else: no showcase knob, no camera or time control. Voxel objects are drawn by `objectExhibit`/`objectCellsExhibit` (`_storybook/stage/structures.ts`); the lamp's story is lit in the calm world, as the town's lamps give no light in the angry one.
 
 ## Not built
 
-Objects with one user so far stay in their chapter (the promotion rule): rooftops, alleys, a lamp post, a plaza, a block, a storefront, `base/structure` walls and windows, `base/props` vents and antennas. They move in when a second chapter needs them.
+A plaza: nothing in the game draws one yet, so there is no code to move.

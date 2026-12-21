@@ -57,12 +57,12 @@
         overlay.focus();
 
         const run = async () => {
-            await sleep(450);
+            await sleep(250);
             status = 'HOLD STILL';
             for (const n of [3, 2, 1]) {
                 countdown = n;
                 onsound?.('beep');
-                await sleep(550);
+                await sleep(380);
             }
             countdown = undefined;
 
@@ -72,7 +72,7 @@
             phases.send({ type: 'next' });
             status = 'IMAGE CAPTURED';
             oncaptured?.();
-            await sleep(700);
+            await sleep(450);
             flashing = false;
             // the world is being made behind: nothing here moves while it is, so its pauses never show
             let held = false;
@@ -82,7 +82,7 @@
                 await sleep(100);
             }
             // and its first frames, which are slow too
-            if (held) await sleep(250);
+            if (held) await sleep(150);
 
             status = known ? 'RE-VERIFYING SUBJECT' : 'SCANNING IDENTITY';
             for (const line of [
@@ -97,12 +97,12 @@
             ].filter(Boolean)) {
                 // printed out a few characters at a time, chattering as it goes
                 readouts = [...readouts, ''];
-                for (let shown = 0; shown < line.length; shown += 4) {
-                    readouts[readouts.length - 1] = line.slice(0, shown + 4);
+                for (let shown = 0; shown < line.length; shown += 6) {
+                    readouts[readouts.length - 1] = line.slice(0, shown + 6);
                     onsound?.('print');
-                    await sleep(18);
+                    await sleep(16);
                 }
-                await sleep(90);
+                await sleep(45);
             }
 
             phases.send({ type: 'next' });
@@ -110,10 +110,10 @@
             for (let solved = 0; solved <= alias.length; solved += 1) {
                 decoded = scramble(alias, solved);
                 onsound?.('print');
-                await sleep(40);
+                await sleep(28);
             }
             decoded = alias;
-            await sleep(350);
+            await sleep(200);
 
             phases.send({ type: 'next' });
             status = 'ACCESS GRANTED';

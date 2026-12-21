@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { rng } from '#lib/core/data/rng';
-import { box, building, COARSE, farBuilding, FINE, putter, STOREY, styleOf, type Building } from './facade';
+import { box, putter, styleOf } from './facade';
 import { Blocks, Material } from './town';
-
-const make = (storeys = 4, seed = 3): Building => ({ side: 1, s0: 0, s1: 24, storeys, depth: 12, seed, style: styleOf(rng(seed), storeys) });
 
 describe('styleOf', () => {
     it('dresses the same building the same way for the same seed', () => {
@@ -46,40 +44,5 @@ describe('putter', () => {
 
         expect(blocks.out[0].along).toBeLessThan(blocks.out[1].along);
         expect(blocks.out.every((b) => b.seed === 0.4)).toBe(true);
-    });
-});
-
-describe('building', () => {
-    it('is the same cubes for the same building, and taller with more storeys', () => {
-        const lay = (b: Building) => {
-            const blocks = new Blocks();
-            building(blocks, b, { floor: 0, face: 10 });
-            return blocks.out;
-        };
-
-        expect(lay(make(4))).toEqual(lay(make(4)));
-        const top = (cubes: ReturnType<typeof lay>) => Math.max(...cubes.map((c) => c.at[1]));
-        expect(top(lay(make(8)))).toBeGreaterThan(top(lay(make(4))));
-        expect(top(lay(make(4)))).toBeGreaterThanOrEqual(4 * STOREY);
-    });
-
-    it('stands on the side it is given, in front of its face line', () => {
-        const blocks = new Blocks();
-        building(blocks, { ...make(3), side: -1 }, { floor: 0, face: 10 });
-
-        expect(blocks.out.every((c) => c.at[0] < 0)).toBe(true);
-    });
-});
-
-describe('farBuilding', () => {
-    it('is the same bulk in far fewer cubes, none finer than the coarse size', () => {
-        const near = new Blocks();
-        const far = new Blocks();
-        building(near, make(5), { floor: 0, face: 10 });
-        farBuilding(far, make(5), { floor: 0, face: 10 });
-
-        expect(far.out.length).toBeLessThan(near.out.length / 2);
-        expect(far.out.every((c) => c.size >= COARSE || c.size >= FINE)).toBe(true);
-        expect(far.out.some((c) => c.size === COARSE)).toBe(true);
     });
 });

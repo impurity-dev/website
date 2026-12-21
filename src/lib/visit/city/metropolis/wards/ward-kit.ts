@@ -4,6 +4,7 @@
  * alike, the deck they stand on, lamps, the brackets the machines' bays hang on, a footbridge,
  * a crane and a shipping container. Pure.
  */
+import { Row, at } from '#lib/environment';
 import { box, COARSE, FINE, putter, styleOf, type Building, type Put, type Style } from '#lib/engine/voxels/facade';
 import { rng } from '#lib/core/data/rng';
 import { Blocks, Material, type Frame } from '#lib/engine/voxels/town';
@@ -71,14 +72,9 @@ export const deck = (blocks: Blocks, d: { west: number; east: number; s0: number
 
 /** A lamp before every other building of a row: a pole, an arm out west over the way, a lantern. */
 export const lampsBefore = (blocks: Blocks, row: readonly Building[], front: number, floor: number) => {
-    row.forEach((b, i) => {
-        if (i % 2) return;
-        const put = putter(blocks, b.seed, floor + 10, floor);
-        const [u, s] = [front - 2, (b.s0 + b.s1) / 2];
-        for (let y = floor; y < floor + 9; y += FINE / 2) put(u, y, s, Material.Metal, FINE / 2);
-        for (let d = 0; d < 2.5; d += FINE / 2) put(u - d, floor + 9, s, Material.Metal, FINE / 2);
-        put(u - 2.5, floor + 9 - FINE, s, Material.Lantern);
-    });
+    const lit = new Row({ buildings: row, face: () => front, lampBack: 2 });
+    lit.place(at([0, floor, 0]));
+    lit.lamps(blocks);
 };
 
 /**

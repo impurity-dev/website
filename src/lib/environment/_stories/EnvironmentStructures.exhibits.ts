@@ -1,29 +1,14 @@
 /** Every voxel object of the environment layer, one at a time, placed by itself on the world's own grid. Each story's controls are the object's own props and channels. */
-import { controlsFor, rgbOf, hexOf, type Control, type Values } from '#lib/_storybook/stage/controls';
-import { objectCellsExhibit, objectExhibit, type ObjectShows } from '#lib/_storybook/stage/structures';
+import { rgbOf, hexOf, type Control, type Values } from '#lib/_storybook/stage/controls';
+import { objectCellsExhibit, objectExhibit } from '#lib/_storybook/stage/structures';
+import { cubes, flag, num, own, shows, side, sideControl } from './EnvironmentKit.exhibits';
 import type { Exhibit } from '#lib/_storybook/stage/plinth';
 import { rng } from '#lib/core/data/rng';
 import type { Spot } from '#lib/engine/effects/light/spotlights';
-import { putter, type Put, type Style } from '#lib/engine/voxels/facade';
-import { Blocks, type Block } from '#lib/engine/voxels/town';
+import type { Style } from '#lib/engine/voxels/facade';
 import { Bracket, Frontage, Lamp, LanternString, PaperLantern, Pavement, Road, Stall, Surroundings, VendingMachine, Wire, at, tune } from '#lib/environment';
 
-const own = controlsFor('class');
-const num = (v: Values, name: string) => Number(v[name]);
-const flag = (v: Values, name: string) => v[name] === true;
-const side = (v: Values) => (num(v, 'side') < 0 ? -1 : 1);
-
-/** The cubes of an object laid by `lay` on a `Put` whose light swells with height. */
-const cubes = (lay: (put: Put, blocks: Blocks) => void): Block[] => {
-    const blocks = new Blocks();
-    lay(putter(blocks, 0.5, 12, 0), blocks);
-    return blocks.out;
-};
-
-const sideControl = (thing: string, doc: string): Control => own.select('side', '1', ['1', '-1'], doc, { on: `${thing} constructor { side }` });
 const thinControl = (thing: string): Control => own.number('thin', 0.375, [0.125, 1, 0.125], 'The size of one cube of it.', { on: `${thing} constructor { thin }` });
-
-const shows = (thing: string, controls: readonly Control[]): ObjectShows => ({ thing, controls });
 
 // --- A building, dressed from its style --------------------------------------------------------
 

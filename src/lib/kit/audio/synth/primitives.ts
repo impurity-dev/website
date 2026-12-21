@@ -116,9 +116,9 @@ export class Primitives {
     };
 
     /**
-     * One trip of the identity scanner's line across the glass, the same on every trip: a low zap
-     * as the beam fires, then a buzzing, chorused hum that glides up as the line eases across,
-     * through a resonant filter that opens with it, flickering like a hologram.
+     * One trip of the identity scanner's line across the glass, the same on every trip: a clean
+     * tone that sweeps up as the line eases across, a fine gated chatter on top like the lines of
+     * a raster being read, and a soft rising whoosh of air under it.
      */
     readonly laser = (at: number) => {
         const length = SCAN_PASS;
@@ -135,59 +135,49 @@ export class Primitives {
 
         const envelope = this.props.context.createGain();
         envelope.gain.setValueAtTime(0.0001, at);
-        envelope.gain.exponentialRampToValueAtTime(1, at + 0.03);
-        envelope.gain.exponentialRampToValueAtTime(0.6, at + 0.25);
-        envelope.gain.setValueAtTime(0.6, at + length - 0.2);
+        envelope.gain.exponentialRampToValueAtTime(1, at + 0.08);
+        envelope.gain.setValueAtTime(1, at + length - 0.25);
         envelope.gain.exponentialRampToValueAtTime(0.0001, at + length);
         envelope.connect(this.props.effects);
-        envelope.connect(gainNode(this.props.context, 0.5, this.props.reverb));
+        envelope.connect(gainNode(this.props.context, 0.35, this.props.reverb));
 
-        // the hologram's flicker: a fast tremolo on everything
-        const flicker = this.props.context.createGain();
-        flicker.gain.value = 0.8;
-        flicker.connect(envelope);
-        const tremolo = this.props.context.createOscillator();
-        tremolo.frequency.value = 17;
-        const sway = this.props.context.createGain();
-        sway.gain.value = 0.2;
-        tremolo.connect(sway);
-        sway.connect(flicker.gain);
-
-        // the buzz of the beam through a resonant filter that opens as it crosses
-        const tone = filterNode(this.props.context, 'lowpass', 600, 9, flicker);
-        tone.frequency.setValueCurveAtTime(path(380, 1400), at, length);
-
-        const sources: AudioScheduledSourceNode[] = [tremolo];
-        // a detuned pair of saws beating against each other, and a sine under them
-        const voices: [OscillatorType, number, number][] = [
-            ['sawtooth', 1, 0.06],
-            ['sawtooth', 1.012, 0.06],
-            ['sine', 0.5, 0.16]
-        ];
-        for (const [type, ratio, level] of voices) {
+        // the beam: a pure tone gliding up, with a quieter octave above it for the shimmer
+        const sources: AudioScheduledSourceNode[] = [];
+        for (const [type, ratio, level] of [
+            ['sine', 1, 0.09],
+            ['triangle', 2, 0.03]
+        ] as const) {
             const voice = this.props.context.createOscillator();
             voice.type = type;
-            voice.frequency.setValueCurveAtTime(path(110 * ratio, 165 * ratio), at, length);
-            voice.connect(gainNode(this.props.context, level, tone));
+            voice.frequency.setValueCurveAtTime(path(520 * ratio, 2600 * ratio), at, length);
+            voice.connect(gainNode(this.props.context, level, envelope));
             sources.push(voice);
         }
+
+        // the lines being read: a thin tone chopped hard at 36 a second
+        const chop = this.props.context.createGain();
+        chop.gain.value = 0;
+        const gate = this.props.context.createOscillator();
+        gate.type = 'square';
+        gate.frequency.value = 36;
+        const depth = this.props.context.createGain();
+        depth.gain.value = 0.5;
+        gate.connect(depth);
+        depth.connect(chop.gain);
+        const raster = this.props.context.createOscillator();
+        raster.type = 'square';
+        raster.frequency.setValueCurveAtTime(path(1300, 3900), at, length);
+        raster.connect(gainNode(this.props.context, 0.025, filterNode(this.props.context, 'lowpass', 5200, 0.7, chop)));
+        chop.connect(envelope);
+        sources.push(gate, raster);
 
         for (const source of sources) {
             source.start(at);
             source.stop(at + length + 0.05);
         }
 
-        // the beam firing: a quick low zap dropping into the hum
-        this.tone({
-            at,
-            type: 'square',
-            from: 720,
-            to: 110,
-            length: 0.14,
-            attack: 0.002,
-            level: 0.07
-        });
-        this.burst({ at, band: 'bandpass', from: 2400, to: 300, q: 4, length: 0.12, level: 0.12 });
+        // air moving with the beam
+        this.burst({ at, band: 'bandpass', from: 700, to: 4200, q: 5, length, level: 0.05 });
     };
 
     stray = (event: ScoreEvent, at: number) => {

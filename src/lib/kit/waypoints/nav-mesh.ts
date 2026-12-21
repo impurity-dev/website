@@ -14,6 +14,18 @@ import { turnedAbout, type Leg } from './waypoint-legs';
 /** A stretch from one waypoint to the next, with the legs that make it. */
 export type Hop = { from: string; to: string; legs: Leg[] };
 
+/** The same stretch the other way: its legs are turned about when first asked for, as a link's legs may be dear to make. */
+const turned = (link: Hop): Hop => {
+    let legs: Leg[] | undefined;
+    return {
+        from: link.to,
+        to: link.from,
+        get legs() {
+            return (legs ??= turnedAbout(link.legs));
+        }
+    };
+};
+
 export type NavMeshProps = {
     links: readonly Hop[];
 };
@@ -31,7 +43,7 @@ export class NavMesh {
         const { links } = props;
         // a waypoint's way on is in the order of the links that touch it, so the old order of search holds
         for (const link of links)
-            for (const hop of [link, { from: link.to, to: link.from, legs: turnedAbout(link.legs) }]) {
+            for (const hop of [link, turned(link)]) {
                 this.out.put(hop.from, [...(this.out.find(hop.from) ?? []), hop]);
                 this.byEnds.put(`${hop.from}>${hop.to}`, hop);
             }

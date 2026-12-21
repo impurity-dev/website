@@ -35,7 +35,9 @@ off the roof). One-shots (`BEAT_SOUNDS`, `BLOW_SOUNDS`, …) stay tables in `app
   snare `[4, 12]`, ghost snare `[7, 15]`, every-sixteenth hats) over a rolling reese bass (`bass`
   event with `reese`: two detuned saws, grittier at the peak). The open hats tap the visitor's alias
   in Morse (`hackMorse`; the alias comes on `identity.sounded` as "granted", `setAlias`). The identity
-  scan holds it back; "granted" drops it on the next bar; `skip` leaves it with the mood. The
+  scan does not touch it (owner, 2026-12-21): the groove plays straight on under the scan, never held back
+  or restarted at "granted"; the scanner's beam (`Primitives.laser`: a rising sine sweep, a gated
+  36 Hz chatter, a soft whoosh) is laid over it; `skip` leaves it with the mood. The
   chase keeps the older four-on-the-floor drop (`dropEvents`) at 136, so it no longer shares the
   break-in's beat.
 - **One beat from the train to the chase** (owner, 2026-12-08): never thin it out as things

@@ -53,6 +53,10 @@ flowchart LR
   each other card is wiped behind the front (CSS mask, `--cut`) while dim cells cover it and flicker
   off; the chosen card dives; the choice is made at 0.8 s. Reduced motion: at once, no sequence.
 - **CRT look** over cards and heading text: scanlines, grain, edge, colour fringing (`motion.css`).
+- **Nothing heavy runs before the chooser lights** (2026-12-21): the world's `warm` loads start once
+  the loading state is over (`LoadableState.exit`), and the city's route legs (`nav.ts` `link`, `NavMesh`
+  reverse hops) and the plazas' `at` are worked out on first use, not at import. Building them at load
+  cost about 1.5 s of the 3 s to the first lit line. Still at load: the town voxel build (~0.4 s).
 - A card is described once (`cards.ts`); a new one is a new entry and an art component.
 
 ## Not built

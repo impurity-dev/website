@@ -18,6 +18,24 @@ describe('the waypoint mesh', () => {
         expect(m.hop('a', 'c')).toBeUndefined();
     });
 
+    it('asks for no legs to make the mesh: only the ends, the legs when they are walked', () => {
+        let asked = 0;
+        const link = {
+            from: 'a',
+            to: 'b',
+            get legs() {
+                asked += 1;
+                return [leg(0, 5)];
+            }
+        };
+        const m = new NavMesh({ links: [link] });
+        expect(m.neighbours('a')).toEqual(['b']);
+        expect(m.itinerary('a', 'b')).toEqual(['a', 'b']);
+        expect(asked).toBe(0);
+        expect(m.hop('b', 'a')!.legs[0].points[0]).toEqual([5, 0, 0]);
+        expect(asked).toBe(1);
+    });
+
     it('finds the fewest hops, and says so when there is no way', () => {
         const m = new NavMesh({
             links: [

@@ -22,6 +22,7 @@ import { placeStructures } from '#lib/visit/city/places/_stories/PlaceStructures
 import { laterStructures } from '#lib/visit/later/_stories/LaterStructures.exhibits';
 import { streetStructures } from '#lib/visit/street/_stories/StreetStructures.exhibits';
 import { environmentExhibits } from '#lib/environment/_stories/Environment.exhibits';
+import { environmentParts } from '#lib/environment/_stories/EnvironmentParts.exhibits';
 import { environmentStructures } from '#lib/environment/_stories/EnvironmentStructures.exhibits';
 import { describeIntegration, integration } from '#lib/_test/integration';
 
@@ -164,6 +165,14 @@ const SOURCES: readonly Source[] = [
         group: 'structures',
         unit: 'Environment',
         exhibits: environmentStructures
+    },
+    {
+        dir: 'src/lib/environment/_stories',
+        base: 'EnvironmentParts',
+        list: 'environmentParts',
+        group: 'structures',
+        unit: 'Environment parts',
+        exhibits: environmentParts
     },
     {
         dir: 'src/lib/visit/arcade/_stories',

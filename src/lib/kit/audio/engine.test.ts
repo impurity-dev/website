@@ -54,7 +54,7 @@ describe('a dropped beat', () => {
 });
 
 describe('the scan', () => {
-    it('drops the break-in on the next bar once you are let in', () => {
+    it('plays the break-in’s music on while you are scanned and let in, never held back or restarted', () => {
         const { engine, play } = playable();
         engine.start();
         engine.setArrangement('horror');
@@ -62,15 +62,14 @@ describe('the scan', () => {
         engine.setScanning(true);
         grooveStep.mockClear();
         play(5);
-        const began = grooveStep.mock.calls.find(([event]) => event.kind === 'pad')![1];
+        const during = grooveStep.mock.calls.map(([event]) => event.kind);
+        expect(during).toContain('bass');
         engine.setScanning(false);
         grooveStep.mockClear();
         play(3);
-        const impact = grooveStep.mock.calls.find(([event]) => event.kind === 'impact');
-        expect(impact).toBeDefined();
-        // on a bar line, counted from the scan's first beat
-        const bars = (impact![1] - began) / (stepSeconds('groove') * STEPS_PER_BAR);
-        expect(bars).toBeCloseTo(Math.round(bars));
+        // no jump to the drop: the song just goes on
+        expect(grooveStep.mock.calls.some(([event]) => event.kind === 'impact')).toBe(false);
+        expect(grooveStep).toHaveBeenCalled();
         engine.stop();
     });
 });

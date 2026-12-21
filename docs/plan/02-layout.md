@@ -235,7 +235,7 @@ green. Use `git mv` so history follows; fix imports with one script kept in the 
 - [x] 6. **`sims/`**: move `viz` to `resume/viz` (or leave per decision); `sims/system` root split into
       `cluster/` (raft, partition, network, group), `ops/` (alerts, audit, telemetry, vitals, workload,
       safety) and scenario files; `services/` stays.
-- [ ] 7. **`environment/`** _(done: a, b, e partly, f, g partly, h: `control`, signs, lights, stall, vending, road, pavement, wire, lanterns, bracket, `Frontage`, `Surroundings`; open: the objects with one user so far, ask the owner; captures)_ (before `visit/`, which then imports it). (a) Add the layer to
+- [ ] 7. **`environment/`** _(done: a to h for everything that exists in the game: `control`, signs, lights, props, structure (walls, window bays, balcony, fire escape, ledge, parapet, neon trim, side windows, air conditioner, drainpipe), surface, `Storefront`, `Rooftop`, `LampPost`, stall, vending, lanterns, `Frontage`, `Row`, `Alley`, `Surroundings`, a story for each. Open: a plaza (nothing in the game draws one: owner to say drop or build); before/after captures (not taken: the headless browser here does not draw the lattice shader, so the check was cube for cube instead, below))_ (before `visit/`, which then imports it). (a) Add the layer to
       `scripts/dependency-cruiser.mjs`: `core -> content -> engine -> environment -> kit`, plus the
       down-only rule across `base`/`compound`/`complex` and "imports only `core` and `engine`".
       (b) `control/`: the interfaces in the table, each with a test double and a test. (c) `base/`:
@@ -258,7 +258,7 @@ green. Use `git mv` so history follows; fix imports with one script kept in the 
 - [x] 11. **Config that names paths:** `scripts/dependency-cruiser.mjs` (`units`, door rules, `USES`),
       `vite.config.ts` coverage floors and globs, `knip.jsonc`, `eslint.config.js`, `.jscpd.json`,
       `scripts/stryker.config.mjs`, `.storybook` globs, `e2e/` imports, `.claude/skills/workflow/SKILL.md`.
-- [ ] 12. **Docs:** `AGENTS.md` layout section (keep under 150 lines; add the `environment` layer, its
+- [x] 12. **Docs:** `AGENTS.md` layout section (keep under 150 lines; add the `environment` layer, its
       three levels and the "driven from outside" rule), every `docs/features/*.md` and
       `docs/machines/*.md` file list, `docs/features/architecture-review.md` line links (regenerate or mark
       as "of the file as it was"), `docs/README.md` row for `layout.md`. `pnpm docs` link check passes.

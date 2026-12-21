@@ -20,7 +20,7 @@ export abstract class LoadableState<S extends string, E extends StateMachineEven
 > {
     /** What it waits on, by name: the next state gets each value under its name. */
     abstract readonly loads: N;
-    /** Started with them but never waited on: what a later state will want. */
+    /** Never waited on: what a later state will want. Started once this state is over, so it never competes with what is waited on. */
     readonly warm: readonly LoadableMachine<unknown>[] = [];
     /** Where it goes once every one has settled (loaded or failed) or patience is out. */
     abstract readonly next: Next;
@@ -57,9 +57,12 @@ export abstract class LoadableState<S extends string, E extends StateMachineEven
         this.active = false;
         this.release.forEach((off) => off());
         this.release = [];
+        if (this.armed) this.warmUp();
     }
 
-    private fetch = () => [...Object.values(this.loads), ...this.warm].forEach((one) => void one.load().catch(() => undefined));
+    private fetch = () => Object.values(this.loads).forEach((one) => void one.load().catch(() => undefined));
+
+    private warmUp = () => this.warm.forEach((one) => void one.load().catch(() => undefined));
 
     /** The values of what is ready. */
     private have = (): Partial<Loaded<N>> =>

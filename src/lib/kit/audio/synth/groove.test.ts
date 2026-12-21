@@ -120,11 +120,10 @@ describe('the arrangements', () => {
         expect([...new Set(heard)]).toEqual(['intro', 'build', 'drop', 'peak', 'rest']);
     });
 
-    it('eases in while you are scanned: a soft hum and pulse, no heart, no climb, no backbeat, no tune', () => {
-        const scan = Array.from({ length: STEPS_PER_BAR * 8 }, (_, i) => stepEvents(DROP_STEP + i, 'groove', 1, { scanning: true }));
-        expect(count(scan, 'snare') + count(scan, 'hat') + count(scan, 'lead')).toBe(0);
-        expect(count(scan, 'riser') + count(scan, 'kick') + count(scan, 'impact')).toBe(0);
-        expect(count(scan, 'pad')).toBeGreaterThan(0);
+    it('plays on while you are scanned: the same music, never held back', () => {
+        const heard = (scanning: boolean) => Array.from({ length: STEPS_PER_BAR * 8 }, (_, i) => stepEvents(DROP_STEP + i, 'groove', 1, { scanning }));
+        expect(heard(true)).toEqual(heard(false));
+        expect(count(heard(true), 'kick')).toBeGreaterThan(0);
     });
 
     it('plays on under the warp, to be faded out, and the warp’s rush ends as the dive’s light comes', () => {

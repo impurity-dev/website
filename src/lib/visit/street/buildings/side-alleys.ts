@@ -8,6 +8,7 @@
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import { tendril } from '#lib/engine/voxels/lattice/lattice';
 import { Material, type Blocks } from '#lib/engine/voxels/town';
+import { Alley as EnvironmentAlley, at } from '#lib/environment';
 import { BUILDINGS } from './buildings';
 import { box, COARSE, FINE, FLOOR, HALF, PAVED, putter, streetPoint, type Put } from '#lib/visit/street/layout';
 
@@ -86,23 +87,9 @@ const SEEN = 3;
 
 /** Floor, walls, ceiling and the far end: dark, patched with brick, a frame round the mouth. */
 const shell = (put: Put, a: Alley) => {
-    const at = (d: number) => a.side * (HALF + d);
-    const [s0, s1] = [a.s, a.s + a.wide];
-    const top = FLOOR + a.high;
-    const dark = a === DARK;
-    const brick = (i: number, j: number) => ((i * 7 + j * 3) % 11 < 3 ? Material.Concrete : Material.Trim);
-    const wall = (d: number, i: number, j: number) => (dark && d > SEEN ? Material.Void : brick(i, j));
-    for (let d = FINE / 2, i = 0; d < a.deep; d += FINE, i++) {
-        for (let y = FLOOR + FINE / 2, j = 0; y < top; y += FINE, j++) for (const s of [s0 + FINE / 2, s1 - FINE / 2]) put(at(d), y, s, wall(d, i, j));
-        for (let s = s0 + FINE / 2; s < s1; s += FINE) {
-            put(at(d), top - FINE / 2, s, dark ? Material.Void : Material.Trim);
-            for (let y = FLOOR + FINE / 2; y < PAVED; y += FINE) put(at(d), y, s, dark && d > SEEN ? Material.Void : Material.Asphalt);
-        }
-    }
-    for (let s = s0 + FINE / 2, i = 0; s < s1; s += FINE, i++) for (let y = PAVED + FINE / 2, j = 0; y < top; y += FINE, j++) put(at(a.deep - FINE / 2), y, s, wall(a.deep, j, i));
-    const frame = dark ? Material.Trim : Material.Metal;
-    for (let y = FLOOR + FINE / 2; y < top + FINE; y += FINE) for (const s of [s0 - FINE / 2, s1 + FINE / 2]) put(at(FINE / 2), y, s, frame);
-    for (let s = s0; s < s1; s += FINE) put(at(FINE / 2), top + FINE / 2, s + FINE / 2, frame);
+    const room = new EnvironmentAlley({ side: a.side, wide: a.wide, deep: a.deep, high: a.high, paved: PAVED, unlit: a === DARK, seen: SEEN });
+    room.place(at([a.side * HALF, FLOOR, a.s]));
+    room.emit(put);
 };
 
 /** What any alley has: pipes, a failing lamp, bins, a grating. The dark one has only a bin, tipped. */
