@@ -20,17 +20,29 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 <!-- prettier-ignore-start -->
 <!-- board:start -->
 
-### Queue: what is next (1)
+### Queue: what is next (7)
 
 | # | Plan | State | Blocked by |
 | - | ---- | ----- | ---------- |
-| 3 | [The run after the arcade: chased, parkour, one-word kills](plan/03-post-arcade-run.md) | To do | - |
+| 03 | [The first walk: two alleys and a figure](plan/03-first-walk-alleys.md) | To do | - |
+| 04 | [One kill word and the shot](plan/04-one-kill-and-shot.md) | To do | - |
+| 05 | [The runs: hurled things, intersections, a steady camera](plan/05-run-and-hurl.md) | To do | [one-kill-and-shot](plan/04-one-kill-and-shot.md) |
+| 06 | [The mouth pursues](plan/06-mouth-pursuit.md) | To do | [run-and-hurl](plan/05-run-and-hurl.md) |
+| 07 | [The alley and the climb](plan/07-alley-and-climb.md) | To do | [mouth-pursuit](plan/06-mouth-pursuit.md) |
+| 08 | [The train](plan/08-the-train.md) | To do | [run-and-hurl](plan/05-run-and-hurl.md) |
+| 09 | [The shutter, the ground and the fall](plan/09-shutter-and-fall.md) | To do | [run-and-hurl](plan/05-run-and-hurl.md) |
 
-### To do (1)
+### To do (7)
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
-| 3 | [The run after the arcade: chased, parkour, one-word kills](plan/03-post-arcade-run.md) | 0/34 | - | Seed the street's two alleys before the arcade, then rebuild the run after it as a cinematic parkour chase, with the mouth gnashing after you, one-word kills that charge, shoot and dissolve, a steadier camera, hurled things to dodge, and the old way choices kept only at intersections. |
+| 03 | [The first walk: two alleys and a figure](plan/03-first-walk-alleys.md) | 0/8 | - | Two new alleys on the street's first walk, before the arcade: a lamp that flickers, a figure with yellow eyes that is never named, and a WINSLOW decoy; nothing locks. |
+| 04 | [One kill word and the shot](plan/04-one-kill-and-shot.md) | 0/8 | - | One kill word, and the attack as a cinematic machine: charge at the centre of the screen, shoot, dissolve into the beam colour, recoil, recharge. |
+| 05 | [The runs: hurled things, intersections, a steady camera](plan/05-run-and-hurl.md) | 0/9 | [one-kill-and-shot](plan/04-one-kill-and-shot.md) | Rebuild the run after the arcade as seven runs and seven intersections with hurled things to dodge by typing, a steadier camera, and every run brought to the reference feel. |
+| 06 | [The mouth pursues](plan/06-mouth-pursuit.md) | 0/4 | [run-and-hurl](plan/05-run-and-hurl.md) | The mouth over the arcade gnashes after you the whole way, blowing things up and eating them, with a cinematic look-back at its tentacles. |
+| 07 | [The alley and the climb](plan/07-alley-and-climb.md) | 0/5 | [mouth-pursuit](plan/06-mouth-pursuit.md) | Make the chase alley darker, wider and richer, climb a fire-escape ladder then stairs to the roof, and keep everything still until the second roof. |
+| 08 | [The train](plan/08-the-train.md) | 0/7 | [run-and-hurl](plan/05-run-and-hurl.md) | The train stays flat as you land and run, the glass roof breaks, and the car slides back as a treadmill until you leap off. |
+| 09 | [The shutter, the ground and the fall](plan/09-shutter-and-fall.md) | 0/4 | [run-and-hurl](plan/05-run-and-hurl.md) | The shutter, the shaking ground, and the cinematic fall to the portal with hops, misses and the maw. |
 
 ### In progress (0)
 
