@@ -24,17 +24,17 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 
 | # | Plan | State | Blocked by |
 | - | ---- | ----- | ---------- |
-| 2 | [Layout: a `src/lib` a stranger can navigate](plan/02-layout.md) | In progress | - |
+| 3 | [The run after the arcade: chased, parkour, one-word kills](plan/03-post-arcade-run.md) | To do | - |
 
-### To do (0)
-
-Nothing.
-
-### In progress (1)
+### To do (1)
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
-| 2 | [Layout: a `src/lib` a stranger can navigate](plan/02-layout.md) | 12/13 | - | Make src/lib readable at a glance - sub-folders by role inside every big unit, one meaning per folder name, no loose files in app/core, tests and stories beside code in a fixed place, plus an environment layer of reusable base / compound / complex objects driven from outside. |
+| 3 | [The run after the arcade: chased, parkour, one-word kills](plan/03-post-arcade-run.md) | 0/34 | - | Seed the street's two alleys before the arcade, then rebuild the run after it as a cinematic parkour chase, with the mouth gnashing after you, one-word kills that charge, shoot and dissolve, a steadier camera, hurled things to dodge, and the old way choices kept only at intersections. |
+
+### In progress (0)
+
+Nothing.
 
 ### Reviewing (0)
 

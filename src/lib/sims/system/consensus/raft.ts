@@ -102,6 +102,24 @@ export class RaftNode {
         return this.log.length;
     }
 
+    /** Where each id sits (one-based), kept up to the log lazily so a retry is a lookup, not a scan. */
+    private readonly slots = new Map<string, number>();
+    private slotted = 0;
+    private slottedLog: Entry[] = this.log;
+
+    private indexOf = (id: string): number | undefined => {
+        if (this.slottedLog !== this.log || this.slotted > this.log.length) {
+            this.slots.clear();
+            this.slotted = 0;
+            this.slottedLog = this.log;
+        }
+        for (; this.slotted < this.log.length; this.slotted++) {
+            const entry = this.log[this.slotted];
+            if (entry.id !== undefined && !this.slots.has(entry.id)) this.slots.set(entry.id, this.slotted + 1);
+        }
+        return this.slots.get(id);
+    };
+
     termAt = (index: number) => (index === 0 ? 0 : (this.log[index - 1]?.term ?? -1));
 
     /** Come back from a crash: only what was on disk survives. */
@@ -142,8 +160,8 @@ export class RaftNode {
      */
     propose = (ctx: Context, id: string, data?: unknown): number | undefined => {
         if (this.role !== 'leader') return undefined;
-        const existing = this.log.findIndex((e) => e.id === id);
-        if (existing >= 0) return existing + 1;
+        const existing = this.indexOf(id);
+        if (existing) return existing;
         this.log.push({ term: this.term, id, data });
         this.replicate(ctx);
         return this.lastIndex;
@@ -289,6 +307,8 @@ export class RaftNode {
             if (this.termAt(index) === entry.term) return;
             // conflict: drop it and everything after, which cannot have been committed
             this.log.length = index - 1;
+            this.slotted = Math.min(this.slotted, index - 1);
+            for (const [key, at] of this.slots) if (at >= index) this.slots.delete(key);
             this.log.push({ ...entry });
         });
         const matched = m.prevIndex + m.entries.length;

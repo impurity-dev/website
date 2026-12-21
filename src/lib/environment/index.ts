@@ -40,3 +40,4 @@ export { Rooftop, type RooftopProps } from './compound/rooftop/rooftop';
 export { LampPost, type LampPostProps } from './compound/lamp-post/lamp-post';
 export { Row, type RowProps } from './complex/building/row';
 export { Alley, type AlleyProps } from './complex/alley/alley';
+export { Plaza, type PlazaProps } from './complex/plaza/plaza';

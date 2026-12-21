@@ -8,6 +8,7 @@ import { Material } from '#lib/engine/voxels/town';
 import {
     AirConditioner,
     Alley,
+    Plaza,
     Antenna,
     Balcony,
     Dish,
@@ -342,6 +343,21 @@ export const environmentParts: readonly Exhibit[] = [
                 });
                 alley.place(at([0, 0.5, 0]));
                 alley.emit(put);
+            })
+    ),
+    objectExhibit(
+        'environment-plaza',
+        'Environment: a plaza',
+        shows('Plaza', [
+            count('half', 12, [6, 30], 'Half its width.', 'Plaza'),
+            count('lamp', 8, [4, 16], 'How tall the lamp at each corner is.', 'Plaza'),
+            count('plinth', 2, [0, 8], 'How high the plinth in the middle is; 0 leaves it open.', 'Plaza')
+        ]),
+        (v) =>
+            cubes((put) => {
+                const plaza = new Plaza({ half: num(v, 'half'), lamp: num(v, 'lamp'), plinth: num(v, 'plinth') });
+                plaza.place(at([0, 0.5, 0]));
+                plaza.emit(put);
             })
     )
 ];

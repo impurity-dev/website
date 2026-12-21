@@ -168,6 +168,18 @@ describe('leading', () => {
         expect(node.log.filter((e) => e.id === 'w1')).toHaveLength(1);
     });
 
+    it('finds a write by its place in the log through many writes, and forgets one a conflict dropped', () => {
+        const { node, elect, ctx } = setup();
+        elect();
+        const places = ['w1', 'w2', 'w3'].map((id) => node.propose(ctx, id));
+        expect(places).toEqual([places[0], places[0]! + 1, places[0]! + 2]);
+        expect(node.propose(ctx, 'w2')).toBe(places[1]);
+        node.log.length = places[1]! - 1;
+        node.log.push({ term: 9, id: 'other' });
+        expect(node.propose(ctx, 'w3')).toBe(node.lastIndex);
+        expect(node.log.filter((e) => e.id === 'w3')).toHaveLength(1);
+    });
+
     it('steps down when it stops hearing from a majority', () => {
         const { node, elect, wait } = setup();
         elect();
